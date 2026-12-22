@@ -49,7 +49,9 @@ const TORN_SEC := 1.5
 ## §8яц.9: the fire where a bottle breaks (the shooter's shooter/puddle_*): its seconds, tick, damage - 4 by the rule,
 ## x t2/enemy_dmg 1.2 on tier 2 as the shooter's own (§8с: every damage of a tier-2 enemy's knob), where the bottle's
 ## t2boss/throw_damage 15 is not scaled (R-99 to the lead: the Brigade's fire 4 or 4.8). The test holds 4.8.
-const FIRE_SEC := 5.0
+## §8у.17: the Brigade's fire burns `t2boss/fire_sec` 3 s (the shooter's own 5), in the throw's circle.
+const FIRE_SEC := 3.0
+const FIRE_RADIUS := 1.2
 const FIRE_TICK := 0.5
 const FIRE_DAMAGE := 4.0 * 1.2
 const STILL := 0.15
@@ -58,9 +60,9 @@ const WATCH := 40.0
 const RING_SHARE := 0.6
 const RING_TO := 2.0
 const AT_IT := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0,
 }
 
 
@@ -373,9 +375,9 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 
 
 ## §8яц.9 (task 59.8): the bottle [its fire, landed at, its point] left the shooter's fire where it broke - a
-## circle of 1.5 m round its point; the hero put in it (the Brigade held: no more bottles, those in the air down
-## first) takes 4 a tick every 0.5 s (one fire on the spot) with the fire's tag, never the bottle's 15 again; no
-## burn later than 5 s after it broke. Before task 59 a landed billet cooled 2 s, harmless.
+## circle of 1.2 m round its point (79.4: the throw's); the hero put in it (the Brigade held: no more bottles, those
+## in the air down first) takes 4 a tick every 0.5 s (one fire on the spot) with the fire's tag, never the bottle's
+## 15 again; no burn later than 3 s after it broke (79.4). Before task 59 a landed billet cooled 2 s, harmless.
 func _fire_on_the_spot(brigade: Node, burnt: Array) -> void:
 	brigade.set(&"held", true)
 	var fire := burnt[0] as FirePuddle
@@ -386,7 +388,7 @@ func _fire_on_the_spot(brigade: Node, burnt: Array) -> void:
 		brigade.set(&"held", false)
 		return
 	check(flat_distance(fire.centre, at) < 0.05, "§8яц.9 the fire on the bottle's point: %.2f m off" % flat_distance(fire.centre, at))
-	check_near(fire.radius, 1.5, "§8яц.9 the fire's circle 1.5 m, as the bottle's", 0.01)
+	check_near(fire.radius, FIRE_RADIUS, "§8яц.9 with 79.4: the fire's circle the throw's, 1.2 m", 0.01)
 	await game_seconds(0.7)
 	var others := tree.get_nodes_in_group(FirePuddle.GROUP).filter(func(f: Node) -> bool: return f != fire and (f as FirePuddle).covers(at)).size()
 	var seen := player_hits.size()
@@ -408,7 +410,7 @@ func _fire_on_the_spot(brigade: Node, burnt: Array) -> void:
 	check(amounts.keys() == [snappedf(FIRE_DAMAGE, 0.01)], "§8яц.9 the fire's tick 4 x 1.2 of tier 2 (shooter/puddle_damage; R-99): %s" % [amounts])
 	check_eq(struck, 0, "§8яц.9 the broken bottle strikes no more")
 	if not ticks.is_empty():
-		check(ticks[-1] <= FIRE_SEC + 2.0 * TICK, "§8яц.9 the fire out 5 s after the bottle broke: the last tick %.2f s" % ticks[-1])
+		check(ticks[-1] <= FIRE_SEC + 2.0 * TICK, "§8яц.9 with 79.4: the fire out 3 s after the bottle broke: the last tick %.2f s" % ticks[-1])
 		check(ticks[-1] >= FIRE_SEC - FIRE_TICK - 0.1, "§8яц.9 it burns to its end: the last tick %.2f s" % ticks[-1])
 	if others == 0:
 		for n in range(1, ticks.size()):

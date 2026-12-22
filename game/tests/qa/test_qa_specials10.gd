@@ -21,13 +21,15 @@ extends "res://tests/qa/qa_base.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const JUMPER := "res://enemies/jumper.tscn"
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0, &"drum/preset": 7.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# Open floor round HERO whatever room the run opened.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -94,6 +96,8 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 	var hp := player.health.hp
 	var landed := -1.0
 	var landed_at := Vector3.INF
+	# Where the hero stood as it landed (its blow is struck then; he walks on after).
+	var hero_then := Vector3.INF
 	var stuck_till := -1.0
 	var stunned_once := false
 	while clock.now - began < 2.0:
@@ -111,6 +115,7 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 			if landed < 0.0:
 				landed = clock.now
 				landed_at = jumper.global_position
+				hero_then = player.global_position
 			stuck_till = clock.now
 	var follows := aims.filter(func(a: Array) -> bool: return bool(a[2]))
 	var locked := aims.filter(func(a: Array) -> bool: return not bool(a[2]))
@@ -126,7 +131,7 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 	if landed > 0.0 and not locked.is_empty():
 		var aim_at: Vector3 = locked[-1][1]
 		check(flat_distance(landed_at, aim_at) < 0.3, "§7 it lands where the aim stood (%.2f m off)" % flat_distance(landed_at, aim_at))
-		check_near(hp - player.health.hp, 15.0 if flat_distance(player.global_position, aim_at) <= 2.0 else 0.0, "§7 15 to the hero in the 2 m circle", 0.001)
+		check_near(hp - player.health.hp, 15.0 if flat_distance(hero_then, aim_at) <= 2.0 else 0.0, "§7 15 to the hero in the 2 m circle", 0.001)
 		check(hits_on(by).filter(func(h: Dictionary) -> bool: return h["tag"] != &"").is_empty() or hits_on(by).is_empty(), "§8c.15 (40cb438) the landing hits the hero only, not the creep in the circle")
 		check_near(stuck_till - landed, 1.0, "§7 stuck 1.0 s after the landing", 3.0 * TICK)
 	await finish()
@@ -282,7 +287,7 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## on top in its last wave (§8в.15) - its jumpers and kamikazes are not the shares' alone, not counted here.
 func _walk_the_shares() -> bool:
 	await start_main(10709, {
-		&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+		&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 		&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"jumper/damage": 0.0, &"kamikaze/blast_damage": 0.0,
 	})
 	no_hit_stop()

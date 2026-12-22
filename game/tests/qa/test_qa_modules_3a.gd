@@ -15,7 +15,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 0.75)
 const CALM := {
-	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/hp": 1000.0, &"shooter/first_shot": 1000.0,
 }
@@ -25,6 +25,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

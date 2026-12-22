@@ -25,7 +25,7 @@ const BLOCK_33 := 2.0
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Task 78.7: her waves pinned to one combo (each collapse apart, as before the waves; her waves - test_trio_waves78).
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0}
 
 var _b: Enemy
@@ -59,6 +59,13 @@ func _cleaner(run_seed: int, away: float = 2.5) -> Enemy:
 	boss.connect(&"crashed", _on_crashed)
 	_b = boss
 	return boss
+
+
+## The hero 5 m west of her on open floor (a nook between the room's things and her body is no test of hers).
+func _off_her() -> Vector3:
+	var want := _b.global_position + Vector3(-5.0, 0.0, 0.0)
+	var open := open_spot_near(want, 1.5)
+	return open if open.is_finite() else want
 
 
 func _group(name: StringName) -> Array[Node]:
@@ -169,7 +176,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	while clock.now < until and waves_of_pieces.size() < 2:
 		await physics_frames(1)
 		if flat_distance(player.global_position, _b.global_position) > 8.0:
-			place_player(_b.global_position + Vector3(-5.0, 0.0, 0.0))
+			place_player(_off_her())
 		var chunks := _group(&"boss_chunks")
 		for chunk in chunks:
 			var id := chunk.get_instance_id()
@@ -188,7 +195,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 				fall[1] = clock.now - float(fall[2])
 		for id: int in born.keys():
 			if not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id) and float(born[id]) > 0.0:
-				crumbled += _went(id, born, lifetimes)
+				crumbled += _went(id, born, lifetimes, falls)
 		# A collapse ends when no piece has come for 1.5 s.
 		if batch > 0 and clock.now - since > 1.5:
 			waves_of_pieces.append(batch)
@@ -198,7 +205,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			batch = 0
 			near = 0
 	# Its pieces watched till they go (5 s an obstacle - 8yan.8: 2 s, then dust - after 0.6 s of shadow).
-	crumbled += await _watch_them_go(born, lifetimes)
+	crumbled += await _watch_them_go(born, lifetimes, falls)
 	check(not waves_of_pieces.is_empty(), "control: she brought the ceiling down")
 	check(not lifetimes.is_empty(), "control: the fallen pieces were seen go")
 	for i in waves_of_pieces.size():
@@ -243,7 +250,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 ## in 0.3 s, and he is never in a wall.
 ## The pieces of `born` ({id: when it was seen}) watched till they leave the group boss_chunks (7 s at most):
 ## each one's time into `lifetimes`; how many of them were crumbling as they left (8yan.8's dust).
-func _watch_them_go(born: Dictionary, lifetimes: Array[float]) -> int:
+func _watch_them_go(born: Dictionary, lifetimes: Array[float], falls: Dictionary) -> int:
 	var crumbling := 0
 	var till := clock.now + 7.0
 	while clock.now < till and born.values().any(func(t: float) -> bool: return t > 0.0):
@@ -251,15 +258,22 @@ func _watch_them_go(born: Dictionary, lifetimes: Array[float]) -> int:
 		var chunks := _group(&"boss_chunks")
 		for id: int in born.keys():
 			if float(born[id]) > 0.0 and not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id):
-				crumbling += _went(id, born, lifetimes)
+				crumbling += _went(id, born, lifetimes, falls)
 	return crumbling
 
 
 ## Piece `id` gone off the group boss_chunks now: its time since `born` into `lifetimes`, born marked; 1 when it
-## was crumbling as it went (8yan.8's dust), else 0.
-func _went(id: int, born: Dictionary, lifetimes: Array[float]) -> int:
-	lifetimes.append(clock.now - float(born[id]))
+## was crumbling as it went (8yan.8's dust), else 0. A shadow called off on her run's way (§7а.14, no fall) is
+## no fallen piece: neither counted.
+func _went(id: int, born: Dictionary, lifetimes: Array[float], falls: Dictionary) -> int:
+	var fall: Array = falls.get(id, [-1.0, -1.0])
+	var down: float = fall[1]
+	var landed := down >= 0.0
+	if landed:
+		lifetimes.append(clock.now - float(born[id]))
 	born[id] = -1.0
+	if not landed:
+		return 0
 	var piece := instance_from_id(id) as Node
 	return 1 if piece != null and piece.has_method(&"is_crumbling") and bool(piece.call(&"is_crumbling")) else 0
 
@@ -284,7 +298,7 @@ func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 	while clock.now < until and collapses < 3:
 		await physics_frames(1)
 		if flat_distance(player.global_position, _b.global_position) > 9.0:
-			place_player(_b.global_position + Vector3(-5.0, 0.0, 0.0))
+			place_player(_off_her())
 		for chunk in _group(&"boss_chunks"):
 			var id := chunk.get_instance_id()
 			if not seen.has(id):

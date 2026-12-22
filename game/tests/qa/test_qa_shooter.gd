@@ -9,16 +9,18 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
-## psychosis/bonus_max 0: the hero takes the numbers of the rules exactly.
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0}
+## No bonus of psychosis (§8д.21): the hero takes the numbers of the rules exactly.
+const EXACT := {&"creep/hp": 500.0, &"creep/damage": 0.0}
 ## No shot: for the walk alone.
 const NO_SHOT := {&"shooter/first_shot": 1000.0}
 
 
+## The scenes of the grey room (open_room): its block (x -7..-5, z -2.5..-0.5), its open floor.
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -153,7 +155,7 @@ func test_a_rivet_flies_14_mps() -> bool:
 
 ## The line follows the hero through the aim and the burst, turning no faster
 ## than 35° a second: standing he is hit; running on across it from about 9 m he
-## gets away. The lane: along z 0.75, 20 m of free floor in room 1·1.
+## gets away. The lane: along z 0.75, 20 m of free floor in the grey room.
 func test_the_line_follows_at_35_deg_per_s_a_runner_gets_away() -> bool:
 	await _setup(3405)
 	place_player(Vector3(-10.0, 0.0, 0.75))
@@ -199,7 +201,7 @@ func test_rivets_fly_through_enemies_and_hurt_none() -> bool:
 
 
 ## Rules 7 (ee36ee9): walls and obstacles stop a rivet - behind a column the hero
-## is safe. A rivet sent at the block of room 1·1 (x -7..-5, z -2.5..-0.5) stops
+## is safe. A rivet sent at the block of the grey room (x -7..-5, z -2.5..-0.5) stops
 ## at its face; the hero behind it is untouched.
 func test_an_obstacle_stops_a_rivet() -> bool:
 	await _setup(3412)
@@ -298,7 +300,7 @@ func test_it_aims_only_with_a_line_clear_of_walls() -> bool:
 	check(await _until(shooter, Shooter.State.AIM, 6.0), "control: the shooter comes to aim")
 	check(flat_distance(shooter.global_position, from) < 0.5, "§7 a creep in the way does not make it step aside")
 	await finish()
-	# The block of room 1·1 (x -7..-5, z -2.5..-0.5) between: it steps aside first.
+	# The grey room's block (x -7..-5, z -2.5..-0.5) between: it steps aside first.
 	await _setup(3414)
 	place_player(Vector3(-9.5, 0.0, -1.5))
 	_company()

@@ -4,12 +4,12 @@
 ##    8н.12) - the stairs, tier 2 (reached at her fall, 8ya-g.4), its boss's stand-in the end.
 ##    run/tiers 1 the old way (TestCase pins it for every test - the old acceptance unchanged).
 ## 2 with 12: the stairs - no fight, a rest as the middle one: t2/stair_heal 50 (not
-##    tier/rest_heal), what psychosis piled up halved; E at the way up - tier 2's room 1.
+##    tier/rest_heal), psychosis to its floor (§8яа.3); E at the way up - tier 2's room 1.
 ## 3 with 12: tier 2 8-9 rooms, 1 fork; the record's paths workshop / cable / store.
 ## 6 with 12: on tier 2 only - the creep's health x1.15, the other roles' x1.3, their damage
 ##    x1.2, a room's scrap x1.5.
-## 7: health, the drum's modules, psychosis, the run's scrap carried over; R-51 (her fall
-##    clears psychosis) at the run's last boss only.
+## 7: health, the drum's modules, psychosis, the run's scrap carried over; §8яа.5: every boss's fall
+##    takes psychosis to its floor (R-51 changed).
 ## 8: «Ярус 2 · Цеха» on the HUD and in the summary; «комнат N» - the rooms of the whole run.
 ## 9: the record - each room's tier, each tier's time, the tier of a death.
 ## 12: the stand-in - the brigadier (an elite brute) in wave 3, no other elite; the end when
@@ -21,7 +21,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TIER2 := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	&"run/tiers": 2.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## The enemies' damage off (not in the test of tier 2's numbers: a knob's SET would stand
 ## over tier 2's multiplier).
@@ -37,7 +37,6 @@ const ROOMS_MAX := 9
 const STAIR_HEAL := 0.0
 const REST_PIN := 17.0
 ## 8c (R-51), 8s.2: a rest in the middle halves what psychosis piled up.
-const REST_SHARE := 0.5
 const CREEP_HP := 1.15
 const ROLE_HP := 1.3
 const DAMAGE := 1.2
@@ -215,7 +214,7 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 
 ## 1, 2, 7 (R-51), 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
 ## fight, «Ярус 2 · Цеха · лестница», heals 50 (not tier/rest_heal), psychosis piled up
-## halved, the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
+## to its floor (§8яа.3), the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	_fresh_meta(2)
@@ -228,7 +227,11 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	await physics_frames(10)
 	check(int(director.state) != int(RunDirector.State.VICTORY), "§8с.1 a win with tier 2 open: not the end")
 	check(_ended.is_empty(), "§8с.1 no end of the run at her fall")
-	check_near(float(drum.psychosis.accumulated), piled, "§8с.7 (R-51 at the run's last boss only) her fall keeps psychosis", 0.5)
+	# §8яа.5 (changes §8с.7): after every boss's win psychosis falls to its floor, the Trio's too with the run going on.
+	check_near(float(drum.psychosis.accumulated), float(drum.psychosis.floor_level), "§8яа.5 her fall: psychosis to its floor", 0.5)
+	# Piled up again before the stairs: their rest's share of it measured.
+	drum.call(&"set_psychosis_total", 60.0)
+	piled = float(drum.psychosis.accumulated)
 	# Hurt before the stairs: their heal measured.
 	player.health.invulnerable = false
 	player.set_casing(0)
@@ -252,7 +255,8 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	check(int(director.state) != int(RunDirector.State.FIGHT) and waves.get_enemies().is_empty(), "§8с.2 the stairs: no fight")
 	check_near(player.health.hp - hp, STAIR_HEAL + REST_PIN, "79.8 the stairs heal t2/stair_heal 0 + tier/rest_heal 17", 0.5)
 	check(Array(healed.slice(heals)).has(STAIR_HEAL + REST_PIN), "79.8 the heal of 17 told: %s" % [healed.slice(heals)])
-	check_near(float(drum.psychosis.accumulated), piled * REST_SHARE, "§8с.2 the stairs halve what psychosis piled up", 0.5)
+	check(float(drum.psychosis.accumulated) < piled - 1.0, "control: psychosis taken off on the stairs (%.1f of %.1f)" % [float(drum.psychosis.accumulated), piled])
+	check_near(float(drum.psychosis.accumulated), float(drum.psychosis.floor_level), "§8яа.3 (changes §8с.2's half) the stairs are a rest: psychosis to its floor", 0.5)
 	check_eq(drum.drum.module_ids(), modules, "§8с.7 the drum's modules carried")
 	check_eq(int(director.run.scrap), scrap, "§8с.7 the run's scrap carried")
 	await game_seconds(2.0)
@@ -374,7 +378,7 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 	var measured := false
 	for run_seed in range(21130, 21140):
 		# §8б's rewards (its room scrap) with the presets that have them - the loop's, as the game comes.
-		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"psychosis/bonus_max": 0.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
+		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
 		var type := StringName(director.room_info().get("type", &""))
 		if ROOM_SCRAP.has(type) and float(drum.call(&"psychosis_total")) < 40.0:
 			var scrap := int(director.run.scrap)

@@ -9,14 +9,16 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
-## psychosis/bonus_max 0: the numbers of the rules exactly; the bonus is checked once.
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0}
+## No bonus of psychosis (§8д.21): the numbers of the rules exactly.
+const EXACT := {&"creep/hp": 500.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(3)
@@ -105,7 +107,7 @@ func test_the_window_is_0_15_s_after_the_dash() -> bool:
 
 func test_after_the_strike_a_pause_of_0_45_s_and_the_series_starts_over() -> bool:
 	await _setup(2803, EXACT.merged({&"brute/hp": 5000.0}))
-	var bag := spawn(&"brute", Vector3(0.6, 0.0, 2.0))
+	var bag := without_armour(spawn(&"brute", Vector3(0.6, 0.0, 2.0)))
 	await physics_frames(2)
 	var from := enemy_hits.size()
 	await _dash_and_punch(&"", -1.0)

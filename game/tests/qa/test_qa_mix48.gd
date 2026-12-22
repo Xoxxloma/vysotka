@@ -359,6 +359,8 @@ func test_hurt_with_the_blow_never_dipped_never_out() -> bool:
 func test_a_step_a_stride_at_a_run_and_a_walk() -> bool:
 	await _setup(48204)
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	var centre := arena.nav.nearest_open(Vector2.ZERO)
 	var run := await _steps_over(arena.to_global(Vector3(centre.x, 0.0, centre.y)))
 	print("NOTE §13.4 the run: %d steps over %.1f m, strides %s, pitches %s" % [run[0], run[1], run[3], run[2]])
@@ -368,7 +370,7 @@ func test_a_step_a_stride_at_a_run_and_a_walk() -> bool:
 	for pitch: float in run[2]:
 		check(absf(pitch - 1.0) <= 0.06 + 0.0001, "§13.4 a step's pitch within ±6 %%: %.3f" % pitch)
 	await finish()
-	await _setup(48205, {&"run/basement": 1.0, &"story/intro": 0.0, &"run/structure": 1.0})
+	await _setup(48205, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(5)
 	check(director.in_basement(), "control: the shelter (its walk)")
 	var walk := await _steps_over(player.global_position)
@@ -618,7 +620,7 @@ func test_the_fight_s_sounds_two_db_under_their_class_the_rest_at_it() -> bool:
 ## 11 (49.P1): a fight's loop as the game starts it - a healer's aura hum - 2 dB under its level; the
 ## fight's track at -18 LUFS (from its own, the levels' table).
 func test_a_fight_s_loop_two_db_under_and_its_music_at_minus_18() -> bool:
-	await _setup(49102, {&"run/structure": 1.0})
+	await _setup(49102, {})
 	var music := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 	var until := clock.now + 5.0
 	while music != null and clock.now < until and (music.playing() == &"" or music.fade_of(music.playing()) < 0.99):
@@ -675,7 +677,7 @@ func _dips_after_two_blows(music: MusicDirector, track: StringName, base: float,
 ## 12 (49.P1): the hero's hurt dips the fight's music 6 dB while it sounds - in over 0.03 s, held its
 ## length, out over 0.5 s after it; a second blow during the dip holds it longer.
 func test_hurt_dips_the_fight_s_music_6_db_while_it_sounds() -> bool:
-	await _setup(49103, {&"run/structure": 1.0, &"audio/variant_pitch": 0.0})
+	await _setup(49103, {&"audio/variant_pitch": 0.0})
 	var music := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 	var until := clock.now + 5.0
 	while music != null and clock.now < until and (music.playing() == &"" or music.fade_of(music.playing()) < 0.999):

@@ -35,8 +35,9 @@ func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:
 func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_falls_where_it_ends() -> bool:
 	# The creeps must live through the ram's 30 to be able to fall.
 	await _setup(2002, {&"creep/hp": 200.0})
+	await open_room()
 	spawn(&"creep", Vector3(-9.0, 0.0, 5.0))
-	# Room 1·1: the shaft is x 7.5..10.5, z -7..-4. A creep stands at its rim, the hero 3 m south.
+	# The grey room (open_room): the shaft is x 7.5..10.5, z -7..-4. A creep stands at its rim, the hero 3 m south.
 	place_player(Vector3(9.0, 0.0, -0.6))
 	aim(Vector3.FORWARD)
 	var creep := spawn(&"creep", Vector3(9.0, 0.0, -3.55))
@@ -64,7 +65,7 @@ func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_falls_where_it_ends
 
 
 func test_a_shot_in_the_tick_the_last_enemy_dies() -> bool:
-	await _setup(2004, {&"drum/preset": 7.0})
+	await _setup(2004, {})
 	var early := EarlyTick.new()
 	early.process_physics_priority = -1000
 	add_node(early)
@@ -85,7 +86,7 @@ func test_a_shot_in_the_tick_the_last_enemy_dies() -> bool:
 	await finish()
 	# The enemy dies at the very end of a tick, after the run director looked; F is
 	# read in the next tick: the drum must not fire into the empty room either.
-	await _setup(2009, {&"drum/preset": 7.0})
+	await _setup(2009, {})
 	var late := EarlyTick.new()
 	late.process_physics_priority = 1000
 	add_node(late)
@@ -101,10 +102,12 @@ func test_a_shot_in_the_tick_the_last_enemy_dies() -> bool:
 	check(drum.is_ready(), "§3.2 the cooldown is not spent")
 	await finish()
 	# The shot kills the last enemy: it fires, the room has nobody left, nothing breaks.
-	await _setup(2005, FAST.merged({&"drum/preset": 7.0}), false)
-	for step in 20:
+	await _setup(2005, FAST, false)
+	# Every wave but the last killed as it comes, the last but one of its enemies (the tier's room: its type's
+	# waves, up to 30 s of them).
+	for _step: int in 900:
 		var alive := waves.get_enemies()
-		if waves.wave_index == waves.wave_count - 1 and alive.size() == 1:
+		if waves.wave_index == waves.wave_count - 1 and alive.size() == 1 and waves.pending_count() == 0:
 			break
 		for enemy in alive:
 			if waves.wave_index < waves.wave_count - 1 or enemy != alive[alive.size() - 1]:
@@ -166,7 +169,7 @@ func test_death_with_esc_in_the_same_tick_and_in_a_hit_stop() -> bool:
 
 func test_knobs_switched_in_the_middle_of_a_fight_take_effect() -> bool:
 	# The way the F1 panel does it: the base value is edited during the fight.
-	await _setup(2008, {&"creep/hp": 1000.0, &"creep/damage": 0.0, &"drum/preset": 7.0})
+	await _setup(2008, {&"creep/hp": 1000.0, &"creep/damage": 0.0})
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	# A creep for the bag: the loop's brute wears its armour (§8в.13).

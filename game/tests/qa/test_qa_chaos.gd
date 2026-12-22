@@ -38,7 +38,6 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	var next_assist := ASSIST_EVERY
 	var ticks := 0
 	var rooms := 1
-	var shots := 0
 	var installs := 0
 	var start_fired := fired.size()
 	while clock.now < GAME_SECONDS and ticks < TICK_LIMIT:
@@ -85,9 +84,8 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 		ticks += 1
 		_check_invariants()
 	release_all()
-	shots = fired.size() - start_fired
 	var summary := {
-		"ticks": ticks, "game_seconds": clock.now, "rooms": rooms, "shots": shots,
+		"ticks": ticks, "game_seconds": clock.now, "rooms": rooms, "shots": fired.size() - start_fired,
 		"swings": swings.size(), "installs": installs, "kills": deaths.size(),
 		"problems": _problems.duplicate(),
 	}
@@ -95,6 +93,8 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	await game_seconds(0.5)
 	if Engine.time_scale < 0.999:
 		_problem("time is still slowed half a second after the last press")
+	# The rewards taken (§8а.9) stay on the knobs till a new run (source tier_rewards): not into the next test.
+	Tuning.remove_modifiers(TierRewards.SOURCE)
 	await finish()
 	return summary
 
@@ -184,12 +184,12 @@ func _report(label: String, summary: Dictionary, with_drum: bool = true) -> void
 
 
 func test_chaos_loop() -> bool:
-	_report("seed 21 the loop", await _chaos(21, {&"drum/preset": 7.0, &"loot/module_chance": 1.0}))
+	_report("seed 21 the loop", await _chaos(21, {&"loot/module_chance": 1.0}))
 	return true
 
 
 func test_chaos_high_psychosis() -> bool:
-	var knobs := {&"drum/preset": 7.0, &"psychosis/start_accumulated": 70.0, &"loot/module_chance": 1.0}
+	var knobs := {&"psychosis/start_accumulated": 70.0, &"loot/module_chance": 1.0}
 	_report("seed 23 psychosis 70", await _chaos(23, knobs))
 	return true
 

@@ -14,7 +14,7 @@
 ## holds `strike/windup`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
-## The hero stands here and aims along +X; the floor ahead is open in room 1·1
+## The hero stands here and aims along +X; the floor ahead is open in the grey room
 ## (test_qa_fists).
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## The creep's body (rules 2.1: the fists reach the body).
@@ -26,15 +26,16 @@ const WINDUP := 0.25
 const DAMAGE := 30.0
 const KNOCKBACK := 17.0
 const COOLDOWN := 1.0
-## The strike on the game's drum, the loop (named at their defaults: start_main's old drum and
-## grab otherwise), no psychosis's bonus, exact numbers.
-const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"env/count_max": 0.0}
+## The strike on the game's drum, the loop, no psychosis's bonus, exact numbers.
+const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0}
 
 
+## The scenes of the grey room (open_room): its open floor round HERO, its block (test_qa_fists).
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STRIKE.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -248,7 +249,7 @@ func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> boo
 	for enemy in three:
 		check_eq(_strike_hits(enemy, from).size(), 1, "§8c.1 every enemy in the arc is struck once")
 	await finish()
-	# Through a wall (room 1·1's block, test_qa_fists): nothing.
+	# Through a wall (the grey room's block, test_qa_fists): nothing.
 	await _setup(10105, {&"creep/hp": 5000.0})
 	place_player(Vector3(4.55, 0.0, -2.0))
 	var hidden := await _enemy(&"creep", Vector3(5.6, 0.0, -3.0))
@@ -355,7 +356,7 @@ func test_the_next_strike_waits_1_s() -> bool:
 ## 4 (R-46): the sign at the boss's door - «отбрось в неё крипа» with the strike.
 func test_the_boss_door_says_knock_her_creep_into_her() -> bool:
 	await start_main(10111, {
-		&"grab/enabled": 0.0, &"drum/preset": 7.0, &"run/structure": 1.0, &"creep/damage": 0.0,
+		&"creep/damage": 0.0,
 		&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	})
 	no_hit_stop()

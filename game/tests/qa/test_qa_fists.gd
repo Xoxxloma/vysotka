@@ -1,7 +1,7 @@
 ## Acceptance, rules section 2.1-2.4: the series of punches.
 extends "res://tests/qa/qa_base.gd"
 
-## The hero stands here and aims along +X; the floor ahead is open in room 1·1.
+## The hero stands here and aims along +X; the floor ahead is open in the grey room (open_room).
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## Section 5.2: the starting drum gives psychosis 9.
 const START_PSYCHOSIS := 9.0
@@ -11,6 +11,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -29,7 +31,7 @@ func _punch() -> void:
 
 func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 	await _setup(1201)
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	var scale := 1.0 + rules_bonus(START_PSYCHOSIS)
 	var wanted: Array[float] = [10.0 * scale, 10.0 * scale, 15.0 * scale, 10.0 * scale]
@@ -54,7 +56,7 @@ func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 func test_series_without_the_drum_is_exactly_10_10_15() -> bool:
 	# Section 3.8: no drum, no psychosis, no bonus.
 	await _setup(1202, {&"drum/enabled": 0.0})
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	for i in 3:
 		await _punch()
@@ -110,7 +112,7 @@ func test_brute_is_pushed_four_times_weaker() -> bool:
 func test_series_keeps_0_28_s_between_punches_0_6_s_window_0_45_s_pause() -> bool:
 	# The bag must outlive some twenty punches: its health is raised for this test only.
 	await _setup(1205, {&"brute/hp": 5000.0})
-	var bag := spawn(&"brute", _ahead(1.5, 0.0))
+	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	# The key hammered every other tick for 3 s.
 	var start_hits := enemy_hits.size()
@@ -178,7 +180,7 @@ func _check_gaps(from: int, gap: float) -> void:
 
 func test_arc_is_110_deg_and_reach_2_2_m() -> bool:
 	await _setup(1206)
-	var probe := spawn(&"brute", _ahead(1.5, 0.0))
+	var probe := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
 	# Distance to the centre of the target, degrees off the aim, expected hit.
 	var cases: Array[Array] = [
@@ -254,11 +256,12 @@ func test_punch_breaks_a_creep_windup_and_stuns_it_0_3_s() -> bool:
 
 
 func test_punch_does_not_reach_through_a_wall() -> bool:
-	# Room 1·1 has a block at x 5..7, z -2.5..-0.5: the hero west of it, the creep
+	# The grey room (open_room) has a block at x 5..7, z -2.5..-0.5: the hero west of it, the creep
 	# north of it, 1.45 m apart, the corner of the block between them.
 	await start_main(1209)
 	no_hit_stop()
 	await stage()
+	await open_room()
 	place_player(Vector3(4.55, 0.0, -2.0))
 	var creep := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
 	await physics_frames(2)

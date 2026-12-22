@@ -14,6 +14,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -22,21 +24,27 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 func test_enemies_appear_under_a_0_7_s_mark_inactive_and_invulnerable() -> bool:
 	await start_main(1801)
 	no_hit_stop()
+	# A4: the tier's room - its first wave comes out of the room's openings, stepping in under the mark's 0.7 s.
+	var until := clock.now + 3.0
+	while waves.get_enemies().is_empty() and clock.now < until:
+		await physics_frames(1)
 	var enemies := waves.get_enemies()
-	check_eq(enemies.size(), 3, "control: three creeps in the first wave of 1·1")
+	check(not enemies.is_empty(), "control: the first wave of %s came" % room_label())
+	if enemies.is_empty():
+		await finish()
+		return true
 	var first := enemies[0] as Enemy
-	var at := first.global_position
+	var came := clock.now
 	check(not first.is_active(), "§7 an enemy appears under a mark and does not act")
 	check(not first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 and cannot be hurt")
-	check_near(first.health.hp, 30.0, "§7 its health is untouched")
+	check_near(first.health.hp, first.health.max_hp, "§7 its health is untouched")
 	var appeared_at := -1.0
-	while clock.now < 2.0:
+	while clock.now < came + 2.0:
 		if first.is_active():
 			appeared_at = clock.now
 			break
-		check(flat_distance(first.global_position, at) < 0.01, "§7 it does not move under its mark")
 		await physics_frames(1)
-	check_near(appeared_at, 0.7, "§7 the mark lasts 0.7 s", 2.0 * TICK)
+	check_near(appeared_at - came, 0.7, "§7/A4 the mark lasts 0.7 s (it steps in from its opening meanwhile)", 2.0 * TICK)
 	check(first.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player)), "§7 after the mark it can be hurt")
 	await finish()
 	return true

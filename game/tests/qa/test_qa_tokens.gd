@@ -7,13 +7,15 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-2.0, 0.0, 1.0)
 const OPEN := Vector3(0.0, 0.0, 0.75)
-const STURDY := {&"player/max_hp": 5000.0, &"creep/hp": 500.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const STURDY := {&"player/max_hp": 5000.0, &"creep/hp": 500.0, &"env/count_max": 0.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STURDY.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -54,7 +56,7 @@ func test_no_more_than_3_creeps_attack_at_once() -> bool:
 ## the hero's back and feints without damage or a floor zone.
 func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> bool:
 	await _setup(3902, {&"ai/melee_tokens": 0.0})
-	# The open middle of room 1·1: no block within 5 m. Next to a block the ring is
+	# The open middle of the grey room: no block within 5 m. Next to a block the ring is
 	# cut and the creep goes round it inside (measured to 2.6 m); in the open its
 	# straight steps round a ring of 3 m cut the arc by up to 0.25 m - hence 0.3.
 	place_player(OPEN)

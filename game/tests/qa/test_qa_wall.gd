@@ -1,19 +1,19 @@
 ## Acceptance, rules 2.15 (D-038): the wall slam, and rule 7: the brute's circle
 ## hurts its own. An enemy knocked into a wall or an obstacle faster than 6 m/s
 ## (the brute: x its push factor, 1.5 m/s) takes 30 +1 a m/s over 6, 45 at most, and is
-## stunned 1 s (§8яш.1, task 64.10: was 15 and 0.6 s), once a push; any push counts; a
-## thrown enemy reaching the wall takes only its 25; only the speed into the wall counts;
+## stunned 1 s (§8яш.1, task 64.10: was 15 and 0.6 s), once a push; any push counts; only the speed
+## into the wall counts;
 ## walls and obstacles are walls, the rim of the shaft and bodies are not (a body flown
 ## into is a blow of its own, §8яш.1); the slam's damage is whoever pushed - the hero's
 ## with the psychosis bonus, the brute's as it is.
 ##
-## Room 1·1: the west wall's face is at x = -12, the north wall's at z = -7.
+## The grey room (open_room): the west wall's face is at x = -12, the north wall's at z = -7.
 extends "res://tests/qa/qa_base.gd"
 
 const WALL_X := -12.0
 const NORTH_Z := -7.0
 ## env/count_max 0: the walls bare, without the switchboard and the pipe of rules 2.16-2.19.
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"brute/hp": 5000.0, &"env/count_max": 0.0}
+const EXACT := {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"env/count_max": 0.0}
 
 var slams: Array = []
 
@@ -22,6 +22,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	slams = []
 	listen_slams()
 	await physics_frames(2)
@@ -122,7 +124,7 @@ func test_the_threshold_is_6_mps_into_the_wall() -> bool:
 	return true
 
 
-func test_any_push_slams_and_a_thrown_enemy_takes_only_its_25() -> bool:
+func test_any_push_slams() -> bool:
 	# The strike out of a dash (12 m/s): the hero dashes and lunges west to the creep.
 	await _setup(2903, EXACT)
 	var dashed := spawn(&"creep", _by_the_wall(0.4, 0.6))
@@ -139,24 +141,6 @@ func test_any_push_slams_and_a_thrown_enemy_takes_only_its_25() -> bool:
 	await game_seconds(0.6)
 	check(not hits_on(dashed).is_empty(), "control: the strike out of the dash landed")
 	check_eq(_wall_hits(dashed).size(), 1, "§2.15 the strike out of a dash slams into the wall")
-	await _teardown()
-	# A thrown creep flies into one standing by the wall; the thrown one reaches the wall too.
-	await _setup(2904, EXACT)
-	var victim := spawn(&"creep", _by_the_wall(0.4, 0.2))
-	var thrown := spawn(&"creep", Vector3(-7.4, 0.0, 2.0))
-	place_player(Vector3(-6.0, 0.0, 2.0))
-	aim(Vector3.LEFT)
-	await physics_frames(2)
-	var grab := player.weapon_mount.get_node(^"Grab") as Grab
-	await tap(&"grab")
-	await physics_frames(1)
-	check(grab.held_enemy() == thrown, "control: the creep is held")
-	await tap(&"grab")
-	await game_seconds(0.8)
-	check(throw_hits.has(victim), "control: the thrown creep flew into the other")
-	check_eq(_wall_hits(victim).size(), 1, "§2.15 hit by a thrown enemy (8 m/s), the creep by the wall is slammed")
-	check(_wall_hits(thrown).is_empty(), "§2.15 the thrown one, reaching the wall, is not slammed")
-	check_near(damage_on(thrown), 25.0, "§2.11/§2.15 it takes only its 25", 0.001)
 	await _teardown()
 	# A module: the wave (14 m/s).
 	await _setup(2905, EXACT)
@@ -222,7 +206,7 @@ func test_a_glancing_push_slides_and_the_rim_and_bodies_are_no_walls() -> bool:
 	check(not hits_on(creep).is_empty(), "control: the punch landed")
 	check(_wall_hits(creep).is_empty(), "§2.15 a body is no wall: knocked into a brute, the creep takes no wall's blow (a body's of its own, §8яш.1)")
 	await _teardown()
-	# The rim of the shaft (room 1·1, its south edge at z -4, test_qa_shaft): a brute
+	# The rim of the shaft (the grey room, its south edge at z -4, test_qa_shaft): a brute
 	# at the rim, waved at 3.5 m/s (above its 1.5), stays there and is not slammed.
 	await _setup(2910, EXACT)
 	var at_rim := spawn(&"brute", Vector3(9.6, 0.0, -3.3))
@@ -265,7 +249,7 @@ func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 ## circle hits the hero for 25; its own in the circle - a creep, another brute - take nothing and are
 ## not pushed; the brute not itself.
 func test_the_brute_s_circle_spares_its_own() -> bool:
-	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0, &"psychosis/bonus_max": 0.0})
+	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0})
 	place_player(Vector3(2.0, 0.0, 2.0))
 	var brute := spawn(&"brute", Vector3(0.0, 0.0, 2.0), true) as Brute
 	var near := spawn(&"creep", Vector3(0.0, 0.0, 4.2))

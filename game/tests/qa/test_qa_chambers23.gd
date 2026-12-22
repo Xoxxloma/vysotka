@@ -17,14 +17,13 @@ extends "res://tests/qa/qa_base.gd"
 
 const FLOOR_SLACK := 0.05
 const PRESETS := {
-	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/hp": 100000.0, &"creep/damage": 0.0,
+	&"creep/hp": 100000.0, &"creep/damage": 0.0,
 	&"brute/hp": 100000.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/hp": 1000.0, &"shooter/first_shot": 1000.0, &"wave/spawn_telegraph": 0.0,
 	&"fused/damage": 0.0, &"fused/hp": 100000.0,
 }
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
@@ -121,6 +120,11 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 ## Brigade worker is ever drawn.
 func test_synth_draws_1_5_s_then_blasts_never_a_boss_or_a_worker() -> bool:
 	await _setup(23101, PRESETS)
+	# The grey room's open floor (open_room): the core 5 m off the hero, its draw 4 m round it.
+	await open_room()
+	_centre = _open_spot(4.0)
+	place_player(_centre)
+	await physics_frames(2)
 	var core_at := _centre + Vector3(5.0, 0.0, 0.0)
 	var creep := await _spawn_path(CREEP, core_at + Vector3(0.0, 0.0, 4.0))
 	var brute := await _spawn_path(BRUTE, core_at + Vector3(0.0, 0.0, -4.0))

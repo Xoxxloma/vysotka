@@ -13,10 +13,11 @@ extends "res://tests/qa/qa_base.gd"
 
 const HALF := 0.5
 const DRAWS := 400
+## The game's drum (the loop with the rewards' drum, §8б.2: the wave and five empty chambers).
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"decree/force": 5.0, &"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
-	&"creep/hp": 100000.0,
+	&"decree/force": 5.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"creep/hp": 100000.0, &"run/rewards": 1.0,
 }
 
 var _keeper: Enemy
@@ -88,7 +89,7 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 ## game-developer-3's ChamberMark.shown ({visible, text, sign, color, bright}); PENDING till it carries the sign.
 func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	# The mark over him is the drum's loop's (ChamberMark: «shown in a fight of the drum's loop only»).
-	var roulette: Object = await _to_the_decree(&"roulette", 31002, {&"drum/preset": 7.0})
+	var roulette: Object = await _to_the_decree(&"roulette", 31002, {})
 	if roulette == null:
 		await finish()
 		return true

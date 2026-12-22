@@ -96,13 +96,15 @@ func test_the_signs_stand_in_front_of_the_doors_below_the_room_line() -> bool:
 	await start_main(3301, FAST)
 	no_hit_stop()
 	await clear_room()
-	await _check_signs("room 1·1")
-	check(await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT), "control: into 1·2")
-	await clear_room()
-	check(await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT), "control: into 1·3")
-	await clear_room()
-	check(door_of(Door.KIND_REST) != null and door_of(Door.KIND_FIGHT) != null, "control: 1·3 opens the rest and the fight doors")
-	await _check_signs("room 1·3, two doors")
+	await _check_signs("room %s" % room_label())
+	# On through the tier's rooms to its first fork: two doors and more.
+	for _step: int in 6:
+		if open_doors().size() >= 2:
+			break
+		check(await walk_through(next_door()), "control: on from %s" % room_label())
+		await clear_room()
+	check(open_doors().size() >= 2, "control: a fork's doors in %s" % room_label())
+	await _check_signs("room %s, a fork" % room_label())
 	await finish()
 	return true
 
@@ -125,7 +127,7 @@ func test_the_controls_hint_in_the_first_two_rooms_and_in_the_pause() -> bool:
 			check(rect.end.y <= screen.y and rect.position.y > screen.y * 0.66, "§10.9 the hint is at the bottom of the screen: %s of %s" % [rect, screen])
 		await clear_room()
 		if room < 2:
-			check(await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT), "control: on to the next room")
+			check(await walk_through(next_door()), "control: on to the next room")
 	# Room 1·3: no hint on the screen; the pause's «Управление» shows the controls (47.3).
 	await press_key(KEY_ESCAPE)
 	await frames(2)

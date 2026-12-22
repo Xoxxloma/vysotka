@@ -20,9 +20,11 @@ var _at_hits: Array = []
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, {&"creep/hp": 5000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0}.merged(knobs, true))
+	await start_main(run_seed, {&"creep/hp": 5000.0, &"creep/damage": 0.0}.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(3)
@@ -153,7 +155,7 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1
 	# (the lead's choice, game-developer: its own clip "mixamo/strike_uppercut").
-	for row: Array in [["strike", {&"grab/enabled": 0.0}, "mixamo/strike"], ["strike", {&"grab/enabled": 0.0, &"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
+	for row: Array in [["strike", {}, "mixamo/strike"], ["strike", {&"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
 		var move: String = row[0]
 		var clip: String = row[2]
 		await _setup(12602, row[1])

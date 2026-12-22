@@ -40,8 +40,8 @@ const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
 const REFUSAL_TAG := &"kadr_refusal"
 const T3_BOSS := {
-	&"run/structure": 1.0, &"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
+	&"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
+	&"wave/spawn_telegraph": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
 	&"run/start_tier": 3.0, &"run/start_at_boss": 1.0, &"drum/cooldown": 0.5,
 }
 ## The hero's numbers his stamp must leave alone (the author: «не нужно бафать ГГ штампом»).
@@ -343,7 +343,8 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 	# Each section a while with the hero on open floor - task 78.5: till every slot of its bags came - then broken in a window.
 	for section in SECTIONS.size():
 		place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
-		await _until_every_chain(kadr, section, 120.0)
+		# The bag's last slot comes as the seed's draws have it (kadr_wave: bags, counts by his rng): up to 180 s.
+		await _until_every_chain(kadr, section, 180.0)
 		check(await _break_section(kadr, section), "control: section %d broken" % section)
 		check_near(kadr.health.hp, kadr.health.max_hp * SECTIONS[section], "§8яэ.4 section %d ends at its threshold %.0f %%" % [section, SECTIONS[section] * 100.0], 0.5)
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
@@ -432,15 +433,17 @@ func _until_every_chain(kadr: Kadrovik, section: int, most: float) -> void:
 		wanted = wanted.filter(func(id: StringName) -> bool: return not (id in [&"stamp", &"stamp_run"]))
 	# Called as the section begins (its page window still open, or the fight's start): its steps from here on.
 	var from := kadr.steps.size()
+	var came: Array = []
 	while clock.now < until and is_instance_valid(kadr) and kadr.section == section:
-		var came: Array = []
+		came = []
 		for row: Dictionary in kadr.steps.slice(from):
 			if not came.has(row["chain"]):
 				came.append(row["chain"])
 		if wanted.all(func(id: StringName) -> bool: return came.has(id)):
 			return
 		await physics_frames(1)
-	check(false, "§8яэ.4 (78.5) every slot of section %d within %.0f s: %s" % [section, most, wanted])
+	var missing := wanted.filter(func(id: StringName) -> bool: return not came.has(id))
+	check(false, "§8яэ.4 (78.5) every slot of section %d within %.0f s: %s missing of %s" % [section, most, missing, wanted])
 
 
 ## His steps' record: between two steps with no window between them, no pause longer than 1 s.

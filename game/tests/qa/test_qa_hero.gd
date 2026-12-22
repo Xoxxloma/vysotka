@@ -8,6 +8,8 @@ func test_hero_has_120_health_and_walks_7_mps_in_eight_directions() -> bool:
 	await start_main(1101)
 	no_hit_stop()
 	await stage()
+	# Open floor round CENTRE whatever room the run opened.
+	await open_room()
 	# §1.1: 100; 120 since task 32 T1 (the author's balance, the Numbers table, §8в.15) - qa_base's RULES.
 	check_near(player.health.max_hp, RULES[&"player/max_hp"], "§1.1 the hero has %d health" % int(RULES[&"player/max_hp"]))
 	check_near(player.health.hp, RULES[&"player/max_hp"], "§1.1 and starts with all of it")

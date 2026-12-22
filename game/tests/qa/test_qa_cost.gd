@@ -10,9 +10,11 @@ extends "res://tests/qa/qa_base.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, {&"psychosis/bonus_max": 0.0}.merged(knobs, true))
+	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

@@ -1,7 +1,7 @@
 ## Acceptance: the Numbers table of the rules is what the running game starts with.
 extends "res://tests/qa/qa_base.gd"
 
-## Rules 8ya-a (task 22, D-073) once the code has the floor (qa_base PSY_22): the modules' base
+## Rules 8ya-a (task 22, D-073), the floor: the modules' base
 ## 0 (8ya-a.1), a phantom none (3; task 44, e2adc21b: was -3), the breakdown's floor +10 (4), the
 ## tiers' floors 0/10/20/30/40 and the roof's 20 (5); the ampoule's +5 and its 0.5 s (3). The
 ## Numbers table still says 3 / 8 - the rules' 8ya-a.1 rules. A clean shot's +3 and a handmade one's
@@ -33,6 +33,10 @@ const GONE_50: Array[StringName] = [
 	&"glitch/enrage_recovery",
 	&"drum/q_cost_mode", &"drum/q_recharge", &"drum/passive_skip_cost", &"drum/q_step_scale", &"belt/psychosis",
 ]
+## The loop (§8в, the game's drum) lays its own numbers on these as a run begins: the start is the loop's,
+## the knob's default the Numbers table's. §8в.5: the base recharge 6 s; the spin (R, §9) has no part in it.
+const LOOP_START: Dictionary[StringName, float] = {&"drum/cooldown": 6.0}
+const LOOP_LAYS: Array[StringName] = [&"drum/cooldown", &"drum/spin_cooldown", &"loot/module_chance"]
 ## Slice C's (the ampoule): PENDING till the code knows them.
 const LATER_22: Array[StringName] = [&"psychosis/ampoule_floor", &"psychosis/ampoule_sec"]
 
@@ -58,9 +62,9 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 			continue
 		var wanted: float = rules[key]
 		check_near(Tuning.default_of(key), wanted, "Numbers: the default of `%s`" % key, 0.0001)
-		# The values the acceptance written before keeps (LEGACY_8D, LEGACY_22) are its own, not
-		# the start's.
-		if not LEGACY_8D.has(key) and not (true and LEGACY_22.has(key)):
+		if LOOP_START.has(key):
+			check_near(Tuning.base(key, 0.0), LOOP_START[key], "§8в: the loop's `%s` at the start" % key, 0.0001)
+		elif not LOOP_LAYS.has(key):
 			check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
 	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.9, by the tables their knobs come from.
 	var boss: Dictionary = (load("res://enemies/boss.gd") as GDScript).get_script_constant_map().get("TUNING", {})

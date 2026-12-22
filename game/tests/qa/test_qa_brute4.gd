@@ -15,7 +15,7 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's own blow does 0, its charge and
 ## piston are off, so any loss is the grab's.
 const CALM := {
-	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
+	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
 	&"brute/charge_length": 0.0, &"brute/piston_range_max": 0.0, &"env/count_max": 0.0, &"player/max_hp": 200.0,
 }
 
@@ -24,6 +24,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# Open floor round HERO whatever room the run opened.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

@@ -105,10 +105,14 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 		if entry.get("key") == "fists/damage":
 			found = is_equal_approx(entry.get("value", 0.0), 12.0) and is_equal_approx(entry.get("default", 0.0), 10.0)
 	check(found, "§12.2 the knobs that differ from their defaults, with both values: %s" % [changed])
-	# Room 1·1 played out: seven creeps killed by the punch kind, the second wave after the first.
+	# The room the tier's run opened, played out: every enemy killed by the punch kind (clear_room's
+	# blows), its waves one after another.
+	var killed_from := deaths.size()
+	var wave_total := waves.wave_count
 	await clear_room()
+	var killed := deaths.size() - killed_from
 	edit_base(&"creep/speed", 6.0)
-	await walk_through(Door.KIND_NEXT)
+	await walk_through(next_door())
 	var unflushed := _read_file(run_log.file_path())
 	check(not _room(unflushed, 0).is_empty() and _room(unflushed, 0).get("finished") == true, "§12.1 the file is written again when a room ends")
 	log = _read()
@@ -118,12 +122,15 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 	check_eq(room.get("kind"), "fight", "§12.3 its kind")
 	check(room.get("duration_sec", 0.0) > 0.0, "§12.3 its game duration")
 	check(room.get("wall_time", -1.0) >= 0.0 and room.get("wall_duration_sec", -1.0) >= 0.0, "§12.2 wall time beside the game time")
-	check_eq(room.get("kills", {}).get("punch"), 7.0, "§12.3/§12.5 seven kills of the punch kind (3 + 4 creeps)")
+	check(killed > 0, "control: the room's enemies killed: %d" % killed)
+	check_eq(room.get("kills", {}).get("punch"), float(killed), "§12.3/§12.5 every kill of the punch kind (%d)" % killed)
 	var waves_logged: Array = room.get("waves", [])
-	check_eq(waves_logged.size(), 2, "§12.3 two waves")
-	if waves_logged.size() == 2:
+	check_eq(waves_logged.size(), wave_total, "§12.3 the room's waves (%d)" % wave_total)
+	if not waves_logged.is_empty():
 		check_eq(waves_logged[0].get("reason"), "start", "§12.3 the first wave came with the room")
-		check_eq(waves_logged[1].get("reason"), "cleared", "§12.3 the second when the first was dead")
+		for i in range(1, waves_logged.size()):
+			var why: String = waves_logged[i].get("reason", "")
+			check(why in ["cleared", "share"], "§12.3 the next one when the one before was dead or thinned to its share (wave/next_at_alive_share): %s" % why)
 	var tuning := _events(log, "tuning")
 	check(tuning.size() == 1 and tuning[0].get("key") == "creep/speed" and is_equal_approx(tuning[0].get("value", 0.0), 6.0), "§12.4 a knob changed in the middle of the run is an event: %s" % [tuning])
 	check(_room(log, 1).get("room") == 2.0 and _room(log, 1).get("finished") == false, "§12.1 the room in progress is in the file")
@@ -183,28 +190,33 @@ func test_fight_counters_of_a_room() -> bool:
 
 ## Rules 12.3 (R-17, decided): «the seconds a ready drum went unused» are the
 ## readiness with enemies alive that ended without a shot - by the room being
-## cleared, say. Room 1·1: the drum stands ready 1.5 s and fires (a delay, not
+## cleared, say. The tier's first room: the drum stands ready 1.5 s and fires (a delay, not
 ## unused); ready again, 2 s go by and the room is cleared under it (2 s unused);
 ## the time after, with nobody left, is not counted.
 func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool:
 	await _start(2411, FAST.merged({&"creep/damage": 0.0}))
+	# A4: the first wave steps in from the room's openings - the drum ready with enemies from then.
+	var until := clock.now + 4.0
+	while not drum.combat_active and clock.now < until:
+		await physics_frames(1)
 	await game_seconds(1.5)
 	await tap(&"drum_fire")
 	check_eq(fired.size(), 1, "control: the shot")
 	drum.advance(drum.cooldown_left() + 0.001)
 	check(drum.is_ready(), "control: ready again")
-	var ready_from := clock.now
-	await game_seconds(2.0)
-	# Both waves die; the readiness ends with the last enemy (the room is called
+	# §12.3: the readiness counts while enemies live (none between two waves, as the next comes in by the
+	# room's openings, A4). 2 s of it, then the waves die; it ends with the last enemy (the room is called
 	# cleared a moment later, with nobody alive: that moment is not counted).
-	var unused := -1.0
-	for tick in 600:
-		for enemy in waves.get_enemies():
-			if is_instance_valid(enemy) and (enemy as Enemy).is_active():
-				kill(enemy)
+	var unused := 0.0
+	for tick in 720:
+		if tick >= 120:
+			for enemy in waves.get_enemies():
+				if is_instance_valid(enemy) and (enemy as Enemy).is_active():
+					kill(enemy)
+		var was := clock.now
 		await physics_frames(1)
-		if unused < 0.0 and waves.wave_index == waves.wave_count - 1 and waves.alive_count() == 0:
-			unused = clock.now - ready_from
+		if waves.alive_count() > 0:
+			unused += clock.now - was
 		if director.state != RunDirector.State.FIGHT:
 			break
 	check_eq(director.state, RunDirector.State.CLEARED, "control: the room is cleared while the drum is ready")
@@ -220,7 +232,7 @@ func test_unused_ready_seconds_are_readiness_that_ended_without_a_shot() -> bool
 
 
 func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
-	await _start(2405, {&"drum/preset": 7.0})
+	await _start(2405, {})
 	await stage()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -344,7 +356,7 @@ func _until_hurt(from_hp: float, wanted: float, seconds: float) -> float:
 ## puddle), other. Each enemy's blow lands once, with the numbers of rules 7. Task 60.9 («Громила
 ## задания 60.9», p. 3, 5): no piston of the brute's - from 5 m its «Наскок» (20), filed brute_leap.
 func test_the_hero_s_damage_by_attack() -> bool:
-	await _start(2410, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await _start(2410, {&"wave/spawn_telegraph": 0.0})
 	await stage()
 	# [role, distance, the loss to wait for]: the lunge 8, the circle 25, «Наскок» 20.
 	for row: Array in [[&"creep", 3.0, 8.0], [&"brute", 2.0, 25.0], [&"brute", 5.0, 20.0]]:
@@ -384,7 +396,7 @@ func test_the_hero_s_damage_by_attack() -> bool:
 ## A rivet in the air when its shooter dies flies on (1ee8508) and is the
 ## shooter's all the same (the lesson of Q-7).
 func test_the_rivet_of_a_dead_shooter_is_still_the_shooter_s() -> bool:
-	await _start(2412, {&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	await _start(2412, {&"wave/spawn_telegraph": 0.0})
 	await stage()
 	place_player(HERO)
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true)
@@ -405,7 +417,7 @@ func test_the_rivet_of_a_dead_shooter_is_still_the_shooter_s() -> bool:
 
 ## §12.4 «смерть — комната и кто убил»: the death names the attack of the last hit.
 func test_the_death_names_the_attack() -> bool:
-	await _start(2411, {&"psychosis/bonus_max": 0.0, &"brute/damage": 500.0, &"wave/spawn_telegraph": 0.0})
+	await _start(2411, {&"brute/damage": 500.0, &"wave/spawn_telegraph": 0.0})
 	await stage()
 	place_player(HERO)
 	spawn(&"brute", HERO + Vector3(2.0, 0.0, 0.0), true)

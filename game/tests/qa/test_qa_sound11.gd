@@ -42,8 +42,8 @@ const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"lo
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
 const POSITIONAL: Array[String] = ["spawn_mark", "creep_death", "shooter_burst", "brute_armor_hit", "brute_armor_break"]
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"run/rewards": 1.0,
+	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -631,7 +631,10 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	var fx: Array = buses.call(&"psychosis_effects")
 	check(fx.size() == 3 and bool(fx[2]), "§13.6 the breakdown: the low pass (%s)" % [fx])
 	await game_seconds(5.5)
-	check_eq(buses.call(&"psychosis_effects"), [true, true, false], "§13.6 after the breakdown (70): by psychosis again")
+	# §8яа.4: the breakdown leaves psychosis at its floor (+10), not 70 as before the floor.
+	var after := drum.psychosis_total()
+	var wanted := [after >= RULES[&"psychosis/glitch_mid"], after >= RULES[&"psychosis/glitch_high"], false]
+	check_eq(buses.call(&"psychosis_effects"), wanted, "§13.6 after the breakdown (psychosis %.0f): by psychosis again" % after)
 	var audio := main.get_node(^"AudioDirector")
 	check(not bool(audio.call(&"synth_on")), "§13.9 the synth off (audio/synth 0)")
 	await finish()

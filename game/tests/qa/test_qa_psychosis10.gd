@@ -22,8 +22,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"run/rewards": 1.0,
+	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
@@ -345,7 +345,8 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 
 
 ## 12: the breakdown at 100 by an overclocked shot at 95 (§8яу.4: +10; the cursed one's before
-## §8яу.1) - 5 s of a violet fill at half over the world and under the HUD, then psychosis 70.
+## §8яу.1) - 5 s of a violet fill at half over the world and under the HUD, then psychosis at its floor,
+## the floor up by 10 (§8яа.4; 70 before the floor).
 func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	await _setup(10571)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
@@ -353,6 +354,7 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	await physics_frames(2)
 	check(await _to_chamber(1), "control: the overclocked «Разрядник» under the hammer")
 	drum.call(&"set_psychosis_total", 95.0)
+	var floor_before := float(drum.psychosis.floor_level)
 	await _ready_drum()
 	var loop := _loop()
 	var began := -1.0
@@ -376,7 +378,9 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 		while bool(loop.call(&"is_breaking")) and clock.now - began < 7.0:
 			await physics_frames(1)
 		check_near(clock.now - began, 5.0, "§8c.12 the breakdown lasts 5 s", 2.0 * TICK)
-		check_near(float(drum.call(&"psychosis_total")), 70.0, "§8c.12 after it psychosis 70", 0.001)
+		# §8яа.4: after it psychosis falls to its floor, the floor up by psychosis/breakdown_floor 10 (70 before the floor).
+		check_near(float(drum.psychosis.floor_level), floor_before + 10.0, "§8яа.4 the floor up by 10", 0.001)
+		check_near(float(drum.call(&"psychosis_total")), float(drum.psychosis.floor_level), "§8яа.4 after it psychosis at its floor", 0.001)
 		check(not fill.is_visible_in_tree(), "§8c.12 the fill is gone")
 	await finish()
 	return true
@@ -422,23 +426,15 @@ func test_no_bonus_of_psychosis_with_the_config() -> bool:
 	return true
 
 
-func _a_door() -> StringName:
-	var names := (Door as Script).get_script_constant_map()
-	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
-		if names.has(key) and door_of(names[key]) != null:
-			return names[key]
-	return &""
-
-
 ## The accumulated part of psychosis (the total less the modules' base).
 func _accumulated() -> float:
 	return float(drum.psychosis.accumulated)
 
 
 ## 12, R-51, 17 with §8яу.10 (task 50): a walk of the tier - the scrap of a fight cleared at 45 is
-## x1.25 («ЛОМ ×1,25: +13»), at 75 x1.5 («ЛОМ ×1,5: +15»), a skirmish x1.25 is 6; the rest in
-## the middle halves what is piled up, the base kept; the rest before the boss
-## keeps it; the record of the tier writes psychosis every 5 s.
+## x1.25 («ЛОМ ×1,25: +13»), at 75 x1.5 («ЛОМ ×1,5: +15»), a skirmish x1.25 is 6; a rest, the one
+## before the boss too, takes psychosis to its floor (§8яа.3); the record of the tier writes psychosis
+## every 5 s.
 func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 	await _setup(10574, {}, false)
 	var levels: Array[float] = [45.0, 75.0]
@@ -486,18 +482,18 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 		var base_now := float(drum.call(&"psychosis_total")) - _accumulated()
 		drum.call(&"set_psychosis_total", base_now + 40.0)
 		var piled := _accumulated()
-		var kind := _a_door()
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(5)
 		var next: Dictionary = director.call(&"room_info")
 		if next.get("type") == &"rest":
 			rest_seen = true
-			check_near(_accumulated(), piled * 0.5, "§8c.12 a rest in the middle halves what is piled up (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
-			check_near(float(drum.call(&"psychosis_total")) - _accumulated(), base_now, "§8c.12 the base of the modules stays", 0.01)
+			# §8яа.3: any rest takes psychosis to its floor, free (it halved it before the floor).
+			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 a rest in the middle: psychosis to its floor (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
 		elif next.get("type") == &"rest_boss":
 			rest_boss_seen = true
-			check_near(_accumulated(), piled, "§8c.12 the rest before the boss keeps psychosis", 0.01)
+			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 the rest before the boss too: psychosis to its floor", 0.01)
 	check(fights >= 2, "control: two fights cleared (%d)" % fights)
 	check(rest_seen and rest_boss_seen, "control: both rests met")
 	var curve: Array = (main.get(&"run_log") as RunLog).tier_snapshot().get("psychosis_curve", [])

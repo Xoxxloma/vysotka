@@ -25,7 +25,7 @@ const DASH := 3.5
 ## Enemies stand still and hurt nobody: what moves them in a dash is the hero.
 const STILL := {
 	&"creep/speed": 0.0, &"creep/damage": 0.0, &"brute/speed": 0.0, &"brute/damage": 0.0,
-	&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 const HERO_RADIUS := 0.4
 
@@ -34,6 +34,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STILL.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(3)
@@ -211,7 +213,7 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 	for who: String in ["brute", "elite", "boss", "phantom"]:
 		# The loop (preset 7): an armoured brute, a shielded elite, the phantoms. The
 		# boss stays the cook all the test and does not walk.
-		await _setup(12903, {&"drum/preset": 7.0, &"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0})
+		await _setup(12903, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0})
 		var at := HERO + Vector3(1.8, 0.0, 0.0)
 		var body: Node3D = null
 		match who:

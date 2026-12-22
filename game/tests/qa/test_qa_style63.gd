@@ -16,20 +16,21 @@
 extends "res://tests/qa/qa_base.gd"
 
 const RUN := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"reward/upgrade_every": 1.0,
+	&"run/rewards": 1.0, &"reward/upgrade_every": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"brute/leap_damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 }
 const SETTINGS_PATH := "user://qa_style63_settings.cfg"
 var META_PATH: String = qa_meta_path("style63")
-## §8яс.24: «средняя» - the rule's list (by the shop's ids).
+## §8яс.24: «средняя» - the rule's list (by the shop's ids), «Вторая попытка» 1 among them.
 const MID: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2, &"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2,
 	&"long_dash": 1, &"booster": 2, &"aim": 2, &"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
-	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
+	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1, &"second_wind": 1,
 }
-const MID_SCRAP := 3270
+## §8яс.24: 3590 of scrap («Здоровье» at its new prices, a life).
+const MID_SCRAP := 3590
 ## §12.7: the streams of the events' file.
 const STREAMS: Array[String] = ["fist", "swing", "dash", "strike", "hit_in", "shot", "psy", "heal", "breakdown", "try"]
 
@@ -204,7 +205,7 @@ func test_a_style_run_buys_the_mid_meta_whatever_the_save() -> bool:
 		for step in int(MID[id]):
 			var prices: Array = MetaPerks.PRICES.get(id, [])
 			total += int(prices[step]) if step < prices.size() else 0
-	check_eq(total, MID_SCRAP, "§8яс.24 «средняя» is 3270 of scrap by the shop's prices")
+	check_eq(total, MID_SCRAP, "§8яс.24 «средняя» is 3590 of scrap by the shop's prices")
 	var rich := {&"health": 5, &"armor": 4, &"fists": 3, &"notebook": 1}
 	for row: Array in [[Styles.SHOOTER, {}], [Styles.SHOOTER, rich], [&"", rich]]:
 		var style: StringName = row[0]

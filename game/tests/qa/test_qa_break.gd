@@ -29,8 +29,8 @@ const COVER := &"cover"
 const BEARING := &"bearing"
 
 const TOUGH := {
-	&"level/waves_set": 3.0, &"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 5000.0,
-	&"psychosis/bonus_max": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 5000.0,
+	&"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 
 ## [thing, break_class, cause] of every Events.thing_broken.
@@ -101,13 +101,15 @@ func _bearing() -> Array[Array]:
 var classes_seen := false
 
 
-func _find(want: StringName) -> Node3D:
+func _find(want: StringName, fits: Callable = Callable()) -> Node3D:
 	if not _things(SMALL).is_empty() or not _things(COVER).is_empty():
 		classes_seen = true
 	match want:
 		&"hazard":
-			var targets := EnvTargets.targets(arena)
-			return targets[0] if not targets.is_empty() else null
+			for target in EnvTargets.targets(arena):
+				if not fits.is_valid() or bool(fits.call(target)):
+					return target
+			return null
 		&"bearing":
 			for entry in _bearing():
 				var marker := Node3D.new()
@@ -119,6 +121,8 @@ func _find(want: StringName) -> Node3D:
 	# A thing the hero can stand by: 0.7 m off its edge he is not pushed aside (in a
 	# group he is, and his blow lands on a neighbour).
 	for thing in _things(want):
+		if fits.is_valid() and not bool(fits.call(thing)):
+			continue
 		var side := _side_of(thing)
 		var wanted := spot(thing) + side * (half_of(thing, side) + 0.7)
 		place_player(wanted)
@@ -128,17 +132,17 @@ func _find(want: StringName) -> Node3D:
 	return null
 
 
-## The first room of set 3 that has `want` (a break class, &"hazard" or &"bearing"):
-## a room is searched as it loads, cleared and left when it has none; the one that
-## has it gets its waves stopped and its enemies gone. Null when three rooms have none.
-func _room_with(run_seed: int, want: StringName, knobs: Dictionary = {}) -> Node3D:
+## The first room of the tier's run that has `want` (a break class, &"hazard" or &"bearing"), one
+## that `fits` (a thing -> bool) when given: a room is searched as it loads, cleared and left when it
+## has none; the one that has it gets its waves stopped and its enemies gone. Null when six rooms have none.
+func _room_with(run_seed: int, want: StringName, knobs: Dictionary = {}, fits: Callable = Callable()) -> Node3D:
 	classes_seen = false
 	await start_main(run_seed, TOUGH.merged(knobs, true))
 	no_hit_stop()
 	_listen_breaks()
-	for room in 3:
+	for room in 6:
 		await physics_frames(3)
-		var found: Node3D = await _find(want)
+		var found: Node3D = await _find(want, fits)
 		if found != null:
 			await stage()
 			for enemy in waves.get_enemies():
@@ -147,15 +151,14 @@ func _room_with(run_seed: int, want: StringName, knobs: Dictionary = {}) -> Node
 			return found
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(60.0)
-		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-		if director.state != RunDirector.State.CLEARED or not await walk_through(kind):
+		if director.state != RunDirector.State.CLEARED or not await walk_through(next_door()):
 			break
 	return null
 
 
 ## False, a failed control, when `thing` was not found.
 func _found(thing: Node3D, what: String) -> bool:
-	check(thing != null, "control: a room of set 3 has %s" % what)
+	check(thing != null, "control: a room of the tier has %s" % what)
 	return thing != null
 
 
@@ -198,6 +201,24 @@ func _side_of(thing: Node3D) -> Vector3:
 		if space.intersect_ray(query).is_empty() and not arena.over_pit(spot(thing) + dir * (edge + 4.0), 0.5):
 			return dir
 	return Vector3.RIGHT
+
+
+## 3 m of open floor past `thing` from the side the hero stands on (_side_of).
+func _floor_past(thing: Node3D) -> bool:
+	var side := _side_of(thing)
+	var far := spot(thing) - side * (half_of(thing, side) + 0.6)
+	var local := arena.to_local(far)
+	return run_is_free(Vector2(local.x, local.z), Vector2(-side.x, -side.z), 3.0, 0.5)
+
+
+## A lane of 6.5 m of open floor along `hazard` 0.8 m in front of it, by it: the brute's charge down it
+## from 4.5 m on one side to the hero 2 m on the other (§7/60 p. 2: from 6 to 11 m).
+func _lane_past(hazard: Node3D) -> bool:
+	var flat_in: Vector2 = hazard.get(&"inward")
+	var inward := Vector3(flat_in.x, 0.0, flat_in.y).normalized()
+	var along := inward.cross(Vector3.UP)
+	var start := arena.to_local(spot(hazard) + inward * 0.8 - along * 2.0)
+	return run_is_free(Vector2(start.x, start.z), Vector2(along.x, along.z), 6.5, 0.7)
 
 
 ## One punch at `thing` from 0.7 m off its edge on `side`; `gap` s after it.
@@ -250,7 +271,7 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 		check_near(stopped, 0.0, "§2a.9 with no hit-stop")
 	await _done()
 	var bearing := await _room_with(5003, &"bearing")
-	check(bearing != null, "control: a room of set 3 has a load-bearing obstacle")
+	check(bearing != null, "control: a room of the tier has a load-bearing obstacle")
 	if bearing != null:
 		for i in 3:
 			await _series(bearing)
@@ -318,7 +339,9 @@ func test_a_broken_cover_blocks_nothing_and_stays_broken() -> bool:
 	query = PhysicsRayQueryParameters3D.create(a, b)
 	query.exclude = exclude
 	var hit := space.intersect_ray(query)
-	check(hit.is_empty() or hit["collider"] is Enemy, "§2a.2 a broken cover stops no shot: %s" % [hit.get("collider")])
+	var stopper: Variant = hit.get("collider")
+	var by_it: bool = stopper is Node and (stopper == cover or cover.is_ancestor_of(stopper as Node))
+	check(not by_it, "§2a.2 a broken cover stops no shot: %s" % [stopper])
 	place_player(spot(cover) + side * (edge + 0.8))
 	var key := &"move_left" if side.x > 0.5 else &"move_right" if side.x < -0.5 else &"move_up" if side.z > 0.5 else &"move_down"
 	hold(key)
@@ -334,7 +357,7 @@ func test_a_broken_cover_blocks_nothing_and_stays_broken() -> bool:
 ## A hazard breaks as a cover (3 heavy blows) and fires its own blow.
 func test_a_broken_hazard_fires_its_own_blow() -> bool:
 	var hazard := await _room_with(5040, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0})
-	check(hazard != null, "control: a room of set 3 has a hazard")
+	check(hazard != null, "control: a room of the tier has a hazard")
 	if hazard == null:
 		await _done()
 		return true
@@ -359,7 +382,8 @@ func test_a_broken_hazard_fires_its_own_blow() -> bool:
 ## 6: knocked into a cover faster than the threshold, an enemy breaks it and takes
 ## no slam of 2.15.
 func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
-	var cover := await _room_with(5050, COVER)
+	# A cover with 3 m of open floor past it: the knocked creep flies on there, no wall to slam it.
+	var cover := await _room_with(5050, COVER, {}, _floor_past)
 	if not _found(cover, "a cover"):
 		await _done()
 		return true
@@ -380,7 +404,7 @@ func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
 
 ## The table of 2a: a module of the drum breaks small things.
 func test_a_module_breaks_small_things() -> bool:
-	var small := await _room_with(5055, SMALL, {&"drum/preset": 7.0})
+	var small := await _room_with(5055, SMALL, {})
 	if _found(small, "small things"):
 		# The hero where he can stand 2 m off: with the generator's junk piles (R-75)
 		# the spot by the first small thing may be taken - the hero pushed out of it, past
@@ -434,7 +458,7 @@ func test_debris_3_to_6_gone_after_6_s_and_never_over_the_cap() -> bool:
 	return true
 
 
-## 7: 2-3 load-bearing covers in the open part of each room of set 3 (2 m off the
+## 7: 2-3 load-bearing covers in the open part of each room of the tier (2 m off the
 ## walls at least).
 func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 	await start_main(5070, TOUGH.merged({&"wave/spawn_telegraph": 0.0}, true))
@@ -447,11 +471,12 @@ func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 			var at: Vector3 = entry[1]
 			if inside.has_point(Vector2(at.x, at.z)):
 				open += 1
-		counts[room_label()] = open
+		# §2a.7: a fighting room's (a rest's or the stairs' have no fight to cover).
+		if director.state == RunDirector.State.FIGHT:
+			counts["%s %s" % [room_label(), arena.layout.id]] = open
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(60.0)
-		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-		if director.state != RunDirector.State.CLEARED or not await walk_through(kind):
+		if director.state != RunDirector.State.CLEARED or not await walk_through(next_door()):
 			break
 	check(counts.size() >= 3, "control: the run went through the rooms: %s" % [counts])
 	for label: String in counts:
@@ -463,20 +488,24 @@ func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 ## 8: a hazard on the path of the brute's charge is lit with its telegraph - a red
 ## ring round it (fd9bfc4: Brute.hazards_on_path(), the ring 0.9 m).
 func test_a_hazard_on_the_charge_path_is_lit() -> bool:
-	var hazard := await _room_with(5080, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0, &"brute/piston_range_max": 0.0})
-	check(hazard != null, "control: a room of set 3 has a hazard")
-	if hazard == null:
+	var hazard: Node3D = null
+	for run_seed in range(5080, 5086):
+		hazard = await _room_with(run_seed, &"hazard", {&"env/count_min": 4.0, &"env/count_max": 4.0, &"brute/piston_range_max": 0.0}, _lane_past)
+		if hazard != null:
+			break
 		await _done()
+	check(hazard != null, "control: a room of the tier has a hazard with a lane by it")
+	if hazard == null:
 		return true
 	var flat_in: Vector2 = hazard.get(&"inward")
 	var inward := Vector3(flat_in.x, 0.0, flat_in.y).normalized()
 	var along := inward.cross(Vector3.UP)
 	var lane := spot(hazard) + inward * 0.8
-	place_player(lane - along * 6.0)
-	var brute := spawn(&"brute", lane + along * 6.0, true) as Brute
+	place_player(lane - along * 2.0)
+	var brute := spawn(&"brute", lane + along * 4.5, true) as Brute
 	var until := clock.now + 3.0
 	while clock.now < until and brute.state != Brute.State.CHARGE_WINDUP:
-		place_player(lane - along * 6.0)
+		place_player(lane - along * 2.0)
 		await physics_frames(1)
 	check_eq(brute.state, Brute.State.CHARGE_WINDUP, "control: the brute hunches for a charge past the hazard")
 	await physics_frames(3)

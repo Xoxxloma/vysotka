@@ -9,8 +9,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TOUGH := {
-	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0,
-	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0, &"drum/preset": 7.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0,
 }
 ## The kitchen's cylinder is a barrel with the cylinder's model (EnvTargets.GAS_MODEL).
 const GAS_MODEL := "gas_cylinder"
@@ -75,10 +75,25 @@ func _room_with(kind: StringName, gas: bool, knobs: Dictionary) -> EnvTarget:
 		return null
 	for run_seed in range(3810, 3890):
 		await _setup(run_seed, knobs)
-		if not _targets(kind, gas).is_empty():
-			return _targets(kind, gas)[0]
+		for target in _targets(kind, gas):
+			if _room_round(target):
+				return target
 		await _teardown()
 	return null
+
+
+## The scene's spots by `target` on open floor (whatever room the run opened): the creep 1 m out of
+## it, the hero 1.6 m behind the creep, a barrel's bystander 2 m to the side.
+func _room_round(target: EnvTarget) -> bool:
+	var out := _away_from(target)
+	var spots: Array[Vector3] = [spot_of(target) + out * 1.0, spot_of(target) + out * 2.6]
+	if target.kind == EnvTarget.KIND_BARREL:
+		spots.append(spot_of(target) + Vector3(-out.z, 0.0, out.x) * 2.0)
+	for at in spots:
+		var local := arena.to_local(at)
+		if not arena.layout.is_free(Vector2(local.x, local.z), 0.5):
+			return false
+	return true
 
 
 ## Which way into the room from a barrel: toward the centre of the arena.
@@ -127,7 +142,13 @@ func _set_off(target: EnvTarget, creep: Enemy, bystander: Enemy) -> String:
 		var pipe := hits_on(creep).filter(func(h: Dictionary) -> bool: return h["tag"] == EnvTarget.TAGS[EnvTarget.KIND_PIPE])
 		return "pipe" if pipe.size() == 1 and is_equal_approx(float(pipe[0]["amount"]), 30.0) and creep.is_stunned() else "pipe?"
 	if target.kind == EnvTarget.KIND_BARREL:
-		return "barrel" if bystander != null and is_equal_approx(damage_on(bystander), 40.0) else "barrel?"
+		# Its blast's own blow (a push of one body into another, §8яш.1, is no part of it).
+		var blast := 0.0
+		for hit: Dictionary in (hits_on(bystander) if bystander != null else []):
+			if hit["tag"] == EnvTarget.TAGS[EnvTarget.KIND_BARREL]:
+				var amount: float = hit["amount"]
+				blast += amount
+		return "barrel" if bystander != null and is_equal_approx(blast, 40.0) else "barrel?"
 	return String(target.kind)
 
 
@@ -156,7 +177,7 @@ func _try(kind: StringName, gas: bool, rows: Array) -> void:
 ## with the grab on (12, R-46), a push of nobody's (12); 4 m/s nothing.
 func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
 	await _try(EnvTarget.KIND_PIPE, false, [
-		["strike", 16.0, {&"grab/enabled": 0.0}, true],
+		["strike", 16.0, {}, true],
 		["punch", 12.0, {&"fists/knockback": 12.0}, true],
 		["push", 12.0, {}, true],
 		["punch", 4.0, {&"fists/knockback": 4.0}, false],
@@ -168,7 +189,7 @@ func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
 ## The barrel: 40 and 10 m/s to everyone within 3 m, from 6 m/s by anything.
 func test_a_creep_knocked_into_a_barrel_blows_it_up() -> bool:
 	await _try(EnvTarget.KIND_BARREL, false, [
-		["strike", 16.0, {&"grab/enabled": 0.0}, true],
+		["strike", 16.0, {}, true],
 		["push", 12.0, {}, true],
 		["punch", 4.0, {&"fists/knockback": 4.0}, false],
 	])
@@ -178,7 +199,7 @@ func test_a_creep_knocked_into_a_barrel_blows_it_up() -> bool:
 ## The kitchen's gas cylinder: as the barrel (rules 2a, 2.18).
 func test_a_creep_knocked_into_a_gas_cylinder_blows_it_up() -> bool:
 	await _try(EnvTarget.KIND_BARREL, true, [
-		["strike", 16.0, {&"grab/enabled": 0.0}, true],
+		["strike", 16.0, {}, true],
 		["push", 4.0, {}, false],
 	])
 	return true

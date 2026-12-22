@@ -82,7 +82,6 @@ const LATER := {&"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &
 const HEALTH_STEP := 10.0
 const REST_STEP := 10.0
 const GUARD := [0.08, 0.04, 0.04]
-const STABILIZER := 0.12
 const FISTS := [0.10, 0.05, 0.05]
 const DRIVE := [0.06, 0.03, 0.03]
 const LONG_DASH := 0.15
@@ -122,11 +121,11 @@ const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst
 	&"rail", &"harpoon", &"white_noise"]
 ## No harm and no bonus: the numbers are the purchases' and the upgrades' alone.
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"meta/perks": 1.0,
 }
-const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
+const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
 
 
 # --- the code ------------------------------------------------------------------------------
@@ -324,23 +323,6 @@ func _harm(source: Node3D) -> float:
 	player.health.hp = player.health.max_hp
 	await game_seconds(0.7)
 	return took
-
-
-## The psychosis an overclocked shot brings (§8яу.4: the cursed shot's before §8яу.1) - the
-## overclocked chamber `chamber` fired by F; -1 when it did not fire.
-func _overclocked_psychosis(chamber: int) -> float:
-	var before := drum.psychosis_accumulated()
-	drum.drum.hammer = chamber
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	var count := fired.size()
-	await tap(&"drum_fire")
-	await physics_frames(2)
-	if fired.size() > count and bool(fired[count].get("overclocked", false)):
-		var got := drum.psychosis_accumulated() - before
-		await game_seconds(1.2)
-		return got
-	return -1.0
 
 
 # --- 7: the isolation ---------------------------------------------------------------------
@@ -626,8 +608,8 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 # --- the doctor's and the engineer's effects -----------------------------------------------
 
 ## The doctor: «Здоровье» +10 a step; «Защита» -8/-4/-4 % (x0.84 at three), with «Демпфер»
-## multiplied; «Отдых» +10 heal a step; «Стабилизатор» - in the old model (floor_mode 0,
-## LEGACY_22) an overclocked shot's psychosis -12 % a step (the cursed shot's before §8яу.1); at tier 2 «Сброс» 2/3, «Порог» the levels of psychosis 45/75 and
+## multiplied; «Отдых» +10 heal a step; «Стабилизатор» (§8яа.7) the ampoule lifts the floor 1 less a step
+## (+5 -> +4 -> +3); at tier 2 «Сброс» (§8яа.7) +1 ampoule a run, «Порог» the levels of psychosis 45/75 and
 ## 50/80 (psychosis/glitch_mid, glitch_high: the phantoms, the glitches, the bar and the
 ## scrap as one), «Навар» the scrap's multipliers x1.4 / x1.8, x1.5 / x2 (§8яу.10).
 func test_the_doctor_s_steps() -> bool:
@@ -652,9 +634,9 @@ func test_the_doctor_s_steps() -> bool:
 	for i in 3:
 		await _bought(&"rest")
 		check_near(Tuning.f(&"tier/rest_heal", 0.0) - heal, REST_STEP * (i + 1), "§8л «Отдых» %d: the rest heals +%.0f" % [i + 1, REST_STEP * (i + 1)])
-	check_near(Tuning.f(&"psychosis/rest_share", 0.0), 0.5, "control: a rest takes half the psychosis")
+	var ampoules := Tuning.f(&"psychosis/ampoules", 0.0)
 	await _bought(&"purge")
-	check_near(Tuning.f(&"psychosis/rest_share", 0.0), 2.0 / 3.0, "§8л «Сброс»: two thirds", 0.001)
+	check_near(Tuning.f(&"psychosis/ampoules", 0.0) - ampoules, 1.0, "§8яа.7 «Сброс»: +1 ampoule a run", 0.001)
 	for i in 3:
 		if i > 0:
 			await _bought(&"threshold")
@@ -667,16 +649,12 @@ func test_the_doctor_s_steps() -> bool:
 		var want: Vector2 = PROFIT[i]
 		check_near(Tuning.f(&"scrap/psychosis_40", 0.0), want.x, "§8л «Навар» %d: the scrap x%.2f at the first level" % [i, want.x])
 		check_near(Tuning.f(&"scrap/psychosis_70", 0.0), want.y, "§8л «Навар» %d: x%.2f at the second" % [i, want.y])
-	# «Стабилизатор»: in the old model (psychosis/floor_mode 0, LEGACY_22) the psychosis of an overclocked
-	# shot x0.88 a step (§8яу.1: the cursed shot it cut is gone; game-developer's e3eb534b); 8ya-a.7 cut it to
-	# 2 steps (its new effect, the ampoule's floor +4/+3, is task 22's acceptance's).
-	drum.install(2, &"stun", true)
-	var hot := await _overclocked_psychosis(2)
-	check_near(hot, 10.0, "§8яу.4 control: an overclocked shot brings 10", 0.01)
+	# «Стабилизатор» (§8яа.7, 2 steps): the ampoule lifts the floor +5 -> +4 -> +3.
+	var lift := Tuning.f(&"psychosis/ampoule_floor", 0.0)
+	check_near(lift, 5.0, "§8яа.3 control: the ampoule lifts the floor 5", 0.001)
 	for i in _prices(&"stabilizer").size():
 		await _bought(&"stabilizer")
-		var share := 1.0 - STABILIZER * (i + 1)
-		check_near(await _overclocked_psychosis(2), hot * share, "§8л.1а «Стабилизатор» %d: an overclocked shot's psychosis x%.2f" % [i + 1, share], 0.01)
+		check_near(Tuning.f(&"psychosis/ampoule_floor", 0.0), lift - float(i + 1), "§8яа.7 «Стабилизатор» %d: the ampoule lifts the floor %.0f" % [i + 1, lift - float(i + 1)], 0.001)
 	kill(source)
 	await finish()
 	_gone()

@@ -7,7 +7,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## Weak creeps die of one blow of each kind; nothing hurts the hero by itself.
-const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
+const WEAK := {&"creep/hp": 15.0, &"creep/damage": 0.0, &"brute/damage": 0.0}
 
 var run_log: RunLog
 var _dir: String = ""
@@ -20,6 +20,8 @@ func _start(run_seed: int, knobs: Dictionary = {}) -> void:
 	run_log = main.get(&"run_log") as RunLog
 	run_log.directory = _dir
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

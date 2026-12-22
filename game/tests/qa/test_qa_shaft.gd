@@ -1,11 +1,11 @@
 ## Acceptance, rules section 2.12-2.14: the lift shaft.
-## Room 1·1 (the first room of every run): the shaft is x 7.5..10.5 (7.35..10.35 after the gaps
-## by the pits, plan 26), z -7..-4,
+## The grey room of the fights (qa_base.open_room(), the first room of the run before the tier): the shaft
+## is x 7.5..10.5 (7.35..10.35 after the gaps by the pits, plan 26), z -7..-4,
 ## against the far (north) wall; a block stands at x 5..7, z -2.5..-0.5.
 extends "res://tests/qa/qa_base.gd"
 
 const START_PSYCHOSIS := 9.0
-## The south edge of the shaft in room 1·1, and a point just in front of it.
+## The south edge of the shaft in the grey room, and a point just in front of it.
 const RIM_Z := -4.0
 const RIM_X := 9.0
 
@@ -14,15 +14,17 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()
+	await open_room()
 	var shaft := arena.get_shaft()
 	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and
 	# more of the pit either side (the shaft may move a little along the wall: game-developer2's
 	# gaps by the pits, plan 26 - x 7.5 then 7.35).
-	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: room 1·1 has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
+	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: the grey room has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
 
 
 ## Rules 2.12: the shaft is 3 x 3 m at the wall far from the entrance, black with
-## a white-and-black rim, and there is no yellow (gold) in the room.
+## a white-and-black rim; no gold in the room (§2.12 for the lift's shaft of tiers 1-2: a muted yellow-black
+## stripe and an amber lamp, «не золото»; gold is the three's, Palette.ALLY).
 func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -> bool:
 	await _setup(1401)
 	var shaft := arena.get_shaft()
@@ -45,8 +47,8 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	var pit_black := false
 	var rim_white := false
 	for colour in colours:
-		var yellow := colour.r > 0.6 and colour.g > 0.45 and colour.b < 0.3
-		check(not yellow, "§2.12 nothing in the room is yellow or gold: %s" % colour)
+		var gold := absf(colour.r - Palette.ALLY.r) < 0.03 and absf(colour.g - Palette.ALLY.g) < 0.03 and absf(colour.b - Palette.ALLY.b) < 0.03
+		check(not gold, "§2.12 nothing in the room is gold: %s" % colour)
 		if colour.r < 0.05 and colour.g < 0.05 and colour.b < 0.05:
 			pit_black = true
 		if colour.r > 0.9 and colour.g > 0.9 and colour.b > 0.9:

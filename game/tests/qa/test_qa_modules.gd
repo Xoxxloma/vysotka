@@ -6,8 +6,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const EXACT := {
-	&"psychosis/bonus_max": 0.0,
-	&"drum/preset": 7.0,
 }
 
 
@@ -15,6 +13,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -209,12 +209,14 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 func test_modules_reach_through_walls() -> bool:
 	# Rules 4, under the table (question R-8 of the first pass, decided): modules
 	# hit through walls and obstacles, only the fists do not. Every module that
-	# hits an area hits a creep behind the corner of a block (room 1·1: the block
+	# hits an area hits a creep behind the corner of a block (the grey room: the block
 	# at x 5..7, z -2.5..-0.5; the hero west of it, the creep north of it).
 	for id: StringName in [&"wave", &"chain", &"uppercut", &"arson"]:
 		await start_main(1617, EXACT.merged({&"creep/hp": 500.0}))
 		no_hit_stop()
 		await stage()
+		# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+		await open_room()
 		place_player(Vector3(4.55, 0.0, -2.0))
 		var hidden := spawn(&"creep", Vector3(5.6, 0.0, -3.0))
 		await physics_frames(2)

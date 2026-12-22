@@ -19,7 +19,7 @@ const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const WATER_SHADER := "res://art/water.gdshader"
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/cook/speed": 0.0,
 }
 const WHITE_SAT := 0.1
@@ -150,22 +150,28 @@ func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 			seen.append(row)
 			node.tree_exited.connect(func() -> void: row[3] = clock.now)
 	tree.node_added.connect(on_added)
-	for room in 2:
+	# On through the tier's rooms to its next two fighting ones (a rest between them passed).
+	var room := 0
+	for _step: int in 6:
+		if room >= 2:
+			break
 		await clear_room(60.0)
 		await physics_frames(5)
-		var kind := Door.KIND_FIGHT if door_of(Door.KIND_FIGHT) != null else Door.KIND_NEXT
-		check(await walk_through(kind), "control: on to fighting room %d" % (room + 2))
+		check(await walk_through(next_door()), "control: on from %s" % room_label())
 		await physics_frames(3)
-		check_eq(int(director.state), int(RunDirector.State.FIGHT), "control: room %d a fighting one" % (room + 2))
+		if int(director.state) != int(RunDirector.State.FIGHT):
+			continue
+		room += 1
 		for i in 3:
 			await physics_frames(1)
 			for row: Array in seen:
 				if is_instance_valid(row[0]) and (row[0] as Node3D).is_inside_tree() and is_inf(float(row[2])):
 					row[2] = (row[0] as Node3D).global_position.y
 		await game_seconds(1.0)
-		if room == 0:
+		if room == 1:
 			check_eq(seen.size(), 1, "77e88a18 the first fighting room's build warms the water once: %d holders" % seen.size())
 	tree.node_added.disconnect(on_added)
+	check_eq(room, 2, "control: two fighting rooms after the first")
 	check_eq(seen.size(), 1, "77e88a18 once a game: no warm-up in the next fighting room (%d in all)" % seen.size())
 	for row: Array in seen:
 		check(not is_inf(float(row[2])) and float(row[2]) <= float(row[4]) - 3.5, "77e88a18 the warm-up under the floor, 4 m below the hero: y %.2f, the hero %.2f" % [row[2], row[4]])

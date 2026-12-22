@@ -5,12 +5,12 @@
 ## test, test_qa_fall41) or stops at a wall over it: 25 and back to the last safe
 ## point by the edge. He never falls walking. Each dash and push here ends over
 ## the pit: the shaft and the hatches stand at a wall.
-## Room 1·1: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
+## The grey room: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
 extends "res://tests/qa/qa_base.gd"
 
 const RIM_Z := -4.0
 const RIM_X := 9.0
-const EXACT := {&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const EXACT := {&"env/count_max": 0.0}
 
 var falls: Array = []
 
@@ -19,6 +19,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	falls = []
 	if not Events.player_fell.is_connected(_on_fell):
 		Events.player_fell.connect(_on_fell)

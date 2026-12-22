@@ -11,7 +11,7 @@ extends "res://tests/qa/qa_base.gd"
 
 ## The enemy the hazards take is knocked into them (§8яа.8: «отброшен» by the hero's strong strike,
 ## the loop's solo blow 17 m/s, §8ящ.5): the thrown enemy of 2.17 went with the grab (§8д.21).
-const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0}
+const TOUGH := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0}
 const KNOCK := 17.0
 
 var took: Array = []
@@ -84,8 +84,8 @@ func _taken(enemy: Variant) -> StringName:
 func test_every_fight_room_has_2_to_4_hazards_the_same_each_run() -> bool:
 	var seen: Dictionary[String, String] = {}
 	for run in 2:
-		# A real run: the rooms come by their doors (no stage()).
-		await start_main(3801 + run, TOUGH.merged({&"wave/spawn_telegraph": 0.0}, true))
+		# A real run: the rooms come by their doors (no stage()); the same run twice - the tier's rooms by its seed.
+		await start_main(3801, TOUGH.merged({&"wave/spawn_telegraph": 0.0}, true))
 		no_hit_stop()
 		for room in 3:
 			var layout := arena.layout
@@ -99,7 +99,7 @@ func test_every_fight_room_has_2_to_4_hazards_the_same_each_run() -> bool:
 				check_eq(what, seen.get(key, ""), "§2.16 room %s has the same objects in another run" % key)
 			await clear_room()
 			if room < 2:
-				check(await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT), "control: on to the next room")
+				check(await walk_through(next_door()), "control: on to the next room")
 		await _teardown()
 	return true
 
@@ -255,7 +255,13 @@ func test_a_barrel_blows_up_once() -> bool:
 	_knock(thrown, -toward)
 	await game_seconds(0.6)
 	check_eq(_taken(thrown), EnvTarget.KIND_BARREL, "§2.17 the knocked creep sets the barrel off")
-	check_near(damage_on(by), 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
+	# The blast's own blow (what it sends him into - a hatch, a wall - is the room's).
+	var blast := 0.0
+	for hit in hits_on(by):
+		if hit["tag"] == EnvTarget.TAGS[EnvTarget.KIND_BARREL]:
+			var amount: float = hit["amount"]
+			blast += amount
+	check_near(blast, 40.0, "§2.17 a creep 2 m off takes 40", 0.001)
 	check(hits_on(out).is_empty(), "§2.17 one 3.6 m off is untouched")
 	check_near(player.health.hp, hp, "§2.17 (task 44) the hero 2.5 m off unhurt by it", 0.001)
 	var driven := (player.global_position - stood).dot(toward)
@@ -307,35 +313,38 @@ func test_knocked_back_faster_than_6_mps_into_a_switchboard_is_out() -> bool:
 ## 4th) - the hazards' places come by the room's template (EnvTargets.place: its id, size and
 ## shaft), not the run's seed, and room 1's open has none since the gaps by the pits moved its
 ## shaft (game-developer2, plan 26). Its waves stopped there (stage()). False for none.
+## A way from the room's first hatch with open floor along it - by it, at the creep's 2.7 m and the hero's
+## 4 m: the knocks across it come back along it. ZERO when none of 16 ways has it.
+func _hatch_way() -> Vector3:
+	var rect: Rect2 = arena.layout.hatches[0]
+	for step: int in 16:
+		var way := Vector2.RIGHT.rotated(TAU * step / 16.0)
+		var open := true
+		for off: float in [maxf(rect.size.x, rect.size.y) * 0.5 + 0.8, 2.7, 4.0]:
+			open = open and arena.layout.is_free(rect.get_center() + way * off, 0.45)
+		if open:
+			return Vector3(way.x, 0.0, way.y)
+	return Vector3.ZERO
+
+
 func _room_with_hatch() -> bool:
-	for run_seed in range(3810, 3820):
+	for run_seed in range(3810, 3840):
 		await start_main(run_seed, TOUGH.merged({&"env/count_min": 3.0, &"wave/spawn_telegraph": 0.0}, true))
 		no_hit_stop()
 		took = []
 		if not Events.env_took.is_connected(_on_took):
 			Events.env_took.connect(_on_took)
 		for room in 4:
-			if not arena.layout.hatches.is_empty():
+			if not arena.layout.hatches.is_empty() and _hatch_way() != Vector3.ZERO:
 				await stage()
 				await physics_frames(2)
 				return true
 			await clear_room()
-			var kind := _open_door_kind()
+			var kind := next_door()
 			if room == 3 or kind == &"" or not await walk_through(kind):
 				break
 		await _teardown()
 	return false
-
-
-## The kind of an open door of the room (the next fight's first, as the rooms go); &"" for none.
-func _open_door_kind() -> StringName:
-	for wanted: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT]:
-		if door_of(wanted) != null:
-			return wanted
-	for door in arena.get_doors():
-		if door.is_open():
-			return door.kind
-	return &""
 
 
 ## The hatch works like the shaft, always; it is a wall to the hero.
@@ -347,8 +356,8 @@ func test_the_hatch_takes_a_thrown_enemy_every_time_and_is_a_wall_to_the_hero() 
 	var rect: Rect2 = arena.layout.hatches[0]
 	var centre := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	centre.y = 0.0
-	# Into the room from the hatch: away from the nearest wall, towards the room's middle.
-	var inward := flat(arena.to_global(Vector3.ZERO) - centre).normalized()
+	# Into the room from the hatch along a way of open floor.
+	var inward := _hatch_way()
 	for i in 2:
 		var at := centre + inward * 4.0
 		place_player(at)

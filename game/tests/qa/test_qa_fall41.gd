@@ -24,13 +24,13 @@ const BACK_NEAR := 1.6
 const PUSH := 25.0
 const PUSH_FLOOR := 6.0
 const QUIET := {
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"env/count_max": 0.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## «Капремонт» by F1 in tier 1 (the tier's plan), its falls hastened (a fall a second, 0.5 s of warning: the order
 ## and the choice as ever) - its pits on entry lie at the walls (from the edges in), no floor past them.
 const CAPITAL := {
-	&"decree/force": 1.0, &"run/structure": 1.0, &"decree/capital_period": 1.0, &"decree/capital_period_spread": 0.0,
+	&"decree/force": 1.0, &"decree/capital_period": 1.0, &"decree/capital_period_spread": 0.0,
 	&"decree/capital_gap": 0.5, &"decree/capital_warn": 0.5,
 }
 ## The falls waited for at most this long (till the decree's falls_due are down).
@@ -43,6 +43,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, QUIET.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	_listen()
 	await physics_frames(2)
 
@@ -70,7 +72,7 @@ func finish() -> void:
 func test_the_dash_over_the_shaft_lands_past_it_or_falls_where_it_ends() -> bool:
 	await _setup(4111)
 	var shaft := arena.get_shaft()
-	check(shaft.has_area(), "control: room 1·1 has its shaft")
+	check(shaft.has_area(), "control: the grey room has its shaft")
 	if not shaft.has_area():
 		await finish()
 		return true

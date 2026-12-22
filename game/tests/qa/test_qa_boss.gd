@@ -24,7 +24,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## The boss with the hero: nothing hurts him; no psychosis bonus.
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
 
 ## [time, persona, reason] of every persona_changed; [time, phase] of phase_changed.
 var changes: Array = []
@@ -517,6 +517,7 @@ func test_the_cook_s_blows_by_their_numbers() -> bool:
 	check(not player_hits.is_empty(), "control: the cook struck the hero 1.5 m from her")
 	for amount: float in amounts:
 		check([5.0, 10.0, 6.0].has(amount), "§7a.4 (85.3: x0.8) the cook's blows are 5, 10 or 6: %s" % [amounts])
-	check(amounts.has(6.0), "§7a.4 the ladle's blows of 6 came: %s" % [amounts])
+	# The hero 1.5 m from her: her close blow, the ladle's 6 (85.3: x0.8, 5); the boil and the knives as she draws them.
+	check(amounts.has(5.0), "§7a.4 the ladle's blows of 6 (x0.8: 5) came: %s" % [amounts])
 	await finish()
 	return true

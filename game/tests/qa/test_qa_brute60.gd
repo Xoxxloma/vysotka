@@ -61,6 +61,7 @@ func _creep(at: Vector3) -> Enemy:
 ## hurts its own (§7.4 of 22.12: no friendly fire of the enemies at all).
 func test_no_enemy_hurts_its_own() -> bool:
 	await _setup(60101, SIZE)
+	await _to_open_room()
 	var way := _open_way(9.5, 90)
 	check(way != Vector3.ZERO, "control: 9.5 m of open floor from the centre")
 	if way == Vector3.ZERO:
@@ -311,6 +312,7 @@ func test_its_circle_and_its_leap_spare_its_own() -> bool:
 func test_its_leap_follows_0_3_s_then_stands() -> bool:
 	for step_aside: bool in [false, true]:
 		await _setup(60105 + int(step_aside), SIZE.merged({&"brute/speed": 0.0}, true))
+		await _to_open_room()
 		var way := _open_way(6.0, 90)
 		var side := way.cross(Vector3.UP)
 		var spot: Vector3 = _centre

@@ -38,7 +38,7 @@ static func global_script(name: StringName) -> Script:
 
 func test_the_numbers_and_who_gives_what() -> bool:
 	var rewards := global_script(&"TierRewards")
-	await start_main(6401, {&"run/structure": 1.0})
+	await start_main(6401)
 	for row: Array in [[&"reward/heal", 30.0], [&"reward/scrap", 10.0], [&"reward/max_hp", 15.0], [&"reward/punch", 0.1], [&"reward/psychosis", 20.0], [&"reward/drum_cooldown", 0.1], [&"reward/module_scrap", 5.0], [&"path/stairs_scrap", 1.5], [&"path/vent_rewards", 0.7]]:
 		check_near(Tuning.default_of(row[0]), row[1], "§8a.9 %s is %s" % [row[0], row[1]])
 	await finish()
@@ -90,7 +90,7 @@ func test_the_numbers_and_who_gives_what() -> bool:
 ## it gives is what the rules say.
 func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 	await start_main(6410, {
-		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	})
 	no_hit_stop()
@@ -106,7 +106,7 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 		if info.get("type") == &"fight" or info.get("type") == &"horde":
 			pickups = tree.get_nodes_in_group(&"reward_pickups").filter(func(n: Node) -> bool: return main.is_ancestor_of(n))
 			break
-		var kind := _a_door()
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 	check(not pickups.is_empty(), "control: a fight or the horde was cleared and laid its items")
@@ -140,12 +140,3 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 	Tuning.remove_modifiers(&"tier_rewards")
 	await finish()
 	return true
-
-
-## A door the hero can walk through now: a fight's, the next's or a path's.
-func _a_door() -> StringName:
-	var names := (Door as Script).get_script_constant_map()
-	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS"]:
-		if names.has(key) and door_of(names[key]) != null:
-			return names[key]
-	return &""

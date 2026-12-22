@@ -88,6 +88,8 @@ func test_the_run_is_only_a_look_the_speed_the_same() -> bool:
 		await start_main(12802 + i, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		no_hit_stop()
 		await stage()
+		# The lane between them open whatever room the run opened.
+		await open_room()
 		place_player(Vector3(-6.0, 0.0, 2.0))
 		# A creep's run is chosen by its node's name: i still creeps off the lane first,
 		# so the measured one has another name, another run.

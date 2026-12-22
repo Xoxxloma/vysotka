@@ -7,12 +7,12 @@
 ## into a wall or a column it is stunned 1.75 s; its own on the way it never hurts (p. 6). A module
 ## stuns it. Before task 60 (D-040): from beyond 7 m, once in 6 s from its start, at where the hero
 ## stood when it began, 12 m/s for 14 m, its own knocked down too - those checks are gone with it.
-## The lane: z 0.75 of room 1·1, free between the blocks. The brute at the size the acceptance
+## The lane: z 0.75 of the grey room (open_room), free between the blocks. The brute at the size the acceptance
 ## before measured (qa_base LEGACY_14: x1); his size has test_qa_brute14.
 extends "res://tests/qa/qa_base.gd"
 
 const LANE := 0.75
-const EXACT := {&"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"creep/hp": 500.0, &"brute/damage": 0.0, &"env/count_max": 0.0}
+const EXACT := {&"brute/hp": 5000.0, &"creep/hp": 500.0, &"brute/damage": 0.0, &"env/count_max": 0.0}
 ## «Громила задания 60», p. 2.
 const FROM := 6.0
 const EVERY := 2.5
@@ -30,6 +30,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, EXACT.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	await open_room()
 	await physics_frames(2)
 
 

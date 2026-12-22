@@ -40,7 +40,7 @@ static func _is_amber(c: Color) -> bool:
 
 
 const LOOP := {
-	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0,
+	&"creep/damage": 0.0,
 	&"player/max_hp": 100000.0, &"env/count_max": 0.0,
 }
 const AT := Vector3(0.0, 0.0, -2.0)
@@ -556,9 +556,11 @@ func test_at_70_and_100_it_glitches_to_static_every_1_to_2_s_its_slogan_torn() -
 	for psychosis: float in [75.0, 100.0]:
 		var holo := await _setup(13504, psychosis)
 		await game_seconds(0.5)
-		var seen := await _watch(holo, 16.0)
+		# 100 is the breakdown: 5 s of it (§8c.12), then psychosis at its floor (§8яа.4) - watched while it lasts.
+		var breakdown := psychosis >= 100.0
+		var seen := await _watch(holo, 4.4 if breakdown else 16.0)
 		var gaps := _gaps(seen["glitches"])
-		check(gaps.size() >= 5, "control: %.0f: it glitched: %d" % [psychosis, gaps.size()])
+		check(gaps.size() >= (1 if breakdown else 5), "control: %.0f: it glitched: %d" % [psychosis, gaps.size()])
 		check(gaps.all(func(g: float) -> bool: return g >= 1.0 - 2.0 * TICK and g <= 2.5), "§8d.18 %.0f: a glitch every 1-2 s: %s" % [psychosis, gaps])
 		check(bool(seen["static"]), "§8d.18 %.0f: its glitch the static" % psychosis)
 		var torn: Array = seen["glitched"]

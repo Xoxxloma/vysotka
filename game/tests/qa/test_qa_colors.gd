@@ -14,6 +14,7 @@
 ## a glitch is not checked: that is for a human.
 extends "res://tests/qa/qa_base.gd"
 
+const HOLO_FACE := preload("res://art/holo_face.gd")
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const RED := &"red"
 const TEAL := &"teal"
@@ -150,11 +151,18 @@ const CAPITAL_PIT := "res://art/capital_pit.gdshader"
 
 
 ## Task 35.8 (game-developer's FindLook): a find's hologram - its picture's brightness in one colour, its tint.
+## A find's hologram (find_holo) and a kit's TV face (HoloFace, its shader by its code): their tint.
 func _find_holo_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
-	if material.shader == null or material.shader.resource_path != "res://pickups/find_holo.gdshader":
+	if material.shader == null or (material.shader.resource_path != "res://pickups/find_holo.gdshader" and material.shader.code != HOLO_FACE.SHADER):
 		return false
-	found.append(["find holo", shader_value(material, &"tint")])
+	found.append(["holo", shader_value(material, &"tint")])
 	return true
+
+
+## A scene's scan begins: nothing found wrong or unreadable yet.
+func _fresh_scan() -> void:
+	_wrong = PackedStringArray()
+	_unreadable = PackedStringArray()
 
 
 func _capital_pit_colours(material: ShaderMaterial, found: Array[Array]) -> bool:
@@ -276,9 +284,8 @@ func test_red_teal_and_violet_are_worn_only_by_their_owners_on_capsules() -> boo
 ## «Импульс» (ChamberFx.impulse) and «Синтез» (its core's blast, 0.5 s in the air + 1.5 s of its
 ## draw); the rest after the playtest.
 func test_the_presets_chambers_effects_are_monochrome() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
-	await start_main(2705, {&"drum/preset": 7.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	_fresh_scan()
+	await start_main(2705, {&"creep/hp": 100000.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
 	var _bag := spawn(&"creep", player.global_position + Vector3(3.0, 0.0, 0.0))
@@ -306,9 +313,8 @@ func test_the_presets_chambers_effects_are_monochrome() -> bool:
 ## red, no violet (an overclock's and a discharge's, §8яу.6, 18-19). The presets' drum, two creeps to
 ## chain. «Рельса» and «Гарпун» are amber by §8яу.32 - left out of the scan (REACH_AMBER).
 func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
-	await start_main(2706, {&"drum/preset": 7.0, &"creep/hp": 100000.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	_fresh_scan()
+	await start_main(2706, {&"creep/hp": 100000.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
 	var _one := spawn(&"creep", player.global_position + Vector3(2.5, 0.0, 0.0))
@@ -345,11 +351,10 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 
 func _owners_scene(models: float) -> void:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2701, {
 		&"art/models": models,
-		&"drum/preset": 7.0, &"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
 		# §7 «Громила задания 60.9» p. 1, 60.12: its circle only with the hero at its back (head on it grabs); it stands, «Наскок» off, the circle held 5 s for the creep's windup.
 		&"brute/leap_from": 99.0, &"brute/speed": 0.0, &"brute/telegraph": 5.0,
@@ -533,8 +538,7 @@ func _owners_scene(models: float) -> void:
 ## Rules 7.2, 10.8 (D-039): the shooter's aim line is red, and so are its
 ## rivets in the air (danger); the rest of the room wears nothing it must not.
 func test_the_shooter_s_aim_line_and_rivets_are_red() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2703, {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0})
 	no_hit_stop()
 	await stage()
@@ -603,20 +607,22 @@ func test_the_props_wear_no_red_teal_or_violet() -> bool:
 
 
 func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2702, {&"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
-	for room in 2:
+	# The tier's rooms in turn till its first fork's doors and its first rest are scanned.
+	var fork := false
+	var rest := false
+	for _step: int in 9:
+		if fork and rest:
+			break
 		await clear_room()
-		_scan("room 1·%d cleared, its door open" % (room + 1))
-		await walk_through(Door.KIND_NEXT if door_of(Door.KIND_NEXT) != null else Door.KIND_FIGHT)
-	await clear_room()
-	check_eq(room_label(), "1·3", "control: in 1·3")
-	check(door_of(Door.KIND_REST) != null, "control: the rest door is open")
-	_scan("the doors «ОТДЫХ» and «БОЙ»")
-	check(await walk_through(Door.KIND_REST), "control: into the rest room")
-	_scan("the rest room")
+		fork = fork or open_doors().size() >= 2
+		var type: StringName = director.room_info().get("type", &"")
+		rest = rest or type in [&"rest", &"rest_boss"]
+		_scan("room %s cleared, its doors open" % room_label())
+		check(await walk_through(next_door()), "control: on from %s" % room_label())
+	check(fork and rest, "control: a fork's doors (%s) and a rest room (%s) scanned" % [fork, rest])
 	_report()
 	await finish()
 	return true
@@ -630,8 +636,7 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 ## nothing red on the world. Tier 2 walked from room 1 (the fight's door first), each room cleared and
 ## scanned with its doors open, to the Brigade.
 func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	MetaStore.reach_tier(2)
 	var seen: Array[String] = []
 	var pits := 0
@@ -640,8 +645,8 @@ func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
 		if pits > 0 and seen.any(func(n: String) -> bool: return n.contains("lathe")) and seen.any(func(n: String) -> bool: return n.contains("foundry")):
 			break
 		await start_main(run_seed, {
-			&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
-			&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+			&"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
+			&"player/max_hp": 100000.0,
 		})
 		no_hit_stop()
 		await physics_frames(5)
@@ -703,8 +708,7 @@ func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
 	if not bool(map.get("HOLOGRAM_AD", true)):
 		pending("§8д.15 the ad hologram in a room - awaits PosterLook.HOLOGRAM_AD on (game-developer)")
 		return true
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2704, {&"holo/chance": 1.0})
 	no_hit_stop()
 	await stage()
@@ -737,9 +741,8 @@ func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
 ## at the desk gone), the cold lamp kept; the drum and the psychosis scale shown in a
 ## talk with the engineer and the doctor: read by each one and in the talk.
 func test_the_basement_wears_no_signal() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
-	await start_main(2703, {&"run/basement": 1.0, &"run/structure": 1.0})
+	_fresh_scan()
+	await start_main(2703, {&"run/basement": 1.0})
 	await physics_frames(5)
 	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
 	_scan("the basement")
@@ -774,9 +777,8 @@ const TIER2_ROLES: Array[String] = ["shock", "welder", "loader", "fixer", "fused
 
 
 func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
-	await start_main(2707, {&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0})
+	_fresh_scan()
+	await start_main(2707, {&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
@@ -807,13 +809,12 @@ func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
 ## brigadier's with his board - its emission map amber, the technics' ~0.085, not our ochre). As
 ## test_qa_brigade21 reaches it: tier 2's boss room, the Brigade held standing.
 func test_the_brigade_wears_only_its_red() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	MetaStore.reach_tier(2)
 	await start_main(2708, {
-		&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+		&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 		&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-		&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+		&"player/max_hp": 100000.0,
 	})
 	no_hit_stop()
 	var brigade: Node = null
@@ -840,8 +841,7 @@ func test_the_lift_wears_no_signal() -> bool:
 	if not ResourceLoader.exists(LIFT_CUT):
 		pending("task 29: the freight lift's colours - awaits art/lift_cut.gdshader (game-developer2)")
 		return true
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2710, {&"lift/on": 1.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
@@ -856,8 +856,7 @@ func test_the_lift_wears_no_signal() -> bool:
 ## warns - the lead's art bible): the room of tier 2 with presses scanned while one warns - its red the
 ## danger's, nothing else of it a signal.
 func test_a_press_warns_in_its_red_only() -> bool:
-	_wrong = PackedStringArray()
-	_unreadable = PackedStringArray()
+	_fresh_scan()
 	await start_main(2709, {&"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
@@ -1415,7 +1414,8 @@ func owner_of(node: Node) -> StringName:
 			return &"danger"
 		# The fixer's zone of interference (§8яв, п. 3а: its red outline where the hero stood - the
 		# fixer's telegraph), beside the enemies in the wave.
-		if walker is FixerZone:
+		# A4 (§8): an opening lit before an enemy comes out of it (EntryPoint's glow, the spawn mark's red) too.
+		if walker is FixerZone or walker is EntryPoint:
 			return &"danger"
 		# §8як.18: the healer's aura bursting at its death (AuraBurst in the room: its ring and light red)
 		# is the healer's, an enemy's.

@@ -6,7 +6,7 @@
 ##    its bodies as before; the boss takes no part.
 ## 3. A shooter backing off with nowhere to go (a wall nearer than 1 m behind it) stands and shoots.
 ## The author's room: run 548821, tier 1, room 9 - corridor_t, either mirror, its own wave, built by
-## the director: cleared, and no enemy for 6 s neither coming nearer, nor in reach, nor attacking.
+## the director: cleared, and no enemy for 6 s neither coming nearer, nor in the crowd round him, nor attacking.
 ## The code by name: RunDirector run (tier rooms, tier_used, room), _start_room(); Enemy body_radius,
 ## distance_to_target(), state; Shooter; Events.shooter_burst; Layers.ENEMY_BODY.
 extends "res://tests/qa/qa_base.gd"
@@ -18,10 +18,9 @@ const AUTHOR_PLACE := &"corridor_t"
 const JAM_SEC := 1.5
 const JAM_FAR := 4.0
 const WALL_BEHIND := 1.0
-## Stuck: this long neither nearer by 0.5 m, nor in reach, nor attacking.
+## Stuck: this long neither nearer by 0.5 m, nor in the crowd round him (JAM_FAR), nor attacking.
 const STALL_SEC := 6.0
 const NEARER := 0.5
-const REACH := 2.6
 const KILL_REACH := 2.3
 const ROOM_SEC := 120.0
 ## One far enemy that attacks (in the fight, not stuck) knocked out this often: the drum's part.
@@ -29,7 +28,7 @@ const FAR_KILL_SEC := 4.0
 const ATTACKING: Array[String] = ["WINDUP", "LUNGE", "CIRCLE", "FEINT", "TELEGRAPH", "PISTON", "CHARGE_WINDUP", "CHARGE", "GRAB_WINDUP", "GRAB_HOLD", "AIM", "BURST", "RELOAD", "LEAP", "LIT", "SERIES", "RAM"]
 ## Bodies pressed into each other deeper than this: walked into.
 const PRESSED := 0.12
-const ROOM_KNOBS := {&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0, &"meta/shop": 0.0}
+const ROOM_KNOBS := {&"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0, &"meta/shop": 0.0}
 
 
 static func _state_name(enemy: Enemy) -> String:
@@ -70,9 +69,9 @@ func _author_s_room(mirrored: bool) -> String:
 	no_hit_stop()
 	await physics_frames(3)
 	var run := director.run
-	# The stairs' last free places but his (game-developer's sweep of 33363ce7): corridor_t in his mirror.
+	# Every place of the stairs spent but his: corridor_t in his mirror (the pool grew since 33363ce7).
 	var used := {}
-	for template: StringName in [AUTHOR_PLACE, &"gallery_v2", &"corridor_l"]:
+	for template: StringName in TierPlan.pool(TierPlan.STAIRS):
 		for each: bool in [false, true]:
 			if template != AUTHOR_PLACE or each != mirrored:
 				used[TierPlan.room_key(template, each)] = true
@@ -129,7 +128,8 @@ func _fight_it_out() -> Array:
 				continue
 			var id := enemy.get_instance_id()
 			var far := _flat(enemy).distance_to(hero)
-			var busy := ATTACKING.has(_state_name(enemy)) or far <= REACH
+			# §8яз with §7.3: round the hero (under 4 m) the crowd waits its turn for a token - no jam.
+			var busy := ATTACKING.has(_state_name(enemy)) or far < JAM_FAR
 			if enemy is Support and not (enemy as Support).is_last_in_room():
 				busy = true  # By its crowd, as its rule says (§8як.18).
 			if not watch.has(id):

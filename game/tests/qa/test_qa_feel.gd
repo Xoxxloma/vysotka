@@ -53,6 +53,8 @@ class SlowWatch:
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, knobs)
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	feel = main.get_node(^"FeelDirector") as FeelDirector
 	watch = SlowWatch.new()
 	add_node(watch)
@@ -148,7 +150,7 @@ func _strike() -> void:
 ## (`feel/finisher_stop`) - the third punch (above), the strong strike (RMB) and the
 ## strike out of a dash.
 func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
-	await _setup(2505, {&"creep/hp": 500.0, &"grab/enabled": 0.0})
+	await _setup(2505, {&"creep/hp": 500.0})
 	# The strong strike: RMB (§8ящ.1: the strong strike alone, no shot).
 	var bag := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await frames(2)
@@ -158,7 +160,7 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	await _teardown()
 	# The strike out of a dash: the standing dash (3.5 m) with LMB in it, the creep
 	# 1.5 m past the dash's end. No psychosis bonus: the strike is 15 exactly.
-	await _setup(2506, {&"creep/hp": 500.0, &"psychosis/bonus_max": 0.0})
+	await _setup(2506, {&"creep/hp": 500.0})
 	place_player(HERO - Vector3(3.5, 0.0, 0.0))
 	var target := spawn(&"creep", HERO + Vector3(1.5, 0.0, 0.0))
 	await frames(2)
@@ -179,7 +181,7 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 
 ## The loop's F (§8ящ.2) fires the chamber under the hammer; a passive one misfires (§8б.4).
 func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
-	await _setup(2504, {&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0})
+	await _setup(2504, {&"run/rewards": 1.0})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await frames(2)
 	LoopDrum.lay(drum, [&"wave", &"kinetic", &"chain", LoopDrum.EMPTY, &"stim"])

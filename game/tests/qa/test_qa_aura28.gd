@@ -24,6 +24,8 @@ func _setup(run_seed: int, extra: Dictionary = {}) -> void:
 	await start_main(run_seed, KNOBS.merged(extra, true))
 	no_hit_stop()
 	await stage()
+	# Open floor for the crowds and the auras whatever room the run opened.
+	await open_room()
 	place_player(Vector3(-10.0, 0.0, 6.0))
 	await physics_frames(2)
 
@@ -106,7 +108,7 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 ## Two auras: a creep in both healed and enraged as in one; a brute's armour not mended in it.
 func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
 	# The drum's loop: its brutes armoured (§8в.13) - the armour to watch.
-	await _setup(28182, {&"drum/preset": 7.0})
+	await _setup(28182, {})
 	var _one := spawn(&"support", SPOT + Vector3(-1.5, 0.0, 0.0))
 	var _two := spawn(&"support", SPOT + Vector3(1.5, 0.0, 0.0))
 	var both := spawn(&"creep", SPOT + Vector3(0.0, 0.0, 1.0))

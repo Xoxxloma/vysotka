@@ -173,17 +173,27 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 	return true
 
 
+## A run of `run_seed` with no harm. R-36: its stairs' places spent from the start (the pools grew past what
+## a walk spends) - a room of the stairs borrows its place from the flats; the doors take the stairs first
+## (next_door).
+func _start_spent(run_seed: int, tier: Script) -> void:
+	await start_main(run_seed, {
+		&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	})
+	no_hit_stop()
+	for template: StringName in tier.call(&"pool", &"stairs"):
+		for mirrored: bool in [false, true]:
+			director.run.tier_used[tier.call(&"room_key", template, mirrored)] = true
+
+
 ## One tier walked; every fighting room's creeps against the chosen path's waves.
 ## How many rooms were borrowed.
 func _walk(run_seed: int) -> int:
 	var tier := global_script(&"TierPlan")
 	# The path's creeps by its table and the shares; a fight or a horde past the middle has R-52's 1-2 specials
 	# on top (§8в.15).
-	await start_main(run_seed, {
-		&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
-	})
-	no_hit_stop()
+	await _start_spent(run_seed, tier)
 	var known: Dictionary = {}
 	var creeps := [0]
 	var shares := [0]
@@ -249,7 +259,7 @@ func _walk(run_seed: int) -> int:
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
 			var got: int = creeps[0] + shares[0]
 			_check_creeps(got, wanted, type, info, "seed %d, %s, a %s on the %s path%s" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
-		var kind := _a_door()
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 	tree.physics_frame.disconnect(watch)
@@ -265,11 +275,3 @@ func _check_creeps(got: int, wanted: int, type: StringName, info: Dictionary, wh
 		check(got >= wanted + 1 and got <= wanted + 2, "§8a.4/R-36 (+ §8як.17's shares, R-52's 1-2 on top) %s: its creeps %d, the table's %d" % [what, got, wanted])
 	else:
 		check_eq(got, wanted, "§8a.4/R-36 (+ §8як.17's shares) %s: its creeps" % what)
-
-
-func _a_door() -> StringName:
-	var names := (Door as Script).get_script_constant_map()
-	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
-		if names.has(key) and door_of(names[key]) != null:
-			return names[key]
-	return &""

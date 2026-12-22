@@ -1,14 +1,14 @@
 ## Acceptance after the author's demo (71248f8, stage-a.cfg): living enemies
 ## turned invisible on level 1. A living enemy is seen after every state it goes
-## through - knocked down, stunned, hard, thrown, broken free of a grab: its model
+## through - stunned, hard, pushed (the grab and the throw went with §8д.21): its model
 ## (or its capsule without one) shown, under the enemy and not sunk under the
 ## floor; only the dead leave a corpse.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-4.0, 0.0, 2.0)
 const STAGE_A := {
-	&"player/max_hp": 200.0, &"drum/enabled": 0.0, &"level/rooms": 3.0, &"level/waves_set": 2.0,
-	&"creep/hp": 500.0, &"creep/damage": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"player/max_hp": 200.0, &"drum/enabled": 0.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0,
 }
 
 
@@ -16,6 +16,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STAGE_A.merged(knobs, true))
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)
@@ -85,23 +87,6 @@ func _watch(enemy: Enemy, seconds: float) -> String:
 	return ""
 
 
-func test_a_knocked_down_creep_is_seen_through_and_after() -> bool:
-	await _setup(4101)
-	var thrown := spawn(&"creep", HERO + Vector3(1.3, 0.0, 0.0))
-	var victim := spawn(&"creep", HERO + Vector3(3.5, 0.0, 0.0), true)
-	await physics_frames(2)
-	await tap(&"grab")
-	await physics_frames(1)
-	await tap(&"grab")
-	var why := await _watch(victim, 2.5)
-	check(throw_hits.has(victim), "control: the thrown creep knocked the other down")
-	check(why.is_empty(), "§2.10 knocked down and up again, the creep is seen: %s" % why)
-	_check_seen(victim, "being knocked down")
-	_check_seen(thrown, "being thrown (it landed)")
-	await finish()
-	return true
-
-
 func test_a_stunned_and_a_hard_creep_are_seen() -> bool:
 	await _setup(4102)
 	var creep := spawn(&"creep", HERO + Vector3(1.8, 0.0, 0.0), true) as Creep
@@ -142,7 +127,7 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		tick += 1
 		player.health.heal(1000.0)
-		# Punch, grab and throw, dash: the verbs that put enemies in their states.
+		# Punch, the strike (the grab's button, §8д.21), dash: the verbs that put enemies in their states.
 		match tick % 40:
 			0:
 				Input.action_press(&"punch")

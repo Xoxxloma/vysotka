@@ -44,7 +44,7 @@ const SHOCK_SPEED_CAP := 0.05
 const SHOCK_SIZE_CAP := 1.25
 const DASH := 3.5
 const PLAIN := {
-	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
 
@@ -89,6 +89,8 @@ func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	await start_main(21701, PLAIN)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	var here := player.global_position
 	var fixer := _spawn_path(FIXER, here + Vector3(7.0, 0.0, 0.0), true)
 	await physics_frames(3)
@@ -180,6 +182,8 @@ func test_the_fused_stands_and_strikes_its_sector() -> bool:
 	await start_main(21703, PLAIN)
 	no_hit_stop()
 	await stage()
+	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
+	await open_room()
 	var here := player.global_position
 	var fused := _spawn_path(FUSED, here + Vector3(0.0, 0.0, -2.0), true)
 	await physics_frames(3)
@@ -493,7 +497,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 	var met_first: Dictionary = {}
 	for run_seed: int in [21711, 21712]:
 		var knobs := PLAIN.duplicate()
-		knobs.merge({&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
+		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)
 		await start_main(run_seed, knobs)
 		no_hit_stop()
 		await physics_frames(5)
