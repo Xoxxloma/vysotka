@@ -1,12 +1,6 @@
-## Task 75.4 (docs/tasks/75_playtest_task74.md, the author 17.12: «мы обсуждали что он
-## будет стоять у стены а он в центре»; «нужно добавить ему рандома / сейчас атаки почти
-## всегда зациклены по очереди»; «он может запускать бумажные волны волной по 3-4 штуки /
-## запустить бумажную волну и продолжать штампами спамить»; «не совсем понимаю когда
-## дамажит волна бумаг»; design.md §8яэ.4): the Kadrovik by his hall's far wall, the
-## gaps of his rings on the hall's side; his attacks out of a bag by the run's seed, never
-## one twice running (task 78.5: the wave's singles and doubles, KadrWave); a series of 3-4
-## rings, a ring under his stamps; the ring hurts where it is drawn - its sheets over its
-## band, no hole in it.
+## Rules §8яэ.4: the Kadrovik by his hall's far wall, his rings' gaps on the hall's side; his attacks out
+## of a bag by the run's seed, never one twice running (KadrWave); a series of rings, a ring under his
+## stamps; the ring hurts where it is drawn - its sheets over its band, no hole in it.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -100,7 +94,7 @@ func test_he_sits_by_the_far_wall() -> bool:
 
 ## §8яэ.4: he does not move - his own «Архив кольцом» round the hero at his desk (or beside it) lays a
 ## stack over his body, and the stone sets out whoever stands under it (§8в.16) but him: he stays at
-## his desk. (Was red on 548958d5: set out 1.7-3.5 m into the hall.)
+## his desk.
 func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 	var desk := OfficeRooms.BOSS_DESK
 	for hero_at: Vector3 in [Vector3(desk.x, 0.0, desk.y + 1.8), Vector3(desk.x + 1.8, 0.0, desk.y - 0.4)]:
@@ -128,7 +122,7 @@ func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 	return true
 
 
-## His rings' gaps on the hall's side - none into his wall (task 75.4: by the wall a ring is an arc).
+## His rings' gaps on the hall's side - none into his wall (by the wall a ring is an arc).
 func test_ring_gaps_face_the_hall() -> bool:
 	var kadr := _still()
 	await physics_frames(2)
@@ -152,7 +146,7 @@ func _draws(kadr: Kadrovik, count: int) -> Array[StringName]:
 	return out
 
 
-## A section's singles out of their bag (task 78.5: the wave's slots, KadrWave): each of them once in its first
+## A section's singles out of their bag (the wave's slots, KadrWave): each of them once in its first
 ## draws, in an order of the run's seed (another seed - another order, the same seed - the same); never one twice
 ## running. (The doubles' bag and its weights - test_kadrovik78.)
 func test_chains_come_out_of_a_bag() -> bool:
@@ -183,8 +177,7 @@ func test_chains_come_out_of_a_bag() -> bool:
 
 
 ## Engineering §6.2 (a fight by its seed): with no seed given (a test, a scene of his own) he still draws by
-## a seed of his own - two of him draw the same, whatever their nodes. (Was red on 548958d5: by his
-## instance id.)
+## a seed of his own - two of him draw the same, whatever their nodes (not by instance id).
 func test_unseeded_he_draws_the_same() -> bool:
 	var orders: Array = []
 	for i in 2:
@@ -266,7 +259,7 @@ func test_a_ring_under_stamps() -> bool:
 # --- what hurts is what is drawn --------------------------------------------------------------
 
 ## The ring's sheets on its band, none in its gaps; it strikes the hero standing as the band
-## reaches his body. (Task 77.5: the sheets apart, each read, not close - test_paper_ring77.)
+## reaches his body. (The sheets apart, each read: test_paper_ring77.)
 func test_the_band_is_what_hurts() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	var kadr := _still(Vector3(0.0, 0.0, 6.0))
@@ -284,7 +277,7 @@ func test_the_band_is_what_hurts() -> bool:
 		var off := Vector2(spot.x, spot.z)
 		check(absf(off.length() - now) < 0.01, "a sheet on the band: %.2f of %.2f" % [off.length(), now])
 		check(not bool(ring.call(&"in_gap", off.angle())), "no sheet in a gap")
-	# The hero standing (out of its gaps): struck as the band reaches him (task 85.2: a ring of «Анкета» with none).
+	# The hero standing (out of its gaps): struck as the band reaches him (a ring of «Анкета» with none).
 	_free_all()
 	kadr.section = 0
 	_knob(&"kadr/ring_gaps_early", 0.0)

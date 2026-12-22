@@ -1,16 +1,10 @@
-## Task 49 (the lead; the author chose the track, 0b97017b; its dark loop a27170e9, the
-## author: «тёмный»): the prologue's music - game/audio/music/intro_theme.mp3, cut to
-## the intro comic intro_d (panel 6, the catastrophe, at 50.5 s): its first big hit in
-## panel 6, its final hit with panel 12; 121.5 s, once. On at full from the comic's first panel, by the comic's clock (played from it
-## again once they part by 0.1 s); held E skips the comic and takes the track out over
-## 1.5 s; after it the basement's shelter_calm as before; the menu's theme going over
-## 1.5 s under it as before; as loud as the menu's theme (music/intro_lufs -18).
-## The director is stepped by hand (its own frames off); the comic's seconds by its
-## advance() where they are counted.
+## The prologue's music (intro_theme.mp3) cut to the intro comic: its first big hit in panel 6, its final
+## hit with panel 12, once, by the comic's clock; held E skips the comic and fades it; then shelter_calm;
+## as loud as the menu's theme (music/intro_lufs). The director and the comic are stepped by hand.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
-## The track's cut (the lead's build, .logs/lead/music49/intro_theme_dark.json): panel
+## The track's cut: panel
 ## 6 at 50.5 s, its first big hit, its final hit; its length.
 const PANEL_6_AT := 50.5
 const FIRST_HIT := 50.99

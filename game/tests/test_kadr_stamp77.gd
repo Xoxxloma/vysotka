@@ -1,21 +1,15 @@
-## Task 77.4 (docs/tasks/77_playtest_task76.md, the author on task-76b: «сейчас время
-## от момента появления штампа до момента его опускания меньше чем герой может
-## пробежать и если я буду просто бежать без рывка я стопроцентно попаду под штамп /
-## ... если он появляется прямо над тобой ты должен обычным бегом иметь возможность
-## выбежать»). A stamp's red lasts at least the run out of a plate centred on the hero
-## (its half-diagonal and his body at his run) plus kadr/stamp_react 0.3 s, in every
-## section of the wave's tempo; its outline and its head are seen from its first frame;
-## the hero under it who runs out the farthest way (a corner) with no dash - from its
-## first frame, or after a 0.25 s look - takes nothing. Its count and damage stay.
+## A Kadrovik stamp's red lasts at least the run out of a plate centred on the hero plus kadr/stamp_react,
+## in every section; its outline and head seen from its first frame; the hero who runs out by a corner
+## with no dash, at once or after a short look, takes nothing. Its count and damage stay.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const SOURCE := &"test_kadr_stamp77"
-## The lead's sum: a plate 2.2 m - its half-diagonal 1.56 + the body 0.4, at 7 m/s, + 0.3.
+## The escape's sum: a plate 2.2 m - its half-diagonal 1.56 + the body 0.4, at 7 m/s, + 0.3.
 const ESCAPE := (2.2 * 0.5 * 1.41421356 + 0.4) / 7.0 + 0.3
-## The lead's reaction «около 0.25–0.3 с»: the hero who looks this long before he runs.
+## A reaction time: the hero who looks this long before he runs.
 const LOOK := 0.25
 const FROM := Vector3(-6.0, 0.0, 3.0)
 
@@ -84,7 +78,6 @@ func test_its_red_lasts_the_run_out_in_every_section() -> bool:
 
 
 ## The hero at the plate's centre runs out by its corner (the farthest way), no dash.
-## On 4d8f2821 the one who looks 0.25 s first is struck: the red 0.5 s, 0.38 by «Приказ».
 func test_the_hero_under_it_runs_out_with_no_dash() -> bool:
 	var kadr := _begin()
 	await physics_frames(2)

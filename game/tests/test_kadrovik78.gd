@@ -1,11 +1,6 @@
-## Task 78.4-78.5 (docs/tasks/78_difficulty_length.md; design.md §8яэ.4; the author on build task-77: «мне нравится
-## паттерн того как атакует третий босс / волнами атак / у него проблема что волны очень мелкие»; «возможно стоит
-## поднять баланс в сторону того что штампы + волны листков / потом волны листков плюс ... линии»; «придумать еще
-## пару связок двойных и после этого замешать 1 одинарная две двойные 1 одинарная 3 двойные - пауза»; «возможно
-## иногда слишком много штампов но это под конец»; 78.4: «я не люблю точные цифры ... делай везде какой то ренж
-## например 3-4-5 минимум но n*2 макс»): the Kadrovik's wave - singles and doubles mixed, never two singles running,
-## their counts out of ranges by the run's seed (another seed - another wave), the pad after its last slot; the
-## paper's doubles heavier in the bag, the three new doubles; fewer stamps late; more health - about 8 waves.
+## Rules §8яэ.4: the Kadrovik's wave - singles and doubles mixed, never two singles running, counts out of
+## ranges by the run's seed, the pad after its last slot; the paper's doubles heavier in the bag, the three
+## new doubles; fewer stamps late; more health.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -15,7 +10,7 @@ const STAMP := preload("res://enemies/kadr_stamp.gd")
 const RESOLUTION := preload("res://enemies/kadr_resolution.gd")
 const SOURCE := &"test_kadrovik78"
 const FRAME := 1.0 / 60.0
-## The rule's numbers (task 78.5): the ranges, the pad, the late volley, his health.
+## The rule's numbers: the ranges, the pad, the late volley, his health.
 const DOUBLES := Vector2i(4, 7)
 const SINGLES := Vector2i(1, 3)
 const NEW_DOUBLES: Array[StringName] = [&"circular+resolution_cross", &"circular_double+resolution", &"resolution+stamp_gap"]
@@ -73,7 +68,7 @@ func _plan(kadr: Kadrovik) -> Array[StringName]:
 
 # --- the rule's numbers ------------------------------------------------------------------
 
-## His knobs: the ranges (n to about 2n), the pad as before, the late volley 3, his health up.
+## His knobs: the ranges (n to about 2n), the pad, the late volley, his health.
 func test_his_numbers() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/wave_doubles_min"], float(DOUBLES.x), "78.5 doubles from 4")
 	check_near(Kadrovik.TUNING[&"kadr/wave_doubles_max"], float(DOUBLES.y), "to 7 (about 2n)")
@@ -207,7 +202,7 @@ func test_a_line_and_a_stamp_in_its_gap() -> bool:
 
 # --- fewer stamps late -------------------------------------------------------------------
 
-## From «Взыскания» the single stamps come in every second bag (kadr/stamp_late_share 0.5), the other singles in
+## From «Взыскания» the single stamps come in every second bag (kadr/stamp_late_share), the other singles in
 ## each; the volley 3 plates.
 func test_fewer_stamps_late() -> bool:
 	var kadr := _still()

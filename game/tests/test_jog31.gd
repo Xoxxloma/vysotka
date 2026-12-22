@@ -1,9 +1,6 @@
-## Rules §8ям.11 (task 31.16): «Бег трусцой». In its room the hero standing
-## idle (slower than 0.5 m/s, doing nothing) longer than decree/jog_grace 0.5 s (31.16b)
-## takes decree/jog_dps 3 a second as a hazard's harm; a swing, a grab, a throw,
-## the strike, a shot, a stun, E - and 0.3 s after - are not idle; from 0.5 s
-## idle the floor under him warms (a dark amber) and burns red by the second,
-## a haze over it; the enemies as ever; the record: idle_damage.
+## Rules §8ям.11 «Бег трусцой»: the hero idle longer than decree/jog_grace takes decree/jog_dps as a
+## hazard's harm; acting is not idle; the floor under him warms, then burns red under a haze; the
+## enemies as ever; the record: idle_damage.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -127,7 +124,7 @@ func test_acting_is_not_idle() -> bool:
 	return true
 
 
-## 31.16b (question 46): where he stood burning burns on decree/jog_trail_sec 2 s
+## Where he stood burning burns on decree/jog_trail_sec
 ## after he left it - not on his way off, the same harm when he comes back (busy
 ## there, swinging: the trail's own harm, not standing's); then nothing.
 func test_the_trail_burns_on_where_he_stood() -> bool:

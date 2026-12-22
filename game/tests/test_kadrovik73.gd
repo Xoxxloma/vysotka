@@ -1,10 +1,6 @@
-## Task 73.5 (docs/tasks/73_playtest_task72.md, the author 17.12: «по боссу все атаки
-## медленные и от них даже уворачиваться не надо и циклы слишком короткие / предлагаю
-## прям волну атак секунд на 10-12 и потом 5 секунд окно / штампов даже в первую волну
-## должно быть больше и быстрее / ... расходящуюся волну листов например через которую
-## надо рывком пробегать»): the Kadrovik's wave and pad; his stamps in volleys and runs
-## aimed ahead of the hero; «Циркуляр» - the ring of sheets only the dash goes through
-## (gaps in it late); «Резолюция» crossed; the wave's tempo growing a section.
+## The Kadrovik's wave and pad; his stamps in volleys and runs aimed ahead of the hero; «Циркуляр» - the
+## ring of sheets only the dash goes through (gaps in it late); «Резолюция» crossed; the wave's tempo
+## growing a section.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -74,9 +70,8 @@ func _free_group(group: StringName) -> void:
 
 # --- the rhythm --------------------------------------------------------------------------
 
-## A wave of his attacks, then the pad kadr/pad_sec 5 s; the steps' own numbers (the
-## game's). Task 78.5: the wave its slots (KadrWave, 5-10 of them: about 8-15 s, the
-## author's «1 2 1 3» about 10-12), never past kadr/wave_most but its last step.
+## A wave of his attacks, then the pad kadr/pad_sec; the steps' own numbers (the
+## game's). The wave its slots (KadrWave), never past kadr/wave_most but its last step.
 func test_a_wave_then_the_pad() -> bool:
 	_knob(&"player/max_hp", 100000.0)
 	_knob(&"kadr/intro_sec", 0.1)
@@ -156,7 +151,7 @@ func _ring(kadr: Kadrovik) -> Node3D:
 
 
 ## The ring goes out of his desk faster than the hero runs and strikes him standing - once.
-## (Task 85.2: «Анкета»'s rings have gaps; these tests take a ring with none.)
+## («Анкета»'s rings have gaps; these tests take a ring with none.)
 func test_the_ring_strikes_who_stands() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	_knob(&"kadr/ring_gaps_early", 0.0)
@@ -216,7 +211,7 @@ func test_a_dash_away_is_caught() -> bool:
 	return true
 
 
-## Task 85.2: from «Анкета» (kadr/ring_gaps_from 0) a ring has gaps - kadr/ring_gaps_early before «Взыскания».
+## From «Анкета» (kadr/ring_gaps_from 0) a ring has gaps - kadr/ring_gaps_early before «Взыскания».
 func test_early_rings_have_their_gaps() -> bool:
 	var kadr := _still()
 	await physics_frames(2)

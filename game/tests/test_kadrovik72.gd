@@ -1,10 +1,6 @@
-## Task 72 (docs/tasks/72_boss_kadrovik.md, the author 17.12; design.md §8яэ.4):
-## «Кадровик», tier 3's boss. He sits at his desk and never moves; his glass
-## («ПРИЁМ ЗАКРЫТ») holds every blow and shot; he is hit only in his windows -
-## the pad after a wave of attacks (task 73.5), «Подпишите здесь» (pulled to his desk; a dash out -
-## none), «Раздел закрыт» at a section's threshold; his attacks only hurt
-## («ОТКАЗАНО» burns, helps nothing); «Опечатать» silences F; his attacks go in
-## chains with no pause but a window; four sections, then his finale and his fall.
+## Rules §8яэ.4: «Кадровик», tier 3's boss, never leaves his desk; his glass («ПРИЁМ ЗАКРЫТ») holds
+## all but his windows (the pad, «Подпишите здесь», «Раздел закрыт»); «ОТКАЗАНО» only hurts, «Опечатать»
+## silences F; chains with no pause but a window; four sections, his finale and his fall.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -40,7 +36,7 @@ func _quick() -> void:
 	_knob(&"kadr/run_gap", 0.05)
 	_knob(&"kadr/ring_warn", 0.1)
 	_knob(&"kadr/ring_hold", 0.1)
-	# Task 78.5: a wave of 5 slots (3 doubles, 2 singles) - the test's seconds.
+	# A wave of 5 slots (3 doubles, 2 singles) - the test's seconds.
 	_knob(&"kadr/wave_doubles_min", 3.0)
 	_knob(&"kadr/wave_doubles_max", 3.0)
 	_knob(&"kadr/wave_singles_min", 2.0)
@@ -90,10 +86,8 @@ func _hit(kadr: Kadrovik, amount: float, kind: StringName = HitInfo.KIND_MELEE) 
 
 # --- the rules ----------------------------------------------------------------------------
 
-## His numbers (task 72's: phases 100-70-40-15, sign 1.2 s, page 4 s; task 73.5's:
-## the pad 5 s, the stamp's outline shorter than task 72's 0.8 s (task 78.5: the wave
-## its slots out of ranges - test_kadrovik78);
-## «Опечатать» 5 s - the lead's R-109, the author's tuning), his seat, his stillness.
+## His numbers (phases, sign, page, the pad, the stamp's outline, «Опечатать»; the wave's slots in
+## test_kadrovik78), his seat, his stillness.
 func test_his_numbers_and_he_never_moves() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/section_2"], 0.7, "«Характеристика» from 70 %")
 	check_near(Kadrovik.TUNING[&"kadr/section_3"], 0.4, "«Взыскания» from 40 %")
@@ -133,8 +127,8 @@ func test_the_glass_holds() -> bool:
 
 
 ## Windows by their conditions: pulled to the desk - «Подпишите здесь»; the wave
-## over - the pad; the glass out only in a window; in «Анкета» only its slots (task
-## 78.5: its singles and doubles, out of their bags).
+## over - the pad; the glass out only in a window; in «Анкета» only its slots (its
+## singles and doubles, out of their bags).
 func test_windows_open_by_their_conditions() -> bool:
 	_quick()
 	var kadr := _begin()

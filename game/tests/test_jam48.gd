@@ -1,19 +1,11 @@
-## Task 48.3 (the author's run 548821, tier 1, room 9 - corridor_t: «9 раунд 1
-## яруса, слева вверху ОПЯТЬ застряли враги, в 10 раз уже»; task 42's «враги
-## столкнулись в левом верхнем углу и не бегут на меня»). The replay of his room
-## (the director's own build, his wave): the wave's last shooter pinned in the
-## stem's corner by two healers walking into it - the middle of their crowd -
-## all three pushing for good, the wave unending. Then: no enemy stands 6 s and
-## more neither coming nor attacking (a sweep of the place and its mirror):
-## - a healer stops at the edge of the one it keeps by, never walks into it;
-## - a walk held by enemies' bodies, far from the hero, passes through them
-##   (EnemyUnstuck._unjam) - the crowd round him keeps its bodies as before;
-## - a shooter backed against a wall, its way back no way, stands and shoots.
+## No enemy stands stuck: a shooter pinned in corridor_t's corner by two healers gets out; a healer stops
+## at the edge of the one it keeps by; a walk held by bodies far from the hero passes through them
+## (EnemyUnstuck._unjam); a shooter backed against a wall stands and shoots.
 extends "res://tests/qa/qa_base.gd"
 
 ## How long the pinned one takes to be out at most.
 const OUT_SEC := 6.0
-## The replay's places (corridor_t mirrored; the copy's sweep, seed 548821, room 9).
+## The replay's places (corridor_t mirrored, seed 548821, room 9).
 const PINNED_AT := Vector3(-1.6, 0.0, 10.6)
 const HEALERS_AT: Array[Vector3] = [Vector3(-1.0, 0.0, 10.1), Vector3(-1.6, 0.0, 9.4)]
 const HERO_FAR := Vector3(-3.8, 0.0, -5.8)

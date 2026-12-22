@@ -1,22 +1,16 @@
-## Task 81.4 (docs/tasks/81_shared_mechanics.md, the author: «еще штампы нужно
-## переделать / отказано должен быть ровно в штампе а сейчас надпись огромная»).
-## The «ОТКАЗАНО» print after a blow lies inside its plate: its tilted box (-14
-## degrees as before - the author: «надпись отказано пусть идет по диагонали как и
-## шла») no wider and no taller than the plate less a margin of 8-10 % on each edge
-## (the tighter side filled to that margin), centred on it - for any kadr/stamp_size,
-## a volley's plates as one alone. Its damage zone stays the plate.
-## Red on the old code (kadr_stamp.gd _lay_print, pixel_size 0.0045 x side): the word
-## on a 2.2 m plate 3.9 m wide.
+## The «ОТКАЗАНО» print after a stamp's blow lies inside its plate: its tilted box within the plate less
+## a margin on each edge (the tighter side filled to it), centred, for any kadr/stamp_size and in a
+## volley; its damage zone stays the plate.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const SOURCE := &"test_kadr_stamp81"
-## The task's margin: 8-10 % of the plate's side on each edge.
+## The margin: 8-10 % of the plate's side on each edge.
 const MARGIN_MIN := 0.08
 const MARGIN_MAX := 0.10
-## The word's tilt on the floor, as before task 81.4.
+## The word's tilt on the floor.
 const TILT := 14.0
 const SIZES: Array[float] = [1.2, 2.2, 4.0]
 const FROM := Vector3(-6.0, 0.0, 3.0)
