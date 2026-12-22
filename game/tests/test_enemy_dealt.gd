@@ -13,6 +13,9 @@ const NOT_DEALT: Dictionary[StringName, String] = {
 	&"boss/glitch_damage": "the factor of the damage the boss takes in her glitch (§7а)",
 	&"host/copy_damage": "what a copy's death takes off the Host's own rating (§8яе.2)",
 }
+## A base's blow its heirs strike as a plain one's (neither the elite's nor a copy's): the key, the
+## base whose heirs. The loader's body brushing the hero beside its forks (rules §7, §8яв.1).
+const NOT_DEALT_BY_HEIRS: Dictionary[StringName, Script] = {&"brute/charge_damage": preload("res://enemies/loader.gd")}
 const SHARE := 0.5
 
 
@@ -27,7 +30,7 @@ func test_every_damage_key_is_a_blow_or_named_not() -> bool:
 			for key in _keys(node.get_script() as Script):
 				if String(key).contains("damage"):
 					seen += 1
-					check(enemy.deals(key) != NOT_DEALT.has(key), "%s %s: a blow it deals or NOT_DEALT, one of them" % [file, key])
+					check(enemy.deals(key) != _not_dealt(enemy, key), "%s %s: a blow it deals or NOT_DEALT, one of them" % [file, key])
 		node.free()
 	check(seen > 50, "the enemies' damage keys were read (%d)" % seen)
 	for key: StringName in Enemy.BASE_TUNING:
@@ -53,7 +56,7 @@ func test_the_blows_scale_by_the_elite_and_the_copy() -> bool:
 				var base := plain.tune(key)
 				check_near(elite.tune(key), base * (elite_scale if elite.is_elite else 1.0), "§7 %s %s: an elite's blow" % [file, key])
 				check_near(copy.tune(key), base * SHARE, "§8ях.7 %s %s: a copy's blow" % [file, key])
-			elif NOT_DEALT.has(key):
+			elif _not_dealt(plain, key):
 				var base := plain.tune(key)
 				check_near(elite.tune(key), base, "%s %s: no blow, the elite's as ever" % [file, key])
 				check_near(copy.tune(key), base, "%s %s: no blow, the copy's as ever" % [file, key])
@@ -64,6 +67,10 @@ func test_the_blows_scale_by_the_elite_and_the_copy() -> bool:
 		elite.free()
 		copy.free()
 	return true
+
+
+static func _not_dealt(enemy: Enemy, key: StringName) -> bool:
+	return NOT_DEALT.has(key) or (NOT_DEALT_BY_HEIRS.has(key) and is_instance_of(enemy, NOT_DEALT_BY_HEIRS[key]))
 
 
 func _enemy(file: String) -> Enemy:

@@ -12,6 +12,8 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LOADER_SCENE := preload("res://enemies/loader.tscn")
 const SOURCE := &"test_loader24"
+const LADDER := preload("res://drum/psychosis_ladder.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _arena: Arena
 var _player: Player
@@ -268,6 +270,42 @@ func _lift_at_the_wall(kill_at: float) -> void:
 	check(not _player.is_seized(), "control: let go")
 	var label := "killed at %d %%" % roundi(kill_at * 100.0) if kill_at >= 0.0 else "thrown"
 	check(absf(_player.global_position.x) < inside and absf(_player.global_position.z) < _arena.layout.size.y * 0.5, "31.12c %s: inside the room at %s" % [label, _player.global_position.snappedf(0.01)])
+
+
+## Rules §7, §8яу.39: the elite and «Злые» scale the loader's own blows (Loader.deals); its body
+## brushing the hero beside its forks (the brute's brute/charge_damage) strikes as a plain loader's.
+func test_its_body_beside_the_forks_strikes_an_elite_s_as_a_plain_one_s_angry_too() -> bool:
+	_knob(&"psychosis/ladder", 1.0)  # The game's ladder: this file's legacy pins hold it off.
+	_begin(Vector3(0.0, 0.0, -2.0))
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, _player)
+	LoopDrum.start(rig.drum)
+	rig.drum.set_psychosis_total(LADDER.threshold(LADDER.SWAP) + 5.0)
+	var loader := LOADER_SCENE.instantiate() as Loader
+	loader.make_elite()
+	loader.setup(_player, _arena.nav)
+	loader.position = Vector3(0.0, 0.0, 5.0)
+	add_node(loader)
+	await physics_frames(2)
+	check_eq(LADDER.now(), LADDER.SWAP, "control: «Злые» on")
+	var forks := Tuning.f(&"loader/damage", Loader.TUNING_OWN[&"loader/damage"])
+	check(loader.tune(&"loader/damage") > forks * 1.4, "control: its forks the elite's and «Злые»: %.1f" % loader.tune(&"loader/damage"))
+	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
+	await _until(func() -> bool: return loader.aimed() > 0.45, 1.0)
+	# Beside its body, just behind its middle: out of the forks' box (it reaches his capsule) and their
+	# body's circle (his middle), in the brute's wider circle (his middle).
+	var reach := ((_player.hurtbox.get_child(0) as CollisionShape3D).shape as CapsuleShape3D).radius
+	var inner := loader.body_radius + Loader.FORK_BODY_MARGIN
+	var ahead := loader.charge_direction()
+	_player.teleport(Enemy.flat(loader.global_position) + ahead.cross(Vector3.UP) * (inner + 0.1) - ahead * (reach + 0.05))
+	var hp := _player.health.hp
+	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE, 1.0), "control: it rams")
+	check(await _until(func() -> bool: return _player.health.hp < hp or loader.state != Brute.State.CHARGE, 1.0), "control: struck or its ram over")
+	check_eq(loader.rams_hit, 0, "control: the forks missed him")
+	var body := Tuning.f(&"brute/charge_damage", Brute.TUNING[&"brute/charge_damage"])
+	check_near(hp - _player.health.hp, body, "the lead's 2: its body strikes as a plain loader's", 0.01)
+	return true
 
 
 func test_the_brute_s_front_armour_in_the_loop() -> bool:

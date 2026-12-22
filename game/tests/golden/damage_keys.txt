@@ -21,7 +21,6 @@ brute.tscn role=brute brute/damage own=1 tier=1
 brute.tscn role=brute brute/grab_damage_frac own=1 tier=1
 brute.tscn role=brute brute/leap_damage own=1 tier=0
 brute.tscn role=brute brute/piston_damage own=1 tier=1
-chief.tscn role=chief brute/charge_damage own=0 tier=1
 chief.tscn role=chief brute/damage own=0 tier=1
 chief.tscn role=chief brute/grab_damage_frac own=0 tier=1
 chief.tscn role=chief brute/piston_damage own=0 tier=1
@@ -53,14 +52,12 @@ kadrovik.tscn role=kadr kadr/sheet_damage own=1 tier=0
 kadrovik.tscn role=kadr kadr/sign_damage own=1 tier=0
 kadrovik.tscn role=kadr kadr/stamp_damage own=1 tier=0
 kamikaze.tscn role=kamikaze kamikaze/blast_damage own=1 tier=1
-loader.tscn role=loader brute/charge_damage own=0 tier=1
 loader.tscn role=loader brute/damage own=0 tier=1
 loader.tscn role=loader brute/grab_damage_frac own=0 tier=1
 loader.tscn role=loader brute/piston_damage own=0 tier=1
 loader.tscn role=loader loader/damage own=1 tier=1
 loader.tscn role=loader loader/lift_damage own=1 tier=1
 loader.tscn role=loader loader/thrust_damage own=1 tier=1
-nomenklatura.tscn role=nomenklatura brute/charge_damage own=0 tier=1
 nomenklatura.tscn role=nomenklatura brute/damage own=0 tier=1
 nomenklatura.tscn role=nomenklatura brute/grab_damage_frac own=0 tier=1
 nomenklatura.tscn role=nomenklatura brute/piston_damage own=0 tier=1
