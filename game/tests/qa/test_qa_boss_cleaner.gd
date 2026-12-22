@@ -1,30 +1,15 @@
-## Acceptance, rules 7a.4 «Уборщица» (task 7, 145c5dd and 918a409; code b50b75f).
-## The sweep: a windup of 0.9 s in phase 1 / 0.7 in phases 2-3, round her 3.5 m, 22
-## and a push of 12 m/s, a window of 0.8 s after it; then 2-3 wet zones of 1.5 m - 6
-## a second and the hero x0.6 slower in one - that live till her switch. The
-## collapse: a windup of 0.9 / 0.8, 6-10 pieces of plaster, 3 of them at the hero, a
-## shadow 0.6 s before; (4a3fc8f, the author's playtest) pieces of 0.5-1.5 m, 2-3 of
-## them big, 15 a piece and 20 a big one, the fall the last 0.15 s of the shadow; a
-## fallen piece an obstacle for 5 s. The general cleaning: a windup of 0.9 / 0.7,
-## (4a3fc8f) 15 m/s across the arena, 25 and a push to all in
-## the way; into a wall, a column or a fallen piece - stunned 2 s; twice in a row in
-## phases 2 and 3. Her speed 0.6 of the hero's.
-## Task 68.4 (the author 16.12, «правь, как написал»): her speed 0.8; the cleaning's windup
-## 0.7 / 0.6 at 18 m/s; a wet zone 5 every 0.5 s and x0.45.
-##
-## The code (game-developer2): Boss, boss/cleaner/* knobs, the signal crashed,
-## WaterPuddle (group water_puddles), BossChunk (group boss_chunks), Player.speed_scale.
-## She is brought on as the cleaner by the early switch at 75 % (the next in turn).
+## Acceptance, rules 7a.4 «Уборщица»: the sweep (windup, 22 and a push, wet zones), the collapse (6-10 plaster pieces,
+## 3 at the hero, their sizes and damage, a shadow first, an obstacle for a while), the general cleaning (a run that
+## crashes into walls and stuns her 2 s). Brought on as the cleaner by the early switch at 75 %.
 extends "res://tests/qa/qa_base.gd"
 
-## Rules 8yan.8 (task 33.10, the author: «камни, которые падают с потолка, должны исчезать достаточно быстро»): a
-## fallen piece an obstacle boss/cleaner/collapse_block 2 s (was 5), then it crumbles to dust in 0.3 s - once the
-## game's piece has is_crumbling() (game-developer-3), 7a.4's 5 s before it.
+## Rules 8yan.8: a fallen piece an obstacle boss/cleaner/collapse_block, then it crumbles to dust in 0.3 s - once
+## the game's piece has is_crumbling(); 7a.4's 5 s before it.
 const BLOCK_7A := 5.0
 const BLOCK_33 := 2.0
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-## Task 78.7: her waves pinned to one combo (each collapse apart, as before the waves; her waves - test_trio_waves78).
+## Her waves pinned to one combo (each collapse apart; her waves - test_trio_waves78).
 const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0}
 
@@ -140,8 +125,8 @@ func test_her_numbers_are_the_rules() -> bool:
 
 
 ## A long turn of the cleaner with the hero 2.5 m off: her blows on him are 22 (the
-## sweep), 5 (a wet zone, 68.4), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
-## sweep 2-3 wet zones; in one the hero walks x0.45 (68.4); at her switch the wet zones go.
+## sweep), 5 (a wet zone), 15 or 20 (plaster), 25 (the cleaning) and nothing else; after a
+## sweep 2-3 wet zones; in one the hero walks x0.45; at her switch the wet zones go.
 func test_a_turn_of_the_cleaner() -> bool:
 	await _cleaner(7002)
 	var amounts: Dictionary = {}
@@ -181,7 +166,7 @@ func test_a_turn_of_the_cleaner() -> bool:
 	check(not zone_steps.is_empty(), "control: a sweep left wet zones")
 	for step in zone_steps:
 		check(step >= 2 and step <= 3, "§7a.4 a sweep leaves 2-3 wet zones: %s" % [zone_steps])
-	# §8яц.7 (task 59): her runs turn back after a miss, so the hero put back by her seldom stands in a
+	# §8яц.7: her runs turn back after a miss, so the hero put back by her seldom stands in a
 	# zone of seed 7002 by chance: after the watch he is put in the middle of one lying on the floor.
 	var lying := _group(&"water_puddles").filter(func(zone: Node) -> bool: return bool(zone.call(&"is_wet")))
 	if not slowed and not lying.is_empty():
@@ -249,7 +234,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			batch_sizes = []
 			batch = 0
 			near = 0
-	# Its pieces watched till they go (5 s an obstacle - 8yan.8: 2 s, then dust - after 0.6 s of shadow).
+	# Its pieces watched till they go (an obstacle by _block(), then dust - after 0.6 s of shadow).
 	crumbled += await _watch_them_go(born, lifetimes, falls)
 	check(not waves_of_pieces.is_empty(), "control: she brought the ceiling down")
 	check(not lifetimes.is_empty(), "control: the fallen pieces were seen go")
@@ -261,7 +246,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 		check(life >= block - 0.1 and life <= block + 0.6 + 0.2, "§7a.4/§8ян.8 a fallen piece lies %.0f s (with its 0.6 s of shadow): %.2f" % [block, life])
 	if block == BLOCK_33:
 		check(crumbled == lifetimes.size(), "§8ян.8 each piece off the floor crumbles (dust): %d of %d" % [crumbled, lifetimes.size()])
-	# 4a3fc8f: pieces of 0.5-1.5 m, 2-3 big ones a collapse, 15 a piece and 20 a big one.
+	# Pieces of 0.5-1.5 m, 2-3 big ones a collapse, 15 a piece and 20 a big one.
 	for pieces: Array in sizes:
 		var big: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 16.0))
 		var small: Array = pieces.filter(func(r: Array) -> bool: return is_equal_approx(float(r[1]), 12.0))
@@ -274,7 +259,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			smallest_big = minf(smallest_big, float(r[0]))
 		for r: Array in small:
 			check(float(r[0]) < smallest_big, "§7a.4 the big ones (16) are the larger pieces: %.2f vs %.2f" % [float(r[0]), smallest_big])
-	# 4a3fc8f: the shadow 0.6 s, the fall its last 0.15 s - nothing in the air before.
+	# The shadow 0.6 s, the fall its last 0.15 s - nothing in the air before.
 	var fell_seen := 0
 	for id: int in falls:
 		var fall: Array = falls[id]
@@ -289,10 +274,6 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	return true
 
 
-## Rules 8c.16 (task 10, the author: the hero stuck in the stone of her arena): the
-## hero standing still under three collapses - 3 pieces of each at him - is never
-## shut in a piece: after each collapse he walks off at least 1 m one way or another
-## in 0.3 s, and he is never in a wall.
 ## The pieces of `born` ({id: when it was seen}) watched till they leave the group boss_chunks (7 s at most):
 ## each one's time into `lifetimes`; how many of them were crumbling as they left (8yan.8's dust).
 func _watch_them_go(born: Dictionary, lifetimes: Array[float], falls: Dictionary) -> int:
@@ -333,6 +314,9 @@ static func _block() -> float:
 	return BLOCK_7A
 
 
+## Rules 8c.16: the hero standing still under three collapses - 3 pieces of each at him - is never
+## shut in a piece: after each collapse he walks off at least 1 m one way or another
+## in 0.3 s, and he is never in a wall.
 func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 	await _cleaner(7010, 5.0)
 	var collapses := 0

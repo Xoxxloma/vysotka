@@ -1,13 +1,6 @@
-## Acceptance, rules 8як.18 (3544a65; the author: the healer an aura, not a beam - changes §7 and D-039):
-##   - an aura of ~5 m round the healer, on the floor a pulsing red ring - a thin contour, no fill;
-##   - the enemies inside healed ~4 % of their maximum a second and enraged: +25 % to their attack's pace
-##     and their run; the brute's armour not mended; two auras do not add up;
-##   - the healer frail, no attack of its own; it keeps to the crowd's middle, not away from the hero;
-##   - its death a reward: the aura bursts, the rage drops, the enemies freeze 0.5 s.
-## Read by game-developer's names (before his code): the key &"support/aura_radius" (the marker), the
-## ring AuraRing under the healer, Enemy.in_aura(), pace() / rest_scale(), Health.heal, the burst AuraBurst
-## in the room, Enemy.is_stunned(); the crowd's middle the mean of the room's living enemies but healers.
-## PENDING till the marker. §7's beam tests (test_qa_healer) removed with game-developer's slice 2 (b33e9e3).
+## Acceptance, rules 8як.18: the healer an aura, not a beam - a ~5 m pulsing red ring contour; enemies inside healed
+## ~4 %/s and enraged (+25 % pace and run), the brute's armour not mended, two auras do not add up; the healer frail,
+## no attack, keeps to the crowd's middle; its death bursts the aura, the rage off, those inside frozen 0.5 s.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -72,9 +65,9 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	var rest_in := float(inside.call(&"rest_scale"))
 	var rest_out := float(outside.call(&"rest_scale"))
 	check(rest_in > 0.0 and absf(rest_out / rest_in - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its attacks' pace +25 %% (the rest after one shorter): %.3f against %.3f" % [rest_in, rest_out])
-	# The ring comes in game-developer's slice 2 (AuraLook: a shader on a plane - its radius radius_m, its
-	# line width_m, its colour ring_color, its pulse the alpha between alpha.x and alpha.y on TIME with the
-	# period support/aura_pulse): checked once its name is in the code.
+	# The ring (AuraLook: a shader on a plane - its radius radius_m, its line width_m, its colour ring_color, its pulse
+	# the alpha between alpha.x and alpha.y on TIME with the period support/aura_pulse): checked once its name is in
+	# the code.
 	var ring := healer.find_child("AuraRing", true, false) as GeometryInstance3D
 	check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
 	var material := ring.material_override as ShaderMaterial if ring != null else null
@@ -153,8 +146,8 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 	var from := clock.now
 	var stunned_to := -1.0
 	var stunned := false
-	# The freeze is its own state since game-developer's next commit (Enemy.is_frozen(): the pose paused,
-	# no walk, no attack - not a stun); before it a stun.
+	# The freeze is its own state (Enemy.is_frozen(): the pose paused, no walk, no attack - not a stun); a stun where
+	# the code has no is_frozen.
 	var frozen_by := &"is_frozen" if inside.has_method(&"is_frozen") else &"is_stunned"
 	while clock.now < from + 1.5:
 		var now := is_instance_valid(inside) and bool(inside.call(frozen_by))
@@ -171,7 +164,7 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 
 
 ## It keeps to the crowd's middle (the mean of the room's living enemies but healers) and does not run off
-## from the hero (§7's «behind, out of reach» gone).
+## from the hero (not §7's old «behind, out of reach»).
 func test_the_healer_keeps_to_the_crowd_s_middle() -> bool:
 	await _setup(28184)
 	var crowd: Array[Enemy] = []

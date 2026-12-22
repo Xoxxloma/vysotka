@@ -1,35 +1,10 @@
-## Acceptance, rules 8з (task 15, D-051; docs/story.md): the basement.
-## 1: its own template, not a fighting room - no enemies, hazards, waves or rewards; about
-##    16 x 12 m; by the author's concept: the doctor's ambulance in the middle, the car
-##    seat and the drip before it; the engineer's bench, generator, batteries and server
-##    cabinet to the left; the teacher's desk and chalkboard to the right; the exit a steel
-##    door in the north wall, nothing over it.
-## 2: warm light from the ambulance, green at the teacher's desk, the rest a cold dusk; no
-##    red at all (test_qa_colors::test_the_basement_wears_no_signal); no eye of the
-##    Housekeeper, no board, no poster, no hologram.
-## 3: the game's start and a new run open in the basement; the hero walks; its door leads
-##    to the tier's room 1. «Перед подъёмом»'s buys (§8в.16в: a module 60, health 40, two
-##    a run) move into it: a module at the engineer's bench, health at the doctor's seat,
-##    a hint «E» by each. A new run (after a death: §8н.8, no end screen) opens in the basement.
-##
-## The code (game-developer2): run/basement (TierPlan), RoomTemplates.BASEMENT,
-## RunDirector.State.BASEMENT and in_basement(), room_info() type basement room 0;
-## Door.KIND_NEXT; the places of buying (group basement_stalls; what &"module" / &"hp",
-## its labels); the kits basement_clinic, _seat, _bench, _power, _teacher and the
-## lamps Lamp_Clinic, Lamp_Desk in layout.decor. Until the code holds `run/basement`,
-## PENDING. §8и.5 (D-052, R-83) moves the buys into talking to the engineer and the
-## doctor and takes the places away: with game-developer2's talk (class_name
-## BasementTalk) the buys at the places are PENDING here - test_qa_trio15 has them.
-## §8к (task 16, D-053) makes the room wider (about 14 x 10), lays its corners anew and
-## shuts its door till E: with game-developer2's door (its hint «E — выйти» in the code)
-## 12 x 9, the places of §8з.1 and the walk into the door are not checked here -
-## test_qa_shelter16 has the shelter; up into room 1 goes by E. The teacher's green light
-## §8к.6 replaced by his warm lamp (the lead, ea745d4); the cold lamp on the right wall
-## stays.
+## Acceptance, rules 8з (D-051; docs/story.md): the basement - its own template with no fight, the concept's things
+## and lamps, no red; the game's start and a new run open in it, its door up to the tier's room 1, the camera closer.
+## §8и.5 and §8к move the buys into talks and remake the room: test_qa_trio15 and test_qa_shelter16 check those.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-## §8к.5: game-developer2's heavy door - out by E only.
+## §8к.5: the heavy door - out by E only.
 const DOOR_E := "E — выйти"
 const BASEMENT := &"basement"
 const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100.0, &"wave/spawn_telegraph": 0.0}
@@ -82,14 +57,13 @@ func _in_basement() -> bool:
 	return bool(director.call(&"in_basement"))
 
 
-## 1-2 (R-81, b71574d): the template - no fight in it; one door, in the north wall, nothing
-## over it; cables on the floor; a cold lamp on the right wall (R-81, kept by §8к.6), no red
+## 1-2: the template - no fight in it; one door, in the north wall, nothing
+## over it; cables on the floor; a cold lamp on the right wall (kept by §8к.6), no red
 ## light; none of the house's order built in it. Till §8к's room (DOOR_E): about 12 x 9 m;
 ## its things where the concept has them (the ambulance in the middle, the seat before it,
 ## a cart left of it; the bench and the generator to the left; the teacher's desk, the
 ## board behind it facing the camera, the server cabinet and the tyres at the right wall);
-## a warm lamp by the ambulance. The things' places wait for game-developer2's density
-## pass (its kit basement_generator).
+## a warm lamp by the ambulance.
 func test_the_basement_by_the_concept() -> bool:
 	await start_main(15001)
 	await stage()
@@ -121,9 +95,9 @@ func test_the_basement_by_the_concept() -> bool:
 			var at: Variant = item.get("at", null)
 			if at is Vector2 and layout.inward_normal(at as Vector2).is_equal_approx(Vector2(0.0, 1.0)):
 				check(absf((at as Vector2).x - door.x) > 1.5, "§8з.1 nothing over the door: %s %s at %s" % [item.get("kind", ""), item.get("kit", ""), at])
-	# Built: its lamps - a cold one on the right wall (R-81; §8к.6 keeps it), in the old
+	# Built: its lamps - a cold one on the right wall (§8к.6 keeps it), in the old
 	# room a warm one by the ambulance; no red light; none of the house's order. The green
-	# at the desk §8к.6 replaced (the lead, ea745d4): the teacher's warm lamp.
+	# at the desk §8к.6 replaced by the teacher's warm lamp.
 	arena.build(layout)
 	await physics_frames(2)
 	var warm := false
@@ -171,7 +145,7 @@ func test_the_run_opens_in_the_basement_its_door_up() -> bool:
 	hold(&"move_right")
 	await game_seconds(1.0)
 	release(&"move_right")
-	# §8к.7 (task 16): in the shelter he walks at hero/shelter_speed (where the code has it).
+	# §8к.7: in the shelter he walks at hero/shelter_speed (where the code has it).
 	var speed := Tuning.f(&"hero/shelter_speed", 0.0) if code_mentions("hero/shelter_speed") else Tuning.f(&"player/speed", 7.0)
 	check(player.global_position.distance_to(from) > 0.7 * speed, "§8з.3 (§8к.7) the hero walks in it: %.1f m in 1 s at %.2f m/s" % [player.global_position.distance_to(from), speed])
 	var door := _door()
@@ -267,7 +241,7 @@ func _snap() -> void:
 	await physics_frames(2)
 
 
-## R-82 (3c0b5d5): in the basement the camera closer than in a fight by
+## In the basement the camera closer than in a fight by
 ## camera/basement_distance (about 0.7); the hero at its south wall seen, no wall between;
 ## in room 1 the fighting distance again.
 func test_the_camera_closer_in_the_basement() -> bool:

@@ -1,18 +1,6 @@
-## Acceptance, the author's task 25 §10 (tasks/25_bugs.md «У всех врагов полоски здоровья по разделу
-## 10; броня громилы - 10 делений; у босса - большая полоска с фазами») with rules 8ya-d.5, 5a, 5b
-## (game-developer-3's 3679b45), in the real game (main.tscn, the drum's loop, preset 7):
-## 1. a bar over every enemy's head, turned to the camera, thin; its length by type - the creep
-##    short, the shooter and the healer middle, the brute and an elite long; red; a full one dim,
-##    a hurt one bright (5b); what a blow took white first, gone smoothly 0.4 s later;
-## 2. a phantom's bar violet (while it glows);
-## 3. the brute's armour - a steel row of 10 cells over its bar, a punch counted puts one out, a
-##    shot all at once; an elite's shield mark by its bar while the shield holds;
-## 4. the setting «всегда / после урона / выкл», default always; after a hit 3 s (5a);
-## 5. the bars never cover the chamber mark over the hero (faded there);
-## 6. the boss: a big bar at the bottom of the screen, centred, with her name «Трёхликая» and
-##    marks at her phases' thresholds (rules §7a.5: 75 %, 35 %); no bar over her head.
-## The code by name: EnemyHealthBar (of, length, shown), Settings (health_bars, set_health_bars,
-## BARS_*), GameHud (is_boss_bar_shown, get_boss_bar, get_boss_marks), ChamberMark.
+## Acceptance, rules 8ya-d.5, 5a, 5b (enemies' health bars), in the real game (main.tscn, the drum's loop, preset 7):
+## a bar over every enemy by its type, a phantom's the glitch's, the brute's 10 armour cells and an elite's shield
+## mark, the setting «всегда / после урона / выкл», never over the chamber mark; the boss's big bar (§7a.5).
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -248,7 +236,7 @@ func test_a_bar_over_each_enemy_by_its_type() -> bool:
 	return true
 
 
-## 2: a phantom's bar the glitch's (task 57: its white, was violet) while it glows.
+## 2: a phantom's bar the glitch's white while it glows.
 func test_a_phantom_s_bar_the_glitch_s() -> bool:
 	await _setup(25302, {&"creep/hp": 5000.0})
 	var phantom := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(3.0, 0.0, -2.0))
@@ -424,7 +412,7 @@ func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 	return true
 
 
-## Rules 8ya-d.7 (the critic's check of task 25; game-developer-3's a0786df): a boss's bar hides with
+## Rules 8ya-d.7: a boss's bar hides with
 ## the bottom HUD while a talk's window is open and comes back as it shuts - the Trio's short
 ## entrance (met before), on the screen: the window shown, her bar not; the talk over, her bar.
 func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:

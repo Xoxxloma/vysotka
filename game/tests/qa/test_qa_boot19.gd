@@ -1,26 +1,6 @@
-## Acceptance, rules 8н.1-2 and 5 (task 19, D-056; 1d44c76, 81f96e9 R-88; the author's
-## tasks/19_menu.md 1, 3): the start of the game.
-## 1: the project's main scene boot.tscn - the flash warning (the first time only), the
-##    main menu, then main.tscn; main.tscn the game as it is: the tests, the bot and the
-##    smoke load it straight and see no menu.
-## 5: the warning at the first start, before the menu - the game has flashing light and
-##    sharp visual glitches; «Продолжить» and «Настройки → Доступность» (that section,
-##    from it the menu); shown once (a mark in settings.cfg).
-## 2: the menu Продолжить · Новая игра · Настройки · Выход over its key art, alive (task 47.8,
-##    886b9f31: test_qa_menu47), «ВЫСОТКА»; no LED board (the author: «без табло вообще» -
-##    the board under the title with its running line was here till then). «Продолжить» only with
-##    a game begun in meta.cfg (scrap over 0, a purchase or a story counter). «Новая игра»
-##    with a save asks «Начать заново? Лом, покупки, задания и история будут сброшены»;
-##    it resets the scrap, the purchases, the teacher's tasks, the tier reached and the
-##    story's counters, not the settings. 15б (c8c625e): it wipes meta.cfg whole.
-##
-## The code (game-developer2, his names of 5 December): the autoload Settings (path,
-## reload(), flash_seen(), set_flash_seen(), set_shake()); Boot (boot.tscn; static
-## menu_in_headless, leaves; warning, menu, settings); FlashWarning (proceed(),
-## open_access(), buttons Continue, Access); MainMenu (buttons(), can_continue(),
-## press_new_game(), is_confirming(), confirm_new_game(), cancel_new_game(),
-## play_requested, quit_requested); MetaStore.has_progress(), new_game(). By name only
-## (load(), the tree): PENDING till `class_name Boot` is in the code.
+## Acceptance, rules 8н.1-2, 5 (D-056): the start of the game - boot.tscn's flash warning once, then the menu; main.tscn
+## the game with no menu; the menu's buttons, «Продолжить» by the save, «Новая игра» asking and wiping meta.cfg (not
+## the settings), no host keys in the slice. By name only: PENDING till `class_name Boot` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
 const BOOT := "res://boot.tscn"
@@ -33,8 +13,8 @@ const INTRO_NAME := "Intro"
 const INTRO_TEXT := "Вступление"
 
 
-## The menu's buttons as the rules have them: «Продолжить» with a game begun; «Вступление» once
-## task 27's intro is in the code and the comics are on (the tests keep them off: story/comics 0).
+## The menu's buttons as the rules have them: «Продолжить» with a game begun; «Вступление» once the intro is in the
+## code and the comics are on (the tests keep them off: story/comics 0).
 func _order(begun: bool) -> Array[String]:
 	var out: Array[String] = []
 	for name in MENU_ORDER:
@@ -218,8 +198,8 @@ func test_the_warning_s_access_opens_the_settings() -> bool:
 	return true
 
 
-## 2: the four in order; «Продолжить» only with a game begun - scrap, a purchase (R-88:
-## a save before 8н counts); the words; «ВЫСОТКА»; no LED board since 47.8 (886b9f31).
+## 2: the four in order; «Продолжить» only with a game begun - scrap, a purchase (a save before 8н counts); the
+## words; «ВЫСОТКА»; no LED board.
 func test_the_menu_and_continue_by_the_save() -> bool:
 	_clean()
 	_settings().call(&"set_flash_seen", true)
@@ -230,7 +210,7 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 	for word: String in MENU_TEXTS.slice(1) + ([INTRO_TEXT] if _intro_shown() else []):
 		check(texts.has(word), "§8н.2 the menu says «%s»: %s" % [word, texts])
 	check(" ".join(visible_texts(_boot)).contains("ВЫСОТКА"), "§8н.2 the title «ВЫСОТКА»")
-	# Task 47.8 («Запуск, меню, пауза» p. 2, 3467e53c; the author: «без табло вообще»): no board.
+	# No LED board under the title.
 	await game_frames_for_board()
 	var boards := _boot.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.is_in_group(LedBoard.GROUP))
 	check(boards.is_empty(), "47.8 no LED board in the menu: %s" % [boards])
@@ -250,7 +230,7 @@ func test_the_menu_and_continue_by_the_save() -> bool:
 	return true
 
 
-## Task 27 §3: the intro seen again from the menu - «Вступление» plays the comic over the menu, and
+## The intro seen again from the menu - «Вступление» plays the comic over the menu, and
 ## after it (held E skips it) the menu is there.
 func test_the_menu_plays_the_intro_again() -> bool:
 	_clean()
@@ -304,7 +284,7 @@ func test_new_game_asks_and_resets_the_save_not_the_settings() -> bool:
 	config.load(MetaStore.file())
 	config.set_value("story", "returns", 2)
 	config.set_value("story", "breakthroughs", 1)
-	# 15б (c8c625e): meta.cfg wiped whole - a key of the future too.
+	# 15б: meta.cfg wiped whole - a key of the future too.
 	config.set_value("qa_future", "key", 5)
 	config.save(MetaStore.file())
 	await _start_boot()
@@ -346,10 +326,9 @@ func test_new_game_asks_and_resets_the_save_not_the_settings() -> bool:
 	return true
 
 
-## 15б (c8c625e): the slice's build has no host's keys - with `slice` the start strips
-## debug_toggle, session_*, range_toggle, quit_game (game-developer2's
-## Settings.strip_host_keys(), what the start calls): F1 opens no panel, F2 switches no
-## session; the playtest's record still written. M7 (the lead's candidate).
+## 15б: the slice's build has no host's keys - with `slice` the start strips debug_toggle, session_*, range_toggle,
+## quit_game (Settings.strip_host_keys()): F1 opens no panel, F2 switches no session; the playtest's record still
+## written. M7.
 func test_the_slice_has_no_host_keys() -> bool:
 	var settings := _settings()
 	settings.call(&"strip_host_keys")

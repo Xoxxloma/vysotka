@@ -1,26 +1,6 @@
-## Acceptance, rules §8е.1-2, 5-6 (task 13б, D-049) and R-76 (5722f1c): the
-## Housekeeper's LED board in the rooms, the old neon gone, the new light.
-## 1: an LED board, one line of amber dots running right to left; the line 15-20 cm,
-##    the board 1.5-3 m, a black case with a rim; 2-3 characters a second, an empty
-##    run between messages; 1-2 boards a room, in the corridors always; at psychosis
-##    40+ the line breaks up, violet dots.
-## 2: the Housekeeper's notices; the reaction to the hero first in the room's queue, once
-##    an entry: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <n> · КОМНАТА <n>».
-## 5: each board a coloured pool on the floor, 3-5 m; the room's blue dimmed 30-40 %;
-##    the arena's middle by plain lamps.
-## 6, 6б (R-76): the notice screens, the CRT corner, the old signs and posters gone;
-##    the eye stays in every room; no boards in the net of ducts and the vent chamber,
-##    one on the tech floor; no red pool on the floor.
-## Art bible §2: at the hero's glitch the room's screens ripple violet for a moment -
-## the boards too (game-developer); §8яу.1 (task 50): no glitch of the hero any more - a
-## shot leaves the boards whole.
-## The floor lighter than the characters in every room (R-76): by frames,
-## frame_floor13.gd (a rendered run, not this suite).
-##
-## The code (game-developer): LedBoard (game/art/led_board.gd; nodes LedBoard<n> in
-## the group led_boards, its Case, Screen and Pool; shown, queue, columns,
-## is_glitching(), level_override; NOTICES, INTRUDER, GROUP), RoomLook.BLUE_DIM,
-## CentreLamp<n>. Named by path and group only: the class is not in HEAD yet.
+## Acceptance, rules §8е.1-2, 5-6 (D-049): the Housekeeper's LED boards in the rooms - the amber running line, sizes,
+## pace, the intruder reaction, the break-up at psychosis, floor pools, the blue dimmed and plain middle lamps; the old
+## neon, screens and posters gone. LedBoard named by path and group only.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -30,7 +10,7 @@ const FLATS: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_kitchen", &"corridor_t"]
 const DUCTS: Array[StringName] = [&"vent_ducts", &"vent_box"]
 const TECH := &"tech_floor"
-## The author's notices (§8е.2), word for word.
+## The Housekeeper's notices (§8е.2), word for word.
 const AUTHORS_NOTICES: Array[String] = [
 	"ВНИМАНИЕ ЖИЛЬЦАМ · ЛИФТ НЕ РАБОТАЕТ · ГОРЯЧАЯ ВОДА ПО ГРАФИКУ",
 	"О ПОСТОРОННИХ СООБЩАЙТЕ УПРАВДОМУ",
@@ -38,7 +18,7 @@ const AUTHORS_NOTICES: Array[String] = [
 ]
 const INTRUDER_HEAD := "ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ "
 const RUN_LINE := "ПОСТОРОННИЙ · ПОПЫТКА №%d"
-## What R-76 takes out: the kits of the old screens and tube, the decor's kinds.
+## What 6б takes out: the kits of the old screens and tube, the decor's kinds.
 const GONE_KITS: Array[String] = ["wall_notice", "upravdom_terminal", "wall_neon"]
 const GONE_DECOR: Array[String] = ["sign", "poster"]
 const GONE_NODES: Array[String] = ["NeonSign", "NeonPoster"]
@@ -79,7 +59,7 @@ static func _glitching(board: Node) -> bool:
 	return material != null and float(material.get_shader_parameter(&"glitch")) > 0.5
 
 
-## 1, 6б (R-76): 1-2 boards in each room of the flats and corridors and in the rest
+## 1, 6б: 1-2 boards in each room of the flats and corridors and in the rest
 ## room, plain and mirrored; none in the net of ducts and the vent chamber; one on the
 ## tech floor. In every room no old sign, poster, notice screen or CRT corner, the eye.
 func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
@@ -122,7 +102,7 @@ func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
 
 ## 1, 5: each board of the flats' rooms - its face 1.5-3 m, its line of dots 15-20 cm,
 ## a black case with a rim round the face, amber; its pool on the floor amber, 3-5 m
-## across from its middle, reaching the floor; the author's notices among its texts.
+## across from its middle, reaching the floor; the notices of §8е.2 among its texts.
 func test_a_board_its_size_its_case_its_pool() -> bool:
 	await start_main(13402)
 	await stage()
@@ -258,7 +238,7 @@ func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> boo
 
 ## 2: the hero comes into a room - its boards' first message the reaction with this
 ## room's number, once an entry; in the first two rooms of a run that have boards (the
-## ducts have none, R-76). §8р.2 (task 21): in room 1 the attempt's line instead.
+## ducts have none, 6б). §8р.2: in room 1 the attempt's line instead.
 func test_the_intruder_first_once_an_entry() -> bool:
 	await start_main(13404, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
@@ -286,8 +266,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 			check_eq(String(board.get(&"shown")), want, "%s room %d, %s: the reaction first" % [rule, entry + 1, board.name])
 			counts[board] = 0
 		var last := {}
-		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would
-		# show (the gate's time, game-developer2's measure).
+		# 35 s: the reaction (about 26 s) and the next message in - a second reaction would show.
 		var until := clock.now + 35.0
 		while clock.now < until:
 			await physics_frames(5)
@@ -349,8 +328,8 @@ func test_psychosis_40_breaks_the_line() -> bool:
 	return true
 
 
-## Art bible §2 (the boards with the screens, game-developer) with §8яу.1 (task 50): the glitch the
-## boards broke up at is gone with the cursed chamber - a shot through F leaves every board whole.
+## Art bible §2 (the boards with the screens) with §8яу.1: the glitch the boards broke up at is gone with the cursed
+## chamber - a shot through F leaves every board whole.
 func test_the_boards_stay_whole_at_a_shot() -> bool:
 	await start_main(13406, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
