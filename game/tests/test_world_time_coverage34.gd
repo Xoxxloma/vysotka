@@ -1,14 +1,6 @@
-## Rules §8яо.2 (task 34.2, the lead): «Четвёртое измерение» slows the world
-## through WorldTime alone - each ticking thing of the world takes its step
-## there. Every _process and _physics_process of the world's scripts (the
-## enemies, their shots, beams and hazards; the waves; the rooms' hazards and
-## things; the lift, the steam, the workshops' machinery) that steps its own
-## time (its delta) does so through WorldTime: a new hazard made without it goes
-## red here, not on a playtest. The decrees' tick too (the director's, in the
-## fight; the lead after dev1's bot on task-34, seed 32: «Капремонт» cracked at
-## x1 under the slow world). The hero's side and the looks are not scanned
-## (the hero runs as ever); the few of the world that stay x1 are EXEMPT, each
-## with its reason.
+## Rules §8яо.2: «Четвёртое измерение» slows the world through WorldTime alone - every _process/_physics_process of
+## the world's scripts (enemies, shots, hazards, waves, rooms, machinery, the decrees' tick) that steps its own time
+## does so through WorldTime, so a new hazard without it goes red here. The hero's side and looks are not scanned.
 extends TestCase
 
 const DIRS: Array[String] = ["res://enemies", "res://waves", "res://rooms", "res://run/decrees"]
