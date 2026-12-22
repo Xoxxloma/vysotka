@@ -23,7 +23,6 @@ func cleanup() -> void:
 		Events.caption_requested.disconnect(_on_caption)
 	FixerZone.reset()
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	super()
 
 
@@ -33,7 +32,6 @@ func _on_caption(text: String, _kind: StringName) -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -157,7 +155,7 @@ func test_the_misfire_ahead_shown_in_the_field() -> bool:
 	check(not cursor.shown.get("glow", true) and cursor.shown.get("ring") == FightCursor.TEAL_REST, "§8яд.7 the cursor dim, no glow")
 	check(cursor.shown.get("hollow", false) and cursor.shown.get("dot") == FightCursor.GREY, "§8яд.7 its dot grey, hollow")
 	var drum := _controller.drum
-	drum.overclock(drum.module_at(drum.shot_chamber(true)))
+	drum.overclock(drum.module_at(drum.shot_chamber()))
 	next = ChamberMark.next_of(_controller)
 	check(next.get("crossed", false) and next.get("color") == ChamberMark.GREY and not next.get("overclocked", true), "§8яд.7 an overclocked one ahead in the field: grey, crossed, no violet: %s" % [next])
 	zone.cancel()

@@ -119,20 +119,20 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 func test_q_under_the_wheel_says_its_own() -> bool:
 	var q := Settings.key_name(&"drum_click", false)
 	_knob(&"drum/wheel", 0.0)
-	var before := GameHud.controls_text(true, false, false, true, true)
+	var before := GameHud.controls_text(true)
 	check(before.contains(Settings.hint(Strings.of(&"HINT_LOOP"), false)), "control: no wheel - the loop's line")
 	_knob(&"drum/wheel", 1.0)
 	_knob(&"drum/wheel_q_click", 0.0)
-	var hud := GameHud.controls_text(true, false, false, true, true)
-	var pause := PauseOverlay.controls_text(true, false)
+	var hud := GameHud.controls_text(true)
+	var pause := PauseOverlay.controls_text(true)
 	for row: Array in [["the HUD's hint", hud], ["the pause", pause]]:
 		check(not String(row[1]).contains("случайн"), "%s under the wheel: no random shot: %s" % row)
 		check(not String(row[1]).contains(q + " —"), "%s: Q says nothing" % row[0])
 	for id: StringName in [FirstHints.DRUM_FULL, FirstHints.MISFIRE]:
 		check(not Strings.of(FirstHints.text_key(id)).contains("случайн"), "the drum's first hint %s: no random shot" % id)
 	_knob(&"drum/wheel_q_click", 1.0)
-	hud = GameHud.controls_text(true, false, false, true, true)
-	pause = PauseOverlay.controls_text(true, false)
+	hud = GameHud.controls_text(true)
+	pause = PauseOverlay.controls_text(true)
 	for row: Array in [["the HUD's hint", hud], ["the pause", pause]]:
 		check(String(row[1]).contains(q + " — перещёлкнуть"), "%s with Q's click: «%s — перещёлкнуть»: %s" % [row[0], q, row[1]])
 		check(not String(row[1]).contains("случайн"), "%s: no random shot" % row[0])

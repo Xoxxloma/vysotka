@@ -262,9 +262,6 @@ const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun"]
 ## preload: it reads ModuleLevels, which reads the drum's systems).
 static var _lines: GDScript = null
 
-## The order in which the starting drum is filled (section 3.1).
-const STARTER_ORDER: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
-
 ## What an elite of each role drops (section 8.10).
 const LOOT_BY_ROLE: Dictionary[StringName, Array] = {
 	&"brute": [&"ram", &"uppercut"],
@@ -380,10 +377,6 @@ static func augment_line(id: StringName, level: int = 0) -> String:
 ## Rules §8яу.3: true for a module overclocked always (ALWAYS_OVERCLOCKED).
 static func always_overclocked(id: StringName) -> bool:
 	return ALWAYS_OVERCLOCKED.has(id)
-
-
-static func starter_order() -> Array[StringName]:
-	return STARTER_ORDER.duplicate()
 
 
 ## The category name shown to the player; empty for an unknown category.

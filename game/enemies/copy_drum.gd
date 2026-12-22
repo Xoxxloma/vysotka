@@ -16,7 +16,6 @@ const MISFIRE := &"misfire"
 const NEVER: Array[StringName] = [&"rewind"]
 
 var drum: Drum = Drum.new()
-var skip_empty: bool = true
 var cooldown_total: float = 10.0
 var cooldown_left: float = 10.0
 var shots: int = 0
@@ -35,16 +34,15 @@ static func of(controller: DrumController) -> CopyDrum:
 	var layout: Array[StringName] = []
 	for chamber in hero.chamber_count():
 		var info := hero.chamber_info(chamber)
-		layout.append(info["module"] if info["content"] == Drum.HOLDS_MODULE else DrumPresets.EMPTY)
+		layout.append(info["module"] if info["content"] == Drum.HOLDS_MODULE else Drum.EMPTY)
 	out.drum.setup_chambers(layout)
 	out.drum.hammer = hero.hammer
 	out.drum.augments = hero.augments
-	out.skip_empty = controller.skip_empty()
 	out._rng.seed = hash([hero.hammer, layout])
 	return out
 
 
-## The chambers as copied: a module id or DrumPresets.EMPTY each.
+## The chambers as copied: a module id or Drum.EMPTY each.
 func layout() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for chamber in drum.chamber_count():
@@ -52,7 +50,7 @@ func layout() -> Array[StringName]:
 		if info["content"] == Drum.HOLDS_MODULE:
 			out.append(info["module"])
 		else:
-			out.append(DrumPresets.EMPTY)
+			out.append(Drum.EMPTY)
 	return out
 
 
@@ -71,7 +69,7 @@ func charge_by_blow() -> void:
 
 ## What the next shot would be: {kind: SHOT / MISFIRE, module}.
 func next() -> Dictionary:
-	var chamber := drum.shot_chamber(skip_empty)
+	var chamber := drum.shot_chamber()
 	var id := drum.module_at(chamber)
 	if drum.is_empty_chamber(chamber) or drum.is_passive_chamber(chamber) or id == ModuleDb.NONE or NEVER.has(id):
 		return {"kind": MISFIRE, "module": id, "chamber": chamber}
@@ -82,7 +80,7 @@ func next() -> Dictionary:
 ## next()'s answer as it was fired.
 func fire() -> Dictionary:
 	var said := next()
-	drum.fire_chamber(false, _rng, 0.0, skip_empty)
+	drum.fire_chamber(_rng)
 	cooldown_left = cooldown_total
 	shots += 1
 	return said

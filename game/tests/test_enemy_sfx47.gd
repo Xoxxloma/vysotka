@@ -15,7 +15,6 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 func cleanup() -> void:
 	super.cleanup()
-	LoopDrum.fresh()
 
 
 func _director() -> AudioDirector:
@@ -141,7 +140,6 @@ func test_the_marks_never_take_a_boss_s_voice() -> bool:
 func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	# The loop's drum: its brutes wear armour (as test_sound's).
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	var audio := _director()
 	var player := PLAYER_SCENE.instantiate() as Node3D
 	add_node(player)

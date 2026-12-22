@@ -32,7 +32,6 @@ var _effects: ModuleEffects
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	super()
 
 
@@ -40,7 +39,6 @@ func cleanup() -> void:
 ## chamber 1 under the hammer, charged; no psychosis bonus on damage.
 func _stage(aim: Vector3 = AHEAD) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_box(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0))
 	_player = PLAYER_SCENE.instantiate() as Player

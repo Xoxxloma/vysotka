@@ -1,14 +1,11 @@
 log event meta_exit keys=acting,augment_pool,level,room,runs,steps,tasks_counted,tasks_done,teacher_perks,time_sec,type,unlock_stage,wall_time
 log header drum_enabled bool
-log header drum_mode String
-log header drum_preset int
 log header format_version int
 log header house Array
 log header house_stage int
 log header input_device StringName
 log header meta_bought Dictionary
 log header meta_preset String
-log header peek bool
 log header player_label String
 log header run_style String
 log header seed int
@@ -61,8 +58,6 @@ log room1 brutes. hits_in_windup int
 log room1 brutes. seen int
 log room1 by_tag Dictionary
 log room1 choice bool
-log room1 clicks int
-log room1 clicks_under_hammer Array
 log room1 creeps Dictionary
 log room1 creeps. hits_while_poised int
 log room1 creeps. poised int
@@ -232,11 +227,9 @@ log room1 psychosis_over_floor_avg float
 log room1 psychosis_peak float
 log room1 psychosis_peak_since_rest float
 log room1 punch_only_longest_sec float
-log room1 q_off_passive int
 log room1 q_presses Dictionary
 log room1 q_presses. with_enemies int
 log room1 q_presses. without_enemies int
-log room1 r_off_passive int
 log room1 r_presses Dictionary
 log room1 r_presses. with_enemies int
 log room1 r_presses. without_enemies int
@@ -272,11 +265,8 @@ log room1 slams. bump Array
 log room1 slams. bumped Array
 log room1 slams. wall Array
 log room1 soft int
-log room1 spins int
-log room1 spins_under_hammer Array
 log room1 step_damage Array
 log room1 step_sec Array
-log room1 steps int
 log room1 strike Dictionary
 log room1 strike. blows int
 log room1 strike. broken Dictionary
@@ -341,8 +331,6 @@ log room2 brutes. hits_in_windup int
 log room2 brutes. seen int
 log room2 by_tag Dictionary
 log room2 choice bool
-log room2 clicks int
-log room2 clicks_under_hammer Array
 log room2 creeps Dictionary
 log room2 creeps. hits_while_poised int
 log room2 creeps. poised int
@@ -512,11 +500,9 @@ log room2 psychosis_over_floor_avg float
 log room2 psychosis_peak float
 log room2 psychosis_peak_since_rest float
 log room2 punch_only_longest_sec float
-log room2 q_off_passive int
 log room2 q_presses Dictionary
 log room2 q_presses. with_enemies int
 log room2 q_presses. without_enemies int
-log room2 r_off_passive int
 log room2 r_presses Dictionary
 log room2 r_presses. with_enemies int
 log room2 r_presses. without_enemies int
@@ -552,11 +538,8 @@ log room2 slams. bump Array
 log room2 slams. bumped Array
 log room2 slams. wall Array
 log room2 soft int
-log room2 spins int
-log room2 spins_under_hammer Array
 log room2 step_damage Array
 log room2 step_sec Array
-log room2 steps int
 log room2 strike Dictionary
 log room2 strike. blows int
 log room2 strike. broken Dictionary
@@ -621,8 +604,6 @@ log room3 brutes. hits_in_windup int
 log room3 brutes. seen int
 log room3 by_tag Dictionary
 log room3 choice bool
-log room3 clicks int
-log room3 clicks_under_hammer Array
 log room3 creeps Dictionary
 log room3 creeps. hits_while_poised int
 log room3 creeps. poised int
@@ -793,11 +774,9 @@ log room3 psychosis_over_floor_avg float
 log room3 psychosis_peak float
 log room3 psychosis_peak_since_rest float
 log room3 punch_only_longest_sec float
-log room3 q_off_passive int
 log room3 q_presses Dictionary
 log room3 q_presses. with_enemies int
 log room3 q_presses. without_enemies int
-log room3 r_off_passive int
 log room3 r_presses Dictionary
 log room3 r_presses. with_enemies int
 log room3 r_presses. without_enemies int
@@ -833,11 +812,8 @@ log room3 slams. bump Array
 log room3 slams. bumped Array
 log room3 slams. wall Array
 log room3 soft int
-log room3 spins int
-log room3 spins_under_hammer Array
 log room3 step_damage Array
 log room3 step_sec Array
-log room3 steps int
 log room3 strike Dictionary
 log room3 strike. blows int
 log room3 strike. broken Dictionary

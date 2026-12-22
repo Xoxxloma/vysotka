@@ -99,7 +99,6 @@ Drum
 DrumArm
 DrumController
 DrumLoop
-DrumPresets
 DrumTurn
 DrumWidget
 DuctSurfaces

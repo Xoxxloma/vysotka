@@ -115,7 +115,7 @@ func _on_dashed() -> void:
 func _on_crit(_enemy: Node3D, _hit: HitInfo) -> void:
 	var seconds := tuned(&"style/spark")
 	if seconds > 0.0 and is_instance_valid(_drum) and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", seconds, TierRewards.drum_floor())
+		_drum.call(&"cut_cooldown", seconds)
 
 
 func _on_drum_fired(result: Dictionary) -> void:

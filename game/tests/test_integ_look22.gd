@@ -28,7 +28,6 @@ func cleanup() -> void:
 	Tiers.clear_numbers()
 	for action: StringName in [&"interact", &"ui_cancel"]:
 		Input.action_release(action)
-	LoopDrum.fresh()
 	if tree != null:
 		tree.paused = false
 	super()
@@ -41,7 +40,6 @@ func _knob(key: StringName, value: float) -> void:
 ## A drum with the floor on (its ampoules' row shown), as test_ampoule stages it.
 func _drum_rig() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])

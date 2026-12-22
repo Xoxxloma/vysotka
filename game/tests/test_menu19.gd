@@ -223,17 +223,17 @@ func test_a_file_with_the_shot_s_button_on_the_strike_is_not_taken() -> bool:
 
 
 func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -> bool:
-	check_eq(GameHud.controls_text(true, false, false, false, true), Strike.controls(OLD_FIGHT) + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
-	check_eq(GameHud.controls_text(true, false, true, false, true), Strike.controls(OLD_FIGHT_PAD) + "\n" + OLD_LOOP_PAD, "the gamepad's too")
+	check_eq(GameHud.controls_text(true), Strike.controls(OLD_FIGHT) + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
+	check_eq(GameHud.controls_text(true, true), Strike.controls(OLD_FIGHT_PAD) + "\n" + OLD_LOOP_PAD, "the gamepad's too")
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
-	var pause := PauseOverlay.controls_text(true, false)
-	var drum_line := "Q — случайный выстрел        E — подобрать" if Guards.loop_on() else "F — выстрел барабана        E — подобрать модуль"
+	var pause := PauseOverlay.controls_text(true)
+	var drum_line := "Q — случайный выстрел        E — подобрать"
 	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))
-	check(GameHud.controls_text(true, false, false, false, true).contains("G — подобрать"), "§8н.4 the key bound named in the HUD")
-	check(PauseOverlay.controls_text(true, false).contains("G — подобрать"), "and in the pause")
+	check(GameHud.controls_text(true).contains("G — подобрать"), "§8н.4 the key bound named in the HUD")
+	check(PauseOverlay.controls_text(true).contains("G — подобрать"), "and in the pause")
 	Settings.reset_controls()
 	return true
 

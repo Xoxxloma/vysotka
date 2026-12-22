@@ -221,20 +221,11 @@ func _build_chambers(count: int) -> void:
 		_chambers.append(mesh)
 
 
-## The chamber that should be at the top: the one under the hammer, or for a drum
-## fired at random the one that fired last.
+## The chamber that should be at the top: the one under the hammer.
 func _top_now() -> int:
 	if not is_instance_valid(_controller):
 		return 0
-	if _fires_at_random() and _last_fired >= 0:
-		return _last_fired
 	return _controller.drum.hammer
-
-
-func _fires_at_random() -> bool:
-	if _controller.is_legacy():
-		return _controller.mode() == Drum.MODE_ROULETTE
-	return DrumPresets.is_random(_controller.preset())
 
 
 func _on_drum_fired(result: Dictionary) -> void:

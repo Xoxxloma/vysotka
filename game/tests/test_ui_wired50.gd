@@ -64,7 +64,6 @@ func cleanup() -> void:
 	if _size_was != Vector2i.ZERO:
 		tree.root.size = _size_was
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	super.cleanup()
 
 
@@ -76,7 +75,6 @@ func _signal(color: Color) -> StringName:
 ## overclocked] put into chambers 2, 3 ...
 func _drum(rows: Array) -> DrumController:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	var player := PLAYER_SCENE.instantiate() as Player

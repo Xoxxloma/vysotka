@@ -40,12 +40,8 @@ const HINT_LINE := 72
 ## action has now (Settings.hint), a gamepad's once the last device touched is
 ## one (device_of()); at the defaults the text is the one it always was.
 const HINT_FIGHT := &"HINT_FIGHT"
-const HINT_DRUM := &"HINT_DRUM"
-## Task 8 (the lead): with the rewards' drum E takes an upgrade or an augment.
-const HINT_DRUM_REWARDS := &"HINT_DRUM_REWARDS"
-const HINT_REVOLVER := &"HINT_REVOLVER"
-## Rules §8в.6, 9 (task 10, the drum's loop): no F, no R; the shot is the strong
-## strike's. Rules §8д.20 (task 13): Q turns the chamber on.
+## Rules §8в.6, 9 (task 10, the drum's loop): no R; §8ящ: F fires, Q a random shot,
+## E takes an upgrade or an augment (task 8).
 const HINT_LOOP := &"HINT_LOOP"
 ## Task 67 (the lead: in the wheel's mode no «Q — случайный выстрел»): the loop's line
 ## under the wheel (`drum/wheel` 1) - Q none, or with `drum/wheel_q_click` 1 «Q —
@@ -516,18 +512,12 @@ func is_gamepad() -> bool:
 	return _gamepad
 
 
-## The hint as the drum stands now: no drum keys without a drum, Q and R only
-## for the revolver; the gamepad's buttons for a gamepad.
-static func controls_text(has_drum: bool, revolver: bool, gamepad: bool = false, rewards: bool = false, loop: bool = false) -> String:
+## The hint as the drum stands now: no drum keys without a drum; the loop's
+## otherwise (§8в); the gamepad's buttons for a gamepad.
+static func controls_text(has_drum: bool, gamepad: bool = false) -> String:
 	var second := PackedStringArray()
-	if has_drum and loop:
+	if has_drum:
 		second.append(Strings.of(loop_hint_key()))
-	elif has_drum and rewards:
-		second.append(Strings.of(HINT_DRUM_REWARDS))
-	elif has_drum:
-		second.append(Strings.of(HINT_DRUM))
-		if revolver:
-			second.append(Strings.of(HINT_REVOLVER))
 	second.append(Strings.of(HINT_PAUSE))
 	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
 	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
@@ -558,10 +548,7 @@ func _refresh_controls() -> void:
 	if _controls_label == null:
 		return
 	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
-	var revolver := has_drum and _controller.mode() == Drum.MODE_REVOLVER
-	# The drum's loop (§8в, game-developer2's DrumController.is_loop): no F, no R.
-	var loop := has_drum and _controller.is_loop()
-	_controls_label.text = controls_text(has_drum, revolver, _gamepad, has_drum and _controller.rewards(), loop)
+	_controls_label.text = controls_text(has_drum, _gamepad)
 
 
 func _refresh_room_line() -> void:

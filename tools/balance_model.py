@@ -48,7 +48,7 @@ import sys
 # --- the game (code) -----------------------------------------------------------------
 SERIES_DMG = (10.0, 10.0, 15.0)      # fists.gd fists/damage x2, fists/finisher_damage
 SERIES_SEC = (0.28, 0.28, 0.45)      # fists/interval x2, fists/finisher_recovery
-DRUM_CD = 6.0                        # drum_presets.gd: the loop's drum/cooldown
+DRUM_CD = 6.0                        # drum_controller.gd: the loop's drum/cooldown
 DRUM_SCALE = 0.75                    # drum/cooldown_scale (33.8): the loop's recharge x this
 CHARGE_PER_HIT = 0.4                 # drum/charge_per_hit
 STRIKE_DMG = 12.0                    # strike/damage 20 x strike/uncharged_scale 0.6

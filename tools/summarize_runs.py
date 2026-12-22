@@ -18,7 +18,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-SESSION_ORDER = ["без барабана", "рулетка", "наган", "наган + подсм."]
+SESSION_ORDER = ["без барабана", "петля", "рулетка", "наган", "наган + подсм."]
 # Who hit the hero and with what: the keys of damage_taken_by in a room (D-038, E).
 ATTACK_NAMES = {
     "creep_lunge": "крип, выпад",
@@ -41,6 +41,8 @@ ATTACK_NAMES = {
 def session_of(header: dict) -> str:
     if not header.get("drum_enabled", True):
         return "без барабана"
+    if "drum_mode" not in header:
+        return "петля"  # task 111: the loop is the only drum, the log names no mode
     if header.get("drum_mode") == "revolver":
         return "наган + подсм." if header.get("peek") else "наган"
     return "рулетка"

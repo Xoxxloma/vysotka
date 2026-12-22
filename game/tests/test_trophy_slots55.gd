@@ -35,7 +35,6 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero and the rewards' drum as Stage.add_drum lays it, a run begun, in a fight.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

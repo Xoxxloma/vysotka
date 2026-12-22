@@ -252,9 +252,7 @@ func test_controls_hint_names_the_gamepad_buttons() -> bool:
 	check(overlay.hud.get_controls_text().contains("ЛКМ — удар"), "named so")
 	overlay._input(_pad_stick(-0.9))
 	check(overlay.hud.is_gamepad(), "a stick pushed far: the gamepad")
-	# The drum buttons only with a drum, LB and LT only in the revolver.
-	check(GameHud.controls_text(false, false, true).find("RB") < 0, "no drum: no RB")
-	check(GameHud.controls_text(true, false, true).contains("RB — барабан") and GameHud.controls_text(true, false, true).contains("Y — подобрать модуль"), "a drum: RB and Y")
-	check(GameHud.controls_text(true, false, true).find("LB") < 0, "the roulette: no LB")
-	check(GameHud.controls_text(true, true, true).contains("LB — пропуск") and GameHud.controls_text(true, true, true).contains("LT — прокрутка"), "the revolver: LB and LT")
+	# The drum buttons only with a drum.
+	check(GameHud.controls_text(false, true).find("RB") < 0, "no drum: no RB")
+	check(GameHud.controls_text(true, true).contains("RB — выстрел") and GameHud.controls_text(true, true).contains("Y — подобрать"), "a drum: RB and Y")
 	return true

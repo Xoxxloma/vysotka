@@ -109,7 +109,7 @@ func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	while mark != null and not (director.state == RunDirector.State.FIGHT and bool(mark.shown.get("visible", false))) and clock.now < until_shown:
 		await physics_frames(1)
 	var drum_now: Object = director.get(&"_drum")
-	check(mark != null and bool(mark.shown.get("visible", false)), "control: the mark shown in the fight (combat %s, loop %s, alive %d)" % [drum_now.get(&"combat_active") if drum_now != null else "?", drum_now.call(&"is_loop") if drum_now != null and drum_now.has_method(&"is_loop") else "?", waves.alive_count()])
+	check(mark != null and bool(mark.shown.get("visible", false)), "control: the mark shown in the fight (combat %s, loop %s, alive %d)" % [drum_now.get(&"combat_active") if drum_now != null else "?", drum_now.call(&"is_enabled") if drum_now != null and drum_now.has_method(&"is_enabled") else "?", waves.alive_count()])
 	if mark == null or not mark.shown.has("sign"):
 		pending("33.9 the roulette's sign over him - awaits ChamberMark.shown's sign (game-developer-3)")
 		await finish()

@@ -11,11 +11,10 @@
 ## floor traces all stand still on pause.
 ## Rules: docs/features/drum-brawl/design.md, section 4.
 ##
-## The drum presets (rules §3а) fire their modules with numbers of their own,
-## `module/<id>/...` (PRESET_TUNING): the wave of the steps, the lunge («Стриж», task
-## 65.10: a flight along the aim whose lane blows up behind him, a blast where he
-## lands) and the stun (a cone that drops every attack begun). The old drum
-## (`drum/preset` -1) keeps the `mod/*` ones.
+## The modules of rules §3а fire with numbers of their own, `module/<id>/...`
+## (PRESET_TUNING): the wave, the lunge («Стриж»: a flight along the aim
+## whose lane blows up behind him, a blast where he lands), the stun (a cone that
+## drops every attack begun), the chain and the casing; the others keep `mod/*`.
 class_name ModuleEffects
 extends Node
 
@@ -28,9 +27,6 @@ signal core_blasted(at: Vector3)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
-	&"mod/wave_radius": 4.5,
-	&"mod/wave_damage": 30.0,
-	&"mod/wave_knockback": 14.0,
 	&"mod/ram_distance": 7.0,
 	&"mod/ram_duration": 0.27,
 	&"mod/ram_width": 1.6,
@@ -40,21 +36,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/uppercut_range": 3.0,
 	&"mod/uppercut_damage": 15.0,
 	&"mod/uppercut_stun": 1.0,
-	&"mod/chain_targets": 4.0,
 	&"mod/chain_damage": 35.0,
-	&"mod/chain_first_range": 7.0,
-	&"mod/chain_jump_range": 5.0,
-	&"mod/chain_stun": 0.3,
-	&"mod/arson_length": 5.0,
-	&"mod/arson_width": 3.0,
-	&"mod/arson_sec": 3.0,
-	&"mod/arson_tick_damage": 3.0,
 	&"mod/arson_tick_sec": 0.25,
 	&"mod/stim_heal": 30.0,
 	&"mod/casing_hits": 2.0,
-	&"mod/heartburst_radius": 7.0,
-	&"mod/heartburst_damage": 60.0,
-	&"mod/heartburst_knockback": 16.0,
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
@@ -145,8 +130,7 @@ const POINT_BLANK := 0.05
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
 const REACH_CASTS := preload("res://drum/reach_casts.gd")  # §8яу.32: «Гиперболоид», «Гарпун»
-## Rules §8яб: what is thrown; the modules thrown at the aim (the marker of the
-## landing while one is under the hammer); the height a body is seen on screen
+## Rules §8яб: what is thrown; the modules thrown at the aim; the height a body is seen on screen
 ## by; a throw lands this short of a wall on its way; a group round the nearest
 ## in the stick's cone is this wide; the arc's top this high over the floor.
 const THROW_CORE := &"core"
@@ -159,7 +143,7 @@ const GROUP_REACH := 2.5
 const GROUP := &"module_effects"
 ## The screen's flash of static of a discharge (CursedFlash joins it).
 const SCREEN_FLASH := &"screen_flash"
-## Task 46 T4: the thrown modules and the aim's marker (drum/module_throws.gd).
+## Task 46 T4: the thrown modules and the aim's shapes (drum/module_throws.gd).
 const THROWS := preload("res://drum/module_throws.gd")
 ## Task 46 T4: the ram and the lunge, the modules that carry him (drum/module_flights.gd).
 const FLIGHTS := preload("res://drum/module_flights.gd")
@@ -167,10 +151,9 @@ const FLIGHTS := preload("res://drum/module_flights.gd")
 const FIRE := preload("res://drum/module_fire.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # Task 67.3б: the modules' levels
 const ARC_PEAK := 1.6
-## The colour of the presets' throws and their marker: the amber of the
-## technics (§8яб.8: not the hero's teal, not the allies' gold).
+## The colour of the throws: the amber of the technics (§8яб.8: not the hero's
+## teal, not the allies' gold).
 const THROW_COLOR := Palette.ORANGE
-const MARKER_WIDTH := 0.04
 ## §8яд.5б-5в (task 25): the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
 const MARKER_ALPHA := 0.85
 const MARKER_JAMMED := Palette.GREY
@@ -300,7 +283,6 @@ var _rage_left: float = 0.0
 
 var _ram_flying: bool = false
 
-var _marker: MeshInstance3D
 var _traces: Array[Trace] = []
 
 
@@ -370,69 +352,41 @@ func cast(id: StringName) -> void:
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Task 5 (rules §2а): it breaks the small things by him.
 	if REACH_CASTS.cast(self, id): return
-	if _preset_numbers():
-		match id:
-			&"wave":
-				_preset_wave()
-				return
-			&"lunge":
-				_flights._lunge()
-				return
-			&"stun":
-				_stun_cone()
-				return
-			&"chain":
-				var count := roundi(_preset_tune(&"module/chain/targets"))
-				_chain_with(
-					OVERCLOCK.targets(count, id) if _cast_overclocked else count, _preset_tune(&"module/chain/damage"),
-					_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
-					_preset_tune(&"module/chain/stun")
-				)
-				return
-			&"arson":  # Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
-				_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
-				return
-			&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
-				_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
-				return
-			&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
-				var at := _throws_part.throw_point()
-				OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
-				return
-			&"slowtime":  # Rules §8яо.2 (task 34.2): the world slower, he as ever (WorldTime; a boss's share of it, 70.2).
-				OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
-				return
-			&"casing":
-				if _player.has_method(&"set_casing"):
-					var hits := roundi(_preset_tune(&"module/casing/hits"))
-					_player.call(&"set_casing", OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
-				# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
-				ChamberFx.plates(self, _player)
-				return
 	match id:
 		&"wave":
-			_blast(id, _tune(&"mod/wave_radius"), _tune(&"mod/wave_damage"), _tune(&"mod/wave_knockback"))
-		&"heartburst":
-			_blast(
-				id, _tune(&"mod/heartburst_radius"), _tune(&"mod/heartburst_damage"),
-				_tune(&"mod/heartburst_knockback")
+			_preset_wave()
+		&"lunge":
+			_flights._lunge()
+		&"stun":
+			_stun_cone()
+		&"chain":
+			var count := roundi(_preset_tune(&"module/chain/targets"))
+			_chain_with(
+				OVERCLOCK.targets(count, id) if _cast_overclocked else count, _preset_tune(&"module/chain/damage"),
+				_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
+				_preset_tune(&"module/chain/stun")
 			)
+		&"arson":  # Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
+			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
+		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
+			_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
+		&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
+			var at := _throws_part.throw_point()
+			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
+		&"slowtime":  # Rules §8яо.2 (task 34.2): the world slower, he as ever (WorldTime; a boss's share of it, 70.2).
+			OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
+		&"casing":
+			if _player.has_method(&"set_casing"):
+				var hits := roundi(_preset_tune(&"module/casing/hits"))
+				_player.call(&"set_casing", OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
+			# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
+			ChamberFx.plates(self, _player)
 		&"ram":
 			_flights._ram()
 		&"uppercut":
 			_uppercut()
-		&"chain":
-			_chain()
-		&"arson":
-			_fire._arson()
 		&"stim":
 			_health.heal(_tune(&"mod/stim_heal"))
-			_self_ring(id)
-		&"casing":
-			if _player.has_method(&"set_casing"):
-				_player.call(&"set_casing", roundi(_tune(&"mod/casing_hits")))
-			else:
-				push_warning("ModuleEffects: the player has no set_casing()")
 			_self_ring(id)
 		&"rage":
 			_rage()
@@ -518,12 +472,7 @@ func history_span() -> float:
 	return _clock - _history_time[0]
 
 
-# --- the modules of the drum presets (rules §3а) -------------------------------
-
-## The modules of a preset drum take the `module/*` numbers.
-func _preset_numbers() -> bool:
-	return is_instance_valid(_controller) and not _controller.is_legacy()
-
+# --- the modules of rules §3а ---------------------------------------------------
 
 ## A wave at `centre` (rules §8б.11, «Кинетик»): everyone within `radius`
 ## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage).
@@ -603,18 +552,6 @@ func _preset_tune(key: StringName) -> float:
 
 # --- the modules ---------------------------------------------------------------
 
-## Wave and heartburst: everyone around the player is hurt and thrown away from him.
-func _blast(id: StringName, radius: float, damage: float, knockback: float) -> void:
-	var centre := _flat(_player.global_position)
-	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - centre
-		if offset.length() > radius:
-			continue
-		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
-		_strike(enemy, damage, away, knockback, id)
-	_ring(centre, radius, Palette.HERO, TRACE_SEC, 0.2)
-
-
 # --- the throws (rules §8яб, task 23) --------------------------------------------
 
 
@@ -639,15 +576,8 @@ func _uppercut() -> void:
 	_sector(centre, aim, reach, half_arc, Palette.HERO)
 
 
-## A bolt to the nearest enemy that jumps on to the nearest one not hit yet.
-func _chain() -> void:
-	_chain_with(
-		roundi(_tune(&"mod/chain_targets")), _tune(&"mod/chain_damage"), _tune(&"mod/chain_first_range"),
-		_tune(&"mod/chain_jump_range"), _tune(&"mod/chain_stun")
-	)
-
-
-## The chain with its numbers: `targets` at most, `damage` and `stun` each, the
+## The chain (a bolt to the nearest enemy that jumps on to the nearest one not hit
+## yet) with its numbers: `targets` at most, `damage` and `stun` each, the
 ## first within `first_range`, each jump within `jump_range`.
 func _chain_with(targets: int, damage: float, first_range: float, jump_range: float, stun: float) -> void:
 	var from := _flat(_player.global_position)
@@ -655,7 +585,6 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 	var left := maxi(targets, 0)
 	# Rules §8ц.3: grounded ones - the discharge never jumps to them.
 	var candidates := _targets().filter(func(enemy: Node3D) -> bool: return not HouseGuard.against(enemy, &"chain"))
-	var color := Palette.HERO
 	while left > 0:
 		var next: Node3D = null
 		var best := INF
@@ -669,11 +598,8 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		candidates.erase(next)
 		var to := _flat(next.global_position)
 		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
-		if _preset_numbers():
-			# Rules §8яб.8 with §8яд.5в: white branching lightning, sparks where it strikes.
-			ChamberFx.discharge(self, from, to, CHAIN_TRACE_SEC + 0.1, BOLT_HEIGHT)
-		else:
-			_bolt(from, to, color)
+		# Rules §8яб.8 with §8яд.5в: white branching lightning, sparks where it strikes.
+		ChamberFx.discharge(self, from, to, CHAIN_TRACE_SEC + 0.1, BOLT_HEIGHT)
 		_strike(next, damage, along, 0.0, &"chain")
 		_stun(next, stun)
 		from = to
@@ -681,10 +607,7 @@ func _chain_with(targets: int, damage: float, first_range: float, jump_range: fl
 		left -= 1
 	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
-		if _preset_numbers():
-			_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
-		else:
-			_self_ring(&"chain")
+		_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 
 
 ## Doubles the fists for a while; a second cast starts the time over.
@@ -1029,21 +952,6 @@ static func drawn(enemy: Node) -> bool:
 ## The cores drawing now (tests).
 func cores() -> int:
 	return _throws_part.cores()
-
-
-## True while the outline says «ПОМЕХИ» (a fixer's field; tests).
-func is_marker_jammed() -> bool:
-	return _throws_part.is_marker_jammed()
-
-
-## True while the landing's outline shows (tests).
-func is_marker_shown() -> bool:
-	return _throws_part.is_marker_shown()
-
-
-## Where the outline stands (tests).
-func marker_point() -> Vector3:
-	return _throws_part.marker_point()
 
 
 ## No wall (a `world` body) and no pit between two points on the floor.

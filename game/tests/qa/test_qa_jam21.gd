@@ -195,7 +195,7 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	await _ready_drum()
-	var hammer := int(drum.drum.shot_chamber(true))
+	var hammer := int(drum.drum.shot_chamber())
 	check_eq(drum.drum.module_at(hammer), &"wave", "control: the wave under the hammer")
 	var zone := await _zone_here()
 	check(await _until_field(zone), "control: the zone's field on, the hero in it")
@@ -216,7 +216,7 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 		said = said or captions[i].begins_with("ОСЕЧКА")
 	check(said, "§8т.8 «ОСЕЧКА …» said: %s" % [captions.slice(heard)])
 	check(not drum.is_ready(), "§8т.8 the charge spent")
-	check(int(drum.drum.shot_chamber(true)) != hammer, "§8т.8 the hammer went on past the wave")
+	check(int(drum.drum.shot_chamber()) != hammer, "§8т.8 the hammer went on past the wave")
 	await finish()
 	return true
 
@@ -241,7 +241,7 @@ func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bo
 	await game_seconds(1.3)
 	drum.drum.hammer = 1
 	await _ready_drum()
-	check_eq(int(drum.drum.shot_chamber(true)), 1, "control: the overclocked chamber under the hammer")
+	check_eq(int(drum.drum.shot_chamber()), 1, "control: the overclocked chamber under the hammer")
 	var zone := await _zone_here()
 	check(await _until_field(zone), "control: the zone's field on, the hero in it")
 	var psychosis := float(drum.psychosis_accumulated())

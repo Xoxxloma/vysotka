@@ -45,13 +45,11 @@ func cleanup() -> void:
 	AudioBuses.slowtime_muffle(false)
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(LEVELS.SOURCE)
-	LoopDrum.fresh()
 
 
 ## The loop's rewards' drum under the wheel (the wave in chamber 0) with `ids` put into
 ## chambers 1, 2 ... (EMPTY left empty); in a fight, charged.
 func _stage(ids: Array[StringName], more: Dictionary = {}) -> void:
-	LoopDrum.fresh()
 	var knobs := {&"drum/enabled": 1.0, &"run/rewards": 1.0,
 			&"psychosis/start_accumulated": 0.0, &"drum/cooldown": COOLDOWN, &"drum/wheel": 1.0}
 	knobs.merge(more, true)

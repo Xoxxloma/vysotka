@@ -33,7 +33,6 @@ func cleanup() -> void:
 
 func _stage(ids: Array[StringName], wheel: bool = false) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
 	Tuning.add_modifier(SOURCE, &"drum/wheel", Tuning.Op.SET, 1.0 if wheel else 0.0)

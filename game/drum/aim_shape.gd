@@ -121,7 +121,7 @@ func advance() -> bool:
 		return false
 	_warm = 0
 	var drum := fx._controller.drum
-	var chamber := drum.shot_chamber(fx._controller.skip_empty())
+	var chamber := drum.shot_chamber()
 	_shape = measure(id, drum.is_overclocked_chamber(chamber))
 	var jammed := fx._controller.is_jammed()
 	_shape["jammed"] = jammed

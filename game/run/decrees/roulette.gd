@@ -18,10 +18,10 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/roulette_fists": 0.5,
 	&"decree/roulette_overclock_weight": 1.0,
 }
-## The fists' blows it weakens: the series' (its last too) and the strong
-## strike's own (Strike: strike/damage); never fists/damage_scale - the dash's
-## strike reads it too.
-const FIST_KEYS: Array[StringName] = [&"fists/damage", &"fists/finisher_damage", &"strike/damage"]
+## The fists' blows it weakens: the series' (its last too); never fists/damage_scale -
+## the dash's strike reads it too. (The loop's strong strike has its own strike/solo_damage,
+## which the decree never touched.)
+const FIST_KEYS: Array[StringName] = [&"fists/damage", &"fists/finisher_damage"]
 
 var _controller: DrumController
 
@@ -66,7 +66,7 @@ static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 		weights.append(weight)
 		total += weight
 	if chambers.is_empty():
-		return drum.shot_chamber(true)
+		return drum.shot_chamber()
 	var roll := rng.randf() * total
 	for index in chambers.size():
 		roll -= weights[index]

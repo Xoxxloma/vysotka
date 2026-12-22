@@ -18,7 +18,6 @@ var _camera: Camera3D
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 
 
 ## The hero at the origin, a camera over him looking down as the game's does.
@@ -35,7 +34,6 @@ func _scene() -> void:
 
 func test_the_fists_halo_and_its_flare() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	await _scene()
 	var holder := Node.new()

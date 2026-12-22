@@ -38,7 +38,6 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin aiming at -Z; the rewards' drum with `ids` in chambers 1, 2 ...
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	DrumController.numbers_of = -99
 	_knob(&"run/rewards", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -225,7 +224,6 @@ func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	var cards := preload("res://run/cards/crossings.gd")
 	var effects := load("res://run/style_effects.gd") as GDScript
 	_knob(&"drum/enabled", 1.0)
-	check(Guards.loop_on(), "control: the loop")
 	check_near(effects.call(&"buckshot_damage"), 30.0, "in the loop: the solo blow's 30")
 	check_eq(cards.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
 	return true
@@ -248,7 +246,6 @@ func test_the_wheel_s_cards_say_the_click() -> bool:
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
 	check(ModuleDb.augment_line(&"screen").begins_with("Щелчок вертушки ставит заслон"), "«Заслон» under the wheel")
 	var drum := Drum.new()
-	drum.setup(0)
 	drum.install(0, &"wave", true)
 	drum.install(1, &"chain", false)
 	var clock = wheel.new()

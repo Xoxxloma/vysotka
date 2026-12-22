@@ -67,8 +67,6 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 }
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
-## The physics frame of the last Q step of the drum: its hold is no stun to hear.
-var _step_frame: int = -1
 var _voices: Array[AudioStreamPlayer] = []
 ## Order in which each voice was started; the oldest is reused when all are busy.
 var _voice_order: Array[int] = []
@@ -531,12 +529,9 @@ func _bind_hero_and_drum() -> void:
 			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))
 
 
-## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own in the
-## presets' drum and the loop («Импульс» and the passives the wave's), the
-## wave's for every one in the old drum (§4).
+## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own
+## («Импульс» and the passives the wave's).
 func shot_sound(module: StringName) -> StringName:
-	if is_instance_valid(_drum) and _drum.is_legacy():
-		return &"shot_wave"
 	# Task 47.7b (Nos. 22-29): the chambers' own casts once their files are there.
 	var cast: StringName = HERO_WORLD.MORE.CASTS.get(module, &"")
 	if cast != &"" and not files.streams_of(cast).is_empty():
@@ -568,19 +563,14 @@ func _on_player_died(_hit: HitInfo) -> void:
 	files.play(&"hero_death")  # Task 47.7b, No. 7.
 
 
-## Four outcomes of a shot of the drum, four sounds.
-## The hero stunned: the stun's sound, but not for the drum's own hold after Q
-## (rules §3а.3), which has the click.
+## The hero stunned: the stun's sound.
 func _on_player_stunned(_seconds: float) -> void:
-	if Engine.get_physics_frames() == _step_frame:
-		return
 	play(&"stun")
 	files.play(&"hero_stun")  # Task 47.7b, No. 11.
 
 
+## The two outcomes of a shot of the drum, two sounds.
 func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == &"step":
-		_step_frame = Engine.get_physics_frames()
 	# §8яу.12 (task 50): Q spins the drum before its shot - Q's sound with the shot's.
 	if result.get("via", &"") == DrumController.VIA_Q:
 		files.play(&"q_spin")
@@ -593,6 +583,3 @@ func _on_drum_fired(result: Dictionary) -> void:
 		&"misfire":
 			play(&"drum_misfire")
 			files.play(&"misfire")
-		&"skip", &"step":
-			play(&"drum_skip")
-			files.play(&"q_spin")

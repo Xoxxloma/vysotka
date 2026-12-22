@@ -1,7 +1,5 @@
 ## What guards an enemy in the drum's loop (rules §8в.13-14, task 10): the
-## brute's armour (BruteArmor) and an elite's shield (EliteShield). Both hold
-## only under the loop's preset (`drum/preset` 7, as all of §8в): with the
-## defaults the brute and the elites are as they were.
+## brute's armour (BruteArmor) and an elite's shield (EliteShield).
 ##
 ## A guard is a node under its enemy (Enemy.add_guard) with guard_hit(hit) ->
 ## bool, asked by the enemy's Health.pre_hit: it may change the amount; false
@@ -29,9 +27,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яд.5б: the loader's armour is in front only - the arc it covers, degrees.
 	&"loader/armor_arc_deg": 180.0,
 }
-## The loop's preset (game-developer2's DrumPresets.LOOP).
-const LOOP_PRESET := DrumPresets.LOOP
-const PRESET_KEY := &"drum/preset"
 ## Events.guard_broken: which guard, and what broke it.
 const ARMOR := &"armor"
 const SHIELD := &"shield"
@@ -129,15 +124,10 @@ static func register() -> void:
 		tuned(key)
 
 
-## The drum's loop is on: §8в's enemies hold.
-static func loop_on() -> bool:
-	return DrumPresets.is_loop(DrumPresets.of(Tuning.f(PRESET_KEY, DrumController.TUNING[PRESET_KEY])))
-
-
 ## Whether the elite being spawned comes shielded (§8в.14): `elite/shield_share`
-## of them, drawn from `rng`; outside the loop never, and `rng` untouched.
+## of them, drawn from `rng` (none: never).
 static func shield_drawn(rng: RandomNumberGenerator) -> bool:
-	if not loop_on() or rng == null:
+	if rng == null:
 		return false
 	return rng.randf() < tuned(&"elite/shield_share")
 

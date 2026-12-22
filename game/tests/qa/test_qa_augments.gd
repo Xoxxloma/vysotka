@@ -416,7 +416,7 @@ func test_a_choice_of_augmentations() -> bool:
 	]
 	for row: Array in cases:
 		var held: Drum = Drum.new()
-		held.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+		held.setup_augments(Drum.REWARDS_CHAMBERS)
 		var chamber := 1
 		for id: StringName in row[0]:
 			held.install(chamber, id, (row[1] as Array).has(id))
@@ -514,8 +514,7 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 	return true
 
 
-## 24: in a room's record - a passive's misfires (by F and, §8яу.12, by Q's random shot: no step
-## off it any more, q_off_passive 0) in the loop. §8яу.33: each shot says its key (via f / q).
+## 24: in a room's record - a passive's misfires (by F and, §8яу.12, by Q's random shot) in the loop. §8яу.33: each shot says its key (via f / q).
 func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	_use_test_meta()
 	await start_main(9406, QUIET)
@@ -544,7 +543,6 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 	check_eq(fired.size() - from, 3, "control: three Q's shots")
 	var room := _room_record()
 	check_eq(int(room.get("passive_misfires", -1)), 2 + by_q, "§8b.24 the passive's misfires counted: two by F, %d by Q" % by_q)
-	check_eq(int(room.get("q_off_passive", -1)), 0, "§8яу.14 no step of Q off the passive: none counted")
 	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
 	check_eq(vias, ["f", "f", "f", "f", "f", "q", "q", "q"], "§8яу.33 each shot's key in the record")
 	await finish()

@@ -175,7 +175,7 @@ func test_the_rewards_of_8b_hold_with_run_rewards_1() -> bool:
 		var controller := DrumController.new()
 		add_node(controller)
 		LoopDrum.start(controller, 1)
-		check(controller.is_loop(), "control: the loop")
+		check(controller.is_enabled(), "control: the loop")
 		check_eq(controller.rewards(), on, "§8б run/rewards %d: the rewards' drum %s" % [int(on), "on" if on else "off"])
 	Tuning.set_value(&"run/rewards", before)
 	return true

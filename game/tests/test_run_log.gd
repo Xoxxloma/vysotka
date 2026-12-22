@@ -8,7 +8,6 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
-	&"drum/spin_cooldown": 3.0,
 	&"drum/enabled": 1.0,
 	&"psychosis/start_accumulated": 0.0,
 }
@@ -108,8 +107,9 @@ class EffectsStub:
 
 
 ## Task 32 (T1): the numbers here are of a hero of 100.
+## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
-	return OLD_HERO
+	return OLD_HERO.merged(KNOBS)
 
 
 func _wall_clock() -> float:
@@ -118,7 +118,6 @@ func _wall_clock() -> float:
 
 func _stage(with_folder: bool = true) -> void:
 	# The game's drum, the loop (§8в): its numbers laid anew at the controller's setup.
-	LoopDrum.fresh()
 	# The cards' stage read as the shelter reads it before any run: a key first read in the middle of
 	# the header's own build is not this file's subject.
 	Upgrades.LEVELS.stage()
@@ -238,9 +237,9 @@ func test_header() -> bool:
 			cooldown = entry
 	check(not cooldown.is_empty(), "the changed knob is in the header")
 	check_near(_number(cooldown.get("value")), 8.0, "with its value")
-	check_near(_number(cooldown.get("default")), 10.0, "and its default (the knob's; the loop lays its 6, §8в.5)")
+	check_near(_number(cooldown.get("default")), DrumController.TUNING[&"drum/cooldown"], "and its default (the knob's, §8в.5)")
 	for entry: Dictionary in header.get("tuning_changed", []):
-		check(entry.get("key") != "drum/start_modules", "a knob at its default is not listed")
+		check(entry.get("key") != "drum/skip_lock", "a knob at its default is not listed")
 	check(_log.file_path().get_file().contains("424242"), "the file name carries the seed: %s" % _log.file_path().get_file())
 	check(_log.file_path().begins_with(_folder), "the file is in the folder it was given")
 	# The host types the label of the next player while this run still goes on
@@ -1107,9 +1106,8 @@ func test_ready_time_with_no_shot_is_unused() -> bool:
 	_controller.fire()
 	_log.advance(10.0)
 	_controller.advance(10.0)
-	# 1 s ready, then R: no shot came of it.
+	# 1 s ready, then R (nothing in the loop, §8в.6): no shot came of it.
 	_log.advance(1.0)
-	_controller.spin()
 	_controller.advance(3.0)
 	# Enemies gone for 4 s: that time is nobody's.
 	_controller.combat_active = false
@@ -1271,7 +1269,6 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 func test_log_of_the_real_scene() -> bool:
 	# The game's drum, the loop (§8в).
-	LoopDrum.fresh()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	RunLog.player_label = "тест"

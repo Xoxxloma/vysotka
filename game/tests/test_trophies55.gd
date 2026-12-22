@@ -63,7 +63,6 @@ func _knob(key: StringName, value: float) -> void:
 ## first chamber) as Stage.add_drum lays it, `ids` in their slots; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -214,7 +213,6 @@ func test_ram_drive_a_charged_strike_sweeps_too() -> bool:
 
 func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	_stage([&"ram_drive"])
-	_knob(&"strike/knockback", 0.0)
 	_knob(&"strike/solo_knockback", 0.0)  # §8ящ.3: the loop's strike pushes by its own knob
 	_controller.combat_active = false
 	Upgrades.apply({Upgrades.KAREPIN: 1})
@@ -246,7 +244,6 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 
 func test_ram_drive_no_sweep_without_the_trophy_nor_by_a_windup_broken_off() -> bool:
 	_stage([])
-	_knob(&"strike/knockback", 0.0)
 	_controller.combat_active = false
 	var wide := _creep(_off_aim(3.4, 62.0))
 	await physics_frames(3)
@@ -780,7 +777,6 @@ func test_the_room_s_record_tells_the_trophies_apart() -> bool:
 
 func test_the_room_s_record_counts_the_dashes_through_and_the_sweep_s_far_blows() -> bool:
 	_stage([&"ram_drive", &"coupling"])
-	_knob(&"strike/knockback", 0.0)
 	_controller.combat_active = false
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)

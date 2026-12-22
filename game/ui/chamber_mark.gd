@@ -134,11 +134,11 @@ static func active_color(id: StringName) -> Color:
 ## §8ям.10 («Русская рулетка»): the chamber drawn at the shot - not known
 ## before: a grey «?» (DRAWN_TEXT); the drawn one shown NAME_SEC as it fires.
 static func next_of(controller: DrumController) -> Dictionary:
-	if not is_instance_valid(controller) or not controller.is_loop() or not controller.combat_active:
+	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
 		return {}
 	if controller.is_drawn():
 		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
-	return of_chamber(controller, controller.drum.shot_chamber(true))
+	return of_chamber(controller, controller.drum.shot_chamber())
 
 
 ## What a shot of `chamber` is (next_of's dictionary).
@@ -330,7 +330,7 @@ func _on_refused(_reason: StringName) -> void:
 ## A shot's outcome beside him: the chamber's name as it fires, «ОСЕЧКА» on a misfire.
 func _on_drum_fired(result: Dictionary) -> void:
 	var hero := get_parent() as Node3D
-	if hero == null or not is_instance_valid(_controller) or not _controller.is_loop():
+	if hero == null or not is_instance_valid(_controller) or not _controller.is_enabled():
 		return
 	# §8ям.10: the roulette's drawn chamber over his head as it fires.
 	if _controller.is_drawn() and result.has("chamber"):

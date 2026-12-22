@@ -1,7 +1,6 @@
 ## The hero's strong strike (rules §8в.1-2, task 10): instead of the grab, on its
-## button (RMB), when `grab/enabled` is 0 or in the drum's loop (preset 7, R-46).
-## Stands under Player/WeaponMount beside the Fists and the Grab; with the grab
-## on it does nothing.
+## button (RMB) - the drum's loop holds it (R-46). Stands under Player/WeaponMount
+## beside the Fists and the Grab.
 ##
 ## A press roots the hero for `strike/windup` (the Fists do not punch). Rules
 ## §8яд (task 25, section 1) with the critic's §8яд.5б: the strong strike always
@@ -24,15 +23,12 @@
 ## blow's damage and push (a brute `strike/brute_knockback_scale` of it,
 ## Enemy._strike_knockback_scale). The things of the room in the arc take a heavy blow.
 ##
-## Rules §8ящ (`[АВТОР]` 16.12, task 65: «удар точно должен быть отдельно»): in the
-## loop the strong strike never shoots and never asks the drum - F (the pad's RB)
-## fires the chamber under the hammer (DrumController.fire). Its blow there is the
-## solo one: `strike/solo_damage`, `strike/solo_knockback`, `strike/solo_cooldown`
-## before the next, and with `strike/solo_guard` 1 it breaks an elite's shield and a
-## brute's armour as a shot does (HitInfo.as_shot). Outside the loop (the old
-## presets with `grab/enabled` 0) it is the whole strike of before: `strike/damage`,
-## `strike/knockback`, `strike/uncharged_cooldown` after it. The aim of the aim
-## chambers on RMB (§8яд section 2, task 51.8) is gone with the shot: F fires them at
+## Rules §8ящ (`[АВТОР]` 16.12, task 65: «удар точно должен быть отдельно»): the
+## strong strike never shoots and never asks the drum - F (the pad's RB) fires the
+## chamber under the hammer (DrumController.fire). Its blow is the solo one:
+## `strike/solo_damage`, `strike/solo_knockback`, `strike/solo_cooldown` before the
+## next, and with `strike/solo_guard` 1 it breaks an elite's shield and a brute's
+## armour as a shot does (HitInfo.as_shot). The aim of the aim chambers on RMB (§8яд section 2, task 51.8) is gone with the shot: F fires them at
 ## the cursor at once, as Q does (§8яу.13).
 ##
 ## «Торсион» (§8яс.11а, task 51; in place of «Довесок»'s second charge): with
@@ -68,8 +64,8 @@ signal broken_off
 signal broken(reason: StringName)
 ## §8яд: a press refused by `reason` (REFUSE_PAUSE: the strike's pause).
 signal refused(reason: StringName)
-## The blow landed. `charged`: the whole strike outside the loop (false - the loop's
-## solo blow, §8ящ); `carried` is false since §8ящ (no module carries the strike).
+## The blow landed. `charged` and `carried` are false since §8ящ (the solo blow; no
+## module carries the strike).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
 ## §8яф.7: the blow now coming out goes as a sweep along `aim` (before its hits).
 signal sweeping(aim: Vector3)
@@ -79,12 +75,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/windup": 0.25,
 	&"strike/range": 2.4,
 	&"strike/arc_deg": 110.0,
-	## Outside the loop (§8в: `grab/enabled` 0 in the old presets) - the whole strike.
-	&"strike/damage": 20.0,
-	## m/s: about 4 m at the enemies' friction.
-	&"strike/knockback": 16.0,
-	## Its pause outside the loop (rules §8м: «Пневмоудар» takes 0.2 s off a step).
-	&"strike/uncharged_cooldown": 1.2,
 	## §8ящ (`[АВТОР]` 16.12): the loop's strike, the solo blow - no shot: its damage
 	## (a creep's health), push (m/s; the author: 20 «немного перебор»), the pause after it.
 	&"strike/solo_damage": 30.0,
@@ -130,11 +120,8 @@ const BREAK_DEATH := &"death"
 const REFUSE_PAUSE := &"pause"
 ## «СОРВАН» beside him (the scriptwriter's).
 const BROKEN_TEXT := &"STRIKE_BROKEN"
-## The knob of the grab (Grab.TUNING): 0 gives its button to the strike.
-const GRAB_KEY := &"grab/enabled"
 ## What the hints of the controls call the button (controls()).
 const GRAB_HINT := &"HINT_GRAB_WORDS"
-const STRIKE_HINT := &"HINT_STRIKE_WORDS"
 ## Rules §8в.16г, §8д.20 (task 13), §8ящ: the button's words in the loop.
 const LOOP_HINT := &"HINT_LOOP_WORDS"
 ## Where the drum's controller is found («Инерция» asks its psychosis).
@@ -181,39 +168,32 @@ var sweep_of: Callable = Callable()
 var _sweep: Dictionary = {}
 
 
-## The grab's button is the strike's: `grab/enabled` 0, or the drum's loop
-## (preset 7, whatever `grab/enabled` says, R-46).
+## The grab's button is the strike's (the drum's loop, R-46): always. The grab asks it
+## (Grab.is_on); it goes with the grab.
 static func is_on() -> bool:
-	return Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY]) < 0.5 or Guards.loop_on()
+	return true
 
 
-## The strong strike's push now, m/s: in the loop the solo blow's (`strike/solo_knockback`,
-## §8ящ.3), outside it `strike/knockback` - what «Тяжёлая рука» and «Наскок» push «как у
-## сильного удара» (task 66).
+## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`,
+## §8ящ.3) - what «Тяжёлая рука» and «Наскок» push «как у сильного удара» (task 66).
 static func push() -> float:
-	var key := &"strike/solo_knockback" if Guards.loop_on() else &"strike/knockback"
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(&"strike/solo_knockback", TUNING[&"strike/solo_knockback"])
 
 
-## Task 67 (the scriptwriter's 67.4: «Картечь» took the blow of outside the loop): the strong
-## strike's damage now before the fists' scale - in the loop the solo blow's
-## (`strike/solo_damage`, §8ящ.5), outside it `strike/damage`; push()'s pair.
+## Task 67: the strong strike's damage now before the fists' scale - the solo blow's
+## (`strike/solo_damage`, §8ящ.5); push()'s pair.
 static func blow_damage() -> float:
-	var key := &"strike/solo_damage" if Guards.loop_on() else &"strike/damage"
-	return Tuning.f(key, TUNING[key])
+	return Tuning.f(&"strike/solo_damage", TUNING[&"strike/solo_damage"])
 
 
-## A hint of the controls as the button is now: «захват / бросок» or «сильный
-## удар» (§8д.20; in the loop its own key, HINT_LOOP_WORDS - §8ящ: no shot on it).
+## A hint of the controls as the button is now: «сильный удар» in place of «захват /
+## бросок» (§8д.20; HINT_LOOP_WORDS - §8ящ: no shot on it).
 static func controls(text: String) -> String:
-	if not is_on():
-		return text
-	return text.replace(Strings.of(GRAB_HINT), Strings.of(LOOP_HINT) if Guards.loop_on() else Strings.of(STRIKE_HINT))
+	return text.replace(Strings.of(GRAB_HINT), Strings.of(LOOP_HINT))
 
 
 func _ready() -> void:
 	super._ready()
-	Tuning.f(GRAB_KEY, Grab.TUNING[GRAB_KEY])
 	_arc_mesh = ImmediateMesh.new()
 	_arc = MeshInstance3D.new()
 	_arc.name = "StrikeFlash"
@@ -249,7 +229,7 @@ func windup_left() -> float:
 	return _windup_left if _winding else 0.0
 
 
-## Seconds of the strike's pause left (the solo blow's in the loop, §8ящ).
+## Seconds of the strike's pause left (the solo blow's, §8ящ).
 func cooldown_left() -> float:
 	return _cooldown_left
 
@@ -268,7 +248,7 @@ func windup() -> float:
 
 ## A press now would start a strike.
 func is_ready() -> bool:
-	if not is_on() or _winding or _cooldown_left > 0.0:
+	if _winding or _cooldown_left > 0.0:
 		return false
 	if owner_is_dashing() or not owner_in_control() or _owner_open() or _finisher_locked():
 		return false
@@ -294,7 +274,7 @@ func press() -> void:
 	if not enabled:
 		return
 	presses += 1
-	if is_on() and _cooldown_left > _buffer_sec():
+	if _cooldown_left > _buffer_sec():
 		refusals += 1
 		refused.emit(REFUSE_PAUSE)
 		Events.strike_refused.emit(REFUSE_PAUSE)
@@ -335,9 +315,6 @@ func _buffer_sec() -> float:
 
 
 func _use() -> bool:
-	if not is_on():
-		# The button is the grab's: the press is not this weapon's.
-		return true
 	return try_strike()
 
 
@@ -432,9 +409,8 @@ func _finisher_locked() -> bool:
 	return fists != null and fists.finisher_lock_left() > 0.0
 
 
-## The blow. §8ящ: in the loop the solo blow - its own damage, push and pause, the
-## guards broken (`strike/solo_guard`), the drum never asked; outside the loop the
-## whole strike of before.
+## The blow. §8ящ: the solo blow - its own damage, push and pause, the guards broken
+## (`strike/solo_guard`), the drum never asked.
 func _blow() -> void:
 	_winding = false
 	_windup_left = 0.0
@@ -443,16 +419,14 @@ func _blow() -> void:
 	if owner_is_dead():
 		return
 	blows += 1
-	var solo := Guards.loop_on()
 	# §8яс.11а («Торсион»): what this blow carries of its gain.
 	var gain := maxf(tune(&"strike/torsion"), 0.0)
 	torsion_blow = torsion_share() if gain > 0.0 else -1.0
 	# §8яд.4 (task 25): the record counts the blows that came out.
-	Events.strike_struck.emit(not solo)
-	_cooldown_left = maxf(tune(&"strike/solo_cooldown") if solo else tune(&"strike/uncharged_cooldown"), 0.0)
-	var base := tune(&"strike/solo_damage") if solo else tune(&"strike/damage")
-	var damage := base * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
-	var push := tune(&"strike/solo_knockback") if solo else tune(&"strike/knockback")
+	Events.strike_struck.emit(false)
+	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
+	var damage := tune(&"strike/solo_damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	var push := tune(&"strike/solo_knockback")
 	var share := maxf(torsion_blow, 0.0)
 	var heavy := gain > 0.0 and share >= TORSION_SIGN
 	_since_blow = 0.0
@@ -460,7 +434,7 @@ func _blow() -> void:
 	# §8яф.13: a sweep - the trophy's reach and arc; the blow whole on those its own arc takes, × `far` on the rest.
 	if not sweep.is_empty():
 		sweeping.emit(aim_direction())
-	var guard := solo and tune(&"strike/solo_guard") >= 0.5
+	var guard := tune(&"strike/solo_guard") >= 0.5
 	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), push, sweep, guard)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
@@ -468,7 +442,7 @@ func _blow() -> void:
 	# §8яс.11а (the lead): of the blow without «Торсион»'s gain.
 	if tune(&"strike/hammer") > 0.0:
 		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
-	struck.emit(landed.x, landed.y, not solo, false)
+	struck.emit(landed.x, landed.y, false, false)
 
 
 ## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as

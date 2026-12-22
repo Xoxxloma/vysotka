@@ -362,8 +362,7 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 		item["chamber"] = chamber + 1
 		var held: StringName = l._chambers_before[chamber] if chamber >= 0 and chamber < l._chambers_before.size() else ModuleDb.NONE
 		item["replaced"] = String(held) if held != ModuleDb.NONE else "empty"
-		var random := is_instance_valid(l._drum) and (DrumPresets.is_random(l._drum.preset()) if not l._drum.is_legacy() else l._drum.mode() == Drum.MODE_ROULETTE)
-		if not random and not l._chambers_before.is_empty():
+		if not l._chambers_before.is_empty():
 			item["from_hammer"] = posmod(chamber - l._hammer_before, l._chambers_before.size())
 		if item["source"] == "elite" and int(l._tier["modules"]["first_install_room"]) == 0:
 			l._tier["modules"]["first_install_room"] = l._room_number

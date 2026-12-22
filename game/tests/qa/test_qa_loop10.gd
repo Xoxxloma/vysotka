@@ -138,7 +138,7 @@ func _ready_drum() -> void:
 
 
 func _hammer() -> int:
-	return drum.drum.shot_chamber(true)
+	return drum.drum.shot_chamber()
 
 
 func _strike_hits(enemy: Node3D, from: int = 0) -> Array[Dictionary]:

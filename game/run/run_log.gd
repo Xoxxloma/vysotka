@@ -68,7 +68,6 @@ const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 	&"press": "press_blow",
 }
 const SHAFT_TAG := &"shaft"
-const MODE_NAMES: Array[String] = ["roulette", "revolver"]
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
 ## The settings' screen glitches in the header (Settings.GLITCH_FULL, _WEAK, _OFF).
 const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
@@ -93,7 +92,7 @@ const OUTCOME_RUNNING := "running"
 const OUTCOME_VICTORY := "victory"
 const OUTCOME_DEATH := "death"
 const OUTCOME_RESTART := "restart"
-## The session was switched (F2-F4, a session button of the debug HUD).
+## The run was left for the range (main.gd).
 const OUTCOME_SESSION := "session"
 ## The game was closed (the window, Q in the pause menu) or the scene went away.
 const OUTCOME_QUIT := "quit"
@@ -346,7 +345,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.enemy_unstuck.connect(_on_enemy_unstuck)
 	Events.throw_hit.connect(_on_throw_hit)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.drum_spun.connect(_on_drum_spun)
 	Events.door_taken.connect(_on_door_taken)
 	Events.module_dropped.connect(_on_module_dropped)
 	Events.module_resolved.connect(_choices._on_module_resolved)
@@ -366,8 +364,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 			_on_room_started(info)
 
 
-## The session is switched: the run going on ends as "session" (RunOverlay's
-## session_switching comes before the knobs change).
+## The scene leaves the run for the range (main.gd): the run going on ends as "session".
 func end_for_session() -> void:
 	_finish(OUTCOME_SESSION)
 
@@ -384,7 +381,7 @@ func file_path() -> String:
 
 ## The log as it is written (format 2):
 ##   header: format_version, started_at, player_label (fixed when the run starts; filled later only when it was
-##     empty), seed, drum_enabled, drum_mode ("roulette" / "revolver"), peek, tuning_changed [{key, value,
+##     empty), seed, drum_enabled, tuning_changed [{key, value,
 ##     default}] (a value loaded from tuning.cfg joins when its key is first read), settings {shake (0-100),
 ##     glitches ("full" / "weak" / "off"), flicker, hit_stop} and input_device ("keyboard" / "gamepad", the last
 ##     touched) - the player's settings (§8н.15б)
@@ -398,9 +395,8 @@ func file_path() -> String:
 ##     "<role>_<tag>"} (D-038, E; the shooter's rivets D-039), psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire"), misfire_reason ("empty" / "tax" /
 ##     "passive" / "jammed" / ""), overclocked, via ("strike" / "q" / "f"), reach (m: the farthest struck),
-##     targets, damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1), misfires, clicks, spins,
-##     psychosis_over_floor_avg, overclocked_shots, breakdown_shots, clicks_under_hammer / spins_under_hammer
-##     [{chamber, content, module}], fire_delays_sec [...] (ready with enemies -> the shot),
+##     targets, damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1), misfires,
+##     psychosis_over_floor_avg, overclocked_shots, breakdown_shots, fire_delays_sec [...] (ready with enemies -> the shot),
 ##     drum_ready_unused_sec (ready with enemies, no shot followed), q_presses / r_presses {with_enemies,
 ##     without_enemies}, waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}], and the
 ##     playtest numbers of task 2, stage A (D-039, FightMetrics): kills_by_method, actions, switches,
@@ -585,10 +581,7 @@ func _begin_run() -> void:
 		"unlock_stage": Upgrades.LEVELS.stage(),  # Task 67: the stage of the cards' levels opened (0-4).
 		"house_stage": Upgrades.LEVELS.house_stage(),  # Task 80.4: the house's growth, by the wins alone (0-4).
 		"drum_enabled": _drum != null and _drum.is_enabled(),
-		"drum_mode": MODE_NAMES[_drum.mode()] if _drum != null else MODE_NAMES[0],
-		"peek": _drum != null and _drum.peek(),
-		# The drum preset of the rules 3a and the waves set: the playtest record sorts runs by them.
-		"drum_preset": roundi(_tuned(&"drum/preset", -1.0)),
+		# The waves set: the playtest record sorts runs by it.
 		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
 		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
 		"house": _director.call(&"house_answers") if _director != null and _director.has_method(&"house_answers") else [],
@@ -722,17 +715,10 @@ func _on_room_started(info: Dictionary) -> void:
 		"psychosis_peak": _psychosis(),
 		"shots": [],
 		"misfires": 0,
-		"clicks": 0,
-		"spins": 0,
-		# Rules §8б.24 (task 8): misfires of a passive augment's chamber; Q (a step
-		# or the 4A click) that took the hammer off a passive one; R that took it
-		# off a passive one; §8яу.33 the shots in a breakdown (0 with break_silent 1).
+		# Rules §8б.24 (task 8): misfires of a passive augment's chamber; §8яу.33 the
+		# shots in a breakdown (0 with break_silent 1).
 		"passive_misfires": 0,
-		"q_off_passive": 0,
 		"breakdown_shots": 0,
-		"r_off_passive": 0,
-		"clicks_under_hammer": [],
-		"spins_under_hammer": [],
 		"fire_delays_sec": [],
 		"q_presses": _by_presence(),
 		"r_presses": _by_presence(),
@@ -828,16 +814,8 @@ func _room_record(finished: bool) -> Dictionary:
 		"psychosis_peak_since_rest": _round(maxf(_peak_since_rest, _room["psychosis_peak"])),
 		"shots": shots,
 		"misfires": _room["misfires"],
-		"clicks": _room["clicks"],
-		# Q of steps 2 and 3 of the rules 3a: a turn with no shot (the 4A dry click is `clicks`).
-		"steps": int(_room.get("steps", 0)),
-		"spins": _room["spins"],
 		"passive_misfires": int(_room.get("passive_misfires", 0)),
-		"q_off_passive": int(_room.get("q_off_passive", 0)),
 		"psychosis_over_floor_avg": _round(_over_floor_sum / _room_clock if _room_clock > 0.0 else 0.0),
-		"r_off_passive": int(_room.get("r_off_passive", 0)),
-		"clicks_under_hammer": (_room["clicks_under_hammer"] as Array).duplicate(true),
-		"spins_under_hammer": (_room["spins_under_hammer"] as Array).duplicate(true),
 		"fire_delays_sec": (_room["fire_delays_sec"] as Array).duplicate(),
 		"drum_ready_unused_sec": _round(maxf(_ready_total - _ready_shot, 0.0)),
 		"q_presses": (_room["q_presses"] as Dictionary).duplicate(),
@@ -1472,24 +1450,13 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if _room.is_empty():
 		return
 	var outcome: StringName = result.get("outcome", &"")
-	if outcome == Drum.OUT_STEP or outcome == Drum.OUT_SKIP:
-		_count_q_off(result)
-	if outcome == Drum.OUT_STEP:
-		# Q of steps 2 and 3: the drum turned, nothing was fired.
-		_room["steps"] = int(_room.get("steps", 0)) + 1
-		return
-	if outcome == Drum.OUT_SKIP:
-		_room["clicks"] += 1
-		_room["clicks_under_hammer"].append(_under_hammer(result))
-		_ready_time = 0.0
-		return
 	var module: StringName = result.get("module", &"")
 	var chamber: int = result.get("chamber", -1)
 	if outcome == Drum.OUT_MISFIRE:
 		_room["misfires"] += 1
 		if misfire_reason(result) == Drum.REASON_PASSIVE:
 			_room["passive_misfires"] = int(_room.get("passive_misfires", 0)) + 1
-	if is_instance_valid(_drum) and _drum.is_loop() and outcome == Drum.OUT_MODULE:
+	if is_instance_valid(_drum) and _drum.is_enabled() and outcome == Drum.OUT_MODULE:
 		# Rules §8в.17: a charged strike (or Q) that fired.
 		_room["loop_shots"] = int(_room.get("loop_shots", 0)) + 1
 		_add_to_loop(&"shots", 1)
@@ -1523,29 +1490,6 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_last_shot_of[module] = shots.size() - 1
 
 
-func _on_drum_spun() -> void:
-	# §8яу.12: Q's spin is its shot's (told by drum_fired, `via` q), not an R.
-	if _room.is_empty() or (is_instance_valid(_drum) and _drum.last_spin.get("via", &"") == DrumController.VIA_Q):
-		return
-	_room["spins"] += 1
-	var left: Dictionary = _drum.last_spin if is_instance_valid(_drum) else {}
-	_room["spins_under_hammer"].append(_under_hammer(left))
-	# Rules §8б.24: R that took the hammer off a passive augment's chamber -
-	# R-45: only when it stands on another chamber now (back on the same one
-	# by the draw did not take it off).
-	var now := _drum.drum.hammer if is_instance_valid(_drum) else -1
-	if ModuleDb.is_passive(left.get("module", ModuleDb.NONE)) and int(left.get("chamber", -1)) != now:
-		_room["r_off_passive"] = int(_room.get("r_off_passive", 0)) + 1
-	_ready_time = 0.0
-
-
-## Rules §8б.24 (the lead's item 6): Q that took the hammer off a passive
-## augment's chamber.
-func _count_q_off(result: Dictionary) -> void:
-	if ModuleDb.is_passive(result.get("module", ModuleDb.NONE)):
-		_room["q_off_passive"] = int(_room.get("q_off_passive", 0)) + 1
-
-
 ## Rules §8в.17: a swing of the fists that hit anyone - the room's and the tier's.
 func _on_swing_resolved(hits: int, _kills: int) -> void:
 	if hits <= 0 or _room.is_empty() or _finished:
@@ -1565,7 +1509,7 @@ func _add_to_loop(key: StringName, by: int) -> void:
 ## Rules §8в.17: psychosis every PSYCHOSIS_EVERY s of the tier's game time, in
 ## the loop; the loop's breakdowns counted as they come.
 func _sample_psychosis(psychosis: float) -> void:
-	if _tier.is_empty() or not is_instance_valid(_drum) or not _drum.is_loop():
+	if _tier.is_empty() or not is_instance_valid(_drum) or not _drum.is_enabled():
 		return
 	if not is_instance_valid(_psychosis_loop) and is_inside_tree():
 		_psychosis_loop = PsychosisLoop.of(get_tree())
@@ -1899,16 +1843,6 @@ static func _by_presence() -> Dictionary:
 
 static func _tuning_entry(key: StringName, value: float, default: float) -> Dictionary:
 	return {"key": String(key), "value": _round(value), "default": _round(default)}
-
-
-## {chamber, content, module} of what a dry click or a spin left: the chamber is 1..7.
-static func _under_hammer(info: Dictionary) -> Dictionary:
-	var chamber: int = info.get("chamber", -1)
-	return {
-		"chamber": chamber + 1,
-		"content": String(info.get("content", &"")),
-		"module": String(info.get("module", &"")),
-	}
 
 
 static func _module_of(pickup: Node3D) -> StringName:

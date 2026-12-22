@@ -52,9 +52,8 @@ const GROUP_MOVE := &"move"
 const GROUP_FIGHT := &"fight"
 const GROUP_DRUM := &"drum"
 const GROUP_MENU := &"menu"
-## The knobs of the drum the controls hint follows; their defaults live in DrumController.
+## The knob of the drum the controls hint follows; its default lives in DrumController.
 const ENABLED_KEY := &"drum/enabled"
-const MODE_KEY := &"drum/mode"
 const BUTTON_SIZE := Vector2(380.0, 54.0)
 ## The question's key in the strings table («Выйти? Забег засчитается как смерть»).
 const QUESTION_KEY := &"PAUSE_ASK"
@@ -407,21 +406,17 @@ const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
 
 
 ## The controls by group, [group id, its line of pairs]: moving, the fight (a
-## strike on the grab's button with the grab off, §8в.1), the drum's keys only
-## with a drum, Q and R only in the revolver mode, the pause's own - on a gamepad
+## strike on the grab's button, §8в.1), the drum's keys (the loop's) only with a
+## drum, the pause's own - on a gamepad
 ## its buttons alone (the author, 11 Dec: no Esc or F11 there), on keys Esc and
 ## F11. Each key the one its action has now, a gamepad's buttons for a gamepad
 ## (Settings.hint).
-static func control_groups(drum_on: bool, revolver: bool, gamepad: bool = false) -> Array[Array]:
+static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]:
 	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
 	var groups: Array[Array] = [[GROUP_MOVE, fight[0]], [GROUP_FIGHT, fight[1]]]
-	if drum_on and Guards.loop_on():
+	if drum_on:
 		# Task 67: under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
 		groups.append([GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
-	elif drum_on:
-		groups.append([GROUP_DRUM, _tr(&"PAUSE_CONTROLS_DRUM")])
-		if revolver:
-			groups.append([GROUP_DRUM, _tr(&"PAUSE_CONTROLS_REVOLVER")])
 	groups.append([GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
 	var settings := _settings_node()
 	if settings != null:
@@ -432,10 +427,10 @@ static func control_groups(drum_on: bool, revolver: bool, gamepad: bool = false)
 
 ## The controls as one text: the title, the lines, the menu's apart (as the pause
 ## once showed them; the HUD's and the tests' words).
-static func controls_text(drum_on: bool, revolver: bool, gamepad: bool = false) -> String:
+static func controls_text(drum_on: bool, gamepad: bool = false) -> String:
 	var lines := PackedStringArray([_tr(&"PAUSE_TITLE"), ""])
 	var last := &""
-	for group: Array in control_groups(drum_on, revolver, gamepad):
+	for group: Array in control_groups(drum_on, gamepad):
 		if group[0] == GROUP_MENU and last != GROUP_MENU:
 			lines.append("")
 		lines.append(group[1])
@@ -449,10 +444,9 @@ func is_gamepad() -> bool:
 
 func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
-	var revolver := drum_on and Tuning.f(MODE_KEY, DrumController.TUNING[MODE_KEY]) > 0.5
 	# The title is the menu's own: the controls' words start under it.
-	var text := controls_text(drum_on, revolver, _gamepad)
-	_controls.show_controls(control_groups(drum_on, revolver, _gamepad), text.substr(text.find("\n") + 2))
+	var text := controls_text(drum_on, _gamepad)
+	_controls.show_controls(control_groups(drum_on, _gamepad), text.substr(text.find("\n") + 2))
 
 
 ## §8яс.17: «Стиль забега» - mid-run against the run's own.

@@ -260,7 +260,7 @@ static func _family_of_color(color: Color) -> StringName:
 ## turn round the drum is by hand.
 func _turn() -> void:
 	var cylinder: Drum = drum.drum
-	var from := cylinder.shot_chamber(true)
+	var from := cylinder.shot_chamber()
 	for i in range(1, cylinder.chamber_count() + 1):
 		var next := (from + i) % cylinder.chamber_count()
 		if cylinder.module_at(next) != ModuleDb.NONE:
@@ -307,7 +307,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var families: Dictionary = {}
 	for k in 9:
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
+		var chamber: int = drum.drum.shot_chamber()
 		var family := _family(chamber)
 		var shown := _mark()
 		check(not shown.is_empty() and bool(shown.get("visible", false)), "§8яд.1 the next chamber's mark over him (chamber %d)" % chamber)
@@ -339,7 +339,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var amber_seen := false
 	for k in 7:
 		await _charge()
-		if drum.drum.module_at(drum.drum.shot_chamber(true)) == &"arson":
+		if drum.drum.module_at(drum.drum.shot_chamber()) == &"arson":
 			var shown := _mark()
 			amber_seen = not shown.is_empty() and _family_of_color(shown["color"]) == &"amber"
 			check(amber_seen, "question 44 (chamber/mark_colors 1) «Керогаз»'s mark in its family's amber: %s" % [shown.get("color")])
@@ -352,7 +352,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var fired_name := false
 	for k in 8:
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
+		var chamber: int = drum.drum.shot_chamber()
 		# A module that fires at once - not «Керогаз» (it aims first), whatever its mark's colour.
 		var id := drum.drum.module_at(chamber)
 		if _family(chamber) != &"grey" and _family(chamber) != &"violet" and id != &"arson":
@@ -380,7 +380,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var misfired := false
 	for k in 9:
 		await _charge()
-		var chamber: int = drum.drum.shot_chamber(true)
+		var chamber: int = drum.drum.shot_chamber()
 		if _family(chamber) == &"grey":
 			bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
 			bag.clear_knockback()

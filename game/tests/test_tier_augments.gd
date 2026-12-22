@@ -384,22 +384,12 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	_director.scrap_augments()
 	choices = log.tier_snapshot()["choices"]
 	check_eq((choices.back() as Dictionary).get("taken"), "scrap", "§8б.24 «В ЛОМ»: scrap")
-	# The drum's events of a room: a passive misfire, Q off a passive one (a step), R.
+	# The drum's events of a room: a passive misfire.
 	await _enter(TierPlan.FIGHT)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
-	Events.drum_fired.emit({"outcome": Drum.OUT_STEP, "module": passive, "chamber": 1, "content": Drum.HOLDS_MODULE})
-	_drum.last_spin = {"chamber": 1, "content": Drum.HOLDS_MODULE, "module": passive}
-	_drum.drum.hammer = 0
-	Events.drum_spun.emit()
-	# R-45: back on the same passive chamber by the draw - not taken off it.
-	_drum.drum.hammer = 1
-	Events.drum_spun.emit()
 	var raw: Dictionary = log.get(&"_room")
 	var record: Dictionary = log.call(&"_room_record", false)
-	for key: String in ["passive_misfires", "q_off_passive", "r_off_passive"]:
-		check_eq(int(record.get(key, -1)), 1, "§8б.24 the room's record has `%s`" % key)
+	check_eq(int(record.get("passive_misfires", -1)), 1, "§8б.24 the room's record has `passive_misfires`")
 	check_eq(int(raw.get("passive_misfires", -1)), 1, "§8б.24 a passive misfire")
-	check_eq(int(raw.get("q_off_passive", -1)), 1, "§8б.24 Q off a passive one")
-	check_eq(int(raw.get("r_off_passive", -1)), 1, "§8б.24 R off a passive one; R-45: not the one back on it")
 	check_eq(RunLog.misfire_reason({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": "passive"}), "passive", "the reason «passive»")
 	return true

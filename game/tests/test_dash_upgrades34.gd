@@ -38,7 +38,6 @@ func _stage(ids: Array[StringName] = []) -> void:
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.set_value(Upgrades.POWER, 1.5)
 	_player = PLAYER_SCENE.instantiate() as Player

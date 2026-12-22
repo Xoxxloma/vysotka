@@ -83,14 +83,6 @@ func test_unknown_module() -> bool:
 	return true
 
 
-func test_starter_order() -> bool:
-	var expected: Array[StringName] = [&"wave", &"chain", &"stim", &"casing", &"ram"]
-	check_eq(ModuleDb.starter_order(), expected, "the order the starting drum is filled in")
-	for id in ModuleDb.starter_order():
-		check(ModuleDb.has(id), "starter `%s` is a module" % id)
-	return true
-
-
 func test_loot_follows_the_role() -> bool:
 	_check_even(_drops(&"brute", STARTERS, 11), [&"ram", &"uppercut"], "brute")
 	_check_even(_drops(&"support", STARTERS, 12), [&"casing", &"rewind"], "support")

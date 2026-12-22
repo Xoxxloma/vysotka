@@ -83,7 +83,6 @@ func cleanup() -> void:
 			(pair[0] as Signal).disconnect(pair[1])
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	super()
 
 
@@ -108,7 +107,6 @@ func _on_stop(sec: float) -> void:
 ## `push`: the hero's push on the enemies (0: the creep stays where it is put).
 func _stage(id: StringName = &"heartburst", windup: float = 0.0, push: float = 0.0) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for pin: Array in [[&"run/rewards", 1.0], [&"player/hurt_invuln", 0.0], [Styles.STEP_KEY, 2.0],
 			[Upgrades.POWER, 1.5], [PlayerDamage.KNOCKBACK_KEY, push], [&"strike/windup", windup], [&"drum/cooldown", 1.0]]:
 		Tuning.add_modifier(SOURCE, pin[0], Tuning.Op.SET, pin[1])

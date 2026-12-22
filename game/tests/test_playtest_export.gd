@@ -18,7 +18,7 @@ func _snapshot() -> Dictionary:
 			{"outcome": "module", "module": "lunge", "wasted": true},
 			{"outcome": "misfire", "module": "", "wasted": false},
 		],
-		"misfires": 1, "glitches": 0, "clicks": 2, "steps": 3, "spins": 0,
+		"misfires": 1, "glitches": 0,
 		"hits_taken_by": {"creep_lunge": 3, "brute_charge": 1, "brute_grab": 1},
 		"damage_taken_by": {"creep_lunge": 24.0, "brute_charge": 20.0, "brute_grab": 50.0},
 		"breaks": [
@@ -35,7 +35,7 @@ func _snapshot() -> Dictionary:
 		"shots": [], "hits_taken_by": {"brute_circle": 2}, "damage_taken_by": {"brute_circle": 50.0},
 	}
 	return {
-		"header": {"started_at": "2026-12-01T03:00:00", "player_label": "А", "seed": 7, "drum_preset": 2, "waves_set": 3},
+		"header": {"started_at": "2026-12-01T03:00:00", "player_label": "А", "seed": 7, "waves_set": 3},
 		"rooms": [room_1, room_2],
 		"events": [{"type": "death", "killer": "brute", "attack": "brute_circle", "level": 1, "room": 2}],
 		"result": {"outcome": "death", "level": 1, "room": 2, "run_time_sec": 72.5},
@@ -45,7 +45,6 @@ func _snapshot() -> Dictionary:
 func test_the_run_header_names_the_preset_and_the_death() -> bool:
 	var record := PlaytestExport.summary(_snapshot())
 	var run: Dictionary = record["run"]
-	check_eq(run["drum_preset_name"], "Шаг 2", "the preset by its name in the rules")
 	check_eq(run["waves_set"], 3, "the waves set")
 	check_eq(run["outcome"], "death", "how the run ended")
 	check_eq((run["death"] as Dictionary).get("attack"), "brute_circle", "what killed the hero")
@@ -72,8 +71,6 @@ func test_a_room_counts_what_the_author_asked_for() -> bool:
 	check_eq(drum["shots"], 4, "every shot of the drum")
 	check_eq((drum["by_module"] as Dictionary).get("wave"), 2, "shots by module")
 	check_eq(drum["misfires"], 1, "misfires")
-	check_eq(drum["steps"], 3, "steps forward (Q of steps 2-3)")
-	check_eq(drum["skips"], 2, "dry clicks (Q of 4A)")
 	check_eq(drum["wasted"], 1, "shots into the void")
 	var brute: Dictionary = room["brute"]
 	check_eq(brute["hits_by"]["charge"], 1, "the brute's charge hits")

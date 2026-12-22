@@ -373,7 +373,7 @@ func _count_shot_kill(hit: HitInfo) -> void:
 		return
 	_done(LESSON_ARMOR)
 	if _has(OTLICHNIK) and _otlichnik_left <= 0.0 and is_instance_valid(_controller):
-		if _controller.cut_cooldown(INF, 0.0) > 0.0:
+		if _controller.cut_cooldown(INF) > 0.0:
 			_otlichnik_left = tuned(&"perk/teacher/otlichnik_every")
 
 

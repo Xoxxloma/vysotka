@@ -29,7 +29,6 @@ func cleanup() -> void:
 		if (pair[0] as Signal).is_connected(pair[1]):
 			(pair[0] as Signal).disconnect(pair[1])
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	if _director != null and is_instance_valid(_director):
 		_director.free()
 	_director = null
@@ -47,7 +46,6 @@ func _on_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
 ## counted; `otlichnik` - the run has taken «Отличник».
 func _stage(otlichnik: bool) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for knob: Array in [[&"run/rewards", 1.0], [&"drum/cooldown", COOLDOWN], [&"meta/perks", 1.0], [&"meta/enabled", 1.0]]:
 		Tuning.add_modifier(SOURCE, knob[0], Tuning.Op.SET, knob[1])
 	MetaStore.set_steps(&"notebook", 1)
@@ -89,7 +87,7 @@ func _creep(at: Vector3) -> Enemy:
 func _shoot() -> StringName:
 	if not _controller.is_ready():
 		_controller.advance(_controller.cooldown_left() + 0.01)
-	var module := _controller.drum.module_at(_controller.drum.shot_chamber(true))
+	var module := _controller.drum.module_at(_controller.drum.shot_chamber())
 	check(_controller.fire(), "control: F fired")
 	return module
 

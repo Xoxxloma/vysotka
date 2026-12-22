@@ -140,10 +140,9 @@ func test_snitch_paid_the_next_elite_has_no_shield() -> bool:
 	rng.seed = 5
 	waves.start([wave] as Array[WaveDef], _scene.get(&"arena"), _scene.get(&"player"), rng)
 	await seconds(2.5)
-	if Guards.loop_on():
-		check_eq(spawned.size(), 2, "control: two elites")
-		var bare := spawned.filter(func(enemy: Enemy) -> bool: return is_instance_valid(enemy) and enemy.guard_of(EliteShield) == null)
-		check_eq(bare.size(), 1, "§8ш.3 one with no shield, the next as ever")
+	check_eq(spawned.size(), 2, "control: two elites")
+	var bare := spawned.filter(func(enemy: Enemy) -> bool: return is_instance_valid(enemy) and enemy.guard_of(EliteShield) == null)
+	check_eq(bare.size(), 1, "§8ш.3 one with no shield, the next as ever")
 	waves.stop()
 	return true
 

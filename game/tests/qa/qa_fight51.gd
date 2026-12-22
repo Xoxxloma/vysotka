@@ -153,7 +153,7 @@ func _to(id: StringName) -> bool:
 		if drum.drum.module_at(chamber) == id:
 			drum.drum.hammer = chamber
 			await _charge()
-			return drum.drum.module_at(drum.drum.shot_chamber(true)) == id
+			return drum.drum.module_at(drum.drum.shot_chamber()) == id
 	return false
 
 

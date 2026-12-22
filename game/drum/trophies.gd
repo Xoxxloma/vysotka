@@ -528,7 +528,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if is_instance_valid(_effects):
 		_effects.next_scale = maxf(tune(&"trophy/counter_plan/scale"), 0.0)
 	if is_instance_valid(_controller):
-		_controller.cut_cooldown(_controller.cooldown_left(), 0.0)
+		_controller.cut_cooldown(_controller.cooldown_left())
 	_plan = maxf(_plan - PLAN_FULL, 0.0)
 	Events.trophy_worked.emit(COUNTER_PLAN, PROC, 1.0)
 	plan_changed.emit(_plan)

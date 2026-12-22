@@ -22,7 +22,6 @@ func cleanup() -> void:
 	if Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.disconnect(_on_fired)
 	Tuning.remove_modifiers(SOURCE)
-	DrumController.numbers_of = -99
 
 
 func _on_fired(result: Dictionary) -> void:
@@ -31,7 +30,6 @@ func _on_fired(result: Dictionary) -> void:
 
 func _stage(seed_value: int, loaded: Array[StringName] = LOADED) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

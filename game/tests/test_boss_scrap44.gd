@@ -31,7 +31,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	LoopDrum.fresh()
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -53,7 +52,6 @@ func _build(tier: int = 1) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	LoopDrum.fresh()
 	_knob(&"run/rewards", 1.0)
 	_knob(&"run/tiers", 2.0)
 	_knob(&"meta/shop", 0.0)

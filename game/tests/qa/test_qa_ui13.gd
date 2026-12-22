@@ -6,8 +6,7 @@
 ##     «выстрел» (RB) since §8ящ (task 65, `[АВТОР]` 16.12), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
 ##     names' table of tasks/50_psych_overclock.md). The same in the pause - on its «Управление»
 ##     since task 47.3 (eb61d786: the pause itself its buttons alone).
-## 21: the drum's loop is the code's default: drum/preset 7, grab/enabled 0,
-##     run/rewards 1.
+## 21: the drum's loop is the code's only drum: grab/enabled 0, run/rewards 1.
 ## The interface's code is awaited by the rules' own words, «провернуть камору».
 extends "res://tests/qa/qa_base.gd"
 
@@ -28,10 +27,9 @@ var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 func test_the_drums_loop_is_the_codes_default() -> bool:
 	code_defaults = true
 	await start_main(13001)
-	for row: Array in [[&"drum/preset", 7.0], [&"grab/enabled", 0.0], [&"run/rewards", 1.0]]:
+	for row: Array in [[&"grab/enabled", 0.0], [&"run/rewards", 1.0]]:
 		check_near(Tuning.default_of(row[0]), row[1], "§8d.21 %s %s by default" % row, 0.0001)
 		check_near(Tuning.f(row[0], -99.0), row[1], "§8d.21 %s %s in the game with no config" % row, 0.0001)
-	check(Guards.loop_on(), "§8d.21 the game with no config is in the drum's loop")
 	await finish()
 	return true
 

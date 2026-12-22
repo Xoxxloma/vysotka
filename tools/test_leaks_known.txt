@@ -2,33 +2,7 @@
 # check.ps1 fails a tests' step on a file the runner reports («tuning: <file> left ...») that is not here.
 # The list only shrinks: a line goes when its file cleans up after itself. Seen in the logs of 1-22 Dec 2026.
 
-test_augments.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_boss.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_card_levels67.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_chamber_icons30.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_chambers23.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_dash_upgrades34.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_debug_hud.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_dial_chamber43.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_controller.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_feel.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_loop.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_main.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_presets.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_drum_ui.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_enemy_sfx47.gd | game-developer | 2027-01-31 | drum/preset 1, drum/enabled waiting
-test_fixer_jam.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_hints26.gd | game-developer | 2027-01-31 | drum/preset 1 (the review of 21 Dec)
-test_mania60.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
+test_enemy_sfx47.gd | game-developer | 2027-01-31 | drum/enabled waiting
 test_menu19.gd | game-developer | 2027-01-31 | the modifiers of settings
-test_module_levels67.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_overclock50.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_psych50.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_psychosis_floor.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_psychosis_ladder58.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_psychosis_loop.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_shared_mechanics81.gd | game-developer | 2027-01-31 | loot/module_chance waiting; drum/preset 1
-test_sound.gd | game-developer | 2027-01-31 | loot/module_chance waiting; drum/preset 1
-test_tier_augments.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_tier_log.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
-test_trophies21.gd | game-developer | 2027-01-31 | drum/preset 1 (was 7)
+test_shared_mechanics81.gd | game-developer | 2027-01-31 | loot/module_chance waiting
+test_sound.gd | game-developer | 2027-01-31 | loot/module_chance waiting

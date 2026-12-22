@@ -329,7 +329,7 @@ func test_f_is_silent_under_the_seal() -> bool:
 ## Why F would not act: the drum's state.
 func _drum_state() -> String:
 	return "sealed %s, ready %s, combat %s, silenced %s, jammed %s, loop %s, cooldown %.2f, fired %d, denied %d" % [KadrSeal.sealed(),
-		drum.is_ready(), drum.combat_active, drum.is_silenced(), drum.is_jammed(), drum.is_loop(), drum.cooldown_left(), fired.size(), denied]
+		drum.is_ready(), drum.combat_active, drum.is_silenced(), drum.is_jammed(), drum.is_enabled(), drum.cooldown_left(), fired.size(), denied]
 
 
 # --- the chains, his finale, the roof -----------------------------------------------------

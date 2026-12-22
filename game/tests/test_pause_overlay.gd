@@ -91,7 +91,7 @@ func test_no_session_line_in_the_pause() -> bool:
 	overlay.set_paused(true)
 	await frames(2)
 	check(overlay.get_node_or_null(^"Dim/Session") == null, "§8н.3 no session line under the pause")
-	check(not overlay.get_controls_text().contains(RunOverlay.session_name(true)), "§8н.3 no session's name in it")
+	check(not overlay.get_controls_text().contains(RunOverlay.session_text()), "§8н.3 no session's line in it")
 	overlay.set_paused(false)
 	return true
 

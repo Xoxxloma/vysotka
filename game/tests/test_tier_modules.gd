@@ -69,7 +69,6 @@ func _build() -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	LoopDrum.fresh()
 	# §8а.10-11: the elites' modules are `run/rewards` 0's - at 1 (the game's) §8б's containers.
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 0.0)
 	# No screen before the climb (§8а.14а): the run starts in room 1.

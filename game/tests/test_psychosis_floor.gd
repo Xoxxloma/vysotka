@@ -27,7 +27,6 @@ func cleanup() -> void:
 		_scene.free()
 	_scene = null
 	Tuning.remove_modifiers(SOURCE)
-	DrumController.numbers_of = -99
 	super()
 
 
@@ -37,7 +36,6 @@ func _knob(key: StringName, value: float) -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	DrumController.numbers_of = -99
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0], [&"psychosis/gain_scale", 1.0], [&"drum/cooldown", 0.01],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])

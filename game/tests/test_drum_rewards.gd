@@ -31,8 +31,8 @@ class Recorder extends RefCounted:
 		controller.module_cast.connect(func(id: StringName) -> void: modules.append(id))
 
 
-## The knobs a test here moves besides KNOBS (the loop's numbers write the loot's too).
-const MOVED: Array[StringName] = [&"drum/misfire_per_strong", &"psychosis/gain_scale", &"drum/spin_cooldown", LoopDrum.LOOT_KEY]
+## The knobs a test here moves besides KNOBS.
+const MOVED: Array[StringName] = [&"drum/misfire_per_strong", &"psychosis/gain_scale"]
 
 ## Their bases before the test (null: not read yet), put back by cleanup() - the
 ## next files found the drum's 6 s, the cursed one's 3 and no modules from elites.
@@ -166,7 +166,7 @@ func test_q_spins_and_fires() -> bool:
 		controller.dry_click()
 		drawn[int((recorder.fired.back() as Dictionary)["chamber"])] = true
 	check_eq(drawn.keys().size(), 3, "§8яу.12 the three loaded ones drawn: %s" % [drawn])
-	check(not recorder.fired.any(func(result: Dictionary) -> bool: return result["outcome"] == Drum.OUT_STEP), "§8яу.14 no step without a shot")
+	check(recorder.fired.all(func(result: Dictionary) -> bool: return [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(result["outcome"])), "§8яу.14 no step without a shot")
 	_after()
 	return true
 
@@ -176,11 +176,11 @@ func test_q_spins_and_fires() -> bool:
 func test_the_cooldown_cut_and_the_gain_of_psychosis() -> bool:
 	var controller := _drum()
 	_shot(controller)
-	check_near(controller.cut_cooldown(0.3, 4.0), 0.3, "a cut of 0.3")
+	check_near(controller.cut_cooldown(0.3), 0.3, "a cut of 0.3")
 	check_near(controller.cooldown_left(), COOLDOWN - 0.3, "6 - 0.3 left")
-	check_near(controller.cut_cooldown(10.0, 4.0), COOLDOWN - 0.3, "§8в.5 the loop: no 4 s floor, the rest cut")
+	check_near(controller.cut_cooldown(10.0), COOLDOWN - 0.3, "§8в.5 the loop: no 4 s floor, the rest cut")
 	check(controller.is_ready(), "ready at once")
-	check_near(controller.cut_cooldown(1.0, 4.0), 0.0, "nothing to cut when ready")
+	check_near(controller.cut_cooldown(1.0), 0.0, "nothing to cut when ready")
 	Tuning.set_value(&"psychosis/gain_scale", 0.75)
 	check_near(controller.add_psychosis(10.0), 7.5, "psychosis/gain_scale 0.75: 10 adds 7.5")
 	check_near(controller.add_psychosis(15.0, false), 15.0, "unscaled: 15 as it is")
@@ -221,8 +221,7 @@ func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
 		controller.drum.hammer = 0 if text_case == 0 else 1
 		widget.refresh()
 		check(widget.middle_clearance() >= 3.0, "§8б.20 «%s» 3 px off any chamber: %.1f px" % [widget.misfire_text().replace("\n", " "), widget.middle_clearance()])
-	check(GameHud.controls_text(true, false, false, true).contains("E — подобрать") and not GameHud.controls_text(true, false, false, true).contains("подобрать модуль"), "the lead: «E — подобрать» with the rewards")
-	check(GameHud.controls_text(true, false, false, false).contains("E — подобрать модуль"), "the old drum: as it was")
+	check(GameHud.controls_text(true).contains("E — подобрать") and not GameHud.controls_text(true).contains("подобрать модуль"), "the lead: «E — подобрать» with the rewards")
 	_after()
 	return true
 

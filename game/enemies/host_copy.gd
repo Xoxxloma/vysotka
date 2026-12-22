@@ -314,7 +314,7 @@ func decide_lie() -> void:
 	var truth: StringName = drum.next()["module"]
 	var others: Array[StringName] = []
 	for id in drum.layout():
-		if id != DrumPresets.EMPTY and id != truth and not others.has(id):
+		if id != Drum.EMPTY and id != truth and not others.has(id):
 			others.append(id)
 	if others.is_empty():
 		return

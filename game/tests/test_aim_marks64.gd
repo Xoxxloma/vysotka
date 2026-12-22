@@ -26,7 +26,6 @@ func cleanup() -> void:
 	if Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.disconnect(_on_fired)
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	super()
 
 
@@ -37,7 +36,6 @@ func _on_fired(result: Dictionary) -> void:
 ## The loop's drum with `id` in chamber 1 under the hammer, charged; Q draws chamber 1.
 func _stage(id: StringName) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -76,7 +74,6 @@ func test_the_canisters_landing_seen_while_it_flies_and_its_pool_while_it_burns(
 	if _strike == null:
 		return true
 	check(_marks().is_empty(), "nothing thrown: no marks")
-	check(not _effects.is_marker_shown(), "§8ящ.2 no aim's circle before F")
 	var landing := Enemy.flat(_effects.throw_point())
 	check(_controller.fire(), "control: F throws «Керогаз» at the cursor (§8ящ.2)")
 	await physics_frames(2)
@@ -106,7 +103,6 @@ func test_q_throws_at_once_its_landing_marked() -> bool:
 	check(_controller.dry_click(), "control: Q fires")
 	await physics_frames(2)
 	check(_fired.size() == 1 and StringName(_fired[0].get("module", &"")) == &"arson", "control: Q drew «Керогаз»: %s" % [_fired])
-	check(not _effects.is_marker_shown(), "§8яу.13 Q: no aim, no circle before")
 	var flying := _of(AIM_SHAPE.RING).filter(func(mark: Dictionary) -> bool: return bool(mark.get("point", false)))
 	check_eq(flying.size(), 1, "task 64.4 Q: its landing marked at once")
 	if not flying.is_empty():

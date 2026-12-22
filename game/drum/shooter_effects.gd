@@ -39,10 +39,8 @@ const RICOCHET := &"ricochet"
 const RICOCHET_TAG := &"ricochet"
 ## The modules' metres «Дальнобой» lengthens: reaches, ranges, radii, widths (no angle).
 const REACH_KEYS: Dictionary[StringName, bool] = {
-	&"mod/wave_radius": true, &"mod/heartburst_radius": true, &"mod/synth_radius": true,
-	&"mod/synth_pull_radius": true, &"mod/canister_radius": true, &"mod/chain_first_range": true,
-	&"mod/chain_jump_range": true, &"mod/ram_distance": true, &"mod/ram_width": true,
-	&"mod/uppercut_range": true, &"mod/arson_length": true, &"mod/arson_width": true,
+	&"mod/synth_radius": true, &"mod/synth_pull_radius": true, &"mod/canister_radius": true,
+	&"mod/ram_distance": true, &"mod/ram_width": true, &"mod/uppercut_range": true,
 	&"mod/throw_reach": true, &"module/wave/radius": true, &"module/chain/first_range": true,
 	&"module/chain/jump_range": true, &"module/lunge/lane": true, &"module/lunge/width": true,
 	&"module/lunge/splash_radius": true, &"module/stun/range": true, &"module/arson/length": true,
@@ -202,7 +200,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_recoil()
 	if _spare > 0 and is_instance_valid(_controller):
 		var total := _controller.cooldown_total()
-		if _controller.cut_cooldown(INF, 0.0) > 0.0:
+		if _controller.cut_cooldown(INF) > 0.0:
 			_spare -= 1
 			if _spare_left <= 0.0:
 				_spare_total = total

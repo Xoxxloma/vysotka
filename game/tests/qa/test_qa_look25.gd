@@ -214,7 +214,7 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 		await game_seconds(0.5)
 		# Recharging (Q's shot spent the charge): no glow, still the hero's teal.
 		state = _cursor_now()
-		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber(true)):
+		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber()):
 			var dim: Color = state.get("ring", Color())
 			check(not bool(state.get("glow", true)), "§8яд.5б recharging: no glow")
 			check_eq(_hue_family(dim), &"teal", "§8яд.5б recharging: the ring teal %s" % dim)
@@ -443,7 +443,7 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await _charge()
 	var before := _cursor_now()
-	check(bool(before.get("glow", false)) and _family(drum.drum.shot_chamber(true)) == &"teal", "control: «Импульс» next, charged - bright: %s" % [before])
+	check(bool(before.get("glow", false)) and _family(drum.drum.shot_chamber()) == &"teal", "control: «Импульс» next, charged - bright: %s" % [before])
 	var zone := (FixerZone as Script).call(&"make", _centre) as Node3D
 	arena.add_child(zone)
 	var until := clock.now + 3.0

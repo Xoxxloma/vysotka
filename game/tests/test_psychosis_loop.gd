@@ -17,12 +17,10 @@ var _psychosis: PsychosisLoop
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-	DrumController.numbers_of = -99
 
 
 func _stage(rewards: float = 1.0) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, rewards)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)

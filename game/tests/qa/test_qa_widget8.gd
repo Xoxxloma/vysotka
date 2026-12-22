@@ -93,7 +93,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	var loaded: Color = widget.call(&"chamber_color", 0)
 	check(loaded.h > 0.40 and loaded.h < 0.56, "§8b.20/§10.8 the wave's chamber is the hero's turquoise: hue %.2f" % loaded.h)
 	check(_names(widget, &"wave"), "§8b.20 the centre: «дальше: «Имя»» of the wave: «%s»" % _next(widget))
-	check_eq(int(widget.call(&"highlighted_chamber")), drum.drum.shot_chamber(true), "§8b.20 the chamber under the hammer is the one ringed")
+	check_eq(int(widget.call(&"highlighted_chamber")), drum.drum.shot_chamber(), "§8b.20 the chamber under the hammer is the one ringed")
 	# A passive and an active in: the nut, three letters, «дальше: осечка».
 	drum.install(1, &"kinetic")
 	drum.install(2, &"lunge")

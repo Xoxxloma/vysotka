@@ -175,13 +175,13 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 	if is_instance_valid(_controller):
-		# Rules §3а.9: no scale in the presets without psychosis (DrumPresets.has_psychosis).
+		# No scale with the drum off.
 		visible = _controller.is_enabled() and _controller.psychosis_shown()
 		_total = _controller.psychosis_total()
 		# §8яа.1: with the floor its mark and sign are the floor's.
 		_floor = _controller.floor_on()
 		_base = _controller.psychosis_floor() if _floor else _controller.psychosis_base()
-		_loop = _controller.is_loop()
+		_loop = _controller.is_enabled()
 	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
 	_floor_fill.visible = _floor and _base > 0.0
 	_show_ampoule()

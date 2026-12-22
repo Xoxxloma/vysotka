@@ -18,7 +18,7 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0, &"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0, &"drum/misfire_per_strong": 0.0, &"psychosis/start_accumulated": 0.0,
+	&"drum/misfire_per_strong": 0.0, &"psychosis/start_accumulated": 0.0,
 }
 
 var _player: Player
@@ -38,7 +38,6 @@ func cleanup() -> void:
 	for key: StringName in _bases:
 		Tuning.set_value(key, float(_bases[key]))
 	_bases.clear()
-	LoopDrum.fresh()
 	super()
 
 
@@ -72,7 +71,6 @@ func _stage() -> void:
 ## The rewards' drum of the loop (Stage.add_drum, as a run's): `chamber` holding `id`.
 func _loop_stage(id: StringName) -> void:
 	_set_base(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)  # «Дублёр», «Рикошет»: step 2's chambers.
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -175,7 +173,7 @@ func test_long_range_lengthens_the_modules() -> bool:
 	_effects.cast(&"wave")
 	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 5.4 m within 5 × 1.15, the wave's whole blow")
 	check_near(_lost(further), 0.0, "6 m still past 5.75")
-	check_near(ShooterEffects.reach_of(&"mod/chain_jump_range"), 1.15, "the chain's jump too")
+	check_near(ShooterEffects.reach_of(&"module/chain/jump_range"), 1.15, "the chain's jump too")
 	check_near(ShooterEffects.reach_of(&"mod/cursed_radius"), 1.0, "not the cursed one's")
 	check_near(ShooterEffects.reach_of(&"module/stun/cone_deg"), 1.0, "no angle")
 	return true
@@ -186,8 +184,6 @@ func test_bolt_speeds_the_recharge() -> bool:
 	_stage()
 	_cards({&"bolt": 1})
 	var base := Tuning.f(&"drum/cooldown", 10.0)
-	_shot(Drum.OUT_STEP)
-	check_near(Tuning.f(&"drum/cooldown", 10.0), base, "a Q's step no shot")
 	for shots in [1, 2, 3, 4]:
 		_shot()
 		check_near(Tuning.f(&"drum/cooldown", 10.0), base * pow(0.95, mini(shots, 3)), "§8яс.11 %d shots: ×0.95^%d" % [shots, mini(shots, 3)])

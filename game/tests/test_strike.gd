@@ -346,15 +346,15 @@ func test_windup_upgrade_leaves_the_strike() -> bool:
 ## «Рекуператор» says the catalog's line of task 10.
 func test_the_words_follow_the_button() -> bool:
 	_begin()
-	var loop_words := GameHud.controls_text(true, false)
+	var loop_words := GameHud.controls_text(true).get_slice("\n", 0)
 	check(loop_words.contains("ПКМ — сильный удар") and not loop_words.contains("выстрел"), "§8ящ the loop: «ПКМ — сильный удар», no shot on it: %s" % loop_words)
-	check(GameHud.controls_text(true, false, true).contains("RT — сильный удар"), "a gamepad's too")
-	check(PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "the pause")
+	check(GameHud.controls_text(true, true).contains("RT — сильный удар"), "a gamepad's too")
+	check(PauseOverlay.controls_text(true).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
 	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
 	# §8в.9: the loop has no R; §8ящ (task 65): F fires the chamber under the hammer, Q a random one.
-	var loop_hint := GameHud.controls_text(true, false, false, true, true)
+	var loop_hint := GameHud.controls_text(true)
 	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
-	check(GameHud.controls_text(true, false, true, true, true).contains("RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
+	check(GameHud.controls_text(true, true).contains("RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
 	_end()
 	return true

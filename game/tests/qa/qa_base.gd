@@ -57,7 +57,7 @@ const MOVES: Dictionary[StringName, Vector3] = {
 }
 ## The Numbers table of the rules (and the numbers of sections 1-8 it names).
 const RULES: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0,
+	&"drum/cooldown": 6.0,
 	&"drum/misfire_per_strong": 0.1,
 	## 3 and 8 before 8ya-a.1 (task 22): 0 with the floor (test_qa_numbers reads RULES_22).
 	&"psychosis/base_normal": 3.0,
@@ -68,10 +68,7 @@ const RULES: Dictionary[StringName, float] = {
 	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): no bonus of psychosis.
 	&"psychosis/bonus_max": 0.0,
 	&"rest/psychosis_relief": 25.0,
-	&"loot/module_chance": 0.6,
-	&"drum/start_modules": 3.0,
-	&"drum/peek": 0.0,
-	&"drum/mode": 0.0,
+	&"loot/module_chance": 0.0,
 	&"drum/enabled": 1.0,
 	&"player/max_hp": 120.0,  # 100 before task 32 T1 (the author's balance, §8в.15)
 	&"player/speed": 7.0,
@@ -112,7 +109,6 @@ const RULES: Dictionary[StringName, float] = {
 	&"throw/knockdown": 1.0,
 	&"shaft/min_speed": 6.0,
 	&"enemy/knockback_friction": 30.0,
-	&"drum/spin_cooldown": 3.0,
 	&"psychosis/start_accumulated": 0.0,
 	## §8яу.1: no blindness after the cursed shot (glitch/blind_sec gone).
 	## §8яу.1 (task 50): the glitches' shock and rage gone with them (glitch/shock_*, glitch/enrage_*).
@@ -147,9 +143,6 @@ const RULES: Dictionary[StringName, float] = {
 	&"elite/size_scale": 1.2,
 	&"wave/timeout": 45.0,
 	&"wave/spawn_telegraph": 0.7,
-	&"mod/wave_radius": 4.5,
-	&"mod/wave_damage": 30.0,
-	&"mod/wave_knockback": 14.0,
 	&"mod/ram_distance": 7.0,
 	&"mod/ram_duration": 0.27,
 	&"mod/ram_width": 1.6,
@@ -159,21 +152,10 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/uppercut_range": 3.0,
 	&"mod/uppercut_damage": 15.0,
 	&"mod/uppercut_stun": 1.0,
-	&"mod/chain_targets": 4.0,
 	&"mod/chain_damage": 35.0,
-	&"mod/chain_first_range": 7.0,
-	&"mod/chain_jump_range": 5.0,
-	&"mod/chain_stun": 0.3,
-	&"mod/arson_length": 5.0,
-	&"mod/arson_width": 3.0,
-	&"mod/arson_sec": 3.0,
-	&"mod/arson_tick_damage": 3.0,
 	&"mod/arson_tick_sec": 0.25,
 	&"mod/stim_heal": 30.0,
 	&"mod/casing_hits": 2.0,
-	&"mod/heartburst_radius": 7.0,
-	&"mod/heartburst_damage": 60.0,
-	&"mod/heartburst_knockback": 16.0,
 	## §8яу.3 (task 50): «Синтез» overclocked always - its +10 is psychosis/overclock_shot's (mod/heartburst_psychosis gone).
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
@@ -410,7 +392,6 @@ func finish() -> void:
 	for key: StringName in _base_saved:
 		Tuning.set_value(key, _base_saved[key])
 	_base_saved.clear()
-	RunOverlay.pending_session_caption = ""
 	DebugHud.panel_open = false
 	Engine.time_scale = 1.0
 	# Rules 5.6: psychosis and rage live in the run; a scene that is gone leaves nothing.

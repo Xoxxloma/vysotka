@@ -1,8 +1,7 @@
 ## Entry scene: the run. Owned by the architect.
 ## Only composes the room, the player, the camera, the wave and run directors,
 ## the drum, the interface and the run log; the rules live in those systems,
-## not here. The install screen and the session keys of the playtest host
-## (F2-F4) live in RunOverlay, the settings file in Tuning.
+## not here. The install screen lives in RunOverlay, the settings file in Tuning.
 ##
 ## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
 ## the second level (the knob `run/start_level`).
@@ -99,8 +98,6 @@ func _ready() -> void:
 	run_log.setup(director, drum, player, waves, effects)
 	# Rules §8яж (A6): the end screens' results are the log's sum.
 	director.stats_source = run_log.end_stats
-	# A session switch ends the run as "session", before the knobs change.
-	overlay.session_switching.connect(run_log.end_for_session)
 
 	var start_level := _user_argument("level", 0)
 	if start_level > 0:
@@ -124,7 +121,7 @@ func _add_host_panel() -> DebugHud:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(RANGE_ACTION):
 		get_viewport().set_input_as_handled()
-		# The run ends as a session switch would end it: the log keeps what was played.
+		# The run ends as "session": the log keeps what was played.
 		run_log.end_for_session()
 		get_tree().change_scene_to_file(RANGE_SCENE)
 

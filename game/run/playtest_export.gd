@@ -1,13 +1,12 @@
 ## The playtest record (autonomous run 1, item 4): a short JSON per run in
 ## user://playtests/, written again after every room and when the run ends,
 ## next to the full run log. It holds only what the author asked to compare
-## drum presets and rooms by; everything else stays in the run log.
+## runs and rooms by; everything else stays in the run log.
 ## Pure: summary() turns RunLog.snapshot() into the record; RunLog writes it.
 ## tools/playtests_to_csv.py turns a folder of these files into CSV tables.
 ##
 ## Format 1:
-##   run: started_at, player_label, seed, drum_preset (0-6), drum_preset_name,
-##     waves_set, outcome, level, room, run_time_sec, death {killer, attack, level, room}
+##   run: started_at, player_label, seed, waves_set, outcome, level, room, run_time_sec, death {killer, attack, level, room}
 ##     (empty when the hero did not die), revives [{killer, attack, level, room, tier, hp}]
 ##     (task 80: each extra life spent, his health after; [] none)
 ##   rooms: [{level, room, template, finished, time_sec, damage_taken,
@@ -16,8 +15,7 @@
 ##     drum_kill_share (0..1; -1 with no kills), misfire_share (the drum's
 ##     misfires of its shots, 0..1; -1 with no shots), died_here,
 ##     uses {punch, grab, throw, throw_at_enemy, throw_into_hazard, dash, dash_strike},
-##     drum {shots, by_module {id: count}, misfires, overclocked (§8яу.33), steps (Q of steps 2-3:
-##       a turn, no shot), skips (the dry click of 4A), spins, wasted},
+##     drum {shots, by_module {id: count}, misfires, overclocked (§8яу.33), wasted},
 ##     brute {hits_by {circle, piston, charge, grab, other}, damage_by {same}},
 ##     breaks {by_class {small, cover, hazard}, by_cause {hit, throw, dash, charge, knock, module},
 ##       counts {throws_through_cover, hazards_set_off, covers_by_brute, covers_before_wave2},
@@ -61,15 +59,11 @@ extends RefCounted
 const FORMAT_VERSION := 1
 const FOLDER := "user://playtests"
 const FILE_NAME := "playtest_%s.json"
-## The names of the drum presets (rules, section 3a), by `drum/preset`.
-const PRESET_NAMES: Array[String] = [
-	"Без барабана", "Шаг 1", "Шаг 2", "Шаг 3", "Шаг 4А — наган", "Шаг 4Б — случайно", "Концепт целиком",
-]
 const SOURCES: Array[String] = ["punch", "throw", "drum", "other"]
 const KILLS: Array[String] = ["punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "drum", "friendly", "other"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge", "grab", "other"]
 const USES: Array[String] = ["punch", "grab", "throw", "throw_at_enemy", "throw_into_hazard", "dash", "dash_strike"]
-const DRUM_COUNTS: Array[String] = ["shots", "misfires", "overclocked", "steps", "skips", "spins", "wasted"]
+const DRUM_COUNTS: Array[String] = ["shots", "misfires", "overclocked", "wasted"]
 ## Task 5 §2a: what breaks things.
 const BREAK_CLASSES: Array[String] = ["small", "cover", "hazard"]
 const BREAK_CAUSES: Array[String] = ["hit", "throw", "dash", "charge", "knock", "module"]
@@ -84,12 +78,6 @@ static func file_name_for(run_log_path: String) -> String:
 	return FILE_NAME % base.trim_prefix("run_")
 
 
-static func preset_name(preset: int) -> String:
-	if preset >= 0 and preset < PRESET_NAMES.size():
-		return PRESET_NAMES[preset]
-	return "пресет %d" % preset
-
-
 ## The record of a run. `snapshot` is RunLog.snapshot().
 static func summary(snapshot: Dictionary) -> Dictionary:
 	var header: Dictionary = snapshot.get("header", {})
@@ -98,15 +86,12 @@ static func summary(snapshot: Dictionary) -> Dictionary:
 	var rooms: Array[Dictionary] = []
 	for room: Dictionary in snapshot.get("rooms", []):
 		rooms.append(room_summary(room, death))
-	var preset := int(header.get("drum_preset", -1))
 	var record := {
 		"format_version": FORMAT_VERSION,
 		"run": {
 			"started_at": header.get("started_at", ""),
 			"player_label": header.get("player_label", ""),
 			"seed": header.get("seed", 0),
-			"drum_preset": preset,
-			"drum_preset_name": preset_name(preset),
 			"waves_set": header.get("waves_set", -1),
 			"outcome": result.get("outcome", ""),
 			"level": result.get("level", 0),
@@ -346,9 +331,6 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"by_module": by_module,
 		"misfires": int(room.get("misfires", 0)),
 		"overclocked": int(room.get("overclocked_shots", 0)),
-		"steps": int(room.get("steps", 0)),
-		"skips": int(room.get("clicks", 0)),
-		"spins": int(room.get("spins", 0)),
 		"wasted": wasted,
 	}
 	var died_here := not death.is_empty() and int(death.get("level", -1)) == int(room.get("level", -2)) \

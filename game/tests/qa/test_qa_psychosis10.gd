@@ -153,7 +153,7 @@ func _ready_drum() -> void:
 func _to_chamber(chamber: int) -> bool:
 	drum.drum.hammer = chamber
 	await _ready_drum()
-	return drum.drum.shot_chamber(true) == chamber
+	return drum.drum.shot_chamber() == chamber
 
 
 ## §8яу.4, 7 (task 50): the charged strike's shots - a plain active one (the wave) 0, an overclocked

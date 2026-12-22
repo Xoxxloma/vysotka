@@ -31,14 +31,12 @@ func cleanup() -> void:
 	if Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.disconnect(_on_caption)
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 
 
 ## The hero at the origin aiming at -Z; the loop's drum (the wave in chamber 1)
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
 func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
@@ -105,7 +103,7 @@ func test_the_loop_s_knobs() -> bool:
 
 func test_f_fires_the_chamber_under_the_hammer_when_charged() -> bool:
 	_stage()
-	check(_controller.is_loop() and _controller.rewards(), "the loop with the rewards' drum")
+	check(_controller.is_enabled() and _controller.rewards(), "the loop with the rewards' drum")
 	var shot := _controller.loop_shot()
 	check_eq(shot, {"charged": true, "outcome": DrumController.LOOP_SHOT, "module": &"wave"}, "§8в.6, §8ящ.2 charged: the wave fires")
 	check_eq(_modules, [&"wave"] as Array[StringName], "the module goes out")
@@ -118,7 +116,6 @@ func test_f_fires_the_chamber_under_the_hammer_when_charged() -> bool:
 	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "§8в.8 no live enemies: no shot")
 	check(_controller.is_ready() and _fired.size() == 1, "the charge not spent")
 	_controller.combat_active = true
-	check(not _controller.spin() and _fired.size() == 1, "§8в.9 R does nothing in the loop")
 	check(_controller.fire() and _fired.size() == 2, "§8ящ.2 F fires in the loop (DrumController.fire: loop_shot)")
 	if _fired.size() == 2:
 		check_eq(_fired[1].get("via"), DrumController.VIA_F, "its `via` F")
@@ -138,7 +135,7 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 	for i in 10:
 		_controller.charge_by_fists(1)
 	check_near(_controller.cooldown_left(), 1.2, "§8в.5 no 4 s floor for the fists", 0.001)
-	_controller.cut_cooldown(0.3, 4.0)
+	_controller.cut_cooldown(0.3)
 	check_near(_controller.cooldown_left(), 0.9, "§8в.5 nor for «Рекуператор»", 0.001)
 	for i in 3:
 		_controller.charge_by_fists(1)
@@ -149,13 +146,13 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	_stage([&"kinetic"])
 	_controller.loop_shot()
-	check_eq(_controller.drum.shot_chamber(true), 1, "the hammer on «Кинетик»")
+	check_eq(_controller.drum.shot_chamber(), 1, "the hammer on «Кинетик»")
 	_charge()
 	var shot := _controller.loop_shot()
 	check_eq(shot, {"charged": false, "outcome": DrumController.LOOP_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
 	check(_captions.has("ОСЕЧКА · «Кинетик»"), "«ОСЕЧКА · «Кинетик»»")
 	check_near(_controller.cooldown_left(), COOLDOWN, "§8в.8 the charge spent: the cooldown again", 0.001)
-	check_eq(_controller.drum.shot_chamber(true), 0, "the drum turned on, round to the wave (§8яу.1: no cursed one)")
+	check_eq(_controller.drum.shot_chamber(), 0, "the drum turned on, round to the wave (§8яу.1: no cursed one)")
 	check_eq(_modules.size(), 1, "nothing fired")
 	return true
 
@@ -196,7 +193,6 @@ func test_q_spins_and_fires_a_chamber_drawn_at_random() -> bool:
 ## an equal share - the passive one too; the empty ones never.
 func test_q_draws_the_loaded_chambers_alike() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var controller := DrumController.new()
 	add_node(controller)

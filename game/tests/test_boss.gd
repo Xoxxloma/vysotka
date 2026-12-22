@@ -393,7 +393,7 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	psychosis.setup(controller)
 	controller.setup(rng)
 	controller.add_psychosis(80.0, false)
-	check(controller.is_loop() and controller.psychosis_total() >= 70.0, "the loop at psychosis 80")
+	check(controller.is_enabled() and controller.psychosis_total() >= 70.0, "the loop at psychosis 80")
 	boss.become(Boss.CONCIERGE)
 	boss._whistle_wait = 1000.0
 	boss.perform(Boss.WHISTLE)

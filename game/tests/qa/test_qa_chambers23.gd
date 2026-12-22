@@ -261,7 +261,7 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await physics_frames(2)
-		var under := drum.drum.module_at(int(drum.drum.shot_chamber(true)))
+		var under := drum.drum.module_at(int(drum.drum.shot_chamber()))
 		check_eq(under, row[0], "control: %s under the hammer" % row[0])
 		var shots := fired.size()
 		# §8ящ (task 65): F fires the chamber under the hammer at once, «Помеха» at the cursor.

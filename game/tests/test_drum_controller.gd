@@ -16,6 +16,11 @@ const KNOBS: Dictionary[StringName, float] = {
 }
 
 
+## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
+func pinned() -> Dictionary:
+	return KNOBS
+
+
 ## Collects what the controller sends out.
 class Recorder extends RefCounted:
 	var fired: Array[Dictionary] = []

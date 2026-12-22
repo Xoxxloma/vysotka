@@ -222,7 +222,6 @@ func test_the_pool_of_actives() -> bool:
 	Tuning.set_value(&"meta/perks", 0.0)
 	check_eq(MetaPerks.augment_pool().size(), 12, "meta/perks 0: all twelve (§8яу.19: «Белый шум»)")
 	var drum := Drum.new()
-	drum.setup(0)
 	var rng := RandomNumberGenerator.new()
 	for i in 30:
 		rng.seed = i

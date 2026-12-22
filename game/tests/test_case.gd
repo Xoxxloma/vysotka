@@ -64,12 +64,6 @@ func seconds(duration: float) -> void:
 	await tree.create_timer(duration, true, true).timeout
 
 
-## Rules §8д.21 (task 13): the drum's loop is the code's default now. A file whose
-## tests are about the old presets names the knobs they run under here: set as
-## the knobs' base values before each test (so a test's own set_value or modifier
-## still wins), their bases put back after it. OLD_PRESETS: the code's defaults
-## before task 13.
-const OLD_PRESETS := {&"grab/enabled": 1.0, &"drum/preset": 1.0, &"psychosis/bonus_max": 0.5}
 ## Rules §8яа (task 22): psychosis with a floor and no base is the code's default
 ## now; a file whose tests are about the old model (the base 3 / 8, the rest's
 ## share, 70 after the breakdown) pins these.

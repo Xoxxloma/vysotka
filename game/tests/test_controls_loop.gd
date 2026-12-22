@@ -10,7 +10,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 func test_the_code_s_defaults_are_the_loop() -> bool:
 	check_near(TierRewards.TUNING[&"run/rewards"], 1.0, "§8д.21 run/rewards 1")
 	Tuning.reset_all()
-	check(Guards.loop_on() and Strike.is_on(), "the loop on, the strike on the right button")
+	check(Strike.is_on(), "the loop on, the strike on the right button")
 	return true
 
 
@@ -18,7 +18,7 @@ func test_the_pause_names_the_loop_s_controls() -> bool:
 	# The code's defaults: whatever another test left changed goes.
 	Tuning.reset_all()
 	for gamepad: bool in [false, true]:
-		var text := PauseOverlay.controls_text(true, false, gamepad)
+		var text := PauseOverlay.controls_text(true, gamepad)
 		var button := "RT" if gamepad else "ПКМ"
 		var turn := "LB" if gamepad else "Q"
 		var fire := "RB" if gamepad else "F"

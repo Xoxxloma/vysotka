@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 | 3-compile | компиляция всех скриптов |
 | 4-tests | тесты (таймаут 1500 с; число найденных и отчитавшихся тестов сверяется) |
 | 5-smoke | `tools\smoke.gd` грузит `main.tscn` на N кадров, ждёт `SMOKE DONE` |
-| 6–9 | бот (`tools\soak.gd`, ждёт `SOAK DONE`): сиды 1, 2; пресеты барабана 3, 4 и 7 (петля) |
+| 6 | бот (`tools\soak.gd`, ждёт `SOAK DONE`) |
 
 - `-Filter` — подстроки имён тестов через запятую; шаги бота при нём не идут.
 - Гейт краснеет на строках `ERROR:`, `SCRIPT ERROR`, `FAIL`, `BROKEN` в логе, на ненулевом коде выхода, на таймауте шага и если прогон кончился раньше времени. `push_warning()` гейт не валит; ошибку пиши через `push_error()`.
@@ -104,7 +104,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 Именованные действия; карту генерирует `tools/gen_input_map.gd`.
 
-`move_left`, `move_right`, `move_up`, `move_down`, `aim_left`, `aim_right`, `aim_up`, `aim_down`, `punch`, `grab`, `dash`, `drum_fire`, `drum_click`, `drum_spin`, `ampoule` (C / геймпад B), `interact`, `pause`, `confirm`, `debug_toggle` (F1), `session_drum` (F2), `session_mode` (F3), `session_peek` (F4), `range_toggle` (F6), `ui_tab_left`, `ui_tab_right`, `ui_scrap`, `quit_game`, `toggle_fullscreen`. Привязки — §9 правил.
+`move_left`, `move_right`, `move_up`, `move_down`, `aim_left`, `aim_right`, `aim_up`, `aim_down`, `punch`, `grab`, `dash`, `drum_fire`, `drum_click`, `drum_spin`, `ampoule` (C / геймпад B), `interact`, `pause`, `confirm`, `debug_toggle` (F1), `range_toggle` (F6), `ui_tab_left`, `ui_tab_right`, `ui_scrap`, `quit_game`, `toggle_fullscreen`. Привязки — §9 правил.
 
 Отступления: `range_toggle`, `ampoule`, `ui_tab_*`, `ui_scrap` в списке `gen_input_map.gd` нет (заведены в project.godot руками); экраны выбора (`install_screen.gd`, `card_choice_screen.gd` и др.) и `range.gd` читают коды клавиш `KEY_*` напрямую. `interact` читается опросом (`Input.is_action_just_pressed`), а не событием.
 
@@ -116,7 +116,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - Прицел: `get_aim_direction()`, `get_aim_point()`, `set_aim_override(direction)`.
 - Состояния: `stun(seconds)` / `is_stunned()`, `apply_knockback(impulse)`, `seize` / `is_seized` / `carry_to` / `release_seized` (захват громилой), `open_for`, `sit` / `stand` (убежище), `set_screen`.
 - Защита: `set_casing` / `get_casing` («Кожух»), `armor` / `max_armor` / `refill_armor`.
-- `Fists` (`game/combat/fists.gd`) — серия из трёх ударов, третий с `tag = &"finisher"`. `Strike` — сильный удар на ПКМ, стреляет каморой при полном заряде (§8в, §8яд). `Grab` — захват и бросок, выключен ручкой `grab/enabled` 0 (с задания 10); пресет барабана 7 (петля, по умолчанию) включает `Strike` независимо от неё. `WeaponBase` — база трёх.
+- `Fists` (`game/combat/fists.gd`) — серия из трёх ударов, третий с `tag = &"finisher"`. `Strike` — сильный удар на ПКМ, стреляет каморой при полном заряде (§8в, §8яд). `Grab` — захват и бросок, выключен: кнопку держит `Strike` (петля барабана, R-46). `WeaponBase` — база трёх.
 - `DashCheck` (`player/dash_check.gd`) — автопроверка рывка из F1.
 
 ## Враги и боссы (`game/enemies/`)
@@ -156,7 +156,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **`RunState`** — сид, ярус, комната, путь, лом, перенесённые каморы, улучшения, аугментации, встреченные роли, вентиляция, ответы дома.
 - **Награды и мета:** `TierRewards`, `Upgrades`, `MetaPerks` (покупки в подвале), `MetaTrail`, `TeacherTasks`, `Archive` (картотека), `HouseMemory` / `HouseVoice` («Дом помнит», табло), `ResidentEvents` (жильцы).
 - **Сохранения:** `MetaStore` (статический; `user://meta.cfg`, без окна — `user://meta_headless.cfg`): лом, ступени, `tier_reached`, `passes`, `breakthroughs`, `ending`, картотека, разговоры, `run_in_progress`, `new_game`. `SaveFile` — запись через `.tmp` и `.bak`, перенос версий (§8ы).
-- **Лог:** `RunLog` (формат 2: `setup(director, drum, player, waves, effects)`, `end_for_session`, `flush`, `snapshot`, `tier_snapshot`; метка игрока в `host.cfg`; без окна файл не пишется), `FightMetrics`, `PlaytestExport` (`user://playtests/`). Сводки — `tools/summarize_runs.py`, `tools/playtests_to_csv.py`.
+- **Лог:** `RunLog` (формат 2: `setup(director, drum, player, waves, effects)`, `end_for_session` (уход на полигон), `flush`, `snapshot`, `tier_snapshot`; метка игрока в `host.cfg`; без окна файл не пишется), `FightMetrics`, `PlaytestExport` (`user://playtests/`). Сводки — `tools/summarize_runs.py`, `tools/playtests_to_csv.py`.
 - **Переходы и загрузка:** `RoomFade` (затемнение 0.35 с), `PropPreload`, `EnemyWarmup`.
 - Волны — `WaveDirector`, `WaveDef`, `WaveEntry` (`game/waves/`).
 
@@ -175,13 +175,12 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 В коде «модуль», в тексте для игрока — «камора». Модели без узлов и без времени, тестируются напрямую:
 
 - `ModuleDb` / `ModuleDef` — 26 камор (обычные, пассивные) и шесть трофеев боссов (§8яф: все пассивные, стоят в отсеках вне камор): `get_def`, `ids`, `is_passive`, `is_trophy`, `trophy_slot`, `slot_boss`, `loot_for`; у `ModuleDef` — `passive`, `short`.
-- `Drum` — 7 камор (0..6, чёрная — 6): `setup`, `setup_chambers`, `setup_augments`, `fire`, `fire_chamber`, `step`, `spin`, `install`, `swap_chambers`, `settle_hammer`, `forecast`; четыре отсека трофеев вне камор и вне `module_ids()` — `trophy_slots`, `has_trophy`, `take_trophy` (отсек своего босса, замены нет). Исходы: `module`, `misfire`, `glitch`, `skip`, `step`.
+- `Drum` — шесть камор (каморы — модуль или `Drum.EMPTY`): `setup_chambers`, `setup_augments`, `fire_chamber`, `fire_at`, `step` (поворот без выстрела, помехи наладчика), `install`, `swap_chambers`, `settle_hammer`, `forecast_shown`; четыре отсека трофеев вне камор и вне `module_ids()` — `trophy_slots`, `has_trophy`, `take_trophy` (отсек своего босса, замены нет). Исходы: `module`, `misfire`.
 - `Psychosis` — `setup`, `fit`, `total`, `add`, `add_glitch`, `relieve`, `to_floor`, `raise_floor_to` (дно, §8яа), `damage_scale`, `tier`.
-- `DrumPresets` — пресеты барабана F1; по умолчанию `drum/preset` 7 — **петля**: кулаки заряжают, сильный удар стреляет.
 
 Узлы:
 
-- `DrumController` — барабан и психоз в бою: `fire`, `spin`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
+- `DrumController` — барабан и психоз в бою, единственная модель — **петля** (§8в): кулаки заряжают, F стреляет каморой под курком, Q — случайной заряженной; `fire`, `dry_click`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
 - `ModuleEffects` — действия камор (§8яб): броски, прицел по двум ПКМ, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
 - `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (шесть пассивных трофеев из отсеков, §8яф и §8яф.12–17: мах сильного удара через `Strike.sweep_of`, лужа от крита по `Events.player_crit`, сцепка врагов рывком, жильцы, план, возврат «Перекура»; для вида сцепки — `coupled()`, `coupled_left(enemy)`, сигналы `coupled_one(enemy, seconds)` и `shared(from, to, each)`, для полоски здоровья — `owed()`; четвёртые трофеи §8яф.18: «Рассинхрон» — книга `TrophyDesync`, для вида `desynced()`, `desynced_left(enemy)`, сигнал `desynced_one(enemy, seconds)`; «Горячий цех» — заготовка героя `HotBillet` (группа `hot_billets`, без красного круга), сигнал `billet_thrown(billet)`; лужа «Термоконтура» делит урон тика на всех в ней — `WaterPuddle.divided()`; запись — `Events.trophy_worked`: `proc`, `healed`, `lost`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
@@ -195,7 +194,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Интерфейс (`game/ui/`)
 
-- `RunOverlay` (`bind`, `bind_drum`, `apply_session`, `apply_preset`, `session_text`) создаёт: `GameHud` (здоровье, броня, полоска босса внизу по центру), `TaskBanner`, `CursedFlash`, `EndScreen`, `TalkPanel` и экраны выбора — `InstallScreen`, `ModuleChoiceScreen`, `BeforeClimbScreen`, `CardChoiceScreen`, `ChamberChoiceScreen`, `ChamberReorderScreen`, `RestChoiceScreen`, `UpgradeSwapScreen`, `PerkShopScreen`, `EventChoiceScreen`.
+- `RunOverlay` (`bind`, `bind_drum`, `start_new_run`, `session_text`) создаёт: `GameHud` (здоровье, броня, полоска босса внизу по центру), `TaskBanner`, `CursedFlash`, `EndScreen`, `TalkPanel` и экраны выбора — `InstallScreen`, `ModuleChoiceScreen`, `BeforeClimbScreen`, `CardChoiceScreen`, `ChamberChoiceScreen`, `ChamberReorderScreen`, `RestChoiceScreen`, `UpgradeSwapScreen`, `PerkShopScreen`, `EventChoiceScreen`.
 - `main.gd` создаёт `DebugHud` (F1) и `PauseOverlay`; `Boot` — `MainMenu`, `SettingsScreen`, `FlashWarning`.
 - В бою: `DrumWidget`, `PsychosisBar`, `ShotCaption`, `HeroCaption`, `ChamberMark` (значок следующей каморы над героем), `EnemyBars` / `EnemyHealthBar`, `BlindOverlay`, `ScreenWord`. Общее: `UiFocus`, `UiStyle`, `Palette` (цвета-сигналы), `CardFrame`.
 - Интерфейс только слушает `Events` и директоров и зовёт их методы.

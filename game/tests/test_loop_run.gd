@@ -32,7 +32,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	DrumController.numbers_of = -99
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
 	if Events.caption_requested.is_connected(_on_caption):
@@ -49,7 +48,6 @@ func _build(shop: bool = false) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	DrumController.numbers_of = -99
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0 if shop else 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -114,7 +112,7 @@ func _kill() -> void:
 
 func test_the_phantoms_come_with_the_wave_and_count_in_it() -> bool:
 	await _build()
-	check(_drum.is_loop() and _director.rewards_on(), "the loop with §8б")
+	check(_drum.is_enabled() and _director.rewards_on(), "the loop with §8б")
 	_drum.set_psychosis_total(50.0)
 	await _enter(TierPlan.FIGHT)
 	await _all_in()
@@ -195,7 +193,6 @@ func test_the_loop_s_record() -> bool:
 	check_eq(int(record.get("swings_hit", -1)), 2, "§8в.17 swings that hit (a swing of three is one, a miss none)")
 	check_eq(int(record.get("loop_shots", -1)), 2, "§8в.17 the shots: two modules, not the misfire")
 	check_eq(int(record.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked shots")
-	check_eq(int(record.get("spins", -1)), 0, "§8яу.12 Q's spin is its shot's, not an R")
 	check_eq(int(record.get("misfires", -1)), 1, "the misfire apart")
 	check_eq(int(record.get("phantoms_killed", -1)), 1 if not phantom.is_empty() else 0, "§8в.17 phantoms killed")
 	check_eq(int(record.get("breakdowns", -1)), 1, "§8в.17 the breakdowns")

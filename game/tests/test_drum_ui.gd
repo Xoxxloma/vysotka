@@ -14,6 +14,13 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"drum/enabled": 1.0,
 	&"psychosis/start_accumulated": 0.0,
 }
+
+
+## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
+func pinned() -> Dictionary:
+	return KNOBS
+
+
 ## The chambers of these tests: the wave in 1, the chain in 3, the stim in 5.
 const THREE: Array[StringName] = [&"wave", EMPTY, &"chain", EMPTY, &"stim", EMPTY]
 

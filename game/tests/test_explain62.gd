@@ -35,7 +35,6 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	Tiers.clear_numbers()
-	LoopDrum.fresh()
 	Settings.set_hints(true)
 	for each: Signal in [Events.caption_requested, Events.caption_requested_for]:
 		if each.is_connected(_on_caption):
@@ -58,7 +57,6 @@ func _listen() -> void:
 ## The loop's drum with the floor, as test_ampoule stages it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])

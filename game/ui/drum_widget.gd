@@ -618,7 +618,7 @@ func chamber_node(chamber: int) -> Panel:
 func highlighted_chamber() -> int:
 	if is_instance_valid(_controller) and _controller.hammer_visible():
 		if is_framed():
-			return _controller.drum.shot_chamber(_controller.skip_empty())
+			return _controller.drum.shot_chamber()
 		return _controller.drum.hammer
 	return -1
 
@@ -678,7 +678,7 @@ func misfire_text() -> String:
 ## (the short name) or «дальше: осечка» (a passive one).
 func next_text() -> String:
 	var drum := _controller.drum
-	var next := drum.shot_chamber(_controller.skip_empty())
+	var next := drum.shot_chamber()
 	if drum.is_passive_chamber(next):
 		return Strings.of(NEXT_MISFIRE_TEXT)
 	var def := ModuleDb.get_def(drum.module_at(next))
@@ -804,9 +804,9 @@ func _shown_count() -> int:
 	return clampi(_controller.drum.chamber_count(), 1, Drum.CHAMBERS)
 
 
-## How far the circle is turned now, in chambers: a preset drum turns, the old one stands.
+## How far the circle is turned now, in chambers.
 func turned() -> float:
-	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+	if not is_instance_valid(_controller):
 		return 0.0
 	return _turner.turn
 
@@ -816,13 +816,10 @@ func is_turning() -> bool:
 	return _turner.is_turning()
 
 
-## The chamber the circle turns to the top: the one under the hammer, or for a
-## drum fired at random the one that fired last.
+## The chamber the circle turns to the top: the one under the hammer.
 func _top_now() -> int:
 	if not is_instance_valid(_controller):
 		return 0
-	if DrumPresets.is_random(_controller.preset()) and _last_fired >= 0:
-		return _last_fired
 	return _controller.drum.hammer
 
 
@@ -851,7 +848,7 @@ func _on_drum_ready() -> void:
 
 ## F or Q turned the drum: the circle follows, a chamber in DrumTurn.TURN_SEC.
 func _turn_to_top(fired: int) -> void:
-	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+	if not is_instance_valid(_controller):
 		return
 	_last_fired = fired
 	var count := _shown_count()
@@ -865,7 +862,7 @@ func _turn_to_top(fired: int) -> void:
 
 
 func _on_drum_spun() -> void:
-	if not is_instance_valid(_controller) or not _controller.drum.is_preset_drum():
+	if not is_instance_valid(_controller):
 		return
 	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
 		# Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, then clicks on.
@@ -894,8 +891,6 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_shot_color = ShotCaption.color_of(result.get("outcome", &""))
 		return
 	_turn_to_top(chamber)
-	if result.get("outcome", &"") == Drum.OUT_STEP:
-		return
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC
 	_shot_total = SHOT_FLASH_SEC

@@ -211,9 +211,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"room/heal": 0.0,
 	&"level/heal": 25.0,
 	&"rest/heal": 0.0,  # Task 79.8: 0 (was 30).
-	## The chance that a dead elite drops a module.
-	## §8.10; the drum presets put 0 on it as they begin (rules §3а, Q-15).
-	&"loot/module_chance": 0.6,
+	## The chance that a dead elite drops a module: §8.10, 0 since §3а (Q-15).
+	&"loot/module_chance": 0.0,
 	## The level a run starts on: 1 or 2.
 	&"run/start_level": 1.0,
 	## Rules §8з.3 (task 15): 1, a run of the tier begins in the basement (its door
@@ -880,13 +879,12 @@ func is_tier() -> bool:
 	return roundi(TierPlan.tuned(&"run/structure")) == 1
 
 
-## True when the rewards of rules §8б hold for this run (task 8): a tier, the
-## drum preset of the run «Шаг 3» or «Наган 4А», `run/rewards` 1.
+## True when the rewards of rules §8б hold for this run (task 8): a tier and
+## `run/rewards` 1.
 func rewards_on() -> bool:
 	if run == null or run.tier == null:
 		return false
-	var preset := _drum.preset() if _drum != null else DrumPresets.of(Tuning.f(&"drum/preset", DrumController.TUNING[&"drum/preset"]))
-	return TierRewards.rewards_on(preset)
+	return TierRewards.rewards_on()
 
 
 ## The type of the room in progress in a tier (TierPlan.*; the stairs between the tiers

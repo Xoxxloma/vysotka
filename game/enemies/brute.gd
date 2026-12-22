@@ -220,9 +220,9 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
-	# Rules §8в.13: in the drum's loop it comes armoured - since §8ям.12б only
-	# brute/armored_share of the waves' (an elite always).
-	if Guards.loop_on() and health != null and wears_armor():
+	# Rules §8в.13: it comes armoured - since §8ям.12б only brute/armored_share
+	# of the waves' (an elite always).
+	if health != null and wears_armor():
 		BruteArmor.attach(self)
 
 

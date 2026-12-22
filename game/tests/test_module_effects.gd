@@ -27,15 +27,15 @@ var _hits: Array[HitInfo] = []
 
 
 ## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
-	return OLD_HERO
+	return OLD_HERO.merged(KNOBS)
 
 
 ## The player, a drum controller (the game's: the loop, §8в) and the effects. `started`
 ## false keeps the controller idle.
 func _stage(started: bool = false) -> void:
 	# The loop's numbers laid anew at setup(); the test's own values stand after this.
-	DrumController.numbers_of = -99
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -94,17 +94,12 @@ func _traces() -> int:
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
 	var rules: Dictionary[StringName, float] = {
-		&"mod/wave_radius": 4.5, &"mod/wave_damage": 30.0, &"mod/wave_knockback": 14.0,
 		&"mod/ram_distance": 7.0, &"mod/ram_duration": 0.27, &"mod/ram_width": 1.6,
 		&"mod/ram_damage": 30.0, &"mod/ram_knockback": 10.0,
 		&"mod/uppercut_arc_deg": 120.0, &"mod/uppercut_range": 3.0, &"mod/uppercut_damage": 15.0,
 		&"mod/uppercut_stun": 1.0,
-		&"mod/chain_targets": 4.0, &"mod/chain_damage": 35.0, &"mod/chain_first_range": 7.0,
-		&"mod/chain_jump_range": 5.0, &"mod/chain_stun": 0.3,
-		&"mod/arson_length": 5.0, &"mod/arson_width": 3.0, &"mod/arson_sec": 3.0,
-		&"mod/arson_tick_damage": 3.0, &"mod/arson_tick_sec": 0.25,
+		&"mod/chain_damage": 35.0, &"mod/arson_tick_sec": 0.25,
 		&"mod/stim_heal": 30.0, &"mod/casing_hits": 2.0,
-		&"mod/heartburst_radius": 7.0, &"mod/heartburst_damage": 60.0, &"mod/heartburst_knockback": 16.0,
 		&"mod/rage_sec": 5.0, &"mod/rage_scale": 2.0, &"mod/rage_psychosis": 6.0,
 		&"mod/rewind_sec": 3.0,
 	}

@@ -34,13 +34,11 @@ func cleanup() -> void:
 		if (each[0] as Signal).is_connected(each[1]):
 			(each[0] as Signal).disconnect(each[1])
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 
 
 ## The loop's rewards' drum (the wave in chamber 0) with `ids` put into chambers 1, 2 ...
 ## (EMPTY left empty); in a fight, charged; the wheel `wheel`, its Q `q_click`.
 func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) -> void:
-	LoopDrum.fresh()
 	for pair: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel", wheel], [&"drum/wheel_q_click", q_click]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])

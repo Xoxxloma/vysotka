@@ -26,14 +26,12 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(OVERCLOCK.SOURCE)
 	for source: StringName in [Augments.BREAK_SOURCE, Augments.NOZZLE_SOURCE]:
 		Tuning.remove_modifiers(source)
-	DrumController.numbers_of = -99
 
 
 ## The hero at the origin aiming at -Z; the loop's drum (the wave in chamber 1)
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
 func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	DrumController.numbers_of = -99
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/gain_scale", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", 6.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
@@ -94,7 +92,7 @@ func test_the_numbers_of_the_rules() -> bool:
 
 func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	drum.install(1, &"chain", true)
 	drum.install(2, &"stun")
 	check(drum.is_overclocked_chamber(1) and not drum.is_overclocked_chamber(2), "§8яу.2 installed overclocked or plain")
@@ -114,13 +112,13 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
 	var rng := RandomNumberGenerator.new()
 	drum.hammer = 5
-	var shot := drum.fire_chamber(false, rng, 0.0, true)
+	var shot := drum.fire_chamber(rng)
 	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
 	drum.install(4, &"arson", true)
 	drum.hammer = 4
-	shot = drum.fire_chamber(false, rng, 0.0, true)
+	shot = drum.fire_chamber(rng)
 	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
 	return true
 
@@ -151,7 +149,7 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 		plain.randf()
 	check_eq(with_roll.randf(), plain.randf(), "§8яу.4а a roll a card still: the draw after it the same")
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	var a := RandomNumberGenerator.new()
 	var b := RandomNumberGenerator.new()
 	a.seed = 77

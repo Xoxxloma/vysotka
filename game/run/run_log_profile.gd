@@ -67,7 +67,7 @@ const SCALES: Dictionary = {
 ## stream: their base is no fist's.
 const FIST_TAGS: Array[StringName] = [&"", &"punch", &"finisher", &"dash_strike", &"strike"]
 ## Each blow's base damage by its tag (E1's "base"); the series' punch otherwise.
-const BASE_BY_TAG: Dictionary = {&"finisher": &"fists/finisher_damage", &"strike": &"strike/damage", &"dash_strike": &"player/dash_strike_damage"}
+const BASE_BY_TAG: Dictionary = {&"finisher": &"fists/finisher_damage", &"strike": &"strike/solo_damage", &"dash_strike": &"player/dash_strike_damage"}
 ## An attempt (R5, E9): the enemy's State as it enters it -> its attack's word (the
 ## second half of RunLog.attack_of's "<role>_<attack>": the jumper's landing is its
 ## hit's kind, "area"); "" none.

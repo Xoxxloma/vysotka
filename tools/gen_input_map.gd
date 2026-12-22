@@ -12,13 +12,14 @@ const ACTIONS: PackedStringArray = [
 	"move_left", "move_right", "move_up", "move_down",
 	"aim_left", "aim_right", "aim_up", "aim_down",
 	"punch", "grab", "dash", "drum_fire", "drum_click", "drum_spin", "interact",
-	"pause", "confirm", "debug_toggle", "session_drum", "session_mode", "session_peek",
+	"pause", "confirm", "debug_toggle",
 	"quit_game", "toggle_fullscreen",
 ]
 
 # Actions of the game before the drum-and-brawl prototype: removed from the file.
 const RETIRED: PackedStringArray = [
 	"melee", "shoot", "restart", "new_run", "choose_1", "choose_2", "choose_3", "show_plan",
+	"session_drum", "session_mode", "session_peek",
 ]
 
 const KEYS: Dictionary[String, Array] = {
@@ -34,11 +35,8 @@ const KEYS: Dictionary[String, Array] = {
 	"pause": [KEY_ESCAPE],
 	"confirm": [KEY_ENTER, KEY_KP_ENTER],
 	"debug_toggle": [KEY_F1],
-	"session_drum": [KEY_F2],
-	"session_mode": [KEY_F3],
-	"session_peek": [KEY_F4],
 	# Only the pause menu listens to it, and it only asks whether to leave. Not Q:
-	# in the revolver mode Q is a drum key, pressed in a hurry.
+	# Q is a drum key, pressed in a hurry.
 	"quit_game": [KEY_BACKSPACE],
 	"toggle_fullscreen": [KEY_F11],
 }

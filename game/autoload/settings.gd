@@ -95,14 +95,14 @@ const REFUSED_KEYS: Array[Key] = [
 ]
 ## The host's actions: their keys are never given to the player's.
 const RESERVED: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"toggle_fullscreen",
+	&"debug_toggle", &"range_toggle", &"toggle_fullscreen",
 ]
 ## The player's actions that are not rebound and whose keys no rebound one takes (§8ящ.2,
 ## task 66: the shot's F and RB - the strike given RB would fire and strike at once).
 const FIXED: Array[StringName] = [&"drum_fire"]
 ## The host's actions the slice build has no keys for (§8н.15б).
 const SLICE_STRIPPED: Array[StringName] = [
-	&"debug_toggle", &"session_drum", &"session_mode", &"session_peek", &"range_toggle", &"quit_game",
+	&"debug_toggle", &"range_toggle", &"quit_game",
 ]
 ## The names hint() puts into "{name}": each the action of the same name, but
 ## "move" and "aim" (the four keys or the stick as one).

@@ -34,7 +34,6 @@ func cleanup() -> void:
 	if Events.guard_broken.is_connected(_on_broken):
 		Events.guard_broken.disconnect(_on_broken)
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 
 
 ## The hero at the origin aiming at -Z, the loop's drum charged in a fight (the
@@ -42,7 +41,6 @@ func cleanup() -> void:
 func _stage() -> void:
 	Input.action_release(&"grab")
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
@@ -132,7 +130,7 @@ func test_f_fires_and_q_as_ever() -> bool:
 	_stage()
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
-	var hammer := _controller.drum.module_at(_controller.drum.shot_chamber(true))
+	var hammer := _controller.drum.module_at(_controller.drum.shot_chamber())
 	check(_controller.fire(), "§8ящ F fires in the loop")
 	check_eq(_fired.size(), 1, "one shot")
 	if _fired.size() == 1:
@@ -228,10 +226,10 @@ func test_it_breaks_the_guards() -> bool:
 func test_the_hints_name_f() -> bool:
 	_stage()
 	await physics_frames(1)
-	var loop := GameHud.controls_text(true, false, false, true, true)
+	var loop := GameHud.controls_text(true)
 	check(loop.contains(Settings.hint("{drum_fire} — выстрел", false)), "§8ящ the line names F: %s" % loop)
-	check(GameHud.controls_text(true, false).contains("ПКМ — сильный удар") and not GameHud.controls_text(true, false).contains("ПКМ — сильный удар / выстрел"), "§8ящ RMB: no shot on it")
-	check(PauseOverlay.controls_text(true, false).contains(Settings.hint("{drum_fire} — выстрел", false)), "the pause names F")
+	check(GameHud.controls_text(true).contains("ПКМ — сильный удар") and not GameHud.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "§8ящ RMB: no shot on it")
+	check(PauseOverlay.controls_text(true).contains(Settings.hint("{drum_fire} — выстрел", false)), "the pause names F")
 	check(Strings.of(&"HELP_DRUM_TEXT").contains("{drum_fire} стреляет") and Strings.of(&"HELP_DRUM_TEXT").contains("не стреляет"), "the drum's help: F shoots, the strike does not")
 	check(Strings.of(&"FIRST_DRUM_FULL").contains("{drum_fire}"), "the first hint of a full drum names F")
 	check(Strings.of(&"FIRST_AIM_CHAMBER").contains("{drum_fire}") and not Strings.of(&"FIRST_AIM_CHAMBER").contains("{grab}"), "an aim chamber: F at the cursor, no aim on RMB")

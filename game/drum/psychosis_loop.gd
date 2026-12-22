@@ -203,7 +203,7 @@ func _process(delta: float) -> void:
 
 ## The loop's psychosis is on: the loop's drum, started.
 func is_on() -> bool:
-	return is_instance_valid(_controller) and _controller.is_loop() and _controller.psychosis_shown()
+	return is_instance_valid(_controller) and _controller.is_enabled() and _controller.psychosis_shown()
 
 
 func tune(key: StringName) -> float:
@@ -390,7 +390,7 @@ func is_tear_framed() -> bool:
 
 func _on_started() -> void:
 	# The phantoms of a run come by its seed (the drum's generator, in the loop only).
-	if is_instance_valid(_controller) and _controller.is_loop():
+	if is_instance_valid(_controller) and _controller.is_enabled():
 		_rng.seed = _controller.loop_seed()
 	_breakdowns = 0
 	_phantom_waves = 0

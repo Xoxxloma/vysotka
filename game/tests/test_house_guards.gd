@@ -19,6 +19,13 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 }
 
+
+## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
+func pinned() -> Dictionary:
+	return KNOBS
+
+
+
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects

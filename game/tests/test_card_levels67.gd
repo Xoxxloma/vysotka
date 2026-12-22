@@ -136,7 +136,6 @@ func test_the_caps_hold() -> bool:
 	Upgrades.clear()
 	# The psychosis' caps: the cards at 3, 60 over the floor (PsychEffects' live numbers).
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
@@ -156,7 +155,6 @@ func test_the_caps_hold() -> bool:
 	check_near(now[0], 0.6, "«Без тормозов» ур. 3 at 60: +120 % held at psy/fists_max +60 %", 0.001)
 	check_near(now[6], 0.6, "81.3 «Препарат Н-7» ур. 3 at 60: +240 % held at psy/held_max +60 %", 0.001)
 	check_near(now[2], 1.5, "«Амплитуда» ур. 3 at 60: held at psy/reach_max +50 %", 0.001)
-	LoopDrum.fresh()
 	return true
 
 

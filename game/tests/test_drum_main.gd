@@ -20,8 +20,9 @@ var _denied: int = 0
 
 
 ## Task 32 (T1): the casing's numbers are of a hero of 100 (the code's 120 now).
+## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
-	return OLD_HERO
+	return OLD_HERO.merged(KNOBS)
 
 
 func _reset_knobs() -> void:
@@ -52,7 +53,6 @@ func _on_denied() -> void:
 
 
 func _main(run_seed: int) -> Node:
-	LoopDrum.fresh()
 	_reset_knobs()
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", run_seed)

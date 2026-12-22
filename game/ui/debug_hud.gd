@@ -2,11 +2,10 @@
 ## plus a status line with fps and player hp.
 ##
 ## For the playtest host (rules, sections 9 and 12.6): the session line on top
-## (label · session · time since the session began, RunOverlay.session_text()),
-## the label of the player (it goes into the run log and is kept between
-## launches), four session buttons that set the drum knobs and start a new run,
-## "Сохранить" (the changed values go to tuning.cfg, the session knobs never) and
-## "Сбросить" (defaults except the session, the file removed, a new run).
+## (label · time since the game began, RunOverlay.session_text()), the label of the
+## player (it goes into the run log and is kept between launches), "Сохранить" (the
+## changed values go to tuning.cfg) and "Сбросить" (the defaults, the file removed,
+## a new run).
 ## The fps / hp line shows only with the panel open: the player sees nothing.
 ##
 ## The knobs (autonomous run 1, item 1): on top «ГЛАВНОЕ», the ones a host turns
@@ -38,13 +37,6 @@ const NOTE_SAVED := "сохранено: %s"
 const NOTE_NOT_SAVED := "не сохранено: %s"
 const NOTE_NO_FILE := "файл настроек не задан"
 const NOTE_RESET := "значения по умолчанию, файл настроек удалён, новый забег"
-## The session buttons, in the order of the rules: preset of RunOverlay -> caption.
-const SESSION_BUTTONS: Dictionary[StringName, String] = {
-	RunOverlay.SESSION_NO_DRUM: "Без барабана",
-	RunOverlay.SESSION_ROULETTE: "Рулетка",
-	RunOverlay.SESSION_REVOLVER: "Наган",
-	RunOverlay.SESSION_REVOLVER_PEEK: "Наган + подсматривание",
-}
 
 const MAIN_TITLE := "ГЛАВНОЕ"
 const ALL_TITLE := "Все ручки (%d)"
@@ -101,9 +93,7 @@ const MAIN_KEYS: Array = [
 		[&"player/dash_cooldown", "перезарядка рывка"],
 	]],
 	["Барабан", [
-		[&"drum/preset", "пресет"], [&"drum/cooldown", "перезарядка"], [&"drum/empty_mode", "пустая камора"],
-		[&"drum/skip_lock", "пропуск: пауза героя"], [&"drum/spin_cooldown", "прокрутка: перезарядка"],
-		[&"drum/peek", "подсматривание"], [&"drum/misfire_per_strong", "осечка за сильный модуль"],
+		[&"drum/cooldown", "перезарядка"], [&"drum/skip_lock", "Q: пауза героя"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
 		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],
@@ -259,8 +249,6 @@ var _player_health: Health
 var quits_game: bool = true
 var _label_field: LineEdit
 var _note: Label
-var _session_buttons: Dictionary[StringName, Button] = {}
-var _preset_buttons: Dictionary[int, Button] = {}
 var _session_line: Label
 ## The tree was paused by the label field taking the keyboard.
 var _paused_for_label: bool = false
@@ -283,7 +271,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	# A session button reloads the scene while the label is being typed.
+	# A restart button reloads the scene while the label is being typed.
 	if _paused_for_label:
 		_paused_for_label = false
 		get_tree().paused = false
@@ -400,11 +388,6 @@ func _on_label_submitted(_text: String) -> void:
 	_label_field.release_focus()
 
 
-## The button of a session preset (RunOverlay.SESSION_*).
-func get_session_button(preset: StringName) -> Button:
-	return _session_buttons.get(preset)
-
-
 ## Task 36.1а: «мета 0 / 50 / 100 %» and «вернуть свою» (F1 «Мета»), [text, action] each.
 func _meta_preset_actions() -> Array:
 	var out: Array = []
@@ -464,11 +447,6 @@ func quit_game() -> void:
 		get_tree().quit()
 
 
-## Sets the drum knobs of `preset` and starts a new run: RunOverlay does both.
-func start_session(preset: StringName) -> void:
-	get_tree().call_group(RunOverlay.GROUP, &"apply_session", preset)
-
-
 ## Rules §8г.10: DashCheck.COUNT random dashes in the hero's room with a crowd;
 ## the note shows how far it went, then the report. Returns the report
 ## ({"dashes", "stuck", ...}, empty when it could not run).
@@ -493,23 +471,12 @@ func is_dash_check_running() -> bool:
 	return _dash_check != null
 
 
-## The button of a drum preset (rules §3а, DrumPresets).
-func get_preset_button(preset: int) -> Button:
-	return _preset_buttons.get(preset)
-
-
-## Sets the drum preset and starts a new run: RunOverlay does both.
-func start_preset(preset: int) -> void:
-	get_tree().call_group(RunOverlay.GROUP, &"apply_preset", preset)
-
-
-## Writes the values that differ from their defaults to the settings file. The
-## session knobs are left out: a session is chosen by its button, not by the file.
+## Writes the values that differ from their defaults to the settings file.
 func save_settings() -> Error:
 	if Tuning.config_path.is_empty():
 		_note.text = NOTE_NO_FILE
 		return ERR_UNCONFIGURED
-	var error := Tuning.save_config("", RunOverlay.SESSION_KEYS)
+	var error := Tuning.save_config()
 	if error == OK:
 		_note.text = NOTE_SAVED % Tuning.config_path
 	else:
@@ -517,11 +484,10 @@ func save_settings() -> Error:
 	return error
 
 
-## Every value back to its default except the session knobs; the settings file
-## is removed and a new run of the same session begins (a run must not mix two
-## sets of numbers).
+## Every value back to its default; the settings file is removed and a new run
+## begins (a run must not mix two sets of numbers).
 func reset_settings() -> void:
-	Tuning.reset_config("", RunOverlay.SESSION_KEYS)
+	Tuning.reset_config()
 	_note.text = NOTE_RESET
 	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
 
@@ -615,15 +581,10 @@ func load_preset(preset_name: String) -> int:
 	if not FileAccess.file_exists(path):
 		_note.text = NOTE_PRESET_MISSING % preset_name
 		return -1
-	var drum_preset := Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])
 	Tuning.reset_all()
 	var taken := Tuning.load_config(path)
-	# Its numbers are the host's: the drum preset in it puts none of its own over them.
-	DrumController.numbers_of = DrumPresets.of(Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY]))
 	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
-	# A new drum preset has started its new run already (RunOverlay): one run, not two.
-	if is_equal_approx(drum_preset, Tuning.base(RunOverlay.PRESET_KEY, DrumController.TUNING[RunOverlay.PRESET_KEY])):
-		get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
 	return taken
 
 
@@ -727,32 +688,6 @@ func _build_ui() -> void:
 		host_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		host_button.pressed.connect(each[2])
 		host.add_child(host_button)
-
-	# Rules §3а: the drum presets in place of the sessions; the old sessions below them.
-	var presets := GridContainer.new()
-	presets.name = "DrumPresets"
-	presets.columns = 2
-	column.add_child(presets)
-	for preset in range(DrumPresets.FIRST, DrumPresets.LAST + 1):
-		var button := _plain_button(DrumPresets.title(preset))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(start_preset.bind(preset))
-		presets.add_child(button)
-		_preset_buttons[preset] = button
-	var old := Label.new()
-	old.text = "барабан как раньше:"
-	old.modulate = Color(1.0, 1.0, 1.0, 0.6)
-	column.add_child(old)
-	var sessions := GridContainer.new()
-	sessions.name = "Sessions"
-	sessions.columns = 2
-	column.add_child(sessions)
-	for preset: StringName in SESSION_BUTTONS:
-		var session := _plain_button(SESSION_BUTTONS[preset])
-		session.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		session.pressed.connect(start_session.bind(preset))
-		sessions.add_child(session)
-		_session_buttons[preset] = session
 
 	var buttons := HBoxContainer.new()
 	buttons.name = "Settings"

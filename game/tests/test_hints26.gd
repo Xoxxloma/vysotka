@@ -18,7 +18,6 @@ var _director: RunDirector
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	LoopDrum.fresh()
 	Settings.set_hints(true)
 	super()
 
@@ -97,7 +96,6 @@ func test_every_hint_has_its_words() -> bool:
 ## A fight with the loop's drum (as test_ampoule stages it) and a director in it.
 func _fight() -> FirstHints:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"psychosis/start_accumulated", 0.0], 
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
@@ -138,7 +136,7 @@ func test_the_fight_meets_all_six() -> bool:
 	var hints := _fight()
 	# Out of a fight (the loop's drum may start charged): nothing.
 	_director.set(&"state", RunDirector.State.IDLE)
-	_controller.cut_cooldown(999.0, 0.0)
+	_controller.cut_cooldown(999.0)
 	check(_controller.is_ready(), "control: charged")
 	await seconds(0.5)
 	check(not MetaStore.hint_seen(FirstHints.DRUM_FULL), "no fight: no hint")

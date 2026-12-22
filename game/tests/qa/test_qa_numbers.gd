@@ -33,10 +33,6 @@ const GONE_50: Array[StringName] = [
 	&"glitch/enrage_recovery",
 	&"drum/q_cost_mode", &"drum/q_recharge", &"drum/passive_skip_cost", &"drum/q_step_scale", &"belt/psychosis",
 ]
-## The loop (§8в, the game's drum) lays its own numbers on these as a run begins: the start is the loop's,
-## the knob's default the Numbers table's. §8в.5: the base recharge 6 s; the spin (R, §9) has no part in it.
-const LOOP_START: Dictionary[StringName, float] = {&"drum/cooldown": 6.0}
-const LOOP_LAYS: Array[StringName] = [&"drum/cooldown", &"drum/spin_cooldown", &"loot/module_chance"]
 ## Slice C's (the ampoule): PENDING till the code knows them.
 const LATER_22: Array[StringName] = [&"psychosis/ampoule_floor", &"psychosis/ampoule_sec"]
 
@@ -62,10 +58,7 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 			continue
 		var wanted: float = rules[key]
 		check_near(Tuning.default_of(key), wanted, "Numbers: the default of `%s`" % key, 0.0001)
-		if LOOP_START.has(key):
-			check_near(Tuning.base(key, 0.0), LOOP_START[key], "§8в: the loop's `%s` at the start" % key, 0.0001)
-		elif not LOOP_LAYS.has(key):
-			check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
+		check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
 	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.9, by the tables their knobs come from.
 	var boss: Dictionary = (load("res://enemies/boss.gd") as GDScript).get_script_constant_map().get("TUNING", {})
 	check_near(float(boss.get(&"boss/hp", -1.0)), 2700.0, "§8яу.11 boss/hp 2700", 0.0001)

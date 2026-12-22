@@ -177,8 +177,7 @@ func event_rows() -> Array[Dictionary]:
 			# The choice as many as it really is («Выбор из четырёх», §8у.13).
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp")), Upgrades.choice_size()]))
 		ResidentEvents.STOREKEEPER:
-			# Task 30.1 (QA): the old drum (drum/preset -1, F1 only) has no chamber to exchange (Drum.can_exchange).
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty() and d._drum.drum.is_preset_drum()))
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty()))
 		ResidentEvents.FOREMAN:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
 		ResidentEvents.STRAY_THING:

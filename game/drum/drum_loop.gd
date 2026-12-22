@@ -155,9 +155,9 @@ func _process(delta: float) -> void:
 		_to_hands()
 	_show(glow_of(_controller), glow_color(_controller))
 	# §8яд: what fires next over his head, once the drum is the loop's.
-	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_loop():
+	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_enabled():
 		_mark = ChamberMark.attach(_controller, _player)
-	if _desync_look == null and is_instance_valid(_controller) and _controller.is_loop():
+	if _desync_look == null and is_instance_valid(_controller) and _controller.is_enabled():
 		_desync_look = DESYNC_LOOK.attach(self, _controller)
 
 
@@ -240,7 +240,7 @@ func _show(glow: Glow, color: Color) -> void:
 
 ## Rules §8в.16г: the drum charged - the fists' halo flares with the sound of «барабан готов».
 func _on_drum_ready() -> void:
-	if is_instance_valid(_controller) and _controller.is_loop():
+	if is_instance_valid(_controller) and _controller.is_enabled():
 		_flare_left = FLARE_SEC
 
 

@@ -1,6 +1,6 @@
-## The drum's fire (rules §8б, §8яб.4; task 46 T4 - out of module_effects.gd): the arson's
-## strip before the hero and the canister's pool - zones that burn who stands in them
-## each tick - and the afterburn they leave on an enemy. ModuleEffects holds it (_fire).
+## The drum's fire (rules §8б, §8яб.4; task 46 T4 - out of module_effects.gd): the
+## canister's pool - a zone that burns who stands in it each tick - and the afterburn it
+## leaves on an enemy. ModuleEffects holds it (_fire).
 ## No class_name: preload("res://drum/module_fire.gd").
 extends RefCounted
 
@@ -66,55 +66,6 @@ func _pool(at: Vector3) -> void:
 	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, ModuleEffects.TRACE_HEIGHT, 0.0))
 	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_zones.append(zone)
-	_burn_due(zone)
-
-
-## A strip of fire before the player that burns enemies standing on it.
-func _arson() -> void:
-	_arson_zone(
-		fx._tune(&"mod/arson_length"), fx._tune(&"mod/arson_width"), fx._tune(&"mod/arson_sec"),
-		fx._tune(&"mod/arson_tick_damage"), fx._tune(&"mod/arson_tick_sec"), 0.0, 0.0
-	)
-
-
-## The arson with its numbers; with `afterburn_sec` one burnt by it burns on
-## `afterburn_dps` after he leaves the strip (rules §3а).
-func _arson_zone(length: float, width: float, life: float, tick_damage: float, tick_sec: float,
-		afterburn_dps: float, afterburn_sec: float) -> void:
-	var zone := ModuleEffects.FireZone.new()
-	zone.name = "FireZone"
-	zone.origin = ModuleEffects._flat(fx._player.global_position)
-	zone.direction = fx._aim()
-	zone.length = length
-	zone.width = width
-	zone.life = life
-	zone.tick_sec = maxf(tick_sec, 0.01)
-	# §8щ.3: a stronger shot's fire burns stronger (its ticks come after the cast).
-	zone.tick_damage = tick_damage * fx._cast_scale
-	zone.afterburn_dps = afterburn_dps * fx._cast_scale
-	zone.afterburn_sec = afterburn_sec
-	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var box := BoxMesh.new()
-	box.size = Vector3(zone.width, 0.04, zone.length)
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(Palette.ORANGE, ModuleEffects.ZONE_ALPHA)
-	zone.material = material
-	var floor_mark := MeshInstance3D.new()
-	floor_mark.name = "Floor"
-	floor_mark.mesh = box
-	floor_mark.material_override = material
-	floor_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor_mark.position = Vector3(0.0, 0.0, -zone.length * 0.5)
-	zone.add_child(floor_mark)
-	fx.add_child(zone)
-	zone.global_transform = Transform3D(
-		Basis.looking_at(zone.direction, Vector3.UP), zone.origin + Vector3(0.0, ModuleEffects.TRACE_HEIGHT, 0.0)
-	)
-	_zones.append(zone)
-	Events.sfx_loop.emit(&"arson_fire", zone, true)  # Task 47.7b, No. 31: it burns (gone with it).
-	# The first tick lands with the cast.
 	_burn_due(zone)
 
 

@@ -341,7 +341,7 @@ func test_reorder_in_a_rest() -> bool:
 	check_eq(model.module_at(hammer), held[loaded], "§8м.3 the two swapped: «%s» under the hammer now" % held[loaded])
 	check_eq(model.module_at(loaded), held[hammer], "§8м.3 and «%s» in chamber %d" % [held[hammer], loaded + 1])
 	check_eq(model.hammer, hammer, "§8м.3 the hammer in its place")
-	check_eq(model.shot_chamber(true), hammer, "§8м.3 what came under it fires next")
+	check_eq(model.shot_chamber(), hammer, "§8м.3 what came under it fires next")
 	var swaps := _events("reorder")
 	check(not swaps.is_empty(), "§8м.3 the swap in the record")
 	if not swaps.is_empty():

@@ -302,11 +302,6 @@ func break_left() -> int:
 	return _break_left
 
 
-## «Пятилетка»: the seconds this deed of the hero's may still cut off the drum.
-func five_year_left() -> float:
-	return _five_year_left
-
-
 func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
@@ -613,14 +608,14 @@ func _new_deed() -> void:
 
 
 ## «Пятилетка»: an enemy he sent into a wall or another enemy - the drum's recharge cut,
-## within this deed's seconds (the drum's floor as «Рекуператор»'s).
+## within this deed's seconds.
 func _on_wall_slammed(_enemy: Node3D, hit: HitInfo) -> void:
 	if not has(FIVE_YEAR) or hit == null or hit.source != _player or _player == null or not is_instance_valid(_controller):
 		return
 	var seconds := minf(tune(&"aug/five_year/cut"), _five_year_left)
 	if seconds <= 0.0:
 		return
-	var cut := _controller.cut_cooldown(seconds, TierRewards.drum_floor())
+	var cut := _controller.cut_cooldown(seconds)
 	_five_year_left = maxf(_five_year_left - cut, 0.0)
 	if cut > 0.0:
 		Events.sfx.emit(&"five_year_stack", Vector3.INF)  # Task 47.7b, No. 39: its click.

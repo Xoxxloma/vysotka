@@ -135,7 +135,7 @@ func test_no_firing_chamber_fires_in_turn() -> bool:
 	rng.seed = 38022
 	for hammer in drum.chamber_count():
 		drum.hammer = hammer
-		var in_turn := drum.shot_chamber(true)
+		var in_turn := drum.shot_chamber()
 		var off := 0
 		for i in 50:
 			if ROULETTE.draw_chamber(drum, rng) != in_turn:
@@ -151,7 +151,7 @@ func test_no_firing_chamber_fires_in_turn() -> bool:
 func test_its_shots_never_on_a_passive() -> bool:
 	await _fight()
 	var controller := _controller()
-	check(controller.combat_active and controller.is_loop(), "control: the loop's drum in the fight")
+	check(controller.combat_active and controller.is_enabled(), "control: the loop's drum in the fight")
 	var decree := _director.start_decree(Decree.ROULETTE)
 	check(decree != null and decree.is_begun(), "control: started")
 	await physics_frames(2)
@@ -182,7 +182,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 		if result.is_empty():
 			continue
 		fired.append(int(result["chamber"]))
-		in_turn.append(int(twin.fire_chamber(false, rng, 0.0, true)["chamber"]))
+		in_turn.append(int(twin.fire_chamber(rng)["chamber"]))
 	check(fired.size() >= 5, "control: the shots fired (%d)" % fired.size())
 	check_eq(fired, in_turn, "38.2 no firing chamber: the shots in turn")
 	_director.call(&"_end_decree")
@@ -193,8 +193,8 @@ func test_in_its_room() -> bool:
 	await _fight()
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
 	var controller := _controller()
-	check(controller.combat_active and controller.is_loop(), "control: the loop's drum in the fight")
-	var keys: Array[StringName] = [&"drum/cooldown", &"fists/damage", &"fists/finisher_damage", &"strike/damage", &"player/dash_strike_damage", &"fists/damage_scale"]
+	check(controller.combat_active and controller.is_enabled(), "control: the loop's drum in the fight")
+	var keys: Array[StringName] = [&"drum/cooldown", &"fists/damage", &"fists/finisher_damage", &"player/dash_strike_damage", &"fists/damage_scale"]
 	var before := {}
 	for key in keys:
 		before[key] = Tuning.f(key, 0.0)
@@ -202,7 +202,7 @@ func test_in_its_room() -> bool:
 	check(decree != null and decree.is_begun(), "control: started")
 	await physics_frames(2)
 	check_near(Tuning.f(&"drum/cooldown", 0.0), float(before[&"drum/cooldown"]) * 0.5, "§8ям.10 the recharge in half the time", 0.001)
-	for key: StringName in [&"fists/damage", &"fists/finisher_damage", &"strike/damage"]:
+	for key: StringName in [&"fists/damage", &"fists/finisher_damage"]:
 		check_near(Tuning.f(key, 0.0), float(before[key]) * 0.5, "§8ям.10 %s half" % key, 0.001)
 	for key: StringName in [&"player/dash_strike_damage", &"fists/damage_scale"]:
 		check_near(Tuning.f(key, 0.0), float(before[key]), "§8ям.10 %s as ever (the dash's strike)" % key, 0.001)

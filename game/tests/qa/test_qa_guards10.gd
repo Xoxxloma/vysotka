@@ -152,7 +152,7 @@ func _to_module(module: StringName) -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	await physics_frames(1)
-	return drum.drum.module_at(drum.drum.shot_chamber(true)) == module
+	return drum.drum.module_at(drum.drum.shot_chamber()) == module
 
 
 ## The drum out of charge with no shot (Q's step is gone, §8яу.14: its shot would break the armour):

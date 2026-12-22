@@ -151,7 +151,6 @@ func test_the_effects_of_8m() -> bool:
 	check_near(Tuning.f(&"fists/interval", interval), interval / 1.18 / 1.2, "times «Палов»'s knob")
 	check_near(Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"]), 0.7, "65 «Пневмоудар» 2: the strike's pause 1 → 0.7")
 	check_near(Tuning.f(&"strike/solo_damage", Strike.TUNING[&"strike/solo_damage"]), 36.0, "65 its damage +20 %: 30 → 36")
-	check_near(Tuning.f(&"strike/uncharged_cooldown", Strike.TUNING[&"strike/uncharged_cooldown"]), 1.2, "65 the strike outside the loop as it was")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 110.0), 180.0, "«Серия»: the third punch 180°")
 	check_near(Tuning.f(&"fists/arc_deg", 110.0), 110.0, "the others 110°")
 	var factors := MetaPerks.fists_factors()

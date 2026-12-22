@@ -286,7 +286,7 @@ func test_the_armour_s_cells_and_the_shield_s_mark() -> bool:
 	await _press_on(brute, &"punch", 0.9)
 	check_eq(int(bar.shown()["cells_lit"]), ARMOR_CELLS - 1, "§10 a punch counted: one cell out")
 	await _charge()
-	check_eq(drum.drum.module_at(drum.drum.shot_chamber(true)), &"wave", "control: «Импульс» under the hammer, charged")
+	check_eq(drum.drum.module_at(drum.drum.shot_chamber()), &"wave", "control: «Импульс» under the hammer, charged")
 	await _press_on(brute, &"grab", 0.8)
 	check(not bool(_armor_intact(brute)), "control: the shot broke the armour")
 	check_eq(int(bar.shown()["cells_lit"]), 0, "§10 a shot: all cells out at once")

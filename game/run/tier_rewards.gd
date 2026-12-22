@@ -89,14 +89,10 @@ static func register() -> void:
 		tuned(key)
 
 
-## True when the rewards of rules §8б hold for a run of the drum preset `preset`
-## (DrumPresets): `run/rewards` 1, the tier (`run/structure` 1, R-39) and a
-## preset that takes them (DrumPresets.takes_rewards: «Шаг 3», «Наган 4А», «Петля»
-## of §8в) - only there the next chamber is seen and there are seven. False: §8а
-## as it was (the two levels of §8 have neither).
-static func rewards_on(preset: int) -> bool:
-	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1 \
-			and DrumPresets.takes_rewards(preset)
+## True when the rewards of rules §8б hold for a run: `run/rewards` 1 and the tier
+## (`run/structure` 1, R-39). False: §8а as it was (the two levels of §8 have none).
+static func rewards_on() -> bool:
+	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1
 
 
 ## Rules §8б.17: the scrap of a cleared room of `type`; 0 for a rest and the boss.

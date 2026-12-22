@@ -29,7 +29,6 @@ func cleanup() -> void:
 	for key: StringName in _bases:
 		Tuning.set_value(key, float(_bases[key]))
 	_bases.clear()
-	LoopDrum.fresh()
 
 
 ## `key`'s base set to `value` for this test (put back after it).
@@ -179,7 +178,6 @@ func test_the_caps_grow_with_the_power() -> bool:
 ## drum/cooldown 6 s; in a fight, charged.
 func _drum() -> DrumController:
 	_set_base(&"drum/enabled", 1.0, DrumController.TUNING[&"drum/enabled"])
-	LoopDrum.fresh()
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -198,12 +196,12 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	var loop := _drum()
 	check(Tuning.has_key(SCALE) and is_equal_approx(Tuning.default_of(SCALE), 0.75), "33.8 %s 0.75 by default, known (F1) from the run's start" % SCALE)
 	Tuning.set_value(SCALE, 0.75)
-	check(loop.is_loop(), "control: the loop")
+	check(loop.is_enabled(), "control: the loop")
 	check_eq(loop.loop_shot()["outcome"], DrumController.LOOP_SHOT, "control: the strike fired the drum")
 	check_near(loop.cooldown_left(), COOLDOWN * 0.75, "33.8 the loop's recharge 6 × 0.75 = 4.5 s", 0.001)
 	# Live: the knob turned in F1 counts from the next recharge.
 	Tuning.set_value(SCALE, 0.5)
-	loop.cut_cooldown(100.0, 0.0)
+	loop.cut_cooldown(100.0)
 	check(loop.cooldown_left() <= 0.0, "control: charged again by the fists")
 	loop.loop_shot()
 	check_near(loop.cooldown_left(), COOLDOWN * 0.5, "33.8 turned to 0.5: the next one 3 s", 0.001)

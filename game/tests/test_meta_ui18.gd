@@ -30,7 +30,7 @@ func _key(code: Key) -> void:
 ## (§8яу.1: six, no cursed one).
 func _drum() -> Drum:
 	var drum := Drum.new()
-	drum.setup_augments(DrumPresets.REWARDS_CHAMBERS)
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	drum.install(1, &"lunge")
 	drum.install(3, &"stun")
 	return drum

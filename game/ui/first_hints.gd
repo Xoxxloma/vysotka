@@ -196,7 +196,7 @@ func words_of(id: StringName) -> String:
 ## with `drum/wheel_q_click`; GameHud.loop_hint_key's choice).
 static func text_key(id: StringName) -> StringName:
 	var hint := GameHud.loop_hint_key()
-	if hint != GameHud.HINT_LOOP and Guards.loop_on():
+	if hint != GameHud.HINT_LOOP:
 		if id == DRUM_FULL:
 			return &"FIRST_DRUM_FULL_WHEEL_Q" if hint == GameHud.HINT_LOOP_WHEEL_Q else &"FIRST_DRUM_FULL_WHEEL"
 		if id == MISFIRE:

@@ -10,55 +10,15 @@
 ## The overlay keeps running while the tree is paused; the HUD inside it stops
 ## with the game.
 ##
-## It also starts the sessions of the playtest host (rules, section 9): F2 the
-## drum on / off, F3 roulette / revolver, F4 peeking, and the four presets the
-## debug HUD asks for through the group GROUP. Each sets the knobs and asks the
-## director for a new run with a new seed; the new run opens with the big
-## caption "СЕССИЯ: НАГАН" for two seconds. session_text() is the line of the
-## host: label, session and how long it has been going.
+## session_text() is the line of the playtest host (rules, section 9): the label
+## and how long the game has been going; the debug HUD asks start_new_run()
+## through the group GROUP.
 class_name RunOverlay
 extends CanvasLayer
 
-## The session is about to change (the knobs are not set yet): the run log
-## closes the run that is going on.
-signal session_switching
-
-## The overlay is in this group: the debug HUD calls apply_session() and
-## start_new_run() through it.
+## The overlay is in this group: the debug HUD calls start_new_run() through it.
 const GROUP := &"run_overlay"
-## Presets of a session: the values of drum/enabled, drum/mode, drum/peek.
-const SESSION_NO_DRUM := &"no_drum"
-const SESSION_ROULETTE := &"roulette"
-const SESSION_REVOLVER := &"revolver"
-const SESSION_REVOLVER_PEEK := &"revolver_peek"
-const SESSIONS: Dictionary[StringName, Array] = {
-	SESSION_NO_DRUM: [0.0, 0.0, 0.0],
-	SESSION_ROULETTE: [1.0, 0.0, 0.0],
-	SESSION_REVOLVER: [1.0, 1.0, 0.0],
-	SESSION_REVOLVER_PEEK: [1.0, 1.0, 1.0],
-}
-const ENABLED_KEY := &"drum/enabled"
-const MODE_KEY := &"drum/mode"
-const PEEK_KEY := &"drum/peek"
-## The drum preset (rules §3а, DrumPresets); -1: the old sessions above.
-const PRESET_KEY := &"drum/preset"
-## The knobs of a session: chosen by a button or a key, never by the settings file.
-const SESSION_KEYS: Array[StringName] = [ENABLED_KEY, MODE_KEY, PEEK_KEY, PRESET_KEY]
-const SESSION_NAMES: Dictionary[StringName, String] = {
-	SESSION_NO_DRUM: "Без барабана",
-	SESSION_ROULETTE: "Рулетка",
-	SESSION_REVOLVER: "Наган",
-	SESSION_REVOLVER_PEEK: "Наган + подсматривание",
-}
-const SESSION_SHORT_NAMES: Dictionary[StringName, String] = {
-	SESSION_NO_DRUM: "Без барабана",
-	SESSION_ROULETTE: "Рулетка",
-	SESSION_REVOLVER: "Наган",
-	SESSION_REVOLVER_PEEK: "Наган + подсм.",
-}
-const SESSION_CAPTION := "СЕССИЯ: %s"
-const SESSION_CAPTION_SEC := 2.0
-const SESSION_LINE := "%s · %s · %s"
+const SESSION_LINE := "%s · %s"
 const NO_LABEL := "без метки"
 ## Frames the end screen ignores gamepad buttons after it opens (about 0.6 s).
 const END_PAD_DELAY_FRAMES := 36
@@ -86,13 +46,7 @@ const REORDER_HINT := &"HINT_REST_REORDER"
 const REST_BOTH_HINT := &"HINT_REST_BOTH"
 const REST_HINT_BOTTOM := 130.0
 
-## The caption of a session switch for the run that the switch starts: the
-## scene is reloaded in between. Empty when there is none.
-static var pending_session_caption: String = ""
-## The session knobs are being set by a button: their changes are no switch of their own.
-var _setting_session: bool = false
-## Engine milliseconds when the session began: the last switch, or the start
-## of the game.
+## Engine milliseconds when the host's session began: the start of the game.
 static var session_started_msec: int = 0
 
 var hud: GameHud
@@ -166,7 +120,6 @@ func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Tuning.f(DEATH_DELAY_KEY, DEATH_DELAY)
-	Tuning.value_changed.connect(_on_tuning_changed)
 	var cursed := CursedFlash.new()
 	cursed.name = "CursedFlash"
 	add_child(cursed)
@@ -246,9 +199,6 @@ func _ready() -> void:
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.module_picked.connect(_on_module_picked)
 	add_to_group(GROUP)
-	if not pending_session_caption.is_empty():
-		hud.shot_caption.show_caption(pending_session_caption, &"info", SESSION_CAPTION_SEC)
-		pending_session_caption = ""
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -344,116 +294,18 @@ func _process(_delta: float) -> void:
 		hud.set_grab_readiness(_grab.readiness(), shown)
 
 
-## Sets the three session knobs and starts a new run with a new seed. `preset`
-## is one of the SESSION_* names. False for an unknown one.
-func apply_session(preset: StringName) -> bool:
-	if not SESSIONS.has(preset):
-		push_error("RunOverlay: no session preset `%s`" % preset)
-		return false
-	var values: Array = SESSIONS[preset]
-	session_switching.emit()
-	_setting_session = true
-	Tuning.set_value(ENABLED_KEY, values[0])
-	Tuning.set_value(MODE_KEY, values[1])
-	Tuning.set_value(PEEK_KEY, values[2])
-	# The old sessions are the drum as it was.
-	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
-	_setting_session = false
-	_session_switched()
-	return true
-
-
-## Rules §3а: the drum preset `preset` (DrumPresets) and a new run with a new seed.
-func apply_preset(preset: int) -> bool:
-	if preset < DrumPresets.FIRST or preset > DrumPresets.LAST:
-		push_error("RunOverlay: no drum preset %d" % preset)
-		return false
-	session_switching.emit()
-	_setting_session = true
-	Tuning.set_value(ENABLED_KEY, 1.0)
-	Tuning.set_value(PRESET_KEY, float(preset))
-	_setting_session = false
-	_session_switched()
-	return true
-
-
-## Flips one of the session knobs (0 <-> 1) and starts a new run with a new seed.
-func toggle_session_knob(key: StringName) -> void:
-	var on := Tuning.base(key, DrumController.TUNING[key]) > 0.5
-	session_switching.emit()
-	_setting_session = true
-	Tuning.set_value(key, 0.0 if on else 1.0)
-	Tuning.set_value(PRESET_KEY, float(DrumPresets.LEGACY))
-	_setting_session = false
-	_session_switched()
-
-
 ## A new run with a new seed in the same session ("Сбросить" of the debug HUD).
 func start_new_run() -> void:
 	if _director != null:
 		_director.request_restart(true)
 
 
-## The session the knobs make now: one of the SESSION_* names. Peeking means
-## nothing in the roulette, so roulette with peeking is the roulette.
-static func current_session() -> StringName:
-	if Tuning.base(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) < 0.5:
-		return SESSION_NO_DRUM
-	if Tuning.base(MODE_KEY, DrumController.TUNING[MODE_KEY]) < 0.5:
-		return SESSION_ROULETTE
-	if Tuning.base(PEEK_KEY, DrumController.TUNING[PEEK_KEY]) > 0.5:
-		return SESSION_REVOLVER_PEEK
-	return SESSION_REVOLVER
-
-
-## The name of the session now: the drum preset ("Шаг 1"), or for the drum as it
-## was "Наган + подсматривание", short "Наган + подсм.".
-static func session_name(short: bool = false) -> String:
-	var preset := DrumPresets.of(Tuning.base(PRESET_KEY, DrumController.TUNING[PRESET_KEY]))
-	if preset != DrumPresets.LEGACY:
-		return DrumPresets.title(preset)
-	return (SESSION_SHORT_NAMES if short else SESSION_NAMES)[current_session()]
-
-
-## The line of the playtest host: "P3-1203 · Наган + подсм. · 12:31", the time
-## being wall-clock time since the session began (the last switch, or the start
-## of the game).
+## The line of the playtest host: "P3-1203 · 12:31", the time being wall-clock time
+## since the session began (the start of the game).
 static func session_text() -> String:
 	var label := RunLog.player_label if not RunLog.player_label.is_empty() else NO_LABEL
 	var seconds := (Time.get_ticks_msec() - session_started_msec) / 1000.0
-	return SESSION_LINE % [label, session_name(true), UiStyle.clock_text(seconds)]
-
-
-## The knobs are set: the session clock starts over, the next run opens with
-## the caption of the session.
-func _session_switched() -> void:
-	session_started_msec = Time.get_ticks_msec()
-	var caption := SESSION_CAPTION % session_name().to_upper()
-	if _director != null:
-		# The scene is reloaded: the overlay of the new run shows it.
-		pending_session_caption = caption
-		_director.request_restart(true)
-	else:
-		hud.shot_caption.show_caption(caption, &"info", SESSION_CAPTION_SEC)
-
-
-## Rules §3а: a new drum preset, set anywhere (the F1 panel's row, a preset of
-## values), starts a new run.
-func _on_tuning_changed(key: StringName, _value: float) -> void:
-	# An overlay of a scene on its way out (reloaded, or a test cleaning up) starts nothing.
-	if key == PRESET_KEY and not _setting_session and not _leaving():
-		session_switching.emit()
-		_session_switched()
-
-
-## True when this overlay or a node above it is queued for deletion.
-func _leaving() -> bool:
-	var node: Node = self
-	while node != null:
-		if node.is_queued_for_deletion():
-			return true
-		node = node.get_parent()
-	return not is_inside_tree()
+	return SESSION_LINE % [label, UiStyle.clock_text(seconds)]
 
 
 ## The last device touched: the hint names its keys or buttons.
@@ -467,21 +319,8 @@ func _input(event: InputEvent) -> void:
 			_on_talk_changed.call_deferred(_director.talking_ally())
 
 
-## The host's session keys work at any time; the end screen takes the restart
-## keys: Enter starts a new run, R the same one again.
+## The end screen takes the restart keys: Enter starts a new run, R the same one again.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"session_drum"):
-		get_viewport().set_input_as_handled()
-		toggle_session_knob(ENABLED_KEY)
-		return
-	if event.is_action_pressed(&"session_mode"):
-		get_viewport().set_input_as_handled()
-		toggle_session_knob(MODE_KEY)
-		return
-	if event.is_action_pressed(&"session_peek"):
-		get_viewport().set_input_as_handled()
-		toggle_session_knob(PEEK_KEY)
-		return
 	if not end_screen.is_open() or _director == null or PauseOverlay.is_menu_open(get_tree()):
 		return
 	# A on the gamepad is also the dash: a player still mashing it as the run ends

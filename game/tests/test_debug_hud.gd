@@ -85,7 +85,7 @@ func test_nothing_of_the_host_shows_while_the_panel_is_closed() -> bool:
 	hud.set_panel_open(true)
 	await frames(2)
 	check(status.visible and status.text.contains("FPS"), "open: the fps / hp line is there")
-	check(hud.session_line_text().contains(RunOverlay.session_name(true)), "and the session line on top: %s" % hud.session_line_text())
+	check(hud.session_line_text() == RunOverlay.session_text(), "and the session line on top: %s" % hud.session_line_text())
 	hud.set_panel_open(false)
 	check(not status.visible, "closed again: gone")
 	return true
@@ -97,8 +97,8 @@ func test_the_session_line_of_the_host() -> bool:
 	var since := RunOverlay.session_started_msec
 	# The session began 12 min 31 s ago by the wall clock.
 	RunOverlay.session_started_msec = Time.get_ticks_msec() - 751000
-	var line := "P3-1203 · %s · 12:31" % RunOverlay.session_name(true)
-	check_eq(RunOverlay.session_text(), line, "label, session, time of the session")
+	var line := "P3-1203 · 12:31"
+	check_eq(RunOverlay.session_text(), line, "label, time of the session")
 	var hud := _make_hud()
 	hud.set_panel_open(true)
 	await frames(1)

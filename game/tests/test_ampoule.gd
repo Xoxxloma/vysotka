@@ -17,7 +17,6 @@ func cleanup() -> void:
 	Input.action_release(&"ampoule")
 	Tuning.remove_modifiers(SOURCE)
 	MetaPerks.clear()
-	LoopDrum.fresh()
 	super()
 
 
@@ -27,7 +26,6 @@ func _knob(key: StringName, value: float, op: Tuning.Op = Tuning.Op.SET) -> void
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	LoopDrum.fresh()
 	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])

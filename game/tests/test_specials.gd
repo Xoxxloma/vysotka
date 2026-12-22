@@ -95,7 +95,7 @@ func test_the_jumper_leaps_with_an_aim_that_follows_then_freezes() -> bool:
 	check(Enemy.flat(jumper.global_position).distance_to(landing) < 0.3, "where the aim froze")
 	check_near(_damage_taken(), 15.0, "§7 15 to the hero in the circle of 2 m")
 	check(not AttackTokens.holds(_player, AttackTokens.LEAP, jumper), "the token back")
-	Tuning.add_modifier(SOURCE, Strike.GRAB_KEY, Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"grab/enabled", Tuning.Op.SET, 1.0)
 	check(jumper.can_be_grabbed(), "§7 grabbed in the window")
 	await seconds(1.1)
 	check(not jumper.is_stuck(), "§7 stuck 1 s")
