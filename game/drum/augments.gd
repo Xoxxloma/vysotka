@@ -123,6 +123,8 @@ const FISTS_DAMAGE := &"fists/damage_scale"
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## Task 67.3б: the augments' levels (their table, the raise, the ceiling).
 const LEVELS := preload("res://drum/module_levels.gd")
+## The cards' style marks (a model: the run's Styles reads them too).
+const MARKS := preload("res://run/card_marks.gd")
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -213,7 +215,7 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	var held := drum.module_ids()
 	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
 	var style: StringName = only if only is StringName else &""
-	var fits := func(id: StringName) -> bool: return style == &"" or Styles.style_of(id) in [&"", style]
+	var fits := func(id: StringName) -> bool: return style == &"" or MARKS.style_of(id) in [&"", style]
 	var up := func(id: StringName) -> bool: return raises and held.has(id) and LEVELS.can_raise(drum, id)
 	var actives: Array[StringName] = []
 	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
@@ -237,7 +239,7 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	both.append_array(ups)
 	# Step 2 (§8яс, «Заявка»): `slots` places of the leading style.
 	for slot in mini(slots, count):
-		var lead := Styles.draw_one(both, leading, rng)
+		var lead := MARKS.draw_one(both, leading, rng, MARKS.style_of)
 		if lead != &"":
 			actives.erase(lead)
 			passives.erase(lead)

@@ -220,12 +220,15 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, default_of(key))
 
 
-## A knob's default: the old cards' (TUNING), the tables', the dash's two's.
+## A knob's default: the old cards' (TUNING), the tables', the systems' the cards lay
+## (the shooter's, the dash's two's).
 static func default_of(key: StringName) -> float:
 	if TUNING.has(key):
 		return TUNING[key]
 	if StyleCards.has_knob(key):
 		return StyleCards.default_of(key)
+	if ShooterEffects.TUNING.has(key):
+		return ShooterEffects.TUNING[key]
 	return float(DashUps.TUNING.get(key, Tuning.default_of(key)))
 
 
@@ -234,6 +237,7 @@ static func register() -> void:
 		tuned(key)
 	for key in StyleCards.knobs():
 		tuned(key)
+	ShooterEffects.register()
 	LEVELS.register()
 
 
@@ -379,7 +383,7 @@ static func _line(id: StringName) -> String:
 		KAREPIN:
 			return "Урон кулака и сильного удара +%d%%." % _percent(powered(&"upgrade/karepin"))
 		SERVO:
-			return "Кулак достаёт на %s м вместо %s." % [_metres(powered(&"upgrade/servo_range")), _metres(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
+			return "Кулак достаёт на %s м вместо %s." % [Strings.decimal(powered(&"upgrade/servo_range")), Strings.decimal(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
 		SYNAPSE:
 			var charges := roundi(leveled(&"upgrade/synapse"))
 			var cut := 1.0 - leveled(&"upgrade/synapse_cooldown")
@@ -396,17 +400,17 @@ static func _line(id: StringName) -> String:
 		HYDRAULICS:
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
 			var farther := pow(powered(&"upgrade/hydraulics"), 2.0)
-			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % _metres(snappedf(farther, 0.1))
+			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % Strings.decimal(snappedf(farther, 0.1))
 		TSIATIM:
 			return "Перезарядка барабана −%d%%." % _percent(1.0 - powered(&"upgrade/tsiatim"))
 		RECUPERATOR:
-			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % _metres(powered(&"upgrade/recuperator"))
+			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % Strings.decimal(powered(&"upgrade/recuperator"))
 		DAMPER:
 			return "Входящий урон −%d%%." % _percent(1.0 - powered(&"upgrade/damper"))
 		NANOREM:
 			return "Ниже %d%% здоровья лечит %s в секунду, до %d за комнату. После удара — пауза %s с." % [
-				roundi(leveled(&"upgrade/nanorem_below") * 100.0), _metres(powered(&"upgrade/nanorem_rate")),
-				roundi(leveled(&"upgrade/nanorem_room_cap")), _metres(tuned(&"upgrade/nanorem_pause")),
+				roundi(leveled(&"upgrade/nanorem_below") * 100.0), Strings.decimal(powered(&"upgrade/nanorem_rate")),
+				roundi(leveled(&"upgrade/nanorem_room_cap")), Strings.decimal(tuned(&"upgrade/nanorem_pause")),
 			]
 		N7:
 			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1), _percent(PSYCH_CARDS.held_max())]
@@ -415,14 +419,14 @@ static func _line(id: StringName) -> String:
 		CHRONOTRAIL:
 			var slow := leveled(&"chronotrail/slow", CHRONOTRAIL)
 			return "Рывок оставляет след на %s с: враги в нём получают %d урона в секунду%s." % [
-				_metres(leveled(&"chronotrail/sec", CHRONOTRAIL)), roundi(leveled(&"chronotrail/dps", CHRONOTRAIL) * DashUps.power_share()),
+				Strings.decimal(leveled(&"chronotrail/sec", CHRONOTRAIL)), roundi(leveled(&"chronotrail/dps", CHRONOTRAIL) * DashUps.power_share()),
 				" и замедлены на %d%%" % _percent(slow) if slow > EPS else ""]
 		HARD_LANDING:
 			var share := leveled(&"hard_landing/share", HARD_LANDING) * DashUps.power_share()
 			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % _percent(share))
 			var stun := leveled(&"hard_landing/stun", HARD_LANDING)
 			return "В конце рывка удар вокруг на %s м: %s урона кулака и отброс.%s" % [
-				_metres(leveled(&"hard_landing/radius", HARD_LANDING)), part, " Пол трескается: оглушение %s с." % _metres(stun) if stun > EPS else ""]
+				Strings.decimal(leveled(&"hard_landing/radius", HARD_LANDING)), part, " Пол трескается: оглушение %s с." % Strings.decimal(stun) if stun > EPS else ""]
 	return StyleCards.line(id)
 
 
@@ -523,7 +527,7 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 		bag.erase(due)
 		_part(bag, due, known)
 	var placed: Array[StringName] = []
-	var lead := Styles.draw_one(bag, leading, rng)
+	var lead := Styles.MARKS.draw_one(bag, leading, rng, Styles.style_of)
 	if lead != &"":
 		_part(bag, lead, known)
 		placed.append(lead)
@@ -767,10 +771,3 @@ static func list_text(taken: Dictionary) -> String:
 static func _percent(share: float) -> int:
 	return roundi(snappedf(share * 100.0, 0.001))
 
-
-## 2.8 -> "2,8"; 3.0 -> "3"; 0.375 -> "0,38" (the catalog writes a decimal comma).
-static func _metres(value: float) -> String:
-	if is_equal_approx(value, roundf(value)):
-		return str(roundi(value))
-	var tenths := is_equal_approx(value, snappedf(value, 0.1))
-	return ("%.1f" % value if tenths else "%.2f" % snappedf(value, 0.01)).replace(".", ",")

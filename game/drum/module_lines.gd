@@ -98,8 +98,8 @@ static func _number(id: StringName, spec: Array, level: int) -> String:
 			return str(roundi(value * damage_factor(id, level)))
 		Kind.PER_SECOND:
 			return str(roundi(value / maxf(value_at(spec[2], level), 0.01) * damage_factor(id, level)))
-	# Task 70.2: «Четвёртое измерение» ур. 2 is 1.25 s - hundredths kept (_metres writes «1,25»).
-	return Upgrades._metres(snappedf(value, 0.01))
+	# Task 70.2: «Четвёртое измерение» ур. 2 is 1.25 s - hundredths kept (Strings.decimal writes «1,25»).
+	return Strings.decimal(snappedf(value, 0.01))
 
 
 ## Knob `key` at `level`: its own number (no modifier) at 1, its `_l2`/`_l3` above.

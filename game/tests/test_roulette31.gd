@@ -77,7 +77,7 @@ func _shot(controller: DrumController) -> Dictionary:
 func test_the_numbers() -> bool:
 	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_reload"], 0.5, "§8ям.10 the recharge in half the time")
 	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_fists"], 0.5, "§8ям.10 the fists half as hard")
-	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_overclock_weight"], 1.0, "§8яу.1 an overclocked one weighs 1")
+	check_near(ShooterEffects.TUNING[&"decree/roulette_overclock_weight"], 1.0, "§8яу.1 an overclocked one weighs 1")
 	check(Decree.exists(Decree.ROULETTE), "its script there")
 	check_eq(Decree.FROM_TIER[Decree.ROULETTE], 2, "from tier 2")
 	return true
@@ -93,7 +93,7 @@ func test_the_draw() -> bool:
 	rng.seed = 31015
 	var seen := {}
 	for i in DRAWS:
-		var chamber: int = ROULETTE.draw_chamber(drum, rng)
+		var chamber: int = ShooterEffects.draw_chamber(drum, rng)
 		seen[chamber] = int(seen.get(chamber, 0)) + 1
 	check(not seen.has(2) and not seen.has(4), "§8ям.10 never an empty chamber: %s" % seen)
 	for chamber: int in [0, 1, 3, 5]:
@@ -101,7 +101,7 @@ func test_the_draw() -> bool:
 	_knob(&"decree/roulette_overclock_weight", 2.0)
 	var twice := 0
 	for i in DRAWS:
-		if ROULETTE.draw_chamber(drum, rng) == 3:
+		if ShooterEffects.draw_chamber(drum, rng) == 3:
 			twice += 1
 	check_near(float(twice) / DRAWS, 2.0 / 5.0, "§8яу.1, §8ям.10 at 2 («на максимум») twice as often", 0.025)
 	return true
@@ -118,7 +118,7 @@ func test_a_passive_chamber_never_drawn() -> bool:
 	rng.seed = 38021
 	var seen := {}
 	for i in DRAWS:
-		var chamber: int = ROULETTE.draw_chamber(drum, rng)
+		var chamber: int = ShooterEffects.draw_chamber(drum, rng)
 		seen[chamber] = int(seen.get(chamber, 0)) + 1
 	check(not seen.has(1) and not seen.has(4), "38.2 a passive chamber never drawn: %s" % seen)
 	for chamber: int in [0, 2, 5]:
@@ -138,7 +138,7 @@ func test_no_firing_chamber_fires_in_turn() -> bool:
 		var in_turn := drum.shot_chamber()
 		var off := 0
 		for i in 50:
-			if ROULETTE.draw_chamber(drum, rng) != in_turn:
+			if ShooterEffects.draw_chamber(drum, rng) != in_turn:
 				off += 1
 		check_eq(off, 0, "38.2 hammer on %d: the shot in turn (chamber %d) every draw" % [hammer, in_turn])
 		check_eq(drum.hammer, hammer, "the draw leaves the hammer")

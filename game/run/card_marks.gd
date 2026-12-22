@@ -1,0 +1,49 @@
+## Rules §8яс: the style marks of the run's cards - each upgrade, augmentation and teacher's
+## perk of a style, docs/catalog.md's «Стили» word for word; the neutral ones none, a boss's
+## trophy none (§8яф.5). A model under the drum: its choices read a module's style here, the
+## run's Styles adds step 2's card tables (StyleCards). No class_name: preload.
+extends RefCounted
+
+## The marks («Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's,
+## «Панцирь» neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
+## slowtime, screen; dezhurny, peremena). §8яу.17: the psychosis ones Псих's.
+const STYLE_OF: Dictionary[StringName, StringName] = {
+	# Тяжеловес: upgrades, augmentations, the teacher's perk.
+	&"karepin": &"heavy", &"windup": &"heavy", &"hydraulics": &"heavy", &"damper": &"heavy",
+	&"wave": &"heavy", &"arson": &"heavy", &"harpoon": &"heavy", &"chapaev": &"heavy", &"utilizer": &"heavy", &"thorns": &"heavy",
+	&"shpargalka": &"heavy",
+	# Ловкач.
+	&"reflex": &"agile", &"synapse": &"agile", &"tupolin": &"agile", &"chronotrail": &"agile", &"hard_landing": &"agile",
+	&"lunge": &"agile", &"decoy": &"agile", &"kinetic": &"agile", &"nozzle": &"agile", &"counter": &"agile",
+	# Стрелок; §8яс.11 (step 2): its chambers «Дублёр», «Рикошет» too.
+	&"tsiatim": &"shooter", &"recuperator": &"shooter",
+	&"chain": &"shooter", &"stun": &"shooter", &"rail": &"shooter", &"five_year": &"shooter",
+	&"otlichnik": &"shooter",
+	&"doubler": &"shooter", &"ricochet": &"shooter",
+	# Псих (§8яу.17, 19): the old psychosis cards, its augmentations, the teacher's perk.
+	&"nobrakes": &"psych", &"n7": &"psych",
+	&"heartburst": &"psych", &"white_noise": &"psych", &"neverov_break": &"psych", &"vent": &"psych", &"whisper": &"psych",
+	&"konspekt": &"psych",
+}
+
+
+## The mark of card `id`, &"" for none.
+static func style_of(id: StringName) -> StringName:
+	return STYLE_OF.get(id, &"")
+
+
+## §8яс.4-5: one card of `style` out of `bag` (taken out of it), drawn by `rng`; each card's
+## style by `style_of_id` (id -> StringName). &"" - and no draw - with no style or none of it
+## in the bag.
+static func draw_one(bag: Array[StringName], style: StringName, rng: RandomNumberGenerator, style_of_id: Callable) -> StringName:
+	if style == &"":
+		return &""
+	var of_style: Array[StringName] = []
+	for id: StringName in bag:
+		if style_of_id.call(id) == style:
+			of_style.append(id)
+	if of_style.is_empty():
+		return &""
+	var picked := of_style[rng.randi_range(0, of_style.size() - 1)]
+	bag.erase(picked)
+	return picked

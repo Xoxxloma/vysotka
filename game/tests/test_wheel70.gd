@@ -158,7 +158,7 @@ func test_slowtime_halved_on_every_level() -> bool:
 		check_near(_slowtime_shot(), SLOW_SEC[level - 1], "70.2 level %d: the world slow %.2f s" % [level, SLOW_SEC[level - 1]], 0.001)
 		check_near(WorldTime.world_scale(), 1.0 - SLOW_SHARE[level - 1], "level %d: its strength kept" % level, 0.0001)
 		var line := ModuleDb.augment_line(&"slowtime", level)
-		check(line.contains(Upgrades._metres(SLOW_SEC[level - 1]) + " с,"), "70.2 the card says %s s at level %d: «%s»" % [SLOW_SEC[level - 1], level, line])
+		check(line.contains(Strings.decimal(SLOW_SEC[level - 1]) + " с,"), "70.2 the card says %s s at level %d: «%s»" % [SLOW_SEC[level - 1], level, line])
 		check(line.contains("С боссом в комнате — вдвое короче."), "70.2 the card: with a boss half")
 	return true
 

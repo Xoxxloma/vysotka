@@ -9,7 +9,6 @@
 ##     [style, style]; a rung's `rung` true (never offered: task 67 - it comes on the
 ##     stairs after the run's first boss, RewardsPart.grant_stairs_rung). Task 67: the
 ##     «Раз» gone - a card's levels 1-3 (run/card_levels.gd), a rung's and a crossing's none.
-##   AUGMENTS (shooter.gd): its chambers' ids -> style (ModuleDb rows of their own).
 ##   TUNING: its knobs at upgrade/power 1 (the matrix's number ÷ 1.5 by its kind of
 ##     gain - POWERED: Upgrades.Gain; the card says the game's number, powered()), a
 ##     level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled). Whole things (charges,
@@ -49,7 +48,7 @@ static func _index() -> void:
 			_tables[row["id"]] = table
 
 
-## True for a card of step 2's tables (an augmentation of AUGMENTS not: ModuleDb's).
+## True for a card of step 2's tables (a chamber not: ModuleDb's).
 static func has(id: StringName) -> bool:
 	_index()
 	return _rows.has(id)
@@ -86,16 +85,12 @@ static func title(id: StringName) -> String:
 	return str(row(id).get("title", id))
 
 
-## A card's style (&"" neutral, a crossing, a rung's own style in `style`); an
-## augmentation of a table's AUGMENTS too.
+## A card's style (&"" neutral, a crossing, a rung's own style in `style`); a
+## chamber's mark is run/card_marks.gd's.
 static func style_of(id: StringName) -> StringName:
 	if has(id):
 		var each := row(id)
 		return &"" if each.has("pair") else StringName(each.get("style", &""))
-	for table: GDScript in TABLES:
-		var augments: Variant = _const(table, "AUGMENTS")
-		if augments is Dictionary and (augments as Dictionary).has(id):
-			return augments[id]
 	return &""
 
 

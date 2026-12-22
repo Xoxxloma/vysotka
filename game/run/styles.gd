@@ -2,14 +2,14 @@
 ## стилями»; docs/tasks/44_styles.md, the matrix 44_matrix.html): the styles of the
 ## run's cards - Тяжеловес, Ловкач, Стрелок and (§8яу.17, task 50) Псих; the player's
 ## names the author's (task 50, «Имена стилей»): NAMES, one place. Each upgrade,
-## augmentation and teacher's perk carries its style mark as data here (a boss's
+## augmentation and teacher's perk carries its style mark as data (a boss's
 ## trophy none since §8яф.5, task 55: it counts to no style and brings no rung)
-## (STYLE_OF - docs/catalog.md's «Стили» word for word; the neutral ones none; the
-## psychosis ones Псих's since §8яу.17). The cards taken
+## (run/card_marks.gd - docs/catalog.md's «Стили» word for word; the neutral ones none;
+## the psychosis ones Псих's since §8яу.17). The cards taken
 ## (RunState.cards_taken, in order) make the leading style: most of them, a tie to
 ## the one taken last, none before the first. With `upgrade/styles` 1 every choice
 ## of upgrades and of augmentations (not the boss's container) holds one card of
-## it while the pool has one (draw_one); a card says its style and how many of it
+## it while the pool has one (card_marks.gd's draw_one); a card says its style and how many of it
 ## are taken, «Стрелок 2/3» («Стрелок 3» from the third: step 1 has no rung). 0:
 ## the choices as before §8яс, no marks (the tests pin it).
 ## Step 2 (§8яс.10-15, `upgrade/styles_step` 2 - the game's default; the listed tests
@@ -42,27 +42,8 @@ const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 2.0, ONLY_MOD
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
 
-## The marks (docs/catalog.md, «Стили»; a3958667 with the critic's review 0fb311a1:
-## «Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's, «Панцирь»
-## neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
-## slowtime, screen; dezhurny, peremena). §8яу.17: the psychosis ones Псих's.
-const STYLE_OF: Dictionary[StringName, StringName] = {
-	# Тяжеловес: upgrades, augmentations, the teacher's perk.
-	&"karepin": HEAVY, &"windup": HEAVY, &"hydraulics": HEAVY, &"damper": HEAVY,
-	&"wave": HEAVY, &"arson": HEAVY, &"harpoon": HEAVY, &"chapaev": HEAVY, &"utilizer": HEAVY, &"thorns": HEAVY,
-	&"shpargalka": HEAVY,
-	# Ловкач.
-	&"reflex": AGILE, &"synapse": AGILE, &"tupolin": AGILE, &"chronotrail": AGILE, &"hard_landing": AGILE,
-	&"lunge": AGILE, &"decoy": AGILE, &"kinetic": AGILE, &"nozzle": AGILE, &"counter": AGILE,
-	# Стрелок.
-	&"tsiatim": SHOOTER, &"recuperator": SHOOTER,
-	&"chain": SHOOTER, &"stun": SHOOTER, &"rail": SHOOTER, &"five_year": SHOOTER,
-	&"otlichnik": SHOOTER,
-	# Псих (§8яу.17, 19): the old psychosis cards, its augmentations, the teacher's perk.
-	&"nobrakes": PSYCH, &"n7": PSYCH,
-	&"heartburst": PSYCH, &"white_noise": PSYCH, &"neverov_break": PSYCH, &"vent": PSYCH, &"whisper": PSYCH,
-	&"konspekt": PSYCH,
-}
+## The style marks of the cards (a model under the drum: its choices read them).
+const MARKS := preload("res://run/card_marks.gd")
 
 
 static func on() -> bool:
@@ -77,7 +58,8 @@ static func step() -> int:
 
 ## The style of card `id`, &"" for a neutral one or a crossing.
 static func style_of(id: StringName) -> StringName:
-	return STYLE_OF.get(id, StyleCards.style_of(id))
+	var mark := MARKS.style_of(id)
+	return mark if mark != &"" else StyleCards.style_of(id)
 
 
 ## The record's style of card `id`: its style, CROSSING for a crossing, "" for none.
@@ -209,7 +191,7 @@ static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if run != null and run.style_only != &"":
 		var every: Array[StringName] = StyleCards.all_ids()
-		every.append_array(STYLE_OF.keys())
+		every.append_array(MARKS.STYLE_OF.keys())
 		for id in every:
 			if not allowed(run, id) and not out.has(id):
 				out.append(id)
@@ -229,22 +211,6 @@ static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Arra
 	if due != &"" and ids.has(due):
 		run.crossings_shown.append(due)
 	return ids
-
-
-## §8яс.4-5: one card of `style` out of `bag` (taken out of it), drawn by `rng`;
-## &"" - and no draw - with no style or none of it in the bag.
-static func draw_one(bag: Array[StringName], style: StringName, rng: RandomNumberGenerator) -> StringName:
-	if style == &"":
-		return &""
-	var of_style: Array[StringName] = []
-	for id in bag:
-		if style_of(id) == style:
-			of_style.append(id)
-	if of_style.is_empty():
-		return &""
-	var picked := of_style[rng.randi_range(0, of_style.size() - 1)]
-	bag.erase(picked)
-	return picked
 
 
 ## §8яс.2: what card `id` says of its style in `run` - «Стрелок 2/3», «Стрелок 3»

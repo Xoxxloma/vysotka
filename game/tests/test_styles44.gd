@@ -1,5 +1,5 @@
 ## Rules §8яс (task 44.5, step 1; the author: «нужно думать над типичными стилями»):
-## every card's style mark (Styles.STYLE_OF - docs/catalog.md's «Стили» word for
+## every card's style mark (run/card_marks.gd - docs/catalog.md's «Стили» word for
 ## word), the leading style (§8яс.3: the most cards taken, a tie to the one taken
 ## last, none before the first), one card of it in each choice of upgrades and of
 ## augmentations with `upgrade/styles` 1 (§8яс.4-5) and the choice as before with 0

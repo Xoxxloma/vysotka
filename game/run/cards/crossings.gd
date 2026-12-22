@@ -62,8 +62,8 @@ static func line(id: StringName) -> String:
 		# Task 67: the strong strike's blow as it is now (the loop's solo one, the fists' scale in it).
 		var effects := load("res://run/style_effects.gd") as GDScript
 		return "Выстрел бьёт и всех в %s м вокруг: %d урона, отброс %d м/с. Если враг ближе %s м." % [
-			Upgrades._metres(effects.call(&"tuned", &"style/buckshot_radius")), roundi(effects.call(&"buckshot_damage")),
-			roundi(Strike.push()), Upgrades._metres(effects.call(&"tuned", &"style/buckshot_near"))]
+			Strings.decimal(effects.call(&"tuned", &"style/buckshot_radius")), roundi(effects.call(&"buckshot_damage")),
+			roundi(Strike.push()), Strings.decimal(effects.call(&"tuned", &"style/buckshot_near"))]
 	return ""
 
 

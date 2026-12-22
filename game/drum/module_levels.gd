@@ -26,7 +26,6 @@ extends Node
 const TOP := 3
 const SOURCE := &"module_levels"
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
-const SHOOTER := preload("res://run/cards/shooter.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 ## A «Манекен» watched for its level-3 burst.
 const BURST_META := &"level_burst"
@@ -265,7 +264,7 @@ static func default_of(key: StringName) -> float:
 	if Tuning.has_key(key):
 		return Tuning.default_of(key)
 	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleEffects.PRESET_TUNING, Augments.TUNING,
-			WorldTime.TUNING, Decoy.TUNING, REACH_CASTS.TUNING, SHOOTER.TUNING]:
+			WorldTime.TUNING, Decoy.TUNING, REACH_CASTS.TUNING, ShooterEffects.TUNING]:
 		if table.has(key):
 			return float(table[key])
 	push_error("ModuleLevels: no default of `%s`" % key)
