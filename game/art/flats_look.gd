@@ -231,6 +231,32 @@ static func kits_of(theme: StringName, store: bool) -> Array:
 ## `near`: the kit sets of its neighbours built before it; `kits` gets its own.
 ## `communal`: the block's largest (tier 1 the communal flat, tier 2 the store's aisle).
 static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, theme: StringName, communal: bool, store: bool, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
+	_flat_floor(holder, flat, theme, store, index)
+	var placed := 0
+	var inner := flat
+	if store and communal:
+		# The store's large bay: an aisle of racks in its middle.
+		placed += _kit(holder, STORE_LARGE, Vector3(flat.get_center().x, 0.0, flat.get_center().y), 0.0, rng, index, kits)
+	elif communal:
+		placed += _communal_kits(holder, flat, near, rng, index, kits)
+	else:
+		inner = _partition(walls, flat, rng)
+		placed += _theme_kits(holder, inner, theme, store, near, rng, index, kits)
+	# Its dim warm lamp: the corridor stays the brightest (an abandoned one's dimmer).
+	var lamp := OmniLight3D.new()
+	lamp.name = "FlatLamp%d" % index
+	lamp.light_color = PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR] if _one_theme != &"" else COLOR_LAMP
+	lamp.light_energy = LAMP_ENERGY * rng.randf_range(0.6, 1.1) * (ABANDONED_LAMP if theme == ABANDONED else 1.0)
+	lamp.omni_range = maxf(flat.size.x, flat.size.y) * 0.6
+	lamp.light_specular = 0.1
+	lamp.position = Vector3(inner.get_center().x, 2.3, inner.get_center().y)
+	holder.add_child(lamp)
+	return placed + 2
+
+
+## The floor of `flat` number `index`: its theme's surface (the store's own), dimmed; marked with its
+## theme and rect.
+static func _flat_floor(holder: Node3D, flat: Rect2, theme: StringName, store: bool, index: int) -> void:
 	var floor_material := StandardMaterial3D.new()
 	var surface: String = THEME_FLOORS.get(theme, "linoleum")
 	if store:
@@ -254,69 +280,66 @@ static func _flat(holder: Node3D, walls: Array[Transform3D], flat: Rect2, theme:
 	floor_mesh.set_meta(META_THEME, theme)
 	floor_mesh.set_meta(META_FLAT, flat)
 	holder.add_child(floor_mesh)
+
+
+## A communal flat: its kitchen by the far wall (one stove, §8я.3), the families' things along a side
+## wall, a table in the middle. Returns the props placed.
+static func _communal_kits(holder: Node3D, flat: Rect2, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
 	var placed := 0
-	var inner := flat
-	if store and communal:
-		# The store's large bay: an aisle of racks in its middle.
-		placed += _kit(holder, STORE_LARGE, Vector3(flat.get_center().x, 0.0, flat.get_center().y), 0.0, rng, index, kits)
-	elif communal:
-		# A communal flat: its kitchen by the far wall (one stove, §8я.3), the
-		# families' things along a side wall, a table in the middle.
-		var main := _pick(kits_of(COMMUNAL, false)[0], near, 0, Vector2(flat.size.x - 2.0 * WALL, flat.size.y * 0.5), rng)
-		if main != "":
-			placed += _kit(holder, main, Vector3(flat.get_center().x, 0.0, flat.position.y + WALL + Kit.block_of(main).y * 0.5 + 0.05), 0.0, rng, index, kits)
-		var side := _pick(kits_of(COMMUNAL, false)[1], near, 1, Vector2(flat.size.y * 0.5, flat.size.x * 0.4), rng)
-		if side != "":
-			placed += _kit(holder, side, Vector3(flat.position.x + WALL + Kit.block_of(side).y * 0.5 + 0.05, 0.0, flat.end.y - flat.size.y * 0.3), 90.0, rng, index, kits)
-		placed += _kit(holder, "dining_table", Vector3(flat.get_center().x + 0.6, 0.0, flat.get_center().y + 0.8), rng.randf_range(-15.0, 15.0), rng, index, kits)
-	else:
-		# A wall across a big flat's longer side: a room and a kitchen, a doorway between.
-		if maxf(flat.size.x, flat.size.y) >= 5.0:
-			var at := rng.randf_range(0.4, 0.6)
-			if flat.size.x >= flat.size.y:
-				var x := flat.position.x + flat.size.x * at
-				_wall_run(walls, Vector2(x, flat.position.y), Vector2(x, flat.end.y), PARTITION, INNER_HEIGHT, rng, true)
-				inner = Rect2(flat.position, Vector2(flat.size.x * at, flat.size.y))
-			else:
-				var y := flat.position.y + flat.size.y * at
-				_wall_run(walls, Vector2(flat.position.x, y), Vector2(flat.end.x, y), PARTITION, INNER_HEIGHT, rng, true)
-				inner = Rect2(flat.position, Vector2(flat.size.x, flat.size.y * at))
-		# §8я: its theme's main kit by the far wall, a side one by the side wall,
-		# each one that fits; never all its neighbour's.
-		var sets := kits_of(theme, store)
-		var side := _pick(sets[1], near, 1, Vector2(inner.size.y - 2.0 * WALL - 0.2, inner.size.x * 0.4), rng)
-		var side_depth := Kit.block_of(side).y + 0.15 if side != "" else 0.0
-		var room_x := inner.size.x - 2.0 * WALL - side_depth - 0.1
-		var main := _pick(sets[0], near, 0, Vector2(room_x, inner.size.y * 0.55), rng)
-		if main == "" and side_depth > 0.0:
-			# No room for the main one beside the side one: the main one alone, if it fits so.
-			var alone := _pick(sets[0], near, 0, Vector2(inner.size.x - 2.0 * WALL - 0.1, inner.size.y * 0.55), rng)
-			if alone != "":
-				main = alone
-				side = ""
-				side_depth = 0.0
-		if main != "":
-			var block := Kit.block_of(main)
-			var left := inner.position.x + WALL + side_depth + 0.05 + block.x * 0.5
-			var right := inner.end.x - WALL - 0.05 - block.x * 0.5
-			var x := rng.randf_range(left, right) if right > left else (left + right) * 0.5
-			placed += _kit(holder, main, Vector3(x, 0.0, inner.position.y + WALL + block.y * 0.5 + 0.05), 0.0, rng, index, kits)
-		if side != "":
-			var block := Kit.block_of(side)
-			var top := inner.position.y + WALL + 0.05 + block.x * 0.5
-			var bottom := inner.end.y - WALL - 0.05 - block.x * 0.5
-			var z := rng.randf_range(top, bottom) if bottom > top else (top + bottom) * 0.5
-			placed += _kit(holder, side, Vector3(inner.position.x + WALL + block.y * 0.5 + 0.05, 0.0, z), 90.0, rng, index, kits)
-	# Its dim warm lamp: the corridor stays the brightest (an abandoned one's dimmer).
-	var lamp := OmniLight3D.new()
-	lamp.name = "FlatLamp%d" % index
-	lamp.light_color = PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR] if _one_theme != &"" else COLOR_LAMP
-	lamp.light_energy = LAMP_ENERGY * rng.randf_range(0.6, 1.1) * (ABANDONED_LAMP if theme == ABANDONED else 1.0)
-	lamp.omni_range = maxf(flat.size.x, flat.size.y) * 0.6
-	lamp.light_specular = 0.1
-	lamp.position = Vector3(inner.get_center().x, 2.3, inner.get_center().y)
-	holder.add_child(lamp)
-	return placed + 2
+	var main := _pick(kits_of(COMMUNAL, false)[0], near, 0, Vector2(flat.size.x - 2.0 * WALL, flat.size.y * 0.5), rng)
+	if main != "":
+		placed += _kit(holder, main, Vector3(flat.get_center().x, 0.0, flat.position.y + WALL + Kit.block_of(main).y * 0.5 + 0.05), 0.0, rng, index, kits)
+	var side := _pick(kits_of(COMMUNAL, false)[1], near, 1, Vector2(flat.size.y * 0.5, flat.size.x * 0.4), rng)
+	if side != "":
+		placed += _kit(holder, side, Vector3(flat.position.x + WALL + Kit.block_of(side).y * 0.5 + 0.05, 0.0, flat.end.y - flat.size.y * 0.3), 90.0, rng, index, kits)
+	placed += _kit(holder, "dining_table", Vector3(flat.get_center().x + 0.6, 0.0, flat.get_center().y + 0.8), rng.randf_range(-15.0, 15.0), rng, index, kits)
+	return placed
+
+
+## A wall across a big flat's longer side: a room and a kitchen, a doorway between. Returns the room's
+## rect (the whole flat without the wall).
+static func _partition(walls: Array[Transform3D], flat: Rect2, rng: RandomNumberGenerator) -> Rect2:
+	if maxf(flat.size.x, flat.size.y) < 5.0:
+		return flat
+	var at := rng.randf_range(0.4, 0.6)
+	if flat.size.x >= flat.size.y:
+		var x := flat.position.x + flat.size.x * at
+		_wall_run(walls, Vector2(x, flat.position.y), Vector2(x, flat.end.y), PARTITION, INNER_HEIGHT, rng, true)
+		return Rect2(flat.position, Vector2(flat.size.x * at, flat.size.y))
+	var y := flat.position.y + flat.size.y * at
+	_wall_run(walls, Vector2(flat.position.x, y), Vector2(flat.end.x, y), PARTITION, INNER_HEIGHT, rng, true)
+	return Rect2(flat.position, Vector2(flat.size.x, flat.size.y * at))
+
+
+## §8я: the room `inner`'s theme's main kit by the far wall, a side one by the side wall, each one that
+## fits; never all its neighbour's. Returns the props placed.
+static func _theme_kits(holder: Node3D, inner: Rect2, theme: StringName, store: bool, near: Array, rng: RandomNumberGenerator, index: int, kits: Array[String]) -> int:
+	var sets := kits_of(theme, store)
+	var side := _pick(sets[1], near, 1, Vector2(inner.size.y - 2.0 * WALL - 0.2, inner.size.x * 0.4), rng)
+	var side_depth := Kit.block_of(side).y + 0.15 if side != "" else 0.0
+	var room_x := inner.size.x - 2.0 * WALL - side_depth - 0.1
+	var main := _pick(sets[0], near, 0, Vector2(room_x, inner.size.y * 0.55), rng)
+	if main == "" and side_depth > 0.0:
+		# No room for the main one beside the side one: the main one alone, if it fits so.
+		var alone := _pick(sets[0], near, 0, Vector2(inner.size.x - 2.0 * WALL - 0.1, inner.size.y * 0.55), rng)
+		if alone != "":
+			main = alone
+			side = ""
+			side_depth = 0.0
+	var placed := 0
+	if main != "":
+		var block := Kit.block_of(main)
+		var left := inner.position.x + WALL + side_depth + 0.05 + block.x * 0.5
+		var right := inner.end.x - WALL - 0.05 - block.x * 0.5
+		var x := rng.randf_range(left, right) if right > left else (left + right) * 0.5
+		placed += _kit(holder, main, Vector3(x, 0.0, inner.position.y + WALL + block.y * 0.5 + 0.05), 0.0, rng, index, kits)
+	if side != "":
+		var block := Kit.block_of(side)
+		var top := inner.position.y + WALL + 0.05 + block.x * 0.5
+		var bottom := inner.end.y - WALL - 0.05 - block.x * 0.5
+		var z := rng.randf_range(top, bottom) if bottom > top else (top + bottom) * 0.5
+		placed += _kit(holder, side, Vector3(inner.position.x + WALL + block.y * 0.5 + 0.05, 0.0, z), 90.0, rng, index, kits)
+	return placed
 
 
 ## §8я: one of `names` that fits `room` (its block: x along the wall, z out of
