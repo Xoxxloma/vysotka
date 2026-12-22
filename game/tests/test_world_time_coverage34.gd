@@ -10,7 +10,6 @@ const FILES: Array[String] = ["res://art/freight_lift.gd", "res://art/steam_jet.
 ## Scripts of the world left at x1, and why.
 const EXEMPT: Dictionary[String, String] = {
 	"res://rooms/door.gd": "the hero's way out: its leaves open as the room is cleared",
-	"res://rooms/resident.gd": "the shelter's tenants: no fight there",
 	"res://enemies/elite_shield.gd": "the answer to the hero's blow (its clank and word)",
 }
 ## One function of a script left at x1 ("<path> <function>"), and why.

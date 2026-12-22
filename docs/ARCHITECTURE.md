@@ -159,6 +159,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Награды и мета:** `TierRewards`, `Upgrades`, `MetaPerks` (покупки в подвале), `MetaTrail`, `TeacherTasks`, `Archive` (картотека), `HouseMemory` / `HouseVoice` («Дом помнит», табло), `ResidentEvents` (жильцы).
 - **Сохранения:** `MetaStore` (статический; `user://meta.cfg`, без окна — `user://meta_headless.cfg`): лом, ступени, `tier_reached`, `passes`, `breakthroughs`, `ending`, картотека, разговоры, `run_in_progress`, `new_game`. `SaveFile` — запись через `.tmp` и `.bak`, перенос версий (§8ы).
 - **Лог:** `RunLog` (формат 2: `setup(director, drum, player, waves, effects)`, `end_for_session` (уход на полигон), `flush`, `snapshot`, `tier_snapshot`; метка игрока в `host.cfg`; без окна файл не пишется), `FightMetrics`, `PlaytestExport` (`user://playtests/`). Сводки — `tools/summarize_runs.py`, `tools/playtests_to_csv.py`.
+- **Убежище** (`game/run/shelter/`, слой run): подвал троих — `BasementAlly` (место, подсказка, фигура `AllyFigure`), `BasementTalk` (кто в досягаемости, разговор, меню), `BasementExit` (гермодверь, E); жилец комнаты события — `Resident`. Трое — `game/allies/` (`AllyFigure`, `AllyLamp`, сцены врача, инженера, учителя).
 - **Переходы и загрузка:** `RoomFade` (затемнение 0.35 с), `PropPreload`, `EnemyWarmup`.
 - Волны — `WaveDirector`, `WaveDef`, `WaveEntry` (`game/waves/`).
 
@@ -170,7 +171,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Убранство:** `kits/` (`Kit`, `KitItem`, `Assemblies` — около 130 сборок), `RoomMounts`, `AssemblyPicks`, `PropScale`; фон за стенами — `FlatsLook`.
 - **Опасности:** `EnvTarget` / `EnvTargets` (щиток, труба, люк, бочка, край, пресс), `MachinePress` и `Conveyor` (ярус 2, `t2/press_*`, `t2/belt_speed`), `Breakable` / `Breakables` (`game/env/`), шахта, провалы.
 - `Door` — проём с подписью и зона входа; срабатывает толчком к стене (0.15 с), `Input` сама не читает.
-- Подвал: `BasementAlly`, `BasementTalk`, `BasementExit`, `BasementLines`; трое — `game/allies/` (`AllyFigure`, `AllyLamp`, сцены врача, инженера, учителя).
+- Подвал как комната — `Basement` (геометрия, места троих); убежище — в `game/run/shelter/`.
 
 ## Барабан и психоз (`game/drum/`)
 

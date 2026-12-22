@@ -22,7 +22,6 @@ Ballerina
 Basement
 BasementAlly
 BasementExit
-BasementLines
 BasementTalk
 BeforeClimbScreen
 BeforeTheJob
