@@ -1,10 +1,5 @@
-## Rules §8яд.5 (the author's task 25, section 5) with §8яд.5б (the critic): the
-## brute's armour (only in the drum's loop) breaks by the fists too - 10 blows
-## counted, a swing once even when it struck several, a strong strike for 3; the
-## damage on it x0.25 as before, the 10th blow too; the plates crack and spark
-## at 5 and at 8; a shot of the drum still breaks it at once. Its count is the
-## 10 cells of its bar. The loader's armour is in front only: only a blow from
-## its front counts and is cut.
+## Rules §8яд.5, §8яд.5б: the brute's armour (drum loop only) breaks by the fists - 10 blows, a swing once, a strong strike for 3, damage x0.25;
+## the plates crack and spark at 5 and 8; a drum's shot breaks it at once; its count is its bar's cells; the loader's armour in front only.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

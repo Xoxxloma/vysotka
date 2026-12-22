@@ -1,9 +1,5 @@
-## Rules §8г.7 (task 12, the author: «пластины отдельно да», «с ржавчиной»;
-## R-63: five): the brute's armour is five steel plates of their own model on
-## its bones - the chest and the belly on its spine, the pads on its arms, the
-## bracer on its left forearm (none on the right: the piston); a blow of the
-## fists flashes them; broken, they leave its bones, fly as wreckage, lie, and
-## are gone in 3-4 s. The sheen that stood in for them is gone (§8г.8).
+## Rules §8г.7, §8г.8: the brute's armour is five steel plates of their own model on its bones (none on the right forearm: the piston);
+## a fists' blow flashes them; broken, they leave its bones, fly as wreckage, lie, and are gone in 3-4 s.
 extends TestCase
 
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")

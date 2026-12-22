@@ -1,4 +1,4 @@
-## Rules §8яд.7 (the critic's check of tier 2 against task 25): a Brigade worker
+## Rules §8яд.7: a Brigade worker
 ## that can't be stunned (stunned t2boss/stun_sec, then t2boss/stun_immune not)
 ## wears its red visor dark grey; lit red again as it may be. A drum's shot
 ## on it while it can't - the steel's dull clang (brute_armor_hit at it); a shot
@@ -56,6 +56,6 @@ func test_the_visor_dark_while_it_can_t_be_stunned_and_the_clang() -> bool:
 	await physics_frames(2)
 	check(worker.can_be_stunned(), "control: it may be stunned again")
 	check(glow.albedo_color.is_equal_approx(BrigadeWorker.VISOR_LIT), "§8яд.7 the visor lit again (red, the author's)")
-	# (The author, 7 December: the enemy's red - it was the one without its signal.)
+	# Lit again in the enemy's red signal.
 	check(glow.albedo_color.is_equal_approx(Palette.DANGER), "red, the enemy's signal: %s" % glow.albedo_color)
 	return true

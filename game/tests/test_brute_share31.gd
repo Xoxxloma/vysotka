@@ -1,10 +1,5 @@
-## Rules §8ям.12б (task 31.17b, the author: «немного доработать самих громил -
-## чаще их спавнить, но броню только на 30 % врагов»): in tier 1's waves
-## roles/brute_share 2 times as many brutes, in creeps' places, the waves' counts
-## as they were (tier 2's as they were); in the drum's loop only
-## brute/armored_share 0.3 of the waves' brutes and loaders armoured - drawn as
-## each comes (WaveDirector, the room's seed), an elite always, one put by no
-## wave as before; an unarmoured one takes from the front what from behind.
+## Rules §8ям.12б: tier 1's waves hold roles/brute_share times the brutes in creeps' places, counts kept (tier 2 untouched); in the drum's loop
+## brute/armored_share of the waves' brutes and loaders armoured, drawn by the room's seed, an elite always; unarmoured, front hits as behind.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

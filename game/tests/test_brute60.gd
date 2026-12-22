@@ -1,14 +1,6 @@
-## Task 60.1-60.2 (the author on build task-59: «громилы на первом уровне нерабочие,
-## разгон очень долгий а вторая атака - они часто стоят уперевшись в стену … плюс
-## скорее всего френдли файер их можно убрать»; «будто бы громилы на втором уровне куда
-## более удачные»): the brute of tier 1 moves and attacks as the loader (rules §8яв,
-## §8як.15) on its own knobs - its numbers the loader's; its charge's aim follows the
-## hero 0.4 s of its 0.7 s windup (task 79.2; was 0.7 of 1), then stands; no charge where its body would meet a
-## corner its eye-line passes (it wound up there and ran a metre into it); 1.5 s
-## between attacks; the charge again 2.5 s after the last run ended. Its blows spare
-## its own; task 110: the loader's thrust spares them too.
-## Task 60.9 kept these and gave it its own attacks (test_brute_leap60): no piston,
-## the grab of task 4.
+## Rules §8яв, §8як.15: the tier 1 brute moves and attacks as the loader on its own knobs - the charge's aim follows the hero, then stands;
+## no charge where its body would meet a corner; a rest between attacks, the charge's cooldown from the run's end;
+## its blows and the loader's thrust spare its own (its own attacks: test_brute_leap60).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -77,7 +69,7 @@ func test_its_numbers_are_the_loader_s() -> bool:
 	return true
 
 
-## §8яв.1 as the loader's: the path turns after him the first 0.4 s (79.2), then stands.
+## §8яв.1 as the loader's: the path turns after him the first 0.4 s, then stands.
 func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, 8.0), _player) as Brute
@@ -96,10 +88,7 @@ func test_the_charge_s_aim_follows_him_then_stands() -> bool:
 	return true
 
 
-## The bug of build task-59 (seed 4 of .logs/game-developer/t60's probe, corridor_l):
-## the hero across an inner corner the eye-line clears by less than the brute's body -
-## it wound up its charge at the corner, ran 0.8 m into it and stood stunned there.
-## Red on e4c0937d's brute.gd (_may_charge: charge_line_clear, the eye-line only).
+## The hero across an inner corner the eye-line clears by less than the brute's body: no charge - it would run into the corner.
 func test_no_charge_where_its_body_would_meet_a_corner() -> bool:
 	# A block whose corner stands 0.4 m beside the line from the brute to the hero.
 	_begin(Vector3(0.0, 0.0, -1.0), [Rect2(0.4, 2.0, 4.0, 2.0)] as Array[Rect2])
@@ -119,7 +108,7 @@ func test_the_charge_where_its_body_passes() -> bool:
 	return true
 
 
-## Further than loader/ram_max 11 m: no charge, it walks closer.
+## Further than loader/ram_max: no charge, it walks closer.
 func test_no_charge_from_further_than_11_m() -> bool:
 	_begin(Vector3(0.0, 0.0, -6.0))
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
@@ -142,7 +131,7 @@ func test_the_run_and_its_cooldown_from_the_end() -> bool:
 	return true
 
 
-## §8як.15: between its attacks 1.5 s (loader/rest) - after «Наскок»'s window.
+## §8як.15: between its attacks loader/rest - after «Наскок»'s window.
 func test_a_rest_between_its_attacks() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	Tuning.add_modifier(SOURCE, &"brute/charge_length", Tuning.Op.SET, 0.0)
@@ -159,8 +148,7 @@ func test_a_rest_between_its_attacks() -> bool:
 	return true
 
 
-## Task 110 (the author: «убрать френдли файер у крипов»): the loader's thrust
-## (§8як.15) spares its own on its strip too.
+## The loader's thrust (§8як.15) spares its own on its strip too.
 func test_the_loader_s_thrust_spares_its_own() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	var creep := _enemy(CREEP_SCENE, Vector3(0.3, 0.0, -2.5), null)

@@ -1,15 +1,12 @@
-## Task 68.6 (the author, 16 Dec: «у громил с первого яруса удар вокруг — нужна
-## другая анимация и чуть-чуть ускорить»): the tier 1 brute's circle - the hero
-## behind it within its reach (rules «Громила задания 60.9», p. 1-2) - lands 0.65 s
-## after its windup began (`brute/telegraph`, was 0.8), never under the 0.5 s floor
-## of blows by area (§7а.2); its pause after the blow as before.
+## Rules «Громила задания 60.9» p. 1-2, §7а.2: the tier 1 brute's circle at the hero behind it lands `brute/telegraph` after its windup began,
+## never under the floor of blows by area; its own floor-slam clip, made with the body; dust rings at the blow.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_brute_circle68"
 const FRAME := 1.0 / 60.0
-## Task 68.6: the windup, and the floor it keeps (§7а.2).
+## The circle's windup, and the floor it keeps (§7а.2).
 const WINDUP := 0.65
 const AREA_FLOOR := 0.5
 
@@ -80,11 +77,8 @@ func test_the_circle_behind_it_lands_0_65_s_after_its_windup_began() -> bool:
 	return true
 
 
-## Task 68.6, the author's choice «об пол» (rules «Громила задания 60.9», p. 2): the
-## circle is its own clip - arms up through the windup, fists and piston into the
-## floor at the blow (brute_circle_clip.gd's BLOW), its pause after it, then his own
-## look again; dust rings out at the blow. The clip is made with the body, before
-## any circle; no knob picks it (the other variants are gone).
+## Rules «Громила задания 60.9», p. 2: the circle is its own clip - arms up through the windup, fists and piston into the floor at the blow
+## (brute_circle_clip.gd's BLOW), its pause, then his own look; dust rings at the blow; the clip made with the body; no knob picks it.
 func test_the_circle_plays_its_floor_slam_clip_made_beforehand() -> bool:
 	check(not Tuning.keys().has(&"brute/circle_clip"), "no knob for the circle's look: the author chose «об пол»")
 	var mix := preload("res://art/brute_circle_clip.gd")

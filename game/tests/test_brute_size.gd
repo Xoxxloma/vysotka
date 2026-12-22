@@ -1,9 +1,5 @@
-## Task 14 (rules §8ж.4): every brute as big as the elite one was (D-043,
-## `brute/scale` 1.2), the elite brute `elite/brute_scale` 1.15 more. Its model,
-## body radius, the capsules of its body and hurtbox, its route grid and the zones
-## of its blows grow with it; its health and damage do not. The others' elites
-## grow only their model, as before. The elite brute's body passes every way in,
-## door and way between assemblies of the tier's places, plain and mirrored.
+## Rules §8ж.4: every brute at `brute/scale`, the elite `elite/brute_scale` more - model, body, capsules, route grid and blow zones grow,
+## health and damage do not; other elites grow only their model; the elite brute passes every way in, door and way between assemblies.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

@@ -1,11 +1,5 @@
-## Task 65.16 (the author: «бригада багует с отталкиванием, иногда какие-то артефакты
-## длинные начинают появляться (вообще непонятно, можно ли её оттолкнуть? наверное,
-## да)»). Rules §8яш.1: the Brigade's workers take no wall's blow and fly into nobody;
-## §8у.13 with BrigadeWorker.PUSH_SHARE: a strong blow pushes a worker a little (its
-## chain holds it - 0.35 of an enemy's push). The strong strike (§8ящ.3: 17 m/s) on a
-## worker by a wall: it is pushed, it does not slam - no wall's blow on the bar, no
-## crack on the floor, no stun; its chain stays whole. Red on 9d8549ef: the wall's
-## blow came (EnemyFlight._check_wall_slam asked no boss's body).
+## Rules §8яш.1, §8у.13, §8ящ.3: the Brigade's workers take no wall's blow and fly into nobody; a strong blow pushes a worker a little
+## (BrigadeWorker.PUSH_SHARE, its chain holds it) - by a wall no slam, no crack, no stun, its chain whole.
 extends TestCase
 
 const SOURCE := &"test_brigade_push65"
@@ -77,9 +71,8 @@ func test_a_worker_struck_toward_a_wall_is_pushed_and_never_slams() -> bool:
 	return true
 
 
-## §8у.13 with task 65.16: its chain holds it - a push far stronger than the strike's
-## (40 m/s: 14 m/s on it) across the line stops once a piece of its chain is drawn to
-## `t2boss/push_stretch` 1.2 of its length: never torn (1.25), never drawn out.
+## §8у.13: its chain holds it - a push far stronger than the strike's across the line stops once a piece of its chain is drawn to
+## `t2boss/push_stretch` of its length: never torn, never drawn out.
 func test_its_chain_holds_a_worker_short_of_tearing() -> bool:
 	var brigade := _brigade()
 	await physics_frames(3)

@@ -1,11 +1,6 @@
-## Task 60.9 (the author on 60.1: «не говорил переделывать громилу 1 в 1 как погрузчик …
-## неплохо бы громиле на первом этаже сделать какие нибудь свои уникальные атаки … атаку
-## по кругу, резкое сближение и атака рукой»; rules «Громила задания 60.9»): its own set
-## by where the hero is - up close in front the grab (task 4), up close behind or at its
-## side the slam round itself (25 in 3.2 m, D-038), from 3 to 6 m «Наскок»: a red strip
-## 0.6 s that follows him 0.3 s and stands, a jump of 4 m at most in 0.28 s, its hand at
-## the end - 20 and a push of 10 to whoever is in the strip, then 0.8 s open; no piston.
-## Its own untouched by any of them.
+## Rules «Громила задания 60.9»: the tier 1 brute's set by where the hero is - close in front the grab, close behind or at its side the slam
+## round itself, from 3 to 6 m «Наскок» (a red strip that follows him then stands, a jump, its hand - damage and a push, then open);
+## no piston; its own untouched.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -142,7 +137,7 @@ func test_up_close_behind_it_slams() -> bool:
 	return true
 
 
-## Up close in front: the grab of task 4, not the slam.
+## Up close in front: the grab, not the slam.
 func test_up_close_in_front_it_grabs() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -160,8 +155,7 @@ func _no_slam_until(brute: Brute, want: Brute.State, limit: float) -> bool:
 	return reached and not slammed[0]
 
 
-## Task 60.12 (QA's R-103: head on at 2.4 m he got the slam): in front past its hands
-## (1.6 m x 1.2) and nearer than 3 m it steps in and grabs - no slam.
+## In front past its hands (1.6 m x 1.2) and nearer than 3 m it steps in and grabs - no slam.
 func test_head_on_at_2_4_m_it_steps_in_and_grabs() -> bool:
 	_begin(Vector3(0.0, 0.0, -2.4))
 	var brute := _brute(Vector3.ZERO)
@@ -171,7 +165,7 @@ func test_head_on_at_2_4_m_it_steps_in_and_grabs() -> bool:
 	return true
 
 
-## At its side at 2 m: the slam (60.9 stays).
+## At its side at 2 m: the slam.
 func test_at_its_side_at_2_m_it_slams() -> bool:
 	_begin(Vector3(2.0, 0.0, 0.0))
 	var brute := _brute(Vector3.ZERO)
@@ -189,7 +183,7 @@ func test_head_on_at_3_3_m_it_leaps() -> bool:
 	return true
 
 
-## A creep on its leap's strip (60.2, task 110: its leap passes its own unhurt).
+## A creep on its leap's strip (its leap passes its own unhurt).
 func _leap_by_a_creep() -> Creep:
 	_begin(Vector3(0.0, 0.0, -4.5))
 	var creep := CREEP_SCENE.instantiate() as Creep

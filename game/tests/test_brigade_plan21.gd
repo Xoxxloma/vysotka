@@ -1,10 +1,5 @@
-## Rules §8у.4-5 with the critic's §8у.13 (task 21, idea 5), slices C and D: the
-## Brigade's plan - +0.5 % a second, -5 % every 150 taken, +10 % a hit on the
-## hero, at 100 % «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» (×1.3 for 10 s, down to 40 %, the
-## board flashing it); «ПЛАН N %» under the HUD's bar, «ПЛАН СМЕНЫ: N %» still on
-## the wall's board; the stun - only a drum's shot or a thrown one, 1.5 s, then
-## 4 s not; one stunned slows the formation ×0.7, two tear it (a break at once,
-## once a formation).
+## Rules §8у.4-5, §8у.13: the Brigade's plan - its gains and losses, «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» at 100 %, «ПЛАН N %» under the HUD's bar
+## and on the wall's board; the stun only by a drum's shot or a throw, then immune a while; one stunned slows a formation, two tear it.
 extends TestCase
 
 var _hero: Node3D
@@ -63,7 +58,7 @@ func test_at_100_ahead_of_time_x1_3_for_10_s_down_to_40() -> bool:
 	check(board.is_flashing(), "§8у.13 its flash")
 	await seconds(10.3)
 	check_near(brigade.hurry, 1.0, "§8у.4 for 10 s")
-	# Task 28: the foreman's board's events on the wall a while too (their full
+	# The foreman's board's events on the wall a while too (their full
 	# lines, BrigadeBoard): the plan's line again between them.
 	var again := false
 	for i in 60 * 15:
