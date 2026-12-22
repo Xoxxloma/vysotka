@@ -58,7 +58,7 @@ func blade(index: int, share: float) -> float:
 
 ## Over the hero, a new turn to the hall.
 func begin() -> void:
-	middle = brigade._ring_middle()
+	middle = brigade.open_floor.ring_middle()
 	brigade._middle = middle
 	var rng: RandomNumberGenerator = brigade._rng
 	turn = wrapf((turn + TURN_APART + rng.randf() * (PI - 2.0 * TURN_APART)) if _turned else rng.randf() * PI, 0.0, PI)
@@ -106,7 +106,7 @@ func advance(step: float) -> bool:
 	for chain in brigade.chains:
 		var at := brigade.workers.find(chain.b)
 		if at >= 0:
-			fit(chain, Brigade._flat(spots[Brigade.FOREMAN_AT]).distance_to(Brigade._flat(spots[at])), Brigade.RING_LINK_MIN, arm())
+			fit(chain, Brigade.flat(spots[Brigade.FOREMAN_AT]).distance_to(Brigade.flat(spots[at])), Brigade.RING_LINK_MIN, arm())
 	return false
 
 

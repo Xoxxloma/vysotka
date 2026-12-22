@@ -247,7 +247,7 @@ gd-warning | game/enemies/boss_doubles.gd | 10
 gd-warning | game/enemies/boss_figure.gd | 3
 gd-warning | game/enemies/boss_knife.gd | 8
 gd-warning | game/enemies/bottle_burst.gd | 1
-gd-warning | game/enemies/brigade.gd | 30
+gd-warning | game/enemies/brigade.gd | 22
 gd-warning | game/enemies/brigade_billet.gd | 3
 gd-warning | game/enemies/brigade_chain.gd | 2
 gd-warning | game/enemies/brigade_long_break.gd | 2
@@ -1173,7 +1173,6 @@ look | game/enemies/boss_figure.gd | 15
 look | game/enemies/boss_keys.gd | 3
 look | game/enemies/boss_knife.gd | 2
 look | game/enemies/bottle_burst.gd | 6
-look | game/enemies/brigade.gd | 4
 look | game/enemies/brigade_billet.gd | 6
 look | game/enemies/brigade_chain.gd | 5
 look | game/enemies/brigade_form.gd | 2
@@ -1287,10 +1286,10 @@ private | game/enemies/bell_trio.gd | 2
 private | game/enemies/bottle_burst.gd | 1
 private | game/enemies/bottle_look.gd | 4
 private | game/enemies/brigade_long_break.gd | 1
-private | game/enemies/brigade_pendulum.gd | 10
-private | game/enemies/brigade_scissors.gd | 7
-private | game/enemies/brigade_series.gd | 4
-private | game/enemies/brigade_throws.gd | 6
+private | game/enemies/brigade_pendulum.gd | 4
+private | game/enemies/brigade_scissors.gd | 4
+private | game/enemies/brigade_series.gd | 2
+private | game/enemies/brigade_throws.gd | 1
 private | game/enemies/brute_armor.gd | 1
 private | game/enemies/brute_leap.gd | 11
 private | game/enemies/chief_moves.gd | 1

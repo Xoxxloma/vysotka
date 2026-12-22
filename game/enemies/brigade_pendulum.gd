@@ -51,9 +51,9 @@ static func reach_of(slot: int) -> float:
 ## on the open floor; the first pass from the end away from the hero's side (it comes at him).
 func begin() -> void:
 	var room := brigade.arena()
-	var hero := Brigade._flat(brigade.target.global_position) if is_instance_valid(brigade.target) else Brigade._flat(brigade.global_position)
+	var hero := brigade.hero_flat()
 	var middle := room.get_center()
-	var body := brigade._body_of(Brigade.FOREMAN_AT)
+	var body := brigade.open_floor.body_of(Brigade.FOREMAN_AT)
 	if room.size.x >= room.size.y:
 		var north := hero.z < middle.y
 		pivot = Vector3(middle.x, 0.0, (room.position.y + body) if north else (room.end.y - body))
@@ -62,7 +62,7 @@ func begin() -> void:
 		var west := hero.x < middle.x
 		pivot = Vector3((room.position.x + body) if west else (room.end.x - body), 0.0, middle.y)
 		inward = Vector3.RIGHT if west else Vector3.LEFT
-	pivot = brigade._open_point(pivot)
+	pivot = brigade.open_floor.open_point(pivot)
 	brigade._middle = pivot
 	var side := angle_difference(angle_of(inward), angle_of(hero - pivot))
 	_way = 1.0 if side >= 0.0 else -1.0
@@ -116,7 +116,7 @@ func advance(step: float) -> bool:
 	for slot in range(1, ROD.size()):
 		var chain := brigade.chains[slot] if slot < brigade.chains.size() else null
 		if chain != null:
-			fit(chain, Brigade._flat(spots[ROD[slot - 1]]).distance_to(Brigade._flat(spots[ROD[slot]])), Brigade.RING_LINK_MIN, gap)
+			fit(chain, Brigade.flat(spots[ROD[slot - 1]]).distance_to(Brigade.flat(spots[ROD[slot]])), Brigade.RING_LINK_MIN, gap)
 	return false
 
 

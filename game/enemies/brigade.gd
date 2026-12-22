@@ -14,7 +14,8 @@ extends Node3D
 # random, never the same twice; from phase 2 breaks let in Stakhanovites (`call_in`; none while t2boss/extras_max
 # stand, §8у.14).
 # §8у.14: the line's across is set once as it is laid; every place is kept on the open floor with its worker's body
-# round it (_open) - the line goes along a wall, the ring flattens on it.
+# round it (OpenFloor.open) - the line goes along a wall, the ring flattens on it. Its parts (no nodes): OpenFloor,
+# Ring (laid over the hall, its squeeze), Bar (one action takes its most once), PlanBoards (the plan on the boards).
 # §8ял.8: one knob t2boss/speed on all its moves (pace()); a formation's warning never under t2boss/*_warn_min; a
 # gathering runs once nobody gets nearer (GATHER_STALL); a formation torn only by stuns within it; billets
 # (BrigadeBillet, §8яц.9) at a hero farther than t2boss/throw_from, by workers with no taut chain.
@@ -52,13 +53,8 @@ const GROUP := &"brigades"
 const COUNT := 5
 ## The foreman: the middle one of the chain.
 const FOREMAN_AT := 2
-## §8у.13: hits of one kind and tag within this make one action (a throw, a ram
-## sweeping over ticks); a hit on a body already hit in it opens a new one.
-const ACTION_SEC := 0.25
 ## The bar's title in the HUD (the strings table).
 const BAR_TITLE := &"HUD_BRIGADE"
-## The room's sound it asks its stand-ins of (AudioDirector is it).
-const ROOM_SOUND := preload("res://core/room_sound.gd")
 ## Its knobs' defaults (§8у.14: 3600 health; §8у.2-3).
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/hp": 3600.0,
@@ -165,8 +161,6 @@ const PLACE_BODY := 0.6
 const PLACE_ROOM := 0.1
 ## §8у.14: the line follows the hero across only with this much room each side.
 const LINE_SHIFT_MIN := 2.0
-## A place out of a thing slides toward the middle by this step (m).
-const SLIDE_STEP := 0.1
 ## A worker behind its place more than this (m) hurries, up to ×(1 + CATCH_MOST).
 const CATCH_FROM := 0.5
 const CATCH_MOST := 2.0
@@ -179,16 +173,6 @@ const PLACE_SLEW := 40.0
 ## RING_FROM its radius before it is laid (a test's ring alone).
 const RING_FROM := 6.0
 const RING_TO := 2.0
-
-## Its five ways from its middle: of RING_WAYS round, those with RING_CLEAR of
-## open floor or more (none nearer the hero than his body and a worker's); its
-## middle the hero's spot kept RING_SIDE off the walls (a worker's body and room).
-const RING_WAYS := 36
-const RING_CLEAR := 1.4
-const RING_SIDE := 0.85
-## A set of ways keeps the hero this far inside its five at RING_TO (an even
-## spread's own 2 m × cos 72° and a little less: the corners' widest gap 110°).
-const RING_KEEP := 0.6
 ## A ring's chain no shorter than this (two bodies side by side and room).
 const RING_LINK_MIN := 1.6
 ## STAR (§8у.13: radius 5 m, through the columns): its turn a second (rad),
@@ -230,22 +214,9 @@ var plan_peak: float = 0.0
 var rushes: int = 0
 ## §8у.5: formations torn by two stunned.
 var torn: int = 0
-## The wall's board of the plan (the room's board nearest; null without one).
+## The wall's board of the plan (the room's board nearest; null without one), found once (PlanBoards).
 var plan_board: LedBoard
-## The shift's big board (ShiftBoard) when the room has it - the plan, «досрочно» and the plan failed there; the
-## wall's then the events and its own slogans between them. Its moment's hold and the line it shows.
-var shift_board: ShiftBoard
-var _shift_hold: float = 0.0
-var _shift_text: String = ""
-var _rush_left: float = 0.0
-var _taken: float = 0.0
 var _torn_now: bool = false
-var _board_text: String = ""
-var _board_hold: float = 0.0
-## True while the hold is a moment of its own («досрочно», «опыт учтён»): the
-## foreman's board's events (show_on_wall) never cut it.
-var _board_own: bool = false
-var _audio: Node
 ## §8у.7: its entrance holds it (BrigadeIntro): it stands, its plan waits.
 var held: bool = false
 var _line: Label3D
@@ -253,8 +224,6 @@ var _line_left: float = 0.0
 var _said_any_break: bool = false
 var _fall_left: float = -1.0
 var _falling: bool = false
-var _actions: Array[Dictionary] = []
-var _time: float = 0.0
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
 var _left: float = 0.0
@@ -279,10 +248,6 @@ var _middle: Vector3 = Vector3.ZERO
 var _radius: float = RING_FROM
 var _turn: float = 0.0
 var _telegraph: MeshInstance3D
-## §8ял.8: the ring's ways from its middle (flat, unit) and the open floor along
-## each (m); empty - the five at even turns (a ring not laid in a room).
-var _ring_ways: Array[Vector3] = []
-var _ring_free: Array[float] = []
 ## §8ял.8: a gathering's stall - each one's nearest to its place so far, the
 ## time none got nearer.
 var _gather_best: Array[float] = []
@@ -307,6 +272,16 @@ var series: Series
 ## §8у.15: the formations of their own files, its children by Form; the billets' child.
 const SHAPES: Dictionary = {Form.PENDULUM: preload("res://enemies/brigade_pendulum.gd"), Form.SCISSORS: preload("res://enemies/brigade_scissors.gd")}
 var shapes: Dictionary = {}
+## Its parts (no nodes) and its signs' look.
+const OpenFloor := preload("res://enemies/brigade_floor.gd")
+const Ring := preload("res://enemies/brigade_ring.gd")
+const Bar := preload("res://enemies/brigade_bar.gd")
+const PlanBoards := preload("res://enemies/brigade_plan.gd")
+const SIGNS := preload("res://enemies/brigade_signs_look.gd")
+var open_floor: OpenFloor
+var ring: Ring
+var bar: Bar
+var plan_boards: PlanBoards
 
 
 static func tuned(key: StringName) -> float:
@@ -325,6 +300,13 @@ static func chord(radius: float, count: int) -> float:
 	return 2.0 * radius * sin(PI / float(count))
 
 
+func _init() -> void:
+	open_floor = OpenFloor.new(self)
+	ring = Ring.new(self)
+	bar = Bar.new(self)
+	plan_boards = PlanBoards.new(self)
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
 	# Never the clock (a ring of another turn each run): a run and a test replay; the director gives it the run's
@@ -340,7 +322,7 @@ func _ready() -> void:
 	health.hp = health.max_hp
 	health.changed.connect(func(_hp: float, _max: float) -> void:
 		bar_changed.emit(share())
-		_tell_bar()
+		tell_bar()
 		_check_phase())
 	health.died.connect(_on_died)
 	var scene := load(BrigadeWorker.SCENE) as PackedScene
@@ -352,7 +334,7 @@ func _ready() -> void:
 			worker.setup(target, nav)
 		worker.position = Vector3((float(index) - float(COUNT - 1) * 0.5) * tuned(&"t2boss/line_gap"), 0.0, 0.0)
 		add_child(worker)
-		worker.health.damaged.connect(_on_worker_hit.bind(worker))
+		worker.health.damaged.connect(bar.hit_on.bind(worker))
 		workers.append(worker)
 	_link(Form.LINE)
 	overheat = Overheat.new()
@@ -365,25 +347,16 @@ func _ready() -> void:
 		shapes[which] = SHAPES[which].new()
 		add_child(shapes[which])
 	_bar_told = true
-	_tell_bar()
+	tell_bar()
 	Events.player_hit.connect(_on_player_hit)
 	for worker in workers:
 		worker.stunned.connect(_on_worker_stunned.bind(worker))
-	_line = Label3D.new()
-	_line.name = "Line"
-	_line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_line.no_depth_test = true
-	_line.font_size = 52
-	_line.outline_size = 12
-	_line.pixel_size = 0.01
-	_line.modulate = COLOR_LINE
-	_line.visible = false
-	_line.top_level = true
+	_line = SIGNS.line_label(COLOR_LINE)
 	add_child(_line)
 	formation_started.connect(func(which: Form) -> void: say_one((REMEMBER_LINES if _remembered_now else FORM_LINES).get(which, "")))
 	plan_done.connect(func() -> void: say_one(PLAN_DONE_LINES))
 	# Moved by its spawner (out and in again): its bar told again.
-	tree_entered.connect(_tell_bar)
+	tree_entered.connect(tell_bar)
 	_begin_break(_break_sec())
 
 
@@ -394,7 +367,7 @@ func _notification(what: int) -> void:
 
 ## The HUD's bar «Бригада» (GameHud) and its plan under it, hidden once it is down; §8яд: the marks of its
 ## phases on it (§8у.6).
-func _tell_bar() -> void:
+func tell_bar() -> void:
 	if _bar_told:
 		Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), share() if is_active() else -1.0, false, PackedFloat32Array([PHASE_2_FROM, PHASE_3_FROM]))
 		Events.boss_plan_changed.emit(plan if is_active() else -1.0)
@@ -516,14 +489,14 @@ func time_left() -> float:
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
-	_time += delta
+	bar.tick(delta)
 	_tick_line(delta)
 	if _falling:
 		_tick_fall(delta)
 		return
 	if not is_active() or held:
 		return
-	_tick_plan(delta)
+	plan_boards.tick(delta)
 	# §8у.5: two stunned at once tear the formation - a break at once, once a
 	# formation; §8ял.8: by stuns within it (not two stunned in the break before).
 	if form != Form.BREAK and not _torn_now and _fresh_stuns() >= 2:
@@ -600,9 +573,10 @@ func _begin(next: Form) -> void:
 			_place_line()
 		Form.RING:
 			_turn = _rng.randf() * TAU
-			_lay_ring()
+			_middle = open_floor.ring_middle()
+			_radius = ring.lay(_middle, _turn)
 		Form.STAR:
-			_middle = _clamped(_flat(_center()), STAR_RADIUS)
+			_middle = open_floor.clamped(flat(open_floor.center()), STAR_RADIUS)
 			_radius = STAR_RADIUS
 			_turn = _rng.randf() * TAU
 			_show_telegraph(true)
@@ -612,12 +586,7 @@ func _begin(next: Form) -> void:
 	_remembered_now = remembered != Form.BREAK and next == remembered
 	if _remembered_now:
 		remembered = Form.BREAK
-		_board_hold = EXPERIENCE_SHOWN
-		_board_own = true
-		var board := wall_board()
-		if board != null:
-			board.show_still(Strings.of(EXPERIENCE_TEXT))
-			_board_text = ""
+		plan_boards.experience()
 	formation_started.emit(next)
 
 
@@ -642,7 +611,7 @@ func _begin_break(seconds: float) -> void:
 	for worker in workers:
 		worker.goal = worker.global_position
 		worker.speed = 0.0
-		worker.look_at_way = _toward_hero(worker.global_position)
+		worker.look_at_way = toward_hero(worker.global_position)
 	break_started.emit(seconds)
 	# The first break (as it comes in) says nothing; §8яц.1: the overheat its own.
 	if _said_any_break and not overheat.active:
@@ -677,8 +646,8 @@ func _gather(delta: float) -> void:
 		var worker := workers[index]
 		worker.goal = places[index]
 		worker.speed = tuned(&"t2boss/gather_speed") * pace()
-		worker.look_at_way = _toward_hero(worker.global_position)
-		var off := _flat(worker.global_position).distance_to(_flat(places[index]))
+		worker.look_at_way = toward_hero(worker.global_position)
+		var off := flat(worker.global_position).distance_to(flat(places[index]))
 		near = near and off <= GATHER_NEAR
 		# §8ял.8: one still off its place got nearer it (its place moves too: a
 		# ring's with the hero - nearer it all the same).
@@ -686,7 +655,7 @@ func _gather(delta: float) -> void:
 			_gather_best[index] = off
 			gained = true
 	if form == Form.RING:
-		_ring_lengths(places)
+		ring.lengths(places)
 	_stall_left = GATHER_STALL if gained else _stall_left - delta
 	var formed := near or _stall_left <= 0.0 or _gather_left <= 0.0
 	if formed and form == Form.STAR and _settle_left < 0.0:
@@ -728,7 +697,7 @@ func _run(delta: float) -> void:
 			if not _squeezed and _radius <= RING_TO + 0.001:
 				_squeezed = true
 				_left = tuned(&"t2boss/ring_hold")
-				_squeeze()
+				ring.squeeze(_middle)
 			if _squeezed:
 				_left -= delta
 				if _left <= 0.0:
@@ -740,12 +709,12 @@ func _run(delta: float) -> void:
 			_left -= delta
 			_turn = wrapf(_turn + star_turn() * step, 0.0, TAU)
 			# §8яц.2: its middle walks at the hero (off the walls by half its radius).
-			_middle = _open_point(_clamped(_middle.move_toward(_hero_flat(), tuned(&"t2boss/star_walk") * step), STAR_RADIUS))
+			_middle = open_floor.open_point(open_floor.clamped(_middle.move_toward(hero_flat(), tuned(&"t2boss/star_walk") * step), STAR_RADIUS))
 			# A spoke drawn in by a wall or a thing: as long as its places apart (or its
 			# span, never stretched past it) - taut, it bites.
 			var spots := _places()
 			for chain in chains:
-				chain.length = clampf(maxf(_flat(spots[FOREMAN_AT]).distance_to(_flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
+				chain.length = clampf(maxf(flat(spots[FOREMAN_AT]).distance_to(flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
 				_formation_over()
@@ -756,51 +725,7 @@ func _run(delta: float) -> void:
 				return
 			_drive(shapes[form].drive())
 	if form == Form.RING:
-		_ring_lengths(_places())
-
-
-## §8у.14 «Стяжка кольца»: the ring closed (its hold), the chain squeezes - a
-## hero inside its pentagon (the five as they stand) takes one strike of the
-## chain (t2boss/chain_damage, chain_knockback outward from the middle); in a
-## dash he goes through (note_dodged, «Встречный»). Out of it - dashed through
-## the chain or by a stunned one's hole - nothing.
-func _squeeze() -> void:
-	# The squeeze is the ring's one strike at its hold: its push could throw the hero on the taut chain for a
-	# second bite, so the chain rests the hold.
-	for chain in chains:
-		chain.rest(tuned(&"t2boss/ring_hold"))
-	var pentagon := PackedVector2Array()
-	for worker in workers:
-		pentagon.append(Vector2(worker.global_position.x, worker.global_position.z))
-	if pentagon.size() < 3 or not is_inside_tree():
-		return
-	var middle := Vector2(_middle.x, _middle.z)
-	var reach := RING_TO
-	for corner in pentagon:
-		reach = maxf(reach, corner.distance_to(middle))
-	# §8ял.8: its middle outside the five (a ring by a wall, in a corner: its ways
-	# fanned over the open floor) - the walls close it: a hero within RING_TO of
-	# its middle is in it too.
-	var fanned := not Geometry2D.is_point_in_polygon(middle, pentagon)
-	var shape := SphereShape3D.new()
-	shape.radius = reach + 0.5
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
-	query.transform = Transform3D(Basis.IDENTITY, Vector3(middle.x, BrigadeChain.HAND_HEIGHT, middle.y))
-	query.collision_mask = Layers.PLAYER_HURTBOX
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 4):
-		var found := result.get("collider") as Hurtbox
-		if found == null:
-			continue
-		var at := Vector2(found.global_position.x, found.global_position.z)
-		if not Geometry2D.is_point_in_polygon(at, pentagon) and not (fanned and at.distance_to(middle) <= RING_TO):
-			continue
-		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
-		var hit := HitInfo.make(tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
-		if BrigadeChain.bite(found, hit, self):  # once in t2boss/chain_rehit
-			squeezed.emit()
+		ring.lengths(_places())
 
 
 ## Each to its place at `speed` - §8у.14: one behind it more than CATCH_FROM
@@ -816,9 +741,9 @@ func _drive(speed: float) -> void:
 		var worker := workers[index]
 		_goals[index] = _goals[index].move_toward(places[index], step)
 		worker.goal = _goals[index]
-		var behind := _flat(worker.global_position).distance_to(_flat(_goals[index]))
+		var behind := flat(worker.global_position).distance_to(flat(_goals[index]))
 		worker.speed = maxf(speed, 0.1) * 1.5 * (1.0 + clampf(behind - CATCH_FROM, 0.0, CATCH_MOST))
-		worker.look_at_way = _toward_hero(worker.global_position)
+		worker.look_at_way = toward_hero(worker.global_position)
 
 
 ## Each one's place in the formation now, on the open floor (§8у.14).
@@ -830,12 +755,7 @@ func _places() -> Array[Vector3]:
 			for index in COUNT:
 				out.append(_line_at + _line_across * (float(index) - float(COUNT - 1) * 0.5) * gap)
 		Form.RING:
-			for index in COUNT:
-				if _ring_ways.size() == COUNT:
-					out.append(_middle + _ring_ways[index] * minf(_radius, _ring_free[index]))
-					continue
-				var angle := _turn + TAU * float(index) / float(COUNT)
-				out.append(_middle + Vector3(cos(angle), 0.0, sin(angle)) * _radius)
+			out = ring.places(_middle, _radius, _turn)
 		Form.STAR:
 			var outer := 0
 			for index in COUNT:
@@ -855,255 +775,26 @@ func _places() -> Array[Vector3]:
 	# never stretched); the line's by the thing's nearest side (toward its middle
 	# would slide a place along the line, off its neighbour).
 	# (§8ял.8: a laid ring's places are open by its ways' own measure.)
-	if form == Form.RING and _ring_ways.size() == COUNT:
+	if form == Form.RING and ring.is_laid():
 		return out
 	var slide := form != Form.LINE
 	for index in out.size():
-		out[index] = _open(out[index], _flat(_middle), _body_of(index), slide)
+		out[index] = open_floor.open(out[index], flat(_middle), open_floor.body_of(index), slide)
 	return out
-
-
-# --- the ring over the hall (§8ял.8) ---------------------------------------------
-
-## The ring laid round the hero to the walls (§8ял.8: almost all the floor inside): its middle his spot (RING_SIDE off
-## the walls, out of the things: _ring_middle); its ways from there those of RING_WAYS round and the open floor's
-## four corners with RING_CLEAR of open floor or more. Of the sets of five - spread evenly over the open ways
-## (turned by each of them while all are open), or the four corners and the open way halving the widest gap between
-## them - the one whose five on the walls hold the most floor, of those keeping the hero RING_KEEP inside it at
-## RING_TO (none keeps him - by a wall, in a corner: the even spread). Each one's open floor its place's most; its
-## radius the farthest of them: it closes from there, its places on the walls till it comes in past them.
-func _lay_ring() -> void:
-	_middle = _ring_middle()
-	_ring_ways.clear()
-	_ring_free.clear()
-	var body := _widest_body()
-	var room := arena().grow(-body)
-	var far := room.size.length()
-	var ways: Array[Vector3] = []
-	for k in RING_WAYS:
-		var angle := _turn + TAU * float(k) / float(RING_WAYS)
-		ways.append(Vector3(cos(angle), 0.0, sin(angle)))
-	var corners: Array[Vector3] = []
-	for corner: Vector2 in [room.position, Vector2(room.end.x, room.position.y), room.end, Vector2(room.position.x, room.end.y)]:
-		var to := Vector3(corner.x, 0.0, corner.y) - _middle
-		if to.length() > 0.01:
-			corners.append(to.normalized())
-			ways.append(to.normalized())
-	ways.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _angle_of(a) < _angle_of(b))
-	var open_ways: Array[Vector3] = []
-	var open_free: Array[float] = []
-	for way in ways:
-		var free := _middle.distance_to(_open(_middle + way * far, _middle, body, true))
-		if free >= RING_CLEAR:
-			open_ways.append(way)
-			open_free.append(free)
-	if open_ways.size() < COUNT:
-		_radius = RING_FROM
-		return
-	var sets: Array = []
-	var spread := func(turned: int) -> Array[int]:
-		var picks: Array[int] = []
-		for index in COUNT:
-			picks.append((floori((float(index) + 0.5) * float(open_ways.size()) / float(COUNT)) + turned) % open_ways.size())
-		picks.sort()
-		return picks
-	sets.append(spread.call(0))
-	if open_ways.size() == ways.size():
-		for turned in range(1, open_ways.size()):
-			sets.append(spread.call(turned))
-	var at_corners: Array[int] = []
-	for corner in corners:
-		var found := open_ways.find(corner)
-		if found >= 0:
-			at_corners.append(found)
-	if at_corners.size() == 4:
-		at_corners.sort()
-		var widest := -1.0
-		var fifth := -1
-		for index in 4:
-			var from := at_corners[index]
-			var to := at_corners[(index + 1) % 4]
-			var gap := wrapf(_angle_of(open_ways[to]) - _angle_of(open_ways[from]), 0.0, TAU)
-			if gap > widest:
-				var halfway := wrapf(_angle_of(open_ways[from]) + gap * 0.5, 0.0, TAU)
-				var best := -1
-				for k in open_ways.size():
-					if at_corners.has(k):
-						continue
-					if best < 0 or absf(angle_difference(_angle_of(open_ways[k]), halfway)) < absf(angle_difference(_angle_of(open_ways[best]), halfway)):
-						best = k
-				if best >= 0:
-					widest = gap
-					fifth = best
-		if fifth >= 0:
-			var picks: Array[int] = at_corners.duplicate()
-			picks.append(fifth)
-			picks.sort()
-			sets.append(picks)
-	var chosen: Array = sets[0]
-	var most := -1.0
-	for picks: Array in sets:
-		var walls := PackedVector2Array()
-		var small := PackedVector2Array()
-		for pick: int in picks:
-			var on := _middle + open_ways[pick] * open_free[pick]
-			var near := _middle + open_ways[pick] * minf(RING_TO, open_free[pick])
-			walls.append(Vector2(on.x, on.z))
-			small.append(Vector2(near.x, near.z))
-		if _keeps(small, Vector2(_middle.x, _middle.z)) < RING_KEEP:
-			continue
-		var area := _area(walls)
-		if area > most:
-			most = area
-			chosen = picks
-	for pick: int in chosen:
-		_ring_ways.append(open_ways[pick])
-		_ring_free.append(open_free[pick])
-	_radius = maxf(_ring_free.max(), RING_TO)
-
-
-## A flat way's angle (0..TAU) from _turn: the ring's order round its middle.
-func _angle_of(way: Vector3) -> float:
-	return wrapf(atan2(way.z, way.x) - _turn, 0.0, TAU)
-
-
-## How far `point` is inside `polygon` (its nearest side; negative outside).
-static func _keeps(polygon: PackedVector2Array, point: Vector2) -> float:
-	var nearest := INF
-	for index in polygon.size():
-		var a := polygon[index]
-		var b := polygon[(index + 1) % polygon.size()]
-		nearest = minf(nearest, point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b)))
-	return nearest if Geometry2D.is_point_in_polygon(point, polygon) else -nearest
-
-
-## A polygon's area.
-static func _area(polygon: PackedVector2Array) -> float:
-	var twice := 0.0
-	for index in polygon.size():
-		var a := polygon[index]
-		var b := polygon[(index + 1) % polygon.size()]
-		twice += a.x * b.y - b.x * a.y
-	return absf(twice) * 0.5
-
-
-## The ring's middle: the hero's spot, RING_SIDE in from the walls (a worker's
-## body beside him), out of the room's things (the nearest open spot).
-func _ring_middle() -> Vector3:
-	var hero := _hero_flat()
-	var room := arena().grow(-RING_SIDE)
-	if room.size.x > 0.0 and room.size.y > 0.0:
-		hero = Vector3(clampf(hero.x, room.position.x, room.end.x), 0.0, clampf(hero.z, room.position.y, room.end.y))
-	return _open_point(hero)
-
-
-## The widest of their bodies (and room).
-func _widest_body() -> float:
-	var widest := PLACE_BODY + PLACE_ROOM
-	for index in workers.size():
-		widest = maxf(widest, _body_of(index))
-	return widest
-
-
-## A ring's chains as long as their two places are apart (RING_LINK_MIN at least):
-## taut where the five stand at their places, along the walls too.
-func _ring_lengths(places: Array[Vector3]) -> void:
-	if places.size() != COUNT or chains.size() != COUNT:
-		return
-	for index in COUNT:
-		var apart := _flat(places[index]).distance_to(_flat(places[(index + 1) % COUNT]))
-		chains[index].length = maxf(apart, RING_LINK_MIN)
 
 
 # --- the billets (§8ял.8: its child Throws) ---------------------------------------
 
 ## The flat distance from the hero to the nearest worker (INF without one).
 func nearest_to_hero() -> float:
-	var hero := _hero_flat()
+	var hero := hero_flat()
 	var nearest := INF
 	for worker in workers:
-		nearest = minf(nearest, _flat(worker.global_position).distance_to(hero))
+		nearest = minf(nearest, flat(worker.global_position).distance_to(hero))
 	return nearest
 
 
-## The body's radius of worker `index` (and a little room).
-func _body_of(index: int) -> float:
-	var worker: BrigadeWorker = workers[index] if index < workers.size() else null
-	return (worker.body_radius if worker != null else PLACE_BODY) + PLACE_ROOM
-
-
-## §8у.14: `place` kept on the open floor with a body of `body` round it.
-## `slide` (the ring, the star): seen from `toward`, the formation's middle -
-## the last open point on the way from the middle out to it (a wall or a thing
-## stops it: the ring flattens on them, drawn in, never stretched, never behind
-## a thing from its middle). Else (the line): inside the room's walls (clamped:
-## along a wall), out of its things by their nearest side.
-func _open(place: Vector3, toward: Vector3, body: float, slide: bool = false) -> Vector3:
-	var room := arena().grow(-body)
-	if room.size.x <= 0.0 or room.size.y <= 0.0:
-		return _flat(place)
-	var blocks: Array[Rect2] = []
-	if nav != null:
-		var layout := nav.layout()
-		for index in layout.obstacles.size():
-			if not layout.is_broken(index):
-				blocks.append(layout.obstacles[index].grow(body))
-	if slide:
-		var from := Vector2(toward.x, toward.z)
-		var to := Vector2(place.x, place.z)
-		var seen := from
-		var steps := ceili(from.distance_to(to) / SLIDE_STEP)
-		for step in range(1, steps + 1):
-			var point := from.lerp(to, float(step) / float(steps))
-			if not room.has_point(point) or _in_any(blocks, point):
-				break
-			seen = point
-		return Vector3(seen.x, 0.0, seen.y)
-	var at := Vector2(clampf(place.x, room.position.x, room.end.x), clampf(place.z, room.position.y, room.end.y))
-	for block in blocks:
-		if block.has_point(at):
-			at = _out_of(block, at, room)
-	return Vector3(at.x, 0.0, at.y)
-
-
-## The point of `block`'s sides nearest `at` that is still in `room`.
-static func _out_of(block: Rect2, at: Vector2, room: Rect2) -> Vector2:
-	var best := at
-	var best_distance := INF
-	for side: Vector2 in [
-		Vector2(block.position.x, at.y), Vector2(block.end.x, at.y),
-		Vector2(at.x, block.position.y), Vector2(at.x, block.end.y),
-	]:
-		if not room.grow(0.001).has_point(side):
-			continue
-		var distance := side.distance_to(at)
-		if distance < best_distance:
-			best_distance = distance
-			best = side
-	return best
-
-
-## `point` on the open floor (a worker's body round it): itself, or the nearest
-## open spot (a middle by the things: the ring's at the hero by the cabinets).
-func _open_point(point: Vector3) -> Vector3:
-	if nav == null:
-		return point
-	var widest := PLACE_BODY
-	for index in workers.size():
-		widest = maxf(widest, _body_of(index))
-	var body := nav.with_radius(widest)
-	if body.is_walkable_line(point, point):
-		return point
-	var open := body.nearest_open(Vector2(point.x, point.z))
-	return Vector3(open.x, 0.0, open.y)
-
-
-static func _in_any(blocks: Array[Rect2], at: Vector2) -> bool:
-	for block in blocks:
-		if block.has_point(at):
-			return true
-	return false
-
+# --- the line (§8у.14) -------------------------------------------------------------
 
 ## LINE: across the arena's long way, at the end of it farther from the hero,
 ## walking at him; its middle across at the hero's (its ends and their bodies
@@ -1116,7 +807,7 @@ func _place_line() -> void:
 func _lay_line() -> void:
 	var room := arena()
 	var long_x := room.size.x >= room.size.y
-	var hero := _hero_flat()
+	var hero := hero_flat()
 	var half := float(COUNT - 1) * 0.5 * tuned(&"t2boss/line_gap") + PLACE_BODY + PLACE_ROOM
 	# §8у.14: in a room with less than LINE_SHIFT_MIN each side of it the line goes down the middle - following the
 	# hero there pushed an end into the long walls' machine rows.
@@ -1177,22 +868,7 @@ func _chain(from: BrigadeWorker, to: BrigadeWorker, length: float) -> BrigadeCha
 ## foreman walks there (red: danger).
 func _show_telegraph(on: bool) -> void:
 	if on and _telegraph == null:
-		_telegraph = MeshInstance3D.new()
-		_telegraph.name = "StarTelegraph"
-		var ring := TorusMesh.new()
-		ring.inner_radius = STAR_RADIUS - 0.08
-		ring.outer_radius = STAR_RADIUS + 0.08
-		ring.rings = 48
-		ring.ring_segments = 4
-		_telegraph.mesh = ring
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Palette.DANGER
-		# §8як.11: seen through a column too.
-		SeeThrough.show_through(glow, Palette.DANGER)
-		_telegraph.material_override = glow
-		_telegraph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_telegraph.top_level = true
+		_telegraph = SIGNS.star_telegraph(STAR_RADIUS)
 		add_child(_telegraph)
 	if _telegraph != null:
 		_telegraph.visible = on
@@ -1207,54 +883,23 @@ func _check_phase() -> void:
 		phase_changed.emit(phase)
 
 
-func _hero_flat() -> Vector3:
-	return _flat(target.global_position) if is_instance_valid(target) else _flat(global_position)
+## The hero's spot on the floor (its own without one).
+func hero_flat() -> Vector3:
+	return flat(target.global_position) if is_instance_valid(target) else flat(global_position)
 
 
-func _center() -> Vector3:
-	var room := arena()
-	var middle := room.get_center()
-	if nav != null:
-		middle = nav.nearest_open(middle)
-	return Vector3(middle.x, 0.0, middle.y)
-
-
-## `point` moved in from the walls by half of `reach` (not all of it: the hero
-## by a wall stays near the ring's middle, the ring flattening on the wall).
-func _clamped(point: Vector3, reach: float) -> Vector3:
-	var room := arena().grow(-reach * 0.5)
-	if room.size.x <= 0.0 or room.size.y <= 0.0:
-		return _flat(_center())
-	return Vector3(clampf(point.x, room.position.x, room.end.x), 0.0, clampf(point.z, room.position.y, room.end.y))
-
-
-func _toward_hero(from: Vector3) -> Vector3:
-	var way := _hero_flat() - _flat(from)
+## The flat way from `from` to the hero (zero on him).
+func toward_hero(from: Vector3) -> Vector3:
+	var way := hero_flat() - flat(from)
 	return way.normalized() if way.length() > 0.1 else Vector3.ZERO
 
 
-static func _flat(point: Vector3) -> Vector3:
+## `point` on the floor (y 0).
+static func flat(point: Vector3) -> Vector3:
 	return Vector3(point.x, 0.0, point.z)
 
 
-# --- the bar -------------------------------------------------------------------
-
-## §8у.13: a hit on `worker` - its body topped up, the bar taking what this hit
-## adds to the most of its action (t2boss/break_takes in a break, the foreman ×1.5 in the star).
-func _on_worker_hit(hit: HitInfo, worker: BrigadeWorker) -> void:
-	worker.refill()
-	if not is_active():
-		return
-	var amount := bar_amount(hit, worker, takes(worker))
-	if amount > 0.0:
-		health.apply_hit(HitInfo.make(amount, hit.kind, hit.source, hit.direction, 0.0, hit.tag))
-		# §8у.13: every 150 taken -5 % of the plan («срыв плана»).
-		_taken += amount
-		var every := tuned(&"t2boss/plan_cut_every")
-		while every > 0.0 and _taken >= every:
-			_taken -= every
-			add_plan(-tuned(&"t2boss/plan_cut"))
-
+# --- the bar (§8у.13: its part Bar) -----------------------------------------------
 
 ## What a hit on `worker` is worth now: t2boss/break_takes in a break (the overheat its own), the foreman ×1.5 in
 ## the star (§8у.3).
@@ -1266,158 +911,21 @@ func takes(worker: BrigadeWorker) -> float:
 	return 1.0
 
 
-## What a hit of `hit.amount` (× `scale`) on `worker` takes from the bar
-## (§8у.13): its action (one kind and tag in this physics frame, or within
-## ACTION_SEC, no body twice) takes its most once.
-func bar_amount(hit: HitInfo, worker: Node, scale: float = 1.0) -> float:
-	var frame := Engine.get_physics_frames()
-	var id := worker.get_instance_id()
-	var amount := hit.amount * scale
-	var found: Dictionary = {}
-	for action in _actions:
-		var same: bool = StringName(action["kind"]) == hit.kind and StringName(action["tag"]) == hit.tag
-		var near: bool = int(action["frame"]) == frame or (hit.kind != HitInfo.KIND_MELEE and _time - float(action["at"]) <= ACTION_SEC)
-		if same and near and not (action["hit"] as Dictionary).has(id):
-			found = action
-			break
-	if found.is_empty():
-		found = {"kind": hit.kind, "tag": hit.tag, "at": _time, "frame": frame, "most": 0.0, "hit": {}}
-		_actions.append(found)
-	(found["hit"] as Dictionary)[id] = true
-	var adds := maxf(amount - float(found["most"]), 0.0)
-	found["most"] = maxf(float(found["most"]), amount)
-	# The old actions go (a second is enough).
-	_actions = _actions.filter(func(action: Dictionary) -> bool: return _time - float(action["at"]) <= 1.0)
-	return adds
-
-
-# --- the plan (§8у.4, §8у.13) -----------------------------------------------------
-
-## +plan_rate a second; ahead of time at 100 %; the HUD and the wall's board told.
-func _tick_plan(delta: float) -> void:
-	if _rush_left > 0.0:
-		_rush_left -= delta
-		if _rush_left <= 0.0:
-			hurry = 1.0
-	add_plan(tuned(&"t2boss/plan_rate") * delta)
-	_board_hold = maxf(_board_hold - delta, 0.0)
-	_shift_hold = maxf(_shift_hold - delta, 0.0)
-	_tell_board()
-
+# --- the plan (§8у.4, §8у.13: its part PlanBoards) ------------------------------------
 
 ## The plan moved by `percent` (a hit on the hero +10, every 150 taken -5).
 func add_plan(percent: float) -> void:
-	var before := roundi(plan)
-	plan = clampf(plan + percent, 0.0, 100.0)
-	plan_peak = maxf(plan_peak, plan)
-	if plan >= 100.0:
-		_plan_done()
-	if roundi(plan) != before:
-		plan_changed.emit(plan)
-		_tell_bar()
+	plan_boards.add(percent)
 
 
-## «ПЛАН ВЫПОЛНЕН ДОСРОЧНО»: ×1.3 for 10 s, the plan back to 40 %, the board
-## flashing it, a sound.
-func _plan_done() -> void:
-	plan = PLAN_AFTER_DONE
-	rushes += 1
-	hurry = RUSH
-	_rush_left = RUSH_SEC
-	plan_done.emit()
-	var board := _plan_board()
-	if board is ShiftBoard:
-		# «Досрочно» is the shift's board's moment; the wall's events go on.
-		_shift_hold = PLAN_DONE_SHOWN
-		_shift_text = ""
-	else:
-		_board_hold = PLAN_DONE_SHOWN
-		_board_own = true
-		_board_text = ""
-	if board != null:
-		board.show_still(Strings.of(PLAN_DONE_TEXT))
-		board.flash(PLAN_DONE_FLASH)
-	_sound(PLAN_DONE_SOUND)
-
-
-## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment). With the shift's board in the room
-## «ПЛАН N %» (HUD_PLAN) there, and the wall's board, its event over, back to its own slogans.
-func _tell_board() -> void:
-	var shift := _shift()
-	if shift != null:
-		if _shift_hold <= 0.0:
-			var line := Strings.of(SHIFT_PLAN) % roundi(plan)
-			if line != _shift_text:
-				_shift_text = line
-				shift.show_still(line)
-		var wall := wall_board()
-		if wall != null and _board_hold <= 0.0 and wall.still and not _falling:
-			wall.still = false
-		return
-	if _board_hold > 0.0:
-		return
-	var board := wall_board()
-	if board == null:
-		return
-	var text := Strings.of(PLAN_SHIFT) % roundi(plan)
-	if text != _board_text:
-		_board_text = text
-		board.show_still(text)
-
-
-## An event of the foreman's board on the wall's too - its full text (BrigadeBoard: its lines joined by « · ») for
-## `seconds`, a long one run through; never over a moment of its own (_board_own) nor after its fall; an `urgent`
-## one (a fail) cuts another event's, a slogan never does.
+## An event of the foreman's board on the wall's too (BrigadeBoard), for `seconds`; an `urgent` one cuts another's.
 func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
-	if text.is_empty() or _falling or (health != null and health.is_dead()) or (_board_hold > 0.0 and (_board_own or not urgent)):
-		return
-	var board := wall_board()
-	if board == null:
-		return
-	_board_hold = seconds if board.fits(text) else maxf(seconds, float(text.length()) / LedBoard.CHARS_PER_SEC)
-	_board_own = false
-	board.show_still(text)
-	_board_text = ""
+	plan_boards.show_on_wall(text, seconds, urgent)
 
 
-## The board of the plan, «досрочно» and the plan failed: the shift's when the room has it, else the wall's.
-func _plan_board() -> LedBoard:
-	var shift := _shift()
-	return shift if shift != null else wall_board()
-
-
-## The room's shift board (ShiftBoard), found once; null without one.
-func _shift() -> ShiftBoard:
-	if shift_board != null and is_instance_valid(shift_board):
-		return shift_board
-	shift_board = null
-	if not is_inside_tree():
-		return null
-	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if node is ShiftBoard and _flat((node as Node3D).global_position).distance_to(_flat(global_position)) < 30.0:
-			shift_board = node
-			break
-	return shift_board
-
-
-## The room's board nearest it (the wall's: the events; the plan's without a
-## shift board; never the hall's goal board, Groups.HALL_BOARDS), found once.
+## The room's board nearest it (the wall's), found once.
 func wall_board() -> LedBoard:
-	if plan_board != null and is_instance_valid(plan_board):
-		return plan_board
-	plan_board = null
-	if not is_inside_tree():
-		return null
-	var best := INF
-	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
-		var board := node as LedBoard
-		if board == null or board.is_in_group(Groups.HALL_BOARDS) or board is ShiftBoard:
-			continue
-		var distance := _flat(board.global_position).distance_to(_flat(global_position))
-		if distance < best and distance < 30.0:
-			best = distance
-			plan_board = board
-	return plan_board
+	return plan_boards.wall_board()
 
 
 func _on_player_hit(hit: HitInfo) -> void:
@@ -1446,13 +954,6 @@ static func form_of(form_name: String) -> Form:
 		if FORM_NAMES[which] == form_name:
 			return which
 	return Form.BREAK
-
-
-func _sound(sound: StringName) -> void:
-	if _audio == null or not is_instance_valid(_audio):
-		_audio = ROOM_SOUND.find_in(get_tree().root)
-	if _audio != null:
-		(_audio as ROOM_SOUND).play(sound)
 
 
 # --- the stun (§8у.5, §8у.13) -------------------------------------------------------
@@ -1523,7 +1024,7 @@ func _tick_fall(delta: float) -> void:
 
 
 func _on_died(_hit: HitInfo) -> void:
-	_tell_bar()
+	tell_bar()
 	_show_telegraph(false)
 	# §8ял.8: its billets in the air and lying go with it.
 	for child in get_children():
@@ -1539,9 +1040,6 @@ func _on_died(_hit: HitInfo) -> void:
 		worker.fall_down()
 	say(Strings.of(FALL_LINE))
 	# The plan failed on the shift's board when the room has it.
-	var board := _plan_board()
-	if board != null:
-		board.show_still(Strings.of(FALL_TEXT))
-		board.flash(PLAN_DONE_FLASH)
+	plan_boards.failed()
 	_falling = true
 	_fall_left = FALL_SEC

@@ -32,7 +32,7 @@ func _tick(delta: float) -> void:
 	_throw_left = maxf(_throw_left - delta, 0.0)
 	if brigade.form == Brigade.Form.BREAK or _throw_left > 0.0 or not is_instance_valid(brigade.target) or not brigade.is_inside_tree():
 		return
-	var hero := Brigade._flat(brigade.target.global_position)
+	var hero := Brigade.flat(brigade.target.global_position)
 	if brigade.nearest_to_hero() <= Brigade.tuned(&"t2boss/throw_from"):
 		return
 	var count := 2 if brigade.phase >= roundi(Brigade.tuned(&"t2boss/throw_pair_from")) else 1
@@ -75,10 +75,10 @@ func can_throw(worker: BrigadeWorker) -> bool:
 ## standing) THROW_SIDE beside him across the way from `worker`.
 func second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
 	var body := brigade.target as CharacterBody3D
-	var run := Brigade._flat(body.velocity) if body != null else Vector3.ZERO
+	var run := Brigade.flat(body.velocity) if body != null else Vector3.ZERO
 	if run.length() >= THROW_LEAD_FROM:
 		return hero + run * Brigade.tuned(&"t2boss/throw_warn")
-	var from := Brigade._flat(worker.global_position) - hero
+	var from := Brigade.flat(worker.global_position) - hero
 	var side := from.cross(Vector3.UP).normalized() if from.length() > 0.01 else Vector3.RIGHT
 	var rng: RandomNumberGenerator = brigade._rng
 	return hero + side * THROW_SIDE * (1.0 if rng.randf() < 0.5 else -1.0)
@@ -87,10 +87,10 @@ func second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
 ## `worker` throws a billet from its hand at the floor at `at` (its red circle
 ## there till it lands).
 func throw_billet(worker: BrigadeWorker, at: Vector3) -> BrigadeBillet:
-	var billet := BrigadeBillet.new().setup(brigade, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), Brigade._flat(at), Brigade.tuned(&"t2boss/throw_warn"), Brigade.tuned(&"t2boss/throw_radius"), Brigade.tuned(&"t2boss/throw_damage") * Enemy.damage_scale_of(null), Brigade.tuned(&"t2boss/throw_knockback"))
+	var billet := BrigadeBillet.new().setup(brigade, worker.global_position + Vector3(0.0, THROW_HAND, 0.0), Brigade.flat(at), Brigade.tuned(&"t2boss/throw_warn"), Brigade.tuned(&"t2boss/throw_radius"), Brigade.tuned(&"t2boss/throw_damage") * Enemy.damage_scale_of(null), Brigade.tuned(&"t2boss/throw_knockback"))
 	billet.thrower = worker
 	brigade.add_child(billet)
 	brigade.throws += 1
-	worker.look_at_way = brigade._toward_hero(worker.global_position)
+	worker.look_at_way = brigade.toward_hero(worker.global_position)
 	brigade.threw.emit(billet)
 	return billet

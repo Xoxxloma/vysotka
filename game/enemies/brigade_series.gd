@@ -122,7 +122,7 @@ func gather_throws() -> void:
 	var throws := brigade.get_node_or_null(^"Throws") as THROWS
 	if throws == null or not is_instance_valid(brigade.target):
 		return
-	var hero := Brigade._flat(brigade.target.global_position)
+	var hero := Brigade.flat(brigade.target.global_position)
 	var ends: Array[BrigadeWorker] = [brigade.workers[0], brigade.workers[brigade.workers.size() - 1]]
 	var first := true
 	for worker in ends:
@@ -149,7 +149,7 @@ func _physics_process(delta: float) -> void:
 	var throws := brigade.get_node_or_null(^"Throws") as THROWS
 	var boss := brigade.foreman()
 	if throws != null and is_instance_valid(boss) and not boss.is_stunned():
-		throws.throw_billet(boss, Brigade._flat(brigade.target.global_position))
+		throws.throw_billet(boss, Brigade.flat(brigade.target.global_position))
 
 
 ## The overheat: a new series - its regroups from nought.
