@@ -17,12 +17,24 @@ affected script, when a field of a helper it extends names one and the test uses
 or when the runner changed; each with why. The last line «FILTER <test paths, comma>» - empty when
 nothing is chosen; «CHANGED <n>» before it counts the changed files.
 
+plan - the test files of --list (one a line) cut in chunks, each a Godot process of check.ps1's: in their order, at
+most --files files and about --seconds of the files' times a chunk (a process's start counted too), by the seconds
+the runner's «mem <file> ... sec=<s>» lines gave before - kept in --times (seeded from the logs under the project's
+.logs when it is missing; a file never timed counts as the median). Each chunk «CHUNK <name> <seconds> <timeout>
+<files, comma>»: its timeout 3 times its estimate and 120 s, between 600 and 1500, 1500 with a file never timed;
+--out <file> keeps the chunks for results --plan.
+
 results - the test runner's lines (`ok`, `skip`, `FAIL <label>: ...`) and the error lines of test logs: a check
-folder, a step's .out.log (its .err.log beside it is read too) or a saved results file. --save <file> writes them as
-a results file; --baseline <log> parts the reds new against it from the reds it had too. Exit 1 on a new red.
+folder, a step's .out.log (its .err.log beside it is read too) or a saved results file. «SUMMARY» counts the tests
+of all the logs, names each red with its file and test and each hung test (the last «run» line of a log with no
+«Results» line; --plan: the chunk's files that never ran after it). --save <file> writes them as a results file;
+--baseline <log> parts the reds new against it from the reds it had too. Exit 1 on a new red. --times <file>: the
+files' seconds of these logs go into it.
 
     python tools/affected_tests.py select [--root <project>] [--since <rev>|<a>..<b>] [--paths <file>,<file>]
-    python tools/affected_tests.py results --logs <log>[,<log>] [--save <file>] [--baseline <log>]
+    python tools/affected_tests.py plan --list <file> --times <file> [--files 40] [--seconds 300] [--out <file>]
+    python tools/affected_tests.py results --logs <log>[,<log>] [--save <file>] [--baseline <log>] [--plan <file>]
+        [--times <file>]
 """
 import glob
 import os
@@ -49,6 +61,16 @@ SHOWN_REASONS = 3
 RESULT = re.compile(r"^(ok|skip|FAIL)\s+(\S+?)(?::\s(.*))?$")
 ERROR_LINE = re.compile(r"SCRIPT ERROR|^\s*ERROR:|^BROKEN ")
 DIGITS = re.compile(r"\d+")
+# The runner's line after each file (with its seconds) and before each test (the last one of a hung log).
+MEM_SEC = re.compile(r"^mem res://(\S+)\s.*\bsec=([0-9.]+)")
+RUN = re.compile(r"^run\s+(\S+)\s*$")
+RUNNER_RESULTS = re.compile(r"^Results: \d+ passed")
+# A chunk: a process's start (Godot, the autoloads, every chosen script loaded for «Planned») and a file never timed.
+START_SEC = 15.0
+UNKNOWN_SEC = 6.0
+TIMEOUT_MIN, TIMEOUT_MAX = 600, 1500
+# A process's command line holds about 32 000 characters: 8000 the files of a chunk.
+CHUNK_CHARS = 8000
 
 
 def git(root, *args):
@@ -400,7 +422,10 @@ def save(path, status, failure, errors):
         handle.write("\n".join(lines) + "\n")
 
 
-def results(logs, save_to, baseline):
+def results(logs, save_to, baseline, plan_file="", times_file=""):
+    summary(logs, read_plan(plan_file))
+    if times_file:
+        record_times(times_file, logs)
     status, failure, errors = parse(logs)
     reds = sorted(l for l, s in status.items() if s == "FAIL")
     if save_to:
@@ -430,6 +455,165 @@ def results(logs, save_to, baseline):
     return 1 if new or unknown or new_errors else 0
 
 
+# ---------------------------------------------------------------- the chunks
+
+
+def read_times(path):
+    """test path in game/ -> seconds, from a times file («<seconds>\t<path>» a line)."""
+    out = {}
+    if path and os.path.isfile(path):
+        for line in read(path).splitlines():
+            sec, _, test = line.partition("\t")
+            try:
+                out[test.strip()] = float(sec)
+            except ValueError:
+                continue
+    return out
+
+
+def write_times(path, times):
+    """Written whole through a file beside it: gates running at once never read half a file (the last one wins)."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    temp = "%s.%d.tmp" % (path, os.getpid())
+    with open(temp, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("".join("%.1f\t%s\n" % (times[t], t) for t in sorted(times)))
+    os.replace(temp, path)
+
+
+def times_of_log(path):
+    out = {}
+    for line in read(path).splitlines():
+        found = MEM_SEC.match(line)
+        if found:
+            out[found.group(1)] = float(found.group(2))
+    return out
+
+
+def seed_times(logs_root):
+    """The files' seconds in the logs under .logs (4 folders deep, user:// folders out), the newest log's for each."""
+    found = []
+    base = logs_root.rstrip("\\/").count(os.sep)
+    for folder, dirs, names in os.walk(logs_root):
+        dirs[:] = [d for d in dirs if d.lower() != "appdata" and not d.startswith(".") and d != "game"]
+        if folder.count(os.sep) - base >= 4:
+            dirs[:] = []
+        found += [os.path.join(folder, n) for n in names if n.endswith(".log")]
+    times = {}
+    for path in sorted(found, key=os.path.getmtime):
+        times.update(times_of_log(path))
+    return times
+
+
+def plan(list_file, times_file, max_files, target_sec, out):
+    # PowerShell 5.1 writes its UTF-8 with a BOM.
+    files = [l.strip().replace("\\", "/") for l in read(list_file).replace("\ufeff", "").splitlines() if l.strip()]
+    files = [f[len("res://"):] if f.startswith("res://") else f for f in files]
+    times = read_times(times_file)
+    if not times and times_file:
+        times = seed_times(os.path.dirname(os.path.abspath(times_file)))
+        if times:
+            write_times(times_file, times)
+    known = sorted(times.values())
+    guess = known[len(known) // 2] if known else UNKNOWN_SEC
+    chunks, mine = [], []
+
+    def close():
+        if mine:
+            sec = START_SEC + sum(times.get(f, guess) for f in mine)
+            blind = any(f not in times for f in mine)
+            timeout = TIMEOUT_MAX if blind else int(min(TIMEOUT_MAX, max(TIMEOUT_MIN, 3 * sec + 120)))
+            chunks.append((sec, timeout, list(mine)))
+            mine.clear()
+
+    for test in files:
+        sec = START_SEC + sum(times.get(f, guess) for f in mine + [test])
+        if mine and (len(mine) >= max_files or sec > target_sec or len(",".join(mine + [test])) > CHUNK_CHARS):
+            close()
+        mine.append(test)
+    close()
+    width = len(str(len(chunks)))
+    named = [("4-tests" if len(chunks) == 1 else "4-tests-%0*d" % (width, i + 1), c) for i, c in enumerate(chunks)]
+    lines = ["CHUNK %s %.0f %d %s" % (name, sec, timeout, ",".join(part)) for name, (sec, timeout, part) in named]
+    for line in lines:
+        print(line)
+    if out:
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write("".join(l + "\n" for l in lines))
+    print("PLAN %d files in %d chunks of at most %d files and ~%d s; about %.0f s of tests, %d of the files timed "
+          "before (%s)" % (len(files), len(chunks), max_files, target_sec, sum(c[0] for c in chunks),
+                           sum(1 for f in files if f in times), times_file or "no times file"))
+    return 0
+
+
+def read_plan(path):
+    """chunk name -> its files, from a plan file (check.ps1 adds the halves of a timed-out chunk to it)."""
+    out = {}
+    if path and os.path.isfile(path):
+        for line in read(path).replace("\ufeff", "").splitlines():
+            parts = line.split(" ", 4)
+            if len(parts) == 5 and parts[0] == "CHUNK":
+                out[parts[1]] = parts[4].split(",")
+    return out
+
+
+def summary(logs, chunks):
+    """The tests of all the chunks' logs in one place: counts, each red with its file, each hung test."""
+    status, failure = {}, {}
+    where, hung = {}, []
+    for path in log_files(logs):
+        if not path.endswith(".out.log") and not path.endswith(".err.log"):
+            continue
+        name = os.path.basename(path).rsplit(".", 2)[0]
+        text = read(path).splitlines()
+        last_run, has_results = None, False
+        for line in text:
+            found = RESULT.match(line)
+            if found and (found.group(1) != "FAIL" or found.group(3) is not None):
+                label = found.group(2)
+                where.setdefault(label, name)
+                if found.group(1) == "FAIL":
+                    failure.setdefault(label, found.group(3))
+                if status.get(label) != "FAIL":
+                    status[label] = found.group(1)
+            run = RUN.match(line)
+            if run:
+                last_run = run.group(1)
+            has_results = has_results or bool(RUNNER_RESULTS.match(line))
+        if path.endswith(".out.log") and not has_results:
+            hung.append((name, last_run, times_of_log(path)))
+    files_of = {}
+    for files in chunks.values():
+        files_of.update({os.path.basename(f): f for f in files})
+    counts = [sum(1 for s in status.values() if s == kind) for kind in ("ok", "FAIL", "skip")]
+    print("SUMMARY %d passed, %d failed, %d skipped, %d hung (%d logs)" % (
+        counts[0], counts[1], counts[2], len(hung), len(set(where.values())) or len(hung)))
+    for label in sorted(l for l, s in status.items() if s == "FAIL"):
+        print("red   %s: %s  [%s, %s]" % (label, failure.get(label, ""), files_of.get(label.split("::")[0], "?"),
+                                          where[label]))
+    for name, label, done in hung:
+        if label is None or label in status:
+            print("HUNG  %s: the log ends with no Results line, no test running%s (a crash?)" % (
+                name, "" if label is None else " - the last one, %s, had ended" % label))
+            continue
+        test_file = files_of.get(label.split("::")[0], label.split("::")[0])
+        rest = [f for f in chunks.get(name, []) if f not in done and f != test_file]
+        print("HUNG  %s  [%s, %s]%s" % (label, test_file, name, "; never ran after it: " + ",".join(rest)
+                                       if rest else ""))
+    return status
+
+
+def record_times(times_file, logs):
+    """The files' seconds of these logs into the times file, half the old and half the new (a loaded machine's
+    measure moves it only half way)."""
+    times = read_times(times_file)
+    for path in log_files(logs):
+        if path.endswith(".out.log"):
+            for test, sec in times_of_log(path).items():
+                times[test] = round(sec if test not in times else (times[test] + sec) / 2.0, 1)
+    write_times(times_file, times)
+
+
 def main(argv):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -440,8 +624,12 @@ def main(argv):
         args[rest[i]] = rest[i + 1]
     if command == "select" and len(rest) % 2 == 0:
         return select(os.path.abspath(args["--root"]), args.get("--since", ""), args.get("--paths", ""))
+    if command == "plan" and "--list" in args and len(rest) % 2 == 0:
+        return plan(args["--list"], args.get("--times", ""), int(args.get("--files", 40)),
+                    float(args.get("--seconds", 300)), args.get("--out", ""))
     if command == "results" and "--logs" in args and len(rest) % 2 == 0:
-        return results(args["--logs"], args.get("--save", ""), args.get("--baseline", ""))
+        return results(args["--logs"], args.get("--save", ""), args.get("--baseline", ""), args.get("--plan", ""),
+                       args.get("--times", ""))
     print(__doc__)
     return 2
 
