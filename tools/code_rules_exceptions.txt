@@ -6,7 +6,6 @@ file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines 
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
 file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
-file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1296; 1296 lines of code
 file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1090; 1090 lines of code
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 779; 779 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
@@ -45,9 +44,6 @@ func | game/drum/augments.gd::draw_offer | game-developer | 2027-01-31 | max 64;
 func | game/drum/chamber_fx.gd::dust_ring | game-developer | 2027-01-31 | max 64; line 884, 64 lines of code
 func | game/drum/chamber_fx.gd::flames | game-developer | 2027-01-31 | max 66; line 517, 66 lines of code
 func | game/drum/chamber_fx.gd::smoke_column | game-developer | 2027-01-31 | max 65; line 1063, 65 lines of code
-func | game/enemies/boss.gd::_tick | game-developer | 2027-01-31 | max 65; line 770, 65 lines of code
-func | game/enemies/boss_figure.gd::_animate_change | game-developer | 2027-01-31 | max 73; line 388, 73 lines of code
-func | game/enemies/boss_figure.gd::_build_look | game-developer | 2027-01-31 | max 65; line 53, 65 lines of code
 func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max 66; line 126, 66 lines of code
 func | game/enemies/brigade.gd::_lay_ring | game-developer | 2027-01-31 | max 88; line 897, 88 lines of code
 func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 474, 76 lines of code
