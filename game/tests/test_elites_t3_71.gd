@@ -134,7 +134,7 @@ func test_no_more_than_nine_clerks_a_wave() -> bool:
 	var rows := [wave]
 	# Task 75.1: every slot «Отдел» by its share - the cap of the wave decides.
 	Tuning.add_modifier(&"test_elites_t3_71", &"t3/dept_share", Tuning.Op.SET, 1.0)
-	OfficeForce.compose(rows, 5, true, Tiers.STAIRS, null)
+	OfficeForce.new().compose(rows, 5, true, Tiers.STAIRS, null)
 	Tuning.remove_modifiers(&"test_elites_t3_71")
 	var clerks := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT)
 	check_eq(clerks.size(), 9, "t3/dept_max 9 (task 94)")

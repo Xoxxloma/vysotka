@@ -27,7 +27,7 @@
 ## of its kind (STAND_INS_ELITE: an elite room keeps its elite) - each slice of 105.6-105.10
 ## adds its role to LIVE.
 class_name PalaceForce
-extends RefCounted
+extends TierComposer
 
 ## The tier whose roles it gives out (Roles.of_tier; Roles.may_be_elite: an elite only the violinist,
 ## the trumpeter, the piano).
@@ -82,11 +82,20 @@ const MIX: Dictionary[StringName, StringName] = {
 const MOST: Dictionary[StringName, StringName] = {
 	Roles.PIANO: &"t4/piano_max", Roles.TRUMPET: &"t4/trumpet_max", Roles.BALLERINA: &"t4/ballerina_max",
 }
-## The piano in the room he is met first (room 2) - one.
-const PIANO_FIRST := 1
 ## The room's kinds (room_kind()).
 const PLAIN := &"plain"
 const REHEARSAL := &"rehearsal"
+
+
+func _init() -> void:
+	tier = TIER
+	line = Roles.VIOLIN
+	mix = MIX
+	caps = MOST
+	from_room = FROM_ROOM
+	first_one = Roles.PIANO
+	kinds_min = &"t4/kinds_min"
+	tuning = TUNING
 
 
 static func knob(key: StringName) -> float:
@@ -94,72 +103,43 @@ static func knob(key: StringName) -> float:
 
 
 ## `rows` of a palace's room with tier 4's roles (in place, also returned). `draw_seed`: the
-## room's draw; -1 - from the rows themselves (the run's draws made them).
-static func compose(rows: Array, ordinal: int, second_half: bool, layout: RoomLayout, draw_seed: int = -1) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = draw_seed if draw_seed >= 0 else hash([rows, ordinal, String(layout.id) if layout != null else ""])
-	var room := Composing.new(ordinal, second_half, layout, room_kind(layout), rng)
-	_give_out(rows, room)
-	_bell(rows, room)
+## room's draw; -1 - from the rows themselves (the run's draws made them). Its path and a decree change nothing.
+func compose(rows: Array, p_ordinal: int, p_second_half: bool, _path: StringName, p_layout: RoomLayout, draw_seed: int = -1, _decree: bool = false) -> Array:
+	rng.seed = draw_seed if draw_seed >= 0 else hash([rows, p_ordinal, String(p_layout.id) if p_layout != null else ""])
+	ordinal = p_ordinal
+	second_half = p_second_half
+	layout = p_layout
+	kind = room_kind(p_layout)
+	line_max = violin_max()
+	_give_out(rows)
+	_bell(rows)
 	for wave: Array in rows:
 		_cap_corps(wave)
-	return stand_in(rows, layout)
+	return stand_in(rows, p_layout)
 
 
 ## The room's kind: the rehearsal hall's, else plain.
-static func room_kind(layout: RoomLayout) -> StringName:
-	return REHEARSAL if layout != null and RoomTemplates.form_of(layout.id) == REHEARSAL_FORM else PLAIN
+static func room_kind(place: RoomLayout) -> StringName:
+	return REHEARSAL if place != null and RoomTemplates.form_of(place.id) == REHEARSAL_FORM else PLAIN
 
 
-## What one room's composing knows: where it is, what it has given out.
-class Composing:
-	var ordinal: int
-	var second_half: bool
-	var layout: RoomLayout
-	var kind: StringName
-	var rng: RandomNumberGenerator
-	var counts: Dictionary[StringName, int] = {}
-	## The violinists of the wave being composed.
-	var wave_violins: int = 0
-
-	func _init(p_ordinal: int, p_second_half: bool, p_layout: RoomLayout, p_kind: StringName, p_rng: RandomNumberGenerator) -> void:
-		ordinal = p_ordinal
-		second_half = p_second_half
-		layout = p_layout
-		kind = p_kind
-		rng = p_rng
-
-	func add(role: StringName) -> void:
-		counts[role] = counts.get(role, 0) + 1
-
-
-## True when `role` may come in fighting room `ordinal`.
-static func allowed(role: StringName, ordinal: int) -> bool:
+## «Колокол» from `t4/bell_from`.
+func _from(role: StringName) -> int:
 	if role == Roles.BELL:
-		return ordinal >= roundi(knob(&"t4/bell_from"))
-	return ordinal >= int(FROM_ROOM.get(role, 1))
-
-
-## True when `layout` has open floor of `least` (both sides), no corridor; null - yes.
-static func open_floor(layout: RoomLayout, least: Vector2) -> bool:
-	if layout == null:
-		return true
-	if String(layout.id).contains("corridor"):
-		return false
-	var size := layout.size
-	return maxf(size.x, size.y) >= maxf(least.x, least.y) and minf(size.x, size.y) >= minf(least.x, least.y)
+		return roundi(knob(&"t4/bell_from"))
+	return super(role)
 
 
 ## The room's roles by shares - the elites first, then the corps, the violinists, the specials.
-static func _give_out(rows: Array, room: Composing) -> void:
+func _give_out(rows: Array) -> void:
 	var by_wave: Array[Array] = []
 	var total := 0
 	for wave: Array in rows:
 		var own: Array[Dictionary] = []
 		for enemy: Dictionary in wave:
 			if enemy.get("elite", false):
-				enemy["role"] = _elite_role(SWAPS.get(enemy["role"], enemy["role"]), room)
-				room.add(enemy["role"])
+				enemy["role"] = _elite_role(SWAPS.get(enemy["role"], enemy["role"]))
+				add(enemy["role"])
 			else:
 				enemy["role"] = &""
 				own.append(enemy)
@@ -167,21 +147,21 @@ static func _give_out(rows: Array, room: Composing) -> void:
 		by_wave.append(own)
 	if total == 0:
 		return
-	var share := knob(&"t4/corps_share") * (knob(&"t4/rehearsal") if room.kind == REHEARSAL else 1.0)
-	_lay_corps(by_wave, maxi(roundi(float(total) * clampf(share, 0.0, 1.0)), 1), room)
-	_lay_violins(rows, by_wave, roundi(float(total) * knob(&"t4/violin_share")), room)
+	var share := knob(&"t4/corps_share") * (knob(&"t4/rehearsal") if kind == REHEARSAL else 1.0)
+	_lay_corps(by_wave, maxi(roundi(float(total) * clampf(share, 0.0, 1.0)), 1))
+	_lay_violins(rows, by_wave, roundi(float(total) * knob(&"t4/violin_share")))
 	for index in rows.size():
-		room.wave_violins = _of(rows[index], Roles.VIOLIN).size()
+		wave_line = _of(rows[index], Roles.VIOLIN).size()
 		for enemy: Dictionary in by_wave[index]:
 			if enemy["role"] == &"":
-				enemy["role"] = _special(room, _of(rows[index], Roles.CORPS).size())
-				room.add(enemy["role"])
+				enemy["role"] = _special(_of(rows[index], Roles.CORPS).size())
+				add(enemy["role"])
 				if enemy["role"] == Roles.VIOLIN:
-					room.wave_violins += 1
+					wave_line += 1
 
 
 ## `count` of the corps one by one into the wave with most free slots, under the wave's cap.
-static func _lay_corps(by_wave: Array[Array], count: int, room: Composing) -> void:
+func _lay_corps(by_wave: Array[Array], count: int) -> void:
 	for dancer in count:
 		var best := -1
 		var best_room := 0
@@ -194,7 +174,7 @@ static func _lay_corps(by_wave: Array[Array], count: int, room: Composing) -> vo
 		if best < 0:
 			return
 		_unset(by_wave[best])[0]["role"] = Roles.CORPS
-		room.add(Roles.CORPS)
+		add(Roles.CORPS)
 
 
 ## The corps a wave at most (`t4/corps_max`).
@@ -208,7 +188,7 @@ static func violin_max() -> int:
 
 
 ## `count` violinists one a wave in turn, no more than `t4/violin_max` a wave.
-static func _lay_violins(rows: Array, by_wave: Array[Array], count: int, room: Composing) -> void:
+func _lay_violins(rows: Array, by_wave: Array[Array], count: int) -> void:
 	var placed := 0
 	var progress := true
 	while placed < count and progress:
@@ -220,96 +200,48 @@ static func _lay_violins(rows: Array, by_wave: Array[Array], count: int, room: C
 			if open.is_empty() or _of(rows[index], Roles.VIOLIN).size() >= violin_max():
 				continue
 			open[0]["role"] = Roles.VIOLIN
-			room.add(Roles.VIOLIN)
+			add(Roles.VIOLIN)
 			placed += 1
 			progress = true
 
 
-static func _unset(slots: Array) -> Array:
-	return slots.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == &"")
-
-
 ## An elite's role: `wanted` when it may come elite (Roles.may_be_elite) and fits, else one of them drawn by the
 ## specials' weights, else a violinist (an elite is never the corps).
-static func _elite_role(wanted: StringName, room: Composing) -> StringName:
-	if Roles.may_be_elite(wanted, TIER) and (wanted == Roles.VIOLIN or fits(wanted, room, true)):
+func _elite_role(wanted: StringName) -> StringName:
+	if Roles.may_be_elite(wanted, TIER) and (wanted == Roles.VIOLIN or fits(wanted, true)):
 		return wanted
-	var drawn := _draw(room, true)
+	var drawn := _draw(true)
 	return drawn if drawn != &"" else Roles.VIOLIN
 
 
 ## A special for an ordinary slot; none fits - the corps while the wave holds fewer than
 ## `t4/corps_max` (`dancers`: the wave's now), else a violinist while the wave has room, else the corps.
-static func _special(room: Composing, dancers: int) -> StringName:
-	var drawn := _draw(room, false)
+func _special(dancers: int) -> StringName:
+	var drawn := _draw(false)
 	if drawn != &"":
 		return drawn
 	if dancers < corps_max():
 		return Roles.CORPS
-	return Roles.VIOLIN if room.wave_violins < violin_max() else Roles.CORPS
+	return Roles.VIOLIN if wave_line < violin_max() else Roles.CORPS
 
 
-## True when one more `role` may come in `room` (`elite`: as an elite): met by now, its
-## floor, its limits.
-static func fits(role: StringName, room: Composing, elite: bool = false) -> bool:
-	if not allowed(role, room.ordinal):
-		return false
-	if role == Roles.PIANO and (not open_floor(room.layout, PIANO_FLOOR) or (elite and not room.second_half)):
-		return false
-	if MOST.has(role) and room.counts.get(role, 0) >= most(role, room.ordinal):
-		return false
-	return not (role == Roles.VIOLIN and room.wave_violins >= violin_max())
+## The piano on open floor `PIANO_FLOOR`, an elite one in the tier's second half.
+func _floor_lets(role: StringName, elite: bool) -> bool:
+	return role != Roles.PIANO or (floor_open(layout, PIANO_FLOOR) and (not elite or second_half))
 
 
-## How many of `role` a room `ordinal` may have.
-static func most(role: StringName, ordinal: int) -> int:
-	if role == Roles.PIANO and ordinal <= int(FROM_ROOM[Roles.PIANO]):
-		return PIANO_FIRST
-	return roundi(knob(MOST[role])) if MOST.has(role) else 1 << 20
-
-
-## The weight of a special in `room`'s draw (`t4/mix_*`; the ballerina's ×`t4/rehearsal` in the rehearsal hall).
-static func weight(role: StringName, room: Composing = null) -> float:
-	var out := maxf(knob(MIX[role]), 0.0) if MIX.has(role) else 0.0
-	if role == Roles.BALLERINA and room != null and room.kind == REHEARSAL:
-		out *= maxf(knob(&"t4/rehearsal"), 0.0)
-	return out
-
-
-## A special by weight among those that fit (an elite's: Roles.may_be_elite); while the room has
-## fewer than `t4/kinds_min` kinds of them, a kind it has not got yet first. &"" when none fits.
-static func _draw(room: Composing, elite: bool) -> StringName:
-	var fitting: Array[StringName] = []
-	for role: StringName in MIX:
-		if weight(role, room) > 0.0 and fits(role, room, elite) and (not elite or Roles.may_be_elite(role, TIER)):
-			fitting.append(role)
-	if fitting.is_empty():
-		return &""
-	var kinds := 0
-	for role: StringName in MIX:
-		kinds += 1 if room.counts.get(role, 0) > 0 else 0
-	if kinds < roundi(knob(&"t4/kinds_min")):
-		var fresh := fitting.filter(func(role: StringName) -> bool: return room.counts.get(role, 0) == 0)
-		if not fresh.is_empty():
-			fitting.assign(fresh)
-	var total := 0.0
-	for role in fitting:
-		total += weight(role, room)
-	var roll := room.rng.randf() * total
-	for role in fitting:
-		roll -= weight(role, room)
-		if roll < 0.0:
-			return role
-	return fitting.back()
+## The ballerina's weight ×`t4/rehearsal` in the rehearsal hall.
+func _weight_scale(role: StringName) -> float:
+	return maxf(knob(&"t4/rehearsal"), 0.0) if role == Roles.BALLERINA and kind == REHEARSAL else 1.0
 
 
 ## «Колокол»: one three in the room's second wave (the only one's with one wave), in place
 ## of three of its ordinary slots - the corps first - from `t4/bell_from`, on its floor, in
 ## `t4/bell_room` of such rooms.
-static func _bell(rows: Array, room: Composing) -> void:
-	if rows.is_empty() or not allowed(Roles.BELL, room.ordinal) or not open_floor(room.layout, BELL_FLOOR):
+func _bell(rows: Array) -> void:
+	if rows.is_empty() or not met(Roles.BELL) or not floor_open(layout, BELL_FLOOR):
 		return
-	if room.rng.randf() >= knob(&"t4/bell_room"):
+	if rng.randf() >= knob(&"t4/bell_room"):
 		return
 	var wave: Array = rows[mini(1, rows.size() - 1)]
 	var plain := wave.filter(func(enemy: Dictionary) -> bool: return not enemy.get("elite", false))
@@ -318,7 +250,7 @@ static func _bell(rows: Array, room: Composing) -> void:
 	plain.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["role"] == Roles.CORPS and b["role"] != Roles.CORPS)
 	for index in TRIO:
 		plain[index]["role"] = Roles.BELL
-		room.add(Roles.BELL)
+		add(Roles.BELL)
 
 
 ## A wave's corps no more than `t4/corps_max` (the rest of them go).
@@ -328,15 +260,11 @@ static func _cap_corps(wave: Array) -> void:
 		wave.erase(dancers.pop_back())
 
 
-static func _of(wave: Array, role: StringName) -> Array:
-	return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == role and not enemy.get("elite", false))
-
-
 ## `rows` with every role not in the game yet (LIVE) as its stand-in: the corps (an elite the
 ## institution's elite of its kind, STAND_INS_ELITE - the Nomenklatura man only on his floor
 ## of `layout`, else a typist); the corps itself not in the game - «Отдел» (OfficeForce, the
 ## plan: the slices pour one by one).
-static func stand_in(rows: Array, layout: RoomLayout = null) -> Array:
+static func stand_in(rows: Array, place: RoomLayout = null) -> Array:
 	var mass := Roles.CORPS if LIVE.has(Roles.CORPS) else Roles.DEPARTMENT
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
@@ -345,19 +273,9 @@ static func stand_in(rows: Array, layout: RoomLayout = null) -> Array:
 				continue
 			if enemy.get("elite", false) and STAND_INS_ELITE.has(role):
 				enemy["role"] = STAND_INS_ELITE[role]
-				if enemy["role"] == Roles.NOMENKLATURA and not OfficeForce.open_floor(layout):
+				if enemy["role"] == Roles.NOMENKLATURA and not OfficeForce.open_floor(place):
 					enemy["role"] = Roles.TYPIST
 			else:
 				enemy["role"] = mass
 				enemy["elite"] = false
 	return rows
-
-
-## The roles of `rows`.
-static func roles_of(rows: Array) -> Array[StringName]:
-	var out: Array[StringName] = []
-	for wave: Array in rows:
-		for enemy: Dictionary in wave:
-			if not out.has(enemy["role"]):
-				out.append(enemy["role"])
-	return out

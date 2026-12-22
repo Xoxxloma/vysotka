@@ -304,6 +304,7 @@ Telegraph
 TestCase
 Tier3Look
 Tier4Look
+TierComposer
 TierDef
 TierForce
 TierPlan

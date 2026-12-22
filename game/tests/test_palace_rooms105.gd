@@ -237,7 +237,7 @@ func test_the_open_middle_holds_the_bell_and_the_piano() -> bool:
 		for floor_size: Vector2 in [BELL_FLOOR, PIANO_FLOOR]:
 			check(middle.size.x >= floor_size.x and middle.size.y >= floor_size.y, "§1.0: %s fits" % floor_size)
 		for role: StringName in [Roles.BELL, Roles.PIANO]:
-			check(PalaceForce.open_floor(layout, BELL_FLOOR if role == Roles.BELL else PIANO_FLOOR), "PalaceForce lets %s in" % role)
+			check(TierComposer.floor_open(layout, BELL_FLOOR if role == Roles.BELL else PIANO_FLOOR), "PalaceForce lets %s in" % role)
 	return true
 
 

@@ -195,20 +195,12 @@ func _compose(type: StringName, ordinal: int, layout: RoomLayout, seed_value: in
 	rng.seed = seed_value
 	var rows := TierPlan.waves_of(type, second, true, Tiers.STAIRS, TierPlan.elite_role(true, rng), [], 4)
 	rows = Workforce.swap(rows)
-	return PalaceForce.compose(rows, ordinal, second, layout, seed_value)
+	return PalaceForce.new().compose(rows, ordinal, second, Tiers.STAIRS, layout, seed_value)
 
 
 ## The whole plan before its stand-ins (every role live) - PalaceForce's draws themselves.
 func _compose_all(type: StringName, ordinal: int, layout: RoomLayout, seed_value: int, second: bool = true) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var rows := Workforce.swap(TierPlan.waves_of(type, second, true, Tiers.STAIRS, TierPlan.elite_role(true, rng), [], 4))
-	var room := PalaceForce.Composing.new(ordinal, second, layout, PalaceForce.room_kind(layout), rng)
-	PalaceForce._give_out(rows, room)
-	PalaceForce._bell(rows, room)
-	for wave: Array in rows:
-		PalaceForce._cap_corps(wave)
-	return rows
+	return _compose(type, ordinal, layout, seed_value, second)
 
 
 static func _count(rows: Array, role: StringName) -> int:
@@ -223,7 +215,7 @@ func test_palace_force_shares_and_caps() -> bool:
 	_knob(&"run/tiers", 4.0)
 	var hall := RoomTemplates.make(&"t4_pillar_hall_v2")
 	var corridor := RoomTemplates.make(&"t4_corridor_t")
-	check(PalaceForce.open_floor(hall, PalaceForce.BELL_FLOOR), "control: the hall's floor is open 10 x 10")
+	check(TierComposer.floor_open(hall, PalaceForce.BELL_FLOOR), "control: the hall's floor is open 10 x 10")
 	var corps := 0
 	var all := 0
 	var bells := 0

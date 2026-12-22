@@ -35,8 +35,8 @@ static func compose(rows: Array, level: int, path: StringName, ordinal: int, sec
 	if not own(level, path):
 		return rows
 	if palace(level, path):
-		return PalaceForce.compose(rows, ordinal, second_half, layout, draw_seed)
-	rows = OfficeForce.compose(rows, ordinal, second_half, path, layout, draw_seed, decree)
+		return PalaceForce.new().compose(rows, ordinal, second_half, path, layout, draw_seed)
+	rows = OfficeForce.new().compose(rows, ordinal, second_half, path, layout, draw_seed, decree)
 	crowd_room = OfficeForce.crowd_room
 	return rows
 

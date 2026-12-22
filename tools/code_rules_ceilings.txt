@@ -548,7 +548,7 @@ comment-history | game/run/meta_trail.gd | 1
 comment-history | game/run/meta_unlock.gd | 3
 comment-history | game/run/neighbour_talks.gd | 4
 comment-history | game/run/neighbour_tour.gd | 2
-comment-history | game/run/office_force.gd | 16
+comment-history | game/run/office_force.gd | 15
 comment-history | game/run/palace_force.gd | 4
 comment-history | game/run/playtest_export.gd | 25
 comment-history | game/run/prop_preload.gd | 2
@@ -2901,7 +2901,6 @@ private | game/tests/test_chief73.gd | 2
 private | game/tests/test_comics26.gd | 2
 private | game/tests/test_concierge64.gd | 7
 private | game/tests/test_continue27.gd | 1
-private | game/tests/test_corps_ballet105.gd | 3
 private | game/tests/test_corridor.gd | 2
 private | game/tests/test_corridor83.gd | 3
 private | game/tests/test_corridor_heavies70.gd | 16
