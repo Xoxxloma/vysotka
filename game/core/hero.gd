@@ -1,9 +1,13 @@
 ## The hero's contract (docs/engineering.md §3.3): what enemies, room hazards, the drum and the interface ask of
 ## him, typed. Player (player/player.gd) is the hero of the game and overrides every method; a test's stand-in
 ## extends tests/stubs/hero_stub.gd. The defaults here are a body that does nothing of its own: no dash, no
-## stun, no armour, in control, aiming forward. Names nothing above the core.
+## stun, no armour, in control, aiming forward. A body in a fight (Actor) as an enemy is. Names nothing above
+## the core.
 class_name Hero
-extends CharacterBody3D
+extends Actor
+
+## His body's radius, m (the room's hazards set him out by it).
+const BODY_RADIUS := 0.4
 
 ## The number of dash charges or its maximum changed (HUD pips); Player emits it.
 @warning_ignore("unused_signal")
@@ -48,11 +52,6 @@ func get_aim_point() -> Vector3:
 
 ## «Заслон»: `ready` - the next hit is taken whole as a charge of the casing is.
 func set_screen(_ready_now: bool) -> void:
-	pass
-
-
-## No control for `seconds`.
-func stun(_seconds: float) -> void:
 	pass
 
 
@@ -117,11 +116,6 @@ func max_armor() -> float:
 
 ## His armour full again.
 func refill_armor() -> void:
-	pass
-
-
-## A flat velocity impulse in m/s.
-func apply_knockback(_impulse: Vector3) -> void:
 	pass
 
 

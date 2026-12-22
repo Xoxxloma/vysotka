@@ -3,6 +3,9 @@
 ## ends. Fire's red-orange (a danger), soot and steel; materials kept and warmed under the floor (§11.1).
 extends RefCounted
 
+## The fire bottle's look: its materials are kept with the blast's (warm).
+const BOTTLE_LOOK := preload("res://enemies/bottle_look.gd")
+
 ## The flash: warm, short, lighting the blast's floor.
 const FLASH := Color(1.0, 0.62, 0.3)
 const FLASH_ENERGY := 10.0
@@ -106,7 +109,7 @@ static func warm(target: Node3D) -> void:
 	for node in parts.find_children("*", "", true, false):
 		if node is Light3D:
 			(node as Light3D).visible = false
-		for material in FireBottle.BOTTLE_LOOK.materials_of(node):
+		for material in BOTTLE_LOOK.materials_of(node):
 			if not _kept.has(material):
 				_kept.append(material)
 

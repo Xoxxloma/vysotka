@@ -1,5 +1,6 @@
 # docs/engineering.md §5.2: every class_name of the game - a new one is added here in its own commit.
 
+Actor
 AllyFigure
 AllyLook
 AllyMenu

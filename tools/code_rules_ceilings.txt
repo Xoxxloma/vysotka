@@ -1859,16 +1859,10 @@ layer-up | game/env/breakable.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/player_revive.gd | 1
 layer-up | game/player/tumbler.gd | 1
-layer-up | game/rooms/barrel_blast.gd | 2
 layer-up | game/rooms/basement_ally.gd | 1
 layer-up | game/rooms/basement_talk.gd | 3
-layer-up | game/rooms/conveyor.gd | 1
 layer-up | game/rooms/door.gd | 2
 layer-up | game/rooms/door_stencil.gd | 1
-layer-up | game/rooms/env_target.gd | 2
-layer-up | game/rooms/machine_press.gd | 5
-layer-up | game/rooms/palace/palace_floor.gd | 4
-layer-up | game/rooms/palace/stage_trap.gd | 2
 layer-up | game/rooms/resident.gd | 4
 layer-up | game/rooms/room_mounts.gd | 2
 layer-up | game/run/director/bosses.gd | 3

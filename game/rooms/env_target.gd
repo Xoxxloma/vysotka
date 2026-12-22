@@ -258,7 +258,7 @@ func set_jet_clock(seconds: float) -> void:
 
 
 ## True when `enemy`'s body touches the hazard.
-func touches(enemy: Enemy) -> bool:
+func touches(enemy: Actor) -> bool:
 	var at := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var place := Vector2(global_position.x, global_position.z)
 	if span > 0.0:
@@ -270,13 +270,13 @@ func touches(enemy: Enemy) -> bool:
 
 
 ## True when it would set off on `enemy` now: ready, and not the brute (§2.17).
-func accepts(enemy: Enemy) -> bool:
+func accepts(enemy: Actor) -> bool:
 	return is_ready() and not enemy.stops_thrown() and enemy.health != null and not enemy.health.is_dead()
 
 
 ## Sets the hazard off on `enemy` (its flight already ended): true when it did.
 ## `blame_kind`, `blame_source`: what sent it flying.
-func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
+func take(enemy: Actor, blame_kind: StringName, blame_source: Node) -> bool:
 	if not accepts(enemy):
 		return false
 	# Its flight ends here: what the hazard does comes instead of the landing.
@@ -305,18 +305,18 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 
 
 ## The shock round the panel: neighbours stunned, the player right by it hurt.
-func _shock(taken: Enemy) -> void:
+func _shock(taken: Actor) -> void:
 	Events.sfx.emit(&"panel_shock", global_position)
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var other := node as Enemy
+		var other := node as Actor
 		if other == null or other == taken or not other.is_active():
 			continue
 		if Vector2(other.global_position.x, other.global_position.z).distance_to(here) <= radius:
 			other.stun(tuned(&"env/panel_stun"))
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX, tuned(&"env/panel_hero_reach")):
-		if not box.get_parent() is Player:
+		if not box.get_parent() is Hero:
 			box.take_hit(HitInfo.make(tuned(&"env/panel_hero_damage"), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAGS[kind]))
 
 
@@ -339,10 +339,10 @@ func _explode(blame_kind: StringName, blame_source: Node) -> void:
 		var owner := box.get_parent() as Node3D
 		var away := Flat.of(owner.global_position - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
-		if owner is Player:
-			(owner as Player).apply_knockback(direction * tuned(&"env/barrel_knockback"))
+		if owner is Hero:
+			(owner as Hero).apply_knockback(direction * tuned(&"env/barrel_knockback"))
 			continue
-		var hero := owner is not Enemy
+		var hero := owner is not Actor
 		box.take_hit(HitInfo.make(
 			tuned(&"env/barrel_damage"), HitInfo.KIND_AREA if hero else blame_kind, null if hero else blame_source,
 			direction, tuned(&"env/barrel_knockback"), TAGS[kind]
@@ -401,7 +401,7 @@ func _blow() -> void:
 	var length := tuned(&"env/pipe_jet_length")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, length + 1.0):
 		var owner := box.get_parent() as Node3D
-		if owner is Player or (owner is Enemy and not (owner as Enemy).is_active()):
+		if owner is Hero or (owner is Actor and not (owner as Actor).is_active()):
 			continue
 		var offset := Flat.of(owner.global_position) - start
 		var ahead := offset.dot(along)

@@ -106,9 +106,9 @@ func occupied() -> bool:
 		var body := node as Node3D
 		if body == null or not is_instance_valid(body) or body.is_queued_for_deletion():
 			continue
-		var radius := Player.BODY_RADIUS
-		if body is Enemy:
-			var enemy := body as Enemy
+		var radius := Hero.BODY_RADIUS
+		if body is Actor and body is not Hero:
+			var enemy := body as Actor
 			if enemy.knockback_velocity().length() > 1.0:
 				continue
 			radius = enemy.body_radius

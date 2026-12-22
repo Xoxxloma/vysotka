@@ -1,0 +1,63 @@
+## A body in a fight (docs/engineering.md §3.3): what the room's hazards ask of the hero and of an enemy, typed.
+## Enemy (enemies/enemy.gd) and Hero (core/hero.gd) extend it. The defaults are a body nobody throws, holds or
+## routes - the hero's. Names nothing above the core.
+class_name Actor
+extends CharacterBody3D
+
+## A room machine's blow (the press, a tier-4 machine) lands on it now: what of it such a blow breaks listens
+## (a brute's armour, §8в.13). The hazard emits it, before its hit.
+@warning_ignore("unused_signal")
+signal machine_blow
+
+## Radius of the body capsule, m: an enemy's sizes its spawn mark and picks its route grid (its scene's); the
+## hero's is Hero.BODY_RADIUS, the same.
+@export var body_radius: float = 0.4
+
+var health: Health
+var hurtbox: Hurtbox
+
+
+## False while it is no part of the fight yet or any more (an enemy under its spawn mark, dying).
+func is_active() -> bool:
+	return true
+
+
+## For `seconds` it does not act: an enemy neither moves nor attacks, the hero has no control.
+func stun(_seconds: float) -> void:
+	pass
+
+
+## A flat velocity impulse in m/s.
+func apply_knockback(_impulse: Vector3) -> void:
+	pass
+
+
+## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard (a hatch, a panel, a pipe) does not
+## take it.
+func stops_thrown() -> bool:
+	return false
+
+
+## Its flight (a throw of the hero's) ends here, without a landing: a hazard took it.
+func end_flight() -> void:
+	pass
+
+
+## True while a strong push of the hero's carries it (rules §8яа.8а).
+func is_knocked() -> bool:
+	return false
+
+
+## The push carrying it now, m/s, flat.
+func knockback_velocity() -> Vector3:
+	return Vector3.ZERO
+
+
+## The push stops here.
+func clear_knockback() -> void:
+	pass
+
+
+## Its route looked for again now (the room's floor changed under it).
+func repath_now() -> void:
+	pass

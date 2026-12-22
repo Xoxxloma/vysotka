@@ -54,8 +54,8 @@ static func refresh(arena: Arena, rect: Rect2) -> void:
 	if not arena.is_inside_tree():
 		return
 	for node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node is Enemy and is_instance_valid(node):
-			(node as Enemy).repath_now()
+		if node is Actor and is_instance_valid(node):
+			(node as Actor).repath_now()
 
 
 ## Every body (the hero, the enemies, the dead ones still lying) that overlaps
@@ -105,8 +105,8 @@ static func _set_out(arena: Arena, body: Node3D, world: Vector3) -> void:
 		if not arena.layout.is_free(at, _radius_of(body) * 0.5) and arena.nav != null:
 			var open := arena.nav.nearest_open(at)
 			to = arena.to_global(Vector3(open.x, 0.0, open.y))
-	if body is Player:
-		(body as Player).teleport(Vector3(to.x, body.global_position.y, to.z))
+	if body is Hero:
+		(body as Hero).teleport(Vector3(to.x, body.global_position.y, to.z))
 	else:
 		body.global_position = Vector3(to.x, body.global_position.y, to.z)
 		body.reset_physics_interpolation()
@@ -123,9 +123,9 @@ static func _bodies(node: Node) -> Array[Node3D]:
 
 
 static func _radius_of(body: Node3D) -> float:
-	if body is Enemy:
-		return (body as Enemy).body_radius
-	return Player.BODY_RADIUS
+	if body is Actor and body is not Hero:
+		return (body as Actor).body_radius
+	return Hero.BODY_RADIUS
 
 
 ## Rules §8с.12 (the press's): an enemy knocked into the zone (`covers`, a
@@ -133,7 +133,7 @@ static func _radius_of(body: Node3D) -> float:
 ## `till` seconds off. `held`: the caller's, by instance id.
 static func hold_the_thrown(node: Node, covers: Callable, till: float, held: Dictionary) -> void:
 	for found in node.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var enemy := found as Enemy
+		var enemy := found as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		var id := enemy.get_instance_id()
@@ -167,7 +167,7 @@ static func hurtboxes(node: Node3D, centre: Vector3, reach: float, covers: Calla
 		var owner := box.get_parent() as Node3D
 		if owner == null:
 			continue
-		if owner is Enemy and not (owner as Enemy).is_active():
+		if owner is Actor and not (owner as Actor).is_active():
 			continue
 		if covers.call(owner.global_position):
 			out.append(box)
@@ -181,13 +181,11 @@ static func strike(boxes: Array[Hurtbox], damage: float, tag: StringName) -> int
 	var struck := 0
 	for box in boxes:
 		var owner := box.get_parent() as Node3D
-		if owner is Player or not is_instance_valid(owner):
+		if owner is Hero or not is_instance_valid(owner):
 			continue
-		var enemy := owner as Enemy
+		var enemy := owner as Actor
 		if enemy != null:
-			var armor := enemy.guard_of(BruteArmor) as BruteArmor
-			if armor != null and armor.is_intact():
-				armor.break_now(Guards.CAUSE_HAZARD)
+			enemy.machine_blow.emit()
 		box.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, tag))
 		struck += 1
 	return struck

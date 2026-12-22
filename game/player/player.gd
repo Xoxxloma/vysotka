@@ -83,8 +83,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 }
 ## The tag of the fall's hit.
 const FALL_TAG := &"fall"
-## The body's radius, and how far past it off a pit a safe point is.
-const BODY_RADIUS := 0.4
+## How far past the body's radius (Hero.BODY_RADIUS) off a pit a safe point is.
 const SAFE_MARGIN := 0.15
 ## Faster than the walk by this much, the player is pushed: the edge lets him over.
 const PUSH_MARGIN := 0.5
@@ -198,14 +197,14 @@ var _gamepad: bool = false
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
 
-@onready var health: Health = $Health
-@onready var hurtbox: Hurtbox = $Hurtbox
 @onready var weapon_mount: Node3D = $WeaponMount
 @onready var _aim_pivot: Node3D = $AimPivot
 @onready var _body: MeshInstance3D = $Body
 
 
 func _ready() -> void:
+	health = $Health
+	hurtbox = $Hurtbox
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)

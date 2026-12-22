@@ -6,6 +6,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const PALACE_FLOOR := preload("res://rooms/palace/palace_floor.gd")
 const SOURCE := &"test_guards"
 ## A room of 20 x 20 m: a switchboard on the west wall at z 0.
 const PANEL := Vector2(-10.0, 0.0)
@@ -154,6 +155,26 @@ func test_a_hazard_the_hero_knocked_it_into_breaks_the_armour() -> bool:
 	_end()
 	return true
 
+
+## §8с.12 and tier 4's machines (the press's rule): a machine's blow breaks a brute's armour by the hazard and
+## lands whole; the hero under it takes none.
+func test_a_machine_s_blow_breaks_the_armour() -> bool:
+	_begin()
+	_arena()
+	var brute := _enemy(BRUTE_SCENE, Vector3(2.0, 0.0, 0.0)) as Brute
+	_hero(Vector3(-2.0, 0.0, 0.0), Vector3.LEFT)
+	await physics_frames(3)
+	check(brute.armor() != null and brute.armor().is_intact(), "control: it comes armoured")
+	var hp := brute.health.hp
+	var hero_hp := _player.health.hp
+	var boxes: Array[Hurtbox] = [brute.hurtbox, _player.hurtbox]
+	check_eq(PALACE_FLOOR.strike(boxes, 10.0, &"test_machine"), 1, "one struck: the brute, not the hero")
+	check(not brute.armor().is_intact(), "the armour broken")
+	check_eq(_broken, [[brute, Guards.ARMOR, Guards.CAUSE_HAZARD]], "Events.guard_broken: armour, hazard")
+	check_near(hp - brute.health.hp, 10.0, "the blow whole", 0.01)
+	check_near(_player.health.hp, hero_hp, "the hero none", 0.001)
+	_end()
+	return true
 
 ## §8в.13: the edge of a pit - the point of its body along the push over it.
 func test_the_edge_of_a_pit_breaks_the_armour() -> bool:

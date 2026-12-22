@@ -3,7 +3,6 @@
 ## stub_enemy.gd): `const HeroStub := preload("res://tests/stubs/hero_stub.gd")`; a test's stand-in extends that path.
 extends Hero
 
-var health: Health
 var dashing: bool = false
 var gamepad: bool = false
 var aim_direction: Vector3 = Vector3.FORWARD

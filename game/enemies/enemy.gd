@@ -1,7 +1,7 @@
 ## Base of every enemy: body layers, Health + Hurtbox, spawn mark, target and route following, separation,
 ## knockback, hit flash, and what the player can do to any enemy (stun, slow, knockback, the lift shaft).
 class_name Enemy
-extends CharacterBody3D
+extends Actor
 # Wave spawner contract:
 #     enemy.setup(player, arena.nav)   # before add_child
 #     enemy.make_elite()               # optional, before add_child
@@ -152,8 +152,6 @@ const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 @export var flash_mesh: GeometryInstance3D
 ## Node that turns towards `facing` and rises from the floor on spawn. Optional.
 @export var visual: Node3D
-## Radius of the body capsule: sizes the spawn mark and picks the route grid.
-@export var body_radius: float = 0.4
 ## Shown on the death screen as the killer's name.
 @export var display_name: String = ""
 
@@ -183,8 +181,6 @@ var nav: RoomNav
 var room_nav: RoomNav
 ## Flat unit vector the enemy looks along.
 var facing: Vector3 = Vector3.FORWARD
-var health: Health
-var hurtbox: Hurtbox
 
 var _knockback: Vector3 = Vector3.ZERO
 ## The frames to the next look at the walls; the times put back (tests, the log).
@@ -662,11 +658,6 @@ func _tick_aura(delta: float) -> void:
 	_aura_left = maxf(_aura_left - delta, 0.0)
 	if health != null and not health.is_dead():
 		health.heal(health.max_hp * _aura_heal * delta)
-
-
-## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard (a hatch,
-## a panel, a pipe) does not take it.
-func stops_thrown() -> bool: return false
 
 
 ## A boss's own body (§8яу.42: the Trio, the Brigade's workers, the Host, the roof's core):

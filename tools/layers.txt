@@ -30,6 +30,9 @@ waves/wave_def.gd | shared
 waves/wave_entry.gd | shared
 drum/chamber_fx.gd | shared
 enemies/telegraph.gd | shared
+enemies/bottle_burst.gd | shared
+enemies/bottle_look.gd | shared
+enemies/fire_look.gd | shared
 audio/audio_buses.gd | shared
 audio/sfx_player.gd | shared
 audio/sfx_synth.gd | shared

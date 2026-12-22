@@ -123,6 +123,8 @@ static func attach(brute: Enemy) -> BruteArmor:
 	# Under the body that turns to its facing: the capsule's plates turn with it.
 	(brute.visual if brute.visual != null else brute).add_child(armor)
 	brute.add_guard(armor.guard_hit)
+	# §8в.13: a room machine's blow (the press, a tier-4 machine) breaks it.
+	brute.machine_blow.connect(armor.break_now.bind(Guards.CAUSE_HAZARD))
 	return armor
 
 

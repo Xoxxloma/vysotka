@@ -5,6 +5,8 @@ class_name MachinePress
 extends Node3D
 
 const GROUP := &"machine_presses"
+## The room's sound it asks its stand-ins of (AudioDirector is it).
+const ROOM_SOUND := preload("res://core/room_sound.gd")
 ## The tag of its blows (EnvTarget.TAGS[KIND_PRESS]: a hazard's kill).
 const TAG := &"env_press"
 ## The head over the plate at rest, its fall, how long it stays down, its rise.
@@ -54,7 +56,7 @@ var strikes: int = 0
 
 var _head: Node3D
 var _mark: Telegraph
-var _audio: AudioDirector
+var _audio: ROOM_SOUND
 ## Instance id -> true: an enemy held for the blow; a thrown one seen over the zone.
 var _held: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
@@ -167,7 +169,7 @@ func _physics_process(delta: float) -> void:
 ## till the blow (stunned to it).
 func _hold_the_thrown() -> void:
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var enemy := node as Enemy
+		var enemy := node as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		var id := enemy.get_instance_id()
@@ -191,13 +193,11 @@ func _blow() -> void:
 	_sound(&"throw_hit", &"press_slam")
 	for box in _hurtboxes():
 		var owner := box.get_parent() as Node3D
-		if owner is Player:
+		if owner is Hero:
 			continue
-		var enemy := owner as Enemy
+		var enemy := owner as Actor
 		if enemy != null:
-			var armor := enemy.guard_of(BruteArmor) as BruteArmor
-			if armor != null and armor.is_intact():
-				armor.break_now(Guards.CAUSE_HAZARD)
+			enemy.machine_blow.emit()
 		box.take_hit(HitInfo.make(damage(), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 
 
@@ -221,7 +221,7 @@ func _hurtboxes() -> Array[Hurtbox]:
 		var owner := box.get_parent() as Node3D
 		if owner == null:
 			continue
-		var enemy := owner as Enemy
+		var enemy := owner as Actor
 		if enemy != null and not enemy.is_active():
 			continue
 		if covers(owner.global_position):
@@ -273,11 +273,7 @@ func _sound(sound: StringName, file: StringName = &"") -> void:
 	if file != &"" and is_inside_tree():
 		Events.sfx.emit(file, global_position)
 	if _audio == null or not is_instance_valid(_audio):
-		_audio = null
-		for node in get_tree().root.find_children("*", "Node", true, false):
-			if node is AudioDirector:
-				_audio = node as AudioDirector
-				break
+		_audio = ROOM_SOUND.find_in(get_tree().root) as ROOM_SOUND
 	if _audio != null:
 		_audio.play(sound)
 
