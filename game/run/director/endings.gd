@@ -96,7 +96,7 @@ func close_run(victory: bool) -> void:
 	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
 		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
 			ctx.bosses.keep_brigade(brigade)
-	d._rooms_done = d._rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
+	d._rooms_done = ctx.doors.rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
 	d._psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
 	MetaStore.add_story_return()

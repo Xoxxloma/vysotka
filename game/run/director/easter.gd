@@ -209,7 +209,7 @@ func enter(easter: StringName) -> void:
 	_leaving = false
 	active = type_of(easter)
 	_log({"step": "enter", "easter": String(easter), "hp": RunLog._round(_entry_hp)})
-	ctx.doors._through_dark(_start_room)
+	ctx.doors.through_dark(_start_room)
 
 
 ## The easter's room: the Zone the part's own; another its script's (begin(part)); a
@@ -243,7 +243,7 @@ func finish(won: bool) -> void:
 	_leaving = true
 	if is_instance_valid(field):
 		field.call(&"stop")
-	ctx.doors._through_dark(_start_exit.bind(won))
+	ctx.doors.through_dark(_start_exit.bind(won))
 
 
 func _start_zone() -> void:

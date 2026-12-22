@@ -1,5 +1,5 @@
 ## Forks and doors: the doors of a cleared room and where each leads, a fork's paths, the door's dark (room/fade), the boards as the hero comes in.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (task 32 T2): it holds the fork's edits, the door's dark, the rooms of the tiers before.
 extends Node
 
 ## Task 27, §8: a covered start lifts over this, and holds at most that long.
@@ -11,6 +11,12 @@ const EasterPart := preload("res://run/director/easter.gd")
 var d: RunDirector
 var ctx: RunContext
 var easter: EasterPart
+## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
+var fork_edits: Dictionary = {}
+## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
+var fade: RoomFade
+## Rules §8с.8: the rooms done on the tiers before this one (the summary's «комнат N» counts the whole run's).
+var rooms_before_tier: int = 0
 
 
 func _init(director: RunDirector) -> void:
@@ -38,8 +44,8 @@ func scouted_rooms(path: StringName) -> Array[StringName]:
 		return out
 	var plan := TierPlan.new()
 	plan.rooms = d.run.tier.rooms.duplicate(true)
-	if d._fork_edits.has(path):
-		plan.apply_edit(d._fork_edits[path])
+	if fork_edits.has(path):
+		plan.apply_edit(fork_edits[path])
 	for index in plan.segment(d.run.room):
 		out.append(plan.rooms[index]["type"])
 	return out
@@ -54,8 +60,8 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 	var plan := TierPlan.new()
 	plan.number = d.run.tier.number
 	plan.rooms = d.run.tier.rooms.duplicate(true)
-	if d._fork_edits.has(path):
-		plan.apply_edit(d._fork_edits[path])
+	if fork_edits.has(path):
+		plan.apply_edit(fork_edits[path])
 	plan.fix_decrees(d.run.room, d.run.run_seed, path)
 	for index in plan.segment(d.run.room):
 		out.append(StringName(plan.rooms[index].get("decree", &"")))
@@ -76,13 +82,13 @@ func open_doors() -> void:
 	elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
 		kinds = fork_paths(doors.size(), ctx.talks._house_path_due())
 		labels = []
-		d._fork_edits = {}
+		fork_edits = {}
 		if d.rewards_on():
 			# Rules §8б.19: what each path does to the run after the fork first,
 			# then the hints - each promises only that.
-			d._fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunDirector.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+			fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunDirector.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
-			labels.append(TierPlan.hint_8b(d._fork_edits[path], d.run.level) if d._fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
+			labels.append(TierPlan.hint_8b(fork_edits[path], d.run.level) if fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [ctx.arena.layout.id, doors.size(), kinds.size()])
 		return
@@ -129,7 +135,7 @@ func on_door_entered(kind: StringName) -> void:
 	if d.state != RunDirector.State.CLEARED and d.state != RunDirector.State.BASEMENT and d.state != RunDirector.State.HALL:
 		return
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
-	if d._fade != null and d._fade.coming:
+	if fade != null and fade.coming:
 		return
 	# Rules §8щ.1 (the lead): the boss's trophy still lying - the door says so,
 	# once; pushed into again, it lets the hero go.
@@ -149,7 +155,7 @@ func on_door_entered(kind: StringName) -> void:
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
 		ctx.talks._drop_allies()
 		d.lay_meta()
-		_through_dark(ctx.talks.start_hall)
+		through_dark(ctx.talks.start_hall)
 		return
 	if d.state == RunDirector.State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
@@ -166,48 +172,48 @@ func on_door_entered(kind: StringName) -> void:
 	if d.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
-		d._rooms_before_tier += d.run.room
-		_through_dark(ctx.rooms.enter_tier.bind(d.run.level + 1))
+		rooms_before_tier += d.run.room
+		through_dark(ctx.rooms.enter_tier.bind(d.run.level + 1))
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
 	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
 	if stop.x > 0:
-		_through_dark(ctx.f1.start_tour.bind(stop.x, stop.y))
+		through_dark(ctx.f1.start_tour.bind(stop.x, stop.y))
 		return
 	if Tiers.PATHS.has(kind):
 		d.run.path = kind
 		Events.path_chosen.emit(kind)
-		if d._fork_edits.has(kind):
+		if fork_edits.has(kind):
 			# Rules §8б.18: the path changes the run up to the next fork.
 			var before: Array[Dictionary] = d.run.tier.rooms.duplicate(true)
-			d.run.tier.apply_edit(d._fork_edits[kind])
-			d.path_edited.emit(kind, TierPlan.edit_text(d._fork_edits[kind], before))
+			d.run.tier.apply_edit(fork_edits[kind])
+			d.path_edited.emit(kind, TierPlan.edit_text(fork_edits[kind], before))
 		# Rules §8ям.1: the path's decrees as many as before - none in the vents,
 		# never two in a row.
 		d.run.tier.fix_decrees(d.run.room, d.run.run_seed, kind)
-	d._fork_edits = {}
+	fork_edits = {}
 	d.run.room += 1
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	_through_dark(d.enter_room.bind(true))
+	through_dark(d.enter_room.bind(true))
 
 
 ## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); at
 ## the end of this frame with 0, as before.
-func _through_dark(then: Callable) -> void:
+func through_dark(then: Callable) -> void:
 	var dark := d.tuned(&"room/fade")
-	if dark <= 0.0 and d._fade == null:
+	if dark <= 0.0 and fade == null:
 		then.call_deferred()
 		return
-	_fade_node().through(then, dark)
+	fade_node().through(then, dark)
 
 
 ## The dark of §8ю.4, made at its first use.
-func _fade_node() -> RoomFade:
-	if d._fade == null:
-		d._fade = RoomFade.new()
-		d._fade.name = "RoomFade"
-		d.add_child(d._fade)
-	return d._fade
+func fade_node() -> RoomFade:
+	if fade == null:
+		fade = RoomFade.new()
+		fade.name = "RoomFade"
+		d.add_child(fade)
+	return fade
 
 
 ## Task 27, §8 («Продолжить» froze the picture 4 s, the scene's build): a run's
@@ -215,12 +221,12 @@ func _fade_node() -> RoomFade:
 ## enemies warmed, the props' loads done (PropPreload) - lifted once all is ready
 ## (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
 ## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
-func _cover_start() -> void:
+func cover_start() -> void:
 	if DisplayServer.get_name() == "headless" or d.tuned(&"room/fade") <= 0.0 or d.tuned(&"room/start_cover") < 0.5:
 		return
 	if not d.is_inside_tree():
 		return
-	_fade_node().cover(d._start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
+	fade_node().cover(d._start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
 
 
 ## The ways out of a fork with `places` door places: all three paths when there
@@ -299,7 +305,7 @@ func draw_tier_paths(tier: int) -> void:
 
 ## The doors the hero leaves the room by (its «дальше», a fork's), as open_doors
 ## opens them.
-func _exit_doors() -> Array[Door]:
+func exit_doors() -> Array[Door]:
 	var doors := ctx.arena.get_doors()
 	var out: Array[Door] = []
 	if doors.is_empty():

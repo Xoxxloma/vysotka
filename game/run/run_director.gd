@@ -241,8 +241,6 @@ var elapsed: float = 0.0
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _killer: String = ""
 var _room_info: Dictionary = {}
-## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
-var _fade: RoomFade
 ## Task 27, §8: the covered start waits for the shelter's warm-up (every kind
 ## in the dark, one a frame).
 var _cover_waits_warm: bool = false
@@ -365,8 +363,6 @@ var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
 ## «Нанорем» (rules §8ж.5): seconds of its pause after a hit still to go.
 var _nanorem_pause: float = 0.0
-## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
-var _fork_edits: Dictionary = {}
 var _fists: Fists
 ## §8л (task 17): the teacher's tasks, the shelter's pools, «Фора», the rerolls, the swaps (67.2).
 var _teacher: TeacherTasks
@@ -393,9 +389,6 @@ var _psychosis_at_end: float = 0.0
 ## killed the hero (_killer_kind), for the three's lines as he comes back.
 var _psychosis_peak: float = 0.0
 var _killer_kind: String = ""
-## Rules §8с.8: the rooms done on the tiers before this one (the summary's
-## «комнат N» counts the whole run's).
-var _rooms_before_tier: int = 0
 
 
 func _init() -> void:
@@ -529,7 +522,7 @@ func bind_drum(controller: DrumController) -> void:
 
 ## Starts a new run: the tier's plan by the seed, its first room (or the basement before it).
 func begin(run_seed: int) -> void:
-	ctx.doors._cover_start()
+	ctx.doors.cover_start()
 	ctx.events._drop_resident()
 	run = RunState.start(run_seed)
 	_notes_dropped = 0
@@ -556,7 +549,7 @@ func begin(run_seed: int) -> void:
 	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
 	ctx.talks._drop_allies()
-	_fork_edits = {}
+	ctx.doors.fork_edits = {}
 	# Rules §8л.1: the purchases off the knobs till the shelter's door (lay_meta);
 	# a run without the shelter lays them before its first room.
 	MetaPerks.clear()
@@ -569,7 +562,7 @@ func begin(run_seed: int) -> void:
 	_feed_kills = 0
 	_first_run = story_on() and not MetaStore.has_returned()
 	_rooms_done = 0
-	_rooms_before_tier = 0
+	ctx.doors.rooms_before_tier = 0
 	_psychosis_at_end = 0.0
 	# Rules §8с.6: a run begins on tier 1's numbers (tier 2's on its stairs).
 	Tiers.clear_numbers()
@@ -836,7 +829,7 @@ func request_restart(fresh_seed: bool) -> void:
 	if DisplayServer.get_name() == "headless" or tuned(&"room/fade") <= 0.0 or tuned(&"room/start_cover") < 0.5 or not is_inside_tree():
 		restart_requested.emit(next_seed)
 		return
-	ctx.doors._fade_node().through(func() -> void: restart_requested.emit(next_seed), tuned(&"room/fade"))
+	ctx.doors.fade_node().through(func() -> void: restart_requested.emit(next_seed), tuned(&"room/fade"))
 
 
 ## Rules §8яж (A6): where the run's results come from - RunLog.end_stats (main
@@ -963,7 +956,7 @@ func _start_ready() -> bool:
 
 ## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).
 func room_fade() -> RoomFade:
-	return _fade
+	return ctx.doors.fade
 
 
 # --- the modules of the tier (rules §8а.10-12) --------------------------------------

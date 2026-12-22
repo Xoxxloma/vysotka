@@ -162,7 +162,7 @@ func _start_basement() -> void:
 	ctx.arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
 	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
 	# the first fight room's build; task 27, §8: under a covered start, one a frame in the dark.
-	d._cover_waits_warm = d._fade != null and d._fade.is_covering()
+	d._cover_waits_warm = ctx.doors.fade != null and ctx.doors.fade.is_covering()
 	d._warm_in_shelter.call_deferred()
 	if ctx.hero.has_method(&"teleport"):
 		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
@@ -482,7 +482,7 @@ func _lay_note(note: int, at: Vector3) -> void:
 ## that, by a wall (NOTE_FROM_WALL in), the room's middle at the last.
 func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 	var layout := ctx.arena.layout
-	var doors := ctx.doors._exit_doors()
+	var doors := ctx.doors.exit_doors()
 	if not doors.is_empty():
 		var door := doors[rng.randi_range(0, doors.size() - 1)]
 		var mouth := ctx.arena.to_local(door.get_entry_point())

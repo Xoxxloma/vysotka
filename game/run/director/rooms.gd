@@ -191,7 +191,7 @@ func end_room() -> void:
 		ctx.decrees.decree.cleared()
 	d.set_state(RunDirector.State.CLEARED)
 	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
-	ctx.endings.mark_run(d._rooms_before_tier + d.run.room)
+	ctx.endings.mark_run(ctx.doors.rooms_before_tier + d.run.room)
 	heal(d.tuned(&"room/heal"))
 	# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
 	if d.room_type() == Tiers.BOSS:
@@ -527,7 +527,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	ctx.doors.draw_tier_paths(tier)
 	# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
 	d.run.tier.lay_decrees(d.run.run_seed, d.run.path)
-	d._fork_edits = {}
+	ctx.doors.fork_edits = {}
 	Tiers.apply_numbers(tier)
 	# Rules §8яа.5 (task 22): the tier's floor - raised to as it begins.
 	if ctx.drum != null:

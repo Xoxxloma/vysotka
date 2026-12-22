@@ -196,7 +196,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 		for enemy in _waves.get_enemies():
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
-	var edits: Dictionary = _director.get(&"_fork_edits")
+	var edits: Dictionary = _director.ctx.doors.fork_edits
 	var labels := {}
 	for door in _arena.get_doors():
 		if door.is_open():

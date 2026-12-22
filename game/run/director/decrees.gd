@@ -91,7 +91,7 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 	if d.run == null or d.run.tier == null or not Decree.enabled():
 		return out
 	if Tiers.PATHS.has(kind):
-		return d.run.tier.decrees_after(d.run.room, kind, d._fork_edits.get(kind, {}), d.run.run_seed)
+		return d.run.tier.decrees_after(d.run.room, kind, ctx.doors.fork_edits.get(kind, {}), d.run.run_seed)
 	var next := d.run.tier.decree_of(d.run.room + 1)
 	if next != &"":
 		out.append(next)

@@ -85,7 +85,7 @@ func lay_meta() -> void:
 		if ctx.hero is Player:
 			(ctx.hero as Player).revive.give(MetaPerks.lives())
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
-	ctx.endings.mark_run(d._rooms_before_tier)
+	ctx.endings.mark_run(ctx.doors.rooms_before_tier)
 	if first:
 		_give_debug_start()
 	if not MetaPerks.is_on():
