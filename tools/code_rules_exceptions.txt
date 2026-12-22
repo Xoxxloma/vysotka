@@ -10,7 +10,7 @@ file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1090; 1090 li
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1281; 1281 lines of code
+file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1212; 1212 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
@@ -18,7 +18,7 @@ file | game/tests/qa/test_qa_shelter16.gd | game-qa-setup | 2027-01-31 | max 102
 file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | 2027-01-31 | max 908; 908 lines of code
 file | game/tests/soak/soak_bot.gd | game-developer | 2027-01-31 | max 1085; 1085 lines of code
 file | game/tests/test_boss.gd | game-developer | 2027-01-31 | max 806; 806 lines of code
-file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1140; 1140 lines of code
+file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1139; 1139 lines of code
 file | game/tests/test_waves.gd | game-developer | 2027-01-31 | max 788; 788 lines of code
 file | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 705; 705 lines of code
 file | game/ui/perk_shop_screen.gd | game-developer-3 | 2027-01-31 | max 1098; 1098 lines of code
@@ -66,10 +66,9 @@ func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
 func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 61; line 472, 61 lines of code
-func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 109; line 600, 109 lines of code
-func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 75; line 750, 75 lines of code
+func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 91; line 546, 91 lines of code
+func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 70; line 674, 70 lines of code
 func | game/run/run_log.gd::end_stats | game-developer | 2027-01-31 | max 69; line 1069, 69 lines of code
-func | game/run/run_log.gd::setup | game-developer | 2027-01-31 | max 68; line 273, 68 lines of code
 func | game/story/before_the_job.gd::_build_van | game-developer-3 | 2027-01-31 | max 63; line 258, 63 lines of code
 func | game/story/comic_player.gd::_ready | game-developer-3 | 2027-01-31 | max 87; line 114, 87 lines of code
 func | game/tests/qa/qa_room_audit.gd::room | game-qa-setup | 2027-01-31 | max 70; line 71, 70 lines of code
