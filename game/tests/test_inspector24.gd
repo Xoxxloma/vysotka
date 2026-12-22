@@ -1,11 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## inspector. It raises its stamp 0.5 s and stamps «БРАК» on the hero it sees
-## (a cover saves him); the mark 5 s, renewed by a second stamp, never doubled;
-## while it lasts an enemy's blow from within 8 m of him ×1.25 - not a hazard's,
-## not one from farther; a blow of the hero's on the inspector takes it off;
-## seen at the health bar (a red frame, «+25 %») and - §8ял.3 - over his head
-## (the seal «БРАК», not in his tree); it heals nobody. §8ял.3 (task 31): the
-## stamp flies 0.3 s, a mark every 4 s, it keeps 5-6 m (test_inspector31 the rest).
+## Rules §8яв.1, §8яв.3а, §8ял.3: the inspector stamps «БРАК» on the hero it sees (a cover saves him),
+## renewed, never doubled; enemy blows from near him harder, not a hazard's; his blow on it clears the
+## mark; seen at the health bar and over his head; it heals nobody. The stamp's flight: test_inspector31.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

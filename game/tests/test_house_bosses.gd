@@ -1,8 +1,6 @@
-## Rules §8ц.1-2 with the critic's §8ц.7 (task 21, idea 8, slice C): the bosses
-## remember. The Trio: the head she fell under last speaks the short entrance with
-## a line of its «помню» (BOSS_REMEMBER_<HEAD>_<N>) and the fight begins with it.
-## The Brigade: the formation that hurt the hero most last time comes first, the
-## wall's board «ОПЫТ УЧТЁН»; this fight's worst one kept as it falls.
+## Rules §8ц.1-2, §8ц.7: the bosses remember. The Trio's head that killed him last speaks its «помню»
+## entrance (BOSS_REMEMBER_<HEAD>_<N>); the Brigade opens with the formation that hurt him most, its
+## board «ОПЫТ УЧТЁН», and keeps this fight's worst one.
 extends TestCase
 
 const SOURCE := &"test_house_bosses"

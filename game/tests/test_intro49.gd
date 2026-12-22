@@ -1,12 +1,6 @@
-## Task 49.3 (the author, 11 Dec: «вступление без ГГ / все виды комиксов это о
-## городе с фоновыми словами / так чтобы если мы переделаем дизайн гг или еще что
-## не нужно было бы менять»): the intro is variant Г, game/story/comics/intro_d.json
-## - the storyboard's table Г (docs/features/comics/storyboards.md) word for word:
-## its captions, their moments, its panels' seconds; laid as C (three pages of a
-## wide one over two, the last a tall one and two by it); its pictures by their
-## number (game/art/comics/intro_d/<n>.jpg), grey stand-ins till then, their words
-## seen whole; its words of the city - nothing of the hero's look, «я» on the last
-## page alone. And every caption of the game's comics seen whole (the player's fix).
+## The intro (intro_d.json) is the storyboard's table Г word for word: captions, moments, seconds,
+## layout, pictures by number or grey stand-ins; words of the city, nothing of the hero's look, «я» on
+## the last page alone. Every caption of the game's comics seen whole.
 extends TestCase
 
 const ID := &"intro_d"
@@ -135,7 +129,7 @@ func test_its_words_of_the_city_i_on_the_last_page() -> bool:
 	return true
 
 
-## The lead and the critic on 22dd5d0 (as test_comics26 for the other comics): no
+## As test_comics26 for the other comics: no
 ## move of the camera cuts a stand-in's words - each grey panel's words in what the
 ## camera sees at its nearest, fitting their box, readable.
 func test_the_stand_ins_words_seen_whole() -> bool:
@@ -176,8 +170,7 @@ func test_the_stand_ins_words_seen_whole() -> bool:
 	return true
 
 
-## Task 49.3 (the lead: the intro's captions were cut by their panels - one line
-## each, a Label without wrapping): every caption of every comic of the game
+## Every caption of every comic of the game
 ## wrapped by words to ComicPlayer.CAPTION_WIDTH of its panel at most, whole on its
 ## panel, seen whole by the camera all the while it shows (its moment to its
 ## panel's end, a step of STEP_SEC), off the panel's other caption.

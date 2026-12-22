@@ -1,12 +1,6 @@
-## Rules §8ял.3 (the author after task 30: «что делает длинный высокий крип,
-## вообще непонятно»; his answer «метка + сам бьёт»): the inspector's stamp flies
-## at the hero - a seal seen in the air, 0.3 s, a cover on its way stops it;
-## over his head the red seal «БРАК» with its ring of the seconds left, above
-## the chamber's mark; the enemies within 8 m of him pulse red while it lasts
-## (not a healer); the run's first mark - a hint of one line (HINT_INSPECTOR),
-## once a run, gone by the next mark; a mark every 4 s, stamp to stamp; it keeps
-## 5-6 m and swings its stamp close up - a red arc of 90°, 2.2 m, 0.6 s, then 15
-## and a push, 2 s to the next; none at 2.6 m.
+## Rules §8ял.3: the inspector's seal flies at the hero (a cover stops it); «БРАК» over his head with
+## its ring; nearby enemies pulse red; the run's first mark's hint (HINT_INSPECTOR); a mark every few
+## seconds from its keeping distance; its stamp blow close up.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -271,7 +265,7 @@ func test_the_first_mark_s_hint_once() -> bool:
 
 
 ## The hero's room gone (a test's cleanup, the run's end): his mark goes with
-## him - never left alive out of his tree (a suspect of the full check's leak at exit, 9 Dec).
+## him - never left alive out of his tree (a leak at exit otherwise).
 func test_the_mark_goes_with_the_hero() -> bool:
 	_begin()
 	var mark := Inspector.stamp(_player)

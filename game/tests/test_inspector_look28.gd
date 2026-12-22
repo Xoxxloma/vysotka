@@ -1,10 +1,6 @@
-## Task 28, §5: the inspector of quality control on its own model (InspectorLook):
-## the model loaded at 2.7 m, its body a capsule 2.7 m, radius 0.35; its clips the
-## Mixamo ones on its skeleton, each from its folder (the warden's run, the breath,
-## the axe's blow from above, the hurt, the death); the windup plays the blow up to the hand's
-## highest point and holds it, then the stamp comes down quick; no primitives on
-## the model (its stamp, clipboard and goggles are its own); StampFace on its
-## right hand. Without models (art/models 0) the capsule wears the primitives.
+## The inspector on its own model (InspectorLook): model and capsule sizes, its Mixamo clips, the windup
+## holding the blow at its top, no primitives on the model, StampFace on its right hand; without models
+## (art/models 0) the capsule wears the primitives.
 extends TestCase
 
 const SOURCE := &"test_inspector_look28"
@@ -110,9 +106,8 @@ func test_without_models_the_capsule_wears_the_primitives() -> bool:
 	return true
 
 
-## Polish 29 (engineering §7): its clips made once a process - the next inspector
-## wears the first one's Animation objects, the same pace and stamp; it is built in
-## a share of the first's time (35-47 ms each in a window before, each of tier 2's waves).
+## Engineering §11: its clips made once a process - the next inspector wears the first one's
+## Animation objects, the same pace and stamp, and is built in a share of the first's time.
 func test_the_next_one_shares_the_first_s_clips() -> bool:
 	_begin()
 	var first := _inspector()

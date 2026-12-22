@@ -1,14 +1,6 @@
-## Task 60.5 (the author on build task-59, 15 December 2026: «броня в менюшке слева
-## наползает на здоровье и выглядит некрасиво плюс знак + перед числом убрать, он
-## бессмысленный»). The HUD's plate of numbers (rules §8як.8, hud_plate.gd):
-## - the armour's number never runs into the health's («120 /120») - nor any of the
-##   plate's words and numbers into another or across a seam - at any health, its
-##   maximum and any armour, on every window of the settings (§8н, 1280x720 to
-##   2560x1440, and the author's 3440x1442);
-## - the armour a bare number, no «+»;
-## - the cells keep their places as the numbers change (one to three figures).
-## Red on the old plate (game_hud.gd before task 60.5: the armour at the values'
-## left + 62, «120 /120» 68 wide; «+20»).
+## The HUD's plate of numbers (rules §8як.8, §8н): no word or number runs into another or across a seam
+## at any health and armour, on every window size of the settings; the armour a bare number, no «+»;
+## the cells keep their places as the numbers change.
 extends TestCase
 
 const PLATE := preload("res://ui/hud_plate.gd")

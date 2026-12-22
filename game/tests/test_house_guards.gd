@@ -1,9 +1,6 @@
-## Rules §8ц.3 with the critic's §8ц.7 (task 21, idea 8, slice B): the house's
-## guards, one test each - «Помеха»: never stunned; «Разрядник»: the discharge
-## never jumps to them nor hurts; «Керогаз»: never burn; «Стриж»: the lunge's
-## blow x0.5, never knocked; «Синтез Корчатова»: the blast x0.5; «Панцирь»:
-## their blow goes through the casing. On house/guard_share of the creeps,
-## shooters and shock-workers that come, a mark on the body and a grey ring.
+## Rules §8ц.3, §8ц.7: the house's guards (house/guard_share of the creeps, shooters and shock-workers,
+## a mark on the body, a grey ring) and the chambers they resist - «Помеха», «Разрядник», «Керогаз»,
+## «Стриж», «Синтез Корчатова», «Панцирь» - one test each.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -90,7 +87,7 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 
 func test_arson_fireproof_never_burn() -> bool:
 	_stage()
-	# Rules §8яб.4 (task 23): the canister's pool at the aim, 5 m ahead, 4 m across.
+	# Rules §8яб.4: the canister's pool at the aim, 5 m ahead, 4 m across.
 	var plain := _dummy(Vector3(-0.4, 0.0, -5.0))
 	var fireproof := _dummy(Vector3(0.4, 0.0, -5.0), &"arson")
 	_effects.cast(&"arson")
@@ -122,7 +119,7 @@ func test_lunge_steady_half_and_never_knocked() -> bool:
 
 func test_heartburst_helmets_half_the_blast() -> bool:
 	_stage()
-	# Rules §8яб.2 (task 23): the core at the aim, 5 m ahead; its blast 1.5 s after
+	# Rules §8яб.2: the core at the aim, 5 m ahead; its blast 1.5 s after
 	# it lands, within 5 m of it.
 	var plain := _dummy(Vector3(-1.0, 0.0, -5.0))
 	var helmet := _dummy(Vector3(1.0, 0.0, -5.0), &"heartburst")

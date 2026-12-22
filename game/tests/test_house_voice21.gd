@@ -1,11 +1,6 @@
-## Rules §8р (task 21, idea 2; scriptwriter's texts 88b8d09): the Housekeeper's
-## voice - the notices by place (T1 with the author's four, T2, STAIRS, BOSS1,
-## BOSS2, ROOF, MENU), every line of the boards of DOTS' signs, 60 at most, no
+## Rules §8р: the Housekeeper's voice - the notices by place, the boards' lines of DOTS' signs, no
 ## [TODO]; a reaction first in a board's queue, one each led/react_cooldown, a
-## newer one taking the waiting one's place; the house's reactions to the events
-## (HouseVoice); the leaks by the breakthroughs (none at 0, by the seed, each
-## after its own breakthrough, the board glitching); the set by the place and
-## the attempt in room 1 of a tier (RunDirector).
+## newer one replacing the waiting one; the house's reactions, the leaks, the set by place.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -78,7 +73,7 @@ func test_every_board_line_of_dots_60_at_most_no_todo() -> bool:
 	for key: StringName in lines:
 		var text: String = lines[key]
 		check(text != String(key) and not text.contains("[TODO]"), "§8р.6 %s in the table" % key)
-		# The author's four as they are (§8р.1; LED_NOTICE_1 has 61).
+		# The four fixed notices as they are (§8р.1; LED_NOTICE_1 has 61).
 		if not LedBoard.NOTICES.has(key):
 			check(text.length() <= MAX_SIGNS, "§8р.5 %s: %d signs" % [key, text.length()])
 		for index in text.length():
@@ -96,7 +91,7 @@ func test_the_leaks_each_with_its_breakthrough() -> bool:
 	var by_text := {}
 	for key: StringName in LedBoard.LEAKS:
 		by_text[Strings.of(key)] = LedBoard.LEAKS[key]
-	# The critic's table: the scene the line gives away comes first.
+	# The leaks' order: the scene the line gives away comes first.
 	for pair: Array in [["ДВОР · НОЧЬ · МАШИНА", 1], ["ДЕНЬ 41", 1], ["ДЫШИ РОВНО", 1], ["ОБНАРУЖЕН ПОСТОРОННИЙ", 2], ["ПУЛЬС 52", 2], ["ЕЩЁ ДЕРЖИТСЯ", 3], ["ДЕНЬ 112 · ВСЕ НА МЕСТЕ", 4], ["АККУМУЛЯТОР 12 %", 4]]:
 		check_eq(by_text.get(pair[0], -1), pair[1], "§8р.3 «%s» from breakthrough %d" % pair)
 	check_eq(LedBoard.leaks_at(0).size(), 0, "none at 0")

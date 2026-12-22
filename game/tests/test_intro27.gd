@@ -1,9 +1,5 @@
-## Task 27 §1, §3, slice 5: the intro comic (the scriptwriter's «intro_d», the
-## author's version Г of task 49.3 - story/intro_comic on; A and B removed in task
-## 32, T3; C kept till the author sees Г with its pictures) on
-## the comics' player: a new game's first start plays it over the shelter, then
-## the shelter comes up (the world and the interface back, the game running),
-## seen once a save; held E skips it into the shelter too; the main menu's
+## The intro comic («intro_d») on the comics' player: a new game's first start plays it over the
+## shelter, then the shelter comes up, once a save; held E skips it into the shelter; the main menu's
 ## «Вступление» plays it again over the menu.
 extends TestCase
 

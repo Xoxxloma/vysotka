@@ -1,9 +1,6 @@
-## Rules §8яу.41 (task 58, stage 2): the mark 70 gone to 60 - the house's
-## «нестабильный» and «критический» reactions (§8р.2) come with the ladder's «Двоение»
-## at 40 and «Подмена» at 60, «Порог» moving them as it moves the steps;
-## `psychosis/ladder` 0 - over 40 and over 70 as before. And
-## «Порог»'s line (§8яу.36: it moves all four steps) says the ladder's steps, as
-## docs/catalog.md's row says it, word for word; ladder 0 - the old two levels.
+## Rules §8яу.41, §8р.2: the house's «нестабильный» and «критический» reactions come with the ladder's
+## «Двоение» and «Подмена», «Порог» moving them with the steps; `psychosis/ladder` 0 - two plain levels.
+## §8яу.36: «Порог»'s line names the ladder's steps as the catalog row does.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")

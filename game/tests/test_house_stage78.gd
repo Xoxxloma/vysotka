@@ -1,18 +1,12 @@
-## Task 78.2-78.3 (docs/tasks/78_difficulty_length.md, «Что решено»; the counterweight
-## 67.5): the house grows with its stage (task 80.4: the wins' alone, test_lives_house80;
-## set here by `meta/unlock_stage`, over both stages) - enemies' and bosses' health
-## ×(1 + `stage/hp_step` 0.1 × stage), the waves `wave/count_scale` +
-## `stage/count_step` × stage, the next wave sooner by `stage/overlap_step` × stage.
-## Stage 0 - the game as it was. The run's first fighting room is the introduction
-## (none of the growth), tier 1's next ones grow into it over `stage/ramp_rooms` 3;
-## the stage adds no step at a tier's door. TestCase pins the steps 0: they are set here.
+## The house grows with its stage (`meta/unlock_stage`): health by `stage/hp_step`, the waves by
+## `stage/count_step`, the next wave sooner by `stage/overlap_step`; the run's first fighting room is
+## the introduction, the next ones ramp over `stage/ramp_rooms`; no step at a tier's door.
 extends TestCase
 
 const SOURCE := &"test_house_stage78"
 const HOUSE_STAGE := preload("res://run/house_stage.gd")
 const SEEDS := 30
-## The task's numbers: the health step (the critic's 5, agreed by the author), the
-## author's stage 2 and his wave cut 0.85.
+## The agreed numbers: the health step, the stage under test and the wave cut.
 const HP_STEP := 0.1
 const AUTHOR_STAGE := 2
 const CUT := 0.85
@@ -31,7 +25,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The steps at their defaults (TestCase pins 0), the author's cut, stage `stage`.
+## The steps at their defaults (TestCase pins them 0), the wave cut, stage `stage`.
 func _on(stage: int) -> void:
 	for key: StringName in HOUSE_STAGE.TUNING:
 		_knob(key, HOUSE_STAGE.TUNING[key])
@@ -118,7 +112,7 @@ func test_stage_zero_is_the_game_as_it_was() -> bool:
 	return true
 
 
-## The coefficients by the stage: health ×(1 + 0.1 s) on the roles and the bosses,
+## The coefficients by the stage: health ×(1 + step × s) on the roles and the bosses,
 ## the waves' scale + step × s, the next wave sooner.
 func test_the_coefficients_by_the_stage() -> bool:
 	var keys: Array[StringName] = [&"creep/hp", &"shock/hp", &"dept/hp", &"brute/hp", &"loader/hp", &"nomen/hp", &"boss/hp", &"t2boss/hp", &"chief/hp", &"roof/core_hp"]
@@ -141,7 +135,7 @@ func test_the_coefficients_by_the_stage() -> bool:
 	return true
 
 
-## The author's stage: tier 1's first fighting room is the introduction - as at
+## AUTHOR_STAGE: tier 1's first fighting room is the introduction - as at
 ## stage 0, never 2-3 enemies; the next ones grow into the stage; past the ramp
 ## the rooms are larger by the stage's scale.
 func test_the_first_room_lighter_than_the_next() -> bool:

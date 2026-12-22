@@ -1,13 +1,6 @@
-## Task 89 (the author on the test build: «заготовки, которые перк бригады, летят без
-## анимации, просто какими-то кривыми кирпичами - перепроверить и переделать на
-## нормальную заготовку»): «Горячий цех»'s billet (§8яф.18).
-## - It is a bar of steel with chamfered edges, longer than thick - no box.
-## - The killed phantom's body throws it: it turns to the billet's target and plays a
-##   throw (the shooter's, put on the creep's skeleton), the billet in its hand till it
-##   lets go, then on its arc; its death after.
-## - In flight it tumbles end over end in the plane of its way (its length never leaves
-##   that plane), and lies flat along its way when it lands - at the 0.6 s of the rule.
-## - Its look stays his: white-hot faces, no red, no orange (test_trophy_look58).
+## «Горячий цех»'s billet (§8яф.18): a chamfered steel bar the killed phantom's body throws from its
+## hand, tumbling end over end in the plane of its way and landing flat at the rule's time;
+## white-hot, no red, no orange.
 extends TestCase
 
 const SOURCE := &"test_hot_billet89"
