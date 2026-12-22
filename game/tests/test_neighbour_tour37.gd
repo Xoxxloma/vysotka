@@ -69,7 +69,7 @@ func _room_now() -> Array:
 
 ## Out by «Дальше».
 func _next() -> void:
-	_director.call(&"_on_door_entered", Door.KIND_NEXT)
+	_director.ctx.doors.on_door_entered(Door.KIND_NEXT)
 	await physics_frames(4)
 
 

@@ -71,7 +71,7 @@ func _build() -> void:
 func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool:
 	await _build()
 	var chambers_before := _drum.drum.module_ids()
-	_director.call(&"_enter_tier", 1, true)
+	_director.ctx.rooms.enter_tier(1, true)
 	await physics_frames(4)
 	check_eq(_director.room_type(), Tiers.BOSS, "control: tier 1's boss room")
 	Events.boss_fell.emit(null)

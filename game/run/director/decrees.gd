@@ -39,7 +39,7 @@ func _decree_for(slot: Dictionary, type: StringName) -> StringName:
 func start_decree(id: StringName) -> Decree:
 	if d.state != RunDirector.State.FIGHT or ctx.arena == null or d.run == null:
 		return null
-	_end_decree()
+	end_decree()
 	d._decree = Decree.make(id)
 	if d._decree == null:
 		return null
@@ -89,7 +89,7 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 
 
 ## The room's decree ended and gone (the next room, the stairs, the run's end).
-func _end_decree() -> void:
+func end_decree() -> void:
 	if d._decree == null:
 		return
 	var was := d._decree
@@ -109,7 +109,7 @@ func _end_decree() -> void:
 ## A decree that held the room (Decree.holds_clear) let it go: the room clears now.
 func decree_released() -> void:
 	if d.state == RunDirector.State.FIGHT and is_instance_valid(d._decree) and not d._decree.holds_clear():
-		d._on_room_cleared()
+		d.end_room()
 
 
 ## §8ям.4: F1's `decree/force` turned to a decree - in the fight under way at once.

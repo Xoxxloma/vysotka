@@ -333,7 +333,7 @@ func test_the_module_before_the_climb_on_the_circle() -> bool:
 	overlay.bind(_director)
 	overlay.bind_drum(_drum)
 	_director.run.carried = [&"stun"] as Array[StringName]
-	_director.call(&"_offer_install", RunDirector.State.CLEARED)
+	_director.ctx.purchases.offer_install(RunDirector.State.CLEARED)
 	check_eq(_director.state, RunDirector.State.INSTALL, "control: the install")
 	check(overlay.chambers.is_open(), "§8б.17 the circle")
 	check(overlay.chambers.get_text().contains("Куда поставить «Помеха»"), "the lead: «Куда поставить «Имя»»")

@@ -7,7 +7,7 @@
 ##     (the aim's side by the mouse against him on the screen, the pad's stick or walk).
 ##   - No dash and no drum: the dash's length 0 while it lasts (a press starts none), the
 ##     room no fight of the director's (its state CLEARED: the drum's keys off,
-##     RunDirector._update_drum). His fists and the strong strike as ever; the grab (and
+##     RunContext.FightPart.update_drum). His fists and the strong strike as ever; the grab (and
 ##     its throw at a wall) where the game has it on - by default off: a blow's push
 ##     slams one into the corridor's wall as anywhere.
 ##   - Tier 1's creeps and brutes (`corridor/brute_share` of them) come as a wall from
@@ -115,8 +115,8 @@ func begin(easter_part: RefCounted) -> void:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, OFF[key])
 	_rng.seed = hash([d.run.run_seed, d.run.level, &"corridor"])
 	for door in d.ctx.arena.get_doors():
-		if not door.entered.is_connected(d._on_door_entered):
-			door.entered.connect(d._on_door_entered)
+		if not door.entered.is_connected(d.ctx.doors.on_door_entered):
+			door.entered.connect(d.ctx.doors.on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
 	view = VIEW.new()
 	view.name = "SideView"

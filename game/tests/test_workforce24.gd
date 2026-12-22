@@ -113,7 +113,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 	director.run = RunState.start(seed)
 	director.run.level = 2
 	director.run.tier = TierPlan.build(seed, 2)
-	director.call(&"_draw_tier_paths", 2)
+	director.ctx.doors.draw_tier_paths(2)
 	out["first_vents"] = director.run.path == Tiers.VENT
 	var horde := false
 	for slot: Dictionary in director.run.tier.rooms:
@@ -132,15 +132,15 @@ func _run_tier_2(seed: int) -> Dictionary:
 			director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 			var layout := RoomTemplates.make(pick["template"], pick["mirrored"], director.run.assembly_picks, hash([seed, 2, room, &"assemblies"]))
 			layout.path = director.run.path
-			var ordinal: int = director.call(&"_fighting_ordinal")
+			var ordinal: int = director.ctx.rooms.fighting_ordinal()
 			var laid := Workshops.lay(layout, ordinal, hash([seed, 2, room, &"machines"]), ordinal >= 3 and not director.run.pair_laid)
 			if laid.get("pair", false):
 				director.run.pair_laid = true
 			var roles := {}
 			if director.run.path != Tiers.VENT:
-				roles = director.call(&"_workshop_roles", type, layout, director.run.rng(RunDirector.STREAM_TIER + 9))
+				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9))
 			var before := met.duplicate()
-			var rows: Array = director.call(&"_tier_waves", type, bool(slot["second_half"]), rng, roles)
+			var rows: Array = director.ctx.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
 			if director.run.path != Tiers.VENT:
 				for wave: Array in rows:
 					for enemy: Dictionary in wave:
@@ -241,7 +241,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		director.run = RunState.start(seed)
 		director.run.level = 1
 		director.run.tier = TierPlan.build(seed, 1)
-		director.call(&"_draw_tier_paths", 1)
+		director.ctx.doors.draw_tier_paths(1)
 		seen[director.run.path] = true
 		check(not director.run.vent_offer, "no draw on tier 1")
 		director.free()
@@ -255,7 +255,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		director.run = RunState.start(seed)
 		director.run.level = 3
 		director.run.tier = TierPlan.build(seed, 3)
-		director.call(&"_draw_tier_paths", 3)
+		director.ctx.doors.draw_tier_paths(3)
 		check(director.run.path != Tiers.VENT, "the roof: the workshop or the store")
 		director.free()
 	return true

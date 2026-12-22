@@ -224,7 +224,7 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 		if not rooms.has(type):
 			continue
 		_director.run.room = rooms[type]
-		_director.call(&"_start_room", true)
+		_director.call(&"enter_room", true)
 		await physics_frames(2)
 		check_near(_player.armor(), 3.0, "59.6 not refilled as a room «%s» starts" % type)
 	check(rooms.has(Tiers.REST) and rooms.has(Tiers.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
@@ -233,7 +233,7 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 			continue
 		_player.health.armor = 3.0
 		_director.run.room = rooms[type]
-		_director.call(&"_start_room", true)
+		_director.call(&"enter_room", true)
 		await physics_frames(2)
 		check_near(_player.armor(), 8.0, "59.6 full as a rest «%s» starts" % type)
 	return true

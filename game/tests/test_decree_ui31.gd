@@ -208,7 +208,7 @@ func test_in_the_game() -> bool:
 	var exported := PlaytestExport.room_summary(record)
 	check_eq(exported.get("decree", "-"), "crowding", "§8ям.5 the playtest file's decree")
 	check_eq((exported.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "and its counters")
-	_director.call(&"_on_room_cleared")
+	_director.call(&"end_room")
 	await frames(2)
 	check_eq(overlay.decree_hud.call(&"mark_text"), "", "the room cleared: no mark")
 	Tuning.remove_modifiers(SOURCE)
@@ -240,7 +240,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		_director.run.room = before
 		_director.call(&"_start_tier_room")
 		await physics_frames(2)
-		_director.call(&"_on_room_cleared")
+		_director.call(&"end_room")
 		await physics_frames(2)
 		var shown: Array[StringName] = []
 		for door in (_scene.get(&"arena") as Arena).get_doors():
@@ -250,7 +250,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 	_director.run.room = fork
 	_director.call(&"_start_tier_room")
 	await physics_frames(2)
-	_director.call(&"_on_room_cleared")
+	_director.call(&"end_room")
 	await physics_frames(2)
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var paths := 0

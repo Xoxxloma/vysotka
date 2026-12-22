@@ -158,7 +158,7 @@ func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 		for step in 12:
 			if _director.state == RunDirector.State.FIGHT:
 				_waves.stop()
-				_director._on_room_cleared()
+				_director.end_room()
 				await physics_frames(2)
 			var doors := _arena.get_doors()
 			if doors.size() >= 2 and doors[1].is_open() and doors[1].kind == EASTER.KIND_DOOR:

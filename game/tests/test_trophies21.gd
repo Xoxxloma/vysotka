@@ -199,7 +199,7 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 ## Tier `tier`'s boss room; the boss down (the Trio's fall; a cleared room for
 ## tier 2's).
 func _boss_down(tier: int) -> void:
-	_director.call(&"_enter_tier", tier, true)
+	_director.ctx.rooms.enter_tier(tier, true)
 	await physics_frames(4)
 	check_eq(_director.room_type(), Tiers.BOSS, "control: tier %d's boss room" % tier)
 	if tier == 1:

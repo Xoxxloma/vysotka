@@ -70,7 +70,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(director.get_allies().is_empty(), "§8н.7 the shelter empty: no three")
 	check(director.basement_exit() != null, "its way out by E as ever")
 	check(director.hall_due(), "§8н.7 this run goes through the hall")
-	director.call(&"_on_exit_asked")
+	director.ctx.talks.on_exit_asked()
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
@@ -111,7 +111,7 @@ func test_the_hall_s_way_on_open_at_once_64() -> bool:
 	var director := await _main(true, false)
 	var step := 1.0 / float(Engine.physics_ticks_per_second)
 	var since_e := 0.0
-	director.call(&"_on_exit_asked")
+	director.ctx.talks.on_exit_asked()
 	while director.state != RunDirector.State.HALL and since_e < 5.0:
 		await physics_frames(1)
 		since_e += step
@@ -129,16 +129,16 @@ func test_the_hall_s_way_on_open_at_once_64() -> bool:
 
 func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	var director := await _main(true)
-	director.call(&"_on_exit_asked")
+	director.ctx.talks.on_exit_asked()
 	await physics_frames(2)
 	# Straight to the fight: the hall's way on at once.
-	director.call(&"_open_hall")
+	director.ctx.talks.open_hall()
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		door.entered.emit(Door.KIND_NEXT)
 		break
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
-	director.call(&"_add_scrap", 5)
+	director.call(&"add_scrap", 5)
 	var player: Player = _scene.get(&"player")
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
@@ -173,7 +173,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 
 func test_quitting_mid_run_is_a_return() -> bool:
 	var director := await _main(true)
-	director.call(&"_on_exit_asked")
+	director.ctx.talks.on_exit_asked()
 	await physics_frames(2)
 	check(director.quit_run(), "control: quit from the hall")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
@@ -237,7 +237,7 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	check_eq(director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
 	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.call(&"_win_tier")
+	director.ctx.bosses.win_tier()
 	await seconds(DeathNoise.NOISE_SEC + 0.5)
 	check(started.is_empty(), "§8яг.2 no scene after a boss")
 	check_eq(MetaStore.breakthroughs(), 0, "§8яг.2 no breakthrough")

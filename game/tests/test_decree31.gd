@@ -184,7 +184,7 @@ func test_the_director_calls_the_hooks_in_order() -> bool:
 	check(is_instance_valid(marker) and marker.is_inside_tree(), "its node in the room")
 	check(decree.is_inside_tree() and _scene.is_ancestor_of(decree), "the decree under the room")
 	check(decree.director == _director and decree.arena != null and decree.player != null and decree.waves != null and decree.layout != null, "it knows the room")
-	_director.call(&"_on_room_cleared")
+	_director.call(&"end_room")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room cleared")
 	check(decree.get(&"calls").has(&"cleared"), "cleared() heard")
 	var ticked: float = decree.get(&"ticked")
@@ -212,7 +212,7 @@ func test_it_holds_the_rooms_clear_till_released() -> bool:
 	if decree == null:
 		return true
 	decree.set(&"hold", true)
-	_director.call(&"_on_room_cleared")
+	_director.call(&"end_room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "held: still fighting")
 	check(not decree.get(&"calls").has(&"cleared"), "not told")
 	decree.release()

@@ -241,7 +241,7 @@ func test_the_director_meets_the_grown_caps() -> bool:
 	check_near(float(director.ctx.events.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
 	director.run.punch = 0.2
 	director.run.punch_tier = 0.2
-	director.ctx.rewards.call(&"_give", TierRewards.PUNCH, 0.1)
+	director.ctx.rewards.call(&"give", TierRewards.PUNCH, 0.1)
 	check_near(director.run.punch, 0.3, "control: the reward +10 %")
 	check_near(director.run.punch_tier, 0.15, "§8ян.7 the off-shift's fists give way to +45 %: 0.15 kept")
 	Tuning.set_value(POWER, 1.0)

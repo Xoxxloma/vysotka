@@ -43,8 +43,8 @@ func quit_run() -> bool:
 	d._killer = ""
 	if ctx.waves != null:
 		ctx.waves.stop()
-	_close_run(false)
-	d._set_state(RunDirector.State.DEAD)
+	close_run(false)
+	d.set_state(RunDirector.State.DEAD)
 	d.run_quit.emit(d.summary())
 	ctx.rewards._clear_reward_modifiers()
 	Upgrades.clear()
@@ -55,7 +55,7 @@ func quit_run() -> bool:
 ## The run ends (a death, a victory, the menu): the rooms done (R-85: a death in
 ## room 3 - 2), the psychosis now, and a return to the shelter counted (§8н.9).
 ## Rules §8ы.5: the run's mark kept - `rooms` cleared, its scrap, the house's count.
-func _mark_run(rooms: int) -> void:
+func mark_run(rooms: int) -> void:
 	if d.run == null:
 		return
 	MetaStore.set_run_in_progress({
@@ -84,9 +84,9 @@ static func recover_crashed_run() -> bool:
 	return true
 
 
-func _close_run(victory: bool) -> void:
+func close_run(victory: bool) -> void:
 	# Rules §8ям: the room's decree ends with the run.
-	d._end_decree()
+	ctx.decrees.end_decree()
 	# Rules §8ы.5: the run ends - its mark gone.
 	MetaStore.clear_run_in_progress()
 	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
@@ -95,7 +95,7 @@ func _close_run(victory: bool) -> void:
 		d._house.end_run()
 	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
 		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
-			d._keep_brigade(brigade)
+			ctx.bosses.keep_brigade(brigade)
 	d._rooms_done = d._rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
 	d._psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
@@ -123,8 +123,8 @@ func _on_player_died(hit: HitInfo) -> void:
 	d._killer = _killer_name(hit)
 	d._killer_kind = _kind_of_killer(hit)
 	ctx.waves.stop()
-	_close_run(false)
-	d._set_state(RunDirector.State.DEAD)
+	close_run(false)
+	d.set_state(RunDirector.State.DEAD)
 	d.run_ended.emit(d.summary())
 
 

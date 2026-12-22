@@ -119,7 +119,7 @@ func reset() -> void:
 			field.call(&"stop")
 		field.queue_free()
 	field = null
-	var health := d._player_health() if is_instance_valid(d) else null
+	var health := ctx.fight.player_health() if is_instance_valid(d) else null
 	if health != null and health.before_death == Callable(self, &"_caught"):
 		health.before_death = _death_before
 	_death_before = Callable()
@@ -154,20 +154,20 @@ func door_due(doors: Array[Door]) -> bool:
 	return RULES.fits(d.run.tier, d.run.room)
 
 
-## DoorsPart._open_doors: the easter's door in the second place when due.
+## DoorsPart.open_doors: the easter's door in the second place when due.
 func open_door(doors: Array[Door]) -> void:
 	if not door_due(doors):
 		return
 	var easter := RULES.of_tier(d.run.level)
 	d.run.easter = {"id": easter, "tier": d.run.level, "room": d.run.room}
 	var door := doors[1]
-	if not door.entered.is_connected(d._on_door_entered):
-		door.entered.connect(d._on_door_entered)
+	if not door.entered.is_connected(ctx.doors.on_door_entered):
+		door.entered.connect(ctx.doors.on_door_entered)
 	door.open(KIND_DOOR, Strings.of(DOOR_KEY), SIGN)
 	_log({"step": "door", "easter": String(easter)})
 
 
-## DoorsPart._on_door_entered: true when the door was the easter's (handled here).
+## DoorsPart.on_door_entered: true when the door was the easter's (handled here).
 func on_door(kind: StringName) -> bool:
 	_drop_stale()
 	if kind == KIND_DOOR and active == &"":
@@ -194,13 +194,13 @@ func enter(easter: StringName) -> void:
 		d.run.easter = {"id": easter, "tier": d.run.level, "room": d.run.room}
 	d.run.easter["entered"] = true
 	Events.door_taken.emit(KIND_DOOR)
-	d._drop_pickups()
-	d._drop_rewards()
+	ctx.purchases.drop_pickups()
+	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
 	ctx.rewards._drop_augments()
-	d._end_decree()
+	ctx.decrees.end_decree()
 	d.run.room += 1
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	_entry_hp = health.hp if health != null else 0.0
 	if health != null:
 		_death_before = health.before_death
@@ -226,7 +226,7 @@ func _start_room() -> void:
 	field = (load(path) as GDScript).new()
 	ctx.arena.add_child(field)
 	field.call(&"begin", self)
-	d._update_drum()
+	ctx.fight.update_drum()
 
 
 ## An easter's room built by its script: `layout`, its place's name key `place`;
@@ -254,11 +254,11 @@ func _start_zone() -> void:
 	ctx.arena.add_child(field)
 	field.call(&"setup", layout, seed, ctx.hero)
 	for door in ctx.arena.get_doors():
-		if not door.entered.is_connected(d._on_door_entered):
-			door.entered.connect(d._on_door_entered)
+		if not door.entered.is_connected(ctx.doors.on_door_entered):
+			door.entered.connect(ctx.doors.on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
 	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
-	d._update_drum()
+	ctx.fight.update_drum()
 
 
 ## Health.before_death in the easter: no death - the hero up with his health of the way
@@ -269,7 +269,7 @@ func _caught(hit: HitInfo) -> bool:
 	# An easter's own say first (the Night shift's tries).
 	if is_instance_valid(field) and field.has_method(&"caught") and bool(field.call(&"caught", hit)):
 		return true
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	if health != null:
 		health.hp = maxf(_entry_hp, Health.NON_LETHAL_FLOOR)
 		health.changed.emit(health.hp, health.max_hp)
@@ -281,7 +281,7 @@ func _caught(hit: HitInfo) -> bool:
 ## whatever the end (the author: «в случае победы выходить с тем же хп с которым и
 ## зашел»); won - the rewards.
 func _start_exit(won: bool) -> void:
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	if health != null:
 		health.before_death = _death_before
 		_restore_entry_hp(health)
@@ -290,20 +290,20 @@ func _start_exit(won: bool) -> void:
 	if is_instance_valid(field):
 		field.queue_free()
 	field = null
-	d._drop_rewards()
+	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
 	_build(ROOM.make_room(), EXIT, ROOM_NAME)
 	if won:
 		_lay_rewards()
 	for door in ctx.arena.get_doors():
-		if not door.entered.is_connected(d._on_door_entered):
-			door.entered.connect(d._on_door_entered)
+		if not door.entered.is_connected(ctx.doors.on_door_entered):
+			door.entered.connect(ctx.doors.on_door_entered)
 		door.open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT), ctx.doors.sign_of(Door.KIND_NEXT))
 	d.doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
 	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": RunLog._round(seconds), "hp": RunLog._round(health.hp if health != null else 0.0)})
 	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), Events.CAPTION_INFO)
-	d._update_drum()
+	ctx.fight.update_drum()
 
 
 ## The hero's health as he came in: never over his most (it may have dropped since),
@@ -319,9 +319,9 @@ func _restore_entry_hp(health: Health) -> void:
 func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dictionary = {}) -> void:
 	active = type
 	ctx.talks._drop_allies()
-	d._drop_pickups()
+	ctx.purchases.drop_pickups()
 	ctx.arena.build(layout)
-	d._announce_intruder()
+	ctx.doors.announce_intruder()
 	if ctx.hero.has_method(&"teleport"):
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
@@ -337,7 +337,7 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 	d._room_info.merge(more, true)
 	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
 	Events.tier_room_started.emit(d._room_info.duplicate())
-	d._set_state(RunDirector.State.CLEARED)
+	d.set_state(RunDirector.State.CLEARED)
 	d.room_started.emit(d._room_info.duplicate())
 
 
@@ -372,9 +372,9 @@ func _lay_rewards() -> void:
 func _on_card(pickup: UpgradePickup) -> void:
 	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
 		return
-	d._drop_rewards()
+	ctx.rewards.drop_rewards()
 	_log({"step": "reward", "easter": String(id), "reward": String(CARD)})
-	ctx.rewards._on_upgrade_pickup_taken(pickup)
+	ctx.rewards.on_upgrade_pickup_taken(pickup)
 
 
 ## The scrap or the wish: the others gone, it given.
@@ -384,11 +384,11 @@ func _on_reward(pickup: RewardPickup) -> void:
 	var kind := pickup.reward
 	var amount := pickup.amount
 	ctx.rewards._drop_upgrades()
-	d._drop_rewards()
+	ctx.rewards.drop_rewards()
 	if kind == WISH:
 		_grant_wish()
 	else:
-		d._give(kind, amount)
+		ctx.rewards.give(kind, amount)
 	_log({"step": "reward", "easter": String(id), "reward": String(kind), "amount": RunLog._round(amount)})
 
 

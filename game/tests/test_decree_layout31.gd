@@ -237,7 +237,7 @@ func test_the_director_lays_them_with_the_tier() -> bool:
 	check_eq(director.run.tier.decrees(), plan.decrees(), "§8ям.1 tier 1's decrees as the run begins")
 	check_eq(director.run.tier.decrees().size(), 2, "two of them")
 	check_eq(director.decree(), null, "the first room none")
-	director.call(&"_enter_tier", 2)
+	director.ctx.rooms.enter_tier(2)
 	await physics_frames(3)
 	var two := TierPlan.build(31700, 2)
 	two.lay_decrees(31700)

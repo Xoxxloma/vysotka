@@ -37,7 +37,7 @@ func _tier(seed: int, tier: int) -> Array:
 	director.run = RunState.start(seed)
 	director.run.level = tier
 	director.run.tier = TierPlan.build(seed, tier)
-	director.call(&"_draw_tier_paths", tier)
+	director.ctx.doors.draw_tier_paths(tier)
 	for room in range(1, director.run.tier.size() + 1):
 		director.run.room = room
 		var slot: Dictionary = director.run.tier.rooms[room - 1]
@@ -47,7 +47,7 @@ func _tier(seed: int, tier: int) -> Array:
 		if Tiers.FIGHTING.has(type):
 			var rng := director.run.rng(RunDirector.STREAM_TIER)
 			var roles := {}
-			var ordinal: int = director.call(&"_fighting_ordinal")
+			var ordinal: int = director.ctx.rooms.fighting_ordinal()
 			if tier >= 2 and director.run.path != Tiers.VENT:
 				var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2)
 				director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -56,8 +56,8 @@ func _tier(seed: int, tier: int) -> Array:
 				var laid := Workshops.lay(layout, ordinal, hash([seed, 2, room, &"machines"]), ordinal >= 3 and not director.run.pair_laid)
 				if laid.get("pair", false):
 					director.run.pair_laid = true
-				roles = director.call(&"_workshop_roles", type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
-			var rows: Array = director.call(&"_tier_waves", type, bool(slot["second_half"]), rng, roles)
+				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
+			var rows: Array = director.ctx.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
 			out.append({"ordinal": ordinal, "second": bool(slot["second_half"]), "type": type, "rows": rows, "roles": roles, "vents": director.run.path == Tiers.VENT})
 		if slot["fork_after"]:
 			var path: StringName = Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS

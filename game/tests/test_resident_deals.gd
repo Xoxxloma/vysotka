@@ -207,7 +207,7 @@ func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
-	var held := _director.call(&"_augment_chambers_held") as Array
+	var held := _director.ctx.events.augment_chambers_held() as Array
 	check(not held.is_empty(), "control: an augmentation in the drum")
 	check(bool(_row(&"opt_1").get("on", false)), "the exchange open")
 	var offered: Array[StringName] = []
@@ -253,7 +253,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	check(not bool(capped.get("on", true)), "§8ш.6 at the cap: grey")
 	check_eq(String(capped.get("text", "")), Strings.of(&"EVENT_OFF_SHIFT_OPT_2_CAP"), "its line")
 	# To the tier's end: gone with it.
-	_director.call(&"_enter_tier", 2)
+	_director.ctx.rooms.enter_tier(2)
 	await physics_frames(2)
 	check_near(_director.run.punch_tier, 0.0, "§8ш.3 to the tier's end")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.25, "the run's own left", 0.001)

@@ -116,7 +116,7 @@ func begin(easter_part: RefCounted) -> void:
 	d = part.get(&"d") as RunDirector
 	name = "NightShift"
 	part.call(&"build_room", ROOM.make(), PLACE_KEY)
-	_health = d._player_health()
+	_health = d.ctx.fight.player_health()
 	if _health != null:
 		_entry_hp = _health.hp
 		_hero_pre_hit = _health.pre_hit
@@ -128,7 +128,7 @@ func begin(easter_part: RefCounted) -> void:
 	look.call(&"setup", d.ctx.arena, tries())
 	_spawn_all()
 	_entered_ms = Time.get_ticks_msec()
-	d._set_state(RunDirector.State.FIGHT)
+	d.set_state(RunDirector.State.FIGHT)
 	# Tier 3's industrial (MusicVariants: a crowded room's), the fight's music on.
 	MusicDirector.mark_room(&"crowd", true)
 	Events.wave_started.emit(0, 1)

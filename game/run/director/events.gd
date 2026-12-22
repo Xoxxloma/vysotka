@@ -51,7 +51,7 @@ func _event_room() -> StringName:
 
 
 func _start_event(layout: RoomLayout) -> void:
-	d._open_doors()
+	d.open_doors()
 	# §8яр.1 (39.4): his room's things known as his.
 	EventRoom.mark_things(ctx.arena)
 	if d._event_id == &"":
@@ -71,7 +71,7 @@ func _start_event(layout: RoomLayout) -> void:
 	d._resident.title = Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray))
 	ctx.arena.add_child(d._resident)
 	d._resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
-	d._resident.talk_asked.connect(d._on_resident_talk)
+	d._resident.talk_asked.connect(on_resident_talk)
 	if d._event_id == ResidentEvents.STRAY_THING:
 		_stray_board()
 
@@ -123,7 +123,7 @@ func _drop_resident() -> void:
 ## разговора, второй раз в него зайти нельзя, это неправильно»): E by him again -
 ## after «Уйти» a greeting and his deals again (not the meeting talk), after his
 ## deal his short line (NeighbourTalks.again), no deals: nothing given twice.
-func _on_resident_talk() -> void:
+func on_resident_talk() -> void:
 	var who := d.resident()
 	if who == null or who.quiet or d.resident_talk() != null:
 		return
@@ -179,7 +179,7 @@ func event_rows() -> Array[Dictionary]:
 			# The choice as many as it really is («Выбор из четырёх», §8у.13).
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/granny/hp")), Upgrades.choice_size()]))
 		ResidentEvents.STOREKEEPER:
-			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not _augment_chambers_held().is_empty()))
+			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/storekeeper/choice"))], not augment_chambers_held().is_empty()))
 		ResidentEvents.FOREMAN:
 			rows.append(_event_row(&"opt_1", [roundi(ResidentEvents.tuned(&"event/foreman/scrap"))]))
 		ResidentEvents.STRAY_THING:
@@ -210,7 +210,7 @@ func _stray_numbers() -> Array:
 ## Task 67.2: the moonshiner swaps - the hero's health event/moonshine/swap_from of its
 ## most or more, an upgrade taken to give up.
 func _moonshine_swaps() -> bool:
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	if health == null or health.max_hp <= 0.0 or d.swap_choices().is_empty():
 		return false
 	return health.hp >= health.max_hp * ResidentEvents.tuned(&"event/moonshine/swap_from") - 0.001
@@ -229,7 +229,7 @@ func _fists_room() -> float:
 
 
 ## The drum's chambers holding an augmentation (the storekeeper takes one).
-func _augment_chambers_held() -> Array[int]:
+func augment_chambers_held() -> Array[int]:
 	var out: Array[int] = []
 	if ctx.drum == null:
 		return out
@@ -324,7 +324,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			d.run.bare_elites += 1
 		[ResidentEvents.SNITCH, &"opt_2"]:
 			var reward := roundi(ResidentEvents.tuned(&"event/snitch/reward"))
-			d._add_scrap(reward)
+			d.add_scrap(reward)
 			info["scrap"] = int(info["scrap"]) + reward
 			d.run.extra_waves += 1
 		[ResidentEvents.RADIO, &"opt_2"]:
@@ -345,7 +345,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			if not ids.is_empty():
 				d._upgrade_offer = ids
 				ctx.rewards.roll_levels(ids)
-				d._set_state(RunDirector.State.CHOOSE)
+				d.set_state(RunDirector.State.CHOOSE)
 				d.get_tree().paused = true
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
@@ -402,12 +402,12 @@ func _notebook_gift(info: Dictionary) -> void:
 		&"armor":
 			d.run.armor += amount
 			ctx.rewards._apply_reward_modifiers()
-			d._refill_armor()
+			ctx.fight.refill_armor()
 			info["armor"] = amount
 		&"psychosis":
 			_event_psychosis(amount, info)
 		&"scrap":
-			d._add_scrap(roundi(amount))
+			d.add_scrap(roundi(amount))
 			info["scrap"] = int(info["scrap"]) + roundi(amount)
 	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), Events.CAPTION_INFO)
 
@@ -415,7 +415,7 @@ func _notebook_gift(info: Dictionary) -> void:
 ## §8ш.3: the stray thing touched - a note from reality (game-developer2's §8ч;
 ## §8ч.6: at the thing, at once), the board a leak.
 func _stray_leak(info: Dictionary) -> void:
-	d._drop_reality_note()
+	ctx.talks.drop_reality_note()
 	info["reality_note"] = true
 	var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 	if leaks.is_empty():
@@ -432,7 +432,7 @@ func _stray_leak(info: Dictionary) -> void:
 ## elite shock-worker; on the neighbours' tour (no enemy there, the lead after the
 ## author) its prize after his line, no rival.
 func _foreman_deal(info: Dictionary) -> void:
-	var then: Callable = d._start_foreman_fight
+	var then: Callable = start_foreman_fight
 	if NeighbourTour.lap_of(d.run.tier, d.run.room) > 0:
 		then = _foreman_prize
 	else:
@@ -445,7 +445,7 @@ func _foreman_deal(info: Dictionary) -> void:
 
 ## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
 ## through its way in; its fall (_on_room_cleared) the prize.
-func _start_foreman_fight() -> void:
+func start_foreman_fight() -> void:
 	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Roles.SHOCK):
 		return
 	d._foreman_fight = true
@@ -460,9 +460,9 @@ func _start_foreman_fight() -> void:
 	ctx.waves.bare_elites = 0
 	_norm = FOREMAN_NORM.new()
 	ctx.waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _norm.call(&"apply", enemy), CONNECT_ONE_SHOT)
-	d._set_state(RunDirector.State.FIGHT)
+	d.set_state(RunDirector.State.FIGHT)
 	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS + 7))
-	d._update_drum()
+	ctx.fight.update_drum()
 
 
 ## §8ш.3: the foreman's competition won - +event/foreman/scrap and a choice of
@@ -472,8 +472,8 @@ func _foreman_prize() -> void:
 	if d.resident() != null:
 		d.resident().quiet = false
 	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
-	d._add_scrap(scrap)
-	d._open_doors()
+	d.add_scrap(scrap)
+	d.open_doors()
 	var info := {"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap}
 	# §8яц.3: the fight's seconds, his blows and damage, his shield broken.
 	if _norm != null:
@@ -485,7 +485,7 @@ func _foreman_prize() -> void:
 	if not ids.is_empty():
 		d._upgrade_offer = ids
 		ctx.rewards.roll_levels(ids)
-		d._set_state(RunDirector.State.CHOOSE)
+		d.set_state(RunDirector.State.CHOOSE)
 		d.get_tree().paused = true
 		d.upgrade_offered.emit(ids.duplicate())
 
@@ -499,7 +499,7 @@ func _offer_event_augments(ids: Array[StringName], swap: bool, hot: Array[String
 	d._augment_swap = swap
 	d._augment_offer = ids
 	d._augment_overclocked = hot
-	d._set_state(RunDirector.State.CHOOSE)
+	d.set_state(RunDirector.State.CHOOSE)
 	d.get_tree().paused = true
 	d.augment_offered.emit(ids.duplicate())
 
@@ -514,7 +514,7 @@ func _event_pay_scrap(amount: int, info: Dictionary) -> void:
 
 ## §8ш.3: a price in health that never kills (no lower than 1).
 func _event_pay_hp(amount: float, info: Dictionary) -> void:
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	if health == null or amount <= 0.0:
 		return
 	var before := health.hp
@@ -530,7 +530,7 @@ func _event_psychosis(amount: float, info: Dictionary) -> void:
 	if ctx.drum == null:
 		return
 	if amount >= 0.0:
-		d._add_psychosis_flat(amount)
+		ctx.fight.add_psychosis_flat(amount)
 		info["psychosis"] = float(info["psychosis"]) + amount
 	else:
 		info["psychosis"] = float(info["psychosis"]) - ctx.drum.relieve(-amount)

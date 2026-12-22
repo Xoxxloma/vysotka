@@ -212,7 +212,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 	var mirror := TierPlan.new()
 	mirror.rooms.assign(expected)
 	mirror.apply_edit(edits[taken])
-	_director.call(&"_on_door_entered", taken)
+	_director.ctx.doors.on_door_entered(taken)
 	await physics_frames(3)
 	check_eq(_types(plan), _types(mirror), "the plan after the fork as %s does it" % taken)
 	check_eq(_edits.size(), 1, "path_edited once")

@@ -56,7 +56,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	var offered: Array = []
 	director.module_choice_offered.connect(func(ids: Array[StringName]) -> void: offered.append(ids))
 	check(director.start_pick_due(), "§8у.13 «Стартовый выбор» bought: due")
-	director.call(&"_on_door_entered", &"next")
+	director.ctx.doors.on_door_entered(&"next")
 	check(director.is_start_pick() and director.state == RunDirector.State.INSTALL, "§8у.13 at the shelter's door: the choice")
 	check(not offered.is_empty(), "the module choice screen asked")
 	if offered.is_empty():
@@ -68,7 +68,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 		check(def != null and not def.passive, "§8у.13 actives only: %s" % id)
 	var other: StringName = pool[1] if pool.size() > 1 else &""
 	check(other != &"", "control: another module to pick")
-	var chamber: int = director.call(&"_impulse_chamber")
+	var chamber: int = director.ctx.talks.impulse_chamber()
 	director.install_carried(other, 0)
 	check(not director.is_start_pick(), "chosen")
 	var drum: DrumController = director.ctx.drum
@@ -85,7 +85,7 @@ func test_start_pick_scrap_or_esc_keeps_impulse() -> bool:
 	await physics_frames(3)
 	var drum: DrumController = director.ctx.drum
 	var before := drum.drum.module_ids()
-	director.call(&"_on_door_entered", &"next")
+	director.ctx.doors.on_door_entered(&"next")
 	check(director.is_start_pick(), "control: the choice")
 	director.scrap_carried()
 	check(not director.is_start_pick(), "§8у.13 Esc / scrap: none chosen")

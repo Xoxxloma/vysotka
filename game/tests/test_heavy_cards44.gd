@@ -250,15 +250,15 @@ func test_scavenger_more_scrap() -> bool:
 	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
 	Upgrades.apply({&"scavenger": 1})
 	var before := director.run.scrap
-	director._add_scrap(10)
+	director.add_scrap(10)
 	check_eq(director.run.scrap - before, 12, "§8яс.11 «Старьёвщик»: 10 -> 12")
 	before = director.run.scrap
 	for i in 5:
-		director._add_scrap(1)
+		director.add_scrap(1)
 	check_eq(director.run.scrap - before, 6, "five ones: +1 more, the fractions carried on")
 	Upgrades.clear()
 	before = director.run.scrap
-	director._add_scrap(10)
+	director.add_scrap(10)
 	check_eq(director.run.scrap - before, 10, "without it: as ever")
 	return true
 

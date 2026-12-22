@@ -46,13 +46,13 @@ func test_a_reward_over_a_hole_lies_by_its_rim() -> bool:
 	await physics_frames(2)
 	var director := _director(arena)
 	var in_pit := Vector3(-5.0, 0.0, 1.2)
-	_check_reachable(arena, director.call(&"_drop_point", in_pit, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE])), in_pit, "§8б.7 knocked into the pit")
+	_check_reachable(arena, director.ctx.purchases.drop_point(in_pit, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE])), in_pit, "§8б.7 knocked into the pit")
 	var off_edge := Vector3(2.0, 0.0, 6.6)
-	_check_reachable(arena, director.call(&"_drop_point", off_edge, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE])), off_edge, "§8б.7 off the gallery's edge")
+	_check_reachable(arena, director.ctx.purchases.drop_point(off_edge, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE])), off_edge, "§8б.7 off the gallery's edge")
 	var on_hatch := Vector3(4.7, 0.0, 0.7)
-	_check_reachable(arena, director.call(&"_drop_point", on_hatch, _hit(EnvTarget.TAGS[EnvTarget.KIND_HATCH])), on_hatch, "§8б.7 down the hatch")
+	_check_reachable(arena, director.ctx.purchases.drop_point(on_hatch, _hit(EnvTarget.TAGS[EnvTarget.KIND_HATCH])), on_hatch, "§8б.7 down the hatch")
 	var floor_point := Vector3(0.0, 0.0, 2.0)
-	check_eq(director.call(&"_drop_point", floor_point, _hit(&"")), floor_point, "on the floor: where it died")
+	check_eq(director.ctx.purchases.drop_point(floor_point, _hit(&"")), floor_point, "on the floor: where it died")
 	# Out of the tree: freed by hand, or its resources outlive the run.
 	director.free()
 	return true
@@ -70,7 +70,7 @@ func test_the_containers_of_an_elite_knocked_into_a_pit() -> bool:
 	var elite := Node3D.new()
 	add_node(elite)
 	elite.global_position = Vector3(-5.2, 0.0, 1.0)
-	director.call(&"_elite_drop", elite, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE]))
+	director.ctx.rewards.elite_drop(elite, _hit(EnvTarget.TAGS[EnvTarget.KIND_EDGE]))
 	var containers: Array = director.get_augment_pickups()
 	check_eq(containers.size(), 1, "control: a container")
 	if containers.size() == 1:

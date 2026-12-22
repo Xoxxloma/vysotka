@@ -345,7 +345,7 @@ func _clear_room() -> void:
 	if _director.state != RunDirector.State.FIGHT:
 		return
 	_waves.stop()
-	_director._on_room_cleared()
+	_director.end_room()
 	await physics_frames(2)
 
 

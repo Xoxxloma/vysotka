@@ -20,11 +20,11 @@ func _exit_tree() -> void:
 ## Rules §8яе.0: «Студия» alone (run/start_at_host 1, F1 «Арена Ведущего») - no
 ## tier and no shelter; the hero as he came (his drum, chambers, upgrades, F1's
 ## preset). The Host is its one wave (he stands at the studio's spawn, his stage);
-## he calls his copies (_host_call_copies); his fall ends the arena (_on_host_fell).
+## he calls his copies (host_call_copies); his fall ends the arena (on_host_fell).
 ## A new run - the studio again, as run/start_at_boss is the Trio's room again.
 func _start_host() -> void:
 	d._host_arena = true
-	d._refill_armor()
+	ctx.fight.refill_armor()
 	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
 	var layout := RoomTemplates.make(StudioRoom.ID, false, d.run.assembly_picks, hash([d.run.run_seed, &"studio"]))
@@ -44,10 +44,10 @@ func _start_host() -> void:
 		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
 	}
 	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
-	d._set_state(RunDirector.State.FIGHT)
+	d.set_state(RunDirector.State.FIGHT)
 	d.room_started.emit(d._room_info.duplicate())
 	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
-	d._update_drum()
+	ctx.fight.update_drum()
 
 
 ## The Host on his stage (the wave director stood him at the studio's spawn).
@@ -55,10 +55,10 @@ func _on_host_spawned(host: Host) -> void:
 	d._host = host
 	host.global_position = ctx.arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
 	host.face(Vector3.BACK)
-	host.call_copies = d._host_call_copies
+	host.call_copies = host_call_copies
 	host.copy_drum = _host_copy_drum
-	if not host.fell.is_connected(d._on_host_fell):
-		host.fell.connect(d._on_host_fell)
+	if not host.fell.is_connected(on_host_fell):
+		host.fell.connect(on_host_fell)
 	# §8яе.5: his three broadcast antennas - his, not the room's count.
 	var scene := load(HostAntenna.SCENE_HOST) as PackedScene
 	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
@@ -83,7 +83,7 @@ func _host_copy_drum() -> CopyDrum:
 
 
 ## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.
-func _host_call_copies(strengths: Array[float]) -> Array:
+func host_call_copies(strengths: Array[float]) -> Array:
 	var out: Array = []
 	var scene: PackedScene = d._enemy_scenes.get(HostCopy.ROLE)
 	if scene == null or d.state != RunDirector.State.FIGHT:
@@ -104,12 +104,12 @@ func _host_call_copies(strengths: Array[float]) -> Array:
 
 ## §8яе.2: four copies down, the Host falls - the arena won, «ЭФИР ОКОНЧЕН»; no
 ## tier opened, no pass, no breakthrough counted.
-func _on_host_fell(_fallen: Host) -> void:
+func on_host_fell(_fallen: Host) -> void:
 	if d.state != RunDirector.State.FIGHT or not d._host_arena:
 		return
 	# His copies are down already; the wave director's stop would free him too (his figure stays).
-	d._close_run(true)
-	d._set_state(RunDirector.State.VICTORY)
+	ctx.endings.close_run(true)
+	d.set_state(RunDirector.State.VICTORY)
 	d.run_ended.emit(d.summary())
 
 
@@ -133,14 +133,14 @@ func _author_start() -> bool:
 		# Rules §8с.1 (run/start_tier 2, the author's and the tests'): the run begins
 		# on the stairs before tier 2's room 1 - with run/start_at_boss in its boss's room.
 		d.lay_meta()
-		d._enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
+		ctx.rooms.enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
 		return true
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
 		# The author's level of the boss alone: the run starts in her room, as the
 		# tier's last; no screen before the climb. Every new run starts there again.
 		d.run.room = ctx.rooms._boss_room()
 		d.lay_meta()
-		d._start_room(true)
+		d.enter_room(true)
 		return true
 	return false
 
@@ -159,16 +159,16 @@ func start_tour(tier: int, lap: int) -> void:
 	if d.run.punch_tier > 0.0:
 		d.run.punch_tier = 0.0
 		ctx.rewards._apply_reward_modifiers()
-	d._draw_tier_paths(tier)
+	ctx.doors.draw_tier_paths(tier)
 	Tiers.apply_numbers(tier)
 	d.run.room = 1
-	d._start_room(false)
+	d.enter_room(false)
 
 
 ## On the tour (`on`) the hero never dies and psychosis stops short of its
 ## breakdown, so that any deal may be taken; off, the game's own rules.
 func _tour_guards(on: bool) -> void:
 	Psychosis.ceiling = NeighbourTour.PSYCHOSIS_TOP if on else Psychosis.MAX
-	var health := d._player_health()
+	var health := ctx.fight.player_health()
 	if health != null:
 		health.never_dies = on

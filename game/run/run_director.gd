@@ -287,10 +287,6 @@ var _host_arena: bool = false
 var _host: Host
 
 
-func _host_call_copies(strengths: Array[float]) -> Array:
-	return ctx.f1._host_call_copies(strengths)
-
-
 ## The Host's arena now (§8яе); the Host (null outside it or before he stands).
 func in_host_arena() -> bool:
 	return _host_arena
@@ -298,10 +294,6 @@ func in_host_arena() -> bool:
 
 func host() -> Host:
 	return _host if is_instance_valid(_host) else null
-
-
-func _on_host_fell(_fallen: Host) -> void:
-	ctx.f1._on_host_fell(_fallen)
 
 
 ## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
@@ -316,10 +308,6 @@ var _house_plate_seen: bool = false
 
 func house_trio() -> StringName:
 	return ctx.talks.house_trio()
-
-
-func _keep_brigade(brigade: Node) -> void:
-	ctx.bosses._keep_brigade(brigade)
 
 
 func house_guard() -> StringName:
@@ -432,7 +420,7 @@ func _ready() -> void:
 	add_to_group(Groups.RUN_DIRECTOR)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING:
-		_tuned(key)
+		tuned(key)
 	TierPlan.register()
 	Tiers.register()
 	# Rules §8ям.4 (task 31): the decrees' knobs; F1's force in the room under way.
@@ -470,7 +458,7 @@ func _exit_tree() -> void:
 	# §8т.1: and no fixer's slow left on the hero.
 	FixerZone.reset()
 	# §8ям: and no decree's knob.
-	_end_decree()
+	ctx.decrees.end_decree()
 
 
 func _physics_process(delta: float) -> void:
@@ -481,7 +469,7 @@ func _physics_process(delta: float) -> void:
 			_decree.tick(delta)
 		if ctx.drum != null:
 			_psychosis_peak = maxf(_psychosis_peak, ctx.drum.psychosis_total())
-	ctx.fight._update_drum()
+	ctx.fight.update_drum()
 	ctx.talks._tick_house_plate(delta)
 	ctx.fight._tick_nanorem(delta)
 
@@ -500,14 +488,14 @@ func setup(
 			_default_scenes[def.id] = load(def.scene) as PackedScene
 	_enemy_scenes = _default_scenes.duplicate()
 	_enemy_scenes.merge(enemy_scenes, true)
-	ctx.waves.cleared.connect(_on_room_cleared)
+	ctx.waves.cleared.connect(end_room)
 	ctx.waves.enemy_spawned.connect(_on_wave_enemy_spawned)
 	# Rules §8в.12: the loop's psychosis brings phantoms with each wave (by it as the wave comes).
 	ctx.waves.extras = func(_index: int) -> Array[PackedScene]: return PsychosisLoop.phantoms_now(get_tree()) if is_inside_tree() else ([] as Array[PackedScene])
 	# «Рекуператор» (§8б.16): a swing of the fists that touched anyone.
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
-	if _fists != null and not _fists.swing_resolved.is_connected(ctx.fight._on_swing_resolved):
-		_fists.swing_resolved.connect(ctx.fight._on_swing_resolved)
+	if _fists != null and not _fists.swing_resolved.is_connected(ctx.fight.on_swing_resolved):
+		_fists.swing_resolved.connect(ctx.fight.on_swing_resolved)
 	# Rules §8р.2 (task 21): the house answers the intruder on its boards.
 	if _voice == null:
 		_voice = HouseVoice.new()
@@ -567,7 +555,7 @@ func begin(run_seed: int) -> void:
 	ctx.rewards._clear_reward_modifiers()
 	TierPlan.SOFT_START.clear()
 	Upgrades.clear()
-	_drop_rewards()
+	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
 	ctx.talks._drop_allies()
 	_fork_edits = {}
@@ -614,7 +602,7 @@ func begin(run_seed: int) -> void:
 	_host = null
 	if ctx.f1._author_start():
 		return
-	if run.tier != null and _tuned(&"run/basement") >= 0.5:
+	if run.tier != null and tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3 (task 15): the run begins in the basement.
 		ctx.talks._start_basement()
 		# Task 27 §1, §3: a new game's first start - the intro comic over it first.
@@ -629,14 +617,10 @@ func begin(run_seed: int) -> void:
 			ctx.waves.stop()
 		ctx.purchases._offer_climb()
 		return
-	_start_room(true)
+	enter_room(true)
 
 
 # --- the basement (task 15, rules §8з) ---------------------------------------------
-
-
-func _start_hall() -> void:
-	ctx.talks._start_hall()
 
 
 func hall_board() -> HallBoard:
@@ -646,10 +630,6 @@ func hall_board() -> HallBoard:
 ## True while the hall's way on is open.
 func hall_open() -> bool:
 	return state == State.HALL and ctx.arena.get_doors().any(func(door: Door) -> bool: return door.is_open())
-
-
-func _open_hall() -> void:
-	ctx.talks._open_hall()
 
 
 ## True while the run is in its basement (rules §8з).
@@ -680,14 +660,6 @@ func talk_offer(ally: BasementAlly) -> String:
 
 func _on_talk_changed(ally: BasementAlly) -> void:
 	talk_changed.emit(ally)
-
-
-func _on_buy_asked(ally: BasementAlly) -> void:
-	ctx.talks._on_buy_asked(ally)
-
-
-func _on_exit_asked() -> void:
-	ctx.talks._on_exit_asked()
 
 
 # --- the lasting purchases (rules §8л, task 17) -------------------------------------
@@ -798,7 +770,8 @@ func climb_bought_items() -> Array[StringName]:
 	return _climb_bought.duplicate()
 
 
-func _price(key: StringName) -> int:
+## A price knob (TierRewards), whole and not below 0.
+func price(key: StringName) -> int:
 	return maxi(roundi(TierRewards.tuned(key)), 0)
 
 
@@ -862,10 +835,10 @@ func room_info() -> Dictionary:
 ## frozen while the scene reloads, the new one comes up under its own dark.
 func request_restart(fresh_seed: bool) -> void:
 	var next_seed := 0 if fresh_seed or run == null else run.run_seed
-	if DisplayServer.get_name() == "headless" or _tuned(&"room/fade") <= 0.0 or _tuned(&"room/start_cover") < 0.5 or not is_inside_tree():
+	if DisplayServer.get_name() == "headless" or tuned(&"room/fade") <= 0.0 or tuned(&"room/start_cover") < 0.5 or not is_inside_tree():
 		restart_requested.emit(next_seed)
 		return
-	ctx.doors._fade_node().through(func() -> void: restart_requested.emit(next_seed), _tuned(&"room/fade"))
+	ctx.doors._fade_node().through(func() -> void: restart_requested.emit(next_seed), tuned(&"room/fade"))
 
 
 ## Rules §8яж (A6): where the run's results come from - RunLog.end_stats (main
@@ -944,16 +917,14 @@ func leave() -> bool:
 
 # --- rooms -------------------------------------------------------------------------
 
-func _tuned(key: StringName) -> float:
+## The director's own knob (TUNING) now.
+func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-func _start_room(fight: bool) -> void:
-	ctx.rooms._start_room(fight)
-
-
-func _warm_enemies() -> void:
-	ctx.rooms._warm_enemies()
+## The step into the next room: a rest's armour, the warm-up before a fight, the house's stage, then start_room().
+func enter_room(fight: bool) -> void:
+	ctx.rooms.enter_room(fight)
 
 
 ## Plan 26, А7: the kinds warmed in the shelter, one a frame while the hero
@@ -977,20 +948,14 @@ func _warm_in_shelter() -> void:
 		func() -> bool: return in_basement())
 
 
-func _on_room_cleared() -> void:
-	ctx.rooms._on_room_cleared()
+## The room's waves are down (WaveDirector.cleared): its heal, its rewards, its doors.
+func end_room() -> void:
+	ctx.rooms.end_room()
 
 
-func _heal(amount: float) -> void:
-	ctx.rooms._heal(amount)
-
-
-func _open_doors() -> void:
-	ctx.doors._open_doors()
-
-
-func _on_door_entered(kind: StringName) -> void:
-	ctx.doors._on_door_entered(kind)
+## The cleared room's doors open, each with where it leads.
+func open_doors() -> void:
+	ctx.doors.open_doors()
 
 
 ## The covered start may lift: the loads done, the shelter's warm-up built.
@@ -1021,22 +986,15 @@ func scrap_carried() -> bool:
 	return ctx.purchases.scrap_carried()
 
 
-func _offer_install(back_to: State) -> void:
-	ctx.purchases._offer_install(back_to)
-
-
-func _add_scrap(amount: int) -> void:
-	ctx.purchases._add_scrap(amount)
+## Scrap to the run and to the meta (reward/scavenger's share added).
+func add_scrap(amount: int) -> void:
+	ctx.purchases.add_scrap(amount)
 
 
 # --- the tier (task 6, rules §8а) ------------------------------------------------
 
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	return ctx.doors.fork_paths(places, avoid)
-
-
-func _announce_intruder() -> void:
-	ctx.doors._announce_intruder()
 
 
 func board_set() -> StringName:
@@ -1048,8 +1006,16 @@ func house_voice() -> HouseVoice:
 	return _voice
 
 
-func _start_tier_room() -> void:
+## The tier's room `room` of the plan begins (0: run.room as it stands): its build, its waves, its decree.
+func start_room(room: int = 0) -> void:
+	if room > 0:
+		run.room = room
 	ctx.rooms._start_tier_room()
+
+
+## The old name of start_room() - the tests' till slice 4.6 moves them to it.
+func _start_tier_room() -> void:
+	start_room()
 
 
 # --- the decrees (rules §8ям, task 31) ------------------------------------------
@@ -1071,20 +1037,12 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 	return ctx.decrees.door_decrees(kind)
 
 
-func _end_decree() -> void:
-	ctx.decrees._end_decree()
-
-
 func decree_released() -> void:
 	ctx.decrees.decree_released()
 
 
 func _on_decree_knob(key: StringName, _value: float) -> void:
 	ctx.decrees._on_decree_knob(key, _value)
-
-
-func _on_brigade_spawned(enemy: Node3D) -> void:
-	ctx.bosses._on_brigade_spawned(enemy)
 
 
 ## Rules §8у.13 (task 21): «Стартовый выбор» (the engineer's, tier 3) acts and
@@ -1098,20 +1056,8 @@ func is_start_pick() -> bool:
 	return _start_pick_open
 
 
-func _impulse_chamber() -> int:
-	return ctx.talks._impulse_chamber()
-
-
-func _brigade_call_in(count: int) -> void:
-	ctx.bosses._brigade_call_in(count)
-
-
 func brigade_extras() -> int:
 	return ctx.bosses.brigade_extras()
-
-
-func _raise_antenna(at: Vector3, share: float) -> RoofAntenna:
-	return ctx.bosses._raise_antenna(at, share)
 
 
 ## §8ф.5: the roof's entrance playing now; null outside it.
@@ -1123,10 +1069,6 @@ func roof_board() -> LedBoard:
 	return ctx.bosses.roof_board()
 
 
-func _roof_call_wave() -> int:
-	return ctx.bosses._roof_call_wave()
-
-
 func roof_alive() -> int:
 	return ctx.bosses.roof_alive()
 
@@ -1134,10 +1076,6 @@ func roof_alive() -> int:
 ## The roof's core (null off the roof or before its fight).
 func house_core() -> HouseCore:
 	return _core if _core != null and is_instance_valid(_core) else null
-
-
-func _on_core_fell(core: HouseCore) -> void:
-	ctx.bosses._on_core_fell(core)
 
 
 ## §8х (game-developer2's): the core's fall does not end the run by itself - the
@@ -1172,10 +1110,6 @@ func resident_talk() -> ResidentTalk:
 	return _resident_talk if _resident_talk != null and is_instance_valid(_resident_talk) and _resident_talk.is_running() else null
 
 
-func _on_resident_talk() -> void:
-	ctx.events._on_resident_talk()
-
-
 ## The deals of the event: event_offered (the overlay opens the choice).
 func _offer_event() -> void:
 	event_offered.emit(Strings.of(ResidentEvents.key(_event_id, "NAME", _event_stray)), event_rows())
@@ -1185,48 +1119,8 @@ func event_rows() -> Array[Dictionary]:
 	return ctx.events.event_rows()
 
 
-func _augment_chambers_held() -> Array[int]:
-	return ctx.events._augment_chambers_held()
-
-
 func choose_event(choice: StringName) -> bool:
 	return ctx.events.choose_event(choice)
-
-
-func _start_foreman_fight() -> void:
-	ctx.events._start_foreman_fight()
-
-
-func _enter_tier(tier: int, at_boss: bool = false) -> void:
-	ctx.rooms._enter_tier(tier, at_boss)
-
-
-func _draw_tier_paths(tier: int) -> void:
-	ctx.doors._draw_tier_paths(tier)
-
-
-func _fighting_ordinal() -> int:
-	return ctx.rooms._fighting_ordinal()
-
-
-func _workshop_roles(type: StringName, layout: RoomLayout, rng: RandomNumberGenerator, second_half: bool = false) -> Dictionary:
-	return ctx.rooms._workshop_roles(type, layout, rng, second_half)
-
-
-func _mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, assigned: Array[StringName], _spot_here: bool, second_half: bool) -> Dictionary:
-	return ctx.rooms._mix_roles(type, layout, ordinal, left, assigned, _spot_here, second_half)
-
-
-func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary) -> Array:
-	return ctx.rooms._tier_waves(type, second, rng, roles)
-
-
-func _late_density() -> float:
-	return ctx.rooms._late_density()
-
-
-func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
-	return ctx.rooms._with_workshop_roles(rows, roles)
 
 
 ## Rules §8о.4: the Trio's entrance playing now; null outside it.
@@ -1234,38 +1128,14 @@ func boss_intro() -> BossIntro:
 	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
 
 
-func _drop_reality_note() -> void:
-	ctx.talks._drop_reality_note()
-
-
-func _on_note_taken(pickup: NotePickup) -> void:
-	ctx.talks._on_note_taken(pickup)
-
-
 func _on_boss_fell(_boss: Node3D) -> void:
 	ctx.bosses._on_boss_fell(_boss)
-
-
-func _win_tier() -> void:
-	ctx.bosses._win_tier()
 
 
 # --- the rewards of the tier (rules §8а.9) -----------------------------------------
 
 func get_rewards() -> Array[RewardPickup]:
 	return ctx.rewards.get_rewards()
-
-
-func _on_reward_taken(pickup: RewardPickup) -> void:
-	ctx.rewards._on_reward_taken(pickup)
-
-
-func _give(kind: StringName, value: float) -> void:
-	ctx.rewards._give(kind, value)
-
-
-func _drop_rewards() -> void:
-	ctx.rewards._drop_rewards()
 
 
 # --- the rewards of rules §8б (task 8) ---------------------------------------------
@@ -1298,20 +1168,12 @@ static func _seen(layout: RoomLayout, point: Vector2) -> bool:
 	return RunContext.RewardsPart._seen(layout, point)
 
 
-func _on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
-	ctx.rewards._on_upgrade_pickup_taken(pickup)
-
-
 ## True when an elite dying now gives an augmentation (§8б.7): fewer taken than aug/per_tier.
 func augment_due() -> bool:
 	return run != null and run.augments_taken < roundi(Tuning.f(&"aug/per_tier", 2.0))
 
 
 # --- the drum, elites and loot ---------------------------------------------------
-
-
-func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
-	ctx.rewards._elite_drop(enemy, hit)
 
 
 func trophy_pickup() -> AugmentPickup:
@@ -1352,22 +1214,6 @@ func leave_augments() -> bool:
 	return ctx.rewards.leave_augments()
 
 
-func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
-	ctx.rewards._on_augment_pickup_taken(pickup)
-
-
-func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
-	return ctx.purchases._drop_point(at, hit)
-
-
-func _on_picked(pickup: ModulePickup) -> void:
-	ctx.purchases._on_picked(pickup)
-
-
-func _drop_pickups() -> void:
-	ctx.purchases._drop_pickups()
-
-
 # --- the endings -------------------------------------------------------------------
 
 
@@ -1378,7 +1224,7 @@ func story() -> StoryDirector:
 
 ## Rules §8н.9: the story of a new game is on (story/intro 1).
 func story_on() -> bool:
-	return _tuned(&"story/intro") >= 0.5
+	return tuned(&"story/intro") >= 0.5
 
 
 ## Rules §8н.9: the three are in the shelter - after the first return (R-88: or a
@@ -1392,61 +1238,27 @@ func hall_due() -> bool:
 	return story_on() and _first_run
 
 
-func _set_state(new_state: State) -> void:
+## The run's state now: the hero's control and calm by it, the drum's fight flag, state_changed.
+func set_state(new_state: State) -> void:
 	if state == new_state:
 		return
 	state = new_state
 	# The player acts in a room, fought or cleared; every screen takes control away.
 	if is_instance_valid(ctx.hero) and &"control_enabled" in ctx.hero:
-		var health := ctx.fight._player_health()
+		var health := ctx.fight.player_health()
 		var alive := health == null or not health.is_dead()
 		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
 		ctx.hero.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL))
 	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
 	if is_instance_valid(ctx.hero) and &"calm" in ctx.hero:
 		ctx.hero.set(&"calm", in_basement() or state == State.HALL)
-	ctx.fight._update_drum()
+	ctx.fight.update_drum()
 	state_changed.emit(state)
-
-
-## In director/fight.gd (task 46 T4); kept here for its callers.
-func _add_psychosis_flat(amount: float) -> void:
-	ctx.fight._add_psychosis_flat(amount)
-
-
-## In director/fight.gd (task 46 T4); kept here for its callers.
-func _on_swing_resolved(hits: int, _kills: int) -> void:
-	ctx.fight._on_swing_resolved(hits, _kills)
-
-
-## In director/fight.gd (task 46 T4); kept here for its callers.
-func _player_health() -> Health:
-	return ctx.fight._player_health()
-
-
-## In director/fight.gd (task 46 T4); kept here for its callers.
-func _refill_armor() -> void:
-	ctx.fight._refill_armor()
-
-
-## In director/fight.gd (task 46 T4); kept here for its callers.
-func _update_drum() -> void:
-	ctx.fight._update_drum()
 
 
 ## In director/fight.gd (task 46 T4); kept here for its callers.
 func feed_kills() -> int:
 	return ctx.fight.feed_kills()
-
-
-## In director/endings.gd (task 46 T4); kept here for its callers.
-func _close_run(victory: bool) -> void:
-	ctx.endings._close_run(victory)
-
-
-## In director/endings.gd (task 46 T4); kept here for its callers.
-func _mark_run(rooms: int) -> void:
-	ctx.endings._mark_run(rooms)
 
 
 ## In director/endings.gd (task 46 T4); kept here for its callers.
@@ -1462,8 +1274,3 @@ func quit_run() -> bool:
 ## In director/endings.gd (task 46 T4); kept here for its callers.
 static func recover_crashed_run() -> bool:
 	return RunContext.EndingsPart.recover_crashed_run()
-
-
-## In director/endings.gd (task 46 T4); kept here for its callers.
-func _killer_name(hit: HitInfo) -> String:
-	return ctx.endings._killer_name(hit)

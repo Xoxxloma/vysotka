@@ -56,7 +56,7 @@ func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	# The room's reward may come after the mark (banked in the meta as it comes).
 	check(int(mark.get("scrap", -1)) >= 0 and int(mark.get("scrap", -1)) <= director.run.scrap, "its scrap: %d of %d" % [int(mark.get("scrap", -1)), director.run.scrap])
 	check(mark.get("house", null) is Dictionary and (mark["house"] as Dictionary).has("paths"), "§8ы.4 the house's count in it: %s" % [mark.get("house")])
-	director.call(&"_close_run", false)
+	director.ctx.endings.close_run(false)
 	check(MetaStore.run_in_progress().is_empty(), "§8ы.5 the run ended: the mark gone")
 	return true
 

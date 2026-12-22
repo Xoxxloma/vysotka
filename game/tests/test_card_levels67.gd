@@ -67,7 +67,7 @@ func _build() -> void:
 func _open(ids: Array[StringName]) -> void:
 	_director._upgrade_offer = ids
 	_director.ctx.rewards.roll_levels(ids)
-	_director._set_state(RunDirector.State.CHOOSE)
+	_director.set_state(RunDirector.State.CHOOSE)
 
 
 func test_a_card_rises_a_level_when_taken_again() -> bool:

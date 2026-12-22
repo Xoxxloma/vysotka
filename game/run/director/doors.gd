@@ -63,7 +63,7 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 
 
 ## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
-func _open_doors() -> void:
+func open_doors() -> void:
 	var doors := ctx.arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
@@ -88,8 +88,8 @@ func _open_doors() -> void:
 		return
 	for index in kinds.size():
 		var door := doors[index]
-		if not door.entered.is_connected(d._on_door_entered):
-			door.entered.connect(d._on_door_entered)
+		if not door.entered.is_connected(on_door_entered):
+			door.entered.connect(on_door_entered)
 		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
 		# Rules §8ям.2 (task 31): the decrees of the way behind it, on its sign.
 		door.set_decrees(d.door_decrees(kinds[index]))
@@ -125,7 +125,7 @@ func _reopen_door(kind: StringName) -> void:
 			return
 
 
-func _on_door_entered(kind: StringName) -> void:
+func on_door_entered(kind: StringName) -> void:
 	if d.state != RunDirector.State.CLEARED and d.state != RunDirector.State.BASEMENT and d.state != RunDirector.State.HALL:
 		return
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
@@ -149,7 +149,7 @@ func _on_door_entered(kind: StringName) -> void:
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
 		ctx.talks._drop_allies()
 		d.lay_meta()
-		_through_dark(d._start_hall)
+		_through_dark(ctx.talks.start_hall)
 		return
 	if d.state == RunDirector.State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
@@ -160,14 +160,14 @@ func _on_door_entered(kind: StringName) -> void:
 		# Rules §8л.1: what was bought in the shelter acts from its door on.
 		d.lay_meta()
 	Events.door_taken.emit(kind)
-	d._drop_pickups()
-	d._drop_rewards()
+	ctx.purchases.drop_pickups()
+	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
 	if d.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 		d._rooms_before_tier += d.run.room
-		_through_dark(d._enter_tier.bind(d.run.level + 1))
+		_through_dark(ctx.rooms.enter_tier.bind(d.run.level + 1))
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
 	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
@@ -188,13 +188,13 @@ func _on_door_entered(kind: StringName) -> void:
 	d._fork_edits = {}
 	d.run.room += 1
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	_through_dark(d._start_room.bind(true))
+	_through_dark(d.enter_room.bind(true))
 
 
 ## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); at
 ## the end of this frame with 0, as before.
 func _through_dark(then: Callable) -> void:
-	var dark := d._tuned(&"room/fade")
+	var dark := d.tuned(&"room/fade")
 	if dark <= 0.0 and d._fade == null:
 		then.call_deferred()
 		return
@@ -216,7 +216,7 @@ func _fade_node() -> RoomFade:
 ## (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
 ## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
 func _cover_start() -> void:
-	if DisplayServer.get_name() == "headless" or d._tuned(&"room/fade") <= 0.0 or d._tuned(&"room/start_cover") < 0.5:
+	if DisplayServer.get_name() == "headless" or d.tuned(&"room/fade") <= 0.0 or d.tuned(&"room/start_cover") < 0.5:
 		return
 	if not d.is_inside_tree():
 		return
@@ -249,7 +249,7 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 ## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>»; §8р.2 (task
 ## 21) in room 1 of a tier «ПОСТОРОННИЙ · ПОПЫТКА №<story/returns + 1>»; §8р.1
 ## their notices the place's (board_set()).
-func _announce_intruder() -> void:
+func announce_intruder() -> void:
 	if not d.is_inside_tree():
 		return
 	var notices := board_set()
@@ -279,7 +279,7 @@ func board_set() -> StringName:
 ## stretch the workshop or the store, never the vents; the vents at its fork's
 ## door with t2/vent_offer, drawn now (with R-57's places) - the guarantee of
 ## §8яв.2в counts by it (run.vent_offer).
-func _draw_tier_paths(tier: int) -> void:
+func draw_tier_paths(tier: int) -> void:
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([d.run.run_seed, &"path", tier])
 	d.run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
@@ -297,7 +297,7 @@ func _draw_tier_paths(tier: int) -> void:
 	d.run.vent_offer = drawn and not forks.is_empty() and d.run.tier.vent_fits(forks[0], {}, d.rewards_on())
 
 
-## The doors the hero leaves the room by (its «дальше», a fork's), as _open_doors
+## The doors the hero leaves the room by (its «дальше», a fork's), as open_doors
 ## opens them.
 func _exit_doors() -> Array[Door]:
 	var doors := ctx.arena.get_doors()

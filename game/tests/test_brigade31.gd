@@ -96,7 +96,7 @@ func _enter() -> Brigade:
 	_director.setup(_arena, _hero, _waves)
 	_director.begin(920475)
 	await physics_frames(3)
-	_director.call(&"_enter_tier", 2, true)
+	_director.ctx.rooms.enter_tier(2, true)
 	await physics_frames(10)
 	for enemy in _waves.get_enemies():
 		if enemy is Brigade:

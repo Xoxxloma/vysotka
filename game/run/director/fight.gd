@@ -43,7 +43,7 @@ func _on_enemy_spawned(enemy: Node3D) -> void:
 
 
 ## Psychosis + `amount` as it is (no psychosis/gain_scale): «Без тормозов».
-func _add_psychosis_flat(amount: float) -> void:
+func add_psychosis_flat(amount: float) -> void:
 	if ctx.drum == null or not ctx.drum.has_method(&"add_psychosis"):
 		return
 	if ctx.drum.get_method_argument_count(&"add_psychosis") >= 2:
@@ -54,7 +54,7 @@ func _add_psychosis_flat(amount: float) -> void:
 
 ## «Рекуператор» (§8б.15-16): a swing that touched anyone cuts the drum's
 ## recharge (§8в.5: the loop has no floor of §8б.15 on it).
-func _on_swing_resolved(hits: int, _kills: int) -> void:
+func on_swing_resolved(hits: int, _kills: int) -> void:
 	if hits <= 0 or d.run == null or int(d.run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
 		return
 	if ctx.drum != null and ctx.drum.has_method(&"cut_cooldown"):
@@ -70,7 +70,7 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 func _tick_nanorem(delta: float) -> void:
 	d._nanorem_pause = maxf(d._nanorem_pause - delta, 0.0)
 	if d.run != null and d._nanorem_pause <= 0.0:
-		Upgrades.nanorem_heal(d.run, _player_health(), delta)
+		Upgrades.nanorem_heal(d.run, player_health(), delta)
 
 
 func _on_player_hit(_hit: HitInfo) -> void:
@@ -79,7 +79,7 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 ## The drum works while there is somebody to use it on (rules, section 3.2) and
 ## its keys are read while the player fights.
-func _update_drum() -> void:
+func update_drum() -> void:
 	# Polish backlog 29: the meta's reads held for the room's fight and its clear (MetaStore.hold).
 	MetaStore.hold(d if d.state == RunDirector.State.FIGHT or d.state == RunDirector.State.CLEARED else null)
 	if ctx.drum == null or ctx.waves == null:
@@ -98,7 +98,7 @@ func _update_drum() -> void:
 func _player_acts() -> bool:
 	if not is_instance_valid(ctx.hero):
 		return false
-	var health := _player_health()
+	var health := player_health()
 	if health != null and health.is_dead():
 		return false
 	var control: Variant = ctx.hero.get(&"control_enabled")
@@ -107,7 +107,7 @@ func _player_acts() -> bool:
 	return not (ctx.hero.has_method(&"is_stunned") and ctx.hero.call(&"is_stunned"))
 
 
-func _player_health() -> Health:
+func player_health() -> Health:
 	if not is_instance_valid(ctx.hero):
 		return null
 	return ctx.hero.get_node_or_null(^"Health") as Health
@@ -133,7 +133,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
 		# the ones after them an upgrade when the room is cleared.
 		if d.augment_due():
-			d._elite_drop(enemy, hit)
+			ctx.rewards.elite_drop(enemy, hit)
 		else:
 			d._bonus_upgrades += 1
 		return
@@ -151,7 +151,7 @@ func _utilizer_scrap(hit: HitInfo) -> void:
 	if scrap <= 0 or ctx.drum == null or not ctx.drum.drum.module_ids().has(Augments.UTILIZER):
 		return
 	if Augments.utilizer_kill(hit, ctx.hero):
-		d._add_scrap(scrap)
+		d.add_scrap(scrap)
 
 
 ## «Подпитка» (rules §8м.5, f8c3991, §8м-feed): every enemy down in the run counts, by
@@ -169,11 +169,11 @@ func _feed(enemy: Node3D) -> void:
 	var every := MetaPerks.feed_every()
 	if every <= 0 or d._feed_kills % every != 0:
 		return
-	var health := _player_health()
+	var health := player_health()
 	if health == null or health.is_dead():
 		return
 	var before := health.hp
-	d._heal(MetaPerks.feed_heal())
+	ctx.rooms.heal(MetaPerks.feed_heal())
 	d.run.feed_healed += health.hp - before
 	# Task 87 (the author: «можно просто зелененьким +6»): the health it gave over his head.
 	Events.heal_sign_requested.emit(ctx.hero, health.hp - before)
@@ -185,7 +185,7 @@ func feed_kills() -> int:
 
 
 ## «Броня» full (rules §8м.2): as the hero leaves the shelter and as a rest starts
-## (task 59.6, RoomsPart._start_room).
-func _refill_armor() -> void:
+## (task 59.6, RoomsPart.enter_room).
+func refill_armor() -> void:
 	if is_instance_valid(ctx.hero) and ctx.hero.has_method(&"refill_armor"):
 		ctx.hero.call(&"refill_armor")

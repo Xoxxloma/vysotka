@@ -285,7 +285,7 @@ func _to_tier_two_boss() -> void:
 	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
 	_director.begin(8181)
 	await physics_frames(3)
-	_director.call(&"_enter_tier", 2, true)
+	_director.ctx.rooms.enter_tier(2, true)
 	await physics_frames(5)
 
 

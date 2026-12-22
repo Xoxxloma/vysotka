@@ -25,7 +25,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
 	director.run.tier = TierPlan.build(run_seed, tier)
-	director.call(&"_draw_tier_paths", tier)
+	director.ctx.doors.draw_tier_paths(tier)
 	return director
 
 
@@ -67,7 +67,7 @@ func test_after_the_first_rest_only() -> bool:
 		var rested := false
 		for room in range(1, director.run.tier.size() + 1):
 			director.run.room = room
-			var density := float(director.call(&"_late_density"))
+			var density := float(director.ctx.rooms.late_density())
 			if Tiers.FIGHTING.has(director.run.tier.type_of(room)):
 				if rested:
 					seen_after += 1
@@ -81,7 +81,7 @@ func test_after_the_first_rest_only() -> bool:
 	var first := _director(7, 1)
 	for room in range(1, first.run.tier.size() + 1):
 		first.run.room = room
-		check_near(float(first.call(&"_late_density")), 1.0, "tier 1 room %d: none" % room)
+		check_near(float(first.ctx.rooms.late_density()), 1.0, "tier 1 room %d: none" % room)
 	first.free()
 	return true
 
@@ -103,8 +103,8 @@ func test_the_director_s_late_rooms_larger() -> bool:
 					director.run.room = room
 					var second: bool = director.run.tier.rooms[room - 1]["second_half"]
 					var layout := RoomTemplates.make(&"t2_lathe_hall", false, AssemblyPicks.new(), run_seed)
-					var roles: Dictionary = director.call(&"_workshop_roles", type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), second)
-					var rows: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), roles)
+					var roles: Dictionary = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), second)
+					var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), roles)
 					var size := 0
 					for wave: Array in rows:
 						size += wave.size()

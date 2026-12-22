@@ -609,7 +609,7 @@ func test_heals_go_to_the_health_and_the_record_writes_the_armour_apart() -> boo
 	player.health.heal(4.0)
 	check_near(player.health.hp, max_hp - (20.0 - ARMOR_1) + 4.0, "§8м.2 a heal: the health +4")
 	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 the armour not healed")
-	director.call(&"_heal", 10.0)
+	director.ctx.rooms.heal(10.0)
 	await physics_frames(2)
 	check_near(player.health.hp, max_hp, "§8м.2 the director's heal: the health to its most")
 	check_near(_armor(), ARMOR_1 - 5.0, "§8м.2 the armour not healed, though the health is full")

@@ -67,7 +67,7 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 	director.run = RunState.start(seed)
 	director.run.level = 1
 	director.run.tier = TierPlan.build(seed, 1)
-	director.call(&"_draw_tier_paths", 1)
+	director.ctx.doors.draw_tier_paths(1)
 	var forks := 0
 	for room in range(1, director.run.tier.size() + 1):
 		director.run.room = room
@@ -77,12 +77,12 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 			break
 		if Tiers.FIGHTING.has(type):
 			var second := bool(slot["second_half"])
-			var rows: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), {})
 			var knob := Tuning.f(&"tier/soft_rooms", 0.0)
 			Tuning.set_value(&"tier/soft_rooms", 0.0)
-			var before: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var before: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), {})
 			Tuning.set_value(&"tier/soft_rooms", knob)
-			out.append({"ordinal": director.call(&"_fighting_ordinal"), "type": type, "rows": rows, "as_before": before})
+			out.append({"ordinal": director.ctx.rooms.fighting_ordinal(), "type": type, "rows": rows, "as_before": before})
 		if slot["fork_after"]:
 			forks += 1
 			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]

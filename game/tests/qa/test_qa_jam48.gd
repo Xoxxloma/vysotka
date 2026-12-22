@@ -79,7 +79,7 @@ func _author_s_room(mirrored: bool) -> String:
 	run.path = &"stairs"
 	run.room = AUTHOR_ROOM
 	waves.stop()
-	director.call(&"_start_room", true)
+	director.call(&"enter_room", true)
 	await physics_frames(3)
 	var info := director.room_info()
 	return "%s %s, %s" % [info.get("template", "?"), "mirrored" if bool(info.get("mirrored", false)) else "plain", run.tier.type_of(AUTHOR_ROOM)]

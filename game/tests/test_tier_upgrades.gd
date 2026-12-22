@@ -147,7 +147,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 		await _enter(type)
 		await _clear()
 		rows.append([String(type), _director.run.scrap - scrap_before, _director.get_upgrade_pickups().size(), _director.get_rewards().size()])
-		_director.call(&"_drop_pickups")
+		_director.ctx.purchases.drop_pickups()
 	check_eq(rows, [["skirmish", 5, 0, 0], ["fight", 10, 1, 0], ["horde", 15, 0, 0], ["elite", 20, 1, 0]],
 		"§8б.17 the scrap 5/10/15/20, §8б.13 an upgrade after the 2nd and the 4th, no choice of §8а: [type, scrap, upgrades, rewards]")
 	await _enter(Tiers.REST)
@@ -383,13 +383,13 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	var hp := _player.health.hp
 	var most := _player.health.max_hp
 	_director.set(&"_upgrade_offer", [Upgrades.SERUM, Upgrades.NOBRAKES, Upgrades.NANOREM] as Array[StringName])
-	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.SERUM), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
 	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
 	_director.set(&"_upgrade_offer", [Upgrades.NOBRAKES] as Array[StringName])
-	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.NOBRAKES), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
 	return true
@@ -551,7 +551,7 @@ func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
 	await _clear()
 	check(_director.get_upgrade_pickups().is_empty(), "no upgrade (run/rewards 0)")
 	check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight (run/rewards 0)")
-	_director.call(&"_drop_rewards")
+	_director.ctx.rewards.drop_rewards()
 	return true
 
 
@@ -562,7 +562,7 @@ func test_an_upgrade_not_taken_is_gone_with_the_room() -> bool:
 	await _enter(Tiers.FIGHT)
 	await _clear()
 	check_eq(_director.get_upgrade_pickups().size(), 1, "it lies")
-	_director.call(&"_on_door_entered", Door.KIND_NEXT)
+	_director.ctx.doors.on_door_entered(Door.KIND_NEXT)
 	await physics_frames(3)
 	check(_director.get_upgrade_pickups().is_empty(), "left: gone")
 	check_eq(_director.run.upgrades.size(), 0, "nothing taken")
@@ -638,7 +638,7 @@ func test_a_card_taken_at_its_offered_level() -> bool:
 	var before := Tuning.f(&"fists/damage_scale", 1.0)
 	Upgrades.offer_levels({Upgrades.KAREPIN: 2})
 	_director.set(&"_upgrade_offer", [Upgrades.KAREPIN] as Array[StringName])
-	_director.call(&"_set_state", RunDirector.State.CHOOSE)
+	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.KAREPIN), "control: «Карепин» taken")
 	check_eq(_director.run.upgrades.get(Upgrades.KAREPIN), 2, "task 67 taken at «ур. 2»")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.3, "its level 2's +0.3 (power 1)", 0.001)

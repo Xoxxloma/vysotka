@@ -42,7 +42,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"reward/drum_cooldown": 0.1,
 	&"reward/module_scrap": 5.0,
 	## §8яс.11 («Старьёвщик», neutral.gd): all the scrap the run gets this share more
-	## (RunDirector._add_scrap); 0 - none.
+	## (RunDirector.add_scrap); 0 - none.
 	&"reward/scavenger": 0.0,
 	## The caps of the run (rules §8а.9) at upgrade/power 1 (§8ян.7: punch_cap(), drum_floor()).
 	&"reward/punch_max": 0.3,
