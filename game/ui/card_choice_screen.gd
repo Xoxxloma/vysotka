@@ -424,7 +424,19 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardKind.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
-	# The level under the name (the poster's band, the frame's inside).
+	_card_line(column, card, poster != null)
+	_card_note(column, card, kind)
+	if bool(card.get("overclocked", false)) and kind == CardKind.ACTIVE:
+		_overclocked(button, column)
+	# §8ц.8: the house's guard against the card's module - grey.
+	var guard := str(card.get("guard", ""))
+	if not guard.is_empty():
+		column.add_child(_card_label("HouseGuard", guard, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
+	return button
+
+
+## The card's level under its name (the poster's band, the frame's inside) and its line.
+static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool) -> void:
 	var level_info := LEVEL.info(card)
 	var level_lines := 0
 	if not level_info.is_empty():
@@ -432,16 +444,16 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		column.add_child(block)
 		# The block a row (4 lines of effect under it), with its ceiling's own line 3.
 		level_lines = 2 if level_takes_a_line(block) else 1
-	var line := UiStyle.label(typeset(LEVEL.line_of(card)), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
-	line.name = "Line"
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = CARD_SIZE.x - 40.0
-	if poster != null:
+	var line := _card_label("Line", LEVEL.line_of(card), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	if has_poster:
 		_fit_poster_line(line, bool(card.get("note_overclock", false)), level_lines)
 	else:
 		_fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
+
+
+## The card's note under its line, in its kind's colour.
+static func _card_note(column: VBoxContainer, card: Dictionary, kind: StringName) -> void:
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
 	# A teacher's perk (§8л.12): the ochre of our own.
@@ -450,27 +462,21 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		note_color = Palette.ALLY
 	elif card.get("note_overclock", false):
 		note_color = OVERCLOCK.NOTE_COLOR  # The overclock the card makes: the static's cold white.
-	var note := UiStyle.label(typeset(note_text), UiStyle.FONT_SMALL, note_color)
-	note.name = "Note"
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	var note := _card_label("Note", note_text, UiStyle.FONT_SMALL, note_color)
 	note.visible = not note_text.is_empty()
 	if card.get("note_overclock", false):
 		_fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
 	column.add_child(note)
-	if bool(card.get("overclocked", false)) and kind == CardKind.ACTIVE:
-		_overclocked(button, column)
-	# §8ц.8: the house's guard against the card's module - grey.
-	var guard := str(card.get("guard", ""))
-	if not guard.is_empty():
-		var grey := UiStyle.label(typeset(guard), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-		grey.name = "HouseGuard"
-		grey.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		grey.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		grey.custom_minimum_size.x = CARD_SIZE.x - 40.0
-		column.add_child(grey)
-	return button
+
+
+## A card's words: centred, wrapped to the card's width, typeset.
+static func _card_label(node_name: String, text: String, font_size: int, color: Color) -> Label:
+	var label := UiStyle.label(typeset(text), font_size, color)
+	label.name = node_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = CARD_SIZE.x - 40.0
+	return label
 
 
 ## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static, its frame's toothed ring, its price's
@@ -621,16 +627,7 @@ func _with_style(button: Button, card: Dictionary) -> Button:
 
 
 func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	var centre := UiStyle.modal_centre(self)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.add_theme_constant_override(&"separation", 22)

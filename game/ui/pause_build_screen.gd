@@ -539,18 +539,11 @@ static func fit_slot_name(label: Label, width: float) -> void:
 ## what it waits for.
 func _show_slot(item: Dictionary) -> void:
 	var card: Dictionary = item["card"]
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(holder)
+	var holder := _detail_holder()
 	var art := TROPHY.texture_of(item["id"], "")
 	var held := ModuleDb.get_def(item["id"]) != null
 	if held:
-		var box := Control.new()
-		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(box)
-		var frame := _frame(CardKind.ELITE, DETAIL_FRAME, box.custom_minimum_size, "")
-		box.add_child(frame)
+		var frame := _detail_frame(holder, CardKind.ELITE)
 		if art != null:
 			frame.add_child(CardChoiceScreen.trophy_icon(art, DETAIL_FRAME))
 	else:
@@ -559,11 +552,35 @@ func _show_slot(item: Dictionary) -> void:
 		view.custom_minimum_size = Vector2.ONE * DETAIL_FRAME * 0.6
 		holder.add_child(view)
 	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+	_detail_line(card)
+	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM))
+
+
+## The centre of the large view's art, added to it.
+func _detail_holder() -> CenterContainer:
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(holder)
+	return holder
+
+
+## A large frame of `kind` in its own box, centred in `holder`.
+func _detail_frame(holder: CenterContainer, kind: StringName) -> CardFrame:
+	var box := Control.new()
+	box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(box)
+	var frame := _frame(kind, DETAIL_FRAME, box.custom_minimum_size, "")
+	box.add_child(frame)
+	return frame
+
+
+## The card's line in the large view.
+func _detail_line(card: Dictionary) -> void:
 	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
 	line.name = "Line"
 	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
-	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM))
 
 
 func _card_button(node_name: String, size_px: Vector2) -> Button:
@@ -619,53 +636,55 @@ func _show_detail(index: int) -> void:
 		_show_slot(item)
 		return
 	var card: Dictionary = item["card"]
-	var holder := CenterContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(holder)
+	var holder := _detail_holder()
 	var poster: Texture2D = item["poster"]
 	if poster != null:
 		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
-		_detail_level(item)
 	else:
-		var box := Control.new()
-		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(box)
-		var frame := _frame(card["kind"], DETAIL_FRAME, box.custom_minimum_size, "")
+		var frame := _detail_frame(holder, card["kind"])
 		frame.overclocked = bool(card.get("overclocked", false))
-		box.add_child(frame)
 		if item["what"] == &"upgrade":
-			# As the choice of cards: an upgrade with no poster its name in its frame.
-			var inside := PauseOverlay.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, PauseOverlay.PAPER)
-			inside.name = "Title"
-			inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			CardChoiceScreen.fit_words(inside, CardChoiceScreen.NAME_WIDTH)
-			inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
-			inside.position = (frame.size - inside.size) * 0.5
-			frame.add_child(inside)
-			_detail_level(item)
+			_detail_title(frame, card)
 		else:
-			# A chamber: its icon in the frame; a module's name under it in «», an
-			# empty one's words plain.
-			var kind: StringName = item["kind"]
-			var icon_id := ChamberIcon.icon_of(kind, item["id"])
-			if icon_id != &"":
-				var icon := ChamberIcon.new()
-				icon.kind = kind
-				icon.id = icon_id
-				icon.glow = 0.5
-				icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
-				icon.position = (frame.size - icon.size) * 0.5
-				frame.add_child(icon)
-			var named := ModuleDb.get_def(item["id"]) != null
-			_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
-			_detail_level(item)
-	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
-	line.name = "Line"
-	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
-	_detail.add_child(line)
+			_detail_chamber(frame, item)
+	_detail_level(item)
+	_detail_line(card)
+	_detail_notes(item)
+
+
+## As the choice of cards: an upgrade with no poster its name in its frame.
+func _detail_title(frame: CardFrame, card: Dictionary) -> void:
+	var inside := PauseOverlay.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	inside.name = "Title"
+	inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	CardChoiceScreen.fit_words(inside, CardChoiceScreen.NAME_WIDTH)
+	inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
+	inside.position = (frame.size - inside.size) * 0.5
+	frame.add_child(inside)
+
+
+## A chamber: its icon in the frame; a module's name under it in «», an empty one's words plain.
+func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
+	var card: Dictionary = item["card"]
+	var kind: StringName = item["kind"]
+	var icon_id := ChamberIcon.icon_of(kind, item["id"])
+	if icon_id != &"":
+		var icon := ChamberIcon.new()
+		icon.kind = kind
+		icon.id = icon_id
+		icon.glow = 0.5
+		icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
+		icon.position = (frame.size - icon.size) * 0.5
+		frame.add_child(icon)
+	var named := ModuleDb.get_def(item["id"]) != null
+	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+
+
+## Under the line: «перепрошит», the note (a chamber's, a teacher's perk's) and the style.
+func _detail_notes(item: Dictionary) -> void:
+	var card: Dictionary = item["card"]
 	var note := CardChoiceScreen.note_of(card) if item["what"] == &"chamber" or card.get("teacher", false) else ""
 	if bool(card.get("overclocked", false)):
 		# §8яу.6: «перепрошит: …» under it, as on the card it came on.
@@ -717,6 +736,18 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 14)
 	margin.add_child(column)
+	_build_head(column)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 30)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	_build_cards_side(body)
+	_build_detail_side(body)
+	column.add_child(_bottom_row())
+
+
+## The title and the run's styles beside it.
+func _build_head(column: VBoxContainer) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override(&"separation", 28)
 	column.add_child(head)
@@ -726,10 +757,10 @@ func _build_ui() -> void:
 	_styles.add_theme_constant_override(&"separation", 12)
 	_styles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_styles)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override(&"separation", 30)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
+
+
+## The left side: the upgrades taken, the drum and the steps.
+func _build_cards_side(body: HBoxContainer) -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override(&"separation", 10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -752,6 +783,10 @@ func _build_ui() -> void:
 	_scroll.add_child(_grid)
 	left.add_child(_drum_band())
 	left.add_child(_steps_band())
+
+
+## The right side: the item shown large and the teacher's tasks.
+func _build_detail_side(body: HBoxContainer) -> void:
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override(&"separation", 18)
 	right.custom_minimum_size.x = DETAIL_WIDTH
@@ -765,7 +800,6 @@ func _build_ui() -> void:
 	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tasks.custom_minimum_size.x = DETAIL_WIDTH
 	right.add_child(_tasks)
-	column.add_child(_bottom_row())
 
 
 ## The drum's chambers and, beside them, a group of their own, the trophies' slots (task 55).

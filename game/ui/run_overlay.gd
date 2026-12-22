@@ -97,6 +97,20 @@ func _ready() -> void:
 	hud.name = "GameHud"
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
+	_add_choice_screens()
+	_add_talk()
+	_add_shop()
+	_add_rest_screens()
+
+	Events.wave_started.connect(_on_wave_started)
+	Events.casing_changed.connect(_on_casing_changed)
+	Events.module_resolved.connect(_on_module_resolved)
+	Events.module_picked.connect(_on_module_picked)
+	add_to_group(Groups.RUN_OVERLAY)
+
+
+## The screens of a choice: the install, the module, before the climb, the cards and the chambers.
+func _add_choice_screens() -> void:
 	install_screen = InstallScreen.new()
 	install_screen.name = "InstallScreen"
 	add_child(install_screen)
@@ -117,7 +131,10 @@ func _ready() -> void:
 	add_child(chambers)
 	chambers.chosen.connect(_on_chamber_chosen)
 	chambers.back.connect(_on_chamber_back)
-	# §8и.3: the panel of a talk in the basement; the menu of the one of the three in reach (over the talk's window).
+
+
+## §8и.3: the panel of a talk in the basement; the menu of the one of the three in reach (over the talk's window).
+func _add_talk() -> void:
 	ally_menu = AllyMenu.new()
 	ally_menu.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(ally_menu)
@@ -126,7 +143,10 @@ func _ready() -> void:
 	add_child(talk_panel)
 	# The bottom HUD hidden while the window is open in a room.
 	talk_panel.visibility_changed.connect(func() -> void: hud.set_talk_open(talk_panel.visible))
-	# §8л.5: over the talk's panel.
+
+
+## §8л.5: the shelter's shop, over the talk's panel; the teacher's task banner.
+func _add_shop() -> void:
 	perk_shop = PerkShopScreen.new()
 	perk_shop.name = "PerkShopScreen"
 	add_child(perk_shop)
@@ -137,8 +157,11 @@ func _ready() -> void:
 	task_banner = TaskBanner.new()
 	add_child(task_banner)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
-	# Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the
-	# bottom, their screens over the room.
+
+
+## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom, their screens over the room;
+## §8ш.2: a resident's deals.
+func _add_rest_screens() -> void:
 	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
 	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -159,12 +182,6 @@ func _ready() -> void:
 	# §8ш.2: a resident's deals.
 	event_choice = EventChoiceScreen.new()
 	add_child(event_choice)
-
-	Events.wave_started.connect(_on_wave_started)
-	Events.casing_changed.connect(_on_casing_changed)
-	Events.module_resolved.connect(_on_module_resolved)
-	Events.module_picked.connect(_on_module_picked)
-	add_to_group(Groups.RUN_OVERLAY)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.

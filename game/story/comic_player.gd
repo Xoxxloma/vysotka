@@ -102,6 +102,24 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	# As a scene of the story: is_running() of the group cutscenes.
 	add_to_group(Cutscene.GROUP)
+	_build_paper()
+	_build_bars()
+	dark = ColorRect.new()
+	dark.name = "Dark"
+	dark.color = Color(0.0, 0.0, 0.0, 0.0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+	_build_captions()
+	noise = DeathNoise.new()
+	add_child(noise)
+	_build_sound()
+	_refresh_skip()
+	page_area.resized.connect(_place_sheet)
+
+
+## The paper, the page's area between the bars and the sheet in it.
+func _build_paper() -> void:
 	backdrop = ColorRect.new()
 	backdrop.name = "Paper"
 	backdrop.color = PAPER
@@ -122,6 +140,10 @@ func _ready() -> void:
 	sheet.size = PAGE
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page_area.add_child(sheet)
+
+
+## The black bars at the top and at the bottom.
+func _build_bars() -> void:
 	for top: bool in [true, false]:
 		var bar := ColorRect.new()
 		bar.name = "BarTop" if top else "BarBottom"
@@ -131,12 +153,10 @@ func _ready() -> void:
 		bar.anchor_top = 0.0 if top else 1.0 - Cutscene.BAR
 		bar.anchor_bottom = Cutscene.BAR if top else 1.0
 		add_child(bar)
-	dark = ColorRect.new()
-	dark.name = "Dark"
-	dark.color = Color(0.0, 0.0, 0.0, 0.0)
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dark)
+
+
+## The subtitle, the hold-to-skip words and their ring.
+func _build_captions() -> void:
 	subtitle = Label.new()
 	subtitle.name = "Subtitle"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -169,8 +189,10 @@ func _ready() -> void:
 	ring.anchor_bottom = 1.0 - Cutscene.BAR * 0.62
 	ring.draw.connect(_draw_ring)
 	add_child(ring)
-	noise = DeathNoise.new()
-	add_child(noise)
+
+
+## The players of the panels' sounds and of the ambience under them.
+func _build_sound() -> void:
 	_sound = AudioStreamPlayer.new()
 	_sound.name = "Sound"
 	_sound.bus = _bus(AudioBuses.SFX)
@@ -182,8 +204,6 @@ func _ready() -> void:
 		if _running and _ambience.stream != null:
 			_ambience.play())
 	add_child(_ambience)
-	_refresh_skip()
-	page_area.resized.connect(_place_sheet)
 
 
 func is_running() -> bool:

@@ -79,6 +79,15 @@ func _ready() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.add_child(centre)
 
+	_build_menu(centre)
+	_build_question(centre)
+	_add_screens()
+	Settings.controls_changed.connect(_refresh_text)
+	_refresh_text()
+
+
+## The title, the decree, the buttons and «Стиль забега».
+func _build_menu(centre: CenterContainer) -> void:
 	_menu = VBoxContainer.new()
 	_menu.name = "Menu"
 	_menu.add_theme_constant_override(&"separation", 22)
@@ -104,6 +113,9 @@ func _ready() -> void:
 	_style.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_child(_style)
 
+
+## The question before leaving to the menu, its yes and no; hidden.
+func _build_question(centre: CenterContainer) -> void:
 	_question = VBoxContainer.new()
 	_question.name = "Question"
 	_question.add_theme_constant_override(&"separation", 24)
@@ -118,6 +130,9 @@ func _ready() -> void:
 	answers.add_child(_button("No", &"PAUSE_ASK_NO", cancel_to_menu))
 	_question.add_child(answers)
 
+
+## The screens the pause opens: the settings over all, the build, the controls and the help on the dim.
+func _add_screens() -> void:
 	_settings = SettingsScreen.new()
 	add_child(_settings)
 	_settings.closed.connect(_on_settings_closed)
@@ -130,8 +145,6 @@ func _ready() -> void:
 	_help = HelpScreen.new()
 	_dim.add_child(_help)
 	_help.closed.connect(_on_screen_closed.bind(^"Help"))
-	Settings.controls_changed.connect(_refresh_text)
-	_refresh_text()
 
 
 func _exit_tree() -> void:

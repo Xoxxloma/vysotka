@@ -52,114 +52,7 @@ const TALK_CONDITIONS: Array = [
 	[&"general", "ничего особенного"],
 ]
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
-const MAIN_KEYS: Array = [
-	["Разговоры", [[&"talk/hero_answers", "Рыжий отвечает (1 да, 0 нет)"],
-		[&"event/meeting_talks", "соседи: разговор при первой встрече (0 — сразу приветствие)"],
-		[&"event/tour", "обход соседей: только их комнаты по кругу, без врагов (1 — с нового забега)"]]],
-	["Громила", [
-		[&"brute/speed", "скорость"], [&"brute/slam_close", "круг вблизи (0 выкл.)"],
-		[&"brute/telegraph", "круг: замах"], [&"brute/recovery", "круг: пауза"],
-		[&"brute/piston_windup", "поршень: замах"], [&"brute/piston_stuck", "поршень: застрял"],
-		[&"brute/charge_windup", "рывок: подготовка"], [&"brute/charge_cooldown", "рывок: перезарядка"],
-		[&"brute/charge_speed", "рывок: скорость"],
-		[&"brute/grab_windup", "захват героя: подготовка"], [&"brute/grab_range", "захват героя: дальность"],
-		[&"brute/grab_hold", "захват героя: держит"], [&"brute/grab_damage_frac", "захват героя: доля урона"],
-	]],
-	["Волны", [
-		[&"wave/count_scale", "множитель врагов"],
-	]],
-	["Крип", [[&"creep/hp", "здоровье"]]],
-	["Герой", [
-		[&"player/max_hp", "здоровье"],
-		[&"player/dash_cooldown", "перезарядка рывка"],
-	]],
-	["Барабан", [
-		[&"drum/cooldown", "перезарядка"], [&"drum/skip_lock", "Q: пауза героя"],
-		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
-		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
-		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],
-	]],
-	["Телеграфы", [
-		[&"telegraph/fill_alpha", "заливка зон атак"], [&"fx/stun_mark", "отметка оглушения: 0 нет, 1 искры, 2 кольцо"],
-	]],
-	["Ярус", [
-		[&"run/max_minutes", "ярус не дольше, мин"],
-		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
-		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
-		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
-		[&"path/vent_enemies", "вентиляция: крипов ×"], [&"run/start_tier", "старт: ярус"], [&"run/start_draws", "старт: карт сразу"], [&"run/start_augments", "старт: модулей сразу"],
-		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
-		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
-		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
-		# §8ян.7: the caps at upgrade/power 1 - in the run × and ÷ the power.
-		[&"reward/punch_max", "кулаки: потолок при силе 1"],
-		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],
-		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
-		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
-	]],
-	["Разрушаемость", [
-		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
-		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
-		[&"break/debris_max", "обломки: не больше"],
-	]],
-	# §8л.8: the lasting purchases - the switches and the effects.
-	["Мета", [
-		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
-		[&"meta/unlock_stage", "этап карт и дома (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
-		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
-		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
-		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/threshold/shift", "порог: + за ступень"],
-		[&"meta/profit/add40_1", "навар 1: + к ×40+"], [&"meta/profit/add70_1", "навар 1: + к ×70+"], [&"meta/profit/add40_2", "навар 2: + к ×40+"], [&"meta/profit/add70_2", "навар 2: + к ×70+"],
-		[&"meta/fists/damage_1", "кулаки: ступень 1"], [&"meta/fists/damage_2", "кулаки: ступень 2"],
-		[&"meta/fists/damage_3", "кулаки: ступень 3"],
-		[&"meta/drive/speed_1", "привод: ступень 1"], [&"meta/drive/speed_2", "привод: ступень 2"],
-		[&"meta/drive/speed_3", "привод: ступень 3"],
-		[&"meta/cock/cut_1", "взвод: ступень 1, с"], [&"meta/cock/cut_2", "взвод: ступень 2, с"],
-		[&"meta/cock/cut_3", "взвод: ступень 3, с"], [&"meta/long_dash/length", "длинный рывок: доля"],
-		[&"meta/dash_charge/charges", "второй заряд: зарядов"],
-		# §8м.
-		[&"meta/price_scale", "цены: множитель"],
-		[&"meta/armor/points_1", "броня: ступень 1"], [&"meta/armor/points_2", "броня: ступень 2"],
-		[&"meta/armor/points_3", "броня: ступень 3"], [&"meta/armor/points_4", "броня: ступень 4"],
-		[&"meta/servo/speed", "сервопривод: доля за ступень"],
-		[&"meta/pneumo/pause", "пневмоудар: пауза − за ступень, с"], [&"meta/pneumo/damage", "пневмоудар: урон + за ступень"],
-		[&"meta/series/arc", "серия: дуга третьего удара, °"],
-		[&"meta/trail/sec", "шлейф: замедление, с"], [&"meta/trail/slow", "шлейф: скорость ×"],
-		[&"meta/trail/immune", "шлейф: без новой полосы после, с"],
-		[&"meta/trail/life", "шлейф: живёт, с"], [&"meta/trail/width", "шлейф: ширина, м"],
-		[&"meta/feed/kills", "подпитка: каждый N-й враг"], [&"meta/feed/heal", "подпитка: здоровья за ступень"],
-		[&"notebook/active", "тетрадь: заданий активно"],
-		[&"perk/teacher/konspekt_sec", "конспект: секунд"], [&"perk/teacher/konspekt_slow", "конспект: скорость ×"],
-		[&"perk/teacher/shpargalka_charges", "техника безопасности: зарядов"],
-		[&"perk/teacher/dezhurny_sec", "разминка: секунд"], [&"perk/teacher/dezhurny_cut", "разминка: доля урона"],
-	]],
-	["Мета: цены", [
-		[&"meta/health/price_1", "здоровье 1"], [&"meta/health/price_2", "здоровье 2"], [&"meta/health/price_3", "здоровье 3"],
-		[&"meta/health/price_4", "здоровье 4"], [&"meta/health/price_5", "здоровье 5"],
-		[&"meta/rest/price_1", "отдых 1"], [&"meta/rest/price_2", "отдых 2"], [&"meta/rest/price_3", "отдых 3"],
-		[&"meta/guard/price_1", "защита 1"], [&"meta/guard/price_2", "защита 2"], [&"meta/guard/price_3", "защита 3"],
-		[&"meta/stabilizer/price_1", "стабилизатор 1"], [&"meta/stabilizer/price_2", "стабилизатор 2"],
-		[&"meta/stabilizer/price_3", "стабилизатор 3"], [&"meta/purge/price_1", "сброс"],
-		[&"meta/threshold/price_1", "порог 1"], [&"meta/threshold/price_2", "порог 2"],
-		[&"meta/profit/price_1", "навар 1"], [&"meta/profit/price_2", "навар 2"],
-		[&"meta/fists/price_1", "кулаки 1"], [&"meta/fists/price_2", "кулаки 2"], [&"meta/fists/price_3", "кулаки 3"],
-		[&"meta/drive/price_1", "привод 1"], [&"meta/drive/price_2", "привод 2"], [&"meta/drive/price_3", "привод 3"],
-		[&"meta/cock/price_1", "взвод 1"], [&"meta/cock/price_2", "взвод 2"], [&"meta/cock/price_3", "взвод 3"],
-		[&"meta/mod_arson/price_1", "модуль «Керогаз»"], [&"meta/long_dash/price_1", "длинный рывок 1"],
-		[&"meta/long_dash/price_2", "длинный рывок 2"], [&"meta/mod_casing/price_1", "модуль «Панцирь»"],
-		[&"meta/ratchet/price_1", "храповик"],
-		[&"meta/mod_chain/price_1", "модуль «Разрядник»"], [&"meta/dash_charge/price_1", "второй заряд рывка"],
-		[&"meta/notebook/price_1", "тетрадь 1"], [&"meta/notebook/price_2", "тетрадь 2"],
-		[&"meta/scouting/price_1", "разведка путей"], [&"meta/reroll/price_1", "переброс 1"],
-		[&"meta/reroll/price_2", "переброс 2"], [&"meta/head_start/price_1", "фора 1"], [&"meta/head_start/price_2", "фора 2"],
-		[&"meta/feed/price_1", "подпитка 1"], [&"meta/feed/price_2", "подпитка 2"],
-		[&"meta/armor/price_1", "броня 1"], [&"meta/armor/price_2", "броня 2"], [&"meta/armor/price_3", "броня 3"],
-		[&"meta/armor/price_4", "броня 4"],
-		[&"meta/servo/price_1", "сервопривод 1"], [&"meta/servo/price_2", "сервопривод 2"], [&"meta/servo/price_3", "сервопривод 3"],
-		[&"meta/pneumo/price_1", "пневмоудар 1"], [&"meta/pneumo/price_2", "пневмоудар 2"],
-		[&"meta/reorder/price_1", "перестановка"], [&"meta/series/price_1", "серия"], [&"meta/trail/price_1", "шлейф"],
-	]],
-]
+const MAIN_KEYS: Array = preload("res://ui/debug_hud_keys.gd").MAIN_KEYS
 ## Rules §8л.8: the actions of F1 «Мета».
 const META_SCRAP := 500
 const META_ADD_TEXT := "лом +500"
@@ -605,6 +498,24 @@ func changed_values_text() -> String:
 
 
 func _build_ui() -> void:
+	_build_status()
+	var column := _build_panel()
+	_build_header(column)
+	_build_host(column)
+	_build_settings(column)
+	_build_meta(column)
+	_build_talks(column)
+	_build_presets(column)
+	_note = Label.new()
+	_note.name = "Note"
+	_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_note.modulate = Color(1.0, 1.0, 1.0, 0.7)
+	column.add_child(_note)
+	_build_knobs(column)
+
+
+## The fps/hp line in the top right corner.
+func _build_status() -> void:
 	_status = Label.new()
 	_status.name = "Status"
 	_status.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -616,6 +527,9 @@ func _build_ui() -> void:
 	_status.visible = panel_open
 	add_child(_status)
 
+
+## The panel on the left and its column, returned.
+func _build_panel() -> VBoxContainer:
 	# Closed on the first launch so it does not cover the arena; after that it
 	# keeps the state it had before the scene was reloaded.
 	_panel = PanelContainer.new()
@@ -628,10 +542,13 @@ func _build_ui() -> void:
 	_panel.offset_right = 8.0 + PANEL_WIDTH
 	_panel.self_modulate = Color(1.0, 1.0, 1.0, 0.9)
 	add_child(_panel)
-
 	var column := VBoxContainer.new()
 	_panel.add_child(column)
+	return column
 
+
+## The title, the session line and the player's label.
+func _build_header(column: VBoxContainer) -> void:
 	var title := Label.new()
 	title.text = "TUNING  ·  F1 скрыть"
 	column.add_child(title)
@@ -652,7 +569,9 @@ func _build_ui() -> void:
 	_label_field.focus_exited.connect(_on_label_focus_exited)
 	column.add_child(_label_field)
 
-	# §8н.3: the restarts and the way out, from the pause.
+
+## §8н.3: the restarts and the way out, from the pause.
+func _build_host(column: VBoxContainer) -> void:
 	var host := GridContainer.new()
 	host.name = "Host"
 	host.columns = 2
@@ -665,17 +584,14 @@ func _build_ui() -> void:
 		host_button.pressed.connect(each[2])
 		host.add_child(host_button)
 
+
+## Save, reset and copy the values; the dash's autotest under them.
+func _build_settings(column: VBoxContainer) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.name = "Settings"
 	column.add_child(buttons)
-	var save := _plain_button(SAVE_TEXT)
-	save.name = "Save"
-	save.pressed.connect(save_settings)
-	buttons.add_child(save)
-	var reset := _plain_button(RESET_TEXT)
-	reset.name = "Reset"
-	reset.pressed.connect(reset_settings)
-	buttons.add_child(reset)
+	buttons.add_child(_named_button("Save", SAVE_TEXT, save_settings))
+	buttons.add_child(_named_button("Reset", RESET_TEXT, reset_settings))
 	var copy := _plain_button("Скопировать")
 	copy.tooltip_text = "Изменённые значения — в буфер обмена"
 	copy.pressed.connect(_copy_changed_values)
@@ -685,7 +601,10 @@ func _build_ui() -> void:
 	dash_check.tooltip_text = "%d случайных рывков в этой комнате с толпой, отчёт о застреваниях" % DashCheck.COUNT
 	dash_check.pressed.connect(func() -> void: run_dash_check())
 	column.add_child(dash_check)
-	# §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
+
+
+## §8л.8: «Мета» - the scrap and the tier for a try of the purchases.
+func _build_meta(column: VBoxContainer) -> void:
 	var meta := GridContainer.new()
 	meta.name = "Meta"
 	meta.columns = 2
@@ -712,7 +631,10 @@ func _build_ui() -> void:
 			act.call()
 			_note.text = NOTE_META % [MetaStore.scrap(), MetaStore.tier_reached(), MetaStore.breakthroughs(), MetaStore.ending() if not MetaStore.ending().is_empty() else "—", META_PRESETS.name_now()])
 		meta.add_child(button)
-	# «Разговоры»: a condition and into the shelter with it.
+
+
+## «Разговоры»: a condition and into the shelter with it.
+func _build_talks(column: VBoxContainer) -> void:
 	var talks := HBoxContainer.new()
 	talks.name = "Talks"
 	column.add_child(talks)
@@ -728,6 +650,10 @@ func _build_ui() -> void:
 	enter.name = "EnterShelter"
 	enter.pressed.connect(func() -> void: enter_shelter_with(TALK_CONDITIONS[maxi(_talk_condition.selected, 0)][0]))
 	talks.add_child(enter)
+
+
+## A preset saved under a typed name; one chosen from the list loaded.
+func _build_presets(column: VBoxContainer) -> void:
 	var save_preset_row := HBoxContainer.new()
 	save_preset_row.name = "PresetSave"
 	column.add_child(save_preset_row)
@@ -740,10 +666,7 @@ func _build_ui() -> void:
 	_preset_field.focus_entered.connect(_on_label_focus_entered)
 	_preset_field.focus_exited.connect(_on_label_focus_exited)
 	save_preset_row.add_child(_preset_field)
-	var save_preset_button := _plain_button(PRESET_SAVE_TEXT)
-	save_preset_button.name = "SavePreset"
-	save_preset_button.pressed.connect(_save_typed_preset)
-	save_preset_row.add_child(save_preset_button)
+	save_preset_row.add_child(_named_button("SavePreset", PRESET_SAVE_TEXT, _save_typed_preset))
 	var load_preset_row := HBoxContainer.new()
 	load_preset_row.name = "PresetLoad"
 	column.add_child(load_preset_row)
@@ -752,17 +675,11 @@ func _build_ui() -> void:
 	_preset_list.focus_mode = Control.FOCUS_NONE
 	_preset_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	load_preset_row.add_child(_preset_list)
-	var load_preset_button := _plain_button(PRESET_LOAD_TEXT)
-	load_preset_button.name = "LoadPreset"
-	load_preset_button.pressed.connect(_load_chosen_preset)
-	load_preset_row.add_child(load_preset_button)
+	load_preset_row.add_child(_named_button("LoadPreset", PRESET_LOAD_TEXT, _load_chosen_preset))
 
-	_note = Label.new()
-	_note.name = "Note"
-	_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_note.modulate = Color(1.0, 1.0, 1.0, 0.7)
-	column.add_child(_note)
 
+## The knobs: «ГЛАВНОЕ» on top, «Все ручки» folded under it, in a scroll.
+func _build_knobs(column: VBoxContainer) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -798,6 +715,14 @@ func _plain_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
+	return button
+
+
+## A plain button by its node's name that calls `act` when pressed.
+func _named_button(node_name: String, text: String, act: Callable) -> Button:
+	var button := _plain_button(text)
+	button.name = node_name
+	button.pressed.connect(act)
 	return button
 
 

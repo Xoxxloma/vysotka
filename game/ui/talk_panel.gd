@@ -325,6 +325,12 @@ func _build() -> void:
 	_hero_frame = _frame("HeroFrame", HERO_COLOR)
 	_hero_picture = _hero_frame.get_child(0) as TextureRect
 	row.add_child(_hero_frame)
+	_build_lines(column)
+	_build_answers(column)
+
+
+## The speaker's name, the line and the offer.
+func _build_lines(column: VBoxContainer) -> void:
 	_name = UiStyle.label("", UiStyle.FONT_HEADING, NAME_COLOR)
 	_name.name = "Name"
 	_plate = _name
@@ -339,12 +345,15 @@ func _build() -> void:
 	_offer.name = "Offer"
 	_offer.visible = false
 	column.add_child(_offer)
+
+
+## «Напомни»: up to four talks and «Ничего.»; the keys under them.
+func _build_answers(column: VBoxContainer) -> void:
 	_answers = HBoxContainer.new()
 	_answers.name = "Answers"
 	_answers.add_theme_constant_override(&"separation", 24)
 	_answers.visible = false
 	column.add_child(_answers)
-	# «Напомни»: up to four talks and «Ничего.».
 	for index in ANSWERS_MAX:
 		var button := Button.new()
 		button.name = "Answer%d" % (index + 1)

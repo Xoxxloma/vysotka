@@ -279,40 +279,44 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_root.add_child(_shade())
-	var title := UiStyle.label("", TITLE_SIZE, PauseOverlay.PAPER)
-	title.name = "Title"
-	title.add_theme_constant_override(&"outline_size", 0)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	title.offset_top = TITLE_TOP
-	_root.add_child(title)
-	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
-	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PauseOverlay.PAPER)
-	done.name = "Done"
-	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	done.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	done.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	done.offset_top = TITLE_TOP + TITLE_SIZE * 1.25
-	done.visible = false
-	_root.add_child(done)
+	_build_title()
 	_list = VBoxContainer.new()
 	_list.name = "Buttons"
 	_list.add_theme_constant_override(&"separation", 10)
-	_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_list.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_list.offset_top = BUTTONS_TOP
+	_top_centre(_list, BUTTONS_TOP)
 	_list.offset_left = -BUTTON_SIZE.x * 0.5
 	_list.offset_right = BUTTON_SIZE.x * 0.5
 	_root.add_child(_list)
 	for pair: Array in [["Continue", press_continue], ["NewGame", press_new_game], ["Intro", press_intro], ["Settings", press_settings], ["Quit", press_quit]]:
 		_list.add_child(_button(pair[0], pair[1]))
+	_build_question()
+	_build_corners()
+	_retext()
+
+
+## The game's title and «Пройдено» under it.
+func _build_title() -> void:
+	var title := UiStyle.label("", TITLE_SIZE, PauseOverlay.PAPER)
+	title.name = "Title"
+	title.add_theme_constant_override(&"outline_size", 0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_centre(title, TITLE_TOP)
+	_root.add_child(title)
+	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
+	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	done.name = "Done"
+	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_centre(done, TITLE_TOP + TITLE_SIZE * 1.25)
+	done.visible = false
+	_root.add_child(done)
+
+
+## The question before a new game, its yes and no; hidden.
+func _build_question() -> void:
 	_question = VBoxContainer.new()
 	_question.name = "Question"
 	_question.add_theme_constant_override(&"separation", 24)
-	_question.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_question.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_question.offset_top = BUTTONS_TOP
+	_top_centre(_question, BUTTONS_TOP)
 	_question.visible = false
 	_root.add_child(_question)
 	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PauseOverlay.PAPER)
@@ -328,6 +332,10 @@ func _build_ui() -> void:
 	var no := _button("No", cancel_new_game)
 	answers.add_child(yes)
 	answers.add_child(no)
+
+
+## The keys at the bottom, the save's note and «Стиль забега» in the top right corner.
+func _build_corners() -> void:
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -351,7 +359,13 @@ func _build_ui() -> void:
 	_style.offset_right = -STYLE_MARGIN
 	_style.offset_top = STYLE_MARGIN
 	_root.add_child(_style)
-	_retext()
+
+
+## `control` hung from the top centre of the screen, `top` below its edge.
+static func _top_centre(control: Control, top: float) -> void:
+	control.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	control.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	control.offset_top = top
 
 
 ## «Открыть всё» in the top left corner (as «Стиль забега» in the right), hidden.

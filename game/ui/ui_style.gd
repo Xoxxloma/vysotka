@@ -77,6 +77,22 @@ static func margin(all: int) -> MarginContainer:
 	return node
 
 
+## A modal's back, added to `host`: a dim over the screen that takes every click beside the panel (the
+## game is on pause) and the centre for the panel, returned.
+static func modal_centre(host: Node, dim_color: Color = COLOR_DIM) -> CenterContainer:
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = dim_color
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	host.add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(centre)
+	return centre
+
+
 ## Minutes and seconds: 65.4 -> "1:05".
 static func clock_text(seconds: float) -> String:
 	var whole := maxi(roundi(seconds), 0)

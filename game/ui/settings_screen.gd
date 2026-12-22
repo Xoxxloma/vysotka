@@ -375,21 +375,11 @@ func _build_ui() -> void:
 	_root.name = "Root"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = Color(0.0, 0.0, 0.02, 0.93)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
 	panel.custom_minimum_size.x = WIDTH
-	centre.add_child(panel)
+	UiStyle.modal_centre(_root, Color(0.0, 0.0, 0.02, 0.93)).add_child(panel)
 	var margin := UiStyle.margin(22)
 	panel.add_child(margin)
 	var column := VBoxContainer.new()
@@ -401,6 +391,15 @@ func _build_ui() -> void:
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
+	_build_tabs(column)
+	_build_pages(column)
+	_build_footer(column)
+	_refresh_all()
+	_refresh_keys()
+
+
+## A tab per section in a row.
+func _build_tabs(column: VBoxContainer) -> void:
 	_tabs = HBoxContainer.new()
 	_tabs.name = "Tabs"
 	_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -415,6 +414,10 @@ func _build_ui() -> void:
 		style_button(tab_button, UiStyle.FONT_BODY)
 		tab_button.pressed.connect(show_section.bind(id))
 		_tabs.add_child(tab_button)
+
+
+## The sections' pages on one spot, as tall as the tallest of them.
+func _build_pages(column: VBoxContainer) -> void:
 	var pages := Control.new()
 	pages.name = "Pages"
 	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -427,6 +430,10 @@ func _build_ui() -> void:
 		pages.add_child(page)
 		tallest = maxf(tallest, page.get_combined_minimum_size().y)
 	pages.custom_minimum_size = Vector2(WIDTH - 44.0, tallest)
+
+
+## The note, «Назад» and the keys under the pages.
+func _build_footer(column: VBoxContainer) -> void:
 	_note = UiStyle.label("", UiStyle.FONT_SMALL, COLOR_LIT)
 	_note.name = "Note"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -446,8 +453,6 @@ func _build_ui() -> void:
 	# Longer words wrap, never widen the panel past the screen.
 	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
-	_refresh_all()
-	_refresh_keys()
 
 
 func _page() -> VBoxContainer:

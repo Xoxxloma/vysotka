@@ -313,19 +313,7 @@ func _has_director() -> bool:
 
 
 func _build_ui() -> void:
-	var dim := ColorRect.new()
-	dim.name = "Dim"
-	dim.color = UiStyle.COLOR_DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Clicks beside the panel go nowhere: the game is on pause.
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
-
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
-
+	var centre := UiStyle.modal_centre(self)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.custom_minimum_size.x = PANEL_WIDTH
@@ -335,33 +323,30 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
+	_build_module(column)
+	_build_chambers(column)
+	_limit = _centred(column, "Limit", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_elites = _centred(column, "ElitesAhead", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+	_elites.visible = false
+	_build_actions(column)
+	_keys_label = _centred(column, "Keys", keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
-	_name = UiStyle.label("", UiStyle.FONT_TITLE)
-	_name.name = "ModuleName"
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_name)
-	_category = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-	_category.name = "Category"
-	_category.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_category)
-	_effect = UiStyle.label("", UiStyle.FONT_BODY)
-	_effect.name = "Effect"
-	_effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+## The module on offer: its name, category, effect, traits and the house's guard.
+func _build_module(column: VBoxContainer) -> void:
+	_centred(column, "", Strings.of(TITLE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+	_name = _centred(column, "ModuleName", "", UiStyle.FONT_TITLE)
+	_category = _centred(column, "Category", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_effect = _centred(column, "Effect", "", UiStyle.FONT_BODY)
 	_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_effect)
-	_traits = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_ACCENT)
-	_traits.name = "Traits"
-	_traits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_traits)
-	_guard = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-	_guard.name = "HouseGuard"
-	_guard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_traits = _centred(column, "Traits", "", UiStyle.FONT_BODY, UiStyle.COLOR_ACCENT)
+	_guard = _centred(column, "HouseGuard", "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
 	_guard.visible = false
-	column.add_child(_guard)
 
+
+## The module chambers to install into, three in a row.
+func _build_chambers(column: VBoxContainer) -> void:
 	var grid := GridContainer.new()
 	grid.name = "Chambers"
 	grid.columns = 3
@@ -376,17 +361,9 @@ func _build_ui() -> void:
 		grid.add_child(button)
 		_chambers.append(button)
 
-	_limit = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-	_limit.name = "Limit"
-	_limit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_limit)
-	_elites = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-	_elites.name = "ElitesAhead"
-	_elites.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_elites.visible = false
-	column.add_child(_elites)
 
+## Scrap the module or leave it.
+func _build_actions(column: VBoxContainer) -> void:
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override(&"separation", 24)
@@ -400,11 +377,15 @@ func _build_ui() -> void:
 	_leave.pressed.connect(leave)
 	actions.add_child(_leave)
 
-	var keys := UiStyle.label(keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
-	keys.name = "Keys"
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(keys)
-	_keys_label = keys
+
+## A centred label under `column`, named `node_name` ("" keeps the engine's name).
+func _centred(column: VBoxContainer, node_name: String, text: String, font_size: int, color: Color = UiStyle.COLOR_TEXT) -> Label:
+	var label := UiStyle.label(text, font_size, color)
+	if not node_name.is_empty():
+		label.name = node_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(label)
+	return label
 
 
 func _button(text: String, minimum: Vector2) -> Button:
