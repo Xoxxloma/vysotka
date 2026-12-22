@@ -87,6 +87,10 @@ art/palace_look.gd | world
 art/auditorium_look.gd | world
 art/pit_edge.gd | world
 art/place_look.gd | world
+art/place_floor.gd | world
+art/place_windows.gd | world
+art/workshop_finish.gd | world
+art/duct_ribs.gd | world
 art/plan_screen.gd | world
 art/poster_look.gd | world
 art/roof_look.gd | world

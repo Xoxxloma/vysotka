@@ -166,7 +166,7 @@ gd-warning | game/art/off_shift_look.gd | 6
 gd-warning | game/art/overlays.gd | 17
 gd-warning | game/art/palace_look.gd | 1
 gd-warning | game/art/pianist_look.gd | 2
-gd-warning | game/art/place_look.gd | 60
+gd-warning | game/art/place_look.gd | 38
 gd-warning | game/art/plan_screen.gd | 10
 gd-warning | game/art/poster_look.gd | 28
 gd-warning | game/art/prop_light.gd | 1
