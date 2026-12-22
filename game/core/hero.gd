@@ -5,6 +5,10 @@
 class_name Hero
 extends CharacterBody3D
 
+## The number of dash charges or its maximum changed (HUD pips); Player emits it.
+@warning_ignore("unused_signal")
+signal dash_charges_changed(current: int, maximum: int)
+
 ## False stops movement, dash and aim input (death, cutscenes, talks). A dash in progress finishes.
 var control_enabled: bool = true
 

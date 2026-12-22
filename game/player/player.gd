@@ -26,8 +26,6 @@
 class_name Player
 extends Hero
 
-## The number of dash charges or its maximum changed (HUD pips).
-signal dash_charges_changed(current: int, maximum: int)
 ## teleport() moved the body: whoever depends on where the player stands lets go.
 signal teleported
 

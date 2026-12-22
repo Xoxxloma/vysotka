@@ -205,8 +205,7 @@ func bind(director: RunDirector) -> void:
 	director.ally_screen_asked.connect(open_ally_screen)
 	director.doors_opened.connect(_on_doors_opened)
 	# Rules §8ц.8: the house's summary on its own plate.
-	if director.has_signal(&"house_plate"):
-		director.connect(&"house_plate", hud.show_house)
+	director.house_plate.connect(hud.show_house)
 	# Rules §8ям.3 (task 31): the decree's plate as it begins, its mark while the fight lasts.
 	if decree_hud == null:
 		decree_hud = DECREE_HUD.new()
@@ -249,9 +248,8 @@ func bind_player(player: Node) -> void:
 	var hero := player as Hero
 	if hero == null:
 		return
-	if hero.has_signal(&"dash_charges_changed"):
-		hero.connect(&"dash_charges_changed", _on_dash_charges_changed)
-		_on_dash_charges_changed(hero.get_dash_charges(), hero.get_max_dash_charges())
+	hero.dash_charges_changed.connect(_on_dash_charges_changed)
+	_on_dash_charges_changed(hero.get_dash_charges(), hero.get_max_dash_charges())
 	# Rules §8як.8: the dial's charging dash arc fills with the recharge.
 	hud.dash_recharge = hero.dash_recharge_share
 
