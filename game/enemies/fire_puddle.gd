@@ -1,11 +1,6 @@
-## The fire of the shooter's bottle (rules §7, D-040): a puddle on the floor for
-## `shooter/puddle_sec`; every `shooter/puddle_tick` it deals
-## `shooter/puddle_damage` to the player in it (never an enemy, rules §7.4). The
-## puddle is the circle of the bottle's mark, cut where walls stand; it goes out
-## with the room it burns in (outside a room, with its shooter).
-## Task 51.6: how it looks is FireLook's (fire_look.gd). Its time over, it burns
-## no more and is no puddle (out of GROUP, covers() false, its loop silent); its
-## node stays the moment its look dies out (embers, smoke), then goes.
+## The fire of the shooter's bottle (§7, D-040): a puddle cut by walls, burning the player alone (§7.4) every
+## shooter/puddle_tick for shooter/puddle_sec, going out with its room. Its look is FireLook's; its time over it
+## is no puddle (out of GROUP, covers() false, silent) and its node stays while the look dies out.
 class_name FirePuddle
 extends Node3D
 
@@ -53,7 +48,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
-	# Task 47.7 (No. 57): its fire's loop where it burns (gone with it).
+	# Its fire's loop where it burns (gone with it).
 	_heard = Node3D.new()
 	_heard.name = "Heard"
 	add_child(_heard)
@@ -61,9 +56,8 @@ func _ready() -> void:
 	Events.sfx_loop.emit(&"fire_loop", _heard, true)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_next_tick = Shooter.tuned(&"shooter/puddle_tick")
-	# §7а (the lead on 35.6's frames): a lying zone in its material, not a red
-	# fill; task 51.6: burning fuel over the zone's own shape, tongues standing
-	# over it, embers and smoke (FireLook) - all its time, then dying out.
+	# §7а: a lying zone in its material, not a red fill - burning fuel over the zone's shape, tongues, embers
+	# and smoke (FireLook), then dying out.
 	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y) as FIRE_LOOK
 	add_child(_look)
 

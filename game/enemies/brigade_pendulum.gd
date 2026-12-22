@@ -1,12 +1,6 @@
-## Rules §8у.15 (task 68.5, the author 16 Dec: «возьми маятник и ножницы и добавь обе, а там посмотрим»): the
-## Brigade's «Маятник». The foreman goes to the middle of the hall's long wall nearer the hero (its pivot, on the
-## open floor) and holds there; the four on the chain stretched out from him (ROD: the first t2boss/pendulum_hub
-## off him on a slack piece - his circle the safe one; the others t2boss/line_gap apart, taut) swing across the
-## hall through t2boss/pendulum_arc (150°) to and fro as a pendulum - slow at its ends, fastest in the middle:
-## t2boss/pendulum_passes passes of t2boss/pendulum_pass seconds (÷ the Brigade's pace), the first toward the
-## hero's side. The taut moving chain strikes by the chain's rules (§8у.2, §8у.13, 64.13). Safe: by the foreman,
-## behind a thing (the rod is drawn in to it, as the star's spokes), past its tip, or a dash through the chain.
-## Its telegraph while it gathers: the arc its tip will go and the two edges of its sweep.
+## The Brigade's «Маятник» (§8у.15): the foreman holds at the middle of the long wall nearer the hero, the four
+## on the chain swing across the hall through t2boss/pendulum_arc, slow at the ends (§8у.2, §8у.13: the taut chain
+## strikes). Safe: by the foreman, behind a thing, past the tip, or a dash through. Telegraph: the tip's arc.
 extends "res://enemies/brigade_form.gd"
 
 const TUNING: Dictionary[StringName, float] = {

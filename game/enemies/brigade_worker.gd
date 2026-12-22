@@ -1,19 +1,10 @@
-## Rules §8у.1 (task 21, idea 5): one of the Brigade's five - task 28, §5: on its
-## own model (BrigadeLook: the worker's, the foreman's with its board), its body
-## the author's table's (task 28, §3; WORKER_BODY, FOREMAN_BODY) - the foreman,
-## the middle one of the chain, the bigger; a red visor (the author, 7 December,
-## on its model: «среди врагов единственный без сигнала» - the enemy's red now,
-## VISOR_LIT; a quad over its model's slit, BrigadeLook.visor_at). No mind of its
-## own: the Brigade walks it to its place in the formation (`goal` at `speed`).
-## Its own health a sink - every hit on it goes to the Brigade's one bar (Brigade).
-## Not grabbed (on the chain), a thrown one stops on it (§8у.13: and stuns it).
-## Task 59.8: its throw of a bottle (BrigadeBillet) the shooter's clip
-## (ShooterLook's Crouch_Pull_and_Throw, its arm up and through) on its skeleton.
+## One of the Brigade's five (§8у.1) on its own model (BrigadeLook), the foreman the bigger middle one of the chain
+## with a red visor. No mind of its own: the Brigade walks it to its place; every hit goes to the Brigade's one bar.
+## Not grabbed, a thrown body stops on it (§8у.13: and stuns it); it throws bottles with the shooter's clip.
 class_name BrigadeWorker
 extends Enemy
 
-## Task 59.8 (the author: «можно брать ту же анимацию что у дальнего боя»): the
-## shooter's throw - its model's own clip, put on a worker's skeleton once a model.
+## The shooter's throw: its model's own clip, put on a worker's skeleton once a model.
 const THROW_MODEL := &"shooter"
 const THROW_LIBRARY := &"brigade_throw"
 const THROW_NAME := "brigade_throw/" + ShooterLook.THROW
@@ -21,8 +12,7 @@ static var _kept_throws: Dictionary = {}
 
 const SCENE := "res://enemies/brigade_worker.tscn"
 const ROLE := &"brigade_worker"
-## Task 28, §3 (the author's table, dev2's numbers): its body - height, radius
-## (metres): the worker's, the foreman's. Its look's model sized to them (BrigadeLook).
+## Its body - height, radius (m): the worker's, the foreman's. Its look's model sized to them (BrigadeLook).
 const WORKER_BODY := Vector2(2.4, 0.6)
 const FOREMAN_BODY := Vector2(2.6, 0.75)
 ## Its body's health: a sink only, never down (the Brigade's bar takes the hits).
@@ -32,12 +22,11 @@ const SINK_HP := 1000000.0
 signal stunned
 ## A strong blow pushes it this much of an enemy's push (its chain holds it).
 const PUSH_SHARE := 0.35
-## Task 65.16 (§8у.13): its chain holds it - a push stops once a piece of its chain is drawn
-## to this share of its length (BrigadeChain.TORN_SHARE 1.25 tears it).
+## §8у.13: its chain holds it - a push stops once a piece of its chain is drawn to this share of its length
+## (BrigadeChain.TORN_SHARE tears it).
 const HOLD_TUNING: Dictionary[StringName, float] = {&"t2boss/push_stretch": 1.2}
-## Rules §8яд.7 (the critic's check of the Brigade): while it can't be stunned
-## (stunned, then t2boss/stun_immune), its red visor dark grey; lit again as it
-## may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
+## §8яд.7: while it can't be stunned (stunned, then t2boss/stun_immune) its red visor is dark grey, lit again as
+## it may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
 const VISOR_DARK := Color(0.2, 0.21, 0.22)
 ## Its visor lit: the enemy's red (Palette.DANGER).
 const VISOR_LIT := Palette.DANGER
@@ -50,7 +39,7 @@ var speed: float = 0.0
 ## Where its formation has it look (flat; Enemy.face); its walk's way while none.
 var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
-## The foreman's: the House's text on its board (task 28, §1; BrigadeBoard).
+## The foreman's: the House's text on its board (BrigadeBoard).
 var board: BrigadeBoard
 ## §8яд.7: the last drum's shot on it came while it couldn't be stunned (the clang).
 var clanged: bool = false
@@ -66,8 +55,8 @@ const ROUND_BODY_MIN := 0.3
 var _round_path := PackedVector3Array()
 var _round_goal := Vector3.INF
 var _round_left: float = 0.0
-## §8у.14 (QA, seed 21804): the hero standing between it and its place - it
-## walks round him (his body, its own and this room between), not into him.
+## §8у.14: the hero standing between it and its place - it walks round him (his body, its own and this room
+## between), not into him.
 const HERO_BODY := 0.4
 const HERO_ROOM := 0.2
 
@@ -94,13 +83,13 @@ func _max_hp() -> float:
 	return SINK_HP
 
 
-## Its body the table's (task 28, §3), set by _size_body: never the brute's growth.
+## Its body is set by _size_body: never the brute's growth.
 func grown_scale() -> float:
 	return 1.0
 
 
-## Its body's capsules (the body's and the hurtbox's own copies: the scene's are
-## shared) and its radius the role's: the worker's, the foreman's (task 28, §3).
+## Its body's capsules (own copies of the body's and the hurtbox's: the scene's are shared) and its radius the
+## role's: the worker's, the foreman's.
 func _size_body() -> void:
 	var body := FOREMAN_BODY if foreman else WORKER_BODY
 	body_radius = body.y
@@ -176,7 +165,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_immune_left = maxf(_immune_left - delta, 0.0)
-	# Rules §8яа.8 (task 22): an enemy knocked into it by the strong strike stuns it.
+	# §8яа.8: an enemy knocked into it by the strong strike stuns it.
 	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:
 		take_stun()
 	_hold_on_chain()
@@ -184,10 +173,8 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
-## Task 65.16 (§8у.13, the author: «вообще непонятно, можно ли её оттолкнуть? наверное, да»):
-## a strong blow pushes it (PUSH_SHARE), but its chain holds it - the push stops once a
-## piece of its chain to a neighbour is drawn to `t2boss/push_stretch` of its length: the
-## chain is never torn by a push nor drawn out across the room.
+## §8у.13: a strong blow pushes it (PUSH_SHARE), but its chain holds it - the push stops once a piece of its chain
+## to a neighbour is drawn to t2boss/push_stretch of its length: never torn by a push nor drawn across the room.
 func _hold_on_chain() -> void:
 	var push := knockback_velocity()
 	var brigade := get_parent() as Brigade
@@ -219,9 +206,8 @@ func fall_down() -> void:
 	speed = 0.0
 	goal = global_position
 	set_physics_process(false)
-	# Down, it stops nobody (the critic's and QA's soak: the five fallen in the
-	# hall, bodies the room's paths knew nothing of, walled the hero off its
-	# last Stakhanovite) and takes no blow.
+	# Down, it stops nobody and takes no blow: five fallen bodies the room's paths know nothing of could wall the
+	# hero off the last Stakhanovite.
 	collision_layer = 0
 	collision_mask = 0
 	if hurtbox != null:
@@ -231,9 +217,8 @@ func fall_down() -> void:
 		look.play_action(look.death_animation)
 
 
-## Task 59.8: the bottle leaves its hand - the shooter's throw through (its arm up
-## to through in ShooterLook.THROW_SEC, as the shooter's bottle leaves its hand).
-## False with no model or no clip.
+## The bottle leaves its hand with the shooter's throw (arm up and through in ShooterLook.THROW_SEC). False with
+## no model or no clip.
 func play_throw() -> bool:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look == null or not look.has_model() or is_stunned():
@@ -342,10 +327,8 @@ func _tick(delta: float) -> void:
 		face(look)
 
 
-## §8яд.7: the red visor - a quad over its model's slit on its head's bone
-## (BrigadeLook.visor_at, visor_size: each model its own), lit or dark (_light_visor).
-## The foreman's board's text (task 28, §1): on its model's BoardFace, telling
-## its Brigade's plan (its parent's).
+## §8яд.7: the red visor - a quad over its model's slit on its head's bone (BrigadeLook.visor_at, visor_size),
+## lit or dark (_light_visor). The foreman's board's text on its model's BoardFace tells its Brigade's plan.
 func _dress_board() -> void:
 	var brigade := get_parent() as Brigade
 	var look := visual.get_node_or_null(^"Look") as BrigadeLook if visual != null else null

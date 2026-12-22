@@ -1,18 +1,6 @@
-## Rules §8ял.8 (task 31, the author's pick «заготовки»): what one of the Brigade's
-## workers throws on an arc at the hero's spot. Its red circle (danger)
-## t2boss/throw_radius round lies on the floor from the throw - its fill growing
-## till it lands, t2boss/throw_warn on. Landed: the hero in the circle takes
-## t2boss/throw_damage and a push out of its middle (in a dash he goes through:
-## Health dodges, «Встречный» told).
-## Task 59.8 (the author on build task-58: «блоки что они бросают непохожи ни на
-## гранаты ни на что / можно брать ту же анимацию что у дальнего боя - они бросают
-## гранату и горит огонь»): it is the shooter's fire bottle - its model, its burning
-## rag and smoke in flight (FireBottle, BottleLook), its burst where it lands
-## (BottleBurst, BottleLook.landing, its sound) - and the fire it leaves there
-## (BrigadeFire: the shooter's puddle on its knobs, burning the hero alone); the
-## worker's throw the shooter's clip (BrigadeWorker.play_throw). Its circle, its
-## time, its blow and push - the billet's, as they were. The bottle goes as it
-## breaks; its node a moment after (LINGER_SEC), harmless.
+## A Brigade worker's billet (§8ял.8): the shooter's fire bottle thrown on an arc at the hero's spot, its red
+## t2boss/throw_radius circle filling till it lands; there t2boss/throw_damage and a push (a dash goes through), its
+## burst and a BrigadeFire. The bottle goes as it breaks; its node LINGER_SEC later, harmless.
 class_name BrigadeBillet
 extends Node3D
 
@@ -20,9 +8,8 @@ signal landed(struck: bool)
 
 const GROUP := &"brigade_billets"
 const TAG := &"brigade_billet"
-## The hero's «Горячий цех» (HotBillet) throws a billet of the Brigade's old look:
-## its bar (m), its arc's top over the line from the hand to the floor (31.8b), its
-## turn in flight (rad a second), its cooling and its steel's colours.
+## The hero's «Горячий цех» (HotBillet) throws a billet of the Brigade's old steel-bar look: its bar (m), its
+## arc's top over the line from the hand to the floor, its spin (rad a second), its cooling and steel colours.
 const SIZE := Vector3(0.75, 0.26, 0.26)
 const ARC_HEIGHT := 1.8
 const SPIN := 7.0
@@ -34,7 +21,7 @@ const SHAKE := 0.12
 const RING_WIDTH := 0.16
 ## Broken, its node stays this long (the bottle gone, the fire its own), then goes.
 const LINGER_SEC := 0.5
-## Its fire (task 59.8).
+## Its fire.
 const FIRE := preload("res://enemies/brigade_fire.gd")
 ## The circle the fire fills with no worker to cut it where walls stand.
 const OUTLINE_SEGMENTS := 32
@@ -82,7 +69,7 @@ func _ready() -> void:
 	_telegraph.ring_width = RING_WIDTH
 	add_child(_telegraph)
 	_telegraph.show_circle(at, radius, 0.0)
-	# Task 59.8: out of its worker's hand with the shooter's throw.
+	# Out of its worker's hand with the shooter's throw.
 	if is_instance_valid(thrower) and thrower is BrigadeWorker:
 		(thrower as BrigadeWorker).play_throw()
 	# The fire's zone: its circle cut where walls stand (as the shooter's).
@@ -192,8 +179,8 @@ func _land() -> void:
 	_glass = null
 	Events.camera_shake_requested.emit(SHAKE)
 	_struck = _strike()
-	# Task 59.8: the bottle breaks - its burst, its flash and fire splashed, its
-	# sound (Events.bottle_broke), and its fire on the floor where it fell.
+	# The bottle breaks: its burst, flash and splashed fire, its sound (Events.bottle_broke), and its fire on the
+	# floor where it fell.
 	var parent := get_parent()
 	if parent != null:
 		_fire = FIRE.new().setup(source, at, _outline, radius, FirePuddle.room_of(self)) as FirePuddle

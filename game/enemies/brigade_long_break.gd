@@ -1,27 +1,10 @@
-## Rules §8яц.1 (task 59, the author on build task-58: «будто бы нужно пару секунд
-## окно … потом перегрев 2-3 секунды»; «от 2 до 5 атак потом перегрев»; on the
-## critic's options: «2 / 3 / 4 по фазе, в „досрочно“ +1»): the Brigade's overheat,
-## in place of task 33.3's long break and its draw. The Brigade runs N formations
-## in its order (a torn one counts), the phase's break between them; after the N-th
-## the break is the overheat, t2boss/overheat_sec: they stand, the chain slack,
-## t2boss/overheat_takes taken, no billets, no Stakhanovites (their turn counts the
-## ordinary breaks only). N = t2boss/overheat_after_<phase> (task 78.6: a range, below), +
-## t2boss/overheat_rush while «досрочно» runs; the phase changed in the count - the
-## new phase's N, the formations done kept (done already: the overheat after this
-## one). After it the count from nought.
-## Seen: N white marks under the HUD's «ПЛАН» (OverheatMarks), lit as formations
-## end; more steam off their backs with each (BrigadeLook.set_heat); in it dense
-## steam, they sag, the foreman's line BOSS2_OVERHEAT_<n> (the scriptwriter's,
-## 032683f6), «ПЕРЕГРЕВ» on the wall's board; the last
-## t2boss/overheat_wake the steam cut and they straighten. A hiss as it begins, a
-## clank as it ends. Its record (§8яц.1): record().
-## Task 78.6 (docs/tasks/78_difficulty_length.md; the author on build task-77: «у бригады перегрев после каждой
-## атаки»; «ножницы один раз сделали - перегрев»; 78.4: «я не люблю точные цифры это вгоняет в тоску и ты будешь
-## отсчитывать атаки - делай везде какой то ренж например 3-4-5 минимум но n*2 макс»): N is drawn for each series by
-## the run's seed out of the phase's range - t2boss/overheat_after_<phase> 3 / 4 / 5 to t2boss/overheat_most_<phase>
-## 6 / 7 / 8 (the phase changed in the count - drawn again by the new phase's); the overheat 4 s, ×1.5 taken. The
-## marks show the phase's least (all lit, the overheat may come at any formation now), not the N drawn.
-## The Brigade's child "Overheat": it asks after() at each formation's end.
+## The Brigade's overheat (§8яц.1): after N formations (a torn one counts; N drawn each series by the run's seed
+## from t2boss/overheat_after_<phase> to t2boss/overheat_most_<phase>, + t2boss/overheat_rush in «досрочно») the
+## break is the overheat: they stand, the chain slack, t2boss/overheat_takes taken, no billets. Then the count from
+## nought; a phase change redraws N, the done kept.
+## Seen: the phase's least as white marks under «ПЛАН» (OverheatMarks), steam rising with each formation; in it
+## dense steam, they sag, the foreman's BOSS2_OVERHEAT_<n> line, «ПЕРЕГРЕВ» on the board; the last
+## t2boss/overheat_wake they straighten. The Brigade's child "Overheat": it asks after() at each formation's end.
 extends Node
 
 ## It began (`seconds` long) and ended - the Brigade's next formation, or its fall.
@@ -29,9 +12,9 @@ signal began(seconds: float)
 signal ended
 
 const TUNING: Dictionary[StringName, float] = {
-	# Task 78.6: the window only after a series - longer, more taken (was 2.5 s, ×1.25).
+	# The window only after a series, so longer and more taken.
 	&"t2boss/overheat_sec": 4.0,
-	# Task 78.6: each phase's series - from this many formations (was N 2 / 3 / 4)...
+	# Each phase's series: from this many formations...
 	&"t2boss/overheat_after_1": 3.0,
 	&"t2boss/overheat_after_2": 4.0,
 	&"t2boss/overheat_after_3": 5.0,
@@ -58,7 +41,7 @@ var brigade: Brigade
 var count: int = 0
 var done: int = 0
 var active: bool = false
-## Task 78.6: this series' N drawn (0 - to draw); each series' N so far (the record).
+## This series' N drawn (0 - to draw); each series' N so far (the record).
 var drawn: int = 0
 var lengths: Array[int] = []
 ## §8яц.1's record: the bar's damage in it and out of it, the hero's damage in it,
@@ -169,7 +152,7 @@ func _end() -> void:
 	ended.emit()
 
 
-## The marks under the plan and the steam on the five: by the phase's least (task 78.6: the N drawn not shown).
+## The marks under the plan and the steam on the five, by the phase's least: the N drawn is not shown.
 func _show() -> void:
 	var sure := least()
 	var heat := 1.0 if active else float(mini(done, sure)) / float(sure)

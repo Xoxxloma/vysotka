@@ -1,52 +1,23 @@
-## Rules §8яв.1 (the author's task 24, D-075): the loader (погрузчик) - tier 2's
-## heavy one, in the brute's place. Its only blow is the ram: the brute's
-## charge (D-040) on its own numbers. The aim `loader/aim` 0.7 s (task 79.2; was 1) - a red strip on
-## the floor towards the hero that follows him the first `loader/aim_track`
-## 0.4 s and stands still after (a step aside gets away); then the ram along it,
-## `loader/ram_length` 10 m at `loader/ram_speed`. The hero run into: `loader/damage`
-## 30 and thrown `loader/knock_m` 6 m aside along the ram, the ram over there
-## (`loader/recover` 0.8 s, unstunned); a dash of his cancels the throw (the
-## dash's own speed, Player). Dodged (§8яв.3а, the critic): into a wall, a column,
-## a machine or the edge of a pit head on (RoomLayout's walls and rails: it stops
-## at the edge, a strong blow sends it in) - dust, a shake, stunned `loader/stun`
-## 2 s and every hit on it ×`loader/stun_taken` 2 (after its armour) while that
-## lasts; its 10 m run out on the open floor - a skid, stunned `loader/skid` 1 s,
-## its back open, no ×2. Its own on the strip it passes untouched (rules §7.4).
-## A hazard on its line - a panel, a pipe, a barrel (EnvTarget) - takes it as a
-## knocked enemy (its harm, a panel's death), a press warning on its plate holds
-## it there for the blow; the ram ends on it as on a wall, stunned. It rams
-## from `loader/ram_from` 6 m (§8як.15) to `loader/ram_max` 11 m along a clear
-## line, no sooner than `loader/cooldown` 2.5 s after the last ram ended. The brute's front armour
-## (BruteArmor, the drum's loop: a drum's shot breaks it), never grabbed, a
-## thrown body stops at it. Health `loader/hp` - the brute's 120 (tier 2 scales it).
-## Rules §8як.15 (the author: three attacks as the brute's): by the distance to
-## the hero - further than `loader/ram_from` 6 m on a clear line, the ram; from
-## `loader/thrust_from` 2.5 m to 6 m, the forks' thrust (the brute's piston on
-## its own numbers: a strip `loader/thrust_width` 1.2 x `loader/thrust_length`
-## 6 m from its body, `loader/thrust_windup` 0.6 s (79.2), `loader/thrust_damage` 20,
-## `loader/thrust_knockback` 10, `loader/thrust_recovery` 0.8 s); nearer, the
-## lift (the brute's grab: a rectangle `loader/lift_length` 2.5 x `loader/lift_width`
-## 1.6 m before it, `loader/lift_windup` 0.7 s; caught - lifted over it and
-## thrown `loader/lift_toss` 5 m behind it, `loader/lift_damage` 20, the hero
-## `loader/lift_stun` 0.4 s without control; it stands `loader/lift_recovery`
-## 1.2 s with its back to him). The brute's piston and grab read its keys as
-## these (KEY_MAP); between attacks `loader/rest` 1.5 s, the ram no sooner
-## than `loader/cooldown`. No attack tokens (the brute's way). Task 28: the ram's
-## blow its body (r + FORK_BODY_MARGIN) and its forks' box ahead
-## (`loader/fork_reach`, `loader/fork_half_width`, its body's scale), the strip
-## as wide. Its look its own model (LoaderLook); without it (the capsules asked
-## for, a clone without LFS) the brute's model, grey, primitive forks and battery.
+## The loader (погрузчик, §8яв.1, D-075): tier 2's heavy one in the brute's place, its attack by distance
+## (§8як.15): far - the ram (the brute's charge: a red strip that tracks, then stands; dodged into a wall it is
+## stunned and open, on open floor a skid), middle - the forks' thrust, near - the lift and a toss behind it.
 class_name Loader
 extends Brute
+# The ram: the strip follows the hero for loader/aim_track of loader/aim, then stands (a step aside gets away). The
+# hero run into is struck and thrown aside along the ram (his dash cancels the throw). A wall, column, machine or
+# pit edge head on (§8яв.3а) stuns it for loader/stun, hits ×loader/stun_taken after its armour; its run out on open
+# floor - a skid, stunned loader/skid, no ×. Its own kind on the strip pass untouched (§7.4). A hazard on its line
+# (EnvTarget) takes it as a knocked enemy and ends the ram as a wall. The brute's front armour (BruteArmor), never
+# grabbed, a thrown body stops at it. The brute's piston and grab read its keys (KEY_MAP); no attack tokens. The
+# ram's blow is its body plus its forks' box ahead. Without its model (LoaderLook) - the brute's, grey, primitives.
 
 const ROLE := &"loader"
-## Task 47.7 (QA's list Nos. 36, 37): its aim and its ram as it enters them.
+## Its aim and its ram as it enters them.
 const STATE_SOUNDS_OWN := {State.CHARGE_WINDUP: &"loader_aim", State.CHARGE: &"loader_ram"}
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/hp": 120.0,
 	&"loader/speed": 6.0,
-	## Task 79.2 (the author: «их разбег слишком долго»): the aim 0.7 s (was 1.0),
-	## following him its first 0.4 s (was 0.7), still the last 0.3 s as before.
+	## The aim, following him its first loader/aim_track, still the rest.
 	&"loader/aim": 0.7,
 	&"loader/aim_track": 0.4,
 	&"loader/ram_length": 10.0,
@@ -64,8 +35,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/thrust_from": 2.5,
 	&"loader/thrust_width": 1.2,
 	&"loader/thrust_length": 6.0,
-	## Task 79.2 (the author: «ускорить выбрасывание рук у тяжеловесов на втором
-	## лвле»): 0.6 s (was 0.8) - the Kadrovik's stamp's red, no shorter.
+	## No shorter than the Kadrovik's stamp's red.
 	&"loader/thrust_windup": 0.6,
 	&"loader/thrust_damage": 20.0,
 	&"loader/thrust_knockback": 10.0,
@@ -79,7 +49,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"loader/lift_stun": 0.4,
 	&"loader/lift_recovery": 1.2,
 	&"loader/rest": 1.5,
-	# Task 28: the ram's forks (its scene's metres, times its body's scale).
+	# The ram's forks (its scene's metres, times its body's scale).
 	&"loader/fork_reach": 1.2,
 	&"loader/fork_half_width": 1.08,
 }
@@ -97,7 +67,7 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 	&"brute/grab_windup": &"loader/lift_windup",
 	&"brute/grab_hold": &"loader/lift_hold",
 }
-## The ram's body margin round its radius (task 28: r + 0.1).
+## The ram's body margin round its radius.
 const FORK_BODY_MARGIN := 0.1
 ## The ram's dust under it, a puff every this many seconds.
 const DUST_EVERY := 0.12
@@ -118,7 +88,6 @@ const SKID_SHAKE := 0.25
 var _aimed: float = 0.0
 ## Seconds left of the stun after a dodged ram (hits do ×loader/stun_taken).
 var _crash_left: float = 0.0
-## Rams that ran into the hero, crashed (a wall, a machine), skidded, hazards met (tests, the record).
 ## Seconds before its next attack (loader/rest after one).
 var _rest_left: float = 0.0
 var _dust_left: float = 0.0
@@ -192,7 +161,7 @@ func stops_thrown() -> bool:
 	return state != State.CHARGE
 
 
-## Task 47.7: its own sounds of its states (Brute's are the brute's).
+## Its own sounds of its states (Brute's are the brute's).
 func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS_OWN
 
@@ -329,7 +298,7 @@ func _ram(delta: float) -> void:
 		_skid()
 		return
 	face(_charge_direction)
-	# Task 28 (the lead): no run keeps up with 14 m/s - the body slides, dust under it.
+	# No run keeps up with the ram: the body slides, dust under it.
 	_dust_left -= delta
 	if _dust_left <= 0.0:
 		_dust_left = DUST_EVERY
@@ -348,7 +317,7 @@ func _strike_hero() -> bool:
 			continue
 		_charge_struck[id] = true
 		found.take_hit(_ram_hit(found.global_position))
-		Events.sfx.emit(&"loader_hit", found.global_position)  # Task 47.7, No. 38.
+		Events.sfx.emit(&"loader_hit", found.global_position)
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
 	return false
@@ -370,9 +339,8 @@ func knock_speed() -> float:
 	return sqrt(2.0 * maxf(friction, 0.0) * maxf(tune(&"loader/knock_m"), 0.0))
 
 
-## Task 28 (the lead): the ram's blow - its body (body_radius + FORK_BODY_MARGIN)
-## and its forks' box ahead to their tips (loader/fork_reach, loader/fork_half_width
-## times its body's scale), not round its back as the brute's charge.
+## The ram's blow: its body (body_radius + FORK_BODY_MARGIN) and its forks' box ahead to their tips
+## (loader/fork_reach, loader/fork_half_width times its body's scale), not round its back as the brute's charge.
 func _fork_hurtboxes() -> Array[Hurtbox]:
 	var here := Flat.of(global_position)
 	var out := player_hurtboxes_near(here, body_radius + FORK_BODY_MARGIN)
@@ -393,7 +361,7 @@ func _fork_hurtboxes() -> Array[Hurtbox]:
 	return out
 
 
-## The strip of the ram as wide as its forks (task 28: the telegraph the box's).
+## The ram's strip as wide as its forks' box.
 func _charge_half_width() -> float:
 	return tune(&"loader/fork_half_width") * body_size
 
@@ -430,11 +398,8 @@ func _carry() -> void:
 	_held.carry_to(Vector3(at.x, sin(PI * done) * TOSS_HIGH * body_size, at.z))
 
 
-## Where the thrown hero lands: loader/lift_toss behind it, on its way back -
-## on the room's open floor (31.12c, the critic's T0 on 0e899af: a lift with
-## its back to a wall carried him toward a point beyond it, and a hold broken on
-## the way - the loader down, stunned - left him outside the room). The carry
-## runs to it as well: every point of the lift over the room's floor.
+## Where the thrown hero lands: loader/lift_toss behind it, on the room's open floor - a lift with its back to a
+## wall would carry him beyond it, out of the room if the hold broke on the way. The carry runs to it as well.
 func _toss_point() -> Vector3:
 	if not _toss_at.is_finite():
 		_toss_at = _lift_from - _grab_direction * tune(&"loader/lift_toss")
@@ -450,7 +415,7 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	Events.sfx.emit(&"loader_drop", hero.global_position)  # Task 47.7, No. 41.
+	Events.sfx.emit(&"loader_drop", hero.global_position)
 	var at := Flat.of(_toss_point())
 	hero.release_seized(at)
 	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
@@ -461,7 +426,7 @@ func _throw_down() -> void:
 
 
 
-## Its own run into: the brute's charge's blow (§8яв.3а: 20, down 1 s), its ram's tag.
+## Its own run into: the brute's charge's blow (§8яв.3а), its ram's tag.
 func _charge_hit(at: Vector3) -> HitInfo:
 	var hit := super._charge_hit(at)
 	hit.tag = RAM_TAG
@@ -498,7 +463,7 @@ func _hazard_met() -> bool:
 
 ## Into a wall head on: the brute's crash, stunned loader/stun, open to ×2.
 func _crash(at: Vector3) -> void:
-	Events.sfx.emit(&"loader_crash", at)  # Task 47.7, No. 39.
+	Events.sfx.emit(&"loader_crash", at)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())
@@ -506,10 +471,9 @@ func _crash(at: Vector3) -> void:
 	_stun_open()
 
 
-## Its ram run out on the open floor (§8яв.3а): a skid and dust, stunned
-## loader/skid 1 s, its back open - no ×2.
+## Its ram run out on the open floor (§8яв.3а): a skid and dust, stunned loader/skid, its back open - no ×2.
 func _skid() -> void:
-	Events.sfx.emit(&"loader_skid", global_position)  # Task 47.7, No. 40.
+	Events.sfx.emit(&"loader_skid", global_position)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(global_position, get_parent())

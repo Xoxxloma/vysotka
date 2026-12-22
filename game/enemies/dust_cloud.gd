@@ -1,9 +1,6 @@
-## A puff of dust where a body was struck, ran into a wall (the brute's charge,
-## D-040) or a thing broke (task 5): soft round clouds - a radial gradient that
-## fades to nothing at its edge - light grey and see-through, PUFFS_MIN to
-## PUFFS_MAX of them, each its own size, way and life (LIFE_SEC), swelling,
-## drifting apart and up, fading. No signal colour: dust is the room's, not
-## the enemy's. (The lead after 5051c7d: square grey plates read as boxes.)
+## A puff of dust where a body was struck, ran into a wall (D-040) or a thing broke: soft round light-grey
+## clouds, PUFFS_MIN to PUFFS_MAX, each swelling, drifting apart and up, fading over LIFE_SEC. No signal colour:
+## dust is the room's. Soft gradients, since square plates read as boxes.
 class_name DustCloud
 extends Node3D
 

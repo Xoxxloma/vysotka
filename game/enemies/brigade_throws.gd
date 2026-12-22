@@ -1,9 +1,6 @@
-## Rules §8ял.8 (task 31), §8яц.9 (the shooter's bottle and its fire), §8у.15 (task 68.5, the author 16 Dec: «может,
-## заготовок летит многовато» - a third fewer: t2boss/throw_period 1 → 1.5 s): the Brigade's billets. Outside a
-## break (gathering or running), the hero farther than t2boss/throw_from from every worker: the next of them with a
-## free hand (can_throw) throws a billet at his spot - from phase t2boss/throw_pair_from two at once, the second
-## where he runs to; one throw each t2boss/throw_period for the Brigade. Its knobs are the Brigade's (Brigade.TUNING).
-## The Brigade's child "Throws" (moved out of brigade.gd in task 68.5, its line cap).
+## The Brigade's billets (§8ял.8, §8яц.9, §8у.15): outside a break, the hero farther than t2boss/throw_from from
+## every worker, the next worker with a free hand throws at his spot - from phase t2boss/throw_pair_from two at
+## once, the second where he runs to; one throw per t2boss/throw_period. The Brigade's child "Throws".
 extends Node
 
 ## A billet leaves a worker's hand this high; a second one at once lands where the
@@ -21,8 +18,7 @@ var _throw_next: int = 0
 func _ready() -> void:
 	name = "Throws"
 	brigade = get_parent() as Brigade
-	# Before its Brigade's step, as when the Brigade threw itself: a break ending this
-	# frame throws nothing till the formation it begins has had its step.
+	# Before the Brigade's step: a break ending this frame throws nothing till its formation has had its step.
 	process_physics_priority = -1
 
 
@@ -60,10 +56,8 @@ func hold_period() -> void:
 	_throw_left = Brigade.tuned(&"t2boss/throw_period")
 
 
-## 31.8b (the lead): `worker` has a hand free to throw - not stunned and no taut
-## chain held (the line's two ends hold one: they throw). Task 68.5: gathering too - a
-## formation formed and waiting its warning holds its chain taut (QA's test_qa_brigade31
-## caught a line's middle one throwing so once the period was 1.5 s).
+## `worker` has a hand free to throw: not stunned and no taut chain held (the line's two ends hold one and do
+## throw). A formation gathering for its warning holds its chain taut too.
 func can_throw(worker: BrigadeWorker) -> bool:
 	if worker.is_stunned():
 		return false

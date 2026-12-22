@@ -1,8 +1,6 @@
-## A rivet of the shooter (rules §7, D-039, after the author's demo): it flies
-## straight at `shooter/rivet_speed` from the muzzle, through enemies without
-## hurting them, and stops at a wall or at the player, who takes
-## `shooter/rivet_damage`. The player's dash goes through it. Once fired it
-## flies whatever becomes of the shooter, and goes out with the room.
+## The shooter's rivet (§7, D-039): flies straight at shooter/rivet_speed through enemies unharmed, stops at a
+## wall or the player (shooter/rivet_damage); the dash goes through it. Once fired it outlives its shooter and
+## goes out with the room.
 class_name Rivet
 extends Node3D
 
@@ -12,8 +10,8 @@ const TAG := &"rivet"
 const MAX_RANGE := 40.0
 ## Bodies it may pass in one step before it gives up looking (a dashing player).
 const MAX_PASSES := 16
-## Task 4: a light tracer along its flight, not a model: a white-hot head and a
-## streak behind it, TRACER_LENGTH long (shorter while it has not flown so far).
+## A light tracer, not a model: a white-hot head and a streak behind it, TRACER_LENGTH long (shorter while
+## it has not flown so far).
 const COLOR_HOT := Color(1.0, 0.95, 0.82)
 const TRACER_LENGTH := 1.1
 const TRACER_RADIUS := 0.018
@@ -109,12 +107,12 @@ func _physics_process(delta: float) -> void:
 	var collider: Variant = hit.get("collider")
 	if collider is Hurtbox:
 		_strike(collider as Hurtbox)
-	# Task 47.7 (Nos. 52, 94): its hit - the hero, a wall, a shield (a knife its own).
+	# Its hit sound: the hero, a wall, a shield.
 	Events.sfx.emit(_hit_sound(), hit.get("position", global_position))
 	queue_free()
 
 
-## Task 47.7: the sound of its hit.
+## The sound of its hit.
 func _hit_sound() -> StringName:
 	return &"rivet_hit"
 

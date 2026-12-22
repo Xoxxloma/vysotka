@@ -1,42 +1,23 @@
-## Rules §8у (task 21, idea 5; D-062): «Бригада коммунистического труда», tier 2's boss - five worker robots on one
-## chain (BrigadeWorker; the foreman the middle one), one bar of health «Бригада» `t2boss/hp` for them all: a hit
-## on any of them goes to it (§8у.13, the critic's blocker: one action of the hero's - a swing, a shot, a blast, a
-## throw - takes from the bar once, the most it did to any of those it touched). The wave director and the run see
-## one enemy: this root (its Health; setup(), spawn_in()).
-##
-## §8у.3, §8у.6, §8у.13 - the formations, each first gathered (its chain slack, harmless), then run (the chain taut
-## and moving: it strikes):
-## - LINE: across the arena (its long way), it walks at the hero `line_speed`, at the wall turns and walks back -
-##   t2boss/line_passes passes;
-## - RING: round the hero, RING_FROM metres, closing to RING_TO in RING_SEC;
-## - STAR: the foreman walks to the arena's middle (its circle on the floor the telegraph), the four on STAR_RADIUS
-##   chains round him at t2boss/star_turn; the foreman takes ×1.5 in it; §8яц.2 (task 59): as it runs
-##   (t2boss/star_sec) he walks at the hero (t2boss/star_walk × pace), shoves him off (StarPush). Task 64.9: formed,
-##   it stands t2boss/star_settle before it turns;
-## - PENDULUM, SCISSORS (§8у.15, task 68.5): each in its own file (brigade_pendulum.gd, brigade_scissors.gd), its
-##   child in `shapes`; phase 2 on (PHASE_2_ORDER).
-## Between them a BREAK (break_sec by the phase): they stand, the chain slack (task 78.6: a gather's 0.3 s, nothing
-## more taken, the ends' billets in it - its child Series: regroups, combos). The phases by the bar:
-## 100-66 % line and ring, 66-33 % the star too (break 2 s), 33-0 % one after another at random never the same
-## twice (break 1.5 s, ×1.15 faster). In phases 2-3 each break lets in 2 Stakhanovites (`call_in`: the director's;
-## creeps while there is no role «shock»; none while t2boss/extras_max stand, §8у.14).
-##
-## §8у.14 (the critic's play review): the line's way across is set once as it is laid (its turn only walks it back,
-## its places never mirror); every place of every formation is kept on the open floor with its worker's body round
-## it (_open: inside the walls, out of the room's things by their nearest side) - the line goes along a wall, the
-## ring flattens on it.
-##
-## §8ял.8 (task 31: «медленный… ускорять минимум раза в три… 40 % времени стоит в углу»; 31.8b: «это должна быть
-## напряжённая схватка»): one knob t2boss/speed on all its moves (pace()), each move its own knob at it; the
-## phases' breaks t2boss/break_sec 1 / 0.75 / 0.5 s; a formation's warning never shorter than its
-## t2boss/*_warn_min; the ring laid from the hero to the walls (_lay_ring), closing to RING_TO, its squeeze
-## striking the hero in it; a gathering runs once nobody gets nearer its place (GATHER_STALL); a formation torn
-## only by stuns within it; the billets (BrigadeBillet; §8яц.9: the shooter's bottle and its fire) at a hero
-## farther than t2boss/throw_from, by workers with no taut chain, none in a break; the Stakhanovites at every
-## t2boss/extras_every-th break of phases 2-3.
-## §8яц.1 (task 59): after N formations the overheat (its child Overheat); task 78.6: N a range by the seed.
+## «Бригада коммунистического труда» (§8у, D-062), tier 2's boss: five worker robots on one chain (BrigadeWorker,
+## the foreman the middle one) and one bar «Бригада» for all; one action of the hero's takes from it once, its most
+## on any worker (§8у.13). The wave director and the run see one enemy: this root (its Health; setup(), spawn_in()).
 class_name Brigade
 extends Node3D
+# Formations (§8у.3, §8у.6, §8у.13), each gathered (chain slack, harmless), then run (taut and moving: it strikes):
+# - LINE: across the arena, walking at the hero, turning at the wall - t2boss/line_passes passes;
+# - RING: laid round the hero to the walls, closing to RING_TO, its squeeze striking him;
+# - STAR: the foreman in the middle, four spokes round him at t2boss/star_turn, the foreman taking more; it stands
+#   t2boss/star_settle formed, then he walks at the hero and shoves him off (§8яц.2, StarPush);
+# - PENDULUM, SCISSORS (§8у.15): their own files, children in `shapes`, from phase 2 (PHASE_2_ORDER).
+# Between them the gather's short break, the ends throwing billets (child Series: regroups, combos); after N
+# formations the overheat (§8яц.1, child Overheat). Phases by the bar: line and ring, then the star too, then all at
+# random, never the same twice; from phase 2 breaks let in Stakhanovites (`call_in`; none while t2boss/extras_max
+# stand, §8у.14).
+# §8у.14: the line's across is set once as it is laid; every place is kept on the open floor with its worker's body
+# round it (_open) - the line goes along a wall, the ring flattens on it.
+# §8ял.8: one knob t2boss/speed on all its moves (pace()); a formation's warning never under t2boss/*_warn_min; a
+# gathering runs once nobody gets nearer (GATHER_STALL); a formation torn only by stuns within it; billets
+# (BrigadeBillet, §8яц.9) at a hero farther than t2boss/throw_from, by workers with no taut chain.
 
 ## Its bar changed: its share of health left (0..1).
 signal bar_changed(share: float)
@@ -81,39 +62,37 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/hp": 3600.0,
 	# §8у.14: a break lets in no Stakhanovite while this many stand (or come).
 	&"t2boss/extras_max": 3.0,
-	# 31.8b (the lead): Stakhanovites at every this-th break of phases 2-3.
+	# Stakhanovites at every this-th break of phases 2-3.
 	&"t2boss/extras_every": 2.0,
 	&"t2boss/chain_damage": 20.0,
 	&"t2boss/chain_knockback": 9.0,
 	&"t2boss/line_gap": 3.0,
-	# §8ял.8 (31.8b): its pace on all its moves (×speed/3: the numbers below at 3);
-	# the break (phase 1, the others by BREAK_SHARE).
+	# §8ял.8: its pace on all its moves (×speed/3: the numbers below at 3); the break (phase 1, the others by
+	# BREAK_SHARE).
 	&"t2boss/speed": 3.0,
-	# Task 78.6 (the author: «у бригады перегрев после каждой атаки»): between formations only the gather's
-	# break (was 1 s, ×1.25 taken), nothing more taken in it.
+	# Between formations only the gather's break, nothing more taken in it.
 	&"t2boss/break_sec": 0.3,
 	&"t2boss/break_takes": 1.0,
-	# §8ял.8 (31.8b): each move's own number (m/s, °/s, passes, s).
+	# §8ял.8: each move's own number (m/s, °/s, passes, s).
 	&"t2boss/line_speed": 16.0,
 	&"t2boss/line_passes": 3.0,
 	&"t2boss/ring_close": 7.0,
 	&"t2boss/ring_hold": 0.3,
 	&"t2boss/star_turn": 240.0,
-	# §8яц.2 (task 59): the star's run (s, was STAR_SEC 6) and the foreman's walk at
-	# the hero in it (m/s × its pace).
+	# §8яц.2: the star's run (s) and the foreman's walk at the hero in it (m/s × its pace).
 	&"t2boss/star_sec": 4.0,
 	&"t2boss/star_walk": 3.5,
 	&"t2boss/gather_speed": 18.0,
-	# The critic: a formation's warning in seconds, never cut by its pace.
+	# A formation's warning in seconds, never cut by its pace.
 	&"t2boss/line_warn_min": 0.5,
 	&"t2boss/ring_warn_min": 0.6,
 	&"t2boss/star_warn_min": 0.9,
 	&"t2boss/star_settle": 0.75,
 	# §8ял.8: the billets.
 	&"t2boss/throw_from": 4.0,
-	&"t2boss/throw_radius": 1.2,  # 79.4: was 1.5 (its fire the same circle)
+	&"t2boss/throw_radius": 1.2,  # its fire the same circle
 	&"t2boss/throw_warn": 0.6,
-	# §8у.15 (68.5, the author: «заготовок летит многовато»): a third fewer - 1 → 1.5 s.
+	# §8у.15: the Brigade throws once in this many seconds.
 	&"t2boss/throw_period": 1.5,
 	&"t2boss/throw_pair_from": 2.0,
 	&"t2boss/throw_damage": 15.0,
@@ -123,7 +102,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/plan_cut": 5.0,
 	&"t2boss/plan_cut_every": 150.0,
 	&"t2boss/plan_hit": 10.0,
-	# §8у.13: a drum's shot or a thrown one stuns a worker 1.5 s, then 4 s not.
+	# §8у.13: a drum's shot or a thrown one stuns a worker, then it is immune a while.
 	&"t2boss/stun_sec": 1.5,
 	&"t2boss/stun_immune": 4.0,
 }
@@ -135,7 +114,7 @@ const PLAN_AFTER_DONE := 40.0
 const STUNNED_PACE := 0.7
 ## The strings of its plan on the wall's board and its sound ahead of time.
 const PLAN_SHIFT := &"LED_PLAN_SHIFT"
-## No. 51: the shift's board's line, the foreman's board's «ПЛАН N %».
+## The shift's board's line, the foreman's board's «ПЛАН N %».
 const SHIFT_PLAN := &"HUD_PLAN"
 const PLAN_DONE_TEXT := &"LED_PLAN_DONE"
 const PLAN_DONE_SOUND := &"elite"
@@ -147,8 +126,8 @@ const LINE_FADE := 0.3
 const LINE_HEIGHT := 3.9
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOSS2_FORM_RING_%d", Form.STAR: "BOSS2_FORM_STAR_%d", Form.PENDULUM: "BOSS2_FORM_PENDULUM_%d", Form.SCISSORS: "BOSS2_FORM_SCISSORS_%d"}
-## Rules §8ц.2 (task 21): the formations' names in the house's memory; the
-## board's line as the remembered one comes first, shown this long.
+## §8ц.2: the formations' names in the house's memory; the board's line as the remembered one comes first,
+## shown this long.
 const FORM_NAMES: Dictionary = {Form.LINE: "line", Form.RING: "ring", Form.STAR: "star", Form.PENDULUM: "pendulum", Form.SCISSORS: "scissors"}
 const EXPERIENCE_TEXT := &"LED_EXPERIENCE"
 ## §8ц.8: the foreman's own line on the remembered formation, in place of its shout.
@@ -164,7 +143,7 @@ const FALL_SEC := 2.5
 ## The phases by the bar's share (§8у.6): 2 from, 3 from.
 const PHASE_2_FROM := 0.66
 const PHASE_3_FROM := 0.33
-## Each phase's break (§8ял.8: of the knob's - 1 / 0.75 / 0.5 s) and pace.
+## Each phase's break (§8ял.8: a share of the knob's) and pace.
 const BREAK_SHARE: Array[float] = [1.0, 0.75, 0.5]
 const PACE: Array[float] = [1.0, 1.0, 1.15]
 ## The foreman in the star takes ×1.5 (a break t2boss/break_takes).
@@ -215,7 +194,7 @@ const RING_LINK_MIN := 1.6
 const STAR_RADIUS := 5.0
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
-## §8у.15 (task 68.5): phase 2's order - the pendulum and the scissors among the others.
+## §8у.15: phase 2's order - the pendulum and the scissors among the others.
 const PHASE_2_ORDER: Array[Form] = [Form.PENDULUM, Form.LINE, Form.SCISSORS, Form.RING, Form.STAR]
 
 ## The five, the foreman at FOREMAN_AT.
@@ -237,8 +216,8 @@ var hurry: float = 1.0
 var call_in: Callable = Callable()
 ## Tests: the next formation forced (Form.BREAK: none).
 var next_override: Form = Form.BREAK
-## Rules §8ц.2 (task 21): the formation that hurt the hero most last time - the
-## first one (RunDirector sets it; BREAK none). The hero's damage by formation.
+## §8ц.2: the formation that hurt the hero most last time - the first one (RunDirector sets it; BREAK none). The
+## hero's damage by formation.
 var remembered: Form = Form.BREAK
 var hurt_by: Dictionary = {}
 ## §8ц.8: the formation begun now is the remembered one (its line the foreman's own).
@@ -251,9 +230,8 @@ var rushes: int = 0
 var torn: int = 0
 ## The wall's board of the plan (the room's board nearest; null without one).
 var plan_board: LedBoard
-## No. 51: the shift's big board (ShiftBoard) when the room has it - the plan,
-## «досрочно» and the plan failed there; the wall's then the events and its own
-## slogans between them. Its moment's hold and the line it shows.
+## The shift's big board (ShiftBoard) when the room has it - the plan, «досрочно» and the plan failed there; the
+## wall's then the events and its own slogans between them. Its moment's hold and the line it shows.
 var shift_board: ShiftBoard
 var _shift_hold: float = 0.0
 var _shift_text: String = ""
@@ -311,20 +289,20 @@ var _stall_left: float = 0.0
 var _stale_stuns: Array[BrigadeWorker] = []
 ## §8ял.8: the billets thrown (its child Throws throws them).
 var throws: int = 0
-## 31.8b: this formation's warning left (its gathering lasts it at least).
+## This formation's warning left (its gathering lasts it at least).
 var _warn_left: float = 0.0
-## Task 64.9: the star formed - its stand before it turns, s (-1 not formed yet).
+## The star formed - its stand before it turns, s (-1 not formed yet).
 var _settle_left: float = -1.0
-## 31.8b: the breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
+## The breaks of phases 2-3 so far (Stakhanovites at every extras_every-th).
 var _late_breaks: int = 0
 ## §8яц.1: the overheat after N formations (its seconds by after()); §8яц.2 the star's shove.
 const Overheat := preload("res://enemies/brigade_long_break.gd")
 const StarPush := preload("res://enemies/brigade_star_push.gd")
 var overheat: Overheat
-## Task 78.6: the series - regroups, combos, the gathers' billets (its child Series).
+## The series - regroups, combos, the gathers' billets (its child Series).
 const Series := preload("res://enemies/brigade_series.gd")
 var series: Series
-## §8у.15 (task 68.5): the formations of their own files, its children by Form; the billets' child.
+## §8у.15: the formations of their own files, its children by Form; the billets' child.
 const SHAPES: Dictionary = {Form.PENDULUM: preload("res://enemies/brigade_pendulum.gd"), Form.SCISSORS: preload("res://enemies/brigade_scissors.gd")}
 var shapes: Dictionary = {}
 
@@ -347,8 +325,8 @@ static func chord(radius: float, count: int) -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	# Never the clock (QA: seed 21804 a ring of another turn each run): a run
-	# and a test replay; the director gives it the run's (seed_rng).
+	# Never the clock (a ring of another turn each run): a run and a test replay; the director gives it the run's
+	# (seed_rng).
 	seed_rng(DEFAULT_SEED)
 	# Its knobs known (F1, a test's read) from its coming in, each by its own
 	# default - not first read with another's (a held Brigade reads its speed
@@ -412,8 +390,8 @@ func _notification(what: int) -> void:
 		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
-## The HUD's bar «Бригада» (GameHud) and its plan under it, hidden once it is down.
-## §8яд (task 25, section 10): the marks of its phases on it (§8у.6).
+## The HUD's bar «Бригада» (GameHud) and its plan under it, hidden once it is down; §8яд: the marks of its
+## phases on it (§8у.6).
 func _tell_bar() -> void:
 	if _bar_told:
 		Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), share() if is_active() else -1.0, false, PackedFloat32Array([PHASE_2_FROM, PHASE_3_FROM]))
@@ -458,14 +436,13 @@ func foreman() -> BrigadeWorker:
 	return workers[FOREMAN_AT] if workers.size() > FOREMAN_AT else null
 
 
-## The break of its phase (§8ял.8): the knob's × BREAK_SHARE (1 / 0.75 / 0.5 s).
+## The break of its phase (§8ял.8): the knob's × BREAK_SHARE.
 func _break_sec() -> float:
 	return tuned(&"t2boss/break_sec") * BREAK_SHARE[clampi(phase, 1, 3) - 1]
 
 
-## Its pace now (§8ял.8): t2boss/speed's share of its default × the phase's ×
-## its hurry (×1.3 ahead of time) × 0.7 with one of them stunned (§8у.5) - 1 at
-## the defaults in phase 1: each move's knob its own number then.
+## Its pace now (§8ял.8): t2boss/speed's share of its default × the phase's × its hurry × STUNNED_PACE with one of
+## them stunned (§8у.5) - 1 at the defaults in phase 1: each move's knob its own number then.
 func pace() -> float:
 	return speed() / TUNING[&"t2boss/speed"] * PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
 
@@ -475,7 +452,7 @@ static func speed() -> float:
 	return maxf(tuned(&"t2boss/speed"), 0.05)
 
 
-## 31.8b: the ring's closing (m/s at pace 1), the star's turn (rad/s at pace 1).
+## The ring's closing (m/s at pace 1), the star's turn (rad/s at pace 1).
 static func ring_close() -> float:
 	return maxf(tuned(&"t2boss/ring_close"), 0.1)
 
@@ -591,7 +568,7 @@ func _next_form() -> Form:
 		return pool[_rng.randi_range(0, pool.size() - 1)]
 	var next: Form = order[_order_at % order.size()]
 	_order_at += 1
-	# Task 78.6: a combo's second (or a regroup) just ran it - the one after it.
+	# A combo's second (or a regroup) just ran it - the one after it.
 	if next == _last:
 		next = order[_order_at % order.size()]
 		_order_at += 1
@@ -605,7 +582,7 @@ func _begin(next: Form) -> void:
 	_torn_now = false
 	_squeezed = false
 	_gather_left = GATHER_MOST
-	# 31.8b (the critic): its warning in seconds, not cut by the pace.
+	# Its warning in seconds, not cut by the pace.
 	_warn_left = shapes[next].warn() if shapes.has(next) else tuned({Form.LINE: &"t2boss/line_warn_min", Form.RING: &"t2boss/ring_warn_min", Form.STAR: &"t2boss/star_warn_min"}.get(next, &"t2boss/line_warn_min"))
 	_gather_best.clear()
 	_stall_left = GATHER_STALL
@@ -643,7 +620,7 @@ func _begin(next: Form) -> void:
 
 
 ## A formation over (or `torn`): counted (Overheat.after) - the overheat after the series' N-th; else a combo's
-## second at once, or the gather's break with the ends' billets (task 78.6); torn - its short window.
+## second at once, or the gather's break with the ends' billets; torn - its short window.
 func _formation_over(torn: bool = false) -> void:
 	var seconds := overheat.after(Series.tuned(&"t2boss/torn_sec") if torn else _break_sec())
 	var next := series.next_now(overheat.active or torn)
@@ -674,7 +651,7 @@ func _begin_break(seconds: float) -> void:
 		overheat.begin(seconds)
 		overheat_started.emit(seconds)
 		return
-	# 31.8b (the lead): at every extras_every-th break of phases 2-3.
+	# At every extras_every-th break of phases 2-3.
 	if phase >= 2 and call_in.is_valid():
 		_late_breaks += 1
 		if _late_breaks % maxi(roundi(tuned(&"t2boss/extras_every")), 1) == 0:
@@ -711,7 +688,7 @@ func _gather(delta: float) -> void:
 	_stall_left = GATHER_STALL if gained else _stall_left - delta
 	var formed := near or _stall_left <= 0.0 or _gather_left <= 0.0
 	if formed and form == Form.STAR and _settle_left < 0.0:
-		# Task 64.9 (the author: «…пол-секунды - секунду задержки перед кручением»): its warning's rest + star_settle.
+	# A beat before it turns: its warning's rest + star_settle.
 		_settle_left = maxf(_warn_left, 0.0) + tuned(&"t2boss/star_settle")
 	elif _settle_left > 0.0:
 		_settle_left = maxf(_settle_left - delta, 0.0)
@@ -739,15 +716,13 @@ func _run(delta: float) -> void:
 				_line_way = -_line_way
 			_drive(tuned(&"t2boss/line_speed") * pace())
 		Form.RING:
-			# Task 78.6: the hero out of it (not caught, slipped out) - a regroup on him at once.
+			# The hero out of it (not caught, slipped out) - a regroup on him at once.
 			if series.regroup():
 				return
 			_radius = maxf(_radius - ring_close() * step, RING_TO)
 			_drive(ring_close() * pace() * 2.0)
-			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8
-			# (soak, seed 920475: a ring closed stood 1.6 s): the hold from the
-			# moment it closed, not a time reckoned at its start by the pace then
-			# (×0.7 with one stunned as it began).
+			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8: the hold runs from the moment it
+			# closed, not a time reckoned at its start by the pace then (a stun as it began left it standing).
 			if not _squeezed and _radius <= RING_TO + 0.001:
 				_squeezed = true
 				_left = tuned(&"t2boss/ring_hold")
@@ -788,8 +763,8 @@ func _run(delta: float) -> void:
 ## dash he goes through (note_dodged, «Встречный»). Out of it - dashed through
 ## the chain or by a stunned one's hole - nothing.
 func _squeeze() -> void:
-	# The squeeze is the ring's one strike at its hold (QA: its push threw the
-	# hero on the taut chain, a second bite 4 frames on): the chain rests the hold.
+	# The squeeze is the ring's one strike at its hold: its push could throw the hero on the taut chain for a
+	# second bite, so the chain rests the hold.
 	for chain in chains:
 		chain.rest(tuned(&"t2boss/ring_hold"))
 	var pentagon := PackedVector2Array()
@@ -822,7 +797,7 @@ func _squeeze() -> void:
 			continue
 		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
 		var hit := HitInfo.make(tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, self, away.normalized() if away.length() > 0.01 else Vector3.BACK, tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
-		if BrigadeChain.bite(found, hit, self):  # Task 64.13: once in t2boss/chain_rehit
+		if BrigadeChain.bite(found, hit, self):  # once in t2boss/chain_rehit
 			squeezed.emit()
 
 
@@ -888,7 +863,7 @@ func _places() -> Array[Vector3]:
 
 # --- the ring over the hall (§8ял.8) ---------------------------------------------
 
-## The ring laid round the hero to the walls (§8ял.8: «почти весь пол внутри»): its middle his spot (RING_SIDE off
+## The ring laid round the hero to the walls (§8ял.8: almost all the floor inside): its middle his spot (RING_SIDE off
 ## the walls, out of the things: _ring_middle); its ways from there those of RING_WAYS round and the open floor's
 ## four corners with RING_CLEAR of open floor or more. Of the sets of five - spread evenly over the open ways
 ## (turned by each of them while all are open), or the four corners and the open way halving the widest gap between
@@ -1141,9 +1116,8 @@ func _lay_line() -> void:
 	var long_x := room.size.x >= room.size.y
 	var hero := _hero_flat()
 	var half := float(COUNT - 1) * 0.5 * tuned(&"t2boss/line_gap") + PLACE_BODY + PLACE_ROOM
-	# §8у.14: in a room with less than LINE_SHIFT_MIN each side of it (the
-	# hall: 1.3 m) the line goes down the middle - following the hero there only
-	# pushed an end into the long walls' machine rows.
+	# §8у.14: in a room with less than LINE_SHIFT_MIN each side of it the line goes down the middle - following the
+	# hero there pushed an end into the long walls' machine rows.
 	if long_x:
 		var from_left := hero.x > room.get_center().x
 		_line_way = Vector3.RIGHT if from_left else Vector3.LEFT
@@ -1351,7 +1325,7 @@ func _plan_done() -> void:
 	plan_done.emit()
 	var board := _plan_board()
 	if board is ShiftBoard:
-		# No. 51: «досрочно» the shift's board's moment; the wall's events go on.
+		# «Досрочно» is the shift's board's moment; the wall's events go on.
 		_shift_hold = PLAN_DONE_SHOWN
 		_shift_text = ""
 	else:
@@ -1364,9 +1338,8 @@ func _plan_done() -> void:
 	_sound(PLAN_DONE_SOUND)
 
 
-## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment).
-## No. 51: with the shift's board in the room «ПЛАН N %» (HUD_PLAN) there, and the
-## wall's board, its event over, back to its own slogans.
+## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment). With the shift's board in the room
+## «ПЛАН N %» (HUD_PLAN) there, and the wall's board, its event over, back to its own slogans.
 func _tell_board() -> void:
 	var shift := _shift()
 	if shift != null:
@@ -1390,10 +1363,9 @@ func _tell_board() -> void:
 		board.show_still(text)
 
 
-## Task 28 (the lead): an event of the foreman's board on the wall's too - its
-## full text (BrigadeBoard: its lines joined by « · ») for `seconds`, a long one
-## run through; never over a moment of its own (_board_own) nor after its fall;
-## an `urgent` one (a fail) cuts another event's, a slogan never does.
+## An event of the foreman's board on the wall's too - its full text (BrigadeBoard: its lines joined by « · ») for
+## `seconds`, a long one run through; never over a moment of its own (_board_own) nor after its fall; an `urgent`
+## one (a fail) cuts another event's, a slogan never does.
 func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
 	if text.is_empty() or _falling or (health != null and health.is_dead()) or (_board_hold > 0.0 and (_board_own or not urgent)):
 		return
@@ -1406,14 +1378,13 @@ func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
 	_board_text = ""
 
 
-## The board of the plan, «досрочно» and the plan failed: the shift's (No. 51) when
-## the room has it, else the wall's (dev3's: no branch of its own).
+## The board of the plan, «досрочно» and the plan failed: the shift's when the room has it, else the wall's.
 func _plan_board() -> LedBoard:
 	var shift := _shift()
 	return shift if shift != null else wall_board()
 
 
-## No. 51: the room's shift board (ShiftBoard), found once; null without one.
+## The room's shift board (ShiftBoard), found once; null without one.
 func _shift() -> ShiftBoard:
 	if shift_board != null and is_instance_valid(shift_board):
 		return shift_board
@@ -1569,7 +1540,7 @@ func _on_died(_hit: HitInfo) -> void:
 		worker.speed = 0.0
 		worker.fall_down()
 	say(Strings.of(FALL_LINE))
-	# (No. 51: the plan failed on the shift's board when the room has it.)
+	# The plan failed on the shift's board when the room has it.
 	var board := _plan_board()
 	if board != null:
 		board.show_still(Strings.of(FALL_TEXT))

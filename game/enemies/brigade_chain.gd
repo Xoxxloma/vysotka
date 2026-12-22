@@ -1,15 +1,7 @@
-## Rules §8у.2, §8у.13 (task 21, idea 5): a piece of the Brigade's chain between
-## two of its workers - links of primitives (tori, the bar 0.15 m thick), along
-## the line between their hands, sagging when the two stand nearer than its
-## length in the formation. Taut (90 % of its length or more) and moving: its
-## links glow red (danger) and it strikes the hero it touches - t2boss/chain_damage
-## and a push away from it; slack: dark grey, harmless. The dash goes through it
-## (the hero's i-frames: Health.invulnerable; «Встречный» told by note_dodged).
-## Task 64.13 (the author: «попробуй ослабь цепь бригады да»): the hero bitten by the
-## chain - any piece of it, the ring's squeeze too - at most once in t2boss/chain_rehit
-## 0.8 s (bite()): he has no i-frames after a hit (player/hurt_invuln 0), and the
-## pieces in turn bit him 2-4 times in 0.3-0.8 s (the critic, 63.4).
-## §8у.14: stretched past 1.25 of its length it counts torn - grey, harmless.
+## A piece of the Brigade's chain between two workers (§8у.2, §8у.13): links along the line between their hands,
+## sagging when slack. Taut and moving it glows red and strikes the hero it touches (t2boss/chain_damage and a
+## push), the whole chain at most once in t2boss/chain_rehit (bite()); the dash goes through; §8у.14: past
+## TORN_SHARE of its length it counts torn - grey, harmless.
 class_name BrigadeChain
 extends Node3D
 
@@ -23,8 +15,8 @@ const HAND_HEIGHT := 1.15
 const FLOOR_CLEAR := 0.12
 ## Taut from this share of its length on.
 const TAUT_SHARE := 0.9
-## §8у.14 (the critic's: it struck stretched to 18 m): longer than this share of
-## its length it counts torn - grey, harmless.
+## §8у.14: longer than this share of its length it counts torn - grey, harmless (else it struck stretched
+## across the hall).
 const TORN_SHARE := 1.25
 ## The hero touched within this (flat) of the chain's line: his body's radius
 ## and the links'.
@@ -53,7 +45,7 @@ var links: MultiMeshInstance3D
 var _taut_material: StandardMaterial3D
 var _slack_material: StandardMaterial3D
 var _strike_left: float = 0.0
-## Task 64.13: the physics frame each Brigade's chain (its source's id) last bit the hero.
+## The physics frame each Brigade's chain (its source's id) last bit the hero.
 static var _bit_at: Dictionary[int, int] = {}
 
 
@@ -61,9 +53,9 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Task 64.13: `hit` of the chain of `by` (the Brigade) on the hero's `found` - dodged in
-## his i-frames (note_dodged), nothing within t2boss/chain_rehit of its last bite, else
-## taken. True when it bit.
+## `hit` of the chain of `by` (the Brigade) on the hero's `found`: dodged in his i-frames (note_dodged), nothing
+## within t2boss/chain_rehit of its last bite, else taken. True when it bit. The hero has no i-frames after a hit,
+## so the pieces in turn would bite him several times in a moment.
 static func bite(found: Hurtbox, hit: HitInfo, by: Node) -> bool:
 	if found.health != null and found.health.invulnerable:
 		found.health.note_dodged(hit)
@@ -209,7 +201,7 @@ func _strike() -> void:
 		var dodged := found.health != null and found.health.invulnerable
 		if bite(found, hit, source if is_instance_valid(source) else self):
 			_strike_left = STRIKE_EVERY
-			Events.sfx.emit(&"chain_lash", found.global_position)  # Task 47.7, No. 115.
+			Events.sfx.emit(&"chain_lash", found.global_position)
 		elif dodged:
 			_strike_left = STRIKE_EVERY
 

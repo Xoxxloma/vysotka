@@ -1,26 +1,9 @@
-## Task 51.6 (the author on build task-50: «огонь от бомбы дальнобойника крайне
-## кривой и нереалистичный, его бы переработать»): how the enemy's fire on the floor
-## looks - a FirePuddle's, nothing of its rules (the zone, the ticks, the blow are
-## the puddle's). What was wrong with 35.6's look, on its frames: a flat disc of
-## sliding noise with a drawn circle round it, pale where the floor is light (it
-## was added to the floor), small sprites over it that read as a haze, the whole of
-## it pulsing as one lamp and cut off at once when its time ended.
+## How a FirePuddle's fire looks, none of its rules. Bottom to top: fuel burning over the zone's own shape, never
+## past its outline (fx/fuel_fire.gdshader); tongue cards turned to the camera (fx/flame_tongue.gdshader); embers,
+## thin dark smoke and a warm light flickering by two clocks. Danger red-orange; no teal, violet or gold.
 ##
-## Now, bottom to top:
-## - its fuel burning on the floor over the zone's own shape (fx/fuel_fire.gdshader):
-##   soot under it, fire boiling over it, a hot front along its edge; the edge
-##   ragged inside the zone's last tenth (9 %), never past its outline - where it burns
-##   to the eye, it burns;
-## - tongues standing over it (fx/flame_tongue.gdshader): cards turned to the
-##   camera, their feet inside the zone - a ring by its edge, taller ones nearer the
-##   middle, each on its own clock;
-## - embers rising, a thin dark smoke over it, its warm light on the floor
-##   flickering by two clocks, never one lamp's pulse.
-## Its life: the fuel runs out from the centre in SPREAD_SEC with a flare (the
-## bottle has just broken), it burns, over its last LOWER_SEC the tongues sink to
-## LOW (it is dying - and burns still), then go_out(): the tongues gone in OUT_SEC,
-## embers and soot fading for EMBER_SEC, smoke thinning; gone after GONE_SEC.
-## Its colours the danger's red-orange; no teal, no violet, no gold.
+## Its life: the fuel spreads from the centre in SPREAD_SEC with a flare, burns, sinks to LOW over its last
+## LOWER_SEC, then go_out(): tongues gone in OUT_SEC, embers and soot fade for EMBER_SEC; gone after GONE_SEC.
 extends Node3D
 
 const TONGUE := preload("res://enemies/fx/flame_tongue.gdshader")
@@ -49,10 +32,9 @@ const LOW := 0.6
 const OUT_SEC := 0.4
 const EMBER_SEC := 1.3
 const GONE_SEC := 2.4
-## Its order among what is drawn over the floor (the hero's ring is 10): the fuel
-## with the floor's marks (0; a priority of its own hid it behind the floor's
-## patches) but after the scorch under it (FUEL_SORT m nearer in the sorting), the
-## tongues over it, the smoke and the embers over them.
+## Its order over the floor (the hero's ring is 10): the fuel with the floor's marks (0: higher hid it behind
+## the floor's patches) but after the scorch under it (FUEL_SORT m nearer), the tongues over it, smoke and
+## embers over them.
 const FUEL_PRIORITY := 0
 const FUEL_SORT := 2.0
 const TONGUE_PRIORITY := 1

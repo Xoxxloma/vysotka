@@ -1,11 +1,6 @@
-## Task 68.5 (the author, 16 Dec: «возьми маятник и ножницы и добавь обе, а там посмотрим»; rules §8у.15): a
-## formation of the Brigade's in a file of its own - the Brigade's child, asked by its Form (Brigade.shapes):
-## - begin() as it is laid (its middle the Brigade's `_middle`: the places are kept on the open floor, drawn in
-##   toward it, as the star's and the ring's), warn() its warning's seconds, link() its chain's pieces;
-## - places() its five's places now (Brigade.workers' order);
-## - advance(step) as it runs (`step` the seconds × the Brigade's pace) - true once it is done (a break then);
-## - drive() the speed its places move at now (m/s at the pace).
-## Its telegraph - red lines on the floor (danger, as the star's circle) - while it gathers.
+## A Brigade formation in a file of its own (§8у.15), the Brigade's child asked by its Form (Brigade.shapes):
+## begin() lays it (places kept on the open floor), warn() its warning, link() its chain, places() its five's
+## places, advance(step) true once done, drive() its places' speed. Its red telegraph lines while it gathers.
 extends Node3D
 
 ## The telegraph's line: its width, its height over the floor, an arc's step (rad).
@@ -17,8 +12,8 @@ const ARC_STEP := 0.06
 var brigade: Brigade
 var form: int = 0
 var telegraph: MeshInstance3D
-## One material for every formation's telegraph, made as the first Brigade comes in
-## (rules engineering §7: not mid-fight); the star's circle's kind.
+## One material for every formation's telegraph, made as the first Brigade comes in (engineering §11.1: not
+## mid-fight); the star's circle's kind.
 static var _glow: StandardMaterial3D
 
 

@@ -1,14 +1,6 @@
-## Rules §8т.3 with the critic's §8т.7 (task 21, idea 4): the shock-worker
-## (стахановец) - haste. A creep of the melee (its windup, its lunge, a punch
-## cuts it): its blow `shock/damage` 15, health `shock/hp` 70. Every
-## `shock/step_sec` 4 s of its life its damage and the tempo of its attack (the
-## recovery shorter; §8яв.3а: never the windup) grow by `shock/step` 10 %, up to
-## `shock/cap` +60 %; its speed only up to `shock/speed_cap` +5 % (about 6.9 m/s,
-## slower than the hero's 7). The growth is seen: redder (a red overlay on its
-## model, red is the enemy's) and bigger (up to `shock/size_cap` x1.25, task 28:
-## its look only, its body and radius as they were); the line «ПЛАН N %» over
-## an elite one only. Killed early is cheaper.
-## Its look: its own model (ShockLook, task 28), the pack a pure yellow.
+## The shock-worker (стахановец, §8т.3, §8т.7): a melee creep whose damage and attack tempo grow every
+## shock/step_sec of its life (§8яв.3а: the recovery shortens, never the windup), its speed only to speed_cap,
+## slower than the hero. Seen redder and bigger (look only); «ПЛАН N %» over an elite. Killed early is cheaper.
 class_name Shock
 extends Creep
 
@@ -32,8 +24,7 @@ const RED_MAX := 0.45
 
 ## Seconds of its life so far (its growth's clock).
 var lived: float = 0.0
-## §8яц.3 (task 59, the foreman's «Норма»): this one's own step of growth (s);
-## 0 or less - `shock/step_sec`'s.
+## §8яц.3 (the foreman's «Норма»): this one's own growth step (s); 0 or less - shock/step_sec's.
 var step_sec: float = -1.0
 var _overlay: StandardMaterial3D
 var _plan: Label3D
@@ -101,8 +92,7 @@ func tune(key: StringName) -> float:
 		&"shock/damage":
 			value *= 1.0 + grown
 		&"creep/recovery":
-			# §8яв.3а (the critic): the tempo is the recovery's - the windup never
-			# shorter than creep/windup (§7's floor).
+			# §8яв.3а: the tempo is the recovery's - the windup never shorter than creep/windup (§7's floor).
 			value /= 1.0 + grown
 		&"creep/speed":
 			value *= 1.0 + minf(grown, Tuning.f(&"shock/speed_cap", TUNING_OWN[&"shock/speed_cap"]))
@@ -132,13 +122,13 @@ func _show_growth() -> void:
 	if is_equal_approx(grown, _shown_growth):
 		return
 	_shown_growth = grown
-	# Task 47.7 (No. 19): the plan's counter ticks up.
+	# The plan's counter ticks up.
 	Events.sfx.emit(&"shock_plan", global_position)
 	var share := growth_share()
 	_overlay.albedo_color = Color(Palette.DANGER, RED_MAX * share)
 	if visual != null:
 		for node in visual.find_children("*", "GeometryInstance3D", true, false):
-			# Task 30.2: not over its see-through copies (they drew its body red again).
+			# Not over its see-through copies: they would draw its body red again.
 			if not SeeThrough.is_copy(node):
 				(node as GeometryInstance3D).material_overlay = _overlay if share > 0.0 else null
 		var size := 1.0 + Tuning.f(&"shock/size_cap", TUNING_OWN[&"shock/size_cap"]) * share

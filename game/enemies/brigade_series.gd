@@ -1,18 +1,7 @@
-## Task 78.6 (docs/tasks/78_difficulty_length.md; design.md §8у.16; the author on build task-77: «у бригады нужно
-## будет вероятнее всего переработать следующее - не взяли в кольцо или игрок ускользнул - перестраиваемся / сейчас
-## выскользнул из кольца и бьешь а потом еще перегрев и опять бьешь»; «у бригады перегрев после каждой атаки и
-## опять таки не хватает комбинаций когда атаки в тебя летят по очереди а тебе нужно только защищаться»): the
-## Brigade's series between its overheats (their count - its child Overheat).
-## - Between two formations only the gather's short break (t2boss/break_sec 0.3, nothing more taken); in it the
-##   chain's two ends throw a billet each at the hero (gather_throws) - its attacks one after another.
-## - Regroup: its ring runs and the hero is out of its five (not caught, or slipped out) - at once a new formation
-##   on him, no break: the ring again in phase 1, the scissors where he is from phase 2 («Кольцо → Ножницы»);
-##   t2boss/regroup times a series, not counted in it.
-## - Combos in the series (t2boss/combo_share of the formations that may start one, by the run's seed): the line
-##   with the foreman's billets (one each t2boss/combo_throw_gap at the hero); the pendulum, then the line at once;
-##   the star, then the ring at once. Each formation of a combo counts in the series.
-## - A formation torn by two stunned: a short window t2boss/torn_sec, then the series goes on.
-## The Brigade's child "Series"; the Brigade asks it as a formation is drawn, runs (the ring), ends.
+## The Brigade's series between overheats (§8у.16; their count is the child Overheat). Between formations only the
+## gather's short break, the chain's ends throwing a billet each (gather_throws); the hero out of its ring - a new
+## formation on him at once (regroup); combos by the run's seed; a torn formation - a short t2boss/torn_sec window.
+## The Brigade's child "Series", asked as a formation is drawn, runs (the ring) and ends.
 extends Node
 
 const THROWS := preload("res://enemies/brigade_throws.gd")

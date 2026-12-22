@@ -1,12 +1,6 @@
-## Task 59.8 (the author on build task-58: «они бросают гранату и горит огонь»): the
-## fire a Brigade's bottle leaves where it breaks (BrigadeBillet) - the shooter's
-## FirePuddle, its look, its time and its burn on its knobs (shooter/puddle_sec,
-## shooter/puddle_tick, shooter/puddle_damage) - burning the hero alone: the
-## Brigade's five walk their formation through it, and its bar (every hit on a
-## worker) is not to be burnt down by its own fire.
-## Task 79.4 (the author on task-78: «у бригады чуть уменьшить действие огненных пятен
-## после заготовки»): its time its own, t2boss/fire_sec (was the shooter's 5 s); its
-## circle the billet's, t2boss/throw_radius.
+## The fire a Brigade's bottle leaves where it breaks (BrigadeBillet): the shooter's FirePuddle burning the hero
+## alone, so the five walk their formation through it and its bar is not burnt down by its own fire. Its time is
+## t2boss/fire_sec, its circle the billet's (t2boss/throw_radius).
 extends FirePuddle
 
 const TUNING: Dictionary[StringName, float] = {

@@ -1,12 +1,6 @@
-## Rules §8у.15 (task 68.5, the author 16 Dec: «возьми маятник и ножницы и добавь обе, а там посмотрим»): the
-## Brigade's «Ножницы». Two pairs stand crosswise over the hero, the foreman in the cross's middle (the hero's
-## spot, off the walls and the things as the ring's); each pair's blade is its two taut pieces from the foreman
-## (t2boss/scissors_arm long). The blades shut: the angle between them closes from t2boss/scissors_from 90° to
-## t2boss/scissors_to 10° in t2boss/scissors_close seconds (÷ the Brigade's pace), slow first and fast at the
-## end; each blade turns half of it. Two opposite quarters are swept (but the thin wedge left between the shut
-## blades); the other two the blades leave - the triangles to stand in. Each time at a new turn to the hall
-## (TURN_APART from the last at least). Its telegraph while it gathers: where the blades will go - each piece's
-## arc at its end and the line it stops on.
+## The Brigade's «Ножницы» (§8у.15): two pairs crosswise over the hero, the foreman in the middle, each blade two
+## taut pieces t2boss/scissors_arm long. The blades shut from t2boss/scissors_from to t2boss/scissors_to over
+## t2boss/scissors_close (÷ pace), slow then fast, sweeping two opposite quarters; the other two are safe.
 extends "res://enemies/brigade_form.gd"
 
 const TUNING: Dictionary[StringName, float] = {

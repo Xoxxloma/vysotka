@@ -1,11 +1,6 @@
-## Rules §8яц.2 (task 59, the lead on the hall's corners: the star's spokes at a
-## hero in a corner drawn in by its things to 0.4-0.6 m, the foreman 1.3-1.6 m off
-## him, unbitten): while the star runs, the foreman shoves a hero nearer him than
-## t2boss/star_push_from straight away from him - a push as the chain's knockback
-## (t2boss/chain_knockback), no damage, once in PUSH_SEC at most. The workers and
-## the star's middle stay where they are. The lead (the corners): a wall or a thing
-## on that way nearer than REACH - along it instead, to the side with more free
-## floor (its tangent from where the way hits it). The Brigade's child "StarPush".
+## §8яц.2: while the star runs, the foreman shoves a hero nearer him than t2boss/star_push_from straight away -
+## the chain's knockback (t2boss/chain_knockback), no damage, once in PUSH_SEC at most; a wall or thing nearer
+## than REACH on that way turns it along, to the freer side. The Brigade's child "StarPush".
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {

@@ -1,36 +1,15 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## welder (сварщик) - tier 2's far one, in the shooter's place. The shooter's
-## ways on its own numbers (its shooter/* keys read as welder/*): it keeps
-## `welder/keep_min` 4 - `welder/keep_max` 6.5 m from the hero, backs off nearer
-## than `welder/flee` 3 m, steps out to see him, hides between beams; one beam
-## of the room at a time (the shot token). Its attack: a red line `welder/warn`
-## 0.6 s along its aim, then the welding beam `welder/beam_sec` 2 s - its aim
-## turning at the hero no faster than `welder/turn` 45° a second (a step aside
-## or a dash gets out), `welder/reach` 7 m long or to the first cover (a wall, a
-## column, a machine, a crate: the world's bodies); the hero within
-## `welder/width` 0.6 m of its axis takes `welder/damage` 16 a second (ticks of
-## BEAM_TICK; task 51, the author on build task-50: «очень много сносят» - 20 before). It runs through enemies and hurts none of them. A blow of the
-## hero's that reaches it - fists, the strong strike, a throw, a drum's shot -
-## breaks the line or the beam: it stands `welder/recover` 1 s. The first beam
-## `welder/first` 2 s after it comes, then `welder/cooldown` 3 s between them.
-## Health `welder/hp` - the shooter's 40 (tier 2 scales it). Rules §8ял.2 (the
-## author after task 30: «дальник с горелкой вообще непонятно что стреляет»;
-## his answer «луч, но читаемый») - its look: the warning a thick (WARN_WIDTH)
-## pulsing red line from the torch along its aim; the beam a thick white-blue
-## core (§8як.14's torch, CORE_COLOR) in an amber halo (orange, not the allies'
-## gold), sparks at the torch and at its end; the hero in it sparks (HitSparks)
-## and sizzles (Events.welder_burned); the floor under its end scorched -
-## dark, gone in `welder/scorch_sec` 2 s, no harm. `welder/cooldown` 2 s
-## between beams (§8ял.2, was 3). Task 28, §5: its look its own model (WelderLook:
-## the mask, the torch at TorchTip burning white-blue, the tanks light steel with
-## red caps; its body a capsule of radius 0.35), the beam drawn from the
-## torch's nozzle; without the model (the capsules asked for, a clone without
-## LFS) the old primitives - a mask, two tanks, a torch - on the capsule.
+## The welder (сварщик, §8яв.1, §8яв.3а): tier 2's far one in the shooter's place, on the shooter's ways with its
+## own keys. Its attack: a red warning line, then a welding beam turning at the hero no faster than welder/turn,
+## to welder/reach or the first cover; a hero's blow that reaches it breaks the line or beam.
 class_name Welder
 extends Shooter
+# §8ял.2, the beam must read: the warning a thick pulsing red line from the torch; the beam a thick white-blue core
+# (§8як.14's torch) in an amber halo (orange, not the allies' gold), sparks at both ends; the hero in it sparks and
+# sizzles; the floor under its end scorched for welder/scorch_sec, no harm. It runs through enemies, hurting none.
+# Its own model (WelderLook), the beam from the torch's nozzle; without it, primitives on the capsule.
 
 const ROLE := &"welder"
-## Task 47.7 (QA's list No. 59): its torch lit as it aims (the shooter's own are not its).
+## Its torch lit as it aims (the shooter's own sounds are not its).
 const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {State.AIM: &"welder_ignite"}
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"welder/hp": 40.0,
@@ -289,14 +268,12 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	super._on_hit_taken(hit)
 	if (state == State.AIM or state == State.BURST) and BREAKING.has(hit.kind):
 		beams_broken += 1
-		Events.sfx.emit(&"welder_cutout", global_position)  # Task 47.7, No. 62.
+		Events.sfx.emit(&"welder_cutout", global_position)
 		_enter(State.RELOAD)
 		_stand_left = tune(&"welder/recover")
 
 
-## Its line: red on the floor from its torch to the beam's end - §8ял.2 thick
-## (WARN_WIDTH) and pulsing (WARN_PULSE).
-## Task 47.7: its own sounds of its states.
+## Its own sounds of its states.
 func _state_sounds() -> Dictionary[State, StringName]:
 	return STATE_SOUNDS_OWN
 
@@ -306,7 +283,7 @@ func _draw_line() -> void:
 	telegraph.show_line(Flat.of(muzzle()), beam_end(), WARN_WIDTH, lerpf(WARN_ALPHA.x, WARN_ALPHA.y, pulse))
 
 
-## The warning line's width now (tests, QA).
+## The warning line's width now (tests).
 func warn_width() -> float:
 	return WARN_WIDTH
 
@@ -388,7 +365,7 @@ func _fade_scorches(delta: float) -> void:
 		(mark.material_override as StandardMaterial3D).albedo_color = colour
 
 
-## The scorch marks seen now (tests, QA).
+## The scorch marks seen now (tests).
 func scorches_seen() -> int:
 	var count := 0
 	for mark in _scorches:
@@ -448,7 +425,7 @@ func _spark_emitter(part_name: String, amount: int, lifetime: float) -> CPUParti
 
 
 func _show_beam(on: bool) -> void:
-	# Task 47.7 (No. 60): the arc's crackle while the beam stands.
+	# The arc's crackle while the beam stands.
 	Events.sfx_loop.emit(&"welder_beam_loop", self, on)
 	if _arc == null:
 		return
@@ -466,9 +443,8 @@ func _show_beam(on: bool) -> void:
 	var to := Vector3(end.x, from.y, end.z)
 	var length := maxf(from.distance_to(to), 0.05)
 	var along := (to - from) / length
-	# §8ял.2: the rods stretched along their own axis (scaled before they are
-	# turned - Basis.scaled() stretched them up in the world: from the camera a
-	# short slab, the author's «непонятно что стреляет»); the core flickers.
+	# §8ял.2: the rods stretched along their own axis, scaled before they are turned (Basis.scaled() would stretch
+	# them up in the world: a short slab from the camera); the core flickers.
 	var turned := Basis(Quaternion(Vector3.UP, along))
 	_arc.global_transform = Transform3D(turned * Basis.from_scale(Vector3(1.0, length, 1.0)), (from + to) * 0.5)
 	var thick := 1.0 + randf_range(-FLICKER, FLICKER)
