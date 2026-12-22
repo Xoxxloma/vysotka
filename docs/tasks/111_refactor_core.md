@@ -198,3 +198,4 @@
   - p_elem — 52641dac: два теста, игра ни при чём.
 
   В `docs/qa/acceptance.md` закрыть Q-44 и R-2 — следующему срезу QA.
+- 2.7, бот на 3 сидах — победы, 15/15/16 комнат. **В 4.4:** подпись `struck(charged, carried)` (всегда false) держат `run_log_profile.gd` (колонка лога), `soak_bot.gd`, 3 теста. Убрать вместе с полями захвата в логе и правкой `summarize_runs.py`, патч `.logs/game-developer/t111_2_7/struck.patch` — основа.
