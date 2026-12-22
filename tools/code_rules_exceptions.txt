@@ -4,22 +4,20 @@
 
 file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines of code
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
-file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1212; 1212 lines of code
+file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1208; 1212 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
 file | game/tests/qa/test_qa_shelter16.gd | game-qa-setup | 2027-01-31 | max 1021; 1021 lines of code
-file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | 2027-01-31 | max 908; 908 lines of code
+file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | 2027-01-31 | max 900; 908 lines of code
 file | game/tests/soak/soak_bot.gd | game-developer | 2027-01-31 | max 1085; 1085 lines of code
 file | game/tests/test_boss.gd | game-developer | 2027-01-31 | max 806; 806 lines of code
-file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1139; 1139 lines of code
+file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1137; 1139 lines of code
 file | game/tests/test_waves.gd | game-developer | 2027-01-31 | max 788; 788 lines of code
-file | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 705; 705 lines of code
 func | game/art/enemy_portraits.gd::_render | game-developer-3 | 2027-01-31 | max 76; line 111, 76 lines of code
 func | game/art/fixer_look.gd::_dress_pack | game-developer-3 | 2027-01-31 | max 77; line 106, 77 lines of code
 func | game/art/flats_look.gd::_flat | game-developer-3 | 2027-01-31 | max 79; line 259, 79 lines of code
@@ -28,9 +26,6 @@ func | game/art/hologram.gd::_build_product | game-developer-3 | 2027-01-31 | ma
 func | game/art/light_poster.gd::_build | game-developer-3 | 2027-01-31 | max 73; line 137, 73 lines of code
 func | game/art/obstacle_look.gd::_mains | game-developer-3 | 2027-01-31 | max 64; line 457, 64 lines of code
 func | game/art/obstacle_look.gd::dress | game-developer-3 | 2027-01-31 | max 84; line 150, 84 lines of code
-func | game/art/place_look.gd::_ladle | game-developer-3 | 2027-01-31 | max 71; line 865, 71 lines of code
-func | game/art/place_look.gd::_windows | game-developer-3 | 2027-01-31 | max 81; line 543, 81 lines of code
-func | game/art/place_look.gd::dress | game-developer-3 | 2027-01-31 | max 80; line 102, 80 lines of code
 func | game/art/roof_look.gd::_parapet | game-developer-3 | 2027-01-31 | max 64; line 89, 64 lines of code
 func | game/art/room_look.gd::_dress | game-developer-3 | 2027-01-31 | max 64; line 256, 64 lines of code
 func | game/art/scaffold_look.gd::build | game-developer-3 | 2027-01-31 | max 70; line 95, 70 lines of code
@@ -62,12 +57,10 @@ func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-3
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
-func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 61; line 472, 61 lines of code
 func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 91; line 546, 91 lines of code
 func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 70; line 674, 70 lines of code
 func | game/run/run_log.gd::end_stats | game-developer | 2027-01-31 | max 69; line 1069, 69 lines of code
 func | game/story/before_the_job.gd::_build_van | game-developer-3 | 2027-01-31 | max 63; line 258, 63 lines of code
-func | game/story/comic_player.gd::_ready | game-developer-3 | 2027-01-31 | max 87; line 114, 87 lines of code
 func | game/tests/qa/qa_room_audit.gd::room | game-qa-setup | 2027-01-31 | max 70; line 71, 70 lines of code
 func | game/tests/qa/test_qa_again48.gd::test_a_neighbour_left_and_back_then_his_gift_once | game-qa-setup | 2027-01-31 | max 70; line 128, 70 lines of code
 func | game/tests/qa/test_qa_assemblies13.gd::test_each_variant_its_things_its_size_and_no_hazard | game-qa-setup | 2027-01-31 | max 81; line 197, 81 lines of code
@@ -76,7 +69,7 @@ func | game/tests/qa/test_qa_augments.gd::test_a_container_opens_three_cards_the
 func | game/tests/qa/test_qa_augments.gd::test_left_scrapped_and_the_elites_after_the_two | game-qa-setup | 2027-01-31 | max 97; line 299, 97 lines of code
 func | game/tests/qa/test_qa_bars25.gd::test_a_bar_over_each_enemy_by_its_type | game-qa-setup | 2027-01-31 | max 70; line 177, 70 lines of code
 func | game/tests/qa/test_qa_boss.gd::test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives | game-qa-setup | 2027-01-31 | max 65; line 393, 65 lines of code
-func | game/tests/qa/test_qa_boss_cleaner.gd::test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s | game-qa-setup | 2027-01-31 | max 79; line 161, 79 lines of code
+func | game/tests/qa/test_qa_boss_cleaner.gd::test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s | game-qa-setup | 2027-01-31 | max 78; line 161, 79 lines of code
 func | game/tests/qa/test_qa_boss_log.gd::test_the_record_of_the_fight_is_what_happened | game-qa-setup | 2027-01-31 | max 93; line 119, 93 lines of code
 func | game/tests/qa/test_qa_brigade31.gd::test_the_billets_fly_at_a_hero_kept_off | game-qa-setup | 2027-01-31 | max 109; line 255, 109 lines of code
 func | game/tests/qa/test_qa_brigade59.gd::test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit | game-qa-setup | 2027-01-31 | max 71; line 42, 71 lines of code
@@ -139,7 +132,6 @@ func | game/tests/qa/test_qa_scaffold27.gd::test_every_scaffold_by_section_7 | g
 func | game/tests/qa/test_qa_shelter16.gd::test_the_zones_dense_the_ways_kept | game-qa-setup | 2027-01-31 | max 67; line 485, 67 lines of code
 func | game/tests/qa/test_qa_sound11.gd::test_the_events_of_the_enemies_by_position | game-qa-setup | 2027-01-31 | max 68; line 433, 68 lines of code
 func | game/tests/qa/test_qa_sound11.gd::test_the_events_of_the_hero_and_the_drum | game-qa-setup | 2027-01-31 | max 81; line 292, 81 lines of code
-func | game/tests/qa/test_qa_sound11.gd::test_the_sound_files_by_13_1 | game-qa-setup | 2027-01-31 | max 77; line 191, 77 lines of code
 func | game/tests/qa/test_qa_specials10.gd::_walk_the_shares | game-qa-setup | 2027-01-31 | max 76; line 288, 76 lines of code
 func | game/tests/qa/test_qa_strike10.gd::test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it | game-qa-setup | 2027-01-31 | max 66; line 120, 66 lines of code
 func | game/tests/qa/test_qa_strike_split_a2.gd::test_f_fires_and_q_r_rmb_keep_their_own | game-qa-setup | 2027-01-31 | max 66; line 40, 66 lines of code
@@ -149,7 +141,7 @@ func | game/tests/qa/test_qa_swing12.gd::test_the_windup_is_the_swing_over_the_t
 func | game/tests/qa/test_qa_teacher17.gd::test_a_task_done_its_perk_from_the_next_run | game-qa-setup | 2027-01-31 | max 63; line 233, 63 lines of code
 func | game/tests/qa/test_qa_tier2_21.gd::test_a_death_on_tier_2_its_summary_and_record | game-qa-setup | 2027-01-31 | max 74; line 471, 74 lines of code
 func | game/tests/qa/test_qa_trio15.gd::test_E_stops_the_work_and_turns_them_to_the_hero | game-qa-setup | 2027-01-31 | max 77; line 887, 77 lines of code
-func | game/tests/qa/test_qa_trio15.gd::test_each_at_work_on_four_or_five_clips_never_twice_running | game-qa-setup | 2027-01-31 | max 83; line 527, 83 lines of code
+func | game/tests/qa/test_qa_trio15.gd::test_each_at_work_on_four_or_five_clips_never_twice_running | game-qa-setup | 2027-01-31 | max 75; line 527, 83 lines of code
 func | game/tests/qa/test_qa_trio15.gd::test_the_buys_in_talking_to_the_engineer_and_the_doctor | game-qa-setup | 2027-01-31 | max 81; line 1078, 81 lines of code
 func | game/tests/qa/test_qa_trio15.gd::test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench | game-qa-setup | 2027-01-31 | max 87; line 786, 87 lines of code
 func | game/tests/qa/test_qa_trio15.gd::test_the_three_in_the_basement_at_their_places | game-qa-setup | 2027-01-31 | max 68; line 447, 68 lines of code
@@ -184,19 +176,9 @@ func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | g
 func | game/tests/test_roulette31.gd::test_in_its_room | game-developer | 2027-01-31 | max 64; line 192, 64 lines of code
 func | game/tests/test_run_log.gd::test_kills_and_damage_by_source | game-developer | 2027-01-31 | max 63; line 303, 63 lines of code
 func | game/tests/test_run_log.gd::test_run_events | game-developer | 2027-01-31 | max 82; line 515, 82 lines of code
-func | game/tests/test_sound.gd::test_the_events_of_13_8 | game-developer | 2027-01-31 | max 74; line 156, 74 lines of code
+func | game/tests/test_sound.gd::test_the_events_of_13_8 | game-developer | 2027-01-31 | max 68; line 156, 74 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_a_tier | game-developer | 2027-01-31 | max 130; line 194, 130 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_the_boss_fight | game-developer | 2027-01-31 | max 63; line 430, 63 lines of code
 func | game/tests/test_trophies101.gd::test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot | game-developer | 2027-01-31 | max 64; line 302, 64 lines of code
-func | game/ui/card_choice_screen.gd::card_view | game-developer-3 | 2027-01-31 | max 67; line 447, 67 lines of code
-func | game/ui/debug_hud.gd::_build_ui | game-developer-3 | 2027-01-31 | max 170; line 630, 170 lines of code
-func | game/ui/install_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 85; line 338, 85 lines of code
-func | game/ui/main_menu.gd::_build_ui | game-developer-3 | 2027-01-31 | max 79; line 289, 79 lines of code
-func | game/ui/pause_build_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 64; line 706, 64 lines of code
-func | game/ui/pause_build_screen.gd::_show_detail | game-developer-3 | 2027-01-31 | max 69; line 611, 69 lines of code
-func | game/ui/pause_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 66; line 90, 66 lines of code
-func | game/ui/run_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 71; line 102, 71 lines of code
-func | game/ui/settings_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 77; line 387, 77 lines of code
-func | game/ui/talk_panel.gd::_build | game-developer-3 | 2027-01-31 | max 63; line 319, 63 lines of code
 knob-by-name | game/run/house_stage.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 87
 knob-by-name | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 1; 1 places, first line 343
