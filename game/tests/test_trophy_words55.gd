@@ -1,12 +1,6 @@
-## Task 55, the final pass (the scriptwriter's lines, 14 Dec; task 67.4 rewrote them by
-## the rules of page 65.15: what it does first, a thought a sentence) with task 56 (§8яф.14:
-## the critic's lines of the five but «Код вахты», «Термоконтур»'s with the author's
-## crit chance and his divided puddle, «Перекур»'s with his «только в бою»; §8яф.18:
-## the two fourth ones, the critic's lines): the trophies' cards say
-## their lines word for word, and docs/catalog.md says the same (its tables' way: the
-## first letter small, no last full stop; §8яф.22, task 101: the Kadrovik's four); the numbers in a line are its knobs'
-## defaults (§8яф.7: a knob moved - the line and the catalog with it); per cents glued
-## to their numbers (task 67.4).
+## Rules §8яф.7, §8яф.14, §8яф.18, §8яф.22: the trophies' cards say their lines word for word and docs/catalog.md
+## the same (first letter small, no last full stop); the numbers in a line are its knobs' defaults; per cents
+## glued to their numbers.
 extends TestCase
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 ## docs/catalog.md's trophies.
@@ -21,7 +15,7 @@ const LINES: Dictionary[StringName, String] = {
 	&"counter_plan": "Убийство выстрелом — +10% плана. На 100% выстрел бьёт вдвое, без перезарядки, и тратит 100%. Излишек копится.",
 	&"smoke_break": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою.",
 	&"hot_shop": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м.",
-	# §8яф.22 (task 101): the Kadrovik's four - the critic's drafts.
+	# §8яф.22: the Kadrovik's four.
 	&"flourish": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с.",
 	&"rubber_stamp": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с.",
 	&"penalty": "Каждое третье попадание выстрела по одному врагу бьёт вдвое.",
@@ -100,7 +94,7 @@ func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
 	return true
 
 
-## Task 67.4 (the scriptwriter, the rules of page 65.15): the cards write a per cent
+## The cards write a per cent
 ## glued to its number («+30%»), as the upgrades' posters do - the trophies too.
 func test_per_cents_glued() -> bool:
 	var spaced := RegEx.create_from_string("\\d %")
@@ -110,7 +104,7 @@ func test_per_cents_glued() -> bool:
 	return true
 
 
-## «Встречный план»'s line says «убийство выстрелом» (§8яф.13; task 67.4): the plan
+## «Встречный план»'s line says «убийство выстрелом» (§8яф.13): the plan
 ## grows by the death of an enemy a module's blow killed and by nothing else - a hit,
 ## a stun, one killed by the fists add nothing.
 func test_the_plan_counts_enemies_a_shot_killed_and_nothing_else() -> bool:

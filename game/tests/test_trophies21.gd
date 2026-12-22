@@ -1,18 +1,6 @@
-## Rules §8щ (task 21, idea 11) as §8яф (task 55) and §8яф.12-17 (task 56) left
-## them: the bosses' trophies. The twelve by the catalog (§8яф.22, task 101: the Kadrovik's four) (a boss's four by the tier,
-## §8яф.18: one a style's branch; all passive; never an elite's offer; a gear in
-## cold white on the cards); a boss down and the run going on - its container
-## «ТРОФЕЙ» where it fell, the door saying «Трофей не взят» once, E - its four (the
-## author: «все четыре»), the one taken into its boss's slot of the drum with no
-## chamber chosen (one a boss); none at the run's last boss.
-## «Перекур» (a quarter of a hit back once nobody is within 4 m inside 4 s),
-## «Встречный план» (10 an enemy a shot or a resident killed, no top; a shot at 100
-## and over - no cooldown, twice as strong, 100 off the plan), «Термоконтур» (a crit:
-## a puddle under the enemy), «Сцепка» (a dash through enemies couples them, a blow
-## on one shared), «Код вахты» (a shot calls a resident for 5 s, they add up). What
-## they inherit of the hero's build, the numbers and the record: test_trophies55.gd;
-## the fourth ones («Рассинхрон», «Горячий цех») and the divided puddle:
-## test_trophies56.gd; the slots: test_trophy_slots55.gd.
+## Rules §8щ, §8яф, §8яф.12-17, §8яф.18, §8яф.22: the bosses' trophies by the catalog - all passive, never in an
+## elite's offer, a cold-white gear; a boss down and the run going on - its container «ТРОФЕЙ», its four on E,
+## the one taken into the boss's slot; «Перекур», «Встречный план», «Термоконтур», «Сцепка», «Код вахты».
 extends TestCase
 
 const SOURCE := &"test_trophies21"
@@ -69,7 +57,7 @@ func test_the_twelve_by_the_catalog() -> bool:
 	check_eq(ModuleDb.trophy_ids(&"brigade"), [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"] as Array[StringName], "§8яф.18 the Brigade's four")
 	check_eq(ModuleDb.trophy_slot(&"desync"), 0, "§8яф.18 the Trio's fourth: her slot, the first")
 	check_eq(ModuleDb.trophy_slot(&"hot_shop"), 1, "§8яф.18 the Brigade's fourth: its slot, the second")
-	# §8яф.22 (task 101): the Kadrovik's four, tier 3's - the third slot.
+	# §8яф.22: the Kadrovik's four, tier 3's - the third slot.
 	check_eq(ModuleDb.trophy_ids(&"kadrovik"), [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"] as Array[StringName], "§8яф.22 the Kadrovik's four")
 	for id in ModuleDb.trophy_ids(&"kadrovik"):
 		check_eq(ModuleDb.trophy_slot(id), 2, "§8яф.22 %s: his slot, the third" % id)
@@ -228,8 +216,7 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	var title := trophy.find_child("Title", true, false) as Label3D
 	check(title != null and title.text == "ТРОФЕЙ", "«ТРОФЕЙ» over it")
 	var glow := trophy.find_child("Glow", true, false) as OmniLight3D
-	# Task 35.8 (the author's file, the lead: amber under the ration and the case; its
-	# cards keep §8щ.4's cold white): its case's light amber.
+	# Its case's light amber (its cards keep §8щ.4's cold white).
 	check(glow != null and glow.light_color == FindLook.AMBER, "35.8 its case's light amber")
 	var door := _open_door()
 	check(door != null, "control: the door to the stairs open")
@@ -424,7 +411,7 @@ func test_smoke_break_a_quarter_of_a_hit_back_once_he_is_alone() -> bool:
 	creep.global_position = Vector3(8.0, 0.0, 0.0)
 	_trophies.advance(0.1)
 	check_near(health.hp, 17.0, "a door: the last room's hit is owed for no longer")
-	# The author, 14 Dec: in a fight only.
+	# In a fight only.
 	health.apply_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	_controller.combat_active = false
 	_trophies.advance(1.0)
@@ -576,7 +563,7 @@ func test_thermo_loop_a_crit_boils_the_enemies_not_the_hero() -> bool:
 		creep.hurtbox.take_hit(plain)
 	check(tree.get_nodes_in_group(WaterPuddle.GROUP).is_empty(), "§8яф.13 four hits and no crit: no water (the fourth hit's puddle is no more)")
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	var crit := PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0)
 	Crit.apply(crit, creep.hurtbox)
 	creep.hurtbox.take_hit(crit)
@@ -683,7 +670,7 @@ func test_watch_code_a_shot_calls_a_resident_and_they_add_up() -> bool:
 	return true
 
 
-## The lead (И11's frames): a trophy's name inside its gear's inner ring - a
+## A trophy's name inside its gear's inner ring - a
 ## long word's letters smaller, no word wider than the ring.
 func test_a_trophy_s_name_fits_its_gear() -> bool:
 	for title: String in ["«Термоконтур»", "«Таран-привод»", "«Встречный план»"]:

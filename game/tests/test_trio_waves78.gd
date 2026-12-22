@@ -1,11 +1,6 @@
-## Task 78.7 (rules §7а.13; the author on the Kadrovik's waves: «волнами атак», «1
-## одинарная две двойные 1 одинарная 3 двойные - пауза»; on counts: «делай везде какой
-## то ренж например 3-4-5 минимум но n*2 макс»): the Triple-Faced strikes in waves.
-## No window between a wave's steps (combo_gap at most from one's last blow to the
-## next's windup); one window at its end, `boss/combo_window` 3 s; a wave's steps from
-## `boss/wave_min_<phase>` to `boss/wave_max_<phase>`, drawn by the seed, not the same on
-## every seed; never two singles running; each face's doubles - a blow of her body and a
-## throw at once - in her waves, and each double's throw comes with its blow.
+## Rules §7а.13: the Triple-Faced strikes in waves - no window between a wave's steps (combo_gap at most),
+## one `boss/combo_window` at its end; a wave's steps from `boss/wave_min_<phase>` to `boss/wave_max_<phase>`
+## by the seed, never two singles running; each face's doubles (a blow and a throw at once) in her waves.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

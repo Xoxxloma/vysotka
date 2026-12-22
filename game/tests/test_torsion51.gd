@@ -1,21 +1,6 @@
-## Rules §8яс.11а (task 51, point 9; the author: «еще довесок и конденсатор имеют
-## очень схожие механики ты не находишь?»; the lead's decision over the critic's
-## patch: «Молот»'s ring is counted from the blow without the gain): «Торсион» in
-## «Довесок»'s place - «чем дольше без сильного удара, тем он тяжелее: за 4 с — до
-## +100% урона».
-##   The count: the time since his last strong strike that came out (§8ящ, task 65:
-##     in the loop the solo blow, 30, charged drum or not; its pause 1 s); the blow's damage in the arc grows evenly from 0 to
-##     `strike/torsion` in `strike/torsion_sec` 4 s and stands; the blow spends it
-##     whole; whole as he comes into a room.
-##   None spent by: F's shot (a throw, «Синтез»; «Стриж»), Q's shot, a windup
-##     broken off or cancelled by his dash.
-##   «Молот»'s ring: its share of the blow without the gain. The push as ever.
-##   The power and the levels (task 67, the critic's table): +60 % at level 1 (the
-##     power 1.5), +100 % at 2, +120 % at 3 over 3 s (the rarity gone).
-##   The sign: a blow with half the gain and over - its arc held twice as long, a
-##     crit's hit-stop when it lands; the hero's teal.
-##   The record: the room's strike.torsion_blows and strike.torsion_sum.
-##   «Довесок» is gone with its knobs: no second uncharged strike in the pause.
+## Rules §8яс.11а: «Торсион» - the longer since the last strong strike (§8ящ: the loop's solo blow), the more
+## damage in its arc, up to `strike/torsion` in `strike/torsion_sec`, spent whole by the blow and on a room's
+## entry; shots, a broken windup and «Молот»'s ring take no gain. Its levels, its sign and its record.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -326,7 +311,7 @@ func test_the_push_is_not_the_gain_s() -> bool:
 	return true
 
 
-## Task 67: its levels (the rarity gone) - +60 / +100 / +120 %, the seconds 4 / 4 / 3.
+## Its levels - +60 / +100 / +120 %, the seconds 4 / 4 / 3.
 func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
@@ -413,7 +398,7 @@ func _room_of(log: RunLog) -> Dictionary:
 	return rooms[rooms.size() - 1] if not rooms.is_empty() else {}
 
 
-## Task 81.3 (design «Общие механики»): on a stunned one the strong strike ×1.5 at level 1
+## On a stunned one (design «Общие механики») the strong strike ×1.5 at level 1
 ## (×1.75 at 2, ×2 at 3), the gain or none; a calm one as ever; without the card - as ever.
 func test_on_a_stunned_one() -> bool:
 	await _stage()

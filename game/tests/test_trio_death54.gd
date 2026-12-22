@@ -1,21 +1,10 @@
-## Task 54 (docs/tasks/54_trio_death.md; the author, 14 Dec 2026: «сейчас трехликая убегает -
-## давай сделаем что она просто умирает на месте, добавим ей анимацию смерти и все»; rules
-## §7а.9). In the real game (main.tscn, her room by run/start_at_boss):
-## - her last blow: she stays where she stood (to task 53 she was dragged to the room's chute -
-##   every check of her place here is red on that code), nothing of hers hurts the hero from
-##   then on (her boiling water under him dried, her blow in its windup never lands), her body's
-##   shape off;
-## - down: she is no live enemy of the room, her figure lies in the room as her body - on the
-##   floor, with no body or area of physics in it - till the room goes; behind her a wall, she
-##   falls another way, her head in the room;
-## - her trophy by her body, not in it; the door open, the tier won, as before;
-## - the next room and the next run have no body of hers.
-## Read by the code's names: Boss (is_falling, perform, tune), boss_death.gd's BODY_GROUP,
-## RunDirector.trophy_pickup(), Door.is_open().
+## Rules §7а.9: the Trio dies where she stands, in the real game - nothing of hers hurts the hero after the
+## last blow, her body lies on the floor with no physics until the room goes (away from a wall), her trophy
+## by her body, the door open; the next room and run have no body of hers.
 extends "res://tests/qa/qa_base.gd"
 
 const DEATH := preload("res://enemies/boss_death.gd")
-## «Не больше чем на шаг» (the lead's task): her place at her fall off the one she stood on.
+## «Не больше чем на шаг»: her place at her fall off the one she stood on.
 const A_STEP := 0.5
 ## Her lying figure: its head no higher than this over the floor (standing: 2.5 m).
 const LYING_HEAD := 1.0
@@ -180,7 +169,7 @@ func test_her_body_lies_in_the_room_no_enemy_and_no_obstacle() -> bool:
 	await game_seconds(1.2)
 	release_all()
 	check(player.global_position.x > across.x + 1.0, "task 54 he walks across her body: from x %.1f to %.1f" % [across.x - 2.5, player.global_position.x])
-	# As before: the tier won, her trophy, the door.
+	# The tier won, her trophy, the door.
 	check_eq(director.state, RunDirector.State.CLEARED, "§8с.1 the run goes on")
 	var trophy: AugmentPickup = director.trophy_pickup()
 	check(trophy != null, "§8щ.1 her trophy lies")
@@ -283,8 +272,7 @@ func _hips_way(look: BossLook, clip: Animation) -> float:
 
 ## Her soles stay where she stood, her body falls back from them - whoever was made before her.
 ## A healer's look pins the hips of the clip the cache holds (her death is borrowed from the
-## healer's file): read from the cache, her soles slid and her lying body was dragged back in a
-## run, but not in her room alone (the probe's frames, .logs/game-developer-3/t54/d54).
+## healer's file): read from the cache, her soles slid and her body was dragged back.
 func test_her_death_s_clip_is_the_same_after_a_healer_was_made() -> bool:
 	var boss := await _start(54007)
 	if boss == null or boss.look == null:

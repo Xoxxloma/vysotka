@@ -1,19 +1,6 @@
-## Rules §8яф.7-8, §8яф.11 (task 55) with §8яф.12-17 (task 56; the author: «перки
-## которые мы получаем с боссов должны коррелировать с нашими перками», «сделать все
-## перки боссов пассивными»; of the five but «Код вахты»: «будто бы они вообще никакой
-## связи с нашими ветками прокачек не имеют»): what the six trophies do from their
-## slots, each by an action a branch pays for, with no timer and no cap of its own -
-## «Таран-привод» (every strong strike a sweep: those the strike's own arc takes the
-## blow whole, the far ones half of it and its whole push; its floor wet), «Термоконтур»
-## (a crit leaves a puddle under the one it hit burning 30 % of that blow among those
-## in it; no crit, no puddle; +5 % to the crit's chance while in its slot - the
-## author's word; the puddle's division: test_trophies56), «Код вахты»
-## (one resident a shot, they add up; a resident's blow inherits the fists', his crit,
-## the modules' damage, the shot's strength - x2 at most), «Сцепка» (a dash through an
-## enemy couples it 4 s; a quarter of a blow on a coupled one divided among the
-## others), «Перекур» (a quarter of a hit back once, inside 4 s, nobody stands within
-## 4 m - in a fight only: the author's word), and the room's record of them. «Встречный
-## план»: test_trophies21, test_trophy_words55.
+## Rules §8яф.7-8, §8яф.11, §8яф.12-17: what the trophies do from their slots, each by an action a branch pays
+## for, no timer or cap of their own - «Таран-привод», «Термоконтур», «Код вахты», «Сцепка», «Перекур» (in a
+## fight only) - and the room's record of them. «Встречный план»: test_trophies21, test_trophy_words55.
 extends TestCase
 
 const SOURCE := &"test_trophies55"
@@ -142,7 +129,7 @@ static func _off_aim(metres: float, degrees: float) -> Vector3:
 
 func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_push() -> bool:
 	_stage([&"ram_drive"])
-	# §8ящ.3 (task 65): the loop's strike is the solo blow, 30, the drum asked or not.
+	# §8ящ.3: the loop's strike is the solo blow, 30, the drum asked or not.
 	_controller.combat_active = false
 	check_near(Tuning.default_of(&"trophy/ram/far"), 0.5, "the rule: `trophy/ram/far` 0.5")
 	var near := _still(_creep(Vector3(0.0, 0.0, -1.8)))
@@ -225,7 +212,7 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	check(took.size() == 1 and absf(took[0] - 15.0 * scale) < 0.01, "§8яф.8 «Карепин» makes the sweep stronger: %s, wanted %.2f" % [took, 15.0 * scale])
 	# His crit: the sweep is his strong strike.
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	_forget()
 	await seconds(1.3)
 	await _strike_now()
@@ -293,7 +280,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	check(_puddles().is_empty(), "§8яф.17 a blow that is no crit: no puddle")
 	# A crit: the puddle under the one it hit.
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	_forget()
 	var crit := _punch(struck)
 	check(crit.crit and absf(crit.amount - 20.0) < 0.001, "control: a crit of 20")
@@ -331,7 +318,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 func test_thermo_loop_the_puddle_is_of_the_blow_itself_once() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	# Everything the hero deals x2 (the psychosis's): in the blow already, not laid on the puddle again.
 	_knob(&"player/damage_scale", 2.0)
 	var struck := _still(_creep(Vector3(3.0, 0.0, 0.0)))
@@ -440,7 +427,7 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	_knob(&"fists/damage_scale", 2.0)
 	_knob(&"module/damage_scale", 2.0)
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	check_near(Tuning.default_of(&"trophy/watch_code/most"), 2.0, "the rule (the lead, the author's words of 14 Dec): the cap x2")
 	check_near(await _first_blow(creep), 10.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 5 -> 10", 0.01)
 	check_near(Trophies.resident_scale(1.5, 1.0), 2.0, "a reflashed shot on top: still x2")
@@ -454,9 +441,8 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	return true
 
 
-## The author, 14 Dec: «стрелок будет спавнить союзников … чуть ли не каждую секунду» - six
-## standing at once: none of them a body anybody runs into, their blows on one enemy in one
-## frame all counted, their tick a small share of a frame (engineering.md §7.3).
+## «Код вахты» may stand six residents at once: none of them a body anybody runs into, their blows on one
+## enemy in one frame all counted, their tick a small share of a frame (engineering §11).
 func test_watch_code_six_at_once_hinder_nobody_and_cost_no_frame() -> bool:
 	_stage([&"watch_code"])
 	var creep := _creep(Vector3(-2.0, 0.0, 0.0))
@@ -686,7 +672,7 @@ func test_smoke_break_each_hit_its_own_time_and_the_armour_s_part_aside() -> boo
 	return true
 
 
-## The author, 14 Dec: «хил нужно учитывать только в бою, как только бой закончился хил не работает».
+## «Перекур» heals in a fight only: once the fight is over, nothing comes back.
 func test_smoke_break_in_a_fight_only_the_last_enemy_s_death_gives_nothing_back() -> bool:
 	_stage([&"smoke_break"])
 	var health := _player.get_node(^"Health") as Health
@@ -734,7 +720,7 @@ func test_smoke_break_in_a_fight_only_the_last_enemy_s_death_gives_nothing_back(
 func test_the_room_s_record_tells_the_trophies_apart() -> bool:
 	_stage([&"thermo_loop", &"smoke_break"])
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)
 	metrics.begin_run()

@@ -1,20 +1,6 @@
-## Task 58 (task 56's tail; the author after build task-55: «цепи которая связывает
-## врагов не видно вообще», of the rule «по механике ок»): how the trophies are seen.
-## - «Сцепка» (§8яф.14: links of steel with a cold white sheen between the coupled, a
-##   flare on each a share landed on): a link between each two coupled ones, a cuff of
-##   links on the floor round every coupled one - one alone too - showing its time
-##   left; a share flares the ones that took it, not the one struck; steel, white and
-##   a dark ink only (no red, teal or violet); the materials kept for the game.
-## - «Горячий цех» (§8яф.18: the hero's billet, no red circle): white-hot, not the
-##   Brigade's orange, nowhere red; a thin cold white ring of its blow's 2 m where it
-##   lands; sparks trailing it in flight, none once it lies.
-## - «Перекур» (§8яф.14: the owed share a pale stretch on the health bar): the stretch
-##   past his health as long as what is owed, gone when paid or lost; given back,
-##   the stretch it filled flares.
-## - The sounds from those there are (no new files): the billet's throw, the glitch
-##   of «Рассинхрон».
-## - Engineering §7: the chain's and the billet's materials drawn once under the
-##   floor by the room's build (warm()), the same ones the fight then wears.
+## How the trophies are seen (§8яф.13, §8яф.14, §8яф.18): «Сцепка»'s steel chain and cuffs with their time left,
+## «Горячий цех»'s white-hot billet and its cold ring, «Перекур»'s owed stretch on the health bar; no signal
+## colours; sounds from the existing files; materials warmed once by the room's build (engineering §11).
 extends TestCase
 
 const SOURCE := &"test_trophy_look58"
@@ -99,7 +85,7 @@ func _links() -> Array[Node]:
 
 
 ## No signal colour in `color`: not red (the enemies'), not teal (the hero's), not
-## violet (the glitch's) - grey, white, the dark, or a hue far from them.
+## violet - grey, white, the dark, or a hue far from them.
 func _no_signal(color: Color, what: String) -> void:
 	var grey := color.s < 0.2 or color.v < 0.15
 	var red := color.h < 0.06 or color.h > 0.94
@@ -146,7 +132,7 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 		var link := links[0] as MeshInstance3D
 		var middle := (Flat.of(first.global_position) + Flat.of(second.global_position)) * 0.5
 		check(Flat.distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
-		# The author on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30» (0.9 m, 0.42 m before).
+		# The chain sits low and small: about 0.65 m over the floor.
 		check(link.global_position.y > 0.55 and link.global_position.y < 0.75, "low, about 0.65 m: %.2f m" % link.global_position.y)
 		var wide := float((link.material_override as ShaderMaterial).get_shader_parameter(&"width"))
 		check(wide > 0.26 and wide < 0.34, "about 0.3 m across, a quarter and more under the 0.42 the author found too big: %.2f" % wide)
@@ -326,8 +312,7 @@ func test_warm_draws_the_chain_and_the_billet_once_under_the_floor() -> bool:
 
 ## «Таран-привод» (§8яф.13: the sweep's floor wet 5 s): a strong strike as often as it
 ## goes lays its sweeps one over another - the water must not darken to black where
-## they lie over each other (task 58, frames in a window: six at once read as a black
-## fan). A newer one round about the same spot takes over the look; the older still
+## they overlap. A newer one round about the same spot takes over the look; the older still
 ## wets its floor. One elsewhere keeps its own.
 func test_ram_drive_wet_floors_one_over_another_do_not_darken() -> bool:
 	var holder := Node3D.new()

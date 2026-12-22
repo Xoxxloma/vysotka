@@ -1,10 +1,6 @@
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «можно сделать 4 слота под 4 улучшения в целом»,
-## «нет конечно нельзя взять два трофея с одного босса»): the trophies' slots - four,
-## outside the chambers, one a boss of tiers 1-4 (tier 1's the first), nothing
-## replaced, empty in a new run; the two bosses the game has not yet - their slots
-## closed; what the widget reads of a slot (DrumController.trophy_slot) and the
-## signal of a change (Events.trophy_slots_changed).
+## Rules §8яф.2-6: the trophies' slots - four, outside the chambers, one a boss of tiers 1-4, nothing replaced,
+## empty in a new run, the slots of bosses not in the game closed; what the widget reads of a slot
+## (DrumController.trophy_slot) and the signal of a change (Events.trophy_slots_changed).
 extends TestCase
 
 const SOURCE := &"test_trophy_slots55"
@@ -128,7 +124,7 @@ func test_what_the_widget_reads_of_a_slot() -> bool:
 	check_eq(_controller.trophy_slot(0)["boss"], &"trio", "slot 1 the Trio's")
 	check_eq(_controller.trophy_slot(1)["boss"], &"brigade", "slot 2 the Brigade's")
 	check(not bool(_controller.trophy_slot(0)["locked"]) and not bool(_controller.trophy_slot(1)["locked"]), "the two bosses the game has: their slots open")
-	# §8яф.22 (task 101): the Kadrovik's trophies open the third.
+	# §8яф.22: the Kadrovik's trophies open the third.
 	check_eq(_controller.trophy_slot(2)["boss"], &"kadrovik", "slot 3 the Kadrovik's")
 	check(not bool(_controller.trophy_slot(2)["locked"]), "§8яф.22 the third slot open")
 	check(bool(_controller.trophy_slot(3)["locked"]), "§8яф.3 tier 4 has no boss yet: its slot closed")

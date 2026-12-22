@@ -1,12 +1,6 @@
-## Task 109 (the scriptwriter's t98 §1.4, approved by the author; the lead: as the Brigade's board
-## answers its fall with «ПЛАН СОРВАН»): the Trio's room's board answers her death. In the real
-## game (main.tscn, her room by run/start_at_boss):
-## - while she lives, her room's boards run her room's notices (LED_BOSS1_*), the death's line not
-##   among them;
-## - she down, every board of her room stands still on «ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН»,
-##   its light flashing, and keeps it - no «ПОСТОРОННЕМУ ЯВИТЬСЯ НА ВАХТУ» over her body;
-## - the line: in the table, of the board's signs (LedBoard.DOTS), 60 at most (§8р.4-5).
-## Red on the code before task 109: her boards ran on with her set's notices after her death.
+## The Trio's room's boards answer her death (§8р.4-5), in the real game: alive - her notices (LED_BOSS1_*);
+## down - every board of her room stands still on «ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН», flashing,
+## the line in the table and in the board's signs (LedBoard.DOTS), 60 at most.
 extends "res://tests/qa/qa_base.gd"
 
 const DOWN := &"LED_BOSS1_DOWN"

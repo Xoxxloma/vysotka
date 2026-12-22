@@ -1,12 +1,6 @@
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «можно сделать 4 слота под 4 улучшения в целом»):
-## the bosses' trophies' slots on the screens. The HUD's drum shows four in its
-## middle, outside the chambers' ring and under the next chamber's name, each as
-## DrumController.trophy_slot says it - closed, empty, held (its trophy's icon), the
-## plan (its per cent, «ПЛАН N %» kept, over 100 too); no trophy has a pause of its
-## own since task 56 (§8яф.17: `ready` 1 always); a trophy going off flashes its slot. A trophy's card wears its icon in its gear; the
-## pause's «Прокачка» and the run's summary show the slots as a group of their
-## own, never among the chambers. The slots' look: test_trophy_look55.
+## Rules §8яф.2-6, §8яф.17: the trophies' slots on the screens - four in the HUD drum's middle as
+## DrumController.trophy_slot says (closed, empty, held, the plan), a flash as one goes off; a trophy card's icon
+## in its gear; «Прокачка» and the run's summary show them apart from the chambers. Look: test_trophy_look55.
 extends TestCase
 
 const TROPHY := preload("res://ui/trophy_slots.gd")
@@ -92,7 +86,7 @@ func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 	check_eq(_widget.trophy_slot_icon(0), &"thermo_loop", "a held slot wears its own trophy's icon")
 	check(TROPHY.texture_of(_widget.trophy_slot_icon(0)) != null, "and the icon is drawn")
 	check_eq(_widget.trophy_slot_state(1), TROPHY.EMPTY, "the Brigade's still empty")
-	# §8яф.17 (task 56): «Таран-привод» and «Сцепка» have no pause - `ready` 1, held, full.
+	# §8яф.17: «Таран-привод» and «Сцепка» have no pause - `ready` 1, held, full.
 	_say([_slot(&"ram_drive", &"trio", 1.0), _slot(&"coupling", &"brigade", 1.0), _slot(&"", &""), _slot(&"", &"")])
 	check_eq(_states().slice(0, 2), [TROPHY.HELD, TROPHY.HELD] as Array[StringName], "«Таран-привод» and «Сцепка»: held, never waiting")
 	check_near(_widget.trophy_slot_fill(0), 1.0, "«Таран-привод»'s socket full")
@@ -101,7 +95,7 @@ func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 	return true
 
 
-## §8яф.17 (task 56): what the game's own controller says of a slot - `ready` 1 for
+## §8яф.17: what the game's own controller says of a slot - `ready` 1 for
 ## every trophy, before it went off and after.
 func test_the_controller_says_every_slot_ready() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
@@ -140,7 +134,7 @@ func test_the_plan_s_slot_fills_and_its_words_stay() -> bool:
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 100.0), _slot(&"", &""), _slot(&"", &"")])
 	check_near(_widget.trophy_slot_fill(1), 1.0, "a full plan: full")
 	check_eq(_widget.plan_text(), "ПЛАН 100 %", "and said")
-	# §8яф.14 (task 56): the plan has no top - the board says it over 100, the socket stays full.
+	# §8яф.14: the plan has no top - the board says it over 100, the socket stays full.
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 240.0), _slot(&"", &""), _slot(&"", &"")])
 	check_near(_widget.trophy_slot_fill(1), 1.0, "over 100: full, no more")
 	check_eq(_widget.plan_text(), "ПЛАН 240 %", "§8яф.14 «ПЛАН 240 %»")
@@ -226,7 +220,7 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 	for index in shown.size():
 		var button := cards.card_button(index)
 		var icon := button.find_child("TrophyIcon", true, false) as TextureRect
-		# Task 56 (§8яф.18): her fourth («Рассинхрон») has no icon yet - its name in its gear.
+		# §8яф.18: her fourth («Рассинхрон») has no icon yet - its name in its gear.
 		if not TROPHY.has_icon(shown[index]["id"]):
 			var named := button.find_child("Title", true, false) as Label
 			check(icon == null and named != null and named.get_parent() is CardFrame, "%s's card: no icon yet - its name in its gear" % shown[index]["id"])
@@ -303,7 +297,7 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 		var socket := row.get_node_or_null("Slot_%d" % index)
 		sockets += 1 if socket != null else 0
 		if socket != null:
-			# §8яф.22 (task 101): the Kadrovik's third slot open - empty; the fourth closed.
+			# §8яф.22: the Kadrovik's third slot open - empty; the fourth closed.
 			var want: StringName = TROPHY.HELD if index == 1 else (TROPHY.LOCKED if index == 3 else TROPHY.EMPTY)
 			check_eq(TROPHY.state_of(socket.get(&"info")), want, "slot %d as the run ended" % (index + 1))
 	check_eq(sockets, 4, "four sockets")
@@ -324,8 +318,7 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 	return true
 
 
-## The final pass (the scriptwriter: the names' line reached the plate's edge at «Код
-## вахты» · «Перекур»): the longest pair, «Таран-привод» · «Встречный план», keeps
+## The longest pair of names, «Таран-привод» · «Встречный план», keeps
 ## to the names' box - both names whole, in two lines, the row no taller and the
 ## shelter's plate on the screen at 1600 x 900.
 func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
@@ -381,7 +374,7 @@ func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	return true
 
 
-## The final pass: the slots' heading is the scriptwriter's «Трофеи»; an empty and a
+## The slots' heading «Трофеи»; an empty and a
 ## closed slot's words («пусто», «закрыто») and a slot's title («Отсек яруса N») fit
 ## «Прокачка» at 1600 x 900.
 func test_the_build_s_slots_words_fit() -> bool:

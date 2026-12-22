@@ -1,11 +1,6 @@
-## Task 79.3 (docs/tasks/79_playtest_task78.md; the author on task-78: «уборщица одновременно
-## кидает камни с потолка и бежит и эти два перка не стыкуются»; then «у трехликой только
-## оставь связку разбега с чем то а не просто разбег, чтобы была динамика / либо на траектории
-## ее бега чтобы камни не падали»; rules §7а.14): her run keeps its collapse - the stones fall
-## as she runs, never on her way. A shadow lying on her way as her run's windup begins goes
-## out with no fall; one off it stays.
-## Red on the old code: «Разгон + обвал за спиной» dropped its aimed chunks on her line under
-## and behind the hero - she ran into one (a crash) and her body met a chunk (test 1).
+## Rules §7а.14: her run keeps its collapse - the stones fall as she runs, never on her way: a shadow on her
+## way as the run's windup begins goes out with no fall, one off it stays (the aimed chunks of «Разгон +
+## обвал за спиной» once fell on her line and she ran into one).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

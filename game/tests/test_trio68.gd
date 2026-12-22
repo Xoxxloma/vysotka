@@ -1,12 +1,6 @@
-## Task 68.4 (the author 16.12: «уборщица медленная, плюс пар вокруг просто не позволяет
-## подходить, но никак не мешает; разгоны тоже её медленные и предсказуемые»; «правь, как
-## написал»), rules §7а.3-4: the cleaner's walk 0.6 of the hero's (68.4's 0.8 back: no fight of
-## hers walks since 44.3 - the lead); her sweep quicker, 0.75 / 0.6 s windup (was 0.9 / 0.7), 0.6 s
-## after it (was 0.8); her runs 18 m/s
-## (was 15), the first run's windup 0.7 / 0.6 s (was 0.9 / 0.7); mid-run she bends to the
-## hero, 60°/s at most (`boss/cleaner/charge_steer`), while he is ahead of her and this run
-## has not reached him; her wet zones («пар» - the zones round her after the sweep) burn 5
-## every 0.5 s (was 6 every 1 s) and slow him to x0.45 (was x0.6).
+## Rules §7а.3-4: the cleaner's walk, her quicker sweep and runs; mid-run she bends to the hero at most
+## `boss/cleaner/charge_steer` while he is ahead and the run has not reached him; her wet zones after the
+## sweep burn and slow him.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -14,7 +8,7 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_trio68"
 const FRAME := 1.0 / 60.0
 const STEER := 60.0
-const WET_DAMAGE := 4.0  # Task 85.3: was 5
+const WET_DAMAGE := 4.0
 const WET_EVERY := 0.5
 const WET_SLOW := 0.45
 
@@ -120,7 +114,7 @@ func test_the_knobs_of_the_task() -> bool:
 		&"boss/cleaner/charge_windup_late": 0.6, &"boss/cleaner/charge_steer": STEER,
 		&"boss/cleaner/wet_damage": WET_DAMAGE, &"boss/cleaner/wet_every": WET_EVERY, &"boss/cleaner/wet_slow": WET_SLOW,
 		&"boss/cleaner/sweep_windup": 0.75, &"boss/cleaner/sweep_windup_late": 0.6, &"boss/cleaner/sweep_recover": 0.6,
-		# As they were (68.4 names only the run's speed and windup).
+		# Unchanged: only the run's speed and windup are under test.
 		&"boss/cleaner/turn_windup": 0.5, &"boss/cleaner/charge_rewindup": 0.35, &"boss/cleaner/charge_reach": 8.0,
 	}
 	for key: StringName in want:
@@ -128,7 +122,7 @@ func test_the_knobs_of_the_task() -> bool:
 	return true
 
 
-## 68.4 (the lead): her sweep winds up 0.75 s in phase 1, 0.6 in phase 2, and the window
+## Her sweep winds up 0.75 s in phase 1, 0.6 in phase 2, and the window
 ## after it (a single sweep's) is 0.6 s.
 func test_her_sweep_quicker() -> bool:
 	for phase: int in [1, 2]:
@@ -187,7 +181,7 @@ func test_she_bends_her_run_to_him() -> bool:
 	return true
 
 
-## The knob at 0: the run straight, as before 68.4.
+## The knob at 0: the run straight.
 func test_no_bend_at_0() -> bool:
 	var boss := await _begin(Vector3(-10.0, 0.0, 0.0), Vector3(6.0, 0.0, 0.0), {&"boss/cleaner/charge_steer": 0.0})
 	check(await _run_begun(boss, Vector3(6.0, 0.0, 0.0)), "control: her run")
@@ -224,7 +218,7 @@ func test_no_bend_once_she_reached_him() -> bool:
 	return true
 
 
-## A wet zone round her after the sweep: 5 on stepping in, then 5 every 0.5 s; x0.45.
+## A wet zone round her after the sweep: WET_DAMAGE on stepping in, then every 0.5 s; x0.45.
 func test_her_wet_zones_burn_and_slow() -> bool:
 	var boss := await _begin(Vector3.ZERO, Vector3(0.0, 0.0, 10.0))
 	boss.perform(Boss.MOP)

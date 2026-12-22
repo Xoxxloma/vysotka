@@ -1,6 +1,5 @@
-## Rules §8яф.22 (task 101; the author: «трофеи кадровика давай возьмем по рекомендации»; the
-## critic's cards of task 97; the lead: the third slot open now, the stamp and the sheets cold
-## white with «ИСПОЛНЕНО», the Heavy's trophy silent at bosses): the Kadrovik's four.
+## Rules §8яф.22: the Kadrovik's four trophies in the third slot - «Росчерк», «Штемпель», «Взыскание»,
+## «Личное дело» - and their case by his desk once he is gone.
 ## «Росчерк»: a blow his dash's i-frames took - the one that struck, within 8 m, takes 4 × the
 ## third blow of a series (60) and a stun of 0.5 s; once a dash; not a hit's grace, not far.
 ## «Штемпель»: an enemy he slammed - 0.3 s on, a plate of 2.2 m: 40 % of the slam's blow and a

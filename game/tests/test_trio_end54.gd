@@ -1,23 +1,11 @@
-## Task 54's tail (the lead, 14 Dec 2026; rules §7а.9): the sound of the Trio's death and
-## her creeps. In the real game (main.tscn, her room by run/start_at_boss):
-## - her last blow has no sound of the rubbish chute she no longer goes down
-##   (`trash_chute_fall`; to this task it sounded there - boss.gd's _begin_fall);
-## - her body's thud (`trio_body_fall`) sounds once, as her hips touch the floor - with the
-##   camera's shake of 0.2, about 2.4 s after her last blow (`boss/fall_glitch` and the share
-##   LANDS_AT of `boss/death_sec`), at a boss's level, heavier than a creep's body on a wall;
-## - her creeps hurt the hero no more from her last blow on (to this task they bit him
-##   through the 3 s of her finale and went when she lay): gone at that blow, none of them a
-##   kill in the run's record;
-## - the run's record of her fight is as it was: `boss.fight_sec` to the moment she lies,
-##   the phases' seconds, the scrap of her fall once and as she lies, her own death the one
-##   kill of the finale.
-## Read by the code's names: Boss (become, perform, tune, phase, TENANT_META), boss_death.gd's
-## LANDS_AT, LAND_SHAKE and LAND_SOUND, AudioDirector.files (SfxPlayer), RunLog.tier_snapshot().
+## Rules §7а.9: the Trio's death's sound and her creeps, in the real game - no chute sound at her last blow;
+## her body's thud once as her hips touch the floor (LANDS_AT of `boss/death_sec`, with LAND_SHAKE), at a
+## boss's level; her creeps gone at that blow, no kills; the record of her fight to the moment she lies.
 extends "res://tests/qa/qa_base.gd"
 
 const DEATH := preload("res://enemies/boss_death.gd")
 const CHUTE := &"trash_chute_fall"
-## The lead's task: her body touches the floor «примерно через 2,4 с после последнего удара».
+## Her body touches the floor «примерно через 2,4 с после последнего удара».
 const LANDS_SEC := 2.4
 const LANDS_SLACK := 0.1
 const RUN := {

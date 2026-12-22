@@ -1,18 +1,6 @@
-## Rules §8яф.18-21 (task 56, the second pass; the author, 14 Dec: «добавить по 4
-## трофею каждому боссу чтобы закрыть локальные дыры», «психоз это же и есть любитель
-## хрома»; of the puddles: «у нас есть точное количество урона лужи / дели урон лужи в
-## секунду на всех врагов в луже и все»): the bosses' fourth trophies and
-## «Термоконтур»'s divided puddle.
-## «Рассинхрон» (the Trio's): an overclocked shot puts the enemies it hit out of sync
-## for 6 s - a plain one does not; every blow of the hero's on one out of sync is a
-## quarter stronger (a blow of the fists, a shot's); again is its 6 s again, never
-## two quarters. «Горячий цех» (the Brigade's): a phantom the hero killed throws a hot
-## billet at the nearest real enemy within 8 m - 70 × the fists' damage and a push to
-## all within 2 m of it; one killed by another, a real enemy killed, nobody real in
-## reach - no billet; the hero's billet wears no red circle. The puddle: one in it
-## takes its 30 % of the crit, two 15 % each, the sum never over 30 %; two puddles
-## lying over one another give each its own portion. A boss's four in the choice:
-## test_trophies21, test_trophy_choice55.
+## Rules §8яф.18-21: the bosses' fourth trophies - «Рассинхрон» (an overclocked shot puts its targets out of
+## sync, the hero's blows on them a quarter stronger), «Горячий цех» (a phantom he killed throws a hot billet
+## at the nearest real enemy) - and «Термоконтур»'s puddle divided among those in it, its sum capped.
 extends TestCase
 
 const SOURCE := &"test_trophies56"
@@ -135,7 +123,7 @@ func _fire() -> void:
 func test_thermo_loop_a_puddle_s_burn_is_divided_among_those_in_it() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	var alone := _enemy(Vector3(-6.0, 0.0, 0.0))
 	var first := _enemy(Vector3(6.0, 0.0, 0.0))
 	var second := _enemy(Vector3(6.8, 0.0, 0.5))
@@ -156,7 +144,7 @@ func test_thermo_loop_a_puddle_s_burn_is_divided_among_those_in_it() -> bool:
 func test_thermo_loop_two_puddles_over_one_another_give_each_its_own_portion() -> bool:
 	_stage([&"thermo_loop"])
 	_knob(&"crit/chance", 1.0)
-	_knob(&"crit/chance_max", 1.0)  # Task 67: a sure crit past the cap of 0.6.
+	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
 	var first := _enemy(Vector3(6.0, 0.0, 0.0))
 	var second := _enemy(Vector3(6.8, 0.0, 0.5))
 	await physics_frames(3)

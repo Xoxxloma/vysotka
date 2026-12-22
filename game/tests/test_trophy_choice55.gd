@@ -1,10 +1,6 @@
-## Rules §8яф.2 (task 55; the author: «сделать … отсеки под … перка от боссов (вне
-## камор)»), §8яф.19 (task 56; the author: «все четыре»): the choice of a boss's
-## trophy on the screen - her four cards in a row, whole on a 1600 x 900 screen, each
-## with its icon (its name in its gear till it has one), and the one chosen stands in
-## its boss's slot at once: no choice of
-## a chamber opens, the game goes on, the HUD's drum shows it in its slot. The
-## director's part of it: test_trophies21; the slots themselves: test_trophy_slots55.
+## Rules §8яф.2, §8яф.19: the choice of a boss's trophy on the screen - her four cards in a row, whole at
+## 1600 x 900, each with its icon (or its name in its gear), the one chosen in its boss's slot at once with no
+## chamber choice, shown on the HUD's drum. The director's part: test_trophies21; the slots: test_trophy_slots55.
 extends TestCase
 
 const SOURCE := &"test_trophy_choice55"
@@ -93,7 +89,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 		if TROPHY.has_icon(id):
 			check(icon != null and icon.texture == TROPHY.texture_of(id, ""), "%s's card wears the icon its slot will" % id)
 		else:
-			# Task 56: the fourth trophies' icons are game-developer-3's to draw - the name in the gear till then.
+			# A trophy with no icon yet shows its name in the gear.
 			check(icon == null and cards.card_button(index).find_child("Title", true, false) != null, "%s's card: no icon yet, its name" % id)
 	# No word of a chamber on the screen: nothing is put into one.
 	var text := cards.get_text().to_lower()
@@ -115,7 +111,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	return true
 
 
-## §8яф.19 (task 56; the author: «все четыре»): a boss's four trophies' cards in a row
+## §8яф.19: a boss's four trophies' cards in a row
 ## on a 1600 x 900 screen - each whole on it, none over another, its line of effect
 ## whole inside its card.
 func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:

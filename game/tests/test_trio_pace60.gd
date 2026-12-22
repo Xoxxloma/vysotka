@@ -1,8 +1,6 @@
-## Rules §7а.5 (task 60.4, the author: «трехликая стала интереснее, может ей скорости
-## добавить в последней трети в разбегах и атаках как у бригады чтоб было интереснее»):
-## in phase 3 (from `boss/phase_3_from`) the Triple-Faced goes ×`boss/phase_3_pace`
-## 1.15, as the Brigade's phase 3 (Brigade.PACE): her walk, the cleaner's runs, the
-## cook's «Выпад» faster; the windups of all three faces shorter. Phases 1-2 as before.
+## Rules §7а.5: in phase 3 (from `boss/phase_3_from`) the Triple-Faced goes ×`boss/phase_3_pace`, as the
+## Brigade's phase 3: her walk, the cleaner's runs, the cook's «Выпад» faster, all three faces' windups
+## shorter. Phases 1-2 unchanged.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -81,7 +79,7 @@ func test_the_windups_of_all_three_shorter_in_phase_3() -> bool:
 		var quick := _windup_of(boss, who, blows[who], 3)
 		check(late > 0.3, "control: %s's %s winds up %.2f s in phase 2" % [who, blows[who], late])
 		check_near(quick, late / PACE, "task 60.4: %s's %s in phase 3 ÷1.15" % [who, blows[who]], 0.02)
-	# Phase 1 as before: the keys' own windup.
+	# Phase 1 unchanged: the keys' own windup.
 	check_near(_windup_of(boss, Boss.CONCIERGE, Boss.KEYS, 1), boss.tune(&"boss/concierge/keys_windup"), "phase 1 as before", 0.02)
 	return true
 
