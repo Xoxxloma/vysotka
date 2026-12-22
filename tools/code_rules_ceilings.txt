@@ -723,7 +723,6 @@ gd-warning | game/drum/trophy_desync.gd | 3
 gd-warning | game/drum/trophy_stamp.gd | 1
 gd-warning | game/enemies/attack_tokens.gd | 1
 gd-warning | game/enemies/bell_trio.gd | 4
-gd-warning | game/enemies/boss.gd | 29
 gd-warning | game/enemies/boss_boil.gd | 1
 gd-warning | game/enemies/boss_chunk.gd | 4
 gd-warning | game/enemies/boss_combos.gd | 19
@@ -1142,7 +1141,7 @@ gd-warning | game/tests/test_ballerina105.gd | 1
 gd-warning | game/tests/test_basement.gd | 2
 gd-warning | game/tests/test_basement_talk.gd | 2
 gd-warning | game/tests/test_bell105.gd | 4
-gd-warning | game/tests/test_boss.gd | 55
+gd-warning | game/tests/test_boss.gd | 54
 gd-warning | game/tests/test_boss_arena.gd | 5
 gd-warning | game/tests/test_boss_combos44.gd | 20
 gd-warning | game/tests/test_boss_glitch.gd | 13
@@ -1658,7 +1657,7 @@ look | game/drum/trophy_sheet.gd | 2
 look | game/drum/trophy_stamp.gd | 6
 look | game/drum/watch_resident.gd | 1
 look | game/drum/wet_floor.gd | 4
-look | game/enemies/boss.gd | 10
+look | game/enemies/boss.gd | 1
 look | game/enemies/boss_chunk.gd | 5
 look | game/enemies/boss_figure.gd | 15
 look | game/enemies/boss_keys.gd | 3
@@ -1776,16 +1775,14 @@ private | game/drum/trophy_sheet.gd | 1
 private | game/drum/trophy_stamp.gd | 2
 private | game/drum/wet_floor.gd | 1
 private | game/enemies/bell_trio.gd | 2
-private | game/enemies/boss.gd | 33
-private | game/enemies/boss_combos.gd | 1
-private | game/enemies/boss_concierge.gd | 5
-private | game/enemies/boss_cook.gd | 20
-private | game/enemies/boss_death.gd | 12
-private | game/enemies/boss_doubles.gd | 10
-private | game/enemies/boss_figure.gd | 126
+private | game/enemies/boss_concierge.gd | 4
+private | game/enemies/boss_cook.gd | 18
+private | game/enemies/boss_death.gd | 7
+private | game/enemies/boss_doubles.gd | 8
+private | game/enemies/boss_figure.gd | 90
 private | game/enemies/boss_guards.gd | 1
 private | game/enemies/boss_keys.gd | 2
-private | game/enemies/boss_runs.gd | 21
+private | game/enemies/boss_runs.gd | 19
 private | game/enemies/bottle_burst.gd | 1
 private | game/enemies/bottle_look.gd | 8
 private | game/enemies/brigade_long_break.gd | 1
@@ -1966,7 +1963,7 @@ private | game/tests/test_art_test.gd | 1
 private | game/tests/test_assembly_rooms.gd | 2
 private | game/tests/test_attack_tokens.gd | 2
 private | game/tests/test_augments.gd | 1
-private | game/tests/test_boss.gd | 34
+private | game/tests/test_boss.gd | 27
 private | game/tests/test_boss_combos44.gd | 6
 private | game/tests/test_boss_scrap44.gd | 5
 private | game/tests/test_boss_trio33.gd | 4
@@ -1996,7 +1993,7 @@ private | game/tests/test_chambers23.gd | 1
 private | game/tests/test_character_states.gd | 6
 private | game/tests/test_chief73.gd | 2
 private | game/tests/test_comics26.gd | 2
-private | game/tests/test_concierge64.gd | 7
+private | game/tests/test_concierge64.gd | 4
 private | game/tests/test_continue27.gd | 1
 private | game/tests/test_corridor.gd | 2
 private | game/tests/test_corridor83.gd | 3
@@ -2162,8 +2159,8 @@ private | game/tests/test_tier_ui.gd | 1
 private | game/tests/test_tier_upgrades.gd | 19
 private | game/tests/test_tier_wave68.gd | 3
 private | game/tests/test_tiers.gd | 1
-private | game/tests/test_trio25.gd | 5
-private | game/tests/test_trio59.gd | 11
+private | game/tests/test_trio25.gd | 4
+private | game/tests/test_trio59.gd | 10
 private | game/tests/test_trio68.gd | 3
 private | game/tests/test_trio_death54.gd | 2
 private | game/tests/test_trio_run26.gd | 2
