@@ -1,8 +1,6 @@
-## Task 13 (rules §8д.4, R-68): what the run has set of the assemblies so far -
-## how many times each stood, in which of its variants, and which stood in
-## each place of each template (its mirrored twin's place is the same place).
-## One for a run (RunState), handed to every RoomTemplates.make of it; a room
-## made without one is the run's first.
+## What the run has set of the assemblies so far (§8д.4): how many times each stood, in which variants and in
+## which place of each template (a mirrored twin's place is the same). One a run (RunState), handed to every
+## RoomTemplates.make; a room made without one is the run's first.
 class_name AssemblyPicks
 extends RefCounted
 

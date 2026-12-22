@@ -1,7 +1,6 @@
-## Builds the placeholder geometry of one room from a RoomLayout: floor, four
-## walls and obstacle blocks, all StaticBody3D on the `world` layer, and the open
-## lift shaft: a black pit with a white-and-black edge (gold is ours: the allies') and a body on the `rail`
-## layer, which holds the player always and an enemy while it walks by itself.
+## Builds the placeholder geometry of one room from a RoomLayout: floor, walls and obstacle blocks on the
+## `world` layer, doors, ways in, pits and the open lift shaft (a black pit with a white-and-black edge, gold
+## is the allies', and a `rail` body that holds the player always and an enemy while it walks by itself).
 class_name Arena
 extends Node3D
 
@@ -10,10 +9,8 @@ const WALL_THICKNESS := 1.0
 ## The wall nearest to the camera is a low curb so it never hides the action.
 const NEAR_WALL_VISUAL_HEIGHT := 0.3
 const FLOOR_THICKNESS := 1.0
-## Rules §2.13 (QA's soak, 11 Dec): a point is open floor while the hero's middle
-## is this far off every body of the room (a thing a dash went through, a wall):
-## his body's radius (Player.BODY_RADIUS 0.4) and a hair - his body in none of
-## them (QA: at 0.3 it went 0.1 m into a machine, and by a wall the push may go in).
+## §2.13: a point is open floor while the hero's middle is this far off every body of the room: his body's
+## radius (Player.BODY_RADIUS) and a hair, so his body is in none of them.
 const OPEN_FLOOR_MARGIN := 0.42
 ## Off the room's walls less: he stands against one (his body's radius, a hair
 ## of the physics' give) - past its line he is in it (the gallery's -8.2).
@@ -40,8 +37,8 @@ const SHAFT_LIFT := 0.02
 const DOOR_PATH := "res://rooms/door.tscn"
 static var _door_scene: PackedScene
 const WALL_HOLES := preload("res://rooms/wall_holes.gd")
-## Rules §8б.19 (47.4): the walls a doorway is cut through - its inward normal: [the
-## wall, its turn from the wall's own frame (WALL_HOLES), along the wall by x or by -y/+y].
+## §8б.19: the walls a doorway is cut through, by its inward normal: [the wall, its turn from the wall's own
+## frame (WALL_HOLES), along the wall by x or by -y/+y].
 const CUT_WALLS: Dictionary[Vector2, Array] = {
 	Vector2(0.0, 1.0): [&"WallNorth", 0.0, Vector2(1.0, 0.0)],
 	Vector2(1.0, 0.0): [&"WallWest", PI * 0.5, Vector2(0.0, -1.0)],
@@ -84,7 +81,7 @@ static func default_layout() -> RoomLayout:
 
 func build(new_layout: RoomLayout) -> void:
 	layout = new_layout
-	# Whole again: what broke stays broken only till the room ends (task 5 §3).
+	# Whole again: what broke stays broken only till the room ends.
 	layout.broken = []
 	nav = RoomNav.new(layout)
 	if _geometry != null:
@@ -125,21 +122,21 @@ func build(new_layout: RoomLayout) -> void:
 
 	_add_accent_light("AccentWest", Vector3(-half.x + 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
-	# The switchboards, pipes and chute hatches of the room (task 2, A2.2).
+	# The switchboards, pipes and chute hatches of the room.
 	EnvTargets.build(self, _geometry)
-	# The ways in from the world (rules §8, A4).
+	# The ways in from the world (§8).
 	EntryPoints.build(self, _geometry)
-	# Task 105.11: tier 4's own rooms' hazards (the footlights, the chandeliers).
+	# Tier 4's own rooms' hazards (the footlights, the chandeliers).
 	PalaceRooms.build(self, _geometry)
-	# Rules §8ф (task 21): the roof's own nodes.
+	# §8ф: the roof's own nodes.
 	if layout.id == RoofRoom.ID:
 		RoofRoom.build(_geometry)
 	# Rules §8яе.1: the studio's stage, stands, cameras and boards.
 	if layout.id == StudioRoom.ID:
 		StudioRoom.build(_geometry)
-	# The look of the art bible over what was just built (D-037); grey without the art.
+	# The look of the art bible over what was just built; grey without the art.
 	RoomLook.dress(self)
-	# The things that break (task 5 §3, game-developer): over their looks.
+	# The things that break: over their looks.
 	Breakables.build(self)
 
 
@@ -149,7 +146,7 @@ func get_doors() -> Array[Door]:
 
 
 ## True when `world_point` is over the open lift shaft of this room.
-## The ways in from the world (rules §8, A4), in the order of the layout: each
+## The ways in from the world (§8), in the order of the layout: each
 ## {at: Vector3, the floor point where an enemy comes out; inward: Vector3, flat;
 ## wall: &"north"/&"south"/&"east"/&"west"; kind: &"door"/&"vent"/&"chute"/&"front"}.
 func entry_points() -> Array[Dictionary]:
@@ -173,14 +170,9 @@ func shaft_at(world_point: Vector3) -> bool:
 	return layout.shaft.has_point(Vector2(local.x, local.z))
 
 
-## Where the hero goes back to off a pit's edge (Player): `safe` (his last point
-## clear of every pit) while it is still clear of them by `radius`; once a pit
-## opened there since (31.11e, the critic's T0: a «Капремонт» section fell under
-## it, each fall put him back over the pit, 276 644 times) the open floor nearest
-## it by the nav; the spawn with no safe point (INF). §2.13 (QA's soak, 11 Dec):
-## nor in a body - a dash through a thing at a pit's edge wrote its point inside
-## it, the fall put him there and the push out wedged him in the wall (the
-## gallery's landing) - the open floor nearest it then too.
+## Where the hero goes back to off a pit's edge (Player): `safe` (his last point clear of every pit) while it
+## is still clear of them by `radius` and not in a body (§2.13); once a pit opened there since («Капремонт»), or
+## a dash left the point inside a thing, the open floor nearest it by the nav; the spawn with no safe point.
 func safe_back(safe: Vector3, radius: float) -> Vector3:
 	var shut := false
 	if safe != Vector3.INF:
@@ -194,7 +186,7 @@ func safe_back(safe: Vector3, radius: float) -> Vector3:
 	return Vector3(safe.x, 0.0, safe.z)
 
 
-## Rules §2.13: true when `world_point` is on the room's open floor - the hero's
+## §2.13: true when `world_point` is on the room's open floor - the hero's
 ## body in none of its things by OPEN_FLOOR_MARGIN (a thing a dash goes through, a
 ## column; a broken thing none), not past its walls (OPEN_WALL_MARGIN). The
 ## hero's safe point only there (Player).
@@ -253,10 +245,8 @@ func get_bounds() -> Rect2:
 	return layout.bounds()
 
 
-## What the camera may show of the room (Stage.camera_bounds() of it): the room,
-## and NEAR_DROP_VIEW more past its near wall when a drop runs along that wall
-## (the gallery's edge): with the hero at the edge, the strip of it and he stay
-## above the panel of the interface at the bottom (the lead, after 8e2385e).
+## What the camera may show of the room (Stage.camera_bounds() of it): the room, and NEAR_DROP_VIEW more
+## past its near wall when a drop runs along that wall, so the hero at the edge stays above the bottom panel.
 func get_view_bounds() -> Rect2:
 	var room := get_bounds()
 	for drop in layout.drops:
@@ -277,10 +267,8 @@ func get_enemy_spawns() -> Array[Vector3]:
 	return out
 
 
-## Task 5 §3: the `index`-th obstacle broken (game-developer's Breakables calls
-## it as it breaks): its body leaves WORLD (bodies, punches, throws, a charge and
-## rivets go through), the routes go over it, Events.obstacle_broken. Once: again,
-## nothing; a bearing one (RoomLayout.BREAK_BEARING) never breaks.
+## The `index`-th obstacle broken (Breakables calls it): its body leaves WORLD, the routes go over it,
+## Events.obstacle_broken. Once: again, nothing; a bearing one (RoomLayout.BREAK_BEARING) never breaks.
 func break_obstacle(index: int) -> void:
 	if layout == null or index < 0 or index >= layout.obstacles.size():
 		return
@@ -326,10 +314,9 @@ func _add_block(
 	body.add_child(mesh_instance)
 
 
-## Rules §8б.19 (task 47.4, the author: «двери… просто чёрные дыры»): a room whose
-## doors are a flat's (RoomLayout.EXIT_DOOR) has its doorways cut through the look
-## of its far and side walls - an open door shows the way beyond it (DoorLook); the
-## walls' bodies stay whole. The near wall is a curb: nothing to cut.
+## §8б.19: a room whose doors are a flat's (RoomLayout.EXIT_DOOR) has its doorways cut through the look of its
+## far and side walls, so an open door shows the way beyond (DoorLook); the bodies stay whole, the near wall
+## is a curb.
 func _cut_doorways() -> void:
 	_through.clear()
 	if layout.exit_look != RoomLayout.EXIT_DOOR:

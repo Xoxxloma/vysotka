@@ -1,13 +1,6 @@
-## Rules §8ям.6 (task 31.11, the decree «Капремонт»): its own rooms - two a
-## tier (§8ям.6: «шаблоны с секциями - по 2-3 на ярус: ярус 1 - подъезд или
-## квартира, ярус 2 - цех»), Godot geometry and ready kits. Their floor is open
-## for its sections (decree/capital_cell 4 m: each room's size a multiple of it),
-## its things flush on the walls, its columns by the walls - a section under a
-## thing or a column, or by a door, never falls. Tier 1: the entrance (a stair
-## hall of the house, its mail boxes and benches) and the communal flat (its
-## kitchen along the walls); tier 2 (its ids t2_ + form: the workshops' dress,
-## Workshops.make): the shop (lathes on its long walls) and the bay (its four
-## columns, the store's racks). Mirrored: left for right.
+## The «Капремонт» decree's own rooms (§8ям.6), two a tier: tier 1 the entrance and the communal flat, tier 2
+## the shop and the bay (Workshops.make). Their floor is open for sections of decree/capital_cell; things flush
+## on the walls and columns by the walls, so a section under a thing, a column or by a door never falls.
 class_name CapitalRooms
 extends RefCounted
 
@@ -22,14 +15,10 @@ const TIER_1: Array[StringName] = [ENTRANCE, FLAT]
 const TIER_2: Array[StringName] = [&"t2_capital_shop", &"t2_capital_bay"]
 const COLUMN := 0.9
 
-## Each room: its size, the hero's spawn, its door out (north), its ways in
-## [point, kind], its columns' middles, its kits [name, centre, yaw]. Its door,
-## its ways in and its columns in its north row of sections (never falling: by
-## the door), its things by the walls - the rest of its floor open to fall to
-## ~40 %. Each way in's line clear for the widest body 4 m in (31.11c, rules
-## 8яи: EntryPoints.walk_clear - a side wall's things south of its way, the
-## north wall's off its ways; the soak's creeps came in by the shop's east way
-## into the corner its cabinet shut).
+## Each room: its size, the hero's spawn, its door out (north), its ways in [point, kind], its columns' middles,
+## its kits [name, centre, yaw]. Door, ways in and columns in the north row of sections (never falling), things
+## by the walls - the rest of the floor open to fall to ~40 %. Each way in's line is clear for the widest body
+## 4 m in (§8яи, EntryPoints.walk_clear).
 const ROOMS: Dictionary = {
 	ENTRANCE: {
 		"size": Vector2(20.0, 16.0),

@@ -1,8 +1,5 @@
-## Rules §8к.5 (task 16, D-053): the shelter's way out - its blast door, shut
-## till E (it never takes a walk into it). The hero within BasementTalk.REACH of
-## its point on the floor before the door sees «E — выйти» by the door; E leads
-## up to the tier's first room (BasementTalk.exit_asked, the director). It hangs
-## under the door it opens: +Z into the room.
+## The shelter's way out (§8к.5): its blast door, shut till E. The hero within BasementTalk.REACH of its point
+## sees «E — выйти» by the door; E leads up to the tier's first room. Hangs under the door, +Z into the room.
 class_name BasementExit
 extends Node3D
 
@@ -68,6 +65,6 @@ func hint_text() -> String:
 	return _hint.text if _hint != null else ""
 
 
-## The hint's label (QA reads where it stands).
+## The hint's label (where it stands).
 func hint_label() -> Label3D:
 	return _hint

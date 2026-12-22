@@ -1,8 +1,5 @@
-## Rules §8и.4 (D-052, the author: «реплики пока не прорабатываем»): what the
-## three in the basement say on the talk's panel. For now one stub line each;
-## the text comes later from docs/story.md - replace it here, nothing else
-## changes. A list per ally: a talk shows the first line (more lines and their
-## order are for later).
+## What the three in the basement say on the talk's panel (§8и.4): a stub line each for now; a talk shows the
+## first line of its ally's list.
 class_name BasementLines
 extends RefCounted
 

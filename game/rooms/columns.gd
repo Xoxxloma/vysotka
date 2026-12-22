@@ -1,20 +1,15 @@
-## Task 27, §5 (the author's bugs/1_columns.png: two lone columns of two sizes, out
-## of line, small): the rule of a room's columns (RoomTemplates.PILLAR) - square,
-## SIDE_MIN a side at least, one size in a room; in pairs or rows, symmetric about
-## an axis of the room (x = 0 or z = 0) or on a grid; a lone one only at the
-## room's middle; no gap of POCKET (R-55: 0.5-1.6 m) between one and another, a
-## wall or a thing across from it; in the corridors (R-56) only against a wall or
-## a place, the way past it CORRIDOR_WAY at least. check() lists what breaks it.
-## (The corridor form's hall is its own: its lone column at the hall's middle.)
+## The rule of a room's columns (RoomTemplates.PILLAR): square, SIDE_MIN a side at least, one size a room; in
+## symmetric pairs, rows or a grid, a lone one only at the middle; no POCKET gap to another, a wall or a thing;
+## in corridors only against a wall, the way past CORRIDOR_WAY at least. check() lists what breaks it.
 class_name Columns
 extends RefCounted
 
 const SIDE_MIN := 1.2
-## The gaps the bot is trapped in and a body is wedged in (R-55; the critic).
+## The gaps the bot is trapped in and a body is wedged in.
 const POCKET := Vector2(0.5, 1.6)
 ## A column against a wall or a place in a corridor: a gap under this.
 const AGAINST := 0.3
-## R-56: the corridors' way past a column.
+## The corridors' way past a column.
 const CORRIDOR_WAY := 2.5
 ## How far a column may be off its mirror or its row (m).
 const TOLERANCE := 0.05
@@ -30,7 +25,7 @@ static func of(layout: RoomLayout) -> Array[Rect2]:
 
 
 ## What of the rule `layout`'s columns break, each a line; empty when they keep it.
-## `corridor`: the room is a corridor (R-56); `middle`: where a lone one stands.
+## `corridor`: the room is a corridor; `middle`: where a lone one stands.
 static func check(layout: RoomLayout, corridor: bool = false, middle: Vector2 = Vector2.ZERO) -> PackedStringArray:
 	var out := PackedStringArray()
 	var columns := of(layout)

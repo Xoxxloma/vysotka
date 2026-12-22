@@ -1,18 +1,6 @@
-## The long corridor with doors (rules §8 «Комнаты», task 3): a corridor
-## CORRIDOR_WIDTH wide runs from the hero's way in (the near, south wall) 30 m
-## north to a hall of HALL_SIZE at its end, with the lift shaft and the way out
-## in the hall's far wall. The doors of the communal flats on both sides of the
-## corridor and of the hall are its ways in from the world: enemies come from every side, but
-## through no more than WAYS_AT_ONCE ways at once (RoomLayout.ways_at_once), so
-## the corridor is no mincer. Two wardrobes pushed across it leave a narrow way
-## (NARROW m); niches in its walls, the wardrobes and a column in the hall are
-## the covers. Its hazards: a chute hatch in the corridor's floor, a switchboard
-## on the hall's wall, a barrel in the hall.
-##
-## The room is a rectangle like every other: the corridor's walls are obstacles
-## of the kind WALL (dressed as concrete to the ceiling), so the ways in and the
-## hatch stand at their faces (RoomLayout.inward_normal knows obstacle faces).
-## The ways in and the hazards are laid here, not by EntryPoints and EnvTargets.
+## The long corridor with doors (§8 «Комнаты»): a corridor from the hero's way in north to a hall with the shaft
+## and the way out; flat doors on both sides are ways in, at most WAYS_AT_ONCE open at once. Its walls are WALL
+## obstacles, so the ways in and hazards laid here stand at their faces (RoomLayout.inward_normal).
 class_name CorridorTemplate
 extends RefCounted
 
@@ -41,7 +29,7 @@ const NICHES: Array[Rect2] = [
 ]
 ## Two wardrobes across the corridor at z 4-5, NARROW m between them.
 const CABINETS: Array[Rect2] = [Rect2(-5.0, 4.0, 3.5, 1.0), Rect2(1.0, 4.0, 4.0, 1.0)]
-## A column in the hall: at its middle (task 27, §5: a lone one only there).
+## A column in the hall: at its middle (a lone one only there, Columns).
 const COLUMN := Rect2(-1.0, -16.0, 2.0, 2.0)
 ## The middle of the hall.
 const HALL_MIDDLE := Vector2(0.0, -SIZE.y * 0.5 + HALL_SIZE.y * 0.5)

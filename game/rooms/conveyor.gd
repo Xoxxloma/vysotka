@@ -1,23 +1,6 @@
-## Rules §8с.5 with §8с.12 (task 21, idea 3): the belt of the workshops - a
-## strip of the floor `rect` (the room's XZ) that carries along `along`
-## whatever stands on it at t2/belt_speed (4 m/s): the hero, the enemies, a
-## creep thrown down on it. It hurts nobody. The hero's dash over it is a dash
-## as on the floor (not carried); a body in the air (thrown) or held is not
-## carried; the things lying in a room never lie on it (RoomLayout.on_machine).
-## Of primitives: a flat box, rollers at its ends and slats that run along it,
-## rails along its sides - the house's grey, no signal colour; §8яв.6а (task 24,
-## the author's art bible): its rails yellow and black in stripes, muted, never
-## glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
-## Task 28 (the lead after batch A, the author: «конвейер — опасность, лента тащит
-## героя; детали — отдельные пропы, которые едут по ней»): when their files are
-## there, its look the assembly line's sections laid on the floor (art/props/
-## conveyor_floor, conveyor_floor_end: tools/models/props/conveyor_floor.py - the
-## legs cut, the belt's top FLOOR_TOP over the floor, apart as Belt) - straight
-## ones as many as its length takes, the end with its drive where it carries to;
-## across as wide as it is; ribs running over its belt at its speed (RIB_SHADER);
-## the parts K1 and K2 (conveyor_part_housing, conveyor_part_tote) riding it at
-## its speed, sinking into the drive at its end and coming up again at its start.
-## Its body (none: it is walked over) and its carrying as before.
+## The workshops' belt (§8с.5, §8с.12): a floor strip carrying whatever stands on it at t2/belt_speed, hurting
+## nobody; not a dashing hero, a thrown or held body. Drawn by the assembly line's floor sections with running
+## ribs and riding parts when their files are there, else primitives; rails muted yellow-black stripes (§8яв.6а).
 class_name Conveyor
 extends Node3D
 
@@ -202,8 +185,8 @@ func _build() -> void:
 	_move_slats()
 
 
-## Task 28: its look of the sections on the floor (LINE_MODEL, END_MODEL), its
-## belts' ribs running (RIB_SHADER), its riding parts; false without their files.
+## Its look of the sections on the floor (LINE_MODEL, END_MODEL), its belts' ribs running (RIB_SHADER), its
+## riding parts; false without their files.
 func _build_model() -> bool:
 	var line := ObstacleLook.scene_of(LINE_MODEL)
 	var end := ObstacleLook.scene_of(END_MODEL)

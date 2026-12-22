@@ -1,21 +1,6 @@
-## Task 51.6 (the author on build task-50: «баллон (проп) взрывается тоже крайне
-## плохо»): how a barrel or a gas cylinder (EnvTarget.KIND_BARREL) blows up -
-## nothing of its rules (the reach, the damage, the push are EnvTarget's). What it
-## was: punched open by the hero, nothing at all - the prop vanished with a sound;
-## an enemy thrown into it, a pale flat ball 0.35 m swelling to 1.1 m for a third
-## of a second in a blast that reaches 3 m. Now, in its order:
-## - a warm flash on the floor and the walls, a short glare;
-## - the fireball: three lobes of boiling fire (ChamberFx.FIREBALL, the kamikaze's
-##   colours) out to BALL_SHARE of the reach in GROW_SEC, burning down to soot in
-##   BURN_SEC, rising and thinning, gone by BALL_SEC - a fast hit, a quick fall;
-## - the air's shock ring and a skirt of dust out to the blast's reach (where it
-##   hurts), burning scraps thrown up and falling, chips flung;
-## - dark smoke rising from where it stood a few seconds;
-## - what is left: a scorch on the floor and its torn bottom with plates of its
-##   wall round it, sooty - till the room ends; the prop itself is gone.
-## Its colours the fire's red-orange (a danger), soot and steel; no teal, no
-## violet, no gold. Engineering §7: one material of each kind kept for the game,
-## the whole look drawn once under the floor as the room is built (warm).
+## The look of a barrel or gas cylinder blowing up (EnvTarget.KIND_BARREL; its reach, damage and push are
+## EnvTarget's): flash, a lobed fireball, shock ring and dust, scraps, smoke, and a sooty scorch left till the room
+## ends. Fire's red-orange (a danger), soot and steel; materials kept and warmed under the floor (§11.1).
 extends RefCounted
 
 ## The flash: warm, short, lighting the blast's floor.
@@ -335,8 +320,8 @@ static func _steel_material() -> StandardMaterial3D:
 	return _steel
 
 
-## The scorch: soot burnt into the floor, its own dark whatever lights the room
-## (lit, ChamberFx's mark was lost on a light floor), ragged at its edge.
+## The scorch: soot burnt into the floor, its own dark whatever lights the room (a lit mark is lost on a light
+## floor), ragged at its edge.
 static func _scorch_material() -> StandardMaterial3D:
 	if _scorch == null:
 		_scorch = StandardMaterial3D.new()
