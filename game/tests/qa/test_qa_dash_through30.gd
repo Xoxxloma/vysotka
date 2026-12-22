@@ -1,15 +1,6 @@
-## Acceptance, rules 8g.9 as task 30.9 and 8yal.4 have them (question 40; the author's «в»: «рывок по-прежнему не
-## проходит сквозь проп, пробовал через станок»): the dash passes all but walls and columns - the covers, the
-## small breakables, the workshops' machines and their dressing; his run as before; the pit's rail and the
-## roof's edge as ever (§2.13, D-040). The tech pass's T4: by behaviour only - the variants' knob
-## (player/dash_through) goes in game-developer2's A2.
-## In the game (main.tscn), a room laid by hand into the arena (the waves stopped, the room cleared): the hero
-## dashes by the keys (a move key held, Space) from 2 m short of a thing 0.8 m deep set across his way - a
-## cover passed whole, a column stops him, a machine passed; walking into the cover stops him; the pit: walking,
-## the rail holds him; dashing over it, he falls; a cover at its edge the dash ends inside - out, never over the
-## pit. In a real room of tier 2 (test_the_dash_passes_the_workshops_machines): across its machines from 1 m
-## short of each, along the machine's thin side where his start and the floor past it are free - out past it
-## every time (a dash ended inside is pushed on out, 30.9), nothing of him in a body; his walk stops.
+## Acceptance, rules §8г.9 and 8yal.4: the dash passes all but walls and columns (covers, breakables, machines);
+## the walk still stops; the pit's rail and the roof's edge as ever (§2.13, D-040). In main.tscn, by the keys:
+## hand-laid rooms in the arena and tier 2's real rooms across their machines.
 extends "res://tests/qa/qa_base.gd"
 
 ## The kinds of the walls and the columns the dash never passes (RoomMounts.WALLS_OF's names).
@@ -28,8 +19,8 @@ const KNOBS := {
 var _fell: int = 0
 
 
-## §8ял.4 (the author's «в»): the dash passes a cover and a machine (bearing), never a column; his walk at a
-## cover stops (the rule only, not a knob: game-developer2's A2 drops player/dash_through).
+## §8ял.4: the dash passes a cover and a machine (bearing), never a column; his walk at a
+## cover stops.
 func test_the_dash_passes_all_but_walls_and_columns() -> bool:
 	await _start()
 	# A cover across his way: passed, its whole length.
@@ -78,7 +69,7 @@ func test_the_dash_passes_the_workshops_machines() -> bool:
 	var problems: Array[String] = []
 	var machines := 0
 	var walked := false
-	# The author's own case first: a workshop's machine (a lathe and the like) - seeds walked till one is met.
+	# A workshop's machine (a lathe and the like) first - seeds walked till one is met.
 	for run_seed: int in [31401, 31402, 31403]:
 		if dashes.size() >= 5 and machines >= 1:
 			break
@@ -177,7 +168,7 @@ func _line_across(rect: Rect2) -> Dictionary:
 			var far := Vector3(base.x, 0.0, far_edge) if along_z else Vector3(far_edge, 0.0, base.z)
 			var from := near - dir * (1.0 + Player.BODY_RADIUS)
 			var free := true
-			# Inside the room (game-developer-3: past its outer wall body_blocked_at sees nothing - a
+			# Inside the room (past its outer wall body_blocked_at sees nothing - a
 			# machine by the wall has no dash across its thin side).
 			var room := arena.layout.bounds().grow(-Player.BODY_RADIUS)
 			for point: Vector3 in [from, far + dir * (0.8 + Player.BODY_RADIUS), far + dir * (1.6 + Player.BODY_RADIUS)]:

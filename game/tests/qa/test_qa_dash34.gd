@@ -1,20 +1,12 @@
-## Acceptance, rules 8yao.4-5 (task 34.4-34.5, D-082; game-developer2's 145fc2fb, the lead's 3fbc217f):
-##   «Хронослед» (chronotrail, once): after a dash a strip of distorted time along its whole way for
-##     chronotrail/sec 3 s, hitting the enemies standing in it chronotrail/dps 10 a second; with «Шлейф» (8l) it
-##     stacks - the strip both slows and hits;
-##   «Жёсткая посадка» (hard_landing, once): at the dash's end a blow over hard_landing/radius 2.5 m, of
-##     hard_landing/share 0.5 of a fist's blow, a short push; with «Кинетик» (the wave at the dash's start) it
-##     stacks - the dash hits at both ends.
-## Their damage x upgrade/power / 1.5 (the lead, 3fbc217f): the rule's numbers at the game's power 1.5 - set
-## here (TestCase pins 1). «Taken once»: test_qa_upgrades (their «Раз»). A dash along +X from open floor (as
-## test_qa_meta18), enemies standing (no target); read by the hits' tags chronotrail and hard_landing (and
-## kinetic), the strip's slow by is_slowed(). PENDING till the game has the upgrades.
+## Acceptance, rules 8yao.4-5: «Хронослед» leaves a strip after a dash (chronotrail/sec, chronotrail/dps; stacks
+## with «Шлейф»), «Жёсткая посадка» strikes at the dash's end (hard_landing/radius, share; stacks with «Кинетик»).
+## Damage scaled by upgrade/power / 1.5, set here; read by the hits' tags. PENDING till the game has the upgrades.
 extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
 const DPS := 10.0
 const RADIUS := 2.5
-## Task 67 (game-developer): «Жёсткая посадка» ур. 1 - a third of a fist's blow (the critic's table; a half from ур. 2).
+## «Жёсткая посадка» ур. 1 - a third of a fist's blow (a half from ур. 2).
 const SHARE := 1.0 / 3.0
 const FIST := 10.0
 const CALM := {

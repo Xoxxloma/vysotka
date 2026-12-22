@@ -1,17 +1,6 @@
-## Acceptance, rules 8yam.12a-b (the author, 9 Dec; 57042578):
-##   12a «Тяжёлое решение» (heavy, from tier 1, decree/force 7): every enemy of the room a heavy of its tier -
-##     brutes on tier 1, loaders on tier 2; their number by weight: one heavy for decree/heavy_weight 3 ordinary
-##     enemies of the wave, no fewer than 2 a wave; the armour by the brutes' rule (12b);
-##   12b the brutes: in tier 1's waves twice as often (roles/brute_share 2, a factor of their share; the creeps
-##     give up their places, the density the same); front armour only on brute/armored_share 0.3 of the brutes
-##     and the loaders (the rest none, hit from the front too); the elites as they were.
-## By game-developer2 (the heavy waves: max(2, round(N / 3)) a wave, as many of them elite as the wave had
-## elites, elite heavies, the informer's double heavies too) and game-developer (31.17b: the armour's lot by the
-## wave director's room-seeded draw at an enemy's spawn, the elites armoured; one placed by hand armoured as
-## before). Each part PENDING till the game has its knob (decree/heavy_weight, roles/brute_share,
-## brute/armored_share). 12b's brutes by the waves the game builds (the rooms walked: test_qa_waves6). 12a's
-## room walks as test_qa_decree_crowding31's: the tier's first fighting room on a seed off the vents, every enemy
-## down once its wave is all out (none pending), each seen once with its wave.
+## Acceptance, rules 8yam.12a-b: «Тяжёлое решение» (decree/force 7) makes every enemy a heavy of its tier, one per
+## decree/heavy_weight ordinary ones, no fewer than 2 a wave; tier 1's brutes twice as often (roles/brute_share);
+## front armour on brute/armored_share of brutes and loaders. Each part PENDING till the game has its knob.
 extends "res://tests/qa/qa_base.gd"
 
 const WEIGHT := 3.0
@@ -208,7 +197,7 @@ func _walk_room(run_seed: int, tier: int, heavy: bool, extra: Dictionary) -> Dic
 				seen[enemy.get_instance_id()] = true
 				(out["seen"] as Array).append({"wave": int(waves.wave_index), "role": StringName(enemy.get(&"role")), "elite": (enemy as Enemy).is_elite})
 			# Down only once the whole wave is out: a wave thinned early opens the next while its last ones are
-			# still on their way, and they would come under the next one's index (game-developer2).
+			# still on their way, and they would come under the next one's index.
 			if (enemy as Enemy).is_active() and waves.pending_count() == 0:
 				kill(enemy)
 	check(director.state != RunDirector.State.FIGHT, "control: seed %d tier %d the room cleared (%.0f s)" % [run_seed, tier, clock.now])

@@ -1,20 +1,11 @@
-## Acceptance, rules 8yam (task 31, D-081; tasks/31_roomds.md): the decrees - fighting rooms with a condition.
-## game-developer-3's frame (2f4a558: Decree, the plan's field, the knobs) - its parts by the rules as they
-## come; each decree's own (8yam.6-11), the layout (8yam.1), the fork's sign (8yam.2), the board and the
-## plate (8yam.3), the record (8yam.5) switched on by their markers.
-## 8yam.4 - F1: decree/force 0-7 (the decree in the room, 0 none; the order of 8yam.6-11, 12a), decree/per_tier 2,
-##   decree/enabled 1; TestCase decree/enabled 0.
-## 8yam.1 - the ordinary fighting rooms: fight, skirmish, horde; never an elite room, a rest, an event, a
-##   boss, the stairs. Open on tier 1: Капремонт, Уплотнение, Очередь, Тяжёлое решение; from tier 2 all.
-## 8yam.12a (57042578): the seventh, «Тяжёлое решение» (heavy, decree/force 7, from tier 1) - in the lists once
-##   the game gives it for decree/force 7 (game-developer2's slice; six before it).
-## 8yam.3 - the strings (the scriptwriter's, abc0cec): DECREE_<ID>_NAME, DECREE_<ID>_RULE (one line),
-##   DECREE_<ID>_BOARD_<N> 2-3 of them; the queue's QUEUE_WAIT_<N> and QUEUE_NEXT_<N>.
+## Acceptance, rules 8yam: the decrees' frame - F1's knobs decree/force, per_tier, enabled (8yam.4); the ordinary
+## fighting rooms and the decrees open on each tier (8yam.1), «Тяжёлое решение» seventh (8yam.12a); the strings
+## DECREE_<ID>_NAME, _RULE, _BOARD_<N> (8yam.3). Each decree's own rules: its own test.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8ям.6-11, 12а in order: decree/force 1-7.
 const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime"]
-## §8яэ.3 (task 71): tier 3's own, open from tier 3 only.
+## §8яэ.3: tier 3's own, open from tier 3 only.
 const TIER_3: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
 const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение", "Приём по записи", "Внеплановая проверка", "Тишина в зале", "Аврал", "Сверхурочные"]
 const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
@@ -52,8 +43,8 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	return true
 
 
-## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1,
-## task 35.2) - by Decree.exists().
+## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1)
+## - by Decree.exists().
 func _order() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ORDER:

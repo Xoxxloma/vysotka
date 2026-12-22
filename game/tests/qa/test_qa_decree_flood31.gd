@@ -1,14 +1,6 @@
-## Acceptance, rules 8yam.9 (task 31, «Затопление», from tier 2; game-developer-3's d899f60):
-##   - ankle-deep water over all the floor but the islands: running -20 % (decree/flood_slow 0.8) - the hero's
-##     and the enemies' alike (one water for all);
-##   - in the water the dashes do not recharge; on a dry island as usual;
-##   - the islands decree/flood_islands 3-5 platforms ~2.5 x 2.5 m, stepped onto;
-##   - «Разрядник» in this room strikes every enemy in the water too (a chain link's damage); one on an island not;
-##   - the record: the hero's share of time on the islands, the dashes spent.
-## By F1 (decree/force at the flood's place in the game's order: 4, 3 since 8yap.1 took «Очередь» out) in tier 2's first fighting room (run/start_tier 2, the tier's plan). Read by
-## game-developer-3's names: director.decree() - islands (Rect2s of the room), in_water(at), counters; the
-## hero's get_dash_charges(); an enemy's pace(). The chain's shot stood for by its event (Events.drum_fired,
-## outcome module, module chain) - the room's answer to it is what 8yam.9 adds.
+## Acceptance, rules 8yam.9 «Затопление»: water over the floor but the islands slows everyone (decree/flood_slow), the
+## dashes recharge slower in it; «Разрядник» strikes every enemy in the water; the record. By F1 (decree/force at
+## the flood's place in the game's order) in tier 2's first fighting room; the chain stood for by Events.drum_fired.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -43,11 +35,11 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 	if wet_at.is_finite():
 		var wet := await _run_speed(wet_at, Vector3.RIGHT)
 		check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.05, "§8ям.9 the hero's run in the water x0.8: %.2f against %.2f m/s on an island" % [wet, dry])
-		# Question 45's rule (df57c81d): in the water a charge comes back at decree/flood_water_recharge 0.25 of
-		# its pace (player/dash_cooldown over it), on an island all at once; before the game reads that knob,
-		# 8yam.9's first rule: none in the water, on an island as usual.
+		# §8ям.9: in the water a charge comes back at decree/flood_water_recharge 0.25 of its pace
+		# (player/dash_cooldown over it), on an island all at once; before the game reads that knob,
+		# the older reading: none in the water, on an island as usual.
 		var rate := game_knob(&"decree/flood_water_recharge")
-		# From the press: the dash's own time first (no charge builds while it lasts - game-developer-3), then
+		# From the press: the dash's own time first (no charge builds while it lasts), then
 		# the cooldown at the water's rate.
 		var back := game_knob(&"player/dash_duration") + game_knob(&"player/dash_cooldown") / rate if not is_nan(rate) and rate > 0.0 else INF
 		place_player(wet_at)
@@ -85,7 +77,7 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 			var spent := player.get_dash_charges()
 			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
 			await physics_frames(2)
-			# Task 51 (the lead on the author's build task-50): on an island the dashes come back at their usual pace.
+			# On an island the dashes come back at their usual pace.
 			check_eq(player.get_dash_charges(), spent, "§8ям.9 (task 51) stepped onto an island: no charge at once")
 			await game_seconds(game_knob(&"player/dash_cooldown") * (player.get_max_dash_charges() - spent) + 0.3)
 			check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 (task 51) on an island the dashes back at their usual pace")
@@ -102,7 +94,7 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 
 ## 8yam.9: the water dark and murky, no teal and no red - the water's colour (its shader's water_color), the
 ## islands' decks, the splashes: none a signal (red, teal, violet, our ochre), as test_qa_colors reads them.
-## game-developer-3: Arena/Geometry/Flood - Water, Island<N>, the splashes' CPUParticles3D.
+## Arena/Geometry/Flood - Water, Island<N>, the splashes' CPUParticles3D.
 func _no_signal_in_the_flood() -> void:
 	var root := arena.get_node_or_null(^"Geometry/Flood")
 	check(root != null, "control: the flood's nodes (Arena/Geometry/Flood)")
@@ -112,7 +104,7 @@ func _no_signal_in_the_flood() -> void:
 	var water := root.get_node_or_null(^"Water") as MeshInstance3D
 	check(water != null and water.material_override is ShaderMaterial, "control: the water's shader")
 	if water != null and water.material_override is ShaderMaterial:
-		# Task 47.5 (eb792b13): the game's water, the one the Trio's puddles are made of (test_qa_water47).
+		# The game's water, the one the Trio's puddles are made of (test_qa_water47).
 		var shader := (water.material_override as ShaderMaterial).shader
 		check(shader != null and shader.resource_path == "res://art/water.gdshader", "47.5 the flood's water is res://art/water.gdshader, the Trio's puddles' too: %s" % [shader.resource_path if shader != null else "none"])
 		var tint: Variant = (water.material_override as ShaderMaterial).get_shader_parameter(&"water_color")

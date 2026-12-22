@@ -1,27 +1,14 @@
-## Acceptance, rules 8yam.2, 8yam.3, 8yam.5 (task 31, the decrees; game-developer-3's 3181178):
-## 8yam.2 - at the fork, the door of a path shows its decree's sign (a vector, lines of one width, the
-##   house manager's amber); «Разведка путей» names it by its room: «стычка · бой (Очередь) · элитка».
-## 8yam.3 - as the hero comes in: a board's line in the house manager's voice (DECREE_<ID>_BOARD_<N>) and a
-##   plate at the top of the screen for 3 s - its name and its rule in one line; while the fight goes on its
-##   sign and name by the wave counter. Amber - no red.
-## 8yam.5 - the playtest's record: the room's `decree` (its id or empty) and the decree's counters - in the
-##   playtest record (playtest_*.json, PlaytestExport.summary of the run's log), which tools/decree_report.py
-##   reads.
-## The decrees' own scripts stood in by a stub (Decree.scripts: no decree written yet when this was);
-## decree/enabled 1 or decree/force where a test says.
-## By game-developer-3's names (strings where the code may not hold them): Door.get_decrees(), get_scout(); its
-## signs Decree_<id>; RunOverlay.decree_hud's plate_text(), mark_text(), plate(), mark(); LedBoard.reaction_waiting();
-## RunDirector.decree_id().
+## Acceptance, rules 8yam.2, 8yam.3, 8yam.5: a fork's door shows its decree's sign (amber vector) and «Разведка путей»
+## names it; on entry a board's line, a plate with the name and rule, a mark by the wave counter, no red; the
+## playtest record keeps the room's decree and counters. The decrees' scripts stubbed (Decree.scripts).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
 const PLATE_SEC := 3.0
-## Task 33.9 (docs/tasks/33_playtest_9dec.md, the author on build task-31: «постановление заметнее»): the plate
-## 5 s, bigger (its sign 96 px, its name in the title's font, its rule in the heading's), centred at the top;
-## the mark by the wave counter pulsing its first 2 s - the mark's own first 2 s, shown once the plate has gone
-## (game-developer-3's reading, put to the lead). By the HUD's mark_pulsing() (the mark shown and pulsing),
-## 8yam.3's 3 s plate before it.
+## The bigger plate: 5 s, its sign 96 px, its name in the title's font, its rule in the heading's, centred at
+## the top; the mark by the wave counter pulsing its first 2 s - the mark's own first 2 s, shown once the plate
+## has gone. By the HUD's mark_pulsing() (the mark shown and pulsing), 8yam.3's 3 s plate before it.
 const PLATE_SEC_33 := 5.0
 const MARK_PULSE_SEC := 2.0
 const PLATE_ICON_33 := 96.0
@@ -41,7 +28,7 @@ func _stubs() -> void:
 		Decree.scripts[id] = stub
 
 
-## 8yam.3 and 5: «Уплотнение» forced (decree/force 2; the queue of before went with 8yap.1) in room 1 - the board's line, the plate 3 s, the mark by the
+## 8yam.3 and 5: «Уплотнение» forced (decree/force 2) in room 1 - the board's line, the plate 3 s, the mark by the
 ## wave counter while the fight goes on and none once cleared, no red; the room's record keeps it.
 func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	_stubs()
@@ -86,14 +73,14 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	for board in tree.get_nodes_in_group(LedBoard.GROUP):
 		if board is LedBoard and arena.is_ancestor_of(board):
 			boards += 1
-			# Waiting its turn or shown (the board's reactions in turn - game-developer-3).
+			# Waiting its turn or shown (the board's reactions in turn).
 			if lines.has(String((board as LedBoard).reaction_waiting())) or lines.has(String(board.get(&"shown"))):
 				said += 1
 	if boards > 0:
 		check(said == boards, "§8ям.3 the room's boards say one of its lines: %d of %d" % [said, boards])
 	else:
 		print("NOTE §8ям.3 room 1 has no board")
-	# 3 s (33.9: 5 s): the plate gone, the mark by the wave counter while the fight goes on.
+	# 3 s (the bigger plate: 5 s): the plate gone, the mark by the wave counter while the fight goes on.
 	var plate_sec := await _plate_33(hud, began)
 	await _wait_until(began + plate_sec + 0.3)
 	if hud != null:
@@ -113,7 +100,7 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 		var last: Dictionary = logged[-1]
 		check_eq(String(last.get("decree", "-")), "crowding", "§8ям.5 the run's log: the room's decree")
 		check(last.get("decree_stats") is Dictionary, "§8ям.5 the run's log: its counters")
-	# The playtest record's fields (playtest_export.gd - the lead: game-developer-3 puts them in with «Очередь»).
+	# The playtest record's fields (playtest_export.gd).
 	var record: Dictionary = PlaytestExport.summary(snapshot)
 	var rooms: Array = record.get("rooms", [])
 	check(not rooms.is_empty(), "control: room 1 in the playtest record")
@@ -130,9 +117,9 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 ## door's signs in amber, no red; at a fork the decrees of the rooms behind the door taken are its signs, the
 ## vents' door none; a single door ahead - the next room's; the scouting names them «(Name)»; per_tier met on
 ## a path off the vents.
-## The plate's time: 8yam.3's 3 s; with 33.9 in the game (the HUD's mark_pulsing()) 5 s - its plate bigger,
-## still up 3.5 s in (from `began`, the plate's coming), no pulse while it is up; once it has gone the mark
-## pulsing (within 1 s), still at 1.5 s, not after 2.3 s.
+## The plate's time: 8yam.3's 3 s; with the bigger plate in the game (the HUD's mark_pulsing()) 5 s - still up
+## 3.5 s in (from `began`, the plate's coming), no pulse while it is up; once it has gone the mark pulsing
+## (within 1 s), still at 1.5 s, not after 2.3 s.
 func _plate_33(hud: Node, began: float) -> float:
 	if hud == null or not hud.has_method(&"mark_pulsing"):
 		return PLATE_SEC
@@ -161,7 +148,7 @@ func _wait_until(at: float) -> void:
 		await physics_frames(1)
 
 
-## 33.9's plate: its sign at least 96 px, its name in the title's font (UiStyle.FONT_TITLE) over its rule in the
+## The bigger plate: its sign at least 96 px, its name in the title's font (UiStyle.FONT_TITLE) over its rule in the
 ## heading's (FONT_HEADING), its middle at the middle of the screen's width, in its top quarter.
 func _check_plate_33(hud: Node) -> void:
 	var plate := hud.call(&"plate") as Control

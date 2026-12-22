@@ -1,17 +1,6 @@
-## Acceptance, rules 8yam.7 (task 31, «Уплотнение», from tier 1; game-developer's c0597cc; the lead's 65c1800):
-##   - the room ~40 % smaller by area than the ordinary rooms of its own path and tier (small_* templates, 2-3 a
-##     tier; tier 2's «Цех» its own t2_small_shop); enemies as many as in an ordinary room of this place;
-##   - the moving in: in the fight, one by one, decree/crowding_extra 2-3 residents more (the tier's ordinary role:
-##     creeps on tier 1, the Stakhanovites on tier 2), through the room's door ways only (never a vent or the
-##     front) while it has any, the first after the first wave, decree/crowding_gap 6 s apart; with the waves over
-##     and nobody in the room the next one comes at once; the entry announced as ever;
-##   - the room held till they are all in and down; the record keeps how many moved in.
-## By F1 (decree/force 2) in the tier's first fighting room, on a seed whose first room is off the vents (the vents
-## have no decree, §8ям.1); three walks of the same room: plain (decree/force 0: the count of an ordinary room of
-## the place), with a keeper (a creep standing in a corner till the last resident is sent: the room never empty,
-## 6 s apart) and swept (each enemy down as it comes: the room empty, the next at once). Read by game-developer's
-## names: the decree's `due` and `sent`, templates(), its counters' moved_in; the way of each by the entry's
-## announcement (Events.entry_announced) in the frame it was sent.
+## Acceptance, rules 8yam.7 «Уплотнение»: a small room (~40 % less floor than its path's ordinary rooms), the usual
+## enemies plus decree/crowding_extra residents moving in by door ways, decree/crowding_gap apart (at once when empty),
+## held till all are down; the record's moved_in. By F1 (decree/force 2), a first room off the vents (§8ям.1).
 extends "res://tests/qa/qa_base.gd"
 
 const GAP := 6.0
@@ -118,9 +107,9 @@ func test_the_crowding_room_moves_residents_in() -> bool:
 	return true
 
 
-## Question 48 (df57c81d, §8ям.7): the crowding's «давка» - decree/crowding_burst 1, the default: every tenant
-## at once, with the room's second wave, through one door way of the room; all of them in (the count of an
-## ordinary room of the place besides). Tiers 1 and 2, a seed off the vents. PENDING till the game has the knob.
+## §8ям.7 «давка»: decree/crowding_burst 1, the default - every tenant at once, with the room's second wave,
+## through one door way of the room; all of them in (the count of an ordinary room of the place besides).
+## Tiers 1 and 2, a seed off the vents. PENDING till the game has the knob.
 func test_the_tenants_burst_in_at_one_door() -> bool:
 	for case: Array in CASES:
 		var tier: int = case[0]

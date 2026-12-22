@@ -1,14 +1,6 @@
-## Acceptance, rules 8yam.10 (task 31, «Русская рулетка», from tier 2; game-developer's f7ba05f):
-##   - the drum reloads twice as fast (decree/roulette_reload 0.5 of the time); the fists' blows (the series and
-##     the strong blow) half as strong (decree/roulette_fists 0.5); the throws and the dash's strike as ever;
-##   - each shot a chamber drawn at random: the active ones; never an empty one; never a passive one (38.2, the
-##     author 10 Dec, question 50: «только стреляющие»); §8яу.1 (task 50): an overclocked one's weight
-##     decree/roulette_overclock_weight 1 (2 - «рулетка на максимум»), in place of the cursed one's.
-## By F1 (decree/force at the roulette's place in the game's order: 5, 4 since 8yap.1) in tier 2's first fighting room, kept in its fight by a creep standing in its corner.
-## The knobs' values against their bases (the decree's modifiers); a punch on a creep by the keys; the draw
-## asked 400 times as the drum asks it before a shot (DrumController.draw(drum, rng), game-developer's):
-## never empty (no module - the old drum's empty module chambers too), never passive, an overclocked one's share
-## among the firing ones by its weight - 1, then 2 (§8яу.1; game-developer's 38.2 patch, r38c).
+## Acceptance, rules 8yam.10 «Русская рулетка»: the drum reloads twice as fast (decree/roulette_reload), the fists half
+## as strong (decree/roulette_fists); each shot a random active chamber, never empty or passive, an overclocked one by
+## decree/roulette_overclock_weight (§8яу.1). By F1 in tier 2's first fighting room; the draw asked 400 times.
 extends "res://tests/qa/qa_base.gd"
 
 const HALF := 0.5
@@ -56,7 +48,7 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 	if drum != null and drum.draw.is_valid():
 		# As the room found it (none overclocked), then with an active overclocked (§8яу.1: drawn by its weight).
 		var inner: Drum = drum.drum
-		# A passive put into an empty module chamber (38.2: never drawn - the room's drum has none of its own).
+		# A passive put into an empty module chamber (never drawn - the room's drum has none of its own).
 		var passive_at := -1
 		for chamber in inner.chamber_count():
 			if passive_at < 0 and inner.module_at(chamber) == ModuleDb.NONE:
@@ -83,10 +75,9 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 
 ## DRAWS draws: never an empty chamber, never a passive one; an overclocked one's share weight / (the other
 ## firing chambers + weight); with none overclocked the weight changes nothing.
-## Task 33.9 (docs/tasks/33_playtest_9dec.md, the author on build task-31: «постановление заметнее»): on «Русская
-## рулетка» over the hero the decree's drum sign with a big «?», amber and bright all the fight - while the drum
-## recharges too (not only at a shot); a shot's drawn chamber shown as before, then the sign again. Read off
-## game-developer-3's ChamberMark.shown ({visible, text, sign, color, bright}); PENDING till it carries the sign.
+## On «Русская рулетка» over the hero the decree's drum sign with a big «?», amber and bright all the fight -
+## while the drum recharges too (not only at a shot); a shot's drawn chamber shown as before, then the sign
+## again. Read off ChamberMark.shown ({visible, text, sign, color, bright}); PENDING till it carries the sign.
 func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	# The mark over him is the drum's loop's (ChamberMark: «shown in a fight of the drum's loop only»).
 	var roulette: Object = await _to_the_decree(&"roulette", 31002, {})
@@ -103,7 +94,7 @@ func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	check(mark != null, "control: the chamber mark over him")
 	# The mark shown while the drum is a loop in combat - the room fighting with an enemy alive (the director's
 	# combat_active; the keeper went with the waves' stop): one in a corner, far off (up to 2 s); shown then
-	# without the sign - the rule before 33.9.
+	# without the sign - the older rule.
 	spawn(&"creep", player.global_position + Vector3(6.0, 0.0, 0.0))
 	var until_shown := clock.now + 2.0
 	while mark != null and not (director.state == RunDirector.State.FIGHT and bool(mark.shown.get("visible", false))) and clock.now < until_shown:
@@ -142,7 +133,7 @@ func _frames_off_the_sign(mark: ChamberMark, seconds: float) -> Array:
 	return out
 
 
-## 33.9's sign: shown, «?», the roulette's sign, bright, amber (a hue of 20-50 degrees: never a signal's).
+## The roulette's sign: shown, «?», the roulette's sign, bright, amber (a hue of 20-50 degrees: never a signal's).
 static func _is_the_sign(shown: Dictionary) -> bool:
 	var colour: Color = shown.get("color", Color.BLACK)
 	return bool(shown.get("visible", false)) and String(shown.get("text", "")) == "?" and StringName(shown.get("sign", &"")) == &"roulette" \
@@ -253,7 +244,7 @@ func _note(what: String) -> void:
 	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
 
 
-## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
+## A shot in the drum's loop: F (§8ящ - the strong strike no longer shoots), the drum
 ## charged first; true once Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():

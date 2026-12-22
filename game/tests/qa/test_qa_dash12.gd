@@ -1,23 +1,6 @@
-## Acceptance, rules 8g.9-10 and 8g.13 (task 12, 78ea5df; R-54 6fe838d): the dash.
-## 9: the hero dashes through enemies - all of them, the boss and the phantoms too:
-##    no collision with enemies, with walls it stays. A dash that ends inside an enemy
-##    or a prop - out to the nearest free point along the dash (none ahead: the nearest
-##    at all). The fall over an edge (D-040) as before. Since task 30.9 and 8yal.4 the
-##    dash passes covers, props and machines; walls and columns still stop it - that
-##    rule's acceptance is test_qa_dash_through30 (and game-developer-3's
-##    test_dash_props30); here the wall.
-## 10: a dash into a dense crowd, into a corner between props, into a wall at an
-##    angle - never stuck; the F1 panel's button: 100 random dashes in a room with a
-##    crowd, a report of the stuck ones.
-## 13: the dash 3.5 m in 0.2 s (`player/dash_speed` 17.5, `player/dash_duration` 0.2).
-##
-## "Stuck" is measured here, not read from the game: after the dash the hero's body
-## (a capsule a few cm thinner than his) overlaps no wall, prop or enemy, and a walk
-## takes him away in some free direction.
-##
-## The code (game-developer's piece A): Player._step_out(), STEP_OUT_AHEAD, DashCheck
-## (res://player/dash_check.gd: run(player, count) -> {dashes, stuck, cases}),
-## DebugHud.run_dash_check() (game-developer's d1a1f10, 5f131de).
+## Acceptance, rules §8г.9-10 and §8г.13: the dash goes through every enemy (boss and phantoms too), stops at
+## walls, puts the hero out of an enemy or prop ahead (else the nearest free point), never sticks; 3.5 m in 0.2 s.
+## "Stuck" is measured here: his body (a capsule a few cm thinner) overlaps nothing and a walk takes him away.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
@@ -103,8 +86,7 @@ func _ways_out() -> int:
 ## The ways out of the walls and props (not the enemies) from where he stands: the
 ## number of the eight ways a body of his size moves 0.8 m along before it meets a wall
 ## or a prop. A crowd of hunting creeps may close every way for a moment - that is no
-## «застревание» (game-developer2's gate on 9688e25: «#93 … in » with no body in him,
-## the walk boxed in by the crowd).
+## «застревание».
 func _free_ways() -> int:
 	var shape := CapsuleShape3D.new()
 	shape.radius = HERO_RADIUS - 0.04
@@ -360,8 +342,7 @@ func test_no_room_ahead_puts_him_at_the_nearest_free_point() -> bool:
 
 ## A wall of the room's own (its Geometry's Wall*: §8г.9 and 8yal.4 - the dash passes all but walls and
 ## columns, so a prop on the line is no wall) straight ahead of HERO's line or one beside it, nothing in
-## between from 1.5 m short of it: {spot (1.5 m short), wall_z}, or {} with none (game-developer-3: on
-## seed 12906 the first body ahead was a prop at z -0.5, rightly passed at «в»).
+## between from 1.5 m short of it: {spot (1.5 m short), wall_z}, or {} with none.
 func _wall_ahead() -> Dictionary:
 	var space := player.get_world_3d().direct_space_state
 	for dx: float in [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5]:
@@ -384,9 +365,8 @@ func _wall_ahead() -> Dictionary:
 	return {}
 
 
-## 9: walls still stop the dash (§8г.9 since 30.9: walls, columns and machines; covers and
-## small props it passes; 8yal.4: all but walls and columns): from 1.5 m straight into a wall, he
-## stops at it, not through.
+## 9: walls still stop the dash (§8г.9, 8yal.4: it passes all but walls and columns): from 1.5 m
+## straight into a wall, he stops at it, not through.
 func test_walls_still_stop_the_dash() -> bool:
 	await _setup(12906)
 	var wall := _wall_ahead()
@@ -467,7 +447,7 @@ func _prop_corners(limit: int) -> Array:
 	return out
 
 
-## 10: into a corner between props - never stuck. The tier's rooms (props of task 12).
+## 10: into a corner between props - never stuck. The tier's rooms.
 func test_a_dash_into_a_corner_between_props_never_sticks() -> bool:
 	var tried := 0
 	for id: StringName in [PlaceRooms.KITCHEN, PlaceRooms.HALL, PlaceRooms.GALLERY]:
@@ -522,10 +502,9 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 		var played := await _dash(move)
 		if float(played["time"]) > 0.0:
 			dashes += 1
-		# 4 ticks on: the hero's body back where the enemies see it (game-developer's
-		# 6d76798: a creep that ran into him as the dash ended steps him out again, for
-		# up to 3 ticks). A body in his then is stuck - none at all (game-developer2's
-		# gate once found #47, #51 before that fix).
+		# 4 ticks on: the hero's body back where the enemies see it (a creep that ran into
+		# him as the dash ended steps him out again, for up to 3 ticks). A body in his then
+		# is stuck - none at all.
 		await physics_frames(4)
 		var inside := _overlaps()
 		if not inside.is_empty():
@@ -547,7 +526,7 @@ func test_the_f1_self_test_runs_100_dashes_and_reports_none_stuck() -> bool:
 	await _setup(12910)
 	var hud := main.find_child("DebugHud", true, false)
 	check(hud != null and hud.has_method(&"run_dash_check"), "§8g.10 the F1 panel has the self-test")
-	# The path built at run time: the gate's reference check would flag a file not in yet.
+	# The path built at run time, so the reference check does not flag it.
 	var checker: Object = (load("res://player/%s.gd" % "dash_check") as GDScript).new()
 	var report: Dictionary = await checker.call(&"run", player, 100)
 	check_eq(int(report.get("dashes", -1)), 100, "§8g.10 the self-test makes 100 dashes")

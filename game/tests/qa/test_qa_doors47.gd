@@ -1,20 +1,6 @@
-## Acceptance, rules §8б.19 (task 47.4, the author on doors_47_4.jpg: «мне нравится трафарет на
-## полу», «двери… сейчас просто чёрные дыры», «можно их время от времени разносить по разным
-## стенам»; game-developer2's 79a70d09; the colour §8н.3 of 25fc96f4):
-## - the way's sign is a stencil painted on the floor before the doorway (its pictogram and
-##   word; the decrees beside them), worn paint - not white, no colour of a signal, not the
-##   allies' gold; no white caption over a door; the sign never under the swung leaf;
-## - an open doorway cut through the wall shows its way beyond, and the way's lamps light it
-##   alone, not the room (their own layer, the room's nothing on it);
-## - `fork/spread` 1: the tier's forks take turns, together and spread; spread, the side
-##   doors stand on the side walls - never the wall of the way in, never the south wall; a
-##   room that cannot take part keeps its doors on the far wall; `fork/spread` 0: all on the
-##   far wall, as before.
-## The line «what the way gives» shown only at the door: test_qa_signs.
-## Read by game-developer2's names: Door.get_sign(), is_hint_shown(), through; the door's
-## DoorStencil (Icon, Word, Decree_<id>, Cross); its Look (shows_beyond(), is_dark(), the
-## leaves Leaf*), the way beyond's lamps «Lamp» (art/door_beyond.gd LAYER); RoomLayout
-## side_doors; RoomTemplates.DOOR_SPREAD (takes_part); the run's tier rooms' «fork_after».
+## Acceptance, rules §8б.19, §8н.3: the way's sign a worn stencil on the floor before the door (no white, no signal,
+## not the allies' gold), no caption over it; a doorway shows its way lit by its own lamps' layer; `fork/spread`
+## puts a fork's side doors on the side walls in turns. The line «what the way gives»: test_qa_signs.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -29,8 +15,8 @@ const WHITE_VALUE := 0.75
 
 
 ## Walks the tier from `run_seed` with `knobs`, calling `look` on every cleared room (its
-## index); stops early once `enough` (when given) says so - the walk is the full check's
-## longest (its chunk's 1500 s, batch 47). Returns the rooms looked at.
+## index); stops early once `enough` (when given) says so - the walk is long. Returns the
+## rooms looked at.
 func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable, enough: Callable = Callable()) -> int:
 	await start_main(run_seed, TIER.merged(knobs, true))
 	no_hit_stop()
@@ -227,9 +213,8 @@ func test_the_fork_doors_take_turns_on_the_walls() -> bool:
 					check(walls[i] != entry, "§8б.19 (47.4) %s: a side door never on the wall of the way in (%s): %s" % [room_label(), entry, walls])
 			if spread:
 				check(walls.has(far), "§8б.19 (47.4) %s: spread, door 0 stays on the far wall (%s): %s" % [room_label(), far, walls])
-		# Short walks (the full check's chunk, batch 47): off - one seed till two forks; on - seeds
-		# till two forks taking part and one of them spread (a seed's tier may hold but one taking
-		# part, its turn together: 47411's).
+		# Short walks: off - one seed till two forks; on - seeds till two forks taking part and one
+		# of them spread (a seed's tier may hold but one taking part, its turn together).
 		var enough := func() -> bool:
 			if not spread_on:
 				return forks.size() >= 2

@@ -1,16 +1,6 @@
-## Acceptance, rules 8yam.1 with 73fe8bc (task 31, the decrees' layout): «обычные боевые» - fight, skirmish,
-## horde (never an elite room, a rest, an event, a boss, the stairs, the vents); on any path through a tier
-## decree/per_tier 2 decrees if its fighting rooms allow it - exactly on a path without the vents, at most
-## through them (the vents take none: «вентиляция обходит указы Управдома»); never two in a row along the path;
-## the tier's first fighting room without one; laid from the run's seed as the hero comes onto the tier, with
-## the plan of its paths, mended after each fork's choice; only the decrees open on the tier (tier 1:
-## Капремонт, Уплотнение, Очередь and from 8yam.12a Тяжёлое решение; from tier 2 all), none twice on a path.
-## Read off every path of a tier as game-developer-3's TierPlan.paths_of(seed, tier) gives them (every door
-## of every fork taken, each fork's edit drawn as the director draws it): [{doors, rooms: [{type, decree,
-## path}]}]. All the game's decrees' scripts stood in by a stub (Decree.scripts - the layout by the rule, not by which
-## decrees are written yet); decree/enabled 1 (TestCase pins 0). 150 seeds a tier, tiers 1 and 2.
-## «If the fighting rooms allow it»: the most decrees the path's rooms can hold by the rule - its ordinary
-## fighting rooms off the vents, not the tier's first fighting room, no two adjacent - against per_tier.
+## Acceptance, rules 8yam.1: decree/per_tier decrees on any path through a tier, only in ordinary fighting rooms,
+## never two in a row, none in the tier's first fighting room or the vents, only the tier's open decrees, none twice.
+## Read off every path by TierPlan.paths_of(seed, tier), the decrees' scripts stubbed; 150 seeds a tier, tiers 1-2.
 extends "res://tests/qa/qa_base.gd"
 
 const ORDINARY: Array[StringName] = [&"skirmish", &"fight", &"horde"]
@@ -19,16 +9,16 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
 const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const VENT := &"vent"
-## Task 33.4 (docs/tasks/33_playtest_9dec.md, the critic's A after the author's room 8): «Русская рулетка» never
-## on a horde - in the tier's layout and after a fork's edit; F1's force as it was.
+## «Русская рулетка» never on a horde - in the tier's layout and after a fork's edit; F1's force
+## as it was.
 const NOT_ON_HORDE := &"roulette"
 const PER_TIER := 2
 const SEEDS := 150
 const FROM_SEED := 31500
 
 
-## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1,
-## task 35.2) - by Decree.exists().
+## The decrees the game has, in the rules' order: heavy once it came (8yam.12a), «Очередь» till it went (8yap.1)
+## - by Decree.exists().
 func _all() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id in ALL:
@@ -37,7 +27,7 @@ func _all() -> Array[StringName]:
 	return out
 
 
-## 33.4 in the game: a decree's rooms by their type (game-developer-3's Decree.fits_room).
+## The roulette off hordes in the game: a decree's rooms by their type (Decree.fits_room).
 static func _roulette_off_hordes() -> bool:
 	for method: Dictionary in (Decree as Script).get_script_method_list():
 		if String(method.get("name", "")) == "fits_room":

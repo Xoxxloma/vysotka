@@ -1,13 +1,6 @@
-## Acceptance, rules 8g.12-13 (task 12, 78ea5df): the dash is a vanish with a trail.
-## 12: no roll; the silhouette scatters in turquoise noise in 0.05 s; the way is gone
-##     invisible; along it 2-3 turquoise after-images fade in 0.3 s, a thin glowing
-##     line on the path; at the end a short turquoise flash and the noise gathering
-##     back; turquoise only - the hero's colour.
-## 13: invisibility = the dash = invulnerability: 0.2 s.
-##
-## The code (game-developer's piece B): HeroLook.is_vanished(), HeroLook.dash_vanish()
-## -> DashVanish: shown_ghosts(), line_node(), flash_node(), the group &"dash_trail".
-## (game-developer's d1a1f10.)
+## Acceptance, rules §8г.12-13: the dash is a vanish with a trail - no roll, the silhouette scatters in turquoise
+## noise, 2-3 turquoise after-images fade in 0.3 s, a line on the path, a flash at the end; turquoise only.
+## Invisibility = the dash = invulnerability: 0.2 s.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -163,11 +156,9 @@ static func _lean(skeleton: Skeleton3D, forward: Vector3) -> float:
 	return rad_to_deg(atan2(spine.dot(forward), spine.y))
 
 
-## 12 (the lead, R-65 round: «наклоняется вперёд, одна поза»): in the dash's first
-## ticks - the scatter, when he is still seen - his drawn body leans forward along the
-## dash, 15° at least and 8° more than in his stance, and it is one pose, not a run.
-## A held frame of another clip was not drawn till game-developer's fix of
-## CharacterVisual.hold_pose: PENDING till `func is_settling(`.
+## 12: in the dash's first ticks - the scatter, when he is still seen - his drawn body leans forward along
+## the dash, 15° at least and 8° more than in his stance, and it is one pose, not a run.
+## PENDING till `func is_settling(` (CharacterVisual.hold_pose draws a held frame of another clip).
 func test_in_the_dash_he_leans_forward_one_pose() -> bool:
 	await _setup(12303)
 	var look := _look()
@@ -190,8 +181,8 @@ func test_in_the_dash_he_leans_forward_one_pose() -> bool:
 	check(leans.size() >= 3, "control: the dash's first ticks seen: %d" % leans.size())
 	if leans.size() >= 3:
 		check(leans.all(func(a: float) -> bool: return a >= 15.0 and a >= stance + 8.0), "§8g.12 in the dash he leans forward (15° and 8° past his stance of %.0f°): %s" % [stance, leans.map(func(a: float) -> String: return "%.0f" % a)])
-		# One pose blending in over 0.15 s (6cd9479: 18.7°, 20.3°, 21.6° in the first
-		# ticks), not a run's swing.
+		# One pose blending in over 0.15 s (about 19-22° in the first ticks), not a run's
+		# swing.
 		check(leans.max() - leans.min() <= 6.0, "§8g.12 one pose, not a run: the lean within %.1f°" % (leans.max() - leans.min()))
 	await finish()
 	return true

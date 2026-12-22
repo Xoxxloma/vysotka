@@ -1,12 +1,6 @@
-## Acceptance, rules 8yao.1 (task 34.1, D-082; game-developer's b5b97bb8) and its «done when» (docs/tasks/34_plan.md):
-##   «Манекен» (decoy, an aimed active): aimed as the throws (the first right press a circle, the second places);
-##   at the aim a grey copy of the hero - an illusion: all grey, no teal, no red, no violet; decoy/sec 4 s every
-##   enemy within decoy/radius 8 m strikes the copy, not the hero (the shooters and welders aim at it), no health
-##   - it holds the whole 4 s and crumbles; never the bosses (a boss does not see it).
-## Done when (34.1): the enemies within 8 m pick the copy, past 8 m the hero; a boss the hero; 4 s later the
-## hero again. By the game's way (game-developer's test_decoy34): the drum's loop, «Манекен» in chamber 1 under
-## the hammer, F once (§8ящ, task 65: at the cursor, no aim on RMB); the copy in the group decoys; an enemy's
-## choice its `target`; the copy's meshes' shader colour. PENDING till the game has the chamber.
+## Acceptance, rules 8yao.1: «Манекен» - F places a grey copy of the hero at the cursor (§8ящ); for decoy/sec every
+## enemy within decoy/radius strikes the copy, past it the hero; never a boss. By the drum's loop, the chamber
+## under the hammer; read by the group decoys and an enemy's `target`. PENDING till the game has the chamber.
 extends "res://tests/qa/qa_base.gd"
 
 const SEC := 4.0
@@ -99,7 +93,7 @@ func _place(run_seed: int) -> Node3D:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	aim_at(player.global_position + _inward() * 4.0)
-	# §8ящ (task 65): F throws it at the cursor at once - no aim on RMB.
+	# §8ящ: F throws it at the cursor at once - no aim on RMB.
 	await tap(&"drum_fire")
 	var until := clock.now + 1.5
 	while tree.get_nodes_in_group(&"decoys").is_empty() and clock.now < until:
