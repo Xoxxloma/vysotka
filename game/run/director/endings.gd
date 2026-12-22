@@ -105,19 +105,13 @@ func _close_run(victory: bool) -> void:
 	})
 
 
-## Task 27 §3: how far the run went - tier 2 "t2" (§8яэ.1: tier 3 "t3"; 105.4: tier 4
+## Task 27 §3: how far the run went (TierDef.reach) - tier 2 "t2" (§8яэ.1: tier 3 "t3"; 105.4: tier 4
 ## and on "t4"), the Trio's room "trio", the rest of tier 1 "t1"; "" outside the tiers.
 func _reach() -> String:
-	var tier := d.tier_number()
-	if tier >= 4:
-		return "t4"
-	if tier >= 3:
-		return "t3"
-	if tier >= 2:
-		return "t2"
-	if tier == 1:
-		return "trio" if d.room_type() == Tiers.BOSS else "t1"
-	return ""
+	if d.tier_number() == 0:
+		return ""
+	var def := Tiers.def(d.tier_number())
+	return "trio" if def.base and d.room_type() == Tiers.BOSS else def.reach
 
 
 func _on_player_died(hit: HitInfo) -> void:
@@ -148,10 +142,9 @@ func _kind_of_killer(hit: HitInfo) -> String:
 		return "kadrovik"
 	if not is_instance_valid(hit.source) or hit.source is not Enemy:
 		return ""
-	if d.tier_number() >= 3:
-		return ""
-	if d.tier_number() == 2:
-		return "works"
+	var def := Tiers.def(d.tier_number())
+	if not def.base:
+		return def.killer
 	if hit.source is Boss:
 		return "trio"
 	return String((hit.source as Enemy).role)
@@ -170,9 +163,9 @@ func _by_kadrovik(hit: HitInfo) -> bool:
 	return (from and hit.source is Enemy) or (not from and [Rivet.TAG, BossChunk.TAG].has(hit.tag))
 
 
-## His hall: tier 3's boss room, not the roof.
+## His hall: tier 3's boss room (the Kadrovik its boss; never the roof).
 func _in_kadrovik_hall() -> bool:
-	return d.tier_number() == 3 and d.room_type() == Tiers.BOSS and not d.on_roof()
+	return d.tier_number() != 0 and Tiers.def(d.tier_number()).boss == TierDef.KADROVIK and d.room_type() == Tiers.BOSS
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.
