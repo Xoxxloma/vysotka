@@ -2,7 +2,7 @@
 ## RunDirector's part (RunContext.bosses): its state its own, the roof's waves too.
 extends Node
 
-## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
+## The boss's own choices of her personalities (Boss.seed_with).
 const STREAM_BOSS := 5
 ## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
 const CAPTION_TIER_DONE := &"END_VICTORY"
@@ -13,13 +13,13 @@ const CARD_LEVELS := preload("res://run/card_levels.gd")
 
 var d: RunDirector
 var ctx: RunContext
-## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
+## Rules §8б.17: the boss's phase its scrap is paid up to.
 var _paid_phase: int = 1
 ## Rules §8у.7: the Brigade's entrance.
 var _brigade_intro: BrigadeIntro
 ## Rules §8о.4: the Trio's entrance.
 var _boss_intro: BossIntro
-## Rules §8ф (task 21): the roof's core.
+## Rules §8ф: the roof's core.
 var _core: HouseCore
 ## §8ф.5: the roof's entrance; the fight begun (the core and the antennas counted).
 var _roof_intro: RoofIntro
@@ -66,7 +66,7 @@ func boss_waves() -> Array:
 	return [wave]
 
 
-## Rules §8у (task 21): the Brigade (Brigade) in one wave of one, at the arena's
+## Rules §8у: the Brigade (Brigade) in one wave of one, at the arena's
 ## spawn point.
 func brigade_wave() -> Array:
 	ctx.warm_scene(Brigade.ROLE, Brigade.SCENE)
@@ -77,23 +77,23 @@ func brigade_wave() -> Array:
 
 
 ## §8у.13: the Brigade's breaks in phases 2-3 let in its Stakhanovites (the
-## role «shock», game-developer's; creeps while there is none) by the wave
-## director's send_in (none without it).
+## role «shock»; creeps while there is none) by the wave director's send_in
+## (none without it).
 func on_brigade_spawned(enemy: Node3D) -> void:
 	if enemy is Brigade:
 		(enemy as Brigade).call_in = brigade_call_in
-		# Its draws the run's: the same seed, the same fight (QA, seed 21804).
+		# Its draws the run's: the same seed, the same fight.
 		(enemy as Brigade).seed_rng(hash([d.run.run_seed, &"brigade"]))
 		# Rules §8ц.2: the house remembers the formation that hurt most; §8ц.1
 		# the one that hurts most this time kept as it falls.
 		(enemy as Brigade).remembered = ctx.talks.house_brigade()
 		(enemy as Brigade).fell.connect(keep_brigade.bind(enemy))
-		# Rules §8ч.2 (task 21): its card at its fall.
+		# Rules §8ч.2: its card at its fall.
 		(enemy as Brigade).fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
-		# Rules §8б.17 (task 44.4): its phases and its fall paid in scrap.
+		# Rules §8б.17: its phases and its fall paid in scrap.
 		_watch_scrap(enemy)
 		(enemy as Brigade).fell.connect(_pay_scrap.bind(&"fall"))
-		SfxPlayer.ENEMY.listen_brigade(enemy)  # Task 47.7: its sounds by its signals.
+		SfxPlayer.ENEMY.listen_brigade(enemy)  # Its sounds by its signals.
 		# Rules §8у.7: its entrance as it comes in.
 		if d.tuned(&"boss2/intro") >= 0.5:
 			if _brigade_intro != null and is_instance_valid(_brigade_intro):
@@ -125,9 +125,9 @@ func brigade_extras() -> int:
 	return count
 
 
-## Rules §8ф (task 21, idea 6, slice A): the roof's fight till the core's (slice
-## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
-## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
+## Rules §8ф: the roof's fight - the horde's waves of tier 2 (its second half,
+## the path's creeps, the workshops' shock-workers and a fixer, as §8ф.3 has the
+## core call them).
 func roof_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Roles.WELDER: true, Roles.LOADER: true, Roles.FIXER: true}, rng), [], 2)
 	# §8яв.2: tier 2's workers, a fixer in the second wave.
@@ -144,7 +144,7 @@ func roof_waves(rng: RandomNumberGenerator) -> Array:
 	return rows
 
 
-## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
+## Rules §8ф.3: the core at its kit's front, facing the roof,
 ## and its three antennas - all in the room's count (the drum works between the
 ## waves); it calls the waves and raises the antennas again through the director.
 ## Not `live` (§8ф.5): the entrance first, `due` the room's waves its end starts.
@@ -196,7 +196,7 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 	return antenna
 
 
-## Rules §8ф.5 (task 21): the roof's entrance (RoofIntro) over the core held -
+## Rules §8ф.5: the roof's entrance (RoofIntro) over the core held -
 ## the spire's board, the Housekeeper's line; the fight from its end.
 func start_roof_intro() -> void:
 	if _roof_intro != null and is_instance_valid(_roof_intro):
@@ -237,7 +237,7 @@ func house_core() -> HouseCore:
 	return _core if _core != null and is_instance_valid(_core) else null
 
 
-## §8ф.3 (game-developer2's): the spire's board on the roof; null elsewhere.
+## §8ф.3: the spire's board on the roof; null elsewhere.
 func roof_board() -> LedBoard:
 	if ctx.arena == null or ctx.arena.layout == null or ctx.arena.layout.id != RoofRoom.ID:
 		return null
@@ -318,8 +318,7 @@ func on_core_fell(core: HouseCore) -> void:
 			win_tier())
 
 
-## §8х: the roof's end - `end` (&"scene", &"wake", &"stay": game-developer2's);
-## the run won now.
+## §8х: the roof's end - `end` (&"scene", &"wake", &"stay"); the run won now.
 func finish_roof(end: StringName) -> void:
 	if not d.on_roof() or d.state != RunDirector.State.CLEARED:
 		return
@@ -349,22 +348,22 @@ func brigade_waves(rng: RandomNumberGenerator) -> Array:
 	# §8яэ.2: the brigadier the Brigade's tier's only (tier 3's stub horde has none).
 	if rows.size() > RunDirector.BRIGADIER_WAVE and def.boss == TierDef.BRIGADE:
 		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": Roles.BRUTE, "elite": true})
-	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader); task 105.4
-	# tier 4's stand-in (till «Генеральная репетиция», 105.13) the tier's own (TierForce).
+	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader);
+	# tier 4's stand-in the tier's own (TierForce).
 	if TierForce.own(d.run.level, d.run.path):
 		return TierForce.stand_in(rows, d.run.level, d.run.path, ctx.arena.layout if ctx.arena != null else null)
 	return rows if def.base else Workforce.swap(rows)
 
 
-## Rules §8яэ.4 (task 72): tier 3's boss - the Kadrovik alone (he sits at his desk
+## Rules §8яэ.4: tier 3's boss - the Kadrovik alone (he sits at his desk
 ## in t3_boss_hall), his scene loaded; one wave, him alone.
 func kadrovik_waves() -> Array:
 	ctx.warm_scene(Kadrovik.ROLE, Kadrovik.SCENE)
 	return [[{"role": Kadrovik.ROLE, "elite": false}]]
 
 
-## The boss chooses her personalities by the run's seed (game-developer2's
-## Boss.seed_with): the same seed, the same fight.
+## The boss chooses her personalities by the run's seed (Boss.seed_with):
+## the same seed, the same fight.
 func seed_boss() -> void:
 	for enemy in ctx.waves.get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
@@ -403,14 +402,14 @@ func boss_intro() -> BossIntro:
 
 
 func on_boss_fell(_boss: Node3D) -> void:
-	# Rules §8б.17 (task 44.4): her fall paid in scrap, as she sinks.
+	# Rules §8б.17: her fall paid in scrap, as she sinks.
 	if _boss is Boss:
 		_pay_scrap(&"fall")
-	# Rules §8щ.1: her trophy where she fell - task 54: by her body, not in it.
+	# Rules §8щ.1: her trophy where she fell - by her body, not in it.
 	_boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
 	if _boss is Boss and ctx.arena != null:
 		_boss_fell_at = (_boss as Boss).trophy_spot(_floor_spot)
-	# Rules §8ч.2 (task 21): the Trio's card.
+	# Rules §8ч.2: the Trio's card.
 	Archive.open_card(&"boss")
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
 	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
@@ -426,7 +425,7 @@ func _floor_spot(at: Vector3) -> Vector3:
 	return ctx.arena.to_global(Vector3(spot.x, 0.0, spot.y))
 
 
-## Rules §8б.17 (task 44.4): the Trio's or the Brigade's phases paid in scrap as
+## Rules §8б.17: the Trio's or the Brigade's phases paid in scrap as
 ## they come - each one crossed from phase 1 (the Brigade may leap two at once).
 func _watch_scrap(boss: Node) -> void:
 	_paid_phase = 1
@@ -459,16 +458,16 @@ func _pay_scrap(at: StringName) -> void:
 ## doors - up the stairs to the next tier (_on_door_entered).
 func win_tier() -> void:
 	var last := d.is_last_boss()
-	# Rules §8в.12 (R-51; §8с.7: at the run's last boss only): the boss dead, the
-	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
-	# §8яа.5 (the lead): with the floor every boss down - psychosis to the floor.
+	# Rules §8в.12 (§8с.7: at the run's last boss only): the boss dead, the loop's
+	# accumulated psychosis is 0 - when the run goes on, it goes on with it.
+	# §8яа.5: with the floor, every boss down - psychosis to the floor.
 	if ctx.drum != null and d.room_type() == Tiers.BOSS and (last or ctx.drum.floor_on()):
 		ctx.drum.clear_psychosis()
 	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
 	# last tier's opens the roof (none past the roof).
 	if d.room_type() == Tiers.BOSS and not d.on_roof():
 		MetaPerks.open_tier(d.run.level + 1)
-		# Task 67: the win kept (the opening of the cards' levels), the run's bosses counted.
+		# The win kept (the opening of the cards' levels), the run's bosses counted.
 		Upgrades.LEVELS.note_win(d.run.level)
 		d.run.bosses_won += 1
 	ctx.waves.stop()
@@ -487,8 +486,8 @@ func win_tier() -> void:
 
 ## The enemies of the room no wave brought (the Trio's own: her whistle's and
 ## her check's creeps, the phantoms with them - Boss._call_creeps): they go with
-## the boss. Since §8с the run goes on after her fall; left there, they pinned
-## the hero by the door to the stairs (QA's soak of 55bd096, step 3).
+## the boss. The run goes on after her fall (§8с); left there, they would pin the
+## hero by the door to the stairs.
 func _drop_strays() -> void:
 	for node in d.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Boss or not is_instance_valid(node) or node.is_queued_for_deletion():
@@ -496,15 +495,14 @@ func _drop_strays() -> void:
 		node.queue_free()
 
 
-## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its
-## trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where it fell: the Trio's
-## by her body (task 54: Boss.trophy_spot), the Brigade's by its foreman; on a spot
-## of free floor the camera sees, off the machines (upgrade_spot). E - one of
-## its three (ModuleDb.trophies_of_tier) into its boss's slot of the drum, no
-## chamber chosen (§8яф.2, task 55).
-## §8яф.22 (task 101): the Kadrovik's before his desk's spot (where the hero stood to
-## strike him; on the spot itself it hid the door's «ДАЛЬШЕ» behind it), once he is gone -
-## his fall (kadr_fall.gd) takes everything of his with him; the case is not his.
+## Rules §8щ.1: the boss down and the run going on - its trophy (AugmentPickup.trophy,
+## cold white, «ТРОФЕЙ») where it fell: the Trio's by her body (Boss.trophy_spot), the
+## Brigade's by its foreman; on a spot of free floor the camera sees, off the machines
+## (upgrade_spot). E - one of its three (ModuleDb.trophies_of_tier) into its boss's slot
+## of the drum, no chamber chosen (§8яф.2).
+## §8яф.22: the Kadrovik's before his desk's spot (where the hero stood to strike him; on
+## the spot itself it would hide the door's «ДАЛЬШЕ»), once he is gone - his fall
+## (kadr_fall.gd) takes everything of his with him; the case is not his.
 func _drop_trophy() -> void:
 	ctx.doors.trophy_dropped()
 	var fell := _boss_fell_at

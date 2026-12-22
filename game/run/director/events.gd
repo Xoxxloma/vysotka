@@ -5,7 +5,7 @@ extends Node
 
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
-## Rules §8яу.5 (task 50): the cards of a deal's augmentations overclocked by its chance.
+## Rules §8яу.5: the cards of a deal's augmentations overclocked by its chance.
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## §8ш.7: the stray thing's line after its leak.
 const STRAY_AFTER_SEC := 0.5
@@ -30,11 +30,8 @@ func _init(director: RunDirector) -> void:
 	name = "EventsPart"
 
 
-## §8ш.1-2: the event of this room (drawn among the tier's not met this run),
-## its resident by his thing near the middle facing the way in; the door on
-## open at once. No resident when every one is met.
-## §8ш.1: the room's event drawn (among the tier's not met this run); the
-## neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
+## §8ш.1-2: the event of this room, drawn among the tier's not met this run (none when
+## every one is met); the neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
 func _pick_event() -> void:
 	drop_resident()
 	event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
@@ -51,8 +48,8 @@ func _pick_event() -> void:
 		ctx.rooms.mark("event", event_id)
 
 
-## §8яр.1 (task 39.6): the event room's template - its event drawn first, the
-## room his own (EventRoom.template; the tier's old one with no event).
+## §8яр.1: the event room's template - its event drawn first, the room his own
+## (EventRoom.template; the tier's ordinary one with no event).
 func event_room() -> StringName:
 	_pick_event()
 	return EventRoom.template(d.run.level, event_id)
@@ -60,7 +57,7 @@ func event_room() -> StringName:
 
 func start_event(layout: RoomLayout) -> void:
 	d.open_doors()
-	# §8яр.1 (39.4): his room's things known as his.
+	# §8яр.1: his room's things known as his.
 	EventRoom.mark_things(ctx.arena)
 	if event_id == &"":
 		return
@@ -84,7 +81,7 @@ func start_event(layout: RoomLayout) -> void:
 		_stray_board()
 
 
-## Task 37.1 (§8ш.7): the stray thing's room - one of the Housekeeper's board lines
+## §8ш.7: the stray thing's room - one of the Housekeeper's board lines
 ## (NeighbourTalks.stray_board_line) first on the room's boards as it is entered.
 func _stray_board() -> void:
 	var text := NeighbourTalks.stray_board_line(d.run.rng(RunDirector.STREAM_TIER + 16))
@@ -124,13 +121,11 @@ func drop_resident() -> void:
 	event_id = &""
 
 
-## E by him: his lines, then the deals. Task 37.1: a neighbour's - his meeting talk
-## the first time of all the runs (heard once its last line passed), a greeting
-## after (NeighbourTalks); on the neighbours' tour by its lap (NeighbourTour.meeting_of);
-## the stray thing's its lines as before. Task 48.8 (the author: «если выходишь из
-## разговора, второй раз в него зайти нельзя, это неправильно»): E by him again -
-## after «Уйти» a greeting and his deals again (not the meeting talk), after his
-## deal his short line (NeighbourTalks.again), no deals: nothing given twice.
+## E by him: his lines, then the deals. A neighbour's meeting talk the first time of all
+## the runs (heard once its last line passed), a greeting after (NeighbourTalks); on the
+## neighbours' tour by its lap (NeighbourTour.meeting_of); the stray thing its own lines.
+## E by him again: after «Уйти» a greeting and his deals again (not the meeting talk),
+## after his deal his short line (NeighbourTalks.again), no deals: nothing given twice.
 func on_resident_talk() -> void:
 	var who := d.resident()
 	if who == null or who.quiet or d.resident_talk() != null:
@@ -146,7 +141,7 @@ func on_resident_talk() -> void:
 	if resident_talk.closed_frame == Engine.get_process_frames():
 		return
 	var title := Strings.of(ResidentEvents.key(id, "NAME", event_stray))
-	# The neighbours' portraits (the author 10 Dec): his; the stray thing has none.
+	# The neighbours' portraits: his; the stray thing has none.
 	resident_talk.portrait = NeighbourTalks.portrait_of(id)
 	var rng := d.run.rng(RunDirector.STREAM_TIER + 17)
 	if who.deal != &"":
@@ -167,7 +162,7 @@ func event_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	match event_id:
 		ResidentEvents.MOONSHINE:
-			# Task 67.2 (65.13): the hero all but whole - a swap of an upgrade, not his drink.
+			# The hero all but whole - a swap of an upgrade, not his drink.
 			if _moonshine_swaps():
 				rows.append(_event_row(&"opt_2", []))
 			else:
@@ -204,7 +199,7 @@ func event_rows() -> Array[Dictionary]:
 	return rows
 
 
-## Task 79.1: the numbers on the stray thing's row - the notebook none (its gift
+## The numbers on the stray thing's row - the notebook none (its gift
 ## said after «Открыть»), the drip its health and psychosis, the jacket its psychosis.
 func _stray_numbers() -> Array:
 	match event_stray:
@@ -215,7 +210,7 @@ func _stray_numbers() -> Array:
 	return [roundi(ResidentEvents.tuned(&"event/stray_thing/psychosis"))]
 
 
-## Task 67.2: the moonshiner swaps - the hero's health event/moonshine/swap_from of its
+## The moonshiner swaps - the hero's health event/moonshine/swap_from of its
 ## most or more, an upgrade taken to give up.
 func _moonshine_swaps() -> bool:
 	var health := ctx.fight.player_health()
@@ -224,7 +219,7 @@ func _moonshine_swaps() -> bool:
 	return health.hp >= health.max_hp * ResidentEvents.tuned(&"event/moonshine/swap_from") - 0.001
 
 
-## Task 67.2: the moonshiner's swap - his own, once (PurchasesPart.open_moonshine_swap).
+## The moonshiner's swap - his own, once (PurchasesPart.open_moonshine_swap).
 func _moonshine_swap(info: Dictionary) -> void:
 	info["swap"] = true
 	ctx.purchases.open_moonshine_swap()
@@ -271,8 +266,8 @@ func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: S
 
 ## §8ш.3: the choice `choice` of the event of the room (the screen's, the bot's,
 ## a test's) - its deal done, its line after it, the record; «Уйти» leaves it.
-## False when there is no such open choice. Task 48.8: «Уйти» leaves his deals open
-## to come back to; a deal taken is his last (Resident.deal).
+## False when there is no such open choice. «Уйти» leaves his deals open to come
+## back to; a deal taken is his last (Resident.deal).
 func choose_event(choice: StringName) -> bool:
 	var who := d.resident()
 	if who == null or who.deal != &"":
@@ -324,7 +319,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
-				# §8ш.3 (47.2, the author: «показать после что выпало»): its card shown till closed.
+				# §8ш.3: the card drawn shown till closed, so the player sees what came.
 				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(ids[0]), d.run))
 		[ResidentEvents.SNITCH, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
@@ -373,9 +368,8 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
 
 
-## Task 79.1 (the author on build task-78: «тетрадь капельница дают обе психоз при
-## чем в открытую»): the stray thing's own deal - the drip health for psychosis, the
-## notebook its gift drawn by the run's seed, the jacket psychosis as before.
+## The stray thing's own deal - the drip health for psychosis, the notebook its
+## gift drawn by the run's seed, the jacket psychosis.
 func _stray_deal(info: Dictionary) -> void:
 	match event_stray:
 		&"DRIP":
@@ -387,7 +381,7 @@ func _stray_deal(info: Dictionary) -> void:
 			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
 
 
-## Task 79.1: the notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) by the run's seed -
+## The notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) by the run's seed -
 ## health or armour on their most for the run (the run's lasting rewards), psychosis
 ## up, scrap - said by a caption as it is given (EVENT_STRAY_NOTEBOOK_GOT_<WHAT>).
 func _notebook_gift(info: Dictionary) -> void:
@@ -413,8 +407,8 @@ func _notebook_gift(info: Dictionary) -> void:
 	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), Events.CAPTION_INFO)
 
 
-## §8ш.3: the stray thing touched - a note from reality (game-developer2's §8ч;
-## §8ч.6: at the thing, at once), the board a leak.
+## §8ш.3: the stray thing touched - a note from reality (§8ч; §8ч.6: at the
+## thing, at once), the board a leak.
 func _stray_leak(info: Dictionary) -> void:
 	ctx.talks.drop_reality_note()
 	info["reality_note"] = true
@@ -430,8 +424,8 @@ func _stray_leak(info: Dictionary) -> void:
 
 
 ## §8ш.3: the foreman's deal - the competition after his line, one on one with an
-## elite shock-worker; on the neighbours' tour (no enemy there, the lead after the
-## author) its prize after his line, no rival.
+## elite shock-worker; on the neighbours' tour (no enemy there) its prize after
+## his line, no rival.
 func _foreman_deal(info: Dictionary) -> void:
 	var then: Callable = start_foreman_fight
 	if NeighbourTour.lap_of(d.run.tier, d.run.room) > 0:
@@ -450,7 +444,7 @@ func start_foreman_fight() -> void:
 	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not ctx.enemy_scenes.has(Roles.SHOCK):
 		return
 	foreman_fight = true
-	# Task 48.8: no talk with him while his man fights the hero.
+	# No talk with him while his man fights the hero.
 	if d.resident() != null:
 		d.resident().quiet = true
 	for door in ctx.arena.get_doors():
