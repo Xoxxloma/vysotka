@@ -1,35 +1,11 @@
-## Rules §8ям.6 (task 31.11, the author's tasks/31_roomds.md; the lead's 093642f
-## after the critic's review): «Капремонт». The floor a grid of sections
-## (`decree/capital_cell` 4 m; a room's size not a multiple of it - its rest to
-## the edge sections, so no strip under 1.6 m between a pit and a wall, R-55).
-## A section by a door or a way in (`decree/capital_door_keep` 2 m from it) or
-## under a thing (a column, a kit) never falls.
-##
-## The room comes in with `decree/capital_start` 3 sections down (31.11d). A fall
-## takes `decree/capital_group` 3 sections joined in a line under one crack
-## (31.11d: the author's rooms 12-35 s). The first cracks `decree/capital_first`
-## 1 s after the first wave is in; the next `decree/capital_period` 10-12 s
-## after the last (the room's draw) or sooner - as another 1/N of the room's
-## enemies (its waves' table) is down, N the falls that leave
-## ~`decree/capital_keep` 40 % of its floor - never within `decree/capital_gap`
-## 4 s of the last. Each is warned
-## `decree/capital_warn` 3 s: its outline red and filling (a danger's telegraph),
-## cracks, dust, a tremble; the enemies keep off it and walk off it ([РЕШЕНИЕ]:
-## else every fall kills a crowd for free) - one stunned, flung or held stays and
-## falls. The order from the edges in, by the room's seed; a fall that would cut
-## a piece of the floor off the doors is never picked.
-##
-## Fallen, it is a pit as the shaft (§2.13): a flung or thrown enemy falls and
-## dies (the layout's drops: Enemy's own fall), one on it as it falls too; its
-## rail (Layers.RAIL) holds whoever walks, the hero too, and the hero falls as at
-## the shaft (task 41, §2.13: a dash or a push that ends over it; one that ends on
-## the floor past it carries him over - its edge a wall to him before, Layers.EDGE,
-## no dash got over it); the hero on it as it falls set out beside it. Its
-## look the shaft of a floor down - the slab's broken edge, its walls, the floor
-## below (CapitalPit's shader), no black hole.
-## The record (§8ям.5): `sections`, `fell` (enemies down its pits), `edge_damage`
-## (the hero's damage taken within EDGE_NEAR of a pit).
+## «Капремонт» (rules §8ям.6): the floor a grid of sections that fall in lines under one crack, warned,
+## from the edges in, never cutting the floor off the doors; a fallen section is a pit as the shaft (§2.13).
+## The record (§8ям.5): `sections`, `fell` (enemies down its pits), `edge_damage` (within EDGE_NEAR of a pit).
 extends Decree
+
+# The enemies keep off a warned section and walk off it ([РЕШЕНИЕ]: else every fall kills a crowd for
+# free); one stunned, flung, held or in its swing stays and falls. A room's size not a multiple of the
+# cell goes to the edge sections, so no thin strip is left between a pit and a wall.
 
 const KNOBS := {
 	&"decree/capital_cell": 4.0,
@@ -39,26 +15,25 @@ const KNOBS := {
 	&"decree/capital_warn": 3.0,
 	&"decree/capital_keep": 0.4,
 	&"decree/capital_door_keep": 2.0,
-	## §8ям.6 (31.11d, the critic's measure: the author's rooms 19-35 s, 94 % of
-	## the floor left at the last wave): the sections of one fall, joined in a line
-	## under one crack; the sections down as the room is entered.
+	## §8ям.6: the sections of one fall, joined in a line under one crack; the sections down
+	## as the room is entered.
 	&"decree/capital_group": 3.0,
 	&"decree/capital_start": 3.0,
-	## The first crack this long after the first wave is in, s (not the clock's
-	## 10-12 s; the lead's (а)); below 0: by the clock and the kills as the rest.
+	## The first crack this long after the first wave is in, s; below 0: by the clock and
+	## the kills as the rest.
 	&"decree/capital_first": 1.0,
 }
 ## The places of its rooms by tier (CapitalRooms).
 const EDGE_NEAR := 1.5
-## §8ям.6 (31.11b): an enemy walking off a cracked section is done this far past its edge, m.
+## §8ям.6: an enemy walking off a cracked section is done this far past its edge, m.
 const WALKED_OFF := 0.3
 ## A role's own run when its role has no `<role>/speed` knob, m/s.
 const RUN_DEFAULT := 5.0
 ## §8ям.6: an enemy in its swing stays on a cracked section - its own committed
 ## moves (the roles' own; a telegraph up, a melee's token held: _in_swing).
 const SWINGS: Array[StringName] = [&"is_winding_up", &"is_charging", &"is_grabbing", &"is_leaping", &"is_lit", &"is_beaming", &"is_stamping", &"is_seal_flying"]
-## §8ям.6 (31.11c, rules b5fcb23): the hero's body the floor is walked by (the
-## lead's 0.45; capital_floor.gd), besides the widest of the room's waves.
+## §8ям.6: the hero's body the floor is walked by (capital_floor.gd), besides the widest
+## of the room's waves.
 const HERO_BODY := 0.45
 ## The floor as it is walked (its grid, the cells reached from the doors).
 const CapitalFloor := preload("res://run/decrees/capital_floor.gd")
@@ -80,8 +55,8 @@ var fallen: Array[bool] = []
 var warned: int = -1
 var warn_left: float = 0.0
 var falls_due: int = 0
-## §8ям.6 (31.11d): every section under the crack now (decree/capital_group in a
-## line); the sections down as the room was entered.
+## §8ям.6: every section under the crack now (decree/capital_group in a line); the
+## sections down as the room was entered.
 var cracked: Array[int] = []
 var fallen_at_start: Array[int] = []
 
@@ -104,28 +79,26 @@ var _killed: int = 0
 var _walking: Array[Enemy] = []
 var _telegraph: Telegraph
 var _cracks: Array[MeshInstance3D] = []
-## The fallen sections' pits by their index (35.5: neighbours join, one hole).
+## The fallen sections' pits by their index (neighbours join, one hole).
 var _pits: Dictionary = {}
 var _dusts: Array[CPUParticles3D] = []
 var _fight_over: bool = false
-## Task 33.11 (the author on seed 691527, room 7: «резкая просадка фпс» - its floor
-## with no line left to fall searched whole every frame): the next fall sought
-## SEEK_PER_FRAME lines a frame, its lines in order for the fall state they were
-## drawn for (_seek_key: the sections down), the next to test; none left - none
-## sought till another falls.
+## The next fall is sought SEEK_PER_FRAME lines a frame (a floor with no line left to fall,
+## searched whole every frame, dropped the frame rate): its lines in order for the fall
+## state they were drawn for (_seek_key: the sections down), the next to test; none left -
+## none sought till another falls.
 const SEEK_PER_FRAME := 4
 var _seek_lines: Array = []
 var _seek_at: int = 0
 var _seek_key: int = -1
-## Task 33.11b: the lines tested for the fall state (line -> joined), and whether one
-## joined line waited for a way in use (_keeps_ways): another pass then, not none left.
+## The lines tested for the fall state (line -> joined), and whether one joined line
+## waited for a way in use (_keeps_ways): another pass then, not none left.
 var _seek_joined: Dictionary = {}
 var _seek_deferred: bool = false
-## Task 33.11d (the author on build task-34, seed 990099, room 3: «дичайшие просадки»;
-## 33.11b's pass of a fall state whose joined lines all waited for a way in use walked
-## every line with its ways' reckoning every frame): lines looked at a frame at most,
-## the tested ones too; the ways' lines reckoned once a physics frame (index -> [its
-## start, inward, reach]) for the radius of then.
+## Lines looked at a frame at most, the tested ones too (a pass whose joined lines all
+## waited for a way in use, every line with its ways reckoned every frame, dropped the frame
+## rate); the ways' lines reckoned once a physics frame (index -> [its start, inward,
+## reach]) for the radius of then.
 const SEEK_LOOKS_PER_FRAME := 12
 var _ways_frame: int = -1
 var _ways_lines: Dictionary = {}
@@ -140,7 +113,7 @@ func begin() -> void:
 	if layout == null:
 		return
 	lay_sections()
-	# 33.11e: the cracks' and dust's materials (their shaders) made in the room's build.
+	# The cracks' and dust's materials (their shaders) made in the room's build.
 	CapitalPit.crack_material(0)
 	CapitalPit.dust_material()
 	_order = fall_order()
@@ -152,8 +125,8 @@ func begin() -> void:
 	counters["sections"] = 0.0
 	counters["fell"] = 0.0
 	counters["edge_damage"] = 0.0
-	# §8ям.6 (31.11d): the room comes in part fallen - its rule seen from the first
-	# frame, somewhere to throw them at once.
+	# §8ям.6: the room comes in part fallen - its rule seen from the first frame,
+	# somewhere to throw them at once.
 	_collapse_at_start()
 	_cracks_due = maxi(ceili(float(falls_due - fallen.count(true)) / float(_group_size())), 1)
 	_cracks_done = 0
@@ -189,7 +162,7 @@ func tick(delta: float) -> void:
 	var gap := knob(&"decree/capital_gap")
 	var warn := knob(&"decree/capital_warn")
 	# The next by the clock, or sooner by the kills (1/N of the room's enemies);
-	# the first decree/capital_first after the first wave is in (31.11d).
+	# the first decree/capital_first after the first wave is in.
 	var first := knob(&"decree/capital_first")
 	var by_first := first >= 0.0 and _cracks_done == 0 and _first_in >= first
 	var by_clock := _since_fall + warn >= _period
@@ -315,7 +288,7 @@ func next_section() -> int:
 	return -1
 
 
-## §8ям.6 (31.11d): the next fall's sections - decree/capital_group of them (no
+## §8ям.6: the next fall's sections - decree/capital_group of them (no
 ## more than the falls due leave) joined in a line, a row's or a column's, under
 ## one crack; the first by the order that has such a line keeping the floor
 ## joined, a shorter line only when no full one does; [] none.
@@ -340,8 +313,8 @@ func _group_lines() -> Array:
 	return out
 
 
-## Task 33.11: next_group() a few lines a frame (SEEK_PER_FRAME) - the same line,
-## a few frames later at most; [] while none is found yet or none is left.
+## next_group() a few lines a frame (SEEK_PER_FRAME) - the same line, a few frames
+## later at most; [] while none is found yet or none is left.
 func _seek_group() -> Array[int]:
 	var key := fallen.count(true)
 	if key != _seek_key:
@@ -355,7 +328,7 @@ func _seek_group() -> Array[int]:
 	while tested < SEEK_PER_FRAME and looked < SEEK_LOOKS_PER_FRAME:
 		looked += 1
 		if _seek_at >= _seek_lines.size():
-			# 33.11b: a joined line waited for a way in use - another pass next frame.
+			# A joined line waited for a way in use - another pass next frame.
 			if _seek_deferred:
 				_seek_at = 0
 				_seek_deferred = false
@@ -375,9 +348,7 @@ func _seek_group() -> Array[int]:
 	return []
 
 
-## Task 33.11b (the lead after dev1's bot on build task-33, 0c305169, seed 691527,
-## 1.10 capital_flat_mirrored: a fall by the north way's line mid-fight, a brute
-## sent by it): no fall on the line of a way in use now - lit (its enemies on
+## No fall on the line of a way in use now - lit (its enemies on
 ## their way, Arena.announce_entry) or one still walking in by it. With `group`
 ## down too, each such way's line keeps its reach for the room's widest body
 ## (§8яи: EntryPoints.clear_reach's steps). The director reckons its ways anew
@@ -410,7 +381,7 @@ func _keeps_ways(group: Array[int]) -> bool:
 	return true
 
 
-## 33.11d: way `entry`'s line as WaveDirector reckons it: [its start, inward (room
+## Way `entry`'s line as WaveDirector reckons it: [its start, inward (room
 ## space), its reach for a body of `radius`].
 func _way_line(entry: EntryPoint, radius: float) -> Array:
 	var way := entry.as_entry()
@@ -421,7 +392,7 @@ func _way_line(entry: EntryPoint, radius: float) -> Array:
 	return [at, inward, EntryPoints.clear_reach(layout, at, inward, radius)]
 
 
-## 33.11b: a way in use - lit, or an enemy still walking in near its mouth.
+## A way in use - lit, or an enemy still walking in near its mouth.
 func _in_use(entry: EntryPoint) -> bool:
 	if entry.is_lit():
 		return true
@@ -474,10 +445,9 @@ func _keeps_floor_joined(index: int) -> bool:
 
 ## With `group` fallen too, every cell of the floor that a walker's body
 ## (_floor_walkers) reached from the doors as the room began - the ways in among them -
-## it reaches still, but those under the pits and by their edges. §8ям.6 (31.11c,
-## the critic's soak 31.19 on tier 2: t2_capital_shop, 4 runs of 4 stuck - its
-## back corner behind a lathe cut off by falls the sections' shared sides called
-## joined): the floor is joined by its walking, the things on it in its way.
+## it reaches still, but those under the pits and by their edges. §8ям.6: the floor is
+## joined by its walking, the things on it in its way (sections' shared sides alone
+## would call a back corner behind a lathe joined).
 func _keeps_group_joined(group: Array[int]) -> bool:
 	if not _floor.is_laid():
 		_floor.lay(layout, sections, _floor_walkers())
@@ -528,7 +498,7 @@ func _warn(index: int) -> void:
 	_warn_group(group)
 
 
-## §8ям.6 (31.11d): `group`'s sections cracked under one crack - each its cracks
+## §8ям.6: `group`'s sections cracked under one crack - each its cracks
 ## and dust, one outline round them all (a line: one rect), one tremble.
 func _warn_group(group: Array[int]) -> void:
 	cracked = group.duplicate()
@@ -571,8 +541,7 @@ func _show_warning(_delta: float) -> void:
 		cracks.position = Vector3(rect.get_center().x + randf_range(-tremble, tremble), 0.012, rect.get_center().y + randf_range(-tremble, tremble))
 
 
-## §8ям.6 (31.11b; QA's seed 30601: a creep standing mid-section, nudged, fell
-## 1 cm short): the cracked section a telegraph to the enemies - one on it walks
+## §8ям.6: the cracked section a telegraph to the enemies - one on it walks
 ## off at its own run to the nearest floor the nav keeps (round the pits), its
 ## target and attack waiting (Enemy.walk_off); one stunned, frozen, flung, thrown,
 ## held or in its swing stays (and falls with it) - its swing over, it walks too.
@@ -672,7 +641,7 @@ func _fall(index: int) -> void:
 	_fall_group(group)
 
 
-## §8ям.6 (31.11d): `group`'s sections down at once - one fall of the fight
+## §8ям.6: `group`'s sections down at once - one fall of the fight
 ## (its period drawn anew, the kills' share counted), each its pit; `quiet`: the
 ## room's start (decree/capital_start) - no dust, no shake, no fall counted.
 func _fall_group(group: Array[int], quiet: bool = false) -> void:
@@ -693,7 +662,7 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 		fallen[index] = true
 		whole = whole.merge(sections[index])
 	# The hero on it, or his body over its edge: set out beside it (its rail
-	# holds him there), never over another pit (31.11e).
+	# holds him there), never over another pit.
 	if is_instance_valid(player) and whole.grow(HERO_BODY).has_point(_local(player.global_position)):
 		var world := _hero_out(whole)
 		if player is Hero:
@@ -706,8 +675,8 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 		Events.camera_shake_requested.emit(SHAKE)
 
 
-## Where the hero goes off `whole` (31.11e, the critic's T0: set out by a side
-## onto another pit, he fell there every frame): the open floor nearest him by the
+## Where the hero goes off `whole` (set out by a side onto another pit, he would fall
+## there every frame): the open floor nearest him by the
 ## room's nav (the cracked sections its blocks, the pits and walls off it); with
 ## none off `whole`, by its nearest side toward the floor that stays (_way_off).
 func _hero_out(whole: Rect2) -> Vector3:
@@ -724,7 +693,7 @@ func _hero_out(whole: Rect2) -> Vector3:
 
 ## Section `index` a pit: the enemies on it go down with it, the flung fall
 ## (drops), nobody walks in (rail), the hero carried over it or down as at the
-## shaft (task 41); its look.
+## shaft (§2.13); its look.
 func _pit(index: int, quiet: bool) -> void:
 	var rect := sections[index]
 	if not quiet:
@@ -738,8 +707,8 @@ func _pit(index: int, quiet: bool) -> void:
 	_unblock(rect)
 	_refresh_nav(rect)
 	_bodies(rect, index)
-	# 35.5 (the lead): a fall torn on both tiers - tier 2's clean openings (31.9b)
-	# its own holes', a collapse no opening.
+	# A fall torn on both tiers - tier 2's clean openings its own holes', a collapse
+	# no opening.
 	var pit := CapitalPit.make(rect, true, RoomLook.floor_material(layout))
 	pit.name = "CapitalPit%d" % index
 	own(pit)
@@ -754,7 +723,7 @@ func _pit(index: int, quiet: bool) -> void:
 		burst.emitting = true
 
 
-## §8ям.6 (31.11d): decree/capital_start sections down as the room is entered, one
+## §8ям.6: decree/capital_start sections down as the room is entered, one
 ## by one by the order and the floor's joins (as a fall's), none with a wave's
 ## spawn mark, an enemy or the hero on it.
 func _collapse_at_start() -> void:
@@ -790,7 +759,7 @@ func _empty_at_start(rect: Rect2) -> bool:
 
 
 func _bodies(rect: Rect2, index: int) -> void:
-	# Its rail alone (task 41): the hero's dash and push take it off his mask.
+	# Its rail alone: the hero's dash and push take it off his mask.
 	var body := StaticBody3D.new()
 	body.name = "CapitalRail%d" % index
 	body.collision_layer = Layers.RAIL
@@ -806,7 +775,7 @@ func _bodies(rect: Rect2, index: int) -> void:
 
 func _block(rect: Rect2) -> void:
 	layout.blocks.append(rect)
-	# 33.11c: floor one may stand on, no wall (Enemy's guard leaves who is on it).
+	# Floor one may stand on, no wall (Enemy's guard leaves who is on it).
 	layout.cracks.append(rect)
 	_refresh_nav(rect)
 
@@ -925,7 +894,7 @@ func _outline(rect: Rect2) -> PackedVector3Array:
 
 
 ## The section's cracks: a quad of dark lines over its floor (one of the kept
-## looks: CapitalPit.crack_material, 33.11e), fading in.
+## looks: CapitalPit.crack_material), fading in.
 func _make_cracks(rect: Rect2) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	mesh.name = "CapitalCracks"

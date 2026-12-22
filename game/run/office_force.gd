@@ -1,18 +1,6 @@
 ## Tier 3's roles for the one composer (TierComposer; rules §8ях.3, §8ях.11а): «Отдел»'s clerks the mass, the
 ## typist the line, the Nomenklatura man, the shredder, the courier and the copier the specials; the institution's
-## own rules are hooks: its room kinds, «Архив», the bundles, the dense room.
-## - the first meetings by fighting room (FROM_ROOM); the Nomenklatura man one in the room he is met first, only on
-##   open floor OPEN_FLOOR, the courier only where he has a ring (no corridor); the shredders and the Nomenklatura
-##   men of a room no more than `t3/red_max` together;
-## - an elite only the typist, the shredder, the Nomenklatura man (a typist's elite counts in its wave's cap);
-## - the typists' room (`t3/typist_room`, from room TYPIST_ROOM_FROM): «Отдел» `t3/typist_room_dept`, the rest
-##   typists up to `t3/typist_room_max` a wave;
-## - the dense room (`t3/dense_room` of the rooms with no decree, from room TYPIST_ROOM_FROM): each wave
-##   ×`t3/dense_count` - its own ordinary roles once more, never an elite, no copier over his cap;
-## - the bundles: the copier in the heavy one's wave, a typist in every courier's wave, SIZE clerks in every
-##   shredder's wave;
-## - «Архив» (Tiers.FLATS): SIZE of every twice SIZE clerks of a wave a typist and a courier.
-## «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (TierDef.force_of).
+## own rules are hooks. «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (TierDef.force_of).
 class_name OfficeForce
 extends TierComposer
 

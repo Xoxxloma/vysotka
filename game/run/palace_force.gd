@@ -1,13 +1,6 @@
-## Tier 4's roles on «Театр» and «Парадные» for the one composer (TierComposer; docs/levels/tier4.md §2.2-2.3,
-## docs/tasks/84_tier4_palace.md): the corps de ballet the mass, the violinist the line, the piano, the trumpeter and the ballerina
-## the specials; the palace's own rules are hooks: «Колокол», the piano's floor, the rehearsal hall.
-## - the first meetings by fighting room (FROM_ROOM); the piano one in the room he is met first, on open floor
-##   PIANO_FLOOR, an elite one only in the tier's second half;
-## - «Колокол» (three singers) from fighting room `t4/bell_from`, one three in a room, in its second wave, on
-##   open floor BELL_FLOOR, in `t4/bell_room` of such rooms - in place of three ordinary slots, the corps first;
-## - an elite only the violinist, the trumpeter, the piano; the corps, the ballerina and the singers never;
-## - the rehearsal hall (REHEARSAL_FORM, tier4.md §1.9): the corps' share and the ballerina's weight
-##   ×`t4/rehearsal`.
+## Tier 4's roles on «Театр» and «Парадные» for the one composer (TierComposer; docs/levels/tier4.md §2.2-2.3):
+## the corps de ballet the mass, the violinist the line, the piano, the trumpeter and the ballerina the specials;
+## the palace's own rules are hooks: «Колокол», the piano's floor, the rehearsal hall (tier4.md §1.9).
 class_name PalaceForce
 extends TierComposer
 

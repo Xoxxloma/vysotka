@@ -1,13 +1,6 @@
-## Rules §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое
-## решение, все враги громилы, на оба уровня»): «Тяжёлое решение», tier 1 on.
-## Every enemy of the room is its tier's heavy - tier 1's brute, tier 2's loader
-## (§8яв.2: the brute's place). By weight: a wave of N enemies as the table made
-## it (all of them - the specials, the workshops' roles, the fixers, its elite)
-## comes as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)) heavies, as
-## many of them elite as the wave had (the elite as it was). No fused on tier 2
-## (they stand at their spots, no wave's). The heavies' front armour by the
-## brutes' common rule (§8ям.12б: the waves' draw, WaveDirector). Its record: the
-## heavies of the room's table.
+## «Тяжёлое решение» (rules §8ям.12а), tier 1 on: every enemy of the room is its tier's heavy, a wave of N
+## coming as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)) of them, as many elite as the wave had.
+## No fused on tier 2 (they stand at their spots); the heavies' front armour by the brutes' rule (§8ям.12б).
 extends Decree
 
 const KNOBS := {

@@ -1,21 +1,6 @@
-## Rules §8ям.7 (task 31.12, the author's tasks/31_roomds.md): «Уплотнение»,
-## tier 1 on. Its room a small one (RoomTemplates.SmallRooms: about 40 % less
-## floor than the ordinary rooms of its path on its tier, a fight room as any -
-## the shaft, the ways, the checks), the enemies as many as an ordinary room of
-## the place has; and while it fights more tenants are moved in -
-## `decree/crowding_extra` 2-3 of the tier's ordinary role (the creeps on tier 1,
-## the shock-workers on tier 2), one at a time through the room's door ways in
-## while it has any (65c1800; announced as every other way in,
-## WaveDirector.send_in): the first once the room's second wave comes, then
-## every `decree/crowding_gap` 6 s - at once when the waves are over and the
-## room is empty. 31.12d (question 48, the author's «на свой вкус»; a trickle of one
-## every 6 s was no closer than any room): by default the crush -
-## `decree/crowding_burst` 1: all of them at once by one door as the second wave
-## comes (in a room of one wave: as it is over and empty); 0 - one at a time, as
-## above. The room clears only once they are in and down: its last wave
-## down, the waves' clear waits for them (WaveDirector.clear_gate - 31.12b, QA
-## on 4fa7801: sent after the clear they never came in). Its record: the
-## tenants moved in.
+## «Уплотнение» (rules §8ям.7), tier 1 on: a small room with an ordinary room's enemies, and while it fights
+## `decree/crowding_extra` tenants of the tier's ordinary role are moved in through its doors - by default all
+## at once as the second wave comes (`decree/crowding_burst`). The room clears only once they are in and down.
 extends Decree
 
 const TUNING_OWN: Dictionary[StringName, float] = {
@@ -24,7 +9,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/crowding_gap": 6.0,
 	&"decree/crowding_burst": 1.0,
 }
-## §8ям.7 (65c1800): the tenants by the room's doors.
+## §8ям.7: the tenants by the room's doors.
 const WAYS: Array[StringName] = [EntryPoint.KIND_DOOR]
 
 ## How many it moves in this room; how many so far; the next one's seconds.
@@ -80,7 +65,7 @@ func _on_wave_started(index: int, _total: int) -> void:
 			_move_in_all()
 
 
-## 31.12d: all at once by one door (decree/crowding_burst 1).
+## All at once by one door (decree/crowding_burst 1).
 func bursts() -> bool:
 	return own_tuned(&"decree/crowding_burst") >= 0.5
 
@@ -89,8 +74,8 @@ func tick(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: its tenants come in at the world's pace (Четвёртое измерение)
 	if sent >= due:
 		return
-	# 65c1800: the waves over and nobody in the room (nor on the way) - the next
-	# one at once; a room of one wave too.
+	# The waves over and nobody in the room (nor on the way) - the next one at once;
+	# a room of one wave too.
 	if _waves_over_and_empty():
 		_moving = true
 		_gap_left = 0.0

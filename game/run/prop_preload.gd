@@ -1,20 +1,14 @@
-## Rules §8н.6 (task 19, the rooms' transitions; the lead's B): the frozen frame
-## of a room's build was the props' models read from the disk (the first room of
-## each a quarter to half a second), the posters' and the floors' pictures read
-## again each room (nothing held them between rooms). At a run's start, once a
-## run of the game, every prop's model and picture, the posters, the floors and
-## the hologram's figure are asked of the loader's threads, and held when
-## loaded: a room's build finds them in memory, a build in the middle of their
-## loading waits only for its own. None of it headless (the tests, the gate):
-## nothing of their timing changes.
+## Rules §8н.6: at a run's start (once a run of the game) every prop's model and picture, the
+## posters, the floors and the hologram's figure are asked of the loader's threads and held, so a
+## room's build does not freeze reading them from disk. Nothing headless: no test timing changes.
 class_name PropPreload
 extends RefCounted
 
 const PROPS_DIR := "res://art/props"
 const FLOOR_DIR := "res://art/textures/floor"
 const HOLOGRAM := "res://art/characters/holo_ad/exo_red.fbx"
-## Rules §8ю.4 (task 21): every character's models and clips - the Trio's (her
-## room's build ~330 ms of them), tier 2's, the Brigade's, the roof's as they come.
+## Rules §8ю.4: every character's models and clips - the Trio's (her room's build
+## ~330 ms of them), tier 2's, the Brigade's, the roof's as they come.
 const CHARACTERS_DIR := "res://art/characters"
 const MODELS: PackedStringArray = ["glb", "fbx"]
 ## Folders deep under a character's (anims/mixamo, brute/armor).

@@ -1,22 +1,6 @@
-## Rules §8яэ.6 (task 71, the author 17.12: «приём по записи - выжить 45 с»; «Очередь»
-## with its circles on the floor was removed as unplayable, none here): «Приём по
-## записи», tier 3 only. The room holds `decree/appointment_sec` 30 s from its
-## start, whatever is killed: the waves' clear waits (WaveDirector.clear_gate);
-## while fewer than `decree/appointment_floor` 5 enemies stand or come, the next
-## wave of the room's table comes in through its ways (WaveDirector.send_in), round
-## and round. At its end the rest go and the room is cleared - doors, its reward.
-## The countdown on the room's boards and by the HUD's mark
-## (DECREE_APPOINTMENT_LEFT, tell_count), its end on the boards
-## (DECREE_APPOINTMENT_OVER). Never on a horde. Its record: waves sent, the rest
-## sent away.
-## Task 77.3 (the author on task-76b: «60с это очень много / сократить до 30 но
-## врагов оставить столько же + после окончания времени сдела тогда уж анимацию
-## всем врагам что они умирают, сейчас они просто исчезают»): 30 s (was 45); the
-## same enemies in the shorter time - the floor x45/30 (3 -> 4.5, up to 5): they come
-## denser. At its end every one standing dies as a kill lays him down (his own death,
-## his body) - the decree's blow (Decree.DISMISS_TAG): no kill of the hero's, no
-## scrap, no find (fight.gd); the ones still on their way in never come. A kamikaze
-## is taken off as before: his death is a blast.
+## «Приём по записи» (rules §8яэ.6), tier 3 only, never on a horde: the room holds `decree/appointment_sec`
+## whatever is killed, the next wave of its table coming in while fewer than `decree/appointment_floor` stand;
+## at its end every one standing dies by the decree's blow (no kill, scrap or find) and the room is cleared.
 extends Decree
 
 const KNOBS := {
@@ -117,9 +101,9 @@ func _close() -> void:
 	release()
 
 
-## 77.3: `enemy` dies as a kill lays him down (his death, his body) by the decree's
-## blow - no kill of the hero's (fight.gd). A kamikaze (his death a blast) and one
-## that cannot be hurt now are left to WaveDirector.stop(): taken off as before.
+## `enemy` dies as a kill lays him down (his death, his body) by the decree's blow - no
+## kill of the hero's (fight.gd). A kamikaze (his death a blast) and one that cannot be
+## hurt now are left to WaveDirector.stop().
 func _dismiss(enemy: Node3D) -> void:
 	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy is Kamikaze:
 		return

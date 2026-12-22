@@ -1,23 +1,6 @@
-## Rules §8ям.9 (task 31.14, the author's tasks/31_roomds.md §4): «Затопление».
-## Ankle-deep water over the whole floor but the dry islands: the run of the
-## hero and of the enemies `decree/flood_slow` 0.8 in it ([РЕШЕНИЕ] of the
-## lead: one water for all). His dashes (31.14b, the author on question 45 -
-## «на свой вкус»): in the water they come back at `decree/flood_water_recharge`
-## 0.25 of their pace; on an island at their usual pace (task 51, the lead on the
-## author's build task-50: no refill of all of them on an island).
-## The water stands while the room does: past the fight (the director's tick
-## over) the hero's part goes on (_physics_process) - his run, his dashes' pace,
-## the dashes counted; before task 51 his last state in the fight stayed on him
-## till the next room and the record's `dashes` missed the ones after the fight.
-## The islands - `decree/flood_islands` (3-5 by the room's draw) decks ~2.5 m
-## square of ready props (crates, pallets, tables) standing out of the water,
-## walked onto; the enemies go there too, part of the waves
-## (`decree/flood_spawn_near` 0.5) come in by them. «Разрядник» in this room hits
-## every enemy in the water as well (a link of its chain's damage). The water a
-## plane with a shader (ripples, glints), splashes under his feet as he runs
-## and from his dash; dark and murky - no teal, no red.
-## The record: `island_share` (his time on the islands in the fight), `dashes`
-## (all of the room's).
+## «Затопление» (rules §8ям.9): ankle-deep water over the floor but the dry islands, slowing the hero and the
+## enemies (`decree/flood_slow`, [РЕШЕНИЕ]: one water for all) and his dashes' recharge; it stands while the
+## room does. The record: `island_share` (his time on the islands in the fight), `dashes` (all of the room's).
 extends Decree
 
 const KNOBS := {
@@ -34,8 +17,8 @@ const ISLAND := 2.5
 const APART := 4.0
 const CLEAR := 0.3
 const WATER_COLOR := Color(0.05, 0.065, 0.06, 0.86)
-## The decks lighter than the water (the frames of d899f60: a dark slab read
-## as a hole in it), a pale dry rim round their tops; the prop's scale.
+## The decks lighter than the water (a dark slab read as a hole in it), a pale dry rim
+## round their tops; the prop's scale.
 const DECK_COLOR_T1 := Color(0.5, 0.39, 0.26)
 const DECK_COLOR_T2 := Color(0.47, 0.48, 0.5)
 const RIM_COLOR := Color(0.82, 0.8, 0.72)
@@ -44,8 +27,8 @@ const PROP_SCALE := 0.75
 ## On a deck: a prop of the tier's at a corner (decor, no body).
 const PROPS_T1: Array[String] = ["basement_crates", "junk_crates", "basement_table"]
 const PROPS_T2: Array[String] = ["parts_pallet", "ingot_pallet", "store_crates"]
-## The spawn points by the islands this clear of every thing (a loader's body
-## 0.65 m and a margin; 31.14c: one stood inside a lathe of t2_lathe_hall).
+## The spawn points by the islands this clear of every thing (a loader's body 0.65 m
+## and a margin).
 const SPAWN_CLEAR := 0.8
 ## Splashes: a small one every SPLASH_EVERY s while he runs in the water, a big one as he dashes.
 const SPLASH_EVERY := 0.22
@@ -71,11 +54,8 @@ var _root: Node3D
 func begin() -> void:
 	islands = lay_islands()
 	_draw()
-	# Task 47.7b (No. 72): the water's loop over the room while it stands. Task 51.5
-	# (the author on build task-50: «в комнатах соседей почему-то звук бега как по
-	# воде, так же по движущимся лентам на заводе»): on the water's own node, gone
-	# with it at end() - on the arena (the run's one, only its Geometry rebuilt) it
-	# lapped on in every room after the flood's till the run's end.
+	# The water's loop on the water's own node, gone with it at end(): on the arena (the
+	# run's one) it would lap on in every room after the flood's.
 	if is_instance_valid(_root) and _root.is_inside_tree():
 		Events.sfx_loop.emit(&"flood_loop", _root, true)
 	_spawns_by_islands()
@@ -92,7 +72,7 @@ func tick(delta: float) -> void:
 	counters["island_share"] = _dry_time / maxf(_time, 0.001)
 
 
-## Task 51: the fight over (the director ticks no more), the water still stands.
+## The fight over (the director ticks no more), the water still stands.
 func _physics_process(delta: float) -> void:
 	if is_begun() and is_instance_valid(director) and director.state != RunDirector.State.FIGHT:
 		_wade(delta)
@@ -221,7 +201,7 @@ func _spawns_by_islands() -> void:
 
 
 ## The spawn points by the islands: 0.9 m off each side of a deck, on the free
-## floor (31.14c) - no thing, shaft, hatch or drop within SPAWN_CLEAR
+## floor - no thing, shaft, hatch or drop within SPAWN_CLEAR
 ## (RoomLayout.is_free), no belt or press, not over a pit.
 func spawn_spots() -> Array[Vector3]:
 	var points: Array[Vector3] = []
@@ -378,8 +358,8 @@ func _splashes(amount: int, speed: float, life: float) -> CPUParticles3D:
 	return particles
 
 
-## The water (art/water.gdshader, task 47.5: one with the Triple-Faced's puddles;
-## loaded with the game, no shader made at the decree's start).
+## The water (art/water.gdshader, one with the Triple-Faced's puddles; loaded with the
+## game, no shader made at the decree's start).
 func _water_material() -> ShaderMaterial:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.04

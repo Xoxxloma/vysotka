@@ -1,32 +1,23 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3, the lead's answers): the agile's
-## and the crossings' effects that outlive a blow, by their switch knobs (the cards'
-## tables agile.gd and crossings.gd lay them; 0 or 1 - off):
-## - «Выпад» style/lunge: lunge_due() - the first blow after a dash (its start), once
-##   in style/lunge_every 2 s at the soonest; Crit asks it, a blow's targets one blow;
-##   task 67: the first style/lunge_blows blows after it (2 from the card's level 2);
-## («Уклон» - task 81.3 - is Crit's now: crit/held_blows.)
-## - «Искра» style/spark (seconds): a crit that landed cuts the drum's recharge that
-##   much (DrumController.cut_cooldown, as «Рекуператор»);
-## - «Картечь» style/buckshot: a shot with an enemy within style/buckshot_near 2 m of
-##   the hero - a blow round him style/buckshot_radius 3 m, the strong strike's damage and
-##   push as they are (task 67: Strike.blow_damage × the fists' scale, Strike.push - in the
-##   loop the solo blow's 30 and 17 m/s, §8ящ.5; outside it 20 and 16);
-## - «Пробой» style/breach: breach_open() style/breach_sec 2 after a shot - the fist's
-##   blow then breaks armour and an elite's shield as a shot (HitInfo.as_shot; the
-##   concierge's shield as ever: her wave or a flung creep, the lead's (а)).
-## A shot: a module the drum fired, not a passive one's own (Guards.is_shot's way).
-## Its clock the game's (its physics steps). Stage.add_drum lays it beside the drum.
-## No class_name: preload("res://run/style_effects.gd").
+## Rules §8яс.11: the agile's and the crossings' effects that outlive a blow, by their switch knobs
+## (agile.gd, crossings.gd lay them; 0 off). A shot: a module the drum fired, not a passive's own
+## (Guards.is_shot). Game clock; Stage.add_drum lays it. No class_name: preload it.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
+	## «Выпад»: the first style/lunge_blows blows after a dash's start are sure crits (Crit asks),
+	## once in style/lunge_every at the soonest. («Уклон» is Crit's: crit/held_blows.)
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
 	&"style/lunge_blows": 1.0,
+	## «Искра» (seconds): a crit that landed cuts the drum's recharge that much (as «Рекуператор»).
 	&"style/spark": 0.0,
+	## «Картечь»: a shot with an enemy within style/buckshot_near of the hero - a blow round him
+	## style/buckshot_radius, the strong strike's damage × the fists' scale and its push.
 	&"style/buckshot": 0.0,
 	&"style/buckshot_near": 2.0,
 	&"style/buckshot_radius": 3.0,
+	## «Пробой»: for style/breach_sec after a shot the fist's blow breaks armour and an elite's
+	## shield as a shot (HitInfo.as_shot; the concierge's shield as ever: her wave or a flung creep).
 	&"style/breach": 0.0,
 	&"style/breach_sec": 2.0,
 	## «Наскок»: on (Fists' strike out of a dash pushes as the strong strike).
@@ -46,7 +37,7 @@ var _lunge_ready: float = -INF
 ## The blow «Выпад» was asked for last (its physics frame) and its answer.
 var _lunge_frame: int = -1
 var _lunge_now: bool = false
-## Task 67: the blows of the lunge begun that are still sure crits.
+## The blows of the lunge begun that are still sure crits.
 var _lunge_left: int = 0
 var _breach_until: float = -INF
 
@@ -147,12 +138,12 @@ func _buckshot() -> void:
 			break
 	if not near:
 		return
-	# Task 67: the strong strike's blow as it is (the loop's solo one: Strike.blow_damage, push).
+	# The strong strike's blow as it is (the loop's solo one: Strike.blow_damage, push).
 	_effects.wave_at(at, tuned(&"style/buckshot_radius"), buckshot_damage(), Strike.push(), BUCKSHOT_TAG)
-	BURSTS.buckshot(_effects, at, tuned(&"style/buckshot_radius"))  # Task 71: no flat teal ring.
+	BURSTS.buckshot(_effects, at, tuned(&"style/buckshot_radius"))  # No flat teal ring.
 
 
-## Task 71: «Картечь»'s look drawn once, clear, as a room begins with it taken (engineering §7).
+## «Картечь»'s look drawn once, clear, as a room begins with it taken: no shader compiles mid-fight (engineering §11.1).
 func _warm_buckshot() -> void:
 	if tuned(&"style/buckshot") > 0.5 and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
 		BURSTS.warm(_effects, _player.global_position)

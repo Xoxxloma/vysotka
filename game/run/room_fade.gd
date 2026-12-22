@@ -1,15 +1,6 @@
-## Rules §8ю.4 (task 21, the rooms' transitions after §8н.6): a door taken, the
-## screen goes dark, the next room is built in the dark, the dark stays while the
-## new room draws its first frames (the build's and DRAWN_FRAMES more), then
-## lifts - the build's frozen frame and the slow frames after it are not seen.
-## `room/fade` (RunDirector) the whole of it: half the dark coming, half going.
-## 0 - none, the room at once as before §8ю (TestCase pins 0).
-##
-## Task 27, §8: a run's start under it too (cover) - the scene built in the full
-## dark, the shelter's enemies warmed in it, lifted once the director says all is
-## ready and SETTLED_FRAMES frames in a row came under SETTLED_SEC (the first
-## frames' shaders and loads not seen); never later than its `max_sec`. Nothing
-## paused, no input waited for.
+## Rules §8ю.4: a door taken, the screen goes dark, the next room is built in the dark and the dark
+## holds while it draws its first frames (DRAWN_FRAMES) - the build's frozen frames not seen; a run's
+## start too (cover()). `room/fade` the whole of it, half coming, half going; 0 none (TestCase pins 0).
 class_name RoomFade
 extends CanvasLayer
 
@@ -17,7 +8,7 @@ extends CanvasLayer
 const LAYER := 80
 ## The new room's frames drawn in the full dark after its build's own.
 const DRAWN_FRAMES := 2
-## Task 27, §8: a covered start lifts after this many smooth frames in a row.
+## A covered start lifts after this many smooth frames in a row.
 const SETTLED_FRAMES := 3
 const SETTLED_SEC := 0.034
 ## The loads' bar at the bottom (LoadingScreen's and this dark's): its size, how far from the
@@ -29,7 +20,7 @@ const BAR_BACK := Color(1.0, 1.0, 1.0, 0.12)
 
 ## The dark: black (no signal colour), over the whole screen, never a click.
 var dark: ColorRect
-## Task 27, §8: a covered start's bar - the loading screen's (LoadingScreen),
+## A covered start's bar - the loading screen's (LoadingScreen),
 ## full, breathing while it holds.
 var bar: ColorRect
 var _age: float = 0.0
@@ -39,7 +30,7 @@ var _tween: Tween
 ## Frames left in the full dark after the build (-1: not holding).
 var _hold: int = -1
 var _lift_sec: float = 0.0
-## Task 27, §8: a covered start - what says the scene is ready (empty: none),
+## A covered start - what says the scene is ready (empty: none),
 ## the seconds it may still hold, the smooth frames in a row since it was ready.
 var _ready_check := Callable()
 var _cover_left: float = 0.0
@@ -66,7 +57,7 @@ func _ready() -> void:
 
 
 ## Calls `then` (the next room's build) in the dark of `total` seconds; with 0
-## at the end of this frame, nothing shown (as before §8ю). A door taken while
+## at the end of this frame, nothing shown. A door taken while
 ## the last dark still lifts: the dark comes back from where it is.
 func through(then: Callable, total: float) -> void:
 	if _tween != null:
@@ -87,8 +78,10 @@ func through(then: Callable, total: float) -> void:
 	_tween.tween_callback(_in_the_dark.bind(then))
 
 
-## Task 27, §8: the full dark at once, held while `ready` is false and then
-## SETTLED_FRAMES smooth frames, at most `max_sec`; then it lifts over `lift`.
+## The full dark at once, held while `ready` is false and then
+## SETTLED_FRAMES smooth frames, at most `max_sec`; then it lifts over `lift`. A run's start under
+## it: the scene built and the shelter's enemies warmed in the dark, the first frames' shaders and
+## loads not seen. Nothing paused, no input waited for.
 func cover(ready: Callable, lift: float, max_sec: float) -> void:
 	if _tween != null:
 		_tween.kill()

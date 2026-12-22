@@ -1,20 +1,16 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the heavyweight's cards - dev1 (game-developer)'s.
-## The contract: StyleCards. The rung ("rung": true): never offered, it comes on the
-## stairs after the run's first boss (task 67); the power never grows it (the catalog).
-## Task 67: the cards' levels 1-3 by their knobs `_l2`, `_l3` (the critic's table).
-## Their effects live in their systems, which read the knobs apply() lays (0 off):
-##   «Торсион» (§8яс.11а, task 51: in place of «Довесок») - Strike's gain of the blow by the
-##     time since the last one (`strike/torsion`, `strike/torsion_sec`); task 81.3 - on a
-##     stunned one the blow × `strike/torsion_stunned`;
-##   «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
-##   «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
-##   «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`); task 81.3 - while
-##     he stands the enemies near slowed, its fists' share gone;
-##   «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
-##     the strike out of a dash keeps its own).
+## The heavyweight's step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
+## The effects live in their systems, which read the knobs apply() lays (0 off).
 extends RefCounted
 
+# «Торсион» (§8яс.11а) - Strike's gain of the blow by the time since the last one (`strike/torsion`,
+#   `strike/torsion_sec`); on a stunned one the blow × `strike/torsion_stunned`;
+# «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
+# «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
+# «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`): while he stands the enemies
+#   near are slowed;
+# «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
+#   the strike out of a dash keeps its own).
 const ROWS: Array[Dictionary] = [
 	{"id": &"torsion", "title": "Торсион", "style": &"heavy",
 		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5."},
@@ -30,15 +26,14 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
 const TUNING: Dictionary[StringName, float] = {
-	## «Торсион»: the strong strike's damage more at the most (+60 / +100 / +120 % in the
-	## game; its +200 % «эталонный» gone) ...
+	## «Торсион»: the strong strike's damage more at the most (+60 / +100 / +120 % in the game) ...
 	&"upgrade/torsion": 0.6 / 1.5,
 	&"upgrade/torsion_l2": 1.0 / 1.5,
 	&"upgrade/torsion_l3": 1.2 / 1.5,
 	## ... once this long has gone by since the last one, s (no power on it): 4 / 4 / 3.
 	&"upgrade/torsion_sec": 4.0,
 	&"upgrade/torsion_sec_l3": 3.0,
-	## ... task 81.3: the strong strike on a stunned one × this (×1.5 / ×1.75 / ×2 in the game).
+	## ... the strong strike on a stunned one × this (×1.5 / ×1.75 / ×2 in the game).
 	&"upgrade/torsion_stunned": 1.0 + 0.5 / 1.5,
 	&"upgrade/torsion_stunned_l2": 1.0 + 0.75 / 1.5,
 	&"upgrade/torsion_stunned_l3": 1.0 + 1.0 / 1.5,
@@ -62,8 +57,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## ... once he has stood still this long, s: 0.5 / 0.5 / 0.3; ...
 	&"upgrade/tumbler_still": 0.5,
 	&"upgrade/tumbler_still_l3": 0.3,
-	## ... task 81.3 (the fists' +15 / +22 / +30 % gone): the enemies within this, m (3 / 3 /
-	## 3.5, beyond their bodies), ...
+	## ... the enemies within this, m (3 / 3 / 3.5, beyond their bodies), ...
 	&"upgrade/tumbler_radius": 3.0,
 	&"upgrade/tumbler_radius_l3": 3.5,
 	## ... slowed this share (30 / 35 / 40 %: their walk, windup and blow).
@@ -126,8 +120,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"fists/heavy_hand_push", Tuning.Op.SET, _strike_push())
 
 
-## The strong strike's push, m/s (the rung's «как у сильного удара»; task 66: the loop's
-## solo blow's 17, Strike.push).
+## The strong strike's push, m/s (the rung's «как у сильного удара», Strike.push).
 static func _strike_push() -> float:
 	return Strike.push()
 

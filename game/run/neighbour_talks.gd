@@ -1,13 +1,6 @@
-## Task 37.1 (docs/tasks/37_lines.md, revision 2; the author 10 Dec, 38.10 and
-## 38.15): what a neighbour says before his deal. The first meeting of all the runs
-## - his meeting talk (EVENT_<ID>_TALK_1..N, who says each line in TALKS), heard only
-## once its last line is passed (the save's [talks], MetaStore: left in the middle,
-## it starts over next time; F1 «сбросить услышанное» forgets it). Each meeting after
-## - one greeting of his drawn (EVENT_<ID>_GREET_n, who says each in GREETS), never
-## the one of the meeting before. Then his LINE_2 (the deal) as before. The hero's
-## lines (one or two words) are skipped with his answers off (F1 talk/hero_answers,
-## as with the three): the neighbour's lines read on whole. event/meeting_talks 0
-## (TestCase's pin): no talk, the greeting at once.
+## What a neighbour says before his deal: his meeting talk the first time of all the runs (the
+## save's [talks], MetaStore; F1 «сбросить услышанное» forgets it), a greeting each time after.
+## event/meeting_talks 0: no talk, the greeting at once.
 class_name NeighbourTalks
 extends RefCounted
 
@@ -45,10 +38,10 @@ const KNOB := &"event/meeting_talks"
 const AUTO := 0
 const TALK := 1
 const GREET := 2
-## The neighbours' portraits in the dialogue window (the author 10 Dec, 407cb2ac:
-## res://art/portraits/<who>/portrait_calm.png, one each): each event's own voice,
-## NAME; the queue's other two by their voices («Крайний», NAME, the old man). The
-## foreman's «pacesetter»: «foreman» is the Brigade's brigadier's (BrigadeIntro.WHO, no portrait).
+## The neighbours' portraits in the dialogue window (res://art/portraits/<who>/portrait_calm.png,
+## one each): each event's own voice, NAME; the queue's other two by their voices («Крайний»,
+## NAME, the old man). The foreman's «pacesetter»: «foreman» is the Brigade's brigadier's
+## (BrigadeIntro.WHO, no portrait).
 const PORTRAITS: Dictionary[StringName, StringName] = {
 	ResidentEvents.MOONSHINE: &"moonshiner", ResidentEvents.QUEUE: &"queue_oldman",
 	ResidentEvents.SNITCH: &"snitch", ResidentEvents.RADIO: &"radio_ham",
@@ -98,7 +91,10 @@ static func greet_speakers(id: StringName) -> Array:
 
 ## The lines before `id`'s deal, each {text, name, hero, who (his portrait)} - the last of his meeting
 ## talk with heard: true; `rng` draws the greeting. A neighbour without his talk in
-## the strings says his LINE_1 as before. `meeting` (AUTO, TALK, GREET) as above.
+## the strings says his LINE_1. `meeting` (AUTO, TALK, GREET) as above. The first meeting of
+## all the runs - his talk (EVENT_<ID>_TALK_1..N), heard only once its last line is passed
+## (left in the middle, it starts over); each one after - a greeting (EVENT_<ID>_GREET_n), never
+## the one before. Then his LINE_2 (the deal). With F1 talk/hero_answers off the hero's lines go.
 static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not _has(id, "TALK_1"):
@@ -120,12 +116,10 @@ static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = A
 	return out
 
 
-## Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
-## нельзя, это неправильно»): what `id` says when the hero comes back to him after
-## his deal - {text, name, who}: his short line again (EVENT_<ID>_AGAIN, the stray
-## thing's EVENT_STRAY_<THING>_AGAIN; the scriptwriter's), till it is written a
-## greeting of his drawn by `rng` (never «держи» again: the deal is not given twice),
-## the stray thing its LINE_1. {} with none.
+## What `id` says when the hero comes back to him after his deal (a talk left may be entered
+## again) - {text, name, who}: his short line again (EVENT_<ID>_AGAIN, the stray thing's
+## EVENT_STRAY_<THING>_AGAIN), till it is written a greeting of his drawn by `rng` (never «держи»
+## again: the deal is not given twice), the stray thing its LINE_1. {} with none.
 static func again(id: StringName, stray: StringName, rng: RandomNumberGenerator) -> Dictionary:
 	var key := ResidentEvents.key(id, "AGAIN", stray)
 	if Strings.of(key) != String(key):
@@ -152,7 +146,7 @@ static func draw_greet(id: StringName, rng: RandomNumberGenerator) -> int:
 	return chosen
 
 
-## Rules §8ш.7 with task 37.1: the stray thing's room - one of the board's lines
+## Rules §8ш.7: the stray thing's room - one of the board's lines
 ## (EVENT_STRAY_BOARD_n, the Housekeeper's voice) drawn as it is entered; "" with none.
 static func stray_board_line(rng: RandomNumberGenerator) -> String:
 	var lines: Array[String] = []

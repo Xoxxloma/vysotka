@@ -1,16 +1,6 @@
-## Rules §8ям.10 (task 31.15, the author's tasks/31_roomds.md): «Русская
-## рулетка», tier 2 on. While the room fights:
-## - the drum recharges `decree/roulette_reload` 0.5 of its time (drum/cooldown);
-##   the fists - the series and the strong strike's own blow - hit
-##   `decree/roulette_fists` 0.5 as hard; the throws and the dash's strike as ever;
-## - every shot's chamber is drawn (DrumController.draw, ShooterEffects.draw_chamber): the firing (active)
-##   ones - never an empty one, nor a passive one (38.2, the author on question
-##   50: «только стреляющие»); an overclocked one (§8яу.1, task 50: in place of
-##   the cursed one) weighs `decree/roulette_overclock_weight` (ShooterEffects') against each
-##   other's 1 (2 - «рулетка на максимум»); none of them - the drum fires in
-##   turn, as with no roulette (the lead). «Пулемётная лента» draws so too;
-## - over the hero «?» till the shot, then the drawn chamber (ChamberMark);
-## - its record: shots, misfires, the overclocked ones (§8ям.5).
+## «Русская рулетка» (rules §8ям.10), tier 2 on: while the room fights the drum recharges faster and the fists
+## hit softer; every shot's chamber is drawn from the firing ones (an overclocked one weighs
+## `decree/roulette_overclock_weight`), «?» over the hero till the shot. Record (§8ям.5): shots, misfires.
 extends Decree
 
 const TUNING_OWN: Dictionary[StringName, float] = {
@@ -18,8 +8,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/roulette_fists": 0.5,
 }
 ## The fists' blows it weakens: the series' (its last too); never fists/damage_scale -
-## the dash's strike reads it too. (The loop's strong strike has its own strike/solo_damage,
-## which the decree never touched.)
+## the dash's strike reads it too. The loop's strong strike has its own strike/solo_damage.
 const FIST_KEYS: Array[StringName] = [&"fists/damage", &"fists/finisher_damage"]
 
 var _controller: DrumController

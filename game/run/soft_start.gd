@@ -1,17 +1,6 @@
-## Rules §8ят (task 44.4, step 1; the author of his run: «на первом уровне мне
-## было вначале очень тяжело»): the soft start of tier 1. Its first
-## `tier/soft_rooms` fighting rooms in every run - counted by the fighting rooms
-## of the path as it stands (the plan's order, the director's _fighting_ordinal:
-## the rest, an event, the stairs not counted) - teach the fists, the dash and
-## the drum with no blow that takes a quarter of his health:
-## - only skirmishes and fights (TierPlan.allowed: no elite, no horde before the
-##   one after them; a fork never turns one into an elite or takes one out);
-## - creeps and shooters: the brute's, the jumper's and the kamikaze's places
-##   creeps, the wave's count as it was; the healer as it is (roles/healer_from);
-## - no decree (TierPlan.decree_places);
-## - a fall `tier/soft_fall` (hero/fall_damage's modifier while the room lasts).
-## Nothing on the screen says so. 0: off, as before §8ят; tier 2 has none.
-## Not a class (tools/code_rules_classes.txt): TierPlan.SOFT_START.
+## Rules §8ят: tier 1's soft start - its first `tier/soft_rooms` fighting rooms teach the fists, the
+## dash and the drum with no blow that takes a quarter of his health; nothing on screen says so.
+## 0 off; tier 2 has none. Not a class: TierPlan.SOFT_START.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -44,7 +33,9 @@ static func covers(tier: int, ordinal: int) -> bool:
 
 
 ## True when room `index` (from 0) of `plan` is soft: a fighting room of tier 1
-## among its first rooms() fighting rooms as the plan stands.
+## among its first rooms() fighting rooms as the plan stands (the rest, an event, the stairs
+## not counted). A soft room: skirmishes and fights only (TierPlan.allowed), creeps in HARD's
+## places (the healer as it is), no decree (TierPlan.decree_places), a fall `tier/soft_fall`.
 static func covers_index(plan: TierPlan, index: int) -> bool:
 	if plan == null or not Tiers.def(plan.number).base or index < 0 or index >= plan.rooms.size():
 		return false

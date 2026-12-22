@@ -1,12 +1,6 @@
-## Rules §8яэ.7 (task 71, the author 17.12: «сверхурочные - только не одну волну а
-## повторить все волны которые были в этой комнате»): «Сверхурочные», tier 3
-## only. The room's last wave down, the room clears as ever (its reward, the doors
-## open) and the boards ask (DECREE_OVERTIME_ASK); at the floor under the room's
-## board (spot()) «E — остаться сверхурочно» (DECREE_OVERTIME_PROMPT): E within
-## `decree/overtime_reach` 2 m - the doors shut, every wave of the room comes again
-## (the director's RoomsPart.restart_waves), and the room's reward is paid once more as it
-## clears again (twice in all). Leaving by a door - no. Once a room. Its record:
-## taken.
+## «Сверхурочные» (rules §8яэ.7), tier 3 only: the room cleared, E at the spot under its board brings every
+## wave of the room again (RoomsPart.restart_waves) and its reward once more as it clears. Once a room;
+## leaving by a door - no.
 extends Decree
 
 const KNOBS := {

@@ -1,49 +1,17 @@
-## Rules §8яу.17-21 (task 50, slice 2): the fourth style's effects in the fight
-## («Любитель хрома», `psych`) - the cards' knobs (cards/psych.gd, Upgrades' «Без
-## тормозов» and «Препарат Н-7», the crossings') and the engineer's three
-## (MetaPerks: «Усилитель», «Тактовая частота», «Развёртка»), read by their knobs:
-## - live, by the psychosis over the floor (DrumController.psychosis_over_floor; the
-##   cards' ×psy/rung_scale - «Резонанс» - the shop's and the crossings' not): the
-##   fists' damage (psy/fists_per, psy/shop_fists_per), their speed (the shop's
-##   psy/shop_tempo_per; «Препарат Н-7»'s gone, 81.3), the fists' reach and arc (psy/reach_per; task 81.3 «Амплитуда» - the
-##   hero's push, player/knockback_scale, by the same factor), the damage taken
-##   (psy/taken_per, never past numb/max), the crit chance (psy/crit_per); task 67 the
-##   psychosis' fists never over +psy/fists_max, its speed +psy/tempo_max, its reach
-##   +psy/reach_max (the cards' and the shop's per unit together); task 81.3 «Препарат
-##   Н-7» - a blow on a stunned or slowed one more by psy/held_per a unit, never over
-##   +psy/held_max (Crit's crit/held_bonus, laid live); «Развёртка»
-##   the third blow's arc at psychosis meta/unfold/from and over. Modifiers of LIVE,
-##   laid anew only when a number changes;
-## - «Аварийный режим»: comedown/sec after a breakdown or an ampoule's prick the
-##   fists +psy/comedown_fists, the damage taken ×psy/comedown_taken;
-## - «Под напряжением»: at psychosis haze/from and over an enemy that hit the hero
-##   stunned psy/haze_stun s, once in haze/every s;
-## - «Замыкание»: a breakdown strikes every enemy on screen for psy/on_demand, once
-##   in on_demand/every s (ModuleEffects.discharge_screen);
-## - «Центрифуга»: a breakdown pushes all within straitjacket/radius at
-##   straitjacket/speed as the strong strike;
-## - «Вечный двигатель» (task 60.8, the author: «урон всем кто попал под рывок + время
-##   восстановления рывка -50%»): at psychosis mania/from and over his dash strikes
-##   every enemy his body passes through for mania/dash_damage, once a dash (the
-##   hero's damage as «Замыкание»'s, no push, no stun; bosses too), and his dashes
-##   come back in ×mania/recharge_scale of player/dash_cooldown (LIVE).
-## («Инерция» is Strike's, «Шунт» DrumController's, «Эксцентрик» the belt's draw.)
-## Its clock the game's. Stage.add_drum lays it beside the drum.
-## §8яу.45 (task 58): with the psychosis ladder on, the eight cards' numbers ×
-## `ladder/psych_cards` (card_scale(): the rates, «Аварийный режим», «Под напряжением»,
-## «Замыкание»; the shop's, the crossings' and the rung's not).
-## No class_name: preload("res://run/psych_effects.gd").
+## Rules §8яу.17-21: the fourth style's («Любитель хрома», `psych`) effects in the fight - the cards'
+## knobs (cards/psych.gd, Upgrades, the crossings) and the engineer's three (MetaPerks); «Инерция» is
+## Strike's, «Шунт» DrumController's. Game clock; Stage.add_drum lays it. No class_name: preload it.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
 	&"psy/fists_per": 0.0,
 	&"psy/reach_per": 0.0,
-	## Task 81.3 «Препарат Н-7» (its tempo, psy/tempo_per, gone): a blow on a dazed one more
-	## a unit (Upgrades lays it) - never over psy/held_max, its own cap.
+	## «Препарат Н-7»: a blow on a dazed one more a unit (Upgrades lays it) - never over
+	## psy/held_max, its own cap.
 	&"psy/held_per": 0.0,
 	&"psy/held_max": 0.6,
-	## Task 67 (the critic's table): the most the psychosis adds - the fists' damage
-	## +60 %, their speed +50 %, their reach and arc +50 %.
+	## The most the psychosis adds to the fists' damage; tempo_max, reach_max the same for
+	## their speed and their reach and arc.
 	&"psy/fists_max": 0.6,
 	&"psy/tempo_max": 0.5,
 	&"psy/reach_max": 0.5,
@@ -61,18 +29,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psy/mania": 0.0,
 	&"straitjacket/radius": 5.0,
 	&"straitjacket/speed": 16.0,
-	## §8яу.41 (task 58): the mark 70 gone - «Вечный двигатель» from 60.
+	## §8яу.41: «Вечный двигатель» from this psychosis on (a mark of the ladder).
 	&"mania/from": 60.0,
-	## Task 60.8: its dash's blow to each passed through, and its recharge's share
-	## (mania/every 3, the charge given back, gone).
+	## Its dash's blow to each passed through, and its recharge's share.
 	&"mania/dash_damage": 15.0,
 	&"mania/recharge_scale": 0.5,
 }
 const LIVE := &"psych_live"
 const ON_DEMAND_TAG := &"on_demand"
-## Task 60.8: «Вечный двигатель»'s recharge laid on player/dash_cooldown under this source.
+## «Вечный двигатель»'s recharge laid on player/dash_cooldown under this source.
 const MANIA := &"psych_mania"
-## Task 60.8: the tag of «Вечный двигатель»'s blow in a dash.
+## The tag of «Вечный двигатель»'s blow in a dash.
 const MANIA_TAG := &"mania"
 const FISTS := &"fists/damage_scale"
 const TAKEN := &"player/damage_taken_scale"
@@ -84,7 +51,7 @@ var _clock: float = 0.0
 var _comedown_until: float = -INF
 var _haze_ready: float = -INF
 var _demand_ready: float = -INF
-## Task 60.8: the enemies this dash struck (instance ids); cleared out of a dash.
+## The enemies this dash struck (instance ids); cleared out of a dash.
 var _mania_struck: Dictionary[int, bool] = {}
 ## Its recharge's share laid now (1: none).
 var _mania_laid: float = 1.0
@@ -166,6 +133,9 @@ static func card_scale() -> float:
 
 ## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
 ## taken's, the crit added, the third blow's arc (0 none), a blow on a dazed one's more.
+## By the psychosis over the floor (the cards' ×psy/rung_scale - «Резонанс»; the shop's and the
+## crossings' not); «Амплитуда» scales the hero's push by the reach's factor; the damage taken
+## never past numb/max; each capped by its psy/*_max; «Развёртка» from meta/unfold/from.
 func numbers() -> PackedFloat64Array:
 	var over := over_floor()
 	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0) * card_scale()
@@ -210,7 +180,10 @@ func _on_ampoule() -> void:
 	_comedown()
 
 
-## A breakdown: «Аварийный режим» from now, «Замыкание»'s discharge, «Центрифуга»'s push.
+## A breakdown: «Аварийный режим» (an ampoule's prick too: comedown/sec of fists
+## +psy/comedown_fists, damage taken ×psy/comedown_taken), «Замыкание»'s discharge of the
+## screen (psy/on_demand, once in on_demand/every), «Центрифуга»'s push (straitjacket/radius,
+## straitjacket/speed, as the strong strike).
 func _on_breakdown() -> void:
 	_comedown()
 	var damage := tuned(&"psy/on_demand") * card_scale()
@@ -232,7 +205,8 @@ func _comedown() -> void:
 		_comedown_until = _clock + Upgrades.tuned(&"comedown/sec")
 
 
-## «Под напряжением»: the enemy that hit him, stunned.
+## «Под напряжением»: at psychosis haze/from and over the enemy that hit him stunned
+## psy/haze_stun s, once in haze/every s.
 func _on_player_hit(hit: HitInfo) -> void:
 	var stun := tuned(&"psy/haze_stun") * card_scale()
 	if stun <= 0.0 or hit == null or _clock < _haze_ready or psychosis() < Upgrades.tuned(&"haze/from"):
@@ -244,7 +218,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 	_effects._stun(enemy, stun)
 
 
-## «Вечный двигатель» (task 60.8) acts now: the card held, psychosis mania/from and over.
+## «Вечный двигатель» acts now: the card held, psychosis mania/from and over.
 func mania_on() -> bool:
 	return tuned(&"psy/mania") >= 0.5 and psychosis() >= tuned(&"mania/from")
 
@@ -265,9 +239,9 @@ func _on_dashed() -> void:
 	_mania_struck.clear()
 
 
-## «Вечный двигатель» (task 60.8): while he dashes, each enemy his body passes through
+## «Вечный двигатель»: while he dashes, each enemy his body passes through
 ## (FightMetrics' «passed through»: Trophies.dash_touches) takes mania/dash_damage,
-## once a dash.
+## once a dash (the hero's damage as «Замыкание»'s, no push, no stun; bosses too).
 func _mania_strike() -> void:
 	if not is_instance_valid(_player) or not _player.is_dashing():
 		_mania_struck.clear()

@@ -6,7 +6,7 @@ class_name TierDef
 extends RefCounted
 
 ## The bosses of the levels (`boss`): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4), tier 4's
-## stand-in till «Генеральная репетиция» (105.4), the roof's core (§8ф); the run's summary names them so.
+## stand-in («Генеральная репетиция»), the roof's core (§8ф); the run's summary names them so.
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
 const KADROVIK := &"kadrovik"
@@ -23,7 +23,7 @@ const T2_HOUSE_PATHS: Dictionary = {&"stairs": "T2_WORKSHOP", &"vent": "T2_CABLE
 ## (§8с.12, as tier 1's vents their net of ducts).
 const T2_VENTS: Array = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
 const T2_FIRST: Dictionary = {&"vent": &"t2_cable_tunnel"}
-## Tier 4's pools (tier4.md §1.0; 105.11 «Театр»'s auditorium), the roof's too: RoomTemplates read the top tier's
+## Tier 4's pools (tier4.md §1.0, «Театр»'s auditorium), the roof's too: RoomTemplates read the top tier's
 ## past the tiers (the roof has no place of a pool: its boss's room, its stairs).
 const T4_POOLS: Dictionary = {
 	&"stairs": [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
@@ -131,12 +131,12 @@ var reach: String
 ## The killer's kind for an enemy of its own (ShelterTalks): "works" tier 2's; "" nobody; tier 1 (base) names the
 ## role.
 var killer: String
-## Its own decrees, the plan laying t<N>/decrees of them (§8яэ.3 tier 3's five; 105.4 tier 4's the old six, their
+## Its own decrees, the plan laying t<N>/decrees of them (§8яэ.3 tier 3's five; tier 4's the old six, their
 ## roles the palace's: TierForce.heavy, TierForce.mass); [] every open one, decree/per_tier of them.
 var decrees: Array[StringName] = []
 ## §8ям.1: no two decrees in a row, never its first fighting room; false on tier 3 (§8яэ.3: any ordinary room).
 var decrees_apart: bool
-## The heavy an audit calls when the room has none of its own (§8яэ R-108); the Nomenklatura man's the office's.
+## The heavy an audit calls when the room has none of its own (§8яэ); the Nomenklatura man's the office's.
 var auditor: StringName
 ## §8ц.8: the house's keys' tails of its paths (HOUSE_PATH_*); a path not in it its own name.
 var house_paths: Dictionary
@@ -144,7 +144,7 @@ var house_paths: Dictionary
 var postal: bool
 ## §8с.5, §8т.2: its fighting rooms lay the machines (Workshops.lay) and stand the fused by them.
 var machines: bool
-## Its vents' rooms get the room's roles (§8яэ.1, 105.4: _workshop_roles); tier 2's vents tier 1's tables (§8яв.2г).
+## Its vents' rooms get the room's roles (§8яэ.1: _workshop_roles); tier 2's vents tier 1's tables (§8яв.2г).
 var vent_roles: bool
 ## The tier whose fight tracks it plays (§13.11: MusicVariants.of_tier, 1..3; tier 4 tier 3's till its own music).
 var music: int = 1
@@ -154,11 +154,11 @@ var boss_track: StringName = &""
 var workshop_rooms: bool = false
 ## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
 var overclock_chance: StringName = &"aug/overclock_t1"
-## §8а.7, §8с.3, §8яэ.1, 105.4: its fighting rooms' places by path (ids of RoomTemplates; RoomTemplates.tier_pool).
+## §8а.7, §8с.3, §8яэ.1: its fighting rooms' places by path (ids of RoomTemplates; RoomTemplates.tier_pool).
 var pools: Dictionary[StringName, Array] = {}
 ## The place a path gives first while it is free (RoomTemplates.tier_first); a path not in it none.
 var first: Dictionary[StringName, StringName] = {}
-## The prefix of its places' ids (§8с.4 "t2_", S11 "t3_", 105.4 "t4_"; RoomTemplates.T*_PREFIX); "" tier 1.
+## The prefix of its places' ids (§8с.4 "t2_", "t3_", "t4_"; RoomTemplates.T*_PREFIX); "" tier 1.
 var prefix: String = ""
 ## The tier whose composer (TierComposer: OfficeForce 3, PalaceForce 4) gives its fighting rooms their roles,
 ## on its paths but the vents and on the vents (§8ях.3: tier 3's «Пневмопочта» keeps tier 2's workers; tier 4's

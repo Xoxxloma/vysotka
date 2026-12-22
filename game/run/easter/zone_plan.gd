@@ -1,11 +1,6 @@
-## Task 83.2 (rules §8яяа.2): the Zone's anomalies by the room's seed - 10-14
-## (`zone/count_min`, `zone/count_max`) of the three kinds, each kind at least three
-## times, `zone/radius` m round, on the free floor between the way in and the way
-## out (BAND), never at the hero's spawn or before the way out, a gap between two.
-## There is always a way to the way out (reachable()): a draw that shuts it is drawn
-## again (TRIES times); after that the anomaly nearest the straight line goes till
-## the way opens.
-## No class_name: preload("res://run/easter/zone_plan.gd").
+## The Zone's anomalies by the room's seed (rules §8яяа.2): of the three kinds, each at least three times, on the
+## free floor between the way in and the way out (BAND), never at the spawn, a gap between two. A way to the way
+## out always stays (reachable()): a shutting draw is drawn again, then the nearest anomaly to the line goes.
 extends RefCounted
 
 ## «мясорубка» - damage; «жарка» - damage and fire; «трамплин» - damage and a throw.

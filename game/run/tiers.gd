@@ -1,8 +1,6 @@
-## Rules §8с (task 21, idea 3, D-060): a run through the tiers. The tier of
-## task 6 (TierPlan) is tier 1; after the Trio's fall - when the
-## run goes on (RunDirector.is_last_boss) - the stairs (room 0 of tier 2, a rest)
-## and tier 2 «Цеха», its boss's stand-in the last room. Its knobs, its names,
-## its numbers (t2/*: Tuning modifiers while a room of tier 2 goes on).
+## A run through the tiers (rules §8с): the room types and paths, the tiers' knobs and names, and their numbers
+## on the enemies (t2/*, t3/*, t4/*: Tuning modifiers while a room of that tier goes on). Each tier after a boss
+## begins with its stairs (room 0, a rest); the roof comes after the last tier (§8ф).
 class_name Tiers
 extends RefCounted
 
@@ -34,12 +32,11 @@ const TITLES: Dictionary[StringName, StringName] = {
 	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
 	EVENT: &"ROOM_EVENT",
 }
-## The most tiers a run goes through (run/tiers; task 105: tier 4 «Дворец» after the Kadrovik).
+## The most tiers a run goes through (run/tiers; tier 4 «Дворец» after the Kadrovik).
 const MOST := 4
-## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
-## author's «падает с одной серии»): the creep and the courier - their health
-## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp. Not «Отдел» since task 94
-## (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
+## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9): the creep
+## and the courier - their health ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp.
+## Not «Отдел» (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
 const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"courier/hp"]
 ## The keys a tier scales (§8с.6, §8ях.2): the health and the blows of the roles a tier's force gives out
 ## (Roles; not a room's boss: the chief's numbers his own), named one by one (docs/engineering.md §5.5). Not
@@ -65,34 +62,32 @@ const RECORD_PATHS: Dictionary[StringName, String] = {
 	&"stairs": "workshop", &"vent": "cable", &"flats": "store",
 }
 const TUNING: Dictionary[StringName, float] = {
-	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it);
-	## §8яэ.1 (task 71): 3, tier 3 «Учреждение» after the Brigade, then the roof;
-	## task 105.4 (the author: «собирай лвл 4»): 4, tier 4 «Дворец» after the Kadrovik.
+	## §8с.1: the tiers a run goes through (1: the Trio ends it); §8яэ.1: 3, tier 3
+	## «Учреждение» after the Brigade, then the roof; 4: tier 4 «Дворец» after the Kadrovik.
 	&"run/tiers": 4.0,
-	## 2: a run begins on the stairs before tier 2's room 1 (the author's, the tests');
+	## 2: a run begins on the stairs before tier 2's room 1 (debug, the tests);
 	## 3 on tier 3's stairs, 4 on tier 4's; 5 (§8ф, run/roof 1, run/tiers 4): on the roof's
 	## stairs (4 with run/tiers 3).
 	&"run/start_tier": 1.0,
-	## The author's debug start (task 72б; 0 none): N random cards (as «Фора» draws them)
+	## The debug start (0 none): N random cards (as «Фора» draws them)
 	## and M augmentations into empty chambers as the run enters its first tier.
 	&"run/start_draws": 0.0,
 	&"run/start_augments": 0.0,
-	## Rules §8ф.1 (task 21, idea 6): 1, after the last tier's boss the stairs to
+	## Rules §8ф.1: 1, after the last tier's boss the stairs to
 	## the roof and the roof (the Housekeeper's core) - once the player has opened
 	## it (§8ф.8: as tier 2, the first win over the Brigade opens it and ends that
 	## run); 0, the run ends with the last tier's boss (§8у.10). TestCase 0.
 	&"run/roof": 1.0,
-	## §8с.6 with §8с.12 (the critic): tier 2's numbers - the creep's health its
+	## §8с.6 with §8с.12: tier 2's numbers - the creep's health its
 	## own (a series of fists, 35, still kills it), the other roles' t2/enemy_hp.
 	&"t2/enemy_hp": 1.3,
 	&"t2/creep_hp": 1.15,
 	&"t2/enemy_dmg": 1.2,
 	&"t2/scrap": 1.5,
 	&"t2/density": 1.0,
-	## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
-	## fighting rooms of tier 2 after the tier's first rest (the middle one, not
-	## the stairs) - each wave this many times larger, the more in creeps' places
-	## (tier 2's workers by its mix); t2/red_max as it was.
+	## §8ял.6: the fighting rooms of tier 2 after the tier's first rest (the middle
+	## one, not the stairs) - each wave this many times larger, the more in creeps'
+	## places (tier 2's workers by its mix); t2/red_max untouched.
 	&"t2/late_density": 1.2,
 	## §8с.12: tier 2 is 8-9 rooms with 1 fork (the counts of its fighting rooms;
 	## a rest in the middle, one before the boss, the boss), ≤ 12 minutes.
@@ -101,31 +96,27 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/hordes": 1.0,
 	&"t2/elites": 2.0,
 	&"t2/forks": 1.0,
-	## §8с.12: the stairs heal this on top of tier/rest_heal. Task 79.8 (the author:
-	## «50 между уровнями тоже нет там те же цифры 10/20/30»): 0 (was 50) - the
-	## doctor's «Отдых» on tier/rest_heal alone.
+	## §8с.12: the stairs heal this on top of tier/rest_heal; 0 - the doctor's «Отдых»
+	## on tier/rest_heal alone.
 	&"t2/stair_heal": 0.0,
-	## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
-	## уровне»): tier 2's enemies' deaths, from the fall to lying, in this many
-	## seconds (the tier 1 creep's 1.05; death_knee was 4.4 s, the corpse gone
-	## after 5.8); 0, each clip whole at its own speed as before (CharacterVisual.fit_death).
+	## Tier 2's enemies' deaths, from the fall to lying, in this many seconds (as the
+	## tier 1 creep's; their own clips are too long); 0, each clip whole at its own
+	## speed (CharacterVisual.fit_death).
 	&"t2/death_sec": 1.05,
-	## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's waves -
+	## Rules §8т.4 with §8яв.2-2в: tier 2's waves -
 	## tier 1's tables with its roles swapped (Workforce), a creep's slot this
 	## many shock-workers (8 -> 6); at most `t2/red_max` red sources on
 	## the floor of a room (§8т.7: the fused, the presses, the fixers - never
 	## cutting a role the guarantee assigned). The fixers and the fused by
-	## t2/fixers_met and t2/fused_late (§8як.17; task 32, T3: the unread
-	## t2/fixers_from, t2/fixers_max, t2/fused_max of §8яв.2б removed).
+	## t2/fixers_met and t2/fused_late (§8як.17).
 	&"t2/shock_per_slot": 0.75,
 	&"t2/red_max": 3.0,
 	## The shock-workers at most this share of a room's enemies (all its waves,
 	## an elite by its role, the fused counted); the rest the met specials'
-	## (Workforce.FILLERS in turn), the room's count as it was.
+	## (Workforce.FILLERS in turn), the room's count unchanged.
 	&"t2/shock_share": 0.5,
-	## ... from this fighting room on (before it the table's shock-workers). The
-	## lead (1c06cac): rooms 1-2 are the introduction - from 1 room 1 was half
-	## welders (the only role met there), 6-12 of ~19.
+	## ... from this fighting room on (before it the table's shock-workers): rooms
+	## 1-2 are the introduction - else room 1 would be half welders, the only role met there.
 	&"t2/shock_share_from": 3.0,
 	## The inspector in every fighting room from this one on, one in each wave
 	## (so 2 different specials from room 2, 3 from room 3 with its fixer).
@@ -135,59 +126,50 @@ const TUNING: Dictionary[StringName, float] = {
 	## A met fused: one in every fighting room with a spot by its machines
 	## (Workshops.fused_spots); in the second half one a rail, up to this many.
 	&"t2/fused_late": 2.0,
-	## Rules §8яв.2г (the author: «вентиляцию предлагать реже», «понизь до 25 %»):
-	## the vents at the door of tier 2's fork with this chance - drawn as the
-	## tier begins (with R-57's places); tier 2's first stretch never the vents.
+	## Rules §8яв.2г: the vents at the door of tier 2's fork with this chance - drawn
+	## as the tier begins (with §8г.20's places); tier 2's first stretch never the vents.
 	&"t2/vent_offer": 0.25,
 	## §8с.5 with §8с.12: the belt and the press.
 	&"t2/belt_speed": 4.0,
 	&"t2/press_period": 4.0,
 	&"t2/press_damage": 40.0,
 	&"t2/press_warn": 0.8,
-	## Rules §8яэ.1 (task 71; §8ях.2): tier 3's numbers - read where tier 2's are
-	## (knob()) on tier 3; the multipliers on every role a force gives out (Roles), tier 3's
-	## six too (the critic, 17.12): the ladder 1 -> 1.3/1.2 -> 1.55/1.35, a step of
-	## +0.25 health and +0.15 damage a tier.
+	## Rules §8яэ.1 (§8ях.2): tier 3's numbers - read where tier 2's are (knob()) on
+	## tier 3; the multipliers on every role a force gives out (Roles), tier 3's six too:
+	## a ladder, a step of +0.25 health and +0.15 damage a tier.
 	&"t3/enemy_hp": 1.55,
 	&"t3/creep_hp": 1.15,
 	&"t3/enemy_dmg": 1.35,
 	&"t3/scrap": 2.0,
-	## Task 94 (the author: «тройку разобьем на одиночек»; the critic's B1,
-	## .logs/critic/t94/report_b.md): tier 3's waves 0.9 times (task 92's 1.25 was
-	## for the weak clerks of the threes; 0.85 and 0.9 make the same rooms). Its
-	## late_density is not read while the ramp (tier/ramp_*) is on - tier_wave.gd.
+	## Tier 3's waves this many times. Its late_density is not read while the ramp
+	## (tier/ramp_*) is on - tier_wave.gd.
 	&"t3/density": 0.9,
 	&"t3/late_density": 1.2,
-	## Task 78.8 (the critic's 78: the event room takes one of tier 3's seven fighting
-	## rooms; the length by the fight): one skirmish more (was 1).
+	## One skirmish more than tier 2: the event room takes one of tier 3's fighting rooms.
 	&"t3/skirmishes": 2.0,
-	## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
-	## бесполезного мини-босса»): one fight more than tier 2 - the chief's room
-	## takes one of tier 3's fighting rooms (ChiefRoom.mark), the ordinary ones as many as tier 2's.
+	## One fight more than tier 2 - the chief's room takes one of tier 3's fighting
+	## rooms (ChiefRoom.mark), the ordinary ones as many as tier 2's.
 	&"t3/fights": 3.0,
 	&"t3/hordes": 1.0,
 	&"t3/elites": 2.0,
 	&"t3/forks": 1.0,
-	&"t3/stair_heal": 0.0,  # Task 79.8 (was 50).
+	&"t3/stair_heal": 0.0,
 	&"t3/vent_offer": 0.25,
-	## Task 75.1: the shredders and the Nomenklatura men of a room together (OfficeForce; was 3).
+	## The shredders and the Nomenklatura men of a room together (OfficeForce).
 	&"t3/red_max": 6.0,
-	## §8яэ.3 (the lead, 17.12): decrees on any path through tier 3 - its own
+	## §8яэ.3: decrees on any path through tier 3 - its own
 	## only (TierDef.decrees), any ordinary fighting room (TierDef.decrees_apart).
 	&"t3/decrees": 4.0,
-	## Task 105.4 (the author: «уровень 4 должен быть сильнее уровня 3 … цифры подбирай
-	## пока плюс минус»; the critic's plan §1, §2.1): tier 4 «Дворец» - the ladder's next
-	## step (+0.25 health, +0.15 damage); its rooms ~1.27 times tier 3's by the critic's
-	## index at t4/density 0.9 (0.8 -> 1.11, 1.0 -> 1.44). knob() reads t4/, then t3/,
-	## then t2/: a number tier 4 has none of is tier 3's.
+	## Tier 4 «Дворец» - the ladder's next step (+0.25 health, +0.15 damage). knob()
+	## reads t4/, then t3/, then t2/: a number tier 4 has none of is tier 3's.
 	&"t4/enemy_hp": 1.8,
 	&"t4/creep_hp": 1.15,
 	&"t4/enemy_dmg": 1.5,
 	&"t4/scrap": 2.5,
 	&"t4/density": 0.9,
 	&"t4/late_density": 1.2,
-	## One fight more than tier 3's ordinary ones (no chief's room: «ультра бесполезный»;
-	## its elites the paths' own): 8 fighting rooms and the event, 10-12 minutes with the boss.
+	## One fight more than tier 3's ordinary ones (no chief's room; its elites the
+	## paths' own): 8 fighting rooms and the event, 10-12 minutes with the boss.
 	&"t4/skirmishes": 2.0,
 	&"t4/fights": 4.0,
 	&"t4/hordes": 1.0,
@@ -213,10 +195,9 @@ static func count() -> int:
 	return clampi(roundi(tuned(&"run/tiers")), 1, MOST)
 
 
-## Rules §8яэ.1 (task 71): tier `tier`'s number `name` - t3/<name> on tier 3
-## (when it has its own), else tier 2's t2/<name> (the roof's too: its balance
-## is the one it had after tier 2). Task 105.4: on tier 4 t4/<name>, then t3/<name>
-## (the critic: a number it has none of is not tier 2's), then t2/<name>.
+## Rules §8яэ.1: tier `tier`'s number `name` - t3/<name> on tier 3 (when it has
+## its own), else tier 2's t2/<name> (the roof's too: its balance is the one after
+## tier 2); on tier 4 t4/<name>, then t3/<name>, then t2/<name>.
 static func knob(name: String, tier: int) -> float:
 	if not is_roof(tier):
 		for at in range(mini(tier, MOST), 2, -1):
@@ -231,8 +212,8 @@ static func roof_on() -> bool:
 	return tuned(&"run/roof") >= 0.5
 
 
-## Rules §8ф.8: the roof's level - the one after the last tier (count() + 1; the
-## tiers 3-5 to come stand before it); 0 with the roof off.
+## Rules §8ф.8: the roof's level - the one after the last tier (count() + 1);
+## 0 with the roof off.
 static func roof_level() -> int:
 	return count() + 1 if roof_on() else 0
 
@@ -259,7 +240,7 @@ static func title_of(type: StringName) -> String:
 
 
 ## The name of `tier` («Цеха»); "" for one with none (or whose name the strings
-## table has not got yet - tier 4's till the scriptwriter's 105.16).
+## table has not got yet).
 static func name_of(tier: int) -> String:
 	var key := def(tier).name_key
 	if key == &"":
@@ -277,7 +258,7 @@ static func record_path(path: StringName, tier: int) -> String:
 
 ## §8с.6 with §8с.12: tier `tier`'s numbers on the enemies - on tier 2 the
 ## creep's health t2/creep_hp, the other roles' t2/enemy_hp, every damage of
-## theirs t2/enemy_dmg times; §8яэ.1 on tier 3 its t3/*, task 105.4 on tier 4 its t4/* (each under
+## theirs t2/enemy_dmg times; §8яэ.1 on tier 3 its t3/*, on tier 4 its t4/* (each under
 ## its TierDef.source); the roof tier 2's; off on tier 1 (no source).
 static func apply_numbers(tier: int) -> void:
 	clear_numbers()

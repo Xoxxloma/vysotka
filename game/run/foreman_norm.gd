@@ -1,11 +1,6 @@
-## Rules §8яц.3 (task 59.1, the author: «элитный враг в одиночку слишком просто»;
-## his pick of the critic's options - «Норма»): the foreman's competition's man,
-## this one alone (EventsPart puts it on him as he comes in): health
-## ×event/foreman/hp_scale over the elite's, a shield in front always
-## (event/foreman/shield) standing again event/foreman/shield_back after it broke,
-## his plan a step every event/foreman/step_sec. The elites of other rooms as they
-## were. Its record (record()): the fight's seconds, his blows on the hero and
-## their damage, his shield broken.
+## Rules §8яц.3 «Норма»: the foreman's competition's elite alone (EventsPart puts it on him): health
+## ×event/foreman/hp_scale, a front shield standing again event/foreman/shield_back after it broke,
+## a plan step every event/foreman/step_sec. record(): the fight's seconds, his blows, his shield.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {

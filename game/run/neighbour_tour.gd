@@ -1,15 +1,6 @@
-## The neighbours' tour (the author 10 Dec, for build task-35e-tour: «сделать
-## сборку так, чтобы я повстречал всех соседей ... по кругу, чтобы я с каждым
-## встретился пару раз», «ТОЛЬКО КОМНАТЫ С СОСЕДЯМИ БЕЗ ВРАГОВ»), F1 event/tour 1
-## from a new run (0, the default and TestCase's pin: the game as it is). The run
-## is the residents' rooms alone - no fight, rest, boss, fork or decree; «Дальше»
-## leads to the next resident: tier 1's five in tier 1's vestibule, tier 2's four
-## and the stray thing in tier 2's checkpoint (EventRoom by the tier), then the
-## same again, lap after lap without end. The first lap each neighbour's meeting
-## talk whatever his save's mark (the marks set as ever), the greetings after
-## (NeighbourTalks.opening). The deals as in the game; the hero never dies there
-## (Health.never_dies) and psychosis stops short of its breakdown (Psychosis.ceiling)
-## - the author may take any deal. RunDirector's F1Part starts each tier of it.
+## The neighbours' tour, F1 event/tour 1 from a new run: the residents' rooms alone, lap after lap
+## (tier 1's five, tier 2's four and the stray thing), the deals as in the game, the hero never
+## dying, psychosis short of its breakdown. RunDirector's F1Part starts each tier of it.
 class_name NeighbourTour
 extends RefCounted
 

@@ -1,28 +1,22 @@
-## Rules §8яь (the cards' levels): a card of the upgrades (the old ones, the styles' and the
-## neutral ones) has levels 1-3, a choice brings it new at 1 or a held one a level up; its
-## numbers by level are its knobs' (`<knob>_l2`, `<knob>_l3`; Upgrades.leveled). No levels: a
-## rung, a crossing, a teacher's perk. How high a card may grow at each stage of the opening
-## (card_stage.gd, its model under the drum; §8яь.5):
-##   0: every card to 1, a style's verb (VERBS) to 2; 1-2: every card to 2, the rungs from 2;
-##   3: the verbs and the neutral to 3; 4: the crossings, every card to 3.
+## Rules §8яь: the cards' levels 1-3 - a choice brings a card new at 1 or a held one a level up;
+## its numbers by level are its knobs' (`<knob>_l2`, `<knob>_l3`; Upgrades.leveled).
 ## No class_name: preload("res://run/card_levels.gd") (Upgrades.LEVELS).
 extends "res://run/card_stage.gd"
 
 ## The top level of every card.
 const TOP := 3
 const TUNING: Dictionary[StringName, float] = {
-	## The rarity's guarantees become a level (the critic's 67.1): a choice in a risky
+	## The rarity's guarantees become a level: a choice in a risky
 	## room (the flats' extra elite, a decree's room) and on the stairs after a boss
 	## brings its cards this many levels higher (a held card +2, a new one at 2).
 	&"level/risk_step": 1.0,
 	## «Допуск» (the teacher's, §8л): a card of a choice a level higher by this chance a step.
 	&"level/blat_step": 0.05,
-	## The critic's table («Карепин»: «весь урон кулака от карт ≤ +70%»): the fists' damage
-	## the cards add for good - «Карепин» (task 81.3: «Неваляшка»'s stand adds none now) - at
-	## most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
+	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
+	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
 }
-## The verb of each style (the critic's table, «глагол»): open to 2 from the first run.
+## The verb of each style («глагол»): open to 2 from the first run.
 const VERBS: Array[StringName] = [
 	&"torsion", &"hammer", &"keen_eye", &"opening", &"clip", &"tsiatim", &"overload", &"nobrakes",
 ]
@@ -51,7 +45,10 @@ static func has_levels(id: StringName) -> bool:
 	return Upgrades.ALL.has(id) or StyleCards.has(id)
 
 
-## How high card `id` may grow at `at` (the stage; -1 now): 1 for one with no levels.
+## How high card `id` may grow at `at` (the stage; -1 now): 1 for one with no levels
+## (a rung, a crossing, a teacher's perk). §8яь.5 by stage: 0 every card to 1, a style's verb
+## (VERBS) to 2; 1-2 every card to 2, the rungs from 2; 3 the verbs and the neutral to 3;
+## 4 the crossings, every card to 3.
 static func cap(id: StringName, at: int = -1) -> int:
 	if not has_levels(id):
 		return 1

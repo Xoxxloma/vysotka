@@ -1,16 +1,6 @@
-## Rules §8ч (task 21, idea 9): the teacher's archive - his notes of what he
-## noticed that the player gathers: the residents' notes from the rooms and the
-## cards of the enemies (the scriptwriter's NOTE_<N>_TITLE / _TEXT, CARD_<ROLE>_
-## TITLE / _TEXT). Kept in meta.cfg through MetaStore ([archive], game-
-## developer's И12 keeps it crash-safe); «Новая игра» wipes it.
-## - Notes: 10 of tier 1 (1-10), 10 of tier 2 (11-20), 4 «things from the
-##   reality» (21-24: the teacher's plan, a petrol receipt, an ambulance's call
-##   card, a list of tools) - those only after breakthrough 2, by psychosis
-##   (§8ч.6: none under REAL_FROM_PSYCHOSIS, ×1 to REAL_PSYCHOSIS, ×2 from it);
-##   the stray thing's touch (§8ш) lays one at the thing at once (real_note).
-##   No repeat till all of the tier's are found.
-## - Cards: a role's at its first switching off; the stranger's (the hero
-##   himself) open from the first.
+## Rules §8ч: the teacher's archive - the residents' notes from the rooms and the enemies' cards
+## (a role's at its first switching off) that the player gathers. Kept in meta.cfg through
+## MetaStore ([archive]); «Новая игра» wipes it.
 class_name Archive
 extends RefCounted
 
@@ -46,7 +36,7 @@ const CARD_NAMES: Dictionary[StringName, String] = {
 }
 ## Open from the first (§8ч.2): the stranger - Рыжий himself.
 const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
-## Task 27, §9: a card not met yet - its title (its picture a dark silhouette, no text).
+## A card not met yet - its title (its picture a dark silhouette, no text).
 const UNKNOWN_TITLE := &"CARD_UNKNOWN_TITLE"
 
 
@@ -79,7 +69,8 @@ static func notes_found() -> Array[int]:
 ## The next note of a cleared room of tier `tier` (0: none left to give - never
 ## happens: a tier's all found, they come again): the tier's not found yet (all
 ## of them once they are all found); the real ones after breakthrough REAL_FROM,
-## each weighing real_weight(`psychosis`); `real_due` - a real one.
+## each weighing real_weight(`psychosis`); `real_due` - a real one. Notes: 10 of tier 1
+## (1-10), 10 of tier 2 (11-20), 4 «things from the reality» (21-24).
 static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = false, psychosis: float = 0.0) -> int:
 	var found := notes_found()
 	var own: Array[int] = []
@@ -243,9 +234,8 @@ static func notes_page() -> Array[Dictionary]:
 
 ## §8ч.3: its «Картотека» ("cards") - the cards open in the archive's order:
 ## [{"id" (the role), "title", "text", "read"}]; the stranger's read from the first.
-## Task 27, §9: every card in the archive's order - the met ones (`met`) their
-## title and text, read or not; the others «Наблюдений нет», no text, nothing to
-## read (their picture a silhouette, the screen's).
+## Every card in the archive's order - the met ones (`met`) their title and text, read or not;
+## the others «Наблюдений нет», no text, nothing to read (their picture a silhouette, the screen's).
 static func cards_page() -> Array[Dictionary]:
 	var read := MetaStore.archive_list("cards_read")
 	var open := cards_open()

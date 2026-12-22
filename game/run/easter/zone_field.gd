@@ -1,25 +1,6 @@
-## Task 83.2 (rules §8яяа.2): the Zone's rules - its invisible anomalies (zone_plan.gd
-## lays them), the hero in them, the nuts.
-## The author: «аномалия убивает с 2-х раз». The hero in an anomaly (his middle in its
-## round): `zone/damage` of his most health - a bit over half - past his armour
-## («Броня»), «Защита», the casing and the dash's i-frames (pierce()); with the
-## upgrades it still kills in two. Then the anomaly rests `zone/rearm` s. Each kind more:
-##   «мясорубка» (meat) - pushes him out, `zone/push` m/s;
-##   «жарка» (fry) - sets him on fire: `zone/burn_ticks` ticks of `zone/burn` of his most
-##     health every `zone/burn_tick` s (3 x 4 % - a fry and its fire never kill from full);
-##   «трамплин» (spring) - throws him `zone/throw` m/s, aside of his way.
-## The nuts, endless: E (`interact`; no pickup in the Zone) throws one to his aim's point
-## (task 85.1, the author: «гайку бросать по прицелу ... как с активными способностями»:
-## the mouse's point on the floor, `zone/nut_range` m at most; the stick: that far along
-## his aim) in `zone/nut_sec` s, one per `zone/nut_cooldown` s. Where it will land shows
-## under the cursor all the while - the chambers' own aim marks (drum/aim_shape.gd: a white
-## ring, the hero's teal point), and each nut in the air its landing's point. A nut over an
-## anomaly ends by its kind - thrown aside (spring), burnt (fry), gone (meat) - and the
-## anomaly lights for `zone/lit_sec` s (ZoneLook.LIT); a nut that lands on clear floor
-## stays there, a mark (the last `zone/nuts_kept`). The hero in one lights it too.
-## The drum and the fists work as anywhere; nobody to hit. stop() (the hero's death
-## caught, the room left) ends the hits; a room that is no Zone frees it.
-## No class_name: preload("res://run/easter/zone_field.gd").
+## The Zone's rules (rules §8яяа.2): its invisible anomalies (zone_plan.gd lays them) kill the hero in two hits
+## past his armour, «Защита», the casing and i-frames (pierce()), each kind with its own push, fire or throw;
+## endless nuts thrown with E to his aim's point light the anomaly they find. stop() ends the hits.
 extends Node3D
 
 ## An anomaly acted on the hero (`kind`, its index).
@@ -30,7 +11,7 @@ signal nut_found(kind: StringName, index: int)
 const PLAN := preload("res://run/easter/zone_plan.gd")
 const LOOK := preload("res://run/easter/zone_look.gd")
 const ROOM := preload("res://rooms/zone_room.gd")
-## Task 85.1: the chambers' aim marks (their RING), drawn for the nut.
+## The chambers' aim marks (their RING), drawn for the nut.
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const AIM_NAME := "NutAim"
 ## The aim's ring round the point, m; a nut in the air marks its landing this faint.
@@ -342,7 +323,7 @@ func _tick_nuts(delta: float) -> void:
 					_nuts.remove_at(index)
 
 
-## The arc by its time (task 85.1: it lands on its point, whatever the ticks).
+## The arc by its time (it lands on its point, whatever the ticks).
 func _fly(nut: Dictionary, node: Node3D, delta: float, half: Vector2) -> void:
 	var time := float(nut["time"])
 	var age := minf(float(nut["age"]) + delta, time)
@@ -381,8 +362,8 @@ func _nut_found(nut: Dictionary, node: Node3D, index: int) -> void:
 	nut_found.emit(kind, index)
 
 
-## Task 85.1: the aim's ring and point where a nut thrown now lands, and each nut in the
-## air its landing's point; nothing once the field stopped.
+## The aim's ring and point where a nut thrown now lands, and each nut in the air its
+## landing's point; nothing once the field stopped.
 func _draw_aim() -> void:
 	if not is_instance_valid(_aim):
 		return

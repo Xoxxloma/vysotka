@@ -1,10 +1,6 @@
-## Rules §8яэ.3 (task 71, the author 17.12: «аврал»): «Аврал», tier 3 only. The
-## room's waves twice as large - each wave's enemies once more (the copies never
-## elite: the elite as it was) - and every enemy of the room comes with
-## `decree/rush_hp` 0.5 of its health (an elite's too, after its own scale; the
-## ones sent in later too). Never on a horde (NOT_ON: twice a horde runs into the
-## floor's count of the living). The room's scrap as its type pays (§8б: by the
-## room, not by the kill). Its record: the enemies of the room's table, halved.
+## «Аврал» (rules §8яэ.3), tier 3 only, never on a horde (twice a horde runs into the floor's count of the
+## living): the waves twice as large (the copies never elite) and every enemy with `decree/rush_hp` of its
+## health. The room's scrap as its type pays (§8б).
 extends Decree
 
 const KNOBS := {
@@ -17,8 +13,7 @@ const KNOBS := {
 const HALVED := &"rush_halved"
 
 
-## Each wave and its copies (decree/rush_count, rounded; 1 as it was), the
-## copies' elites ordinary.
+## Each wave and its copies (decree/rush_count, rounded), the copies' elites ordinary.
 func compose(rows: Array, _tier: int) -> Array:
 	var times := maxi(roundi(knob(&"decree/rush_count")), 1)
 	var out: Array = []

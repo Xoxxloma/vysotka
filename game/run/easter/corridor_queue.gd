@@ -1,13 +1,6 @@
-## Task 83.3 (rules §8яяа.3): the Corridor's turns. Its enemies come at the hero as a
-## wall from both ends and strike by turns, as in the film's corridor: the `most`
-## nearest of them act on their own minds - walk in, wind up, strike; the rest wait in
-## line on their side of him (Enemy.walk_off, their minds held as in a stun): the first
-## `gap` m off him, each next `step` m further, spread over the corridor's width
-## (LANES) - a wall. One waiting never steps back: he came nearer - it stands. An acting
-## one in its attack (busy()) is never sent back to the line; one that is not and is
-## no longer among the nearest is, its place to a nearer one. So no more than `most`
-## ever strike at once - the brute too, which takes no attack token elsewhere.
-## CorridorRoom ticks it after the enemies. No class_name: preload("res://run/easter/corridor_queue.gd").
+## The Corridor's turns (rules §8яяа.3): the `most` nearest enemies act on their own minds, the rest wait in
+## line on their side of the hero, a wall across the corridor; one in its attack is never sent back. So no more
+## than `most` ever strike at once - the brute too, which takes no attack token elsewhere. CorridorRoom ticks it.
 extends RefCounted
 
 ## The line's places across the corridor (z off the hero's line), by rank.

@@ -1,18 +1,12 @@
-## Task 67.2 (the author: «карту учителя замена - я бы сделал как просто возможность n
-## раз за забег поменять перк в комнате отдыха а не делал бы ее картой»; the critic's
-## 67.2): «Перемена» is no card any more - a rest room's action, «E — обменять
-## улучшение»: one upgrade taken given up whole, a choice of three in its place
-## (§8л.13), the new card a level under the one given up, never under 1 (level_after).
-## A run has `rest/swap_per_run` 1 of them, +1 a test of the teacher's notebook that
-## gives one (TeacherTasks.swap_bonus: page 2's, page 3's when it is sold). The
-## moonshiner's swap (§8ш.3, task 65.13) is his own, once, apart from these.
-## RunDirector's purchases part counts them. No class_name: preload("res://run/rest_swaps.gd").
+## «Перемена», a rest room's action (§8л.13): one upgrade taken given up whole for a choice of three,
+## the new card a level under (level_after). `rest/swap_per_run` a run, +1 by the teacher's notebook
+## (TeacherTasks.swap_bonus); the moonshiner's swap (§8ш.3) apart. No class_name: preload it.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
 	&"rest/swap_per_run": 1.0,
 }
-## The old teacher's perk's id: a run that holds it (a save of before 67.2) - +1 swap.
+## The teacher's perk «Перемена» was a card: a save that holds it gets +1 swap.
 const OLD_PERK := &"peremena"
 
 

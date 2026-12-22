@@ -1,15 +1,9 @@
-## Task 83.2 (rules §8яяа.2): the Zone's look, apart from its rules (zone_field.gd) -
-## the nut (a small hex primitive), an anomaly's light when a nut or the hero found it
-## (LIT: an acid yellow-green - no red, the enemies' danger; no teal, the hero's; no
-## white noise, the glitch's), the hero's fire after «жарка», a nut's end over each
-## kind (thrown aside, burnt, gone), the grass of the overgrown floor, the sounds.
-## Every material here is one for all and made before the first frame of the room
-## (engineering §7: no shader compiled mid-room): the discs stand there from the build,
-## see-through till lit.
-## No class_name: preload("res://run/easter/zone_look.gd").
+## The Zone's look (rules §8яяа.2), apart from its rules (zone_field.gd): the nut, an anomaly's light (LIT), the
+## hero's fire, a nut's end, the overgrown floor's grass, the sounds. Every material is one for all and made
+## before the room's first frame (engineering §11: no shader compiled mid-room).
 extends RefCounted
 
-## An anomaly's light (the proposal of task 83.2): acid yellow-green.
+## An anomaly's light: acid yellow-green - no red (the enemies' danger), no teal (the hero's), no white noise.
 const LIT := Color(0.74, 0.86, 0.24)
 const LIT_ALPHA := 0.42
 const LIT_ENERGY := 1.6
@@ -176,7 +170,7 @@ static func grass(parent: Node3D, layout: RoomLayout, seed: int) -> MultiMeshIns
 
 
 ## The nut's and the flash's materials drawn once at the room's build, barely seen
-## (engineering §7): a node under `parent` the field frees after a few frames.
+## (engineering §11.1): a node under `parent` the field frees after a few frames.
 static func warm(parent: Node3D) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Warm"

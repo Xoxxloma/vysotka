@@ -1,45 +1,17 @@
-## The teacher's notebook (rules §8л.12-13, task 17): the tasks of the pages
-## bought («Тетрадь»: 40 the first, 60 the second), up to `notebook/active` of
-## them active at a time, in order; one done is kept in the meta file at once
-## (a death after it takes nothing back), its perk joins the pool of upgrades
-## from the next run on (the pool of a run is fixed at the shelter's door) and a
-## page of lore opens at the teacher.
-## The static part is the notebook for the screens (game-developer2's: pages,
-## tasks, lore); a node of it in a run (RunDirector's) counts the active tasks
-## and does what the perks taken in the run do:
-##   - «Отличник» (task 65): a shot of the drum that killed two and more charges
-##     the drum (F) at once, not oftener than once in `perk/teacher/otlichnik_every`;
-##   - «Конспект» (§8яу.23): after an overclocked chamber's shot the enemies
-##     within `perk/teacher/notes_radius` walk `perk/teacher/konspekt_slow` as
-##     fast for `perk/teacher/konspekt_sec`;
-##   - «Техника безопасности» (`shpargalka`; task 53: «Шпаргалка» renamed, the
-##     author's word): an enemy the hero sent into the room's danger or a pit
-##     (as «Утилизатор» counts it) gives a charge of the dash back;
-##   - «Разминка» (`dezhurny`; task 53: «Дежурный» renamed): the first
-##     `perk/teacher/dezhurny_sec` of every fighting room the damage taken times
-##     1 − `perk/teacher/dezhurny_cut`;
-##   - «Перемена» is no perk since task 67.2: the test of page 2 that opened it gives
-##     +1 swap in a rest room a run (swap_bonus, run/rest_swaps.gd) - a save with it
-##     done has its +1 so.
-## §8л-tasks. Rules §8яу.23 (task 50): no cursed chamber - the lesson «Выстрели
-## перепрошитой каморой», «Поставь перепрошитый модуль» for «Дойди до порога
-## психоза 40», the test «Зачисти три комнаты подряд на психозе 60+»; their ids
-## as they were, so what a save holds done stays done.
-## Task 65 (the lead 16.12, the author: «тоже можно переделать»): the strong strike
-## breaks an armour as a shot, so the lesson of the armour was the strike's too - its
-## words now «Убей двоих врагов одним выстрелом барабана», its id `lesson_armor` kept
-## (done in a save - done, «Отличник» open).
+## The teacher's notebook (rules §8л.12-13, §8л-tasks): the tasks of the pages bought, up to `notebook/active` active
+## in order; one done is kept in the meta file at once, its perk joins the next runs' pool and a lore page opens.
+## The static part serves the screens; a node of it in a run counts the active tasks and does the perks taken.
 class_name TeacherTasks
 extends Node
 
-## Task 65: «Убей двоих врагов одним выстрелом барабана» (its old id, of the armour).
+## «Убей двоих врагов одним выстрелом барабана». The task ids never change: a save holds them done.
 const LESSON_ARMOR := &"lesson_armor"
-## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль» (their old ids).
+## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль».
 const LESSON_CURSED := &"lesson_cursed"
 const LESSON_PSY40 := &"lesson_psy40"
 const DRILL_HAZARDS := &"drill_hazards"
 const DRILL_VENT := &"drill_vent"
-## §8яу.23: «Зачисти три комнаты подряд на психозе 60+» (its old id, of 70+).
+## §8яу.23: «Зачисти три комнаты подряд на психозе 60+».
 const TEST_BOSS70 := &"test_boss70"
 
 const OTLICHNIK := &"otlichnik"
@@ -60,7 +32,7 @@ const TASKS: Array[Dictionary] = [
 	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
 	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": &""},
 ]
-## Task 67.2 (the critic's): the tests whose «done» gives +1 swap in a rest room a run
+## The tests whose «done» gives +1 swap in a rest room a run (run/rest_swaps.gd)
 ## (page 3's test «Пройди ярус, не взяв ни одного улучшения здоровья», §8л.14, joins
 ## when its page is sold).
 const SWAP_TESTS: Array[StringName] = [TEST_BOSS70]
@@ -81,18 +53,18 @@ const PSY_TEST := 60.0
 const TEST_ROOMS := 3
 ## The hazards' task: different enemies in one fighting room.
 const HAZARDS_NEEDED := 3
-## Task 65: the kills of one shot for the lesson and «Отличник».
+## The kills of one shot for the lesson and «Отличник».
 const SHOT_KILLS := 2
 const TUNING: Dictionary[StringName, float] = {
 	&"notebook/active": 3.0,
 	&"perk/teacher/konspekt_sec": 3.0,
 	&"perk/teacher/konspekt_slow": 0.5,
-	## §8яу.23: «Конспект»'s reach round the hero (the cursed one's blast was mod/cursed_radius).
+	## §8яу.23: «Конспект»'s reach round the hero.
 	&"perk/teacher/notes_radius": 5.0,
 	&"perk/teacher/shpargalka_charges": 1.0,
 	&"perk/teacher/dezhurny_sec": 10.0,
 	&"perk/teacher/dezhurny_cut": 0.5,
-	## Task 65: «Отличник» charges the drum no oftener than once in this many seconds.
+	## «Отличник» charges the drum no oftener than once in this many seconds.
 	&"perk/teacher/otlichnik_every": 4.0,
 }
 ## «Разминка»'s modifier.
@@ -101,7 +73,7 @@ const DEZHURNY_SOURCE := &"perk_dezhurny"
 ## A page of lore whose words are not in the strings table yet (the fallback).
 const LORE_TITLE := "Страница: %s"
 const LORE_STUB := "…текст страницы о мире до катастрофы — скоро…"
-## Plan 26, step 2 (scriptwriter's, c5fd196): the strings of a task `<ID>` (its id
+## The strings of a task `<ID>` (its id
 ## in capitals) - the teacher's note on it (§8н.3: his observation of the house,
 ## shown over the task) and its page of lore.
 const NOTE_KEY := "TASK_NOTE_%s"
@@ -114,7 +86,6 @@ var _controller: DrumController
 var _health: Health
 ## The tasks counted this run (fixed at the shelter's door, RunDirector.lay_meta).
 var _active: Array[StringName] = []
-## The perks the run has taken (their effects): RunDirector.taken_upgrades().
 var _hazard_ids: Dictionary = {}
 var _hp_seen: float = -1.0
 ## The vents' task: the segment counted (its first room's index, -1 none), its
@@ -126,9 +97,9 @@ var _dezhurny_left: float = 0.0
 ## Seconds of the game in the room so far, and whether it is a fighting one.
 var _room_sec: float = 0.0
 var _in_fight_room: bool = false
-## §8яу.23: the fighting rooms cleared in a row at psychosis 60+ (§8яу.41, task 58: was 70+).
+## §8яу.23: the fighting rooms cleared in a row at psychosis PSY_TEST+ (§8яу.41).
 var _hot_rooms: int = 0
-## Task 65: the kills of the drum's last shot so far, and «Отличник»'s wait (s).
+## The kills of the drum's last shot so far, and «Отличник»'s wait (s).
 var _shot_kills: int = 0
 var _otlichnik_left: float = 0.0
 
@@ -221,7 +192,7 @@ static func lore() -> Array[Dictionary]:
 	return out
 
 
-## Plan 26, step 2: the teacher's note on task `id` (TASK_NOTE_<ID>); "" for none.
+## The teacher's note on task `id` (TASK_NOTE_<ID>); "" for none.
 static func note_of(id: StringName) -> String:
 	return _string_or(NOTE_KEY % String(id).to_upper(), "")
 
@@ -246,7 +217,7 @@ static func perks_open() -> Array[StringName]:
 	return out
 
 
-## Task 67.2: the swaps in a rest room a run the notebook gives - +1 a test of
+## The swaps in a rest room a run the notebook gives - +1 a test of
 ## SWAP_TESTS done (all of them with «средняя прокачка», §8яс.24); none while what is
 ## bought does not act.
 static func swap_bonus() -> int:
@@ -290,9 +261,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whose run: the director (the tier, the upgrades taken) and the hero.
-func setup(director: RunDirector, player: Node3D) -> void:
+func setup(director: RunDirector, player: Hero) -> void:
 	_director = director
-	_player = player as Hero
+	_player = player
 	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
 		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
@@ -361,7 +332,7 @@ func _done(id: StringName) -> void:
 	Events.meta_changed.emit()
 
 
-## Task 65: an enemy killed by a hit of the drum's shot (Guards.is_drum_shot: not a
+## An enemy killed by a hit of the drum's shot (Guards.is_drum_shot: not a
 ## blow taken as a shot, not a passive's) - one more of the last shot's kills; the
 ## second - the lesson, and «Отличник» charges the drum (F) at once, once in
 ## `perk/teacher/otlichnik_every` at most.
@@ -378,8 +349,8 @@ func _count_shot_kill(hit: HitInfo) -> void:
 
 
 ## §8яу.23: an overclocked chamber's shot (a module's; Q or F) - the lesson;
-## «Конспект» slows those within perk/teacher/notes_radius. Task 65: any module's
-## shot begins a count of its kills anew.
+## «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
+## begins a count of its kills anew.
 func _on_drum_fired(result: Dictionary) -> void:
 	if result.get("outcome", &"") != Drum.OUT_MODULE:
 		return
@@ -453,7 +424,7 @@ func on_upgrade_taken(id: StringName) -> void:
 		_start_dezhurny()
 
 
-## The vents' task (§8л.12, 9730ca5): every fighting room of one segment of the
+## The vents' task (§8л.12): every fighting room of one segment of the
 ## vents (the first one too), the hero's health never down in it.
 func _track_vent(info: Dictionary) -> void:
 	if _director == null or _director.run == null or _director.run.tier == null:
@@ -493,8 +464,7 @@ func _on_room_cleared() -> void:
 		_vent_segment = -1
 
 
-## §8яу.23 (the lead: «Дойди до босса с психозом 70+» cannot be done under the
-## floor's cap of 50): a fighting room cleared at psychosis PSY_TEST+ counts, one under
+## §8яу.23: a fighting room cleared at psychosis PSY_TEST+ counts, one under
 ## it starts the count anew; TEST_ROOMS in a row - the test.
 func _count_hot_room() -> void:
 	if not _in_fight_room or not is_instance_valid(_controller):

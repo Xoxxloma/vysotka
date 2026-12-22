@@ -1,16 +1,6 @@
-## Task 83.4 (rules §8яяа.7): the Night shift's look - while the room lasts and in it
-## alone (freed with it, everything given back):
-##   - the camera straight down (CameraRig.top);
-##   - big pixels: the world's picture drawn again in squares of `night/pixel` screen
-##     pixels (about a quarter of the resolution) by a screen shader under the HUD
-##     (PIXEL_LAYER: the HUD, the counter and the cursor stay sharp);
-##   - the dark: every lamp of the room off, the moon and the ambient down to
-##     `night/dark` of theirs, the figures' own light kept (FIGURES: the hero and the
-##     enemies read); the room's neon strips (night_room.gd NEON) on the floor, each
-##     with its light;
-##   - the tries' counter at the top of the screen (set_try()).
-## The colours: the strips amber and blue - no red, no teal, no white noise.
-## No class_name: preload("res://run/easter/night_look.gd").
+## The Night shift's look (rules §8яяа.7), in its room alone and given back after: the camera straight down,
+## big pixels under the HUD (PIXEL_LAYER), the room's lamps off but the figures' light, the neon strips and
+## the tries' counter. The strips amber and blue - no red, no teal, no white noise.
 extends Node3D
 
 const ROOM := preload("res://rooms/night_room.gd")
@@ -45,7 +35,7 @@ void fragment() {
 }
 """
 
-## Made once, kept (docs/engineering.md §7: no shader compiled anew in a fight).
+## Made once, kept (docs/engineering.md §11.1: no shader compiled anew in a fight).
 static var _shader: Shader = null
 static var _strip_materials: Dictionary[Color, StandardMaterial3D] = {}
 

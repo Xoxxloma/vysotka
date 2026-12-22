@@ -1,36 +1,10 @@
-## Rules §8яв.2-2г with the critic's §8яв.3а (the author's task 24, D-075): the
-## workers of tier 2's waves. Tier 1's tables (§8ж.1, TierPlan.waves_of) with
-## its roles swapped - a creep's slot ×`t2/shock_per_slot` 0.75 shock-workers
-## (8 → 6), the brute's the loader, the shooter's the welder, the healer's the
-## inspector, the late jumper's and kamikaze's a shock-worker; one inspector a
-## wave at most (§8як.17, the lead by the author's share: its mark does not
-## stack). Never tier 1's enemies there - but on the vents (§8яв.2г: tier 1's
-## tables, no worker, no role met there).
-##
-## Every run meets all six before the Brigade (§8яв.2в, the author: «они
-## обязательные»): the shock-worker in room 1's first wave (the mass, no new
-## role); then, as each fighting room of the tier begins, it gets the first
-## unmet roles of MIX_ORDER that may come there (MIX_FROM) -
-## one a room, or as many as the guarantee needs: more unmet roles than the
-## tier's fighting rooms left before the Brigade (the vents' not counted;
-## before a fork by the worst path still possible - the vents when they will
-## be at its door, t2/vent_offer drawn as the tier begins) spreads them evenly
-## over those rooms (the critic: ceil(unmet / left) a room, not the surplus all
-## in this one).
-## An assigned role comes in the room's second wave in a shock-worker's place
-## (then the third, ..., then the first; two a wave when there are more of
-## them than waves); a role the table brings that is new and not assigned is a
-## shock-worker instead (one new a room) and comes later. The fused never comes
-## in a wave: he stands from the first at a machine's spot, or at a wall when
-## the room has none and he cannot wait (§8т.2); with neither he stays unmet
-## and the next fighting room is assigned him again - the last one before the
-## Brigade stands him on any free floor (floor_spots). t2/red_max never cuts an
-## assigned fixer or fused - the random ones after them. An elite is of a met
-## role only (shock, welder, loader in the second half, fixer).
+## The workers of tier 2's waves (rules §8яв.2-2г, §8яв.3а): tier 1's tables (§8ж.1) with tier 2's roles swapped in,
+## never tier 1's enemies but on the vents. Every run meets all six before the Brigade (§8яв.2в): each fighting
+## room gets the first unmet roles that may come there, spread evenly over the rooms left (assign).
 class_name Workforce
 extends RefCounted
 
-## Rules §8яв.2б.1 (task 30.12): one new role a room in this order -
+## Rules §8яв.2б.1: one new role a room in this order -
 ## the welder in fighting room 1, the inspector in 2, the fixer in 3, the loader
 ## in 4; the fused in the first room from 3 with a spot by its machines that
 ## brings no other new role. The last fighting room before the Brigade takes
@@ -90,10 +64,10 @@ static func rooms_left(plan: TierPlan, room: int, path: StringName, vent_offer: 
 
 ## The roles assigned to the fighting room `ordinal` (from 1) with `left`
 ## fighting rooms of tier 2 before the Brigade (this one counted): the first
-## unmet of MIX_ORDER that may come here, ceil(unmet / left) of them (the critic:
-## spread evenly - one a room while the rooms are enough; the last room takes
-## all). The fused never waits for a machine's spot (§8яв.2б.1 since §8як.9's
-## healer: a wall will do); `_fused_here` is kept for the callers.
+## unmet of MIX_ORDER that may come here, ceil(unmet / left) of them (spread
+## evenly - one a room while the rooms are enough; the last room takes all).
+## The fused never waits for a machine's spot (§8яв.2б.1, §8як.9: a wall will
+## do); `_fused_here` is unused.
 static func assign(met: Dictionary, ordinal: int, left: int, _fused_here: bool) -> Array[StringName]:
 	var unmet: Array[StringName] = []
 	for role in MIX_ORDER:
@@ -148,7 +122,7 @@ static func swap(rows: Array) -> Array:
 	return rows
 
 
-## Rules §8яв.2б.1 (task 30.12): the waves of a fighting room of tier 2 (not the
+## Rules §8яв.2б.1: the waves of a fighting room of tier 2 (not the
 ## vents') at its `ordinal` - `rows` of TierPlan.waves_of swapped (swap); a
 ## role the run has not met and this room was not `assigned` a shock-worker
 ## (one new a room); every role met or assigned on: the inspector one in each
@@ -228,8 +202,7 @@ static func _in_shock_place(wave: Array, role: StringName) -> void:
 	wave.append({"role": role, "elite": false})
 
 
-## §8яв.1 with §8як.17 (the lead by the author's share: its mark does not
-## stack): one inspector a wave - the first of each kept, the others
+## §8яв.1 with §8як.17 (its mark does not stack): one inspector a wave - the first of each kept, the others
 ## shock-workers (one a room before).
 static func one_inspector(rows: Array) -> void:
 	for wave: Array in rows:
@@ -285,7 +258,7 @@ static func roles_of(rows: Array) -> Dictionary:
 
 
 ## The last fighting room before the Brigade with an assigned fused and no
-## spot at a machine or a wall (the lead): any free floor - as the room's
+## spot at a machine or a wall: any free floor - as the room's
 ## spawns are checked (RoomLayout.is_free, off the machines), not on the
 ## hero's way in; up to `count`, apart.
 static func floor_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerator) -> PackedVector2Array:

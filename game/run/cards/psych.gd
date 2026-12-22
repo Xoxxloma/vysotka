@@ -1,13 +1,6 @@
-## Rules §8яу.17-18 (task 50, slice 2; docs/catalog.md, the author's names - task 50,
-## «Имена»): the fourth style's step-2 cards (`psych`, «Любитель хрома» - Styles.NAMES)
-## and its rung. The contract: StyleCards. Its strength is the psychosis over the
-## floor (DrumController.psychosis_over_floor: 0 after a rest and a breakdown);
-## the cards lay knobs PsychEffects reads in the fight (run/psych_effects.gd), the
-## old «Без тормозов» and «Препарат Н-7» too (Upgrades, reworked here by §8яу.18).
-## «Перепрошивка» acts as it is taken (overload(): the director's take_upgrade), and so
-## does the run's first card of the style with no source of psychosis (on_drum(), §8яц.4).
-## Task 67: the cards' levels 1-3 by their knobs `_l2`, `_l3` (the critic's table); a
-## level of «Перепрошивка» overclocks one more chamber as it is taken.
+## The fourth style's step-2 cards (`psych`, «Любитель хрома») and its rung (rules §8яу.17-18), contract StyleCards.
+## Their strength is the psychosis over the floor; the cards (and Upgrades' «Без тормозов», «Препарат Н-7») lay
+## knobs PsychEffects reads. «Перепрошивка» and the style's first card with no source of psychosis act as taken.
 extends RefCounted
 
 const PSYCH := &"psych"
@@ -30,7 +23,7 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
 const TUNING: Dictionary[StringName, float] = {
-	## «Амплитуда»: +1 / +1.5 / +2 % a unit (psy/reach_max the most); task 81.3 - the push too.
+	## «Амплитуда»: +1 / +1.5 / +2 % a unit (psy/reach_max the most), the push too.
 	&"upgrade/sweep_per": 0.00667,
 	&"upgrade/sweep_per_l2": 0.01,
 	&"upgrade/sweep_per_l3": 0.02 / 1.5,
@@ -58,7 +51,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/numb_per_l2": 0.035 / 4.0 / 1.5,
 	&"upgrade/numb_per_l3": 0.04 / 4.0 / 1.5,
 	&"numb/max": 0.6,
-	## «Замыкание»: 100 / 125 / 150 to each (its 200 «эталонное» gone), once in 30 / 30 / 25 s.
+	## «Замыкание»: 100 / 125 / 150 to each, once in 30 / 30 / 25 s.
 	&"upgrade/on_demand": 66.7,
 	&"upgrade/on_demand_l2": 125.0 / 1.5,
 	&"upgrade/on_demand_l3": 100.0,
@@ -103,20 +96,20 @@ static func line(id: StringName) -> String:
 	return ""
 
 
-## §8яу.45 (task 58; the scriptwriter's 67.4): with the psychosis ladder on its cards'
-## numbers × `ladder/psych_cards` (PsychEffects.card_scale) - their lines say them so.
+## §8яу.45: with the psychosis ladder on, its cards' numbers × `ladder/psych_cards`
+## (PsychEffects.card_scale) - their lines say them so.
 static func ladder() -> float:
 	return PSYCH_EFFECTS.card_scale()
 
 
-## Task 81.3: «Препарат Н-7»'s own cap (PsychEffects' psy/held_max) - its card says it.
+## «Препарат Н-7»'s own cap (PsychEffects' psy/held_max) - its card says it.
 static func held_max() -> float:
 	return PSYCH_EFFECTS.tuned(&"psy/held_max")
 
 
 ## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by
-## `base` units when that gives a whole percent, else by the fewest that do (task 67.4:
-## the scriptwriter's one formula of the psychosis' cards).
+## `base` units when that gives a whole percent, else by the fewest that do (one formula
+## for all the psychosis' cards).
 static func per_units(rate: float, base: int) -> String:
 	var units := base
 	if absf(rate * units * 100.0 - roundf(rate * units * 100.0)) > WHOLE:
@@ -165,10 +158,10 @@ static func on_take(_run: RunState, _id: StringName) -> void:
 
 
 ## What card `id` taken in `run` does to the drum (the director's take_upgrade and
-## grant_upgrade): «Перепрошивка» its overload(); §8яц.4 (task 59.5, the author: «первая
-## карта перепрошивает») - the run's first card of the style, with no source of
-## psychosis in the drum (no overclocked augmentation in a chamber), the same: it
-## works at once, never empty at psychosis 0. The chamber overclocked, -1 none.
+## grant_upgrade): «Перепрошивка» its overload() (a level of it overclocks one more chamber);
+## §8яц.4 - the run's first card of the style, with no source of psychosis in the drum (no
+## overclocked augmentation in a chamber), the same: it works at once, never empty at
+## psychosis 0. The chamber overclocked, -1 none.
 static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
 	if id == &"overload" or (first_of_style(run, id) and not has_source(drum)):
 		return overload(drum)
@@ -183,7 +176,7 @@ static func first_of_style(run: RunState, id: StringName) -> bool:
 	var held := 0
 	for taken in run.upgrades:
 		held += 1 if Styles.style_of(StringName(taken)) == PSYCH and int(run.upgrades[taken]) > 0 else 0
-	# Task 67: a level up of it is no first card (Styles.take put it in cards_taken again).
+	# A level up of it is no first card (Styles.take put it in cards_taken again).
 	return held == 1 and int(run.upgrades.get(id, 0)) > 0 and run.cards_taken.count(id) <= 1
 
 
@@ -199,7 +192,7 @@ static func has_source(drum: Drum) -> bool:
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
 ## already is, or the chamber is empty, the nearest plain one on the hammer's way
-## (none overclocked always; §8яу.4а, task 64.5: a firing one, never a passive).
+## (none overclocked always; §8яу.4а: a firing one, never a passive).
 ## The chamber it overclocked, -1 none.
 static func overload(drum: Drum) -> int:
 	var chamber := overload_target(drum)
@@ -208,8 +201,8 @@ static func overload(drum: Drum) -> int:
 	return -1
 
 
-## Task 62.3: the chamber overload() would overclock in `drum` now, nothing changed
-## (-1 none) - the card says it before it is taken.
+## The chamber overload() would overclock in `drum` now, nothing changed (-1 none) - the
+## card says it before it is taken.
 static func overload_target(drum: Drum) -> int:
 	if drum == null:
 		return -1
@@ -223,10 +216,9 @@ static func overload_target(drum: Drum) -> int:
 	return -1
 
 
-## Task 62.3 (the author: «пикаю карточку с эффектом импланта - она сразу разгоняет
-## имплант (но нигде это не указано)»): card `id` offered in `run` overclocks a module as it
-## is taken (on_drum before the take: «Перепрошивка», or the style's first card with no
-## source in `drum`).
+## True when card `id` offered in `run` overclocks a module as it is taken (on_drum before
+## the take: «Перепрошивка», or the style's first card with no source in `drum`) - the card
+## has to say so.
 static func overclocks_on_take(run: RunState, id: StringName, drum: Drum) -> bool:
 	if id == &"overload":
 		return true

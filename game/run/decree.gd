@@ -1,35 +1,6 @@
-## Rules §8ям (task 31, D-081; the author's tasks/31_roomds.md): a decree - a
-## fighting room with a condition. The Housekeeper sets it on the boards as the
-## hero comes in, and it changes how the fight goes, not what it gives.
-##
-## The base of the six (§8яп.1, task 35.2: «Очередь» gone - the author: «бесполезная
-## комната»). Each decree is its own script at
-## res://run/decrees/<id>.gd (SCRIPT_PATH), `extends Decree`, no class_name of
-## its own. A decree whose script is not there yet is never laid or started
-## (exists()). The director (RunDirector) makes it at a room's start and calls,
-## in this order:
-## - templates(): before the place is picked - the places its room takes (the
-##   path's own when empty: Капремонт's and Уплотнение's own templates);
-## - shape(layout): before the room is built - change the layout if it must;
-## - compose(rows, tier): the room's waves as the table made them - its own
-##   ones (Тяжёлое решение: the heavies alone);
-## - begin(): the room built, its first wave on the way (the node is in the
-##   tree, under the room's geometry);
-## - tick(delta): every physics frame of the fight (the director's FIGHT);
-## - holds_clear(): asked when the room's waves are all down - true keeps the
-##   room fighting till the decree calls release() (none of the six does);
-## - cleared(): the fight over, the doors open;
-## - end(): the room left (the next one, the run's end, the room rebuilt). The
-##   base takes the decree's knob modifiers (modify()) and its nodes (own())
-##   away; an override calls super().
-## record() is what the playtest record keeps of it (§8ям.5): its id and
-## `counters`.
-##
-## F1 (§8ям.4): `decree/force` 1-6 - that decree in every fighting room from
-## now on, the room under way too (shape() is not called for a room already
-## built, nor templates()); `decree/enabled` 0 - none laid by the plan (the
-## tests' default, TestCase); `decree/per_tier` - how many the plan lays on any
-## path through a tier.
+## A decree (rules §8ям): a fighting room with a condition - it changes how the fight goes, not what it gives.
+## Each is its own script res://run/decrees/<id>.gd (SCRIPT_PATH, no class_name); the director calls, in order:
+## templates(), shape(), compose(), begin(), tick(), holds_clear(), cleared(), end() (an override calls super()).
 class_name Decree
 extends Node
 
@@ -38,10 +9,10 @@ const CROWDING := &"crowding"
 const FLOOD := &"flood"
 const ROULETTE := &"roulette"
 const JOG := &"jog"
-## §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое решение»).
+## §8ям.12а: «Тяжёлое решение».
 const HEAVY := &"heavy"
-## Rules §8яэ.3-6 (task 71, the author 17.12): tier 3's five - «Приём по записи»,
-## «Внеплановая проверка», «Тишина в зале», «Аврал», «Сверхурочные» (S14).
+## Rules §8яэ.3-6: tier 3's five - «Приём по записи», «Внеплановая проверка»,
+## «Тишина в зале», «Аврал», «Сверхурочные».
 const APPOINTMENT := &"appointment"
 const AUDIT := &"audit"
 const OVERTIME := &"overtime"
@@ -50,7 +21,7 @@ const RUSH := &"rush"
 ## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а,
 ## then §8яэ's (7-11).
 const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
-## The table of tasks/31 (and §8ям.12а): the tier each one is open from.
+## Rules §8ям, §8ям.12а, §8яэ.3: the tier each one is open from.
 const FROM_TIER: Dictionary[StringName, int] = {
 	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
 	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3, OVERTIME: 3,
@@ -58,17 +29,16 @@ const FROM_TIER: Dictionary[StringName, int] = {
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
-## Rules §8ян.6, task 33.4 (the critic on the author's playtest of task-31d, room 8: «Русская
-## рулетка» on a horde - 126 s of fists x0.5, wearing, not dangerous): the room
-## types a decree never takes, beside §8ям.1's. The plan's; F1's force as ever.
-## §8яэ (the critic's plan): «Аврал», «Тишина в зале», «Приём по записи» never on
-## a horde - a horde's count runs into the floor's limit of the living.
+## Rules §8ян.6: the room types a decree never takes, beside §8ям.1's («Русская рулетка»
+## on a horde: minutes of fists x0.5 - wearing, not dangerous). The plan's; F1's force as ever.
+## §8яэ: «Аврал», «Тишина в зале», «Приём по записи» never on a horde - a horde's
+## count runs into the floor's limit of the living.
 const NOT_ON: Dictionary[StringName, Array] = {
 	ROULETTE: [Tiers.HORDE],
 	RUSH: [Tiers.HORDE], SILENCE: [Tiers.HORDE], APPOINTMENT: [Tiers.HORDE],
 }
 const SCRIPT_PATH := "res://run/decrees/%s.gd"
-## §8ям.3: keys of the strings table (the scriptwriter's): the plate's name and
+## §8ям.3: keys of the strings table: the plate's name and
 ## one-line rule, the boards' lines as the hero comes in (N from 1 while the
 ## table has it).
 const NAME_KEY := "DECREE_%s_NAME"
@@ -84,7 +54,7 @@ const ICON_PATH := "res://art/ui/decrees/%s%s.png"
 const GROUP := &"decrees"
 ## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
 const HUD_GROUP := &"decree_hud"
-## Task 77.3: the tag of a decree's blow that lays the room's rest down at its end
+## The tag of a decree's blow that lays the room's rest down at its end
 ## («Приём по записи»): their deaths are no kills of the hero's (fight.gd).
 const DISMISS_TAG := &"decree_dismiss"
 const TUNING: Dictionary[StringName, float] = {
@@ -149,7 +119,7 @@ static func enabled() -> bool:
 	return tuned(&"decree/enabled") >= 0.5
 
 
-## F1's decree (`decree/force` 1-6), &"" for none.
+## F1's decree (`decree/force` 1-11), &"" for none.
 static func forced() -> StringName:
 	var index := roundi(tuned(&"decree/force"))
 	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
@@ -161,7 +131,7 @@ static func opens_on(decree: StringName, tier: int) -> bool:
 
 
 ## The decrees open on `tier` whose scripts are there, in ORDER - the plan's; a tier with its own
-## (TierDef.decrees: §8яэ.3 tier 3's five, never below it; 105.4 tier 4's the old six) only those.
+## (TierDef.decrees: §8яэ.3 tier 3's five, never below it; tier 4's the old six) only those.
 static func open_on(tier: int) -> Array[StringName]:
 	var own := Tiers.def(tier).decrees
 	var out: Array[StringName] = []
@@ -172,7 +142,7 @@ static func open_on(tier: int) -> Array[StringName]:
 
 
 ## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
-## `decree/per_tier`; a tier with its own decrees its t<N>/decrees (t3/decrees, t4/decrees: 105.4).
+## `decree/per_tier`; a tier with its own decrees its t<N>/decrees (t3/decrees, t4/decrees).
 static func per_tier(tier: int) -> int:
 	var def := Tiers.def(tier)
 	return roundi(def.knob("decrees") if not def.decrees.is_empty() else tuned(&"decree/per_tier"))
@@ -189,13 +159,13 @@ static func fits(type: StringName) -> bool:
 	return ROOM_TYPES.has(type)
 
 
-## A room of `type` may have `decree` (§8ям.1 and 33.4: fits(), and none of
+## A room of `type` may have `decree` (§8ям.1, §8ян.6: fits(), and none of
 ## its NOT_ON).
 static func fits_room(decree: StringName, type: StringName) -> bool:
 	return fits(type) and not (NOT_ON.get(decree, []) as Array).has(type)
 
 
-## 33.4, the plan's pick (TierPlan.lay_decrees, fix_decrees): out of `ids` the
+## §8ян.6, the plan's pick (TierPlan.lay_decrees, fix_decrees): out of `ids` the
 ## first in their order that may lie in a room of `type` (fits_room), taken
 ## from them; &"" none, `ids` as they were.
 static func take_fitting(ids: Array[StringName], type: StringName) -> StringName:
@@ -225,7 +195,7 @@ static func make(decree: StringName) -> Decree:
 	return made
 
 
-## The part of the strings' keys: CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY.
+## The part of the strings' keys: CAPITAL, CROWDING and so on.
 static func key_part(decree: StringName) -> String:
 	return String(decree).to_upper()
 
@@ -352,8 +322,7 @@ func end() -> void:
 ## `node` gone (a decree's own, the decree itself): in the tree queued - it
 ## leaves at its frame's end, as the room's things do; out of it with no
 ## parent freed at once - nothing else will (unhooked first and queued, a node
-## could outlive the process; suspected in the full check's leak at exit, 9 Dec -
-## that one was the hero's ring, this kept safe); out of it under a parent
+## could outlive the process); out of it under a parent
 ## queued - that parent's going takes it anyway.
 static func drop(node: Node) -> void:
 	if node.is_inside_tree() or node.get_parent() != null:
@@ -409,7 +378,7 @@ func count(what: String, by: float = 1.0) -> void:
 	counters[what] = float(counters.get(what, 0.0)) + by
 
 
-## §8яэ (the lead after the texts' review): a decree's live count - still on the
+## §8яэ: a decree's live count - still on the
 ## room's boards (a running line at 2.5 signs a second would not tell it) and by
 ## its mark on the HUD (DecreeHud.set_count, the group HUD_GROUP).
 func tell_count(text: String) -> void:
@@ -449,7 +418,7 @@ func start() -> void:
 		return
 	_begun = true
 	add_to_group(GROUP)
-	Events.sfx.emit(&"decree_on", Vector3.INF)  # Task 47.7b, No. 71: the decree announced.
+	Events.sfx.emit(&"decree_on", Vector3.INF)  # The decree announced.
 	begin()
 
 

@@ -1,32 +1,6 @@
-## The upgrades of a run (rules §8б.13-16, task 8): numbers for the whole run, a
-## choice of three after every second cleared fighting room. Each is laid as
-## modifiers of the knobs (Tuning.add_modifier, source SOURCE), all of them anew
-## from what the run has taken (apply); the run director does the rest - the
-## serum's heal, the recuperator, the nanorem (its heal under a threshold, rules
-## §8ж.5). §8яу.18 (task 50): «Без тормозов» and «Препарат Н-7» the fourth style's -
-## their rates a unit of psychosis over the floor (PsychEffects lays them live).
-## Names and lines: docs/catalog.md («Улучшения»); numbers: knobs upgrade/*.
-##
-## Task 67 (design «Уровни карт (задание 67)»; run/card_levels.gd): a card has
-## levels 1-3 in place of the copies («Раз») and the rarity. The run holds each
-## card's level (RunState.upgrades: id -> level); a choice brings a card new at 1 or
-## a held one a level up (offer_levels: the director's). A knob's number at a level:
-## `<knob>_l2`, `<knob>_l3` when the card has one, else the level under it, the knob
-## itself level 1 (leveled()); the card's own knobs `upgrade/<id>…` read at the level
-## of the card they are written or laid for (level_now()).
-##
-## The caps (§8б.15): the fists' damage from upgrades not over TierRewards.punch_cap();
-## from a shot to the drum ready not under TierRewards.drum_floor(), whatever
-## cuts it (§8ян.7: both grow with upgrade/power; step 2 none). «Без тормозов» and
-## «Рефлекс Палова» are outside the cap of damage.
-## «Разгон» (§8яс, task 44.5, both steps: the lead) speeds the third punch's
-## recovery, no longer the strong strike's windup: offered with the grab too.
-##
-## Task 33.8 (the author on build task-31d: «кажется, что нужно в любом случае
-## увеличивать силу перков… но насколько и как, пока понять не могу»; rules §8ян.7:
-## a knob for F1): upgrade/power on each upgrade's gain (powered(), the kinds in
-## POWERED) - its effect, its card's line and the caps' checks; the knobs
-## upgrade/* stay the gains at power 1 (the catalog's «сила 1»).
+## The run's upgrade cards (rules §8б.13-16): levels 1-3 (RunState.upgrades: id -> level, card_levels.gd), laid as
+## modifiers of the knobs (Tuning.add_modifier, source SOURCE) anew from what the run holds (apply); the director
+## does the heals. Caps §8б.15 (punch_cap, drum_floor), upgrade/power on each gain §8ян.7 (POWERED).
 class_name Upgrades
 extends RefCounted
 
@@ -45,12 +19,12 @@ const DAMPER := &"damper"
 const NANOREM := &"nanorem"
 const N7 := &"n7"
 const NOBRAKES := &"nobrakes"
-## Rules §8яо.4-5 (task 34): the dash's two (dash_upgrades.gd: taken, their switches on).
+## Rules §8яо.4-5: the dash's two (dash_upgrades.gd: taken, their switches on).
 const CHRONOTRAIL := &"chronotrail"
 const HARD_LANDING := &"hard_landing"
 const DashUps := preload("res://run/dash_upgrades.gd")
 const PSYCH_CARDS := preload("res://run/cards/psych.gd")
-## Task 67: the levels, their caps and the stages of the opening (no class_name).
+## The levels, their caps and the stages of the opening (no class_name).
 const LEVELS := preload("res://run/card_levels.gd")
 const TOP := 3
 ## In the order of the catalog.
@@ -77,12 +51,12 @@ const TITLES: Dictionary[StringName, String] = {
 	CHRONOTRAIL: "Хронослед",
 	HARD_LANDING: "Жёсткая посадка",
 }
-## The knobs at upgrade/power 1 (the game's number at 1.5 ÷ 1.5 by the gain, POWERED);
-## task 67: the levels' numbers the critic's table (levels.csv, the game's at 1.5).
+## The knobs at upgrade/power 1 (the game's number at 1.5 ÷ 1.5 by the gain, POWERED).
+## A level's number: `<knob>_l2`, `<knob>_l3` when the card has one, else the level under it (leveled()).
 const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
 	&"reward/upgrade_every": 2.0,
-	## Task 33.8 (rules §8ян.7): each upgrade's gain × this (powered()); 1 - the catalog's numbers.
+	## Rules §8ян.7: each upgrade's gain × this (powered()); 1 - the catalog's numbers.
 	&"upgrade/power": 1.5,
 	## +38 / +75 / +110 health in the game.
 	&"upgrade/serum_hp": 25.0,
@@ -92,7 +66,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/karepin": 0.15,
 	&"upgrade/karepin_l2": 0.3,
 	&"upgrade/karepin_l3": 0.45,
-	## fists/range set to this, m: 2.8 / 3.1 / 3.4 in the game (its 4.0 «эталонный» gone).
+	## fists/range set to this, m: 2.8 / 3.1 / 3.4 in the game.
 	&"upgrade/servo_range": 2.6,
 	&"upgrade/servo_range_l2": 2.8,
 	&"upgrade/servo_range_l3": 3.0,
@@ -106,31 +80,28 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/reflex": 1.2,
 	&"upgrade/reflex_l2": 1.0 + 0.55 / 1.5,
 	&"upgrade/reflex_l3": 1.5,
-	## Task 51 (the author on build task-50: «перк на +34% скорости бега слишком жёсткий»):
-	## +15 / +25 / +30 %.
+	## The run speed: +15 / +25 / +30 %.
 	&"upgrade/thrust": 1.1,
 	&"upgrade/thrust_l2": 1.0 + 0.25 / 1.5,
 	&"upgrade/thrust_l3": 1.2,
 	## The dash longer: +50 / +75 / +75 %.
 	&"upgrade/tupolin": 1.0 + 0.5 / 1.5,
 	&"upgrade/tupolin_l2": 1.5,
-	## Rules §8яс (task 44.5, the catalog on both steps): «Туполинский разгон» hits all
-	## on its way for this share of a fist's blow (dev2's effect). Task 65.10 (the author:
-	## «облегчить туполинский разгон»): 35 % at upgrade/power 1.5 (60 % before: 0.4);
-	## task 67 (the lead, over the critic's 40 / 60 / 80): 25 / 30 / 35 % by level.
+	## Rules §8яс: «Туполинский разгон» hits all on its way for this share of a fist's
+	## blow: 25 / 30 / 35 % by level in the game.
 	&"upgrade/tupolin_hit": 0.25 / 1.5,
 	&"upgrade/tupolin_hit_l2": 0.3 / 1.5,
 	&"upgrade/tupolin_hit_l3": 0.35 / 1.5,
-	## Rules §8яс (task 44.5, the catalog on both steps): «Разгон» - the recovery after
-	## the third blow of a series times this: −55 / −70 / −80 % in the game.
+	## Rules §8яс: «Разгон» - the recovery after the third blow of a series times this:
+	## −55 / −70 / −80 % in the game (not the strong strike's windup: offered with the grab too).
 	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,
 	&"upgrade/windup_recovery_l2": 1.0 - 0.7 / 1.5,
 	&"upgrade/windup_recovery_l3": 1.0 - 0.8 / 1.5,
-	## player/knockback_scale times this: ×1.3 / ×1.45 / ×1.6 (its ×1.8 gone).
+	## player/knockback_scale times this: ×1.3 / ×1.45 / ×1.6.
 	&"upgrade/hydraulics": 1.2,
 	&"upgrade/hydraulics_l2": 1.3,
 	&"upgrade/hydraulics_l3": 1.4,
-	## Task 44.5 (the critic's v3 fix: the loop's 4.5 s): −20 / −28 / −36 % in the game.
+	## The drum's recharge: −20 / −28 / −36 % in the game.
 	&"upgrade/tsiatim": 0.867,
 	&"upgrade/tsiatim_l2": 1.0 - 0.28 / 1.5,
 	&"upgrade/tsiatim_l3": 1.0 - 0.36 / 1.5,
@@ -143,7 +114,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/damper": 0.85,
 	&"upgrade/damper_l2": 1.0 - 0.35 / 1.5,
 	&"upgrade/damper_l3": 1.0 - 0.42 / 1.5,
-	## Rules §8ж.5 (task 14): «Нанорем» gives back this much health a second (1.5;
+	## Rules §8ж.5: «Нанорем» gives back this much health a second (1.5;
 	## 2.5 at 3) ...
 	&"upgrade/nanorem_rate": 1.0,
 	&"upgrade/nanorem_rate_l3": 2.5 / 1.5,
@@ -152,16 +123,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/nanorem_below_l2": 0.5,
 	## ... and not for this long after a hit ...
 	&"upgrade/nanorem_pause": 3.0,
-	## ... and no more than this a room (task 44, §8ян.7: the author's 30, not grown
-	## by upgrade/power - not in POWERED; 45 at 3).
+	## ... and no more than this a room (§8ян.7: not grown by upgrade/power - not in
+	## POWERED; 45 at 3).
 	&"upgrade/nanorem_room_cap": 30.0,
 	&"upgrade/nanorem_room_cap_l3": 45.0,
-	## §8яу.18 (task 50): the fists' damage a unit of psychosis over the floor (+3 / +6 /
+	## §8яу.18: the fists' damage a unit of psychosis over the floor (+3 / +6 /
 	## +8 % for 4 in the game; psy/fists_max the most) ...
 	&"upgrade/nobrakes_per": 0.005,
 	&"upgrade/nobrakes_per_l2": 0.01,
 	&"upgrade/nobrakes_per_l3": 0.02 / 1.5,
-	## «Препарат Н-7» (task 81.3, its fists' speed gone - design «Общие механики»): a blow on
+	## «Препарат Н-7» (design «Общие механики»): a blow on
 	## a stunned or slowed one more a unit (+2 / +3 / +4 %; its own cap psy/held_max +60 %).
 	&"upgrade/n7_per": 0.02 / 1.5,
 	&"upgrade/n7_per_l2": 0.03 / 1.5,
@@ -173,7 +144,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/sec_l3": 4.0,
 	&"chronotrail/slow_l2": 0.3,
 	&"chronotrail/slow_l3": 0.5,
-	## Task 67 (levels.csv, level 3 «снаряды в ней тоже»): the enemies' shots slowed in it.
+	## Level 3: the enemies' shots slowed in it too.
 	&"chronotrail/shots_l3": 1.0,
 	## «Жёсткая посадка»: its share of a fist (a third / a half / a half), its radius
 	## (2.5 / 2.5 / 3 m), its stun at 3 (the floor cracks: 0.5 s).
@@ -188,12 +159,12 @@ const CHOICE := 3
 const DRUM_KEY := &"drum/cooldown"
 const KNOCKBACK_KEY := &"player/knockback_scale"
 const EPS := 0.0001
-## Task 33.8: how upgrade/power takes each knob's gain (at 1.5) - ADD the number ×
+## How upgrade/power takes each knob's gain (at 1.5) - ADD the number ×
 ## power (+0.15 → +0.225); COUNT the same, rounded (+25 health → +38); WHOLE the same,
 ## whole ones only; UP a factor's part over 1 × power (×1.2 → ×1.3); DOWN a factor's
 ## part under 1 × power (×0.8 → ×0.7), never under DOWN_LEAST; RANGE the reach over
 ## the fists' base (2.2 → 2.6 m: → 2.8). The rest (the thresholds and the pause of
-## «Нанорем», the whole charges of «Синапс» - task 67: 2 at level 2 never 3) as they are.
+## «Нанорем», the whole charges of «Синапс»: 2 at level 2 never 3) as they are.
 const POWER := &"upgrade/power"
 enum Gain { ADD, COUNT, WHOLE, UP, DOWN, RANGE }
 const POWERED: Dictionary[StringName, Gain] = {
@@ -205,7 +176,7 @@ const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/nanorem_rate": Gain.ADD, &"upgrade/n7_per": Gain.ADD, &"upgrade/nobrakes_per": Gain.ADD,
 }
 const DOWN_LEAST := 0.05
-## Task 67: the run's cards' levels apply() was given (id -> level); the open choice's
+## The run's cards' levels apply() was given (id -> level); the open choice's
 ## (id -> the level it brings); the card a line is written for and its level.
 static var _held: Dictionary = {}
 static var _offered: Dictionary = {}
@@ -241,17 +212,17 @@ static func register() -> void:
 	LEVELS.register()
 
 
-## Task 33.8: upgrade/power now, never under 0.
+## upgrade/power now, never under 0.
 static func power() -> float:
 	return maxf(tuned(POWER), 0.0)
 
 
-## Task 33.8: `key`'s number at its card's level (leveled()) with upgrade/power on its
+## `key`'s number at its card's level (leveled()) with upgrade/power on its
 ## gain (POWERED); a knob not there as it is.
 static func powered(key: StringName) -> float:
 	var value := leveled(key)
 	var by := power()
-	# §8яс (the lead): step 2's cards grow with the power as the old ones (their gains in their tables).
+	# §8яс: step 2's cards grow with the power as the old ones (their gains in their tables).
 	var gain: int = POWERED[key] if POWERED.has(key) else StyleCards.gain_of(key)
 	if gain < 0:
 		return value
@@ -275,7 +246,7 @@ static func powered_at(key: StringName, level: int) -> float:
 	return _at(owner_of(key), level, func() -> float: return powered(key))
 
 
-## Task 67: `key`'s number at the level of card `id` now (&"": the knob's own card,
+## `key`'s number at the level of card `id` now (&"": the knob's own card,
 ## owner_of): its `_l3`/`_l2` knob at or under the level, else the knob itself. A
 ## card's own knob (upgrade/…) as tuned; a system's knob (bolt/stacks, comedown/sec:
 ## its card lays it - SET - from this) its base, never what the card laid on it.
@@ -374,11 +345,11 @@ static func line(id: StringName, level: int = -1) -> String:
 
 
 ## The line of `id` on its card, with the numbers of the knobs at its level (the
-## catalog's at their defaults and upgrade/power 1; task 33.8: by the power).
+## catalog's at their defaults and upgrade/power 1, then by the power).
 static func _line(id: StringName) -> String:
 	match id:
 		SERUM:
-			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
+			# §8яд: one rule - +25 to the maximum, those 25 full at once.
 			return "Максимум здоровья +%d. Столько же лечит сразу." % roundi(powered(&"upgrade/serum_hp"))
 		KAREPIN:
 			return "Урон кулака и сильного удара +%d%%." % Strings.percent(powered(&"upgrade/karepin"))
@@ -431,8 +402,7 @@ static func _line(id: StringName) -> String:
 
 
 ## The card of `id` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
-## is marked "teacher": true. Task 67 (game-developer-3's contract, ui/card_level.gd):
-## a card with levels says "level" (the open choice's level while one is open and
+## is marked "teacher": true. For ui/card_level.gd a card with levels says "level" (the open choice's level while one is open and
 ## holds it, else the held one), "level_from" (held before it, 0 new), "level_cap"
 ## (the run's ceiling), "level_top" and, for a rise, "line_from" (its line at the held
 ## level); one with none (a perk, a rung, a crossing) "level" -1.
@@ -453,7 +423,7 @@ static func card(id: StringName) -> Dictionary:
 	return out
 
 
-## Task 67: card `id` as held at `level` (the pause's «Прокачка», the run's summary -
+## Card `id` as held at `level` (the pause's «Прокачка», the run's summary -
 ## a run's taken map, whatever apply() last laid): its level, its line at it; no rise.
 static func held_card(id: StringName, level: int) -> Dictionary:
 	var out := card(id)
@@ -481,8 +451,8 @@ static func pool() -> Array[StringName]:
 	return out
 
 
-## What a choice may offer now (§8б.14): every upgrade under its level's cap (task
-## 67: CardLevels.cap - the stage of the opening; the copies' «Раз» gone) and not at
+## What a choice may offer now (§8б.14): every upgrade under its level's cap
+## (CardLevels.cap - the stage of the opening) and not at
 ## a cap of §8б.15. `taken`: id -> level. `teacher_perks`: the teacher's perks of the
 ## run's pool (rules §8л.12: fixed at the shelter's door), each once a run.
 static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = []) -> Array[StringName]:
@@ -502,7 +472,7 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 	return out
 
 
-## Rules §8у.13 (task 21): the cards of a choice now - CHOICE, one more with
+## Rules §8у.13: the cards of a choice now - CHOICE, one more with
 ## the teacher's «Выбор из четырёх» (tier 3) bought.
 static func choice_size() -> int:
 	return CHOICE + (1 if MetaPerks.steps_acting(&"choice_four") > 0 else 0)
@@ -514,7 +484,7 @@ static func choice_size() -> int:
 ## first card of a style) - one card of it first while the bag holds one, the rest
 ## as ever, it on a place of its own; &"" draws as before §8яс, roll for roll.
 ## Step 2: `due` a crossing on a place of its own instead of a random card (once:
-## Styles.draw_upgrades). §8яс.25 (task 65.4): no card beside one that covers it
+## Styles.draw_upgrades). §8яс.25: no card beside one that covers it
 ## (covers()) - each card drawn takes those out of the bag, another comes in their
 ## stead; the due crossing goes first, so what it covers never comes.
 static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"", due: StringName = &"") -> Array[StringName]:
@@ -543,7 +513,7 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 	return out
 
 
-## §8яс.25 (task 65.4): card `a` covers card `b` - `b` gives something, and `a` gives
+## §8яс.25: card `a` covers card `b` - `b` gives something, and `a` gives
 ## all of it, no weaker (_no_weaker), as each at level 1 (effects()): «Вездеход» (+1
 ## dash charge, +25 health) covers «Синапс» ур. 1 (+1 dash charge).
 static func covers(a: StringName, b: StringName) -> bool:
@@ -614,8 +584,8 @@ static func _part(bag: Array[StringName], id: StringName, known: Dictionary) -> 
 
 
 ## Lays the modifiers of `taken` (id -> level, RunState.upgrades) on the knobs, the
-## ones before gone. Task 79.7: the knobs tell only what changed in all (Tuning's
-## hold): the serum's player/max_hp no longer drops and comes back at each card.
+## ones before gone. The knobs tell only what changed in all (Tuning's hold), so the
+## serum's player/max_hp does not drop and come back at each card.
 static func apply(taken: Dictionary) -> void:
 	Tuning.hold_changes()
 	clear()
@@ -647,10 +617,10 @@ static func _lay(taken: Dictionary, add: Callable) -> void:
 		add.call(&"player/speed", Tuning.Op.MUL, powered(&"upgrade/thrust"))
 	if has.call(TUPOLIN):
 		add.call(&"player/dash_speed", Tuning.Op.MUL, powered(&"upgrade/tupolin"))
-		# §8яс.11 (both steps): and it strikes those on its way (dash_upgrades.gd).
+		# §8яс.11: and it strikes those on its way (dash_upgrades.gd).
 		add.call(&"tupolin/hit", Tuning.Op.SET, powered(&"upgrade/tupolin_hit"))
 	if has.call(WINDUP):
-		# §8яс (task 44.5, both steps): the third punch's recovery (Fists.MIN_RECOVERY its floor).
+		# §8яс: the third punch's recovery (Fists.MIN_RECOVERY its floor).
 		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, powered(&"upgrade/windup_recovery"))
 	if has.call(HYDRAULICS):
 		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, powered(&"upgrade/hydraulics"))
@@ -663,8 +633,8 @@ static func _lay(taken: Dictionary, add: Callable) -> void:
 		add.call(&"psy/fists_per", Tuning.Op.ADD, powered(&"upgrade/nobrakes_per"))
 	if has.call(N7):
 		add.call(&"psy/held_per", Tuning.Op.ADD, powered(&"upgrade/n7_per"))
-	# §8яо.4-5 (task 34): the dash's two act by their switches (dash_upgrades.gd), task 67
-	# their numbers at the level laid on them.
+	# §8яо.4-5: the dash's two act by their switches (dash_upgrades.gd), their numbers
+	# at the level laid on them.
 	if has.call(CHRONOTRAIL):
 		add.call(&"chronotrail/on", Tuning.Op.SET, 1.0)
 		for key: StringName in [&"chronotrail/dps", &"chronotrail/sec", &"chronotrail/slow", &"chronotrail/shots"]:
@@ -685,8 +655,9 @@ static func clear() -> void:
 
 
 ## The fists' damage from «Карепин» at `level` (0 none), a share: never past the cap
-## (§8б.15, §8ян.7: TierRewards.punch_cap()), nor past the cards' fists of task 67
-## (LEVELS.fists_max: `upgrade/fists_max`).
+## (§8б.15, §8ян.7: TierRewards.punch_cap(); grows with upgrade/power), nor past the
+## cards' fists cap (LEVELS.fists_max: `upgrade/fists_max`). «Без тормозов» and
+## «Рефлекс Палова» are outside the cap of damage.
 static func punch(level: int) -> float:
 	if level <= 0:
 		return 0.0
@@ -705,8 +676,8 @@ static func drum_factor(level: int) -> float:
 	return clampf(maxf(factor, TierRewards.drum_floor() / base), 0.0, 1.0)
 
 
-## The drum's recharge before the upgrades, s (task 33.8: the loop's
-## drum/cooldown_scale on top, outside the cap - as the fists' charge).
+## The drum's recharge before the upgrades, s (the loop's drum/cooldown_scale on
+## top, outside the cap - as the fists' charge).
 static func drum_base() -> float:
 	return Tuning.base(DRUM_KEY, DrumController.TUNING[DRUM_KEY])
 
@@ -720,8 +691,8 @@ static func nanorem_threshold(level: int) -> float:
 
 
 ## «Нанорем»'s tick on `health` (rules §8ж.5; RunDirector's past its pause after a
-## hit): upgrade/nanorem_rate a second while under its threshold, up to it; task 44
-## (§8ян.7) - upgrade/nanorem_room_cap a room at most, counted from the room's first
+## hit): upgrade/nanorem_rate a second while under its threshold, up to it;
+## §8ян.7: upgrade/nanorem_room_cap a room at most, counted from the room's first
 ## tick (run.nanorem_room, its room run.nanorem_room_at: a new level or room anew).
 static func nanorem_heal(run: RunState, health: Health, delta: float) -> void:
 	var level := int(run.upgrades.get(NANOREM, 0))

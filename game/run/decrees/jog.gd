@@ -1,20 +1,6 @@
-## Rules §8ям.11 (task 31.16, the author's tasks/31_roomds.md): «Бег трусцой»,
-## tier 2 on. While the room fights the hero must not stand idle:
-## - idle - slower than IDLE_SPEED 0.5 m/s and doing nothing; idle longer than
-##   `decree/jog_grace` 0.5 s (31.16b, question 46: was 1 s - a fighter's stands
-##   are shorter, 22 rooms gave 0 harm) he takes `decree/jog_dps` 3 a second, a
-##   hazard's harm (no source: never the mark's +25 %), in JOG_TICK ticks;
-## - the trail (31.16b): where he stood burning (a circle of TRAIL_RADIUS) burns on
-##   `decree/jog_trail_sec` 2 s after he left it - the same harm if he comes back
-##   into it (not on his way off it), the same hot floor cooling;
-## - not idle: the strong strike's windup and blow, the fists' series, a shot of
-##   the drum, a stun, E (a pick-up, a talk) -
-##   and BUSY_AFTER 0.3 s after each;
-## - from HEAT_SHARE of the grace idle the floor under him heats: a spot from a
-##   dark amber to the danger's red with a haze over it (HeatLook);
-## - the enemies as ever;
-## - its record: the harm of standing (§8ям.5: idle_damage), the trail's of it
-##   (trail_damage).
+## «Бег трусцой» (rules §8ям.11), tier 2 on: while the room fights the hero idle past `decree/jog_grace`
+## takes a hazard's harm, the floor under him heating first, and where he stood burning burns on behind
+## him (`decree/jog_trail_sec`). Record (§8ям.5): idle_damage, trail_damage.
 extends Decree
 
 const TUNING_OWN: Dictionary[StringName, float] = {
@@ -24,9 +10,9 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 }
 const IDLE_SPEED := 0.5
 const BUSY_AFTER := 0.3
-## The floor under him warms from this share of the grace (it was 0.5 s of 1).
+## The floor under him warms from this share of the grace.
 const HEAT_SHARE := 0.5
-## The trail's circle (31.16b: «круг 1 м») and the most of them at once.
+## The trail's circle and the most of them at once.
 const TRAIL_RADIUS := 1.0
 const TRAILS_MOST := 6
 ## The harm comes in ticks this long (a hazard's: the hurt's sound not every frame).

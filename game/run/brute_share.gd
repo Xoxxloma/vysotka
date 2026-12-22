@@ -1,6 +1,5 @@
-## Rules §8ям.12б (task 31.17b, the author: «немного доработать самих громил -
-## чаще их спавнить»): in tier 1's waves roles/brute_share times as many brutes,
-## each more in a creep's place - the wave's count as it was (TierPlan.waves_of).
+## Rules §8ям.12б: in tier 1's waves roles/brute_share times as many brutes, each extra
+## one in a creep's place - the wave's count stays (TierPlan.waves_of).
 class_name BruteShare
 extends RefCounted
 

@@ -1,22 +1,13 @@
-## Task 83.1 (docs/tasks/83_easter_rooms.md; rules §8яяа): the easter rooms - a rare
-## room of a tier, a nod to a film or a game. The author: «я хочу добавлять в каждый
-## ярус пасхалочный уровень который появляется не всегда»; «смерть в любой пасхалке -
-## ты просто перемещаешься в комнату типа отдыха (без восстановления хп) с хп на
-## момент входа в комнату пасхалки - и ярус продолжается»; «победа - та же комната
-## только с лутом».
-## Here the rules alone: which easter a tier has (ROOMS), whether a run's tier draws it
-## (`easter/chance`, `easter/force`, `easter/only`), from which room on, and which rooms
-## may show its door - a room whose single way on leads to a plain fight: the easter
-## takes that fight's place (fits()). The door, the room, the death and the exit room
-## are the director's part (run/director/easter.gd).
-## No class_name: preload("res://run/easter/easter_rooms.gd").
+## The easter rooms' rules (rules §8яяа): a rare room of a tier, a nod to a film or a game - which easter a tier
+## has (ROOMS), whether a run's tier draws it, from which room on, and which rooms may show its door (fits()).
+## The door, the room, the death and the exit room are the director's part (run/director/easter.gd).
 extends RefCounted
 
-## The Zone (a nod to «Сталкер», 83.2) - the first easter, tier 2's.
+## The Zone (a nod to «Сталкер») - the first easter, tier 2's.
 const ZONE := &"zone"
-## The Corridor (a nod to «Олдбой», 83.3) - tier 1's.
+## The Corridor (a nod to «Олдбой») - tier 1's.
 const CORRIDOR := &"corridor"
-## The Night shift (a nod to «Hotline Miami», 83.4) - tier 3's.
+## The Night shift (a nod to «Hotline Miami») - tier 3's.
 const NIGHT := &"night_shift"
 ## Each easter: its id, its tier and its room's script (a Node: begin(part), stop(),
 ## caught(hit) optional - run/director/easter.gd); the Zone's the part's own, "" a stub
@@ -32,7 +23,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## The share of a tier's runs its easter's door shows in (at most one a run).
 	&"easter/chance": 0.15,
 	## 1: every run's tier with an easter shows its door - each tier its own, «at most one
-	## a run» off (the playtest's, the tests': the author's «нужно проверить все три сразу»).
+	## a run» off (the playtest's, the tests').
 	&"easter/force": 0.0,
 	## 0: any easter; N: only the N-th of ROOMS (1 - the Zone, 2 - the Corridor, 3 - the Night shift).
 	&"easter/only": 0.0,

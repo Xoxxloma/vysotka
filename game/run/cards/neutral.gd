@@ -1,12 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the neutral cards - dev1 (game-developer)'s.
-## The contract: StyleCards.
-##   «Старьёвщик» - all the scrap the hero gets in a run +`reward/scavenger` of it (the
-##     director's _add_scrap: the rooms' rewards, the ones picked up, the events,
-##     the modules scrapped; its fraction carried to the next, RunState.scavenger_carry).
-## Task 67: «Заявка» gone with no card in its place, «Модернизация» gone from the choice
-## (a risky room's choice brings its cards a level higher: level/risk_step); the
-## levels 1-3 by the knobs `_l2`, `_l3` (the critic's table).
+## The neutral step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## «Старьёвщик»: all the scrap the hero gets in a run +`reward/scavenger` of it (rooms' rewards, pick-ups,
+## events, scrapped modules); its fraction is carried to the next (RunState.scavenger_carry).
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [

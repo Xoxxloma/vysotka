@@ -1,22 +1,6 @@
-## Task 68.2 (the author, 16 December: «была достаточно плотная комната и вот
-## после комната где я всех убиваю секунд за 10 ... волны не ощущается»; his
-## answer: the fighting rooms grow towards the boss, the breathers are the rest,
-## the event and the stairs only, the skirmish an ambush - short and fierce):
-## the tier's wave.
-## - The ramp: the k-th of the N fighting rooms of the tier as the path stands
-##   (the director's _fighting_ordinal) has its waves `tier/ramp_from` +
-##   (`tier/ramp_to` - `tier/ramp_from`) * (k - 1) / (N - 1) times larger, the
-##   more in creeps' places (TierPlan.waves_of's density); on tier 2 in place of
-##   the step of t2/late_density. Both 1: off, the tier as before.
-## - The ambush (`tier/ambush` 1): a skirmish is one wave - its two at once, a
-##   creep's place `tier/ambush_shooters` shooters and `tier/ambush_heavies`
-##   brutes more (tier 1's roles/brute_share on them; tier 2's workers by its
-##   mix) - out of the ways in nearest the hero (WaveDef.ambush, the vents' §8а.6),
-##   R-105 (the lead, 16 December): of them the `tier/ambush_doors` 2 nearest only
-##   (WaveDef.ambush_ways; one way in - that one; 0 - all of them, each in turn).
-## - The full elite (`tier/elite_full` 1): an elite room has its third wave in
-##   the tier's first half too (§8ж.1 gave it the second half only).
-## Not a class (tools/code_rules_classes.txt): the director's TIER_WAVE.
+## The tier's wave: the fighting rooms grow towards the boss (the ramp), the skirmish is an ambush -
+## short and fierce, and an elite room has its third wave in either half; the breathers are the rest,
+## the event and the stairs. Not a class: the director's TIER_WAVE.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -44,7 +28,9 @@ static func ramp_on() -> bool:
 	return not (is_equal_approx(tuned(&"tier/ramp_from"), 1.0) and is_equal_approx(tuned(&"tier/ramp_to"), 1.0))
 
 
-## The ramp's factor of fighting room `ordinal` (from 1) of `plan` as it stands.
+## The ramp's factor of fighting room `ordinal` (from 1) of `plan` as it stands: the k-th of N
+## `tier/ramp_from` + (`tier/ramp_to` - `tier/ramp_from`) * (k - 1) / (N - 1), the more in
+## creeps' places; on tier 2 in place of t2/late_density's step.
 static func ramp(plan: TierPlan, ordinal: int) -> float:
 	var from := tuned(&"tier/ramp_from")
 	var total := 0
@@ -68,18 +54,20 @@ static func is_ambush(type: StringName) -> bool:
 	return type == Tiers.SKIRMISH and tuned(&"tier/ambush") >= 0.5
 
 
-## R-105: how many of the ways in nearest the hero the ambush comes out of (0: all).
+## How many of the ways in nearest the hero the ambush comes out of (0: all, each in turn).
 static func ambush_ways() -> int:
 	return maxi(roundi(tuned(&"tier/ambush_doors")), 0)
 
 
-## A room of `type` has its elite's third wave whatever the half.
+## A room of `type` has its elite's third wave whatever the half (`tier/elite_full`; §8ж.1
+## gives it the second half only).
 static func full_elite(type: StringName) -> bool:
 	return type == Tiers.ELITE and tuned(&"tier/elite_full") >= 0.5
 
 
 ## `rows` (TierPlan.waves_of's) as an ambush on tier `tier`: one wave, all of
-## them, creeps' places its shooters and brutes (never an elite's); the count as it was.
+## them, creeps' places its shooters (`tier/ambush_shooters`) and brutes (`tier/ambush_heavies`;
+## never an elite's); the count as it was. They come out of the ways in nearest the hero.
 static func ambush(rows: Array, tier: int) -> Array:
 	var wave: Array = []
 	for row: Array in rows:

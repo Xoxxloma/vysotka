@@ -1,17 +1,12 @@
-## Rules §8н.6 (task 19, the frames' bench): the first enemy of a kind built in
-## the middle of a fight cost a frame of half a second and more (the brute: his
-## model, its textures and their mipmaps, his clips, his materials' first draw).
-## A fighting room's start builds one of each kind not built yet in this run of
-## the game, under the floor where the camera looks (drawn, so its materials'
-## pipelines are made, hidden by the floor), stopped and out of every group (no
-## one counts, aims at or hits it), for WARM_FRAMES; then it goes. The cost moves
-## to the room's own build, before its fight.
+## Rules §8н.6: a fighting room's start builds one enemy of each kind not built yet in this run
+## of the game, drawn under the floor and out of every group, for WARM_FRAMES - a kind's first
+## build mid-fight (model, textures, clips, first draw) costs half a second; it moves to the build.
 class_name EnemyWarmup
 extends RefCounted
 
 const WARM_FRAMES := 2
-## Task 27, §8: the mark of a warm-up's build - no health bar on it (EnemyBars): its
-## bar has no depth test and stood over the shelter's floor 4 m above it.
+## The mark of a warm-up's build - no health bar on it (EnemyBars): the bar has no depth test
+## and would show through the floor above it.
 const WARMUP_META := &"enemy_warmup"
 ## How deep under the floor (m) and how far apart.
 const DEPTH := 4.0
@@ -46,12 +41,10 @@ static func warm(parent: Node, scenes: Array[PackedScene], at: Vector3) -> int:
 	return made.size()
 
 
-## Plan 26, А7 (the route in a window: the first fight room's build frame
-## 0.46-0.6 s, 276 ms of it 14 kinds warmed at once): in the shelter, one kind on
-## a frame `idle` allows (the hero standing - a kind's frame may pass 33 ms, his
-## walk would stutter), at `body` under the floor, till all are built or `alive`
-## says the place is left; each marked warmed as it is built - the first fight
-## room warms the rest at once, in its fade's dark.
+## In the shelter: one kind on a frame `idle` allows (the hero standing - a kind's frame may
+## pass 33 ms, his walk would stutter), at `body` under the floor, till all are built or `alive`
+## says the place is left; each marked warmed as it is built - the first fight room warms the
+## rest at once, in its fade's dark (14 kinds at once cost that room's build ~0.3 s).
 static func warm_idle(parent: Node, scenes: Array[PackedScene], body: Node3D, idle: Callable, alive: Callable) -> void:
 	var tree := parent.get_tree()
 	var made := 0
@@ -81,7 +74,7 @@ static func warm_idle(parent: Node, scenes: Array[PackedScene], body: Node3D, id
 		_free_after(tree, one)
 
 
-## Task 27, §8: `node` is a warm-up's build (no bar, nothing over it).
+## `node` is a warm-up's build (no bar, nothing over it).
 static func is_warmup(node: Node) -> bool:
 	return node != null and node.has_meta(WARMUP_META)
 

@@ -1,29 +1,14 @@
-## Task 86 (the author: «тестовый билд который должен открывать вообще все и вкачивать
-## все перки которые можно купить у инженера врача и тд»): the test build's «Открыть
-## всё» - one press lays in the save everything the meta gives, with no scrap paid:
-##   - every step of every row of the shelter made and sold now (MetaPresets 100: the
-##     doctor's, the engineer's, the teacher's; its copy of the file kept as for F1's
-##     presets);
-##   - the tier reached up to the top one made (top_tier(): tier 3 - tier 4 has no
-##     boss yet and its two rows are not made), so the rows of tiers 2-3 stand bought,
-##     not locked, on the screens;
-##   - the teacher's tasks of the pages sold done (their perks in the pool, the lore open);
-##   - the breakthroughs at their most (MetaStore.BREAKTHROUGHS_MAX);
-##   - a win over every tier's boss counted (wins_t1..wins_t4, CardLevels.WINS): the
-##     cards' stage and the house's stage the top (CardLevels.STAGE_TOP) from the save,
-##     run after run.
-## The scrap, the balance's knobs, the story's other keys stay as they were. Shown in
-## the main menu and F1 «Мета» only with `meta/test_unlock_all` 1 (a test build's
-## tuning.cfg); 0 - the build for people - none.
-## No class_name: preload("res://run/meta_unlock.gd").
+## The test build's «Открыть всё»: one press lays in the save everything the meta gives, with no
+## scrap paid (apply()). Shown in the main menu and F1 «Мета» only with `meta/test_unlock_all` 1
+## (a test build's tuning.cfg). No class_name: preload("res://run/meta_unlock.gd").
 extends RefCounted
 
 const KEY := &"meta/test_unlock_all"
 const TUNING: Dictionary[StringName, float] = {
-	## 1: «Открыть всё» in the main menu and F1 «Мета» (the author's test build); 0 none.
+	## 1: «Открыть всё» in the main menu and F1 «Мета» (a test build); 0 none.
 	KEY: 0.0,
 }
-## The top tier a run goes through (Tiers.count()'s ceiling, run/tiers 1-4; task 105.4).
+## The top tier a run goes through (Tiers.count()'s ceiling, run/tiers 1-4).
 const TOP_TIER := 4
 const PRESETS := preload("res://run/meta_presets.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
@@ -49,7 +34,12 @@ static func top_tier() -> int:
 	return out
 
 
-## Lays it all in the save (the header's list); Events.meta_changed once more after.
+## Lays it all in the save; Events.meta_changed once more after. Every step of every shelter
+## row made and sold (MetaPresets 100, its file copy kept as for F1's presets); the tier reached
+## up to top_tier(), so the rows of the tiers below stand bought, not locked; the teacher's tasks
+## of the pages sold done; the breakthroughs at MetaStore.BREAKTHROUGHS_MAX; a win over every
+## tier's boss counted (CardLevels.WINS: both stages the top). The scrap, the knobs, the story's
+## other keys stay.
 static func apply() -> void:
 	PRESETS.apply(100)
 	MetaStore.reach_tier(top_tier())

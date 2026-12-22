@@ -1,17 +1,6 @@
-## Rules §8р.2 (task 21, idea 2, the Housekeeper's voice): the house answers what
-## the intruder does - a reaction (LedBoard.REACTS, its line LED_REACT_<KIND>_<N>
-## at random) to every LED board of the room in progress, first in its queue
-## (LedBoard.react: one a board each `led/react_cooldown`, a newer one taking the
-## waiting one's place):
-## - DAMAGE: the 3rd thing broken in the room («порча общего имущества»);
-## - ELITE: an elite down («передовик выбыл»);
-## - UNSTABLE / CRITICAL: psychosis over 40 / 70 (with the ladder from its steps
-##   40 and 60, «Порог» in them - §8яу.41) the first time in the run (the
-##   word «психоз» never on a board: «нарушение режима», «нестабильный посторонний»);
-## - CLEAN: a fight's room cleared, the hero not hurt in it;
-## - LOW: the hero down to 25 % of his health.
-## `led/reactions` 0 - none (TestCase pins it: the old tests of the boards).
-## RunDirector's child (setup at its setup, new_run at its begin).
+## Rules §8р.2, the Housekeeper's voice: the house answers what the intruder does - a reaction
+## (LedBoard.REACTS, line LED_REACT_<KIND>_<N>) on every LED board of the room in progress.
+## `led/reactions` 0 - none. RunDirector's child (setup at its setup, new_run at its begin).
 class_name HouseVoice
 extends Node
 
@@ -75,7 +64,11 @@ static func on() -> bool:
 	return LedBoard.tuned(&"led/reactions") >= 0.5
 
 
-## Says `kind` on the boards of the room in progress (one line of its for all).
+## Says `kind` on the boards of the room in progress (one line of its for all; LedBoard.react:
+## one a board each `led/react_cooldown`, a newer one taking the waiting one's place). Kinds:
+## DAMAGE the room's 3rd thing broken; ELITE an elite down; UNSTABLE / CRITICAL psychosis past
+## is_over the first time in the run (the word «психоз» never on a board); CLEAN a room cleared
+## unhurt; LOW the hero down to LOW_SHARE of his health.
 func react(kind: StringName) -> void:
 	if not on() or _arena == null or not is_inside_tree():
 		return

@@ -1,43 +1,24 @@
-## Rules §8яс (task 44.5, step 1; the author 10 Dec: «нужно думать над типичными
-## стилями»; docs/tasks/44_styles.md, the matrix 44_matrix.html): the styles of the
-## run's cards - Тяжеловес, Ловкач, Стрелок and (§8яу.17, task 50) Псих; the player's
-## names the author's (task 50, «Имена стилей»): NAMES, one place. Each upgrade,
-## augmentation and teacher's perk carries its style mark as data (a boss's
-## trophy none since §8яф.5, task 55: it counts to no style and brings no rung)
-## (run/card_marks.gd - docs/catalog.md's «Стили» word for word; the neutral ones none;
-## the psychosis ones Псих's since §8яу.17). The cards taken
-## (RunState.cards_taken, in order) make the leading style: most of them, a tie to
-## the one taken last, none before the first. With `upgrade/styles` 1 every choice
-## of upgrades and of augmentations (not the boss's container) holds one card of
-## it while the pool has one (card_marks.gd's draw_one); a card says its style and how many of it
-## are taken, «Стрелок 2/3» («Стрелок 3» from the third: step 1 has no rung). 0:
-## the choices as before §8яс, no marks (the tests pin it).
-## Step 2 (§8яс.10-15, `upgrade/styles_step` 2 - the game's default; the listed tests
-## pin 1): the new cards
-## (StyleCards' tables) in the pools, the crossings in a choice of upgrades at 2 + 2
-## (open_crossings: once on a place of their own, then in the bag; they count to no
-## style). Task 67: a style's rung comes on the stairs after the run's first boss to
-## the leading style (rung_due); the rungs from stage 2 of the opening, the crossings
-## from stage 4 (run/card_levels.gd); «Заявка» gone.
+## The styles of the run's cards (rules §8яс, §8яу.17): each card's mark (card_marks.gd), the leading style of the
+## cards taken, its place in every choice (`upgrade/styles` 1; 0 - no marks), the crossings and the rung on the
+## stairs after a boss (step 2, §8яс.10-15; the stages of the opening, card_levels.gd).
 class_name Styles
 extends RefCounted
 
 const HEAVY := &"heavy"
 const AGILE := &"agile"
 const SHOOTER := &"shooter"
-## Rules §8яу.17 (task 50): the fourth, its strength the psychosis over the floor.
+## Rules §8яу.17: the fourth, its strength the psychosis over the floor.
 const PSYCH := &"psych"
 const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER, PSYCH]
-## The player's names (the author, task 50: «Тяжеловес / Проныра / Стрелок / Любитель
-## хрома»; the codes and the rules' working words stay).
+## The player's names, one place (the codes and the rules' working words stay).
 const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Проныра", SHOOTER: "Стрелок", PSYCH: "Любитель хрома"}
-## The cards of a style its path counts to: the label's «Стрелок 2/3»; task 67 its rung
-## comes to a leading style of this many cards.
+## The cards of a style its path counts to: the label's «Стрелок 2/3»; its rung comes
+## to a leading style of this many cards.
 const STEP := 3
 const KEY := &"upgrade/styles"
 ## The style marks of the cards and the styles' step (a model under the drum: its choices read them).
 const MARKS := preload("res://run/card_marks.gd")
-## §8яс.18 (task 63.2): in a run of one style the drum's choices too only of it and neutral (0: as ever).
+## §8яс.18: in a run of one style the drum's choices too only of it and neutral (0: as ever).
 const ONLY_MODULES_KEY := &"styles/only_modules"
 const TUNING: Dictionary[StringName, float] = {KEY: 1.0, ONLY_MODULES_KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
@@ -95,8 +76,7 @@ static func leading(run: RunState) -> StringName:
 	return leading_of(run.cards_taken)
 
 
-## Rules §8яс.17 (task 63.2, the author: «генерить карточки так чтобы я собирал один
-## тип»): the style the player chose for the coming runs (Settings, «Стиль забега»;
+## Rules §8яс.17: the style the player chose for the coming runs (Settings, «Стиль забега»;
 ## &"" any, an unknown code too). The director fixes it in a run at the shelter's door.
 static func chosen() -> StringName:
 	var style := Settings.run_style()
@@ -124,10 +104,10 @@ static func modules_only(run: RunState) -> StringName:
 
 ## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation; a boss's
 ## trophy is no card of the styles, §8яф.5 - the director does not call this for one):
-## its place in the order, its style or none. §8яс.3 (0fb311a1): the drum's starting
+## its place in the order, its style or none. §8яс.3: the drum's starting
 ## module and a gift with no choice («Фора», the queue's) none of it - not chosen.
-## Step 2: its table's on_take. Task 67: a level up is a take too (a choice made); the
-## rung no more with the third card (rung_due).
+## Step 2: its table's on_take. A level up is a take too (a choice made); the rung
+## comes by rung_due, not with the third card.
 static func take(run: RunState, id: StringName) -> void:
 	if run == null or id == &"":
 		return
@@ -136,7 +116,7 @@ static func take(run: RunState, id: StringName) -> void:
 		StyleCards.on_take(run, id)
 
 
-## Task 67 (design «Уровни карт»): the rung `run` is due on the stairs after a boss -
+## The rung `run` is due on the stairs after a boss -
 ## the leading style's, with STEP of its cards taken, once a boss is won in the run, at
 ## step 2 and stage 2 of the opening (CardLevels.rungs_open); &"" none (or held).
 static func rung_due(run: RunState) -> StringName:
@@ -150,7 +130,7 @@ static func rung_due(run: RunState) -> StringName:
 
 
 ## §8яс.11: the crossings open in `run` - two cards of each of its pair taken, not
-## taken itself; none below step 2, task 67 none below stage 4 of the opening.
+## taken itself; none below step 2 or below stage 4 of the opening.
 static func open_crossings(run: RunState) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if run == null or MARKS.step() < 2 or not Upgrades.LEVELS.crossings_open():
@@ -167,7 +147,7 @@ static func open_crossings(run: RunState) -> Array[StringName]:
 	return out
 
 
-## The lead: an open crossing's place of its own - once, in the next choice of
+## An open crossing's place of its own - once, in the next choice of
 ## upgrades (then in the bag as any); &"" none due.
 static func crossing_due(run: RunState) -> StringName:
 	for id in open_crossings(run):
@@ -177,8 +157,7 @@ static func crossing_due(run: RunState) -> StringName:
 
 
 ## The cards a draw in `run` holds back: §8яс.18 in a run of one style every card of
-## another (allowed()). (Task 67: «Заявка», held back from a gift and before a style
-## led, is gone; `gift` kept for the callers' word.)
+## another (allowed()). `_gift` is unused.
 static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if run != null and run.style_only != &"":

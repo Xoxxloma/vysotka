@@ -1,31 +1,6 @@
-## Task 83.3 (rules §8яяа.3): the Corridor - tier 1's easter, a nod to «Олдбой»'s
-## corridor fight: the reference is the angle and the situation, no film's name, man or
-## music. The author: «делай естественно».
-##   - The place (rooms/side_corridor.gd): about 40 x 3 m of a living floor, seen from the
-##     side (corridor_view.gd). The hero walks its line alone - left and right: his depth
-##     held on the line (LINE_Z) every tick after him; his blows look left or right
-##     (the aim's side by the mouse against him on the screen, the pad's stick or walk).
-##   - No dash and no drum: the dash's length 0 while it lasts (a press starts none), the
-##     room no fight of the director's (its state CLEARED: the drum's keys off,
-##     RunContext.FightPart.update_drum). His fists and the strong strike as ever; the grab (and
-##     its throw at a wall) where the game has it on - by default off: a blow's push
-##     slams one into the corridor's wall as anywhere.
-##   - Tier 1's creeps and brutes (`corridor/brute_share` of them) come as a wall from
-##     both ends - `corridor/ahead_share` of them from the way on - every
-##     `corridor/spawn_gap` s, `corridor/alive` at once at most, `corridor/total` in all,
-##     `corridor/spawn_off` m off him (out of the frame), `corridor/first` at the start
-##     ahead. They strike by turns (corridor_queue.gd): `corridor/attackers` at once, the
-##     rest wait in line `corridor/wait_gap` m off him, each next `corridor/wait_step` m on.
-##     The brute's charge is off in here (no way aside in a corridor): its grab, slam and
-##     leap stay.
-##   - The goal - the corridor's end: `corridor/finish` m short of its east wall, or its
-##     door («Комната») - the win: the exit room with the reward. A death - the exit room
-##     with the health of the way in (the part's, run/director/easter.gd).
-##   - The music: tier 1's fight (its wave started: MusicDirector).
-## The easter part's room script (EasterRooms.ROOMS "room"): begin(part), stop(), back_key.
-## Its enemies are the director's waves' (WaveDirector.spawn_at - its count, the drum's
-## and the log's), its one wave never clears (clear_gate): the room's end is this one's.
-## No class_name: preload("res://run/easter/corridor_room.gd").
+## The Corridor (rules §8яяа.3), tier 1's easter, a nod to «Олдбой»'s corridor fight (the angle and the
+## situation, no film's name, man or music): the hero walks its line, no dash and no drum, enemies come as a wall
+## from both ends and strike by turns (corridor_queue.gd); its end is the win. The easter part's room script.
 extends Node3D
 
 const PLACE := preload("res://rooms/side_corridor.gd")
@@ -70,8 +45,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## The end: this far short of the east wall (m) - the win.
 	&"corridor/finish": 1.5,
 }
-## What is off while it lasts (Tuning SET under SOURCE): the dash (its length 0) and
-## the brute's charge (never farther than this off the hero).
+## What is off while it lasts (Tuning SET under SOURCE): the dash (its length 0) and the
+## brute's charge (no way aside in a corridor; never farther than this off the hero).
 const OFF: Dictionary[StringName, float] = {&"player/dash_duration": 0.0, &"brute/charge_min_range": 1000.0}
 
 ## The exit room's caption after a death (EasterPart reads it).

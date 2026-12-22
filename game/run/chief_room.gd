@@ -1,21 +1,13 @@
-## Task 71, S8 (the author, journal 69: a talking mini-boss «в середине уровня»;
-## the plan of task 71, S8): «Начальник отдела»'s room in tier 3's plan - the
-## fighting room right before the middle rest turns ELITE with the mark
-## `"chief": true` (`t3/chief` 1 on, 0 off). Its waves: the chief alone (he calls
-## his clerks himself, ChiefOfDepartment). The room keeps an elite room's reward;
-## a decree is no part of it (two chiefs under «Аврал»).
-## His room's place (places()): the meeting hall of S11 first (`t3_meeting_hall`),
-## while it is not there the wide places of open floor (OfficeForce.OPEN_FLOOR,
-## no corridor - his body 1.08 m, the author's 70.1).
-## The calls into the plan and the room (TierPlan.build, the director's tier
-## waves, the roles' scenes, the room's place) are game-developer A's (the lead, 71).
+## «Начальник отдела»'s room in tier 3's plan: the fighting room right before the middle rest
+## turns ELITE with `"chief": true` (`t3/chief`), its waves the chief alone (he calls his clerks
+## himself); in the meeting hall, else the wide open floor (his body 1.08 m: no corridor).
 class_name ChiefRoom
 extends RefCounted
 
 const MARK := "chief"
 const TIER := 3
 const TUNING: Dictionary[StringName, float] = {&"t3/chief": 1.0}
-## The meeting hall (game-developer-3's S11), then the wide places of tier 1.
+## The meeting hall, then the wide places of tier 1.
 const MEETING_HALL := &"t3_meeting_hall"
 const WIDE_PLACES: Array[StringName] = [&"kitchen_v2", &"pillar_hall_v2"]
 
@@ -24,7 +16,8 @@ static func on() -> bool:
 	return Tuning.f(&"t3/chief", TUNING[&"t3/chief"]) > 0.0
 
 
-## Tier 3's plan: the last fighting room before the middle rest becomes the chief's.
+## Tier 3's plan: the last fighting room before the middle rest becomes the chief's. It keeps
+## an elite room's reward; no decree on it (two chiefs under «Аврал»).
 static func mark(plan: TierPlan) -> void:
 	if plan == null or plan.number != TIER or not on():
 		return

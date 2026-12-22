@@ -1,12 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the shooter's cards - dev3 (game-developer-3)'s.
-## The contract: StyleCards. A row's text the catalog's line in the game, word for
-## word, till line() builds it from the knobs.
-## The rung ("rung": true): never offered, it comes on the stairs after the run's
-## first boss (task 67); the power never grows it (the catalog).
-## Task 67: the cards' levels 1-3 by their knobs `_l2`, `_l3` (the critic's table); a
-## system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) laid on it
-## (SET) by the card at its level.
+## The shooter's step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
+## A system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) is laid on it (SET) by the card.
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
@@ -31,7 +25,7 @@ const ROWS: Array[Dictionary] = [
 ## belt/on, clip/spare; the numbers at a level; module/damage_scale, module/reach_scale)
 ## are ShooterEffects' (its TUNING: their level 1); here their `_l2`, `_l3`.
 const TUNING: Dictionary[StringName, float] = {
-	## Matrix 3.1 (the lead): +15 % in the game; task 67 +30 / +45 % at 2 / 3.
+	## +15 / +30 / +45 % in the game.
 	&"upgrade/caliber": 0.1,
 	&"upgrade/caliber_l2": 0.2,
 	&"upgrade/caliber_l3": 0.3,
@@ -39,7 +33,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/long_range": 0.1,
 	&"upgrade/long_range_l2": 0.22 / 1.5,
 	&"upgrade/long_range_l3": 0.2,
-	## Task 81.3: those a shot hit slowed this share (30 / 35 / 40 %) ...
+	## Those a shot hit slowed this share (30 / 35 / 40 %) ...
 	&"upgrade/long_range_slow": 0.2,
 	&"upgrade/long_range_slow_l2": 0.35 / 1.5,
 	&"upgrade/long_range_slow_l3": 0.4 / 1.5,
@@ -60,24 +54,24 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Барабанная дробь»: up to 3 / 4 / 4 in a row, back to none after 8 / 8 / 10 s.
 	&"bolt/stacks_l2": 4.0,
 	&"bolt/reset_sec_l3": 10.0,
-	## «Отдача»: 2 / 2.5 / 3 m, 8 / 10 / 12 m/s (the lead: 8 at 1).
+	## «Отдача»: 2 / 2.5 / 3 m, 8 / 10 / 12 m/s.
 	&"recoil/radius_l2": 2.5,
 	&"recoil/radius_l3": 3.0,
 	&"recoil/speed_l2": 10.0,
 	&"recoil/speed_l3": 12.0,
-	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (task 81.3: a stunned one counts none).
+	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (a stunned one counts none).
 	&"cover/distance_l3": 3.5,
-	## §8яу.15 (task 50): ×0.9 (was ×0.8; its psychosis ×0.4 gone with the clean shots' psychosis).
+	## §8яу.15: ×0.9.
 	&"belt/reload": 0.9,
-	## Task 67 (the lead: under the wheel the roulette on F stands): the wheel's wait ×
-	## this - it clicks twice as often (`drum/wheel_min`, `drum/wheel_max`).
+	## Under the wheel the roulette on F stands: the wheel's wait × this - it clicks twice as
+	## often (`drum/wheel_min`, `drum/wheel_max`).
 	&"belt/wheel_wait": 0.5,
 }
 const POWERED: Dictionary[StringName, int] = {
 	&"upgrade/caliber": Upgrades.Gain.ADD, &"upgrade/long_range": Upgrades.Gain.ADD, &"upgrade/long_range_slow": Upgrades.Gain.ADD,
 	&"upgrade/bolt": Upgrades.Gain.DOWN, &"upgrade/cover": Upgrades.Gain.DOWN,
 }
-## Task 67: the drum's wheel (its mode reads «Ленту» by its clicks).
+## The drum's wheel (its mode reads «Ленту» by its clicks).
 const WHEEL := preload("res://drum/drum_wheel.gd")
 ## The cards whose effect is a flag ShooterEffects reads, and their numbers at a level.
 const FLAGS: Dictionary[StringName, StringName] = {&"bolt": &"bolt/on", &"recoil": &"recoil/on", &"cover": &"cover/on"}
@@ -114,7 +108,7 @@ static func line(id: StringName) -> String:
 			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
 				Strings.decimal(Upgrades.leveled(&"cover/distance", &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
-			# Task 67: under the wheel (the author's default) the roulette on F stands - its clicks instead.
+			# Under the wheel the roulette on F stands - its clicks instead.
 			if WHEEL.is_on():
 				return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
 					Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")),
@@ -151,7 +145,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 	if int(taken.get(&"belt", 0)) > 0:
 		add.call(&"belt/on", Tuning.Op.SET, 1.0)
 		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
-		# Task 67: under the wheel its clicks come belt/wheel_wait as long apart (none without it).
+		# Under the wheel its clicks come belt/wheel_wait as long apart (none without it).
 		for key: StringName in [&"drum/wheel_min", &"drum/wheel_max"]:
 			add.call(key, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))
 

@@ -1,75 +1,16 @@
-## What the run log keeps for the playtest of task 2, stage A (D-039, the
-## critic's list): does the player switch between his verbs, or can the room be
-## won by punching alone? RunLog owns one, drives its clock (tick()), starts its
-## rooms (begin_run(), begin_room()) and writes what it gives: room_record() into
-## every room, death_record() into the death event, run_record() into the result.
-## It listens to Events itself.
-##
-## Per room:
-##   kills_by_method {punch, dash_strike, throw, throw_env, shaft, wall,
-##     friendly_brute, friendly_shooter, friendly_other, drum, other}: what the
-##     killing blow was; a fall down the shaft and a slam into a wall come first,
-##     then a blow of an enemy (friendly fire), then the kind of the hit;
-##   actions {punch, dash, dash_strike, grab, throw, drum}, switches (the action
-##     changed from one kind to another), punch_only_longest_sec (the longest
-##     stretch from a first to a last punch with no other action between);
-##   grab_fates {throw, throw_env, timeout, broken, died}: how each grab ended
-##     (a throw that an object of the room took is throw_env); shield_rivets:
-##     rivets the one in the hands took;
-##   env_took {panel, pipe, hatch}: enemies the objects of the room took
-##     (rules 2.16-2.19), thrown or knocked in;
-##   hits_together {"1", "2", "3+"}: for each hit the hero took, how many came
-##     within SIMULTANEOUS_SEC up to it (itself too); hits_together_max;
-##   healers {seen, lived_sec, healed, held_sec (enemy-seconds its aura held), hits_in_aura (the hero's on a healer whose aura held somebody, §8як.18)},
-##   brutes {seen, hits_in_windup, hits_in_jam (the hero's blows)},
-##   shooters {seen, bursts, rivets_hero, rivets_own, rivets_shield};
-##   creeps {poised (how many times a creep turned hard, rules 2.4),
-##     hits_while_poised (the hero's blows that found one hard)};
-##   flow {alive_median, alive_max (enemies past their spawn marks, sampled every
-##     FLOW_SAMPLE_SEC of a fight), waiting_median, waiting_max (of them, the
-##     ones waiting for an attack token, rules 7.3), idle_sec (no enemy within
-##     IDLE_RADIUS and no action for IDLE_AFTER_SEC)}.
-##
-## The playtest of task 3 (tasks/03_rooms.md, «Плейтест»), per room as well:
-##   throws_into {panel, pipe, barrel, hatch, shaft, edge}: enemies the hero
-##     threw that a hazard took (within THROW_FLIGHT_SEC of the throw);
-##   shooters also {aimed_sec (seconds of every shooter's aim and burst at the
-##     hero, added up), covered_sec (of them, with a `world` body between that
-##     shooter and the hero), bursts_into_cover (bursts begun with one between)};
-##   brutes also {friendly_hits / friendly_kills {circle, piston, charge}: its own
-##     struck or killed by each blow; charges (windups), charge_crashes (runs
-##     ended stunned at a wall, a column or the shaft's edge), crashes_into_obstacle
-##     (at an obstacle of the room, not its walls nor the corridor's, which are
-##     obstacles of the kind CorridorTemplate.WALL), crashes_lured (of them, the
-##     hero stood within LURE_RADIUS of that very obstacle as the windup began)}.
-## Task 55 (rules §8яф.11) with task 56 (§8яф.17), per room as well: trophy_slots
-## (the drum's four slots as the room began, "" an empty one) and trophies {id:
-## {damage (what its things dealt: Trophies.of_hit - the puddles, the residents,
-## the sweep's blows on the far ones, «Сцепка»'s shares), procs (times it went
-## off, Events.trophy_worked: a puddle, a sweep, a call, an enemy coupled, a plan's
-## shot, a hit «Перекур» gave back, an enemy «Рассинхрон» put out of sync, a billet
-## of «Горячий цех»'s), healed, lost (hits «Перекур» owed for that ran
-## out with an enemy near)}}; and what the critic's model of task 56 assumes, kept
-## whatever the slots hold: crits (the hero's crits that landed, Events.player_crit)
-## and dash_through (enemies his dashes' body touched, one a dash each:
-## Trophies.dash_touches, «Сцепка»'s own measure).
-## Death: enemies_within_3m, hp_lost_3s. Run: first_use_sec {grab, throw,
-## throw_env, shield, dash_strike}: seconds from the start of the run to the
-## first time; -1: never. first_throw_into_sec / first_throw_into_room {panel,
-## pipe, barrel, hatch, shaft, edge}: the first throw into each kind of hazard,
-## when and in which room ("level·room template"): no hints are given.
+## The run log's fight measures for the playtest: does the player switch between his verbs, or can a room be won
+## by punching alone? RunLog owns one, drives its clock (tick()) and rooms, and writes room_record() into every
+## room, death_record() into the death event, run_record() into the result. It listens to Events itself.
 class_name FightMetrics
 extends RefCounted
 
 const KILL_METHODS: Array[String] = [
-	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "shield",
+	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall",
 	"friendly_brute", "friendly_shooter", "friendly_other", "drum", "other",
 ]
-const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "grab", "throw", "drum"]
-const VERBS: Array[String] = ["grab", "throw", "throw_env", "shield", "dash_strike"]
-const FATES: Array[String] = ["throw", "throw_env", "timeout", "broken", "died"]
+const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "drum"]
+const VERBS: Array[String] = ["dash_strike"]
 const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch", "barrel", "edge"]
-const HAZARDS: Array[String] = ["panel", "pipe", "barrel", "hatch", "shaft", "edge"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge"]
 ## The hero this near an obstacle as a charge winds up stands at it (lures the brute).
 const LURE_RADIUS := 2.0
@@ -111,23 +52,20 @@ var _alive_healers: Dictionary[int, Support] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
-var _room_label: String = ""
-var _first_throw_into: Dictionary = {}
-var _first_throw_room: Dictionary = {}
 ## Brute instance id -> its state last tick; -> the obstacle the hero stood at
 ## as its charge wound up (-1: none).
 var _brute_state: Dictionary[int, int] = {}
 var _lure_obstacle: Dictionary[int, int] = {}
-## Task 33.6 (the critic, the lead): the room's fused - their entries in
+## The room's fused - their entries in
 ## _room["fused"] by instance id; the clock as the room began.
 var _fused_entry: Dictionary[int, Dictionary] = {}
 var _room_from: float = 0.0
-## Task 56: whom the dash under way has passed through already (instance id -> true).
+## Whom the dash under way has passed through already (instance id -> true).
 var _dash_passed: Dictionary[int, bool] = {}
 
 
-func attach(player: Node3D) -> void:
-	_player = player as Hero
+func attach(player: Hero) -> void:
+	_player = player
 	for connection in _connections():
 		var bus_signal: Signal = connection[0]
 		if not bus_signal.is_connected(connection[1]):
@@ -146,29 +84,19 @@ func begin_run() -> void:
 	_first_use = {}
 	for verb in VERBS:
 		_first_use[verb] = -1.0
-	_first_throw_into = {}
-	_first_throw_room = {}
-	for kind in HAZARDS:
-		_first_throw_into[kind] = -1.0
-		_first_throw_room[kind] = ""
 	_losses.clear()
 	_hits_at.clear()
 	_last_action_at = -INF
 	begin_room()
 
 
-## `label`: which room this is, "level·room template" (for the first throws).
-func begin_room(label: String = "") -> void:
-	_room_label = label
+func begin_room() -> void:
 	_room = {
 		"kills_by_method": _zeros(KILL_METHODS),
 		"actions": _zeros(ACTIONS),
 		"switches": 0,
 		"punch_only_longest_sec": 0.0,
-		"grab_fates": _zeros(FATES),
 		"env_took": _zeros(ENV_KINDS),
-		"throws_into": _zeros(HAZARDS),
-		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
 		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "held_sec": 0.0, "hits_in_aura": 0},
@@ -183,13 +111,13 @@ func begin_room(label: String = "") -> void:
 		},
 		"creeps": {"poised": 0, "hits_while_poised": 0},
 		"idle_sec": 0.0,
-		# §8ян.3, task 33.6: each fused where he first stood (x, z), the second of the room he
-		# died in (-1: alive), his moves nearer the fight (33.2, FusedRegroup).
+		# §8ян.3: each fused where he first stood (x, z), the second of the room he
+		# died in (-1: alive), his moves nearer the fight (FusedRegroup).
 		"fused": [],
-		# §8яф.11 (task 55): the trophies' slots as the room began; what each did here.
+		# §8яф.11: the trophies' slots as the room began; what each did here.
 		"trophy_slots": _trophy_slots(),
 		"trophies": {},
-		# §8яф.17 (task 56): the hero's crits that landed; enemies his dashes passed through.
+		# §8яф.17: the hero's crits that landed; enemies his dashes passed through.
 		"crits": 0,
 		"dash_through": 0,
 	}
@@ -242,7 +170,36 @@ func tick(delta: float, fighting: bool) -> void:
 		_room["idle_sec"] += delta
 
 
-## What the room has so far; the room goes on (it may be asked again).
+## What the room has so far; the room goes on (it may be asked again):
+##   kills_by_method {KILL_METHODS}: what the killing blow was; a fall down the shaft
+##     and a slam into a wall come first, then a blow of an enemy (friendly fire),
+##     then the kind of the hit;
+##   actions {ACTIONS}, switches (the action changed from one kind to another),
+##     punch_only_longest_sec (the longest stretch from a first to a last punch with
+##     no other action between);
+##   env_took: enemies the objects of the room took, thrown or knocked in;
+##   hits_together {"1", "2", "3+"}: for each hit the hero took, how many came
+##     within SIMULTANEOUS_SEC up to it (itself too); hits_together_max;
+##   healers {seen, lived_sec, healed, held_sec (enemy-seconds its aura held),
+##     hits_in_aura (the hero's on a healer whose aura held somebody, §8як.18)};
+##   brutes {seen, hits_in_windup, hits_in_jam, friendly_hits / friendly_kills
+##     {circle, piston, charge}, charges, charge_crashes (runs ended stunned at a
+##     wall, a column or the shaft's edge), crashes_into_obstacle (an obstacle of
+##     the room, not its walls nor the corridor's), crashes_lured (the hero stood
+##     within LURE_RADIUS of that obstacle as the windup began)};
+##   shooters {seen, bursts, rivets_hero, rivets_own, rivets_shield, aimed_sec,
+##     covered_sec (of it, a `world` body between him and the hero), bursts_into_cover};
+##   creeps {poised (times a creep turned hard), hits_while_poised};
+##   flow {alive_median, alive_max (enemies past their spawn marks, sampled every
+##     FLOW_SAMPLE_SEC of a fight), waiting_median, waiting_max (of them, waiting
+##     for an attack token), idle_sec (no enemy within IDLE_RADIUS and no action
+##     for IDLE_AFTER_SEC)};
+##   fused (§8ян.3); trophy_slots (§8яф.11: the drum's four slots as the room began,
+##     "" an empty one) and trophies {id: {damage (Trophies.of_hit), procs
+##     (Events.trophy_worked), healed, lost (hits «Перекур» owed for that ran out
+##     with an enemy near)}}; crits and dash_through (§8яф.17, kept whatever the
+##     slots hold: the hero's crits that landed; enemies his dashes' body touched,
+##     one a dash each).
 func room_record() -> Dictionary:
 	if _room.is_empty():
 		return {}
@@ -284,8 +241,9 @@ func room_record() -> Dictionary:
 	return out
 
 
-## At the hero's death: how crowded it was and how fast the health went. The run
-## director has queued every enemy for deletion by then (Q-9): they still count,
+## At the hero's death: how crowded it was and how fast the health went
+## (enemies_within_3m, hp_lost_3s). The run
+## director has queued every enemy for deletion by then: they still count,
 ## they are in the room till the end of the frame.
 func death_record() -> Dictionary:
 	var near := 0
@@ -300,14 +258,12 @@ func death_record() -> Dictionary:
 	return {"enemies_within_3m": near, "hp_lost_3s": _round(lost)}
 
 
+## first_use_sec {VERBS}: seconds from the start of the run to the first time, -1 never.
 func run_record() -> Dictionary:
 	var first := {}
 	for verb in VERBS:
 		first[verb] = _round(_first_use.get(verb, -1.0))
-	var into := {}
-	for kind in HAZARDS:
-		into[kind] = _round(_first_throw_into.get(kind, -1.0))
-	return {"first_use_sec": first, "first_throw_into_sec": into, "first_throw_into_room": _first_throw_room.duplicate()}
+	return {"first_use_sec": first}
 
 
 ## Which blow of a brute `tag` is: circle (untagged), piston, charge.
@@ -398,14 +354,14 @@ func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
 			_trophy_entry(id)["procs"] += 1
 
 
-## §8яф.17 (task 56): a crit of the hero's landed.
+## §8яф.17: a crit of the hero's landed.
 func _on_player_crit(_enemy: Node3D, _hit: HitInfo) -> void:
 	if not _room.is_empty():
 		_room["crits"] = int(_room["crits"]) + 1
 
 
-## §8яф.17 (task 56): while he dashes, each enemy his body touches - once a dash -
-## is one passed through (the critic's model: 0.3 a dash of the author's).
+## §8яф.17: while he dashes, each enemy his body touches - once a dash - is one
+## passed through.
 func _count_dash_through(enemies: Array[Enemy]) -> void:
 	if not is_instance_valid(_player) or not _player.is_dashing():
 		_dash_passed.clear()
@@ -460,7 +416,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		elif state == Brute.State.JAMMED:
 			_room["brutes"]["hits_in_jam"] += 1
 	elif victim is Support and (victim as Support).has_aura() and (victim as Support).aura_count() > 0:
-		# §8як.18: the hero at a healer while its aura holds somebody (was: its beam broken).
+		# §8як.18: the hero at a healer while its aura holds somebody.
 		_room["healers"]["hits_in_aura"] += 1
 
 
@@ -693,7 +649,7 @@ static func _median(sorted: Array) -> float:
 	return (float(sorted[middle - 1]) + float(sorted[middle])) / 2.0
 
 
-## Task 33.6: a fused's moves nearer the fight so far (33.2), 0 for none.
+## A fused's moves nearer the fight so far, 0 for none.
 static func _moves_of(fused: Object) -> int:
 	var body: Fused = fused as Fused if is_instance_valid(fused) else null
 	return body.regroup.moves if body != null and body.regroup != null else 0

@@ -1,19 +1,5 @@
-## The lasting purchases of the shelter (rules §8л, task 17, D-054): steps bought
-## for scrap from the three - the doctor's health and psychosis, the engineer's
-## strength, speed and drum, the teacher's notebook and route - kept in the
-## meta file (MetaStore) and laid on the knobs as the hero's base, before the
-## run's upgrades (§8л.1): modifiers of SOURCE, one a purchase, its steps summed
-## (§8л.1а). They are laid as the hero leaves the shelter by its door (begin_run:
-## the run starts in the shelter and what is bought there acts in it), and the
-## run's pools are fixed there. Prices and effects are knobs `meta/<id>/*` (F1
-## «Мета», §8л.8); `meta/perks` 0 is the world before §8л (the one-run
-## purchases, the full pool, no effects, tasks or teacher's perks; old tests
-## only); `meta/enabled` 0 a run as if nothing were bought.
-## The screens of the three (game-developer2's) read rows(who) and call buy(id),
-## reset(); Events.meta_changed after every change.
-## Rules §8м (task 18, D-055) add seven rows on the same scale - the engineer's
-## «Броня», «Сервопривод», «Пневмоудар», «Перестановка», «Серия», «Шлейф», the
-## doctor's «Подпитка» - and `meta/price_scale` over every price.
+## The shelter's lasting purchases (rules §8л, §8м): steps bought for scrap from the three, kept in MetaStore and
+## laid on the knobs as the hero's base at the shelter's door (begin_run), before the run's upgrades (§8л.1).
 ## §8л-data §8л-effects §8л-pool §8м-data §8м-effects
 class_name MetaPerks
 extends RefCounted
@@ -31,7 +17,7 @@ const SHORT := &"short"
 const DONE := &"done"
 const LOCKED := &"locked"
 const SOON := &"soon"
-## The kind of a purchase (the task's column «Тип»).
+## The kind of a purchase: a power step or an option.
 const POWER := &"power"
 const OPTION := &"option"
 
@@ -43,7 +29,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 }
 
 ## The rows of each (§8м.1): by when they are sold - at once, tier 2, tiers
-## 3-4 - and within that in the order of the task's tables.
+## 3-4 - and within that in the rules' order.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"],
 	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
@@ -56,14 +42,14 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"health": ["Здоровье", POWER, 1, 5, 5, true],
 	&"rest": ["Отдых", POWER, 1, 3, 3, true],
 	&"guard": ["Защита", POWER, 1, 3, 3, true],
-	# Rules §8яа.7 (task 22): two steps - the ampoule's floor +5 -> +4 -> +3.
+	# Rules §8яа.7: two steps - the ampoule's floor +5 -> +4 -> +3.
 	&"stabilizer": ["Стабилизатор", POWER, 1, 2, 2, true],
 	&"purge": ["Сброс", POWER, 2, 1, 1, true],
 	&"threshold": ["Порог", POWER, 2, 2, 2, true],
 	&"profit": ["Навар", OPTION, 2, 2, 2, true],
-	# Task 80 (§8л, «Возрождение»): the extra lives a run, the health they stand up
-	# with - two rows; the tier they open on a knob each (meta/<id>/tier, opens_on;
-	# the knob's default rules, the tier here only mirrors it - task 80.2: lives at 2).
+	# §8л «Возрождение»: the extra lives a run, the health they stand up with - two
+	# rows; the tier they open on a knob each (meta/<id>/tier, opens_on: the knob's
+	# default rules, the tier here only mirrors it).
 	&"second_wind": ["Вторая попытка", POWER, 2, 3, 3, true],
 	&"revive_hp": ["Живучесть", POWER, 3, 3, 3, true],
 	&"feed": ["Подпитка", POWER, 2, 2, 2, true],
@@ -73,24 +59,23 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"mod_arson": ["Модуль «Керогаз»", OPTION, 1, 1, 1, true],
 	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
 	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
-	# Rules §8яу.16 (task 50): one step - a misfire through Q half a charge.
+	# Rules §8яу.16: one step - a misfire through Q half a charge.
 	&"ratchet": ["Храповик", POWER, 2, 1, 1, true],
-	# Rules §8л.15 (task 44.6): at once, 150 (it was tier 2, 410).
+	# Rules §8л.15: sold at once.
 	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
 	&"mod_decoy": ["Модуль «Манекен»", OPTION, 1, 1, 1, true],
-	# Rules §8яу.21 (task 50): the fourth style's - its chamber, its damage, its tempo,
-	# its reach (tier 2); the author's names (task 50, «Имена»).
+	# Rules §8яу.21: the fourth style's - its chamber, its damage, its tempo, its reach (tier 2).
 	&"mod_white_noise": ["Модуль «Белый шум»", OPTION, 1, 1, 1, true],
 	&"booster": ["Усилитель", POWER, 1, 3, 3, true],
 	&"clock": ["Тактовая частота", POWER, 1, 3, 3, true],
 	&"unfold": ["Развёртка", POWER, 2, 1, 1, true],
-	# §8л.15: the agile's damage, the shooter's damage and reach (the critic's catalog patch).
+	# §8л.15: the agile's damage, the shooter's damage and reach.
 	&"aim": ["Прицел", POWER, 1, 3, 3, true],
 	&"calibration": ["Калибровка", POWER, 1, 3, 3, true],
 	&"sight_bar": ["Прицельная планка", POWER, 2, 1, 1, true],
 	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
-	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
+	# Rules §8у.13: made with the Brigade's victory's tier 3.
 	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, true],
 	&"second_module": ["Второй модуль на старте", POWER, 4, 1, 1, false],
 	&"armor": ["Броня", POWER, 1, 4, 4, true],
@@ -103,14 +88,14 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
 	&"head_start": ["Фора", POWER, 2, 2, 2, true],
-	# Rules §8яу.28 (task 50; the author's name for «Блат»); task 67: a card of a choice
-	# a level higher by level/blat_step a step (run/card_levels.gd; the rarity gone).
+	# Rules §8яу.28: a card of a choice a level higher by level/blat_step a step
+	# (run/card_levels.gd).
 	&"blat": ["Допуск", POWER, 2, 2, 2, true],
 	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
-	# Rules §8у.13 (task 21): made with the Brigade's victory's tier 3.
+	# Rules §8у.13: made with the Brigade's victory's tier 3.
 	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, true],
 }
-## The prices of the steps (the task's; each a knob meta/<id>/price_<n>).
+## The prices of the steps (each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {
 	&"health": [40, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
@@ -157,7 +142,9 @@ const PRICES: Dictionary[StringName, Array] = {
 }
 ## The effects (F1 «Мета»); per step where the steps differ (§8л: _1, _2, _3).
 const TUNING: Dictionary[StringName, float] = {
+	# 0: the world before §8л - the one-run purchases, the full pool, no effects (old tests only).
 	&"meta/perks": 1.0,
+	# 0: a run as if nothing were bought.
 	&"meta/enabled": 1.0,
 	&"meta/health/hp": 10.0,
 	&"meta/rest/heal": 10.0,
@@ -165,7 +152,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/guard/cut_2": 0.04,
 	&"meta/guard/cut_3": 0.04,
 	&"meta/threshold/shift": 5.0,
-	# Rules §8яу.10 (task 50): «Навар» on the scrap's 40+ and 70+ multipliers a step
+	# Rules §8яу.10: «Навар» on the scrap's 40+ and 70+ multipliers a step
 	# (1.25 and 1.5 -> ×1.4 and ×1.8, then ×1.5 and ×2).
 	&"meta/profit/add40_1": 0.15,
 	&"meta/profit/add40_2": 0.1,
@@ -182,13 +169,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/cock/cut_3": 0.3,
 	&"meta/long_dash/length": 0.15,
 	&"meta/dash_charge/charges": 1.0,
-	# §8м: «Броня» the bar's points a step (§8яц.5, task 59.6, the author: 8, then +4:
-	# 20 on four; §8л.15's 15/5/5/5 before).
+	# §8м: «Броня» the bar's points a step (§8яц.5: 20 on four).
 	&"meta/armor/points_1": 8.0,
 	&"meta/armor/points_2": 4.0,
 	&"meta/armor/points_3": 4.0,
 	&"meta/armor/points_4": 4.0,
-	# §8л.15 (task 44.6): «Прицел» the fists' crit chance a step (crit/chance, with
+	# §8л.15: «Прицел» the fists' crit chance a step (crit/chance, with
 	# «Глазомер»'s), «Калибровка» the modules' damage (module/damage_scale, with
 	# «Калибр»'s), «Прицельная планка» their reach and width (module/reach_scale,
 	# with «Дальнобой»'s) - shares, added; upgrade/power never grows them.
@@ -202,13 +188,13 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Сервопривод» the fists' speed a step (their interval and the finisher's
 	# recovery ÷ 1 + it, as «Рефлекс Палова»).
 	&"meta/servo/speed": 0.06,
-	# «Пневмоудар» (task 65, the author: «переделывай»; §8ящ) the strong strike's (the
+	# «Пневмоудар» (§8ящ) the strong strike's (the
 	# loop's solo blow) pause off, s, and its damage on (a share of it), a step.
 	&"meta/pneumo/pause": 0.15,
 	&"meta/pneumo/damage": 0.1,
 	# «Серия» the third punch's arc, degrees.
 	&"meta/series/arc": 180.0,
-	# §8яу.21 (task 50): «Усилитель» the fists' damage a step for every meta/booster/units
+	# §8яу.21: «Усилитель» the fists' damage a step for every meta/booster/units
 	# of psychosis over the floor; «Тактовая частота» their speed a step for every
 	# meta/clock/units; «Развёртка» the third blow's arc from psychosis meta/unfold/from
 	# (PsychEffects lays them live).
@@ -220,8 +206,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/clock/units": 5.0,
 	&"meta/unfold/from": 40.0,
 	&"meta/unfold/arc": 180.0,
-	# «Шлейф» (game-developer2's): the slow's seconds and scale, the seconds after
-	# it an enemy takes no new strip (f8c3991), the strip's life, s, and width, m.
+	# «Шлейф»: the slow's seconds and scale, the seconds after it an enemy takes no
+	# new strip, the strip's life, s, and width, m.
 	&"meta/trail/sec": 1.5,
 	&"meta/trail/slow": 0.5,
 	&"meta/trail/immune": 2.0,
@@ -230,11 +216,10 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Подпитка» every this many enemies down a run, the health a step.
 	&"meta/feed/kills": 15.0,
 	&"meta/feed/heal": 3.0,
-	# Task 80: «Вторая попытка» the extra lives a step; «Живучесть» the share of the
-	# most health a revive stands up with, by its step (the step's own, not added;
-	# without it revive/hp_share); the tier each opens on (§8л.3). Task 80.2 (the
-	# critic's .logs/critic/t80/lives.md): the lives at tier 2 - after the first win
-	# over the Trio, where the health runs short; «Живучесть» at 3, 40 / 50 / 60 %.
+	# «Вторая попытка» the extra lives a step; «Живучесть» the share of the most
+	# health a revive stands up with, by its step (the step's own, not added; without
+	# it revive/hp_share); the tier each opens on (§8л.3): the lives after the first
+	# win over the Trio, where the health runs short.
 	&"meta/second_wind/lives": 1.0,
 	&"meta/second_wind/tier": 2.0,
 	&"meta/revive_hp/share_1": 0.40,
@@ -243,14 +228,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/revive_hp/tier": 3.0,
 	# §8м.6: every step's price × this, rounded.
 	&"meta/price_scale": 1.0,
-	# Rules §8яс.24а (task 82): 15 - a general run takes the purchases «15 забегов»
+	# Rules §8яс.24а: 15 - a general run takes the purchases «15 забегов»
 	# (run/meta_presets.gd RUNS_15) at the shelter's door, not the save's; 0 off.
 	&"meta/start_preset": 0.0,
 }
-## The active augmentations in the choice from the start of the game (§8л.10;
-## «Четвёртое измерение» since §8яо: from tier 1; §8л.15: «Манекен» bought now); the
-## others come in as the engineer sells them.
-## §8яу.32 (task 50): «Гиперболоид» and «Гарпун» from tier 1 too.
+## The active augmentations in the choice from the start of the game (§8л.10; §8яо
+## «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун»; §8л.15: «Манекен» is
+## bought); the others come in as the engineer sells them.
 const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_arson": &"arson",
@@ -259,15 +243,15 @@ const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_decoy": &"decoy",
 	&"mod_white_noise": &"white_noise",
 }
-## The engineer's reset leaves these (§8л.6, the critic's review: the notebook's
-## pages stay open - else a page bought, its tasks done, a reset gave the
-## scrap back and the perks stayed).
+## The engineer's reset leaves these (§8л.6): the notebook's pages stay open -
+## else a page bought, its tasks done, a reset would give the scrap back and the
+## perks would stay.
 const KEPT_BY_RESET: Array[StringName] = [&"notebook"]
 ## The keys the purchases touch.
 const MAX_HP := &"player/max_hp"
 const REST_HEAL := &"tier/rest_heal"
 const TAKEN := &"player/damage_taken_scale"
-## Rules §8яа.7 (task 22): the doctor's «Стабилизатор» and «Сброс» with the floor.
+## Rules §8яа.7: the doctor's «Стабилизатор» and «Сброс» with the floor.
 const AMPOULE_FLOOR := &"psychosis/ampoule_floor"
 const AMPOULES := &"psychosis/ampoules"
 const GLITCH_MID := &"psychosis/glitch_mid"
@@ -281,10 +265,10 @@ const DASH_SPEED := &"player/dash_speed"
 ## Rules §8яу.16: «Храповик» on (DrumController: a misfire through Q drum/q_misfire_cost of a charge).
 const RATCHET := &"drum/ratchet"
 const DASH_CHARGES := &"player/dash_charges"
-## Rules §8м (task 18).
+## Rules §8м: «Броня».
 const ARMOR := &"player/max_armor"
-## Rules §8л.15 (task 44.6): the knobs of the cards they add to (dev2's crit.gd,
-## dev3's modules) - shares over 0 and over 1.
+## Rules §8л.15: the knobs of the cards they add to (crit.gd, the modules) - shares
+## over 0 and over 1.
 const CRIT := &"crit/chance"
 const MODULE_DAMAGE := &"module/damage_scale"
 const MODULE_REACH := &"module/reach_scale"
@@ -293,9 +277,9 @@ const RECOVERY := &"fists/finisher_recovery"
 const SOLO_PAUSE := &"strike/solo_cooldown"
 const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
-## Rules §8яс.24а (task 82): the preset a general run starts on (run/meta_presets.gd).
+## Rules §8яс.24а: the preset a general run starts on (run/meta_presets.gd).
 const START_PRESET := &"meta/start_preset"
-## Task 80: the health a revive stands up with without «Живучесть» (25 %; the other
+## The health a revive stands up with without «Живучесть» (the other
 ## revive/* knobs are the revive's, player/player_revive.gd).
 const REVIVE_SHARE := &"revive/hp_share"
 const REVIVE_SHARE_DEFAULT := 0.25
@@ -367,7 +351,7 @@ static func price_of(id: StringName, step: int) -> int:
 	return maxi(roundi(price * maxf(tuned(&"meta/price_scale"), 0.0)), 0)
 
 
-## The tier `id` opens on (§8л.3): its knob meta/<id>/tier where it has one (task 80), else DEFS'.
+## The tier `id` opens on (§8л.3): its knob meta/<id>/tier where it has one, else DEFS'.
 static func opens_on(id: StringName) -> int:
 	var key := StringName("meta/%s/tier" % id)
 	return roundi(tuned(key)) if TUNING.has(key) else int(DEFS[id][2])
@@ -471,7 +455,7 @@ static func line(id: StringName, step: int) -> String:
 		&"health":
 			return "+%d к максимуму здоровья" % roundi(tuned(&"meta/health/hp"))
 		&"rest":
-			# Task 79.8: the rest and the stairs heal only by it - its step's whole sum, no «ещё».
+			# The rest and the stairs heal only by it - its step's whole sum, no «ещё».
 			return "отдых и лестница лечат %d" % roundi(tuned(&"meta/rest/heal") * at)
 		&"guard":
 			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
@@ -562,14 +546,14 @@ static func _threshold_line(at: int) -> String:
 	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 
 
-## Task 62.3 (the lead on the shop's frames): «3 единицы», «5 единиц» - the cards' words with no
-## «каждые» (a line at 18 px in the shop's column).
+## «3 единицы», «5 единиц» - the cards' words with no «каждые» (to fit a line at 18 px
+## in the shop's column).
 static func _units(units: int) -> String:
 	return Upgrades.PSYCH_CARDS.units_word(units).trim_prefix("каждые ").trim_prefix("каждую ")
 
 
-## §8яу.21 (task 50): the fourth style's three, by the psychosis over the floor; «Допуск»;
-## task 80's two («Вторая попытка», «Живучесть»).
+## §8яу.21: the fourth style's three, by the psychosis over the floor; «Допуск»;
+## «Вторая попытка», «Живучесть».
 static func _psych_line(id: StringName, at: int) -> String:
 	match id:
 		&"second_wind":
@@ -617,7 +601,7 @@ static func apply() -> void:
 		add.call(AMPOULES, Tuning.Op.ADD, 1.0)
 	var shift := threshold_shift()
 	if shift != 0.0:
-		# One level of psychosis for the player (ac608fd, 9730ca5): the phantoms,
+		# One level of psychosis for the player: the phantoms,
 		# the screen's glitches, the scale, its colour and the scrap's multipliers.
 		add.call(GLITCH_MID, Tuning.Op.ADD, shift)
 		add.call(GLITCH_HIGH, Tuning.Op.ADD, shift)
@@ -643,7 +627,7 @@ static func apply() -> void:
 	var charges := MetaStore.steps(&"dash_charge")
 	if charges > 0:
 		add.call(DASH_CHARGES, Tuning.Op.ADD, tuned(&"meta/dash_charge/charges") * charges)
-	# §8м-effects (task 18).
+	# §8м-effects.
 	var armor := _summed(&"armor", &"meta/armor/points_%d")
 	if armor > 0.0:
 		add.call(ARMOR, Tuning.Op.ADD, armor)
@@ -655,18 +639,17 @@ static func apply() -> void:
 		add.call(RECOVERY, Tuning.Op.MUL, 1.0 / tempo)
 	var pneumo := MetaStore.steps(&"pneumo")
 	if pneumo > 0:
-		# Task 65 (§8ящ): the loop's strong strike, the solo blow - its pause
-		# 1 -> 0.85 -> 0.7 s, its damage +10 % a step; the push as it was. The
-		# strike outside the loop (the old presets) as it was.
+		# §8ящ: the loop's strong strike, the solo blow - its pause and damage by
+		# the step; the push and the strike outside the loop untouched.
 		add.call(SOLO_PAUSE, Tuning.Op.ADD, -tuned(&"meta/pneumo/pause") * pneumo)
 		add.call(SOLO_DAMAGE, Tuning.Op.MUL, 1.0 + tuned(&"meta/pneumo/damage") * pneumo)
 	if MetaStore.steps(&"series") > 0:
-		# The third punch of a series only (f8c3991); the strike out of a dash keeps fists/arc_deg.
+		# The third punch of a series only; the strike out of a dash keeps fists/arc_deg.
 		add.call(FINISHER_ARC, Tuning.Op.SET, tuned(&"meta/series/arc"))
 	_apply_styles(add)
 
 
-## §8л.15 (task 44.6): «Прицел», «Калибровка», «Прицельная планка» added to the
+## §8л.15: «Прицел», «Калибровка», «Прицельная планка» added to the
 ## cards' knobs (`add`: apply's), as «Кулаки» to «Карепин»'s.
 static func _apply_styles(add: Callable) -> void:
 	var aim := _summed(&"aim", &"meta/aim/chance_%d")
@@ -709,7 +692,7 @@ static func _summed(id: StringName, pattern: String) -> float:
 
 
 ## «Взвод» (§8л.1): seconds off the drum's base recharge, outside the floor of
-## «Циатим-46» as «Кулаки» are outside the cap of «Карепин» (9730ca5): that floor
+## «Циатим-46» as «Кулаки» are outside the cap of «Карепин»: that floor
 ## stays 2/3 of the base, the base with «Взвод» (Upgrades.drum_factor). Never so
 ## far that the recharge is gone.
 static func drum_cut() -> float:
@@ -731,7 +714,7 @@ static func _static_init() -> void:
 
 
 ## «Сервопривод» (§8м): the fists' tempo now - 1 + `meta/servo/speed` a step
-## (the steps add: 1.18 on three, 7d3e70d).
+## (the steps add, not multiply).
 static func servo_tempo() -> float:
 	return 1.0 + maxf(tuned(&"meta/servo/speed"), 0.0) * steps_acting(&"servo")
 
@@ -744,13 +727,13 @@ static func fists_factors() -> Dictionary:
 	return {"damage": damage, "tempo": tempo, "product": damage * tempo}
 
 
-## Task 80: the extra lives a run starts with - «Вторая попытка»'s (0 none bought, the meta off).
+## The extra lives a run starts with - «Вторая попытка»'s (0 none bought, the meta off).
 static func lives() -> int:
 	return maxi(roundi(tuned(&"meta/second_wind/lives") * steps_acting(&"second_wind")), 0)
 
 
-## Task 80: the share of the most health a revive stands up with at «Живучесть»'s
-## step `step` (0: none - revive/hp_share, 25 %).
+## The share of the most health a revive stands up with at «Живучесть»'s
+## step `step` (0: none - revive/hp_share).
 static func revive_share(step: int) -> float:
 	if step <= 0:
 		return clampf(Tuning.f(REVIVE_SHARE, REVIVE_SHARE_DEFAULT), 0.0, 1.0)

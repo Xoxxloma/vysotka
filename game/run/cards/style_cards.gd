@@ -1,26 +1,16 @@
-## Rules §8яс.10-15 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; the lead's): the cards of step 2 - each style's new
-## upgrades, the neutral ones, the crossings and each style's rung - one table a
-## owner (heavy.gd dev1, agile.gd dev2, shooter.gd dev3, neutral.gd dev1,
-## crossings.gd dev2), this the one place that reads them all. A table:
-##   ROWS: Array[Dictionary] - {id, title, style (Styles.HEAVY... or &"" neutral),
-##     text (the matrix's line - the card's till line() writes one; the catalog's
-##     line, word for word, once the critic's patch brings it)}; a crossing's `pair`
-##     [style, style]; a rung's `rung` true (never offered: task 67 - it comes on the
-##     stairs after the run's first boss, RewardsPart.grant_stairs_rung). Task 67: the
-##     «Раз» gone - a card's levels 1-3 (run/card_levels.gd), a rung's and a crossing's none.
-##   TUNING: its knobs at upgrade/power 1 (the matrix's number ÷ 1.5 by its kind of
-##     gain - POWERED: Upgrades.Gain; the card says the game's number, powered()), a
-##     level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled). Whole things (charges,
-##     blows) never grow with the power (WHOLE, or no knob at all).
-##   line(id) -> String: the card's line by the knobs ("" for the row's text).
-##   apply(taken, add): the modifiers of its cards taken (add.call(key, op, value),
-##     Upgrades.SOURCE): a card acts by its knobs - the systems read them, 0 off.
-##   on_take(run, id): what a card does to the run as it is taken (most: nothing).
-## Not offered at step 1 (upgrade/styles_step 1): none of them is in a pool there.
+## The cards of step 2 (rules §8яс.10-15): each style's new upgrades, the neutral ones, the crossings and
+## each style's rung - one table a file (heavy, agile, shooter, neutral, crossings, psych); this is the one
+## place that reads them all. Not offered at step 1 (upgrade/styles_step 1).
 class_name StyleCards
 extends RefCounted
 
+# A table: ROWS - {id, title, style (Styles.HEAVY... or &"" neutral), text (the catalog's line till
+#   line() writes one)}, a crossing's `pair` [style, style], a rung's `rung` true; TUNING - its knobs at
+#   upgrade/power 1 (POWERED: Upgrades.Gain; the card says the game's number, powered()), a level's
+#   `<knob>_l2`, `<knob>_l3` (Upgrades.leveled; levels 1-3 in run/card_levels.gd, a rung and a crossing
+#   none); whole things (charges, blows) never grow with the power. line(id) -> String ("" for the row's
+#   text); apply(taken, add): the modifiers of its cards taken (Upgrades.SOURCE), the systems read the
+#   knobs, 0 off; on_take(run, id): what a card does to the run as it is taken.
 const HEAVY := preload("res://run/cards/heavy.gd")
 const AGILE := preload("res://run/cards/agile.gd")
 const SHOOTER := preload("res://run/cards/shooter.gd")

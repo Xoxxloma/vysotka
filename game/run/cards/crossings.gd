@@ -1,10 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the crossings' cards - dev2 (game-developer2)'s.
-## The contract: StyleCards. A row's text the catalog's line in the game, word for
-## word, till line() builds it from the knobs.
-## A crossing comes into a choice of upgrades when the hero holds two cards of
-## each of its pair (Styles.open_crossings), once on a place of its own; it counts
-## to no style; the power never grows it (the catalog).
+## The crossings' cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## A crossing comes into a choice of upgrades when the hero holds two cards of each of its pair
+## (Styles.open_crossings), once, on a place of its own; it counts to no style, the power never grows it.
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
@@ -20,7 +16,7 @@ const ROWS: Array[Dictionary] = [
 		"text": "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м."},
 	{"id": &"breach", "title": "Пробой", "style": &"", "pair": [&"heavy", &"shooter"],
 		"text": "Кулак ломает броню и щит, как выстрел. 2 с после выстрела."},
-	# Rules §8яу.20 (task 50): the fourth style's six (the author's names; PsychEffects acts).
+	# Rules §8яу.20: the fourth style's six (PsychEffects acts).
 	{"id": &"berserk", "title": "Инерция", "style": &"", "pair": [&"heavy", &"psych"],
 		"text": "Удар по герою не сбивает замах сильного удара. При психозе от 60."},
 	{"id": &"straitjacket", "title": "Центрифуга", "style": &"", "pair": [&"heavy", &"psych"],
@@ -43,8 +39,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/spark": 0.4,
 	## «Тремор» (§8яу.20): the crit chance a unit over the floor (+1 % for 4).
 	&"upgrade/tremor": 0.0025,
-	## «Больше хрома» (task 53: «Эксцентрик» renamed, the author's word): the
-	## overclocked chambers' weight in the belt's draw × this.
+	## «Больше хрома»: the overclocked chambers' weight in the belt's draw × this.
 	&"upgrade/double_count": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {}
@@ -56,13 +51,13 @@ const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 ## The card's line by its knobs ("": the row's text - StyleCards.line).
 static func line(id: StringName) -> String:
 	if id == &"dash_ram":
-		# Task 66: the strong strike's push as it is (the loop's solo blow 17, Strike.push).
+		# The strong strike's push as it is (Strike.push).
 		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
 	if id == &"double_count" and WHEEL.is_on():
-		# Task 67: under the wheel its own deed - the click's.
+		# Under the wheel its own deed - the click's.
 		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % SHOOTER.times_word(Upgrades.tuned(&"upgrade/double_count"))
 	if id == &"buckshot":
-		# Task 67: the strong strike's blow as it is now (the loop's solo one, the fists' scale in it).
+		# The strong strike's blow as it is (the loop's solo one, the fists' scale in it).
 		return "Выстрел бьёт и всех в %s м вокруг: %d урона, отброс %d м/с. Если враг ближе %s м." % [
 			Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_radius")), roundi(STYLE_EFFECTS.buckshot_damage()),
 			roundi(Strike.push()), Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_near"))]
@@ -96,8 +91,8 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
 	if has.call(&"double_count"):
 		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
-		# Task 67: under the wheel (no roulette on F) - with the belt the wheel stands on an
-		# overclocked chamber this many times as long.
+		# Under the wheel (no roulette on F) the wheel stands on an overclocked chamber this many
+		# times as long with the belt.
 		if has.call(&"belt"):
 			add.call(&"drum/wheel_overclock_hold", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
 

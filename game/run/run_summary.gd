@@ -1,19 +1,6 @@
-## Task 36.1б (the author's tasks/36.md: «сводка после каждого забега в файл» - to
-## compare tries): a run's summary out of what its RunLog record holds (no record
-## of the fight of its own) - one short JSON a run in `user://runs/` and a line of
-## `runs.csv` there a run. The same numbers as the end screen (result.stats):
-## - the meta's preset (header.meta_preset: "0" / "50" / "100" / "свой") and the
-##   seed; the outcome, the tier it ended on, the seconds of each tier;
-## - each boss's room (the Trio, the Brigade, the roof): the health and the
-##   psychosis as he came in, the seconds of the fight, won or not;
-## - the death: where (tier, room, its type, the wave) and by what (the killer,
-##   its attack); the damage to the hero, the top three by who, each with its two
-##   worst attacks;
-## - the decrees of its rooms, the upgrades and augments taken, the chambers as
-##   the run ended.
-## Written by RunLog as a run ends (death, victory, quit, a restart); headless
-## (the tests, the bots) only with `directory` set.
-## No class_name (load it by its path).
+## A run's summary out of its RunLog record, to compare tries: one short JSON a run in `user://runs/`
+## and a line of `runs.csv`, the end screen's numbers. Written by RunLog as a run ends; headless
+## (the tests, the bots) only with `directory` set. No class_name (load it by its path).
 extends RefCounted
 
 const FOLDER := "user://runs"
@@ -30,7 +17,7 @@ const COLUMNS: Array[String] = [
 	"boss1_hp", "boss1_psychosis", "boss1_sec", "boss2_hp", "boss2_psychosis", "boss2_sec",
 	"boss3_hp", "boss3_psychosis", "boss3_sec", "death_where", "death_by", "damage_total", "damage_top",
 	"decrees", "upgrades", "augments", "chambers",
-	# Task 105.4: tier 4's time - last, so a runs.csv begun before it keeps its columns.
+	# Tier 4's time last: a runs.csv begun before it keeps its columns.
 	"tier4_sec",
 ]
 
@@ -45,7 +32,10 @@ static func folder() -> String:
 	return "" if DisplayServer.get_name() == "headless" else FOLDER
 
 
-## The summary of a RunLog record (RunLog.snapshot()).
+## The summary of a RunLog record (RunLog.snapshot()): the meta's preset and the seed; the outcome,
+## the tier it ended on, each tier's seconds; each boss's room (health and psychosis coming in, the
+## fight's seconds, won or not); the death (where, by what; the top three damage dealers with their
+## two worst attacks); the decrees, the upgrades and augments taken, the chambers at the end.
 static func of(record: Dictionary) -> Dictionary:
 	var header: Dictionary = record.get("header", {})
 	var result: Dictionary = record.get("result", {})
@@ -195,7 +185,7 @@ static func _bosses(rooms: Array) -> Array:
 
 
 ## The boss of `tier`'s room by its template (TierDef.boss): the Trio, the Brigade, tier 3's Kadrovik or
-## its studio stub, tier 4's stub (105.4: «Генеральная репетиция» till 84.3).
+## its studio stub, tier 4's stub.
 static func _boss_name(tier: int, template: String) -> String:
 	var boss := Tiers.def(tier).boss
 	return "t3stub" if boss == TierDef.KADROVIK and template == "studio" else String(boss)

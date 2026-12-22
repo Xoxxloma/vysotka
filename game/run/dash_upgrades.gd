@@ -1,31 +1,6 @@
-## Rules §8яо.4-5 (task 34, the author's tasks/34.md: «плюс два улучшения забега
-## на рывок»): the run's two dash upgrades, each taken once (Upgrades CHRONOTRAIL,
-## HARD_LANDING: taken, their switch knobs chronotrail/on, hard_landing/on 1).
-## - «Хронослед»: behind every dash, along its whole way, a strip of distorted
-##   time for chronotrail/sec 3 s, chronotrail/width wide - the air over it
-##   ripples, its bands slide (chronotrail.gdshader, the poster's interference);
-##   every enemy standing in it takes chronotrail/dps a second (every TICK, the
-##   drum's strikes' way: ModuleEffects.strike). With «Шлейф» (§8м.4, MetaTrail)
-##   both lie on the way: that one slows, this one hurts.
-##   Task 67: from the card's level 2 those in it walk chronotrail/slow slower
-##   (Enemy.slow, MetaTrail.slows' enemies: no boss, no elite); level 3
-##   (chronotrail/shots 1) the enemies' shots flying through it too, as much
-##   (WorldTime.slow_here: a rivet, a knife, a bottle, the keys, a billet).
-## - «Жёсткая посадка»: where a dash ends a blow over hard_landing/radius 2.5 m -
-##   hard_landing/share of a fist's blow now (task 67: a third at level 1, a half
-##   from 2), a short push hard_landing/push (ModuleEffects.wave_at, as «Кинетик»'s);
-##   with «Кинетик» (its wave where the dash began) the dash strikes at both ends.
-##   Task 67: at level 3 the floor cracks - those in it stunned hard_landing/stun s.
-## The cards lay their numbers at their level (Upgrades.apply: SET on these knobs).
-## - «Туполинский разгон» (§8яс.11, task 44.5 - both steps; the critic's model):
-##   while he dashes every enemy within tupolin/reach of him takes tupolin/hit of a
-##   fist's blow once a dash (its knob the power's number, Upgrades.apply's: 0 off;
-##   no crit - an added blow), no push; a fist's blow (KIND_MELEE, Guards.FIST_TAGS:
-##   armour and a shield take it as a punch - the lead, no breach for free).
-## The lead after 145fc2fb: upgrade/power on them too, their knobs the numbers at
-## its default (§8ян.7: 1.5) - the dps and the share × power / 1.5 (trail_dps(),
-## landing_share()): §8яо's at the default, ×2/3 at power 1, more as it goes up.
-## Stage.add_drum lays it beside the drum's effects; game time only.
+## Rules §8яо.4-5, §8яс.11: the run's dash upgrades «Хронослед», «Жёсткая посадка» and «Туполинский
+## разгон», each taken once; Upgrades.apply lays their numbers by level, scaled by upgrade/power over
+## its default (§8ян.7). Stage.add_drum lays it beside the drum's effects; game time only.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
@@ -34,7 +9,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/dps": 10.0,
 	&"chronotrail/width": 1.4,
 	&"chronotrail/slow": 0.0,
-	## Task 67: 1 - the enemies' shots in a strip slowed by chronotrail/slow too (level 3).
+	## 1 - the enemies' shots in a strip slowed by chronotrail/slow too (level 3).
 	&"chronotrail/shots": 0.0,
 	&"hard_landing/on": 0.0,
 	&"hard_landing/radius": 2.5,
@@ -57,7 +32,7 @@ const MIN_LENGTH := 0.3
 const TICK := 0.25
 ## The share of its life it shows whole, then fades.
 const HOLD_SHARE := 0.6
-## Task 67: the enemies' shots a strip slows (Rivet's - the knives too -, FireBottle's,
+## The enemies' shots a strip slows (Rivet's - the knives too -, FireBottle's,
 ## BossKeysThrow's, BrigadeBillet's groups), by a physics tick: they cross it fast.
 const SHOT_GROUPS: Array[StringName] = [&"rivets", &"fire_bottles", &"boss_keys_thrown", &"brigade_billets"]
 ## A shot's slow lasts this past its last tick in a strip.
@@ -165,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	_ram_through()
 
 
-## Task 70.4: the landing's look drawn once, clear, while the card is taken (engineering §7).
+## The landing's look drawn once while the card is taken: no shader compiles mid-fight (engineering §11.1).
 func _warm() -> void:
 	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
 		DASH_BLAST.warm(_effects, _player.global_position)
@@ -190,6 +165,9 @@ func strips() -> Array[Strip]:
 
 
 ## The strips on by `delta` seconds of the game; who stands in one hurt each TICK.
+## «Хронослед»: a strip of distorted time behind every dash for chronotrail/sec, chronotrail/width
+## wide (chronotrail.gdshader); from level 2 those in it walk chronotrail/slow slower (Enemy.slow,
+## no boss, no elite). With «Шлейф» (§8м.4, MetaTrail) both lie on the way: that one slows, this hurts.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -233,7 +211,7 @@ func _hurt_standing() -> void:
 				break
 
 
-## Task 67 (level 3): the enemies' shots inside a strip now run chronotrail/slow slower.
+## Level 3: the enemies' shots inside a strip run chronotrail/slow slower.
 func _slow_shots() -> void:
 	var slow := clampf(tuned(&"chronotrail/slow"), 0.0, 1.0)
 	if tuned(&"chronotrail/shots") < 0.5 or slow <= 0.0 or not is_inside_tree():
@@ -274,12 +252,12 @@ func _on_dash_ended() -> void:
 		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 		var radius := tuned(&"hard_landing/radius")
 		_effects.wave_at(at, radius, landing_damage(), tuned(&"hard_landing/push"), LANDING_TAG)
-		# Task 70.4: a blow into the floor - its cracks the more at level 3, which stuns.
+		# A blow into the floor - its cracks the more at level 3, which stuns.
 		DASH_BLAST.landing(_effects, at, radius, tuned(&"hard_landing/stun") > 0.0)
 		_crack(at)
 
 
-## Task 67: «Жёсткая посадка» at level 3 - those within its radius of `at` stunned.
+## «Жёсткая посадка» at level 3: those within its radius of `at` stunned.
 func _crack(at: Vector3) -> void:
 	var seconds := tuned(&"hard_landing/stun")
 	if seconds <= 0.0:
@@ -293,7 +271,9 @@ func _crack(at: Vector3) -> void:
 			enemy.stun(seconds)
 
 
-## «Жёсткая посадка»'s blow: its share of a fist's blow now (its damage × its scale).
+## «Жёсткая посадка»'s blow: its share of a fist's blow now (its damage × its scale). Where a
+## dash ends, within hard_landing/radius, with a short hard_landing/push (as «Кинетик»'s wave:
+## with «Кинетик» the dash strikes at both ends).
 static func landing_damage() -> float:
 	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
 	return landing_share() * fist
@@ -313,7 +293,9 @@ static func landing_share() -> float:
 	return maxf(tuned(&"hard_landing/share"), 0.0) * power_share()
 
 
-## «Туполин»: while he dashes, those within reach of him not yet struck in it - its share of a fist.
+## «Туполинский разгон» (§8яс.11): while he dashes, those within tupolin/reach of him not yet
+## struck in this dash take tupolin/hit of a fist's blow - no crit, no push; a fist's blow
+## (KIND_MELEE, Guards.FIST_TAGS): armour and a shield take it as a punch, no free breach.
 func _ram_through() -> void:
 	var share := tuned(&"tupolin/hit")
 	if share <= 0.0 or not is_instance_valid(_player) or not is_instance_valid(_effects):

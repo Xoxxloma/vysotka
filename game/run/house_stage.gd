@@ -1,26 +1,6 @@
-## Task 78.2-78.3 (docs/tasks/78_difficulty_length.md; the critic's 78, point 5 - the
-## counterweight 67.5 of task 67, «дом помнит больше, чем игрок открыл», never made
-## till now; the author: «это точно надо так делать», the trouble is «и в количестве
-## врагов в том числе»): the house grows with the stage of the wins (§8яю; task 80.4,
-## the author: «дом не должен крепнуть только из за забегов» - CardLevels.house_stage():
-## 0-4, the Trio, the Brigade, the Kadrovik, tier 4's boss won; the 10th / 15th / 20th
-## run opens the cards' levels, not this; the run's as fixed at the shelter's door, a
-## run of one style 2, `meta/unlock_stage` over it). At stage s -
-## - every enemy's and every boss's health ×(1 + `stage/hp_step` × s) (the roles'
-##   <role>/hp of Tiers.enemy_keys and BOSS_HP);
-## - the waves of a fighting room: `wave/count_scale` + `stage/count_step` × s - the
-##   cut below 1 as ever (WaveThinning), above 1 more in the creeps' places (the
-##   director's _tier_waves reads count_scale(), TierPlan.waves_of's density; not
-##   a modifier on the knob: the waves made in code scale their entries by it);
-## - the next wave sooner, more of them on the floor at once:
-##   `tier/wave_next_share` − `stage/overlap_step` × s (the horde's half as it is).
-## Stage 0 is the game as it was. The run's first fighting room is the
-## introduction (the author: «хотя бы одна ознакомительная комната должна быть ( но
-## не прямо 2-3 врага)»): tier 1's fighting room k of its first `stage/ramp_rooms`
-## takes (k − 1) / ramp_rooms of the growth - the first none, the room as it was -
-## the rooms after all of it: no jump at the soft start's end nor at a tier's door.
-## Tuning modifiers of SOURCE, laid anew as each room begins (enter(), the director's).
-## Not a class (tools/code_rules_classes.txt): the director's HOUSE_STAGE.
+## Rules §8яю: the house grows with the stage of the wins (CardLevels.house_stage(), 0-4) - the
+## enemies' health, the waves' count and their overlap; Tuning modifiers of SOURCE laid anew as
+## each room begins (enter()). Not a class: the director's HOUSE_STAGE.
 extends RefCounted
 
 const SOURCE := &"house:stage"
@@ -45,13 +25,14 @@ static func register() -> void:
 		tuned(key)
 
 
-## The stage of the wins the house remembers now (0-4; task 80.4: the wins' alone).
+## The stage of the wins the house remembers now (0-4; the wins alone, not the runs).
 static func stage() -> int:
 	return maxi(Upgrades.LEVELS.house_stage(), 0)
 
 
 ## The share of the growth fighting room `ordinal` (from 1; 0 a rest, a boss, the
-## stairs) of tier `level` takes: tier 1's first `stage/ramp_rooms` (k − 1) / that, the rest 1.
+## stairs) of tier `level` takes: tier 1's first `stage/ramp_rooms` (k − 1) / that, the rest 1 -
+## the first room an introduction, no jump at the soft start's end nor at a tier's door.
 static func share(level: int, ordinal: int) -> float:
 	var rooms := roundi(tuned(&"stage/ramp_rooms"))
 	if level != 1 or ordinal <= 0 or rooms <= 0 or ordinal > rooms:
@@ -90,8 +71,11 @@ static func hp_keys() -> Array[StringName]:
 	return out
 
 
-## A room begins (the director's _start_room): the growth of fighting room
-## `ordinal` of tier `level` at the stage now - its modifiers laid anew.
+## A room begins (the director's _start_room): the growth of fighting room `ordinal` of tier
+## `level` at the stage now - its modifiers laid anew. At stage s: every enemy's and boss's health
+## ×(1 + `stage/hp_step` × s); `wave/count_scale` + `stage/count_step` × s (below 1 the cut,
+## WaveThinning; above 1 more in the creeps' places - not a modifier on that knob: the waves made
+## in code scale by count_scale()); the next wave sooner: `tier/wave_next_share` − `stage/overlap_step` × s.
 static func enter(level: int, ordinal: int) -> void:
 	clear()
 	var at := stage()

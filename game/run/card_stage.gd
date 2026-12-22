@@ -1,14 +1,6 @@
 ## Rules §8яь.5, §8яю.2: the opening's stage 0-4 - how high the cards and the drum's modules
-## may grow (stage()) and how strong the house is (house_stage()), from the save's wins and runs.
-## A model under the drum: its modules' ceiling reads it here (module_cap). No class_name: preload.
-##
-## The cards' stage (§8яь.5), the higher of the wins and the runs:
-##   0: the first run; 1: a win over the Trio; 2: over the Brigade, or the run `meta/unlock_runs_2`;
-##   3: over tier 3's boss, or the run `meta/unlock_runs_3`; 4: over tier 4's, or `meta/unlock_runs_4`.
-## The house's (§8яю.2): the wins alone (wins_stage()). Both are fixed at the shelter's door
-## (begin_run: RunState.unlock_stage, house_stage); a run of one style takes STYLE_RUN_STAGE
-## (§8яс.24). `meta/unlock_stage` (F1): -1 the save's, 0-4 that stage over both.
-## The counters live in user://meta.cfg ([meta], §8л.7: MetaStore.count).
+## may grow (stage()) and how strong the house is (house_stage()), from the save's wins and runs
+## (user://meta.cfg [meta], §8л.7). A model under the drum (module_cap). No class_name: preload.
 extends RefCounted
 
 const STAGE_TOP := 4
@@ -46,8 +38,10 @@ static func register_stage() -> void:
 		_stage_knob(key)
 
 
-## The cards' stage now: `meta/unlock_stage` when set (0-4), else the run's fixed at its
-## door, else the save's.
+## The cards' stage now: `meta/unlock_stage` when set (0-4), else the run's fixed at its door
+## (begin_run; a run of one style takes STYLE_RUN_STAGE, §8яс.24), else the save's. §8яь.5:
+## 0 the first run; 1 a win over the Trio; 2 over the Brigade or `meta/unlock_runs_2` runs;
+## 3 over tier 3's boss or `meta/unlock_runs_3`; 4 over tier 4's or `meta/unlock_runs_4`.
 static func stage() -> int:
 	var forced := roundi(_stage_knob(STAGE_KEY))
 	if forced >= 0:
@@ -70,7 +64,7 @@ static func house_stage() -> int:
 	return wins_stage()
 
 
-## R-106 (§8яь.5): a save of before the counters - no `runs`, no wins - counts the bosses
+## (§8яь.5): a save of before the counters - no `runs`, no wins - counts the bosses
 ## below the tier it reached as won: tier 2 the Trio (wins_t1 1), tier 3 the Brigade too
 ## (wins_t2 1). Written once (then the keys are there); the runs from 0. True when it wrote.
 static func carry_old_save() -> bool:

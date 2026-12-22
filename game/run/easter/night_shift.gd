@@ -1,24 +1,6 @@
-## Task 83.4 (rules §8яяа.7): the Night shift - tier 3's easter, a nod to «Hotline
-## Miami»: an office at night seen straight down, in big pixels, lit by neon strips
-## alone (its look - night_look.gd; its place - rooms/night_room.gd).
-## The author: «про ночную смену ок - 3 смерти и выход». Here the rules:
-##   - one blow kills both ways: any hit on an enemy of the room kills it (its health
-##     ONE_HIT_HP); any hit of an enemy on the hero that lands is the try's death -
-##     past his armour, «Защита», the casing and «Заслон» (his pre_hit is the room's
-##     while it lasts); the dash's i-frames keep him as ever, the drum works;
-##   - `night/count_min` 8 - `night/count_max` 12 enemies of tier 3 by the seed: the
-##     clerks of «Отдел» by threes, two or three typists, one or two couriers, each on
-##     its place (night_room.gd), asleep: no target till the hero comes within
-##     `night/notice` m in its sight, or one falls within `night/alarm` m of it;
-##   - `night/tries` 3: a death restarts the room at once - the same enemies on their
-##     places, the hero at the way in with his health of the way in, the counter
-##     on the screen one up; the third ends it - the exit room, no reward
-##     (run/director/easter.gd); all of them down - the win: the exit room with the
-##     reward after `night/win_beat` s.
-## The easter part's room script (EasterRooms.ROOMS "room"): begin(part), stop(),
-## caught(hit), back_key. Its enemies the director's waves count (adopt: the drum, the
-## run's log), the room's fight its own: no wave of the director's, no clear of its.
-## No class_name: preload("res://run/easter/night_shift.gd").
+## The Night shift (rules §8яяа.7), tier 3's easter, a nod to «Hotline Miami»: one blow kills both ways (past
+## the armour, «Защита», the casing, «Заслон»; the dash's i-frames keep him), sleeping enemies of tier 3 by the
+## seed, `night/tries` tries; all down - the win. The easter part's room script (look: night_look.gd).
 extends Node3D
 
 const ROOM := preload("res://rooms/night_room.gd")

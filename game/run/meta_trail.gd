@@ -1,16 +1,6 @@
-## «Шлейф» (rules §8м.4, task 18, the engineer's lasting purchase): every dash
-## lays a strip of interference along its way on the floor - teal, the hero's
-## own trace (§8г.15), as «Стриж»'s lane - `meta/trail/width` wide; it lives
-## `meta/trail/life` from the dash's end and fades. An enemy touching a live
-## strip walks `meta/trail/slow` as fast for `meta/trail/sec` (Enemy.slow, the
-## slow of «Конспект»); a touch does not renew it, and for `meta/trail/immune`
-## after it ends no strip takes him again; the boss and the elites never (the
-## critic's review, f8c3991). Each charge of the dash its own strip; the blow
-## out of a dash is as it was.
-##
-## The knobs are MetaPerks' (F1 «Мета»); the purchase acts while
-## MetaPerks.steps_acting(&"trail") > 0 - checked as each dash begins.
-## RunDirector keeps one in a run (setup); game time only, it stands in a pause.
+## «Шлейф» (rules §8м.4, the engineer's lasting purchase): every dash lays a teal strip of
+## interference (the hero's own trace, §8г.15), `meta/trail/width` wide, that slows the enemies
+## touching it - while MetaPerks.steps_acting(&"trail") > 0. RunDirector's; game time only.
 class_name MetaTrail
 extends Node3D
 
@@ -149,8 +139,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## The hero whose dashes lay the strips.
-func setup(player: Node3D) -> void:
-	_player = player as Hero
+func setup(player: Hero) -> void:
+	_player = player
 
 
 ## A run or a room begins: no strips, no one immune.
@@ -185,7 +175,10 @@ func free_in(enemy: Node) -> float:
 	return maxf(_free_at.get(enemy.get_instance_id(), -INF) - _clock, 0.0)
 
 
-## Moves the strips on by `delta` seconds of the game and slows who touches them.
+## Moves the strips on by `delta` seconds of the game and slows who touches them. A strip lives
+## `meta/trail/life` from the dash's end and fades; an enemy touching it walks `meta/trail/slow`
+## as fast for `meta/trail/sec` (Enemy.slow); a touch does not renew it, and for
+## `meta/trail/immune` after it ends no strip takes him again. Each dash charge its own strip.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return

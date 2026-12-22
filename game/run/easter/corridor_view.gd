@@ -1,13 +1,6 @@
-## Task 83.3 (rules §8яяа.3): the Corridor seen from the side - a nod to «Олдбой»'s
-## corridor: the camera south of the corridor, nearly level (`corridor/cam_pitch`), far
-## and narrow (`corridor/cam_distance`, `corridor/cam_fov`: all but orthogonal), on the
-## hero's x (`corridor/cam_height` over his line), never past the corridor's ends.
-## Over the north wall's top the wall goes on up into the dark, under the floor's near
-## edge its cut goes down: no void in the frame.
-## It moves the game's camera after its rig each frame (process_priority): the rig's
-## shake stays (its h/v offsets), its place and lens are this one's while it lives; the
-## rig has them back the frame after. Headless (no camera) it does nothing.
-## No class_name: preload("res://run/easter/corridor_view.gd").
+## The Corridor seen from the side (rules §8яяа.3): the camera south of the corridor, nearly level, far and
+## narrow, on the hero's x, never past the ends; the wall goes on up and the floor's cut down - no void in the
+## frame. It moves the game's camera after its rig each frame (the rig's shake stays); headless it does nothing.
 extends Node3D
 
 ## After CameraRig (priority 0) in the frame.

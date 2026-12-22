@@ -1,12 +1,6 @@
-## Rules §8ц with the critic's §8ц.7 (task 21, idea 8; the author's task 9): the
-## house remembers. Between runs the Housekeeper learns the hero's habits and
-## answers in the next run - 1-3 changes, each seen (the summary at the
-## shelter's door, room 1's board). The save keeps counters and flags only, in
-## meta.cfg's section "house": the last `house/window` runs' counters (the
-## paths chosen at the forks by tier, the shots of the modules chosen - never
-## the starting «Импульс») and the last fights' flags (the Trio's head she fell
-## under, the Brigade's formation that hurt most). As a node (the director's)
-## it counts the run in progress and keeps it when the run ends.
+## Rules §8ц: the house remembers - between runs the Housekeeper learns the hero's habits (fork
+## paths, the modules' shots, the bosses' fights) and answers in the next run, 1-3 changes, each
+## seen. The save keeps counters and flags only (meta.cfg "house"); as a node it counts the run.
 class_name HouseMemory
 extends Node
 
@@ -19,14 +13,14 @@ const PATH := &"path"
 const GUARD := &"guard"
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
-## §8ц.8 (the critic): one boss's answer a run - the boss the last run reached
+## §8ц.8: one boss's answer a run - the boss the last run reached
 ## (TRIO or BRIGADE, its record's "boss"), last in the order.
 const BOSS := &"boss"
 ## The order answers are taken in past house/max_answers.
 const ORDER: Array[StringName] = [PATH, GUARD, PATH, BOSS]
-## The answers carried out so far (the slices of idea 8: A paths, B guards, C bosses).
+## The answer kinds the game carries out.
 const READY: Array[StringName] = [PATH, GUARD, BOSS]
-## The starting module (never counted, task 9).
+## The starting module (never counted).
 const IMPULSE := &"wave"
 ## §8ц.3: the modules a guard answers.
 const GUARDED: Array[StringName] = [&"stun", &"chain", &"arson", &"lunge", &"heartburst", &"casing"]
@@ -199,7 +193,7 @@ static func closed_sign(path: StringName, tier: int) -> String:
 
 
 ## The keys' tail of `path` on `tier` (TierDef.house_paths): tier 1's its own name, tiers 2-3 and the roof
-## tier 2's (T2_<record path>), tier 4's T4_<its name> (105.16: «Театр», «Парадные», «Изнанка»).
+## tier 2's (T2_<record path>), tier 4's T4_<its name> («Театр», «Парадные», «Изнанка»).
 static func _path_tail(path: StringName, tier: int) -> String:
 	var tails := Tiers.def(tier).house_paths
 	return tails[path] if tails.has(path) else String(path).to_upper()

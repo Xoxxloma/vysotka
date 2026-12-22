@@ -1,11 +1,6 @@
-## The rewards of the tier (rules §8а.9, task 6): not in every room, simple, no
-## price. After a skirmish scrap or nothing, as often; on the flats a choice
-## after a skirmish too; after a fight and the horde a choice of two (of three
-## on the stairs); an elite room gives its module only; a rest heals.
-## In a choice: never scrap (it is only a skirmish's pay), -psychosis only from
-## REWARD psychosis_from on, and nothing past the caps of the run (the drum's
-## recharge not under drum_floor(), the fists not over punch_cap(): 4 s and +30 %
-## at upgrade/power 1). Two things of a choice are always different.
+## The rewards of the tier (rules §8а.9): not in every room, simple, no price - after a skirmish
+## scrap or nothing, after a fight and the horde a choice of two (three on the stairs), an elite
+## room its module, a rest heals; a choice never past the run's caps, its two things different.
 class_name TierRewards
 extends RefCounted
 
@@ -28,15 +23,14 @@ const TITLES: Dictionary[StringName, StringName] = {
 	DRUM: &"REWARD_DRUM",
 }
 const TUNING: Dictionary[StringName, float] = {
-	## Rules §8б (task 8): 1 - the upgrades, the augmentations, the scrap of every
-	## fighting room and the paths of §8б; 0 - the rewards, the modules and the
-	## path hints of §8а as they were. §8б works only with the drum presets 3, 4А
-	## and 7 «Петля» (rewards_on, §8в); with the others it is 0 whatever the knob.
+	## Rules §8б: 1 - the upgrades, the augmentations, the scrap of every fighting room and
+	## the paths of §8б; 0 - the rewards, the modules and the path hints of §8а. §8б works
+	## only with the drum presets 3, 4А and 7 «Петля» (rewards_on, §8в); else 0 whatever the knob.
 	&"run/rewards": 1.0,
 	&"reward/heal": 30.0,
 	&"reward/scrap": 10.0,
 	&"reward/max_hp": 15.0,
-	## Shares: +10 % to the fists, -10 % to the drum's recharge.
+	## Shares: to the fists, off the drum's recharge.
 	&"reward/punch": 0.1,
 	&"reward/psychosis": 20.0,
 	&"reward/drum_cooldown": 0.1,
@@ -66,7 +60,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"reward/scrap_fight": 10.0,
 	&"reward/scrap_horde": 15.0,
 	&"reward/scrap_elite": 20.0,
-	## §8б.17 (task 44.4): each phase of the Trio or the Brigade crossed and its fall.
+	## §8б.17: each phase of the Trio or the Brigade crossed and its fall.
 	&"reward/scrap_boss_phase": 25.0,
 }
 ## Rules §8б.17: the knob of the scrap of each fighting type.
@@ -99,7 +93,8 @@ static func scrap_for(type: StringName) -> int:
 	return maxi(roundi(tuned(SCRAP_KEYS[type])), 0) if SCRAP_KEYS.has(type) else 0
 
 
-## How many things a choice after a room of `type` on `path` has: 0 for none.
+## How many things a choice after a room of `type` on `path` has: 0 for none (on the flats
+## a skirmish's too).
 static func choice_size(type: StringName, path: StringName) -> int:
 	match type:
 		Tiers.FIGHT, Tiers.HORDE:
@@ -117,6 +112,7 @@ static func skirmish_pays(rng: RandomNumberGenerator) -> bool:
 ## What a choice may offer now: CHOICES less -psychosis under its threshold and
 ## what is at its cap. `psychosis`: the hero's now; `punch`, `drum_cut`: the
 ## run's bonuses so far (shares); `drum_cooldown`: the drum's recharge before them, s.
+## Never scrap: it is only a skirmish's pay.
 static func candidates(psychosis: float, punch: float, drum_cut: float, drum_cooldown: float) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for kind in CHOICES:
@@ -168,11 +164,9 @@ static func drum_cut_after(drum_cut: float, value: float, drum_cooldown: float) 
 	return clampf(drum_cut + value, 0.0, maxf(floor_cut, 0.0))
 
 
-## Rules §8ян.7 (the author, 10 Dec: «поднять потолок урона вместе с силой» - «да»,
-## «потолки всем перкам тоже поднять да»): the caps of §8б.15 grow with
-## upgrade/power - the fists' share reward/punch_max × the power (+45 % at 1.5),
-## the drum's floor reward/drum_cooldown_min ÷ it (2.67 s at 1.5); at power 1 the
-## knobs (the catalog's). One measure for all who meet them: «Карепин», «Циатим-46»,
+## Rules §8ян.7: the caps of §8б.15 grow with upgrade/power - the fists' share
+## reward/punch_max × the power, the drum's floor reward/drum_cooldown_min ÷ it; at power 1
+## the knobs (the catalog's). One measure for all who meet them: «Карепин», «Циатим-46»,
 ## «Рекуператор», the tier's rewards, «Наладчик в отгуле» (§8ш.6).
 ## Rules §8яс.10 (step 2, `upgrade/styles_step` 2): no caps - each card's «Раз» is
 ## its limit; the fists' cap none (INF), the drum's floor none (0).

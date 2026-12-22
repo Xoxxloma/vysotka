@@ -1,16 +1,6 @@
-## Rules §8яэ.5 (task 71, the author 17.12: «внеплановая проверка»): «Внеплановая
-## проверка», tier 3 only. Every blow an enemy lands on the hero (Events.player_hit
-## with an Enemy or one of the room's its source - never a hazard, a pit, a machine) counts; at
-## `decree/audit_hits` 3 an elite comes in through the room's ways
-## (WaveDirector.send_in, elite) - one a room: of the roles the room has brought
-## (its waves' rows) the first an elite may be (TierPlan's elites: never the
-## fused, a clerk or a copy), else a brute's place of the tier. The boards and the
-## HUD's mark say the count (DECREE_AUDIT_COUNT, tell_count), the boards the
-## arrival (DECREE_AUDIT_CAME, tell_event). Its record: hits, came.
-## R-108 (the lead, §8яэ.3): on tier 3 an elite is only the typist, the
-## Nomenklatura man, the shredder (§8ях.3, Roles.elites(OfficeForce.TIER)); the tier's heavy
-## is the Nomenklatura man (§8ях.6) where he fits (OfficeForce.open_floor: no
-## corridor, 10 x 8 m of floor, 70.1), else the typist.
+## «Внеплановая проверка» (rules §8яэ.5), tier 3 only: every blow an enemy lands on the hero (never a hazard,
+## a pit, a machine) counts; at `decree/audit_hits` one elite comes in through the room's ways, once a room.
+## On tier 3 an elite is only the typist, the Nomenklatura man (where he fits) or the shredder (§8яэ.3, §8ях.3).
 extends Decree
 
 const KNOBS := {
@@ -65,7 +55,7 @@ func auditor_role() -> StringName:
 	return heavy if scenes.has(heavy) else &""
 
 
-## R-108: tier 3's auditor - one of its elites, the Nomenklatura man where he fits.
+## §8яэ.3: tier 3's auditor - one of its elites, the Nomenklatura man where he fits.
 static func _tier3_elite(role: StringName, room: RoomLayout) -> bool:
 	return Roles.may_be_elite(role, OfficeForce.TIER) and (role != Roles.NOMENKLATURA or OfficeForce.open_floor(room))
 

@@ -1,10 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## author's answers 8842f021; docs/catalog.md): the agile's cards - dev2 (game-developer2)'s.
-## The contract: StyleCards. A row's text the catalog's line in the game, word for
-## word, till line() builds it from the knobs.
-## The rung ("rung": true): never offered, it comes on the stairs after the run's
-## first boss (task 67); the power never grows it (the catalog).
-## Task 67: the cards' levels 1-3 by their knobs `_l2`, `_l3` (the critic's table).
+## The agile style's step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## A row's text is the catalog's line in the game, word for word, till line() builds it from the knobs.
+## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
@@ -19,12 +15,11 @@ const ROWS: Array[Dictionary] = [
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
 ## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
-## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the sources add, task
-## 67 crit/chance_max the most of them all): 20 / 30 / 40 % in the game;
+## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the sources add up to
+## crit/chance_max): 20 / 30 / 40 % in the game;
 ## «Выпад»: the blows after a dash that crit for sure (1 / 2 / 2; StyleEffects:
 ## style/lunge_blows), style/lunge_every times this (1 / 1 / 0.75: 2 s, 1.5 s at 3);
-## «Уклон» (`dodge`; task 53: «Увёртка» renamed; task 81.3 remade - the drum's seconds of
-## 67.2 gone, design «Общие механики»): the first blows on a stunned or slowed enemy, each
+## «Уклон» (`dodge`, design «Общие механики»): the first blows on a stunned or slowed enemy, each
 ## stretch of it, crit for sure (1 / 2 / 3; Crit: crit/held_blows, outside crit/chance_max);
 ## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
@@ -71,7 +66,7 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		var every := Upgrades.leveled(&"upgrade/opening_every")
 		if not is_equal_approx(every, 1.0):
 			add.call(&"style/lunge_every", Tuning.Op.MUL, maxf(every, 0.0))
-	if int(taken.get(&"dodge", 0)) > 0:  # Task 81.3: its sure blows at its level.
+	if int(taken.get(&"dodge", 0)) > 0:
 		add.call(&"crit/held_blows", Tuning.Op.SET, Upgrades.leveled(&"upgrade/dodge_blows"))
 	if int(taken.get(&"second_wind", 0)) > 0:
 		add.call(&"crit/mult", Tuning.Op.SET, Upgrades.tuned(&"upgrade/second_wind"))

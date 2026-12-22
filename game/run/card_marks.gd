@@ -1,8 +1,6 @@
-## Rules §8яс: the style marks of the run's cards - each upgrade, augmentation and teacher's
-## perk of a style, docs/catalog.md's «Стили» word for word; the neutral ones none, a boss's
-## trophy none (§8яф.5); and the styles' step. A model under the drum: its choices read a
-## module's style and the step here, the run's Styles adds step 2's card tables (StyleCards).
-## A class_name for F1 (DebugHud.register_every_knob opens the classes' TUNING): the step's knob.
+## Rules §8яс: the style marks of the run's cards (docs/catalog.md's «Стили»; the neutral ones
+## and a boss's trophy none, §8яф.5) and the styles' step. A model under the drum: its choices
+## read a module's style and the step here. class_name for F1 (register_every_knob: TUNING).
 class_name CardMarks
 extends RefCounted
 
