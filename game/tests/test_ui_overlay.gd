@@ -94,6 +94,29 @@ func test_health_bar_and_dash_follow_the_player() -> bool:
 	return true
 
 
+## §8в.12: a burst of the screen's glitch shakes the HUD, and it stands where it stood after.
+func test_the_glitch_shakes_the_hud_and_lets_it_go() -> bool:
+	var player := PLAYER_SCENE.instantiate() as Player
+	add_node(player)
+	var holder := Node.new()
+	add_node(holder)
+	var rig := Stage.add_drum(holder, player)
+	var overlay := _overlay()
+	overlay.bind_drum(rig.drum)
+	await frames(2)
+	var rest := overlay.hud.position
+	var most := 0.0
+	rig.psychosis.burst(2)
+	for i in 8:
+		await frames(1)
+		most = maxf(most, (overlay.hud.position - rest).length())
+	check(most > 0.0, "§8в.12 the HUD shaken in the burst (%.1f px)" % most)
+	await seconds(0.6)
+	check(not rig.psychosis.is_bursting(), "control: the burst over")
+	check(overlay.hud.position.is_equal_approx(rest), "the HUD back where it stood")
+	return true
+
+
 func test_room_line_comes_from_the_director_and_the_waves() -> bool:
 	var overlay := _overlay()
 	var director := _director()

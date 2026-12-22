@@ -148,6 +148,9 @@ func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	await physics_frames(3)
 	var broken: Array[int] = [0]
 	_strike.broken_off.connect(func() -> void: broken[0] += 1)
+	var told: Array[StringName] = []
+	var tell := func(reason: StringName) -> void: told.append(reason)
+	Events.strike_broken.connect(tell)
 	check(_strike.try_strike(), "the strike starts")
 	await seconds(0.1)
 	_player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, creep, Vector3.BACK, 0.0))
@@ -163,8 +166,8 @@ func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	check_eq(broken[0], 1, "§8яд.5б a push of 8 m/s breaks it off")
 	check_eq(creep.health.hp, creep.health.max_hp, "no blow")
 	check_near(_strike.cooldown_left(), 0.0, "no pause for a broken one")
-	var caption := HeroCaption.of(_player)
-	check(caption != null and caption.said.has(Strings.of(Strike.BROKEN_TEXT)), "§8яд «СОРВАН» beside him")
+	# «СОРВАН» beside him: the scene wires it (test_a_broken_strike_says_so_beside_him).
+	check_eq(told, [Strike.BREAK_HIT] as Array[StringName], "§8яд the break told (Events.strike_broken): by a blow")
 	await seconds(0.5)
 	check(_strike.try_strike(), "a stun next")
 	await physics_frames(2)
@@ -183,6 +186,66 @@ func test_only_a_knocking_blow_breaks_the_windup_off() -> bool:
 	check_eq(broken[0], 2, "§8яд his dash no break")
 	check_eq(_strike.dash_cancels, 1, "it cancelled the windup")
 	check_eq(_strike.blows, blows + 1, "§8яд the press kept: the blow right after the dash")
+	Events.strike_broken.disconnect(tell)
+	_end()
+	return true
+
+
+## §8яд: broken off by a knocking blow - «СОРВАН» beside him (the hero with the drum as a
+## scene lays them, Stage.add_drum).
+func test_a_broken_strike_says_so_beside_him() -> bool:
+	_begin()
+	var holder := Node.new()
+	add_node(holder)
+	Stage.add_drum(holder, _player)
+	await physics_frames(3)
+	check(_strike.try_strike(), "control: the windup begins")
+	await seconds(0.1)
+	_player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, null, Vector3.BACK, 8.0))
+	await physics_frames(2)
+	check(not _strike.is_winding_up(), "control: broken off")
+	var caption := HeroCaption.of(_player)
+	check(caption != null and caption.said.has(Strings.of(&"STRIKE_BROKEN")), "§8яд «СОРВАН» beside him")
+	_end()
+	return true
+
+
+## §8яу.20 («Инерция»: the card sets `strike/berserk` 1): from psychosis `strike/berserk_from`
+## on no blow on the hero breaks the windup off - the blow lands; below it, or with no card,
+## a knocking blow (8 m/s) does. The drum's psychosis as Stage.add_drum lays the drum.
+func test_inertia_keeps_the_windup_from_its_psychosis() -> bool:
+	_begin()
+	var holder := Node.new()
+	add_node(holder)
+	var drum := Stage.add_drum(holder, _player).drum
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	drum.setup(rng)
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5), 1000.0)
+	await physics_frames(3)
+	var from := Tuning.f(&"strike/berserk_from", Strike.TUNING[&"strike/berserk_from"])
+	# [the card's switch, psychosis, the windup broken off]
+	var cases: Array = [[1.0, from, false], [1.0, from - 1.0, true], [0.0, from + 10.0, true]]
+	for row: Array in cases:
+		var card: float = row[0]
+		var total: float = row[1]
+		var breaks: bool = row[2]
+		Tuning.add_modifier(SOURCE, &"strike/berserk", Tuning.Op.SET, card)
+		drum.set_psychosis_total(total)
+		check_near(drum.psychosis_total(), total, "control: psychosis %.0f" % total, 0.01)
+		var broken := int(_strike.broken_by.get(Strike.BREAK_HIT, 0))
+		var blows := _strike.blows
+		check(_strike.try_strike(), "control: the windup begins")
+		await seconds(0.1)
+		_player.health.invulnerable = false
+		_player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, creep, Vector3.BACK, 8.0))
+		await seconds(0.3)
+		var what := "§8яу.20 the card %s, psychosis %.0f" % ["on" if card > 0.5 else "off", total]
+		check_eq(int(_strike.broken_by.get(Strike.BREAK_HIT, 0)) - broken, 1 if breaks else 0, what + (": broken off" if breaks else ": kept"))
+		check_eq(_strike.blows - blows, 0 if breaks else 1, what + (": no blow" if breaks else ": the blow lands"))
+		Tuning.remove_modifiers(SOURCE)
+		_player.health.reset()
+		await seconds(Strike.TUNING[&"strike/solo_cooldown"] + 0.2)
 	_end()
 	return true
 
