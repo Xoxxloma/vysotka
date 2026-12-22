@@ -6,7 +6,7 @@ extends Node
 const STREAM_HEAD_START := 40
 const STREAM_REROLL := 50
 const STREAM_SWAP := 60
-## The author's debug start (run/start_draws, run/start_augments): its cards', its modules'.
+## The debug start (run/start_draws, run/start_augments): its cards', its modules'.
 const STREAM_START_DRAWS := 7000
 const STREAM_START_AUGMENTS := 7100
 const CAPTION_HEAD_START := &"RUN_CAPTION_HEAD_START"
@@ -15,10 +15,10 @@ const ACTION_SCRAP := &"scrap"
 const ACTION_LEAVE := &"leave"
 ## A module of an enemy that fell down the shaft lies this far in front of its edge.
 const RIM_GAP := 0.9
-## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style; §8яс.24а (task
-## 82) «15 забегов» of a general one (no class_name).
+## §8яс.24: «средняя прокачка» of a run of one style; §8яс.24а «15 забегов» of a
+## general one (no class_name).
 const META_PRESETS := preload("res://run/meta_presets.gd")
-## Task 67.2: «Перемена» - a rest's action N times a run (its count, the level after).
+## «Перемена» - a rest's action N times a run (its count, the level after).
 const REST_SWAPS := preload("res://run/rest_swaps.gd")
 const WHERE_REST := "rest"
 const WHERE_MOONSHINER := "moonshiner"
@@ -32,8 +32,8 @@ var _offered: ModulePickup
 var state_before_install: RunDirector.State = RunDirector.State.FIGHT
 ## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
 var climb_bought: Array[StringName] = []
-## §8л (task 17): the shelter's pools fixed at its door (§8л.10, 12), «Фора»'s upgrades, the rerolls and the
-## swaps (67.2) spent this run.
+## §8л: the shelter's pools fixed at its door (§8л.10, 12), «Фора»'s upgrades, the rerolls and the
+## swaps spent this run.
 var run_pool: Array[StringName] = []
 var run_perks: Array[StringName] = []
 var _meta_laid: bool = false
@@ -42,7 +42,7 @@ var rerolls_used: int = 0
 var _swaps_used: int = 0
 ## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
 var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
-## Task 67.2: the moonshiner's swap open in this room of this tier ("" none); the
+## The moonshiner's swap open in this room of this tier ("" none); the
 ## level the card a swap draws comes at (0: no swap's choice open) and its cards.
 var _moonshine_room := ""
 var _swap_level := 0
@@ -105,10 +105,10 @@ func offer_climb() -> void:
 func lay_meta() -> void:
 	if d.run == null:
 		return
-	# Rules §8яс.17 (task 63.2): the run's one style, as chosen now («Стиль забега»).
+	# §8яс.17: the run's one style, as chosen now («Стиль забега»).
 	d.run.style_only = Styles.chosen()
-	# §8яс.24 (63.2б): its purchases «средняя прокачка», the teacher's perks all open;
-	# §8яс.24а (task 82): a general run with meta/start_preset 15 - «15 забегов».
+	# §8яс.24: its purchases «средняя прокачка», the teacher's perks all open;
+	# §8яс.24а: a general run with meta/start_preset 15 - «15 забегов».
 	var preset := META_PRESETS.preset_for(d.run)
 	MetaStore.lay_preset(d.run if not preset.is_empty() else null, preset)
 	MetaPerks.apply()
@@ -123,13 +123,13 @@ func lay_meta() -> void:
 	ctx.fight.refill_armor()
 	var first := not _meta_laid
 	_meta_laid = true
-	# Task 67: the run counted, its stage of the cards' levels fixed (CardLevels).
+	# The run counted, its stage of the cards' levels fixed (CardLevels).
 	if first:
 		Upgrades.LEVELS.begin_run(d.run, META_PRESETS.stages_for(d.run))
-		# Task 80: «Вторая попытка»'s extra lives for the run (player_revive.gd).
+		# «Вторая попытка»'s extra lives for the run (player_revive.gd).
 		if ctx.hero is Player:
 			(ctx.hero as Player).revive.give(MetaPerks.lives(), MetaPerks.revive_share_now)
-	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
+	# §8ы.5: the run's mark - out of the shelter, a run on now.
 	ctx.endings.mark_run(ctx.doors.rooms_before_tier)
 	if first:
 		_give_debug_start()
@@ -160,15 +160,15 @@ func _all_perks() -> Array[StringName]:
 
 ## Gives the run upgrade `id` with no choice («Фора»; the tests): on the knobs,
 ## the serum's heal as a choice gives it; «Перепрошивка» its overclock (§8яу.18).
-## Task 67: a level up of a held one (new at 1), never past its cap.
+## A level up of a held one (new at 1), never past its cap.
 func grant_upgrade(id: StringName) -> void:
 	if d.run == null:
 		return
 	d.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)))
 	Upgrades.apply(d.run.upgrades)
-	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
+	# §8яд: the serum's gain is to player/max_hp alone (the hero heals by the gain).
 	if is_instance_valid(ctx.drum):
-		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
+		# «Перепрошивка»; §8яц.4 the first psych card with no source; its caption.
 		ctx.rewards.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum))
 	if d.teacher() != null:
 		d.teacher().on_upgrade_taken(id)
@@ -191,7 +191,7 @@ func _give_head_start() -> void:
 		d.head_start_given.emit(head_start.duplicate())
 
 
-## The author's debug start (F1, tuning.cfg; 0 none): a run on run/start_tier 3 as if
+## The debug start (F1, tuning.cfg; 0 none): a run on run/start_tier 3 as if
 ## tiers 1-2 were behind it - run/start_draws cards drawn as «Фора» draws them (their
 ## levels by the run's stage, CardLevels), run/start_augments augmentations of the
 ## run's pool as an elite's container draws them (no held one's level up), each into
@@ -252,7 +252,7 @@ func reroll_upgrades() -> bool:
 	return true
 
 
-## «Перемена» (§8л.13; task 67.2: no card - a rest's action): in a rest room, a swap
+## «Перемена» (§8л.13; no card - a rest's action): in a rest room, a swap
 ## of the run's left (swaps_left), or by the moonshiner his own once (open_moonshine_swap)
 ## - an upgrade the run has taken can be given up for a choice of three.
 func swap_open() -> bool:
@@ -261,7 +261,7 @@ func swap_open() -> bool:
 	return _moonshine_open() or (d.is_rest_room() and swaps_left() > 0)
 
 
-## Task 67.2: the rest's swaps the run has left (REST_SWAPS.per_run less those spent).
+## The rest's swaps the run has left (REST_SWAPS.per_run less those spent).
 func swaps_left() -> int:
 	if d.run == null:
 		return 0
@@ -271,7 +271,7 @@ func swaps_left() -> int:
 	return maxi(_swaps_all - _swaps_used, 0)
 
 
-## Task 67.2 (65.13): the moonshiner, the hero's health full, swaps one instead of his
+## The moonshiner, the hero's health full, swaps one instead of his
 ## drink - open in this room till it is spent or left (swap_offered: its list).
 func open_moonshine_swap() -> void:
 	_moonshine_room = _room_mark()
@@ -297,7 +297,7 @@ func swap_choices() -> Array[StringName]:
 	return out
 
 
-## Gives up `id` whole (swap_open, swap_choices; task 67.2: all its level) and opens
+## Gives up `id` whole (swap_open, swap_choices; all its level) and opens
 ## the choice of three in its place (upgrade_offered; take_upgrade answers it), the
 ## one given up not on it; the card taken comes a level under it (REST_SWAPS.level_after).
 ## The moonshiner's open - his spent, else one of the run's. False - nothing changes -
@@ -320,7 +320,7 @@ func swap_upgrade(id: StringName) -> bool:
 		return true
 	_swap_level = REST_SWAPS.level_after(given_level)
 	_swap_offer = ids.duplicate()
-	# Task 67: the swap's cards at the swap's level (no risk's step: a rest, the stairs, the moonshiner).
+	# The swap's cards at the swap's level (no risk's step: a rest, the stairs, the moonshiner).
 	var levels := {}
 	for each in ids:
 		var held := int(d.run.upgrades.get(each, 0))
@@ -330,8 +330,8 @@ func swap_upgrade(id: StringName) -> bool:
 	return true
 
 
-## Task 67.2: the card a swap's choice gave - up to the swap's level (task 67.3а: its
-## level, never past its cap, never under what it holds).
+## The card a swap's choice gave - up to the swap's level (its level, never past
+## its cap, never under what it holds).
 func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 	if _swap_level <= 0 or offered != _swap_offer:
 		_swap_level = 0
@@ -344,7 +344,7 @@ func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 		Upgrades.apply(d.run.upgrades)
 
 
-## «Перестановка» (§8м.3, game-developer2's): in a rest room (and the one before
+## «Перестановка» (§8м.3): in a rest room (and the one before
 ## the boss), the room open, with the purchase acting - the drum's chambers may
 ## trade places, as many times as the player likes.
 func reorder_open() -> bool:
@@ -441,14 +441,14 @@ func skip_shop() -> bool:
 	return true
 
 
-## True on the screen before the climb (or in the basement, §8з.3) with the scrap
-## for the price of `key`, a purchase left and that thing not bought yet.
-## Task 47.7b (No. 80): a purchase refused for the scrap short.
+## The «denied» sound of a purchase refused for the scrap short.
 func _denied(key: StringName) -> void:
 	if MetaStore.scrap() < d.price(key):
 		Events.sfx.emit(&"shop_denied", Vector3.INF)
 
 
+## True on the screen before the climb (or in the basement, §8з.3) with the scrap
+## for the price of `key`, a purchase left and that thing not bought yet.
 func can_buy(key: StringName) -> bool:
 	return (d.state == RunDirector.State.PREPARE or d.state == RunDirector.State.BASEMENT) and _buyable(key)
 
@@ -568,7 +568,7 @@ func scrap_carried() -> bool:
 
 
 func _scrap_carried_rest() -> void:
-	# Out of the hands first (QA: the corner kept them), then scrap, one by one.
+	# Out of the hands first (else the corner keeps them), then scrap, one by one.
 	var rest := d.run.carried.duplicate()
 	d.run.carried.clear()
 	for id in rest:
@@ -600,7 +600,7 @@ func offer_install(back_to: RunDirector.State) -> void:
 
 
 ## Scrap for the run and between the launches of the game (rules §8а.14).
-## §8яс.11 («Старьёвщик»; the lead: all the scrap of a room, the picked up too):
+## §8яс.11 («Старьёвщик»: all the scrap of a room, the picked up too):
 ## `reward/scavenger` of it more, its fractions carried on to whole ones.
 func add_scrap(amount: int) -> void:
 	if amount <= 0:
@@ -647,7 +647,7 @@ func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 
 ## Where the module (§8а) or the augmentation's container (§8б.7) of an enemy
 ## that died at `at` lies: there; in front of the edge of the shaft when it went
-## down the shaft; and (§8б.7, 7ea37d3) over a pit, the gallery's edge or a
+## down the shaft; and (§8б.7) over a pit, the gallery's edge or a
 ## chute hatch, or anywhere no foot reaches, at the nearest walkable point by
 ## the rim - a reward over a hole could be taken by nobody.
 func drop_point(at: Vector3, hit: HitInfo) -> Vector3:
@@ -706,10 +706,9 @@ func _remove_pickup(pickup: ModulePickup) -> void:
 		pickup.queue_free()
 
 
-## The player leaves the room: what lies there is gone, and not as scrap. Task 51
-## (rules §8ч.1; the soak's stop on the stairs): a note not picked up too - on the
-## run's arena, taken away by nothing, it lay on in every room after its own (on
-## the stairs within E's reach of their way up).
+## The player leaves the room: what lies there is gone, and not as scrap. A note not
+## picked up too (§8ч.1): on the run's arena, taken away by nothing, it would lie on in
+## every room after its own (on the stairs within E's reach of their way up).
 func drop_pickups() -> void:
 	for pickup in get_pickups():
 		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
