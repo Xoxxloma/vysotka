@@ -106,47 +106,69 @@ static func _parapet(root: Node3D, geometry: Node3D, layout: RoomLayout) -> void
 		var along_x: bool = wall[3]
 		var fixed: float = wall[2]
 		var side: float = wall[5]
-		var cuts: Array[Vector2] = []
-		for drop in layout.drops:
-			if along_x:
-				var touches := drop.position.y <= -half.y + 0.01 if side < 0.0 else drop.end.y >= half.y - 0.01
-				if touches:
-					cuts.append(Vector2(drop.position.x, drop.end.x))
-			else:
-				var touches := drop.position.x <= -half.x + 0.01 if side < 0.0 else drop.end.x >= half.x - 0.01
-				if touches:
-					cuts.append(Vector2(drop.position.y, drop.end.y))
-		cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-		var from: float = wall[0]
-		var pieces: Array[Vector2] = []
+		var cuts := _wall_cuts(layout, along_x, side)
 		for cut in cuts:
-			if cut.x > from:
-				pieces.append(Vector2(from, cut.x))
-			from = maxf(from, cut.y)
-			var length := cut.y - cut.x
-			var middle := (cut.x + cut.y) * 0.5
-			var hole := _box(Vector3(length if along_x else t, 0.02, t if along_x else length), hole_material)
+			var hole := _box(_across(cut.y - cut.x, 0.02, along_x), hole_material)
 			hole.name = "GapVoid%d" % index
-			hole.position = Vector3(middle, 0.006, fixed) if along_x else Vector3(fixed, 0.006, middle)
+			hole.position = _on_wall((cut.x + cut.y) * 0.5, 0.006, fixed, along_x)
 			hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(hole)
 			index += 1
-		var to: float = wall[1]
-		if to > from:
-			pieces.append(Vector2(from, to))
 		var height: float = wall[4]
-		for piece in pieces:
-			var length := piece.y - piece.x
-			var middle := (piece.x + piece.y) * 0.5
-			var block := _box(Vector3(length if along_x else t, height, t if along_x else length), concrete)
+		var from: float = wall[0]
+		var to: float = wall[1]
+		for piece in _wall_pieces(from, to, cuts):
+			var block := _box(_across(piece.y - piece.x, height, along_x), concrete)
 			block.name = "Parapet%d" % index
-			block.position = Vector3(middle, height * 0.5, fixed) if along_x else Vector3(fixed, height * 0.5, middle)
+			block.position = _on_wall((piece.x + piece.y) * 0.5, height * 0.5, fixed, along_x)
 			root.add_child(block)
-			var top := _box(Vector3((length if along_x else t) + 0.06, 0.08, (t if along_x else length) + 0.06), cap_material)
+			var top := _box(_across(piece.y - piece.x, 0.08, along_x, 0.06), cap_material)
 			top.name = "ParapetCap%d" % index
 			top.position = block.position + Vector3(0.0, height * 0.5 + 0.04, 0.0)
 			root.add_child(top)
 			index += 1
+
+
+## The gaps of the layout (its drops) that cut the wall along x (`along_x`) or z on `side` (-1 the
+## north or west one): their spans along it, in order.
+static func _wall_cuts(layout: RoomLayout, along_x: bool, side: float) -> Array[Vector2]:
+	var half := layout.size * 0.5
+	var cuts: Array[Vector2] = []
+	for drop in layout.drops:
+		if along_x:
+			var touches := drop.position.y <= -half.y + 0.01 if side < 0.0 else drop.end.y >= half.y - 0.01
+			if touches:
+				cuts.append(Vector2(drop.position.x, drop.end.x))
+		else:
+			var touches := drop.position.x <= -half.x + 0.01 if side < 0.0 else drop.end.x >= half.x - 0.01
+			if touches:
+				cuts.append(Vector2(drop.position.y, drop.end.y))
+	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	return cuts
+
+
+## The wall from `from` to `to` without the spans of `cuts` (in order): its pieces left standing.
+static func _wall_pieces(from: float, to: float, cuts: Array[Vector2]) -> Array[Vector2]:
+	var pieces: Array[Vector2] = []
+	for cut in cuts:
+		if cut.x > from:
+			pieces.append(Vector2(from, cut.x))
+		from = maxf(from, cut.y)
+	if to > from:
+		pieces.append(Vector2(from, to))
+	return pieces
+
+
+## A wall's box `length` along it (x when `along_x`, else z), `height` high, the wall's thickness across;
+## both grown by `grow`.
+static func _across(length: float, height: float, along_x: bool, grow: float = 0.0) -> Vector3:
+	var t := Arena.WALL_THICKNESS
+	return Vector3((length if along_x else t) + grow, height, (t if along_x else length) + grow)
+
+
+## The point `middle` along a wall (x when `along_x`, else z) at `height`, on its middle line `fixed`.
+static func _on_wall(middle: float, height: float, fixed: float, along_x: bool) -> Vector3:
+	return Vector3(middle, height, fixed) if along_x else Vector3(fixed, height, middle)
 
 
 ## The house under the roof: its facade straight down, its windows dim.
