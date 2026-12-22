@@ -327,7 +327,7 @@ func _fill_styles(run: RunState) -> void:
 	for style in Styles.ORDER:
 		var taken := int(counts.get(style, 0))
 		var text := "%s %d" % [Styles.NAMES[style], taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.NAMES[style], taken, Styles.STEP]
-		var rung := StyleCards.rung_of(style) if Styles.step() >= 2 else &""
+		var rung := StyleCards.rung_of(style) if CardMarks.step() >= 2 else &""
 		if rung != &"" and int(run.upgrades.get(rung, 0)) > 0:
 			text += "  ·  " + Strings.of(RUNG_KEY) % Upgrades.title_of(rung)
 		var lit := style == lead

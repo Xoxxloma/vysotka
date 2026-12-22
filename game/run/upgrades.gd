@@ -476,7 +476,7 @@ static func title_of(id: StringName) -> String:
 ## The upgrades a choice may hold at this step: ALL; at step 2 StyleCards' too.
 static func pool() -> Array[StringName]:
 	var out: Array[StringName] = ALL.duplicate()
-	if Styles.step() >= 2:
+	if CardMarks.step() >= 2:
 		out.append_array(StyleCards.offered_ids())
 	return out
 

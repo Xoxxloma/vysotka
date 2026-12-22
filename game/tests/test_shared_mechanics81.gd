@@ -45,7 +45,7 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin aiming AHEAD (step 2, power 1.5, no crit by chance); with
 ## `drum` the rewards' drum and its effects by him (Stage.add_drum), psychosis from 0.
 func _stage(drum: bool = false) -> void:
-	_knob(Styles.STEP_KEY, 2.0)
+	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(Upgrades.POWER, 1.5)
 	_knob(&"crit/chance", 0.0)
 	_knob(&"creep/damage", 0.0)

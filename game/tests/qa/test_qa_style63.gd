@@ -185,7 +185,7 @@ func test_a_run_of_one_style_offers_only_its_cards() -> bool:
 ## §8яс.20: with step 2 of the styles the crossings come - only with the run's style in their pair.
 func test_its_crossings_only_with_it() -> bool:
 	_settings(Styles.AGILE)
-	await _start(63206, {Styles.STEP_KEY: 2.0})
+	await _start(63206, {CardMarks.STEP_KEY: 2.0})
 	var offered := await _choices(Styles.AGILE, 5)
 	var crossings := offered.filter(func(id: StringName) -> bool: return StyleCards.crossings().has(id))
 	var wrong := offered.map(func(id: StringName) -> String: return _foreign(id, Styles.AGILE)).filter(func(s: String) -> bool: return not s.is_empty())

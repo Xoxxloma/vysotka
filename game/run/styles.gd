@@ -37,7 +37,6 @@ const STEP := 3
 const KEY := &"upgrade/styles"
 ## The style marks of the cards and the styles' step (a model under the drum: its choices read them).
 const MARKS := preload("res://run/card_marks.gd")
-const STEP_KEY := MARKS.STEP_KEY
 ## §8яс.18 (task 63.2): in a run of one style the drum's choices too only of it and neutral (0: as ever).
 const ONLY_MODULES_KEY := &"styles/only_modules"
 const TUNING: Dictionary[StringName, float] = {KEY: 1.0, ONLY_MODULES_KEY: 1.0}
@@ -47,11 +46,6 @@ const CROSSING := &"crossing"
 
 static func on() -> bool:
 	return Tuning.f(KEY, TUNING[KEY]) >= 0.5
-
-
-## §8яс.14: the step of the styles (MARKS.step: `upgrade/styles_step`).
-static func step() -> int:
-	return MARKS.step()
 
 
 ## The style of card `id`, &"" for a neutral one or a crossing.
@@ -138,7 +132,7 @@ static func take(run: RunState, id: StringName) -> void:
 	if run == null or id == &"":
 		return
 	run.cards_taken.append(id)
-	if step() >= 2:
+	if MARKS.step() >= 2:
 		StyleCards.on_take(run, id)
 
 
@@ -146,7 +140,7 @@ static func take(run: RunState, id: StringName) -> void:
 ## the leading style's, with STEP of its cards taken, once a boss is won in the run, at
 ## step 2 and stage 2 of the opening (CardLevels.rungs_open); &"" none (or held).
 static func rung_due(run: RunState) -> StringName:
-	if run == null or step() < 2 or run.bosses_won < 1 or not Upgrades.LEVELS.rungs_open():
+	if run == null or MARKS.step() < 2 or run.bosses_won < 1 or not Upgrades.LEVELS.rungs_open():
 		return &""
 	var style := leading(run)
 	var rung := StyleCards.rung_of(style)
@@ -159,7 +153,7 @@ static func rung_due(run: RunState) -> StringName:
 ## taken itself; none below step 2, task 67 none below stage 4 of the opening.
 static func open_crossings(run: RunState) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if run == null or step() < 2 or not Upgrades.LEVELS.crossings_open():
+	if run == null or MARKS.step() < 2 or not Upgrades.LEVELS.crossings_open():
 		return out
 	var counts := count(run.cards_taken)
 	for id in StyleCards.crossings():

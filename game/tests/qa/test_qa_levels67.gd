@@ -113,7 +113,7 @@ func _next_room() -> bool:
 
 func test_stage_0_every_card_to_1_a_verb_to_2() -> bool:
 	_meta("levels67_s0")
-	await start_main(67301, RUN.merged({STAGE: -1.0, Styles.KEY: 1.0, Styles.STEP_KEY: 2.0}, true))
+	await start_main(67301, RUN.merged({STAGE: -1.0, Styles.KEY: 1.0, CardMarks.STEP_KEY: 2.0}, true))
 	no_hit_stop()
 	check_eq(int(director.run.unlock_stage), 0, "§8яь.5 a new save, the first run: stage 0, fixed at its door")
 	check_eq(MetaStore.count("runs"), 1, "§8яь.5 the run counted at its door")
@@ -204,7 +204,7 @@ func _her_fall() -> bool:
 ## A run at the Trio holding three cards of «Тяжеловес»; she falls, her door - the stairs. The rungs said.
 func _trio_to_the_stairs(run_seed: int, meta: Dictionary) -> Array:
 	_meta("levels67_rung", meta)
-	await start_main(run_seed, RUN.merged({STAGE: -1.0, Styles.KEY: 1.0, Styles.STEP_KEY: 2.0, &"run/tiers": 2.0,
+	await start_main(run_seed, RUN.merged({STAGE: -1.0, Styles.KEY: 1.0, CardMarks.STEP_KEY: 2.0, &"run/tiers": 2.0,
 		&"run/start_tier": 1.0, &"run/start_at_boss": 1.0, &"player/max_hp": 1000.0}, true))
 	no_hit_stop()
 	var rungs: Array = []
@@ -381,7 +381,7 @@ func test_a_risky_room_brings_a_level_more() -> bool:
 func test_the_crit_ceiling_60_with_three_sources() -> bool:
 	_meta("levels67_crit")
 	MetaStore.set_steps(&"aim", 3)
-	await start_main(67306, RUN.merged({&"upgrade/power": 1.5, &"creep/hp": 1000000.0, &"creep/speed": 0.0, Styles.KEY: 1.0, Styles.STEP_KEY: 2.0}, true))
+	await start_main(67306, RUN.merged({&"upgrade/power": 1.5, &"creep/hp": 1000000.0, &"creep/speed": 0.0, Styles.KEY: 1.0, CardMarks.STEP_KEY: 2.0}, true))
 	no_hit_stop()
 	var keen := _id_titled("Глазомер")
 	check(keen != &"", "control: «Глазомер» (step 2)")

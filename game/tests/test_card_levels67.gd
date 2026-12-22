@@ -176,7 +176,7 @@ func test_the_stages_cap_the_levels_and_the_rungs() -> bool:
 		check_eq(LEVELS.cap(id, 0), 2, "the first run: the verb «%s» to 2" % Upgrades.title_of(id))
 	check_eq([LEVELS.cap(&"heavy_hand", 4), LEVELS.cap(&"dash_ram", 4), LEVELS.cap(TeacherTasks.KONSPEKT, 4)], [1, 1, 1], "a rung, a crossing, a perk: no levels")
 	# The draw by the stage.
-	_knob(Styles.STEP_KEY, 2.0)
+	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(LEVELS.STAGE_KEY, 0.0)
 	check(not Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "stage 0: «Карепин» at 1 no more")
 	check(Upgrades.candidates({&"torsion": 1}).has(&"torsion"), "stage 0: the verb «Торсион» at 1 a level up")
@@ -293,7 +293,7 @@ func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 
 
 func test_the_rung_comes_after_the_first_boss() -> bool:
-	_knob(Styles.STEP_KEY, 2.0)
+	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(Styles.KEY, 1.0)
 	var run := RunState.new()
 	for id: StringName in [&"karepin", &"torsion", &"hammer"]:
@@ -317,7 +317,7 @@ func test_the_rung_comes_after_the_first_boss() -> bool:
 
 
 func test_the_director_gives_the_rung_on_the_stairs() -> bool:
-	_knob(Styles.STEP_KEY, 2.0)
+	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(Styles.KEY, 1.0)
 	await _build()
 	var rungs: Array = []
@@ -336,7 +336,7 @@ func test_the_director_gives_the_rung_on_the_stairs() -> bool:
 
 
 func test_no_request_and_no_refine() -> bool:
-	_knob(Styles.STEP_KEY, 2.0)
+	_knob(CardMarks.STEP_KEY, 2.0)
 	for id: StringName in [&"request", &"refine"]:
 		check(not StyleCards.has(id) and not Upgrades.candidates({}).has(id), "task 67: no «%s»" % id)
 	check(not _has_method(RunDirector, &"refine_choices"), "no «Модернизация» on the taken cards' list")

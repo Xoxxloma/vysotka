@@ -55,7 +55,7 @@ func test_the_leading_style_by_its_rule() -> bool:
 ## catalog lists step 2's whole set (§8яс.11: its new cards and chambers, the rungs,
 ## the crossings) - the game's at upgrade/styles_step 2.
 func test_the_marks_are_the_catalog_s() -> bool:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
 	var start := text.find("## Стили")
 	check(start >= 0, "control: the catalog's «Стили»")

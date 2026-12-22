@@ -37,7 +37,7 @@ func cleanup() -> void:
 ## Step 2 at power 1.5, a floor, the hero at the origin aiming -Z, the drum's rig
 ## (Stage.add_drum: its StyleEffects too), the crit's draw pinned to `chance`.
 func _stage(chance: float = 0.0) -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.set_value(Upgrades.POWER, 1.5)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, chance)
 	# Task 67: a sure crit past the cap of all sources (crit/chance_max 0.6).
@@ -122,7 +122,7 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	_stage()
 	Upgrades.apply({&"keen_eye": 2})
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	check_near(Crit.tuned(&"crit/chance"), 0.3, "task 67 «Глазомер» ур. 2: 30 % (its two copies gone)", 0.0001)
 	check_eq(StyleCards.line(&"keen_eye"), "Шанс крита +30%. Крит — двойной урон.", "the catalog's line at power 1.5, ур. 2")
 	check_eq(StyleCards.line(&"opening"), "Первый удар после рывка — крит, не чаще раза в 2 с.", "«Выпад»'s line")

@@ -2010,7 +2010,7 @@ gd-warning | game/tests/test_story.gd | 8
 gd-warning | game/tests/test_strike.gd | 4
 gd-warning | game/tests/test_strike_split65.gd | 1
 gd-warning | game/tests/test_stun_mark81.gd | 3
-gd-warning | game/tests/test_style_runs63.gd | 19
+gd-warning | game/tests/test_style_runs63.gd | 18
 gd-warning | game/tests/test_styles44.gd | 6
 gd-warning | game/tests/test_styles_step2.gd | 2
 gd-warning | game/tests/test_support.gd | 3
@@ -2044,7 +2044,7 @@ gd-warning | game/tests/test_tier_run.gd | 13
 gd-warning | game/tests/test_tier_upgrades.gd | 8
 gd-warning | game/tests/test_tier_wave68.gd | 18
 gd-warning | game/tests/test_tiers.gd | 27
-gd-warning | game/tests/test_torsion51.gd | 18
+gd-warning | game/tests/test_torsion51.gd | 17
 gd-warning | game/tests/test_trio25.gd | 15
 gd-warning | game/tests/test_trio59.gd | 55
 gd-warning | game/tests/test_trio68.gd | 11

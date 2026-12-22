@@ -25,7 +25,7 @@ func cleanup() -> void:
 
 
 func _step2(power: float) -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, Styles.KEY, Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, power)
 

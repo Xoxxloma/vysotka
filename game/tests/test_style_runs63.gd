@@ -44,7 +44,7 @@ func cleanup() -> void:
 
 ## Step 2 of the styles (the new cards, the crossings), the marks on.
 func _step2() -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.add_modifier(SOURCE, Styles.KEY, Tuning.Op.SET, 1.0)
 
 

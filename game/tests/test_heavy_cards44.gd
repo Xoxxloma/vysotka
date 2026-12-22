@@ -51,7 +51,7 @@ func cleanup() -> void:
 
 ## The hero with the strong strike in the loop (no drum: every strike uncharged).
 func _begin() -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	# Every hit on him lands (no i-frames between the test's hits).
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -266,7 +266,7 @@ func test_scavenger_more_scrap() -> bool:
 ## Task 67 (67.2, the author: «ок»): «Заявка» gone with no card in its place, and
 ## «Модернизация» gone from the choice - neither a card nor in any pool.
 func test_no_request_and_no_refine() -> bool:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, 2.0)
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	for id: StringName in [&"request", &"refine"]:
 		check(not StyleCards.has(id), "task 67: no «%s» card" % id)
 		check(not Upgrades.pool().has(id) and not Upgrades.candidates({}).has(id), "task 67: «%s» in no choice" % id)

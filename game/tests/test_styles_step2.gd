@@ -15,7 +15,7 @@ func cleanup() -> void:
 
 
 func _step(step: int) -> void:
-	Tuning.add_modifier(SOURCE, Styles.STEP_KEY, Tuning.Op.SET, float(step))
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, float(step))
 	Tuning.add_modifier(SOURCE, Styles.KEY, Tuning.Op.SET, 1.0)
 
 
@@ -33,10 +33,10 @@ func _run(ids: Array[StringName]) -> RunState:
 
 
 func test_the_knob_and_its_pin() -> bool:
-	check_near(Styles.MARKS.TUNING[Styles.STEP_KEY], 2.0, "§8яс.14 step 2 by default (the author's since task-85)")
-	check_eq(Styles.step(), 1, "§8яс.14 the tests pin step 1")
+	check_near(CardMarks.TUNING[CardMarks.STEP_KEY], 2.0, "§8яс.14 step 2 by default (the author's since task-85)")
+	check_eq(CardMarks.step(), 1, "§8яс.14 the tests pin step 1")
 	_step(2)
-	check_eq(Styles.step(), 2, "control: step 2 by the knob")
+	check_eq(CardMarks.step(), 2, "control: step 2 by the knob")
 	return true
 
 

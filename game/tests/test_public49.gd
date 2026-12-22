@@ -85,7 +85,7 @@ func test_the_authors_balance_inside_and_no_file_of_its_own() -> bool:
 		var key := StringName(entry)
 		check(knobs.has(key), "%s: a knob of the game" % key)
 		_bases_was[key] = Tuning.base(key, knobs[key]) if Tuning.has_key(key) else null
-	check_eq(Styles.step(), 1, "control: the tests' step 1")
+	check_eq(CardMarks.step(), 1, "control: the tests' step 1")
 	_config_was = Tuning.config_path
 	Tuning.config_path = WOULD_WRITE
 	Tuning.public_build = true
@@ -93,7 +93,7 @@ func test_the_authors_balance_inside_and_no_file_of_its_own() -> bool:
 	for entry in keys:
 		var key := StringName(entry)
 		check_eq(Tuning.base(key, knobs.get(key, 0.0)), float(file.get_value(Tuning.CONFIG_SECTION, entry)), "%s as the author's" % key)
-	check_eq(Styles.step(), 2, "the build for people plays at his step 2")
+	check_eq(CardMarks.step(), 2, "the build for people plays at his step 2")
 	check_eq(Tuning.config_path, "", "no file of its own")
 	check_eq(Tuning.save_config(), ERR_UNCONFIGURED, "nothing to write to")
 	check(not FileAccess.file_exists(WOULD_WRITE), "and nothing written")
