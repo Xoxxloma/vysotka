@@ -17,7 +17,7 @@ const COLS: Dictionary = {
 	"fist": ["t", "tag", "damage", "base", "mult", "overkill", "crit", "role", "stunned", "guard", "swing"],
 	"swing": ["t", "third", "hits", "near_miss"],
 	"dash": ["t0", "t1", "length", "through", "ahead", "near_end", "near_start", "charges_left"],
-	"strike": ["t", "charged", "hits", "damage", "near_out", "torsion", "crowd"],
+	"strike": ["t", "hits", "damage", "near_out", "torsion", "crowd"],
 	"hit_in": ["t", "attack", "raw", "to_hp", "to_armor", "by", "hp_after", "nearest", "within_4m", "to_striker", "in_windup"],
 	"shot": ["t", "module", "cooldown", "psychosis", "floor", "nearest", "within_2m", "within_3m", "crowd"],
 	"psy": ["t", "psychosis", "floor"],
@@ -464,7 +464,7 @@ func _by_hero(hit: HitInfo) -> bool:
 ## E2: a swing - the third punch, its hits, the enemies just beyond its reach in its arc;
 ## R7: one that hit while the drum recharged.
 func _on_swing_resolved(hits: int, _kills: int) -> void:
-	var third := int(_fists.get(&"_step")) == 2 if is_instance_valid(_fists) else false
+	var third := _fists.combo_step() == 2 if is_instance_valid(_fists) else false
 	var reach := RunLog._tuned(&"fists/range", 2.2)
 	var arc := RunLog._tuned(&"fists/finisher_arc_deg" if third else &"fists/arc_deg", 110.0)
 	var near := 0
@@ -508,11 +508,11 @@ func _on_dash_ended() -> void:
 
 ## E4: the strong strike came out - its blows landed just before (_strike_pending); the
 ## crowd round him as it struck (task 63.4: «Таран-привод»'s sweep, «Молот»'s ring).
-func _on_struck(hits: int, _kills: int, charged: bool, _carried: bool) -> void:
+func _on_struck(hits: int, _kills: int) -> void:
 	_close_strike()
 	var near := _within(l._player.global_position, 3.0) if is_instance_valid(l._player) else 0
 	var crowd: Array = _crowd(l._player.global_position, _aim()) if is_instance_valid(l._player) else []
-	_strike_row = [l._clock, int(charged), hits, _strike_pending, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0, crowd]
+	_strike_row = [l._clock, hits, _strike_pending, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0, crowd]
 	_strike_pending = 0.0
 	_strike_at = l._clock
 

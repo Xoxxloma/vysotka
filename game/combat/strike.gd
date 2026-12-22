@@ -10,8 +10,8 @@ signal windup_started
 signal broken_off
 ## §8яд: broken off by `reason` (BREAK_HIT, BREAK_STUN, BREAK_DEATH).
 signal broken(reason: StringName)
-## The blow landed. `charged` and `carried` are always false (§8ящ: the solo blow, no module carries it).
-signal struck(hits: int, kills: int, charged: bool, carried: bool)
+## The blow landed: how many it hit and killed.
+signal struck(hits: int, kills: int)
 ## §8яф.7: the blow now coming out goes as a sweep along `aim` (before its hits).
 signal sweeping(aim: Vector3)
 
@@ -370,7 +370,7 @@ func _blow() -> void:
 	# «Молот» (§8яс.11): the ring round him - its share of this blow's damage without «Торсион»'s gain, no push.
 	if tune(&"strike/hammer") > 0.0:
 		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
-	struck.emit(landed.x, landed.y, false, false)
+	struck.emit(landed.x, landed.y)
 
 
 ## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as

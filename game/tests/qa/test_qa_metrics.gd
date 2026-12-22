@@ -140,7 +140,6 @@ func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bo
 	check_number(death, "hp_lost_3s", hp, "the health lost in the last 3 s", 0.01)
 	var result: Dictionary = log.get("result", {})
 	check_number(result, "first_use_sec/dash_strike", -1.0, "never a strike out of a dash")
-	check_number(result, "first_use_sec/shield", -1.0, "never a living shield")
 	await _end()
 	return true
 

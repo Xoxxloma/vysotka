@@ -138,7 +138,7 @@ func test_the_log_keeps_the_fused() -> bool:
 	var metrics := FightMetrics.new()
 	metrics.attach(_player)
 	metrics.begin_run()
-	metrics.begin_room("2·5 t2_lathe_hall")
+	metrics.begin_room()
 	var dies := _enemy(FUSED_SCENE, Vector3(3.0, 0.0, -4.0), _player) as Fused
 	var lives := _enemy(FUSED_SCENE, Vector3(-6.0, 0.0, 5.0), _player) as Fused
 	await physics_frames(1)

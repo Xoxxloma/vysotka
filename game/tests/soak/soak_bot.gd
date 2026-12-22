@@ -351,8 +351,8 @@ func _on_module_resolved(_id: StringName, action: StringName, _chamber: int) -> 
 	_pickups_total += 1
 
 
-## A strong strike landed (or a carrying module struck instead).
-func _on_struck(_hits: int, _kills: int, _charged: bool, _carried: bool) -> void:
+## A strong strike landed.
+func _on_struck(_hits: int, _kills: int) -> void:
 	_strikes += 1
 	_strikes_total += 1
 

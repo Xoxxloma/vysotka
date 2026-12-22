@@ -200,15 +200,9 @@ func test_the_events_of_13_8() -> bool:
 	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike
 	check(strike != null, "the hero's strike")
 	if strike != null:
-		await fire.call(&"strike_uncharged", func() -> void: strike.struck.emit(1, 0, false, false))
-		var hits := files.play_count(&"fist_hit")
-		strike.struck.emit(1, 0, true, false)
-		await frames(1)
-		check_eq(files.play_count(&"fist_hit"), hits + 1, "§13.8 charged: the fist's hit (and the shot's own)")
-		strike.struck.emit(0, 0, true, true)
-		await frames(1)
-		check_eq(files.play_count(&"fist_hit"), hits + 1, "a module that carries the hero: its own")
 		var by_strike := files.play_count(&"fist_hit")
+		await fire.call(&"strike_uncharged", func() -> void: strike.struck.emit(1, 0))
+		check_eq(files.play_count(&"fist_hit"), by_strike, "§13.8, §8ящ the strong strike's blow: its own sound, never the fist's")
 		Events.enemy_hit.emit(creep, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
 		await frames(1)
 		check_eq(files.play_count(&"fist_hit"), by_strike, "the strike's hit is the strike's sound, not twice")

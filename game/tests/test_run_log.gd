@@ -354,7 +354,7 @@ func test_kills_and_damage_by_source() -> bool:
 	check_near(_number(room.get("dash_strikes")), 2.0, "strikes out of a dash, apart from the punches")
 	check_near(_number(room.get("dash_strike_hits")), 3.0, "and the enemies they hit")
 	check_near(_number(room.get("damage_taken")), 33.0, "damage taken: 8 + 25")
-	for key in ["kills_by_method", "actions", "switches", "punch_only_longest_sec", "grab_fates", "hits_together", "healers", "brutes", "shooters", "flow"]:
+	for key in ["kills_by_method", "actions", "switches", "punch_only_longest_sec", "hits_together", "healers", "brutes", "shooters", "flow"]:
 		check(room.has(key), "the room has the playtest number `%s` (D-039)" % key)
 	var by_method: Dictionary = room.get("kills_by_method", {})
 	# A fall down the shaft is its own method, whoever pushed: the punch, the throw, the drum's two.

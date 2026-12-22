@@ -26,9 +26,7 @@ log room1 actions Dictionary
 log room1 actions. dash int
 log room1 actions. dash_strike int
 log room1 actions. drum int
-log room1 actions. grab int
 log room1 actions. punch int
-log room1 actions. throw int
 log room1 ampoules Array
 log room1 armor_damage float
 log room1 attacks Dictionary
@@ -117,15 +115,6 @@ log room1 flow. waiting_max int
 log room1 flow. waiting_median float
 log room1 fused Array
 log room1 ghosts int
-log room1 grab_fates Dictionary
-log room1 grab_fates. broken int
-log room1 grab_fates. died int
-log room1 grab_fates. throw int
-log room1 grab_fates. throw_env int
-log room1 grab_fates. timeout int
-log room1 grab_misses int
-log room1 grab_refused int
-log room1 grabs int
 log room1 guards_broken Array
 log room1 healers Dictionary
 log room1 healers. healed float
@@ -188,7 +177,6 @@ log room1 kills_by_method. friendly_shooter int
 log room1 kills_by_method. other int
 log room1 kills_by_method. punch int
 log room1 kills_by_method. shaft int
-log room1 kills_by_method. shield int
 log room1 kills_by_method. throw int
 log room1 kills_by_method. throw_env int
 log room1 kills_by_method. wall int
@@ -247,7 +235,6 @@ log room1 shaft_kills. environment int
 log room1 shaft_kills. other int
 log room1 shaft_kills. punch int
 log room1 shaft_kills. throw int
-log room1 shield_rivets int
 log room1 shooters Dictionary
 log room1 shooters. aimed_sec float
 log room1 shooters. bursts int
@@ -277,15 +264,6 @@ log room1 swings_hit int
 log room1 swings_hit_recharging int
 log room1 switches int
 log room1 template String
-log room1 throw_hits int
-log room1 throws int
-log room1 throws_into Dictionary
-log room1 throws_into. barrel int
-log room1 throws_into. edge int
-log room1 throws_into. hatch int
-log room1 throws_into. panel int
-log room1 throws_into. pipe int
-log room1 throws_into. shaft int
 log room1 tier int
 log room1 tier_room int
 log room1 tier_type String
@@ -299,9 +277,7 @@ log room2 actions Dictionary
 log room2 actions. dash int
 log room2 actions. dash_strike int
 log room2 actions. drum int
-log room2 actions. grab int
 log room2 actions. punch int
-log room2 actions. throw int
 log room2 ampoules Array
 log room2 armor_damage float
 log room2 attacks Dictionary
@@ -390,15 +366,6 @@ log room2 flow. waiting_max int
 log room2 flow. waiting_median float
 log room2 fused Array
 log room2 ghosts int
-log room2 grab_fates Dictionary
-log room2 grab_fates. broken int
-log room2 grab_fates. died int
-log room2 grab_fates. throw int
-log room2 grab_fates. throw_env int
-log room2 grab_fates. timeout int
-log room2 grab_misses int
-log room2 grab_refused int
-log room2 grabs int
 log room2 guards_broken Array
 log room2 healers Dictionary
 log room2 healers. healed float
@@ -461,7 +428,6 @@ log room2 kills_by_method. friendly_shooter int
 log room2 kills_by_method. other int
 log room2 kills_by_method. punch int
 log room2 kills_by_method. shaft int
-log room2 kills_by_method. shield int
 log room2 kills_by_method. throw int
 log room2 kills_by_method. throw_env int
 log room2 kills_by_method. wall int
@@ -520,7 +486,6 @@ log room2 shaft_kills. environment int
 log room2 shaft_kills. other int
 log room2 shaft_kills. punch int
 log room2 shaft_kills. throw int
-log room2 shield_rivets int
 log room2 shooters Dictionary
 log room2 shooters. aimed_sec float
 log room2 shooters. bursts int
@@ -550,15 +515,6 @@ log room2 swings_hit int
 log room2 swings_hit_recharging int
 log room2 switches int
 log room2 template String
-log room2 throw_hits int
-log room2 throws int
-log room2 throws_into Dictionary
-log room2 throws_into. barrel int
-log room2 throws_into. edge int
-log room2 throws_into. hatch int
-log room2 throws_into. panel int
-log room2 throws_into. pipe int
-log room2 throws_into. shaft int
 log room2 tier int
 log room2 tier_room int
 log room2 tier_type String
@@ -572,9 +528,7 @@ log room3 actions Dictionary
 log room3 actions. dash int
 log room3 actions. dash_strike int
 log room3 actions. drum int
-log room3 actions. grab int
 log room3 actions. punch int
-log room3 actions. throw int
 log room3 ampoules Array
 log room3 armor_damage float
 log room3 attacks Dictionary
@@ -663,15 +617,6 @@ log room3 flow. waiting_max int
 log room3 flow. waiting_median float
 log room3 fused Array
 log room3 ghosts int
-log room3 grab_fates Dictionary
-log room3 grab_fates. broken int
-log room3 grab_fates. died int
-log room3 grab_fates. throw int
-log room3 grab_fates. throw_env int
-log room3 grab_fates. timeout int
-log room3 grab_misses int
-log room3 grab_refused int
-log room3 grabs int
 log room3 guards_broken Array
 log room3 healers Dictionary
 log room3 healers. healed float
@@ -734,7 +679,6 @@ log room3 kills_by_method. friendly_shooter int
 log room3 kills_by_method. other int
 log room3 kills_by_method. punch int
 log room3 kills_by_method. shaft int
-log room3 kills_by_method. shield int
 log room3 kills_by_method. throw int
 log room3 kills_by_method. throw_env int
 log room3 kills_by_method. wall int
@@ -794,7 +738,6 @@ log room3 shaft_kills. environment int
 log room3 shaft_kills. other int
 log room3 shaft_kills. punch int
 log room3 shaft_kills. throw int
-log room3 shield_rivets int
 log room3 shooters Dictionary
 log room3 shooters. aimed_sec float
 log room3 shooters. bursts int
@@ -824,15 +767,6 @@ log room3 swings_hit int
 log room3 swings_hit_recharging int
 log room3 switches int
 log room3 template String
-log room3 throw_hits int
-log room3 throws int
-log room3 throws_into Dictionary
-log room3 throws_into. barrel int
-log room3 throws_into. edge int
-log room3 throws_into. hatch int
-log room3 throws_into. panel int
-log room3 throws_into. pipe int
-log room3 throws_into. shaft int
 log room3 tier int
 log room3 tier_room int
 log room3 tier_type String

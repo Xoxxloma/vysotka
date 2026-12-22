@@ -184,9 +184,9 @@ func test_the_strike_row_has_its_blows() -> bool:
 	var creep := _victim(&"creep", 100.0, 100.0)
 	_blow(creep, 20.0, 80.0, Strike.TAG)
 	_blow(creep, 12.0, 68.0, Strike.TAG)
-	_log._profile._on_struck(2, 0, true, false)
+	_log._profile._on_struck(2, 0)
 	_blow(creep, 5.0, 63.0, Strike.TAG)
-	_log._profile._on_struck(1, 0, false, false)
+	_log._profile._on_struck(1, 0)
 	await physics_frames(2)
 	_director.enter(2)
 	await physics_frames(1)
@@ -196,10 +196,15 @@ func test_the_strike_row_has_its_blows() -> bool:
 		return true
 	var strikes: Array = lines[1]["rows"].get("strike", [])
 	check_eq(strikes.size(), 2, "two strikes")
-	if strikes.size() == 2:
-		check_near(float(strikes[0][3]), 32.0, "§12.7 E4 the first strike's damage: its two blows", 0.01)
-		check_near(float(strikes[1][3]), 5.0, "the second's: its one", 0.01)
-		check(strikes[0][6] is Array, "E4 the crowd as it struck")
+	# The row's columns by the head's names (§12.7: the head says each stream's columns).
+	var cols: Array = lines[0]["cols"].get("strike", [])
+	var damage := cols.find("damage")
+	var crowd := cols.find("crowd")
+	check(damage >= 0 and crowd >= 0, "control: the head names the strike's damage and crowd")
+	if strikes.size() == 2 and damage >= 0 and crowd >= 0:
+		check_near(float(strikes[0][damage]), 32.0, "§12.7 E4 the first strike's damage: its two blows", 0.01)
+		check_near(float(strikes[1][damage]), 5.0, "the second's: its one", 0.01)
+		check(strikes[0][crowd] is Array, "E4 the crowd as it struck")
 	return true
 
 

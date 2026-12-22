@@ -277,7 +277,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	_waves = waves
 	_effects = effects
-	_metrics.attach(player)
+	_metrics.attach(player as Hero)
 	# Rules §8ж.6 (task 14): the first brute of the tier, as the waves bring it.
 	if waves != null and waves.has_signal(&"enemy_spawned") and not waves.is_connected(&"enemy_spawned", _on_enemy_spawned):
 		waves.connect(&"enemy_spawned", _on_enemy_spawned)
@@ -373,7 +373,7 @@ func file_path() -> String:
 ##     time_sec, wall_time, duration_sec, wall_duration_sec, kills {punch, throw, drum, other}, shaft_kills
 ##     {same keys, a part of kills}, kills_under_rage (punch kills while the rage acted), damage_dealt {same
 ##     keys, overkill included}, presses {punch, grab, dash, drum_fire, drum_click, drum_spin} (every press),
-##     grabs, grab_misses, grab_refused, throws, throw_hits, dash_strikes (strikes out of a dash, D-038),
+##     dash_strikes (strikes out of a dash, D-038),
 ##     dash_strike_hits (enemies they hit), damage_taken, hits_taken (enemies), damage_taken_by / hits_taken_by
 ##     {creep_lunge, brute_circle, brute_piston, brute_charge (D-040), shooter_rivet, other, and any other
 ##     "<role>_<tag>"} (D-038, E; the shooter's rivets D-039), psychosis_avg (over game time), psychosis_peak,
@@ -384,7 +384,7 @@ func file_path() -> String:
 ##     drum_ready_unused_sec (ready with enemies, no shot followed), q_presses / r_presses {with_enemies,
 ##     without_enemies}, waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}], and the
 ##     playtest numbers of task 2, stage A (D-039, FightMetrics): kills_by_method, actions, switches,
-##     punch_only_longest_sec, grab_fates, shield_rivets, hits_together, hits_together_max, healers, brutes,
+##     punch_only_longest_sec, hits_together, hits_together_max, healers, brutes,
 ##     shooters, flow; and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he came in and as
 ##     he left; in the room in progress, now), hp_max, kills_by_role {creep, shooter, brute, support, kamikaze,
 ##     jumper, boss, elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here); and of task 18
@@ -404,8 +404,8 @@ func file_path() -> String:
 ##     enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
 ##     mid-run; "running" while the run goes on), level, room, run_time_sec, wall_time and what the director's
-##     summary gives (fight_time_sec, kills, scrap, rest_taken, killer); first_use_sec {grab, throw, throw_env,
-##     shield, dash_strike} (-1: never); after a death restarted, and restart_after_sec (wall seconds) once the
+##     summary gives (fight_time_sec, kills, scrap, rest_taken, killer); first_use_sec {dash_strike}
+##     (-1: never); after a death restarted, and restart_after_sec (wall seconds) once the
 ##     player goes again.
 func snapshot() -> Dictionary:
 	if _started and str(_header.get("player_label", "")).is_empty() and not player_label.is_empty():
@@ -605,7 +605,7 @@ func _on_room_started(info: Dictionary) -> void:
 	if not _started:
 		_begin_run()
 	_close_room()
-	_metrics.begin_room("%d·%d %s" % [info.get("level", 1), info.get("room", 1), template_of(info)])
+	_metrics.begin_room()
 	_ladder.begin_room()
 	var level: int = info.get("level", 1)
 	if level != _level:
@@ -682,11 +682,6 @@ func _on_room_started(info: Dictionary) -> void:
 		"kills_under_rage": 0,
 		"damage_dealt": _by_source(),
 		"presses": presses,
-		"grabs": 0,
-		"grab_misses": 0,
-		"grab_refused": 0,
-		"throws": 0,
-		"throw_hits": 0,
 		"dash_strikes": 0,
 		"dash_strike_hits": 0,
 		"damage_taken": 0.0,
@@ -780,11 +775,6 @@ func _room_record(finished: bool) -> Dictionary:
 		"kills_under_rage": _room["kills_under_rage"],
 		"damage_dealt": dealt,
 		"presses": (_room["presses"] as Dictionary).duplicate(),
-		"grabs": _room["grabs"],
-		"grab_misses": _room["grab_misses"],
-		"grab_refused": _room["grab_refused"],
-		"throws": _room["throws"],
-		"throw_hits": _room["throw_hits"],
 		"dash_strikes": _room["dash_strikes"],
 		"dash_strike_hits": _room["dash_strike_hits"],
 		"damage_taken": _round(_room["damage_taken"]),

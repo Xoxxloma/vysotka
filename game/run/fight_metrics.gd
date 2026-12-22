@@ -5,14 +5,12 @@ class_name FightMetrics
 extends RefCounted
 
 const KILL_METHODS: Array[String] = [
-	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall", "shield",
+	"punch", "dash_strike", "throw", "throw_env", "shaft", "wall",
 	"friendly_brute", "friendly_shooter", "friendly_other", "drum", "other",
 ]
-const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "grab", "throw", "drum"]
-const VERBS: Array[String] = ["grab", "throw", "throw_env", "shield", "dash_strike"]
-const FATES: Array[String] = ["throw", "throw_env", "timeout", "broken", "died"]
+const ACTIONS: Array[String] = ["punch", "dash", "dash_strike", "drum"]
+const VERBS: Array[String] = ["dash_strike"]
 const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch", "barrel", "edge"]
-const HAZARDS: Array[String] = ["panel", "pipe", "barrel", "hatch", "shaft", "edge"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge"]
 ## The hero this near an obstacle as a charge winds up stands at it (lures the brute).
 const LURE_RADIUS := 2.0
@@ -54,9 +52,6 @@ var _alive_healers: Dictionary[int, Support] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
-var _room_label: String = ""
-var _first_throw_into: Dictionary = {}
-var _first_throw_room: Dictionary = {}
 ## Brute instance id -> its state last tick; -> the obstacle the hero stood at
 ## as its charge wound up (-1: none).
 var _brute_state: Dictionary[int, int] = {}
@@ -69,8 +64,8 @@ var _room_from: float = 0.0
 var _dash_passed: Dictionary[int, bool] = {}
 
 
-func attach(player: Node3D) -> void:
-	_player = player as Hero
+func attach(player: Hero) -> void:
+	_player = player
 	for connection in _connections():
 		var bus_signal: Signal = connection[0]
 		if not bus_signal.is_connected(connection[1]):
@@ -89,29 +84,19 @@ func begin_run() -> void:
 	_first_use = {}
 	for verb in VERBS:
 		_first_use[verb] = -1.0
-	_first_throw_into = {}
-	_first_throw_room = {}
-	for kind in HAZARDS:
-		_first_throw_into[kind] = -1.0
-		_first_throw_room[kind] = ""
 	_losses.clear()
 	_hits_at.clear()
 	_last_action_at = -INF
 	begin_room()
 
 
-## `label`: which room this is, "level·room template" (for the first throws).
-func begin_room(label: String = "") -> void:
-	_room_label = label
+func begin_room() -> void:
 	_room = {
 		"kills_by_method": _zeros(KILL_METHODS),
 		"actions": _zeros(ACTIONS),
 		"switches": 0,
 		"punch_only_longest_sec": 0.0,
-		"grab_fates": _zeros(FATES),
 		"env_took": _zeros(ENV_KINDS),
-		"throws_into": _zeros(HAZARDS),
-		"shield_rivets": 0,
 		"hits_together": {"1": 0, "2": 0, "3+": 0},
 		"hits_together_max": 0,
 		"healers": {"seen": 0, "lived_sec": 0.0, "healed": 0.0, "held_sec": 0.0, "hits_in_aura": 0},
@@ -278,10 +263,7 @@ func run_record() -> Dictionary:
 	var first := {}
 	for verb in VERBS:
 		first[verb] = _round(_first_use.get(verb, -1.0))
-	var into := {}
-	for kind in HAZARDS:
-		into[kind] = _round(_first_throw_into.get(kind, -1.0))
-	return {"first_use_sec": first, "first_throw_into_sec": into, "first_throw_into_room": _first_throw_room.duplicate()}
+	return {"first_use_sec": first}
 
 
 ## Which blow of a brute `tag` is: circle (untagged), piston, charge.

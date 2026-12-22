@@ -155,26 +155,18 @@ func test_any_fist_on_intact_armour_rings_the_steel_alone() -> bool:
 	# The strong strike, uncharged, on the armour alone.
 	var before: Array = counts.call()
 	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, false, false)
+	strike.struck.emit(1, 0)
 	await frames(1)
 	var after: Array = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [1, 0, 0], "47.7 §13.8 uncharged on intact armour: the steel alone")
-	# Charged, on the armour alone.
-	await frames(2)
-	before = counts.call()
-	Events.enemy_hit.emit(brute, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, true, false)
-	await frames(1)
-	after = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1]], [1, 0], "charged on intact armour: the steel alone")
-	# Charged, on the creep: its fist's hit once.
+	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [1, 0, 0], "47.7 §13.8 the strong strike on intact armour: the steel alone")
+	# On the creep: the strong strike's own sound once, never the fist's (§8ящ: no charged strike).
 	await frames(2)
 	before = counts.call()
 	Events.enemy_hit.emit(creep, HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 16.0, Strike.TAG))
-	strike.struck.emit(1, 0, true, false)
+	strike.struck.emit(1, 0)
 	await frames(1)
 	after = counts.call()
-	check_eq([after[0] - before[0], after[1] - before[1]], [0, 1], "no armour: the fist's hit, once")
+	check_eq([after[0] - before[0], after[1] - before[1], after[2] - before[2]], [0, 0, 1], "no armour: the strike's own sound, once")
 	# A plain fist on the armour, and a machine's body knocks under a fist.
 	await frames(2)
 	before = counts.call()

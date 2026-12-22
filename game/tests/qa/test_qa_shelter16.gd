@@ -968,7 +968,7 @@ func test_no_fight_in_the_shelter() -> bool:
 		fists.swing_started.connect(func() -> void: events.append("swing"))
 	if strike != null:
 		strike.windup_started.connect(func() -> void: events.append("windup"))
-		strike.struck.connect(func(_h: int, _k: int, _c: bool, _r: bool) -> void: events.append("struck"))
+		strike.struck.connect(func(_h: int, _k: int) -> void: events.append("struck"))
 	var drum: DrumController = main.get(&"drum")
 	if drum != null:
 		drum.skip_locked.connect(func(_s: float) -> void: events.append("skip"))

@@ -339,20 +339,13 @@ func _on_dash_struck(_hits: int) -> void:
 	files.play(&"fist_swing")
 
 
-## The Strike at its blow (§13.8): uncharged (or after a
-## misfire) its own sound; charged the fist's hit with the shot's; a module
-## that carries the hero has its own.
-func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
+## The Strike's blow (§13.8, §8ящ: the solo blow, never the drum's): its own sound - none when every
+## target's armour held (the steel is the armour's own).
+func _on_struck(hits: int, _kills: int) -> void:
 	var on_armour := _strike_on_armour
 	_strike_on_armour = 0
-	if carried:
-		return
-	# §13.8: only the steel when every target's armour held.
-	if not charged:
-		if hits == 0 or on_armour < hits:
-			files.play(&"strike_uncharged")
-	elif hits > on_armour:
-		files.play(&"fist_hit")
+	if hits == 0 or on_armour < hits:
+		files.play(&"strike_uncharged")
 
 
 ## The drum spun (R, Q). §8яу.12: Q's spin lands on the chamber that fired, flashes, then clicks on to the next

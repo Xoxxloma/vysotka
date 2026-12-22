@@ -64,7 +64,7 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	var from := enemy_hits.size()
 	# The blows that came out (Strike.struck: hit or not), after the dash.
 	var blows := [0]
-	var on_blow := func(_hits: int, _kills: int, _charged: bool, _carried: bool) -> void: blows[0] += 1
+	var on_blow := func(_hits: int, _kills: int) -> void: blows[0] += 1
 	strike.connect(&"struck", on_blow)
 	await tap(&"grab")
 	check(strike != null and bool(strike.call(&"is_winding_up")), "control: the windup began")
