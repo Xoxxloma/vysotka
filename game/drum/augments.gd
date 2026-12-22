@@ -220,25 +220,34 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	rest.append_array(ups)
 	while out.size() < count and not rest.is_empty():
 		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
-	# The order of the cards: not always the active one first.
-	for index in range(out.size() - 1, 0, -1):
-		var other := rng.randi_range(0, index)
-		var keep := out[index]
-		out[index] = out[other]
-		out[other] = keep
+	_shuffle(out, rng)
 	var rolled := OVERCLOCK.roll(out, overclock_chance, rng) if overclock_chance > 0.0 else ([] as Array[StringName])
 	for id in held:
 		rolled.erase(id)
 	var gives := not rolled.is_empty() or out.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id))
 	if out.has(NEVEROV_BREAK) and not opens and not gives:
-		var spare := rest.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) and id != NEVEROV_BREAK)
-		var at := out.find(NEVEROV_BREAK)
-		if spare.is_empty():
-			out.remove_at(at)
-		else:
-			out[at] = StringName(spare[rng.randi_range(0, spare.size() - 1)])
+		_drop_neverov(out, rest, rng)
 	overclocked.append_array(rolled)
 	return out
+
+
+## The order of the cards: not always the active one first.
+static func _shuffle(out: Array[StringName], rng: RandomNumberGenerator) -> void:
+	for index in range(out.size() - 1, 0, -1):
+		var other := rng.randi_range(0, index)
+		var keep := out[index]
+		out[index] = out[other]
+		out[other] = keep
+
+
+## §8яу.19: «Эффект Неверова» with nothing overclocked to open it - another passive of `rest` in its place, or none.
+static func _drop_neverov(out: Array[StringName], rest: Array[StringName], rng: RandomNumberGenerator) -> void:
+	var spare := rest.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) and id != NEVEROV_BREAK)
+	var at := out.find(NEVEROV_BREAK)
+	if spare.is_empty():
+		out.remove_at(at)
+	else:
+		out[at] = StringName(spare[rng.randi_range(0, spare.size() - 1)])
 
 
 ## True while the rewards' drum holds the augment `id`.

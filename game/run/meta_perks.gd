@@ -451,6 +451,18 @@ static func zero_scrap() -> void:
 ## The line of step `step` (1..) of `id`: what that step gives.
 static func line(id: StringName, step: int) -> String:
 	var at := clampi(step, 1, maxi(int(DEFS[id][4]) if DEFS.has(id) else 1, 1))
+	var text := _body_line(id, at)
+	if text.is_empty():
+		text = _loop_line(id, at)
+	if text.is_empty():
+		text = _fight_line(id, at)
+	if text.is_empty():
+		text = _run_line(id, at)
+	return text if not text.is_empty() else _psych_line(id, at)
+
+
+## The body's: health, its rest, the blows taken and armour. Empty for another's.
+static func _body_line(id: StringName, at: int) -> String:
 	match id:
 		&"health":
 			return "+%d к максимуму здоровья" % roundi(tuned(&"meta/health/hp"))
@@ -459,6 +471,16 @@ static func line(id: StringName, step: int) -> String:
 			return "отдых и лестница лечат %d" % roundi(tuned(&"meta/rest/heal") * at)
 		&"guard":
 			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
+		&"feed":
+			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
+		&"armor":
+			return "броня +%d: серая полоска над здоровьем, полная на отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
+	return ""
+
+
+## The psychosis loop's: the ampoule, its thresholds and the scrap it pays. Empty for another's.
+static func _loop_line(id: StringName, at: int) -> String:
+	match id:
 		&"stabilizer":
 			var full := roundi(PsychosisLoop.TUNING[&"psychosis/ampoule_floor"])
 			return "от ампулы кобальт +%d вместо +%d" % [full - at, full]
@@ -470,8 +492,12 @@ static func line(id: StringName, step: int) -> String:
 			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
 			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
 			return "лом за психоз ×%s и ×%s" % [Strings.decimal(forty, 0.01), Strings.decimal(seventy, 0.01)]
-		&"feed":
-			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
+	return ""
+
+
+## The fists', the drum's and the moves'. Empty for another's.
+static func _fight_line(id: StringName, at: int) -> String:
+	match id:
 		&"fists":
 			return "урон кулаков +%d %%" % roundi(tuned(StringName("meta/fists/damage_%d" % at)) * 100.0)
 		&"drive":
@@ -493,22 +519,26 @@ static func line(id: StringName, step: int) -> String:
 			return "осечка через Q стоит %s заряда" % ("половину" if is_equal_approx(cost, 0.5) else "%d %%" % roundi(cost * 100.0))
 		&"dash_charge":
 			return "+%d заряд рывка" % roundi(tuned(&"meta/dash_charge/charges"))
-		&"start_pick":
-			return "перед забегом выбрать стартовый модуль из открытых"
-		&"second_module":
-			return "забег начинается со вторым случайным модулем"
-		&"armor":
-			return "броня +%d: серая полоска над здоровьем, полная на отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
 		&"servo":
 			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
 		&"pneumo":
 			return "сильный удар: пауза −%s с, урон +%d %%" % [Strings.decimal(tuned(&"meta/pneumo/pause"), 0.01), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
-		&"reorder":
-			return "на отдыхе переставить каморы барабана"
 		&"series":
 			return "третий удар серии — дугой %d°" % roundi(tuned(&"meta/series/arc"))
 		&"trail":
 			return "рывок оставляет шлейф: враги в нём замедлены на %s с" % Strings.decimal(tuned(&"meta/trail/sec"), 0.01)
+	return ""
+
+
+## The run's: its start, its choices, its map and its tasks. Empty for another's.
+static func _run_line(id: StringName, at: int) -> String:
+	match id:
+		&"start_pick":
+			return "перед забегом выбрать стартовый модуль из открытых"
+		&"second_module":
+			return "забег начинается со вторым случайным модулем"
+		&"reorder":
+			return "на отдыхе переставить каморы барабана"
 		&"notebook":
 			return "страница заданий %d — три задания" % at
 		&"scouting":
@@ -521,8 +551,7 @@ static func line(id: StringName, step: int) -> String:
 			return "в начале яруса видна вся его схема"
 		&"choice_four":
 			return "выбор улучшения из 4, а не из 3"
-	return _psych_line(id, at)
-
+	return ""
 
 ## «+1 жизнь», «+2 жизни», «+5 жизней».
 static func _lives_word(count: int) -> String:
