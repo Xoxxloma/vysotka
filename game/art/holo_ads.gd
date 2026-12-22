@@ -1,9 +1,6 @@
-## Task 27 (the author's five new ads; the scriptwriter's game/text/holo_ads.json,
-## 15d257b): the ads an ad hologram (Hologram) may show - «ГОРИЗОНТ» on its own
-## keys (Hologram.SLOGANS, Hologram.BRAND: its VR glasses) and the json's, each
-## its brand's key, its product's shape and its slogans' keys with the
-## presenter's gesture for each (wave / present / point / thumbs). A room's
-## hologram takes one by its seed, none another hologram of the room shows.
+## The ads an ad hologram (Hologram) may show - «ГОРИЗОНТ» on its own keys (Hologram.SLOGANS,
+## Hologram.BRAND) and game/text/holo_ads.json's, each its brand's key, its product's shape and its
+## slogans' keys with the presenter's gesture. A room's hologram takes one by its seed, none another shows.
 class_name HoloAds
 extends RefCounted
 
@@ -15,10 +12,9 @@ const GESTURES: Dictionary[String, StringName] = {
 	"wave": &"wave", "present": &"present_two_hands", "point": &"point", "thumbs": &"thumbs_up",
 }
 
-## Task 105.2 (the author: «пару голограмм для рекламы - сейчас у нас там только одна
-## модель»): the presenters, one by a hologram's seed (figure_of) - Exo Red
-## (Hologram.FIGURE_SCENE) and the two ad hosts (assets/characters/holo_people: a woman,
-## a salesman; Meshy's rig with Mixamo's names), all on Exo Red's four gestures.
+## The presenters, one by a hologram's seed (figure_of) - Exo Red (Hologram.FIGURE_SCENE) and the two
+## ad hosts (assets/characters/holo_people; Meshy's rig with Mixamo's names), all on Exo Red's four
+## gestures.
 const FIGURES: Array[String] = [
 	"res://art/characters/holo_ad/exo_red.fbx",
 	"res://art/characters/holo_people/ad_host_woman/fixed.glb",

@@ -1,12 +1,6 @@
-## Task 31.9b (rules §8ял.9, the last point: tier 2's floor in order - «ямы —
-## технологические проёмы с ровным краем, стальной окантовкой, жёлто-чёрной
-## кромкой и аккуратными перилами»): the clean edge of a hole in tier 2's
-## floor - the angle iron round it, the workshops' yellow-black band outside it
-## and a low tube railing past the band, as the freight lift's shaft has them
-## (ShaftLook.frame, task 29). Shared with «Капремонт»'s falls on tier 2
-## (game-developer2: `railings` false - a section falls in the middle of the
-## floor). Only the look: the body, the edge that keeps walkers out and the fall
-## stay the room's (§2.13). No class_name: preload("res://art/pit_edge.gd").
+## Rules §8ял.9: the clean edge of a hole in tier 2's floor - angle iron, the yellow-black band and a low
+## tube railing, as the freight lift's shaft (ShaftLook.frame); «Капремонт»'s falls take it without railings.
+## Only the look: the body and the fall stay the room's (§2.13). No class_name: preload it.
 extends RefCounted
 
 const EDGE_NAME := "PitEdge"

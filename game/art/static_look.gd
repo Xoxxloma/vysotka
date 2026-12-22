@@ -1,33 +1,6 @@
-## Task 57 (the author's pick, variant D, 14 December 2026: «возьмем Д»; put to
-## work with batch 58): the look of the glitch and psychosis - running
-## black-and-white static (white noise) in a steady thin white contour, instead
-## of violet. The contour never flickers and keeps the shape of an arc, of teeth,
-## of a mark; captions and numbers are a steady cold white (Palette.GLITCH_PALE).
-## Art bible §2: the static is the glitch's and psychosis' alone.
-##
-## The interface: a canvas that wears ui_material() (wear()) turns whatever it
-## draws in KEY into static - the share of its alpha (a modulate's fade, a
-## translucent fill) kept - and the anti-aliased edge of that drawing (an arc's,
-## a polyline's, a flat box's border) into the steady white line: the contour
-## needs no drawing of its own. A thin line (3 px and less) is all edge - a
-## white line. KEY is never seen: a canvas that draws it without the material is
-## a bug (StaticLook tests).
-##
-## The world: picture_material() - a picture's shape (its alpha) filled with
-## static, its edge the white line, a dark rim outside it (it reads on a light
-## tile, as the aim's white lines do); GLSL - the grain for every other shader of
-## a glitch (the phantom's body, the Housekeeper's noise, holograms, neon, the
-## monitors' ripple).
-##
-## The grain grows with psychosis (power: contrast and pace, 9 to 26 changes a
-## second); set_power() moves every shared material. The breakdown's static is a
-## calmer one (breakdown_material(): slower, softer, a band running down it), as
-## the author's sheet asked; the screen's glitches off (§8н.15б) it is a steady
-## white frame instead (PsychosisLoop).
-##
-## The materials are made once and shared: warm() draws each once at a run's
-## start (engineering.md §7: a shader compiled in a fight costs a frame).
-## No class_name: preload("res://art/static_look.gd").
+## The glitch's and psychosis' look (art bible §2): running black-and-white static in a steady thin white contour.
+## UI canvases turn KEY into static (wear()); the world uses picture_material(); shared materials, warmed at a run's
+## start (engineering §11.1). No class_name: preload("res://art/static_look.gd").
 extends RefCounted
 
 ## The colour a static material turns into static (pure green: worn by nothing
@@ -160,11 +133,10 @@ void fragment() {
 """
 ## The phantom's body: its white grains over its own dark at this share.
 const PHANTOM_FILL := 0.75
-## «Рассинхрон» (rules §8яф.18, task 58): an enemy out of sync - torn bands of
-## static running over its body (as over the Trio's in her change, §8г.17) in its
-## silhouette's steady white line; `left` (an instance's: seconds it stays out)
-## fades it over its last second. Not a phantom's whole sprinkle: bands that come
-## and go, ten heights a metre, a new throw twelve times a second.
+## «Рассинхрон» (rules §8яф.18): an enemy out of sync - torn bands of static running over its body
+## (as over the Trio's in her change, §8г.17) in its silhouette's steady white line; `left` (an
+## instance's: seconds it stays out) fades it over its last second. Bands that come and go, a new
+## throw twelve times a second.
 const DESYNC_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
@@ -205,14 +177,17 @@ static var _picture_shader: Shader
 static var _power: float = POWER_FLOOR
 
 
-## The interface's static: one material, shared by every canvas that wears it.
+## The interface's static: one material, shared by every canvas that wears it. The canvas keeps its KEY drawing's
+## alpha and its anti-aliased edge turns into the white contour (a line of 3 px and less is all edge); KEY itself is
+## never seen. The grain grows with psychosis (set_power).
 static func ui_material() -> ShaderMaterial:
 	if _ui == null:
 		_ui = _canvas_material(false)
 	return _ui
 
 
-## The breakdown's calmer static (PsychosisLoop's fill over the world).
+## The breakdown's calmer static (PsychosisLoop's fill over the world); with the screen's glitches off (§8н.15б)
+## PsychosisLoop draws a steady white frame instead.
 static func breakdown_material() -> ShaderMaterial:
 	if _breakdown == null:
 		_breakdown = _canvas_material(true)

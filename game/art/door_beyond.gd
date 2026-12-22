@@ -1,14 +1,6 @@
-## Rules §8б.19 (task 47.4, the author: «двери… сейчас просто чёрные дыры»): what an
-## open doorway cut through the wall (Arena._cut_doorways, Door.through) shows - the
-## way it leads, its light and its depth: the stairs a flight going up under a cold
-## light; the ventilation the ducts' way out, its grate swung up and the duct's
-## dark tin behind it, a weak light far in; the flats a flat's corridor, its padded door open
-## into it, a mat, warm light; any other door the house's own corridor. Built in the
-## door's frame (+Z into the room, the wall's inner face at z 0): through the wall's
-## WALL metres, then DEEP more past it, its roof level with the wall's top and dark
-## as the wall's cut. Its surfaces stand on LAYER alone and its lamps light LAYER
-## alone: nothing of the room is lit from it (the author on rooms burnt white).
-## Ready models only, no new art; no colour of a signal.
+## What an open doorway shows (rules §8б.19): the way it leads - the stairs going up, the ventilation's duct,
+## a flat's corridor, else the house's corridor - built in the door's frame through the wall and DEEP past it.
+## Its surfaces and lamps are on LAYER alone, so nothing of the room is lit from it; no colour of a signal.
 extends RefCounted
 
 const LAYER := 4
@@ -111,12 +103,11 @@ static func _stairs(root: Node3D) -> void:
 		root.add_child(_box("Post%d" % i, Vector3(0.04, 0.95, 0.04), COLOR_RAIL, Vector3(-WIDE * 0.5 + 0.35, STEP_RISE * STEPS * at + 0.475, -WALL - 0.1 - run * at)))
 
 
-## The ventilation (§8б.19; the author on the frames, «вентиляция выглядит
-## странно»): the way out the player knows from the ducts (DoorLook._dress_grate) -
-## the duct's sheet steel over the doorway's top - its grate taken off and leant
-## against the duct's side (swung up into the room it hid the duct from the game's
-## camera), the duct's dark tin on through the wall and past it, a weak cold light
-## far in.
+## The ventilation (§8б.19): the way out the player knows from the ducts
+## (DoorLook._dress_grate) - the duct's sheet steel over the doorway's top - its grate
+## taken off and leant against the duct's side (swung up into the room it would hide
+## the duct from the game's camera), the duct's dark tin on through the wall and past
+## it, a weak cold light far in.
 static func _vent(root: Node3D) -> void:
 	var sheet := _box("Sheet", Vector3(Door.WIDTH, Door.HEIGHT - GRATE_HEIGHT, 0.1), COLOR_DUCT, Vector3(0.0, GRATE_HEIGHT + (Door.HEIGHT - GRATE_HEIGHT) * 0.5, 0.05))
 	sheet.material_override = DuctSurfaces.duct_wall()

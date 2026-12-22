@@ -1,21 +1,15 @@
-## Task 40.10 (the author on the tour, twice: «ключ не лежит в руке»; with the
-## queue, the lead after the frame «до»: their hands open over the handles): a thing
-## hung by its handle from a closed fist (the case, the string bag). Meshy's rigs
-## have no finger bones; tools/models/rig/fist.py closes the hand in the model
-## itself and adds its <Side>Grip bone in the fist's hole (a child of the hand: its
-## +Y along the hole to the little finger's side, its +X out of the palm). This
-## modifier, after the clip: the hand turned about its own length (at most `bend`)
-## till the hole runs along `front`'s way (the case along his leg, 40.9: the clips
-## hold some hands turned 60 degrees off it), the thing upright under the fist, its
-## handle along the hole, its top `depth` over the hole's middle. Task 59.3: the
-## foreman's spanner through his fist gone (the author: «для передовика проще убрать
-## ключ из руки») and its wrist's bend with it. No class_name: preload("res://art/fist_grip.gd").
+## Hangs a thing by its handle from a closed fist (the case, the string bag): a modifier after the clip, on the
+## <Side>Grip bone tools/models/rig/fist.py adds in the fist's hole (+Y to the little finger's side, +X out of the palm).
+## No class_name: preload("res://art/fist_grip.gd").
 extends SkeletonModifier3D
 
 var hand: int = -1
 var grip: int = -1
 var thing: Node3D
+## The thing hangs upright under the fist, its handle along the hole, its top this far over the hole's middle.
 var depth: float = 0.0
+## The hand's turn about its own length, at most, till the hole runs along `front`'s way (the case along his leg:
+## some clips hold the hand 60 degrees off).
 var bend: float = 0.0
 ## The figure whose front (-Z) a hung thing's hole is turned along.
 var front: Node3D

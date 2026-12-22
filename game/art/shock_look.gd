@@ -1,16 +1,6 @@
-## Task 28, §5: the shock worker on its own model (assets/characters/shock,
-## fixed_t28.glb: stooped, a piston for its right hand, a claw for its left, a
-## pack with hoses; its pack painted pure yellow, rules §8як.14 - the author's
-## choice of the three alike from above). Its clips are borrowed (MixamoClip):
-## it runs on running_lean (Mixamo, af409aa: a stooped run; dev1's frames),
-## its blow is lead_jab_long (a jab with a lunge; mirrored when its striking
-## hand is the left - the piston is its right), stands in the hero's
-## idle_fight, a stun knocks it down (the loader's «stunned», held at its lowest),
-## thrown it flies the same, held it hangs in hurt_body, it dies in death_knee.
-## The creep's states drive it as they drive the creep's look (Creep: windup,
-## lunge, recovery, feint). Its growth (Shock: redder, bigger) is the host's.
-## shock/yellow_hold (F1, 1/0): its toon keeps the pack's yellow whole
-## (toon.gdshader's yellow window) or greys it as every other colour.
+## The shock worker on its own model (stooped, a piston right hand, a claw left, a pure yellow hosed pack; rules
+## §8як.14) on borrowed clips (MixamoClip; the jab mirrored when the left hand strikes - the piston is its right).
+## Creep's states drive it; its growth is the host's.
 class_name ShockLook
 extends CharacterVisual
 
@@ -19,9 +9,8 @@ enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN }
 const LIBRARY := &"shock"
 const RUN_PATH := "res://art/characters/shock/anims/mixamo/running_lean.fbx"
 const RUN_CLIP := "running_lean"
-## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
-## frames' 4.71 m/s; x1.40 at 6.6, its height's window's edge, §8як.14. A
-## borrowed clip has no travel of its own for ArtModel.natural_speed.)
+## (Its run's own pace: MixamoClip.planted_pace on this model, x1.40 at the height window's edge,
+## §8як.14. A borrowed clip has no travel of its own for ArtModel.natural_speed.)
 const JAB_PATH := "res://art/characters/shock/anims/mixamo/lead_jab_long.fbx"
 const JAB_CLIP := "lead_jab_long"
 const FALL_PATH := "res://art/characters/loader/anims/mixamo/stunned.fbx"
@@ -44,7 +33,7 @@ const YELLOW_KEY := &"shock/yellow_hold"
 const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The jab's blow (seconds of its clip, the striking hand furthest out front).
@@ -84,7 +73,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		# From its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	_hold_yellow()
 	if not Tuning.value_changed.is_connected(_on_tuning):

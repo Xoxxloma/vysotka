@@ -1,30 +1,13 @@
-## The look of the hero (D-037): it walks and runs on its clips; the punches of a
-## series are three parts of Punch_Combo_1 (it has four blows: left, right, then
-## left and right together for the finisher), the dash is a vanish with a trail
-## (rules §8г.12, DashVanish: no roll), the strike out of a dash is the
-## finisher's double blow toward the aim (rules §8г.11).
-## Punching, it faces where it aims; moving, where it goes.
-##
-## Rules §8г.15-16 (task 12): running and punching, the legs go on the run and
-## the body and the arms on the blow (LegsFromRun); a teal trail behind the
-## fists on a swing and a teal flash where a blow lands (PunchMarks); the blows
-## faster with the fists («Рефлекс Палова»). Each blow's clip comes from its
-## move: the author's Mixamo clip of the move (MIXAMO_FILES in MIXAMO_DIR, put on
-## his skeleton by MixamoClip, into the library MIXAMO_LIBRARY), else its part
-## of Punch_Combo_1. A Mixamo blow lands its frame when the game's blow lands
-## (the hit-stop and the sound): the clip's windup plays in the game's time
-## before the hit, its blow and return in the time after (_play_move).
+## The hero's look (D-037): clips for walk, run, blows and casts; the dash is a vanish with a trail
+## (§8г.12), the strike out of a dash is the double blow toward the aim (§8г.11); the legs run under
+## a blow (§8г.15-16). A Mixamo blow lands its frame when the game's blow lands (_play_move).
 class_name HeroLook
 extends CharacterVisual
 
-## The hero is never lost in a crowd (the critic's review of the run 1): where
-## an enemy's body (anything) stands between him and the camera, his silhouette
-## shows through in his teal (art bible §2: teal is his alone), drawn over the
-## floor's red telegraphs too; where he is in plain sight nothing is added.
-## A copy of each mesh of his model with XRAY_SHADER, which draws only where the
-## scene's depth is nearer the camera than his body - and (§8яд.5г, task 25) not
-## on his own pixels (his mask, MASK_REF): his own parts hiding each other laid
-## teal over his whole body (the author's «мешанина»).
+## The hero is never lost in a crowd: where a body stands between him and the camera, his
+## silhouette shows through in teal (art bible §2), over the floor's red telegraphs too. A copy
+## of each mesh with XRAY_SHADER, drawn only where the scene's depth is nearer than his body and
+## (§8яд.5г) not on his own pixels (MASK_REF), so his own parts never lay teal over him.
 const XRAY_COLOR := Color(Palette.HERO, 0.9)
 const XRAY_PRIORITY := 120
 ## The x-ray drawn only over his floor by this much (metres).
@@ -54,17 +37,13 @@ void fragment() {
 	ALPHA = color.a * (0.55 + 0.45 * rim);
 }
 """
-## Rules §8яд.5г (task 25, section 9; the author: «давай контур только по
-## силуэту»): in a fight a thin teal line round his silhouette only - no ink
-## line, no ink on his inner edges. His toon (still TOON_SHADER) is followed by
-## MASK_SHADER, which marks his pixels in the stencil (MASK_REF, his alone: the
-## others' toons write none), then OUTLINE_SHADER - an inverted hull OUTLINE_PX
-## wide drawn only off his mask: the line never crosses his own body. Both in
-## the transparent pass after every body (their priorities under the x-ray's,
-## over the floor's telegraphs).
+## §8яд.5г: in a fight a thin teal line round his silhouette only, no ink inside. His toon is
+## followed by MASK_SHADER (his pixels in the stencil, MASK_REF is his alone), then OUTLINE_SHADER,
+## an inverted hull OUTLINE_PX wide drawn off his mask, so the line never crosses his body. Both
+## in the transparent pass, under the x-ray, over the floor's telegraphs.
 const MASK_REF := 2
-## §8як.11 (the critic): 116, so the red seen through a column (SeeThrough, 117)
-## lies after his mask - never on his body in front of it - and under his line.
+## §8як.11: under SeeThrough's 117, so the red seen through a column lies after his mask and
+## never on his body, and under his line.
 const MASK_PRIORITY := 116
 const OUTLINE_PRIORITY := 119
 const OUTLINE_COLOR := Palette.HERO
@@ -105,10 +84,8 @@ void fragment() {
 	ALPHA = line_color.a;
 }
 """
-## §8яд.5г: under his feet a thin sharp teal ring with a dark edge (RING_*),
-## not the soft spot; the aim's arrow on the floor (AimPivot/FloorArrow, its
-## node kept: the shelter and the dash hide it as before) a small flat triangle
-## at the ring (ARROW_*). The spot stays made, hidden.
+## §8яд.5г: under his feet a thin sharp teal ring with a dark edge (RING_*) and the aim's arrow,
+## a small flat triangle at the ring (ARROW_*). The soft spot stays made, hidden.
 const RING_RADIUS := 0.62
 const RING_WIDTH := 0.05
 const RING_EDGE := 0.11
@@ -119,14 +96,10 @@ const ARROW_LENGTH := 0.26
 const ARROW_WIDTH := 0.2
 const ARROW_EDGE := 0.035
 const RING_NAME := "HeroRing"
-## §8яд.7 (the lead, after 21f93d2): the ring and its arrow over the enemies' red
-## telegraphs - in a zone of a blow he must see where he stands, and the red
-## fill laid over the ring turned it red-brown (red is the enemies' and the
-## danger's only). Drawn in the transparent pass after the floor's telegraphs
-## (Telegraph: priority 0) and under the punches' flashes (PunchMarks, 20), the
-## depth test kept (bodies still hide it); its teal over its edge. On the
-## characters' layer: the floor's decals (the enemies' spots, cull mask 1) tint
-## nothing of it.
+## §8яд.7: the ring and its arrow over the enemies' red telegraphs - in a blow's zone he must see
+## where he stands, and red laid over the ring would turn it red-brown. Drawn after the telegraphs
+## (priority 0) and under the punches' flashes (PunchMarks, 20), depth test kept. On the characters'
+## layer so the floor's decals (cull mask 1) tint none of it.
 const RING_PRIORITY := 10
 const RING_LAYERS := 1 << (CHARACTER_LAYER - 1)
 ## His spot is larger and brighter than an enemy's: he is found in the crowd by it.
@@ -137,17 +110,15 @@ const HERO_SPOT_GLOW := 1.4
 var _xray: Array[MeshInstance3D] = []
 ## Their one material (its floor_y follows his floor: _drive).
 var _xray_material: ShaderMaterial
-## §8к.7: calm (the shelter) as he was last told (Player.calm); his fight's walk,
-## stance and walk speed kept while he is calm; the calm walk's own speed.
+## §8к.7: calm (the shelter, Player.calm); his fight's walk, stance and walk speed kept while
+## calm; the calm walk's own speed.
 var _calm: bool = false
 var _fight_moves: Array = []
 var _calm_walk_speed: float = 0.0
 ## §8яд.6: his fight run's own speed, its planted foot's (_calm_run): 0 till read.
 var _calm_run_speed: float = 0.0
-## §8к.10 (the author, 5 December 2026): calm he wears no outline. His meshes ->
-## what they wore in a fight ([material_override, then each surface's]) while
-## they wear copies of their toon materials without the ink; those copies, made
-## once (his toon -> its copy).
+## §8к.10: calm he wears no outline. His meshes -> what they wore in a fight ([material_override,
+## then each surface's]) while they wear ink-less copies; those copies, made once (toon -> copy).
 var _inked: Dictionary = {}
 var _uninked: Dictionary = {}
 ## §8яд.5г: his toons' copies with the silhouette line (his toon -> its copy).
@@ -155,7 +126,7 @@ var _lined: Dictionary = {}
 static var _mask: ShaderMaterial
 var _ring: MeshInstance3D
 
-## Task 80.5: the revive's scene on him.
+## The revive's scene on him.
 const REVIVE_LOOK := preload("res://art/revive_look.gd")
 const PUNCH := "Punch_Combo_1"
 ## Seconds of Punch_Combo_1 for each punch of the series: from x to y. The blow
@@ -175,15 +146,13 @@ const HOOK := &"hook"
 const STRIKE := &"strike"
 const DASH_STRIKE_MOVE := &"dash_strike"
 const SERIES_MOVES: Array[StringName] = [JAB, CROSS, HOOK]
-## The author's clips: the library in the model's player and the folder they
-## are loaded from (a .glb or .fbx named by the move, «Without Skin»).
+## The authored clips: the library in the model's player and the folder they load from (a .glb
+## or .fbx named by the move, «Without Skin»).
 const MIXAMO_LIBRARY := &"mixamo"
 const MIXAMO_DIR := "res://art/characters/hero/anims/mixamo"
-## The lead's choice (assets/characters/hero/anims/mixamo/README.md): the file of
-## each move; hook_lead and cross_alt lie by as spares. The strong strike is
-## the long hook (its wide swing is the strike's arc of 110 degrees, he never
-## turns his back on the aim); the uppercut, turning him round 100 degrees, is
-## its other clip by the knob STRIKE_CLIP_KEY - the author chooses at the playtest.
+## The file of each move (assets/characters/hero/anims/mixamo/README.md); hook_lead and cross_alt
+## are spares. The strong strike is the long hook (its wide swing is the strike's arc, he never
+## turns his back on the aim); the uppercut, turning him round, is the other clip by STRIKE_CLIP_KEY.
 const STRIKE_UPPERCUT := &"strike_uppercut"
 const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"jab": "jab.fbx", &"cross": "cross.fbx", &"hook": "hook.fbx",
@@ -191,45 +160,38 @@ const MIXAMO_FILES: Dictionary[StringName, String] = {
 	&"idle": "idle_boxing.fbx", &"hurt_small": "hurt_small.fbx", &"hurt_large": "hurt_large.fbx",
 	&"death_knee": "death_knee.fbx", &"death_flyback": "death_flyback.fbx",
 	&"grab_fall": "death_flyback.fbx",
-	# Task 80.5: the revive's fall and rise (art/revive_look.gd) - the death on a knee in place.
+	# The revive's fall and rise (art/revive_look.gd): the death on a knee in place.
 	&"revive_fall": "death_knee.fbx",
 	&"jog_forward": "jog_forward.fbx", &"idle_calm": "idle_breathing.fbx",
-	# Rules §8н.8 (the author, 82c55c8): he comes to seated in the doctor's chair -
-	# a seated clip of the doctor's (Mixamo, the three's: a path of its own).
+	# §8н.8: he comes to seated in the doctor's chair - a seated clip of the doctor's.
 	&"seated": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
-	# Rules §8яб.7 (task 23): the chambers' own clips (CAST_MOVES).
+	# §8яб.7: the chambers' own clips (CAST_MOVES).
 	&"cast_wave": "pulse_ground.fbx", &"cast_cursed": "cursed_cast.fbx", &"cast_stun": "jam_cast.fbx",
 	&"cast_chain": "bolt_cast.fbx", &"cast_casing": "casing_brace.fbx", &"cast_heartburst": "synth_throw.fbx",
 	&"cast_arson": "canister_throw.fbx", &"cast_ram_drive": "ram_swing.fbx",
-	# Task 25, section 8: the legs under a blow (LEGS_MOVES).
+	# The legs under a blow (LEGS_MOVES).
 	&"walk_back": "walk_back.fbx", &"run_back": "run_back.fbx",
 	&"strafe_left": "strafe_left.fbx", &"strafe_right": "strafe_right.fbx",
 }
-## Rules §8яб.7 (task 23): the chambers' clips (the lead's table), module -> move.
-## §8ящ (task 65): the strong strike fires no chamber since 16.12 - none plays now
-## (F's and Q's shots have no clip of the hero's); kept for the author's word. SWEEP_MOVE (§8яф.7, task 55): a strong strike that
-## goes as «Таран-привод»'s sweep (Strike.is_sweeping) plays its swing, whatever fires.
+## §8яб.7: the chambers' clips, module -> move. §8ящ: the strong strike fires no chamber, so none
+## plays now; kept for when a cast gets a clip. SWEEP_MOVE (§8яф.7): a strong strike going as
+## «Таран-привод»'s sweep (Strike.is_sweeping) plays its swing.
 const CAST_MOVES: Dictionary[StringName, StringName] = {
 	&"wave": &"cast_wave", &"white_noise": &"cast_cursed", &"stun": &"cast_stun", &"chain": &"cast_chain",
 	&"casing": &"cast_casing", &"heartburst": &"cast_heartburst", &"arson": &"cast_arson",
 }
 const SWEEP_MOVE := &"cast_ram_drive"
-## The README of the clips: «the arm with the drum by the clip; a clip that
-## casts with the other hand - mirror it». The drum is on his left forearm
-## (DrumArm); these cast or throw with the right (measured on him: the right
-## hand out 0.45-0.62 m at the blow), so they are mirrored (MixamoClip.mirrored).
+## The drum is on his left forearm (DrumArm); these cast or throw with the right hand, so they are
+## mirrored (MixamoClip.mirrored).
 const CAST_MIRRORED: Array[StringName] = [&"cast_stun", &"cast_chain", &"cast_casing", &"cast_heartburst", &"cast_arson", &"cast_ram_drive"]
-## A cast's blow: the left hand furthest out ahead (the mirrored ones, the drum's
-## arm); both hands out ahead together (an area cast: the cursed one's before
-## §8яу.1, «Белый шум»'s, §8яу.19); both hands
+## A cast's blow: the left hand furthest ahead (the mirrored ones, the drum's arm); both hands
+## ahead together (an area cast: «Белый шум», §8яу.19; the cursed one's before §8яу.1); both hands
 ## lowest (the fists into the floor of «Импульс»).
 const CAST_BOTH_AHEAD: Array[StringName] = [&"cast_cursed"]
 const CAST_LOW: Array[StringName] = [&"cast_wave"]
-## Rules §8г.22 (task 12): the moves that are no blows - the stance standing
-## (round), a light hurt as a layer over the body (the legs run on), a heavy one
-## (a brute, the boss, a blast) with the whole body, the deaths (on a knee; from
-## a heavy blow flying back). Their hips: the stance and the heavy hurt keep
-## their rise and fall, the deaths their way to the floor.
+## §8г.22: the moves that are no blows - the stance (round), a light hurt as a layer over the body
+## (the legs run on), a heavy one with the whole body, the deaths (on a knee; flying back from a
+## heavy blow). The stance and the heavy hurt keep their hips' rise and fall, the deaths their way down.
 const IDLE := &"idle"
 const HURT_SMALL := &"hurt_small"
 const HURT_LARGE := &"hurt_large"
@@ -240,32 +202,13 @@ const DEATH_FLYBACK := &"death_flyback"
 const FLY_MARGIN := 0.4
 const FLY_RAY_Y := 0.5
 const BLOWS: Array[StringName] = [&"jab", &"cross", &"hook", &"strike", &"strike_uppercut", &"dash_strike"]
-## Rules §8к.7 (task 16): calm in the shelter (Player.calm) he walks and stands
-## on these (the lead's picks, in place - the game moves him; idle_breathing
-## «Breathing Idle»), no fight stance; his walk's speed the knob
-## hero/shelter_speed, the clip played at it over the speed its planted foot
-## goes back at (_stance_speed): the feet do not slide. §8к.10 (the author: at
-## least twice as fast, 1.75 m/s): walk_hurried_long_quick - Mixamo's «Male
-## Hurried Walk» at Stride 100 and Speed 75 - 1.51 m/s of its own on him (played
-## x1.16, 2.3 steps a second). Spares in assets/, on him: walk_hurried_long
-## (Stride 100: 1.37, x1.28), walk_hurried (1.24: x1.41, 3.3 steps a second),
-## walk_calm «Male Standard Walk» (0.81: x2.15, 3.5 steps a second, a
-## fast-forward), walk_forward (1.29, hunched, his right fist up before him: a
-## fight's pose) and jog. §8яд.6 (2.6 m/s, the lead's pick for the author, plan 26):
-## jog_forward - Mixamo's «Jog Forward» (a soccer jog, arms low, 14 degrees
-## forward), 1.98 m/s of its own on him (steps of 0.82 m): x1.31 at 2.6, 3.15
-## steps a second. The other candidates (.logs/lead/shelter_clips): slow_run
-## (2.30: x1.13, the hips bounce), run_sad (2.09: x1.24, head down),
-## run_unarmed (2.05: x1.27), slow_jog (1.58: x1.64, mincing).
+## §8к.7: calm in the shelter (Player.calm) he walks and stands on these, in place (the game moves
+## him), no fight stance; the walk plays at hero/shelter_speed over its planted foot's own speed
+## (_stance_speed), so the feet do not slide. §8яд.6: jog_forward, Mixamo's «Jog Forward» (arms low),
+## 1.98 m/s of its own on him.
 const WALK_CALM := &"jog_forward"
-## Rules §8яд.6 (the author, 6 December: «добавь ещё скорости передвижения в
-## убежище где-нибудь на 50 %» - hero/shelter_speed 2.6): the calm clip played
-## no faster than this over its own speed - the jog's x1.31 at 2.6 within it.
-## Past it (a knob over 2.77 m/s) his fight run plays in the shelter, slowed to
-## his speed (Running, 4.98 m/s of its own on him: x0.56 at 2.77) - no sliding
-## beats fussy steps. The brisk walk before it (walk_hurried_long_quick, 1.51)
-## went x1.72 at 2.6, so the slowed run played there (x0.52: «slow motion»).
-## Mixamo's «Jogging» (jog.fbx) on him goes 1.2 m/s (x2.1) - no use.
+## §8яд.6: the calm clip plays no faster than this over its own speed. Past it his fight run plays
+## in the shelter, slowed to his speed - no sliding beats fussy steps.
 const CALM_WALK_MAX_RATE := 1.4
 const SHELTER_SPEED_KEY := &"hero/shelter_speed"
 const IDLE_CALM := &"idle_calm"
@@ -294,13 +237,10 @@ const HIPS_OF: Dictionary[StringName, int] = {
 const HURT_SMALL_SEC := 0.4
 const HURT_EVERY := 0.35
 const HURT_LARGE_SEC := 0.75
-## The lead (rules §8г.22, the brute's grab on grab_slam; his choice of two,
-## task 12): in its hands he hangs in GRAB_FALL's frame GRAB_HELD_SEC - his
-## body thrown back 31-43 degrees (the heavy hurt leans back 10, he hung
-## straight) - the slam (R-65): the brute's hands bring him down, he drops to
-## the floor in GRAB_DROP_SEC (the clip on to his hips down), no death, lies
-## GRAB_DOWN_SEC from the slam and is up in his stance GRAB_RISE_SEC after (the
-## stance blending in over it, the end of the action); let go unhurt, the stance.
+## §8г.22, the brute's grab: in its hands he hangs in GRAB_FALL's frame GRAB_HELD_SEC, his body
+## thrown back; the slam brings him down to the floor in GRAB_DROP_SEC (no death), he lies
+## GRAB_DOWN_SEC and is up in his stance GRAB_RISE_SEC after (the stance blending in, the end of the
+## action); let go unhurt, the stance.
 const GRAB_FALL := &"grab_fall"
 const GRAB_HELD_SEC := 0.14
 const GRAB_DROP_SEC := 0.05
@@ -328,11 +268,9 @@ const LEGS_BLEND_SEC := 0.12
 ## Moving against where he faces this much (the cosine), the run goes backwards
 ## (without the clips of LEGS_MOVES only).
 const BACKWARD_DOT := -0.3
-## Task 25, section 8 (the author: «ноги героя сзади при медленной ходьбе»: under a
-## blow the walk played backwards dragged his legs behind him): the legs walk the
-## way he goes against where he faces - within 45° of his front his walk or run,
-## within 45° of his back Mixamo's backwards walk or run, else a side step; each
-## at the body's speed over its own (its planted foot's, any way: _ground_speed).
+## Under a blow the legs walk the way he goes against where he faces: within 45° of his front his
+## walk or run, within 45° of his back the backwards walk or run, else a side step; each at the
+## body's speed over its own (its planted foot's, _ground_speed).
 const WALK_BACK := &"walk_back"
 const RUN_BACK := &"run_back"
 const STRAFE_LEFT := &"strafe_left"
@@ -340,8 +278,7 @@ const STRAFE_RIGHT := &"strafe_right"
 const LEGS_MOVES: Array[StringName] = [WALK_BACK, RUN_BACK, STRAFE_LEFT, STRAFE_RIGHT]
 ## The cosine of 45°: the front's and the back's sectors.
 const SECTOR_DOT := 0.7071
-## The legs' clip plays no slower than this over its own speed (0.5 slid the feet
-## at a slow step).
+## The legs' clip plays no slower than this over its own speed (slower slid the feet).
 const LEGS_RATE_MIN := 0.3
 const LEGS_RATE_MAX := 2.5
 
@@ -355,13 +292,13 @@ var _dash_pose: bool = false
 ## Rules §8г.15: the legs on the run under a blow; the trails and the flashes.
 var _legs: LegsFromRun
 var _legs_phase: float = 0.0
-## Task 25, section 8: each legs' clip's own speed (m/s, _ground_speed), read once.
+## Each legs' clip's own speed (m/s, _ground_speed), read once.
 var _legs_speeds: Dictionary = {}
 var _marks: PunchMarks
 ## A Mixamo blow playing: game seconds to its hit, the clip's speed after it.
 var _to_hit: float = -1.0
 var _after_hit_speed: float = 1.0
-## move -> the second of its clip the blow lands (the author's clips only).
+## move -> the second of its clip the blow lands (authored clips only).
 var _impacts: Dictionary = {}
 ## Rules §8г.22: a heavy hurt plays with the whole body (no legs' layer); the
 ## last light one; dead.
@@ -372,7 +309,7 @@ var _dead: bool = false
 ## a flag of its own (a holder killed and freed that frame reads null).
 var _holder: Node3D = null
 var _hanging: bool = false
-## The slam's lying is over: up into his stance next (R-65).
+## The slam's lying is over: up into his stance next.
 var _rise_next: bool = false
 
 
@@ -400,7 +337,7 @@ func _ready() -> void:
 	Tuning.f(STRIKE_CLIP_KEY, 0.0)
 	if has_model():
 		_load_mixamo()
-		# His stance and walks came with the Mixamo clips: their lifts (A1 sheet).
+		# His stance and walks came with the Mixamo clips: their lifts.
 		_ground()
 		var revive := REVIVE_LOOK.new()
 		revive.name = REVIVE_LOOK.NODE_NAME
@@ -442,9 +379,8 @@ func _drive(delta: float) -> void:
 		if current_action() == _clip_name(GRAB_FALL):
 			end_action()
 	if _rise_next and player != null and current_action() == _clip_name(GRAB_FALL):
-		# The lead (R-65): he moves from the slam on - a step while he lies gets
-		# him up at once (the legs from the run), a dash takes him up itself; the
-		# model never slides over the floor lying.
+		# A step while he lies gets him up at once, a dash takes him up itself; the model never
+		# slides over the floor lying.
 		if player.is_dashing():
 			_rise_next = false
 		elif Vector2(player.velocity.x, player.velocity.z).length() > RISE_ON_MOVE:
@@ -502,7 +438,7 @@ func _drive_legs(player: Player, delta: float) -> void:
 	facing = Vector3(facing.x, 0.0, facing.z).normalized()
 	var going := flat.normalized()
 	var ahead := going.dot(facing)
-	# Task 25, section 8: back or aside, its own clip where he has it.
+	# Back or aside: its own clip where he has it.
 	var own := legs_move_for(ahead, going.dot(facing.cross(Vector3.UP)), running)
 	if own != &"" and animation_player.has_animation(_clip_name(own)):
 		clip_name = _clip_name(own)
@@ -517,8 +453,8 @@ func _drive_legs(player: Player, delta: float) -> void:
 	_legs.time = _legs_phase * clip.length
 
 
-## Task 25, section 8: the legs' clip of LEGS_MOVES for a way `ahead` (its cosine
-## to his front) and `right` (to his right) - &"" within 45° of his front.
+## The legs' clip of LEGS_MOVES for a way `ahead` (its cosine to his front) and `right` (to his
+## right) - &"" within 45° of his front.
 static func legs_move_for(ahead: float, right: float, running: bool) -> StringName:
 	if ahead >= SECTOR_DOT:
 		return &""
@@ -613,7 +549,7 @@ func attack_speed() -> float:
 
 
 ## The clip of `move` and its part: [name, from, to] (to -1: to its end). An
-## author's clip: from CLIP_WINDUP_SEC before its blow to CLIP_RETURN_SEC after.
+## authored clip: from CLIP_WINDUP_SEC before its blow to CLIP_RETURN_SEC after.
 func move_clip(move: StringName) -> Array:
 	move = _which(move)
 	var own := "%s/%s" % [MIXAMO_LIBRARY, move]
@@ -633,7 +569,7 @@ func move_clip(move: StringName) -> Array:
 	return [PUNCH, DASH_STRIKE.x, DASH_STRIKE.y]
 
 
-## The second of the author's clip of `move` its blow lands; -1 for none.
+## The second of the authored clip of `move` its blow lands; -1 for none.
 func move_impact(move: StringName) -> float:
 	return _impacts.get(_which(move), -1.0)
 
@@ -646,7 +582,7 @@ func _which(move: StringName) -> StringName:
 
 
 ## Plays `move` over `duration`; the game's blow lands `hit_after` seconds in.
-## An author's clip reaches its blow's frame right then: its windup is played
+## An authored clip reaches its blow's frame right then: its windup is played
 ## to fit the time before, its blow and return the time after.
 func _play_move(move: StringName, duration: float, hit_after: float) -> void:
 	var clip := move_clip(move)
@@ -663,7 +599,7 @@ func _play_move(move: StringName, duration: float, hit_after: float) -> void:
 	_to_hit = hit_after
 
 
-## Rules §8г.16: puts `clip` (the author's Mixamo clip, its tracks on this
+## Rules §8г.16: puts `clip` (an authored Mixamo clip, its tracks on this
 ## model's skeleton) into the library as `move`'s: the blow plays it from now
 ## on, its blow `impact` seconds in (< 0: unknown, the whole clip at one speed).
 func add_move_clip(move: StringName, clip: Animation, impact: float = -1.0) -> void:
@@ -685,7 +621,7 @@ func add_move_clip(move: StringName, clip: Animation, impact: float = -1.0) -> v
 	library.add_animation(move, clip)
 
 
-## The author's clips (MIXAMO_FILES), put on his skeleton by MixamoClip once a
+## The authored clips (MIXAMO_FILES), put on his skeleton by MixamoClip once a
 ## process, each with the second its blow lands (the elbow strike by the elbow).
 func _load_mixamo() -> void:
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
@@ -709,7 +645,7 @@ func _load_mixamo() -> void:
 			_retargeted[move] = [clip, hit]
 		var made: Array = _retargeted[move]
 		add_move_clip(move, made[0], made[1])
-	# Task 25, section 8: the legs' clips round.
+	# The legs' clips round.
 	for legs_move: StringName in LEGS_MOVES:
 		if animation_player.has_animation(_clip_name(legs_move)):
 			animation_player.get_animation(_clip_name(legs_move)).loop_mode = Animation.LOOP_LINEAR
@@ -785,11 +721,10 @@ func _on_damaged(hit: HitInfo) -> void:
 	play_action(_clip_name(HURT_SMALL), HURT_SMALL_SEC)
 
 
-## Rules §8г.22: his death - on a knee, or flying back from a heavy blow; the
-## clip at its own pace, its last frame held (no corpse: the run is over). The
-## eye pass (task 12): a heavy blow turns him to it, so he flies along it; with
-## a wall or a prop nearer behind him than the flight (and FLY_MARGIN) he falls
-## on a knee instead - he flew through the wall; the aim's arrow goes.
+## Rules §8г.22: his death - on a knee, or flying back from a heavy blow; the clip at its own pace,
+## its last frame held (no corpse: the run is over). A heavy blow turns him to it, so he flies along
+## it; with a wall or a prop nearer behind him than the flight (and FLY_MARGIN) he falls on a knee
+## instead, so he never flies through the wall; the aim's arrow goes.
 func _on_died(hit: HitInfo) -> void:
 	if not has_model():
 		return
@@ -885,7 +820,7 @@ func holder() -> Node3D:
 
 
 ## The slam's lying over: his stance blends in over GRAB_RISE_SEC as an action
-## of its own (R-65: up in his stance 0.4 s after) - then the movement.
+## of its own - then the movement.
 func _end_action() -> void:
 	if _rise_next and not _dead and has_model() and animation_player.has_animation(idle_animation):
 		_rise_next = false
@@ -961,12 +896,9 @@ func stance_clip() -> String:
 	return idle_animation
 
 
-## The speed (m/s, his size) the planted foot of in-place walk `clip` goes back
-## at: the speed the game must move him at for his feet to stand on the floor.
-## A foot low (within FOOT_LOW of its lowest) and going back is a planted one; a
-## low one still going forward is a swing landing (walk_hurried's heel comes down
-## 1-2 cm over the floor at up to 2.8 m/s forward: its flat speed took it for
-## 1.41 m/s, planted it goes 1.24). 0 when none is found.
+## The speed (m/s, his size) the planted foot of in-place walk `clip` goes back at: the speed the
+## game must move him at for his feet to stand on the floor. A foot low (within FOOT_LOW of its
+## lowest) and going back is planted; a low one still going forward is a swing landing. 0 when none.
 func _stance_speed(clip: Animation) -> float:
 	var feet: Array[int] = []
 	for side in ["Left", "Right"]:
@@ -1005,7 +937,7 @@ func _stance_speed(clip: Animation) -> float:
 	return total / count if count > 0 else 0.0
 
 
-## Task 25, section 8: the speed (m/s, his size) the planted foot of in-place clip
+## The speed (m/s, his size) the planted foot of in-place clip
 ## `clip` goes along the floor, any way (a backwards walk's goes forward, a side
 ## step's aside): the median of a low foot's speed between samples (a landing
 ## foot's fast frames left out by the median). 0 when none is found.
@@ -1043,16 +975,11 @@ func _ground_speed(clip: Animation) -> float:
 	return speeds[speeds.size() / 2]
 
 
-## Rules §8к.10 (the author, 5 December 2026): in the shelter no teal outline on
-## him - no line round him, no ink along his inner edges (as the allies, §8к.6)
-## and no teal silhouette (_xray: drawn where his own parts hid each other too,
-## it laid teal over his whole body - the author's teal outline and glow; the
-## frame .logs/game-developer/shelter/rim). §8яд.5г (task 25): in a fight his
-## silhouette line (_lined_copy: no ink, MASK_SHADER then OUTLINE_SHADER), and
-## the x-ray only where something not his hides him. The teal of his lenses and
-## drum is their paint and stays. His toon materials are his model's own (the
-## crowd's shared ones); he wears copies, not them changed: a hero freed calm (a
-## test) would leave the next one without his look.
+## Rules §8к.10: in the shelter no teal outline on him - no line, no inner ink (as the allies,
+## §8к.6) and no teal silhouette. §8яд.5г: in a fight his silhouette line (_lined_copy) and the
+## x-ray only where something not his hides him. The teal of his lenses and drum is paint and
+## stays. His toon materials are shared with the crowd; he wears copies, so a hero freed calm (a
+## test) does not leave the next one without his look.
 func _set_outline(on: bool) -> void:
 	for ghost in _xray:
 		ghost.visible = on
@@ -1172,8 +1099,7 @@ func _on_strike_windup() -> void:
 		return
 	_drop_dash_pose()
 	face(_strike.aim_direction())
-	# §8яф.7: a sweep its swing. §8ящ (task 65): the strike fires no chamber - no chamber's clip on it
-	# (CAST_MOVES wait for the author: F's shot plays none, as Q's).
+	# §8яф.7: a sweep plays its swing. §8ящ: the strike fires no chamber, so no chamber's clip on it.
 	var cast := SWEEP_MOVE if _strike.is_sweeping() and _impacts.has(SWEEP_MOVE) else STRIKE
 	_play_move(cast, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
 
@@ -1201,8 +1127,8 @@ func _build_xray() -> void:
 		_xray.append(ghost)
 
 
-## §8яд.5г: the ring under his feet (with his model: the capsule keeps its
-## spot-less look and the old arrow) and the aim's arrow at it; the spot hidden.
+## §8яд.5г: the ring under his feet (with his model: the capsule keeps its spot-less look and the
+## old arrow) and the aim's arrow at it; the spot hidden.
 func _build_ring() -> void:
 	if not has_model() or host == null:
 		return
@@ -1215,11 +1141,8 @@ func _build_ring() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.layers = RING_LAYERS
 	_ring.position = Vector3(0.0, RING_HEIGHT, 0.0)
-	# Under the host a frame later (its children still being set up now) - by a
-	# call of the look's own: freed before it (a test's free() in the frame he is
-	# built), the call goes with it and the ring is freed with it (PREDELETE), not
-	# left an orphan (QA's --verbose of chunk 2 on 4fa7801: «HeroRing», its mesh,
-	# its two materials).
+	# Under the host a frame later (its children are still being set up) by the look's own call:
+	# freed before it, the call goes with it and the ring is freed too (PREDELETE), not orphaned.
 	_attach_ring.call_deferred()
 	if spot != null:
 		spot.visible = false

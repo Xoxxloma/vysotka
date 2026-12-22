@@ -1,10 +1,6 @@
-## The look of the shooter (task 4, its model of variant A, assets/characters/
-## shooter): it walks unsteadily and runs on its clips; aiming and in the burst it
-## holds the rivet gun out (a frame of Walk_Forward_While_Shooting: the gun up,
-## the game keeps the body still); the bottle's windup is the middle of
-## Crouch_Pull_and_Throw - the crouch and the pull, fitted to the windup - and
-## the throw its arm up; a stun, a throw and a hold are Hit_Reaction; death,
-## dying_backwards.
+## The shooter's look: an unsteady walk, a jog and a run by speed (gait_bounds); aiming and the burst
+## hold the rivet gun out, the bottle's windup is a crouch and pull, the throw its arm up; a stun, a
+## throw and a hold are Hit_Reaction; death, dying_backwards. The fixer and the welder wear it too.
 class_name ShooterLook
 extends CharacterVisual
 
@@ -26,38 +22,28 @@ const HIT_BY := 0.6
 const STUN_SEC := 0.35
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 
-## The plan 26 A1 sheet (the critic: «замедленная съёмка»; §8яд.6's window
-## x0.8-1.4 for every role): its model's RunFast puts its feet 6-8 m/s back for
-## its 4.5 m/s body. Its run is Mixamo's «Run Forward» (the rifle at the chest,
-## the 8-way set; the lead's pick of four by the sheet: its planted foot 3.88 m/s,
-## x1.16 at 4.5 - 4.64, x0.97, since planted_pace takes the foot flat on the
-## floor, task 28), its natural speed its feet's (MixamoClip.planted_pace). The
-## fixer and the welder wear this look too.
+## Its model's RunFast put its feet far faster than its body (slow motion, out of §8яд.6's window);
+## its run is Mixamo's «Run Forward» (the rifle at the chest), its natural speed its planted foot's
+## (MixamoClip.planted_pace).
 const RUN_FILE := "res://art/characters/shooter/anims/mixamo/rifle_run_forward.fbx"
 const RUN_LIBRARY := &"shooter_runs"
 const RUN_NAME := &"rifle_run_forward"
 ## The run put on the shooter's skeleton and its pace (model units a second), once.
 static var _run: Animation
 static var _run_pace: float = 0.0
-## The lead (after ab3a185): its Unsteady_Walk played at x1.92 at 2.7 m/s - three
-## gaits instead: the walk, the hero's jog (Mixamo's «Jog Forward», put on its
-## skeleton) and the run, each kept within §8яд.6's window (x0.8-1.4 of its
-## clip's own pace - the planted foot's, MixamoClip.planted_pace, the walk's too:
-## its recorded travel ran ahead of its feet). Where one clip hands over to the
-## next: inside both windows (their overlap's middle), or with no overlap in the
-## gap's middle - each out of its window by as little (gait_bounds()).
+## Three gaits: the walk, the hero's jog (Mixamo's «Jog Forward», put on its skeleton) and the run,
+## each kept within §8яд.6's window of its clip's own pace (the planted foot's,
+## MixamoClip.planted_pace). One hands over to the next inside both windows (their overlap's middle),
+## or with no overlap in the gap's middle (gait_bounds()).
 const JOG_FILE := "res://art/characters/hero/anims/mixamo/jog_forward.fbx"
 const JOG_NAME := &"jog_forward"
-## Its walk (the lead, task 28): planted_pace on the planted foot flat on the floor
-## (since the moving check) read its jog 2.3 m/s, not 1.84, and its Unsteady_Walk
-## 0.86 - no clip within 15 % of its window over ~1.2-1.7 m/s. The hero's brisk
-## walk (Mixamo's «Male Hurried Walk», his shelter's candidate) put on its
-## skeleton: 1.41 m/s on it, its window over 1.13-1.97 meets the jog's from 1.84.
-## Without the file its model's own walk.
+## Its walk: the hero's brisk walk (Mixamo's «Male Hurried Walk») put on its skeleton, its window
+## meeting the jog's (its own Unsteady_Walk left a gap no clip covered). Without the file its
+## model's own walk.
 const WALK_FILE := "res://art/characters/hero/anims/mixamo/walk_hurried.fbx"
 const WALK_NAME := &"walk_hurried"
 ## A gait held this share past its bound before the next takes over (no flicker).

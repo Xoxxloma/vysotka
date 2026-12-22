@@ -1,8 +1,6 @@
-## Raises both arms of a character forward and up over whatever its animation
-## does (a SkeletonModifier3D runs after the animation): the brute reaching for
-## the hero (the critic's review of the run 1: only the hero's body moved).
-## `amount` 0 leaves the arms to the animation, 1 points each upper arm along
-## FORWARD_UP in front of the character.
+## Raises both arms of a character forward and up over whatever its animation does (a
+## SkeletonModifier3D runs after the animation): the brute reaching for the hero. `amount` 0
+## leaves the arms to the animation, 1 points each upper arm along FORWARD_UP.
 class_name ArmsRaise
 extends SkeletonModifier3D
 

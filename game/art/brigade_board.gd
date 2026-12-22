@@ -1,18 +1,6 @@
-## Task 28, §1 (the lead): the foreman's board - the House's amber text on its
-## panel (BoardFace on Spine2, by game-developer-3's model: its +Z the panel's
-## normal, its +Y up the board; the panel PANEL of its file's metres, the model's
-## scale on it). «ПЛАН N %» always, the whole panel, the boss bar's (HUD_PLAN, the
-## Brigade's plan, told as it moves); an event's slogan in its place a moment
-## (MOMENT_SEC; the scriptwriter's, docs/tasks/t2_boards_texts.md, in turn by kind
-## while the strings have them - each in its one line, <key>_SHORT, when they have
-## it, else its two): a formation's start (BOARD_BRIGADE_LINE, RING, STAR, PENDULUM, SCISSORS), a break
-## but the first (BOARD_BRIGADE_BREAK), the plan cut by its hurt (BOARD_FAIL_PLAN),
-## a worker stunned (BOARD_FAIL_LINK_1, its %d the share still standing), the
-## formation torn (BOARD_FAIL_LINK_2), the foreman stunned (BOARD_FAIL_FOREMAN);
-## the arena's wall board the same event in full (Brigade.show_on_wall: its two
-## lines joined by « · », the lead); «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» blinking when the plan is done (the wall's board's
-## PLAN_DONE_SHOWN); at its fall the wall's LED_PLAN_FAILED, held. Its text sized to
-## the panel by the font itself.
+## The foreman's board (BoardFace on Spine2): «ПЛАН N %» in the House's amber (the boss bar's HUD_PLAN), an
+## event's slogan in its place for MOMENT_SEC (formations, breaks, failures; <key>_SHORT when the strings have
+## it), «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» blinking when the plan is done; the arena's wall board gets the full lines.
 class_name BrigadeBoard
 extends Node3D
 
@@ -34,9 +22,9 @@ const PLAN_CUT := "BOARD_FAIL_PLAN_%d"
 ## A worker stunned (a link lost: its %d the share standing); the formation torn.
 const LINK_LOST := &"BOARD_FAIL_LINK_1"
 const LINE_TORN := &"BOARD_FAIL_LINK_2"
-## A key's one-line form (the scriptwriter's, up to 12 letters).
+## A key's one-line form (up to 12 letters).
 const SHORT := "_SHORT"
-## The wall board's join of an event's two lines (the scriptwriter's).
+## The wall board's join of an event's two lines.
 const WALL_JOIN := " · "
 const FOREMAN_DOWN := "BOARD_FAIL_FOREMAN_%d"
 const DONE_TEXT := &"LED_PLAN_DONE"
@@ -46,11 +34,9 @@ const MOMENT_SEC := 3.5
 const BLINK_HZ := 3.0
 ## Which moment gives way to which: a higher one is never cut by a lower one.
 enum Weight { SLOGAN, FAIL, DONE }
-## Where the text is: on the panel, as the model has it (in its stance the panel
-## looks 30° down: from the game's camera nearly edge on, 7 px high - unread); the
-## panel's size facing the camera on its place; over the board, OVER_SCALE larger,
-## facing the camera, under the foreman's white line - the lead's choice (the
-## author left it to him) by the three's frame.
+## Where the text is: on the panel, as the model has it (in its stance the panel looks 30° down: from the
+## game's camera nearly edge on, 7 px high - unread); the panel's size facing the camera on its place; over
+## the board, OVER_SCALE larger, facing the camera, under the foreman's white line.
 enum Place { PANEL, FACING, OVER }
 const PLACE := Place.OVER
 const OVER_LIFT := 0.45
@@ -150,7 +136,7 @@ func _say_key(key: StringName, weight: Weight) -> void:
 		brigade.show_on_wall(wall_of(key, share), MOMENT_SEC, weight >= Weight.FAIL)
 
 
-## `key`'s text on the arena's wall board (the lead): its full form, its lines
+## `key`'s text on the arena's wall board: its full form, its lines
 ## joined by WALL_JOIN, its %d the share standing.
 static func wall_of(key: StringName, share: int = 100) -> String:
 	var text := Strings.of(key)
@@ -160,7 +146,7 @@ static func wall_of(key: StringName, share: int = 100) -> String:
 	return text % share if text.contains("%d") else text
 
 
-## `key`'s text on the board: its one line (<key>_SHORT, the lead: the size of
+## `key`'s text on the board: its one line (<key>_SHORT: the size of
 ## «ПЛАН N %») when the strings have it, else its own two (its literal \n a line
 ## break); "" when they have neither.
 static func line_of(key: StringName) -> String:

@@ -1,23 +1,15 @@
-## The look of a room of the run in the style of the art bible (D-037; the
-## measure is the gutted communal flat of the art scene, art_test/art_flat.gd):
-## a floor of worn tiles, walls in two tones (dark oil paint below, whitewash
-## above), the dark cut of their tops, cold neon tubes on the far wall.
-##
-## It dresses an Arena that is already built and changes only what is drawn:
-## the bodies, their shapes and layers, the doors, the shaft and the routes of
-## the room stay exactly as Arena made them. dress() is the last line of
-## Arena.build(). Without the art (a clone without Git LFS: the texture of the
-## wall is only a pointer and does not load) the room keeps its grey look.
+## The look of a room of the run in the art bible's style: worn tiles, two-tone walls, the dark cut of their
+## tops, cold neon tubes on the far wall. It dresses a built Arena and changes only what is drawn (dress() is
+## the last line of Arena.build()); without the art (a clone without Git LFS) the room keeps its grey look.
 class_name RoomLook
 extends RefCounted
 
-## The picture the walls are painted with (a copy of
-## assets/props/tier1_workers/_decals/wall_corridor_1.png, lightened by a gamma
-## of 0.7: in the cold tint its tone is 0.43, lighter than every character, Q-5).
+## The picture the walls are painted with (a copy of assets/props/tier1_workers/_decals/wall_corridor_1.png,
+## lightened by a gamma of 0.7: in the cold tint its tone is 0.43, lighter than every character).
 const WALL_TEXTURE_PATH := "res://art/textures/wall_corridor.png"
 ## Everything dress() adds hangs under a node of this name in the room's geometry.
 const LOOK_NAME := "Look"
-## Task 31.9b: tier 2's floor in order (no class_name of its own).
+## Rules §8ял.9: tier 2's floor in order (no class_name of its own).
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 ## The wall texture covers this many metres: its two tones split at 1.7 m.
 const WALL_TILE := 3.0
@@ -25,17 +17,17 @@ const WALL_TILE := 3.0
 const TILE := 0.6
 const TILES_PER_TEXTURE := 8
 const TILE_TEXTURE_PIXELS := 1024
-## In the cold tint the tiles are about 0.45 in tone: lighter than every
-## character (art bible, section 2.3; rules §10.8; Q-5).
+## In the cold tint the tiles are about 0.45 in tone: lighter than every character (art bible, section 2.3;
+## rules §10.8).
 const COLOR_TILE := Color(0.53, 0.56, 0.62)
 const COLOR_GROUT := Color(0.36, 0.38, 0.42)
 const COLOR_BROKEN_TILE := Color(0.42, 0.43, 0.46)
 ## The near (south) wall is a low curb. Lighter than every character, as the
 ## floor and the walls are (art bible, section 2.3; rules §10.8).
 const COLOR_CURB := Color(0.42, 0.45, 0.52)
-## §8яр.1 (40.13): an event room's curb this high (_curb) - the way in's door whole over it.
+## §8яр.1: an event room's curb this high (_curb) - the way in's door whole over it.
 const LOW_CURB := 0.03
-## §8яр.1 (40.7): the floor's look cut round a room's well (no class: FloorWell).
+## §8яр.1: the floor's look cut round a room's well (no class: FloorWell).
 const FLOOR_WELL := preload("res://art/floor_well.gd")
 ## The tint the pictures of the floor and the walls are laid in: cold grey-blue,
 ## the tone of the world (rules §10.8).
@@ -43,8 +35,8 @@ const COLOR_COLD_TINT := Color(0.86, 0.9, 1.0)
 ## The cut of the tops of the walls: dark, as in the concept; whitewash there
 ## would draw a light frame round the room.
 const COLOR_CUT := Color(0.06, 0.065, 0.08)
-## Task 5 §4: the house round the room reaches this far; the pocket of the room
-## next door behind a side wall's way in, its colours and its lamp.
+## The house round the room reaches this far; the pocket of the room next door behind a side wall's way in,
+## its colours and its lamp.
 const OUTSIDE_REACH := 18.0
 const POCKET_KINDS: Array[StringName] = [&"door", &"breach", &"front"]
 const POCKET_DEPTH := 3.0
@@ -81,23 +73,21 @@ const COLOR_AMBIENT := Color(0.17, 0.2, 0.26)
 const AMBIENT_ENERGY := 0.4
 const COLOR_FOG := Color(0.12, 0.14, 0.19)
 const FOG_DENSITY := 0.02
-## Rules §8с.12 (task 21): a hazy hall of the workshops (RoomLayout.haze 1) -
-## the fog this much denser, a little warmer.
+## Rules §8с.12: a hazy hall of the workshops (RoomLayout.haze 1) - the fog this much denser, a little warmer.
 const HAZE_DENSITY := 0.035
 const COLOR_HAZE := Color(0.17, 0.16, 0.15)
 const COLOR_MOON := Color(0.6, 0.7, 0.95)
 const MOON_ENERGY := 0.25
-## Rules §8е.5 (task 13б): the room's blue light (its ambient, the moon, the
-## cold tubes) at this share - the neon's pools on the floor read; the arena's
-## middle by plain lamps (CENTRE_LAMPS), the fight read, the floor lighter than
+## Rules §8е.5: the room's blue light (its ambient, the moon, the cold tubes) at this share - the neon's pools
+## on the floor read; the arena's middle by plain lamps (CENTRE_LAMPS), the fight read, the floor lighter than
 ## the figures (§8г.19).
 const BLUE_DIM := 0.65
 const CENTRE_LAMP_COLOR := Color(1.0, 0.94, 0.86)
-## Q-34 after the author's build (the lead: the rooms burnt white): a knob in F1.
+## The centre lamps' strength is a knob in F1: the rooms must not burn white.
 const CENTRE_LAMP_KEY := &"light/centre_lamp"
 const CENTRE_LAMP_ENERGY := 3.0
-## Rules §8з.2 (task 15): the basement's theme (Basement) and its cold dusk - the
-## moon on the figures and the fill on the floor at these shares.
+## Rules §8з.2: the basement's theme (Basement) and its cold dusk - the moon on the figures and the fill on
+## the floor at these shares.
 const BASEMENT_THEME := &"basement"
 const BASEMENT_MOON := 0.6
 const BASEMENT_FILL := 0.35
@@ -109,18 +99,15 @@ const CENTRE_LAMP_REACH := 6.0
 ## A lamp this far clear of blocks and holes (in a corridor: over its middle).
 ## Straight down: it lights no figure (PLAIN_LAMP_CULL), its pool under it.
 const CENTRE_LAMP_CLEAR := 1.2
-## Q-34: three lamps in a row across the arena's middle (its middle and either
-## side: the open floor split across x in thirds), each third's middle pulled
-## this share of the way to the whole floor's, on free floor.
+## Three lamps in a row across the arena's middle (its middle and either side: the open floor split across x
+## in thirds), each third's middle pulled this share of the way to the whole floor's, on free floor.
 const CENTRE_LAMPS := 3
 ## A corridor's lamps, over its arms.
 const CORRIDOR_LAMPS := 4
-## The moon (add_lighting(), one for the game, KeyLight): it lights the room,
-## not the figures (Q-34); the figures have a moon of their own, FigureMoon, the
-## same light at light/figure_moon of it - none in the ventilation (the net of
-## ducts, the chamber: cold and dim, R-58). The tubes the same: each a twin on
-## the figures alone at light/figure_tubes. The figures dark on the floor by
-## less light on them, not by a white floor (the lead after the author's build).
+## The moon (add_lighting(), one for the game, KeyLight): it lights the room, not the figures; the figures
+## have a moon of their own, FigureMoon, the same light at light/figure_moon of it - none in the ventilation
+## (the net of ducts, the chamber: cold and dim). The tubes the same: each a twin on the figures alone at
+## light/figure_tubes. The figures read dark on the floor by less light on them, not by a white floor.
 const MOON_GROUP := &"room_moon"
 const FIGURE_MOON_GROUP := &"room_figure_moon"
 const FIGURE_MOON_KEY := &"light/figure_moon"
@@ -129,21 +116,18 @@ const FIGURE_TUBES_KEY := &"light/figure_tubes"
 const FIGURE_TUBES := 0.35
 ## In the ventilation the tubes on the figures at this share of that.
 const VENT_FIGURE_TUBES := 0.5
-## Q-34: a plain light from above on the floor and the things alone (no figure:
-## PLAIN_LAMP_CULL), light/floor_fill in F1; none in the ventilation (the moon
-## off the figures holds the floor there).
+## A plain light from above on the floor and the things alone (no figure: PLAIN_LAMP_CULL), light/floor_fill
+## in F1; none in the ventilation (the moon off the figures holds the floor there).
 const FLOOR_FILL_GROUP := &"room_floor_fill"
 const FLOOR_FILL_KEY := &"light/floor_fill"
 const FLOOR_FILL_ENERGY := 0.2
-## In the ventilation none (the lead).
+## In the ventilation none.
 const VENT_FLOOR_FILL := 0.0
 const FLOOR_FILL_COLOR := Color(0.92, 0.94, 1.0)
 const CENTRE_LAMP_PULL := 0.25
-## Q-34 (R-76): the plain lamps - these and the places' own (PlaceLook "lamp") -
-## light the floor and the things, not the figures (their meshes on
-## CharacterVisual.CHARACTER_LAYER alone): a figure stays a dark silhouette on a
-## light floor. Every render layer but theirs. The tubes and the moon still light
-## them (their volume).
+## The plain lamps - these and the places' own (PlaceLook "lamp") - light the floor and the things, not the
+## figures (their meshes on CharacterVisual.CHARACTER_LAYER alone): a figure stays a dark silhouette on a
+## light floor. Every render layer but theirs; the tubes and the moon still light them (their volume).
 ## Rules §8яе.3: the Host's copies on a layer of their own (CopyLook.LAYER) are figures too.
 const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1)) & ~(1 << (CopyLook.LAYER - 1))
 ## The figures' layers alone: the figures' moon and tubes.
@@ -245,8 +229,8 @@ static func _hide_blocks(geometry: Node3D, layout: RoomLayout) -> void:
 
 
 ## Dresses `arena` (built a moment ago). Nothing happens without the art.
-## Task 31.9b (rules §8ял.9): tier 2's floor in order while its kits are made -
-## their spills swapped (WorkshopFloor's SPILLS, Kit.spill_swaps), cleared after.
+## Rules §8ял.9: tier 2's floor in order while its kits are made - their spills swapped (WorkshopFloor's
+## SPILLS, Kit.spill_swaps), cleared after.
 static func dress(arena: Arena) -> void:
 	Kit.spill_swaps = WORKSHOP_FLOOR.SPILLS if arena != null and WORKSHOP_FLOOR.on(arena.layout) else {}
 	_dress(arena)
@@ -265,8 +249,8 @@ static func _dress(arena: Arena) -> void:
 	var layout := arena.layout
 	_paint(geometry, &"Floor", floor_material(layout))
 	_haze(arena, layout)
-	# Rules §8ф.2 (task 21): the roof - no walls, tubes, lamps or the house's mass
-	# round it: its parapet, the city and the night (RoofLook); its things.
+	# Rules §8ф.2: the roof - no walls, tubes, lamps or the house's mass round it: its parapet, the city and
+	# the night (RoofLook); its things.
 	if layout.id == RoofRoom.ID:
 		for accent: StringName in [&"AccentWest", &"AccentEast"]:
 			var plain := geometry.get_node_or_null(NodePath(String(accent)))
@@ -286,24 +270,24 @@ static func _dress(arena: Arena) -> void:
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
-	# Task 30.13 (b): the classic hall's far wall double height.
+	# The classic hall's far wall double height.
 	if ClassicHall.on(layout):
 		ClassicHall.raise_north(look, geometry, layout)
 	_curb(geometry, layout)
-	# §8яр.1 (40.7): a neighbour's room's well - the floor's look cut round it.
+	# §8яр.1: a neighbour's room's well - the floor's look cut round it.
 	FLOOR_WELL.dress(layout, geometry, look)
 	# The two plain lamps of the grey room give way to the neon tubes.
 	for accent: StringName in [&"AccentWest", &"AccentEast"]:
 		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
 		if lamp != null:
 			lamp.queue_free()
-	# Rules §8з.2 (task 15): the basement is out of the house's order - none of its
-	# tubes and lamps; a cold dusk, its own lamps warm and green (Basement).
+	# Rules §8з.2: the basement is out of the house's order - none of its tubes and lamps; a cold dusk, its
+	# own lamps warm and green (Basement).
 	var basement := layout.themes.has(BASEMENT_THEME)
 	if not basement:
 		_tubes(look, layout)
 		_centre_lamps(look, layout)
-	# Q-34: in the ventilation no moon on the figures, no fill on the floor.
+	# In the ventilation no moon on the figures, no fill on the floor.
 	if arena.is_inside_tree():
 		var vent := layout.themes.has(&"vent")
 		for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
@@ -321,14 +305,13 @@ static func _dress(arena: Arena) -> void:
 	# cables' ends moved onto them - before PlaceLook lays the cables.
 	Overlays.ports(layout, look)
 	PlaceLook.dress(layout, look)
-	# R-69: the north tube the neon's generator (in PlaceLook.dress) took the
-	# place of comes down, its light with it.
+	# The north tube the neon's generator (in PlaceLook.dress) took the place of comes down, its light with it.
 	_take_down(look, layout.taken_tube)
 	ShaftLook.dress(layout, geometry, look)
 	# Tier 2's overlays (H1-H12) on its kits' props, the room's seed's.
 	Overlays.dress_room(layout, look)
 	_outside(look, layout)
-	if Palace.on(layout):  # tier4.md §1.0 «Свет комнаты»: the chandeliers' light.
+	if Palace.on(layout):  # tier4.md §1.0: the chandeliers' light.
 		ClassicHall.PALACE.relight(look, geometry, layout)
 	_dress_doors(arena, layout)
 
@@ -352,14 +335,14 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		var lamp := SpotLight3D.new()
 		lamp.name = "CentreLamp%d" % index
 		lamp.light_color = CENTRE_LAMP_COLOR
-		# §8яр.1 (40.1): in a neighbour's small room all three over it - a share of them.
+		# §8яр.1: in a neighbour's small room all three over it - a share of them.
 		TunedLight.tune(lamp, CENTRE_LAMP_KEY, CENTRE_LAMP_ENERGY, 1.0).set_share(VENT_CENTRE_LAMP if layout.themes.has(&"vent") else EventRoom.light_share(layout))
-		# No highlight: on the ducts' glossy floor it burnt a white blot (the lead).
+		# No highlight: on the ducts' glossy floor it burns a white blot.
 		lamp.light_specular = 0.1
 		lamp.spot_range = CENTRE_LAMP_REACH
 		lamp.spot_angle = CENTRE_LAMP_ANGLE
 		lamp.spot_attenuation = 0.5
-		# A soft edge, no hot middle: no burnt pool (the lead).
+		# A soft edge, no hot middle: no burnt pool.
 		lamp.spot_angle_attenuation = 0.6
 		# No figure in its light, so no figure's shadow: the props' not worth it.
 		lamp.shadow_enabled = false
@@ -440,13 +423,11 @@ static func _middle(points: Array[Vector2]) -> Vector2:
 	return sum / maxf(float(points.size()), 1.0)
 
 
-## Task 5 §4: no black round the room - the house goes on. Beyond the north,
-## west and east walls lies the dark cut of the flats next door at the height of
-## the walls' tops (as a roof cut away, no detail), beyond the near curb at the
-## curb's height (not to hide the room); none beyond a near edge with a drop (the
-## gallery's city is there). Behind each way in of a side wall (a door, the
-## breach) a pocket of the room next door in the half-dark: its floor, its walls,
-## dark shapes of its furniture, a dim warm lamp.
+## No black round the room - the house goes on. Beyond the north, west and east walls lies the dark cut of
+## the flats next door at the height of the walls' tops (as a roof cut away, no detail), beyond the near curb
+## at the curb's height (not to hide the room); none beyond a near edge with a drop (the gallery's city is
+## there). Behind each way in of a side wall (a door, the breach) a pocket of the room next door in the
+## half-dark: its floor, its walls, dark shapes of its furniture, a dim warm lamp.
 static func _outside(look: Node3D, layout: RoomLayout) -> void:
 	var half := layout.size * 0.5
 	var t := Arena.WALL_THICKNESS
@@ -575,12 +556,10 @@ static func _paint(geometry: Node3D, block_name: StringName, material: Material)
 		(node as MeshInstance3D).material_override = material
 
 
-## The near wall's curb (Arena.NEAR_WALL_VISUAL_HEIGHT, its wall's 1 m deep).
-## §8яр.1 (task 40.13, the author on the snitch's room: «внизу серая полоса,
-## которая прячет половину двери»): in an event room, the camera near
-## (EventRoom.camera_share), its light top was a band across the frame's foot, the
-## way in's door cut by it - there the curb LOW_CURB high and the house's cut
-## beyond it (COLOR_CUT): the room's floor ends in the dark, the door whole on it.
+## The near wall's curb (Arena.NEAR_WALL_VISUAL_HEIGHT, its wall's 1 m deep). §8яр.1: in an event room,
+## the camera near (EventRoom.camera_share), a light curb top would be a band across the frame's foot that
+## cuts the way in's door - there the curb is LOW_CURB high and the house's cut beyond it (COLOR_CUT): the
+## room's floor ends in the dark, the door whole on it.
 static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	var curb := StandardMaterial3D.new()
 	curb.albedo_color = COLOR_CURB
@@ -619,16 +598,14 @@ static func _cut(look: Node3D, wall: Node3D) -> void:
 	look.add_child(cap)
 
 
-## Where the room's cold neon tubes hang (task 13: RoomMounts keeps the neon
-## of game-developer off them - a sign laid over a tube was burnt white): each
-## {"at": its middle, "along_z": lying along z, "normal": the way out of its
-## wall, "far": on the far wall, "shadowed": it casts shadows}. Along the far
-## (north) wall when the room has neon; along the faces of the corridor's inner
-## walls (the lead, after 89cdedc: the corridor of 30 m had no lamp).
+## Where the room's cold neon tubes hang (RoomMounts keeps the neon signs off them - a sign laid over a tube
+## burns white): each {"at": its middle, "along_z": lying along z, "normal": the way out of its wall, "far":
+## on the far wall, "shadowed": it casts shadows}. Along the far (north) wall when the room has neon; along
+## the faces of the corridor's inner walls (a long corridor needs its lamps).
 static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	# A mirrored room's tubes the plain one's mirrored: its shifts along x the
-	# other way (task 13, the mounts of the walls mirror too).
+	# A mirrored room's tubes the plain one's mirrored: its shifts along x the other way (the mounts of the
+	# walls mirror too).
 	var flip := -1.0 if String(layout.id).ends_with("_mirrored") else 1.0
 	if layout.neon:
 		var half := layout.size * 0.5
@@ -661,7 +638,7 @@ static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
 				if is_nan(offset):
 					continue
 				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
-				# Not right over the hero's way in: a glare under him (the lead, after 7da7ea0).
+				# Not right over the hero's way in: a glare under him.
 				if (face + tangent * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
 					continue
 				var at2 := face + tangent * offset + normal * 0.08
@@ -710,7 +687,7 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
 		light.light_specular = 0.2
 		light.shadow_enabled = place["shadowed"]
-		# Q-34: the room's by it; the figures by its twin, at light/figure_tubes.
+		# The room's by it; the figures by its twin, at light/figure_tubes.
 		light.light_cull_mask = PLAIN_LAMP_CULL
 		if place["far"]:
 			tube.name = "NeonTube%d" % far
@@ -812,7 +789,7 @@ static func wall_material() -> StandardMaterial3D:
 static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 	if not available():
 		return null
-	# Task 30.13: the classic hall's clean plaster - no cracks, no holes.
+	# The classic hall's clean plaster - no cracks, no holes.
 	if ClassicHall.on(layout):
 		return ClassicHall.plaster_of(layout)
 	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
@@ -826,7 +803,7 @@ static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
 		RoomLayout.SURFACE_DUCT:
 			material = DuctSurfaces.duct_floor()
 		RoomLayout.SURFACE_CONCRETE:
-			# Task 31.9b: tier 2's concrete with no damp's dark blots.
+			# Tier 2's concrete with no damp's dark blots.
 			material = DuctSurfaces.concrete(WORKSHOP_FLOOR.on(layout))
 		RoomLayout.SURFACE_FACTORY:
 			material = T2Materials.factory_floor()

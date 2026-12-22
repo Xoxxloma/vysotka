@@ -1,16 +1,6 @@
-## Task 28, §5: the inspector of quality control on its model (assets/characters/
-## inspector, fixed_t28.glb by game-developer-3: its claw cut off, the stamp «БРАК»
-## on its right hand in the claw's place, the clipboard in its left, its goggles'
-## red a map of its own; 2.7 m). Its clips are Mixamo ones put on its skeleton
-## (MixamoClip), each from its own folder (CLIPS): it runs on the Trio warden's
-## run (the runs' table, dev1), stands breathing, a stun, a throw and a hold are
-## the hero's hurt_small, death his death_knee. The stamp is its own clip, an axe's
-## blow from above (melee_downward, the lead from the author's Mixamo; on the
-## sheet the stamp over its head, read from the game's camera): the windup plays it
-## up to the hand's highest point over the windup's time and holds it there
-## (Inspector.is_stamping); the stamp itself is the way down from there, quick
-## (STRIKE_SEC). The model's own walk (Meshy's) slides its planted foot 23 cm:
-## never played.
+## The inspector of quality control on its model (the stamp «БРАК» in its right hand, the clipboard in its left) on
+## borrowed Mixamo clips (CLIPS). The stamp is an axe's blow from above: the windup holds it at the hand's highest
+## point (Inspector.is_stamping), STRIKE_SEC brings it down.
 class_name InspectorLook
 extends CharacterVisual
 
@@ -18,7 +8,8 @@ enum Mode { MOVE, RAISE, STRIKE, STUN }
 
 const LIBRARY := &"inspector"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
-## The clips by their part, and whose folder each is in.
+## The clips by their part, and whose folder each is in (the run borrowed: the model's own walk slides its
+## planted foot 23 cm).
 const RUN_CLIP := "run_warden"
 const IDLE_CLIP := "idle_breathing"
 const STAMP_CLIP := "melee_downward"
@@ -47,12 +38,10 @@ var stamp_top: float = -1.0
 var stamp_low: float = -1.0
 var _strike_left: float = 0.0
 
-## Polish 29 (the backlog; engineering §7): what its model makes of the clips, once a
-## process - every inspector's the same (one model, one skeleton): model's scene ->
-## {"clips": name -> Animation (put on the skeleton, hips pinned), "pace": the run's
-## planted pace (m/s at scale 1, 0 none), "stamp": [top, low]}. Built on each spawn it
-## cost 35-47 ms of the spawn's frame in a window (5 retargets from the FBX and the
-## stamp's hand sampled at 60 Hz), each of tier 2's waves.
+## What its model makes of the clips, once a process - every inspector's the same (one model, one
+## skeleton): model's scene -> {"clips": name -> Animation (put on the skeleton, hips pinned),
+## "pace": the run's planted pace (m/s at scale 1, 0 none), "stamp": [top, low]}. Built on each
+## spawn it cost 35-47 ms of the spawn's frame (engineering §11).
 static var _built: Dictionary = {}
 
 
@@ -76,7 +65,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		# From its fall to lying in t2/death_sec.
 		fit_death(DEATH_CLIP)
 	stamp_top = float(built["stamp"][0])
 	stamp_low = float(built["stamp"][1])
@@ -103,10 +92,9 @@ func _build(key: String) -> Dictionary:
 		clip.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
 		ArtModel.pin_hips(clip, skeleton, model, ArtModel.Pin.DRIFT)
 		clips[clip_name] = clip
-	# Its pace measured on the clip as it plays here (MixamoClip.planted_pace, the
-	# foot flat on the floor - dev1's a56d360: 7.38 m/s at 2.7 m against his frames'
-	# 7.54; a borrowed clip has no travel of its own for ArtModel.natural_speed,
-	# dev2's dd56d71); each body scales it by its model_scale.
+	# Its pace measured on the clip as it plays here (MixamoClip.planted_pace, the foot flat on
+	# the floor): a borrowed clip has no travel of its own for ArtModel.natural_speed. Each body
+	# scales it by its model_scale.
 	var pace := MixamoClip.planted_pace(clips[RUN_CLIP], skeleton, to_model) if clips.has(RUN_CLIP) else 0.0
 	var stamp: Array[float] = _find_stamp(clips[STAMP_CLIP]) if clips.has(STAMP_CLIP) else [-1.0, -1.0] as Array[float]
 	_built[key] = {"clips": clips, "pace": pace, "stamp": stamp}

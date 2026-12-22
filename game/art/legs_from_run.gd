@@ -1,8 +1,6 @@
-## Rules §8г.15 (task 12): running and punching, the legs go on the run's clip
-## and the body and the arms on the blow's - layers by bones. A
-## SkeletonModifier3D runs after the AnimationPlayer: over whatever the player
-## posed it puts the run's own rotations on the bones of the legs, `weight` of
-## the way. HeroLook drives it: the clip, its time, the weight.
+## Rules §8г.15: running and punching, the legs go on the run's clip and the body on the blow's -
+## a SkeletonModifier3D after the AnimationPlayer puts the run's rotations on the legs' bones,
+## `weight` of the way. HeroLook drives it: the clip, its time, the weight.
 class_name LegsFromRun
 extends SkeletonModifier3D
 
@@ -20,11 +18,9 @@ var weight: float = 0.0
 
 ## A clip -> {bone index: its rotation track}, found once.
 var _tracks: Dictionary = {}
-## The plan 26 A1 sheet (the author: the hero's feet walking back): the hips'
-## height goes with the legs, their clip's own - the blow's stance crouches, a
-## walk's legs stand straighter, and under the stance's hips its feet went 5 cm
-## into the floor (the x-ray drew them teal through it). The hips' place on the
-## floor and their turn stay the blow's: the body turns with it, the legs under it.
+## The hips' height goes with the legs' clip: the blow's stance crouches while a walk's legs stand
+## straighter, so under the stance's hips the feet sank into the floor. The hips' place on the floor
+## and their turn stay the blow's: the body turns with it, the legs under it.
 const HIPS := "mixamorig_Hips"
 ## A clip -> its hips' position track (-1 with none), found once.
 var _hips_tracks: Dictionary = {}

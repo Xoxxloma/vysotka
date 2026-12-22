@@ -1,10 +1,6 @@
-## The look of a room made as a place (task 4, PlaceRooms): the floor is no
-## longer one tiling - patches of parquet, linoleum and bare concrete where the
-## tiles were ripped off, puddles and debris on it - and the things with no body
-## of their own: the windows of a wall with the light of outside, the broken
-## railing of the gallery and the city's light below it. (Rules §8г.6: the
-## washing on its lines is gone - «вся кривая и косая», no replacement.)
-## Nothing of it is in anybody's way. Built under the room's Look by RoomLook.
+## The look of a room made as a place (PlaceRooms): patches of parquet, linoleum and bare concrete on the
+## floor, puddles and debris, the windows of a wall, the broken railing of the gallery and the city's light
+## below it; no washing lines (§8г.6). Nothing of it is in anybody's way. Built under the room's Look by RoomLook.
 class_name PlaceLook
 extends RefCounted
 
@@ -16,11 +12,11 @@ const SURFACES: Dictionary[String, String] = {
 }
 const DECALS: Dictionary[String, String] = {
 	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
-	# Task 5: the paper of the rooms (the lead's decals with alpha).
+	# The paper of the rooms (decals with alpha).
 	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
-	# Task 31.9b (rules §8ял.9): the machines' shavings - tier 2's floor in order.
+	# Rules §8ял.9: the machines' shavings - tier 2's floor in order.
 	"shavings": "shavings_decal.png",
-	# Task 74: tier 3's (assets/props/tier3/concepts sheet_4, coolant_puddle_2).
+	# Tier 3's.
 	"t3_zone": "t3_zone_decal.png", "t3_tray": "t3_tray_decal.png", "t3_tracks": "t3_tracks_decal.png",
 	"t3_stamps": "t3_stamps_decal.png", "t3_forms": "t3_forms_decal.png", "t3_coolant": "t3_coolant_decal.png",
 }
@@ -33,15 +29,13 @@ const PATCH_LIFT := Color(1.45, 1.5, 1.6)
 ## A patch is this many pieces, each turned up to PATCH_TURN degrees.
 const PATCH_PIECES := 4
 const PATCH_TURN := 14.0
-## The author (task 10, the polish backlog): a covering never lies over a hole
-## of the floor - a hatch, a drop, the shaft. A piece that reaches one is laid
-## as cells of PATCH_CELL m, those over the hole (grown by HOLE_MARGIN) left out.
+## A covering never lies over a hole of the floor - a hatch, a drop, the shaft. A piece that reaches one is
+## laid as cells of PATCH_CELL m, those over the hole (grown by HOLE_MARGIN) left out.
 const PATCH_CELL := 0.25
 const HOLE_MARGIN := 0.1
-## The author (the polish backlog): the things of a wall never lie over a
-## doorway - this much clear on each side of a door and over it, as far as
-## DOORWAY_DEPTH into the room (and DOORWAY_BEHIND into the wall). A thing on
-## the floor lower than WALL_THING_FROM (a mat, shoes at a flat's door) stays.
+## The things of a wall never lie over a doorway - this much clear on each side of a door and over it, as
+## far as DOORWAY_DEPTH into the room (and DOORWAY_BEHIND into the wall). A thing on the floor lower than
+## WALL_THING_FROM (a mat, shoes at a flat's door) stays.
 const DOOR_CLEAR := 0.3
 const DOORWAY_DEPTH := 0.35
 const DOORWAY_BEHIND := 0.3
@@ -51,16 +45,14 @@ const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
 const WINDOW_SIZE := Vector2(1.6, 1.5)
 const WINDOW_SILL := 1.0
-## Task 27, §4: the workshops' tall windows - their size, sill and darker glass.
+## The workshops' tall windows - their size, sill and darker glass.
 const WINDOW_TALL := Vector2(1.3, 2.2)
 const WINDOW_TALL_SILL := 0.55
 const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
-## A window's glass this far out of its holder (the holder 0.02 m off the wall):
-## in front of the wainscot's face (WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off
-## the wall) and inside its frame's bars. Task 30.7 (the author: «нижняя треть
-## моргает»): at 0.01 the glass lay in that face - the lower third of a tall
-## window, its part under the band's top (1.2 m), flickered.
+## A window's glass this far out of its holder (the holder 0.02 m off the wall): in front of the wainscot's
+## face (WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off the wall) and inside its frame's bars. Closer, the
+## glass shares that face and the lower part of a tall window flickers.
 const WINDOW_GLASS_OUT := 0.025
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.
@@ -74,19 +66,17 @@ const POOL_REACH := 10.0
 const COLOR_LAMP := Color(1.0, 0.9, 0.72)
 ## A lowered wall kit's lights stop this far above the floor (_lights_off_floor).
 const KIT_FLOOR_CLEAR := 0.2
-## The vents' net: a joint of a duct every RIB_EVERY m, a rib of its steel
-## RIB_WIDTH wide, RIB_HEIGHT over the floor and off its walls, up them to
-## RIB_UNDER_CUT under their cut (the author after task 12: over the cut's edge
-## they read as a railing's posts).
-## The joints of a duct's segments: the ends of its floor's sheets (DuctSurfaces, 4 m).
+## The vents' net: a joint of a duct every RIB_EVERY m (the ends of its floor's sheets, DuctSurfaces), a rib
+## of its steel RIB_WIDTH wide, RIB_HEIGHT over the floor and off its walls, up them to RIB_UNDER_CUT under
+## their cut: over the cut's edge they read as a railing's posts.
 const RIB_EVERY := 4.0
 const RIB_WIDTH := 0.2
 const RIB_HEIGHT := 0.025
 const RIB_OVER := 0.3
 const RIB_UNDER_CUT := 0.1
 const COLOR_RIB := Color(0.82, 0.85, 0.88)
-## Rules §8г.20 (the lead after 4d45789): the dirt and the condensate along a
-## duct's walls - a dark band GRIME_WIDTH into it, darkest at the wall.
+## Rules §8г.20: the dirt and the condensate along a duct's walls - a dark band GRIME_WIDTH into it,
+## darkest at the wall.
 const GRIME_WIDTH := 0.7
 const GRIME_ALPHA := 0.6
 const COLOR_GRIME := Color(0.13, 0.12, 0.1)
@@ -94,7 +84,7 @@ const DUCT_FLOOR_LIFT := 0.004
 const GRIME_LIFT := 0.007
 const GRIME_STEP := 0.5
 static var _grime_material: StandardMaterial3D
-## Task 31.9c: tier 1's collapse at the gallery's edge fenced off (its own script).
+## Tier 1's collapse at the gallery's edge fenced off.
 const COLLAPSE_FENCE := preload("res://art/collapse_fence.gd")
 
 
@@ -129,7 +119,7 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"stencil":
 				placed += _stencil(look, item, index)
 			"column_cables":
-				# Task 30.13: the classic hall's on every other column, on its round shaft.
+				# The classic hall's on every other column, on its round shaft.
 				if ClassicHall.on(layout):
 					classic_columns += 1
 					if classic_columns % ClassicHall.CABLES_EVERY == 1:
@@ -149,7 +139,7 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"glint":
 				placed += _glint(look, item)
 			"kit":
-				# Task 30.13 (b): over a raised far wall the crane and the trusses over its cornice.
+				# Over a raised far wall the crane and the trusses over its cornice.
 				if ClassicHall.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
 					var raised := item.duplicate()
 					raised["lift"] = ClassicHall.over_north(float(item.get("lift", 0.0)))
@@ -163,30 +153,30 @@ static func dress(layout: RoomLayout, look: Node3D) -> int:
 			"poster":
 				placed += _neon(look, NeonLook.poster(hash([item["at"], index])), item)
 		index += 1
-	# Task 30.13: the classic hall's pilasters, frieze and cornice.
+	# The classic hall's pilasters, frieze and cornice.
 	if ClassicHall.on(layout):
 		placed += ClassicHall.dress_walls(look, layout)
 	clear_doorways(look, layout)
-	# Rules §8з.2 (task 15): the basement is out of the house's order - no board
-	# of the Housekeeper's, no poster, no hologram.
+	# Rules §8з.2: the basement is out of the house's order - no board of the Housekeeper's, no poster,
+	# no hologram.
 	if layout.id == Basement.ID:
 		return placed
-	# Rules §8н.7 (task 19): the hall - its one board over the way on, the goal
-	# line on it (HallBoard); no poster, no hologram.
+	# Rules §8н.7: the hall - its one board over the way on, the goal line on it (HallBoard); no poster,
+	# no hologram.
 	if layout.id == Lobby.ID:
 		if not layout.doors.is_empty():
 			HallBoard.hang(look, layout.doors[0])
 			placed += 1
 		return placed
-	# Rules §8е.1 (task 13б): the Housekeeper's LED boards, 1-2 a room.
+	# Rules §8е.1: the Housekeeper's LED boards, 1-2 a room.
 	var boards := LedBoard.dress(layout, look, layout.dress_seed)
 	placed += boards.size()
-	# Tier 2, No. 51: the Brigade's arena - the shift's big plan board beside the door.
-	# (In the boards' list: the posters and the hologram keep clear of it.)
+	# Tier 2: the Brigade's arena - the shift's big plan board beside the door (in the boards' list: the
+	# posters and the hologram keep clear of it).
 	if layout.id == AssemblyHall.ID:
 		boards.append(ShiftBoard.hang(look, AssemblyHall.SHIFT_BOARD, AssemblyHall.SHIFT_LOW))
 		placed += 1
-	# Rules §8е.6в (R-77): the lit poster or the hologram's place, the paper ones.
+	# Rules §8е.6в: the lit poster or the hologram's place, the paper ones.
 	placed += PosterLook.dress(layout, look, hash([layout.dress_seed, "posters"]), boards).size()
 	# Rules §8г.18: a red beacon by each hazard.
 	placed += NeonLook.beacons(layout, look)
@@ -224,9 +214,8 @@ static func doorways(layout: RoomLayout) -> Array[AABB]:
 	return out
 
 
-## The author (task 10, the polish backlog: pipes over the way out): a thing of
-## a kit with no body - a wall's pipes, wires, notices - whose box reaches into
-## a doorway (doorways()) is not drawn. Returns how many were hidden.
+## A thing of a kit with no body - a wall's pipes, wires, notices - whose box reaches into a doorway
+## (doorways()) is not drawn. Returns how many were hidden.
 static func clear_doorways(look: Node3D, layout: RoomLayout) -> int:
 	var openings := doorways(layout)
 	if openings.is_empty():
@@ -280,14 +269,13 @@ static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) ->
 	var rect: Rect2 = patch["rect"]
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = load(FLOOR_DIR + file)
-	material.albedo_color = patch.get("lift", PATCH_LIFT)  # FloorWear's parquet its own (11 Dec).
+	material.albedo_color = patch.get("lift", PATCH_LIFT)  # FloorWear's parquet has its own.
 	material.roughness = 0.85
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE / PATCH_TILE
-	# A patch is torn, not a rectangle on the grid: a few pieces of it, each a
-	# little turned and shifted (the critic after 6120618), the picture mapped by
-	# the world so they meet as one covering.
+	# A patch is torn, not a rectangle on the grid: a few pieces of it, each a little turned and shifted,
+	# the picture mapped by the world so they meet as one covering.
 	var holder := Node3D.new()
 	holder.name = "FloorPatch%d" % look.get_child_count()
 	holder.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
@@ -295,8 +283,7 @@ static func _patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) ->
 	look.add_child(holder)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(rect)
-	# §8яр.1 (task 39.6): a whole covering (a neighbour's flat's floor) - one
-	# piece, the rect itself, wall to wall.
+	# §8яр.1: a whole covering (a neighbour's flat's floor) - one piece, the rect itself, wall to wall.
 	var whole := bool(patch.get("whole", false))
 	for i in 1 if whole else PATCH_PIECES:
 		var size := rect.size if whole else rect.size * Vector2(rng.randf_range(0.6, 1.0), rng.randf_range(0.6, 1.0))
@@ -376,9 +363,8 @@ static func _decal(look: Node3D, item: Dictionary) -> int:
 	return 1
 
 
-## Rules §8к.4 (task 16): a screen of the plan (PlanScreen) on the teacher's
-## desk - `at` (x, z), `lift` (the desk's top), `yaw` (its face from +Z),
-## `height`, `seed` (which plan).
+## Rules §8к.4: a screen of the plan (PlanScreen) on the teacher's desk - `at` (x, z), `lift` (the desk's
+## top), `yaw` (its face from +Z), `height`, `seed` (which plan).
 static func _plan_screen(look: Node3D, item: Dictionary) -> int:
 	var screen := PlanScreen.make(float(item.get("height", 0.6)), int(item.get("seed", 1)))
 	var at: Vector2 = item["at"]
@@ -407,11 +393,9 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 	return 1
 
 
-## The vents' net (the lead, task 10: a duct reads as a tunnel): the joints of
-## the segments of a duct `rect` - every RIB_EVERY or so across the way a light
-## rib of its steel on the floor and up its two walls, short of their cut; none
-## where a rib would stand in `skip` (a chamber, a crossing way). Returns how
-## many ribs.
+## The vents' net (a duct reads as a tunnel): the joints of the segments of a duct `rect` - every RIB_EVERY
+## or so across the way a light rib of its steel on the floor and up its two walls, short of their cut;
+## none where a rib would stand in `skip` (a chamber, a crossing way). Returns how many ribs.
 static func _duct_ribs(look: Node3D, item: Dictionary) -> int:
 	var rect: Rect2 = item["rect"]
 	var skip: Array = item.get("skip", [])
@@ -546,12 +530,12 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var from := float(item.get("from", -half.x))
 	var to := float(item.get("to", half.x))
 	var count := maxi(1, int(item.get("count", 3)))
-	# Task 27, §4 (docs/levels/tier2.md: «высокие окна»): a workshop's tall
-	# windows - taller, from lower, their glass darker, the cold light behind it.
+	# A workshop's tall windows (docs/levels/tier2.md) - taller, from lower, their glass darker, the cold
+	# light behind it.
 	var tall := bool(item.get("tall", false))
 	var window_size := WINDOW_TALL if tall else WINDOW_SIZE
 	var sill := WINDOW_TALL_SILL if tall else WINDOW_SILL
-	# Task 30.13: the classic hall's windows on the dado's rail, the city in their glass.
+	# The classic hall's windows on the dado's rail, the city in their glass.
 	var classic := tall and ClassicHall.on(layout)
 	if classic:
 		window_size = ClassicHall.window_size(wall, layout)
@@ -612,7 +596,7 @@ static func _windows(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 		light.omni_range = WINDOW_REACH * 0.5
 		light.light_specular = 0.2
 		holder.add_child(light)
-		# The window's pool of light on the floor (task 4: the light leads the eye).
+		# The window's pool of light on the floor: the light leads the eye.
 		var pool := SpotLight3D.new()
 		pool.name = "WindowPool"
 		pool.position = Vector3(0.0, sill + window_size.y, -0.4)
@@ -654,13 +638,12 @@ static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
 	return placed
 
 
-## Rules §8с.12 (task 21): a white line of an aisle painted on the workshops'
-## floor ({from, to} in the room's XZ) - their finish, no hazard: this wide,
-## worn grey-white, just over the floor.
+## Rules §8с.12: a white line of an aisle painted on the workshops' floor ({from, to} in the room's XZ) -
+## their finish, no hazard: this wide, worn grey-white, just over the floor.
 const AISLE_WIDTH := 0.09
 const AISLE_COLOR := Color(0.72, 0.72, 0.69)
-## Rules §8яв.6 (task 24, the author's art bible): tier 2's walkways yellow -
-## muted, worn, never glowing (the workshops' markings, ShaftLook.MARKINGS_GROUP).
+## Rules §8яв.6: tier 2's walkways yellow - muted, worn, never glowing (the workshops' markings,
+## ShaftLook.MARKINGS_GROUP).
 const AISLE_YELLOW := Color(0.5, 0.43, 0.17)
 const AISLE_YELLOW_WIDTH := 0.12
 ## Rules §8яв.6: the walls in two tones - their lower band the factory's oil
@@ -674,9 +657,9 @@ const WAINSCOT_THICK := 0.02
 
 static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 	var half := layout.size * 0.5
-	# (Task 27, §4: the factory's paint, chipped - T2Materials.)
+	# The factory's paint, chipped - T2Materials.
 	var material := T2Materials.paint_of(WAINSCOT_COLOR)
-	# Task 30.13: the classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
+	# The classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
 	var high := WAINSCOT_HEIGHT
 	if ClassicHall.on(layout):
 		material = ClassicHall.dado_of(layout)
@@ -714,10 +697,8 @@ static func _wainscot(look: Node3D, layout: RoomLayout) -> int:
 	return placed
 
 
-## Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
-## bundle of three cables up a column's south face (`at` its middle on that
-## face, `wide` its width) from its base's top to under its neck, in steel
-## clamps every CLAMP_EVERY.
+## A bundle of three cables up a column's south face (docs/levels/tier2.md; `at` its middle on that face,
+## `wide` its width) from its base's top to under its neck, in steel clamps every CLAMP_EVERY.
 const CABLES_FROM := 0.45
 const CABLES_TO := 2.6
 const CLAMP_EVERY := 0.55
@@ -764,18 +745,15 @@ static func _column_cables(look: Node3D, item: Dictionary, index: int) -> int:
 	return 1
 
 
-## Task 27, §4 (docs/levels/tier2.md: «цеховая подвесная лампа»): the
-## workshops' pendant lamp - a steel shade over its light, its rim lit from
+## The workshops' pendant lamp (docs/levels/tier2.md) - a steel shade over its light, its rim lit from
 ## within, on its rod up to the trusses; no shadow of its own.
 const SHADE_RADIUS := 0.3
 const SHADE_HIGH := 0.24
 const SHADE_ROD := 1.8
-## Task 28 (batch A, No. 54): the shade the shop lamp's model when its file is
-## there (art/props/shop_lamp: its chain, its shade, its bulb) - its rim as wide
-## as the shade of primitives (SHADE_LAMP_RIM: its rim's radius of its file;
-## SHADE_LAMP_RIM_AT: the rim's height over its foot, of its file's height) at
-## the light, its bulb under it; the light, the glowing face and the rod as ever
-## (the lead: the same light; lighter and higher, §8як.11, by PropLight's lift).
+## The shade is the shop lamp's model when its file is there (art/props/shop_lamp: its chain, its shade,
+## its bulb) - its rim as wide as the shade of primitives (SHADE_LAMP_RIM: its rim's radius of its file;
+## SHADE_LAMP_RIM_AT: the rim's height over its foot, of its file's height) at the light, its bulb under it;
+## the light, the glowing face and the rod as ever (lighter and higher, §8як.11, by PropLight's lift).
 const SHADE_LAMP := "shop_lamp"
 const SHADE_LAMP_RIM := 0.338
 const SHADE_LAMP_RIM_AT := 0.174
@@ -785,7 +763,6 @@ static var _shade_paint: StandardMaterial3D
 static func _shade(tint: Color) -> Node3D:
 	if _shade_paint == null:
 		_shade_paint = StandardMaterial3D.new()
-		# (The author on 4393a07's frames: lighter, higher - the lamps hung higher too.)
 		_shade_paint.albedo_color = Color(0.46, 0.47, 0.5)
 		_shade_paint.metallic = 0.6
 		_shade_paint.roughness = 0.45
@@ -842,20 +819,17 @@ static func _shade(tint: Color) -> Node3D:
 	hang.position.y = rod_from + SHADE_ROD * 0.5
 	hang.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(hang)
-	# §8як.11 (the lead after task 28's frames: a shade at 3.6 m hides the head of
-	# a figure ~1.5 m north of it from the 55° camera): the shade marks the
-	# stencil as a column does - an enemy and its warnings show through it.
+	# §8як.11: a shade at 3.6 m hides the head of a figure ~1.5 m north of it from the 55° camera, so the
+	# shade marks the stencil as a column does - an enemy and its warnings show through it.
 	SeeThrough.mark_column(holder)
 	return holder
 
 
-## Task 27, §4 (the critic after a09953c: «ковш на цепях из примитивов»): the
-## ladle on its hoist made of primitives - its stand-in barrel and bar chains
-## hidden: a tapered steel bucket with its rim and spout (its molten kept), two
-## chains of links LINK apart up to the hoist. Task 28 (batch A, No. 17): on its
-## model when the kit's Ladle wears it (LADLE_MODEL: its glued chains cut in
-## Blender, tools/models/props/ladle.py) - no bucket of primitives, the chains of
-## links from its trunnions' tops (its points ChainL, ChainR) up to the hoist.
+## The ladle on its hoist made of primitives - its stand-in barrel and bar chains hidden: a tapered steel
+## bucket with its rim and spout (its molten kept), two chains of links LINK apart up to the hoist. On its
+## model when the kit's Ladle wears it (LADLE_MODEL: its glued chains cut in Blender,
+## tools/models/props/ladle.py) - no bucket of primitives, the chains of links from its trunnions' tops (its
+## points ChainL, ChainR) up to the hoist.
 const LINK := 0.14
 const LADLE_MODEL := "ladle_hoist"
 const LADLE_POINTS: Array[String] = ["ChainL", "ChainR"]
@@ -885,9 +859,8 @@ static func _ladle(kit: Node3D) -> void:
 		if name != "Ladle":
 			chain_xs.append(part.position.x)
 	if not anchors.is_empty():
-		# Task 30.8 (the author): from time to time it goes down into the pit and
-		# up (FoundryMotion) - its chains a drop's links longer, those over the
-		# hoist hidden till they are paid out.
+		# From time to time it goes down into the pit and up (FoundryMotion) - its chains a drop's links
+		# longer, those over the hoist hidden till they are paid out.
 		var links := _ladle_chains(kit, anchors, to_y, FoundryMotion.LADLE_DROP + FoundryMotion.LADLE_SWAY + LINK)
 		FoundryMotion.ladle(kit, links, to_y, fposmod(float(hash(String(kit.name))) * 0.001, 1.0))
 		return
@@ -977,12 +950,11 @@ static func _chain_steel() -> StandardMaterial3D:
 	return _ladle_steel
 
 
-## Tier 2's props, batch B (task 28, No. 7): the crane's hook with its crate on
-## its model (tools/models/props/hoist.py: its point CRANE_POINT, its pulley
-## block's shackle) - the rope and the hook of boxes hidden, a chain of links from
-## the shackle up to the bridge (the kit's 0).
+## Tier 2's crane hook with its crate on its model (tools/models/props/hoist.py: its point CRANE_POINT, its
+## pulley block's shackle) - the rope and the hook of boxes hidden, a chain of links from the shackle up to
+## the bridge (the kit's 0).
 const CRANE_POINT: Array[String] = ["Chain"]
-## Batch C (No. 24): the chain hoist's hook (its model's Hook, its origin its top)
+## The chain hoist's hook (its model's Hook, its origin its top)
 ## lowered HOIST_DROP under its body, the chain from its body (ChainTop) to it.
 const HOIST_DROP := 0.7
 const HOIST_POINT: Array[String] = ["ChainTop"]
@@ -1040,7 +1012,7 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float, ove
 	return out
 
 
-## Task 27, §4: a hatched zone of the floor (`rect`), the workshops'
+## A hatched zone of the floor (`rect`), the workshops'
 ## yellow-black (T2Materials.stripe, muted; ShaftLook.MARKINGS_GROUP).
 static func _hatch_zone(look: Node3D, item: Dictionary, index: int) -> int:
 	var rect: Rect2 = item.get("rect", Rect2())
@@ -1059,7 +1031,7 @@ static func _hatch_zone(look: Node3D, item: Dictionary, index: int) -> int:
 	return 1
 
 
-## Task 27, §4: a stencilled number or name in the factory's paint
+## A stencilled number or name in the factory's paint
 ## (T2Materials.stencil) - on the floor (`floor`: flat, its top to the far
 ## wall, read from the camera's side) or on a wall's face `lift` up, `yaw` its face.
 static func _stencil(look: Node3D, item: Dictionary, index: int) -> int:
@@ -1133,20 +1105,17 @@ const WET_GLOW := 0.05
 const LAMP_COLORS: Dictionary[String, Color] = {
 	"cold": RoomLook.COLOR_COLD,
 	"warm": Color(1.0, 0.7, 0.42),
-	# Rules §8с.4 (task 21): the workshops' amber - colder than the flats' warm
-	# (its hue under the allies' ochre of test_qa_colors: 0.08).
+	# Rules §8с.4: the workshops' amber - colder than the flats' warm (its hue under the allies' ochre).
 	"amber": Color(1.0, 0.74, 0.5),
 	"green": Color(0.56, 0.92, 0.6),
-	# Task 71 S11 (tier3.md §4): the institution's cold neutral white, no blue
-	# (saturation under 0.05, blue over green under 0.03).
+	# Tier 3 (tier3.md §4): the institution's cold neutral white, no blue (saturation under 0.05, blue over
+	# green under 0.03).
 	"office": Color(0.96, 0.96, 0.95),
 }
 
-## A lamp over `at` at `height`: its warm light, no body (task 13, the lead on
-## the sheet of the assemblies: from the camera at 55° the shade of a lamp
-## 2.6 m up lay right on the thing under it - dark it read as a hole in the
-## floor, light as a plate on the thing; no ceiling is in the frame for it to
-## hang from). The light alone.
+## A lamp over `at` at `height`: its warm light, no body. From the 55° camera a shade 2.6 m up lies right
+## on the thing under it and reads as a hole or a plate, and no ceiling is in the frame to hang it from:
+## the light alone.
 static func _lamp(look: Node3D, item: Dictionary) -> int:
 	var at: Vector2 = item["at"]
 	var height := float(item.get("height", 2.6))
@@ -1154,8 +1123,8 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	holder.name = String(item.get("name", "Lamp%d" % look.get_child_count()))
 	holder.position = Vector3(at.x, height, at.y)
 	look.add_child(holder)
-	# The vents' net (task 10): a cold lamp ("color": "cold"); the basement (§8з.2):
-	# the warm one at the ambulance, the green one over the teacher's desk.
+	# The vents' net: a cold lamp ("color": "cold"); the basement (§8з.2): the warm one at the ambulance,
+	# the green one over the teacher's desk.
 	var tint: Color = LAMP_COLORS.get(String(item.get("color", "")), COLOR_LAMP)
 	var light := SpotLight3D.new()
 	light.name = "LampLight"
@@ -1167,7 +1136,7 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	light.shadow_enabled = true
 	# A soft edge (the basement's lamps: a pool, not a burnt plate).
 	light.spot_angle_attenuation = float(item.get("soft", 1.0))
-	# Q-34 (R-76): a plain lamp lights the floor and the things, not the figures.
+	# A plain lamp lights the floor and the things, not the figures.
 	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	holder.add_child(light)
 	if bool(item.get("shade", false)):
@@ -1271,7 +1240,7 @@ static func _wet(look: Node3D, item: Dictionary, index: int) -> int:
 	glass.albedo_texture = load(FLOOR_DIR + file)
 	glass.albedo_color = WET_COLOR
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Neutral dark glass: a lamp shows in it as a narrow highlight only (the lead).
+	# Neutral dark glass: a lamp shows in it as a narrow highlight only.
 	glass.roughness = 0.02
 	glass.metallic_specular = 1.0
 	var glow: Color = LAMP_COLORS.get(String(item.get("glow", "")), Color.BLACK)
@@ -1293,7 +1262,7 @@ static func _wet(look: Node3D, item: Dictionary, index: int) -> int:
 	return 1
 
 
-## Task 5: a kit that is no obstacle (Kit.block ZERO: the things of a wall, the
+## A kit that is no obstacle (Kit.block ZERO: the things of a wall, the
 ## small things on a floor) at `at`, turned by `yaw` (its front from +Z), `lift`
 ## off the floor, dressed by its index in the decor.
 static func dress_kit(look: Node3D, item: Dictionary, index: int) -> int:
@@ -1310,8 +1279,7 @@ static func dress_kit(look: Node3D, item: Dictionary, index: int) -> int:
 	elif String(item["kit"]) == "chain_hoist":
 		_chain_hoist(kit)
 	if bool(item.get("dark", false)):
-		# Task 27, §4: the workshops' amber only of the melt and the screens -
-		# a wall thing's light off, its glow kept.
+		# The workshops' amber only of the melt and the screens - a wall thing's light off, its glow kept.
 		for light in kit.find_children("*", "OmniLight3D", true, false):
 			light.get_parent().remove_child(light)
 			light.free()

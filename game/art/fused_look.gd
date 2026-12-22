@@ -1,18 +1,6 @@
-## Task 28, §5: the fused (приросший) on his own model (assets/characters/fused:
-## fixed_t28.glb - dev2's rig 2eef90a: Cart a root of its own holding the cart,
-## its wheels and its tank, Claw on the left forearm; game-developer-3's red map
-## 4ba91d2), ~1.7 m with his cart. His cart rigid (§2): the clips move only his
-## arms, neck and head (TRACKS - dev1's sheet, its second pass: his hips and spine
-## still in every clip, else the torso tears at the rim); the cart stands as he
-## was put (§8як.9 since the author's question 41: no rail, he never moves) and
-## only his torso turns to the hero, in its socket (Hips, dev2's: the belt over
-## the rim turns with it; TURN_MOST either way).
-## His clips (CLIPS): the hero's idle_breathing; the blow the creep's
-## attack_horizontal mirrored (that one swings the right arm: his claw is on the
-## left) - drawn back over the telegraph to WINDUP_SHARE of the way to its blow,
-## then through the blow fast; a stun the hero's hurt_small. Switched off after
-## the last wave or dead, his torso slumps forward on the cart (SLUMP; the corpse
-## sinks as anyone's). Behaviour and numbers Fused's, as they were.
+## The fused (приросший) on his own model, his cart rigid (§2): clips move only arms, neck and head (TRACKS); the cart
+## stands where put (§8як.9: no rail), his torso turns to the hero in its socket (Hips) and slumps when off (SLUMP).
+## His blow is the creep's attack_horizontal mirrored: his claw is on the left.
 class_name FusedLook
 extends CharacterVisual
 
@@ -87,8 +75,8 @@ class Torso extends SkeletonModifier3D:
 				skeleton.set_bone_global_pose(bone, Transform3D(Basis(Quaternion(axis, bows[bone] * slump)) * pose.basis, pose.origin))
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) and the claw's blow (clip -> seconds) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## Its clips (model's scene|clip -> Animation) and the claw's blow (clip -> seconds), made once a model a
+## process: retargeting from the FBX on every spawn cost a frame.
 static var _kept_clips: Dictionary = {}
 static var _kept_blows: Dictionary = {}
 

@@ -1,12 +1,6 @@
-## Task 105.2 (docs/levels/tier4.md §1.7, assets/characters/holo_people: «тамада с
-## бокалом»): the banquet's toastmaster - a hologram over the head table, the cold white
-## of HoloPeople, standing; a goblet of the same light in his right hand (the model's
-## hands are empty: things go in in Godot). His round: a happy idle with the goblet up
-## (Mixamo's «Happy Idle», his idle), now and then a toast's gesture or a drink - Mixamo
-## has no raised toast: his gesture and his drink are the toast.
-##
-## Built facing +Z, his feet at its origin: the room sets it over the table. No class_name:
-## preload("res://art/holo_toastmaster.gd").
+## The banquet's toastmaster (docs/levels/tier4.md §1.7): a hologram in HoloPeople's cold white with a goblet of
+## the same light in his right hand; a happy idle, now and then a toast's gesture or a drink. Built facing +Z,
+## his feet at its origin. No class_name: preload("res://art/holo_toastmaster.gd").
 extends Node3D
 
 const MODEL := "toastmaster"

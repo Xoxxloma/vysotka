@@ -1,9 +1,5 @@
-## Task 35.7 (slice 2; tasks/35-neighbours.md): the granny's fat cat in her arms
-## (assets/characters/granny_cat: Meshy's model, no rig) - its breath and its
-## tail by code: its mesh skinned here once a game onto two bones, the body and
-## the tail (the tail's vertices by where the model has them: low, round the
-## back and the left side), the tail swinging over the floor of her arms, the
-## body rising and sinking. Lifted and warm as the neighbours (NeighbourLook lifts it).
+## The granny's fat cat in her arms (Meshy's model, no rig): its mesh skinned here once onto two bones,
+## the body breathing and the tail swinging by code; lifted and warm as the neighbours (NeighbourLook).
 ## No class_name: preload("res://art/granny_cat.gd").
 extends RefCounted
 

@@ -1,14 +1,6 @@
-## Rules §8е.6в (R-77, the author: «плакаты можно так»): a room's posters. Its
-## main thing one lit poster (LightPoster) or the ad hologram (§8д.17, R-70: the
-## house's rooms but the boss's arena, by holo/chance; the author, 5 December:
-## «ок делай») - in the hologram's room no lit poster (hologram_spot()); 1-2
-## paper ones, torn or faded; in the ventilation (the net of ducts, the
-## chamber: R-58) no lit poster, a scrap of paper at most. On the wall's mounts
-## (layout.mounts), clear of the room's boards and the wall kits left there (the
-## eye, the cables), over what stands under the mount; a north wall first (a
-## side wall the camera sees edge on), a lit one as near the room's middle as
-## it goes. The camera (R-64: RoomMounts' eyes) sees each one's lower corners -
-## the mounts are seen at a sign's height, a poster comes lower.
+## A room's posters (rules §8е.6в): its main thing one lit poster (LightPoster) or the ad hologram (§8д.17),
+## 1-2 paper ones, torn or faded; in the ventilation a scrap of paper at most. On the wall's mounts, clear of
+## the boards and the wall kits, north walls first; the camera sees each one's lower corners.
 class_name PosterLook
 extends RefCounted
 
@@ -27,21 +19,20 @@ const PAPER_MIDDLE := 1.55
 const PAPER_CLEAR := 0.3
 ## The wall kits that stay there (no mount cuts them out, their neon gone).
 const WALL_KITS: Array[String] = ["upravdom_eye", "wall_cables"]
-## The ad hologram (R-72) stands in its rooms (the author, 5 December: «ок
-## делай»); false: a lit poster in its place, as before it was made.
+## The ad hologram stands in its rooms; false: a lit poster in its place.
 const HOLOGRAM_AD := true
 ## Where on a mount a poster is tried, at most, before the next mount.
 const TRIES := 6
 
 ## A paper poster's picture this wide (on the screen it is some 40 px): its red
-## muted as the lit one's (R-77: red the signal's), the whole ones faded. A
+## muted as the lit one's (red is the signal's), the whole ones faded. A
 ## plain material: test_qa_colors reads it.
 const PAPER_PIXELS := 256
 const FADES: Array[float] = [0.4, 0.55]
 ## The red of a picture turned this hue: rust (test_qa_colors' red ends at 0.04).
 const RUST_HUE := 0.065
 static var _pictures: Dictionary[String, Texture2D] = {}
-## Rules §8н.6 (task 19, the rooms' transitions): the paper pictures (each ~25 ms
+## Rules §8н.6 (the rooms' transitions): the paper pictures (each ~25 ms
 ## of a room's build the first time) made in the worker threads at a run's
 ## start (bake_pictures), their textures made as a room starts (collect).
 static var _baked: Dictionary[String, Image] = {}
@@ -64,10 +55,10 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)
 		var hologram := Hologram.new()
 		hologram.seed = rng.randi()
-		# Task 27: one of the ads by its seed, none another of the room shows.
+		# One of the ads by its seed, none another of the room shows.
 		hologram.ad_id = HoloAds.pick(hologram.seed, HoloAds.taken_in(look))
 		var at: Vector2 = holo["at"]
-		# Built facing +Z, the camera, wherever its wall (R-70).
+		# Built facing +Z, the camera, wherever its wall.
 		hologram.position = Vector3(at.x, 0.0, at.y)
 		look.add_child(hologram)
 		placed.append(hologram)
@@ -87,8 +78,8 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 	return placed
 
 
-## R-77: where the room's ad hologram stands, when the room is the hologram's
-## (§8д.17, R-70: a room of the house's rule - the flats, the stairs, a rest -
+## Where the room's ad hologram stands, when the room is the hologram's
+## (§8д.17: a room of the house's rule - the flats, the stairs, a rest -
 ## not the boss's arena, holo/chance by its own seed, a place for it on a mount
 ## not a cold tube's, its wall's run clear of `boards` (the room's,
 ## LedBoard.dress), the eye and the cables as a poster is): Hologram.spots_on's
@@ -248,8 +239,8 @@ static func _shuffled(rows: Array, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## Paper poster `file`'s picture: PAPER_PIXELS wide, its red a dark rust (R-77:
-## the red muted, the signal's alone), `fade` of the way to a pale grey. Made once.
+## Paper poster `file`'s picture: PAPER_PIXELS wide, its red a dark rust (the red
+## muted, the signal's alone), `fade` of the way to a pale grey. Made once.
 static func picture(file: String, fade: float) -> Texture2D:
 	var key := _picture_key(file, fade)
 	collect_pictures()

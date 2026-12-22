@@ -1,18 +1,5 @@
-## Rules §8е.1-2 (task 13б): the Housekeeper's running line - an LED board as at
-## stations and works: one line of amber dots, the text creeping right to left.
-##
-## Drawn by a shader over a grid of round LEDs: each dot seen, an LED out a little
-## darker than the backing, a lit one with a halo; a couple of dead pixels and one
-## flickering column. The line 7 dots (PITCH apart: 17.5 cm), the board 1.5-3 m
-## long in a black case with a rim; read by its motion, not its size. CHARS_PER_SEC
-## (2-3 a second), an empty run between messages. The Housekeeper's notices; the
-## reaction to the hero first in the queue when he comes in (intruder()). At
-## psychosis 40+ the line breaks up: its signs scatter, dots of static flash (task 57; were violet). Its
-## light: an amber pool on the floor before it. Built facing +Z, its middle at its
-## origin.
-##
-## Rules §8н.4 (task 19): the neon's flicker off (the knob `light/flicker` 0, the
-## settings' modifier) - its flickering column lit steady. `notices` - its own
+## Rules §8е.1-2: the Housekeeper's running line - amber LED dots drawn by a shader, the text creeping right
+## to left; at psychosis 40+ it breaks up into static; §8н.4: flicker off lights its column steady. `notices` - its own
 ## lines (the main menu's from the strings table); "[TODO]" reads on it too.
 class_name LedBoard
 extends Node3D
@@ -37,9 +24,8 @@ const POOL_ENERGY := 5.0
 ## notices_text() the words.
 const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTICE_3", &"LED_NOTICE_4"]
 const INTRUDER := &"LED_INTRUDER"
-## Rules §8р.1 (task 21, the Housekeeper's voice): the notices by place - keys
-## LED_<SET>_<N> of the strings table, N from 1 on while the table has it
-## (set_keys()); T1 the author's four (NOTICES) first, as they are.
+## Rules §8р.1 (the Housekeeper's voice): the notices by place - keys LED_<SET>_<N> of the strings table, N
+## from 1 on while the table has it (set_keys()); T1 the first four (NOTICES) first, as they are.
 const T1 := &"T1"
 const T2 := &"T2"
 const STAIRS := &"STAIRS"
@@ -47,22 +33,21 @@ const BOSS1 := &"BOSS1"
 const BOSS2 := &"BOSS2"
 const ROOF := &"ROOF"
 const MENU := &"MENU"
-## §8яэ.1-2 (task 71): tier 3's stairs, its rooms, its boss's stub («заглушка»);
-## T3 alone is the Host's news (LED_T3_<N>), no set.
+## §8яэ.1-2: tier 3's stairs, its rooms, its boss's stub; T3 alone is the Host's news (LED_T3_<N>), no set.
 const T3_STAIRS := &"T3_STAIRS"
 const T3_OFFICE := &"T3_OFFICE"
 const T3_STUB := &"T3_STUB"
-## Task 72: the Kadrovik's hall (the scriptwriter's LED_BOSS3_*).
+## The Kadrovik's hall (LED_BOSS3_*).
 const BOSS3 := &"BOSS3"
-## Task 105.4 (the scriptwriter's 105.16): tier 4's hall of arrival (room 0), its rooms,
-## its boss's stub («заглушка»); T4 alone kept free for a row of the palace's own.
+## Tier 4's hall of arrival (room 0), its rooms, its boss's stub; T4 alone kept free for a row of the
+## palace's own.
 const T4_STAIRS := &"T4_STAIRS"
 const T4_HALL := &"T4_HALL"
 const T4_STUB := &"T4_STUB"
 const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB, BOSS3, T4_STAIRS, T4_HALL, T4_STUB]
 ## The most lines a set is looked for.
 const SET_MAX := 60
-## Task 28: the workshops' plan boards' lines, T2's too (docs/tasks/t2_boards_texts.md).
+## The workshops' plan boards' lines, T2's too.
 const T2_PLANS := "BOARD_PLAN_%d"
 ## §8р.2: in room 1 of each tier the intruder's attempt (story/returns + 1).
 const INTRUDER_RUN := &"LED_INTRUDER_RUN"
@@ -70,8 +55,8 @@ const INTRUDER_RUN := &"LED_INTRUDER_RUN"
 ## says which and when): first in the queue, one a board each `led/react_cooldown`
 ## seconds, a newer one in the meantime taking the waiting one's place.
 const REACTS: Array[StringName] = [&"DAMAGE", &"ELITE", &"UNSTABLE", &"CRITICAL", &"CLEAN", &"LOW"]
-## §8р.3: the leaks of the real world and the breakthrough each waits for (the
-## critic's review: no line gives a scene away before the player has seen it).
+## §8р.3: the leaks of the real world and the breakthrough each waits for (no line gives a scene away
+## before the player has seen it).
 const LEAKS: Dictionary[StringName, int] = {
 	&"LED_LEAK_3": 1, &"LED_LEAK_2": 1, &"LED_LEAK_11": 1,
 	&"LED_LEAK_9": 2, &"LED_LEAK_1": 2,
@@ -100,13 +85,10 @@ const WALL_HEIGHT := 2.45
 const WALL_OUT := 0.02
 ## Its length: 1.5-3 m (§8е.1); over a door the door's width and more.
 const LENGTH := Vector2(1.5, 3.0)
-## Task 28 (batch A, No. 50, the lead: «табло плана на LedBoard»): on tier 2's
-## workshops' floor (plan_case) the board's case is the plan board's model
-## (art/props/plan_board) - PLAN_SCALE times its file, its back on the wall; its
-## dots fill its dark panel (PLAN_PANEL: x, height of its file, glTF), the line in
-## its middle, the panel's other rows dark dots (the shader's margin); the screen
-## in front of its frame (PLAN_FRONT, PLAN_BACK: its depth). Without its file,
-## the black case as ever.
+## On tier 2's workshops' floor (plan_case) the board's case is the plan board's model (art/props/plan_board)
+## - PLAN_SCALE times its file, its back on the wall; its dots fill its dark panel (PLAN_PANEL: x, height of
+## its file, glTF), the line in its middle, the panel's other rows dark dots (the shader's margin); the
+## screen in front of its frame (PLAN_FRONT, PLAN_BACK: its depth). Without its file, the black case.
 const PLAN_MODEL := "plan_board"
 const PLAN_SCALE := 1.6
 const PLAN_PANEL := Rect2(-0.369, -0.058, 0.794, 0.315)
@@ -121,7 +103,7 @@ const APART := 3.0
 const SECOND_WALL := 1.8
 
 const STATIC := preload("res://art/static_look.gd")
-## Rules §8яу.37 (task 58): «Шум» of the psychosis ladder.
+## Rules §8яу.37: «Шум» of the psychosis ladder.
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const BOARD_CODE := """
 shader_type spatial;
@@ -236,7 +218,7 @@ const DOTS: Dictionary[String, Array] = {
 	",": [".....", ".....", ".....", ".....", ".....", "..#..", ".#..."],
 	"%": ["##..#", "##.#.", "..#..", ".#...", "#.##.", "...##", "....."],
 	"№": ["#..#.", "##.#.", "#.##.", "#..#.", "#..##", ".....", "....#"],
-	# The hall's line (game-developer's HallBoard): «ВЫХОДЫ … ЗАКРЫТЫ · ЭВАКУАЦИЯ — …».
+	# The hall's line (HallBoard): «ВЫХОДЫ … ЗАКРЫТЫ · ЭВАКУАЦИЯ — …».
 	"—": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
 	# The strings table's stubs: «[TODO] …» (§8н.13).
 	"[": [".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###."],
@@ -249,11 +231,10 @@ const DOTS: Dictionary[String, Array] = {
 static var _shader: Shader
 
 
-## Rules §8е.1: a room's 1-2 boards - over its door of the north wall (the run's
-## way on), the second on a north wall's piece (layout.mounts) - the corridors'
-## always, the others' by `seed`; with no door there both on the north wall.
-## R-76: none in the net of ducts and the ventilation chamber (R-58: cold and
-## dim), one on the technical floor. Placed under `look`: the boards.
+## Rules §8е.1: a room's 1-2 boards - over its door of the north wall (the run's way on), the second on a
+## north wall's piece (layout.mounts) - the corridors' always, the others' by `seed`; with no door there
+## both on the north wall. None in the net of ducts and the ventilation chamber (cold and dim), one on the
+## technical floor. Placed under `look`: the boards.
 static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -294,9 +275,9 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 		board.length = float(spots[index]["length"])
 		board.seed = rng.randi()
 		board.position = spots[index]["at"]
-		# Task 28: tier 2's workshops' boards in the plan board's model.
+		# Tier 2's workshops' boards in the plan board's model.
 		board.plan_case = layout.surface == RoomLayout.SURFACE_FACTORY
-		# §8яр.1 (40.1): its pool in a neighbour's small room a share, as the centre lamps.
+		# §8яр.1: its pool in a neighbour's small room a share, as the centre lamps.
 		board.pool_share = EventRoom.light_share(layout)
 		look.add_child(board)
 		boards.append(board)
@@ -304,12 +285,11 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int) -> Array[LedBoard
 
 ## Its length (1.5-3 m).
 var length: float = 2.4
-## §8яр.1 (task 40.1): its pool's share of POOL_ENERGY - in a neighbour's room
-## of 6.5 x 5 m its pool was a seventh of the floor's light (EventRoom.light_share).
+## §8яр.1: its pool's share of POOL_ENERGY - small in a neighbour's small room (EventRoom.light_share).
 var pool_share: float = 1.0
 ## Tier 2's workshops: its case the plan board's model (PLAN_MODEL).
 var plan_case: bool = false
-## Its case's scale on the plan board's file (PLAN_SCALE; No. 51's ShiftBoard its own).
+## Its case's scale on the plan board's file (PLAN_SCALE; ShiftBoard its own).
 var plan_scale: float = PLAN_SCALE
 var seed: int = 0
 ## Its queue of messages; the notices come round again when it is empty.
@@ -339,11 +319,10 @@ var leaking: bool = false
 ## §8р.2: the reaction waiting and the seconds before a reaction may run again.
 var _reaction: String = ""
 var _react_left: float = 0.0
-## §8у.13 (task 21): a still board - its line stands in its middle, no queue (the
-## Brigade's plan); a flash of its light.
+## §8у.13: a still board - its line stands in its middle, no queue (the Brigade's plan); a flash of its light.
 var still: bool = false
-## The author's plan 26, А8 (the lead): a still line wider than the board runs,
-## round and round, the same line (a still one stands only where it fits).
+## A still line wider than the board runs, round and round, the same line (a still one stands only where it
+## fits).
 var _still_runs: bool = false
 var _flash_left: float = 0.0
 ## §8яу.37 «Шум»: its lines changed while the noise is on; the false line's
@@ -408,7 +387,7 @@ func _ready() -> void:
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
 	pool.light_volumetric_fog_energy = 1.0
-	# Q-34: its pool is on the floor - no figure in it (as the plain lamps).
+	# Its pool is on the floor - no figure in it (as the plain lamps).
 	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.position = Vector3(0.0, -face.y * 0.5 - 0.1, 0.9)
 	pool.rotation.x = -deg_to_rad(80.0)
@@ -435,7 +414,7 @@ func _black_case(face: Vector2) -> void:
 	add_child(shell)
 
 
-## Task 28: the plan board's model as its case (PLAN_MODEL): its panel's middle
+## The plan board's model as its case (PLAN_MODEL): its panel's middle
 ## at its middle, its back on the wall; null without its file.
 func _plan_case() -> Node3D:
 	var scene := ObstacleLook.scene_of(PLAN_MODEL)
@@ -458,13 +437,12 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 		queue.push_front(Strings.of(INTRUDER) % [floor, room])
 
 
-## §8у.13: the board still, `text` standing in its middle (no notices, no
-## queue) until shown again or let run (still false). Plan 26, А8: wider than
-## the board it runs instead, round and round; a line shown again while one runs
-## (the plan's per cent, the roof's typed signs) runs on from where it was.
+## §8у.13: the board still, `text` standing in its middle (no notices, no queue) until shown again or let
+## run (still false). Wider than the board it runs instead, round and round; a line shown again while one
+## runs (the plan's per cent, the roof's typed signs) runs on from where it was.
 func show_still(text: String) -> void:
 	if text != shown and is_inside_tree():
-		Events.sfx.emit(&"board_tick", global_position)  # Task 47.7b, No. 74: a new line.
+		Events.sfx.emit(&"board_tick", global_position)  # A new line.
 	var running := still and _still_runs
 	still = true
 	shown = text
@@ -482,7 +460,7 @@ func show_still(text: String) -> void:
 	material.set_shader_parameter(&"scroll", _scroll)
 
 
-## Plan 26, А8: true when `text` stands whole on the board (its signs' dots
+## True when `text` stands whole on the board (its signs' dots
 ## no more than its columns).
 func fits(text: String) -> bool:
 	return text.length() * (GLYPH_COLS + GLYPH_GAP) <= columns
@@ -531,9 +509,8 @@ static func notices_text() -> Array[String]:
 	return out
 
 
-## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the
-## strings table has them; T1 the author's four (NOTICES) first; T2's with the
-## workshops' plan boards' after them (task 28: BOARD_PLAN_1, 2..., the scriptwriter's).
+## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the strings table has them; T1 the
+## first four (NOTICES) first; T2's with the workshops' plan boards' after them (BOARD_PLAN_1, 2...).
 static func set_keys(set_name: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if set_name == T1:
@@ -624,8 +601,8 @@ func _next() -> void:
 	_scroll = 0.0
 
 
-## Rules §8ш.7 (task 21): a leak now - the line running cut, `text` in its
-## place with the leak's glitch (the stray thing touched).
+## Rules §8ш.7: a leak now - the line running cut, `text` in its place with the leak's glitch (the stray
+## thing touched).
 func leak_now(text: String) -> void:
 	still = false
 	shown = text
@@ -696,7 +673,7 @@ func _process(delta: float) -> void:
 		pool.light_energy = POOL_ENERGY * pool_share * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:
 		if _still_runs:
-			# Plan 26, А8: wider than the board - round and round, the same line.
+			# Wider than the board - round and round, the same line.
 			_scroll += delta * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 			if _scroll >= float(_message_cols + columns + EMPTY_RUN):
 				_scroll = 0.0

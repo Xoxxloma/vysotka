@@ -1,13 +1,6 @@
-## Task 28, §5: the loader's forks held in its body's axes whatever its hands do
-## (Meshy's walk and the runs turn the hands: the forks swung up like paddles) -
-## a skeleton modifier after the clips: each fork bone (LeftFork / RightFork,
-## tools/models/rig/loader_forks.py: children of the hands, their rest the
-## model's axes) turned to the model's axes tilted `tilt` (degrees, the front
-## down +), slid `lift` up and `reach` ahead (model units: the thrust's forks
-## shoot out, §8як.15); the spine leant `lean` (degrees,
-## the front down +, shared by its three bones) - the ram's pose. The hand's
-## pose is composed here from the local poses (a global pose read from the
-## skeleton in the middle of a modification may be a frame old).
+## The loader's forks held in its body's axes whatever its hands do: a skeleton modifier after the clips
+## turns each fork bone `tilt`, slides it `lift`/`reach` (§8як.15: the thrust's forks shoot out) and leans the
+## spine `lean`. The hand's pose comes from local poses (a global one mid-modification may be a frame old).
 class_name ForkHold
 extends SkeletonModifier3D
 

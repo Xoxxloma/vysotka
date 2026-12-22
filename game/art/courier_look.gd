@@ -1,21 +1,13 @@
-## Task 71: the courier (tier 3's raider; design.md §8ям, п. 9: twice the hero's
-## speed, circles, runs in, hits with his case from behind, runs off) on his own
-## model (assets/characters/courier: lanky, the dispatch case on his right hand,
-## the helmet with five red lenses; no mouth - the helmet covers the face). He
-## runs on the model's own Courier_Stride (in place); his idle keeps its first
-## pose's arms. His blow with the case is a Mixamo swing of the right hand put on
-## his skeleton (SWING_CLIP, the hero's folder), the blow's second where the right
-## hand is furthest out in front (MixamoClip.impact_of_hands).
-##
-## His stride is made for 3.4 m/s and he runs 13 (courier/speed, twice the hero's):
-## the base's 2.5× cap left his feet sliding. His clip may play up to
-## `look/courier_stride_max` 3.8× (the lead, task 71: legs a blur fit «бегает вдвое
-## быстрее и не останавливается»); only his look.
+## The courier (tier 3's raider, §8ям.9) on his own model: he runs on its Courier_Stride in place; his blow with
+## the case is a borrowed Mixamo swing of the right hand (SWING_CLIP), its second where the hand is furthest out
+## in front (MixamoClip.impact_of_hands).
 class_name CourierLook
 extends Tier3Look
 
 const STRIDE_CLIP := "Courier_Stride"
 const SWING_CLIP := "hook"
+## His stride clip is made for 3.4 m/s and he runs courier/speed: past the base's 2.5x cap it may play up to
+## look/courier_stride_max (legs a blur) so his feet never slide; only his look.
 const TUNING: Dictionary[StringName, float] = {
 	&"look/courier_stride_max": 3.8,
 }

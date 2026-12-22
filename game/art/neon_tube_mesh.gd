@@ -1,5 +1,5 @@
-## Rules §8е.3 (task 13б): tubes bent along lines - a neon letter's glass (its
-## strokes in a plane, z 0, round ends) and a wire's run in space.
+## Rules §8е.3: tubes bent along lines - a neon letter's glass (its strokes in a plane, z 0, round ends) and
+## a wire's run in space.
 class_name NeonTubeMesh
 extends RefCounted
 

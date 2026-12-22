@@ -1,17 +1,6 @@
-## The auditorium's look (docs/levels/tier4.md §1.1; its layout PalaceRooms): from above
-## the footlights' bright line across the top, the curtain's burgundy band over the stage
-## behind it, the boxes' rhythm at the sides, the chandeliers' spots on the dark floor.
-## - the stage: a strip of the palace's boards, a dais of a few cm (its body unseen);
-## - the curtain on the far wall over the stage: burgundy velvet in folds (§1.0's first
-##   window, matte, never a line), the evening's programme on it as a hologram (cold
-##   white, no contour: CAPTION_T4_PROGRAM), lit from below by the footlights' dim amber
-##   - their light on the curtain alone (its own render layer), none on the floor;
-## - the boxes: the side walls open behind each parapet's section (the wall's body as
-##   it was), a box behind - its velvet back wall and partitions, a dark floor - and the
-##   holographic spectators in it (HoloAudience at PalaceRooms.audience, its seats only
-##   in the openings), clapping all at once at every blow, at the hero's or an enemy's.
-## Built under the room's look by PalaceLook.relight (build). No class_name:
-## preload("res://art/auditorium_look.gd").
+## The auditorium's look (docs/levels/tier4.md §1.1; its layout PalaceRooms): the stage, the burgundy curtain
+## with the programme's hologram lit by the footlights, the boxes opened in the side walls with the holographic
+## spectators. Built by PalaceLook.relight (build); no class_name: preload("res://art/auditorium_look.gd").
 extends Node3D
 
 ## tier4.md §1.0, the first window: hue 0.94-0.955, saturation 0.40-0.55, brightness

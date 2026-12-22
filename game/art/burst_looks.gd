@@ -1,23 +1,6 @@
-## Task 71 (the author on the blasts: «визуально это сейчас просто круг»; 70.4 did the
-## dash's two): the looks of three more blasts that were ModuleEffects.wave_at's flat
-## ring in the hero's teal.
-##
-##   «Манекен», level 3 (decoy()) - the projection bursts as it goes: a white flash in
-##     the air and on the floor, the air bent, a ring of dust running out to the
-##     radius, its shards (grey chips) thrown up and falling, floor dust;
-##   «Картечь» (buckshot()) - the blow round the hero: a hard white flash, a fast ring
-##     of dust, white-hot pellets flying out flat to the radius and greying, dark pock
-##     marks where they strike the floor (most of the way out), dust;
-##   «Шёпот», level 3 (whisper()) - a phantom bursts: a white flash, a white ring, the
-##     air bent, white static flecks popping over its circle (a phantom is the hero's
-##     psychosis: the art bible's white noise is its own), no dust - nothing of it is
-##     made of the floor.
-##
-## Art bible §2: no signal colour but the phantom's static - white light, grey dust,
-## dark pocks (the hero's teal stays on him, red is the enemies'). Everything scales
-## with the radius given. Engineering §7: the pieces are dash_blast_look's (one static
-## material of each kind); the pellets' material is one more, static; warm() draws all
-## once under the floor. No class_name: preload("res://art/burst_looks.gd").
+## The looks of three blasts besides the dash's two (dash_blast_look.gd): «Манекен» level 3, «Картечь», «Шёпот» level 3.
+## Art bible §2: white light, grey dust, dark pocks; the only signal is the phantom's white static (it is psychosis).
+## Engineering §11.1: dash_blast_look's static materials plus the pellets'. No class_name: preload("res://art/burst_looks.gd").
 extends RefCounted
 
 const DASH := preload("res://art/dash_blast_look.gd")
@@ -112,7 +95,7 @@ static func whisper(parent: Node, at: Vector3, radius: float) -> Node3D:
 
 
 ## Every kind of the three drawn once under the floor below `at`, clear, gone in
-## WARM_SEC (engineering §7): the dash blasts' kinds, the pellets, the static. Once a game.
+## WARM_SEC (engineering §11.1): the dash blasts' kinds, the pellets, the static. Once a game.
 static func warm(parent: Node, at: Vector3) -> void:
 	if not DASH._can(parent):
 		return

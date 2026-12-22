@@ -1,42 +1,12 @@
-## Rules §8д.15-19 (task 13, D-048; R-72, the author: "an ad of some new, utterly
-## useless product"): an ad hologram over its projector - the presenter (Mixamo
-## Exo Red) selling the VR glasses «ГОРИЗОНТ», amber (the tech of the world now,
-## not the old power's cold white) and half clear (40-60 %). Its round: the
-## presenter gesturing PRESENTER_SEC (one of his four Mixamo gestures) - a ripple
-## RIPPLE_SEC, torn into bands - the glasses, 1.5 m, turning slowly GLASSES_SEC -
-## a ripple - the presenter again; its slogan, two lines, changes with each
-## ripple. No collision.
-##
-## R-71 (the author: "it does not look like a hologram"): seen as a projection -
-## a beam's cone glowing up from the projector's lens, stripes running up it; his
-## rim glowing, his middle clearer; broad scan bands running up him; a slight
-## shake and a flicker; torn into shifted bands on a glitch (every 5-10 s). His
-## slogan stands in his plane under him, over the projector, facing the camera,
-## its letters thick and echoed in layers deeper and dimmer, under his shader.
-##
-## Psychosis (§8д.18): 40+ its round stops on the presenter - he freezes and his
-## head follows the hero while he is in the room; 70+ (and the break) his glitch of static (task 57; was violet) comes every 1-2 s and some
-## letters of the slogan turn to the glitch's signs.
-##
-## R-73: its slogan's panel leaned back to the camera SLOGAN_LEAN_DEG (a standing
-## one read half as tall from the camera's 55 degrees), its letters 0.5 m.
-##
-## His figure (§8д.19): Exo Red from the author's Mixamo account, its colours gone
-## under HOLO_CODE (only its shape and motion seen); without it (a clone with no
-## art) a character of the game stands in. Built facing +Z - the camera - its
-## projector at its origin.
-##
-## Its place (R-70, rules §8д.17): a run of a north or a side wall WALL_RUN long
-## (not before a door, over the shaft, within ENTRY_CLEAR of a way in), it facing
-## the camera, out of the room's south third; the floor under it (SLOGAN_FLOOR,
-## its slogan's width) free - no assembly's spot, doorway, hole or way in. At a
-## side wall it stands out far enough for its slogan to clear the wall.
+## Rules §8д.15-19 (D-048): an ad hologram over its projector - a presenter selling a useless product, amber and half
+## clear; round presenter - ripple - product - ripple, a new slogan each ripple. Psychosis §8д.18, the figure §8д.19
+## (HOLO_CODE), the place §8д.17 (WALL_RUN, ENTRY_CLEAR, SLOGAN_FLOOR). Built facing +Z, its projector at its origin.
 class_name Hologram
 extends Node3D
 
 const CHANCE_KEY := &"holo/chance"
 const CHANCE := 0.6
-## The figure 1.4 times the hero's height (R-68).
+## The figure 1.4 times the hero's height.
 const HERO_HEIGHT := 1.8
 const FIGURE_SCALE := 1.4
 const PROJECTOR_HEIGHT := 0.55
@@ -45,18 +15,16 @@ const PROJECTOR_HEIGHT := 0.55
 ## slogan's half and SIDE_GAP.
 const PROJECTOR_OUT := 1.0
 const SIDE_GAP := 0.1
-## R-71: the lens on the projector's top, the beam's cone from it up to his
-## chest (BEAM_UP over his feet), gone by its top.
+## The lens on the projector's top, the beam's cone from it up to his chest (BEAM_UP over his
+## feet), gone by its top.
 const LENS_RADIUS := 0.08
-## Task 27 (the lead): its lit lens on the projector's front, this share of its
-## height up - on its top it stood in the slogan's lower line from the camera, a
-## bright dot over a letter; the beam still rises from the top.
+## Its lit lens on the projector's front, this share of its height up: on the top it stood in
+## the slogan's lower line from the camera. The beam still rises from the top.
 const LENS_UP := 0.4
 const BEAM_TOP_RADIUS := 0.75
 const BEAM_UP := 1.5
 const BEAM_STRENGTH := 0.4
-## R-71: his slogan in his plane - its foot this far over the projector, his
-## feet this far over its top.
+## His slogan in his plane: its foot this far over the projector, his feet this far over its top.
 const SLOGAN_OVER_PROJECTOR := 0.1
 const FIGURE_OVER_SLOGAN := 0.08
 ## Its letters thick (SLOGAN_DEPTH), echoed SLOGAN_LAYER_STEP deeper each, each
@@ -64,12 +32,11 @@ const FIGURE_OVER_SLOGAN := 0.08
 const SLOGAN_DEPTH := 0.05
 const SLOGAN_LAYERS: Array[float] = [1.6, 0.5, 0.2]
 const SLOGAN_LAYER_STEP := 0.045
-## A slight shake (R-71): this far aside, this many times a second.
+## A slight shake: this far aside, this many times a second.
 const SHAKE := Vector2(0.012, 0.006)
 const SHAKE_RATE := 14.0
-## The presenter (R-72, §8д.19) and his gestures (§8д.15: a wave, the product shown
-## with both hands, pointing, a thumbs-up); a character of the game and a clip of
-## the hero's when his file is not there.
+## The presenter (§8д.19) and his gestures (§8д.15: a wave, the product shown with both hands,
+## pointing, a thumbs-up); a character of the game and a hero's clip when his file is missing.
 const FIGURE_SCENE := "res://art/characters/holo_ad/exo_red.fbx"
 const GESTURE_CLIPS: Array[String] = [
 	"res://art/characters/holo_ad/anims/mixamo/wave.fbx",
@@ -92,29 +59,25 @@ const GLASSES_WIDTH := 1.5
 const GLASSES_UP := 0.62
 const GLASSES_SWING := 0.75
 const GLASSES_TURN := 1.2
-## Task 27 (the author: «крупнее», then x1.4 and his variant (b)): the ads'
-## products (all but the glasses) this many times their shapes' size; shown, they
-## stand in the slogan's place - the slogan out while the product shows (GLASSES
-## and RIPPLE_IN: GLASSES_SEC and a ripple, 3.5-4.5 s), the product's foot (the
-## brand's name) where the slogan's foot is as the game's camera sees them
-## (camera/pitch_deg; at the worst of its turn: a leaned product turned brings its
-## foot forward, lower on the screen). The glasses («Горизонт») as they were: over
-## the slogan, the slogan staying.
+## The ads' products (all but the glasses) this many times their shapes' size. Shown, they stand
+## in the slogan's place - the slogan out while the product shows (GLASSES and RIPPLE_IN) - the
+## product's foot (the brand's name) where the slogan's foot is from the game's camera
+## (camera/pitch_deg, at the worst of its turn). The glasses stand over the slogan, which stays.
 const PRODUCT_SCALE := 1.4
 const CAMERA_PITCH_KEY := &"camera/pitch_deg"
 const SWING_SAMPLES := 9
-## Its slogans (§8д.15, R-72): two lines of 14 signs at most, the ad's. Rules
-## §8н.13 (task 19): keys of the strings table, slogans() the words.
+## Its slogans (§8д.15): two lines of 14 signs at most. Rules §8н.13: keys of the strings
+## table, slogans() the words.
 const SLOGANS: Array[StringName] = [
 	&"HOLO_SLOGAN_1", &"HOLO_SLOGAN_2", &"HOLO_SLOGAN_3",
 	&"HOLO_SLOGAN_4", &"HOLO_SLOGAN_5", &"HOLO_SLOGAN_6",
 ]
 ## The glasses' name on their visor (a key too).
 const BRAND := &"HOLO_BRAND"
-## Its letters' em (R-73: 0.5 m, 14 px at least from the game's camera); the
-## slogans all narrowed alike as much as their widest needs to stand within WIDTH.
+## Its letters' em (0.5 m, 14 px at least from the game's camera); the slogans all narrowed
+## alike as much as their widest needs to stand within WIDTH.
 const SLOGAN_LETTER := 0.5
-## R-73: its panel leaned back to the camera (30-35 degrees).
+## Its panel leaned back to the camera (30-35 degrees): a standing one reads half as tall.
 const SLOGAN_LEAN_DEG := 32.0
 const SLOGAN_FONT := 64
 ## The signs a glitched letter turns to (70+).
@@ -125,16 +88,16 @@ const GLITCH_EVERY := Vector2(5.0, 10.0)
 const GLITCH_EVERY_HIGH := Vector2(1.0, 2.0)
 const GLITCH_SEC := 0.2
 const ALPHA := 0.5
-## Rules §8н.4 (task 19): the setting «мерцание неона» - 0: its light steady, no
-## flicker (its glitches as they are).
+## Rules §8н.4: the setting «мерцание неона» - 0: its light steady, no flicker (its glitches
+## as they are).
 const FLICKER_KEY := &"light/flicker"
-## R-70, R-71: the wall it stands at; the floor under it (its slogan's width,
-## centred on the projector); a way in no nearer than this.
+## The wall it stands at; the floor under it (its slogan's width, centred on the projector);
+## a way in no nearer than this.
 const WALL_RUN := 1.2
 const SLOGAN_FLOOR := Vector2(3.0, 1.2)
 const ENTRY_CLEAR := 1.0
-## No slogan before a door (R-70): the floor this deep into the room before its
-## doorway, and this round the doorway.
+## No slogan before a door: the floor this deep into the room before its doorway, and this
+## round the doorway.
 const DOOR_FRONT := 1.0
 const DOORWAY_CLEAR := 0.2
 ## Its slogans no wider than the floor under it.
@@ -142,9 +105,8 @@ const WIDTH := SLOGAN_FLOOR.x
 ## The head turning to the hero (40+): at most this far either way.
 const HEAD_TURN_MAX_DEG := 75.0
 const HEAD_TURN_SEC := 0.35
-## Its colour (R-72): amber, its rim and beam a lighter amber - far from the hero's
-## turquoise and the enemies' red, and under the allies' ochre (§8и.6: test_qa_colors'
-## gold from hue 0.1 at saturation 0.6).
+## Its colour: amber, its rim and beam a lighter amber - far from the hero's turquoise and the
+## enemies' red, and under the allies' ochre (§8и.6: gold from hue 0.1 at saturation 0.6).
 const TINT := Color(1.0, 0.62, 0.18)
 const GLOW := Color(1.0, 0.75, 0.4)
 ## Its lens lit, hot and paler.
@@ -231,29 +193,26 @@ static var _gestures: Dictionary = {}
 static var _slogan_pixel: float = 0.0
 static var _slogan_box: AABB
 static var _slogan_narrow: float = 1.0
-## Rules §8н.6 (task 19, the rooms' transitions): a TextMesh lays out its
-## letters anew each time it is made (a slogan ~30 ms, the visor's name ~25 ms
-## of a room's build) - each slogan and the name made once a run of the game, by
-## its text, and shared (a hologram shows the one it needs; a torn slogan of a
-## glitch keeps a mesh of its own).
+## Rules §8н.6: a TextMesh lays out its letters anew each time it is made (~30 ms a slogan) -
+## each slogan and the name made once a run of the game, by its text, and shared (a torn slogan
+## keeps a mesh of its own).
 static var _meshes: Dictionary[String, TextMesh] = {}
 
 var seed: int = 0
-## Task 27: the ad it shows (HoloAds; a room's dressing picks it by the seed,
-## none another of the room shows) - «ГОРИЗОНТ» unless told.
+## The ad it shows (HoloAds; a room's dressing picks it by the seed, none another of the room
+## shows) - «ГОРИЗОНТ» unless told.
 var ad_id: String = HoloAds.HORIZON
 ## The ad's slogans' keys and the presenter's gesture for each (&"" any).
 var _slogans: Array[StringName] = []
 var _slogan_gestures: Array[StringName] = []
 ## A test's psychosis level (0, 1 at 40+, 2 at 70+); -1: the run's own.
 var level_override: int = -1
-## His figure and his slogan, shaking together (R-71).
+## His figure and his slogan, shaking together.
 var projection: Node3D
 var figure: Node3D
 var skeleton: Skeleton3D
 var animation_player: AnimationPlayer
-## His slogan (R-71): a Node3D of SLOGAN_LAYERS MeshInstance3Ds (Layer0 the
-## front) on one TextMesh.
+## His slogan: a Node3D of SLOGAN_LAYERS MeshInstance3Ds (Layer0 the front) on one TextMesh.
 var slogan: Node3D
 var beam: MeshInstance3D
 ## His figure's material (its `alpha` the see-through, §8д.16).
@@ -293,9 +252,8 @@ static func chance() -> float:
 	return Tuning.f(CHANCE_KEY, CHANCE)
 
 
-## R-70: the places in `layout` it may stand at along `mount` (a run of a north or
-## a side wall): [{at: its projector's point on the floor, wall: the point of the
-## wall behind it}], `step` apart.
+## The places in `layout` it may stand at along `mount` (a run of a north or a side wall):
+## [{at: its projector's point on the floor, wall: the point of the wall behind it}], `step` apart.
 static func spots_on(layout: RoomLayout, mount: Dictionary, holes: Array[Rect2], doors: Array[AABB], step: float = 0.25) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var side := StringName(mount.get("side", &""))
@@ -323,14 +281,13 @@ static func spots_on(layout: RoomLayout, mount: Dictionary, holes: Array[Rect2],
 	return out
 
 
-## The floor under it (R-71: its slogan stands over it), its projector at `at`.
+## The floor under it (its slogan stands over it), its projector at `at`.
 static func slogan_floor(at: Vector2) -> Rect2:
 	return Rect2(at - SLOGAN_FLOOR * 0.5, SLOGAN_FLOOR)
 
 
-## A doorway `box` of `layout` (PlaceLook.doorways) on the floor, DOORWAY_CLEAR
-## round it, and the floor before it DOOR_FRONT into the room from its wall
-## (R-70: no slogan before a door).
+## A doorway `box` of `layout` (PlaceLook.doorways) on the floor, DOORWAY_CLEAR round it, and
+## the floor before it DOOR_FRONT into the room from its wall (no slogan before a door).
 static func door_front(layout: RoomLayout, box: AABB) -> Rect2:
 	var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
 	var room := layout.bounds()
@@ -349,8 +306,8 @@ static func door_front(layout: RoomLayout, box: AABB) -> Rect2:
 	return rect.merge(front).grow(DOORWAY_CLEAR)
 
 
-## R-70: inside the room, on no assembly's spot (an obstacle), no doorway or the
-## floor before it, hole or the shaft, no way in within ENTRY_CLEAR.
+## Inside the room, on no assembly's spot (an obstacle), no doorway or the floor before it,
+## hole or the shaft, no way in within ENTRY_CLEAR.
 static func floor_free(layout: RoomLayout, floor: Rect2, holes: Array[Rect2], doors: Array[AABB]) -> bool:
 	if not layout.bounds().encloses(floor):
 		return false
@@ -417,7 +374,7 @@ func _build_projector() -> void:
 		projector = box
 	projector.name = "Projector"
 	add_child(projector)
-	# Its lens lit (R-71), on its front to the camera (LENS_UP).
+	# Its lens lit, on its front to the camera (LENS_UP).
 	var box := _local_box(projector)
 	var lens := MeshInstance3D.new()
 	lens.name = "Lens"
@@ -529,7 +486,7 @@ static func slogan_pixel_size() -> float:
 		return _slogan_pixel
 	_slogan_pixel = SLOGAN_LETTER / float(SLOGAN_FONT)
 	var probe := _text_mesh()
-	# Task 27: every ad's slogans alike (the widest of them all within WIDTH).
+	# Every ad's slogans alike (the widest of them all within WIDTH).
 	var words := HoloAds.all_slogans()
 	for i in words.size():
 		probe.text = words[i]
@@ -586,8 +543,7 @@ func _build_slogan() -> void:
 	slogan.name = "Slogan"
 	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
 	_text = slogan_mesh(Strings.of(_slogans[_slogan_at]))
-	# R-71, R-73: in his plane, leaned back to the camera, its foot over the
-	# projector, facing +Z (and up).
+	# In his plane, leaned back to the camera, its foot over the projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
 	slogan.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
 	slogan.scale = Vector3(_slogan_narrow, 1.0, 1.0)
@@ -603,7 +559,7 @@ func _build_slogan() -> void:
 	projection.add_child(slogan)
 
 
-## How high its leaned slogan stands (R-73).
+## How high its leaned slogan stands.
 static func slogan_height() -> float:
 	slogan_pixel_size()
 	var lean := deg_to_rad(SLOGAN_LEAN_DEG)
@@ -651,7 +607,7 @@ func _build_figure() -> void:
 	_play_gestures(model)
 
 
-## R-71: the beam's cone from the lens up to his chest.
+## The beam's cone from the lens up to his chest.
 func _build_beam() -> void:
 	var height := feet_height() + BEAM_UP - PROJECTOR_HEIGHT
 	beam = MeshInstance3D.new()
@@ -712,8 +668,8 @@ func _play_gestures(model: Node3D) -> void:
 	_next_gesture(false)
 
 
-## One of his gestures, another than the last (§8д.15: their round 4-6 s); task
-## 27: the one the ad's slogan shown now asks for (HoloAds) when it is there.
+## One of his gestures, another than the last (§8д.15: their round 4-6 s); the one the ad's
+## slogan shown now asks for (HoloAds) when it is there.
 func _next_gesture(blend: bool = true) -> void:
 	if animation_player == null or _gesture_names.is_empty():
 		return
@@ -777,8 +733,8 @@ func _build_glasses() -> void:
 		name_text.font = ThemeDB.fallback_font
 		name_text.font_size = SLOGAN_FONT
 		name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
-		# Flat: one face, culled from behind - with a depth its back face showed
-		# through the clear visor, its letters as if mirrored (the lead's frame).
+		# Flat: one face, culled from behind - with a depth its back face showed through the
+		# clear visor, its letters as if mirrored.
 		name_text.depth = 0.0
 		name_text.text = Strings.of(BRAND)
 		_meshes[key] = name_text
@@ -800,12 +756,9 @@ func _build_glasses() -> void:
 	tilt.add_child(strap)
 
 
-## Task 27: the ad's product in the glasses' place and round (turning slowly,
-## leaned back to the camera), Godot's geometry under the hologram's shader, the
-## brand's name under it - the scriptwriter's shapes (holo_ads.json's _note):
-## «ОБЕРЕГ» a square chip on a loop of cable, an amulet; a pillow with a socket and
-## its cable; a plate with a plug on it and its cable; a volume knob turned to
-## nought; a sun over three waves. «glasses» stays _build_glasses.
+## The ad's product in the glasses' place and round (turning slowly, leaned back to the camera),
+## Godot's geometry under the hologram's shader, the brand's name under it - the shapes of
+## holo_ads.json's _note. «glasses» stays _build_glasses.
 func _build_product(kind: String) -> void:
 	glasses = Node3D.new()
 	glasses.name = "Product"
@@ -882,9 +835,8 @@ func _build_product(kind: String) -> void:
 	glasses.position.y += product_foot_offset() / cos(_camera_pitch())
 
 
-## Task 27: how far (m, up the game camera's screen) the slogan's foot is over the
-## product's lowest point at the worst of its turn (GLASSES_SWING each way); 0: the
-## product stands on the slogan's foot.
+## How far (m, up the game camera's screen) the slogan's foot is over the product's lowest point
+## at the worst of its turn (GLASSES_SWING each way); 0: the product stands on the slogan's foot.
 func product_foot_offset() -> float:
 	if glasses == null or slogan == null:
 		return 0.0
@@ -897,8 +849,8 @@ func product_foot_offset() -> float:
 	return _screen_span(slogan).x - lowest
 
 
-## Task 27 (the author's variant (b)): the slogan shows but while a product (not
-## the glasses) shows in its place - GLASSES and the ripple back.
+## The slogan shows except while a product (not the glasses) shows in its place - GLASSES and
+## the ripple back.
 func phase_shows_slogan() -> bool:
 	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
 		return true
@@ -1067,7 +1019,7 @@ func slogan_text() -> String:
 	return _text.text if _text != null else ""
 
 
-## Its slogan's colour now: amber (R-72), the static's white on a glitch at 70+.
+## Its slogan's colour now: amber, the static's white on a glitch at 70+.
 func slogan_colour() -> Color:
 	return _slogan_colour
 
@@ -1112,7 +1064,7 @@ func _tick_glitch(delta: float, glitch: int) -> void:
 	_slogan_colour = Palette.GLITCH if glitched else TINT
 
 
-## R-71: a slight shake of the projection.
+## A slight shake of the projection.
 func _tick_shake(delta: float) -> void:
 	_shake_left -= delta
 	if _shake_left > 0.0:
@@ -1130,8 +1082,8 @@ func _tick_head(delta: float, glitch: int) -> void:
 			animation_player.speed_scale = 0.0 if freeze else 1.0
 	if _turner == null or _turner.bone < 0:
 		return
-	# R-67: his drawn face to the hero - the turn his clip gives his head taken
-	# away (HeadTurn aims the face itself), coming in over HEAD_TURN_SEC.
+	# His drawn face to the hero - the turn his clip gives his head taken away (HeadTurn aims the
+	# face itself), coming in over HEAD_TURN_SEC.
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
 	var on := glitch >= 1 and hero != null
 	if hero != null:

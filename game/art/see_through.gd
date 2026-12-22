@@ -1,17 +1,6 @@
-## Rules §8як.11 (the author, on the critic's proposal; the spirit of the hero's
-## see-through silhouette, §8яд.5г, the stencil of 4.7): what is behind a column
-## shows through it, the column itself unchanged.
-## - A column writes COLUMN_REF in the stencil where it is drawn (column_mask(),
-##   its meshes' overlay: COLUMN_MASK_PRIORITY, before the hero's mask).
-## - An enemy's warning on the floor (Telegraph: every zone, ring and path; the
-##   red warnings of their own, zone_pass_of()) gets a second pass with no depth
-##   test, only on the column's pixels and only where the column is nearer than
-##   the zone (the part of it in front of the column is drawn once): its fill
-##   paler, its rim the full red.
-## - An enemy behind a column: a red silhouette there (body copies of its model,
-##   add_body_copies(): as the hero's x-ray copies).
-## The hero in front of a column writes his own mask over it (HeroLook, 2): no
-## red on him; his teal lines after the red (RED_PRIORITY under his line's).
+## Rules §8як.11 (in the spirit of the hero's see-through silhouette, §8яд.5г): what is behind a column
+## shows through it, the column unchanged - columns write COLUMN_REF in the stencil, enemies' warnings get a
+## second pass on those pixels, enemies a red silhouette; the hero's own mask keeps red off him.
 class_name SeeThrough
 extends RefCounted
 
@@ -160,10 +149,9 @@ static func body_pass() -> ShaderMaterial:
 	return _body_pass
 
 
-## True for a see-through copy (add_body_copies()'s, and the hero's x-ray ghost):
-## a look laid over an enemy's meshes passes over these - task 30.2: a shock
-## worker's growing red on its copies drew its body again over itself, the
-## doubled red the author took for the red seen through a column.
+## True for a see-through copy (add_body_copies()'s, and the hero's x-ray ghost): a look laid over an enemy's
+## meshes passes over these - else a red laid on the copies draws the body again over itself and reads as
+## the red seen through a column.
 static func is_copy(node: Node) -> bool:
 	return node != null and String(node.name).ends_with("Xray")
 

@@ -1,30 +1,10 @@
-## The look of a character (D-037): the model of the art folder under the
-## character, scaled to its height, with its animations, and a spot on the floor
-## under its feet. Gameplay does not see it: bodies, hurtboxes, numbers and
-## timings stay the character's own. Without the model (a clone without Git LFS,
-## or `art/models` = 0) nothing changes: the grey capsule stays.
-##
-## It hangs under the node that turns the character (an enemy's `Visual`, which
-## Enemy turns and scales) or right under the character, then it turns itself
-## (`turn_self`). The models look along +Z, the game's "forward" is -Z: the model
-## is turned round under this node.
-##
-## The spot (art bible, section 2): turquoise under the hero, dark red under an
-## enemy, a brighter red and larger under an elite (Enemy.is_elite is set before the enemy enters the tree; gold is ours (the allies', art bible §2, from 4 December), the elite more red). A Decal tints only the floor's own colour: the
-## characters are on visual layer 2 and the decal paints layer 1 only, so it
-## never lands on a body.
-##
-## The animation of the movement follows the speed of the body: standing is a
-## frame of the walk (no model has an idle), a walk or a run is played at the
-## speed it is made for. A subclass drives what else the character does
-## (_drive()) through play_action() and the pose helpers.
-##
-## Death: with a `death_animation` the model stays where the character died as a
-## corpse (a plain node beside it, nothing of the gameplay), plays it, lies a
-## moment and sinks into the floor. A fall down the shaft leaves no corpse.
+## The look of a character (D-037): the art model under it, scaled to its height, with its animations and a floor spot
+## (art bible §2: teal under the hero, dark red under an enemy, a brighter and larger red under an elite; gold is the allies').
+## Gameplay does not see it; with no model (no Git LFS, `art/models` = 0) the grey capsule stays. Models look +Z, the game -Z.
 class_name CharacterVisual
 extends Node3D
 
+## The characters' visual layer: the spot (a decal) paints layer 1 only, never a body.
 const CHARACTER_LAYER := 2
 ## A run or walk clip played at most this much faster than its own pace (_clip_speed_max()).
 const CLIP_SPEED_MAX := 2.5
@@ -80,10 +60,9 @@ enum SpotKind { ENEMY, HERO, NONE }
 @export var mirror_mesh: NodePath = NodePath()
 ## How much of the copied look shows over the model.
 const MIRROR_ALPHA := 0.7
-## Rules §8г.15 (task 12): an enemy hit jerks back - its model, not its body -
-## even with no knockback: this far, tilted this much, back in this time. The
-## node between the look and the model that moves (the model keeps its own
-## transform for the poses of a subclass).
+## Rules §8г.15: an enemy hit jerks back - its model, not its body - even with no knockback.
+## The Flinch node between the look and the model moves (the model keeps its own transform
+## for a subclass's poses).
 const FLINCH_SEC := 0.16
 const FLINCH_BACK := 0.16
 const FLINCH_TILT := 0.22
@@ -91,15 +70,12 @@ const FLINCH_NODE := "Flinch"
 ## The clip of death, from `death_from` seconds of it. Empty: no corpse.
 @export var death_animation: String = ""
 @export var death_from: float = 0.0
-## Task 30.5 (the author: «очень долгая анимация смерти у крипов на втором
-## уровне»): a look that fits its death (fit_death) plays its clip's window -
-## from its fall to lying (DEATH_WINDOWS) - in t2/death_sec seconds (the tier 1
-## creep's 1.05), the corpse lying from the window's end; t2/death_sec 0, the
-## clip whole from death_from at its own speed as before.
+## A look that fits its death (fit_death) plays its clip's window (DEATH_WINDOWS) in
+## t2/death_sec seconds, the corpse lying from the window's end; 0: the whole clip from
+## death_from at its own speed.
 const DEATH_SEC_KEY := &"t2/death_sec"
-## The borrowed deaths' windows (seconds of the clip): from the fall's start to
-## lying (dev2's measure of the hips on the tier 2 models: death_knee stands and
-## sways 1.3 s, kneels, falls, lies from 2.7; death_flyback lies from 1.4).
+## The borrowed deaths' windows (seconds of the clip), from the fall's start to lying, measured
+## on the hips of the tier 2 models.
 const DEATH_WINDOWS: Dictionary[String, Vector2] = {
 	"death_knee": Vector2(1.3, 2.7),
 	"death_flyback": Vector2(0.0, 1.4),
@@ -110,10 +86,10 @@ var death_window: Vector2 = Vector2.INF
 const CORPSE_LINGER := 0.8
 const CORPSE_SINK := 0.8
 const CORPSE_SINK_SEC := 0.6
-## Every corpse is in this group: whoever looks over the scene can tell it from a character.
 ## How far past the drawn body (metres) the box a mesh is culled by reaches: a
 ## blow, a lunge, a flight up after a hit go that far out of the standing pose.
 const CULL_MARGIN := 1.6
+## Every corpse is in this group: whoever looks over the scene can tell it from a character.
 const CORPSES_GROUP := &"corpses"
 
 ## The colour of the spot, from spot_kind (and the elite).
@@ -147,8 +123,7 @@ var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
-## The polish tail (engineering §7): one flash for every figure, kept for the game -
-## each its own before, a wave's last took the shader of its kind with it.
+## One flash material for every figure, kept for the game (§11.1: no material made in a fight).
 static var _flash_shared: StandardMaterial3D
 ## The look of the flash running now: white for a hit, another colour by flash_color().
 var _flash_now: Material
@@ -166,16 +141,11 @@ var _flinch: Node3D
 var _flinch_left: float = -1.0
 ## Its player paused by its host's freeze (§8як.18): played on when it ends.
 var _paused_by_freeze: bool = false
-## The plan 26 A1 sheet (the heavies' soles 8-14 cm in the floor as they stand,
-## the Trio's walks 15 cm; the critic's frame with the floor's line): a model's
-## skin is drawn from its clips' hips, which stand lower or higher than the
-## file's rest the model was placed by - and each clip its own. Its stand
-## (idle_animation), its walk and its run are measured each as its skin draws
-## them (_clip_lift: 12 moments of the clip, the median of their lowest points)
-## and the model lifted by the clip it plays (eased, GROUND_LIFT_SPEED) - on the
-## Flinch node, the model's parent (BruteLook and JumperLook move the model
-## itself every frame). Metres, the look's space (its scale counted: a brute and
-## a Brigade worker of one model measured each); one model at one height once.
+## A model's skin is drawn from its clips' hips, which stand lower or higher than the file's
+## rest - each clip its own. Its stand, walk and run are measured each (_clip_lift: the median
+## of 12 moments' lowest points) and the model is lifted by the clip it plays (eased,
+## GROUND_LIFT_SPEED) on the Flinch node (BruteLook and JumperLook move the model itself every
+## frame). Metres in the look's space; one model at one height is measured once.
 var ground_lift: float = 0.0
 ## The lift of each clip measured (idle, walk, run -> metres).
 var ground_lifts: Dictionary = {}
@@ -201,6 +171,7 @@ func _ready() -> void:
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
+		# Enemy.is_elite is set before the enemy enters the tree.
 		if spot_kind == SpotKind.ENEMY and host is Enemy and (host as Enemy).is_elite:
 			spot_color = SPOT_COLOR_ELITE
 			spot_radius *= ELITE_SPOT_SCALE
@@ -215,14 +186,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not has_model():
 		return
-	# §8яо.2 («Четвёртое измерение»): its host's share of the world's pace (the hero x1).
+	# §8яо.2: its host's share of the world's pace (the hero x1).
 	var world := WorldTime.of(host)
 	delta *= world
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_set_overlay(_wanted_overlay())
 	_tick_flinch(delta)
-	# §8як.18 (the critic, the lead): its host frozen (Enemy.freeze) - its pose held
-	# as it is, nothing driven nor ended; on again where it stood.
+	# §8як.18: its host frozen (Enemy.freeze) - its pose held as it is, nothing driven nor
+	# ended; on again where it stood.
 	if host is Enemy and (host as Enemy).is_frozen():
 		if animation_player.is_playing():
 			animation_player.pause()
@@ -516,10 +487,8 @@ func play_action(action_name: String, duration: float = -1.0, from_sec: float = 
 func hold_pose(action_name: String, at_sec: float) -> bool:
 	if not has_model() or not animation_player.has_animation(action_name):
 		return false
-	# The eye pass (task 12): from another clip the pose blends in first - the
-	# player kept playing at `at_sec` through BLEND_SEC, paused after; paused at
-	# once, a player never ends its blend and the held pose was never drawn (the
-	# hero hung in the brute's hands in his stance). Its own clip: no blend.
+	# From another clip the pose blends in first: kept playing at `at_sec` through BLEND_SEC,
+	# paused after. A player paused at once never ends its blend and the pose is never drawn.
 	var blend := 0.0 if animation_player.assigned_animation == StringName(action_name) else BLEND_SEC
 	_action = action_name
 	_action_left = INF
@@ -723,11 +692,9 @@ func _take_model(scene: Node3D) -> void:
 	_apply_movement(true)
 
 
-## A skinned mesh is culled by the box of its mesh as the file has it, and under
-## an armature turned upright (the creep's, made Z-up) that box lies on its side
-## on the floor: near the edge of the screen the creep vanished while its body was
-## in view (the author's demo, 30 Nov 2026). Every mesh is culled by the drawn
-## body instead, with CULL_MARGIN round it.
+## A skinned mesh is culled by its file's box, and under an armature turned upright (the
+## creep's, Z-up) that box lies on its side: the creep vanished near the screen's edge. Every
+## mesh is culled by the drawn body instead, with CULL_MARGIN round it.
 func _fit_culling(drawn: AABB) -> void:
 	for mesh in _meshes:
 		_fit_one(mesh, drawn)
@@ -766,8 +733,8 @@ func _on_damaged(hit: HitInfo) -> void:
 		flinch(hit.direction if hit != null else Vector3.ZERO)
 
 
-## Task 30.5: the death of `clip_name` (DEATH_WINDOWS) played in t2/death_sec -
-## tier 2's enemies' looks, after their death_animation is set.
+## The death of `clip_name` (DEATH_WINDOWS) played in t2/death_sec - tier 2's enemies' looks,
+## after their death_animation is set.
 func fit_death(clip_name: String) -> void:
 	if not DEATH_WINDOWS.has(clip_name):
 		return
@@ -781,7 +748,8 @@ func death_seconds() -> float:
 	return maxf(Tiers.tuned(DEATH_SEC_KEY), 0.0) if death_window.is_finite() else 0.0
 
 
-## The model leaves the dying character as a corpse; see the top of the file.
+## The model leaves the dying character as a corpse (a plain node) that plays `death_animation`, lies a moment
+## and sinks; no clip, or a fall down the shaft: no corpse.
 func _on_died(hit: HitInfo) -> void:
 	# §8як.11: the dead are no danger - no red silhouette through a column.
 	if has_model():
@@ -807,7 +775,7 @@ func _on_died(hit: HitInfo) -> void:
 	var played := maxf(clip.length - death_from, 0.0)
 	var seconds := death_seconds()
 	if seconds > 0.0:
-		# Task 30.5: its window in `seconds`, the corpse lying from its end.
+		# Its window in `seconds`, the corpse lying from its end.
 		var start := clampf(death_window.x, 0.0, clip.length)
 		var end := clampf(death_window.y, start, clip.length)
 		var speed := (end - start) / seconds if end > start else 1.0
@@ -828,7 +796,6 @@ func _on_died(hit: HitInfo) -> void:
 	set_process(false)
 
 
-## The own flash first, else the look the capsule wears now, else nothing.
 ## A flash of `color` over the model for `seconds` (a creep that turns hard, say).
 func flash_color(color: Color, seconds: float) -> void:
 	if not has_model():
@@ -897,8 +864,7 @@ func _build_spot() -> void:
 
 
 static func _spot_texture(color: Color, glow: bool = false) -> GradientTexture2D:
-	# The lead after dev2's find on task-34 (a wave walking in): one pair a colour,
-	# not two new pictures a body (each made and sent to the card in its frame).
+	# One picture per colour and glow, shared: not two new textures a body.
 	var key := "%s|%s" % [color.to_html(), glow]
 	if not _spot_textures.has(key):
 		_spot_textures[key] = _new_spot_texture(color, glow)

@@ -1,19 +1,6 @@
-## Task 80.6 (rules §8л.17; the author 20.12: «сейчас непонятно что герой умирает /
-## анимация есть но надо как то это улучшить»): the moment a life is lost, before the
-## revive's scene (art/revive_look.gd) and over it -
-##   - the world grey, its edges darker, the hero alone in his colour: as «Четвёртое
-##     измерение»'s grey (drum/slowtime.gd) - his toon writes his stencil mark
-##     (HeroLook.MASK_REF) in the opaque pass while it lasts, and a full-screen quad, the
-##     first of the transparent pass, greys and darkens every pixel not his (the
-##     telegraphs, lines and x-rays drawn after it keep their colours). No red (the
-##     enemies' and danger's), no white noise (a glitch's and psychosis'), art bible §2.
-##     In over GREY_IN_SEC on the wall (the world is stopped then: PlayerRevive's freeze),
-##     out from the needle to the wave on the rise - his colour back with his health;
-##     `revive/grey` and `revive/vignette` its strengths (0 - none);
-##   - «−1 ЖИЗНЬ» rising over his head (REVIVE_LIFE_LOST, his teal), on the wall's clock.
-## The counter's flash is the HUD's (ui/lives_mark.gd). Warmed when he has a life
-## (Events.lives_changed): its shaders drawn once unseen (engineering §7).
-## A child of ReviveLook (its _ready). No class_name: preload("res://art/revive_moment_look.gd").
+## Rules §8л.17: the moment a life is lost - the world grey with dark edges, the hero alone in his colour (his toon
+## marks HeroLook.MASK_REF, a full-screen quad greys the rest), «−1 ЖИЗНЬ» over his head; no red, no white noise
+## (art bible §2). Warmed on Events.lives_changed (engineering §11.1). A child of ReviveLook, no class_name.
 extends Node
 
 const REVIVE := preload("res://player/player_revive.gd")

@@ -1,16 +1,10 @@
-## Task 105.2: a singer of «Колокол» (tier 4's support, task 103: three singers in bell
-## robes back to back, a slow walk to 4.5 m of the hero, the dome round them) on her
-## model (assets/characters/bell_singer). She stands breathing (the hero's idle), goes
-## on Mixamo's «Singing While Walking On Stage» (her slow walk, singing), and sings it
-## as her attack (the upper body only, the feet where they stand).
-##
-## Her robe parted in front and showed the legs (the lead: close the bell in Godot if it
-## is cheap): a cone of the robe's dark from her waist to the floor round her legs,
-## riding her hips' height and place but upright - a bell, as the concept.
+## A singer of «Колокол» (tier 4's support: three back to back, the dome round them) on her model: she breathes on
+## the hero's idle, walks on «Singing While Walking On Stage» and sings it as her attack (upper body only).
+## Her robe parts in front: a cone of the robe's dark from her waist to the floor, upright - a bell (BELL_*).
 extends Tier4Look
 
 const SING := "singing_walk"
-## Her slow walk (task 103: the three go at 2.5 m/s).
+## Her slow walk, m/s.
 const WALK := 2.5
 ## The bell (m): its top's radius at the waist, its foot's, how far over the floor its
 ## top sits (a share of her height), its paint (the robe's graphite).

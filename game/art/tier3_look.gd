@@ -1,27 +1,6 @@
-## Task 71: the look of tier 3's six (the Institution's: «Отдел», Машинистка,
-## Номенклатурщик, Копировальщица, Шредер, Курьер) on their hand-made models
-## (assets/characters/<name>, Blender, tools/models/*.py; skeletons with Mixamo
-## names). No behaviour here: the enemy's script (game/enemies) calls the look's
-## attack (windup, strike, attack, stop_attack); a stun by the hero, a hit's flash and jerk and the death come from Enemy and CharacterVisual
-## as for every enemy (the toon, the red line, the spot under its feet).
-##
-## Each model brings its own attack clip (Department_Strike, Typist_Typing,
-## Nomenklatura_Spin, Copier_Scan, Shredder_Draw; the courier's Courier_Stride is
-## its run). The rest are the project's Mixamo clips put on its skeleton
-## (MixamoClip): a run (_run_path), the hero's idle_breathing, hurt_small (a
-## stun), death_flyback. Their hands hold
-## their things (a terminal, a typewriter, a stylus, a stack of files): in the run
-## and the idle the arms, the hands, the jaw and every bone of a thing keep the
-## attack clip's first pose (HELD), only the hips, the spine, the head and the
-## legs run. Every clip is completed with a key for each bone it leaves alone
-## (the run's legs would freeze mid-stride under an attack that keys only the
-## arms). Built once a process for each model (InspectorLook's _built: a retarget
-## costs tens of ms in a spawn's frame).
-##
-## The mouths (the author, 17 Dec: only the shredder and the nomenklatura need
-## them, the others' «так себе, не понадобятся»): talk() and shout() play the
-## model's <Name>_Talk / <Name>_Shout on a player of their own («Mouth») over any
-## clip - their keys are the mouth's bones only.
+## The look of tier 3's six (the Institution's) on their hand-made models; no behaviour: the enemy's script calls
+## windup, strike, attack, stop_attack. Each model brings its attack clip, the rest are Mixamo clips (MixamoClip);
+## talk() and shout() play <Name>_Talk / <Name>_Shout on their own player (MOUTH_PLAYER) over any clip.
 class_name Tier3Look
 extends CharacterVisual
 
@@ -38,14 +17,16 @@ const IDLE := "idle"
 const ATTACK := "attack"
 const HURT := "hurt"
 const DEATH := "death"
-## Task 81.5: the stun's sway (StunSway's dizzy idle) - its legs, hips, spine and head,
-## its hands holding its things as in the idle; none for a seated one (_upper_only).
+## The stun's sway (StunSway's dizzy idle) - its legs, hips, spine and head, its hands holding its things as
+## in the idle; none for a seated one (_upper_only).
 const DIZZY := "dizzy"
 ## The Mixamo clip of each (the hero's folder).
 const HERO_CLIPS: Dictionary[String, String] = {
 	IDLE: "idle_breathing", HURT: "hurt_small", DEATH: "death_flyback",
 }
-## The bones a run moves; the rest keep the attack clip's first pose in the run and the idle.
+## The bones a run moves; the rest keep the attack clip's first pose in the run and the idle (their hands hold their
+## things), and every clip gets a key for each bone it leaves alone (else the run's legs freeze under an attack
+## that keys only the arms).
 const RUNNING_BONES: Array[String] = [
 	"Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase",
@@ -62,7 +43,7 @@ const HURT_BY := 0.6
 const MOUTH_PLAYER := "Mouth"
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The second of its attack clip the blow lands (the windup ends, the strike begins).
@@ -75,6 +56,7 @@ var _attack_left: float = 0.0
 var _clips_in: bool = false
 
 ## Model's scene path -> {"clips": name -> Animation, "pace": m/s at scale 1, "hit": s, "mouth": name -> Animation}.
+## Built once a process per model: a retarget costs tens of ms in a spawn.
 static var _built: Dictionary = {}
 
 
@@ -115,14 +97,13 @@ func _held_from() -> String:
 	return ATTACK
 
 
-## Task 105.2: false - its arms swing in the run and the idle as the clips have them
-## (tier 4's Meshy models hold nothing of their own, or a thing on a bone of Godot's).
+## False: its arms swing in the run and the idle as the clips have them (tier 4's Meshy models hold nothing
+## of their own, or a thing on a bone of Godot's).
 func _holds_things() -> bool:
 	return true
 
 
-## The clip of `part` (one of HERO_CLIPS'), a path; task 105.2: a look of its own may
-## stand or die on another.
+## The clip of `part` (one of HERO_CLIPS'), a path; a look of its own may stand or die on another.
 func _clip_path(part: String) -> String:
 	return HERO_DIR % HERO_CLIPS[part]
 

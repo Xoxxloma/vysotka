@@ -1,29 +1,6 @@
-## Task 71: the typist (tier 3's shooter; design.md §8ям, п. 5: a burst of letters
-## from her typewriter, then a pause to change the ribbon) on her own model
-## (assets/characters/typist: the typewriter on her belt, her right hand on its
-## keys, the left holding the paper's frame). Her attack is the model's
-## Typist_Typing (2 s: the keys and the carriage, a pause); a burst is attack() of
-## its typing part, the aim a windup() to its first key. She runs on the boss
-## trio's warden's run, her arms on the machine.
-##
-## The ribbon (the lead, after S7: the pause read as «стоит и не стреляет», the
-## change itself unseen; it must read from above as «перезаряжается — бей»): her
-## machine's two red spools (the model's red iron, one piece with the machine) are
-## laid over by spools of her own on the machine's bone (SPOOL_CENTRES, measured on
-## the model: 270 vertices each), a fifth wider (SPOOL_GROW) so they read, with
-## three dark spokes on top so a turn shows. While she changes the ribbon (her
-## enemy's is_changing_ribbon(); its length typist/reload) - over the clip's slow
-## tail, hands off the keys:
-##   0 - 0.28 of it: both spools wind back fast;
-##   0.3: the old spools jump out of the machine (DroppedSpool: up and out to her
-##     sides, tumbling, a bounce on the floor, lying a second, sinking), the
-##     sockets dark and empty (Empty);
-##   0.15 - 0.9: her right hand leaves the keys for the right spool and back
-##     (RibbonReach, a turn of the upper arm towards it);
-##   0.66: the new spools drop into the sockets from above; 0.75 - 1: they wind on,
-##     slowing to a stop.
-## Broken off (a stun, a throw, death) or over, the spools are back and still.
-## Only the look: her behaviour is Typist's (game/enemies/typist.gd).
+## The typist, tier 3's shooter (§8ям.5: a burst of letters, then a pause to change the ribbon), on her own model;
+## only the look, her behaviour is Typist's. Her attack is Typist_Typing (a burst its typing part, the aim a windup()
+## to its first key); she runs on the warden's run, her arms on the machine.
 class_name TypistLook
 extends Tier3Look
 
@@ -32,24 +9,22 @@ const TYPING_CLIP := "Typist_Typing"
 const MACHINE_BONE := "Machine"
 const ARM_BONE := "RightArm"
 const HAND_BONE := "RightHand"
-## The model's spools in its skeleton's rest (m at scale 1): their axes up (+Y).
-## Measured on assets/characters/typist/model.glb (tools/models/typist.py's reels
-## after its GROW 1.3 about the keys): centre x ±0.221, z 0.3432; the lower flange
-## from y 1.0898, the top 1.1509.
+## The model's spools in its skeleton's rest (m at scale 1): their axes up (+Y); measured on its model.
 const SPOOL_CENTRES: Array[Vector3] = [Vector3(-0.221, 0.0, 0.3432), Vector3(0.221, 0.0, 0.3432)]
 const SPOOL_NAMES: Array[String] = ["SpoolRight", "SpoolLeft"]
 const SPOOL_BOTTOM := 1.086
 const SPOOL_TOP := 1.153
-## The model's flange radius 0.0494; ours a fifth wider (over it, and readable).
+## The model's flange radius; ours SPOOL_GROW wider (over it, and readable).
 const SPOOL_RADIUS := 0.0494
 const SPOOL_GROW := 1.2
 ## Red iron (the model's red, tools/models/tier3_blender.py) and the ribbon's dark.
 const SPOOL_RED := Color("DC3030")
 const SPOOL_DARK := Color(0.07, 0.07, 0.075)
 const SOCKET_PIN := Color(0.55, 0.55, 0.53)
-## The change, as shares of its length: winding back till, jumping out at (the left
-## spool a little after the right), dropping in at (falling for DROP_SEC from
-## DROP_HEIGHT), winding on from; the hand's reach in/out.
+## The ribbon change reads from above as «reloading - hit her»: her red spools wind back, jump out (DroppedSpool),
+## her right hand reaches (RibbonReach), new spools drop in and wind on. Its steps as shares of typist/reload:
+## winding back till, jumping out at (the left spool a little after the right), dropping in at (falling for
+## DROP_SEC from DROP_HEIGHT), winding on from; the hand's reach in/out.
 const REWIND_TILL := 0.28
 const EJECT_AT := 0.3
 const EJECT_STAGGER := 0.05

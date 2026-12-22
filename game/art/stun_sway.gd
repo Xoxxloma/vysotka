@@ -1,17 +1,6 @@
-## Task 81.5 (the author, 19 Dec 2026: «оглушен и сбитый крип это ж разные вещи»): a
-## stunned enemy stands and sways - Mixamo's dizzy_idle (the loader's, its head swimming,
-## arms down, a step now and then) looped all its stun - while one knocked down falls as
-## ever: struck by a flung body («Чапаев»), slammed into a wall, knocked away (a push
-## of KNOCK_PUSH m/s or more) within KNOCK_WINDOW before its stun began.
-## Knocked down and still stunned after DOWN_SEC on the floor: it rises (a RISE_SEC
-## blend) and sways the rest. A stun on one already swaying keeps it swaying.
-##
-## A look keeps one (`STUN_SWAY.new(self)`): tick() at the start of its _drive, begin()
-## as its STUN mode comes - false: play its own fall as before. The dizzy idle stands in
-## for its idle while it sways (CharacterVisual.idle_animation), its own back after.
-## One clip a model, put on its skeleton once a process - on its first frame (a room's
-## warm-up build pays it, not a fight's first stun). No clip (no file, no Mixamo
-## skeleton): begin() false, the look as before. No class_name: preload it.
+## A stunned enemy sways (Mixamo's dizzy_idle looped over its stun); one knocked down (a flung body, a wall, a push of
+## KNOCK_PUSH within KNOCK_WINDOW before the stun) falls and, still stunned after DOWN_SEC, rises and sways the rest.
+## No class_name: a look keeps one (`STUN_SWAY.new(self)`) and calls tick() first in its _drive.
 extends RefCounted
 
 const CLIP_PATH := "res://art/characters/loader/anims/mixamo/dizzy_idle.fbx"
@@ -25,7 +14,8 @@ const KNOCK_WINDOW := 0.2
 const DOWN_SEC := 0.9
 const RISE_SEC := 0.45
 
-## model's key -> its clip (null: none fits).
+## model's key -> its clip (null: none fits), put on its skeleton once a process on its first frame (a room's
+## warm-up build pays it).
 static var _clips: Dictionary = {}
 
 var look: CharacterVisual
@@ -108,8 +98,9 @@ func tick(delta: float) -> void:
 			_sway()
 
 
-## Its stun has come: true - it sways (the look plays nothing); false - knocked down
-## (or no clip): the look plays its fall as before.
+## Its stun has come (the look's STUN mode): true - it sways, the dizzy idle standing in for its idle
+## (CharacterVisual.idle_animation), and a stun on one already swaying keeps it; false - knocked down (or no clip):
+## the look plays its own fall.
 func begin() -> bool:
 	if not ready_clip():
 		return false

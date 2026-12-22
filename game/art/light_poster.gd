@@ -1,17 +1,6 @@
-## Rules §8е.6в (R-77, the author's choice): a lit poster - an early poster of
-## the tier (props/posters/) as it is, in a light box: a steel frame, lit from
-## behind; the red of the print kept muted under the light, as on paper. Round
-## its edge a neon tube of cold white, alive: it flickers in bursts, now and then
-## goes out for a second, one stretch of it dead. The box flat on the wall
-## (task 65.14, the author: «висят под углом к стене и выглядят странно» - it
-## stood 0.5 m off on brackets, leaned back 22 degrees). Its light a pool on the
-## floor, blinking with the tube. At psychosis 40+ (and at the hero's glitch) a
-## ripple of static runs over it, as over the screens (task 57; was violet).
-## Built facing +Z, its back to the wall at z 0, its middle at its origin's height.
-##
-## Rules §8н.4 (task 19): the neon's flicker off (`light/flicker` 0, the
-## settings' modifier) - its whole tube lit steady: no bursts, never out for a
-## second, no dead stretch.
+## Rules §8е.6в: a lit poster - a tier's poster in a steel light box flat on the wall, a live neon
+## tube of cold white round it (bursts, outages, a dead stretch), a pool of light on the floor; at
+## psychosis 40+ a ripple of static. §8н.4: with `light/flicker` 0 the tube is lit steady. Faces +Z.
 class_name LightPoster
 extends Node3D
 
@@ -204,7 +193,7 @@ func _build() -> void:
 	pool.spot_angle = POOL_ANGLE
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
-	# Q-34: its pool on the floor, not on the figures (RoomLook's plain lamps).
+	# Its pool on the floor, not on the figures (RoomLook's plain lamps).
 	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
 	pool.position = Vector3(0.0, -size.y * 0.5, POOL_OUT)

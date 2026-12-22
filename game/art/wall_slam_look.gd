@@ -1,19 +1,6 @@
-## Rules §8яш.1 (task 64.10, the lead: «виден и слышен»): the look of the wall's blow
-## and of an enemy flown into another - a puff of dust (DustCloud) where they met, at
-## a wall a fan of cracks and a spill of plaster crumbs on the floor at its foot, and
-## the blow's number over the body, white as a crit's (Crit.show_number), smaller.
-## No signal colour: dark grey cracks, pale grey crumbs and dust (red is the enemies'
-## and danger's, teal the hero's). The sound and the hit-stop come of
-## Events.wall_slammed (AudioDirector, FeelDirector). No class_name:
-## preload("res://art/wall_slam_look.gd").
-##
-## Task 65.2 (the author: «эффектов типа пыли и трещин пока не заметил»): the cracks
-## were a star on the wall's face at chest height. From the fight's camera (55° down)
-## a side wall is edge-on, the near wall is a 0.3 m stub (the star hung in the air),
-## and on the far wall the stunned body and the wall's dressing (doors, panels) stood
-## in front of it; the light dust was lost on a light floor. Now the mark lies on the
-## floor, reaching out past the body, two-toned (one tone reads on any floor), and
-## stays after the body is up; the dust is larger, half its puffs darker.
+## Rules §8яш.1: the look of the wall's blow and of an enemy flown into another - dust where they met (DustCloud),
+## at a wall cracks and crumbs on the floor, the blow's number white as a crit's, smaller; no signal colour. Sound and
+## hit-stop come of Events.wall_slammed. No class_name: preload("res://art/wall_slam_look.gd").
 extends RefCounted
 
 ## The cracks on the floor: how many rays fan out from the wall's foot into the room,
@@ -42,8 +29,7 @@ const DUST_SCALE := 1.8
 const DUST_DARK := Color(0.32, 0.31, 0.3)
 ## A wall's dust this far out of its face (m): half a puff at the face is in the wall.
 const DUST_OUT := 0.6
-## The number: white like a crit's (Crit.show_number), half its old size (task 65.1,
-## the author: «цифры слишком большие»; was 64).
+## The number: white like a crit's (Crit.show_number), half its size.
 const NUMBER_SEC := 0.7
 const NUMBER_RISE := 0.8
 const NUMBER_HIGH := 2.1
@@ -59,8 +45,9 @@ static var _crumb_material: StandardMaterial3D
 static var _box: BoxMesh
 
 
-## The mark on the floor at the foot of the wall that `at` is on, whose face looks
-## along `normal`, and dust there.
+## The mark on the floor at the foot of the wall that `at` is on, whose face looks along `normal`, and dust there.
+## On the floor, not on the wall's face: from the fight's camera (55° down) a side wall is edge-on and the far wall
+## hidden by the body. It reaches out past the body, two-toned to read on any floor, and stays after he is up.
 static func crack(body: Node3D, at: Vector3, normal: Vector3) -> Node3D:
 	var parent := body.get_parent() if is_instance_valid(body) else null
 	if parent == null or not parent.is_inside_tree():

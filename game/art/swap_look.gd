@@ -1,23 +1,6 @@
-## Task 58 (rules §8яу.39, «Подмена» at psychosis 60+): with a wave's coming the
-## ladder says swap_started(room) and the room changes before the eyes - only what
-## has no collision:
-## - its posters: a burst of the glitch's static over each (task 57's look), and
-##   under it another picture - a lit poster another print of the tier,
-##   overexposed (its backlight burnt up) or torn; a paper one torn or bleached;
-##   over each a strip of paper pasted on with another slogan (the engine writes
-##   it: POSTER_PSY_<PICTURE>_<N> of the strings table, the swapped picture's own
-##   set; a torn print takes its whole one's);
-## - its LED boards: the same burst, then the running line mirrored (the screen
-##   turned over: the letters backwards, the line running the wrong way); the
-##   Brigade's plan board (ShiftBoard) keeps its plan - a boss's reading;
-## - its walls: their hue drawn to a sick yellow-green over WALL_SEC (a shader over
-##   them that reads the screen: no new textures), breathing slowly;
-## - its lamps: they blink in bursts; with the flicker off (`light/flicker` 0, the
-##   settings' «Мерцание») dimmed by half, steady.
-## The furniture, everything that collides, stays put. When the ladder goes below
-## «Подмена» (an ampoule, a rest, a breakdown) everything comes back, the walls
-## over WALL_SEC; a room left takes its swap with it.
-## No class_name: preload("res://art/swap_look.gd"). PsychosisArc keeps it.
+## Rules §8яу.39, «Подмена» at psychosis 60+: on swap_started(room) what has no collision changes before the eyes
+## (posters, LED boards, walls, lamps); a step down or a room left brings it back; the Brigade's plan board keeps
+## its plan. No class_name: preload; PsychosisArc keeps it.
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
@@ -569,7 +552,7 @@ static func _on_figure(node: Node) -> bool:
 
 
 ## Once a ladder stands, the swap's materials drawn once before the camera
-## (engineering §7: no shader made in a fight).
+## (engineering §11.1: no shader made in a fight).
 func _warm_by_camera() -> void:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if camera == null:

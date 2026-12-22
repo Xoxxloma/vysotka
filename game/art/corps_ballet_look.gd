@@ -1,16 +1,11 @@
-## Task 105.2: Кордебалет (tier 4's creep; docs/tasks/84_tier4_palace.md 84.1: a lunge,
-## a spring back; rehearsal clothes, a number on the back - from above it tells him from
-## the Ballerina) on his model (assets/characters/corps_ballet, the author's v6: a live
-## dancer in make-up, the steel jaw brace, springs on the shins). He runs on the
-## creep's fast run; his attack is Mixamo's lunge forward («Lunging Forward To Bite»:
-## the body thrown at the hero, the blow where his hands are furthest ahead).
-##
-## His number (the model lost it): a little screen on his back riding the chest's bone
-## - a dark plate, its number a cold white (the palace's screens: no amber, no red),
-## one of NUMBERS by the look's own dice.
+## Кордебалет, tier 4's creep (a lunge, a spring back; rehearsal clothes, a number on his back that tells him from the
+## Ballerina from above) on his model: the creep's fast run; his attack Mixamo's «Lunging Forward To Bite», the blow where his
+## hands are furthest ahead.
 extends Tier4Look
 
 const LUNGE := "corps_lunge"
+## His number (the model lost it): a little screen on his back riding the chest's bone - a dark plate, the number cold white
+## (the palace's screens: no amber, no red), one of NUMBERS by the look's own dice.
 const NUMBERS := Vector2i(3, 48)
 ## The plate (m): its size, how far off the back, its height on the chest's bone.
 const PLATE := Vector2(0.24, 0.18)

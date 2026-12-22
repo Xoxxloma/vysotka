@@ -1,14 +1,6 @@
-## The dash as a vanish with a trail (rules §8г.12-13, task 12): no roll. The
-## hero leans forward in one pose of his run, his silhouette crumbles into teal
-## noise (scan bands torn sideways, blocks of pixels dropping out) in
-## SCATTER_SEC, he crosses the dash unseen, along his way GHOSTS teal
-## afterimages in that pose fade out in GHOST_FADE_SEC with a thin glowing line
-## on the way; at the end a short teal flash and the same noise gathering back
-## into him. Teal only: it is his colour (art bible §2).
-##
-## HeroLook owns it: begin() at the start of a dash, finish() at its end; the
-## look moves the model and holds the pose. Every piece of it is a node under
-## this one, top_level in the world, so it stays where it was left.
+## The dash as a vanish with a trail (rules §8г.12-13), no roll: the hero crumbles into teal noise,
+## crosses unseen leaving teal afterimages and a line, and gathers back with a flash (teal: art
+## bible §2). HeroLook calls begin()/finish(); every piece is top_level, so it stays where left.
 class_name DashVanish
 extends Node3D
 

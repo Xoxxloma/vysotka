@@ -1,16 +1,6 @@
-## Rules §8ц.3 (task 21) with task 64.6: the body's mark of the house's guard - a grey
-## asbestos cape, a steel collar, a helmet, shoulder pads, a spike on the fist, a cable
-## to the floor. The author on build task-60 (64.6): «на обычных мобах какая то плита
-## СЗАДИ … выглядит очень криво / не совсем понимаю что это» - the marks stood at a
-## figure's fixed heights under the turning body, the cape a flat slab: on a hunched
-## creep it hung in the air behind its back. Now each part rides its bone (a
-## BoneAttachment3D on the model's skeleton, placed once by the bones in the pose it
-## finds), sized by the shoulders; the cape a curved sheet down the back from Spine2.
-## Before the skeleton is there (or with no model: the capsule) the parts stand as they
-## always did. No red (the enemy's outline is red already). A look, in art/ (§8яо.2,
-## test_world_time_coverage34): its one tick waits for the model's skeleton in real
-## time, LOOK_SEC - no step of the world. No class_name:
-## preload("res://art/house_guard_mark.gd").
+## Rules §8ц.3: the house guard's body mark - asbestos cape, steel collar, helmet, shoulder pads, a
+## fist spike, a cable; each part rides its bone, sized by the shoulders, as plain parts before the
+## skeleton is there. No red. A look (§8яо.2): its tick waits in real time. No class_name: preload.
 extends Node3D
 
 const SELF := preload("res://art/house_guard_mark.gd")

@@ -1,31 +1,11 @@
-## Task 80.5 (rules §8л.17; the author: «нужна анимация и смерти и тому как он колет себе
-## ремнабор и подъему и отбросу»): the hero's revive as a scene, played by the clock of
-## his Player.revive (player/player_revive.gd: elapsed(), its `revive/*` knobs):
-##   the fall - his death on a knee (death_knee, HeroLook's «revive_fall»: its hips' rise
-##     and fall, no way over the floor) from its stagger down onto the knee, FALL_FROM
-##     to KNEEL_AT in `revive/fall_sec`;
-##   the shot - held on the knee, his right hand (the drum is on the left) brings the
-##     repair kit's injector up and drives it into the top of his left shoulder (ShotArm,
-##     a two-bone reach over the clip's pose; the lead: «в плечо или шею»); at
-##     `revive/shot_at` the needle goes in: a teal flash over him and a teal light at the
-##     needle (his colour, art bible);
-##   the rise - the fall's last part played back, the knee to his feet, his stance after.
-## Over the fall he turns to the game's camera (`revive/face_camera` 1): from behind the
-## shot is not seen. He faces it after the scene till he moves or strikes.
-## The wave on the rise is the rule's (PlayerRevive._wave, «Кинетика»'s look).
-## The injector: a held thing (HeldThings.make(&"injector"): its dark body and needle)
-## with a teal window of the kit; in his hand only through the shot. It and the light
-## live in the world beside him (_in_world). No new asset (the
-## lead: none ordered without the author's «да»). No Mixamo clip of a shot is in the
-## project - the reach is code over the kneel (the report names the clip to buy).
-## Task 80.6: before the scene, the moment the life is lost (art/revive_moment_look.gd,
-## its child). A child of HeroLook (its _ready); nothing without his model.
-## No class_name: preload("res://art/revive_look.gd").
+## The hero's revive as a scene (rules §8л.17) on the clock of Player.revive (its `revive/*` knobs): the fall
+## onto a knee, the shot of the repair kit's injector into his left shoulder (ShotArm, code over the kneel: no
+## Mixamo clip of it), the rise. A child of HeroLook; no class_name: preload("res://art/revive_look.gd").
 extends Node
 
 const REVIVE := preload("res://player/player_revive.gd")
 const HELD_THINGS := preload("res://art/held_things.gd")
-## Task 80.6: the moment the life is lost - the grey, «−1 ЖИЗНЬ».
+## The moment the life is lost before the scene - the grey, «−1 ЖИЗНЬ».
 const MOMENT := preload("res://art/revive_moment_look.gd")
 const NODE_NAME := "ReviveLook"
 ## HeroLook's clips: the fall (death_knee, HIPS_HEIGHT), the rise made of it here.
@@ -33,7 +13,7 @@ const FALL_MOVE := &"revive_fall"
 const RISE_MOVE := &"revive_rise"
 ## HeroLook.MIXAMO_LIBRARY.
 const LIBRARY := &"mixamo"
-## death_knee on him (measured, .logs/game-developer-3/t80/measure.gd): staggered back
+## death_knee on him (measured): staggered back
 ## and still up at 1.0 s; the right knee down, the body upright, at 1.9-2.15; face
 ## down from 2.3. The fall plays FALL_FROM..KNEEL_AT, the rise KNEEL_AT back to STAND_AT.
 const FALL_FROM := 1.0
@@ -272,7 +252,7 @@ static var _window: StandardMaterial3D
 
 
 ## Unshaded and opaque - the kind the hit's white flash (Player) is drawn with every
-## fight: nothing compiled at the first revive (engineering §7).
+## fight: nothing compiled at the first revive (engineering §11).
 static func _window_paint() -> StandardMaterial3D:
 	if _window == null:
 		_window = StandardMaterial3D.new()

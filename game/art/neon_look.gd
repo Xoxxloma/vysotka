@@ -1,24 +1,6 @@
-## Rules §8г.18-19 (task 12, the author: «главное на стенах, какого-то неона
-## добавить»): the rooms' glowing things built in Godot, no new models.
-## - A neon sign: its word bent of amber tubes on a wall («КУХНЯ», «ПРАЧЕЧНАЯ»,
-##   «ЭТАЖ 3», «ВЫХОДА НЕТ» - never over a way out), letters SIGN_LETTER high
-##   so they read from the camera over the room, an amber halo on the wall
-##   round them and a short light on it.
-## - A hologram of the old power's poster: cold white (the only cold white of
-##   the world's tech, the echo of the party's AGI, art bible §2.7) - an
-##   emblem of rings and rays (no real symbol), a profile's bust, its slogan;
-##   scan lines, a flicker, now and then a torn row.
-## - A red beacon by a hazard (a board, a pipe, a gas cylinder, a hole): a lamp
-##   under a red glass cap on a bracket glows and blinks, no light on the floor
-##   (red on the floor is an enemy's telegraph).
-## Each sign and poster lights the wall about it with a short light, no
-## shadow, too short to reach the floor (amber lives on the walls, art bible
-## §2.7). On psychosis 40+ half of them (by their place) break into static
-## ripples now and then; at the hero's glitch all of them at once (NeonGlow).
-##
-## The first look was game-developer2's (4194d5f); the tubes, the halo, the
-## sizes and the cap after the lead's look at the camera (task 12): «неона
-## практически не видно».
+## Rules §8г.18-19: the rooms' glowing things built in Godot - an amber neon sign (never over a way out), the old power's cold
+## white hologram poster (art bible §2.7: the echo of the party's AGI, no real symbol), a red beacon by a hazard (no floor light:
+## red there is an enemy's telegraph). Their short lights never reach the floor; psychosis breaks them into static (NeonGlow).
 class_name NeonLook
 extends RefCounted
 
@@ -91,8 +73,7 @@ const GLYPHS: Dictionary = {
 	"Ы": [[Vector2(0, 0), Vector2(0, 1.4)], [Vector2(0, 0.8), Vector2(0.5, 0.8), Vector2(0.72, 0.6), Vector2(0.72, 0.2), Vector2(0.5, 0), Vector2(0, 0)], [Vector2(1.15, 0), Vector2(1.15, 1.4)]],
 	"О": [[Vector2(0.5, 1.4), Vector2(0.25, 1.4), Vector2(0, 1.15), Vector2(0, 0.25), Vector2(0.25, 0), Vector2(0.75, 0), Vector2(1, 0.25), Vector2(1, 1.15), Vector2(0.75, 1.4), Vector2(0.25, 1.4)]],
 	"Д": [[Vector2(0, -0.22), Vector2(0, 0.15), Vector2(1.1, 0.15), Vector2(1.1, -0.22)], [Vector2(0.15, 0.15), Vector2(0.3, 1.4), Vector2(0.92, 1.4), Vector2(0.92, 0.15)]],
-	# Task 13 (§8д.11): the letters of «КРАСНЫЙ УГОЛОК», «ЖИЛЬЦЫ ПОД ЗАЩИТОЙ»,
-	# «СОБЛЮДАЙТЕ ГРАФИК».
+	# §8д.11: the letters of «КРАСНЫЙ УГОЛОК», «ЖИЛЬЦЫ ПОД ЗАЩИТОЙ», «СОБЛЮДАЙТЕ ГРАФИК».
 	"Б": [[Vector2(1, 1.4), Vector2(0, 1.4), Vector2(0, 0), Vector2(0.75, 0), Vector2(1, 0.22), Vector2(1, 0.56), Vector2(0.75, 0.78), Vector2(0, 0.78)]],
 	"Г": [[Vector2(1, 1.4), Vector2(0, 1.4), Vector2(0, 0)]],
 	"З": [[Vector2(0, 1.15), Vector2(0.25, 1.4), Vector2(0.75, 1.4), Vector2(1, 1.15), Vector2(1, 0.95), Vector2(0.7, 0.72), Vector2(0.3, 0.72)], [Vector2(0.7, 0.72), Vector2(1, 0.5), Vector2(1, 0.25), Vector2(0.75, 0), Vector2(0.25, 0), Vector2(0, 0.25)]],
@@ -149,9 +130,8 @@ static var _halo_texture: GradientTexture2D
 static var _words: Dictionary = {}
 
 
-## A neon sign of `text` on a wall, its face out along +Z, of `colour` (amber:
-## the Housekeeper's; cold white: the old house's, task 13 §8д.11); a "\n" in it
-## puts its rest on a second line under the first, both centred.
+## A neon sign of `text` on a wall, its face out along +Z, of `colour` (amber: the Housekeeper's; cold white:
+## the old house's, §8д.11); a "\n" in it puts its rest on a second line under the first, both centred.
 static func sign(text: String, seed: int, colour: Color = AMBER) -> NeonGlow:
 	var holder := NeonGlow.new()
 	holder.name = "NeonSign"
@@ -292,9 +272,8 @@ static func poster(seed: int) -> NeonGlow:
 	slogan.shaded = false
 	slogan.double_sided = false
 	slogan.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	# Task 13 (the lead's look at the sheet): on the wall right under the poster,
-	# no wider than it - it hung lower and off to the side, over the floor.
-	# Measured by the font itself: the label has no shape before it is in a tree.
+	# On the wall right under the poster, no wider than it; measured by the font itself: the label has no
+	# shape before it is in a tree.
 	var font: Font = slogan.font if slogan.font != null else ThemeDB.fallback_font
 	var wide := 0.0
 	for line in SLOGAN.split("\n"):
@@ -385,10 +364,8 @@ static func beacons(layout: RoomLayout, look: Node3D) -> int:
 	return placed
 
 
-## Task 51.6 (the author on build task-50: «после взрыва красная точка над ним
-## остаётся»): the thing at `at` (world) is gone - a blown gas cylinder - and the
-## beacons that stood on it (ON_THING, within ON_THING_REACH of it, flat) go with
-## it. `node`: any node of the scene. Returns how many went.
+## The thing at `at` (world) is gone - a blown gas cylinder - and the beacons that stood on it (ON_THING,
+## within ON_THING_REACH, flat) go with it. `node`: any node of the scene. Returns how many went.
 static func drop_beacons(node: Node, at: Vector3) -> int:
 	if node == null or not node.is_inside_tree():
 		return 0

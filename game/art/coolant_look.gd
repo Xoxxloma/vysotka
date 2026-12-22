@@ -1,16 +1,10 @@
-## Task 77.6 (docs/tasks/77_playtest_task76.md; the author: «проп охлаждения в игре увы
-## смотрится плохо, толи жидкость внутри не видна толи ее и нет и она запеклась на этапе 3д -
-## но все такие же водопроводные трубы»): the coolant's liquid. Its model (Meshy) has none -
-## its glass tubes are a light grey painted into its picture (one opaque mesh, no glass, no
-## inner part). KitItem.liquid puts this on such a model: each surface with a picture drawn by
-## coolant.gdshader - its tubes dark glass round a liquid glowing amber (the author, 18 December
-## 2026: «янтарной»; tier3.md §4), its bubbles rising, a slow pulse along; its steel as before. One material a picture and
-## strength, made once and kept (engineering §7: no shader built in a fight).
+## The coolant's liquid: its Meshy model has none (its tubes are painted grey, one opaque mesh). KitItem.liquid
+## redraws each pictured surface with coolant.gdshader - dark glass tubes round a glowing amber liquid
+## (tier3.md §4), rising bubbles, a slow pulse; one material per picture and strength, kept (engineering §11).
 extends RefCounted
 
 const SHADER := preload("res://art/coolant.gdshader")
-## The liquid's light: the world's amber of technology (the author, 18 December 2026, task 77.6:
-## «янтарной», was cold white; art bible §2.7) - the neon's, one amber for the world's tech.
+## The liquid's light: the world's amber of technology (art bible §2.7), the neon's.
 const LIQUID := NeonLook.AMBER
 
 static var _made: Dictionary = {}

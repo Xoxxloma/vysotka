@@ -1,23 +1,6 @@
-## A door of the run in the look of the gutted flat (D-037): while the door is
-## closed, a pair of worn iron leaves (the models of the workers' tier) fills
-## its doorway; once it opens they are gone and the doorway stands dark - the
-## author (task 10, the polish backlog): not the white of a lit panel - its
-## sign («ОТДЫХ», «БОЙ», «ДАЛЬШЕ») over it as before. It only draws: the door,
-## its trigger and its sign are the Door's own. Hangs under the Door it dresses.
-## Rules §8г.20: in the ventilation's places (RoomLayout.EXIT_GRATE) no flat's
-## door - the duct goes on through the wall behind a steel grate: its frame and
-## slats in the lower GRATE_HEIGHT of the doorway, the duct's sheet steel over
-## it; open, the grate swings up into the room and the duct's dark stands there.
-## Rules §8к.5 (task 16): the shelter's way out (RoomLayout.EXIT_BLAST) is the
-## blast door with the crew's lock (door_blast) - its thick concrete frame sunk in
-## the wall, only its face out; the door's own frame and panel hidden. It does
-## not open: E at it leads up (BasementTalk), the room changes.
-## Task 31.9 (rules 8yal.9, question 43: «нужны ещё новые двери, более чистые,
-## рабочие, не как на первом этаже»): tier 2's doors the workshops' - a steel
-## frame round the doorway and a glazed transom over it, two painted steel
-## leaves with a kick plate, a push bar and a wired-glass vision panel, the
-## shop's number stencilled across them (ClassicHall.door_text); no rust, no
-## breach. Godot geometry, no model. Open, the leaves gone as tier 1's.
+## A door of the run, drawn only (the door, trigger and sign are Door's): shut, worn iron leaves; open, a dark
+## doorway, never a lit panel's white. Variants by RoomLayout.EXIT_*: a duct's grate swinging up (§8г.20), the
+## shelter's blast door that never opens (§8к.5), tier 2's clean workshop doors (§8ял.9).
 class_name DoorLook
 extends Node3D
 
@@ -34,10 +17,10 @@ const COLOR_DARK := Color(0.03, 0.03, 0.04)
 var door: Door
 var _leaves: Node3D
 var _dark: MeshInstance3D
-## Task 6 (§8а.5): what is beyond a doorway of the tier's ways up, by its kind.
+## §8а.5: what is beyond a doorway of the tier's ways up, by its kind.
 var _ways: Dictionary[StringName, Node3D] = {}
-## Rules §8б.19 (47.4): a doorway cut through the wall (Door.through) - the way
-## beyond it by the door's kind (BEYOND), made at its first opening.
+## Rules §8б.19: a doorway cut through the wall (Door.through) - the way beyond it by the door's kind
+## (BEYOND), made at its first opening.
 const BEYOND := preload("res://art/door_beyond.gd")
 var _beyond: Dictionary[StringName, Node3D] = {}
 
@@ -69,18 +52,17 @@ const LOCK_REACH := 1.6
 var _grate: bool = false
 var _blast: bool = false
 var _workshop: bool = false
-## §8яр.1 (39.5): the way on drawn as the room's way in (_dress_entrance).
+## §8яр.1: the way on drawn as the room's way in (_dress_entrance).
 var _entrance: bool = false
 
-## §8яр.1 (39.5): the way on as the way in - its leaf ajar this much while open,
-## its hinge this far out of the wall, the light beyond it (no dark: QA's v >= 0.1);
-## the meta QA reads its look by (the leaf's model or "shop", the doorway's size).
+## §8яр.1: the way on as the way in - its leaf ajar this much while open, its hinge this far out of the wall,
+## the light beyond it (no dark); the meta its look is read by (the leaf's model or "shop", the doorway's size).
 const ENTRANCE_AJAR_DEG := 32.0
 const ENTRANCE_LEAF_AT := 0.12
 const COLOR_BEYOND := Color(0.6, 0.58, 0.53)
 const LOOK_META := &"door_look"
 const SIZE_META := &"door_size"
-## Task 31.9: the workshop's door (metres; the door's own frame: +Z into the room).
+## The workshop's door (metres; the door's own frame: +Z into the room).
 const SHOP_FRAME := 0.14
 const SHOP_FRAME_DEEP := 0.16
 const SHOP_TRANSOM := 0.24
@@ -92,10 +74,8 @@ const SHOP_PUSH_AT := 1.0
 const SHOP_VISION := Vector2(0.34, 0.46)
 const SHOP_VISION_AT := 1.72
 const SHOP_STENCIL_AT := 1.32
-## The stencil's letters as built (T2Materials' text meshes, 0.17 m) and drawn
-## SHOP_STENCIL_SCALE larger (~0.23 m): a door's letters built at 0.24 m froze a
-## windowed run in its first frame (seed 31090's lathe hall, three times; 0.17 m
-## never) - the node scaled, no new size of mesh.
+## The stencil's letters as built (T2Materials' text meshes) and drawn SHOP_STENCIL_SCALE larger: letters
+## built at the bigger size froze a windowed run in its first frame - the node scaled, no new size of mesh.
 const SHOP_STENCIL_HIGH := 0.17
 const SHOP_STENCIL_SCALE := 1.35
 const SHOP_MULLIONS := 3
@@ -157,9 +137,8 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	return true
 
 
-## tier4.md §1.0 «На дверях позолоты нет», §3 № 10: a door of the palace - its double
-## door of dark wood, steel handles, no gilt (PALACE_DOOR, one model across the
-## doorway); open, gone as tier 1's. False, nothing added, without it.
+## tier4.md §1.0, §3 № 10: a door of the palace - a double door of dark wood, steel handles, no gilt
+## (PALACE_DOOR, one model across the doorway); open, gone as tier 1's. False, nothing added, without it.
 const PALACE_DOOR := "palace_door"
 
 
@@ -238,14 +217,10 @@ static func _dress_blast(door: Door) -> bool:
 	return true
 
 
-## §8яр.1 (task 39.5, the author on the tour: «входная дверь в помещение хорошая,
-## а выходная опять чёрная пустота, а под ней появляется дверь»): a neighbour's
-## room's way on drawn as its way in (EntryPoint's door: its size, its frame,
-## tier 1's iron leaf, tier 2's painted steel one); open, the leaf ajar into the
-## room on its hinge and the landing's light beyond it - no dark in the doorway.
-## The door's own frame and panel hidden. False, nothing added, without the model.
-## QA reads its LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META, the
-## way in's alike (EntryPoint).
+## §8яр.1: a neighbour's room's way on drawn as its way in (EntryPoint's door: its size, its frame, tier 1's
+## iron leaf, tier 2's painted steel one); open, the leaf ajar on its hinge and the landing's light beyond it -
+## no dark in the doorway. The door's own frame and panel hidden. False, nothing added, without the model.
+## LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META match the way in's (EntryPoint).
 static func _dress_entrance(door: Door, shop: bool) -> bool:
 	var size: Vector2 = EntryPoint.SIZES[EntryPoint.KIND_DOOR]
 	var model: String = EntryPoint.MODELS[EntryPoint.KIND_DOOR]
@@ -304,7 +279,7 @@ static func _dress_entrance(door: Door, shop: bool) -> bool:
 	return true
 
 
-## Task 31.9: the workshop's door - its frame and transom stay; its leaves
+## The workshop's door - its frame and transom stay; its leaves
 ## (with their plate, bar, vision panel and the stencil) go as it opens.
 static func _dress_workshop(door: Door, shop_text: String) -> void:
 	var look := DoorLook.new()
@@ -357,7 +332,7 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	look._update()
 
 
-## Task 31.9: a workshop's painted steel leaves - `count` (1 or 2) filling
+## A workshop's painted steel leaves - `count` (1 or 2) filling
 ## `width` x `height` from the floor, their middle at x 0, their faces to +Z:
 ## each with a kick plate, a push bar and a wired-glass vision panel. Tier 2's
 ## room doors and its ways in (EntryPoint) alike.
@@ -396,7 +371,7 @@ static func shop_leaves(width: float, height: float, count: int) -> Node3D:
 	return holder
 
 
-## True for tier 2's workshop door (task 31.9).
+## True for tier 2's workshop door.
 func is_workshop() -> bool:
 	return _workshop
 
@@ -489,8 +464,7 @@ func _update() -> void:
 		_show_beyond()
 		return
 	if _dark != null:
-		# §8г.20 (Q-28): a duct's grate opens on the duct's dark wherever it
-		# leads - its sign says where; no way of the building beyond it.
+		# §8г.20: a duct's grate opens on the duct's dark wherever it leads - its sign says where.
 		_dark.visible = door.is_open() and (_grate or not door.is_path())
 	if _grate:
 		return

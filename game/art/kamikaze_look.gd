@@ -1,24 +1,6 @@
-## The look of the kamikaze (rules §7, the author's concept 3: assets/characters/
-## kamikaze - a home-made bomb of 2091 on its belly, two tanks on its belt), heavy,
-## 1.85 m. Its model has one clip of its own, Idle; the rest are the author's
-## Mixamo clips put on its skeleton (MixamoClip, the lead after 6ec6ddf): it
-## walks heavily (the boss's walk_cook), runs at the hero weighted (the creep's
-## run_weighted); a hit on it, a stun, a throw and a hold are the hero's
-## hurt_body. Lit (§8в.15: it stands, it does not walk) it stands in its Idle and
-## shakes, harder as the fuse burns down. In its right hand a detonator (Godot's
-## geometry) held out before its belly (HoldOut: its clips hang the arm behind the
-## body, out of the game's camera), its wire to the bomb a curve round the belly,
-## sagging as the healer's hose; the bomb's red lights blink, fast once it is
-## lit. No death of its own: it blows.
-## (game-developer2's draft, the clips and the shake, taken on.)
-##
-## Task 33.12a (rules §8ян.11, the author's pick of the critic's frames: «свечение +
-## взрыв, без писка»): lit, the bomb swells into a red-orange ball of light,
-## GLOW_ACROSS m across as the fuse burns, beating PULSE times a second
-## (ModuleEffects._pulse's beat of «Синтез»'s core), brighter to the blast, its
-## warm light on the floor within the ring; sparks spit off it, faster to the
-## blast. A hit's flinch short (HIT_SEC + HIT_HOLD 0.15 s): it does not stand
-## stunned by a punch.
+## The look of the kamikaze (rules §7): a heavy figure with a home-made bomb on its belly, Mixamo clips on its
+## skeleton (MixamoClip), a detonator held out on a wire (HoldOut); lit (§8в.15: it stands) it shakes and the
+## bomb swells into a beating ball of light with sparks (§8ян.11), no beep. No death of its own: it blows.
 class_name KamikazeLook
 extends CharacterVisual
 
@@ -35,8 +17,8 @@ const CLIPS: Dictionary[String, String] = {
 const WALK := "kamikaze/walk"
 const RUN := "kamikaze/run"
 const HURT := "kamikaze/hurt"
-## hurt_body: the blow taken by HURT_BY; a hit plays HIT_BY of it in HIT_SEC, held
-## HIT_HOLD (33.12a: a flinch, 0.15 s in all).
+## hurt_body: the blow taken by HURT_BY; a hit plays HIT_BY of it in HIT_SEC, held HIT_HOLD (a short
+## flinch: a punch must not leave it standing stunned).
 const HURT_BY := 0.45
 const HIT_BY := 0.225
 const HIT_SEC := 0.1
@@ -78,7 +60,7 @@ const LIGHT_RADIUS := 0.022
 const LIGHT_COLOR := Color(2.6, 0.18, 0.1)
 const BLINK_CALM := 1.1
 const BLINK_LIT := 0.16
-## 33.12a: the bomb's glow lit - across (m) and its beat's swell, its beats a second,
+## The bomb's glow lit - across (m) and its beat's swell, its beats a second,
 ## its colour's strength, from the light to the blast; its warm light's energy and
 ## reach (m); its sparks' pace.
 const GLOW_ACROSS := Vector2(0.28, 0.68)
@@ -93,7 +75,7 @@ const SPARK_COLOR := Color(3.0, 1.4, 0.3)
 const SPARK_PACE := Vector2(1.0, 2.2)
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 var detonator: Node3D
@@ -104,15 +86,15 @@ var _wire_mesh: ImmediateMesh
 var _bones: Dictionary[String, int] = {}
 var _shake := RandomNumberGenerator.new()
 var _blink_t: float = 0.0
-## 33.12a: the glow, its light, its sparks; the beat's phase (in beats).
+## The glow, its light, its sparks; the beat's phase (in beats).
 var glow: MeshInstance3D
 var glow_light: OmniLight3D
 var sparks: CPUParticles3D
 var _glow_t: float = 0.0
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip -> Animation) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## Its clips (model's scene|clip -> Animation) made once a model a process - retargeting them from the FBX
+## on every spawn costs a frame.
 static var _kept_clips: Dictionary = {}
 
 
@@ -417,7 +399,7 @@ func _blink(delta: float) -> void:
 		lights[i].visible = fposmod(_blink_t + period * i / 3.0, period) < period * 0.5
 
 
-## 33.12a: the glow (a ball 1 m across, scaled), its light and sparks - hidden till lit.
+## The glow (a ball 1 m across, scaled), its light and sparks - hidden till lit.
 func _build_glow() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 0.5
@@ -476,7 +458,7 @@ func burnt() -> float:
 	return clampf(1.0 - kamikaze.fuse_left() / maxf(kamikaze.tune(&"kamikaze/fuse"), 0.001), 0.0, 1.0)
 
 
-## 33.12a: lit, the glow swells and beats faster, its light grows over the floor,
+## Lit, the glow swells and beats faster, its light grows over the floor,
 ## the sparks spit faster - each by the share of the fuse burnt.
 func _glow(delta: float) -> void:
 	if glow == null:

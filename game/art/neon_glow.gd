@@ -1,8 +1,6 @@
-## A sign, a poster or a beacon of NeonLook alive: a beacon blinks; on
-## psychosis 40+ a sign or a poster of the half chosen by its seed breaks into
-## a ripple of static now and then (rules §8г.19; task 57, was violet), more often at 70+; at the hero's
-## glitch (the drum's glitch, art bible §2: «во время сбоя у героя мониторы
-## комнаты на мгновение идут фиолетовой рябью») every sign and poster at once.
+## A sign, a poster or a beacon of NeonLook alive: a beacon blinks; on psychosis 40+ a sign or a
+## poster of the half chosen by its seed breaks into a ripple of static now and then (rules
+## §8г.19), more often at 70+; at the hero's glitch (art bible §2) every sign and poster at once.
 class_name NeonGlow
 extends Node3D
 
@@ -66,7 +64,7 @@ func glitches() -> bool:
 	return not blink and posmod(seed, 2) == 0
 
 
-## True while it shows a burst of the glitch (static, task 57).
+## True while it shows a burst of the glitch (static).
 func is_glitched() -> bool:
 	return _burst > 0.0
 

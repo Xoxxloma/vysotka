@@ -1,24 +1,6 @@
-## The look of one of the three in the basement (rules §8и, D-052; docs/story.md):
-## the teacher, the engineer, the doctor. The model of game/art/characters/<who>
-## on CharacterVisual (its height, the toon, the characters' layer), with no spot
-## under its feet and no outline: an ally wears no signal (§8к.6: every colour of
-## an outline is taken, its own is its warm clothes and its lamp, AllyFigure).
-##
-## At work it plays its work clips (Mixamo, MixamoClip): each ROUNDS_MIN to
-## ROUNDS_MAX rounds, the next one at random and never the same twice running,
-## CLIP_BLEND_SEC from one to the next (§8и.2). talk() drops the work for a talk
-## clip and turns to the hero: a seated one its spine, neck and head
-## (TurnToward), its hips where they sit; the engineer turns all of him
-## (AllyFigure turns the node over this one), only his head follows here.
-## work() goes back.
-##
-## Seated, its clips keep their hips' way (HIPS_ALL) and are fitted to one seat
-## (_seat_clips): Mixamo made each on a chair of its own - the hips 0.50 to 0.58 m
-## high and 0.3 m to and fro on the teacher's, the doctor's drinking walking up
-## to its chair first - so a clip that sits down is cut to its seated part, and
-## every clip's hips moved to one place on the average: over the anchor, at the
-## middle of the clips' heights, `lift` higher (the teacher's hands over his
-## desk). Its seat is fitted under that (seat_top()).
+## The look of one of the three in the basement (rules §8и, D-052): the model on CharacterVisual with
+## no spot and no outline - an ally wears no signal (§8к.6). At work it plays its work clips in a random
+## round (§8и.2); talk() turns it to the hero, work() goes back. Seated clips are fitted to one seat.
 class_name AllyLook
 extends CharacterVisual
 
@@ -48,11 +30,10 @@ const BODY_TURN_DEG := 45.0
 const ARM_CHAIN: Array[String] = ["Shoulder", "Arm", "ForeArm", "Hand"]
 const HEAD_TURN_DEG := 60.0
 const STANDING_HEAD_DEG := 35.0
-## The plan 26 A1 sheet (the lead after 41d713e): a clip whose hands end over
-## SEAM_M from where they begin - the engineer's picking_up and putting_down
-## 20 cm, the doctor's drinking 8 cm - jumped there at every loop and in every blend out of it
-## (the blend plays its end on past the loop). Its last SEAM_SEC go smoothly
-## (smoothstep) to its start pose, every bone (_close_seams).
+## A clip whose hands end over SEAM_M from where they begin (the engineer's
+## picking_up and putting_down 20 cm, the doctor's drinking 8 cm) jumps there at every
+## loop and in every blend out of it (the blend plays its end on past the loop). Its
+## last SEAM_SEC go smoothly (smoothstep) to its start pose, every bone (_close_seams).
 const SEAM_M := 0.05
 const SEAM_SEC := 0.8
 
@@ -89,7 +70,7 @@ const WARM_TOON: Dictionary[StringName, Variant] = {
 ## fitted clip)]. Its shoulder, arm, forearm and hand go smoothly from their
 ## turn at `from` to their turn at `to` (_still_arms; the teacher's impatient).
 @export var still_arms: Dictionary = {}
-## Rules §8и.2 (acad83f): the clips that may follow each (its file name ->
+## Rules §8и.2: the clips that may follow each (its file name ->
 ## theirs; work and talk clips) - the teacher's two groups, hands on the desk
 ## and in the lap, meet only by writing <-> look_side, a straight blend between
 ## the others taking a hand through the desk's edge; a talk begins from typing
@@ -159,7 +140,7 @@ func _take_model(scene: Node3D) -> void:
 		# Standing (the engineer): each clip turned to face his front on the
 		# average, as a seated one's - Mixamo turned some aside (wiping_sweat 47
 		# degrees, kneeling_inspect 25), so a talk's turn to the hero (his node)
-		# left his hips that much short of him, or past him (QA's trio15).
+		# would leave his hips that much short of him, or past him.
 		var hips := skeleton.find_bone(MixamoClip.HIPS)
 		if hips >= 0:
 			var frame := MixamoClip.frame_of(skeleton)
@@ -204,7 +185,7 @@ static func warm(root: Node3D) -> int:
 			if toon == null or toon.shader != ArtToon.TOON_SHADER:
 				continue
 			# Its own copy: a model's toon may be worn by another (the hero's in a
-			# scene of the story, task 19) - warmed in place it lost his ink for good.
+			# scene of the story) - warmed in place it would lose his ink for good.
 			toon = toon.duplicate() as ShaderMaterial
 			ArtToon.adopt(toon)
 			if whole:
@@ -221,8 +202,8 @@ static func warm(root: Node3D) -> int:
 	return count
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): Its clips (model's scene|clip's path|hips -> Animation) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## Its clips (model's scene|clip's path|hips -> Animation) made once a model a process:
+## retargeting them from the FBX on every spawn cost a frame.
 static var _kept_clips: Dictionary = {}
 
 
@@ -296,7 +277,7 @@ func _drive(delta: float) -> void:
 	# No body moves it: no walk or run of CharacterVisual's.
 	if not has_model():
 		return
-	# Rules §8х.2 (task 21): an action of a scene's (play_action, hold_pose: a
+	# Rules §8х.2: an action of a scene's (play_action, hold_pose: a
 	# fall, a held lean) - the round of its clips waits.
 	if not current_action().is_empty():
 		return
@@ -420,7 +401,12 @@ static func close_seam(clip: Animation, window: float) -> void:
 				clip.track_set_key_value(track, key, (value as Vector3).lerp(start as Vector3, weight))
 
 
-## Fits its seated clips (in `library`) to one seat; see the top of the file.
+## Fits its seated clips (in `library`) to one seat: Mixamo made each on a chair of
+## its own (the hips 0.50 to 0.58 m high and 0.3 m to and fro on the teacher's, the
+## doctor's drinking walking up to its chair first), so a clip that sits down is cut
+## to its seated part, and every clip's hips moved to one place on the average: over
+## the anchor, at the middle of the clips' heights, `lift` higher. Its seat is fitted
+## under that (seat_top()).
 func _seat_clips(library: AnimationLibrary) -> void:
 	var hips := skeleton.find_bone(MixamoClip.HIPS)
 	var thigh := skeleton.find_bone(MixamoClip.BONE_PREFIX + "LeftUpLeg")

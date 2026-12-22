@@ -1,39 +1,12 @@
-## Task 5, the author's choice for the corridors: the flats next door in a cut
-## instead of blind blocks. A block of the flats (a wall of the corridor's kind
-## 3 m thick or more, CorridorTemplate.WALL) is drawn as the flats in it seen
-## from above: their floors at the corridor's level, dark furniture of the kits
-## inside with spills of small things, one dim warm lamp a flat - the fight in
-## the corridor stays the brightest of the frame. The walls of the corridor (the
-## block's own) stand to the height of the room's walls; the walls inside are
-## cut low (INNER_HEIGHT), so the life in the flats shows over them (the lead).
-## The dark of the cut is on top of each. The block's body is as it was: nobody
-## goes in; the corridor's doors lead there only to the eye.
-##
-## The plan comes from the block's seed: the block split again and again into
-## flats of FLAT_MIN-FLAT_MAX m; a wall between two is whole with a doorway, or
-## only part of the way (the two make an L), or knocked down; the one or two
-## largest are communal kitchens (families' corners round a dinner table); a
-## wall across a big flat with a doorway; pieces of walls fallen; the floor's
-## covering; the furniture. All the walls of a block are one MultiMesh, their
-## cut another: two draws.
-##
-## Rules §8я (task 21, idea 15; D-072): a theme a flat - its furniture, its floor,
-## its lamp: on tier 1 a kitchen, a room, a bedroom, a communal flat (the one or
-## two largest), an abandoned one; on tier 2 the workshops' back rooms - a utility
-## room, a locker room, a store, a workers' rest room, an abandoned one. Only the
-## kits there are (THEME_KITS: each kit one theme's, so two themes share none); a
-## flat never takes its neighbour's theme while another is free, and never the
-## same kits (each has one thing the other has not); a stove at most once a flat
-## (STOVE_KITS), none on tier 2 (§8с.13).
-##
-## Task 31.9 (rules 8yal.9; the author on tier 2: «больше порядка, меньше
-## разрушений»; the lead: the store's corridors «без трещин и проломов яруса 1»):
-## `classic` (ClassicHall.on) - the bays kept: their walls the hall's clean plaster,
-## whole (no wall knocked down, no piece fallen out), no abandoned bay, no junk,
-## pile, shards or puddle among their kits (CLASSIC_SKIP: rather none).
+## The flats next door drawn in a cut instead of blind blocks (a corridor wall CorridorTemplate.WALL thick or more): dark kit
+## furniture, one dim warm lamp a flat, so the corridor's fight stays the frame's brightest; the block's body stays solid.
+## Rules §8я (D-072): a theme a flat; on tier 2 the workshops' back rooms (§8с.13). The plan comes from the block's seed.
 class_name FlatsLook
 extends RefCounted
 
+## A block splits into flats of FLAT_MIN-FLAT_MAX m. The corridor's walls stand to the room's height; the inner ones are cut
+## low (INNER_HEIGHT) so the life in the flats shows over them, the dark of the cut on top of each. All the walls of a block
+## are one MultiMesh, their cut another: two draws.
 const FLAT_MIN := 4.0
 const FLAT_MAX := 8.0
 const WALL := 0.25
@@ -78,8 +51,8 @@ const THEME_KITS: Dictionary[StringName, Array] = {
 	REST: [["kitchen_dinner", "basement_table"], ["basement_heater", "scattered_chairs"]],
 }
 const T2_ABANDONED: Array = [["scrap_pile", "scrap_bay", "junk_wrecks"], ["edge_debris", "shards"]]
-## Task 71 S11 (tier3.md §2: «кабинеты за стеклом»): on tier 3 the cut is the
-## offices - desks, cabinets, servers (Offices' kits), parquet, no kitchen.
+## tier3.md §2 «кабинеты за стеклом»: on tier 3 the cut is the offices - desks, cabinets, servers
+## (Offices' kits), parquet, no kitchen.
 const OFFICE := &"office"
 const OFFICE_KITS: Array = [["office_desk_triple", "office_servers", "office_cabinets"], ["office_cabinets", "office_bench"]]
 ## tier4.md §1.0: on tier 4 the cut is the palace's salons - its kits, its dark
@@ -98,7 +71,7 @@ const THEME_FLOORS: Dictionary[StringName, String] = {
 }
 ## An abandoned flat's lamp, dimmer.
 const ABANDONED_LAMP := 0.35
-## Rules §8с.13 (task 21, the critic's play-review): on tier 2 the cut is the
+## Rules §8с.13: on tier 2 the cut is the
 ## store's bays - the largest an aisle of racks; bare concrete, no stove nor kitchen.
 const STORE_LARGE := "store_aisle"
 const STORE_FLOOR := "concrete"
@@ -106,9 +79,10 @@ const STORE_FLOOR := "concrete"
 const META_THEME := &"flat_theme"
 const META_FLAT := &"flat_index"
 const META_KIT := &"flat_kit"
-## Task 31.9: kits a classic bay never takes while another fits (by a part of their name).
+## `classic` (ClassicHall.on, §8ял.9): the bays kept whole in the hall's clean plaster, no abandoned one; kits such a bay
+## never takes while another fits (by a part of their name).
 const CLASSIC_SKIP: Array[String] = ["junk", "pile", "shards", "debris", "scrap", "collapse", "water", "wrecks", "barricade", "fled"]
-## Task 31.9: the block being built is a classic one (build's `classic`; build is
+## The block being built is a classic one (build's `classic`; build is
 ## one call, start to end, so the flag lives as long as it).
 static var _classic: bool = false
 ## The one theme of every flat of the block being built (build's `one_theme`: tier 3's
@@ -151,7 +125,7 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 	for flat: Rect2 in by_area.slice(0, rng.randi_range(1, 2)):
 		if flat.get_area() >= COMMUNAL_AREA:
 			communal.append(flat)
-	# §8я.4: tier 2's aisle of racks once a block (two side by side were the same).
+	# §8я.4: tier 2's aisle of racks once a block.
 	if store and communal.size() > 1:
 		communal.resize(1)
 	if _one_theme != &"":

@@ -1,11 +1,6 @@
-## Rules §8ям.6 (task 31.11, «Капремонт»; 35.5, the author: «серая масса ... со
-## стенами»): the look of a fallen section - a hole in the floor down to the
-## storey below (capital_pit.gdshader: the slab's broken top and its cut, under it
-## the floor below lit by the hole, the ceiling's pipes, the fallen slab's
-## rubble - no shaft), rods of rebar sticking out over its torn edge. A
-## fallen neighbour opens their shared side (join): one hole. And the warned
-## section's cracks (cracks_texture: dark branching lines). No black hole, no
-## signal colour: the danger's red is its warning's telegraph alone.
+## Rules §8ям.6 («Капремонт»): the look of a fallen section - a hole down to the storey below
+## (capital_pit.gdshader), rebar over its torn edge, a fallen neighbour joined into one hole; and the warned
+## section's cracks. No black hole, no signal colour: the danger's red is its warning's telegraph alone.
 class_name CapitalPit
 extends RefCounted
 
@@ -14,7 +9,7 @@ const DEPTH := 3.2
 const REBAR_COLOR := Color(0.25, 0.2, 0.17)
 const REBARS := 9
 const CRACKS_PIXELS := 256
-## 33.11e: the cracks' looks drawn, each mirrored four ways (crack_material).
+## The cracks' looks drawn, each mirrored four ways (crack_material).
 const CRACK_LOOKS := 4
 ## The sides by open_sides' order: -x, +x, -z, +z (outward).
 const SIDES: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
@@ -91,7 +86,7 @@ static func make(rect: Rect2, broken: bool = true, floor: StandardMaterial3D = n
 	return root
 
 
-## Pits `a` of `a_rect` and `b` of `b_rect` side by side (35.5): their shared side
+## Pits `a` of `a_rect` and `b` of `b_rect` side by side: their shared side
 ## open on both - no edge, no rebar there, the floor below lit on; one hole.
 ## Nothing for pits apart.
 static func join(a: Node3D, a_rect: Rect2, b: Node3D, b_rect: Rect2) -> void:
@@ -136,12 +131,10 @@ static func grain() -> ImageTexture:
 	return _grain
 
 
-## 33.11e (the author's «дичайшие просадки» in «Капремонт», build task-34): a
-## section's cracks' material - one of CRACK_LOOKS looks each mirrored four ways
-## (`draw` picks it), made once a game and kept. A StandardMaterial3D's shader
-## goes with the last material of its kind and is compiled anew for the next:
-## 16-35 ms of a frame in a window at each line's cracks (freed with its fall).
-## A line's cracks darken together, one line cracked at a time: shared, reset.
+## A section's cracks' material - one of CRACK_LOOKS looks each mirrored four ways (`draw` picks it), made
+## once a game and kept: a StandardMaterial3D's shader goes with the last material of its kind and is
+## compiled anew for the next (16-35 ms of a frame at each line's cracks). A line's cracks darken together,
+## one line cracked at a time: shared, reset.
 static func crack_material(draw: int) -> StandardMaterial3D:
 	if _crack_materials.is_empty():
 		for k in CRACK_LOOKS:

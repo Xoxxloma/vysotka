@@ -1,11 +1,6 @@
-## Task 72 (design.md §8яэ.4): the Kadrovik's look - A PROTOTYPE till his model, after
-## the author's concept 1А (assets/characters/kadrovik/concept/concept_a_1.png): his
-## corner desk of grey stand-in boxes (a front leg and a side leg), the file on its
-## corner as thick as he is, «ПОСТОРОННИЙ» on it; the stamp's paw hanging from the
-## ceiling (a rod, an arm, the head over the desk; primitives); the hologram glass round desk and man - cold
-## white, see-through, no blue, no teal (the hero's), «ПРИЁМ ЗАКРЫТ» over it while
-## it stands; his line over his head. The man is the Nomenklatura man's model in
-## his seat (the scene's Look). Of rules nothing here: the Kadrovik says.
+## The Kadrovik's look (design.md §8яэ.4), a prototype of primitives till his model: the corner desk, the
+## file «ПОСТОРОННИЙ», the stamp's paw from the ceiling, the cold white hologram glass (no blue, no teal) with
+## «ПРИЁМ ЗАКРЫТ» over it while it stands. The man is the Nomenklatura man's model in his seat.
 extends RefCounted
 
 const GLASS_RADIUS := 2.05

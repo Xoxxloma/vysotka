@@ -1,24 +1,6 @@
-## Tier 2's «modernising» overlays (docs/levels/tier2.md §5, H1-H12): the
-## state's AI bolted onto the old iron. The same models go onto many props in
-## Godot; the props' own models are never redrawn.
-##
-## The lead's plan (slice B): only on tier 2 for now (its t2_* places, the
-## Brigade's hall, the checkpoint). On about `overlays/share` (60 %) of a
-## room's things from TABLE; the rest stay old iron, and that contrast is the
-## point. Each takes 1 to `overlays/most` (3) overlays, all chosen by the
-## room's seed.
-##
-## Each overlay goes "in its place": a ray onto the prop's own mesh from the
-## side its row names. FRONT is the face toward the hall (the kit's +Z; a big
-## module, H7). SIDES are ±X. TOP is for the sensor H9 and the relay H10, so
-## the game's camera reads them. Never the back against a wall. Each sits at its
-## row's share of the model's height (a moving thing on its fixed part only:
-## the press's base, the ladle's traverse), flat on the surface it hit and
-## sized as its kind.
-##
-## Each overlay is a child of the prop's model node: it breaks and hides with
-## it. No body. Its colours lifted as every prop's (PropLight). Its textures
-## went through tools/models/props/ochre_to_yellow.py.
+## Tier 2's «modernising» overlays (docs/levels/tier2.md §5, H1-H12): the state's AI bolted onto the old
+## iron, on about `overlays/share` of a room's things, placed by rays onto the prop's own mesh; each a child of
+## the prop's model node (breaks and hides with it), no body, colours lifted as every prop's (PropLight).
 class_name Overlays
 extends RefCounted
 
@@ -51,8 +33,7 @@ const KINDS: Dictionary[String, Array] = {
 	"cooling_block": [0.45, ON_WALL],
 	"junction_box": [0.34, ON_WALL],
 }
-## The lead after the first frames («the epoch seen from above»): all 1.3 times
-## (overlays/scale), the big module and the sensor 1.4 - these over the rest.
+## All `overlays/scale` times, the big module and the sensor 1.4 - these must read over the rest from above.
 const BIGGER: Dictionary[String, float] = {"ai_module_big": 1.4 / 1.3, "sensor_head": 1.4 / 1.3}
 ## Per prop, what may go on it - [overlay, where, its height's band (shares of
 ## the model's height, low and high)]. A prop's first row comes first; the rest
@@ -65,7 +46,7 @@ const TABLE: Dictionary[String, Array] = {
 	# Moving things: on their fixed base only.
 	"robot_arm": [["ai_module_small", SIDES, 0.05, 0.3], ["battery_pack", SIDES, 0.05, 0.3], ["cooling_block", SIDES, 0.05, 0.3]],
 	"manipulator_arm": [["ai_module_small", SIDES, 0.05, 0.3], ["battery_pack", SIDES, 0.05, 0.3], ["cooling_block", SIDES, 0.05, 0.3]],
-	# (Task 30.8: its arm moves - its meshes are its base's alone, these its height's.)
+	# Its arm moves - its meshes are its base's alone, these its height's.
 	"pouring_robot": [["battery_pack", SIDES, 0.3, 0.8], ["cooling_block", SIDES, 0.3, 0.8], ["ai_module_small", SIDES, 0.3, 0.8]],
 	"assembly_line": [["ai_module_small", SIDES, 0.3, 0.8], ["sensor_head", TOP, 0.0, 1.0], ["junction_box", SIDES, 0.2, 0.7]],
 	"conveyor_end": [["ai_module_small", SIDES, 0.3, 0.8], ["sensor_head", TOP, 0.0, 1.0], ["junction_box", SIDES, 0.2, 0.7]],
@@ -85,17 +66,15 @@ const TABLE: Dictionary[String, Array] = {
 	"punch_clock": [["pass_reader", FRONT, 0.4, 0.7]],
 	"soda_machine": [["pass_reader", FRONT, 0.4, 0.6]],
 }
-## Slice C (the lead): the pass reader H2 on every turnstile and on lockers'
-## doors - always, not by the share; the broken module H5 on the broken lathe
-## (when its model comes). [kind, side, low, high, how many along its width].
+## The pass reader H2 on every turnstile and on lockers' doors - always, not by the share; the broken module
+## H5 on the broken lathe. [kind, side, low, high, how many along its width].
 const ALWAYS: Dictionary[String, Array] = {
 	"turnstiles": [["pass_reader", FRONT, 0.72, 0.95, 1]],
 	"lockers": [["pass_reader", FRONT, 0.5, 0.62, 2]],
 	"lathe_broken": [["ai_module_broken", FRONT, 0.4, 0.8, 1]],
 }
-## Slice D: the worker's port H1 on the machine a meat proxy stands against:
-## its height's band there, the cable's end this far before its face, the ray
-## from this far out towards the machine.
+## The worker's port H1 on the machine a meat proxy stands against: its height's band there, the cable's end
+## this far before its face, the ray from this far out towards the machine.
 const PORT := "worker_port"
 const PORT_BAND := Vector2(0.45, 0.75)
 ## When that band misses (a robot's base under its arm, a low stand-in): this one.
@@ -104,9 +83,8 @@ const PORT_OFF := 0.1
 const PORT_FROM := 0.9
 const RISER_NAME := "PortRiser"
 const SOCKET_NAME := "PortSocket"
-## A port goes on these only - machines (the lead: «у станков»; "" a lathe's
-## grey stand-in, machine_stub, with no file; on its model since batch B the
-## broken lathe): not a bin of blanks or a rack a proxy may stand against too.
+## A port goes on machines only ("" a lathe's grey stand-in, machine_stub, with no file): not a bin of
+## blanks or a rack a proxy may stand against too.
 const PORT_HOSTS: Array[String] = ["cnc_lathe", "control_cabinet", "server_cabinet", "sewing_row", "fabric_arm", "assembly_line", "conveyor_end", "robot_arm", "manipulator_arm", "pouring_robot", "cupola", "electrical_panel", "engine_generator", "lathe_broken", ""]
 ## The press's frame (its posts at the plate's sides): its servo and module.
 const PRESS: Array = [["servo", SIDES, 0.15, 0.6], ["ai_module_big", SIDES, 0.15, 0.6]]
@@ -128,7 +106,7 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## True for the places that take overlays now (the lead: tier 2 first).
+## True for the places that take overlays now (tier 2).
 static func room_takes(layout: RoomLayout) -> bool:
 	var id := String(layout.id)
 	return id.begins_with(RoomTemplates.T2_PREFIX) or layout.id == AssemblyHall.ID or layout.id == Stairway.ID
@@ -161,9 +139,8 @@ static func dress_item(item: KitItem, rng: RandomNumberGenerator) -> int:
 	return _dress_model(item, _model_of(item), TABLE.get(item.prop, []), rng, int(tuned(&"overlays/most")))
 
 
-## Task 35.7: 1 to `most` overlays from `rows` (TABLE's) on a resident's thing
-## (its node holding its model's meshes), by `seed_value` - on any tier (the
-## author: the epoch on the neighbours' old things). Returns how many.
+## 1 to `most` overlays from `rows` (TABLE's) on a resident's thing (its node holding its model's meshes), by
+## `seed_value` - on any tier (the epoch on the neighbours' old things). Returns how many.
 static func dress_thing(thing: Node3D, rows: Array, seed_value: int, most: int) -> int:
 	if tuned(&"overlays/on") < 0.5 or thing == null:
 		return 0
@@ -172,9 +149,8 @@ static func dress_thing(thing: Node3D, rows: Array, seed_value: int, most: int) 
 	return _dress_model(thing, thing, rows, rng, most)
 
 
-## The lead after db655f6: the press on its model (MachinePress) - its servo
-## (H4) and big module (H7) on its frame, never its head: the frame is its
-## model node once the head and the ram have left it. Always one or two.
+## The press on its model (MachinePress) - its servo (H4) and big module (H7) on its frame, never its head:
+## the frame is its model node once the head and the ram have left it. Always one or two.
 static func dress_press(press: MachinePress, frame: Node3D) -> int:
 	if tuned(&"overlays/on") < 0.5:
 		return 0
@@ -201,7 +177,7 @@ static func _dress_model(space: Node3D, model: Node3D, rows: Array, rng: RandomN
 		order[j] = keep
 	order.push_front(first)
 	var count := rng.randi_range(1, clampi(most, 1, order.size()))
-	# Not on top of one already there (a port, slice D).
+	# Not on top of one already there (a port).
 	var spots: Array[Vector3] = []
 	for child in model.get_children():
 		if String(child.name).begins_with(NODE_PREFIX):
@@ -238,7 +214,7 @@ static func _attach(item: Node3D, model: Node3D, name: String, at: Vector3, norm
 	return holder
 
 
-## Slice C: ALWAYS's rows on `item` - each `count` along its width, evenly.
+## ALWAYS's rows on `item` - each `count` along its width, evenly.
 static func _dress_always(item: KitItem, rng: RandomNumberGenerator) -> int:
 	var model := _model_of(item)
 	if model == null:
@@ -263,11 +239,10 @@ static func _dress_always(item: KitItem, rng: RandomNumberGenerator) -> int:
 	return placed
 
 
-## Slice D (the lead): the worker's port H1 on the machine each meat proxy
-## stands against, and its cable's end ("to", MeatProxies' decor) moved onto
-## it - run between ObstacleLook (the machines' kits) and PlaceLook (which lays
-## the cables); a riser of the cable's own tube from the floor into the port.
-## Proxies at walls keep theirs. Returns how many ports.
+## The worker's port H1 on the machine each meat proxy stands against, and its cable's end ("to",
+## MeatProxies' decor) moved onto it - run between ObstacleLook (the machines' kits) and PlaceLook (which
+## lays the cables); a riser of the cable's own tube from the floor into the port. Proxies at walls keep
+## theirs. Returns how many ports.
 static func ports(layout: RoomLayout, look: Node3D) -> int:
 	if tuned(&"overlays/on") < 0.5 or not room_takes(layout):
 		return 0
@@ -321,8 +296,8 @@ static func ports(layout: RoomLayout, look: Node3D) -> int:
 			var foot := Vector2(socket.x, socket.z) + Vector2(face.x, face.z) * PORT_OFF
 			cable["to"] = foot
 			look.add_child(_riser(foot, socket, face, index))
-			# dev1's c9c1c80 (the lead: one light for the pair): the socket's amber
-			# ring at the port, as at the proxy's nape - its +Z the port's face.
+			# One light for the pair: the socket's amber ring at the port, as at the proxy's nape - its +Z the
+			# port's face.
 			look.add_child(_socket(socket, from_item.basis * (hit["normal"] as Vector3), index))
 			placed += 1
 			break
@@ -331,9 +306,8 @@ static func ports(layout: RoomLayout, look: Node3D) -> int:
 
 ## Of the kits' things under `holder` (an obstacle's), the one with a model
 ## nearest to `to` (the room's floor).
-## A machine with a model first: a grey box ("", a stand-in without its file)
-## only when there is none - never a kit's small part (a lathe's screen, a cap)
-## nearer the cable's end than its machine (dev3's catch after b7d8599).
+## A machine with a model first: a grey box ("", a stand-in without its file) only when there is none -
+## never a kit's small part (a lathe's screen, a cap) nearer the cable's end than its machine.
 static func _item_near(holder: Node, look: Node3D, to: Vector2) -> KitItem:
 	if holder == null:
 		return null
@@ -365,7 +339,7 @@ static func _riser(foot: Vector2, socket: Vector3, face: Vector3, index: int) ->
 	var riser := MeshInstance3D.new()
 	riser.name = "%s%d" % [RISER_NAME, index]
 	riser.mesh = MeatProxies.tube(points, MeatProxies.CABLE_RADIUS)
-	# dev1's 304ad7b: the cable's own material (its narrow highlight; no toon).
+	# The cable's own material (its narrow highlight; no toon).
 	riser.material_override = MeatProxies.cable_material()
 	riser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return riser
@@ -521,8 +495,8 @@ static func _meshes(model: Node3D, item: Node3D) -> Array:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null or String(mesh.name).ends_with("Xray") or String(mesh.get_parent().name).begins_with(NODE_PREFIX):
 			continue
-		# Task 30.8: a part that moves (the pouring robot's arm, FoundryMotion)
-		# takes none - an overlay or a port stays where it was put.
+		# A part that moves (the pouring robot's arm, FoundryMotion) takes none - an overlay or a port stays
+		# where it was put.
 		if mesh.is_in_group(FoundryMotion.MOVING):
 			continue
 		out.append([mesh, _relative(mesh, item)])

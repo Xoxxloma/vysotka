@@ -1,13 +1,6 @@
-## Task 28, §5: the fixer on its own model (assets/characters/fixer,
-## fixed_t28.glb: its pack with antennas and a dish on Spine2 whole, 8f05d28; its
-## red eyes and console a map of their own). Rules §8як.14 (the author's choice
-## of the three alike from above): amber lights on its antennas' tips (the tech's
-## amber, hue ~0.085 - below the allies' ochre, QA's colours) and a flat dish on a
-## mast over its pack (row 3) - primitives on Spine2, placed by its own vertices
-## at rest. Its clips borrowed onto its skeleton (MixamoClip): it runs on
-## sprint_standard (none of the three alike runs on it; its pace planted_pace
-## on this model), sets its zone at the engineer's working_device (its console),
-## a stun hurt_body held, death death_knee.
+## The fixer on its own model (assets/characters/fixer, fixed_t28.glb: its pack on Spine2 whole).
+## Rules §8як.14: amber lights on its antennas' tips and a flat dish on a mast over its pack -
+## primitives on Spine2, placed by its own vertices at rest. Mixamo clips on its skeleton.
 class_name FixerLook
 extends CharacterVisual
 
@@ -24,8 +17,8 @@ const HURT_CLIP := "hurt_body"
 const DEATH_CLIP := "death_knee"
 const HURT_BY := 0.6
 const STUN_SEC := 0.3
-## §8як.14: the antennas' lights (hue below the allies' ochre 0.10) and the dish.
-## (h 0.085, s 0.9, v 1.)
+## §8як.14: the antennas' lights (the tech's amber, hue 0.085 - below the allies' ochre 0.10)
+## and the dish.
 const TIP_COLOR := Color(1.0, 0.559, 0.1)
 const TIP_RADIUS := 0.05
 const DISH_RADIUS := 0.3
@@ -62,7 +55,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		# From its fall to lying in t2/death_sec.
 		fit_death(DEATH_CLIP)
 	_dress_pack()
 	_apply_movement(true)
@@ -176,7 +169,7 @@ func _dress_pack() -> void:
 	dish.position = mast_top
 	steel.add_child(dish)
 	ArtToon.apply(steel, ArtToon.mode)
-	# §8як.13: the enemy's red line round them too (its model was lined before).
+	# §8як.13: the enemy's red line round them too.
 	if host is Enemy:
 		for node in steel.find_children("*", "MeshInstance3D", true, false):
 			var part := node as MeshInstance3D

@@ -1,17 +1,6 @@
-## The look of tier 4's places (Palace.on; docs/levels/tier4.md §1.0 «Цвет и свет»),
-## their layout's part rooms/palace/palace_dress.gd:
-## - the walls the classic order's (ClassicHall), their face burgundy silk in the first
-##   window of §1.0 (silk: matte, no sheen, no glow, never a line), the dado dark
-##   graphite marble, the rail over it muted gilt (saturation under 0.53: the three's
-##   ochre untouched), the frieze white marble;
-## - the light (relight): a chandelier's spot (rooms/palace/chandelier_look.gd: cold
-##   white, the pattern of its pendants) in each centre lamp's place, the centre lamp's
-##   soft wide light its own (cold white, no bulb) - no other round pool on the floor
-##   (§1.0 «Свет комнаты»); sconces on the walls, their light on the silk, short of
-##   the floor; a room of its own hangs its own falling chandeliers - none added;
-## - its doors dark wood, no gilt (DoorLook.dress_palace);
-## - the auditorium's own: art/auditorium_look.gd.
-## No class_name: preload("res://art/palace_look.gd").
+## The look of tier 4's places (Palace.on; docs/levels/tier4.md §1.0): burgundy silk walls over a graphite dado,
+## a muted gilt rail (saturation under 0.53: the three's gold untouched); relight: a chandelier's cold spot in each
+## centre lamp's place, no other round pool (§1.0). Layout: rooms/palace/palace_dress.gd. No class_name: preload.
 extends RefCounted
 
 const CHANDELIER_LOOK := preload("res://rooms/palace/chandelier_look.gd")

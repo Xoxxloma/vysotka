@@ -1,13 +1,6 @@
-## Task 68.6 (the author: «у громил с первого яруса удар вокруг — нужна другая
-## анимация … сейчас анимация вообще непонятная»; of three variants he chose «об
-## пол»): the tier 1 brute's circle as a clip on the game's clock - «Standing 2H
-## Magic Area Attack 01» (Mixamo, the brute's anims/mixamo/circle_slam.fbx) put on
-## its skeleton (MixamoClip.retarget, HIPS_ALL): both arms up and the body twisted
-## back through the windup, both fists and the piston into the floor at the blow
-## (the look throws dust round to the circle's edge), held, then up again.
-## The clip: its windup 0 .. BLOW (the look plays it over `brute/telegraph`), the
-## blow at BLOW, the pause after BLOW .. END (over `brute/recovery`). No class_name:
-## preload("res://art/brute_circle_clip.gd").
+## The tier 1 brute's circle as a clip on the game's clock: «Standing 2H Magic Area Attack 01» on its
+## skeleton (MixamoClip.retarget, HIPS_ALL), the windup 0 .. BLOW (over `brute/telegraph`), the fists
+## into the floor at BLOW, the pause BLOW .. END (`brute/recovery`). No class_name: preload.
 extends RefCounted
 
 const SOURCE := "res://art/characters/brute/anims/mixamo/circle_slam.fbx"

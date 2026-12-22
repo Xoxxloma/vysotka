@@ -1,15 +1,6 @@
-## Task 105.2: Рояль (tier 4; 84.1: the accompanist grown into his piano - the man a
-## character on Meshy's rig, the piano on legs a prop, as the Nomenklatura's chair; the
-## lid's bite at all before it; armoured in front) on two models: the pianist
-## (assets/characters/piano/fixed.glb) sits in the socket of his piano
-## (assets/characters/piano/piano_prop.glb; its four legs cut apart in Blender,
-## art/characters/pianist/piano.glb: Body, LegFL, LegFR, LegBL, LegBR, each leg's
-## origin at its top). He plays all the time (Mixamo's «Playing A Run On A Piano»,
-## seated): it is his idle, his move and his attack; his hurts and his death move his
-## upper body only. The piano's legs step as he goes - a trot, the diagonal pairs
-## together, as far as his speed asks.
-##
-## The piano rides his model (its corpse takes it along): before him, its keys to him.
+## Рояль (tier 4): the accompanist grown into his piano, on two models - the pianist seated in the socket of
+## his piano on legs (art/characters/pianist/piano.glb, its legs cut apart). He plays all the time (his idle, move
+## and attack); the legs trot as he goes. The piano rides his model, before him, its keys to him.
 extends Tier4Look
 
 const PLAY := "piano_play"

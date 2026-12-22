@@ -1,17 +1,6 @@
-## Task 105.2: the look of tier 4's enemies («Дворец»: Кордебалет, Балерина, Скрипач,
-## Трубач, Рояль, певица «Колокола») on their Meshy models (assets/characters/<name>,
-## Meshy's rig with Mixamo names through fix_meshy_rig.py; the game's copy in
-## art/characters/<name>/fixed.glb). No behaviour here - the enemy's script (another
-## slice) calls the look's attack as on tier 3's (windup, strike, attack, stop_attack);
-## a stun, a hold, a throw, a hit's flash and the death come from Enemy and
-## CharacterVisual (the toon, the red line round the silhouette, the spot).
-##
-## Its clips are Mixamo's from the author's account (X Bot, no skin, 30 fps), in
-## art/characters/<name>/anims/mixamo/: its run, its attack, an idle of its own when it
-## has one (ANIMS); the rest the hero's as on tier 3 (a hurt, thrown, held, a death).
-## Unlike tier 3's its arms swing in the run and the idle (it holds nothing of its own
-## model's); a thing of Godot's in a hand (the violinist's) rides its bone.
-## No class_name below this one: each enemy's look is a file (preload or a scene's script).
+## The look of tier 4's enemies («Дворец») on their Meshy models: own Mixamo clips (run, attack,
+## idle: ANIMS), the rest the hero's as on tier 3; arms swing (nothing held of the model's own); a
+## Godot thing in a hand rides its bone. No behaviour here; each enemy's look is a file below this.
 class_name Tier4Look
 extends Tier3Look
 

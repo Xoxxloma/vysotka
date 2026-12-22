@@ -1,17 +1,6 @@
-## Task 27, §9: the card index's pictures. A card met shows the concept its model
-## was generated from (CONCEPTS, made by tools/art/enemy_cards.py; the author, 11
-## Dec: the concepts read better than the models); a card not met, or one with no
-## concept (the house's core), the enemy rendered from its own scene - a darkened
-## concept on the dark plate is a dark box, the render's clear ground keeps a
-## silhouette. The render from res://enemies/<role>.tscn, or SCENES, so a new
-## enemy with a card gets its picture by itself: in a SubViewport of its own
-## world, three quarters from above (YAW_DEG round, PITCH_DEG high), one light, a
-## clear background (the card lays it on its dark plate), standing in its rest -
-## its look's idle clip at POSE_SEC - as the game draws it (its toon, its red
-## where an enemy wears red).
-## Made the first time a card shows it, kept for the run of the game; none
-## headless (nothing is drawn). The body never lives: its processing off, out of
-## every group, marked a warm-up's build (EnemyWarmup.WARMUP_META: no health bar).
+## The card index's pictures: a met card shows its model's concept (CONCEPTS, tools/art/enemy_cards.py; the
+## concepts read better than the models), else the enemy rendered from its scene in its own SubViewport, three
+## quarters from above, made once a game; none headless. The body never lives (warm-up meta, no processing).
 class_name EnemyPortraits
 extends RefCounted
 
@@ -27,11 +16,11 @@ const SCENES: Dictionary[StringName, String] = {
 }
 const ENEMIES_DIR := "res://enemies/%s.tscn"
 const CONCEPTS := "res://art/enemy_cards/%s.png"
-## Drawn at another's scale (its camera as far as that one's ended), centred by its
-## own pixels: the elite at the brute's, bigger by its own size (the lead).
+## Drawn at another's scale (its camera as far as that one's ended), centred by its own pixels: the elite at
+## the brute's, bigger by its own size.
 const SCALE_OF: Dictionary[StringName, StringName] = {&"elite": &"brute"}
-## Their card's plate rimmed the danger's red (Palette.DANGER: the elite is more
-## red - gold is ours (the allies', art bible §2, from 4 December), the elite more red).
+## Their card's plate rimmed the danger's red (Palette.DANGER): gold is the allies' (art bible §2), the elite
+## is more red.
 const RED_RIM: Array[StringName] = [&"elite"]
 ## Not turned round to the camera: the core faces the room from its wall already.
 const FACING_CAMERA: Array[StringName] = [&"house_core"]

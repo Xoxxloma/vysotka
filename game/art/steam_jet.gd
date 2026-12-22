@@ -1,10 +1,6 @@
-## The jet of a steam pipe, as steam (the critic's review of the run 1: a red
-## strip with white balls read as an interface): two translucent layers of
-## steam along the floor, their noise running away from the pipe, thin at the
-## nozzle and widening, fading at the sides and at the far end. Steam is no
-## signal (art bible §2): its white-grey is the world's; the danger is told by
-## the red edge of the zone on the floor (EnvTarget's JetMark).
-## Local frame as the pipe's: +Z into the room, the jet from `start` to `length`.
+## The jet of a steam pipe, as steam (a red strip with white balls read as an interface): two translucent
+## layers flowing away from the pipe along the floor. Steam is no signal (art bible §2); the danger is the
+## red edge of the zone on the floor (EnvTarget's JetMark). Local frame as the pipe's: +Z into the room.
 class_name SteamJet
 extends Node3D
 

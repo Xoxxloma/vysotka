@@ -1,10 +1,6 @@
-## Rules §8к.4 (task 16): a screen of the plan on the teacher's desk - the wall
-## monitor (wall_monitor) standing on it, its glass showing the plan the game
-## draws: the frame of the house (its stepped tiers, its spire, its floors) and
-## the routes up it, amber on black, no word. Seed 1 the house from the front with
-## a route climbing it; seed 2 a floor's plan, its rooms and a route through
-## them; others one of the two. Its foot at its node, its face to +Z. PlaceLook
-## puts it from the decor "plan_screen" (Basement.PLAN_SCREENS).
+## Rules §8к.4: a plan screen on the teacher's desk - the wall monitor with the game-drawn plan,
+## amber on black, no word: seed 1 the house from the front with a route up, seed 2 a floor's plan,
+## others one of the two. Foot at its node, face to +Z; PlaceLook puts it (Basement.PLAN_SCREENS).
 class_name PlanScreen
 extends Node3D
 

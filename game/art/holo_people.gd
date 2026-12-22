@@ -1,14 +1,6 @@
-## Task 105.2 (docs/levels/tier4.md §1.0 «Люди и голограммы», «Цвет и свет»): tier 4's
-## holograms of people - the hall's spectators (HoloAudience), the banquet's toastmaster
-## (art/holo_toastmaster.gd) - drawn alike: a cold neutral white (no blue: saturation
-## 0.03, blue over green 0.01), dim and half clear, broad slow bands running up them.
-## No grain and no white contour - a static's contour and grain are the glitch's and the
-## psychosis' alone (task 57), and a rim lit white would be that contour. A hologram's
-## fault is a blink and pieces dropped out (dark rectangles, `dropout`), never static.
-##
-## The models (assets/characters/holo_people/<name>/fixed.glb, their game copies in
-## art/characters/holo_people/) on the author's Mixamo clips (anims/mixamo). baked()
-## turns a model at a clip's second into a still mesh - MultiMesh draws no skeleton.
+## Tier 4's holograms of people (docs/levels/tier4.md §1.0), the hall's spectators and the toastmaster, drawn
+## alike: a dim cold neutral white with slow bands, no grain and no white contour (those are the glitch's); a fault
+## is a blink and dropped pieces. baked() turns a posed model into still meshes: MultiMesh draws no skeleton.
 class_name HoloPeople
 extends RefCounted
 
@@ -53,7 +45,7 @@ const THIN_GROW := 1.25
 const THIN_CELL_MOST := 0.2
 
 
-## The shared material (made once, kept: no shader compiled in a fight, §7).
+## The shared material (made once, kept: no shader compiled in a fight, engineering §11).
 static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
@@ -182,7 +174,7 @@ static func _pose(model: Node3D, skeleton: Skeleton3D, clip: Animation, second: 
 ## most `most` triangles by vertex clustering - one grid of cells laid on the first
 ## pose, each cell's vertices one (their middle in each pose), the triangles folded
 ## away dropped: the same topology in every pose, so a hall's poses swap cleanly.
-## Kept per poses and `most`. The critic's plan §7: the hall's spectators a thinned copy.
+## Kept per poses and `most`. The hall's spectators draw a thinned copy.
 static func thinned(poses: Array[ArrayMesh], most: int) -> Array[ArrayMesh]:
 	if poses.is_empty():
 		return poses

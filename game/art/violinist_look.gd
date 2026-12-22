@@ -1,11 +1,6 @@
-## Task 105.2: Скрипач (tier 4; 84.1; tier4.md: arcs through the hall) on his model
-## (assets/characters/violinist, the third try: two empty hands, the right one a
-## machine's). The author: «перерабатывай скрипача как ты сказал» - his violin and
-## his bow are Godot's things in his hands: the violin under his chin, held by the
-## left hand along its forearm; the bow a blade with a red string in the machine hand,
-## along its forearm (his weapon: the red of his iron). He stands playing (Mixamo's
-## «Playing A Short Piece On The Violin»), runs on the warden's run and cuts with
-## «Outward Slashing With A Sword», its blow where the hands are furthest ahead.
+## Скрипач (tier 4; tier4.md: arcs through the hall) on his model, both hands empty: his violin under his chin
+## and his bow - a blade with a red string, his weapon - are Godot's things in his hands. He stands playing, runs
+## on the warden's run and cuts with «Outward Slashing With A Sword», its blow where the hands are furthest ahead.
 extends Tier4Look
 
 const PLAY := "violin_play"

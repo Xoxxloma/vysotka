@@ -1,27 +1,6 @@
-## Task 81.2 (the author, 19 Dec 2026: «у нас сейчас оглушение визуально (по крайней мере
-## я не видел) никак не показывается»): a stunned enemy's mark over its head, shown while
-## Enemy.is_stunned() says so and gone the frame it ends (a held, a dead or a spawning
-## enemy none). Every enemy's - a boss's, the Brigade's five, the Chief's alike: it asks
-## is_stunned() alone, so whoever can be stunned shows it and whoever cannot never does.
-##
-## Its look (`fx/stun_mark`): 3 «круг из звёздочек» (LOOK_CIRCLE) - the author's pick of
-## 19 Dec («круг из звездочек попробовать»), the default: CIRCLE_STARS four-pointed stars
-## even round a circle of the ring's radius, the circle turning, the stars turned to the
-## camera, twinkling out of step; the circle hung low enough by its body's height that on
-## the screen it never touches its health bar (the brute's too). Kept at the knob till the
-## author's last word: 0 none, 1 «искры» (LOOK_SPARKS) - SPARKS bigger stars circling the
-## head; 2 «кольцо» (LOOK_RING) - a dashed ring over the head, turning and wobbling.
-##
-## The world's amber (NeonLook.AMBER, hue 0.08: not the danger's red, not the hero's teal,
-## not static, below the three's gold), a dark rim round every piece, so it reads on light
-## tiles as the white aim does. Under the hero's labels (theirs 0), over the health bar
-## (EnemyHealthBar.PRIORITY). Its two materials are of the health bars' kind (unshaded,
-## alpha, no depth test, both sides): that shader is drawn in every fight already, so a
-## first stun compiles nothing (engineering §7); they and the meshes are static, shared.
-##
-## Put on every enemy by EnemyBars beside its bar (a warm-up's build none). A child of
-## its enemy, top_level: it follows the enemy's place, its pieces turned to the camera.
-## No class_name: preload("res://art/stun_mark.gd").
+## A stunned enemy's mark over its head while Enemy.is_stunned() says so (any enemy, bosses too): amber stars
+## (NeonLook.AMBER: not red, teal or static) with a dark rim, `fx/stun_mark` picks the look; materials of the
+## health bars' kind, so a first stun compiles nothing (engineering §11). No class_name: preload it.
 extends Node3D
 
 const SELF := preload("res://art/stun_mark.gd")
@@ -31,7 +10,7 @@ const LOOK_SPARKS := 1
 const LOOK_RING := 2
 const LOOK_CIRCLE := 3
 const TUNING: Dictionary[StringName, float] = {
-	## 0 none, 1 sparks, 2 ring, 3 a circle of stars (task 81.2: the author's pick).
+	## 0 none, 1 sparks, 2 ring, 3 a circle of stars.
 	&"fx/stun_mark": 3.0,
 }
 const AMBER := NeonLook.AMBER
@@ -69,8 +48,7 @@ const RING_TURN := 1.1
 const WOBBLE := 0.28
 const WOBBLE_TURN := 0.7
 
-## Circle: this many stars, a turn in CIRCLE_TURN s; a star's radii and rim (m; task 81.2,
-## the author: «звезды уменьшить над головой» - 0.17 -> 0.1). Its
+## Circle: this many stars, a turn in CIRCLE_TURN s; a star's radii and rim (m; small over the head). Its
 ## stars' top on the screen stays CIRCLE_GAP (m) under its health bar's line.
 const CIRCLE_STARS := 6
 const CIRCLE_TURN := 1.6

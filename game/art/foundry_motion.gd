@@ -1,21 +1,6 @@
-## Task 30.8 (the author after playing task-28: «в сталеплавильном было бы
-## прикольно добавить динамики: ведро посередине время от времени опускалось,
-## и роборуки в центре тоже что-то делали»): the foundry's machines move - a
-## look only: no body, no harm, no hazard (the lead: none without the author's
-## word). Each a child Node of what it moves, its time its own (pauses with the
-## game).
-##
-## The ladle over the pit (PlaceLook._ladle, on its model): from time to time
-## it goes down into the pit, scoops, and comes up - the ladle, its melt and the
-## chains' links lowered as one, the chains paid out of the hoist (links hidden
-## while inside it).
-##
-## The pouring robots (art/props/pouring_robot: tools/models/props/pour_robot.py
-## cut it into Base, Turret, LowerArm, UpperArm, Cup): each turns on its
-## turntable - one way, the next time the other (ROBOT_TURN either way keeps its
-## cup over the pit, a mirrored room too) - reaches out, tips its cup (pours),
-## and turns home. The moving parts' meshes are in the group MOVING: overlays
-## and the workers' ports go on the still base only (Overlays._meshes).
+## The foundry's machines move, a look only (no body, no harm, no hazard): the ladle over the pit goes down,
+## scoops and comes up; the pouring robots turn, reach out, pour and turn home. Each a child Node of what it
+## moves, its time its own; the moving meshes are in MOVING, so overlays and ports go on the still base only.
 class_name FoundryMotion
 extends Node
 
@@ -168,7 +153,7 @@ static func _ease(t: float) -> float:
 
 
 func _process(delta: float) -> void:
-	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step
 	clock += delta
 	if kind == Kind.LADLE:
 		_place_ladle(ladle_drop(clock))

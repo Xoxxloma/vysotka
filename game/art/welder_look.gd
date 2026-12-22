@@ -1,16 +1,6 @@
-## Task 28, §5: the welder on its own model (assets/characters/welder,
-## fixed_t28.glb by game-developer-3: the welding mask with its red slit, the
-## torch in its right hand on a hose, TorchTip at its nozzle; its tanks hung on
-## Spine2 whole and painted light steel with red caps, rules §8як.14 - the
-## author's choice of the three alike from above). Its clips borrowed onto its
-## skeleton (MixamoClip): it runs on the creep's run_fast (dev1's frames: x0.93
-## at 4.5 m/s); its red line and its beam hold rifle_aiming_idle (the torch held
-## out); a blow that breaks them (it stands welder/recover) and a stun are the
-## hero's hurt_small, death death_flyback.
-## Its torch burns a cold white-blue (§8як.14: the welding arc's own exception;
-## hue ~0.6, saturation <= 0.34, far from the hero's teal): a small flame at the
-## nozzle and its light on the floor, brighter while it welds. The beam starts at
-## the nozzle on the screen (Welder: its harm is the game's line, as before).
+## The welder on its own model (assets/characters/welder; tanks light steel with red caps, §8як.14), Mixamo
+## clips on its skeleton (MixamoClip). Its torch burns a cold white-blue (§8як.14: the welding arc's own
+## exception, far from the hero's teal), brighter while it welds; the beam starts at the nozzle on screen.
 class_name WelderLook
 extends CharacterVisual
 
@@ -19,8 +9,7 @@ enum Mode { MOVE, AIM, STAND, STUN }
 const LIBRARY := &"welder"
 const RUN_PATH := "res://art/characters/creep_blades/anims/mixamo/run_fast.fbx"
 const RUN_CLIP := "run_fast"
-## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
-## frames' 4.8 m/s; x0.93 at 4.5.)
+## (Its run's own pace: MixamoClip.planted_pace on this model.)
 const AIM_PATH := "res://art/characters/welder/anims/mixamo/rifle_aiming_idle.fbx"
 const AIM_CLIP := "rifle_aiming_idle"
 const HERO_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
@@ -34,12 +23,9 @@ const HURT_BY := 0.6
 ## The torch: its node in the model, its flame and light.
 const TORCH_TIP := "TorchTip"
 const FLAME_COLOR := Color(0.78, 0.88, 1.0)
-## (The lead after f7f2589: the author chose row 4 for its pool on the floor,
-## seen even from behind - not weaker than there.) welder/torch_light (F1) its
-## brightness's multiplier.
-## (The lead after b28962f's frames: a cold light on a cold floor shows little -
-## moderately more, the flame bigger to read as a spark; no pool decal under it:
-## a light spot under a figure is the hero's teal one's place.)
+## welder/torch_light (F1) its brightness's multiplier: its pool on the floor seen even from behind; a cold
+## light on a cold floor shows little, so the flame is bigger to read as a spark; no pool decal under it: a
+## light spot under a figure is the hero's teal one's place.
 const FLAME_RADIUS := 0.07
 const LIGHT_IDLE := 2.7
 const LIGHT_BEAM := 5.0
@@ -47,7 +33,7 @@ const LIGHT_RANGE := 2.6
 const LIGHT_KEY := &"welder/torch_light"
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 var torch: Node3D
@@ -75,7 +61,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
-		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
+		# From its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	_light_torch()
 	_apply_movement(true)
@@ -114,8 +100,7 @@ func _pace_of(clip_name: String) -> float:
 	return float(_made[key])
 
 
-## The flame at the nozzle and its light (on the floor and the things, not the
-## figures: a plain lamp's cull, R-76).
+## The flame at the nozzle and its light (on the floor and the things, not the figures: a plain lamp's cull).
 func _light_torch() -> void:
 	torch = model.find_child(TORCH_TIP, true, false) as Node3D
 	if torch == null:

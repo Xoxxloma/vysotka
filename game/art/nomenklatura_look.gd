@@ -1,14 +1,6 @@
-## Task 71: the nomenklatura (tier 3's heavy; design.md §8ям, п. 6: a big boss in
-## a walking chair - he spins up and rams, bouncing off the walls like a pinball)
-## on his own model (assets/characters/nomenklatura: the chair on a turntable over
-## four track pods, mixamorig_Root -> Turntable -> Hips; the man seated, no
-## Spine1/Spine2, no shoulders). No Mixamo run fits a chair: his move is a roll
-## made here (ROLL_*: the pods rock in pairs, the chair bobs and sways a little),
-## played at speed 1 at ROLL_PACE (nomen/speed 3.5). His attack is the model's
-## Nomenklatura_Spin: the spin-up 0-1 s (windup), the turn and the brake to 2.5 s
-## (strike); the ram between them is ram(): the chair turning round and round
-## (SPIN_*) with his roar, until stop_attack(). His hurts and death move only the
-## man's upper body in his seat. He talks and shouts (Nomenklatura_Talk, _Shout).
+## The nomenklatura's look (tier 3's heavy, design.md §8ям, п. 6) on his own model, a man in a walking chair:
+## his move a roll made here (ROLL_*: no Mixamo run fits a chair), his attack the model's Nomenklatura_Spin with
+## ram() turning the chair round and round between its windup and its brake; hurts move his upper body only.
 class_name NomenklaturaLook
 extends Tier3Look
 
@@ -59,7 +51,7 @@ func ram() -> void:
 	mode = Mode.ATTACK
 
 
-## While its host charges (Nomenklatura.is_charging(), game-developer B's S5) the
+## While its host charges (Nomenklatura.is_charging()) the
 ## chair turns round and round; its charge over, the brake.
 func _drive(delta: float) -> void:
 	var brute := host as Brute

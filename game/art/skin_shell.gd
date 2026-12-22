@@ -1,8 +1,6 @@
-## A model's meshes drawn once more in a material of their own: a phantom's
-## static (§8в.12), the steel sheen of the brute's armour (§8г.8). Each copy
-## stands beside its mesh, skinned to the same skeleton, so it moves with the
-## model and needs nothing of CharacterVisual (its overlay is the hit's flash).
-## The copies are marked: a second pass, and the copies of another kind, skip them.
+## A model's meshes drawn once more in a material of their own (a phantom's static §8в.12, the brute's armour
+## sheen §8г.8): each copy skinned to the same skeleton beside its mesh, so it moves with the model and needs
+## nothing of CharacterVisual. The copies are marked: a second pass and the copies of another kind skip them.
 class_name SkinShell
 extends RefCounted
 
@@ -12,7 +10,7 @@ const META := &"skin_shell"
 
 ## Copies of `model`'s meshes in `material`, each marked `meta` too and named
 ## by `suffix`; the copies already there are skipped, and the see-through ones
-## (SeeThrough.is_copy, task 30.2: a shell over one drew the model twice).
+## (SeeThrough.is_copy: a shell over one would draw the model twice).
 static func over(model: Node, material: Material, meta: StringName, suffix: String) -> Array[MeshInstance3D]:
 	var shells: Array[MeshInstance3D] = []
 	if model == null:

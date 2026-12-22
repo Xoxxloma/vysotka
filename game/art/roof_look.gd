@@ -1,10 +1,6 @@
-## Rules §8ф.1-2 (task 21, idea 6): the roof's look - night, wind, the city of
-## high-rises to the horizon, searchlights; the parapet with its gaps in place
-## of the room's walls (low, so the city shows over it), the house's facade
-## going down under the edge, the spire rising north of the core. Primitives
-## and the house's own window pictures only (no new models). No red, teal or
-## violet: the signals are the enemies', the hero's, the glitch's.
-## RoomLook.dress gives the roof to it (RoofRoom.ID).
+## Rules §8ф.1-2: the roof's look - night, wind, the city to the horizon, searchlights, the parapet
+## in place of the walls, the facade going down, the spire north of the core. Primitives and the
+## house's window pictures only; no signal colours. RoomLook.dress gives the roof to it (RoofRoom.ID).
 class_name RoofLook
 extends RefCounted
 
@@ -29,7 +25,7 @@ const SPIRE_NEEDLE := Vector2(21.0, 38.0)
 const TOWERS := 56
 const TOWER_NEAR := 24.0
 const TOWER_FAR := 125.0
-## The bands by distance the lights go out by (slice C: from the spire out).
+## The bands by distance the lights go out by (from the spire out).
 const BANDS := 6
 const BAND_STEP := 20.0
 ## The windows' picture: 8 cells of 8 px a side, one cell a window 2 m wide.
@@ -343,7 +339,7 @@ static func go_dark(arena: Node, seconds: float) -> Node:
 	dark.line = text.substr(0, (first if first > 0 else text.length()) + ORDER_CUT)
 	for slit in root.find_children("SpireSlit*", "MeshInstance3D", false, false):
 		(slit as MeshInstance3D).visible = false
-	# The source dies first (the lead): the core's own amber lamps and screens out.
+	# The source dies first: the core's own amber lamps and screens out.
 	var core := arena.find_child(CORE_KIT, true, false)
 	if core != null:
 		for light in core.find_children("*", "Light3D", true, false):
@@ -451,8 +447,8 @@ class Darken extends Node:
 		if signs != _typed and _age < seconds:
 			_typed = signs
 			board.show_still(line.substr(0, signs) if signs > 0 else " ")
-			# §8ф.9 (the critic): its letters are small on the board - the same
-			# broken line a caption over the room for the fall's seconds.
+			# §8ф.9: its letters are small on the board - the same broken line a caption over the
+			# room for the fall's seconds.
 			if signs > 0:
 				Events.caption_requested_for.emit(line.substr(0, signs), Events.CAPTION_INFO, maxf(seconds - _age, 0.0) + CAPTION_TAIL)
 		elif _age >= seconds and board.visible:

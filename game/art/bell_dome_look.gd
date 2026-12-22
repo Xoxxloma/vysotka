@@ -1,24 +1,13 @@
-## Task 105.9 (task 103: the critic's 103б §5): «Колокол»'s dome seen, in the healer's language
-## (AuraLook), no new colour:
-## - the dome: a thin red contour, never filled (filled is a blow), its radius after the breath;
-##   thicker and brighter squeezed (WIDTH, ALPHA);
-## - its strength: the healer's red pluses inside (aura_pluses.gd), their pattern made for the
-##   dome's peak and drawn at its radius now - squeezed, as many on a quarter of the floor: denser;
-##   cut to the room's floor again as it moves STEP_M or its radius changes RADIUS_STEP;
-## - «форте»: the band inside the edge at the peak, its outline and its fill growing in from
-##   the edge over the warning; «пиано»: the small circle at the knot's feet as the brute's
-##   circle (Telegraph.show_circle);
-## - the last singer's death: the dome torn (AuraLook.burst).
-## Not here yet (game-developer-3): the rim on those it heals (BellTrio.in_dome - CharacterVisual
-## reads Enemy.in_aura alone), the singers' throats glowing in time with the breath.
+## «Колокол»'s dome seen in the healer's language (AuraLook), no new colour: a thin red contour (never filled),
+## the healer's red pluses of its strength inside, the warnings of «форте» and «пиано», torn at the last singer's death.
 ## A node in the singers' room; BellTrio places it every physics frame.
 extends Node3D
 
 const NAME := "BellDome"
-## The contour's width (m) and alpha at its peak and squeezed (103б §5: thicker and brighter).
+## The contour's width (m) and alpha at its peak and squeezed (thicker and brighter).
 const WIDTH := Vector2(AuraLook.RING_WIDTH, AuraLook.RING_WIDTH * 2.0)
 const ALPHA := Vector2(0.45, 0.95)
-## The pluses cut again once the radius has changed this much (m; the plan's risk 105.9).
+## The pluses cut again once the radius has changed this much (m).
 const RADIUS_STEP := 0.25
 ## Blows (BellTrio's).
 const FORTE := 1

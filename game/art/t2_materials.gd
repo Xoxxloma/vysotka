@@ -1,14 +1,6 @@
-## Task 27, §4 (docs/levels/tier2.md «Итог»; the art bible §1а «Ярус 2 — Цеха»:
-## everyday : future 60 : 40, the future «казённое» - the factory's grey,
-## stencilled numbers, yellow-black stripes on what moves, the screens' dim
-## amber; red only the enemies and the danger): tier 2's materials made by code,
-## no new art. The factory's concrete floor - worn pale along the ways, oil
-## stains darker and glossier than the rest, the lathes' shavings bright in it;
-## the factory's grey-green oil paint chipped to its primer and rust; the
-## yellow-black stripe, muted (the workshops' markings, never the elite's
-## glowing gold); the stencilled numbers in paint, flat; a screen's amber in a
-## map of its own (the paint dark, the light apart). Mapped by the world as the
-## tiles (RoomLook), so every block meets the next; made once.
+## Tier 2's materials made by code, no new art (art bible §1а «Ярус 2 — Цеха»): the worn concrete
+## floor with oil and shavings, the chipped grey-green paint, the muted yellow-black stripe, flat
+## stencils, a screen's amber. Mapped by the world as the tiles (RoomLook); made once.
 class_name T2Materials
 extends RefCounted
 
@@ -17,12 +9,8 @@ const SEED := 2091
 const FLOOR_TILE := 12.0
 const FLOOR_PIXELS := 256
 const POUR := 4.0
-## (The lead after slice 3: the references' wet concrete - its gloss says the
-## wet, not its tone: R-76 with a margin - lighter than the hero's torso by a
-## tenth at least (QA's floor13: 0.320 against 0.317 at 0.40). The critic: no
-## camouflage - the oil is no stain of the texture, only a machine's (Workshops.oil).)
-## (QA's floor13 after e843ebd's lamps ×1.15: the lathe hall's middle 0.338
-## against the torso 0.314, the foundry's 0.454 / 0.431 - +7 %; lifted again.)
+## Its wet look is in the gloss, not the tone: lighter than the hero's torso by a tenth at
+## least so he reads on it. The oil is no stain of the texture, only a machine's (Workshops.oil).
 const COLOR_CONCRETE := Color(0.5, 0.5, 0.5)
 const COLOR_WORN := Color(0.56, 0.56, 0.56)
 const COLOR_JOINT := Color(0.36, 0.36, 0.36)
@@ -40,7 +28,7 @@ const COLOR_PAINT := Color(0.37, 0.41, 0.39)
 const COLOR_PRIMER := Color(0.55, 0.55, 0.53)
 const COLOR_RUST := Color(0.33, 0.25, 0.2)
 ## The stripe: STRIPE wide bands at 45°, the markings' muted yellow and black
-## (ShaftLook.MARK_*: QA's white-list, the group ShaftLook.MARKINGS_GROUP).
+## (ShaftLook.MARK_*, the group ShaftLook.MARKINGS_GROUP).
 const STRIPE := 0.25
 const STRIPE_PIXELS := 64
 ## The stencils: the paint's dull white, a few its yellow.
@@ -149,14 +137,11 @@ static func stripe() -> StandardMaterial3D:
 ## A stencilled `text`, `height` m tall, flat on the node's XY plane (its +Z the
 ## face): the paint's dull white, the cold tint on it.
 ##
-## game-developer2's room bench (the lead, before the author's playtest): a
-## TextMesh lays out its letters anew each time it is made - the lathe hall's
-## dozen inventory numbers took ~240 ms of its ~280 ms build, on every entry,
-## and they differ room by room (a cache of whole texts would miss). A stencil is
-## now one TextMesh a letter, each letter's made once a run of the game (by
-## letter and height) and shared, set side by side by the font's advances (as
-## the hologram's slogans, §8н.6). Its root a MeshInstance3D named «Stencil»
-## that draws nothing (what looks for the stencils finds it), its text a meta.
+## A TextMesh lays out its letters anew each time it is made (a room's dozen numbers took most
+## of its build), and texts differ room by room: a stencil is one TextMesh a letter, each made
+## once a run (by letter and height) and shared, set side by side by the font's advances (as the
+## hologram's slogans, §8н.6). Its root a MeshInstance3D named «Stencil» that draws nothing
+## (what looks for the stencils finds it), its text a meta.
 static func stencil(text: String, height: float = 0.22) -> MeshInstance3D:
 	if _stencil == null:
 		_stencil = StandardMaterial3D.new()

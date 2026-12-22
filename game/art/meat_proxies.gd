@@ -1,24 +1,6 @@
-## Task 28 §5, docs/levels/tier2.md (61): the meat proxies - workers with a socket
-## in the nape, a cable from it over the floor to a wall, a machine or a cable
-## run; décor of the workshops, no part in a fight (no enemy: no red, no enemy's
-## line, no bar, never in a wave). 3-5 a workshop, 1-2 in the checkpoint room
-## (the tier's rest, «Проходная и раздевалка»), none elsewhere (the lead).
-## Each an obstacle of its own kind (KIND, SIZE: a body r 0.30, §3) - the arena
-## gives it its body and its navigation (RoomNav reads is_free); a blow passes
-## through (no hurtbox), the hero and a thrown body stop at it as at a column
-## (the lead). Laid after the room's hazards and assemblies, by a seed of its
-## own (the hazards' seed and order untouched): its back against a wall or a
-## machine (under FLUSH), the floor before it free (R-55: every gap to the walls
-## and the obstacles under FLUSH or PASSAGE and over), off the ways in (§8яи),
-## the doors' fronts, the hero's and the enemies' spawn points, the hazards, the
-## fused's rails and the walls' mounts (the neon's, the hologram's: laid before,
-## kept); facing away from what it stands against, its cable to it.
-## No. 62 (the lead): 1-2 of a workshop's seated in a connection chair (No. 9,
-## worker_chair) at a machine - the chair's back to it, the sitter facing the
-## room, its nape on the chair's head unit's socket by a short cable, the chair's
-## own cable from its foot over the floor to the machine (the decor's "to": a
-## point of its own, to move onto the machine's port N1 later); one body, the
-## chair's and the legs' (SEATED_SIZE).
+## The meat proxies (docs/levels/tier2.md): décor workers of the workshops, a socket in the nape and a cable
+## to a wall or a machine; no part in a fight (no red, no bar, never in a wave). An obstacle each (a blow passes,
+## bodies stop as at a column), laid by a seed of its own after the hazards; 1-2 of a workshop's seated.
 class_name MeatProxies
 extends RefCounted
 
@@ -27,7 +9,7 @@ const KIND := &"meat_proxy"
 const SIZE := Vector2(0.6, 0.6)
 ## Its back off what it stands against.
 const BACK_GAP := 0.1
-## R-55 (design §8г.2): a gap under FLUSH is "against"; else PASSAGE at least.
+## Design §8г.2: a gap under FLUSH is "against"; else PASSAGE at least.
 const FLUSH := 0.5
 const PASSAGE := 2.5
 ## Off the doors' fronts, the hero's spawn, the enemies' and the hazards (Workshops').
@@ -53,8 +35,8 @@ const CABLE_SIDE := 0.45
 ## (its head's twitch every this many seconds)}.
 const CABLE := "meat_cable"
 const TWITCH_SEC := Vector2(6.0, 12.0)
-## No. 62: how many of a workshop's seated (at machines only; none in the
-## checkpoint), by a seed of their own; their body (width, depth along its facing).
+## How many of a workshop's seated (at machines only; none in the checkpoint), by a
+## seed of their own; their body (width, depth along its facing).
 const SEATED_COUNT := Vector2i(1, 2)
 const SEATED_SIZE := Vector2(0.6, 1.0)
 
@@ -89,7 +71,7 @@ static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
 	for spot in machines:
 		spot["machine"] = true
 	var walls := _shuffled(_wall_spots(layout), rng)
-	# No. 62: the seated first, at machines (their own seed: the rest's draws kept).
+	# The seated first, at machines (their own seed: the rest's draws kept).
 	var seated_left := 0
 	if Workshops.FACTORY_FORMS.has(form):
 		var seat_rng := RandomNumberGenerator.new()
@@ -128,7 +110,7 @@ static func _rect_at(spot: Dictionary, seated: bool) -> Rect2:
 	return Rect2(at - box * 0.5, box)
 
 
-## True when `layout`'s proxy obstacle `index` is seated (No. 62).
+## True when `layout`'s proxy obstacle `index` is seated.
 static func is_seated(layout: RoomLayout, index: int) -> bool:
 	return bool(cable_of(layout, index).get("seated", false))
 
@@ -191,7 +173,7 @@ static func _along(from: Vector2, to: Vector2, out_way: Vector2, off: float) -> 
 
 
 ## A proxy may stand at `rect`: on free floor, against a wall or a thing and
-## with a passage before it and to every side (R-55), off the doors' fronts, the
+## with a passage before it and to every side (§8г.2), off the doors' fronts, the
 ## spawns, the hazards, the ways in still clear (`clear_ways`), the fused's
 ## `rails` and the other proxies.
 static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: PackedVector2Array, clear_ways: Array[int]) -> bool:
@@ -203,8 +185,8 @@ static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: Pack
 		var point := at + out_way * (half - side) * t
 		if not layout.is_free(point, side + 0.02) or layout.on_machine(point, side):
 			return false
-	# The floor before it free (the lead's plan: a slot between a column and a
-	# machine's face is R-55's "touch" both ways, but a face 0.3 m before his).
+	# The floor before it free: a slot between a column and a machine's face is a
+	# "touch" both ways by §8г.2, yet leaves only 0.3 m before the figure.
 	var ahead := half + FRONT_STEP
 	while ahead <= half + PASSAGE + 0.001:
 		if not layout.is_free(at + out_way * ahead, FRONT_RADIUS):
@@ -270,7 +252,7 @@ static func _on_floor_decor(layout: RoomLayout, rect: Rect2) -> bool:
 	return false
 
 
-## R-55 for `rect` as the rooms' own check has it (Assemblies.keeps_the_ways:
+## §8г.2 for `rect` as the rooms' own check has it (Assemblies.keeps_the_ways:
 ## every gap to the walls, the obstacles and the holes a touch or a way, unless
 ## shielded), against one of them at least, and never beside another proxy.
 static func _gaps_fit(layout: RoomLayout, rect: Rect2) -> bool:
@@ -296,7 +278,7 @@ static func _add(layout: RoomLayout, rect: Rect2, out_way: Vector2) -> int:
 	layout.obstacles.append(rect)
 	layout.obstacle_kinds.append(KIND)
 	# Its yaw (degrees, as the kits': the look turns by minus): a look's front is
-	# its -Z (CharacterVisual's), turned out (slice A had it +Z: they faced their machines).
+	# its -Z (CharacterVisual's), turned out, away from what it stands against.
 	layout.obstacle_yaws.append(-rad_to_deg(atan2(-out_way.x, -out_way.y)))
 	return index
 
@@ -323,10 +305,9 @@ const STANCE_NAME := &"stance"
 static var _stance: Animation
 
 
-## No. 62: the seated one's chair (its model, its height: its seat 0.55 m, its
-## head unit's socket at the head - the clip's own seat, 0.48, put the socket at
-## the neck) and its clip (Mixamo «Sitting With Breathing Idle», the README's
-## main), its hips over the chair's Seat point this high and back.
+## The seated one's chair (its model, its height: its seat 0.55 m, its head unit's
+## socket at the head - the clip's own seat, 0.48, put the socket at the neck) and its
+## clip (Mixamo «Sitting With Breathing Idle»), its hips over the chair's Seat point this high and back.
 const CHAIR := "worker_chair"
 const CHAIR_HEIGHT := 1.35
 const SEATED_FILE := "res://art/characters/meat_proxy/anims/mixamo/sitting_breathing.fbx"
@@ -340,11 +321,9 @@ static var _seated_clip: Animation
 
 ## Its cable (a tube): its width, the piece fixed to the nape's socket
 ## (CablePort's +Z: the way the cable left it, down) - it follows the head - and
-## where it meets the floor behind the figure.
-## The lead (the author: the man-machine tie is the proxies' main picture): from
-## above the cables were lost on the dark floor - x1.6 thick, a dark grey rubber
-## (never over a middle grey, no signal's hue) with a slight sheen (cable_material:
-## a plain material - the toon draws no highlight), laid on the floor at its radius.
+## where it meets the floor behind the figure. Thick and a dark grey rubber with a
+## slight sheen so it reads from above on the dark floor (no signal's hue;
+## cable_material: a plain material - the toon draws no highlight), laid on the floor at its radius.
 const CABLE_RADIUS := 0.036
 const CABLE_TOP := 0.22
 const CABLE_FLOOR_BACK := 0.42
@@ -353,10 +332,9 @@ const CABLE_SIDES := 6
 const CABLE_COLOR := Color(0.06, 0.06, 0.065)
 const CABLE_ROUGHNESS := 0.18
 const CABLE_SPECULAR := 0.5
-## The lead (the author's concept: «маленький янтарный огонёк разъёма»): a small
-## amber light round the cable's entry - in its nape's socket and on the machine's
-## port N1 (dev2's, the same socket_light()) - steady, dim, the tech's amber
-## (NeonLook.AMBER, hue ~0.08; the art bible's exception for the proxies' socket):
+## A small amber light round the cable's entry - in its nape's socket and on the
+## machine's port N1 (the same socket_light()) - steady, dim, the tech's amber
+## (NeonLook.AMBER; the art bible's exception for the proxies' socket):
 ## a ring SOCKET_RING wide round the cable, SOCKET_GLOW its emission.
 const SOCKET_RING := 0.012
 const SOCKET_GLOW := 1.3
@@ -488,7 +466,7 @@ static func cable_mesh(name: String, points: PackedVector3Array, material: Mater
 	return cable
 
 
-## No. 62: a seated proxy's look - stood by its clip and its chair, never put on
+## A seated proxy's look - stood by its clip and its chair, never put on
 ## the floor by its soles (its feet hang a little: the chair's seat is the clip's
 ## and 7 cm).
 class SeatedLook extends CharacterVisual:
@@ -506,7 +484,7 @@ class Figure extends Node3D:
 	var twitch: float = 8.0
 	## Its cable's end on the floor (the room's x, z).
 	var cable_to: Vector2 = Vector2.ZERO
-	## No. 62: seated in its chair (built at its back, its +Z).
+	## Seated in its chair (built at its back, its +Z).
 	var seated: bool = false
 	var look: CharacterVisual
 	var jerk: HeadJerk
@@ -523,8 +501,7 @@ class Figure extends Node3D:
 		look.name = "Look"
 		look.model_name = MeatProxies.MODEL
 		look.height = MeatProxies.HEIGHT
-		# Decor, no enemy: no spot under it (QA's colour scan of tier 2 found the
-		# enemy's red in its decal though it drew at no strength).
+		# Decor, no enemy: no spot under it (its decal would carry the enemy's red).
 		look.spot_kind = CharacterVisual.SpotKind.NONE
 		look.turn_self = false
 		look.walk_animation = MeatProxies.OWN_WALK
@@ -552,7 +529,7 @@ class Figure extends Node3D:
 			look.idle_animation = "%s/%s" % [MeatProxies.STANCE_LIBRARY, MeatProxies.STANCE_NAME]
 			# Through the look's own standing (no host: still): its stance played and
 			# the hold of the walk's frame it set at the model's coming off - else
-			# that hold paused the stance a blend later (slice A's proxies stood still).
+			# that hold paused the stance a blend later and the figure stood still.
 			look.replay_movement()
 			player.seek(phase * MeatProxies._stance.length, true)
 			# Stood on the floor by its stance at once (not eased in after its cable).
@@ -568,7 +545,7 @@ class Figure extends Node3D:
 		await get_tree().process_frame
 		_lay_cable()
 
-	## No. 62: the chair at its back (its front +Z turned to the figure's front,
+	## The chair at its back (its front +Z turned to the figure's front,
 	## -Z), its back on the body's back edge.
 	func _build_chair() -> void:
 		var scene := ObstacleLook.scene_of(MeatProxies.CHAIR)
@@ -592,7 +569,7 @@ class Figure extends Node3D:
 		var point := chair.find_child(name, true, false) as Node3D if chair != null else null
 		return to_local(point.global_position) if point != null else Vector3.ZERO
 
-	## No. 62: its seated clip at its own phase, its hips put over the chair's
+	## Its seated clip at its own phase, its hips put over the chair's
 	## seat (the look moved: no grounding - SeatedLook), its twitch, its cables.
 	func _sit() -> void:
 		var player := look.animation_player

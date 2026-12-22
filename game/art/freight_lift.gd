@@ -1,36 +1,6 @@
-## Task 29, §2 (the author's tasks/29_elevator.md): the freight lift through a
-## shaft on tiers 1-2. It is background with no mechanics: no body, it crushes
-## no one, nothing about it is explained.
-##
-## Every `lift/period_min`..`lift/period_max` s (its own RNG, never the run's)
-## a warning of `lift/warn` s comes first. The hum sounds (Events.lift_warned),
-## the shaft's cables tremble, its amber lamp blinks, and a light grows from the
-## side the cabin comes from. Then the pass of `lift/pass` s, up or down at
-## random (Events.lift_passed: the cage's clang); as the cabin's floor goes by
-## the room's floor, the thud of the joint (Events.lift_clanged).
-##
-## Everything over `lift/cut_from` m dissolves (lift_cut.gdshader), as the walls
-## are cut: the cabin leaves the shaft and goes up without hiding the fight.
-## The shaft room's cabin hangs still in its shaft (the lead: its image; the
-## lift_cage kit), so no lift runs there. A room has one shaft, so its lifts
-## never pass at once. Off in the tests (TestCase pins `lift/on` 0).
-##
-## Task 29, §3: its load is ready props of its tier, 1 to `lift/cargo_max` on
-## its platform (the flats': furniture, sacks, barrels, boxes, a cart; the
-## workshops': ingots on a pallet, overalls on a rack, totes, a bin of blanks,
-## a gearbox's housing); empty `lift/empty_chance` of the passes; on tier 2 a
-## still meat proxy, its cable up the shaft, `lift/meat_chance` of them (its
-## toon figure hides as it goes over the cut). The lead after 339a377: the
-## warning reads - the lamp a spot (its halo), the light a band on the well's
-## walls (the well is unshaded: a light alone lit nothing there).
-##
-## Task 29, §4: at psychosis `lift/reality_from` (70) and over, now and then
-## (`lift/reality_chance` of the passes, once a room at most) a thing of the
-## real world rides in it - the empty car seat, the drip stand with its bag, or
-## nothing but a warm light out of it as of headlights (docs/story.md «Кузов»,
-## «Крыша»; the author approves the list at the first showing). Reality's
-## palette: a warm lamp, warm light - no violet, no glow, no words; it goes by
-## as any load does, explains nothing, changes nothing.
+## The freight lift through a shaft on tiers 1-2: background, no body, no mechanics. A warning
+## (hum, trembling cables, amber lamp, a growing light), then the pass up or down with a load;
+## over `lift/cut_from` it dissolves (lift_cut.gdshader). High psychosis: now and then a real thing.
 class_name FreightLift
 extends Node3D
 
@@ -91,7 +61,7 @@ const TREMBLE := 0.035
 const HALO_SIZE := 0.9
 const BAND_HEIGHT := 1.8
 const BAND_OFF := 0.03
-## Task 29, §3: the loads by tier - [prop, its size (as the kits lay it)].
+## The loads by tier - [prop, its size (as the kits lay it)].
 const CARGO_FLATS: Array = [
 	["chair", Vector3(0.45, 0.9, 0.5)],
 	["stool", Vector3(0.31, 0.45, 0.31)],
@@ -117,8 +87,8 @@ const MEAT := "meat_proxy"
 const PLATFORM := 0.08
 ## A meat proxy in it hides once its cabin's floor is this far under the cut.
 const FIGURE_UNDER := 1.0
-## Task 29, §4: the things of the real world - [what, its prop, its size];
-## "headlights" no prop: two warm beams out of the cabin.
+## The things of the real world - [what, its prop, its size]; "headlights" no prop: two warm beams
+## out of the cabin. Reality's palette: warm light, no glow, no words; it explains nothing.
 const REALITY: Array = [
 	["car_seat", "car_seat_bench", Vector3(1.149, 0.95, 0.58)],
 	["drip_stand", "drip_stand", Vector3(0.7, 1.8, 0.7)],
@@ -160,8 +130,7 @@ var _band: Node3D
 var _band_paint: StandardMaterial3D
 var _figure: MeatProxies.Figure
 var _figure_cable: MeshInstance3D
-## Task 29, §4: this pass carries a thing of the real world; one has gone by
-## in this room already.
+## This pass carries a thing of the real world; one has gone by in this room already.
 var reality: bool = false
 var _reality_done: bool = false
 
@@ -189,8 +158,8 @@ static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightL
 	lift.name = NAME
 	lift.hole = shaft
 	lift.top = floor_top
-	# The lead after task 33's full check: its draws by the room (its dress seed),
-	# each pass's by its number (_warn) - not by the clock: a test, a bot's seed the same.
+	# Its draws by the room (its dress seed), each pass's by its number (_warn), never by the clock:
+	# a test and a bot's seed see the same lift.
 	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
 	lift._rng.seed = lift._seed_base
 	lift.tier2 = String(layout.id).begins_with(RoomTemplates.T2_PREFIX)
@@ -392,7 +361,7 @@ func _tremble(amount: float) -> void:
 		_cables[index].rotation.z = _cable_turns[index] + sin(_clock * 37.0 + float(index) * 1.7) * TREMBLE * amount
 
 
-## The cabin for the shaft `shaft`: the model (lift_cabin, the author's C) fitted
+## The cabin for the shaft `shaft`: the model (lift_cabin) fitted
 ## inside it, or a stand-in of geometry; its cables up; the amber panel on its
 ## post. No body: nothing it meets is stopped. Its owner cuts it (cut()) once
 ## it is in the tree, so that all of it dissolves over the cut.
@@ -545,7 +514,7 @@ static func cut_material(source: Material, from: float, band: float) -> ShaderMa
 	return copy
 
 
-## Task 29, §3: the cabin's load for this pass - nothing (`lift/empty_chance`),
+## The cabin's load for this pass - nothing (`lift/empty_chance`),
 ## on tier 2 a still meat proxy (`lift/meat_chance`), else 1 to
 ## `lift/cargo_max` of its tier's props in the platform's slots.
 func load_cabin() -> void:
@@ -646,8 +615,8 @@ func _hang_figure() -> void:
 	rubber.roughness = 0.6
 	_figure_cable.material_override = rubber
 	load.add_child(_figure_cable)
-	# Its figure (built by now: its port), the port's bits and this cable - all of
-	# the load dissolves over the cut (the lead: the meat proxy rose whole over it).
+	# Its figure (built by now: its port), the port's bits and this cable: all of the load
+	# dissolves over the cut, so the meat proxy never rises whole over it.
 	cut(load)
 
 
@@ -724,7 +693,7 @@ func psychosis() -> float:
 	return PsychosisLive.shown_total_in(get_tree()) if is_inside_tree() else 0.0
 
 
-## Task 29, §4: a thing of the real world this pass - at `lift/reality_from` and
+## A thing of the real world this pass - at `lift/reality_from` and
 ## over, `lift/reality_chance` of the passes, once a room.
 func _reality_due() -> bool:
 	if _reality_done or psychosis() < tuned(&"lift/reality_from"):

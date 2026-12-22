@@ -1,11 +1,6 @@
-## The look of the jumper (rules §7, the author's choice 5: assets/characters/
-## jumper - its legs sprung pistons): it hops about the hero on Jump_Run and
-## stands in Idle; its leap is Basic_Jump from the take-off to the landing,
-## fitted to the flight - the height is the game's (Jumper lifts the look on its
-## arc), the clip's own rise taken off the model; stuck after the landing it is
-## crouched from the landing and rises by the window's end; a stun, a throw and
-## a hold are Hit_Reaction; death, dying_backwards. (Meshy's
-## Jump_and_Slam_Back_Down is a fall on the back, not a landing: not used.)
+## The jumper's look (rules §7; its legs sprung pistons): hops about the hero on Jump_Run, stands in Idle; its leap
+## is Basic_Jump fitted to the flight (the height is the game's, the clip's own rise taken off the model), crouched
+## while stuck after the landing; Hit_Reaction for a stun, a throw or a hold; death, dying_backwards.
 class_name JumperLook
 extends CharacterVisual
 
@@ -13,6 +8,7 @@ enum Mode { MOVE, LEAP, STUCK, STUN }
 
 const HOP := "Jump_Run"
 const IDLE := "Idle"
+## Meshy's Jump_and_Slam_Back_Down is a fall on the back, not a landing: not used.
 const JUMP := "Basic_Jump"
 const HIT := "Hit_Reaction"
 const HIPS := "mixamorig_Hips"
@@ -25,7 +21,7 @@ const HIT_BY := 0.6
 const STUN_SEC := 0.35
 
 var mode: Mode = Mode.MOVE
-## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
+## A stun that did not knock it down - it stands and sways (art/stun_sway.gd).
 const STUN_SWAY := preload("res://art/stun_sway.gd")
 var sway: STUN_SWAY = STUN_SWAY.new(self)
 ## The hips' height standing (in the model's measure), what a leap's rise is told from.

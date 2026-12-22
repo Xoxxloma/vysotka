@@ -1,22 +1,6 @@
-## Task 70.4 (the author: «нужно доработать более красиво взрыв в точке рывка и взрыв
-## в точке окончания рывка (перки) визуально это сейчас просто круг»): the looks of
-## the dash's two blasts, which were the hero's flat teal ring (ModuleEffects._ring).
-##
-##   «Кинетик» (kinetic())  - the air slapped out where the dash starts: a two-toned
-##     ring of dust running out to the wave's radius (white crest, grey trail), the air
-##     bent behind it (ChamberFx.shock), floor dust thrown out low, light chips, a short
-##     white flash;
-##   «Жёсткая посадка» (landing()) - a blow into the floor where it ends: a white flash
-##     on the floor and in the air, dark cracks in a star out to most of its radius
-##     (longer and more at level 3, whose floor cracks and stuns), heavier dust two-toned,
-##     chips jumping, a short ring of dust, a light shake.
-##
-## Art bible §2: no signal colour - white light, grey dust, dark cracks and chips (the
-## hero's teal stays on him, red is the enemies'). Everything scales with the radius it
-## is given (the cards' and modules' levels grow it). Engineering §7: one material of a
-## kind for the whole game (static), never freed; warm() draws each once under the
-## floor before a fight needs it. A dash comes often: no light bodies, no hit-stop.
-## No class_name: preload("res://art/dash_blast_look.gd").
+## The looks of the dash's two blasts: «Кинетик» (kinetic()) where it starts, «Жёсткая посадка» (landing()) where
+## it ends, scaled by the radius given. Art bible §2: no signal colour; static materials warmed once (engineering
+## §11.1); no light bodies, no hit-stop - a dash comes often. No class_name: preload("res://art/dash_blast_look.gd").
 extends RefCounted
 
 ## The wall's blow's cracks: their dark and pale materials and box, shared.
@@ -45,7 +29,7 @@ const RAYS := 9
 const RAYS_HEAVY := 13
 const RAY_REACH := Vector2(0.35, 0.85)
 const RAY_REACH_HEAVY := Vector2(0.45, 0.98)
-## Thick enough to read from the fight camera (0.07, the wall's, was a hair there).
+## Thick enough to read from the fight camera (the wall's 0.07 is a hair there).
 const RAY_WIDTH := 0.12
 const KINK := 0.5
 const CRUMBS := 10
@@ -116,7 +100,7 @@ static func landing(parent: Node, at: Vector3, radius: float, heavy: bool = fals
 
 
 ## Every kind of the two drawn once under the floor below `at`, clear, gone in
-## WARM_SEC (engineering §7: the first dash of a fight compiles nothing). Once a game.
+## WARM_SEC (engineering §11.1: the first dash of a fight compiles nothing). Once a game.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or not _can(parent):
 		return

@@ -1,15 +1,5 @@
-## Task 35.7 (slice 2; tasks/35-neighbours.md): the things the neighbours hold -
-## the moonshiner's jug, the queue's string bag, case and milk can, the radio ham's
-## set (task 59.3: the foreman's spanner gone - the author: «для передовика проще
-## убрать ключ из руки»). Each a node whose origin is the grip (its hand's
-## palm), +Y up, its front -Z; worn hanging from the hand or held between the hands
-## (NeighbourLook keeps it there each frame). Plain household tones: no red, teal
-## or violet, no glow. Task 38.9 (the author 10 Dec: «крупные в меши, мелкие
-## наверное вообще убрать»): the small ones gone (the snitch's notebook and pencil,
-## the storekeeper's ledger and keys, the lecturer's pointer and charter, the
-## fixer's kefir); the big ones on their own models (model(): the jug, the string
-## bag, the case, the milk can, the set), their primitives when a glb
-## is not there.
+## The things the neighbours hold (jug, string bag, case, milk can, the radio ham's set): a node each, origin at the
+## grip, +Y up, front -Z, on its own model (model()) or primitives; plain household tones, no red, teal or glow.
 ## No class_name: preload("res://art/held_things.gd").
 extends RefCounted
 
@@ -83,9 +73,8 @@ static func make(kind: StringName) -> Node3D:
 			_box(thing, Vector3(0.1, 0.05, 0.01), Vector3(-0.05, 0.0, -0.1), &"dial")
 			_cylinder(thing, 0.004, 0.004, 0.36, Vector3(0.1, 0.22, -0.02), &"steel")
 		&"injector":
-			# Task 80.5: the hero's repair kit (art/revive_look.gd adds its teal window) -
-			# held by its back end, its body and needle out ahead of the fist along -Z;
-			# long and of light steel, so it shows from the top camera by his dark hood.
+			# The hero's repair kit (art/revive_look.gd adds its teal window) - held by its back end, body
+			# and needle out ahead of the fist along -Z; long and of light steel to show by his dark hood.
 			_cylinder(thing, 0.016, 0.016, 0.04, Vector3(0.0, 0.0, 0.02), &"steel_dark", Vector3(PI * 0.5, 0.0, 0.0))
 			_cylinder(thing, INJECTOR_RADIUS, INJECTOR_RADIUS, 0.26, Vector3(0.0, 0.0, -0.13), &"steel", Vector3(PI * 0.5, 0.0, 0.0))
 			_cylinder(thing, INJECTOR_RADIUS, 0.012, 0.03, Vector3(0.0, 0.0, -0.275), &"steel_dark", Vector3(PI * 0.5, 0.0, 0.0))
@@ -97,16 +86,10 @@ static func make(kind: StringName) -> Node3D:
 	return thing
 
 
-## Task 38.9: the big things' own models (the lead's Meshy pass, 870ab88b:
-## assets/props/held/<model>/model.glb, its copy in the game at MODEL_PATH as the
-## finds' of 35.8). FITS: a kind's [its model, its longest side (metres, near the
-## primitive's), held by its middle (between the hands) or else hung by its top from
-## the palm, its turn before the fit]. The
-## string bag's lumps and spike (its side views) the top camera does not show: the
-## author chose it over its primitive by 38.9's frames (A/B). Task 40.9 (the author:
-## «чемодан почему-то развернут параллельно передней половине тела а должен идти
-## вдоль»): the briefcase's model is broad along X, thin along Z - hung as it came,
-## its broad side faced his front; a quarter turn about up lays it along his leg.
+## The big things' own models (assets/props/held/<model>/model.glb, in the game at MODEL_PATH). FITS: a
+## kind's [its model, its longest side (metres, near the primitive's), held by its middle (between the hands)
+## or else hung by its top from the palm, its turn before the fit]. The briefcase's model is broad along X:
+## a quarter turn about up lays it along his leg.
 const MODEL_PATH := "res://art/props/held_%s/model.glb"
 const ALONG_LEG := Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0))
 const FITS: Dictionary[StringName, Array] = {
@@ -122,10 +105,9 @@ const MODEL_META := &"held_model"
 static var models: Dictionary[StringName, String] = {}
 
 
-## `kind`'s own model fitted to its FITS, its grip at its origin; null when it has no
-## glb in the game (its primitives then). Its toon the primitives' (ArtToon's, its
-## ink round it): the neighbours' warm toon (AllyLook.warm) drew Meshy's grey glass
-## and steel white from the top camera, no edge to read them by (38.9's frames).
+## `kind`'s own model fitted to its FITS, its grip at its origin; null when it has no glb in the game (its
+## primitives then). Its toon the primitives' (ArtToon's, its ink round it): the neighbours' warm toon drew
+## Meshy's grey glass and steel white from the top camera, no edge to read them by.
 static func model(kind: StringName) -> Node3D:
 	if not FITS.has(kind):
 		return null
@@ -170,10 +152,9 @@ static func _bounds(node: Node, at: Transform3D) -> AABB:
 	return box
 
 
-## Task 35.7 with dev1's finds (35.8, FindLook): the goods the residents stand by
-## - the queue's rations in stacks (they queue for the upgrades: «Пайки»), the
-## storekeeper's cassettes in rows on a steel shelf («Кассеты»). The finds' own
-## models (no light, ring or hologram: those the finds' alone); null for none.
+## The goods the residents stand by - the queue's rations in stacks («Пайки»), the storekeeper's cassettes in
+## rows on a steel shelf («Кассеты»). The finds' own models (no light, ring or hologram: those the finds'
+## alone); null for none.
 const RATION_STACKS: Array[Vector3] = [Vector3(-0.2, 0.0, 0.0), Vector3(0.42, 0.0, 0.1)]
 const RATION_HIGH := 0.31
 const SHELF := Vector3(0.95, 1.2, 0.42)
@@ -184,8 +165,7 @@ const CASSETTE_SCALE := 0.5
 ## lamp the rations' paper glared white; the finds on the floor keep theirs).
 const GOODS_DIM := 0.6
 
-## The dimmed paints, by their paint's id - weak (polish backlog 30): a copy goes
-## with the goods that wear it.
+## The dimmed paints, by their paint's id - weak: a copy goes with the goods that wear it.
 static var _dimmed: Dictionary[int, WeakRef] = {}
 
 

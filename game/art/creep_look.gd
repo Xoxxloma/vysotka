@@ -1,15 +1,6 @@
-## The look of the creep with blades (D-037): its clips follow its states.
-## The windup is the first part of Thrust_Slash (the blade drawn back), the lunge
-## is its thrust, the rest after it the way back. A stun knocks it down
-## (BeHit_FlyUp from where it falls) and it lies till the stun is over. The times of the
-## states are the creep's own: the clip is fitted to them. Task 81.5: a stun that
-## did not knock it down - it stands and sways (StunSway); knocked down it falls as
-## above, and still stunned after its time on the floor it rises and sways.
-## Rules §8г.22 (the author: «крипы бегают все одинаково»): each creep runs
-## out of step - a phase of its own and its clip RUN_SPREAD faster or slower, by
-## its seed; its speed on the floor is the same. The author's six Mixamo runs
-## (MIXAMO_RUNS) join its model's own when MIXAMO_ON: MixamoClip loses their
-## motion on the creep's turned armature (its up -Z) till game-developer's fix.
+## The look of the creep with blades: its clips follow its states (Thrust_Slash's parts for windup, lunge and
+## way back; a stun knocks it down or, standing, it sways - StunSway). Rules §8г.22: each creep runs out of
+## step (its run, phase and pace by its seed); the Mixamo runs join its own only when MIXAMO_ON.
 class_name CreepLook
 extends CharacterVisual
 
@@ -30,12 +21,10 @@ const FEINT_FROM := 0.3
 const FALL_SEC := 0.2
 ## The way back after the lunge, when the creep's own rest is shorter or longer.
 const RECOVERY_SEC := 0.35
-## Rules §8г.22 (the lead, by the frames from above): the windup is the
-## author's attack_horizontal - the blade drawn back and aside - up to
-## WINDUP_SHARE of the way to its blow, over the whole telegraph; the lunge
-## carries it through the blow; the rest of the clip is the way back. Its blow
-## is found on the creep's own skeleton. Without the clip, Thrust_Slash: drawn
-## back in DRAW_SHARE of the telegraph (at most DRAW_SEC) and held.
+## Rules §8г.22: the windup is attack_horizontal - the blade drawn back and aside - up to WINDUP_SHARE of the
+## way to its blow, over the whole telegraph; the lunge carries it through the blow; the rest of the clip is
+## the way back. Its blow is found on the creep's own skeleton. Without the clip, Thrust_Slash: drawn back in
+## DRAW_SHARE of the telegraph (at most DRAW_SEC) and held.
 const SWING := "attack_horizontal"
 const SWING_LIBRARY := "creep_attacks"
 const WINDUP_SHARE := 0.85
@@ -43,7 +32,7 @@ const BLOW_AFTER := 0.15
 const DRAW_SHARE := 0.3
 const DRAW_SEC := 0.15
 
-## The runs a creep picks from: its model's own and the author's (RUNS_DIR).
+## The runs a creep picks from: its model's own and the Mixamo ones (RUNS_DIR).
 const OWN_RUN := "Lean_Forward_Sprint"
 const MIXAMO_RUNS: Array[String] = ["run_drunk", "run_fast", "run_injured", "run_intent", "run_mutant", "run_weighted"]
 const MIXAMO_ON := true
@@ -94,7 +83,7 @@ func _pick_run() -> void:
 	_apply_movement(true)
 
 
-## §8г.22: the author's attack_horizontal on this creep's skeleton, its blow found.
+## §8г.22: attack_horizontal on this creep's skeleton, its blow found.
 func _load_swing() -> void:
 	var path := RUNS_DIR.path_join(SWING + ".fbx")
 	if _swing == null:
@@ -126,7 +115,7 @@ static func runs() -> Array[String]:
 	return RUNS.duplicate() if MIXAMO_ON else [OWN_RUN] as Array[String]
 
 
-## The author's run `move` on this creep's skeleton ("" without its file).
+## The Mixamo run `move` on this creep's skeleton ("" without its file).
 func _run_clip(move: String) -> String:
 	var path := RUNS_DIR.path_join(move + ".fbx")
 	if not _runs.has(move):

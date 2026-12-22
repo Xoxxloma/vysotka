@@ -1,8 +1,6 @@
-## Task 105.2: Трубач (tier 4; 84.1: a brass wave pushes the hero and his own) on his
-## model (assets/characters/trumpeter, the author's v2: a heavy man, the trumpet grown
-## into his mouth, its bell red inside - his iron). He runs on the warden's heavy run;
-## his attack is Mixamo's «Long Yell Leaning Forward» - the blow into the trumpet, the
-## wave when his head is furthest forward.
+## Трубач (tier 4: a brass wave pushes the hero and his own) on his model, the trumpet grown into his mouth,
+## its bell red inside. He runs on the warden's heavy run; his attack is «Long Yell Leaning Forward», the wave
+## when his head is furthest forward.
 extends Tier4Look
 
 const BLOW := "trumpet_blow"

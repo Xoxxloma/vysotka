@@ -1,14 +1,6 @@
-## Tier 2, No. 51 (tier2.md §6, the lead): the shift's big plan board over the
-## Brigade's arena - not generated: the plan board's model (No. 50) PLAN_SCALE
-## times its file with its dots DOT_SCALE times a board's (the whole board scaled), so
-## the model is MODEL_SCALE (x2.5) of its file and «ПЛАН N %» (HUD_PLAN, the
-## foreman's board's) stands still in its panel, letters DOT_SCALE times the wall's.
-## It hangs by two cables from the unseen ceiling at the north wall beside the
-## door, over the north-west lathe (AssemblyHall.SHIFT_BOARD): from the game's
-## camera it covers the wall behind it, never the floor (the lead: no dissolve),
-## and stands beside the wall's board over the door, not on it. Brigade tells it
-## the plan, «ДОСРОЧНО» and the plan failed; the wall's board keeps the events
-## and its own slogans between them (Brigade._plan_board).
+## The shift's big plan board over the Brigade's arena (tier2.md §6): the plan board's model MODEL_SCALE of
+## its file, «ПЛАН N %» standing still in its panel, hung by two cables beside the north door so it covers the
+## wall, never the floor. Brigade tells it the plan, «ДОСРОЧНО» and the plan failed (Brigade._plan_board).
 class_name ShiftBoard
 extends LedBoard
 

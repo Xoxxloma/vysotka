@@ -1,23 +1,11 @@
-## The author (7 December): «обводку крипам нужно сделать такую же, как у ГГ, по-
-## моему, она у них тоже битая» - an enemy's outline as the hero's (§8яд.5г: a
-## line round the silhouette only, the stencil of 4.7), in red (art bible §2: a
-## red outline is an enemy's sign). Before it an enemy wore the toon's ink: an
-## inverted hull (toon_ink.gdshader) dark, not red, broken where its parts
-## overlap and at its hard edges, and the ink of its inner edges (ink_rim,
-## ink_lines) drawn over its body.
-## Its toon (a copy, no ink inside) is followed by MASK_SHADER (its pixels
-## marked REF, every enemy's alike) then LINE_SHADER - an inverted hull WIDTH_PX
-## wide drawn only off the mask: the line never crosses its own body, nor
-## another enemy's (they share the mark: a crowd's outline is the crowd's).
-## The order: the column's mark (115) < the masks (116) < the red seen through a
-## column (117) < this line (118) < the hero's teal line (119) and x-ray (120).
-## The author's «да» on the frame (design.md §8як.13): every enemy, the spot under
-## its feet kept. Put on by CharacterVisual for an Enemy host; again by ArtToon
-## after a mode's change (META_AFTER). With the toon OFF (a debug mode) no line.
+## An enemy's red outline as the hero's (§8яд.5г, §8як.13; art bible §2): MASK_SHADER marks every enemy's pixels REF, then
+## LINE_SHADER draws an inverted hull only off the mask - the line never crosses its own body nor another enemy's.
+## Put on by CharacterVisual, again by ArtToon after a mode's change.
 class_name EnemyLine
 extends RefCounted
 
 const REF := 8
+## Draw order: column mark 115 < masks 116 < red through a column 117 < this line 118 < the hero's teal line 119, x-ray 120.
 const MASK_PRIORITY := 116
 const LINE_PRIORITY := 118
 const COLOR := Palette.DANGER
@@ -62,9 +50,8 @@ static var _passes: ShaderMaterial
 ## A toon's lined copy (every enemy of the model alike) is kept in the toon's
 ## metadata (as ArtToon keeps a toon in its source's): it goes with the model.
 const META_LINED := &"enemy_lined"
-## The toons lined (their ids) -> the toon, weak (polish backlog 26, T5b: held,
-## every enemy model's toon and copy ever met stayed for the run, their pictures
-## with them) - for drop() to put each back.
+## The toons lined (their ids) -> the toon, weak (held, every toon and copy met stayed for the run with
+## its pictures) - for drop() to put each back.
 static var _lined: Dictionary = {}
 ## The cache's size at its last sweep of the gone ones.
 static var _swept_at: int = 16

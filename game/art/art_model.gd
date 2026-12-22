@@ -1,26 +1,6 @@
 ## The models of the game (D-037): copies of the art folder's GLBs inside res://
-## (game/art/characters/<name>/fixed.glb, imported by Godot) and what every user
-## of them needs.
-##
-## load_scene() gives a fresh instance, or null with a warning when the model is
-## not there: a clone without Git LFS has a pointer in place of the GLB and the
-## importer makes nothing of it. The caller then keeps its grey capsule. A model
-## loaded once stays loaded: without that the last of its instances to go would
-## take it along, and the next one would load it again (a quarter of a second
-## for the brute, his textures and their mipmaps).
-## `art/models` = 0 asks for the capsules on purpose (the author's comparison).
-##
-## bounds() measures a model as it is drawn. A skinned mesh is drawn through its
-## bones: under an armature turned upright (a GLB made Z-up, like the creep's)
-## the box of the mesh alone lies on its side.
-##
-## pin_hips() keeps an animation in place. A walk or a run that carries the hips
-## forward would slide off and snap back; "forward" is in the floor of the
-## model, not of its skeleton. Two ways: the drift from the first key to the
-## last is taken out and what the hips do on the way stays (a lunge that comes
-## back), or the hips never leave their spot (the game moves the body itself).
-## The animations of one imported scene are shared by all its instances: a
-## pinned animation remembers it was pinned and how far its hips drifted.
+## (game/art/characters/<name>/fixed.glb) and what every user of them needs - loading,
+## measuring as drawn, keeping a clip's hips in place. `art/models` = 0 asks for the capsules.
 class_name ArtModel
 extends RefCounted
 
@@ -54,7 +34,10 @@ static func models_on() -> bool:
 	return Tuning.f(MODELS_KEY, TUNING_DEFAULTS[MODELS_KEY]) >= 0.5
 
 
-## A fresh instance of the model at `path`, or null with a warning.
+## A fresh instance of the model at `path`, or null with a warning: a clone without
+## Git LFS has a pointer in place of the GLB, and the caller keeps its grey capsule.
+## A model loaded once stays loaded, else the last of its instances to go would take
+## it along and the next would load it again (a quarter of a second for the brute).
 static func load_scene(path: String) -> Node3D:
 	if not _scenes.has(path):
 		_scenes[path] = _load_packed(path)
@@ -80,7 +63,8 @@ static func _load_packed(path: String) -> PackedScene:
 ## The box of every mesh under `root` as it is drawn, in the space of `root`
 ## (the rest pose of a skinned model). A skinned mesh goes through bone rest x
 ## bind pose, the same matrix for every bone of a mesh bound in its rest pose,
-## so one bind is enough.
+## so one bind is enough. Under an armature turned upright (a GLB made Z-up, like
+## the creep's) the box of the mesh alone would lie on its side.
 static func bounds(root: Node3D) -> AABB:
 	var box := AABB()
 	var first := true
@@ -132,12 +116,14 @@ static func animation_player_of(model: Node) -> AnimationPlayer:
 	return found[0] as AnimationPlayer if not found.is_empty() else null
 
 
-## Keeps the hips of `animation` in place in the floor of `model` (see the
-## class notes): DRIFT takes the drift from the first key to the last out and
-## starts the hips over their rest spot; ALL keeps them over it all through.
-## Height stays. Returns the metres they drifted before (-1: under
-## ROOT_MOTION_LIMIT, left as it was). An animation already pinned is not
-## touched again: what it drifted before is remembered.
+## Keeps the hips of `animation` in place in the floor of `model` (not of its
+## skeleton): a walk that carries the hips forward would slide off and snap back.
+## DRIFT takes the drift from the first key to the last out and starts the hips over
+## their rest spot (a lunge that comes back stays); ALL keeps them over it all through
+## (the game moves the body itself). Height stays. Returns the metres they drifted
+## before (-1: under ROOT_MOTION_LIMIT, left as it was). The animations of an imported
+## scene are shared by its instances: one already pinned is not touched again, what it
+## drifted before is remembered.
 static func pin_hips(animation: Animation, skeleton: Skeleton3D, model: Node3D, how: Pin) -> float:
 	if animation.has_meta(META_PINNED):
 		return animation.get_meta(META_TRAVEL, -1.0)

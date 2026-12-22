@@ -1,23 +1,11 @@
-## Task 58 (rules §8яу.40, «Ложь» at psychosis 80+): a false zone - a red zone of
-## a blow that never comes (the game's node in GROUP, drawn red as any zone) - is
-## told by its contour: round its red rim a band of the glitch's look (task 57:
-## running black-and-white static between two thin steady white lines), a dark
-## backing under it so it reads on the kitchen's light tiles. With the screen's
-## glitches off (`psychosis/screen_glitch` 0, §8н.15б) the contour stands still:
-## white dashes on the dark backing, nothing runs.
-##
-## A watcher: each frame it gives every node of GROUP that has none its contour (a
-## child of the zone: it goes with it). The zone's shape - its `outline` (world
-## points on the floor, a polygon) when it has one, else a circle of its `radius`
-## round it; its `life` (seconds left) fades the contour over its last FADE_SEC.
-## One shared material for every contour (warm(): drawn once before a fight needs
-## it, engineering §7); the grain's power the static's (StaticLook.set_power).
-## No class_name: preload("res://art/lie_look.gd").
+## The false zone's contour (rules §8яу.40, «Ложь»): round a false red zone's rim a band of the glitch's
+## running static between two thin white lines on a dark backing; still white dashes with the screen's glitches
+## off (§8н.15б). A watcher giving every node of GROUP its contour; no class_name: preload("res://art/lie_look.gd").
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
 const FALSE_ZONE := preload("res://core/false_zone.gd")
-## The game's false zones (psychosis_ladder.gd, game-developer).
+## The game's false zones (psychosis_ladder.gd).
 const GROUP := &"lie_zones"
 const CONTOUR_NAME := "LieContour"
 ## The band round the zone's edge, m out from it: the dark backing from BACK_IN
@@ -78,7 +66,7 @@ static var _material: ShaderMaterial
 static var _warmed: bool = false
 
 
-## Every contour's material (made once, kept).
+## Every contour's material (made once, kept: no shader compiled in a fight, engineering §11).
 static func material() -> ShaderMaterial:
 	if _material == null:
 		var shader := Shader.new()

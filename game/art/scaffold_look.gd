@@ -1,15 +1,6 @@
-## Task 27, §7 (the author's bugs/3_scaffold.png: «этажерки» of thin sticks and two
-## boards - a stub): the repair brigade's scaffolding as Soviet tubular scaffolds
-## are - steel tubes, couplers at their joints, base plates on timber sole boards;
-## diagonal braces in every bay on both long sides; two lifts of decking, boards
-## with a gap between, a toe board along each long side and guard rails (mid and
-## top) round each lift but the ladder's end; a ladder leaning on its short end;
-## a sagging net over the top. A repair's corner beside it in the same rect (the
-## obstacle's, its collision the rect whole - no way under the lower lift): paint
-## buckets, plaster sacks, a roll of roofing felt; paint spilt round the feet.
-## Built from the obstacle's `rect` (its long side the scaffold's run), all of it
-## procedural but the props (ObstacleLook.scene_of). No signal colour: galvanised
-## grey tubes, timber, a grey-green net, dirty white paint.
+## The repair brigade's scaffolding as Soviet tubular scaffolds are (tubes, couplers, braces, two
+## decked lifts, a ladder, a sagging net) with a repair's corner beside it, built from the obstacle's
+## `rect`. No signal colour: galvanised grey, timber, grey-green net, dirty white paint.
 class_name ScaffoldLook
 extends RefCounted
 
@@ -41,8 +32,8 @@ const COLOR_TUBE := Color(0.5, 0.53, 0.57)
 const COLOR_COUPLER := Color(0.27, 0.29, 0.32)
 const COLOR_TIMBER := Color(0.45, 0.4, 0.33)
 const COLOR_NET := Color(0.22, 0.29, 0.23, 0.85)
-## Dirty white (the critic: clean white rounds read as the interface's marks or
-## spots of light): greyed, a little yellow, each spot its own shade of it.
+## Dirty white (clean white rounds read as the interface's marks or spots of light): greyed, a
+## little yellow, each spot its own shade of it.
 const COLOR_PAINT := Color(0.7, 0.68, 0.62)
 const PAINT_SHADE := 0.07
 ## A spot's radius (m) and how ragged its edge (share of the radius).
@@ -81,8 +72,6 @@ class Parts:
 		root.add_child(frame)
 
 
-## The scaffold and its repair's corner in `rect` (the holder's floor plane, its
-## x and z): the number of parts made.
 ## The scaffold's own span in `rect` (m): its standards' run along its long side
 ## (the ladder's room and the repair's corner out) and their depth across.
 static func span(rect: Rect2) -> Vector2:
@@ -92,6 +81,8 @@ static func span(rect: Rect2) -> Vector2:
 	return Vector2(run - LADDER_ROOM - corner - EDGE * 2.0, depth - EDGE * 2.0)
 
 
+## The scaffold and its repair's corner in `rect` (the holder's floor plane, its
+## x and z): the number of parts made.
 static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([&"scaffold", index, rect])
@@ -164,8 +155,8 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 			made += _box(parts, high, COUPLER * 0.8, coupler, "Coupler")
 	made += _ladder(parts, xs[0], front, back, tube)
 	parts.commit(root)
-	# §8як.11 (the critic): its two decks hide the floor as a column does - what is
-	# behind them shows through (its tubes and boards marked: SeeThrough).
+	# §8як.11: its two decks hide the floor as a column does - what is behind them shows through
+	# (its tubes and boards marked: SeeThrough).
 	SeeThrough.mark_column(root.get_node(^"Frame") as Node3D)
 	made += _net(root, xs[0], xs[-1], front, back)
 	if corner > 0.0:

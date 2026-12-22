@@ -1,29 +1,6 @@
-## Rules §8г.16 (task 12): a clip of Mixamo (the author's FBX, X Bot, «Without
-## Skin») put on the hero's skeleton. The bones go by name ("mixamorig:LeftArm"
-## comes in as "mixamorig_LeftArm"), but the two skeletons stand otherwise at
-## rest - X Bot in a T, the hero (Meshy's rig) in an A, each bone with axes of
-## its own - so a bone's local turns cannot be copied. Each bone takes the turn
-## the source bone makes away from its own rest, in the model's space, laid
-## over the hero's rest bent first to point where the source's rest points
-## (its arm out to the T); then back to the hero's local turns. Rotations only
-## by default: the hips stay over the spot (the game moves the hero; the elbow
-## strike's step forward is the game's lunge), and the hips' turns are kept.
-## `hips` HIPS_HEIGHT keeps their rise and fall (a stance's bounce, a stagger),
-## HIPS_ALL their way over the floor too (a death: down to it, flying back),
-## scaled from the source's hips' height to the target's.
-##
-## A skeleton may stand turned in its model's space (the creep's armature made
-## Z-up, its "up" the model's -Z): each one's frame - left from its right thigh
-## to its left one, up from its hips to its head, forward left x up - is read
-## off its rest and put on the nearest axes (frame_of: quarter turns only - a
-## model's own lean, the hero's head 4 degrees ahead of his hips, is no turn), and
-## the source is brought into the target's frame before anything is compared.
-## X Bot, the hero, the boss and the brute stand along their model's axes: the
-## frame is the identity there, their clips as before.
-##
-## impact_of() finds the second the blow lands: the striking hand (an elbow for
-## the elbow strike) furthest out in front of the chest (furthest from it found
-## the windups: the uppercut's fist down by the hip, the hook's drawn back).
+## Rules §8г.16: a Mixamo clip put on another skeleton by bone name, each bone's turn away from its
+## own rest laid over the target's rest bent to the source's (T onto A); skeletons standing turned
+## are brought into one frame (frame_of). Also the blow's second, mirroring and the feet's pace.
 class_name MixamoClip
 extends RefCounted
 
@@ -40,11 +17,9 @@ const POINTS_TO: Dictionary[String, String] = {
 	"LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "LeftFoot": "LeftToeBase", "LeftToeBase": "LeftToe_End",
 	"RightUpLeg": "RightLeg", "RightLeg": "RightFoot", "RightFoot": "RightToeBase", "RightToeBase": "RightToe_End",
 }
-## Task 25, section 8 (the doctor's wrists spinning): a bone's direction when its
-## POINTS_TO bone is not in both skeletons - the first of these that is. Meshy's
-## allies have no HandMiddle1, only the finger's end HandMiddle4: their hands got
-## no turn from the A pose onto the T (IDENTITY), bent up to 114° and rolled to
-## 158° off their forearms in the clips.
+## A bone's direction when its POINTS_TO bone is not in both skeletons - the first of these that
+## is. Meshy's allies have no HandMiddle1, only HandMiddle4: without it their hands got no turn
+## from the A pose onto the T and spun off their forearms in the clips.
 const POINTS_TO_ELSE: Dictionary[String, Array] = {
 	"LeftHand": ["LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4", "LeftHandIndex1"],
 	"RightHand": ["RightHandMiddle2", "RightHandMiddle3", "RightHandMiddle4", "RightHandIndex1"],
@@ -56,7 +31,7 @@ const ELBOWS: Array[String] = ["LeftForeArm", "RightForeArm"]
 
 
 ## The clip of `scene` (its longest, or the one named `clip_name` - a model's
-## own clip, Meshy's, borrowed by another: task 28) on `target`, its tracks at
+## own clip borrowed by another) on `target`, its tracks at
 ## `to_skeleton` (the path from the target's AnimationPlayer root to its
 ## skeleton); null without a clip or a skeleton in it.
 static func retarget(scene: PackedScene, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath, hips: int = HIPS_NONE, clip_name: String = "") -> Animation:
@@ -115,7 +90,7 @@ static func impact_of(clip: Animation, skeleton: Skeleton3D, elbow: bool = false
 	return at
 
 
-## Rules §8яб.7 (task 23): the second a cast of `clip` lands - `hands` (the
+## Rules §8яб.7: the second a cast of `clip` lands - `hands` (the
 ## names of HANDS: one for a one-hand cast, both for two) furthest out along
 ## `reach` (the skeleton's frame) from the chest, two hands by the nearer of
 ## them (both out together).
@@ -171,11 +146,9 @@ static func impact_low(clip: Animation, skeleton: Skeleton3D) -> float:
 	return at
 
 
-## The plan 26 A1 sheet (the lead after 4d7b83a; the author's «рука в бинтах
-## деформированная»): in every key of `clip` (retarget()'s, on `skeleton`) the
-## bone `bone_name`'s bend off its rest past `limit_deg` cut - its swing across
-## the bone; its twist along it (Y) kept. A hand folded past what its skin can
-## follow (the brute's bandaged fist, 102 degrees in his grab) stops at the limit.
+## In every key of `clip` (retarget()'s, on `skeleton`) the bone `bone_name`'s bend off its rest
+## past `limit_deg` cut - its swing across the bone; its twist along it (Y) kept. A hand folded past
+## what its skin can follow (the brute's bandaged fist in his grab) stops at the limit.
 ## The keys it changed.
 static func clamp_bend(clip: Animation, skeleton: Skeleton3D, bone_name: String, limit_deg: float) -> int:
 	var bone := skeleton.find_bone(bone_name) if skeleton != null else -1
@@ -201,12 +174,11 @@ static func clamp_bend(clip: Animation, skeleton: Skeleton3D, bone_name: String,
 	return count
 
 
-## Rules §8яб.7 (task 23; the lead's README of the clips: «a clip that throws
-## with the other hand - mirror it»): `clip` (retarget()'s, on `skeleton`) left
-## for right - each bone takes its mirror bone's turn away from that one's rest,
-## reflected over the skeleton's middle (frame_of: its left axis), laid on its
-## own rest; so no bone's axes need to be mirror images. Rotations only (the
-## hips stay over the spot); a bone of neither side mirrors its own turn.
+## Rules §8яб.7: `clip` (retarget()'s, on `skeleton`) left for right, for a clip that throws with
+## the other hand - each bone takes its mirror bone's turn away from that one's rest, reflected over
+## the skeleton's middle (frame_of: its left axis), laid on its own rest; so no bone's axes need to
+## be mirror images. Rotations only (the hips stay over the spot); a bone of neither side mirrors
+## its own turn.
 static func mirrored(clip: Animation, skeleton: Skeleton3D) -> Animation:
 	if clip == null or skeleton == null:
 		return clip
@@ -293,16 +265,11 @@ static func _nearest_axis(along: Vector3) -> Vector3:
 	return out
 
 
-## The pace `clip`'s feet go over the floor (an In Place walk or run): the
-## planted (the lower) foot's mean backward speed along the model's front (+Z),
-## model units a second (times the model's scale: metres). The plan 26 A1
-## sheet's measure, for a clip a role's speed must fit (x0.8-1.4, §8яд.6).
-## Only where that foot stands flat on the floor - within PLANTED_BAND x the
-## hips' rest height of its own lowest: its rolling off its toes and the flight
-## read runs 13-36 % slow (task 28: against the moving check, the model run at
-## its game speed from the side - tools/anim_sheet models= moving - 27 walks and
-## runs on 9 models: as before a median of 0.81 of it, 0.64-1.30; in the band
-## 1.005, 0.95-1.12, 25 within 5 %). No sample in the band: every sample.
+## The pace `clip`'s feet go over the floor (an In Place walk or run): the planted (lower) foot's
+## mean backward speed along the model's front (+Z), model units a second (times the model's scale:
+## metres), for a clip a role's speed must fit (§8яд.6). Only where that foot stands flat - within
+## PLANTED_BAND x the hips' rest height of its own lowest: its roll off the toes and the flight read
+## slow. No sample in the band: every sample.
 static func planted_pace(clip: Animation, skeleton: Skeleton3D, to_model: Transform3D, band: float = PLANTED_BAND) -> float:
 	var feet: Array[int] = [skeleton.find_bone(BONE_PREFIX + "LeftFoot"), skeleton.find_bone(BONE_PREFIX + "RightFoot")]
 	if feet.has(-1) or clip == null or clip.length <= 0.0:

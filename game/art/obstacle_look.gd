@@ -1,15 +1,6 @@
-## The obstacles of a room in the look of the gutted flat (D-037). Each Rect2 of
-## the layout gets a low dark plinth of exactly its footprint, the edge the
-## bodies stop at, and on it the junk of the workers' tier: a grid of cells of
-## about CELL metres, one prop to a cell (a pair of barrels, crates stacked two
-## high), each turned to fit and no wider than its cell, chosen and turned by a
-## generator seeded with the obstacle's place: the same junk in every run.
-## The grey box of the obstacle is hidden; its body and shape stay as they are.
-##
-## The props are the copies of assets/props/tier1_workers in game/art/props,
-## their red turned grey (art bible, section 2: red is the enemies'). A prop
-## whose model does not load (a clone without Git LFS) is not used; with none,
-## the grey box stays.
+## The obstacles of a room in the gutted flat's look: each layout Rect2 gets a low dark plinth of its footprint and junk props on
+## it, one per CELL, chosen and turned by a generator seeded with the obstacle's place (the same junk every run). The grey box
+## hides, its body stays; props' red turns grey (art bible §2: red is the enemies'); with no model the grey box stays.
 class_name ObstacleLook
 extends RefCounted
 
@@ -29,7 +20,7 @@ const JITTER_DEG := 7.0
 const SEED := 1952
 ## A column of the hall reaches this high (the walls' height).
 const PILLAR_HEIGHT := 3.0
-## Task 27, §5: the column's plinth, chamfer, neck and cornice (m), the plinth's shade.
+## The column's plinth, chamfer, neck and cornice (m), the plinth's shade.
 const COLUMN_PLINTH_OUT := 0.15
 const COLUMN_PLINTH_HIGH := 0.45
 const COLUMN_CHAMFER := 0.12
@@ -39,48 +30,40 @@ const COLUMN_CORNICE_OUT := 0.14
 const COLUMN_CORNICE_HIGH := 0.22
 const COLUMN_PLINTH_SHADE := Color(0.62, 0.62, 0.64)
 static var _plinths: Dictionary = {}
-## Task 6, the mains of the technical floor: painted pipe, its insulation, the
-## steel of the supports and flanges (no signal colour), a support every this
-## many metres, a flange every this many.
+## The mains of the technical floor: painted pipe, its insulation, the steel of the supports and flanges (no
+## signal colour), a support every this many metres, a flange every this many.
 const COLOR_MAINS := Color(0.36, 0.4, 0.38)
 const COLOR_MAINS_WRAP := Color(0.58, 0.56, 0.5)
 const COLOR_MAINS_STEEL := Color(0.24, 0.25, 0.27)
 const MAINS_STEP := 2.2
-## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
-## pipes on posts a metre high read from above as a fence): the mains lie low,
-## side by side on saddles of angle steel MAINS_SADDLE over the floor.
+## Rules §8г.20: no railings in the ventilation - rows of pipes on posts read from above as a fence, so the
+## mains lie low, side by side on saddles of angle steel MAINS_SADDLE over the floor.
 const MAINS_SADDLE := 0.35
 const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats: its top a dark roof.
 const ROOF_FROM := 3.0
-## Rules §8д.8 (task 13): the masses of the ducts - the steel between two ducts
-## of the net (PlaceRooms.DUCT_WALL) and the concrete ducts of the chambers
-## (PlaceRooms.DUCT) - cut this high (`vent/mass_height`), a slab of the
-## concrete on the cut (not the dark of a hole: the author after task 12), not
-## see-through. The measure (R-67): one standing close behind a mass, on the far
-## side from the camera, is seen from the game's camera from his waist (0.9 m)
-## and his crown (1.7 m), wherever the camera's bounds hold its focus (it is
-## held 4-5 m south of one by the north wall: the ray to his waist crosses the
-## mass's edge at about 1.3 m). Was 1.5 (task 10).
+## Rules §8д.8: the masses of the ducts (PlaceRooms.DUCT_WALL steel, PlaceRooms.DUCT concrete) cut this high
+## (`vent/mass_height`), a concrete slab on the cut (a dark cut read as a hole), not see-through. The height keeps
+## one standing close behind a mass, on the far side from the camera, seen from his waist and his crown
+## wherever the camera's bounds hold its focus.
 const MASS_HEIGHT := 1.2
 const MASS_KEY := &"vent/mass_height"
 const COLOR_ROOF := Color(0.035, 0.04, 0.05)
 const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
 const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
 const ROOF_EDGE := 0.25
-## Things that stand on a stage filling their obstacle (the red corner's
-## tribune: alone in its 3 x 8 m it was a speck from above, the critic after the
-## run 1): the stage's height and the thing's real height on it, m.
+## Things that stand on a stage filling their obstacle (the red corner's tribune alone in its 3 x 8 m was a
+## speck from above): the stage's height and the thing's real height on it, m.
 const STAGED: Dictionary[String, Dictionary] = {"tribune": {"stage": 0.45, "height": 1.3}}
 ## Lighter than the floor's dark: from above a dark stage read as a hole.
 const COLOR_STAGE := Color(0.36, 0.31, 0.27)
 ## A kitchen table takes about this much of its row.
 const TABLE_CELL := 1.25
-## Task 4: an obstacle of kind "props:<model>[,<model>...]" is those things, side
+## An obstacle of kind "props:<model>[,<model>...]" is those things, side
 ## by side along its longer side, turned by its yaw; a few turned a little more
 ## (THINGS_JITTER degrees): a pile, not a row.
 const THINGS_PREFIX := "props:"
-## Task 5: an obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
+## An obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
 const KIT_PREFIX := "kit:"
 const THINGS_JITTER := 9.0
 ## A gas cylinder this near a row puts its stove next to it.
@@ -120,7 +103,7 @@ static func available_props() -> PackedStringArray:
 	return out
 
 
-## Task 13 (§8д.1-2): an assembly's lamp - a lamp of the room's (PlaceLook)
+## §8д.1-2: an assembly's lamp - a lamp of the room's (PlaceLook)
 ## this strong, this wide.
 const ASSEMBLY_LAMP_ENERGY := 6.0
 const ASSEMBLY_LAMP_ANGLE := 50.0
@@ -162,9 +145,8 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		look.add_child(holder)
 		var kind := layout.obstacle_kind(index)
 		if String(kind).begins_with(KIT_PREFIX):
-			# Task 5: a kit of things (Kit), turned as the room says, by its own seed.
-			# Task 13 (§8д.3): an assembly the room was set with in its variant,
-			# named Assembly_<name>, its lamps lit.
+			# A kit of things (Kit), turned as the room says, by its own seed; §8д.3: an assembly the room
+			# was set with in its variant, named Assembly_<name>, its lamps lit.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			var assembly := _assembly_at(layout, index)
@@ -179,7 +161,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 					placed += _assembly_lamps(holder, kit)
 			continue
 		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
-			# Task 4: the obstacle is a thing of the place (or the scaffolding), no plinth.
+			# The obstacle is a thing of the place (or the scaffolding), no plinth.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			if kind == PlaceRooms.SCAFFOLD:
@@ -189,15 +171,14 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
 			continue
 		if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
-			# Task 5, the author: a block of the flats is the flats in a cut.
+			# A block of the flats is the flats in a cut.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
-			# §8с.13: on tier 2 the cut is the store's bays.
-			# Task 31.9: in tier 2's classic order its bays kept (plaster, whole walls).
+			# §8с.13: on tier 2 the cut is the store's bays; in tier 2's classic order its bays kept.
 			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout), FlatsLook.OFFICE if Offices.on(layout) else FlatsLook.SALON if Palace.on(layout) else &"")
 			continue
 		if kind == PlaceRooms.MAINS:
-			# Task 6: the mains of the heating on their supports (the technical floor).
+			# The mains of the heating on their supports (the technical floor).
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			placed += _mains(holder, rect)
@@ -208,27 +189,25 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
 		if kind == MeatProxies.KIND:
-			# Task 28 §5: a meat proxy - its figure, no box.
+			# A meat proxy - its figure, no box.
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				(node as MeshInstance3D).visible = false
 			placed += MeatProxies.build(holder, layout, index)
 			continue
 		if kind == RoomTemplates.PILLAR:
-			# Task 30.13: the classic hall's white marble column (ClassicHall).
+			# The classic hall's white marble column (ClassicHall).
 			if ClassicHall.on(layout):
 				placed += ClassicHall.column(holder, body, rect)
 				continue
-			# Task 27, §5: a column of the house - plinth, chamfered shaft, cornice.
+			# A column of the house - plinth, chamfered shaft, cornice.
 			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
 			continue
 		if kind == CorridorTemplate.WALL:
-			# The corridor's wall: the grey box painted, up to the ceiling.
-			# The corridor's walls cast no shadow of the moon: one 3 m high
-			# darkened half the corridor (the lead, after 89cdedc).
+			# The corridor's wall: the grey box painted, up to the ceiling; no moon shadow - a 3 m wall
+			# darkened half the corridor.
 			placed += _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
 			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
-				# A block of the flats, not a wall: its top is the dark of a roof,
-				# not stripes of the wall's picture (the lead, after 7da7ea0).
+				# A block of the flats, not a wall: its top is the dark of a roof, not the wall's stripes.
 				holder.add_child(_roof(rect))
 			continue
 		holder.add_child(_plinth(rect))
@@ -287,7 +266,7 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 	var lift := PLINTH_HEIGHT
 	for yaw in yaws:
 		var prop := scene_of(name).instantiate() as Node3D
-		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		# Which prop it is (Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
 		PropLight.lift(prop)
 		if prop == null:
@@ -325,13 +304,10 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 	return 1
 
 
-## Task 27, §5 (the author's bugs/1_columns.png: bare dark bars of every size; the
-## walls beside them the model): a column of the Stalin house in the walls' own
-## language, up to the walls' top (Arena.WALL_HEIGHT) - a plinth COLUMN_PLINTH_OUT
-## wider each side, COLUMN_PLINTH_HIGH high, the walls' dark lower panel darker
-## still; the square shaft (the obstacle's rect - its body is the collision) with
-## its edges chamfered by COLUMN_CHAMFER, the walls' plaster and brick; a neck and
-## a cornice on top. Its body's own box hidden. Returns 1.
+## A column of the Stalin house in the walls' own language, up to the walls' top (Arena.WALL_HEIGHT): a plinth
+## COLUMN_PLINTH_OUT wider each side and darker than the walls' lower panel; the square shaft (the obstacle's
+## rect - its body is the collision) chamfered by COLUMN_CHAMFER in the walls' plaster and brick; a neck and a
+## cornice on top. Its body's own box hidden. Returns 1.
 static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D = null) -> int:
 	if paint == null:
 		paint = RoomLook.wall_material()
@@ -344,7 +320,7 @@ static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMa
 	column.position = Vector3(centre.x, 0.0, centre.y)
 	holder.add_child(column)
 	var plinth_size := rect.size + Vector2.ONE * COLUMN_PLINTH_OUT * 2.0
-	# (Its base: no junk's plinth, §8g.3, under that name.)
+	# (Its base: no junk's plinth, §8г.3, under that name.)
 	column.add_child(_column_box("Base", plinth_size, 0.0, COLUMN_PLINTH_HIGH, _plinth_paint(paint)))
 	var shaft := MeshInstance3D.new()
 	shaft.name = "Shaft"
@@ -419,13 +395,9 @@ static func mass_height() -> float:
 	return maxf(Tuning.f(MASS_KEY, MASS_HEIGHT), 0.3)
 
 
-## A mass of the ducts (the lead, task 10; §8д.8): the steel between two ducts
-## or a concrete duct seen from above in a cut - its sides of the room's walls
-## (the duct's riveted sheet, the chamber's concrete) up to mass_height(), on top
-## a slab of the house's concrete. (The author after task 12: the dark of the
-## cut read as holes in the floor - the mass is solid, only the shaft is a
-## hole.) The body stays as it is (nobody goes through, the rivets stop); the
-## ducts and who is in them show past it. Returns 1.
+## A mass of the ducts (§8д.8): the steel between two ducts or a concrete duct seen from above in a cut - its
+## sides of the room's walls up to mass_height(), on top a slab of the house's concrete (solid: only the shaft
+## is a hole). The body stays (nobody goes through); the ducts and who is in them show past it. Returns 1.
 static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
@@ -450,7 +422,7 @@ static func _duct_wall(holder: Node3D, body: Node3D, rect: Rect2, paint: Standar
 	return 1
 
 
-## Task 6: a row of the mains of the heating and the water along the longer
+## A row of the mains of the heating and the water along the longer
 ## side of `rect` - three pipes side by side, one wrapped in its insulation,
 ## flanges along them, lying low on saddles of angle steel every MAINS_STEP
 ## (MAINS_SADDLE: no fence of posts from above, §8г.20); under the obstacle's top.
@@ -552,7 +524,7 @@ static func _tables(holder: Node3D, rect: Rect2, top: float, barrels: PackedVect
 		var scale := minf(room.x * FILL / maxf(footprint.x, 0.001), room.y * FILL / maxf(footprint.y, 0.001))
 		scale = minf(scale, minf(ROW_PROPS[name] / maxf(box.size.y, 0.001) * 1.2, top / maxf(box.size.y, 0.001)))
 		var prop := scene_of(name).instantiate() as Node3D
-		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		# Which prop it is (Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
 		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
@@ -600,7 +572,7 @@ static func _things(holder: Node3D, rect: Rect2, names: PackedStringArray, yaw_d
 		if names.size() > 1:
 			yaw += deg_to_rad(rng.randf_range(-THINGS_JITTER, THINGS_JITTER))
 		var prop := scene_of(name).instantiate() as Node3D
-		# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+		# Which prop it is (Breakables looks for "<prop>_broken").
 		prop.set_meta(&"prop", name)
 		PropLight.lift(prop)
 		prop.scale = Vector3.ONE * scale
@@ -633,9 +605,8 @@ static func _roof(rect: Rect2) -> MeshInstance3D:
 	var dark := StandardMaterial3D.new()
 	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dark.albedo_color = COLOR_ROOF
-	# The critic after 52a780d: the blocks read as a void - the roof has the
-	# grain of the walls, a light edge of its cut and a few warm windows of the
-	# flats under it.
+	# The blocks read as a void without it: the roof has the walls' grain, a light edge of its cut and a few
+	# warm windows of the flats under it.
 	var wall := RoomLook.wall_material()
 	if wall != null:
 		dark.albedo_texture = wall.albedo_texture
