@@ -1,11 +1,6 @@
-## The plan 26 A1 sheet (the lead after 41d713e): the engineer's picking_up and
-## putting_down ended with a hand 20 cm from where they begin - it jumped there at
-## every loop and in every blend out of them (the blend plays the old clip on past
-## its loop). AllyLook closes such a seam (SEAM_M, SEAM_SEC: its last 0.8 s blended
-## to its start pose). Every work and talk clip of the three: a hand ends within
-## SEAM_OK of its start; the engineer's two played across their loop and blended out
-## of their end into each clip that may follow: a hand never steps JUMP_M in a frame
-## (the sheet's measure).
+## A clip of the three loops without a seam: AllyLook blends its last SEAM_SEC to its start pose, so
+## every work and talk clip ends a hand within SEAM_OK of its start, and the engineer's picking_up and
+## putting_down never step a hand JUMP_M in a frame across their loop or blending out of it.
 extends TestCase
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]

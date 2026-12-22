@@ -1,15 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3, the lead's answers): the agile's
-## cards, the crit and the crossings of game-developer2 - by their lines. The crit:
-## on each hit of the fists, the strike out of a dash or the strong strike on each
-## target, × crit/mult, its white number «×2»/«×3» over it, Events.player_crit; by
-## chance («Глазомер» ×2: 45 %) or for sure («Выпад»: the first blow after a dash, once
-## in 2 s; «Добивание»: the target stunned); «Болевая точка» ×3; no crit on an added
-## blow («Туполин» strikes those on its dash's way with 35 % of a fist - both steps; 60 % till task 65.10).
-## «Уклон» (`dodge`; task 81.3 remade - test_shared_mechanics81); «Наскок» the strike out of a dash
-## pushes as the strong strike; «Вездеход» +1 dash charge, +25 health; «Искра» a crit
-## cuts the drum 0.4 s; «Картечь» a shot with an enemy within 2 m - the charged strong
-## strike's blow round the hero 3 m; «Пробой» 2 s after a shot the fist breaks
-## armour and a shield as a shot. Lines at power 1.5 and 1 (the catalog's two columns).
+## Rules §8яс.11: the agile's cards at power 1.5 and 1 - the crit (by chance, «Выпад», «Добивание»,
+## «Болевая точка»), no crit on an added blow («Туполин»), «Наскок», «Вездеход», «Искра», «Картечь»
+## and «Пробой».
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -40,7 +31,7 @@ func _stage(chance: float = 0.0) -> void:
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	Tuning.set_value(Upgrades.POWER, 1.5)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, chance)
-	# Task 67: a sure crit past the cap of all sources (crit/chance_max 0.6).
+	# A sure crit past the cap of all sources (crit/chance_max).
 	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, maxf(chance, Crit.TUNING[&"crit/chance_max"]))
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
@@ -162,7 +153,7 @@ func _dash_back(creep: Enemy) -> void:
 	await physics_frames(2)
 
 
-## Task 67.2: «Уклон» no cut of the damage taken after a dash any more (task 81.3: test_shared_mechanics81 has its way).
+## «Уклон» cuts no damage taken after a dash (its dodge is in test_shared_mechanics81).
 func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	_stage(1.0)
 	Upgrades.apply({&"dodge": 1, &"second_wind": 1})
@@ -181,7 +172,7 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 
 func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	_stage(1.0)
-	Upgrades.apply({Upgrades.TUPOLIN: 3})  # Task 67: level 3 - 35 % (the lead: 25 / 30 / 35), the dash +75 %.
+	Upgrades.apply({Upgrades.TUPOLIN: 3})  # level 3: 35 %, the dash +75 %.
 	var on_way := _creep(Vector3(1.6, 0.0, 0.3))
 	var beside := _creep(Vector3(1.6, 0.0, 3.5))
 	await physics_frames(3)
@@ -194,12 +185,12 @@ func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	return true
 
 
-## The lead after e3752f4a: «Туполин»'s blow a fist's - a brute's armour takes it as a
-## punch (×0.25, counted), no breach as a shot's.
+## «Туполин»'s blow is a fist's: a brute's armour takes it as a punch (×0.25, counted), no
+## breach as a shot's.
 func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
 	Guards.new_run()
 	_stage()
-	Upgrades.apply({Upgrades.TUPOLIN: 3})  # Task 67: level 3 - 35 % (the lead: 25 / 30 / 35), the dash +75 %.
+	Upgrades.apply({Upgrades.TUPOLIN: 3})  # level 3: 35 %, the dash +75 %.
 	var brute := BRUTE_SCENE.instantiate() as Enemy
 	brute.setup(null, null)
 	brute.position = Vector3(2.0, 0.0, 1.3)

@@ -1,9 +1,6 @@
-## Task 64.4 (the author on build task-60: «керогаз кидается … не вижу аое и цели куда
-## я его бросаю»; rules §8яб.6 with the change of task 64): the marks after the aim.
-## «Керогаз» thrown - its landing seen while it flies (the pool's circle, 2 m, and the
-## hero's teal point in it), the pool's rim while it burns; thrown by Q (no aim before)
-## the same at once; «Гиперболоид» fired by Q leaves its beam's strip a moment; the
-## circle before the throw (§8яд) as it was: gone after Q.
+## Rules §8яб.6, §8яд: the marks after the aim - «Керогаз»'s landing seen while it flies (the pool's
+## circle with the hero's teal point), the pool's rim while it burns, the same when thrown by Q;
+## «Гиперболоид» by Q leaves its beam's strip a moment; the circle before the throw gone after Q.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -11,7 +8,7 @@ const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const SOURCE := &"test_aim_marks64"
 ## Rules §8яб.4: the pool a circle 4 m across.
 const POOL_RADIUS := 2.0
-## The echo's time (the task's «короткая отметка»): gone well within a second.
+## The echo's time: gone well within a second.
 const ECHO_GONE_SEC := 0.8
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 

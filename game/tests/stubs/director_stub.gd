@@ -1,7 +1,6 @@
-## The run's director as the interface's tests need it (the pause, its «Прокачка», the shop
-## before the climb): a RunDirector with no run of its own - its _ready, tick and exit do
-## nothing - whose answers to the screens are fields. A test puts it in the group itself.
-## No class_name: preload("res://tests/stubs/director_stub.gd").
+## A RunDirector for the interface's tests (the pause, «Прокачка», the shop before the climb): no run
+## of its own (_ready, tick and exit do nothing), its answers to the screens are fields. A test puts
+## it in the group itself. No class_name: preload("res://tests/stubs/director_stub.gd").
 extends RunDirector
 
 ## is_mid_run()'s answer.

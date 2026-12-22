@@ -1,7 +1,6 @@
 ## A hero for tests of what asks him (enemies, hazards, the drum, the interface): the Hero contract answered
-## from fields a test sets, and the calls it gets kept for the test to read. A Health child, as the player has.
-## No class_name on purpose (as stub_enemy.gd): `const HeroStub := preload("res://tests/stubs/hero_stub.gd")`,
-## and a test's own stand-in extends it by that path.
+## from fields, the calls it gets kept for the test, a Health child as the player has. No class_name (as
+## stub_enemy.gd): `const HeroStub := preload("res://tests/stubs/hero_stub.gd")`; a test's stand-in extends that path.
 extends Hero
 
 var health: Health

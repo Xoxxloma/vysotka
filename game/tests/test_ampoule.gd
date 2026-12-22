@@ -1,8 +1,6 @@
-## Rules §8яа.3, 7 with §8яа.8а (task 22, D-073): the ampoule - held 0.3 s on its
-## key (C, the pad's B): psychosis to the floor, the floor +5 (+4, +3 with the
-## doctor's «Стабилизатор»), the hero still 0.5 s; one a run (+1 with «Сброс»);
-## not spent at the floor; not read the first 0.2 s after a screen. The install
-## screen: «психоз за выстрел: +N» for an active module, none for a passive one.
+## Rules §8яа.3, 7, §8яа.8а, §8яд: the ampoule - a press drops psychosis to the floor and raises the
+## floor, one a run, nothing spent at the floor or right after a screen; the install screen's
+## «психоз за выстрел: +N»; «Сыворотка Неверова» and the rest to the floor.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -49,7 +47,7 @@ func _hold(seconds: float) -> void:
 	await physics_frames(2)
 
 
-## §8яд (task 25, section 4): a press pricks (no hold) - psychosis to the floor,
+## §8яд: a press pricks (no hold) - psychosis to the floor,
 ## the floor +5, the hero still; one a run - with none left a press says
 ## «Ампул нет» beside him and does nothing.
 func test_the_prick_to_the_floor_the_floor_plus_five_the_hero_still() -> bool:
@@ -127,7 +125,7 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 	return true
 
 
-## §8яд (task 25, section 6): «Сыворотка Неверова» one rule - +25 to the
+## §8яд: «Сыворотка Неверова» one rule - +25 to the
 ## maximum, those 25 full at once, no second heal: 150/200 -> 175/225.
 func test_the_serum_exactly_plus_25() -> bool:
 	# Its base 200 (a SET modifier would stand over the serum's ADD).
@@ -148,8 +146,7 @@ func test_the_serum_exactly_plus_25() -> bool:
 	return true
 
 
-## §8яд (task 25, section 6): a rest to the floor - the bar drains in 1 s, the
-## caption «Отдых: психоз до дна» beside him (the sigh's file to come).
+## §8яд: a rest to the floor - the bar drains in 1 s, the caption «Отдых: психоз до дна» beside him.
 func test_the_rest_drains_the_bar_in_a_second() -> bool:
 	_stage()
 	await physics_frames(3)

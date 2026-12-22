@@ -1,27 +1,19 @@
-## The three in the basement as figures (rules §8и, D-052; game/allies): each on
-## its model with the lead's Mixamo clips - five at work, two for a talk; at work
-## a clip 1-2 rounds, the next at random, never the same twice running; the
-## seated ones on their own seat (fitted to their clips), not over it or in it,
-## the teacher's hands over his desk and the engineer's off his bench; a talk
-## turns them to the hero - the engineer all of him, the seated ones their
-## spine, neck and head, their hips where they sit - and work() turns them back;
-## no red, teal or violet in their pictures; no outline on them, each in the warm
-## pool of its own lamp (§8к.6). Placed at Basement.ALLIES in the basement built
-## as the game builds it.
+## Rules §8и, §8к.6: the three in the basement as figures - work clips at random, never twice running,
+## seated on their own seats, hands clear of desk and bench, a talk turns them to the hero; no red,
+## teal or violet, no outline, each in the warm pool of its own lamp.
 extends TestCase
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
-## The plan 26 A1 sheet (the critic, the lead): the engineer's talk_one_hand
-## left out - his right forearm swells into a lump at its 56th frame.
+## The engineer's talk_one_hand is left out: his right forearm swells into a lump at its 56th frame.
 const CLIPS := {
 	&"teacher": [5, 2], &"engineer": [5, 1], &"doctor": [5, 2],
 }
 
 const SOURCE := &"test_ally_figure"
-## Rules 8i.2 (c3d2959): no tolerance for a hand through the desk inside a clip -
-## each clip looked at this many moments (16 missed the teacher's impatient twitch).
+## §8и.2: no tolerance for a hand through the desk inside a clip - each clip looked at this many
+## moments (16 missed the teacher's impatient twitch).
 const SWEEP := 64
 
 var _arena: Node3D
@@ -114,7 +106,7 @@ static func _crosses(node: Node3D, from: Vector3, to: Vector3) -> bool:
 
 ## How deep the forearm `from` (elbow) -> `to` (wrist) has gone through `node`'s
 ## meshes: for each face it crosses, the wrist's distance past it along its
-## normal; the deepest, 0 when it crosses none (QA's measure, §8и.2).
+## normal; the deepest, 0 when it crosses none (§8и.2).
 static func _cross_depth(node: Node3D, from: Vector3, to: Vector3) -> float:
 	var deepest := 0.0
 	for found in node.find_children("*", "MeshInstance3D", true, false):
@@ -204,7 +196,7 @@ func test_the_work_goes_from_clip_to_clip() -> bool:
 	return true
 
 
-## §8и.2 (acad83f): the teacher's work clips follow his graph (next_clips) - his
+## §8и.2: the teacher's work clips follow his graph (next_clips) - his
 ## hands-on-the-desk clips (writing, typing) and hands-in-the-lap ones meet only
 ## by writing <-> look_side, each clip has another to go to, none twice running;
 ## every blend his graph allows keeps his wrists under BLEND_DEPTH past the desk.
@@ -425,7 +417,7 @@ func test_their_pictures_wear_no_signal() -> bool:
 				for y in image.get_height():
 					for x in image.get_width():
 						var color := image.get_pixel(x, y)
-						# Red and teal as toon.gdshader shows a signal (QA's colors reads it so), violet plain.
+						# Red and teal as toon.gdshader shows a signal (as test_qa_colors reads it), violet plain.
 						var strength := smoothstep(0.35, 0.55, color.s) * smoothstep(0.14, 0.3, color.v)
 						var red := strength * COLORS.hue_window(color.h, 0.0, 0.06) >= 0.5
 						var teal := strength * COLORS.hue_window(color.h, 0.5, 0.06) >= 0.5
@@ -460,9 +452,8 @@ func test_their_toon_is_warm_and_keyed_as_the_hero() -> bool:
 	return true
 
 
-## §8к.6 (task 16, in place of §8и.6's ochre one): no outline on the three - no
-## ink line round them (ArtToon's next pass), none on their inner edges (ink_rim),
-## nothing laid over them.
+## §8к.6: no outline on the three - no ink line round them (ArtToon's next pass), none on their
+## inner edges (ink_rim), nothing laid over them.
 func test_no_outline_on_them() -> bool:
 	var figures := await _setup_frames()
 	for who in WHO:

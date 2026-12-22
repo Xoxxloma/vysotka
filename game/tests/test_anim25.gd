@@ -1,16 +1,12 @@
-## Task 25, section 8 (rules §8яд, the animations by frames): the hero's legs under
-## a blow walk the way he goes (Mixamo's backwards walk and run, side steps); the
-## brute's piston and ram windups reach their pose at a blow's speed and hold it,
-## trembling, the piston hissing and steaming, and he stands on his stance; the
-## three's wrists stay by their forearms (their hands' A pose turned onto the T by
-## another finger's bone: they have no HandMiddle1).
+## Rules §8яд (animations by frames): the hero's legs under a blow walk his way; the brute's piston
+## and ram windups reach their pose at a blow's speed and hold it, trembling and steaming; the three's
+## wrists stay by their forearms (their hands' A pose turned onto the T by another finger's bone).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_anim25"
-## The most a hand bends off its forearm's line in any of their clips (degrees):
-## 76 after the fix, 107-114 before it.
+## The most a hand bends off its forearm's line in any of their clips (degrees).
 const WRIST_MOST := 80.0
 
 var _arena: Arena
@@ -106,7 +102,7 @@ func _brute() -> Brute:
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/damage", Tuning.Op.SET, 0.0)
 	# No blow of his own choice: the test enters the windups.
-	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)  # Task 60.9: no «Наскок».
+	Tuning.add_modifier(SOURCE, &"brute/leap_length", Tuning.Op.SET, 0.0)  # no «Наскок».
 	Tuning.add_modifier(SOURCE, &"brute/charge_min_range", Tuning.Op.SET, 100.0)
 	_room()
 	var brute := BRUTE_SCENE.instantiate() as Brute
@@ -145,7 +141,7 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "§8яд.8 %s reached in %.2f s at a blow's speed: %s" % [move[2], BruteLook.WINDUP_TO_POSE, look.pose])
 		var steam := look.steam()
 		check(steam != null and steam.emitting, "§8яд.8 the piston steams while %s holds" % move[2])
-		# Task 79.2: the windups 0.6 / 0.7 s now (were 0.8 / 1) - held to 0.05 s before their end.
+		# Held to 0.05 s before the windup's end.
 		await _seconds(brute.tune(move[3]) - BruteLook.WINDUP_TO_POSE - 0.1)
 		check(look.pose.distance_to(move[1]) <= BruteLook.TREMBLE + 0.005, "held to the windup's end: %s" % look.pose)
 		await _seconds(2.5)
@@ -217,9 +213,8 @@ func test_the_three_s_wrists_stay_by_their_forearms() -> bool:
 	return true
 
 
-## game-developer-3's find (task 25): soft dust, smoke and steam sprites keep the
-## particle's scale - without it the slots not yet emitted drew as full-size black
-## squares at the emitter, and the scale curves did nothing.
+## Soft dust, smoke and steam sprites keep the particle's scale - without it the slots not yet
+## emitted drew as full-size black squares at the emitter.
 func test_soft_puffs_keep_their_scale() -> bool:
 	var material := ChamberFx._soft_particles()
 	check_eq(material.billboard_mode, BaseMaterial3D.BILLBOARD_PARTICLES, "turned to the camera")

@@ -1,6 +1,5 @@
-## Task 31.10's test decree (test_decree31): what the director called and when;
-## a knob of its own while it lasts, a node of the room's; holds the room's
-## clear while `hold` is set.
+## A test decree: records which director hooks were called and when, holds a knob of its
+## own while it lasts (a node of the room's) and keeps the room uncleared while `hold` is set.
 extends Decree
 
 ## A real knob, so no key of the test is left in F1's list.

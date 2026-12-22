@@ -1,7 +1,5 @@
-## Minimal enemy for tests of the systems around enemies (waves, run flow):
-## it has the spawner contract and a Health child, and nothing else.
-## No class_name on purpose: test files declare their own local stubs, and a
-## global name would collide with them. Use preload().
+## Minimal enemy for tests of the systems around enemies (waves, run flow): the spawner contract and a
+## Health child, nothing else. No class_name: test files declare their own local stubs, use preload().
 extends Node3D
 
 @export var display_name: String = "Заглушка"
