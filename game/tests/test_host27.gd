@@ -1,10 +1,6 @@
-## Rules §8яе (the author's plan 26, step 11; D-078), slice A: the Host's arena
-## «Студия» by the knob run/start_at_host and F1 «Арена Ведущего»; the Host on his
-## stage behind the ramp - nothing of the hero's hurts him, his «РЕЙТИНГ» the
-## boss's bar marked in four, each copy killed -25, four copies (1 + 1 + 2) his
-## fall, «ЭФИР ОКОНЧЕН»; the news between the waves; the copies - strength 0.5 /
-## 0.75 of the hero's blows, health 500 / 750, the windup 0.4 s before a series of
-## the hero's three blows; the ramp holds the dash and a flung copy; no teal on a copy.
+## Rules §8яе: the Host's arena «Студия» (run/start_at_host, F1) - the Host untouchable on his stage, his
+## «РЕЙТИНГ» -25 a copy, four copies his fall, «ЭФИР ОКОНЧЕН», news between waves; the copies' strength,
+## health and windup; the ramp holds the dash and a flung copy; no teal on a copy.
 extends TestCase
 
 const SOURCE := &"test_host27"
@@ -207,8 +203,8 @@ func test_f1_s_button_starts_the_arena() -> bool:
 	return true
 
 
-## The lead (§8яе.3): no teal on a copy anywhere - its model flat cold white, an
-## enemy's spot; nothing under it in the hero's colour.
+## §8яе.3: no teal on a copy anywhere - its model flat cold white, an enemy's spot; nothing under it in
+## the hero's colour.
 func test_no_teal_on_a_copy() -> bool:
 	var copy := (load(HostCopy.SCENE) as PackedScene).instantiate() as HostCopy
 	copy.setup(null, null)

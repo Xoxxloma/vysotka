@@ -1,9 +1,6 @@
-## The author's plan 26, А9: the first meeting's hints (FirstHints) - a card at
-## the top, the game not paused, once a save (MetaStore [hints]), F1's reset,
-## off in the settings; queued one after another; every one of the six met by
-## the game itself in a fight (the drum's full charge, a throw chamber under the
-## hammer charged, an ampoule that may be pricked, an armoured brute, a misfire,
-## a rest room); their words in the strings table, the game's keys in them.
+## The first meeting's hints (FirstHints): a card at the top, the game not paused, once a save, F1's reset,
+## off in the settings, queued; each of the six met by the game itself in a fight; words in the strings
+## table with the game's keys.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -40,7 +37,7 @@ func test_a_hint_once_a_save_the_game_going_on() -> bool:
 	check(MetaStore.hint_seen(FirstHints.MISFIRE), "seen in the save")
 	var card := hints.card.get_global_rect()
 	var screen := hints.get_viewport().get_visible_rect()
-	# Task 64.2 (§8яч.3): a narrow strip at the top left, away from the fight in the middle.
+	# §8яч.3: a narrow strip at the top left, away from the fight in the middle.
 	check(card.position.x < screen.size.x * 0.05 and card.position.y < screen.size.y * 0.1, "§8яч.3 at the top left: %s" % card)
 	check(card.end.x < screen.size.x * 0.35, "§8яч.3 short of the middle: %s" % card)
 	check(screen.encloses(card), "on the screen")
@@ -118,7 +115,7 @@ func _fight() -> FirstHints:
 	_director.set(&"state", RunDirector.State.FIGHT)
 	var hints := _hints(_director, _controller)
 	hints.show_sec = 0.1
-	# Task 62.3's six (test_explain62) seen: the queue here the six of plan 26 alone.
+	# The explain hints (test_explain62) seen: the queue here the six first-meeting hints alone.
 	for id: StringName in [FirstHints.OVERCLOCK, FirstHints.FLOOR, FirstHints.BREAKDOWN, FirstHints.PSY_STEP, FirstHints.RUNG, FirstHints.HERO_ARMOR]:
 		MetaStore.set_hint_seen(id)
 	return hints
@@ -193,8 +190,8 @@ func test_none_over_a_screen_of_choice_or_the_house_s_plate() -> bool:
 	return true
 
 
-## Task 64.2 (the author: «все подсказки закрывают пол экрана»; §8яч.3): every card a strip
-## at most 1/6 of the screen high, its words whole, under the room's line, off the middle.
+## §8яч.3: every card a strip at most 1/6 of the screen high, its words whole, under the room's line,
+## off the middle.
 func test_every_card_a_narrow_strip_off_the_fight() -> bool:
 	var hints := _hints()
 	await frames(1)

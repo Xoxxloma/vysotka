@@ -1,11 +1,6 @@
-## Rules §8яе.3 (the author's plan 26, step 11), slice B: a copy's drum is the
-## hero's as its wave begins; its shots in four classes, each with its true red
-## form first (0.5 s; «Синтез» 1.5 s) - by zone x its strength, on itself, the
-## hero's control never taken, a misfire / the cursed one; broken as the hero's
-## strong strike is (a knock of 6 m/s, the finisher); its icon white. The critic's
-## look at slice A: the Host no target (not in the enemies' group; the drum idle
-## between the waves). The frames: the Host presents (no T-pose), the boards silent
-## till the news, a news line stands whole, the room's line «Студия».
+## Rules §8яе.3: a copy's drum is the hero's as its wave begins; its shots in four classes, each with its
+## red form first, the hero's control never taken; broken as the strong strike is; its icon white. The
+## Host no target, presenting; the boards silent till the news, a news line whole, the room's line.
 extends TestCase
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -71,8 +66,7 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 		return true
 	var controller: DrumController = _scene.get(&"drum")
 	var copy := host.copies[0]
-	# The lead after slice B's frames: the hero's fist glow never lights a copy
-	# (its own layer), the room's figure lights do.
+	# The hero's fist glow never lights a copy (its own layer), the room's figure lights do.
 	var copy_bit := 1 << (CopyLook.LAYER - 1)
 	var look := copy.visual.get_node(^"Look") as CopyLook
 	for mesh in look.body_meshes():
@@ -93,12 +87,12 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	copy.drum.cooldown_left = 0.0
 	copy.drum.fire()
 	check_eq(controller.drum.hammer, before, "his drum untouched by its shot")
-	# The critic (0890207's guard): the Host on his stage - a thing of the layout - is never «put back».
+	# The Host on his stage - a thing of the layout - is never «put back».
 	var arena_node := _scene.get(&"arena") as Arena
 	await physics_frames(Enemy.WALL_CHECK_FRAMES * 3)
 	check_eq(host.wall_rescues, 0, "the walls' guard leaves the Host alone")
 	check(Flat.distance(host.global_position, arena_node.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))) < 0.3, "still on his stage")
-	# The critic: the Host no target - out of the enemies' group, the drum idle with no copy.
+	# The Host no target - out of the enemies' group, the drum idle with no copy.
 	check(not host.is_in_group(Groups.ENEMIES), "the Host not in the enemies' group (the drum's choices, the grab)")
 	var effects := _scene.get(&"effects") as ModuleEffects
 	check(effects != null and not effects.call(&"_targets").has(host), "ModuleEffects._targets: no Host")
@@ -171,8 +165,8 @@ func test_control_shots_never_take_his_control() -> bool:
 	check(not _player.is_stunned(), "no stun: his control kept")
 	await seconds(CopyCasts.JAM_SEC + 0.2)
 	check(not FixerZone.jammed_by_copy(), "3 s, then free")
-	# Rules §8яф.2 (task 55): the bosses' trophies stand in the hero's slots, not in his
-	# chambers - a copy's drum has no «Сцепка» to pull him with (its pull went with it).
+	# Rules §8яф.2: the bosses' trophies stand in the hero's slots, not in his chambers - a copy's drum has
+	# no «Сцепка» to pull him with.
 	return true
 
 

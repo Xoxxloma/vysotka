@@ -1,8 +1,6 @@
-## Task 27: the ad holograms show one of six ads (HoloAds: «ГОРИЗОНТ» on its old
-## keys and the five of game/text/holo_ads.json) - by the room's seed, none another
-## hologram of the room shows; its slogans the ad's, the presenter's gesture the
-## one its slogan asks for, its product turning in the glasses' place with its
-## brand under it; every ad's slogans narrowed alike within the hologram's width.
+## The ad holograms (HoloAds): one of six ads by the room's seed, none repeated in a room; its slogans,
+## the presenter's gesture its slogan asks for, its product turning with its brand under it; every ad's
+## slogans narrowed alike within the hologram's width.
 extends TestCase
 
 const PRODUCTS: Array[String] = ["glasses", "amulet_chip", "pillow_plug", "plate_plug", "volume_knob", "sun_waves"]
@@ -63,8 +61,8 @@ func test_a_hologram_shows_its_ad() -> bool:
 		if id != HoloAds.HORIZON:
 			var name := product.find_child("Name", true, false) as MeshInstance3D
 			check(name != null and (name.mesh as TextMesh).text == Strings.of(StringName(HoloAds.of(id)["brand"])), "%s: its brand under it" % id)
-			# The author: x1.4, variant (b) - in the slogan's place, its foot on the
-			# slogan's foot as the camera sees them; the slogan out while it shows.
+			# x1.4 in the slogan's place, its foot on the slogan's foot as the camera sees them; the slogan
+			# out while it shows.
 			var tilt := product.get_node_or_null(^"Tilt") as Node3D
 			check(tilt != null and tilt.scale.is_equal_approx(Vector3.ONE * 1.4) and is_equal_approx(Hologram.PRODUCT_SCALE, 1.4), "%s: its product x1.4" % id)
 			check(absf(holo.product_foot_offset()) < 0.01, "%s: its product's foot on the slogan's foot: %.3f m" % [id, holo.product_foot_offset()])
@@ -77,8 +75,7 @@ func test_a_hologram_shows_its_ad() -> bool:
 
 
 ## The presenter's gesture the one its slogan asks for (when his clips are there).
-## Task 27 (the lead): its lit lens on the projector's front, low - on the top it
-## stood in the slogan's lower line from the camera, a bright dot over a letter.
+## Its lit lens on the projector's front, low - never in the slogan's lower line from the camera.
 func test_the_lens_on_the_projector_s_front() -> bool:
 	var holo := Hologram.new()
 	add_node(holo)

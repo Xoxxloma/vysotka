@@ -1,10 +1,6 @@
-## Rules §8яе.4-5, 8 (the author's plan 26, step 11), slice C: the Host's three
-## broadcast antennas - no target, no part of the room's count; broken by a copy
-## flung into one (the copy stunned 1.5 s) or by three of the hero's strong
-## strikes, never by his fists or the drum; while one stands a copy's icon may lie
-## (host/fake_chance), switching to the truth with a glitch's violet and a violet
-## line from the nearest antenna as its warning begins; all three down - no lie,
-## the news board dark. The arena's record in the run's log.
+## Rules §8яе.4-5, §8яе.8: the Host's three antennas - no target, broken by a flung copy or three strong
+## strikes; while one stands a copy's icon may lie (host/fake_chance) and turns true in the glitch's
+## white at its warning; all three down - no lie, the board dark. The arena's record in the run log.
 extends TestCase
 
 const SOURCE := &"test_host27c"
@@ -36,10 +32,8 @@ func _studio() -> RunDirector:
 	return director
 
 
-## The test's own room for its hero, Host, copies and antennas: a copy's shot
-## leaves its effects in the copy's parent (the room, in the game), so they go
-## with the test (task 38: the Impulse's floor chips left under the root flew on
-## into the next file's scene).
+## The test's own room for its hero, Host, copies and antennas: a copy's shot leaves its effects in the
+## copy's parent, so they go with the test and never fly on into the next file's scene.
 func _in_room(node: Node) -> Node:
 	if _room == null or not is_instance_valid(_room):
 		_room = Node3D.new()
@@ -134,8 +128,8 @@ func test_three_strong_strikes_break_it() -> bool:
 	return true
 
 
-## The lie: only while an antenna stands; another chamber of its own drum; at its
-## warning the truth with a glitch's violet and a violet line from the antenna.
+## The lie: only while an antenna stands; another chamber of its own drum; at its warning the truth in
+## the glitch's white and a line from the antenna.
 func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	Tuning.add_modifier(SOURCE, &"host/fake_chance", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -161,7 +155,7 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	copy.decide_lie()
 	check_eq(copy.lie.get("module"), &"chain", "§8яе.4 the icon lies: another chamber of its drum")
 	check_eq(copy.mark().get("text"), CopyDrum.letters({"kind": CopyDrum.SHOT, "module": &"chain"}), "it shows the lie, white")
-	# Its warning: the truth, violet, the line from the antenna.
+	# Its warning: the truth in the glitch's white, the line from the antenna.
 	drum.cooldown_left = 0.0
 	await physics_frames(2)
 	check(copy.state == HostCopy.State.WARN, "control: its warning")
