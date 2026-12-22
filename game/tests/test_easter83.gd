@@ -1,11 +1,6 @@
-## Task 83 (docs/tasks/83_easter_rooms.md; rules §8яяа): the easter rooms and the Zone.
-## The author: «аномалия убивает с 2-х раз»; «смерть в любой пасхалке - ты просто
-## перемещаешься в комнату типа отдыха (без восстановления хп) с хп на момент входа в
-## комнату пасхалки - и ярус продолжается»; «победа - та же комната только с лутом».
-## The task's numbers: `easter/chance` about 0.15 a tier, at most one a run, the Zone
-## on tier 2; 10-14 anomalies, a way out always; an anomaly a bit over half the hero's
-## most health past his armour and «Защита» - two kill, with the «15 забегов» upgrades
-## (`meta/start_preset` 15) and without; a nut over one lights it for 5 s.
+## The easter rooms and the Zone (§8яяа): `easter/chance` a tier, at most one a run, the Zone on tier 2;
+## anomalies with a way out always, two hits kill; a death or the win leads to an exit room with the health
+## of the way in; a nut lights an anomaly.
 extends TestCase
 
 const SOURCE := &"test_easter83"
@@ -19,7 +14,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LEVELS := preload("res://run/card_levels.gd")
 const SETTINGS_FILE := "user://test_easter83.cfg"
 const LOG_DIR := "user://test_easter83_logs"
-## The task's numbers.
+## The numbers of §8яяа.
 const CHANCE := 0.15
 const COUNT_MIN := 10
 const COUNT_MAX := 14
@@ -37,7 +32,7 @@ var _waves: WaveDirector
 var _log: RunLog
 
 
-## Task 85.1: a hero with an aim - its cursor's point on the floor, the stick or the mouse.
+## A hero with an aim - its cursor's point on the floor, the stick or the mouse.
 class AimStub:
 	extends "res://tests/stubs/hero_stub.gd"
 
@@ -250,10 +245,8 @@ func _two_hits_and_back(lives: int) -> void:
 # --- the win and the rewards -----------------------------------------------------------
 
 
-## Out by the Zone's way: the exit room with three rewards, his health of the way in
-## though hurt inside (the author, 20.12: «в случае победы выходить с тем же хп с
-## которым и зашел (тк это бонус уровень)»); the wish hidden till taken - one more
-## life; the others gone; the log keeps the reward.
+## Out by the Zone's way: the exit room with three rewards, his health of the way in though hurt inside
+## (a bonus level); the wish hidden till taken - one more life; the others gone; the log keeps the reward.
 func test_the_way_out_the_rewards_the_wish() -> bool:
 	_build(true, 0.0)
 	_director.begin(83301)
@@ -376,9 +369,8 @@ func test_a_nut_lights_the_anomaly() -> bool:
 	return true
 
 
-## Task 85.1 (the author: «гайку бросать по прицелу ... как с активными способностями»):
-## E throws the nut to the point under the cursor - it lies there; a cursor past 6 m: 6 m
-## toward it; the stick: 6 m along the aim. The ring under the cursor shows the spot first.
+## E throws the nut to the point under the cursor, aimed as an active ability - it lies there; a cursor
+## past 6 m: 6 m toward it; the stick: 6 m along the aim. The ring under the cursor shows the spot first.
 func test_a_nut_falls_at_the_aim_point() -> bool:
 	var layout := ROOM.make_zone(8302)
 	var hero := add_node(AimStub.new()) as AimStub

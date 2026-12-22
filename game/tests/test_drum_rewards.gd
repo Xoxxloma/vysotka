@@ -1,8 +1,6 @@
 extends TestCase
-## The drum of the rewards (task 8, rules §8б.1-6) - the game's drum, the loop's with
-## `run/rewards` 1: the run starts with the wave alone, the empty chambers skipped, no
-## tax (§8яу.1: six chambers, no cursed one); a passive augment's chamber misfires; Q
-## spins and fires (§8яу.12). Time is moved with advance().
+## The rewards' drum (§8б.1-6): the run starts with the wave alone, the empty chambers skipped, no tax
+## (§8яу.1: six chambers, no cursed one); a passive augment's chamber misfires; Q spins and fires (§8яу.12).
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const COOLDOWN := 6.0
@@ -34,8 +32,7 @@ class Recorder extends RefCounted:
 ## The knobs a test here moves besides KNOBS.
 const MOVED: Array[StringName] = [&"drum/misfire_per_strong", &"psychosis/gain_scale"]
 
-## Their bases before the test (null: not read yet), put back by cleanup() - the
-## next files found the drum's 6 s, the cursed one's 3 and no modules from elites.
+## Their bases before the test (null: not read yet), put back by cleanup() for the next files.
 var _bases_was: Dictionary = {}
 
 
@@ -147,8 +144,8 @@ func test_a_passive_augment_misfires_with_its_name_and_a_full_cooldown() -> bool
 	return true
 
 
-## Rules §8яу.12-14 (task 50): Q spins and fires a loaded chamber drawn at random (no
-## step without a shot), the charge spent.
+## Rules §8яу.12-14: Q spins and fires a loaded chamber drawn at random (no step without a shot), the
+## charge spent.
 func test_q_spins_and_fires() -> bool:
 	var controller := _drum()
 	var recorder := Recorder.new(controller)
@@ -171,8 +168,8 @@ func test_q_spins_and_fires() -> bool:
 	return true
 
 
-## Game-developer's hooks (rules §8б.15-16): the «Рекуператор» cut - in the loop with no
-## 4 s floor (§8в.5); the gain of psychosis and an unscaled add.
+## Rules §8б.15-16: the «Рекуператор» cut - in the loop with no 4 s floor (§8в.5); the gain of
+## psychosis and an unscaled add.
 func test_the_cooldown_cut_and_the_gain_of_psychosis() -> bool:
 	var controller := _drum()
 	_shot(controller)
@@ -210,7 +207,7 @@ func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
 	check_eq(widget.highlighted_chamber(), 1, "next: the passive one")
 	check_eq(widget.misfire_text(), "дальше:\nосечка", "§8б.20 «дальше: осечка»")
 	controller.install(2, &"chain")
-	# The longest short name inside the chambers' ring (the lead, fc37dc9).
+	# The longest short name fits inside the chambers' ring.
 	controller.drum.hammer = 2
 	widget.refresh()
 	check_eq(widget.misfire_text(), "дальше:\n«Разрядник»", "control: the chain next")

@@ -1,12 +1,6 @@
-## Task 83.4 (docs/tasks/83_easter_rooms.md; rules §8яяа.7): the Night shift - tier 3's
-## easter, a nod to «Hotline Miami». The author: «про ночную смену ок - 3 смерти и выход».
-## The task's numbers: one blow kills both ways - any blow of the hero kills an enemy,
-## any hit of an enemy on the hero is the try's death; three tries, a death restarts the
-## room at once with the same enemies on their places, the counter on the screen; the
-## third death - the exit room with no reward, the health of the way in; all killed - the
-## win, the exit room with the reward; 8-12 enemies of tier 3 («Отдел», the typist, the
-## courier); the dash's i-frames keep him; big pixels (about a quarter of the resolution,
-## `night/pixel`) and the straight-down camera in this room alone, gone after it.
+## The Night shift, tier 3's easter (§8яяа.7): one blow kills both ways; three tries, a death restarts the
+## room; the third death or the win leads to the exit room; 8-12 enemies of tier 3; big pixels
+## (`night/pixel`) and the straight-down camera in this room alone.
 extends TestCase
 
 const SOURCE := &"test_easter83_night"
@@ -19,7 +13,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LOG_DIR := "user://test_easter83_night_logs"
-## The task's numbers.
+## The numbers of §8яяа.7.
 const TRIES := 3
 const COUNT_MIN := 8
 const COUNT_MAX := 12
@@ -273,9 +267,8 @@ func test_the_third_death_leads_out_bare() -> bool:
 	return true
 
 
-## All killed: the win - the exit room with the reward and his health of the way in,
-## though his own drum hurt him inside and a try was lost (the author, 20.12: a bonus
-## room).
+## All killed: the win - the exit room with the reward and his health of the way in, though his own drum
+## hurt him inside and a try was lost (a bonus room).
 func test_the_win_has_the_reward() -> bool:
 	_build()
 	_director.begin(83405)

@@ -3,7 +3,7 @@ extends TestCase
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 
 const SETTLE_FRAMES := 3
-## Longer than the dummy/respawn_sec default (1.5).
+## Longer than the dummy/respawn_sec default.
 const RESPAWN_WAIT := 1.7
 
 

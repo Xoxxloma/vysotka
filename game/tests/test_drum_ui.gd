@@ -1,8 +1,6 @@
 extends TestCase
-## The drum widget, the psychosis bar and the shot caption (§8яу.1: no black chamber, no blind overlay)
-## against docs/features/drum-brawl/design.md, sections 6 and 10.1-10.5, on the game's drum (the loop
-## with the rewards' drum; the chambers a test needs laid by LoopDrum).
-## Geometry is checked against the controls' own size, never against the screen.
+## The drum widget, the psychosis bar and the shot caption (rules sections 6, 10.1-10.5; §8яу.1: no black
+## chamber, no blind overlay) on the game's drum. Geometry against the controls' own size, never the screen.
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const EMPTY := LoopDrum.EMPTY
@@ -179,8 +177,8 @@ func test_widget_bound_before_it_enters_the_tree() -> bool:
 	return true
 
 
-## Task 57: the tier is told by the static's grain (harsher and faster as psychosis
-## grows), its fill the static at every height (was a violet's shade a tier).
+## The glitch tier is told by the static's grain (harsher and faster as psychosis grows), its fill the
+## static at every height.
 func test_psychosis_bar_static_tells_the_glitch_tier() -> bool:
 	var static_look := preload("res://art/static_look.gd")
 	var controller := _fight()
@@ -226,8 +224,8 @@ func test_caption_is_replaced_and_coloured_by_kind() -> bool:
 		&"module": "Таран", &"misfire": "ОСЕЧКА", &"glitch": "СБОЙ", &"skip": "ПРОПУСК",
 		&"info": "В ЛОМ: лимит яруса", &"elite": "ЭЛИТА",
 	}
-	# Art bible, section 2: a module in the hero's teal, a glitch violet, a misfire
-	# and a skip grey, the elite red (rules §7, D-043: no gold any more), a note of the run white.
+	# Art bible, section 2: a module in the hero's teal, a glitch in the glitch's colour, a misfire and a
+	# skip grey, the elite red (rules §7, D-043), a note of the run white.
 	var wanted: Dictionary[StringName, Color] = {
 		&"module": Palette.HERO, &"misfire": Palette.GREY, &"glitch": Palette.GLITCH, &"skip": Palette.GREY,
 		&"info": Palette.WHITE, &"elite": Palette.DANGER,

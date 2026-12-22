@@ -1,10 +1,6 @@
-## Task 71, the lead (tier 3's elites, the author: «адаптация, которую надо
-## делать»; rules §8ях.3 and §8ях.11а): an elite only the typist, the Nomenklatura
-## man, the shredder - the common elite (health ×elite/hp_scale, the glow) and
-## each its own trait: the typist's burst longer and ribbon shorter, the chair
-## bounces 5 times, the shredder pulls harder. «Отдел», the copier and the courier
-## never («падает с одной серии»; a copy of an elite an elite - a snowball).
-## «Отдел»'s clerks in a wave no more than t3/dept_max 9 (task 94: singles, no threes).
+## Tier 3's elites (§8ях.3, §8ях.11а): only the typist, the Nomenklatura man and the shredder - the common
+## elite and each its own trait; «Отдел», the copier and the courier never (a copy of an elite snowballs).
+## «Отдел»'s clerks in a wave no more than `t3/dept_max`.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -132,7 +128,7 @@ func test_no_more_than_nine_clerks_a_wave() -> bool:
 		wave.append({"role": &"creep", "elite": false})
 	wave.append({"role": &"creep", "elite": true})
 	var rows := [wave]
-	# Task 75.1: every slot «Отдел» by its share - the cap of the wave decides.
+	# Every slot «Отдел» by its share - the cap of the wave decides.
 	Tuning.add_modifier(&"test_elites_t3_71", &"t3/dept_share", Tuning.Op.SET, 1.0)
 	OfficeForce.new().compose(rows, 5, true, Tiers.STAIRS, null)
 	Tuning.remove_modifiers(&"test_elites_t3_71")

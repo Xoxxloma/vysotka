@@ -1,9 +1,5 @@
-## Task 79.5 (docs/tasks/79_playtest_task78.md; the author on task-78: «я минибосса столкнул в
-## шахту - так работать тоже не должно»; his run of seed 190102: tier 3's chief, the meeting hall,
-## one punch, `shaft` 1): a boss's body and the chief's never go over the edge of the shaft - at
-## the edge they stand against its rail; the blow that pushed them hurts as ever. Any other
-## enemy goes over as before (rules §2.13, shaft/min_speed).
-## Red on the old code: enemy.gd's `flung` (the push alone) sent him over (test 1).
+## A boss's body and the chief's never go over the edge of the shaft - they stand against its rail; the
+## blow that pushed them hurts as ever. Any other enemy goes over (rules §2.13, `shaft/min_speed`).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
