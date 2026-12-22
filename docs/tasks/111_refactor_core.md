@@ -610,3 +610,13 @@
 - **В хвостовой проход:**
   - `ShelterTalks` (называет только core/shared) → строка в `layers.txt` или перенос в `run/shelter/` — после среза A;
   - `MusicDirector.mark_room` без вызовов — удалить.
+- **Разрезка `workshops` и `enemy` — c3fa0ed7, 4edb9bf0.**
+  - `workshops` 832 → 548 плюс `workshop_machines`.
+  - `enemy.gd` 775 → 681: части `enemy_sidestep`, `enemy_marks_look`; публичные `next_turn`, `repath_soon`, `is_squeezing`, `begin_squeeze`, `end_squeeze`, `blocks_way`.
+  - Раскладка цехов сверена пробой на 12825 строк.
+  - `FRAMES` + `enemy_sidestep` (lead). `--lower` на HEAD — ae7bfdf6.
+- **Больше 700 строк осталось 2 файла** (`hero_look`, `hologram`) — в работе; функций больше 60 в игре — 28.
+- **В хвостовой проход:**
+  - `Enemy._blocks()` → `blocks_way()` в `enemy_flight`, `enemy_unstuck`, удалить `_blocks`;
+  - `enemy_unstuck._end_squeeze` дублирует `Enemy.end_squeeze`;
+  - устаревшие комментарии про `_steered`.
