@@ -1,16 +1,6 @@
-## One thing of the room that breaks (task 5 §3, rules §2а): an obstacle of the
-## room whose class is small or cover (RoomLayout.obstacle_breaks; `index` >= 0),
-## or a small thing of a kit (KitItem in the group &"breakable"; `index` -1).
-## A small thing breaks at any blow; a cover takes `break/cover_hits` heavy blows
-## (the third of a series, the strike out of a dash), or one enemy thrown into
-## it, or the brute's charge. Broken: its model swapped for the broken one (or
-## sunk and tilted while there is none), debris thrown about, dust, a decal of
-## splinters left on the floor; an obstacle no longer blocks a way or a shot
-## (Arena.break_obstacle) till the room ends. Breakables makes them.
-## Task 73.3: a cover of the institution's furniture (tier 3, soften) is soft:
-## any blow of the hero's counts (a heavy one `break/office_heavy`), so does a
-## blow an enemy lands on him by it; it takes `break/office_hits` (a big one
-## `break/office_hits_big`), and a module breaks it whole (Breakables.module_blast).
+## One thing of the room that breaks (rules §2а): a small or cover obstacle (`index` >= 0) or a kit's
+## small thing (`index` -1). Broken, it swaps its model, throws debris and dust, leaves a decal and stops
+## blocking (Arena.break_obstacle); a soft cover (soften) counts any blow. Breakables makes them.
 class_name Breakable
 extends Node3D
 
@@ -28,9 +18,8 @@ const CAUSE_MODULE := &"module"
 ## says whose it is by its meta BROKEN_OF (the whole one's instance id).
 const BROKEN_SUFFIX := "_broken"
 const BROKEN_OF := &"broken_of"
-## The stand-in for a broken model: the thing sunk to this share of its height,
-## tilted and turned this much (degrees, the least and the most): from the
-## game's camera, high above, a sunk thing alone looks whole.
+## The stand-in for a missing broken model: sunk to this share of its height, tilted and turned
+## (degrees, min and max) - from the high camera a thing only sunk still looks whole.
 const SUNK := 0.3
 const TILT_DEG := Vector2(20.0, 35.0)
 const TURN_DEG := Vector2(15.0, 30.0)
@@ -50,7 +39,7 @@ var footprint: Rect2 = Rect2()
 var look: Node3D
 var arena: Arena
 
-## Task 73.3: the institution's furniture - any blow counts (soften).
+## The institution's furniture: any blow counts (soften).
 var soft: bool = false
 
 var _hits_left: int = 1
@@ -71,7 +60,7 @@ func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D
 	return self
 
 
-## Task 73.3: soft from now on - `hits` blows of any kind (a heavy one counts more).
+## Soft from now on: `hits` blows of any kind (a heavy one counts more).
 func soften(hits: int) -> Breakable:
 	soft = true
 	_hits_left = maxi(hits, 1)

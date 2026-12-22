@@ -1,7 +1,6 @@
-## Rules §8н.13 (task 19): the player's texts by key - game/text/strings.csv,
-## Godot's translation in the language of Settings.locale(). A Node says tr(key);
-## code with no Node at hand (a static function) says Strings.of(key). A hint
-## with keys in it («{interact} — выйти») by the device: Strings.hint(key, gamepad).
+## The player's texts by key (rules §8н.13): game/text/strings.csv as Godot's translation in
+## Settings.locale(). A Node says tr(key); static code says Strings.of(key); a hint with actions in it
+## by the device - Strings.hint(key, gamepad).
 class_name Strings
 extends RefCounted
 

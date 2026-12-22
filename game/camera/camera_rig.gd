@@ -1,12 +1,6 @@
-## Fixed tilted follow camera. The rig node sits on the floor at the point the
-## camera looks at; the Camera3D child is placed from pitch and distance.
-##
-## Follow is exponential (frame-rate independent), leads a little toward the
-## target's aim point, and the rig centre can be confined to a rectangle on XZ.
-## Shake is trauma based and is added last, on top of the follow.
-##
-## The rig moves in _process, so its physics interpolation is OFF (set in the
-## scene): it reads the target's interpolated transform and must not be smoothed twice.
+## Fixed tilted follow camera: the rig sits on the floor where the camera looks, follows exponentially
+## with a lead toward the aim point, and adds trauma shake last. Its physics interpolation is off in the
+## scene: it reads the target's interpolated transform and must not be smoothed twice.
 class_name CameraRig
 extends Node3D
 
@@ -16,8 +10,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"camera/aim_lead": 1.0,
 	&"camera/aim_lead_range": 8.0,
 	&"camera/distance": 24.0,
-	## Rules §8з (the lead, task 15): in the basement (no fight) the camera this
-	## share of its distance nearer, the small room filling the frame.
+	## §8з: in the basement the camera comes this share nearer, so the small room fills the frame.
 	&"camera/basement_distance": 0.7,
 	&"camera/pitch_deg": 55.0,
 	&"camera/fov": 38.0,
@@ -30,9 +23,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 @export var target: Node3D
 ## True in the basement (rules §8з): the camera `camera/basement_distance` nearer.
 var close: bool = false
-## §8яп.2 (35.3): the room's own share of the distance (the event room's: EventRoom.camera_share).
+## §8яп.2: the room's own share of the distance (EventRoom.camera_share).
 var near: float = 1.0
-## Task 83.4 (§8яяа.7): straight down (the Night shift's room, its look sets it).
+## §8яяа.7: straight down (the Night shift's room; its look sets it).
 var top: bool = false
 
 var _focus: Vector3 = Vector3.ZERO

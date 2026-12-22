@@ -1,12 +1,6 @@
-## The author's plan 26, А8: the strings of the game stretched, to see the
-## interface hold them - the knob `ui/strings_stretch`, read as the strings'
-## table is set up (Settings): 0 as written; LONG every one LONG_SHARE longer
-## (each word grown by its own letters, so it wraps as words do); SHORT every one
-## cut to its first word's first SHORT_LETTERS letters. The game's keys ({grab}),
-## the formats (%d, %s, %.1f), the tags ([b]) and the line breaks are kept, in
-## their order. A tool of the team's: the keys are read from the table's file
-## (game/text/strings.csv - its import packs them out of reach), which a build
-## has not; there it does nothing.
+## A test tool: stretches the game's strings (knob `ui/strings_stretch`) to see the interface hold them -
+## LONG every one LONG_SHARE longer, SHORT cut to SHORT_LETTERS letters; keys, formats, tags and breaks kept.
+## It reads the keys from strings.csv, which a build has not: there it does nothing.
 class_name StringsStretch
 extends RefCounted
 

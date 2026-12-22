@@ -1,11 +1,6 @@
-## The things of a room that break (task 5 §3, rules §2а) and their debris. Built
-## by the arena with the room (Breakables.build): a Breakable for each obstacle
-## of class small or cover, and one for each small thing of a kit (KitItem in the
-## group &"breakable"). The hero's blows reach them through strike_arc (Fists),
-## his dash breaks the small ones he runs through; a thrown enemy and the brute's
-## charge break them through break_near. Debris: 3-6 pieces a thing, thrown
-## about with no physics, gone after `break/debris_sec`; never more than
-## `break/debris_max` at once (the oldest go at once).
+## The things of a room that break (rules §2а) and their debris, built with the room (Breakables.build).
+## Blows reach them through strike_arc, the dash, thrown bodies and the brute's charge through break_near;
+## debris flies with no physics, lives `break/debris_sec`, capped at `break/debris_max` (oldest go first).
 class_name Breakables
 extends Node3D
 
@@ -20,16 +15,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"break/throw_stun": 0.5,
 	&"break/debris_sec": 6.0,
 	&"break/debris_max": 60.0,
-	## Task 73.3: the institution's furniture (Breakable.soften) - blows it takes,
-	## a big one's (OFFICE_BIG m2 and more: desks, shelves, tables), what a heavy
-	## blow counts for.
+	## The institution's furniture (Breakable.soften): blows it takes, a big one's (OFFICE_BIG m2 and
+	## more), what a heavy blow counts for.
 	&"break/office_hits": 3.0,
 	&"break/office_hits_big": 5.0,
 	&"break/office_heavy": 2.0,
 }
-## Task 73.3: a thing of the furniture this big (m2, flat) or bigger is a big one.
+## A thing of the furniture this big (m2, flat) or bigger is a big one.
 const OFFICE_BIG := 4.0
-## Task 73.3: an enemy's blow on the hero lands on the furniture this near him too.
+## An enemy's blow on the hero lands on the furniture this near him too.
 const OFFICE_SLAM_REACH := 1.0
 ## A piece of debris: its size (the least and the most), how fast it flies out
 ## and up, the gravity it falls by; it shrinks away over its last FADE_SEC.
@@ -39,9 +33,8 @@ const PIECE_UP := Vector2(2.0, 4.0)
 const GRAVITY := 14.0
 const FADE_SEC := 0.6
 const COLOR_DEBRIS := Color(0.52, 0.46, 0.38)
-## Splinters and shards besides the debris (the lead after 5051c7d): small dark
-## chips, CHIPS of them a thing, gone in CHIP_SEC (the least and the most); not
-## debris: they count for no cap.
+## Small dark chips besides the debris: CHIPS of them a thing, gone in CHIP_SEC (min, max); they count
+## for no cap.
 const CHIPS := Vector2i(8, 14)
 const CHIP_SIZE := Vector2(0.025, 0.06)
 const CHIP_SEC := Vector2(0.8, 1.4)
@@ -160,8 +153,8 @@ static func throw_ends_at(node: Node, collider: Object, cause: StringName) -> St
 	return thing.break_class
 
 
-## A module of the drum at `centre` (rules §2а): the small things within `radius`
-## break, and the soft furniture (task 73.3) whole.
+## A module of the drum at `centre` (rules §2а): the small things within `radius` break, and the soft
+## furniture whole.
 static func module_blast(node: Node, centre: Vector3, radius: float) -> Array[Breakable]:
 	var small: Array[StringName] = [Breakable.SMALL]
 	var out := break_near(node, centre, radius, small, Breakable.CAUSE_MODULE)
@@ -172,13 +165,13 @@ static func module_blast(node: Node, centre: Vector3, radius: float) -> Array[Br
 	return out
 
 
-## Task 73.3: blows a soft thing of `footprint` takes (a big one more).
+## Blows a soft thing of `footprint` takes (a big one more).
 static func office_hits(footprint: Rect2) -> int:
 	var key := &"break/office_hits_big" if footprint.get_area() >= OFFICE_BIG else &"break/office_hits"
 	return maxi(roundi(tuned(key)), 1)
 
 
-## Task 73.3: what a heavy blow counts for on a soft thing.
+## What a heavy blow counts for on a soft thing.
 static func office_heavy() -> int:
 	return maxi(roundi(tuned(&"break/office_heavy")), 1)
 
@@ -230,7 +223,7 @@ func _lay() -> void:
 	# RoomLook puts the look of the room under its geometry: Geometry/Look/Obstacle%d.
 	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))
 	if layout != null:
-		# Task 73.3: tier 3's furniture takes any blow (its covers soft).
+		# The institution's furniture takes any blow (its covers soft).
 		var soft := OfficeRooms.furniture_breaks(layout)
 		for index in layout.obstacles.size():
 			var kind := layout.obstacle_break(index)
@@ -281,7 +274,7 @@ func settle_inside(broken: Breakable) -> void:
 			thing.settle()
 
 
-## Task 73.3: a blow that did not break a soft thing yet - a few chips off it at `at`.
+## A blow that did not break a soft thing yet: a few chips off it at `at`.
 func throw_chips(at: Vector3, size: Vector2) -> void:
 	for i in _rng.randi_range(3, 5):
 		var side := _rng.randf_range(CHIP_SIZE.x, CHIP_SIZE.y)
@@ -307,8 +300,8 @@ func throw_chips(at: Vector3, size: Vector2) -> void:
 		})
 
 
-## Task 73.3: an enemy's blow on the hero lands on the soft furniture by him too
-## (he is thrown against it): one blow each within OFFICE_SLAM_REACH.
+## An enemy's blow on the hero lands on the soft furniture by him too (he is thrown against it): one
+## blow each within OFFICE_SLAM_REACH.
 func _on_player_hit(_hit: HitInfo) -> void:
 	_find_player_now()
 	if not is_instance_valid(_player):

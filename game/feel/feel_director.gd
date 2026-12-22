@@ -1,22 +1,17 @@
-## Turns gameplay events into hit-stop and camera shake (rules, section 11).
-## It never touches the simulation: hit-stop scales time and
-## shake is a request the camera rig answers.
-##
-## Hit-stop ends on a timer that ignores the time scale and the pause, so it
-## always finishes. Overlapping requests keep the longer remainder.
+## Turns gameplay events into hit-stop and camera shake (rules §11): hit-stop scales time on a timer
+## that ignores the time scale and the pause; shake is a request the camera rig answers.
 class_name FeelDirector
 extends Node
 
 ## The one place where the defaults of the feel Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
-	## A punch that landed and did not kill (rules §8г.15: 60 ms, was 40).
+	## A punch that landed and did not kill (§8г.15).
 	&"feel/punch_stop": 0.06,
 	&"feel/punch_shake": 0.15,
-	## The heavy blows (rules §8г.15: 100 ms, was 90): the third punch of a
-	## series, the strong strike, the strike out of a dash.
+	## The heavy blows (§8г.15): the third punch of a series, the strong strike, the strike out of a dash.
 	&"feel/finisher_stop": 0.1,
 	&"feel/finisher_shake": 0.35,
-	## §8яш.1 (task 64.10): an enemy knocked into a wall or into another enemy.
+	## §8яш.1: an enemy knocked into a wall or into another enemy.
 	&"feel/wall_slam_stop": 0.06,
 	&"feel/wall_slam_shake": 0.3,
 	## The drum fired a module; a glitch shakes harder.
@@ -28,12 +23,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/kill_shake": 0.3,
 	&"feel/player_hit_stop": 0.12,
 	&"feel/player_hit_shake": 0.5,
-	## Task 51.3b (the author on build task-50: the lasers «очень много сносят и ещё и
-	## замедляют»; the lead): a blow on the hero stops time and shakes no more often
-	## than once in this many seconds - a harm in ticks (the welder's beam each 0.1 s,
-	## a fire, the boiling water, «Бег трусцой») froze the game at every tick, about
-	## half its pace while it lasted. Seconds of the clock on the wall (unscaled, as
-	## the freeze's own timer): the freeze does not stretch its window. 0 - every blow.
+	## A blow on the hero stops time and shakes at most once in this many unscaled seconds, so harm
+	## in ticks (a beam, a fire) does not freeze the game at every tick. 0 - every blow.
 	&"feel/player_hit_gap": 0.6,
 	## Engine.time_scale during a hit-stop.
 	&"feel/hit_stop_scale": 0.05,
@@ -145,7 +136,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	else:
 		request_hit_stop(_tuned(&"feel/punch_stop"))
 		_shake(_tuned(&"feel/punch_shake"))
-	# §8яс.11: a crit's own, longer (the longer of two holds).
+	# §8яс.11: a crit adds its own hold; the longer one wins.
 	if hit.crit:
 		request_hit_stop(Crit.tuned(&"crit/stop"))
 
@@ -155,9 +146,8 @@ func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
 	_shake(_tuned(&"feel/kill_shake"))
 
 
-## A blow on the hero: felt once in feel/player_hit_gap (51.3b) - the blows inside
-## the window harm, flash and sound as ever (not this director's), with no freeze
-## and no shake of their own.
+## A blow on the hero is felt once per feel/player_hit_gap; blows inside the window still harm,
+## flash and sound elsewhere, with no freeze or shake of their own.
 func _on_player_hit(_hit: HitInfo) -> void:
 	var gap := _tuned(&"feel/player_hit_gap")
 	if gap > 0.0 and _hit_gap_timer != null and _hit_gap_timer.time_left > 0.0:
