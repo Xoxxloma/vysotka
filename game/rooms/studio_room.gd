@@ -1,14 +1,6 @@
-## Rules §8яе.1 (the author's plan 26, step 11; D-078): «Студия» - the Host's
-## arena, a hall about 20 x 14 m of the house's TV studio, out of primitives (no
-## art made for it). In the north the stage behind the ramp: a low barrier with
-## glass from wall to wall (an obstacle of the world, Layers.WORLD - not the rail:
-## the dash and a knock go over a rail, the hero would be up at the Host and a
-## flung copy stuck on the stage); the Host on the stage. Along the side walls the
-## stands - the tenants' dark silhouettes, no fight; over the stage the news board
-## and «АПЛОДИСМЕНТЫ». Two TV cameras by the walls, no more cover. The middle open
-## (12 x 8 m at least); between things and walls flush (under 0.5 m) or a way
-## (1.6 m and more) - the soak bot's. The three broadcast antennas' spots
-## (ANTENNAS) kept clear (§8яе.5, slice C). No doors: the arena ends with the Host.
+## «Студия» (§8яе.1): the Host's arena, a TV studio hall of primitives. The stage behind a ramp barrier
+## that is a world obstacle, not a rail (a dash or a knock would go over a rail onto the stage); stands of
+## silent tenants, boards over the stage, the antennas' spots kept clear (§8яе.5); no doors.
 class_name StudioRoom
 extends RefCounted
 
@@ -28,16 +20,14 @@ const HOST := Vector2(0.0, -6.0)
 const STANDS: Array[Rect2] = [Rect2(-10.0, -3.6, 1.4, 7.0), Rect2(8.6, -3.6, 1.4, 7.0)]
 ## The two TV cameras by the walls (the south corners' sides, flush).
 const CAMERAS: Array[Rect2] = [Rect2(-10.0, 4.8, 0.9, 0.9), Rect2(9.1, 4.8, 0.9, 0.9)]
-## §8яе.5 (slice C): the broadcast antennas' spots, kept clear.
+## §8яе.5: the broadcast antennas' spots, kept clear.
 const ANTENNAS: Array[Vector2] = [Vector2(-5.5, -2.0), Vector2(5.5, -2.0), Vector2(0.0, 2.5)]
 ## Where a copy comes in: the stage's two ends, down off it (§8яе.2).
 const COPY_SPOTS: Array[Vector2] = [Vector2(-6.5, -3.4), Vector2(6.5, -3.4)]
-## The room's one enemy spawn: on the floor before the ramp (the wave director stands the
-## Host there, the director puts him on his stage at once; QA's room audit: a spawn
-## inside the stage's block).
+## The room's one enemy spawn: on the floor before the ramp, not inside the stage's block (the director
+## puts the Host on his stage at once).
 const ENEMY_SPAWNS: Array[Vector2] = [Vector2(0.0, -3.8)]
-## The boards over the stage: the news (LED_T3_*, up to ~51 signs: long enough to
-## stand whole, never run - the scriptwriter's 2.5 signs a second) and the applause.
+## The boards over the stage: the news (LED_T3_*, short enough to stand whole, never run) and the applause.
 const NEWS_AT := Vector3(-2.5, 3.4, -6.9)
 const NEWS_LENGTH := 8.0
 const APPLAUSE_AT := Vector3(5.6, 3.4, -6.9)

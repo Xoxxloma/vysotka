@@ -1,26 +1,6 @@
-## Task 77.7 (the author on build task-76b: «пневмопочта удачная идея сделать уровень
-## широким коридором - кажется такое нужно унести и на уровни ниже (в том плане что у
-## нас там сейчас есть Г образный коридор и по моему еще один вид) вот еще такой туда же
-## добавить»): the wide straight corridor of tiers 1 and 2, after the room he played
-## on tier 3's «Пневмопочта» - tier 2's cable tunnel (WorkshopRooms, 34 x 9: the hero
-## in at its west end, the doors out at its east one, the frame's columns flush with
-## both walls, the ambush's holes in them). Made by the rule of task 4 as PlaceRooms'
-## places and held by the same tests as every fighting template (RoomTemplates.IDS,
-## FIGHT_IDS): the hero in at the west end (on the near half: the shaft and the doors
-## on the far wall), the three doors out together at the far wall's east end, the
-## lift shaft by them, ways in by the far wall's vent, the near wall's front doors and
-## the east end's breach; 34 x 10 - a metre wider than the tunnel (the stairs' path
-## brings x1.3 creeps). One frame, two dresses:
-## - wide_corridor (tier 1, «Дно», the stairs' path by the T and L corridors): the
-##   house's basement main - the heating mains on their supports along the far wall,
-##   a concrete casing of the ventilation (a box) in the middle; the pump room's and
-##   the bottom's assemblies (TECH, COMMON);
-## - cable_corridor (tier 2, «Цеха», as t2_cable_corridor on «Склад» by its corridors):
-##   the factory's cable gallery - the mains as below, a boiler unit in the middle,
-##   cable trays and switchboards on the walls; set as the workshops' tunnels
-##   (Workshops.TUNNEL_FORMS: the boiler room, the charging, the take-apart).
-## Its share among the places of its path: the knob tier/wide_corridor_weight (pick).
-## Not a class (tools/code_rules_classes.txt): RoomTemplates.WideCorridors.
+## The wide straight corridor of tiers 1 and 2 (34 x 10, a metre wider than the cable tunnel for the
+## stairs' path's crowds), one frame with two dresses: wide_corridor (tier 1's basement main) and
+## cable_corridor (tier 2's cable gallery). Its share: tier/wide_corridor_weight. RoomTemplates.WideCorridors.
 extends RefCounted
 
 const WIDE := &"wide_corridor"
@@ -42,7 +22,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tier/wide_corridor_weight": 1.0,
 }
 ## §8г.21: what may be in each (tier 2's set as the workshops over it, Workshops.redress).
-## Literals: PlaceRooms.PASSPORTS holds the first (its QA reads it there).
+## Literals: PlaceRooms.PASSPORTS holds the first.
 const PASSPORT_WIDE := {
 	"themes": [&"tech", &"common"],
 	"surfaces": [&"concrete"], "patches": [],
@@ -81,10 +61,9 @@ static func is_wide(template: StringName) -> bool:
 	return IDS.has(RoomTemplates.form_of(template))
 
 
-## The place TierPlan.pick_room takes of `free` ({template, mirrored, path}): every
-## one alike (the old pick, the same draw of `rng`) while the weight is 1 or no wide
-## corridor is free; else by weight - a wide corridor tier/wide_corridor_weight, any
-## other 1 (all of them nothing: the old pick - the path still gives a room).
+## The place TierPlan.pick_room takes of `free` ({template, mirrored, path}): every one alike (the same
+## draw of `rng`) while the weight is 1 or no wide corridor is free; else by weight - a wide corridor
+## tier/wide_corridor_weight, any other 1 (all weights zero: the plain pick, so the path still gives a room).
 static func pick(free: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
 	var weight := maxf(tuned(&"tier/wide_corridor_weight"), 0.0)
 	var wide := free.filter(func(item: Dictionary) -> bool: return is_wide(item["template"])).size()

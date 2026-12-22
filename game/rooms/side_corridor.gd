@@ -1,10 +1,5 @@
-## Task 83.3 (rules §8яяа.3): the Corridor's place - a nod to «Олдбой»: a long narrow
-## corridor of a living floor, about 40 x 3 m, of tier 1's things (nothing ordered).
-## The hero in by the west end's door, the way on at the east end; the flats' doors
-## (ways in, EntryPoint.KIND_DOOR) along the north wall - the wall the side camera looks
-## at (run/easter/corridor_view.gd); its notices, radiators, the house's eye, the
-## pipes on it; linoleum, a painted wainscot, a lamp every LAMP_STEP m. The south wall
-## is the arena's low curb, as every room's: the camera sees over it.
+## The Corridor's place (§8яяа.3), a nod to «Олдбой»: a long narrow corridor of a living floor of tier 1's
+## things, the flats' doors (ways in) along the north wall the side camera looks at (corridor_view.gd).
 ## No class_name: preload("res://rooms/side_corridor.gd").
 extends RefCounted
 

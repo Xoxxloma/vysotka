@@ -1,17 +1,6 @@
-## Rules §8ф.2 with §8ф.8 (task 21, idea 6): the roof of the high-rise - the
-## run's last room, after its stairs. About 24 x 18 m under the night sky: a
-## parapet round it with gaps (6 of 3 m, east, west and south; one more north-east
-## of the core, game-developer2's way into the light, §8х.10) - a gap is the
-## edge for a flung or thrown enemy (a drop, §2.14) and a wall for the hero
-## (hero_walls, Layers.EDGE: he never falls off the house); in the north the
-## spire's plinth and the Housekeeper's core (roof_core: three house terminals,
-## the eye's housing); three antennas round it (RoofAntenna: enemies, the
-## core's, not the room's things - their spots ANTENNAS kept clear); two stair
-## housings by the side walls whose doors the waves come out of, two
-## ventilation hatches; a vent head, a second one and a water tank for cover;
-## in the south the hatch the hero came up by (roof_hatch, game-developer2's
-## way down). No doors out: the run ends here. Between things and walls flush
-## (under 0.5 m) or a way (1.6 m and more): the soak bot's.
+## The roof (§8ф.2, §8ф.8): the run's last room, under the night sky. Parapet gaps are a drop for a flung
+## enemy (§2.14) and a wall for the hero (Layers.EDGE); the Housekeeper's core and antennas in the north,
+## the hatch he came up by in the south; no doors out.
 class_name RoofRoom
 extends RefCounted
 
@@ -21,7 +10,7 @@ const SIZE := Vector2(24.0, 18.0)
 const SPAWN := Vector2(0.0, 6.3)
 ## The core's middle (its kit's centre) and the antennas' (§8ф.2), room XZ.
 const CORE := Vector2(0.0, -8.1)
-## The core's own body (HouseCore, slice B) in front of its kit.
+## The core's own body (HouseCore) in front of its kit.
 const CORE_FRONT := Vector2(0.0, -6.9)
 const ANTENNAS: Array[Vector2] = [Vector2(-7.0, -3.5), Vector2(7.0, -3.5), Vector2(0.0, 2.5)]
 ## The hatch (§8х.10: the way down) and the gap into the light (north-east of
@@ -59,7 +48,7 @@ const ENEMY_SPAWNS: Array[Vector2] = [
 	Vector2(-8.5, -6.8), Vector2(8.5, -6.8), Vector2(-4.0, -1.0), Vector2(4.0, -1.0),
 	Vector2(-9.0, 2.6), Vector2(9.5, 5.5),
 ]
-## The node of the light's gap (an empty Node3D in its middle, game-developer2's).
+## The node of the light's gap (an empty Node3D in its middle).
 const LIGHT_GAP_NODE := "RoofLightGap"
 ## The hatch's kit node (its lid the child "Lid").
 const HATCH_NODE := "Kit_roof_hatch"
@@ -102,9 +91,8 @@ static func build(geometry: Node3D) -> void:
 	geometry.add_child(marker)
 
 
-## Rules §8х.10 (game-developer2's choice): the two places of the roof, world
-## points on its floor - `light` in front of the gap north-east of the core,
-## `hatch` in front of the hatch the hero came up by.
+## The roof's two places (§8х.10), world points on its floor: `light` in front of the gap north-east
+## of the core, `hatch` in front of the hatch the hero came up by.
 static func spots(arena: Arena) -> Dictionary:
 	var light := Vector2(LIGHT_GAP.get_center().x, LIGHT_GAP.end.y + 0.6)
 	var hatch := Vector2(HATCH.x, HATCH.y - 1.4)

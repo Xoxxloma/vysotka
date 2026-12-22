@@ -1,13 +1,6 @@
-## Rules §8с.5 with §8с.12-13 (task 21, idea 3): the machines of tier 2's rooms -
-## the belt (Conveyor) and the press (MachinePress), «things, not markings».
-## In the odd fighting rooms of tier 2 (1, 3, 5: its signature) one or two of
-## them in place of the room's old hazards - 2-4 hazards a room in all, as ever
-## (§2.16): the first a belt (its plainest sign), the second a pair (the press's
-## plate centred on the belt's end), the ones after a belt or a press, a pair in
-## one belt room of three.
-## Each on free floor: off the room's things, its places, its holes and the
-## shaft, off the hero's way in, the doors' fronts, the enemies' ways in and
-## spawn points and the old hazards (the belt is no free point: RoomLayout.on_machine).
+## The machines of tier 2's rooms (§8с.5, §8с.12-13): the belt (Conveyor) and the press (MachinePress) take
+## the place of old hazards in the odd fighting rooms, on free floor, never cutting the hero off a door.
+## Also the workshops' dress of tier 2's places (redress): themes, lamps, lines, haze, overhead, stencils.
 class_name Workshops
 extends RefCounted
 
@@ -29,12 +22,9 @@ const FROM_DOOR := 3.0
 const FROM_ENTRY := 2.5
 const FROM_ENEMY_SPAWN := 1.5
 const FROM_HAZARD := 1.5
-## Rules §8с.13 (plan 26, A4; the night bot's seed 46, t2_corridor_l mirrored:
-## its three doors behind a belt along a narrow bend and a press's plate): the
-## hero's way from where he comes in to the floor DOOR_FRONT before every door -
-## over the floor past the presses' plates; a belt only crossed (on it a step
-## goes across it: along it, it would be the whole way of a bend). A machine
-## that cuts a door off is laid elsewhere. Cells of WAY_CELL, his radius HERO_RADIUS.
+## §8с.13: the hero's way from where he comes in to the floor DOOR_FRONT before every door - over the floor
+## past the presses' plates; a belt only crossed (along it, it could be the whole way of a narrow bend). A
+## machine that cuts a door off is laid elsewhere. Cells of WAY_CELL, his radius HERO_RADIUS.
 const HERO_RADIUS := 0.42
 const DOOR_FRONT := 1.0
 ## The cells round the floor before a door that count as reaching it.
@@ -46,11 +36,10 @@ const WAY_STEPS: Array[Vector3i] = [Vector3i(1, 0, 1), Vector3i(-1, 0, 1), Vecto
 const PAIR_ONE_IN := 3
 
 
-## Rules §8с.4 (task 21): the themes of tier 2's places by their path - the
-## workshop's halls the machines' rows, the charging, the take-apart and the
-## board of honour; the cable tunnel the boiler room, the charging, the
-## take-apart; the store its racks, the take-apart, the board of honour. The
-## first is the place's own (Assemblies.dress: one of it at least).
+## The themes of tier 2's places by their path (§8с.4) - the workshop's halls the machines' rows, the
+## charging, the take-apart and the board of honour; the cable tunnel the boiler room, the charging, the
+## take-apart; the store its racks, the take-apart, the board of honour. The first is the place's own
+## (Assemblies.dress: one of it at least).
 const HALL_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.CHARGING, Assemblies.SCRAPYARD, Assemblies.HONOR]
 const TUNNEL_THEMES: Array[StringName] = [Assemblies.BOILER, Assemblies.CHARGING, Assemblies.SCRAPYARD]
 const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD, Assemblies.HONOR]
@@ -60,29 +49,25 @@ const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_fl
 const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall", &"small_kitchen"]
 ## The halls are hazy (§8с.12): the halls of the workshop's path.
 const HAZY_FORMS: Array[StringName] = [&"shop_hall", &"pillar_hall_v2", &"kitchen_v2", &"pillar_hall", &"lathe_hall", &"foundry", &"shaft_room", &"small_shop"]
-## Rules §8яв.6 (task 24, the author's art bible «Ярус 2 — Цеха»): the halls'
-## trusses under the ceiling and the crane's bridge - over the far wall, where
-## the camera at 55° draws them above its top (a beam over the floor would lie
-## across the fight): the trusses TRUSS_IN inside the far wall TRUSS_LIFT up,
-## the bridge CRANE_IN inside it CRANE_LIFT up (in a hall CRANE_MIN wide or more).
+## §8яв.6: the halls' trusses and the crane's bridge over the far wall, where the camera at 55° draws them
+## above its top (a beam over the floor would lie across the fight): the trusses TRUSS_IN inside the far
+## wall TRUSS_LIFT up, the bridge CRANE_IN inside it CRANE_LIFT up (in a hall CRANE_MIN wide or more).
 const TRUSS_IN := 0.5
 const TRUSS_LIFT := 5.0
 const TRUSS_RUN := 6.0
 const CRANE_IN := 0.8
 const CRANE_LIFT := 4.2
 const CRANE_MIN := 22.0
-## Rules §8яв.2г, §8яв.4 (13d95b1, the author): tier 2's vents are «Вентиляция»
-## again - their ducts keep the vents' look of tier 1, the workshops' dressing
-## light: no two-tone walls, no walkways' lines laid on them.
+## §8яв.2г, §8яв.4: tier 2's vents are «Вентиляция» - their ducts keep tier 1's vents' look, the
+## workshops' dressing light: no two-tone walls, no walkways' lines laid on them.
 const VENT_FORMS: Array[StringName] = [&"vent_box", &"tech_floor", &"vent_ducts"]
-## Task 27, §4 (docs/levels/tier2.md «Итог»): the workshops' own forms on the
-## factory's concrete (T2Materials), their machines' inventory numbers stencilled
-## on the floor before them, the shop's name on the far wall. Tier 1's corridors,
-## the dormitory and the vents keep their look (the author, §8як.6).
+## The workshops' own forms on the factory's concrete (T2Materials), their machines' inventory numbers
+## stencilled on the floor, the shop's name on the far wall. Tier 1's corridors, the dormitory and the
+## vents keep their look (§8як.6).
 const FACTORY_FORMS: Array[StringName] = [&"shop_hall", &"lathe_hall", &"foundry", &"shaft_room", &"sewing_hall", &"small_shop"]
-## Task 31.9b: tier 2's floor in order (no class_name of its own).
+## Tier 2's floor in order (no class_name of its own).
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
-## Task 31.9c: the far wall's windows (no class_name of its own).
+## The far wall's windows (no class_name of its own).
 const FAR_WINDOWS := preload("res://rooms/far_windows.gd")
 ## The machines whose numbers are stencilled (kits of the forms).
 const NUMBERED: Array[String] = ["cnc_lathe", "machine_stub", "shop_machine_row", "sewing_row", "mould_row", "assembly_line", "cupola", "cutting_table", "winch"]
@@ -96,14 +81,12 @@ const WALL_SWAPS: Dictionary[String, String] = {
 }
 ## §8с.4: the workshops' concrete - the floors there are, of another shade.
 const FLOOR_TINT := Color(0.96, 0.92, 0.84)
-## §8с.4: lamps under the ceiling, fewer than tier 1's: every third left out,
-## the rest this much of their light; §8яв.6 (task 24, the author's art bible):
-## cold white, hard, in pools (they were amber: the amber is the machines' screens').
+## §8с.4: lamps under the ceiling, fewer than tier 1's: every third left out, the rest this much of
+## their light; §8яв.6: cold white, hard, in pools (the amber is the machines' screens').
 const LAMP_EVERY := 3
 const LAMP_SHARE := 0.8
 const LAMP_COLOR := "cold"
-## Task 27, §4 (the author on 4393a07: the shades higher): the pendant lamps'
-## height and their light for the further fall.
+## The pendant lamps' height and their light for the further fall.
 const SHADE_HEIGHT := 3.6
 const SHADE_LIFT_ENERGY := 1.15
 ## §8с.12: the white lines of the aisles - this far inside the walls, off
@@ -114,9 +97,9 @@ const LINE_STEP := 0.25
 const LINE_MIN := 1.5
 
 
-## Rules §8с.4: tier 2's place `id` (RoomTemplates.T2_PREFIX + a form): the
-## form (WorkshopRooms' own or tier 1's) set as the workshops (redress), its
-## places set with their assemblies by the run's `picks` and `seed`, its mounts.
+## Tier 2's place `id` (§8с.4, RoomTemplates.T2_PREFIX + a form): the form (WorkshopRooms' own or tier
+## 1's) set as the workshops (redress), its places set with their assemblies by the run's `picks` and
+## `seed`, its mounts.
 static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
 	var form := RoomTemplates.form_of(id)
 	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomTemplates._made(form, mirrored)
@@ -125,27 +108,24 @@ static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int
 	RoomTemplates.spread_doors(layout, spread)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	layout.mounts = RoomMounts.of(layout)
-	# Tier-2 props, batch C (No. 57): a sand box against a wall - before the
-	# proxies (they took the shaft room's last wall), after all the rest.
+	# A sand box against a wall - before the meat proxies (they would take the shaft room's last wall),
+	# after all the rest.
 	sand_box(layout, form, seed)
-	# Task 28 §5: the meat proxies - after the hazards, the assemblies and the mounts (each as it was), by a seed of their own.
+	# The meat proxies - after the hazards, the assemblies and the mounts, by a seed of their own.
 	MeatProxies.place(layout, form, seed)
-	# Task 31.9b (rules §8ял.9): the floor in order - no tier 1's dirt and rubble.
+	# The floor in order (§8ял.9): no tier 1's dirt and rubble.
 	WORKSHOP_FLOOR.tidy(layout)
 	return layout
 
 
-## Tier-2 props, batch C (tier2.md No. 57: «по цехам у стен, 1 на цех»): the kit's
-## name; how far its back stands off the wall.
+## The sand box (tier2.md: one a workshop, by the walls): the kit's name; how far its back stands off the wall.
 const SAND_BOX := "sand_box"
 const SAND_BOX_GAP := 0.05
 
 
-## One sand box in workshop `layout` (form `form`, its room seed `seed`): against a
-## wall, facing in, by a seed of its own (laid before the meat proxies), at a spot a meat proxy could stand at
-## (MeatProxies' checks: R-55, the floor before it free, off the doors' fronts,
-## the spawns, the hazards, the floor's decor, the walls' mounts, the fused's
-## rails, the ways in kept). True when laid.
+## One sand box in workshop `layout` (form `form`, room seed `seed`): against a wall, facing in, by a seed
+## of its own, at a spot a meat proxy could stand at (MeatProxies' checks: the ways kept, the floor before it
+## free, off the doors' fronts, the spawns, the hazards, the decor, the mounts, the fused's lines). True when laid.
 static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
 	if not FACTORY_FORMS.has(form):
 		return false
@@ -187,7 +167,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	elif STORE_FORMS.has(form):
 		themes = STORE_THEMES
 	elif form == RoomTemplates.TIER_REST:
-		# §8яв.6а (task 24): the rests in the middle of tier 2 - the locker room.
+		# §8яв.6а: the rests in the middle of tier 2 - the locker room.
 		themes = REST_THEMES
 	layout.themes.assign(themes)
 	var decor: Array[Dictionary] = []
@@ -207,7 +187,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			item["color"] = LAMP_COLOR
 			item["energy"] = float(item.get("energy", 7.0)) * LAMP_SHARE
 			if FACTORY_FORMS.has(form):
-				# Task 27, §4: the workshops' pendant lamps (the author: higher).
+				# The workshops' pendant lamps, hung higher.
 				item["shade"] = true
 				item["height"] = maxf(float(item.get("height", 3.0)), SHADE_HEIGHT)
 				item["energy"] = float(item["energy"]) * SHADE_LIFT_ENERGY
@@ -227,16 +207,14 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		floor_cables(layout)
 		hatch_zones(layout)
 		upravdom(layout)
-		# Task 27, §4 (docs/levels/tier2.md: «кабельные стволы по колоннам»): a
-		# bundle of cables up each column's south face, the one the camera sees.
+		# A bundle of cables up each column's south face, the one the camera sees.
 		for index in layout.obstacles.size():
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 				var column := layout.obstacles[index]
 				layout.decor.append({"kind": "column_cables", "at": Vector2(column.get_center().x, column.end.y), "wide": column.size.x})
 	elif ClassicHall.on(layout):
-		# Task 31.9 (the lead: «окна с городом там, где стена наружная»): the
-		# store's corridors, its gallery, the dormitory in the classic order - the
-		# city's windows on their far wall.
+		# The store's corridors, its gallery, the dormitory: the city's windows on their far wall, where
+		# the wall is an outer one.
 		windows(layout)
 	var patches: Array[Dictionary] = []
 	for patch: Dictionary in layout.floor_patches:
@@ -246,8 +224,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.floor_tint = FLOOR_TINT
 	layout.haze = 1.0 if HAZY_FORMS.has(form) else 0.0
 	if lamp == 0:
-		# A form lit by its neon alone (the old rooms of task 3): two amber lamps
-		# under the ceiling over its halves.
+		# A form lit by its neon alone: two amber lamps under the ceiling over its halves.
 		for x: float in [-layout.size.x * 0.25, layout.size.x * 0.25]:
 			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 2.8, "energy": 5.0, "angle": 60.0, "color": LAMP_COLOR})
 	if VENT_FORMS.has(form):
@@ -262,24 +239,20 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	if FACTORY_FORMS.has(form):
 		wet(layout)
 		oil(layout)
-		# Task 27, §4: the workshops' amber only of the melt and the screens -
-		# every wall and overhead thing's light off (its glow kept).
+		# The workshops' amber is only the melt's and the screens': every wall and overhead thing's
+		# light off (its glow kept).
 		for item: Dictionary in layout.decor:
 			if String(item.get("kind", "")) == "kit":
 				item["dark"] = true
 
 
-## Task 27, §4 (docs/levels/tier2.md: «Здание: ... высокие окна»): the tall
-## windows of `layout`'s far wall (FAR_WINDOWS: task 31.9c, clear of its doors
-## and ways in).
+## The tall windows of `layout`'s far wall (FAR_WINDOWS, clear of its doors and ways in).
 static func windows(layout: RoomLayout) -> void:
 	FAR_WINDOWS.lay(layout)
 
 
-## Task 27, §4 (the critic after a09953c: the oil only by the machines and the
-## ways, no camouflage): a small dark glossy stain before each numbered
-## machine's south side, OIL_OFF out, OIL_SIZE, on free floor (PlaceLook's "wet"
-## with no glow - its glass dark).
+## Oil only by the machines and the ways, no camouflage: a small dark glossy stain before each numbered
+## machine's south side, OIL_OFF out, OIL_SIZE, on free floor (PlaceLook's "wet" with no glow).
 const OIL_OFF := 0.45
 const OIL_SIZE := Vector2(0.8, 1.2)
 
@@ -298,15 +271,10 @@ static func oil(layout: RoomLayout) -> void:
 			layout.decor.append({"kind": "wet", "at": at, "size": size, "yaw": rng.randf_range(0.0, 180.0), "oil": true})
 
 
-## Task 27, §4 (docs/levels/tier2.md «Во всех комнатах яруса: Управдом - табло
-## плана на стене, громкоговоритель на колонне, камера-глаз на кран-балке или
-## колонне»): in a hall with columns its loudspeaker on one of them (a wall's
-## moves there) and an eye on another (or another face of it) - a face whose
-## floor before it is free, CUE_OUT off it, facing out. The plan's board is the
-## LED board over the north door (LedBoard, tier 1's; task 28: in the plan
-## board's model). Task 28 (batch A, No. 53, the art bible: «камера-глаз на
-## кран-балке»): the eye is the house's camera (kit house_camera) - on the crane's
-## bridge where a hall has one (the bridge's own, overhead), else on a column.
+## The Housekeeper in every hall of the tier (tier2.md): in a hall with columns its loudspeaker on one of
+## them and an eye on another face - a face whose floor before it is free, CUE_OUT off it, facing out. The
+## eye is the house's camera (kit house_camera): on the crane's bridge where a hall has one, else on a column.
+## The plan's board is the LED board over the north door (LedBoard).
 const CUE_OUT := 0.02
 const HOUSE_CAMERA := "house_camera"
 
@@ -356,10 +324,8 @@ static func upravdom(layout: RoomLayout) -> void:
 		layout.decor.append({"kind": "kit", "kit": HOUSE_CAMERA, "at": eye["at"], "yaw": eye["yaw"]})
 
 
-## Task 27, §4 (docs/levels/tier2.md «Итог»: «разметка пола (декали)»): the
-## yellow-black hatched zones of the floor where the work is - each assembly
-## line's ends (its loading), the cupola's front (its pouring), ZONE_DEEP deep,
-## on free floor only (PlaceLook's decor "hatch_zone", the workshops' markings).
+## The yellow-black hatched zones of the floor where the work is - each assembly line's ends, the
+## cupola's front - ZONE_DEEP deep, on free floor only (PlaceLook's decor "hatch_zone").
 const ZONE_DEEP := 0.9
 const ZONED: Array[String] = ["assembly_line", "cupola"]
 
@@ -387,8 +353,7 @@ static func hatch_zones(layout: RoomLayout) -> void:
 				layout.decor.append({"kind": "hatch_zone", "rect": zone})
 
 
-## Task 27, §4 (docs/levels/tier2.md: «кабели по полу»): a cable on the floor
-## from each column's bundle (its south face) to the nearest numbered machine,
+## A cable on the floor from each column's bundle (its south face) to the nearest numbered machine,
 ## CABLE_REACH at most, bent a little, across free floor only (no thing, no hole).
 const CABLE_REACH := 9.0
 const CABLE_BEND := 0.35
@@ -432,10 +397,8 @@ static func floor_cables(layout: RoomLayout) -> void:
 			layout.decor.append({"kind": "floor_cable", "points": points})
 
 
-## Task 27, §4 (the lead after slice 3: the references' wet concrete, the
-## lamps' light in its puddles): a puddle under each of `layout`'s lamps,
-## WET_OFF off it by the room's seed, on free floor, its glass catching the
-## lamp's cold (PlaceLook's decor "wet", "glow").
+## A puddle under each of `layout`'s lamps (the references' wet concrete), WET_OFF off it by the room's
+## seed, on free floor, its glass catching the lamp's cold (PlaceLook's decor "wet", "glow").
 const WET_OFF := 0.7
 const WET_SIZE := Vector2(1.0, 1.5)
 const WET_FREE := 0.35
@@ -460,9 +423,8 @@ static func wet(layout: RoomLayout) -> void:
 	layout.decor.append_array(puddles)
 
 
-## Task 27, §4: `layout`'s stencils - each numbered machine's inventory number
-## on the floor NUMBER_OFF before its south side (its north one when that is
-## not free), the shop's name «ЦЕХ № `shop`» on the far wall where no door
+## `layout`'s stencils - each numbered machine's inventory number on the floor NUMBER_OFF before its south
+## side (its north one when that is not free), the shop's name «ЦЕХ № `shop`» on the far wall where no door
 ## nor wall thing is.
 static func stencil(layout: RoomLayout, shop: int) -> void:
 	var seed := hash(String(layout.id))
@@ -508,7 +470,7 @@ static func overhead(layout: RoomLayout) -> void:
 		layout.decor.append({"kind": "kit", "kit": "truss_run", "at": Vector2(x, -half.y + TRUSS_IN), "yaw": 0.0, "lift": TRUSS_LIFT})
 	if layout.size.x >= CRANE_MIN:
 		layout.decor.append({"kind": "kit", "kit": "crane_bridge", "at": Vector2(0.0, -half.y + CRANE_IN), "yaw": 0.0, "lift": CRANE_LIFT})
-		# Task 28: the house's camera on the bridge (its own), not on a column.
+		# The house's camera on the bridge (its own), not on a column.
 		layout.decor = layout.decor.filter(func(item: Dictionary) -> bool: return String(item.get("kit", "")) != HOUSE_CAMERA)
 
 
@@ -558,28 +520,21 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 	return true
 
 
-## Rules §8т.2, §8т.4 (task 21, idea 4): the fused grow into the workshops'
-## machines - by a machines' row, a boiler room or a take-apart (an assembly or
-## a kit of the form's); on free floor off the machines (belts, presses),
-## FUSED_FROM_SPAWN off the hero's way in, FUSED_FROM_DOOR off the doors,
-## FUSED_APART apart. Up to `count` by `rng`.
+## The fused grow into the workshops' machines (§8т.2, §8т.4) - by a machines' row, a boiler room or a
+## take-apart (an assembly or a kit of the form's); on free floor off the machines (belts, presses),
+## FUSED_FROM_SPAWN off the hero's way in, FUSED_FROM_DOOR off the doors, FUSED_APART apart. Up to `count` by `rng`.
 const FUSED_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.BOILER, Assemblies.SCRAPYARD]
 const FUSED_CLEAR := 0.6
 const FUSED_FROM_SPAWN := 5.0
 const FUSED_FROM_DOOR := 3.0
 const FUSED_FROM_ENTRY := 2.0
 const FUSED_APART := 4.0
-## Rules §8як.9 with tasks 30.3 and 41 (dev2's diagnosis of the author's run: the
-## kits along the walls left no wall a free 6 m; the author's answer to question
-## 41, cadf11f: the fused static, no rails): the fused's lines - where he stands,
-## along the row of machines he grew into, on its aisle side - FUSED_LINE_OFF off
-## the machines' face, every point of it within FUSED_LINE_ALONG of one (a row
-## with gaps up to ~2 m one line), his floor free all along (_line_fits), the
-## aisle before it free (FUSED_LINE_FRONT: the share FUSED_LINE_FRONT_FREE of its
-## points free that far out), FUSED_LINE_MIN long at least; the room's best
-## FUSED_LINE_MOST of them by their middles' distance to the room's middle (the
-## fight's), FUSED_LINE_APART apart. The meat proxies and the sand box stand off
-## them (laid after them), so they are read without them (DRESS_KINDS).
+## The fused's lines (§8як.9; the fused stand, no rails) - where he stands, along the row of machines he
+## grew into, on its aisle side: FUSED_LINE_OFF off the machines' face, every point within FUSED_LINE_ALONG of
+## one (a row with gaps up to ~2 m is one line), his floor free all along (_line_fits), the aisle before it
+## free (the share FUSED_LINE_FRONT_FREE of its points FUSED_LINE_FRONT out), FUSED_LINE_MIN long at least;
+## the room's best FUSED_LINE_MOST by their middles' distance to the room's middle, FUSED_LINE_APART apart.
+## The meat proxies and the sand box are laid after them, so they are read without them (DRESS_KINDS).
 const FUSED_LINE_OFF := 0.75
 const FUSED_LINE_ALONG := 1.25
 const FUSED_LINE_MIN := 4.0
@@ -588,8 +543,8 @@ const FUSED_LINE_FRONT: Array[float] = [1.5, 2.5]
 const FUSED_LINE_FRONT_FREE := 0.6
 const FUSED_LINE_MOST := 2
 const FUSED_LINE_APART := 2.5
-## No point of a rail this near the hero's way in (his reach, fused/reach 3, and
-## a metre): his cart does not ride up to strike the hero coming in.
+## No point of a rail this near the hero's way in (his reach, fused/reach, and a metre): his cart does not
+## ride up to strike the hero coming in.
 const FUSED_LINE_FROM_SPAWN := 4.0
 const DRESS_KINDS: Array[String] = ["meat_proxy", "kit:sand_box"]
 
@@ -637,8 +592,7 @@ static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 	return out
 
 
-## Rules §8як.9 (tasks 30.3, 41): the fused's lines of `layout` (pairs of ends) -
-## see FUSED_LINE_OFF.
+## The fused's lines of `layout` (§8як.9; pairs of ends) - see FUSED_LINE_OFF.
 static func fused_lines(layout: RoomLayout) -> PackedVector2Array:
 	var machines := fused_machines(layout)
 	var half := layout.size * 0.5
@@ -784,14 +738,13 @@ static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
 ## the second a pair (a belt and a press on its end), the others a belt or a
 ## press, sometimes a pair, by `seed`. Puts them on `layout` (belts, presses)
 ## and takes as many old hazards out of it. Returns what was laid: {belt, press, pair}.
-## `pair_due` (the director's: the tier's sure pair not laid yet): a pair from
-## the second machine room on, till one is laid (a room with no room for it
-## hands it on to the next one).
+## `pair_due` (the tier's sure pair not laid yet): a pair from the second machine room on, till one is laid
+## (a room with no room for it hands it on to the next one).
 static func lay(layout: RoomLayout, ordinal: int, seed: int, pair_due: bool = false) -> Dictionary:
 	var laid := {"belt": false, "press": false, "pair": false}
-	if not machine_room(ordinal) or Offices.on(layout):  # Task 71 S11: tier 3 lays no machines.
+	if not machine_room(ordinal) or Offices.on(layout):  # Tier 3 lays no machines.
 		return laid
-	# Rules §8яв.4: the sewing hall has no hazards of its own.
+	# §8яв.4: the sewing hall has no hazards of its own.
 	if String(layout.id).contains(String(WorkshopRooms.SEWING_HALL)):
 		return laid
 	@warning_ignore("integer_division")
@@ -877,7 +830,7 @@ static func find_belt(layout: RoomLayout, rng: RandomNumberGenerator, pair: bool
 			continue
 		if ways.is_empty():
 			ways = ways_of(layout)
-		# Drawn as before; one that cuts a door off out, the next drawn.
+		# Drawn in turn; one that cuts a door off is dropped and the next drawn.
 		while not found.is_empty():
 			var index := rng.randi_range(0, found.size() - 1)
 			var belt: Dictionary = found[index]

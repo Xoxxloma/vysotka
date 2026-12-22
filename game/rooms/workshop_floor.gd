@@ -1,12 +1,5 @@
-## Task 31.9b (rules §8ял.9, the last point; the lead by the author's word
-## «больше порядка, меньше разрушений»): tier 2's floor in order. Tier 1's
-## picture left on it goes: no black dirt and no rubble - one or two oil stains
-## by the machines kept, the puddles under the lamps kept (the lead on the
-## author's lathe hall: the wet tiles catching the lamps are its air, not dirt);
-## in the rubble's place boxes of parts and shavings; the
-## L corridor's heap of collapse (a cover of its template) a stack of crates of
-## the same size and body; the holes clean openings (art/pit_edge.gd). The
-## ventilation as it was (its tier 1's ways for the enemies).
+## Tier 2's floor in order (§8ял.9): tier 1's mess goes - no dirt or rubble, a few oil stains by the
+## machines and the lamps' puddles kept, rubble swapped for containers, holes as clean openings.
 ## No class_name: preload("res://rooms/workshop_floor.gd").
 extends RefCounted
 

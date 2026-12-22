@@ -1,23 +1,6 @@
-## Rules §8ям.7 (task 31.12, «Уплотнение»): the small rooms - a decree's places,
-## about 40 % less floor than the ordinary rooms of their place, made by the rule
-## of task 4 as PlaceRooms' («place first, then the fight»): a fight room as
-## any (the lift shaft at the far wall, three doors out, 4-6 ways in, covers, a
-## narrow way, 2-4 hazards, its places for the assemblies), held by the same
-## tests as every template (RoomTemplates.IDS, FIGHT_IDS). Tier 2 takes the same
-## forms as the workshops (t2_<id>, Workshops.make). Only the decree lays them
-## (run/decrees/crowding.gd, places(): BY_PATH, tier 2 BY_PATH_T2): no path's pool has them.
-## - small_kitchen (the flats'): a communal kitchen of a smaller floor - the
-##   tables' island north of the middle, the stoves by the east wall, the
-##   barricade's corner by the west one; two columns of the frame.
-## - small_landing (the stairs'): a stair landing - the lift's hall (26 x 15:
-##   the stairs' rooms are long ones) with a
-##   half-wall of the old stairwell across its middle (the narrow way past its
-##   ends), the tenants' junk by the walls, two columns.
-## - small_shop (31.12b, 65c1800: tier 2's «Цех» - its halls 395 m² on the mean,
-##   the landing no smaller): a repair shop of 20 x 12, the bench's island north
-##   of the middle, a pair of columns, the machines' places by the walls; doors
-##   in the side walls (the tenants'), the front door in the near one, the vent
-##   in the far one. Laid as the workshops only (t2_small_shop).
+## The small rooms of «Уплотнение» (§8ям.7): a decree's places with about 40 % less floor than their
+## path's rooms, otherwise fight rooms as any template; only the decree lays them (run/decrees/crowding.gd).
+## small_kitchen (the flats'), small_landing (the stairs'), small_shop (tier 2's «Цех», t2_small_shop only).
 extends RefCounted
 
 const KITCHEN := &"small_kitchen"
@@ -29,15 +12,13 @@ const BY_PATH: Dictionary[StringName, Array] = {
 	RoomTemplates.PATH_FLATS: [KITCHEN],
 	RoomTemplates.PATH_STAIRS: [LANDING],
 }
-## On tier 2 (as the workshops, T2_PREFIX): «Склад» (the flats' path, 548 m² on
-## the mean) the kitchen, «Цех» (the stairs', 395) the shop - 40 % under its own
-## path's on its tier (65c1800).
+## On tier 2 (as the workshops, T2_PREFIX): «Склад» the kitchen, «Цех» the shop - 40 % under its own
+## path's rooms on its tier.
 const BY_PATH_T2: Dictionary[StringName, Array] = {
 	RoomTemplates.PATH_FLATS: [KITCHEN],
 	RoomTemplates.PATH_STAIRS: [SHOP],
 }
-## The west edge of each room's shaft (it touches the far wall): R-55, a way
-## off the side wall, clear of the doors.
+## The west edge of each room's shaft (it touches the far wall): a way off the side wall, clear of the doors.
 const SHAFT_X: Dictionary[StringName, float] = {KITCHEN: -8.0, LANDING: 8.4, SHOP: -8.0}
 ## §8г.21: what may be in each (as their big places': the kitchen's, the corridors').
 const PASSPORTS: Dictionary[StringName, Dictionary] = {
@@ -170,9 +151,8 @@ static func _kitchen() -> RoomLayout:
 	return layout
 
 
-## The landing, 26 x 15 (the stairs' rooms are long ones - 390 m² of their
-## 652 on the mean): the lift's hall of a stairwell; a half-wall of the old
-## stairs across its middle, the ways past its ends narrow (task 5, rule 8).
+## The landing, 26 x 15 (the stairs' rooms are long ones): the lift's hall of a stairwell; a half-wall
+## of the old stairs across its middle, the ways past its ends narrow.
 static func _landing() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(26.0, 15.0), Vector2(-1.5, 5.6), [
 		Vector2(-8.0, -5.2), Vector2(2.4, -4.6), Vector2(5.2, -3.0),
@@ -181,7 +161,7 @@ static func _landing() -> RoomLayout:
 	PlaceRooms._things(layout, [
 		# The old stairwell's half-wall across the middle: a cover, the narrow ways at its ends.
 		[Rect2(-4.0, -1.8, 7.0, 0.6), PlaceRooms.WALL, 0.0],
-		# Two columns of the frame, a pair about the room's axis (task 27, §5: 1.2 m).
+		# Two columns of the frame, a pair about the room's axis.
 		[Rect2(-6.6, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
@@ -229,7 +209,7 @@ static func _landing() -> RoomLayout:
 ## plan two metres shallower - the shaft at the far wall's west end, the
 ## bench's island north of the middle (2.9 m of way to the doors out before
 ## it), a pair of columns south of it, the machines' places by the east and
-## west walls and the near one (R-55: each a touch or a way off the walls, the
+## west walls and the near one (each a touch or a way off the walls, the
 ## shaft and the columns, or past a corner); doors in the side walls, the
 ## front door in the near one, the vent in the far one - each walked 4 m in
 ## clear for the widest body.
@@ -239,7 +219,7 @@ static func _shop() -> RoomLayout:
 		Vector2(-7.0, 1.0), Vector2(7.6, 1.4), Vector2(-3.6, 2.6),
 	] as Array[Vector2])
 	PlaceRooms._things(layout, [
-		# Two columns of the frame, a pair about the room's axis (task 27, §5: 1.2 m).
+		# Two columns of the frame, a pair about the room's axis.
 		[Rect2(-5.6, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(4.4, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
@@ -266,7 +246,7 @@ static func _shop() -> RoomLayout:
 		[Vector2(-10.0, -1.8), EntryPoint.KIND_DOOR],
 		[Vector2(10.0, 2.6), EntryPoint.KIND_DOOR],
 		[Vector2(-3.6, -6.0), EntryPoint.KIND_VENT],
-		# The shop's front door on the near wall (task 4: the near wall's way).
+		# The shop's front door on the near wall.
 		[Vector2(-2.0, 6.0), EntryPoint.KIND_FRONT],
 	])
 	layout.floor_patches = [] as Array[Dictionary]

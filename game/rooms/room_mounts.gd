@@ -1,28 +1,6 @@
-## Task 13 (rules §8д.12, §8д.17, R-64, R-67; game-developer hangs the neon and
-## the hologram, the lists are game-developer2's): the places on a room's walls
-## a neon assembly or the hologram may take - the free runs of its north, east
-## and west walls (no south one: the camera sees it as a curb) and of the faces
-## that look into the room of its inner walls and the ducts' masses. What is
-## left of a wall after its doorways, ways in, hazards on it, the shaft, the
-## columns, inner walls and masses against it, and its wall kits that are no
-## neon. The neon written by hand into the templates (signs, posters, the
-## Housekeeper's screens, the cables) is not cut out: the neon's generator
-## takes its place.
-##
-## Each mount (layout.mounts): "at" the middle of the run on the wall's line,
-## "inward" the normal into the room, "side" &"north" / &"east" / &"west" (the
-## wall it is on, as the room's walls are named), "width" the run's length,
-## "top" how high its wall goes (a room's 3 m, a mass's cut), "depth" the free
-## floor before it, "over" the assembly standing at it (&"" for none),
-## "above" how high what stands against the wall under it is drawn (0 none:
-## the neon hangs over it), "yields" the room's cold tube it takes the place
-## of (an index of RoomLook.tube_places(); -1 none).
-##
-## R-69 (the lead on the crowded north walls of the corridors): a mount keeps
-## clear of the room's cold tubes, but one of the north wall's may yield to a
-## neon assembly, one a room at most - the neon's generator takes it down. So
-## for each tube of the north wall a mount more, its run as it is with that
-## tube gone ("yields" its index), beside the mounts clear of it.
+## The free runs of a room's walls a neon assembly or the hologram may take (§8д.12, §8д.17): north, east,
+## west walls and inner faces, less doorways, ways in, hazards, the shaft and what stands against them.
+## A north wall's cold tube may yield to one neon a room ("yields"), so the crowded north walls still hang one.
 class_name RoomMounts
 extends RefCounted
 
@@ -69,7 +47,7 @@ static func of(layout: RoomLayout) -> Array[Dictionary]:
 			out.append(_mount(layout, line, run, -1))
 		if line["side"] != NORTH or int(line.get("source", -1)) >= 0:
 			continue
-		# R-69: the run each tube of the north wall yields when it is taken down.
+		# The run each tube of the north wall yields when it is taken down.
 		for index in tubes.size():
 			if not tubes[index]["far"]:
 				continue
@@ -82,11 +60,9 @@ static func of(layout: RoomLayout) -> Array[Dictionary]:
 	return out
 
 
-## Task 13 (§8д.10, §8г.20): each mount says what stands at its wall before it -
-## "over": the assembly of layout.assemblies by a wall whose back is on the
-## mount's line and overlaps it most (&"" none; the Housekeeper's corner hangs
-## over the pump room); "above": how high the tallest thing against the wall
-## under it is drawn (0 for none) - the neon hangs over it, not in it.
+## Each mount says what stands at its wall before it (§8д.10, §8г.20) - "over": the assembly by a wall
+## whose back is on the mount's line and overlaps it most (&"" none); "above": how high the tallest thing
+## against the wall under it is drawn (0 none) - the neon hangs over it, not in it.
 static func _over(layout: RoomLayout, mounts: Array[Dictionary]) -> void:
 	for mount in mounts:
 		var inward: Vector2 = mount["inward"]
@@ -183,8 +159,8 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 		var on := _on_line(line, point[0])
 		if on.y <= ON_LINE:
 			cuts.append(Vector2(on.x - float(point[1]), on.x + float(point[1])))
-	# The room's cold tubes (RoomLook.tube_places): a sign laid over one was
-	# burnt white (game-developer's frames) - each with TUBE_CLEAR either side.
+	# The room's cold tubes (RoomLook.tube_places): a sign laid over one burns white - each with
+	# TUBE_CLEAR either side.
 	var tubes := RoomLook.tube_places(layout)
 	for index in tubes.size():
 		if index == spare:
@@ -193,19 +169,17 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 		var on := _on_line(line, Vector2(at.x, at.z))
 		if on.y <= ON_LINE:
 			cuts.append(Vector2(on.x - RoomLook.TUBE_LENGTH * 0.5 - TUBE_CLEAR, on.x + RoomLook.TUBE_LENGTH * 0.5 + TUBE_CLEAR))
-	# The shaft by the far wall: the lift's cable hangs in it, from the camera
-	# a black line down the wall over it (game-developer's frames). A hole by a
-	# wall elsewhere (the stairs' well) hides none of it: the neon hangs over
-	# it, its depth (none) keeps the hologram off.
+	# The shaft by the far wall: the lift's cable reads as a black line down the wall over it. A hole by
+	# a wall elsewhere (the stairs' well) hides none of it: the neon hangs over it, its depth (none) keeps
+	# the hologram off.
 	var rects: Array[Rect2] = []
 	if layout.has_shaft():
 		rects.append(layout.shaft)
 	for index in layout.obstacles.size():
 		if index == int(line.get("source", -1)):
 			continue
-		# (An assembly's height is the eyes' to judge (R-64): over the pump room
-		# the wall is seen, behind a barricade's wardrobe it is not; the mount
-		# says how high it stands, "above".)
+		# (An assembly's height is the eyes' to judge: over the pump room the wall is seen, behind a
+		# barricade's wardrobe it is not; the mount says how high it stands, "above".)
 		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.catalog().has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
 		if WALLS_OF.has(layout.obstacle_kind(index)) or (height_of(layout, index) >= HIDES and not assembly):
 			rects.append(layout.obstacles[index])
@@ -296,11 +270,9 @@ static func _depth(layout: RoomLayout, at: Vector2, along: Vector2, inward: Vect
 	return depth
 
 
-## R-64: what of a wall the game's camera sees - the camera's knobs' pitch and
-## distance, its focus where its bounds (Stage.camera_bounds) hold it before
-## the wall: level with a point and as far south as it goes. A point of a run
-## is seen when the rays from both to it, at a sign's height (a mass's just
-## under its cut), pass every body as high as it is drawn.
+## What of a wall the game's camera sees: the camera's knobs' pitch and distance, its focus held by
+## Stage.camera_bounds level with a point and as far south as it goes. A point of a run is seen when the
+## rays to it at a sign's height (a mass's just under its cut) pass every body as high as it is drawn.
 class _Eyes:
 	const STEP := 0.2
 	var layout: RoomLayout

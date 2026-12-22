@@ -4,7 +4,7 @@
 class_name RoomLayout
 extends Resource
 
-## The break classes of the obstacles (task 5 §3, agreed with game-developer).
+## The break classes of the obstacles.
 const BREAK_SMALL := &"small"
 const BREAK_COVER := &"cover"
 const BREAK_BEARING := &"bearing"
@@ -25,9 +25,8 @@ const BREAK_BEARING := &"bearing"
 ## The open lift shaft. No area: the room has none. Nobody walks into it: for
 ## routes and spawn points it is an obstacle.
 @export var shaft: Rect2 = Rect2()
-## Rules §8яв.5 (task 24): what the shaft looks like - PIT_LIFT the lift's
-## (ShaftLook), PIT_FURNACE the foundry's furnace pit: a yellow-black edge, the
-## molten metal's amber below. The same body and fall either way (§8яв.6а).
+## What the shaft looks like (§8яв.5): PIT_LIFT the lift's (ShaftLook), PIT_FURNACE the foundry's
+## furnace pit - a yellow-black edge, molten amber below. The same body and fall either way (§8яв.6а).
 const PIT_LIFT := &""
 const PIT_FURNACE := &"furnace"
 @export var pit_look: StringName = PIT_LIFT
@@ -87,8 +86,8 @@ var broken: Array[bool] = []
 ## Walls that stand for a while (the boss's grate, §7а): in everybody's way
 ## while they are here. Not saved.
 var blocks: Array[Rect2] = []
-## Task 33.11c: of `blocks`, the floor one may stand on - «Капремонт»'s cracked
-## sections: off the nav and the ways, but no wall (Enemy's guard puts nobody off).
+## Of `blocks`, the floor one may stand on - «Капремонт»'s cracked sections: off the nav and the ways,
+## but no wall (Enemy's guard puts nobody off).
 var cracks: Array[Rect2] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
@@ -99,22 +98,18 @@ var cracks: Array[Rect2] = []
 ## The floor's tiles half as contrasted (the rooms made as places: their floor is
 ## the patches and the things, not the check of the tiles; the critic after 6120618).
 @export var calm_floor: bool = false
-## What the floor and the walls are (RoomLook): SURFACE_TILES the kitchens'
-## tiles; SURFACE_CONCRETE bare concrete with stains and grates (the vents'
-## chambers); SURFACE_DUCT a duct's riveted sheet steel, floor and walls (the
-## author, the polish backlog: the ventilation's rooms read as kitchens).
+## What the floor and the walls are (RoomLook): SURFACE_TILES the kitchens' tiles; SURFACE_CONCRETE bare
+## concrete with stains and grates (the vents' chambers); SURFACE_DUCT a duct's riveted sheet steel, so the
+## ventilation's rooms never read as kitchens.
 const SURFACE_TILES := &"tiles"
 const SURFACE_CONCRETE := &"concrete"
 const SURFACE_DUCT := &"duct"
-## Task 27, §4: the workshops' factory concrete - worn, oil, shavings (T2Materials).
+## The workshops' factory concrete - worn, oil, shavings (T2Materials).
 const SURFACE_FACTORY := &"factory"
 @export var surface: StringName = SURFACE_TILES
-## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves;
-## EXIT_GRATE a duct's steel grate (rules §8г.20: the ventilation's places, no
-## flat's door can be there); EXIT_BLAST the shelter's blast door with the
-## crew's lock (rules §8к.5, task 16: door_blast, shut till E); EXIT_ENTRANCE
-## the room's way in again (§8яр.1, task 39.5: a neighbour's room - its leaf
-## ajar as it opens, no dark).
+## What the doors out look like (DoorLook): EXIT_DOOR a flat's iron leaves; EXIT_GRATE a duct's steel
+## grate (§8г.20: no flat's door in the ventilation); EXIT_BLAST the shelter's blast door with the crew's
+## lock (§8к.5, shut till E); EXIT_ENTRANCE the room's way in again (§8яр.1: a neighbour's room, ajar).
 const EXIT_DOOR := &"door"
 const EXIT_GRATE := &"grate"
 const EXIT_BLAST := &"blast"
@@ -273,9 +268,7 @@ func has_shaft() -> bool:
 	return shaft.has_area()
 
 
-## True when a circle of `radius` at `point` is inside the room and clear of
-## every obstacle, of the shaft and of the chute hatches.
-## Task 33.11c: `point` on a cracked section (cracks).
+## True when `point` lies on a cracked section (cracks).
 func on_crack(point: Vector2) -> bool:
 	for crack in cracks:
 		if crack.has_point(point):
@@ -283,6 +276,8 @@ func on_crack(point: Vector2) -> bool:
 	return false
 
 
+## True when a circle of `radius` at `point` is inside the room and clear of every obstacle not broken,
+## the shaft, the blocks, the chute hatches and the drops.
 func is_free(point: Vector2, radius: float) -> bool:
 	if not bounds().grow(-radius).has_point(point):
 		return false

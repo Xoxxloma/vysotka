@@ -1,10 +1,6 @@
-## Rules §8б.19 (task 47.4, the author: «двери… сейчас просто чёрные дыры»): a
-## room's wall with its doorways cut through it, so a door open shows what lies
-## beyond it (DoorLook's beyond). Only the look: the wall's body keeps its whole
-## box, nothing walks into a doorway.
-## The mesh in the wall's own frame: its length along x, its height along y and
-## its thickness along z, all round its middle, the room's face +z; a doorway
-## [its middle along x, its width] from the wall's foot HOLE_HEIGHT up.
+## A room's wall mesh with its doorways cut through (§8б.19), so an open door shows what lies beyond
+## (DoorLook). Only the look: the wall's body keeps its whole box. Mesh in the wall's frame: length x,
+## height y, thickness z round its middle, the room's face +z; a doorway is [middle x, width].
 extends RefCounted
 
 const HOLE_HEIGHT := 2.6

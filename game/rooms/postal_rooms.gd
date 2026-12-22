@@ -1,16 +1,6 @@
-## Task 77.6c (the author on tier 3: «станки убрать с лвл 2 и вот как раз что то почтовое
-## добавить»): tier 3's «Пневмопочта» path walks tier 2's forms as they are (t2_*,
-## Tiers.def(3).pools); on tier 3 some of their workshop kits by a wall give their
-## places to the post's things (assets/props/tier3, .logs/game-developer-3/t77/postal_props.md):
-## the capsules' rack, the sorter, the parcel cart, the parcel locker. Tier 2's rooms stay as
-## they are: the director calls lay() only on tier 3.
-##
-## A postal kit takes the smallest workshop kit that holds it whose back is on a wall or a
-## thing (a duct, a main), its back on the same line - so it stands inside the old one's rect
-## and the ways round it only widen; of its spots along that line (the middle, either end)
-## the first keeping the ways (R-55: a touch or 2.5 m, Assemblies) is taken. A wall unit
-## (FACING) takes a place it faces the camera from (its back north, or on a side wall) - the
-## camera never sees its back.
+## Tier 3's «Пневмопочта» rooms: tier 2's forms (t2_*) with some wall-backed workshop kits swapped for
+## the post's things. A postal kit takes the smallest workshop kit holding it with its back on the same wall
+## or thing, so the ways round it only widen; wall units (FACING) never show the camera their back.
 extends RefCounted
 
 const KIT_PREFIX := "kit:"
@@ -22,8 +12,8 @@ const ROOMS: Dictionary[StringName, Array] = {
 }
 ## The postal kits whose face the camera must see.
 const FACING: Array[String] = ["bureau_capsules", "bureau_sorter", "bureau_locker"]
-## The workshop kits a postal one may stand in place of (not the honour boards, not the
-## immersion chair of the future: the house's three layers of time keep theirs).
+## The workshop kits a postal one may replace (not the honour boards or the immersion chair: the
+## house's three layers of time keep theirs).
 const REPLACES: Array[String] = [
 	"boiler_valves", "boiler_unit", "boiler_room", "charge_post", "charge_bay",
 	"scrap_pile", "scrap_bay", "scrap_yard", "store_crates", "store_rack", "store_aisle", "junk",
@@ -32,8 +22,7 @@ const REPLACES: Array[String] = [
 const BACK_TOUCH := 0.1
 
 
-## Lays the postal kits of `layout` (a room of ROOMS, either version) in place of its workshop kits; how
-## many were laid (0 for a room not in ROOMS).
+## Lays the postal kits of `layout` in place of its workshop kits; how many were laid (0 off ROOMS).
 static func lay(layout: RoomLayout) -> int:
 	var wanted: Array = ROOMS.get(StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED)), [])
 	var taken: Array[int] = []
@@ -126,8 +115,8 @@ static func _along(old: Rect2, out: Vector2, size: Vector2) -> Array[Rect2]:
 	return spots
 
 
-## True when `rect` in place of obstacle `index` keeps the ways (R-55) with every other
-## solid and wall of `layout` - or misses one no worse than the old rect did.
+## True when `rect` in place of obstacle `index` keeps the ways (Assemblies.TOUCH or WAY) with every
+## other solid and wall of `layout`, or misses one no worse than the old rect did.
 static func _keeps_ways(layout: RoomLayout, index: int, rect: Rect2) -> bool:
 	var solids := Assemblies.solids_of(layout)
 	solids.remove_at(index)
@@ -153,7 +142,7 @@ static func _put(layout: RoomLayout, index: int, name: String, rect: Rect2, yaw:
 	layout.obstacle_breaks[index] = Kit.break_class_of(name)
 	if index < layout.obstacle_scales.size():
 		layout.obstacle_scales[index] = PropScale.of_kit(name)
-	# No assembly or island of the workshop's any more.
+	# The workshop's assemblies and islands go with its kits.
 	for row in range(layout.assemblies.size() - 1, -1, -1):
 		if int(layout.assemblies[row].get("obstacle", -1)) == index:
 			layout.assemblies.remove_at(row)

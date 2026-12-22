@@ -1,14 +1,6 @@
-## Task 83.2 (rules §8яяа.2): the easter rooms' places, of tier 2's props (nothing
-## ordered) - the Zone and the exit room.
-##   The Zone (a nod to «Сталкер»): a rusted, overgrown workshop about 30 x 20 m - the
-##   dead machines along the walls, junk and a ceiling's fall on the floor, puddles
-##   under the leaking roof, a dusty haze, no neon; the hero in by the south wall, the
-##   way out in the north wall at one of three places by the seed (exit_door()). The
-##   anomalies and the grass are the field's (run/easter/zone_field.gd).
-##   The exit room («Комната» after the Zone): a small bare room, wet floor, a warm lamp,
-##   its three rewards' places (REWARDS), the way on in the north wall.
-## Both ambient with the wind and the drips (AMBIENCE, HeroWorldSounds.ambience_of), no music.
-## No class_name: preload("res://rooms/zone_room.gd").
+## The easter rooms' places (§8яяа.2) of tier 2's props: the Zone (a nod to «Сталкер»: a rusted workshop,
+## its way out at one of three places by the seed) and the exit room («Комната»: bare, its three rewards).
+## Both only ambient, no music. No class_name: preload("res://rooms/zone_room.gd").
 extends RefCounted
 
 const ZONE_ID := &"easter_zone"
