@@ -248,6 +248,7 @@ func _start_tier_room() -> void:
 	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := d.run.rng(RunDirector.STREAM_TIER)
+	var def := Tiers.def(d.run.level)
 	var pick := {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 	# Rules §8ям (task 31): the room's decree (the plan's, or F1's), its own
 	# places (Капремонт, Уплотнение) before the path's.
@@ -263,13 +264,13 @@ func _start_tier_room() -> void:
 	if Tiers.FIGHTING.has(type):
 		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
 		# hall) only on an even fighting place - the odd ones keep their machines.
-		var machines := d.run.level >= 2 and Tiers.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
+		var machines := not def.base and Tiers.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
 		pick = TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
 		if String(pick["template"]) == "": pick = {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == Tiers.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
 		pick["template"] = d._events_part._event_room()
-	elif type == Tiers.BOSS and d.run.level >= 2:
+	elif type == Tiers.BOSS and not def.base:
 		pick["template"] = _upper_boss_template()
 	elif type == Tiers.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", RoomTemplates.TIER_REST)
@@ -287,8 +288,8 @@ func _start_tier_room() -> void:
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
-	# Tier 3's «Пневмопочта» alone: tier 4's «Изнанка» walks the same t2_* forms without the post.
-	if d.run.level == 3: POSTAL_ROOMS.lay(layout)
+	# Tier 3's «Пневмопочта» alone (TierDef.postal): tier 4's «Изнанка» walks the same t2_* forms without the post.
+	if def.postal: POSTAL_ROOMS.lay(layout)
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
 	layout.path = d.run.path
 	layout.dress_seed = hash([d.run.run_seed, d.run.level, d.run.room, &"neon"])
@@ -297,16 +298,16 @@ func _start_tier_room() -> void:
 	# Rules §8т.4 (task 21, idea 4): tier 2's roles of the room - which, how many
 	# fixers, where its fused stand (by its machines; three red sources at most).
 	var roles := {}
-	if d.run.level >= 2 and Tiers.FIGHTING.has(type):
+	if not def.base and Tiers.FIGHTING.has(type):
 		var ordinal := _fighting_ordinal()
 		# §8с.13: the sure pair from the second machine room on, till one is laid.
-		# Task 77.6 (the author on tier 3: «станки убрать»): tier 3 lays no machines -
-		# its «Пневмопочта» rooms (tier 2's forms, t2_*) as its own (t3_*, Workshops.lay).
-		var laid := {} if d.run.level >= 3 else Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid)
+		# Task 77.6 (the author on tier 3: «станки убрать»): tier 2 alone lays machines (TierDef.machines) -
+		# tier 3's «Пневмопочта» rooms (tier 2's forms, t2_*) as its own (t3_*, Workshops.lay).
+		var laid := Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid) if def.machines else {}
 		if laid.get("pair", false):
 			d.run.pair_laid = true
 		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, 105.4 tier 4's «Изнанка» tier 3's.
-		if d.run.path != Tiers.VENT or d.run.level >= 3:
+		if d.run.path != Tiers.VENT or def.vent_roles:
 			roles = _workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
 	# Every zone of the room before goes with it.
@@ -323,7 +324,7 @@ func _start_tier_room() -> void:
 	if d.run.room == 1 and not d._house_told:
 		d._talks_part._tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if d._house != null and d.run.level == 2 and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
+	if d._house != null and def.boss == TierDef.BRIGADE and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		d._house.reach(HouseMemory.BRIGADE)
 	if d._player.has_method(&"teleport"):
 		d._player.call(&"teleport", d._arena.get_player_spawn())
@@ -333,7 +334,7 @@ func _start_tier_room() -> void:
 	var rules: Array = []
 	var roof := type == Tiers.BOSS and d.on_roof()
 	var kadrovik := type == Tiers.BOSS and kadrovik_hall()
-	var stand_in := type == Tiers.BOSS and d.run.level >= 2 and not roof and not kadrovik
+	var stand_in := type == Tiers.BOSS and not def.base and not roof and not kadrovik
 	var brigade := stand_in and _brigade_on()
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
@@ -358,8 +359,7 @@ func _start_tier_room() -> void:
 			d._room_waves.append((d._room_waves[-1] as Array).duplicate(true))
 			d.run.extra_waves -= 1
 			# §8яв.1 (the critic): its copy keeps one inspector a room.
-			if d.run.level >= 2:
-				Workforce.one_inspector(d._room_waves)
+			if not def.base: Workforce.one_inspector(d._room_waves)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
 		rules = TierPlan.wave_rules(type, d._room_waves.size())
@@ -477,12 +477,12 @@ func _enter_by(wave: WaveDef, type: StringName, from_world: bool) -> void:
 ## Rules §8у (§8яэ.2): the Brigade is tier 2's boss (t2boss/brigade) - never
 ## another tier's.
 func _brigade_on() -> bool:
-	return d.run != null and d.run.level == 2 and d._tuned(&"t2boss/brigade") >= 0.5
+	return d.run != null and Tiers.def(d.run.level).boss == TierDef.BRIGADE and d._tuned(&"t2boss/brigade") >= 0.5
 
 
-## Rules §8яэ.4 (task 72): tier 3's boss's room is the Kadrovik's hall; never the roof.
+## Rules §8яэ.4 (task 72): tier 3's boss's room is the Kadrovik's hall (TierDef.boss); never the roof.
 func kadrovik_hall() -> bool:
-	return d.run != null and d.run.tier != null and d.run.level == 3 and not d.on_roof()
+	return d.run != null and d.run.tier != null and Tiers.def(d.run.level).boss == TierDef.KADROVIK
 
 
 ## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's, the Kadrovik's hall
@@ -493,7 +493,10 @@ func _upper_boss_template() -> StringName:
 		return RoomTemplates.ROOF
 	if kadrovik_hall():
 		return OfficeRooms.BOSS_HALL_ID
-	return AssemblyHall.ID if _brigade_on() else (RoomTemplates.T4_BOSS if d.run.level >= 4 else RoomTemplates.TIER2_BOSS)  # 105.4: tier 4's stand-in in the palace.
+	if _brigade_on():
+		return AssemblyHall.ID
+	# 105.4: tier 4's stand-in in the palace.
+	return RoomTemplates.T4_BOSS if Tiers.def(d.run.level).boss == TierDef.T4_STUB else RoomTemplates.TIER2_BOSS
 
 
 ## A constant of RoomTemplates by name (the boss's arena and the rest room of
@@ -741,11 +744,11 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 ## one: room 0's stairs are no room of the plan) t2/late_density times larger
 ## (TierPlan.waves_of); 1 elsewhere - tier 1, before that rest.
 func _late_density() -> float:
-	if d.run == null or d.run.level < 2 or d.run.tier == null:
+	if d.run == null or d.run.tier == null or Tiers.def(d.run.level).base:
 		return 1.0
 	for index in mini(d.run.room - 1, d.run.tier.size()):
 		if d.run.tier.rooms[index]["type"] == Tiers.REST:
-			return Tiers.knob("late_density", d.run.level)
+			return Tiers.def(d.run.level).knob("late_density")
 	return 1.0
 
 
@@ -786,8 +789,9 @@ func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fig
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its
 ## middle - in the room's count from its first wave (WaveDirector.adopt).
 func _place_fused(layout: RoomLayout) -> void:
-	# §8ях.3 (task 73.2): tier 3 («Учреждение») has no enemies of tiers 1-2 - no fused; nor tier 4 (105.4).
-	if d.run.level >= 3 or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Roles.FUSED):
+	# §8ях.3 (task 73.2): the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Учреждение») has no
+	# enemies of tiers 1-2, nor tier 4 (105.4).
+	if not Tiers.def(d.run.level).machines or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Roles.FUSED):
 		return
 	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
 	for spot in layout.fused_spots:
