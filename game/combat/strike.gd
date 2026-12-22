@@ -105,7 +105,7 @@ const TUNING: Dictionary[StringName, float] = {
 ## moves him (Player.apply_knockback), none breaks the windup off (BREAK_TAGS' do).
 const UNPUSHABLE := &"unpushable"
 ## The tag of its hits (HitInfo.tag).
-const TAG := &"strike"
+const TAG := HitInfo.TAG_STRIKE
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
 ## (the press, the Trio's mop and charge, her falling chunks and keys -
 ## boss_chunk.gd's and boss_keys.gd's TAG, scripts with no class name).

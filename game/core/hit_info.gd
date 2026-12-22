@@ -12,6 +12,9 @@ const KIND_DRUM := &"drum"
 const KIND_CONTACT := &"contact"
 const KIND_AREA := &"area"
 
+## The tag of the hero's strong strike (Strike.TAG): an enemy it hits is «отброшен» (§8яа.8а).
+const TAG_STRIKE := &"strike"
+
 var amount: float = 0.0
 var kind: StringName = KIND_MELEE
 ## Node that caused the hit (player, enemy). May be freed by the time the hit is read.

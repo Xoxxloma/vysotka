@@ -730,7 +730,7 @@ func knockback_velocity() -> Vector3:
 
 
 ## Rules §8яа.8 with the critic's §8яа.8а (task 22): «отброшен» - flying from
-## the hero's strong strike (its hit Strike.TAG) faster than a wall's blow takes
+## the hero's strong strike (its hit HitInfo.TAG_STRIKE) faster than a wall's blow takes
 ## (`enemy/wall_slam_speed` 6 m/s times its push scale, §2.15); a series' blow,
 ## a shove, a blast - no. The fused's x2, the press's hold, the Brigade's stun.
 func is_knocked() -> bool:
@@ -1213,9 +1213,9 @@ func _on_damaged(hit: HitInfo) -> void:
 		_push_kind = hit.kind
 		_push_source = hit.source
 		# §8яа.8а: «отброшен» by the strong strike only.
-		_strike_push = hit.tag == Strike.TAG or hit.strike_push
+		_strike_push = hit.tag == HitInfo.TAG_STRIKE or hit.strike_push
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
-	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == Strike.TAG or hit.strike_push else _knockback_scale())
+	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else _knockback_scale())
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC

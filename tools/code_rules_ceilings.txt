@@ -2443,7 +2443,6 @@ has-method | game/waves/wave_director.gd | 7
 layer-frame | game/art/character_visual.gd | 1
 layer-frame | game/audio/audio_director.gd | 2
 layer-frame | game/drum/drum_controller.gd | 4
-layer-frame | game/enemies/enemy.gd | 1
 layer-frame | game/enemies/enemy_flight.gd | 3
 layer-frame | game/enemies/enemy_steering.gd | 1
 layer-frame | game/env/breakables.gd | 2
