@@ -64,9 +64,6 @@ call | game/enemies/shredder.gd | 2
 call | game/env/breakable.gd | 1
 call | game/pickups/find_look.gd | 2
 call | game/rooms/basement_ally.gd | 4
-call | game/rooms/machine_press.gd | 1
-call | game/rooms/palace/chandelier.gd | 2
-call | game/rooms/palace/palace_floor.gd | 1
 call | game/rooms/resident.gd | 1
 call | game/run/cards/agile.gd | 6
 call | game/run/cards/crossings.gd | 23
@@ -2373,8 +2370,6 @@ has-method | game/enemies/shredder.gd | 2
 has-method | game/env/breakable.gd | 1
 has-method | game/pickups/find_look.gd | 2
 has-method | game/rooms/basement_ally.gd | 4
-has-method | game/rooms/machine_press.gd | 1
-has-method | game/rooms/palace/palace_floor.gd | 1
 has-method | game/rooms/resident.gd | 1
 has-method | game/run/dash_upgrades.gd | 2
 has-method | game/run/decrees/capital.gd | 2

@@ -71,7 +71,7 @@ var strikes: int = 0
 
 var _head: Node3D
 var _mark: Telegraph
-var _audio: Node
+var _audio: AudioDirector
 ## Instance id -> true: an enemy held for the blow; a thrown one seen over the zone.
 var _held: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
@@ -213,9 +213,9 @@ func _blow() -> void:
 			continue
 		var enemy := owner as Enemy
 		if enemy != null:
-			var armor: Variant = enemy.call(&"armor") if enemy.has_method(&"armor") else null
-			if armor is BruteArmor and (armor as BruteArmor).is_intact():
-				(armor as BruteArmor).break_now(Guards.CAUSE_HAZARD)
+			var armor := enemy.guard_of(BruteArmor) as BruteArmor
+			if armor != null and armor.is_intact():
+				armor.break_now(Guards.CAUSE_HAZARD)
 		box.take_hit(HitInfo.make(damage(), HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 
 
@@ -294,10 +294,10 @@ func _sound(sound: StringName, file: StringName = &"") -> void:
 		_audio = null
 		for node in get_tree().root.find_children("*", "Node", true, false):
 			if node is AudioDirector:
-				_audio = node
+				_audio = node as AudioDirector
 				break
 	if _audio != null:
-		(_audio as AudioDirector).play(sound)
+		_audio.play(sound)
 
 
 func _build() -> void:

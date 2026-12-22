@@ -147,8 +147,8 @@ static func ways_on(layout: RoomLayout, fork_after: bool) -> void:
 
 
 ## §8яр.1 (39.4): his things' looks (OWN_META) into THINGS_GROUP, once its look is built.
-static func mark_things(arena: Node) -> int:
-	var layout: RoomLayout = arena.get(&"layout") if arena != null else null
+static func mark_things(arena: Arena) -> int:
+	var layout: RoomLayout = arena.layout if arena != null else null
 	if layout == null or not layout.has_meta(OWN_META):
 		return 0
 	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))

@@ -37,6 +37,7 @@ enum State { HANGING, WARNING, DOWN, DARK }
 const PH := preload("res://rooms/palace/palace_hazards.gd")
 const PF := preload("res://rooms/palace/palace_floor.gd")
 const LOOK := preload("res://rooms/palace/chandelier_look.gd")
+const SELF := preload("res://rooms/palace/chandelier.gd")
 
 ## Its place: the centre of its spot in the room's XZ.
 var centre: Vector2 = Vector2.ZERO
@@ -161,21 +162,21 @@ func _my_turn() -> bool:
 	for node in get_tree().get_nodes_in_group(GROUP):
 		if node == self or not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
-		var other := node as Node3D
-		var other_state: int = other.get(&"state")
-		if other_state != State.HANGING:
+		var other := node as SELF
+		if other == null:
+			continue
+		if other.state != State.HANGING:
 			begun += 1
-		elif _before(other) and other.call(&"may_fall"):
+		elif _before(other) and other.may_fall():
 			mine = false
 	if clock < first() + gap() * begun:
 		return false
 	return mine and may_fall()
 
 
-func _before(other: Node3D) -> bool:
-	var other_order: int = other.get(&"order")
-	if other_order != order:
-		return other_order < order
+func _before(other: SELF) -> bool:
+	if other.order != order:
+		return other.order < order
 	return other.get_instance_id() < get_instance_id()
 
 
@@ -239,13 +240,17 @@ func footprint() -> Rect2:
 
 ## t4/chandelier_max: the oldest lying beyond it goes dark.
 func _too_many() -> void:
-	var lying: Array[Node3D] = []
+	var lying: Array[SELF] = []
 	for node in get_tree().get_nodes_in_group(GROUP):
-		if is_instance_valid(node) and node.get(&"state") == State.DOWN:
-			lying.append(node as Node3D)
-	lying.sort_custom(func(a: Node3D, b: Node3D) -> bool: return int(a.get(&"fell_index")) < int(b.get(&"fell_index")))
+		if not is_instance_valid(node):
+			continue
+		var other := node as SELF
+		if other != null and other.state == State.DOWN:
+			lying.append(other)
+	lying.sort_custom(func(a: SELF, b: SELF) -> bool: return a.fell_index < b.fell_index)
 	while lying.size() > most_lying():
-		lying.pop_front().call(&"go_dark")
+		var oldest: SELF = lying.pop_front()
+		oldest.go_dark()
 
 
 ## Out: its light and its shock gone, a cover still.

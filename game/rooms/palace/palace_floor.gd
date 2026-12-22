@@ -185,9 +185,9 @@ static func strike(boxes: Array[Hurtbox], damage: float, tag: StringName) -> int
 			continue
 		var enemy := owner as Enemy
 		if enemy != null:
-			var armor: Variant = enemy.call(&"armor") if enemy.has_method(&"armor") else null
-			if armor is BruteArmor and (armor as BruteArmor).is_intact():
-				(armor as BruteArmor).break_now(Guards.CAUSE_HAZARD)
+			var armor := enemy.guard_of(BruteArmor) as BruteArmor
+			if armor != null and armor.is_intact():
+				armor.break_now(Guards.CAUSE_HAZARD)
 		box.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, tag))
 		struck += 1
 	return struck
