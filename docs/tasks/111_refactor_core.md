@@ -403,3 +403,14 @@
   - `test_enemy_bars25` красный поодиночке;
   - утечка `test_feel`.
 - **Осталось в этапе 6:** `LEGACY_PINS` (полные прогоны по группам ручек) — после частей директора, когда машина свободнее.
+- **7.B готово:** 483771c6, 985876a9, b965da7f, 5b5901ca. Снято 6 рёбер вверх из 7:
+  - контракт `core/room_sound.gd`;
+  - группа `HALL_BOARDS`;
+  - `core/hit_stop.gd`;
+  - хук `Crit.style`, `Decree.in_water()`, `Hero.is_calm()`;
+  - модель следующего выстрела в `drum/next_shot.gd`, сигнал `DrumLoop.mark_due`, «СОРВАН» — в `ChamberMark.say_broken`.
+- **В директор:**
+  - `purchases.gd:86` → `revive.give(..., MetaPerks.revive_share_now)` — группе B или 4.4;
+  - запись `calm` в `run_director.gd` → `Hero.set_calm()` — в 4.4.
+- **Находка, этап 7, хвост:** запасные значения `module/*` в `copy_casts` расходятся с `ModuleEffects.PRESET_TUNING` (радиус волны 4.5 против 5.0). В игре работает `PRESET`; запасные — только в тестах без барабана. Свести к одному источнику.
+- **Урок:** новый `class_name` в общем дереве ломает чужие прогоны, пока кэш классов `game/.godot` его не знает. Контракт без `class_name` (`preload`) безопаснее.
