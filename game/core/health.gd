@@ -6,7 +6,7 @@ extends Node
 signal changed(hp: float, max_hp: float)
 signal damaged(hit: HitInfo)
 signal died(hit: HitInfo)
-## A hit came while invulnerable and did nothing (task 8: «Встречный» reads it).
+## A hit came while invulnerable and did nothing («Встречный» reads it).
 signal dodged(hit: HitInfo)
 ## The armour over hp changed (rules §8м.2, the hero's «Броня»).
 signal armor_changed(armor: float, max_armor: float)
@@ -30,7 +30,7 @@ var never_dies: bool = false
 ## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
 var pre_hit: Callable = Callable()
 ## The owner's say before death: `func(hit: HitInfo) -> bool`; true - he lives on (it
-## has given hp back; the hero's extra lives, task 80) and `died` does not come.
+## has given hp back: the hero's extra lives) and `died` does not come.
 var before_death: Callable = Callable()
 
 var _dead: bool = false

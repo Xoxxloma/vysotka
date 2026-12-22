@@ -1,29 +1,12 @@
-## Rules §8ы (task 21, idea 12, D-069): the save files (meta.cfg, settings.cfg)
-## written and read so that a crash or a broken file never loses the progress.
-## - Write: the config into `<name>.tmp`; the main file, when it reads whole, copied
-##   to `<name>.bak` (one copy: the main's state before this write); the .tmp then
-##   takes the main's place (RENAME_TRIES tries RENAME_WAIT_MS apart: an antivirus
-##   or an indexer may hold the fresh .tmp). A broken main never becomes the copy,
-##   and the copy is never taken away by a write (§8ы.5а, the critic: two renames
-##   failed in a row once left neither main nor copy).
-## - Read: the main; it there but unreadable, or empty with no version - its .bak
-##   (a warning once, `restored` for the menu's line), written back as the main at
-##   once (§8ы.5а: the line once, not every launch); no main - none (a new game: it
-##   was removed on purpose - «Новая игра», a test), unless a .tmp lies there (a
-##   write cut short: then the .bak). The .tmp read only when neither the main nor
-##   the .bak reads and it is whole.
-## - Version: [save] version, VERSION now. A file with none is version 1 (the
-##   format up to task 21) and migrate() brings it up in memory, every key as it
-##   was; the version is written with the next write. A file of a newer version
-##   than the game is read as it is and never written over (refused, a warning
-##   once); is_newer() for the menu's line; set_aside() keeps it as `<name>.v<N>`.
-## No autoload here: MetaStore (compiled with the tests' runner) and Settings use it.
+## The save files (meta.cfg, settings.cfg) written and read so that a crash or a broken file never loses the
+## progress (§8ы, D-069): a .tmp, one .bak copy, a version. No autoload: MetaStore (compiled with the tests'
+## runner) and Settings use it.
 class_name SaveFile
 extends RefCounted
 
 enum Status { NONE, OK, RESTORED, NEWER }
 
-## 3: §8яг.4 (225a740) - the breakthroughs the passes of the whole game.
+## 3: §8яг.4 - the breakthroughs are the passes of the whole game.
 const VERSION := 3
 const SECTION := "save"
 const VERSION_KEY := "version"
@@ -48,7 +31,11 @@ static func version_of(config: ConfigFile) -> int:
 	return int(config.get_value(SECTION, VERSION_KEY, 1))
 
 
-## Reads `path` (see above): the config, empty with none.
+## Reads `path`: the main; it there but unreadable, or empty with no version - its .bak (a warning once,
+## `restored` for the menu's line), written back as the main at once (§8ы.5а: the line once, not every launch).
+## No main - none (a new game: «Новая игра» or a test removed it on purpose), unless a .tmp lies there (a write
+## cut short: then the .bak). The .tmp read only when neither the main nor the .bak reads and it is whole. A file
+## of no version is version 1, brought up by migrate(); a newer one is read as it is. The config, empty with none.
 static func read(path: String) -> ConfigFile:
 	var config := _sound(path)
 	var status := Status.OK
@@ -87,11 +74,9 @@ static func status_of(path: String) -> Status:
 	return _status.get(path, Status.NONE)
 
 
-## Rules §8ы.3: `config` of version `from` brought to VERSION, every key as it
-## was. 1 -> 2: the keys stay as they are (version 1 is the format up to now).
-## 2 -> 3 (§8яг.4, the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): a meta file's
-## breakthroughs recounted from its passes, min(passes, MetaStore.BREAKTHROUGHS_MAX)
-## - the Trio's taken back; the rest as it was.
+## `config` of version `from` brought to VERSION in memory, every key as it was (§8ы.3); the version is
+## written with the next write. 1 -> 2: the keys as they are. 2 -> 3 (§8яг.4): a meta file's breakthroughs
+## recounted from its passes - the Trio's taken back.
 static func migrate(config: ConfigFile, from: int) -> void:
 	if from <= 2 and config.has_section_key(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY):
 		var passes := maxi(int(config.get_value(MetaStore.STORY_SECTION, MetaStore.PASSES_KEY, 0)), 0)
@@ -99,7 +84,10 @@ static func migrate(config: ConfigFile, from: int) -> void:
 	config.set_value(SECTION, VERSION_KEY, VERSION)
 
 
-## Writes `config` to `path` (see above); refused over a newer file. OK or the error.
+## Writes `config` to `path`: into `<name>.tmp`; the main, when it reads whole, copied to `<name>.bak` (its state
+## before this write); the .tmp then takes the main's place (RENAME_TRIES tries: an antivirus or an indexer may
+## hold the fresh .tmp). A broken main never becomes the copy, and a write never takes the copy away (§8ы.5а: two
+## failed renames in a row once left neither). Refused over a newer file, a warning once. OK or the error.
 static func write(config: ConfigFile, path: String) -> Error:
 	var on_disk := _sound(path)
 	if on_disk != null and version_of(on_disk) > VERSION:
@@ -158,8 +146,8 @@ static func wipe(path: String) -> void:
 	_status.erase(path)
 
 
-## Rules §8ы.3 (the lead's (a)): a newer file kept as `<path>.v<N>` (`.v<N>.2`
-## and on when that is taken). The new name, "" when there was none.
+## A newer file kept as `<path>.v<N>` (§8ы.3; `.v<N>.2` and on when that is taken). The new name, "" when
+## there was none.
 static func set_aside(path: String) -> String:
 	var config := _sound(path)
 	if config == null:

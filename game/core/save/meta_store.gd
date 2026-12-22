@@ -1,16 +1,12 @@
-## What lasts between launches of the game (rules §8а.14, task 6; §8л, task 17):
-## the scrap, the steps bought from the three in the shelter and the scrap paid
-## for each, the teacher's tasks done, the tier reached - in user://meta.cfg. A
-## death keeps it, a new run keeps it. `path` is a static so a test can point it
-## elsewhere and never touch the author's file (TestCase.pin gives every test an
-## empty one of its own, §8л.7). No autoload here: test_case.gd compiles before
-## the autoloads exist and calls this.
+## What lasts between launches (§8а.14, §8л): the scrap, the purchases, the teacher's tasks, the tier, the story -
+## in user://meta.cfg; a death and a new run keep it. No autoload: test_case.gd compiles before the autoloads exist
+## and calls this.
 class_name MetaStore
 extends RefCounted
 
 const DEFAULT_PATH := "user://meta.cfg"
-## Without a window (the tests, the gate's smoke and soak) the scrap goes here:
-## the game's user folder is the author's, and his file is never touched by them.
+## Without a window (the tests, the gate's smoke and soak) the scrap goes here: the player's own file is never
+## touched by them.
 const HEADLESS_PATH := "user://meta_headless.cfg"
 const SECTION := "meta"
 const SCRAP_KEY := "scrap"
@@ -26,24 +22,22 @@ const STEPS_SECTION := "steps"
 const PAID_KEY := "paid"
 const TASKS_KEY := "tasks_done"
 const TIER_KEY := "tier_reached"
-## Rules §8н.9, §8н.11: the story's counters (game-developer's keys) live here.
+## The story's counters (§8н.9, §8н.11).
 const STORY_SECTION := "story"
 
-## Where the meta lives; a test may set its own ("" means the default of this run).
+## Where the meta lives; a test sets its own, so the player's file is never touched (TestCase.pin gives every
+## test an empty one, §8л.7). "" means the default of this run.
 static var path: String = ""
-## Polish backlog 29 (task 46): the file read once while a holder keeps it (hold():
-## the run's director in a fight and its cleared room) - every kill read it from
-## the disk (Archive.open_for, «Подпитка», «Шлейф» on each dash), 1.5-8 ms each.
-## Gone with any write of MetaStore's, a new file, the holder's end or its leaving
-## the tree, and when the file on the disk is not the one read (gone, or changed
-## since: its time - a test deletes or writes it past MetaStore, QA's warning);
-## with no holder every read is the disk's.
+## The file read once while a holder keeps it (hold(): the run's director in a fight and its cleared room): kills
+## and dashes read it (Archive.open_for, «Подпитка», «Шлейф»), 1.5-8 ms each from the disk. Gone with any write of
+## MetaStore's, a new file, the holder's end or its leaving the tree, and when the file on the disk is not the one
+## read (gone, or its time changed: a test writes it past MetaStore); with no holder every read is the disk's.
 static var _cache: ConfigFile = null
 static var _cache_file: String = ""
 static var _cache_stamp: int = -1
 static var _holder: WeakRef = null
-## Rules §8яс.24 (task 63.2б): a run of one style - its purchases a preset's (id ->
-## steps), not the file's, while that run lives (lay_preset; the file untouched).
+## A run of one style (§8яс.24): its purchases a preset's (id -> steps), not the file's, while that run lives
+## (lay_preset; the file untouched).
 static var _preset_steps: Dictionary = {}
 static var _preset_run: WeakRef = null
 
@@ -55,8 +49,7 @@ static func file() -> String:
 	return HEADLESS_PATH if DisplayServer.get_name() == "headless" else DEFAULT_PATH
 
 
-## Rules §8ы (task 21): read and written through SaveFile - a .tmp, one .bak,
-## the version; a newer file never written over.
+## Read and written through SaveFile (§8ы): a .tmp, one .bak, the version; a newer file never written over.
 static func _read() -> ConfigFile:
 	if not _held():
 		_cache = null
@@ -73,7 +66,7 @@ static func _stamp(at: String) -> int:
 	return FileAccess.get_modified_time(at) if FileAccess.file_exists(at) else -1
 
 
-## Backlog 29: reads kept in memory while `holder` stands in the tree (null: none,
+## Reads kept in memory while `holder` stands in the tree (null: none,
 ## every read the disk's); a new holder starts afresh.
 static func hold(holder: Node) -> void:
 	var now: Node = _holder.get_ref() as Node if _holder != null else null
@@ -83,7 +76,7 @@ static func hold(holder: Node) -> void:
 	_cache = null
 
 
-## Backlog 29: the file changed past MetaStore (MetaPresets.restore's bytes): read afresh.
+## The file changed past MetaStore (MetaPresets.restore's bytes): read afresh.
 static func forget() -> void:
 	_cache = null
 
@@ -143,8 +136,8 @@ static func set_boss_met() -> void:
 	_write(config)
 
 
-## Task 67 (run/card_levels.gd): a counter of [meta] - the runs begun, the wins over
-## a tier's boss (CardLevels' keys); 0 with none.
+## A counter of [meta] - the runs begun, the wins over a tier's boss (CardLevels' keys, run/card_levels.gd);
+## 0 with none.
 static func count(key: String) -> int:
 	return maxi(int(_read().get_value(SECTION, key, 0)), 0)
 
@@ -158,7 +151,7 @@ static func add_count(key: String) -> int:
 	return now
 
 
-## True when the save has any of counters `keys` at all (a save of before task 67 none).
+## True when the save has any of counters `keys` at all (an older save none).
 static func has_any_count(keys: Array) -> bool:
 	var config := _read()
 	for key: String in keys:
@@ -184,8 +177,8 @@ static func steps(id: StringName) -> int:
 	return maxi(int(_read().get_value(STEPS_SECTION, String(id), 0)), 0)
 
 
-## Rules §8яс.24 (task 63.2б): `run`'s purchases are `preset`'s (id -> steps) while
-## it lives - the shelter's screens, the buys and the file stay the save's; null off.
+## `run`'s purchases are `preset`'s (id -> steps) while it lives (§8яс.24) - the shelter's screens, the buys
+## and the file stay the save's; null off.
 static func lay_preset(run: RefCounted, preset: Dictionary) -> void:
 	_preset_run = weakref(run) if run != null else null
 	_preset_steps = preset.duplicate() if run != null else {}
@@ -333,11 +326,10 @@ static func wipe_progress() -> void:
 	_write(config)
 
 
-# --- §8н.2: the save (task 19) ------------------------------------------------
+# --- §8н.2: the save ------------------------------------------------------------
 
-## Rules §8н.2: a game has begun - scrap, a purchase, a task done, a tier past the
-## first, the boss met or a story counter (the section `story`, game-developer's)
-## not 0. The main menu's «Продолжить» stands on it.
+## A game has begun (§8н.2): scrap, a purchase, a task done, a tier past the first, the boss met or a story
+## counter (the section `story`) not 0. The main menu's «Продолжить» stands on it.
 static func has_progress() -> bool:
 	var config := _read()
 	if int(config.get_value(SECTION, SCRAP_KEY, 0)) > 0 or not all_steps().is_empty():
@@ -363,19 +355,18 @@ static func new_game() -> void:
 	SaveFile.wipe(file())
 
 
-# --- the story (task 19, rules §8н.9, 11) -----------------------------------------
+# --- the story (§8н.9, §8н.11) ---------------------------------------------------
 
 ## Rules §8н.9: the returns to the shelter from a run (a death, a victory, the
 ## menu mid-run); §8н.11: the breakthroughs, 0-4.
 const RETURNS_KEY := "returns"
 const BREAKTHROUGHS_KEY := "breakthroughs"
-## Rules §8ф.4 (task 21, idea 6): the passes - runs won on the roof (story/passes).
+## The passes - runs won on the roof (§8ф.4, story/passes).
 const PASSES_KEY := "passes"
 const BREAKTHROUGHS_MAX := 4
 
 
-## Rules §8н.9: how many times the hero has come back to the shelter from a run.
-## Rules §8ц (task 21, idea 8): the house's memory - its section of the save.
+## The house's memory (§8ц): its section of the save.
 const HOUSE_SECTION := "house"
 
 
@@ -397,7 +388,7 @@ static func house_wipe() -> void:
 		_write(config)
 
 
-## Task 27 §3: a mark of the story's (the save's [story] <key>, true or false):
+## A mark of the story's (the save's [story] <key>, true or false):
 ## the intro comic seen (StoryDirector.INTRO_SEEN).
 static func story_flag(key: String) -> bool:
 	return bool(_read().get_value(STORY_SECTION, key, false))
@@ -409,6 +400,7 @@ static func set_story_flag(key: String, on: bool) -> void:
 	_write(config)
 
 
+## How many times the hero has come back to the shelter from a run (§8н.9).
 static func story_returns() -> int:
 	return maxi(int(_read().get_value(STORY_SECTION, RETURNS_KEY, 0)), 0)
 
@@ -422,7 +414,7 @@ static func add_story_return() -> int:
 	return now
 
 
-## Rules §8н.9 and R-88: the save has come back from a run - a return counted, or
+## The save has come back from a run (§8н.9): a return counted, or
 ## progress from before §8н (scrap, a purchase): the three there, no hall. A clean
 ## file (a new game) has not.
 static func has_returned() -> bool:
@@ -455,7 +447,7 @@ static func set_breakthroughs(count: int) -> void:
 	_write(config)
 
 
-## Rules §8х.5-6 (task 21, idea 7): the ending chosen on the roof - "" none yet,
+## The ending chosen on the roof (§8х.5-6): "" none yet,
 ## ENDING_WAKE («очнуться»: the game ends, only «Новая игра»), ENDING_STAY
 ## («остаться»: runs with no end, no light, no breakthroughs, no leaks).
 const ENDING_KEY := "ending"
@@ -474,7 +466,7 @@ static func set_ending(end: String) -> void:
 	_write(config)
 
 
-# --- the first meeting's hints (the author's plan 26, А9) -------------------------
+# --- the first meeting's hints ---------------------------------------------------
 
 ## FirstHints' ids shown in this save: [hints] <id> = true. «Новая игра» wipes it
 ## with the rest; F1 «сбросить подсказки» (hints_wipe) alone. No progress of the
@@ -499,7 +491,7 @@ static func hints_wipe() -> void:
 		_write(config)
 
 
-# --- the teacher's archive (task 21, idea 9, rules §8ч) ---------------------------
+# --- the teacher's archive (§8ч) -------------------------------------------------
 
 ## Rules §8ч: what the archive holds - [archive] "notes" (the notes found, their
 ## numbers), "notes_read", "cards" (the roles whose cards are open), "cards_read".
@@ -524,7 +516,7 @@ static func archive_add(key: String, item: String) -> bool:
 	return true
 
 
-# --- the talks (task 20, rules §8о.2) ---------------------------------------------
+# --- the talks (§8о.2) -----------------------------------------------------------
 
 ## What the three have said (Dialogues.opening): [talks] <who>/<key> -> int.
 const TALKS_SECTION := "talks"
@@ -540,7 +532,7 @@ static func set_talk_value(who: StringName, key: String, value: int) -> void:
 	_write(config)
 
 
-## Rules §8о.2 (the critic's review): the run that ended last - how ("death",
+## The run that ended last (§8о.2) - how ("death",
 ## "victory"), its rooms done, the rooms of the run before it, its scrap - for
 ## the lines that must be true ([last_run]).
 const LAST_RUN_SECTION := "last_run"
@@ -555,8 +547,7 @@ static func last_run() -> Dictionary:
 	return out
 
 
-## A run ended `end` with `rooms` done and `scrap` brought: the run before's rooms kept.
-# --- the run on now (rules §8ы.5, task 21) ---------------------------------------------
+# --- the run on now (§8ы.5) ------------------------------------------------------
 
 ## Rules §8ы.5: the mark of a run on now (run/in_progress) and what it has done
 ## so far - {rooms, scrap, house: the house's count of it}; set as it leaves the
@@ -584,8 +575,8 @@ static func clear_run_in_progress() -> void:
 	_write(config)
 
 
-## Task 27 §3 (ShelterTalks, the three's lines as the hero comes back): with
-## `facts` the run's own - killer (what killed him: a role, "works" on tier 2,
+## A run ended `end` with `rooms` done and `scrap` brought, the run before's rooms kept. For ShelterTalks (the
+## three's lines as the hero comes back): `facts` the run's own - killer (what killed him: a role, "works" on tier 2,
 ## "breakdown", "fall"; "" none), reach ("t1", "trio", "t2"), psy ("low",
 ## "high", "break"; "" between), place (where he died: "<tier>:<room>") - and
 ## what follows from the save: record (more rooms than the best of all runs
@@ -624,9 +615,8 @@ static func note_run_end(end: String, rooms: int, scrap: int, facts: Dictionary 
 const REACHES: Array[String] = ["t1", "trio", "t2", "t3", "t4"]
 
 
-## Task 27 §3: F1 «сбросить услышанное» - what the three have said forgotten
-## (the section [talks]: the first meeting, the lines and talks heard); task 37.1:
-## the neighbours' meeting talks and greetings too (NeighbourTalks).
+## F1 «сбросить услышанное»: what the three have said forgotten (the section [talks]: the first meeting, the
+## lines and talks heard), the neighbours' meeting talks and greetings too (NeighbourTalks).
 static func reset_talks() -> void:
 	var config := _read()
 	if config.has_section(TALKS_SECTION):
@@ -634,7 +624,7 @@ static func reset_talks() -> void:
 		_write(config)
 
 
-## Task 27 §3: one fact of the last run set as if a run had ended so
+## One fact of the last run set as if a run had ended so
 ## (ShelterTalks.pose: F1 and the tests).
 static func set_last_run_fact(key: String, value: Variant) -> void:
 	var config := _read()
@@ -642,7 +632,7 @@ static func set_last_run_fact(key: String, value: Variant) -> void:
 	_write(config)
 
 
-## Task 36.1а (F1's presets, run/meta_presets.gd): the purchases set to `entries`
+## F1's presets (run/meta_presets.gd): the purchases set to `entries`
 ## ([id, step, price] each) with no scrap paid - each id at its last step, every
 ## other purchase gone; nothing kept as paid (the engineer's reset gives back no
 ## scrap that was never paid). The scrap, the tasks, the tier as they were.

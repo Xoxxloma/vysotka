@@ -1,37 +1,14 @@
-## Rules §8яо.2 (task 34.2, «Четвёртое измерение»): the world's own clock. For
-## `slowtime/sec` 3 s everything round the hero runs `slowtime/slow` 95 % slower -
-## the enemies, their shots and beams, the hazards, the lifts, the waves; the
-## bosses (BOSS_ROLES) only their first `slowtime/boss_share` of it; the hero, his
-## blows and his shots as ever. Not Engine.time_scale (the hero's side would
-## all have to run x20 against it): each ticking thing of the world takes its
-## step through here at the source of its delta - delta(node, raw) once a tick
-## (the same step to a subclass and its base, never slowed twice), of(node) for
-## a speed or an animation. Its owner (the effect's node, drum/slowtime.gd) runs
-## its time; with the owner gone (the room left, a test freed) the world is x1.
-## Task 64.8 (the author: «в боссах все должно быть половиной»): a boss in the
-## room as the shot goes (boss_in) - the whole slow lasts `slowtime/boss_share` 0.5
-## of `slowtime/sec` (task 70.2, the author 17.12: «на боссах … всё время, а не
-## половину» - a share, so the chamber's level and its overclock halve too): the
-## world, the boss's retinue, the grey, the muffle, the end's sound with her.
-## Task 67 («Хронослед» level 3: «снаряды в ней тоже»): a thing's slow of its place
-## (slow_here) - the share of its speed one shot of the world runs at while it flies
-## through the hero's strip of distorted time; under the world's slow, never over it.
-## Task 81.3 (design «Общие механики: отброс, оглушение, замедление»): an enemy's own
-## slow (Enemy.slow - «Неваляшка», «Дальнобой», «Хронослед», «Шлейф», «Конспект») is
-## its own share (set_own): its walk, its windup and its blow at that share alike,
-## held and cleared by the enemy itself; under the world's slow too.
+## The world's own clock (§8яо.2, «Четвёртое измерение»): everything round the hero slowed, the hero, his blows
+## and his shots as ever. Not Engine.time_scale - the hero's side would have to run x20 against it: each ticking
+## thing of the world takes its step here at the source of its delta (delta() once a tick, of() for a speed).
 class_name WorldTime
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	## Task 67.3б (levels.csv): «Четвёртое измерение» level 1 at 80 %, level 3 at 95 %
-	## (drum/module_levels.gd); task 70.2 (the author 17.12: «срезать точно 50%») - the
-	## time halved on every level: 1 s (was 2), 1.25 s, 1.5 s; the slow's strength kept.
+	## The chamber's level 1; its other levels in drum/module_levels.gd.
 	&"slowtime/sec": 1.0,
 	&"slowtime/slow": 0.8,
-	## Task 70.2 (64.8's «в боссах все должно быть половиной», the author 17.12 - the
-	## boss's 1.5 s was more than half of levels 1 and 2): with a boss in the room the
-	## whole slow this share of `slowtime/sec` (was `slowtime/boss_sec` 1.5 s).
+	## With a boss in the room the whole slow lasts this share of `slowtime/sec`.
 	&"slowtime/boss_share": 0.5,
 }
 ## The roles slowed for `slowtime/boss_share` of it alone: the Trio, the Brigade (its
@@ -56,7 +33,7 @@ static var _here_share: Dictionary[int, float] = {}
 static var _here_until: Dictionary[int, int] = {}
 ## Past this many places held the ones run out are swept.
 const HERE_SWEEP := 64
-## Task 81.3: an enemy's own share (instance id -> share; none: 1) - set_own.
+## An enemy's own share (instance id -> share; none: 1) - set_own.
 static var _own: Dictionary[int, float] = {}
 
 
@@ -64,8 +41,9 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The world slowed from now by `owner` (its node, freed or end() - x1 again);
-## task 64.8: with a boss in its tree, for her `slowtime/boss_share` of it alone.
+## The world slowed from now by `owner` (the effect's node, drum/slowtime.gd; freed or end() - x1 again).
+## With a boss in its tree the whole slow is `slowtime/boss_share` of it - a share, so the chamber's level
+## and overclock halve too - and the world, her retinue, the grey and the muffle all end with her.
 static func begin(owner: Node) -> void:
 	_owner = owner
 	_left = maxf(tuned(&"slowtime/sec"), 0.0)
@@ -75,7 +53,7 @@ static func begin(owner: Node) -> void:
 	_steps.clear()
 
 
-## Task 64.8: a live boss (BOSS_ROLES: the Trio, the Brigade, the house's core) among
+## A live boss (BOSS_ROLES: the Trio, the Brigade, the house's core) among
 ## `tree`'s enemies now.
 static func boss_in(tree: SceneTree) -> bool:
 	if tree == null:
@@ -102,7 +80,7 @@ static func tick(real_delta: float) -> void:
 	var was := _left
 	_left = maxf(_left - real_delta, 0.0)
 	if was > 0.0 and _left <= 0.0:
-		Events.sfx.emit(&"slowtime_end", Vector3.INF)  # Task 47.7b, No. 30: the world's pace back.
+		Events.sfx.emit(&"slowtime_end", Vector3.INF)
 	_boss_left = maxf(_boss_left - real_delta, 0.0)
 
 
@@ -136,8 +114,8 @@ static func of(node: Object) -> float:
 	return world_scale() * here
 
 
-## Task 67: `node` runs at `share` of its speed for `seconds` from now (its place's
-## slow: «Хронослед»'s strip on a shot flying through it); the last call holds.
+## `node` runs at `share` of its speed for `seconds` from now (its place's slow: «Хронослед»'s
+## strip on a shot flying through it), under the world's slow; the last call holds.
 static func slow_here(node: Object, share: float, seconds: float) -> void:
 	if node == null or not is_instance_valid(node):
 		return
@@ -153,8 +131,8 @@ static func slow_here(node: Object, share: float, seconds: float) -> void:
 	_steps.erase(id)
 
 
-## Task 81.3: `node` (an enemy, Enemy.slow) runs at `share` of its speed from now till
-## it says 1 again; the ones gone are swept past HERE_SWEEP.
+## `node` (an enemy, Enemy.slow) runs at `share` of its speed from now till it says 1 again - its
+## walk, windup and blow alike, under the world's slow too; the ones gone are swept past HERE_SWEEP.
 static func set_own(node: Object, share: float) -> void:
 	if node == null:
 		return
@@ -170,7 +148,7 @@ static func set_own(node: Object, share: float) -> void:
 	_own[id] = clampf(share, 0.0, 1.0)
 
 
-## Task 81.3: `node`'s own share now (1: none).
+## `node`'s own share now (1: none).
 static func own_of(node: Object) -> float:
 	if _own.is_empty() or node == null:
 		return 1.0

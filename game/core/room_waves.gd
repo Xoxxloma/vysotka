@@ -1,7 +1,6 @@
-## The room's waves as its own enemies ask of them (docs/engineering.md §1.1, §3.3): a boss calls his clerks in, the
-## copier gives its copy to the room's count. WaveDirector (waves/wave_director.gd) is the room's waves and overrides
-## every method; the defaults here are no waves: nothing running, nothing sent, nothing counted. Names nothing above
-## the core.
+## The room's waves as its own enemies ask of them (docs/engineering.md §1.1, §3.3): a boss calls his clerks in,
+## the copier adds its copy to the room's count. WaveDirector (waves/wave_director.gd) overrides every method;
+## the defaults here are no waves: nothing running, nothing sent, nothing counted.
 class_name RoomWaves
 extends Node
 

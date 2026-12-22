@@ -31,13 +31,6 @@ comment-history | game/autoload/events.gd | 33
 comment-history | game/autoload/settings.gd | 14
 comment-history | game/autoload/tuning.gd | 6
 comment-history | game/boot.gd | 8
-comment-history | game/core/health.gd | 2
-comment-history | game/core/hit_info.gd | 1
-comment-history | game/core/layers.gd | 1
-comment-history | game/core/palette.gd | 3
-comment-history | game/core/save/meta_store.gd | 28
-comment-history | game/core/save/save_file.gd | 5
-comment-history | game/core/world_time.gd | 15
 comment-history | game/main.gd | 3
 comment-history | game/player/player.gd | 34
 comment-history | game/player/player_aim.gd | 1

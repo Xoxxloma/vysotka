@@ -1,17 +1,6 @@
-## The colours of the game: the signal colours of the art bible
-## (docs/art-bible.md, section 2) and the world they stand out from. One place,
-## so the world, the characters and the interface cannot drift apart.
-##
-## Red is the enemies and danger only, muted teal the hero only (his body, his
-## marks, his effects, the chambers of his drum). The glitch and psychosis wear
-## static - running black-and-white grain in a steady thin white contour (task
-## 57, the author's variant D; art/static_look.gd), its lines and words a steady
-## cold white (GLITCH*). Nothing else wears red, teal or static; violet nobody
-## (it was psychosis' till 14 December 2026: «выбивается из общей палитры»). Gold (ALLY's ochre) is ours
-## - the allies' (art bible §2, from 4 December); the elite is more red, no colour
-## of its own. Everything else that needs a colour takes a neutral one: orange,
-## pale yellow, green, white or grey. The world is cold grey-blue, and its floor
-## and walls are lighter than every character by at least a tone.
+## The game's colours in one place: the signal colours of the art bible (docs/art-bible.md §2) and the world.
+## Red - enemies and danger only (the elite: more red); teal - the hero only; static in a white contour - glitch
+## and psychosis only (art/static_look.gd); gold (ALLY) - the three only; no violet; the rest neutral.
 class_name Palette
 extends RefCounted
 
@@ -31,7 +20,7 @@ const CREEP := Color(0.6, 0.08, 0.07)
 const BRUTE := Color(0.34, 0.04, 0.05)
 const SUPPORT := Color(0.66, 0.24, 0.22)
 
-# --- the glitch and psychosis: static in a white contour (task 57) -----------
+# --- the glitch and psychosis: static in a white contour ----------------------
 ## Its contour, its lines (a bolt, a ring, a thin edge): the static's white.
 const GLITCH := Color(0.9, 0.93, 0.98)
 ## Its black: the dark under its lines, the grain's dark.
@@ -52,18 +41,15 @@ const GREY := Color(0.6, 0.63, 0.68)
 const STEEL := Color(0.8, 0.85, 0.92)
 ## The support's healing: a dull green.
 const HEAL := Color(0.42, 0.66, 0.4)
-## Our own (rules §8и.6, D-052; the art bible: warm ochre, tone 0.10-0.16): the
-## three in the basement - their outline when the hero can talk to them, the
-## name on the talk's panel - gold is ours (art bible §2). Muted, not the
-## orange of a warning.
+## The three in the basement (§8и.6, D-052; art bible §2: warm ochre, tone 0.10-0.16): their
+## outline when the hero can talk to them, the name on the talk's panel. Muted, not a warning's orange.
 const ALLY := Color(0.8, 0.63, 0.28)
-## The interface's own headings and focus (rules §8н.3, task 47.3; the door's
-## line of where a way leads, §8б.19): a muted ochre - to the eye nearly ALLY's,
-## its saturation under the gold's band (0.53 < 0.6: hue 0.11, value 0.78), so
-## the three's gold stays theirs alone (art bible §2, §10.8).
+## The interface's own headings and focus (§8н.3; the door's line of where a way leads, §8б.19): a muted
+## ochre, to the eye nearly ALLY's, its saturation under the gold's band (0.53 < 0.6: hue 0.11, value 0.78),
+## so the three's gold stays theirs alone (art bible §2, §10.8).
 const UI_HEAD := Color(0.78, 0.64, 0.37)
 
-# --- the world: cold grey-blue ------------------------------------------------
+# --- the world: cold grey-blue, lighter than every character by at least a tone --
 const FLOOR := Color(0.44, 0.47, 0.54)
 const WALL := Color(0.36, 0.4, 0.48)
 const OBSTACLE := Color(0.4, 0.43, 0.51)
