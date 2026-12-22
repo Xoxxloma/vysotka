@@ -540,3 +540,12 @@
 - **В хвостовой проход:**
   - `playtest_export._round` → `RunLog.to_hundredths`;
   - `test_shelter_calm` зависит от порядка (после `golden111`, `host27`, `house_memory`, `roof_fight`, `run_context`) — QA этапа 6.
+- **7.1, подвал — 9ebbccc7, 42649e72, d5589c5b.**
+  - `basement_*` и `resident` → `run/shelter/`.
+  - `BasementAlly` типизирован `AllyFigure`, `resident` спрашивает узкий контракт `pickups/pickup_hints.gd`.
+  - Рёбер вверх у убежища: 8 → 4. Остались `basement_talk` → `ShelterTalks`/`StoryDirector`/`PerkShopScreen` и `resident` → `GameHud.device_of`.
+  - `layer-frame` директора 13 → 17: классы убежища теперь его слоя.
+- **В хвостовой проход:** `ui/rest_choice_screen.gd::_hint_lit` — копия `pickup_hints.any_lit`, заменить одной строкой.
+- **ЭТАП 7 ЗАКРЫТ**, кроме цикла загрузки (на проверке) и 7.2–7.4.
+  - 7.2 материалы, 7.3 поиск в тике — производительность. Решение lead: вне 111, в отдельное задание с замером кадра. Ревью оценивает код, а не кадр.
+  - 7.4 статическое состояние: правило `static-state` держит потолок — смотреть по итогам ревью.
