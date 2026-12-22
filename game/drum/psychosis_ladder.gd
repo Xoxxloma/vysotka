@@ -5,15 +5,15 @@
 ## (PsychosisLoop.is_on); `psychosis/ladder` 0 - none, the psychosis of before task 58.
 ##   - 20+ «Шум»: the boards (LedBoard: noise_line, stutter);
 ##   - 40+ «Двоение»: the phantoms 1, 2, 1, 2 by waves (PsychosisLoop.phantom_scenes);
-##     «Резвые» - the enemies walk `ladder/haste` (Enemy.pace: haste_of), no windup shorter;
+##     «Резвые» - the enemies walk `ladder/haste` (Enemy.pace: enemy/haste_scale), no windup shorter;
 ##   - 60+ «Подмена»: swap_started (the look's - posters, walls, lamps); the strong
 ##     glitches and the scrap ×1.5 (PsychosisLoop); «Злые» - the enemies' damage
-##     `ladder/angry` (Enemy.tune: angry);
+##     `ladder/angry` (Enemy.tune: enemy/angry_scale);
 ##   - 80+ «Ложь»: a false zone every `ladder/lie_every` s in a fight (lie_zone.gd), not
 ##     within `ladder/lie_gap` m of a real one, none in a boss's room; «Без передышки»
-##     - the pauses after an attack `ladder/rest` (Enemy.rest_scale: rest_of); every
+##     - the pauses after an attack `ladder/rest` (Enemy.rest_scale: enemy/rest_scale); every
 ##     `ladder/ghost_every`-th enemy killed leaves a phantom (never a phantom's).
-## A boss himself (is_boss_body) takes «Злые» only; his helpers and phantoms all.
+## A boss himself (Enemy.is_boss_body) takes «Злые» only; his helpers and phantoms all.
 ## A step up - the threshold's sound and a caption PSY_STEP_* (once a run a step, then
 ## the sound alone); a step down (an ampoule, a rest, a breakdown) - its own sound.
 ## The contract with the look (game-developer-3): the node in the group GROUP, step(),
@@ -62,6 +62,13 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яу.45: the Psych's cards' numbers × this while the ladder is on (PsychEffects).
 	&"ladder/psych_cards": 1.05,
 }
+## The steps' say over the enemies: Tuning modifiers of this source on Enemy's scales -
+## the step each comes in on and its knob (§8яу.38-40; Enemy.pace, rest_scale, damage_scale_of).
+const MODIFIERS := &"psychosis_ladder"
+const STEP_FROM: Dictionary[StringName, int] = {&"enemy/haste_scale": DOUBLE, &"enemy/angry_scale": SWAP, &"enemy/rest_scale": LIE}
+const STEP_KNOB: Dictionary[StringName, StringName] = {
+	&"enemy/haste_scale": &"ladder/haste", &"enemy/angry_scale": &"ladder/angry", &"enemy/rest_scale": &"ladder/rest",
+}
 const UP_SOUND := &"psy_threshold"
 const DOWN_SOUND := &"slowtime_end"
 ## A false zone that could not be laid tries again this soon, s.
@@ -72,8 +79,8 @@ const LIE_REACH := 3.0
 const LIE_ZONE := preload("res://drum/lie_zone.gd")
 const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
 
-## The step of the ladder in the tree now (its node sets it; 0 with none): the
-## enemies' hooks read it every tick.
+## The step of the ladder in the tree now (its node sets it; 0 with none): the boards'
+## noise and the run's log read it.
 static var _now: int = 0
 
 var _controller: DrumController
@@ -137,24 +144,10 @@ static func of(tree: SceneTree) -> Node:
 	return tree.get_first_node_in_group(GROUP) if tree != null else null
 
 
-## §8яу.42: a boss himself - the Trio, the Brigade's workers, the Host, the roof's core.
-static func is_boss_body(enemy: Node) -> bool:
-	return enemy is Boss or enemy is BrigadeWorker or enemy is Host or enemy is HouseCore
-
-
-## §8яу.38 «Резвые»: `enemy`'s walk × this (Enemy.pace).
-static func haste_of(enemy: Node) -> float:
-	return tuned(&"ladder/haste") if _now >= DOUBLE and not is_boss_body(enemy) else 1.0
-
-
-## §8яу.40 «Без передышки»: `enemy`'s pause after an attack × this (Enemy.rest_scale).
-static func rest_of(enemy: Node) -> float:
-	return tuned(&"ladder/rest") if _now >= LIE and not is_boss_body(enemy) else 1.0
-
-
-## §8яу.39 «Злые»: an enemy's damage × this - the bosses' too (Enemy.tune, damage_scale_of).
-static func angry() -> float:
-	return tuned(&"ladder/angry") if _now >= SWAP else 1.0
+## §8яу.42: a boss himself - his own body (Enemy.is_boss_body: the Trio, the Brigade's workers,
+## the Host, the roof's core).
+static func is_boss(node: Node) -> bool:
+	return node is Enemy and (node as Enemy).is_boss_body()
 
 
 ## §8яу.37 «Шум»: the boards' noise is on.
@@ -221,6 +214,7 @@ func _ready() -> void:
 	Events.wave_started.connect(_on_wave_started)
 	Events.player_dashed.connect(_on_dashed)
 	Events.tier_room_started.connect(_on_room_started)
+	Tuning.value_changed.connect(_on_tuning_changed)
 
 
 ## Its drum and the loop it is of.
@@ -233,6 +227,23 @@ func setup(controller: DrumController, loop: Node) -> void:
 
 func _exit_tree() -> void:
 	_now = 0
+	Tuning.remove_modifiers(MODIFIERS)
+
+
+## §8яу.38-40: the steps reached put their knobs on the enemies' scales; none below them.
+func _apply_steps() -> void:
+	Tuning.remove_modifiers(MODIFIERS)
+	for key: StringName in STEP_FROM:
+		if _step >= STEP_FROM[key]:
+			Tuning.add_modifier(MODIFIERS, key, Tuning.Op.MUL, tuned(STEP_KNOB[key]))
+
+
+## A step's knob changed on the step (F1): the enemies' scale with it at once.
+func _on_tuning_changed(key: StringName, _value: float) -> void:
+	for scale: StringName in STEP_FROM:
+		if STEP_KNOB[scale] == key and _step >= STEP_FROM[scale]:
+			_apply_steps()
+			return
 
 
 ## The step now (0-4).
@@ -256,6 +267,7 @@ func _change(now: int, heard: bool) -> void:
 	var was := _step
 	_step = now
 	_now = now
+	_apply_steps()
 	if now >= LIE and was < LIE:
 		_lie_wait = tuned(&"ladder/lie_every")
 	step_changed.emit(now, was)
@@ -303,7 +315,7 @@ func _room() -> Node:
 # --- «Без передышки»: a phantom of every ghost_every-th killed (§8яу.40) -----------
 
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
-	if _step < LIE or not is_instance_valid(enemy) or enemy is not Enemy or Phantom.is_phantom(enemy) or is_boss_body(enemy):
+	if _step < LIE or not is_instance_valid(enemy) or enemy is not Enemy or Phantom.is_phantom(enemy) or is_boss(enemy):
 		return
 	_kills += 1
 	if _kills % maxi(roundi(tuned(&"ladder/ghost_every")), 1) != 0:
@@ -341,7 +353,7 @@ func boss_room() -> bool:
 	if director != null and director.has_method(&"room_type") and director.call(&"room_type") == Tiers.BOSS:
 		return true
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if is_boss_body(node) and not node.is_queued_for_deletion():
+		if is_boss(node) and not node.is_queued_for_deletion():
 			return true
 	return false
 

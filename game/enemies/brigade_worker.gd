@@ -128,6 +128,16 @@ func stops_thrown() -> bool:
 	return true
 
 
+## §8яу.42: the Brigade's body - the ladder's «Злые» only.
+func is_boss_body() -> bool:
+	return true
+
+
+## Never put back out of walls (EnemyUnstuck): its place is the Brigade's.
+func is_fixed_body() -> bool:
+	return true
+
+
 ## §8яа.8: a knocked body this near beyond the two bodies stuns it.
 const KNOCK_REACH := 0.3
 

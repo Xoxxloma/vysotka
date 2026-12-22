@@ -212,7 +212,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
 	elite.setup(null, arena.nav)
 	elite.make_elite()
-	elite.call(&"give_shield")
+	EliteShield.give(elite)
 	elite.position = _centre + Vector3.RIGHT * 1.5
 	waves.add_child(elite)
 	waves.call(&"_track", elite)

@@ -221,8 +221,7 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 				body = await _enemy(&"brute", at)
 			"elite":
 				body = await _enemy(&"creep", at, true)
-				if body.has_method(&"give_shield"):
-					body.call(&"give_shield")
+				EliteShield.give(body as Enemy)
 			"boss":
 				var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 				boss.setup(player, arena.nav)

@@ -17,8 +17,6 @@ class_name Enemy
 extends CharacterBody3D
 
 const COPY_META := &"copy_share"  # Task 71, S9: on a copier's copy - the share of its original's health and blows (Copier).
-## Rules §8яу.38-42 (task 58): the psychosis ladder's say over the walk, the pauses, the damage.
-const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## Task 46 T4: the body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
 ## Task 46 T4: the route and the sight's search (enemies/enemy_steering.gd).
@@ -151,6 +149,11 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
 	&"elite/size_scale": 1.2,
 	&"elite/damage_scale": 1.3,
+	## The psychosis ladder's steps on every enemy (§8яу.38-40): its walk, its damage, its pauses
+	## after an attack. 1 here; the ladder multiplies them by Tuning modifiers while a step holds.
+	&"enemy/haste_scale": 1.0,
+	&"enemy/angry_scale": 1.0,
+	&"enemy/rest_scale": 1.0,
 }
 ## Rules §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the
 ## wall's blow on it (its health is the share too).
@@ -177,8 +180,6 @@ var is_elite: bool = false
 var keeps_company: bool = true
 ## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
 var guards: Array[Node] = []
-## Set by give_shield() before the enemy enters the tree.
-var _shield_due: bool = false
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -314,8 +315,7 @@ func _ready() -> void:
 		_normal_material = flash_mesh.material_override
 	if is_elite:
 		_apply_elite()
-	if _shield_due:
-		EliteShield.attach(self)
+	health.pre_hit = _guard_hit  # its guards: none yet passes all; EliteShield.give may come before it entered
 
 
 func _physics_process(delta: float) -> void:
@@ -532,10 +532,8 @@ func _grow(by: float) -> void:
 		nav = room_nav.with_radius(body_radius + NAV_MARGIN) if body_radius + NAV_MARGIN > room_nav.agent_radius else room_nav
 
 
-## Call before add_child(): it enters the tree with a shield in front (rules
-## §8в.14, the drum's loop: EliteShield; the spawner draws who gets one).
-func give_shield() -> void:
-	_shield_due = true
+## False for one that takes no elite's shield (§8в.14: EliteShield.give asks it).
+func takes_shield() -> bool: return true
 
 
 ## A guard of this enemy (rules §8в.13-14: BruteArmor, EliteShield): asked
@@ -618,14 +616,14 @@ func is_slowed() -> bool:
 ## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
 func pace() -> float:
 	var raged := 1.0 + _aura_rage if in_aura() else 1.0
-	return raged * floor_pace * LADDER.haste_of(self)
+	return raged * floor_pace * (1.0 if is_boss_body() else Tuning.f(&"enemy/haste_scale", BASE_TUNING[&"enemy/haste_scale"]))
 
 
 ## Multiplier of the pause after an attack: less than 1 in a healer's aura
 ## (§8як.18: its attacks ×(1 + support/aura_rage) as often - the pauses between
 ## them, never a windup: the telegraphs read as ever); «Без передышки» (§8яу.40).
 func rest_scale() -> float:
-	return LADDER.rest_of(self) / (1.0 + _aura_rage if in_aura() else 1.0)
+	return (1.0 if is_boss_body() else Tuning.f(&"enemy/rest_scale", BASE_TUNING[&"enemy/rest_scale"])) / (1.0 + _aura_rage if in_aura() else 1.0)
 
 
 # --- a healer's aura (rules §8як.18) -------------------------------------------
@@ -683,8 +681,20 @@ func _tick_aura(delta: float) -> void:
 
 ## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard (a hatch,
 ## a panel, a pipe) does not take it.
-func stops_thrown() -> bool:
-	return false
+func stops_thrown() -> bool: return false
+
+
+## A boss's own body (§8яу.42: the Trio, the Brigade's workers, the Host, the roof's core):
+## the ladder's «Злые» only, no slow (EnemyDaze).
+func is_boss_body() -> bool: return false
+
+
+## Never put back out of walls (EnemyUnstuck): it stands where the room set it.
+func is_fixed_body() -> bool: return false
+
+
+## Jammed among enemies, it passes through them (EnemyUnstuck); false: its layers are its own.
+func squeezes() -> bool: return true
 
 
 # --- shared behaviour --------------------------------------------------------
@@ -786,7 +796,7 @@ func deals(_key: StringName) -> bool:
 static func damage_scale_of(source: Node) -> float:
 	var enemy := source as Enemy
 	var elite := enemy != null and is_instance_valid(enemy) and enemy.is_elite
-	return LADDER.angry() * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if elite else 1.0)
+	return Tuning.f(&"enemy/angry_scale", BASE_TUNING[&"enemy/angry_scale"]) * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if elite else 1.0)
 
 
 ## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero

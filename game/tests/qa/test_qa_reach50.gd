@@ -108,7 +108,7 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
 	elite.setup(null, arena.nav)
 	elite.make_elite()
-	elite.call(&"give_shield")
+	EliteShield.give(elite)
 	elite.position = _centre + way * 6.5
 	waves.add_child(elite)
 	waves.call(&"_track", elite)

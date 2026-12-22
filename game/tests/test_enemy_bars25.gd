@@ -46,7 +46,7 @@ func _enemy(scene: PackedScene, at: Vector3, elite: bool = false, shield: bool =
 	if elite:
 		enemy.make_elite()
 	if shield:
-		enemy.give_shield()
+		EliteShield.give(enemy)
 	add_node(enemy)
 	return enemy
 

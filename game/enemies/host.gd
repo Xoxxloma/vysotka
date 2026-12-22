@@ -161,6 +161,10 @@ func stops_thrown() -> bool:
 	return true
 
 
+## §8яу.42: a boss's own body - the ladder's «Злые» only (Enemy.is_boss_body).
+func is_boss_body() -> bool: return true
+
+
 func is_active() -> bool:
 	return not _down and super.is_active()
 

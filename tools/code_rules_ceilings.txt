@@ -131,7 +131,7 @@ call | game/ui/rest_choice_screen.gd | 1
 call | game/ui/run_overlay.gd | 2
 call | game/ui/trophy_slots.gd | 1
 call | game/waves/typist_gate.gd | 1
-call | game/waves/wave_director.gd | 11
+call | game/waves/wave_director.gd | 10
 comment-history | game/allies/ally_figure.gd | 2
 comment-history | game/allies/ally_lamp.gd | 3
 comment-history | game/art/ally_look.gd | 5
@@ -364,7 +364,7 @@ comment-history | game/enemies/creep.gd | 16
 comment-history | game/enemies/department.gd | 6
 comment-history | game/enemies/dust_cloud.gd | 1
 comment-history | game/enemies/elite_shield.gd | 4
-comment-history | game/enemies/enemy.gd | 28
+comment-history | game/enemies/enemy.gd | 27
 comment-history | game/enemies/enemy_daze.gd | 2
 comment-history | game/enemies/enemy_flight.gd | 7
 comment-history | game/enemies/enemy_steering.gd | 2
@@ -2439,14 +2439,13 @@ has-method | game/ui/pause_overlay.gd | 3
 has-method | game/ui/psychosis_bar.gd | 3
 has-method | game/ui/rest_choice_screen.gd | 1
 has-method | game/ui/run_overlay.gd | 1
-has-method | game/waves/wave_director.gd | 8
+has-method | game/waves/wave_director.gd | 7
 layer-frame | game/art/character_visual.gd | 1
 layer-frame | game/audio/audio_director.gd | 2
 layer-frame | game/drum/drum_controller.gd | 4
-layer-frame | game/enemies/enemy.gd | 2
+layer-frame | game/enemies/enemy.gd | 1
 layer-frame | game/enemies/enemy_flight.gd | 3
 layer-frame | game/enemies/enemy_steering.gd | 1
-layer-frame | game/enemies/enemy_unstuck.gd | 5
 layer-frame | game/env/breakables.gd | 2
 layer-frame | game/player/player.gd | 4
 layer-frame | game/rooms/arena.gd | 6
@@ -2485,7 +2484,6 @@ layer-up | game/enemies/chief.gd | 1
 layer-up | game/enemies/copier.gd | 1
 layer-up | game/enemies/copy_casts.gd | 1
 layer-up | game/enemies/copy_drum.gd | 2
-layer-up | game/enemies/enemy.gd | 1
 layer-up | game/enemies/fused_regroup.gd | 1
 layer-up | game/enemies/guards.gd | 2
 layer-up | game/enemies/host.gd | 1

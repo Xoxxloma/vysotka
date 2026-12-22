@@ -38,7 +38,16 @@ var regrow_sec: float = -1.0
 var _regrow_left: float = -1.0
 
 
-## Puts a shield on `enemy` (in its _ready, its Health there).
+## Rules §8в.14: the spawner's draw - a shield in front of `enemy`, given before add_child (asked
+## before its own guards, as an elite's always was) or after; none on one that takes none
+## (Enemy.takes_shield: the piano). The shield, null then.
+static func give(enemy: Enemy) -> EliteShield:
+	if enemy == null or not enemy.takes_shield():
+		return null
+	return attach(enemy)
+
+
+## Puts a shield on `enemy`, whatever it takes (a foreman's rival, §8ш).
 static func attach(enemy: Enemy) -> EliteShield:
 	var shield := EliteShield.new()
 	shield.name = "Shield"

@@ -15,7 +15,7 @@
 ##
 ## The code (game-developer's slice 10.1, 2bc0cc4): Guards, BruteArmor (Brute.armor(),
 ## is_intact(), plates()), EliteShield (Enemy.guard_of, is_intact(), is_shown()),
-## Enemy.give_shield(), face(), Events.guard_broken(enemy, guard, cause). Until the
+## EliteShield.give(), face(), Events.guard_broken(enemy, guard, cause). Until the
 ## code holds `brute/armor_fist_scale`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
@@ -81,7 +81,7 @@ func _enemy(role: StringName, at: Vector3, shield: bool = false) -> Enemy:
 		enemy = ROLE_SCENES[role].instantiate()
 		enemy.setup(null, arena.nav)
 		enemy.make_elite()
-		enemy.call(&"give_shield")
+		EliteShield.give(enemy)
 		enemy.position = Vector3(at.x, 0.0, at.z)
 		waves.add_child(enemy)
 		waves.call(&"_track", enemy)

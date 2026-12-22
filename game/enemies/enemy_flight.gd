@@ -9,7 +9,7 @@ extends RefCounted
 const BUMP_TAG := &"bump"
 const BUMPED_TAG := &"bumped"
 const WALL_LOOK := preload("res://art/wall_slam_look.gd")
-## The bosses' bodies (PsychosisLadder.is_boss_body's): the Trio, the Brigade's workers,
+## The bosses' bodies (Enemy.is_boss_body's): the Trio, the Brigade's workers,
 ## the Host, the roof's core - by role, no class of theirs here (Enemy preloads this);
 ## for the wall's blow and the bump also tier 3's chief (no stun-lock at the walls, critic t71).
 const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade_worker", &"host", &"house_core", &"chief"]

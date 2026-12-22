@@ -102,7 +102,7 @@ func _out_of_walls() -> bool:
 	e._wall_check = 0
 	# (One rooted too - the fused, grown into its machine, never moves, §8т.2;
 	# QA's seed 46 caught it put back off its machine.)
-	if e.nav == null or e is Boss or e is HouseCore or e is RoofAntenna or e is Dummy or e is BrigadeWorker or e.rooted:
+	if e.nav == null or e.is_fixed_body() or e.rooted:
 		return false
 	var layout := e.nav.layout()
 	var at := Vector2(e.global_position.x, e.global_position.z)
@@ -211,8 +211,8 @@ func _touched_a_body() -> bool:
 ## steering's own squeeze meets only a body that stands still; two healers walking
 ## into the wave's last shooter pinned it in a corner, all three pushing for good.
 func _unjam(delta: float) -> void:
-	if e is Boss:
-		return  # Her bodies' layers are her own (the charge, the finale).
+	if not e.squeezes():
+		return  # Its bodies' layers are its own (the Trio: the charge, the finale).
 	var here := Vector2(e.global_position.x, e.global_position.z)
 	var went := here.distance_to(_jam_was) if _jam_was.is_finite() else INF
 	_jam_was = here

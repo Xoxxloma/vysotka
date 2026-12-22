@@ -573,6 +573,18 @@ func stops_thrown() -> bool:
 	return true
 
 
+## §8яу.42: a boss's own body - the ladder's «Злые» only (Enemy.is_boss_body).
+func is_boss_body() -> bool: return true
+
+
+## Never put back out of walls (EnemyUnstuck): it stands where the room set it.
+func is_fixed_body() -> bool: return true
+
+
+## Her bodies' layers are her own (the charge, the finale): no squeeze through the others.
+func squeezes() -> bool: return false
+
+
 ## Her weapon, the tool in her hand (§7а.6): where it is on the floor. Each blow
 ## comes from it.
 func weapon_point() -> Vector3:

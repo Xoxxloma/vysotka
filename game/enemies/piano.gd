@@ -127,8 +127,8 @@ func wears_armor() -> bool:
 
 
 ## No elite's shield over its armour.
-func give_shield() -> void:
-	pass
+func takes_shield() -> bool:
+	return false
 
 
 ## Its scene's size; an elite's the brute's elite growth.

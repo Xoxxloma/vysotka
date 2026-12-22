@@ -37,6 +37,11 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
+## Never put back out of walls (EnemyUnstuck): the range set it there.
+func is_fixed_body() -> bool:
+	return true
+
+
 func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 

@@ -98,7 +98,7 @@ func _enemy(role: StringName, at: Vector3, elite: bool = false, shield: bool = f
 		enemy = ROLE_SCENES[role].instantiate()
 		enemy.setup(null, arena.nav)
 		enemy.make_elite()
-		enemy.call(&"give_shield")
+		EliteShield.give(enemy)
 		enemy.position = Vector3(at.x, 0.0, at.z)
 		waves.add_child(enemy)
 		waves.call(&"_track", enemy)

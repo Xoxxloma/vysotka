@@ -182,7 +182,7 @@ func test_it_breaks_the_guards() -> bool:
 	elite.setup(null, null)
 	elite.position = Vector3(0.0, 0.0, -1.5)
 	elite.make_elite()
-	elite.give_shield()
+	EliteShield.give(elite)
 	add_node(elite)
 	elite.face(Vector3.BACK)
 	await physics_frames(2)

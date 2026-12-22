@@ -918,13 +918,13 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		enemy.call(&"make_elite")
 		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
 		# only there: the room's draws are as they were elsewhere).
-		var shielded := enemy.has_method(&"give_shield") and Guards.shield_drawn(_rng)
+		var shielded := enemy is Enemy and Guards.shield_drawn(_rng)
 		# Rules §8ш.3 (task 21): the snitch's word - the next elite with none.
 		if bare_elites > 0:
 			bare_elites -= 1
 			shielded = false
 		if shielded:
-			enemy.call(&"give_shield")
+			EliteShield.give(enemy as Enemy)
 	# §8ц.3: the house's guard, drawn on its own (the room's draws as they were).
 	var role: Variant = enemy.get(&"role")
 	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseMemory.tuned(&"house/guard_share"):
