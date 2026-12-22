@@ -275,7 +275,7 @@ func advance(delta: float) -> void:
 
 ## The fists' damage scale now («Карепин», «Кулаки», «Пятилетка» ... on `fists/damage_scale`).
 static func fist_scale() -> float:
-	return maxf(Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"]), 0.0)
+	return maxf(Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT), 0.0)
 
 
 ## A crit by the hero's chance alone (`crit/chance`; never «Выпад»'s or «Добивание»'s

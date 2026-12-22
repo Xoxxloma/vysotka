@@ -275,7 +275,7 @@ func _crack(at: Vector3) -> void:
 ## dash ends, within hard_landing/radius, with a short hard_landing/push (as «Кинетик»'s wave:
 ## with «Кинетик» the dash strikes at both ends).
 static func landing_damage() -> float:
-	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)
 	return landing_share() * fist
 
 
@@ -302,7 +302,7 @@ func _ram_through() -> void:
 		return
 	if not _player.is_dashing():
 		return
-	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)
 	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 	for node in _effects.targets():
 		var enemy := node as Enemy

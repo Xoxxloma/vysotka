@@ -113,16 +113,16 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 	var damage := _zeros(PERSONAS, 0.0)
 	var hits := _zeros(PERSONAS, 0)
 	for persona: String in boss.get("damage_by_persona", {}):
-		damage[persona] = _round(float(boss["damage_by_persona"][persona]))
+		damage[persona] = RunLog.to_hundredths(float(boss["damage_by_persona"][persona]))
 	for persona: String in boss.get("hits_by_persona", {}):
 		hits[persona] = int(boss["hits_by_persona"][persona])
 	return {
-		"time_sec": _round(float(tier.get("time_sec", 0.0))),
+		"time_sec": RunLog.to_hundredths(float(tier.get("time_sec", 0.0))),
 		"forks": tier.get("forks", []),
 		"forks_taken": ">".join(taken_paths),
 		"rewards": {
 			"offered": offered, "taken": taken, "left": left,
-			"by_kind": by_kind, "scrap_paid": _round(scrap_paid), "items": tier.get("rewards", []),
+			"by_kind": by_kind, "scrap_paid": RunLog.to_hundredths(scrap_paid), "items": tier.get("rewards", []),
 		},
 		"scrap_run": int(tier.get("scrap_run", 0)),
 		"scrap_meta": int(tier.get("scrap_meta", 0)),
@@ -151,13 +151,13 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"kills_total": int(tier.get("kills_total", 0)),
 		"kills_by_role": (tier.get("kills_by_role", {}) as Dictionary).duplicate(),
 		"first_brute_room": int(tier.get("first_brute_room", 0)),
-		"first_brute_sec": _round(float(tier.get("first_brute_sec", -1.0))),
-		"nanorem_healed": _round(float(tier.get("nanorem_healed", 0.0))),
+		"first_brute_sec": RunLog.to_hundredths(float(tier.get("first_brute_sec", -1.0))),
+		"nanorem_healed": RunLog.to_hundredths(float(tier.get("nanorem_healed", 0.0))),
 		# Rules §8м.5: the heal of «Подпитка».
-		"feed_healed": _round(float(tier.get("feed_healed", 0.0))),
+		"feed_healed": RunLog.to_hundredths(float(tier.get("feed_healed", 0.0))),
 		"boss": {
-			"fight_sec": _round(float(boss.get("fight_sec", -1.0))),
-			"fight_sec_so_far": _round(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
+			"fight_sec": RunLog.to_hundredths(float(boss.get("fight_sec", -1.0))),
+			"fight_sec_so_far": RunLog.to_hundredths(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
 			"damage_by_persona": damage,
 			"hits_by_persona": hits,
 			"switches": int(boss.get("switches", 0)),
@@ -202,7 +202,7 @@ static func _choices(items: Array) -> Dictionary:
 static func _phase_seconds(phases: Dictionary) -> Dictionary:
 	var out := {}
 	for phase: String in ["1", "2", "3"]:
-		out[phase] = _round(float(phases.get(phase, 0.0)))
+		out[phase] = RunLog.to_hundredths(float(phases.get(phase, 0.0)))
 	return out
 
 
@@ -211,7 +211,7 @@ static func _turn_damage(turns: Array) -> Dictionary:
 	var out := _zeros(PERSONAS, 0.0)
 	for turn: Dictionary in turns:
 		var who := str(turn.get("who", ""))
-		out[who] = _round(float(out.get(who, 0.0)) + float(turn.get("damage", 0.0)))
+		out[who] = RunLog.to_hundredths(float(out.get(who, 0.0)) + float(turn.get("damage", 0.0)))
 	return out
 
 
@@ -233,7 +233,7 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 	var dealt_total := 0.0
 	for source in SOURCES:
 		var amount := float(dealt.get(source, 0.0))
-		dealt_by[source] = _round(amount)
+		dealt_by[source] = RunLog.to_hundredths(amount)
 		dealt_total += amount
 	var by_method: Dictionary = room.get("kills_by_method", {})
 	var kills_by := {}
@@ -288,15 +288,15 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"room": room.get("room", 0),
 		"template": room.get("template", ""),
 		"finished": room.get("finished", false),
-		"time_sec": _round(float(room.get("duration_sec", 0.0))),
-		"damage_taken": _round(float(room.get("damage_taken", 0.0))),
-		"damage_dealt": _round(dealt_total),
+		"time_sec": RunLog.to_hundredths(float(room.get("duration_sec", 0.0))),
+		"damage_taken": RunLog.to_hundredths(float(room.get("damage_taken", 0.0))),
+		"damage_dealt": RunLog.to_hundredths(dealt_total),
 		"damage_dealt_by": dealt_by,
 		"kills": kills,
 		"kills_by": kills_by,
-		"drum_kill_share": _round(float(kills_by["drum"]) / kills) if kills > 0 else -1.0,
+		"drum_kill_share": RunLog.to_hundredths(float(kills_by["drum"]) / kills) if kills > 0 else -1.0,
 		# The drum's misfires against its shots in the room.
-		"misfire_share": _round(float(drum["misfires"]) / drum["shots"]) if int(drum["shots"]) > 0 else -1.0,
+		"misfire_share": RunLog.to_hundredths(float(drum["misfires"]) / drum["shots"]) if int(drum["shots"]) > 0 else -1.0,
 		"died_here": died_here,
 		"uses": uses,
 		"drum": drum,
@@ -309,14 +309,14 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"tier_room": room.get("tier_room", 0),
 		# Rules §8ж.6: the hero's health as he came in and left, the kills
 		# by role, what «Нанорем» gave back here.
-		"hp_enter": _round(float(room.get("hp_enter", 0.0))),
-		"hp_exit": _round(float(room.get("hp_exit", 0.0))),
+		"hp_enter": RunLog.to_hundredths(float(room.get("hp_enter", 0.0))),
+		"hp_exit": RunLog.to_hundredths(float(room.get("hp_exit", 0.0))),
 		"kills_by_role": (room.get("kills_by_role", {}) as Dictionary).duplicate(),
-		"nanorem_healed": _round(float(room.get("nanorem_healed", 0.0))),
+		"nanorem_healed": RunLog.to_hundredths(float(room.get("nanorem_healed", 0.0))),
 		# Rules §8м.2, §8м.5: the damage the armour took (damage_taken is the
 		# health's), the heal of «Подпитка».
-		"armor_damage": _round(float(room.get("armor_damage", 0.0))),
-		"feed_healed": _round(float(room.get("feed_healed", 0.0))),
+		"armor_damage": RunLog.to_hundredths(float(room.get("armor_damage", 0.0))),
+		"feed_healed": RunLog.to_hundredths(float(room.get("feed_healed", 0.0))),
 		# Rules §8ям.5: the room's decree ("" none) and its counters -
 		# tools/decree_report.py reads them.
 		"decree": String(room.get("decree", "")),
@@ -335,7 +335,7 @@ static func totals(rooms: Array[Dictionary]) -> Dictionary:
 	}
 	for room in rooms:
 		for key in ["time_sec", "damage_taken", "armor_damage", "damage_dealt"]:
-			out[key] = _round(float(out[key]) + float(room.get(key, 0.0)))
+			out[key] = RunLog.to_hundredths(float(out[key]) + float(room.get(key, 0.0)))
 		out["kills"] += int(room["kills"])
 		_add(out["damage_dealt_by"], room["damage_dealt_by"])
 		_add(out["kills_by"], room["kills_by"])
@@ -351,7 +351,7 @@ static func totals(rooms: Array[Dictionary]) -> Dictionary:
 		_add(out["breaks_by_cause"], breaks["by_cause"])
 		_add(out["breaks"], breaks["counts"])
 	var kills := int(out["kills"])
-	out["drum_kill_share"] = _round(float(out["kills_by"]["drum"]) / kills) if kills > 0 else -1.0
+	out["drum_kill_share"] = RunLog.to_hundredths(float(out["kills_by"]["drum"]) / kills) if kills > 0 else -1.0
 	return out
 
 
@@ -378,7 +378,7 @@ static func _brute(room: Dictionary) -> Dictionary:
 			var name := attack.trim_prefix("brute_")
 			var slot := name if hits_by.has(name) else "other"
 			hits_by[slot] += int(hits[attack])
-			damage_by[slot] = _round(float(damage_by[slot]) + float(damage.get(attack, 0.0)))
+			damage_by[slot] = RunLog.to_hundredths(float(damage_by[slot]) + float(damage.get(attack, 0.0)))
 	return {"hits_by": hits_by, "damage_by": damage_by}
 
 
@@ -409,7 +409,7 @@ static func _breaks(room: Dictionary) -> Dictionary:
 				first_cover = t
 		if klass == "hazard":
 			counts["hazards_set_off"] += 1
-	return {"by_class": by_class, "by_cause": by_cause, "counts": counts, "first_cover_sec": _round(first_cover) if first_cover >= 0.0 else -1.0}
+	return {"by_class": by_class, "by_cause": by_cause, "counts": counts, "first_cover_sec": RunLog.to_hundredths(first_cover) if first_cover >= 0.0 else -1.0}
 
 
 ## The death of the run: {killer, attack, level, room}; {} when the hero lived.
@@ -444,7 +444,7 @@ static func _mean(values: Array[float]) -> float:
 	var sum := 0.0
 	for value in values:
 		sum += value
-	return _round(sum / values.size())
+	return RunLog.to_hundredths(sum / values.size())
 
 
 static func _zeros(keys: Array[String], zero: Variant) -> Dictionary:
@@ -458,10 +458,6 @@ static func _add(into: Dictionary, from: Dictionary) -> void:
 	for key: String in from:
 		var value: Variant = from[key]
 		if value is float:
-			into[key] = _round(float(into.get(key, 0.0)) + float(value))
+			into[key] = RunLog.to_hundredths(float(into.get(key, 0.0)) + float(value))
 		else:
 			into[key] = int(into.get(key, 0)) + int(value)
-
-
-static func _round(value: float) -> float:
-	return roundf(value * 100.0) / 100.0

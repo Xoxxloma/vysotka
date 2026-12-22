@@ -151,4 +151,4 @@ func _warm_buckshot() -> void:
 
 ## «Картечь»'s blow: the strong strike's damage now × the fists' scale.
 static func buckshot_damage() -> float:
-	return Strike.blow_damage() * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	return Strike.blow_damage() * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)

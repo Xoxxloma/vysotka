@@ -73,11 +73,8 @@ func _ready() -> void:
 	_dim.visible = false
 	add_child(_dim)
 
-	var centre := CenterContainer.new()
+	var centre := UiStyle.screen_centre(_dim)
 	centre.name = "Centre"
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dim.add_child(centre)
 
 	_build_menu(centre)
 	_build_question(centre)
