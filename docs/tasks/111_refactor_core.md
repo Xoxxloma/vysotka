@@ -243,3 +243,4 @@
   - `basement_ally` (`AllyFigure`) и `resident` (пять пикапов без общей базы) — 7.1, перенос в `run/shelter/` или контракт в core;
   - `palace_floor` `set(&"_repath_left")` → публичный `Enemy.repath_now()`.
 - **`control_enabled` в `Hero`** делает агент `story` (5 story). После него переведутся `basement_talk`, `weapon_base`, пикапы, `director/fight`.
+- `control_enabled` в `Hero` — 8ba5479a. По имени его ещё берут `rooms/basement_talk.gd` (этап 7: подвал), `run_director.gd`, `director/fight.gd` (4.2, вместе с 36 `PlayerStub` → `HeroStub`), `run_log_profile.gd` (4.4).
