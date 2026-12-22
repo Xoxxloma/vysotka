@@ -1,25 +1,6 @@
-## One of the three in the basement (rules §8и, D-052; docs/story.md) as the
-## hero sees it: the teacher at his desk on his chair, the engineer standing at
-## his bench, the doctor on a crate turned over by the car's seat. One script for
-## the three, each scene its data (game/allies/<who>.tscn).
-##
-## The basement's place of an ally (game-developer2's BasementAlly) holds it as
-## its "Look" and turns it: at work it looks along +Z of this node. work() (also
-## on its own from the start) plays its work clips; talk(hero) drops the work and
-## turns it to the hero, following him - the engineer all of him, a seated one
-## his spine, neck and head (AllyLook), his hips where they sit; work() again
-## when the talk is over.
-##
-## Its seat is its own: a prop model under it (the teacher's chair, the doctor's
-## crate), scaled so that its top is where the figure sits (AllyLook.seat_top: a
-## seat as high as its legs, or the seated clips', which the seat is fitted to).
-## A body as wide as it stands in the hero's way (Layers.WORLD).
-##
-## §8к.6 (task 16): no outline; each one in the warm pool of its own lamp
-## (ally_lamp.gd) - the teacher's desk's own office lamp, the engineer's work
-## lamp over his bench, the doctor's over the car's seats - put by its place,
-## not by numbers of the room: its bulb where lamp_offset says in this node's
-## space (the room's places move each one with its furniture as one).
+## One of the three in the basement as the hero sees it (§8и, §8к.6: no outline, its own lamp):
+## one script, each scene its data. BasementAlly holds it as its "Look"; it works at +Z of this node,
+## turns to the hero in a talk, sits on its own seat prop and blocks the way (Layers.WORLD).
 class_name AllyFigure
 extends Node3D
 

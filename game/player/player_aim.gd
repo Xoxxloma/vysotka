@@ -1,7 +1,5 @@
-## The hero's aim (rules §9, §8е; task 46 T4 - out of player.gd): the mouse's point on the
-## floor or the stick's way (the gamepad by the last input), a test's or a scene's
-## override over both, and the aim's way put on the nodes that turn with it. Player
-## holds it (_aim). No class_name: preload("res://player/player_aim.gd").
+## The hero's aim (§9, §8е): the mouse's floor point or the stick (by the last input), an override over
+## both, and the aim put on the nodes that turn with it. Player holds it (_aim); no class_name.
 extends RefCounted
 
 var p: Player

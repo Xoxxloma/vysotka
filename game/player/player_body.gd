@@ -1,11 +1,9 @@
-## The hero's body among the others (rules §2.5, §3.6-7; task 46 T4 - out of player.gd):
-## the bodies he passes through and while he may (a dash, a seat), what blocks a spot
-## for his capsule, the step out of a body a dash ended in, the nearest free spot round
-## him. Player holds it (_body_part). No class_name: preload("res://player/player_body.gd").
+## The hero's body among the others (§2.5, §3.6-7): what he passes through and when, what blocks a spot,
+## the step out of a body a dash ended in. Player holds it (_body_part); no class_name.
 extends RefCounted
 
 var p: Player
-## Task 30.9: the obstacles' bodies his body passes now (its collision
+## The obstacles' bodies his body passes now (its collision
 ## exceptions) and what they were taken for: [geometry's id, dashing, level].
 var _through: Array[CollisionObject3D] = []
 var _through_for: Array = []
@@ -29,7 +27,7 @@ func _step_mask() -> int:
 	return p._body_mask
 
 
-## Task 30.9 / 31.4 (§8ял.4): true when his body passes the `index`-th obstacle
+## §8ял.4: true when his body passes the `index`-th obstacle
 ## of `layout` - dashing, all but a wall or a column; running, none. Its body
 ## alone: the rail of a pit and the roof's edge are layers (_step_mask), never
 ## passed this way.
@@ -72,7 +70,7 @@ func _sync_through() -> void:
 	_through = bodies
 
 
-## Task 30.9: the obstacles' bodies his body passes now (tests, the soak's watch).
+## The obstacles' bodies his body passes now (tests, the soak's watch).
 func passing() -> Array[CollisionObject3D]:
 	var out: Array[CollisionObject3D] = []
 	for body in _through:
@@ -104,7 +102,7 @@ func blocking_body(at: Vector3) -> Node:
 ## Rules §8г.9: the dash ended inside an enemy or a prop. He stands on the
 ## nearest free point ahead along `along`, with none there on the nearest free
 ## point round him; a free point is clear of bodies and of pits, and no wall or
-## rail stands between. Over a pit he falls as before (D-040).
+## rail stands between. Over a pit he falls (D-040).
 func _step_out(along: Vector3) -> void:
 	var arena := p.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena != null and arena.over_pit(p.global_position):
@@ -114,7 +112,7 @@ func _step_out(along: Vector3) -> void:
 	var here := Player._flat(p.global_position)
 	var ahead := Player._flat(along).normalized()
 	var found := Vector3.INF
-	# Task 31.4: the way out runs through what the dash passes (a machine
+	# The way out runs through what the dash passes (a machine
 	# island's next lathe), never a wall, a column or a rail.
 	var skip := _passed_rids(arena)
 	var steps := int(Player.STEP_OUT_AHEAD / Player.STEP_OUT_STEP + 0.5)
@@ -133,7 +131,7 @@ func _step_out(along: Vector3) -> void:
 
 
 ## The nearest free point round `here`, ring by ring - fine to STEP_OUT_AROUND, coarser
-## past it to STEP_OUT_FAR (task 78.9); INF when there is none.
+## past it to STEP_OUT_FAR; INF when there is none.
 func _nearest_free_round(here: Vector3, arena: Arena, skip: Array[RID] = []) -> Vector3:
 	var rings := int(Player.STEP_OUT_AROUND / Player.STEP_OUT_STEP + 0.5)
 	for ring in range(1, rings + 1):
@@ -159,7 +157,7 @@ func _free_on_ring(here: Vector3, radius: float, angles: int, arena: Arena, skip
 	return Vector3.INF
 
 
-## Task 31.4: the bodies of `arena` the dash passes (their RIDs), his own too -
+## The bodies of `arena` the dash passes (their RIDs), his own too -
 ## the step out's ray does not stop at them.
 func _passed_rids(arena: Arena) -> Array[RID]:
 	var out: Array[RID] = [p.get_rid()]

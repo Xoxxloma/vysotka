@@ -11,7 +11,7 @@ const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
-## Task 34 (rules §8яо.4-5): the run's dash upgrades.
+## Rules §8яо.4-5: the run's dash upgrades.
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
@@ -26,7 +26,7 @@ class DrumRig:
 	var trophies: Trophies
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
-	## Rules §8яо.4-5 (task 34): the run's dash upgrades (dash_upgrades.gd).
+	## Rules §8яо.4-5: the run's dash upgrades (dash_upgrades.gd).
 	var dash_ups: DASH_UPGRADES
 	var shooter: ShooterEffects
 
@@ -70,17 +70,17 @@ static func add_drum(parent: Node, player: Hero) -> DrumRig:
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
 	rig.effects.setup(rig.drum, player)
-	# Task 8 (rules §8б.11): the passive augments of the rewards' drum.
+	# Rules §8б.11: the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"
 	parent.add_child(rig.augments)
 	rig.augments.setup(rig.drum, rig.effects, player)
-	# Rules §8щ (task 21, idea 11): the bosses' trophies of the rewards' drum.
+	# Rules §8щ: the bosses' trophies of the rewards' drum.
 	rig.trophies = Trophies.new()
 	rig.trophies.name = "Trophies"
 	parent.add_child(rig.trophies)
 	rig.trophies.setup(rig.drum, rig.effects, player)
-	# Task 10 (rules §8в.5, §8в.10): the fists charge the loop's drum and glow.
+	# Rules §8в.5, §8в.10: the fists charge the loop's drum and glow.
 	rig.loop = DrumLoop.new()
 	rig.loop.setup(rig.drum, player)
 	rig.loop.mark_due.connect(ChamberMark.attach)
@@ -89,21 +89,21 @@ static func add_drum(parent: Node, player: Hero) -> DrumRig:
 	rig.psychosis = PsychosisLoop.new()
 	rig.psychosis.setup(rig.drum)
 	parent.add_child(rig.psychosis)
-	# Rules §8яо.4-5 (task 34): «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
+	# Rules §8яо.4-5: «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
 	var dash_ups := DASH_UPGRADES.new()
 	dash_ups.setup(player, rig.effects)
 	rig.dash_ups = dash_ups
 	parent.add_child(dash_ups)
-	# Rules §8яс.11 (task 44.5): the agile's and the crossings' effects (style_effects.gd).
+	# Rules §8яс.11: the agile's and the crossings' effects (style_effects.gd).
 	var style := STYLE_EFFECTS.new()
 	style.setup(player, rig.effects, rig.drum)
 	parent.add_child(style)
-	# Rules §8яу.17-21 (task 50): the fourth style's (psych_effects.gd).
+	# Rules §8яу.17-21: the fourth style's (psych_effects.gd).
 	var psych := PSYCH_EFFECTS.new()
 	psych.name = "PsychEffects"
 	psych.setup(player, rig.effects, rig.drum)
 	parent.add_child(psych)
-	# Rules §8яс.11-12 (task 44.5, step 2): the shooter's cards and chambers in the fight.
+	# Rules §8яс.11-12: the shooter's cards and chambers in the fight.
 	rig.shooter = ShooterEffects.new()
 	rig.shooter.name = "ShooterEffects"
 	parent.add_child(rig.shooter)

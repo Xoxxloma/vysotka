@@ -1,24 +1,12 @@
-## §8к.6 (task 16, D-053): the lamp of one of the three - the teacher's on his
-## desk, the engineer's work lamp hanging over his bench, the doctor's over the
-## car's seats. Each one's warm pool: an incandescent lamp of about 2700 K (not
-## the amber of the world's tech), its source seen - the green office lamp the
-## teacher's desk (teacher_desk) has of its own, a bulb under its shade; a bulb
-## in a cage and a bare bulb of primitives, hanging on their cords. Two lights
-## at the bulb: "Pool" on the floor and the things
-## round the ally (as every plain lamp, RoomLook.PLAIN_LAMP_CULL: no figure), and
-## "Glow" on the figures alone (RoomLook.FIGURES_ONLY), near: the ally in its
-## light - and the hero, when he walks under it. The figures' own key stays
-## light/figure_key (§8и.7); this light is on top of it.
-##
-## AllyFigure makes it (its `lamp_kind`) and puts it where its bulb is; aim()
-## turns a desk lamp's light to a point. No class_name: the figure preloads it.
+## §8к.6: the warm 2700 K lamp of one of the three (desk lamp, caged or bare bulb). "Pool" lights the
+## floor and things (RoomLook.PLAIN_LAMP_CULL), "Glow" only figures, on top of light/figure_key (§8и.7).
+## AllyFigure makes and places it; no class_name: the figure preloads it.
 extends Node3D
 
 const DESK := &"desk"
 const CAGE := &"cage"
 const BULB := &"bulb"
-## 2700 K in sRGB: a blackbody under the CIE 1931 observer, white D65 (the
-## probe .logs/game-developer/shelter/kelvin.py: 1.0, 0.682, 0.349).
+## 2700 K in sRGB: a blackbody under the CIE 1931 observer, white D65 (1.0, 0.682, 0.349).
 const INCANDESCENT := Color(1.0, 0.68, 0.35)
 ## The bulb as it is seen: hotter in the middle than its light, over 1 to glow.
 const BULB_COLOR := Color(1.0, 0.86, 0.62)
@@ -43,8 +31,8 @@ const CORD := Color(0.03, 0.03, 0.03)
 ## DESK, CAGE or BULB (a bare bulb on its cord: under a shade the game's camera
 ## from above would see a dark disc, not a lamp); its bulb at this node's origin.
 var kind: StringName = CAGE
-## Where its cord ends over the floor: the lead on the shelter's frame - the
-## doctor's, out in the room, drew a long black line up across the half car.
+## Where its cord ends over the floor: on the shelter's frame, so a cord out in the room
+## draws no long black line up across the half car.
 var cord_top: float = CORD_TOP
 var pool: Light3D
 var glow: OmniLight3D

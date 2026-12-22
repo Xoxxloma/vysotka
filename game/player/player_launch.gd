@@ -1,8 +1,6 @@
-## The hero carried by a module (rules §8б, §8яб; task 46 T4 - out of player.gd): the ram's
-## launch along a way (over the pits' rails when it flies over them) and the lunge to a
-## target, each its own step a frame and its end. Player holds it (_launch); _launching
-## and _lunge_left stay his own (his fall's check and the tests read them). No class_name:
-## preload("res://player/player_launch.gd").
+## The hero carried by a module (§8б, §8яб): the ram's launch (over pit rails when it flies) and a strike's
+## lunge, each a step a frame. Player holds it (_launch); _launching and _lunge_left stay his (his fall's
+## check reads them). No class_name.
 extends RefCounted
 
 var p: Player
@@ -15,7 +13,7 @@ func _init(host: Player) -> void:
 ## A flight of `distance` metres in `duration` seconds along `direction` that the
 ## player does not steer and nothing hurts. The body passes through enemies and
 ## stops at `world` and at the `rail` of the shaft; after it the player stands.
-## `over_pits` (the ram, task 41: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
+## `over_pits` (the ram: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
 ## passes the rail as a dash - ended over a pit he falls, past it he was carried.
 func launch(direction: Vector3, distance: float, duration: float, over_pits: bool = false) -> void:
 	var along := Player._flat(direction)

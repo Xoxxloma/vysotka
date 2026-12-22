@@ -1,40 +1,19 @@
-## Task 80 (rules §8л.17, «Возрождение»): the hero's extra lives. «Вторая попытка» gives
-## them as he leaves the shelter (give(), RunDirector.lay_meta); at 0 health with one
-## left he does not die - Health asks before_death() (Health.before_death), the one
-## place every blow that may kill him comes through, a fall's too. One life less, and a
-## short scene where he is (task 80.5, the author: «нужна анимация и смерти и тому как
-## он колет себе ремнабор и подъему и отбросу»): he falls as at a death (`revive/fall_sec`),
-## on a knee shoots the repair kit into his neck (`revive/shot_sec`; at its share
-## `revive/shot_at` the needle goes in - his health comes back to «Живучесть»'s share of
-## his most, MetaPerks.revive_share_now, 25 % without it), gets up (`revive/rise_sec`;
-## at its share `revive/wave_at` a wave of no damage throws the enemies within
-## `revive/wave_radius` away). All the scene he is invulnerable and out of control (no
-## walk, dash, aim, blow or drum: Player.is_stunned), no push moves him; the enemies
-## go on. After it `revive/invuln` seconds more, his blink of the i-frames. A fall down
-## the shaft or off the edge: the fall has set him on the safe floor by its edge before
-## its blow lands, so the scene plays there. With none left he dies as ever.
-## Events.lives_changed for the HUD, Events.player_revived for the run log (the health
-## he stands up with). His look plays the scene by elapsed() (art/revive_look.gd).
-## Task 80.6 (the author 20.12: «сейчас непонятно что герой умирает»): the killing blow
-## first stops the world - for `revive/freeze_sec` seconds of the clock on the wall it
-## runs at the hit-stop's share (`feel/hit_stop_scale`, core/hit_stop.gd), then for
-## `revive/slow_sec` it comes back from `revive/slow_scale` to its pace (Engine.time_scale,
-## never the tree's pause). The scene keeps its seconds of the game: only its time on the
-## wall grows. The grey and «−1 ЖИЗНЬ» are his look's (art/revive_moment_look.gd), the
-## counter's flash the HUD's (ui/lives_mark.gd).
-## Player holds it (revive). No class_name: preload("res://player/player_revive.gd").
+## The hero's extra lives (§8л.17 «Возрождение»): at 0 health with one left Health.before_death starts a
+## short scene - fall, the repair kit's shot (health back), rise with a no-damage wave - invulnerable and out
+## of control; the killing blow first freezes the world. Player holds it (revive); no class_name.
 extends RefCounted
 
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 
-## The revive's knobs (F1); its health without «Живучесть» is MetaPerks' (revive/hp_share).
+## The revive's knobs (F1); its health is the share give() was handed (MetaPerks' revive/hp_share,
+## «Живучесть»'s more).
 const TUNING: Dictionary[StringName, float] = {
 	## Seconds invulnerable after the scene (blinking).
 	&"revive/invuln": 2.0,
 	&"revive/wave_radius": 4.0,
 	## m/s of the push, as a strong strike's order (no damage).
 	&"revive/wave_push": 12.0,
-	## Task 80.5, the scene's three parts (s): the fall onto a knee, the shot, the rise.
+	## The scene's three parts (s): the fall onto a knee, the shot, the rise.
 	&"revive/fall_sec": 0.65,
 	&"revive/shot_sec": 0.95,
 	&"revive/rise_sec": 0.6,
@@ -44,7 +23,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"revive/wave_at": 0.5,
 	## 1: he turns to the camera as he falls (his look, art/revive_look.gd); 0 he does not.
 	&"revive/face_camera": 1.0,
-	## Task 80.6: the killing blow's freeze (s on the wall, at the hit-stop's share), then
+	## The killing blow's freeze (s on the wall, at the hit-stop's share), then
 	## the slow back to the world's pace (s on the wall, from this share of it).
 	&"revive/freeze_sec": 0.3,
 	&"revive/slow_sec": 0.5,
@@ -66,7 +45,7 @@ var _elapsed: float = 0.0
 ## The health the needle gives back; -1 once given.
 var _heal_to: float = -1.0
 var _waved: bool = false
-## Task 80.6: the freeze's clock (the tree's, on the wall), null when none.
+## The freeze's clock (the tree's, on the wall), null when none.
 var _freeze: Tween
 
 
@@ -89,8 +68,11 @@ func give(count: int) -> void:
 		DASH_BLAST.warm(p.get_parent(), p.global_position)
 
 
-## Health.before_death: true - the scene starts (the blow stays a blow, `died` never
-## comes). He keeps the least health (Health.NON_LETHAL_FLOOR) till the needle.
+## Health.before_death (every blow that may kill him, a fall's too): true - the scene starts (the blow
+## stays a blow, `died` never comes). He keeps the least health (Health.NON_LETHAL_FLOOR) till the needle
+## gives back give()'s share («Живучесть»'s). A fall has already set him on the safe
+## floor by the edge, so the scene plays there. Events.lives_changed for the HUD, Events.player_revived
+## for the run log; his look plays the scene by elapsed() (art/revive_look.gd).
 func before_death(hit: HitInfo) -> bool:
 	if lives <= 0:
 		return false
@@ -162,7 +144,9 @@ func stop() -> void:
 	_freeze_end()
 
 
-## Task 80.6: the world's share of its pace `t` seconds (on the wall) after the blow.
+## The world's share of its pace `t` seconds (on the wall) after the blow: the hit-stop's share for
+## `revive/freeze_sec`, then back from `revive/slow_scale` (Engine.time_scale, never the tree's pause;
+## the scene keeps its game seconds). The grey and «−1 ЖИЗНЬ» are art/revive_moment_look.gd's.
 static func time_scale_at(t: float) -> float:
 	var hold := seconds(&"revive/freeze_sec")
 	var slow := seconds(&"revive/slow_sec")
@@ -221,7 +205,7 @@ func _needle() -> void:
 	if not health.is_dead():
 		var before := health.hp
 		health.heal(maxf(_heal_to - health.hp, 0.0))
-		# Task 87: the health the needle gave, green over his head (the HUD's).
+		# The health the needle gave, green over his head (the HUD's).
 		Events.heal_sign_requested.emit(p, health.hp - before)
 	_heal_to = -1.0
 

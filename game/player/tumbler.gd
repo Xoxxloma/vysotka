@@ -1,17 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3: «Неваляшка», the heavyweight's
-## move - its card in run/cards/heavy.gd; the lead's answers): while `player/tumbler`
-## is on (the card taken), the hero who has asked for no walk and no dash for
-## `upgrade/tumbler_still` (0.5 s; his punches do not move him) stands: no push
-## moves him (Player.apply_knockback, Strike.UNPUSHABLE - nor breaks his strong
-## strike's windup off: BREAK_TAGS' blows still do), the damage he takes times
-## `upgrade/tumbler_taken` (the game's numbers by upgrade/power, Upgrades.powered) -
-## modifiers of SOURCE, laid as he takes his stand and taken off as he moves.
-## Task 81.3 (design «Общие механики»; the fists' +15 % gone): while he stands, every
-## enemy within `upgrade/tumbler_radius` of him (beyond its body) slowed
-## `upgrade/tumbler_slow` - its walk, windup and blow (Enemy.slow: none on a boss or
-## an elite) - renewed each SLOW_TICK for SLOW_HOLD, so it wears off soon after he
-## moves or it steps out. Under Player as «Tumbler»; no class name
-## (preload("res://player/tumbler.gd")).
+## «Неваляшка» (§8яс.11, card run/cards/heavy.gd): standing still `upgrade/tumbler_still` s with
+## `player/tumbler` on, the hero is unpushable (Strike.UNPUSHABLE; BREAK_TAGS still break his windup), takes
+## `upgrade/tumbler_taken` of damage and slows enemies round him. Under Player as «Tumbler»; no class_name.
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {
@@ -22,7 +11,7 @@ const TUNING: Dictionary[StringName, float] = {
 const SOURCE := &"tumbler"
 ## A walk asked for under this (the stick's dead zone) is no walk.
 const STILL_INPUT := 0.1
-## Task 81.3: the slow round him laid this often, s, for this long.
+## The slow round him laid this often, s, for this long: it wears off soon after he moves.
 const SLOW_TICK := 0.1
 const SLOW_HOLD := 0.25
 
@@ -59,7 +48,8 @@ func _physics_process(delta: float) -> void:
 		slow_round(player)
 
 
-## Task 81.3: the enemies within `upgrade/tumbler_radius` of `player` slowed for SLOW_HOLD.
+## The enemies within `upgrade/tumbler_radius` of `player` (beyond their bodies) slowed for SLOW_HOLD:
+## walk, windup and blow (Enemy.slow: none on a boss or an elite).
 func slow_round(player: Node3D) -> void:
 	var share := clampf(Upgrades.powered(&"upgrade/tumbler_slow"), 0.0, 1.0)
 	var radius := Upgrades.leveled(&"upgrade/tumbler_radius")

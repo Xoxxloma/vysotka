@@ -1,14 +1,6 @@
-## The project's main scene (rules §8н.1, task 19): the flash warning at the
-## first start -> the main menu -> main.tscn. main.tscn stays the game and starts
-## as before: the tests, the bot, the gate's smoke and the build's smoke load it
-## straight. Headless this scene goes into the game at once (the exported game's
-## smoke waits for main's «run started»), unless a test asks for the screens.
-##
-## Behind the menu: the key art, alive (task 47.8, MenuBackdrop: the 3D's
-## background, BG_CANVAS - the settings and the questions over it too). No LED
-## board over it any more (the author, 11 Dec: «бегущая строка выглядит в меню
-## очень аляповато»). The window is put as the settings say here
-## (Settings.apply_screen(): the first start full screen).
+## The project's main scene (§8н.1): flash warning at the first start -> main menu (over the live key
+## art, MenuBackdrop) -> main.tscn. Tests, bot and smokes load main.tscn straight; headless this scene
+## goes into the game at once (the build's smoke waits for main's «run started»), unless a test asks.
 class_name Boot
 extends Node3D
 
@@ -17,7 +9,7 @@ const GAME_SCENE := "res://main.tscn"
 const CAMERA_DISTANCE := 3.0
 const CAMERA_FOV := 40.0
 const BACKGROUND := Color(0.008, 0.008, 0.012)
-## Task 47.8: the key art's layer, under the 3D (the environment's BG_CANVAS draws
+## The key art's layer, under the 3D (the environment's BG_CANVAS draws
 ## the layers up to it as the background); the settings' dim over it lighter.
 const Backdrop := preload("res://ui/menu_backdrop.gd")
 const BACKDROP_LAYER := -1
@@ -33,9 +25,9 @@ var menu: MainMenu
 var settings: SettingsScreen
 var camera: Camera3D
 var backdrop: Backdrop
-## Task 27, §8: the way into the game from the menu (made at the first press).
+## §8: the way into the game from the menu (made at the first press).
 var loading: LoadingScreen
-## Rules §8ы.5 (task 21): the launch's check of a run cut short done (once a launch).
+## Rules §8ы.5: the launch's check of a run cut short done (once a launch).
 static var _launch_checked: bool = false
 
 
@@ -44,8 +36,9 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" and not menu_in_headless:
 		get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
 		return
+	# The window as the settings say (the first start full screen).
 	Settings.apply_screen()
-	# Task 27, §8: the props' models and pictures asked of the loader's threads
+	# §8: the props' models and pictures asked of the loader's threads
 	# while the menu stands (PropPreload; the game's start finds them in memory).
 	PropPreload.start()
 	_build_world()
@@ -108,7 +101,7 @@ func _on_settings_closed() -> void:
 func _on_play() -> void:
 	if not leaves:
 		return
-	# Task 27, §8: through the loading screen (not headless, not with the knob off).
+	# §8: through the loading screen (not headless, not with the knob off).
 	if DisplayServer.get_name() == "headless" or Tuning.f(&"room/start_cover", 1.0) < 0.5:
 		get_tree().change_scene_to_file(GAME_SCENE)
 		return

@@ -1,33 +1,6 @@
-## The player's settings (rules §8н.4-5, task 19, autoload `Settings`): sound,
-## screen, controls, accessibility, language and the mark of the flash warning,
-## in user://settings.cfg - not tuning.cfg (the host's numbers), not meta.cfg (the
-## save). Every change is put on at once and written.
-##
-## What changes the game's numbers lies on the knobs as modifiers of its own
-## source SOURCE: the base values and F1 stay as they were and tuning.cfg never
-## sees them. A value at its default adds nothing, so a clean user:// leaves the
-## source empty.
-##
-## Headless (the tests, the gate's smoke and soak) reads and writes no file
-## unless `path` is set (§8н.15б): every run on the machine shares one user://,
-## and the author's settings are his. TestCase puts the defaults back before each
-## test.
-##
-## The window (its mode, size, vsync, the frame cap) is put on by the game's
-## start (Boot, apply_screen()) and by the settings' screen, not by this autoload:
-## the team's frame scripts load their scenes in a window of their own. With no
-## file the first start is full screen at the monitor's own size (§8н.15б).
-##
-## The controls (§8н.15б): the player's actions (REBINDABLE) have one key or
-## mouse button and one gamepad button or trigger each - moving only its keys
-## (the left stick stays), the pause none (Esc and Start stay), the aim none (the
-## mouse and the right stick). rebind() puts a new one on, and the action that
-## held it takes the old one (they change places); Esc, Enter, F1-F12 and
-## Backspace are never the player's. key_name() and hint() name what an action
-## has now, for the hints on the screen: "{interact} — подобрать" -> "E — подобрать".
-##
-## The slice build (export feature `slice`) has no host's keys: F1, F2-F4, F6 and
-## Backspace lose their events at every load of the keys.
+## The player's settings (autoload `Settings`, §8н.4-5, §8н.15б): sound, screen, controls, accessibility,
+## language, the flash warning's mark, in user://settings.cfg (not tuning.cfg, not meta.cfg). A change is
+## put on at once and written; what changes game numbers lies on the knobs as modifiers of SOURCE.
 extends Node
 
 ## A value changed (its key, as in the file: &"audio/Music", &"access/shake").
@@ -53,14 +26,13 @@ const FPS_CAPS: Array[int] = [30, 60, 120, 0]
 const GLITCH_FULL := 0
 const GLITCH_WEAK := 1
 const GLITCH_OFF := 2
-## Weak glitches: rate and strength times this (§8н.15а, R-86).
+## Weak glitches: rate and strength times this (§8н.15а).
 const GLITCH_WEAK_SCALE := 0.5
-## Rules §8яд (the author's task 25, section 10): the enemies' health bars -
-## always (the default), after a hit (§8яд.5а: 3 s), off.
+## Rules §8яд: the enemies' health bars - always (the default), after a hit (§8яд.5а), off.
 const BARS_ALWAYS := 0
 const BARS_HURT := 1
 const BARS_OFF := 2
-## §8яд.5г (task 25, section 11): the size of the game's cursor (FightCursor).
+## §8яд.5г: the size of the game's cursor (FightCursor).
 const CURSOR_SMALL := 0
 const CURSOR_MEDIUM := 1
 const CURSOR_LARGE := 2
@@ -75,12 +47,13 @@ const GLITCH_KEY := &"psychosis/screen_glitch"
 const HIT_STOP_KEY := &"feel/hit_stop_scale"
 
 ## The player's actions that may take other keys (§8н.4, §8н.15б): moving (its
-## keys), the punch, the strong strike and shot, the dash, turning a chamber,
-## interacting.
+## keys; the left stick stays), the punch, the strong strike and shot, the dash, turning a
+## chamber, interacting - one key or mouse button and one pad button or trigger each. The
+## pause (Esc, Start) and the aim (mouse, right stick) are not rebound.
 const REBINDABLE: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"punch", &"grab", &"dash", &"drum_click", &"interact",
-	# Rules §8яа.3 (task 22): the ampoule - C, the pad's B; rebound as the others.
+	# Rules §8яа.3: the ampoule - C, the pad's B; rebound as the others.
 	&"ampoule",
 ]
 ## Moving's keys in the order of "WASD".
@@ -97,8 +70,8 @@ const REFUSED_KEYS: Array[Key] = [
 const RESERVED: Array[StringName] = [
 	&"debug_toggle", &"range_toggle", &"toggle_fullscreen",
 ]
-## The player's actions that are not rebound and whose keys no rebound one takes (§8ящ.2,
-## task 66: the shot's F and RB - the strike given RB would fire and strike at once).
+## The player's actions that are not rebound and whose keys no rebound one takes (§8ящ.2:
+## the shot's F and RB - the strike given RB would fire and strike at once).
 const FIXED: Array[StringName] = [&"drum_fire"]
 ## The host's actions the slice build has no keys for (§8н.15б).
 const SLICE_STRIPPED: Array[StringName] = [
@@ -122,11 +95,11 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/hit_stop": true,
 	&"access/health_bars": BARS_ALWAYS,
 	&"access/cursor_size": CURSOR_MEDIUM,
-	# The author's plan 26, А9: the first meeting's hints (FirstHints).
+	# The first meeting's hints (FirstHints).
 	&"access/hints": true,
 	&"language/locale": "ru",
 	&"boot/flash_seen": false,
-	# Rules §8яс.17 (task 63.2): «Стиль забега» - a style's code (Styles), "" any.
+	# Rules §8яс.17: «Стиль забега» - a style's code (Styles), "" any.
 	&"run/style": "",
 }
 const VOLUME_DEFAULT := 100
@@ -135,7 +108,8 @@ const PAD_BUTTONS: Array[String] = ["A", "B", "X", "Y", "Back", "Guide", "Start"
 const CONTROLS_SECTION := "controls"
 
 ## The file in use: "" is the default (user://settings.cfg with a window, none
-## headless). A test sets its own and calls reload().
+## headless: every run on the machine shares one user://, §8н.15б). A test sets its own
+## and calls reload(); TestCase puts the defaults back before each test.
 var path: String = ""
 
 var _values: Dictionary[StringName, Variant] = {}
@@ -144,7 +118,7 @@ var _touched: bool = false
 ## The device the player touched last: &"keyboard" (keys and the mouse) or
 ## &"gamepad" (the playtest log's header, §8н.15б).
 var last_device: StringName = &"keyboard"
-## Rules §8э.3 (task 21): the device of the last input changed - the screens
+## Rules §8э.3: the device of the last input changed - the screens
 ## redraw their keys' lines (UiFocus.keys).
 signal device_changed(gamepad: bool)
 ## §8э.3: the screens' own substitutions - {accept} {back} {tab_left} {tab_right}
@@ -157,7 +131,7 @@ const SCREEN_ACTIONS: Dictionary[String, StringName] = {
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	reload()
-	# §8яд.5г (task 25, section 11): the game's own cursor over every scene, with a
+	# §8яд.5г: the game's own cursor over every scene, with a
 	# window (headless there is no mouse to draw; tests make their own).
 	if DisplayServer.get_name() != "headless":
 		_attach_cursor.call_deferred()
@@ -218,7 +192,7 @@ func reload() -> void:
 		_values[key] = DEFAULTS[key]
 	_load_keys()
 	_touched = false
-	# Rules §8ы (task 21): read through SaveFile - its copy when broken, the version.
+	# Rules §8ы: read through SaveFile - its copy when broken, the version.
 	var source := file()
 	var config := SaveFile.read(source) if source != "" else ConfigFile.new()
 	if source != "" and SaveFile.status_of(source) != SaveFile.Status.NONE:
@@ -231,7 +205,7 @@ func reload() -> void:
 			for action in REBINDABLE:
 				for entry: Variant in config.get_value(CONTROLS_SECTION, String(action), []):
 					var event := event_from(entry)
-					# Task 66: a file of before may hold the shot's key on another - not taken.
+					# An old file may hold the shot's key on another action - not taken.
 					if event != null and not _is_fixed(event):
 						_put_event(action, is_pad(event), event)
 	_apply_all()
@@ -339,7 +313,8 @@ func set_fps_cap(cap: int) -> void:
 
 
 ## Puts the window as the settings say (the game's start, every change of the
-## screen's settings); headless only the frame cap.
+## screen's settings); headless only the frame cap. Not on the autoload's own start: the
+## team's frame scripts load scenes in their own window. No file: full screen, monitor size.
 func apply_screen() -> void:
 	Engine.max_fps = fps_cap()
 	if DisplayServer.get_name() == "headless":
@@ -347,7 +322,7 @@ func apply_screen() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync() else DisplayServer.VSYNC_DISABLED)
 	match window_mode():
 		FULLSCREEN:
-			# Not exclusive (the lead, §8н.15б): a recording (OBS) and Alt+Tab keep
+			# Not exclusive (§8н.15б): a recording (OBS) and Alt+Tab keep
 			# the picture - the monitor's whole screen, no frame.
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -425,7 +400,7 @@ func set_cursor_size(size: int) -> void:
 	_store(&"access/cursor_size", clampi(size, CURSOR_SMALL, CURSOR_LARGE))
 
 
-## Rules §8яс.17 (task 63.2): the style of the coming runs (Styles.chosen() checks it), &"" any.
+## Rules §8яс.17: the style of the coming runs (Styles.chosen() checks it), &"" any.
 func run_style() -> StringName:
 	return StringName(str(_values.get(&"run/style", "")))
 
@@ -434,7 +409,7 @@ func set_run_style(style: StringName) -> void:
 	_store(&"run/style", String(style))
 
 
-## Plan 26, А9: the first meeting's hints shown (FirstHints reads it every frame).
+## The first meeting's hints shown (FirstHints reads it every frame).
 func hints() -> bool:
 	return bool(_values.get(&"access/hints", true))
 
@@ -443,7 +418,8 @@ func set_hints(on: bool) -> void:
 	_store(&"access/hints", on)
 
 
-## The modifiers of SOURCE as the accessibility settings stand: none at the defaults.
+## The modifiers of SOURCE as the accessibility settings stand: none at the defaults, so a
+## clean user:// leaves the source empty; base values and F1 never see them.
 func _apply_access() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if shake() < 100:
@@ -588,8 +564,7 @@ func reset_controls() -> void:
 	controls_changed.emit()
 
 
-## The project's keys; in the slice build and the build for people (task 49.P5)
-## without the host's.
+## The project's keys; in the slice build and the build for people without the host's.
 func _load_keys() -> void:
 	InputMap.load_from_project_settings()
 	if OS.has_feature("slice") or Tuning.public_build:
@@ -816,7 +791,7 @@ func _apply_all() -> void:
 	# The cap is the engine's, not the window's: a test's own goes with the defaults.
 	Engine.max_fps = fps_cap()
 	TranslationServer.set_locale(locale())
-	# The author's plan 26, А8: the strings stretched by the knob ui/strings_stretch.
+	# The strings stretched by the knob ui/strings_stretch.
 	StringsStretch.apply_knob()
 
 

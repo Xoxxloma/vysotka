@@ -1,41 +1,19 @@
-## The player actor: 8-way movement on the XZ plane, a dash with i-frames and
-## aim by the mouse or the gamepad on a horizontal plane.
-##
-## Public contract (docs/ARCHITECTURE.md): get_aim_direction(), get_aim_point(),
-## set_aim_override(), teleport(), apply_knockback(), is_dashing(), dash_toward(),
-## body_blocked_at(), control_enabled, stun() / is_stunned(), speed_scale,
-## set_casing() / get_casing(), launch() and the child nodes Health, Hurtbox,
-## WeaponMount (Fists and Strike stand under it).
-## Every tunable number is read from Tuning at the moment it is used.
-##
-## The dash (rules §1.2, §8г.9-13): 3.5 m in 0.2 s, invulnerable, through every
-## enemy and every prop but the walls and the columns (task 30.9, question 40, the
-## author: «проскальзывать сквозь пропы»; §8ял.4 his (в): the machines too -
-## collision exceptions of his body alone: the enemies, the shots and beams, the
-## covers' sight and the routes as they were); ended inside an enemy or a prop,
-## he stands on the nearest free
-## point ahead along it (_step_out).
-##
-## The fall (rules §2.13, D-040): walking, the edge of the shaft and of a chute
-## hatch holds the player (their `rail`); a dash, or a push faster than the
-## walk, carries him over it, and as it ends with his centre over the pit (or
-## stopped over it by a wall) he falls: `hero/fall_damage` and back on the last
-## safe point by the edge (Events.player_fell). One that ends on the floor past
-## it carried him over (task 41, the author: «рывком нельзя его перепрыгнуть»;
-## _carried).
+## The player actor: 8-way walk on XZ, a dash with i-frames through enemies and props (§1.2, §8г.9-13,
+## §8ял.4), aim by mouse or gamepad, the fall over a pit's edge (§2.13, D-040). Public contract in
+## docs/ARCHITECTURE.md; every tunable number is read from Tuning when used.
 class_name Player
 extends Hero
 
 ## teleport() moved the body: whoever depends on where the player stands lets go.
 signal teleported
 
-## Task 46 T4: his aim (player/player_aim.gd), his body among the others (player_body.gd),
+## His aim (player/player_aim.gd), his body among the others (player_body.gd),
 ## carried by a module (player_launch.gd).
 const AIM := preload("res://player/player_aim.gd")
 const BODY := preload("res://player/player_body.gd")
 const LAUNCH := preload("res://player/player_launch.gd")
 const REVIVE := preload("res://player/player_revive.gd")
-## Task 47.7b (No. 14): a push this strong (m/s) is heard - knocked back.
+## A push this strong (m/s) is heard - knocked back.
 const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
 ## The cursor closer than this to the player keeps the previous aim direction.
@@ -54,9 +32,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/accel": 70.0,
 	&"player/friction": 60.0,
 	&"player/max_hp": 120.0,
-	## Rules §8м.2 (task 18): the armour over his health, «Броня» bought adds to it.
+	## Rules §8м.2: the armour over his health, «Броня» bought adds to it.
 	&"player/max_armor": 0.0,
-	## Rules §1.2, §8г.13: 3.5 m in 0.2 s (was 22 in 0.16): the vanish is the dash.
+	## Rules §1.2, §8г.13: the vanish is the dash.
 	&"player/dash_speed": 17.5,
 	&"player/dash_duration": 0.2,
 	&"player/dash_cooldown": 0.6,
@@ -72,13 +50,9 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"player/damage_taken_scale": 1.0,
 	## The fall over an edge (rules §2.13, D-040): its damage, past every guard.
 	&"hero/fall_damage": 25.0,
-	## Rules §8к.7 (task 16): his walk in the shelter (Player.calm); §8к.10 (the
-	## author, 5 December 2026): at least twice as fast as the 0.87 before.
-	## §8яд.6 (the author, 6 December: «ещё … где-нибудь на 50 %»): 2.6. His
-	## shelter clip jog_forward goes 1.98 m/s of its own on him (its planted
-	## foot, HeroLook._stance_speed), so it plays x1.31 here; another value plays
-	## it faster or slower to it, his feet on the floor either way - past
-	## HeroLook.CALM_WALK_MAX_RATE (x1.4) his fight run plays, slowed to it.
+	## Rules §8к.7, §8к.10, §8яд.6: his walk in the shelter (Player.calm). His clip jog_forward is
+	## played to this speed by its planted foot (HeroLook._stance_speed); past
+	## HeroLook.CALM_WALK_MAX_RATE his fight run plays, slowed to it.
 	&"hero/shelter_speed": 2.6,
 }
 ## The tag of the fall's hit.
@@ -98,9 +72,8 @@ const STEP_OUT_AHEAD := 3.0
 const STEP_OUT_AROUND := 3.0
 const STEP_OUT_STEP := 0.1
 const STEP_OUT_ANGLES := 16
-## None within STEP_OUT_AROUND (§8г.9: «в ближайшую вообще»; task 78.9 - a dash at the
-## wall through a large place 3.12 m deep against it, the free floor 3.1-3.2 m off): on
-## farther rings, every STEP_OUT_FAR_STEP metres to STEP_OUT_FAR, at STEP_OUT_FAR_ANGLES.
+## None within STEP_OUT_AROUND (§8г.9: «в ближайшую вообще»; a dash through a deep
+## place by a wall can end that far from free floor): on farther rings, every STEP_OUT_FAR_STEP metres to STEP_OUT_FAR, at STEP_OUT_FAR_ANGLES.
 const STEP_OUT_FAR := 8.0
 const STEP_OUT_FAR_STEP := 0.25
 const STEP_OUT_FAR_ANGLES := 32
@@ -111,20 +84,16 @@ const STEP_OUT_SLACK := 0.03
 ## height the line runs at.
 const STEP_OUT_RAY_Y := 0.5
 ## The tick his body comes back to the enemies' sight after a dash it may be
-## inside one yet (a creep ran into him while it was off, QA's run of the
-## autotest): he steps out again and the body stays off a tick more, so the
+## inside one yet (a creep ran into him while it was off): he steps out again and the body stays off a tick more, so the
 ## physics has his new place first. At most this many ticks, then the physics
 ## parts them as it does.
 const LAYER_RETRIES := 3
-## Task 30.9 / 31.4 (§8ял.4, the author's (в)): the dash passes every prop but
-## a wall or a column (SOLID_KINDS), never the rail of a pit or the roof's edge
-## (layers, not obstacles: §2.13 as ever). Task 32, T3: its knob
-## player/dash_through and the values he turned down - 0 off, 1 (а) the small
-## things and covers, 2 (б) his run through the small ones - gone; 3 the rule.
+## §8ял.4: the dash passes every prop but a wall or a column (SOLID_KINDS), never
+## the rail of a pit or the roof's edge (layers, not obstacles: §2.13).
 ## The obstacle kinds that are walls and columns (RoomLayout.obstacle_kind).
 const SOLID_KINDS: Array[StringName] = [&"pillar", &"wall", &"duct", &"duct_wall"]
 
-## Rules §8к.7 (R-84, task 16): in the shelter he is calm - no fight: no dash, no
+## Rules §8к.7: in the shelter he is calm - no fight: no dash, no
 ## blow, no grab, no strike (WeaponBase.owner_in_control()); the drum's keys are
 ## off out of a fight already (RunDirector). He walks, E and Esc work. His look
 ## shows no spot under him and no aim arrow (HeroLook). RunDirector sets it.
@@ -134,9 +103,8 @@ var _seated: bool = false
 const STAND_SEC := 0.25
 ## Multiplier of the walking speed (the Triple-Faced's wet floor sets it).
 var speed_scale: float = 1.0
-## Rules §8ям.9 (task 31.14b, «Затопление», the author on question 45): the
-## share of the usual pace his dashes come back at - `decree/flood_water_recharge`
-## 0.25 in the water; the flood's decree sets it, 1 again as it ends.
+## Rules §8ям.9 («Затопление»): the share of the usual pace his dashes come back at -
+## `decree/flood_water_recharge` in the water; the flood's decree sets it, 1 again as it ends.
 var dash_recharge_rate: float = 1.0
 
 ## Game time in seconds, advanced in the physics step, so buffers freeze with the game.
@@ -144,7 +112,7 @@ var _clock: float = 0.0
 ## The last point the player stood on clear of every pit (the fall brings him
 ## back there); INF before the first.
 var _safe_point: Vector3 = Vector3.INF
-## Who holds him (a brute's grab, task 4): his body is where it puts it.
+## Who holds him (a brute's grab): his body is where it puts it.
 var _held_by: Node3D = null
 
 var _dash_pressed_at: float = -INF
@@ -175,7 +143,7 @@ var _casing: int = 0
 var _aim: AIM = AIM.new(self)
 var _body_part: BODY = BODY.new(self)
 var _launch: LAUNCH = LAUNCH.new(self)
-## Task 80: the extra lives (player_revive.gd; Health.before_death).
+## The extra lives (player_revive.gd; Health.before_death).
 var revive: REVIVE = REVIVE.new(self)
 var _launching: bool = false
 var _launch_direction: Vector3 = Vector3.FORWARD
@@ -243,7 +211,7 @@ func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return  # time scale 0: nothing moves
 	_clock += delta
-	revive.tick(delta)  # Task 80.5: the revive's scene.
+	revive.tick(delta)  # The revive's scene.
 	if _dash_layer_ending:
 		if not _launching and _layer_retries < LAYER_RETRIES and _body_part.body_blocked_at(global_position):
 			_layer_retries += 1
@@ -265,7 +233,7 @@ func _physics_process(delta: float) -> void:
 	_stun_left = maxf(_stun_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
-	# Task 30.9: a dash ended (its lunge, a flight, a hold next): its props solid again.
+	# A dash ended (its lunge, a flight, a hold next): its props solid again.
 	_body_part._sync_through()
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
@@ -278,7 +246,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = Vector3.ZERO
 			return
-	# Left over a pit by whatever moved him since (Q-14): he falls before the
+	# Left over a pit by whatever moved him since: he falls before the
 	# edge's body comes back into his mask and pushes him off it.
 	_check_fall()
 	if _launching:
@@ -323,7 +291,7 @@ func _input(event: InputEvent) -> void:
 			_gamepad = true
 
 
-## Seized by `by` (a brute's grab, task 4) for `seconds` at most: no control
+## Seized by `by` (a brute's grab) for `seconds` at most: no control
 ## (a stun of that long: his own grab lets go), the body where `by` puts it
 ## (carry_to) until release_seized(). False when he cannot be: dead, in a dash
 ## or a flight, held already.
@@ -369,7 +337,7 @@ func _is_pushed() -> bool:
 	return _flat(velocity).length() > walk + PUSH_MARGIN
 
 
-## Over a pit, he falls - once nothing carries him (task 41); clear of them all
+## Over a pit, he falls - once nothing carries him; clear of them all
 ## and on open floor (§2.13: not in a thing a dash goes through), the place is safe.
 func _check_fall() -> void:
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
@@ -382,10 +350,9 @@ func _check_fall() -> void:
 		_safe_point = _flat(global_position)
 	elif _wedged(arena):
 		# Carried part way over and left there, his centre on the floor: no fall,
-		# the edge sets him on the free floor nearest him - his side of it (task
-		# 41: a dash over the shaft that landed by its far edge was taken back
-		# over it to where he stood before it); none, back to where he stood
-		# clear of it (31.11e: its floor there still - Arena.safe_back).
+		# the edge sets him on the free floor nearest him - his side of it (not
+		# back over the shaft); none, back to where he stood clear of it if its
+		# floor is there still (Arena.safe_back).
 		var out := _body_part._nearest_free_round(_flat(global_position), arena)
 		if out.is_finite():
 			_safe_point = out
@@ -396,7 +363,7 @@ func _check_fall() -> void:
 		reset_physics_interpolation()
 
 
-## Task 41 (rules §2.13): a dash, a flight or a push carries him now - over a
+## Rules §2.13: a dash, a flight or a push carries him now - over a
 ## pit he does not fall yet. A push here is faster than his full walk: the run a
 ## dash leaves him at is none, whatever slows his walk (a grab, a puddle).
 func _carried() -> bool:
@@ -439,7 +406,7 @@ func get_dash_charges() -> int:
 	return _dash_charges
 
 
-## Rules §8як.8 (task 27): the charge being recharged, its share done (0 with all ready).
+## Rules §8як.8: the charge being recharged, its share done (0 with all ready).
 func dash_recharge_share() -> float:
 	if _dash_charges >= _dash_max_charges:
 		return 0.0
@@ -478,7 +445,7 @@ func stun(seconds: float) -> void:
 	Events.player_stunned.emit(seconds)
 
 
-## Task 80.5: the revive's scene takes his control as a stun does.
+## The revive's scene takes his control as a stun does.
 func is_stunned() -> bool:
 	return _stun_left > 0.0 or revive.is_playing()
 
@@ -522,17 +489,17 @@ func has_control() -> bool:
 ## Adds a flat velocity impulse in m/s. Ignored in the dash, a flight, «Неваляшка»'s stand (§8яс.11),
 ## the revive's scene (§8л.17).
 func apply_knockback(impulse: Vector3) -> void:
-	# Dead, he lies where he fell: no blast moves him on (the eye pass, task 12).
+	# Dead, he lies where he fell: no blast moves him on.
 	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE) or revive.is_playing():
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 	if Vector2(impulse.x, impulse.z).length() >= KNOCKED_SOUND:
-		Events.sfx.emit(&"hero_knocked", Vector3.INF)  # Task 47.7b, No. 14.
+		Events.sfx.emit(&"hero_knocked", Vector3.INF)
 
 
 ## Instant move with no smoothing (a new room). Stops the body and
 ## tells physics interpolation not to slide from the old place.
-## Rules §8н.8 (task 20; the author, 82c55c8): he comes to seated in the
+## Rules §8н.8: he comes to seated in the
 ## doctor's chair at `seat` (a point of the world) - his body where it stands,
 ## before the chair; his look on the seat in its seated clip (HeroLook.SEATED),
 ## facing `facing`; the first move stands him up (stand()).
@@ -744,7 +711,7 @@ func _finish_dash_state() -> void:
 	# The body comes back to the enemies' sight on the next tick, as the i-frames
 	# go: the physics has his body where the dash and its step out left him only
 	# after this step, and an enemy that saw it at once saw it a tick behind, in
-	# itself, and was shoved through him (QA's probe of task 12).
+	# itself, and was shoved through him.
 	_dash_layer_ending = _dash_layer_ending or _dashing
 	_dashing = false
 	_dash_time_left = 0.0
@@ -776,7 +743,7 @@ func max_armor() -> float:
 	return health.max_armor
 
 
-## The armour's bar (game-developer2's GameHud) reads Events.armor_changed.
+## The armour's bar (GameHud) reads Events.armor_changed.
 func _on_armor_changed(value: float, most: float) -> void:
 	Events.armor_changed.emit(value, most)
 
@@ -796,7 +763,7 @@ func _start_hurt_invulnerability(key: StringName = &"player/hurt_invuln") -> voi
 	_refresh_invulnerability()
 
 
-## Invulnerable for `seconds` at least, blinking as after a hit (task 80: a revive).
+## Invulnerable for `seconds` at least, blinking as after a hit (a revive).
 func invulnerable_for(seconds: float) -> void:
 	_hurt_invuln_left = maxf(_hurt_invuln_left, seconds)
 	_refresh_invulnerability()
@@ -817,7 +784,7 @@ func _update_hurt_visual() -> void:
 	_body.material_override = material
 
 
-## «Заслон» (task 8, rules §8б.11): `ready` - the next hit is taken whole as a
+## «Заслон» (rules §8б.11): `ready` - the next hit is taken whole as a
 ## charge of the casing is, with its i-frames, and spends it.
 func set_screen(ready: bool) -> void:
 	if _screen == ready:
@@ -830,7 +797,7 @@ func has_screen() -> bool:
 	return _screen
 
 
-## The i-frames of a dash are on now (task 8, «Встречный»).
+## The i-frames of a dash are on now («Встречный»).
 func is_dash_invulnerable() -> bool:
 	return _dash_invulnerable
 
@@ -847,7 +814,7 @@ func _before_hit(hit: HitInfo) -> bool:
 		set_screen(false)
 		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
-	# Rules §8ц.3 (task 21): an armour-piercing one's blow goes through the casing.
+	# Rules §8ц.3: an armour-piercing one's blow goes through the casing.
 	if _casing > 0 and not HouseGuard.against(hit.source, &"casing"):
 		Events.hit_blocked.emit(hit, &"casing")
 		set_casing(_casing - 1)
@@ -873,9 +840,8 @@ func _on_damaged(hit: HitInfo) -> void:
 func _on_died(hit: HitInfo) -> void:
 	control_enabled = false
 	revive.stop()
-	# The eye pass (task 12): the body stays where the blow found it - his look
-	# falls or flies back from there (HeroLook); its push slid him a metre or
-	# two more and carried the flight through the wall.
+	# The body stays where the blow found it - his look falls or flies back from
+	# there (HeroLook); a push would slide him on and carry the flight through a wall.
 	velocity = Vector3.ZERO
 	Events.player_died.emit(hit)
 
@@ -915,12 +881,12 @@ func has_aim_override() -> bool:
 	return _aim.has_aim_override()
 
 
-## Task 30.9 / 31.4 (§8ял.4): true when his body passes the `index`-th obstacle (player_body.gd).
+## §8ял.4: true when his body passes the `index`-th obstacle (player_body.gd).
 static func passes(layout: RoomLayout, index: int, dashing: bool) -> bool:
 	return BODY.passes(layout, index, dashing)
 
 
-## Task 30.9: the obstacles' bodies his body passes now (tests, the soak's watch).
+## The obstacles' bodies his body passes now (tests, the soak's watch).
 func passing() -> Array[CollisionObject3D]:
 	return _body_part.passing()
 

@@ -1,12 +1,6 @@
-## Entry scene: the run. Owned by the architect.
-## Only composes the room, the player, the camera, the wave and run directors,
-## the drum, the interface and the run log; the rules live in those systems,
-## not here. The install screen lives in RunOverlay, the settings file in Tuning.
-##
-## Command line (after `--`): seed=123456 starts that run.
-## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
-## there comes back to a new run. The build for people (Tuning.public_build)
-## has neither the F1 panel nor the host's keys.
+## Entry scene of the run: only composes room, player, camera, directors, drum, interface and run log;
+## the rules live in those systems. After `--`: seed=123456 starts that run. F6 (`range_toggle`) goes to
+## the shooting range and back; the public build (Tuning.public_build) has no F1 panel or host keys.
 extends Node3D
 
 const RANGE_SCENE := "res://range.tscn"
@@ -88,7 +82,7 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
-	# The author's plan 26, А9: the first meeting's hints.
+	# The first meeting's hints.
 	var hints := FirstHints.new().setup(director, drum)
 	add_child(hints)
 
@@ -111,7 +105,7 @@ func _ready() -> void:
 	director.begin(run_seed)
 
 
-## The host's F1 panel; none in the build for people (task 49.P5): null.
+## The host's F1 panel; null in the build for people.
 func _add_host_panel() -> DebugHud:
 	if Tuning.public_build:
 		return null
@@ -146,11 +140,10 @@ func _take_seed() -> int:
 	return run_seed
 
 
-## Integer value of `name=123` given after `--` on the command line, or `fallback`.
-## Rules §8з (the lead, task 15): in the basement, no fight - the camera nearer
+## Rules §8з: in the basement, no fight - the camera nearer
 ## (CameraRig.close), its bounds the basement's, on the hero at once.
 func _on_director_state_changed(state: RunDirector.State) -> void:
-	# Rules §8н.7 (task 19): the hall as the shelter - near, on its own bounds.
+	# Rules §8н.7: the hall as the shelter - near, on its own bounds.
 	if state != RunDirector.State.BASEMENT and state != RunDirector.State.HALL or state == RunDirector.State.BASEMENT and camera_rig.close:
 		return
 	camera_rig.close = true
@@ -158,6 +151,7 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 	camera_rig.snap_to_target()
 
 
+## Integer value of `name=123` given after `--` on the command line, or `fallback`.
 static func _user_argument(argument_name: String, fallback: int) -> int:
 	var prefix := argument_name + "="
 	for argument in OS.get_cmdline_user_args():

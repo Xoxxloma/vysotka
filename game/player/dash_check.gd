@@ -1,15 +1,6 @@
-## The dash's autotest (rules §8г.10): `count` random dashes in the room the
-## hero stands in, with a crowd round him, and the report of where he got stuck.
-## The F1 panel runs it (DebugHud.run_dash_check), the gate's test too.
-##
-## The crowd is stand-ins: bodies on the enemies' layer with the creep's and the
-## brute's own shapes, on free points round the hero; the room's own enemies
-## stand frozen meanwhile and are part of it. A dash goes into a body of the
-## crowd, at a wall or a prop at an angle, or anywhere; never over a pit (a fall
-## is no stuck, D-040). Stuck: after the dash his body is inside a wall, a prop
-## or an enemy, or it can make no step in any direction even through enemies.
-## After it the crowd is gone, the enemies move again, the hero is back where he
-## stood. Nothing hurts him meanwhile, the dash recharges at once.
+## The dash's autotest (§8г.10, run from F1 and a test): random dashes in the hero's room among a crowd of
+## stand-in bodies; stuck = inside a wall, prop or enemy, or no step possible. Never over a pit (a fall is
+## no stuck, D-040). After it the room is as it was; meanwhile nothing hurts him and the dash recharges.
 class_name DashCheck
 extends RefCounted
 
