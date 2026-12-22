@@ -212,7 +212,7 @@ func _acting(hero: Node3D) -> bool:
 	var strike := hero.get_node_or_null(STRIKE_PATH) as Strike
 	if strike != null and strike.is_winding_up():
 		return true
-	if hero.has_method(&"is_stunned") and bool(hero.call(&"is_stunned")):
+	if hero is Hero and (hero as Hero).is_stunned():
 		return true
 	return InputMap.has_action(&"interact") and Input.is_action_pressed(&"interact")
 
@@ -227,10 +227,11 @@ func _busy_one(_what: Variant = null) -> void:
 
 
 func _harm(hero: Node3D, amount: float, of_trail: bool = false) -> void:
-	var box := hero.get(&"hurtbox") as Hurtbox
+	var body := hero as Player
+	var box: Hurtbox = body.hurtbox if body != null else null
 	if box == null or amount <= 0.0:
 		return
-	var health := hero.get(&"health") as Health
+	var health := body.health
 	var before := health.hp if health != null else 0.0
 	box.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, TAG))
 	if health != null:

@@ -287,10 +287,10 @@ func _power_off_the_rest() -> void:
 	if _alive.is_empty():
 		return
 	for enemy in _alive:
-		if not is_instance_valid(enemy) or not enemy.has_method(&"power_off"):
+		if not is_instance_valid(enemy) or enemy is not Fused:
 			return
 	for enemy in _alive.duplicate():
-		enemy.call(&"power_off")
+		(enemy as Fused).power_off()
 		_alive.erase(enemy)
 		_out_of_count.append(enemy)
 
@@ -469,9 +469,9 @@ var _ambush_ways: int = 0
 
 func _ways_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _arena == null or not _arena.has_method(&"entry_points"):
+	if _arena == null:
 		return out
-	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	var all := _arena.entry_points()
 	var target_at := _target.global_position
 	var far_enough := _tuned(&"wave/entry_min_distance")
 	var farthest := -1
@@ -605,9 +605,9 @@ func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
 
 func _all_ways() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _arena == null or not _arena.has_method(&"entry_points"):
+	if _arena == null:
 		return out
-	var all: Array[Dictionary] = _arena.call(&"entry_points")
+	var all := _arena.entry_points()
 	for index in all.size():
 		var way := all[index].duplicate()
 		way["index"] = index
@@ -700,7 +700,7 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 			"scene": scenes[i], "elite": elites[i], "apart": apart[i], "way": way,
 		})
 	for index: int in used:
-		_arena.call(&"announce_entry", index, warning + (used[index] - 1) * ENTRY_STAGGER)
+		_arena.announce_entry(index, warning + (used[index] - 1) * ENTRY_STAGGER)
 	return true
 
 
@@ -782,7 +782,7 @@ func _mouth_waits(pending: Dictionary) -> bool:
 		return false
 	if not pending.has("held"):
 		pending["held"] = _room_time
-		_arena.call(&"announce_entry", int((pending["way"] as Dictionary).get("index", -1)), WAY_MOUTH.WAIT_MAX)
+		_arena.announce_entry(int((pending["way"] as Dictionary).get("index", -1)), WAY_MOUTH.WAIT_MAX)
 	return _room_time - float(pending["held"]) < WAY_MOUTH.WAIT_MAX
 
 
@@ -817,7 +817,7 @@ func _spawn_pending() -> void:
 			# Held at the gate past its warning: its way lights again, it steps out after.
 			pending.erase(TYPIST_GATE.HELD)
 			pending["due"] = maxf(float(pending["due"]), _room_time + _tuned(&"wave/entry_warning"))
-			_arena.call(&"announce_entry", int((pending["way"] as Dictionary).get("index", -1)), _tuned(&"wave/entry_warning"))
+			_arena.announce_entry(int((pending["way"] as Dictionary).get("index", -1)), _tuned(&"wave/entry_warning"))
 			continue
 		if pending.has("way"):
 			if _room_time < pending["due"] or _mouth_waits(pending):

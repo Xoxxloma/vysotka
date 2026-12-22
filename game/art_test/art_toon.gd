@@ -18,8 +18,6 @@ const SWITCHER_GROUP := &"art_toon_switchers"
 ## On the scene that holds a switcher (set at once: the switcher itself enters
 ## the tree a frame later, and a second attach() in that frame must not make another).
 const META_SWITCHER := &"art_toon_switcher"
-## This file: the switcher calls its static functions through it.
-const SCRIPT_PATH := "res://art_test/art_toon.gd"
 const CAPTION_LINE := "персонажи: %s  (T — дальше)"
 
 static var _arguments_read: bool = false
@@ -94,7 +92,8 @@ static func _install_switcher(root: Node3D) -> void:
 	scene.set_meta(META_SWITCHER, true)
 	var switcher := Switcher.new()
 	switcher.name = SWITCHER_NAME
-	switcher.toon = load(SCRIPT_PATH)
+	switcher.caption_now = current_caption
+	switcher.next_mode = cycle
 	# The scene may be busy adding its children right now.
 	scene.add_child.call_deferred(switcher)
 
@@ -104,8 +103,9 @@ class Switcher:
 	extends CanvasLayer
 
 	var label: Label
-	## art_toon.gd: an inner class does not see the static functions of its file.
-	var toon: GDScript
+	## The file's current_caption() and cycle(tree): an inner class does not see the static functions of its file.
+	var caption_now: Callable
+	var next_mode: Callable
 
 	func _init() -> void:
 		label = Label.new()
@@ -130,11 +130,11 @@ class Switcher:
 		refresh()
 
 	func refresh() -> void:
-		label.text = toon.call(&"current_caption")
+		label.text = caption_now.call()
 
 	func _unhandled_key_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_T:
 			return
-		toon.call(&"cycle", get_tree())
+		next_mode.call(get_tree())
 		get_viewport().set_input_as_handled()

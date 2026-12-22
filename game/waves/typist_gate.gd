@@ -25,8 +25,8 @@ const DECREES := &"decrees"
 static func most(waves: Node) -> int:
 	var parent := waves.get_parent()
 	var director := parent.get_node_or_null(^"RunDirector") if parent != null else null
-	var run: Variant = director.get(&"run") if director != null else null
-	if run == null or int(run.get(&"level")) != 3:
+	var run: RunState = director.get(&"run") as RunState if director != null else null
+	if run == null or run.level != OfficeForce.TIER:
 		return 0
 	var crowd := OfficeForce.crowd_room or _rush(waves.get_tree())
 	return maxi(roundi(OfficeForce.knob(&"t3/typist_alive_room" if crowd else &"t3/typist_alive_max")), 1)
@@ -62,8 +62,8 @@ static func count(alive: Array[Node3D], queue: Array[Dictionary]) -> int:
 	var out := 0
 	for enemy in alive:
 		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion() and enemy.get(&"role") == ROLE:
-			var health: Variant = enemy.get(&"health")
-			if health == null or not bool(health.call(&"is_dead")):
+			var health := enemy.get_node_or_null(^"Health") as Health
+			if health == null or not health.is_dead():
 				out += 1
 	for entry in queue:
 		if bool(entry.get(GO, false)):

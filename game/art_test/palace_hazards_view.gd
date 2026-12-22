@@ -35,9 +35,9 @@ var _arena: Arena
 var _player: Player
 var _rig: CameraRig
 var _focus: Node3D
-var _chandeliers: Array[Node3D] = []
-var _batten: Node3D
-var _traps: Array[Node3D] = []
+var _chandeliers: Array[CHANDELIER] = []
+var _batten: BATTEN
+var _traps: Array[TRAP] = []
 var _caption: Label
 var _shots_dir: String = ""
 
@@ -88,14 +88,14 @@ func _build_hall() -> void:
 	_arena.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_arena)
 	for at: Vector2 in [Vector2(-4.0, -3.0), Vector2(4.0, -2.5), Vector2(11.5, -5.0)]:
-		var chandelier := CHANDELIER.new().setup(at) as Node3D
+		var chandelier := CHANDELIER.new().setup(at) as CHANDELIER
 		_arena.add_child(chandelier)
 		_chandeliers.append(chandelier)
 	_arena.add_child(FOOTLIGHTS.new().setup(Vector2(2.0, -8.0), Vector2(12.0, -8.0), Vector2(0.0, 1.0)))
-	_batten = BATTEN.new().setup(Vector2(0.0, 3.0), Vector2.RIGHT) as Node3D
+	_batten = BATTEN.new().setup(Vector2(0.0, 3.0), Vector2.RIGHT) as BATTEN
 	_arena.add_child(_batten)
 	for spec: Array in [[Rect2(-11.0, -2.0, 2.0, 2.0), false], [Rect2(-7.0, -2.0, 2.0, 2.0), false], [Rect2(8.0, 1.0, 3.0, 2.0), true]]:
-		var trap := TRAP.new().setup(spec[0], spec[1]) as Node3D
+		var trap := TRAP.new().setup(spec[0], spec[1]) as TRAP
 		_arena.add_child(trap)
 		_traps.append(trap)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -131,11 +131,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_look_at(1)
 		KEY_3:
 			_look_at(2)
-			_batten.set(&"clock", BATTEN.period() - BATTEN.warn_sec())
+			_batten.clock = BATTEN.period() - BATTEN.warn_sec()
 		KEY_4:
 			_look_at(3)
-			for trap in _traps:
-				trap.set(&"clock", TRAP.shut_sec())
+			for trap: TRAP in _traps:
+				trap.clock = TRAP.shut_sec()
 		KEY_5:
 			_look_at(4)
 		KEY_6:
@@ -144,9 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The next chandelier that may fall starts to (the room's clock at its due time).
 func _chandelier_turn() -> void:
-	for chandelier in _chandeliers:
-		chandelier.call(&"begin")
-		chandelier.set(&"clock", HOLD + 1.0)
+	for chandelier: CHANDELIER in _chandeliers:
+		chandelier.begin()
+		chandelier.clock = HOLD + 1.0
 
 
 ## shots=: each hazard in each of its states, with the game's camera.
@@ -166,13 +166,13 @@ func _shoot() -> void:
 	await _save("05_chandelier_falling")
 	await _wait(0.9)
 	await _save("06_chandelier_fallen")
-	for chandelier in _chandeliers:
-		chandelier.set(&"clock", HOLD * 2.0)
+	for chandelier: CHANDELIER in _chandeliers:
+		chandelier.clock = HOLD * 2.0
 	await _wait(CHANDELIER.warn_sec() + 1.0)
 	await _save("07_chandeliers_two_fallen")
 	await _shot(1, "08_footlights")
 	_look_at(2)
-	_batten.set(&"clock", BATTEN.period() - BATTEN.warn_sec() + 0.3)
+	_batten.clock = BATTEN.period() - BATTEN.warn_sec() + 0.3
 	await _wait(0.1)
 	await _save("09_batten_warning")
 	await _wait(BATTEN.warn_sec())
@@ -180,8 +180,8 @@ func _shoot() -> void:
 	await _wait(BATTEN.down_sec() + 0.3)
 	await _save("11_batten_rising")
 	_look_at(3)
-	for trap in _traps:
-		trap.set(&"clock", TRAP.shut_sec())
+	for trap: TRAP in _traps:
+		trap.clock = TRAP.shut_sec()
 	await _wait(TRAP.warn_sec() * 0.5)
 	await _save("12_traps_warning")
 	await _wait(TRAP.warn_sec() * 0.5 + 0.4)

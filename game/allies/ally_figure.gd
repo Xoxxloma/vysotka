@@ -212,7 +212,7 @@ func _item_near(item_name: String, at: Vector3) -> Node3D:
 	if item_name.is_empty() or not is_inside_tree():
 		return null
 	var room: Node = get_parent()
-	while room != null and not room.has_method(&"get_doors"):
+	while room != null and room is not Arena:
 		room = room.get_parent()
 	if room == null:
 		room = get_parent()

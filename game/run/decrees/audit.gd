@@ -50,7 +50,9 @@ func end() -> void:
 ## The auditor's role: the room's roles' first with a scene, else the tier's heavy (TierDef.auditor). The
 ## office's (its heavy the Nomenklatura man): one of tier 3's elites, the typist where the floor is shut.
 func auditor_role() -> StringName:
-	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
+	var scenes: Dictionary = {}
+	if is_instance_valid(director):
+		scenes = director._enemy_scenes
 	var level: int = director.run.level if is_instance_valid(director) and director.run != null else 1
 	var room: RoomLayout = layout if layout != null else (arena.layout if is_instance_valid(arena) else null)
 	var heavy := Tiers.def(level).auditor
@@ -82,7 +84,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 		tell_count(Strings.of(COUNT_KEY) % [hits, most])
 		return
 	var role := auditor_role()
-	var scenes: Dictionary = director.get(&"_enemy_scenes")
+	var scenes: Dictionary = director._enemy_scenes
 	if role == &"" or not is_instance_valid(waves):
 		return
 	var sent: Array[PackedScene] = [scenes[role]]

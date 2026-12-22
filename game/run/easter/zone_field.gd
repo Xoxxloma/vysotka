@@ -135,7 +135,7 @@ func _physics_process(delta: float) -> void:
 
 ## E: a nut to aim_point(); false while the last one's pause lasts or with no aim.
 func throw_at_aim() -> bool:
-	if stopped or not is_instance_valid(hero) or not hero.has_method(&"get_aim_direction"):
+	if stopped or not is_instance_valid(hero) or hero is not Hero:
 		return false
 	return throw_nut(aim_point())
 
@@ -144,16 +144,16 @@ func throw_at_aim() -> bool:
 ## `zone/nut_range` m from the hero at most; on the stick that far along his aim.
 ## Vector3.INF with no hero or no aim.
 func aim_point() -> Vector3:
-	if not is_instance_valid(hero) or not hero.has_method(&"get_aim_direction"):
+	if not is_instance_valid(hero) or hero is not Hero:
 		return Vector3.INF
+	var body := hero as Hero
 	var here := Vector3(hero.global_position.x, 0.0, hero.global_position.z)
-	var aim: Vector3 = hero.call(&"get_aim_direction")
+	var aim := body.get_aim_direction()
 	aim = Vector3(aim.x, 0.0, aim.z).normalized() if Vector2(aim.x, aim.z).length() > 0.01 else Vector3.FORWARD
 	var reach := maxf(tuned(&"zone/nut_range"), 0.0)
-	var pad: Variant = hero.call(&"is_gamepad_mode") if hero.has_method(&"is_gamepad_mode") else false
-	if (pad is bool and pad) or not hero.has_method(&"get_aim_point"):
+	if body.is_gamepad_mode():
 		return here + aim * reach
-	var under: Vector3 = hero.call(&"get_aim_point")
+	var under := body.get_aim_point()
 	var to := Vector3(under.x, 0.0, under.z) - here
 	return _in_room(here + (to.limit_length(reach) if to.length() > POINT_BLANK else aim * minf(1.0, reach)))
 
@@ -417,7 +417,5 @@ func _keep_nuts() -> void:
 func _health() -> Health:
 	if not is_instance_valid(hero):
 		return null
-	var health: Variant = hero.get(&"health")
-	if health is Health:
-		return health
-	return hero.get_node_or_null(^"Health") as Health
+	var health: Health = (hero as Player).health if hero is Player else null
+	return health if health != null else hero.get_node_or_null(^"Health") as Health

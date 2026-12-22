@@ -109,14 +109,14 @@ func _wade(delta: float) -> bool:
 		Tuning.remove_modifiers(HERO_SOURCE)
 		if hero_wet:
 			Tuning.add_modifier(HERO_SOURCE, &"player/speed", Tuning.Op.MUL, slow)
-	if is_instance_valid(player) and &"dash_recharge_rate" in player:
-		player.set(&"dash_recharge_rate", knob(&"decree/flood_water_recharge") if hero_wet else 1.0)
+	if is_instance_valid(player) and player is Player:
+		(player as Player).dash_recharge_rate = knob(&"decree/flood_water_recharge") if hero_wet else 1.0
 	# The enemies: the same water.
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
-			if enemy != null and is_instance_valid(enemy) and &"floor_pace" in enemy:
-				enemy.set(&"floor_pace", slow if in_water(enemy.global_position) else 1.0)
+			if enemy != null and is_instance_valid(enemy):
+				enemy.floor_pace = slow if in_water(enemy.global_position) else 1.0
 	_splash(delta, hero_wet)
 	return hero_wet
 
@@ -125,12 +125,12 @@ func end() -> void:
 	if is_instance_valid(_root):
 		Events.sfx_loop.emit(&"flood_loop", _root, false)
 	Tuning.remove_modifiers(HERO_SOURCE)
-	if is_instance_valid(player) and &"dash_recharge_rate" in player:
-		player.set(&"dash_recharge_rate", 1.0)
+	if is_instance_valid(player) and player is Player:
+		(player as Player).dash_recharge_rate = 1.0
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
-			if is_instance_valid(node) and &"floor_pace" in node:
-				node.set(&"floor_pace", 1.0)
+			if is_instance_valid(node) and node is Enemy:
+				(node as Enemy).floor_pace = 1.0
 		waves.spawn_points = []
 	if Events.drum_fired.is_connected(_on_drum_fired):
 		Events.drum_fired.disconnect(_on_drum_fired)
@@ -269,7 +269,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 func _splash(delta: float, wet: bool) -> void:
 	if not is_instance_valid(player) or _splash_small == null:
 		return
-	var dashing := player.has_method(&"is_dashing") and bool(player.call(&"is_dashing"))
+	var dashing := player is Hero and (player as Hero).is_dashing()
 	var feet := Vector3(player.global_position.x, WATER_Y, player.global_position.z)
 	if dashing and not _was_dashing:
 		count("dashes")

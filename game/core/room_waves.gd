@@ -41,3 +41,8 @@ func send_in(_scenes: Array[PackedScene], _kinds: Array[StringName] = [], _one_w
 ## An enemy made by someone else taken into the room's count.
 func adopt(_enemy: Node3D) -> void:
 	pass
+
+
+## `scene` stood up at `at` (a point of the world) and counted as the room's; the enemy, or null.
+func spawn_at(_scene: PackedScene, _at: Vector3) -> Node3D:
+	return null

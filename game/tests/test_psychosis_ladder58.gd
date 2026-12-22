@@ -21,15 +21,18 @@ var _ladder: Node
 
 
 ## A stand-in for the room's waves: what it was asked to stand up.
-class FakeWaves extends Node3D:
+class FakeWaves extends RoomWaves:
 	var spawned: Array[Vector3] = []
+	## What spawn_at() answers: a body of its own, freed with it.
+	var body := Node3D.new()
 
 	func _ready() -> void:
 		add_to_group(Groups.WAVE_DIRECTORS)
+		add_child(body)
 
 	func spawn_at(_scene: PackedScene, at: Vector3) -> Node3D:
 		spawned.append(at)
-		return self
+		return body
 
 
 ## A stand-in for the director: the room's type.

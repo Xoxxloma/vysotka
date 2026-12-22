@@ -31,6 +31,8 @@ extends Node3D
 const PLACE := preload("res://rooms/side_corridor.gd")
 const QUEUE := preload("res://run/easter/corridor_queue.gd")
 const VIEW := preload("res://run/easter/corridor_view.gd")
+## The director's easter part that runs it (begin()).
+const EASTER := preload("res://run/director/easter.gd")
 const NAME_KEY := &"CORRIDOR_NAME"
 const HINT_KEY := &"CORRIDOR_HINT"
 ## The part's kinds: the way on at the end (EasterPart.KIND_OUT), its sign.
@@ -74,11 +76,11 @@ const OFF: Dictionary[StringName, float] = {&"player/dash_duration": 0.0, &"brut
 
 ## The exit room's caption after a death (EasterPart reads it).
 var back_key: StringName = &"CORRIDOR_CAPTION_BACK"
-var part: RefCounted
+var part: EASTER
 var d: RunDirector
 var hero: Node3D
 var queue: QUEUE = QUEUE.new()
-var view: Node3D
+var view: VIEW
 var _rng := RandomNumberGenerator.new()
 var _spawned: int = 0
 var _spawn_left: float = 0.0
@@ -103,14 +105,14 @@ func _ready() -> void:
 
 ## Into the Corridor: its place built, the dash and the brute's charge off, the side
 ## camera, its one wave (the music), the first enemies ahead, the way on at its end.
-func begin(easter_part: RefCounted) -> void:
+func begin(easter_part: EASTER) -> void:
 	part = easter_part
-	d = part.get(&"d") as RunDirector
+	d = part.d
 	hero = d.ctx.hero
 	name = "Corridor"
 	register()
 	# Its one wave never ends (the music's): no «волна 1/1» in the room line.
-	part.call(&"build_room", PLACE.make(), NAME_KEY, {RunContext.DoorsPart.EasterPart.WAVE_LINE: false})
+	part.build_room(PLACE.make(), NAME_KEY, {EASTER.WAVE_LINE: false})
 	for key: StringName in OFF:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, OFF[key])
 	_rng.seed = hash([d.run.run_seed, d.run.level, &"corridor"])
@@ -121,7 +123,7 @@ func begin(easter_part: RefCounted) -> void:
 	view = VIEW.new()
 	view.name = "SideView"
 	add_child(view)
-	view.call(&"setup", hero, PLACE.SIZE, d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
+	view.setup(hero, PLACE.SIZE, d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
 	var wave_rng := RandomNumberGenerator.new()
 	wave_rng.seed = _rng.seed
 	d.ctx.waves.start([WaveDef.new()] as Array[WaveDef], d.ctx.arena, hero, wave_rng)
@@ -185,7 +187,7 @@ func _physics_process(delta: float) -> void:
 	queue.tick(hero, d.ctx.waves.get_enemies(), roundi(tuned(&"corridor/attackers")),
 		tuned(&"corridor/wait_gap"), tuned(&"corridor/wait_step"), tuned(&"corridor/wait_speed"))
 	if _local_x() >= PLACE.finish_x(tuned(&"corridor/finish")):
-		part.call(&"finish", true)
+		part.finish(true)
 
 
 ## His depth on the line: whatever moved him (a push, a body, his walk) - along it alone.

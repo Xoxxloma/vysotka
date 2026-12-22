@@ -696,8 +696,8 @@ func _fall_group(group: Array[int], quiet: bool = false) -> void:
 	# holds him there), never over another pit (31.11e).
 	if is_instance_valid(player) and whole.grow(HERO_BODY).has_point(_local(player.global_position)):
 		var world := _hero_out(whole)
-		if player.has_method(&"teleport"):
-			player.call(&"teleport", Vector3(world.x, player.global_position.y, world.z))
+		if player is Hero:
+			(player as Hero).teleport(Vector3(world.x, player.global_position.y, world.z))
 		else:
 			player.global_position = Vector3(world.x, player.global_position.y, world.z)
 	for index in group:
@@ -733,7 +733,7 @@ func _pit(index: int, quiet: bool) -> void:
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
 			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect):
-				enemy.call(&"_fall", Enemy.SHAFT_TAG)
+				enemy._fall(Enemy.SHAFT_TAG)
 	layout.drops.append(rect)
 	_unblock(rect)
 	_refresh_nav(rect)
@@ -860,11 +860,11 @@ func near_pit(world: Vector3, margin: float) -> bool:
 ## The room's enemies by its waves' table (the director's).
 func _room_enemies() -> int:
 	var total := 0
-	var rows: Variant = director.get(&"_room_waves") if is_instance_valid(director) else null
-	if rows is Array:
-		for wave: Variant in rows:
-			if wave is Array:
-				total += (wave as Array).size()
+	if not is_instance_valid(director):
+		return total
+	for wave: Variant in director._room_waves:
+		if wave is Array:
+			total += (wave as Array).size()
 	return total
 
 

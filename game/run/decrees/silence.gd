@@ -42,7 +42,9 @@ func tick(delta: float) -> void:
 
 ## The scene a call brings (ROLES' first the director has), null none.
 func call_scene() -> PackedScene:
-	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
+	var scenes: Dictionary = {}
+	if is_instance_valid(director):
+		scenes = director._enemy_scenes
 	for role in ROLES:
 		if scenes.has(role) and scenes[role] != null:
 			return scenes[role]

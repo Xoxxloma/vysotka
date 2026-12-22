@@ -263,8 +263,8 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	_kills += 1
 	if _kills % maxi(roundi(tuned(&"ladder/ghost_every")), 1) != 0:
 		return
-	var waves := get_tree().get_first_node_in_group(Groups.WAVE_DIRECTORS)
-	if waves != null and waves.call(&"spawn_at", Phantom.scene(false), enemy.global_position) != null:
+	var waves := get_tree().get_first_node_in_group(Groups.WAVE_DIRECTORS) as RoomWaves
+	if waves != null and waves.spawn_at(Phantom.scene(false), enemy.global_position) != null:
 		ghosts += 1
 
 
