@@ -196,3 +196,5 @@ signal module_echoed(module: StringName)
 signal boss_bar_changed(title: String, share: float, shield: bool, marks: PackedFloat32Array)
 ## Engineering §1.3: the inspector's mark (§8яв.3а) on the hero came or went.
 signal inspector_mark_changed(marked: bool)
+## Engineering §1.3: the Brigade's plan under its bar (§8у.13), 0..100; below 0 hides it.
+signal boss_plan_changed(percent: float)
