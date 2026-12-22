@@ -333,6 +333,7 @@ WaterPuddle
 WaveDef
 WaveDirector
 WaveEntry
+WaveSlot
 WeaponBase
 Welder
 WelderLook

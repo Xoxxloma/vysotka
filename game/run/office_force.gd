@@ -169,17 +169,17 @@ func _room_lets(role: StringName) -> bool:
 
 
 ## «Архив» on its path, then the bundles.
-func _before_cap(rows: Array, path: StringName) -> void:
+func _before_cap(waves: Array[Array], path: StringName) -> void:
 	if path == Tiers.FLATS:
-		for wave: Array in rows:
+		for wave: Array in waves:
 			_archive(wave)
-	_bundle(rows)
+	_bundle(waves)
 
 
 ## The dense room.
-func _after_cap(rows: Array) -> void:
+func _after_cap(waves: Array[Array]) -> void:
 	if kind == DENSE:
-		_thicken(rows, knob(&"t3/dense_count"))
+		_thicken(waves, knob(&"t3/dense_count"))
 
 
 ## «Архив»: three of every six clerks of a wave - a typist and a courier (a
@@ -195,9 +195,10 @@ func _archive(wave: Array) -> void:
 		if typists + needed > line_max:
 			return
 		for remove in SIZE:
-			wave.erase(clerks.pop_back())
-		wave.append({"role": Roles.TYPIST, "elite": false})
-		wave.append({"role": Roles.COURIER if courier else Roles.TYPIST, "elite": false})
+			var last: WaveSlot = clerks.pop_back()
+			_erase(wave, last)
+		wave.append(WaveSlot.new(Roles.TYPIST))
+		wave.append(WaveSlot.new(Roles.COURIER if courier else Roles.TYPIST))
 		typists += needed
 		if courier:
 			add(Roles.COURIER)
@@ -205,48 +206,47 @@ func _archive(wave: Array) -> void:
 
 ## The bundles: the copier in the heavy one's wave; a typist in every
 ## courier's wave; three clerks of «Отдел» (SIZE) in every shredder's wave.
-static func _bundle(rows: Array) -> void:
+static func _bundle(waves: Array[Array]) -> void:
 	var heavy_wave := -1
-	for index in rows.size():
-		if not _of(rows[index], Roles.NOMENKLATURA).is_empty():
+	for index in waves.size():
+		if not _of(waves[index], Roles.NOMENKLATURA).is_empty():
 			heavy_wave = index
 			break
 	if heavy_wave >= 0:
-		for index in rows.size():
+		for index in waves.size():
 			if index == heavy_wave:
 				continue
-			for copier: Dictionary in _of(rows[index], Roles.COPIER):
-				(rows[index] as Array).erase(copier)
-				(rows[heavy_wave] as Array).append(copier)
-	for wave: Array in rows:
+			for copier: WaveSlot in _of(waves[index], Roles.COPIER):
+				_erase(waves[index], copier)
+				waves[heavy_wave].append(copier)
+	for wave: Array in waves:
 		if not _of(wave, Roles.COURIER).is_empty() and _of(wave, Roles.TYPIST).is_empty():
 			var clerks := _of(wave, Roles.DEPARTMENT)
 			if not clerks.is_empty():
-				clerks[0]["role"] = Roles.TYPIST
+				(clerks[0] as WaveSlot).role = Roles.TYPIST
 			else:
-				wave.append({"role": Roles.TYPIST, "elite": false})
+				wave.append(WaveSlot.new(Roles.TYPIST))
 		if not _of(wave, Roles.SHREDDER).is_empty():
 			while _of(wave, Roles.DEPARTMENT).size() < SIZE:
-				wave.append({"role": Roles.DEPARTMENT, "elite": false})
+				wave.append(WaveSlot.new(Roles.DEPARTMENT))
 
 
 ## The dense room: each wave `times` as many - its own ordinary roles
 ## once more in their order (the clerks too, cut to `t3/dept_max` before), no
 ## copier over the room's limit; never an elite.
-func _thicken(rows: Array, times: float) -> void:
+func _thicken(waves: Array[Array], times: float) -> void:
 	if times <= 1.0:
 		return
-	for wave: Array in rows:
+	for wave: Array in waves:
 		var wanted := roundi(float(wave.size()) * (times - 1.0))
-		var added: Array = []
-		for enemy: Dictionary in wave.duplicate():
+		var added: Array[WaveSlot] = []
+		for slot: WaveSlot in wave.duplicate():
 			if added.size() >= wanted:
 				break
-			var role: StringName = enemy["role"]
-			if enemy.get("elite", false):
+			if slot.elite:
 				continue
-			if role == Roles.COPIER and counts.get(Roles.COPIER, 0) >= most(Roles.COPIER, ordinal):
+			if slot.role == Roles.COPIER and counts.get(Roles.COPIER, 0) >= most(Roles.COPIER, ordinal):
 				continue
-			added.append({"role": role, "elite": false})
-			add(role)
+			added.append(WaveSlot.new(slot.role))
+			add(slot.role)
 		wave.append_array(added)

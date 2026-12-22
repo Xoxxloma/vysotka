@@ -120,16 +120,16 @@ func _weight_scale(role: StringName) -> float:
 
 ## «Колокол»: one three in the room's second wave (the only one's with one wave), in place of three of its
 ## ordinary slots - the corps first - from `t4/bell_from`, on its floor, in `t4/bell_room` of such rooms.
-func _before_cap(rows: Array, _path: StringName) -> void:
-	if rows.is_empty() or not met(Roles.BELL) or not floor_open(layout, BELL_FLOOR):
+func _before_cap(waves: Array[Array], _path: StringName) -> void:
+	if waves.is_empty() or not met(Roles.BELL) or not floor_open(layout, BELL_FLOOR):
 		return
 	if rng.randf() >= knob(&"t4/bell_room"):
 		return
-	var wave: Array = rows[mini(1, rows.size() - 1)]
-	var plain := wave.filter(func(enemy: Dictionary) -> bool: return not enemy.get("elite", false))
+	var wave: Array = waves[mini(1, waves.size() - 1)]
+	var plain := wave.filter(func(slot: WaveSlot) -> bool: return not slot.elite)
 	if plain.size() < TRIO:
 		return
-	plain.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["role"] == Roles.CORPS and b["role"] != Roles.CORPS)
+	plain.sort_custom(func(a: WaveSlot, b: WaveSlot) -> bool: return a.role == Roles.CORPS and b.role != Roles.CORPS)
 	for index in TRIO:
-		plain[index]["role"] = Roles.BELL
+		(plain[index] as WaveSlot).role = Roles.BELL
 		add(Roles.BELL)

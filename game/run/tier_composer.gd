@@ -64,11 +64,13 @@ func compose(rows: Array, p_ordinal: int, p_second_half: bool, path: StringName,
 	layout = p_layout
 	_begin(decree)
 	line_max = maxi(roundi(tuned(_line_cap())), 0)
-	_give_out(rows)
-	_before_cap(rows, path)
-	for wave: Array in rows:
+	var waves := WaveSlot.of_rows(rows)
+	_give_out(waves)
+	_before_cap(waves, path)
+	for wave: Array in waves:
 		_cap_mass(wave)
-	_after_cap(rows)
+	_after_cap(waves)
+	WaveSlot.into_rows(waves, rows)
 	return rows
 
 
@@ -118,36 +120,33 @@ func tuned(key: StringName) -> float:
 
 
 ## The room's roles by shares - the elites first, then the mass, the line, the specials.
-func _give_out(rows: Array) -> void:
+func _give_out(waves: Array[Array]) -> void:
 	var by_wave: Array[Array] = []
 	var total := 0
-	for wave: Array in rows:
-		var own: Array[Dictionary] = []
-		for enemy: Dictionary in wave:
-			if enemy.get("elite", false):
-				var slot: StringName = enemy["role"]
-				var wanted: StringName = swaps.get(slot, slot)
-				var role := _elite_role(wanted)
-				enemy["role"] = role
-				add(role)
+	for wave: Array in waves:
+		var own: Array[WaveSlot] = []
+		for slot: WaveSlot in wave:
+			if slot.elite:
+				var wanted: StringName = swaps.get(slot.role, slot.role)
+				slot.role = _elite_role(wanted)
+				add(slot.role)
 			else:
-				enemy["role"] = &""
-				own.append(enemy)
+				slot.role = &""
+				own.append(slot)
 		total += own.size()
 		by_wave.append(own)
 	if total == 0:
 		return
 	_lay_mass(by_wave, maxi(roundi(float(total) * clampf(_mass_share(), 0.0, 1.0)), 1))
-	_lay_line(rows, by_wave, _line_count(total))
-	for index in rows.size():
-		var wave: Array = rows[index]
+	_lay_line(waves, by_wave, _line_count(total))
+	for index in waves.size():
+		var wave: Array = waves[index]
 		wave_line = _line_in(wave)
-		for enemy: Dictionary in by_wave[index]:
-			if enemy["role"] == &"":
-				var role := _special(_of(wave, mass).size())
-				enemy["role"] = role
-				add(role)
-				if role == line:
+		for slot: WaveSlot in by_wave[index]:
+			if slot.role == &"":
+				slot.role = _special(_of(wave, mass).size())
+				add(slot.role)
+				if slot.role == line:
 					wave_line += 1
 
 
@@ -158,18 +157,18 @@ func _lay_mass(by_wave: Array[Array], count: int) -> void:
 		var best_room := 0
 		for index in by_wave.size():
 			var open := _unset(by_wave[index]).size()
-			var massed := (by_wave[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == mass).size()
+			var massed := by_wave[index].filter(func(slot: WaveSlot) -> bool: return slot.role == mass).size()
 			if open > best_room and massed < mass_max():
 				best = index
 				best_room = open
 		if best < 0:
 			return
-		_unset(by_wave[best])[0]["role"] = mass
+		(_unset(by_wave[best])[0] as WaveSlot).role = mass
 		add(mass)
 
 
 ## `count` of the line one a wave in turn, no more than line_max a wave.
-func _lay_line(rows: Array, by_wave: Array[Array], count: int) -> void:
+func _lay_line(waves: Array[Array], by_wave: Array[Array], count: int) -> void:
 	var placed := 0
 	var progress := true
 	while placed < count and progress:
@@ -178,10 +177,9 @@ func _lay_line(rows: Array, by_wave: Array[Array], count: int) -> void:
 			if placed >= count:
 				return
 			var open := _unset(by_wave[index])
-			var wave: Array = rows[index]
-			if open.is_empty() or _line_in(wave) >= line_max:
+			if open.is_empty() or _line_in(waves[index]) >= line_max:
 				continue
-			open[0]["role"] = line
+			(open[0] as WaveSlot).role = line
 			add(line)
 			placed += 1
 			progress = true
@@ -190,7 +188,7 @@ func _lay_line(rows: Array, by_wave: Array[Array], count: int) -> void:
 ## The line role in `wave` (its elites too where line_elites).
 func _line_in(wave: Array) -> int:
 	if line_elites:
-		return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == line).size()
+		return wave.filter(func(slot: WaveSlot) -> bool: return slot.role == line).size()
 	return _of(wave, line).size()
 
 
@@ -218,7 +216,8 @@ func _special(massed: int) -> StringName:
 func _cap_mass(wave: Array) -> void:
 	var massed := _of(wave, mass)
 	while massed.size() > mass_max():
-		wave.erase(massed.pop_back())
+		var last: WaveSlot = massed.pop_back()
+		_erase(wave, last)
 
 
 ## A special by weight among those that fit (an elite's: Roles.may_be_elite); while the room has fewer than
@@ -276,12 +275,12 @@ func _line_count(total: int) -> int:
 
 
 ## The tier's passes after the roles are given out, before the mass's cap (`path`: the room's).
-func _before_cap(_rows: Array, _path: StringName) -> void:
+func _before_cap(_waves: Array[Array], _path: StringName) -> void:
 	pass
 
 
 ## The tier's passes after the mass's cap.
-func _after_cap(_rows: Array) -> void:
+func _after_cap(_waves: Array[Array]) -> void:
 	pass
 
 
@@ -307,14 +306,24 @@ func _weight_scale(_role: StringName) -> float:
 
 # --- slots -----------------------------------------------------------------------------------------
 
+## Takes out of `wave` the first slot that reads as `slot` (WaveSlot.as_row): a wave's rows were taken out by
+## their contents, and two alike rows are one to the waves - which of them goes keeps their order.
+static func _erase(wave: Array, slot: WaveSlot) -> void:
+	var row := slot.as_row()
+	for index in wave.size():
+		if (wave[index] as WaveSlot).as_row() == row:
+			wave.remove_at(index)
+			return
+
+
 ## The slots of `slots` with no role yet.
 static func _unset(slots: Array) -> Array:
-	return slots.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == &"")
+	return slots.filter(func(slot: WaveSlot) -> bool: return slot.role == &"")
 
 
 ## The ordinary slots of `wave` of `role`.
 static func _of(wave: Array, role: StringName) -> Array:
-	return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == role and not enemy.get("elite", false))
+	return wave.filter(func(slot: WaveSlot) -> bool: return slot.role == role and not slot.elite)
 
 
 ## True when `layout` has open floor of `least` (both sides), no corridor; no layout - yes.
