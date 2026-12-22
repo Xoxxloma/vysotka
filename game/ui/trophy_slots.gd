@@ -124,7 +124,7 @@ static func into_summary(summary: Dictionary, tree: SceneTree) -> void:
 
 
 ## Slot `index` of a summary's "trophies" as DrumController.trophy_slot says one, at
-## rest: its trophy, or empty, or closed (no boss of that tier yet).
+## rest: its trophy, or empty, or closed (no boss of that tier yet); `ready` always 1 (§8яф.17).
 static func info_of(ids: Array, index: int) -> Dictionary:
 	var id := StringName(ids[index]) if index >= 0 and index < ids.size() else &""
 	var boss := ModuleDb.slot_boss(index)

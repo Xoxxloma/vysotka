@@ -1,4 +1,4 @@
-## The Night shift's place (§8яэ.7): a tier 3 open-plan office at night, of tier 3's props, with no door
+## The Night shift's place (§8яяа.7): a tier 3 open-plan office at night, of tier 3's props, with no door
 ## (the way out is the win or the third death, run/director/easter.gd) and no house lamp (night_look.gd lays NEON).
 ## Enemy places are SPAWN_CLEAR m from the way in, so none sees the hero come. No class_name: preload it.
 extends RefCounted

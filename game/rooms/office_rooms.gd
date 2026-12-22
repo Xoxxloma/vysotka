@@ -183,7 +183,8 @@ static func _archive() -> RoomLayout:
 
 ## 1.2: the wall of windows across the hall at z 0 (two windows a side, 2.2 m between them in the middle,
 ## 4.9 m ways at the side walls: the wide come round); the staff's triples north of it (a narrow way to it),
-## the visitors' benches south (a full way to it), a glass partition flush with each side wall by the near one.
+## the visitors' benches south (a full way to it), a glass partition flush with each side wall by the near one;
+## no nomenklatura here (§8ях.3).
 static func _reception() -> RoomLayout:
 	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-2.0, -5.5), Vector2(2.5, -6.0), Vector2(-10.5, -2.0),

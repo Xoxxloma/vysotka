@@ -1,6 +1,6 @@
 ## A drum chamber drawn the way the HUD dial draws it (DrumWidget.dial_look, §8як.8) on the screens that show
-## the drum large: chamber choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS.
-## No class_name: preload("res://ui/dial_chamber.gd").
+## the drum large: chamber choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS;
+## an overclocked one wears the static edge (§8яу.6). No class_name: preload("res://ui/dial_chamber.gd").
 extends RefCounted
 
 const OVERCLOCK := preload("res://ui/overclock_look.gd")

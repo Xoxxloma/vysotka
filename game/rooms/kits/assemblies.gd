@@ -1,6 +1,6 @@
 ## The catalog of assemblies (§8д.1-6): kits (game/rooms/kits/<name>.tscn) the generator sets whole into the
 ## places of a room by its themes (§8д.5). Each one's record is on its scene (Kit); props still to come are
-## grey boxes of their size (KitItem). dress() picks and places them.
+## grey boxes of their size (§8д.9, KitItem). dress() picks and places them.
 class_name Assemblies
 extends RefCounted
 

@@ -1,5 +1,5 @@
-## The choice of cards (§8б.21): an upgrade after every second fighting room, an augmentation from an elite;
-## each card its poster or kind's frame (CardFrame), name, effect line, level row and overclock marks
+## The choice of cards (§8б.21): an upgrade after every second fighting room (§8б.13), an augmentation from an
+## elite (§8б.7); each card its poster or kind's frame (CardFrame), name, effect line, level row and overclock marks
 ## (§8яу.6). Keys 1-N, X extra; Esc declines only when allowed (§10.7). Owner hears chosen/extra_chosen/left.
 class_name CardChoiceScreen
 extends Control

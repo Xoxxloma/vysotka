@@ -1,5 +1,5 @@
 ## The shelter, the basement (§8з, §8к): where Ryzhy comes to and the three work; no fight, no enemies, one
-## way out (the blast door, shut till E, §8к.5). Every corner somebody's dense place (§8к.9: things flush or a
+## way out (the blast door, shut till E, §8к.5). Every corner somebody's dense place (§8к.9, §8д.1: things flush or a
 ## 1.6 m way), the middle not empty (§8к.3), cables tying them; cold dusk, the three's own warm lamps, no red.
 class_name Basement
 extends RefCounted
