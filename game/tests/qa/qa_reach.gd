@@ -1,6 +1,6 @@
-## QA's helper (task 50, test_qa_colors): §8яу.32 - «Гиперболоид» (rail) and «Гарпун» (harpoon) are amber by the
-## rule, their effects' holders (drum/rail_look.gd, harpoon_look.gd, reach_fx.gd's warm-up) not the monochrome of
-## §8яд.5в's chambers. No class_name: preload("res://tests/qa/qa_reach.gd").
+## Helper for test_qa_colors: §8яу.32 - «Гиперболоид» (rail) and «Гарпун» (harpoon) are amber by the rule, their
+## effects' holders (drum/rail_look.gd, harpoon_look.gd, reach_fx.gd's warm-up) not the monochrome of §8яд.5в's
+## chambers. No class_name: preload("res://tests/qa/qa_reach.gd").
 extends RefCounted
 
 const REACH_AMBER: Array[String] = ["FxRail", "FxRailPierce", "FxHarpoon", "ReachFxWarmup"]

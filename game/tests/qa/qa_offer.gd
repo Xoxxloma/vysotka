@@ -1,6 +1,5 @@
-## QA's helper (task 50): Augments.draw_offer called by its parameters' names, whatever their order - its
-## old second parameter (the cursed chamber's unseal count, a shim of e3eb534b) gone or not. No class_name:
-## preload("res://tests/qa/qa_offer.gd").
+## Helper: Augments.draw_offer called by its parameters' names, whatever their order and whether its old unseal
+## count parameter is there. No class_name: preload("res://tests/qa/qa_offer.gd").
 extends RefCounted
 
 

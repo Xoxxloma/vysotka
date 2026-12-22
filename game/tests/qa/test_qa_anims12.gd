@@ -1,17 +1,6 @@
-## Acceptance, rules 8g.22 (task 12, 987bd8a, 9688e25; the author's clips a5f1d67,
-## 01fb992): the hero's and the boss's clips.
-## The Triple-Faced: each persona her own walk (the cook heavy, the cleaner in short
-## quick steps, the warden shuffling - and she stands as an old woman); the walk changes
-## at the change's «reboot» (8g.17, 1.4 of 1.75 s), with the tool; the clip follows her
-## pace (the boss's knobs).
-## The hero: a springy boxing stance standing still; a light blow on him a layer on his
-## body (his legs run on), a heavy one (a brute, the boss, a blast) his whole body;
-## his death on a knee, from a heavy blow flung back.
-##
-## The code (game-developer): BossLook.walk_animation, idle_animation, set_persona();
-## HeroLook idle_animation ("mixamo/idle"), current_action() ("mixamo/hurt_small",
-## "mixamo/hurt_large", "mixamo/death_knee", "mixamo/death_flyback"), legs().weight,
-## is_dead_look(). Until the code holds the markers, PENDING.
+## Acceptance, rules 8g.22: the hero's and the boss's clips. The Triple-Faced walks her own walk per persona, changed
+## at the «reboot» (8g.17); the hero stands in a springy boxing stance, takes a light blow as a layer and a heavy one
+## with his whole body, dies on a knee or flung back. PENDING until BossLook / HeroLook hold the markers.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)

@@ -1,23 +1,6 @@
-## Acceptance, rules 8b.7-10, 17, 21-22, 24 (task 8, D-044; 33613db, e054673 R-43):
-## the augmentations of a tier.
-## 7: the first two elites of a tier drop a container glowing turquoise; E in a fight
-## - «Аугментация — после боя»; E in a cleared room - the game paused, three cards;
-## counted are the containers opened, «В ЛОМ» too; one left in its room is gone and
-## spent nothing. 8: three different, none the drum holds, the actives of the pool
-## and the eight passives, one active and one passive at least; «Срыв Неверова» («Эффект
-## Неверова») as §8яу.19 (task 50) has it - only with an overclocked chamber in the drum,
-## «Синтез» or a choice that can give one. 9: the chamber on the circle - an empty one
-## while there is one, else any of the six (§8яу.1: no cursed one), the replaced to scrap +5; «В ЛОМ» +5. 10: the third elite on - no augmentation, an
-## upgrade more after its room. 17: «Перед подъёмом» - an active of the pool but the
-## wave, put in as in 9. 21: a card - its name in «», the catalog's line, «активная»
-## or «пассивная — занимает камору, осечка»; Space nothing. 22: the pause lists the
-## augmentations. 24: each choice in the record; the chambers active and passive;
-## the misfires of a passive (Q's too, §8яу.12), R off a passive (4A).
-##
-## The code (game-developer2's part E, c683c2d): RunDirector get_augment_pickups(),
-## offered_augments(), augment_chambers(), run.augments_taken; AugmentPickup; the
-## overlay's cards (CardChoiceScreen) and chambers (ChamberChoiceScreen);
-## Augments.draw_offer (by qa_offer.gd: its parameters by name); RunLog.
+## Acceptance, rules 8b.7-10, 17, 21-22, 24 (D-044): a tier's augmentations - the first two elites' containers, the
+## three cards (none held, an active and a passive, «Срыв Неверова» only with an overclocked chamber, §8яу.19), the
+## circle, «В ЛОМ» and scrap, «Перед подъёмом», the cards' lines, the pause and the record.
 extends "res://tests/qa/qa_base.gd"
 
 const OFFER := preload("res://tests/qa/qa_offer.gd")
@@ -26,10 +9,9 @@ const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## With rules 8yao (task 34, from tier 1): «Манекен» (decoy) and «Четвёртое измерение» (slowtime) actives, «Колючка»
-## (thorns) a passive.
-## §8яу.19, 32 (task 50, slice 2's code): «Гиперболоид» (rail), «Гарпун» (harpoon), «Белый шум» (white_noise) actives,
-## «Инжектор» (vent), «Обратная связь» (whisper) passives - in the pool by then (their own acceptance is slice 2's).
+## Rules 8yao: «Манекен» (decoy) and «Четвёртое измерение» (slowtime) actives, «Колючка» (thorns) a passive.
+## §8яу.19, 32: «Гиперболоид» (rail), «Гарпун» (harpoon), «Белый шум» (white_noise) actives, «Инжектор» (vent),
+## «Обратная связь» (whisper) passives (their own acceptance elsewhere).
 const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
 const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year", &"thorns",
@@ -121,7 +103,7 @@ func _shown_labels() -> Array[String]:
 	return out
 
 
-## §8б.19 (task 47.4, 79a70d09): a door's line shows only with the hero at its door, so the
+## §8б.19: a door's line shows only with the hero at its door, so the
 ## world's labels back means: the hero at the nearest open door, its line comes up (a second
 ## at most); false with no open door or no line - the door named in the failure.
 func _a_door_s_line_back() -> bool:
@@ -141,7 +123,7 @@ func _a_door_s_line_back() -> bool:
 	return near.is_hint_shown() and not _shown_labels().is_empty()
 
 
-## Rules 8b.21 (the lead): a screen of choice up - no label of the world, no caption
+## Rules 8b.21: a screen of choice up - no label of the world, no caption
 ## of the HUD standing under it.
 func _world_quiet() -> bool:
 	var caption: Control = overlay.hud.shot_caption
@@ -228,7 +210,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		if catalog.has(title):
 			check(plain(line).begins_with(plain(String(catalog[title]))), "§8b.21 (d7e8a95), §8яь.8 «%s»: the catalog's line, then its level's numbers: «%s»" % [title, line])
 		elif catalog.has(title):
-			# ДЕФЕКТ Q-22 (till game-developer2's fix, the marker AUGMENT_LINES): an active
+			# ДЕФЕКТ Q-22 (until the code holds the marker AUGMENT_LINES): an active
 			# augmentation's card shows the module's description of rules 4/3a
 			# (ModuleDef.text), not the catalog's line (rules 8b, the preamble; 8b.21).
 			check(plain(line) != plain(String(catalog[title])), "ДЕФЕКТ Q-22 «%s»: the card's line is still the module's description: «%s» (the catalog: «%s»)" % [title, line, catalog[title]])
@@ -403,7 +385,7 @@ func test_a_choice_of_augmentations() -> bool:
 		[[&"lunge", &"kinetic"], [&"lunge"], 0.0, true],
 		[[&"lunge", &"heartburst"], [], 0.0, true],
 		[[&"lunge", &"stun", &"chain", &"arson", &"casing"], [], 0.2, true],
-		# Task 64.5 (§8яу.4а): a passive one is never overclocked - the overclocked one here a firing one.
+		# §8яу.4а: a passive one is never overclocked - the overclocked one here a firing one.
 		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], [&"stun"], 0.0, true],
 		[[&"lunge", &"kinetic"], [&"kinetic"], 0.0, false],
 	]
@@ -556,7 +538,7 @@ func _room_with_hole(kind: String) -> Rect2:
 	return Rect2()
 
 
-## 8b.7 (7ea37d3, 99ff712): an elite knocked into a drop or a chute hatch - its
+## 8b.7: an elite knocked into a drop or a chute hatch - its
 ## container at the nearest open point by the rim, not over the hole, on open floor,
 ## the hero with a way to it (the bot pressed into the rim for one over a hole).
 func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
@@ -623,8 +605,8 @@ func test_an_elite_down_a_hole_leaves_its_container_by_the_rim() -> bool:
 	return true
 
 
-## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
-## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+## Rules 8yao: its chambers, checked once the game has them (its module rows or its augments' actives); the older
+## ones always.
 const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
 
 

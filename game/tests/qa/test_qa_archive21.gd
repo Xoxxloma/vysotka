@@ -1,10 +1,6 @@
-## Acceptance, rules 8ch with the critic's 8ch.6 (task 21, idea 9, D-066; game-developer2's d070d89,
-## e946db2, f1dbf97): the teacher's archive - the notes.
-## 1, 6: the notes from reality (21-24) only after breakthrough 2; by psychosis - weight 0 under 40,
-##    x1 from 40, x2 from 70 (story.md «чем выше психоз, тем чаще»).
-## Mutation (the lead): a reality note under psychosis 40.
-## The code by name: Archive.next_note(tier, rng, real_due, psychosis), NOTES_REAL; MetaStore
-## (set_breakthroughs) on a meta file of the test's own.
+## Acceptance, rules 8ch, 8ch.6 (D-066): the teacher's archive - notes from reality (21-24) only after breakthrough 2,
+## by psychosis: weight 0 under 40, x1 from 40, x2 from 70. Archive.next_note(tier, rng, real_due, psychosis),
+## NOTES_REAL; MetaStore (set_breakthroughs) on a meta file of the test's own.
 extends "res://tests/qa/qa_base.gd"
 
 const REAL: Array[int] = [21, 22, 23, 24]

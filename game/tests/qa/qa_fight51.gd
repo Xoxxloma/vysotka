@@ -1,8 +1,6 @@
-## Shared stage of the acceptance of tasks 50-51 (not a test file: the suites extend it by path): the
-## real game (main.tscn) on the drum's loop as the author plays it (preset 7, the rewards of §8б), a
-## room's fight held by enemies that stand and do no harm, the hero on open floor. The helpers are
-## those of test_qa_aim25 / test_qa_loop10 (the open spot, the open way, a standing enemy, the hammer
-## put on a chamber, the mouse and the pad's events).
+## Shared stage of the drum-loop acceptance (not a test itself; suites extend it by path): the real game (main.tscn)
+## on the drum's loop (preset 7, the rewards of §8б), a room's fight held by enemies that stand and do no harm, the
+## hero on open floor; helpers for the open spot and way, a standing enemy, the hammer on a chamber, mouse and pad.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {

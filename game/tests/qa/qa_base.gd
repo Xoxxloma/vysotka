@@ -1,20 +1,6 @@
-## Shared helpers of the acceptance suites (game/tests/qa/test_qa_*.gd).
-##
-## The suites check the assembled game (res://main.tscn: the real player, enemies,
-## drum, run director) against the rules, docs/features/drum-brawl/design.md.
-## Every number a suite expects comes from that document (RULES below is its
-## Numbers table, written out by hand), never from a constant of the game code.
-##
-## Not a test file itself (the runner takes test_*.gd only); suites extend it by path.
-##
-## Rules of the house for every suite:
-##  - start the scene with start_main(seed, knobs) and end with `await finish()`;
-##  - knobs are set with knob() (a Tuning modifier of the suite's own), so
-##    finish() takes every one of them off; base values are edited only through
-##    edit_base(), which finish() puts back;
-##  - input goes through Input.action_press(): tap(), hold(), release();
-##  - finish() releases every action, unpauses the tree, restores time and
-##    checks that the scene left no modifier behind.
+## Shared helpers of the acceptance suites (tests/qa/test_qa_*.gd; not a test itself): the assembled game (main.tscn)
+## checked against docs/features/drum-brawl/design.md, its numbers (RULES) from that document, never the game code.
+## A suite starts with start_main(seed, knobs), sets knobs with knob(), input with tap()/hold(), ends with finish().
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -30,17 +16,14 @@ const TICK := 1.0 / 60.0
 const OPEN_ROOM := &"open"
 ## The values start_main() lays under the test's own knobs (_legacy): their source.
 const LEGACY_PREFIX := "qa_legacy/"
-## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m): for the
-## scenes that measure its walk and its circle. The piston has its own suite.
-## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
-## walking in from afar would make; the charge has its suite too.
+## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m) nor charges across the room (rules 7, D-040:
+## from beyond 7 m): for the scenes that measure its walk and its circle; the piston and the charge have their suites.
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
-## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
+## Rules 8zh.4: the brute's size as the older acceptance measures him.
 const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
-## Rules 8н.8-9 (task 19, D-056): a new game's first run opens in an empty basement and
-## the hall (story/intro 1) - the acceptance starts with the three there (0); a test of
-## the story names it. Rules 8о.4-5 (task 20, dcf0230): the Trio's entry before her fight
-## (boss/intro 1) - the acceptance starts her fight at once (0).
+## Rules 8н.8-9 (D-056): a new game's first run opens in an empty basement and the hall (story/intro 1) - the
+## acceptance starts with the three there (0); a test of the story names it. Rules 8о.4-5: the Trio's entry before
+## her fight (boss/intro 1) - the acceptance starts her fight at once (0).
 const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"boss/intro": 0.0}
 ## Rules 8л.4: meta/perks 1 by default - the permanent purchases, no one-run buys, the pool of
 ## four. The acceptance of the one-run buys (it names their knobs) runs on 0, all as before 8л;
@@ -59,24 +42,24 @@ const MOVES: Dictionary[StringName, Vector3] = {
 const RULES: Dictionary[StringName, float] = {
 	&"drum/cooldown": 6.0,
 	&"drum/misfire_per_strong": 0.1,
-	## 3 and 8 before 8ya-a.1 (task 22): 0 with the floor (test_qa_numbers reads RULES_22).
+	## 3 and 8 before 8ya-a.1: 0 with the floor (test_qa_numbers reads RULES_22).
 	&"psychosis/base_normal": 3.0,
 	&"psychosis/base_handmade": 8.0,
-	## §8яу.1 (task 50): no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
+	## §8яу.1: no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
 	&"loot/module_chance": 0.0,
 	&"drum/enabled": 1.0,
-	&"player/max_hp": 120.0,  # 100 before task 32 T1 (the author's balance, §8в.15)
+	&"player/max_hp": 120.0,  # §8в.15
 	&"player/speed": 7.0,
-	## Rules 1.2 as 8g.13 (task 12, 78ea5df) changed it: 3.5 m in 0.2 s (was 22 and 0.16).
+	## Rules 1.2 as 8g.13 changed it: 3.5 m in 0.2 s.
 	&"player/dash_speed": 17.5,
 	&"player/dash_duration": 0.2,
 	&"player/dash_cooldown": 0.6,
 	&"player/hurt_invuln": 0.0,
 	&"player/casing_invuln": 0.6,
 	&"room/heal": 0.0,
-	&"rest/heal": 0.0,  # Task 79.8 (was 30).
+	&"rest/heal": 0.0,
 	&"fists/damage": 10.0,
 	&"fists/finisher_damage": 15.0,
 	&"fists/range": 2.2,
@@ -89,8 +72,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"shaft/min_speed": 6.0,
 	&"enemy/knockback_friction": 30.0,
 	&"psychosis/start_accumulated": 0.0,
-	## §8яу.1: no blindness after the cursed shot (glitch/blind_sec gone).
-	## §8яу.1 (task 50): the glitches' shock and rage gone with them (glitch/shock_*, glitch/enrage_*).
+	## §8яу.1: no blindness after the cursed shot, nor the glitches' shock and rage (glitch/blind_sec,
+	## glitch/shock_*, glitch/enrage_* gone).
 	&"creep/hp": 30.0,
 	&"creep/speed": 6.6,
 	&"creep/damage": 8.0,
@@ -103,11 +86,11 @@ const RULES: Dictionary[StringName, float] = {
 	&"creep/recovery": 0.4,
 	&"creep/stagger": 0.3,
 	&"brute/hp": 120.0,
-	## Rules 7 D-041: 0.9 of the creep's walk (was 5).
+	## Rules 7 D-041: 0.9 of the creep's walk.
 	&"brute/speed": 6.0,
 	&"brute/damage": 25.0,
 	&"brute/attack_range": 3.0,
-	## Rules §7, the numbers table: 0.65 since task 68.6 (the author 16.12: «удар вокруг … чуть-чуть ускорить»; was 0.8).
+	## Rules §7, the numbers table.
 	&"brute/telegraph": 0.65,
 	&"brute/slam_radius": 3.2,
 	&"brute/recovery": 0.8,
@@ -118,7 +101,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"support/keep_min": 6.0,
 	&"support/keep_max": 9.0,
 	&"elite/hp_scale": 2.0,
-	## Rules 7 as task 6 changed it (D-043): x1.2 (was 1.15).
+	## Rules 7 (D-043): x1.2.
 	&"elite/size_scale": 1.2,
 	&"wave/timeout": 45.0,
 	&"wave/spawn_telegraph": 0.7,
@@ -135,12 +118,12 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/arson_tick_sec": 0.25,
 	&"mod/stim_heal": 30.0,
 	&"mod/casing_hits": 2.0,
-	## §8яу.3 (task 50): «Синтез» overclocked always - its +10 is psychosis/overclock_shot's (mod/heartburst_psychosis gone).
+	## §8яу.3: «Синтез» overclocked always - its +10 is psychosis/overclock_shot's.
 	&"mod/rage_sec": 5.0,
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
 	&"mod/rewind_sec": 3.0,
-	## Rules 8g.15 (task 12): 60 ms and 100 ms (was 0.04 and 0.09).
+	## Rules 8g.15: 60 ms and 100 ms.
 	&"feel/punch_stop": 0.06,
 	&"feel/finisher_stop": 0.10,
 	&"feel/kill_stop": 0.09,
@@ -156,7 +139,7 @@ const RULES: Dictionary[StringName, float] = {
 ## Section 4: which modules are strong and which handmade.
 const STRONG: Array[StringName] = [&"uppercut", &"heartburst", &"rage", &"rewind"]
 const HANDMADE: Array[StringName] = [&"ram", &"arson", &"heartburst"]
-## Rules 8b.23 (task 8) and the catalog: no working names - the seven modules of the
+## Rules 8b.23 and the catalog: no working names - the seven modules of the
 ## pool by the catalog; the ram, the uppercut, the stim, the rage and the rewind keep
 ## theirs.
 const TITLES_CATALOG: Dictionary[StringName, String] = {
@@ -169,10 +152,8 @@ const TITLES_CATALOG: Dictionary[StringName, String] = {
 var TITLES: Dictionary[StringName, String] = TITLES_CATALOG
 
 
-## A test's own meta file (MetaStore.path) - one per process. user:// is one folder
-## for every copy of the project (it is named by the project), and the gates of three
-## sessions run the same suites at once: a fixed name let one run's file be rewritten
-## by another's, and a purchase failed (task 12, test_qa_augments).
+## A test's own meta file (MetaStore.path), one per process: user:// is one folder for every copy of the project,
+## and parallel gates run the same suites at once - a fixed name let one run's file be rewritten by another's.
 static func qa_meta_path(name: String) -> String:
 	return "user://qa_meta_%s_%d.cfg" % [name, OS.get_process_id()]
 
@@ -193,7 +174,7 @@ var director: RunDirector
 var waves: WaveDirector
 var drum: DrumController
 var effects: ModuleEffects
-## The drum's glitches (§6): none since §8яу.1 (task 50) - a Node, so this base compiles without the class.
+## The drum's glitches (§6): none since §8яу.1 - a Node, so this base compiles without the class.
 var glitches: Node
 var arena: Arena
 var overlay: RunOverlay
@@ -233,7 +214,7 @@ var restarts: Array[int] = []
 ## (`run/rewards` 0) nor the brute of before 8zh.4; only the screens of LEGACY_19 and before
 ## the climb are skipped. finish() turns it off.
 var code_defaults := false
-## Rules 8л.4 (task 17): start_main() runs the test on meta/perks 0 - all as before 8л.
+## Rules 8л.4: start_main() runs the test on meta/perks 0 - all as before 8л.
 var legacy_perks := false
 
 
@@ -248,11 +229,11 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		_snapshot_taken = true
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
-	# Rules 8a.14a (918a409): a tier's run opens with the screen «Перед подъёмом» and
+	# Rules 8a.14a: a tier's run opens with the screen «Перед подъёмом» and
 	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
 	if not knobs.has(&"meta/shop"):
 		_legacy(&"meta/shop", 0.0)
-	# Rules 8л.4 (task 17): the one-run buys only on meta/perks 0.
+	# Rules 8л.4: the one-run buys only on meta/perks 0.
 	if not knobs.has(&"meta/perks"):
 		var old := legacy_perks
 		for key: StringName in ONE_RUN_BUYS:
@@ -264,18 +245,18 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	# of 8z name run/basement. Whatever code_defaults says.
 	if not knobs.has(&"run/basement"):
 		_legacy(&"run/basement", 0.0)
-	# Rules 8н.8-9 (task 19): in a clean user:// every test is a new game's first start -
+	# Rules 8н.8-9: in a clean user:// every test is a new game's first start -
 	# the empty basement, the hall. The acceptance keeps the three there from the first
 	# start; the tests of 8н name the knobs. Whatever code_defaults says, as the basement.
 	for key: StringName in LEGACY_19:
 		if not knobs.has(key):
 			_legacy(key, LEGACY_19[key])
-	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
+	# Rules 8b: `run/rewards` 1 by default - the rewards, the augments and the
 	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
 	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.
 	if not knobs.has(&"run/rewards") and not code_defaults:
 		_legacy(&"run/rewards", 0.0)
-	# Rules 8zh.4 (task 14, D-050): the brute x1.2 by default and the elite brute x1.15
+	# Rules 8zh.4 (D-050): the brute x1.2 by default and the elite brute x1.15
 	# more, his body, paths and zones with his model. The acceptance written before
 	# measures him at 1 (3.2 / 1.6 / 0.65) and his elite's model at x1.2 (D-043; his
 	# body grows with it now - no knob keeps the old elite's body at 1); the tests of
@@ -335,9 +316,8 @@ static func _code_default(key: StringName) -> float:
 	return 0.0
 
 
-## Rules 8n.15b, 8e.3: the hints follow the last input's device (Settings.last_device). A test
-## that sends a gamepad's events leaves it «gamepad» for every test after it (game-developer's
-## find: test_resident_events -> test_ui_overlay); each scene starts and ends on the keyboard.
+## Rules 8n.15b, 8e.3: the hints follow the last input's device (Settings.last_device). A test that sends a
+## gamepad's events would leave it «gamepad» for every test after it; each scene starts and ends on the keyboard.
 func keyboard_device() -> void:
 	var settings := tree.root.get_node_or_null(^"Settings")
 	if settings != null and &"last_device" in settings:
@@ -417,11 +397,9 @@ func release_all() -> void:
 
 
 ## One press of `action`: seen by the game on the second tick, then let go.
-## Rules 8н.14 (task 19): the dialogue's window - game-developer2's BasementTalk (the group
-## &"basement_talk"). After the E that opened a talk: E through its lines (E on one still
-## typing shows it whole) to the choice line «E — …»; true there, false when no talk or
-## not reached. With no dialogue's window in the code (§8и.3's panel shows the choice at
-## once), at once.
+## Rules 8н.14: the dialogue's window - BasementTalk (the group &"basement_talk"). After the E that opened a talk:
+## E through its lines (E on one still typing shows it whole) to the choice line «E — …»; true there, false when no
+## talk or not reached. With no dialogue's window in the code (§8и.3's panel shows the choice at once), at once.
 const TALK_19 := "func at_choice("
 
 
@@ -482,9 +460,7 @@ func game_seconds(seconds: float) -> void:
 
 ## What a frame of a wait counts, from the clock's reading `was` before it: the clock's step - or, while the
 ## game is paused (a screen up: an event's choice, a cutscene, the comic, the ending; its clock stands), a
-## frame's TICK, the screen's own time. Before 6a2902a such a wait ran to its guard (100000 frames: passed
-## through the pause silently); 6a2902a failed it at its first frame (game-developer's chunk 1: ending21,
-## event_swaps30, intro27).
+## frame's TICK, the screen's own time - so a wait neither runs past a pause nor fails at its first frame.
 func wait_step(was: float) -> float:
 	var step := clock.now - was
 	return step if step > 0.0 else (TICK if tree.paused else 0.0)
@@ -737,8 +713,7 @@ static func flat_distance(a: Vector3, b: Vector3) -> float:
 ## the knob's default where its code lives, not a mention (the F1 panel names
 ## knobs before their code comes). A test of rules whose code has not come yet
 ## asks awaits() first and, when no script holds its knob, says PENDING and ends
-## green (QA convention for the autonomous run
-## of 1.12.2026: the acceptance is written before the code). Not static: a
+## green (the acceptance may be written before the code). Not static: a
 ## script with a static variable is kept till the exit with all it preloads, and
 ## the gate's compile step reports the leak.
 var _game_sources: Dictionary[String, String] = {}
@@ -755,16 +730,13 @@ func code_mentions(key: String) -> bool:
 
 
 ## A knob's value as the game has it, NAN while the game has not read the key - never registering it:
-## Tuning.f(key, fallback) on a key nobody read makes the fallback its default for the whole run
-## (game-developer2, task 31: a test's Tuning.f(&"t2boss/speed", -1.0) before the Brigade read it ran the
-## Brigade at 0.05).
+## Tuning.f(key, fallback) on a key nobody read makes the fallback its default for the whole run.
 static func game_knob(key: StringName) -> float:
 	return Tuning.f(key, 0.0) if Tuning.has_key(key) else NAN
 
 
-## Rules 8н.13 (task 19): a constant of the game's interface as the screen shows it - a key
-## of the table of strings through game-developer2's Strings.of(), the text as it is
-## while the code has no Strings (res://text/strings.gd).
+## Rules 8н.13: a constant of the game's interface as the screen shows it - a key of the table of strings through
+## Strings.of(), the text as it is while the code has no Strings (res://text/strings.gd).
 const STRINGS_SCRIPT := "res://text/strings.gd"
 
 
@@ -788,9 +760,8 @@ func code_holds(text: String) -> bool:
 				if file.ends_with(".gd"):
 					var path := dir.path_join(file)
 					_game_sources[path] = FileAccess.get_file_as_string(path)
-		# Rules 8н.13 (task 19): the player's texts move into the table of strings - the
-		# markers of the interface's words read there too; its «{interact} — …» as the
-		# default keys show it (8н.15б's table).
+		# Rules 8н.13: the player's texts live in the table of strings - the markers of the interface's words read there
+		# too; its «{interact} — …» as the default keys show it (8н.15б's table).
 		if FileAccess.file_exists(STRINGS):
 			var table := FileAccess.get_file_as_string(STRINGS)
 			_game_sources[STRINGS] = table
@@ -991,7 +962,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	# "id": who died, still readable once it is freed (two freed objects compare equal - task 31's queue test).
+	# "id": who died, still readable once it is freed (two freed objects compare equal).
 	deaths.append({"enemy": enemy, "id": enemy.get_instance_id() if is_instance_valid(enemy) else 0, "kind": hit.kind, "tag": hit.tag, "t": _now()})
 
 

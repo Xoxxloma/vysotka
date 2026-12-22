@@ -1,22 +1,6 @@
-## Acceptance, rules 8d.3-5, 8 and 22-27 in the rooms (task 13, D-048; R-55, R-60, R-67,
-## R-68; game-developer2's generator of the assemblies): the assemblies as the game
-## puts them in the places of the rooms - in real walks of the tier (the run's own picks),
-## every room met, plain or mirrored.
-## 3-4 (R-68 23, 27): an assembly of the room's themes (or its "also"), no bigger than its
-##     place, set flush to its place's walls when smaller; «к стене» only in a place by a
-##     wall, «стена в кадре» only by the north wall; only_in kept; none twice in a room.
-## 4 (R-68 23): over the run - the unseen first, then those set once; with none fitting,
-##     the least used, by a variant unseen in the run; the mirrored twin of a room no
-##     assembly in a place where its original had the same.
-## 4 (R-56, R-68 23): the kitchen, the red corner, the gallery 2-4 islands of the medium
-##     and the large; the corridors 1-2 by the walls; the net of ducts one medium place
-##     and small ones; the vents' chamber one large and one medium.
-## 4 (R-55): between an assembly and any other body or the room's edge 2.5 m or flush.
-## 4 (R-67): in every fighting room but the net of ducts an assembly covers the hero from
-##     a shooter whole; the doors and the ways in free.
-## The code (game-developer2): Assemblies.info(); layout.places [{rect, size, wall}],
-## layout.assemblies [{name, variant, place, rect, theme}], PlaceRooms.PASSPORTS
-## ("themes", "also"). Reached by load() and get(). Till his line, PENDING.
+## Acceptance, rules 8d.3-5, 8, 22-27 in the rooms (D-048): the assemblies as the game puts them in the places of
+## the rooms, in real walks of the tier, every room met plain or mirrored - themes, fit, order of choice over a run,
+## islands, 2.5 m-or-flush ways, a cover from a shooter. Reached by load() and get(); PENDING till the code.
 extends "res://tests/qa/qa_base.gd"
 
 const CATALOG := "res://rooms/kits/assemblies.gd"
@@ -58,7 +42,7 @@ static func _nearest(a: Rect2, b: Rect2) -> Array[Vector2]:
 	return [pa, pb]
 
 
-## A gap is a trap only across free floor (R-55): when the floor between the nearest
+## A gap is a trap only across free floor: when the floor between the nearest
 ## points of `a` and `b` lies in another body (a mass cut in rects, its next piece),
 ## nothing walks into it.
 static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
@@ -144,7 +128,7 @@ func _covers(layout: RoomLayout, assemblies: Array) -> bool:
 	return false
 
 
-## 4 (R-67): in every fighting room but the net of ducts (its mass is its cover) a cover
+## 4: in every fighting room but the net of ducts (its mass is its cover) a cover
 ## assembly hides the hero from a shooter whole.
 func test_every_fighting_room_has_its_cover() -> bool:
 	await _walk()
@@ -199,7 +183,7 @@ func test_each_assembly_of_its_rooms_themes_in_its_place() -> bool:
 				check(wall != Vector2.ZERO, "§8d.2 (R-55) %s: %s «к стене» in a place by a wall" % [label, name])
 			if bool(info.get("wall_in_frame", false)):
 				check(wall.distance_to(NORTH) < 0.01, "§8d.25 (R-68) %s: %s «стена в кадре» by the north wall only: %s" % [label, name, wall])
-			# R-68 27: smaller than its place - flush to its walls (the place's side on its wall).
+			# 27: smaller than its place - flush to its walls (the place's side on its wall).
 			if rect.size.x < room_rect.size.x - 0.05 or rect.size.y < room_rect.size.y - 0.05:
 				var touches := absf(rect.position.x - room_rect.position.x) < 0.05 or absf(rect.end.x - room_rect.end.x) < 0.05 or absf(rect.position.y - room_rect.position.y) < 0.05 or absf(rect.end.y - room_rect.end.y) < 0.05
 				check(touches, "§8d.27 (R-68) %s: %s smaller than its place set flush to its walls: %s in %s" % [label, name, rect, room_rect])
@@ -219,7 +203,7 @@ func finish_if_open() -> void:
 
 ## The assemblies whose spot fits place `a.place` of the room as it stands: the
 ## catalogue's candidates() against the room's things but this one (and the junk piles
-## set after the assemblies, R-75), its holes and shaft.
+## set after the assemblies), its holes and shaft.
 func _fitting(row: Dictionary, a: Dictionary) -> Array:
 	var catalog := load(CATALOG) as GDScript
 	var layout: RoomLayout = row["layout"]
@@ -232,8 +216,8 @@ func _fitting(row: Dictionary, a: Dictionary) -> Array:
 	return catalog.call(&"candidates", layout, row["template"], int(a.get("place", -1)), solids)
 
 
-## What of the room's musts `name` meets: "cover" (R-67), "first theme" (R-75), "future"
-## (Assemblies.FUTURE: its things of 2146, the art bible's third layer), "breaking" (R-75).
+## What of the room's musts `name` meets: "cover", "first theme", "future" (Assemblies.FUTURE: its things of 2146,
+## the art bible's third layer), "breaking".
 func _needs_met(name: String, themes: Array) -> Array[String]:
 	var out: Array[String] = []
 	var info := _info(name)
@@ -249,7 +233,7 @@ func _needs_met(name: String, themes: Array) -> Array[String]:
 	return out
 
 
-## 4 (R-68 23): over each run - the unseen first, then those set once; none fitting, the
+## 4 (23): over each run - the unseen first, then those set once; none fitting, the
 ## least used by an unseen variant; the mirrored twin unlike its original place by place.
 func test_the_order_of_choice_over_a_run() -> bool:
 	await _walk()
@@ -302,20 +286,17 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				var key := "%s/%d" % [template, index]
 				var before: Array = stood.get(key, [])
 				var twin_had := before.filter(func(e: Array) -> bool: return bool(e[1]) != bool(row["mirrored"])).map(func(e: Array) -> String: return e[0])
-				# The rivals: those fitting but what stood in this place in the twin (R-74
-				# keeps them out), unless nothing else fits.
+				# The rivals: those fitting but what stood in this place in the twin, unless nothing else fits.
 				var open := could.filter(func(o: String) -> bool: return not before.any(func(e: Array) -> bool: return e[0] == o))
 				var rivals: Array = open if not open.is_empty() else could
 				var least := INF
 				for other in rivals:
 					least = minf(least, float(used.get(other, 0)))
 				var mine := int(used.get(name, 0))
-				# Early only to meet what the room must have (R-67 cover, R-75 its first
-				# theme and two breakables, the art bible's layer of the future - three
-				# layers of time) that no less used one could meet (QA's reading with
-				# game-developer2).
+				# Early only to meet what the room must have (a cover, its first theme and two
+				# breakables, the art bible's layer of the future) that no less used one could meet.
 				var needs := _needs_met(name, themes)
-				# Its needs together (game-developer2's reading, plan 26): early is right when no
+				# Its needs together: early is right when no
 				# less used one meets all of them at once - a cover and a thing of 2146 in one,
 				# with the place of the one that met the other taken, is one choice, not two.
 				var early_ok := not needs.is_empty() and not rivals.any(func(o: String) -> bool:
@@ -328,10 +309,9 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				if mine >= 2 and left > 0:
 					check(not seen_variants.has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, seen_variants])
 				# The mirrored twin (whichever of the two comes second): not the same in the
-				# same place - but (R-74, cf00a98; 2eef010) where only that one fits the
-				# place, or only it meets a requirement of the room (the cover, the first
-				# theme, two breakables, a thing of 2146), the same by a variant the run
-				# has not seen.
+				# same place - but where only that one fits the place, or only it meets a
+				# requirement of the room (the cover, the first theme, two breakables, a thing
+				# of 2146), the same by a variant the run has not seen.
 				if twin_had.has(name):
 					var others := could.filter(func(o: String) -> bool: return o != name and not twin_had.has(o))
 					var must_only: Array = needs.filter(func(need: String) -> bool: return not others.any(func(o: String) -> bool: return _needs_met(o, themes).has(need)))
@@ -352,7 +332,7 @@ func test_the_order_of_choice_over_a_run() -> bool:
 	return true
 
 
-## 5 (R-73): the rest rooms dressed by assemblies of the flats and the common, no dark
+## 5: the rest rooms dressed by assemblies of the flats and the common, no dark
 ## underlay under anything in any room met (§8г.3).
 func test_the_rest_rooms_by_assemblies_and_no_underlay() -> bool:
 	await _walk()
@@ -370,15 +350,15 @@ func test_the_rest_rooms_by_assemblies_and_no_underlay() -> bool:
 	return true
 
 
-## R-75 (4f8edb0): what the islands held.
+## The breakable assemblies the islands hold.
 const BREAKABLE: Array[String] = ["kitchen_dinner", "hall_repair", "junk_crates", "junk_tyres", "flat_bundles"]
 ## The kitchen's free middle: a circle of 3 m about (0, 1.5).
 const KITCHEN_MIDDLE := Vector2(0.0, 1.5)
 const KITCHEN_FREE := 3.0
 
 
-## R-75: two breakables at least in every fighting room (§2а) - the assemblies of the
-## list and, to make up the rest, the template's piles of junk (kit:junk; 28d6699: in
+## Two breakables at least in every fighting room (§2а) - the assemblies of the
+## list and, to make up the rest, the template's piles of junk (kit:junk; in
 ## the vents the climbers' and the guides' junk) - each breaking as a cover or as small
 ## things, each pile by the rule of the ways (2.5 m or flush); the kitchen's middle free
 ## 3 m about (0, 1.5); an assembly of the room's first theme in each; the T corridor's
@@ -401,7 +381,7 @@ func test_what_the_islands_held() -> bool:
 		if fight:
 			var breakable := names.filter(func(n: String) -> bool: return BREAKABLE.has(n))
 			check(breakable.size() + piles.size() >= 2, "§8d.23 (R-75, §2а) %s: two breakables at least - assemblies %s and %d piles of junk" % [label, breakable, piles.size()])
-		# The piles by the rule of the ways (R-55): 2.5 m or flush to any body and the edge.
+		# The piles by the rule of the ways: 2.5 m or flush to any body and the edge.
 		var half := layout.size * 0.5
 		for p: int in piles:
 			var r := layout.obstacles[p]
@@ -440,7 +420,7 @@ func test_what_the_islands_held() -> bool:
 	return true
 
 
-## 4 (R-56, R-68 23): the islands of the open floors and the corridors; the vents' places.
+## 4: the islands of the open floors and the corridors; the vents' places.
 func test_the_rooms_islands_and_the_vents_places() -> bool:
 	await _walk()
 	for row: Dictionary in _met:
@@ -465,7 +445,7 @@ func test_the_rooms_islands_and_the_vents_places() -> bool:
 	return true
 
 
-## 4 (R-55): between each assembly and any other body or the room's edge 2.5 m or flush.
+## 4: between each assembly and any other body or the room's edge 2.5 m or flush.
 func test_the_ways_round_the_assemblies_are_2_5_m_or_flush() -> bool:
 	await _walk()
 	var gaps := 0
