@@ -502,10 +502,6 @@ func begin(run_seed: int) -> void:
 # --- the basement (task 15, rules §8з) ---------------------------------------------
 
 
-func hall_board() -> HallBoard:
-	return ctx.talks.hall_board()
-
-
 ## True while the hall's way on is open.
 func hall_open() -> bool:
 	return state == State.HALL and ctx.arena.get_doors().any(func(door: Door) -> bool: return door.is_open())

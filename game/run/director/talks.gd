@@ -250,16 +250,6 @@ func start_hall() -> void:
 	ctx.fight.update_drum()
 
 
-## Rules §8н.7, 15б: the hall's board (HallBoard); null outside the hall.
-func hall_board() -> HallBoard:
-	if d.state != RunDirector.State.HALL or ctx.arena == null:
-		return null
-	for node in ctx.arena.find_children("HallBoard", "", true, false):
-		if node is HallBoard and not node.is_queued_for_deletion():
-			return node as HallBoard
-	return null
-
-
 func open_hall() -> void:
 	if d.state != RunDirector.State.HALL:
 		return

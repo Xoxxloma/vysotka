@@ -48,6 +48,16 @@ func _reload() -> RunDirector:
 	return _scene.get(&"director")
 
 
+## §8н.7, 15б: the hall's board (HallBoard) in the room; null outside the hall.
+func _hall_board(director: RunDirector) -> HallBoard:
+	if director.state != RunDirector.State.HALL or director.ctx.arena == null:
+		return null
+	for node: Node in director.ctx.arena.find_children("HallBoard", "", true, false):
+		if node is HallBoard and not node.is_queued_for_deletion():
+			return node as HallBoard
+	return null
+
+
 func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	var director := await _main(true)
 	check(director.in_basement(), "control: the run opens in the shelter")
@@ -71,7 +81,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
 	check_eq(director.room_info().get("template"), RoomTemplates.LOBBY, "the hall's template")
-	var board := director.hall_board()
+	var board := _hall_board(director)
 	check(board != null, "§8н.7 the hall's board")
 	if board == null:
 		return true
@@ -114,7 +124,7 @@ func test_the_hall_s_way_on_open_at_once_64() -> bool:
 	while not director.hall_open() and in_hall < 20.0:
 		await physics_frames(1)
 		in_hall += step
-	var board := director.hall_board()
+	var board := _hall_board(director)
 	print("test_story 64.1: the shelter's E -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_e, in_hall, board.goal_seconds() if board != null else -1.0])
 	check(director.hall_open(), "64.1 the hall's way on opens")
 	check(in_hall <= 0.1, "64.1 the hall's way on open as the hall starts: %.2f s after it (the board's line %.2f s)" % [in_hall, board.goal_seconds() if board != null else -1.0])
