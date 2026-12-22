@@ -186,15 +186,15 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Сюжет (`game/story/`)
 
-- `StoryDirector` — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`, `story_ending`; сигналы `scene_started`, `pass_counted`, `choice_due`.
+- `StoryDirector` — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`; сигналы `scene_started`, `pass_counted`, `choice_due`.
 - Сцены прорывов на движке (`Cutscene`; `BreakthroughScenes.BY_BREAKTHROUGH`): 1 `BeforeTheJob`, 2 `JobScene`, 3 `VanScene`, 4 `TimeScene`; пробуждение `WakeScene`, титры `CreditsRoll`. По плану автора 26 их заменяют комиксы (`docs/features/comics/storyboards.md`).
-- Конец забега: при `run/end_screen` 0 (по умолчанию) — `DeathNoise` и `SummaryPlate`; при 1 — `EndScreen`.
+- Конец забега: `DeathNoise` и `SummaryPlate` (старый `EndScreen` удалён, задание 111); арена Ведущего — помехи и арена заново.
 - Вступления боссов: `BossIntro`, `BrigadeIntro`, `RoofIntro`; выбор на крыше — `RoofChoice`, `Headlights`; `ResidentTalk`, `HallBoard`, `EndCard`.
 - **Тексты** — `game/text/strings.csv` (`keys,ru,en`) → `strings.ru.translation`; `Strings.of(key)`, `Strings.hint(key, gamepad)`, узлы зовут `tr()`. Диалоги — `dialogues.json` + `Dialogues`.
 
 ## Интерфейс (`game/ui/`)
 
-- `RunOverlay` (`bind`, `bind_drum`, `start_new_run`, `session_text`) создаёт: `GameHud` (здоровье, броня, полоска босса внизу по центру), `TaskBanner`, `CursedFlash`, `EndScreen`, `TalkPanel` и экраны выбора — `InstallScreen`, `ModuleChoiceScreen`, `BeforeClimbScreen`, `CardChoiceScreen`, `ChamberChoiceScreen`, `ChamberReorderScreen`, `RestChoiceScreen`, `UpgradeSwapScreen`, `PerkShopScreen`, `EventChoiceScreen`.
+- `RunOverlay` (`bind`, `bind_drum`, `start_new_run`, `session_text`) создаёт: `GameHud` (здоровье, броня, полоска босса внизу по центру), `TaskBanner`, `CursedFlash`, `TalkPanel` и экраны выбора — `InstallScreen`, `ModuleChoiceScreen`, `BeforeClimbScreen`, `CardChoiceScreen`, `ChamberChoiceScreen`, `ChamberReorderScreen`, `RestChoiceScreen`, `UpgradeSwapScreen`, `PerkShopScreen`, `EventChoiceScreen`.
 - `main.gd` создаёт `DebugHud` (F1) и `PauseOverlay`; `Boot` — `MainMenu`, `SettingsScreen`, `FlashWarning`.
 - В бою: `DrumWidget`, `PsychosisBar`, `ShotCaption`, `HeroCaption`, `ChamberMark` (значок следующей каморы над героем), `EnemyBars` / `EnemyHealthBar`, `BlindOverlay`, `ScreenWord`. Общее: `UiFocus`, `UiStyle`, `Palette` (цвета-сигналы), `CardFrame`.
 - Интерфейс только слушает `Events` и директоров и зовёт их методы.

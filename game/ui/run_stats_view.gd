@@ -1,7 +1,7 @@
 ## Rules §8яж (A6, the author's plan 26: «игроку — понятно, отчего умер») with the
 ## critic's §8яж.6: the run's results under an end's line, from
 ## RunDirector.summary()["stats"] (RunLog.end_stats - the log's own sum).
-## FULL (EndScreen): «Добил» of a death, the last 10 s' damage, «Кто бил» (all of
+## FULL: «Добил» of a death, the last 10 s' damage, «Кто бил» (all of
 ## it and the WHO_FULL worst, each with its attacks), the time, the rooms, the
 ## kills, the chambers' shots, the misfires, the strong strikes broken, the
 ## psychosis' peak and floor. SHORT (the shelter's plate, §8н.8): «Добил», the
@@ -21,7 +21,7 @@ const WHO_SHORT := 3
 const ATTACKS_FULL := 3
 const ATTACKS_SHORT := 2
 ## The values' column wraps at this width (px): wide - few rows wrap (the plate
-## stays over the house's, the end screen on the screen).
+## stays over the house's).
 const VALUE_WIDTH := 700.0
 const SEP := " · "
 const DASH := " — "
@@ -65,7 +65,7 @@ func _init() -> void:
 
 
 ## Fills it from `summary` (RunDirector.summary()); `basics` false leaves the
-## time, the rooms and the kills out, `killed_by` false «Добил» (EndScreen has
+## time, the rooms and the kills out, `killed_by` false «Добил» (a holder with
 ## them in its own rows). Empty with no "stats".
 func show_stats(summary: Dictionary, p_mode: Mode = Mode.FULL, basics: bool = true, killed_by: bool = true) -> void:
 	mode = p_mode

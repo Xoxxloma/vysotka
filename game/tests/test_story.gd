@@ -28,8 +28,6 @@ func cleanup() -> void:
 func _main(intro: bool, fast_board: bool = true) -> RunDirector:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"story/intro", Tuning.Op.SET, 1.0 if intro else 0.0)
-	# The game's end of a run (the shelter): LEGACY_PINS still holds the old end screen.
-	Tuning.add_modifier(SOURCE, &"run/end_screen", Tuning.Op.SET, 0.0)
 	if fast_board:
 		# The hall's line fast: some 1.5 s.
 		Tuning.add_modifier(SOURCE, HallBoard.SPEED_KEY, Tuning.Op.SET, 60.0)

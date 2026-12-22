@@ -139,7 +139,7 @@ func _initialize() -> void:
 
 ## The knobs of the situation (set before the run, as F1 would).
 func _knobs() -> Dictionary:
-	var knobs := {&"run/end_screen": 1.0, &"story/intro": 0.0}
+	var knobs := {&"story/intro": 0.0}
 	match _situation:
 		"fight":
 			knobs.merge({&"run/basement": 0.0, &"tier/skirmishes": 0.0, &"tier/fights": 1.0, &"tier/hordes": 0.0, &"tier/elites": 0.0})

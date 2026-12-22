@@ -470,7 +470,7 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 ## more than tier 1); the record: the death's tier 2, each tier's time, the rooms' tiers.
 func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	_fresh_meta(2)
-	var knobs := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
+	var knobs := {&"story/intro": 1.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
 	await _start(21107, knobs)
 	var at_her := _match(HUD_ROOM_1, _hud())
 	var tier_1 := int(at_her.get_string(2)) if at_her != null else 0

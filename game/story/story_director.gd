@@ -1,10 +1,10 @@
 ## Rules §8н.7-12 (task 19): the story's run ends. RunDirector makes it (setup).
-## With run/end_screen 0, at the run's end (run_ended): a death - the noise of static
-## (DeathNoise) and back in the shelter with the summary over it (SummaryPlate);
-## a victory the same, the first one (no breakthrough yet) after the scene
-## «Перед делом» (breakthroughs 1; in the slice build its end card and the menu
-## instead of the shelter). The summary crosses the scene's reload in
-## `pending_summary`. With run/end_screen 1 nothing here: the end screen of before.
+## At the run's end (run_ended): a death - the noise of static (DeathNoise) and back
+## in the shelter with the summary over it (SummaryPlate); a victory the same, the
+## first one (no breakthrough yet) after the scene «Перед делом» (breakthroughs 1;
+## in the slice build its end card and the menu instead of the shelter). The summary
+## crosses the scene's reload in `pending_summary`. The Host's arena (F1, §8яе.0):
+## the noise and the arena again, no shelter, no summary.
 ## The author's plan 26, А2: the breakthroughs, the wake and the stay as comics
 ## (ComicPlayer, their ComicBook's file) with story/comics 1; 0, or no file, the
 ## scenes of task 19 (Cutscene) - the old tests.
@@ -24,7 +24,6 @@ const PASS_SCENE := &"scene"
 const PASS_CHOICE := &"choice"
 const PASS_NONE := &"none"
 
-const END_SCREEN_KEY := &"run/end_screen"
 ## Plan 26, А2: 1 the comics; 0 the scenes on the engine of task 19.
 const COMICS_KEY := &"story/comics"
 ## Plan 26, А2: «остаться» as a comic too (if its file is there).
@@ -111,11 +110,8 @@ static func next_pass() -> StringName:
 ## in the signal, before RunDirector's time starts - then won with
 ## finish_roof(&"scene"): the noise, the shelter, the three's after<N>) or the
 ## choice. Before breakthrough 1 nothing: the roof's time wins the run and its
-## end plays «Перед делом» (§8н.12). With run/end_screen 1 nothing (the end
-## screen of before: the soak bot, the tests).
+## end plays «Перед делом» (§8н.12).
 func _on_core_fell(_info: Dictionary) -> void:
-	if not story_ending():
-		return
 	match next_pass():
 		PASS_SCENE:
 			_director.hold_roof()
@@ -351,13 +347,13 @@ func _hide_interface() -> void:
 			(hud as CanvasItem).visible = false
 
 
-static func story_ending() -> bool:
-	return Tuning.f(END_SCREEN_KEY, 0.0) < 0.5
-
-
 func _on_run_ended(summary: Dictionary) -> void:
-	# Rules §8яе.0: the Host's arena (run/start_at_host) - its end screen, no shelter.
-	if not story_ending() or bool(summary.get("host", false)):
+	# Rules §8яе.0: the Host's arena (run/start_at_host) - no shelter, no summary: the
+	# noise and the arena again («ЭФИР ОКОНЧЕН» was the old end screen's; it is gone).
+	if bool(summary.get("host", false)):
+		await noise.play()
+		if is_inside_tree():
+			_director.request_restart(true)
 		return
 	var ending := summary.duplicate()
 	# Task 55: the trophies' slots as the run ended, for the plate (the reload empties the drum).

@@ -8,9 +8,6 @@ extends RefCounted
 
 ## The type of the stairs between the tiers (room 0 of tier 2; RunDirector.room_type).
 const STAIRWAY := &"stairway"
-## Task 49.P3: the stash after the stairs, before the tier's room 1 (StashRoom; its
-## room 0 still; RunDirector's StashPart).
-const STASH := &"stash"
 ## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
 const SOURCE := &"tier:2"
 ## Rules §8яэ.1 (task 71): tier 3's, its t3/* (apply_numbers(3)).

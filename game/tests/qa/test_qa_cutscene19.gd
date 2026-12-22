@@ -27,7 +27,7 @@ const SKIP_WORDS := "удерживай E — пропустить"
 ## story/comics 0 (game-developer2, plan 26 A2): the scenes of task 19 under test here, not
 ## the breakthroughs' comics (ComicPlayer) that take their place at 1.
 const AT_BOSS := {
-	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
+	&"story/intro": 1.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"story/comics": 0.0,
 }
 
@@ -90,7 +90,7 @@ func _win() -> void:
 ## Rules 8ya-g.1: a pass - the run on the roof's stairs, E up, its antennas and core down (as
 ## test_qa_ending21). True when the core fell; the story's scenes listened to.
 const ON_THE_ROOF := {
-	&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0,
+	&"story/intro": 1.0, &"run/basement": 1.0,
 	&"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0, &"roof/intro": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"env/count_max": 0.0, &"story/comics": 0.0,

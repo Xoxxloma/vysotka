@@ -8,7 +8,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const AT_BOSS := {
 	&"run/rewards": 1.0, &"trophy/drop": 1.0,
-	&"run/start_at_boss": 1.0, &"boss/intro": 0.0, &"run/end_screen": 0.0,
+	&"run/start_at_boss": 1.0, &"boss/intro": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }

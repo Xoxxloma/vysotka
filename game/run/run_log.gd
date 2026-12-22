@@ -265,7 +265,7 @@ func advance(delta: float) -> void:
 
 
 ## Whose run is logged. `director` is the RunDirector (its signals room_started,
-## run_ended, restart_requested, install_offered and state_changed are used, and
+## run_ended, restart_requested and state_changed are used, and
 ## `run`, room_info(), summary(), elites_ahead() when they are there). `drum`,
 ## `player`, `waves` (its last_start_reason) and `effects` (is_raging()) may be
 ## null. Call it once, before or after the run begins: a room in progress is
@@ -291,7 +291,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	if _director != null and _director.has_signal(&"run_quit"):
 		_director.connect(&"run_quit", _on_run_quit)
 	_connect_director(&"restart_requested", _on_restart_requested)
-	_connect_director(&"install_offered", _on_install_offered)
 	_connect_director(&"state_changed", _on_director_state_changed)
 	_connect_director(&"doors_opened", _choices._on_doors_opened)
 	_connect_director(&"rewards_offered", _choices._on_rewards_offered)
@@ -1540,13 +1539,6 @@ func _on_module_dropped(pickup: Node3D) -> void:
 	_offers.erase(id)
 	_screen_sec.erase(id)
 	_add_event("module_dropped", {"module": String(id), "number_on_level": _drops_on_level})
-
-
-func _on_install_offered(module_id: StringName) -> void:
-	_close_screen()
-	_offers[module_id] = _offers.get(module_id, 0) + 1
-	_screen_module = module_id
-	_screen_since = _wall_now()
 
 
 ## The director left its install state: the screen is closed.

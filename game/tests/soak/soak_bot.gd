@@ -150,7 +150,6 @@ var _runs_won: int = 0
 var _rooms_total: int = 0
 var _dashes: int = 0
 var _punches: int = 0
-var _restarts: int = 0
 ## Counters of the run in progress.
 var _hits: int = 0
 var _shots: Dictionary[StringName, int] = {}
@@ -239,10 +238,8 @@ func run(
 ) -> bool:
 	_tree = tree
 	_room_limit_sec = room_limit_sec
-	# Rules §8н (task 19): the end screen of before - R restarts from it (the last
-	# run's check); each soak a new game, so its first run comes to in the empty
-	# shelter and goes through the hall (story/intro 1, §8н.7), the rest with the three.
-	Tuning.set_value(&"run/end_screen", 1.0)
+	# Each soak a new game, so its first run comes to in the empty shelter and goes
+	# through the hall (story/intro 1, §8н.7), the rest with the three.
 	MetaStore.new_game()
 	for key in tuned:
 		Tuning.set_value(key, tuned[key])
@@ -278,8 +275,6 @@ func run(
 		if _style != &"":
 			print(SOAK_STYLES.report(scene, run_seed, _style))
 		_release_all()
-		if index == order.size() - 1 and healed and _failures.is_empty():
-			scene = await _restart_from_end_screen(scene, run_seed)
 		Engine.time_scale = 1.0
 		tree.paused = false
 		if is_instance_valid(scene):
@@ -300,15 +295,13 @@ func run(
 		_failures.append("the input was not exercised: %d punches, %d dashes, %d drum shots" % [_punches, _dashes, _shots_total])
 	if _failures.is_empty() and _strikes_total == 0:
 		_failures.append("the strong strike was not exercised (rules §8в.1)")
-	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
-		_failures.append("the restart from the end screen was not exercised")
 	# Rules §8яе.7: the Host's arena (run/start_at_host) has no door - the run ends at his fall.
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0 and Tuning.f(&"run/start_at_host", 0.0) < 0.5:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d upgrades=%d augments=%d strikes=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
-			_shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0),
 			_upgrades_taken, _augments_taken, _strikes_total,
 		])
 		return true
@@ -380,43 +373,6 @@ static func _first_room(director: RunDirector) -> bool:
 	if Tuning.f(&"run/start_at_boss", 0.0) >= 0.5:
 		return director.state == RunDirector.State.FIGHT and director.room_type() == TierPlan.BOSS
 	return director.run.room <= 1 and (director.state == RunDirector.State.FIGHT or director.state == RunDirector.State.CLEARED)
-
-
-## Presses R on the end screen of a finished run. The scene must reload itself and
-## start a run with the same seed. Returns the scene that is current afterwards.
-func _restart_from_end_screen(scene: Node, run_seed: int) -> Node:
-	# Rules §8г.22: a death's screen opens ui/death_screen_delay after it.
-	var screen := scene.find_child("EndScreen", true, false) as EndScreen if is_instance_valid(scene) else null
-	for i in 600:
-		if screen == null or screen.is_open():
-			break
-		await _tree.process_frame
-	for pressed: bool in [true, false]:
-		var event := InputEventAction.new()
-		event.action = &"drum_spin"
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _tree.process_frame
-	for i in 10:
-		if _tree.current_scene != null and _tree.current_scene != scene:
-			break
-		await _tree.process_frame
-	var fresh := _tree.current_scene
-	if fresh == null or fresh == scene:
-		_failures.append("seed %d: R on the end screen did not reload the scene" % run_seed)
-		return scene if is_instance_valid(scene) else null
-	var director: RunDirector = fresh.get(&"director")
-	if director != null and director.state == RunDirector.State.PREPARE:
-		# Rules §8а.14а: the screen before the climb comes first; the gate's bot buys nothing.
-		director.skip_shop()
-	if director == null or director.run == null or director.run.run_seed != run_seed:
-		_failures.append("seed %d: the scene reloaded by R does not run the same seed" % run_seed)
-	elif not _first_room(director):
-		_failures.append("seed %d: the scene reloaded by R is not in the first fight nor the basement" % run_seed)
-	else:
-		_restarts += 1
-		print("seed %d: R on the end screen started the same run again" % run_seed)
-	return fresh
 
 
 func _play(scene: Node, run_seed: int, healed: bool) -> void:
@@ -658,8 +614,7 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	_set_action(&"grab", false)
 	var pickups: Array[Node3D] = []
 	pickups.append_array(director.get_pickups())
-	# 49.P3 the stash's medkit (a tier's rewards elsewhere it leaves), §8б.13 the upgrades, §8б.7 the augments' containers.
-	pickups.append_array(director.get_rewards() if director.room_type() == Tiers.STASH else [])
+	# §8б.13 the upgrades, §8б.7 the augments' containers (a tier's rewards it leaves).
 	pickups.append_array(director.get_upgrade_pickups())
 	pickups.append_array(director.get_augment_pickups())
 	# One that the bot could not get near is left (a container over a pit).

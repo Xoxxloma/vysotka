@@ -1221,7 +1221,7 @@ func _skin_by_median(info: Dictionary, skins: Array, skeleton: Skeleton3D) -> vo
 ##   over 30 degrees.
 func _shelter() -> void:
 	var tuning := root.get_node(^"Tuning")
-	for key: StringName in [&"run/end_screen", &"story/intro", &"run/basement"]:
+	for key: StringName in [&"story/intro", &"run/basement"]:
 		tuning.call(&"set_value", key, 0.0 if key == &"story/intro" else 1.0)
 	var scene: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	root.add_child(scene)

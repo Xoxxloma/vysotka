@@ -286,7 +286,7 @@ func test_the_music_by_its_place() -> bool:
 ## 8 (4214723a): the Trio's fight as the game opens it (`run/start_at_boss`, no entry) -
 ## trio_boss, not the tier's.
 func test_the_trio_s_fight_plays_her_waltz() -> bool:
-	await start_main(47816, {&"boss/intro": 0.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})
+	await start_main(47816, {&"boss/intro": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 6.0

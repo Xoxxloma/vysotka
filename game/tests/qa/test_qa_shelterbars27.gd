@@ -66,7 +66,7 @@ func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
 ## A death in a fight with bars up: from the death through the shelter's first frames (and its
 ## warm-up), no bar seen.
 func test_no_health_bar_in_the_shelter_after_a_death() -> bool:
-	await start_main(27802, {&"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"run/end_screen": 0.0})
+	await start_main(27802, {&"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	catch_restarts()
 	var hurt := spawn(&"creep", player.global_position + Vector3(2.5, 0.0, 0.0))
 	(hurt.get_node(^"Health") as Health).apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, player))

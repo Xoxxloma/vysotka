@@ -204,7 +204,6 @@ func test_the_credits_skip_by_the_device() -> bool:
 class Answers:
 	extends Node
 
-	signal install_offered(module_id: StringName)
 
 	var asked: Array[StringName] = []
 

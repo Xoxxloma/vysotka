@@ -26,7 +26,6 @@ class DirectorStub:
 	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal install_offered(module_id: StringName)
 	signal state_changed(state: int)
 
 	var run: RunState

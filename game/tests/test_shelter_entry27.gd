@@ -17,7 +17,7 @@ const AWAY := Vector3(0.0, 0.0, 1.5)
 
 
 func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"run/end_screen": 0.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0, &"meta/shop": 0.0}
 
 
 func cleanup() -> void:

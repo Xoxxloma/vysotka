@@ -452,7 +452,7 @@ comment-history | game/rooms/entry_point.gd | 5
 comment-history | game/rooms/entry_points.gd | 4
 comment-history | game/rooms/env_target.gd | 25
 comment-history | game/rooms/env_targets.gd | 16
-comment-history | game/rooms/event_room.gd | 9
+comment-history | game/rooms/event_room.gd | 8
 comment-history | game/rooms/far_windows.gd | 2
 comment-history | game/rooms/floor_wear.gd | 1
 comment-history | game/rooms/kits/assemblies.gd | 6
@@ -481,11 +481,10 @@ comment-history | game/rooms/resident.gd | 20
 comment-history | game/rooms/roof_room.gd | 5
 comment-history | game/rooms/room_layout.gd | 23
 comment-history | game/rooms/room_mounts.gd | 6
-comment-history | game/rooms/room_templates.gd | 40
+comment-history | game/rooms/room_templates.gd | 39
 comment-history | game/rooms/side_corridor.gd | 1
 comment-history | game/rooms/small_rooms.gd | 6
 comment-history | game/rooms/stairway.gd | 8
-comment-history | game/rooms/stash_room.gd | 1
 comment-history | game/rooms/studio_room.gd | 2
 comment-history | game/rooms/wall_holes.gd | 1
 comment-history | game/rooms/wide_corridors.gd | 2
@@ -526,7 +525,7 @@ comment-history | game/run/director/endings.gd | 10
 comment-history | game/run/director/events.gd | 18
 comment-history | game/run/director/f1.gd | 4
 comment-history | game/run/director/fight.gd | 11
-comment-history | game/run/director/purchases.gd | 23
+comment-history | game/run/director/purchases.gd | 22
 comment-history | game/run/director/rewards.gd | 17
 comment-history | game/run/director/rooms.gd | 47
 comment-history | game/run/director/talks.gd | 12
@@ -574,10 +573,10 @@ comment-history | game/run/style_effects.gd | 9
 comment-history | game/run/styles.gd | 15
 comment-history | game/run/teacher_tasks.gd | 18
 comment-history | game/run/tier_force.gd | 1
-comment-history | game/run/tier_plan.gd | 23
+comment-history | game/run/tier_plan.gd | 22
 comment-history | game/run/tier_rewards.gd | 4
 comment-history | game/run/tier_wave.gd | 2
-comment-history | game/run/tiers.gd | 41
+comment-history | game/run/tiers.gd | 40
 comment-history | game/run/upgrades.gd | 40
 comment-history | game/run/wave_thinning.gd | 1
 comment-history | game/run/workforce.gd | 9
@@ -816,7 +815,7 @@ comment-history | game/tests/qa/test_qa_wheel70.gd | 2
 comment-history | game/tests/qa/test_qa_widget8.gd | 5
 comment-history | game/tests/qa/test_qa_workers31.gd | 6
 comment-history | game/tests/qa/test_qa_workshops21.gd | 5
-comment-history | game/tests/soak/soak_bot.gd | 28
+comment-history | game/tests/soak/soak_bot.gd | 27
 comment-history | game/tests/soak/soak_styles.gd | 4
 comment-history | game/tests/stubs/decree_probe.gd | 1
 comment-history | game/tests/stubs/stub_seeded_boss.gd | 3
@@ -1318,7 +1317,6 @@ comment-history | game/ui/dial_chamber.gd | 2
 comment-history | game/ui/drum_dial_look.gd | 12
 comment-history | game/ui/drum_widget.gd | 32
 comment-history | game/ui/edge_noise.gd | 4
-comment-history | game/ui/end_screen.gd | 10
 comment-history | game/ui/enemy_bars.gd | 3
 comment-history | game/ui/enemy_health_bar.gd | 2
 comment-history | game/ui/event_choice_screen.gd | 8
@@ -1351,7 +1349,7 @@ comment-history | game/ui/psychosis_arc.gd | 7
 comment-history | game/ui/psychosis_bar.gd | 11
 comment-history | game/ui/rest_choice_screen.gd | 2
 comment-history | game/ui/run_cards.gd | 8
-comment-history | game/ui/run_overlay.gd | 47
+comment-history | game/ui/run_overlay.gd | 44
 comment-history | game/ui/run_stats_view.gd | 2
 comment-history | game/ui/run_style_button.gd | 1
 comment-history | game/ui/screen_word.gd | 1
@@ -2463,7 +2461,7 @@ layer-frame | game/run/decree.gd | 1
 layer-frame | game/run/run_director.gd | 24
 layer-frame | game/story/story_director.gd | 12
 layer-frame | game/ui/game_hud.gd | 9
-layer-frame | game/ui/run_overlay.gd | 20
+layer-frame | game/ui/run_overlay.gd | 19
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/freight_lift.gd | 1
 layer-up | game/art/held_things.gd | 1
@@ -2484,7 +2482,6 @@ layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/combat/strike.gd | 2
 layer-up | game/drum/augments.gd | 1
-layer-up | game/drum/drum_controller.gd | 1
 layer-up | game/drum/drum_loop.gd | 1
 layer-up | game/drum/module_db.gd | 1
 layer-up | game/drum/module_levels.gd | 2
@@ -2773,7 +2770,6 @@ private | game/rooms/roof_room.gd | 2
 private | game/rooms/side_corridor.gd | 3
 private | game/rooms/small_rooms.gd | 21
 private | game/rooms/stairway.gd | 2
-private | game/rooms/stash_room.gd | 5
 private | game/rooms/wall_dress.gd | 9
 private | game/rooms/wide_corridors.gd | 10
 private | game/rooms/workshop_rooms.gd | 39
@@ -2799,7 +2795,7 @@ private | game/run/director/endings.gd | 26
 private | game/run/director/events.gd | 157
 private | game/run/director/f1.gd | 50
 private | game/run/director/fight.gd | 41
-private | game/run/director/purchases.gd | 127
+private | game/run/director/purchases.gd | 115
 private | game/run/director/rewards.gd | 132
 private | game/run/director/rooms.gd | 201
 private | game/run/director/talks.gd | 120

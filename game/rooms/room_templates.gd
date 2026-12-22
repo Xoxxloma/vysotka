@@ -248,9 +248,6 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	# Rules §8яп.2 (task 35.3): a resident's event room on either tier, nor it.
 	if EventRoom.IDS.has(id):
 		return EventRoom.make(id)
-	# Task 49.P3: the stash between the tiers, nor it.
-	if StashRoom.IDS.has(id):
-		return StashRoom.make(id)
 	# Task 105.11: tier 4's own rooms' bare forms (Palace.make sets them as the palace).
 	if PalaceRooms.IDS.has(id):
 		return PalaceRooms.make(id, mirrored)

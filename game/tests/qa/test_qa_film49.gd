@@ -23,7 +23,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ID := &"intro_d"
-const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/end_screen": 0.0}
+const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0}
 const CUTS: Array[float] = [0.0, 8.10, 16.41, 24.25, 36.95, 50.5, 58.10, 67.91, 80.10, 90.71, 103.63, 117.50]
 const END := 121.5
 const NEAR_START := 0.5

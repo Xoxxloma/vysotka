@@ -23,8 +23,6 @@ func cleanup() -> void:
 
 
 func _overlay(parent: Node = null) -> RunOverlay:
-	Tuning.remove_modifiers(NO_DELAY)
-	Tuning.add_modifier(NO_DELAY, RunOverlay.DEATH_DELAY_KEY, Tuning.Op.SET, 0.0)
 	var overlay := RunOverlay.new()
 	if parent == null:
 		add_node(overlay)

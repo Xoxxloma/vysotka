@@ -33,7 +33,7 @@ class PlayerStub:
 
 ## The story's run ends (TestCase pins the end screen of before).
 func pinned() -> Dictionary:
-	return {&"run/end_screen": 0.0}
+	return {}
 
 
 func cleanup() -> void:

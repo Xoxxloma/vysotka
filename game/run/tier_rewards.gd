@@ -89,10 +89,9 @@ static func register() -> void:
 		tuned(key)
 
 
-## True when the rewards of rules §8б hold for a run: `run/rewards` 1 and the tier
-## (`run/structure` 1, R-39). False: §8а as it was (the two levels of §8 have none).
+## True when the rewards of rules §8б hold for a run: `run/rewards` 1.
 static func rewards_on() -> bool:
-	return tuned(&"run/rewards") >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1
+	return tuned(&"run/rewards") >= 0.5
 
 
 ## Rules §8б.17: the scrap of a cleared room of `type`; 0 for a rest and the boss.

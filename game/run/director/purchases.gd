@@ -10,12 +10,9 @@ const STREAM_SWAP := 60
 const STREAM_START_DRAWS := 7000
 const STREAM_START_AUGMENTS := 7100
 const CAPTION_HEAD_START := &"RUN_CAPTION_HEAD_START"
-## The name of the module that went to scrap because the install of the level is spent.
-const CAPTION_LIMIT := &"RUN_CAPTION_LIMIT"
 const ACTION_INSTALL := &"install"
 const ACTION_SCRAP := &"scrap"
 const ACTION_LEAVE := &"leave"
-const ACTION_LIMIT := &"limit"
 ## A module of an enemy that fell down the shaft lies this far in front of its edge.
 const RIM_GAP := 0.9
 ## Rules §8яс.24 (task 63.2б): «средняя прокачка» of a run of one style; §8яс.24а (task
@@ -444,62 +441,34 @@ func get_pickups() -> Array[ModulePickup]:
 	return out
 
 
-## The module the install screen is about; empty outside State.INSTALL.
+## The module the screen of §8а.11 is about (a picked module, or the one bought before the
+## climb); empty outside State.INSTALL.
 func offered_module() -> StringName:
-	if d.state != RunDirector.State.INSTALL:
+	if d.state != RunDirector.State.INSTALL or d.run == null or d.run.carried.is_empty():
 		return &""
-	if d.run != null and d.run.tier != null and not d.run.carried.is_empty():
-		# The tier's screen (§8а.11): a picked module, or the one bought before the climb.
-		return d.run.carried[0]
-	return d._offered.module_id if is_instance_valid(d._offered) else &""
+	return d.run.carried[0]
 
 
-## Puts the offered module into `chamber` (0..5). The module it pushes out is
-## scrap. False (and nothing changes) outside State.INSTALL and for a chamber
-## the drum does not take the module in.
+## Puts the module on offer into `chamber` (0..5): install_carried of the first carried one
+## (the gate's bot answers so). False outside State.INSTALL.
 func install(chamber: int) -> bool:
 	if d.state != RunDirector.State.INSTALL or d._drum == null:
 		return false
-	if d.run.tier != null:
-		# The tier's screen answered the old way (the gate's bot): the module on offer.
-		return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
-	if not is_instance_valid(d._offered):
-		# The choice before the boss (task 6) answered the old way: the first carried module.
-		return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
-	var id := d._offered.module_id
-	if not d._drum.can_install(chamber, id):
-		return false
-	# Set first: the drum announces its change inside install().
-	d.run.install_used = true
-	var replaced := d._drum.install(chamber, id)
-	if replaced != ModuleDb.NONE:
-		d.run.scrap += 1
-	_resolve_offered(ACTION_INSTALL, chamber)
-	return true
+	return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
 
 
-## Throws the offered module away: +1 scrap.
+## The module on offer is scrap (scrap_carried).
 func scrap() -> bool:
 	if d.state != RunDirector.State.INSTALL:
 		return false
-	if d.run.tier != null or not is_instance_valid(d._offered):
-		# The tier's screen: the module on offer is scrap.
-		return scrap_carried()
-	d.run.scrap += 1
-	_resolve_offered(ACTION_SCRAP, -1)
-	return true
+	return scrap_carried()
 
 
-## Closes the install screen and leaves the module where it lies: it can be
-## picked up again until the player leaves the room.
+## A module of the tier is not carried (§8а.11): leaving it is its scrap.
 func leave() -> bool:
 	if d.state != RunDirector.State.INSTALL:
 		return false
-	if d.run.tier != null or not is_instance_valid(d._offered):
-		# A module of the tier is not carried (§8а.11): leaving it is its scrap.
-		return scrap_carried()
-	_end_install()
-	return true
+	return scrap_carried()
 
 
 ## The modules carried now (rules §8а.11), in the order they were picked up.
@@ -660,36 +629,15 @@ func _on_picked(pickup: ModulePickup) -> void:
 		return
 	if not is_instance_valid(pickup) or not d._pickups.has(pickup):
 		return
-	if d.run.tier != null:
-		# Rules §8а.11: put in at once, in a cleared room only (in a fight the
-		# screen's pause would be a free breather); till then it lies and glows.
-		if d.state != RunDirector.State.CLEARED:
-			Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), RunDirector.CAPTION_KIND)
-			return
-		d._offered = pickup
-		d.run.carried = [pickup.module_id] as Array[StringName]
-		Events.module_picked.emit(pickup.module_id)
-		_offer_install(RunDirector.State.CLEARED)
-		return
-	if d.run.install_used:
-		# The install of this level is spent: the module is scrap at once.
-		d.run.scrap += 1
-		Events.caption_requested.emit(Strings.of(CAPTION_LIMIT) % pickup.title(), RunDirector.CAPTION_KIND)
-		_remove_pickup(pickup)
-		Events.module_resolved.emit(pickup.module_id, ACTION_LIMIT, -1)
+	# Rules §8а.11: put in at once, in a cleared room only (in a fight the
+	# screen's pause would be a free breather); till then it lies and glows.
+	if d.state != RunDirector.State.CLEARED:
+		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), RunDirector.CAPTION_KIND)
 		return
 	d._offered = pickup
-	d._state_before_install = d.state
-	d._set_state(RunDirector.State.INSTALL)
-	d.get_tree().paused = true
-	d.install_offered.emit(pickup.module_id)
-
-
-func _resolve_offered(action: StringName, chamber: int) -> void:
-	var pickup := d._offered
-	_remove_pickup(pickup)
-	_end_install()
-	Events.module_resolved.emit(pickup.module_id, action, chamber)
+	d.run.carried = [pickup.module_id] as Array[StringName]
+	Events.module_picked.emit(pickup.module_id)
+	_offer_install(RunDirector.State.CLEARED)
 
 
 func _end_install() -> void:

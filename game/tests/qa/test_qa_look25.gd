@@ -438,8 +438,8 @@ func test_the_hero_s_look_a_in_a_fight() -> bool:
 ## the drum charged; out of the field bright again. The story's films (here the death's noise):
 ## no cursor, not the system's either.
 func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
-	# run/end_screen 0: a death is the game's own - its noise (a film), not the test harness's end screen.
-	await _setup(25116, {&"run/end_screen": 0.0})
+	# A death is the game's own - its noise (a film).
+	await _setup(25116, {})
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await _charge()
 	var before := _cursor_now()

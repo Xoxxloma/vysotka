@@ -8,7 +8,6 @@ func test_a_run_starts_in_the_first_room_with_empty_counters() -> bool:
 	check_eq(run.room, 1, "room 1")
 	check_eq(run.kills, 0, "no kills")
 	check_eq(run.scrap, 0, "no scrap")
-	check(not run.install_used, "the install of the level is not spent")
 	return true
 
 

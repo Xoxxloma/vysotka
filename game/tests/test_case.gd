@@ -77,8 +77,8 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ## Rules §8з (task 15): a run begins in the basement by default; the tests of
 ## the runs before it start in the tier's first room - a test of the basement
 ## names `run/basement` 1 in its pinned(). Rules §8н.8-9 (task 19): no story -
-## the three there from the first start, no hall (story/intro 0) - and the end
-## screen of before (run/end_screen 1); a test of the story names them.
+## the three there from the first start, no hall (story/intro 0); a test of the story
+## names it.
 ## Rules §8о.4 (task 20): no entrance of the Trio (boss/intro 0) - its tests name it.
 ## Rules §8с.1 (task 21): one tier - the run ends with the Trio (run/tiers 1);
 ## a test of tier 2 names run/tiers 2.
@@ -132,7 +132,7 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ## (easter/chance 0) - the rooms' doors as before; its test names its own (test_easter83).
 const LEGACY_PINS := {
 	&"creep/cut_share": 1.0, &"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0,
-	&"run/basement": 0.0, &"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0, &"run/tiers": 1.0,
+	&"run/basement": 0.0, &"story/intro": 0.0, &"boss/intro": 0.0, &"run/tiers": 1.0,
 	&"room/fade": 0.0, &"led/reactions": 0.0, &"t2boss/brigade": 0.0, &"boss2/intro": 0.0, &"run/roof": 0.0,
 	&"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0,
 	&"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0,

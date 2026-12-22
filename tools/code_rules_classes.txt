@@ -106,7 +106,6 @@ Dummy
 DustCloud
 EliteShield
 EndCard
-EndScreen
 Enemy
 EnemyBars
 EnemyHealthBar
@@ -279,7 +278,6 @@ ShredderLook
 SkinShell
 Stage
 Stairway
-StashRoom
 SteamJet
 StoryDirector
 Strike

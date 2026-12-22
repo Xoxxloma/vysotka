@@ -18,9 +18,6 @@ signal doors_opened(kinds: Array[StringName])
 ## Rules §8ц.8 (task 21): the house's summary on its plate (the HUD's) - its
 ## lines; none, the plate hidden.
 signal house_plate(lines: Array[String], low: bool)
-## The player picked a module up and the game stands still: answer with
-## install(chamber), scrap() or leave().
-signal install_offered(module_id: StringName)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
 ## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
@@ -213,9 +210,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## three there from the first start, no hall (the old tests: every one a first
 	## start in a clean user://).
 	&"story/intro": 1.0,
-	## Rules §8н.8: 0, a death's violet noise into the shelter and the summary over
-	## it; 1, the end screen of before (§8з.3) - for the old tests.
-	&"run/end_screen": 0.0,
 	## The author's plan 26, А2: 1, the breakthroughs, the wake and the stay as
 	## comics (StoryDirector.play_comic, where their file is); 0, the scenes on the
 	## engine of task 19 (the old tests).
@@ -933,7 +927,7 @@ func _summary() -> Dictionary:
 		"victory": state == State.VICTORY,
 		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
 		"pass": state == State.VICTORY and on_roof(),
-		# Rules §8яе.0: the Host's arena (its end screen «ЭФИР ОКОНЧЕН», END_HOST).
+		# Rules §8яе.0: the Host's arena (F1): no shelter at its end.
 		"host": _host_arena,
 		"level": run.level,
 		"room": run.room,
@@ -970,11 +964,6 @@ func get_pickups() -> Array[ModulePickup]:
 
 func offered_module() -> StringName:
 	return _purchases_part.offered_module()
-
-
-## True when a module was installed on this level: the next ones go to scrap.
-func is_install_used() -> bool:
-	return run != null and run.install_used
 
 
 func elites_ahead() -> int:

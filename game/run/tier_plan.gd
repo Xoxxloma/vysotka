@@ -122,8 +122,6 @@ const MEAN_SEC: Dictionary[StringName, float] = {
 	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,
 }
 const TUNING: Dictionary[StringName, float] = {
-	## 1: the tier of task 6; 0: the two levels of rules §8 as they were.
-	&"run/structure": 1.0,
 	## 1 (the author's level of the boss alone): a run of the tier starts in her
 	## arena, with her - no rooms before, no screen before the climb.
 	&"run/start_at_boss": 0.0,

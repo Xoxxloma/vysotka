@@ -10,8 +10,6 @@ var room: int = 1
 ## Counters for the end screen.
 var kills: int = 0
 var scrap: int = 0
-## A module was installed on this level: the next ones go to scrap.
-var install_used: bool = false
 ## Rest rooms the player chose.
 var rests_taken: int = 0
 ## Rules §8а: the tier, the path the player is on,

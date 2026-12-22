@@ -85,7 +85,7 @@ const MAIN_KEYS: Array = [
 		[&"brute/grab_hold", "захват героя: держит"], [&"brute/grab_damage_frac", "захват героя: доля урона"],
 	]],
 	["Волны", [
-		[&"level/waves_set", "набор волн"], [&"level/rooms", "комнат на ярус"], [&"wave/count_scale", "множитель врагов"],
+		[&"wave/count_scale", "множитель врагов"],
 	]],
 	["Крип", [[&"creep/hp", "здоровье"]]],
 	["Герой", [
@@ -102,7 +102,7 @@ const MAIN_KEYS: Array = [
 		[&"telegraph/fill_alpha", "заливка зон атак"], [&"fx/stun_mark", "отметка оглушения: 0 нет, 1 искры, 2 кольцо"],
 	]],
 	["Ярус", [
-		[&"run/structure", "структура: 1 ярус, 0 два уровня"], [&"run/max_minutes", "ярус не дольше, мин"],
+		[&"run/max_minutes", "ярус не дольше, мин"],
 		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
 		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
 		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],

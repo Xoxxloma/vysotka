@@ -219,10 +219,10 @@ func setup(rng: RandomNumberGenerator) -> void:
 	started.emit()
 
 
-## The rewards of task 8 work in this run (rules §8б): `run/rewards` 1 and the
-## tier (`run/structure` 1, R-39). The same as game-developer's TierRewards.rewards_on.
+## The rewards of task 8 work in this run (rules §8б): `run/rewards` 1. The same as
+## game-developer's TierRewards.rewards_on.
 static func rewards_on() -> bool:
-	return Tuning.f(REWARDS_KEY, 1.0) >= 0.5 and roundi(TierPlan.tuned(&"run/structure")) == 1
+	return Tuning.f(REWARDS_KEY, 1.0) >= 0.5
 
 
 ## The drum of this run is the rewards' one (rules §8б).

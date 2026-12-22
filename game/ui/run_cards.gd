@@ -1,6 +1,6 @@
 ## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
 ## общем дизайне отрисовать»): the run's cards at its end - on the shelter's
-## summary plate (SummaryPlate) and on EndScreen - as the pause's «Прокачка» draws
+## summary plate (SummaryPlate) - as the pause's «Прокачка» draws
 ## them (pause_build_screen.gd): an upgrade's poster top (CardChoiceScreen's
 ## posters), a card with none its frame with its name's first letter, its level's
 ## marks at its foot (task 67: the copies' «×N» became a level), its name under it; «Улучшения» over them. Only shown: no focus, no

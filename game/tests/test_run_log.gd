@@ -32,7 +32,6 @@ class DirectorStub:
 	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal install_offered(module_id: StringName)
 	signal state_changed(state: int)
 
 	var run: RunState
@@ -61,10 +60,6 @@ class DirectorStub:
 
 	func elites_ahead() -> int:
 		return elites
-
-	## The install screen opens and closes: state_changed follows the offer.
-	func offer(module_id: StringName) -> void:
-		install_offered.emit(module_id)
 
 	func close_screen() -> void:
 		state_changed.emit(0)
@@ -526,7 +521,6 @@ func test_run_events() -> bool:
 	# The order of the real director: the drop, the install screen, the answer.
 	# An elite drops the rage; the player installs it into chamber 2.
 	_drop(&"rage")
-	_director.install_offered.emit(&"rage")
 	Events.module_resolved.emit(&"rage", &"install", 1)
 	# The install of the level is spent: the next one picked up is scrap at once.
 	_drop(&"arson")
@@ -555,8 +549,6 @@ func test_run_events() -> bool:
 	# A new level counts its modules anew. ОСТАВИТЬ once, then to scrap.
 	_director.enter(2, 1, &"fight")
 	_drop(&"rewind")
-	_director.install_offered.emit(&"rewind")
-	_director.install_offered.emit(&"rewind")
 	Events.module_resolved.emit(&"rewind", &"scrap", -1)
 	# The file is written at the door of every room: what happened since is asked for.
 	_log.flush()
@@ -583,13 +575,11 @@ func test_run_events() -> bool:
 	check_eq(installed.get("action"), "install", "it was installed")
 	check_near(_number(installed.get("chamber")), 2.0, "into chamber 2")
 	check_near(_number(installed.get("number_on_level")), 1.0, "the first module of the level")
-	check_near(_number(installed.get("offers")), 1.0, "after one look at the install screen")
 	var limit: Dictionary = events[3]
 	check_eq(limit.get("module"), "arson", "the arson")
 	check_eq(limit.get("action"), "limit", "hit the limit of the level")
 	check_near(_number(limit.get("chamber")), 0.0, "in no chamber")
 	check_near(_number(limit.get("number_on_level")), 2.0, "the second module of the level")
-	check_near(_number(limit.get("offers")), 0.0, "no install screen for it")
 	var knob: Dictionary = events[5]
 	check_eq(knob.get("key"), "drum/cooldown", "the knob that was turned")
 	check_near(_number(knob.get("value")), 6.0, "its last value: one event for the three steps")
@@ -606,7 +596,6 @@ func test_run_events() -> bool:
 	check_eq(scrapped.get("action"), "scrap", "the rewind went to scrap")
 	check_near(_number(scrapped.get("number_on_level")), 1.0, "the first module of level 2")
 	check_near(_number(scrapped.get("level")), 2.0, "on level 2")
-	check_near(_number(scrapped.get("offers")), 2.0, "after ОСТАВИТЬ once: two looks")
 	var rooms: Array = data.get("rooms", [])
 	check_eq(rooms.size(), 4, "four rooms so far")
 	if rooms.size() == 4:
@@ -1165,21 +1154,12 @@ func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 	return true
 
 
-func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
+func test_module_decisions_have_elites_ahead() -> bool:
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
 	_director.elites = 2
 	_drop(&"rage")
-	# The screen opens at 10 s, ОСТАВИТЬ at 14; again at 20, installed at 21.5.
-	_wall = 1010.0
-	_director.offer(&"rage")
-	_wall = 1014.0
-	_director.close_screen()
-	_wall = 1020.0
-	_director.offer(&"rage")
-	_wall = 1021.5
-	_director.close_screen()
 	Events.module_resolved.emit(&"rage", &"install", 1)
 	# The limit: no screen and no decision.
 	_drop(&"arson")
@@ -1196,11 +1176,8 @@ func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
 			modules.append(event)
 	check_eq(modules.size(), 3, "three module events")
 	if modules.size() == 3:
-		check_near(_number(modules[0].get("screen_sec")), 5.5, "the screen stood open 4 + 1.5 s for the rage")
-		check_near(_number(modules[0].get("offers")), 2.0, "in two looks")
 		check_near(_number(modules[0].get("elites_ahead")), 2.0, "two elites ahead when it was installed")
-		check_near(_number(modules[1].get("screen_sec")), 0.0, "no screen for the limit")
-		check(not modules[1].has("elites_ahead"), "and no decision to weigh")
+		check(not modules[1].has("elites_ahead"), "the limit: no decision to weigh")
 		check_near(_number(modules[2].get("elites_ahead")), 1.0, "one elite ahead when the uppercut was left")
 	_finish()
 	return true

@@ -96,10 +96,9 @@ const SHOP_WALLS: Array = [
 ]
 
 
-## True for a room of this size: a resident's (IDS), the stash between the tiers
-## (task 49.P3, StashRoom) - its camera, its light, no posters.
+## True for a room of this size: a resident's (IDS) - its camera, its light, no posters.
 static func is_small(id: StringName) -> bool:
-	return IDS.has(id) or StashRoom.IDS.has(id)
+	return IDS.has(id)
 
 
 ## The camera's share of its distance in `layout` (this room's knob; 1 in any other).

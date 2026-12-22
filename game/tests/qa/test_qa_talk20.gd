@@ -30,7 +30,7 @@ const HEADINGS := {
 const ROUND: Array[String] = ["HOUSE", "TRIES", "SHELTER"]
 const SCHOOL: Array[String] = ["урок", "упражнени", "контрольн", "отметк", "сдач", "домашн"]
 ## The shelter with the three there (8н: story/intro 1 and a return in the save).
-const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"run/end_screen": 0.0}
+const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0}
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 
 

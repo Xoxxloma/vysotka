@@ -15,7 +15,7 @@ var _fixtures: String = ""
 
 
 func pinned() -> Dictionary:
-	return {&"run/end_screen": 0.0, &"story/comics": 1.0}
+	return {&"story/comics": 1.0}
 
 
 func _fixture_dir() -> String:

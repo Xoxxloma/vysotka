@@ -14,5 +14,4 @@ lift/on | the freight lift through the shafts, or none (TestCase pins 0) | game-
 meta/enabled | the meta shop's purchases laid on a run, or none | game-developer | 2027-01-31
 overlays/on | the look's overlays, or none | game-developer-3 | 2027-01-31
 recoil/on | the shooter card's recoil taken | game-developer | keep
-run/structure | the tier of task 6 (1), or the two levels of rules §8 (0, LevelTable) | game-developer | 2027-01-31
 screen/mode | the player's setting: full screen or a window | game-developer-3 | keep

@@ -21,7 +21,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const SHELTER := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
+const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
 ## §8яж.7 by the numbers.
 const PLATE_MOST := 14
 const PLATE_ROW := 7
