@@ -4,10 +4,6 @@
 class_name TierForce
 extends RefCounted
 
-## The fighting room composed last is a crowded one (TierComposer.crowded): the director's music
-## (MusicVariants.crowded).
-static var crowd_room: bool = false
-
 
 ## True when a room of `level` on `path` holds its tier's own enemies (not tier 2's workers).
 static func own(level: int, path: StringName) -> bool:
@@ -18,13 +14,17 @@ static func own(level: int, path: StringName) -> bool:
 ## composer its TierDef names; as they were where the tier has none of its own. `ordinal`, `second_half`,
 ## `layout`, `decree`, `draw_seed`: the room's (TierComposer.compose).
 static func compose(rows: Array, level: int, path: StringName, ordinal: int, second_half: bool, layout: RoomLayout, decree: bool = false, draw_seed: int = -1) -> Array:
-	crowd_room = false
-	var composer := composer_of(Tiers.def(level).force_of(path))
-	if composer == null:
-		return rows
-	rows = composer.compose(rows, ordinal, second_half, path, layout, draw_seed, decree)
-	crowd_room = composer.crowded
+	compose_room(rows, level, path, ordinal, second_half, layout, decree, draw_seed)
 	return rows
+
+
+## compose() of `rows` in place, and the composer that made them - its `crowded` (a crowded room, the director's
+## music: MusicVariants.crowded); null where the tier has none of its own (the rows as they were).
+static func compose_room(rows: Array, level: int, path: StringName, ordinal: int, second_half: bool, layout: RoomLayout, decree: bool = false, draw_seed: int = -1) -> TierComposer:
+	var composer := composer_of(Tiers.def(level).force_of(path))
+	if composer != null:
+		composer.compose(rows, ordinal, second_half, path, layout, draw_seed, decree)
+	return composer
 
 
 ## A composer for one room of tier `force`'s rules; null for none (0).

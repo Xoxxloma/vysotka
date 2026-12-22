@@ -23,7 +23,7 @@ var ctx: RunContext
 ## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
 var _armor_filled: bool = false
 ## §13.11 (task 76.2): the room's waves were composed as a crowded one of tier 3
-## (OfficeForce.crowd_room: the typists' or the dense room) - its music's.
+## (TierComposer.crowded: the typists' or the dense room) - its music's.
 var _crowd: bool = false
 
 
@@ -762,8 +762,8 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	# §8яв.2б.1: the fixers and the fused in shock-workers' places, the share after.
 	rows = Workforce.compose_mix(rows, int(roles.get("ordinal", 1)), d.run.met_roles, assigned, fixers, int(roles.get("fused", 0)))
 	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers; task 105.4 tier 4's (TierForce).
-	rows = TierForce.compose(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), ctx.arena.layout if ctx.arena != null else null, ctx.decrees.decree != null)
-	_crowd = TierForce.crowd_room
+	var composer := TierForce.compose_room(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), ctx.arena.layout if ctx.arena != null else null, ctx.decrees.decree != null)
+	_crowd = composer != null and composer.crowded
 	for role: StringName in Workforce.roles_of(rows):
 		if Roles.of_tier(2).has(role):
 			d.run.met_roles[role] = true

@@ -19,6 +19,9 @@ const DRESS_SEEDS: Array[int] = [1, 7]
 const ELITE_DRAWS := 64
 const ENEMIES_DIR := "res://enemies/"
 const POSTAL := preload("res://rooms/postal_rooms.gd")
+
+## The room _compose() made last is a crowded one (TierComposer.crowded).
+var _crowd: bool = false
 const ENEMY_SCRIPT := preload("res://enemies/enemy.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 ## The log's run: its seed, its rooms, its log's folder, its knobs' source.
@@ -137,7 +140,7 @@ func test_waves() -> bool:
 					var layout := _layout_for(path, tier, index)
 					var rows := _compose(plan, index, ordinal, path, run_seed, met, layout)
 					var head := "t%d s%02d %s r%02d %s o%d %s" % [tier, run_seed, path, index + 1, room["type"], ordinal, layout.id]
-					lines.append("%s crowd=%d" % [head, 1 if TierForce.crowd_room else 0])
+					lines.append("%s crowd=%d" % [head, 1 if _crowd else 0])
 					for wave in rows.size():
 						var enemies: Array = rows[wave]
 						lines.append("%s w%d %s" % [head, wave + 1, _wave_text(enemies)])
@@ -349,7 +352,7 @@ static func _shape_lines(head: String, value: Variant, lines: PackedStringArray)
 ## The waves of fighting room `index` (from 0) of `plan` on `path` (its `ordinal` among the
 ## fighting rooms), as the director composes them; `met`: tier 2's roles met so far (grows).
 func _compose(plan: TierPlan, index: int, ordinal: int, path: StringName, run_seed: int, met: Dictionary, layout: RoomLayout) -> Array:
-	TierForce.crowd_room = false
+	_crowd = false
 	var room: Dictionary = plan.rooms[index]
 	if ChiefRoom.is_chief(room):
 		return ChiefRoom.waves()
@@ -373,7 +376,8 @@ func _compose(plan: TierPlan, index: int, ordinal: int, path: StringName, run_se
 		rows = TierPlan.SOFT_START.creeps_only(rows)
 	if workers:
 		rows = Workforce.compose_mix(rows, ordinal, met, assigned, 0, 0)
-		rows = TierForce.compose(rows, tier, path, ordinal, second, layout, false, hash([run_seed, tier, path, index, &"force"]))
+		var composer := TierForce.compose_room(rows, tier, path, ordinal, second, layout, false, hash([run_seed, tier, path, index, &"force"]))
+		_crowd = composer != null and composer.crowded
 		for role: StringName in Workforce.roles_of(rows):
 			if Roles.of_tier(2).has(role):
 				met[role] = true
