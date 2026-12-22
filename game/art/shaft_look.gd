@@ -152,16 +152,28 @@ const MARKINGS_GROUP := &"t2_markings"
 static func _furnace(hole: Rect2, top: float) -> Node3D:
 	var edge := Node3D.new()
 	edge.name = FURNACE_NAME
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = MARK_YELLOW
-	yellow.roughness = 0.9
-	var black := StandardMaterial3D.new()
-	black.albedo_color = MARK_BLACK
-	black.roughness = 0.9
+	_furnace_curb(edge, hole, top)
+	_furnace_railing(edge, hole, top)
+	_molten(edge, hole, top)
+	var centre := hole.get_center()
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(centre.x, top + 0.4, centre.y)
+	glow.light_color = FURNACE_GLOW
+	glow.light_energy = FURNACE_GLOW_ENERGY
+	glow.omni_range = FURNACE_GLOW_REACH
+	glow.shadow_enabled = false
+	edge.add_child(glow)
+	return edge
+
+
+## The furnace's curb of yellow-black stripes round the hole, outside it.
+static func _furnace_curb(edge: Node3D, hole: Rect2, top: float) -> void:
+	var yellow := _mark_paint(MARK_YELLOW)
+	var black := _mark_paint(MARK_BLACK)
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
-	# The curb of stripes round the hole, outside it.
-	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+	for side: Vector2 in SIDES:
 		var along_x := side.y != 0.0
 		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
 		var count := maxi(roundi(length / MARK_STRIPE), 2)
@@ -178,11 +190,13 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 			var at := centre + side * (half + Vector2(MARK_WIDTH, MARK_WIDTH) * 0.5) + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
 			piece.position = Vector3(at.x, top + MARK_HEIGHT * 0.5, at.y)
 			edge.add_child(piece)
-	# The railing on the far and the side ones: posts and a top rail of dark steel.
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
+
+
+## The furnace's railing on the far and the side ones: posts and a top rail of dark steel.
+static func _furnace_railing(edge: Node3D, hole: Rect2, top: float) -> void:
+	var steel := _steel_material()
+	var half := hole.size * 0.5
+	var centre := hole.get_center()
 	for side: Vector2 in [Vector2(0.0, -1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
 		var along_x := side.y != 0.0
 		var length := (hole.size.x if along_x else hole.size.y) + MARK_WIDTH * 2.0
@@ -206,11 +220,14 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 			var spot := at + (Vector2(t, 0.0) if along_x else Vector2(0.0, t))
 			mesh.position = Vector3(spot.x, top + RAIL_HEIGHT * 0.5, spot.y)
 			edge.add_child(mesh)
-	# The molten metal: a glowing sheet at the bottom, the flame on noise over it.
+
+
+## The molten metal at the furnace's bottom: a glowing sheet (its glow from the middle to the edge in its
+## emission, a map of its own; its paint a dark crust), the flame on noise over it, its sparks.
+static func _molten(edge: Node3D, hole: Rect2, top: float) -> void:
+	var centre := hole.get_center()
 	var molten := PlaneMesh.new()
 	molten.size = hole.size * 0.96
-	# Its glow from the middle to the edge in its emission (a map of its own), its
-	# paint a dark crust.
 	var hot := StandardMaterial3D.new()
 	hot.albedo_color = FURNACE_CRUST
 	hot.roughness = 0.6
@@ -230,15 +247,23 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 	flame.position = Vector3(centre.x, top - FURNACE_DEPTH + 0.06, centre.y)
 	edge.add_child(flame)
 	edge.add_child(_sparks(hole, top - FURNACE_DEPTH + 0.1))
-	var glow := OmniLight3D.new()
-	glow.name = "Glow"
-	glow.position = Vector3(centre.x, top + 0.4, centre.y)
-	glow.light_color = FURNACE_GLOW
-	glow.light_energy = FURNACE_GLOW_ENERGY
-	glow.omni_range = FURNACE_GLOW_REACH
-	glow.shadow_enabled = false
-	edge.add_child(glow)
-	return edge
+
+
+## The dark steel of a frame, its pieces sharing it.
+static func _steel_material() -> StandardMaterial3D:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = COLOR_STEEL
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	return steel
+
+
+## The markings' matt paint of `color` (the yellow, the black).
+static func _mark_paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = 0.9
+	return paint
 
 
 ## The molten's glow: white in the middle to a dim edge, mottled (made once).
@@ -306,10 +331,7 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 		return _torn(hole, top)
 	var edge := Node3D.new()
 	edge.name = EDGE_NAME
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
+	var steel := _steel_material()
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
 	for side: Vector2 in SIDES:
@@ -369,10 +391,7 @@ static func open_sides(layout: RoomLayout, hole: Rect2) -> Array[Vector2]:
 ## round `hole` on its `open` sides, its yellow-black band and (`railings`)
 ## its low tube railing under `edge`, `top` the floor's height.
 static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], railings: bool) -> void:
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = COLOR_STEEL
-	steel.metallic = 0.6
-	steel.roughness = 0.45
+	var steel := _steel_material()
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
 	for side in open:
@@ -399,12 +418,8 @@ static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], r
 ## The yellow-black band round the frame on its `open` sides - stripes
 ## LIFT_STRIPE long across it, the workshops' markings (MARKINGS_GROUP).
 static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -> void:
-	var yellow := StandardMaterial3D.new()
-	yellow.albedo_color = MARK_YELLOW
-	yellow.roughness = 0.9
-	var black := StandardMaterial3D.new()
-	black.albedo_color = MARK_BLACK
-	black.roughness = 0.9
+	var yellow := _mark_paint(MARK_YELLOW)
+	var black := _mark_paint(MARK_BLACK)
 	var half := hole.size * 0.5
 	var out := ANGLE_WIDTH + LIFT_BAND
 	for side in open:
