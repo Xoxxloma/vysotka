@@ -44,6 +44,8 @@ var _playing: bool = false
 var _elapsed: float = 0.0
 ## The health the needle gives back; -1 once given.
 var _heal_to: float = -1.0
+## The share of his most the needle gives back, asked at the death (give()'s).
+var _share: Callable
 var _waved: bool = false
 ## The freeze's clock (the tree's, on the wall), null when none.
 var _freeze: Tween
@@ -59,10 +61,12 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The run's lives as he leaves the shelter (MetaPerks.lives()); the wave's look warmed
-## with any (engineering §7: no shader compiled in the fight).
-func give(count: int) -> void:
+## The run's lives as he leaves the shelter (MetaPerks.lives()) and `share_now`, asked at each death for
+## the share of his most the needle gives back (MetaPerks.revive_share_now: «Живучесть» may change in
+## the run); the wave's look warmed with any (engineering §7: no shader compiled in the fight).
+func give(count: int, share_now: Callable) -> void:
 	lives = maxi(count, 0)
+	_share = share_now
 	Events.lives_changed.emit(lives)
 	if lives > 0 and p.is_inside_tree():
 		DASH_BLAST.warm(p.get_parent(), p.global_position)
@@ -78,7 +82,8 @@ func before_death(hit: HitInfo) -> bool:
 		return false
 	lives -= 1
 	var health := p.health
-	_heal_to = maxf(health.max_hp * MetaPerks.revive_share_now(), Health.NON_LETHAL_FLOOR)
+	var back: float = _share.call()
+	_heal_to = maxf(health.max_hp * back, Health.NON_LETHAL_FLOOR)
 	health.hp = maxf(health.hp, Health.NON_LETHAL_FLOOR)
 	health.changed.emit(health.hp, health.max_hp)
 	_playing = true

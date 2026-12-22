@@ -109,7 +109,7 @@ func lay_meta() -> void:
 		Upgrades.LEVELS.begin_run(d.run, META_PRESETS.stages_for(d.run))
 		# Task 80: «Вторая попытка»'s extra lives for the run (player_revive.gd).
 		if ctx.hero is Player:
-			(ctx.hero as Player).revive.give(MetaPerks.lives())
+			(ctx.hero as Player).revive.give(MetaPerks.lives(), MetaPerks.revive_share_now)
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
 	ctx.endings.mark_run(ctx.doors.rooms_before_tier)
 	if first:

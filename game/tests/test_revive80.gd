@@ -298,7 +298,7 @@ func test_the_shaft_with_a_life() -> bool:
 	_player.position = Vector3(0.0, 0.0, -5.5)
 	add_node(_player)
 	await physics_frames(3)
-	_player.revive.give(MetaPerks.lives())
+	_player.revive.give(MetaPerks.lives(), MetaPerks.revive_share_now)
 	check_eq(_player.revive.lives, 1, "control: one life")
 	_player.health.hp = 10.0
 	Input.action_press(&"move_up")

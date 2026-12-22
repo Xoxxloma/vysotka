@@ -394,9 +394,9 @@ func _on_reward(pickup: RewardPickup) -> void:
 
 ## «Настоящее желание» opened: one more life this run («Вторая попытка»'s, player_revive.gd).
 func _grant_wish() -> void:
-	var revive: Variant = ctx.hero.get(&"revive")
-	if revive is Object and (revive as Object).has_method(&"give"):
-		(revive as Object).call(&"give", int((revive as Object).get(&"lives")) + 1)
+	if ctx.hero is Player:
+		var revive := (ctx.hero as Player).revive
+		revive.give(revive.lives + 1, MetaPerks.revive_share_now)
 	Events.caption_requested.emit(Strings.of(WISH_OPEN_KEY), Events.CAPTION_INFO)
 	Events.reward_taken.emit(WISH, 1.0)
 
