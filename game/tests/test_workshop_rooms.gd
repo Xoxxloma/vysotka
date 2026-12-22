@@ -1,12 +1,6 @@
-## Rules §8с.4 with §8с.12 (task 21, idea 3, slice C): tier 2's places - the
-## forms of tier 1's and the workshops' own two (the shop hall, the cable
-## tunnel) set as the workshops: their path's themes and only the workshops'
-## assemblies, the flats' wall things swapped, bare concrete in the workshops'
-## shade, the lamps (cold white since task 24, §8яв.6), the aisles' lines (the
-## vents' ducts none since §8яв.2г), the halls hazy; each a fight
-## room as the rules ask (its shaft, its doors, its ways in, its spawns free and
-## reaching the hero, the same every time); the new forms keep their ways
-## (flush or 2.5 m, R-55); the workshops' sixteen assemblies of ready props.
+## Rules §8с.4, §8с.12: tier 2's places - tier 1's forms and the workshops' two (the shop hall, the cable tunnel) set
+## as the workshops (themes, assemblies, bare concrete, cold white lamps §8яв.6, no vent ducts §8яв.2г, haze); each a
+## fight room by the rules (shaft, doors, ways in flush or 2.5 m, free spawns), the same every time; 16 assemblies.
 extends TestCase
 
 

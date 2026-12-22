@@ -1,13 +1,6 @@
-## Task 70.2-70.3 (docs/tasks/70_playtest_task67.md, the author 17.12; rules design.md
-## «Пробник вертушки» §8яу.48-55 and §8яо.2 «Четвёртое измерение», marked «70.2/70.3»):
-## - «Четвёртое измерение» «срезать точно 50%»: its time halved on every level - 1 / 1.25 /
-##   1.5 s (was 2 / 2.5 / 3), the slow's strength kept (80 / 90 / 95 %); with a boss in the
-##   room («на боссах … всё время, а не половину») the whole of it half that - its level's
-##   and its overclock's too; measured on the chamber's own shot under the wheel;
-## - the wheel: F's third shot of one stand clicks the drum on at once (an ordinary click:
-##   the same signal the sound, the widget and the arm hear), `drum/wheel_shots_per_stand` 0
-##   no limit; the wheel stops only on the firing chambers at any count of them (task 75.5:
-##   70.3's empty stands under three firing chambers dropped by the author).
+## Rules «Пробник вертушки» §8яу.48-55 and §8яо.2: «Четвёртое измерение» lasts 1 / 1.25 / 1.5 s by level, its slow
+## kept, half that with a boss in the room (overclock too); under the wheel F's third shot of a stand clicks the drum
+## on (`drum/wheel_shots_per_stand` 0: no limit); the wheel stops only on firing chambers at any count of them.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -19,7 +12,7 @@ const COOLDOWN := 6.0
 const STEP := 0.05
 ## The rules' click: every 12-18 s.
 const HIGH := 18.0
-## Task 70.2: «Четвёртое измерение» by its level, s (was 2 / 2.5 / 3), and its slow.
+## «Четвёртое измерение» by its level, s, and its slow.
 const SLOW_SEC: Array[float] = [1.0, 1.25, 1.5]
 const SLOW_SHARE: Array[float] = [0.8, 0.9, 0.95]
 ## §8яу.5: the overclock's ×1.5 on a chamber with no damage.
@@ -147,7 +140,7 @@ func _slowtime_shot() -> float:
 	return WorldTime.left()
 
 
-## 70.2: the time on each level halved, the strength kept; the card's line says it.
+## §8яо.2: the time on each level, the strength kept; the card's line says it.
 func test_slowtime_halved_on_every_level() -> bool:
 	_stage([&"slowtime", &"chain"])
 	check(_controller.wheel_holds(), "control: the wheel holds")
@@ -163,9 +156,7 @@ func test_slowtime_halved_on_every_level() -> bool:
 	return true
 
 
-## 70.2, 64.8 (the author: «в боссах все должно быть половиной»; 17.12 «на боссах … всё
-## время, а не половину»): with a boss in the room the whole slow half its level's time -
-## and of the overclock's ×1.5.
+## §8яо.2: with a boss in the room the whole slow half its level's time - and of the overclock's ×1.5.
 func test_with_a_boss_half_on_every_level() -> bool:
 	_stage([&"slowtime", &"chain"])
 	var layout := RoomLayout.new()
@@ -194,7 +185,7 @@ func test_with_a_boss_half_on_every_level() -> bool:
 	return true
 
 
-## 70.3: F's third shot of a stand clicks the drum on at once - an ordinary click (from,
+## The wheel: F's third shot of a stand clicks the drum on at once - an ordinary click (from,
 ## to, its 3 shots, not Q's), a new wait; the next stand starts its count anew.
 func test_the_third_shot_clicks() -> bool:
 	_stage([&"chain", &"rail"])
@@ -232,9 +223,8 @@ func test_no_limit_with_the_knob_0() -> bool:
 	return true
 
 
-## 75.5 (the author 17.12: «Хватит предела 3 выстрелов»; 70.3's empty stands under three
-## firing chambers dropped): with one or two firing chambers the wheel stops only on them,
-## over the passive and the empty, as with three and more.
+## With one or two firing chambers the wheel stops only on them, over the passive and the empty, as with three
+## and more.
 func test_two_firing_only_on_them() -> bool:
 	_stage([LoopDrum.EMPTY, &"kinetic", &"chain"])
 	check(not WHEEL.TUNING.has(&"drum/wheel_min_active"), "75.5 the knob gone")
@@ -242,7 +232,7 @@ func test_two_firing_only_on_them() -> bool:
 	return true
 
 
-## 70.3 with three firing - only on them, over the passive and the empty.
+## With three firing - only on them, over the passive and the empty.
 func test_three_firing_only_on_them() -> bool:
 	_stage([&"kinetic", LoopDrum.EMPTY, &"chain", &"rail"])
 	check_eq(_visits(4), [0, 3, 4, 0, 3] as Array[int], "§8яу.51 only the firing ones")

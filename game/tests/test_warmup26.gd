@@ -1,8 +1,6 @@
-## The author's plan 26, А7 (the route in a window: the first fight room's build
-## frame 0.46-0.6 s, 276 ms of it every kind of enemy warmed at once): the kinds
-## are warmed in the shelter, one a frame while the hero stands
-## (EnemyWarmup.warm_idle); none while he walks; none once the place is left - the
-## first fight room warms what is left, at once, in its fade's dark.
+## Enemy kinds are warmed in the shelter one a frame while the hero stands (EnemyWarmup.warm_idle), so the first
+## fight room's build frame does not warm them all at once; none while he walks or once the place is left - the
+## first fight room warms what is left at once, in its fade's dark.
 extends TestCase
 
 const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/shooter.tscn"]

@@ -1,12 +1,6 @@
-## Rules §8т with the critic's §8т.7 (task 21, idea 4): the workshops' enemies.
-## The fixer's zone slows the hero's walk 30 % (task 51; 40 before) inside only, never his dash; a
-## blow in its telegraph breaks the setting. The fused is never pushed nor
-## grabbed, strikes his sector only after its telegraph, takes a thrown enemy's
-## blow twice, switches off once the room's last wave is down. The shock-worker
-## grows by its steps to its cap and no further (its speed to +5 %). Tier 2's
-## waves have their roles: the shock-workers in place of creeps, the fixers in a
-## fight and a horde from room 3, one new role a room; an elite may be a fixer
-## or a shock-worker, never the fused.
+## Rules §8т, §8т.7: the workshops' enemies. The fixer's zone slows the hero's walk 30 % inside only, never his dash;
+## a blow in its telegraph breaks it. The fused is never pushed nor grabbed, strikes after its telegraph, takes a thrown
+## enemy's blow twice, switches off with the last wave. The shock-worker grows to its cap. Tier 2's waves' roles.
 extends TestCase
 
 const SOURCE := &"test_workshop_enemies"
@@ -118,7 +112,7 @@ func test_the_fused_is_never_moved_and_strikes_after_its_telegraph() -> bool:
 	await seconds(0.6)
 	check_eq(fused.strikes, 1, "the blow")
 	check_near(hp - player.health.hp, 25.0, "§8т.2 25", 0.5)
-	# Blow to blow 3 s, the telegraph inside it (the lead, QA's question).
+	# Blow to blow 3 s, the telegraph inside it.
 	# The first telegraph began 1.1 s ago: the next blow at 3.9 s from it.
 	await seconds(2.6)
 	check_eq(fused.strikes, 1, "no second blow before 3 s")

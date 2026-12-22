@@ -1,12 +1,6 @@
-## Task 66.10а (rules design.md «Пробник вертушки», §8яу.48-55; the author 16.12: «камора сама
-## перещёлкивается, и мы можем на спецудар бить текущей»; «кулдаун спецудара !== кулдаун
-## барабана»): under `drum/wheel` 1 the loop's drum clicks on by itself every N s, N drawn
-## anew in 12-18; F fires the current chamber as often as it is ready, the hammer staying;
-## the click passes the passive and the empty chambers, one firing chamber is always the
-## current; Q nothing, or with `drum/wheel_q_click` 1 the click now for F's recharge;
-## `drum/wheel` 0 - the drum as it was (no draw of its generator). The widget's «до щелчка»
-## and its circle turning on a click, never on a shot. Task 70.3's three shots a stand:
-## test_wheel70.
+## Rules «Пробник вертушки» §8яу.48-55: under `drum/wheel` 1 the loop's drum clicks on by itself every N s (N drawn
+## anew in 12-18); F fires the current chamber whenever ready, the hammer staying; the click skips passive and empty
+## chambers; Q nothing or, with `drum/wheel_q_click` 1, a click for F's recharge; `drum/wheel` 0 - the plain drum.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

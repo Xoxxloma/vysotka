@@ -1,10 +1,6 @@
-## The polish tail (the lead after task 43; report 2026-12-10_autonomous: «Первый
-## выход волны в комнате — 35–55 мс»; engineering.md §7): each wave's first enemy
-## compiled the shaders its body's own materials wanted - its telegraph's, its
-## flashes', the creep's danger red - since the wave before took the last of their
-## kind with it; and every healer's aura ring a Shader of its own, compiled on its
-## spawn. One of each now, kept for the game: two enemies share them, and they
-## outlive every enemy (a window showed it; here a weakref proves it).
+## A wave's first enemy compiles no shaders (engineering §11.1): its telegraph, flash and danger-red materials and
+## the healer's aura ring are one of each, kept for the game - two enemies share them and they outlive every enemy
+## (a weakref proves it).
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -27,7 +23,7 @@ func test_a_wave_s_bodies_share_their_materials_and_keep_them() -> bool:
 		"the flash's": [first.get(&"_flash_material"), second.get(&"_flash_material")],
 		"the danger red's": [first.get(&"_danger_material"), second.get(&"_danger_material")],
 	}
-	# The polish tail's second step: their spawn marks (spawn_in) one material too.
+	# Their spawn marks (spawn_in) share one material too.
 	first.spawn_in(1.0)
 	second.spawn_in(1.0)
 	var marks: Array = [first.find_child("SpawnMark", true, false), second.find_child("SpawnMark", true, false)]

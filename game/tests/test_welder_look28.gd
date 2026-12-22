@@ -1,11 +1,6 @@
-## Task 28, §5: the welder on its own model (WelderLook): the model at 1.85 m, its
-## body a capsule of radius 0.35 (§3); its clips borrowed onto its skeleton - the
-## creep's run_fast for its run (dev1's frames: 4.8 m/s at its height, x0.93 at
-## 4.5 m/s, in §8яд.6's window), rifle_aiming_idle held for its line and its
-## beam; its torch: TorchTip found, a flame and a light there, a cold white-blue
-## (hue ~0.6, saturation <= 0.34: §8як.14's welding arc, far from the hero's
-## teal), brighter while it welds; its beam drawn from the nozzle; no primitives
-## on its model. Rules §8як.14: its tanks painted light steel with red caps.
+## The welder's model (WelderLook, §8як.14): 1.85 m, a 0.35 capsule body; borrowed clips (the creep's run_fast in
+## §8яд.6's window, rifle_aiming_idle for line and beam); its torch a cold white-blue flame and light (§8як.14's arc,
+## far from the hero's teal), brighter while welding; beam from the nozzle; no primitives; tanks light steel, red caps.
 extends TestCase
 
 const SOURCE := &"test_welder_look28"

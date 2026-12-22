@@ -1,22 +1,12 @@
-## Task 31.9c (the lead before the author's playtest: «визуальный баг - двери
-## выхода рисуются поверх окон»): on tier 2 a door's bay is blind wall - no
-## window drawn (its glass, frame, sill and lintel) crosses a door drawn (its
-## doorway, steel frame, transom and leaves) or a way in of the enemies on the
-## same wall at its height: 0.85 m of blind wall between them (the lead's, room
-## for a pilaster). On a classic hall's double far wall (6 m) the city's windows
-## in a second row over the doors (the lead: «вторым ярусом над дверями») - in
-## every bay, over each door, their sills' foot 0.5 m over its head. Every room
-## of tier 2 - the paths' pools, the crowding's rooms, the rest, the boss's
-## rooms, «Капремонт»'s, the stairs - plain and mirrored, at three seeds.
-## Measured on the drawn nodes, not on the layout's numbers: the windows 1.5 m
-## from a door's middle stood 0.3-0.7 m into its frame and transom.
+## Tier 2 door bays are blind wall: no drawn window crosses a drawn door or enemy way in on the same wall at its
+## height (0.85 m between, room for a pilaster); a classic hall's double far wall puts the city's windows in a second
+## row over the doors. Every tier 2 room, plain and mirrored, at three seeds, measured on the drawn nodes.
 extends TestCase
 
 const SEEDS: Array[int] = [0, 1, 7]
-## The least blind wall between a window's trim and a door's frame at one
-## height (the lead's 0.85 less 0.02 of the measure).
+## The least blind wall between a window's trim and a door's frame at one height (0.85 less 0.02 of the measure).
 const PIER_LEAST := 0.83
-## The upper row's sill (drawn) over a door's head (drawn), the lead's.
+## The upper row's sill (drawn) over a door's head (drawn).
 const OVER_DOOR := 0.5
 
 

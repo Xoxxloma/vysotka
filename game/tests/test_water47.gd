@@ -1,9 +1,6 @@
-## Task 47.5 (the author on the Triple-Faced: «некоторые пятна… просто белые
-## круги; у нас есть же структура воды»): every puddle of hers - the cleaner's
-## wet zones, the cook's boiling water - is the game's water (art/water.gdshader,
-## the flood's: ripples, glints), its edge soft and its size the disc's own; one
-## material a kind, shared; the boiling one murky, its steam a wisp; no signal
-## colour in any (§10.8). The flood's water the same shader, its whole floor.
+## Every puddle of the Triple-Faced (the cleaner's wet zones, the cook's boiling water) is the game's water
+## (art/water.gdshader: ripples, glints), soft-edged at the disc's size; one shared material a kind, the boiling one
+## murky with a wisp of steam; no signal colour (§10.8). The flood's whole floor is the same shader.
 extends TestCase
 
 const SOURCE := &"test_water47"
@@ -58,9 +55,8 @@ func test_the_flood_the_same_water() -> bool:
 	return true
 
 
-## Task 47 (a window's probe: a material kind's first draw 30-190 ms, get_rid()
-## not enough): the water and the steam drawn once a game under the floor at a
-## fighting room's build - the shared materials themselves, gone after; once.
+## The water and the steam drawn once a game under the floor at a fighting room's build (a material kind's first
+## draw costs 30-190 ms, get_rid() is not enough) - the shared materials themselves, gone after; once.
 func test_water_and_steam_warmed_once_drawn() -> bool:
 	WaterPuddle._warmed = false
 	var parent := Node3D.new()

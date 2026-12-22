@@ -1,10 +1,6 @@
-## Task 55, the final pass («Код вахты»; the lead: six residents ran into one
-## figure and stood in a heap with no enemy; the call sounded on every shot of a
-## fast drum): each resident keeps a place of its own - round its target, the
-## hero's side left free, and round the hero with nobody to fight - with no
-## physics between them and no blow lost to it; the call's sound no oftener than
-## `trophy/watch_code/call_sound_every` (1.5 s) while a resident still comes on
-## every shot.
+## «Код вахты»: each resident keeps a place of its own - round its target, the hero's side left free, and round the
+## hero with nobody to fight - with no physics between them and no blow lost to it; the call sounds no oftener
+## than `trophy/watch_code/call_sound_every` while a resident still comes on every shot.
 extends TestCase
 
 const SOURCE := &"test_watch_places55"
@@ -188,7 +184,7 @@ func test_the_call_sounds_no_oftener_than_its_knob() -> bool:
 	_fire()
 	check_eq(_calls(), 2, "past 1.5 s: the call sounds again")
 	check_eq(_trophies.residents().size(), 5, "five shots, five residents")
-	# The knob at 0: every shot sounds, as before.
+	# The knob at 0: every shot sounds.
 	_knob(&"trophy/watch_code/call_sound_every", 0.0)
 	await seconds(1.6)
 	var before := _calls()

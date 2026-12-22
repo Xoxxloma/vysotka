@@ -1,19 +1,6 @@
-## Rules §8яв.2б.1 (task 30.12, question 42 - the lead's default; the author, 8
-## Dec: «градация врагов странная — видел одного высокого и одного прилипшего,
-## прошёл почти до конца»; his run: 75 % shock-workers, 3 inspectors, 1 fused).
-## Tier 2's fighting rooms (not the vents'), §8яв.2б.1's mix:
-## - one new role a room in its order - the welder (fighting room 1), the
-##   inspector (2), the fixer (3), the loader (4), the fused in the first room
-##   from 3 with a spot by its machines bringing no other; the last room before
-##   the Brigade takes all still unmet (the guarantee, §8яв.2в);
-## - a met role on in every fighting room after: the inspector one in each wave
-##   from room 2, the welder and the loader each, the fixers t2/fixers_met, the
-##   fused one where it has a spot (in the second half one a rail, up to two) -
-##   under t2/red_max: the guarantee's, the presses, the fused, the fixers;
-## - the shock-workers at most half of a room's enemies (the fused counted) from
-##   fighting room 3 (t2/shock_share_from; the lead, 1c06cac: rooms 1-2 the
-##   introduction), the room's count as it was; the second half's elite room's elite a welder or a
-##   loader. 200 runs through the director's own planning hold it all.
+## Rules §8яв.2б.1: tier 2's fighting rooms (not the vents') - one new role a room in order (welder, inspector, fixer,
+## loader; the fused from room 3 by its machines), the last before the Brigade takes all unmet (§8яв.2в); met roles
+## stay under t2/red_max; shock-workers at most half from t2/shock_share_from. 200 runs of the director's planning.
 extends TestCase
 
 const SOURCE := &"test_workforce30"
@@ -69,8 +56,8 @@ func test_one_new_role_a_room_in_its_order() -> bool:
 ## A room's waves (Workforce.compose_mix): the table's 0.75 a creep's slot, then
 ## the rule - its count as it was.
 func test_a_room_s_waves() -> bool:
-	# Room 1 (the lead, 1c06cac: rooms 1-2 the introduction, t2/shock_share_from
-	# 3): the welder assigned; no inspector yet; the table's shock-workers.
+	# Room 1 (rooms 1-2 the introduction, t2/shock_share_from 3): the welder assigned; no inspector yet; the table's
+	# shock-workers.
 	var rows := TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.STAIRS, Roles.SHOCK, [], 2)
 	var plain := Workforce.swap(rows.duplicate(true))
 	var count := _size(plain)

@@ -1,9 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## welder. Its first beam 2 s after it comes; a red line 0.6 s, then the beam
-## 2 s - 16 a second (task 51; 20 before) to the hero in it, turning at him no faster than 45° a
-## second, 7 m or to the first cover; it runs through enemies hurting none; a
-## blow of the hero's breaks it (it stands 1 s); it keeps 4-6.5 m and backs off
-## nearer than 3 m. §8ял.2 (task 31): 2 s between beams (test_welder31 its look).
+## Rules §8яв.1, §8яв.3а: the welder's first beam 2 s after it comes; a red line 0.6 s, then a 2 s beam, 16 a second
+## to the hero in it, turning at him no faster than 45°/s, 7 m or to the first cover, through enemies hurting none;
+## a hero's blow breaks it (it stands 1 s); it keeps 4-6.5 m, backs off nearer than 3 m. §8ял.2: 2 s between beams.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

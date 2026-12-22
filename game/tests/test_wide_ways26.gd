@@ -1,7 +1,5 @@
-## Rules §8яи (the author's plan 26, the lead; QA's seeds 5, 9, 102, 137: a brute
-## or a loader stood where its way in's line met a pillar or a tank, the next one
-## in pressing it in): a body as wide as EntryPoints.WIDE_FROM comes only by a way
-## in whose line is clear for the widest body; the narrow ones by any; with no
+## Rules §8яи: a body as wide as EntryPoints.WIDE_FROM comes only by a way in whose line is clear for the widest
+## body (else it stands where the line meets a pillar, the next one pressing it in); the narrow ones by any; with no
 ## clear way in the room, the wide ones by the one clear the farthest.
 extends TestCase
 
@@ -90,7 +88,7 @@ func test_with_no_clear_way_the_farthest_clear() -> bool:
 	return true
 
 
-## §8яи (461a3de): each by its own body as it comes - an elite brute (0.9 m)
+## §8яи: each by its own body as it comes - an elite brute (0.9 m)
 ## by the way clear for it, with none clear by the one clear the farthest, while
 ## a brute (0.78 m) takes the way clear for its own.
 func test_an_elite_by_its_own_body() -> bool:
@@ -132,10 +130,8 @@ func test_a_clear_line_into_a_pocket_is_no_way() -> bool:
 	return true
 
 
-## The lead after QA's ways and walls run (the T corridors' side doors: brutes by
-## the way that does not hold while the room's other held): the one clear way
-## too near the hero (wave/entry_min_distance) - a brute comes by it all the
-## same, not by the blocked one far off.
+## The one clear way too near the hero (wave/entry_min_distance): a brute comes by it all the same, not by the
+## blocked one far off.
 func test_wide_bodies_by_the_clear_way_even_near_the_hero() -> bool:
 	_setup([Rect2(9.0, -0.5, 1.0, 1.0)] as Array[Rect2])
 	await physics_frames(2)
@@ -178,14 +174,10 @@ func _places() -> Array[StringName]:
 	return out
 
 
-## The lead after QA's ways and walls run on a6af39f (wide ones by ways QA's
-## audit does not hold): no way the director lets a brute (EntryPoints.WIDE_BODY)
-## by where QA's audit (way_problems) finds a problem for it - in every fight
-## place, each side. Save the audit's reading of its nav's nearest open cell
-## (OPEN_CELL_REACH, addf803: «no open cell within 0.5 m» - the kitchen's west
-## door, the cable tunnel's east vent): the line clear for the body all along, its
-## nav grown square at the corner; 0 put-backs there in the run - the lead's and
-## QA's call, the director's find_path starts from the nearest open cell.
+## No way the director lets a brute (EntryPoints.WIDE_BODY) by where the QA audit (way_problems) finds a problem
+## for it - in every fight place, each side. Save the audit's reading of its nav's nearest open cell (OPEN_CELL_REACH:
+## the kitchen's west door, the cable tunnel's east vent): the line clear for the body all along, its nav grown
+## square at the corner - the director's find_path starts from the nearest open cell.
 func test_the_director_holds_no_way_qa_s_audit_does_not() -> bool:
 	var audit := load("res://tests/qa/qa_room_audit.gd") as GDScript
 	var full := EntryPoints.line_end() - 0.001

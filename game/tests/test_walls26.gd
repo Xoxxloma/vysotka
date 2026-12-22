@@ -1,9 +1,5 @@
-## The author's plan 26, A3's night bot (seed 6, room 2.8 of tier 2: a
-## shock-worker pressed into the west wall, the run stuck): no body of an enemy
-## stays in a wall - its middle in one, or its body pressed in deeper than
-## Enemy.WALL_PRESS, it is put back on its nav's nearest open point; a step off a
-## stacked body (_unstack) never takes it into a wall; a shock-worker's growth
-## is its look's, never its body's.
+## Enemy bodies never stay in a wall: pressed past Enemy.WALL_PRESS or with the middle in one, a body is put back
+## on its nav's nearest open point; _unstack never steps into a wall; a shock-worker grows only its look.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -78,7 +74,7 @@ func test_a_middle_in_the_wall_is_put_back() -> bool:
 func test_a_body_pressed_into_the_wall_is_put_back() -> bool:
 	_room()
 	await _physics(2)
-	# As the night bot found it: its middle 0.2 m from the face, a 0.4 m body - 0.2 m in.
+	# Its middle 0.2 m from the face, a 0.4 m body - 0.2 m in.
 	var enemy := _enemy(CREEP_SCENE, Vector3(WEST + 2.0, 0.0, 0.0))
 	await _physics(14)
 	enemy.global_position = Vector3(WEST + 0.2, 0.0, 0.0)
@@ -127,11 +123,9 @@ func test_a_shock_worker_grown_at_the_wall() -> bool:
 	return true
 
 
-## The lead (QA's trace of seed 6, R-55): no pit - a drop, the shaft, a hatch -
-## leaves a pocket: a wall or a thing of the room across from its edge stands
-## against it (under WEDGE.x: no body gets in) or a way off it (BOT_GAP and
-## more); corner to corner, or with a mass between them, is no pocket. Every form of both tiers, the boss's
-## arena, both ways round, on SEEDS of the assemblies.
+## No pit (a drop, the shaft, a hatch) leaves a pocket: a wall or a thing across from its edge stands against it
+## (under WEDGE.x: no body gets in) or a way off it (BOT_GAP and more); corner to corner, or with a mass between
+## them, is no pocket. Every form of both tiers, the boss's arena, both ways round, on SEEDS of the assemblies.
 const WEDGE := Vector2(0.3, 0.8)
 const BOT_GAP := 1.6
 const SEEDS: Array[int] = [0, 1, 2, 3, 4]
@@ -177,8 +171,7 @@ func test_no_pit_leaves_a_pocket() -> bool:
 	return true
 
 
-## The critic on 0890207: one the game sets in a thing of its own (the Host on
-## his stage, an obstacle of the studio's) is never put back - its place.
+## One the game sets in a thing of its own (the Host on his stage, a studio obstacle) is never put back.
 func test_one_set_in_a_thing_by_the_game_keeps_its_place() -> bool:
 	var layout := RoomLayout.new()
 	layout.id = &"walls26_stage"
@@ -198,8 +191,8 @@ func test_one_set_in_a_thing_by_the_game_keeps_its_place() -> bool:
 	return true
 
 
-## The lead: a fused grown into a machine (its body into the machine's side from
-## its first frame, §8т.2) is never put back either - it never stood free.
+## A fused grown into a machine (its body in the machine's side from its first frame, §8т.2) is never put back
+## either - it never stood free.
 func test_a_fused_grown_into_its_machine_keeps_its_place() -> bool:
 	var layout := RoomLayout.new()
 	layout.id = &"walls26_machine"
@@ -217,9 +210,8 @@ func test_a_fused_grown_into_its_machine_keeps_its_place() -> bool:
 	return true
 
 
-## QA's seed 6 (a loader pressed 7 cm into the wall as it came in): a way's spot
-## is EntryPoint.DEPTH off the wall - a body wider than that starts its own
-## radius in, never pressed into the wall it comes through.
+## A way's spot is EntryPoint.DEPTH off the wall: a body wider than that starts its own radius in, never pressed
+## into the wall it comes through.
 func test_a_wide_body_comes_in_clear_of_the_wall() -> bool:
 	_room()
 	await _physics(2)
@@ -236,9 +228,8 @@ func test_a_wide_body_comes_in_clear_of_the_wall() -> bool:
 	return true
 
 
-## The night bot's seed 48 (SCRIPT ERROR: argument 3 previously freed in
-## _slam_into_wall): who pushed it is gone before it meets the wall - the slam
-## counts all the same (its damage, its stun, Events.wall_slammed), of no one.
+## Who pushed it is gone before it meets the wall (a freed argument in _slam_into_wall): the slam counts all the
+## same (its damage, its stun, Events.wall_slammed), of no one.
 func test_a_slam_whose_pusher_is_gone() -> bool:
 	for kind: StringName in [HitInfo.KIND_MELEE, HitInfo.KIND_AREA]:
 		_room()
@@ -266,9 +257,7 @@ func test_a_slam_whose_pusher_is_gone() -> bool:
 	return true
 
 
-## QA's seed 46 (room 2.7): a fused put back off its machine (why pressed, its
-## body against the machine after looks that found it free). Grown into its
-## machine it never moves (§8т.2): free first and then pressed, it keeps its place.
+## Grown into its machine a fused never moves (§8т.2): free first and then pressed, it keeps its place.
 func test_a_fused_pressed_after_standing_free_keeps_its_place() -> bool:
 	_room()
 	await _physics(2)
@@ -282,9 +271,8 @@ func test_a_fused_pressed_after_standing_free_keeps_its_place() -> bool:
 	return true
 
 
-## QA's trace of seed 204 (room 2.8, a horde): the fused moved 1.17 m in a run, its
-## speed nil - its own move_and_slide pushing it out of a loader and a body pressed
-## into it. Rooted (Enemy.rooted) it takes no step: those go out of it, it stays.
+## Rooted (Enemy.rooted), a fused takes no step: its own move_and_slide never pushes it out of a loader or a body
+## pressed into it - those go out of it.
 func test_a_body_pressed_into_a_fused_moves_not_it() -> bool:
 	_room()
 	await _physics(2)
@@ -301,9 +289,7 @@ func test_a_body_pressed_into_a_fused_moves_not_it() -> bool:
 	return true
 
 
-## The lead (QA's doubled seeds: loaders pressed 7-11 cm put 0.5-0.6 m off, a
-## nav cell's step): a body pressed 0.1 m in goes out the least way - no more
-## than 0.15 m - and clear of the wall.
+## A body pressed 0.1 m in goes out the least way - no more than 0.15 m, not a nav cell - and clear of the wall.
 func test_a_body_pressed_in_a_little_goes_out_a_little() -> bool:
 	_room()
 	await _physics(2)
@@ -323,9 +309,8 @@ func test_a_body_pressed_in_a_little_goes_out_a_little() -> bool:
 	return true
 
 
-## QA's seed 102 (the roof's 3.1): put out 0.1 m, the loader stood back on its
-## spot and was pressed again, 10 times in 3 s. Pressed again on the same spot
-## within a second: put back by the nav's cell - off its spot, once.
+## Pressed again on the same spot within a second (a loader stepping back and pressed again): put back by the
+## nav's cell - off its spot, once.
 func test_pressed_again_on_the_spot_goes_further() -> bool:
 	_room()
 	await _physics(2)
@@ -346,10 +331,8 @@ func test_pressed_again_on_the_spot_goes_further() -> bool:
 	return true
 
 
-## The lead (QA's seeds 197, 204, 102: bodies pressed into a machine or a wall by
-## a neighbour in them and a push): the walls win - a body at the wall with
-## another pressed into it does not go into the wall deeper than WALL_PRESS,
-## the frames before the guard's two looks.
+## The walls win: a body at the wall with another pressed into it (a neighbour and a push) goes no deeper than
+## WALL_PRESS in the frames before the guard's two looks.
 func test_a_neighbour_pressed_in_does_not_put_it_into_the_wall() -> bool:
 	_room()
 	await _physics(2)

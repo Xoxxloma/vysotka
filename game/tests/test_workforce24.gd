@@ -1,11 +1,6 @@
-## Rules §8яв.2-2г with the critic's §8яв.3а (the author's task 24, D-075): tier
-## 2's workers. Tier 1's tables with the roles swapped (a creep's slot 0.75
-## shock-worker, the brute's the loader, the shooter's the welder, the healer's
-## the inspector, the late specials shock-workers); no tier 1's enemy on tier 2
-## but the vents'; one inspector a wave; an elite of a met role only; all six met before the Brigade in every run
-## (500 seeds through the director's own planning with the rooms' layouts); the
-## vents at tier 2's fork's door with t2/vent_offer drawn as the tier begins,
-## its first stretch never the vents; the shock-worker's windup never shorter.
+## Rules §8яв.2-2г, §8яв.3а: tier 2's workers take tier 1's slots (creep 0.75 shock-worker, brute loader, shooter
+## welder, healer inspector); no tier 1 enemy but the vents'; one inspector a wave; elites of met roles only; all six
+## met before the Brigade (500 seeds of the director's planning); t2/vent_offer at the fork, never its first stretch.
 extends TestCase
 
 const SOURCE := &"test_workforce24"
@@ -55,8 +50,7 @@ func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
 	return true
 
 
-## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
-## (§8як.17, the lead: one a wave; one a room before).
+## The snitch's wave (a copy of the last) keeps one inspector a wave (§8як.17).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
 	var rows := Workforce.swap(TierPlan.waves_of(Tiers.SKIRMISH, false, true, Tiers.STAIRS, Roles.SHOCK, [], 2))
 	(rows[-1] as Array).append({"role": Roles.INSPECTOR, "elite": false})
@@ -148,7 +142,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 							out["tier1"] = int(out["tier1"]) + 1
 						if enemy.get("elite", false) and enemy["role"] != Roles.SHOCK and not before.has(enemy["role"]):
 							out["elites"] = int(out["elites"]) + 1
-				# §8як.17 (the lead): one inspector a wave (one a room before).
+				# §8як.17: one inspector a wave.
 				for wave: Array in rows:
 					if wave.filter(func(e: Dictionary) -> bool: return e["role"] == Roles.INSPECTOR and not e.get("elite", false)).size() > 1:
 						out["inspectors"] = int(out["inspectors"]) + 1
@@ -167,11 +161,11 @@ func _run_tier_2(seed: int) -> Dictionary:
 	return out
 
 
-## The guarantee (§8яв.2в, the critic's 500 seeds): every run meets all six of
+## The guarantee (§8яв.2в, 500 seeds): every run meets all six of
 ## tier 2 before the Brigade; no tier 1's role off the vents; an elite of a role
 ## met before; one inspector a wave (§8як.17); tier 2's first stretch never the vents.
 func test_all_six_before_the_brigade_in_500_runs() -> bool:
-	# The critic: the author plays with the residents' event on (TestCase has it 0).
+	# Played with the residents' event on (TestCase has it 0).
 	_knob(&"tier/event_rooms", 1.0)
 	var horde_events := 0
 	var missed := 0
@@ -196,8 +190,7 @@ func test_all_six_before_the_brigade_in_500_runs() -> bool:
 	return true
 
 
-## The critic's own seeds: the event in the horde's place and the vents taken,
-## 20 of each.
+## Seeds with the event in the horde's place and with the vents taken, 20 of each.
 func test_all_six_with_the_event_on_the_horde_and_on_the_vents() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
 	var horde_events := 0
@@ -246,7 +239,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		check(not director.run.vent_offer, "no draw on tier 1")
 		director.free()
 	check(seen.has(Tiers.VENT), "§8яв.2г tier 1 as it was: its first path the vents too")
-	# The roof (the lead, the critic's note): its own fight, never the vents' path.
+	# The roof: its own fight, never the vents' path.
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)
 	check(Tiers.is_roof(3), "control: the roof level 3")

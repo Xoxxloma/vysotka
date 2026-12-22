@@ -458,7 +458,7 @@ func test_elite_entries_make_elites_before_they_enter_the_tree() -> bool:
 	return true
 
 
-# --- the author's knobs: twice the enemies, the next wave at half -------------------
+# --- the count and threshold knobs: twice the enemies, the next wave at half -------------------
 
 const KNOB_SOURCE := &"test_waves_knobs"
 
@@ -592,7 +592,7 @@ func test_both_knobs_together_and_the_timeout_stays() -> bool:
 	return true
 
 
-# --- task 2 step 4: waves with rules of their own --------------------------------------
+# --- waves with rules of their own --------------------------------------
 
 func _members(kind: StringName) -> Array[Node3D]:
 	var out: Array[Node3D] = []
@@ -641,8 +641,8 @@ func test_the_third_waits_for_three_and_no_shooter() -> bool:
 	return true
 
 
-## The author's demo: the shooters are killed last and the third wave came only to
-## an empty room. With a shooter among the last 3 it waits wave/shooter_grace at most.
+## Shooters killed last must not hold the third wave back: with a shooter among the last 3 it waits
+## wave/shooter_grace at most.
 func test_a_shooter_holds_the_third_no_longer_than_its_grace() -> bool:
 	_setup(Vector3(0.0, 0.0, 4.5))
 	check_near(Tuning.default_of(&"wave/shooter_grace"), 3.0, "wave/shooter_grace is 3 s")
@@ -751,7 +751,7 @@ func _from_world(scene: PackedScene, count: int) -> WaveDef:
 	return wave
 
 
-## Task 2, B2 (rules §8): a wave of the stream comes in from the world. Its ways
+## Rules §8: a wave of the stream comes in from the world. Its ways
 ## in light up wave/entry_warning before anyone steps out, none of them nearer to
 ## the hero than wave/entry_min_distance; every enemy steps out of a way in
 ## (Enemy.enter_from), none from a mark on the floor; the wave waits for them.
@@ -814,9 +814,8 @@ func test_a_wave_from_the_world_comes_through_the_ways_in() -> bool:
 	return true
 
 
-## The lead after dev1's find on build task-35 (seed 31, tier 2's horde: three
-## bodies built in one frame, 28-39 ms): one steps out a tick at most - those
-## whose time came together (the first of each way) the next ticks; all out.
+## Bodies built in one frame make a long frame: one steps out a tick at most - those whose time came together
+## (the first of each way) the next ticks; all out.
 func test_one_steps_out_a_tick() -> bool:
 	_setup(Vector3(0.0, 0.0, 3.0), RoomTemplates.make(&"open"))
 	var waves: Array[WaveDef] = [_from_world(_stub_scene(&"creep", true), 4)]
@@ -920,7 +919,7 @@ func test_a_wave_of_the_marks_ignores_the_ways_in() -> bool:
 
 
 ## The second brute comes 5 s after the first steps out, though the first waits
-## its turn at its way behind the creeps (53836a9's rooms: it was 4.2 s).
+## its turn at its way behind the creeps.
 func test_a_late_one_from_the_world_comes_its_delay_after_the_first_of_its_kind() -> bool:
 	var queued_seen := false
 	for seed_value in [1, 2, 3, 4, 5]:
