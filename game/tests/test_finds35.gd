@@ -34,6 +34,7 @@ func test_the_ration_of_an_upgrade() -> bool:
 	_camera()
 	var holder := add_node(Node3D.new()) as Node3D
 	var pickup := UpgradePickup.new()
+	pickup.poster_ids = Upgrades.candidates({})
 	holder.add_child(pickup)
 	await physics_frames(2)
 	check(pickup.is_in_group(Groups.UPGRADE_PICKUPS), "control: an upgrade as before")
@@ -74,7 +75,7 @@ func test_its_pictures_taken_when_gone() -> bool:
 	var holo: Node3D = FindLook.HOLO.new()
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
-	FindLook.upgrade_shows(null, shows, tints)
+	FindLook.upgrade_shows(Upgrades.candidates({}), shows, tints)
 	var unloaded := shows.filter(func(path: String) -> bool: return not ResourceLoader.has_cached(path))
 	check(not unloaded.is_empty(), "control: a picture not loaded yet: %d of %d" % [unloaded.size(), shows.size()])
 	if unloaded.is_empty():
@@ -109,6 +110,7 @@ func test_headless_its_pictures_never_asked_of_the_threads() -> bool:
 	var holos: Array[Node3D] = []
 	for i in 3:
 		var pickup := UpgradePickup.new()
+		pickup.poster_ids = Upgrades.candidates({})
 		pickup.position = Vector3(i * 2.0, 0.0, 0.0)
 		holder.add_child(pickup)
 		holos.append(pickup.find_child("Holo", true, false) as Node3D)
@@ -210,6 +212,7 @@ func test_warmed_at_the_room_build() -> bool:
 	check(holder.find_child("FindLookWarmup", true, false) == null, "gone after")
 	check_eq(FindLook.kept().size(), kept.size(), "the kept outlive it")
 	var pickup := UpgradePickup.new()
+	pickup.poster_ids = Upgrades.candidates({})
 	holder.add_child(pickup)
 	await physics_frames(2)
 	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D

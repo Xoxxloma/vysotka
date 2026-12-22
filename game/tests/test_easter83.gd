@@ -322,6 +322,34 @@ func test_the_card_a_level_higher() -> bool:
 	return true
 
 
+## The card of the way out a ration as a room's (§8яяа.2): its hologram goes through the posters of the upgrades the
+## run may still draw - the teacher's perks of its pool too - as many as a ration shows.
+func test_the_card_shows_the_run_s_posters() -> bool:
+	_build(false)
+	_director.begin(83303)
+	await physics_frames(3)
+	_easter().enter(RULES.ZONE)
+	await physics_frames(3)
+	_easter().on_door(EASTER.KIND_OUT)
+	await physics_frames(4)
+	var cards := _director.get_upgrade_pickups()
+	check_eq(cards.size(), 1, "control: the card")
+	if cards.is_empty():
+		return true
+	var holo := cards[0].find_child("Holo", true, false) as Node3D
+	check(holo != null, "its hologram")
+	if holo == null:
+		return true
+	var want: Array[String] = []
+	for id in Upgrades.candidates(_director.run.upgrades, _director.run_teacher_perks()):
+		if want.size() < FindLook.SHOWS and ResourceLoader.exists(CardKind.poster_path(id)):
+			want.append(CardKind.poster_path(id))
+	var shows: Array[String] = holo.get(&"shows")
+	check(not want.is_empty(), "control: posters to show")
+	check_eq(shows, want, "§8яяа.2 the posters of what the run may still draw")
+	return true
+
+
 # --- the nut ---------------------------------------------------------------------------
 
 

@@ -339,12 +339,23 @@ func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 	for index in count:
 		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
 		var at := upgrade_spot(aim)
-		var pickup := UpgradePickup.new()
+		var pickup := make_upgrade_pickup()
 		pickup.name = "Upgrade%d" % index
 		pickup.position = Vector3(at.x, 0.0, at.y)
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(on_upgrade_pickup_taken)
 		d._upgrade_pickups.append(pickup)
+
+
+## An upgrade's ration (§8б.13), not in the tree yet: its hologram's posters those of the upgrades the run may still
+## draw, the teacher's perks of its pool among them (Upgrades.candidates).
+func make_upgrade_pickup() -> UpgradePickup:
+	var taken: Dictionary = {}
+	if d.run != null:
+		taken = d.run.upgrades
+	var pickup := UpgradePickup.new()
+	pickup.poster_ids = Upgrades.candidates(taken, ctx.purchases.run_perks.duplicate())
+	return pickup
 
 
 ## Where an upgrade aimed at `aim` (the room's centre) lies (§8б.13): the free

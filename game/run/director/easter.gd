@@ -343,7 +343,7 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 
 ## The three rewards in a row: the card, the big scrap, the hidden wish.
 func _lay_rewards() -> void:
-	var card := UpgradePickup.new()
+	var card := ctx.rewards.make_upgrade_pickup()
 	card.name = "EasterCard"
 	card.position = Vector3(ROOM.REWARDS[0].x, 0.0, ROOM.REWARDS[0].y)
 	ctx.arena.add_child(card)

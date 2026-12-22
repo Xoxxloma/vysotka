@@ -3,7 +3,7 @@
 
 call | game/autoload/settings.gd | 1
 call | game/drum/module_db.gd | 1
-call | game/pickups/find_look.gd | 2
+call | game/pickups/find_look.gd | 1
 call | game/rooms/basement_ally.gd | 4
 call | game/rooms/resident.gd | 1
 call | game/run/director/bosses.gd | 2
@@ -1817,7 +1817,7 @@ gd-warning | game/ui/unlock_note.gd | 4
 gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
-has-method | game/pickups/find_look.gd | 2
+has-method | game/pickups/find_look.gd | 1
 has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
 has-method | game/run/decrees/capital.gd | 1
@@ -1856,7 +1856,6 @@ layer-up | game/art/room_look.gd | 2
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/env/breakable.gd | 1
-layer-up | game/pickups/find_look.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/player_revive.gd | 1
 layer-up | game/player/tumbler.gd | 1

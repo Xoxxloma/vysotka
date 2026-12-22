@@ -16,6 +16,10 @@ const HINT_TEXT_GAMEPAD := "Y"
 const SPIN := 0.45
 const COLOR := Palette.STEEL
 
+## The upgrades its hologram's posters are of (FindLook.upgrade_shows): the ones the run may still draw, given by
+## whoever lays it, before it enters the tree (RewardsPart.make_upgrade_pickup).
+var poster_ids: Array[StringName] = []
+
 var _model: Node3D
 var _title: Label3D
 var _hint: Label3D
@@ -25,7 +29,7 @@ func _ready() -> void:
 	add_to_group(Groups.UPGRADE_PICKUPS)
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
-	FindLook.upgrade_shows(get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR), shows, tints)
+	FindLook.upgrade_shows(poster_ids, shows, tints)
 	var find := FindLook.build(self, FindLook.Kind.RATION, shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:

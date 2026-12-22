@@ -101,17 +101,9 @@ static func model(kind: Kind) -> Node3D:
 	return holder
 
 
-## The cards of an upgrade's ration: the posters of the upgrades the run may still
-## draw (amber), at most SHOWS.
-static func upgrade_shows(director: Node, shows: Array[String], tints: Array[Color]) -> void:
-	var run := director.get(&"run") as RunState if director != null else null
-	var perks: Array[StringName] = []
-	if director != null and director.has_method(&"run_teacher_perks"):
-		perks = director.call(&"run_teacher_perks")
-	var taken: Dictionary = {}
-	if run != null:
-		taken = run.upgrades
-	var ids := Upgrades.candidates(taken, perks)
+## The cards of an upgrade's ration: the posters of `ids` (the upgrades the run may still
+## draw, UpgradePickup.poster_ids; amber), at most SHOWS.
+static func upgrade_shows(ids: Array[StringName], shows: Array[String], tints: Array[Color]) -> void:
 	for id in ids:
 		var path := CardKind.poster_path(id)
 		if shows.size() < SHOWS and ResourceLoader.exists(path):
