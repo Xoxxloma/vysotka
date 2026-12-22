@@ -9,25 +9,25 @@ const REWARD_AHEAD := 2.2
 const REWARD_APART := 2.8
 const CAPTION_REWARD := &"RUN_CAPTION_REWARD"
 const CAPTION_SCRAP := &"RUN_CAPTION_SCRAP"
-## Rules §8в.12 (3ab9ddb): the scrap of a room cleared at psychosis 40+ / 70+ in
+## §8в.12: the scrap of a room cleared at psychosis 40+ / 70+ in
 ## the loop says its multiplier: «ЛОМ ×2: +20», «ЛОМ ×1,5: +8».
 const CAPTION_SCRAP_SCALED := &"RUN_CAPTION_SCRAP_SCALED"
-## Two upgrades of one room (R-42) stand this far apart, m.
+## Two upgrades of one room stand this far apart, m.
 const UPGRADE_APART := 3.2
 const UPGRADE_STEP := 0.5
 ## Free floor around the upgrade itself: an agent of the nav (RoomNav.agent_radius), m.
 const UPGRADE_CLEAR := 0.45
 const CAPTION_AUGMENT := &"RUN_CAPTION_AUGMENT"
 const CAPTION_AUGMENT_SCRAP := &"RUN_CAPTION_AUGMENT_SCRAP"
-## Rules §8яс.11: a style's rung come by itself (step 2).
+## §8яс.11: a style's rung come by itself.
 const CAPTION_RUNG := &"RUN_CAPTION_RUNG"
 ## Rules §8щ: a trophy put in; the door out with the trophy still lying (once).
 const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
-## Task 67.3б: «АУГМЕНТАЦИЯ: «%s» — ур. %d» (a held one raised).
+## «АУГМЕНТАЦИЯ: «%s» — ур. %d» (a held one raised).
 const CAPTION_AUGMENT_LEVEL := &"RUN_CAPTION_AUGMENT_LEVEL"
 const LEVELS := preload("res://drum/module_levels.gd")
 const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
-## Rules §8яу.2-5 (task 50): the overclock's chance of a card.
+## §8яу.2-5: the overclock's chance of a card.
 const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var d: RunDirector
@@ -65,7 +65,7 @@ func _on_tier_room_started(info: Dictionary) -> void:
 	Styles.at_boss_room(d.run, info)
 
 
-## Task 67 (design «Уровни карт»): on the stairs after the run's first boss the
+## Design «Уровни карт»: on the stairs after the run's first boss the
 ## leading style's rung (Styles.rung_due) - in the run's upgrades (its knobs by
 ## Upgrades.apply: its table's), its words on the screen, director.style_rung.
 func grant_stairs_rung() -> void:
@@ -81,7 +81,7 @@ func _grant_rung(rung: StringName) -> void:
 	d.style_rung.emit(StyleCards.style_of(rung), rung)
 
 
-## Task 62.3: a card overclocked the module of `chamber` as it was taken (-1 none) -
+## A card overclocked the module of `chamber` as it was taken (-1 none) -
 ## «ПЕРЕПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
 func caption_overclocked(chamber: int) -> void:
 	if chamber < 0 or not is_instance_valid(ctx.drum):
@@ -105,7 +105,7 @@ func get_rewards() -> Array[RewardPickup]:
 ## of two after a skirmish on the flats; an elite room nothing but its module.
 func offer_rewards() -> void:
 	var type := d.room_type()
-	# R-36: the rewards go by the path chosen, whatever pool the place came from.
+	# §8а.8: the rewards go by the path chosen, whatever pool the place came from.
 	var path := d.run.path
 	var rng := d.run.rng(RunDirector.STREAM_TIER + 2)
 	var count := TierRewards.choice_size(type, path)
@@ -194,11 +194,10 @@ func give(kind: StringName, value: float) -> void:
 	Events.reward_taken.emit(kind, given)
 
 
-## The lasting rewards of the run on the knobs: the fists (fists/damage_scale)
-## and the drum's recharge (drum/cooldown), as modifiers of TierRewards.SOURCE.
-## Task 79.1: the run's armour (player/max_armor) too. Task 79.8 (as Upgrades.apply,
-## 9401bb8b): Tuning's changes held through the clear and the add - player/max_hp no
-## longer dips and comes back (a heal of run.max_hp at every reward), the armour no cut.
+## The lasting rewards of the run on the knobs: the fists (fists/damage_scale), the drum's
+## recharge (drum/cooldown) and the armour (player/max_armor), as modifiers of TierRewards.SOURCE.
+## As Upgrades.apply, Tuning's changes are held through the clear and the add: player/max_hp
+## must not dip and come back (a heal of run.max_hp at every reward), nor the armour be cut.
 func apply_reward_modifiers() -> void:
 	Tuning.hold_changes()
 	clear_reward_modifiers()
@@ -232,7 +231,7 @@ func drop_rewards() -> void:
 
 ## A fighting room of the tier is cleared (§8б.17): its scrap (reward/scrap_*),
 ## an upgrade after every second (§8б.13), one more for each elite of the room
-## past the augmentations of the tier (§8б.10, R-42: two choices then).
+## past the augmentations of the tier (§8б.10: two choices then).
 func tier_room_rewards() -> void:
 	var type := d.room_type()
 	if not Tiers.FIGHTING.has(type):
@@ -258,12 +257,12 @@ func tier_scrap(value: float) -> float:
 	return float(floori(value * Tiers.def(d.run.level).knob("scrap") + 0.5))
 
 
-## Rules §8в.12 (R-51): `scrap` times `scale`, rounded half up, and its
+## §8в.12: `scrap` times `scale`, rounded half up, and its
 ## caption with the multiplier («ЛОМ ×2: +20»).
 func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	var amount := floori(float(scrap) * scale + 0.5)
 	d.add_scrap(amount)
-	# §8яу.10: two places for ×1,25 (1,5 and 2 as they were).
+	# §8яу.10: two decimal places for ×1,25 (×1,5 and ×2 read the same).
 	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [Strings.decimal(scale, 0.01), amount], Events.CAPTION_INFO)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
@@ -285,7 +284,7 @@ func offered_upgrades() -> Array[StringName]:
 	return out
 
 
-## The upgrades the run has taken: id -> level (task 67; a rung, a crossing, a perk 1).
+## The upgrades the run has taken: id -> level (a rung, a crossing, a perk 1).
 func taken_upgrades() -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	if d.run != null:
@@ -326,13 +325,13 @@ func take_upgrade(id: StringName) -> bool:
 	if d.state != RunDirector.State.CHOOSE or not _upgrade_offer.has(id):
 		return false
 	var offered := _upgrade_offer.duplicate()
-	# Task 67: the card at the level the choice brought it (new at 1, a held one up).
+	# The card at the level the choice brought it (new at 1, a held one up).
 	d.run.upgrades[id] = maxi(int(d.run.upgrades.get(id, 0)), Upgrades.offered_level(id))
 	Upgrades.offer_levels({})
 	Styles.take(d.run, id)
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(d.run.upgrades)
-	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
+	# §8яд: the serum's gain is to player/max_hp alone.
 	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
 	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum) if is_instance_valid(ctx.drum) else -1
 	if d.teacher() != null:
@@ -473,7 +472,7 @@ func offered_augments() -> Array[StringName]:
 	return out
 
 
-## Rules §8яу.5 (task 50): those of the offer drawn overclocked (CHOOSE); empty outside it.
+## §8яу.5: those of the offer drawn overclocked (CHOOSE); empty outside it.
 func offered_overclocked() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.state == RunDirector.State.CHOOSE:
@@ -489,7 +488,7 @@ func overclock_chance() -> float:
 
 
 ## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a
-## decree's (task 67: its choice a level higher, roll_levels).
+## decree's (its choice a level higher too, roll_levels).
 func risky_room() -> bool:
 	var risky := d.decree_id() != &""
 	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
@@ -499,12 +498,10 @@ func risky_room() -> bool:
 	return risky
 
 
-## Task 67 (the rarity's guarantees become a level): the open choice's levels, each
-## card's (Upgrades.offer_levels) - a held one a level up, a new one at 1; a choice in
-## a risky room, on the stairs after a boss (§8с.14, task 51.7) and after
-## an easter (§8яяа.2: «карта уровнем выше»)
-## `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a step (its
-## draw the run's); never past a card's cap (CardLevels.offer_level).
+## The open choice's levels, each card's (Upgrades.offer_levels) - a held one a level up,
+## a new one at 1; a choice in a risky room, on the stairs after a boss (§8с.14) and after an
+## easter (§8яяа.2) `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a
+## step (its draw the run's); never past a card's cap (CardLevels.offer_level).
 func roll_levels(ids: Array[StringName]) -> void:
 	var levels := {}
 	if d.run == null:
@@ -565,7 +562,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	return true
 
 
-## Rules §8яф.2-5 (task 55): the boss's trophy on offer `id` into its boss's slot of
+## §8яф.2-5: the boss's trophy on offer `id` into its boss's slot of
 ## the drum (DrumController.take_trophy) - no chamber chosen, nothing replaced, no
 ## style's card (it counts to no style and brings no rung). augment_taken with no
 ## chamber (-1). False, nothing changed, when its slot may not take it.
@@ -580,12 +577,12 @@ func _take_trophy(id: StringName) -> bool:
 	return true
 
 
-## Task 67.3б: `id` of the choice open now is a held augment's next level («ур. N+1»).
+## `id` of the choice open now is a held augment's next level («ур. N+1»).
 func is_raise(id: StringName) -> bool:
 	return ctx.drum != null and LEVELS.is_raise(ctx.drum.drum, _augment_swap, id)
 
 
-## Task 67.3б: a held augment one level up (Drum.raise_level, its ceiling
+## A held augment one level up (Drum.raise_level, its ceiling
 ## ModuleLevels.cap) - no chamber chosen, nothing replaced, no style's card (a level
 ## is no new card). augment_taken with no chamber (-1). False, nothing changed, when
 ## it may not go up.
@@ -602,8 +599,8 @@ func _raise_augment(id: StringName) -> bool:
 
 
 ## «В ЛОМ» (§8б.9): none of the three, +reward/module_scrap. False outside the
-## choice - and in the storekeeper's exchange (§8ш.3: a new one for the old,
-## nothing for it; the lead, task 30.1: no free scrap): leave_augments() there.
+## choice - and in the storekeeper's exchange (§8ш.3: a new one for the old, no free
+## scrap): leave_augments() there.
 func scrap_augments() -> bool:
 	if d.state != RunDirector.State.CHOOSE or _augment_offer.is_empty() or _augment_swap:
 		return false
