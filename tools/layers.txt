@@ -131,6 +131,7 @@ pickups/* | systems
 run/* | run
 
 # 6 present: interface, story, sound, feel, camera - they listen and show
+ui/ui_style.gd | shared
 ui/* | present
 story/* | present
 audio/* | present
