@@ -1,29 +1,6 @@
-## Acceptance, rules 8л (task 17, D-054; 11e5f79, a51baba, 9730ca5): the teacher - his
-## notebook of tasks, their perks, the route.
-## 12: «Тетрадь» 40 opens page 1, 60 page 2, no free page; up to three tasks of the bought
-##    pages active, in order (notebook/active 3), seen on his screen and in the pause; a
-##    task done - «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» for 2 s, written to meta.cfg at once;
-##    its perk for good, in the upgrades' pool from the next run (the run's pool fixed at
-##    the exit), «перк учителя» on its card; a page of lore at the teacher.
-##    Page 1: «Убей двоих врагов одним выстрелом барабана» (task 65; was «Пробей броню громилы
-##    выстрелом барабана») - «Отличник»; §8яу.23 (task 50): «Выстрели перепрошитой каморой» - «Конспект» (after an
-##    overclocked shot the enemies within 5 m slowed by half for 3 s); «Поставь перепрошитый
-##    модуль» - a page of lore only; page 2's test «Зачисти три комнаты подряд на психозе 60+» (§8яу.41,
-##    batch 58: the mark 70 gone, the test at 60; its id test_boss70 as it was).
-## 13: «Отличник» - the shot that killed two charges the drum at once (task 65; once in 4 s);
-##    «Дежурный» - the first 10 s of each fight room the harm -50 %.
-## 8: meta/enabled 0 - no teacher's perks in the choice.
-## «Переброс» once a run (twice at two), «Фора» one upgrade (two at two), «Разведка» the
-## rooms of a path. 9: the playtest's record.
-##
-## The code, as game-developer named it (his letters, 5 December): TeacherTasks.tasks()
-## [{id, page, kind, text, perk, perk_id, state}], active_ids(); director.teacher().counted(),
-## run_teacher_perks(), grant_upgrade(id), taken_upgrades(), rerolls_left(),
-## head_start_ids(), scouted_rooms(path); Events.teacher_task_done(id, text),
-## Events.guard_broken(enemy, Guards.ARMOR, cause); RunLog events "meta_exit",
-## "teacher_task", "head_start"; markers «§8л-tasks» in res://run/teacher_tasks.gd,
-## «§8л-run» in res://run/run_director.gd. game-developer2's PerkShopScreen task_info(id),
-## Page_<id>, open_page, page_text; PauseOverlay's «Tasks». PENDING until each marker.
+## Acceptance, rules §8л, §8яу.23, §8яу.41: the teacher - his notebook of tasks (pages, active tasks, a task done
+## and written at once), their perks from the next run («Отличник», «Дежурный», «Конспект»), «Переброс» and «Фора»,
+## the playtest's record. PENDING until the markers «§8л-tasks» and «§8л-run» are in the code.
 extends "res://tests/qa/qa_base.gd"
 
 const PERKS := preload("res://tests/qa/test_qa_perks17.gd")
@@ -42,7 +19,7 @@ const PAGE_1 := [
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
 	[&"drill_vent", "упражнение", "Пройди вентиляцию без урона", &"dezhurny"],
-	# Task 67.2: no perk - «Перемена» is a rest's action; the test gives +1 swap (TeacherTasks.swap_bonus).
+	# No perk - «Перемена» is a rest's action; the test gives +1 swap (TeacherTasks.swap_bonus).
 	[&"test_boss70", "контрольная", "Зачисти три комнаты подряд на психозе 60+", &""],
 ]
 const ACTIVE_MOST := 3
@@ -226,7 +203,7 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 	return true
 
 
-## 12, 1 (9730ca5) with §8яу.23 (task 50): an overclocked shot (a plain one not) and an overclocked
+## 12, 1 with §8яу.23: an overclocked shot (a plain one not) and an overclocked
 ## module put in - each done once, its line «ЗАДАНИЕ УЧИТЕЛЯ: «…» — выполнено» shown 2 s, written to
 ## meta.cfg at once; the next of page 2 active; «Конспект» not in this run's pool, in the next one's,
 ## «перк учителя» on its card, its slow within 5 m after an overclocked shot; meta/enabled 0 - none.
@@ -298,8 +275,8 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	return true
 
 
-## 12 (the rules' table; task 65): two enemies killed by one shot of the drum count; the
-## armour broken by a shot does not any more.
+## 12 (the rules' table): two enemies killed by one shot of the drum count; the armour broken by a shot does
+## not.
 func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
 	_fresh(200, {&"notebook": 1})
 	await _setup(17120)
@@ -316,7 +293,7 @@ func test_the_armour_lesson_a_shot_not_a_hazard() -> bool:
 	return true
 
 
-## Task 65: a shot of the drum (F), and two creeps killed by its hits.
+## A shot of the drum (F), and two creeps killed by its hits.
 func _two_by_one_shot() -> void:
 	var a := spawn(&"creep", player.global_position + _inward() * 5.0)
 	var b := spawn(&"creep", player.global_position + _inward() * 5.0 + Vector3(1.0, 0.0, 0.0))
@@ -332,8 +309,8 @@ func _two_by_one_shot() -> void:
 
 # --- 13: the teacher's perks ---------------------------------------------------------------
 
-## 13: «Дежурный» - the first 10 s of each fight room the harm -50 %; «Отличник» - the shot
-## that broke a brute's armour charges the drum at once.
+## 13: «Дежурный» - the first 10 s of each fight room the harm -50 %; «Отличник» - the shot that killed two
+## charges the drum at once.
 func test_dezhurny_and_otlichnik() -> bool:
 	_fresh()
 	await _setup(17130)
@@ -352,7 +329,7 @@ func test_dezhurny_and_otlichnik() -> bool:
 	player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, source, Vector3.FORWARD))
 	await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0, "§8л.13 «Дежурный»: after 10 s the whole 8", 0.01)
-	# «Отличник» (task 65): the shot that killed two.
+	# «Отличник»: the shot that killed two.
 	director.call(&"grant_upgrade", &"otlichnik")
 	var spent := [false]
 	var on_fired := func(_result: Dictionary) -> void: spent[0] = not drum.is_ready()
@@ -420,9 +397,8 @@ func test_the_record_of_the_meta() -> bool:
 	return true
 
 
-## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line.
-## Task 47.3 (eb61d786, the lead's acceptance): on the pause's «Прокачка» (its label «Tasks»
-## inside BuildScreen), not on the clean pause itself.
+## 12: the active tasks in the pause - «Задания учителя:» and a line each; none, no line. On the pause's
+## «Прокачка» (its label «Tasks» inside BuildScreen), not on the clean pause itself.
 func test_the_tasks_in_the_pause() -> bool:
 	for pages in [0, 1]:
 		_fresh(0, {&"notebook": pages})

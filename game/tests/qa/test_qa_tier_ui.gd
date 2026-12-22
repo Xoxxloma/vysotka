@@ -1,13 +1,6 @@
-## Acceptance, rules 8a.5, 16-18 «Интерфейс» (D-043). 16: the tier's progress - the
-## room's number of all and the next room's type when known. 17: at a fork, hints
-## over the ways: «Лестница: толпа, больше лома», «Вентиляция: тесно, засады,
-## быстро», «Квартиры: опасности, чаще награды». 18: the modules picked, in a corner
-## of the screen till they are installed.
-##
-## The code (game-developer's slice 4): hud.get_room_text() («Ярус 1 · комната 4/11 ·
-## бой · … · дальше: элитка»), hud.get_carried(), Door.get_label(); the run's
-## room_info (tier_room, tier_rooms, next_type). Read by name at run time; until the
-## code holds `func get_carried`, PENDING.
+## Acceptance, rules §8a.5, §8a.16-18 «Интерфейс»: the tier's progress line (the room of all, the next type),
+## the hints over the ways at a fork in the rules' words, no corner of carried modules.
+## Read by name at run time; PENDING until the code holds `func get_carried`.
 extends "res://tests/qa/qa_base.gd"
 
 ## Rules 8a.5, word for word.
@@ -53,8 +46,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(5)
-		# The modules lying here picked: then the corner lists them.
-		# 918a409 (§8a.18): no corner - the modules go in at once.
+		# §8a.18: no corner - the modules go in at once.
 		check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 no corner of modules carried")
 		# A fork: two or three ways, each with its hint in the rules' words.
 		var hints := _fork_hints()

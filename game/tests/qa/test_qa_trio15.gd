@@ -1,36 +1,6 @@
-## Acceptance, rules 8и (task 15, D-052; R-83): the three in the basement - the teacher,
-## the engineer, the doctor.
-## 1: all three in the basement at once, from the first start.
-## 2: each at their place at work on 4-5 Mixamo clips, a clip 1-2 rounds, the next a random
-##    other one, never the same twice running, a blend of ~0.3 s; the engineer stands at
-##    his bench, the doctor sits on a crate by the car seat, the teacher sits at his desk on
-##    a chair; the seated sit on their seats (not in the air, not in them); hands not
-##    through the desk or the bench.
-## 3: the hero within reach (~1.6 m): «E — поговорить»; on E the ally stops work (~0.3 s)
-##    and turns to the hero - the engineer whole, the seated by the body and head, not
-##    getting up; a talk clip (1-2 each); a panel below: the name and a line. Past ~2.5 m,
-##    or Esc, the talk ends and the ally goes back to work. (R-83) The hero stands on his
-##    own, but moving lifts that and he can walk away; E at the teacher ends the talk too.
-## 4: the panel's names «Учитель», «Инженер», «Врач»; a line each.
-## 5: the buys in talking (R-83): the engineer a module, the doctor health, §8в.16в's
-##    numbers; the panel's line «E — купить …» / «куплено» / «мало лома» / «покупок больше
-##    нет»; E buys and the talk goes on, the module's install screen ends it; with nothing
-##    left to buy E ends the talk, as at the teacher (4f51ebb); the teacher sells nothing;
-##    no rings of the places left.
-## 6: no red, teal or violet on the three (the gold band is theirs: the lead, 3529ab5 -
-##    test_qa_colors::test_the_basement_wears_no_signal reads them). Their ochre outline
-##    is gone: §8к.6 (task 16) replaced it - no outline at all, each in a warm light of
-##    his own (test_qa_shelter16).
-## 7: the three's figures lit by the figures' key (light/figure_key) as the hero. The
-##    light of their places (warm, green, cold) §8к.6 replaced too: test_qa_shelter16.
-##
-## The code: game-developer's figures (work_clips(), talk_clips(), current_clip(),
-## clip_changed, seat(), seat_top(), work_surface(), facing(), BLEND_SEC, ROUNDS_*) and
-## game-developer2's talk (BasementTalk, group basement_talk: REACH, END_REACH;
-## TalkPanel, group talk_panel; the director's talking_ally(); RunDirector.OFFER_*). The
-## ally's place is a node in group allies or basement_allies with `who`; its figure the
-## node with work_clips() (itself or a child): the test reads whichever the code has.
-## Until the code holds both, PENDING.
+## Acceptance, rules §8и: the three in the basement - at their places at work on Mixamo clips, seated on their
+## seats, hands not through the desk or bench; the talk (E, the turn, the panel, Esc, walking away), the buys in
+## talking, no signal colours on them, the figures' key light. PENDING until the code holds both figures and talk.
 extends "res://tests/qa/qa_base.gd"
 
 const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
@@ -41,7 +11,7 @@ const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph"
 const REACH := 1.6
 const END_REACH := 2.5
 const BLEND := 0.3
-## §8в.16в (the playtest's numbers, as the author plays).
+## §8в.16в (the playtest's numbers).
 const MODULE_PRICE := 60
 const HP_PRICE := 40
 const HP_GAIN := 25.0
@@ -114,7 +84,7 @@ func _hints() -> Array[Label3D]:
 # --- the room ---------------------------------------------------------------------------
 
 ## The kits of the three's places by what they are: the basement's own, or the ready ones
-## §8к.4 (task 16) names for the wider room.
+## §8к.4 names for the wider room.
 const KITS := {
 	"bench": ["basement_bench", "aug_workbench"],
 	"seat": ["basement_seat", "car_seat_bench"],
@@ -214,9 +184,8 @@ static func _turn_of(before: Dictionary, after: Dictionary) -> float:
 	return rad_to_deg(line0.angle_to(line1))
 
 
-## Looking further down than this (degrees), a head's flat look is no look: the
-## engineer's working_device looks 73 degrees down at his hands, its flat look then
-## anywhere 6-107 degrees off his bench (QA's probe on 9dc5327, 5 December).
+## Looking further down than this (degrees), a head's flat look is no look: the engineer's working_device looks
+## 73 degrees down at his hands, its flat look then anywhere 6-107 degrees off his bench.
 const LOOK_DOWN := 45.0
 
 
@@ -520,9 +489,8 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 
 
 ## 2: 4-5 work clips each (Mixamo), a clip 1-2 rounds, the next another one - never the same twice running;
-## the next at random among the allowed (300 picks: all come up); the blend ~0.3 s. The
-## teacher between his hands on the desk and under its edge only by writing <-> look_side
-## (§8и.2, the lead, acad83f).
+## the next at random among the allowed (300 picks: all come up); the blend ~0.3 s. The teacher between his
+## hands on the desk and under its edge only by writing <-> look_side (§8и.2).
 func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 	if not _ready_for("rules 8i.2: the work clips"):
 		return true
@@ -581,9 +549,8 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 		check(changes.size() >= 4, "§8и.2 the %s's work goes on, clip after clip: %d clips in 90 s" % [who, changes.size()])
 		check_eq(twice, 0, "§8и.2 the %s never plays the same clip twice running" % who)
 		check(rounds_off.is_empty(), "§8и.2 the %s's clips 1-2 rounds each: %s" % [who, rounds_off])
-		# The teacher's hands on the desk and under its edge (the lead, acad83f): from one
-		# group to the other only writing <-> look_side - a straight blend between them
-		# takes the hand through the desk's edge.
+		# The teacher's hands on the desk and under its edge: from one group to the other only writing <->
+		# look_side - a straight blend between them takes the hand through the desk's edge.
 		if who == &"teacher":
 			var wrong: Array[String] = []
 			for i in range(1, changes.size()):
@@ -651,8 +618,8 @@ func _picks_at_random(who: StringName, place: Node) -> void:
 	check(missed.is_empty(), "§8и.2 the %s's next among all the allowed, not one fixed: never %s" % [who, missed])
 
 
-## The teacher's clip's group (the lead, acad83f): 0 his hands on the desk (writing,
-## typing), 1 under its edge (sitting_still, look_side, impatient); -1 none of them.
+## The teacher's clip's group: 0 his hands on the desk (writing, typing), 1 under its edge (sitting_still,
+## look_side, impatient); -1 none of them.
 static func _hands_group(clip: Variant) -> int:
 	var name := String(clip)
 	if name.contains("writ") or name.contains("typ"):
@@ -682,8 +649,7 @@ const OVER_TOP := 0.15
 const SWEEP := 64
 
 
-## The lead (after QA's probe, 4 December): «тетрадь на столе - значит, руки над
-## крышкой»: while the teacher writes and types his wrists are over his desk's top.
+## §8и.2: while the teacher writes and types his wrists are over his desk's top (the notebook is on the desk).
 func _over_top_look(place: Node, when: String) -> void:
 	var bones := await _drawn(_figure(place), ["LeftHand", "RightHand"])
 	await _probe_only(&"teacher", "surface")
@@ -743,11 +709,10 @@ func _hands_look(who: StringName, place: Node, when: String, graze: float) -> vo
 			var depth := _depth_inside(point)
 			if depth > 0.03:
 				_through[who] = "%s hand %.2f m in, %s" % [side.to_lower(), depth, when]
-		# The forearm, elbow to wrist, crosses no drawn face: an arm gone under the top is
-		# not "inside" it at any one point. To the wrist, not the hand's middle: a hand
-		# laid on the top touches it with its fingers (game-developer's test, the same). A
-		# crossing counts when the far end is `graze` m or more behind the face, across it
-		# (along its normal: how deep, not how far along a flat arm).
+		# The forearm, elbow to wrist, crosses no drawn face: an arm gone under the top is not "inside" it at any
+		# one point. To the wrist, not the hand's middle: a hand laid on the top touches it with its fingers.
+		# A crossing counts when the far end is `graze` m or more behind the face, across it (along its normal:
+		# how deep, not how far along a flat arm).
 		if arm != Vector3.INF:
 			for ends: Array in [[arm, hand], [hand, arm]]:
 				var hit := _ray(ends[0], ends[1])
@@ -766,14 +731,11 @@ static func _drive(figure: Node, on: bool) -> void:
 			node.set_physics_process(on)
 
 
-## 2: the seated sit on their seats - the hips over the seat's drawn surface, not in the
-## air (within 0.3 m of it) and not in it; seat_top() is that surface; hands not through
-## the desk and the bench (wrists and the hands' middles not inside them, forearms not
-## across their faces). Every work and talk clip at 64 moments each (at 16 the teacher's
-## «impatient» put his right forearm 1.7 cm through his desk between two of them - QA's
-## probe, 4 December), then 20 s of the live work with its blends, the hands looked at
-## all through: in a blend (0.3 s) a wrist may dip under the top by less than 2 cm, in a
-## clip not at all (§8и.2, c3d2959).
+## 2: the seated sit on their seats - the hips over the seat's drawn surface, not in the air (within 0.3 m of
+## it) and not in it; seat_top() is that surface; hands not through the desk and the bench (wrists and the
+## hands' middles not inside them, forearms not across their faces). Every work and talk clip at 64 moments
+## each (16 missed a forearm 1.7 cm through the desk between two of them), then 20 s of the live work with its
+## blends: in a blend (0.3 s) a wrist may dip under the top by less than 2 cm, in a clip not at all (§8и.2).
 func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> bool:
 	if not _ready_for("rules 8i.2: the seats and the hands"):
 		return true
@@ -858,7 +820,7 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 		check(not _sunk.has(who), "§8и.2 the %s sits on his seat, not in it: %s" % [who, _sunk.get(who, "")])
 	for who: StringName in _surfaces:
 		check(not _through.has(who), "§8и.2 the %s's hands not through his %s: %s" % [who, "desk" if who == &"teacher" else "bench", _through.get(who, "")])
-	# The teacher writes and types on his desk (the lead's word on §8и.2).
+	# The teacher writes and types on his desk (§8и.2).
 	check(_on_top_looks >= 16, "control: the teacher's writing and typing looked at %d times (his clips' names with «writ» or «typ»)" % _on_top_looks)
 	check(_off_top.is_empty(), "§8и.2 (the lead) the teacher writes and types on his desk: his wrists over its top (within %.2f m) - %d of %d off: %s" % [OVER_TOP, _off_top.size(), _on_top_looks * 2, ", ".join(_off_top.slice(0, 4))])
 	for who: StringName in _seats:
@@ -889,9 +851,8 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		# From afar: no hint.
 		await _stand_far(place)
 		check(_hints().is_empty(), "§8и.3 no hint from afar (the %s): %s" % [who, _hints().map(func(l: Label3D) -> String: return l.text)])
-		# By him, off his working look - the engineer's, off his hips: at work his head
-		# strays far from them (game-developer's probe, 5 December: in working_device
-		# -104..+45 degrees, in picking_up to -162), his hips stay by his front.
+		# By him, off his working look - the engineer's, off his hips: at work his head strays far from them
+		# (in working_device -104..+45 degrees, in picking_up to -162), his hips stay by his front.
 		var look := Vector3.ZERO
 		if who == &"engineer":
 			look = _hips_front(await _drawn(figure, ["LeftUpLeg", "RightUpLeg"]))
@@ -926,17 +887,15 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		var to_hero := flat(player.global_position - figure.global_position)
 		var off1 := rad_to_deg((facing as Vector3).angle_to(to_hero)) if facing is Vector3 else 999.0
 		check(off1 <= 30.0, "§8и.3 the %s turns to the hero: %.0f° off" % [who, off1])
-		# A look that was near him anyway proves no turn: from 35° off at work, the turn
-		# closes the gap by 10° or more (the batch's mutant: the doctor 55° -> 53°).
+		# A look that was near him anyway proves no turn: from 35° off at work, the turn closes the gap by 10°
+		# or more.
 		if off0 >= 35.0:
 			check(off0 - off1 >= 10.0, "§8и.3 the %s turned to him: from %.0f° off at work to %.0f°" % [who, off0, off1])
 		var after := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
 		if who == &"engineer":
-			# Whole: his pelvis turns with him (the drawn line of his hips), whatever turns it
-			# - hips against hips: the hero off his hips' front at E, his hips' turn, his hips'
-			# front after it (a hero off his head was not as far off his hips: «47° for the
-			# hero 79° off» in game-developer2's run, 5 December). Control: his hips' front by
-			# his own front (the figure's +Z) at work.
+			# Whole: his pelvis turns with him (the drawn line of his hips), whatever turns it - hips against
+			# hips: the hero off his hips' front at E, his hips' turn, his hips' front after it (a hero off his head
+			# is not as far off his hips). Control: his hips' front by his own front (the figure's +Z) at work.
 			var front0 := _hips_front(before)
 			var front1 := _hips_front(after)
 			check(front0 != Vector3.ZERO and rad_to_deg(front0.angle_to(own)) <= 45.0, "control: the engineer's hips by his front at work: %.0f° off it" % (rad_to_deg(front0.angle_to(own)) if front0 != Vector3.ZERO else -1.0))
@@ -970,10 +929,8 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 	return true
 
 
-## Rules 8н.14 (task 19, a329569: the dialogue's window, «пауза мира»): while the window is
-## open, moving does nothing - he stands till Esc, the talk on; past ~2.5 m (only by a
-## teleport now) it still ends, the ally back at work. Changes R-83's «moving lifts the
-## stand» (the lead).
+## Rules §8н.14 (the dialogue's window, «пауза мира»): while the window is open, moving does nothing - he
+## stands till Esc, the talk on; past ~2.5 m (only by a teleport now) it still ends, the ally back at work.
 func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: PackedVector3Array) -> void:
 	var at := player.global_position
 	var until := clock.now + 1.5
@@ -991,10 +948,9 @@ func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: Pa
 	check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
 
 
-## 3 (R-83): moving lifts the hero's stand - he walks away; the talk goes on within ~2.5 m
-## and ends past it, the ally back at work (with the dialogue's window, 8н.14: he stands,
-## the end by a teleport - _the_window_holds_him). At the teacher E ends the talk too - as
-## before 8л (meta/perks 0): §8л.5 (9730ca5) has E open his notebook, test_qa_perks17.
+## 3: the talk goes on within ~2.5 m and ends past it, the ally back at work (with the dialogue's window,
+## §8н.14: he stands, the end by a teleport - _the_window_holds_him). At the teacher E ends the talk too
+## (meta/perks 0): §8л.5 has E open his notebook, test_qa_perks17.
 func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 	if not _ready_for("rules 8i.3 (R-83): walking away"):
 		return true
@@ -1023,7 +979,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
 		await _the_window_holds_him(place, who, from, path)
 		continue
-	# The teacher: E ends the talk (R-83), he sells nothing.
+	# The teacher: E ends the talk, he sells nothing.
 	var teacher: Node = places.get(&"teacher")
 	if teacher != null and await _stand_by(teacher):
 		await tap(&"interact")
@@ -1031,8 +987,8 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		check(bool(_ask(teacher, &"is_talking")), "control: talking to the teacher")
 		var panel := _panel()
 		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
-		# §8н.14, task 27 §3: E steps the talk's lines (a line two presses, the hero's answer one) -
-		# the meeting longer now; at its end (the choice) E ends the talk.
+		# §8н.14: E steps the talk's lines (a line two presses, the hero's answer one); at its end (the choice)
+		# E ends the talk.
 		var steps := 0
 		while steps < 24:
 			var dialogue := tree.get_first_node_in_group(&"basement_talk")
@@ -1062,10 +1018,9 @@ func _offer() -> String:
 	return String(panel.call(&"offer_text")) if panel != null else ""
 
 
-## 5 (R-83): the doctor's health and the engineer's module in talking - their line on the
-## panel, E buys and the talk goes on, the line «куплено»; the module's install screen
-## ends the talk; two a run; at one a run the other «покупок больше нет»; short of scrap
-## «мало лома» and nothing; no rings of places left.
+## 5: the doctor's health and the engineer's module in talking - their line on the panel, E buys and the
+## talk goes on, the line «куплено»; the module's install screen ends the talk; two a run; at one a run the
+## other «покупок больше нет»; short of scrap «мало лома» and nothing; no rings of places left.
 func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	if not _ready_for("rules 8i.5 (R-83): the buys in talking"):
 		return true

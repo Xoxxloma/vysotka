@@ -1,13 +1,6 @@
-## Acceptance, rules 8g.22 (task 12, 9688e25; the author: «замах крипа - видимый
-## замах на всё время телеграфа, удар в момент удара по правилам»; the clip
-## attack_horizontal, the lead's pick by the game camera): the creep's windup is the
-## author's swing played over the whole telegraph (rules 7: 0.4 s, the numbers as
-## before), the hands drawn visibly; the clip's blow falls in the lunge, when the
-## creep's blow lands by the rules (7: lunge 0.2 s).
-##
-## The code (game-developer2, 6c4d98f): CreepLook.swing_clip, swing_blow (its blow's
-## second on the creep's own skeleton), current_action(); Creep.state. Until the code
-## holds `const SWING_LIBRARY := "creep_attacks"`, PENDING.
+## Acceptance, rules §8g.22: the creep's windup is its swing clip played over the whole telegraph (§7: 0.4 s),
+## the hands drawn visibly; the clip's blow falls in the lunge, when the creep's blow lands by the rules (§7: 0.2 s).
+## PENDING until the code holds `const SWING_LIBRARY := "creep_attacks"`.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)

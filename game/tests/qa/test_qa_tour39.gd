@@ -1,28 +1,6 @@
-## Acceptance, rules 8yar.1 (task 39, docs/tasks/39_playtest_tour.md; the author on build task-35e-tour: «модели
-## все как будто парят над полом и немного болтаются, те которые стоят», «пропы их почему-то не у стенки, а перед
-## ними, и через них можно пробежать», «выходная опять чёрная пустота, а под ней появляется дверь ... + всегда ещё
-## третья дверь заколоченная»), over the neighbours' tour (event/tour 1: tier 1's five rooms, then tier 2's five,
-## each left by its way on):
-##   39.2 (game-developer2) - the standing neighbours' feet on the floor, over STAND_SEC: each foot's sole as drawn
-##     (the lowest of the vertices its foot, toe or shin bone leads, skinned by the pose - as tools/anim_sheet.gd's
-##     _soles_now; never the mesh's box): the lower foot within the foot-slide band of a pure pose (FOOT_BAND 2 cm)
-##     of the floor at every read, no foot sunk past it; the free foot of a relaxed stance (one foot carries him,
-##     the hero's own reads 0.4-1.5 cm up) no higher than FREE_FOOT 3.5 cm ([РЕШЕНИЕ] lead, 10 Dec, 39.2); and
-##     planted - its ankle (…LeftFoot, …RightFoot) within the band of its mean on the floor (the sway: the ankles
-##     went round 6.5 cm on task-35e-tour); the hips' weight shift a NOTE only. The radio ham and the fixer sit (the
-##     lead): the pelvis (…Hips) SEATED_HIPS 4-16 cm over the top of his seat (the look's `seat`: the highest face of
-##     its meshes straight under the pelvis - game-developer2's measure, agreed), both soles within the band;
-##   39.4 (game-developer) - a neighbour's things (the group neighbour_things; Resident's Thing and Beside) at a wall:
-##     their floor print within FLUSH 0.5 m of a wall's inner face (R-55's flush); and solid: a body of the world in
-##     its print's inner half at a man's height, and the hero pushed at it from open floor by the keys never deeper
-##     into its print than SOLID_SHARE of its smaller side (a hero's radius at most: the meshes' boxes stand out
-##     past the thing); the pushes kept off the doors (a door would take him on);
-##   39.5 (game-developer) - two doors drawn, the way in and the way on, no third; both of one look (their looks'
-##     metas door_look and door_size equal); no near-black (v < DARK_V) mesh in either doorway (its door_size,
-##     from the floor to its top: the room's LED board hangs over it), at the room's start and when the hero leaves
-##     (the way on open from the start in these rooms). game-developer's names (a21437df): DoorLook.LOOK_META,
-##     SIZE_META on the way on's Door/Look and the way in's EntryPoint.
-## PENDING till the game has the tour (NeighbourTour).
+## Acceptance, rules §8yar.1 over the neighbours' tour (event/tour 1, tier 1's and tier 2's rooms): the standing
+## neighbours' soles on the floor and the sitters on their seats (39.2), a neighbour's things at a wall and solid
+## (39.4), two doors of one look and no black doorway (39.5). PENDING till the game has the tour (NeighbourTour).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -32,14 +10,13 @@ const KNOBS := {&"event/tour": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph
 const ROOMS := 10
 const STAND_SEC := 4.0
 const FOOT_BAND := 0.02
-## [РЕШЕНИЕ] lead (10 Dec, 39.2): a relaxed free foot lifts its heel 2-3 cm, unread from above; the 4 cm and more
-## the author saw as floating are over it.
+## A relaxed free foot lifts its heel 2-3 cm, unread from above; 4 cm and more reads as floating.
 const FREE_FOOT := 0.035
 ## A sole read every this many drawn poses (a bake of the skin each).
 const SOLE_EVERY := 6
 const SEATED: Array[StringName] = [ResidentEvents.OFF_SHIFT, ResidentEvents.RADIO]
-## A sitter's pelvis (…Hips as drawn) over its seat's top, m (game-developer2's measure in test_neighbour_stance39,
-## agreed: the rule names no number; his reads 9.9 and 11.6 cm).
+## A sitter's pelvis (…Hips as drawn) over its seat's top, m (the measure of test_neighbour_stance39: the rule
+## names no number; its reads 9.9 and 11.6 cm).
 const SEATED_HIPS := Vector2(0.04, 0.16)
 const SEATED_READS := 6
 const FLUSH := 0.5

@@ -1,23 +1,16 @@
-## Acceptance, task 64 (the author's playtest of build task-60), the points with only isolated developer
-## tests - here in the real game (main.tscn through the director, the real boss rooms):
-## - §8яш.2 А (64.11, 7fd84329; the author: «она сейчас в форме вахтерши не имеет ближней атаки и просто
-##   стоит и получает урон»): the concierge in her arena; the hero within rebuff_near 2.5 m of her for
-##   rebuff_hold 0.5 s on end (68.3, the author 16.12; was 1) - her red circle, rebuff_windup_1 0.7 s (phase 1), then her keys round her:
-##   15 and a push of 10 m/s away from her. Standing 4 m off - nothing.
-## - §8яц.2 (64.13, 95632768; the author: «попробуй ослабь цепь бригады да»): the Brigade in its hall of
-##   tier 2, in its star, the hero standing 3 m from the foreman where the rays sweep (one every 0.375 s at
-##   240°/s): the chain bites him at most once in t2boss/chain_rehit 0.8 s.
-## Numbers from the rules, not from the code.
+## Acceptance in the real game (main.tscn, the real boss rooms): §8яш.2 А - the concierge answers a hero close to
+## her for rebuff_hold with her keys round her, nothing 4 m off; §8яц.2 - the Brigade's chain bites a hero standing
+## in its sweep at most once in t2boss/chain_rehit. Numbers from the rules, not from the code.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яш.2 А.
 const REBUFF_NEAR := 2.5
 const REBUFF_HOLD := 0.5
 const REBUFF_WINDUP_1 := 0.7
-const REBUFF_DAMAGE := 12.0  # Task 85.3: was 15
+const REBUFF_DAMAGE := 12.0
 const REBUFF_PUSH := 10.0
 const REBUFF_TAG := &"rebuff"
-## §8яц.2 (64.13).
+## §8яц.2.
 const CHAIN_REHIT := 0.8
 
 const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
@@ -79,8 +72,8 @@ func _stand_by(boss: Enemy, away: float, seconds: float, from: int) -> HitInfo:
 	return null
 
 
-## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after 0.5 s close (68.3) and her 0.7 s windup:
-## 15 and 10 m/s away from her.
+## §8яш.2 А: 4 m off for 4 s nothing; then 1.5 m off - her keys after rebuff_hold close and her windup:
+## REBUFF_DAMAGE and 10 m/s away from her.
 func test_64_11_her_keys_answer_1_s_close() -> bool:
 	var boss := await _concierge(64111)
 	check_eq(boss.get(&"persona"), &"concierge", "control: the Trio is the concierge")
@@ -112,7 +105,7 @@ func _brigade() -> Node:
 	return null
 
 
-## §8яц.2 (64.13): in the real star the chain bites the hero standing in its sweep at most once in 0.8 s.
+## §8яц.2: in the real star the chain bites the hero standing in its sweep at most once in 0.8 s.
 func test_64_13_the_chain_bites_once_in_0_8_s() -> bool:
 	MetaStore.reach_tier(2)
 	await start_main(64131, AT_BRIGADE)

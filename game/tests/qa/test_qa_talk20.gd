@@ -1,22 +1,6 @@
-## Acceptance, rules 8о.1-3 (task 20, D-057; 516785f, e8a5d30, dcf0230; docs/characters.md):
-## the three's lines by the situation.
-## 1: the lines of characters.md in the table of strings, keys TALK_<WHO>_<GROUP>_<N> (MEET,
-##    HOUSE, TRIES, SHELTER, SHOP, RETURN, AFTER1) - the author edits them in the table: their
-##    count and presence checked.
-## 2: a talk opens by seniority - the meeting (once, the whole group in a row), «after the
-##    first breakthrough» (once), «the return» (the first talk with him after a return:
-##    random, not the same twice in a row) and then the next of the round house / tries /
-##    shelter; a talk again in the same return - at the choice at once. A line true to the
-##    run (`when`: death or victory, more rooms than last time, the run's scrap, the
-##    teacher's task). The shop's line over its list: at its opening one of the group's, after
-##    a purchase the one «after»; the teacher's «Узнали? Прекрасно…» after a task done.
-## 3: no school labels the player sees in the teacher's notebook and the pause.
-##
-## The code (game-developer, his names of 5 December): MetaStore.talk_value(who, key),
-## last_run() ([talks], [last_run]); BasementTalk (group &"basement_talk") line() {who, text
-## (the key), expression}, at_choice(), heard(who); Dialogues (game/text/dialogues.json:
-## keys(who, group) {text, expression, when}); PerkShopScreen.said_text(). By name only:
-## PENDING till `static func talk_value(` is in the code.
+## Acceptance, rules §8о.1-3: the three's lines by the situation - the table holds characters.md's lines,
+## a talk opens by seniority and fits the run, the shop's line over its list, no school labels for the player.
+## PENDING until `static func talk_value(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
 const META := "res://core/save/meta_store.gd"
@@ -162,19 +146,19 @@ func test_the_table_holds_the_lines() -> bool:
 ## return's line and the round's next (M4).
 func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	_meta_with(1)
-	# Task 27 (slice 3): the hero's answers off here (talk/hero_answers 0) - the meeting's own lines.
+	# The hero's answers off here (talk/hero_answers 0) - the meeting's own lines.
 	var knobs := SHELTER.duplicate()
 	knobs[&"talk/hero_answers"] = 0.0
 	await start_main(20101, knobs)
 	await physics_frames(5)
 	var first := await _lines_of_a_talk(&"teacher")
-	# §8як.3: the meeting is the scriptwriter's talk «meet» (task 20's MEET lines in it, grown).
+	# §8як.3: the meeting is the talk «meet» (the MEET lines in it).
 	var meet: Array[String] = _meet_of("teacher")
 	check(not meet.is_empty(), "control: the teacher's talk «meet» in dialogues.json")
 	check_eq(first, meet, "§8о.2 (e8a5d30), §8як.3 the first talk after the first death: the meeting whole, in a row")
 	var again := await _lines_of_a_talk(&"teacher")
-	# Task 27 §2, §8як.3 (game-developer's slice 3): «Поговорить» plays the talks in turn - a talk again in the
-	# same return is the next talk, not the meeting again.
+	# §8як.3: «Поговорить» plays the talks in turn - a talk again in the same return is the next talk, not the
+	# meeting again.
 	check(not again.is_empty() and not again.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8як.3 a talk again in the same return: the next talk, not the meeting: %s" % [again])
 	await finish()
 	# The next return.
@@ -212,8 +196,8 @@ func test_after_the_first_breakthrough_once() -> bool:
 	return true
 
 
-## 2 (e8a5d30): the shop's line over its list - at its opening one of the group's lines
-## «at the opening», after a purchase the one «after» in its place.
+## 2: the shop's line over its list - at its opening one of the group's lines «at the opening», after a
+## purchase the one «after» in its place.
 func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	var engineer: Array[String] = []
 	for n in DRAFT["ENGINEER"]["SHOP"] as int:

@@ -1,23 +1,6 @@
-## Acceptance, rules 8s (task 21, idea 3, D-060) with the critic's 8s.12 (bb6294d): tier 2
-## «Цеха», slice A - the run through two tiers (game-developer's 02016e5).
-## 1: the Trio's win leads on from the first run (8ya-g.2; it was: the first win ended the run,
-##    8н.12) - the stairs, tier 2 (reached at her fall, 8ya-g.4), its boss's stand-in the end.
-##    run/tiers 1 the old way (TestCase pins it for every test - the old acceptance unchanged).
-## 2 with 12: the stairs - no fight, a rest as the middle one: t2/stair_heal 50 (not
-##    tier/rest_heal), psychosis to its floor (§8яа.3); E at the way up - tier 2's room 1.
-## 3 with 12: tier 2 8-9 rooms, 1 fork; the record's paths workshop / cable / store.
-## 6 with 12: on tier 2 only - the creep's health x1.15, the other roles' x1.3, their damage
-##    x1.2, a room's scrap x1.5.
-## 7: health, the drum's modules, psychosis, the run's scrap carried over; §8яа.5: every boss's fall
-##    takes psychosis to its floor (R-51 changed).
-## 8: «Ярус 2 · Цеха» on the HUD and in the summary; «комнат N» - the rooms of the whole run.
-## 9: the record - each room's tier, each tier's time, the tier of a death.
-## 12: the stand-in - the brigadier (an elite brute) in wave 3, no other elite; the end when
-##    all are down, not at his fall.
-## Slices B (the belt, the press) and C (the forms, the kits, the haze, the lines) - their own
-## tests with their code.
-## The code by name (game-developer): Tiers, run/tiers, run/start_tier, director.room_info(),
-## summary(), basement_exit(), RunLog.snapshot().
+## Acceptance, rules §8s: tier 2 «Цеха», the run through two tiers - the Trio's win leads on, the stairs (no fight,
+## a rest), tier 2's rooms and numbers, what is carried over, the HUD, the summary and the record, the boss's
+## stand-in. run/tiers 1 keeps the old way (TestCase pins it for every test).
 extends "res://tests/qa/qa_base.gd"
 
 const TIER2 := {
@@ -33,10 +16,10 @@ const SUMMARY_2 := "^Ярус 2 · Цеха · комнат (\\d+) · лом \\+
 ## 8s.12: tier 2 is 8-9 rooms (the stairs, room 0, out of the count) with 1 fork.
 const ROOMS_MIN := 8
 const ROOMS_MAX := 9
-## Task 79.8: the stairs' own 0 (was 50); they heal tier/rest_heal on top (pinned 17 below - the doctor's «Отдых»).
+## The stairs' own heal 0; they heal tier/rest_heal on top (pinned 17 below - the doctor's «Отдых»).
 const STAIR_HEAL := 0.0
 const REST_PIN := 17.0
-## 8c (R-51), 8s.2: a rest in the middle halves what psychosis piled up.
+## §8c, §8s.2: a rest in the middle halves what psychosis piled up.
 const CREEP_HP := 1.15
 const ROLE_HP := 1.3
 const DAMAGE := 1.2
@@ -193,10 +176,9 @@ func _a_door() -> StringName:
 	return &""
 
 
-## 1 as 8ya-g.2 changed it (the author: a breakthrough is a pass of the whole game): the first win
-## over the Trio leads on - no end, her room's door to the stairs; the shelter's tier-2 lock
-## opens at her fall (tier_reached 2, 8ya-g.4 as 59b961d set it). (It was: the first win ended
-## the run and opened tier 2.)
+## 1 as §8ya-g.2 says (a breakthrough is a pass of the whole game): the first win over the Trio leads on -
+## no end, her room's door to the stairs; the shelter's tier-2 lock opens at her fall (tier_reached 2,
+## §8ya-g.4).
 func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 	_fresh_meta(1)
 	await _start(21101, {&"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
@@ -212,8 +194,8 @@ func test_the_trio_s_first_win_still_ends_the_run() -> bool:
 	return true
 
 
-## 1, 2, 7 (R-51), 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
-## fight, «Ярус 2 · Цеха · лестница», heals 50 (not tier/rest_heal), psychosis piled up
+## 1, 2, 7, 8: a win with tier 2 open - no end; her psychosis kept; the stairs: no
+## fight, «Ярус 2 · Цеха · лестница», heals t2/stair_heal + tier/rest_heal, psychosis piled up
 ## to its floor (§8яа.3), the doors shut, E at the way up - room 1 of tier 2, 8-9 rooms; health, the
 ## modules, psychosis and the scrap carried.
 func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
@@ -245,7 +227,7 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	var said_before := captions.size()
 	check(await _out_of_her_room(), "§8с.1 her room's door open after the win: %s" % [_open_doors()])
 	await physics_frames(10)
-	# §8с.13 (the critic's play-review): the rest's banner with what was healed and taken off.
+	# §8с.13: the rest's banner with what was healed and taken off.
 	var rest := ""
 	for i in range(said_before, captions.size()):
 		if captions[i].begins_with("ОТДЫХ"):
@@ -397,8 +379,7 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 	return true
 
 
-## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite loader since 8ya-v.2, a brute
-## before) in wave 3, no other
+## 12, 8, 9: the boss's stand-in - a horde, the brigadier (an elite loader, §8ya-v.2) in wave 3, no other
 ## elite; his fall alone does not end it; all down - the end: «Ярус 2 · Цеха» on the end
 ## screen, the summary's tier 2 and «Цеха», the record's tier 2 and its time.
 func test_the_stand_in_ends_when_all_are_down() -> bool:
@@ -425,8 +406,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 						brigadier = elite
 				elites.append([int(wave.get_string(1)) if wave != null else -1, role])
 			seen = elites_spawned.size()
-		# A wave's bodies step in one a physics tick since f2071c2b (task 35): nothing killed while some of the
-		# wave are still to come - his fall with his wave in, a late one never counted into the next wave.
+		# A wave's bodies step in one a physics tick: nothing killed while some of the wave are still to come -
+		# his fall with his wave in, a late one never counted into the next wave.
 		if waves.pending_count() > 0:
 			continue
 		# His fall first, the rest alive 2 s: not the end yet.
@@ -446,8 +427,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	check_eq(elites.size(), 1, "§8с.12 one elite in the stand-in: %s" % [elites])
 	if not elites.is_empty():
 		check_eq(int(elites[0][0]), 3, "§8с.12 the brigadier in wave 3: %s" % [elites])
-		# Rules 8ya-v.2 (task 24): no tier 1 enemy on tier 2 - the brute's slot is the loader's,
-		# the stand-in's brigadier an elite loader (it was an elite brute, §8с.1).
+		# Rules §8ya-v.2: no tier 1 enemy on tier 2 - the brute's slot is the loader's, the stand-in's brigadier
+		# an elite loader.
 		var brigadier_role := "loader"
 		check(String(elites[0][1]).begins_with(brigadier_role), "§8с.1, §8яв.2 the brigadier an elite %s: %s" % [brigadier_role, elites])
 	check(held_from >= 0.0 and others > 0, "control: the brigadier down with others alive: %d" % others)

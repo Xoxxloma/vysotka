@@ -1,18 +1,6 @@
-## Acceptance, rules 8a «Ярус задания 6» (D-043, a9e64bb; R-34 and R-35 ccfd70f;
-## after the critic 2cd3ec4): the assembler of the tier. 1: 9-11 rooms with 2 rests
-## and the boss. 2: skirmish 3-4, fight 2-3, horde 1, elite 2-3, rest 2, boss 1.
-## 3: the horde in the second half; elites never next to each other; one rest in
-## the middle and one right before the boss; 2-3 forks; over 12 minutes
-## (`run/max_minutes`) by the mean lengths of the fighting types only (skirmish 37.5,
-## fight 75, horde 135, elite 75 s), the skirmishes go first. 7: the pools of the
-## paths; 8: no room twice in a run, a mirrored one counting as another; a spent
-## path borrows from its neighbour (flats - stairs - vents).
-##
-## The code (game-developer's names, his plan of slice 1): TierPlan.build(seed) with
-## rooms [{type, second_half, fork_after}], forks(), estimate_sec(),
-## removed_skirmishes; TierPlan.pick_room(path, used, rng) -> {template, mirrored,
-## path} when a room is entered. Read by name at run time; until the code holds
-## `run/structure`, PENDING.
+## Acceptance, rules §8a «Ярус»: the tier's assembler - its rooms by type and order, forks, the time estimate
+## (`run/max_minutes`, skirmishes go first), the paths' pools, no room twice, a spent path borrows from a neighbour.
+## Read by name at run time; PENDING until the code holds `run/structure`.
 extends "res://tests/qa/qa_base.gd"
 
 const SKIRMISH := &"skirmish"
@@ -22,7 +10,7 @@ const ELITE := &"elite"
 const REST := &"rest"
 const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
-## Rules 8a.3 (R-34): the mean length of each fighting type, s.
+## Rules §8a.3: the mean length of each fighting type, s.
 const MEAN_SEC: Dictionary[StringName, float] = {SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0}
 
 
@@ -82,7 +70,7 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 		check(rest >= n / 3 and rest <= 2 * n / 3, "§8a.3 the first rest in the middle (room %d of %d): %s" % [rest + 1, n, label])
 		var forks: Array = plan.call(&"forks")
 		check(forks.size() >= 2 and forks.size() <= 3, "§8a.3 2-3 forks: %s, %s" % [forks, label])
-		# R-34: the estimate counts the fighting types; only skirmishes go, and only
+		# §8a.3: the estimate counts the fighting types; only skirmishes go, and only
 		# as many as it takes.
 		var sec := estimate(types)
 		check_near(float(plan.call(&"estimate_sec")), sec, "§8a.3 the plan's estimate is the sum of the fighting types' means: %s" % label, 0.01)

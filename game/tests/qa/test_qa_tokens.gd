@@ -1,8 +1,6 @@
-## Acceptance, rules 7.3 (D-039, task 2 step 4; code 5c9d340): attack tokens.
-## No more than 3 enemies attack the hero up close at once; one shooter's burst
-## at a time. An enemy without a token circles 3-4 m from the hero, works round
-## to his back and feints without damage. The brute takes no token. (No leaping
-## enemy is in the game yet.)
+## Acceptance, rules §7.3: attack tokens - no more than 3 enemies attack the hero up close at once, two shooters'
+## bursts at a time; an enemy without a token circles 3-4 m off, works round to his back and feints without damage;
+## the brute takes no token.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-2.0, 0.0, 1.0)
@@ -85,11 +83,9 @@ func test_without_a_token_a_creep_circles_3_to_4_m_works_round_and_feints() -> b
 			zone_seen = true
 		if attacking(creep):
 			check(false, "§7.3 without a token it never attacks")
-	# The rule's ring of 3-4 m (§7.3), as the lead set the measure (O-1): the median of
-	# the circling 2.8 m at least, and 80 % of it within 2.5-4.5 m. The creep's ring
-	# lies on ai/circle_min-max, so its median sits on 3.0 give or take a step; in
-	# full gates side by side it has come out 2.89 and 2.98. A ring moved to 2-2.5 m
-	# still fails (median 2.31).
+	# The rule's ring of 3-4 m (§7.3), measured as: the median of the circling 2.8 m at least, and 80 % of it within
+	# 2.5-4.5 m. The creep's ring lies on ai/circle_min-max, so its median sits on 3.0 give or take a step;
+	# a ring moved to 2-2.5 m still fails (median 2.31).
 	circling.sort()
 	var median: float = circling[circling.size() / 2] if not circling.is_empty() else 0.0
 	var inside := circling.filter(func(d: float) -> bool: return d >= 2.5 and d <= 4.5).size()
@@ -132,7 +128,7 @@ func test_a_token_goes_back_when_its_holder_dies() -> bool:
 	return true
 
 
-## Rules 7.3 (819ebdb, ai/shot_tokens 2): two bursts at once, never a third.
+## Rules §7.3 (ai/shot_tokens 2): two bursts at once, never a third.
 func test_two_shooters_fire_at_once_never_three() -> bool:
 	await _setup(3904, {&"shooter/rivet_damage": 0.0})
 	var shooters: Array[Shooter] = [
