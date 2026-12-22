@@ -6,10 +6,9 @@ file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines 
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
-file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
-file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
+file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1145; 1146 lines of code
+file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 853; 854 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
 file | game/tests/qa/test_qa_shelter16.gd | game-qa-setup | 2027-01-31 | max 1021; 1021 lines of code
 file | game/tests/qa/test_qa_trio15.gd | game-qa-setup | 2027-01-31 | max 900; 908 lines of code
@@ -46,13 +45,7 @@ func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | m
 func | game/rooms/env_target.gd::_build | game-developer | 2027-01-31 | max 80; line 468, 80 lines of code
 func | game/rooms/env_targets.gd::_hatch_lid | game-developer | 2027-01-31 | max 82; line 667, 82 lines of code
 func | game/rooms/kits/assemblies.gd::dress | game-developer | 2027-01-31 | max 77; line 165, 77 lines of code
-func | game/rooms/place_rooms.gd::_boss_lobby | game-developer | 2027-01-31 | max 66; line 1315, 66 lines of code
-func | game/rooms/place_rooms.gd::_hall | game-developer | 2027-01-31 | max 65; line 514, 65 lines of code
-func | game/rooms/place_rooms.gd::_kitchen | game-developer | 2027-01-31 | max 61; line 425, 61 lines of code
-func | game/rooms/place_rooms.gd::_vent_ducts | game-developer | 2027-01-31 | max 73; line 947, 73 lines of code
-func | game/rooms/room_templates.gd::_made | game-developer | 2027-01-31 | max 121; line 287, 121 lines of code
 func | game/rooms/workshops.gd::redress | game-developer | 2027-01-31 | max 73; line 183, 73 lines of code
-func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-31 | max 155; line 267, 155 lines of code
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
