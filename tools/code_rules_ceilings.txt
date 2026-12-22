@@ -2456,12 +2456,9 @@ layer-frame | game/ui/game_hud.gd | 9
 layer-frame | game/ui/run_overlay.gd | 18
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
-layer-up | game/art/hologram.gd | 1
-layer-up | game/art/led_board.gd | 2
+layer-up | game/art/led_board.gd | 1
 layer-up | game/art/lie_look.gd | 2
-layer-up | game/art/light_poster.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
-layer-up | game/art/neon_glow.gd | 1
 layer-up | game/art/place_look.gd | 1
 layer-up | game/art/roof_look.gd | 1
 layer-up | game/art/room_look.gd | 2

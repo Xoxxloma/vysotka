@@ -129,5 +129,4 @@ func _on_drum_fired(result: Dictionary) -> void:
 func _level() -> int:
 	if not is_inside_tree():
 		return 0
-	var loop := PsychosisLoop.of(get_tree())
-	return loop.glitch_level() if loop != null else 0
+	return PsychosisLive.glitch_level_in(get_tree())

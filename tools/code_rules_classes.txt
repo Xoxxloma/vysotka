@@ -235,6 +235,7 @@ PropScale
 Psychosis
 PsychosisArc
 PsychosisBar
+PsychosisLive
 PsychosisLoop
 PunchMarks
 Resident

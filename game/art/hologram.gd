@@ -1154,8 +1154,7 @@ func _level() -> int:
 		return level_override
 	if not is_inside_tree():
 		return 0
-	var loop := PsychosisLoop.of(get_tree())
-	return loop.glitch_level() if loop != null else 0
+	return PsychosisLive.glitch_level_in(get_tree())
 
 
 ## His head turned about his up so his drawn face looks at `target` (a point in

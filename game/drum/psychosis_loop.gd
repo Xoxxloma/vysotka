@@ -19,7 +19,7 @@
 ## The rest's and the boss's drop to the floor are DrumController's (relieve_rest,
 ## clear_psychosis).
 class_name PsychosisLoop
-extends Node
+extends PsychosisLive
 
 ## The breakdown begins (psychosis 100) and ends (`psychosis/breakdown_sec` on).
 signal breakdown_started
@@ -27,7 +27,6 @@ signal breakdown_ended
 ## The screen's glitch shakes the HUD by `by` px; ZERO - back in place (the run's overlay moves it).
 signal hud_shaken(by: Vector2)
 
-const GROUP := &"psychosis_loop"
 const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantoms_40_min": 1.0,
 	&"psychosis/phantoms_40_max": 2.0,
@@ -209,21 +208,10 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The node of the loop's psychosis in `tree`; null without one.
+## The node of the loop's psychosis in `tree`; null without one. Below the systems: PsychosisLive's
+## glitch_level_in, breaking, phantoms_now.
 static func of(tree: SceneTree) -> PsychosisLoop:
 	return tree.get_first_node_in_group(GROUP) as PsychosisLoop if tree != null else null
-
-
-## True while a breakdown lasts in `tree` (the phantoms glow no more).
-static func breaking(tree: SceneTree) -> bool:
-	var node := of(tree)
-	return node != null and node.is_breaking()
-
-
-## The phantoms a wave brings now in `tree` (none out of the loop).
-static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
-	var node := of(tree)
-	return node.phantom_scenes() if node != null else ([] as Array[PackedScene])
 
 
 ## How many phantoms psychosis `total` brings: [min, max] (0, 0 below 40; the

@@ -307,5 +307,4 @@ func _level() -> int:
 		return mini(level_override, 2)
 	if not is_inside_tree():
 		return 0
-	var loop := PsychosisLoop.of(get_tree())
-	return mini(loop.glitch_level(), 2) if loop != null else 0
+	return mini(PsychosisLive.glitch_level_in(get_tree()), 2)
