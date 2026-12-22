@@ -1,20 +1,11 @@
-## Task 105.3 (tier4.md §1.0 «Люстра»): how the chandelier looks. It hangs over
-## the frame (the camera sees no ceiling): on the floor under it its spot of
-## cold white light with the pattern of its pendants, ∅ 2.5 m - the hall's main
-## light and the mark of its danger. Warned, the spot blinks (the red edge is
-## the chandelier's Telegraph); in its warning's last FALL_SEC it comes down
-## into the frame. Down: dark crystal flies in shards, the spot goes out evenly
-## in FADE_SEC (no grain: white noise is the glitch's alone), it lies tilted and
-## crushed; its surviving emitters light the floor round it (cold white) and
-## flicker while its shock is ready. Dark: no light. The model is tier 4's
-## «chandelier» (art/props/palace_chandelier) or, without it, a stand-in
-## of Godot's: a dark steel ring with a gilt band, smoky pendants, emitters.
-## No class_name: chandelier.gd's LOOK.
+## How the chandelier looks (tier4.md §1.0 «Люстра»): over the frame it is only its spot of cold white light
+## with the pendants' pattern (the hall's light and the mark of danger); warned it blinks and comes down, then lies
+## crushed, its emitters flickering while the shock is ready. No grain on fade: white noise is the glitch's alone.
 extends Node3D
 
 const MODEL := "palace_chandelier"
 const RADIUS := 1.25
-## It hangs this high; its model this big (tier4.md §3: ∅ 2.5 x 1.2).
+## It hangs this high; its model this big (tier4.md §3).
 const HANG := 6.0
 const SIZE := Vector3(2.5, 1.2, 2.5)
 const FALL_SEC := 0.3
@@ -242,9 +233,8 @@ func _make_shards() -> CPUParticles3D:
 	return shards
 
 
-## The pattern of the pendants on the spot: one texture and material for all,
-## made once (engineering §7). Additive cold white: a soft disc, two rings of
-## brighter drops and darker spokes between them.
+## The pattern of the pendants on the spot: one texture and material for all, made once (a material made in a
+## fight compiles a shader). Additive cold white: a soft disc, two rings of brighter drops, darker spokes between.
 static func pattern_material() -> StandardMaterial3D:
 	if _pattern_material != null:
 		return _pattern_material

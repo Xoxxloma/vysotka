@@ -1,29 +1,13 @@
-## Task 71 S11 (docs/levels/tier3.md §1, §2, §4; the critic's plan, S11): tier 3's
-## places «t3_<form>» - a form of OfficeRooms (the department's hall, the archive,
-## the reception, the meeting hall) or of tier 1's (its T and L corridors, the
-## rest room) set as the institution, as Workshops.make sets tier 2's:
-## - no machines (Workshops.lay leaves a place of tier 3), no assemblies of tiers
-##   1-2: a tier 1 form's places get the institution's kits (FILL), its junk heaps
-##   the paper's (JUNK_SWAPS), its flats' wall things the office's (WALL_SWAPS);
-## - its floor wall to wall: dark parquet in the halls and corridors, linoleum in
-##   the archive, grey terrazzo (the concrete's) in the reception (FLOORS), only
-##   paper on it (DECALS);
-## - its walls the classic order (ClassicHall: plaster over a dark dado, pilasters,
-##   the far wall's windows), the doors the clean ones (ClassicHall.door_text);
-## - its light even, cold neutral white with no blue (LAMP_COLOR; tier3.md §4:
-##   saturation no more than 0.05); the Housekeeper keeps his amber (the board
-##   over the door, his eye).
-## Its surroundings to throw into wear the institution's look (EnvTargets.build on
-## a place of tier 3): the server cabinet a switchboard, the water cooler a pipe,
-## a pile of paper a barrel. Old props and grey stand-ins only - no generation (the
-## author, 17 Dec).
+## Tier 3's places «t3_<form>» (docs/levels/tier3.md §1, §2, §4): a form of OfficeRooms or of tier 1 set as the
+## institution - no machines or tier 1-2 assemblies, its own kits (FILL, JUNK_SWAPS, WALL_SWAPS), floors (FLOORS),
+## paper litter (DECALS), classic walls (ClassicHall) and even cold white light (LAMP_COLOR).
 class_name Offices
 extends RefCounted
 
 ## PlaceLook.LAMP_COLORS' key of the institution's light.
 const LAMP_COLOR := "office"
-## The floors by form (PlaceLook's patches, whole: wall to wall); a form not here
-## parquet. Their shade: the floor no lighter than the workshops' concrete (§8ях).
+## The floors by form (PlaceLook's patches, wall to wall); a form not here gets parquet. No lighter than
+## the workshops' concrete (§8ях).
 const FLOORS: Dictionary[StringName, String] = {
 	OfficeRooms.ARCHIVE: "linoleum",
 	OfficeRooms.RECEPTION: "concrete",
@@ -31,21 +15,16 @@ const FLOORS: Dictionary[StringName, String] = {
 const FLOOR_DEFAULT := "parquet"
 const FLOOR_LIFT := Color(0.62, 0.6, 0.58)
 const FLOOR_TINT := Color(0.8, 0.8, 0.8)
-## tier3.md §4: the only litter is paper; task 74: and the machine's marks
-## (the zones, the cable trays, the tracks, the stamps, forms with crystals, coolant).
+## tier3.md §4: the only litter is paper, and the machine's marks.
 const DECALS: Array[String] = ["newspapers", "folders", "t3_zone", "t3_tray", "t3_tracks", "t3_stamps", "t3_forms", "t3_coolant"]
-## The flats' things of tier 1's walls, the institution's in their place; the
-## house's neon none (the institution's own light is white).
+## The flats' wall things of tier 1, the institution's in their place; no house neon (the institution's light is white).
 const WALL_SWAPS: Dictionary[String, String] = {
 	"wall_kitchen": "wall_portraits", "hangers": "wall_stand",
 }
 const WALL_DROPS: Array[String] = ["wall_neon", "threshold", "edge_debris"]
-## A tier 1 form's junk heaps and its fallen slab: the paper's pile, the archive's
-## boxes (the same blocks; tier3.md §4: an institution in order, only paper).
+## A tier 1 form's junk heaps and fallen slab: the paper pile and the archive's boxes (tier3.md §4: only paper).
 const JUNK_SWAPS: Dictionary[String, String] = {"junk": "office_paper", "collapse": "office_boxes"}
-## What a tier 1 form's places (its assemblies' rects) get, in turn: the first
-## that fits the place - flush with its wall, facing out of it.
-## Task 74: the cabinets of memory cartridges (the Kadrovik's hall keeps its own).
+## What a tier 1 form's places get: the first that fits the place, flush with its wall, facing out of it.
 const FILL: Array[String] = ["office_cartridges", "office_bench", "office_paper"]
 const FILL_MIDDLE: Array[String] = ["office_desk_triple", "office_paper"]
 
@@ -55,9 +34,8 @@ static func on(layout: RoomLayout) -> bool:
 	return layout != null and String(layout.id).begins_with(RoomTemplates.T3_PREFIX)
 
 
-## Tier 3's place `id` (RoomTemplates.T3_PREFIX + a form): the form set as the
-## institution, its places filled by `seed`, its mounts. (`picks` unused: no
-## assemblies of tiers 1-2 here.)
+## Tier 3's place `id` (RoomTemplates.T3_PREFIX + a form) set as the institution, its places filled by `seed`.
+## (`picks` unused: no tier 1-2 assemblies here.)
 static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
 	var form := RoomTemplates.form_of(id)
 	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) or form == OfficeRooms.BOSS_HALL else RoomTemplates._made(form, mirrored)
@@ -65,7 +43,7 @@ static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: in
 	redress(layout, form)
 	RoomTemplates.spread_doors(layout, spread)
 	fill_places(layout, seed)
-	OfficeRooms.soften(layout)  # Task 73.3: the institution's furniture breaks.
+	OfficeRooms.soften(layout)  # the institution's furniture breaks.
 	layout.mounts = RoomMounts.of(layout)
 	return layout
 

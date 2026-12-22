@@ -1,13 +1,6 @@
-## A form of tier 1's set as the palace (docs/levels/tier4.md §1.0 «Цвет и свет», §3),
-## its layout's part (its look: art/palace_look.gd), as Offices sets tier 3's:
-## - no tier 1 assembly, junk, litter or lamp: its places get rows of palace_* kits
-##   (FILL, FILL_MIDDLE), its things the palace's in their rects (ROWS), its heaps of
-##   junk marble columns of the same body (COLUMNS);
-## - its walls' things the palace's (WALL_SWAPS), no pipes, neon, thresholds, rubble;
-## - its floor wall to wall (FLOORS): dark marble in the halls, dark parquet in the
-##   corridors and the gallery - no carpet: no burgundy on the fighting floor;
-## - the classic order's walls (ClassicHall: the dado, the pilasters, the windows).
-## No class_name: preload("res://rooms/palace/palace_dress.gd").
+## A tier 1 form set as the palace (docs/levels/tier4.md §1.0 «Цвет и свет», §3), as Offices sets tier 3's: palace_*
+## kits in its places (FILL, ROWS), marble columns for junk (COLUMNS), the palace's wall things (WALL_SWAPS), floors
+## wall to wall with no carpet (no burgundy on the fighting floor). No class_name: preload it.
 extends RefCounted
 
 ## The floors by form (PlaceLook's surfaces, whole); a form not here FLOOR_DEFAULT.
@@ -17,8 +10,8 @@ const FLOORS: Dictionary[StringName, String] = {
 const FLOOR_DEFAULT := "palace_marble"
 ## A room of its own's floors as the palace's (redress_own): its parquet the palace's.
 const OWN_FLOORS: Dictionary[String, String] = {"parquet": "palace_parquet"}
-## Each floor's shade (PlaceLook's "lift" of its picture): under the palace's light the
-## floor round the hero drawn at a median of 0.24-0.35 (§1.0; probe_light.gd's ring).
+## Each floor's shade (PlaceLook's "lift" of its picture): under the palace's light the floor round the hero
+## has a median of 0.24-0.35 (§1.0).
 const FLOOR_LIFTS: Dictionary[String, Color] = {
 	"palace_marble": Color(1.75, 1.75, 1.75), "palace_parquet": Color(2.0, 2.0, 2.0),
 }

@@ -1,17 +1,6 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Люки сцены и подъёмники»): a trap of
-## the stage (2 x 2 m) or a lift of the hold (3 x 2 m, `lift`) - set by the room
-## at `rect` (the room's XZ). Its cycle: shut `t4/trap_shut` (6 s), warned
-## `t4/trap_warn` (0.6 s: a red edge round it), open `t4/trap_open` (3 s). Open, it
-## is a pit as the chute's hatch (the layout's hatches, its rail): an enemy
-## flung or thrown over it falls (Enemy's own fall, never the brute - §2.17), a
-## walker is held at its edge; for the hero it is a wall (Layers.EDGE: no walk,
-## no dash, no push takes him in). While the hero or an enemy stands on it, it
-## does not open - its warning holds, `t4/trap_hold` (2 s) at most: then the
-## cycle is skipped, its edge out, shut a new `t4/trap_shut`; only the flung falls. The room's nav
-## changes as it opens and shuts (RoomNav.open over it; every enemy's route
-## looked for again). Its edge a steel frame flush with the floor, as the
-## hatch's; the lift's platform tier 4's «stage_lift» (task 105.2) when it comes.
-## No class_name: preload("res://rooms/palace/stage_trap.gd").
+## A stage trap or a hold's lift (docs/levels/tier4.md §1.0 «Люки сцены и подъёмники»): shut, warned, open on its cycle;
+## open it is a pit for a flung enemy (never the brute, §2.17) and a wall for the hero. It does not open while somebody
+## stands on it (t4/trap_hold, then the cycle is skipped); the room's nav changes with it. No class_name: preload it.
 extends Node3D
 
 const GROUP := &"palace_traps"

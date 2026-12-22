@@ -1,10 +1,6 @@
-## Task 105.3: the stand-ins of tier 4's hazards' props till their models come
-## in (task 105.2): Godot's boxes in the palace's colours (tier4.md §1.0 «Цвет и
-## свет»: dark wood and graphite, muted old gilt - hue 0.10-0.13, saturation
-## 0.30-0.53, value up to 0.55 - no burgundy, no signal colour). Also the
-## materials of tier 4's hazards' own looks (chandelier, footlights, batten,
-## traps), one a colour, kept for the game (engineering §7).
-## No class_name: preload("res://rooms/palace/palace_stand_ins.gd").
+## Stand-ins of tier 4's hazard props: Godot's boxes in the palace's colours (tier4.md §1.0 «Цвет и свет»: dark wood,
+## graphite, muted old gilt, no burgundy or signal colour), and the materials of tier 4's hazards' own looks, one per
+## colour and kept, since a material made in a fight compiles a shader. No class_name: preload it.
 extends RefCounted
 
 const NAME := "PalaceStandIn"
@@ -138,7 +134,7 @@ static func box(node_name: String, size: Vector3, at: Vector3, color: Color) -> 
 	return mesh
 
 
-## One lit material a colour, kept for the game (engineering §7).
+## One lit material per colour, kept for the game (a material made in a fight compiles a shader).
 static func material(color: Color) -> StandardMaterial3D:
 	if not _materials.has(color):
 		var made := StandardMaterial3D.new()

@@ -1,12 +1,6 @@
-## Task 71 S11 (the lead: «серверный шкаф - как щиток, кулер - как труба с водой,
-## бумажные кипы»; the critic's plan §2): tier 3's surroundings to throw into are
-## tier 1's hazards with the institution's look - nothing of their rules changes
-## (EnvTarget): the switchboard is a server cabinet standing at the wall (its old
-## model), the steam pipe a water cooler (a grey stand-in of Godot's geometry,
-## «заглушка» till the tier's models: a body, a bottle on top, a tap), the barrel
-## a pile of paper (cardboard_stack) - it goes up in the barrel's blast.
-## EnvTargets.build gives each its model on a place of tier 3 (Offices.on).
-## No class_name: preload("res://rooms/office_hazards.gd").
+## Tier 3's surroundings to throw into: tier 1's hazards (EnvTarget rules unchanged) with the institution's look -
+## the switchboard a server cabinet, the steam pipe a water cooler (grey stand-in), the barrel a pile of paper.
+## EnvTargets.build gives each its model on a tier 3 place. No class_name: preload it.
 extends RefCounted
 
 const SERVER := "server_cabinet"
@@ -22,8 +16,7 @@ const LOOKS: Dictionary[String, Array] = {
 	COOLER: [Vector3(0.45, 1.3, 0.45), 0.0],
 	PAPER: [Vector3(0.8, 1.0, 0.7), 0.0],
 }
-## The cooler's stand-in: a light grey body, a bottle of pale grey (no blue: the
-## art bible's cold white), a dark tap - no signal's hue.
+## The cooler's stand-in: light grey body, pale grey bottle (no blue: the art bible's cold white), dark tap.
 const COLOR_BODY := Color(0.7, 0.7, 0.69)
 const COLOR_BOTTLE := Color(0.8, 0.81, 0.81, 0.55)
 const COLOR_TAP := Color(0.12, 0.12, 0.13)
@@ -42,8 +35,7 @@ static func look_of(model: String) -> Array:
 	return LOOKS.get(model, [])
 
 
-## The body of a model of these with no file (the cooler): Godot's boxes; null for
-## one with a file.
+## The body of a model with no file (the cooler): Godot's boxes; null for one with a file.
 static func stand_in(model: String, size: Vector3) -> Node3D:
 	if model != COOLER:
 		return null
@@ -76,7 +68,7 @@ static func _box(node_name: String, size: Vector3, at: Vector3, color: Color) ->
 	return mesh
 
 
-## One material a colour, kept for the game (engineering §7).
+## One material per colour, kept for the game: a material made in a fight compiles a shader.
 static func _material(color: Color) -> StandardMaterial3D:
 	if not _materials.has(color):
 		var material := StandardMaterial3D.new()

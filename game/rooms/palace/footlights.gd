@@ -1,17 +1,6 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Рампа»): the footlights - a row of
-## lamps at the stage's edge, 0.4 m high, in sections of 2 m; set by the room
-## from `from` to `to` (the room's XZ, along an axis of it), `inward` towards the
-## hall. A low wall for the hero and the enemies (a body of the world, a block of
-## the room's layout): an enemy knocked into it is stunned as by any wall (§2.15).
-## Only two of its sections are live (they spark): one knocked or thrown into
-## such is out, the enemies within 2 m stunned, the section dark for
-## `env/recharge` - a switchboard (EnvTarget, bare, along the section); never the
-## brute (§2.17). Two, not all: a row of switchboards would give 10-14 places to
-## kill and the hall would be won by one push north. The lamps are dim amber
-## facing the curtain - no light of theirs on the floor (art bible §2.7). The
-## model is tier 4's «footlights» (art/props/palace_footlights) - a stand-in
-## of Godot's till it comes.
-## No class_name: preload("res://rooms/palace/footlights.gd").
+## The footlights (docs/levels/tier4.md §1.0 «Рампа»): a low wall of lamps at the stage's edge in sections; an enemy
+## knocked into it is stunned (§2.15). Only two sections are live switchboards (EnvTarget; never the brute, §2.17):
+## a whole row would win the hall with one push north. No class_name: preload it.
 extends Node3D
 
 const GROUP := &"palace_footlights"
@@ -192,7 +181,7 @@ func _build() -> void:
 		_sparks[index] = dots
 
 
-## A trough of dark wood and steel, a muted gilt edge on its hall side.
+## A trough of dark wood and steel, a muted gilt edge on its hall side. The lamps face the curtain and light no floor (art bible §2.7).
 func _stand_in(each: float) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = STAND_INS.NAME

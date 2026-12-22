@@ -1,15 +1,6 @@
-## Task 83.4 (rules §8яяа.7): the Night shift's place (a nod to «Hotline Miami») - an
-## open-plan office of tier 3 at night, 26 x 18 m, of tier 3's props (nothing ordered):
-## the head's glass cabin in the north middle, two wings of desk triples behind glass
-## partitions, the south half open with two tables and two pillars; the hero in by
-## the south wall. No door (the way out is the win or the third death, run/director/
-## easter.gd); no lamp of the house (the look turns every lamp of the room off and
-## lays its neon strips, NEON - run/easter/night_look.gd).
-## The enemies' places (night_shift.gd lays them by the seed): the clerks of «Отдел»
-## by threes in three wings (SQUADS), the typists in the far corners and before the
-## cabin (TYPISTS), the couriers on the south flanks (COURIERS) - each over
-## SPAWN_CLEAR m from the hero's way in: none sees him as he comes.
-## No class_name: preload("res://rooms/night_room.gd").
+## The Night shift's place (§8яэ.7): a tier 3 open-plan office at night, of tier 3's props, with no door
+## (the way out is the win or the third death, run/director/easter.gd) and no house lamp (night_look.gd lays NEON).
+## Enemy places are SPAWN_CLEAR m from the way in, so none sees the hero come. No class_name: preload it.
 extends RefCounted
 
 const ID := &"easter_night_shift"
@@ -25,10 +16,8 @@ const SQUADS: Array = [
 ]
 const TYPISTS: Array[Vector2] = [Vector2(-11.6, -7.6), Vector2(11.6, -7.6), Vector2(0.0, -0.2)]
 const COURIERS: Array[Vector2] = [Vector2(-11.0, 5.0), Vector2(11.0, 5.0)]
-## The neon strips: [from, to, colour] on the floor along the walls, the partitions
-## and the cabin (a straight-down camera sees a floor line, not a wall's face); each
-## with its light (night_look.gd). The colours none of the signals': amber and blue
-## (no red - the enemies'; no teal - the hero's; no violet).
+## The neon strips: [from, to, colour] on the floor along walls, partitions and cabin (a straight-down camera
+## sees a floor line, not a wall's face); each with its light (night_look.gd). Amber and blue: no signal colours.
 const AMBER := Color(1.0, 0.62, 0.18)
 const BLUE := Color(0.3, 0.45, 1.0)
 const NEON: Array = [

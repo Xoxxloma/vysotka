@@ -1,13 +1,8 @@
-## Rules §8яр.1, task 39.6 (the author on the neighbours' tour: «это не похоже на
-## квартиру, это какая-то узкая лестничная клетка... люди стоят в очередь, а окна,
-## куда они стоят, нет; самогонщик зачем-то вынес аппарат на лестницу»; to the
-## lead's question «у каждого своё место»): each neighbour's room of his own sense,
-## the old vestibule's size (EventRoom.SIZE, 6.5 x 5 m), of the props there are.
-## The way in in the south wall east of the hero (as ever), the way on in the
-## north wall east of its middle (EventRoom.EXIT): the west half and its walls are
-## the neighbour's. His things against the walls (39.4: flush, under 0.5 m) and
-## bodies all - no running through them.
-##
+## Rules §8яр.1: each neighbour's room of its own sense, EventRoom.SIZE, of the existing props. The way in is in the
+## south wall, the way on in the north wall (EventRoom.EXIT); the west half is the neighbour's. His things stand flush
+## against the walls and all have bodies, so nobody runs through them.
+extends RefCounted
+
 ## A room: "event" (ResidentEvents' id), "floor" (a flat's covering: "linoleum",
 ## "parquet"; "" its tiles; tier 2 its concrete), "kits" (his things, obstacles:
 ## [kit, centre, yaw]; yaw the front turned from +Z, south: -90 faces east, 90
@@ -17,12 +12,9 @@
 ## yaw, its foot x by z as it stands at yaw 0] - Resident draws it there, the room
 ## gives it its body), "companions" (those with him), "stencils" (painted words:
 ## [text key, at by the wall, height of their middle, letter height]), "lamp",
-## "enemy" (§8ш.3),
-## "meta" (more for his figure: the radio ham's desk_top, the height he works at).
+## "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
-extends RefCounted
-
 const ROOMS: Dictionary[StringName, Dictionary] = {
 	# Tier 1. The moonshiner - the communal kitchen: his still in the corner, his
 	# barrel and two gas stoves along the wall by it, the common table, the sink,
@@ -36,9 +28,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"beside": [Vector2(-1.93, -2.22), 0.0, Vector2(0.54, 0.54)],
 		"lamp": Vector2(-1.3, -0.8), "light": "warm",
 	},
-	# The queue - the corridor to the issue window: the hatch in the north wall
-	# (task 40.2: its piece of wall, the lead's Meshy prop; the sign on its face over
-	# the hatch), the rations stacked by it, the three in line to it.
+	# The queue - the corridor to the issue window: the hatch in the north wall (its own piece of wall,
+	# the sign over it), the rations stacked by it, the three in line to it.
 	&"event_queue": {
 		"event": &"queue", "floor": "",
 		"kits": [["nb_issue_window", Vector2(-1.75, -2.32), 0.0]],
@@ -49,9 +40,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"thing": [Vector2(-2.96, -1.95), -90.0, Vector2(1.0, 0.55)],
 		"lamp": Vector2(-1.75, -1.2), "light": "cold",
 	},
-	# The snitch - the landing (the stairs his by character): the mailboxes with
-	# the pneumatic post, his shelf, the flight down (task 40.7: the lead's Meshy
-	# flight, its landing flush with the floor, the floor cut round it - FloorWell).
+	# The snitch - the landing: the mailboxes with the pneumatic post, his shelf, the flight down
+	# (its landing flush with the floor, the floor cut round it - FloorWell).
 	&"event_snitch": {
 		"event": &"snitch", "floor": "",
 		"kits": [["hall_mail", Vector2(-2.08, -2.045), 0.0], ["nb_stair_rail", Vector2(-2.58, 0.9), -90.0]],
@@ -60,10 +50,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"thing": [Vector2(-3.1, -1.05), -90.0, Vector2(0.8, 0.25)],
 		"lamp": Vector2(-1.3, -0.8), "light": "cold",
 	},
-	# The radio ham - his room: the mast by the window it goes out of, his desk
-	# with the oscilloscope, his bed; he sits at the desk (the lead via dev2: his
-	# spot 0.30 m off its front edge, facing the wall, its top 0.70 m - task 40.5:
-	# the lead's Meshy desk, its top's face at 0.70).
+	# The radio ham - his room: the mast by the window, his desk with the oscilloscope, his bed; he sits
+	# at the desk, 0.30 m off its front edge, facing the wall, its top at 0.70 m.
 	&"event_radio": {
 		"event": &"radio", "floor": "parquet",
 		"kits": [["nb_radio_desk", Vector2(-2.75, -0.475), -90.0], ["nb_cot", Vector2(-2.8, 1.325), -90.0]],
@@ -100,8 +88,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"thing": [Vector2(-1.6, -2.15), 0.0, Vector2(0.6, 0.6)],
 		"lamp": Vector2(-1.3, -0.8), "light": "cold", "enemy": Vector2(2.2, -0.3),
 	},
-	# The storekeeper - the storeroom: the racks, the counter from the wall (task
-	# 40.6: the lead's Meshy counter, 2.8 m), his cassettes on their shelf behind him.
+	# The storekeeper - the storeroom: the racks, the counter from the wall, his cassettes on their shelf behind him.
 	&"t2_event_storekeeper": {
 		"event": &"storekeeper",
 		"kits": [["nb_store_shelves", Vector2(-2.05, -2.25), 0.0], ["nb_store_counter", Vector2(-1.85, -0.6), 0.0]],
@@ -110,9 +97,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"thing": [Vector2(-3.04, -1.45), -90.0, Vector2(0.95, 0.42)],
 		"lamp": Vector2(-1.5, -1.0), "light": "cold",
 	},
-	# The red corner - its stand and tribune at the north wall, the portraits,
-	# a row of chairs facing them; the lecturer at his tribune, to his chairs, the
-	# stand open beside him (the author on the plan's frames).
+	# The red corner - its stand and tribune at the north wall, the portraits, a row of chairs facing them;
+	# the lecturer at his tribune, the stand open beside him.
 	&"t2_event_red_corner": {
 		"event": &"red_corner",
 		"kits": [["nb_tribune", Vector2(-0.8, -2.25), 0.0]],

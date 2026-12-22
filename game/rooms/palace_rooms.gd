@@ -1,27 +1,6 @@
-## Task 105.11 (docs/levels/tier4.md §1.1, §1.0; the critic's plan .logs/critic/t105/plan.md,
-## 105.11): tier 4's own rooms, laid as OfficeRooms lays tier 3's and set as the palace
-## by Palace.make (t4_<form>). The first of them:
-## - the auditorium (1.1, 28 x 20): the ball floor laid over the stalls level with the
-##   stage. Its north the stage (a strip of 2 m the camera sees, the curtain on the
-##   far wall over it - no fight there), the footlights along its edge (2 of their
-##   sections live: footlights.gd), the orchestra pit's two hatches open before their
-##   west and east ends (4 x 2 m, pits - the lift never came up), the lift's shaft at
-##   the far wall east of the stage (a narrow way of 2 m to the east wall: plan 26); the
-##   tier of boxes on the side walls - their parapets in sections of 3 m, flush with
-##   the wall («отскок»: a flat face for the ballerina to crash into), the benoir's
-##   doors between them; the open middle 16 x 10 (MIDDLE: «Колокол» on 10 x 10, the
-##   piano on 8 x 8, the ballerina's run from the south to the footlights) under three
-##   chandeliers (two fall - the third is held by the 2 m rule once one lies beside
-##   it); two pairs of the balcony's columns by the south wall the cover. The hero
-##   comes in from the south; the ways out on the side walls by the north and one in
-##   the south-west corner; the enemies come by the benoir's doors, the prompter's
-##   door by the stage and the south doors.
-## Between things and walls: flush (under 0.5 m), a narrow way (1.8-2.2 m) or a way
-## (2.5 m and more) - no gap of a trap (R-55).
-## Its look is game-developer-3's (105.11/105.12): the points it is dressed at -
-## stage(), curtain(), audience(), boxes() - are read off here, mirrored with the room.
-## Its hazards' nodes (the footlights, the chandeliers) are set by build() as the arena
-## builds the room (rooms/palace/, 105.3).
+## Tier 4's own rooms (docs/levels/tier4.md §1.0, §1.1), laid as OfficeRooms lays tier 3's and set as the palace by
+## Palace.make (t4_<form>); the look's points (stage(), curtain(), audience(), boxes()) are read off here, mirrored
+## with the room, and build() sets the hazards' nodes (rooms/palace/).
 class_name PalaceRooms
 extends RefCounted
 
@@ -42,8 +21,8 @@ const FOOTLIGHTS_SECTION := 2.0
 const FOOTLIGHTS_LIVE: Array[int] = [2, 6]
 ## The orchestra pit's two open hatches before the footlights' ends (pits, layout.drops).
 const PITS: Array[Rect2] = [Rect2(-9.0, -7.5, 4.0, 2.0), Rect2(5.0, -7.5, 4.0, 2.0)]
-## The lift's shaft's west edge at the far wall: flush with the stage, a narrow way of 2 m
-## off the east wall (plan 26: 1.6 m and more - thrown into from three sides).
+## The lift's shaft's west edge at the far wall: flush with the stage, a narrow way of 2 m off the east wall
+## (1.6 m and more - thrown into from three sides).
 const SHAFT_X := 9.0
 ## The open middle (tier4.md §1.1: 16 x 10) - no thing, no pit on it.
 const MIDDLE := Rect2(-8.0, -5.0, 16.0, 10.0)
@@ -62,9 +41,8 @@ const COLUMN := 1.2
 const COLUMNS: Array[Vector2] = [Vector2(-10.6, 6.0), Vector2(-6.6, 6.0), Vector2(5.4, 6.0), Vector2(9.4, 6.0)]
 ## The ways out: the side walls by the north, the south-west corner.
 const DOORS: Array[Vector2] = [Vector2(-14.0, -4.5), Vector2(14.0, -4.5), Vector2(-14.0, 8.0)]
-## The holographic hall (the critic's §6): two rows a side beyond the boxes' parapets,
-## a seat every HoloAudience.SEAT_STEP over AUDIENCE_RUN of the wall; no more than
-## AUDIENCE_MOST seats in the room (§6: 2 rows x ~33 x 2 sides ≈ 130).
+## The holographic hall: two rows a side beyond the boxes' parapets, a seat every HoloAudience.SEAT_STEP over
+## AUDIENCE_RUN of the wall; no more than AUDIENCE_MOST seats in the room.
 const AUDIENCE_ROWS := 2
 const AUDIENCE_RUN := 16.8
 const AUDIENCE_OUT := 0.6
@@ -90,6 +68,13 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	return layout
 
 
+## The auditorium (1.1, 28 x 20): the ball floor over the stalls level with the stage. North the stage (a strip
+## the camera sees, the curtain over it - no fight there), the footlights along its edge (two live sections), the
+## orchestra pit's two open hatches before their ends, the lift's shaft at the far wall east of the stage; the
+## boxes' parapets on the side walls flush with the wall (a flat face for the ballerina to crash into), the
+## benoir's doors between them; the open middle (MIDDLE: «Колокол», the piano, the ballerina's run) under three
+## chandeliers (two fall); two pairs of the balcony's columns by the south wall as cover. Things stand flush
+## with a wall, or leave a narrow way (1.8-2.2 m) or a full way (2.5 m and more) - never a trap-sized gap.
 ## 1.1: the stage, the parapets, the columns; the pits; the ways in, the Housekeeper.
 static func _auditorium() -> RoomLayout:
 	var layout := PlaceRooms._base(SIZE, SPAWN, [
@@ -116,7 +101,7 @@ static func _auditorium() -> RoomLayout:
 		[Vector2(-8.0, 10.0), EntryPoint.KIND_DOOR],
 		[Vector2(8.0, 10.0), EntryPoint.KIND_DOOR],
 	])
-	# The ball floor wall to wall (its look the palace's, 105.12).
+	# The ball floor wall to wall (its look the palace's).
 	layout.floor_patches = [{"rect": layout.bounds(), "surface": "parquet", "whole": true}] as Array[Dictionary]
 	layout.neon = false
 	return layout
@@ -189,7 +174,7 @@ static func middle(layout: RoomLayout) -> Rect2:
 	return _rect_x(layout, MIDDLE)
 
 
-## --- the look's points (game-developer-3) ---------------------------------------
+## --- the look's points --------------------------------------------------------------
 
 ## The stage: its strip by the far wall (the obstacle STAGE).
 static func stage(layout: RoomLayout) -> Rect2:
@@ -245,9 +230,8 @@ static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 
 ## --- the room's hazards' nodes ---------------------------------------------------
 
-## Sets the hazards of `arena`'s room under `geometry` when it is one of these: the
-## footlights and the chandeliers (rooms/palace/, 105.3). (Loaded here, not preloaded:
-## those scripts know the arena.)
+## Sets the hazards of `arena`'s room under `geometry` when it is one of these: the footlights and the
+## chandeliers (rooms/palace/). Loaded, not preloaded: those scripts know the arena.
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
 	if not is_auditorium(layout):
@@ -260,9 +244,8 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		geometry.add_child(chandelier_script.new().setup(spot["at"], spot["order"]))
 
 
-## The PASSPORT of the auditorium (PlaceRooms.PASSPORTS' form): what may be in it -
-## its own, and what the palace's dress lays on every place of tier 4 (105.12: its
-## floor wall to wall, the dado, the far wall's windows where they find room).
+## The PASSPORT of the auditorium (PlaceRooms.PASSPORTS' form): what may be in it - its own, and what the
+## palace's dress lays on every tier 4 place (its floor wall to wall, the dado, the far wall's windows where they fit).
 const PASSPORT: Dictionary = {
 	"themes": [],
 	"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["parquet", "palace_parquet", "palace_marble"],

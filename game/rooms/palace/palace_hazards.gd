@@ -1,29 +1,15 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Опасности Дворца»): tier 4's hazards.
-## Its knobs (t4/*: the chandelier, the fly batten, the stage traps - their one
-## place) and the palace's look of tier 1's four shared hazards, as tier 3 has
-## its own (office_hazards.gd) - nothing of their rules changes (EnvTarget):
-## - the switchboard a gilt wall panel, one door of it open, the board behind (prop 02);
-## - the steam pipe a cooling grille in a gilt frame, servers behind it (prop 03);
-## - the barrel a crate of festive fireworks with a smouldering fuse (prop 04),
-##   «К ТОРЖЕСТВЕННОМУ ВЕЧЕРУ» stencilled on it (the engine's text, stencil());
-## - the chute hatch's pit by the wall under a dumbwaiter's hatch (prop 33) - on
-##   the stage (the presidium) by the prompter's box instead (prop 22).
-## The models are the palace's game copies, art/props/palace_<name>/
-## (MODELS' names); without its file each has a stand-in of Godot's boxes
-## (palace_stand_ins.gd). EnvTargets.build gives each its model on a place of
-## tier 4 (on()). No class_name: preload("res://rooms/palace/palace_hazards.gd").
+## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Дворца»): the one place of the t4/* knobs, and the palace's
+## look of tier 1's four shared hazards (EnvTarget rules unchanged) - models from art/props/palace_<name>/ or
+## stand-ins (palace_stand_ins.gd). EnvTargets.build gives each its model on a tier 4 place. No class_name: preload it.
 extends RefCounted
 
-## Tier 4's places: their layouts' ids begin with this (the rooms of the next
-## slice; RoomTemplates' T3_PREFIX's fellow).
+## Tier 4's places: their layouts' ids begin with this (RoomTemplates' T3_PREFIX's fellow).
 const PREFIX := "t4_"
 ## The one place of the defaults of tier 4's hazards (tier4.md §1.0; F1).
 const TUNING: Dictionary[StringName, float] = {
-	## The chandelier: the first of a fight's starts to fall this long after the
-	## fight begins (its first wave), the next this long after the last; warned
-	## this long (its spot blinks, a red edge round it); its blow to everyone in
-	## its circle (not the hero: task 44, the author's answer 2 of §5); at most
-	## this many lie at once (the oldest beyond goes dark).
+	## The chandelier: the first of a fight's starts to fall this long after the fight begins (its first wave),
+	## the next this long after the last; warned this long; its blow to everyone in its circle but the hero
+	## (the press's rule, §8с.12); at most this many lie at once (the oldest beyond goes dark).
 	&"t4/chandelier_first": 15.0,
 	&"t4/chandelier_gap": 12.0,
 	&"t4/chandelier_warn": 1.0,
@@ -41,8 +27,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t4/trap_shut": 6.0,
 	&"t4/trap_warn": 0.6,
 	&"t4/trap_open": 3.0,
-	## Somebody on it: it waits this long past its warning, then skips the cycle
-	## (its edge out, shut a new t4/trap_shut) - the lead, 21.12.
+	## Somebody on it: it waits this long past its warning, then skips the cycle (its edge out, shut a new t4/trap_shut).
 	&"t4/trap_hold": 2.0,
 }
 const PANEL := "palace_panel_switch"
@@ -54,8 +39,7 @@ const PROMPTER := "palace_prompter_box"
 const MODELS: Dictionary[StringName, String] = {
 	EnvTarget.KIND_PANEL: PANEL, EnvTarget.KIND_PIPE: GRILLE, EnvTarget.KIND_BARREL: CRATE,
 }
-## Each one's body (x, height, depth facing the room) and how high it stands
-## (tier4.md §3: 02 1.2 x 0.4 x 2.4, 03 1.0 x 0.3 x 1.4, 04 0.8 x 0.6 x 0.6).
+## Each one's body (x, height, depth facing the room) and how high it stands (tier4.md §3).
 const LOOKS: Dictionary[String, Array] = {
 	PANEL: [Vector3(1.2, 2.4, 0.4), 0.0],
 	GRILLE: [Vector3(1.0, 1.4, 0.3), 0.2],
@@ -65,8 +49,7 @@ const LOOKS: Dictionary[String, Array] = {
 }
 ## The places of the stage (their ids hold one of these): the hatch is the prompter's.
 const STAGE_PLACES: Array[String] = ["presidium", "stage"]
-## The crate's stencil (strings.csv, task 105.16): its text's key, its look -
-## a worn light grey, no signal colour.
+## The crate's stencil (strings.csv): its text's key, its look - a worn light grey, no signal colour.
 const STENCIL_KEY := &"CAPTION_T4_SALUTE"
 const STENCIL_COLOR := Color(0.72, 0.71, 0.67)
 const STENCIL_PIXEL := 0.0016

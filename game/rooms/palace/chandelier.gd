@@ -1,31 +1,11 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Люстра»): a crystal chandelier over a
-## hall of tier 4, its spot of light on the floor (∅ 2.5 m) - set by the room at
-## `centre` (the room's XZ), the 2-3 of a room in their `order`.
-##
-## Its fall: `t4/chandelier_first` (15 s) after the fight begins (the room's
-## first wave; begin() for a room of no waves) the first of a room's starts to
-## fall, the next `t4/chandelier_gap` (12 s) after the last. Only one over open
-## floor falls: 2 m at least (CLEAR) from its spot's edge to a wall or a thing
-## on every side (RoomLayout.is_free) - one over a narrow place only lights.
-## Warned `t4/chandelier_warn` (1 s): the spot blinks, a red edge round it; an
-## enemy thrown or knocked into it then lies there till the blow (the press's
-## rule, §8с.12). The blow: `t4/chandelier_damage` (35) to everyone in the circle
-## (not the hero: task 44 - the press's rule, tier4.md §5 answer 2), a brute's
-## armour (the piano's) broken; whoever stood in it set out to its nearest edge.
-##
-## Fallen, it lies to the end of the fight: a low cover of its circle (a body
-## of the world, a block of the room's layout - the nav anew) and a switchboard
-## on the floor (EnvTarget, bare): a body flung or thrown into it is out, the
-## enemies round it stunned, then it rests `env/recharge`; never the brute
-## (§2.17). Its emitters light the floor round it. At most `t4/chandelier_max`
-## (4) lie at once: the oldest beyond goes dark - no light, no shock, a cover
-## still. Its look: chandelier_look.gd.
-## No class_name: preload("res://rooms/palace/chandelier.gd").
+## A crystal chandelier over a tier 4 hall (docs/levels/tier4.md §1.0 «Люстра»): falls in turn on a timer, only over
+## open floor, warned by its blinking spot; the blow hurts all in the circle but the hero (the press's rule, §8с.12).
+## Fallen, it is a cover and a bare switchboard (EnvTarget) till the fight ends. No class_name: preload it.
 extends Node3D
 
 const GROUP := &"palace_chandeliers"
 const TAG := &"env_chandelier"
-## Its spot's radius (∅ 2.5 m) and the free floor round it it falls only over.
+## Its spot's radius and the free floor round it it falls only over.
 const RADIUS := 1.25
 const CLEAR := 2.0
 ## Fallen: its cover's height; a body touches its shock this far past its edge.
@@ -145,8 +125,8 @@ func covers(world: Vector3) -> bool:
 	return Flat.of(world - global_position).length() <= RADIUS
 
 
-## Only over open floor (tier4.md §1.0 «Где падает»): CLEAR from its spot's edge
-## to the walls, the things, the pits and what lies (the other fallen ones).
+## Only over open floor (tier4.md §1.0 «Где падает»): CLEAR from its spot's edge to the walls, the things,
+## the pits and what lies (the other fallen ones).
 func may_fall() -> bool:
 	var arena := PF.arena_of(self)
 	if arena == null or arena.layout == null:

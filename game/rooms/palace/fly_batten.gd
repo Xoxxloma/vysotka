@@ -1,17 +1,6 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Штанкет колосников»): a robotic fly
-## batten over the floor with its scenery hanging from it - set by the room at
-## `centre` (the room's XZ) along an axis of the room (`along`), its strip on the
-## floor LENGTH x WIDTH (10 x 1.2 m). Every `t4/batten_period` (8 s): a red strip
-## on the floor `t4/batten_warn` (0.8 s), then it falls - `t4/batten_damage` (30)
-## to everyone on the strip (not the hero: task 44, as the press - tier4.md §5
-## answer 2), a brute's armour broken; it lies `t4/batten_down` (1.5 s) a wall
-## (a body of the world, a block of the layout: the ballerina and the courier
-## run into it as into any wall) and goes up. Whoever stands where its scenery
-## comes down is set out by its nearest side. An enemy thrown or knocked onto the
-## strip in its warning lies there till the blow (the press's rule, §8с.12). Its
-## model tier 4's «fly_batten» (task 105.2, art/props/fly_batten), a stand-in of
-## Godot's till then.
-## No class_name: preload("res://rooms/palace/fly_batten.gd").
+## A robotic fly batten with its scenery (docs/levels/tier4.md §1.0 «Штанкет колосников»): every t4/batten_period a
+## red strip warns, then it falls on everyone on the strip but the hero (the press's rule, §8с.12) and lies a wall
+## for t4/batten_down before going up. No class_name: preload it.
 extends Node3D
 
 const GROUP := &"palace_battens"
