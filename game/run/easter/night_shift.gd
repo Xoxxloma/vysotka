@@ -258,7 +258,7 @@ func _spawn_all() -> void:
 
 ## One enemy of the plan on its place, asleep (no target), dying of any blow, counted.
 func _spawn(entry: Dictionary) -> Node3D:
-	var scene: PackedScene = d._enemy_scenes.get(entry["role"]) as PackedScene
+	var scene: PackedScene = d.ctx.enemy_scenes.get(entry["role"]) as PackedScene
 	if scene == null:
 		return null
 	var enemy := scene.instantiate() as Node3D

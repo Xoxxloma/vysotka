@@ -447,7 +447,7 @@ func _foreman_deal(info: Dictionary) -> void:
 ## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
 ## through its way in; its fall (_on_room_cleared) the prize.
 func start_foreman_fight() -> void:
-	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Roles.SHOCK):
+	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not ctx.enemy_scenes.has(Roles.SHOCK):
 		return
 	foreman_fight = true
 	# Task 48.8: no talk with him while his man fights the hero.
@@ -456,7 +456,7 @@ func start_foreman_fight() -> void:
 	for door in ctx.arena.get_doors():
 		door.close()
 	var wave := WaveDef.new()
-	wave.add(d._enemy_scenes[Roles.SHOCK], 1, 1)
+	wave.add(ctx.enemy_scenes[Roles.SHOCK], 1, 1)
 	# §8ш.7: the elite keeps its shield (no snitch's word on it); §8яц.3: «Норма» on him.
 	ctx.waves.bare_elites = 0
 	_norm = FOREMAN_NORM.new()

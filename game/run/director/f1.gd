@@ -36,10 +36,9 @@ func _start_host() -> void:
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	for role: StringName in [Host.ROLE, HostCopy.ROLE]:
-		if not d._enemy_scenes.has(role):
-			d._enemy_scenes[role] = load(Host.SCENE if role == Host.ROLE else HostCopy.SCENE) as PackedScene
-	var wave := WaveDef.new().add(d._enemy_scenes[Host.ROLE], 1, 0, false)
+	var host_scene := ctx.warm_scene(Host.ROLE, Host.SCENE)
+	ctx.warm_scene(HostCopy.ROLE, HostCopy.SCENE)
+	var wave := WaveDef.new().add(host_scene, 1, 0, false)
 	wave.from_world = false
 	d._room_info = {
 		"level": d.run.level, "room": 1, "rooms": 1, "levels": d.run.level, "fight": true, "kind": Tiers.FIGHT,
@@ -93,7 +92,7 @@ func _host_copy_drum() -> CopyDrum:
 ## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.
 func host_call_copies(strengths: Array[float]) -> Array:
 	var out: Array = []
-	var scene: PackedScene = d._enemy_scenes.get(HostCopy.ROLE)
+	var scene: PackedScene = ctx.enemy_scenes.get(HostCopy.ROLE)
 	if scene == null or d.state != RunDirector.State.FIGHT:
 		return out
 	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves

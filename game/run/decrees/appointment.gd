@@ -71,7 +71,7 @@ func tick(delta: float) -> void:
 func _send_next() -> void:
 	if rows.is_empty():
 		return
-	var scenes_of: Dictionary = director._enemy_scenes
+	var scenes_of: Dictionary = director.ctx.enemy_scenes
 	var wave: Array = rows[_next % rows.size()]
 	_next += 1
 	var scenes: Array[PackedScene] = []

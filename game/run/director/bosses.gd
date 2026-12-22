@@ -1,5 +1,5 @@
 ## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade and its stand-in, the roof's core and the horde it calls, the trophy.
-## RunDirector's part (RunContext.bosses): its state its own; the run's enemies' scenes and the roof's waves still the director's.
+## RunDirector's part (RunContext.bosses): its state its own; the roof's waves still the director's.
 extends Node
 
 ## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
@@ -53,9 +53,7 @@ func keep_brigade(brigade: Node) -> void:
 ## else BOSS_SCENE_PATH; while there is none, an elite brute with four creeps
 ## stands in for it.
 func boss_waves() -> Array:
-	if not d._enemy_scenes.has(RunDirector.BOSS) and ResourceLoader.exists(RunDirector.BOSS_SCENE_PATH):
-		d._enemy_scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
-	if d._enemy_scenes.has(RunDirector.BOSS):
+	if ctx.warm_scene(RunDirector.BOSS, RunDirector.BOSS_SCENE_PATH) != null:
 		return [[{"role": RunDirector.BOSS, "elite": false}]]
 	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
 	for i in 4:
@@ -66,8 +64,7 @@ func boss_waves() -> Array:
 ## Rules §8у (task 21): the Brigade (Brigade) in one wave of one, at the arena's
 ## spawn point.
 func brigade_wave() -> Array:
-	if not d._enemy_scenes.has(Brigade.ROLE):
-		d._enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
+	ctx.warm_scene(Brigade.ROLE, Brigade.SCENE)
 	var spawned := ctx.waves.enemy_spawned
 	if not spawned.is_connected(on_brigade_spawned):
 		spawned.connect(on_brigade_spawned)
@@ -102,7 +99,7 @@ func on_brigade_spawned(enemy: Node3D) -> void:
 
 
 func brigade_call_in(count: int) -> void:
-	var scene: PackedScene = d._enemy_scenes.get(&"shock", d._enemy_scenes.get(Roles.CREEP))
+	var scene: PackedScene = ctx.enemy_scenes.get(&"shock", ctx.enemy_scenes.get(Roles.CREEP))
 	if scene == null or not ctx.waves.has_method(&"send_in"):
 		return
 	# §8у.14: no more than t2boss/extras_max of them alive or on their way in.
@@ -247,7 +244,7 @@ func roof_call_wave() -> int:
 	var rows: Array = d._roof_rows[d._roof_wave % d._roof_rows.size()]
 	var scenes: Array[PackedScene] = []
 	for enemy: Dictionary in rows:
-		var scene: PackedScene = d._enemy_scenes.get(enemy["role"])
+		var scene: PackedScene = ctx.enemy_scenes.get(enemy["role"])
 		if scene != null:
 			scenes.append(scene)
 	if scenes.is_empty() or roof_alive() + scenes.size() > roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"])):
@@ -353,8 +350,7 @@ func brigade_waves(rng: RandomNumberGenerator) -> Array:
 ## Rules §8яэ.4 (task 72): tier 3's boss - the Kadrovik alone (he sits at his desk
 ## in t3_boss_hall), his scene loaded; one wave, him alone.
 func kadrovik_waves() -> Array:
-	if not d._enemy_scenes.has(Kadrovik.ROLE):
-		d._enemy_scenes[Kadrovik.ROLE] = load(Kadrovik.SCENE) as PackedScene
+	ctx.warm_scene(Kadrovik.ROLE, Kadrovik.SCENE)
 	return [[{"role": Kadrovik.ROLE, "elite": false}]]
 
 

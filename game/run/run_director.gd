@@ -238,7 +238,6 @@ var run: RunState
 ## Seconds of fighting so far.
 var elapsed: float = 0.0
 
-var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _room_info: Dictionary = {}
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
@@ -395,8 +394,8 @@ func setup(
 	if _default_scenes.is_empty():
 		for def: RoleDef in Roles.all():
 			_default_scenes[def.id] = load(def.scene) as PackedScene
-	_enemy_scenes = _default_scenes.duplicate()
-	_enemy_scenes.merge(enemy_scenes, true)
+	ctx.enemy_scenes = _default_scenes.duplicate()
+	ctx.enemy_scenes.merge(enemy_scenes, true)
 	ctx.waves.cleared.connect(end_room)
 	ctx.waves.enemy_spawned.connect(_on_wave_enemy_spawned)
 	# Rules §8в.12: the loop's psychosis brings phantoms with each wave (by it as the wave comes).

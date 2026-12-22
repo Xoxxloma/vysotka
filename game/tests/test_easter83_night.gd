@@ -157,7 +157,7 @@ func test_one_blow_kills_an_enemy() -> bool:
 	check(enemies.size() >= COUNT_MIN and enemies.size() <= COUNT_MAX, "§8яяа.7 8-12 enemies: %d" % enemies.size())
 	check(enemies.all(func(enemy: Node3D) -> bool: return night.call(&"is_asleep", enemy)), "each asleep on its place")
 	for enemy in enemies:
-		var scene: PackedScene = _director._enemy_scenes[enemy.get(&"role")]
+		var scene: PackedScene = _director.ctx.enemy_scenes[enemy.get(&"role")]
 		var plain := scene.instantiate() as Node3D
 		add_node(plain)
 		check((plain.get_node(^"Health") as Health).max_hp > 1.0, "control: a %s outside takes more than a blow of 1" % enemy.get(&"role"))

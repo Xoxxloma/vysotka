@@ -106,10 +106,10 @@ func warm_enemies() -> void:
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.
 func warm_scenes() -> Array[PackedScene]:
 	var scenes: Array[PackedScene] = []
-	for role: StringName in d._enemy_scenes:
+	for role: StringName in ctx.enemy_scenes:
 		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
 		if role != RunDirector.BOSS and role != Brigade.ROLE:
-			scenes.append(d._enemy_scenes[role])
+			scenes.append(ctx.enemy_scenes[role])
 	scenes.append(Phantom.scene(false))
 	scenes.append(Phantom.scene(true))
 	return scenes
@@ -124,7 +124,7 @@ func _make_waves(rows: Array, rules: Array = []) -> Array[WaveDef]:
 		var wave := WaveDef.new()
 		for enemy: Dictionary in rows[index]:
 			var role: StringName = enemy["role"]
-			var scene: PackedScene = d._enemy_scenes.get(role)
+			var scene: PackedScene = ctx.enemy_scenes.get(role)
 			if scene == null:
 				push_error("RunDirector: no scene for the enemy role `%s`" % role)
 				continue
@@ -136,8 +136,8 @@ func _make_waves(rows: Array, rules: Array = []) -> Array[WaveDef]:
 		wave.next_share = rule.get("next_share", -1.0)
 		wave.next_alive_max = rule.get("next_alive_max", -1)
 		var without: Variant = rule.get("next_without")
-		if without != null and d._enemy_scenes.has(without):
-			wave.next_without.append(d._enemy_scenes[without])
+		if without != null and ctx.enemy_scenes.has(without):
+			wave.next_without.append(ctx.enemy_scenes[without])
 		waves.append(wave)
 	return waves
 
@@ -790,11 +790,11 @@ func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fig
 func _place_fused(layout: RoomLayout) -> void:
 	# §8ях.3 (task 73.2): the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Учреждение») has no
 	# enemies of tiers 1-2, nor tier 4 (105.4).
-	if not Tiers.def(d.run.level).machines or layout.fused_spots.is_empty() or not d._enemy_scenes.has(Roles.FUSED):
+	if not Tiers.def(d.run.level).machines or layout.fused_spots.is_empty() or not ctx.enemy_scenes.has(Roles.FUSED):
 		return
 	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
 	for spot in layout.fused_spots:
-		var fused := d._enemy_scenes[Roles.FUSED].instantiate() as Node3D
+		var fused := ctx.enemy_scenes[Roles.FUSED].instantiate() as Node3D
 		if fused == null:
 			continue
 		var at := ctx.arena.to_global(Vector3(spot.x, 0.0, spot.y))

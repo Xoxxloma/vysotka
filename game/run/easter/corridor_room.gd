@@ -212,7 +212,7 @@ func _spawn(way: int, off: float) -> void:
 		if absf(x - from) < SPAWN_NEAR:
 			continue
 		var brute := _rng.randf() < tuned(&"corridor/brute_share")
-		var scene: PackedScene = d._enemy_scenes.get(Roles.BRUTE if brute else Roles.CREEP)
+		var scene: PackedScene = d.ctx.enemy_scenes.get(Roles.BRUTE if brute else Roles.CREEP)
 		if scene == null:
 			return
 		var at := d.ctx.arena.to_global(Vector3(x, 0.0, PLACE.LINE_Z + _rng.randf_range(-SPREAD_Z, SPREAD_Z)))

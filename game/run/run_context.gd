@@ -27,6 +27,9 @@ var waves: WaveDirector
 var drum: DrumController
 ## Rules §8ц: the house's memory, its count of the runs (the director makes it as it is ready).
 var house: HouseMemory
+## The run's enemies' scenes by role (RunDirector.setup: the registry's, setup's own over them); the rest asked
+## by warm_scene.
+var enemy_scenes: Dictionary[StringName, PackedScene] = {}
 
 ## The director's parts, by the types it makes them of.
 var rooms: RoomsPart
@@ -40,3 +43,11 @@ var talks: TalksPart
 var events: EventsPart
 var fight: FightPart
 var endings: EndingsPart
+
+
+## `role`'s scene of the run: setup's, else loaded from `path` the first time asked (a boss's room, the Host's
+## studio). Null with no such file.
+func warm_scene(role: StringName, path: String) -> PackedScene:
+	if not enemy_scenes.has(role) and ResourceLoader.exists(path):
+		enemy_scenes[role] = load(path) as PackedScene
+	return enemy_scenes.get(role)
