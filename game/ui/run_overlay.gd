@@ -97,6 +97,9 @@ var _hint_under_cards: bool = false
 ## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
 ## hint went away with the first wave).
 var _rooms_entered: int = 0
+## §8в.12: where the HUD stands when the loop's psychosis does not shake it (taken at its first shake).
+var _hud_rest: Vector2 = Vector2.ZERO
+var _hud_rest_kept: bool = false
 
 
 func _ready() -> void:
@@ -221,12 +224,16 @@ func bind(director: RunDirector) -> void:
 		bind_player(player)
 
 
-## The drum widget and the psychosis scale show this controller.
+## The drum widget and the psychosis scale show this controller; the loop's psychosis
+## in the tree shakes the HUD (§8в.12, PsychosisLoop.hud_shaken).
 func bind_drum(controller: DrumController) -> void:
 	_drum_controller = controller
 	hud.bind_drum(controller)
 	install_screen.bind_drum(controller)
 	module_choice.bind_drum(controller)
+	var loop := PsychosisLoop.of(get_tree()) if is_inside_tree() else null
+	if loop != null and not loop.hud_shaken.is_connected(_on_hud_shaken):
+		loop.hud_shaken.connect(_on_hud_shaken)
 
 
 ## Shows this actor's health and dash charges. bind() finds the player by its group;
@@ -291,6 +298,16 @@ func _input(event: InputEvent) -> void:
 		if talk_panel.is_shown() and _director != null:
 			# The key in the purchase's line: the device's.
 			_on_talk_changed.call_deferred(_director.talking_ally())
+
+
+## §8в.12: the HUD shaken by `by` px, back where it stood at zero.
+func _on_hud_shaken(by: Vector2) -> void:
+	if not is_instance_valid(hud):
+		return
+	if not _hud_rest_kept:
+		_hud_rest = hud.position
+		_hud_rest_kept = true
+	hud.position = _hud_rest + by
 
 
 func _on_health_changed(hp: float, max_hp: float) -> void:

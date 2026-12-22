@@ -24,6 +24,8 @@ extends Node
 ## The breakdown begins (psychosis 100) and ends (`psychosis/breakdown_sec` on).
 signal breakdown_started
 signal breakdown_ended
+## The screen's glitch shakes the HUD by `by` px; ZERO - back in place (the run's overlay moves it).
+signal hud_shaken(by: Vector2)
 
 const GROUP := &"psychosis_loop"
 const TUNING: Dictionary[StringName, float] = {
@@ -72,7 +74,7 @@ const LADDER := preload("res://drum/psychosis_ladder.gd")
 const MID_KEY := &"psychosis/glitch_mid"
 const HIGH_KEY := &"psychosis/glitch_high"
 
-## Under RunOverlay (layer 50): the fill and the stripes over the world, the HUD over them.
+## Under the run's overlay (layer 50): the fill and the stripes over the world, the HUD over them.
 const SCREEN_LAYER := 49
 const FILL_ALPHA := 0.5
 ## The glitches of the screen by level (1: 40-69, 2: 70+): how often a burst
@@ -117,8 +119,8 @@ var _stripes: Array[ColorRect] = []
 var _burst_wait: float = 0.0
 var _burst_left: float = 0.0
 var _burst_level: int = 0
-var _hud: Control
-var _hud_rest: Vector2 = Vector2.ZERO
+## The HUD's shake asked last (hud_shaken).
+var _hud_shift: Vector2 = Vector2.ZERO
 var _tear_left: float = 0.0
 ## §8яу.38: the waves with phantoms of the room in progress (the ladder's 1, 2, 1, 2).
 var _phantom_waves: int = 0
@@ -478,18 +480,12 @@ func _end_burst() -> void:
 	_tremble(Vector2.ZERO)
 
 
-## The HUD of the run's overlay shifted by `by` (back where it was at zero).
+## The HUD shaken by `by` (back where it was at zero): told, the interface moves it.
 func _tremble(by: Vector2) -> void:
-	if not is_instance_valid(_hud):
-		_hud = null
-		var overlay := get_tree().get_first_node_in_group(Groups.RUN_OVERLAY) as RunOverlay if is_inside_tree() else null
-		if overlay == null or overlay.hud == null:
-			return
-		_hud = overlay.hud
-		_hud_rest = _hud.position
-	_hud.position = _hud_rest + by
+	_hud_shift = by
+	hud_shaken.emit(by)
 
 
-## The HUD's shift now (the tests).
+## The HUD's shake now (the tests).
 func hud_shift() -> Vector2:
-	return _hud.position - _hud_rest if is_instance_valid(_hud) else Vector2.ZERO
+	return _hud_shift

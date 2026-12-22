@@ -15,6 +15,8 @@ const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
+## §8яд: «СОРВАН» beside the hero as his strong strike is broken off (the scriptwriter's).
+const STRIKE_BROKEN_TEXT := &"STRIKE_BROKEN"
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -52,12 +54,19 @@ static func camera_bounds(room: Rect2) -> Rect2:
 ## ModuleEffects, bound to it and to `player` (§8яу.1: no Glitches). Nothing is started:
 ## whoever owns the run gives the controller its generator (DrumController.setup)
 ## and says when there is a fight (`combat_active`, `input_enabled`). The widget
-## and the psychosis scale are the interface's: RunOverlay.bind_drum().
+## and the psychosis scale are the interface's: RunOverlay.bind_drum(). The hero's
+## strong strike reads the drum's psychosis through the Callable given here, and its
+## break is said beside him from here (the strike names neither the drum nor the interface).
 static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	var rig := DrumRig.new()
 	rig.drum = DrumController.new()
 	rig.drum.name = "DrumController"
 	parent.add_child(rig.drum)
+	# §8яу.20 («Инерция»): psychosis from the drum; §8яд: «СОРВАН» beside him as it is broken off.
+	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike if player != null else null
+	if strike != null:
+		strike.setup(rig.drum.psychosis_total)
+		strike.broken.connect(func(_reason: StringName) -> void: HeroCaption.say(player, Strings.of(STRIKE_BROKEN_TEXT)))
 	rig.effects = ModuleEffects.new()
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
@@ -81,17 +90,18 @@ static func add_drum(parent: Node, player: Node3D) -> DrumRig:
 	rig.psychosis.setup(rig.drum)
 	parent.add_child(rig.psychosis)
 	# Rules §8яо.4-5 (task 34): «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
-	rig.dash_ups = DASH_UPGRADES.new()
-	rig.dash_ups.call(&"setup", player, rig.effects)
-	parent.add_child(rig.dash_ups)
+	var dash_ups := DASH_UPGRADES.new()
+	dash_ups.setup(player, rig.effects)
+	rig.dash_ups = dash_ups
+	parent.add_child(dash_ups)
 	# Rules §8яс.11 (task 44.5): the agile's and the crossings' effects (style_effects.gd).
 	var style := STYLE_EFFECTS.new()
-	style.call(&"setup", player, rig.effects, rig.drum)
+	style.setup(player, rig.effects, rig.drum)
 	parent.add_child(style)
 	# Rules §8яу.17-21 (task 50): the fourth style's (psych_effects.gd).
 	var psych := PSYCH_EFFECTS.new()
 	psych.name = "PsychEffects"
-	psych.call(&"setup", player, rig.effects, rig.drum)
+	psych.setup(player, rig.effects, rig.drum)
 	parent.add_child(psych)
 	# Rules §8яс.11-12 (task 44.5, step 2): the shooter's cards and chambers in the fight.
 	rig.shooter = ShooterEffects.new()

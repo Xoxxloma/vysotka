@@ -9,7 +9,7 @@
 ## loader's ram) or BREAK_TAGS' (the press, the Trio's mop, charge, falling
 ## chunks and keys) - and a stun, a grab, a flight or his death; a creep's, a
 ## shooter's, a shock-worker's or the welder's blow hurts him and the windup
-## goes on. Broken off: the sound and «СОРВАН» beside him (HeroCaption). His
+## goes on. Broken off: `broken` and Events.strike_broken (the sound; «СОРВАН» beside him - Stage.add_drum's). His
 ## dash cancels it and keeps the press: the blow right after the dash (the
 ## weapons' buffer waits for a dash). `strike/buffer` 0.2 s: a press at the end
 ## of the fists' series, a dash or the pause comes out as soon as it may; a
@@ -61,8 +61,6 @@ signal windup_started
 signal broken_off
 ## §8яд (task 25): broken off by `reason` (BREAK_HIT, BREAK_STUN, BREAK_DEATH).
 signal broken(reason: StringName)
-## §8яд: a press refused by `reason` (REFUSE_PAUSE: the strike's pause).
-signal refused(reason: StringName)
 ## The blow landed. `charged` and `carried` are false since §8ящ (the solo blow; no
 ## module carries the strike).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
@@ -117,8 +115,6 @@ const BREAK_HIT := &"hit"
 const BREAK_STUN := &"stun"
 const BREAK_DEATH := &"death"
 const REFUSE_PAUSE := &"pause"
-## «СОРВАН» beside him (the scriptwriter's).
-const BROKEN_TEXT := &"STRIKE_BROKEN"
 ## What the hints of the controls call the button (controls()).
 const GRAB_HINT := &"HINT_GRAB_WORDS"
 ## Rules §8в.16г, §8д.20 (task 13), §8ящ: the button's words in the loop.
@@ -163,6 +159,8 @@ var dash_cancels: int = 0
 ## whose windup begins now goes as; {} none. The windup's own, kept till its blow.
 var sweep_of: Callable = Callable()
 var _sweep: Dictionary = {}
+## §8яу.20 («Инерция»): () -> float, the hero's psychosis now (the drum's, given by setup()); none - never held.
+var _psychosis_of: Callable = Callable()
 
 
 ## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`,
@@ -201,6 +199,11 @@ func _ready() -> void:
 			_owner_health.damaged.connect(_on_owner_damaged)
 	# §8яс.11а: the hero comes into a room - «Торсион»'s gain whole.
 	Events.tier_room_started.connect(_on_room_started)
+
+
+## `psychosis` () -> float: the hero's psychosis now (Stage.add_drum gives the drum's; the strike never names it).
+func setup(psychosis: Callable) -> void:
+	_psychosis_of = psychosis
 
 
 func _exit_tree() -> void:
@@ -267,7 +270,6 @@ func press() -> void:
 	presses += 1
 	if _cooldown_left > _buffer_sec():
 		refusals += 1
-		refused.emit(REFUSE_PAUSE)
 		Events.strike_refused.emit(REFUSE_PAUSE)
 		return
 	super.press()
@@ -286,11 +288,6 @@ static func breaks(hit: HitInfo) -> bool:
 ## §8яф.7: the windup under way ends in a sweep («Таран-привод»; the hero's clip its own).
 func is_sweeping() -> bool:
 	return _winding and not _sweep.is_empty()
-
-
-## The drum's controller in the scene (Groups.DRUM_CONTROLLER); null with none.
-func _drum() -> Node:
-	return get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) if is_inside_tree() else null
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -355,7 +352,7 @@ func _on_room_started(_info: Dictionary) -> void:
 	_since_blow = INF
 
 
-## Broken off by `reason`: no blow, the sound and «СОРВАН» beside him (§8яд).
+## Broken off by `reason`: no blow; told - the sound and «СОРВАН» beside him are its listeners' (§8яд).
 func _break_off(reason: StringName) -> void:
 	if not _winding:
 		return
@@ -366,8 +363,6 @@ func _break_off(reason: StringName) -> void:
 	broken_off.emit()
 	broken.emit(reason)
 	Events.strike_broken.emit(reason)
-	if is_instance_valid(aimer) and aimer is Node3D:
-		HeroCaption.say(aimer as Node3D, Strings.of(BROKEN_TEXT))
 
 
 ## A blow that knocks the hero down breaks the windup off (rules §8в.1 with
@@ -385,8 +380,10 @@ func _on_owner_damaged(hit: HitInfo) -> void:
 
 ## «Инерция» (§8яу.20): at psychosis strike/berserk_from and over no hit breaks the windup.
 func _unbroken() -> bool:
-	var drum := _drum() as DrumController
-	return tune(&"strike/berserk") >= 0.5 and drum != null and drum.psychosis_total() >= tune(&"strike/berserk_from")
+	if tune(&"strike/berserk") < 0.5 or not _psychosis_of.is_valid():
+		return false
+	var psychosis: float = _psychosis_of.call()
+	return psychosis >= tune(&"strike/berserk_from")
 
 
 ## The pause after the finisher of the Fists beside it (rules 2.4a): no strike.

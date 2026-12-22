@@ -112,7 +112,6 @@ call | game/run/style_effects.gd | 1
 call | game/run/teacher_tasks.gd | 1
 call | game/run/tier_plan.gd | 7
 call | game/run/upgrades.gd | 16
-call | game/stage.gd | 3
 call | game/story/boss_intro.gd | 9
 call | game/story/brigade_intro.gd | 1
 call | game/story/comic_player.gd | 4
@@ -2221,7 +2220,7 @@ gd-warning | game/tests/test_stash49.gd | 7
 gd-warning | game/tests/test_static_look58.gd | 11
 gd-warning | game/tests/test_stencil_letters.gd | 1
 gd-warning | game/tests/test_story.gd | 8
-gd-warning | game/tests/test_strike.gd | 5
+gd-warning | game/tests/test_strike.gd | 4
 gd-warning | game/tests/test_strike_split65.gd | 1
 gd-warning | game/tests/test_stun_mark81.gd | 3
 gd-warning | game/tests/test_style_runs63.gd | 19
@@ -2473,12 +2472,10 @@ layer-up | game/art/swap_look.gd | 1
 layer-up | game/audio/audio_buses.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
-layer-up | game/combat/strike.gd | 2
 layer-up | game/drum/drum_loop.gd | 1
 layer-up | game/drum/module_db.gd | 1
 layer-up | game/drum/module_levels.gd | 1
 layer-up | game/drum/psychosis_ladder.gd | 1
-layer-up | game/drum/psychosis_loop.gd | 1
 layer-up | game/enemies/boss.gd | 1
 layer-up | game/enemies/boss_death.gd | 1
 layer-up | game/enemies/boss_figure.gd | 1

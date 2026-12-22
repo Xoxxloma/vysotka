@@ -61,6 +61,11 @@ func _press_button() -> void:
 	Input.action_release(&"grab")
 
 
+## Windups broken off by a blow on the hero so far (the record).
+func _broken_by_blows() -> int:
+	return _strike.broken_by[Strike.BREAK_HIT] if _strike.broken_by.has(Strike.BREAK_HIT) else 0
+
+
 ## Starts a strike and waits for its blow (the windup and a tick).
 func _strike_now() -> void:
 	check(_strike.try_strike(), "the strike starts")
@@ -233,7 +238,7 @@ func test_inertia_keeps_the_windup_from_its_psychosis() -> bool:
 		Tuning.add_modifier(SOURCE, &"strike/berserk", Tuning.Op.SET, card)
 		drum.set_psychosis_total(total)
 		check_near(drum.psychosis_total(), total, "control: psychosis %.0f" % total, 0.01)
-		var broken := int(_strike.broken_by.get(Strike.BREAK_HIT, 0))
+		var broken := _broken_by_blows()
 		var blows := _strike.blows
 		check(_strike.try_strike(), "control: the windup begins")
 		await seconds(0.1)
@@ -241,7 +246,7 @@ func test_inertia_keeps_the_windup_from_its_psychosis() -> bool:
 		_player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, creep, Vector3.BACK, 8.0))
 		await seconds(0.3)
 		var what := "§8яу.20 the card %s, psychosis %.0f" % ["on" if card > 0.5 else "off", total]
-		check_eq(int(_strike.broken_by.get(Strike.BREAK_HIT, 0)) - broken, 1 if breaks else 0, what + (": broken off" if breaks else ": kept"))
+		check_eq(_broken_by_blows() - broken, 1 if breaks else 0, what + (": broken off" if breaks else ": kept"))
 		check_eq(_strike.blows - blows, 0 if breaks else 1, what + (": no blow" if breaks else ": the blow lands"))
 		Tuning.remove_modifiers(SOURCE)
 		_player.health.reset()
