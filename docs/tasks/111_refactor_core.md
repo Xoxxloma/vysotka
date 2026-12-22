@@ -382,3 +382,12 @@
   - волны крыши целиком → bosses: три строки в `rooms.gd`;
   - плюс лог, `struck`, поля захвата, `summarize_runs.py`, `TeacherTasks/MetaTrail/FightMetrics` → `Hero`;
   - потолки `run_director.gd` (private 17/81, layer-frame 13/23) — `--lower` после всех частей.
+- **Часть C (events, talks, endings):** 0cfe9619 … d8506760.
+  - `d._` 168 → 35. Из директора ушли `_offer_event` и `_warm_in_shelter`; `_on_talk_changed` удалена.
+  - `basement_talk` берёт `Hero.control_enabled` типизированно.
+  - `begin` 72 → 61, исключение снижено.
+- **В 4.4 добавить:** поля, которые пишут две части:
+  - `_upgrade_offer`, `_augment_*`, `_*_drawn` (events, rewards, purchases);
+  - `_reorder_free` (events, purchases);
+  - `_talk` (talks, rooms).
+  - `_house` → `RunContext.house`: его читают endings, bosses, f1, rooms.
