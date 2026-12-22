@@ -47,6 +47,11 @@
 ## than 35° a second and falls behind. It holds no shield. A shooter is the first
 ## target of all, and its reload is when the bot reaches it.
 ##
+## §8яэ.4. The Kadrovik behind his glass takes no blow: the bot keeps the strike and
+## the drum for his windows (the pad, the signature, «Раздел закрыт»), punches him
+## only then, and hits his clerks first while the glass stands; in a window he is the
+## first target of all.
+##
 ## Each run prints its kills by the source of the last hit (Events.enemy_died:
 ## melee, throw, drum) and how many of them went down the shaft.
 ##
@@ -145,6 +150,10 @@ var _tree: SceneTree
 var _room_limit_sec: float = 180.0
 ## Task 32 (T1, the lead): a boss's room 300 s - the Brigade's fight is 2-3 min (§8ял.8); at the author's pace a run goes past 180.
 const BOSS_LIMIT_SEC := 300.0
+## §8яэ.4: the Kadrovik's hall - his blows land only in his windows (a pad of 5 s a wave of
+## 10-15 s), and his health is set by a player's damage in them (225-265 a second); the bot
+## lands about a third of that, its fight 170-290 s.
+const KADR_LIMIT_SEC := 450.0
 var _failures: PackedStringArray = []
 var _runs_won: int = 0
 var _rooms_total: int = 0
@@ -481,9 +490,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				outcome = "died in %s" % place
 			_:
 				_release_all()
-		if outcome == "" and room_time > (BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec):
+		if outcome == "" and room_time > _limit(director):
 			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
-				run_seed, mode, place, director.room_info().get("layout", "?"), int(BOSS_LIMIT_SEC if director.room_type() == TierPlan.BOSS else _room_limit_sec),
+				run_seed, mode, place, director.room_info().get("layout", "?"), int(_limit(director)),
 				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
 				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
 			])
@@ -504,6 +513,13 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
+
+
+## The seconds of a fight the room may take: a boss's BOSS_LIMIT_SEC (the Kadrovik's KADR_LIMIT_SEC).
+func _limit(director: RunDirector) -> float:
+	if director.room_type() != TierPlan.BOSS:
+		return _room_limit_sec
+	return KADR_LIMIT_SEC if director.room_info().get("layout", "") == OfficeRooms.BOSS_HALL_ID else BOSS_LIMIT_SEC
 
 
 func _sum(counts: Dictionary[StringName, int]) -> int:
@@ -550,9 +566,13 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 		_set_action(&"grab", false)
 		_set_move(Vector3.ZERO)
 		return
+	var target := _nearest_enemy(player, waves)
+	# §8яэ.4: behind the Kadrovik's glass every blow and shot is lost - the strike and
+	# the drum are kept for his window, as a player keeps them.
+	var guarded := _behind_glass(target)
 	# The drum whenever it is ready: pressed on even frames, so every press is a new press.
 	var drum_ready := drum != null and drum.is_enabled() and drum.combat_active and drum.is_ready()
-	_set_action(&"drum_fire", drum_ready and frame % 2 == 0)
+	_set_action(&"drum_fire", drum_ready and not guarded and frame % 2 == 0)
 	var away := _danger(step, player, arena, waves)
 	if _meet != null:
 		# A creep winding up within reach of a few steps: up to it and punch, which breaks the lunge.
@@ -567,7 +587,6 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and not _dash_falls(player, arena, away) and (_fleeing_circle or (_circles.is_empty() and _strips.is_empty())))
 		return
 	_set_action(&"dash", false)
-	var target := _nearest_enemy(player, waves)
 	if target == null:
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
@@ -589,9 +608,14 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, target.global_position)))
 	_set_move(move)
 	# §8ящ: the strike never shoots - whenever it is ready (the drum fires on F above).
-	var strikes := strike != null and strike.is_ready() and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target)
+	var strikes := strike != null and strike.is_ready() and not guarded and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target)
 	_set_action(&"grab", strikes and frame % 2 == 0)
-	_set_action(&"punch", not strikes and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
+	_set_action(&"punch", not strikes and not guarded and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
+
+
+## True when `target` is the Kadrovik behind his glass (§8яэ.4 «ПРИЁМ ЗАКРЫТ»): no blow passes.
+static func _behind_glass(target: Node3D) -> bool:
+	return target is Kadrovik and (target as Kadrovik).glass_up
 
 
 ## Rules §8з (task 15): the basement - the bot buys nothing and leaves by its door
@@ -867,24 +891,11 @@ func _danger(step: float, player: Node3D, arena: Arena, waves: WaveDirector) -> 
 				reach = maxf(reach, Vector2(point.x - centre.x, point.z - centre.z).length())
 			_circles.append(Vector3(centre.x, centre.z, reach + SLAM_MARGIN))
 			_circles_left.append(copy.warn_left())
-	for known: int in _telegraphs.keys():
-		if not is_instance_id_valid(known):
-			_telegraphs.erase(known)
-	for known: int in _pistons.keys():
-		if not is_instance_id_valid(known):
-			_pistons.erase(known)
-	for known: int in _grabs_seen.keys():
-		if not is_instance_id_valid(known):
-			_grabs_seen.erase(known)
-	for known: int in _charges.keys():
-		if not is_instance_id_valid(known):
-			_charges.erase(known)
-	for known: int in _answers.keys():
-		if not is_instance_id_valid(known):
-			_answers.erase(known)
-	for known: int in _windups.keys():
-		if not is_instance_id_valid(known):
-			_windups.erase(known)
+	# What the bot keeps of the enemies gone is dropped.
+	for seen: Dictionary in [_telegraphs, _pistons, _grabs_seen, _charges, _answers, _windups]:
+		for known: int in seen.keys():
+			if not is_instance_id_valid(known):
+				seen.erase(known)
 	# A circle over the bot comes first: when it is time, out of every circle, and nothing else.
 	var here := player.global_position
 	var soonest := INF
@@ -1438,6 +1449,11 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
 		# charge and the shooter's line: theirs are those classes').
 		elif enemy is Inspector and Inspector.is_marked(player):
 			rank = 0
+		# §8яэ.4: the Kadrovik in his window before anybody (his clerks too: the
+		# window is short); behind his glass after everybody else - his clerks are hit
+		# while he cannot be, and the bot waits at his desk only when he is alone.
+		elif enemy is Kadrovik:
+			rank = 4 if _behind_glass(enemy) else 0
 		if distance < best_distance[rank]:
 			best_distance[rank] = distance
 			best[rank] = enemy
@@ -1480,8 +1496,10 @@ func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		parts.append("%s [%s, %s] at %s (%.1f m from the player, state %s)" % [enemy.name, (enemy.get_script() as Script).resource_path.get_file() if enemy.get_script() != null else "?",
-			enemy.get(&"role"), enemy.global_position.snappedf(0.1), enemy.global_position.distance_to(player.global_position), enemy.get(&"state")])
+		var health := enemy.get_node_or_null(^"Health") as Health
+		parts.append("%s [%s, %s] at %s (%.1f m from the player, state %s, hp %s)" % [enemy.name, (enemy.get_script() as Script).resource_path.get_file() if enemy.get_script() != null else "?",
+			enemy.get(&"role"), enemy.global_position.snappedf(0.1), enemy.global_position.distance_to(player.global_position), enemy.get(&"state"),
+			"%.0f/%.0f" % [health.hp, health.max_hp] if health != null else "?"])
 	return "; ".join(parts) if not parts.is_empty() else "none"
 
 
