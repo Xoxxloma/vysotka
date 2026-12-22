@@ -1,13 +1,6 @@
-## Rules §8яс.24а (task 82; the author: «дай мне просто прокачку после примерно 15
-## забегов» - nothing to buy or press): `meta/start_preset` 15 - a general run takes
-## the purchases «15 забегов» at the shelter's door, not the save's: about 6200 scrap
-## (the author's save: 6226 by his 14th run; at most 6300), the rows a player who has
-## won the Trio and the Brigade sees (tiers 1-2, of tier 3 none fits), in the order
-## bought - tier 1's first; the notebook 1-2, «Разведка путей», «Вторая попытка» 1,
-## «Переброс» 1 in it. The run's stages fixed at the door: the cards' 3 (the 15th run),
-## the house's 2 (the Brigade won). The save - its purchases, scrap and tasks - as it
-## was; the save's purchases do not act in it; no teacher's task counts; the header's
-## meta_preset «15 забегов». The knob 0 - the save's, as before.
+## Rules §8яс.24а: `meta/start_preset` 15 - the run takes the purchases «15 забегов» (about 6200 scrap, the
+## rows of a winner of the Trio and the Brigade, stages 3 / 2) at the shelter's door, the save untouched and
+## not acting, no teacher's task counted; 0 - the save's.
 extends TestCase
 
 const SOURCE := &"test_runs15_preset82"
@@ -16,7 +9,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const LEVELS := preload("res://run/card_levels.gd")
 const SETTINGS_FILE := "user://test_runs15_preset82.cfg"
-## The task's numbers.
+## The rule's numbers (§8яс.24а).
 const KNOB := &"meta/start_preset"
 const BUDGET_MAX := 6300
 const BUDGET_MIN := 5800
@@ -25,7 +18,7 @@ const CARDS_STAGE := 3
 const HOUSE_STAGE := 2
 ## A player who has won the Trio and the Brigade sees the rows of tiers 1-3.
 const TIER_SEEN := 3
-## The save the author's preset run must not touch.
+## The save the preset run must not touch.
 const SAVE_STEPS: Dictionary[StringName, int] = {&"health": 5, &"fists": 1, &"dash_charge": 1}
 const SAVE_SCRAP := 6226
 

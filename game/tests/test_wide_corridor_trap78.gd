@@ -1,14 +1,6 @@
-## Task 78.9 (task 78's soak bot on 99dea5a1 and before: the hero stuck inside Obstacle8
-## or WallNorth at (±7.3, -4.8) of the wide corridor, plain and mirrored, 60 s once):
-## rules §8г.9 / §8ял.4 - a dash passes every prop but the walls and the columns, and a
-## dash that ended inside a prop puts him on the nearest free point ahead along it,
-## none there - on the nearest free point at all. The corridor's large place (the pump
-## room, 5.6 x 3.12 against the far wall between two columns) is the deepest prop a dash
-## at the wall ends in: from its middle the nearest free floor is 3.1-3.2 m off, past
-## the old reach of the step out (3 m) - he stayed inside, and his walk (the prop in his
-## mask) pushed him into the wall. In the real scene of tiers 1 and 2 (the wide corridor
-## and the cable one, plain and mirrored): a dash at a wall through every prop standing
-## against it never leaves him inside a body; and the bot's spot itself.
+## Rules §8г.9, §8ял.4: a dash that ends inside a prop puts the hero on the nearest free point - even in the
+## deepest one, the wide corridor's pump room (its free floor 3.1-3.2 m off). Tiers 1-2, the wide and the
+## cable corridor, plain and mirrored: a dash at a wall through every prop never leaves him inside a body.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -23,8 +15,7 @@ const PLACES: Array = [
 const DASH_FROM := 3.6
 ## Across a prop against the wall, a dash every this much.
 const ACROSS_STEP := 0.5
-## The bot's spot (task 78's soak, seed 1, place 1.9 and 1.11: (-7.4, -4.8)) at the far
-## wall: x mirrored with the room.
+## The spot where a soak run once stuck the hero, at the far wall: x mirrored with the room.
 const BOT_SPOT := Vector2(-7.4, -5.0)
 const TICKS := 60
 

@@ -1,9 +1,6 @@
-## Task 6 (rules §8а.9), the rewards of the tier: after a skirmish scrap or
-## nothing (a choice on the flats), after a fight and the horde a choice of two
-## (three on the stairs), an elite room none; in a choice never scrap, never two
-## alike, -psychosis only from 30, nothing past the run's caps (the drum's
-## recharge not under 4 s, the fists not over +30 %); taken one, the others are
-## gone; the lasting ones on the knobs till a new run; the paths' numbers.
+## Rules §8а.9: the tier's rewards - after a skirmish scrap or nothing, after a fight a choice (never scrap,
+## never two alike, nothing past the run's caps), an elite room none; the lasting ones on the knobs till a new
+## run; the paths' numbers.
 extends TestCase
 
 const SOURCE := &"test_tier_rewards"
@@ -167,7 +164,7 @@ func test_the_lasting_rewards_sit_on_the_knobs_with_their_caps() -> bool:
 	return true
 
 
-## Rules §8а.8 (R-36): a room whose place the vents borrowed from the stairs
+## Rules §8а.8: a room whose place the vents borrowed from the stairs
 ## rewards as the vents do.
 func test_a_borrowed_place_rewards_by_the_path_chosen() -> bool:
 	await _build()

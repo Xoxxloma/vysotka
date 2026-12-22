@@ -1,13 +1,6 @@
-## Task 6 (rules §8а.10-14а after the author's review of 1 December and the
-## critic's), the modules of the tier: every elite drops one, of the pool of
-## §8а.10 and not in the drum; E in a fight leaves it lying, E in a cleared room
-## opens the install screen at once (the game stands still) - any chamber but
-## the cursed one, in place of what is there, or scrap +5; nothing is carried,
-## no corner; the rest before the boss heals nothing by itself, her door signed
-## with her three lines, which the screen shows once she is met; the screen before the
-## climb - a module for 40 or +25 health for 25 of the meta file's scrap, or
-## nothing, one purchase a run; the scrap lasting between launches in the meta
-## file, which a run without a window never writes in the author's place.
+## Rules §8а.10-14а: the tier's modules - each elite drops one of the pool; E in a cleared room installs it at
+## once (or scrap +5), nothing carried; the rest before the boss heals nothing, her door signed; the screen
+## before the climb and its purchases; the scrap kept between launches in the meta file.
 extends TestCase
 
 const SOURCE := &"test_tier_modules"
@@ -127,7 +120,7 @@ func test_every_elite_of_the_tier_drops_a_module_of_its_pool() -> bool:
 	return true
 
 
-## Rules §8а.11 (the critic): E before the room is cleared does nothing - the
+## Rules §8а.11: E before the room is cleared does nothing - the
 ## module lies (and glows) till the fight is over; then E opens the screen.
 func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 	await _build()
@@ -163,7 +156,7 @@ func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 	return true
 
 
-## Rules §8а.11 (the author's review): picked up in a cleared room, the module
+## Rules §8а.11: picked up in a cleared room, the module
 ## goes in at once - the game stands still, any chamber, in place of what is there.
 func test_a_module_picked_up_goes_in_at_once() -> bool:
 	await _build()
@@ -223,8 +216,8 @@ func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 	return true
 
 
-## Rules §8а.12 (the author's review): the rest before the boss is a rest as any; §8а.2
-## (task 79.8): a rest heals nothing by itself (`tier/rest_heal` 0, only the doctor's meta
+## Rules §8а.12: the rest before the boss is a rest as any; §8а.2:
+## a rest heals nothing by itself (`tier/rest_heal` 0, only the doctor's meta
 ## heals); over the door to the boss, the sign with her three lines.
 func test_the_rest_before_the_boss_heals_nothing_and_signs_her_door() -> bool:
 	await _build()
@@ -341,7 +334,7 @@ func test_the_old_answers_work_on_the_screen() -> bool:
 	return true
 
 
-## Rules §8а.18 (the author's review): no corner «В РУКАХ» - a module picked up
+## Rules §8а.18: no corner «В РУКАХ» - a module picked up
 ## never stands there.
 func test_the_corner_stays_empty() -> bool:
 	await _build()

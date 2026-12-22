@@ -1,12 +1,6 @@
-## Task 48.8 (the author on build task-48: «если выходишь из разговора, второй раз
-## в него зайти нельзя, это неправильно; так работает с соседями например»): out
-## of any talk and back in it - a neighbour, the stray thing, the three in the
-## shelter. A neighbour left at his deals («Уйти»): E by him again - a greeting
-## (not his meeting talk again) and his deals again; his deal taken: E again - his
-## short line, no deals, nothing given twice. The E that shut his talk opens no
-## other. The foreman: no talk while his man fights the hero, back after it. The
-## three: a talk left before its last line opens again from its start; heard to
-## its end, the next one.
+## Rules §8ш.8: out of any talk and back in it - a neighbour (a greeting and his deals again; after a deal his
+## short line, nothing given twice), the stray thing, the foreman after his man's fight, the three (a talk
+## left before its end opens again from its start). The E that shut a talk opens no other.
 extends TestCase
 
 const SOURCE := &"test_talk_again48"
@@ -159,7 +153,7 @@ func _esc_on_the_screen() -> void:
 
 
 func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> bool:
-	# Task 37.1: his meeting talk the first time (the pin's 0 is a greeting at once).
+	# His meeting talk the first time (the pin's 0 is a greeting at once).
 	_knob(&"event/meeting_talks", 1.0)
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 1, 4801)
 	check(who != null, "control: the moonshiner")
@@ -229,7 +223,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	var first: Array = real.call()
 	check_eq(first.size(), 1, "control: a note from reality, once")
 	var ids := first.map(func(node: Node) -> int: return node.get_instance_id())
-	# Task 79.1: its deal its thing's own (the jacket's psychosis, the drip's, the notebook's gift).
+	# Its deal its thing's own (the jacket's psychosis, the drip's, the notebook's gift).
 	check(thing.deal == &"opt_1", "control: its deal taken")
 	# Its line after the touch (it waits for the leak), shut; then the thing again.
 	await seconds(ResidentTalk.AFTER_SEC + 0.8)
@@ -246,7 +240,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		await _tap(&"interact")
 		check(not is_instance_valid(note) or note.is_queued_for_deletion() or not note.is_inside_tree(), "control: E took the note")
 		check(_director.resident_talk() == null, "§48.8 E by the note: the note, no talk")
-		# §8ч.1 (48.6): the note opens at once, the world still; E shuts it after its
+		# §8ч.1: the note opens at once, the world still; E shuts it after its
 		# first moment - and that E opens no talk either.
 		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader
 		check(reader != null and bool(reader.call(&"is_open")), "control: the note open (48.6)")

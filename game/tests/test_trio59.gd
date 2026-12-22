@@ -1,18 +1,6 @@
-## Rules §8яц.6-8 (task 59, the author on the Trio: «у легких атак кажется не хватает
-## какого то заключительного удара или наскока на гг / тяжелая атака сильно
-## предсказуема»; «П1 и П2 можно брать»; the yank «да можно добавить»; the cleaner «не
-## более 4-5 раз»). The cook: her series ends by where the hero is (near - the blow
-## from above, to 7 m - «Выпад», further - the knives); «Выпад» a red strip 0.5 s, a
-## lunge no longer than 7 m and short of a wall, 12 and a push, his dash through it,
-## open 1.2 s after; no walk after her window, «Под руку» begun with «Выпад» at 4-7 m;
-## her ladle yanked out 0.6 s into the window after the blow from above - a red arc
-## 0.3 s, it hits the one before her within 2.2 m, not at her side or her back. The
-## cleaner: a slipped run turns back with a red strip 0.5 s, 4 runs a cleaning at
-## most, stunned 2 s after the 4th, a crash stuns on any run (phases 2-3 one run
-## more after the first), in every phase. The concierge: in her round's window her
-## two nearest creeps go between her and the hero, her shield's wave does not; no
-## creeps - the window as ever. The knobs `boss/cook/close_sec` and
-## `boss/cleaner/slip_open` are gone.
+## Rules §8яц.6-8: the cook's series ends by where the hero is (the blow from above, «Выпад», the knives),
+## the ladle's yank after the blow from above; the cleaner's slipped run turns back, 4 runs a cleaning at
+## most; the concierge's two nearest creeps cover her round's window.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -35,7 +23,7 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 	# No change of persona while a test runs.
 	for knob: StringName in [&"boss/switch_sec_1", &"boss/switch_sec_2", &"boss/switch_sec_3_min", &"boss/switch_sec_3_max"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
-	# Task 78.7: a wave of one combo (its window at its end, as each combo's before the waves).
+	# A wave of one combo (its window at its end).
 	for phase in [1, 2, 3]:
 		Tuning.add_modifier(SOURCE, StringName("boss/wave_min_%d" % phase), Tuning.Op.SET, 1.0)
 		Tuning.add_modifier(SOURCE, StringName("boss/wave_max_%d" % phase), Tuning.Op.SET, 1.0)
@@ -90,7 +78,7 @@ func test_the_knobs_of_the_rules() -> bool:
 		&"boss/cook/lunge_windup": 0.5, &"boss/cook/lunge_len": 7.0, &"boss/cook/lunge_width": 1.2, &"boss/cook/lunge_speed": 28.0,
 		&"boss/cook/lunge_damage": 10.0, &"boss/cook/lunge_push": 8.0, &"boss/cook/lunge_open": 1.2, &"boss/cook/near": 4.0,
 		&"boss/cook/yank_at": 0.6, &"boss/cook/yank_windup": 0.3, &"boss/cook/yank_arc": 120.0, &"boss/cook/yank_range": 2.2,
-		&"boss/cook/yank_damage": 5.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 3.0,  # 78.7: was 2, now a wave's
+		&"boss/cook/yank_damage": 5.0, &"boss/cook/yank_push": 6.0, &"boss/combo_window": 3.0,  # a wave's window
 		&"boss/cleaner/turn_windup": 0.5, &"boss/cleaner/charge_turns": 4.0, &"boss/cleaner/charge_stun": 2.0,
 		&"boss/concierge/guards": 2.0, &"boss/concierge/guard_from": 1.5,
 	}
@@ -349,7 +337,7 @@ func test_a_slipped_run_turns_back_4_runs_at_most_in_every_phase() -> bool:
 		check_eq(got[1], 4, "§8яц.7 phase %d: each slipped" % phase)
 		check_eq(got[2], 0, "control: no crash")
 		for sec: float in got[3]:
-			# Task 60.4: phase 3 ×boss/phase_3_pace (§7а.5).
+			# Phase 3 ×boss/phase_3_pace (§7а.5).
 			check_near(sec, boss.tune(&"boss/cleaner/turn_windup") / boss.combos.phase_pace(boss), "§8яц.7 phase %d: she turns back, its windup 0.5 s (÷1.15 in phase 3)" % phase, FRAME * 2.0)
 		check_eq((got[3] as Array).size(), 3, "§8яц.7 phase %d: three turns" % phase)
 		check(bool(got[4]), "§8яц.7 phase %d: a red strip in each turn's windup" % phase)

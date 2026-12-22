@@ -1,14 +1,6 @@
-## Rules §8ш.3 with the critic's §8ш.6 (task 21, idea 10, slice C): the foreman's
-## competition and the stray thing; the choices' sizes said as they are. The
-## foreman (tier 2): after his line the room shuts, an elite shock-worker comes;
-## its fall - +40 scrap and a choice of upgrades, the doors open. The stray thing
-## (after breakthrough 2): the thing alone; touched - its own deal, the next
-## note from reality marked (game-developer2's §8ч), the room's board a leak.
-## Task 79.1 (the author on build task-78: «тетрадь капельница дают обе психоз при
-## чем в открытую»): the jacket «Коснуться», psychosis +10 as before; the drip
-## «Подключиться» - health for psychosis, both on its row; the notebook «Открыть», no
-## number - one of four by the run's seed (health and armour on their most for the
-## run, psychosis, scrap), said by a caption only as it is given.
+## Rules §8ш.3, §8ш.6: the foreman's competition (an elite shock-worker; its fall +40 scrap, a choice of
+## upgrades) and the stray thing (its own deal, the next note from reality marked §8ч): the jacket psychosis
+## +10, the drip health for psychosis, the notebook one of four gifts by the run's seed, said only as given.
 extends TestCase
 
 const SOURCE := &"test_resident_more"
@@ -154,8 +146,7 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check_eq(_director.state, RunDirector.State.CHOOSE, "§8ш.3 won: the choice of an upgrade")
 	check_eq(offered.size(), Upgrades.choice_size(), "its cards")
 	check(_director.run.scrap >= scrap + 40, "§8ш.3 +40 scrap: %d from %d" % [_director.run.scrap, scrap])
-	# Task 59.2 (the author: «с него падает и карточка и аугментация»): his prize alone -
-	# no augmentation of an elite (red on 4376aab2: fight.gd's _on_enemy_died dropped one).
+	# His prize alone - no elite's augmentation too (red on 4376aab2: the fight dropped one).
 	check(_director.get_augment_pickups().is_empty(), "59.2 §8ш.3 no augmentation off the foreman's man: %d" % _director.get_augment_pickups().size())
 	check_eq(_director.run.augments_taken, augments, "59.2 no elite's augmentation counted")
 	if not offered.is_empty():
@@ -173,8 +164,7 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 
 
 
-## §8яц.3 (task 59.1, the author: «элитный враг в одиночку слишком просто»; his pick
-## «Норма»): the competition's man - health ×3 over the elite's (420 by the
+## §8яц.3: the competition's man - health ×3 over the elite's (420 by the
 ## rules' 140), a shield in front always: a blow from the front takes nothing, from
 ## behind it breaks it and lands; 4 s on it stands again; his plan a step every
 ## 1.5 s (not shock/step_sec 4) up to +60 %. An elite of another room as it was.
@@ -234,7 +224,7 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§8ш.7 «E — осмотреть»: %s" % (hint.text if hint != null else "none"))
 	check(_director.choose_event(&"opt_1"), "touched")
-	# §8ч.6 (game-developer2): the note from reality at once, by the thing.
+	# §8ч.6: the note from reality at once, by the thing.
 	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check(real.size() == 1 and Flat.of((real[0] as Node3D).global_position).distance_to(Flat.of(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
@@ -243,7 +233,7 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	return true
 
 
-## Task 79.1: the stray thing's room with its thing `thing` (DRIP, JACKET, NOTEBOOK).
+## The stray thing's room with its thing `thing` (DRIP, JACKET, NOTEBOOK).
 func _the_thing(thing: StringName, seed: int) -> Resident:
 	_breakthroughs = MetaStore.breakthroughs()
 	MetaStore.set_breakthroughs(2)
@@ -319,7 +309,7 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	return true
 
 
-## Task 79.1: each of the notebook's four - by the run's seed (another room another
+## Each of the notebook's four - by the run's seed (another room another
 ## draw), all four come; each gives its own and only its own, said by its caption.
 ## Health and armour stay on their most through the run's rewards anew and the next room.
 func test_the_notebook_s_four_gifts_each_its_own() -> bool:
@@ -363,6 +353,6 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	_director.ctx.rewards.apply_reward_modifiers()
 	check_near(health.armor, armor, "79.1 the armour kept through the rewards anew")
 	check_near(health.max_hp, most, "79.1 the health's most kept")
-	# Task 79.8 (as 9401bb8b's serum): no dip and back - no heal of the run's +health.
+	# No dip and back, as the serum: the rewards anew heal nothing of the run's +health.
 	check_near(health.hp, most - 50.0, "79.8 the rewards anew heal nothing")
 	return true

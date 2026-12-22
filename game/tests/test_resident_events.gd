@@ -1,10 +1,6 @@
-## Rules §8ш with the critic's §8ш.6 (task 21, idea 10, slice A): the residents'
-## event rooms. One a tier (tier/event_rooms), in place of a skirmish from room
-## 4 on; no fight, the door on open at once; the resident in his own picture
-## (task 35.7: his own model, lifted lighter than the enemies), a blow does him
-## no harm (he flinches, steps back); E: his lines, his deals on a screen chosen
-## with the keys or a gamepad, «Уйти» the last; each deal gives exactly its own
-## and a price in health never kills; the record has the event and the choice.
+## Rules §8ш, §8ш.6: the residents' event rooms - one a tier in place of a skirmish, no fight, the resident
+## in his own model (lighter than the enemies), harmless to blows; E: his lines and deals («Уйти» last), each
+## deal gives exactly its own, a price in health never kills; the record has the event and the choice.
 extends TestCase
 
 const SOURCE := &"test_resident_events"
@@ -26,8 +22,7 @@ func cleanup() -> void:
 		Input.action_release(action)
 	if tree != null:
 		tree.paused = false
-	# The gamepad's test sends a pad's buttons: the next test's hints the keyboard's
-	# (test_ui_overlay's end screen lost «Enter» and «R» after it in a short -Filter).
+	# The gamepad's test sends a pad's buttons: the next test's hints must be the keyboard's again.
 	Settings.last_device = &"keyboard"
 	super()
 
@@ -86,7 +81,7 @@ func _drum() -> DrumController:
 
 func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
-	# §8ш.7 (the critic): 500 plans a tier, exactly one each.
+	# §8ш.7: 500 plans a tier, exactly one each.
 	var off := 0
 	for seed in range(1, 501):
 		for tier in [1, 2]:
@@ -143,7 +138,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 		var mesh := node as MeshInstance3D
 		if mesh.get_parent() != null and mesh.get_parent().name == "Thing":
 			continue
-		# Task 35.7: the things in his hands (HeldThings) their own paints.
+		# The things in his hands (HeldThings) keep their own paints.
 		var in_hand := false
 		for up in [mesh.get_parent(), mesh.get_parent().get_parent() if mesh.get_parent() != null else null]:
 			in_hand = in_hand or (up != null and String(up.name).begins_with("Held_"))
@@ -152,7 +147,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 		var toon := mesh.material_override as ShaderMaterial
 		check(toon != null or ArtToon.mode == ArtToon.Mode.OFF, "§8ш.7 a toon material")
 		if toon != null:
-			# Task 35.7 (the lead: §8ш.7's grey off): his own picture, lifted over the enemies'.
+			# §8ш.7: his own picture, no grey, lifted over the enemies'.
 			var colour: Color = toon.get_shader_parameter(&"albedo_color")
 			check(colour.r > 1.2 and colour.r > colour.b, "35.7 his paint lifted, warm: %s" % colour)
 			check(bool(toon.get_shader_parameter(&"use_texture")), "35.7 his own picture")

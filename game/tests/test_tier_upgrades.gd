@@ -1,11 +1,6 @@
-## Task 8 (rules §8б.13-17, §8б.22), the upgrades with «Шаг 3» or «Наган 4А»:
-## after every second cleared fighting room an upgrade lies at the free point
-## nearest the centre; E opens the choice of three (the game stands still), none
-## of them taken as often as it may be or at a cap, «Разгон» never; the one
-## taken lies on its knobs for the run. The scrap of every fighting room by its
-## type, no choice of §8а; the elites past the augmentations of the tier give an
-## upgrade each (two choices when the room is also a second one). The pause lists
-## them. The boss walks off the hero's base speed.
+## Rules §8б.13-17, §8б.22: an upgrade after every second cleared fighting room, at the free point nearest the
+## centre; E opens a choice of three (none at its top or a cap), the one taken on its knobs for the run; the
+## elites past the augmentations give one each; the pause lists them; the boss walks off the hero's base speed.
 extends TestCase
 
 const SOURCE := &"test_tier_upgrades"
@@ -156,7 +151,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 	return true
 
 
-## §8б.13 (33613db): at the free point nearest the centre - the centre may be a
+## §8б.13: at the free point nearest the centre - the centre may be a
 ## kitchen's island or its partition; the point the camera sees (no wall south of
 ## it, the camera's side), so it is not hidden behind the partition.
 func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
@@ -301,7 +296,7 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	var before: Dictionary = {}
 	for key in keys:
 		before[key] = Tuning.f(key, defaults[key])
-	# Task 67: a card at a level (the copies gone; the numbers the critic's table at power 1).
+	# A card at a level (the numbers the cards' table at power 1).
 	var expect := func(id: StringName, level: int, key: StringName, value: float) -> void:
 		Upgrades.apply({id: level})
 		check_near(Tuning.f(key, defaults[key]), value, "%s ур. %d: %s" % [id, level, key])
@@ -313,13 +308,13 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(Upgrades.SYNAPSE, 2, &"player/dash_charges", before[&"player/dash_charges"] + 2.0)
 	expect.call(Upgrades.REFLEX, 1, &"fists/interval", before[&"fists/interval"] / 1.2)
 	expect.call(Upgrades.REFLEX, 2, &"fists/finisher_recovery", before[&"fists/finisher_recovery"] / (1.0 + 0.55 / 1.5))
-	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.1)  # Task 51: upgrade/thrust 1.1 (1.15 before).
+	expect.call(Upgrades.THRUST, 1, &"player/speed", before[&"player/speed"] * 1.1)  # upgrade/thrust
 	expect.call(Upgrades.TUPOLIN, 1, &"player/dash_speed", before[&"player/dash_speed"] * (1.0 + 0.5 / 1.5))
 	expect.call(Upgrades.HYDRAULICS, 1, PlayerDamage.KNOCKBACK_KEY, 1.2)
 	expect.call(Upgrades.HYDRAULICS, 3, PlayerDamage.KNOCKBACK_KEY, 1.4)
 	expect.call(Upgrades.TSIATIM, 1, &"drum/cooldown", 6.0 * 0.867)
 	expect.call(Upgrades.DAMPER, 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * (1.0 - 0.35 / 1.5))
-	# §8яу.18 (task 50): the fourth style's two - rates a unit of psychosis over the floor.
+	# §8яу.18: the fourth style's two - rates a unit of psychosis over the floor.
 	expect.call(Upgrades.N7, 1, &"psy/held_per", 0.02 / 1.5)
 	expect.call(Upgrades.NOBRAKES, 1, &"psy/fists_per", 0.005)
 	expect.call(Upgrades.NOBRAKES, 1, &"psychosis/gain_scale", 1.0)
@@ -337,8 +332,8 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	return true
 
 
-## Rules §8б.14-15: no upgrade at its top level (task 67: the copies' «Раз» gone; the
-## tests' stage 4 - every card to 3), none at a cap; «Разгон» on offer.
+## Rules §8б.14-15: no upgrade at its top level (the tests' stage 4 - every card to 3),
+## none at a cap; «Разгон» on offer.
 func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 6.0)
@@ -395,10 +390,10 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	return true
 
 
-## Rules §8ж.5 (task 14): «Нанорем» gives back 1 health a second while the
+## Rules §8ж.5: «Нанорем» gives back 1 health a second while the
 ## hero's is under 30 % of the most, up to it and no further; nothing for 3 s
-## after a hit; taken twice - up to 50 %; kills heal nothing any more (§8б.16's
-## heal gone); what it gave the run counts (the run log's, §8ж.6).
+## after a hit; taken twice - up to 50 %; kills heal nothing (§8б.16); what it gave
+## the run counts (the run log's, §8ж.6).
 func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	await _build()
 	await _enter(Tiers.FIGHT)
@@ -443,8 +438,7 @@ func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	return true
 
 
-## Task 44 (§8ян.7, the author: «Нанорем» gave back 112 of 137 against the Trio):
-## upgrade/nanorem_room_cap 30 a room at most, not grown by upgrade/power (1.5 and
+## §8ян.7: upgrade/nanorem_room_cap 30 a room at most, not grown by upgrade/power (1.5 and
 ## 2 alike), anew in the next room; its card says so.
 func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	await _build()
@@ -478,7 +472,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	return true
 
 
-## Task 33.8 (rules §8ян.7): upgrade/power 1.5 (its default; TestCase pins 1) on what
+## Rules §8ян.7: upgrade/power 1.5 (its default; TestCase pins 1) on what
 ## the director does - «Рекуператор» 0.3 × 1.5 s a swing that touched anyone,
 ## «Нанорем» 1 × 1.5 health a second.
 func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
@@ -504,8 +498,8 @@ func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
 	return true
 
 
-## Rules §8б.7, §8б.10 (R-42): the first aug/per_tier elites give the container
-## of their augmentation (game-developer2), opening it counts; the ones after -
+## Rules §8б.7, §8б.10: the first aug/per_tier elites give the container
+## of their augmentation, opening it counts; the ones after -
 ## an upgrade each, besides the every-second one: two then, each its own choice.
 func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	await _build()
@@ -575,13 +569,13 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 	var pause := PauseOverlay.new()
 	add_node(pause)
 	pause.set_paused(true)
-	# The augmentations line (game-developer2, §8б.22): the drum's, the wave from the start.
+	# The augmentations line (§8б.22): the drum's, the wave from the start.
 	check_eq(pause.get_taken_text(), "Аугментации: «Импульс Гарина»", "no upgrade: the drum's line alone")
 	pause.set_paused(false)
 	_director.run.upgrades = {Upgrades.SYNAPSE: 1, Upgrades.KAREPIN: 2} as Dictionary[StringName, int]
 	pause.set_paused(true)
 	check_eq(pause.get_taken_text(), "Улучшения: «Карепин» ×2 · «Синапс»\nАугментации: «Импульс Гарина»", "§8б.22 in the catalog's order, the times")
-	# Task 47.3: «Прокачка» shows them as cards, the drum's chambers with their modules.
+	# «Прокачка» shows them as cards, the drum's chambers with their modules.
 	var build := pause.build_screen()
 	check_eq(build.card_ids(), [Upgrades.KAREPIN, Upgrades.SYNAPSE] as Array[StringName], "§8б.22 the cards: %s" % [build.card_ids()])
 	var wave := _drum.drum.module_ids()
@@ -601,7 +595,7 @@ func test_the_module_before_the_climb_is_not_the_wave() -> bool:
 	return true
 
 
-## Rules §7а.3 (33613db): the boss walks a share of the hero's base speed:
+## Rules §7а.3: the boss walks a share of the hero's base speed:
 ## «Тяга Кораблева» speeds him up, not her.
 func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	var arena := Arena.new()
@@ -628,8 +622,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	return true
 
 
-## Task 67: a card taken at the level its choice offered (the copies and the rarity
-## gone, «Модернизация» gone from the choice) - its number on its knob.
+## A card taken at the level its choice offered - its number on its knob.
 func test_a_card_taken_at_its_offered_level() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1

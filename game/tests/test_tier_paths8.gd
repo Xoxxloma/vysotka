@@ -1,10 +1,6 @@
-## Task 8 (rules §8б.18-19 after the critic and R-41), the paths with the rewards
-## of §8б: the path taken at a fork changes the run up to the next fork - the
-## stairs add skirmishes till 3 fighting rooms, one at least; the vents take a
-## skirmish out while a fighting room is left, else turn a fight into one; the
-## flats turn a skirmish or a fight into an elite room next to no elite. The fork
-## builds the three first and writes the hints from them: a hint promises only
-## what its path does. No multiplier of the rewards; the enemies' stay.
+## Rules §8б.18-19: the path taken at a fork changes the run up to the next one - the stairs add skirmishes,
+## the vents take one out (or turn a fight into one), the flats add an elite room; a hint promises only what
+## its path does. No multiplier of the rewards; the enemies' stay.
 extends TestCase
 
 const SOURCE := &"test_tier_paths8"
@@ -84,7 +80,7 @@ func test_the_stairs_add_skirmishes_one_at_least() -> bool:
 	return true
 
 
-## §8б.18-19, R-41: the vents take a skirmish out while a fighting room is left;
+## §8б.18-19: the vents take a skirmish out while a fighting room is left;
 ## no skirmish - a fight becomes one; nothing - «Вентиляция: тесно, засады».
 func test_the_vents_take_a_skirmish_out_or_turn_a_fight_into_one() -> bool:
 	var plan := _plan([F, K, F, K] as Array[StringName], [1, 4])

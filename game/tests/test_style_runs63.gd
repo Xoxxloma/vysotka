@@ -1,10 +1,6 @@
-## Rules §8яс.17-23 (task 63.2; the author: «мне нужно сделать по 2-3 забега каждым
-## типом … генерить карточки так чтобы я собирал один тип»): a run of one style.
-## «Стиль забега» kept in the player's settings, fixed in a run at the shelter's
-## door (before the first room without it); then every choice of upgrades (gifts
-## too) and of augmentations holds only its cards and the neutral ones, the
-## crossings only with it in their pair - two of its own open them; it leads from
-## the first choice; the run's record says it in its header. «Любой» as before.
+## Rules §8яс.17-24: a run of one style - «Стиль забега» kept in the settings, fixed at the shelter's door;
+## every choice of upgrades, gifts and augmentations holds only its cards, the neutral ones and its crossings;
+## the record says it in its header. «Любой» as before.
 extends TestCase
 
 const SOURCE := &"test_style_runs63"
@@ -184,7 +180,7 @@ func test_the_augments_of_one_style() -> bool:
 
 
 ## §8яс.19-20: the chosen style leads from the first choice; its crossings open with
-## two of its own (task 67: «Заявка» gone).
+## two of its own.
 func test_it_leads_and_opens_its_crossings() -> bool:
 	_step2()
 	var run := _run(Styles.AGILE)
@@ -298,7 +294,7 @@ func _save(steps: Dictionary) -> void:
 		MetaStore.set_steps(id, int(steps[id]))
 
 
-## §8яс.24 (task 63.2б): a run of one style - its purchases «средняя прокачка»
+## §8яс.24: a run of one style - its purchases «средняя прокачка»
 ## whatever the save holds, every teacher's perk open; the save's file untouched;
 ## the header's meta_preset says so. Two saves - one preset.
 func test_a_style_run_buys_the_preset() -> bool:
@@ -315,7 +311,7 @@ func test_a_style_run_buys_the_preset() -> bool:
 		check_eq(MetaStore.all_steps(), wanted, "§8яс.24 the preset's purchases over the save %s" % [save])
 		check_eq(MetaPerks.steps_acting(&"health"), 4, "«Здоровье» 4 acts")
 		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
-		# Task 80.2 (the author: «на счет того чтобы в средней давать вторую жизнь - окей»).
+		# The middle preset gives the second wind too.
 		check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "80.2 «Вторая попытка» 1 acts, tier 2's one row")
 		check_eq((_director.ctx.hero as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
 		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")

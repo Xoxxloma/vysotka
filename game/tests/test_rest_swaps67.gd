@@ -1,12 +1,6 @@
-## Task 67.2 (the author: «карту учителя замена - я бы сделал как просто возможность n
-## раз за забег поменять перк в комнате отдыха а не делал бы ее картой»; the critic's
-## 67.2; 65.13 the moonshiner): «Перемена» is no card - a rest room's action, `rest/swap_per_run`
-## 1 a run; the teacher's test of page 2 done +1 (a save's, the old perk's run +1 too);
-## an upgrade given up whole, a choice of three without it, the card taken a level under
-## the one given up, never under 1; no swap left - none open. The moonshiner, the hero
-## all but whole (event/moonshine/swap_from 0.9 of his most), swaps one in place of his
-## drink - his own, once, the run's rest swaps untouched; hurt - his drink as before.
-## The record: a "swap" event with where, the level given up, the swaps left.
+## «Перемена»: a rest room's swap of an upgrade (`rest/swap_per_run` a run, +1 by the teacher's test), the
+## card taken a level under the one given up, never under 1; the moonshiner swaps one in place of his drink
+## when the hero is all but whole (event/moonshine/swap_from). The record: a "swap" event.
 extends TestCase
 
 const SOURCE := &"test_rest_swaps67"

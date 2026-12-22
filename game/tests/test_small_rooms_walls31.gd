@@ -1,10 +1,6 @@
-## Task 31.12c (the critic's T0 on 0e899af: seed 6, room 2.8 t2_small_shop
-## mirrored, the hero at (11.4, -3.7) - beyond the east wall of a room 20 wide -
-## 300 s, fourteen enemies inside out of his reach). In each of «Уплотнение»'s
-## small rooms, both tiers, plain and mirrored, built by the director as a run
-## builds them (their props, kits and assemblies too): a dash at each wall every
-## metre along it and at each way in, the dash as the game has
-## it - he stays inside the room and stands free.
+## No dash out through a wall: in each of «Уплотнение»'s small rooms, both tiers, plain and mirrored, built
+## as a run builds them, a dash at each wall every metre along it and at each way in leaves the hero inside,
+## standing free.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

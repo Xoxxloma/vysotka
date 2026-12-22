@@ -1,8 +1,5 @@
-## Task 77.6 (docs/tasks/77_playtest_task76.md; the author, playing tier 3: «по пропам все
-## неплохо только станки убрать с лвл 2 и вот как раз что то почтовое добавить»): tier 3's
-## «Пневмопочта» rooms are tier 2's forms (t2_cable_tunnel, t2_vent_box, t2_tech_floor) and
-## took tier 2's machines - the belts and the presses. Tier 3 lays none, in those rooms as in
-## its own (t3_*); tier 2 keeps them.
+## No machines on tier 3: its «Пневмопочта» rooms reuse tier 2's forms, yet lay no belts or presses, as its
+## own t3_* rooms; tier 2 keeps them.
 extends TestCase
 
 const SOURCE := &"test_t3_no_machines77"

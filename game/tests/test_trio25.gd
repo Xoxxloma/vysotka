@@ -1,9 +1,6 @@
-## Task 25, section 7 (rules §8яд, the author after the playtest: 73 of 102 damage
-## from the cook): the cleaner's general cleaning runs no further than 8 m - short
-## of a wall she slips to a stop (§8яц.7, task 59: then turns back, no window), into
-## a wall stunned 2 s as before, the run again of phases 2-3 kept; the cook's ladle series - each blow
-## a step of 0.7 m on to the hero (turned to him between), the full windup of
-## 0.3 s before the first only, the rest 0.2 s apart, never a step into him.
+## Rules §8яд, §8яц.7: the cleaner's run no further than 8 m (short of a wall a slip, then back; into a wall
+## stunned 2 s); the cook's ladle series - a step of 0.7 m on to the hero a blow, the full windup 0.3 s
+## before the first only, the rest 0.2 s apart, never a step into him.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

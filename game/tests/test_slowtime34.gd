@@ -1,20 +1,6 @@
-## Rules §8яо.2 (task 34.2, «Четвёртое измерение»; docs/tasks/34_plan.md): the
-## active chamber's shot slows the world `slowtime/slow` 95 % for `slowtime/sec`
-## 3 s - an enemy, a shot, a beam, a hazard, a lift x0.05, a boss its first
-## `slowtime/boss_sec` 1.5 s - task 64.8: with a boss in the room all of it 1.5 s
-## (her escort, the grey, the muffle); the hero as ever; the
-## kamikaze's wreck falls slower (its speeds, gravity, settle timer), the
-## world's particles too; the world grey (a quad over the screen, the hero's
-## stencil mark kept in colour), the sound muffled; all as it was after. A
-## decree's tick the world's too: «Капремонт»'s crack x0.05 (the lead after
-## dev1's bot on task-34, seed 32, room 2.3). Its node warm before its first
-## shot (task 35, the author's drop on task-34).
-## Task 67.3б: those 3 s at 95 % are the chamber's level 3 now (level 1 - 2 s at 80 %,
-## drum/module_levels.gd): the world's clock is measured at level 3's numbers (_level_3).
-## Task 70.2 (the author 17.12: «срезать точно 50%»; «на боссах … всё время, а не
-## половину»): the time halved on every level - 1 / 1.25 / 1.5 s; with a boss in the room
-## half the level's (`slowtime/boss_share` 0.5 in place of `slowtime/boss_sec` 1.5 s):
-## level 3 here - 1.5 s, with a boss 0.75 s. Each level on the chamber's shot: test_wheel70.
+## Rules §8яо.2 «Четвёртое измерение»: the chamber's shot slows the world (enemies, shots, beams, hazards,
+## lifts, decrees, particles) for `slowtime/sec`, with a boss in the room `slowtime/boss_share` of it; the hero
+## as ever; the world grey but the hero, the sound muffled; its node warm before the first shot. At level 3.
 extends TestCase
 
 const SOURCE := &"test_slowtime34"
@@ -59,7 +45,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## Task 67.3б: the chamber's level 3 - 95 % slower, 1.5 s since 70.2 (its knobs' values there).
+## The chamber's level 3 - 95 % slower, 1.5 s (its knobs' values there).
 func _level_3() -> void:
 	_knob(&"slowtime/sec", LEVELS.tuned(&"slowtime/sec_l3"))
 	_knob(&"slowtime/slow", LEVELS.tuned(&"slowtime/slow_l3"))
@@ -92,8 +78,7 @@ func _slow() -> Node:
 
 
 func test_the_numbers_and_the_chamber() -> bool:
-	# Task 67.3б (levels.csv): level 1 at 80 %, level 2 at 90 %, level 3 §8яо.2's 95 %; task 70.2
-	# the time halved - 1 s, 1.25 s, 1.5 s (was 2 / 2.5 / 3); with a boss half of it.
+	# levels.csv: level 1 at 80 %, level 2 at 90 %, level 3 §8яо.2's 95 %; 1 s, 1.25 s, 1.5 s; with a boss half.
 	check_near(WorldTime.TUNING[&"slowtime/sec"], 1.0, "70.2 level 1: 1 s")
 	check_near(WorldTime.TUNING[&"slowtime/slow"], 0.8, "level 1: 80 % slower")
 	check_near(LEVELS.tuned(&"slowtime/sec_l2"), 1.25, "70.2 level 2: 1.25 s")
@@ -110,7 +95,7 @@ func test_the_numbers_and_the_chamber() -> bool:
 
 
 ## The clock: a world node x0.05, the hero x1, a boss x0.05 her first half - and
-## with her in the room (task 64.8, 70.2) the whole world's slow 0.75 s, 1.5 s with none; a
+## with her in the room the whole world's slow 0.75 s, 1.5 s with none; a
 ## step asked twice in a tick the same (a subclass and its base); none without
 ## its owner.
 func test_the_world_s_clock() -> bool:
@@ -189,7 +174,7 @@ func test_an_enemy_slow_the_hero_as_ever() -> bool:
 	return true
 
 
-## The lead (QA's acceptance of 34.2; §8яо.2 «его удары»): a push of the hero's
+## §8яо.2 (his blows as ever): a push of the hero's
 ## blow is his - x1, fading in his time: the same way in the same time in the
 ## slow as out of it (the one pushed slowed again where it stops).
 func test_a_push_of_his_blow_as_ever() -> bool:
@@ -308,10 +293,8 @@ func test_a_beam() -> bool:
 	return true
 
 
-## A boss (the Trio) slowed half the time (70.2: level 3's 1.5 s - 0.75 s); task 64.8 (the author: «боссы выходят из
-## него за половину действия … но серый экран и остальное остаются на полный тайминг -
-## в боссах все должно быть половиной»): an enemy of hers (a creep), the grey and the
-## muffle end with her. Red on the old code: the grey and the creep held 3 s.
+## A boss (the Trio) slowed half the time (level 3's 1.5 s - 0.75 s), and with her all of it: an enemy of
+## hers (a creep), the grey and the muffle end with her.
 func test_with_a_boss_all_of_it_half() -> bool:
 	_room()
 	var boss := BOSS_SCENE.instantiate() as Boss
@@ -411,8 +394,7 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 	return true
 
 
-## The lead after dev1's bot on task-34 (seed 32, room 2.3: a crowd in a fallen
-## section): the decrees tick in the director's step, their world's time through
+## The decrees tick in the director's step, their world's time through
 ## WorldTime - «Капремонт»'s crack runs out x0.05 in the slow (its enemies walk
 ## off it x0.05) and falls in the time it had left after. («Уплотнение»'s
 ## tenants: test_world_time_coverage34.)
@@ -470,8 +452,7 @@ func test_the_capital_s_crack() -> bool:
 	return true
 
 
-## Task 35 (the author's drop on task-34: its shot compiled its shaders - the
-## first 58-117 ms, each 16-27 ms): the room's node warm before the first shot -
+## No shader compiled at the shot (§11.1): the room's node warm before the first shot -
 ## dormant, its shaders drawn once unseen (the hero's marking toon, the grey at
 ## amount 0), the world not slowed; the shot switches that one on - no node, no
 ## grey, no shader made at it; after it dormant again, the next shot the same.
@@ -506,8 +487,7 @@ func test_warm_before_its_first_shot() -> bool:
 	return true
 
 
-## Task 35 (dev1's bot on task-34b, 3d49cfaa, seed 691527: 27 SCRIPT ERRORs at
-## the shots - a listed spark freed before them): a particle system listed and
+## A particle system listed and
 ## freed between the warm-up and the shot - the shot whole (its grey on), the
 ## live one slowed; one added and freed before its deferred listing - nothing;
 ## the live one back after.
@@ -536,7 +516,7 @@ func test_a_particle_freed_between_warm_and_shot() -> bool:
 	return true
 
 
-## Task 35: the watch (ModuleEffects.setup's) warms the room's node at its start
+## The watch (ModuleEffects.setup's) warms the room's node at its start
 ## with the chamber in the drum - before any shot; none without it.
 func test_the_watch_warms_the_room() -> bool:
 	_knob(&"decree/enabled", 0.0)
