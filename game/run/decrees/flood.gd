@@ -4,8 +4,7 @@
 ## lead: one water for all). His dashes (31.14b, the author on question 45 -
 ## «на свой вкус»): in the water they come back at `decree/flood_water_recharge`
 ## 0.25 of their pace; on an island at their usual pace (task 51, the lead on the
-## author's build task-50: the islands' refill - all of them full at once, not
-## dashing - behind `decree/flood_island_refill`, 0 by default; 1 the rule before).
+## author's build task-50: no refill of all of them on an island).
 ## The water stands while the room does: past the fight (the director's tick
 ## over) the hero's part goes on (_physics_process) - his run, his dashes' pace,
 ## the dashes counted; before task 51 his last state in the fight stayed on him
@@ -18,14 +17,12 @@
 ## plane with a shader (ripples, glints), splashes under his feet as he runs
 ## and from his dash; dark and murky - no teal, no red.
 ## The record: `island_share` (his time on the islands in the fight), `dashes`
-## (all of the room's), `refills` (the charges an island gave back: the knob's).
+## (all of the room's).
 extends Decree
 
 const KNOBS := {
 	&"decree/flood_slow": 0.8,
 	&"decree/flood_water_recharge": 0.25,
-	## Task 51: 1 - stepped onto an island, all his dashes full at once (the rule before).
-	&"decree/flood_island_refill": 0.0,
 	&"decree/flood_islands": 4.0,
 	&"decree/flood_spawn_near": 0.5,
 }
@@ -85,7 +82,6 @@ func begin() -> void:
 	if not Events.drum_fired.is_connected(_on_drum_fired):
 		Events.drum_fired.connect(_on_drum_fired)
 	counters["dashes"] = 0.0
-	counters["refills"] = 0.0
 	counters["island_share"] = 0.0
 
 
@@ -115,8 +111,6 @@ func _wade(delta: float) -> bool:
 			Tuning.add_modifier(HERO_SOURCE, &"player/speed", Tuning.Op.MUL, slow)
 	if is_instance_valid(player) and &"dash_recharge_rate" in player:
 		player.set(&"dash_recharge_rate", knob(&"decree/flood_water_recharge") if hero_wet else 1.0)
-	if is_instance_valid(player) and not hero_wet and knob(&"decree/flood_island_refill") >= 0.5:
-		_refill()
 	# The enemies: the same water.
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
@@ -150,18 +144,6 @@ func in_water(at: Vector3) -> bool:
 		if rect.has_point(point):
 			return false
 	return true
-
-
-## On an island with `decree/flood_island_refill` 1 (31.14b; off since task 51):
-## all his dashes full at once - not mid-dash (a dash over a deck is no step onto it).
-func _refill() -> void:
-	if not player.has_method(&"give_dash_charges") or not player.has_method(&"get_max_dash_charges"):
-		return
-	if player.has_method(&"is_dashing") and bool(player.call(&"is_dashing")):
-		return
-	var given := int(player.call(&"give_dash_charges", int(player.call(&"get_max_dash_charges"))))
-	if given > 0:
-		count("refills", given)
 
 
 ## The islands on the room's open floor: `decree/flood_islands` ±1 (3-5), each
