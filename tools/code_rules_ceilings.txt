@@ -613,7 +613,7 @@ comment-history | game/story/summary_plate.gd | 12
 comment-history | game/story/time_scene.gd | 1
 comment-history | game/story/van_scene.gd | 1
 comment-history | game/story/wake_scene.gd | 2
-comment-history | game/tests/qa/qa_base.gd | 48
+comment-history | game/tests/qa/qa_base.gd | 30
 comment-history | game/tests/qa/qa_fight51.gd | 1
 comment-history | game/tests/qa/qa_offer.gd | 1
 comment-history | game/tests/qa/qa_reach.gd | 1
@@ -700,7 +700,7 @@ comment-history | game/tests/qa/test_qa_hud.gd | 1
 comment-history | game/tests/qa/test_qa_intro27.gd | 7
 comment-history | game/tests/qa/test_qa_islands12.gd | 4
 comment-history | game/tests/qa/test_qa_jam21.gd | 5
-comment-history | game/tests/qa/test_qa_jam48.gd | 4
+comment-history | game/tests/qa/test_qa_jam48.gd | 3
 comment-history | game/tests/qa/test_qa_joints.gd | 1
 comment-history | game/tests/qa/test_qa_kadrovik72.gd | 14
 comment-history | game/tests/qa/test_qa_kamikaze15.gd | 2
@@ -743,7 +743,7 @@ comment-history | game/tests/qa/test_qa_passives.gd | 11
 comment-history | game/tests/qa/test_qa_paths8.gd | 2
 comment-history | game/tests/qa/test_qa_pause19.gd | 8
 comment-history | game/tests/qa/test_qa_pause47.gd | 13
-comment-history | game/tests/qa/test_qa_perks17.gd | 22
+comment-history | game/tests/qa/test_qa_perks17.gd | 20
 comment-history | game/tests/qa/test_qa_place10.gd | 4
 comment-history | game/tests/qa/test_qa_place12.gd | 5
 comment-history | game/tests/qa/test_qa_play25.gd | 6
@@ -1168,7 +1168,7 @@ comment-history | game/tests/test_room_outside.gd | 1
 comment-history | game/tests/test_room_passports.gd | 4
 comment-history | game/tests/test_room_templates_task3.gd | 1
 comment-history | game/tests/test_roulette31.gd | 4
-comment-history | game/tests/test_run_log.gd | 9
+comment-history | game/tests/test_run_log.gd | 6
 comment-history | game/tests/test_run_log_profile63.gd | 7
 comment-history | game/tests/test_run_stats26.gd | 9
 comment-history | game/tests/test_run_summary36.gd | 1
@@ -1247,7 +1247,7 @@ comment-history | game/tests/test_tier_loop.gd | 5
 comment-history | game/tests/test_tier_modules.gd | 7
 comment-history | game/tests/test_tier_paths8.gd | 1
 comment-history | game/tests/test_tier_plan.gd | 2
-comment-history | game/tests/test_tier_rewards.gd | 2
+comment-history | game/tests/test_tier_rewards.gd | 1
 comment-history | game/tests/test_tier_run.gd | 5
 comment-history | game/tests/test_tier_ui.gd | 3
 comment-history | game/tests/test_tier_upgrades.gd | 12
@@ -3194,7 +3194,7 @@ static-state | game/run/save_file.gd | 4
 static-state | game/run/tier_force.gd | 1
 static-state | game/run/tiers.gd | 1
 static-state | game/run/upgrades.gd | 5
-test-reads | game/tests/qa/qa_base.gd | 23
+test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/qa/test_qa_augments.gd | 1
 test-reads | game/tests/qa/test_qa_sound11.gd | 1
 test-reads | game/tests/qa/test_qa_styles44.gd | 1
@@ -3215,7 +3215,6 @@ test-reads | game/tests/test_tier_loop.gd | 1
 test-reads | game/tests/test_trophies21.gd | 1
 test-reads | game/tests/test_trophy_words55.gd | 1
 test-reads | game/tests/test_upgrade_power33.gd | 1
-test-skip | game/tests/qa/qa_base.gd | 2
 test-skip | game/tests/qa/test_qa_boss.gd | 1
 test-skip | game/tests/qa/test_qa_colors.gd | 2
 test-skip | game/tests/qa/test_qa_count33.gd | 2
