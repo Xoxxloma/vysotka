@@ -621,3 +621,10 @@
   - `enemy_unstuck._end_squeeze` дублирует `Enemy.end_squeeze`;
   - устаревшие комментарии про `_steered`.
 - **Разрезка `hologram` и `hero_look` — 8ab0050c, ae5b3676.** 895 → 638, 888 → 596; вид сверен дампом. **В коде игры больше нет файлов больше 700 строк** (005996d5); функций больше 60 — 27. В K4/хвост: `test_player` (`player/max_hp`) снова зависит от порядка — найти, какой тест не убирает ручку.
+- **Хвост 1:** d3597e32 … 6165f17d.
+  - Фокус строк в `event_choice` и `upgrade_swap`: золото → `UI_HEAD`. `test_palette` теперь ловит это, на старом коде красный.
+  - Центр паузы — `UiStyle.screen_centre`.
+  - `playtest_export` → `to_hundredths`; `HAND_SCALE_DEFAULT`.
+  - История в `##`-доках rooms → 0.
+  - Комментарии в 50 тестах.
+- **Вопрос автору (после К4):** золото `Palette.ALLY` ещё в `rest_choice_screen.gd` (фокус, рамка, заголовок), `chamber_reorder_screen.gd`, `pause_build_screen.gd:798`. Это экраны троих или нет? Без ответа не трогаем.
