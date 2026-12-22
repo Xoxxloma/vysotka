@@ -488,3 +488,13 @@
   - `look.call(&"_end_action")`;
   - `_player._start_dash`.
 - **Части Трёхликой без приватного — fcf50888.** `boss_runs`, `boss_cook`, `boss_concierge`, `boss_doubles`, `boss_death`: `private` → 0. Новые входы `hold_state`, `dazed_for`, `title_off`, `end_flash`. Запущен срез `ChamberFx.soft_smoke/soft_puff` (26 вызовов извне).
+- **4.4c — 8215394c, 7c11ac5b, 783b2f7a, 42ea86d3.**
+  - Поля захвата и их нулевые соседи убраны из лога и `summarize_runs.py`. Эталон: −66 строк, ничего не добавлено.
+  - `Strike.struck(hits, kills)`.
+  - `TeacherTasks`, `MetaTrail`, `FightMetrics` получают `Hero`.
+  - `PlayerRevive.give(count, share_now)`.
+  - `STATS_HIT_GRAB/THROW` живые — оставлены.
+- **4.4d запущен:**
+  - `Events.strike_struck(charged)` убрать (решение lead);
+  - части журнала без приватного друг друга, около 370 мест.
+- **QA:** `docs/qa/acceptance.md` упоминает удалённые поля захвата — поправить в хвостовом проходе.
