@@ -1,17 +1,12 @@
-## Rules §8н.14-15, 15б (task 19), game-developer2's part D: the talks of the
-## three as a dialogue window - the data (game/text/dialogues.json, its texts
-## from the strings table, a group by the story's counters), the portraits
-## (512 px copies in res://art/portraits, the expression by the line, talk while
-## typing and calm after, the hero's calm for one he has not), the typing (60 a
-## second), E (the rest of a line, the next), the choice (the purchase, Esc away),
-## the world standing (the hero held); task 20 (§8о): the author's lines, one
-## opening each talk by seniority.
+## Rules §8н.14-15, 15б, §8о: the three's talks in a dialogue window - the data (dialogues.json,
+## the strings table), the portraits by the line, the typing, E, the choice, the world standing;
+## the lines of characters.md by group, one opening each talk by seniority.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const META := "user://test_dialogue19_meta.cfg"
-## Rules §8о.1 (task 20): how many lines docs/characters.md gives each group;
-## §8п (task 21): the lore, after2-4 and the lines of recognition at the round's
+## Rules §8о.1: how many lines docs/characters.md gives each group;
+## §8п: the lore, after2-4 and the lines of recognition at the round's
 ## groups' ends.
 const COUNTS := {
 	&"teacher": {"meet": 3, "after1": 1, "after2": 2, "after3": 2, "after4": 2, "return": 3, "house": 4, "tries": 4, "shelter": 3, "lore": 6, "stay": 1, "shop": 3},
@@ -52,7 +47,7 @@ func _cancel() -> void:
 # --- the data and the portraits ---------------------------------------------------
 
 func test_the_data_a_group_each_its_lines_from_the_table() -> bool:
-	# Rules §8о.1 (task 20): the author's lines of docs/characters.md, by group.
+	# Rules §8о.1: the lines of docs/characters.md, by group.
 	for who: StringName in COUNTS:
 		for group: String in Dialogues.GROUPS:
 			var lines := Dialogues.keys(who, group)
@@ -157,10 +152,10 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	await _tap(&"interact")
 	await frames(1)
 	check_eq(talk.line_index(), 1, "§8н.14 E: the next line")
-	# §8о.2 (task 20): his meeting, its lines in order, all his.
+	# §8о.2: his meeting, its lines in order, all his.
 	check_eq(panel.speaker(), &"engineer", "§8о.2 the meeting: his second line")
 	check_eq(panel.line_text(), tr(&"TALK_ENGINEER_MEET_2"), "§8о.1 the author's line")
-	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	# The meeting's talk is longer, with the hero's answer (E picks it).
 	for i in 24:
 		if talk.at_choice():
 			break
@@ -180,8 +175,8 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	check(not PauseOverlay.is_menu_open(tree), "no pause")
 	await physics_frames(2)
 	check(player.has_control(), "the hero free again")
-	# Task 27 §2 (in place of §8н.15б, §8о.2's «once a return»): the talk again -
-	# his next one, not the meeting again.
+	# The talk again (in place of §8н.15б, §8о.2's «once a return»): his next one, not the
+	# meeting again.
 	await _tap(&"interact")
 	check(talk.talking_ally() == engineer and not talk.lines().is_empty(), "task 27 §2: again, his next talk")
 	check(talk.lines()[0].get("text") != &"TALK_ENGINEER_MEET_1" if not talk.lines().is_empty() else true, "not the meeting again")
@@ -211,7 +206,7 @@ func test_the_teacher_s_notebook_and_the_window_s_place() -> bool:
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	check(ally_frame.get_global_rect().position.x < hero_frame.get_global_rect().position.x, "§8н.14 the ally left, the hero right")
 	check_near(ally_frame.get_global_rect().size.y, 256.0 + 6.0, "§8н.15 about 256 px high", 1.0)
-	# Task 27 §2: the meeting's talk longer, with the hero's answer (E picks it).
+	# The meeting's talk is longer, with the hero's answer (E picks it).
 	for i in 24:
 		if talk.at_choice():
 			break

@@ -1,6 +1,5 @@
-## The signs of the doors (the lead's frame of D-037): no sign goes under the room line of the
-## interface at the top of the screen, even when the player stands at the doors and the camera is
-## as far north as it goes; two signs side by side do not overlap.
+## The doors' signs (D-037): none goes under the interface's room line at the top, even with the
+## player at the doors and the camera as far north as it goes; two side by side do not overlap.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -64,7 +63,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	return true
 
 
-## Rules §10.9 with the long hints of §8б.18 (the lead's review of 8.1): the hero
+## Rules §10.9 with the long hints of §8б.18: the hero
 ## walking south from the doors, the camera after him, the signs scroll up the
 ## screen - a sign fades out before it comes under the room line and is gone there;
 ## whatever is drawn of it stays below the line.
@@ -114,10 +113,10 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	return true
 
 
-## The gallery (the lead, after 8e2385e): with the hero at its edge with no
+## The gallery: with the hero at its edge with no
 ## railing, the strip of the edge and the hero stand clear of the panel of the
 ## interface at the bottom, as the signs keep clear of the room line at the top.
-## Rules §8як.8 (task 27): the panel is the dial with its plate in the bottom-left
+## Rules §8як.8: the panel is the dial with its plate in the bottom-left
 ## corner and the controls' lines in the bottom-right - a point is covered when it
 ## is inside one of them (GAP round it), not merely lower than the dial's top.
 func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
@@ -173,9 +172,8 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 				check(_covering(panel, point).is_empty(), "%s: the edge's strip is clear of the panel at x %.1f (%s under %s)" % [label, far.x, point, _covering(panel, point)])
 				if not _covering(dial, point).is_empty():
 					under_dial += 1
-	# Task 27 §10: at the left wall the edge's far points pass under the dial (the
-	# camera stops at the room's bottom); whether the camera keeps a margin for it
-	# is the lead's and the author's call on before/after frames - told, not failed.
+	# At the left wall the edge's far points pass under the dial (the camera stops at the
+	# room's bottom); a camera margin for it is a call on frames - told, not failed.
 	if under_dial > 0:
 		print("NOTE test_door_signs: %d points of the gallery's edge under the HUD's dial (task 27 §10: the camera's bottom margin, the lead's call)" % under_dial)
 	tree.root.size = before

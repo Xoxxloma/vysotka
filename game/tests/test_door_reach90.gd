@@ -1,11 +1,6 @@
-## Task 90 (the author's playtest, seed 994783: «в комнате 3 уровня вход в секретную
-## локацию оказался ЗА СТОЛОМ, сначала пришлось его сломать»): every door place of a
-## room a run builds - the way on, a fork's doors and the easter's door (the room's
-## second place, run/director/easter.gd) - stands free: no thing, no cover, no shaft on
-## its doorway or on the floor before it, and the hero walks there from where he comes
-## in. Every tier's pools (each path, plain and mirrored, a fork's doors together and
-## spread; tier 2's machines and tier 3's post laid as the director lays them), the
-## rest rooms and the residents' rooms; and the easter's door the director opens.
+## Every door place of every room a run builds (the way on, a fork's doors, the easter's door)
+## stands free of things, covers and shafts and the hero walks there from where he comes in:
+## every tier's pools plain and mirrored, rest and residents' rooms, the easter's door opened.
 extends TestCase
 
 const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
@@ -20,7 +15,7 @@ const SOURCE := &"test_door_reach90"
 const EASTER := preload("res://run/director/easter.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
-## The author's seed (playtest_20261221_173944) and a few more.
+## A playtest's seed (a door behind a table) and a few more.
 const SEEDS: Array[int] = [994783, 9001, 9002, 9003]
 
 var _director: RunDirector
@@ -99,7 +94,7 @@ func test_every_door_place_of_every_room_is_free_and_reached() -> bool:
 				for spread: bool in [false, true]:
 					var layout := RoomTemplates.make(id, mirrored, null, 90 + tier, spread)
 					if tier >= 3:
-						POSTAL_ROOMS.lay(layout)  # 77.6c: as the director lays tier 3's post.
+						POSTAL_ROOMS.lay(layout)  # as the director lays tier 3's post.
 					elif tier == 2:
 						Workshops.lay(layout, 3 if spread else 1, 90, spread)  # §8с.5: its machines.
 					if layout.doors.size() < 2:
@@ -111,7 +106,7 @@ func test_every_door_place_of_every_room_is_free_and_reached() -> bool:
 	return true
 
 
-## The author's room: tier 3's meeting hall, the second place (the easter's door of
+## The playtest's room: tier 3's meeting hall, the second place (the easter's door of
 ## seed 994783) clear of the tables along its far wall.
 func test_the_meeting_hall_s_second_door_is_clear_of_its_tables() -> bool:
 	for mirrored: bool in [false, true]:
@@ -143,7 +138,7 @@ func _build() -> void:
 	_director.setup(_arena, player, _waves, scenes)
 
 
-## The author's seed and others: the easter's door the director opens on tier 3 stands
+## The playtest's seed and others: the easter's door the director opens on tier 3 stands
 ## free and the hero walks to it from where he comes in.
 func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 	_build()

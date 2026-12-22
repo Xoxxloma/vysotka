@@ -1,11 +1,6 @@
-## Rules §8б.19 (task 47.4, the author: «можно их время от времени разносить по
-## разным стенам»): a fork's doors on different walls. Every room of the tiers'
-## pools that may spread (a flat's doors, not the ventilation) knows its side
-## places: on a side wall, not the way in's nor the south one, in its half nearer
-## the far wall, DOOR_STEP off the other doors, the door's front free and no body
-## or hole nearer DoorSpread.TRAP to it; spread, doors 1 and 2 stand there and door
-## 0 stays. The forks of a tier take turns, the first by the run's seed; `fork/spread`
-## 0 keeps them together.
+## Rules §8б.19, a fork's doors on different walls: every room that may spread knows its side
+## places (a side wall's far half, DOOR_STEP apart, front free, nothing within DoorSpread.TRAP);
+## a tier's forks take turns by the run's seed; `fork/spread` 0 keeps them together.
 extends TestCase
 
 const SPREAD := preload("res://rooms/door_spread.gd")

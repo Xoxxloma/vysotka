@@ -1,12 +1,6 @@
-## Rules §8б.19 (task 47.4; the author: «подписи стремные… без белого шрифта», «мне
-## нравится трафарет на полу», «двери… сейчас просто чёрные дыры»):
-## - a door's sign is painted on the floor before it (DoorStencil): its way's
-##   pictogram and word, the decrees of the way beside them, a cross over a way shut
-##   for maintenance; tier 2's ways and the boss's door their own pictograms;
-## - what the way gives is its line, shown in the interface's muted ochre while the hero is at the
-##   door, hidden far off - no white sign;
-## - a room of a flat's doors has its doorways cut through its walls' look (the
-##   bodies whole): open, a door shows its way beyond, lit on its own layer alone.
+## Rules §8б.19: a door's sign painted on the floor before it (DoorStencil) with its decrees and a
+## maintenance cross; its line in the muted ochre only while the hero is at the door; a flat's
+## doorways cut through the walls' look, an open door showing its way beyond.
 extends TestCase
 
 const BEYOND := preload("res://art/door_beyond.gd")
@@ -57,7 +51,7 @@ func test_a_fork_s_sign_is_painted_on_the_floor() -> bool:
 		var icon := stencil.get_node(^"Icon") as MeshInstance3D
 		check(absf(icon.global_position.y) < 0.05, "on the floor")
 		check((icon.global_position - door.global_position).dot(door.global_basis.z) > 0.3, "before the doorway, in the room")
-		# Task 49.P4 (the author's «подсветка»): an open door's paint the interface's ochre, lit.
+		# An open door's paint is the interface's ochre, lit.
 		var paint := (icon.material_override as StandardMaterial3D).albedo_color
 		var ochre := Vector2(paint.g / paint.r, paint.b / paint.r).is_equal_approx(Vector2(Palette.UI_HEAD.g / Palette.UI_HEAD.r, Palette.UI_HEAD.b / Palette.UI_HEAD.r))
 		check(ochre and not paint.is_equal_approx(Palette.WHITE), "the interface's ochre, lit - not white")

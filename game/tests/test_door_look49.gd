@@ -1,8 +1,6 @@
-## Task 49.P4 (the author: «сейчас двери не сильно видно; предлагаю подсвечивать жёлтым или чтобы
-## значки моргали»; of two on the frames his pick «подсветка»): an open door's painted sign lit -
-## its pictogram and word in the interface's ochre (Palette.UI_HEAD) brighter, unshaded (no light
-## whitens it), never the three's gold; its doorway's edge glowing and a warm light at it. A closed
-## door (the fight) shows none; a door shut for maintenance (§8ц.7) its worn paint, unlit.
+## An open door's painted sign lit: pictogram and word in the interface's ochre (Palette.UI_HEAD),
+## unshaded, never the three's gold; its doorway's edge glows with a warm light. A closed door
+## shows none; a door shut for maintenance (§8ц.7) its worn paint, unlit.
 extends TestCase
 
 const STENCIL := preload("res://rooms/door_stencil.gd")
