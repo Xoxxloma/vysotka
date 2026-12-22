@@ -5,7 +5,6 @@ call | game/audio/hero_world_sounds.gd | 1
 call | game/autoload/settings.gd | 1
 call | game/combat/crit.gd | 2
 call | game/drum/module_db.gd | 1
-call | game/drum/psychosis_ladder.gd | 1
 call | game/pickups/find_look.gd | 2
 call | game/rooms/basement_ally.gd | 4
 call | game/rooms/resident.gd | 1
@@ -86,7 +85,7 @@ comment-history | game/run/director/doors.gd | 11
 comment-history | game/run/director/easter.gd | 4
 comment-history | game/run/director/endings.gd | 10
 comment-history | game/run/director/events.gd | 18
-comment-history | game/run/director/f1.gd | 4
+comment-history | game/run/director/f1.gd | 3
 comment-history | game/run/director/fight.gd | 11
 comment-history | game/run/director/purchases.gd | 22
 comment-history | game/run/director/rewards.gd | 17
@@ -1828,7 +1827,6 @@ gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
 has-method | game/audio/hero_world_sounds.gd | 1
-has-method | game/drum/psychosis_ladder.gd | 1
 has-method | game/pickups/find_look.gd | 2
 has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
@@ -1836,7 +1834,7 @@ has-method | game/run/decrees/capital.gd | 1
 has-method | game/run/director/bosses.gd | 2
 has-method | game/run/director/easter.gd | 4
 has-method | game/run/director/f1.gd | 1
-has-method | game/run/director/fight.gd | 4
+has-method | game/run/director/fight.gd | 3
 has-method | game/run/director/rooms.gd | 6
 has-method | game/run/director/talks.gd | 3
 has-method | game/run/run_log.gd | 8
@@ -2121,14 +2119,14 @@ private | game/run/decrees/audit.gd | 2
 private | game/run/decrees/capital.gd | 4
 private | game/run/decrees/crowding.gd | 1
 private | game/run/decrees/silence.gd | 1
-private | game/run/director/bosses.gd | 163
+private | game/run/director/bosses.gd | 21
 private | game/run/director/decrees.gd | 28
 private | game/run/director/doors.gd | 47
-private | game/run/director/easter.gd | 60
+private | game/run/director/easter.gd | 21
 private | game/run/director/endings.gd | 26
 private | game/run/director/events.gd | 157
-private | game/run/director/f1.gd | 50
-private | game/run/director/fight.gd | 41
+private | game/run/director/f1.gd | 11
+private | game/run/director/fight.gd | 4
 private | game/run/director/purchases.gd | 115
 private | game/run/director/rewards.gd | 132
 private | game/run/director/rooms.gd | 201
@@ -2357,7 +2355,7 @@ private | game/tests/test_overclock50.gd | 2
 private | game/tests/test_overlays_t2.gd | 6
 private | game/tests/test_palace_art105.gd | 2
 private | game/tests/test_palace_rooms105.gd | 6
-private | game/tests/test_passes21.gd | 4
+private | game/tests/test_passes21.gd | 1
 private | game/tests/test_pause_overlay.gd | 2
 private | game/tests/test_pause_screens47.gd | 1
 private | game/tests/test_postal_rooms77.gd | 1
