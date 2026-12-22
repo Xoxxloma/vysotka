@@ -373,3 +373,12 @@
   - Q-45 — 2c51515c: кипа кольца сдвигается по кольцу из тела Кадровика; рисунок в свободном месте прежний; `test_qa_kadr_archive111` перевёрнут на 0 и 0;
   - R-3 — e86f867d: воспроизведено на острове из трёх станков; `Hero.step_out` вызывается после перемотки; строка в design.md таблицы модулей.
 - engineering §12: потолка «8 прогонов» нет и не было в коде. Пределом остаётся память, загрузку процессора смотрит lead.
+- **Часть D (bosses, easter, f1, fight):** 0cf5aa0c … 79be7fa5. `d._` 111 → 43.
+  - Лестница психоза берёт тип комнаты из `Events.tier_room_started` — ребра вверх нет.
+  - Хвост 2.8в в easter — это «паёк со списком плакатов» — отдан группе B: один вход в `rewards`.
+- **Срез 4.4 (после A, B, C) — общее состояние:**
+  - поля, которые пишут несколько частей: `_enemy_scenes`, `_room_info`, `_roof_rows`, `_roof_wave`, `_roof_waves_due`, `_trophy_told`, `_loot_rng`, `_bonus_upgrades`;
+  - `_house` → поле `RunContext.house`;
+  - волны крыши целиком → bosses: три строки в `rooms.gd`;
+  - плюс лог, `struck`, поля захвата, `summarize_runs.py`, `TeacherTasks/MetaTrail/FightMetrics` → `Hero`;
+  - потолки `run_director.gd` (private 17/81, layer-frame 13/23) — `--lower` после всех частей.
