@@ -302,7 +302,7 @@ func test_the_cards_then_the_circle() -> bool:
 	check_eq(shown.size(), 3, "three cards")
 	for card in shown:
 		var passive := ModuleDb.is_passive(card["id"])
-		check_eq(card["kind"], CardFrame.PASSIVE if passive else CardFrame.ACTIVE, "§8б.21 `%s` framed by its kind" % card["id"])
+		check_eq(card["kind"], CardKind.PASSIVE if passive else CardKind.ACTIVE, "§8б.21 `%s` framed by its kind" % card["id"])
 		# §8яь.8: the catalog's words with the numbers of the level the card brings (a trophy none).
 		var level := int(card.get("level", 0))
 		check(ModuleDb.is_trophy(card["id"]) or level >= 1, "§8яь.8 `%s` says its level" % card["id"])

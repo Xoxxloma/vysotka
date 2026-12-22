@@ -16,11 +16,6 @@ const LAYER := 95
 const FADE_SEC := 0.25
 const DRAWN_FRAMES := 2
 const MAX_SEC := 20.0
-const BAR_SIZE := Vector2(360.0, 3.0)
-## From the bottom of the screen.
-const BAR_BOTTOM := 96.0
-const BAR_COLOR := Color(1.0, 1.0, 1.0, 0.6)
-const BAR_BACK := Color(1.0, 1.0, 1.0, 0.12)
 ## The bar's fill goes to the loads' share this fast (a share a second).
 const FILL_SPEED := 1.5
 
@@ -46,8 +41,8 @@ func _ready() -> void:
 	dark.mouse_filter = Control.MOUSE_FILTER_STOP
 	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dark)
-	bar_back = _bar_rect("BarBack", BAR_BACK)
-	bar = _bar_rect("Bar", BAR_COLOR)
+	bar_back = _bar_rect("BarBack", RoomFade.BAR_BACK)
+	bar = _bar_rect("Bar", RoomFade.BAR_COLOR)
 	visible = false
 
 
@@ -110,13 +105,13 @@ func _process(delta: float) -> void:
 
 func _place_bar() -> void:
 	var view := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1600.0, 900.0)
-	var at := Vector2((view.x - BAR_SIZE.x) * 0.5, view.y - BAR_BOTTOM)
+	var at := Vector2((view.x - RoomFade.BAR_SIZE.x) * 0.5, view.y - RoomFade.BAR_BOTTOM)
 	bar_back.position = at
-	bar_back.size = BAR_SIZE
+	bar_back.size = RoomFade.BAR_SIZE
 	bar.position = at
-	bar.size = Vector2(BAR_SIZE.x * _shown, BAR_SIZE.y)
+	bar.size = Vector2(RoomFade.BAR_SIZE.x * _shown, RoomFade.BAR_SIZE.y)
 	# Alive while it waits: the fill breathes a little.
-	bar.color.a = BAR_COLOR.a * (0.75 + 0.25 * sin(_age * 5.0))
+	bar.color.a = RoomFade.BAR_COLOR.a * (0.75 + 0.25 * sin(_age * 5.0))
 
 
 func _bar_rect(name_of: String, color: Color) -> ColorRect:

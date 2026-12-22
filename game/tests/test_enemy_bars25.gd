@@ -258,7 +258,7 @@ func test_faded_over_the_hero_s_mark() -> bool:
 	mark.name = "ChamberMark"
 	hero.add_child(mark)
 	mark.top_level = true
-	mark.global_position = Vector3(0.0, ChamberMark.HEIGHT, 0.0)
+	mark.global_position = Vector3(0.0, Drum.MARK_HEIGHT, 0.0)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -2.0))
 	var aside := _enemy(CREEP_SCENE, Vector3(6.0, 0.0, -3.0))
 	await frames(3)

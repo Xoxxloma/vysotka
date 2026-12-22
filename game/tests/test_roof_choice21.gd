@@ -40,7 +40,7 @@ func cleanup() -> void:
 	Input.action_release(&"interact")
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
-	StoryDirector.menu_scene = Boot.SCENE
+	StoryDirector.menu_scene = Scenes.MENU
 	if tree != null:
 		tree.paused = false
 	super()

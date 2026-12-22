@@ -236,7 +236,7 @@ class Answers:
 func _cards_of(count: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in count:
-		out.append({"id": StringName("card_%d" % i), "kind": CardFrame.UPGRADE, "title": "card %d" % i, "line": "line"})
+		out.append({"id": StringName("card_%d" % i), "kind": CardKind.UPGRADE, "title": "card %d" % i, "line": "line"})
 	return out
 
 

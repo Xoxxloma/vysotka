@@ -406,7 +406,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		var def := ModuleDb.get_def(id)
 		var passive := def != null and def.passive
 		var card := {
-			"id": id, "kind": CardFrame.PASSIVE if passive else CardFrame.ACTIVE,
+			"id": id, "kind": CardKind.PASSIVE if passive else CardKind.ACTIVE,
 			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
 			# Rules §8ц.8: the house's guard against this module - a grey line.
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
@@ -416,7 +416,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
 		if ModuleDb.is_trophy(id):
 			trophies = true
-			card["kind"] = CardFrame.ELITE
+			card["kind"] = CardKind.ELITE
 			card["note"] = Strings.of(TROPHY_NOTE)
 		shown.append(Styles.marked(card, _director.run if _director != null else null))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)

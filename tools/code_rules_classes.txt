@@ -54,6 +54,7 @@ CapitalPit
 CapitalRooms
 CardChoiceScreen
 CardFrame
+CardKind
 ChamberChoiceScreen
 ChamberFx
 ChamberIcon
@@ -262,6 +263,7 @@ RunState
 RunStatsView
 SaveFile
 ScaffoldLook
+Scenes
 ScreenRipple
 ScreenWord
 SeeThrough

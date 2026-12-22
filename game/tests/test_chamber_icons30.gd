@@ -180,9 +180,9 @@ func test_the_drum_wears_its_icons() -> bool:
 func test_the_augment_cards_wear_them() -> bool:
 	var cards: Array[Dictionary] = []
 	for id in ModuleDb.AUGMENT_ACTIVES:
-		cards.append({"id": id, "kind": CardFrame.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
+		cards.append({"id": id, "kind": CardKind.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	for id in ModuleDb.passive_ids():
-		cards.append({"id": id, "kind": CardFrame.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
+		cards.append({"id": id, "kind": CardKind.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
 	for start in range(0, cards.size(), 3):
@@ -193,6 +193,6 @@ func test_the_augment_cards_wear_them() -> bool:
 			var icon := screen.card_icon(index)
 			check(icon != null and icon.id == StringName(some[index]["id"]), "task 30: %s's card wears its icon" % some[index]["id"])
 			if icon != null:
-				var want := ChamberIcon.ACTIVE if some[index]["kind"] == CardFrame.ACTIVE else ChamberIcon.PASSIVE
+				var want := ChamberIcon.ACTIVE if some[index]["kind"] == CardKind.ACTIVE else ChamberIcon.PASSIVE
 				check_eq(icon.kind, want, "task 30: %s's by its type" % some[index]["id"])
 	return true

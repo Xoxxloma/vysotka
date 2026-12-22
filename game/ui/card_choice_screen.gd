@@ -186,7 +186,7 @@ func _input(event: InputEvent) -> void:
 		choose_extra()
 
 
-## Shows the cards: each {"id": StringName, "kind": CardFrame.UPGRADE / ACTIVE /
+## Shows the cards: each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE /
 ## PASSIVE / ELITE, "title": the name without quotes, "line": one line of effect,
 ## "note": a line under it (optional; an active or a passive one has its own)}.
 ## `extra_text`: the extra answer's button (X), none when empty. `can_leave`:
@@ -389,10 +389,10 @@ static func note_of(card: Dictionary) -> String:
 		return str(card["note"])
 	if card.get("teacher", false):
 		return Strings.of(NOTE_TEACHER)
-	match card.get("kind", CardFrame.UPGRADE):
-		CardFrame.ACTIVE:
+	match card.get("kind", CardKind.UPGRADE):
+		CardKind.ACTIVE:
 			return Strings.of(NOTE_ACTIVE)
-		CardFrame.PASSIVE:
+		CardKind.PASSIVE:
 			return Strings.of(NOTE_PASSIVE)
 	return ""
 
@@ -445,7 +445,7 @@ func _card(index: int, card: Dictionary) -> Button:
 ## notes) - the choice's own (`index` its key's number) or another screen's (-1:
 ## no key; task 47.2, the card a deal gave shown after it, EventChoiceScreen).
 static func card_view(card: Dictionary, index: int = -1) -> Button:
-	var kind: StringName = card.get("kind", CardFrame.UPGRADE)
+	var kind: StringName = card.get("kind", CardKind.UPGRADE)
 	var button := Button.new()
 	button.name = "Card%d" % (index + 1) if index >= 0 else "Card"
 	button.custom_minimum_size = CARD_SIZE
@@ -467,7 +467,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(holder)
 	var id := StringName(card.get("id", &""))
-	var poster := poster_of(id) if kind == CardFrame.UPGRADE else null
+	var poster := poster_of(id) if kind == CardKind.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
 	# Task 67: the level under the name (the poster's band, the frame's inside).
 	var level_info := LEVEL.info(card)
@@ -490,7 +490,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var note_text := note_of(card)
 	# The kind's colour, lit: the muted teal of a passive one is a frame's, not a text's.
 	# A teacher's perk (§8л.12): the ochre of our own.
-	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardFrame.UPGRADE else UiStyle.COLOR_TEXT_DIM
+	var note_color := CardFrame.color_of(kind).lightened(0.3) if kind != CardKind.UPGRADE else UiStyle.COLOR_TEXT_DIM
 	if card.get("teacher", false):
 		note_color = Palette.ALLY
 	elif card.get("note_overclock", false):
@@ -504,7 +504,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	if card.get("note_overclock", false):
 		_fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
 	column.add_child(note)
-	if bool(card.get("overclocked", false)) and kind == CardFrame.ACTIVE:
+	if bool(card.get("overclocked", false)) and kind == CardKind.ACTIVE:
 		_overclocked(button, column)
 	# Rules §8ц.8 (task 21): the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
@@ -602,11 +602,11 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var trophy_art := TROPHY.texture_of(id, "") if kind == CardFrame.ELITE else null
-		var name_width := NAME_WIDTH_GEAR if kind == CardFrame.ELITE and trophy_art == null else NAME_WIDTH
+		var trophy_art := TROPHY.texture_of(id, "") if kind == CardKind.ELITE else null
+		var name_width := NAME_WIDTH_GEAR if kind == CardKind.ELITE and trophy_art == null else NAME_WIDTH
 		fit_words(title, name_width)
 		title.custom_minimum_size.x = name_width
-		var augment := kind == CardFrame.ACTIVE or kind == CardFrame.PASSIVE
+		var augment := kind == CardKind.ACTIVE or kind == CardKind.PASSIVE
 		if trophy_art != null:
 			# Task 55: the trophy's icon in its gear, cold white - the one its slot
 			# of the drum will wear; its name under the gear.
@@ -618,7 +618,7 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 			var icon := ChamberIcon.new()
 			icon.name = "Icon"
 			icon.id = id
-			icon.kind = ChamberIcon.ACTIVE if kind == CardFrame.ACTIVE else ChamberIcon.PASSIVE
+			icon.kind = ChamberIcon.ACTIVE if kind == CardKind.ACTIVE else ChamberIcon.PASSIVE
 			icon.glow = 0.5
 			icon.size = Vector2.ONE * EMBLEM_SIZE * ICON_SHARE
 			icon.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - icon.size) * 0.5

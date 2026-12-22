@@ -7,8 +7,6 @@
 class_name ShotCaption
 extends Control
 
-## How long a line stays (section 10.5).
-const SHOW_SEC := 1.0
 const FONT_SIZE := 64
 ## The line is centred on this share of the height: above the hero, not on him.
 const HEIGHT_SHARE := 0.3
@@ -121,9 +119,9 @@ func _keep_off_the_boss() -> void:
 		_layout()
 
 
-## Shows `text` for `seconds` (SHOW_SEC unless told) in the colour of `kind`
+## Shows `text` for `seconds` (Events.CAPTION_SEC unless told) in the colour of `kind`
 ## (&"module", &"misfire", &"glitch", &"skip", &"info").
-func show_caption(text: String, kind: StringName, seconds: float = SHOW_SEC) -> void:
+func show_caption(text: String, kind: StringName, seconds: float = Events.CAPTION_SEC) -> void:
 	if _label == null:
 		return
 	_kind = kind

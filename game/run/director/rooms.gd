@@ -158,7 +158,7 @@ func _rest_caption(healed: float, taken: float) -> void:
 	if _armor_filled:
 		_armor_filled = false
 		var armor := Strings.of(CAPTION_ARMOR)
-		d.get_tree().create_timer(ShotCaption.SHOW_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, RunDirector.CAPTION_KIND))
+		d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, RunDirector.CAPTION_KIND))
 
 
 ## Task 62.3 (§8яц.9): the hero's armour full at a rest and on the stairs; whether it

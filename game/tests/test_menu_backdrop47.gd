@@ -37,7 +37,7 @@ func _boot() -> Boot:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
 	Settings.set_flash_seen(true)
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	return boot
 

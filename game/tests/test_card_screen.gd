@@ -45,8 +45,8 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 		check(text.contains(str(card["line"])), "its line: %s" % card["line"])
 	# Task 30, slice B: an upgrade is its poster (no frame).
 	check(screen.card_poster(0) != null and screen.card_frame(0) == null, "task 30: an upgrade's poster")
-	check_eq(screen.card_frame(1).kind, CardFrame.ACTIVE, "an active one's")
-	check_eq(screen.card_frame(2).kind, CardFrame.PASSIVE, "a passive one's")
+	check_eq(screen.card_frame(1).kind, CardKind.ACTIVE, "an active one's")
+	check_eq(screen.card_frame(2).kind, CardKind.PASSIVE, "a passive one's")
 	var notes: Array[String] = []
 	for index in 3:
 		var note := screen.card_button(index).find_child("Note", true, false) as Label
@@ -70,15 +70,15 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 ## the active teal of the hero, the passive teal muted (§8яу.1: no cursed frame;
 ## violet is the overclock's ring, §8яу.6 - test_ui_wired50).
 func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
-	check_eq(CardFrame.color_of(CardFrame.ACTIVE), Palette.HERO, "active: the hero's teal")
-	check(CardFrame.color_of(CardFrame.PASSIVE) != Palette.HERO and CardFrame.color_of(CardFrame.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
-	for kind in CardFrame.KINDS:
+	check_eq(CardFrame.color_of(CardKind.ACTIVE), Palette.HERO, "active: the hero's teal")
+	check(CardFrame.color_of(CardKind.PASSIVE) != Palette.HERO and CardFrame.color_of(CardKind.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
+	for kind in CardKind.KINDS:
 		var color := CardFrame.color_of(kind)
 		check(color != Palette.DANGER and color != Palette.ALLY and not (color.r > 0.7 and color.g < 0.4), "no red or amber: %s" % kind)
 	var frame := CardFrame.new()
 	frame.custom_minimum_size = Vector2(100.0, 100.0)
 	add_node(frame)
-	for kind in CardFrame.KINDS:
+	for kind in CardKind.KINDS:
 		frame.kind = kind
 		frame.queue_redraw()
 		await frames(1)

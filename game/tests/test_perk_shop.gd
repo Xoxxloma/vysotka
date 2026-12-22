@@ -412,11 +412,11 @@ func test_the_tasks_in_the_pause() -> bool:
 
 
 func test_a_teachers_perk_on_its_card() -> bool:
-	check_eq(CardChoiceScreen.note_of({"id": &"otlichnik", "kind": CardFrame.UPGRADE, "teacher": true}), "перк учителя", "§8л.12 its own mark")
-	check_eq(CardChoiceScreen.note_of({"id": &"karepin", "kind": CardFrame.UPGRADE}), "", "an upgrade of the shop's: none")
+	check_eq(CardChoiceScreen.note_of({"id": &"otlichnik", "kind": CardKind.UPGRADE, "teacher": true}), "перк учителя", "§8л.12 its own mark")
+	check_eq(CardChoiceScreen.note_of({"id": &"karepin", "kind": CardKind.UPGRADE}), "", "an upgrade of the shop's: none")
 	var cards := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	await frames(1)
-	cards.open("УЛУЧШЕНИЕ", [{"id": &"otlichnik", "kind": CardFrame.UPGRADE, "title": "Отличник", "line": "x", "teacher": true}] as Array[Dictionary], "Перебросить (1)")
+	cards.open("УЛУЧШЕНИЕ", [{"id": &"otlichnik", "kind": CardKind.UPGRADE, "title": "Отличник", "line": "x", "teacher": true}] as Array[Dictionary], "Перебросить (1)")
 	check(cards.get_text().contains("перк учителя") and cards.get_text().contains("Перебросить (1)"), "on the card, the reroll under it: %s" % cards.get_text())
 	cards.close()
 	return true

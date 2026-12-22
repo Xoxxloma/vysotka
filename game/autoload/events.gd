@@ -139,6 +139,8 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 ## Big text in the middle of the screen for a second: `kind` is &"module", &"misfire",
 ## &"glitch", &"skip" or &"info".
 signal caption_requested(text: String, kind: StringName)
+## How long such a line stays unless told (section 10.5): ShotCaption shows it so long, the run waits it out.
+const CAPTION_SEC := 1.0
 ## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
 signal caption_requested_for(text: String, kind: StringName, seconds: float)
 ## Rules §8ш.3 (task 47.2): a card given with no choice, shown till the player

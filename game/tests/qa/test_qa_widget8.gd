@@ -84,7 +84,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 		return true
 	# The start: the wave, five empty (§8яу.1: no seventh, cursed one).
 	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 six chambers")
-	check_eq(widget.call(&"frame_of", 0), CardFrame.ACTIVE, "§8b.20 chamber 1, the wave: the active frame")
+	check_eq(widget.call(&"frame_of", 0), CardKind.ACTIVE, "§8b.20 chamber 1, the wave: the active frame")
 	for chamber in range(1, 6):
 		check_eq(widget.call(&"frame_of", chamber), &"empty", "§8b.20 chamber %d: empty" % (chamber + 1))
 	check_eq(String(widget.call(&"chamber_text", 0)).to_lower(), ModuleDb.get_def(&"wave").title.left(3).to_lower(), "§8b.20 (fc37dc9) on the wave's chamber the first three letters of «%s»" % ModuleDb.get_def(&"wave").title)
@@ -98,7 +98,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	drum.install(1, &"kinetic")
 	drum.install(2, &"lunge")
 	await physics_frames(2)
-	check_eq(widget.call(&"frame_of", 1), CardFrame.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
+	check_eq(widget.call(&"frame_of", 1), CardKind.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
 	check_eq(String(widget.call(&"chamber_text", 1)).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
 	await _shoot()
 	check_eq(_next(widget), "дальше: осечка", "§8b.20 the passive next: «дальше: осечка»")

@@ -48,6 +48,8 @@ const YELLOW := Color(0.92, 0.86, 0.5)
 const GREEN := Color(0.5, 0.82, 0.48)
 const WHITE := Color(0.92, 0.93, 0.95)
 const GREY := Color(0.6, 0.63, 0.68)
+## Cold white of steel: an upgrade's card rim and the upgrade lying on the floor.
+const STEEL := Color(0.8, 0.85, 0.92)
 ## The support's healing: a dull green.
 const HEAL := Color(0.42, 0.66, 0.4)
 ## Our own (rules §8и.6, D-052; the art bible: warm ochre, tone 0.10-0.16): the

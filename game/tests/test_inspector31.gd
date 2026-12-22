@@ -131,7 +131,7 @@ func test_over_his_head_the_seal_and_its_ring() -> bool:
 	var ring := mark.get_node(NodePath(Inspector.Mark.RING_NAME)) as MeshInstance3D
 	check_eq(word.text, Strings.of(&"STAMP_DEFECT"), "§8ял.3 «БРАК»")
 	check(word.modulate.is_equal_approx(Palette.DANGER), "§8ял.3 red")
-	check(word.position.y >= ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT and ring.position.y >= ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT, "above the chamber's mark")
+	check(word.position.y >= Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT and ring.position.y >= Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT, "above the chamber's mark")
 	check(word.billboard == BaseMaterial3D.BILLBOARD_ENABLED and word.no_depth_test, "faces the camera, over everything")
 	var whole := _ring_vertices(ring)
 	await seconds(2.5)

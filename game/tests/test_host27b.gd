@@ -175,7 +175,7 @@ func test_a_misfire() -> bool:
 	var copy := _copy([LoopDrum.EMPTY, &"rewind"] as Array[StringName], 2.5)
 	await _until_fired(copy)
 	check(not copy.fired.is_empty() and copy.fired[0]["class"] == "misfire", "§8яе.3 an empty chamber: a misfire")
-	check_eq(copy.mark().get("color"), ChamberMark.GREY, "its icon grey, crossed: %s" % [copy.mark()])
+	check_eq(copy.mark().get("color"), Palette.GREY, "its icon grey, crossed: %s" % [copy.mark()])
 	return true
 
 

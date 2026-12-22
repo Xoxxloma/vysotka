@@ -387,7 +387,7 @@ func _leave() -> void:
 		director.call(&"quit_run")
 	_frozen_before = false
 	get_tree().paused = false
-	get_tree().change_scene_to_file(Boot.SCENE)
+	get_tree().change_scene_to_file(Scenes.MENU)
 
 
 ## The controls «Управление» shows now (the old pause's words: the lines, the

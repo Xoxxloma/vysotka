@@ -62,7 +62,7 @@ func caption_overclocked(chamber: int) -> void:
 		return
 	var def := ModuleDb.get_def(d._drum.drum.module_at(chamber))
 	var text := Strings.of(CAPTION_OVERCLOCKED) % (def.title if def != null else "")
-	d.get_tree().create_timer(ShotCaption.SHOW_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
+	d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
 
 
 ## The things of the room's choice lying there now.

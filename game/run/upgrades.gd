@@ -438,14 +438,14 @@ static func _line(id: StringName) -> String:
 ## level); one with none (a perk, a rung, a crossing) "level" -1.
 static func card(id: StringName) -> Dictionary:
 	if TeacherTasks.is_perk(id):
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "level": -1}
+		return {"id": id, "kind": CardKind.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "level": -1}
 	if not LEVELS.has_levels(id):
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id), "level": -1}
+		return {"id": id, "kind": CardKind.UPGRADE, "title": title_of(id), "line": line(id), "level": -1}
 	var held := level_of(id)
 	var shown := int(_offered[id]) if _offered.has(id) else maxi(held, 1)
 	var from := held if _offered.has(id) else shown
 	var out := {
-		"id": id, "kind": CardFrame.UPGRADE, "title": title_of(id), "line": line(id, shown),
+		"id": id, "kind": CardKind.UPGRADE, "title": title_of(id), "line": line(id, shown),
 		"level": shown, "level_from": from, "level_cap": LEVELS.cap(id), "level_top": TOP,
 	}
 	if from >= 1 and from < shown:

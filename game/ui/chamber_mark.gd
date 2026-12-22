@@ -29,11 +29,6 @@ class_name ChamberMark
 extends Node3D
 
 const NODE_NAME := "ChamberMark"
-## Over his head, clear of the enemies' bars (theirs over their heads).
-const HEIGHT := 2.55
-const FONT := 44
-const OUTLINE := 12
-const DIM := 0.35
 const BLINK_SEC := 0.3
 const NAME_SEC := 0.6
 const MISFIRE_TEXT := &"SHOT_MISFIRE_HERO"
@@ -62,7 +57,6 @@ const TEAL := Palette.HERO
 const AMBER := Palette.ORANGE
 ## Task 57: the overclock's edge in the world's static (StaticLook.picture_material).
 const STATIC := preload("res://art/static_look.gd")
-const GREY := Palette.GREY
 ## The teal family; every other active one is amber's.
 const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
 ## The letters of a chamber, as many as the widget's framed ones.
@@ -137,7 +131,7 @@ static func next_of(controller: DrumController) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
 		return {}
 	if controller.is_drawn():
-		return {"color": GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
+		return {"color": Palette.GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
 	return of_chamber(controller, controller.drum.shot_chamber())
 
 
@@ -149,10 +143,10 @@ static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
 	var icon := ChamberIcon.icon_of(kind, id)
 	if controller.is_jammed():
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": false, "jammed": true, "icon": icon, "module": id}
+		return {"color": Palette.GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": false, "jammed": true, "icon": icon, "module": id}
 	var hot := drum.is_overclocked_chamber(chamber)
 	if drum.is_passive_chamber(chamber) or empty:
-		return {"color": GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": hot, "icon": icon, "module": id}
+		return {"color": Palette.GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": hot, "icon": icon, "module": id}
 	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "overclocked": hot, "edge": hot, "icon": icon, "module": id}
 
 
@@ -197,8 +191,8 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
 	_label.pixel_size = 0.008
-	_label.font_size = FONT
-	_label.outline_size = OUTLINE
+	_label.font_size = Drum.MARK_FONT
+	_label.outline_size = Drum.MARK_OUTLINE
 	_label.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Over the icon (33.9: the roulette's «?» on its drum).
@@ -213,7 +207,7 @@ func _ready() -> void:
 	_stroke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_stroke_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_stroke_material.no_depth_test = true
-	_stroke_material.albedo_color = GREY
+	_stroke_material.albedo_color = Palette.GREY
 	_stroke.material_override = _stroke_material
 	_stroke.rotation = Vector3(0.0, 0.0, deg_to_rad(-20.0))
 	_stroke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -242,7 +236,7 @@ func _process(delta: float) -> void:
 	_fired_left = maxf(_fired_left - delta, 0.0)
 	var hero := get_parent() as Node3D
 	if hero != null:
-		global_position = hero.global_position + Vector3(0.0, HEIGHT, 0.0)
+		global_position = hero.global_position + Vector3(0.0, Drum.MARK_HEIGHT, 0.0)
 	_show()
 
 
@@ -257,12 +251,12 @@ func _show() -> void:
 	if bool(next.get("drawn", false)):
 		_show_drawn()
 		return
-	_label.font_size = FONT
+	_label.font_size = Drum.MARK_FONT
 	var bright := _controller.can_act()
 	var color: Color = next["color"]
 	if _blink_left > 0.0:
-		color = GREY
-	var alpha := 1.0 if bright and _blink_left <= 0.0 else DIM
+		color = Palette.GREY
+	var alpha := 1.0 if bright and _blink_left <= 0.0 else Drum.MARK_DIM
 	var letters := String(next["letters"])
 	# Task 30: its icon, the letters only with none.
 	var texture := ChamberIcon.texture_of(StringName(next.get("icon", &"")), true)
@@ -274,7 +268,7 @@ func _show() -> void:
 	_label.text = "" if texture != null else letters
 	_label.modulate = Color(color, alpha)
 	_stroke.visible = next["crossed"]
-	_stroke_material.albedo_color = Color(GREY, 0.9)
+	_stroke_material.albedo_color = Color(Palette.GREY, 0.9)
 	var edge := bool(next.get("edge", false))
 	_show_edge(edge, alpha)
 	shown = {"visible": true, "text": letters, "icon": StringName(next.get("icon", &"")) if texture != null else &"", "color": color, "bright": bright, "crossed": next["crossed"], "edge": edge}
@@ -294,7 +288,7 @@ func _show_edge(on: bool, alpha: float) -> void:
 ## (a refused press blinks it as any).
 func _show_drawn() -> void:
 	var texture := Decree.icon(Decree.ROULETTE)
-	var alpha := 1.0 if _blink_left <= 0.0 else DIM
+	var alpha := 1.0 if _blink_left <= 0.0 else Drum.MARK_DIM
 	_icon.texture = texture
 	_icon.visible = texture != null
 	if texture != null:

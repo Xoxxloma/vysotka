@@ -96,7 +96,7 @@ class Mark:
 	const GROUP := &"defect_marks"
 	const WORD_NAME := "Word"
 	const RING_NAME := "TimerRing"
-	## Over his head, above the chamber's mark (ChamberMark.HEIGHT 2.55, its icon).
+	## Over his head, above the chamber's mark (Drum.MARK_HEIGHT 2.55, its icon).
 	const HEIGHT := 3.5
 	const FONT := 40
 	const OUTLINE := 12

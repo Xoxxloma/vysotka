@@ -12,7 +12,6 @@
 class_name Boot
 extends Node3D
 
-const SCENE := "res://boot.tscn"
 const GAME_SCENE := "res://main.tscn"
 ## The camera of the 3D the art is the background of: how far, its field.
 const CAMERA_DISTANCE := 3.0

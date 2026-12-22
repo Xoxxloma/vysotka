@@ -36,7 +36,7 @@ static var pending_summary: Dictionary = {}
 static var slice_build: bool = OS.has_feature("slice")
 ## Where the slice's end card leads: the main menu (game-developer2's boot); "" stays
 ## (a test).
-static var menu_scene: String = Boot.SCENE
+static var menu_scene: String = Scenes.MENU
 
 var noise: DeathNoise
 var plate: SummaryPlate

@@ -107,7 +107,7 @@ func _upgrade(id: StringName, level: int, from: int = 0, cap: int = 3) -> Dictio
 
 func _augment(id: StringName, overclocked: bool) -> Dictionary:
 	var def := ModuleDb.get_def(id)
-	return {"id": id, "kind": CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE, "title": def.title,
+	return {"id": id, "kind": CardKind.PASSIVE if def.passive else CardKind.ACTIVE, "title": def.title,
 		"line": ModuleDb.augment_line(id), "overclocked": overclocked}
 
 

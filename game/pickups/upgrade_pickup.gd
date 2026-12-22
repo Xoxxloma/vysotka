@@ -20,7 +20,7 @@ const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
 ## Its parcel turning slowly (rad/s).
 const SPIN := 0.45
-const COLOR := CardFrame.STEEL
+const COLOR := Palette.STEEL
 
 var _model: Node3D
 var _title: Label3D

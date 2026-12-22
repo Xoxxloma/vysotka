@@ -104,7 +104,7 @@ func test_it_stamps_him_after_its_0_5_s_windup_over_his_head() -> bool:
 	check_eq(mark.text(), Strings.of(&"STAMP_DEFECT"), "§8яв.1 «БРАК»")
 	var word := mark.get_node_or_null(NodePath(Inspector.Mark.WORD_NAME)) as Label3D
 	check(word != null and word.text == mark.text(), "§8ял.3 «БРАК» over his head")
-	check(word != null and word.position.y > ChamberMark.HEIGHT + ChamberMark.ICON_HEIGHT, "§8ял.3 above the chamber's mark")
+	check(word != null and word.position.y > Drum.MARK_HEIGHT + ChamberMark.ICON_HEIGHT, "§8ял.3 above the chamber's mark")
 	check(not _player.is_ancestor_of(mark), "§8яв.3а beside him, not in his tree: his teal his own")
 	check_near(mark.left, 5.0, "§8яв.1 5 s", 0.1)
 	return true

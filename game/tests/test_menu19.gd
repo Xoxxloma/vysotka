@@ -340,7 +340,7 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 func test_boot_the_warning_once_then_the_menu() -> bool:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	check(boot.is_warning_shown(), "§8н.5 the first start: the warning")
 	check(not boot.menu.is_shown(), "§8н.1 the menu after it")
@@ -355,7 +355,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 	check(boot.menu.is_shown(), "back to the menu")
 	boot.queue_free()
 	await frames(1)
-	var again := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var again := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	check(not again.is_warning_shown() and again.menu.is_shown(), "§8н.5 once: the next start the menu")
 	return true
@@ -364,7 +364,7 @@ func test_boot_the_warning_once_then_the_menu() -> bool:
 func test_the_warnings_access_button_opens_that_section_then_the_menu() -> bool:
 	Boot.menu_in_headless = true
 	Boot.leaves = false
-	var boot := add_node((load(Boot.SCENE) as PackedScene).instantiate()) as Boot
+	var boot := add_node((load(Scenes.MENU) as PackedScene).instantiate()) as Boot
 	await frames(2)
 	boot.warning.open_access()
 	check(boot.settings.is_open(), "§8н.5 «Настройки → Доступность»")

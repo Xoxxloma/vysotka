@@ -336,7 +336,7 @@ func _unmask_lie() -> void:
 			if nearest == null or flat_distance(antenna.global_position, global_position) < flat_distance(nearest.global_position, global_position):
 				nearest = antenna
 	if nearest != null:
-		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, ChamberMark.HEIGHT, 0.0), Palette.GLITCH, 0.4)
+		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, Drum.MARK_HEIGHT, 0.0), Palette.GLITCH, 0.4)
 
 
 ## A white glow of its own glitch («Ярость»): a glitch's colour.
@@ -355,9 +355,9 @@ func _build_mark() -> void:
 	_mark.no_depth_test = true
 	_mark.fixed_size = false
 	_mark.pixel_size = 0.01
-	_mark.font_size = ChamberMark.FONT
-	_mark.outline_size = ChamberMark.OUTLINE
-	_mark.position = Vector3(0.0, ChamberMark.HEIGHT, 0.0)
+	_mark.font_size = Drum.MARK_FONT
+	_mark.outline_size = Drum.MARK_OUTLINE
+	_mark.position = Vector3(0.0, Drum.MARK_HEIGHT, 0.0)
 	_mark.visible = false
 	add_child(_mark)
 
@@ -372,7 +372,7 @@ func mark() -> Dictionary:
 		return {"text": CopyDrum.letters(said), "color": Palette.GLITCH}
 	var misfire: bool = said["kind"] == CopyDrum.MISFIRE
 	var text := CopyDrum.letters(said)
-	return {"text": "×" + text if misfire else text, "color": ChamberMark.GREY if misfire else Color.WHITE}
+	return {"text": "×" + text if misfire else text, "color": Palette.GREY if misfire else Color.WHITE}
 
 
 func _show_mark() -> void:
@@ -384,7 +384,7 @@ func _show_mark() -> void:
 	if shown.is_empty():
 		return
 	_mark.text = shown["text"]
-	_mark.modulate = Color(shown["color"], 1.0 if drum.is_charged() else ChamberMark.DIM + 0.3)
+	_mark.modulate = Color(shown["color"], 1.0 if drum.is_charged() else Drum.MARK_DIM + 0.3)
 
 
 func _chase(delta: float) -> void:

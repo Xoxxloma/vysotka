@@ -52,7 +52,7 @@ static func info(card: Dictionary, times: int = 0) -> Dictionary:
 ## The old card's level: its rarity + 1, or its copies (a taken one), whichever is
 ## higher; 0 for none (an augmentation, a teacher's perk, a card with no rarity).
 static func _old_level(card: Dictionary, times: int) -> int:
-	if card.get("kind", CardFrame.UPGRADE) != CardFrame.UPGRADE or card.get("teacher", false):
+	if card.get("kind", CardKind.UPGRADE) != CardKind.UPGRADE or card.get("teacher", false):
 		return 0
 	var rarity := int(card.get("rarity", -1))
 	if rarity < 0:

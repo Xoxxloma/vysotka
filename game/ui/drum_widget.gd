@@ -628,15 +628,15 @@ func is_framed() -> bool:
 	return is_instance_valid(_controller) and _controller.rewards()
 
 
-## The frame of a chamber of the rewards' drum: CardFrame.ACTIVE, PASSIVE or
+## The frame of a chamber of the rewards' drum: CardKind.ACTIVE, PASSIVE or
 ## &"empty" (a boss's trophy stands in no chamber: §8яф.2, task 55).
 func frame_of(chamber: int) -> StringName:
 	if not is_instance_valid(_controller):
 		return &"empty"
 	var drum := _controller.drum
 	if drum.is_passive_chamber(chamber):
-		return CardFrame.PASSIVE
-	return CardFrame.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
+		return CardKind.PASSIVE
+	return CardKind.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
 
 
 ## True while the drum cannot be used for lack of enemies.

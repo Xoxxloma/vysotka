@@ -30,6 +30,13 @@
 class_name Drum
 extends RefCounted
 
+## The chamber's mark over the hero (ChamberMark) and over the host's copy: its height over
+## him (clear of the enemies' bars, theirs over their heads), its font and outline, the
+## alpha of a dimmed one.
+const MARK_HEIGHT := 2.55
+const MARK_FONT := 44
+const MARK_OUTLINE := 12
+const MARK_DIM := 0.35
 const CHAMBERS := 6
 const MODULE_CHAMBERS := 6
 ## Rules §8яф.2-3 (task 55, the author: «можно сделать 4 слота под 4 улучшения в

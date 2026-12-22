@@ -220,7 +220,7 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 	await frames(1)
 	var shown: Array[Dictionary] = []
 	for id in ModuleDb.trophy_ids(&"trio"):
-		shown.append({"id": id, "kind": CardFrame.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": ""})
+		shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": ""})
 	cards.open("", shown)
 	await frames(2)
 	for index in shown.size():
@@ -234,7 +234,7 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 		check(icon != null and icon.texture == TROPHY.texture_of(shown[index]["id"], ""), "%s's card: its icon" % shown[index]["id"])
 		if icon == null:
 			continue
-		check(icon.get_parent() is CardFrame and (icon.get_parent() as CardFrame).kind == CardFrame.ELITE, "in the trophy's gear")
+		check(icon.get_parent() is CardFrame and (icon.get_parent() as CardFrame).kind == CardKind.ELITE, "in the trophy's gear")
 		check_eq(icon.modulate, ModuleDb.TROPHY_COLOR, "in the trophies' cold white")
 		var half := (icon.get_parent() as Control).size.x * 0.5
 		check((icon.size * 0.5).length() <= half * 0.7, "inside the gear's inner ring")

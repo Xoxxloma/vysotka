@@ -311,8 +311,8 @@ static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 static func _module_card(id: StringName, kind: StringName, level: int = 0) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	if def == null:
-		return {"id": id, "kind": CardFrame.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
-	var frame_kind := CardFrame.PASSIVE if def.passive else CardFrame.ACTIVE
+		return {"id": id, "kind": CardKind.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
+	var frame_kind := CardKind.PASSIVE if def.passive else CardKind.ACTIVE
 	return {"id": id, "kind": frame_kind, "title": def.title, "line": ModuleDb.augment_line(id, level)}
 
 
@@ -347,7 +347,7 @@ static func _slot_item(info: Dictionary, index: int) -> Dictionary:
 	var id := StringName(shown.get("id", &""))
 	var def := ModuleDb.get_def(id)
 	var title := RunStatsView.word_of(SLOT_TITLE_KEY)
-	var card := {"id": id, "kind": CardFrame.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
+	var card := {"id": id, "kind": CardKind.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
 	if def != null:
 		card["title"] = def.title
 		card["line"] = ModuleDb.augment_line(id)
@@ -550,7 +550,7 @@ func _show_slot(item: Dictionary) -> void:
 		box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(box)
-		var frame := _frame(CardFrame.ELITE, DETAIL_FRAME, box.custom_minimum_size, "")
+		var frame := _frame(CardKind.ELITE, DETAIL_FRAME, box.custom_minimum_size, "")
 		box.add_child(frame)
 		if art != null:
 			frame.add_child(CardChoiceScreen.trophy_icon(art, DETAIL_FRAME))

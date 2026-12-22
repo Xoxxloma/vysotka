@@ -20,6 +20,12 @@ const DRAWN_FRAMES := 2
 ## Task 27, §8: a covered start lifts after this many smooth frames in a row.
 const SETTLED_FRAMES := 3
 const SETTLED_SEC := 0.034
+## The loads' bar at the bottom (LoadingScreen's and this dark's): its size, how far from the
+## bottom of the screen, its colour and its back.
+const BAR_SIZE := Vector2(360.0, 3.0)
+const BAR_BOTTOM := 96.0
+const BAR_COLOR := Color(1.0, 1.0, 1.0, 0.6)
+const BAR_BACK := Color(1.0, 1.0, 1.0, 0.12)
 
 ## The dark: black (no signal colour), over the whole screen, never a click.
 var dark: ColorRect
@@ -52,7 +58,7 @@ func _ready() -> void:
 	add_child(dark)
 	bar = ColorRect.new()
 	bar.name = "Bar"
-	bar.color = LoadingScreen.BAR_COLOR
+	bar.color = BAR_COLOR
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.visible = false
 	add_child(bar)
@@ -156,6 +162,6 @@ func _clear() -> void:
 ## The covered start's bar where the loading screen had it, breathing.
 func _place_bar() -> void:
 	var view := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1600.0, 900.0)
-	bar.position = Vector2((view.x - LoadingScreen.BAR_SIZE.x) * 0.5, view.y - LoadingScreen.BAR_BOTTOM)
-	bar.size = LoadingScreen.BAR_SIZE
-	bar.color.a = LoadingScreen.BAR_COLOR.a * (0.75 + 0.25 * sin(_age * 5.0))
+	bar.position = Vector2((view.x - BAR_SIZE.x) * 0.5, view.y - BAR_BOTTOM)
+	bar.size = BAR_SIZE
+	bar.color.a = BAR_COLOR.a * (0.75 + 0.25 * sin(_age * 5.0))

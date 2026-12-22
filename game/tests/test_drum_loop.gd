@@ -342,11 +342,11 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	await physics_frames(2)
 	var caption := HeroCaption.of(_player)
 	check(caption != null and caption.said.has("Импульс"), "§8яд its name beside him as it fires: %s" % [caption.said if caption != null else []])
-	check(mark.shown.get("crossed", false) and mark.shown.get("color", Color.WHITE) == ChamberMark.GREY, "§8яд a passive next: grey, crossed")
+	check(mark.shown.get("crossed", false) and mark.shown.get("color", Color.WHITE) == Palette.GREY, "§8яд a passive next: grey, crossed")
 	check(not mark.shown.get("bright", true), "recharging: dim")
 	Events.strike_refused.emit(&"pause")
 	await physics_frames(2)
-	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.GREY, "§8яд a refused press: the mark blinks grey")
+	check_eq(mark.shown.get("color", Color.WHITE), Palette.GREY, "§8яд a refused press: the mark blinks grey")
 	_charge()
 	var arm := _player.find_child("DrumArm", true, false) as DrumArm
 	var jerks := arm.jerks if arm != null else 0

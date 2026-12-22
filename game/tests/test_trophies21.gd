@@ -100,7 +100,7 @@ func test_the_twelve_by_the_catalog() -> bool:
 		for id in Augments.draw_offer(_controller.drum, rng):
 			check(not ModuleDb.is_trophy(id), "§8щ.1 an elite's offer has no trophy: %s" % id)
 	# A gear in cold white: no signal's colour.
-	var white := CardFrame.color_of(CardFrame.ELITE)
+	var white := CardFrame.color_of(CardKind.ELITE)
 	check(white == ModuleDb.TROPHY_COLOR, "§8щ.4 the trophy's frame cold white")
 	var teal := white.h >= KEEP_OUT_TEAL.x and white.h <= KEEP_OUT_TEAL.y and white.s >= 0.35
 	var violet := white.h >= KEEP_OUT_VIOLET.x and white.h <= KEEP_OUT_VIOLET.y and white.s >= 0.3

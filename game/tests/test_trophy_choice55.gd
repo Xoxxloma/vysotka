@@ -87,7 +87,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	check_eq(shown.size(), 4, "§8яф.19 (the author: «все четыре») her four, all on the screen")
 	for index in shown.size():
 		var id: StringName = shown[index]["id"]
-		check(ModuleDb.is_trophy(id) and shown[index]["kind"] == CardFrame.ELITE, "card %d a trophy's, its gear" % (index + 1))
+		check(ModuleDb.is_trophy(id) and shown[index]["kind"] == CardKind.ELITE, "card %d a trophy's, its gear" % (index + 1))
 		var icon := cards.card_button(index).find_child("TrophyIcon", true, false) as TextureRect
 		if TROPHY.has_icon(id):
 			check(icon != null and icon.texture == TROPHY.texture_of(id, ""), "%s's card wears the icon its slot will" % id)
@@ -129,7 +129,7 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 		await frames(1)
 		var shown: Array[Dictionary] = []
 		for id in ids:
-			shown.append({"id": id, "kind": CardFrame.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": Strings.of(RunOverlay.TROPHY_NOTE)})
+			shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": Strings.of(RunOverlay.TROPHY_NOTE)})
 		# As the overlay opens them (RunOverlay: the title, the note, «В ЛОМ» under the cards).
 		cards.open(Strings.of(RunOverlay.TROPHY_TITLE), shown, Strings.of(RunOverlay.AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 		await frames(3)

@@ -18,7 +18,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	StoryDirector.pending_summary = {}
 	StoryDirector.slice_build = OS.has_feature("slice")
-	StoryDirector.menu_scene = Boot.SCENE
+	StoryDirector.menu_scene = Scenes.MENU
 	Input.action_release(&"interact")
 	if tree != null:
 		tree.paused = false
@@ -307,7 +307,7 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	check_eq(MetaStore.breakthroughs(), 1, "breakthrough 1")
 	check_eq(_restarts.size(), 0, "no shelter after it: the menu")
 	StoryDirector.slice_build = OS.has_feature("slice")
-	StoryDirector.menu_scene = Boot.SCENE
+	StoryDirector.menu_scene = Scenes.MENU
 	return true
 
 

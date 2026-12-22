@@ -228,7 +228,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		var title := String(card.get("title", ""))
 		check(text.contains("«%s»" % title), "§8b.21 the card of %s: its name in «»" % id)
 		var is_passive := PASSIVES.has(id)
-		check_eq(card.get("kind"), CardFrame.PASSIVE if is_passive else CardFrame.ACTIVE, "§8b.21 the card of %s: the frame of its kind" % id)
+		check_eq(card.get("kind"), CardKind.PASSIVE if is_passive else CardKind.ACTIVE, "§8b.21 the card of %s: the frame of its kind" % id)
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
