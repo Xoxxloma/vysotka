@@ -1,14 +1,7 @@
-## An elite's shield in front (rules §8в.14, task 10; only in the drum's loop,
-## Guards; `elite/shield_share` of the elites, WaveDirector draws them): the arc
-## `elite/shield_arc_deg` in front of its facing. A blow of the fists (the
-## punches and the strong strike) from within the arc deals no damage and no
-## push. It breaks, never to come back:
-## - by a shot of the drum that touched the elite (CAUSE_SHOT);
-## - by a blow of the fists from outside the arc (CAUSE_BEHIND; that blow lands);
-## - by an enemy knocked into the elite faster than `elite/shield_break_speed`
-##   (CAUSE_KNOCKED), as the concierge's (§7а.4).
-## §8яц.3 (task 59, the foreman's «Норма»): with `regrow_sec` set it stands again
-## that long after it broke, as it first stood.
+## An elite's front shield (§8в.14): an arc `elite/shield_arc_deg` in front; fists from within it do nothing.
+## Breaks for good by a drum shot (CAUSE_SHOT), a fist from outside the arc (CAUSE_BEHIND, that blow lands) or an
+## enemy knocked into it faster than `elite/shield_break_speed` (CAUSE_KNOCKED, as the concierge's, §7а.4).
+## §8яц.3 (the foreman's «Норма»): with `regrow_sec` set it stands again that long after it broke.
 ##
 ## Seen as the concierge's shield (amber, see-through), but a band in front only.
 class_name EliteShield
@@ -38,9 +31,8 @@ var regrow_sec: float = -1.0
 var _regrow_left: float = -1.0
 
 
-## Rules §8в.14: the spawner's draw - a shield in front of `enemy`, given before add_child (asked
-## before its own guards, as an elite's always was) or after; none on one that takes none
-## (Enemy.takes_shield: the piano). The shield, null then.
+## §8в.14: the spawner's draw - a shield in front of `enemy`, given before or after add_child; none on one that
+## takes none (Enemy.takes_shield: the piano). The shield, null then.
 static func give(enemy: Enemy) -> EliteShield:
 	if enemy == null or not enemy.takes_shield():
 		return null
@@ -107,9 +99,9 @@ func guard_hit(hit: HitInfo) -> bool:
 	return true
 
 
-## A blow of the fists taken: the band flashes, «ЩИТ» over it (the eye pass of task 10).
+## A blow of the fists taken: the band flashes, «ЩИТ» over it.
 func _clank() -> void:
-	Events.sfx.emit(&"shield_block", global_position)  # Task 47.7, No. 81.
+	Events.sfx.emit(&"shield_block", global_position)
 	_clank_left = Guards.FLASH_SEC
 	_material.albedo_color.a = CLANK_ALPHA
 	if not is_instance_valid(_word) and is_instance_valid(_enemy):

@@ -1,26 +1,13 @@
-## The healer (rules §8як.18, the author 7 December: an aura instead of the beam
-## of section 7 and D-039): never attacks; an aura of `support/aura_radius` 5 m
-## round it - every other enemy in it (Enemy.touch_aura, a time: two auras as
-## one) heals `support/aura_heal` 4 % of its most a second (never the brute's
-## armour) and rages: ×(1 + `support/aura_rage`) its walk and its attacks' pace
-## (the pauses between them; a windup as ever, the telegraphs read).
-## Fragile (`support/hp` 35 - the lead: one series of fists, as a creep's), no
-## attack; it keeps to the middle of the crowd (the mean of the room's living
-## enemies but the supports) and never runs from the hero. A hit does not stop the
-## aura (the lead: the answer is to kill it). Its death pops the aura: the rage off
-## those in it at once, they freeze `support/death_stun` 0.5 s (Enemy.freeze: their
-## pose held, a flinch from it - never knocked down) - the window.
-## Enraged by a glitch, it walks at the target and stops CLOSE_UP off him. §8яз
-## (task 42, the author's run 253900, room 9: «враги столкнулись в левом верхнем
-## углу и не бегут на меня» - the wave's four healers, the last of it, stood by
-## their far way in, the wave unending till he walked there): when nobody but
-## supports is left alive in the room (Enemy.is_last_in_room) it does the same -
-## the hero ends the room without a search.
-## The inspector of tier 2 (Inspector) extends it with its own mechanic (the
-## stamp, §8яв.1): no aura (has_aura false), the healer's old keeping behind its
-## shield (cover_point) and its hit's stun (`support/interrupt_stun`).
+## The healer (§8як.18): never attacks, keeps to the crowd's middle; its aura (`support/aura_radius`) heals the
+## others and rages them, a hit does not stop it, its death pops it - the rage off, they freeze `support/death_stun`.
+## Alone with supports (§8яз) it walks at the hero. The inspector (§8яв.1) extends it: no aura, keeps behind a shield.
 class_name Support
 extends Enemy
+# Aura: every other enemy in it (Enemy.touch_aura; two auras as one) heals `support/aura_heal` of its most a second
+# (never the brute's armour) and walks and attacks ×(1 + `support/aura_rage`) faster, windups as ever.
+# Fragile (`support/hp`: one series of fists); never runs from the hero. Enraged by a glitch, it walks at the
+# target and stops CLOSE_UP off him. The inspector keeps behind its shield (cover_point) and is stunned by a hit
+# (`support/interrupt_stun`).
 
 ## Its aura popped (its death): where, who were in it (the look's burst, §8як.18).
 signal aura_popped(at: Vector3, members: Array[Enemy])
@@ -63,7 +50,7 @@ func _init() -> void:
 	role = &"support"
 
 
-## Task 47.7: its aura's loop started.
+## Its aura's loop started.
 var _aura_heard: bool = false
 
 
@@ -118,16 +105,14 @@ func aura_count() -> int:
 
 ## True while an enemy that is not a support is alive in the room (one under its
 ## spawn mark too): supports left to themselves do not run from the player.
-## §8яз: no support is company, the healer's nor the inspector's (was: its own role).
+## §8яз: no support is company, the healer's nor the inspector's.
 func has_company() -> bool:
 	return not is_last_in_room()
 
 
-## The middle of the crowd (§8як.18): the mean of the room's living enemies on their
-## feet but the supports, on the floor, inside the room; its own place when none.
-## Its own share of it (the critic, the lead): with another healer alive, those
-## nearer to it than to every other - two healers, two rings, two marks; the whole
-## crowd when none is nearer to it (it comes closer, and the crowd splits).
+## The middle of the crowd (§8як.18): the mean of the room's living enemies on their feet but the supports, on
+## the floor, inside the room; its own place when none. With another healer alive, only those nearer to it than
+## to every other - two healers, two rings; the whole crowd when none is nearer to it.
 func crowd_middle() -> Vector3:
 	var healers: Array[Vector3] = []
 	var crowd: Array[Vector3] = []
@@ -155,10 +140,8 @@ func crowd_middle() -> Vector3:
 	return spot
 
 
-## Task 48.3 (the author's run 548821, room 9 - task 42's corner again): the room
-## round `spot` when one of its crowd stands on it - their two bodies and a gap; 0
-## when none does. It stops at that one's edge: two healers walked into the wave's
-## last shooter, the middle of their crowd, and held it in a corner for good.
+## The room round `spot` when one of its crowd stands on it - their two bodies and a gap; 0 when none does. It
+## stops at that one's edge: healers walking into their crowd's middle held that enemy in a corner for good.
 func _body_round(spot: Vector3) -> float:
 	var most := 0.0
 	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
@@ -248,7 +231,7 @@ func _tick(delta: float) -> void:
 		stop()
 		return
 	var speed := tune(&"support/speed") * pace()
-	# §8яз (task 42): left alone - up to the hero.
+	# §8яз: left alone - up to the hero.
 	if not has_company():
 		if distance_to_target() > CLOSE_UP:
 			walk_to(target.global_position, speed, delta)
@@ -272,7 +255,7 @@ func _aura_tick(delta: float) -> void:
 	aura_members.clear()
 	if health == null or health.is_dead() or not _can_act():
 		return
-	# Task 47.7 (No. 64): its aura's hum, from its first tick till it dies.
+	# Its aura's hum, from its first tick till it dies.
 	if not _aura_heard:
 		_aura_heard = true
 		Events.sfx_loop.emit(&"support_aura_loop", self, true)
@@ -318,12 +301,12 @@ static func pop_aura(owner: Enemy, members: Array[Enemy], reach: float) -> Array
 			popped.append(other)
 	members.clear()
 	if owner.get_parent() != null:
-		# Task 48.9: its pluses blown out with the torn ring.
+		# Its pluses blown out with the torn ring.
 		AuraLook.burst(owner.get_parent(), owner.global_position, reach, AuraLook.pluses_of(owner))
 	return popped
 
 
-## A hit: the aura goes on (the lead: kill it); the inspector (no aura) is stunned.
+## A hit: the aura goes on (the answer is to kill it); the inspector (no aura) is stunned.
 func _on_hit(_hit: HitInfo) -> void:
 	if health.is_dead() or has_aura():
 		return
@@ -334,8 +317,7 @@ func _on_hit(_hit: HitInfo) -> void:
 ## stand `support/death_stun`.
 func _on_died(hit: HitInfo) -> void:
 	if has_aura():
-		# The critic, the lead: they freeze where they are; the ring torn - a red
-		# ring flung out, a flash (AuraLook.BURST_NAME).
+		# They freeze where they are; the ring torn - a red ring flung out, a flash (AuraLook.BURST_NAME).
 		var at := global_position
 		var popped := pop_aura(self, aura_members, aura_radius())
 		aura_popped.emit(at, popped)

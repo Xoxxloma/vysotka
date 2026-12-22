@@ -1,17 +1,6 @@
-## A phantom of psychosis (rules §8в.12): a real enemy - it strikes, takes
-## damage, dies and counts in its wave - whose body runs with psychosis' static
-## (task 57, the author's variant D; was a violet glow) round its red spot, eyes
-## and outline, which stay an enemy's: the red outline tells it from the hero's
-## grey «Манекен». Through a breakdown (PsychosisLive.breaking) it does not glow:
-## as the real ones.
-##
-## The glow is a shell over the model itself: each of its meshes drawn once more,
-## skinned to the same skeleton, in the static's phantom material
-## (StaticLook.phantom_material: the white grains over its own dark body, its
-## silhouette a steady white line); a pale light on the floor round it. A creep
-## with no model (no art) wears a shell over its capsule instead. It rides under the enemy of phantom_creep.tscn and
-## phantom_shooter.tscn (the creep's and the shooter's scenes, this node more),
-## so the waves and the boss's whistle bring it as a scene of theirs.
+## A phantom of psychosis (§8в.12): a real enemy whose body runs with static (a shell of its meshes in
+## StaticLook.phantom_material) round its red spot, eyes and outline; no glow through a breakdown. Rides under
+## phantom_creep.tscn and phantom_shooter.tscn, so the waves and the boss's whistle bring it as their scene.
 class_name Phantom
 extends Node3D
 
@@ -57,7 +46,7 @@ func _enter_tree() -> void:
 		if enemy is Enemy:
 			(enemy as Enemy).keeps_company = false
 		if enemy is Node3D:
-			Events.sfx.emit(&"phantom_appear", (enemy as Node3D).global_position)  # Task 47.7, No. 83.
+			Events.sfx.emit(&"phantom_appear", (enemy as Node3D).global_position)
 	add_to_group(GROUP)
 
 

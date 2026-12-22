@@ -1,41 +1,18 @@
-## The creep: runs at the target, winds up in place (the zone is drawn on the
-## floor), lunges along the direction fixed at the start of the windup and
-## damages what its arc sweeps over. A punch of the player during the windup or
-## the lunge cancels the attack and stuns it for `creep/stagger`.
-##
-## Attack tokens (rules 7.3, task 2 step 4): it attacks only with a melee token
-## (AttackTokens, `ai/melee_tokens` at once) and gives it back as its attack is
-## over or cut. Without one it circles the hero `ai/circle_min`-`ai/circle_max`
-## away, working round to his back, and now and then feints: a hop at him and
-## back, no zone on the floor, no damage. It circles only over the walkable
-## floor and where the camera sees it: "his back" by a wall was a spot behind
-## the near wall, and the creep stood there hidden (the author's demo, 30 Nov).
-##
-## Poise (rules 2.4, task 2, A3): a creep whose attack was cut
-## `creep/poise_staggers` times within `creep/poise_window` seconds turns hard
-## for `creep/poise_sec`: a punch (the strike out of a dash too) no longer cuts
-## its attack, the damage goes through. It shakes all that time and flashes the
-## red of danger as it turns.
-##
-## The windup starts from `creep/attack_range` (2 m, D-038: the lunge from 3.5 m
-## of D-036 was rolled back by the author, the creep is faster and attacks more
-## often instead).
-##
-## Task 78.1 (the critic's 78: 2-3 % of the lunges hit, any punch cut them; the
-## author: «можно попробовать»): a plain punch cuts only the first
-## `creep/cut_share` of the windup; after it, and in the lunge, only a heavy blow
-## does - the third of a series, the strike out of a dash, the strong strike
-## (HEAVY_TAGS); a throw and the modules by their own stun and knockdown, as ever.
-## As the windup can no longer be cut its zone on the floor lights up
-## (`creep/lit_fill`, its outline the same red): dash out or finish it with a heavy
-## one. 1: any punch in the windup and the lunge cuts, nothing lights - as before.
-## The shock-worker and «Отдел» share it (their windups are the creep's).
+## The creep: runs at the target, winds up in place from `creep/attack_range` (its zone drawn on the floor),
+## lunges along the direction fixed at the windup's start and damages what its arc sweeps. A punch in the windup
+## or lunge cancels the attack and stuns it for `creep/stagger`.
 class_name Creep
 extends Enemy
+# Attack tokens (rules 7.3): it attacks only with a melee token and gives it back as the attack ends or is cut.
+# Without one it circles the hero `ai/circle_min`-`ai/circle_max` away towards his back - only over walkable
+# floor the camera sees, so it never hides behind the near wall - and now and then feints (no zone, no damage).
+# Poise (rules 2.4): cut `creep/poise_staggers` times within `creep/poise_window` s, it turns hard for
+# `creep/poise_sec` - punches no longer cut it; it shakes and flashes red as it turns.
+# A plain punch cuts only the first `creep/cut_share` of the windup; after it, and in the lunge, only a heavy
+# blow does (HEAVY_TAGS), and the zone lights up (`creep/lit_fill`). The shock worker and «Отдел» share this.
 
 enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, CIRCLE, FEINT }
-## Task 47.7 (QA's list Nos. 11, 12, 14; the shock worker's the same): the sounds of
-## its states as it enters them.
+## The sounds of its states as it enters them (the shock worker's the same).
 const STATE_SOUNDS: Dictionary[State, StringName] = {State.WINDUP: &"creep_windup", State.LUNGE: &"creep_lunge", State.FEINT: &"creep_feint"}
 
 const TUNING: Dictionary[StringName, float] = {
@@ -59,7 +36,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"creep/damage"]
-## Task 78.1: the blows that cut the attack whatever the share (a «Наскок»'s strike_push too).
+## The blows that cut the attack whatever the share (a «Наскок»'s strike_push too).
 const HEAVY_TAGS: Array[StringName] = [Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]
 const TIMER_EPSILON := 0.00001
 ## Circling without a token: how much of its speed, how far round it steps at a
@@ -104,12 +81,12 @@ var _feint_in: float = 0.0
 var _back_slot: float = 0.0
 var _ring_share: float = 0.5
 var _danger_material: StandardMaterial3D
-## Task 78.1: the windup's length as it began, whether it can no longer be cut
-## (its zone lit), the zone's outline (drawn again lit).
+## The windup's length as it began, whether it can no longer be cut (its zone lit), the zone's outline (drawn
+## again lit).
 var _windup_total: float = 0.0
 var _locked: bool = false
 var _outline: PackedVector3Array = PackedVector3Array()
-## The polish tail (engineering §7): one red for every creep, kept for the game.
+## One red for every creep, kept for the game (engineering §11.1).
 static var _danger_shared: StandardMaterial3D
 
 
@@ -174,8 +151,8 @@ func is_waiting_for_token() -> bool:
 	return state == State.CIRCLE or state == State.FEINT
 
 
-## Task 78.1: true while a plain punch still cuts the attack - the first
-## `creep/cut_share` of the windup (1 and more: the whole windup and the lunge).
+## True while a plain punch still cuts the attack - the first `creep/cut_share` of the windup (1 and more: the
+## whole windup and the lunge).
 func plain_punch_cuts() -> bool:
 	var share := tune(&"creep/cut_share")
 	if share >= 1.0:
@@ -183,7 +160,7 @@ func plain_punch_cuts() -> bool:
 	return state == State.WINDUP and _windup_total - _state_left < share * _windup_total - TIMER_EPSILON
 
 
-## Task 78.1: true once the attack under way can no longer be cut by a plain punch (its zone lit).
+## True once the attack under way can no longer be cut by a plain punch (its zone lit).
 func is_locked() -> bool:
 	return _locked
 
@@ -235,14 +212,14 @@ func _on_hit_taken(hit: HitInfo) -> void:
 		if is_poised():
 			# Hard: the damage goes through, the attack goes on.
 			return
-		# Task 78.1: a plain punch late in the windup or in the lunge - the attack goes on.
+		# A plain punch late in the windup or in the lunge - the attack goes on.
 		if not (HEAVY_TAGS.has(hit.tag) or hit.strike_push or plain_punch_cuts()):
 			return
 		stun(tune(&"creep/stagger"))
 		_note_cut()
 
 
-## Task 78.1: the windup can no longer be cut by a plain punch - its zone lit.
+## The windup can no longer be cut by a plain punch - its zone lit.
 func _lock() -> void:
 	_locked = true
 	if not _outline.is_empty():
@@ -271,7 +248,7 @@ func _note_cut() -> void:
 
 ## Stunned, grabbed or thrown: whatever it was doing is dropped.
 func _interrupt() -> void:
-	# Task 47.7 (No. 15): a windup or a lunge broken off.
+	# A windup or a lunge broken off.
 	if state == State.WINDUP or state == State.LUNGE:
 		Events.sfx.emit(&"creep_broken", global_position)
 	_enter(State.IDLE)
@@ -420,12 +397,12 @@ func _strike() -> void:
 		# A target in its i-frames may still be caught later in the lunge; anything
 		# else (a hit, or one absorbed by the target) is this attack's one strike.
 		if found.health != null and found.health.invulnerable:
-			# Task 8 (§8б.11, «Встречный»): the blow went through the hero's i-frames.
+			# §8б.11 («Встречный»): the blow went through the hero's i-frames.
 			found.health.note_dodged(hit)
 			continue
 		_struck.append(found)
 		found.take_hit(hit)
-		# Task 47.7 (Nos. 13, 18): its blow on the hero - the shock worker's heavier.
+		# Its blow on the hero - the shock worker's heavier.
 		Events.sfx.emit(&"shock_hit" if role == Roles.SHOCK else &"creep_hit", global_position)
 
 
@@ -450,7 +427,7 @@ func _aim_lunge() -> void:
 		telegraph.show_polygon(outline)
 
 
-## Where a windup aims its lunge (the hero now; «Отдел» leads him, task 75.2).
+## Where a windup aims its lunge (the hero now; «Отдел» leads him).
 func _windup_direction() -> Vector3:
 	return direction_to_target()
 

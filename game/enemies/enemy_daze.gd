@@ -1,16 +1,5 @@
-## Task 81.3 (design «Общие механики: отброс, оглушение, замедление»; the critic's
-## .logs/critic/t81/mechanics.md, the author's «окей» 19 Dec): an enemy's slow and its
-## count of dazes - out of enemy.gd (Enemy holds it, `daze`).
-## - The slow («Конспект», «Хронослед», «Шлейф», «Неваляшка», «Дальнобой»): for its
-##   seconds - the hero's time - the enemy runs at its share of its speed, its walk,
-##   its windup and its blow alike (WorldTime.set_own: its step and its speed). A
-##   second slow keeps the longer time and the slower share; never under SLOW_LEAST.
-##   The stun and the freeze laid on it are never stretched by it (own()).
-## - No slow on a boss, the mini-boss or an elite (resists()): their timers are
-##   their fight, as «Шлейф» never took them.
-## - count: the times it has come to be stunned or slowed from neither - one such
-##   stretch, one count («Уклон»'s sure blows are a stretch's, Crit).
-## No class_name: preload("res://enemies/enemy_daze.gd").
+## An enemy's slow (in the hero's time, scaling walk, windup and blow; WorldTime.set_own) and its count of
+## dazes; bosses, the mini-boss and elites resist the slow. No class_name: preload("res://enemies/enemy_daze.gd").
 extends RefCounted
 
 ## The roles no slow takes, besides the bosses' bodies (Enemy.is_boss_body; by role here too:

@@ -1,12 +1,6 @@
-## The jumper (rules §7, D-035; task 10, a grey capsule till its model): hops
-## about `jumper/keep_min`-`jumper/keep_max` from the hero; every
-## `jumper/leap_cooldown`, with a leap token (AttackTokens.LEAP, `ai/leap_tokens`
-## at once), it leaps at him. Its aim - a red circle of `jumper/aim_radius` on
-## the floor - follows him `jumper/aim_follow` and freezes `jumper/aim_lock`
-## before the landing (§7.2: 0.8 s); landing, it deals `jumper/damage` to the
-## hero in the circle. Then it is stuck `jumper/stuck`: the window - a series of
-## the fists (35) kills it. In the flight nothing breaks the leap off (no stun, no
-## push); it is grabbed only in the window.
+## The jumper (§7): hops `jumper/keep_min`-`jumper/keep_max` from the hero and, with a leap token, leaps at him;
+## its red aim circle follows him, then freezes `jumper/aim_lock` before landing (§7.2). Landed, it is stuck
+## `jumper/stuck`, the window to kill or grab it; nothing breaks the flight off.
 class_name Jumper
 extends Enemy
 
@@ -169,7 +163,7 @@ func _enter(next: State) -> void:
 		State.LEAP:
 			stop()
 			separation_enabled = false
-			# Task 47.7 (Nos. 44-45): the spring's launch and the whistle down from above.
+			# The spring's launch and the whistle down from above.
 			Events.sfx.emit(&"jumper_leap", global_position)
 			Events.sfx.emit(&"jumper_fall", global_position)
 			_leap_from = Flat.of(global_position)
@@ -247,7 +241,7 @@ func _draw_aim() -> void:
 ## The landing: the hero in the circle takes its blow; then the window. Its
 ## target gone mid-flight - it lands on no one.
 func _land() -> void:
-	Events.sfx.emit(&"jumper_land", global_position)  # Task 47.7, No. 46.
+	Events.sfx.emit(&"jumper_land", global_position)
 	velocity = Vector3.ZERO
 	_restore_body()
 	var at := Flat.of(global_position)

@@ -1,43 +1,20 @@
-## The shooter (rules §7, D-039, instead of the thrower of D-038): a wild one of
-## the Bottom with a home-made rivet gun. It keeps `shooter/keep_min`–
-## `shooter/keep_max` from the target: nearer than `shooter/flee_range`, it backs
-## away to keep_min (slower than the player: it can be caught); farther than
-## keep_max, it comes back to the middle of the band.
-##
-## To aim it needs a clear line to the target: no wall in the way (its rivets
-## fly through bodies, after the author's demo). With none it goes round the
-## target, within its band, to the nearest spot it sees it from. Its attack: a red aim line for
-## `shooter/aim`, then a flash at the muzzle and a burst of `shooter/burst`
-## rivets (Rivet) `shooter/burst_gap` apart. The line follows the target
-## through the aim and the burst, turning no faster than `shooter/turn_deg` a
-## second: running across it the player gets away, standing he is hit unless
-## he holds a shield. Then it reloads `shooter/reload` and hides meanwhile: it
-## heads for the spot HIDE_BEHIND past the nearest creep on the line from the
-## target, within its band. The first burst comes `shooter/first_shot` after
-## its spawn mark at the earliest. Stunned, grabbed or thrown, the attack is
-## dropped. It can be grabbed.
-##
-## Attack tokens (rules 7.3, task 2 step 4): it aims only with a shot token
-## (AttackTokens, `ai/shot_tokens` at once: one burst at a time) and gives it
-## back as its burst is over or dropped; without one it keeps moving.
-##
-## D-040 (task 3): two attacks, `shooter/attack_mode` 1 takes turns (rivets
-## first), 0 rivets only, 2 the bottle only. The fire bottle: a windup of
-## `shooter/bottle_windup` with a short aim line from the hand, then a throw
-## along an arc (FireBottle) at where the target stands or will be in
-## `shooter/bottle_lead`; it needs no clear line, it flies over the covers.
-## The shooter keeps behind the covers of the room (the obstacles): it goes to
-## the spot behind the nearest one from the target, within its band, and when
-## the target comes nearer than `shooter/flee_range` it falls back to another
-## one farther from it (straight back when there is none). For the rivets it
-## waits there till it may shoot (ready, a shot token free), then steps out onto
-## the target's line to aim; the reload takes it back behind the cover: the
-## hero sees it peek out and hide (rules §7, the lead after the run 1).
+## The shooter (§7): a wild one of the Bottom with a home-made rivet gun. Keeps `shooter/keep_min`-`keep_max`
+## from the target, behind the room's covers, stepping out onto a clear line to fire an aimed burst of rivets;
+## takes turns with a fire bottle thrown over the covers (`shooter/attack_mode`). It can be grabbed.
 class_name Shooter
 extends Enemy
+# Nearer than `shooter/flee_range` it backs off (slower than the player) to another cover farther away, straight
+# back when there is none; farther than keep_max it comes back to the band's middle.
+# Rivets: a red aim line for `shooter/aim`, then a muzzle flash and `shooter/burst` rivets `shooter/burst_gap`
+# apart; the line follows the target no faster than `shooter/turn_deg` a second (run across it to get away).
+# They need a line with no wall (they fly through bodies); then it reloads `shooter/reload`, back behind cover or
+# HIDE_BEHIND past the nearest creep. The first burst no sooner than `shooter/first_shot` after its spawn mark.
+# Bottle: a windup `shooter/bottle_windup` with a short aim line from the hand, then an arc (FireBottle) at where
+# the target will be in `shooter/bottle_lead`. Attacks need a shot token (rules 7.3); a stun, grab or throw
+# drops the attack.
 
 enum State { MOVE, AIM, BURST, WINDUP, RELOAD }
-## Task 47.7 (QA's list Nos. 50, 53, 54): the sounds of its states as it enters them.
+## The sounds of its states as it enters them.
 const STATE_SOUNDS: Dictionary[State, StringName] = {State.AIM: &"shooter_aim", State.RELOAD: &"shooter_reload", State.WINDUP: &"bottle_wick"}
 
 const TUNING: Dictionary[StringName, float] = {
@@ -96,7 +73,7 @@ const SETTLE := 0.4
 ## A spot to step out to is kept this long at most (the target moves).
 const STEP_OUT_KEEP := 2.0
 const RETREAT_STEP := 3.0
-## Task 48.3: its way back reaches no farther than this off it - cornered, it fights.
+## Its way back reaches no farther than this off it - cornered, it fights.
 const CORNERED := 1.0
 const MUZZLE_FLASH_SEC := 0.07
 const COLOR_MUZZLE := Color(1.0, 0.3, 0.18)
@@ -118,9 +95,8 @@ var _bottle_at: Vector3 = Vector3.ZERO
 ## The cover it keeps behind (INF: none) and when it looks again.
 var _cover: Vector3 = Vector3.INF
 var _cover_in: float = 0.0
-## The spot it steps out to to see the target (INF: none), kept till it sees
-## from it no more or STEP_OUT_KEEP is over (task 5: picked afresh every frame it
-## flipped between the two ends of a row of chairs and paced behind it).
+## The spot it steps out to to see the target (INF: none), kept till it sees from it no more or STEP_OUT_KEEP
+## is over (picked afresh every frame, it flipped between two ends of a row of chairs).
 var _step_out: Vector3 = Vector3.INF
 var _step_out_in: float = 0.0
 
@@ -133,13 +109,12 @@ func _ready() -> void:
 	super._ready()
 	if health == null:
 		return
-	# Task 35.6 (engineering §7): its bottle's look made once at its warm-up build,
-	# the room's - its materials kept (BottleLook.warm); deferred: EnemyWarmup puts
-	# it under the floor after its _ready.
+	# Its bottle's look made once at its warm-up build, its materials kept (BottleLook.warm, engineering
+	# §11.1); deferred: EnemyWarmup puts it under the floor after its _ready.
 	if EnemyWarmup.is_warmup(self):
 		Callable(FireBottle.BOTTLE_LOOK, &"warm").call_deferred(self)
 	telegraph = make_telegraph()
-	# Its cover broken: to the next one (task 5 §3).
+	# Its cover broken: to the next one.
 	Events.obstacle_broken.connect(_on_obstacle_broken)
 	_bottle_next = _mode() == MODE_BOTTLES
 	# The first attack `first_shot` after the spawn mark: its aim begins earlier.
@@ -251,8 +226,8 @@ func reload_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.RELOAD else 0.0
 
 
-## True when no wall stops a rivet from `from` to `to` (bodies do not: rules §7
-## after the author's demo; the shield in the player's hands it means to hit).
+## True when no wall stops a rivet from `from` to `to` (bodies do not, §7: the shield in the player's hands
+## it means to hit).
 func line_is_clear(from: Vector3, to: Vector3) -> bool:
 	return _world_hit(from, to).is_empty()
 
@@ -411,9 +386,8 @@ func _move(delta: float) -> bool:
 	var goal := Flat.of(global_position)
 	if _fleeing:
 		goal = _fall_back()
-		# Task 48.3 (the sweep of corridor_t): backed against a wall, its way back no
-		# way (the floor nearest it under CORNERED off) - it stands and shoots, never
-		# «falls back» on the spot for good.
+		# Backed against a wall, its way back no way (the floor nearest it under CORNERED off): it
+		# stands and shoots, never «falls back» on the spot for good.
 		if nav != null and Flat.of(global_position).distance_to(_open_near(goal)) < CORNERED:
 			_fleeing = false
 			goal = Flat.of(global_position)
@@ -438,7 +412,7 @@ func _move(delta: float) -> bool:
 	return (clear or _bottle_next) and not _fleeing and not _approaching
 
 
-## Task 48.3: the open floor of its nav nearest `point` (flat).
+## The open floor of its nav nearest `point` (flat).
 func _open_near(point: Vector3) -> Vector3:
 	var open := nav.nearest_open(Vector2(point.x, point.z))
 	return Vector3(open.x, 0.0, open.y)
@@ -534,7 +508,7 @@ func _cover_spot(left: Vector3) -> Vector3:
 	var best := Vector3.INF
 	var best_distance := INF
 	for index in arena.layout.obstacles.size():
-		# A broken cover hides nobody (task 5 §3).
+		# A broken cover hides nobody.
 		if arena.layout.is_broken(index):
 			continue
 		var rect := arena.layout.obstacles[index]
@@ -647,14 +621,14 @@ func _draw_bottle_line() -> void:
 	telegraph.show_line(from, from + _aim_direction * BOTTLE_LINE, LINE_WIDTH, Telegraph.ALPHA_STRONG)
 
 
-## The bottle leaves the hand for where the target will be (rules §7, D-040).
-## Task 47.7: the sounds of its states by its kind (the welder's own).
+## The sounds of its states by its kind (the welder's own).
 func _state_sounds() -> Dictionary[State, StringName]:
 	return STATE_SOUNDS
 
 
+## The bottle leaves the hand for where the target will be (§7).
 func _throw_bottle() -> FireBottle:
-	Events.sfx.emit(&"bottle_throw", global_position)  # Task 47.7, No. 55.
+	Events.sfx.emit(&"bottle_throw", global_position)
 	var at := bottle_target()
 	var radius := tune(&"shooter/bottle_radius")
 	var bottle := FireBottle.new().setup(

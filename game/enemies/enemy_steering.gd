@@ -1,11 +1,10 @@
-## An enemy's way to its target (task 46 T4 - out of enemy.gd): the route by the room's
-## navigation and its repath, the search for a spot with a clear line to the target and
-## the press for it. The steering round a body in the way stays the enemy's (_steered).
+## An enemy's way to its target: the route by the room's navigation and its repath, the search for a spot with a
+## clear line to the target and the press for it (steering round a body in the way stays Enemy._steered).
 ## Enemy holds it (_steering). No class_name: preload("res://enemies/enemy_steering.gd").
 extends RefCounted
 
 var e: Enemy
-## Rules §8ял.1: seconds it has gone without the line its attack needs; true
+## §8ял.1: seconds it has gone without the line its attack needs; true
 ## once that passed ai/no_sight_sec, till its next attack begins (end_press);
 ## the point it sees the hero from (INF: none) and when it looks again.
 var _blind_for: float = 0.0
@@ -62,15 +61,10 @@ func has_clear_line(point: Vector3) -> bool:
 	return e._world_hit(e.global_position, point).is_empty()
 
 
-## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
-## стояли, ждали, пока я выйду; они должны быть агрессивнее»): an enemy whose
-## attack needs a clear line to the hero (the shooter, the welder, the
-## inspector) never waits behind a cover. Its clock: `counts` while its attack
-## wants the line now (not its turn's wait behind a cover while another's
-## attack goes on), `sees` it has one. Without one for ai/no_sight_sec it
-## presses - to the nearest point it sees him from in its band (sight_spot),
-## else round the cover at him - till its next attack begins (end_press).
-## True while it presses.
+## §8ял.1: an enemy whose attack needs a clear line to the hero (shooter, welder, inspector) never waits behind
+## cover. Its clock runs while its attack wants the line now (`counts`) and it has none (`sees`); after
+## ai/no_sight_sec it presses - to the nearest point it sees him from (sight_spot), else round the cover at him -
+## till its next attack begins (end_press). True while it presses.
 func press_for_sight(sees: bool, counts: bool, delta: float) -> bool:
 	if sees or not counts:
 		_blind_for = 0.0

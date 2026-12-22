@@ -1,11 +1,6 @@
-## Task 33.12a (rules §8ян.11; the author's pick E of the critic's frames, and of
-## 33.12b «искры, обломки, тёплый шар»: «сейчас вообще непонятно, что он
-## взрывается»): the kamikaze's blast seen and heard - a warm flash (never
-## «Синтез»'s white), a red-orange fireball rising with its own warm light and a
-## light smoke, the shock ring over the blast's reach, a skirt of dust, the scorch
-## on the floor; the two tanks of its belt, its detonator and scraps of the bomb
-## flung 3-4 m, lying where they land till the room ends; its own sound
-## (Events.kamikaze_blasted). No hit-stop, no smoke column: those are the hero's.
+## The kamikaze's blast seen and heard (§8ян.11): a warm flash (never «Синтез»'s white), a red-orange fireball,
+## the shock ring, dust, a scorch; its belt's tanks, detonator and scraps flung 3-4 m and left till the room ends.
+## Its own sound (Events.kamikaze_blasted). No hit-stop, no smoke column: those are the hero's.
 extends RefCounted
 
 ## The flash: warm, short, lighting the blast's floor.

@@ -1,29 +1,24 @@
-## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
-## target and route following, separation, knockback, hit flash and the global Events.
-## It also owns what the player can do to any enemy: stun, slow, knockback
-## and falling down the lift shaft.
-##
-## Wave spawner contract:
-##     enemy.setup(player, arena.nav)   # before add_child
-##     enemy.make_elite()               # optional, before add_child
-##     parent.add_child(enemy)
-##     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
-##
-## Subclasses set `role` in _init(), steer by setting `move_velocity` in _tick()
-## (walk_to() / stop()), list their Tuning keys in _tuning(), react to hits in
-## _on_hit_taken(), drop an attack in _interrupt() and change what death does in
-## _die(). A subclass that overrides _ready() or _physics_process() must call super.
+## Base of every enemy: body layers, Health + Hurtbox, spawn mark, target and route following, separation,
+## knockback, hit flash, and what the player can do to any enemy (stun, slow, knockback, the lift shaft).
 class_name Enemy
 extends CharacterBody3D
+# Wave spawner contract:
+#     enemy.setup(player, arena.nav)   # before add_child
+#     enemy.make_elite()               # optional, before add_child
+#     parent.add_child(enemy)
+#     enemy.spawn_in(seconds)          # optional: floor mark, inactive and invulnerable
+# Subclasses set `role` in _init(), steer by `move_velocity` in _tick() (walk_to() / stop()), list their Tuning
+# keys in _tuning(), react to hits in _on_hit_taken(), drop an attack in _interrupt(), change death in _die().
+# A subclass that overrides _ready() or _physics_process() must call super.
 
-const COPY_META := &"copy_share"  # Task 71, S9: on a copier's copy - the share of its original's health and blows (Copier).
-## Task 46 T4: the body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
+const COPY_META := &"copy_share"  # On a copier's copy: the share of its original's health and blows (Copier).
+## The body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
-## Task 46 T4: the route and the sight's search (enemies/enemy_steering.gd).
+## The route and the sight's search (enemies/enemy_steering.gd).
 const STEERING := preload("res://enemies/enemy_steering.gd")
 ## Knocked back: the wall's slam, the bump, the falls, the room's hazards (enemies/enemy_flight.gd).
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
-## Task 81.3: its slow (its walk, windup and blow alike) and its count of dazes (enemies/enemy_daze.gd).
+## Its slow (its walk, windup and blow alike) and its count of dazes (enemies/enemy_daze.gd).
 const DAZE := preload("res://enemies/enemy_daze.gd")
 const FLASH_SEC := 0.08
 ## Height of sight rays and attack queries: the middle of a standing actor.
@@ -81,13 +76,11 @@ const NAV_MARGIN := 0.05
 ## Every enemy's body stands on the floor of the room (Player.FLOOR_Y): nothing
 ## lifts it (a drop from a vent is the look's, not the body's).
 const FLOOR_Y := 0.0
-## Two bodies with one centre are parted by the physics along their axis: straight
-## up (Q-12). One of them is first moved this far across the floor, by its id.
+## Two bodies with one centre are parted by the physics along their axis: straight up. One of them is first
+## moved this far across the floor, by its id.
 const UNSTACK_STEP := 0.02
-## Plan 26 (the night bot's find, A3: seed 6, room 2.8, a shock-worker inside the
-## west wall): a body whose middle stands in a wall or a thing of the room is put
-## back on its nav's nearest open point - looked at every WALL_CHECK_FRAMES
-## physics frames, each enemy on a frame of its own.
+## A body whose middle stands in a wall or a thing of the room is put back on its nav's nearest open point -
+## looked at every WALL_CHECK_FRAMES physics frames, each enemy on a frame of its own.
 const WALL_CHECK_FRAMES := 6
 ## A body pressed into the walls deeper than this (its own shape this much
 ## narrower still meets them), two looks running, is put back too.
@@ -96,22 +89,20 @@ const WALL_PRESS := 0.06
 const EDGE_WEDGE := 0.15
 ## The frames of its past kept for a put-back's line (half a second).
 const WALL_HISTORY := 30
-## Plan 26 (the lead): the guard's least way out - its steps, how far, the ways
-## round, the gap past the touch (Enemy._free_near).
+## The guard's least way out - its steps, how far, the ways round, the gap past the touch
+## (EnemyUnstuck._free_near).
 const RESCUE_STEP := 0.02
 const RESCUE_REACH := 0.6
 const RESCUE_WAYS := 16
 const RESCUE_GAP := 0.02
 const RESCUE_LIFT := 0.05
-## QA's seed 102 (f4cc007, the roof's 3.1): a loader put out 0.1 m stood back on
-## its spot 0.2 s later, pressed again - 10 times in 3 s. Pressed again within
-## RESCUE_AGAIN_FRAMES and RESCUE_AGAIN_NEAR of its last put-back: the nav's cell
-## (the way off its spot), not the least way.
+## Pressed again within RESCUE_AGAIN_FRAMES and RESCUE_AGAIN_NEAR of its last put-back: the nav's cell (the way
+## off its spot), not the least way - a body put out a little could stand back on its spot again and again.
 const RESCUE_AGAIN_FRAMES := 60
 const RESCUE_AGAIN_NEAR := 0.3
 const UNSTACK_DISTANCE := 0.005
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
-## Rules §8ял.1 (sight_spot): the points round the hero tried on each ring, how
+## §8ял.1 (sight_spot): the points round the hero tried on each ring, how
 ## often they are looked for again, how many of the nearest are measured by
 ## their routes, how far inside the room's walls they keep.
 const SIGHT_ANGLES := 24
@@ -126,8 +117,6 @@ const WALL_TAG := &"wall"
 const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 ## A flung enemy strikes those whose body comes this close to its own (bump, «Чапаев»).
 const THROW_HIT_MARGIN := 0.25
-## An elite has no colour of its own (rules §7, D-043; gold is ours (the allies', art bible §2, from 4 December), the elite more red):
-## its glow brighter, its spot larger - more red, more danger.
 ## The kind of the caption of an elite: ShotCaption writes it in the danger's red.
 const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
@@ -137,16 +126,16 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/separation_speed": 3.0,
 	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
 	&"shaft/min_speed": 6.0,
-	## Knocked into a wall, an obstacle or another enemy at least this fast (times its
-	## knockback scale: 1.5 m/s for the brute), an enemy takes the wall's blow - 30 at the
-	## threshold, +1 a m/s over it, 45 at most - and is stunned, once a push (§2.15, §8яш.1).
+	## Knocked into a wall, an obstacle or another enemy at least this fast (times its knockback scale), an
+	## enemy takes the wall's blow (`enemy/wall_slam_damage`, more for each m/s over) and is stunned, once a
+	## push (§2.15, §8яш.1).
 	&"enemy/wall_slam_speed": 6.0,
 	&"enemy/wall_slam_damage": 30.0,
 	&"enemy/wall_slam_per_speed": 1.0,
 	&"enemy/wall_slam_max": 45.0,
 	&"enemy/wall_slam_stun": 1.0,
 	&"elite/hp_scale": 2.0,
-	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
+	## §7: an elite is bigger by elite/size_scale and hits harder by elite/damage_scale.
 	&"elite/size_scale": 1.2,
 	&"elite/damage_scale": 1.3,
 	## The psychosis ladder's steps on every enemy (§8яу.38-40): its walk, its damage, its pauses
@@ -155,8 +144,8 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/angry_scale": 1.0,
 	&"enemy/rest_scale": 1.0,
 }
-## Rules §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the
-## wall's blow on it (its health is the share too).
+## §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the wall's blow on it (its
+## health is the share too).
 const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
@@ -168,10 +157,10 @@ const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 ## Shown on the death screen as the killer's name.
 @export var display_name: String = ""
 
-## What kind of enemy this is: &"creep", &"brute" (later &"support"). Loot and the
-## run log read it. Set by the subclass in _init().
+## What kind of enemy this is: &"creep", &"brute", ... Loot and the run log read it. Set by the subclass in
+## _init().
 var role: StringName = &""
-## Rules §8як.18: an aura's touch lasts this long (a healer touches every tick).
+## §8як.18: an aura's touch lasts this long (a healer touches every tick).
 const AURA_HOLD := 0.15
 ## Set by make_elite() before the enemy enters the tree.
 var is_elite: bool = false
@@ -198,16 +187,15 @@ var health: Health
 var hurtbox: Hurtbox
 
 var _knockback: Vector3 = Vector3.ZERO
-## Plan 26, A3: the frames to the next look at the walls; the times put back (tests, the log).
+## The frames to the next look at the walls; the times put back (tests, the log).
 var _wall_check: int = -1
 var wall_rescues: int = 0
-## Plan 26, A3 (the critic on 0890207): it has stood on free floor - one the
-## game set in a thing of its own (the Host on his stage) is never put back.
+## It has stood on free floor - one the game set in a thing of its own (the Host on his stage) is never put
+## back.
 var _seen_free: bool = false
-## Plan 26 (QA's trace of seed 204): one that never moves - the fused, grown into
-## its machine (§8т.2) - takes no step of its own: no unstacking, no move_and_slide
-## (whose push out of a body pressed into it moved it 1.17 m in a run, its speed
-## nil); the body pressed in goes out by its own move. Out of the wall guard too.
+## One that never moves - the fused, grown into its machine (§8т.2) - takes no step of its own: no unstacking,
+## no move_and_slide (its push out of a body pressed into it would move it); the body pressed in goes out by its
+## own move. Out of the wall guard too.
 var rooted: bool = false
 var _flash_left: float = 0.0
 var _flash_material: StandardMaterial3D
@@ -224,21 +212,20 @@ var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
 var _stun_left: float = 0.0
-## Rules §8як.18: in a healer's aura this long more - each healer's tick that
-## covers it sets it again (AURA_HOLD): one aura or two the same (a time, no count).
+## §8як.18: in a healer's aura this long more - each healer's tick that covers it sets it again (AURA_HOLD):
+## one aura or two the same (a time, no count).
 var _aura_left: float = 0.0
 ## The numbers of the aura on it (touch_aura): its rage and its heal a second.
 var _aura_rage: float = 0.0
 var _aura_heal: float = 0.0
-## Rules §8як.18 (the critic, the lead): frozen this long more - its healer's aura
-## popped (freeze): no step, no blow; not a stun (its look holds its pose).
+## §8як.18: frozen this long more - its healer's aura popped (freeze): no step, no blow; not a stun (its look
+## holds its pose).
 var _freeze_left: float = 0.0
-## Rules §8ям.6 (task 31.11b): walking off a floor that is going (walk_off) - its
-## goal (INF: none) and its speed.
+## §8ям.6: walking off a floor that is going (walk_off) - its goal (INF: none) and its speed.
 var _walk_off_goal: Vector3 = Vector3.INF
 var _walk_off_speed: float = 0.0
-## Rules §8ям.9 (task 31.14): the floor's say over its walk (the flood's water
-## `decree/flood_slow`), set by a decree every tick, 1 as it ends.
+## §8ям.9: the floor's say over its walk (the flood's water `decree/flood_slow`), set by a decree every tick, 1 as
+## it ends.
 var floor_pace: float = 1.0
 var _unstuck: UNSTUCK = UNSTUCK.new(self)
 var _steering: STEERING = STEERING.new(self)
@@ -249,7 +236,7 @@ var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _fallen: bool = false
 ## The push being taken has already slammed the enemy into a wall: one slam a push.
-## Rules §8яа.8а: the last push the hero's strong strike's (is_knocked).
+## §8яа.8а: the last push the hero's strong strike's (is_knocked).
 var _strike_push: bool = false
 var _slam_spent: bool = false
 ## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
@@ -257,9 +244,8 @@ var _push_kind: StringName = HitInfo.KIND_AREA
 var _push_source: Node
 var _arena: Node
 var _visual_scale: float = 1.0
-## Task 14 (rules §8ж.4): the whole body is this many times its scene's - the
-## model, the capsules of the body and of the hurtbox, body_radius and the
-## route grid (and the zones of the brute's blows). Set entering the tree, by
+## §8ж.4: the whole body is this many times its scene's - the model, the capsules of the body and of the
+## hurtbox, body_radius and the route grid (and the zones of the brute's blows). Set entering the tree, by
 ## grown_scale(); health and damage never follow it.
 var body_size: float = 1.0
 
@@ -306,7 +292,7 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 
-	# The polish tail (§7): one white for all, kept - a wave's last took its shader with it.
+	# One white for all, kept (engineering §11.1): a wave's last took its shader with it.
 	if _flash_shared == null:
 		_flash_shared = StandardMaterial3D.new()
 		_flash_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -327,7 +313,7 @@ func _physics_process(delta: float) -> void:
 			velocity = _entry_velocity * WorldTime.of(self)
 			_unstuck._unstack()
 			move_and_slide()
-			# 31.12e: the walls win as it comes in too - pressed out of a neighbour, never into its wall.
+			# The walls win as it comes in too: pressed out of a neighbour, never into its wall.
 			if _unstuck._touched_a_body():
 				_unstuck._out_of_world()
 			_keep_on_floor()
@@ -336,7 +322,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_show_spawn_progress()
 		return
-	var own := daze.own()  # Task 81.3: a stun or a freeze never stretched by its slow.
+	var own := daze.own()  # A stun or a freeze is never stretched by its slow.
 	daze.tick(delta)
 	_tick_aura(delta)
 	_freeze_left = maxf(_freeze_left - delta / own, 0.0)
@@ -370,20 +356,19 @@ func _physics_process(delta: float) -> void:
 	if not rooted:
 		_unstuck._unstack()
 		move_and_slide()
-		# The walls win (plan 26; QA's seeds 197, 204, 102): out of a neighbour, never into a wall
-		# or a thing - out of those alone after its move, when pressed or pushed.
+		# The walls win: out of a neighbour, never into a wall or a thing - out of those alone after its
+		# move, when pressed or pushed.
 		if _unstuck._last_separation > 0.0 or pushed != Vector3.ZERO or _unstuck._touched_a_body():
 			_unstuck._out_of_world()
-		_unstuck._unjam(delta)  # Task 48.3: a walk held by enemies' bodies passes through them.
+		_unstuck._unjam(delta)  # A walk held by enemies' bodies passes through them.
 	_keep_on_floor()
 	_unstuck._out_of_walls()
-	# Flung into a switchboard or a pipe, it is out before it slams the wall (rules §2.17).
+	# Flung into a switchboard or a pipe, it is out before it slams the wall (§2.17).
 	if flung and _flight._env_take():
 		return
 	if not _slam_spent:
 		_flight._check_wall_slam(pushed)
-	# Rules §8яб.5: on a patch of the floor (the wet floor of «Таран-привод») a push
-	# slides farther (its friction × the patch's).
+	# §8яб.5: on a floor patch (the wet floor of «Таран-привод») a push slides farther (friction × the patch's).
 	var friction := tune(&"enemy/knockback_friction") * (FloorPatch.friction_at(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
 	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: it fades in his time
 	if flung and _flight._over_shaft():
@@ -406,7 +391,7 @@ func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 		nav = p_nav.with_radius(body_radius + NAV_MARGIN)
 
 
-## Instead of spawn_in() (rules §8, A4): the enemy comes in by the way `entry`
+## Instead of spawn_in() (§8, A4): the enemy comes in by the way `entry`
 ## (Arena.entry_points()): it stands at its `at` and walks EntryPoint.WALK along its
 ## `inward` for `seconds`, no actions and no damage taken, with no mark on the
 ## floor; from a vent it drops from EntryPoint.VENT_HEIGHT.
@@ -415,13 +400,12 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 		return
 	var at: Vector3 = entry.get("at", global_position)
 	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
-	# Plan 26 (the night bot: a loader pressed 7 cm into the wall as it came in):
-	# the way's spot is EntryPoint.DEPTH off the wall - a wider body starts as far
-	# in as its own radius and EntryPoint.CLEAR.
+	# The way's spot is EntryPoint.DEPTH off the wall: a wider body starts as far in as its own radius and
+	# EntryPoint.CLEAR, never pressed into the wall.
 	var deeper := body_radius + EntryPoint.CLEAR - EntryPoint.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
 		at += Flat.of(inward).normalized() * deeper
-	# The spread the spawner gave round the way is kept, across the way only (Q-12).
+	# The spread the spawner gave round the way is kept, across the way only.
 	var spread := Flat.of(global_position) - Flat.of(at)
 	var into := Flat.of(inward).normalized()
 	spread -= into * spread.dot(into)
@@ -457,7 +441,7 @@ func spawn_in(duration: float) -> void:
 	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN
 	disc.height = 0.02
-	# One for all, kept (Telegraph.mark_material: the polish tail, §7); seen through a column.
+	# One for all, kept (Telegraph.mark_material, engineering §11.1); seen through a column.
 	disc.material = Telegraph.mark_material(SPAWN_MARK_COLOR)
 	_spawn_mark = MeshInstance3D.new()
 	_spawn_mark.name = "SpawnMark"
@@ -481,14 +465,14 @@ func make_elite() -> void:
 	is_elite = true
 
 
-## How many times its scene's the whole body is (body_size): 1, the brute's
-## brute/scale (task 14, rules §8ж.4). Read entering the tree, after make_elite().
+## How many times its scene's the whole body is (body_size): 1, the brute's brute/scale (§8ж.4). Read entering
+## the tree, after make_elite().
 func grown_scale() -> float:
 	return 1.0
 
 
-## How many times its scene's an elite's model is: elite/size_scale (D-043) -
-## only the model grows; a body grown whole (the brute) has its elite's in it.
+## How many times its scene's an elite's model is: elite/size_scale - only the model grows; a body grown whole
+## (the brute) has its elite's in it.
 func _elite_model_scale() -> float:
 	return tune(&"elite/size_scale")
 
@@ -575,7 +559,7 @@ func stun(seconds: float) -> void:
 		return
 	daze.note()
 	_stun_left = maxf(_stun_left, seconds)
-	Events.sfx.emit(&"enemy_stun", global_position)  # Task 47.7, No. 5.
+	Events.sfx.emit(&"enemy_stun", global_position)
 	_interrupt()
 	stop()
 
@@ -584,11 +568,9 @@ func is_stunned() -> bool:
 	return _stun_left > 0.0
 
 
-## Rules §8ям.6 (task 31.11b, QA's seed 30601: a creep standing mid-section of
-## «Капремонт» was nudged 1.99 m in the 3 s and fell with it): it walks to `goal`
-## at `speed` m/s by its nav, round what the nav keeps it off; its own mind waits
-## as in a stun - its target kept, no attack begun - till walk_off_end(). A stun
-## or a freeze on the way stops it as ever.
+## §8ям.6: it walks to `goal` at `speed` m/s by its nav, round what the nav keeps it off (a floor section going
+## must not nudge it over the edge); its own mind waits as in a stun - its target kept, no attack begun - till
+## walk_off_end(). A stun or a freeze on the way stops it as ever.
 func walk_off(goal: Vector3, speed: float) -> void:
 	_walk_off_goal = goal
 	_walk_off_speed = speed
@@ -606,8 +588,8 @@ func is_walking_off() -> bool:
 	return _walk_off_goal != Vector3.INF
 
 
-## For `seconds` the enemy runs at `scale` of its speed - its walk, windup and blow
-## (rules §8л.13; task 81.3, enemy_daze.gd: none on a boss or an elite).
+## For `seconds` the enemy runs at `scale` of its speed - its walk, windup and blow (§8л.13; enemy_daze.gd: none
+## on a boss or an elite).
 func slow(seconds: float, scale: float) -> void:
 	daze.slow(seconds, scale)
 
@@ -652,10 +634,9 @@ func clear_aura() -> void:
 	_aura_left = 0.0
 
 
-## Its healer's aura popped (§8як.18, the critic, the lead): it stands as it is
-## for `seconds` - its pose held (CharacterVisual), a flinch away along `away` -
-## no step, no blow; an attack begun dropped. Not a stun: never knocked down.
-## Nothing happens to one under its spawn mark.
+## Its healer's aura popped (§8як.18): it stands as it is for `seconds` - its pose held (CharacterVisual), a
+## flinch away along `away` - no step, no blow; an attack begun dropped. Not a stun: never knocked down. Nothing
+## happens to one under its spawn mark.
 func freeze(seconds: float, away: Vector3) -> void:
 	if seconds <= 0.0 or health == null or health.is_dead():
 		return
@@ -733,10 +714,9 @@ func knockback_velocity() -> Vector3:
 	return _knockback
 
 
-## Rules §8яа.8 with the critic's §8яа.8а (task 22): «отброшен» - flying from
-## the hero's strong strike (its hit HitInfo.TAG_STRIKE) faster than a wall's blow takes
-## (`enemy/wall_slam_speed` 6 m/s times its push scale, §2.15); a series' blow,
-## a shove, a blast - no. The fused's x2, the press's hold, the Brigade's stun.
+## §8яа.8, §8яа.8а: «отброшен» - flying from the hero's strong strike (HitInfo.TAG_STRIKE) faster than a wall's
+## blow takes (`enemy/wall_slam_speed` times its push scale, §2.15); a series' blow, a shove, a blast - no. The
+## fused's x2, the press's hold, the Brigade's stun.
 func is_knocked() -> bool:
 	return _strike_push and _knockback.length() >= tune(&"enemy/wall_slam_speed") * push_scale()
 
@@ -757,19 +737,18 @@ static func knocked_into(target: Node3D, target_radius: float, reach: float) -> 
 	return null
 
 
-## Who sent the enemy flying with the last push that had a knockback (task 8,
-## «Чапаев»: the hero's pushes only); null when nobody did.
+## Who sent the enemy flying with the last push that had a knockback («Чапаев»: the hero's pushes only); null
+## when nobody did.
 func pushed_by() -> Node:
 	return _push_source if is_instance_valid(_push_source) else null
 
 
-## Rules §8яб.2 (task 23, game-developer2's «Синтез»): drawn at `velocity`
-## (m/s, flat) this tick - its push set to it, not added and not scaled (the
-## drawing's own strength is the caller's); no wall's blow of a pull.
+## §8яб.2 («Синтез»): drawn at `velocity` (m/s, flat) this tick - its push set to it, not added and not scaled
+## (the drawing's own strength is the caller's); no wall's blow of a pull.
 func pull(velocity: Vector3) -> void:
 	_knockback = Vector3(velocity.x, 0.0, velocity.z)
 	_slam_spent = true
-	# A pull is no strike's push (game-developer's is_knocked: none of its blows).
+	# A pull is no strike's push (is_knocked: none of its blows).
 	_strike_push = false
 
 
@@ -803,13 +782,9 @@ static func damage_scale_of(source: Node) -> float:
 	return Tuning.f(&"enemy/angry_scale", BASE_TUNING[&"enemy/angry_scale"]) * (Tuning.f(&"elite/damage_scale", BASE_TUNING[&"elite/damage_scale"]) if elite else 1.0)
 
 
-## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero
-## 60 s): true when no other live enemy is in the room but those that keep no
-## company (keeps_company: the supports - they never keep one another running -
-## and phantoms); one under its spawn mark counts (it is coming). The last one keeps
-## no distance: the healer's rule of §7 for every ranged role (the healer, the
-## inspector, the shooter, the welder, the fixer) - it stands facing the hero and
-## attacks as ever.
+## §8яз: true when no other live enemy is in the room but those that keep no company (keeps_company: the
+## supports and phantoms); one under its spawn mark counts (it is coming). The last one keeps no distance: every
+## ranged role (healer, inspector, shooter, welder, fixer) stands facing the hero and attacks as ever.
 func is_last_in_room() -> bool:
 	if not is_inside_tree():
 		return false
@@ -1123,11 +1098,10 @@ func _blocks() -> bool:
 
 
 func _finish_spawn() -> void:
-	Events.sfx.emit(&"enemy_rise", global_position)  # Task 47.7, No. 2.
+	Events.sfx.emit(&"enemy_rise", global_position)
 	_spawn_left = 0.0
 	health.invulnerable = false
-	# 31.12e (dev3's bot, seed 31: a shock-worker in the small shop's far wall at its
-	# vent): one come in by a way stood on the room's floor - pressed in at once is put back.
+	# One come in by a way stood on the room's floor: pressed into a wall at once, it is put back.
 	_seen_free = _seen_free or _entering
 	_entering = false
 	_entry_velocity = Vector3.ZERO
@@ -1148,9 +1122,8 @@ func _tick_marks(delta: float) -> void:
 			_end_flash()
 
 
-## Rules §7 (D-043, task 6): no gold - more red is more danger. The body's red
-## glows ELITE_GLOW times as bright (the model wears it as its tint), the bar of
-## the augmentation glows red; its spot is a deeper red, bigger (CharacterVisual).
+## §7: no gold (the allies', art bible §2) - more red is more danger. The body's red glows ELITE_GLOW times as
+## bright (the model wears it as its tint), the augmentation's bar glows red, its spot deeper red and bigger.
 const ELITE_GLOW := 2.5
 
 
@@ -1195,7 +1168,7 @@ func _restore_body() -> void:
 	velocity = Vector3.ZERO
 
 
-## Q-12: the body is put back on the floor whatever moved it off.
+## The body is put back on the floor whatever moved it off.
 func _keep_on_floor() -> void:
 	if global_position.y != FLOOR_Y:
 		global_position.y = FLOOR_Y
@@ -1226,7 +1199,7 @@ func _on_died(hit: HitInfo) -> void:
 	_die(hit)
 
 
-## Plan 26, A3: its middle in a wall or a thing of the room - put back (enemy_unstuck.gd).
+## Its middle in a wall or a thing of the room - put back (enemy_unstuck.gd).
 func _out_of_walls() -> bool:
 	return _unstuck._out_of_walls()
 

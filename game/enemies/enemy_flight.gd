@@ -4,14 +4,14 @@
 ## No class_name: preload("res://enemies/enemy_flight.gd").
 extends RefCounted
 
-## §8яш.1 (task 64.10): the tags of an enemy flown into another (its own blow) and of
-## the one it flew into; a wall's is Enemy.WALL_TAG.
+## §8яш.1: the tags of an enemy flown into another (its own blow) and of the one it flew into; a wall's is
+## Enemy.WALL_TAG.
 const BUMP_TAG := &"bump"
 const BUMPED_TAG := &"bumped"
 const WALL_LOOK := preload("res://art/wall_slam_look.gd")
-## The bosses' bodies (Enemy.is_boss_body's): the Trio, the Brigade's workers,
-## the Host, the roof's core - by role, no class of theirs here (Enemy preloads this);
-## for the wall's blow and the bump also tier 3's chief (no stun-lock at the walls, critic t71).
+## The bosses' bodies (Enemy.is_boss_body's): the Trio, the Brigade's workers, the Host, the roof's core - by
+## role, no class of theirs here (Enemy preloads this); for the wall's blow and the bump also tier 3's chief
+## (no stun-lock at the walls).
 const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade_worker", &"host", &"house_core", &"chief"]
 
 var e: Enemy
@@ -21,13 +21,12 @@ func _init(host: Enemy) -> void:
 	e = host
 
 
-## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
-## of the shaft) with `pushed` going into it at least `enemy/wall_slam_speed` times
-## the knockback scale. A push that only grazes the wall slides along it. §8яш.1
-## (task 64.10): no wall - another enemy flown into as fast (bump()).
+## §2.15: knocked into a wall or an obstacle (a `world` body; not the edge of the shaft) with `pushed` going
+## into it at least `enemy/wall_slam_speed` times the knockback scale. A push that only grazes the wall slides
+## along it. §8яш.1: no wall - another enemy flown into as fast (bump()).
 func _check_wall_slam(pushed: Vector3) -> void:
-	# §8яш.1: the bosses' bodies take no wall's blow (task 65.16: the Brigade's workers
-	# struck into the machines took 35-44 on their bar, its crack and its number).
+	# §8яш.1: the bosses' bodies take no wall's blow (the Brigade's workers would take it from every
+	# machine they are struck into).
 	if BOSS_ROLES.has(e.role):
 		return
 	var threshold := e.tune(&"enemy/wall_slam_speed") * e.push_scale()
@@ -43,8 +42,8 @@ func _check_wall_slam(pushed: Vector3) -> void:
 			continue
 		normal = normal.normalized()
 		if -pushed.dot(normal) >= threshold:
-			# Task 5 (rules §2а.6): the wall's blow is a bearing thing's only; a
-			# cover or a small thing knocked into breaks instead, no slam.
+			# §2а.6: the wall's blow is a bearing thing's only; a cover or a small thing knocked
+			# into breaks instead, no slam.
 			if Breakables.throw_ends_at(e, wall, Breakable.CAUSE_KNOCK) != &"":
 				return
 			_slam_into_wall(normal, collision.get_position())
@@ -52,10 +51,9 @@ func _check_wall_slam(pushed: Vector3) -> void:
 	bump(pushed, threshold)
 
 
-## The wall's blow (§8яш.1, task 64.10: was 15 flat): `enemy/wall_slam_damage` at
-## the threshold, `wall_slam_per_speed` more for each m/s of `speed` (into the wall)
-## over it - counted at the creep's scale: the brute's 1.5 m/s threshold and its m/s
-## over it each four - `wall_slam_max` at most.
+## The wall's blow (§8яш.1): `enemy/wall_slam_damage` at the threshold, `wall_slam_per_speed` more for each m/s
+## of `speed` into the wall over it - counted at the creep's scale (the brute's threshold and its m/s over it
+## each four) - `wall_slam_max` at most.
 func slam_amount(speed: float) -> float:
 	var scale := e.push_scale()
 	var over := speed / scale - e.tune(&"enemy/wall_slam_speed") if scale > 0.0 else 0.0
@@ -76,12 +74,10 @@ func _slam_into_wall(normal: Vector3, at: Vector3 = Vector3.INF) -> void:
 	_blow(e, slam_amount(speed), -normal, Enemy.WALL_TAG)
 
 
-## §8яш.1 (task 64.10, the author: «враг, отброшенный во врага» - both hit): flown at
-## `threshold` or faster (its push against the other's) into the bodies of others,
-## the enemy and each of them take the wall's blow by that speed and its stun, once a
-## push; the ones it hit are not pushed on (no chain). Not into a boss (the Trio, the
-## Brigade, the Host, the core) nor out of one - no new harm of theirs - and not into
-## what no push moves (the fused, the antennas: their own rules, §8яа.8, §8яс).
+## §8яш.1: flown at `threshold` or faster (its push against the other's) into the bodies of others, the enemy
+## and each of them take the wall's blow by that speed and its stun, once a push; the ones it hit are not pushed
+## on (no chain). Not into or out of a boss's body, and not into what no push moves (the fused, the antennas:
+## their own rules, §8яа.8, §8яс).
 func bump(pushed: Vector3, threshold: float) -> bool:
 	if BOSS_ROLES.has(e.role):
 		return false
@@ -132,8 +128,7 @@ func _blow(target: Variant, amount: float, direction: Vector3, tag: StringName) 
 	var body: Enemy = target
 	if body.health == null or body.health.is_dead() or not body.is_inside_tree():
 		return
-	# The night bot's seed 48: who pushed may be gone (dead, a kamikaze blown) -
-	# the blow is the wall's still, of no one.
+	# Who pushed may be gone (dead, a kamikaze blown): the blow is the wall's still, of no one.
 	var source: Node = e._push_source if is_instance_valid(e._push_source) else null
 	var hit: HitInfo
 	if Enemy.PLAYER_KINDS.has(e._push_kind):
@@ -181,10 +176,9 @@ func _env_take() -> bool:
 	return false
 
 
-## A push carries the body over the edge of the shaft (a hatch, a drop) and into a hazard:
-## `shaft/min_speed` or harder. Task 79.5 (the author on task-78: «я минибосса столкнул в
-## шахту - так работать тоже не должно»): never a boss's body or the chief's (BOSS_ROLES) -
-## at the edge they stand against its rail; the blow that pushed them hurts as ever.
+## A push carries the body over the edge of the shaft (a hatch, a drop) and into a hazard: `shaft/min_speed`
+## or harder. Never a boss's body or the chief's (BOSS_ROLES): at the edge they stand against its rail; the
+## blow that pushed them hurts as ever.
 func flung() -> bool:
 	return e._knockback.length() >= e.tune(&"shaft/min_speed") and not BOSS_ROLES.has(e.role)
 

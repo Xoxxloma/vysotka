@@ -1,21 +1,6 @@
-## The wild kamikaze (rules §7, D-035; task 10, a grey capsule till its model):
-## walks at the hero at `kamikaze/speed`, slow - behind the pack. Its fuse is lit
-## by the hero within `kamikaze/trigger_range`, by any damage (the strong strike
-## too, §8в.15); a red ring grows round it for `kamikaze/fuse`,
-## then the blast: `kamikaze/blast_damage` and a push of `kamikaze/blast_knockback`
-## to the hero within `kamikaze/blast_radius` and not behind a wall - never an
-## enemy (§7.4: a kamikaze the hero flung into a crowd blows for the hero alone) -
-## and it is gone.
-##
-## Lit, it stands; a push carries it and it blows where the fuse runs out (it may
-## be knocked into a crowd). Killed while lit - or killed outright, which lights
-## it first - it blows at once. Down the shaft, a hatch or the edge it blows for
-## nothing. It takes no attack token: its telegraph is long.
-##
-## Task 33.12a (rules §8ян.11, the author on the critic's frames: «сейчас вообще
-## непонятно, что он взрывается»): its ring cut by the walls as its blast is
-## (Telegraph.show_blast); its blast seen and heard - kamikaze_blast.gd; lit, its
-## bomb glows and spits sparks (KamikazeLook).
+## The wild kamikaze (§7): walks slowly at the hero; lit by him in `kamikaze/trigger_range` or by any damage
+## (§8в.15), it stands under a growing red ring (cut by walls, §8ян.11) for `kamikaze/fuse` and blows - the hero
+## alone, never an enemy (§7.4). Killed, it blows at once; down a pit, for nothing. Takes no attack token.
 class_name Kamikaze
 extends Enemy
 
@@ -37,8 +22,7 @@ const BLAST_TAG := &"kamikaze_blast"
 const BLAST_SHAKE := 0.6
 ## The falls that take the blast with them (a pit, not a crowd).
 const FALL_TAGS: Array[StringName] = [Enemy.SHAFT_TAG, &"env_hatch", &"env_edge"]
-## 33.12a: the blast's look and sound; its ring's outline laid anew once it is
-## carried this far (m).
+## The blast's look and sound; its ring's outline laid anew once it is carried this far (m).
 const BlastFx := preload("res://enemies/kamikaze_blast.gd")
 const OUTLINE_MOVE := 0.1
 
@@ -88,7 +72,7 @@ func light() -> void:
 		return
 	_fuse_left = maxf(tune(&"kamikaze/fuse"), 0.001)
 	state = State.LIT
-	Events.sfx.emit(&"kamikaze_fuse", global_position)  # Task 47.7, No. 48.
+	Events.sfx.emit(&"kamikaze_fuse", global_position)
 	stop()
 	_draw_fuse()
 
@@ -166,8 +150,8 @@ func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
 	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), BLAST_TAG)
 
 
-## The ring round it grows with the fuse - where its blast reaches, cut by the
-## walls (33.12a), laid anew as it is carried.
+## The ring round it grows with the fuse - where its blast reaches, cut by the walls, laid anew as it is
+## carried.
 func _draw_fuse() -> void:
 	var total := maxf(tune(&"kamikaze/fuse"), 0.001)
 	var centre := Flat.of(global_position)

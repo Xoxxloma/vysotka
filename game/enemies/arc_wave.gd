@@ -1,19 +1,6 @@
-## Task 105.10 (84.1, the critic's plan §2.2): an arc of the violinist's phrase - a red
-## band `width` wide on the floor (`violin/arc_width` 0.8 m), a sector `degrees` wide
-## (`violin/arc_deg` 100°) round where he aimed, going out from him at `speed`
-## (`violin/arc_speed` 9 m/s) till `range` (`violin/arc_range` 11 m). The geometry of
-## the Kadrovik's ring (KadrCircular) cut to a sector, with a reach of its own.
-## - What hurts is what is drawn: it touches the hero once as the band reaches his body,
-##   inside the sector, for `damage` (`violin/arc_damage` 11), with no push.
-## - The dash's i-frames take him through it (dodged once an arc, as the ring).
-## - It hurts no enemy (the plan: «своих не бьёт»): it looks for the hero alone, and the
-##   enemy in his hands is no shield against it.
-## - The world's bodies stop it, ray by ray: each piece of the sector ends at the first
-##   wall, column or prop on its way out (a cover of the hall is a cover from it); the
-##   hero behind one is not touched.
-## Once out it goes whatever becomes of the violinist; it goes with the room.
-## No class_name: the violinist preloads it (a new class in the shared tree breaks the
-## import till it is run).
+## An arc of the violinist's phrase: a red band (`violin/arc_width`) - the Kadrovik's ring cut to a sector
+## `violin/arc_deg` round his aim - out at `violin/arc_speed` till `violin/arc_range`. Hits the hero once, no push,
+## dodged by the dash; never hurts enemies; walls and props stop it ray by ray. Preloaded, no class_name.
 extends Node3D
 
 const GROUP := &"violin_arcs"
@@ -163,7 +150,7 @@ func _strike(before: float, now: float) -> void:
 	var by: Node = source if is_instance_valid(source) else self
 	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, way, 0.0, TAG)
 	if box.health != null and box.health.invulnerable:
-		# Once an arc (the log: one dodge, not one a tick of his dash in the band).
+		# Once an arc: one dodge, not one a tick of his dash in the band.
 		if dodged == 0:
 			box.health.note_dodged(hit)
 		dodged = 1

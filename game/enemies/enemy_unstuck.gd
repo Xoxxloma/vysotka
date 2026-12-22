@@ -1,12 +1,9 @@
-## An enemy's body kept out of what it must not stand in (Q-12, rules 8я-и, task 26's A3;
-## task 46 T4 - out of enemy.gd): parted from another body's very centre, kept off a
-## pit's edge, put back out of a wall or a prop it was pressed into (the nearest free
-## spot, its frames remembered for the soak's UNSTUCK line), its neighbours' separation.
-## Enemy holds it (_unstuck); the body's state is the enemy's. No class_name:
-## preload("res://enemies/enemy_unstuck.gd").
+## An enemy's body kept out of what it must not stand in (rules 8я-и): parted from another body's very centre,
+## kept off a pit's edge, put back out of a wall or a prop (its frames kept for the soak's UNSTUCK line), its
+## neighbours' separation. Enemy holds it (_unstuck). No class_name: preload("res://enemies/enemy_unstuck.gd").
 extends RefCounted
 
-## Task 48.3: a walk held this long by enemies' bodies (no way on) passes through them.
+## A walk held this long by enemies' bodies (no way on) passes through them.
 const JAM_SEC := 1.5
 ## ...when it is this far or farther from its target (the crowd round the hero keeps its bodies).
 const JAM_FAR := 4.0
@@ -21,7 +18,7 @@ var _told_set_in: bool = false
 ## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
-## Task 48.3: how long its walk has gone nowhere against an enemy's body, and where it stood.
+## How long its walk has gone nowhere against an enemy's body, and where it stood.
 var _jammed: float = 0.0
 var _jam_was: Vector2 = Vector2.INF
 
@@ -30,7 +27,7 @@ func _init(host: Enemy) -> void:
 	e = host
 
 
-## Q-12: a body with the very centre of another enemy's (or the target's) is
+## A body with the very centre of another enemy's (or the target's) is
 ## moved UNSTACK_STEP across the floor first, the way its id points (each its own
 ## way): the physics then parts them across the floor, not along their axis.
 func _unstack() -> void:
@@ -46,20 +43,17 @@ func _unstack() -> void:
 				stacked = true
 				break
 	if stacked:
-		# Plan 26, A3: a step at a wall never into it - by its collisions with the
-		# walls and the edges only (the body it stands in is no stop: they part).
+		# A step at a wall never into it - by its collisions with the walls and the edges only (the
+		# body it stands in is no stop: they part).
 		var mask := e.collision_mask
 		e.collision_mask = mask & (Layers.WORLD | Layers.RAIL)
 		e.move_and_collide(unstack_direction() * Enemy.UNSTACK_STEP)
 		e.collision_mask = mask
 
 
-## Plan 26, A3 (QA's trace of the night bot's seed 6): its push spent while its
-## body still lies part way over a pit (its middle short of it) - put back on its
-## nav's open floor before the edge's body comes back into its mask: that body's
-## push out of its box goes any way, by a wall into the wall (the stairwell 0.5 m
-## off the wall pressed a shock-worker in, the run stuck). As the hero is
-## (Player._wedged).
+## Its push spent while its body still lies part way over a pit (its middle short of it) - put back on its
+## nav's open floor before the edge's body comes back into its mask: that body's push out of its box goes any
+## way, by a wall into the wall. As the hero is (Player._wedged).
 func _off_the_edge() -> void:
 	if not is_instance_valid(e._arena):
 		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
@@ -86,13 +80,11 @@ func _off_the_edge() -> void:
 	Events.enemy_unstuck.emit(e, info)
 
 
-## Plan 26, A3: its middle in a wall or a thing of the room (the layout's
-## geometry, no physics: RoomLayout.is_free at no radius) - put back on its nav's
-## nearest open point, its push gone. Not the bosses, the roof's core and
-## antennas, a dummy, the Brigade's workers, one rooted (moved by their own rules);
-## never one that has not stood on free floor yet (the game set it in a thing:
-## the Host on his stage - the critic on 0890207); never over a hole (it falls
-## there; nor off a cracked section, 33.11c: it walks off or falls). True when put back.
+## Its middle in a wall or a thing of the room (the layout's geometry, no physics: RoomLayout.is_free at no
+## radius) - put back on its nav's nearest open point, its push gone. Not the bosses, the roof's core and
+## antennas, a dummy, the Brigade's workers, one rooted (moved by their own rules); never one that has not stood
+## on free floor yet (the game set it there, as the Host on his stage); never over a hole (it falls there, nor
+## off a cracked section: it walks off or falls). True when put back.
 func _out_of_walls() -> bool:
 	if e._wall_check < 0:
 		e._wall_check = e.get_instance_id() % Enemy.WALL_CHECK_FRAMES
@@ -100,8 +92,7 @@ func _out_of_walls() -> bool:
 	if e._wall_check < Enemy.WALL_CHECK_FRAMES:
 		return false
 	e._wall_check = 0
-	# (One rooted too - the fused, grown into its machine, never moves, §8т.2;
-	# QA's seed 46 caught it put back off its machine.)
+	# (One rooted too - the fused, grown into its machine, never moves, §8т.2.)
 	if e.nav == null or e.is_fixed_body() or e.rooted:
 		return false
 	var layout := e.nav.layout()
@@ -116,8 +107,7 @@ func _out_of_walls() -> bool:
 		if _pressed_looks < 2 or not e._seen_free:
 			return false
 	elif not e._seen_free:
-		# Set there by the game itself (a stage, a dais), never on free floor yet:
-		# its place - told once (the critic: a spawn in a prop is the night bot's find).
+		# Set there by the game itself (a stage, a dais), never on free floor yet: its place, told once.
 		if not _told_set_in:
 			_told_set_in = true
 			var info := _unstuck_info(layout, at, at)
@@ -125,9 +115,8 @@ func _out_of_walls() -> bool:
 			Events.enemy_unstuck.emit(e, info)
 		return false
 	_pressed_looks = 0
-	# The least way out first (the lead: pressed 7 cm, put 0.5 m off by a nav
-	# cell's step - seen); the nav's nearest open cell when none is near, or
-	# when it is back on the spot it was just put off (RESCUE_AGAIN_*).
+	# The least way out first; the nav's nearest open cell when none is near, or when it is back on the
+	# spot it was just put off (RESCUE_AGAIN_*).
 	var frame := Engine.get_physics_frames()
 	var again := frame - _rescued_frame <= Enemy.RESCUE_AGAIN_FRAMES and _rescued_from.is_finite() and _rescued_from.distance_to(at) < Enemy.RESCUE_AGAIN_NEAR
 	var open := Vector2.INF if again else _free_near(layout, at)
@@ -146,11 +135,9 @@ func _out_of_walls() -> bool:
 	return true
 
 
-## Plan 26 (the lead, QA's doubled seeds: loaders pressed 7-11 cm into a wall
-## put 0.51-0.62 m off - a nav cell's step, seen): the nearest place, up to
-## RESCUE_REACH off, where its whole body is clear of the walls, things and
-## pits' edges and the layout has room for it - along the contact's normal
-## first, then round it - RESCUE_GAP past the touch; INF when none is.
+## The nearest place, up to RESCUE_REACH off, where its whole body is clear of the walls, things and pits' edges
+## and the layout has room for it - along the contact's normal first, then round it - RESCUE_GAP past the touch
+## (a nav cell's step would put a body pressed in by centimetres half a metre off); INF when none is.
 func _free_near(layout: RoomLayout, at: Vector2) -> Vector2:
 	var own := _body_shape()
 	if own == null or not e.is_inside_tree():
@@ -196,7 +183,7 @@ func _body_shape() -> CollisionShape3D:
 	return null
 
 
-## Plan 26: a body met in this frame's move (an enemy, the hero).
+## A body met in this frame's move (an enemy, the hero).
 func _touched_a_body() -> bool:
 	for index in e.get_slide_collision_count():
 		if e.get_slide_collision(index).get_collider() is CharacterBody3D:
@@ -204,12 +191,9 @@ func _touched_a_body() -> bool:
 	return false
 
 
-## Task 48.3 (the author's run 548821, room 9, «слева вверху ОПЯТЬ застряли
-## враги» - task 42's corner): a walk that goes nowhere while enemies' bodies hold
-## it, JAM_FAR or more from its target, passes through the other enemies after
-## JAM_SEC (Enemy's squeeze, ended in _steered once it is clear of them). The
-## steering's own squeeze meets only a body that stands still; two healers walking
-## into the wave's last shooter pinned it in a corner, all three pushing for good.
+## A walk that goes nowhere while enemies' bodies hold it, JAM_FAR or more from its target, passes through the
+## other enemies after JAM_SEC (Enemy's squeeze, ended in _steered once clear). The steering's own squeeze meets
+## only a body that stands still; walking bodies could pin one another in a corner for good.
 func _unjam(delta: float) -> void:
 	if not e.squeezes():
 		return  # Its bodies' layers are its own (the Trio: the charge, the finale).
@@ -239,7 +223,7 @@ func _unjam(delta: float) -> void:
 	e._repath_left = 0.0
 
 
-## Task 48.3: this frame's move met an enemy's body.
+## This frame's move met an enemy's body.
 func _held_by_enemies() -> bool:
 	for index in e.get_slide_collision_count():
 		if e.get_slide_collision(index).get_collider() is Enemy:
@@ -247,7 +231,7 @@ func _held_by_enemies() -> bool:
 	return false
 
 
-## Task 48.3: an enemy's body (one that blocks) overlaps its own, as _steered asks.
+## An enemy's body (one that blocks) overlaps its own, as _steered asks.
 func _inside_somebody() -> bool:
 	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == e or node is not Enemy:
@@ -265,8 +249,8 @@ func _end_squeeze() -> void:
 	e._repath_left = 0.0
 
 
-## Plan 26 (the walls win): out of the walls and the things alone - its own
-## recovery with only them in its mask (the pits' edges too while it walks).
+## The walls win: out of the walls and the things alone - its own recovery with only them in its mask (the
+## pits' edges too while it walks).
 func _out_of_world() -> void:
 	var mask := e.collision_mask
 	e.collision_mask = Layers.WORLD | (mask & Layers.RAIL)
@@ -283,9 +267,8 @@ func _remember_frame() -> void:
 		_wall_history.pop_front()
 
 
-## Plan 26, A3: the put-back's line - who, from, to, why (its middle in a wall or
-## its body pressed in), how deep (its radius less the room's clearance there),
-## and its last half second: the strongest push, a throw, a hold, a stun, an
+## The put-back's line - who, from, to, why (its middle in a wall or its body pressed in), how deep (its radius
+## less the room's clearance there), and its last half second: the strongest push, a throw, a hold, a stun, an
 ## entry, the neighbours' strongest press, how far it went.
 func _unstuck_info(layout: RoomLayout, at: Vector2, open: Vector2) -> Dictionary:
 	var push := 0.0
@@ -330,8 +313,8 @@ static func _clearance(layout: RoomLayout, at: Vector2) -> float:
 	return least
 
 
-## Plan 26, A3: its body's shape WALL_PRESS narrower, where it stands, meets the
-## walls (Layers.WORLD): it is pressed into them deeper than that.
+## Its body's shape WALL_PRESS narrower, where it stands, meets the walls (Layers.WORLD): it is pressed into
+## them deeper than that.
 func _pressed_into_walls() -> bool:
 	if not e.is_inside_tree():
 		return false
