@@ -1,16 +1,6 @@
-## Tier 4's places on tier 1's forms set as the palace (docs/levels/tier4.md §1.0
-## «Цвет и свет», §3):
-## - their layout: no tier 1 assembly, junk, litter or lamp; their things the palace's
-##   kits (palace_*), its heaps marble columns; a floor wall to wall, dark marble or dark
-##   parquet; the form's ways and spawns, the same in every run;
-## - their colours: the walls' silk burgundy in §1.0's first window (hue 0.94-0.955,
-##   saturation 0.40-0.55, brightness up to 0.30) - no red of danger by either test's
-##   band; the gilt muted (hue 0.10-0.13, saturation 0.30-0.53, brightness up to 0.55);
-##   no burgundy and no red on the floor;
-## - their look: the walls silk over a dark marble dado with a gilt rail; the light the
-##   chandeliers' spots in the centre lamps' places (their wide light cold white, no
-##   other lamp over the floor), sconces on the walls short of the floor; the doors the
-##   palace's dark wood, the ways in clean.
+## Tier 4's places on tier 1's forms set as the palace (tier4.md §1.0, §3): its kits and marble columns, no tier 1
+## junk; silk burgundy walls and muted gilt in §1.0's windows, no red of danger, none on the floor; silk over a
+## marble dado, chandelier spots and sconces for light, dark wood doors.
 extends TestCase
 
 const LOOK := preload("res://art/palace_look.gd")
@@ -35,7 +25,7 @@ func _places() -> Array[StringName]:
 	var out: Array[StringName] = [RoomTemplates.T4_BOSS]
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.tier_pool(path, 4):
-			# The forms of tier 1's (a room of its own lays its own: 105.11).
+			# The forms of tier 1's (a room of its own lays its own).
 			if String(id).begins_with(RoomTemplates.T4_PREFIX) and RoomTemplates.FIGHT_IDS.has(RoomTemplates.form_of(id)) and not out.has(id):
 				out.append(id)
 	return out
@@ -216,12 +206,9 @@ func test_a_palace_room_s_look() -> bool:
 	return true
 
 
-## tier4.md §1.1 and the critic's plan §6-7: the auditorium's look - the curtain's
-## burgundy velvet over the stage with the evening's programme on it (cold white, no
-## contour), lit from below by the footlights alone (their light on the curtain's
-## layer only); no windows on its far wall; the boxes open in the side walls, the
-## holographic spectators in them (no more than the hall's budget, each a thinned copy),
-## clapping at a blow at an enemy and at the hero.
+## tier4.md §1.1: the auditorium's look - the curtain's burgundy velvet with the evening's programme (cold
+## white), lit from below by the footlights alone; no far windows; the boxes in the side walls with the
+## holographic spectators (within the hall's budget), clapping at a blow at an enemy and at the hero.
 func test_the_auditorium_s_look() -> bool:
 	var layout := RoomTemplates.make(&"t4_auditorium", false, AssemblyPicks.new(), 3)
 	check(not layout.decor.any(func(item: Dictionary) -> bool: return String(item.get("kind", "")) == "windows"), "no windows on the curtain's wall")

@@ -1,12 +1,6 @@
-## Task 105.6 (docs/tasks/84_tier4_palace.md 84.1: «Бросок короткий, 2 м. Крышка-пасть
-## кусает всё перед ним» - the hero only since the author's 21.12;
-## «Спереди броня, как у громилы; сбоку и сзади открыт»;
-## the critic's plan .logs/critic/t105/plan.md §2.2, slice 105.6; the author, 21.12: «убрать
-## френдли файер у крипов, не один раз писал!!»): Рояль - its armour in front holds the
-## fists, from its side they land, a shot of the drum breaks it; its bite (a half-circle
-## before it, 0.8 s of red, a lunge of 2 m) hits the hero, never an enemy before it; it turns
-## at 90°/s, so it is gone round; an elite bites twice; its body wide - it comes by wide
-## ways only.
+## Рояль (tier 4): its armour in front holds the fists, from its side they land, a drum shot breaks it; its bite
+## (a half-circle, 0.8 s of red, a 2 m lunge) hits the hero, never an enemy; it turns at 90°/s, so it is gone
+## round; an elite bites twice; its body wide - it comes by wide ways only.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -15,7 +9,7 @@ const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const PIANO := preload("res://enemies/piano.gd")
 const SOURCE := &"test_piano105"
 const FRAME := 1.0 / 60.0
-## The plan's numbers (§2.2).
+## The piano's numbers.
 const PLAN: Dictionary[StringName, float] = {
 	&"piano/hp": 150.0, &"piano/bite_damage": 26.0, &"piano/bite_windup": 0.8,
 	&"piano/bite_reach": 2.2, &"piano/bite_deg": 120.0, &"piano/cooldown": 2.5,
@@ -191,7 +185,7 @@ func test_a_plain_one_bites_once_then_waits_its_cooldown() -> bool:
 	return true
 
 
-## The plan §2.2: a wide body - the director lets it in by wide ways (WaveDirector's
+## A wide body - the director lets it in by wide ways (WaveDirector's
 ## EntryPoints.WIDE_FROM), PalaceForce on open floor.
 func test_its_body_is_wide() -> bool:
 	var piano := SCENE.instantiate() as Enemy
@@ -200,8 +194,8 @@ func test_its_body_is_wide() -> bool:
 	return true
 
 
-## In the game: the director's scene for its role, tier 4's ×t4/* on its health and its
-## bite (the plan §2.1), PalaceForce gives it out as itself.
+## In the game: the director's scene for its role, tier 4's x t4/* on its health and its
+## bite, PalaceForce gives it out as itself.
 func test_it_is_in_the_palace() -> bool:
 	check_eq(Roles.scene_of(PIANO.ROLE), SCENE.resource_path, "the director's scene for the piano")
 	var keys := Tiers.enemy_keys()

@@ -1,15 +1,6 @@
-## Task 105.11 (docs/levels/tier4.md §1.1, §1.0; the critic's plan .logs/critic/t105/plan.md,
-## 105.11, §6, §7.2): tier 4's auditorium (PalaceRooms) - «Театр»'s own room, 28 x 20.
-## Its rules: the stage north behind the footlights (two sections live), the orchestra
-## pit's two open hatches 4 x 2 m before the footlights' ends, the boxes' parapets on the
-## side walls in sections of 3 m (a flat face, «отскок»), the open middle 16 x 10 (room
-## for «Колокол» on 10 x 10 and the piano on 8 x 8), three chandeliers over it of which
-## two fall (2 m free round a falling one's spot), the enemies' ways in by the benoir's
-## doors, the prompter's door and the south doors; each a fight room as every other
-## (its shaft, its doors free and reached, its spawns reaching the hero, the wide by two
-## ways), the same every run, plain and mirrored; between things flush, a narrow way or
-## a way (R-55); two places to push into at least; the holographic hall within §6's
-## budget, beyond the floor's edge; nothing of another place in it (its passport).
+## Tier 4's auditorium (PalaceRooms, tier4.md §1.1, §1.0): the stage, footlights, pit hatches, box parapets,
+## the open middle for «Колокол» and the piano, two falling chandeliers of three, its ways; a fight room as every
+## other, plain and mirrored; gaps flush or ways; the holographic hall within budget; its passport kept.
 extends TestCase
 
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
@@ -22,12 +13,12 @@ const LOADER := preload("res://enemies/loader.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_palace_rooms105"
 const ID := &"t4_auditorium"
-## R-55: a gap this small is flush; sides overlapping by more than this face each other.
+## A gap this small is flush; sides overlapping by more than this face each other.
 const FLUSH := 0.5
 const FACING := 0.01
 const NARROW := Vector2(1.8, 2.2)
 const WAY := 2.5
-## Plan 26 (R-55, the lead): the shaft a way of 1.6 m and more off the side wall.
+## The shaft a way of 1.6 m and more off the side wall.
 const SHAFT_WAY := 1.6
 ## tier4.md §1.0: «Колокол» wants open floor ∅ 10 m, the piano from 8 x 8 m.
 const BELL_FLOOR := Vector2(10.0, 10.0)
@@ -130,7 +121,7 @@ func test_its_ways_doors_and_spawns() -> bool:
 	return true
 
 
-## §8яи (70.1): the widest heavies come by two ways in at least.
+## §8яи: the widest heavies come by two ways in at least.
 func test_the_wide_come_by_two_ways() -> bool:
 	var director := WaveDirector.new()
 	var radii: Array[float] = [
@@ -147,7 +138,7 @@ func test_the_wide_come_by_two_ways() -> bool:
 	return true
 
 
-## R-55: between the things (the stage, the footlights, the parapets, the columns, the
+## Between the things (the stage, the footlights, the parapets, the columns, the
 ## shaft, the pits) and the walls flush, a narrow way of 1.8-2.2 m or a way of 2.5 m.
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for mirrored: bool in [false, true]:
@@ -324,7 +315,7 @@ func test_two_places_to_push_into_at_least() -> bool:
 	return true
 
 
-## The critic's §6: the holographic hall beyond the floor's edge, its seats within budget.
+## The holographic hall beyond the floor's edge, its seats within budget.
 func test_the_holographic_hall_within_budget() -> bool:
 	for mirrored: bool in [false, true]:
 		var layout := _made(mirrored)

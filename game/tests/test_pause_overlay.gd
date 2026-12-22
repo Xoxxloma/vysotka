@@ -2,8 +2,7 @@ extends TestCase
 
 
 ## A tap of `action`: its press and, right after it, its release - an action
-## left held would eat the first press of the next file's tests (test_run_log's
-## Q and R, task 18).
+## left held would eat the first press of the next file's tests.
 func _press(action: StringName) -> void:
 	var event := InputEventAction.new()
 	event.action = action
@@ -41,7 +40,7 @@ func test_pause_action_toggles() -> bool:
 	return true
 
 
-## Rules §8н.3 (task 19): the restarts and leaving the game went to the F1
+## §8н.3: the restarts and leaving the game went to the F1
 ## panel - R, Enter, Q and Backspace in the pause do nothing; the menu's way out
 ## is «Выйти в меню» (outside a run with no question).
 func test_r_enter_q_and_backspace_do_nothing_in_the_pause() -> bool:
@@ -84,7 +83,7 @@ func test_the_menu_names_the_drum_s_keys_only_with_the_drum() -> bool:
 	return true
 
 
-## Rules §8н.3 (task 19): the host's session line is F1's, not the pause's.
+## §8н.3: the host's session line is F1's, not the pause's.
 func test_no_session_line_in_the_pause() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)

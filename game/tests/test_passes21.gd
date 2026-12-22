@@ -1,7 +1,6 @@
-## Rules §8х (task 21, idea 7), slices A and C: the passes - each shows the next
-## breakthrough (2 «Дело», 3 «Кузов», 4 «Время»; +1), after the fourth the
-## choice, nothing once an ending is chosen; «остаться» - the three's `stay` once,
-## no leaks; «очнуться» - the menu's «Пройдено», no «Продолжить»; F1's passes.
+## §8х the passes: each shows the next breakthrough (2 «Дело», 3 «Кузов», 4 «Время»; +1), after the fourth the
+## choice, nothing once an ending is chosen; «остаться» - the three's `stay` once, no leaks; «очнуться» - the
+## menu's «Пройдено», no «Продолжить»; F1's passes.
 extends TestCase
 
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -41,7 +40,7 @@ func _skip_while(running: Callable) -> void:
 
 func test_what_the_next_pass_brings() -> bool:
 	MetaStore.set_breakthroughs(0)
-	# §8яг.1 (225a740): the first pass is breakthrough 1 («Перед делом»).
+	# §8яг.1: the first pass is breakthrough 1 («Перед делом»).
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_SCENE, "§8яг.1 the first pass: a breakthrough's scene")
 	for n in [1, 2, 3]:
 		MetaStore.set_breakthroughs(n)
@@ -92,7 +91,7 @@ func test_the_core_fell_holds_the_roof_for_its_scene() -> bool:
 	return true
 
 
-## §8яг.1, §8яг.3 (225a740): the first pass - held, «Перед делом», breakthrough 1.
+## §8яг.1, §8яг.3: the first pass - held, «Перед делом», breakthrough 1.
 func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	var made := _story_director()
 	var director: RunDirector = made[0]

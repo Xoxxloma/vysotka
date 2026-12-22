@@ -1,10 +1,6 @@
-## Task 47.3 (the author, 11 Dec; design.md §8н.3, §8б.22, §10.9): a clean pause -
-## its buttons Продолжить · Прокачка · Управление · Настройки · Выйти в меню and
-## nothing else (no controls, no list of what was taken); «Прокачка» the run's
-## cards, each with its poster when it has one (a frame when not), its level's marks
-## (task 67: «×N» on one taken again became its level), the styles' paths; «Управление» the device's keys; Esc or B on
-## either back to the pause; both within 1600 x 900; no white words, no signal
-## colour on a word.
+## §8н.3, §8б.22, §10.9 a clean pause: Продолжить · Прокачка · Управление · Настройки · Выйти в меню only; «Прокачка»
+## the run's cards with posters, level marks and the styles' paths, «Управление» the device's keys; Esc or B back;
+## both within 1600 x 900; no white words, no signal colour on a word.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
@@ -113,7 +109,7 @@ func test_the_build_shows_each_card_with_its_poster() -> bool:
 			check(build.card_poster(id) == poster, "%s: its poster" % id)
 		else:
 			check(build.card_poster(id) == null and button.find_child("Frame", true, false) != null, "%s: no poster - its frame" % id)
-	# Task 67: the copies are levels - the one taken twice ур. 2 (●●○), no «×N».
+	# The copies are levels - the one taken twice ур. 2 (●●○), no «×N».
 	var level := build.card_button(&"karepin").find_child("Pips", true, false)
 	check(level != null and PIPS.glyphs(level.call(&"marks")) == "●●○", "the one taken twice: level 2, ●●○")
 	check(build.card_button(&"karepin").find_child("Times", true, false) == null, "no «×2»: a level now")
@@ -239,7 +235,7 @@ func test_the_screens_fit_the_screen() -> bool:
 	return true
 
 
-## The author: «без белого шрифта» - no word of the pause or its screens in the
+## «без белого шрифта» - no word of the pause or its screens in the
 ## interface's white; none in red, teal or violet (the signals' own).
 func test_no_white_words() -> bool:
 	var taken := {&"karepin": 2, &"synapse": 1}
@@ -266,7 +262,7 @@ func test_no_white_words() -> bool:
 		check(not red and not teal and not violet, "«%s» of no signal: %s" % [label.text.left(30), colour])
 	for button: Button in pause.buttons():
 		check(button.get_theme_color(&"font_color") == PauseOverlay.PAPER, "«%s» in cream" % button.text)
-	# §8н.3 (QA's find): the headings, the focus and the panels' rim the muted ochre,
+	# §8н.3: the headings, the focus and the panels' rim the muted ochre,
 	# out of the allies' gold band (test_qa_colors: hue 0.10-0.145, s and v 0.6 up).
 	var inks: Array[Color] = [PauseOverlay.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
 		PauseOverlay.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]

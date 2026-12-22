@@ -1,13 +1,6 @@
-## Task 105.3 (docs/levels/tier4.md §1.0 «Опасности Дворца»): on a place of
-## tier 4 the four shared hazards wear the palace's look (a gilt panel, a cooling
-## grille, a crate of fireworks, the dumbwaiter's hatch - the prompter's on the
-## stage) and keep their rules; the chandelier: the first of a room's falls 15 s
-## after the fight begins, the next 12 s after it, only over open floor (2 m
-## free round its spot); warned 1 s (its spot blinks, a red edge); 35 to every
-## enemy in its circle, a brute's armour broken, the hero none (task 44); whoever
-## stood in it set out; fallen, a cover and a switchboard on the floor (a flung
-## enemy out, then env/recharge); at most 4 lying - the oldest goes dark. The
-## numbers are tier4.md's.
+## tier4.md §1.0 «Опасности Дворца»: the four shared hazards in the palace's look keep their rules; the chandelier
+## falls over open floor on its clock, warned, 35 to enemies in its circle (the hero none), then lies a cover
+## and a switchboard, at most 4 lying. The numbers are tier4.md's.
 extends TestCase
 
 const SOURCE := &"test_palace_hazards"

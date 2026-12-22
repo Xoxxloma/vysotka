@@ -1,18 +1,13 @@
-## Task 77.5 (docs/tasks/77_playtest_task76.md; the author: «круг бумаг у босса сломан -
-## листы слишком близко друг к другу и не читаются плюс сама текстура сломалась и временами
-## улетает куда то за предел экрана»): the Kadrovik's ring of sheets («Циркуляр»). Its sheets
-## apart - a gap of a sheet at least between two, each read as a sheet from above, and still
-## a ring of them (no more than two steps apart); each keeps its place round the ring as it
-## grows, never jumping round it from tick to tick; drawn where they are set (no physics
-## interpolation, which drew a sheet stretched between two far places); its red band a
-## mesh the renderer holds whole.
+## The Kadrovik's ring of sheets («Циркуляр»): sheets apart (a sheet's gap at least) yet still a ring, each read
+## from above; each keeps its place round the ring as it grows; drawn where set (no physics interpolation, which
+## stretched a sheet between two places); its red band a mesh the renderer holds whole.
 extends TestCase
 
 const CIRCULAR := preload("res://enemies/kadr_circular.gd")
 ## A sheet's width along the band (the Kadrovik's paper: 0.42 m).
 const SHEET := 0.42
-## The most between two neighbours while the ring is not past its last doubling (task 77.5:
-## 0.9 m to twice that along the band; a chord is a hair shorter than its arc).
+## The most between two neighbours while the ring is not past its last doubling (0.9 m to twice that
+## along the band; a chord is a hair shorter than its arc).
 const MOST_APART := 1.85
 ## RenderingServer::MAX_MESH_SURFACES.
 const MESH_SURFACES := 256

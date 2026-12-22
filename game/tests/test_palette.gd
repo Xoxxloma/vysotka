@@ -1,7 +1,5 @@
-## The signal colours of the art bible (docs/art-bible.md, section 2) as the
-## game wears them: red only the enemies and danger, muted teal only the hero,
-## the glitch and psychosis static in a white contour (task 57, the author's
-## variant D: no hue of their own; violet nobody's since); the world cold
+## The art bible's signal colours (docs/art-bible.md §2) as the game wears them: red only enemies and danger,
+## muted teal only the hero, glitch and psychosis black-and-white static (no hue, no violet); the world cold
 ## grey-blue and lighter than every character by at least a tone.
 extends TestCase
 
@@ -51,7 +49,7 @@ func test_the_three_signal_colours_are_what_they_say() -> bool:
 	for colour: Color in [Palette.HERO, Palette.HERO_BODY, Palette.HERO_DIM]:
 		check(_is_teal(colour), "the hero is teal: %s" % colour)
 	check(Palette.HERO.s < 0.75 and Palette.HERO_BODY.s < 0.8, "a muted teal, not a bright cyan")
-	# Task 57: the glitch is static - black and white, its lines and words a cold white.
+	# The glitch is static - black and white, its lines and words a cold white.
 	for colour: Color in [Palette.GLITCH, Palette.GLITCH_DEEP, Palette.GLITCH_PALE, Palette.GLITCH_HOT]:
 		check((colour.s < 0.15 or colour.v < 0.1) and not _is_signal(colour), "task 57: the glitch has no hue - static's white or black: %s" % colour)
 	check(Palette.GLITCH.v > 0.9 and Palette.GLITCH_PALE.v > 0.9 and Palette.GLITCH_DEEP.v < 0.1, "its white light, its black dark")
@@ -125,14 +123,14 @@ func test_the_interface_keeps_red_for_danger_and_static_for_psychosis() -> bool:
 	check(_is_red(UiStyle.COLOR_HEALTH_LOW), "low health is red")
 	check(not _is_red(UiStyle.COLOR_DEATH), "the end of a run is not red")
 	check(_is_teal(UiStyle.COLOR_DASH), "the dash pips are the hero's")
-	# Task 57: psychosis is static at every height - drawn in the static's key, by a canvas
+	# Psychosis is static at every height - drawn in the static's key, by a canvas
 	# that wears the static (the key itself never seen).
 	check_eq(PsychosisBar.COLOR_FILL, STATIC.KEY, "task 57: psychosis' fill is static at every height")
 	check(not _is_signal(STATIC.KEY), "the static's key is no signal's hue (if a test reads it)")
-	# §8яу.6 (task 50; §8яу.1: no black chamber): a «перепрошитый» chamber's edge static.
+	# §8яу.6 (§8яу.1: no black chamber): a «перепрошитый» chamber's edge static.
 	check_eq(preload("res://ui/overclock_look.gd").COLOR, STATIC.KEY, "task 57: the overclock's edge is static")
 	check(_is_teal(DrumWidget.COLOR_LOADED), "loaded chambers are the hero's")
-	# Rules §8як.8 (task 27, hud_B4): the recharge ring pale (#D3F4EF), the dashes cold blue
+	# §8як.8: the recharge ring pale (#D3F4EF), the dashes cold blue
 	# (#7FA9FF), the health the hero's teal - none red or violet.
 	check_eq(DrumWidget.COLOR_RING, Color("#d3f4ef"), "§8як.8 the recharge ring pale")
 	check_eq(HudDial.COLOR_DASH, Color("#7fa9ff"), "§8як.8 the dashes cold blue")
@@ -142,7 +140,7 @@ func test_the_interface_keeps_red_for_danger_and_static_for_psychosis() -> bool:
 	return true
 
 
-## Task 55 (rules §8яф.6): the bosses' trophies' slots on the drum, in «Прокачка» and
+## §8яф.6: the bosses' trophies' slots on the drum, in «Прокачка» and
 ## on the run's summary - the trophies' cold white and a dull grey: none of the three
 ## signals, and no gold (the three's).
 func test_the_trophies_slots_wear_no_signal_colour() -> bool:
@@ -161,8 +159,8 @@ func test_the_trophies_slots_wear_no_signal_colour() -> bool:
 	return true
 
 
-## Art bible §2.7 (the author, 1 December 2026): the world's technology lights amber - the
-## neon, the plan's screens and, from 18 December (task 77.6, «янтарной»), the coolant's liquid.
+## Art bible §2.7: the world's technology lights amber - the neon, the plan's screens and the
+## coolant's liquid.
 ## Amber is no signal (no red, no teal, no violet) and not the three's gold: its hue under
 ## the gold's band (0.10-0.145), the orange side of it.
 func test_the_worlds_tech_lights_amber_no_signal_no_gold() -> bool:

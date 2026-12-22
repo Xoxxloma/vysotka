@@ -1,12 +1,6 @@
-## Task 105.3 (docs/levels/tier4.md §1.0): the stage's hazards of tier 4.
-## The footlights: a low wall for all, sections of 2 m, two of them live - a
-## flung enemy out there (a switchboard: then it rests), at a dead one only the
-## wall's stun. The fly batten: every 8 s a red strip 0.8 s, then 30 to every
-## enemy on it (the hero none), it lies a wall 1.5 s and goes up; an enemy
-## knocked onto the strip in its warning lies till the blow. The traps and the
-## lifts: shut 6 s, a red edge 0.6 s, open 3 s - a flung enemy falls, a walker
-## stays out, the hero is walled off; nobody standing on it - else it holds its
-## warning; the nav changes on the fly and the enemies are not stuck by it.
+## tier4.md §1.0 the stage's hazards of tier 4: the footlights (a low wall, two live sections), the fly batten
+## (warned, 30 to enemies on it, lies a wall, goes up) and the traps and lifts (open on a cycle, a flung enemy
+## falls, the hero walled off; held while someone stands on it); the nav changes on the fly.
 extends TestCase
 
 const SOURCE := &"test_palace_stage_hazards"
@@ -251,7 +245,7 @@ func test_nobody_standing_on_it_or_it_holds_its_warning() -> bool:
 	return true
 
 
-## The lead, 21.12 (tier4.md: «ждёт не дольше t4/trap_hold 2 с»): one standing on
+## tier4.md «ждёт не дольше t4/trap_hold 2 с»: one standing on
 ## it holds its red edge 2 s at most, then the cycle is skipped - shut, no edge,
 ## a new t4/trap_shut before the next warning.
 func test_one_standing_on_it_holds_it_2_s_then_the_cycle_is_skipped() -> bool:

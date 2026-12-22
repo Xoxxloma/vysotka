@@ -1,11 +1,6 @@
-## Rules §8л (task 17, D-054): what the permanent purchases show - the screen of
-## the three (PerkShopScreen, §8л.5-6, §8л.12) on a page of its own making (the
-## data are game-developer's MetaPerks, their own tests): its rows' states and
-## words, the steps, the scrap, the keys of a player (W/S, Enter, no Space, Esc),
-## the reset asked first, the teacher's tasks and pages, its size on a 1600 x 900
-## screen, its colours none of the signals'; the banner of a task done, the tasks
-## in the pause, a teacher's perk on its card, the scouting under a way's hint,
-## «Перемена»'s list.
+## §8л (D-054) the permanent purchases' screen (PerkShopScreen, §8л.5-6, §8л.12): rows' states and words, steps,
+## scrap, keys (W/S, Enter, no Space, Esc), the reset asked first, the teacher's tasks and pages, 1600 x 900 fit,
+## no signal colours; the task banner, tasks in the pause, a teacher's perk card, scouting, «Перемена»'s list.
 extends TestCase
 
 const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
@@ -171,13 +166,13 @@ func test_the_teachers_tasks_and_pages() -> bool:
 	return true
 
 
-## §8м.1 (task 18; §8л.15, task 44.6: 21): the engineer's 21 rows and the doctor's 9 - MetaPerks' own,
+## §8м.1 (§8л.15): the engineer's 21 rows and the doctor's 9 - MetaPerks' own,
 ## with tier 2 shut and open (the locks' words, the prices) - on 1280 x 720, the
 ## canvas's 1600 x 900 (canvas_items, expand): the panel on it, a line a row (no
 ## effect wrapped), each row's words inside the panel; no scrolling anywhere.
 func test_it_fits_the_screen() -> bool:
 	# On the game's 1600 x 900 (the runner's window is 1600 x 1600: a list that would
-	# scroll in the game did not here - task 50's 25 rows).
+	# scroll in the game would not here).
 	var was := tree.root.size
 	tree.root.size = Vector2i(1600, 900)
 	var screen := _screen()
@@ -201,7 +196,7 @@ func test_it_fits_the_screen() -> bool:
 				var label := node as Label
 				if label.is_visible_in_tree() and not label.text.is_empty():
 					check(panel.get_global_rect().grow(1.0).encloses(label.get_global_rect()), "«%s» inside the panel: %s" % [label.text, label.get_global_rect()])
-			# Plan 26, А8 (the lead): a list scrolls only with longer words (StringsStretch) - as written nothing does.
+			# A list scrolls only with longer words (StringsStretch) - as written nothing does.
 			check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
 			screen.close()
 	tree.root.size = was
@@ -269,7 +264,7 @@ func _shift_tab() -> void:
 		await frames(1)
 
 
-## §8ч.3 (task 21, idea 9): the teacher's notebook in tabs «Задания · Записки ·
+## §8ч.3: the teacher's notebook in tabs «Задания · Записки ·
 ## Картотека» - Tab / Shift+Tab, a gamepad's LB / RB, round; an archive's list and
 ## the text of the one in focus on the right; the focus on the first unread, its
 ## dot and its tab's gone as it is shown (the owner told once); W/S along the
@@ -337,8 +332,7 @@ func test_the_notebook_s_tabs() -> bool:
 	return true
 
 
-## §8ч.3 with §8м.1: all 24 notes and all the cards (the scriptwriter's texts;
-## 18 with task 24's loader, welder and inspector),
+## §8ч.3 with §8м.1: all 24 notes and all the cards,
 ## each shown in turn - the panel on 1600 x 900, every word inside it, nothing
 ## scrolls.
 func test_the_archive_fits_the_screen() -> bool:
@@ -373,7 +367,7 @@ func test_the_archive_fits_the_screen() -> bool:
 			if button.is_visible_in_tree():
 				check(panel.get_global_rect().grow(1.0).encloses(button.get_global_rect()), "«%s» inside the panel" % button.text)
 		print("  %s: the tallest panel %.0f px" % [tab_id, tallest])
-	# Plan 26, А8 (the lead): a list scrolls only with longer words - as written nothing does.
+	# A list scrolls only with longer words - as written nothing does.
 	check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
 	screen.close()
 	return true

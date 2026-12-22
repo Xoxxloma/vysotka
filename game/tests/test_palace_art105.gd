@@ -1,19 +1,6 @@
-## Task 105.2: tier 4's art in the game - by docs/levels/tier4.md (§1.0 «Цвет и свет»,
-## «Люди и голограммы», §3 «Пропы») and the task.
-## - Every prop of assets/props/tier4 has its game copy (art/props/palace_<name>) and a
-##   kit of it (rooms/kits/palace_<name>.tscn) with its category (PropScale.KITS).
-## - The copies wear no signal as the game draws them (a prop's colours x PropLight.LIFT):
-##   no red (the enemies' and danger's - the burgundy and the dark wood out of its band),
-##   no teal, no violet, no gold of the three; the gilt muted (saturation up to 0.53).
-## - The hydroponic column has its glass (a clear cylinder: the model has none).
-## - Tier 4's six enemies' looks load their models lined red, with their clips (a run, an
-##   idle, an attack with its blow inside it, a hurt, thrown, held, a death); the corps
-##   dancer's number on his back, the violinist's violin and bow-blade with its red string,
-##   the pianist in his piano whose legs step as he goes, the singer's bell over her legs.
-## - The holograms of people: a cold neutral white (saturation up to 0.05, blue over green
-##   up to 0.03), half clear; the hall's three people seated in rows with holes, all
-##   clapping at once and still again; the toastmaster on his clips with a goblet; the ads'
-##   presenters three (Exo Red and the two hosts).
+## Tier 4's art (docs/levels/tier4.md §1.0, §3): every prop has its game copy and kit; the copies wear no signal
+## colour (the gilt muted); the hydroponic column's glass; the six enemies' looks lined red with their clips;
+## the people's holograms cold white, half clear, the hall seated and clapping, the toastmaster and the presenters.
 extends TestCase
 
 const QA := preload("res://tests/qa/test_qa_colors.gd")
