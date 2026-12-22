@@ -2,20 +2,7 @@
 # Only the lead adds a line; a line goes when its violation is gone. «max N» - it may not grow (--lower lowers it).
 # The owner a role of .claude/agents/, until a date YYYY-MM-DD.
 
-func | game/art/fixer_look.gd::_dress_pack | game-developer-3 | 2027-01-31 | max 77; line 100, 77 lines of code
-func | game/art/room_look.gd::_dress | game-developer-3 | 2027-01-31 | max 64; line 240, 64 lines of code
 func | game/audio/sfx_player.gd::play | game-developer | 2027-01-31 | max 67; line 307, 67 lines of code
-func | game/audio/sfx_synth.gd::render | game-developer | 2027-01-31 | max 121; line 29, 121 lines of code
-func | game/drum/augments.gd::draw_offer | game-developer | 2027-01-31 | max 64; line 174, 64 lines of code
-func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max 66; line 122, 66 lines of code
-func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 422, 76 lines of code
-func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 349, 68 lines of code
-func | game/enemies/kadr_moves.gd::run | game-developer | 2027-01-31 | max 66; line 77, 66 lines of code
-func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | max 61; line 210, 61 lines of code
-func | game/rooms/env_target.gd::_build | game-developer | 2027-01-31 | max 80; line 438, 80 lines of code
-func | game/rooms/env_targets.gd::_hatch_lid | game-developer | 2027-01-31 | max 82; line 642, 82 lines of code
-func | game/rooms/kits/assemblies.gd::dress | game-developer | 2027-01-31 | max 77; line 149, 77 lines of code
-func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 452, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 230, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 63, 110 lines of code
 func | game/tests/qa/qa_colors.gd::_material_colours | game-qa-setup | 2027-01-31 | max 71; line 301, 71 lines of code

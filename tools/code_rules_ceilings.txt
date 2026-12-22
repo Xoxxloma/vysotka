@@ -1159,7 +1159,7 @@ look | game/rooms/conveyor.gd | 6
 look | game/rooms/door.gd | 10
 look | game/rooms/door_stencil.gd | 8
 look | game/rooms/entry_point.gd | 21
-look | game/rooms/env_target.gd | 12
+look | game/rooms/env_target.gd | 10
 look | game/rooms/env_targets.gd | 27
 look | game/rooms/kits/kit.gd | 3
 look | game/rooms/kits/kit_item.gd | 8
