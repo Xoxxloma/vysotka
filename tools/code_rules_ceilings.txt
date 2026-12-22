@@ -499,7 +499,7 @@ comment-history | game/run/cards/crossings.gd | 8
 comment-history | game/run/cards/heavy.gd | 10
 comment-history | game/run/cards/neutral.gd | 4
 comment-history | game/run/cards/psych.gd | 11
-comment-history | game/run/cards/shooter.gd | 15
+comment-history | game/run/cards/shooter.gd | 13
 comment-history | game/run/cards/style_cards.gd | 5
 comment-history | game/run/chief_room.gd | 5
 comment-history | game/run/dash_upgrades.gd | 12
@@ -567,7 +567,7 @@ comment-history | game/run/run_state.gd | 17
 comment-history | game/run/run_summary.gd | 2
 comment-history | game/run/soft_start.gd | 1
 comment-history | game/run/style_effects.gd | 9
-comment-history | game/run/styles.gd | 15
+comment-history | game/run/styles.gd | 14
 comment-history | game/run/teacher_tasks.gd | 18
 comment-history | game/run/tier_force.gd | 1
 comment-history | game/run/tier_plan.gd | 21
@@ -2474,14 +2474,11 @@ layer-up | game/audio/audio_buses.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/combat/strike.gd | 2
-layer-up | game/drum/augments.gd | 1
 layer-up | game/drum/drum_loop.gd | 1
 layer-up | game/drum/module_db.gd | 1
-layer-up | game/drum/module_levels.gd | 2
-layer-up | game/drum/module_lines.gd | 1
+layer-up | game/drum/module_levels.gd | 1
 layer-up | game/drum/psychosis_ladder.gd | 1
 layer-up | game/drum/psychosis_loop.gd | 1
-layer-up | game/drum/shooter_effects.gd | 3
 layer-up | game/enemies/boss.gd | 1
 layer-up | game/enemies/boss_death.gd | 1
 layer-up | game/enemies/boss_figure.gd | 1
@@ -2673,7 +2670,6 @@ private | game/drum/hot_billet.gd | 4
 private | game/drum/module_effects.gd | 14
 private | game/drum/module_fire.gd | 14
 private | game/drum/module_flights.gd | 78
-private | game/drum/module_lines.gd | 1
 private | game/drum/module_throws.gd | 73
 private | game/drum/rail_look.gd | 2
 private | game/drum/reach_casts.gd | 41
@@ -2763,11 +2759,10 @@ private | game/rooms/wide_corridors.gd | 10
 private | game/rooms/workshop_rooms.gd | 39
 private | game/rooms/workshops.gd | 4
 private | game/rooms/zone_room.gd | 7
-private | game/run/cards/crossings.gd | 2
-private | game/run/cards/heavy.gd | 11
+private | game/run/cards/heavy.gd | 5
 private | game/run/cards/neutral.gd | 1
 private | game/run/cards/psych.gd | 3
-private | game/run/cards/shooter.gd | 12
+private | game/run/cards/shooter.gd | 7
 private | game/run/decrees/appointment.gd | 1
 private | game/run/decrees/audit.gd | 2
 private | game/run/decrees/capital.gd | 4
@@ -3111,7 +3106,6 @@ private | game/tests/test_water47.gd | 3
 private | game/tests/test_wave_entry_shaders.gd | 6
 private | game/tests/test_welder31.gd | 1
 private | game/tests/test_welder_look28.gd | 3
-private | game/tests/test_wheel70.gd | 1
 private | game/tests/test_wide_corridor_trap78.gd | 11
 private | game/tests/test_wide_corridors77.gd | 10
 private | game/tests/test_wide_ways26.gd | 20
