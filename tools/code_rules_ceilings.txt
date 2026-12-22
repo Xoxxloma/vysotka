@@ -15,8 +15,6 @@ call | game/run/run_log.gd | 9
 call | game/run/run_log_bosses.gd | 2
 call | game/run/run_log_choices.gd | 3
 call | game/run/run_log_profile.gd | 5
-call | game/run/shelter/basement_ally.gd | 4
-call | game/run/shelter/resident.gd | 1
 call | game/ui/psychosis_bar.gd | 1
 comment-history | game/art/enemy_health_bar.gd | 2
 comment-history | game/art/loader_look.gd | 5
@@ -401,9 +399,9 @@ gd-warning | game/run/run_log_choices.gd | 25
 gd-warning | game/run/run_log_ladder.gd | 6
 gd-warning | game/run/run_log_profile.gd | 43
 gd-warning | game/run/run_summary.gd | 20
-gd-warning | game/run/shelter/basement_ally.gd | 2
+gd-warning | game/run/shelter/basement_ally.gd | 1
 gd-warning | game/run/shelter/basement_talk.gd | 13
-gd-warning | game/run/shelter/resident.gd | 7
+gd-warning | game/run/shelter/resident.gd | 6
 gd-warning | game/run/styles.gd | 9
 gd-warning | game/run/teacher_tasks.gd | 11
 gd-warning | game/run/tier_plan.gd | 36
@@ -1106,8 +1104,6 @@ has-method | game/run/run_log.gd | 8
 has-method | game/run/run_log_bosses.gd | 2
 has-method | game/run/run_log_choices.gd | 3
 has-method | game/run/run_log_profile.gd | 4
-has-method | game/run/shelter/basement_ally.gd | 4
-has-method | game/run/shelter/resident.gd | 1
 has-method | game/ui/psychosis_bar.gd | 1
 layer-frame | game/art/character_visual.gd | 1
 layer-frame | game/audio/audio_director.gd | 2

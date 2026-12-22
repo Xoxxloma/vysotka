@@ -153,8 +153,9 @@ func talk_from() -> Vector3:
 func begin_talk(hero: Node3D) -> void:
 	_talking = true
 	_hint.visible = false
-	if figure != null and figure.has_method(&"talk"):
-		figure.call(&"talk", hero)
+	var ally := _ally_figure()
+	if ally != null:
+		ally.talk(hero)
 
 
 ## Back to its work.
@@ -162,12 +163,20 @@ func end_talk() -> void:
 	if not _talking:
 		return
 	_talking = false
-	if figure != null and is_instance_valid(figure) and figure.has_method(&"work"):
-		figure.call(&"work")
+	var ally := _ally_figure()
+	if ally != null:
+		ally.work()
 
 
 func is_talking() -> bool:
 	return _talking
+
+
+## The figure as an AllyFigure; null for the stand-in capsule or none.
+func _ally_figure() -> AllyFigure:
+	if figure == null or not is_instance_valid(figure):
+		return null
+	return figure as AllyFigure
 
 
 ## Task 27 §2: its entry line `text` over its head (BasementTalk), turned to
@@ -179,8 +188,9 @@ func say(text: String, hero: Node3D = null) -> void:
 		end_talk()
 	elif hero != null and not _talking:
 		_talking = true
-		if figure != null and figure.has_method(&"talk"):
-			figure.call(&"talk", hero)
+		var ally := _ally_figure()
+		if ally != null:
+			ally.talk(hero)
 
 
 func is_saying() -> bool:
@@ -227,8 +237,9 @@ func body_meshes() -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	if figure == null or not is_instance_valid(figure):
 		return out
-	if figure.has_method(&"body_meshes"):
-		out.assign(figure.call(&"body_meshes"))
+	var ally := figure as AllyFigure
+	if ally != null:
+		out.assign(ally.body_meshes())
 		return out
 	for node in figure.find_children("*", "MeshInstance3D", true, false):
 		out.append(node as MeshInstance3D)

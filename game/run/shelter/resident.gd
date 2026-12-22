@@ -54,7 +54,7 @@ const DESK_META := &"desk_top"
 const THINGS_GROUP := &"neighbour_things"
 ## Task 48.8: a thing lying in the hero's reach answers E before him (the stray
 ## thing's note at its foot: E takes it and opens no talk) - its hint alone.
-const PICKUP_GROUPS: Array[StringName] = [Groups.NOTE_PICKUPS, Groups.MODULE_PICKUPS, Groups.REWARD_PICKUPS, Groups.UPGRADE_PICKUPS, Groups.AUGMENT_PICKUPS]
+const PICKUP_HINTS := preload("res://pickups/pickup_hints.gd")
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## The models' walk and run (their enemies' scenes'; the brute's are the defaults).
 const CLIPS: Dictionary[String, Array] = {
@@ -323,7 +323,7 @@ func _process(delta: float) -> void:
 			_step_left = FLINCH_SEC
 	var near := can_talk()
 	var shown := seen()
-	var yields := (near or shown) and _pickup_in_reach()
+	var yields := (near or shown) and PICKUP_HINTS.any_lit(get_tree())
 	if _hint != null:
 		_hint.visible = shown and not yields
 		if shown:
@@ -334,15 +334,6 @@ func _process(delta: float) -> void:
 		_name.text = title
 	if near and not yields and Input.is_action_just_pressed(&"interact"):
 		talk_asked.emit()
-
-
-## Task 48.8: a pickup's «E — ...» shown (the hero in its reach).
-func _pickup_in_reach() -> bool:
-	for group in PICKUP_GROUPS:
-		for node in get_tree().get_nodes_in_group(group):
-			if node.has_method(&"is_hint_visible") and bool(node.call(&"is_hint_visible")):
-				return true
-	return false
 
 
 func _input(event: InputEvent) -> void:
