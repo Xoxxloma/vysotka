@@ -5,17 +5,13 @@ extends TestCase
 ## the summary the log uses; the drum controller and the player are real.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
 	&"drum/spin_cooldown": 3.0,
-	&"drum/mode": 0.0,
-	&"drum/peek": 0.0,
 	&"drum/enabled": 1.0,
-	&"drum/start_modules": 3.0,
-	&"drum/misfire_per_strong": 0.1,
 	&"psychosis/start_accumulated": 0.0,
 }
-const BLACK := 6
 
 var _director: DirectorStub
 var _controller: DrumController
@@ -111,26 +107,23 @@ class EffectsStub:
 		return raging
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
+## Task 32 (T1): the numbers here are of a hero of 100.
 func pinned() -> Dictionary:
-	# §8яа (task 22): psychosis's old model too; task 32 (T1): a hero of 100.
-	return OLD_PRESETS.merged(OLD_PSYCHOSIS).merged(OLD_HERO)
+	return OLD_HERO
 
 
 func _wall_clock() -> float:
 	return _wall
 
 
-func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> void:
-	# The drum as it was before the presets (rules §3а: drum/preset -1): these are its tests.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
+func _stage(with_folder: bool = true) -> void:
+	# The game's drum, the loop (§8в): its numbers laid anew at the controller's setup.
+	LoopDrum.fresh()
+	# The cards' stage read as the shelter reads it before any run: a key first read in the middle of
+	# the header's own build is not this file's subject.
+	Upgrades.LEVELS.stage()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"drum/mode", mode)
-	Tuning.set_value(&"drum/peek", peek)
 	RunLog.player_label = ""
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -154,7 +147,6 @@ func _stage(mode: float = 1.0, peek: float = 0.0, with_folder: bool = true) -> v
 
 ## Starts the run: the director has its seed, the drum is set up, the log listens.
 func _begin(run_seed: int = 777) -> void:
-	_old_levels()
 	_director.begin(run_seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
@@ -226,19 +218,17 @@ func _press(action: StringName) -> void:
 
 
 func test_header() -> bool:
-	_legacy_set()
-	_stage(1.0, 1.0)
-	Tuning.set_value(&"drum/cooldown", 8.0)
+	_stage()
 	RunLog.player_label = "Игрок 3"
 	_begin(424242)
+	# After the drum's setup: the loop lays its own numbers then (§8в.5).
+	Tuning.set_value(&"drum/cooldown", 8.0)
 	_director.enter(1, 1, &"fight")
 	var data := _read()
 	var header: Dictionary = data.get("header", {})
 	check_near(_number(header.get("format_version")), 2.0, "the version of the format is in the header")
 	check_near(_number(header.get("seed")), 424242.0, "the seed")
 	check_eq(header.get("player_label"), "Игрок 3", "the label of the player")
-	check_eq(header.get("drum_mode"), "revolver", "the drum mode")
-	check_eq(header.get("peek"), true, "peeking")
 	check_eq(header.get("drum_enabled"), true, "the drum is on")
 	var started: String = header.get("started_at", "")
 	check(started.length() == 19 and started[10] == "T", "the start time is written as date and time: %s" % started)
@@ -248,7 +238,7 @@ func test_header() -> bool:
 			cooldown = entry
 	check(not cooldown.is_empty(), "the changed knob is in the header")
 	check_near(_number(cooldown.get("value")), 8.0, "with its value")
-	check_near(_number(cooldown.get("default")), 10.0, "and its default (Q-15: the presets put 6 on it)")
+	check_near(_number(cooldown.get("default")), 10.0, "and its default (the knob's; the loop lays its 6, §8в.5)")
 	for entry: Dictionary in header.get("tuning_changed", []):
 		check(entry.get("key") != "drum/start_modules", "a knob at its default is not listed")
 	check(_log.file_path().get_file().contains("424242"), "the file name carries the seed: %s" % _log.file_path().get_file())
@@ -267,7 +257,6 @@ func test_header() -> bool:
 ## Rules §8н.15б (task 19): the player's accessibility settings and the device
 ## last touched are in the header (their modifiers are not in tuning_changed).
 func test_the_header_has_the_players_settings() -> bool:
-	_legacy_set()
 	_stage()
 	Settings.set_shake(40)
 	Settings.set_glitches(Settings.GLITCH_OFF)
@@ -291,7 +280,6 @@ func test_the_header_has_the_players_settings() -> bool:
 
 
 func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
-	_legacy_set()
 	_stage()
 	RunLog.player_label = ""
 	_begin()
@@ -307,27 +295,18 @@ func test_a_run_started_without_a_label_takes_the_first_one_typed() -> bool:
 	return true
 
 
-func test_header_of_other_sessions() -> bool:
-	_legacy_set()
-	_stage(0.0, 0.0)
-	_begin()
-	_director.enter(1, 1, &"fight")
-	var header: Dictionary = _read().get("header", {})
-	check_eq(header.get("drum_mode"), "roulette", "roulette")
-	check_eq(header.get("peek"), false, "no peeking")
-	_finish()
-	_stage(0.0, 0.0)
+func test_header_of_a_session_without_the_drum() -> bool:
+	_stage()
 	Tuning.set_value(&"drum/enabled", 0.0)
 	_begin()
 	_director.enter(1, 1, &"fight")
-	header = _read().get("header", {})
+	var header: Dictionary = _read().get("header", {})
 	check_eq(header.get("drum_enabled"), false, "the session without the drum")
 	_finish()
 	return true
 
 
 func test_kills_and_damage_by_source() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -407,7 +386,6 @@ func test_kills_and_damage_by_source() -> bool:
 
 
 func test_who_hit_the_hero() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -462,78 +440,33 @@ func test_who_hit_the_hero() -> bool:
 
 
 func test_psychosis_average_and_peak() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	# 9 for 4 s, then 21 for 6 s: the average over time is 16.2.
+	# The start's psychosis for 4 s, then 12 more for 6 s: the average over time and the peak.
+	var first := _controller.psychosis_total()
 	_log.advance(4.0)
 	_controller.add_psychosis(12.0)
+	var then := _controller.psychosis_total()
+	check(then > first + 1.0, "control: psychosis raised (%.1f -> %.1f)" % [first, then])
 	_log.advance(6.0)
 	_controller.relieve_rest()
+	var after_rest := _controller.psychosis_total()
 	_director.enter(1, 2, &"fight")
 	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_near(_number(room.get("psychosis_avg")), 16.2, "the average over time")
-	check_near(_number(room.get("psychosis_peak")), 21.0, "the peak")
+	check_near(_number(room.get("psychosis_avg")), (first * 4.0 + then * 6.0) / 10.0, "the average over time")
+	check_near(_number(room.get("psychosis_peak")), then, "the peak")
 	_log.advance(3.0)
 	_director.enter(1, 3, &"fight")
 	room = (_read().get("rooms", []) as Array)[1]
-	check_near(_number(room.get("psychosis_avg")), 9.0, "the next room starts its own average")
-	check_near(_number(room.get("psychosis_peak")), 9.0, "and its own peak")
-	_finish()
-	return true
-
-
-func test_drum_counters_and_what_was_under_the_hammer() -> bool:
-	_legacy_set()
-	_stage()
-	_begin()
-	_director.enter(1, 1, &"fight")
-	_controller.combat_active = true
-	# Chamber 1: the wave fires. Chamber 2 is empty: a misfire.
-	_controller.fire()
-	_controller.advance(10.1)
-	_controller.fire()
-	_controller.advance(10.1)
-	# Chamber 3 (the chain) is skipped with a dry click.
-	_controller.dry_click()
-	_controller.advance(10.1)
-	# A spin from chamber 4 (empty).
-	_controller.spin()
-	_controller.advance(3.1)
-	# §8яу.1: no black chamber - the last click skips the empty sixth.
-	_controller.drum.hammer = 5
-	_controller.dry_click()
-	_director.enter(1, 2, &"fight")
-	var room: Dictionary = (_read().get("rooms", []) as Array)[0]
-	check_eq((room.get("shots", []) as Array).size(), 2, "two shots: a module, a misfire")
-	check_near(_number(room.get("misfires")), 1.0, "one misfire")
-	check(not room.has("glitches_by_tier"), "§8яу.1 no glitches' tiers")
-	check_near(_number(room.get("clicks")), 2.0, "two dry clicks")
-	check_near(_number(room.get("spins")), 1.0, "one spin")
-	var clicks: Array = room.get("clicks_under_hammer", [])
-	check_eq(clicks.size(), 2, "what was under the hammer at each click")
-	if clicks.size() == 2:
-		var first: Dictionary = clicks[0]
-		check_near(_number(first.get("chamber")), 3.0, "the first click skipped chamber 3")
-		check_eq(first.get("content"), "module", "a module")
-		check_eq(first.get("module"), "chain", "the chain")
-		var second: Dictionary = clicks[1]
-		check_near(_number(second.get("chamber")), 6.0, "the second skipped chamber 6")
-		check_eq(second.get("content"), "empty", "an empty one")
-	var spins: Array = room.get("spins_under_hammer", [])
-	check_eq(spins.size(), 1, "what was under the hammer at the spin")
-	if spins.size() == 1:
-		var spin: Dictionary = spins[0]
-		check_near(_number(spin.get("chamber")), 4.0, "the spin left chamber 4")
-		check_eq(spin.get("content"), "empty", "which was empty")
+	check_near(_number(room.get("psychosis_avg")), after_rest, "the next room starts its own average")
+	check_near(_number(room.get("psychosis_peak")), after_rest, "and its own peak")
 	_finish()
 	return true
 
 
 func test_fire_delays_count_only_time_with_enemies() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -563,7 +496,6 @@ func test_fire_delays_count_only_time_with_enemies() -> bool:
 
 
 func test_q_and_r_presses_with_and_without_enemies() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -585,9 +517,6 @@ func test_q_and_r_presses_with_and_without_enemies() -> bool:
 	check_near(_number(q.get("with_enemies")), 2.0, "Q with enemies, obeyed or not")
 	check_near(_number(r.get("without_enemies")), 2.0, "R without enemies")
 	check_near(_number(r.get("with_enemies")), 1.0, "R with enemies")
-	check_near(_number(room.get("clicks")), 1.0, "only one click was a real one")
-	check_near(_number(room.get("spins")), 0.0, "and no spin")
-	check_eq((room.get("shots", []) as Array).size(), 0, "F during the cooldown is no shot")
 	var presses: Dictionary = room.get("presses", {})
 	check_near(_number(presses.get("drum_click")), 3.0, "every Q is a press")
 	check_near(_number(presses.get("drum_spin")), 3.0, "every R")
@@ -597,7 +526,6 @@ func test_q_and_r_presses_with_and_without_enemies() -> bool:
 
 
 func test_run_events() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 3, &"fight")
@@ -617,13 +545,14 @@ func test_run_events() -> bool:
 	Tuning.set_value(&"drum/cooldown", 9.0)
 	Tuning.set_value(&"drum/cooldown", 8.0)
 	Tuning.set_value(&"drum/cooldown", 6.0)
-	# The door to the rest, at 62 health and psychosis 9 + 30; what lies in the
+	# The door to the rest, at 62 health and psychosis +30; what lies in the
 	# room is gone with it (the director announces the door first).
 	var wound := HitInfo.make(38.0, HitInfo.KIND_AREA)
 	# Past the psychosis defence, so the number is exact.
 	wound.true_damage = true
 	_player.health.apply_hit(wound)
 	_controller.add_psychosis(30.0)
+	var psychosis_at_door := _controller.psychosis_total()
 	Events.door_taken.emit(&"rest")
 	Events.module_resolved.emit(&"uppercut", &"leave", -1)
 	_director.enter(1, 4, &"rest", true)
@@ -676,7 +605,7 @@ func test_run_events() -> bool:
 	var door: Dictionary = events[6]
 	check_eq(door.get("choice"), "rest", "the door to the rest was chosen")
 	check_near(_number(door.get("hp")), 62.0, "at 62 health")
-	check_near(_number(door.get("psychosis")), 39.0, "and psychosis 39")
+	check_near(_number(door.get("psychosis")), psychosis_at_door, "and its psychosis (%.0f)" % psychosis_at_door)
 	var left: Dictionary = events[7]
 	check_eq(left.get("module"), "uppercut", "the uppercut")
 	check_eq(left.get("action"), "leave", "was left in the room")
@@ -698,7 +627,6 @@ func test_run_events() -> bool:
 
 
 func test_death_ends_the_log() -> bool:
-	_legacy_set()
 	_stage()
 	_begin(31337)
 	_director.enter(1, 1, &"fight")
@@ -756,7 +684,6 @@ func test_death_ends_the_log() -> bool:
 
 
 func test_victory_restart_and_a_scene_that_goes_away() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(2, 6, &"fight")
@@ -796,7 +723,6 @@ func test_victory_restart_and_a_scene_that_goes_away() -> bool:
 
 
 func test_window_close_ends_the_log() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -808,7 +734,6 @@ func test_window_close_ends_the_log() -> bool:
 
 
 func test_file_is_rewritten_after_every_room() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -825,7 +750,6 @@ func test_file_is_rewritten_after_every_room() -> bool:
 
 
 func test_two_runs_never_share_a_file() -> bool:
-	_legacy_set()
 	_stage()
 	_begin(555)
 	_director.enter(1, 1, &"fight")
@@ -845,9 +769,7 @@ func test_two_runs_never_share_a_file() -> bool:
 
 
 func test_log_set_up_after_the_run_began() -> bool:
-	_legacy_set()
 	_stage()
-	_old_levels()
 	_director.begin(888)
 	_director.enter(1, 1, &"fight")
 	var rng := RandomNumberGenerator.new()
@@ -862,8 +784,7 @@ func test_log_set_up_after_the_run_began() -> bool:
 
 
 func test_headless_without_a_folder_writes_nothing() -> bool:
-	_legacy_set()
-	_stage(1.0, 0.0, false)
+	_stage(false)
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_log.advance(5.0)
@@ -878,7 +799,6 @@ func test_headless_without_a_folder_writes_nothing() -> bool:
 
 
 func test_numbers_are_plain_json_numbers() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -905,14 +825,12 @@ func test_numbers_are_plain_json_numbers() -> bool:
 ## struck, from where he stood); the room's psychosis over the floor through it,
 ## its overclocked shots and those in a breakdown.
 func test_the_overclock_s_fields() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
 	_controller.install(1, &"uppercut", true)
 	_controller.drum.hammer = 1
-	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
 	_player.global_position = Vector3.ZERO
 	_controller.fire()
 	var near := Node3D.new()
@@ -937,7 +855,6 @@ func test_the_overclock_s_fields() -> bool:
 
 
 func test_keys_the_drum_does_not_read_are_counted() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -964,8 +881,6 @@ func test_keys_the_drum_does_not_read_are_counted() -> bool:
 	check_near(_number(q.get("without_enemies")), 2.0, "Q twice in the cleared room")
 	check_near(_number(r.get("without_enemies")), 1.0, "R once in the cleared room")
 	check_near(_number(r.get("with_enemies")), 1.0, "R once in the fight")
-	check_near(_number(room.get("clicks")), 0.0, "no click happened")
-	check_near(_number(room.get("spins")), 1.0, "only the spin in the fight")
 	check_eq((room.get("shots", []) as Array).size(), 0, "F in the cleared room is no shot")
 	check_eq((room.get("fire_delays_sec", []) as Array).size(), 0, "and no delay")
 	check_eq(denied[0], 0, "the keys that are not read make no sound")
@@ -974,7 +889,6 @@ func test_keys_the_drum_does_not_read_are_counted() -> bool:
 
 
 func test_a_value_loaded_for_a_later_key_joins_the_header() -> bool:
-	_legacy_set()
 	# A value from tuning.cfg whose key nobody has read yet (an enemy's, before
 	# the first enemy appears) was the setting from the start of the run.
 	var key := StringName("logtest/late_%d" % Time.get_ticks_usec())
@@ -1003,8 +917,7 @@ func test_a_value_loaded_for_a_later_key_joins_the_header() -> bool:
 
 
 func test_a_folder_given_after_the_start_gets_the_whole_run() -> bool:
-	_legacy_set()
-	_stage(1.0, 0.0, false)
+	_stage(false)
 	_begin(4321)
 	_director.enter(1, 1, &"fight")
 	_log.advance(5.0)
@@ -1021,7 +934,6 @@ func test_a_folder_given_after_the_start_gets_the_whole_run() -> bool:
 
 
 func test_every_press_is_counted() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1042,17 +954,15 @@ func test_every_press_is_counted() -> bool:
 	var presses: Dictionary = room.get("presses", {})
 	check_near(_number(presses.get("drum_fire")), 3.0, "every F: without enemies, the shot, on cooldown")
 	check_near(_number(presses.get("punch")), 2.0, "two punches")
-	check_near(_number(presses.get("grab")), 1.0, "one grab")
+	check_near(_number(presses.get("grab")), 1.0, "one press of the strike's button (the grab's action, §8д.21)")
 	check_near(_number(presses.get("dash")), 1.0, "one dash")
 	check_near(_number(presses.get("drum_click")) + _number(presses.get("drum_spin")), 0.0, "no Q, no R")
 	check_eq((room.get("shots", []) as Array).size(), 1, "of the three F one was a shot")
-	check_near(_number(room.get("grab_misses")), 1.0, "the grab took nobody: a miss")
 	_finish()
 	return true
 
 
 func test_presses_count_without_a_drum_too() -> bool:
-	_legacy_set()
 	_stage()
 	Tuning.set_value(&"drum/enabled", 0.0)
 	_begin()
@@ -1068,9 +978,11 @@ func test_presses_count_without_a_drum_too() -> bool:
 
 
 func test_shots_record_what_each_did() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
+	# The loop's drum (§8в.7: empty chambers passed by): the wave, the chain, a passive one.
+	var passive: StringName = ModuleDb.passive_ids()[0]
+	LoopDrum.lay(_controller, [&"wave", &"chain", passive] as Array[StringName])
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
 	_log.advance(2.0)
@@ -1086,24 +998,15 @@ func test_shots_record_what_each_did() -> bool:
 	Events.enemy_died.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
 	Events.enemy_died.emit(second, _hit(999.0, HitInfo.KIND_DRUM, &"shaft"))
 	_controller.advance(10.1)
-	# 2. Chamber 2 is empty.
+	# 2. Chamber 2, the chain, with nobody in reach.
 	_controller.fire()
 	_controller.advance(10.1)
-	# 3. Chamber 3, the chain, with nobody in reach.
-	_controller.fire()
-	_controller.advance(10.1)
-	# 4. Chamber 4 holds a strong module under a tax of 100 %.
-	_controller.install(3, &"rage")
-	Tuning.set_value(&"drum/misfire_per_strong", 1.0)
-	_controller.fire()
-	_controller.advance(10.1)
-	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
-	# 5. Chamber 5, the stim, at full health (§8яу.1: no black chamber after).
+	# 3. Chamber 3, a passive one: a misfire (§8в.8).
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
-	check_eq(shots.size(), 5, "five shots")
-	if shots.size() != 5:
+	check_eq(shots.size(), 3, "three shots")
+	if shots.size() != 3:
 		_finish()
 		return true
 	var wave: Dictionary = shots[0]
@@ -1118,35 +1021,24 @@ func test_shots_record_what_each_did() -> bool:
 	check_near(_number(wave.get("kills")), 2.0, "and killed both, the fall down the shaft included")
 	check_eq(wave.get("wasted"), false, "not wasted")
 	check_eq([wave.get("overclocked"), wave.get("via")], [false, "f"], "§8яу.33 plain, by F")
-	var empty: Dictionary = shots[1]
-	check_eq(empty.get("outcome"), "misfire", "chamber 2 misfired")
-	check_eq(empty.get("misfire_reason"), "empty", "because it was empty")
-	check_eq(empty.get("module"), "", "with no module")
-	var chain: Dictionary = shots[2]
+	var chain: Dictionary = shots[1]
 	check_eq(chain.get("module"), "chain", "the chain")
 	check_near(_number(chain.get("targets")), 0.0, "touched nobody")
 	check_eq(chain.get("wasted"), true, "a module without a target is wasted")
-	var taxed: Dictionary = shots[3]
-	check_eq(taxed.get("outcome"), "misfire", "the rage misfired")
-	check_eq(taxed.get("misfire_reason"), "tax", "by the tax of the strong ones")
-	check_eq(taxed.get("module"), "rage", "the module is named")
-	check_eq(taxed.get("wasted"), false, "a misfire is not a wasted module")
-	var stim: Dictionary = shots[4]
-	check_eq(stim.get("module"), "stim", "the stim")
-	check_eq(stim.get("wasted"), true, "at full health it is wasted")
+	var idle: Dictionary = shots[2]
+	check_eq(idle.get("outcome"), "misfire", "§8в.8 the passive chamber misfired")
+	check_eq(idle.get("misfire_reason"), "passive", "because it is a passive one")
+	check_eq(idle.get("wasted"), false, "a misfire is not a wasted module")
 	_finish()
 	return true
 
 
 func test_arson_and_rage_count_over_their_time() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
-	_controller.install(1, &"arson")
-	_controller.install(3, &"rage")
+	LoopDrum.lay(_controller, [&"arson", &"rage"] as Array[StringName])
 	var burnt := Node3D.new()
 	var singed := Node3D.new()
 	var punched := Node3D.new()
@@ -1155,7 +1047,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	for node: Node3D in [burnt, singed, punched, hit_once, fallen]:
 		add_node(node)
 	# The arson: its ticks over three seconds are the shot's.
-	_controller.drum.hammer = 1
+	_controller.drum.hammer = 0
 	_controller.fire()
 	for i in 4:
 		_log.advance(0.25)
@@ -1164,7 +1056,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	Events.enemy_died.emit(burnt, _hit(3.0, HitInfo.KIND_DRUM, &"arson"))
 	_controller.advance(10.1)
 	# The rage: the fists under it are the shot's.
-	_controller.drum.hammer = 3
+	_controller.drum.hammer = 1
 	_controller.fire()
 	_effects.raging = true
 	Events.enemy_hit.emit(punched, _hit(20.0, HitInfo.KIND_MELEE))
@@ -1177,7 +1069,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	Events.enemy_died.emit(hit_once, _hit(10.0, HitInfo.KIND_MELEE))
 	_controller.advance(10.1)
 	# A rage under which the fists hit nobody is wasted.
-	_controller.drum.hammer = 3
+	_controller.drum.hammer = 1
 	_controller.fire()
 	_effects.raging = true
 	_log.advance(5.0)
@@ -1206,7 +1098,6 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 
 
 func test_ready_time_with_no_shot_is_unused() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1238,7 +1129,6 @@ func test_ready_time_with_no_shot_is_unused() -> bool:
 
 
 func test_waves_and_why_they_came() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1267,9 +1157,7 @@ func test_waves_and_why_they_came() -> bool:
 
 
 func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
-	_legacy_set()
 	_stage()
-	_old_levels()
 	_director.begin(777)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
@@ -1287,7 +1175,6 @@ func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 
 
 func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 2, &"fight")
@@ -1329,7 +1216,6 @@ func test_module_decisions_have_screen_time_and_elites_ahead() -> bool:
 
 
 func test_choice_only_behind_a_chosen_door() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 3, &"fight")
@@ -1353,7 +1239,6 @@ func test_choice_only_behind_a_chosen_door() -> bool:
 
 
 func test_wall_time_beside_game_time() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
 	_director.enter(1, 1, &"fight")
@@ -1385,19 +1270,13 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 
 func test_log_of_the_real_scene() -> bool:
-	# The drum as it was before the presets (drum/preset -1): a test of it.
-	Tuning.set_value(&"drum/preset", -1.0)
-	# Q-15: the old numbers on the knobs now; the test's own values stand after this.
-	DrumPresets.apply_numbers(DrumPresets.LEGACY)
-	DrumController.numbers_of = DrumPresets.LEGACY
-	_legacy_set()
+	# The game's drum, the loop (§8в).
+	LoopDrum.fresh()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"drum/mode", 1.0)
 	RunLog.player_label = "тест"
 	var main_script: GDScript = load("res://main.gd")
 	main_script.set(&"pending_seed", 6161)
-	_old_levels()
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	var director: RunDirector = scene.get(&"director")
@@ -1413,8 +1292,11 @@ func test_log_of_the_real_scene() -> bool:
 	check_eq(_log.file_path(), "", "headless, no file without a folder")
 	_folder = OS.get_temp_dir().path_join("vysotka_run_log_%d" % Time.get_ticks_usec())
 	_log.directory = _folder
-	# Past the spawn marks; then the wave from chamber 1 and a kill with a punch.
-	await physics_frames(50)
+	# A4: the first wave steps in from the room's openings; then the shot of chamber 1 and a kill with a punch.
+	var ticks := 0
+	while ticks < 300 and not (drum.combat_active and drum.is_ready() and waves.get_enemies().any(func(e: Node) -> bool: return (e as Enemy).is_active())):
+		await physics_frames(1)
+		ticks += 1
 	check(drum.fire(), "the drum fires in the fight")
 	var enemies := waves.get_enemies()
 	check(not enemies.is_empty(), "there are enemies")
@@ -1428,7 +1310,6 @@ func test_log_of_the_real_scene() -> bool:
 	var data := _read()
 	var header: Dictionary = data.get("header", {})
 	check_near(_number(header.get("seed")), 6161.0, "the seed of the run")
-	check_eq(header.get("drum_mode"), "revolver", "the mode of the session")
 	check_eq(header.get("player_label"), "тест", "the label")
 	var rooms: Array = data.get("rooms", [])
 	check_eq(rooms.size(), 1, "one room")
@@ -1441,8 +1322,9 @@ func test_log_of_the_real_scene() -> bool:
 		check_eq((room.get("fire_delays_sec", []) as Array).size(), 1, "with its delay")
 		check_near(_number((room.get("kills", {}) as Dictionary).get("punch")), 1.0, "one kill with a punch")
 		check(_number((room.get("damage_dealt", {}) as Dictionary).get("punch")) >= 500.0, "and its damage")
-		check(_number(room.get("duration_sec")) > 0.5 and _number(room.get("duration_sec")) < 1.5, "about a second of game time (the hit-stop of the kill slows it): %s" % room.get("duration_sec"))
-		check_near(_number(room.get("psychosis_peak")), 9.0, "psychosis 9 all along")
+		var played := (ticks + 10) / 60.0
+		check(_number(room.get("duration_sec")) > played - 0.5 and _number(room.get("duration_sec")) < played + 0.5, "the game time it took, %.1f s (the hit-stop of the kill slows it): %s" % [played, room.get("duration_sec")])
+		check_near(_number(room.get("psychosis_peak")), drum.psychosis_total(), "psychosis as it stood all along")
 		var logged_waves: Array = room.get("waves", [])
 		check(not logged_waves.is_empty(), "the first wave is in the log")
 		if not logged_waves.is_empty():
@@ -1454,46 +1336,24 @@ func test_log_of_the_real_scene() -> bool:
 
 ## Task 3: a room's template is its layout without "_mirrored".
 func test_the_template_of_a_room() -> bool:
-	_legacy_set()
 	check_eq(RunLog.template_of({"layout": &"corridor_mirrored"}), "corridor", "a mirrored corridor is a corridor")
 	check_eq(RunLog.template_of({"layout": &"kitchen"}), "kitchen", "the kitchen")
 	check_eq(RunLog.template_of({}), "", "none said: none")
 	return true
 
 
-## The wave set is 3 by default since task 4; the tests here were written for
-## set 1 (the default of D-038) and pin it for themselves. A test that sets
-## another set adds its own SET later: the last SET wins.
-const LEGACY_SET := &"legacy_waves_set"
-
-
-func _legacy_set() -> void:
-	Tuning.add_modifier(LEGACY_SET, &"level/waves_set", Tuning.Op.SET, 1.0)
-
-
 func cleanup() -> void:
-	Tuning.remove_modifiers(OLD_LEVELS)
-	Tuning.remove_modifiers(LEGACY_SET)
 	super.cleanup()
-	# After the nodes are queued away: no overlay of this test starts a run for it.
-	Tuning.set_value(&"drum/preset", 1.0)
-
-## These tests are of the two levels of rules §8: `run/structure` 0 (task 6 made
-## the tier the default), for this test only (cleanup takes it off).
-const OLD_LEVELS := &"old_levels"
-
-
-func _old_levels() -> void:
-	Tuning.add_modifier(OLD_LEVELS, &"run/structure", Tuning.Op.SET, 0.0)
 
 
 ## §8яд.4 (task 25): the room's record for the author's report - the strong
 ## strike's blows (charged among them), windups broken off by reason, presses
 ## refused in its pause; the misfires by reason, the shots by module.
 func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
-	_legacy_set()
 	_stage()
 	_begin()
+	# The loop's drum: the wave, then a passive chamber (§8в.8: its misfire).
+	LoopDrum.lay(_controller, [&"wave", ModuleDb.passive_ids()[0]] as Array[StringName])
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
 	_log.advance(1.0)
@@ -1503,7 +1363,7 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	Events.strike_broken.emit(Strike.BREAK_HIT)
 	Events.strike_broken.emit(Strike.BREAK_STUN)
 	Events.strike_refused.emit(Strike.REFUSE_PAUSE)
-	# A shot of chamber 1 (the wave), then an empty one's misfire.
+	# A shot of chamber 1 (the wave), then the passive one's misfire.
 	_controller.fire()
 	_controller.advance(10.1)
 	_controller.fire()
@@ -1522,6 +1382,6 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	var by_module: Dictionary = room.get("shots_by_module", {})
 	check_eq(int(by_module.get("wave", 0)), 1, "§8яд.4 the shots by module: the wave once")
 	var by_reason: Dictionary = room.get("misfires_by_reason", {})
-	check(int(by_reason.get("empty", 0)) >= 1, "§8яд.4 the misfires by reason: an empty chamber's: %s" % [by_reason])
+	check(int(by_reason.get("passive", 0)) >= 1, "§8яд.4 the misfires by reason: a passive chamber's: %s" % [by_reason])
 	_finish()
 	return true

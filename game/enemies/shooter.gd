@@ -212,6 +212,12 @@ func is_winding_up() -> bool:
 	return state == State.WINDUP
 
 
+## Its next attack the bottle (true) or a burst of rivets (§7: they take turns, the
+## reload flips it); a test that needs one attack sets it before that attack.
+func set_bottle_next(bottle: bool) -> void:
+	_bottle_next = bottle
+
+
 ## Seconds of the windup left; 0 out of it.
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0

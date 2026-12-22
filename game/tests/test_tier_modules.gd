@@ -3,8 +3,8 @@
 ## §8а.10 and not in the drum; E in a fight leaves it lying, E in a cleared room
 ## opens the install screen at once (the game stands still) - any chamber but
 ## the cursed one, in place of what is there, or scrap +5; nothing is carried,
-## no corner; the rest before the boss just heals, her door signed with her
-## three lines, which the screen shows once she is met; the screen before the
+## no corner; the rest before the boss heals nothing by itself, her door signed
+## with her three lines, which the screen shows once she is met; the screen before the
 ## climb - a module for 40 or +25 health for 25 of the meta file's scrap, or
 ## nothing, one purchase a run; the scrap lasting between launches in the meta
 ## file, which a run without a window never writes in the author's place.
@@ -12,6 +12,7 @@ extends TestCase
 
 const SOURCE := &"test_tier_modules"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const META := "user://test_tier_modules_meta.cfg"
 
 var _director: RunDirector
@@ -36,10 +37,9 @@ class PlayerStub:
 		add_child(health)
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned;
 ## §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
 func pinned() -> Dictionary:
-	return OLD_PRESETS.merged({&"meta/perks": 0.0})
+	return {&"meta/perks": 0.0}
 
 
 func cleanup() -> void:
@@ -53,7 +53,6 @@ func cleanup() -> void:
 		Events.module_picked.disconnect(_on_picked)
 	DirAccess.remove_absolute(META)
 	MetaStore.path = ""
-	Tuning.set_value(&"drum/preset", DrumController.TUNING[&"drum/preset"])
 
 
 func _on_picked(id: StringName) -> void:
@@ -64,13 +63,15 @@ func _on_offer(ids: Array[StringName]) -> void:
 	_offers.append(ids)
 
 
-func _build(preset: int = DrumPresets.STEP_1) -> void:
+func _build() -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.set_value(&"drum/preset", float(preset))
+	LoopDrum.fresh()
+	# §8а.10-11: the elites' modules are `run/rewards` 0's - at 1 (the game's) §8б's containers.
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 0.0)
 	# No screen before the climb (§8а.14а): the run starts in room 1.
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -215,7 +216,7 @@ func test_a_module_picked_up_goes_in_at_once() -> bool:
 ## between launches.
 ## §8яу.1: no cursed chamber to keep it out of - only a chamber outside the drum.
 func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
-	await _build(DrumPresets.CONCEPT)
+	await _build()
 	await _enter(TierPlan.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
@@ -235,21 +236,24 @@ func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 	return true
 
 
-## Rules §8а.12 (the author's review): the rest before the boss heals as any
-## rest; over the door to the boss, the sign with her three lines.
-func test_the_rest_before_the_boss_just_heals_and_signs_her_door() -> bool:
+## Rules §8а.12 (the author's review): the rest before the boss is a rest as any; §8а.2
+## (task 79.8): a rest heals nothing by itself (`tier/rest_heal` 0, only the doctor's meta
+## heals); over the door to the boss, the sign with her three lines.
+func test_the_rest_before_the_boss_heals_nothing_and_signs_her_door() -> bool:
 	await _build()
 	_player.health.hp = 10.0
 	await _enter(TierPlan.REST_BOSS)
-	check(_offers.is_empty() and _director.state == RunDirector.State.CLEARED, "§8а.12 no choice: the rest heals")
-	check(_player.health.hp > 10.0, "it heals")
+	check(_offers.is_empty() and _director.state == RunDirector.State.CLEARED, "§8а.12 no choice: a rest")
+	check_near(_player.health.hp, 10.0, "§8а.2 (task 79.8) the rest itself heals nothing", 0.01)
 	var labels: Array[String] = []
 	for door in _arena.get_doors():
 		if door.visible:
 			labels.append(door.get_label())
-	check(labels.has(Strings.of(TierPlan.BOSS_SIGN)), "§8а.12 the sign over the door to the boss: %s" % [labels])
+	# §8в.4: her lines as the hero fights - the strong strike knocks her creep into her («отбрось»).
+	var her_sign := TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
+	check(labels.has(her_sign), "§8а.12 the sign over the door to the boss: %s" % [labels])
 	for line in TierPlan.boss_lines():
-		check(Strings.of(TierPlan.BOSS_SIGN).contains(line), "the sign holds «%s»" % line)
+		check(her_sign.contains(TierPlan.boss_text(line)), "the sign holds «%s»" % TierPlan.boss_text(line))
 	return true
 
 
@@ -296,7 +300,7 @@ func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 func _boss_lines_shown(screen: ModuleChoiceScreen) -> bool:
 	for node in screen.find_children("*", "Label", true, false):
 		var label := node as Label
-		if label.text.contains(Strings.of(ModuleChoiceScreen.BOSS_TEXT)) and label.is_visible_in_tree():
+		if label.text.contains(TierPlan.boss_text(Strings.of(ModuleChoiceScreen.BOSS_TEXT))) and label.is_visible_in_tree():
 			return true
 	return false
 

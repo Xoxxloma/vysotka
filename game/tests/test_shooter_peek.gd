@@ -22,7 +22,6 @@ var _player: Player
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"shooter/attack_mode", Tuning.Op.SET, float(Shooter.MODE_RIVETS))
 	var layout := RoomLayout.new()
 	layout.id = &"peek_room"
 	layout.size = Vector2(30.0, 24.0)

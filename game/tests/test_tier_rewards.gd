@@ -29,11 +29,6 @@ class PlayerStub:
 		add_child(health)
 
 
-## Rules §8д.21 (task 13): about the old presets (the grab, step 1) - pinned.
-func pinned() -> Dictionary:
-	return OLD_PRESETS
-
-
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
@@ -55,6 +50,8 @@ func _build() -> void:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 	for key: StringName in TierRewards.TUNING:
 		Tuning.set_value(key, TierRewards.TUNING[key])
+	# §8а: these rewards are `run/rewards` 0's - at 1 (the game's) §8б takes their place.
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 0.0)
 	# No screen before the climb (§8а.14а): the run starts in room 1.
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)

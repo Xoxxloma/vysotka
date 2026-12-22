@@ -1,7 +1,7 @@
 ## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6, slice B): the core and
 ## its antennas, its beam. Nothing hurts the core while an antenna stands (a
-## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy thrown
-## or flung into it 100; 25 s after the last fell two rise again with half
+## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy flung
+## into it 100; 25 s after the last fell two rise again with half
 ## their health; the beam strikes only after its telegraph, the hero once a sweep,
 ## never the antennas nor (task 110, `enemy/friendly_fire` 0) the enemies; the dash
 ## goes through it.
@@ -112,20 +112,14 @@ func test_an_antenna_takes_half_a_fist_and_a_hundred_from_a_flung_enemy() -> boo
 	check_near(antenna.health.hp, 390.0, "§8ф.7 a fist x0.5")
 	antenna.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_DRUM, _player))
 	check_near(antenna.health.hp, 370.0, "the drum as on anyone")
-	# A creep thrown into it.
-	var thrown := _creep(Vector3(-3.0, 0.0, 0.0))
-	await physics_frames(3)
-	thrown.throw_along(Vector3.RIGHT)
-	await seconds(0.6)
-	check_near(antenna.health.hp, 270.0, "§8ф.7 a thrown enemy: 100")
-	# A creep flung into it, past the shaft's speed.
+	# A creep flung into it, past the shaft's speed: stunned, it does not walk against its flight.
 	var flung := _creep(Vector3(0.0, 0.0, 2.2))
 	await physics_frames(3)
+	flung.stun(1.0)
 	flung.apply_knockback(Vector3(0.0, 0.0, -14.0))
 	await seconds(0.5)
-	check_near(antenna.health.hp, 170.0, "§8ф.7 a flung enemy: 100, once")
+	check_near(antenna.health.hp, 270.0, "§8ф.7 a flung enemy: 100, once")
 	check(antenna.global_position.distance_to(Vector3.ZERO) < 0.05, "§8ф.3 never moved")
-	check(not antenna.can_be_grabbed(), "never grabbed")
 	return true
 
 
