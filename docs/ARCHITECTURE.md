@@ -121,6 +121,8 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Враги и боссы (`game/enemies/`)
 
+Общее устройство сцены врага: тело на слое `enemy_body` (радиус капсулы = `body_radius`), `Health`, `Hurtbox` на `enemy_hurtbox` со ссылкой на своё `Health`, `Visual`. Новые враги наследуют `enemies/enemy_base.tscn`; устройство всех сцен сторожит `test_qa_enemy_scenes`. Роль врага — запись в `Roles` (`run/roles.gd`).
+
 `Enemy` (`enemy.gd`) — база, группа `enemies`.
 
 - `setup(target, nav)` до `add_child`; `spawn_in(duration)` или `enter_from(...)` сразу после; `is_active()`.
