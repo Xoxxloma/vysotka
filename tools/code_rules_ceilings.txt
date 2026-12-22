@@ -1614,11 +1614,8 @@ private | game/tests/test_workforce30.gd | 9
 private | game/tests/test_workshop_enemies.gd | 2
 private | game/ui/chamber_mark.gd | 8
 private | game/ui/drum_dial_look.gd | 20
-private | game/ui/event_choice_screen.gd | 1
 private | game/ui/pause_build_screen.gd | 2
 private | game/ui/perk_shop_screen.gd | 1
-private | game/ui/rest_choice_screen.gd | 1
-private | game/ui/upgrade_swap_screen.gd | 1
 static-state | game/combat/crit.gd | 3
 static-state | game/drum/hot_billet_look.gd | 1
 static-state | game/drum/psychosis.gd | 1
