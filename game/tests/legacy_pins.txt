@@ -247,6 +247,7 @@ test_basement_run.gd
 test_basement_talk.gd
 test_bell105.gd
 test_boss.gd
+test_boss_faces.gd
 test_boss_arena.gd
 test_boss_combos44.gd
 test_boss_glitch.gd
