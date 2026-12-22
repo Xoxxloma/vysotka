@@ -17,8 +17,8 @@ const ALONG := 1.0
 
 func test_every_door_reached_past_the_machines() -> bool:
 	var ids: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):
 				ids.append(id)
 	var rooms := 0

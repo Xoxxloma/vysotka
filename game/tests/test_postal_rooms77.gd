@@ -133,7 +133,7 @@ func test_tier_2_s_vent_rooms_keep_the_workshop() -> bool:
 	return true
 
 
-## The post is tier 3's: tier 4's «Изнанка» walks the same forms (RoomTemplates.TIER4_POOL)
+## The post is tier 3's: tier 4's «Изнанка» walks the same forms (Tiers.def(4).pools)
 ## and holds none of its things - the workshop kits by its walls stay.
 func test_tier_4_s_backstage_holds_nothing_of_the_post_s() -> bool:
 	_build(4, 4)

@@ -129,7 +129,7 @@ func test_the_checkpoint_s_scanning_gate() -> bool:
 ## none in the other rooms of tier 2.
 func test_a_sand_box_in_each_workshop() -> bool:
 	var seen := 0
-	for path: StringName in RoomTemplates.TIER2_POOL:
+	for path: StringName in Tiers.def(2).pools:
 		for id: StringName in RoomTemplates.tier_pool(path, 2):
 			var form := RoomTemplates.form_of(StringName(String(id).trim_prefix(RoomTemplates.T2_PREFIX)))
 			for seed in SEEDS:

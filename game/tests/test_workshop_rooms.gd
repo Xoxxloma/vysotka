@@ -12,7 +12,7 @@ extends TestCase
 
 func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER2_POOL:
+	for path: StringName in Tiers.def(2).pools:
 		for id: StringName in RoomTemplates.tier_pool(path, 2):
 			out.append(id)
 	out.append(RoomTemplates.TIER2_BOSS)

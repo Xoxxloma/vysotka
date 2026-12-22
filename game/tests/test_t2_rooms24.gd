@@ -31,7 +31,7 @@ func _decor(layout: RoomLayout, kind: String, kit: String = "") -> Array[Diction
 
 
 func test_the_workshop_s_path_is_the_lathe_halls_and_the_foundries() -> bool:
-	var cech: Array = RoomTemplates.TIER2_POOL[RoomTemplates.PATH_STAIRS]
+	var cech: Array = Tiers.def(2).pools[RoomTemplates.PATH_STAIRS]
 	check(cech.has(&"t2_lathe_hall") and cech.has(&"t2_foundry"), "§8яв.4 «Цех»: the lathe-assembly hall and the foundry: %s" % [cech])
 	check(not cech.has(&"t2_pillar_hall_v2") and not cech.has(&"t2_kitchen_v2"), "the stand-ins of task 21 gone from it")
 	for mirrored: bool in [false, true]:
@@ -195,9 +195,9 @@ func test_the_brigade_s_arena_wears_the_lathe_hall() -> bool:
 # --- slice B --------------------------------------------------------------------------
 
 func test_the_paths_of_tier_two() -> bool:
-	check_eq(RoomTemplates.TIER2_POOL[RoomTemplates.PATH_STAIRS], [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"], "§8яв.4 (13d95b1) «Цех»")
-	check_eq(RoomTemplates.TIER2_POOL[RoomTemplates.PATH_VENT], [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"], "§8яв.2г «Вентиляция»")
-	var store: Array = RoomTemplates.TIER2_POOL[RoomTemplates.PATH_FLATS]
+	check_eq(Tiers.def(2).pools[RoomTemplates.PATH_STAIRS], [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"], "§8яв.4 (13d95b1) «Цех»")
+	check_eq(Tiers.def(2).pools[RoomTemplates.PATH_VENT], [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"], "§8яв.2г «Вентиляция»")
+	var store: Array = Tiers.def(2).pools[RoomTemplates.PATH_FLATS]
 	check(store.has(&"t2_dormitory") and store.has(&"t2_sewing_hall"), "«Склад»: the dormitory, the sewing hall: %s" % [store])
 	return true
 
@@ -205,7 +205,7 @@ func test_the_paths_of_tier_two() -> bool:
 func test_the_sewing_hall_and_the_shaft_room_once_a_tier() -> bool:
 	var rng := RandomNumberGenerator.new()
 	for once: StringName in RoomTemplates.ONCE_A_TIER:
-		var path := RoomTemplates.PATH_STAIRS if RoomTemplates.TIER2_POOL[RoomTemplates.PATH_STAIRS].has(once) else RoomTemplates.PATH_FLATS
+		var path := RoomTemplates.PATH_STAIRS if Tiers.def(2).pools[RoomTemplates.PATH_STAIRS].has(once) else RoomTemplates.PATH_FLATS
 		for mirrored: bool in [false, true]:
 			var used := {TierPlan.room_key(once, mirrored): true}
 			for i in 40:
@@ -322,8 +322,8 @@ func test_no_room_without_machines_on_an_odd_place() -> bool:
 
 ## §8с.13: room 1's belt in every fighting form of tier 2, plain and mirrored, on many seeds.
 func test_room_one_s_belt_fits_every_form() -> bool:
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if RoomTemplates.NO_MACHINES.has(id):
 				continue
 			for mirrored: bool in [false, true]:

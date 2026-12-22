@@ -15,7 +15,7 @@ const HINTS: Dictionary[StringName, String] = {
 
 func test_every_room_of_the_pool_has_three_ways_out_on_one_wall() -> bool:
 	var ids: Dictionary = {}
-	for path in RoomTemplates.TIER_POOL:
+	for path in Tiers.def(1).pools:
 		for id in RoomTemplates.tier_pool(path):
 			ids[id] = true
 	for id: StringName in ids:

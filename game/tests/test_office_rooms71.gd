@@ -50,7 +50,7 @@ func cleanup() -> void:
 
 func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER3_POOL:
+	for path: StringName in Tiers.def(3).pools:
 		for id: StringName in RoomTemplates.tier_pool(path, 3):
 			if String(id).begins_with(RoomTemplates.T3_PREFIX):
 				out.append(id)
@@ -60,7 +60,7 @@ func _places() -> Array[StringName]:
 func test_the_pool_of_tier_three_is_its_own() -> bool:
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS, RoomTemplates.PATH_VENT]:
 		check(not RoomTemplates.tier_pool(path, 3).is_empty(), "%s: tier 3 has a pool" % path)
-		check_eq(str(RoomTemplates.tier_pool(path, 2)), str(RoomTemplates.TIER2_POOL[path]), "%s: tier 2's pool as it was" % path)
+		check_eq(str(RoomTemplates.tier_pool(path, 2)), str(Tiers.def(2).pools[path]), "%s: tier 2's pool as it was" % path)
 	for id in _places():
 		check(not TierPlan.pool(RoomTemplates.PATH_STAIRS, 3).is_empty(), "control: TierPlan reads it")
 		check(RoomTemplates.is_fight_id(id), "%s: a fight room" % id)

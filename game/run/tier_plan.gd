@@ -66,13 +66,13 @@ static func hint_of(path: StringName, tier: int = 1) -> String:
 	return Strings.of(route_key(HINTS[path], tier)) if HINTS.has(path) else ""
 
 
-## Rules §8с.3: a hint's key on `tier` (Tiers.routes) - tier 2's paths are the workshop
+## Rules §8с.3: a hint's key on `tier` (TierDef.routes) - tier 2's paths are the workshop
 ## (the stairs' rules), the cable tunnel (the vents') and the store (the flats'):
 ## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on; one the strings table has not got
 ## yet (tier 4's till 105.16) tier 1's own.
 static func route_key(key: StringName, tier: int) -> StringName:
 	var text := String(key)
-	var routes := Tiers.routes(tier)
+	var routes := Tiers.def(tier).routes
 	for from: String in routes:
 		var own := StringName(routes[from] + text.substr(from.length()))
 		if text.begins_with(from) and Strings.of(own) != String(own):
@@ -184,10 +184,11 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	if Tiers.is_roof(tier):
 		plan.rooms.append({"type": Tiers.BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 		return plan
+	var def := Tiers.def(tier)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
+	rng.seed = hash([rng_seed, &"tier"]) if def.base else hash([rng_seed, &"tier", tier])
 	var knob := func(key: String) -> int:
-		return maxi(roundi(Tiers.knob(key, tier) if tier >= 2 else tuned(StringName("tier/" + key))), 0)
+		return maxi(roundi(tuned(StringName("tier/" + key)) if def.base else def.knob(key)), 0)
 	var counts: Dictionary[StringName, int] = {
 		Tiers.SKIRMISH: knob.call("skirmishes"),
 		Tiers.FIGHT: knob.call("fights"),
@@ -198,7 +199,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	while counts[Tiers.SKIRMISH] > 0 and fighting_sec(counts) > limit:
 		counts[Tiers.SKIRMISH] -= 1
 		plan.removed_skirmishes += 1
-	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[Tiers.SKIRMISH] + counts[Tiers.FIGHT]) if tier == 1 else 0)
+	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[Tiers.SKIRMISH] + counts[Tiers.FIGHT]) if def.base else 0)
 	var total := order.size()
 	var middle := ceili(total / 2.0)
 	var forks := _fork_points(total, knob.call("forks"))
@@ -656,10 +657,11 @@ static func paths_of(run_seed: int, tier: int = 1, edits: bool = true, augments:
 ## The path the director sends a tier's first stretch on (RunDirector: tier 1
 ## as the run begins, _draw_tier_paths for tier 2 and on - never the vents there).
 static func first_path(run_seed: int, tier: int = 1) -> StringName:
+	var base := Tiers.def(tier).base
 	var first := RandomNumberGenerator.new()
-	first.seed = hash([run_seed, &"path"]) if tier < 2 else hash([run_seed, &"path", tier])
+	first.seed = hash([run_seed, &"path"]) if base else hash([run_seed, &"path", tier])
 	var path := Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
-	if tier < 2:
+	if base:
 		return path
 	var stretch: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
 	return stretch[first.randi_range(0, stretch.size() - 1)]
@@ -954,8 +956,9 @@ static func wave_rules(type: StringName, count: int) -> Array:
 ## times the path's (§8а.6); on tier 2 t2/density times too (§8с.6), tier 3 t3/density (§8яэ.1).
 static func creep_scale(path: StringName, tier: int = 1) -> float:
 	var scale := tuned(&"tier/count_scale")
-	if tier >= 2:
-		scale *= Tiers.knob("density", tier)
+	var def := Tiers.def(tier)
+	if not def.base:
+		scale *= def.knob("density")
 	match path:
 		Tiers.STAIRS:
 			return scale * tuned(&"path/stairs_enemies")
@@ -971,7 +974,7 @@ static func elite_role(second_half: bool, rng: RandomNumberGenerator, tier: int 
 	var roles: Array[StringName] = [Roles.CREEP, Roles.SHOOTER, Roles.SUPPORT]
 	if second_half:
 		roles.append(Roles.BRUTE)
-	if tier >= 2:
+	if not Tiers.def(tier).base:
 		roles.append_array([Roles.FIXER, Roles.SHOCK])
 	return roles[rng.randi_range(0, roles.size() - 1)]
 

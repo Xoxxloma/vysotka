@@ -61,7 +61,7 @@ func _ids() -> Array[StringName]:
 	for id in RoomTemplates.IDS:
 		if id != CorridorTemplate.ID:
 			out.append(id)
-	for pool: Dictionary in [RoomTemplates.TIER_POOL, RoomTemplates.TIER2_POOL]:
+	for pool: Dictionary in [Tiers.def(1).pools, Tiers.def(2).pools]:
 		for ids: Array in pool.values():
 			for id: StringName in ids:
 				if not out.has(id):

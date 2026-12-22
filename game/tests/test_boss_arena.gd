@@ -60,7 +60,7 @@ func test_the_pool_of_the_tier_by_path() -> bool:
 	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_t") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"gallery_v2"), "§8а.7 the stairs")
 	# §8г.20 (R-57): the L corridor only on the stairs - its flats' doors are no ventilation.
 	check(not RoomTemplates.tier_pool(RoomTemplates.PATH_VENT).has(&"corridor_l") and RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS).has(&"corridor_l"), "§8г.20 the L on the stairs only")
-	for path in RoomTemplates.TIER_POOL:
+	for path in Tiers.def(1).pools:
 		for id in RoomTemplates.tier_pool(path):
 			check(RoomTemplates.can_mirror(id), "%s has its mirror" % id)
 			check(RoomTemplates.make(id) != null, "%s is made" % id)

@@ -19,7 +19,7 @@ func cleanup() -> void:
 func _pool() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for tier in [1, 2]:
-		for path: StringName in RoomTemplates.TIER_POOL:
+		for path: StringName in Tiers.def(1).pools:
 			for id in RoomTemplates.tier_pool(path, tier):
 				if not ids.has(id):
 					ids.append(id)

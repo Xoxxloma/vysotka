@@ -1,29 +1,165 @@
 ## One level of the run as data (docs/engineering.md §2.3, Tiers.def): its name, its numbers' source, its paths'
-## keys, the roles its force gives out, its numbers. A view of Tiers' and Roles' tables; the tier's other tables
-## (its rooms, its boss, its music) join it as they move down to this layer.
+## keys, the roles its force gives out, its numbers, and what the run does on it - its boss, its boards, its
+## decrees, its machines. The levels' rows are TABLE (tiers 1..Tiers.MOST) and ROOF; the tier's other tables
+## (its rooms, its music) join them as they move down to this layer.
 class_name TierDef
 extends RefCounted
+
+## The bosses of the levels (`boss`): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4), tier 4's
+## stand-in till «Генеральная репетиция» (105.4), the roof's core (§8ф); the run's summary names them so.
+const TRIO := &"trio"
+const BRIGADE := &"brigade"
+const KADROVIK := &"kadrovik"
+const T4_STUB := &"t4stub"
+const ROOF_BOSS := &"roof"
+
+## Tier 2's paths' keys (§8с.3), the roof's too; tier 3's (§8яэ.1) and tier 4's (tier4.md §1.0) their own.
+const T2_ROUTES: Dictionary = {"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE"}
+## §8ц.8: the house's keys of tier 2's paths (HOUSE_PATH_T2_*, HOUSE_DOOR_T2_*: §8с.9 the record's names of them),
+## tier 3's and the roof's too; tier 4's its own.
+const T2_HOUSE_PATHS: Dictionary = {&"stairs": "T2_WORKSHOP", &"vent": "T2_CABLE", &"flats": "T2_STORE"}
+
+## §8яв.4, §8яэ.1, tier4.md §1.0: «Вентиляция», «Пневмопочта» and «Изнанка» walk tier 2's ducts, its cable tunnel first
+## (§8с.12, as tier 1's vents their net of ducts).
+const T2_VENTS: Array = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
+const T2_FIRST: Dictionary = {&"vent": &"t2_cable_tunnel"}
+## Tier 4's pools (tier4.md §1.0; 105.11 «Театр»'s auditorium), the roof's too: RoomTemplates read the top tier's
+## past the tiers (the roof has no place of a pool: its boss's room, its stairs).
+const T4_POOLS: Dictionary = {
+	&"stairs": [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
+	&"vent": T2_VENTS,
+	&"flats": [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
+}
+
+## The levels' rows by tier; the keys are the fields below.
+const TABLE: Dictionary[int, Dictionary] = {
+	1: {
+		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO, "boss_sign": &"",
+		"board_stairs": &"", "board_boss": &"BOSS1", "board_rooms": &"T1", "reach": "t1", "killer": "",
+		"decrees": [], "decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
+		"postal": false, "machines": false, "vent_roles": false,
+		"music": 1, "boss_track": &"trio_boss", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
+		"force": 0, "vent_force": 0, "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP, "boss_stage": &"",
+		"pools": {
+			&"stairs": [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
+			&"vent": [&"vent_ducts", &"vent_box", &"tech_floor"],
+			&"flats": [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
+		},
+		"first": {&"vent": &"vent_ducts"}, "prefix": "",
+	},
+	2: {
+		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
+		"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"BOSS2", "board_rooms": &"T2",
+		"reach": "t2", "killer": "works", "decrees": [], "decrees_apart": true, "auditor": Roles.LOADER,
+		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
+		"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"force": 0, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
+		"pools": {
+			&"stairs": [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
+			&"vent": T2_VENTS,
+			&"flats": [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
+		},
+		"first": T2_FIRST, "prefix": "t2_",
+	},
+	3: {
+		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK, "boss_sign": &"ROUTE_T3_BOSS",
+		"routes": {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
+		"board_stairs": &"T3_STAIRS", "board_boss": &"BOSS3", "board_rooms": &"T3_OFFICE", "reach": "t3", "killer": "",
+		"decrees": [&"appointment", &"audit", &"silence", &"rush", &"overtime"], "decrees_apart": false,
+		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
+		"music": 3, "boss_track": &"kadrovik_boss", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"force": 3, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
+		"pools": {
+			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
+			&"vent": T2_VENTS,
+			&"flats": [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
+		},
+		"first": T2_FIRST, "prefix": "t3_",
+	},
+	4: {
+		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB, "boss_sign": &"ROUTE_T4_BOSS",
+		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
+		"board_stairs": &"T4_STAIRS", "board_boss": &"T4_STUB", "board_rooms": &"T4_HALL", "reach": "t4", "killer": "",
+		"decrees": [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"], "decrees_apart": true,
+		"auditor": Roles.NOMENKLATURA, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
+		"postal": false, "machines": false, "vent_roles": true,
+		"music": 3, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"force": 4, "vent_force": 3, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
+		"boss_stage": Tiers.STAIRS,
+		"pools": T4_POOLS,
+		"first": T2_FIRST, "prefix": "t4_",
+	},
+}
+## The roof's row (§8ф): tier 2's balance, paths' keys, sign and music (§13.11: a level past the tiers plays tier 2's
+## tracks, its boss room none of its own); its spire's board past its stairs.
+const ROOF: Dictionary = {
+	"name_key": &"TIER_NAME_ROOF", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": ROOF_BOSS,
+	"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"ROOF", "board_rooms": &"ROOF",
+	"reach": "t4", "killer": "", "decrees": [], "decrees_apart": true, "auditor": Roles.NOMENKLATURA,
+	"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
+	"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+	"force": 0, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
+	"boss_stage": Tiers.STAIRS,
+	"pools": T4_POOLS, "first": T2_FIRST, "prefix": "t4_",
+}
 
 ## The level: a tier 1..Tiers.MOST, or the roof's (Tiers.roof_level).
 var level: int
 ## The roof's level (rules §8ф.8).
 var roof: bool
-## The key of its name in the strings table (§8с.8: Tiers.NAMES, ROOF_NAME); &"" for none (tier 1).
+## The key of its name in the strings table (§8с.8); &"" for none (tier 1).
 var name_key: StringName
 ## The source of its numbers' modifiers on the enemies (Tiers.apply_numbers); &"" for none (tier 1).
 var source: StringName
-## Its paths' keys in place of tier 1's (§8с.3: Tiers.ROUTES); {} on tier 1.
+## Its paths' keys in place of tier 1's (§8с.3, TierPlan.route_key); {} on tier 1.
 var routes: Dictionary
 ## The roles its force gives out (Roles.of_tier); none on the roof.
 var roles: Array[StringName] = []
-## The tier whose fight tracks it plays (§13.11: MusicVariants.of_tier, 1..3; Tiers.MUSIC).
+## The run's first tier (§8а, before §8с): its plan by TierPlan's own tier/* knobs and seeds with no tier in them,
+## its soft start (§8ят), its numbers unscaled; no stairs before it, no worker, no path drawn off its vents.
+var base: bool
+## Its boss (TRIO...ROOF_BOSS).
+var boss: StringName
+## The key of the sign over its boss's door (§8с.1, §8яэ.2); &"" on tier 1: the Trio's three lines (§8а.12).
+var boss_sign: StringName
+## Its notices' sets (§8р.1, LedBoard): on its stairs (room 0; &"" none), in its boss's room, in its other rooms.
+var board_stairs: StringName
+var board_boss: StringName
+var board_rooms: StringName
+## How far a run that ended on it went (MetaStore's "reach", ShelterTalks); tier 1's boss room "trio".
+var reach: String
+## The killer's kind for an enemy of its own (ShelterTalks): "works" tier 2's; "" nobody; tier 1 (base) names the
+## role.
+var killer: String
+## Its own decrees, the plan laying t<N>/decrees of them (§8яэ.3 tier 3's five; 105.4 tier 4's the old six, their
+## roles the palace's: TierForce.heavy, TierForce.mass); [] every open one, decree/per_tier of them.
+var decrees: Array[StringName] = []
+## §8ям.1: no two decrees in a row, never its first fighting room; false on tier 3 (§8яэ.3: any ordinary room).
+var decrees_apart: bool
+## The heavy an audit calls when the room has none of its own (§8яэ R-108); the Nomenklatura man's the office's.
+var auditor: StringName
+## §8ц.8: the house's keys' tails of its paths (HOUSE_PATH_*); a path not in it its own name.
+var house_paths: Dictionary
+## Tier 3's «Пневмопочта»: its rooms take the post's things (PostalRooms.lay).
+var postal: bool
+## §8с.5, §8т.2: its fighting rooms lay the machines (Workshops.lay) and stand the fused by them.
+var machines: bool
+## Its vents' rooms get the room's roles (§8яэ.1, 105.4: _workshop_roles); tier 2's vents tier 1's tables (§8яв.2г).
+var vent_roles: bool
+## The tier whose fight tracks it plays (§13.11: MusicVariants.of_tier, 1..3; tier 4 tier 3's till its own music).
 var music: int = 1
-## Its boss room's own track (Tiers.BOSS_TRACKS); &"" the tier's first track.
+## Its boss room's own track (MusicDirector.TRIO, KADROVIK); &"" the tier's first track.
 var boss_track: StringName = &""
 ## Its small rooms (the event room, the crowding's places) are the workshops' (§8с.4, t2_): from tier 2.
 var workshop_rooms: bool = false
 ## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
 var overclock_chance: StringName = &"aug/overclock_t1"
+## §8а.7, §8с.3, §8яэ.1, 105.4: its fighting rooms' places by path (ids of RoomTemplates; RoomTemplates.tier_pool).
+var pools: Dictionary[StringName, Array] = {}
+## The place a path gives first while it is free (RoomTemplates.tier_first); a path not in it none.
+var first: Dictionary[StringName, StringName] = {}
+## The prefix of its places' ids (§8с.4 "t2_", S11 "t3_", 105.4 "t4_"; RoomTemplates.T*_PREFIX); "" tier 1.
+var prefix: String = ""
 ## The tier whose composer (TierComposer: OfficeForce 3, PalaceForce 4) gives its fighting rooms their roles,
 ## on its paths but the vents and on the vents (§8ях.3: tier 3's «Пневмопочта» keeps tier 2's workers; tier 4's
 ## «Изнанка» the institution's residents); 0 - the rows as tier 1's tables and tier 2's workers made them.
@@ -36,6 +172,48 @@ var heavy_cramped: StringName = Roles.BRUTE
 var mass: StringName = Roles.CREEP
 ## The path its boss's stand-in horde is composed on, whatever path led there; &"" - the run's.
 var boss_stage: StringName = &""
+
+
+## Level `level` from `row` (TABLE's or ROOF).
+static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
+	var out := TierDef.new()
+	out.level = at
+	out.roof = is_roof
+	out.name_key = row["name_key"]
+	out.source = row["source"]
+	out.routes = row["routes"]
+	out.base = row["base"]
+	out.boss = row["boss"]
+	out.boss_sign = row["boss_sign"]
+	out.board_stairs = row["board_stairs"]
+	out.board_boss = row["board_boss"]
+	out.board_rooms = row["board_rooms"]
+	out.reach = row["reach"]
+	out.killer = row["killer"]
+	var listed: Array = row["decrees"]
+	out.decrees.assign(listed)
+	out.decrees_apart = row["decrees_apart"]
+	out.auditor = row["auditor"]
+	out.house_paths = row["house_paths"]
+	out.postal = row["postal"]
+	out.machines = row["machines"]
+	out.vent_roles = row["vent_roles"]
+	out.music = row["music"]
+	out.boss_track = row["boss_track"]
+	out.workshop_rooms = row["workshop_rooms"]
+	out.overclock_chance = row["overclock_chance"]
+	out.force = row["force"]
+	out.vent_force = row["vent_force"]
+	out.heavy = row["heavy"]
+	out.heavy_cramped = row["heavy_cramped"]
+	out.mass = row["mass"]
+	out.boss_stage = row["boss_stage"]
+	var places: Dictionary = row["pools"]
+	out.pools.assign(places)
+	var firsts: Dictionary = row["first"]
+	out.first.assign(firsts)
+	out.prefix = row["prefix"]
+	return out
 
 
 ## The tier whose composer gives out the roles of a fighting room on `path` (0: none).

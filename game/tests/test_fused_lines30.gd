@@ -13,7 +13,7 @@ func test_the_workshops_lay_their_lines_and_one_fused_a_line() -> bool:
 	var spotted := 0
 	var halls := {}
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+		for id: StringName in Tiers.def(2).pools[path]:
 			for mirrored: bool in [false, true]:
 				for seed in 4:
 					var layout := RoomTemplates.make(id, mirrored, null, seed)

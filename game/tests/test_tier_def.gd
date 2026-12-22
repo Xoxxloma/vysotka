@@ -1,6 +1,6 @@
-## A level as data (Tiers.def -> TierDef, docs/engineering.md §2.3): the same as the tables it is made of - its
-## name (§8с.8), its paths' keys (§8с.3), its roles (Roles), its numbers (§8с.6, §8яэ.1) and their source; the
-## keys a tier scales named one by one, each a role's own.
+## A level as data (Tiers.def -> TierDef, docs/engineering.md §2.3): its name (§8с.8), its paths' keys (§8с.3),
+## its roles (Roles), its numbers (§8с.6, §8яэ.1) and their source; what the run does on it names what the game
+## has (its boards, its decrees, its signs, its heavy); the keys a tier scales named one by one, each a role's own.
 extends TestCase
 
 const SOURCE := &"test:tier_def"
@@ -14,14 +14,29 @@ func cleanup() -> void:
 	super()
 
 
+## §8с.8 the tiers' names (tier 1 none yet, the roof's its own); §8с.3 the paths' keys: tier 2's the workshop, the
+## cable tunnel, the store (the roof's too), §8яэ.1 tier 3's «Отдел», «Пневмопочта», «Архив», tier4.md §1.0 tier
+## 4's «Театр», «Изнанка», «Парадные».
+const NAMES: Dictionary[int, StringName] = {1: &"", 2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
+const ROUTE_TAILS: Dictionary[int, Array] = {
+	2: ["T2_WORKSHOP", "T2_CABLE", "T2_STORE"], 3: ["T3_DEPT", "T3_TUBE", "T3_ARCHIVE"],
+	4: ["T4_THEATRE", "T4_BACKSTAGE", "T4_PARADE"],
+}
+
+
 func test_each_level_is_its_tables() -> bool:
 	for level: int in range(1, Tiers.levels() + 1):
 		var def := Tiers.def(level)
 		var roof := Tiers.is_roof(level)
 		check_eq(def.level, level, "the level %d" % level)
 		check_eq(def.roof, roof, "level %d: the roof or not" % level)
-		check_eq(def.name_key, Tiers.ROOF_NAME if roof else Tiers.NAMES.get(level, &""), "level %d: its name's key" % level)
-		check_eq(def.routes, Tiers.routes(level), "level %d: its paths' keys" % level)
+		check_eq(def.name_key, &"TIER_NAME_ROOF" if roof else NAMES[level], "level %d: its name's key" % level)
+		var routes := {}
+		var tails: Array = ROUTE_TAILS.get(2 if roof else level, [])
+		for index in tails.size():
+			routes[["ROUTE_STAIRS", "ROUTE_VENT", "ROUTE_FLATS"][index]] = "ROUTE_" + str(tails[index])
+		check_eq(def.routes, routes, "level %d: its paths' keys" % level)
+		check_eq(def.base, level == 1, "level %d: the run's first tier or not" % level)
 		check_eq(def.roles, [] as Array[StringName] if roof else Roles.of_tier(level), "level %d: its roles" % level)
 		for name: String in ["enemy_hp", "creep_hp", "enemy_dmg", "density", "fights", "forks"]:
 			check_eq(def.knob(name), Tiers.knob(name, level), "level %d: its %s" % [level, name])
@@ -29,6 +44,37 @@ func test_each_level_is_its_tables() -> bool:
 			check_eq(def.scale_of(key), Tiers.scale_of(key, level), "level %d: %s" % [level, key])
 	check_eq(Tiers.def(1).source, &"", "tier 1: no numbers of its own")
 	check_eq(Tiers.def(1).name_key, &"", "tier 1: no name yet")
+	return true
+
+
+## What the run does on a level names what the game has: its boards are LedBoard's sets (§8р.1), its decrees are
+## decrees open on it (§8яэ.3, 105.4), the sign over its boss's door a line of the strings table (tier 1's the
+## Trio's lines), its paths' house lines too (§8ц.8), its heavy a role of the registry, its boss one the run's
+## summary names, its places a pool on every path (§8а.7) with the first among them.
+func test_a_levels_rows_name_what_the_game_has() -> bool:
+	for level: int in range(1, Tiers.levels() + 1):
+		var def := Tiers.def(level)
+		var at := "level %d" % level
+		for set_name: StringName in [def.board_boss, def.board_rooms]:
+			check(not LedBoard.set_keys(set_name).is_empty(), "%s: the board's set %s" % [at, set_name])
+		check(def.board_stairs == &"" if def.base else not LedBoard.set_keys(def.board_stairs).is_empty(), at + ": its stairs' set")
+		for decree: StringName in def.decrees:
+			check(Decree.ORDER.has(decree) and Decree.opens_on(decree, level), "%s: decree %s open on it" % [at, decree])
+		check(def.boss_sign == &"" if def.base else Strings.of(def.boss_sign) != String(def.boss_sign), at + ": its boss's sign")
+		for path: StringName in def.house_paths:
+			check(Tiers.PATHS.has(path), "%s: %s a path" % [at, path])
+			var line := StringName("HOUSE_PATH_" + str(def.house_paths[path]))
+			check(Strings.of(line) != String(line), "%s: the house's line %s" % [at, line])
+		check(Roles.of(def.auditor) != null and Roles.of(def.heavy) != null, at + ": its auditor and its heavy roles")
+		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.T4_STUB, TierDef.ROOF_BOSS].has(def.boss), at + ": its boss")
+		check(def.prefix == "" if def.base else [RoomTemplates.T2_PREFIX, RoomTemplates.T3_PREFIX, RoomTemplates.T4_PREFIX].has(def.prefix), at + ": its places' prefix")
+		for path: StringName in Tiers.PATHS:
+			var pool: Array = def.pools.get(path, [])
+			var first: StringName = def.first.get(path, &"")
+			check(not pool.is_empty(), "%s: places on %s" % [at, path])
+			check(first == &"" or pool.has(first), "%s: the first place on %s one of its pool" % [at, path])
+	check_eq(Tiers.def(3).decrees_apart, false, "§8яэ.3: tier 3's decrees any ordinary room")
+	check_eq(Tiers.def(2).decrees_apart and Tiers.def(4).decrees_apart, true, "§8ям.1: apart elsewhere")
 	return true
 
 

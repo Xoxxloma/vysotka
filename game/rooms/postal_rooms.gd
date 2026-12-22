@@ -1,6 +1,6 @@
 ## Task 77.6c (the author on tier 3: «станки убрать с лвл 2 и вот как раз что то почтовое
 ## добавить»): tier 3's «Пневмопочта» path walks tier 2's forms as they are (t2_*,
-## RoomTemplates.TIER3_POOL); on tier 3 some of their workshop kits by a wall give their
+## Tiers.def(3).pools); on tier 3 some of their workshop kits by a wall give their
 ## places to the post's things (assets/props/tier3, .logs/game-developer-3/t77/postal_props.md):
 ## the capsules' rack, the sorter, the parcel cart, the parcel locker. Tier 2's rooms stay as
 ## they are: the director calls lay() only on tier 3.

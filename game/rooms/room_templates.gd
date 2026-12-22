@@ -98,90 +98,34 @@ const REST_PLACES: Array = [
 const PATH_STAIRS := &"stairs"
 const PATH_VENT := &"vent"
 const PATH_FLATS := &"flats"
-## The pool of tier 1 by path (§8а.7); the L corridor is on two. Task 77.7: the
-## stairs' the wide corridor by the T and the L (WideCorridors).
-const TIER_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
-	# Rules §8г.20 (R-57): only the ventilation's places - the L corridor's
-	# flat doors were the author's «такие же двери в вентиляции».
-	PATH_VENT: [&"vent_ducts", &"vent_box", &"tech_floor"],
-	PATH_FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
-}
-## The place a path gives first while it is free (the lead, task 10: the vents'
-## net of ducts is the ventilation the hint promises), plain or mirrored.
-const TIER_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"vent_ducts"}
 ## Rules §8с.4 (task 21): tier 2's places are «t2_<form>» - a form of tier 1's
 ## (or one of the workshops' own, WorkshopRooms) set as the workshops
 ## (Workshops.make): their assemblies, floor, light, lines and haze.
 const T2_PREFIX := "t2_"
-## Rules §8с.3-4, §8с.12: the pool of tier 2 by path - the workshop (the stairs'
-## rules) its halls, the cable tunnel (the vents') its tunnel and chambers, the
-## store (the flats') its corridors and its gallery.
-const TIER2_POOL: Dictionary[StringName, Array] = {
-	# Rules §8яв.4 (task 24): «Цех» - the lathe-assembly halls and the foundries.
-	PATH_STAIRS: [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
-	# §8яв.2г, §8яв.4 (13d95b1): «Вентиляция» again - the vents' ducts.
-	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
-	# «Склад»: its corridors (task 77.7: the wide one too), the dormitory, the sewing hall.
-	PATH_FLATS: [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
-}
 ## Rules §8яв.4, §8яв.6а: rooms a tier gives once (either version).
 const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
 ## Rules §8с.13 (the lead after f3c37c7): rooms that lay no machines (Workshops.lay)
 ## - only on an even fighting place of tier 2.
 const NO_MACHINES: Array[StringName] = [&"t2_sewing_hall"]
-## §8с.12: the cable tunnel gives its tunnel first, as the vents their ducts.
-const TIER2_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## Task 71 S11 (docs/levels/tier3.md §1): tier 3's places are «t3_<form>» - a form of
 ## OfficeRooms' or of tier 1's set as the institution (Offices.make).
 const T3_PREFIX := "t3_"
-## The pool of tier 3 by path (the critic's plan, S11): «Отдел» (the stairs' rules)
-## the department's hall, the reception, the meeting hall; «Архив» (the flats')
-## the archive and the corridors; «Пневмопочта» (the vents') tier 2's ducts as they
-## are (Цеха's workers come up the shafts, tier3.md §1).
-const TIER3_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
-	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
-	PATH_FLATS: [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
-}
-const TIER3_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## S8: the room of «Начальник отдела» - the meeting hall (the open floor of its pinball).
 const T3_CHIEF_ROOM := &"t3_meeting_hall"
 ## Task 105.4 (the critic's plan §1, §3): tier 4's places are «t4_<form>» - a form of
 ## tier 1's set as the palace (Palace.make) till its own rooms (105.11, 105.14).
 const T4_PREFIX := "t4_"
-## The pool of tier 4 by path (docs/levels/tier4.md §1.0): «Театр» (the stairs' rules)
-## and «Парадные» (the flats') tier 1's forms; «Изнанка» (the vents') tier 2's ducts as
-## they are (the institution's residents come down them, as «Пневмопочта» on tier 3).
-## Task 105.11: «Театр»'s auditorium (PalaceRooms) in the communal kitchen's place.
-const TIER4_POOL: Dictionary[StringName, Array] = {
-	PATH_STAIRS: [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
-	PATH_VENT: [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
-	PATH_FLATS: [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
-}
-const TIER4_FIRST: Dictionary[StringName, StringName] = {PATH_VENT: &"t2_cable_tunnel"}
 ## Tier 4's boss's room till its stage (105.13, «Генеральная репетиция»): tier 1's pillar
 ## hall as the palace (tier 2's stand-in's form).
 const T4_BOSS := &"t4_pillar_hall"
-## The tiers' pools, first places and prefixes (tier_pool, tier_first, tier_prefix);
-## a tier past the table its top one's.
-const POOLS: Dictionary[int, Dictionary] = {1: TIER_POOL, 2: TIER2_POOL, 3: TIER3_POOL, 4: TIER4_POOL}
-const FIRSTS: Dictionary[int, Dictionary] = {1: TIER_FIRST, 2: TIER2_FIRST, 3: TIER3_FIRST, 4: TIER4_FIRST}
-const PREFIXES: Dictionary[int, String] = {1: "", 2: T2_PREFIX, 3: T3_PREFIX, 4: T4_PREFIX}
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds).
 const PILLAR := &"pillar"
 const TABLE := &"table"
 
 
-## The place `path` gives first while it is free (TIER_FIRST; tier 2's
-## TIER2_FIRST); &"" for none.
+## The place `path` gives first on `tier` while it is free (TierDef.first); &"" for none.
 static func tier_first(path: StringName, tier: int = 1) -> StringName:
-	return FIRSTS[_table_tier(tier)].get(path, &"")
-
-
-## The row of POOLS, FIRSTS, PREFIXES `tier` reads (1 to the table's top).
-static func _table_tier(tier: int) -> int:
-	return clampi(tier, 1, POOLS.size())
+	return Tiers.def(tier).first.get(path, &"")
 
 
 ## Rules §8с.4: the form a place of tier 2 is made of (its id without
@@ -195,9 +139,9 @@ static func form_of(id: StringName) -> StringName:
 	return StringName(text.trim_prefix(T2_PREFIX)) if text.begins_with(T2_PREFIX) else id
 
 
-## The prefix of `tier`'s places ("" tier 1, T2_PREFIX, T3_PREFIX, T4_PREFIX).
+## The prefix of `tier`'s places (TierDef.prefix: "" tier 1, T2_PREFIX, T3_PREFIX, T4_PREFIX).
 static func tier_prefix(tier: int) -> String:
-	return PREFIXES[_table_tier(tier)]
+	return Tiers.def(tier).prefix
 
 
 ## A room fights are held in (FIGHT_IDS; a place of tier 2 by its form, the
@@ -207,11 +151,11 @@ static func is_fight_id(id: StringName) -> bool:
 	return FIGHT_IDS.has(form) or WorkshopRooms.IDS.has(form) or OfficeRooms.IDS.has(form) or PalaceRooms.IDS.has(form)
 
 
-## The rooms of the tier's pool on `path` (§8а.7): ids of templates; on tier 2
+## The rooms of the tier's pool on `path` (§8а.7, TierDef.pools): ids of templates; on tier 2
 ## its own (§8с.3), on tier 3 its own (task 71 S11), on tier 4 its own (105.4).
 static func tier_pool(path: StringName, tier: int = 1) -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.assign(POOLS[_table_tier(tier)].get(path, []))
+	out.assign(Tiers.def(tier).pools.get(path, []))
 	return out
 
 

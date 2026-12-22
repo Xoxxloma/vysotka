@@ -200,7 +200,7 @@ func test_damage_keys() -> bool:
 
 
 ## Tiers' numbers: every knob of Tiers by tier (Tiers.knob), what each tier multiplies each
-## enemy key by (Tiers.scale_of), the paths' keys (Tiers.routes), the run's levels.
+## enemy key by (Tiers.scale_of), the paths' keys (TierDef.routes), the run's levels.
 func test_tier_numbers() -> bool:
 	var lines := PackedStringArray()
 	var levels: Array[int] = [1, 2, 3, 4]
@@ -214,7 +214,9 @@ func test_tier_numbers() -> bool:
 		if text.length() > 3 and text[0] == "t" and text[1].is_valid_int() and text[2] == "/":
 			names[text.substr(3)] = true
 	for tier in levels:
-		lines.append("t%d routes=%s name_key=%s roof=%d" % [tier, _val(Tiers.routes(tier)), Tiers.NAMES.get(tier, &"-"), 1 if Tiers.is_roof(tier) else 0])
+		var def := Tiers.def(tier)
+		var named := def.name_key if def.name_key != &"" and not def.roof else &"-"  # the tiers' names only, as the golden was made
+		lines.append("t%d routes=%s name_key=%s roof=%d" % [tier, _val(def.routes), named, 1 if Tiers.is_roof(tier) else 0])
 		if tier == 1:
 			continue
 		for name: String in names:

@@ -171,8 +171,8 @@ func test_wide_bodies_by_the_clear_way_even_near_the_hero() -> bool:
 func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.assign(RoomTemplates.IDS)
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not out.has(id):
 				out.append(id)
 	return out

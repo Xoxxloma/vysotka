@@ -23,8 +23,8 @@ const OVER_DOOR := 0.5
 ## Every room tier 2 can build.
 static func rooms() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path] + RoomTemplates.SmallRooms.places(path, 2):
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path] + RoomTemplates.SmallRooms.places(path, 2):
 			if not out.has(id):
 				out.append(id)
 	out.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))

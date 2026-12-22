@@ -34,12 +34,6 @@ const TITLES: Dictionary[StringName, StringName] = {
 	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
 	EVENT: &"ROOM_EVENT",
 }
-## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
-const SOURCE := &"tier:2"
-## Rules §8яэ.1 (task 71): tier 3's, its t3/* (apply_numbers(3)).
-const SOURCE_T3 := &"tier:3"
-## Task 105.4 (the critic's plan .logs/critic/t105/plan.md §2.1): tier 4's, its t4/*.
-const SOURCE_T4 := &"tier:4"
 ## The most tiers a run goes through (run/tiers; task 105: tier 4 «Дворец» after the Kadrovik).
 const MOST := 4
 ## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9 the
@@ -65,28 +59,10 @@ const SCALED_DAMAGE: Array[StringName] = [
 	&"ballerina/damage", &"bell/forte_damage", &"bell/piano_damage", &"violin/arc_damage", &"trumpet/damage",
 	&"piano/bite_damage",
 ]
-## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
-const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
-## Rules §8ф (task 21, idea 6): the roof's name, the level after the last tier.
-const ROOF_NAME := &"TIER_NAME_ROOF"
 ## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
 ## stairs, the vents, the flats), named as the record writes them.
 const RECORD_PATHS: Dictionary[StringName, String] = {
 	&"stairs": "workshop", &"vent": "cable", &"flats": "store",
-}
-## Rules §8с.3: the keys of a tier's paths in place of tier 1's (TierPlan.route_key):
-## tier 2's the workshop, the cable tunnel, the store; §8яэ.1 tier 3's «Отдел»,
-## «Пневмопочта», «Архив»; task 105.4 (tier4.md §1.0) tier 4's «Театр», «Изнанка», «Парадные».
-## §13.11: the tier whose fight tracks a tier plays (MusicVariants.of_tier) - tier 4 tier 3's till its own music;
-## a level past the tiers (the roof's stairs) MUSIC_PAST, tier 2's.
-const MUSIC: Dictionary[int, int] = {1: 1, 2: 2, 3: 3, 4: 3}
-const MUSIC_PAST := 2
-## §13.11: a tier's boss room's own track (MusicDirector.TRIO, KADROVIK); the others the tier's first track.
-const BOSS_TRACKS: Dictionary[int, StringName] = {1: &"trio_boss", 3: &"kadrovik_boss"}
-const ROUTES: Dictionary[int, Dictionary] = {
-	2: {"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE"},
-	3: {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
-	4: {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
 }
 const TUNING: Dictionary[StringName, float] = {
 	## §8с.1: the tiers a run goes through (1: as before §8с, the Trio ends it);
@@ -197,7 +173,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## Task 75.1: the shredders and the Nomenklatura men of a room together (OfficeForce; was 3).
 	&"t3/red_max": 6.0,
 	## §8яэ.3 (the lead, 17.12): decrees on any path through tier 3 - its own
-	## only (Decree.TIER3), any ordinary fighting room (Decree.apart).
+	## only (TierDef.decrees), any ordinary fighting room (TierDef.decrees_apart).
 	&"t3/decrees": 4.0,
 	## Task 105.4 (the author: «уровень 4 должен быть сильнее уровня 3 … цифры подбирай
 	## пока плюс минус»; the critic's plan §1, §2.1): tier 4 «Дворец» - the ladder's next
@@ -219,7 +195,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t4/forks": 1.0,
 	&"t4/stair_heal": 0.0,
 	&"t4/vent_offer": 0.25,
-	## Two of the old six on any path (Decree.TIER4; the palace has none of its own yet).
+	## Two of the old six on any path (TierDef.decrees; the palace has none of its own yet).
 	&"t4/decrees": 2.0,
 }
 
@@ -248,13 +224,6 @@ static func knob(name: String, tier: int) -> float:
 			if TUNING.has(key):
 				return tuned(key)
 	return tuned(StringName("t2/" + name))
-
-
-## The table of `tier`'s paths' keys (ROUTES; the roof's tier 2's); {} on tier 1.
-static func routes(tier: int) -> Dictionary:
-	if tier < 2:
-		return {}
-	return ROUTES[2] if is_roof(tier) or not ROUTES.has(tier) else ROUTES[tier]
 
 
 ## Rules §8ф.1: the roof is on (run/roof).
@@ -292,12 +261,11 @@ static func title_of(type: StringName) -> String:
 ## The name of `tier` («Цеха»); "" for one with none (or whose name the strings
 ## table has not got yet - tier 4's till the scriptwriter's 105.16).
 static func name_of(tier: int) -> String:
-	if is_roof(tier):
-		return Strings.of(ROOF_NAME)
-	if not NAMES.has(tier):
+	var key := def(tier).name_key
+	if key == &"":
 		return ""
-	var text := Strings.of(NAMES[tier])
-	return "" if text == String(NAMES[tier]) else text
+	var text := Strings.of(key)
+	return text if is_roof(tier) or text != String(key) else ""
 
 
 ## The path `path` as the record writes it on `tier` (§8с.9).
@@ -309,13 +277,13 @@ static func record_path(path: StringName, tier: int) -> String:
 
 ## §8с.6 with §8с.12: tier `tier`'s numbers on the enemies - on tier 2 the
 ## creep's health t2/creep_hp, the other roles' t2/enemy_hp, every damage of
-## theirs t2/enemy_dmg times; §8яэ.1 on tier 3 its t3/* (source SOURCE_T3), task 105.4
-## on tier 4 its t4/* (SOURCE_T4); the roof tier 2's; off on tier 1.
+## theirs t2/enemy_dmg times; §8яэ.1 on tier 3 its t3/*, task 105.4 on tier 4 its t4/* (each under
+## its TierDef.source); the roof tier 2's; off on tier 1 (no source).
 static func apply_numbers(tier: int) -> void:
 	clear_numbers()
-	if tier < 2:
-		return
 	var source := def(tier).source
+	if source == &"":
+		return
 	for key: StringName in enemy_keys():
 		Tuning.add_modifier(source, key, Tuning.Op.MUL, scale_of(key, tier))
 
@@ -330,9 +298,10 @@ static func scale_of(key: StringName, tier: int = 2) -> float:
 
 
 static func clear_numbers() -> void:
-	Tuning.remove_modifiers(SOURCE)
-	Tuning.remove_modifiers(SOURCE_T3)
-	Tuning.remove_modifiers(SOURCE_T4)
+	for row: Dictionary in TierDef.TABLE.values():
+		var source: StringName = row["source"]
+		if source != &"":
+			Tuning.remove_modifiers(source)
 
 
 ## The keys a tier scales (SCALED_HP, SCALED_DAMAGE).
@@ -342,38 +311,15 @@ static func enemy_keys() -> Array[StringName]:
 	return out
 
 
-## Level `level` as data (TierDef): a view of this file's tables and the roles of Roles.
+## Level `level` as data (TierDef): the roof's row on the roof, else its tier's (TierDef.TABLE; below tier 1
+## tier 1's, past the top one the top one's), with the roles of Roles. §13.11: a level past the run's tiers
+## (the roof's stairs) plays the roof's music.
 static func def(level: int) -> TierDef:
-	var out := TierDef.new()
-	out.level = level
-	out.roof = is_roof(level)
-	out.name_key = ROOF_NAME if out.roof else (NAMES[level] if NAMES.has(level) else &"")
-	out.routes = routes(level)
-	if level >= 2:
-		out.source = SOURCE if out.roof else SOURCE_T4 if level >= 4 else SOURCE_T3 if level == 3 else SOURCE
-	if not out.roof:
+	var roof := is_roof(level)
+	var out := TierDef.from_row(level, roof, TierDef.ROOF if roof else TierDef.TABLE[clampi(level, 1, MOST)])
+	if not roof:
 		out.roles = Roles.of_tier(level)
-	var tier := maxi(level, 1)
-	if tier <= count():
-		out.music = MUSIC[tier]
-		out.boss_track = BOSS_TRACKS.get(tier, &"")
-	else:
-		out.music = MUSIC_PAST
-	out.workshop_rooms = level >= 2
-	out.overclock_chance = &"aug/overclock_t1" if level <= 1 else &"aug/overclock_t2"
-	_force_of(out)
+	if maxi(level, 1) > count():
+		out.music = TierDef.ROOF["music"]
+		out.boss_track = TierDef.ROOF["boss_track"]
 	return out
-
-
-## The force of level `out` (TierDef.force, heavy, mass): tier 3 the institution's but on the vents, tier 4 the
-## palace's and on the vents the institution's residents; tiers 1-2 and the roof their rows as made.
-static func _force_of(out: TierDef) -> void:
-	var level := out.level
-	var palace := level >= 4 and not out.roof
-	if not out.roof and level >= 3:
-		out.force = 4 if palace else 3
-		out.vent_force = 3 if palace else 0
-	out.heavy = Roles.NOMENKLATURA if palace else Roles.LOADER if level >= 2 else Roles.BRUTE
-	out.heavy_cramped = Roles.DEPARTMENT if palace else out.heavy
-	out.mass = Roles.CORPS if palace else Roles.SHOCK if level >= 2 else Roles.CREEP
-	out.boss_stage = STAIRS if level >= 4 else &""

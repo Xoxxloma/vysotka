@@ -141,8 +141,8 @@ func test_no_pit_leaves_a_pocket() -> bool:
 	var ids: Array[StringName] = []
 	ids.append_array(RoomTemplates.IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
-	for path: StringName in RoomTemplates.TIER2_POOL:
-		for id: StringName in RoomTemplates.TIER2_POOL[path]:
+	for path: StringName in Tiers.def(2).pools:
+		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):
 				ids.append(id)
 	var pockets: Array[String] = []
