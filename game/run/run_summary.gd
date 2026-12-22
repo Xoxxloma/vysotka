@@ -194,16 +194,11 @@ static func _bosses(rooms: Array) -> Array:
 	return out
 
 
-## The boss of `tier`'s room by its template: the Trio, the Brigade, tier 3's Kadrovik or
+## The boss of `tier`'s room by its template (TierDef.boss): the Trio, the Brigade, tier 3's Kadrovik or
 ## its studio stub, tier 4's stub (105.4: «Генеральная репетиция» till 84.3).
 static func _boss_name(tier: int, template: String) -> String:
-	if tier <= 1:
-		return "trio"
-	if tier == 2:
-		return "brigade"
-	if tier >= 4:
-		return "t4stub"
-	return "t3stub" if template == "studio" else "kadrovik"
+	var boss := Tiers.def(tier).boss
+	return "t3stub" if boss == TierDef.KADROVIK and template == "studio" else String(boss)
 
 
 ## Where and by what he died: {tier, room, type, wave, killer, attack}; {} alive.
