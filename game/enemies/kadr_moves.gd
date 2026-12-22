@@ -77,60 +77,37 @@ func cancel() -> void:
 func run(step: StringName, left: float = INF) -> float:
 	var parts := String(step).split("+")
 	if parts.size() > 1:
-		var longest := 0.0
-		for part in parts:
-			longest = maxf(longest, run(StringName(part), left))
-		return longest
+		return _at_once(parts, left)
 	match step:
 		&"stamp":
 			return _volley()
 		&"stamp_run":
 			return _stamp_run()
 		&"stamp_gap":
-			var at := _hero_spot()
-			if is_instance_valid(resolution) and resolution.is_inside_tree():
-				var front := resolution.front_in(stamp_warn())
-				var gap := resolution.gap_at
-				at = Vector3(gap, 0.0, front) if resolution.along_z else Vector3(front, 0.0, gap)
-			stamp_at(_in_hall(at))
-			return stamp_warn()
+			return _stamp_gap()
 		&"visa":
 			return _visa(false)
 		&"visa_across":
 			return _visa(true)
 		&"sheets":
-			_fan([Flat.of(k.global_position)])
-			return k.quick(&"kadr/sheet_warn")
+			return _sheets(false)
 		&"sheets_cross":
-			var side := k.facing.cross(Vector3.UP).normalized() * CORNER
-			_fan([Flat.of(k.global_position) - side, Flat.of(k.global_position) + side])
-			return k.quick(&"kadr/sheet_warn")
+			return _sheets(true)
 		&"sign":
 			_begin_sign()
 			return -1.0
 		&"seal":
-			k.say(LINES.seal_line(k.rng, k.house_file()), k.tune(&"kadr/read_sec"))
-			_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
-			return k.quick(&"kadr/seal_windup")
+			return _seal()
 		&"call":
-			if k.section >= 3:
-				return 0.0
-			_call()
-			return k.quick(&"kadr/call_hold")
+			return _call_step()
 		&"resolution":
-			_resolution(true)
-			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
+			return _resolution_step(false)
 		&"resolution_cross":
-			_resolution(false, true)
-			_resolution(true, true)
-			return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
+			return _resolution_step(true)
 		&"circular":
-			_circular(0.0)
-			return k.quick(&"kadr/ring_warn") + k.quick(&"kadr/ring_hold")
+			return _circular_step(false)
 		&"circular_double":
-			_circular(0.0)
-			_circular(k.tune(&"kadr/ring_double"))
-			return k.quick(&"kadr/ring_warn") + k.tune(&"kadr/ring_double") + k.quick(&"kadr/ring_hold")
+			return _circular_step(true)
 		&"circular_burst":
 			return _burst(left)
 		&"archive_back":
@@ -140,6 +117,69 @@ func run(step: StringName, left: float = INF) -> float:
 			_archive_ring()
 			return k.quick(&"kadr/archive_hold")
 	return 0.0
+
+
+## «a+b»: each step begun at once; the chain waits for the longest.
+func _at_once(parts: PackedStringArray, left: float) -> float:
+	var longest := 0.0
+	for part in parts:
+		longest = maxf(longest, run(StringName(part), left))
+	return longest
+
+
+## A stamp into the gap of the resolution on the floor (or on him without one).
+func _stamp_gap() -> float:
+	var at := _hero_spot()
+	if is_instance_valid(resolution) and resolution.is_inside_tree():
+		var front := resolution.front_in(stamp_warn())
+		var gap := resolution.gap_at
+		at = Vector3(gap, 0.0, front) if resolution.along_z else Vector3(front, 0.0, gap)
+	stamp_at(_in_hall(at))
+	return stamp_warn()
+
+
+## A fan of sheets from him; `cross` - two, from his sides.
+func _sheets(cross: bool) -> float:
+	if cross:
+		var side := k.facing.cross(Vector3.UP).normalized() * CORNER
+		_fan([Flat.of(k.global_position) - side, Flat.of(k.global_position) + side])
+	else:
+		_fan([Flat.of(k.global_position)])
+	return k.quick(&"kadr/sheet_warn")
+
+
+## The seal read out, then laid after its windup.
+func _seal() -> float:
+	k.say(LINES.seal_line(k.rng, k.house_file()), k.tune(&"kadr/read_sec"))
+	_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
+	return k.quick(&"kadr/seal_windup")
+
+
+## The chief's call; none from the third section on.
+func _call_step() -> float:
+	if k.section >= 3:
+		return 0.0
+	_call()
+	return k.quick(&"kadr/call_hold")
+
+
+## A resolution along the hall; `cross` - two, across each other.
+func _resolution_step(cross: bool) -> float:
+	if cross:
+		_resolution(false, true)
+		_resolution(true, true)
+	else:
+		_resolution(true)
+	return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
+
+
+## A ring; `double` - a second one kadr/ring_double later.
+func _circular_step(double: bool) -> float:
+	_circular(0.0)
+	if not double:
+		return k.quick(&"kadr/ring_warn") + k.quick(&"kadr/ring_hold")
+	_circular(k.tune(&"kadr/ring_double"))
+	return k.quick(&"kadr/ring_warn") + k.tune(&"kadr/ring_double") + k.quick(&"kadr/ring_hold")
 
 
 func tick(delta: float) -> void:

@@ -355,16 +355,7 @@ func _tick(delta: float) -> void:
 		State.IDLE:
 			_enter(State.CHASE)
 		State.CHASE:
-			# A wall in between stops the blow: keep to the route, it leads round the wall.
-			if _rest_after <= 0.0 and _pick_attack():
-				return
-			if _rest_after > 0.0 and distance_to_target() <= _zone(&"brute/attack_range"):
-				# Up close it rests where it stands, not turning: behind it the slam comes.
-				stop()
-				return
-			walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
-			if move_velocity.length_squared() > 0.0001:
-				face(move_velocity)
+			_tick_chase(delta)
 		State.TELEGRAPH:
 			_state_left -= delta
 			if _state_left <= TIMER_EPSILON:
@@ -385,38 +376,66 @@ func _tick(delta: float) -> void:
 			else:
 				_draw_strip()
 		State.CHARGE_WINDUP:
-			_state_left -= delta
-			_aim_for += delta
-			if _aim_for < tune(&"brute/charge_aim_track"):
-				_aim_charge()
-			if _state_left <= TIMER_EPSILON:
-				_enter(State.CHARGE)
-			else:
-				_draw_charge()
+			_tick_charge_windup(delta)
 		State.CHARGE:
 			_run(delta)
 		State.LEAP_WINDUP, State.LEAP:
 			_leap.tick(delta)
 		State.GRAB_WINDUP:
-			_state_left -= delta
-			if _state_left <= TIMER_EPSILON:
-				if _seize():
-					_enter(State.GRAB_HOLD)
-				else:
-					# He got away (a dash, or out of reach): the hands close on air.
-					_enter(State.RECOVERY)
-			else:
-				_draw_grab()
+			_tick_grab(delta)
 		State.GRAB_HOLD:
-			_state_left -= delta
-			if _held == null or not is_instance_valid(_held) or not _held.is_seized():
-				_release_hold()
-				_enter(State.RECOVERY)
-			elif _state_left <= TIMER_EPSILON:
-				_throw_down()
-				_enter(State.RECOVERY)
-			else:
-				_carry()
+			_tick_hold(delta)
+
+
+## A wall in between stops the blow: it keeps to the route, which leads round the wall.
+func _tick_chase(delta: float) -> void:
+	if _rest_after <= 0.0 and _pick_attack():
+		return
+	if _rest_after > 0.0 and distance_to_target() <= _zone(&"brute/attack_range"):
+		# Up close it rests where it stands, not turning: behind it the slam comes.
+		stop()
+		return
+	walk_to(target.global_position, tune(&"brute/speed") * pace(), delta)
+	if move_velocity.length_squared() > 0.0001:
+		face(move_velocity)
+
+
+## The charge's windup: its aim follows the hero for brute/charge_aim_track, then it runs.
+func _tick_charge_windup(delta: float) -> void:
+	_state_left -= delta
+	_aim_for += delta
+	if _aim_for < tune(&"brute/charge_aim_track"):
+		_aim_charge()
+	if _state_left <= TIMER_EPSILON:
+		_enter(State.CHARGE)
+	else:
+		_draw_charge()
+
+
+## The grab's windup: at its end the hero still in reach is held.
+func _tick_grab(delta: float) -> void:
+	_state_left -= delta
+	if _state_left <= TIMER_EPSILON:
+		if _seize():
+			_enter(State.GRAB_HOLD)
+		else:
+			# He got away (a dash, or out of reach): the hands close on air.
+			_enter(State.RECOVERY)
+	else:
+		_draw_grab()
+
+
+## The hold: carried up, then thrown down; over at once when he is out of its hands.
+func _tick_hold(delta: float) -> void:
+	_state_left -= delta
+	if _held == null or not is_instance_valid(_held) or not _held.is_seized():
+		_release_hold()
+		_enter(State.RECOVERY)
+	elif _state_left <= TIMER_EPSILON:
+		_throw_down()
+		_enter(State.RECOVERY)
+	else:
+		_carry()
 
 
 func _enter(next: State) -> void:
@@ -437,54 +456,22 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = true
 		State.TELEGRAPH:
-			stop()
-			separation_enabled = false
-			face(direction_to_target())
-			_slam_centre = Flat.of(global_position)
-			_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
-			_state_total = tune(&"brute/telegraph")
-			_state_left = _state_total
-			_draw_circle()
+			_begin_slam()
 		State.RECOVERY:
 			stop()
 			telegraph.clear()
 			_state_left = tune(&"brute/recovery") * rest_scale()
 		State.PISTON:
-			stop()
-			separation_enabled = false
-			_piston_direction = direction_to_target()
-			face(_piston_direction)
-			_piston_from = Flat.of(global_position)
-			_state_total = tune(&"brute/piston_windup")
-			_state_left = _state_total
-			_draw_strip()
-			# The piston hisses through its windup (as the ram's).
-			Events.brute_piston_windup.emit(self)
+			_begin_piston()
 		State.JAMMED:
 			stop()
 			telegraph.clear()
 			separation_enabled = true
 			_state_left = tune(&"brute/piston_stuck") * rest_scale()
 		State.CHARGE_WINDUP:
-			stop()
-			separation_enabled = false
-			_charge_direction = direction_to_target()
-			face(_charge_direction)
-			_charge_from = Flat.of(global_position)
-			_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
-			_charge_cooldown_left = tune(&"brute/charge_cooldown")
-			_state_total = tune(&"brute/charge_windup")
-			_state_left = _state_total
-			_draw_charge()
-			Events.brute_charge_windup.emit(self)
+			_begin_charge_windup()
 		State.GRAB_WINDUP:
-			stop()
-			separation_enabled = false
-			_grab_direction = direction_to_target()
-			face(_grab_direction)
-			_state_total = tune(&"brute/grab_windup")
-			_state_left = _state_total
-			_draw_grab()
+			_begin_grab()
 		State.GRAB_HOLD:
 			stop()
 			telegraph.clear()
@@ -492,15 +479,71 @@ func _enter(next: State) -> void:
 			_state_left = _state_total
 			_carry()
 		State.CHARGE:
-			separation_enabled = false
-			# It runs through bodies: whoever is in the way is struck and thrown aside.
-			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
-			_start_run()
-			_charge_struck.clear()
-			_charge_last_at = Flat.of(global_position)
-			face(_charge_direction)
-			move_velocity = _charge_direction * tune(&"brute/charge_speed")
-			_draw_charge()
+			_begin_charge()
+
+
+## The slam's windup: its circle, cut by walls, round where it stands.
+func _begin_slam() -> void:
+	stop()
+	separation_enabled = false
+	face(direction_to_target())
+	_slam_centre = Flat.of(global_position)
+	_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
+	_state_total = tune(&"brute/telegraph")
+	_state_left = _state_total
+	_draw_circle()
+
+
+## The piston's windup: its strip towards the hero.
+func _begin_piston() -> void:
+	stop()
+	separation_enabled = false
+	_piston_direction = direction_to_target()
+	face(_piston_direction)
+	_piston_from = Flat.of(global_position)
+	_state_total = tune(&"brute/piston_windup")
+	_state_left = _state_total
+	_draw_strip()
+	# The piston hisses through its windup (as the ram's).
+	Events.brute_piston_windup.emit(self)
+
+
+## The charge's windup: its path towards the hero to the first wall; its cooldown starts.
+func _begin_charge_windup() -> void:
+	stop()
+	separation_enabled = false
+	_charge_direction = direction_to_target()
+	face(_charge_direction)
+	_charge_from = Flat.of(global_position)
+	_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
+	_charge_cooldown_left = tune(&"brute/charge_cooldown")
+	_state_total = tune(&"brute/charge_windup")
+	_state_left = _state_total
+	_draw_charge()
+	Events.brute_charge_windup.emit(self)
+
+
+## The grab's windup: which way it reaches is fixed now.
+func _begin_grab() -> void:
+	stop()
+	separation_enabled = false
+	_grab_direction = direction_to_target()
+	face(_grab_direction)
+	_state_total = tune(&"brute/grab_windup")
+	_state_left = _state_total
+	_draw_grab()
+
+
+## The run: through bodies - whoever is in the way is struck and thrown aside.
+func _begin_charge() -> void:
+	separation_enabled = false
+	collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
+	_start_run()
+	_charge_struck.clear()
+	_charge_last_at = Flat.of(global_position)
+	face(_charge_direction)
+	move_velocity = _charge_direction * tune(&"brute/charge_speed")
+	_draw_charge()
 
 
 ## Its attack by where the hero is (rules «Громила задания 60.9»): further than brute/charge_min_range the charge

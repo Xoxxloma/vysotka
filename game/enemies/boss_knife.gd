@@ -121,15 +121,39 @@ static func _join(root: Array[int], a: int, b: int) -> void:
 ## (the file lays the knives in its X-Y plane), LENGTH long.
 static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, normals: PackedVector3Array,
 		uvs: PackedVector2Array, index: PackedInt32Array) -> ArrayMesh:
-	var used := {}
-	for t in triangles:
-		for k in 3:
-			used[index[t * 3 + k]] = true
+	var used := _used_points(triangles, index)
 	var centre := Vector3.ZERO
 	for v: int in used:
 		centre += verts[v]
 	centre /= maxf(float(used.size()), 1.0)
-	# The main axis in the file's plane of the knives (X-Y), by the spread of the points.
+	var along := _main_axis(used, verts, centre)
+	var low := INF
+	var high := -INF
+	for v: int in used:
+		var t := (verts[v] - centre).dot(along)
+		low = minf(low, t)
+		high = maxf(high, t)
+	var tip := _tip_of(used, verts, centre, along, low, high)
+	var scale := LENGTH / maxf(high - low, 0.001)
+	# The file's tip -> -Z, the file's +Z (the knives' face) -> +Y.
+	var z_axis := -tip
+	var y_axis := Vector3(0.0, 0.0, 1.0)
+	var x_axis := y_axis.cross(z_axis).normalized()
+	var to_file := Basis(x_axis, y_axis, z_axis)
+	return _laid(triangles, verts, normals, uvs, index, to_file.inverse(), centre, scale)
+
+
+## The points (indices) the triangles use, as a set.
+static func _used_points(triangles: PackedInt32Array, index: PackedInt32Array) -> Dictionary:
+	var used := {}
+	for t in triangles:
+		for k in 3:
+			used[index[t * 3 + k]] = true
+	return used
+
+
+## The main axis in the file's plane of the knives (X-Y), by the spread of the points.
+static func _main_axis(used: Dictionary, verts: PackedVector3Array, centre: Vector3) -> Vector3:
 	var xx := 0.0
 	var xy := 0.0
 	var yy := 0.0
@@ -139,14 +163,11 @@ static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, no
 		xy += d.x * d.y
 		yy += d.y * d.y
 	var angle := 0.5 * atan2(2.0 * xy, xx - yy)
-	var along := Vector3(cos(angle), sin(angle), 0.0)
-	var low := INF
-	var high := -INF
-	for v: int in used:
-		var t := (verts[v] - centre).dot(along)
-		low = minf(low, t)
-		high = maxf(high, t)
-	# The tip is the narrow end: the points near each end, how far off the axis.
+	return Vector3(cos(angle), sin(angle), 0.0)
+
+
+## The tip is the narrow end: the points near each end, how far off the axis.
+static func _tip_of(used: Dictionary, verts: PackedVector3Array, centre: Vector3, along: Vector3, low: float, high: float) -> Vector3:
 	var width_low := 0.0
 	var width_high := 0.0
 	for v: int in used:
@@ -157,14 +178,12 @@ static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, no
 			width_low = maxf(width_low, off)
 		elif t > high - (high - low) * 0.15:
 			width_high = maxf(width_high, off)
-	var tip := along if width_high < width_low else -along
-	var scale := LENGTH / maxf(high - low, 0.001)
-	# The file's tip -> -Z, the file's +Z (the knives' face) -> +Y.
-	var z_axis := -tip
-	var y_axis := Vector3(0.0, 0.0, 1.0)
-	var x_axis := y_axis.cross(z_axis).normalized()
-	var to_file := Basis(x_axis, y_axis, z_axis)
-	var into := to_file.inverse()
+	return along if width_high < width_low else -along
+
+
+## The triangles' points turned by `into` about `centre`, times `size`, as one surface.
+static func _laid(triangles: PackedInt32Array, verts: PackedVector3Array, normals: PackedVector3Array,
+		uvs: PackedVector2Array, index: PackedInt32Array, into: Basis, centre: Vector3, size: float) -> ArrayMesh:
 	var out_verts := PackedVector3Array()
 	var out_normals := PackedVector3Array()
 	var out_uvs := PackedVector2Array()
@@ -175,7 +194,7 @@ static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, no
 			var v := index[t * 3 + k]
 			if not remap.has(v):
 				remap[v] = out_verts.size()
-				out_verts.append(into * (verts[v] - centre) * scale)
+				out_verts.append(into * (verts[v] - centre) * size)
 				out_normals.append((into * normals[v]).normalized() if v < normals.size() else Vector3.UP)
 				out_uvs.append(uvs[v] if v < uvs.size() else Vector2.ZERO)
 			out_index.append(remap[v])
