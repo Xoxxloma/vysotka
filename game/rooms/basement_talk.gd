@@ -71,7 +71,7 @@ var _allies: Array[BasementAlly] = []
 var _talking: BasementAlly
 var _hint_ally: BasementAlly
 ## The hero held still by the talk (his control off) until he moves.
-var _held: Node
+var _held: Hero
 ## §8к.5: the way out, its hint shown, asked once.
 var _exit: BasementExit
 var _exit_hinted: bool = false
@@ -514,10 +514,10 @@ func _begin(ally: BasementAlly, player: Node3D, talk: bool = true, remind: bool 
 	_typed = 0.0
 	ally.begin_talk(player)
 	# §8и.3: the hero stands: what he was doing stops, his control waits for a move.
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and control:
-		player.set(&"control_enabled", false)
-		_held = player
+	var hero := player as Hero
+	if hero != null and hero.control_enabled:
+		hero.control_enabled = false
+		_held = hero
 	if player is CharacterBody3D:
 		(player as CharacterBody3D).velocity = Vector3.ZERO
 	talk_changed.emit(ally)
@@ -525,7 +525,7 @@ func _begin(ally: BasementAlly, player: Node3D, talk: bool = true, remind: bool 
 
 func _release() -> void:
 	if is_holding():
-		_held.set(&"control_enabled", true)
+		_held.control_enabled = true
 	_held = null
 
 
@@ -567,10 +567,7 @@ func _nearest(player: Node3D) -> BasementAlly:
 ## nobody's in his reach; his first move gets him up (Player.stand).
 func _free(player: Node3D) -> bool:
 	var hero := player as Hero
-	if hero != null and (not hero.has_control() or hero.is_seated()):
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	return not (control is bool and not control)
+	return hero == null or (hero.has_control() and not hero.is_seated() and hero.control_enabled)
 
 
 func _exit_distance(player: Node3D) -> float:
