@@ -4,11 +4,12 @@
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter test_core   # tests only matching a name
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Changed            # the tests the diff touches
 #   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -All -Jobs 3        # every test, no soak (K1, K2...)
+#   powershell -ExecutionPolicy Bypass -File tools\check.ps1 -Filter torsion -Alone   # each file in its own Godot
 #
 # -Changed: the tests tools\affected_tests.py chooses by the change - `git diff` of the working tree
 # against HEAD and the untracked files; -Since <rev> against a commit, -Since <a>..<b> a range of
-# commits; -Paths <file>,<file> those files whole (the same choice before an edit and after it).
-# Each test is printed with why. An empty diff: nothing runs, exit 0.
+# commits; -Paths <file>,<file> those files whole (the same choice before an edit and after it); -Since or -Paths
+# alone means -Changed. Each test is printed with why. An empty diff: nothing runs, exit 0.
 # -Results <file>: the tests' results kept in a file. -Baseline <file or check folder>: the reds
 # new against that earlier run apart from the reds it had too; only new reds fail the tests.
 #
@@ -18,6 +19,8 @@
 # starts only with -MinFreeGB GB of memory free, else it waits. A chunk that times out runs again once in two halves
 # (a hung test is the last «run» line of a half that times out too). One summary of all the chunks (step 4b): the
 # counts, each red with its file and test, each hung test; -Baseline compares over it.
+# -Alone: each chosen test file a chunk of its own (its own Godot process and user://), with -Filter, -Changed/-Paths
+# or -All; -Jobs and -MinFreeGB as ever. A file green alone and red in a chunk (or the other way) leans on the order.
 #
 # Steps: (-Changed: the choice) -> import -> project references -> code rules -> script compilation
 # and its GDScript warnings -> tests (-Results/-Baseline: their comparison) -> smoke run of the main
@@ -40,10 +43,15 @@ param(
     [string]$Since = "",
     [string]$Paths = "",
     [string]$Results = "",
-    [string]$Baseline = ""
+    [string]$Baseline = "",
+    # Each test file in its own Godot process: catches a test that leans on what the files before it left.
+    [switch]$Alone
 )
 
 $ErrorActionPreference = "Stop"
+# -Since and -Paths are -Changed's: alone they no longer fall through to every test with the soak.
+if (($Since -or $Paths) -and -not $Changed) { $Changed = [switch]$true }
+if ($Alone) { $ChunkFiles = 1 }
 if ($All -and ($Changed -or $Filter)) {
     Write-Host "FAIL: -All runs every test; it goes without -Changed and -Filter"
     exit 2
@@ -443,7 +451,8 @@ foreach ($log in $testLogs) {
         $skippedAll += [int]("0" + $Matches[3])
     }
 }
-$summary = "Results: $passedAll passed, $failedAll failed, $skippedAll skipped" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" })
+$summary = "Results: $passedAll passed, $failedAll failed, $skippedAll skipped" + $(if ($testLogs.Count -gt 1) { " ($($testLogs.Count) processes)" } else { "" }) +
+    $(if ($Alone) { ", each file alone" } else { "" })
 Write-Host ""
 if ($Changed) {
     Write-Host "CHECK OK (PARTIAL: $($chosen.Count) test files the change touches$(if ($Filter) { " and '$Filter'" })). $summary$oldReds"
