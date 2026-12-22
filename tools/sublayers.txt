@@ -1,0 +1,144 @@
+# docs/engineering.md §1.1: the sublayers inside a layer (the layer of a script - tools/layers.txt).
+# Bottom up in every layer: the kit and frame (shared constants, ids, the base, the contract; names nobody of its
+# layer) -> the content (a rule and its look, the heirs; names the kit) -> the assembler or registry (the only one
+# naming the content; nobody of its layer names it).
+#
+# «[layer] a b c» - a layer's sublayers bottom up; its rows follow:
+#   «pattern ... | sublayer»              fnmatch on the path under game/, the first row that matches wins;
+#   «pattern ... | sublayer | module X»   a module: one class and its part files, one row. All its files are at its
+#                                         sublayer (its row wins over the plain rows), so owner <-> part is legal.
+# A script names its sublayer and below; up - as between layers: a signal, a Callable, a registry, a hook.
+# tools/code_rules.py counts the edges up (rule sublayer-up); a script of these layers no row matches - an ERROR.
+# Layers without a section (core, shared, present, app) have no sublayers yet.
+
+# 2 world: the room's kit -> layouts -> things of a room -> the place's look -> the assembler
+[world] kit layouts pieces dress build
+art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
+rooms/prop_scale.gd | kit
+rooms/kits/kit_item.gd | kit
+rooms/kits/kit.gd | kit
+art/t2_materials.gd | kit
+rooms/place_kit.gd | kit
+rooms/decree_look.gd | kit
+rooms/wall_holes.gd | kit
+rooms/columns.gd | kit
+art/neon_kits.gd | kit
+art/floor_well.gd | kit
+rooms/palace/palace_stand_ins.gd | kit
+rooms/arena.gd | build
+rooms/room_mounts.gd | build
+rooms/door.gd | pieces
+rooms/door_stencil.gd | pieces
+art/door_look.gd | pieces
+art/door_beyond.gd | pieces
+rooms/entry_point.gd | pieces
+rooms/env_target.gd | pieces
+rooms/env_targets.gd | pieces
+rooms/office_hazards.gd | pieces
+rooms/palace/* | pieces
+rooms/barrel_blast.gd | pieces
+rooms/conveyor.gd | pieces
+rooms/machine_press.gd | pieces
+rooms/floor_patch.gd | pieces
+rooms/hall_board.gd | pieces
+env/* | pieces
+art/led_board.gd | pieces
+art/shift_board.gd | pieces
+art/hologram.gd | pieces
+art/holo_*.gd | pieces
+art/light_poster.gd | pieces
+art/plan_screen.gd | pieces
+art/freight_lift.gd | pieces
+art/scaffold_look.gd | pieces
+art/capital_pit.gd | pieces
+art/pit_edge.gd | pieces
+art/collapse_fence.gd | pieces
+rooms/far_windows.gd | dress
+rooms/floor_wear.gd | dress
+rooms/wall_dress.gd | dress
+rooms/* | layouts
+art/* | dress
+
+# 3 actors: the look's kit -> the blow -> the hero -> the enemy's base -> the enemies and allies -> the bosses
+[actors] kit combat hero enemy kinds bosses
+enemies/enemy.gd enemies/enemy_steering.gd enemies/enemy_flight.gd enemies/enemy_unstuck.gd enemies/enemy_sidestep.gd enemies/enemy_daze.gd | enemy | module Enemy
+player/player.gd player/player_*.gd | hero | module Player
+enemies/boss.gd enemies/boss_*.gd art/boss_look.gd | bosses | module Boss
+# the worker (enemies/brigade_worker.gd) is an enemy of its own, not a part
+enemies/brigade.gd enemies/brigade_[!w]*.gd art/brigade_*.gd | bosses | module Brigade
+art/character_visual.gd | kit
+art/skin_shell.gd | kit
+art/punch_marks.gd | kit
+combat/* | combat
+player/* | hero
+art/hero_look.gd | hero
+art/dash_vanish.gd | hero
+art/revive_look.gd | hero
+art/revive_moment_look.gd | hero
+art/hero_* | hero
+art/fists_* | hero
+enemies/enemy_*.gd | enemy
+art/enemy_*.gd | enemy
+art/stun_sway.gd | enemy
+enemies/attack_tokens.gd | enemy
+enemies/guards.gd | enemy
+enemies/elite_shield.gd | enemy
+enemies/brigade_worker.gd | bosses
+enemies/house_core.gd | bosses
+enemies/roof_*.gd | bosses
+* | kinds
+
+# 4 systems: the drum's and psychosis's frame -> the modules' effects -> augments -> trophies -> waves -> pickups
+[systems] frame effects augments trophies waves pickups
+drum/trophies.gd drum/trophies_*.gd drum/trophy_*.gd drum/desync_look.gd | trophies | module Trophies
+drum/drum_controller.gd | frame
+drum/psychosis_loop.gd | frame
+drum/psychosis_ladder.gd | frame
+drum/drum_arm.gd | frame
+drum/drum_loop.gd | frame
+drum/drum_turn.gd | frame
+drum/drum_wheel.gd | frame
+drum/next_shot.gd | frame
+drum/lie_zone.gd | frame
+drum/augments.gd | augments
+drum/hot_billet*.gd | trophies
+drum/watch_resident.gd | trophies
+drum/* | effects
+waves/* | waves
+pickups/* | pickups
+
+# 5 run: the rules (cards, rewards, meta) -> the tier's plan -> the run's parts -> the log -> the director
+[run] rules plan parts log director
+run/run_director.gd run/run_context.gd run/director/* | director | module RunDirector
+run/run_log.gd run/run_log_*.gd | log | module RunLog
+run/playtest_export.gd | log
+run/run_summary.gd | log
+run/fight_metrics.gd | log
+run/tier_rewards.gd | rules
+run/tier_*.gd | plan
+run/workforce.gd | plan
+run/soft_start.gd | plan
+run/chief_room.gd | plan
+run/office_force.gd | plan
+run/palace_force.gd | plan
+run/brute_share.gd | plan
+run/wave_thinning.gd | plan
+run/foreman_norm.gd | plan
+run/resident_events.gd | plan
+run/neighbour_tour.gd | plan
+run/neighbour_talks.gd | plan
+run/decree.gd | plan
+audio/music_*.gd | plan
+run/easter/zone_plan.gd | plan
+run/easter/easter_rooms.gd | plan
+run/decrees/* | parts
+run/easter/* | parts
+run/shelter/* | parts
+run/house_voice.gd | parts
+run/house_stage.gd | parts
+run/teacher_tasks.gd | parts
+run/rest_swaps.gd | parts
+run/room_fade.gd | parts
+run/prop_preload.gd | parts
+run/meta_trail.gd | parts
+* | rules

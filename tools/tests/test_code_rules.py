@@ -1,4 +1,5 @@
-"""Checks of tools/code_rules.py by examples: what a rule catches and what it lets by (docs/engineering.md §3.1, §13).
+"""Checks of tools/code_rules.py by examples: what a rule catches and what it lets by (docs/engineering.md §1.1, §3.1,
+§13).
 
     python tools/tests/test_code_rules.py
 """
@@ -143,6 +144,119 @@ class PrivateRule(unittest.TestCase):
 
     def test_a_callback_next_to_a_private_counts_only_the_private(self):
         self.assertEqual(privates("func f() -> void:\n\tnode._process(e._dt)"), [2])
+
+
+LAYERS = [("drum/drum.gd", 1), ("drum/*", 4), ("run/*", 5)]
+SUBLAYERS = "\n".join((
+    "# a comment",
+    "[systems] frame effects registry",
+    "drum/trophies.gd drum/trophy_*.gd | registry | module Trophies",
+    "drum/controller.gd | frame",
+    "drum/trophy_old.gd | frame",
+    "drum/registry.gd | registry",
+    "drum/* | effects",
+))
+
+
+def edges(scripts, sublayers=SUBLAYERS, layers=LAYERS):
+    """{(rule, path): [targets]} of the layer rules over scripts {path under game/: text}."""
+    names = ["game/" + p for p in scripts]
+    texts = {"game/" + p: t for p, t in scripts.items()}
+    lines = {n: code_rules.code_lines(t) for n, t in texts.items()}
+    subs, problems = code_rules.parse_sublayers(sublayers)
+    assert not problems, problems
+    found = code_rules.layer_edges(names, texts, lines, layers, subs)
+    return {(rule, n[len("game/"):]): v for (rule, n), v in found.items()}
+
+
+def script(name, *uses):
+    return "class_name %s\nextends Node\n" % name + "".join("var _%d: %s\n" % (i, u) for i, u in enumerate(uses))
+
+
+class SublayerRule(unittest.TestCase):
+    """§1.1: inside a layer the kit and frame -> the content -> the assembler or registry; a script names its sublayer
+    and below. A module (one class and its parts) sits at one sublayer, owner <-> part is legal."""
+
+    def test_names_down_and_aside_are_legal(self):
+        found = edges({
+            "drum/controller.gd": script("Controller"),
+            "drum/fire.gd": script("Fire", "Controller", "Fog"),
+            "drum/fog.gd": script("Fog", "Fire"),
+            "drum/registry.gd": script("Registry", "Fire", "Controller"),
+        })
+        self.assertNotIn(("sublayer-up", "drum/fire.gd"), found)
+        self.assertNotIn(("sublayer-up", "drum/fog.gd"), found)
+        self.assertNotIn(("sublayer-up", "drum/registry.gd"), found)
+
+    def test_catches_a_name_up_the_sublayers(self):
+        found = edges({
+            "drum/controller.gd": script("Controller", "Fire", "Registry"),
+            "drum/fire.gd": script("Fire", "Registry"),
+            "drum/registry.gd": script("Registry"),
+        })
+        self.assertEqual(found[("sublayer-up", "drum/controller.gd")], ["drum/fire.gd", "drum/registry.gd"])
+        self.assertEqual(found[("sublayer-up", "drum/fire.gd")], ["drum/registry.gd"])
+
+    def test_a_preload_counts_as_a_name(self):
+        found = edges({
+            "drum/controller.gd": "extends Node\nconst FIRE := preload(\"res://drum/fire.gd\")\n",
+            "drum/fire.gd": "extends Node\n",
+        })
+        self.assertEqual(found[("sublayer-up", "drum/controller.gd")], ["drum/fire.gd"])
+
+    def test_owner_and_part_of_a_module_are_legal_both_ways(self):
+        found = edges({
+            "drum/trophies.gd": script("Trophies", "TrophySheet"),
+            "drum/trophy_sheet.gd": script("TrophySheet", "Trophies"),
+        })
+        self.assertNotIn(("sublayer-up", "drum/trophies.gd"), found)
+        self.assertNotIn(("sublayer-up", "drum/trophy_sheet.gd"), found)
+
+    def test_a_part_takes_its_modules_sublayer_over_a_plain_row(self):
+        found = edges({
+            "drum/controller.gd": script("Controller", "TrophyOld"),
+            "drum/trophy_old.gd": script("TrophyOld", "Trophies"),
+            "drum/trophies.gd": script("Trophies"),
+        })
+        self.assertEqual(found[("sublayer-up", "drum/controller.gd")], ["drum/trophy_old.gd"])
+        self.assertNotIn(("sublayer-up", "drum/trophy_old.gd"), found)
+
+    def test_other_layers_are_left_to_the_layer_rules(self):
+        found = edges({
+            "drum/drum.gd": script("Drum", "Fire"),
+            "drum/fire.gd": script("Fire", "Drum", "Director"),
+            "run/director.gd": script("Director", "Fire", "Plan"),
+            "run/plan.gd": script("Plan", "Director"),
+        })
+        self.assertEqual(found[("layer-up", "drum/drum.gd")], ["drum/fire.gd"])
+        self.assertEqual(found[("layer-up", "drum/fire.gd")], ["run/director.gd"])
+        self.assertEqual([k for k in found if k[0] == "sublayer-up"], [])
+
+    def test_a_script_no_row_matches_is_a_gap(self):
+        subs, _problems = code_rules.parse_sublayers("[systems] frame\ndrum/controller.gd | frame")
+        gaps = code_rules.sublayer_gaps(["game/drum/controller.gd", "game/drum/fire.gd", "game/drum/drum.gd",
+                                         "game/run/plan.gd", "game/tests/test_x.gd"], LAYERS, subs)
+        self.assertEqual(gaps, [("drum/fire.gd", "systems")])
+
+    def test_bad_rows_are_problems(self):
+        _subs, problems = code_rules.parse_sublayers("\n".join((
+            "drum/x.gd | frame",
+            "[nowhere] a",
+            "[systems] frame effects",
+            "drum/a.gd | registry",
+            "drum/b.gd | frame | owner B",
+            "drum/c.gd | frame | module C",
+            "drum/d.gd | effects | module C",
+            "[systems] again",
+        )))
+        self.assertEqual([p.split(":")[0] for p in problems],
+                         ["line 1", "line 2", "line 4", "line 5", "line 7", "line 8"])
+
+    def test_the_projects_list_is_whole(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        subs, problems = code_rules.load_sublayers(os.path.join(root, "tools", code_rules.SUBLAYERS))
+        self.assertEqual(problems, [])
+        self.assertEqual(sorted(code_rules.LAYER_NAMES[k] for k in subs), ["actors", "run", "systems", "world"])
 
 
 if __name__ == "__main__":

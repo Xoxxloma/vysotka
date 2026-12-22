@@ -30,6 +30,8 @@ Ratchets - a count per file, its ceiling in tools/code_rules_ceilings.txt «rule
                    tools/layers.txt, game code but tests/ and art_test/ (§1.1);
   layer-frame      the content of its own layer a frame (FRAMES: base classes, registries) names - its looks
                    (art/, *_look.gd) are its own (§1.2);
+  sublayer-up      the scripts of a higher sublayer of its own layer a script names - the sublayers and modules in
+                   tools/sublayers.txt; a module's files share its owner's sublayer, so owner <-> part is legal (§1.1);
   legacy-pins      the test files of game/tests/legacy_pins.txt, run under TestCase.LEGACY_PINS: the list only
                    shrinks (§8.2) - and a line naming no test file is an ERROR.
 Errors without a list:
@@ -37,7 +39,9 @@ Errors without a list:
   class            a class_name not in tools/code_rules_classes.txt (§9.2);
   variant          a variant knob (*/on, */enabled, */mode, */preset, */structure, */variant) not in
                    tools/knob_variants.txt «key | what it chooses | owner | until» (§5.3);
-  appdata          any file under game/.logs or a game/**/appdata folder (§9.4).
+  appdata          any file under game/.logs or a game/**/appdata folder (§9.4);
+  sublayer         tools/sublayers.txt: a row of an unknown layer or sublayer, a module in two rows, a script of a
+                   layer with sublayers that no row of its layer matches.
 A WARN: a script in git without its .uid in git (§9.3).
 A WARN: a scene of game/enemies/ not in ENEMY_OLD_SCENES that inherits no enemies/enemy_base.tscn (itself or
 through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no scene - take it out.
@@ -67,6 +71,7 @@ CEILINGS = "code_rules_ceilings.txt"
 CLASSES = "code_rules_classes.txt"
 VARIANTS = "knob_variants.txt"
 LAYERS = "layers.txt"
+SUBLAYERS = "sublayers.txt"
 LEGACY_PINS = "game/tests/legacy_pins.txt"
 ENEMY_BASE = "res://enemies/enemy_base.tscn"
 # The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
@@ -422,13 +427,86 @@ def layer_of(path, layers):
     return len(LAYER_NAMES) - 1
 
 
+def parse_sublayers(text):
+    """tools/sublayers.txt: ({layer: (sublayers bottom up, rows)}, problems). A section «[layer] a b c» names a layer's
+    sublayers bottom up; its rows «pattern ... | sublayer» or «pattern ... | sublayer | module Name» follow. A row's
+    patterns: fnmatch on the path under game/. A module (one class and its part files) is one row: all its files
+    are at its sublayer, so owner <-> part never counts."""
+    out, problems, modules = {}, [], set()
+    section = None
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.split("#")[0].strip()
+        if not line:
+            continue
+        head = re.match(r"^\[(\w+)\]\s*(.*)$", line)
+        if head:
+            section = None
+            if head.group(1) not in LAYER_NAMES:
+                problems.append("line %d: no layer %s" % (lineno, head.group(1)))
+            elif LAYER_NAMES.index(head.group(1)) in out:
+                problems.append("line %d: the layer %s has a section above" % (lineno, head.group(1)))
+            else:
+                section = LAYER_NAMES.index(head.group(1))
+                out[section] = (head.group(2).split(), [])
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        if section is None or len(parts) < 2:
+            problems.append("line %d: a row outside a section or without «| sublayer»" % lineno)
+            continue
+        order, rows_of = out[section]
+        if parts[1] not in order:
+            problems.append("line %d: no sublayer %s in [%s]" % (lineno, parts[1], LAYER_NAMES[section]))
+            continue
+        module = None
+        if len(parts) > 2:
+            m = re.match(r"^module\s+(\w+)$", parts[2])
+            if not m:
+                problems.append("line %d: the third column is «module Name»" % lineno)
+                continue
+            module = m.group(1)
+            if module in modules:
+                problems.append("line %d: the module %s has a row above" % (lineno, module))
+            modules.add(module)
+        rows_of.append((tuple(parts[0].split()), order.index(parts[1]), module))
+    return out, problems
+
+
+def load_sublayers(path):
+    return parse_sublayers(read(path)) if os.path.exists(path) else ({}, [])
+
+
+def sublayer_of(path, layer, sublayers):
+    """(rank, module) of a path under game/ in its layer `layer`: a module's row first (a part never strays from its
+    owner), then the first plain row that matches; else None."""
+    if layer not in sublayers:
+        return None
+    rows_of = sublayers[layer][1]
+    for patterns, rank, module in sorted(rows_of, key=lambda row: row[2] is None):
+        if any(fnmatch.fnmatch(path, p) for p in patterns):
+            return rank, module
+    return None
+
+
+def sublayer_gaps(names, layers, sublayers):
+    """The game scripts (tests and art_test aside) of a layer with sublayers that no row of their layer matches."""
+    out = []
+    for n in names:
+        if n.startswith(("game/tests/", "game/art_test/")):
+            continue
+        src = n[len("game/"):]
+        layer = layer_of(src, layers)
+        if layer in sublayers and sublayer_of(src, layer, sublayers) is None:
+            out.append((src, LAYER_NAMES[layer]))
+    return out
+
+
 def is_frame_or_look(path):
     return any(fnmatch.fnmatch(path, f) for f in FRAMES) or path.startswith("art/") or path.endswith("_look.gd")
 
 
-def layer_edges(names, texts, lines, layers):
+def layer_edges(names, texts, lines, layers, sublayers=None):
     """{(rule, path): [targets]}: the scripts of a higher layer each script names (class_name or preload of a .gd),
-    and the content of its own layer a frame names."""
+    the content of its own layer a frame names, and the scripts of a higher sublayer of its own layer it names."""
     mine = [n for n in names if not n.startswith(("game/tests/", "game/art_test/"))]
     if not layers:
         return {}
@@ -438,6 +516,7 @@ def layer_edges(names, texts, lines, layers):
         if m:
             classes[m.group(1)] = n
     known = set(mine)
+    sublayers = sublayers or {}
     out = defaultdict(list)
     for n in mine:
         body = "\n".join(code if "load(" in code else STRING_LITERAL.sub('""', code)
@@ -447,17 +526,22 @@ def layer_edges(names, texts, lines, layers):
         src = n[len("game/"):]
         own = layer_of(src, layers)
         frame = any(fnmatch.fnmatch(src, f) for f in FRAMES)
+        mine_sub = sublayer_of(src, own, sublayers)
         for q in sorted((targets & known) - {n}):
             dst = q[len("game/"):]
             other = layer_of(dst, layers)
             if other > own:
                 out[("layer-up", n)].append(dst)
-            elif frame and other == own and not is_frame_or_look(dst):
+                continue
+            if frame and other == own and not is_frame_or_look(dst):
                 out[("layer-frame", n)].append(dst)
+            their_sub = sublayer_of(dst, own, sublayers) if other == own else None
+            if mine_sub and their_sub and their_sub[0] > mine_sub[0]:
+                out[("sublayer-up", n)].append(dst)
     return dict(out)
 
 
-def scan(root, layers):
+def scan(root, layers, sublayers=None):
     """The items {(rule, target): (size, where)}, the ratchets {(rule, path): [lines or targets]}, the class names
     and the declared knobs."""
     items = {}
@@ -475,7 +559,7 @@ def scan(root, layers):
                 items[("func", "%s::%s" % (n, name))] = (length, "line %d, %d lines of code" % (start, length))
         for rule, where in counters(n, lines[n]).items():
             ratchets[(rule, n)] = where
-    ratchets.update(layer_edges(names, texts, lines, layers))
+    ratchets.update(layer_edges(names, texts, lines, layers, sublayers))
     legacy = legacy_pins(root)
     if legacy:
         ratchets[("legacy-pins", LEGACY_PINS)] = [lineno for lineno, _path in legacy]
@@ -836,14 +920,17 @@ def main(argv):
     logs = [[p for p in group.split(",") if p] for group in option(argv, "--warnings")]
     if "--seed" in argv:
         layers = load_layers(os.path.join(lists, LAYERS))
-        scans = [scan(root, layers)] + [scan(os.path.abspath(other), layers) for other in option(argv, "--with")]
+        subs = load_sublayers(os.path.join(lists, SUBLAYERS))[0]
+        scans = [scan(root, layers, subs)] + [scan(os.path.abspath(other), layers, subs) for other in option(argv, "--with")]
         seed(root, lists, scans, logs)
         return 0
     if logs:
         return check_warnings(lists, [p for group in logs for p in group], "--lower" in argv)
-    items, ratchets, classes, declared = scan(root, load_layers(os.path.join(lists, LAYERS)))
+    layers = load_layers(os.path.join(lists, LAYERS))
+    subs, sub_problems = load_sublayers(os.path.join(lists, SUBLAYERS))
+    items, ratchets, classes, declared = scan(root, layers, subs)
     counted = {"call", "has-method", "private", "tier-compare", "object-field", "look", "static-state",
-               "comment-history", "test-reads", "test-skip", "layer-up", "layer-frame", "legacy-pins"}
+               "comment-history", "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up", "legacy-pins"}
     if "--lower" in argv:
         lower(lists, items, ratchets, counted | {"file"})
         return 0
@@ -857,6 +944,10 @@ def main(argv):
     judge_legacy_pins(root, out)
     judge_enemy_scenes(root, out)
     errors, warnings, notes = out
+    for problem in sub_problems:
+        errors.append("RULE ERROR sublayer %s %s (docs/engineering.md s1.1)" % (SUBLAYERS, problem))
+    for path, layer in sublayer_gaps(gd_files(root), layers, subs):
+        errors.append("RULE ERROR sublayer %s: the layer %s has sublayers, no row of %s matches it" % (path, layer, SUBLAYERS))
     for script, way in scene_cycles.cycles(os.path.join(root, "game")):
         short = [r[len("res://"):] for r in [script] + way]
         errors.append("RULE ERROR cycle %s preloads %s - a load cycle: the path and load() at run time" % (
