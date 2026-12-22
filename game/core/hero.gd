@@ -100,6 +100,11 @@ func is_calm() -> bool:
 	return false
 
 
+## Calm on or off (RunDirector by its state: the shelter, the hall); a body with no fight of its own ignores it.
+func set_calm(_on: bool) -> void:
+	pass
+
+
 ## A short push of `distance` metres in `duration` seconds along `direction`.
 func lunge(_direction: Vector3, _distance: float, _duration: float) -> void:
 	pass

@@ -1092,8 +1092,8 @@ func set_state(new_state: State) -> void:
 		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
 		ctx.hero.control_enabled = alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL)
 	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
-	if is_instance_valid(ctx.hero) and &"calm" in ctx.hero:
-		ctx.hero.set(&"calm", in_basement() or state == State.HALL)
+	if is_instance_valid(ctx.hero):
+		ctx.hero.set_calm(in_basement() or state == State.HALL)
 	ctx.fight.update_drum()
 	state_changed.emit(state)
 

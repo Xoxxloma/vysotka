@@ -926,6 +926,10 @@ func is_calm() -> bool:
 	return calm
 
 
+func set_calm(on: bool) -> void:
+	calm = on
+
+
 ## A short push of `distance` metres in `duration` seconds along `direction` (player_launch.gd).
 func lunge(direction: Vector3, distance: float, duration: float) -> void:
 	_launch.lunge(direction, distance, duration)
