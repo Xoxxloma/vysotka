@@ -1,14 +1,6 @@
-## Acceptance, rules 8yu.4 (task 21, idea 14, ef880c1; game-developer2's 81c361f): a door's
-## dark in the assembled game (main.tscn, a tier's real doors). `room/fade` 0.35 s: the dark
-## comes in half of it, the next room is built in the full dark, the dark held while the new
-## room draws its first two frames (the build's frame and two more), then lifted in the other
-## half; black - no signal colour. While it comes, another door of the old room leads
-## nowhere. 0 - none: the room at once, as before (TestCase pins 0 for the old acceptance).
-## Frames are counted at the start of each (the state the frame before left): with
-## --fixed-fps 60 a frame is 1/60 s.
-## Mutations (the lead): the room built before the dark is full; the dark lifted before the
-## new room's two frames after its build.
-## The code by name: director.room_fade() (RoomFade: dark, a ColorRect), room/fade.
+## Acceptance, rules 8yu.4: a door's dark in main.tscn - `room/fade` 0.35 s: the dark comes in half of it, the next
+## room is built in the full dark, held over the build's frame and two more, lifted in the other half; black; another
+## door leads nowhere while it comes; 0 - none. Frames counted at the start of each (1/60 s). By RoomFade, room/fade.
 extends "res://tests/qa/qa_base.gd"
 
 const FADE := 0.35
@@ -114,8 +106,7 @@ func test_the_dark_s_knob() -> bool:
 
 
 ## 4: a door with room/fade 0.35 - the dark comes in half of it; the room built in the full
-## dark (M1); the full dark over the build's frame and two more (M2); lifted in the other
-## half; black.
+## dark; the full dark over the build's frame and two more; lifted in the other half; black.
 func test_the_next_room_is_built_in_the_full_dark_and_held_two_frames() -> bool:
 	await _cleared_room_1(21401, FADE)
 	var kind := _a_door()
@@ -128,7 +119,7 @@ func test_the_next_room_is_built_in_the_full_dark_and_held_two_frames() -> bool:
 	if taken <= 0 or _built_at <= 0:
 		await finish()
 		return true
-	# M1: the room built in the full dark.
+	# The room built in the full dark.
 	check(_alpha_at_build >= 0.999, "§8ю.4 (M1) the next room built in the full dark: alpha %.3f" % _alpha_at_build)
 	var coming := float(_built_at - taken) * FRAME
 	check(absf(coming - FADE * 0.5) <= 3.0 * FRAME, "§8ю.4 the dark comes in half of room/fade (%.3f s): %.3f s" % [FADE * 0.5, coming])
@@ -138,7 +129,7 @@ func test_the_next_room_is_built_in_the_full_dark_and_held_two_frames() -> bool:
 		if _at(alphas, label) + 0.0001 < _at(alphas, label - 1):
 			rising = false
 	check(rising, "§8ю.4 the dark only comes before the build: %s" % [alphas.slice(maxi(taken - 2, 0), _built_at)])
-	# M2: full dark at the end of the build's frame and of the new room's two after it.
+	# Full dark at the end of the build's frame and of the new room's two after it.
 	var held := 0
 	for label in range(_built_at, _built_at + 10):
 		if _at(alphas, label) >= 0.999:

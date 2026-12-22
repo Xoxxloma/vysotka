@@ -1,12 +1,6 @@
-## Acceptance, rules 2.13 as the author's word of 10 Dec has it (df33de95, task 41: «если рывок длинный, а на
-## полу дыра (лифт или то, что пропал пол в конкретном испытании), рывком нельзя его перепрыгнуть» - a bug):
-## a dash that ends on the floor past a hole carries the hero over it - no fall; a dash or a push that ends over
-## the hole, or stops at a wall over it, falls: 25 and back by the edge he went over. The lift shaft and a fallen
-## section of «Капремонт» (decree capital). His walk as ever: test_qa_fall, test_qa_shaft, test_qa_decree_capital31.
-## The base dash is 3.5 m (player/dash_speed 17.5 x player/dash_duration 0.2), the shaft 3 m, a section of
-## «Капремонт» 4 m: the long dash here by player/dash_speed (as «Туполин» lengthens it, upgrade/tupolin).
-## Each crossing on a line the test finds over the pit: his start short of its near edge, open floor for his body
-## past it, no wall on the way.
+## Acceptance, rules 2.13: a dash that ends on the floor past a hole carries the hero over it - no fall; one that ends
+## over it or stops at a wall over it falls (25, back by the edge). The shaft and a fallen «Капремонт» section; the long
+## dash by player/dash_speed. His walk: test_qa_fall, test_qa_shaft, test_qa_decree_capital31.
 extends "res://tests/qa/qa_base.gd"
 
 const FALL := 25.0
@@ -229,7 +223,7 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 	return pits
 
 
-# --- the return after a fall (the loop soak's red on f0cf2e2f; game-developer's ceb6fc66) ------------------------
+# --- the return after a fall -----------------------------------------------------------------------------------
 
 ## The hero's place at each fall, taken as Events.player_fell comes (before any push out of a body): what he
 ## stood in then.
@@ -243,8 +237,8 @@ func _on_fell_where(_at: Vector3) -> void:
 
 ## §2.13 with §8ял.4: a dash through a thing at the shaft's edge (the dash passes it) that ends over the shaft:
 ## the fall puts him back on open floor, never inside the thing - his safe point never taken inside a body while
-## he passes it. (On f0cf2e2f it was: in a gallery the push out of a landing at a wall left him in the wall, the
-## room unfinished.) A cover 0.8 m and a machine 2.4 m deep, a room laid by hand.
+## he passes it (else a push out of a landing at a wall may leave him in the wall). A cover 0.8 m and a machine
+## 2.4 m deep, a room laid by hand.
 func test_a_fall_after_a_dash_through_a_thing_puts_him_on_open_floor() -> bool:
 	await _setup(4114)
 	for enemy in waves.get_enemies():

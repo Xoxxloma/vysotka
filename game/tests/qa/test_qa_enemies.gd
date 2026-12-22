@@ -3,7 +3,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const START_PSYCHOSIS := 9.0
-## §8яз (task 42): a support with no company comes up to the hero and stands this far off him; the slack of its
+## §8яз: a support with no company comes up to the hero and stands this far off him; the slack of its
 ## stop and the time it has for 5.5 m.
 const LONE_CLOSE_UP := 1.5
 const LONE_SLACK := 0.4
@@ -55,7 +55,7 @@ func test_no_damage_by_touch() -> bool:
 	var creep := spawn(&"creep", HERO + Vector3(0.8, 0.0, 0.0))
 	var brute := spawn(&"brute", HERO + Vector3(-1.05, 0.0, 0.0))
 	await game_seconds(2.0)
-	# Untouched: his health at its maximum (100, 120 since task 32 T1 - the rule is «nothing taken», not the number).
+	# Untouched: his health at its maximum (the rule is «nothing taken», not the number).
 	check_near(player.health.hp, player.health.max_hp, "§7 standing body to body with enemies costs nothing")
 	check(is_instance_valid(creep) and is_instance_valid(brute), "control: they are still there")
 	await finish()
@@ -112,7 +112,7 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
 	return true
 
 
-## Rules 7 (R-16, decided): the lunge is a dash of 2.4 m (12 m/s x 0.2 s) along the
+## Rules 7: the lunge is a dash of 2.4 m (12 m/s x 0.2 s) along the
 ## direction fixed when the windup begins; it hits in a 100° arc 1.6 m from where
 ## the creep is at that moment. Straight ahead it reaches 2.4 + 1.6 = 4.0 m from
 ## where the windup began. A hero beside the way is hit only while the creep is
@@ -151,9 +151,8 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 	return true
 
 
-## Rules 7 «Громила задания 60.9» p. 1 with task 60.12 (ad8aabd1, R-103): head on the brute steps in and grabs;
-## its circle is for the hero behind it or at its side within 3 m. Its «Наскок» (3-6 m) and its charge (past 6 m)
-## off here: the brute walks in. Before 60.12 it slammed head on, and these two tests waited for that.
+## Rules 7 «Громила», p. 1: head on the brute steps in and grabs; its circle is for the hero behind it or at its
+## side within 3 m. Its «Наскок» (3-6 m) and its charge (past 6 m) off here: the brute walks in.
 const NO_LEAP := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"brute/charge_min_range": 99.0, &"brute/leap_from": 99.0}
 ## The hero dashes at the walking brute from this near: through its body (the dash passes bodies, §8ял.4) and out
 ## at its back, nearer than its 3 m - the way into its back in a fight.
@@ -174,7 +173,7 @@ func _dash_behind(brute: Brute, limit: float = 8.0) -> bool:
 	return is_instance_valid(brute) and brute.state == Brute.State.TELEGRAPH
 
 
-## §7 (task 68.6): the circle winds up `brute/telegraph` 0.65 s (was 0.8), 25 at 3.1 m, the pause 0.8 s; 3.3 m off misses.
+## §7: the circle winds up `brute/telegraph` 0.65 s, 25 at 3.1 m, the pause 0.8 s; 3.3 m off misses.
 func test_brute_slams_a_3_2_m_circle_after_0_65_s_for_25_and_rests_0_8_s() -> bool:
 	await _setup(1804, NO_LEAP)
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
@@ -205,7 +204,7 @@ func test_brute_slams_a_3_2_m_circle_after_0_65_s_for_25_and_rests_0_8_s() -> bo
 	centre = brute.slam_centre()
 	outward = flat(player.global_position - centre).normalized()
 	place_player(centre + outward * 3.3)
-	# Well inside the windup (68.6: 0.65 s - the 0.7 s wait of before let the slam land before hp was read).
+	# Well inside the windup (a longer wait lets the slam land before hp is read).
 	await game_seconds(RULES[&"brute/telegraph"] * 0.4)
 	check(brute.state == Brute.State.TELEGRAPH, "control: the second circle still winding up as hp is read")
 	hp = player.health.hp
@@ -246,7 +245,7 @@ func test_brute_is_not_staggered_by_punches_but_modules_stun_it() -> bool:
 
 
 ## Rules 7 (D-039): the healer's health and no attack of its own; its aura and its place in
-## the crowd's middle (§8як.18, 3544a65 - no longer 6-9 m off the hero): test_qa_aura28.
+## the crowd's middle (§8як.18): test_qa_aura28.
 func test_support_has_35_health_and_never_attacks() -> bool:
 	await _setup(1806, {&"creep/hp": 200.0})
 	spawn(&"creep", Vector3(10.0, 0.0, -2.0))
@@ -258,9 +257,8 @@ func test_support_has_35_health_and_never_attacks() -> bool:
 	return true
 
 
-## Rules 7 with 8yaz as task 42 has them (673c39d9, the lead after the author's run 253900, room 9: «враги
-## столкнулись в левом верхнем углу и не бегут на меня»): a support left with no company never backs away nor
-## stands off by its door - it walks up to the hero and stands 1.5 m off him, facing him.
+## Rules 7 with §8яз: a support left with no company never backs away nor stands off by its door - it walks up
+## to the hero and stands 1.5 m off him, facing him.
 func test_support_left_alone_comes_up_to_the_hero() -> bool:
 	await _setup(1808)
 	# Nobody else in the room: the support 7 m off the hero, who stands.
@@ -290,8 +288,7 @@ func test_support_left_alone_comes_up_to_the_hero() -> bool:
 	return true
 
 
-## Rules 7 as task 6 changed them (D-043, 0e2d639): x1.2, no gold, the red of danger
-## brighter.
+## Rules 7 (D-043): x1.2, no gold, the red of danger brighter.
 func test_elite_has_double_health_size_1_2_no_gold_and_says_elite() -> bool:
 	await _setup(1809)
 	var roles: Dictionary[StringName, float] = {&"creep": RULES[&"creep/hp"], &"brute": RULES[&"brute/hp"], &"support": RULES[&"support/hp"]}

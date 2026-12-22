@@ -1,8 +1,6 @@
-## docs/engineering.md §2.6 and docs/ARCHITECTURE.md «Слои физики», «Урон: один путь»: every enemy's
-## scene has one build - the Enemy's body on the enemies' body layer with its shape, its Health, its
-## Hurtbox on the enemies' hurtbox layer feeding that Health, the Visual the enemy turns and flashes.
-## A scene of enemies/ made after enemies/enemy_base.tscn inherits it; the scenes made before it
-## (OLD_SCENES) keep the same build on their own, their known departures in DEPARTURES.
+## engineering §2.6 and ARCHITECTURE.md «Слои физики», «Урон: один путь»: every enemy scene has one build - body on
+## the enemies' layer with its shape, Health, a Hurtbox feeding it, the Visual. A new scene of enemies/ inherits
+## enemies/enemy_base.tscn; the older ones (OLD_SCENES) keep the build on their own, departures in DEPARTURES.
 extends TestCase
 
 const DIR := "res://enemies/"
@@ -24,7 +22,7 @@ const OLD_SCENES: Array[String] = [
 	"piano.tscn", "roof_antenna.tscn", "shock.tscn", "shooter.tscn", "shredder.tscn", "support.tscn",
 	"trumpeter.tscn", "typist.tscn", "violinist.tscn", "welder.tscn",
 ]
-## The old scenes' departures from the build, meant by their rules (docs/qa/acceptance.md, 111 (3.4)):
+## The old scenes' departures from the build, meant by their rules (docs/qa/acceptance.md):
 ## scene -> part -> why. Each must still depart: one that keeps the build goes out of the list.
 const DEPARTURES: Dictionary[String, Dictionary] = {
 	"host.tscn": {

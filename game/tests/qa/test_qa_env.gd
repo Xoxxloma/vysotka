@@ -1,12 +1,6 @@
-## Acceptance, rules 2.10 and 2.16-2.19 (task 2, A2, d93adaf; code a34d52e,
-## 38e5628; D-040 hazards 53836a9: 2-4 a room, the switchboard shocks round it,
-## the pipe hurts and jets by itself, the barrel blows up once). 2.16: 2-3 objects at the walls of a fight room (a switchboard, a chute
-## hatch, a steam pipe), the same in every run; safe for the hero, the hatch a
-## wall to him. 2.17: a thrown enemy whose flight touches a switchboard or a pipe
-## is out at once; so is one knocked back faster than 6 m/s; the hatch works like
-## the shaft; the brute is taken by none. 2.18: the switchboard and the pipe rest
-## 5 s after; the hatch always works; the kill is «the surroundings» with the
-## object's name. 2.19: no signal colours (the colour suite scans every room).
+## Acceptance, rules 2.10 and 2.16-2.19 (D-040): hazards at the walls of a fight room (switchboard, chute hatch,
+## steam pipe, barrel), the same every run, safe for the hero; a thrown or fast-knocked enemy is taken (the hatch
+## always, the others then rest 5 s), never the brute; the kill is «the surroundings». Colours: the colour suite.
 extends "res://tests/qa/qa_base.gd"
 
 ## The enemy the hazards take is knocked into them (§8яа.8: «отброшен» by the hero's strong strike,
@@ -116,8 +110,8 @@ func _room_with(kind: StringName, knobs: Dictionary = {}) -> EnvTarget:
 
 
 ## Rules 2.17-2.18: a creep thrown into the switchboard is out; the creeps within
-## 2 m of it are stunned 1.5 s; it rests 5 s. Task 44 (e2adc21b, the author: «убрать
-## урон от окружения по ГГ»): the hero right by it (0.8 m) unhurt (10 before).
+## 2 m of it are stunned 1.5 s; it rests 5 s. The hero right by it (0.8 m) unhurt: the
+## surroundings never harm him.
 func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -> bool:
 	var target := await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
@@ -147,7 +141,7 @@ func test_the_switchboard_takes_a_thrown_enemy_shocks_round_it_and_rests_5_s() -
 	check_near(clock.now - took_at, 5.0, "§2.18 the switchboard rests 5 s", 3.0 * TICK)
 	kill(second)
 	await _teardown()
-	# The hero right by it (0.7 m) unhurt when it shocks (task 44); a creep by it stunned as ever.
+	# The hero right by it (0.7 m) unhurt when it shocks; a creep by it stunned as ever.
 	target = await _room_with(EnvTarget.KIND_PANEL, {&"env/pipe_period": 1000.0})
 	if target == null:
 		return true
@@ -191,9 +185,8 @@ func test_the_pipe_hurts_a_thrown_enemy_30_and_stuns_it_1_5_s() -> bool:
 
 
 ## Rule 2.17: every 6 s the pipe jets by itself along 3 m in front of it - 1 s of
-## hiss, then 1.5 s of 10 every 0.5 s to every enemy in it. Task 44 (e2adc21b, the
-## author: «убрать урон от окружения по ГГ»): the hero in it unhurt. The blows timed by
-## a creep standing in the jet (by the hero's health before task 44).
+## hiss, then 1.5 s of 10 every 0.5 s to every enemy in it; the hero in it unhurt. The
+## blows timed by a creep standing in the jet.
 func test_the_pipe_jets_by_itself_every_6_s() -> bool:
 	var target := await _room_with(EnvTarget.KIND_PIPE)
 	if target == null:
@@ -232,8 +225,8 @@ func test_the_pipe_jets_by_itself_every_6_s() -> bool:
 
 
 ## Rule 2.17: a creep thrown into a barrel blows it up - 40 and a push of 10 m/s to
-## everybody within 3 m; the barrel is gone. Task 44 (e2adc21b): the hero takes none
-## of it (40 before), the push still drives him off.
+## everybody within 3 m; the barrel is gone. The hero takes none of it, the push still
+## drives him off.
 func test_a_barrel_blows_up_once() -> bool:
 	var target := await _room_with(EnvTarget.KIND_BARREL, {&"env/pipe_period": 1000.0})
 	if target == null:
@@ -311,8 +304,8 @@ func test_knocked_back_faster_than_6_mps_into_a_switchboard_is_out() -> bool:
 
 ## A room with a hatch: room 1 of seeds 3810-3819 and on through the run's next rooms (to the
 ## 4th) - the hazards' places come by the room's template (EnvTargets.place: its id, size and
-## shaft), not the run's seed, and room 1's open has none since the gaps by the pits moved its
-## shaft (game-developer2, plan 26). Its waves stopped there (stage()). False for none.
+## shaft), not the run's seed, and room 1's open has none. Its waves stopped there (stage()).
+## False for none.
 ## A way from the room's first hatch with open floor along it - by it, at the creep's 2.7 m and the hero's
 ## 4 m: the knocks across it come back along it. ZERO when none of 16 ways has it.
 func _hatch_way() -> Vector3:

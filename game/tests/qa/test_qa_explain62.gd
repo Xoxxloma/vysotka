@@ -1,20 +1,10 @@
-## Acceptance, rules §8яч.4-6 (task 62.3, cd8864f8, fd101711; the author: «кажется всю эту механику должны
-## рассказывать в убежище и где то в настройках еще раз объясняться»):
-## - §8яч.6: «Как это работает» - a button of the pause right after «Управление» and the sixth tab of the
-##   settings; 23 sections in the rule's order (бой … смерть), the titles on the left, the picked one's text
-##   on the right, another title picked - its text;
-## - §8яч.4: each of the three - four explanations (teacher: drum, chambers, cards, the ladder; engineer:
-##   modules, reflash, armour, trophies after the Trio; doctor: implant psychosis, cobalt, the ampoule, the
-##   breakdown), opening by returns 1-4, right after the meeting, before the other talks; each said once - not
-##   in the round again, its mark kept as a round begins anew;
-## - §8яч.5: «Напомни» in his menu once one is heard - his question, an answer of the hero's for each heard and
-##   «Ничего.»; a choice says it again, no answers of the hero's in it.
-## The talks by the game's own file (dialogues.json) through ShelterTalks, the save a QA file of its own; the
-## menu in the real shelter (main.tscn, the basement).
+## Acceptance, rules §8яч.4-6: «Как это работает» in the pause and the settings (23 sections, §8яч.6); each of the
+## three explains four topics by returns 1-4, once (§8яч.4); «Напомни» says the heard ones again (§8яч.5). The talks
+## by dialogues.json through ShelterTalks, the save a QA file of its own; the menu in the real shelter.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яч.6: the sections' order, by the words of each title. The 16th, «редкость» in §8яч.6, is the cards' levels
-## since task 67 (§8яь.1: the rarity gone, its place the levels; 67.4's «Уровни»; R-107 asks §8яч.6's word).
+## (§8яь.1: the rarity gone, its place the levels).
 const SECTIONS: Array[Array] = [
 	["бой"], ["барабан"], ["случайн", "выстрел"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],

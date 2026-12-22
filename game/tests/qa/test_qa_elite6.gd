@@ -1,7 +1,5 @@
-## Acceptance, rules 7 «Элита» as task 6 changed it (D-043, a9e64bb): health x2,
-## damage x1.3, size x1.2, a glowing augmentation, a brighter red glow and a bigger
-## dark red spot; no gold any more. The role as usual (creep, brute, shooter,
-## healer). Until the code holds `elite/damage_scale` (game-developer), PENDING.
+## Acceptance, rules 7 «Элита» (D-043): health x2, damage x1.3, size x1.2, a glowing augmentation, a brighter red
+## glow and a bigger dark red spot; no gold. The role as usual. PENDING till the code holds `elite/damage_scale`.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)

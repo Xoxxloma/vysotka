@@ -1,13 +1,6 @@
-## Acceptance, rules §8б.19, 49.P4 (playtest task-49, the author: «сейчас двери не сильно видно;
-## предлагаю подсвечивать жёлтым или чтобы значки моргали»; of the frames, «подсветка»;
-## game-developer-3's ceeda5e0, rules 94e2a280):
-## - an open door lit: its stencil's pictogram and word glow in the interface's ochre
-##   (Palette.UI_HEAD x1.3), unshaded - no light whitens them; an ochre edge glows round the
-##   doorway; a warm ochre light at the door; the three's gold (Palette.ALLY) never;
-## - in the fight the door shut, no stencil (nothing lit); a door shut for maintenance (§8ц.7)
-##   its worn paint, not lit.
-## Read by game-developer-3's names: the door's DoorStencil (Icon, Word, its DoorGlow with the
-## edge's bars and its OmniLight3D); Door.WIDTH, Door.HEIGHT the doorway; is_locked() (§8ц.7).
+## Acceptance, rules §8б.19: an open door lit - its stencil glows in the interface's ochre (UI_HEAD x1.3, unshaded),
+## an ochre edge round the doorway, a warm light at it, never the three's gold; in the fight shut and unlit; a door
+## shut for maintenance (§8ц.7) its worn paint. Read by DoorStencil (Icon, Word, DoorGlow), Door.is_locked().
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

@@ -1,29 +1,13 @@
-## Acceptance, task 30.1 (the author, 8 Dec: «после замены каморы у крипа — игра зависла»; the
-## lead: the storekeeper's event, a swap taken - the game unpaused and back in play within N
-## frames; the same for the radio and the off-shift). Played as the author played: E by the
-## resident, E through his lines, the deal's row by the keys (S down, E), the card by its number,
-## the chamber the circle rings by its number; the off-shift's reorder - two chambers, then Esc.
-## After the last key:
-##   - within UNPAUSE_FRAMES physics frames the tree runs, no screen is up (the deals, the cards,
-##     the circle, the reorder) and the director is out of its choice;
-##   - within CONTROL_SEC of game time, no key pressed, the hero has control (the resident's line
-##     after the deal, §8ш.2's window, ends by itself) and a move key moves him.
-## The storekeeper's case is the author's drum: an augmentation in a chamber and an empty one left.
-## §8ш.3: the exchange gives up an augmentation from the drum - the circle rings only chambers
-## holding one, the new one goes in its place, the empty chamber stays empty.
-## The radio's wave (§8ш.6): a choice of 2 passives, into a chamber the circle rings.
-## The elite's container over a full drum (§8б.7, §8б.9; the lead's fourth case): any chamber
-## but the cursed one, the replaced one to scrap - the same check after it.
-## Red on a6af39f's code (the storekeeper's case): the circle rang the empty chambers (an
-## install's «empty ones first»), the director turned the empty one down, the circle had shut -
-## a paused room with no screen. The other three cases guard the same path.
+## Acceptance, rules §8ш.2-3, §8ш.6, §8б.7, §8б.9: after a swap taken at an event (the storekeeper, the radio, the
+## off-shift, the elite's container) - played by the keys - the game unpauses within UNPAUSE_FRAMES with no screen
+## up, and the hero has control within CONTROL_SEC; the exchange rings only chambers holding an augmentation.
 extends "res://tests/qa/qa_base.gd"
 
 const UNPAUSE_FRAMES := 5
 const CONTROL_SEC := 5.0
 const MOVED_MIN := 0.5
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
-## The drum of the rewards, as the author's (§8б.2): the wave, five empty. The walk takes the
+## The drum of the rewards (§8б.2): the wave, five empty. The walk takes the
 ## upgrades offered.
 const KNOBS := {
 	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"run/rewards": 1.0,
@@ -39,13 +23,13 @@ const ELITE_KNOBS := {
 var META_PATH: String = qa_meta_path("event_swaps30")
 
 
-## The storekeeper (§8ш.3, the author's case): the exchange by the keys, the game running after it.
+## The storekeeper (§8ш.3): the exchange by the keys, the game running after it.
 func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 	check(await _to_the_event(30101, ResidentEvents.STOREKEEPER), "control: the storekeeper's event room")
 	if director.resident() == null:
 		await finish()
 		return true
-	# The author's drum: an augmentation in a chamber, an empty chamber left beside it.
+	# The drum: an augmentation in a chamber, an empty chamber left beside it.
 	var empties := _empty_chambers()
 	var given := _augment_for(empties)
 	check(empties.size() >= 2 and given != &"", "control: two empty chambers and an augmentation to put in: %s, «%s»" % [empties, given])
@@ -80,7 +64,7 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 	if ringed.is_empty():
 		await finish()
 		return true
-	# The author's press: an empty chamber when the circle rings one (it did: the freeze), else the first.
+	# The press: an empty chamber when the circle rings one (a freeze once), else the first.
 	var chamber := ringed[0]
 	for each in ringed:
 		if drum.drum.module_at(each) == ModuleDb.NONE:
@@ -97,8 +81,8 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 	return true
 
 
-## The storekeeper's cards left by Esc (the lead, game-developer's change after dfdbb66; till its
-## marker PENDING): nothing taken, no scrap, the drum as it was, the game running.
+## The storekeeper's cards left by Esc (PENDING till its marker): nothing taken, no scrap, the drum as
+## it was, the game running.
 func test_the_storekeeper_s_cards_left_by_esc() -> bool:
 	check(await _to_the_event(30105, ResidentEvents.STOREKEEPER), "control: the storekeeper's event room")
 	if director.resident() == null:
@@ -193,9 +177,9 @@ func test_the_off_shift_s_reorder_leaves_the_game_running() -> bool:
 	return true
 
 
-## The elite's container over a full drum (§8б.7, §8б.9; the lead: the fourth case): E by it in
-## the cleared room, the card by 1, the circle rings any chamber but the cursed one, the chamber by
-## its number - the replaced one to scrap, the game running.
+## The elite's container over a full drum (§8б.7, §8б.9): E by it in the cleared room, the card by 1,
+## the circle rings any chamber but the cursed one, the chamber by its number - the replaced one to
+## scrap, the game running.
 func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bool:
 	MetaStore.path = META_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
@@ -234,7 +218,7 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	if not overlay.cards.is_open():
 		await _end_elite()
 		return true
-	# Task 67.3б: a card of a held one is its next level (no circle) - the first new one.
+	# A card of a held one is its next level (no circle) - the first new one.
 	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3]
 	var pick := 0
 	var shown: Array = overlay.cards.cards()

@@ -1,11 +1,6 @@
-## Acceptance, rules 2.13 (D-040; code 4c40e78): nobody walks into the shaft -
-## the rim holds; the hero falls when a dash or a push carries his centre over
-## the edge of the shaft, a hatch, a pit or a gallery's edge and ends there (task
-## 41, df33de95: one that ends on the floor past it carries him over - its own
-## test, test_qa_fall41) or stops at a wall over it: 25 and back to the last safe
-## point by the edge. He never falls walking. Each dash and push here ends over
-## the pit: the shaft and the hatches stand at a wall.
-## The grey room: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
+## Acceptance, rules 2.13 (D-040): nobody walks into the shaft; a dash or a push that ends with his centre over a pit
+## or stops at a wall over it costs 25 and puts him back by the edge (one landing past it: test_qa_fall41). Each dash
+## and push here ends over the pit. The grey room: the shaft x 7.5..10.5, z -7..-4 (its south edge at z -4).
 extends "res://tests/qa/qa_base.gd"
 
 const RIM_Z := -4.0

@@ -1,18 +1,6 @@
-## Acceptance, rules 8c.16g (8451e03; the eye's pass: game-developer's 819f32d and
-## 4cc7fc6, game-developer2's bbba7a7). The boss's phases are test_qa_boss's.
-## - the blindness after the cursed shot - gone with it (§8яу.1, task 50: `glitch/blind_alpha`
-##   out; no dark after any shot);
-## - the charge on the hero: a halo of about 0.35 m round the fist, a flash as the drum
-##   charges; the loop's hint «ПКМ — сильный удар», the shot on F (§8ящ, task 65);
-## - a blow on the armour or the shield: «БРОНЯ» / «ЩИТ» over the enemy 0.6 s, the
-##   first time a run «БРОНЯ: выстрел или сильный удар» / «ЩИТ: выстрел, сильный удар или сзади» (§8ящ.4);
-## - the screen's stripes at 70+ half as thick (13 px, were 26); at the boss the
-##   glitches x0.5;
-## - the shot's line never on the boss's name.
-##
-## The code: DrumLoop (halos(), is_flaring()), Guards'
-## words (Label3D over the enemy), PsychosisLoop (strength(), the stripes), ShotCaption
-## (height_share()). Until the code holds `const HALO_RADIUS` (bbba7a7), PENDING.
+## Acceptance, rules 8c.16g: no blindness after a shot (§8яу.1); a halo round the fist and a flash as the drum charges,
+## the hint «ПКМ — сильный удар», the shot on F (§8ящ); «БРОНЯ» / «ЩИТ» over a guarded enemy (§8ящ.4); the stripes at
+## 70+ 13 px, the glitches x0.5 at the boss; the shot's line off the boss's name. PENDING till `const HALO_RADIUS`.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -108,8 +96,8 @@ static func _words(enemy: Node) -> Array:
 	return out
 
 
-## §8яу.1 (task 50): no blindness any more - the charged strike's shots of every chamber (the wave,
-## «Кинетик»'s misfire, an overclocked «Разрядник») leave no dark over the screen.
+## §8яу.1: no blindness - the charged strike's shots of every chamber (the wave, «Кинетик»'s misfire, an
+## overclocked «Разрядник») leave no dark over the screen.
 func test_no_blindness_after_a_shot() -> bool:
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
@@ -120,7 +108,7 @@ func test_no_blindness_after_a_shot() -> bool:
 	for k in 3:
 		await _ready_drum()
 		place_player(_centre)
-		await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+		await tap(&"drum_fire")  # §8ящ: F shoots
 		await game_seconds(0.4)
 		var blind := _of(&"BlindOverlay") as CanvasItem
 		check(blind == null or not blind.is_visible_in_tree(), "§8яу.1 no dark after the shot of chamber %d" % (k + 1))
@@ -163,7 +151,7 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	for text in texts:
 		if text.contains("ПКМ"):
 			hint = text
-	# Rules 8d.20 (task 13), §8ящ (task 65): «сильный удар» on RMB, the shot on F.
+	# Rules 8d.20, §8ящ: «сильный удар» on RMB, the shot on F.
 	var words := "ПКМ — сильный удар"
 	check(hint.contains(words) and not hint.contains("ПКМ — сильный удар / выстрел"), "§8c.16g/§8d.20/§8ящ the loop's hint «%s»: «%s»" % [words, hint])
 	check(not hint.contains("захват"), "§8c.16g no grab in the loop's hint")
@@ -242,7 +230,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	return true
 
 
-## The stripes at 70+ no thicker than 13 px (were 26); at the boss the glitches x0.5.
+## The stripes at 70+ no thicker than 13 px; at the boss the glitches x0.5.
 func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	await _setup(10904)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)

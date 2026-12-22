@@ -1,19 +1,6 @@
-## Acceptance, rules 8t with the critic's 8t.7 (task 21, idea 4, D-061; game-developer's
-## f04f035): the workshops' enemies.
-## 1 with 7: the fixer - a zone where the hero stands, 3 m round, lit 0.5 s (red, a danger), then
-##    a field 5 s: the hero 30 % slower (task 51; 40 before) in it and only in it; the dash not slowed; a punch on
-##    the fixer while it sets the zone breaks it; one zone a fixer.
-## 2 with 7: the fused - never moved by a knock-back (nor grabbed), 140 health; strikes its
-##    sector after a 0.9 s windup, 25 a blow, every 3 s.
-## 3 with 7: the shock-worker - its damage +10 % every 4 s of its life up to +60 %, its speed up to
-##    +5 % only, its size up to x1.1.
-## 4 with 7: tier 2's waves - fixers from the 3rd room, 1-2 in fights and hordes; the fused 0-2;
-##    at most 3 red sources a room (the fused, the presses, the fixers); a new role first met in
-##    a room where it is the only new one.
-## Mutations (the lead): the fixer's zone slowing outside its 3 m; the fused moved by a
-## knock-back; the shock-worker's speed past +5 %.
-## The code by name: Fixer (zone, is_setting()), FixerZone (group fixer_zones: is_warning(),
-## is_field(), covers()), Fused, Shock (lived), roles &"fixer", &"fused", &"shock".
+## Acceptance, rules 8t with 8t.7 (D-061): the workshops' enemies - the fixer's slowing zone, the fused (unmoved,
+## his aura), the shock-worker growing to its caps, tier 2's waves and their roles. By Fixer, FixerZone (group
+## fixer_zones), Fused, Shock (lived), roles &"fixer", &"fused", &"shock".
 extends "res://tests/qa/qa_base.gd"
 
 const FIXER := "res://enemies/fixer.tscn"
@@ -29,7 +16,7 @@ const FUSED_AURA_31 := 13.5
 const HEAL_SHARE := 0.04
 const RAGE := 0.25
 const DEATH_STUN := 0.5
-## §8яв.2б.1 with 8yak.9 (cadf11f): once met, the fused in every fighting room, two in the second half
+## §8яв.2б.1 with 8yak.9: once met, the fused in every fighting room, two in the second half
 ## (t2/fused_late 2), within the red cap.
 const FUSED_LATE := 2
 const FUSED_WARN := 0.9
@@ -40,7 +27,7 @@ const SHOCK_STEP_SEC := 4.0
 const SHOCK_STEP := 0.1
 const SHOCK_CAP := 0.6
 const SHOCK_SPEED_CAP := 0.05
-## §8т.7 (task 28 §3, the author): its look grows up to x1.25 (was x1.1); its body and radius as they are.
+## §8т.7: its look grows up to x1.25; its body and radius as they are.
 const SHOCK_SIZE_CAP := 1.25
 const DASH := 3.5
 const PLAIN := {
@@ -84,7 +71,7 @@ func _walk_speed(at: Vector3, toward: Vector3) -> float:
 
 
 ## 1: the fixer's zone - lit 0.5 s, a field 5 s, 3 m round; the hero 30 % slower inside, not at
-## 3.3 m from its middle; the dash in it not slowed (M1).
+## 3.3 m from its middle; the dash in it not slowed.
 func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	await start_main(21701, PLAIN)
 	no_hit_stop()
@@ -177,7 +164,7 @@ func test_a_punch_breaks_the_fixer_s_zone() -> bool:
 
 
 ## 2: the fused - not moved by the fists' knock-back (a creep is: the control), 140 health; its
-## sector after a 0.9 s windup, 25 to the hero 2 m in front, every 3 s (M2).
+## sector after a 0.9 s windup, 25 to the hero 2 m in front, every 3 s.
 func test_the_fused_stands_and_strikes_its_sector() -> bool:
 	await start_main(21703, PLAIN)
 	no_hit_stop()
@@ -246,7 +233,7 @@ func _punched_three_times(enemy: Node3D) -> float:
 
 
 ## 3 with 7: the shock-worker - its blows 15, +10 % every 4 s of its life up to +60 % (24) and no
-## more; its speed at most +5 % (M3); its look grows, at most x1.25 (task 28), its body and radius not.
+## more; its speed at most +5 %; its look grows, at most x1.25, its body and radius not.
 func test_the_shock_worker_grows_to_its_caps() -> bool:
 	await start_main(21704, PLAIN)
 	no_hit_stop()
@@ -296,7 +283,7 @@ func test_the_shock_worker_grows_to_its_caps() -> bool:
 	check(look != null, "control: the shock-worker's look (its visual)")
 	check(biggest > 1.02, "§8т.7 its growth seen in its size: its look x%.3f" % biggest)
 	check(biggest <= SHOCK_SIZE_CAP + 0.01, "§8т.7 (task 28) its look at most x1.25: x%.3f" % biggest)
-	# Full grown (+60 % by 8 steps) its look at the cap - once game-developer2's knob is 0.25 (rules 32142b9).
+	# Full grown (+60 % by 8 steps) its look at the cap.
 	check(biggest >= SHOCK_SIZE_CAP - 0.01, "§8т.7 (task 28) full grown its look x1.25: x%.3f" % biggest)
 	check(body_most <= 1.01, "§8т.7 (task 28) its body not grown: the root x%.3f" % body_most)
 	check(absf(radius_late - radius_base) <= 0.005, "§8т.7 (task 28) its radius as it was: %.3f -> %.3f m" % [radius_base, radius_late])
@@ -331,20 +318,17 @@ func _run_speed(shock: Node3D, here: Vector3) -> float:
 	return flat_distance(shock.global_position, from) / 0.5 if is_instance_valid(shock) else 0.0
 
 
-## Rules 8як.9 (the author: «рельс, по которому он ездит»; game-developer2's 2a484bb): a fused on a
-## rail along a wall rides to the point opposite the hero at fused/rail_speed 1.5 m/s, never strikes
-## riding, stops and strikes as before; a knock back moves him neither off his rail nor along it; the
-## rail drawn with its stops at both ends. Its rail laid by hand along the north wall of «open».
+## Rules 8як.9: the fused has no rail - the marker of the rail's code, and the case kept as «none, he
+## stands».
 const RAIL := "func rail_goal("
 func test_the_fused_rides_his_rail_and_strikes_standing() -> bool:
-	# cadf11f: no rails at all - this case turns into «none, he stands».
+	# No rails at all: this case is «none, he stands».
 	await _the_fused_has_no_rail()
 	return true
 
 
-## 8yak.9 since cadf11f: «рельсов нет - ни геометрии, ни езды». A rail asked of «open» by hand (as the
-## rail's case did) draws nothing, and the fused at its end stays where he stands while the hero walks
-## along it, 4 m off.
+## 8yak.9: no rails - no geometry, no riding. A rail asked of «open» by hand draws nothing, and the
+## fused at its end stays where he stands while the hero walks along it, 4 m off.
 func _the_fused_has_no_rail() -> void:
 	await start_main(27901, PLAIN)
 	no_hit_stop()
@@ -355,7 +339,7 @@ func _the_fused_has_no_rail() -> void:
 		layout.set(&"rails", PackedVector2Array([Vector2(-6.0, north), Vector2(6.0, north)]))
 	arena.build(layout)
 	await physics_frames(3)
-	# (The fused's rail was drawn with its runners and stops - Runner0/1, Stop0/1; the shaft's railing
+	# (A rail of his would be drawn with runners and stops - Runner0/1, Stop0/1; the shaft's railing
 	# pieces are named Rail<N> too, ShaftLook's, and are no rail of his.)
 	var drawn: Array[String] = []
 	for node in arena.find_children("*", "", true, false):
@@ -374,7 +358,7 @@ func _the_fused_has_no_rail() -> void:
 	await finish()
 
 
-## 8yak.9 (cadf11f): the fused's aura as the tier 1 healer's but 9 m round - a creep 1 m inside its edge
+## 8yak.9: the fused's aura as the tier 1 healer's but 9 m round - a creep 1 m inside its edge
 ## healed ~4 % of its maximum a second and enraged +25 %, one 1.5 m past it not; his aura and a healer's
 ## do not add up, nor two of his; 100 health; his death bursts it - the rage off at once, the ones in it
 ## frozen 0.5 s. 8yal.7: 13.5 m round. In an open room 40 x 24 m laid for it (both radii on one line).
@@ -457,31 +441,29 @@ func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
 const T2_NEW: Array[StringName] = [&"welder", &"loader", &"inspector", &"fixer", &"fused"]
 const T1_ROLES: Array[StringName] = [&"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze"]
 const FIGHTING_T2: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## The fused's rooms (5572e8f, after game-developer2's 81bc904): a fighting room where
-## Workshops.fused_spots finds a spot at the machines (a rail along their row - the lathe hall, the
-## foundry, the sewing hall, at times the gallery and the L corridor); in the second half one a rail
-## of the room (Workshops.rails), up to FUSED_LATE_MAX.
+## The fused's rooms: a fighting room where Workshops.fused_spots finds a spot at the machines (a rail
+## along their row - the lathe hall, the foundry, the sewing hall, at times the gallery and the L corridor);
+## in the second half one a rail of the room (Workshops.rails), up to FUSED_LATE_MAX.
 const FUSED_LATE_MAX := 2
-## The shock-workers' cap of half a room from this fighting room on (1c06cac: rooms 1-2 the introduction).
+## The shock-workers' cap of half a room from this fighting room on (rooms 1-2 the introduction).
 const SHOCK_FROM := 3
 ## One new role a room, in this order (the fused apart: the first room with a spot from room 3).
 const T2_ORDER: Array[StringName] = [&"welder", &"inspector", &"fixer", &"loader"]
-## The red cap (t2/red_max, the author's 8yav.2): the fused, the fixers and the presses together.
+## The red cap (t2/red_max, 8yav.2): the fused, the fixers and the presses together.
 const RED_MAX := 3
 ## The second half: an elite room's elite a welder or a loader.
 const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 
 
-## 4 as 8ya-v.2-2v, 3a changed it, on a walk of two seeds (the vents' way left alone): every one of
+## 4 as 8ya-v.2-2v, 3a have it, on a walk of two seeds (the vents' way left alone): every one of
 ## the six met before the Brigade; the welder first (room 1); the inspector not before room 3; the
 ## fixer from room 2; a fixer after its first meeting (a random one) only in fights and hordes,
 ## 1-2; at most 3 red sources a room (the fused, the presses, the fixers) but where an appointed
 ## red role first came; at most one inspector; no tier 1 enemy off the vents.
 ## With 8yav.2b.1 in the code, its fighting rooms (skirmish, fight, horde, elite; off the
 ## vents) instead (_new_mix_problems): from fighting room 3 the shock-workers at most half of all a
-## room's enemies (1c06cac); one new role a room in the order welder (room 1), inspector, fixer, loader;
-## the fused first in the first room with a spot at the machines from room 3 that brings no other new
-## role (since cadf11f, 464c90e: the first fighting room from 3 with no other new role, at a machine or a
+## room's enemies; one new role a room in the order welder (room 1), inspector, fixer, loader;
+## the fused first in the first fighting room from 3 with no other new role (at a machine or a
 ## wall), or by the guarantee (§8яв.2в) at a wall in the last fighting room before the Brigade - with the
 ## vents in the fork's door the last one before it (the worst path); the inspector in every
 ## fighting room from room 2, one a wave; 2 different special roles from room 2, 3 from room 3 (a
@@ -489,7 +471,7 @@ const LATE_ELITES: Array[StringName] = [&"welder", &"loader"]
 ## red cap); once met, a fused in every fighting room with a spot (Workshops.fused_spots), in the second
 ## half one a rail of the room (Workshops.rails) up to two, none in a room with no spot; the red cap 3
 ## (the guarantee's, the presses, the fused, the fixers - cut from the end); the second half's elite
-## room's elite a welder or a loader. Every one met before the Brigade, no tier 1 enemy, as before.
+## room's elite a welder or a loader. Every one met before the Brigade, no tier 1 enemy.
 func test_tier_2_s_waves_and_their_roles() -> bool:
 	MetaStore.reach_tier(2)
 	var problems: Array[String] = []
@@ -568,8 +550,8 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 						met[role] = number
 						new_here.append(role)
 				# An appointed role comes into any room; a random fixer only into fights and hordes, 1-2.
-				# §8як.17 (3544a65, game-developer-3): the fixer by the jumper's share - fighting rooms 2, 4,
-				# 6... of any type, 1-2; the fused by the kamikaze's - the second half, every third, 1.
+				# §8як.17: the fixer by the jumper's share - fighting rooms 2, 4, 6... of any type, 1-2;
+				# the fused by the kamikaze's - the second half, every third, 1.
 				# (§8яв.2б.1 in the code: these give way to _new_mix_problems after the walk.)
 				var ordinal := int(info.get("ordinal", -1))
 				pass
@@ -581,9 +563,8 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				var waves_inspectors: Array[int] = []
 				for wave: int in inspectors_by_wave:
 					waves_inspectors.append((inspectors_by_wave[wave] as Dictionary).size())
-				# §8яв.2б.1 (5572e8f): the room's spots at the machines and its lines (the rails' till
-				# cadf11f; game-developer2's e8a11a7 named them fused_lines), read off its layout - only
-				# before the healer (he stands at a machine or a wall, one a room, two late: no lines needed).
+				# §8яв.2б.1: the room's spots at the machines and its lines (fused_lines), read off its layout -
+				# only before the healer (he stands at a machine or a wall, one a room, two late: no lines needed).
 				var spot_here := false
 				var rails_here := 0
 				rooms.append({
@@ -605,8 +586,8 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 					break
 			if kind == &"" or not await walk_through(kind):
 				break
-		# How many new roles a room brings is ceil(unmet / fight rooms left) (8ya-v.2v, fa1e3ef) - its
-		# spread on 500 seeds is game-developer's test_workforce24; here every role met, in order.
+		# How many new roles a room brings is ceil(unmet / fight rooms left) (8ya-v.2v) - its spread
+		# on 500 seeds is test_workforce24's; here every role met, in order.
 		for role: StringName in T2_NEW:
 			if not met.has(role):
 				problems.append("seed %d: %s never met before the Brigade" % [run_seed, role])
@@ -622,8 +603,8 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 
 ## §8яв.2б.1 on the fighting rooms of one walk (`rooms` as the walk wrote them, in order): the problems.
 ## `vent_offer`: the run's draw of the vents in the fork's door (§8яв.2г) - a control of the doors seen.
-## `healer`: 8yak.9 since cadf11f - the fused in every fighting room once met (at a machine or a wall),
-## two in the second half, his first meeting from room 3 anywhere; before it by his spots and rails.
+## `healer`: 8yak.9 - the fused in every fighting room once met (at a machine or a wall), two in the
+## second half, his first meeting from room 3 anywhere; without it by his spots and rails.
 func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool, healer: bool = false) -> Array[String]:
 	var out: Array[String] = []
 	var fighting: Array[Dictionary] = []
@@ -665,15 +646,14 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool
 		var hall := bool(room.get("spot", false))
 		var late := bool(room["second_half"])
 		var want := (mini(int(room.get("rails", 0)), FUSED_LATE_MAX) if late else 1) if hall else 0
-		# cadf11f: the workshops' healer - in every fighting room, at a machine or a wall, two late.
+		# The workshops' healer - in every fighting room, at a machine or a wall, two late.
 		if healer:
 			want = FUSED_LATE if late else 1
 		var tag := "seed %d room %d (%s, %s, rails %d%s)" % [run_seed, number, type, room["template"], int(room.get("rails", 0)), ", second half" if late else ""]
 		var fused := int(roles.get(&"fused", 0))
 		var fixers := int(roles.get(&"fixer", 0))
 		var presses := int(room["presses"])
-		# The shock-workers at most half of all the room's enemies, from fighting room 3 (1c06cac: rooms
-		# 1-2 the introduction).
+		# The shock-workers at most half of all the room's enemies, from fighting room 3 (rooms 1-2 the introduction).
 		var shock := int(roles.get(&"shock", 0))
 		if ordinal >= SHOCK_FROM and shock * 2 > int(room["total"]):
 			out.append("%s: %d shock-workers of %d" % [tag, shock, int(room["total"])])
@@ -720,8 +700,8 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool
 			elif fused < want and fused + presses + guaranteed < RED_MAX:
 				out.append("%s: %d fused, the rule %d, the red cap not reached (%d presses)" % [tag, fused, want, presses])
 		elif (hall or healer) and number >= 3 and new_here.is_empty() and hall_passed == "":
-			# His room: the first from 3 bringing no other new role - with a spot at the machines; since
-			# cadf11f any (a wall will do).
+			# His room: the first from 3 bringing no other new role - with a spot at the machines, or any
+			# for the healer (a wall will do).
 			hall_passed = "room %d (%s)" % [number, room["template"]]
 		# The red cap: the fused, the fixers and the presses at most 3 but the guarantee's own.
 		if fused + fixers + presses > RED_MAX and not (new_here.has(&"fixer") or new_here.has(&"fused")):

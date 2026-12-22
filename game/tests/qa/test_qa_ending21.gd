@@ -1,11 +1,6 @@
-## Acceptance, rules 8kh with the critic's 8kh.10 (task 21, idea 7, D-064; game-developer2's
-## 3ed5cc8, e85fd9e and slice C): the breakthroughs 2-4 and the end.
-## 5: after «очнуться» the game is done - the menu has no «Продолжить», «Пройдено» under the title;
-##    a new game only.
-## Mutations (the lead): after «очнуться» the menu still offers «Продолжить» (the pass with counter 4
-## showing a scene, the choice taken by a tap of E - with slice C).
-## The code by name: MetaStore.set_ending / ending (story/ending: wake, stay), Boot (boot.tscn,
-## menu: buttons(), can_continue()).
+## Acceptance, rules 8kh with 8kh.10 (D-064): the breakthroughs 2-4 and the end - the fifth pass brings the choice,
+## held by E; after «очнуться» the menu has no «Продолжить», «Пройдено» under the title. By MetaStore.set_ending /
+## ending (story/ending: wake, stay), Boot (menu: buttons(), can_continue()).
 extends "res://tests/qa/qa_base.gd"
 
 const BOOT := "res://boot.tscn"
