@@ -239,7 +239,6 @@ var run: RunState
 var elapsed: float = 0.0
 
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
-var _killer: String = ""
 var _room_info: Dictionary = {}
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
@@ -335,16 +334,9 @@ var _head_start: Array[StringName] = []
 var _rerolls_used: int = 0
 var _swaps_used: int = 0
 ## Rules §8н.7-9: the run began before the first return of a new game (the
-## shelter empty, the hall on its way); the rooms done and the psychosis as the
-## run ended (§8н.8, R-85: the summary's).
+## shelter empty, the hall on its way).
 var _first_run: bool = false
 var _story: StoryDirector
-var _rooms_done: int = 0
-var _psychosis_at_end: float = 0.0
-## Task 27 §3 (ShelterTalks): the run's highest psychosis (0..100) and what
-## killed the hero (_killer_kind), for the three's lines as he comes back.
-var _psychosis_peak: float = 0.0
-var _killer_kind: String = ""
 
 
 func _init() -> void:
@@ -384,7 +376,7 @@ func _ready() -> void:
 	Upgrades.register()
 	MetaPerks.register()
 	TeacherTasks.register()
-	Events.player_died.connect(ctx.endings._on_player_died)
+	Events.player_died.connect(ctx.endings.on_player_died)
 	ctx.fight.listen()
 	Events.boss_fell.connect(ctx.bosses.on_boss_fell)
 	# Rules §8ч.2 (task 21): the core's card at its fall.
@@ -415,7 +407,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(ctx.decrees.decree) and ctx.decrees.decree.is_begun():
 			ctx.decrees.decree.tick(delta)
 		if ctx.drum != null:
-			_psychosis_peak = maxf(_psychosis_peak, ctx.drum.psychosis_total())
+			ctx.endings.track_psychosis(ctx.drum.psychosis_total())
 	ctx.fight.update_drum()
 	ctx.talks.tick_house_plate(delta)
 	ctx.fight.tick_nanorem(delta)
@@ -512,9 +504,7 @@ func begin(run_seed: int) -> void:
 	_swaps_used = 0
 	ctx.fight.new_run()
 	_first_run = story_on() and not MetaStore.has_returned()
-	_rooms_done = 0
 	ctx.doors.rooms_before_tier = 0
-	_psychosis_at_end = 0.0
 	# Rules §8с.6: a run begins on tier 1's numbers (tier 2's on its stairs).
 	Tiers.clear_numbers()
 	FixerZone.reset()
@@ -532,9 +522,7 @@ func begin(run_seed: int) -> void:
 	# Rules §8ям.1: the tier's decrees with its plan and first path.
 	run.tier.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
-	_killer = ""
-	_killer_kind = ""
-	_psychosis_peak = 0.0
+	ctx.endings.new_run()
 	_climb_bought.clear()
 	# Rules §8в.16г: the guards' whole words once a run.
 	Guards.new_run()
@@ -802,7 +790,7 @@ func _summary() -> Dictionary:
 		"room": run.room,
 		"rooms": run.tier.size() if run.tier != null else 0,
 		"seed": run.run_seed,
-		"killer": _killer,
+		"killer": ctx.endings.killer,
 		"time_sec": elapsed,
 		"kills": run.kills,
 		"scrap": run.scrap,
@@ -810,8 +798,8 @@ func _summary() -> Dictionary:
 		"hp_fight4": run.hp_fight4,  # Rules §8ят.6: the health entering tier 1's fourth fighting room (-1 not reached).
 		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended
 		# (§8с.8: the rooms of every tier of the run).
-		"rooms_done": _rooms_done,
-		"psychosis": _psychosis_at_end,
+		"rooms_done": ctx.endings.rooms_done,
+		"psychosis": ctx.endings.psychosis_at_end,
 		# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
 		"tier": tier_number(),
 		"tier_name": Tiers.name_of(tier_number()),

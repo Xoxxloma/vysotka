@@ -1,8 +1,8 @@
 ## The run director's endings (task 46 T4 - out of run_director.gd): a run left mid-way
 ## for the menu (§8н.3), the mark of a run under way and its recovery after a crash
 ## (the save), the run closed - its summary, the meta's numbers, the end state - and
-## the hero's death with who killed him. RunDirector holds it (RunContext.endings);
-## the state is the director's. No class_name: preload("res://run/director/endings.gd").
+## the hero's death with who killed him. RunDirector holds it (RunContext.endings); the end's numbers
+## are its own. No class_name: preload("res://run/director/endings.gd").
 extends Node
 
 ## Task 100: the tags of the Kadrovik's own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a
@@ -14,12 +14,33 @@ const KADR_TAGS: Array[StringName] = [
 
 var d: RunDirector
 var ctx: RunContext
+## The run's end for its summary and the three's lines (ShelterTalks): who killed the hero - his name
+## and his kind; the rooms done and the psychosis as it ended (§8н.8, R-85); its highest (0..100).
+var killer: String = ""
+var killer_kind: String = ""
+var rooms_done: int = 0
+var psychosis_at_end: float = 0.0
+var psychosis_peak: float = 0.0
 
 
 func _init(host: RunDirector) -> void:
 	d = host
 	ctx = d.ctx
 	name = "EndingsPart"
+
+
+## A new run: nothing of the last one's end.
+func new_run() -> void:
+	killer = ""
+	killer_kind = ""
+	rooms_done = 0
+	psychosis_at_end = 0.0
+	psychosis_peak = 0.0
+
+
+## The run's psychosis now (`total`), its highest kept.
+func track_psychosis(total: float) -> void:
+	psychosis_peak = maxf(psychosis_peak, total)
 
 
 ## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
@@ -40,7 +61,7 @@ func is_mid_run() -> bool:
 func quit_run() -> bool:
 	if not is_mid_run():
 		return false
-	d._killer = ""
+	killer = ""
 	if ctx.waves != null:
 		ctx.waves.stop()
 	close_run(false)
@@ -96,14 +117,14 @@ func close_run(victory: bool) -> void:
 	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
 		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
 			ctx.bosses.keep_brigade(brigade)
-	d._rooms_done = ctx.doors.rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
-	d._psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
-	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
+	rooms_done = ctx.doors.rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
+	psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
+	psychosis_peak = maxf(psychosis_peak, psychosis_at_end)
 	MetaStore.add_story_return()
 	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
 	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
-	MetaStore.note_run_end("victory" if victory else "death", d._rooms_done, d.run.scrap, {
-		"killer": "" if victory else d._killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(d._psychosis_peak),
+	MetaStore.note_run_end("victory" if victory else "death", rooms_done, d.run.scrap, {
+		"killer": "" if victory else killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(psychosis_peak),
 		"place": "%d:%d" % [d.tier_number(), d.run.room],
 	})
 
@@ -117,11 +138,11 @@ func _reach() -> String:
 	return "trio" if def.base and d.room_type() == Tiers.BOSS else def.reach
 
 
-func _on_player_died(hit: HitInfo) -> void:
+func on_player_died(hit: HitInfo) -> void:
 	if d.state == RunDirector.State.DEAD or d.state == RunDirector.State.VICTORY or d.run == null:
 		return
-	d._killer = _killer_name(hit)
-	d._killer_kind = _kind_of_killer(hit)
+	killer = _killer_name(hit)
+	killer_kind = _kind_of_killer(hit)
 	ctx.waves.stop()
 	close_run(false)
 	d.set_state(RunDirector.State.DEAD)
