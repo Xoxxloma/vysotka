@@ -308,3 +308,4 @@
   - `RoomWaves.spawn_at` (core) и `Stage.add_drum(Hero)` — этап 5 по `run/` вне директора;
   - `PsychosisLadder → director.room_type` — этап 4;
   - `module_db → module_lines.call` — этап 7.
+- **Этап 5, `art/`:** 10e16b51. `call` 23 → 3, `has-method` 9 → 2; в `CharacterVisual` публичные `replay_movement`, `ground_now`, `unfreeze`. Хвосты — тому же агенту: `freight_lift` → `PsychosisLive.shown_total()`, шейдер → `HeroLook`, `lie_look`, `swap_look`. `loader_look → enemy._grown_scale()` — агенту врагов.
