@@ -1,29 +1,12 @@
-## Acceptance, rules 2a «Разрушаемость» (task 5, D-042; d6b9675, after the critic
-## 2ca6eea). Four classes: small things break from any blow of the hero, the hero's
-## dash, the brute's charge, a module; a cover takes 3 heavy blows
-## (`break/cover_hits`: the third of a series or one from a dash; the ordinary blows
-## of a series do not count), or the brute's charge; a hazard
-## breaks as a cover and fires its own blow; load-bearing things never break.
-## 1: 3-6 debris, gone after 6 s (`break/debris_sec`), never more than 60 at once
-## (`break/debris_max`). 2: a broken thing blocks neither the way nor shots, stays
-## broken, the lines and the navigation update at once (3, the thrown enemy, went with the
-## grab, §8д.21). 4: the brute's
-## charge breaks covers and goes on unstunned; only load-bearing things stun it.
-## 6: the slam of 2.15 only against load-bearing things: knocked into a cover faster
-## than the threshold, an enemy breaks it instead. 7: 2-3 load-bearing covers in
-## the open part of each room. 9: a small thing breaks with no hit-stop.
-##
-## The code: 5051c7d (game-developer; Breakables, Breakable.break_class,
-## is_broken, Events.thing_broken(thing, break_class, cause), the group "debris")
-## and 52a780d (game-developer2, the rooms' classes). Written before the code, the
-## calls are still made by name.
+## Acceptance, rules §2a «Разрушаемость»: small things break from any blow, a dash, the charge, a module; a cover takes
+## 3 heavy blows (`break/cover_hits`) or the charge; a hazard breaks as a cover and fires its blow; load-bearing never;
+## debris 3-6 (`break/debris_sec`, `break/debris_max`); the slam only on load-bearing (thrown enemies: §8д.21).
 extends "res://tests/qa/qa_base.gd"
 
 const GROUP := &"breakables"
 const CLASS_FIELD := &"break_class"
 const DEBRIS_GROUP := &"debris"
-## RoomLayout.BREAK_SMALL, BREAK_COVER and BREAK_BEARING (game-developer2), not
-## named: this file must compile before that code is in.
+## RoomLayout.BREAK_SMALL, BREAK_COVER and BREAK_BEARING as literals.
 const SMALL := &"small"
 const COVER := &"cover"
 const BEARING := &"bearing"
@@ -97,7 +80,7 @@ func _bearing() -> Array[Array]:
 	return out
 
 
-## Whether a room seen so far had any thing with a class (game-developer2's slice 1).
+## Whether a room seen so far had any thing with a class.
 var classes_seen := false
 
 
@@ -277,7 +260,7 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 			await _series(bearing)
 		check(not bool(arena.layout.call(&"is_broken", int(bearing.get_meta(&"index")))), "§2a a load-bearing thing never breaks")
 		# Its own break never said; a cover beside it may break from the same series (§2a: a cover
-		# takes 3 heavy blows - b7d8599's room 5003 has one by it).
+		# takes 3 heavy blows).
 		var its := broken_log.filter(func(entry: Array) -> bool: return entry[0] == bearing)
 		check(its.is_empty(), "§2a the load-bearing thing never said broken: %s" % [its])
 	await _done()
@@ -301,7 +284,7 @@ func test_the_brute_charges_through_a_cover_unstunned() -> bool:
 		await physics_frames(1)
 	check_eq(brute.state, Brute.State.CHARGE, "control: the brute charges at the hero behind the cover")
 	# Judged where it has gone 1 m past the cover's far edge: at the end of its run a
-	# wall stuns it (D-040), and so may a hazard it broke on the way (rules 2a.10).
+	# wall stuns it, and so may a hazard it broke on the way (rules 2a.10).
 	var passed := false
 	var stunned_there := false
 	until = clock.now + 2.0
@@ -406,9 +389,9 @@ func test_knocked_into_a_cover_breaks_it_instead_of_a_slam() -> bool:
 func test_a_module_breaks_small_things() -> bool:
 	var small := await _room_with(5055, SMALL, {})
 	if _found(small, "small things"):
-		# The hero where he can stand 2 m off: with the generator's junk piles (R-75)
-		# the spot by the first small thing may be taken - the hero pushed out of it, past
-		# the module's reach. The first small thing he truly stands 2 m off.
+		# The hero where he can stand 2 m off: with the generator's junk piles the spot by the first small
+		# thing may be taken - the hero pushed out of it, past the module's reach. The first small thing he
+		# truly stands 2 m off.
 		for thing: Node3D in [small] + _things(SMALL):
 			var side := _side_of(thing)
 			place_player(spot(thing) + side * (half_of(thing, side) + 2.0))
@@ -486,7 +469,7 @@ func test_every_room_has_load_bearing_covers_in_its_open_part() -> bool:
 
 
 ## 8: a hazard on the path of the brute's charge is lit with its telegraph - a red
-## ring round it (fd9bfc4: Brute.hazards_on_path(), the ring 0.9 m).
+## ring round it (Brute.hazards_on_path(), the ring 0.9 m).
 func test_a_hazard_on_the_charge_path_is_lit() -> bool:
 	var hazard: Node3D = null
 	for run_seed in range(5080, 5086):

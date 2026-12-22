@@ -1,25 +1,11 @@
-## Acceptance, rules 8о.4-5 (task 20, D-057; 516785f, e8a5d30, dcf0230): the Trio's entry.
-## - The first meeting (no boss_met in meta.cfg, read before her room is built): the heads
-##   cook -> cleaner -> warden, a click each, each a line in the dialogue's window
-##   (BOSS_INTRO_<HEAD>_1 by default); a fourth click with no line back to the cook - the
-##   fight begins with the cook. While it runs: she cannot be hurt, stands; the hero not his
-##   own; no waves. Input: a short E - on; a short Esc - the pause, the entry waits; E held
-##   1 s - skipped to the fight.
-## - The runs after: a short entry - one line of the cook, random of her five, not the same
-##   twice in a row, no bars, the window shut by itself in 2.5 s; boss/intro_full 1 - the full
-##   one always.
-## - boss/intro 0: no entry, the fight at once (the acceptance written before).
-## - Task 47.5 (4b68ff61): a short entry begun by another head keeps phase 1 three turns, one
-##   a head (§7а.5); the record's first_persona that head, its switches her real changes (§7а.11).
-##
-## The code (game-developer, his names of 5 December): BossIntro (group &"boss_intros";
-## RunDirector.boss_intro()): is_running(), full, head, step, line_key(), skipped,
-## finished(skipped); the boss's persona. By name only: PENDING till `class_name BossIntro`.
+## Acceptance, rules §8о.4-5, §7а.5, §7а.11: the Trio's entry - the first meeting (three heads, a line each, she
+## unhurt, no waves; E on, Esc pauses, E held skips), the short entry of later runs (a random head and line, shut in
+## 2.5 s, phase 1 still three turns), boss/intro_full 1 and boss/intro 0. BossIntro by name (group &"boss_intros").
 extends "res://tests/qa/qa_base.gd"
 
 const HEADS: Array[StringName] = [&"cook", &"cleaner", &"warden"]
 const DIALOGUES := "res://text/dialogues.gd"
-## Calls of a head's line: enough for all five to sound (the scriptwriter's five each).
+## Calls of a head's line: enough for all five to sound.
 const CALLS := 60
 const AT_BOSS := {
 	&"boss/intro": 1.0, &"run/start_at_boss": 1.0,
@@ -125,7 +111,7 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 		steps += 1
 	release(&"move_right")
 	check_eq(heads, [&"cook", &"cleaner", &"warden", &"cook"] as Array[StringName], "§8о.4 (e8a5d30) cook, cleaner, warden and a fourth click back to the cook")
-	# §8як.7а (the author, 7 Dec): each head a random line of its five, not number 1 always.
+	# §8як.7а: each head a random line of its five, not number 1 always.
 	check(lines.size() == 3, "§8о.4, §8як.7а a line each head: %s" % [lines])
 	for i in mini(lines.size(), HEADS.size()):
 		check(RegEx.create_from_string("^BOSS_INTRO_%s_[1-5]$" % String(HEADS[i]).to_upper()).search(lines[i]) != null, "§8як.7а the %s's line one of its five: %s" % [HEADS[i], lines[i]])
@@ -142,7 +128,7 @@ func test_the_first_meeting_turns_the_three_heads() -> bool:
 	return true
 
 
-## 4 (e8a5d30): E held 1 s skips the entry to the fight; a short Esc pauses it, the entry
+## §8о.4: E held 1 s skips the entry to the fight; a short Esc pauses it, the entry
 ## waits while paused.
 ## §8як.7а: each head's line on her entry - one of its five (BOSS_INTRO_<HEAD>_1..5), never the one
 ## before again, all five heard over many entries.
@@ -185,7 +171,7 @@ func test_holding_e_skips_and_esc_pauses() -> bool:
 	await frames(3)
 	check(not tree.paused or bool(intro.call(&"is_running")), "control: back from the pause")
 	# On by short E to another head than the cook: a skip mid-way still begins with the cook
-	# (game-developer: the fight always with the cook after the full entry, §7а).
+	# (the fight always begins with the cook after the full entry, §7а).
 	var taps := 0
 	while is_instance_valid(intro) and bool(intro.call(&"is_running")) and StringName(intro.get(&"head")) == &"cook" and taps < 12:
 		await tap(&"interact")
@@ -211,9 +197,8 @@ func test_holding_e_skips_and_esc_pauses() -> bool:
 const PERSONA_OF := {"COOK": &"cook", "CLEANER": &"cleaner", "WARDEN": &"concierge"}
 
 
-## 4 (82c55c8, the author: «случайная реплика любой из трёх голов»): the runs after - the short
-## entry: a random head and a random line of her five, not the same line twice in a row;
-## shut by itself in 2.5 s; the fight begins with the head that spoke (M5 for the short
+## §8о.4: the runs after - the short entry: a random head and a random line of her five, not the same line
+## twice in a row; shut by itself in 2.5 s; the fight begins with the head that spoke (M5 for the short
 ## entry). boss/intro_full 1 - the full one (M3: not without the knob).
 func test_the_short_entry_after_the_first_meeting() -> bool:
 	var keys: Array[String] = []
@@ -265,9 +250,9 @@ func test_the_short_entry_after_the_first_meeting() -> bool:
 	return true
 
 
-## 4 (e8a5d30): the captions of phase 1 come from the heads' lines of characters.md that the
-## entry did not say (game-developer: boss.line_key, boss.intro_said[head]) - not the stubs
-## of §7а.6 («Обед не готов!», «Кто натоптал?!», «Документы!»).
+## §8о.4: the captions of phase 1 come from the heads' lines that the entry did not say
+## (boss.line_key, boss.intro_said[head]) - not the stubs of §7а.6 («Обед не готов!», «Кто натоптал?!»,
+## «Документы!»).
 func test_phase_1_captions_from_the_lines_not_said() -> bool:
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20241, {&"boss/switch_sec_1": 6.0})
@@ -311,7 +296,7 @@ func test_phase_1_captions_from_the_lines_not_said() -> bool:
 	return true
 
 
-## boss/intro 0 (dcf0230): no entry, the fight at once.
+## boss/intro 0: no entry, the fight at once.
 func test_no_entry_with_boss_intro_0() -> bool:
 	_fresh_meta(false)
 	var intro := await _to_the_boss(20231, {&"boss/intro": 0.0})
@@ -321,12 +306,9 @@ func test_no_entry_with_boss_intro_0() -> bool:
 	return true
 
 
-## §7а.5 with §8о.4 and §7а.11 (task 47.5, game-developer's 4b68ff61; the lead: a return to
-## §7а.5, not a new rule; QA's find of 11 December in the critic's run 356473): a short entry
-## may begin with any head - phase 1 is still three turns, one a head, in her order from the
-## head that spoke, and phase 2 only after the third; the record's first_persona is the head
-## the fight began with (not ORDER[0], what she was before the entry), its switches her real
-## changes alone (the entry's turns of the head none), its phase-1 turns those three.
+## §7а.5 with §8о.4 and §7а.11: a short entry may begin with any head - phase 1 is still three turns, one a
+## head, in her order from the head that spoke, and phase 2 only after the third; the record's first_persona is the
+## head the fight began with (not ORDER[0]), its switches her real changes alone, its phase-1 turns those three.
 func test_a_short_entry_with_another_head_keeps_phase_1_three_turns() -> bool:
 	_fresh_meta(true)
 	var boss: Node = null

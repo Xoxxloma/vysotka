@@ -1,10 +1,6 @@
-## Acceptance, rules 8b.17 as task 44.4 (step 2) has them (the author: «вноси всё, что запланировано»; code
-## 58177954): the Trio's phase 2, her phase 3 and her fall pay reward/scrap_boss_phase 25 scrap each, at the
-## moment of each - 75 a fight; the psychosis multiplier of the loop (§8в.12) not on it; its caption «ЛОМ +25»
-## as a room's; the tier's record boss_scrap [{room, at, scrap}] - phase_2, phase_3, fall. (The Brigade's 38 on
-## tier 2 and its leap over a phase: game-developer2's test_boss_scrap44.)
-## One fight with her alone (run/start_at_boss 1), her turns short (boss/switch_sec_1, _2 2 s), the loop's drum
-## at psychosis 80 (its x2 on a room's scrap); the hero strikes her to her phase 3 and fells her.
+## Acceptance, rules §8b.17: the Trio's phase 2, phase 3 and fall pay reward/scrap_boss_phase 25 scrap each at once,
+## the loop's psychosis multiplier (§8в.12) not on it; caption «ЛОМ +25»; the tier's record boss_scrap. One fight with
+## her alone (run/start_at_boss 1), short turns, the loop's drum at psychosis 80 (the Brigade: test_boss_scrap44).
 extends "res://tests/qa/qa_base.gd"
 
 const PHASE_SCRAP := 25

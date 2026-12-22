@@ -1,20 +1,6 @@
-## Acceptance, rules §8яц.1 (task 59, the author on build task-58: «почти нет окон … будто бы нужно пару секунд
-## окно … потом перегрев 2-3 секунды / ты можешь их бить и в кольце если грамотно уйдешь но и в перегреве»; «от 2
-## до 5 атак потом перегрев»; on the critic's options «2 / 3 / 4 по фазе, в „досрочно“ +1»). Code b7ccf088,
-## cf1a190e (its look), 032683f6 (its lines).
-## - The Brigade in its hall of tier 2 through the director, phase 1: after its series' N formations the overheat in
-##   place of the phase's break; the count from nought after it - the next one after its own N.
-##   Task 78.6 (the author on task-77: «у бригады перегрев после каждой атаки»; 78.4 «делай везде какой то ренж»): N
-##   a range by the seed - 3-6 in phase 1 (was 2), the overheat 4 s (was 2.5) and x1.5 (was x1.25), the break between
-##   formations the gather's 0.3 s (was 1 s); a regroup on a hero out of the ring is not counted.
-## - As it begins the foreman says one of his lines BOSS2_OVERHEAT_<N> (032683f6).
-## - Under «ПЛАН N %» marks - task 78.6: the phase's least N (3 in phase 1), lit as formations end, white (the HUD's
-##   text) - no signal colour.
-## - In it the workers stand, no bottle is thrown at a hero 6 m and more off, the chain bites nobody.
-## - In it the hero walks up to a worker (real move keys) and punches him (the real punch key): the bar takes
-##   the punch x1.5.
-## The code by name: Brigade (group brigades) signals formation_started, break_started, overheat_started, threw;
-## its workers, health (the bar), held; the HUD's plan bar and its OverheatMarks (ColorRect children).
+## Acceptance, rules §8яц.1: the Brigade's overheat in its tier-2 hall - after a seeded series of N formations, 4 s
+## in place of the break, the count from nought after it; the foreman's line BOSS2_OVERHEAT_<N>; white marks under
+## «ПЛАН N %»; in it the workers stand, nothing bites, and the hero's real punch takes x1.5 from the bar.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яц.1: the overheat's seconds, formations before it in phase 1, its damage; the phase-1 break.
@@ -25,7 +11,7 @@ const TAKES := 1.5
 const BREAK_1 := 0.3
 ## «рабочие стоят»: none of them moves more than this over the overheat before its last 0.5 s (they straighten).
 const STILL := 0.15
-## Task 78.6: a formation torn by two stunned - its short window.
+## A formation torn by two stunned - its short window.
 const TORN_SEC := 1.5
 const WAKE := 0.5
 const THROW_FROM := 4.0
@@ -115,8 +101,8 @@ func test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit() -> boo
 	return true
 
 
-## Task 78.6: the first overheat (`first`, its row) after its series' N formations (the regroups not counted), N in
-## phase 1's range, 4 s; the marks `marks_before` the phase's least, two lit while the 3rd formation ran; white; the line.
+## The first overheat (`first`, its row) after its series' N formations (the regroups not counted), N in phase
+## 1's range, 4 s; the marks `marks_before` the phase's least, two lit while the 3rd formation ran; white; the line.
 func _check_first(brigade: Node, first: Array, marks_before: Vector2i) -> void:
 	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
 	var counted := _formations_before(float(first[0][0])) - int(first[0][3])
@@ -128,7 +114,7 @@ func _check_first(brigade: Node, first: Array, marks_before: Vector2i) -> void:
 	_check_line_at(float(first[0][0]))
 
 
-## Task 78.6: the second overheat (`both`, the two rows) its own N formations after the first; between them only
+## The second overheat (`both`, the two rows) its own N formations after the first; between them only
 ## the gather's breaks (a torn one's window aside).
 func _check_second(brigade: Node, both: Array) -> void:
 	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
@@ -215,7 +201,7 @@ func _on_break(seconds: float) -> void:
 
 func _on_overheat(seconds: float) -> void:
 	var brigade := _brigade()
-	# Task 78.6: the regroups so far (not counted in a series) with it.
+	# The regroups so far (not counted in a series) with it.
 	var series: Node = brigade.get(&"series") if brigade != null else null
 	_seen.append([clock.now, "overheat", seconds, int(series.get(&"regrouped")) if series != null else 0])
 	if brigade != null:
@@ -232,7 +218,7 @@ func _check_line_at(at: float) -> void:
 	check(not said.is_empty() and _overheat_lines().has(String(said[-1][2])), "§8яц.1 the foreman says a line BOSS2_OVERHEAT_<N> as it begins: %s" % [said])
 
 
-## The foreman's overheat lines (the scriptwriter's BOSS2_OVERHEAT_1, _2 … in the table of strings).
+## The foreman's overheat lines (BOSS2_OVERHEAT_1, _2 … in the table of strings).
 static func _overheat_lines() -> Array[String]:
 	var out: Array[String] = []
 	for n in range(1, 20):

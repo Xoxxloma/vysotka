@@ -1,18 +1,6 @@
-## Acceptance, rules 7a.11 «Запись плейтеста» (task 7; code ba2b069): the record of
-## the fight with the boss is what happened in it. Kept apart from the record: every
-## signal of hers and every blow of the hero on her. The record's tier.boss must
-## agree: the turns (who, what she took, the phase it began in - R-38, a3d1ef7) with
-## her last turn once; the
-## windows opened, used, the hits and damage in them; the drum's stuns that hastened
-## a change; the shield raised and broken by cause; the phases reached and their
-## seconds; the attempt (from the meta file) and the attempt she fell on.
-##
-## One fight in the author's level of the boss alone (`run/start_at_boss` 1):
-## turns of 20 s in phase 1, 6 s in phase 2 - her check of documents comes in her
-## turn whichever of her combos she begins with (§7а.12, 44.3: «Обход» or «Проверка»
-## at random, never twice running, no check in a turn's last seconds), so her shield
-## comes; the hero strikes her 15 every 1.5 s, stuns her once in phase 2, brings her
-## to 30 % for phase 3 and fells her.
+## Acceptance, rules §7a.11 «Запись плейтеста»: the record of the boss fight (turns, windows, stuns that hastened a
+## change, the shield by cause, phases and their seconds, the attempt) agrees with her signals and the hero's blows,
+## kept apart. One fight at the boss alone (`run/start_at_boss` 1), shield, stun and fall included (§7а.12).
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("boss_log")
@@ -21,9 +9,7 @@ const FIGHT := {
 	&"creep/damage": 0.0, &"creep/hp": 500.0, &"env/count_max": 0.0,
 	&"boss/switch_sec_1": 20.0, &"boss/switch_sec_2": 6.0,
 }
-## boss/concierge/check_first as the game has it (1 s since 44.3, ca642c95; the test pinned 2 s before, and her
-## first move at 1 s let the check miss her turn); her turn of 20 s (12 before) leaves «Проверка» room after
-## «Обход».
+## boss/concierge/check_first as the game has it; her turn of 20 s leaves «Проверка» room after «Обход».
 
 var _b: Enemy
 ## What happened, kept apart from the record.
@@ -187,8 +173,8 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	for i in mini(recorded.size(), turns.size()):
 		var row: Dictionary = recorded[i]
 		check_eq(row.get("who"), turns[i]["who"], "§7a.11 turn %d: who" % (i + 1))
-		# R-38 (a3d1ef7), Q-21 (fixed): a turn in the phase it began in - the turn whose
-		# switch begins a phase is the old phase's.
+	# Q-21 (fixed): a turn in the phase it began in - the turn whose switch begins a phase is the
+	# old phase's.
 		check_eq(int(row.get("phase", 0)), int(turns[i]["phase"]), "§7a.11 (R-38) turn %d (%s) recorded in the phase it began in" % [i + 1, turns[i]["who"]])
 		check_near(float(row.get("damage", -1.0)), float(turns[i]["mine"]), "§7a.11 turn %d: the damage she took in it (%s)" % [i + 1, turns[i]["who"]], 0.06)
 	check(recorded.filter(func(r: Dictionary) -> bool: return r.get("last", false)).size() <= 1, "§7a.11 her last turn marked once at most")

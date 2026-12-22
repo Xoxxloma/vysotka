@@ -1,22 +1,12 @@
-## Acceptance, rules 8g.17 (task 12, 78ea5df): the boss's change of persona is a glitch,
-## not the library's body clips (she held her head, was shocked, stamped). The times of
-## 7a.7 (phase 1): 0-0.3 s she freezes in the pose the change caught her in, the pose
-## jerking back and forth in pieces of 2-3 frames like a stuck video, violet noise on
-## her body only; 0.3-1.1 s the drum-head turns, the tool goes in noise; 1.1-1.4 s the
-## new face's eyes; 1.4-1.75 s the «reboot» into the new persona's stance, the tool
-## comes into her hand out of the noise. Phase 2, phase 3 (0.9 s) and the finale: the
-## same glitch in their time. (Its mechanics - stunned, open x1.5, 1.75 / 1.5 / 0.9 s:
-## test_qa_boss.)
-##
-## The code (game-developer's piece G): BossLook.is_stuttering(), stuck_pose(),
-## noisy_tools(), body_meshes() with a material_overlay (&"color", &"strength").
-## (game-developer's 5f33705.)
+## Acceptance, rules §8g.17 with the times of §7a.7: the boss's change of persona is a glitch, not body clips - she
+## freezes in a stuck pose jerking in pieces of 2-3 frames with glitch noise on her body, the tool goes and comes in
+## noise, then the reboot into the new stance; phases 2, 3 and the finale the same (its mechanics: test_qa_boss).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
-## The library's clips of the old change and finale (the author: «плохая анимация всего тела»).
+## The library's clips of the old change and finale (whole-body clips, replaced by the glitch).
 const OLD_CLIPS: Array[String] = ["head_hold_in_pain", "electrocution_reaction", "angry_ground_stomp", "zombie_scream"]
 
 var _b: Enemy
@@ -53,7 +43,7 @@ func _old_clips_since(from: float) -> Array:
 		return OLD_CLIPS.any(func(old: String) -> bool: return low.contains(old)))
 
 
-## The strongest violet the noise on her body shows now (0: none).
+## The strongest glitch noise (Palette.GLITCH) on her body now (0: none).
 func _noise(look: BossLook) -> float:
 	var strongest := 0.0
 	for mesh: Node in look.call(&"body_meshes"):
@@ -197,8 +187,8 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 	var seconds: Array = seen["seconds"]
 	check(not seconds.is_empty(), "§8g.17 %s: she freezes in a stuck pose" % label)
 	check((seen["clips"] as Array).size() <= 1, "§8g.17 %s: one pose, the one the change caught her in: %s" % [label, seen["clips"]])
-	# 4557348: caught standing, the video hangs in her persona's walk, not her stance
-	# (no jerk is seen in a stance) - from game-developer's line on.
+	# Caught standing, the video hangs in her persona's walk, not her stance (no jerk is seen in a
+	# stance).
 	check((seen["clips"] as Array).all(func(c: String) -> bool: return not c.to_lower().contains("idle")), "§8g.17 %s: the video hangs in a clip that moves, not her stance: %s" % [label, seen["clips"]])
 	if seconds.size() >= 6:
 		# Back and forth in pieces of 2-3 frames: the pose's second changes every 2-3 ticks
@@ -223,10 +213,8 @@ func _check_glitch(seen: Dictionary, span: float, label: String) -> void:
 		check(held.all(func(r: int) -> bool: return r >= 2 and r <= 3), "§8g.17 %s: each piece 2-3 frames (caught %.2f s into her clip): %s" % [label, seconds[0], held])
 		var spread: float = seconds.max() - seconds.min()
 		check(spread < 0.3, "§8g.17 %s: a stuck video, not a clip running: %.2f s of it" % [label, spread])
-		# Drawn: the skeleton jerks with the clip (the lead: a held frame of another
-		# clip was once not drawn while the clip's second was right; on 1c15079 her
-		# thigh moved at 0 of 32 jerks - CharacterVisual.hold_pose's blend never ended
-		# on the pause). Checked from game-developer's fix of it on (`func is_settling(`).
+		# Drawn: the skeleton jerks with the clip, not only the clip's second (CharacterVisual.hold_pose's
+		# blend once never ended on the pause and the thigh stood still).
 		_check_drawn(seen, label)
 	# The reboot: the stutter ends 1.4/1.75 of the way in (1.4 s in phase 1).
 	check_near(float(seen["stutter_end"]), span * 1.4 / 1.75, "§8g.17 %s: the reboot at 1.4 of 1.75" % label, 3.0 * TICK)
@@ -274,13 +262,11 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 	return true
 
 
-## Q-27 (8g.17; game-developer2's gate on 31e6185, phase 3: «[2, 18, 2]»; fixed in
-## c63ae4a): caught at the very start of her clip she must jerk all the same, in
-## pieces of 2-3 frames - not stand still while the steps back stop at the clip's
-## second 0.
+## Q-27 (fixed, §8g.17): caught at the very start of her clip she must jerk all the same, in pieces of
+## 2-3 frames - not stand still while the steps back stop at the clip's second 0.
 func test_caught_at_her_clips_start_she_jerks_all_the_same() -> bool:
-	# Her own moves off (boss/own_moves 0, 44.3 c8e7c285: it was boss/cook/speed 0, and her combos' steps and
-	# blows now break the stutter off): she stands in her pause, her clip caught at its start.
+	# Her own moves off (boss/own_moves 0: her combos' steps and blows break the stutter off): she stands
+	# in her pause, her clip caught at its start.
 	var look := await _setup(12803, {&"boss/switch_sec_1": 1000.0, &"boss/own_moves": 0.0})
 	if look == null:
 		check(false, "control: her look")

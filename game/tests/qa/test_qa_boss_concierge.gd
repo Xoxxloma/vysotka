@@ -1,25 +1,15 @@
-## Acceptance, rules 7a.4-5 «Вахтёрша» (task 7, 145c5dd, 918a409; code bd34289).
-## Speed 0.8, keeps 6-8 m. The keys: a boomerang out to 9 m and back, 10 a pass; with
-## 4 or more of her creeps out, not more often than once in 10 s, without them every
-## 3-4 s. The whistle: 2-3 doors, 4-5 creeps, again every 8-10 s while fewer than 8
-## creeps are out; never more than 8 with the shield's wave. The check of documents:
-## a wave of 4-6, and while those live she cannot be hurt, stands still, and the
-## whistle is silent; killing the wave or a creep flung into her faster than 6 m/s
-## breaks the shield and stuns her 2 s; no shield in the last 5 s of her turn; at her
-## switch it falls with no stun, her creeps leave by the doors in 2 s.
-##
-## The code (game-developer2): Boss, boss/concierge/*, boss/creeps_max, the metas
-## Boss.TENANT_META and SHIELD_META, shielded, shield_raised, shield_broken(cause),
-## is_stunned(), the group of the keys (BossKeysThrow.GROUP), the tag keys.
+## Acceptance, rules §7a.4-5 «Вахтёрша»: speed 0.8, keeps 6-8 m; the keys (a boomerang to 9 m and back, 10 a
+## pass; once in 10 s with 4+ of her creeps out, else every 3-4 s); the whistle (2-3 doors, 4-5 creeps, never over 8);
+## the check of documents (a shield wave of 4-6; breaks by the wave killed or a creep flung in at 6+ m/s, stun 2 s).
 extends "res://tests/qa/qa_base.gd"
 
-## boss/concierge/check_first for the tests of her whistle: no check of documents in her turn, her first combo
-## «Обход» (§7а.12, 44.3).
+## boss/concierge/check_first for the whistle tests: no check of documents in her turn, her first combo
+## «Обход» (§7а.12).
 const NO_CHECK := 1000.0
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-## Task 78.7: her waves pinned to one combo and its window 2 s (her moves paced as before the waves - the
-## shield's times here count on it; her waves - test_trio_waves78).
+## Her waves pinned to one combo and its window 2 s: the shield's times here count on that pace (her waves -
+## test_trio_waves78).
 const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0, &"boss/combo_window": 2.0}
 
@@ -141,8 +131,8 @@ func test_her_numbers_are_the_rules() -> bool:
 ## brings 4-5 (fewer only up to the 8); the keys strike 10 a pass; with 4+ of her
 ## creeps out, the keys not more often than once in 10 s.
 func test_her_crowd_and_her_keys() -> bool:
-	# Her first combo «Обход» with its whistle (44.3, ca642c95: it may be «Проверка», her shield then stands
-	# while its wave lives, and nobody kills it here): boss/concierge/check_first held off.
+	# Her first combo «Обход» with its whistle (it may be «Проверка», whose shield stands while its wave
+	# lives and nobody kills it here): boss/concierge/check_first held off.
 	await _concierge(7102, 1000.0, {&"boss/concierge/check_first": NO_CHECK})
 	var most := 0
 	## [creeps of a whistle, her creeps out after it]
@@ -258,9 +248,8 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 	return true
 
 
-## Rules 8c.4 (task 10; 58b3cbc, R-46): a creep knocked into her faster than 6 m/s
-## breaks the shield - by any push, the strong strike too; one that touches her
-## slower does not.
+## Rules §8c.4: a creep knocked into her faster than 6 m/s breaks the shield - by any push, the strong
+## strike too; one that touches her slower does not.
 func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
 	for way in ["slow", "strike"]:
 		await _concierge(7105 if way == "slow" else 7106, 1000.0, {})
@@ -304,10 +293,9 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 	return true
 
 
-## Rules 8c.12 (3ab9ddb): in the loop at psychosis 75 her whistle brings phantoms
-## within her limit of creeps (`boss/creeps_max`; 6 here); the wave of her shield
-## («проверка документов») never has one. On `psychosis/ladder` 0 (TestCase's pin): the
-## phantoms of 70+ the old rules' 3-4 a whistle, their knobs gone (§8яу.41, batch 58).
+## Rules §8c.12: in the loop at psychosis 75 her whistle brings phantoms within her limit of creeps
+## (`boss/creeps_max`; 6 here); the wave of her shield («проверка документов») never has one. On `psychosis/ladder` 0
+## (TestCase's pin) the phantoms of 70+ are 3-4 a whistle (§8яу.41).
 func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
 	# Her first combo «Обход» with its whistle (as in test_her_crowd_and_her_keys): her check held off for
 	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).

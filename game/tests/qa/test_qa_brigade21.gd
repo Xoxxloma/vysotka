@@ -1,14 +1,6 @@
-## Acceptance, rules 8u with the critic's 8u.13 (task 21, idea 5, D-062; game-developer2's
-## f0dc0c3, 24319ea, 55bd096, 66ce128): the Brigade, the workshops' boss.
-## 13: one action of the hero's takes from the one bar «Бригада» once - its most of the bodies
-##     it touched; a new action takes again.
-## 13 (changes 5): only a drum's shot (or a thrown enemy) stuns a worker; a strong blow only
-##     pushes; two stunned at once tear the formation.
-## 13 (changes 4): the plan +0.5 % a second, -5 % for every 150 of the bar taken.
-## Mutations (the lead): the bar charged more than once an action; a strong blow (not the drum)
-## stunning a worker; the plan not falling by 5 % a 150.
-## The code by name: Brigade (group brigades: workers, health, plan, held, add_plan, torn),
-## BrigadeWorker (hurtbox, stun, is_stunned, foreman); t2boss/brigade 1, boss2/intro 0.
+## Acceptance, rules §8u.13-14: the Brigade, the workshops' boss - one action takes from the bar «Бригада» once;
+## only a drum's shot stuns a worker, two stunned tear the formation; the plan +0.5 % a second, -5 % a 150 taken;
+## the ring squeezes a hero in its middle once. t2boss/brigade 1, boss2/intro 0.
 extends "res://tests/qa/qa_base.gd"
 
 const AT_IT := {
@@ -126,8 +118,8 @@ func test_only_the_drum_stuns_a_worker() -> bool:
 	return true
 
 
-## 14 (9fcc359; game-developer2's d84e9e7): the ring at its hold squeezes - a hero standing
-## still in its middle loses health once, by the chain (M7 of the batch of 7-8).
+## §8у.14: the ring at its hold squeezes - a hero standing still in its middle loses health once, by the
+## chain (M7).
 func test_the_ring_squeezes_a_hero_standing_in_its_middle() -> bool:
 	var brigade := await _to_it(21804)
 	check(brigade != null, "control: the Brigade in its room")
@@ -164,7 +156,7 @@ func test_the_ring_squeezes_a_hero_standing_in_its_middle() -> bool:
 			after += 1
 	check_eq(before, 0, "§8у.14 standing still in the closing ring's middle: no chain before its squeeze (%s, squeeze at %.2f)" % [hits_at, squeezed_at[0]])
 	check_eq(at_it, 1, "§8у.14 (M7) a hero standing still in the ring's middle: the squeeze strikes him")
-	# The lead's «loses health once»: its push must not carry him into the chain's bite as well.
+	# «Loses health once»: its push must not carry him into the chain's bite as well.
 	check_eq(at_it + after, 1, "§8у.14 he loses health once - no chain's bite after the squeeze's push: %s, squeeze at %.2f" % [hits_at, squeezed_at[0]])
 	await finish()
 	return true
@@ -198,8 +190,8 @@ func test_the_plan_falls_by_5_a_150() -> bool:
 	var cuts := floorf(taken / PLAN_CUT_EVERY)
 	check(cuts >= 2.0, "control: the bar taken: %.0f" % taken)
 	check_near(float(brigade.get(&"plan")), plan - PLAN_CUT * cuts, "§8у.13 (M3) the plan -5 %% for every 150 taken (%.0f taken)" % taken, 0.01)
-	# Its rate: +0.5 % a second while it runs (the hero not hit). §8ял.8 (game-developer2): the hero 6 m and
-	# more off its workers draws their billets - none thrown here (t2boss/throw_from out of reach).
+	# Its rate: +0.5 % a second while it runs (the hero not hit). §8ял.8: the hero 6 m and more off its
+	# workers draws their billets - none thrown here (t2boss/throw_from out of reach).
 	knob(&"t2boss/throw_from", 1000.0)
 	brigade.set(&"held", false)
 	place_player(arena.to_global(Vector3(0.0, 0.0, 7.0)))

@@ -1,16 +1,6 @@
-## Acceptance, rules §8у.15 (task 68.5, `[АВТОР]` 16.12: «возьми маятник и ножницы и добавь обе, а там
-## посмотрим»): the Brigade's «Маятник» and «Ножницы» in its real hall (res://main.tscn, tier 2's boss room, the
-## real hero and his hurtbox), their safe places:
-##   - «Маятник»: the foreman at the middle of the long wall nearer the hero, the chain out 11.5 m swinging 150°;
-##     safe - by the foreman himself (his circle ~1.8 m: the first piece, 2.5 m, slack, «у бригадира цепь не
-##     бьёт»), farther than the chain's end; control - a hero in the middle of its arc 7 m out is struck;
-##   - «Ножницы»: the foreman on the hero's spot, two blades of 6 m crosswise shutting 90° → 10°, each turning half;
-##     two opposite quarters swept, the two the blades leave («треугольники, куда можно встать») safe - the hero
-##     3 m out in either of them is never struck, a hero 3 m out in a swept quarter is; each time a new turn to
-##     the hall, 25° off the last at least.
-## The hits counted are the chain's (HitInfo.tag `brigade_chain`, §8у.14: its own attack in the record); the
-## billets off (`t2boss/throw_from` 1000) - one subject. The formation is forced by the Brigade's test hook
-## (next_override), as its developer's tests force it; its gathering, its telegraph and its run are the game's.
+## Acceptance, rules §8у.15: the Brigade's «Маятник» (safe by the foreman and past the chain's 11.5 m) and
+## «Ножницы» (safe in the two quarters the blades leave, each shutting 25°+ off the last) in its real hall; the chain's
+## hits counted (tag `brigade_chain`, §8у.14), the billets off; the form forced by next_override.
 extends "res://tests/qa/qa_base.gd"
 
 const CHAIN_TAG := &"brigade_chain"

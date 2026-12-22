@@ -1,9 +1,6 @@
-## Acceptance, rules 7 (D-040; code 1d65112): the shooter's fire bottle. The
-## shooter takes turns - the burst first, then the fire bottle. The bottle: a windup of 0.6 s,
-## thrown in an arc at where the hero stands or will be in 0.5 s; a circle of 1.5 m on the
-## floor, 1.0 s of flight; on landing 10 to the hero in the circle and a puddle of fire for
-## 5 s - 4 every 0.5 s to him in it. Its own untouched by both (§7.4 of 22.12: no friendly
-## fire of the enemies at all). The rivets do nothing here (`shooter/rivet_damage` 0).
+## Acceptance, rules §7: the shooter's fire bottle after its burst - a windup of 0.6 s, an arc at where the hero
+## stands or will be in 0.5 s, a circle of 1.5 m, 1.0 s of flight, 10 on landing, a puddle 5 s of 4 every 0.5 s; its
+## own untouched (§7.4: no friendly fire of the enemies). The rivets do nothing here (`shooter/rivet_damage` 0).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -134,7 +131,7 @@ const LANE_Z := 0.75
 
 
 ## The puddle: 5 s, 4 every 0.5 s to the hero in it; a creep and the shooter itself in it
-## untouched (§7.4 of 22.12: no friendly fire of the enemies).
+## untouched (§7.4: no friendly fire of the enemies).
 func test_the_puddle_burns_4_every_0_5_s_for_5_s_never_its_own() -> bool:
 	await _setup(4306, {&"shooter/bottle_damage": 0.0, &"shooter/hp": 5000.0})
 	var shooter := spawn(&"shooter", HERO + Vector3(9.0, 0.0, 0.0), true) as Shooter
