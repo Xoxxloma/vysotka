@@ -342,3 +342,6 @@
   - `enemy_bars25` (boss/trio bar);
   - `trophies21` (counter_plan, her_four, trio_down);
   - pause/perks/paths в одном процессе.
+- **Этап 5, run A — 0102cefe.** Карты, перки, стиль, психоэффекты, учитель, следы мета, метрики боя, план яруса. `Stage.add_drum(Hero)`; `setup()` барабана принимают `Hero`. `FALLBACK_POOL` в `TierPlan` недостижим — удалён.
+- **Решение lead:** около 80 вызовов `Callable` со строковым аргументом (`add.call(&"…")`, `has.call(&"…")`) разрешены §3.1. Классом их не заменять: правило `call` считает их ошибочно — его чинит срез инструментов (t111_tools, плюс режим `-Alone`).
+- **Для частей директора и 4.4:** когда `run_director`/`run_log` начнут передавать `ctx.hero`, параметры `TeacherTasks.setup`, `MetaTrail.setup`, `FightMetrics.attach` → `Hero`.
