@@ -41,8 +41,9 @@ func _hit_at(clip: Animation) -> float:
 ## A clerk is a creep (task 94): its windup (Creep.windup_left()) shows on the
 ## strike's clip; its lunge is called by Department itself (strike).
 func _drive(delta: float) -> void:
-	if host != null and has_model() and mode == Mode.MOVE and host.has_method(&"windup_left"):
-		var left := float(host.call(&"windup_left"))
+	var creep := host as Creep
+	if creep != null and has_model() and mode == Mode.MOVE:
+		var left := creep.windup_left()
 		if left > 0.0:
 			windup(left)
 	super._drive(delta)

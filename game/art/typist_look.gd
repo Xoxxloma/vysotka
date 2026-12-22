@@ -148,7 +148,7 @@ func _drive(delta: float) -> void:
 	if now and not changing:
 		changing = true
 		ribbon_time = 0.0
-		ribbon_length = maxf(float(host.call(&"tune", &"typist/reload")), 0.5)
+		ribbon_length = maxf((host as Typist).tune(&"typist/reload"), 0.5)
 	elif not now and changing:
 		_end_ribbon()
 	if changing:
@@ -157,10 +157,10 @@ func _drive(delta: float) -> void:
 
 
 func _ribbon_on() -> bool:
-	var enemy := host as Enemy
-	if enemy == null or not enemy.has_method(&"is_changing_ribbon") or not bool(enemy.call(&"is_changing_ribbon")):
+	var typist := host as Typist
+	if typist == null or not typist.is_changing_ribbon():
 		return false
-	return enemy.health == null or not enemy.health.is_dead()
+	return typist.health == null or not typist.health.is_dead()
 
 
 ## The change at `share` of its way (0..1), `delta` s on.

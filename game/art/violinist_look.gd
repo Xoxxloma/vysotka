@@ -42,14 +42,11 @@ func _take_model(scene: Node3D) -> void:
 	# Placed as he plays (his idle's middle), riding his hands through every clip.
 	var clip := animation_player.get_animation(_named(IDLE))
 	var poses := MixamoClip.pose_at(clip, skeleton, clip.length * 0.5)
-	var bone := func(short: String) -> Vector3:
-		var index := skeleton.find_bone(MixamoClip.BONE_PREFIX + short)
-		return (poses[index] as Transform3D).origin if index >= 0 else Vector3.ZERO
 	var up := MixamoClip.frame_of(skeleton).y
 	var units := skeleton_units()
-	var left: Vector3 = bone.call("LeftHand")
-	var right: Vector3 = bone.call("RightHand")
-	var chin: Vector3 = (bone.call("Neck") + bone.call("Head")) * 0.5
+	var left := _bone_at(poses, "LeftHand")
+	var right := _bone_at(poses, "RightHand")
+	var chin := (_bone_at(poses, "Neck") + _bone_at(poses, "Head")) * 0.5
 	# The violin from the left hand to his chin, its belly up.
 	var along := (chin - left).normalized()
 	var across := along.cross(up).normalized()
@@ -72,6 +69,13 @@ func _take_model(scene: Node3D) -> void:
 		# The red string beside the blade, lit (no toon: it would grey it).
 		var string := box(bow, Vector3(STRING_WIDTH, STRING_WIDTH, BLADE.z * 0.92), Vector3(BLADE.x * 0.5 + STRING_WIDTH, 0.0, BLADE.z * 0.5 + BLADE_FROM_WRIST), paint(IRON_RED, 1.2), "String")
 		adopt(string)
+
+
+## Where the bone `short` (a Mixamo name without its prefix) is in `poses` (MixamoClip.pose_at's);
+## ZERO with no such bone.
+func _bone_at(poses: Dictionary, short: String) -> Vector3:
+	var index := skeleton.find_bone(MixamoClip.BONE_PREFIX + short)
+	return (poses[index] as Transform3D).origin if index >= 0 else Vector3.ZERO
 
 
 ## His playing without the violin raised at its start and lowered at its end.

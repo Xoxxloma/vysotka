@@ -24,6 +24,7 @@
 ## No class_name: preload("res://art/stun_mark.gd").
 extends Node3D
 
+const SELF := preload("res://art/stun_mark.gd")
 const NODE_NAME := "StunMark"
 const LOOK_NONE := 0
 const LOOK_SPARKS := 1
@@ -105,9 +106,9 @@ static func attach(target: Enemy) -> Node3D:
 	var had := of(target)
 	if had != null:
 		return had
-	var mark: Node3D = (load("res://art/stun_mark.gd") as GDScript).new()
+	var mark := SELF.new()
 	mark.name = NODE_NAME
-	mark.set(&"enemy", target)
+	mark.enemy = target
 	target.add_child(mark)
 	return mark
 

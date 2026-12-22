@@ -147,7 +147,7 @@ static func ring_mesh(radius: float, burst: bool = false) -> MeshInstance3D:
 static func ring_of(healer: Enemy) -> MeshInstance3D:
 	var ring := healer.get_node_or_null(NodePath(RING_NAME)) as MeshInstance3D
 	if ring == null:
-		var radius := float(healer.call(&"aura_radius"))
+		var radius := _aura_radius_of(healer)
 		ring = ring_mesh(radius)
 		ring.name = RING_NAME
 		if healer.is_elite:
@@ -161,10 +161,19 @@ static func ring_of(healer: Enemy) -> MeshInstance3D:
 	return ring
 
 
+## The reach of `healer`'s aura: the healer's, the fused's (§8як.9); 0 for any other.
+static func _aura_radius_of(healer: Enemy) -> float:
+	if healer is Support:
+		return (healer as Support).aura_radius()
+	if healer is Fused:
+		return (healer as Fused).aura_radius()
+	return 0.0
+
+
 ## The pluses of `owner`'s aura (its ring's), null when it has none.
-static func pluses_of(owner: Node) -> MultiMeshInstance3D:
+static func pluses_of(owner: Node) -> PLUSES:
 	var ring := owner.get_node_or_null(NodePath(RING_NAME))
-	return ring.get_node_or_null(NodePath(PLUSES.NAME)) as MultiMeshInstance3D if ring != null else null
+	return ring.get_node_or_null(NodePath(PLUSES.NAME)) as PLUSES if ring != null else null
 
 
 ## How many of a room's holes the ring is cut over (the shaft first).
@@ -179,9 +188,9 @@ static func clip(ring: MeshInstance3D, layout: RoomLayout, origin: Vector3) -> v
 	if material == null or layout == null:
 		return
 	# Task 48.9: its pluses on the floor alone too (cut again as it moves).
-	var pluses := ring.get_node_or_null(NodePath(PLUSES.NAME))
+	var pluses := ring.get_node_or_null(NodePath(PLUSES.NAME)) as PLUSES
 	if pluses != null:
-		pluses.call(&"cut", layout, origin)
+		pluses.cut(layout, origin)
 	var shift := Vector2(origin.x, origin.z)
 	var bounds := layout.bounds()
 	material.set_shader_parameter(&"floor_rect", Vector4(bounds.position.x + shift.x, bounds.position.y + shift.y, bounds.end.x + shift.x, bounds.end.y + shift.y))
@@ -229,8 +238,8 @@ static func burst(room: Node, at: Vector3, radius: float, pluses: MultiMeshInsta
 	tween.set_parallel(true)
 	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)
 	tween.tween_property(light, ^"light_energy", 0.0, BURST_SEC)
-	if pluses != null and pluses.has_method(&"blown"):
-		var blown: MultiMeshInstance3D = pluses.call(&"blown")
+	if pluses is PLUSES:
+		var blown := (pluses as PLUSES).blown()
 		node.add_child(blown)
 		var blow := blown.material_override as ShaderMaterial
 		tween.tween_method(func(value: float) -> void: blow.set_shader_parameter(&"burst", value), 0.001, 1.0, BURST_SEC)

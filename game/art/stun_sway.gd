@@ -133,7 +133,7 @@ func _sway() -> void:
 		swaying = true
 	look.idle_animation = clip
 	look.end_action()
-	look.call(&"_apply_movement", true)
+	look.replay_movement()
 
 
 func _stop() -> void:

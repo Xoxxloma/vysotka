@@ -97,7 +97,8 @@ func _take_model(scene: Node3D) -> void:
 	if library.has_animation(RUN_CLIP):
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
-		var grown := float(host.call(&"_grown_scale")) if host != null and host.has_method(&"_grown_scale") else 1.0
+		var enemy := host as Enemy
+		var grown := enemy._grown_scale() if enemy != null else 1.0
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale * grown
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):

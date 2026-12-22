@@ -99,7 +99,7 @@ func _ready() -> void:
 	var walker := get_parent()
 	while walker != null and not walker is CharacterBody3D:
 		walker = walker.get_parent()
-	if walker != null and bool(walker.get(&"foreman")):
+	if walker is BrigadeWorker and (walker as BrigadeWorker).foreman:
 		model_name = FOREMAN_MODEL
 		height = FOREMAN_HEIGHT
 	else:

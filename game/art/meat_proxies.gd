@@ -553,10 +553,10 @@ class Figure extends Node3D:
 			# Through the look's own standing (no host: still): its stance played and
 			# the hold of the walk's frame it set at the model's coming off - else
 			# that hold paused the stance a blend later (slice A's proxies stood still).
-			look.call(&"_apply_movement", true)
+			look.replay_movement()
 			player.seek(phase * MeatProxies._stance.length, true)
 			# Stood on the floor by its stance at once (not eased in after its cable).
-			look.call(&"_ground")
+			look.ground_now()
 		jerk = HeadJerk.new()
 		jerk.name = "HeadJerk"
 		jerk.period = twitch
@@ -610,7 +610,7 @@ class Figure extends Node3D:
 			look.idle_animation = "%s/%s" % [MeatProxies.STANCE_LIBRARY, MeatProxies.SEATED_NAME]
 			# Seated at once - no blend in from the look's standing frame (it sat
 			# down at the room's start; the look plays it on as its idle after).
-			look.set(&"_freeze_left", -1.0)
+			look.unfreeze()
 			player.speed_scale = 1.0
 			player.play(look.idle_animation, 0.0)
 			var time := phase * clip.length

@@ -14,6 +14,7 @@
 ## protected emblem). By TIME in the shader: they move on a paused tree, as the ring's pulse.
 extends MultiMeshInstance3D
 
+const SELF := preload("res://art/aura_pluses.gd")
 const NAME := "AuraPluses"
 const DENSITY := 92.0 / (PI * 25.0)
 const ELITE_DENSITY := 1.5
@@ -250,7 +251,7 @@ static func on_floor(point: Vector2, layout: RoomLayout) -> bool:
 ## its look, of those drawn now whose way out (BLOW_M) stays on the room's floor - none flies over a
 ## pit or past a wall.
 func blown() -> MultiMeshInstance3D:
-	var copy: MultiMeshInstance3D = (get_script() as GDScript).new()
+	var copy: SELF = (get_script() as GDScript).new()
 	copy.name = NAME
 	var shown := _shown.duplicate()
 	if _layout != null:
@@ -260,7 +261,7 @@ func blown() -> MultiMeshInstance3D:
 			var way := _offsets[index].normalized() * BLOW_M
 			if shown[index] == 1 and not (on_floor(start + way * 0.5, _layout) and on_floor(start + way, _layout)):
 				shown[index] = 0
-	copy.call(&"_copy_of", _radius, _offsets, _phases, shown)
+	copy.fill_as(_radius, _offsets, _phases, shown)
 	var made := (material_override as ShaderMaterial).duplicate() as ShaderMaterial
 	made.set_shader_parameter(&"burst", 0.001)
 	copy.material_override = made
@@ -269,7 +270,8 @@ func blown() -> MultiMeshInstance3D:
 	return copy
 
 
-func _copy_of(radius: float, offsets: PackedVector2Array, phases: PackedFloat32Array, shown: PackedByteArray) -> void:
+## The copy blown() makes drawn as its source was: `radius`, its points' `offsets`, `phases` and `shown`.
+func fill_as(radius: float, offsets: PackedVector2Array, phases: PackedFloat32Array, shown: PackedByteArray) -> void:
 	_radius = radius
 	_offsets = offsets.duplicate()
 	_phases = phases.duplicate()

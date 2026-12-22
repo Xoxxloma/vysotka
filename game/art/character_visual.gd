@@ -201,7 +201,7 @@ func _ready() -> void:
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
-		if spot_kind == SpotKind.ENEMY and host != null and host.get(&"is_elite") == true:
+		if spot_kind == SpotKind.ENEMY and host is Enemy and (host as Enemy).is_elite:
 			spot_color = SPOT_COLOR_ELITE
 			spot_radius *= ELITE_SPOT_SCALE
 			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
@@ -597,6 +597,22 @@ func _end_action() -> void:
 ## (the hero rising from the floor after the brute's slam).
 func blend_next(seconds: float) -> void:
 	_next_blend = seconds
+
+
+## Its movement's clip (walk, run or idle) played anew now: a look driven from outside
+## (a proxy with no host, a stun's sway) after it changed idle_animation.
+func replay_movement() -> void:
+	_apply_movement(true)
+
+
+## Stood on the floor by its stand now, not eased in.
+func ground_now() -> void:
+	_ground()
+
+
+## The hold of the walk's frame dropped: a clip played from outside plays on.
+func unfreeze() -> void:
+	_freeze_left = -1.0
 
 
 func _blend() -> float:

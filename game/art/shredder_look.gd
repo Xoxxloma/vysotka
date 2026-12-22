@@ -124,7 +124,8 @@ func slot_point() -> Vector3:
 
 ## A sheet off the floor somewhere round him, on its way to the slot.
 func _launch() -> void:
-	var reach := float(host.call(&"tune", &"shredder/reach")) if host.has_method(&"tune") else 5.0
+	var enemy := host as Enemy
+	var reach := enemy.tune(&"shredder/reach") if enemy != null else 5.0
 	var angle := _rng.randf() * TAU
 	var far := reach * _rng.randf_range(PAPER_FROM.x, PAPER_FROM.y)
 	var from := Vector3(host.global_position.x + sin(angle) * far, _rng.randf_range(PAPER_HEIGHT.x, PAPER_HEIGHT.y), host.global_position.z + cos(angle) * far)

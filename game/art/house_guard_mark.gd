@@ -13,6 +13,7 @@
 ## preload("res://art/house_guard_mark.gd").
 extends Node3D
 
+const SELF := preload("res://art/house_guard_mark.gd")
 const COLOR_STEEL := Color(0.52, 0.54, 0.57)
 const COLOR_ASBESTOS := Color(0.6, 0.6, 0.58)
 const COLOR_CABLE := Color(0.08, 0.08, 0.09)
@@ -50,14 +51,14 @@ var _on_bones: bool = false
 
 
 static func make(p_module: StringName) -> Node3D:
-	var mark: Node3D = (load("res://art/house_guard_mark.gd") as GDScript).new()
-	mark.set(&"module", p_module)
-	return mark if mark.call(&"_build") else null
+	var mark := SELF.new()
+	mark.module = p_module
+	return mark if mark.build() else null
 
 
 ## The parts of `module` at a figure's heights (the capsule's; the model's: moved onto
 ## its bones once there). False for a module with no mark.
-func _build() -> bool:
+func build() -> bool:
 	match module:
 		&"stun":
 			_add(_torus(0.11, 0.17, COLOR_STEEL), Vector3(0.0, 1.45, 0.0), NECK, HEAD, Vector3(0.0, 0.03, 0.0))
@@ -141,7 +142,7 @@ func to_bones() -> bool:
 	if skeleton.find_bone(LEFT_TOES) >= 0 and skeleton.find_bone(LEFT_FOOT) >= 0:
 		forward = _rest(skeleton, LEFT_TOES).origin - _rest(skeleton, LEFT_FOOT).origin
 	if forward.length_squared() < 0.000001:
-		var look := (holder.get(&"visual") as Node3D) if holder is Enemy else holder
+		var look := (holder as Enemy).visual if holder is Enemy else holder
 		forward = skeleton.global_basis.inverse() * -(look if look != null else holder).global_basis.z
 	forward.y = 0.0
 	forward = forward.normalized() if forward.length_squared() > 0.0001 else Vector3.FORWARD

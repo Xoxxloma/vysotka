@@ -143,8 +143,8 @@ static func _render(role: StringName, host: Node) -> void:
 	body.set_meta(EnemyWarmup.WARMUP_META, true)
 	body.process_mode = Node.PROCESS_MODE_DISABLED
 	# An elite as the game makes one: before it enters the tree (its size).
-	if role == ELITE and body.has_method(&"make_elite"):
-		body.call(&"make_elite")
+	if role == ELITE and body is Enemy:
+		(body as Enemy).make_elite()
 	# A figure looks along -Z: turned round to face the camera, lit as in a room.
 	if not FACING_CAMERA.has(role):
 		body.rotation.y = PI
@@ -245,10 +245,11 @@ static func _pose(body: Node3D) -> void:
 		var walk := ""
 		var look := player.get_parent()
 		while look != null and look != body.get_parent():
-			if idle.is_empty() and &"idle_animation" in look:
-				idle = String(look.get(&"idle_animation"))
-			if walk.is_empty() and &"walk_animation" in look:
-				walk = String(look.get(&"walk_animation"))
+			var visual := look as CharacterVisual
+			if idle.is_empty() and visual != null:
+				idle = visual.idle_animation
+			if walk.is_empty() and visual != null:
+				walk = visual.walk_animation
 			look = look.get_parent()
 		var wanted := ""
 		for name: String in [idle, "Idle", "idle", walk]:

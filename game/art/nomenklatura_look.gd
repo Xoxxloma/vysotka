@@ -62,8 +62,9 @@ func ram() -> void:
 ## While its host charges (Nomenklatura.is_charging(), game-developer B's S5) the
 ## chair turns round and round; its charge over, the brake.
 func _drive(delta: float) -> void:
-	if host != null and has_model() and host.has_method(&"is_charging"):
-		var charging := bool(host.call(&"is_charging"))
+	var brute := host as Brute
+	if brute != null and has_model():
+		var charging := brute.is_charging()
 		var ramming := is_attacking() and current_action() == _named(RAM)
 		if charging and not ramming and mode != Mode.STUN:
 			ram()

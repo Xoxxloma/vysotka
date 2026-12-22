@@ -175,11 +175,11 @@ static func dress_thing(thing: Node3D, rows: Array, seed_value: int, most: int) 
 ## The lead after db655f6: the press on its model (MachinePress) - its servo
 ## (H4) and big module (H7) on its frame, never its head: the frame is its
 ## model node once the head and the ram have left it. Always one or two.
-static func dress_press(press: Node3D, frame: Node3D) -> int:
+static func dress_press(press: MachinePress, frame: Node3D) -> int:
 	if tuned(&"overlays/on") < 0.5:
 		return 0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(["press", press.get(&"rect")])
+	rng.seed = hash(["press", press.rect])
 	return _dress_model(press, frame, PRESS, rng, 2)
 
 

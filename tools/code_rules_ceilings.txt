@@ -1,21 +1,8 @@
 # docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | path | max»: the count in a file may
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
-call | game/art/aura_look.gd | 3
-call | game/art/aura_pluses.gd | 1
-call | game/art/department_look.gd | 1
-call | game/art/enemy_portraits.gd | 1
 call | game/art/freight_lift.gd | 2
-call | game/art/house_guard_mark.gd | 1
-call | game/art/loader_look.gd | 1
-call | game/art/meat_proxies.gd | 2
-call | game/art/nomenklatura_look.gd | 1
-call | game/art/revive_look.gd | 1
 call | game/art/revive_moment_look.gd | 1
-call | game/art/shredder_look.gd | 1
-call | game/art/stun_sway.gd | 1
-call | game/art/typist_look.gd | 2
-call | game/art/violinist_look.gd | 4
 call | game/art_test/art_toon.gd | 2
 call | game/art_test/palace_hazards_view.gd | 1
 call | game/audio/hero_world_sounds.gd | 1
@@ -1158,11 +1145,11 @@ gd-warning | game/allies/ally_lamp.gd | 11
 gd-warning | game/art/ally_look.gd | 9
 gd-warning | game/art/arms_raise.gd | 2
 gd-warning | game/art/auditorium_look.gd | 5
-gd-warning | game/art/aura_look.gd | 3
+gd-warning | game/art/aura_look.gd | 2
 gd-warning | game/art/aura_pluses.gd | 2
 gd-warning | game/art/boss_look.gd | 14
 gd-warning | game/art/brigade_board.gd | 3
-gd-warning | game/art/brigade_look.gd | 2
+gd-warning | game/art/brigade_look.gd | 1
 gd-warning | game/art/brute_circle_clip.gd | 2
 gd-warning | game/art/brute_leap_clip.gd | 12
 gd-warning | game/art/brute_look.gd | 5
@@ -1172,12 +1159,11 @@ gd-warning | game/art/classic_hall.gd | 25
 gd-warning | game/art/collapse_fence.gd | 3
 gd-warning | game/art/creep_look.gd | 1
 gd-warning | game/art/dash_blast_look.gd | 3
-gd-warning | game/art/department_look.gd | 1
 gd-warning | game/art/door_beyond.gd | 3
 gd-warning | game/art/door_look.gd | 9
 gd-warning | game/art/duct_surfaces.gd | 3
 gd-warning | game/art/enemy_line.gd | 1
-gd-warning | game/art/enemy_portraits.gd | 3
+gd-warning | game/art/enemy_portraits.gd | 1
 gd-warning | game/art/fixer_look.gd | 1
 gd-warning | game/art/flats_look.gd | 8
 gd-warning | game/art/floor_well.gd | 1
@@ -1198,13 +1184,13 @@ gd-warning | game/art/led_board.gd | 22
 gd-warning | game/art/legs_from_run.gd | 1
 gd-warning | game/art/lie_look.gd | 3
 gd-warning | game/art/light_poster.gd | 4
-gd-warning | game/art/loader_look.gd | 2
+gd-warning | game/art/loader_look.gd | 1
 gd-warning | game/art/meat_proxies.gd | 31
 gd-warning | game/art/mixamo_clip.gd | 10
 gd-warning | game/art/neighbour_look.gd | 13
 gd-warning | game/art/neon_glow.gd | 1
 gd-warning | game/art/neon_look.gd | 2
-gd-warning | game/art/nomenklatura_look.gd | 2
+gd-warning | game/art/nomenklatura_look.gd | 1
 gd-warning | game/art/obstacle_look.gd | 17
 gd-warning | game/art/off_shift_look.gd | 6
 gd-warning | game/art/overlays.gd | 17
@@ -1222,7 +1208,7 @@ gd-warning | game/art/scaffold_look.gd | 1
 gd-warning | game/art/shaft_look.gd | 3
 gd-warning | game/art/shift_board.gd | 1
 gd-warning | game/art/shock_look.gd | 5
-gd-warning | game/art/shredder_look.gd | 5
+gd-warning | game/art/shredder_look.gd | 4
 gd-warning | game/art/static_look.gd | 1
 gd-warning | game/art/stun_mark.gd | 1
 gd-warning | game/art/swap_look.gd | 3
@@ -1230,7 +1216,7 @@ gd-warning | game/art/t2_materials.gd | 4
 gd-warning | game/art/tier3_look.gd | 6
 gd-warning | game/art/tier4_look.gd | 2
 gd-warning | game/art/toon.gd | 2
-gd-warning | game/art/typist_look.gd | 3
+gd-warning | game/art/typist_look.gd | 1
 gd-warning | game/art/violinist_look.gd | 1
 gd-warning | game/art/welder_look.gd | 1
 gd-warning | game/art_test/art_flat.gd | 18
@@ -2138,14 +2124,7 @@ gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
 has-method | game/allies/ally_figure.gd | 1
-has-method | game/art/aura_look.gd | 1
-has-method | game/art/department_look.gd | 1
-has-method | game/art/enemy_portraits.gd | 1
 has-method | game/art/freight_lift.gd | 2
-has-method | game/art/loader_look.gd | 1
-has-method | game/art/nomenklatura_look.gd | 1
-has-method | game/art/shredder_look.gd | 1
-has-method | game/art/typist_look.gd | 1
 has-method | game/audio/hero_world_sounds.gd | 1
 has-method | game/drum/psychosis_ladder.gd | 1
 has-method | game/enemies/ballerina.gd | 2
@@ -2351,7 +2330,6 @@ object-field | game/enemies/kadrovik.gd | 4
 object-field | game/run/director/events.gd | 1
 object-field | game/run/easter/corridor_room.gd | 1
 object-field | game/run/easter/night_shift.gd | 1
-private | game/art/aura_pluses.gd | 1
 private | game/art/brigade_look.gd | 2
 private | game/art/brute_look.gd | 3
 private | game/art/burst_looks.gd | 20
@@ -2360,16 +2338,14 @@ private | game/art/door_look.gd | 42
 private | game/art/enemy_portraits.gd | 1
 private | game/art/foundry_motion.gd | 11
 private | game/art/freight_lift.gd | 3
-private | game/art/house_guard_mark.gd | 1
 private | game/art/loader_look.gd | 1
-private | game/art/meat_proxies.gd | 15
+private | game/art/meat_proxies.gd | 12
 private | game/art/obstacle_look.gd | 1
 private | game/art/off_shift_look.gd | 1
 private | game/art/plan_screen.gd | 1
 private | game/art/poster_look.gd | 6
 private | game/art/radio_ham_look.gd | 2
 private | game/art/stun_mark.gd | 1
-private | game/art/stun_sway.gd | 1
 private | game/art/tuned_light.gd | 1
 private | game/audio/music_director.gd | 1
 private | game/drum/aim_shape.gd | 17

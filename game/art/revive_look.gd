@@ -217,7 +217,7 @@ func _add_rise() -> void:
 		return
 	if _rise_clip == null:
 		_rise_clip = reversed(look.animation_player.get_animation(fall_name), STAND_AT, KNEEL_AT, RISE_FPS)
-	look.call(&"add_move_clip", RISE_MOVE, _rise_clip)
+	(look as HeroLook).add_move_clip(RISE_MOVE, _rise_clip)
 
 
 ## `clip`'s seconds `from`..`to` backwards, as a clip of its own (keys at `fps`).
