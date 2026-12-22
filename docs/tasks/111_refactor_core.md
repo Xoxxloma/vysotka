@@ -136,3 +136,9 @@
   - ARCHITECTURE.md (строки про `Grab`, `LevelTable`, `EndScreen`);
   - мёртвые строки strings.csv: `WORD_REFUSAL`, `HUD_GRAB`, `UPGRADE_REFINE_SLOGAN`.
 - **Бот:** сиды 1–2 застревают у Кадровика (3.12) и до 111 (f46d52e2). Это не регресс, а проблема бота: разобрать на К1.
+- 1.6б психоз — a472e47a. 1.7 выбор автора в умолчания — 8ef07c76. `drum/wheel` 0 и `styles_step` 1 лежат в `LEGACY_PINS`, уходят с ним на этапе 6.
+- **Решение lead.** Выпадение модуля из элиты при `loot/module_chance` 0 мертво, но берёт случай из генератора добычи. Удаление меняет порядок случаев при том же сиде, баланс не меняет. Удалить на этапе 7 с пометкой в коммите.
+- **Хвосты 1.6:**
+  - `Strike.refused`, `player.dash_direction` — в 2.7;
+  - `struck(charged, carried)` всегда false — в 2.7;
+  - `drum/misfire_per_strong` уходит с `InstallScreen` (1.6в).
