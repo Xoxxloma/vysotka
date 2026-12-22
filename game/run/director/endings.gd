@@ -82,7 +82,7 @@ func mark_run(rooms: int) -> void:
 	MetaStore.set_run_in_progress({
 		"rooms": rooms,
 		"scrap": d.run.scrap,
-		"house": d._house.counting.duplicate(true) if d._house != null else {},
+		"house": ctx.house.counting.duplicate(true) if ctx.house != null else {},
 	})
 
 
@@ -112,8 +112,8 @@ func close_run(victory: bool) -> void:
 	MetaStore.clear_run_in_progress()
 	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
 	# formation if the run ends in its fight.
-	if d._house != null:
-		d._house.end_run()
+	if ctx.house != null:
+		ctx.house.end_run()
 	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
 		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
 			ctx.bosses.keep_brigade(brigade)

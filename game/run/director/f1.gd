@@ -162,8 +162,8 @@ func start_tour(tier: int, lap: int) -> void:
 	if d.run == null:
 		return
 	d.run.level = tier
-	if d._house != null:
-		d._house.tier_now = tier
+	if ctx.house != null:
+		ctx.house.tier_now = tier
 	d.run.tier = NeighbourTour.plan(tier, lap)
 	d.run.tier_used = {}
 	if d.run.punch_tier > 0.0:

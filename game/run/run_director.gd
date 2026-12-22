@@ -268,8 +268,6 @@ func host() -> Host:
 	return ctx.f1.stage_host()
 
 
-## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
-var _house: HouseMemory
 
 
 func house_trio() -> StringName:
@@ -336,10 +334,10 @@ func _ready() -> void:
 	ResidentEvents.register()
 	# Rules §8ц (task 21, idea 8): the house's memory counts the runs.
 	HouseMemory.register()
-	if _house == null:
-		_house = HouseMemory.new()
-		_house.name = "HouseMemory"
-		add_child(_house)
+	if ctx.house == null:
+		ctx.house = HouseMemory.new()
+		ctx.house.name = "HouseMemory"
+		add_child(ctx.house)
 	TierRewards.register()
 	Upgrades.register()
 	MetaPerks.register()
@@ -448,9 +446,9 @@ func begin(run_seed: int) -> void:
 	ctx.talks.new_run()
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
 	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
-	if _house != null:
-		_house.begin_run()
-		_house.tier_now = Tiers.start_tier()
+	if ctx.house != null:
+		ctx.house.begin_run()
+		ctx.house.tier_now = Tiers.start_tier()
 	# Rules §8н.6 (task 19): the props' models and pictures asked of the
 	# loader's threads once a run of the game (none headless): the rooms' builds
 	# find them in memory (PropPreload).

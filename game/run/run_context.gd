@@ -25,6 +25,8 @@ var hero: Hero
 var waves: WaveDirector
 ## The run's drum (RunDirector.bind_drum); null - a run with no drum, everything about it left out.
 var drum: DrumController
+## Rules §8ц: the house's memory, its count of the runs (the director makes it as it is ready).
+var house: HouseMemory
 
 ## The director's parts, by the types it makes them of.
 var rooms: RoomsPart

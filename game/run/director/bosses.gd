@@ -376,7 +376,7 @@ func _kadrovik_house() -> KADR_LINES.House:
 	var file := KADR_LINES.House.new()
 	file.played = MetaStore.count(CARD_LEVELS.RUNS)
 	file.runs = HouseMemory.runs()
-	var house := d._house
+	var house := ctx.house
 	file.now = house.counting if house != null else {}
 	file.path_min = roundi(HouseMemory.tuned(&"house/path_min"))
 	return file

@@ -322,8 +322,8 @@ func _start_tier_room() -> void:
 	if d.run.room == 1 and not ctx.talks.house_told:
 		ctx.talks.tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if d._house != null and def.boss == TierDef.BRIGADE and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
-		d._house.reach(HouseMemory.BRIGADE)
+	if ctx.house != null and def.boss == TierDef.BRIGADE and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
+		ctx.house.reach(HouseMemory.BRIGADE)
 	if ctx.hero.has_method(&"teleport"):
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
@@ -515,8 +515,8 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	if d.run == null:
 		return
 	d.run.level = tier
-	if d._house != null:
-		d._house.tier_now = tier
+	if ctx.house != null:
+		ctx.house.tier_now = tier
 	d.run.tier = TierPlan.build(d.run.run_seed, tier)
 	d.run.tier_used = {}
 	d.run.augments_taken = 0
