@@ -128,14 +128,14 @@ static func template(level: int, event: StringName = &"") -> StringName:
 	var own := room_of(level, event)
 	if own != &"":
 		return own
-	return CHECKPOINT if level >= 2 else VESTIBULE
+	return CHECKPOINT if Tiers.def(level).workshop_rooms else VESTIBULE
 
 
 ## §8яр.1: the room of `event`'s neighbour on tier `level`; &"" none.
 static func room_of(level: int, event: StringName) -> StringName:
 	if event == &"":
 		return &""
-	var id := StringName(("t2_event_" if level >= 2 else "event_") + String(event))
+	var id := StringName(("t2_event_" if Tiers.def(level).workshop_rooms else "event_") + String(event))
 	return id if NEIGHBOUR_ROOMS.ROOMS.has(id) else &""
 
 

@@ -3,9 +3,14 @@
 ## keys a tier scales named one by one, each a role's own.
 extends TestCase
 
+const SOURCE := &"test:tier_def"
+const OVERCLOCK := preload("res://drum/overclock.gd")
+const SMALL := preload("res://rooms/small_rooms.gd")
+
 
 func cleanup() -> void:
 	Tiers.clear_numbers()
+	Tuning.remove_modifiers(SOURCE)
 	super()
 
 
@@ -61,4 +66,59 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 		once[key] = true
 	check(not Tiers.enemy_keys().has(&"chief/hp"), "the chief's health his own")
 	check(not Tiers.enemy_keys().has(&"brute/leap_damage"), "the brute's leap: not on the list")
+	return true
+
+
+## Outside the run a level reads its tier the same for run/tiers 2..4, the roof on: §13.11 its fights tier 1's,
+## tier 2's, tier 3's tracks (tier 4 tier 3's till its own), the roof's tier 2's; a boss room
+## the Triple-Faced's on tier 1, the Kadrovik's on tier 3, else the tier's first track; §8яп.2 the event
+## room the vestibule on tier 1, the checkpoint from tier 2, a neighbour's own room (§8яр.1) the workshops' from
+## tier 2; the crowding's places tier 1's, the workshops' (t2_) from tier 2; §8яу.5 an augment overclocked by
+## aug/overclock_t1 on tier 1, aug/overclock_t2 from tier 2.
+func test_a_level_plays_and_dresses_as_its_tier() -> bool:
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
+	check(MusicDirector.is_there(MusicDirector.TRIO) and MusicDirector.is_there(MusicDirector.KADROVIK), "control: the bosses' files")
+	for tiers: int in [2, 3, 4]:
+		Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, float(tiers))
+		check_eq(Tiers.roof_level(), tiers + 1, "control: the roof past %d tiers" % tiers)
+		for level: int in range(1, tiers + 2):
+			var at := "run/tiers %d, level %d" % [tiers, level]
+			var roof := level > tiers
+			var tracks: Array[StringName] = []
+			tracks.assign(MusicVariants.TIER_1 if level == 1 else MusicVariants.TIER_2 if level == 2 or roof else MusicVariants.TIER_3)
+			check_eq(MusicVariants.of_tier(level), tracks, at + ": its fights' tracks")
+			var boss := MusicDirector.TRIO if level == 1 else MusicDirector.KADROVIK if level == 3 and not roof else tracks[0]
+			check_eq(MusicDirector.track_for(false, true, null, {"level": level, "type": Tiers.BOSS, "layout": &"boss_hall"}), boss, at + ": its boss room's track")
+			check_eq(MusicDirector.track_for(false, true, null, {"level": level, "type": Tiers.FIGHT}), tracks[0], at + ": a fight with no variant named")
+			if roof:
+				continue
+			var workshops := level >= 2
+			check_eq(EventRoom.template(level), EventRoom.CHECKPOINT if workshops else EventRoom.VESTIBULE, at + ": the event room")
+			check_eq(EventRoom.room_of(level, &"moonshine"), &"" if workshops else &"event_moonshine", at + ": the moonshiner's room")
+			check_eq(EventRoom.room_of(level, &"foreman"), &"t2_event_foreman" if workshops else &"", at + ": the foreman's room")
+			var flats: Array[StringName] = [&"t2_small_kitchen" if workshops else SMALL.KITCHEN]
+			var stairs: Array[StringName] = [&"t2_small_shop" if workshops else SMALL.LANDING]
+			check_eq(SMALL.places(Tiers.FLATS, level), flats, at + ": the crowding's place on the flats")
+			check_eq(SMALL.places(Tiers.STAIRS, level), stairs, at + ": on the stairs")
+			check_eq(SMALL.places(Tiers.VENT, level), [] as Array[StringName], at + ": none in the vents")
+			var chance := OVERCLOCK.tuned(&"aug/overclock_t2" if workshops else &"aug/overclock_t1")
+			check_near(OVERCLOCK.chance(level, false), chance, at + ": an augment overclocked")
+			check_near(OVERCLOCK.chance(level, true), minf(chance + OVERCLOCK.tuned(&"aug/overclock_risk"), 1.0), at + ": in a risky room")
+	return true
+
+
+## A level's TierDef carries what its tier plays and how its small rooms and augments go (the sweep above reads
+## them through the game): its fights' tracks' tier, its boss room's own track by MusicDirector's names, the
+## workshops' small rooms from tier 2, its overclock chance's knob.
+func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 4.0)
+	var music: Array[int] = [1, 2, 3, 3, 2]
+	var boss: Array[StringName] = [MusicDirector.TRIO, &"", MusicDirector.KADROVIK, &"", &""]
+	for level: int in range(1, 6):
+		var def := Tiers.def(level)
+		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' tier" % level)
+		check_eq(def.boss_track, boss[level - 1], "level %d: its boss room's own track" % level)
+		check_eq(def.workshop_rooms, level >= 2, "level %d: the workshops' small rooms" % level)
+		check_eq(def.overclock_chance, &"aug/overclock_t1" if level == 1 else &"aug/overclock_t2", "level %d: its overclock chance's knob" % level)
 	return true

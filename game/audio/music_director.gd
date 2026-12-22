@@ -243,13 +243,11 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 		tier = FIGHT_2
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
-	var level := int(info.get("level", 1))
 	if info.get("type", &"") == Tiers.BOSS:
-		# Tier 2's stand-in and the roof: the tier's first track, as before task 52;
-		# the Kadrovik (tier 3's boss): his own (task 76.2).
-		if level <= 1:
-			return TRIO if is_there(TRIO) else tier
-		return KADROVIK if level == 3 and MusicVariants.tier_of(level) == MusicVariants.BY_ROOM and is_there(KADROVIK) else tier
+		# Its tier's own (TierDef.boss_track: the Triple-Faced's, the Kadrovik's); tier 2's
+		# stand-in and the roof the tier's first track.
+		var own := Tiers.def(int(info.get("level", 1))).boss_track
+		return own if own != &"" and is_there(own) else tier
 	if bool(info.get("chief", false)):
 		return CHIEF if is_there(CHIEF) else tier
 	return MusicVariants.track(info, tier)

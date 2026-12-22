@@ -85,8 +85,9 @@ static func passport(id: StringName) -> Dictionary:
 ## a path without one (the vents).
 static func places(path: StringName, tier: int) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in (BY_PATH_T2 if tier >= 2 else BY_PATH).get(path, []):
-		out.append(StringName(RoomTemplates.T2_PREFIX + String(id)) if tier >= 2 else id)
+	var workshops := Tiers.def(tier).workshop_rooms
+	for id: StringName in (BY_PATH_T2 if workshops else BY_PATH).get(path, []):
+		out.append(StringName(RoomTemplates.T2_PREFIX + String(id)) if workshops else id)
 	return out
 
 

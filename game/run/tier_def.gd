@@ -16,6 +16,14 @@ var source: StringName
 var routes: Dictionary
 ## The roles its force gives out (Roles.of_tier); none on the roof.
 var roles: Array[StringName] = []
+## The tier whose fight tracks it plays (§13.11: MusicVariants.of_tier, 1..3; Tiers.MUSIC).
+var music: int = 1
+## Its boss room's own track (Tiers.BOSS_TRACKS); &"" the tier's first track.
+var boss_track: StringName = &""
+## Its small rooms (the event room, the crowding's places) are the workshops' (§8с.4, t2_): from tier 2.
+var workshop_rooms: bool = false
+## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
+var overclock_chance: StringName = &"aug/overclock_t1"
 
 
 ## Its number `name` (Tiers.knob: t<level>/<name>, then the tiers below).

@@ -71,10 +71,11 @@ static func longer(on: bool, keys: Array[StringName], action: Callable) -> void:
 
 
 ## §8яу.5: the chance a card of an augment's choice on tier `tier` comes
-## overclocked - aug/overclock_t1 on tier 1, aug/overclock_t2 from tier 2; a
-## `risky` choice (the flats' extra elite, a decree's room) aug/overclock_risk more.
+## overclocked - its TierDef's overclock_chance (aug/overclock_t1 on tier 1,
+## aug/overclock_t2 from tier 2); a `risky` choice (the flats' extra elite, a
+## decree's room) aug/overclock_risk more.
 static func chance(tier: int, risky: bool) -> float:
-	var base := tuned(&"aug/overclock_t1") if tier <= 1 else tuned(&"aug/overclock_t2")
+	var base := tuned(Tiers.def(tier).overclock_chance)
 	return clampf(base + (tuned(&"aug/overclock_risk") if risky else 0.0), 0.0, 1.0)
 
 

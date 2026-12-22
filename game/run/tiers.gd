@@ -77,6 +77,12 @@ const RECORD_PATHS: Dictionary[StringName, String] = {
 ## Rules §8с.3: the keys of a tier's paths in place of tier 1's (TierPlan.route_key):
 ## tier 2's the workshop, the cable tunnel, the store; §8яэ.1 tier 3's «Отдел»,
 ## «Пневмопочта», «Архив»; task 105.4 (tier4.md §1.0) tier 4's «Театр», «Изнанка», «Парадные».
+## §13.11: the tier whose fight tracks a tier plays (MusicVariants.of_tier) - tier 4 tier 3's till its own music;
+## a level past the tiers (the roof's stairs) MUSIC_PAST, tier 2's.
+const MUSIC: Dictionary[int, int] = {1: 1, 2: 2, 3: 3, 4: 3}
+const MUSIC_PAST := 2
+## §13.11: a tier's boss room's own track (MusicDirector.TRIO, KADROVIK); the others the tier's first track.
+const BOSS_TRACKS: Dictionary[int, StringName] = {1: &"trio_boss", 3: &"kadrovik_boss"}
 const ROUTES: Dictionary[int, Dictionary] = {
 	2: {"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE"},
 	3: {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
@@ -347,4 +353,12 @@ static func def(level: int) -> TierDef:
 		out.source = SOURCE if out.roof else SOURCE_T4 if level >= 4 else SOURCE_T3 if level == 3 else SOURCE
 	if not out.roof:
 		out.roles = Roles.of_tier(level)
+	var tier := maxi(level, 1)
+	if tier <= count():
+		out.music = MUSIC[tier]
+		out.boss_track = BOSS_TRACKS.get(tier, &"")
+	else:
+		out.music = MUSIC_PAST
+	out.workshop_rooms = level >= 2
+	out.overclock_chance = &"aug/overclock_t1" if level <= 1 else &"aug/overclock_t2"
 	return out

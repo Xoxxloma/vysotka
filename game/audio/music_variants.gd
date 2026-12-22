@@ -66,13 +66,10 @@ static func is_on() -> bool:
 	return Tuning.f(&"music/variants", TUNING[&"music/variants"]) >= 0.5
 
 
-## The tier whose tracks `level` plays: 1, 2, or 3 (tier 3 itself when the run has
-## it, run/tiers 3 - task 76; task 105.4: tier 4 tier 3's till its own music, 105.17);
-## the roof's stairs past them 2's, as before.
+## The tier whose tracks `level` plays: 1, 2, or 3 (its TierDef's music: tier 3 itself
+## when the run has it, tier 4 tier 3's till its own music; the roof's stairs 2's).
 static func tier_of(level: int) -> int:
-	if level <= 1:
-		return 1
-	return 3 if level >= 3 and level <= Tiers.count() else 2
+	return Tiers.def(level).music
 
 
 ## The tracks of the tier of `level` (tier_of()).

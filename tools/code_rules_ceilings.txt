@@ -251,9 +251,9 @@ comment-history | game/audio/audio_director.gd | 42
 comment-history | game/audio/enemy_sfx.gd | 10
 comment-history | game/audio/hero_world_sounds.gd | 7
 comment-history | game/audio/more_sfx.gd | 3
-comment-history | game/audio/music_director.gd | 29
+comment-history | game/audio/music_director.gd | 27
 comment-history | game/audio/music_entry.gd | 1
-comment-history | game/audio/music_variants.gd | 17
+comment-history | game/audio/music_variants.gd | 16
 comment-history | game/audio/sfx_levels.gd | 3
 comment-history | game/audio/sfx_player.gd | 25
 comment-history | game/audio/sfx_synth.gd | 1
@@ -3207,12 +3207,7 @@ test-skip | game/tests/test_t2_rooms24.gd | 1
 test-skip | game/tests/test_task4_models.gd | 3
 tier-compare | game/art/hologram.gd | 6
 tier-compare | game/audio/audio_buses.gd | 2
-tier-compare | game/audio/music_director.gd | 2
-tier-compare | game/audio/music_variants.gd | 2
 tier-compare | game/drum/module_levels.gd | 2
-tier-compare | game/drum/overclock.gd | 1
-tier-compare | game/rooms/event_room.gd | 2
-tier-compare | game/rooms/small_rooms.gd | 2
 tier-compare | game/run/archive.gd | 1
 tier-compare | game/run/brute_share.gd | 1
 tier-compare | game/run/decree.gd | 4
