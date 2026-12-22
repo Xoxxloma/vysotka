@@ -2,7 +2,6 @@
 # Only the lead adds a line; a line goes when its violation is gone. «max N» - it may not grow (--lower lowers it).
 # The owner a role of .claude/agents/, until a date YYYY-MM-DD.
 
-file | game/tests/test_boss.gd | game-developer | 2027-01-31 | max 806; 806 lines of code
 func | game/art/enemy_portraits.gd::_render | game-developer-3 | 2027-01-31 | max 76; line 100, 76 lines of code
 func | game/art/fixer_look.gd::_dress_pack | game-developer-3 | 2027-01-31 | max 77; line 99, 77 lines of code
 func | game/art/flats_look.gd::_flat | game-developer-3 | 2027-01-31 | max 79; line 233, 79 lines of code
@@ -123,9 +122,9 @@ func | game/tests/soak/soak_bot.gd::_play | game-developer | 2027-01-31 | max 10
 func | game/tests/soak/soak_bot_fight.gd::_danger | game-developer | 2027-01-31 | max 133; line 165, 133 lines of code
 func | game/tests/soak/soak_bot_walk.gd::_leave | game-developer | 2027-01-31 | max 81; line 63, 81 lines of code
 func | game/tests/test_ally_figure.gd::test_the_teacher_goes_by_his_graph | game-developer | 2027-01-31 | max 65; line 208, 65 lines of code
-func | game/tests/test_boss.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | 2027-01-31 | max 100; line 274, 100 lines of code
-func | game/tests/test_boss.gd::test_the_concierge_s_keys_whistle_and_check | game-developer | 2027-01-31 | max 65; line 606, 65 lines of code
-func | game/tests/test_boss.gd::test_the_cook_s_ladle_boiling_water_and_knives | game-developer | 2027-01-31 | max 71; line 190, 71 lines of code
+func | game/tests/test_boss_faces.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | 2027-01-31 | max 100; line 98, 100 lines of code
+func | game/tests/test_boss_faces.gd::test_the_concierge_s_keys_whistle_and_check | game-developer | 2027-01-31 | max 65; line 429, 65 lines of code
+func | game/tests/test_boss_faces.gd::test_the_cook_s_ladle_boiling_water_and_knives | game-developer | 2027-01-31 | max 71; line 14, 71 lines of code
 func | game/tests/test_boss.gd::test_the_three_phases | game-developer | 2027-01-31 | max 64; line 774, 64 lines of code
 func | game/tests/test_brute_grab.gd::test_the_hero_is_in_its_hands_and_slammed_before_it | game-developer | 2027-01-31 | max 71; line 45, 71 lines of code
 func | game/tests/test_capital31.gd::test_its_falls_never_drop_him_a_push_ending_over_one_does | game-developer | 2027-01-31 | max 64; line 354, 64 lines of code

@@ -603,7 +603,7 @@ gd-warning | game/tests/test_ballerina105.gd | 1
 gd-warning | game/tests/test_basement.gd | 2
 gd-warning | game/tests/test_basement_talk.gd | 2
 gd-warning | game/tests/test_bell105.gd | 4
-gd-warning | game/tests/test_boss.gd | 54
+gd-warning | game/tests/test_boss.gd | 22
 gd-warning | game/tests/test_boss_arena.gd | 5
 gd-warning | game/tests/test_boss_combos44.gd | 16
 gd-warning | game/tests/test_boss_glitch.gd | 13
@@ -1085,7 +1085,7 @@ layer-up | game/run/shelter/basement_talk.gd | 3
 layer-up | game/run/shelter/resident.gd | 1
 layer-up | game/waves/typist_gate.gd | 1
 layer-up | game/waves/wave_director.gd | 1
-legacy-pins | game/tests/legacy_pins.txt | 720
+legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8
 look | game/combat/crit.gd | 1
@@ -1565,3 +1565,5 @@ private | game/tests/qa/test_qa_meta18_armour.gd | 2
 private | game/tests/soak/soak_bot_fight.gd | 1
 test-skip | game/tests/qa/test_qa_colors_rooms.gd | 2
 test-skip | game/tests/qa/test_qa_meta18_armour.gd | 1
+gd-warning | game/tests/test_boss_faces.gd | 30
+gd-warning | game/tests/boss_case.gd | 2
