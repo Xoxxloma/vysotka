@@ -1,9 +1,7 @@
 # docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | path | max»: the count in a file may
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
-call | game/audio/hero_world_sounds.gd | 1
 call | game/autoload/settings.gd | 1
-call | game/combat/crit.gd | 2
 call | game/drum/module_db.gd | 1
 call | game/pickups/find_look.gd | 2
 call | game/rooms/basement_ally.gd | 4
@@ -1826,7 +1824,6 @@ gd-warning | game/ui/unlock_note.gd | 4
 gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
-has-method | game/audio/hero_world_sounds.gd | 1
 has-method | game/pickups/find_look.gd | 2
 has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
@@ -1865,14 +1862,10 @@ layer-up | game/art/place_look.gd | 1
 layer-up | game/art/room_look.gd | 2
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
-layer-up | game/drum/drum_loop.gd | 1
-layer-up | game/enemies/boss_figure.gd | 1
-layer-up | game/enemies/brigade.gd | 2
-layer-up | game/enemies/copy_casts.gd | 1
 layer-up | game/env/breakable.gd | 1
 layer-up | game/pickups/find_look.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/player/player_revive.gd | 2
+layer-up | game/player/player_revive.gd | 1
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/rooms/barrel_blast.gd | 2
 layer-up | game/rooms/basement_ally.gd | 1
@@ -2045,7 +2038,7 @@ private | game/enemies/boss_concierge.gd | 5
 private | game/enemies/boss_cook.gd | 20
 private | game/enemies/boss_death.gd | 12
 private | game/enemies/boss_doubles.gd | 10
-private | game/enemies/boss_figure.gd | 127
+private | game/enemies/boss_figure.gd | 126
 private | game/enemies/boss_guards.gd | 1
 private | game/enemies/boss_keys.gd | 2
 private | game/enemies/boss_runs.gd | 21
