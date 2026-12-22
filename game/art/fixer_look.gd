@@ -98,10 +98,7 @@ func _pace_of(clip_name: String) -> float:
 ## on its mast over the pack - on Spine2, by its own vertices at rest (the pack's
 ## core behind the spine, the tips the highest of each side over the head).
 func _dress_pack() -> void:
-	var skinned: MeshInstance3D = null
-	for node in model.find_children("Mesh_0", "MeshInstance3D", true, false):
-		if (node as MeshInstance3D).skin != null:
-			skinned = node
+	var skinned := _skinned_mesh()
 	var spine := skeleton.find_bone(SPINE)
 	var head_top := skeleton.find_bone("mixamorig_HeadTop_End")
 	if skinned == null or spine < 0 or head_top < 0:
@@ -109,16 +106,40 @@ func _dress_pack() -> void:
 	var bind := _bind(skinned, spine)
 	var spine_at := bind.affine_inverse().origin
 	var top_y := _bind(skinned, head_top).affine_inverse().origin.y
+	var rest := _rest_points(skinned, spine_at.z, top_y)
+	var pack := rest[0]
+	if pack.is_empty():
+		return
+	var parts := _pack_parts(spine, bind)
+	for tip in _tips(rest[1]):
+		tips.append(_tip_light(parts, tip))
+	_dish_on_mast(parts, pack, top_y)
+
+
+## The model's skinned body (the last skinned "Mesh_0").
+func _skinned_mesh() -> MeshInstance3D:
+	var skinned: MeshInstance3D = null
+	for node in model.find_children("Mesh_0", "MeshInstance3D", true, false):
+		if (node as MeshInstance3D).skin != null:
+			skinned = node
+	return skinned
+
+
+## `skinned`'s vertices at rest: [the pack's core behind the spine, what stands over the head's top].
+static func _rest_points(skinned: MeshInstance3D, spine_z: float, top_y: float) -> Array[PackedVector3Array]:
 	var pack := PackedVector3Array()
 	var above := PackedVector3Array()
 	for surface in skinned.mesh.get_surface_count():
 		for v: Vector3 in skinned.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
-			if v.z < spine_at.z - 0.06 and v.y < top_y:
+			if v.z < spine_z - 0.06 and v.y < top_y:
 				pack.append(v)
-			if v.y > top_y + 0.03 and v.z < spine_at.z + 0.05:
+			if v.y > top_y + 0.03 and v.z < spine_z + 0.05:
 				above.append(v)
-	if pack.is_empty():
-		return
+	return [pack, above]
+
+
+## The holder on Spine2 and the node of the pack's parts under it, at the bind pose.
+func _pack_parts(spine: int, bind: Transform3D) -> Node3D:
 	var holder := BoneAttachment3D.new()
 	holder.name = "PackBone"
 	holder.bone_idx = spine
@@ -127,55 +148,74 @@ func _dress_pack() -> void:
 	parts.name = "PackParts"
 	parts.transform = bind
 	holder.add_child(parts)
-	for tip in _tips(above):
-		var ball := SphereMesh.new()
-		ball.radius = TIP_RADIUS
-		ball.height = TIP_RADIUS * 2.0
-		var hot := StandardMaterial3D.new()
-		hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		hot.albedo_color = TIP_COLOR
-		ball.material = hot
-		var light := MeshInstance3D.new()
-		light.name = "TipLight"
-		light.mesh = ball
-		light.position = tip
-		light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parts.add_child(light)
-		tips.append(light)
-	# The dish flat on its mast over the pack's middle.
+	return parts
+
+
+## One amber light on an antenna's tip.
+static func _tip_light(parts: Node3D, tip: Vector3) -> MeshInstance3D:
+	var ball := SphereMesh.new()
+	ball.radius = TIP_RADIUS
+	ball.height = TIP_RADIUS * 2.0
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = TIP_COLOR
+	ball.material = hot
+	var light := MeshInstance3D.new()
+	light.name = "TipLight"
+	light.mesh = ball
+	light.position = tip
+	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parts.add_child(light)
+	return light
+
+
+## The dish flat on its mast over the pack's middle.
+func _dish_on_mast(parts: Node3D, pack: PackedVector3Array, top_y: float) -> void:
 	var middle := _centre(pack)
 	var mast_top := Vector3(middle.x, top_y + DISH_OVER, middle.z)
 	var steel := Node3D.new()
 	steel.name = "Dish"
 	parts.add_child(steel)
+	steel.add_child(_mast(mast_top, _top(pack)))
+	dish = _plate(mast_top)
+	steel.add_child(dish)
+	ArtToon.apply(steel, ArtToon.mode)
+	# §8як.13: the enemy's red line round them too.
+	if host is Enemy:
+		_red_line(steel)
+
+
+static func _mast(mast_top: Vector3, pack_top: float) -> MeshInstance3D:
 	var mast := CylinderMesh.new()
 	mast.top_radius = MAST_RADIUS
 	mast.bottom_radius = MAST_RADIUS
-	var pack_top := _top(pack)
 	mast.height = maxf(mast_top.y - pack_top, 0.05)
 	mast.material = _paint()
 	var rod := MeshInstance3D.new()
 	rod.name = "Mast"
 	rod.mesh = mast
 	rod.position = Vector3(mast_top.x, (mast_top.y + pack_top) * 0.5, mast_top.z)
-	steel.add_child(rod)
+	return rod
+
+
+static func _plate(mast_top: Vector3) -> MeshInstance3D:
 	var disc := CylinderMesh.new()
 	disc.top_radius = DISH_RADIUS
 	disc.bottom_radius = DISH_RADIUS
 	disc.height = DISH_THICK
 	disc.material = _paint()
-	dish = MeshInstance3D.new()
-	dish.name = "Plate"
-	dish.mesh = disc
-	dish.position = mast_top
-	steel.add_child(dish)
-	ArtToon.apply(steel, ArtToon.mode)
-	# §8як.13: the enemy's red line round them too.
-	if host is Enemy:
-		for node in steel.find_children("*", "MeshInstance3D", true, false):
-			var part := node as MeshInstance3D
-			for surface in part.mesh.get_surface_count():
-				part.set_surface_override_material(surface, EnemyLine.lined(part.get_active_material(surface)))
+	var plate := MeshInstance3D.new()
+	plate.name = "Plate"
+	plate.mesh = disc
+	plate.position = mast_top
+	return plate
+
+
+static func _red_line(steel: Node3D) -> void:
+	for node in steel.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		for surface in part.mesh.get_surface_count():
+			part.set_surface_override_material(surface, EnemyLine.lined(part.get_active_material(surface)))
 
 
 func _bind(mesh: MeshInstance3D, bone: int) -> Transform3D:

@@ -249,38 +249,12 @@ static func _dress(arena: Arena) -> void:
 	var layout := arena.layout
 	_paint(geometry, &"Floor", floor_material(layout))
 	_haze(arena, layout)
-	# Rules §8ф.2: the roof - no walls, tubes, lamps or the house's mass round it: its parapet, the city and
-	# the night (RoofLook); its things.
 	if layout.id == RoofRoom.ID:
-		for accent: StringName in [&"AccentWest", &"AccentEast"]:
-			var plain := geometry.get_node_or_null(NodePath(String(accent)))
-			if plain != null:
-				plain.queue_free()
-		if arena.is_inside_tree():
-			for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
-				if light is TunedLight:
-					(light as TunedLight).set_share(1.0)
-			for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
-				if light is TunedLight:
-					(light as TunedLight).set_share(1.0)
-		RoofLook.dress(arena, geometry, look)
-		ObstacleLook.dress(layout, geometry, look)
-		PlaceLook.dress(layout, look)
+		_dress_roof(arena, geometry, look)
 		return
-	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
-		_paint(geometry, wall, wall_material_of(layout))
-		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
-	# The classic hall's far wall double height.
-	if ClassicHall.on(layout):
-		ClassicHall.raise_north(look, geometry, layout)
-	_curb(geometry, layout)
-	# §8яр.1: a neighbour's room's well - the floor's look cut round it.
-	FLOOR_WELL.dress(layout, geometry, look)
+	_dress_walls(geometry, look, layout)
 	# The two plain lamps of the grey room give way to the neon tubes.
-	for accent: StringName in [&"AccentWest", &"AccentEast"]:
-		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
-		if lamp != null:
-			lamp.queue_free()
+	_drop_accents(geometry)
 	# Rules §8з.2: the basement is out of the house's order - none of its tubes and lamps; a cold dusk, its
 	# own lamps warm and green (Basement).
 	var basement := layout.themes.has(BASEMENT_THEME)
@@ -288,14 +262,60 @@ static func _dress(arena: Arena) -> void:
 		_tubes(look, layout)
 		_centre_lamps(look, layout)
 	# In the ventilation no moon on the figures, no fill on the floor.
-	if arena.is_inside_tree():
-		var vent := layout.themes.has(&"vent")
-		for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
-			if light is TunedLight:
-				(light as TunedLight).set_share(0.0 if vent else BASEMENT_MOON if basement else 1.0)
-		for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
-			if light is TunedLight:
-				(light as TunedLight).set_share(VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
+	var vent := layout.themes.has(&"vent")
+	_share_lights(arena, 0.0 if vent else BASEMENT_MOON if basement else 1.0,
+			VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
+	_dress_things(geometry, look, layout)
+	_outside(look, layout)
+	if Palace.on(layout):  # tier4.md §1.0: the chandeliers' light.
+		ClassicHall.PALACE.relight(look, geometry, layout)
+	_dress_doors(arena, layout)
+
+
+## Rules §8ф.2: the roof - no walls, tubes, lamps or the house's mass round it: its parapet, the city and
+## the night (RoofLook); its things.
+static func _dress_roof(arena: Arena, geometry: Node3D, look: Node3D) -> void:
+	_drop_accents(geometry)
+	_share_lights(arena, 1.0, 1.0)
+	RoofLook.dress(arena, geometry, look)
+	ObstacleLook.dress(arena.layout, geometry, look)
+	PlaceLook.dress(arena.layout, look)
+
+
+## The far and side walls painted, their tops cut; the classic hall's far wall double height; the curb;
+## §8яр.1: a neighbour's room's well - the floor's look cut round it.
+static func _dress_walls(geometry: Node3D, look: Node3D, layout: RoomLayout) -> void:
+	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
+		_paint(geometry, wall, wall_material_of(layout))
+		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
+	if ClassicHall.on(layout):
+		ClassicHall.raise_north(look, geometry, layout)
+	_curb(geometry, layout)
+	FLOOR_WELL.dress(layout, geometry, look)
+
+
+## The grey room's two plain lamps gone.
+static func _drop_accents(geometry: Node3D) -> void:
+	for accent: StringName in [&"AccentWest", &"AccentEast"]:
+		var lamp := geometry.get_node_or_null(NodePath(String(accent)))
+		if lamp != null:
+			lamp.queue_free()
+
+
+## The moon on the figures and the fill on the floor at these shares (with `arena` in the tree).
+static func _share_lights(arena: Arena, moon: float, fill: float) -> void:
+	if not arena.is_inside_tree():
+		return
+	for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
+		if light is TunedLight:
+			(light as TunedLight).set_share(moon)
+	for light in arena.get_tree().get_nodes_in_group(FLOOR_FILL_GROUP):
+		if light is TunedLight:
+			(light as TunedLight).set_share(fill)
+
+
+## The room's things over its blocks: the obstacles' junk, the ports, the places, the shafts, the overlays.
+static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) -> void:
 	# Rules §8яе.1: the studio's obstacles wear its own look (StudioRoom.build) - no junk.
 	if layout.id == StudioRoom.ID:
 		_hide_blocks(geometry, layout)
@@ -310,10 +330,6 @@ static func _dress(arena: Arena) -> void:
 	ShaftLook.dress(layout, geometry, look)
 	# Tier 2's overlays (H1-H12) on its kits' props, the room's seed's.
 	Overlays.dress_room(layout, look)
-	_outside(look, layout)
-	if Palace.on(layout):  # tier4.md §1.0: the chandeliers' light.
-		ClassicHall.PALACE.relight(look, geometry, layout)
-	_dress_doors(arena, layout)
 
 
 ## The doors of `arena`'s room in its look (DoorLook); the palace's dark wood with no
