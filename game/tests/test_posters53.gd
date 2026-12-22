@@ -12,6 +12,8 @@ extends TestCase
 
 const TASK := "../docs/tasks/53_posters.md"
 const SCREEN := Vector2i(1600, 900)
+## The pause's director: its run and what it has taken.
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## Where the HUD's hints' line starts, a share of the height (test_upgrade_posters30).
 const HINTS_FROM := 0.915
 ## The author's names (the task's «Три переименования»; «Уклон» his word after it:
@@ -36,16 +38,6 @@ const KINDS: Dictionary[String, StringName] = {
 }
 
 var _size_was := Vector2i.ZERO
-
-
-## The pause's director: its run and what it has taken (test_pause_screens47's).
-class DirectorStub extends Node:
-	var run := RunState.new()
-
-	func taken_upgrades() -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		out.merge(run.upgrades)
-		return out
 
 
 func pin() -> void:

@@ -385,19 +385,12 @@ func test_headless_boot_goes_into_the_game() -> bool:
 
 # --- the pause --------------------------------------------------------------------
 
-class FakeDirector extends Node:
-	var mid := true
-	var quits := 0
-
-	func is_mid_run() -> bool:
-		return mid
-
-	func quit_run() -> void:
-		quits += 1
+const FakeDirector := preload("res://tests/stubs/director_stub.gd")
 
 
 func test_the_pause_three_buttons_and_the_question_mid_run() -> bool:
 	var director := add_node(FakeDirector.new()) as FakeDirector
+	director.mid = true
 	director.add_to_group(&"run_director")
 	var pause := add_node(PauseOverlay.new()) as PauseOverlay
 	pause.leaves = false

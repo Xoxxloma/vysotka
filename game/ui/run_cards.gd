@@ -296,14 +296,14 @@ static func _level_plate(level_info: Dictionary) -> PanelContainer:
 	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
 	box.set_content_margin_all(2.0)
 	plate.add_theme_stylebox_override(&"panel", box)
-	var pips := PIPS.new() as Control
+	var pips: PIPS = PIPS.new()
 	pips.name = "Pips"
-	pips.set(&"radius", LEVEL_PIP)
-	pips.set(&"top", int(level_info["top"]))
-	pips.set(&"held", int(level_info["from"]))
-	pips.set(&"level", int(level_info["level"]))
-	pips.set(&"cap", int(level_info["cap"]))
-	pips.set(&"ink", PauseOverlay.PAPER)
+	pips.radius = LEVEL_PIP
+	pips.top = int(level_info["top"])
+	pips.held = int(level_info["from"])
+	pips.level = int(level_info["level"])
+	pips.cap = int(level_info["cap"])
+	pips.ink = PauseOverlay.PAPER
 	plate.add_child(pips)
 	plate.size = Vector2(PIPS.width_of(int(level_info["top"]), LEVEL_PIP) + 2.0, LEVEL_PIP * 2.0 + 2.0) + Vector2.ONE * 4.0
 	plate.position = Vector2(3.0, ART_SIZE.y - plate.size.y - 3.0)

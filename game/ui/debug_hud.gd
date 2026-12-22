@@ -396,12 +396,12 @@ func _meta_preset_actions() -> Array:
 	return out
 
 
-## Rules §8х.7: `method` of the run's StoryDirector (none without a run).
-func _story_call(method: StringName) -> void:
-	var director := get_tree().get_first_node_in_group(&"run_director")
-	var story: Variant = director.call(&"story") if director != null and director.has_method(&"story") else null
-	if story is StoryDirector:
-		(story as StoryDirector).call(method)
+## Rules §8х.7: `act` on the run's StoryDirector (none without a run).
+func _story_call(act: Callable) -> void:
+	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
+	var story: StoryDirector = director.story() if director != null else null
+	if story != null:
+		act.call(story)
 
 
 ## Task 27 §3: F1 «в убежище с условием» - the last run's facts posed as `cond`
@@ -421,9 +421,9 @@ func enter_shelter_with(cond: StringName) -> void:
 ## The run again (`same_seed`: the same run; else a new seed): the director asks
 ## its scene; a scene with no director (the range, the playground) reloads.
 func restart_run(same_seed: bool) -> void:
-	var director := get_tree().get_first_node_in_group(&"run_director")
-	if director != null and director.has_method(&"request_restart"):
-		director.call(&"request_restart", not same_seed)
+	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
+	if director != null:
+		director.request_restart(not same_seed)
 	else:
 		get_tree().reload_current_scene()
 
@@ -720,9 +720,9 @@ func _build_ui() -> void:
 		[META_TIER_TEXT, func() -> void: MetaPerks.open_tier(2)],
 		[META_TIER3_TEXT, func() -> void: MetaPerks.open_tier(4)],
 		[META_WIPE_TEXT, func() -> void: MetaPerks.wipe()],
-		[META_PASS_TEXT, func() -> void: _story_call(&"count_pass_now")],
-		[META_STAY_TEXT, func() -> void: _story_call(&"choose_stay_now")],
-		[META_WAKE_TEXT, func() -> void: _story_call(&"choose_wake_now")],
+		[META_PASS_TEXT, func() -> void: _story_call(func(story: StoryDirector) -> void: story.count_pass_now())],
+		[META_STAY_TEXT, func() -> void: _story_call(func(story: StoryDirector) -> void: story.choose_stay_now())],
+		[META_WAKE_TEXT, func() -> void: _story_call(func(story: StoryDirector) -> void: story.choose_wake_now())],
 		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
 		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
 		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],

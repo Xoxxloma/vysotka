@@ -145,19 +145,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
-## Fills the screen from the run's `director` (its run and taken_upgrades; null
-## or a stand-in: nothing taken) and its `drum` (null: no drum shown).
-func refresh(director: Node, drum: DrumController) -> void:
+## Fills the screen from the run's `director` (its run and taken_upgrades; null:
+## nothing taken) and its `drum` (null: no drum shown).
+func refresh(director: RunDirector, drum: DrumController) -> void:
 	_items.clear()
 	_augments.clear()
 	_trophies.clear()
 	_shown = -1
-	var run: RunState = director.get(&"run") as RunState if director != null and &"run" in director else null
+	var run: RunState = null
 	var taken: Dictionary = {}
-	if director != null and director.has_method(&"taken_upgrades"):
-		taken = director.call(&"taken_upgrades")
-	elif run != null:
-		taken = run.upgrades
+	if director != null:
+		run = director.run
+		taken = director.taken_upgrades()
 	for id in _upgrade_order(taken):
 		var card := Upgrades.held_card(id, int(taken[id]))  # Task 67 (game-developer): the taken map's level.
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
@@ -443,14 +442,14 @@ func _small_level(art_box: Control, level_info: Dictionary) -> void:
 
 ## The marks of `level_info`, `radius` each, the held ones in the paper's cream.
 static func _pips(level_info: Dictionary, radius: float) -> Control:
-	var pips := PIPS.new() as Control
+	var pips: PIPS = PIPS.new()
 	pips.name = "Pips"
-	pips.set(&"radius", radius)
-	pips.set(&"top", int(level_info["top"]))
-	pips.set(&"held", int(level_info["from"]))
-	pips.set(&"level", int(level_info["level"]))
-	pips.set(&"cap", int(level_info["cap"]))
-	pips.set(&"ink", PauseOverlay.PAPER)
+	pips.radius = radius
+	pips.top = int(level_info["top"])
+	pips.held = int(level_info["from"])
+	pips.level = int(level_info["level"])
+	pips.cap = int(level_info["cap"])
+	pips.ink = PauseOverlay.PAPER
 	return pips
 
 

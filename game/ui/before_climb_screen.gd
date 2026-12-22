@@ -21,7 +21,7 @@ const KEYS_TEXT := &"CLIMB_KEYS"
 const KEYS_MANY_TEXT := &"CLIMB_KEYS_MANY"
 const BUTTON_SIZE := Vector2(560.0, 56.0)
 
-var _director: Node
+var _director: RunDirector
 var _scrap: Label
 var _module: Button
 var _hp: Button
@@ -68,15 +68,14 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## The director: signal before_climb_offered(scrap, module_price, hp_price) and
-## methods buy_module, buy_hp, skip_shop.
-func bind(director: Node) -> void:
+## The director: before_climb_offered opens the screen; buy_module, buy_hp, skip_shop answer it.
+func bind(director: RunDirector) -> void:
 	_director = director
-	if director != null and director.has_signal(&"before_climb_offered"):
-		director.connect(&"before_climb_offered", open)
-	if director != null and director.has_signal(&"state_changed"):
-		# Answered past the screen (the gate's bot, a restart): it closes too.
-		director.connect(&"state_changed", _on_director_state_changed)
+	if director == null:
+		return
+	director.before_climb_offered.connect(open)
+	# Answered past the screen (the gate's bot, a restart): it closes too.
+	director.state_changed.connect(_on_director_state_changed)
 
 
 ## Shows the screen: `scrap` of the meta file, the two prices; what the run
@@ -84,7 +83,9 @@ func bind(director: Node) -> void:
 func open(scrap: int, module_price: int, hp_price: int) -> void:
 	_scrap.text = Strings.of(SCRAP_TEXT) % scrap
 	var bonus := roundi(TierRewards.tuned(&"meta/hp_bonus"))
-	var bought: Array = _director.call(&"climb_bought_items") if is_instance_valid(_director) and _director.has_method(&"climb_bought_items") else []
+	var bought: Array[StringName] = []
+	if is_instance_valid(_director):
+		bought = _director.climb_bought_items()
 	_module.text = Strings.of(MODULE_TEXT) % module_price + _note(scrap < module_price, bought.has(&"module"))
 	_module.disabled = scrap < module_price or bought.has(&"module")
 	_hp.text = Strings.of(HP_TEXT) % [bonus, hp_price] + _note(scrap < hp_price, bought.has(&"hp"))
@@ -102,15 +103,15 @@ func is_open() -> bool:
 
 
 func buy_module() -> bool:
-	return _answer(&"buy_module", _module)
+	return _may_answer(_module) and _answered(_director.buy_module())
 
 
 func buy_hp() -> bool:
-	return _answer(&"buy_hp", _hp)
+	return _may_answer(_hp) and _answered(_director.buy_hp())
 
 
 func skip() -> bool:
-	return _answer(&"skip_shop", _nothing)
+	return _may_answer(_nothing) and _answered(_director.skip_shop())
 
 
 func module_button() -> Button:
@@ -136,18 +137,20 @@ func get_text() -> String:
 
 
 func _on_director_state_changed(_state: Variant) -> void:
-	if visible and is_instance_valid(_director) and _director.get(&"state") != RunDirector.State.PREPARE:
+	if visible and is_instance_valid(_director) and _director.state != RunDirector.State.PREPARE:
 		visible = false
 
 
-func _answer(method: StringName, button: Button) -> bool:
-	if not visible or button.disabled or not is_instance_valid(_director) or not _director.has_method(method):
-		return false
-	var answer: Variant = _director.call(method)
-	if answer is bool and not answer:
+func _may_answer(button: Button) -> bool:
+	return visible and not button.disabled and is_instance_valid(_director)
+
+
+## The director's `answer` taken: false when it refused.
+func _answered(answer: bool) -> bool:
+	if not answer:
 		return false
 	# A purchase with another left (§8в.16в): the director offered the screen again.
-	if _director.get(&"state") != RunDirector.State.PREPARE:
+	if _director.state != RunDirector.State.PREPARE:
 		visible = false
 	return true
 

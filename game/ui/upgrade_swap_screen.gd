@@ -177,12 +177,12 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	line.add_child(level)
 	var level_info := LEVEL.info(card, int(card.get("count", 1)))
 	if not level_info.is_empty():
-		var pips := PIPS.new() as Control
+		var pips: PIPS = PIPS.new()
 		pips.name = "Pips"
-		pips.set(&"top", int(level_info["top"]))
-		pips.set(&"held", int(level_info["from"]))
-		pips.set(&"level", int(level_info["level"]))
-		pips.set(&"cap", int(level_info["cap"]))
+		pips.top = int(level_info["top"])
+		pips.held = int(level_info["from"])
+		pips.level = int(level_info["level"])
+		pips.cap = int(level_info["cap"])
 		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		level.add_child(pips)
 		var word := UiStyle.label(LEVEL.caption(level_info), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)

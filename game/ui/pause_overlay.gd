@@ -340,18 +340,10 @@ func to_menu() -> void:
 	_leave()
 
 
-## True while a run goes on (the way out counts as a death): the director's word
-## (RunDirector.is_mid_run, game-developer's) or, before it, not the basement
-## and not over.
+## True while a run goes on (the way out counts as a death): the director's word.
 func is_mid_run() -> bool:
-	var node := get_tree().get_first_node_in_group(&"run_director")
-	if node == null:
-		return false
-	if node.has_method(&"is_mid_run"):
-		return bool(node.call(&"is_mid_run"))
-	var director := node as RunDirector
-	return director != null and not director.in_basement() \
-			and not (director.state in [RunDirector.State.IDLE, RunDirector.State.DEAD, RunDirector.State.VICTORY])
+	var director := _director()
+	return director != null and director.is_mid_run()
 
 
 func is_asking() -> bool:
@@ -382,9 +374,9 @@ func _leave() -> void:
 	menu_requested.emit()
 	if not leaves:
 		return
-	var director := get_tree().get_first_node_in_group(&"run_director")
-	if director != null and director.has_method(&"quit_run") and is_mid_run():
-		director.call(&"quit_run")
+	var director := _director()
+	if director != null and is_mid_run():
+		director.quit_run()
 	_frozen_before = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(Scenes.MENU)
@@ -418,10 +410,8 @@ static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]
 		# Task 67: under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
 		groups.append([GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
 	groups.append([GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
-	var settings := _settings_node()
-	if settings != null:
-		for group: Array in groups:
-			group[1] = String(settings.call(&"hint", group[1], gamepad))
+	for group: Array in groups:
+		group[1] = Settings.hint(group[1], gamepad)
 	return groups
 
 
@@ -451,7 +441,7 @@ func _refresh_text() -> void:
 
 ## §8яс.17: «Стиль забега» - mid-run against the run's own.
 func _refresh_style() -> void:
-	var director := get_tree().get_first_node_in_group(&"run_director") as RunDirector
+	var director := _director()
 	_style.run = director.run if director != null and is_mid_run() else null
 	_style.refresh()
 
@@ -469,7 +459,7 @@ func get_taken_text() -> String:
 
 func _refresh_taken() -> void:
 	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
-	_build.refresh(get_tree().get_first_node_in_group(&"run_director"), drum)
+	_build.refresh(_director(), drum)
 
 
 static func tasks_text(active: Array) -> String:
@@ -489,9 +479,9 @@ func get_decree_text() -> String:
 
 func _refresh_decree() -> void:
 	var id := &""
-	var director := get_tree().get_first_node_in_group(&"run_director")
-	if director != null and director.has_method(&"decree_id"):
-		id = StringName(director.call(&"decree_id"))
+	var director := _director()
+	if director != null:
+		id = director.decree_id()
 	_decree.visible = id != &""
 	if id == &"":
 		return
@@ -597,17 +587,13 @@ static func panel_box() -> StyleBoxFlat:
 
 ## F11 (the settings keep the window's mode).
 static func toggle_fullscreen() -> void:
-	var settings := _settings_node()
-	if settings != null:
-		settings.call(&"toggle_fullscreen")
+	Settings.toggle_fullscreen()
 
 
 static func _tr(key: StringName) -> String:
 	return String(TranslationServer.translate(key))
 
 
-## The autoload Settings (by the tree: static functions here are called by tests
-## that may run before it).
-static func _settings_node() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null(^"Settings") if tree != null else null
+## The run's director; null outside a run (the menu, the range).
+func _director() -> RunDirector:
+	return get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector

@@ -68,18 +68,18 @@ func _input(event: InputEvent) -> void:
 	super._input(event)
 
 
-## The director: signal module_choice_offered(ids), methods install_carried and scrap_carried.
-func bind(director: Node) -> void:
+## The director: module_choice_offered opens the choice; install_carried and scrap_carried answer it.
+func bind(director: RunDirector) -> void:
 	_director = director
-	if director != null and director.has_signal(&"module_choice_offered"):
-		director.connect(&"module_choice_offered", open_choice)
-	if director != null and director.has_signal(&"state_changed"):
-		# Answered past the screen (the gate's bot, a restart): it closes too.
-		director.connect(&"state_changed", _on_choice_state_changed)
+	if director == null:
+		return
+	director.module_choice_offered.connect(open_choice)
+	# Answered past the screen (the gate's bot, a restart): it closes too.
+	director.state_changed.connect(_on_choice_state_changed)
 
 
 func _on_choice_state_changed(_state: Variant) -> void:
-	if visible and is_instance_valid(_director) and _director.get(&"state") != RunDirector.State.INSTALL:
+	if visible and is_instance_valid(_director) and _director.state != RunDirector.State.INSTALL:
 		close()
 
 
@@ -132,7 +132,7 @@ func selected() -> StringName:
 
 ## Puts the chosen module into `chamber`.
 func choose(chamber: int) -> bool:
-	if not can_choose(chamber) or not _ask(&"install_carried", [selected(), chamber]):
+	if not can_choose(chamber) or not _has_director() or not _director.install_carried(selected(), chamber):
 		return false
 	_close_choice()
 	return true
@@ -142,14 +142,15 @@ func choose(chamber: int) -> bool:
 func scrap() -> void:
 	if not visible:
 		return
-	_ask(&"scrap_carried", [])
+	if _has_director():
+		_director.scrap_carried()
 	_close_choice()
 
 
 ## Esc: the choice is to be made, the screen stays; §8у.13 the starting chamber's
 ## choice («Стартовый выбор»): Esc keeps «Импульс Гарина».
 func leave() -> void:
-	if is_instance_valid(_director) and _director.has_method(&"is_start_pick") and bool(_director.call(&"is_start_pick")):
+	if is_instance_valid(_director) and _director.is_start_pick():
 		scrap()
 
 

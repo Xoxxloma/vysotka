@@ -159,10 +159,7 @@ func state_now() -> Dictionary:
 ## field, a list: a menu, a screen, the F1 knobs); null over the game - a HUD's
 ## plain panel or label is the game's.
 func _hovered() -> Control:
-	var viewport := get_viewport()
-	if not viewport.has_method(&"gui_get_hovered_control"):
-		return null
-	var control := viewport.call(&"gui_get_hovered_control") as Control
+	var control := get_viewport().gui_get_hovered_control()
 	if control is BaseButton or (control is Range and control is not ProgressBar) or control is LineEdit or control is TextEdit or control is ItemList or control is TabBar or control is Tree:
 		return control
 	return null

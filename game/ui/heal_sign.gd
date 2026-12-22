@@ -8,6 +8,7 @@
 ## No class_name: preload("res://ui/heal_sign.gd").
 extends Label3D
 
+const SELF := preload("res://ui/heal_sign.gd")
 const NODE_NAME := "HealSign"
 const FORMAT := "+%d"
 ## Over his head - a little toward the screen's top (-Z), clear of his body under the
@@ -31,12 +32,12 @@ static func show_on(hero: Node3D, amount: float) -> Label3D:
 	var whole := roundi(amount)
 	if hero == null or not is_instance_valid(hero) or whole < 1:
 		return null
-	var mark := of(hero)
+	var mark := of(hero) as SELF
 	if mark == null:
-		mark = (load("res://ui/heal_sign.gd") as GDScript).new() as Label3D
+		mark = SELF.new()
 		mark.name = NODE_NAME
 		hero.add_child(mark)
-	mark.call(&"show_number", FORMAT % whole)
+	mark.show_number(FORMAT % whole)
 	return mark
 
 

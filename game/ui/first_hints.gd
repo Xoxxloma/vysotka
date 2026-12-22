@@ -308,7 +308,9 @@ static func _style() -> StyleBoxFlat:
 ## A scene or a comic of the story plays (the group cutscenes).
 func _story_playing() -> bool:
 	for node in get_tree().get_nodes_in_group(Cutscene.GROUP):
-		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+		if node is Cutscene and (node as Cutscene).is_running():
+			return true
+		if node is ComicPlayer and (node as ComicPlayer).is_running():
 			return true
 	return false
 
@@ -336,11 +338,11 @@ func _look() -> void:
 	_look_psychosis()
 	if not seen(ARMORED_BRUTE):
 		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-			var enemy := node as Enemy
-			if enemy == null or not enemy.is_active() or not enemy.has_method(&"armor"):
+			var brute := node as Brute
+			if brute == null or not brute.is_active():
 				continue
-			var armor: Variant = enemy.call(&"armor")
-			if armor is BruteArmor and (armor as BruteArmor).is_intact():
+			var armor := brute.armor()
+			if armor != null and armor.is_intact():
 				notice(ARMORED_BRUTE)
 				break
 

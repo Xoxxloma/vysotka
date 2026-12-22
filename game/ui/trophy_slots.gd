@@ -20,6 +20,7 @@
 ## No class_name: preload("res://ui/trophy_slots.gd").
 extends RefCounted
 
+const SELF := preload("res://ui/trophy_slots.gd")
 const DIR := "res://art/ui/trophies/"
 const SMALL_SUFFIX := "_small"
 const SLOT_SUFFIX := "_slot"
@@ -217,6 +218,5 @@ class View:
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		var look := load("res://ui/trophy_slots.gd") as GDScript
 		var side := minf(size.x, size.y)
-		look.call(&"draw", self, Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), info, 0.0, "_small")
+		SELF.draw(self, Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), info, 0.0, SMALL_SUFFIX)

@@ -15,6 +15,7 @@
 ## No class_name: preload("res://ui/overclock_look.gd").
 extends RefCounted
 
+const SELF := preload("res://ui/overclock_look.gd")
 const STATIC := preload("res://art/static_look.gd")
 ## The static (its canvas's material turns it so); a thin line of it is all edge -
 ## the static's white line.
@@ -136,9 +137,8 @@ class Edge:
 		resized.connect(queue_redraw)
 
 	func _draw() -> void:
-		var look := load("res://ui/overclock_look.gd") as GDScript
 		var r := minf(size.x, size.y) * 0.5
 		if frame:
-			look.call(&"draw_frame_edge", self, size * 0.5, r - 2.0)
+			SELF.draw_frame_edge(self, size * 0.5, r - 2.0)
 		else:
-			look.call(&"draw_edge", self, size * 0.5, r)
+			SELF.draw_edge(self, size * 0.5, r)

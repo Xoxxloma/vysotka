@@ -36,13 +36,7 @@ var _controller: DrumController
 
 
 ## The run's director for the build screen: what it has taken.
-class DirectorStub extends Node:
-	var run := RunState.new()
-
-	func taken_upgrades() -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		out.merge(run.upgrades)
-		return out
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 
 
 func pin() -> void:

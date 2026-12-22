@@ -36,7 +36,7 @@ const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KE
 const SCRAP_KEY := KEY_X
 const LEAVE_ACTION := &"pause"
 
-var _director: Node
+var _director: RunDirector
 var _controller: DrumController
 var _module: StringName = &""
 
@@ -100,19 +100,14 @@ func _input(event: InputEvent) -> void:
 		scrap()
 
 
-## The node that offers modules and takes the answer: signal
-## install_offered(module_id), methods install(chamber) -> bool, scrap(),
-## leave() and is_install_used() -> bool. With state_changed and
-## offered_module() the screen also closes when the offer ends without it
-## (a restart, somebody else answering the director).
-func bind(director: Node) -> void:
+## The director takes the answer: install(chamber), scrap(), leave(). With state_changed
+## and offered_module() the screen also closes when the offer ends without it (a restart,
+## somebody else answering the director).
+func bind(director: RunDirector) -> void:
 	_director = director
 	if director == null:
 		return
-	if director.has_signal(&"install_offered"):
-		director.connect(&"install_offered", open)
-	if director.has_signal(&"state_changed") and director.has_method(&"offered_module"):
-		director.connect(&"state_changed", _on_director_state_changed)
+	director.state_changed.connect(_on_director_state_changed)
 
 
 ## The drum the module goes into.
@@ -139,7 +134,8 @@ func open(module_id: StringName) -> void:
 	var guard := guard_line(module_id)
 	_guard.visible = not guard.is_empty()
 	_guard.text = guard
-	_limit.text = Strings.of(LIMIT_TEXT) % (1 if _install_used() else 0)
+	# The director keeps no «used» install of its own (the dial shows it): the line says none.
+	_limit.text = Strings.of(LIMIT_TEXT) % 0
 	var ahead := elites_ahead()
 	_elites.visible = ahead >= 0
 	_elites.text = Strings.of(ELITES_TEXT) % maxi(ahead, 0)
@@ -173,7 +169,7 @@ func can_choose(chamber: int) -> bool:
 ## Installs the offered module into `chamber` (0..5). False when the drum or the
 ## director does not take it: the screen stays open.
 func choose(chamber: int) -> bool:
-	if not can_choose(chamber) or not _ask(&"install", [chamber]):
+	if not can_choose(chamber) or not _has_director() or not _director.install(chamber):
 		return false
 	close()
 	return true
@@ -183,7 +179,8 @@ func choose(chamber: int) -> bool:
 func scrap() -> void:
 	if not visible:
 		return
-	_ask(&"scrap", [])
+	if _has_director():
+		_director.scrap()
 	close()
 
 
@@ -191,7 +188,8 @@ func scrap() -> void:
 func leave() -> void:
 	if not visible:
 		return
-	_ask(&"leave", [])
+	if _has_director():
+		_director.leave()
 	close()
 
 
@@ -259,9 +257,7 @@ func get_leave_button() -> Button:
 ## §8ц.8: the grey line of the house's guard when this run guards against
 ## `module_id` (HOUSE_GUARD_CARD_<MODULE>, its share); "" none.
 func guard_line(module_id: StringName) -> String:
-	if _director == null or not _director.has_method(&"house_guard"):
-		return ""
-	if StringName(_director.call(&"house_guard")) != module_id:
+	if _director == null or _director.house_guard() != module_id:
 		return ""
 	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
 
@@ -305,34 +301,22 @@ func _default_focus() -> Button:
 func _on_director_state_changed(_state: Variant) -> void:
 	if not visible or not is_instance_valid(_director):
 		return
-	var still: Variant = _director.call(&"offered_module")
-	if still is StringName and (still as StringName) == &"":
+	if _director.offered_module() == &"":
 		close()
 
 
 ## How many elites the level still has ahead, as the director counts them
-## (elites_ahead()); -1 when the director does not say, and the line is hidden.
+## (elites_ahead()); -1 with no director, and the line is hidden.
 func elites_ahead() -> int:
-	if not is_instance_valid(_director) or not _director.has_method(&"elites_ahead"):
-		return -1
-	var ahead: Variant = _director.call(&"elites_ahead")
-	return ahead if ahead is int else -1
+	return _director.elites_ahead() if is_instance_valid(_director) else -1
 
 
-func _install_used() -> bool:
-	if not is_instance_valid(_director) or not _director.has_method(&"is_install_used"):
-		return false
-	var used: Variant = _director.call(&"is_install_used")
-	return used is bool and used
-
-
-## Calls the director. True unless it answered false.
-func _ask(method: StringName, arguments: Array) -> bool:
-	if not is_instance_valid(_director) or not _director.has_method(method):
-		push_error("InstallScreen: the director has no %s()" % method)
-		return false
-	var answer: Variant = _director.callv(method, arguments)
-	return answer is not bool or answer
+## True with a director to answer; an error without one.
+func _has_director() -> bool:
+	if is_instance_valid(_director):
+		return true
+	push_error("InstallScreen: no director to answer")
+	return false
 
 
 func _build_ui() -> void:

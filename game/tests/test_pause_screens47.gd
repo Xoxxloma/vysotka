@@ -9,22 +9,14 @@ extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
 const PIPS := preload("res://ui/level_pips.gd")
+## The run's director for the pause: its run and what it has taken.
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## The run's cards of the check: posters (karepin, synapse, reflex, windup, tupolin,
 ## damper, serum, servo, thrust, hydraulics), and a teacher's perk with none.
 const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup", &"tupolin",
 	&"damper", &"serum", &"servo", &"thrust", &"hydraulics"]
 
 var _size_was := Vector2i.ZERO
-
-
-## The run's director for the pause: its run and what it has taken.
-class DirectorStub extends Node:
-	var run := RunState.new()
-
-	func taken_upgrades() -> Dictionary[StringName, int]:
-		var out: Dictionary[StringName, int] = {}
-		out.merge(run.upgrades)
-		return out
 
 
 func pin() -> void:

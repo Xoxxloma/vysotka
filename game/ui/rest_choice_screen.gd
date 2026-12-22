@@ -82,9 +82,22 @@ static func e_taken(tree: SceneTree) -> bool:
 		return true
 	for group in E_THINGS:
 		for node in tree.get_nodes_in_group(group):
-			if node.has_method(&"is_hint_visible") and bool(node.call(&"is_hint_visible")):
+			if _hint_lit(node):
 				return true
 	return false
+
+
+## The E hint of a thing of E_THINGS lit.
+static func _hint_lit(node: Node) -> bool:
+	if node is UpgradePickup:
+		return (node as UpgradePickup).is_hint_visible()
+	if node is AugmentPickup:
+		return (node as AugmentPickup).is_hint_visible()
+	if node is ModulePickup:
+		return (node as ModulePickup).is_hint_visible()
+	if node is RewardPickup:
+		return (node as RewardPickup).is_hint_visible()
+	return node is NotePickup and (node as NotePickup).is_hint_visible()
 
 
 func open() -> void:

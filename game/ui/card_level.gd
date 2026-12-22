@@ -25,9 +25,6 @@ const UP_KEY := &"LEVEL_UP"
 const LOCKED_KEY := &"LEVEL_LOCKED"
 const SHORT_KEY := &"LEVEL_SHORT"
 const ARROW := " → "
-## Drum's ways to say a chamber's module's level (the core's 67.3б; the first found).
-const LEVEL_METHODS: Array[StringName] = [&"level_at", &"module_level", &"chamber_level"]
-const CAP_METHODS: Array[StringName] = [&"level_cap_at", &"module_level_cap"]
 ## A number of a card's line: a sign, digits, a decimal comma or point.
 const NUMBER := "[+\\-−]?\\d+(?:[.,]\\d+)?"
 
@@ -127,25 +124,17 @@ static func line_of(card: Dictionary) -> String:
 
 
 ## Task 67.3б: the level of the module in `drum`'s `chamber` (1..3), 0 for an empty
-## one, a trophy or while the modules' levels are not in (the core's Drum asked by
-## the name it gives them).
+## one or a trophy (Drum.level_at).
 static func chamber_level(drum: Drum, chamber: int) -> int:
 	if drum == null or chamber < 0 or chamber >= drum.chamber_count() or drum.module_at(chamber) == ModuleDb.NONE:
 		return 0
-	for method: StringName in LEVEL_METHODS:
-		if drum.has_method(method):
-			return clampi(int(drum.call(method, chamber)), 0, PIPS.TOP)
-	return 0
+	return clampi(drum.level_at(chamber), 0, PIPS.TOP)
 
 
 ## Task 67: this run's ceiling of the module in `drum`'s `chamber` (the opening
-## curve), the top while the core says none.
+## curve, Drum.level_cap_at), the top with no drum.
 static func chamber_level_cap(drum: Drum, chamber: int) -> int:
-	if drum != null:
-		for method: StringName in CAP_METHODS:
-			if drum.has_method(method):
-				return clampi(int(drum.call(method, chamber)), 1, PIPS.TOP)
-	return PIPS.TOP
+	return clampi(drum.level_cap_at(chamber), 1, PIPS.TOP) if drum != null else PIPS.TOP
 
 
 static func _word(key: StringName, fallback: String) -> String:

@@ -4,6 +4,7 @@
 ## lit in the overheat. Put under the plan bar by attach(); shown with it.
 extends HBoxContainer
 
+const SELF := preload("res://ui/overheat_marks.gd")
 const NAME := "OverheatMarks"
 const HEIGHT := 6.0
 const GAP := 4
@@ -14,6 +15,10 @@ var _of: int = -1
 var _lit: int = -1
 
 
+func _init(plan_bar: Control = null) -> void:
+	_plan_bar = plan_bar
+
+
 ## The marks under `hud`'s plan bar (made once a HUD).
 static func attach(hud: GameHud) -> Control:
 	var bar := hud.get_plan_bar() if hud != null else null
@@ -22,9 +27,8 @@ static func attach(hud: GameHud) -> Control:
 	var found := bar.get_parent().get_node_or_null(NodePath(NAME)) as Control
 	if found != null:
 		return found
-	var marks: Control = (load("res://ui/overheat_marks.gd") as GDScript).new()
+	var marks := SELF.new(bar)
 	marks.name = NAME
-	marks.set(&"_plan_bar", bar)
 	bar.get_parent().add_child(marks)
 	bar.get_parent().move_child(marks, bar.get_index() + 1)
 	return marks

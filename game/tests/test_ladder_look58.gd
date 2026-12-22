@@ -434,6 +434,7 @@ func test_the_pause_shows_the_steps_table() -> bool:
 	add_node(screen)
 	# A run of sixteen cards: the grid's two rows full.
 	var director := TakenDirector.new()
+	director.run = null
 	for id in Upgrades.ALL.slice(0, 16):
 		director.taken[id] = 1
 	add_node(director)
@@ -471,10 +472,5 @@ func test_the_pause_shows_the_steps_table() -> bool:
 	return true
 
 
-## A run's director as the build screen reads it: the upgrades taken.
-class TakenDirector:
-	extends Node
-	var taken: Dictionary = {}
-
-	func taken_upgrades() -> Dictionary:
-		return taken
+## A run's director as the build screen reads it: the upgrades taken, no run.
+const TakenDirector := preload("res://tests/stubs/director_stub.gd")

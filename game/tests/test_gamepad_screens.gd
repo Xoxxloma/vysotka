@@ -11,6 +11,8 @@
 ## choice (B back), their keys' lines by the device.
 extends TestCase
 
+const DirectorStub := preload("res://tests/stubs/director_stub.gd")
+
 var _signals: Array[StringName] = []
 
 
@@ -201,38 +203,6 @@ func test_the_credits_skip_by_the_device() -> bool:
 	return true
 
 
-class Answers:
-	extends Node
-
-
-	var asked: Array[StringName] = []
-
-	func install(_chamber: int) -> bool:
-		asked.append(&"install")
-		return true
-
-	func scrap() -> void:
-		asked.append(&"scrap")
-
-	func leave() -> void:
-		asked.append(&"leave")
-
-	func is_install_used() -> bool:
-		return false
-
-	func buy_module() -> bool:
-		asked.append(&"buy_module")
-		return true
-
-	func buy_hp() -> bool:
-		asked.append(&"buy_hp")
-		return true
-
-	func skip_shop() -> bool:
-		asked.append(&"skip_shop")
-		return true
-
-
 func _cards_of(count: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in count:
@@ -280,7 +250,7 @@ func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 
 
 func test_the_shop_before_the_climb_by_the_gamepad() -> bool:
-	var answers := Answers.new()
+	var answers := DirectorStub.new()
 	add_node(answers)
 	var screen := BeforeClimbScreen.new()
 	add_node(screen)
