@@ -1,9 +1,6 @@
-## Rules §8е.1-2, 5 (task 13б): the Housekeeper's LED boards in the rooms and the
-## rooms' light. A board: its line of 7 dots PITCH apart, 1.5-3 m long, its signs
-## all in its dot font, its amber pool on the floor; the hero's reaction first;
-## its line breaking up at 40+. A room: 1-2 boards (the corridors' 2 when their
-## walls give room), one over the door of its north wall; its blue light down to
-## BLUE_DIM, two plain lamps over its middle on free floor.
+## Rules §8е.1-2, 5: the Housekeeper's LED boards - a dot line in its dot font, an amber pool, the hero's
+## reaction first, breaking up at high psychosis; 1-2 boards a room, one over its north door; the room's
+## blue light down to BLUE_DIM, two plain lamps over its middle on free floor.
 extends TestCase
 
 const PLACES: Array[StringName] = [&"kitchen_v2", &"corridor_kitchen", &"pillar_hall_v2", &"gallery_v2", &"corridor_t", &"corridor_l", &"hall", &"tech_floor", &"vent_ducts", &"vent_box"]
@@ -59,7 +56,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 			for node in tree.get_nodes_in_group(LedBoard.GROUP):
 				if arena.is_ancestor_of(node):
 					boards.append(node as LedBoard)
-			# R-76: none in the ducts and the chamber, one on the technical floor.
+			# None in the ducts and the chamber, one on the technical floor.
 			if layout.themes.has(&"vent"):
 				check_eq(boards.size(), 0, "R-76 %s: no board in the ventilation" % label)
 			elif layout.themes.has(&"tech"):
@@ -85,7 +82,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 				var foot := Vector2(lamp.position.x, lamp.position.z)
 				check(not layout.obstacles.any(func(rect: Rect2) -> bool: return rect.has_point(foot)), "%s: lamp %d over free floor" % [label, index])
 				check(absf(lamp.light_color.h - NeonLook.AMBER.h) > 0.02 or lamp.light_color.s < 0.2, "a plain lamp, not the neon")
-				# Q-34: not on the figures' layer.
+				# Not on the figures' layer.
 				check(lamp.light_cull_mask & (1 << (CharacterVisual.CHARACTER_LAYER - 1)) == 0, "Q-34 %s: lamp %d lights no figure" % [label, index])
 			arena.queue_free()
 			await physics_frames(1)

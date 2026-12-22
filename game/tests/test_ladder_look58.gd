@@ -1,22 +1,6 @@
-## Task 58, the psychosis ladder's look (rules §8яу.36-47; the critic's study,
-## answers 3 and 5). The game's ladder is a node in the group psychosis_ladder
-## (step() 0..4, step_changed(step, previous), swap_started(room)); a false zone a
-## Node3D in lie_zones with its radius (or outline) and life. Here a double of
-## that contract stands in for the ladder.
-## - §8яу.44: four marks on the psychosis arc at the step knobs (20/40/60/80),
-##   the passed ones lit; no mark at 70 any more; «Порог» moves all four; with no
-##   ladder (`psychosis/ladder` 0) the arc as before task 58.
-## - §8яу.40: a false zone's contour - the glitch's static between white lines
-##   outside its red rim, a dark backing under it; still dashes with the screen's
-##   glitches off. Static on the screen's edges on 80+ (the author: «там просто
-##   нужны помехи»), `ladder/vignette` 0.06 of the width (task 60.6: was 0.12, the
-##   author: «слишком много экрана ест»), drawn before the enemies' red outlines and
-##   zones; a still white frame with the glitches off. Task 60.6: now and then a
-##   short thin streak of the static right across the screen («иногда
-##   горизонтальных прострелов»), oftener from 80 to 100, never with the glitches off.
-## - §8яу.39: «Подмена» on swap_started - the posters and the boards changed, the
-##   walls' hue shifted, the lamps blinking (dimmed by half and steady with the
-##   flicker off); nothing that collides moves; all back below 60.
+## The psychosis ladder's look (rules §8яу.36-47) on a double of its contract: §8яу.44 the arc's step
+## marks, «Порог» moving them; §8яу.40 a false zone's contour, the edges' static (`ladder/vignette`) and
+## its streaks, still with the glitches off; §8яу.39 «Подмена» on swap_started, nothing that collides moves.
 extends TestCase
 
 const LIE_LOOK := preload("res://art/lie_look.gd")
@@ -32,7 +16,7 @@ const STEPS: Dictionary[StringName, float] = {
 }
 
 
-## The ladder's contract (psychosis_ladder.gd, game-developer): its step by the
+## The ladder's contract (psychosis_ladder.gd, group psychosis_ladder): its step by the
 ## psychosis given, its thresholds the knobs.
 class LadderDouble:
 	extends Node
@@ -62,7 +46,7 @@ class LadderDouble:
 			step_changed.emit(now, was)
 
 
-## The ladder on (TestCase's default is off: psychosis as before task 58).
+## The ladder on (TestCase's default is off: psychosis with no ladder).
 func pinned() -> Dictionary:
 	return {&"psychosis/ladder": 1.0}
 
@@ -108,7 +92,7 @@ func test_the_arc_shows_four_steps_and_lights_the_passed() -> bool:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, 5.0)
 	check_eq(Array(arc.ladder_marks()), [25.0, 45.0, 65.0, 85.0], "«Порог» +5: all four marks moved")
 	Tuning.remove_modifiers(SOURCE)
-	# `psychosis/ladder` 0: as before task 58.
+	# `psychosis/ladder` 0: no ladder, the plain arc.
 	Tuning.f(Psychosis.LADDER_KEY, 1.0)
 	Tuning.add_modifier(SOURCE, Psychosis.LADDER_KEY, Tuning.Op.SET, 0.0)
 	check(arc.ladder_marks().is_empty(), "`psychosis/ladder` 0: no step marks, the old ones")
@@ -225,7 +209,7 @@ func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
 	return true
 
 
-## Task 60.6: the streaks' pace - rare at the step's threshold, oftener to 100,
+## The streaks' pace - rare at the step's threshold, oftener to 100,
 ## each short (it never hides the hero long).
 func test_the_streaks_are_rare_short_and_oftener_to_100() -> bool:
 	check_near(EDGE_NOISE.streak_every(80.0), 6.0, "`ladder/streak_every` 6 s at 80")

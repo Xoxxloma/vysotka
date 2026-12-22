@@ -1,9 +1,6 @@
-## Rules §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце,
-## на мой вкус, но и так неплохо»): the fighting rooms of tier 2 after the
-## tier's first rest (the middle one - room 0's stairs are none of the plan) -
-## each wave ×`t2/late_density` 1.2, the more in creeps' places (the workers by
-## the mix); the rooms before that rest, tier 1 and the vents' tables before it
-## as they were; t2/red_max as it was.
+## Rules §8ял.6: tier 2's fighting rooms after its first rest - each wave ×`t2/late_density`, the more
+## in creeps' places; the rooms before that rest, tier 1 and the vents' tables unchanged; t2/red_max
+## unchanged.
 extends TestCase
 
 const SOURCE := &"test_late_density31"
@@ -31,8 +28,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 
 func test_the_knob() -> bool:
 	# Registered by the director's _ready in a run; alone (no director in the
-	# tree, dev2's find: red alone or after test_drop_point, test_tier_ui) by
-	# Tiers itself.
+	# tree) by Tiers itself.
 	Tiers.register()
 	check(Tuning.has_key(&"t2/late_density"), "`t2/late_density` registered")
 	check_near(Tiers.TUNING[&"t2/late_density"], 1.2, "§8ял.6 its default 1.2 (its system's knobs)")
@@ -40,7 +36,7 @@ func test_the_knob() -> bool:
 	return true
 
 
-## A wave of each type: ×1.2 by its whole count (rounded), its shooters, brutes
+## A wave of each type: ×late_density by its whole count (rounded), its shooters, brutes
 ## and elite as they were - the more are creeps.
 func test_every_wave_a_fifth_larger_the_more_creeps() -> bool:
 	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
@@ -86,7 +82,7 @@ func test_after_the_first_rest_only() -> bool:
 	return true
 
 
-## The director's own waves of tier 2 (the mix): a late room's enemies ~1.2
+## The director's own waves of tier 2 (the mix): a late room's enemies ~late_density
 ## times its count at 1, never past the red cap; the early rooms the same.
 func test_the_director_s_late_rooms_larger() -> bool:
 	var counts := {}

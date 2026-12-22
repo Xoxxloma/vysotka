@@ -1,13 +1,6 @@
-## Task 91 (the author on the Kadrovik: «его стол и все остальное должно исчезать с ним + у него
-## ОЧЕНЬ долгая анимация смерти»; «стол провалился в следующий уровень на крышу»; design.md §8яэ.4,
-## the finale):
-## - his last blow puts out every attack of his in the hall - nothing of his hurts the hero after it;
-## - his finale kadr/final_sec 2.5 s (was 5), then his fall kadr/vanish_sec 0.4 s: from his last blow
-##   to his being gone 2.9 s at most (the Trio's 2.94), the room cleared and its door within 3.7 s
-##   (+ the waves' clear beat 0.8) - before, 5.8 s;
-## - he and his desk are gone with his fall: none of it in his hall, none of it on the roof's stairs.
-## Red on the old code: kadrovik.gd _die only took him out of the enemies (the WaveDirector kept him,
-## his desk with him); _begin_final let what was in the air fall as it would.
+## Rules §8яэ.4, the finale: his last blow puts out every attack of his in the hall; his finale and fall
+## (kadr/final_sec, kadr/vanish_sec) end within GONE_MOST, his door soon after; he and his desk go with
+## his fall - nothing of him in his hall or on the roof's stairs.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -19,7 +12,7 @@ const CIRCULAR := preload("res://enemies/kadr_circular.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_kadrovik91"
 const FRAME := 1.0 / 60.0
-## Task 91's numbers.
+## The rule's numbers.
 const FINAL_SEC := 2.5
 const VANISH_SEC := 0.4
 ## From his last blow: gone (the Trio's 2.94 s), the room's door open (his death + the clear beat 0.8).
@@ -59,7 +52,7 @@ func _his_attacks(kadr: Node) -> Array[Node]:
 
 
 ## Any node of his figure still in the tree: the Kadrovik (his desk, file, paw, glass under him) or a
-## corpse of his model (CharacterVisual's, lying and sinking after his death before task 91).
+## corpse of his model (CharacterVisual's, lying and sinking after his death).
 func _any_kadrovik() -> bool:
 	for node in tree.root.find_children("*", "CharacterBody3D", true, false):
 		if node is Kadrovik and not node.is_queued_for_deletion():

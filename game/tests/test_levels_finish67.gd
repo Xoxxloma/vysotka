@@ -1,14 +1,6 @@
-## Task 67, the levels finished (the critic's table .logs/critic/t67/levels.csv; the
-## lead's brief of 16.12):
-## - «Гарпун» level 3 «тянет двух первых»: the first two on its line hooked and pulled,
-##   a hook each in the look; level 1 - the first alone;
-## - «Утилизатор» level 3 «10 и +1 лома»: `aug/utilizer/scrap` 1 laid at level 3, none
-##   below; its kill - the room's danger took one the hero sent there;
-## - «Хронослед» level 3 «снаряды в ней тоже»: an enemy's shot in the strip flies slower
-##   by the strip's slow (50 %); level 2 - only the enemies walk slower;
-## - «Карепин»'s note «весь урон кулака от карт ≤ +70%»: the cards add no more than
-##   `upgrade/fists_max` 0.7 to the fists (task 81.3: «Неваляшка»'s stand adds none).
-## The loop's rewards drum (the game's, rules §8б, §8в) with ModuleEffects and Augments as Stage.add_drum lays them.
+## The augments' and cards' levels on the loop's rewards drum (rules §8б, §8в): «Гарпун», «Утилизатор»,
+## «Хронослед» at level 3, the cards' fists capped by `upgrade/fists_max`, each line saying its level's
+## numbers.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -174,8 +166,8 @@ func _rivet(at: Vector3) -> Rivet:
 
 
 ## «Карепин» ур. 3 +68 % (power 1.5, step 2: no cap of step 1) under `upgrade/fists_max` +70 %;
-## the knob down to +50 % - held there. Task 81.3: «Неваляшка»'s stand adds no fists (its
-## share gone: the enemies near slowed instead).
+## the knob down to +50 % - held there. «Неваляшка»'s stand adds no fists (the enemies
+## near are slowed instead).
 func test_the_cards_fists_no_more_than_70() -> bool:
 	_knob(&"upgrade/power", 1.5)
 	_knob(&"upgrade/styles_step", 2.0)
@@ -195,7 +187,7 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 	return true
 
 
-# --- the lines say the truth (the scriptwriter's 67.4, the lead's addition) ------------
+# --- the lines say the truth --------------------------------------------------------------
 
 ## An augment's line at its level: the words and that level's numbers - «Импульс Гарина»
 ## 5 m, 25 at 1; 5.5 m, 31 (×1.25) at 2; at 3 its stun said too. A held one's card in a
@@ -231,7 +223,7 @@ func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 
 ## Under the wheel (`drum/wheel` 1): «Пулемётная лента» - the wheel's clicks twice as often,
 ## its line says so; «Больше хрома» with it - an overclocked chamber stands twice as long;
-## «Заслон» - armed by the click. With the wheel off, as they were.
+## «Заслон» - armed by the click. With the wheel off, plain.
 func test_the_wheel_s_cards_say_the_click() -> bool:
 	_knob(&"upgrade/styles_step", 2.0)
 	var wheel := preload("res://drum/drum_wheel.gd")

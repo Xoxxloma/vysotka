@@ -1,9 +1,6 @@
-## Task 48.2 (the author: «настроить баланс звука», «ОЧЕНЬ МНОГО однообразных звуков
-## по типу щелчков», «ни разу не слышал звуков урона по ГГ»): each sound's default level
-## by its class (audio/sfx_levels.gd, tools/audio/levels.py from its files' loudness;
-## the lead's classes and own targets), the rooms' ambience 7 dB under, the hero's hurt
-## at every blow on him - with the enemy's own sound, never dipped by a shot, its voice
-## never taken by a later sound.
+## Each sound's default level by its class (audio/sfx_levels.gd, from tools/audio/levels.py), the rooms'
+## ambience under it, the hero's hurt at every blow on him with the enemy's own sound, never dipped by a
+## shot, its voice never taken by a later sound.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -49,7 +46,7 @@ func test_the_classes_in_their_order() -> bool:
 	check_near(float(target[&"step_concrete"]), -31.0, "a step -31", 0.01)
 	check(float(target[&"step_concrete"]) <= float(target[&"fist_hit"]) - 10.0, "the steps 10-12 dB under the blows")
 	check_near(float(target[&"spawn_mark"]), -30.0, "a mark -30", 0.01)
-	# The lead's own (11 Dec).
+	# The hand-set levels.
 	var own := {&"creep_windup": -27.0, &"creep_lunge": -25.0, &"charge_tick": -34.0, &"dash_appear": -34.0,
 		&"hero_heal": -22.0, &"psy_threshold": -20.0, &"whistle": -16.0, &"keys_flight": -20.0, &"fire_loop": -24.0}
 	for id: StringName in own:

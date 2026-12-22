@@ -1,12 +1,6 @@
-## Task 33.12a (rules §8ян.11; the author's pick of the critic's frames: «свечение
-## + взрыв, без писка; сейчас вообще непонятно, что он взрывается», and of 33.12b
-## the sparks, the parts and the warm fireball): lit, the bomb swells into a
-## red-orange ball of light 0.28 → 0.68 m across (the critic's sketch the author saw), beating 4 → 12 times a second,
-## its warm light on the floor, sparks off it; a hit's flinch 0.15 s at most; its
-## ring cut by what its blast cannot pass (Telegraph.show_blast); the blast warm -
-## no white flash, no hit-stop - its fireball red-orange, the shock ring, the dust,
-## the scorch, its own sound; its tanks, detonator and scraps flung 3-4 m, lying
-## there.
+## Rules §8ян.11: lit, the kamikaze's bomb swells into a beating red-orange ball of light, a warm floor
+## light and sparks; its ring cut by what its blast cannot pass (Telegraph.show_blast); the blast warm, no
+## white flash, no hit-stop - fireball, shock ring, dust, scorch, its sound; its parts flung, lying there.
 extends TestCase
 
 const KAMIKAZE_SCENE := preload("res://enemies/kamikaze.tscn")

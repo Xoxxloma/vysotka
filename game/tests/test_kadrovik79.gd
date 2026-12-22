@@ -1,10 +1,5 @@
-## Task 79.6 (docs/tasks/79_playtest_task78.md; design.md §8яэ.4; the author on task-78: «у последнего
-## босса когда он дает волну штамп и крест накрест две линии - от линий тяжело уйти у них слишком
-## мелкое окно ... будто нужно либо дыры в линиях именно на тройную атаку сделать проще»; «в целом темп
-## и качество драки с боссом хорошее»): the crossed lines' gaps wider (kadr/res_gap_cross), and while
-## they go no stamp lies in their gaps; a line alone and his tempo as before.
-## Red on the old code: the crossed gaps were kadr/res_gap 3 m, a volley on a hero in the crossed gaps
-## laid its plate on him there (tests 1-2).
+## Rules §8яэ.4: the Kadrovik's crossed lines' gaps wider (kadr/res_gap_cross), and while they go no
+## stamp lies in their gaps; a line alone and his tempo unchanged.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -107,7 +102,7 @@ func test_no_stamp_in_the_crossed_gaps() -> bool:
 	return true
 
 
-## With no crossed lines a stamp lies where it is aimed, as before (the line and its gap's stamp of 78.5 too).
+## With no crossed lines a stamp lies where it is aimed (the line and its gap's stamp too).
 func test_stamps_elsewhere_as_before() -> bool:
 	var kadr := _still(Vector3(2.0, 0.0, 3.0))
 	await physics_frames(2)

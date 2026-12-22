@@ -1,9 +1,6 @@
-## Rules §8яа.8 with the critic's §8яа.8а (task 22, D-073): no grab - the tier 2
-## mechanics of a «thrown» enemy work by the strong strike's knock. «Отброшен»:
-## flying from the strong strike (Strike.TAG) faster than a wall's blow; a
-## series' blow, a shove - no. The fused takes a knocked body's blow x2 (the
-## wall's blow times fused/throw_scale), the press holds a knocked body under its
-## outline, a knocked body stuns a Brigade's worker.
+## Rules §8яа.8, §8яа.8а: no grab - tier 2's «thrown» mechanics work by the strong strike's knock
+## («Отброшен»: flying from Strike.TAG faster than a wall's blow); the fused takes its blow times
+## fused/throw_scale, the press holds it under its outline, it stuns a Brigade's worker.
 extends TestCase
 
 const SOURCE := &"test_knock_mechanics"
@@ -81,7 +78,7 @@ func test_a_knocked_body_hits_the_fused_twice() -> bool:
 		await physics_frames(1)
 		if fused.health.hp < hp:
 			break
-	# §8яш.1 (task 64.10): the wall's blow by the speed - 30 to 45 - x2.
+	# §8яш.1: the wall's blow by the speed - 30 to 45 - x2.
 	var least := creep.tune(&"enemy/wall_slam_damage") * fused.tune(&"fused/throw_scale")
 	var most := creep.tune(&"enemy/wall_slam_max") * fused.tune(&"fused/throw_scale")
 	check(hp - fused.health.hp > 0.0, "§8яа.8 a knocked body hits the fused")

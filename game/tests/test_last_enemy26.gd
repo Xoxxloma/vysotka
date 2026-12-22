@@ -1,13 +1,6 @@
-## Rules §8яз (the author's plan 26, A3: the night bot's seed 50 - the inspector
-## kept 8-10 m from the hero 60 s): the last live enemy of a room keeps no
-## distance - the healer's rule of §7 for every ranged role (the healer, the
-## inspector, the shooter, the welder, the fixer). Each one alone, the hero well
-## inside its band: it stands where it is facing him and attacks as ever (the
-## healer's beam on a wounded support, the stamp, the shot, the beam, the zone).
-## Support is no company (a healer and an inspector both stand); any other live
-## enemy is (control: with a creep in the room it backs away). Task 42 (the
-## author's run 253900): the last healer comes up to the hero instead - it never
-## attacks, and four of them stood by their way in, the wave unending.
+## Rules §8яз: the last live enemy of a room keeps no distance (the healer's rule of §7 for every ranged
+## role) - it stands facing the hero and attacks; support is no company, any other live enemy is; the
+## last healer comes up to the hero instead.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -99,7 +92,7 @@ func test_the_last_of_each_ranged_role_stands_and_attacks() -> bool:
 			most = maxf(most, Flat.of(enemy.global_position).distance_to(Flat.of(start)))
 			attacked = attacked or _attacked(enemy)
 		if role == &"support":
-			# §8яз (task 42): the last healer comes up to the hero (as an enraged one).
+			# §8яз: the last healer comes up to the hero (as an enraged one).
 			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the last healer comes up to the hero: %.2f m" % near)
 		else:
@@ -135,7 +128,7 @@ func test_with_a_creep_in_the_room_each_keeps_its_distance() -> bool:
 		var at := Flat.of(enemy.global_position)
 		await seconds(1.0)
 		if role == &"support":
-			# §8яз (task 42): the creep dead, the healer comes up to the hero.
+			# §8яз: the creep dead, the healer comes up to the hero.
 			await seconds(1.5)
 			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the creep dead, the healer comes up to the hero: %.2f m" % near)
