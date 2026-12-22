@@ -1,9 +1,6 @@
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): the ally's, the
-## Brigade's, the fused's, the kamikaze's and the Host's clips were retargeted from
-## the FBX on every spawn (its frame's cost). Now each model makes them once a
-## process: the next one wears the first one's Animation objects in a library of
-## its own - its play the same. An ally fits its clips to its seat and its front
-## (they change in it): each one its own copy of the clip retargeted once.
+## Each model retargets its clips from the FBX once a process (a frame's cost on every spawn otherwise): the next one
+## wears the first one's Animation objects in a library of its own; an ally fits its clips to its seat and front, each
+## its own copy retargeted once.
 extends TestCase
 
 const KAMIKAZE_SCENE := preload("res://enemies/kamikaze.tscn")

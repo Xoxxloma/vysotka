@@ -1,14 +1,11 @@
-## Task 27, §5 (the author's bugs/1_columns.png): every room's columns keep the
-## rule (Columns.check) - square, Columns.SIDE_MIN a side at least, one size a
-## room; in pairs or rows symmetric about an axis or on a grid, a lone one at the
-## middle only; no pocket of R-55 by them; in a corridor (R-56) against a wall or
-## a place, the way past them 2.5 m. Every fighting form of both tiers and the
-## boss's arena, both ways round.
+## Every room's columns keep the rule (Columns.check): square, Columns.SIDE_MIN a side at least, one size a room; pairs
+## or rows symmetric about an axis or on a grid, a lone one at the middle only; no pocket by them; in a corridor against
+## a wall or a place, the way past them 2.5 m. Every fighting form of both tiers and the boss's arena, both ways round.
 extends TestCase
 
 ## The corridors of tier 1 whose columns stand in the corridor itself.
 const CORRIDORS: Array[StringName] = [&"corridor_l", &"corridor_t", &"t2_corridor_l", &"t2_corridor_t"]
-## (Task 27, §4: tier 2's halls and the cable tunnel laid by the rule too.)
+## Forms not laid by the rule yet (none).
 const PENDING: Array[StringName] = []
 
 
@@ -43,7 +40,7 @@ func test_the_rule_catches_what_it_should() -> bool:
 	var layout := RoomLayout.new()
 	layout.size = Vector2(24.0, 18.0)
 	layout.obstacle_kinds = [RoomTemplates.PILLAR, RoomTemplates.PILLAR] as Array[StringName]
-	# Two of two sizes out of line: the author's screen.
+	# Two of two sizes out of line.
 	layout.obstacles = [Rect2(3.0, -2.0, 1.0, 1.0), Rect2(-7.0, 4.0, 1.6, 1.6)] as Array[Rect2]
 	var lines := Columns.check(layout)
 	check(lines.size() >= 3, "two sizes, under 1.2, out of line: %s" % [lines])

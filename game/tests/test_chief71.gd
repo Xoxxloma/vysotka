@@ -1,10 +1,6 @@
-## Task 71, S8 (the author, journal 69: «мини-босс, который будет что-нибудь
-## говорить, и драка с ним в середине уровня»; the plan of task 71, S8; the
-## critic's timings for the lines). «Начальник отдела»: in tier 3's plan one
-## room, ELITE, right before the middle rest, no decree; a big Nomenklatura man,
-## 1500 health (task 75.3: 3-7 bounces a series, test_chief73); he stands his opening; from 60 % his line, then
-## 1.5 s later two of «Отдел» (`chief/call_count` 2, task 94), no new call while one of his clerks lives;
-## his fall's line outlives him.
+## «Начальник отдела»: one ELITE room in tier 3's plan right before the middle rest, no decree; a big Nomenklatura man
+## who stands his opening, from 60 % his line and then two of «Отдел» (`chief/call_count`), no new call while a clerk
+## lives; his fall's line outlives him; tier 3 as long as tier 2 past his room.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -101,9 +97,8 @@ func test_one_chief_room_before_the_middle_rest() -> bool:
 	return true
 
 
-## Task 75.1 (the author: «кажется короче предыдущего уровня за счет ультра
-## бесполезного мини-босса»): tier 3's ordinary fighting rooms as many as tier 2's -
-## the chief's room one more; task 78.8 a skirmish more besides (t3/skirmishes 2).
+## Tier 3's ordinary fighting rooms as many as tier 2's, the chief's room one more and a skirmish more besides
+## (t3/skirmishes against t2/skirmishes).
 func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -114,7 +109,7 @@ func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 			for room in plan.rooms:
 				if (Tiers.FIGHTING.has(room["type"]) or room["type"] == Tiers.EVENT) and not ChiefRoom.is_chief(room):
 					ordinary[at] += 1
-		# Task 78.8: tier 3 a skirmish more (t3/skirmishes 2 against t2/skirmishes 1).
+		# Tier 3 a skirmish more.
 		var more := roundi(Tiers.tuned(&"t3/skirmishes") - Tiers.tuned(&"t2/skirmishes"))
 		check_eq(more, 1, "78.8: tier 3 one skirmish more than tier 2")
 		check_eq(ordinary[1], ordinary[0] + more, "seed %d: tier 3's ordinary rooms (fights and the event) as tier 2's and one skirmish more" % run_seed)
@@ -123,7 +118,7 @@ func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 
 func test_his_numbers() -> bool:
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/hp"], 1500.0, "75.3: 1500 health")
-	# Task 75.3: his series 3-7 bounces (test_chief73).
+	# His series 3-7 bounces (test_chief73).
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/bounces_max"], 7.0, "up to 7 bounces")
 	check_near(ChiefOfDepartment.TUNING_C[&"chief/call_from"], 0.6, "his calls from 60 %")
 	_begin()
@@ -140,9 +135,8 @@ func _on_slammed(enemy: Node3D, _hit: HitInfo) -> void:
 	_slammed.append(enemy)
 
 
-## The critic's bot (t71): strikes drove him into the walls - 40-45 a blow and a 1 s stun each,
-## a stun-lock, his calls never came. A wall's blow is none of his, as the bosses' (§8яш.1);
-## a Nomenklatura man's still is.
+## Strikes that drive him into the walls must not stun-lock him (his calls would never come): a wall's blow is none
+## of his, as the bosses' (§8яш.1); a Nomenklatura man's still is.
 func test_no_wall_blow_for_him() -> bool:
 	_begin()
 	Events.wall_slammed.connect(_on_slammed)
@@ -208,9 +202,8 @@ func test_from_60_his_line_then_a_three_none_while_one_lives() -> bool:
 	return true
 
 
-## Q-41: the blow that takes him to 60 % stuns him - his line, then his three
-## chief/call_after 1.5 s later all the same (the line read before they come);
-## his chief/call_sec 12 s runs through his stuns too.
+## The blow that takes him to 60 % stuns him - his line, then his three chief/call_after later all the same (the line
+## read before they come); his chief/call_sec runs through his stuns too.
 func test_his_call_keeps_its_time_while_he_is_stunned() -> bool:
 	_knob(&"chief/intro_sec", 0.0)
 	_begin()
@@ -253,8 +246,8 @@ func test_his_fall_line_outlives_him() -> bool:
 	return true
 
 
-## His room's place: open floor (OfficeForce.OPEN_FLOOR), never a corridor (70.1:
-## his body 1.08 m) - the meeting hall when there is one.
+## His room's place: open floor (OfficeForce.OPEN_FLOOR), never a corridor (his body is too wide) - the meeting hall
+## when there is one.
 func test_his_room_a_wide_place() -> bool:
 	var places := ChiefRoom.places()
 	check(not places.is_empty(), "a place for him")

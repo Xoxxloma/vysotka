@@ -1,20 +1,6 @@
-## Task 30.13 (the author: «стены точно такие же [как на ярусе 1]; больше порядка,
-## меньше разрушений, окна и вид города, классические колонны, лепнина»; question
-## 43, option b) and task 31.9 (rules 8yal.9, his answer: «вариант б хороший,
-## только нужны ещё новые двери, более чистые, рабочие, не как на первом этаже»):
-## tier 2 as the Stalin house built it -
-## - ClassicHall.HALLS (the lathe hall, the foundry, the shaft's room, the sewing
-##   hall, the Brigade's hall): white marble columns on a lathe's profile (fluted,
-##   the see-through's mark on them), clean plaster, the far wall double height
-##   (ClassicHall.NORTH_HIGH) with tall windows of the night city (no red, no teal),
-##   engaged columns, a frieze and a cornice; the crane and the trusses over it;
-## - ClassicHall.TRIMMED (the store's corridors, its gallery, the dormitory): the
-##   plaster, the frieze and cornice, the city's windows, no double wall;
-## - the ducts as they were;
-## - the doors of tier 2 the workshops' (a steel frame, a glazed transom, painted
-##   leaves, the shop's stencil), its ducts' grates kept, tier 1's iron leaves
-##   kept; open, the leaves gone, the frame and transom stay.
-## (Task 32, T3: the switch t2/classic and its test of 0 - all as before - removed.)
+## Tier 2 as the Stalin house built it (§8ял.9): ClassicHall.HALLS - marble columns, clean plaster, a double-height far
+## wall with the night city's windows (no red, no teal), frieze, cornice, the crane over it; ClassicHall.TRIMMED - the
+## plaster, frieze, cornice and windows, no double wall; tier 2's doors the workshops', tier 1's iron leaves kept.
 extends TestCase
 
 
@@ -43,7 +29,7 @@ func _classic_walls(arena: Arena, label: String, window: Vector2) -> int:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh is QuadMesh and String(mesh.get_parent().name).begins_with("Window"):
 			windows += 1
-			# Task 31.9c: the double far wall's upper row its own size.
+			# The double far wall's upper row its own size.
 			var size := ClassicHall.UPPER_WINDOW if String(mesh.get_parent().name).begins_with("WindowUpper") else window
 			check((mesh.mesh as QuadMesh).size == size, "%s: its window %s" % [label, size])
 			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == ClassicHall.city(), "%s: the city in its glass" % label)
@@ -74,8 +60,7 @@ func test_the_halls_classic() -> bool:
 					continue
 				check(shaft.material_overlay == SeeThrough.column_mask(), "%s: its column marked for the see-through" % label)
 				check(shaft.mesh.get_faces().size() > 3 * ClassicHall.SIDES, "%s: its shaft turned round" % label)
-				# Task 31.9's fix (QA's test_qa_columns27, the lead): the plinth exactly
-				# its body - the hero stops at the marble's edge, not in the air.
+				# The plinth exactly its body - the hero stops at the marble's edge, not in the air.
 				var plinth := shaft.get_parent().get_node_or_null(^"Plinth") as MeshInstance3D
 				check(plinth != null, "%s: its plinth" % label)
 				if plinth != null:
@@ -178,10 +163,10 @@ func test_tier_2_doors_the_workshops() -> bool:
 			check(look.is_shut(), "%s: shut, its leaves in the doorway" % id)
 			door.open(Door.KIND_FIGHT, "БОЙ")
 			await physics_frames(1)
-			# §8б.19 (47.4): a doorway cut through the wall shows its way beyond, not the dark.
+			# §8б.19: a doorway cut through the wall shows its way beyond, not the dark.
 			check(not look.is_shut() and (look.is_dark() or look.shows_beyond()), "§8ял.9 %s: open, its leaves gone, the doorway dark" % id)
 			check((look.find_child("ShopFrame", true, false) as Node3D).is_visible_in_tree(), "§8ял.9 %s: its frame and transom stay" % id)
-		# Its ways in of a door's kind: a workshop's door too (task 31.9).
+		# Its ways in of a door's kind: a workshop's door too.
 		for node in arena.get_tree().get_nodes_in_group(EntryPoint.GROUP):
 			var entry := node as EntryPoint
 			if entry == null or not arena.is_ancestor_of(entry) or not EntryPoint.SHOP_KINDS.has(entry.kind):
@@ -224,7 +209,7 @@ func test_the_city_has_no_signal_colour() -> bool:
 	check(lit > 100, "control: its lit windows amber (%d)" % lit)
 	check_eq(red, 0, "no red in the city")
 	check_eq(teal, 0, "no teal in the city")
-	# Task 31.9: the door's paint, frame, transom - no signal colour either.
+	# The door's paint, frame, transom - no signal colour either.
 	for colour: Color in [DoorLook.COLOR_SHOP_LEAF, DoorLook.COLOR_SHOP_FRAME, DoorLook.COLOR_SHOP_STEEL, DoorLook.COLOR_SHOP_TRANSOM]:
 		check(not (colour.s > 0.35 and colour.h > 0.42 and colour.h < 0.55) and not (colour.s > 0.5 and (colour.h < 0.05 or colour.h > 0.93)), "§8ял.9 the door's colour %s no signal" % colour)
 	return true

@@ -1,12 +1,6 @@
-## Task 73.4 (the author on task-72: «мини-босс сейчас мертворожденный … 1 атака и
-## УЛЬТРА медленная / ускорить его разгон чтобы он реально был как шарик в
-## пейнболле прям летал отскакивал от стен - потом кружилась голова на пару секунд /
-## добавить ему еще 3-4 атаки»; the lead's 73.4: a series of bounces, then
-## dizziness - the window, seen over his head; chains with no pause, the
-## Kadrovik's way). Task 75.3 (the author: «начальнику сделай 3-7 быстрых отскоков
-## которые рандомно выпадают, броски бумагой еще что то, он должен быть опасным»):
-## 3-7 bounces drawn, dizzy 1.2 s, chains drawn, the folders aimed, «Стопка дел». «Начальник отдела»: his pinball, his window, his chains, his
-## folders and his reprimand; his meeting hall's open floor.
+## «Начальник отдела»: his pinball (3-7 bounces drawn), his dizzy window seen over his head, his chains drawn with no
+## pause between moves, his aimed folders, «Стопка дел», his reprimand; his draws by the run's seed; his meeting hall's
+## open floor.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -94,7 +88,7 @@ func test_his_pinball_bounces_then_his_window() -> bool:
 	return true
 
 
-## 75.3: a series' bounces drawn each time, 3 to 7.
+## A series' bounces drawn each time, 3 to 7.
 func test_his_series_drawn_3_to_7() -> bool:
 	var chief := _begin(14.0)
 	var drawn := {}
@@ -109,7 +103,7 @@ func test_his_series_drawn_3_to_7() -> bool:
 	return true
 
 
-## 75.3: his chains drawn - 2 to 4 of his moves in a random order, no move twice
+## His chains drawn - 2 to 4 of his moves in a random order, no move twice
 ## running, then his pinball; the steps follow with no rest between them.
 func test_his_chains_are_drawn() -> bool:
 	var chief := _begin(2.6)
@@ -163,7 +157,7 @@ func test_his_reprimand_seizes_a_hero_who_stands() -> bool:
 	return true
 
 
-## 75.3: «Стопка дел» - stacks fall where the hero stands; one who stands is struck.
+## «Стопка дел» - stacks fall where the hero stands; one who stands is struck.
 func test_his_stacks_strike_a_hero_who_stands() -> bool:
 	var chief := _begin(6.0)
 	chief.plan_chain([ChiefOfDepartment.STACK] as Array[StringName])
@@ -175,7 +169,7 @@ func test_his_stacks_strike_a_hero_who_stands() -> bool:
 	return true
 
 
-## 75.3: the folders follow a hero who walks: his folders reach him on his way.
+## The folders follow a hero who walks: his folders reach him on his way.
 func test_his_folders_reach_a_hero_who_walks() -> bool:
 	var chief := _begin(8.0)
 	_player.control_enabled = true
