@@ -326,8 +326,8 @@ func take_upgrade(id: StringName) -> bool:
 
 
 ## Lays `count` upgrades at the free point of the room nearest its centre
-## (§8б.13): the centre may be a kitchen's island or a bearing cover. Task 49.P3:
-## nearest `centre` (the stash's card, off its medkit).
+## (§8б.13): the centre may be a kitchen's island or a bearing cover; nearest `centre`
+## where given.
 func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 	for index in count:
 		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
@@ -470,7 +470,7 @@ func risky_room() -> bool:
 
 ## Task 67 (the rarity's guarantees become a level): the open choice's levels, each
 ## card's (Upgrades.offer_levels) - a held one a level up, a new one at 1; a choice in
-## a risky room, in the stash, on the stairs after a boss (§8с.14, task 51.7) and after
+## a risky room, on the stairs after a boss (§8с.14, task 51.7) and after
 ## an easter (§8яяа.2: «карта уровнем выше»)
 ## `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a step (its
 ## draw the run's); never past a card's cap (CardLevels.offer_level).
@@ -480,7 +480,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 		Upgrades.offer_levels(levels)
 		return
 	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
-	var risk := risky_room() or [Tiers.STASH, Tiers.STAIRWAY, RunDirector.DoorsPart.EasterPart.EXIT].has(d.room_type())
+	var risk := risky_room() or [Tiers.STAIRWAY, RunDirector.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:

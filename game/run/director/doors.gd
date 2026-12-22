@@ -12,19 +12,15 @@ const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
 const TIER3_BOSS_SIGN := &"ROUTE_T3_BOSS"
 ## Task 105.4: tier 4's stub's (the scriptwriter's 105.16, «генеральная репетиция»).
 const TIER4_BOSS_SIGN := &"ROUTE_T4_BOSS"
-## Task 49.P3: the stash between the tiers - the stairs' way up leads into it.
-const StashPart := preload("res://run/director/stash.gd")
 ## Task 83 (rules §8яяа): the easter rooms - their door, the Zone, the exit room.
 const EasterPart := preload("res://run/director/easter.gd")
 
 var d: RunDirector
-var stash: StashPart
 var easter: EasterPart
 
 
 func _init(director: RunDirector) -> void:
 	d = director
-	stash = StashPart.new(director)
 	easter = EasterPart.new(director)
 	name = "DoorsPart"
 
@@ -180,10 +176,6 @@ func _on_door_entered(kind: StringName) -> void:
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 		d._rooms_before_tier += d.run.room
 		_through_dark(d._enter_tier.bind(d.run.level + 1))
-		return
-	# Task 49.P3: the stairs' way up into the stash first; its door on to room 1.
-	if stash.due():
-		_through_dark(stash.start)
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
 	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)

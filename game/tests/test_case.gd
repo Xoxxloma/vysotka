@@ -118,8 +118,6 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ## greeting and LINE_2); a test of the talks names it. The neighbours' tour off
 ## (event/tour 0: the author's build turns it on); its test names it. §8ят: no
 ## soft start of tier 1 (tier/soft_rooms 0) - its rooms as before; its test names 3.
-## Task 49.P3: no stash between the tiers (stash/on 0) - the stairs' way up to room 1
-## as before; its test names it (test_stash49).
 ## Task 52: a tier's fight plays its first track (music/variants 0), not one of its
 ## three by the seed; its test names 1 (test_music52).
 ## Task 58: no psychosis ladder (psychosis/ladder 0) - psychosis as before it (the
@@ -141,7 +139,7 @@ const LEGACY_PINS := {
 	&"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0,
 	&"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0,
 	&"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0,
-	&"stash/on": 0.0, &"music/variants": 0.0, &"psychosis/ladder": 0.0, &"tier/ramp_from": 1.0,
+	&"music/variants": 0.0, &"psychosis/ladder": 0.0, &"tier/ramp_from": 1.0,
 	&"tier/ramp_to": 1.0, &"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0,
 	&"easter/chance": 0.0,
 }

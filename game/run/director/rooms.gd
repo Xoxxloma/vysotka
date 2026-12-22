@@ -590,8 +590,8 @@ func _start_stairs() -> void:
 	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
 	var taken := d._drum.relieve_rest(false) if d._drum != null else 0.0
 	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
-	# Task 51.7: no stash (stash/on 0) - its card, the choice of three after a boss, lies here.
-	if not d._doors_part.stash.on() and d.rewards_on():
+	# §8с.14 (task 51.7): the card after a boss, the choice of three, lies on the stairs.
+	if d.rewards_on():
 		d._rewards_part._lay_upgrades(1, STAIRS_CARD)
 	# Task 67: the leading style's rung after the run's first boss.
 	if d.rewards_on():

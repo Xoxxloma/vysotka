@@ -18,7 +18,7 @@
 ##     with his health of the way in (the author, 20.12: a bonus room). The exit room: as a rest with no heal and
 ##     no psychosis taken (the author: «комната типа отдыха (без восстановления хп)»);
 ##     its door on to the tier's next room, as ever. Won: the same room, the rewards -
-##     one of three: a card a level higher (UpgradePickup, `level/risk_step` as the stash's),
+##     one of three: a card a level higher (UpgradePickup, `level/risk_step` as the stairs'),
 ##     big scrap (`zone/scrap`), «настоящее желание» - hidden till taken: one more life.
 ##   The run's log: Events.easter_logged - the door shown, the way in, the end (its
 ##     outcome, its seconds), the reward.
