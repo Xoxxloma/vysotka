@@ -1,10 +1,5 @@
-## The neighbours' portraits in their talks (the author 10 Dec, 407cb2ac: one
-## portrait each, assets/characters/<who>/portrait/portrait_v2_1.png; the lead):
-## each speaker's picture in res://art/portraits/<who>/ - the neighbour's own voice,
-## the queue's three by theirs; his line his portrait bright on the left and the
-## hero's dimmed, the hero's line his bright and the neighbour's dimmed, as the
-## three's in the basement; the stray thing as before (no portrait); the cat's
-## picture there, said by nobody yet; the Brigade's foreman («foreman») still none.
+## The neighbours' portraits in their talks: the speaker's picture bright on the left, the listener's dimmed,
+## as the three's in the basement; the stray thing and the Brigade's foreman have none, the cat's is there.
 extends TestCase
 
 const IDS: Array[StringName] = [&"moonshiner", &"snitch", &"radio_ham", &"granny", &"pacesetter", &"storekeeper", &"lecturer", &"fixer", &"queue_oldman", &"queue_woman", &"queue_man"]

@@ -1,11 +1,6 @@
-## Task 50 (rules §8яу.2-6, §8яу.19, §8яу.23, D-083): the overclocked implants.
-## An augment comes plain or overclocked; the drum keeps the flag with its
-## augment (a swap moves it, an exchange or a replacing install drops it,
-## «Синтез» overclocked always, a trophy never); the chance a card comes so by
-## the tier and the risk; an overclocked chamber's numbers (damage ×1.5, area
-## ×1.25 - its targets to the nearest whole, one more at least - a chamber with
-## no damage its time or charges ×1.5; a passive one never, §8яу.4а, task 64.5); the
-## teacher's lessons on it. The loop's rig as Stage.add_drum lays it.
+## §8яу.2-6, §8яу.19, §8яу.23 overclocked implants: the drum keeps the flag with its augment (a swap moves it, an
+## exchange or replacing install drops it, «Синтез» always, a trophy never); the chance by tier and risk; damage
+## x1.5, area x1.25, no-damage chambers' time or charges x1.5, a passive never (§8яу.4а); the teacher's lessons.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -102,7 +97,7 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	drum.install(3, &"heartburst")
 	check(drum.is_overclocked(&"heartburst"), "§8яу.3 «Синтез» overclocked always")
 	check(not drum.overclock(&"heartburst"), "nothing to overclock in it")
-	# §8яу.5 with §8яф.2 (task 55): a trophy stands in its slot, no chamber - nothing to overclock.
+	# §8яу.5 with §8яф.2: a trophy stands in its slot, no chamber - nothing to overclock.
 	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
 	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
 	drum.install(5, &"kinetic", true)
@@ -138,7 +133,7 @@ func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
 	for i in 500:
 		any += OVERCLOCK.roll(never, 1.0, rng).size()
 	check_eq(any, 0, "§8яу.3 «Синтез» and «Белый шум» (overclocked always) never")
-	# §8яу.4а (task 64.5): a passive card never, its roll made all the same (the seed's cards kept).
+	# §8яу.4а: a passive card never, its roll made all the same (the seed's cards kept).
 	var passives: Array[StringName] = ModuleDb.passive_ids()
 	var with_roll := RandomNumberGenerator.new()
 	with_roll.seed = 64
@@ -182,8 +177,8 @@ func test_an_overclocked_chain() -> bool:
 	return true
 
 
-## §8яу.3: a chamber with no damage - «Панцирь» 2 -> 3 charges (task 85.4; 3 -> 5 before), «Манекен» 4 -> 6 s,
-## «Четвёртое измерение» 2 -> 3 s (task 67.3б: its level 1 2 s); the knobs as they were after.
+## §8яу.3: a chamber with no damage - «Панцирь» 2 -> 3 charges, «Манекен» 4 -> 6 s,
+## «Четвёртое измерение» 2 -> 3 s; the knobs as they were after.
 func test_overclocked_chambers_with_no_damage() -> bool:
 	_stage()
 	_cast(&"casing", true)
@@ -218,9 +213,8 @@ func test_an_overclocked_stun() -> bool:
 	return true
 
 
-## §8яу.4а (task 64.5, the author; was §8яу.3's ×1.5): a passive one is never
-## overclocked - asked to, it stays plain and its numbers its own: «Пятилетка» 0.5 s a
-## slam (task 81.3), «Кинетик» 10, «Заслон» one blow a shot of F (task 67.2, no wheel).
+## §8яу.4а: a passive one is never overclocked - asked to, it stays plain and its numbers its own:
+## «Пятилетка» 0.5 s a slam, «Кинетик» 10, «Заслон» one blow a shot of F (no wheel).
 func test_passives_stay_plain() -> bool:
 	_stage([&"five_year", &"kinetic", &"screen"])
 	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
@@ -243,7 +237,7 @@ func test_passives_stay_plain() -> bool:
 	return true
 
 
-## §8яу.23 (task 50): «Выстрели перепрошитой каморой» - an overclocked shot (a plain
+## §8яу.23: «Выстрели перепрошитой каморой» - an overclocked shot (a plain
 ## one nothing); «Конспект» slows those within 5 m; «Поставь перепрошитый модуль» -
 ## an augment taken overclocked; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
 func test_the_teacher_s_lessons() -> bool:

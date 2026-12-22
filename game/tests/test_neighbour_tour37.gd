@@ -1,11 +1,6 @@
-## The neighbours' tour (the author 10 Dec for build task-35e-tour, NeighbourTour):
-## F1 event/tour 1 - the run is the residents' rooms alone, «Дальше» to the next:
-## tier 1's five, tier 2's four and the stray thing, each in his own room (§8яр.1,
-## task 39.6: EventRoom.room_of), then the same again; no enemy in any. The first lap each
-## neighbour's meeting talk whatever his save's mark, a greeting on the laps after.
-## The hero never dies there, psychosis stops short of the breakdown; the foreman's
-## competition its prize after his line, no rival. event/tour 0 (TestCase's pin)
-## the plan as before and the game's own rules.
+## The neighbours' tour (event/tour 1, NeighbourTour): the run is the residents' rooms alone, each in his own
+## room (§8яр.1), «Дальше» to the next, laps repeated, no enemies; the hero never dies, psychosis stops short of
+## the breakdown. event/tour 0 (TestCase's pin) keeps the plan and the game's own rules.
 extends TestCase
 
 const SOURCE := &"test_neighbour_tour37"

@@ -1,17 +1,11 @@
-## Task 73.3 (the author's playtest of task 72: «все шкафы и остальное сделать
-## разрушаемыми, сейчас временами очень мало места вокруг и хочется чтобы
-## пространство во время битвы увеличивалось (и кажется что нужно чуть меньше
-## пропов)»): in tier 3's places every thing of the institution's furniture breaks
-## in a fight - any blow of the hero's counts (a heavy one more), an enemy's blow
-## on the hero by it, a module whole, a thrown enemy as ever - a big one after
-## more blows; broken, it no longer blocks the way. The columns bear. The
-## Kadrovik's hall and the chief's room keep their own. The hall, the archive and
-## the reception stand with about a quarter fewer things than task 71's (7, 19, 14).
+## Tier 3's breakable furniture: every institution thing breaks in a fight (any hero's blow, a heavy one more;
+## an enemy's blow on the hero by it; a module; a thrown enemy) and stops blocking the way; the columns bear;
+## the Kadrovik's hall and the chief's room keep their own; the hall, archive and reception have ~1/4 fewer things.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_office_breaks73"
-## Task 71's things of the institution (its kits) in the three rooms.
+## The institution's things (its kits) in the three rooms before the cut.
 const BEFORE: Dictionary[StringName, int] = {&"t3_dept_hall": 7, &"t3_archive": 19, &"t3_reception": 14}
 const DESK := Rect2(-1.5, 2.0, 3.0, 2.6)
 const BENCH := Rect2(3.0, 2.0, 2.4, 0.6)
@@ -50,7 +44,7 @@ func test_the_institution_s_furniture_breaks_its_columns_bear() -> bool:
 	return true
 
 
-## Task 73.4 (the lead): the chief's room's tables by the walls break too (TestChief73).
+## The chief's room's tables by the walls break too (TestChief73).
 func test_the_kadrovik_s_hall_keeps_its() -> bool:
 	for id: StringName in [OfficeRooms.BOSS_HALL_ID]:
 		var layout := RoomTemplates.make(id)

@@ -1,10 +1,6 @@
-## Task 48.6 (the author: «если находишь записку — её можно сразу читать»; changes
-## design.md §8ч.1 «Читать — в убежище»): a note picked up opens at once - its title
-## and text - and still goes into the teacher's notebook, read; E, Esc or A close
-## it, not in its first LOCK_SEC (the E that picked it up). The lead's check: picked
-## up with enemies alive and the run's clock going, the world stands still while it
-## is open and goes on after it with no jump; the key that closed it reaches
-## nothing else (a second note at his feet stays), Esc never opens the pause.
+## §8ч.1: a note picked up opens at once (title and text) and still goes into the notebook, read; E, Esc or A
+## close it, not in its first LOCK_SEC. The world stands still while it is open and goes on with no jump;
+## the closing key reaches nothing else (a second note stays), Esc never opens the pause.
 extends TestCase
 
 const SOURCE := &"test_note_read48"

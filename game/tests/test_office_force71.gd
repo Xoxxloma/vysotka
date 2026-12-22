@@ -1,18 +1,6 @@
-## Task 71, S10 (rules §8ях.3; the plan of task 71, S10; the lead's 71): tier 3's
-## waves - tier 3's roles, «Отдел» by its share, the first meetings by the room, the
-## elites, the limits of a room, no Nomenklatura man or courier in a corridor (the
-## author's 70.1), the bundles, «Архив»'s typists and couriers.
-## Task 75.1 (the author on task-74: «у нас пиздец какой перекос в сторону машинисток
-## и отсутствуют вообще практически другие враги … ты можешь нормальный баланс
-## сделать?»; the lead: typists no more than ~25 %, «Отдел» ~30 %, the other four
-## ~45 %, each met in rooms 1-2, from room 3 three kinds of them a room): a room's
-## roles by shares - «Отдел» `t3/dept_share` 0.2, the typists
-## `t3/typist_share` 0.2 (`t3/typist_max` 4 a wave), the rest the specials by
-## weight, a new kind first until `t3/kinds_min` 3; the limits `t3/*_max`,
-## `t3/red_max` 6; the typists' room rare (`t3/typist_room` 0.08); the dense room
-## (`t3/dense_room` 0.2, ×`t3/dense_count` 1.5, never with a decree).
-## Task 94 (the author: «тройку разобьем на одиночек»): «Отдел» singles - no
-## threes, no more than `t3/dept_max` 9 clerks a wave (was `t3/dept_alive` 3 threes).
+## §8ях.3 tier 3's waves: its roles by shares - «Отдел» singles (`t3/dept_share`, `t3/dept_max` a wave), the
+## typists (`t3/typist_share`, `t3/typist_max`), the rest specials by weight, new kinds first until `t3/kinds_min`;
+## the first meetings by room, elites, limits, the typists' and dense rooms, «Архив»'s typists and couriers.
 extends TestCase
 
 const SOURCE := &"test_office_force71"
@@ -102,7 +90,7 @@ func test_the_numbers() -> bool:
 	return true
 
 
-## 75.1: 20 slots - «Отдел» 4 (20 x 0.2, task 94: singles), the typists 4, the specials 12 of three kinds at least.
+## 20 slots - «Отдел» 4 (20 x 0.2, singles), the typists 4, the specials 12 of three kinds at least.
 func test_the_shares_of_a_room() -> bool:
 	_plain()
 	var rows := [_mixed(20)]
@@ -123,7 +111,7 @@ func test_the_shares_of_a_room() -> bool:
 	return true
 
 
-## 75.1: from room 3 every room on open floor has three kinds of specials.
+## From room 3 every room on open floor has three kinds of specials.
 func test_three_kinds_from_room_3() -> bool:
 	_plain()
 	var fewest := 4
@@ -135,7 +123,7 @@ func test_three_kinds_from_room_3() -> bool:
 	return true
 
 
-## 75.1: rooms 1-2 meet every role - the shredder and the courier from room 1,
+## Rooms 1-2 meet every role - the shredder and the courier from room 1,
 ## the Nomenklatura man (one) and the copier from room 2.
 func test_the_first_meetings() -> bool:
 	_plain()
@@ -160,7 +148,7 @@ func test_the_first_meetings() -> bool:
 	return true
 
 
-## 75.1: the typists' room - a quarter of the slots clerks, the rest typists (ten a wave at most).
+## The typists' room - a quarter of the slots clerks, the rest typists (ten a wave at most).
 func test_the_typists_room() -> bool:
 	_pin(&"t3/typist_room", 1.0)
 	var rows := [_mixed(12)]
@@ -177,7 +165,7 @@ func test_the_typists_room() -> bool:
 	return true
 
 
-## 75.1: the dense room - each wave 1.5 times as many, its own roles (the clerks too, task 94), no elite more; none with a decree.
+## The dense room - each wave 1.5 times as many, its own roles (the clerks too), no elite more; none with a decree.
 func test_the_dense_room() -> bool:
 	_pin(&"t3/typist_room", 0.0)
 	_pin(&"t3/dense_room", 1.0)
@@ -205,7 +193,7 @@ func test_the_dense_room() -> bool:
 	rows = [_mixed(10)]
 	OfficeForce.new().compose(rows, 1, false, Tiers.STAIRS, _hall(), 5)
 	check_eq(first, _size(rows), "room 1: never dense")
-	# Task 94: its clerks thickened too, one by one (the same draw plain and dense).
+	# Its clerks thickened too, one by one (the same draw plain and dense).
 	rows = [_mixed(10), _mixed(8)]
 	OfficeForce.new().compose(rows, 4, false, Tiers.STAIRS, _hall(), 7)
 	var plain := _count(rows, Roles.DEPARTMENT)
@@ -251,7 +239,7 @@ func test_the_limits_of_a_room() -> bool:
 	return true
 
 
-## 75.1: no more than t3/typist_max 4 typists a wave.
+## No more than t3/typist_max 4 typists a wave.
 func test_four_typists_a_wave() -> bool:
 	_plain()
 	_pin(&"t3/typist_share", 1.0)
@@ -286,7 +274,7 @@ func test_the_bundles() -> bool:
 func test_the_archive_typists_and_couriers() -> bool:
 	_plain()
 	_pin(&"t3/dept_share", 1.0)
-	# Task 94: twelve clerks in the wave before «Архив» (over t3/dept_max 9, the cap is not the subject).
+	# Twelve clerks in the wave before «Архив» (over t3/dept_max 9, the cap is not the subject).
 	_pin(&"t3/dept_max", 12.0)
 	var rows := [_wave(["creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep", "creep"])]
 	OfficeForce.new().compose(rows, 4, false, Tiers.FLATS, _layout(&"t3_archive", Vector2(20.0, 16.0)), 3)

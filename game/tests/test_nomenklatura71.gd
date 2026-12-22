@@ -1,10 +1,6 @@
-## Task 71, S5 (rules §8ях.6; the author's `tasks/tier3.md`: «раскручивается и
-## катится тараном, отскакивая от стен, как шар в пинболе, до трёх раз подряд;
-## после третьего отскока кресло встаёт - он открыт»). The Nomenklatura man: a
-## bounce off a wall turns the way by the law of reflection; after the third
-## bounce it stands stunned and open (hits ×2); a ram run out on the open floor
-## is the loader's skid, ×1; the hero is struck once a ram, the chair rolls on;
-## up close the chair turns round; a wide body.
+## §8ях.6 the Nomenklatura man: a bounce off a wall turns the way by the law of reflection; after the third
+## bounce it stands stunned and open (hits x2); a ram run out on the open floor is the loader's skid, x1; the
+## hero is struck once a ram; up close the chair turns round; a wide body.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

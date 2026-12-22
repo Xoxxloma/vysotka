@@ -1,15 +1,10 @@
-## Rules §8яр.1, task 39 (the author on the neighbours' tour, build task-35e-tour):
-## «у каждого своё место» - each neighbour in a room of his own sense (39.6: the
-## communal kitchen, the corridor to the issue window, the landing, the radio
-## ham's room, the granny's; tier 2 the honour board, the storeroom, the red
-## corner, the locker room, the bare back room), the old size; his things against
-## the walls and no running through them (39.4); the way on drawn as the way in,
-## no dark in its doorway, no third door boarded (39.5).
+## §8яр.1: each neighbour in a room of his own, the old size, his things solid against the walls;
+## the way on drawn as the way in, no dark in its doorway, no third door.
 extends TestCase
 
 const SOURCE := &"test_neighbour_rooms39"
 const MAIN_SCENE := preload("res://main.tscn")
-## R-55: a thing flush with its wall - under this far.
+## A thing flush with its wall - under this far.
 const FLUSH := 0.5
 ## The bot's trap (room layout lessons): a way between two things this narrow or
 ## wider is no way and no wall - none in his room but the one he stands in.
@@ -77,7 +72,7 @@ static func _his(layout: RoomLayout) -> Array[Rect2]:
 	return out
 
 
-## 39.6: each his own room, the old size, of his tier; his room's things his own.
+## Each his own room, the old size, of his tier; his room's things his own.
 func test_each_neighbour_his_own_room() -> bool:
 	var rooms: Array[StringName] = []
 	for row: Array in _neighbours():
@@ -96,8 +91,8 @@ func test_each_neighbour_his_own_room() -> bool:
 	return true
 
 
-## 39.4: his things against a wall (flush, R-55), each a body; none of his room's
-## things leaves a trap between them (0.5-1.6 m).
+## His things against a wall (flush), each a body; none of his room's things leaves a trap
+## between them (0.5-1.6 m).
 func test_his_things_by_the_walls_and_solid() -> bool:
 	for row: Array in _neighbours():
 		var id := EventRoom.template(row[0], row[1])
@@ -139,7 +134,7 @@ static func _between(spot: Vector2, a: Rect2, b: Rect2) -> bool:
 	return a.merge(b).has_point(spot) and not a.has_point(spot) and not b.has_point(spot)
 
 
-## 39.4 in a built room: a body where his thing stands - the hero stops at it.
+## In a built room: a body where his thing stands - the hero stops at it.
 func test_the_hero_stops_at_his_thing() -> bool:
 	for id: StringName in [&"event_moonshine", &"t2_event_red_corner"]:
 		var arena := Arena.new()
@@ -157,9 +152,8 @@ func test_the_hero_stops_at_his_thing() -> bool:
 	return true
 
 
-## 39.5: in a run his room's way on drawn as its way in (the same leaf and
-## doorway), no dark mesh in either doorway once it is open; one way on (no
-## third door), two only before a fork.
+## In a run his room's way on drawn as its way in (the same leaf and doorway), no dark mesh in
+## either doorway once it is open; one way on (no third door), two only before a fork.
 func test_the_way_on_as_the_way_in() -> bool:
 	_knob(&"event/tour", 1.0)
 	_knob(&"tier/event_rooms", 1.0)

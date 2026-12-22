@@ -1,10 +1,6 @@
-## Rules §8г.18-19 (task 12), the lead's look at the camera («неона практически
-## не видно»): a sign bent of amber tubes with letters SIGN_LETTER high, every
-## letter of the four signs in the stroke font, an amber halo round it on the
-## wall and a light strong enough to see on it, never the floor; a beacon's lamp
-## under its red cap, blinking, no light; at the hero's glitch every sign and
-## poster to static at once, the beacons not. (test_neon, game-developer2's, holds
-## the rooms' count, the colours and the psychosis ripple.)
+## §8г.18-19 neon look: amber tube signs SIGN_LETTER high in the stroke font, a halo and light on the wall,
+## never the floor; a beacon's lamp blinking under its red cap, no light; at the hero's glitch every sign and
+## poster to static at once, the beacons not. (test_neon holds the rooms' count and colours.)
 extends TestCase
 
 
@@ -58,8 +54,8 @@ func test_a_beacon_is_a_lamp_under_a_cap() -> bool:
 	return true
 
 
-## Art bible §2: «во время сбоя у героя мониторы комнаты на мгновение идут
-## фиолетовой рябью» - every sign and poster, the beacons not.
+## Art bible §2: at the hero's glitch the room's screens ripple with static - every sign and poster,
+## the beacons not.
 func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 	var all: Array[NeonGlow] = []
 	for seed in 4:
@@ -87,8 +83,8 @@ func test_the_heros_glitch_turns_them_all_to_static() -> bool:
 	return true
 
 
-## The lead: one signal for every screen of a room - a kit's screen with a
-## ScreenRipple under it ripples with static at the hero's glitch and comes back.
+## One signal for every screen of a room: a kit's screen with a ScreenRipple under it ripples with
+## static at the hero's glitch and comes back.
 func test_a_kits_screen_ripples_at_the_heros_glitch() -> bool:
 	var thing := Node3D.new()
 	var screen := MeshInstance3D.new()

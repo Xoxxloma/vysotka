@@ -1,7 +1,6 @@
-## Task 5 §3, the room's side of breaking (agreed with game-developer): an
-## obstacle's break class (RoomLayout.obstacle_breaks), Arena.break_obstacle -
-## out of every body's and route's way, Events.obstacle_broken once - and the
-## shooter going to the next cover when its own breaks.
+## The room's side of breaking: an obstacle's break class (RoomLayout.obstacle_breaks), Arena.break_obstacle -
+## out of every body's and route's way, Events.obstacle_broken once - and the shooter going to the next
+## cover when its own breaks.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -87,8 +86,8 @@ func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 	shooter.setup(player, _arena.nav)
 	shooter.position = Vector3(2.0, 0.0, -3.0)
 	add_node(shooter)
-	# §8яз (2082a83): alone it is the room's last and keeps no cover - a creep far
-	# off in the corner is its company (the cover is what this test is about).
+	# §8яз: alone it is the room's last and keeps no cover - a creep far off in the corner is its
+	# company (the cover is what this test is about).
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)
 	creep.position = Vector3(13.0, 0.0, 10.0)

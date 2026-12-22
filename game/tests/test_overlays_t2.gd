@@ -1,12 +1,6 @@
-## Tier 2's overlays (docs/levels/tier2.md §5; the lead's plan, slice B): the
-## state's AI on the old iron, only on tier 2 for now. About 60 % of a room's
-## things from the table take 1-3 each and the rest stay old iron, all by the
-## room's seed. Each sits in its place: on the prop's own mesh (a ray), the
-## sensor and the relay on top, a moving thing's on its fixed base, the
-## ladle's servo on its traverse. Each lives under the prop's model node.
-## Slice C: the pass reader H2 on every turnstile and on the lockers' doors,
-## always. Slice D: the worker's port H1 on the machine each meat proxy stands
-## against, its cable's end moved onto it, a riser of the cable up into it.
+## Tier 2's overlays (docs/levels/tier2.md §5): ~60 % of a room's table things take 1-3 AI parts by the seed,
+## each in its place on the prop (a ray, on top, on a moving thing's base) under the prop's model node; the pass
+## reader on every turnstile and locker door; the worker's port on the machine each meat proxy stands against.
 extends TestCase
 
 const SOURCE := &"test_overlays_t2"
@@ -64,7 +58,7 @@ func test_about_sixty_percent_each_in_its_place() -> bool:
 			var box := Overlays._box(meshes)
 			for holder: Node3D in on:
 				var kind := Overlays.kind_of(holder)
-				# (A port is a proxy's, slice D: on any machine one stands against.)
+				# (A port is a proxy's: on any machine one stands against.)
 				if kind == Overlays.PORT:
 					continue
 				check(kinds.has(kind), "%s: %s a %s's own kind" % [id, kind, item.prop])
@@ -76,7 +70,7 @@ func test_about_sixty_percent_each_in_its_place() -> bool:
 					var up := (Overlays._relative(holder, item).basis * Vector3.UP).normalized()
 					check(up.y > 0.7, "%s: the %s on top, upright: %s" % [id, kind, up])
 				elif item.prop == FoundryMotion.ROBOT:
-					# Task 30.8: its arm moves - its box its still base's (Overlays._meshes).
+					# Its arm moves - its box its still base's (Overlays._meshes).
 					check(at.y <= box.end.y + 0.02, "%s: on the %s's still base: %.2f of %.2f" % [id, item.prop, at.y - box.position.y, box.size.y])
 				elif item.prop in ["robot_arm", "manipulator_arm"]:
 					check(at.y <= box.position.y + box.size.y * 0.35, "%s: on the %s's fixed base: %.2f of %.2f" % [id, item.prop, at.y - box.position.y, box.size.y])
@@ -207,7 +201,7 @@ func test_the_broken_lathe_s_module_and_ports_on_machines_not_their_parts() -> b
 		if item.prop == "lathe_broken":
 			broken += 1
 			check_eq(item.find_children(Overlays.NODE_PREFIX + "ai_module_broken-*", "Node3D", true, false).size(), 1, "§C the broken module H5 on the broken lathe")
-		# (dev3: a kit's small grey part never takes a port where its machine is.)
+		# A kit's small grey part never takes a port where its machine is.
 		if item.prop == "" and Overlays._model_of(item) != null:
 			var holder := item.get_parent()
 			while holder != null and not String(holder.name).begins_with("Obstacle"):

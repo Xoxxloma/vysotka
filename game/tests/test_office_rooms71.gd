@@ -1,17 +1,6 @@
-## Task 71 S11 (docs/levels/tier3.md §1-2, §4; the critic's plan, S11 and §2): tier
-## 3's places «t3_<form>» - the department's hall, the archive, the reception, the
-## meeting hall (OfficeRooms) and tier 1's T and L corridors and its rest, set as
-## the institution of old props and grey stand-ins (Offices). Each a fight room as
-## the rules ask (its shaft, its doors, its ways in, its spawns free and reaching
-## the hero, the same every time), no machines, no tier 1-2 assemblies or junk; the
-## critic's layout: a narrow way (1.8-2.2 m) against the threes and otherwise flush
-## or a full way (R-55), the courier's ring round the head's office, cover near
-## everywhere (the typist's long lines broken), open floor from 10 x 8 m for the
-## nomenklatura's pinball where it is met; §8яи (70.1): the wide come by two ways at
-## least, the T corridor by three. Its surroundings are tier 1's with the
-## institution's look and the same rules: the server cabinet a switchboard, the
-## cooler a steam pipe, the pile of paper a barrel; a glass partition breaks as a
-## cover that breaks.
+## Tier 3's places «t3_<form>» (docs/levels/tier3.md §1-2, §4): fight rooms by the rules, no machines or tier 1-2
+## junk; narrow ways against the threes, the courier's ring, cover near everywhere, pinball floor; §8яи the wide
+## come by two ways; tier 1's hazards in the institution's look (switchboard, steam pipe, paper, glass).
 extends TestCase
 
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
@@ -22,17 +11,17 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_office_rooms71"
 ## The machines and the junk of tiers 1-2 (their kits) - none on tier 3.
 const NOT_HERE: Array[String] = ["kit:junk", "kit:collapse", "kit:cnc_lathe", "kit:machine_stub", "kit:assembly_line", "kit:shop_machine_row", "kit:sewing_row"]
-## The critic: cover within this of every free floor point (the typist's lines of
-## more than 9 m broken) - in the rooms that are no pinball's (the meeting hall).
+## Cover within this of every free floor point (the typist's lines of more than 9 m broken) - in the rooms
+## that are no pinball's (the meeting hall).
 const COVER_NEAR := 5.5
 const COVER_ROOMS: Array[StringName] = [&"t3_dept_hall", &"t3_archive", &"t3_reception"]
 ## The rooms with a narrow way against the threes.
 const NARROW_ROOMS: Array[StringName] = [&"t3_dept_hall", &"t3_archive", &"t3_reception"]
 ## The courier's ring: free floor this wide round the head's office (tier3.md 1.1: 4-5 m).
 const RING := 4.0
-## S8: «Начальник отдела» - a nomenklatura (body 0.8 m) times 1.35.
+## «Начальник отдела» - a nomenklatura (body 0.8 m) times 1.35.
 const CHIEF_RADIUS := 1.08
-## A gap this small is flush (R-55); sides overlapping by more than this face each other.
+## A gap this small is flush; sides overlapping by more than this face each other.
 const FLUSH := 0.5
 const FACING := 0.01
 
@@ -110,7 +99,7 @@ func test_every_place_of_tier_three_is_a_fight_room_of_the_institution() -> bool
 	return true
 
 
-## §8яи (70.1): the widest heavies (an elite brute, an elite loader) come by two ways
+## §8яи: the widest heavies (an elite brute, an elite loader) come by two ways
 ## in at least, the T corridor by three (test_corridor_heavies70's measure).
 func test_the_wide_come_by_two_ways_the_t_corridor_by_three() -> bool:
 	var director := WaveDirector.new()
@@ -201,7 +190,7 @@ func test_cover_near_every_free_point() -> bool:
 			for z in range(int(-half.y) + 1, int(half.y)):
 				var at := Vector2(x, z)
 				# (The doors' band by the far wall: their fronts are kept free; the
-				# pinball's open floor: open by the critic's other ask.)
+				# pinball's open floor stays open.)
 				var pinball: Rect2 = OfficeRooms.PINBALL_FLOOR.get(RoomTemplates.form_of(id), Rect2())
 				if at.y < -half.y + 3.0 or pinball.has_point(at) or not layout.is_free(at, 0.3):
 					continue
@@ -227,7 +216,7 @@ func test_open_floor_for_the_pinball() -> bool:
 			for index in layout.obstacles.size():
 				check(not layout.obstacles[index].intersects(rect), "%s%s: the pinball's floor free of %s" % [form, " mirrored" if mirrored else "", layout.obstacle_kind(index)])
 	check(not OfficeRooms.PINBALL_FLOOR.has(OfficeRooms.RECEPTION), "§8ях.3: no nomenklatura in the reception")
-	# S8 (the lead): the chief's long table not in the middle of his room.
+	# The chief's long table not in the middle of his room.
 	var hall := RoomTemplates.make(RoomTemplates.T3_CHIEF_ROOM)
 	var table := Rect2()
 	for index in hall.obstacles.size():

@@ -1,11 +1,6 @@
-## Rules §8г.18-19 (task 12), R-58, as task 13б (§8е) leaves them: amber, cold
-## white, no teal; a red beacon by each hazard with no light; in the
-## ventilation only cables and beacons; on psychosis 40+ half the signs ripple
-## violet. §8е.5 replaced «3-5 glowing things» and «never the floor» (the
-## neon's pools are on the floor now); §8е.6 the Housekeeper's notices and
-## terminals by his LED boards, which ripple at the hero's glitch; R-76 took
-## task 12's signs and posters out of the templates (the author turned them
-## down).
+## §8г.18-19, §8е: neon amber and cold white, no teal, its pools on the floor (§8е.5); a red beacon by each
+## hazard with no light; in the ventilation only cables and beacons; §8е.6 the Housekeeper's LED boards ripple
+## at the hero's glitch; the old signs and posters are out of the templates.
 extends TestCase
 
 
@@ -18,8 +13,7 @@ func test_the_colours_of_the_art_bible() -> bool:
 	return true
 
 
-## R-76: task 12's signs and posters are gone from every place, plain and
-## mirrored.
+## The old signs and posters are gone from every place, plain and mirrored.
 func test_no_sign_or_poster_of_task_12_left() -> bool:
 	var ids: Array[StringName] = []
 	ids.assign(PlaceRooms.IDS)
@@ -49,8 +43,8 @@ func test_a_beacon_by_each_hazard_and_no_light() -> bool:
 	return true
 
 
-## Art bible §2 (the lead after 4194d5f): at the hero's glitch the room's
-## screens ripple with static (task 57; was violet) - the Housekeeper's LED boards (§8е.1) now.
+## Art bible §2: at the hero's glitch the room's screens ripple with static - the Housekeeper's
+## LED boards (§8е.1).
 func test_the_housekeepers_boards_ripple_at_the_heros_glitch() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"corridor_l", false)
