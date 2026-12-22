@@ -36,7 +36,7 @@ func _init(director: RunDirector) -> void:
 
 
 ## The number of the boss's room in the run's tier (its last).
-func _boss_room() -> int:
+func boss_room() -> int:
 	for room in range(1, d.run.tier.size() + 1):
 		if d.run.tier.type_of(room) == Tiers.BOSS:
 			return room
@@ -90,7 +90,7 @@ func enter_room(fight: bool) -> void:
 func warm_enemies() -> void:
 	if not d.is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree():
 		return
-	EnemyWarmup.warm(d, _warm_scenes(), ctx.hero.global_position)
+	EnemyWarmup.warm(d, warm_scenes(), ctx.hero.global_position)
 	# Task 35.8 (engineering §7): the finds' materials and models, once a game.
 	FindLook.warm(d, ctx.hero.global_position)
 	# Task 47: the water and the steam (the keys' trail the same kind), once a game.
@@ -104,7 +104,7 @@ func warm_enemies() -> void:
 
 
 ## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.
-func _warm_scenes() -> Array[PackedScene]:
+func warm_scenes() -> Array[PackedScene]:
 	var scenes: Array[PackedScene] = []
 	for role: StringName in d._enemy_scenes:
 		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
@@ -173,7 +173,7 @@ func _refill_armor_told() -> void:
 
 
 ## heal(`amount`) and the health he really got.
-func _heal_told(amount: float) -> float:
+func heal_told(amount: float) -> float:
 	var health := ctx.fight.player_health()
 	var before := health.hp if health != null else 0.0
 	heal(amount)
@@ -533,7 +533,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	if ctx.drum != null:
 		ctx.drum.raise_floor_to(PsychosisLoop.tuned(StringName("psychosis/floor_t%d" % clampi(tier, 1, 5))))
 	if at_boss:
-		d.run.room = _boss_room()
+		d.run.room = boss_room()
 		enter_room(true)
 		return
 	_start_stairs()
@@ -589,7 +589,7 @@ func _start_stairs() -> void:
 	d.run.rests_taken += 1
 	# As the middle rest (§8с.2): psychosis to the floor.
 	var taken := ctx.drum.relieve_rest() if ctx.drum != null else 0.0
-	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
+	_rest_caption(heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
 	# §8с.14 (task 51.7): the card after a boss, the choice of three, lies on the stairs.
 	if d.rewards_on():
 		ctx.rewards._lay_upgrades(1, STAIRS_CARD)
@@ -812,7 +812,7 @@ func _tier_rest() -> void:
 	d.run.rests_taken += 1
 	# Rules §8яа.3, §8яа.5: any rest takes psychosis to the floor (the one before the boss too).
 	var taken := ctx.drum.relieve_rest() if ctx.drum != null else 0.0
-	_rest_caption(_heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
+	_rest_caption(heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
 	d.open_doors()
 
 

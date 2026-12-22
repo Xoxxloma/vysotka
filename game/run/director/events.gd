@@ -304,7 +304,7 @@ func choose_event(choice: StringName) -> bool:
 func _do_event(choice: StringName, info: Dictionary) -> void:
 	match [d._event_id, choice]:
 		[ResidentEvents.MOONSHINE, &"opt_1"]:
-			info["hp_gained"] = ctx.rooms._heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
+			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
 			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
 		[ResidentEvents.MOONSHINE, &"opt_2"]: _moonshine_swap(info)
 		[ResidentEvents.RADIO, &"opt_1"]:
@@ -378,7 +378,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 func _stray_deal(info: Dictionary) -> void:
 	match d._event_stray:
 		&"DRIP":
-			info["hp_gained"] = ctx.rooms._heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
+			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
 			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"), info)
 		&"NOTEBOOK":
 			_notebook_gift(info)

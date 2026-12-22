@@ -138,7 +138,7 @@ func _author_start() -> bool:
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
 		# The author's level of the boss alone: the run starts in her room, as the
 		# tier's last; no screen before the climb. Every new run starts there again.
-		d.run.room = ctx.rooms._boss_room()
+		d.run.room = ctx.rooms.boss_room()
 		d.lay_meta()
 		d.enter_room(true)
 		return true

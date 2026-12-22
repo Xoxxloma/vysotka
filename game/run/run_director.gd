@@ -924,17 +924,17 @@ func _warm_in_shelter() -> void:
 	if not is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree() or DisplayServer.get_name() == "headless":
 		_cover_waits_warm = false
 		return
-	if _cover_waits_warm and ctx.rooms._warm_scenes().all(func(packed: PackedScene) -> bool: return EnemyWarmup.is_warmed(packed)):
+	if _cover_waits_warm and ctx.rooms.warm_scenes().all(func(packed: PackedScene) -> bool: return EnemyWarmup.is_warmed(packed)):
 		_cover_waits_warm = false
 		return
 	if _cover_waits_warm:
 		# Task 27, §8: under the start's dark, one kind a frame (its bar breathing
 		# between them), the dark held till the last is built.
-		await EnemyWarmup.warm_idle(self, ctx.rooms._warm_scenes(), ctx.hero, func() -> bool: return true, func() -> bool: return in_basement())
+		await EnemyWarmup.warm_idle(self, ctx.rooms.warm_scenes(), ctx.hero, func() -> bool: return true, func() -> bool: return in_basement())
 		_cover_waits_warm = false
 		return
 	var body := ctx.hero as CharacterBody3D
-	EnemyWarmup.warm_idle(self, ctx.rooms._warm_scenes(), ctx.hero,
+	EnemyWarmup.warm_idle(self, ctx.rooms.warm_scenes(), ctx.hero,
 		func() -> bool: return body == null or body.velocity.length() < 0.1,
 		func() -> bool: return in_basement())
 
