@@ -3,7 +3,7 @@ it (task 111 stage 4, plan §6: "the mechanics is the tool's"). Dry run first: i
 it would not touch; --apply writes them.
 
     python tools/rename_member.py OLD=NEW [OLD=NEW ...] [--apply] [--root <project>] [--file <owner .gd>]
-        [--host <name>,<name>] [--recv <a.b>,<a.b>] [--part OLD=<template>] [--drop-decl]
+        [--host <name>,<name>] [--recv <a.b>,<a.b>] [--part OLD=<template>] [--drop-decl] [--no-tests]
 
 OLD is the owner's member (`_arena`, `_start_tier_room`). NEW is a plain name (`start_room`) or a path (`ctx.arena`,
 `ctx.rooms.enter_tier`: the member moved to the run's context, RunContext, or to a part). The owner is --file
@@ -15,8 +15,8 @@ Where it changes, by file:
                             NEW leaves the declaration (--drop-decl deletes it: a var's line, a func with its doc
                             comment and body) and the strings, both listed.
   every other .gd of game/  `HOST.OLD` -> `HOST.NEW`, `HOST.get(&"OLD")` -> `HOST.NEW`. HOST: for the director its
-                            names `d`, `director`, `_director`, `run_director`, `_run_director` and the file's own
-                            variables typed RunDirector; the --host names; the --recv receivers (`ctx.rooms`: a
+                            names `d`, `director`, `_director`, `run_director`, `_run_director` (not where the file
+                            types that name as another class) and the file's own variables typed RunDirector; the --host names; the --recv receivers (`ctx.rooms`: a
                             part's, anywhere in a line - `director.ctx.rooms` too). A plain NEW renames `&"OLD"` in a
                             call on HOST (`.call(&"OLD"`, `.call_deferred`, `.set`, `.has_method`, `.connect`,
                             `Callable(HOST, &"OLD"`); a path NEW makes `HOST.call(&"OLD", a)` `HOST.NEW(a)` and a
@@ -36,6 +36,8 @@ import sys
 DIRECTOR = "game/run/run_director.gd"
 HOSTS = ["d", "director", "_director", "run_director", "_run_director"]
 TYPED = re.compile(r"\b([A-Za-z_]\w*)\s*:\s*RunDirector\b|\b([A-Za-z_]\w*)\s*:?=\s*[^#\n]*\bas RunDirector\b")
+OTHER_TYPED = re.compile(r"\b(?:var|const)\s+([A-Za-z_]\w*)\s*(?::\s*([A-Za-z_]\w*)|:=\s*([A-Za-z_]\w*)\.new\b)")
+GENERIC = {"Node", "Object", "Variant"}
 PART = re.compile(r"^\s*var\s+ctx\b", re.M)
 DECL = r"^\s*(?:static\s+)?(?:var|func|const|signal)\s+"
 
@@ -164,6 +166,7 @@ def main():
     ap.add_argument("--recv", default="", help="receivers of the owner with a dot (ctx.rooms), comma")
     ap.add_argument("--part", action="append", default=[], help="OLD=template for the director's parts (default d.NEW)")
     ap.add_argument("--drop-decl", action="store_true")
+    ap.add_argument("--no-tests", action="store_true", help="leave game/tests/ as it is (an old name kept as a shim)")
     a = ap.parse_args()
     parts = dict(p.split("=", 1) for p in a.part)
     renames = []
@@ -193,6 +196,8 @@ def main():
         if not any(r.old in text for r in renames):
             continue
         rel = os.path.relpath(path, a.root).replace("\\", "/")
+        if a.no_tests and rel.startswith("game/tests/"):
+            continue
         is_owner = os.path.normcase(path) == os.path.normcase(owner)
         part_file = is_director_owner and bool(PART.search(text)) and not is_owner
         names = set(extra)
@@ -200,6 +205,18 @@ def main():
             names |= set(HOSTS)
             for m in TYPED.finditer(text):
                 names.add(m.group(1) or m.group(2))
+            # A default name the file types as something else (`var _director: WaveDirector`) is not the director.
+            kinds = {}
+            for m in OTHER_TYPED.finditer(text):
+                if m.group(1) in HOSTS:
+                    kind = m.group(2) or m.group(3)
+                    kinds.setdefault(m.group(1), set()).add("RunDirector" if kind in GENERIC else kind)
+            for name, of in kinds.items():
+                if "RunDirector" not in of:
+                    names.discard(name)
+                elif len(of) > 1:
+                    print("REVIEW %s: `%s` typed %s - each change of it by hand" % (rel, name, ", ".join(sorted(of))))
+                    reviews += 1
         lines = text.splitlines(keepends=True)
         gone = set()
         if is_owner and a.drop_decl:
