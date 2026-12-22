@@ -145,7 +145,7 @@ func tick(delta: float, fighting: bool) -> void:
 	clock += delta
 	if _room.is_empty():
 		return
-	var enemies := _enemies_on_their_feet()
+	var enemies := enemies_on_their_feet()
 	for enemy in enemies:
 		_see(enemy)
 	_count_dash_through(enemies)
@@ -248,7 +248,7 @@ func room_record() -> Dictionary:
 func death_record() -> Dictionary:
 	var near := 0
 	if is_instance_valid(_player):
-		for enemy in _enemies_on_their_feet(true):
+		for enemy in enemies_on_their_feet(true):
 			if Flat.distance(enemy.global_position, _player.global_position) <= DEATH_RADIUS:
 				near += 1
 	var lost := 0.0
@@ -616,7 +616,8 @@ func _by_hero(hit: HitInfo) -> bool:
 	return is_instance_valid(_player) and hit.source == _player
 
 
-func _enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
+## The room's enemies up and fighting (`with_queued`: those being freed too); the log's profile reads them.
+func enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return out
@@ -624,6 +625,11 @@ func _enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
 		if node is Enemy and (node as Enemy).is_active() and (with_queued or not node.is_queued_for_deletion()):
 			out.append(node)
 	return out
+
+
+## The room's enemies the hero dashed through so far (§8яф.17).
+func dash_through() -> int:
+	return int(_room.get("dash_through", 0))
 
 
 func _enemy_within(enemies: Array[Enemy], radius: float) -> bool:

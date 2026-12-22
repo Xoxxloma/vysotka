@@ -46,8 +46,8 @@ func begin_room() -> void:
 	_lies_from = int(ladder.get(&"lies_shown")) if ladder != null else 0
 	_dashes_from = int(ladder.get(&"lie_dashes")) if ladder != null else 0
 	_ghosts_from = int(ladder.get(&"ghosts")) if ladder != null else 0
-	if _drum != l._drum and is_instance_valid(l._drum):
-		_drum = l._drum
+	if _drum != l.drum_controller and is_instance_valid(l.drum_controller):
+		_drum = l.drum_controller
 		_drum.ampoule_used.connect(_on_ampoule)
 
 
@@ -66,7 +66,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 
 
 func _on_ampoule() -> void:
-	_ampoules.append({"at": l._round(l._room_clock), "before": l._round(_psychosis_was), "after": l._round(_psychosis_now)})
+	_ampoules.append({"at": RunLog.round2(l.room_clock), "before": RunLog.round2(_psychosis_was), "after": RunLog.round2(_psychosis_now)})
 
 
 ## The room's fields: step_sec and step_damage ([0..4]), ampoules, lies, lie_dashes, ghosts.
@@ -75,8 +75,8 @@ func room_record() -> Dictionary:
 	var sec: Array[float] = []
 	var damage: Array[float] = []
 	for index in 5:
-		sec.append(l._round(_room_sec[index]))
-		damage.append(l._round(_room_damage[index]))
+		sec.append(RunLog.round2(_room_sec[index]))
+		damage.append(RunLog.round2(_room_damage[index]))
 	return {
 		"step_sec": sec, "step_damage": damage, "ampoules": _ampoules.duplicate(true),
 		"lies": int(ladder.get(&"lies_shown")) - _lies_from if ladder != null else 0,
@@ -87,5 +87,5 @@ func room_record() -> Dictionary:
 
 ## The run's end: the step and the floor as it ended (a death's - §8яу.46).
 func run_record() -> Dictionary:
-	var floor_now := l._drum.psychosis_floor() if is_instance_valid(l._drum) else 0.0
-	return {"end_step": step(), "end_floor": l._round(floor_now)}
+	var floor_now := l.drum_controller.psychosis_floor() if is_instance_valid(l.drum_controller) else 0.0
+	return {"end_step": step(), "end_floor": RunLog.round2(floor_now)}

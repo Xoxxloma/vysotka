@@ -214,7 +214,7 @@ func test_the_strike_row_has_its_blows() -> bool:
 func test_the_wheel_s_clicks_are_written() -> bool:
 	_begin()
 	await physics_frames(2)
-	var drum: DrumController = _log._drum
+	var drum: DrumController = _log.drum_controller
 	drum.wheel_clicked.emit({"from": 0, "to": 2, "module": &"wave", "stood": 14.5, "shots": 2, "q": false})
 	drum.wheel_clicked.emit({"from": 1, "to": 2, "settled": true})
 	drum.wheel_clicked.emit({"from": 2, "to": 0, "module": &"chain", "stood": 3.25, "shots": 0, "q": true})

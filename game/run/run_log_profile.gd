@@ -167,7 +167,7 @@ func room_record() -> Dictionary:
 ## The room closed: its line into the events' file; the next room's counts anew.
 func close_room() -> void:
 	_close_strike()
-	var line := JSON.stringify({"level": l._level, "room": l._room_number, "codes": _new_codes.duplicate(), "rows": _rows}, "", false)
+	var line := JSON.stringify({"level": l.level_now, "room": l.room_number, "codes": _new_codes.duplicate(), "rows": _rows}, "", false)
 	_new_codes.clear()
 	last_line = line
 	_append(line)
@@ -191,7 +191,7 @@ func begin_run() -> void:
 
 ## The events' file of the run's: run_..._ev.jsonl ("" none written).
 func ev_path() -> String:
-	return l._path.trim_suffix(".json") + EV_SUFFIX if not l._path.is_empty() else ""
+	return l.file_path().trim_suffix(".json") + EV_SUFFIX if not l.file_path().is_empty() else ""
 
 
 func _append(line: String) -> void:
@@ -201,7 +201,7 @@ func _append(line: String) -> void:
 	var head := ""
 	if path != _ev_path:
 		_ev_path = path
-		head = JSON.stringify({"ev_format": FORMAT, "seed": l._seed, "started_at": str(l._header.get("started_at", "")), "cols": COLS}, "", false) + "\n"
+		head = JSON.stringify({"ev_format": FORMAT, "seed": l.run_seed, "started_at": str(l.header.get("started_at", "")), "cols": COLS}, "", false) + "\n"
 		ev_bytes = 0
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) and head.is_empty() else FileAccess.WRITE)
 	if file == null:
@@ -221,60 +221,60 @@ func tick(delta: float, fighting: bool) -> void:
 	if not _held_taken:
 		_held_taken = true
 		_room["held"] = _held()
-	var enemies := l._metrics._enemies_on_their_feet()
+	var enemies := l.metrics.enemies_on_their_feet()
 	_look_at_enemies(enemies)
 	_count_brigade()
 	_count_dash_press()
-	if is_instance_valid(l._health):
+	if is_instance_valid(l.hero_health):
 		_heal_rows()
 	if fighting:
 		_count_seconds(delta, enemies)
-	if l._clock + 0.0001 >= _next_psy and is_instance_valid(l._drum):
-		_next_psy = l._clock + PSY_EVERY
-		_row("psy", [l._clock, l._drum.psychosis_total(), l._drum.psychosis_floor()])
-	if not _strike_row.is_empty() and l._clock - _strike_at > STRIKE_WINDOW:
+	if l.clock_sec + 0.0001 >= _next_psy and is_instance_valid(l.drum_controller):
+		_next_psy = l.clock_sec + PSY_EVERY
+		_row("psy", [l.clock_sec, l.drum_controller.psychosis_total(), l.drum_controller.psychosis_floor()])
+	if not _strike_row.is_empty() and l.clock_sec - _strike_at > STRIKE_WINDOW:
 		_close_strike()
 
 
 func _bind() -> void:
-	if not is_instance_valid(l._player):
+	if not is_instance_valid(l.player_node):
 		return
 	if not is_instance_valid(_fists):
-		_fists = l._player.get_node_or_null(RunLog.FISTS_PATH) as Fists
+		_fists = l.player_node.get_node_or_null(RunLog.FISTS_PATH) as Fists
 		if _fists != null:
 			_fists.swing_started.connect(func() -> void: _swings += 1)
 			_fists.swing_resolved.connect(_on_swing_resolved)
 	if not is_instance_valid(_strike):
-		_strike = l._player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike
+		_strike = l.player_node.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike
 		if _strike != null:
 			_strike.struck.connect(_on_struck)
 	if not is_instance_valid(_loop) and l.is_inside_tree():
 		_loop = PsychosisLoop.of(l.get_tree())
 		if _loop != null:
-			_loop.breakdown_started.connect(func() -> void: _row("breakdown", [l._clock]))
-	if is_instance_valid(l._drum) and not l._drum.wheel_clicked.is_connected(_on_wheel_clicked):
-		l._drum.wheel_clicked.connect(_on_wheel_clicked)
-	var health := l._health
+			_loop.breakdown_started.connect(func() -> void: _row("breakdown", [l.clock_sec]))
+	if is_instance_valid(l.drum_controller) and not l.drum_controller.wheel_clicked.is_connected(_on_wheel_clicked):
+		l.drum_controller.wheel_clicked.connect(_on_wheel_clicked)
+	var health := l.hero_health
 	if health != null and not health.dodged.is_connected(_on_dodged):
 		health.dodged.connect(_on_dodged)
 
 
 ## R1: what the hero holds as the room begins.
 func _held() -> Dictionary:
-	var run := l._director.get(&"run") as RunState if is_instance_valid(l._director) else null
+	var run := l.director_node.get(&"run") as RunState if is_instance_valid(l.director_node) else null
 	var upgrades := {}
 	if run != null:
 		# Task 67: each card's level (a rung, a crossing, a perk 1).
 		for id: StringName in run.upgrades:
 			upgrades[String(id)] = int(run.upgrades[id])
 	var chambers: Array = []
-	if is_instance_valid(l._drum) and l._drum.drum != null:
-		for id in l._drum.drum.module_ids():
-			chambers.append([String(id), l._drum.drum.is_overclocked(id)])
+	if is_instance_valid(l.drum_controller) and l.drum_controller.drum != null:
+		for id in l.drum_controller.drum.module_ids():
+			chambers.append([String(id), l.drum_controller.drum.is_overclocked(id)])
 	var scales := {}
 	for name: String in SCALES:
-		scales[name] = RunLog._round(RunLog._tuned(SCALES[name], 0.0))
-	scales["drum_cooldown"] = RunLog._round(l._drum.cooldown_total()) if is_instance_valid(l._drum) else 0.0
+		scales[name] = RunLog.round2(_tuned(SCALES[name], 0.0))
+	scales["drum_cooldown"] = RunLog.round2(l.drum_controller.cooldown_total()) if is_instance_valid(l.drum_controller) else 0.0
 	return {"upgrades": upgrades, "chambers": chambers, "scales": scales}
 
 
@@ -290,7 +290,7 @@ func _look_at_enemies(enemies: Array[Enemy]) -> void:
 		_states[id] = state
 		var attack := try_of(enemy, state)
 		if not attack.is_empty():
-			_tried(attack, Flat.distance(enemy.global_position, l._player.global_position) if is_instance_valid(l._player) else -1.0)
+			_tried(attack, Flat.distance(enemy.global_position, l.player_node.global_position) if is_instance_valid(l.player_node) else -1.0)
 
 
 ## `dist`: the enemy's way to the hero as it began (m; -1 unknown): an attempt from afar is
@@ -298,7 +298,7 @@ func _look_at_enemies(enemies: Array[Enemy]) -> void:
 func _tried(attack: String, dist: float = -1.0) -> void:
 	var pair: Array = _room["attacks"].get_or_add(attack, [0, 0])
 	pair[0] = int(pair[0]) + 1
-	_row("try", [l._clock, _code(attack), dist])
+	_row("try", [l.clock_sec, _code(attack), dist])
 
 
 ## The name of `enemy`'s State now ("" none): its script's enum, or its base's (each
@@ -349,7 +349,7 @@ static func try_of(enemy: Enemy, state: String) -> String:
 
 ## R5: the Brigade's billets thrown (Brigade.throws' growth); the tier's boss2.throws.
 func _count_brigade() -> void:
-	var brigade := l._bosses._brigade
+	var brigade := l.brigade_now()
 	if not is_instance_valid(brigade):
 		_brigade_throws = -1
 		return
@@ -357,17 +357,17 @@ func _count_brigade() -> void:
 		for throw in maxi(brigade.throws - _brigade_throws, 0):
 			_tried("brigade_billet")
 	_brigade_throws = brigade.throws
-	if l._tier.has("boss2"):
-		l._tier["boss2"]["throws"] = brigade.throws
+	if l.tier_record.has("boss2"):
+		l.tier_record["boss2"]["throws"] = brigade.throws
 
 
 ## R3: a press of the dash with no charge, or while he may not dash (busy).
 func _count_dash_press() -> void:
-	if not Input.is_action_just_pressed(&"dash") or not is_instance_valid(l._player) or not l._player.has_method(&"get_dash_charges"):
+	if not Input.is_action_just_pressed(&"dash") or not is_instance_valid(l.player_node) or not l.player_node.has_method(&"get_dash_charges"):
 		return
-	if int(l._player.call(&"get_dash_charges")) <= 0:
+	if int(l.player_node.call(&"get_dash_charges")) <= 0:
 		_room["dash"]["no_charge"] += 1
-	elif bool(l._player.call(&"is_dashing")) or not bool(l._player.get(&"control_enabled")):
+	elif bool(l.player_node.call(&"is_dashing")) or not bool(l.player_node.get(&"control_enabled")):
 		_room["dash"]["busy"] += 1
 
 
@@ -377,14 +377,14 @@ func _on_healed(amount: float) -> void:
 
 ## E8: each rise of his health, the director's heals ("room": a rest, a deal, a card) apart.
 func _heal_rows() -> void:
-	var hp := l._health.hp
+	var hp := l.hero_health.hp
 	if _hp_was >= 0.0 and hp > _hp_was + 0.001:
 		var gain := hp - _hp_was
 		var by_room := minf(_healed_by_room, gain)
 		if by_room > 0.0:
-			_row("heal", [l._clock, _code("room"), by_room])
+			_row("heal", [l.clock_sec, _code("room"), by_room])
 		if gain - by_room > 0.001:
-			_row("heal", [l._clock, _code("other"), gain - by_room])
+			_row("heal", [l.clock_sec, _code("other"), gain - by_room])
 	_healed_by_room = 0.0
 	_hp_was = hp
 
@@ -393,19 +393,19 @@ func _heal_rows() -> void:
 func _count_seconds(delta: float, enemies: Array[Enemy]) -> void:
 	var sec: Dictionary = _room["sec"]
 	sec["fight"] += delta
-	if is_instance_valid(l._drum):
-		_add_at(sec["over_floor"], OVER_FLOOR_EDGES, l._drum.psychosis_over_floor(), delta)
-		_add_at(sec["psy"], PSY_EDGES, l._drum.psychosis_total(), delta)
-		if l._drum.can_act():
+	if is_instance_valid(l.drum_controller):
+		_add_at(sec["over_floor"], OVER_FLOOR_EDGES, l.drum_controller.psychosis_over_floor(), delta)
+		_add_at(sec["psy"], PSY_EDGES, l.drum_controller.psychosis_total(), delta)
+		if l.drum_controller.can_act():
 			sec["drum_ready"] += delta
 	var nearest := _nearest(enemies)
 	if nearest >= 0.0:
 		_add_at(sec["nearest"], NEAREST_EDGES, nearest, delta)
-	var body := l._player as CharacterBody3D
+	var body := l.player_node as CharacterBody3D
 	if body != null and Vector2(body.velocity.x, body.velocity.z).length() < STILL_SPEED:
 		sec["still"] += delta
-	if is_instance_valid(l._health) and l._health.max_hp > 0.0:
-		_add_at(sec["hp"], HP_EDGES, l._health.hp / l._health.max_hp, delta)
+	if is_instance_valid(l.hero_health) and l.hero_health.max_hp > 0.0:
+		_add_at(sec["hp"], HP_EDGES, l.hero_health.hp / l.hero_health.max_hp, delta)
 
 
 static func _add_at(buckets: Array, edges: Array[float], value: float, delta: float) -> void:
@@ -431,15 +431,15 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	sums[0] = int(sums[0]) + 1
 	sums[1] = float(sums[1]) + hit.amount
 	sums[2] = float(sums[2]) + overkill
-	if hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(l._player) or hit.source != l._player or not FIST_TAGS.has(hit.tag):
-		_row("blow", [l._clock, _code(tag), hit.amount, overkill, _code(RunLog._role_of(enemy))])
+	if hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(l.player_node) or hit.source != l.player_node or not FIST_TAGS.has(hit.tag):
+		_row("blow", [l.clock_sec, _code(tag), hit.amount, overkill, _code(RunLog.role_of(enemy))])
 		return
-	var base := RunLog._tuned(BASE_BY_TAG.get(hit.tag, &"fists/damage"), 0.0)
+	var base := _tuned(BASE_BY_TAG.get(hit.tag, &"fists/damage"), 0.0)
 	var guard := 0
 	if victim != null:
 		guard = 1 if victim.guard_of(BruteArmor) != null else (2 if victim.guard_of(EliteShield) != null else 0)
-	_row("fist", [l._clock, _code(tag), hit.amount, base, RunLog._tuned(&"fists/damage_scale", 1.0), overkill, int(hit.crit),
-		_code(RunLog._role_of(enemy)), int(victim != null and victim.is_stunned()), guard, _swings])
+	_row("fist", [l.clock_sec, _code(tag), hit.amount, base, _tuned(&"fists/damage_scale", 1.0), overkill, int(hit.crit),
+		_code(RunLog.role_of(enemy)), int(victim != null and victim.is_stunned()), guard, _swings])
 	if hit.tag == Strike.TAG:
 		_strike_pending += hit.amount
 
@@ -452,11 +452,11 @@ func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
 	var sums: Array = _room["slams"].get_or_add(tag, [0, 0.0])
 	sums[0] = int(sums[0]) + 1
 	sums[1] = float(sums[1]) + hit.amount
-	_row("slam", [l._clock, _code(tag), hit.amount, _code(RunLog._role_of(enemy)), int(_by_hero(hit))])
+	_row("slam", [l.clock_sec, _code(tag), hit.amount, _code(RunLog.role_of(enemy)), int(_by_hero(hit))])
 
 
 func _by_hero(hit: HitInfo) -> bool:
-	if is_instance_valid(l._player) and hit.source == l._player:
+	if is_instance_valid(l.player_node) and hit.source == l.player_node:
 		return true
 	return hit.kind == HitInfo.KIND_DRUM or hit.kind == HitInfo.KIND_THROW or not (is_instance_valid(hit.source) and hit.source is Enemy)
 
@@ -465,43 +465,43 @@ func _by_hero(hit: HitInfo) -> bool:
 ## R7: one that hit while the drum recharged.
 func _on_swing_resolved(hits: int, _kills: int) -> void:
 	var third := _fists.combo_step() == 2 if is_instance_valid(_fists) else false
-	var reach := RunLog._tuned(&"fists/range", 2.2)
-	var arc := RunLog._tuned(&"fists/finisher_arc_deg" if third else &"fists/arc_deg", 110.0)
+	var reach := _tuned(&"fists/range", 2.2)
+	var arc := _tuned(&"fists/finisher_arc_deg" if third else &"fists/arc_deg", 110.0)
 	var near := 0
-	if is_instance_valid(l._player) and l._player.has_method(&"get_aim_direction"):
-		var aim: Vector3 = l._player.call(&"get_aim_direction")
-		for enemy in l._metrics._enemies_on_their_feet():
-			var to := enemy.global_position - l._player.global_position
+	if is_instance_valid(l.player_node) and l.player_node.has_method(&"get_aim_direction"):
+		var aim: Vector3 = l.player_node.call(&"get_aim_direction")
+		for enemy in l.metrics.enemies_on_their_feet():
+			var to := enemy.global_position - l.player_node.global_position
 			var flat := Vector2(to.x, to.z)
 			if flat.length() > reach and flat.length() <= reach + NEAR_MISS and absf(rad_to_deg(Vector2(aim.x, aim.z).angle_to(flat))) <= arc * 0.5:
 				near += 1
-	_row("swing", [l._clock, int(third), hits, near])
-	if hits > 0 and is_instance_valid(l._drum) and not l._drum.is_ready():
+	_row("swing", [l.clock_sec, int(third), hits, near])
+	if hits > 0 and is_instance_valid(l.drum_controller) and not l.drum_controller.is_ready():
 		_room["swings_hit_recharging"] += 1
 
 
 ## E3: a dash from its start to its end.
 func _on_dashed() -> void:
 	_room["dash"]["done"] += 1
-	if not is_instance_valid(l._player):
+	if not is_instance_valid(l.player_node):
 		return
-	_dash = {"t0": l._clock, "from": l._player.global_position, "through": int(l._metrics._room.get("dash_through", 0)),
-		"near_start": _within(l._player.global_position, 2.5)}
+	_dash = {"t0": l.clock_sec, "from": l.player_node.global_position, "through": l.metrics.dash_through(),
+		"near_start": _within(l.player_node.global_position, 2.5)}
 
 
 func _on_dash_ended() -> void:
-	if _dash.is_empty() or not is_instance_valid(l._player):
+	if _dash.is_empty() or not is_instance_valid(l.player_node):
 		return
-	var at := l._player.global_position
+	var at := l.player_node.global_position
 	var way := Vector3(at.x - _dash["from"].x, 0.0, at.z - _dash["from"].z)
 	var ahead := 0
 	if way.length() > 0.01:
 		var far := at + way * 0.75
-		for enemy in l._metrics._enemies_on_their_feet():
+		for enemy in l.metrics.enemies_on_their_feet():
 			if Geometry3D.get_closest_point_to_segment(Vector3(enemy.global_position.x, at.y, enemy.global_position.z), at, far).distance_to(Vector3(enemy.global_position.x, at.y, enemy.global_position.z)) <= 1.0:
 				ahead += 1
-	var charges := int(l._player.call(&"get_dash_charges")) if l._player.has_method(&"get_dash_charges") else 0
-	_row("dash", [_dash["t0"], l._clock, way.length(), int(l._metrics._room.get("dash_through", 0)) - int(_dash["through"]),
+	var charges := int(l.player_node.call(&"get_dash_charges")) if l.player_node.has_method(&"get_dash_charges") else 0
+	_row("dash", [_dash["t0"], l.clock_sec, way.length(), l.metrics.dash_through() - int(_dash["through"]),
 		ahead, _within(at, 2.5), _dash["near_start"], charges])
 	_dash = {}
 
@@ -510,11 +510,11 @@ func _on_dash_ended() -> void:
 ## crowd round him as it struck (task 63.4: «Таран-привод»'s sweep, «Молот»'s ring).
 func _on_struck(hits: int, _kills: int) -> void:
 	_close_strike()
-	var near := _within(l._player.global_position, 3.0) if is_instance_valid(l._player) else 0
-	var crowd: Array = _crowd(l._player.global_position, _aim()) if is_instance_valid(l._player) else []
-	_strike_row = [l._clock, hits, _strike_pending, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0, crowd]
+	var near := _within(l.player_node.global_position, 3.0) if is_instance_valid(l.player_node) else 0
+	var crowd: Array = _crowd(l.player_node.global_position, _aim()) if is_instance_valid(l.player_node) else []
+	_strike_row = [l.clock_sec, hits, _strike_pending, maxi(near - hits, 0), _strike.torsion_blow if is_instance_valid(_strike) else -1.0, crowd]
 	_strike_pending = 0.0
-	_strike_at = l._clock
+	_strike_at = l.clock_sec
 
 
 func _close_strike() -> void:
@@ -533,7 +533,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 	var pair: Array = _room["attacks"].get_or_add(attack, [0, 0])
 	pair[1] = int(pair[1]) + 1
 	var armor := clampf(hit.armor_taken, 0.0, hit.amount)
-	var scale := RunLog._tuned(&"player/damage_taken_scale", 1.0)
+	var scale := _tuned(&"player/damage_taken_scale", 1.0)
 	_hit_in(hit, attack, hit.amount / scale if scale > 0.0 else hit.amount, hit.amount - armor, armor, BY_HEALTH)
 
 
@@ -553,47 +553,47 @@ func _on_dodged(hit: HitInfo) -> void:
 
 
 func _hit_in(hit: HitInfo, attack: String, raw: float, to_hp: float, to_armor: float, by: int) -> void:
-	if not is_instance_valid(l._player):
+	if not is_instance_valid(l.player_node):
 		return
-	var at := l._player.global_position
+	var at := l.player_node.global_position
 	var striker := Flat.distance(hit.source.global_position, at) if is_instance_valid(hit.source) and hit.source is Node3D and hit.source.is_inside_tree() else -1.0
 	var windup := int(is_instance_valid(_strike) and _strike.is_winding_up())
-	_row("hit_in", [l._clock, _code(attack), raw, to_hp, to_armor, by, l._health.hp if is_instance_valid(l._health) else 0.0,
-		_nearest(l._metrics._enemies_on_their_feet()), _within(at, 4.0), striker, windup])
+	_row("hit_in", [l.clock_sec, _code(attack), raw, to_hp, to_armor, by, l.hero_health.hp if is_instance_valid(l.hero_health) else 0.0,
+		_nearest(l.metrics.enemies_on_their_feet()), _within(at, 4.0), striker, windup])
 
 
 # --- the drum ------------------------------------------------------------------------
 
 ## E6: a shot - the recharge it began, psychosis and its floor, the crowd round him.
 func _on_drum_fired(result: Dictionary) -> void:
-	if not is_instance_valid(l._drum) or not is_instance_valid(l._player):
+	if not is_instance_valid(l.drum_controller) or not is_instance_valid(l.player_node):
 		return
 	var outcome: StringName = result.get("outcome", &"")
 	if outcome != Drum.OUT_MODULE and outcome != Drum.OUT_MISFIRE:
 		return
-	var at := l._player.global_position
-	_row("shot", [l._clock, _code(String(result.get("module", ""))), l._drum.cooldown_total(), l._drum.psychosis_total(),
-		l._drum.psychosis_floor(), _nearest(l._metrics._enemies_on_their_feet()), _within(at, 2.0), _within(at, 3.0), _crowd(at, _aim())])
+	var at := l.player_node.global_position
+	_row("shot", [l.clock_sec, _code(String(result.get("module", ""))), l.drum_controller.cooldown_total(), l.drum_controller.psychosis_total(),
+		l.drum_controller.psychosis_floor(), _nearest(l.metrics.enemies_on_their_feet()), _within(at, 2.0), _within(at, 3.0), _crowd(at, _aim())])
 
 
 ## The hero's aim (FORWARD when he has none).
 func _aim() -> Vector3:
-	return l._player.call(&"get_aim_direction") if is_instance_valid(l._player) and l._player.has_method(&"get_aim_direction") else Vector3.FORWARD
+	return l.player_node.call(&"get_aim_direction") if is_instance_valid(l.player_node) and l.player_node.has_method(&"get_aim_direction") else Vector3.FORWARD
 
 
 ## The CROWD nearest enemies round `at`: [distance, angle to `aim` (degrees), role's code,
 ## share of health], nearest first (E6's, E4's).
 func _crowd(at: Vector3, aim: Vector3) -> Array:
 	var near: Array = []
-	for enemy in l._metrics._enemies_on_their_feet():
+	for enemy in l.metrics.enemies_on_their_feet():
 		var to := enemy.global_position - at
 		var hp := enemy.health.hp / enemy.health.max_hp if enemy.health != null and enemy.health.max_hp > 0.0 else 0.0
-		near.append([Vector2(to.x, to.z).length(), rad_to_deg(Vector2(aim.x, aim.z).angle_to(Vector2(to.x, to.z))), _code(RunLog._role_of(enemy)), hp])
+		near.append([Vector2(to.x, to.z).length(), rad_to_deg(Vector2(aim.x, aim.z).angle_to(Vector2(to.x, to.z))), _code(RunLog.role_of(enemy)), hp])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	near = near.slice(0, CROWD)
 	for each: Array in near:
 		for index in [0, 1, 3]:
-			each[index] = RunLog._round(each[index])
+			each[index] = RunLog.round2(each[index])
 	return near
 
 
@@ -606,12 +606,12 @@ func _on_wheel_clicked(click: Dictionary) -> void:
 	var counts: Array = _room.get_or_add("wheel", [0, 0])
 	counts[0] = int(counts[0]) + 1
 	counts[1] = int(counts[1]) + int(by_q)
-	_row("click", [l._clock, int(by_q), _code(String(click.get("module", ""))), float(click.get("stood", 0.0)), int(click.get("shots", 0))])
+	_row("click", [l.clock_sec, int(by_q), _code(String(click.get("module", ""))), float(click.get("stood", 0.0)), int(click.get("shots", 0))])
 
 
 ## R7: a shot pressed in the recharge with enemies about.
 func _on_drum_denied() -> void:
-	if not l._metrics._enemies_on_their_feet().is_empty():
+	if not l.metrics.enemies_on_their_feet().is_empty():
 		_room["drum_denied"] += 1
 
 
@@ -620,7 +620,7 @@ func _on_drum_denied() -> void:
 func _row(stream: String, values: Array) -> void:
 	var row: Array = []
 	for value: Variant in values:
-		row.append(RunLog._round(value) if value is float else value)
+		row.append(RunLog.round2(value) if value is float else value)
 	(_rows[stream] as Array).append(row)
 
 
@@ -634,24 +634,29 @@ func _code(word: String) -> int:
 
 func _nearest(enemies: Array[Enemy]) -> float:
 	var best := INF
-	if not is_instance_valid(l._player):
+	if not is_instance_valid(l.player_node):
 		return best
 	for enemy in enemies:
-		best = minf(best, Flat.distance(enemy.global_position, l._player.global_position))
+		best = minf(best, Flat.distance(enemy.global_position, l.player_node.global_position))
 	return best if best < INF else -1.0
 
 
 func _within(at: Vector3, radius: float) -> int:
 	var count := 0
-	for enemy in l._metrics._enemies_on_their_feet():
+	for enemy in l.metrics.enemies_on_their_feet():
 		if Flat.distance(enemy.global_position, at) <= radius:
 			count += 1
 	return count
 
 
+## The value of a knob some other system registered; `fallback` when nobody has.
+static func _tuned(key: StringName, fallback: float) -> float:
+	return Tuning.f(key, Tuning.default_of(key)) if Tuning.has_key(key) else fallback
+
+
 static func _rounded(value: Variant) -> Variant:
 	if value is float:
-		return RunLog._round(value)
+		return RunLog.round2(value)
 	if value is Array:
-		return (value as Array).map(func(each: Variant) -> Variant: return RunLog._round(each) if each is float else each)
+		return (value as Array).map(func(each: Variant) -> Variant: return RunLog.round2(each) if each is float else each)
 	return value

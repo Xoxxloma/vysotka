@@ -87,7 +87,7 @@ func _player() -> Player:
 
 ## The record's counters of the room in progress (RunLog reads the decree's own).
 func _recorded() -> Dictionary:
-	var room: Dictionary = (_scene.get(&"run_log") as Node).get(&"_room")
+	var room: Dictionary = (_scene.get(&"run_log") as RunLog).room_now
 	return room.get("decree_stats", {})
 
 

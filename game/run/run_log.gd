@@ -117,39 +117,40 @@ var directory: String = "":
 ## The wall clock in seconds; empty: the engine's. Tests give their own.
 var wall_clock: Callable = Callable()
 
-var _director: Node
+## The public fields below are the parts' reads (run_log_*.gd); RunLog alone sets them.
+var director_node: Node
 ## Task 46 T4: its parts - the record of the tiers' bosses, of the tier's choices.
 var _bosses: BOSSES = BOSSES.new(self)
 var _choices: CHOICES = CHOICES.new(self)
 var _ladder: LADDER = LADDER.new(self)
 var _profile: PROFILE = PROFILE.new(self)
-var _drum: DrumController
-var _health: Health
-var _player: Node3D
+var drum_controller: DrumController
+var hero_health: Health
+var player_node: Node3D
 ## Rules §8в.17: the loop's psychosis (its breakdowns), found once it is there.
 var _psychosis_loop: PsychosisLoop
 ## The game time of the tier's next psychosis sample (§8в.17).
 var _next_psychosis_at: float = 0.0
-var _waves: Node
+var waves_node: Node
 var _effects: Node
 
 var _started: bool = false
 var _finished: bool = false
 var _path: String = ""
 var _stamp: String = ""
-var _seed: int = 0
-var _header: Dictionary = {}
+var run_seed: int = 0
+var header: Dictionary = {}
 var _rooms: Array[Dictionary] = []
 ## The room in progress; empty between runs.
 ## Rules §8яа.8а: psychosis's peak since the last rest room.
 var _peak_since_rest: float = 0.0
-var _room: Dictionary = {}
+var room_now: Dictionary = {}
 var _events: Array[Dictionary] = []
 var _result: Dictionary = {}
 
 ## Game seconds since the run started, and inside the room.
-var _clock: float = 0.0
-var _room_clock: float = 0.0
+var clock_sec: float = 0.0
+var room_clock: float = 0.0
 ## Wall seconds when the run and the room began.
 var _wall_start: float = 0.0
 var _room_wall_start: float = 0.0
@@ -161,25 +162,15 @@ var _over_floor_sum: float = 0.0
 var _ready_time: float = 0.0
 var _ready_total: float = 0.0
 var _ready_shot: float = 0.0
-var _level: int = 0
+var level_now: int = 0
 ## Rules §8с.9 (task 21): the tier the run is on (1 outside a tier's rooms too),
 ## when it began (the run's clock) and how long each tier before took ("1": s).
 var _tier_now: int = 1
 var _tier_from: float = 0.0
 var _tier_sec: Dictionary = {}
-var _room_number: int = 0
+var room_number: int = 0
 ## The kind of the door the next room is entered by.
 var _entered_by: StringName = &""
-var _drops_on_level: int = 0
-## Module id -> which drop of the level it was.
-var _drop_numbers: Dictionary[StringName, int] = {}
-## Module id -> how many times the install screen was opened for it, and for
-## how many wall seconds in all.
-var _offers: Dictionary[StringName, int] = {}
-var _screen_sec: Dictionary[StringName, float] = {}
-## The module the install screen is open for now; when it opened.
-var _screen_module: StringName = &""
-var _screen_since: float = 0.0
 ## Module id -> the index in the room's shots of its latest shot.
 var _last_shot_of: Dictionary[StringName, int] = {}
 ## Enemy instance id -> the index of the shot that hit it last (a fall down the
@@ -188,22 +179,12 @@ var _enemy_shot: Dictionary[int, int] = {}
 ## The attack of the last hit the hero took (attack_of), for the death event.
 var _last_attack: String = ""
 ## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
-var _metrics := FightMetrics.new()
+var metrics := FightMetrics.new()
 ## Task 6 (rules §8а), the tier: its forks, rewards, modules and boss (snapshot "tier").
-var _tier: Dictionary = {}
-## Game seconds at which each module of the tier fell (to its pick-up).
-var _dropped_at: Dictionary[StringName, float] = {}
-## Wall seconds when the install screen of the tier opened; -1 while it is not open.
-var _choice_since: float = -1.0
-## The drum as the screen found it: what each chamber held, where the hammer was.
-var _chambers_before: Array[StringName] = []
-var _hammer_before: int = 0
-## A module bought before the climb: its screen comes next.
-var _climb_pending: bool = false
+var tier_record: Dictionary = {}
 ## Rules §8л.9 (task 17): events before the run's first room (the shelter's
 ## purchases and reset, its door, «Фора») - the run's events begin with them.
 var _early_events: Array[Dictionary] = []
-var _boss_since: float = -1.0
 ## The wall clock at the hero's death: a restart after it says how long it took.
 var _died_wall: float = 0.0
 ## Rules §8яж (A6, the author's plan 26): the name each role's enemies show
@@ -227,7 +208,7 @@ func _exit_tree() -> void:
 	# A restart or a session switch has ended the run already; nothing else takes
 	# the scene away but quitting (Q in the pause menu quits without a close request).
 	_finish(OUTCOME_QUIT)
-	_metrics.detach()
+	metrics.detach()
 
 
 func _physics_process(delta: float) -> void:
@@ -240,26 +221,21 @@ func _physics_process(delta: float) -> void:
 func advance(delta: float) -> void:
 	if not _started or _finished or delta <= 0.0:
 		return
-	_clock += delta
-	var fighting := String(_room.get("kind", "")) == "fight" and (not is_instance_valid(_drum) or _drum.combat_active)
-	_metrics.tick(delta, fighting)
-	if _room.is_empty():
+	clock_sec += delta
+	var fighting := String(room_now.get("kind", "")) == "fight" and (not is_instance_valid(drum_controller) or drum_controller.combat_active)
+	metrics.tick(delta, fighting)
+	if room_now.is_empty():
 		return
-	_room_clock += delta
+	room_clock += delta
 	_ladder.tick(delta)
 	_profile.tick(delta, fighting)
-	if not _tier.is_empty() and _room.get("tier_type", "") == String(Tiers.BOSS) and not is_instance_valid(_bosses._boss):
-		_bosses._find_boss()
-	if _bosses._brigade_since >= 0.0 and not is_instance_valid(_bosses._brigade):
-		_bosses._find_brigade()
-	if _bosses._roof_since >= 0.0 and not is_instance_valid(_bosses._core):
-		_bosses._find_core()
+	_bosses.find_missing(not tier_record.is_empty() and room_now.get("tier_type", "") == String(Tiers.BOSS))
 	var psychosis := _psychosis()
 	_sample_psychosis(psychosis)
 	_psychosis_sum += psychosis * delta
-	_over_floor_sum += (_drum.psychosis_over_floor() if is_instance_valid(_drum) else 0.0) * delta
-	_room["psychosis_peak"] = maxf(_room["psychosis_peak"], psychosis)
-	if is_instance_valid(_drum) and _drum.can_act():
+	_over_floor_sum += (drum_controller.psychosis_over_floor() if is_instance_valid(drum_controller) else 0.0) * delta
+	room_now["psychosis_peak"] = maxf(room_now["psychosis_peak"], psychosis)
+	if is_instance_valid(drum_controller) and drum_controller.can_act():
 		_ready_time += delta
 		_ready_total += delta
 
@@ -271,13 +247,13 @@ func advance(delta: float) -> void:
 ## null. Call it once, before or after the run begins: a room in progress is
 ## picked up.
 func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = null, effects: Node = null) -> void:
-	_director = director
-	_drum = drum
-	_player = player
-	_health = player.get_node_or_null(^"Health") as Health if player != null else null
-	_waves = waves
+	director_node = director
+	drum_controller = drum
+	player_node = player
+	hero_health = player.get_node_or_null(^"Health") as Health if player != null else null
+	waves_node = waves
 	_effects = effects
-	_metrics.attach(player as Hero)
+	metrics.attach(player as Hero)
 	# Rules §8ж.6 (task 14): the first brute of the tier, as the waves bring it.
 	if waves != null and waves.has_signal(&"enemy_spawned") and not waves.is_connected(&"enemy_spawned", _on_enemy_spawned):
 		waves.connect(&"enemy_spawned", _on_enemy_spawned)
@@ -285,43 +261,18 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	var fists := player.get_node_or_null(FISTS_PATH) as Fists if player != null else null
 	if fists != null and not fists.swing_resolved.is_connected(_on_swing_resolved):
 		fists.swing_resolved.connect(_on_swing_resolved)
-	_connect_director(&"room_started", _on_room_started)
-	_connect_director(&"run_ended", _on_run_ended)
+	connect_director(&"room_started", _on_room_started)
+	connect_director(&"run_ended", _on_run_ended)
 	# Rules §8н.3: left mid-run for the menu - "quit" (a stand-in director may have none).
-	if _director != null and _director.has_signal(&"run_quit"):
-		_director.connect(&"run_quit", _on_run_quit)
-	_connect_director(&"restart_requested", _on_restart_requested)
-	_connect_director(&"state_changed", _on_director_state_changed)
-	_connect_director(&"doors_opened", _choices._on_doors_opened)
-	_connect_director(&"rewards_offered", _choices._on_rewards_offered)
-	_connect_director(&"module_choice_offered", _choices._on_module_choice_offered)
-	_connect_director(&"climb_bought", _choices._on_climb_bought)
-	_connect_director(&"upgrade_offered", _choices._on_upgrade_offered)
-	_connect_director(&"upgrade_taken", _choices._on_upgrade_taken)
-	_connect_director(&"augment_offered", _choices._on_augment_offered)
-	_connect_director(&"augment_taken", _choices._on_augment_taken)
-	_connect_director(&"augments_left", _choices._on_augments_left)
-	_connect_director(&"path_edited", _choices._on_path_edited)
+	if director_node != null and director_node.has_signal(&"run_quit"):
+		director_node.connect(&"run_quit", _on_run_quit)
+	connect_director(&"restart_requested", _on_restart_requested)
+	connect_director(&"state_changed", _on_director_state_changed)
 	# Rules §8ям.5 (task 31): the room's decree (a stand-in director may have none).
-	if _director != null and _director.has_signal(&"decree_started"):
-		_director.connect(&"decree_started", _on_decree_started)
-	_connect_director(&"event_done", _choices._on_event_done)
-	# Rules §8л.9: the lasting purchases.
-	_connect_director(&"meta_laid", _choices._on_meta_laid)
-	_connect_director(&"head_start_given", _choices._on_head_start_given)
-	_connect_director(&"upgrades_rerolled", _choices._on_upgrades_rerolled)
-	_connect_director(&"upgrade_swapped", _choices._on_upgrade_swapped)
-	# Rules §8м.3 («Перестановка», game-developer2's): each swap of two chambers.
-	_connect_director(&"chambers_reordered", _choices._on_chambers_reordered)
-	_connect_director(&"hammer_settled", _choices._on_hammer_settled)
-	Events.meta_bought.connect(_choices._on_meta_bought)
-	Events.meta_reset.connect(_choices._on_meta_reset)
-	Events.teacher_task_done.connect(_choices._on_teacher_task_done)
-	Events.path_chosen.connect(_choices._on_path_chosen)
-	Events.reward_taken.connect(_choices._on_reward_taken)
-	Events.module_picked.connect(_choices._on_module_picked)
-	Events.boss_fell.connect(_bosses._on_boss_fell)
-	Events.boss_scrap.connect(_bosses._on_boss_scrap)
+	if director_node != null and director_node.has_signal(&"decree_started"):
+		director_node.connect(&"decree_started", _on_decree_started)
+	_choices.listen()
+	_bosses.listen()
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
@@ -332,7 +283,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.door_taken.connect(_on_door_taken)
 	Events.module_dropped.connect(_on_module_dropped)
-	Events.module_resolved.connect(_choices._on_module_resolved)
 	Events.wave_started.connect(_on_wave_started)
 	Events.thing_broken.connect(_on_thing_broken)
 	Events.guard_broken.connect(_on_guard_broken)
@@ -408,27 +358,27 @@ func file_path() -> String:
 ##     (-1: never); after a death restarted, and restart_after_sec (wall seconds) once the
 ##     player goes again.
 func snapshot() -> Dictionary:
-	if _started and str(_header.get("player_label", "")).is_empty() and not player_label.is_empty():
+	if _started and str(header.get("player_label", "")).is_empty() and not player_label.is_empty():
 		# A label typed after the start labels a run that had none.
-		_header["player_label"] = player_label
+		header["player_label"] = player_label
 	var rooms: Array[Dictionary] = []
 	for room in _rooms:
 		rooms.append(room)
-	if not _room.is_empty():
+	if not room_now.is_empty():
 		rooms.append(_room_record(false))
 	var result := _result.duplicate()
 	if result.is_empty():
 		result = {
-			"outcome": OUTCOME_RUNNING, "level": _level, "room": _room_number,
-			"run_time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
+			"outcome": OUTCOME_RUNNING, "level": level_now, "room": room_number,
+			"run_time_sec": round2(clock_sec), "wall_time": round2(_wall_since_start()),
 		}
 	var record := {
-		"header": _header.duplicate(true),
+		"header": header.duplicate(true),
 		"rooms": rooms,
 		"events": _events.duplicate(true),
 		"result": result,
 	}
-	if not _tier.is_empty():
+	if not tier_record.is_empty():
 		record["tier"] = tier_snapshot()
 	# Rules §8яе.8: the Host's arena's record (its waves, the copies' shots - lied or
 	# not, the hero in the true zone or not -, the antennas broken, the fight's time).
@@ -440,9 +390,9 @@ func snapshot() -> Dictionary:
 
 ## §8яе.8: the Host's record ({} off his arena).
 func host_record() -> Dictionary:
-	if not is_instance_valid(_director) or not _director.has_method(&"in_host_arena") or not bool(_director.call(&"in_host_arena")):
+	if not is_instance_valid(director_node) or not director_node.has_method(&"in_host_arena") or not bool(director_node.call(&"in_host_arena")):
 		return {}
-	var host: Variant = _director.call(&"host")
+	var host: Variant = director_node.call(&"host")
 	if host == null or not is_instance_valid(host):
 		return {}
 	return (host.get(&"record") as Dictionary).duplicate(true)
@@ -451,24 +401,18 @@ func host_record() -> Dictionary:
 ## The tier of task 6 so far (rules §8а; the lead's record): its time, forks,
 ## rewards, scrap (the run's and what the meta file keeps), modules and boss.
 func tier_snapshot() -> Dictionary:
-	var tier := _tier.duplicate(true)
-	tier["time_sec"] = _round(_clock)
-	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	var tier := tier_record.duplicate(true)
+	tier["time_sec"] = round2(clock_sec)
+	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
 	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
 	tier["scrap_meta"] = MetaStore.scrap()
 	# Rules §8ж.6 (task 14): what «Нанорем» gave back in the tier.
-	tier["nanorem_healed"] = _round(_nanorem_total())
+	tier["nanorem_healed"] = round2(_nanorem_total())
 	# Rules §8м.5 (task 18): what «Подпитка» gave back in the tier.
-	tier["feed_healed"] = _round(_feed_total())
+	tier["feed_healed"] = round2(_feed_total())
 	# Rules §8б.24: the active and the passive chambers of the drum, as the tier ends.
 	tier["chambers"] = _chambers_now()
-	var boss: Dictionary = tier["boss"]
-	if _boss_since >= 0.0 and float(boss.get("fight_sec", -1.0)) < 0.0:
-		boss["fight_sec_so_far"] = _round(_clock - _boss_since)
-		# The phase she is in, so far.
-		if _bosses._phase_since >= 0.0:
-			var phases: Dictionary = boss["phase_sec"]
-			phases[str(_bosses._phase)] = _round(float(phases.get(str(_bosses._phase), 0.0)) + _clock - _bosses._phase_since)
+	_bosses.add_so_far(tier["boss"])
 	return tier
 
 
@@ -522,49 +466,49 @@ static func write_player_label(path: String, label: String) -> Error:
 func _begin_run() -> void:
 	_started = true
 	_finished = false
-	_clock = 0.0
+	clock_sec = 0.0
 	_next_psychosis_at = 0.0
-	_metrics.begin_run()
+	metrics.begin_run()
 	_profile.begin_run()
-	_wall_start = _wall_now()
+	_wall_start = wall_now()
 	_rooms = []
 	_events = []
 	# Rules §8л.9: what came before the first room opens the run's events.
 	_events.append_array(_early_events)
 	_early_events.clear()
 	_result = {}
-	_header = {}  # A key first read while the new one is built waits for it (below).
-	_level = 0
+	header = {}  # A key first read while the new one is built waits for it (below).
+	level_now = 0
 	_tier_now = 1
 	_tier_from = 0.0
 	_tier_sec = {}
-	_seed = 0
+	run_seed = 0
 	_entered_by = &""
 	_last_attack = ""
 	_role_names = {}
 	_last_blow = ""
 	_recent = []
-	var run: Variant = _director.get(&"run") if _director != null else null
+	var run: Variant = director_node.get(&"run") if director_node != null else null
 	if run is RunState:
-		_seed = (run as RunState).run_seed
+		run_seed = (run as RunState).run_seed
 	var now := Time.get_datetime_dict_from_system()
 	_stamp = "%04d%02d%02d_%02d%02d%02d" % [
 		now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
 	]
-	_header = {
+	header = {
 		"format_version": FORMAT_VERSION,
 		"started_at": "%04d-%02d-%02dT%02d:%02d:%02d" % [
 			now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
 		],
 		# Fixed now: the label typed for the next player must not relabel this run.
 		"player_label": player_label,
-		"seed": _seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # Task 36.1б: the meta it starts with.
+		"seed": run_seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # Task 36.1б: the meta it starts with.
 		"run_style": String((run as RunState).style_only) if run is RunState else "",  # §8яс.21 (task 63.2): a run of one style, "" any.
 		"unlock_stage": Upgrades.LEVELS.stage(),  # Task 67: the stage of the cards' levels opened (0-4).
 		"house_stage": Upgrades.LEVELS.house_stage(),  # Task 80.4: the house's growth, by the wins alone (0-4).
-		"drum_enabled": _drum != null and _drum.is_enabled(),
+		"drum_enabled": drum_controller != null and drum_controller.is_enabled(),
 		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
-		"house": _director.call(&"house_answers") if _director != null and _director.has_method(&"house_answers") else [],
+		"house": director_node.call(&"house_answers") if director_node != null and director_node.has_method(&"house_answers") else [],
 		"tuning_changed": [],  # Below, after the header's own reads.
 		# Rules §8н.15б (task 19): the player's accessibility settings (their
 		# modifiers are not in tuning_changed) and the device last touched.
@@ -578,7 +522,7 @@ func _begin_run() -> void:
 	}
 	# A knob first read by the header's own reads (the cards' stage, the house's answers) with a
 	# value loaded before is a setting from the start as well.
-	_header["tuning_changed"] = Tuning.changed_values().map(
+	header["tuning_changed"] = Tuning.changed_values().map(
 		func(entry: Dictionary) -> Dictionary: return _tuning_entry(entry["key"], entry["value"], entry["default"]))
 	_path = _make_path()
 
@@ -590,11 +534,11 @@ func _make_path() -> String:
 		if DisplayServer.get_name() == "headless":
 			return ""
 		folder = default_dir()
-	var path := folder.path_join(FILE_NAME % [_stamp, _seed, ""])
+	var path := folder.path_join(FILE_NAME % [_stamp, run_seed, ""])
 	var copy := 2
 	# The same seed started twice within a second (R on the end screen) must not write over itself.
 	while FileAccess.file_exists(path):
-		path = folder.path_join(FILE_NAME % [_stamp, _seed, "_%d" % copy])
+		path = folder.path_join(FILE_NAME % [_stamp, run_seed, "_%d" % copy])
 		copy += 1
 	return path
 
@@ -605,22 +549,21 @@ func _on_room_started(info: Dictionary) -> void:
 	if not _started:
 		_begin_run()
 	_close_room()
-	_metrics.begin_room()
+	metrics.begin_room()
 	_ladder.begin_room()
 	var level: int = info.get("level", 1)
-	if level != _level:
-		_drops_on_level = 0
-		_drop_numbers.clear()
-	_level = level
+	if level != level_now:
+		_choices.new_level()
+	level_now = level
 	# Rules §8с.9: a tier's rooms say their tier; a room with no type is counted as tier 1's.
 	var tier: int = level if info.has("type") else 1
 	if tier != _tier_now:
-		_tier_sec[str(_tier_now)] = _round(_clock - _tier_from)
+		_tier_sec[str(_tier_now)] = round2(clock_sec - _tier_from)
 		_tier_now = tier
-		_tier_from = _clock
-	_room_number = info.get("room", 1)
-	_room_clock = 0.0
-	_room_wall_start = _wall_now()
+		_tier_from = clock_sec
+	room_number = info.get("room", 1)
+	room_clock = 0.0
+	_room_wall_start = wall_now()
 	_psychosis_sum = 0.0
 	_over_floor_sum = 0.0
 	_ready_time = 0.0
@@ -631,36 +574,20 @@ func _on_room_started(info: Dictionary) -> void:
 	var presses := {}
 	for action in PRESS_ACTIONS:
 		presses[String(action)] = 0
-	if info.has("type") and _tier.is_empty():
-		_tier = _new_tier()
-	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1).
-	_bosses._brigade = null
-	_bosses._brigade_since = _clock if String(info.get("type", "")) == String(Tiers.BOSS) and _tier_now >= 2 else -1.0
-	# §8ф: the roof's fight.
-	_bosses._core = null
-	_bosses._roof_since = _clock if String(info.get("template", "")) == String(RoofRoom.ID) else -1.0
-	# The Trio's fight (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
-	if String(info.get("type", "")) == String(Tiers.BOSS) and _tier_now < 2:
-		_boss_since = _clock
-		_bosses._boss = null
-		_bosses._phase = 1
-		_bosses._phase_since = _clock
-		_bosses._turn_tally = 0.0
-		_bosses._turn_phase = 1
-		_bosses._turn_closed = false
-		_bosses._window_until = -1.0
-		if not _tier.is_empty():
-			# The director has counted this fight in the meta file by now.
-			_tier["boss"]["attempt"] = MetaStore.boss_attempts()
-			# Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door;
-			# §8м.8 (task 18): from what is bought, and all of them (the alarm of
-			# §8б.15 reads the run's alone).
-			_tier["fists_at_boss"] = _choices._fists_factors()
-			_tier["fists_at_boss_meta"] = _choices._rounded_factors(MetaPerks.fists_factors())
-			_tier["fists_at_boss_all"] = _choices._all_fists_factors()
-	_room = {
-		"level": _level,
-		"room": _room_number,
+	if info.has("type"):
+		open_tier()
+	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1); §8ф: the roof's;
+	# the Trio's (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
+	var boss_room := String(info.get("type", "")) == String(Tiers.BOSS)
+	var trio := boss_room and _tier_now < 2
+	_bosses.begin_room(boss_room and _tier_now >= 2, String(info.get("template", "")) == String(RoofRoom.ID), trio)
+	if trio and not tier_record.is_empty():
+		# The director has counted this fight in the meta file by now.
+		tier_record["boss"]["attempt"] = MetaStore.boss_attempts()
+		_choices.add_fists_at_boss(tier_record)
+	room_now = {
+		"level": level_now,
+		"room": room_number,
 		# Rules §8с.9: the room's tier.
 		"tier": _tier_now,
 		# §8ш.7: a resident's room its own kind, no rest.
@@ -675,8 +602,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"tier_room": int(info.get("tier_room", 0)),
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": CHOICE_DOORS.has(_entered_by),
-		"time_sec": _round(_clock),
-		"wall_time": _round(_room_wall_start - _wall_start),
+		"time_sec": round2(clock_sec),
+		"wall_time": round2(_room_wall_start - _wall_start),
 		"kills": _by_source(),
 		"shaft_kills": _by_source(),
 		"kills_under_rage": 0,
@@ -720,8 +647,8 @@ func _on_room_started(info: Dictionary) -> void:
 		"breakdowns": 0,
 		# Rules §8ж.6 (task 14): the hero's health as he came in and its most, the
 		# kills by role, what «Нанорем» had given back in the run by then.
-		"hp_enter": _hp(), "psychosis_enter": _round(_psychosis()),  # Task 36.1б: and the psychosis.
-		"hp_max": _round(_health.max_hp) if is_instance_valid(_health) else 0.0,
+		"hp_enter": _hp(), "psychosis_enter": round2(_psychosis()),  # Task 36.1б: and the psychosis.
+		"hp_max": round2(hero_health.max_hp) if is_instance_valid(hero_health) else 0.0,
 		"kills_by_role": {},
 		"nanorem_from": _nanorem_total(),
 		# Rules §8м.2, §8м.5 (task 18): the damage the armour took here, what
@@ -734,112 +661,112 @@ func _on_room_started(info: Dictionary) -> void:
 
 
 func _close_room() -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
 	_rooms.append(_room_record(true))
 	_profile.close_room()
 	# §8яа.8а: the peak since the last rest - a rest room starts it again.
-	_peak_since_rest = 0.0 if String(_room.get("kind", "")) == "rest" else maxf(_peak_since_rest, _room["psychosis_peak"])
-	_room = {}
+	_peak_since_rest = 0.0 if String(room_now.get("kind", "")) == "rest" else maxf(_peak_since_rest, room_now["psychosis_peak"])
+	room_now = {}
 
 
 ## The room in progress in the shape of the file.
 func _room_record(finished: bool) -> Dictionary:
-	var damage: Dictionary = _room["damage_dealt"]
+	var damage: Dictionary = room_now["damage_dealt"]
 	var dealt := {}
 	for source: String in damage:
-		dealt[source] = _round(damage[source])
+		dealt[source] = round2(damage[source])
 	var shots: Array[Dictionary] = []
-	for shot: Dictionary in _room["shots"]:
+	for shot: Dictionary in room_now["shots"]:
 		shots.append(_shot_record(shot))
-	var average := _psychosis_sum / _room_clock if _room_clock > 0.0 else _psychosis()
+	var average := _psychosis_sum / room_clock if room_clock > 0.0 else _psychosis()
 	return {
-		"level": _room["level"],
-		"room": _room["room"],
-		"tier": _room.get("tier", 1),
-		"kind": _room["kind"],
-		"layout": _room["layout"],
-		"template": _room["template"],
-		"choice": _room["choice"],
-		"tier_type": _room.get("tier_type", ""),
-		"path": _room.get("path", ""),
-		"place_path": _room.get("place_path", ""),
-		"tier_room": _room.get("tier_room", 0),
+		"level": room_now["level"],
+		"room": room_now["room"],
+		"tier": room_now.get("tier", 1),
+		"kind": room_now["kind"],
+		"layout": room_now["layout"],
+		"template": room_now["template"],
+		"choice": room_now["choice"],
+		"tier_type": room_now.get("tier_type", ""),
+		"path": room_now.get("path", ""),
+		"place_path": room_now.get("place_path", ""),
+		"tier_room": room_now.get("tier_room", 0),
 		"finished": finished,
-		"time_sec": _room["time_sec"],
-		"wall_time": _room["wall_time"],
-		"duration_sec": _round(_room_clock),
-		"wall_duration_sec": _round(_wall_now() - _room_wall_start),
-		"kills": (_room["kills"] as Dictionary).duplicate(),
-		"shaft_kills": (_room["shaft_kills"] as Dictionary).duplicate(),
-		"kills_under_rage": _room["kills_under_rage"],
+		"time_sec": room_now["time_sec"],
+		"wall_time": room_now["wall_time"],
+		"duration_sec": round2(room_clock),
+		"wall_duration_sec": round2(wall_now() - _room_wall_start),
+		"kills": (room_now["kills"] as Dictionary).duplicate(),
+		"shaft_kills": (room_now["shaft_kills"] as Dictionary).duplicate(),
+		"kills_under_rage": room_now["kills_under_rage"],
 		"damage_dealt": dealt,
-		"presses": (_room["presses"] as Dictionary).duplicate(),
-		"dash_strikes": _room["dash_strikes"],
-		"dash_strike_hits": _room["dash_strike_hits"],
-		"damage_taken": _round(_room["damage_taken"]),
-		"hits_taken": _room["hits_taken"],
-		"damage_taken_by": _rounded(_room["damage_taken_by"]),
-		"hits_taken_by": (_room["hits_taken_by"] as Dictionary).duplicate(),
-		"psychosis_avg": _round(average),
-		"psychosis_peak": _round(_room["psychosis_peak"]),
+		"presses": (room_now["presses"] as Dictionary).duplicate(),
+		"dash_strikes": room_now["dash_strikes"],
+		"dash_strike_hits": room_now["dash_strike_hits"],
+		"damage_taken": round2(room_now["damage_taken"]),
+		"hits_taken": room_now["hits_taken"],
+		"damage_taken_by": _rounded(room_now["damage_taken_by"]),
+		"hits_taken_by": (room_now["hits_taken_by"] as Dictionary).duplicate(),
+		"psychosis_avg": round2(average),
+		"psychosis_peak": round2(room_now["psychosis_peak"]),
 		# Rules §8яа.8а (task 22): the floor, the peak since the last rest.
-		"psychosis_floor": _round(_drum.psychosis_floor() if is_instance_valid(_drum) else 0.0),
-		"psychosis_peak_since_rest": _round(maxf(_peak_since_rest, _room["psychosis_peak"])),
+		"psychosis_floor": round2(drum_controller.psychosis_floor() if is_instance_valid(drum_controller) else 0.0),
+		"psychosis_peak_since_rest": round2(maxf(_peak_since_rest, room_now["psychosis_peak"])),
 		"shots": shots,
-		"misfires": _room["misfires"],
-		"passive_misfires": int(_room.get("passive_misfires", 0)),
-		"psychosis_over_floor_avg": _round(_over_floor_sum / _room_clock if _room_clock > 0.0 else 0.0),
-		"fire_delays_sec": (_room["fire_delays_sec"] as Array).duplicate(),
-		"drum_ready_unused_sec": _round(maxf(_ready_total - _ready_shot, 0.0)),
-		"q_presses": (_room["q_presses"] as Dictionary).duplicate(),
-		"r_presses": (_room["r_presses"] as Dictionary).duplicate(),
-		"waves": (_room["waves"] as Array).duplicate(true),
-		"breaks": (_room.get("breaks", []) as Array).duplicate(true),
+		"misfires": room_now["misfires"],
+		"passive_misfires": int(room_now.get("passive_misfires", 0)),
+		"psychosis_over_floor_avg": round2(_over_floor_sum / room_clock if room_clock > 0.0 else 0.0),
+		"fire_delays_sec": (room_now["fire_delays_sec"] as Array).duplicate(),
+		"drum_ready_unused_sec": round2(maxf(_ready_total - _ready_shot, 0.0)),
+		"q_presses": (room_now["q_presses"] as Dictionary).duplicate(),
+		"r_presses": (room_now["r_presses"] as Dictionary).duplicate(),
+		"waves": (room_now["waves"] as Array).duplicate(true),
+		"breaks": (room_now.get("breaks", []) as Array).duplicate(true),
 		# Rules §8в.17: the guards broken in the room - the armour by a shot or a hazard.
-		"guards_broken": (_room.get("guards_broken", []) as Array).duplicate(true),
-		"swings_hit": int(_room.get("swings_hit", 0)),
+		"guards_broken": (room_now.get("guards_broken", []) as Array).duplicate(true),
+		"swings_hit": int(room_now.get("swings_hit", 0)),
 		# §8яд.4 (task 25): for the author's report - the strong strike's fates, the
 		# misfires by their reason, the shots by their chamber's module.
-		"strike": (_room.get("strike", {}) as Dictionary).duplicate(true),
+		"strike": (room_now.get("strike", {}) as Dictionary).duplicate(true),
 		"misfires_by_reason": _misfires_by_reason(),
 		"shots_by_module": _shots_by_module(),
-		"loop_shots": int(_room.get("loop_shots", 0)),
-		"overclocked_shots": int(_room.get("overclocked_shots", 0)), "breakdown_shots": int(_room.get("breakdown_shots", 0)),
-		"phantoms_killed": int(_room.get("phantoms_killed", 0)),
-		"breakdowns": int(_room.get("breakdowns", 0)),
+		"loop_shots": int(room_now.get("loop_shots", 0)),
+		"overclocked_shots": int(room_now.get("overclocked_shots", 0)), "breakdown_shots": int(room_now.get("breakdown_shots", 0)),
+		"phantoms_killed": int(room_now.get("phantoms_killed", 0)),
+		"breakdowns": int(room_now.get("breakdowns", 0)),
 		# Rules §8ж.6: the health as he came in and as he left (now, in the room
 		# in progress), the kills by role, what «Нанорем» gave back in the room.
-		"hp_enter": _room.get("hp_enter", 0.0), "psychosis_enter": _room.get("psychosis_enter", 0.0),
+		"hp_enter": room_now.get("hp_enter", 0.0), "psychosis_enter": room_now.get("psychosis_enter", 0.0),
 		"hp_exit": _hp(),
-		"hp_max": _room.get("hp_max", 0.0),
-		"kills_by_role": (_room.get("kills_by_role", {}) as Dictionary).duplicate(),
-		"nanorem_healed": _round(_nanorem_total() - float(_room.get("nanorem_from", 0.0))),
+		"hp_max": room_now.get("hp_max", 0.0),
+		"kills_by_role": (room_now.get("kills_by_role", {}) as Dictionary).duplicate(),
+		"nanorem_healed": round2(_nanorem_total() - float(room_now.get("nanorem_from", 0.0))),
 		# Rules §8м.2: beside damage_taken (the health's) the armour's; §8м.5 «Подпитка».
-		"armor_damage": _round(float(_room.get("armor_damage", 0.0))),
-		"feed_healed": _round(_feed_total() - float(_room.get("feed_from", 0.0))),
+		"armor_damage": round2(float(room_now.get("armor_damage", 0.0))),
+		"feed_healed": round2(_feed_total() - float(room_now.get("feed_from", 0.0))),
 		# Rules §8ям.5 (task 31): its decree and the decree's counters (tools/decree_report.py).
-		"decree": String(_room.get("decree", "")), "soft": int(_room.get("soft", 0)), "music": String(_room.get("music", "")), "music_at": float(_room.get("music_at", -1.0)),
+		"decree": String(room_now.get("decree", "")), "soft": int(room_now.get("soft", 0)), "music": String(room_now.get("music", "")), "music_at": float(room_now.get("music_at", -1.0)),
 		"decree_stats": _decree_stats(),
-	}.merged(_metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
+	}.merged(metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
 
 
 ## §8ям.5: a decree began in the room in progress (as it came in, or by F1):
 ## its id, and its counters as they grow (Decree.counters, kept past its end).
 func _on_decree_started(id: StringName) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
-	_room["decree"] = String(id)
-	var decree: Variant = _director.call(&"decree") if _director != null and _director.has_method(&"decree") else null
-	_room["decree_stats"] = (decree as Decree).counters if decree is Decree else {}
+	room_now["decree"] = String(id)
+	var decree: Variant = director_node.call(&"decree") if director_node != null and director_node.has_method(&"decree") else null
+	room_now["decree_stats"] = (decree as Decree).counters if decree is Decree else {}
 
 
 ## The room's decree's counters, rounded.
 func _decree_stats() -> Dictionary:
 	var out := {}
-	var stats: Dictionary = _room.get("decree_stats", {})
+	var stats: Dictionary = room_now.get("decree_stats", {})
 	for key: String in stats:
-		out[key] = _round(float(stats[key]))
+		out[key] = round2(float(stats[key]))
 	return out
 
 
@@ -861,9 +788,9 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"outcome": String(shot["outcome"]),
 		"misfire_reason": shot["misfire_reason"],
 		# §8яу.33: overclocked, by which key (q, f; §8ящ: no strike since 16.12), the farthest target struck (m).
-		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": _round(float(shot.get("reach", 0.0))),
+		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": round2(float(shot.get("reach", 0.0))),
 		"targets": targets,
-		"damage": _round(shot["damage"]),
+		"damage": round2(shot["damage"]),
 		"kills": shot["kills"],
 		"wasted": wasted,
 	}
@@ -874,24 +801,24 @@ func _on_run_ended(summary: Dictionary) -> void:
 		return
 	var victory: bool = summary.get("victory", false)
 	# §8ф, §8х: how the roof ended (game-developer2's finish_roof; "" by the time).
-	if not _tier.is_empty() and _bosses._roof_since >= 0.0 and _director != null and _director.has_method(&"roof_end"):
-		_tier["roof"]["end"] = String(_director.call(&"roof_end"))
-	if victory and not _tier.is_empty() and _health != null:
+	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null and director_node.has_method(&"roof_end"):
+		tier_record["roof"]["end"] = String(director_node.call(&"roof_end"))
+	if victory and not tier_record.is_empty() and hero_health != null:
 		# Rules §8в.17: the hero's health as he leaves the tier.
-		_tier["hp_exit"] = _round(_health.hp)
+		tier_record["hp_exit"] = round2(hero_health.hp)
 	if not victory:
 		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
-		death.merge(_metrics.death_record())
-		if not _tier.is_empty():
+		death.merge(metrics.death_record())
+		if not tier_record.is_empty():
 			# Task 6: on which room of the tier, of which type, in which wave.
-			death["tier_room"] = _room_number
-			death["tier_type"] = String(_room.get("tier_type", ""))
+			death["tier_room"] = room_number
+			death["tier_type"] = String(room_now.get("tier_type", ""))
 			# Rules §8с.9: the tier he died on.
 			death["tier"] = _tier_now
 			# The last wave the room started (the director stops the waves before it tells of the end).
-			var waves: Array = _room.get("waves", [])
+			var waves: Array = room_now.get("waves", [])
 			death["wave"] = int(waves[-1]["index"]) if not waves.is_empty() else 0
-		_add_event("death", death)
+		add_event("death", death)
 	_end(OUTCOME_VICTORY if victory else OUTCOME_DEATH, summary)
 
 
@@ -907,7 +834,7 @@ func _on_restart_requested(_run_seed: int) -> void:
 	# After a death the run is over: the restart only says whether and when it came.
 	if _finished and _result.get("outcome") == OUTCOME_DEATH and not _result.get("restarted", false):
 		_result["restarted"] = true
-		_result["restart_after_sec"] = _round(_wall_now() - _died_wall)
+		_result["restart_after_sec"] = round2(wall_now() - _died_wall)
 		_write()
 		return
 	_finish(OUTCOME_RESTART)
@@ -919,40 +846,40 @@ func _finish(outcome: String) -> void:
 	if not _started or _finished:
 		return
 	var summary := {}
-	if is_instance_valid(_director) and _director.get(&"run") != null and _director.has_method(&"summary"):
-		var given: Variant = _director.call(&"summary")
+	if is_instance_valid(director_node) and director_node.get(&"run") != null and director_node.has_method(&"summary"):
+		var given: Variant = director_node.call(&"summary")
 		if given is Dictionary:
 			summary = given
 	_end(outcome, summary)
 
 
 func _end(outcome: String, summary: Dictionary) -> void:
-	_close_screen()
+	_choices.close_screen()
 	_close_room()
 	_result = {
 		"outcome": outcome,
-		"level": summary.get("level", _level),
-		"room": summary.get("room", _room_number),
-		"run_time_sec": _round(_clock),
-		"wall_time": _round(_wall_since_start()),
+		"level": summary.get("level", level_now),
+		"room": summary.get("room", room_number),
+		"run_time_sec": round2(clock_sec),
+		"wall_time": round2(_wall_since_start()),
 	}
 	if summary.has("time_sec"):
-		_result["fight_time_sec"] = _round(summary["time_sec"])
+		_result["fight_time_sec"] = round2(summary["time_sec"])
 	# Rules §8с.9 (task 21): the tier it ended on and the time of each tier ("1": s).
 	_result["tier"] = _tier_now
 	var tier_sec := _tier_sec.duplicate()
-	tier_sec[str(_tier_now)] = _round(_clock - _tier_from)
+	tier_sec[str(_tier_now)] = round2(clock_sec - _tier_from)
 	_result["tier_sec"] = tier_sec
 	# Rules §8яс.7: the cards of each style, the leading one at the first boss and at the end.
-	_result["styles"] = Styles.summary(_director.get(&"run") as RunState) if is_instance_valid(_director) else {}
+	_result["styles"] = Styles.summary(director_node.get(&"run") as RunState) if is_instance_valid(director_node) else {}
 	for key: String in ["kills", "scrap", "rest_taken", "hp_fight4"]:  # §8ят.6: hp_fight4 the health entering tier 1's 4th fight.
 		if summary.has(key):
 			_result[key] = summary[key]
 	if outcome == OUTCOME_DEATH:
 		_result["killer"] = String(summary.get("killer", ""))
 		_result["restarted"] = false
-		_died_wall = _wall_now()
-	_result.merge(_metrics.run_record())
+		_died_wall = wall_now()
+	_result.merge(metrics.run_record())
 	_result.merge(_ladder.run_record())
 	_result["stats"] = end_stats()  # Rules §8яж (A6): the results the end screens show, the same sum.
 	var host := host_record()  # Rules §8яе.8: the Host's arena's record as it ended.
@@ -968,54 +895,54 @@ func _end(outcome: String, summary: Dictionary) -> void:
 ## Every press of the six keys while a room goes on, also the ones the game
 ## ignores (F on cooldown, Q and R without enemies or in the roulette).
 func _count_presses() -> void:
-	if _room.is_empty() or _finished:
+	if room_now.is_empty() or _finished:
 		return
-	var presence := "with_enemies" if is_instance_valid(_drum) and _drum.combat_active else "without_enemies"
+	var presence := "with_enemies" if is_instance_valid(drum_controller) and drum_controller.combat_active else "without_enemies"
 	for action in PRESS_ACTIONS:
 		if not Input.is_action_just_pressed(action):
 			continue
-		_room["presses"][String(action)] += 1
+		room_now["presses"][String(action)] += 1
 		if action == &"drum_click":
-			_room["q_presses"][presence] += 1
+			room_now["q_presses"][presence] += 1
 		elif action == &"drum_spin":
-			_room["r_presses"][presence] += 1
+			room_now["r_presses"][presence] += 1
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
 	var source := _source(hit)
-	_room["kills"][source] += 1
+	room_now["kills"][source] += 1
 	# §8ф: an antenna of the roof broken.
-	if enemy is RoofAntenna and not _tier.is_empty():
-		_tier["roof"]["antennas_broken"] = int(_tier["roof"]["antennas_broken"]) + 1
+	if enemy is RoofAntenna and not tier_record.is_empty():
+		tier_record["roof"]["antennas_broken"] = int(tier_record["roof"]["antennas_broken"]) + 1
 	# Rules §8ж.6 (task 14): the kills by role, the room's and the tier's.
-	var role := _role_of(enemy)
-	var by_role: Dictionary = _room.get_or_add("kills_by_role", {})
+	var role := role_of(enemy)
+	var by_role: Dictionary = room_now.get_or_add("kills_by_role", {})
 	by_role[role] = int(by_role.get(role, 0)) + 1
-	if not _tier.is_empty():
-		_tier["kills_total"] = int(_tier.get("kills_total", 0)) + 1
-		var tier_roles: Dictionary = _tier.get_or_add("kills_by_role", {})
+	if not tier_record.is_empty():
+		tier_record["kills_total"] = int(tier_record.get("kills_total", 0)) + 1
+		var tier_roles: Dictionary = tier_record.get_or_add("kills_by_role", {})
 		tier_roles[role] = int(tier_roles.get(role, 0)) + 1
 	if is_instance_valid(enemy) and Phantom.is_phantom(enemy):
 		# Rules §8в.17: a phantom of psychosis killed.
-		_room["phantoms_killed"] = int(_room.get("phantoms_killed", 0)) + 1
+		room_now["phantoms_killed"] = int(room_now.get("phantoms_killed", 0)) + 1
 		_add_to_loop(&"phantoms_killed", 1)
 	if hit.tag == SHAFT_TAG:
-		_room["shaft_kills"][source] += 1
+		room_now["shaft_kills"][source] += 1
 	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
 	if hit.kind == HitInfo.KIND_DRUM:
 		var index: int = _enemy_shot.get(id, _last_shot_of.get(hit.tag, -1))
 		_credit_kill(index)
 	elif hit.kind == HitInfo.KIND_MELEE and _raging():
-		_room["kills_under_rage"] += 1
+		room_now["kills_under_rage"] += 1
 		_credit_kill(_last_shot_of.get(RAGE, -1))
 
 
 ## How a kill is filed by role (rules §8ж.6): its role (creep, shooter, brute,
 ## support, kamikaze, jumper, boss), "elite_<role>" for an elite, "phantom" for a
 ## phantom of psychosis, "other" for one with none.
-static func _role_of(enemy: Node3D) -> String:
+static func role_of(enemy: Node3D) -> String:
 	if not is_instance_valid(enemy):
 		return "other"
 	if Phantom.is_phantom(enemy):
@@ -1061,7 +988,7 @@ func _name_role(enemy: Node) -> void:
 func end_stats() -> Dictionary:
 	var rooms: Array[Dictionary] = []
 	rooms.append_array(_rooms)
-	if not _room.is_empty():
+	if not room_now.is_empty():
 		rooms.append(_room_record(false))
 	var by_who: Dictionary = {}
 	var total := 0.0
@@ -1099,9 +1026,9 @@ func end_stats() -> Dictionary:
 		var attacks: Array[Dictionary] = []
 		for how: String in entry["attacks"]:
 			var one: Dictionary = entry["attacks"][how]
-			attacks.append({"how": how, "damage": _round(one["damage"]), "hits": one["hits"]})
+			attacks.append({"how": how, "damage": round2(one["damage"]), "hits": one["hits"]})
 		attacks.sort_custom(_worse)
-		who.append({"who": key, "name": _role_names.get(key, ""), "damage": _round(entry["damage"]), "hits": entry["hits"], "attacks": attacks})
+		who.append({"who": key, "name": _role_names.get(key, ""), "damage": round2(entry["damage"]), "hits": entry["hits"], "attacks": attacks})
 	who.sort_custom(_worse)
 	# §8яж.6: the last blow and the last RECENT_SEC's damage by who.
 	var last_blow := {}
@@ -1111,22 +1038,22 @@ func end_stats() -> Dictionary:
 	var by_recent: Dictionary = {}
 	var recent_total := 0.0
 	for blow: Dictionary in _recent:
-		if float(blow["t"]) < _clock - RECENT_SEC:
+		if float(blow["t"]) < clock_sec - RECENT_SEC:
 			continue
 		var parts := attack_parts(String(blow["attack"]))
 		_add_who(by_recent, parts[0], "", float(blow["amount"]), 1)
 		recent_total += float(blow["amount"])
 	var recent: Array[Dictionary] = []
 	for key: String in by_recent:
-		recent.append({"who": key, "name": _role_names.get(key, ""), "damage": _round(by_recent[key]["damage"]), "hits": by_recent[key]["hits"]})
+		recent.append({"who": key, "name": _role_names.get(key, ""), "damage": round2(by_recent[key]["damage"]), "hits": by_recent[key]["hits"]})
 	recent.sort_custom(_worse)
 	return {
-		"last_blow": last_blow, "recent": recent, "recent_total": _round(recent_total), "recent_sec": RECENT_SEC,
-		"damage_total": _round(total), "hits_total": hits_total, "who": who,
+		"last_blow": last_blow, "recent": recent, "recent_total": round2(recent_total), "recent_sec": RECENT_SEC,
+		"damage_total": round2(total), "hits_total": hits_total, "who": who,
 		"shots": shots, "shots_total": _sum(shots),
 		"misfires": misfires, "misfires_total": _sum(misfires),
 		"broken": broken, "broken_total": _sum(broken),
-		"psychosis_peak": _round(peak), "psychosis_floor": _round(floor_now),
+		"psychosis_peak": round2(peak), "psychosis_floor": round2(floor_now),
 	}
 
 
@@ -1192,22 +1119,22 @@ static func _sum(counts: Dictionary) -> int:
 ## Rules §8ж.6 (task 14): the first brute of the tier - the room it came into, when.
 func _on_enemy_spawned(enemy: Node3D) -> void:
 	_name_role(enemy)
-	if _tier.is_empty() or _room.is_empty() or _finished or not is_instance_valid(enemy):
+	if tier_record.is_empty() or room_now.is_empty() or _finished or not is_instance_valid(enemy):
 		return
-	if int(_tier.get("first_brute_room", 0)) > 0 or Phantom.is_phantom(enemy) or enemy.get(&"role") != &"brute":
+	if int(tier_record.get("first_brute_room", 0)) > 0 or Phantom.is_phantom(enemy) or enemy.get(&"role") != &"brute":
 		return
-	_tier["first_brute_room"] = _room_number
-	_tier["first_brute_sec"] = _round(_clock)
+	tier_record["first_brute_room"] = room_number
+	tier_record["first_brute_sec"] = round2(clock_sec)
 
 
 ## The hero's health now (0 with no hero).
 func _hp() -> float:
-	return _round(_health.hp) if is_instance_valid(_health) else 0.0
+	return round2(hero_health.hp) if is_instance_valid(hero_health) else 0.0
 
 
 ## What «Нанорем» has given back in the run so far (RunState.nanorem_healed, §8ж.5).
 func _nanorem_total() -> float:
-	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
 	if not (run is Object):
 		return 0.0
 	var healed: Variant = (run as Object).get(&"nanorem_healed")
@@ -1216,7 +1143,7 @@ func _nanorem_total() -> float:
 
 ## What «Подпитка» has given back in the run so far (RunState.feed_healed, §8м.5).
 func _feed_total() -> float:
-	var run: Variant = _director.get(&"run") if is_instance_valid(_director) else null
+	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
 	if not (run is Object):
 		return 0.0
 	var healed: Variant = (run as Object).get(&"feed_healed")
@@ -1225,9 +1152,9 @@ func _feed_total() -> float:
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	# The fall down the shaft is the death, not damage the player dealt.
-	if _room.is_empty() or hit.tag == SHAFT_TAG:
+	if room_now.is_empty() or hit.tag == SHAFT_TAG:
 		return
-	_room["damage_dealt"][_source(hit)] += hit.amount
+	room_now["damage_dealt"][_source(hit)] += hit.amount
 	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
 	if hit.kind == HitInfo.KIND_DRUM:
 		var index: int = _last_shot_of.get(hit.tag, -1)
@@ -1236,52 +1163,52 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			_enemy_shot[id] = index
 	elif hit.kind == HitInfo.KIND_MELEE and _raging():
 		_credit_hit(_last_shot_of.get(RAGE, -1), id, hit.amount)
-	if not _tier.is_empty() and is_instance_valid(_bosses._boss) and enemy == _bosses._boss and hit.source != _bosses._boss and hit.amount > 0.0:
-		_bosses._on_boss_hit(hit)
+	if not tier_record.is_empty():
+		_bosses.on_enemy_hit(enemy, hit)
 
 
 ## Task 80: a revive - who and what would have killed him (as the death's), the tier, his health after.
 func _on_player_revived(hit: HitInfo, hp: float, lives: int) -> void:
 	var shown: Variant = hit.source.get(&"display_name") if is_instance_valid(hit.source) else null
 	var killer := String(shown) if shown is String and not (shown as String).is_empty() else String(hit.kind)
-	_add_event("revive", {"killer": killer, "attack": attack_of(hit), "tier": _tier_now, "hp": _round(hp), "lives_left": lives})
+	add_event("revive", {"killer": killer, "attack": attack_of(hit), "tier": _tier_now, "hp": round2(hp), "lives_left": lives})
 
 
 func _on_player_hit(hit: HitInfo) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
 	# Rules §8м.2 (task 18): what the armour took is its own number; the rest of
 	# the record - damage_taken, by attack, by the boss's persona - is the health's.
 	var armor := clampf(hit.armor_taken, 0.0, hit.amount)
 	var amount := hit.amount - armor
-	_room["armor_damage"] = float(_room.get("armor_damage", 0.0)) + armor
+	room_now["armor_damage"] = float(room_now.get("armor_damage", 0.0)) + armor
 	_remember_blow(attack_of(hit), amount)
-	_room["damage_taken"] += amount
-	_room["hits_taken"] += 1
+	room_now["damage_taken"] += amount
+	room_now["hits_taken"] += 1
 	# §8у.11: the hero's damage in the Brigade's fight - its chain's, the rest's.
-	if is_instance_valid(_bosses._brigade) and _bosses._brigade.is_active() and not _tier.is_empty():
-		var by: Dictionary = _tier["boss2"]["hero_damage"]
+	if _bosses.brigade_fighting() and not tier_record.is_empty():
+		var by: Dictionary = tier_record["boss2"]["hero_damage"]
 		var from := "chain" if hit.tag == BrigadeChain.TAG else "other"
 		by[from] = float(by.get(from, 0.0)) + amount
 	# §8ф: what the core's beam took of the hero.
-	if hit.tag == RoofBeam.TAG and not _tier.is_empty():
-		var roof: Dictionary = _tier["roof"]
+	if hit.tag == RoofBeam.TAG and not tier_record.is_empty():
+		var roof: Dictionary = tier_record["roof"]
 		roof["beam_hits"] = int(roof["beam_hits"]) + 1
-		roof["beam_damage"] = _round(float(roof["beam_damage"]) + amount)
+		roof["beam_damage"] = round2(float(roof["beam_damage"]) + amount)
 	_last_attack = attack_of(hit)
-	if not _tier.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
+	if not tier_record.is_empty() and is_instance_valid(hit.source) and &"persona" in hit.source:
 		# Task 6: the boss's blows by her personality at the moment.
 		var persona := str(hit.source.get(&"persona"))
-		var boss: Dictionary = _tier["boss"]
-		boss["damage_by_persona"][persona] = _round(float(boss["damage_by_persona"].get(persona, 0.0)) + amount)
+		var boss: Dictionary = tier_record["boss"]
+		boss["damage_by_persona"][persona] = round2(float(boss["damage_by_persona"].get(persona, 0.0)) + amount)
 		boss["hits_by_persona"][persona] = int(boss["hits_by_persona"].get(persona, 0)) + 1
 		# Rules §7а.11: and by her attack (the hit's tag: boil, knife, mop, keys...).
 		var attack := String(hit.tag) if hit.tag != &"" else "other"
-		boss["damage_by_attack"][attack] = _round(float(boss["damage_by_attack"].get(attack, 0.0)) + amount)
+		boss["damage_by_attack"][attack] = round2(float(boss["damage_by_attack"].get(attack, 0.0)) + amount)
 	if is_instance_valid(hit.source):
 		_name_role(hit.source)
-	var by_damage: Dictionary = _room["damage_taken_by"]
-	var by_hits: Dictionary = _room["hits_taken_by"]
+	var by_damage: Dictionary = room_now["damage_taken_by"]
+	var by_hits: Dictionary = room_now["hits_taken_by"]
 	by_damage[_last_attack] = float(by_damage.get(_last_attack, 0.0)) + amount
 	by_hits[_last_attack] = int(by_hits.get(_last_attack, 0)) + 1
 
@@ -1291,8 +1218,8 @@ func _remember_blow(attack: String, amount: float) -> void:
 	if amount <= 0.0:
 		return
 	_last_blow = attack
-	_recent.append({"t": _clock, "attack": attack, "amount": amount})
-	while not _recent.is_empty() and float(_recent[0]["t"]) < _clock - RECENT_SEC:
+	_recent.append({"t": clock_sec, "attack": attack, "amount": amount})
+	while not _recent.is_empty() and float(_recent[0]["t"]) < clock_sec - RECENT_SEC:
 		_recent.pop_front()
 
 
@@ -1329,18 +1256,18 @@ static func template_of(info: Dictionary) -> String:
 
 func _on_dash_struck(hits: int) -> void:
 	_count("dash_strikes")
-	if not _room.is_empty() and hits > 0:
-		_room["dash_strike_hits"] = int(_room["dash_strike_hits"]) + hits
+	if not room_now.is_empty() and hits > 0:
+		room_now["dash_strike_hits"] = int(room_now["dash_strike_hits"]) + hits
 
 
 ## §8яд.4: the strong strike's blow came out.
 func _on_strike_struck() -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
-	var strike: Dictionary = _room.get("strike", {})
+	var strike: Dictionary = room_now.get("strike", {})
 	strike["blows"] = int(strike.get("blows", 0)) + 1
 	# §8яс.11а: «Торсион»'s share on this blow (Strike.torsion_blow; -1 none).
-	var weapon := _player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike if is_instance_valid(_player) else null
+	var weapon := player_node.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike if is_instance_valid(player_node) else null
 	if weapon != null and weapon.torsion_blow >= 0.0:
 		strike["torsion_blows"] = int(strike.get("torsion_blows", 0)) + 1
 		strike["torsion_sum"] = float(strike.get("torsion_sum", 0.0)) + weapon.torsion_blow
@@ -1348,24 +1275,24 @@ func _on_strike_struck() -> void:
 
 ## §8яд.4: its windup broken off by `reason` (Strike.BREAK_*).
 func _on_strike_broken(reason: StringName) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
-	var broken: Dictionary = (_room.get("strike", {}) as Dictionary).get("broken", {})
+	var broken: Dictionary = (room_now.get("strike", {}) as Dictionary).get("broken", {})
 	broken[String(reason)] = int(broken.get(String(reason), 0)) + 1
 
 
 ## §8яд.4: a press refused in its pause (the dry click).
 func _on_strike_refused(_reason: StringName) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
-	var strike: Dictionary = _room.get("strike", {})
+	var strike: Dictionary = room_now.get("strike", {})
 	strike["refused"] = int(strike.get("refused", 0)) + 1
 
 
 ## §8яд.4: the room's misfires by their reason ("empty", "tax", "passive", "jammed" ...).
 func _misfires_by_reason() -> Dictionary:
 	var out := {}
-	for shot: Dictionary in _room.get("shots", []):
+	for shot: Dictionary in room_now.get("shots", []):
 		if shot.get("outcome", &"") == Drum.OUT_MISFIRE:
 			var reason := String(shot.get("misfire_reason", ""))
 			out[reason] = int(out.get(reason, 0)) + 1
@@ -1375,7 +1302,7 @@ func _misfires_by_reason() -> Dictionary:
 ## §8яд.4: the room's shots by their chamber's module.
 func _shots_by_module() -> Dictionary:
 	var out := {}
-	for shot: Dictionary in _room.get("shots", []):
+	for shot: Dictionary in room_now.get("shots", []):
 		var module := String(shot.get("module", ""))
 		out[module] = int(out.get(module, 0)) + 1
 	return out
@@ -1383,43 +1310,43 @@ func _shots_by_module() -> Dictionary:
 
 ## Plan 26, A3: Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
 func _on_enemy_unstuck(_enemy: Node3D, info: Dictionary) -> void:
-	_add_event("enemy_unstuck", info)
+	add_event("enemy_unstuck", info)
 
 
 func _on_drum_fired(result: Dictionary) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
 	var outcome: StringName = result.get("outcome", &"")
 	var module: StringName = result.get("module", &"")
 	var chamber: int = result.get("chamber", -1)
 	if outcome == Drum.OUT_MISFIRE:
-		_room["misfires"] += 1
+		room_now["misfires"] += 1
 		if misfire_reason(result) == Drum.REASON_PASSIVE:
-			_room["passive_misfires"] = int(_room.get("passive_misfires", 0)) + 1
-	if is_instance_valid(_drum) and _drum.is_enabled() and outcome == Drum.OUT_MODULE:
+			room_now["passive_misfires"] = int(room_now.get("passive_misfires", 0)) + 1
+	if is_instance_valid(drum_controller) and drum_controller.is_enabled() and outcome == Drum.OUT_MODULE:
 		# Rules §8в.17: a charged strike (or Q) that fired.
-		_room["loop_shots"] = int(_room.get("loop_shots", 0)) + 1
+		room_now["loop_shots"] = int(room_now.get("loop_shots", 0)) + 1
 		_add_to_loop(&"shots", 1)
 	# §8яу.33: the overclocked ones apart (the tier's too), those in a breakdown.
 	if bool(result.get("overclocked", false)):
-		_room["overclocked_shots"] = int(_room.get("overclocked_shots", 0)) + 1
+		room_now["overclocked_shots"] = int(room_now.get("overclocked_shots", 0)) + 1
 		_add_to_loop(&"overclocked_shots", 1)
 	if is_inside_tree() and PsychosisLoop.breaking(get_tree()):
-		_room["breakdown_shots"] = int(_room.get("breakdown_shots", 0)) + 1
+		room_now["breakdown_shots"] = int(room_now.get("breakdown_shots", 0)) + 1
 	# The time the drum stood ready with enemies before this shot.
-	_room["fire_delays_sec"].append(_round(_ready_time))
+	room_now["fire_delays_sec"].append(round2(_ready_time))
 	_ready_shot += _ready_time
 	_ready_time = 0.0
-	var shots: Array = _room["shots"]
+	var shots: Array = room_now["shots"]
 	shots.append({
-		"t": _round(_clock),
-		"wall_time": _round(_wall_since_start()),
+		"t": round2(clock_sec),
+		"wall_time": round2(_wall_since_start()),
 		"chamber": chamber + 1,
 		"module": module,
 		"outcome": outcome,
 		"misfire_reason": misfire_reason(result),
 		"overclocked": bool(result.get("overclocked", false)), "via": String(result.get("via", &"")),
-		"from": _player.global_position if is_instance_valid(_player) else Vector3.INF, "reach": 0.0,
+		"from": player_node.global_position if is_instance_valid(player_node) else Vector3.INF, "reach": 0.0,
 		"targets": {},
 		"damage": 0.0,
 		"kills": 0,
@@ -1432,76 +1359,76 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 ## Rules §8в.17: a swing of the fists that hit anyone - the room's and the tier's.
 func _on_swing_resolved(hits: int, _kills: int) -> void:
-	if hits <= 0 or _room.is_empty() or _finished:
+	if hits <= 0 or room_now.is_empty() or _finished:
 		return
-	_room["swings_hit"] = int(_room.get("swings_hit", 0)) + 1
+	room_now["swings_hit"] = int(room_now.get("swings_hit", 0)) + 1
 	_add_to_loop(&"swings_hit", 1)
 
 
 ## Rules §8в.17: `by` more of the tier's loop count `key`.
 func _add_to_loop(key: StringName, by: int) -> void:
-	if _tier.is_empty():
+	if tier_record.is_empty():
 		return
-	var loop: Dictionary = _tier.get_or_add("loop", {})
+	var loop: Dictionary = tier_record.get_or_add("loop", {})
 	loop[String(key)] = int(loop.get(String(key), 0)) + by
 
 
 ## Rules §8в.17: psychosis every PSYCHOSIS_EVERY s of the tier's game time, in
 ## the loop; the loop's breakdowns counted as they come.
 func _sample_psychosis(psychosis: float) -> void:
-	if _tier.is_empty() or not is_instance_valid(_drum) or not _drum.is_enabled():
+	if tier_record.is_empty() or not is_instance_valid(drum_controller) or not drum_controller.is_enabled():
 		return
 	if not is_instance_valid(_psychosis_loop) and is_inside_tree():
 		_psychosis_loop = PsychosisLoop.of(get_tree())
 		if _psychosis_loop != null and not _psychosis_loop.breakdown_started.is_connected(_on_breakdown):
 			_psychosis_loop.breakdown_started.connect(_on_breakdown)
-	if _clock + 0.0001 < _next_psychosis_at:
+	if clock_sec + 0.0001 < _next_psychosis_at:
 		return
-	(_tier.get_or_add("psychosis_curve", []) as Array).append([_round(_clock), _round(psychosis), _round(_drum.psychosis_floor())])  # 63.3: and its floor.
-	_next_psychosis_at = _clock + PSYCHOSIS_EVERY
+	(tier_record.get_or_add("psychosis_curve", []) as Array).append([round2(clock_sec), round2(psychosis), round2(drum_controller.psychosis_floor())])  # 63.3: and its floor.
+	_next_psychosis_at = clock_sec + PSYCHOSIS_EVERY
 
 
 func _on_breakdown() -> void:
-	if _room.is_empty() or _finished:
+	if room_now.is_empty() or _finished:
 		return
-	_room["breakdowns"] = int(_room.get("breakdowns", 0)) + 1
+	room_now["breakdowns"] = int(room_now.get("breakdowns", 0)) + 1
 	_add_to_loop(&"breakdowns", 1)
 
 
 ## Task 5 §2a: a thing of the room broke - when, of which class, from what.
 ## Rules §8в.17: a guard broke - in the room's list and the tier's counts.
 func _on_guard_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
-	if _room.is_empty() or _finished:
+	if room_now.is_empty() or _finished:
 		return
 	var role: Variant = enemy.get(&"role") if is_instance_valid(enemy) else null
 	var elite: Variant = enemy.get(&"is_elite") if is_instance_valid(enemy) else null
-	(_room["guards_broken"] as Array).append({
-		"t": _round(_room_clock), "guard": String(guard), "cause": String(cause),
+	(room_now["guards_broken"] as Array).append({
+		"t": round2(room_clock), "guard": String(guard), "cause": String(cause),
 		"role": String(role) if role != null else "", "elite": elite == true,
 	})
-	if not _tier.is_empty():
-		var counts: Dictionary = _tier.get_or_add("guards", {})
+	if not tier_record.is_empty():
+		var counts: Dictionary = tier_record.get_or_add("guards", {})
 		var of_guard: Dictionary = counts.get_or_add(String(guard), {})
 		of_guard[String(cause)] = int(of_guard.get(String(cause), 0)) + 1
 
 
 func _on_thing_broken(_thing: Node3D, break_class: StringName, cause: StringName) -> void:
-	if _room.is_empty() or _finished:
+	if room_now.is_empty() or _finished:
 		return
-	(_room["breaks"] as Array).append({
-		"t": _round(_room_clock), "class": String(break_class), "cause": String(cause),
-		"wave": (_room["waves"] as Array).size(),
+	(room_now["breaks"] as Array).append({
+		"t": round2(room_clock), "class": String(break_class), "cause": String(cause),
+		"wave": (room_now["waves"] as Array).size(),
 	})
 
 
 func _on_wave_started(index: int, _total: int) -> void:
-	if _room.is_empty():
+	if room_now.is_empty():
 		return
-	var reason: Variant = _waves.get(&"last_start_reason") if is_instance_valid(_waves) else null
-	(_room["waves"] as Array).append({
+	var reason: Variant = waves_node.get(&"last_start_reason") if is_instance_valid(waves_node) else null
+	(room_now["waves"] as Array).append({
 		"index": index + 1,
-		"t": _round(_clock),
-		"wall_time": _round(_wall_since_start()),
+		"t": round2(clock_sec),
+		"wall_time": round2(_wall_since_start()),
 		"reason": str(reason) if reason is StringName or reason is String else "",
 	})
 
@@ -1512,35 +1439,36 @@ func _on_door_taken(kind: StringName) -> void:
 	_entered_by = kind
 	if not CHOICE_DOORS.has(kind):
 		return
-	_add_event("door", {
+	add_event("door", {
 		"choice": String(kind),
-		"hp": _round(_health.hp) if is_instance_valid(_health) else 0.0,
-		"psychosis": _round(_psychosis()),
+		"hp": round2(hero_health.hp) if is_instance_valid(hero_health) else 0.0,
+		"psychosis": round2(_psychosis()),
 	})
 
 
 func _on_module_dropped(pickup: Node3D) -> void:
 	var id := _module_of(pickup)
-	if not _tier.is_empty():
-		_dropped_at[id] = _clock
-		(_tier["modules"]["items"] as Array).append(_choices._module_item(id, "elite"))
-	_drops_on_level += 1
-	_drop_numbers[id] = _drops_on_level
-	_offers.erase(id)
-	_screen_sec.erase(id)
-	_add_event("module_dropped", {"module": String(id), "number_on_level": _drops_on_level})
+	var number := _choices.module_dropped(id)
+	add_event("module_dropped", {"module": String(id), "number_on_level": number})
 
 
 ## The director left its install state: the screen is closed.
 func _on_director_state_changed(_state: Variant) -> void:
-	_close_screen()
+	_choices.close_screen()
 
 
 # --- the tier of task 6 (rules §8а) ----------------------------------------------
 
 
-## The tier's record, empty: begun by its first room, or by the purchase before
-## the climb that comes before it.
+## The tier's record, begun now if there is none yet: by its first room, or by the
+## purchase before the climb that comes before it.
+func open_tier() -> Dictionary:
+	if tier_record.is_empty():
+		tier_record = _new_tier()
+	return tier_record
+
+
+## The tier's record, empty.
 func _new_tier() -> Dictionary:
 	return {
 		"forks": [],
@@ -1609,25 +1537,25 @@ func _on_base_changed(key: StringName, value: float) -> void:
 		return
 	if not _events.is_empty():
 		var last := _events[_events.size() - 1]
-		if last["type"] == "tuning" and last["key"] == String(key) and last["level"] == _level and last["room"] == _room_number:
-			last["value"] = _round(value)
-			last["time_sec"] = _round(_clock)
-			last["wall_time"] = _round(_wall_since_start())
+		if last["type"] == "tuning" and last["key"] == String(key) and last["level"] == level_now and last["room"] == room_number:
+			last["value"] = round2(value)
+			last["time_sec"] = round2(clock_sec)
+			last["wall_time"] = round2(_wall_since_start())
 			return
-	_add_event("tuning", {"key": String(key), "value": _round(value)})
+	add_event("tuning", {"key": String(key), "value": round2(value)})
 
 
 ## A key read for the first time during the run (an enemy's, when the first one
 ## appears) may bring a value loaded from tuning.cfg: it was the setting from the
 ## start, so it joins the header.
 func _on_key_registered(key: StringName) -> void:
-	if not _started or _finished or not _header.has("tuning_changed"):
+	if not _started or _finished or not header.has("tuning_changed"):
 		return
 	var value := Tuning.base(key, 0.0)
 	var default := Tuning.default_of(key)
 	if is_equal_approx(value, default):
 		return
-	var changed: Array = _header["tuning_changed"]
+	var changed: Array = header["tuning_changed"]
 	for entry: Dictionary in changed:
 		if entry["key"] == String(key):
 			return
@@ -1655,9 +1583,9 @@ static func misfire_reason(result: Dictionary) -> String:
 ## The drum's chambers now: {"active": n, "passive": n}.
 func _chambers_now() -> Dictionary:
 	var out := {"active": 0, "passive": 0}
-	if not is_instance_valid(_drum):
+	if not is_instance_valid(drum_controller):
 		return out
-	for id in _drum.drum.module_ids():
+	for id in drum_controller.drum.module_ids():
 		out["passive" if ModuleDb.is_passive(id) else "active"] += 1
 	return out
 
@@ -1667,18 +1595,18 @@ func _chambers_now() -> Dictionary:
 func _useless_now(module: StringName) -> bool:
 	match module:
 		STIM:
-			return is_instance_valid(_health) and _health.hp >= _health.max_hp - 0.001
+			return is_instance_valid(hero_health) and hero_health.hp >= hero_health.max_hp - 0.001
 		CASING:
-			if not is_instance_valid(_player) or not _player.has_method(&"get_casing"):
+			if not is_instance_valid(player_node) or not player_node.has_method(&"get_casing"):
 				return false
 			var full := Tuning.f(&"mod/casing_hits", ModuleEffects.TUNING[&"mod/casing_hits"])
-			var charges: Variant = _player.call(&"get_casing")
+			var charges: Variant = player_node.call(&"get_casing")
 			return charges is int and charges >= roundi(full)
 	return false
 
 
 func _credit_hit(index: int, enemy_id: int, amount: float, at: Vector3 = Vector3.INF) -> void:
-	var shots: Array = _room["shots"]
+	var shots: Array = room_now["shots"]
 	if index < 0 or index >= shots.size():
 		return
 	var shot: Dictionary = shots[index]
@@ -1691,7 +1619,7 @@ func _credit_hit(index: int, enemy_id: int, amount: float, at: Vector3 = Vector3
 
 
 func _credit_kill(index: int) -> void:
-	var shots: Array = _room["shots"]
+	var shots: Array = room_now["shots"]
 	if index < 0 or index >= shots.size():
 		return
 	shots[index]["kills"] += 1
@@ -1701,39 +1629,45 @@ func _raging() -> bool:
 	return is_instance_valid(_effects) and _effects.has_method(&"is_raging") and _effects.call(&"is_raging")
 
 
-## Adds the wall seconds the install screen stood open to its module.
-func _close_screen() -> void:
-	if _screen_module == &"":
-		return
-	_screen_sec[_screen_module] = _screen_sec.get(_screen_module, 0.0) + maxf(_wall_now() - _screen_since, 0.0)
-	_screen_module = &""
-
-
-func _wall_now() -> float:
+func wall_now() -> float:
 	if wall_clock.is_valid():
 		return float(wall_clock.call())
 	return Time.get_ticks_usec() / 1000000.0
 
 
 func _wall_since_start() -> float:
-	return _wall_now() - _wall_start if _started else 0.0
+	return wall_now() - _wall_start if _started else 0.0
 
 
-func _connect_director(signal_name: StringName, handler: Callable) -> void:
-	if _director == null:
+## The parts' handlers of the director's `signal_name` (a stand-in director may lack it: a warning).
+func connect_director(signal_name: StringName, handler: Callable) -> void:
+	if director_node == null:
 		return
-	if _director.has_signal(signal_name):
-		_director.connect(signal_name, handler)
+	if director_node.has_signal(signal_name):
+		director_node.connect(signal_name, handler)
 	else:
 		push_warning("RunLog: the director has no signal `%s`" % signal_name)
 
 
-func _add_event(type: String, fields: Dictionary) -> void:
+## An event of §8л.9: in the run's events, or kept for them while the run has
+## not reached its first room (the shelter, its door).
+func add_event_or_keep(type: String, fields: Dictionary) -> void:
+	if _finished:
+		return
+	if _started:
+		add_event(type, fields)
+		return
+	var event := {"type": type, "time_sec": 0.0, "wall_time": 0.0, "level": 0, "room": 0}
+	event.merge(fields, true)
+	_early_events.append(event)
+
+
+func add_event(type: String, fields: Dictionary) -> void:
 	if not _started or _finished:
 		return
 	var event := {
-		"type": type, "time_sec": _round(_clock), "wall_time": _round(_wall_since_start()),
-		"level": _level, "room": _room_number,
+		"type": type, "time_sec": round2(clock_sec), "wall_time": round2(_wall_since_start()),
+		"level": level_now, "room": room_number,
 	}
 	# Q-40: an event's own field wins over these (§8яу.70: the swap's `level` the card's).
 	event.merge(fields, true)
@@ -1750,13 +1684,13 @@ func _by_attack(zero: Variant) -> Dictionary:
 func _rounded(values: Dictionary) -> Dictionary:
 	var out := {}
 	for key: String in values:
-		out[key] = _round(values[key])
+		out[key] = round2(values[key])
 	return out
 
 
 func _count(key: String) -> void:
-	if not _room.is_empty():
-		_room[key] += 1
+	if not room_now.is_empty():
+		room_now[key] += 1
 
 
 func _source(hit: HitInfo) -> String:
@@ -1775,7 +1709,7 @@ static func _by_presence() -> Dictionary:
 
 
 static func _tuning_entry(key: StringName, value: float, default: float) -> Dictionary:
-	return {"key": String(key), "value": _round(value), "default": _round(default)}
+	return {"key": String(key), "value": round2(value), "default": round2(default)}
 
 
 static func _module_of(pickup: Node3D) -> StringName:
@@ -1786,10 +1720,10 @@ static func _module_of(pickup: Node3D) -> StringName:
 
 
 func _psychosis() -> float:
-	return _drum.psychosis_total() if is_instance_valid(_drum) else 0.0
+	return drum_controller.psychosis_total() if is_instance_valid(drum_controller) else 0.0
 
 
-static func _round(value: float) -> float:
+static func round2(value: float) -> float:
 	return roundf(value * 100.0) / 100.0
 
 
@@ -1815,6 +1749,6 @@ func _write() -> void:
 		push_warning("RunLog: cannot write %s" % playtest)
 
 
-## The value of a knob some other system registered; `fallback` when nobody has.
-static func _tuned(key: StringName, fallback: float) -> float:
-	return Tuning.f(key, Tuning.default_of(key)) if Tuning.has_key(key) else fallback
+## §8у.11: the Brigade of the fight going on; null when there is none.
+func brigade_now() -> Brigade:
+	return _bosses.brigade_now()
