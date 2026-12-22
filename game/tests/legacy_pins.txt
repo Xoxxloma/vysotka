@@ -578,7 +578,6 @@ test_safe_point_open.gd
 test_save_file.gd
 test_save_run.gd
 test_scaffold27.gd
-test_scene_cycles47.gd
 test_see_through27.gd
 test_see_through30.gd
 test_serum_once79.gd

@@ -11,7 +11,7 @@
 ## seconds of each phase, her damage by turn, the hero's by her attack, the
 ## shield's breaks by cause, the windows for punishing and the hits in them, the
 ## drum's stuns that hastened a change, the attempt she fell on, counted in the
-## meta file). And the CSV tool's columns for them.
+## meta file). The CSV tool's columns for them: tools/tests/test_playtests_to_csv.py.
 extends TestCase
 
 const SOURCE := &"test_tier_log"
@@ -593,70 +593,3 @@ func test_a_death_says_its_room_type_and_wave() -> bool:
 	check_eq(death.get("tier_type", ""), "fight", "its type")
 	check(int(death.get("wave", 0)) >= 1, "its wave: %s" % death.get("wave"))
 	return true
-
-
-func test_the_csv_tool_has_the_tier_s_columns() -> bool:
-	var folder := ProjectSettings.globalize_path("user://test_tier_log_csv")
-	DirAccess.make_dir_recursive_absolute(folder)
-	for file in DirAccess.get_files_at(folder):
-		DirAccess.remove_absolute(folder.path_join(file))
-	var record := {
-		"run": {"seed": 1, "death": {"tier_room": 4, "tier_type": "fight", "wave": 2}},
-		"rooms": [{"level": 1, "room": 4, "tier_type": "fight", "path": "vent", "place_path": "stairs", "misfire_share": 0.25,
-			"hp_enter": 90.0, "hp_exit": 41.0, "kills_by_role": {"creep": 20, "brute": 1}, "nanorem_healed": 4.5}],
-		"totals": {},
-		"tier": {
-			"time_sec": 300.0, "forks_taken": "vent>flats", "rewards": {"offered": 2, "taken": 2, "scrap_paid": 10},
-			"scrap_run": 15, "scrap_meta": 40,
-			"modules": {"dropped": 3, "installed": 1, "scrapped": 1, "not_picked": 1, "pick_sec": [3.5, 2.0], "pick_sec_mean": 2.75,
-				"screen_sec": [12.0, 4.0], "screen_sec_mean": 8.0, "first_install_room": 3, "detail": "arson@2<wave+1; chain:scrap; stun:left"},
-			"climb": {"bought": "hp", "price": 25, "scrap_before": 60, "module": ""},
-			"boss": {"fight_sec": 150.0, "switches": 4, "damage_by_persona": {"cook": 20.0, "cleaner": 5.0, "concierge": 0.0},
-				"phase_sec": {"1": 45.0, "2": 60.0, "3": 45.0}, "phase_reached": 3,
-				"turns": [{"who": "cook", "damage": 300.0, "phase": 1}], "turn_damage": {"cook": 300.0, "cleaner": 0.0, "concierge": 0.0},
-				"damage_by_attack": {"boil": 12.0, "knife": 5.0}, "shield": {"raised": 2, "wave": 1, "thrown": 1, "change": 0},
-				"windows": {"opened": 6, "used": 4, "hits": 9}, "hastened": 2, "attempt": 3, "won_on_attempt": 3},
-			"forks": [{"room": 2, "offered": ["stairs", "flats"], "taken": "flats", "change": "fight>elite"}],
-			"choices": {"upgrades": 2, "augments": 1, "screen_sec_mean": 6.5, "detail": "upgrade:karepin@3; augment:lunge@4>2"},
-			"fists_at_boss": {"damage": 1.3, "tempo": 1.2, "product": 1.56},
-			"guards": {"armor": {"shot": 3, "hazard": 2}, "shield": {"behind": 1, "knocked": 1}},
-			"kills_total": 43, "kills_by_role": {"brute": 3, "creep": 40}, "first_brute_room": 2, "first_brute_sec": 61.5, "nanorem_healed": 12.0,
-		},
-	}
-	var file := FileAccess.open(folder.path_join("playtest_test.json"), FileAccess.WRITE)
-	file.store_string(JSON.stringify(record))
-	file.close()
-	var output: Array = []
-	var tool := ProjectSettings.globalize_path("res://").path_join("../tools/playtests_to_csv.py").simplify_path()
-	var code := OS.execute("python", [tool, folder], output, true)
-	check_eq(code, 0, "the tool ran: %s" % [output])
-	var runs := FileAccess.get_file_as_string(folder.path_join("playtest_runs.csv"))
-	var rooms := FileAccess.get_file_as_string(folder.path_join("playtest_rooms.csv"))
-	for column: String in ["tier_time_sec", "forks_taken", "rewards_offered", "rewards_taken", "scrap_run", "scrap_meta", "modules_dropped", "modules_installed", "modules_scrapped", "modules_not_picked", "pick_sec_mean", "screen_sec_mean", "first_install_room", "modules_detail", "climb_bought", "climb_scrap_before", "climb_module", "death_tier_room", "death_tier_type", "death_wave", "boss_fight_sec", "boss_switches", "boss_damage_cook",
-			"boss_phase1_sec", "boss_phase3_sec", "boss_phase_reached", "boss_turn_damage_cook", "boss_turns", "boss_damage_by_attack",
-			"boss_shield_raised", "boss_shield_wave", "boss_shield_thrown", "boss_shield_change", "boss_windows", "boss_windows_used",
-			"boss_window_hits", "boss_hastened", "boss_attempt", "boss_won_on_attempt",
-			"upgrades_taken", "augments_taken", "choice_screen_sec_mean", "choices_detail", "forks_changes",
-			"fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product",
-			"kills_total", "kills_by_role", "first_brute_room", "first_brute_sec", "nanorem_healed",
-			"armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken"]:
-		check(_header(runs).has(column), "the runs' table: %s" % column)
-	# The row's last three (a quoted field before them may hold a ";").
-	var values := runs.get_slice("\n", 1).strip_edges().split(";")
-	var header := _header(runs)
-	check_eq(header.slice(-3), PackedStringArray(["armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken"]), "the last three columns")
-	check_eq(values.slice(-3), PackedStringArray(["3", "2", "2"]), "§8в.17 the armour by a shot 3, by a hazard 2; shields 2")
-	check(runs.contains("vent>flats") and runs.contains("arson@2<wave+1"), "with the values")
-	check(runs.contains("boil:12.0 knife:5.0") and runs.contains("cook:300.0"), "the boss's with theirs")
-	check(runs.contains("upgrade:karepin@3; augment:lunge@4>2") and runs.contains("flats:fight>elite") and runs.contains("1.56"), "§8б.24 the choices', the forks' and the fists' values")
-	for column: String in ["tier_type", "path", "place_path", "misfire_share", "hp_enter", "hp_exit", "kills_by_role", "nanorem_healed"]:
-		check(_header(rooms).has(column), "the rooms' table: %s" % column)
-	check(runs.contains("creep:40 brute:3") and rooms.contains("creep:20 brute:1"), "§8ж.6 the kills by role in one cell, most first")
-	return true
-
-
-## The columns of a CSV table (the tool writes ";" and a BOM for Excel): its first
-## line, exactly - no column found inside another's name.
-func _header(table: String) -> PackedStringArray:
-	return table.get_slice("
-", 0).strip_edges().trim_prefix("﻿").split(";")

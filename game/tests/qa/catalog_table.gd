@@ -1,5 +1,6 @@
 ## docs/catalog.md's tables as the tests expect them (engineering §8.1: a test reads no document):
-## written by a script from the catalog; an edit of the catalog's lines is an edit here too.
+## written by tools/catalog_table.py from the catalog; an edit of the catalog's lines is an edit here too
+## (check.ps1's step 2c-catalog fails while the two differ).
 extends RefCounted
 
 ## «Улучшения»: the name -> its cells after it (power 1 lvl 1, lvl 1-3 at 1.5, run 1)

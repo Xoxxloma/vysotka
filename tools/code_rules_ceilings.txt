@@ -941,7 +941,6 @@ gd-warning | game/tests/test_safe_point_open.gd | 3
 gd-warning | game/tests/test_save_file.gd | 16
 gd-warning | game/tests/test_save_run.gd | 7
 gd-warning | game/tests/test_scaffold27.gd | 2
-gd-warning | game/tests/test_scene_cycles47.gd | 3
 gd-warning | game/tests/test_see_through27.gd | 2
 gd-warning | game/tests/test_session.gd | 7
 gd-warning | game/tests/test_shaft.gd | 1
@@ -1721,8 +1720,6 @@ static-state | game/run/run_summary.gd | 1
 static-state | game/run/upgrades.gd | 5
 test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/test_menu19.gd | 1
-test-reads | game/tests/test_scene_cycles47.gd | 1
-test-reads | game/tests/test_tier_log.gd | 1
 test-skip | game/tests/qa/test_qa_boss.gd | 1
 test-skip | game/tests/qa/test_qa_colors.gd | 2
 test-skip | game/tests/qa/test_qa_count33.gd | 2

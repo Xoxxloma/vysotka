@@ -22,7 +22,8 @@
 # -Alone: each chosen test file a chunk of its own (its own Godot process and user://), with -Filter, -Changed/-Paths
 # or -All; -Jobs and -MinFreeGB as ever. A file green alone and red in a chunk (or the other way) leans on the order.
 #
-# Steps: (-Changed: the choice) -> import -> project references -> code rules -> script compilation
+# Steps: (-Changed: the choice) -> import -> project references -> code rules -> the catalog's copy, the sounds'
+# sources and the tools' tests (python) -> script compilation
 # and its GDScript warnings -> tests (-Results/-Baseline: their comparison) -> smoke run of the main
 # scene -> soak (a bot plays whole runs of the tier; skipped with -Filter, -Changed and -All).
 # Logs of every step land in .logs\check-<pid>\ (git-ignored); the path is printed at the end.
@@ -331,6 +332,18 @@ Invoke-Step -Name "2-references" -Exe "python" -ScanLog $false `
 # error; a new one, or a count past its ceiling, fails the step.
 Invoke-Step -Name "2b-code-rules" -Exe "python" -ScanLog $false -MustMatch @('^CODE RULES \d+ errors') `
     -Arguments @((Join-Path $root "tools\code_rules.py"), "--root", $root)
+
+# Checks of the project's files against its documents and of the tools themselves, python only (engineering §13):
+# a test reads no document (§8.1), so these do. docs/catalog.md's tables against the tests' copy of them
+# (game/tests/qa/catalog_table.gd); every sound file of the game recorded in assets/audio/SOURCES*.csv (rules §13.1,
+# §13.10); the tools' own tests (tools/tests/test_*.py).
+Invoke-Step -Name "2c-catalog" -Exe "python" -ScanLog $false -MustMatch @('^CATALOG TABLE as docs/catalog.md') `
+    -Arguments @("-I", (Join-Path $root "tools\catalog_table.py"), "--root", $root, "--check")
+Invoke-Step -Name "2d-sound-sources" -Exe "python" -ScanLog $false -MustMatch @('^SOUND SOURCES 0 misses') `
+    -Arguments @("-I", (Join-Path $root "tools\audio\sources_check.py"), "--root", $root)
+Invoke-Step -Name "2e-tool-tests" -Exe "python" -ScanLog $false `
+    -Arguments @("-I", "-m", "unittest", "discover", "-s", (Join-Path $root "tools\tests"), "-t", (Join-Path $root "tools\tests"),
+        "-p", "test_*.py")
 
 # -d: only with the local debugger does Godot print the GDScript warnings (docs/engineering.md §3.4). A
 # script error under it waits at a «debug>» prompt: «q» on its input ends the run there (red).

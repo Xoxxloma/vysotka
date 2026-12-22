@@ -165,3 +165,8 @@
 - APPDATA под `game/`.
 
 Правила по именам: `layer-up` (рёбра вверх по `tools/layers.txt`), `layer-frame` (ссылки каркасов), `cycle` (`scene_cycles.py`: `preload` сцены в цикле), `variant` (`tools/knob_variants.txt`), размеры. Потолки — `tools/code_rules_ceilings.txt`: `--seed` пишет, `--lower` опускает после чистки, поднять может только lead. Предупреждения GDScript считает шаг `3w-warnings` (Godot с `-d`). Правило `legacy-pins` — потолок списка `legacy_pins.txt`. Правило `enemy-scene` — новая сцена в `game/enemies/` без наследования `enemy_base.tscn` (старые 37 — списком, он только сокращается). Утечки `Tuning` между тестами — красный, кроме `tools/test_leaks_known.txt`; PENDING — skipped.
+
+Шаги без Godot сразу за `2b` (§8.1: тест не читает документы и не запускает python — это делают они):
+- `2c-catalog` — `tools/catalog_table.py --check`: таблицы `docs/catalog.md` против их копии для тестов `game/tests/qa/catalog_table.gd`. Правишь таблицу каталога — запусти скрипт без `--check` и закоммить файл вместе с каталогом;
+- `2d-sound-sources` — `tools/audio/sources_check.py`: каждый WAV игры записан в `assets/audio/SOURCES*.csv` (правила §13.1, §13.10);
+- `2e-tool-tests` — тесты самих инструментов, `tools/tests/test_*.py` (unittest). Проверка python-скрипта живёт там, а не в тесте Godot.
