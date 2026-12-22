@@ -354,6 +354,35 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	return true
 
 
+## §8яд with §8н.6: a room's boss built by the warm-up under the floor (the Chief, the Kadrovik, the Host) is no
+## fight - it tells no big bar, and its going does not take the Trio's away. Built as EnemyWarmup builds a kind:
+## its warm() builds each kind once a game, so a kind warmed by an earlier test would not be built again.
+func test_a_warm_up_s_boss_leaves_the_boss_s_bar_alone() -> bool:
+	_begin()
+	_enemy(BOSS_SCENE, Vector3(0.0, 0.0, -4.0))
+	await frames(3)
+	var title := _hud.get_boss_bar().get_parent().get_child(0) as Label
+	check(_hud.is_boss_bar_shown() and title.text == "Трёхликая", "control: her bar")
+	var built: Array[Node3D] = []
+	for path: String in [Roles.of(Roles.CHIEF).scene, Kadrovik.SCENE, Host.SCENE]:
+		var node := (load(path) as PackedScene).instantiate() as Node3D
+		node.set_meta(EnemyWarmup.WARMUP_META, true)
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+		add_node(node)
+		node.global_position = Vector3(float(built.size()) * EnemyWarmup.APART, -EnemyWarmup.DEPTH, 0.0)
+		check(EnemyWarmup.is_warmup(node), "control: %s a warm-up's build" % node.name)
+		built.append(node)
+	await frames(EnemyWarmup.WARM_FRAMES)
+	check(_hud.is_boss_bar_shown(), "her bar while they stand under the floor")
+	check_eq(title.text, "Трёхликая", "hers, not theirs")
+	for node in built:
+		node.queue_free()
+	await frames(2)
+	check(_hud.is_boss_bar_shown(), "§8яд her bar after they went")
+	check_near(_hud.get_boss_bar().value, 100.0, "her share", 0.5)
+	return true
+
+
 ## The setting's row in the settings screen.
 func test_the_setting_s_row() -> bool:
 	var screen := SettingsScreen.new()

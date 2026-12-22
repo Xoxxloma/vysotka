@@ -217,7 +217,8 @@ func _ready() -> void:
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
-	_bar_told = is_inside_tree()
+	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
+	_bar_told = is_inside_tree() and not EnemyWarmup.is_warmup(self)
 	moves.warm()
 	_take_seat.call_deferred()
 	_tell_bar()

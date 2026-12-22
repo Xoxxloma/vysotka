@@ -102,7 +102,8 @@ func _ready() -> void:
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	seed_with(_seed)
 	_dress()
-	_bar_told = true
+	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
+	_bar_told = not EnemyWarmup.is_warmup(self)
 	_tell_bar()
 	if not Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.connect(_on_player_hit)

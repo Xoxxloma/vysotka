@@ -164,7 +164,8 @@ func _ready() -> void:
 	_line.visible = false
 	_line.top_level = true
 	add_child(_line)
-	_bar_told = is_inside_tree()
+	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
+	_bar_told = is_inside_tree() and not EnemyWarmup.is_warmup(self)
 	moves = MOVES.new(self)
 	moves.warm()
 	health.damaged.connect(_on_chief_damaged)
