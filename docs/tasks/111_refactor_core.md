@@ -309,3 +309,11 @@
   - `PsychosisLadder → director.room_type` — этап 4;
   - `module_db → module_lines.call` — этап 7.
 - **Этап 5, `art/`:** 10e16b51. `call` 23 → 3, `has-method` 9 → 2; в `CharacterVisual` публичные `replay_movement`, `ground_now`, `unfreeze`. Хвосты — тому же агенту: `freight_lift` → `PsychosisLive.shown_total()`, шейдер → `HeroLook`, `lie_look`, `swap_look`. `loader_look → enemy._grown_scale()` — агенту врагов.
+- **Починка «Скрутки» — c0c7187a.** Сломал её не 111.
+  - `test_torsion51`/`test_teacher_shot65` зависели от порядка: ручки регистрирует только `RunDirector._ready`. Поодиночке тесты красные уже на К1, зелёными были, пока перед ними шёл тест с директором.
+  - Тесты теперь регистрируют ручки сами.
+  - Давний баг `RunLog`: `_on_key_registered` лез в пустой заголовок. Исправлен в коде, тест `test_run_log_header111`, обход из 1.5D удалён.
+- **Этап 6 (QA):**
+  - тест на `default_of`/`keys()` сначала зовёт `Owner.register()` — обойти все такие тесты;
+  - предложение агента — режим `-Alone` в `check.ps1` (каждый файл отдельным процессом) для поиска зависимостей от порядка.
+- `gd-warning`: потолки `run_log`, `test_run_log`, `test_torsion51` — `--lower` на тихом дереве.
