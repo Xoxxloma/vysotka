@@ -1,7 +1,6 @@
-## Rules §8яс.15 (task 44.5, «бот проходит ярус 1 каждым стилем»): the soak bot's
-## choice of cards by the style it leads with (tests/soak/soak_styles.gd) - its own
-## style's first, then the crossings with it, then the neutral ones, another
-## style's last, each rank as offered; no style - as offered.
+## §8яс.15: the soak bot's choice of cards by the style it leads with (tests/soak/soak_styles.gd) - its own
+## style's first, then the crossings with it, then the neutral ones, another style's last, each rank as offered;
+## no style - as offered.
 extends TestCase
 
 const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")

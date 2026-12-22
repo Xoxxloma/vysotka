@@ -1,8 +1,5 @@
-## The plan 26 A1 sheet (the critic: «замедленная съёмка»; the lead; §8яд.6's
-## window x0.8-1.4 for every role): the shooter's run fits its speed - its
-## clip's own pace (the planted foot's, MixamoClip.planted_pace) at most 1.4 and
-## at least 0.8 of the way under its speed - for the shooter (the welder and the
-## fixer on their own looks since task 28: test_welder_look28, test_fixer_look28).
+## §8яд.6's window x0.8-1.4: the shooter's run fits its speed - its clip's own pace (the planted foot's,
+## MixamoClip.planted_pace) at most 1.4 and at least 0.8 of the way under its speed.
 extends TestCase
 
 const SCENES := {
@@ -50,10 +47,9 @@ func test_their_run_fits_their_speed() -> bool:
 	return true
 
 
-## The lead after ab3a185: its walk played x1.92 at 2.7 m/s - three gaits, the
-## walk, the hero's jog and the run, each handing over where both clips sit in
-## their windows (x0.8-1.4 of their own paces) or, past a gap between them, in
-## the gap's middle (each out by as little: within 15 % of its window).
+## Three gaits - the walk, the hero's jog and the run - each handing over where both clips sit in their
+## windows (x0.8-1.4 of their own paces) or, past a gap between them, in the gap's middle (each out by as
+## little: within 15 % of its window).
 func test_its_walk_jog_and_run_by_the_speed() -> bool:
 	var host := (load(SCENES["shooter"][0]) as PackedScene).instantiate() as CharacterBody3D
 	add_node(host)

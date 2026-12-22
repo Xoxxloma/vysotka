@@ -1,11 +1,6 @@
-## Task 10 (rules §7, §8в.15; R-52): the jumper and the kamikaze as grey
-## capsules, by the numbers of §7. The jumper hops 6-10 m off, leaps with a
-## token every 3 s: its aim follows the hero 0.5 s and freezes 0.3 s before the
-## landing, 15 in the circle of 2 m; nothing breaks the flight; stuck 1 s after.
-## The kamikaze: lit by the hero within 2.5 m or by any damage; 1.2 s, then 30 and 14 m/s to the hero within 3.5 m (its own
-## spared: rules §7.4);
-## killed lit - at once; down a pit - for nothing; knocked - where the fuse ends.
-## And the tier's late specials: 1-2 a fight or a horde in the second half.
+## §7, §8в.15: the jumper hops 6-10 m off and leaps with a token every 3 s (aim follows 0.5 s, freezes 0.3 s
+## before landing, 15 in 2 m, stuck 1 s); the kamikaze lit within 2.5 m or by damage, 1.2 s, then 30 and 14 m/s in
+## 3.5 m sparing its own (§7.4); killed lit at once, down a pit for nothing. The late specials: 1-2 a fight.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -16,9 +11,9 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_specials"
 
 var _player: Player
-## The enemies' parent, the test's own: a kamikaze's wreck (KamikazeBlast.parts, RigidBody3D) goes
-## into its parent with no arena and is freed with it. Under the root it fell on awake into
-## the next files (21 «p_elem->_root» ERRORs after test_stairs_e51's unpause, K1 chunk 22).
+## The enemies' parent, the test's own: a kamikaze's wreck (KamikazeBlast.parts, RigidBody3D) goes into its
+## parent with no arena and is freed with it. Under the root it fell on awake into the next files
+## («p_elem->_root» ERRORs after another file's unpause).
 var _room: Node3D
 var _taken: Array[HitInfo] = []
 
@@ -128,8 +123,8 @@ func test_one_jumper_leaps_at_a_time_and_a_dodge_is_clean() -> bool:
 	return true
 
 
-## §7: the hero within 2.5 m lights it; 1.2 s; 30 and 14 m/s within 3.5 m; it is gone. Its
-## own within 3.5 m untouched (task 110, the author: «убрать френдли файер у крипов»).
+## §7: the hero within 2.5 m lights it; 1.2 s; 30 and 14 m/s within 3.5 m; it is gone. Its own within 3.5 m
+## untouched (no friendly fire among creeps).
 func test_the_kamikaze_blows_within_its_radius() -> bool:
 	_begin()
 	var kamikaze := _enemy(KAMIKAZE_SCENE, Vector3(0.0, 0.0, -2.0), _player) as Kamikaze
@@ -167,8 +162,8 @@ func test_any_damage_lights_it_and_a_knocked_one_blows_where_the_fuse_ends() -> 
 	check(is_instance_valid(kamikaze) and kamikaze.global_position.z < -3.0, "§8в.15 knocked, it flies on lit (%.1f m)" % (-kamikaze.global_position.z if is_instance_valid(kamikaze) else 0.0))
 	await seconds(0.3)
 	check(not is_instance_valid(kamikaze) or kamikaze.health.is_dead(), "gone by the fuse")
-	# The hero 2 m off (within its 3.5 m): the blast seen on him. Task 110: its neighbour
-	# - an enemy in the blast, the one the hero killed it beside - is spared.
+	# The hero 2 m off (within its 3.5 m): the blast seen on him. Its neighbour - an enemy in the blast,
+	# the one the hero killed it beside - is spared.
 	var hero_before := _damage_taken()
 	var other := _enemy(KAMIKAZE_SCENE, _player.global_position + Vector3(2.0, 0.0, 0.0)) as Kamikaze
 	var neighbour := _enemy(BRUTE_SCENE, _player.global_position + Vector3(4.5, 0.0, 0.0))
@@ -185,7 +180,7 @@ func test_any_damage_lights_it_and_a_knocked_one_blows_where_the_fuse_ends() -> 
 	return true
 
 
-## §8в.15 (31fef61): lit from afar by a blow, it stands - it walks at the hero no more.
+## §8в.15: lit from afar by a blow, it stands - it walks at the hero no more.
 func test_lit_from_afar_it_stands() -> bool:
 	_begin(Vector3(0.0, 0.0, 6.0))
 	var kamikaze := _enemy(KAMIKAZE_SCENE, Vector3(0.0, 0.0, 0.0), _player) as Kamikaze
@@ -215,8 +210,8 @@ func test_down_a_pit_for_nothing() -> bool:
 	return true
 
 
-## R-52: the late specials (task 32, T1: the author's balance) - in the second half, a fight
-## or a horde: 1-2, kamikazes or jumpers, never two kamikazes; none otherwise; in the last wave.
+## The late specials: in the second half, a fight or a horde - 1-2, kamikazes or jumpers, never two
+## kamikazes; none otherwise; in the last wave.
 func test_the_late_specials_of_the_tier() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var rng := RandomNumberGenerator.new()

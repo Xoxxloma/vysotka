@@ -1,11 +1,6 @@
-## Rules §8ял.1 (the author after task 30: «я встал за станок, и оба просто
-## стояли, ждали, пока я выйду; они должны быть агрессивнее»): an enemy whose
-## attack needs a clear line to the hero - the welder, the inspector, tier 1's
-## shooter - without one longer than ai/no_sight_sec 1 s goes to the nearest
-## point it sees him from within its band, else round the cover at him; it
-## never stands blind behind a cover. The hero behind a machine (a block of
-## the room's, the nav knows it): within 3 s the enemy sees him or has come
-## nearer, and blind it never stands longer than 1 s and a tick.
+## §8ял.1: an enemy whose attack needs a clear line (welder, inspector, tier 1's shooter) without one longer than
+## ai/no_sight_sec goes to the nearest point of its band it sees the hero from, else round the cover; it never
+## stands blind. Hero behind a machine: within 3 s it sees him or came nearer, never blind over 1 s and a tick.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

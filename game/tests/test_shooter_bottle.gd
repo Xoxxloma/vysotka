@@ -1,11 +1,6 @@
-## The shooter's fire bottle and its covers (rules §7, D-040, task 3): it takes
-## turns between a burst of rivets and the bottle, the rivets first; the bottle: a windup of 0.6 s with a short
-## aim line, then a throw along an arc at where the hero stands or will be in
-## 0.5 s, a circle of 1.5 m on the floor, 1 s of flight, 10 in the circle on
-## landing and a puddle of fire for 5 s, 4 every 0.5 s to the hero in it; its own
-## and the shooter itself spared (rules §7.4). It keeps
-## behind the covers and falls back to the next one when the
-## hero comes nearer than 5 m. Numbers are the rules', not the code's.
+## The shooter's fire bottle and its covers (§7, D-040): rivets and the bottle in turns, rivets first; the bottle
+## winds up 0.6 s, arcs 1 s at where the hero is or will be in 0.5 s, 10 in 1.5 m and a 5 s fire puddle (4 every
+## 0.5 s), sparing the shooter and its own (§7.4); it keeps behind covers, falling back when the hero is in 5 m.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -157,7 +152,7 @@ func test_landing_10_in_the_circle_then_fire_5_s_4_every_0_5_s_to_the_hero() -> 
 	return true
 
 
-## Task 110 (the author: «убрать френдли файер у крипов»): its own fire spares it.
+## Its own fire spares it (no friendly fire among creeps).
 func test_its_own_fire_spares_the_shooter() -> bool:
 	_begin()
 	var shooter := _shooter(Vector3(4.0, 0.0, 0.0))

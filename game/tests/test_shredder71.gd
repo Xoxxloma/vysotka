@@ -1,9 +1,6 @@
-## Task 71 (rules §8ях.8; the author's `tasks/tier3.md`: «2 с затягивает к себе
-## героя и бумаги вокруг, затем удар-«жевок» по тому, кто вплотную»; «рывок
-## против тяги или бить сзади, пока затягивает»). The shredder: the pull draws
-## the hero to him over 2 s, then the chew 28; out of his reach the pull is over,
-## no chew; a hit from behind in the pull cuts it, one from the front does not;
-## one shredder pulls at once.
+## §8ях.8, the shredder: the pull draws the hero to him over 2 s, then the chew 28; out of his reach the pull
+## is over, no chew; a hit from behind in the pull cuts it, one from the front does not; one shredder pulls at
+## once.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

@@ -1,14 +1,6 @@
-## Rules §8ят (task 44.4, step 1; the author of his run: «на первом уровне мне
-## было вначале очень тяжело»): the soft start of tier 1. Its first
-## tier/soft_rooms (3 here; TestCase pins 0) fighting rooms in every run - by the
-## fighting rooms of the path as it stands - are skirmishes and fights only, of
-## creeps and shooters (the brute's, the jumper's and the kamikaze's places
-## creeps, the wave's count as it was; the healer as it is), with no decree and a
-## fall of tier/soft_fall 10. 0: the rule off; tier 2 has none. The record: soft
-## 1 on the room, the run's hp_fight4 (the health entering the fourth).
-## On SEEDS runs: every way through the tier (TierPlan.paths_of, its forks' edits
-## and decrees), the director's own waves (_tier_waves) on a path a seed, and a
-## run of real rooms through the director and the run log.
+## §8ят, tier 1's soft start: its first tier/soft_rooms fighting rooms (TestCase pins 0) are skirmishes and
+## fights of creeps and shooters only, no decree, a fall of tier/soft_fall; 0 - off; tier 2 none; the record's
+## soft and hp_fight4. On SEEDS runs: every way through the tier, the director's waves and a real run.
 extends TestCase
 
 const SOFT := preload("res://run/soft_start.gd")

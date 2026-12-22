@@ -1,6 +1,5 @@
-## The wave's entry (game-developer2's find on build task-34): the spot under a
-## body - one pair of pictures a colour (CharacterVisual._spot_textures), not two
-## made and sent to the card for each body as it steps in.
+## The wave's entry: the spot under a body - one pair of pictures a colour (CharacterVisual._spot_textures),
+## not two made and sent to the card for each body as it steps in.
 extends TestCase
 
 

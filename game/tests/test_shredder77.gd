@@ -1,9 +1,6 @@
-## Task 77.1 (docs/tasks/77_playtest_task76.md, the author on task-76b: «шредеры
-## вообще сломаны - они не наносят урон ВООБЩЕ»; his log: 123 blows of his on
-## shredders in 5 rooms, 2 chews). A hero who fought him pushed him back with his
-## series in the chew's windup, out of his own arc, and the chew whiffed. Planted
-## from the pull's windup to the chew, he chews the hero who fights him; outside it
-## he is pushed as ever.
+## §8ях.11а: planted from the pull's windup to the chew, the shredder chews the hero who fights him - a fist's
+## push in the windup no longer carries him out of his own arc so the chew whiffs; outside it he is pushed as
+## ever.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -60,8 +57,8 @@ func _until(condition: Callable, limit: float) -> bool:
 	return condition.call()
 
 
-## The bug, red on 4d8f2821 (a fist's push in the chew's windup threw him 2.4 m
-## back - shredder.gd took any push in every state): planted, he stays and chews.
+## The bug, red on 4d8f2821 (a fist's push in the chew's windup threw him 2.4 m back - shredder.gd took any
+## push in every state): planted, he stays and chews.
 func test_a_push_in_his_chew_s_windup_moves_him_not() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.0))
 	_player.control_enabled = false
@@ -94,9 +91,8 @@ func test_out_of_his_pull_a_push_moves_him_as_ever() -> bool:
 	return true
 
 
-## As the author fights: hammering his fists on him, six clerks of «Отдел» round him
-## (task 94: singles, creeps that keep the melee tokens going - his chew comes
-## anyway). On 4d8f2821: two chews begun in 20 s, none landed.
+## Fists hammering on him, six clerks of «Отдел» round him (singles, creeps that keep the melee tokens going -
+## his chew comes anyway). On 4d8f2821: two chews begun in 20 s, none landed.
 func test_the_hero_who_fights_him_takes_his_chews() -> bool:
 	_knob(&"shredder/hp", 100000.0)
 	_knob(&"dept/hp", 100000.0)

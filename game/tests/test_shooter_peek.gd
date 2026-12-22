@@ -1,8 +1,6 @@
-## The shooter peeks out and hides (rules §7, task 5): for the rivets it waits
-## behind its cover till it may shoot, steps out onto the hero's line to aim, and
-## the reload takes it back behind the cover. Behind a row with two ends it does
-## not pace between them (the probe of the run 1: picked afresh every frame, the
-## spot to step out to flipped from one end of a row of chairs to the other).
+## The shooter peeks out and hides (§7): for the rivets it waits behind its cover till it may shoot, steps out
+## onto the hero's line to aim, and the reload takes it back. Behind a row with two ends it does not pace between
+## them (a spot picked afresh every frame flipped from one end of a row to the other).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
