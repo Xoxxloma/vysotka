@@ -1,7 +1,5 @@
-## Rules §8яо.3, task 34.3 («Колючка», `thorns`, passive): a blow on the hero from
-## close by - its striker takes `thorns/share` 30 % (level 1, task 67.3б; was 20 %) of the damage the hero took
-## back; a projectile's (a rivet) and a beam's (the welder's) nothing, nor a blow
-## from afar; without the augment nothing.
+## Rules §8яо.3 («Колючка», `thorns`, passive): a close blow on the hero returns `thorns/share` of the damage
+## he took to its striker; a projectile, a beam or a blow from afar return nothing, nor without the augment.
 extends TestCase
 
 const SOURCE := &"test_thorns34"

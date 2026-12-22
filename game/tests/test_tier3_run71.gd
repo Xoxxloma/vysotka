@@ -1,8 +1,6 @@
-## Rules §8яэ.1-2 (task 71, the author 17.12: «ярус 3 в забеге»): tier 3
-## «Учреждение» between the Brigade and the roof. run/tiers 3 by default: the
-## Brigade's fall leads up the stairs to tier 3, its last room the Kadrovik's
-## (§8яэ.4), his fall up the stairs to the roof (level 4); its numbers t3/*.
-## run/tiers 2 is the run as it was (the roof level 3).
+## Rules §8яэ.1-2: tier 3 «Учреждение» between the Brigade and the roof (run/tiers 3 and more): the Brigade's
+## fall leads up to tier 3, its last room the Kadrovik's (§8яэ.4), his fall up to the roof; its numbers t3/*.
+## run/tiers 2 keeps the two-tier run (the roof level 3).
 extends TestCase
 
 const SOURCE := &"test_tier3_run71"
@@ -99,7 +97,7 @@ func _take_door() -> bool:
 func test_three_tiers_and_the_roof_by_default() -> bool:
 	# Read first: default_of is 0 for a key no one has read in the process yet.
 	Tiers.register()
-	# Task 105.4: tier 4 «Дворец» after it - run/tiers 4 by default (test_tier4_run105).
+	# Tier 4 «Дворец» after it - run/tiers 4 by default (test_tier4_run105).
 	check(Tuning.default_of(&"run/tiers") >= 3.0, "§8яэ.1 tier 3 in the run by default (run/tiers %s)" % Tuning.default_of(&"run/tiers"))
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -119,7 +117,7 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 
 
 ## §8яэ.1: t3/* on tier 1-2's roles that come up to tier 3 and on tier 3's own six
-## (§8ях.2, the critic 17.12); tier 2's t2/*; the roof keeps the numbers it had after
+## (§8ях.2); tier 2's t2/*; the roof keeps the numbers it had after
 ## tier 2; none on tier 1.
 func test_tier_numbers() -> bool:
 	_knob(&"run/tiers", 3.0)
@@ -130,8 +128,8 @@ func test_tier_numbers() -> bool:
 	Tiers.apply_numbers(3)
 	check_near(Tuning.f(&"brute/hp", Brute.TUNING[&"brute/hp"]) / base_hp, 1.55, "§8ях.2 t3/enemy_hp 1.55")
 	check_near(Tuning.f(&"creep/hp", Creep.TUNING[&"creep/hp"]) / base_creep, 1.15, "t3/creep_hp 1.15")
-	# §8ях.2 (the critic, 17.12): tier 3's own six take its multipliers too - «Отдел»
-	# (task 94: a single a quarter stronger than tier 2's shock-worker) as the others.
+	# §8ях.2: tier 3's own six take its multipliers too - «Отдел» (a single a quarter stronger than
+	# tier 2's shock-worker) as the others.
 	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], 1.55, "94: «Отдел» t3/enemy_hp (no one-series role)")
 	check_near(Tuning.f(&"dept/damage", Department.TUNING_OWN[&"dept/damage"]) / Department.TUNING_OWN[&"dept/damage"], 1.35, "«Отдел»'s blow t3/enemy_dmg")
 	check_near(Tuning.f(&"typist/hp", Typist.TUNING_OWN[&"typist/hp"]) / Typist.TUNING_OWN[&"typist/hp"], 1.55, "the typist t3/enemy_hp")
@@ -175,8 +173,8 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	var health: Health = _player.get(&"health")
 	health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
-	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
-	# their own t2/stair_heal, 0 now - without it nothing.
+	# The stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of their own
+	# t2/stair_heal, 0 now - without it nothing.
 	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	await _take_door()
 	await physics_frames(2)
@@ -194,7 +192,7 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	return true
 
 
-## §8яэ.4 (task 72): tier 3's boss is the Kadrovik - his hall (t3_boss_hall), he
+## §8яэ.4: tier 3's boss is the Kadrovik - his hall (t3_boss_hall), he
 ## at his desk in its middle, its boards BOSS3; his fall (the room cleared) leads
 ## up the stairs to the roof (level 4), a win of tier 3 (the cards' stage 3).
 func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
@@ -258,8 +256,8 @@ func test_two_tiers_as_before() -> bool:
 	return true
 
 
-## Task 71 S8's calls (game-developer B's ChiefRoom): tier 3's plan has the chief's
-## room - an elite room right before its middle rest; tiers 1-2 none.
+## Tier 3's plan has the chief's room (ChiefRoom) - an elite room right before its middle rest;
+## tiers 1-2 none.
 func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -280,7 +278,7 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 	return true
 
 
-## §8яэ.1: tier 3's ways' hints are its own (the scriptwriter's ROUTE_T3_*); tier 2's
+## §8яэ.1: tier 3's ways' hints are its own (ROUTE_T3_*); tier 2's
 ## and the roof's as before. Tier 3's roles have their scenes by default.
 func test_tier_3_routes_and_scenes() -> bool:
 	_knob(&"run/tiers", 3.0)
@@ -298,7 +296,7 @@ func test_tier_3_routes_and_scenes() -> bool:
 	return true
 
 
-## S8 (the lead after 70.1: the chief's body 1.08 m): his room is drawn from his
+## The chief's body is wide: his room is drawn from his
 ## places (ChiefRoom.places: the meeting hall, else the wide ones) - never a corridor.
 func test_the_chief_s_room_is_no_corridor() -> bool:
 	var places := ChiefRoom.places()

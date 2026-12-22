@@ -1,20 +1,11 @@
-## Task 71, S4: tier 3's six on their own models (Tier3Look and its six): each
-## scene's model loads at its height, its body a capsule; the toon with the
-## enemies' red line; its clips on its skeleton (a run, an idle, its attack, a
-## hurt, thrown, held, a death), every clip keying every bone; in the run and the
-## idle the arms keep the attack's first pose (the hands on their things), the
-## legs run. The attack: windup() to the blow held, strike() back to moving, a
-## stun over it. «Отдел»: each clerk one of the three models at random (task 94,
-## the lead: «облик каждый раз случайный»), all three met. The mouths only on
-## the shredder and the nomenklatura (the author, 17 Dec). Numbers: the blow's
-## second - «Отдел» 1.08 (the plan's department/windup, frame 27), the copy's
-## scan 1.2 (copier/scan), the spin-up 1.0 (nomen/spin), the chew 2.16 (the
-## shredder's model, frame 54).
+## Tier 3's six on their own models (Tier3Look): model at its height, capsule body, the toon with the enemies'
+## red line; clips keying every bone, the hands keeping the attack's pose in the run; windup/strike/stun;
+## «Отдел»'s clerks one of three models at random; mouths only on the shredder and the nomenklatura.
 extends TestCase
 
 const SCENES: Dictionary[String, Array] = {
 	# scene: [look script, model, height, hit second]
-	# «Отдел»'s model one of DepartmentLook.CLERKS at random (task 94): &"" - any of them.
+	# «Отдел»'s model one of DepartmentLook.CLERKS at random: &"" - any of them.
 	"res://enemies/department.tscn": ["res://art/department_look.gd", &"", 1.8, 1.08],
 	"res://enemies/typist.tscn": ["res://art/typist_look.gd", &"typist", 1.85, 0.0],
 	"res://enemies/nomenklatura.tscn": ["res://art/nomenklatura_look.gd", &"nomenklatura", 2.1, 1.0],
@@ -180,7 +171,7 @@ func test_the_attack_windup_held_then_the_strike_then_moving() -> bool:
 	return true
 
 
-## Task 94: a clerk's model one of the three at random; twelve spawned meet all three
+## A clerk's model one of the three at random; twelve spawned meet all three
 ## (the global chance seeded: the same draw every run); `clerk` set before it enters - that one.
 func test_three_clerks_of_the_department() -> bool:
 	seed(94)
@@ -237,7 +228,7 @@ func test_the_nomenklatura_rams_round_and_round() -> bool:
 	check(spin != null and spin.loop_mode == Animation.LOOP_LINEAR, "the ram's spin loops")
 	look.ram()
 	check(look.is_attacking() and look.current_action().ends_with(NomenklaturaLook.RAM), "the ram on: %s" % look.current_action())
-	# S5: his scene's root is Nomenklatura - the look rams while he charges; he does
+	# His scene's root is Nomenklatura - the look rams while he charges; he does
 	# not charge here, so the look brakes at once (strike: the attack clip's tail).
 	await frames(2)
 	check(look.current_action() == look.attack_name(), "not charging: the brake, %s" % look.current_action())
@@ -248,8 +239,8 @@ func test_the_nomenklatura_rams_round_and_round() -> bool:
 
 
 ## The courier runs 13 m/s (courier/speed, twice the hero's) on a stride made for
-## 3.4: his clip may play up to look/courier_stride_max 3.8× its pace (the lead,
-## task 71), the others' up to the base's 2.5× still.
+## 3.4: his clip may play up to look/courier_stride_max its pace, the others'
+## up to the base's 2.5× still.
 func test_the_courier_s_stride_keeps_up_with_him() -> bool:
 	var courier := _enemy("res://enemies/courier.tscn")
 	var typist := _enemy("res://enemies/typist.tscn", Vector3(4.0, 0.0, 0.0))
@@ -271,7 +262,7 @@ func test_the_courier_s_stride_keeps_up_with_him() -> bool:
 	return true
 
 
-## The shredder's pull (its pull_started / pull_ended, the lead, task 71): sheets of
+## The shredder's pull (its pull_started / pull_ended): sheets of
 ## paper fly to the slot on his chest while he pulls, none after; the chew spits shreds.
 func test_the_shredder_draws_papers_in_and_chews() -> bool:
 	var shredder := _enemy("res://enemies/shredder.tscn")

@@ -1,16 +1,13 @@
-## Task 105.4 (the author: «как доберешь модель - собирай лвл 4», «уровень 4 должен быть
-## сильнее уровня 3»; the critic's plan .logs/critic/t105/plan.md §1, §2.1, §3 105.4): tier 4
-## «Дворец» in the run - run/tiers 4 by default: the Kadrovik's fall leads up the stairs to
-## tier 4, its last room the boss's stub (a horde of the tier's own, till 105.13), its fall up
-## the stairs to the roof (level 5); its numbers t4/* (health ×1.8, damage ×1.5), the
-## next step of the ladder; no roles of tiers 1-2 on it; its texts the scriptwriter's (105.16).
+## Tier 4 «Дворец» in the run (run/tiers 4 by default): the Kadrovik's fall leads up to tier 4, its last
+## room the boss's stub (a horde of the tier's own), its fall up to the roof (level 5); its numbers t4/*,
+## the ladder's next step; no roles of tiers 1-2 on it; its own texts.
 extends TestCase
 
 const SOURCE := &"test_tier4_run105"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HEAVY := preload("res://run/decrees/heavy.gd")
 const SUMMARY := preload("res://run/run_summary.gd")
-## The plan's numbers (§2.1, §1).
+## Tier 4's multipliers.
 const HP := 1.8
 const CREEP_HP := 1.15
 const DMG := 1.5
@@ -133,7 +130,7 @@ func test_four_tiers_and_the_roof_by_default() -> bool:
 	return true
 
 
-## §2.1: t4/* on every role (one rule for all tiers); the knobs tier 4 has none of tier 3's,
+## t4/* on every role (one rule for all tiers); the knobs tier 4 has none of tier 3's,
 ## then tier 2's; on tiers 1-3 none of tier 4's; the roof (level 5) tier 2's.
 func test_tier_4_numbers() -> bool:
 	_knob(&"run/tiers", 4.0)
@@ -167,8 +164,8 @@ func test_tier_4_numbers() -> bool:
 	return true
 
 
-## §8.1 (the critic's blocker): tier 4's rows hold no roles of tiers 1-2 on any path -
-## «Изнанка» the institution's residents, «Театр» and «Парадные» the palace's (105.5).
+## Tier 4's rows hold no roles of tiers 1-2 on any path -
+## «Изнанка» the institution's residents, «Театр» and «Парадные» the palace's.
 func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
@@ -192,8 +189,8 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	return true
 
 
-## §1: tier 4's places - «Театр» and «Парадные» tier 1's forms as the palace (t4_*),
-## «Изнанка» tier 2's ducts; its texts the scriptwriter's (105.16).
+## Tier 4's places - «Театр» and «Парадные» tier 1's forms as the palace (t4_*),
+## «Изнанка» tier 2's ducts; its own texts.
 func test_tier_4_places_and_texts() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
@@ -271,9 +268,8 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	return true
 
 
-## §5: tier 4's boss's room - the stub's horde of the tier's own in the palace, «заглушка»
-## on the boards; its fall a win of tier 4 (the cards' stage 4, the plan's question 1's
-## default) and the stairs to the roof (level 5).
+## Tier 4's boss's room - the stub's horde of the tier's own in the palace, «заглушка»
+## on the boards; its fall a win of tier 4 (the cards' stage 4) and the stairs to the roof (level 5).
 func test_tier_4_stub_leads_to_the_roof() -> bool:
 	_knob(&"t2boss/brigade", 1.0)
 	_build(4)

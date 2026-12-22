@@ -1,10 +1,6 @@
-## Task 65 (the lead 16.12, the author: «переделывай»; rules §8л.12-13, §8ящ.3): the
-## strong strike breaks an armour as a shot (`HitInfo.as_shot`) but is no shot of the
-## drum - its own cause in Events.guard_broken (Guards.CAUSE_AS_SHOT), the fight as it
-## was. The teacher's first lesson (its id `lesson_armor` kept: a save that holds it
-## done keeps it done, and «Отличник» open) is «Убей двоих врагов одним выстрелом
-## барабана»; «Отличник»: a shot that killed two and more charges the shot (F) at
-## once, not oftener than once in `perk/teacher/otlichnik_every` 4 s.
+## Rules §8л.12-13, §8ящ.3: the strong strike breaks an armour as a shot (`HitInfo.as_shot`) under its own
+## cause (Guards.CAUSE_AS_SHOT), no drum shot. The teacher's first lesson (id `lesson_armor`, kept for old
+## saves) is two kills of one drum shot; «Отличник» charges the shot (F) at once, once per otlichnik_every.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

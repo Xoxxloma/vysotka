@@ -1,12 +1,6 @@
-## Rules §8с (task 21, idea 3, D-060; the critic's §8с.12): a run through two
-## tiers. Tier 2's plan (8-9 rooms, 1 fork, its paths' places and hints); the
-## first win over the Trio ends the run as before (it opens tier 2), a later one
-## opens her room's doors - the stairs (room 0 of tier 2, a rest healing
-## t2/stair_heal), E at its way up to tier 2's room 1; tier 2's numbers (t2/*)
-## on tier 2 only; its boss's stand-in a horde with the brigadier in wave 3,
-## won when all are down; the summary «Ярус 2 · Цеха», its rooms the run's; the
-## record's tier per room, per tier time, the tier of a death. run/tiers 1: the
-## run ends with her whatever is open.
+## Rules §8с, §8с.12: a run through the tiers - tier 2's plan, the Trio's win leading to the stairs (a rest healing
+## t2/stair_heal) and E up to tier 2's room 1; t2/* on tier 2 only; its boss's stand-in horde; the summary
+## «Ярус 2 · Цеха»; the record's tier per room and of a death. run/tiers 1: the run ends with her.
 extends TestCase
 
 const SOURCE := &"test_tiers"
@@ -29,9 +23,8 @@ var _scene: Node
 
 
 func cleanup() -> void:
-	# The real scene first, at once (game-developer2's catch): alive, its overlay
-	# takes the preset's change back (drum/preset) for a session switch and asks
-	# the gone scene for a restart.
+	# The real scene first, at once: alive, its overlay takes the preset's change back (drum/preset)
+	# for a session switch and asks the gone scene for a restart.
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:
 			_scene.get_parent().remove_child(_scene)
@@ -75,7 +68,7 @@ func _build(tiers: int = 2, open: bool = true) -> void:
 		T: StubEnemy.make_scene(T, "Стрелок"),
 		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
 		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
-		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
+		# §8яв.2: tier 2's workers in its waves - stubs too.
 		Roles.LOADER: StubEnemy.make_scene(Roles.LOADER, "Погрузчик"),
 		Roles.WELDER: StubEnemy.make_scene(Roles.WELDER, "Сварщик"),
 		Roles.INSPECTOR: StubEnemy.make_scene(Roles.INSPECTOR, "Контролёр ОТК"),
@@ -145,7 +138,7 @@ func test_tier_two_is_eight_or_nine_rooms_and_one_fork() -> bool:
 				rests += 1
 		check_eq(rests, 1, "a rest in the middle")
 		check(plan.estimate_sec() <= 12.0 * 60.0, "§8с.12 ≤ 12 minutes of fighting: %.0f s" % plan.estimate_sec())
-		# Tier 1 as before.
+		# Tier 1 unchanged.
 		var one := TierPlan.build(seed)
 		check_eq(one.number, 1, "tier 1's plan")
 		check_eq(one.forks().size(), 3, "tier 1: its 3 forks")
@@ -175,7 +168,7 @@ func test_tier_two_paths_have_their_places_and_hints() -> bool:
 
 # --- the run's end and the stairs --------------------------------------------
 
-## Rules §8яг.2 (225a740, f56600d): every tier open from the first run - the
+## Rules §8яг.2: every tier open from the first run - the
 ## Trio's first win leads on to the stairs; the shelter's «доступно: ярус 2» by
 ## the first arrival.
 func test_the_first_win_over_the_trio_leads_on_to_tier_two() -> bool:
@@ -206,8 +199,8 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	var trio_rooms := _director.run.tier.size()
 	_player.health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
-	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
-	# their own t2/stair_heal, 0 now - without it nothing.
+	# The stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of their own
+	# t2/stair_heal, 0 now - without it nothing.
 	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	var before := _rooms.size()
 	await _take_door()
@@ -247,7 +240,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	return true
 
 
-## QA's soak of 55bd096 (step 3): her whistle's creeps are no wave's - left
+## Her whistle's creeps are no wave's - left
 ## alive after her fall they pinned the hero by the door to the stairs.
 func test_her_own_creeps_go_with_her_when_the_run_goes_on() -> bool:
 	_build(2, true)
@@ -283,7 +276,7 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 		if index == RunDirector.BRIGADIER_WAVE:
 			check_eq(elites.size(), 1, "§8с.12 the brigadier in wave 3")
 			if not elites.is_empty():
-				# §8яв.2 (task 24): no tier 1's enemy on tier 2 - the brute's place the loader's.
+				# §8яв.2: no tier 1's enemy on tier 2 - the brute's place the loader's.
 				check_eq(elites[0]["role"], Roles.LOADER, "an elite loader (the brute's place on tier 2)")
 		else:
 			check(elites.is_empty(), "wave %d: no elite" % (index + 1))

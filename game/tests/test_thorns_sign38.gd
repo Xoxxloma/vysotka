@@ -1,11 +1,6 @@
-## Rules §8яо.3 [АВТОР] (task 38.3, the author's question 7: «T2 — три колючки»):
-## «Колючка»'s answer has a sign of its own - three thorns of the hero's teal shoot
-## from him through the striker, a short teal light on it - at the blow back only:
-## his fists' punch, a rivet's hit, a blow from afar or one with no «Колючка» in
-## the drum show none. Engineering §7: a blow back makes no material, mesh or node
-## (all laid before, the materials compiled then), a room's start draws the sign
-## once, clear, and its frame costs next to nothing.
-## Red on the old code: no sign under the hero's effects (_sign() null).
+## Rules §8яо.3: «Колючка»'s answer has its sign - three teal thorns from the hero through the striker and a
+## short teal light on it, at the blow back only. Engineering §11: a blow back makes no material, mesh or
+## node (all laid and compiled at the room's start), and its frame costs next to nothing.
 extends TestCase
 
 const SOURCE := &"test_thorns_sign38"
@@ -56,7 +51,7 @@ func _creep(at: Vector3) -> Enemy:
 	return enemy
 
 
-## The thorns' sign under the hero's effects (none on the old code).
+## The thorns' sign under the hero's effects, or null.
 func _sign() -> Node:
 	return _rig.effects.get_node_or_null(^"ThornsLook")
 
@@ -179,7 +174,7 @@ func test_without_it_none() -> bool:
 	return true
 
 
-## Engineering §7: drawn once, clear, as a room starts; a blow back makes nothing
+## Engineering §11: drawn once, clear, as a room starts; a blow back makes nothing
 ## new (the same materials, alive; no node); a blow's sign and a frame of four
 ## sets cost next to nothing; a crowd's blows take the oldest set.
 func test_warm_at_the_room_nothing_made_at_a_blow() -> bool:

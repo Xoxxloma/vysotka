@@ -1,6 +1,5 @@
-## Rules §8у.13 (task 21, idea 5), slice E2: the Brigade's victory opens tier 3's
-## lines - «Выбор из четырёх» (a choice of upgrades of 4, not 3) sold and acting;
-## «Стартовый выбор» (the starting chamber the player's pick of the run's pool).
+## Rules §8у.13: the Brigade's victory opens tier 3's lines - «Выбор из четырёх» (a choice of 4 upgrades)
+## sold and acting; «Стартовый выбор» (the starting chamber the player's pick of the run's pool).
 extends TestCase
 
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")

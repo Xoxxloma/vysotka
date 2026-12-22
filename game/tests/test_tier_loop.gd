@@ -1,9 +1,6 @@
-## Task 10 (rules §8в.15, 85f78c6): the knobs of the tier's pressure - task 32,
-## T1: by default the author's balance (task-10.cfg's), was the tier as it was. `tier/wave_next_share` - the next wave of a skirmish, a
-## fight, an elite room at that share killed (the horde keeps its half);
-## `tier/wave_timeout` - the next wave that long after the one before came, every
-## wave of the tier; no healer of the table in a fight's second wave (§8як.17). And the WaveDirector's hook of the phantoms (§8в.12,
-## game-developer2's): they come with the wave and count in it.
+## Rules §8в.15: the tier's pressure knobs - `tier/wave_next_share` (the next wave of a skirmish, fight or
+## elite room at that share killed, the horde at its half), `tier/wave_timeout` (the next that long after the
+## one before); no healer in a fight's second wave (§8як.17); the phantoms come with their wave (§8в.12).
 extends TestCase
 
 const SOURCE := &"test_tier_loop"
@@ -54,8 +51,8 @@ func test_the_knobs_and_their_defaults() -> bool:
 	return true
 
 
-## §8а.2, §8в.15: by default (task 32 T1: 0.6) the others' next at 40 % alive,
-## the horde at its half; at the old 1 a wave waits for the whole one before.
+## §8а.2, §8в.15: by default the others' next at 40 % alive,
+## the horde at its half; at share 1 a wave waits for the whole one before.
 func test_the_next_wave_at_the_share_killed() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE]:
@@ -106,7 +103,7 @@ func test_a_waves_own_timeout() -> bool:
 	return true
 
 
-## §8в.12 (game-developer2): the extras of a wave come with it and count in its size.
+## §8в.12: the extras of a wave come with it and count in its size.
 func test_the_extras_come_with_the_wave() -> bool:
 	var parts := _director()
 	var director: WaveDirector = parts[0]

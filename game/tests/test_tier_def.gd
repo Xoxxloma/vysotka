@@ -48,7 +48,7 @@ func test_each_level_is_its_tables() -> bool:
 
 
 ## What the run does on a level names what the game has: its boards are LedBoard's sets (§8р.1), its decrees are
-## decrees open on it (§8яэ.3, 105.4), the sign over its boss's door a line of the strings table (tier 1's the
+## decrees open on it (§8яэ.3), the sign over its boss's door a line of the strings table (tier 1's the
 ## Trio's lines), its paths' house lines too (§8ц.8), its heavy a role of the registry, its boss one the run's
 ## summary names, its places a pool on every path (§8а.7) with the first among them.
 func test_a_levels_rows_name_what_the_game_has() -> bool:
@@ -116,7 +116,7 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 
 
 ## Outside the run a level reads its tier the same for run/tiers 2..4, the roof on: §13.11 its fights tier 1's,
-## tier 2's, tier 3's tracks (tier 4 tier 3's till its own), the roof's tier 2's; a boss room
+## tier 2's, tier 3's tracks (tier 4 tier 3's until its own), the roof's tier 2's; a boss room
 ## the Triple-Faced's on tier 1, the Kadrovik's on tier 3, else the tier's first track; §8яп.2 the event
 ## room the vestibule on tier 1, the checkpoint from tier 2, a neighbour's own room (§8яр.1) the workshops' from
 ## tier 2; the crowding's places tier 1's, the workshops' (t2_) from tier 2; §8яу.5 an augment overclocked by

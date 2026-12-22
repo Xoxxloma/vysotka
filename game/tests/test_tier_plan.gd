@@ -1,4 +1,4 @@
-## Task 6 (rules §8а.2-8), the tier's assembler: the types and their counts, the
+## Rules §8а.2-8, the tier's assembler: the types and their counts, the
 ## rules of the order (the horde in the second half, no elites one after the
 ## other, a rest in the middle and one before the boss, the boss last), the forks,
 ## the length (fighting types only, skirmishes go first past run/max_minutes),
@@ -112,7 +112,7 @@ func test_the_length_counts_the_fighting_rooms_and_cuts_skirmishes_first() -> bo
 	return true
 
 
-## Rules §8ж.1-3 (task 14): the tier's waves by the author's table - the
+## Rules §8ж.1-3: the tier's waves by the table - the
 ## brute from the first fight on, the elite room's third wave in the second
 ## half only; the creeps by tier/count_scale and the path (half up, at least 1).
 func test_the_waves_by_type_and_the_creeps_by_path() -> bool:

@@ -1,10 +1,6 @@
-## Task 68.2 (the author: «комната на 10 секунд кажется шуткой»; agreed: the
-## fighting rooms grow towards the boss, the skirmish an ambush): the tier's
-## wave (run/tier_wave.gd). The ramp `tier/ramp_from` 1 -> `tier/ramp_to` 1.2
-## by the fighting room's number of the tier's N (in place of tier 2's
-## t2/late_density step); the ambush - a skirmish one wave, its count as it
-## was, a shooter and a brute more in creeps' places; the full elite - its third
-## wave in the first half too. TestCase pins them off: the knobs are set here.
+## The tier's wave (run/tier_wave.gd): fighting rooms grow towards the boss by `tier/ramp_from` ->
+## `tier/ramp_to` over the tier's fighting rooms; the skirmish an ambush (one wave, a shooter and a brute
+## more); the full elite's third wave in the first half too. TestCase pins them off: the knobs are set here.
 extends TestCase
 
 const SOURCE := &"test_tier_wave68"
@@ -84,7 +80,7 @@ func test_the_ramp_grows_to_the_boss() -> bool:
 	return true
 
 
-## Off (both ends 1): tier 2's late step as it was.
+## Off (both ends 1): tier 2's late step.
 func test_off_the_late_step_as_it_was() -> bool:
 	_knob(&"tier/ramp_from", 1.0)
 	_knob(&"tier/ramp_to", 1.0)
@@ -95,7 +91,7 @@ func test_off_the_late_step_as_it_was() -> bool:
 	return true
 
 
-## The ambush: one wave, the count as it was; a shooter more; a brute more -
+## The ambush: one wave, the count unchanged; a shooter more; a brute more -
 ## tier 1's by roles/brute_share (2), tier 2's one (its workers by the mix).
 func test_the_ambush_is_one_wave_with_a_heavy() -> bool:
 	_on()
@@ -138,7 +134,7 @@ func test_the_director_s_skirmish_and_elite() -> bool:
 
 
 ## The director: with the ramp a fight late in the tier has more enemies than
-## with it off; the first fighting room as it was.
+## with it off; the first fighting room unchanged.
 func test_the_director_s_late_fight_larger() -> bool:
 	var sums := {}
 	for to: float in [1.0, 1.2]:
@@ -170,11 +166,9 @@ func test_the_director_s_late_fight_larger() -> bool:
 	return true
 
 
-## R-105 (the lead, 16 December; QA saw 4/4/4/3 out of all four): the ambush comes
-## out of the `tier/ambush_doors` 2 ways in nearest the hero only - of those far
-## enough (wave/entry_min_distance), in turn between them; 1 - the nearest alone;
-## 0 - all of them, the nearest first, as before. A flats room with 4+ ways in,
-## the 15 of a skirmish sent at once.
+## The ambush comes out of the `tier/ambush_doors` ways in nearest the hero only - of those far enough
+## (wave/entry_min_distance), in turn between them; 1 - the nearest alone; 0 - all of them, the nearest
+## first. A flats room with 4+ ways in, the 15 of a skirmish sent at once.
 func test_the_ambush_comes_out_of_the_nearest_ways_only() -> bool:
 	var arena: Arena = null
 	for template: StringName in TierPlan.pool(Tiers.FLATS):

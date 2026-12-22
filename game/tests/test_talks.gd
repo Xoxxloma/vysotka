@@ -1,11 +1,6 @@
-## Rules §8о.1-4 (task 20; the critic's review e8a5d30): the first talk with one
-## of the three in a return - the meeting, all of it, the first time; after it
-## «after the first breakthrough» once, or «the return» (true to the run that
-## ended, at random, never the same twice running), and the next of the round
-## house / tries / shelter; a talk again in the return - the choice (BasementTalk).
-## What was heard kept in the save, a new game wipes it. The shop's lines on
-## opening and after a purchase, the teacher's after a task done. The boss's
-## heads: the line chosen, the first by default.
+## Rules §8о.1-4: the talks with the three in a return - the first meeting, then «after the first
+## breakthrough», «the return» or the round's next; the choice on a talk again; what was heard kept
+## in the save. The shop's and the teacher's lines; the boss's heads' line.
 extends TestCase
 
 
@@ -40,7 +35,7 @@ func test_the_meeting_then_the_return_and_the_round() -> bool:
 		if lines.size() == 2:
 			check(String(lines[0]).begins_with("TALK_TEACHER_RETURN_"), "§8о.2 the return's line first: %s" % lines[0])
 			rounds.append(lines[1])
-	# Rules §8п.2 (task 21): from the 3rd return the lore the round's fourth.
+	# Rules §8п.2: from the 3rd return the lore the round's fourth.
 	check_eq(rounds, [&"TALK_TEACHER_HOUSE_1", &"TALK_TEACHER_TRIES_1", &"TALK_TEACHER_SHELTER_1", &"TALK_TEACHER_LORE_1"] as Array[StringName], "§8о.2 the round in turn, §8п.2 the lore its fourth")
 	return true
 
@@ -128,7 +123,7 @@ func test_the_shop_s_lines_on_opening_and_after() -> bool:
 func test_the_boss_heads() -> bool:
 	for head: StringName in Dialogues.HEADS:
 		check_eq(Dialogues.boss_lines(head).size(), 5, "§8о.4 %s: the author's five" % head)
-		# The author's 7а: at random of its five, never the one said last.
+		# At random of its five, never the one said last.
 		var said := {}
 		var last := &""
 		for i in 60:

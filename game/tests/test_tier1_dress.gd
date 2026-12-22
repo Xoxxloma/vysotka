@@ -1,14 +1,6 @@
-## The author (11 Dec, the polish backlog): tier 1's walls fuller («можно
-## действительно немного подгрузить») and its tiled floor worn («пол яруса 1 —
-## можно чуть больше изменить»: parquet, linoleum, concrete, litter) - RoomTemplates'
-## WALL_DRESS and FLOOR_WEAR in its places. The floor: patches on the tiled
-## places alone, on the open floor (§8г.3), clear of the doorways, the ways in,
-## the hazards and the holes; the litter the same whatever the props' scale
-## (§8г.1). The walls: the place's passport's kits, none on a north wall (the
-## posters' and the neon's), the top run clear of the doorways; a mirrored room's
-## wall kits the mirror of the plain one's (its mounts mirrored) - the top run
-## between its own ways in (EntryPoints lays them after the mirror, by its own
-## draw). The vents' chamber and net none.
+## Tier 1's wall dress and floor wear (RoomTemplates' WALL_DRESS, FLOOR_WEAR): floor patches on the tiled
+## open floor only (§8г.3), clear of the doorways, ways in, hazards and holes, the litter whatever the props'
+## scale (§8г.1); wall kits from the passport, none on a north wall, mirrored with the room.
 extends TestCase
 
 const DRESS := RoomTemplates.WALL_DRESS

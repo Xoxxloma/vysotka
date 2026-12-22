@@ -1,11 +1,6 @@
-## Rules §8яв.4-6 (task 24, the author's references assets/props/tier2/_rooms):
-## tier 2's rooms. Slice A - «Цех» the lathe-assembly hall and the foundry; the
-## foundry's furnace pit is the shaft for everyone (a wall for the hero, the one
-## knocked into it falls and dies) in its own look (a muted yellow-black edge,
-## the molten amber, no red); the workshops' look - cold white lamps, the muted
-## yellow walkways, the walls in two tones, the trusses and the crane over the
-## far wall (the vents' ducts kept light); the belt's rails yellow and black; the
-## Brigade's arena in the lathe hall's look, its middle open.
+## Rules §8яв.4-6: tier 2's rooms - the workshops' halls and their look, the foundry's furnace pit as
+## the shaft for everyone (a wall for the hero, a fall for the knocked), its own look with no red;
+## the belt's rails yellow-black; the Brigade's arena in the lathe hall's look, its middle open.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -78,7 +73,7 @@ func test_the_workshops_look() -> bool:
 		check_eq(crane.size(), 1, "the crane's bridge")
 		if not crane.is_empty():
 			check((crane[0]["at"] as Vector2).y < -layout.size.y * 0.5 + 1.5, "over the far wall, not across the fight: %s" % crane[0]["at"])
-	# §8яв.2г (13d95b1): the vents' ducts keep the vents' look - the dressing light.
+	# §8яв.2г: the vents' ducts keep the vents' look - the dressing light.
 	for id: StringName in [&"t2_vent_box", &"t2_tech_floor"]:
 		var duct := RoomTemplates.make(id)
 		check(_decor(duct, "wainscot").is_empty(), "%s: no two-tone walls" % id)
@@ -143,8 +138,8 @@ func test_the_belt_s_rails_are_yellow_and_black() -> bool:
 	belt.along = Vector2(1.0, 0.0)
 	add_node(belt)
 	await physics_frames(1)
-	# Task 28: on its sections' models (fb2becc) their frames' rails yellow and
-	# black in their picture, the frames the workshops' markings.
+	# On its sections' models their frames' rails yellow and black in their picture, the frames the
+	# workshops' markings.
 	var look := belt.get_node_or_null(^"Look")
 	if look != null:
 		var frames := look.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool: return node.is_in_group(ShaftLook.MARKINGS_GROUP))
@@ -225,7 +220,7 @@ func test_the_shaft_room_and_the_dormitory() -> bool:
 	check_eq(_kinds(shaft, "winch"), 2, "its winches")
 	check(not _decor(shaft, "kit", "lift_cage").is_empty(), "the cage in it")
 	var dorm := RoomTemplates.make(&"t2_dormitory")
-	# Tier-2 props, batch A (cf5daa9): the workers' bunk beds in tier 1's beds' blocks.
+	# The workers' bunk beds in tier 1's beds' blocks.
 	check_eq(_kinds(dorm, "bunk_bed"), 6, "§8яв.4 the dormitory: its six beds, the workers' bunk beds")
 	for kit in ["lockers", "helmet_shelf", "battery_rack", "overall_rack"]:
 		check(_kinds(dorm, kit) >= 1, "its %s" % kit)
@@ -235,13 +230,13 @@ func test_the_shaft_room_and_the_dormitory() -> bool:
 func test_the_sewing_hall_s_lanes() -> bool:
 	for mirrored: bool in [false, true]:
 		var hall := RoomTemplates.make(&"t2_sewing_hall", mirrored)
-		# Tier-2 props, batch B (No. 29): two of the rows with a machine tipped over.
+		# Two of the rows with a machine tipped over.
 		check_eq(_kinds(hall, "sewing_row") + _kinds(hall, "sewing_row_fallen"), 9, "§8яв.4 its rows of sewing machines")
 		var rows: Array[Rect2] = []
 		for index in hall.obstacles.size():
 			if [Assemblies.PREFIX + "sewing_row", Assemblies.PREFIX + "sewing_row_fallen"].has(String(hall.obstacle_kind(index))):
 				rows.append(hall.obstacles[index])
-		# The critic (98c19c0): lanes 2.5 m or more, the ways across 2.2 m or more.
+		# Lanes 2.5 m or more, the ways across 2.2 m or more.
 		for a in rows:
 			for b in rows:
 				if a == b:
@@ -269,10 +264,10 @@ func test_the_way_in_is_the_checkpoint() -> bool:
 	check_eq(_kinds(layout, "turnstiles"), 3, "§8яв.4 the checkpoint's turnstiles")
 	for kit in ["locker_row", "soda_machine"]:
 		check_eq(_kinds(layout, kit), 1, "its %s" % kit)
-	# (Task 27, §4, the critic: lockers along its walls - more than one row.)
+	# Lockers along its walls - more than one row.
 	check(_kinds(layout, "lockers") >= 1, "its lockers")
 	check(not _decor(layout, "kit", "honor_empty").is_empty(), "the honour board with empty frames")
-	# The critic (98c19c0): an open passage of 2.2 m or more in the row, on the way to E.
+	# An open passage of 2.2 m or more in the row, on the way to E.
 	check(Stairway.GATE.size.x >= 2.2, "the cargo gate %.1f m" % Stairway.GATE.size.x)
 	for index in layout.obstacles.size():
 		check(not layout.obstacles[index].intersects(Stairway.GATE.grow(-0.05)), "the gate open: %s" % layout.obstacles[index])
@@ -301,7 +296,7 @@ func test_the_rests_in_the_middle_are_the_locker_room() -> bool:
 	return true
 
 
-# --- §8с.13 (the lead after f3c37c7): the machines in every odd room --------------------
+# --- §8с.13: the machines in every odd room ------------------------------------------
 
 func test_no_room_without_machines_on_an_odd_place() -> bool:
 	var rng := RandomNumberGenerator.new()

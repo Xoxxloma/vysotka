@@ -1,8 +1,6 @@
-## Task 71, S10 with S8 (rules §8ях.3; the lead's 71): a run through tier 3 -
-## its fighting rooms come with tier 3's roles (but «Пневмопочта»: tier 2's
-## workers, «жильцы Цехов»), «Отдел» no more than `t3/dept_max` 9 a wave (task 94:
-## singles, no threes); «Начальник отдела» alone in the
-## elite room right before the middle rest.
+## Rules §8ях.3: a run through tier 3 - its fighting rooms with tier 3's roles («Пневмопочта»: tier 2's
+## workers), «Отдел» no more than `t3/dept_max` a wave as singles; «Начальник отдела» alone in the elite
+## room right before the middle rest.
 extends TestCase
 
 const SOURCE := &"test_tier3_waves71"
@@ -96,7 +94,7 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 					check(Roles.of_tier(OfficeForce.TIER).has(role), "room %d (%s): a tier 3 role - %s" % [run.room, run.path, role])
 				for wave: Array in rows:
 					var clerks := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.DEPARTMENT).size()
-					# The dense room (task 75.1) thickens a wave x1.5 after the cap, its clerks too.
+					# The dense room thickens a wave x1.5 after the cap, its clerks too.
 					var most := 14 if _director.ctx.waves.crowded else 9
 					check(clerks <= most, "room %d: «Отдел» no more than t3/dept_max 9 a wave, x1.5 in a dense room (%d)" % [run.room, clerks])
 			await _clear_room()

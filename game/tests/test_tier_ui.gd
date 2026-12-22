@@ -1,8 +1,6 @@
-## Task 6 (rules §8а.16-18), the tier on the screen: the room line names the
-## room's type and the next room's («Ярус 1 · комната 4/11 · бой · волна 1/2 ·
-## дальше: элитка»); no corner of the modules carried (the author's review); the
-## screen before the climb on the overlay; the hints over the ways out of a fork
-## are the rules' words.
+## Rules §8а.16-18, the tier on the screen: the room line names this room's type and the next («Ярус 1 ·
+## комната 4/11 · бой · волна 1/2 · дальше: элитка»); no corner of carried modules; the screen before the
+## climb on the overlay; the hints over a fork's ways out are the rules' words.
 extends TestCase
 
 
@@ -46,7 +44,7 @@ func test_the_room_line_names_this_room_s_type_and_the_next() -> bool:
 	return true
 
 
-## Rules §8а.18 (the author's review): no corner «В РУКАХ» - modules are not
+## Rules §8а.18: no corner «В РУКАХ» - modules are not
 ## carried, they go into the drum at once (§8а.11).
 func test_there_is_no_corner_of_the_modules_carried() -> bool:
 	var overlay := _overlay()
