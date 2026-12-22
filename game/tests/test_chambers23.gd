@@ -1,21 +1,6 @@
-## Rules §8яб (task 23), slice A: the chambers' own actions in the presets'
-## drum. «Синтез» - its core thrown to the aim draws the enemies 1.5 s (a brute
-## half, none of the bosses, the Brigade's workers, the fused, the antennas, the
-## core), then blasts there; the cursed one - a discharge at every enemy in the
-## camera's frame, none off it, no push; «Керогаз» - a canister on an arc, its
-## pool at the aim (10 m at most, short of a wall); «Таран-привод» - a wide
-## swing, its floor wet: a push over it slides half as far again; the aim - the
-## mouse's point (10 m at most), the stick's nearest group in its cone or 7 m;
-## the landing's outline while the throw is under the hammer; a setup's recharge
-## half.
-## Slice B (§8яб.8): each chamber's own look (violet only the cursed one's, in
-## the glitch's group), the cursed one's tear of the screen (a frame with the
-## glitches off), each chamber's own shot's sound. §8яд.5в (task 25, the author:
-## no hero's teal, no orange in the chambers' effects): every look in white,
-## grey, steel or a white-yellow heat - «Разрядник» a white bolt with sparks,
-## «Помеха» broken white arcs and static, «Панцирь» steel plates shattering,
-## «Таран» a wet sheen with mist, «Керогаз» a heat flame and its canister's
-## shards, «Сцепка» a steel chain.
+## Rules §8яб: the chambers' own actions in the presets' drum («Синтез», the screen's discharge, «Керогаз», «Таран-привод»,
+## the aim by mouse and stick, the landing's outline), their looks and sounds (§8яб.8, §8яд.5в: white, grey, steel or a
+## white-yellow heat, no teal, no orange) and the hero's clips (§8яб.7).
 extends TestCase
 
 const SOURCE := &"test_chambers23"
@@ -71,8 +56,7 @@ func _stage(ids: Array[StringName]) -> void:
 			chamber += 1
 
 
-## §8яф.7 (task 55): a strong strike now - its windup, its blow («Таран-привод» in
-## its slot: a sweep).
+## §8яф.7: a strong strike - its windup, its blow («Таран-привод» in its slot: a sweep).
 func _strong_strike() -> void:
 	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
 	check(strike.try_strike(), "control: the strong strike begins")
@@ -126,8 +110,8 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	check(creep_drawn > 1.0, "§8яб.2 drawn to the core: %.2f m in 0.6 s" % creep_drawn)
 	check(brute_drawn > 0.1 and brute_drawn < creep_drawn * 0.75, "§8яб.2 the brute half: %.2f vs %.2f" % [brute_drawn, creep_drawn])
 	check_near(creep.health.hp, 1000.0, "§8яб.2 the pull hurts nobody")
-	# The blast's own hits: its push may then fly one into another (§8яш.1, task 64.10 -
-	# «враг во врага», tags bump/bumped), a blow of its own, not the blast's.
+	# The blast's own hits: its push may then fly one into another (§8яш.1, tags bump/bumped), a blow of its own, not
+	# the blast's.
 	var blasted: Dictionary = {}
 	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
 		if hit.kind == HitInfo.KIND_DRUM and not [Enemy.FLIGHT.BUMP_TAG, Enemy.FLIGHT.BUMPED_TAG, Enemy.WALL_TAG].has(hit.tag):
@@ -149,8 +133,8 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	return true
 
 
-## Rules §8яб.3 (the cursed shot's before §8яу.1; kept for «Срыв по заказу» and
-## «Белый шум», §8яу.18-19): a screen's discharge strikes everyone in the frame.
+## Rules §8яб.3 (no cursed shot since §8яу.1; kept for «Срыв по заказу» and «Белый шум», §8яу.18-19): a screen's
+## discharge strikes everyone in the frame.
 func test_a_screen_s_discharge_strikes_everyone_in_the_frame_none_off_it() -> bool:
 	_stage([])
 	var camera := Camera3D.new()
@@ -266,7 +250,7 @@ func test_a_setup_s_recharge_is_half() -> bool:
 	return true
 
 
-# --- slice B: the looks (§8яб.8) ---------------------------------------------------
+# --- the looks (§8яб.8) ------------------------------------------------------------
 
 ## The nodes under the hero's effects named `pattern` (they are renamed as they repeat).
 func _fx(pattern: String) -> Array[Node]:
@@ -290,7 +274,7 @@ func _colours(node: Node) -> Array[Color]:
 	return out
 
 
-## Amber of the technics: hue at most 0.09 (QA's gold of the elite is 0.1-0.16), warm.
+## Amber of the technics: hue at most 0.09 (the elite's gold is 0.1-0.16), warm.
 static func _amber(colour: Color) -> bool:
 	return colour.h <= 0.09 and colour.s >= 0.5 and colour.r > colour.b
 
@@ -299,7 +283,7 @@ static func _teal(colour: Color) -> bool:
 	return absf(colour.h - Palette.HERO.h) < 0.03 and colour.s > 0.3
 
 
-## Task 57: the glitch's white (its static's contour), no hue.
+## The glitch's white (its static's contour), no hue.
 static func _glitch_white(colour: Color) -> bool:
 	return Color(colour, 1.0).is_equal_approx(Palette.GLITCH) or (colour.s < 0.1 and colour.v > 0.85)
 
@@ -343,7 +327,7 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 		var air := (shock[0].get_child(0) as MeshInstance3D).material_override as ShaderMaterial
 		check(air != null and air.shader == ChamberFx.AIR_SHOCK, "the air bent (air_shock.gdshader)")
 	check_eq(_fx("FxDust*").size(), 1, "dust ringing out")
-	# §8яд.5в (task 25): its debris flying, its cracks; no teal in it.
+	# §8яд.5в: its debris flying, its cracks; no teal in it.
 	check_eq(_fx("FxChips*").size(), 1, "§8яд.5в chips of the floor")
 	check_eq(_fx("FxCracks*").size(), 1, "the floor cracked")
 	for flash_node in _fx("FxFlash*"):
@@ -400,7 +384,7 @@ func test_synth_s_and_the_canister_s_looks() -> bool:
 	var flash := _fx("FxFlash*")
 	if not flash.is_empty():
 		var light := flash[0].get_child(0) as OmniLight3D
-		# §8яд.5в (task 25, the author): white, no orange.
+		# §8яд.5в: white, no orange.
 		check(light != null and light.light_color.s < 0.35, "white, no orange: %s" % (light.light_color if light != null else Color()))
 	check_eq(_fx("FxFireball*").size(), 1, "§8яд.5в its fireball")
 	check(_fx("FxSmoke*").size() == 1 and _fx("FxChips*").size() >= 1, "its smoke column, its debris")
@@ -461,7 +445,7 @@ func test_a_screen_s_discharge_the_glitch_s_and_its_tear() -> bool:
 	return true
 
 
-# --- slice C: the hero's clips (§8яб.7) ----------------------------------------------
+# --- the hero's clips (§8яб.7) ----------------------------------------------------
 
 func _hero_look() -> HeroLook:
 	for node in _player.find_children("*", "", true, false):
@@ -518,7 +502,7 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	if look == null or not look.has_model():
 		return true
 	var moves := HeroLook.CAST_MOVES.duplicate()
-	# §8яф.7 (task 55): «Таран-привод»'s swing is the sweep's, no chamber's.
+	# §8яф.7: «Таран-привод»'s swing is the sweep's, no chamber's.
 	moves[&"ram_drive"] = HeroLook.SWEEP_MOVE
 	for module: StringName in moves:
 		var move: StringName = moves[module]
@@ -537,9 +521,8 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 	return true
 
 
-## Rules §8яб.3 (the lead's reading): a discharge's flash (CursedFlash, §3а - the
-## cursed shot's before §8яу.1) obeys the screen's glitches - full as it was, weak
-## half, off none.
+## Rules §8яб.3: a discharge's flash (CursedFlash, §3а) obeys the screen's glitches - full at full, weak at half, none
+## when off.
 func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
@@ -565,15 +548,14 @@ func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	return true
 
 
-## §8яд.5в (the lead): «Стриж»'s trail and its landing ring white, no teal.
+## §8яд.5в: «Стриж»'s trail and its landing ring white, no teal.
 func test_the_lunge_s_trail_and_landing_white() -> bool:
 	_stage([&"lunge"])
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
 	await physics_frames(3)
 	_effects.cast(&"lunge")
-	# Every frame for a second: the trail as it flies, the ring as it lands. Their
-	# own traces only: other looks lie under the effects too (the thorns' sign
-	# warm, teal at alpha 0 - task 38.3).
+	# Every frame for a second: the trail as it flies, the ring as it lands. Their own traces only: other looks lie under
+	# the effects too (the thorns' sign warm, teal at alpha 0).
 	var all: Array[Color] = []
 	var trail_seen := false
 	var ring_seen := false
@@ -607,7 +589,7 @@ func test_coupling_s_chain_is_steel() -> bool:
 	var links := _effects.find_children("Coupling*", "MeshInstance3D", false, false)
 	check_eq(links.size(), 1, "§8яф.14 «Сцепка»'s chain under the hero's effects: a link between the two coupled")
 	for link in links:
-		# Task 58 (the author: «цепи … не видно вообще»): links drawn by a shader - its colours its parameters.
+		# Links drawn by a shader - its colours are its parameters.
 		var look := (link as MeshInstance3D).material_override as ShaderMaterial
 		var colours: Array[Color] = []
 		if look != null:
@@ -615,7 +597,7 @@ func test_coupling_s_chain_is_steel() -> bool:
 				if look.get_shader_parameter(key) is Color:
 					colours.append(look.get_shader_parameter(key))
 		check(colours.size() == 3 and colours.all(_mono) and not colours.any(_teal), "§8яд.5в steel, no teal: %s" % [colours])
-		# The lead (task 23's summary): it read near invisible from the camera.
+		# Wide enough to read from the camera.
 		var wide := float(look.get_shader_parameter(&"width")) if look != null else 0.0
 		check(wide >= 0.22, "thicker than the Brigade's links: %.2f m" % wide)
 		check(colours.size() == 3 and Palette.luminance(colours[1]) > 0.8, "a cold white sheen down it")

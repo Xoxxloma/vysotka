@@ -1,18 +1,6 @@
-## Task 67 (design «Уровни карт (задание 67)»; the critic's table
-## .logs/critic/t67/levels.csv; the author's stretched curve, the journal of 67):
-## the cards' levels in place of the copies and the rarity.
-##   - A card comes new at 1 or a held one a level up; taking it raises its level, no
-##     new place (RunState.upgrades: id -> level).
-##   - A risky room's choice and the stairs' after a boss bring it `level/risk_step` 1
-##     higher (a held one +2, a new one at 2); «Модернизация» and «Заявка» gone.
-##   - The caps: the crit's chance of all sources 0.6, the psychosis' fists +60 %,
-##     speed +50 %, reach +50 %; «Сервошарнир» 3.4 m, «Гидравлика» ×1.6, «Торсион»
-##     +120 %, «Замыкание» 150 at level 3.
-##   - The opening between the runs: stage 0 every card to 1 (a verb to 2), 1 the Trio
-##     won - to 2, 2 the Brigade won or the 10th run - the rungs, 3 the 15th run - the
-##     verbs and the neutral to 3, 4 the 20th - the crossings and all to 3;
-##     `meta/unlock_stage` over the save; a run of one style - stage 2.
-##   - The rung on the stairs after the run's first boss to a leading style.
+## Rules §8яь: the cards' levels in place of copies and rarity - a level up per take, a risky room's and the stairs'
+## choice `level/risk_step` higher, the caps, the opening stage between runs (`meta/unlock_stage`), the rung on the
+## stairs after the run's first boss.
 extends TestCase
 
 const SOURCE := &"test_card_levels67"
@@ -222,8 +210,8 @@ func test_the_save_opens_the_stages() -> bool:
 	return true
 
 
-## R-106 (§8яь.5, the lead's (а)): a save of before the counters takes its wins from the
-## tier it reached, once; a save with a counter is left as it is.
+## §8яь.5: a save from before the counters takes its wins from the tier it reached, once; a save with a counter
+## is left as it is.
 func test_an_old_save_s_tier_counts_its_wins() -> bool:
 	MetaStore.path = META
 	_knob(LEVELS.STAGE_KEY, -1.0)
@@ -350,8 +338,8 @@ static func _has_method(script: Script, name: StringName) -> bool:
 	return false
 
 
-## The run's summary (game-developer-3's UnlockNote): the stage the run began at and
-## the next run's - a win over the Trio in it opens stage 1 for the next.
+## The run's summary (UnlockNote): the stage the run began at and the next run's - a win over the Trio in it
+## opens stage 1 for the next.
 func test_the_summary_says_what_opened() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)

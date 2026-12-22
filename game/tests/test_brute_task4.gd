@@ -1,12 +1,5 @@
-## The brute of task 4 (tasks/04_spaces.md, «Громила»): it walks at 0.9 of a
-## creep's speed; up close in front it grabs the hero - a windup of 0.7 s with a
-## small red zone, a dash gets away, a punch does not stop it, a stun does -
-## lifts him for 0.5 s and throws him down for a quarter of his health; behind
-## and at its side it does not strike; its charge runs down its own; the
-## piston's rebar sticks in the floor for 1 s. Numbers are the task's. Task 60: its
-## charge passes its own unhurt (60.2); its own grab in front on task 4's numbers
-## again, and behind it the slam round itself (60.9, «Громила задания 60.9»); no
-## piston of its own (test_brute_leap60).
+## The brute (§7.4, §8г.22): its walk, its grab in front (windup, red zone, a dash gets away, a stun breaks it,
+## lift and slam), its slam round itself behind, its charge passing its own unhurt, the piston's rebar in the floor.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -171,8 +164,7 @@ func test_a_stun_in_the_hold_lets_him_go_unhurt() -> bool:
 	return true
 
 
-## Task 31 (game-developer-3's find): its target taken from it mid-hold - it goes
-## idle and lets him go on the floor, not left hanging in its hands.
+## Its target taken from it mid-hold - it goes idle and lets him down on the floor, not left hanging in its hands.
 func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -193,8 +185,7 @@ func test_its_target_lost_in_the_hold_lets_him_down() -> bool:
 	return true
 
 
-## Task 60.9: its hands close on air behind it - then, up close behind it, the slam
-## round itself (task 4 had none: «за спиной и сбоку безопасно»).
+## Its hands close on air behind it - then, up close behind it, the slam round itself.
 func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.3))
 	var brute := _brute(Vector3.ZERO)
@@ -210,8 +201,7 @@ func test_behind_it_the_grab_misses_and_it_slams() -> bool:
 	return true
 
 
-## Task 60.2 (the author: «они мне вообще урона не наносят а своих бьют»): its
-## charge passes its own unhurt (D-040's «своих тоже» gone: no friendly fire, §7.4).
+## Its charge passes its own unhurt: no friendly fire (§7.4).
 func test_its_charge_passes_its_own_unhurt() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _brute(Vector3(0.0, 0.0, 9.0))

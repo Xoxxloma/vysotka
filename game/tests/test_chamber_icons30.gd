@@ -1,11 +1,6 @@
-## Task 30 (the author's tasks/30_perks.md, «Карточки»; the lead's slice A): the
-## drum's chamber icons - every active and passive augment and the empty chamber
-## an icon (tools/art/chamber_icons.py: its SVG, its PNG and the small one), white
-## lines the engine colours by type: active teal, passive dim white; no red, no
-## violet. §8яу.1 (task 50): no cursed chamber, no sealed one - their icons gone;
-## task 50's new chambers (§8яу.19, 32) have theirs. On the dial's and the rewards'
-## drums instead of the letters (a trophy, a module of the old drum keep theirs),
-## on an augment's card.
+## The drum's chamber icons (tools/art/chamber_icons.py): every augment and the empty chamber an icon of white lines the
+## engine colours by type (active teal, passive dim white; no red, no violet); §8яу.1 no cursed or sealed chamber; on the
+## dial's and the rewards' drums in place of the letters, and on an augment's card.
 extends TestCase
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -21,12 +16,11 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 	&"psychosis/gain_scale": 1.0,
 }
-## Task 50 (§8яу.19, 32): «Гиперболоид», «Гарпун», «Белый шум», «Инжектор»,
-## «Обратная связь» - their icons drawn by hand in the same vector (7b28fe3f); the
-## two passives of step 2 not among the drum's ids at step 1.
+## §8яу.19, 32: «Гиперболоид», «Гарпун», «Белый шум», «Инжектор», «Обратная связь» - their icons hand-drawn in the same
+## vector; the two passives of step 2 not among the drum's ids at step 1.
 const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent", &"whisper"]
-## The old drum's modules: no art, their letters (the trophies stand in no chamber
-## since §8яф.2, task 55: their slots' look is its own).
+## The old drum's modules: no art, their letters (the trophies stand in no chamber since §8яф.2: their slots' look is
+## its own).
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]
 
 
@@ -41,13 +35,13 @@ static func _ids() -> Array[StringName]:
 	return out
 
 
-## Rules §8яс.11 (task 44.5): step 2's chambers («Дублёр», «Рикошет») no icon till the
-## author's art - the dial writes their letters (as the new cards' posters).
+## Rules §8яс.11: step 2's chambers («Дублёр», «Рикошет») have no icon yet - the dial writes their letters (as the new
+## cards' posters).
 func test_step_two_chambers_draw_letters() -> bool:
 	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
 		if int(row.get("step", 1)) >= 2:
 			check(not ModuleDb.passive_ids().has(row["id"]), "control: not at step 1: %s" % row["id"])
-			# Task 50's two («Инжектор», «Обратная связь») have theirs (game-developer-3's 7b28fe3f).
+			# «Инжектор» and «Обратная связь» have theirs.
 			var want: StringName = row["id"] if [&"vent", &"whisper"].has(row["id"]) else &""
 			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), want, "§8яс.11 %s: the letters till the author's art" % row["id"])
 	return true

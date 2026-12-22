@@ -1,8 +1,6 @@
-## Task 8 (rules §8б.21): the shared screen of cards - an upgrade, an augmentation.
-## The frame by kind (the catalog: a circle, a riveted circle, a nut), the name in
-## «ёлочки», one line; an augmentation says «активная» or «пассивная — занимает
-## камору, осечка». 1-N choose, X the extra answer, Space and Esc nothing.
-## And the knob `run/rewards`: §8б, the rewards' drum of the loop.
+## Rules §8б.21: the shared screen of cards (an upgrade, an augmentation) - the frame by kind, the name in «ёлочки» on
+## one line, an augmentation's «активная» / «пассивная — занимает камору, осечка»; 1-N choose, X the extra answer, Space
+## and Esc nothing. §8б: the rewards' drum of the loop with `run/rewards`.
 extends TestCase
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -43,7 +41,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	for card in CARDS:
 		check(text.contains("«%s»" % card["title"]), "§8б.21 the name in «ёлочки»: %s" % card["title"])
 		check(text.contains(str(card["line"])), "its line: %s" % card["line"])
-	# Task 30, slice B: an upgrade is its poster (no frame).
+	# An upgrade is its poster (no frame).
 	check(screen.card_poster(0) != null and screen.card_frame(0) == null, "task 30: an upgrade's poster")
 	check_eq(screen.card_frame(1).kind, CardKind.ACTIVE, "an active one's")
 	check_eq(screen.card_frame(2).kind, CardKind.PASSIVE, "a passive one's")
@@ -54,8 +52,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	check_eq(notes, ["", "активная", "пассивная: занимает камору, выстрел из неё — осечка"], "§8б.21 the augmentations say their kind, an upgrade nothing")
 	check(text.contains("1–3 — выбор"), "the keys")
 	check(not screen.extra_button().visible, "no extra answer when none is given")
-	# Task 30 (the lead's slice A): an augmentation wears its icon in its frame,
-	# its name under the frame; an upgrade none (its poster comes in slice B).
+	# An augmentation wears its icon in its frame, its name under the frame; an upgrade none (it has its poster).
 	var name_label := screen.card_button(1).find_child("Title", true, false) as Label
 	check(name_label != null and name_label.text == "«Стриж»", "the name on the card")
 	check(screen.card_icon(1) != null and screen.card_icon(1).id == &"lunge", "task 30: «Стриж»'s icon in its frame")
@@ -66,9 +63,8 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	return true
 
 
-## The frames' colours (the catalog: amber and red never): the upgrade steel,
-## the active teal of the hero, the passive teal muted (§8яу.1: no cursed frame;
-## violet is the overclock's ring, §8яу.6 - test_ui_wired50).
+## The frames' colours (the catalog: amber and red never): the upgrade steel, the active the hero's teal, the passive
+## teal muted (§8яу.1: no cursed frame; violet is the overclock's ring, §8яу.6 - test_ui_wired50).
 func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
 	check_eq(CardFrame.color_of(CardKind.ACTIVE), Palette.HERO, "active: the hero's teal")
 	check(CardFrame.color_of(CardKind.PASSIVE) != Palette.HERO and CardFrame.color_of(CardKind.PASSIVE).v < Palette.HERO.v, "passive: the teal muted")
@@ -141,9 +137,8 @@ func test_the_extra_answer_is_a_button_and_x() -> bool:
 	return true
 
 
-## The review of 8.1 (the lead, 1600 x 900): a card's line never leaves «—», a
-## unit or a short last word alone on a line - the no-break spaces of typeset();
-## the words stay the catalog's.
+## A card's line never leaves «—», a unit or a short last word alone on a line (typeset()'s no-break spaces, at
+## 1600 x 900); the words stay the catalog's.
 func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 	var nb := CardChoiceScreen.NBSP
 	var rows: Array = [
@@ -165,8 +160,7 @@ func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 	return true
 
 
-## Rules §8б: the loop's drum is the rewards' one with `run/rewards` 1 (the code's default);
-## 0 switches the rewards off (§8а as it was).
+## Rules §8б: the loop's drum is the rewards' one with `run/rewards` 1 (the default); 0 switches the rewards off (§8а).
 func test_the_rewards_of_8b_hold_with_run_rewards_1() -> bool:
 	TierRewards.register()
 	var before := Tuning.base(&"run/rewards", 1.0)

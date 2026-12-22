@@ -1,16 +1,8 @@
-## The plan 26 A1 sheet (the lead after 4d7b83a): the author's «рука в бинтах
-## деформированная» in his «длинная атака» - the brute's bandaged left fist bent
-## 102 degrees off its forearm in the grab (Mixamo «Grab And Slam») and its skin
-## folded. BruteLook holds it to WRIST_MAX (MixamoClip.clamp_bend): in his grab
-## and its windup the left hand bends at most that (the sheet's measure: its
-## swing off its rest against the forearm), the clip as made past 90 (control).
-## The brute, the Brigade worker and the loader wear his look. The lead after
-## 95dabcb: his own clips of OWN_HELD (his walk, his deaths) held as well, as made
-## past 80 (control).
+## The brute's bandaged left wrist: BruteLook clamps its bend off the forearm to WRIST_MAX (MixamoClip.clamp_bend)
+## in the grab, its windup and its own held clips (OWN_HELD); the clips as made bend past it (control).
 extends TestCase
 
-## (Task 28: the Brigade's worker wears its own model and look now, BrigadeLook;
-## the loader too, LoaderLook.)
+## The Brigade's worker and the loader wear their own looks (BrigadeLook, LoaderLook).
 const SCENES := ["res://enemies/brute.tscn"]
 const SLACK := 0.5
 

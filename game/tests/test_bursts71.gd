@@ -1,10 +1,5 @@
-## Task 71 (the author on the blasts: «визуально это сейчас просто круг»): after the
-## dash's two (70.4), the last three blasts drawn as ModuleEffects.wave_at's flat ring
-## in the hero's teal get their own looks (art/burst_looks.gd) - «Манекен» level 3's
-## burst, «Картечь»'s blow round the hero, «Шёпот» level 3's phantom bursting. Each is
-## born at its point, as wide as its radius, no teal and no red (art bible §2: the
-## hero's teal stays on him), and goes by itself; wave_at draws nothing of its own.
-## The drum's rig as Stage.add_drum lays it, a floor under the hero.
+## The last three blasts' own looks (art/burst_looks.gd): «Манекен» level 3, «Картечь», «Шёпот» level 3 - each born
+## at its point, as wide as its radius, no teal and no red (art bible §2), gone by itself; wave_at draws nothing.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -100,7 +95,7 @@ func _no_signal_colours(look: Node3D, where: String) -> void:
 	check(seen > 3, "control: %s has things to look at (%d colours)" % [where, seen])
 
 
-## The hero's teal meshes under the effects (the old flat ring was one).
+## The hero's teal meshes under the effects (a flat teal ring would be one).
 func _teal_meshes() -> int:
 	var count := 0
 	for node in _rig.effects.find_children("*", "GeometryInstance3D", true, false):

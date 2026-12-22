@@ -1,10 +1,5 @@
-## Rules §8яс.25-26 (task 65.4; the author on build task-64: «тебе может попастся
-## предположим рывок +1 и сразу в этом же месте рывок +1 и 25 хп / выбор как бы
-## очевиден»; «в аиде … не может попастся сдвоенный дар и обычный такой же»): no
-## choice of upgrades holds a card and one that covers it - gives all it gives and
-## more. «Вездеход» (+1 dash charge, +25 health) covers «Синапс» (+1 dash charge);
-## at upgrade/power 1 «Сыворотка Неверова» (+25) too, at the game's 1.5 not (+38).
-## The covered card is not drawn beside it, another comes: the choice as big as ever.
+## Rules §8яс.25-26: no choice of upgrades holds a card and one that covers it (gives all it gives and more);
+## the covered card is not drawn beside it, another comes and the choice stays as big.
 extends TestCase
 
 const SOURCE := &"test_card_cover65"
@@ -147,7 +142,7 @@ func test_another_card_comes_in_its_stead() -> bool:
 	_step2(1.5)
 	for seed_value in SEEDS:
 		var run := _open_run([&"dash_ram"])
-		# Every agile card but «Синапс» taken to its top level (task 67: its cap).
+		# Every agile card but «Синапс» taken to its top level (its cap).
 		for id: StringName in Upgrades.pool():
 			if id != Upgrades.SYNAPSE and Styles.style_of(id) == Styles.AGILE:
 				run.upgrades[id] = Upgrades.LEVELS.cap(id)

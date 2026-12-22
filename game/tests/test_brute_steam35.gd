@@ -1,7 +1,5 @@
-## Task 35 (the wave's entry, dev3's frame: the first brutes of each wave ~25 ms
-## in a window): a brute's steam - its puff, its paint and its fade - one for all
-## brutes and kept past the last of a wave (a body's own particle material went
-## with the last brute and its shader was compiled anew at the next wave: 33.11e).
+## A brute's steam (puff, paint, fade) is one for all brutes and outlives a wave's last brute: a body's own
+## particle material went with the last brute and its shader compiled anew at the next wave (engineering §11.1).
 extends TestCase
 
 const BRUTE := preload("res://enemies/brute.tscn")

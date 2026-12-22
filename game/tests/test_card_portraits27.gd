@@ -1,11 +1,6 @@
-## Task 27, §9: the card index - every enemy's card listed in the archive's order;
-## a met one its title, text and picture, one not met «Наблюдений нет», no text,
-## its picture a dark silhouette; the notes no picture. The picture (the lead, 11
-## Dec, by the author's word): a met card's the concept its model was made from
-## (res://art/enemy_cards/<role>.png), the house's core's (no concept) and every
-## silhouette its model rendered (EnemyPortraits: from its scene, so a new enemy
-## with a card gets one by itself). Headless nothing is rendered (a null
-## picture, at once).
+## The card index: every enemy's card in the archive's order; a met one its title, text and concept picture
+## (res://art/enemy_cards/<role>.png), one not met «Наблюдений нет», no text, its model's dark silhouette; the
+## core's card its model rendered (EnemyPortraits). Headless nothing is rendered.
 extends TestCase
 
 ## The concepts' height at most (tools/art/enemy_cards.py: brought down, never up).
@@ -120,7 +115,7 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	check(screen.archive_text().begins_with(Strings.of(Archive.UNKNOWN_TITLE)), "«%s», no text: %s" % [Strings.of(Archive.UNKNOWN_TITLE), screen.archive_text()])
 	check_eq(screen.picture_rim(), PerkShopScreen.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
 	screen.close()
-	# The elite's plate rimmed gold once met (the lead: its mark in the game).
+	# The elite's plate rimmed gold once met (its mark in the game).
 	var elite := add_node(PerkShopScreen.new()) as PerkShopScreen
 	var elites: Array[Dictionary] = [
 		{"id": "elite", "title": "Элита", "text": "Текст.", "read": true, "met": true},

@@ -1,8 +1,6 @@
 extends TestCase
-## The clips and poses of the characters follow their states (D-037, piece 2):
-## the creep's windup, lunge, stun, flight and grip; the brute's crouch and slam,
-## its piston and the jam, made in code (no Elbow_Strike); the hero's punches,
-## dash; corpses that play their death and sink.
+## The clips and poses of the characters follow their states: the creep's windup, lunge, stun, flight, grip and fall;
+## the brute's slam, leap, charge and grab; the hero's punches and dash; corpses that play their death and sink.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -100,7 +98,7 @@ func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
 	check(look != null, "the creep's look is a CreepLook")
 	check(await _wait(func() -> bool: return creep.state == Creep.State.WINDUP, 30), "the creep winds up")
 	await physics_frames(3)
-	# §8г.22: the author's attack_horizontal when it is there, else Thrust_Slash.
+	# §8г.22: the attack_horizontal clip when it is there, else Thrust_Slash.
 	var swing := look.swing_clip if not look.swing_clip.is_empty() else CreepLook.ATTACK
 	var windup_end := look.swing_blow * CreepLook.WINDUP_SHARE if not look.swing_clip.is_empty() else CreepLook.WINDUP_END
 	var lunge_end := look.swing_blow + CreepLook.BLOW_AFTER if not look.swing_clip.is_empty() else CreepLook.LUNGE_END
@@ -117,8 +115,8 @@ func test_the_creep_winds_up_thrusts_and_comes_back() -> bool:
 	return true
 
 
-## Task 81.5: knocked down (a hard push with its stun) it falls, lies and gets up; a
-## stun alone - it stands and sways (test_stun_sway81).
+## Knocked down (a hard push with its stun) it falls, lies and gets up; a stun alone - it stands and sways
+## (test_stun_sway81).
 func test_a_knocked_down_creep_falls_and_gets_up() -> bool:
 	_begin()
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null) as Creep
@@ -136,10 +134,8 @@ func test_a_knocked_down_creep_falls_and_gets_up() -> bool:
 	return true
 
 
-## Task 68.6 (the author chose «об пол»; rules «Громила задания 60.9», p. 2): the
-## circle is its clip, not the code's crouch - arms up through the windup, fists and
-## piston into the floor at the blow (brute_circle_clip.gd's BLOW), up again in the
-## pause, its model unbent all along; Elbow_Strike is never played.
+## The brute's circle slam is its clip, not the code's crouch - arms up through the windup, fists and piston into the
+## floor at the blow (brute_circle_clip.gd's BLOW), up again in the pause, its model unbent all along; no Elbow_Strike.
 func test_the_brute_slams_the_floor_on_its_clip_without_elbow_strike() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -2.0))
@@ -170,10 +166,8 @@ func test_the_brute_slams_the_floor_on_its_clip_without_elbow_strike() -> bool:
 	return true
 
 
-## Task 60.9 with 60.11 (the author picked «4», the mix): «Наскок» plays the
-## author's clip - its windup over `brute/leap_windup`, its jump over
-## `brute/leap_sec` to the piston's blow, its open stand over the recovery - with
-## none of the code's poses; then he is back on his stance.
+## «Наскок» plays its own clip - the windup over `brute/leap_windup`, the jump over `brute/leap_sec` to the piston's
+## blow, the open stand over the recovery - with none of the code's poses; then it is back on its stance.
 func test_the_brute_leaps_on_the_author_s_clip_and_stands_again() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -5.0))
@@ -209,8 +203,7 @@ func test_the_brute_leaps_on_the_author_s_clip_and_stands_again() -> bool:
 	return true
 
 
-## D-040: it hunches and trembles through the charge's windup, runs leaning hard
-## into it, and sags when it meets a wall.
+## It hunches and trembles through the charge's windup, runs leaning hard into it, and sags when it meets a wall.
 func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, -9.0))
@@ -221,12 +214,12 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	box.size = Vector3(8.0, 3.0, 0.4)
 	shape.shape = box
 	wall.add_child(shape)
-	wall.position = Vector3(0.0, 1.5, -10.0)  # Task 60.1: within its 10 m run.
+	wall.position = Vector3(0.0, 1.5, -10.0)  # Within its charge's run.
 	_world.add_child(wall)
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 30), "the charge is wound up")
-	# §7 (79.2): its windup brute/charge_windup 0.7 s, the aim held after brute/charge_aim_track 0.4.
+	# §7: still inside the windup (brute/charge_windup), the aim held after brute/charge_aim_track.
 	await seconds(0.5)
 	check_eq(look.mode, BruteLook.Mode.CHARGE_WINDUP, "the look hunches")
 	check(look.pose.x < 0.85 and look.pose.y > 0.35, "low and leaning in: %s" % look.pose)
@@ -315,8 +308,8 @@ func test_the_hero_punches_through_its_combo() -> bool:
 	for step in 3:
 		check(await _wait(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		await physics_frames(1)
-		# Rules §8г.16: each blow of the series its own clip (the author's jab,
-		# cross and hook, or its part of Punch_Combo_1 without them).
+		# Rules §8г.16: each blow of the series its own clip (jab, cross and hook, or its part of Punch_Combo_1 without
+		# them).
 		var clip: Array = look.move_clip(HeroLook.SERIES_MOVES[step])
 		check_eq(look.current_action(), clip[0], "punch %d plays its clip" % (step + 1))
 		var at := _at(look)
@@ -327,9 +320,8 @@ func test_the_hero_punches_through_its_combo() -> bool:
 	return true
 
 
-## Rules §8г.12-13 (task 12; was a roll): one pose of the run leaning forward,
-## the silhouette crumbles in teal noise, he is unseen all the dash, teal
-## afterimages and a line on his way fade in 0.3 s, a teal flash where he appears.
+## Rules §8г.12-13: one pose of the run leaning forward, the silhouette crumbles in teal noise, he is unseen all the
+## dash, teal afterimages and a line on his way fade in 0.3 s, a teal flash where he appears.
 func test_the_hero_vanishes_on_a_dash() -> bool:
 	_begin()
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -362,7 +354,7 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 			break
 	await frames(1)
 	check(not look.is_vanished() and look.model.visible, "§8г.13 seen again at the dash's end")
-	# §8яд.5г (task 25): his ring back under him; the soft spot stays hidden.
+	# §8яд.5г: his ring back under him; the soft spot stays hidden.
 	check(look.ring() != null and look.ring().visible and arrow.visible, "§8яд.5г his ring and his arrow back")
 	check(not look.spot.visible, "§8яд.5г the soft spot not back")
 	check(vanish.flash_node().visible, "§8г.12 a flash where he appears")
@@ -386,10 +378,8 @@ func test_the_hero_vanishes_on_a_dash() -> bool:
 	return true
 
 
-## The critic's review of the run 1: the brute grabbed the hero with its arms
-## still. They rise through the grab's windup, stay up through the hold, and come
-## down with the throw in BruteLook.ARMS_DOWN_SEC; raised, each upper arm points
-## forward and up from its shoulder (ArmsRaise over the animation).
+## The brute's arms rise through the grab's windup, stay up through the hold, and come down with the throw in
+## BruteLook.ARMS_DOWN_SEC; raised, each upper arm points forward and up from its shoulder (ArmsRaise over the animation).
 func test_the_brute_raises_its_arms_for_the_grab() -> bool:
 	_begin()
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
@@ -399,7 +389,7 @@ func test_the_brute_raises_its_arms_for_the_grab() -> bool:
 	if look == null or look.arms_raise() == null:
 		return true
 	if not look.grab_clip.is_empty():
-		# §8г.22: the author's grab_slam raises them (test_brute_grab): the modifier rests.
+		# §8г.22: the grab_slam clip raises them (test_brute_grab): the modifier rests.
 		look.set_process(false)
 		brute.set_physics_process(false)
 		brute.state = Brute.State.GRAB_HOLD
