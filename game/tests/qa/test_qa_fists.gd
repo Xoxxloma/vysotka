@@ -201,9 +201,8 @@ func test_arc_is_110_deg_and_reach_2_2_m() -> bool:
 
 
 func test_reach_is_measured_to_the_body_not_the_centre() -> bool:
-	# Rules 2.1 (question R-1 of the first pass, decided): the punch reaches a
-	# target whose body is within 2.2 m, not its centre. A creep (radius 0.4) is
-	# hit with its centre 2.5 m away, missed at 2.7 m; the grab measures to the centre.
+	# Rules 2.1: the punch reaches a target whose body is within 2.2 m, not its centre. A creep
+	# (radius 0.4) is hit with its centre 2.5 m away, missed at 2.7 m; the grab measures to the centre.
 	await _setup(1207)
 	var creep := spawn(&"creep", _ahead(2.5, 0.0))
 	await physics_frames(2)

@@ -1,17 +1,6 @@
-## Acceptance, task 51 points 4 and 5 (docs/tasks/51_playtest_task50.md; rules §8ям.9's line of task
-## 51, §13's line of task 51), the author on build task-50: «в уровне где пол в воде рывки вроде бы
-## восстанавливались просто так»; «в комнатах соседей почему то звук бега как по воде, так же по
-## движущимся лентам на заводе». The rules:
-## - the water acts while the room stands, past its fight too: the run x0.8, the dashes back at
-##   `decree/flood_water_recharge` 0.25 of their pace; on an island no charge at once - that one
-##   is test_qa_decree_flood31's;
-## - the water's loop (`flood_loop`) is the water's own: it goes with the flooded room - in the rooms
-##   after it nothing laps, and the hero's steps there are no water's steps;
-## - a belt sounds as the workshop's floor: a hero the belt carries makes no step of it (standing on it
-##   he «walked» at its 4 m/s), walking he steps as on the floor - never a water's step.
-## In the real game (main.tscn, tier 2), the rooms left by their doors with the keys.
-## Read by the code's names: director.decree() (islands, in_water), the hero's get_dash_charges();
-## AudioDirector.files (SfxPlayer: looping(id), play_count(id)); Conveyor (group, rect, direction()).
+## Acceptance, rules §8ям.9, §13: the water acts while the room stands, past its fight (the run x0.8, the dashes back
+## at decree/flood_water_recharge); its loop goes with the flooded room - no lapping or water steps after it; a belt
+## sounds as the workshop's floor and its carry is no step. In main.tscn, tier 2, the rooms left by the keys.
 extends "res://tests/qa/qa_base.gd"
 
 const SLOW := 0.8

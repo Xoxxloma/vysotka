@@ -1,17 +1,6 @@
-## Acceptance, rules 8ya-a with the critic's 8ya-a.8a (task 22, D-073; game-developer's 770d294,
-## 9220b00, c639dd1): the psychosis with its floor, the knock in place of the throw.
-## 3: the ampoule (C pressed - task 25 §4; it was held 0.3 s) - psychosis to the floor, the floor
-##    +5; at the floor not spent.
-## 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
-## 3: a phantom killed - psychosis -3, not under the floor; task 44 (e2adc21b, the author): it takes none
-##    (psychosis/phantom_kill 0), the knob at 3 as before.
-## 8, 8a: the fused - an enemy knocked into him by the strong strike slams him for the wall's blow
-##    x2 (15 x 2); a push of the series (no strike's) none.
-## Mutations (the lead): (a) the ampoule not lifting the floor; (b) the breakdown not lifting it;
-## (c) a phantom taking psychosis under the floor; (d) a series' push counting for the fused.
-## The game's drum (the loop) and its psychosis with the floor (§8яа.1). The code by name: DrumController (psychosis_floor, psychosis_total,
-## set_psychosis_total, raise_floor_to, ampoules_left, _start_cooldown), the action `ampoule`,
-## Phantom.SCENE_CREEP, fused.tscn.
+## Acceptance, rules 8ya-a with 8ya-a.8a (D-073), §8яа.1: psychosis with its floor - the ampoule (C) to the floor
+## and the floor +5, the breakdown at 100 then the floor +10, the floor's cap, a phantom killed takes none, the fused
+## slammed x2 only by the strong strike's knock, «кобальт» in the captions. By DrumController, the action `ampoule`.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -24,7 +13,7 @@ const LOOP := {
 const AMPOULE_FLOOR := 5.0
 const BREAKDOWN_FLOOR := 10.0
 const BREAKDOWN_SEC := 5.0
-## §8в as task 44 has it (e2adc21b): a phantom killed takes none; the knob's old 3, still live, for the floor.
+## §8в: a phantom killed takes none; the knob's 3, still live, for the floor.
 const PHANTOM_KILL := 0.0
 const PHANTOM_KILL_KNOB := 3.0
 const WALL_SLAM := 30.0
@@ -110,13 +99,13 @@ func _psy(level: float, total: float) -> void:
 	await physics_frames(2)
 
 
-## C pressed - task 25 §4 (the author): a plain press, no hold (it was 0.3 s held, 8ya-a.8a).
+## C pressed: a plain press, no hold (8ya-a.8a).
 func _prick() -> void:
 	await tap(&"ampoule")
 	await physics_frames(3)
 
 
-## (a) 3: the ampoule - psychosis to the floor, the floor +5; with psychosis at the floor it is
+## 3: the ampoule - psychosis to the floor, the floor +5; with psychosis at the floor it is
 ## not spent.
 func test_the_ampoule_to_the_floor_and_the_floor_plus_5() -> bool:
 	await _setup(22201, {&"psychosis/ampoules": 2.0})
@@ -139,7 +128,7 @@ func test_the_ampoule_to_the_floor_and_the_floor_plus_5() -> bool:
 	return true
 
 
-## (b) 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
+## 4: the breakdown at 100 - 5 s, then psychosis to the floor and the floor +10.
 func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	await _setup(22202)
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
@@ -158,9 +147,8 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	return true
 
 
-## §8яу.8 (task 50, the author: «давай для теста оставим 50»; task 60.10, 765d7dc2: «дно психоза 60»): the
-## floor's cap psychosis/floor_max 60 - the breakdown's +10 from a floor of 55 stops at 60; the ampoule's +5
-## from 58 stops at 60; from 60 nothing more. (50 before task 60.10; §8яу.43's «always under 60» cancelled.)
+## §8яу.8: the floor's cap psychosis/floor_max 60 - the breakdown's +10 from a floor of 55 stops at 60; the
+## ampoule's +5 from 58 stops at 60; from 60 nothing more.
 func test_the_floor_never_over_60() -> bool:
 	await _setup(22205, {&"psychosis/ampoules": 3.0})
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
@@ -186,7 +174,7 @@ func test_the_floor_never_over_60() -> bool:
 	return true
 
 
-## §8яу.9 (task 50, the author: «ок»): psychosis/break_silent 1 - in the breakdown's 5 s the drum is
+## §8яу.9: psychosis/break_silent 1 - in the breakdown's 5 s the drum is
 ## silent: F charged fires nothing, RMB is its solo blow as ever (§8ящ); Q does nothing; the recharge stands (by
 ## the time and by the fists). After it the drum works again.
 func test_the_drum_silent_in_a_breakdown() -> bool:
@@ -239,9 +227,8 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	return true
 
 
-## (c) 3 with task 44 (e2adc21b, the author: «психоз не чувствовался: фантомы гасили его сами»): a phantom
-## killed takes no psychosis off - 30 stays 30. The knob psychosis/phantom_kill lives on: at its old 3, 21 over a
-## floor of 20 goes to 20, not 18.
+## 3: a phantom killed takes no psychosis off - 30 stays 30. The knob psychosis/phantom_kill lives on: at 3,
+## 21 over a floor of 20 goes to 20, not 18.
 func test_a_phantom_killed_takes_none_and_the_knob_never_under_the_floor() -> bool:
 	await _setup(22203)
 	await _psy(20.0, 30.0)
@@ -262,9 +249,9 @@ func test_a_phantom_killed_takes_none_and_the_knob_never_under_the_floor() -> bo
 	return true
 
 
-## (d) 8, 8a: a creep knocked by the strong strike into the fused slams him for the wall's blow x 2
-## (§8яш.1, task 64.10: the wall's blow 30 + the m/s over 6, 45 at most - was 15); a push of the
-## series (12 m/s, no strike's) into him - nothing.
+## 8, 8a: a creep knocked by the strong strike into the fused slams him for the wall's blow x 2
+## (§8яш.1: the wall's blow 30 + the m/s over 6, 45 at most); a push of the series (12 m/s, no strike's)
+## into him - nothing.
 func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	await _setup(22204)
 	var fused := await _spawn_path(FUSED, _centre + Vector3(3.0, 0.0, 0.0))
@@ -302,10 +289,9 @@ func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	return true
 
 
-## §8яч.1-2 (task 62.3, ecc78b0d, cd8864f8; the author: «что такое дно нигде не рассказывается»): the floor is
-## «кобальт» to the player, captions at the moment - the ampoule «УКОЛ · кобальт +5», at the cap «УКОЛ · кобальт
-## на пределе»; a breakdown begins «СРЫВ · барабан молчит 5 с» (the drum silent, §8яу.9) and ends «СРЫВ ·
-## кобальт +10»; no «дно» in any of them.
+## §8яч.1-2: the floor is «кобальт» to the player, captions at the moment - the ampoule «УКОЛ · кобальт +5», at
+## the cap «УКОЛ · кобальт на пределе»; a breakdown begins «СРЫВ · барабан молчит 5 с» (the drum silent, §8яу.9)
+## and ends «СРЫВ · кобальт +10»; no «дно» in any of them.
 func test_the_floor_is_cobalt_in_the_captions() -> bool:
 	await _setup(22209, {&"psychosis/ampoules": 3.0})
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))

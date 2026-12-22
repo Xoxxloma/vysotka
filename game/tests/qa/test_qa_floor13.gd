@@ -1,13 +1,6 @@
-## Acceptance, R-76 (5722f1c; §8г.19, §8е.5-6): the floor lighter than the characters in
-## every room - the arena's middle lit by the centre lamps; in the T- and L-corridors and
-## the rest room they are tilted or moved till the floor in a ring round the hero is
-## lighter than his torso. By frames from the game camera: the hero stood on open floor
-## at the room's middle and a quarter of its width to each side; the floor in a ring
-## 1.3-1.9 m round him (on open floor, seen by the camera, not under his figure) lighter
-## than his torso (the median of his body's middle, 0.9-1.4 m up).
-##
-## A rendered run (no --headless): in the gate it says PENDING. QA runs it by hand:
-##   Godot --path game --resolution 1920x1080 --fixed-fps 60 --script res://tests/test_runner.gd -- test_qa_floor13
+## Acceptance, rules §8г.19, §8е.5-6: the floor lighter than the characters in every room - a ring of floor 1.3-1.9 m
+## round the hero lighter than his torso, by frames of the game camera at the room's middle and to each side.
+## Rendered (no --headless): PENDING in the gate; by hand: test_runner.gd -- test_qa_floor13 at 1920x1080.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -56,8 +49,7 @@ func _figure_box(camera: Camera3D, scale: Vector2) -> Rect2:
 ## 1.4 m up that change when he is hidden, but his signal's (the teal of his aura and
 ## marks: a signal, not his tone).
 ## The camera projects into the window's base size (the stretch), the frame is the
-## window's: its points scaled by the frame over the base (game-developer: 1.2 at
-## 1920 x 1080).
+## window's: its points scaled by the frame over the base (1.2 at 1920 x 1080).
 func _measure(layout: RoomLayout) -> Dictionary:
 	await RenderingServer.frame_post_draw
 	var shown := tree.root.get_texture().get_image()
@@ -116,8 +108,8 @@ func test_the_floor_lighter_than_the_hero_in_every_room() -> bool:
 		return true
 	var rooms: Array[StringName] = ROOMS.duplicate()
 	rooms.insert(6, RoomTemplates.TIER_REST)
-	# R-76 is a rule of reading for every tier (the lead, task 27 §4: the workshops' floor darker, tone
-	# 0.40): the factory forms of tier 2 too (Workshops.FACTORY_FORMS in tier 2's pool).
+	# The rule holds on every tier (the workshops' floor darker, tone 0.40): the factory forms of tier 2 too
+	# (Workshops.FACTORY_FORMS in tier 2's pool).
 	var tier2: Array[StringName] = []
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
 		tier2.append_array(RoomTemplates.tier_pool(path, 2))

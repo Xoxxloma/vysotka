@@ -1,11 +1,6 @@
-## Acceptance, rules section 11: the hit-stop. A punch, the third punch, a drum shot
-## (the loop's F, §8ящ.2) and an enemy's death slow time for a moment (the thrown enemy's
-## hit went with the grab, §8д.21; the glitch with §8яу.1); how long is the `feel/*_stop` number of the Numbers table. Look and
-## sound are for a human.
-##
-## Time here is measured in frames of the engine: the gate runs it at a fixed 60
-## frames a second, so a frame is 1/60 s of real time while game time (the sum
-## of physics steps) slows down during a hit-stop.
+## Acceptance, rules section 11: the hit-stop - a punch, the third punch, a drum shot (the loop's F, §8ящ.2) and an
+## enemy's death slow time for the `feel/*_stop` number (none for a thrown enemy, §8д.21, nor a glitch, §8яу.1).
+## Time in engine frames: at a fixed 60 fps a frame is 1/60 s of real time while game time slows in a hit-stop.
 extends "res://tests/qa/qa_base.gd"
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -146,9 +141,8 @@ func _strike() -> void:
 	await game_seconds(0.4)
 
 
-## Rules 8g.15 (task 12, 78ea5df): a strong blow stops time for 100 ms
-## (`feel/finisher_stop`) - the third punch (above), the strong strike (RMB) and the
-## strike out of a dash.
+## Rules 8g.15: a strong blow stops time for 100 ms (`feel/finisher_stop`) - the third punch (above), the strong
+## strike (RMB) and the strike out of a dash.
 func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 	await _setup(2505, {&"creep/hp": 500.0})
 	# The strong strike: RMB (§8ящ.1: the strong strike alone, no shot).
@@ -191,8 +185,8 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	var shot := await _measure(func() -> void: await tap(&"drum_fire"))
 	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"stim", "control: the stimulator went off")
 	_check_stop(shot, &"feel/drum_stop", "a drum shot")
-	# §8яу.1 (task 50): no glitch any more (rules 11 named it among the hit-stops); an overclocked
-	# chamber's shot is a drum shot - its stop (§8яу.2).
+	# §8яу.1: no glitch (rules 11 named it among the hit-stops); an overclocked chamber's shot is a drum
+	# shot - its stop (§8яу.2).
 	drum.advance(drum.cooldown_left() + 0.001)
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	drum.drum.hammer = 2

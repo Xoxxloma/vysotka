@@ -1,12 +1,6 @@
-## Acceptance, rules 8ya (task 21, idea 15, D-072; game-developer's 3b18680): the flats behind
-## the corridors' walls.
-## 1: a theme a flat - on tier 1 a kitchen, a room, a bedroom, a communal flat, an abandoned one.
-## 5: on tier 2 the workshops' back rooms - a utility room, a locker room, a store, a rest room,
-##    an abandoned one.
-## 3: a stove at most once a flat (none on tier 2's back rooms, §8с.13).
-## The generator on 50 seeds a tier, a block of 20 x 12 m (FlatsLook.build into a holder of the
-## test's own): each flat's theme (its floor's meta), each flat's stoves (the props of its kits).
-## Mutation (the lead): two stoves in one flat.
+## Acceptance, rules 8ya (D-072): the flats behind the corridors' walls - a theme a flat (tier 1 home rooms, tier 2
+## the workshops' back rooms), a stove at most once a flat (none on tier 2, §8с.13). The generator on 50 seeds a
+## tier, a 20 x 12 m block (FlatsLook.build): each flat's theme (its floor's meta) and stoves (its kits' props).
 extends "res://tests/qa/qa_base.gd"
 
 const SEEDS := 50
