@@ -1,31 +1,6 @@
-## Rules §8яу.32 (task 50, slice 2; the critic's 50b, the author: «сразу делай», «ок
-## 40»): the two long-range chambers' shots, in the choice of augmentations from
-## tier 1 - «Гиперболоид» (`rail`, the shooter's) and «Гарпун» (`harpoon`, the
-## heavyweight's). Their look is game-developer-3's (rail_look.gd, harpoon_look.gd);
-## ModuleEffects.cast routes them here (cast()).
-##   - «Гиперболоид»: a beam from the hero along his aim, `module/rail/length` long and
-##     `module/rail/width` wide, through every enemy and every wall at once: each on
-##     the line `module/rail/damage`, no push; a drum's hit, so armour and shield break.
-##   - «Гарпун»: a hook along the aim up to `module/harpoon/reach`, `module/harpoon/width`
-##     wide, stopped by a wall: the first enemy on the line takes `module/harpoon/damage`
-##     as the hook bites and flies to the hero at `module/harpoon/pull_speed` (a brute
-##     and a loader at half) till `module/harpoon/stop` m before him - a pit on the way
-##     and it falls, as one pushed; there it is stunned `module/harpoon/stun` s and all
-##     within `module/harpoon/splash_radius` of it take `module/harpoon/splash` and a
-##     push of `module/harpoon/splash_push` m/s. Those no core draws (ModuleEffects.drawn:
-##     bosses, the Brigade's workers, the fused, the antennas, the house's core) are
-##     not pulled: the damage and `module/harpoon/held_stun` s.
-##     Task 67 (levels.csv, «тянет двух первых»): `module/harpoon/hooks` the enemies
-##     hooked at once, the first ones along the line (level 3 - 2, ModuleLevels):
-##     a hook each, its own cable and pull, its own bite, stun and splash.
-## The aim: the strong strike's - toward the cursor; a stick, the nearest group in its
-## cone (ModuleEffects.throw_point, §8яб.7а). Overclocked (§8яу.3): the cast's damage
-## ×1.5 (ModuleEffects._strike), the metres - the reach keys (ShooterEffects.REACH_KEYS,
-## «Дальнобой»'s too) - ×1.25, the stun ×overclock/duration.
-## §8яу.19: «Белый шум» (`white_noise`, the fourth style's, overclocked always) is
-## routed here too - a white discharge of the glitch on every enemy on screen, mod/white_noise_damage
-## each, no push (ModuleEffects.discharge_screen: the cursed shot's of §8яб.3).
-## No class_name: preload("res://drum/reach_casts.gd").
+## The long-range chambers' shots (rules §8яу.32), «Гиперболоид» (`rail`) and «Гарпун» (`harpoon`), and «Белый шум»
+## (§8яу.19); ModuleEffects.cast routes them here. Overclocked (§8яу.3): the reach keys ×overclock/area, the stun
+## ×overclock/duration. Looks: rail_look.gd, harpoon_look.gd. No class_name: preload("res://drum/reach_casts.gd").
 extends RefCounted
 
 const RAIL_LOOK := preload("res://drum/rail_look.gd")
@@ -49,9 +24,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/splash_radius": 2.0,
 	&"module/harpoon/splash_push": 10.0,
 	&"module/harpoon/held_stun": 0.5,
-	## Task 67: how many of the first on the line are hooked (its level 3: 2).
+	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
 	&"module/harpoon/hooks": 1.0,
-	## §8яу.19 (the critic's 50b: 15, was 30).
+	## §8яу.19.
 	&"mod/white_noise_damage": 15.0,
 }
 ## A brute and a loader come at this share of the pull's speed.
@@ -76,7 +51,8 @@ static func tuned(fx: ModuleEffects, key: StringName) -> float:
 	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key) * fx._reach(key)
 
 
-## Casts `id` when it is one of these two; false for any other.
+## Casts `id` when it is one of these three; false for any other. «Белый шум»: a white discharge of the glitch on
+## every enemy on screen, `mod/white_noise_damage` each, no push (the discharge of §8яб.3).
 static func cast(fx: ModuleEffects, id: StringName) -> bool:
 	match id:
 		RAIL:
@@ -90,7 +66,7 @@ static func cast(fx: ModuleEffects, id: StringName) -> bool:
 	return true
 
 
-## The way of the shot: toward the cursor, a stick's toward its group (flat, unit).
+## The way of the shot, the strong strike's aim (§8яб.7а): toward the cursor, a stick's toward its group (flat, unit).
 static func aim_of(fx: ModuleEffects) -> Vector3:
 	var here := ModuleEffects._flat(fx._player.global_position)
 	var to := ModuleEffects._flat(fx.throw_point()) - here
@@ -112,6 +88,8 @@ static func body_of(enemy: Node3D) -> float:
 	return (enemy as Enemy).body_radius if enemy is Enemy else ModuleEffects.PLAYER_RADIUS
 
 
+## «Гиперболоид»: a beam along the aim through every enemy and wall at once, `module/rail/damage` each, no push;
+## a drum's hit, so armour and shield break.
 static func _rail(fx: ModuleEffects) -> void:
 	var from := ModuleEffects._flat(fx._player.global_position)
 	var aim := aim_of(fx)
@@ -155,6 +133,10 @@ static func hooks() -> int:
 	return maxi(roundi(Tuning.f(&"module/harpoon/hooks", TUNING[&"module/harpoon/hooks"])), 1)
 
 
+## «Гарпун»: a hook along the aim, stopped by a wall; the first hooks() enemies on the line are bitten and pulled to
+## the hero (a brute and a loader at HEAVY_PULL; a pit on the way and it falls), stunned there and splash those round
+## them. Those no core draws (ModuleEffects.drawn: bosses, the Brigade's workers, the fused, the antennas, the house's
+## core) are not pulled: the damage and `module/harpoon/held_stun` s.
 static func _harpoon(fx: ModuleEffects) -> void:
 	var from := ModuleEffects._flat(fx._player.global_position)
 	var aim := aim_of(fx)

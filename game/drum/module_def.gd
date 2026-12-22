@@ -14,7 +14,7 @@ var id: StringName
 var title: String
 ## One of ModuleDb.CATEGORIES: &"impact", &"elemental", &"body", &"mad", &"rare".
 var category: StringName
-## A strong module adds the misfire tax to every loaded chamber.
+## A strong module: the install screen names its misfire tax (no shot is taxed in the loop).
 var strong: bool
 ## A handmade module gives the larger psychosis base.
 var handmade: bool

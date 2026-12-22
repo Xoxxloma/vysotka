@@ -1,38 +1,20 @@
-## Task 51.8 (the author: «при нажатии первый раз появляется вектор ... если действие
-## конусом то появляется конус и тд и тп»; the lead's rule, docs/tasks/51_playtest_task50.md):
-## the aim of a chamber with a direction (ModuleDb.DIRECTED) - the shot's own shape on
-## the floor, in the shot's own metres, while the hero's aim is open (Strike.is_aiming)
-## and through the windup of its second press (Strike.is_aimed), redrawn every tick as
-## he walks and turns:
-##   - «Гиперболоид» (`rail`): the beam's strip, its length and width, through the walls;
-##   - «Гарпун» (`harpoon`): the hook's strip, its width, up to the first wall;
-##   - «Стриж» (`lunge`, task 65.10): the strip of the lane he flies, to where he lands
-##     (short of a wall or a pit), and the ring of his landing's blast there;
-##   - «Помеха» (`stun`): its cone.
-## (§8яф.4, task 55: the bosses' trophies fire nothing and have no aim.)
-## The metres are read by the shot's own functions and knobs (ReachCasts.tuned, hook_reach,
-## ModuleEffects._preset_tune, the flights' lunge_run) - no
-## number copied here - with the cast's reach of a reflashed chamber (overclock/area) set
-## while they are read: the shape never lies. White as the throw's circle; grey with
-## «ПОМЕХИ» in a fixer's field (the shot a misfire there). No red, teal, violet or gold.
-## A child of ModuleEffects named NODE_NAME, moved by its throws' part (module_throws.gd:
-## no circle while it shows). No class_name: preload("res://drum/aim_shape.gd").
-## Task 64.4 (the author on build task-60: «керогаз кидается … не вижу аое и цели куда
-## я его бросаю»): a second one, MARKS_NAME, draws the marks after the aim (draw_marks) -
-## where a thrown thing lands and how wide, while it flies (its circle white, the point
-## the hero's teal), the canister's pool's rim while it burns, and a moment's echo of an
-## aimed shot's shape (Q fires at the cursor with no aim before it).
+## The aim of a chamber with a direction (ModuleDb.DIRECTED): the shot's own shape on the floor, redrawn every tick,
+## in metres read from the shot's own functions and knobs so it never lies. White; grey with «ПОМЕХИ» in a fixer's
+## field. The bosses' trophies have no aim (§8яф.4). No class_name: preload("res://drum/aim_shape.gd").
 extends Node3D
 
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
+## The aim's node, a child of ModuleEffects moved by its throws' part (module_throws.gd).
 const NODE_NAME := "AimShape"
+## The second node, the marks after a shot (draw_marks): a thrown thing's landing circle while it flies (its point
+## the hero's teal), the canister's pool's rim while it burns, a moment's echo of an aimed shot's shape.
 const MARKS_NAME := "AimMarks"
 ## The kinds of a shape (shape()["kind"]).
 const STRIP := &"strip"
 const CONE := &"cone"
 const LINES := &"lines"
-## Task 64.4: a circle {at, radius (0: none), point (the target's mark at its middle),
+## A circle {at, radius (0: none), point (the target's mark at its middle),
 ## fill (its faint fill; true unless false)}; any mark's `alpha` fades it.
 const RING := &"ring"
 ## The target's mark of the hero (teal: his own): a small ring and four ticks round it.
@@ -55,8 +37,8 @@ const RING_SEGMENTS := 40
 ## «ПОМЕХИ» stands this far along the aim from him, this high.
 const WORD_AHEAD := 2.5
 const WORD_HEIGHT := 0.6
-## Drawn once under the floor as it is made (engineering.md §7: its shader compiled
-## before the first aim, not at it).
+## Drawn once under the floor as it is made (engineering §11.1: its shader compiled before
+## the first aim, not at it).
 const WARM_FRAMES := 2
 const WARM_DEPTH := 4.0
 
@@ -65,7 +47,7 @@ var _body: MeshInstance3D
 var _mesh: ImmediateMesh
 var _word: Label3D
 var _shape: Dictionary = {}
-## Task 64.4: the marks drawn last (MARKS_NAME's; tests).
+## The marks drawn last (MARKS_NAME's; tests).
 var _marks: Array[Dictionary] = []
 var _warm: int = WARM_FRAMES
 ## Vertices of the surface being drawn.
@@ -170,7 +152,7 @@ func _measure(id: StringName, from: Vector3) -> Dictionary:
 			return {"kind": STRIP, "from": from, "aim": way,
 				"length": REACH_CASTS.hook_reach(fx, from, way, REACH_CASTS.tuned(fx, &"module/harpoon/reach")),
 				"width": REACH_CASTS.tuned(fx, &"module/harpoon/width")}
-		&"lunge":  # Task 65.10: the lane he flies, its width, and his landing's blast at its end.
+		&"lunge":  # The lane he flies, its width, and his landing's blast at its end.
 			var run := fx._flights.lunge_run(from, fx._aim())
 			return {"kind": STRIP, "from": from, "aim": run["direction"], "length": float(run["distance"]),
 				"width": fx._preset_tune(&"module/lunge/width"), "ring": fx._preset_tune(&"module/lunge/splash_radius")}
@@ -180,9 +162,9 @@ func _measure(id: StringName, from: Vector3) -> Dictionary:
 	return {}
 
 
-## The directed chamber whose shape is due now; ModuleDb.NONE: none. §8ящ (task 65,
-## 16.12): the strong strike has no aim any more - F and Q fire at the cursor at once,
-## so no live shape is due; the marks after a shot stay (MARKS_NAME, draw_marks).
+## The directed chamber whose shape is due now; ModuleDb.NONE: none. §8ящ: the strong strike
+## has no aim - F and Q fire at the cursor at once, so no live shape is due; the marks after a
+## shot stay (MARKS_NAME, draw_marks).
 func _due() -> StringName:
 	return ModuleDb.NONE
 
@@ -201,7 +183,7 @@ func _draw(shown: Dictionary, color: Color) -> void:
 	_mesh.surface_end()
 
 
-## Task 64.4: `marks` drawn (MARKS_NAME's node) - each a shape of measure() or a RING,
+## `marks` drawn (MARKS_NAME's node) - each a shape of measure() or a RING,
 ## faded by its `alpha`; none: hidden (its first frames drawn under the floor).
 func draw_marks(marks: Array[Dictionary]) -> void:
 	_marks = marks
@@ -270,7 +252,7 @@ func _draw_disc(at: Vector3, radius: float, fill: Color) -> void:
 		previous = next
 
 
-## Task 64.4: the hero's target mark at `at` - a small ring and four ticks, `color` (teal).
+## The hero's target mark at `at` - a small ring and four ticks, `color` (teal).
 func _draw_point(at: Vector3, color: Color) -> void:
 	_arc(at, Vector3.FORWARD, POINT_RADIUS, PI, POINT_SEGMENTS, color)
 	for turn in 4:

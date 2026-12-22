@@ -1,16 +1,14 @@
-## The drum's modules that carry the hero (task 46 T4 - out of module_effects.gd): the
-## ram (§8б: he flies along the aim, whoever he sweeps struck and pushed; the ram drive's
-## swing) and «Стриж», the lunge (task 65.10: along the aim, its lane blown up behind
-## him, a blast where he lands). ModuleEffects holds it (_flights); is_ramming /
-## is_lunging stay its own. No class_name: preload("res://drum/module_flights.gd").
+## The drum's modules that carry the hero: the ram (§8б: he flies along the aim, sweeping) and
+## «Стриж», the lunge (its lane blown up behind him, a blast where he lands). ModuleEffects holds it
+## (_flights). No class_name: preload("res://drum/module_flights.gd").
 extends RefCounted
 
 ## The lane's dust is kicked up every this many metres he flies, this fast.
 const LANE_PUFF_STEP := 1.5
 const LANE_PUFF_SPEED := 7.0
-## The lane's white on the floor: 2 m of it at full white read as a slab (the frame of 65.10).
+## The lane's white on the floor: at full white 2 m of it read as a slab.
 const LANE_ALPHA := 0.4
-## His landing's blast: the dull wave of «Кинетик» (task 47.7b), a light shake.
+## His landing's blast: the dull wave of «Кинетик», a light shake.
 const LANDING_SOUND := &"kinetic_wave"
 const LANDING_SHAKE := 0.3
 
@@ -37,8 +35,7 @@ func _init(host: ModuleEffects) -> void:
 	fx = host
 
 
-## «Стриж» (rules §3а, §8яъ; task 65.10, the author: «стрижу дать просто взрыв
-## полосой»): he flies module/lunge/lane along the aim, untouchable (Player.launch),
+## «Стриж» (rules §3а, §8яъ): he flies module/lunge/lane along the aim, untouchable (Player.launch),
 ## short of a wall or a pit; the lane he has passed blows up behind him (_sweep_lunge)
 ## and a blast meets him where he lands (_arrive).
 func _lunge() -> void:
@@ -54,7 +51,7 @@ func _lunge() -> void:
 	fx._lunge_flying = true
 	if is_instance_valid(_lunge_trace):
 		_lunge_trace.queue_free()
-	# §8яд.5в (task 25, the lead): «Стриж»'s trail and landing white, no teal; the lane's width (65.10).
+	# §8яд.5в: «Стриж»'s trail and landing white, no teal; the lane's width.
 	_lunge_trace = fx._strip(from, from, fx._preset_tune(&"module/lunge/width"), ChamberFx.FLASH_WHITE, 0.0)
 	(_lunge_trace.material_override as StandardMaterial3D).albedo_color.a = LANE_ALPHA
 	if distance > 0.01:

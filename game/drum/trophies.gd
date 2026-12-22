@@ -1,80 +1,6 @@
-## Rules §8яф (task 55; §8щ, task 21, before it) with §8яф.12-17 (task 56): the
-## bosses' trophies at work (ModuleDb.TROPHY_ROWS) - each while its boss's slot of
-## the rewards' drum holds it (has(); Drum.trophy_slots: four slots outside the
-## chambers). All six are passive: none fires, none misfires, none is aimed.
-## Task 56 (the author of «Код вахты»: «понизить до 1 союзника но убрать потолок»;
-## of the other five: «будто бы они вообще никакой связи с нашими ветками прокачек
-## не имеют»): each goes off by an action a branch of the build pays for, one small
-## thing a time, with no timer and no cap of its own - the action is its limit.
-## Numbers are knobs `trophy/<id>/...`. Bound by Stage.add_drum to the drum, its
-## effects and the hero, like Augments; time moves through advance(), which
-## _physics_process calls, so it stands while the tree is paused. In the group
-## GROUP: the drum's widget reads a slot through DrumController.trophy_slot.
-##
-## - «Термоконтур» (the Trio's cook's; the branch: the crit): every crit of the
-##   hero's (Events.player_crit: a punch, a strike out of a dash, the strong
-##   strike - never a resident's) leaves boiling water under the one it hit - a
-##   puddle of `radius` for `sec` (WaterPuddle.burns_enemies, steam, no red) that
-##   gives, over its whole time, `share` of that blow's damage (HitInfo.amount:
-##   all the blow carried is in it already, the hero's damage scale too - not
-##   laid twice) - each tick's part in equal parts among the enemies standing in
-##   it then (the author: «дели урон лужи в секунду на всех врагов в луже»: one
-##   takes it all, five a fifth each; WaterPuddle.divided); never the hero. A
-##   crit on two: two puddles, each its own portion.
-##   While it sits in its slot the fists' crit chance is `crit` higher (the
-##   author: «свой шанс крита … может +5%»), added as «Глазомер» adds its own;
-## - «Таран-привод» (her cleaner's; the strong strike): every strong strike,
-##   charged or not, goes as a sweep (Strike.sweep_of) - `arc_deg` and `reach`.
-##   Those the strike's own arc and reach take get the blow whole, as without the
-##   trophy; the others in the sweep `far` of it and its whole push, marked the
-##   trophy's (HitInfo.trophy). Its floor wet `wet_sec` (WetFloor: a push over it
-##   slides half as far again, `wet_friction`);
-## - «Код вахты» (her watchwoman's; the shot): every module's shot of the drum
-##   (not a misfire) calls `count` resident (WatchResident) by the hero for `sec`
-##   s - they add up: those standing keep their own time and strength, no cap on
-##   how many, each a place of its own of RESIDENT_PLACES (place_side); the
-##   call's sound no oftener than `call_sound_every`; a blow of `damage` each
-##   `hit_every` s at the nearest enemy, never the hero - × the modules' damage,
-##   the fists', a crit by his chance and the strength of the shot that called
-##   it, `most` times at most (resident_scale); gone at a door;
-## - «Сцепка» (the Brigade's; the dash): while he dashes, every enemy his body
-##   touches (within `reach` of the two bodies, as «Туполин» strikes) is coupled
-##   for `sec` s - a new dash through it: `sec` again. While two or more are
-##   coupled, `share` of every blow of the hero's on one of them (any: fists, a
-##   shot, a puddle, a resident) is dealt among the other coupled ones in equal
-##   parts - no push, no crit, never shared on (its tag COUPLING). Seen by
-##   CouplingLook (task 58): links of the chain between the coupled, a cuff of links
-##   round each, a flare on each a share landed on;
-## - «Встречный план» (the Brigade's; a kill by a shot): an enemy whose last blow
-##   was a module's of the drum, its repeat («Дублёр», «Рикошет») or a resident's
-##   (by_shot) adds `per_kill` to the plan - the fists, puddles, hazards, walls
-##   and their own add nothing. The plan has no top: at 100 and over a module's
-##   shot costs no cooldown, hurts `scale` times (ModuleEffects.next_scale) and
-##   takes 100 off it;
-## - «Перекур» (the Brigade's; getting away): a hit that took his health owes him
-##   `back` of what it took (not the armour's part) for `window` s - once, inside
-##   them, the fight goes on (live enemies in the room) and none of them stands
-##   within `away` m of him, he heals it; else it is lost. In a fight only (the
-##   author, 14 Dec: «как только бой закончился хил не работает»): the last enemy's
-##   death gives nothing back, and what is still owed as the room is cleared is
-##   lost. Each hit its own time and share; no store, no rate.
-## - «Рассинхрон» (the Trio's fourth, §8яф.18; the overclocked shot): an enemy
-##   a blow of an overclocked shot hits (TrophyDesync.is_hot) is out of sync for
-##   `sec` s - again: its `sec` again, no stronger. Every blow of the hero's on
-##   one out of sync adds `amp` of itself as a blow of its own (tag DESYNC, no
-##   push, no crit; dealt at the next step, never added to or shared on);
-## - «Горячий цех» (the Brigade's fourth, §8яф.18; the phantoms): a phantom the
-##   hero killed throws a hot billet (HotBillet) at the nearest real enemy within
-##   `reach` m of it - `damage` × the fists' damage and a push of `push` to all
-##   within `radius` of where it lands, `flight` s on its way; nobody in reach,
-##   no billet.
-## - The Kadrovik's four (§8яф.22, task 101): «Росчерк», «Штемпель», «Взыскание»,
-##   «Личное дело» - their rules in trophies_kadr.gd (KADR, a child), their knobs here.
-## The record (§8яф.11, §8яф.17): Events.trophy_worked - PROC each time one goes
-## off (a puddle, a sweep, a call, an enemy coupled, a plan's shot, a hit given
-## back, an enemy put out of sync, a billet thrown), HEALED the health «Перекур»
-## gave back, LOST a hit of its that ran out; its blows are known by their tag
-## (or HitInfo.trophy).
+## The bosses' trophies at work (rules §8яф, §8яф.12-18; the Kadrovik's four, §8яф.22, in trophies_kadr.gd):
+## each works while its boss's slot of the rewards' drum holds it; all passive, each goes off on an action a
+## branch of the build pays for, with no timer or cap of its own. The record: §8яф.11, §8яф.17.
 class_name Trophies
 extends Node
 
@@ -98,8 +24,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/thermo_loop/share": 0.3,
 	&"trophy/thermo_loop/radius": 1.5,
 	&"trophy/thermo_loop/sec": 3.0,
-	## The author, 14 Dec («свой шанс крита … главное не переборщить, может +5%»): the
-	## fists' crit chance this much higher while the trophy sits in its slot.
+	## The fists' crit chance this much higher while the trophy sits in its slot.
 	&"trophy/thermo_loop/crit": 0.05,
 	## §8яф.13: the sweep's blow on those the strike's own arc would not reach - this share of it.
 	&"trophy/ram/far": 0.5,
@@ -110,14 +35,13 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яф.7: how many one shot calls (those standing stay: they add up).
 	&"trophy/watch_code/count": 1.0,
 	&"trophy/watch_code/sec": 5.0,
-	## §8яф.7 (the lead, 14 Dec: at 6 the author's shooter's build still got +25 % of them): 5.
+	## §8яф.7: a resident's blow (× resident_scale).
 	&"trophy/watch_code/damage": 5.0,
 	&"trophy/watch_code/hit_every": 1.0,
-	## §8яф.8: all a resident's blow inherits, together, no more than this many times
-	## (the author, 14 Dec: two allies for 5 s in a shooter's build - «не сильно жестко?»: 2, was 3).
+	## §8яф.8: all a resident's blow inherits, together, no more than this many times.
 	&"trophy/watch_code/most": 2.0,
-	## Task 55 (the lead: a call's sound on every shot of a fast drum): the call sounds
-	## no oftener than this (s); the residents come on every shot all the same.
+	## The call sounds no oftener than this (s), so a fast drum does not spam it; the
+	## residents come on every shot all the same.
 	&"trophy/watch_code/call_sound_every": 1.5,
 	## §8яф.13: coupled this long (s); this share of a blow on a coupled one among the
 	## others; his dash touches a body within this of the two bodies (m; «Туполин»'s).
@@ -141,9 +65,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/hot_shop/reach": 8.0,
 	&"trophy/hot_shop/push": 8.0,
 	&"trophy/hot_shop/flight": 0.6,
-	## §8яф.22 (task 101, the critic's of task 97): «Росчерк» - the blow back × the third
-	## blow of a series (`fists/finisher_damage`: 60), its stun (s), its share on a boss,
-	## the farthest the one that struck may stand (m: the typist's letter answers too).
+	## §8яф.22: «Росчерк» - the blow back × the third blow of a series (`fists/finisher_damage`),
+	## its stun (s), its share on a boss, the farthest the one that struck may stand (m: the
+	## typist's letter answers too).
 	&"trophy/sign/blow": 4.0,
 	&"trophy/sign/stun": 0.5,
 	&"trophy/sign/boss": 0.5,
@@ -170,7 +94,7 @@ const COUNTER_PLAN := &"counter_plan"
 const SMOKE_BREAK := &"smoke_break"
 const DESYNC := &"desync"
 const HOT_SHOP := &"hot_shop"
-## §8яф.22 (task 101): the Kadrovik's four (their rules: trophies_kadr.gd, KADR).
+## §8яф.22: the Kadrovik's four (their rules: trophies_kadr.gd, KADR).
 const FLOURISH := &"flourish"
 const RUBBER_STAMP := &"rubber_stamp"
 const PENALTY := &"penalty"
@@ -187,7 +111,7 @@ const PLAN_FULL := 100.0
 const THERMO_TICK := 0.5
 ## «Термоконтур»'s modifier of the crit's chance: this and the node's id (one a node).
 const CRIT_SOURCE := "trophy_thermo:%d"
-## «Сцепка»'s look (task 58): its links, cuffs and flares.
+## «Сцепка»'s look: its links, cuffs and flares.
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## «Код вахты»: a resident comes this far from the hero - to his side, the next
 ## to his other side, the next ones round him (RESIDENT_PLACES places, by turn).
@@ -282,7 +206,7 @@ func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Rules §8яф.6 (task 55) with §8яф.17 (task 56): slot `index` of `controller`'s
+## Rules §8яф.6, §8яф.17: slot `index` of `controller`'s
 ## drum for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
 ## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready
 ## (1: no trophy has a pause of its own now), plan (0 and up, no top, «Встречный
@@ -311,13 +235,13 @@ func sheets_most() -> int:
 	return _kadr.sheets_most()
 
 
-## Engineering §7 (task 101): the Kadrovik's trophies' things - «Штемпель»'s plate and
-## print, «Личное дело»'s sheet - drawn once a game under the floor at `at` (a room's warm-up).
+## Engineering §11: the Kadrovik's trophies' things - «Штемпель»'s plate and print, «Личное
+## дело»'s sheet - drawn once a game under the floor at `at` (a room's warm-up).
 static func warm(parent: Node, at: Vector3) -> void:
 	KADR.warm(parent, at)
 
 
-## §8яф.22 (task 101): a boss's own body - the Trio, the Brigade's workers, the Host,
+## §8яф.22: a boss's own body - the Trio, the Brigade's workers, the Host,
 ## the roof's core, the Kadrovik («Росчерк» strikes him by half; «Штемпель»'s plate misses him).
 static func boss_body(enemy: Node) -> bool:
 	return bool(PsychosisLoop.LADDER.is_boss(enemy)) or enemy is Kadrovik
@@ -405,7 +329,7 @@ func owed() -> float:
 	return all
 
 
-## Task 58 (its look on the health bar): the seconds the last owed hit has left (0 none owed).
+## The seconds the last owed hit has left, for its look on the health bar (0 none owed).
 func owed_left() -> float:
 	var most := 0.0
 	for entry in _owed:
@@ -454,7 +378,7 @@ func _smoke(delta: float) -> void:
 		_owed.clear()
 		var before := _health.hp
 		_health.heal(back)
-		Events.sfx.emit(&"smoke_break", Vector3.INF)  # Task 47.7b, No. 45.
+		Events.sfx.emit(&"smoke_break", Vector3.INF)
 		for i in hits:
 			Events.trophy_worked.emit(SMOKE_BREAK, PROC, 1.0)
 		if _health.hp > before:
@@ -478,8 +402,7 @@ func _on_door(_kind: StringName) -> void:
 	_kadr.leave_room()
 
 
-## The room is cleared - the fight is over: what the hits still owed him is lost
-## (the author: «как только бой закончился хил не работает»).
+## The room is cleared - the fight is over: what the hits still owed him is lost.
 func _on_room_cleared() -> void:
 	for i in _owed.size():
 		Events.trophy_worked.emit(SMOKE_BREAK, LOST, 1.0)
@@ -513,7 +436,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	_plan += maxf(tune(&"trophy/counter_plan/per_kill"), 0.0)
 	# Another shot of the plan's is there (a hundred passed).
 	if floorf((_plan + 0.001) / PLAN_FULL) > floorf((was + 0.001) / PLAN_FULL):
-		Events.sfx.emit(&"plan_full", Vector3.INF)  # Task 47.7b, No. 44.
+		Events.sfx.emit(&"plan_full", Vector3.INF)
 	plan_changed.emit(_plan)
 
 
@@ -576,16 +499,15 @@ func _on_player_crit(enemy: Node3D, hit: HitInfo) -> void:
 
 ## Boiling water at `at`: a puddle giving, over its whole time, `share` of the blow
 ## of `amount` that splashed it - each tick's part divided among the enemies in it
-## then (the author: «дели урон лужи в секунду на всех врагов в луже»). It strikes through
-## PlayerDamage, the blow's amount has the hero's damage scale in it already - it
-## is taken out here, not laid twice.
+## then. It strikes through PlayerDamage, and the blow's amount has the hero's damage
+## scale in it already - it is taken out here, not laid twice.
 func _splash(at: Vector3, amount: float) -> void:
 	var sec := tune(&"trophy/thermo_loop/sec")
 	var scale := PlayerDamage.scale()
 	if amount <= 0.0 or sec <= 0.0 or scale <= 0.0:
 		return
 	var tick := maxf(tune(&"trophy/thermo_loop/share"), 0.0) * amount * minf(THERMO_TICK / sec, 1.0) / scale
-	Events.sfx.emit(&"thermo_splash", at)  # Task 47.7b, No. 42.
+	Events.sfx.emit(&"thermo_splash", at)
 	var puddle := WaterPuddle.new().setup(_player, at, tune(&"trophy/thermo_loop/radius"), sec)
 	puddle.burns_enemies(tick, THERMO_TICK, THERMO_LOOP).divided()
 	_room().add_child(puddle)
@@ -797,7 +719,7 @@ func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 		var sec := tune(&"trophy/desync/sec")
 		if _desync.mark(enemy, sec):
 			Events.trophy_worked.emit(DESYNC, PROC, 1.0)
-			# Task 58: its glitch's sound, the robot's stutter (several at once merge: SfxPlayer).
+			# Its glitch's sound, the robot's stutter (several at once merge: SfxPlayer).
 			Events.sfx.emit(&"desync_hit", Flat.of(enemy.global_position))
 			desynced_one.emit(enemy, sec)
 
@@ -842,7 +764,7 @@ func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
 	var billet := HotBillet.new().setup(_player, from, target.global_position, tune(&"trophy/hot_shop/flight"),
 		tune(&"trophy/hot_shop/radius"), tune(&"trophy/hot_shop/damage"), tune(&"trophy/hot_shop/push")).thrown_by(enemy)
 	_room().add_child(billet)
-	# Task 58: the throw's sound, the Brigade's billet's toss (its landing hot_bar_land).
+	# The throw's sound, the Brigade's billet's toss (its landing hot_bar_land).
 	Events.sfx.emit(&"hot_shop_throw", from)
 	Events.trophy_worked.emit(HOT_SHOP, PROC, 1.0)
 	billet_thrown.emit(billet)
@@ -872,7 +794,7 @@ func _on_module_cast(_id: StringName) -> void:
 func _call_residents(called: float = 1.0) -> void:
 	if not is_instance_valid(_player):
 		return
-	# Task 47.7b, No. 43; task 55: no oftener than `call_sound_every`.
+	# No oftener than `call_sound_every`.
 	if _call_sound_left <= 0.0:
 		_call_sound_left = maxf(tune(&"trophy/watch_code/call_sound_every"), 0.0)
 		Events.sfx.emit(&"watch_call", _player.global_position)

@@ -1,32 +1,6 @@
-## The drum: its chambers and the hammer. A model without nodes, time or input:
-## it answers questions and changes its own state. The cooldown and the spin
-## lock belong to DrumController.
-##
-## Chambers are indexed 0..n-1 here; the rules number them 1..n.
-## Rules: docs/features/drum-brawl/design.md, sections 3 and 10.3, the loop §8в;
-## §8яу.1 (task 50): no cursed (black) chamber.
-##
-## The chambers (setup_chambers()): CHAMBERS of them, each a module or EMPTY. A shot
-## fires the chamber under the hammer and the hammer turns on, over the empty ones
-## (fire_chamber(), fire_at()); step() turns it one chamber with no shot.
-##
-## The drum of the rewards (rules §8б, `augments`): its chambers hold augments -
-## an active one (a module), a passive one (ModuleDb.is_passive: a misfire), or
-## nothing; the empty chambers are skipped; a spin lands on any loaded chamber
-## with equal chance; installs go into an empty chamber while there is one.
-## Rules §8яу.2-3: an augment is installed plain or overclocked (is_overclocked);
-## «Синтез Корчатова» is overclocked always (ModuleDb.always_overclocked).
-##
-## The bosses' trophies (rules §8яф, task 55): TROPHY_SLOTS slots outside the
-## chambers, one a boss of tiers 1-4 (ModuleDb.trophy_slot) - a trophy stands in
-## its boss's slot (take_trophy), never in a chamber (can_install), never
-## replaced, moved or overclocked; module_ids() does not hold it. A new drum
-## (setup_chambers) has them empty.
-##
-## Task 67.3б (the critic's 67.1, the author: modules grow by levels): an augment's
-## level 1..3 is the module's, not its chamber's - a reorder or the wheel moves it with
-## the module; it goes with the module out of the drum (install over it, exchange, a
-## new run). raise_level(); its numbers drum/module_levels.gd.
+## The drum: its chambers, the hammer, the trophies' slots and the augments' levels. A model without
+## nodes, time or input; cooldown and spin lock belong to DrumController. Chambers are 0..n-1 here,
+## 1..n in the rules (sections 3, 10.3, §8в; §8б the rewards' drum; §8яф trophies; §8яу.1 no cursed).
 class_name Drum
 extends RefCounted
 
@@ -42,8 +16,7 @@ const MARK_OUTLINE := 12
 const MARK_DIM := 0.35
 const CHAMBERS := 6
 const MODULE_CHAMBERS := 6
-## Rules §8яф.2-3 (task 55, the author: «можно сделать 4 слота под 4 улучшения в
-## целом»): the trophies' slots - one a boss of tiers 1-4.
+## Rules §8яф.2-3: the trophies' slots - one a boss of tiers 1-4.
 const TROPHY_SLOTS := 4
 
 ## What a chamber of the layout holds besides a module (§8яу.1: no cursed one).
@@ -56,9 +29,8 @@ const PLAIN_CHAMBERS: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain",
 ## What a shot did (`outcome` of fire_chamber()).
 const OUT_MODULE := &"module"
 const OUT_MISFIRE := &"misfire"
-## The glitch's kind of a caption (the static's cold white) (psychosis' words: the breakdown, the ampoule).
-## A shot's outcome before §8яу.1 (the cursed chamber's glitch): the art's
-## "hero's glitch" still listens for it on Events.drum_fired, which no shot sends now.
+## A shot's outcome from before §8яу.1 (the cursed chamber's glitch): the art's "hero's glitch"
+## still listens for it on Events.drum_fired, which no shot sends now.
 const OUT_GLITCH := &"glitch"
 
 ## Why a shot misfired (`misfire_reason` of fire_chamber()).
@@ -89,7 +61,8 @@ var _layout: Array[StringName] = []
 var _overclocked: Array[StringName] = []
 ## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
 var _trophies: Array[StringName] = []
-## Task 67.3б: the levels above 1 of the augments held, by id (no entry: level 1).
+## The levels above 1 of the augments held, by id (no entry: level 1). A level is the module's,
+## not its chamber's: a reorder moves it with the module; it leaves with the module.
 var _levels: Dictionary[StringName, int] = {}
 
 
@@ -140,7 +113,7 @@ func is_passive_chamber(chamber: int) -> bool:
 	return id != ModuleDb.NONE and ModuleDb.is_passive(id)
 
 
-## Rules §8яф.2 (task 55): the trophies' slots in order, ModuleDb.NONE an empty
+## Rules §8яф.2: the trophies' slots in order, ModuleDb.NONE an empty
 ## one (a copy: TROPHY_SLOTS long).
 func trophy_slots() -> Array[StringName]:
 	return _trophies.duplicate()
@@ -181,7 +154,7 @@ func is_overclocked_chamber(chamber: int) -> bool:
 
 
 ## Rules §8яу.2: augment `id` of the drum overclocked from now (a trophy never,
-## §8яу.5: no chamber holds one; §8яу.4а, task 64.5: a passive one never). False when
+## §8яу.5: no chamber holds one; §8яу.4а: a passive one never). False when
 ## the drum lacks it, it is passive or overclocked already.
 func overclock(id: StringName) -> bool:
 	if is_overclocked(id) or not module_ids().has(id) or ModuleDb.is_passive(id):
@@ -227,14 +200,14 @@ func fire_chamber(rng: RandomNumberGenerator) -> Dictionary:
 		# A passive augment: its effect is always on, its shot a misfire (§8б.1).
 		result["misfire_reason"] = REASON_PASSIVE
 	else:
-		# A module's shot draws once from `rng` (no shot misfires by a tax any more): the
-		# run's sequence of draws - Q's chambers, the phantoms - stays the seed's.
+		# A module's shot draws once from `rng`: the run's sequence of draws (Q's chambers, the
+		# phantoms) stays the seed's.
 		rng.randf()
 		result["outcome"] = OUT_MODULE
 	return result
 
 
-## Rules §8яу.12 (task 50): Q's shot - the hammer put on `chamber` (drawn by the
+## Rules §8яу.12: Q's shot - the hammer put on `chamber` (drawn by the
 ## controller among the loaded ones) and that chamber fired:
 ## the hammer stands past it after. fire_chamber()'s answer.
 func fire_at(chamber: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -256,8 +229,8 @@ func step() -> Dictionary:
 func can_install(chamber: int, id: StringName) -> bool:
 	if ModuleDb.is_trophy(id):
 		return false
-	# Task 6 (rules §8а.12-13): the drum takes a module into any chamber, in place
-	# of what is there; never one it has.
+	# §8а.12-13: the drum takes a module into any chamber, in place of what is there; never one
+	# it has.
 	if chamber < 0 or chamber >= _layout.size():
 		return false
 	# §8б.9: while there is an empty chamber, only into an empty one.
@@ -284,9 +257,8 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 
 ## Rules §8ш.3 (the storekeeper's exchange): `id` may go into `chamber` in place
 ## of what it holds - a loaded chamber, never an empty one,
-## never an id the drum has. §8б.9's «empty ones first» binds an install, not
-## this: the old one is given up (task 30.1 - with an empty chamber left the
-## exchange had no chamber at all and the game stood paused).
+## never an id the drum has. §8б.9's «empty ones first» binds an install, not this: the old one is
+## given up (with an empty chamber left the exchange would have no chamber at all).
 func can_exchange(chamber: int, id: StringName) -> bool:
 	if chamber < 0 or chamber >= _layout.size() or ModuleDb.is_trophy(id):
 		return false
@@ -309,7 +281,7 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 	return held
 
 
-## Rules §8у.13 (task 21, «Стартовый выбор»): the run's starting module `id` in
+## Rules §8у.13 («Стартовый выбор»): the run's starting module `id` in
 ## `chamber` in place of what it holds - before the run, so not an install
 ## (§8б.9's empty chambers first do not bind it); never a module the drum has;
 ## never overclocked (§8яу.5). True when done.
@@ -325,7 +297,7 @@ func replace_start(chamber: int, id: StringName) -> bool:
 	return true
 
 
-## Task 67.3б: the level of augment `id` the drum holds (1..3); 0 for one it lacks.
+## The level of augment `id` the drum holds (1..3); 0 for one it lacks.
 ## A boss's trophy has none (1 in its slot): it never grows.
 func level_of(id: StringName) -> int:
 	if has_trophy(id):
@@ -340,14 +312,14 @@ func level_at(chamber: int) -> int:
 	return level_of(module_at(chamber))
 
 
-## Task 67.3б: the ceiling of `chamber`'s module's level this run (run/card_stage.gd:
+## The ceiling of `chamber`'s module's level this run (run/card_stage.gd:
 ## the opening curve's, 3 till it lands) - the widget's way; 0 for an empty chamber.
 func level_cap_at(chamber: int) -> int:
 	var id := module_at(chamber)
 	return CARD_STAGE.module_cap(id) if id != ModuleDb.NONE else 0
 
 
-## Task 67.3б: augment `id` of the drum one level up, no higher than `cap`; never a
+## Augment `id` of the drum one level up, no higher than `cap`; never a
 ## trophy. False - nothing changes - when the drum lacks it or it is at `cap`.
 func raise_level(id: StringName, cap: int) -> bool:
 	var level := level_of(id)

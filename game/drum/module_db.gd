@@ -16,8 +16,8 @@ const RARE := &"rare"
 ## The category of the passive augments (rules §8б.11): not one of the
 ## module categories of the loot (CATEGORIES).
 const PASSIVE := &"passive"
-## Rules §8щ (task 21, idea 11): the bosses' trophies - a category of their own
-## (their frame a gear in cold white, §8щ.4: old power, torn out of the house).
+## Rules §8щ: the bosses' trophies - a category of their own (their frame a gear in cold white, §8щ.4: old
+## power, torn out of the house).
 const TROPHY := &"trophy"
 ## Cold white, a little blue: the trophies' rim on the circle and their gear.
 const TROPHY_COLOR := Color(0.82, 0.9, 1.0)
@@ -35,10 +35,9 @@ const CATEGORY_TITLES: Dictionary[StringName, String] = {
 	TROPHY: "трофей",
 }
 
-## The colour of a category: the rim and the letters of its chamber on the
-## widget (the chamber itself is the hero's teal), the block of a module on the
-## floor, its name on the install screen. Neutral colours only (art bible,
-## section 2): no red, teal or violet, and no gold, which is ours (the allies').
+## The colour of a category: the rim and the letters of its chamber on the widget (the chamber itself is the
+## hero's teal), the block of a module on the floor, its name on the install screen. Neutral colours only (art
+## bible, section 2): no red or teal, and no gold, which is the allies'.
 const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 	IMPACT: Palette.ORANGE,
 	ELEMENTAL: Palette.YELLOW,
@@ -117,20 +116,19 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": true, "handmade": false,
 		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 	},
-	# Rules §8яо.1 (task 34.1): the hero's grey projection at the aim (Decoy).
+	# Rules §8яо.1: the hero's grey projection at the aim (Decoy).
 	{
 		"id": &"decoy", "title": "Манекен", "category": BODY,
 		"strong": false, "handmade": false,
 		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 	},
-	# Rules §8яо.2 (task 34.2): the world slower, the hero as ever (drum/slowtime.gd, WorldTime); task 70.2 its time halved.
+	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).
 	{
 		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
 		"strong": true, "handmade": false,
 		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 	},
-	# Rules §8яу.32 (task 50): the long-range two (drum/reach_casts.gd), amber - the
-	# technics' (reach_fx.gd); the author's names (task 50, «Имена»).
+	# Rules §8яу.32: the long-range two (drum/reach_casts.gd), amber - the technics' (reach_fx.gd).
 	{
 		"id": &"rail", "title": "Гиперболоид", "short": "Гиперболоид", "category": IMPACT,
 		"strong": false, "handmade": false,
@@ -141,8 +139,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false,
 		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 	},
-	# Rules §8яу.19 (task 50): the fourth style's chamber, bought from the engineer; its
-	# discharge the cursed shot's was (ModuleEffects.discharge_screen).
+	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (ModuleEffects.discharge_screen).
 	{
 		"id": &"white_noise", "title": "Белый шум", "short": "Шум", "category": MAD,
 		"strong": false, "handmade": false,
@@ -170,32 +167,26 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"text": "Выстрел каморой под курком ставит заслон: он гасит удар по герою."},
 	{"id": &"five_year", "title": "Пятилетка", "short": "Пятилетка",
 		"text": "Удар врага о стену или о другого врага снимает время с перезарядки барабана."},
-	# Rules §8яо.3 (task 34.3): Augments._on_hero_hit.
+	# Rules §8яо.3: Augments._on_hero_hit.
 	{"id": &"thorns", "title": "Колючка", "short": "Колючка",
 		"text": "Кто бьёт героя вблизи, получает часть урона обратно и отлетает."},
-	# Rules §8яс.11 (task 44.5, step 2: the shooter's, StyleCards' shooter.gd): offered
-	# at upgrade/styles_step 2 only (passive_ids); no icon of their own till the
-	# author's art (the dial's letters), as the new cards' posters.
+	# Rules §8яс.11 (step 2: the shooter's, StyleCards' shooter.gd): offered at upgrade/styles_step 2 only
+	# (passive_ids); no icon of their own yet (the dial's letters), as the new cards' posters.
 	{"id": &"doubler", "title": "Дублёр", "short": "Дублёр", "step": 2,
 		"text": "Время от времени выстрел повторяется сам через 0,5 с, слабее."},
 	{"id": &"ricochet", "title": "Рикошет", "short": "Рикошет", "step": 2,
 		"text": "Выстрел, убивший врага, перескакивает на ближайшего соседа, слабее. Один раз."},
-	# Rules §8яу.19 (task 50): the fourth style's two (Augments), step 2 as its cards.
+	# Rules §8яу.19: the fourth style's two (Augments), step 2 as its cards.
 	{"id": &"vent", "title": "Инжектор", "short": "Инжектор", "step": 2,
 		"text": "После укола ампулы герой не открыт, кобальт растёт меньше обычного."},
 	{"id": &"whisper", "title": "Обратная связь", "short": "Связь", "step": 2,
 		"text": "Каждый фантом, убитый героем, поднимает психоз."},
 ]
 
-## Rules §8щ (task 21, idea 11) with §8яф (task 55; §8яф.12-17, task 56: the five
-## but «Код вахты» by its rule - the critic's lines of §8яф.14, «Термоконтур»'s with
-## the author's crit chance and his puddle's division; §8яф.18: a fourth trophy a
-## boss, «Рассинхрон» and «Горячий цех», both the fourth style's branch): the
-## bosses' trophies (docs/catalog.md, its lines word for word) - all passive
-## (is_passive), each in its boss's slot of the drum outside the chambers
-## (Drum.take_trophy), at work while it is there (Trophies); none fires, none
-## misfires. Never in an elite's offer or the loot; a boss's four after its fall
-## (trophies_of_tier: all four shown, the author's word), one taken.
+## Rules §8щ, §8яф (§8яф.12-17, §8яф.14; §8яф.18: a fourth trophy a boss): the bosses' trophies (docs/catalog.md, its lines word for word) -
+## all passive (is_passive), each in its boss's slot of the drum outside the chambers (Drum.take_trophy), at
+## work while it is there (Trophies); none fires, none misfires. Never in an elite's offer or the loot; a
+## boss's four after its fall (trophies_of_tier: all four shown), one taken.
 ## "boss": whose - TROPHY_BOSSES by the tier.
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
@@ -214,8 +205,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"text": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою."},
 	{"id": &"hot_shop", "title": "Горячий цех", "short": "Цех", "boss": &"brigade",
 		"text": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м."},
-	# §8яф.22 (task 101; the author: «трофеи кадровика давай возьмем по рекомендации»; the
-	# critic's cards of task 97, a style's branch each - the lines his drafts, the scriptwriter's to polish).
+	# §8яф.22: the Kadrovik's trophies, a style's branch each.
 	{"id": &"flourish", "title": "Росчерк", "short": "Росчерк", "boss": &"kadrovik",
 		"text": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с."},
 	{"id": &"rubber_stamp", "title": "Штемпель", "short": "Штемпель", "boss": &"kadrovik",
@@ -225,17 +215,15 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"personal_file", "title": "Личное дело", "short": "Дело", "boss": &"kadrovik",
 		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
 ]
-## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is
-## its slot of the drum (§8яф.2: tier 4 has no boss yet - its slot closed; §8яф.22,
-## task 101: the Kadrovik's opens the third).
+## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is its slot of the drum
+## (§8яф.2: tier 4 has no boss yet - its slot closed; §8яф.22: the Kadrovik's opens the third).
 const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade", 3: &"kadrovik"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
 const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon", &"white_noise"]
 
-## The line of an active augment's card (the catalog's effect, rules §8б
-## preamble and §8б.21; QA's Q-22): not the module's text of §4, which the
-## install screen of the old drum keeps.
+## The line of an active augment's card (the catalog's effect, rules §8б preamble and §8б.21): not the
+## module's text of §4, which the install screen of the old drum keeps.
 const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"wave": "Волна вокруг героя отбрасывает толпу.",
 	&"lunge": "Герой пролетает 9 м по прицелу. Полоса за ним и место посадки взрываются.",
@@ -251,17 +239,15 @@ const AUGMENT_LINES: Dictionary[StringName, String] = {
 	&"white_noise": "Бьёт каждого врага на экране. Всегда перепрошит: +10 психоза за выстрел.",
 }
 
-## Rules §8яу.3 (task 50): overclocked always - their +10 psychosis a shot is
-## the overclock; their numbers their own (no ×1.5), never drawn overclocked.
+## Rules §8яу.3: overclocked always - their +10 psychosis a shot is the overclock; their numbers their own
+## (no ×1.5), never drawn overclocked.
 const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 
-## Task 51.8 (the author: «при нажатии первый раз появляется вектор и при нажатии второй раз по
-## текущему вектору стреляет перк»): the chambers with a direction. §8ящ (task 65, 16.12): no
-## aim on the strong strike any more - F fires them at the cursor at once, as Q does (§8яу.13).
+## The chambers with a direction. §8ящ: F fires them at the cursor at once, as Q does (§8яу.13).
 const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun"]
 
-## Task 67: the augments' lines by level (drum/module_lines.gd), loaded on first use (no
-## preload: it reads ModuleLevels, which reads the drum's systems).
+## The augments' lines by level (drum/module_lines.gd), loaded on first use (no preload: it reads
+## ModuleLevels, which reads the drum's systems).
 static var _lines: GDScript = null
 
 ## What an elite of each role drops (section 8.10).
@@ -337,8 +323,8 @@ static func trophies_of_tier(level: int) -> Array[StringName]:
 	return trophy_ids(TROPHY_BOSSES.get(level, &""))
 
 
-## Rules §8яф.2-3 (task 55): the slot of the drum trophy `id` stands in - its
-## boss's, tier 1's the first (0); -1 for no trophy.
+## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's, tier 1's the first (0); -1 for
+## no trophy.
 static func trophy_slot(id: StringName) -> int:
 	for row in TROPHY_ROWS:
 		if row["id"] == id:
@@ -360,8 +346,8 @@ static func augment_actives() -> Array[StringName]:
 
 ## The line of an augment's card (§8б.21): the catalog's effect - an active
 ## one's from AUGMENT_LINES, a passive one's its text (the catalog's already).
-## Task 67: `level` 1-3 - with that level's numbers, and in the wheel's mode its words
-## (drum/module_lines.gd); 0 the words alone.
+## `level` 1-3 - with that level's numbers, and in the wheel's mode its words (drum/module_lines.gd); 0 the
+## words alone.
 static func augment_line(id: StringName, level: int = 0) -> String:
 	var words := ""
 	if AUGMENT_LINES.has(id):

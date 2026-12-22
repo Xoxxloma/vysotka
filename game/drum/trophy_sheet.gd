@@ -1,12 +1,6 @@
-## Rules §8яф.22 (task 101): a sheet of «Личное дело» - the hero's file thrown at the
-## enemies at a breakdown or the ampoule's prick. It waits `wait` s in his hand (the
-## sheets leave one after another, a fan), then flies FLIGHT s on an arc to its enemy,
-## following it; there - `damage` × the fists' damage scale as it lands (§8яф.8; the
-## hero's blow, PlayerDamage, tagged Trophies.PERSONAL_FILE, no push, no crit). Its
-## enemy dead or gone on the way: it falls where it was and does nothing.
-## Cold white paper turning as it flies (the lead: no red; nothing like the Kadrovik's
-## warm white sheets flung flat in straight lines). Its material kept for the game (warm()).
-## No class_name: TrophiesKadr's SHEET.
+## A sheet of «Личное дело» (rules §8яф.22): waits `wait` s in the hero's hand, flies FLIGHT s on an arc to its
+## enemy and lands for `damage` × the fists' scale (§8яф.8; the hero's blow, tagged Trophies.PERSONAL_FILE, no push,
+## no crit). Cold white paper, no red. No class_name: TrophiesKadr's SHEET.
 extends Node3D
 
 ## Its way to the enemy (s), its arc's top (m), out of his hand at this height.
@@ -112,7 +106,7 @@ static func paper() -> MeshInstance3D:
 	return mesh
 
 
-## Engineering §7: its paper drawn once a game under the floor at `at` under `parent`.
+## Engineering §11: its paper drawn once a game under the floor at `at` under `parent`.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return

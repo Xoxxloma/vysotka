@@ -1,26 +1,6 @@
-## Task 67.3б (the critic's 67.1-67.2, .logs/critic/t67/levels.csv; the author: «модули
-## растут уровнями» - the answer to 65.11, «спеллы не растут к концу игры»): the drum's
-## augments, active and passive, grow by levels 1..3. A held one comes into an
-## augments' choice again as «ур. N+1» (Augments.draw_offer) and takes no chamber; the
-## level is the module's (Drum.level_of), so a reorder or the wheel moves it along.
-## What a level does, one place:
-## - an active module's damage ×`module/level_damage_l2` 1.25 at level 2,
-##   ×`module/level_damage_l3` 1.5 at 3 (ModuleEffects.cast's scale, damage());
-## - all the factors of a module shot's damage together (the level, the overclock,
-##   «Накал Корчатова» and «Калибровка» - module/damage_scale -, «Встречный план»)
-##   no more than `module/damage_max` ×3 (capped());
-## - the numbers that grow (GROWS, the table's «что растёт»): the knob `<key>_l2`,
-##   `<key>_l3` is the key's value at that level (a level without one keeps the one
-##   below); while the drum holds the module at it, an ADD of the difference on the key
-##   (the overclock's MUL stays on top). Level 1 is the key's own default;
-## - level 3's new things read off such keys (0 below it): a module's hit stuns its
-##   target (`module/<id>/stun`: «Импульс», «Стриж»), «Панцирь»'s absorbed blow throws
-##   its striker (`module/casing/push`), «Манекен» bursts as it goes (`decoy/burst`),
-##   «Гарпун» hooks the first two on its line (`module/harpoon/hooks`, ReachCasts),
-##   «Утилизатор»'s kill pays scrap too (`aug/utilizer/scrap`, the director's fight part).
-## The ceiling: cap() - the cards' opening curve (run/card_stage.gd's module_cap,
-## meta/unlock_stage). A boss's trophy has no level. Augments.setup lays it
-## by the drum. No class_name: preload("res://drum/module_levels.gd").
+## The drum's augments grow by levels 1..3, one place: a held one comes into a choice again as «ур. N+1»
+## (Augments.draw_offer) and takes no chamber; the level is the module's (Drum.level_of) and moves with it.
+## A boss's trophy has no level. Augments.setup lays it by the drum. No class_name: preload it.
 extends Node
 
 const TOP := 3
@@ -35,7 +15,7 @@ const BURST_META := &"level_burst"
 const TUNING: Dictionary[StringName, float] = {
 	&"module/level_damage_l2": 1.25,
 	&"module/level_damage_l3": 1.5,
-	## The critic's F3: every factor of a module shot's damage together, at most.
+	## Every factor of a module shot's damage together, at most.
 	&"module/damage_max": 3.0,
 	## Level 3's new things (0: none; their level values below).
 	&"module/wave/stun": 0.0,
@@ -43,7 +23,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/casing/push": 0.0,
 	&"decoy/burst": 0.0,
 	&"decoy/burst_radius": 3.0,
-	# --- the active ones (levels.csv): «Импульс Гарина»
+	# --- the active ones: «Импульс Гарина»
 	&"module/wave/radius_l2": 5.5,
 	&"module/wave/radius_l3": 6.0,
 	&"module/wave/stun_l3": 0.5,
@@ -67,15 +47,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/arson/sec_l3": 6.0,
 	&"mod/canister_radius_l3": 2.5,
 	# «Панцирь»
-	&"module/casing/hits_l2": 3.0,  # Task 85.4: was 4 (level 1 2, was 3)
+	&"module/casing/hits_l2": 3.0,
 	&"module/casing/push_l3": 10.0,
 	# «Манекен»
 	&"decoy/sec_l2": 5.0,
 	&"decoy/sec_l3": 6.0,
 	&"decoy/burst_l3": 30.0,
-	# «Четвёртое измерение»: 95 % only at level 3 (the critic's: the madness' switch;
-	# level 1 is WorldTime's default, 80 %); task 70.2 (the author 17.12: «срезать точно
-	# 50%») the time halved on each level - 1 / 1.25 / 1.5 s (was 2 / 2.5 / 3)
+	# «Четвёртое измерение»: 95 % only at level 3 (the madness' switch; level 1 is
+	# WorldTime's default)
 	&"slowtime/sec_l2": 1.25,
 	&"slowtime/sec_l3": 1.5,
 	&"slowtime/slow_l2": 0.9,
@@ -108,7 +87,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/neverov_break/blows_l3": 5.0,
 	&"aug/neverov_break/cooldown_l2": 12.0,
 	&"aug/neverov_break/cooldown_l3": 10.0,
-	# «Пятилетка» (task 81.3): a slam's seconds off the drum
+	# «Пятилетка»: a slam's seconds off the drum
 	&"aug/five_year/cut_l2": 0.75,
 	&"aug/five_year/cut_l3": 1.0,
 	# «Дублёр», «Рикошет»
@@ -126,7 +105,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/whisper/psychosis_l2": 4.0,
 	&"aug/whisper/psychosis_l3": 5.0,
 	&"aug/whisper/burst_l3": 15.0,
-	# The dead ones remade (67.2): «Встречный», «Заслон», «Колючка» (Augments)
+	# The dead ones remade: «Встречный», «Заслон», «Колючка» (Augments)
 	&"aug/counter/stun_l2": 1.5,
 	&"aug/counter/pass_l2": 1.5,
 	&"aug/counter/radius_l3": 2.0,
@@ -138,7 +117,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"thorns/push_l3": 16.0,
 }
 
-## The keys each augment's level moves (their `_l2`, `_l3` knobs in TUNING).
+## The keys each augment's level moves (their `_l2`, `_l3` knobs in TUNING; a level without one keeps the one below):
+## while the drum holds the module at a level, an ADD of the difference on the key (the overclock's MUL stays on top).
+## Level 1 is the key's own default.
 const GROWS: Dictionary[StringName, Array] = {
 	&"wave": [&"module/wave/radius", &"module/wave/stun"],
 	&"lunge": [&"module/lunge/stun"],
@@ -372,10 +353,10 @@ func _burst(decoy: Node3D) -> void:
 		return
 	var at := Vector3(decoy.global_position.x, 0.0, decoy.global_position.z)
 	_effects.wave_at(at, tuned(&"decoy/burst_radius"), damage, 0.0, &"decoy")
-	BURSTS.decoy(_effects, at, tuned(&"decoy/burst_radius"))  # Task 71: no flat teal ring.
+	BURSTS.decoy(_effects, at, tuned(&"decoy/burst_radius"))  # No flat teal ring.
 
 
-## Task 71: the burst's look drawn once, clear, as a room begins with it on (engineering §7).
+## The burst's look drawn once, clear, as a room begins with it on (engineering §11.1).
 func _warm_burst() -> void:
 	if tuned(&"decoy/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		BURSTS.warm(_effects, _player.global_position)

@@ -1,13 +1,6 @@
-## Psychosis: the base given by installed modules plus what the run has piled up.
-## Rules §8яа (task 22): the base 0 by default (psychosis grows by the shots), and
-## a floor - psychosis never below it (`floor_level`: the accumulated part kept at
-## it or over; raise_floor(), to_floor()).
-## A model without nodes or time. It holds no reference to the drum: every
-## question takes the installed module ids (Drum.module_ids()).
-## Rules: docs/features/drum-brawl/design.md, sections 5 and 6; §8яу.1 (task 50):
-## no glitches of a black chamber any more - psychosis grows by the overclocked shots.
-## Its pure functions of a total - the ladder's step (§8яу.36), the level (0-2) the look, the sound and the
-## scrap go by - and the screen's glitches' knob: every layer reads them here.
+## Psychosis (rules §8яа, design sections 5-6; §8яу.1: it grows by overclocked shots): the modules' base plus the run's pile,
+## never below its floor. A model without nodes or time; every question takes the installed module ids (Drum.module_ids()).
+## Its pure functions of a total - the ladder's step (§8яу.36), the level 0-2, the screen's glitch - are what every layer reads.
 class_name Psychosis
 extends RefCounted
 
@@ -26,14 +19,14 @@ const SCREEN_KEY := &"psychosis/screen_glitch"
 static var ceiling: float = MAX
 
 const DEFAULTS: Dictionary[StringName, float] = {
-	## Rules §8яа.1 (task 22): no base of the modules - psychosis is the shots'.
+	## Rules §8яа.1: no base of the modules - psychosis is the shots'.
 	&"psychosis/base_normal": 0.0,
 	&"psychosis/base_handmade": 0.0,
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
 	&"psychosis/start_accumulated": 0.0,
-	## Task 8 (rules §8б.16, game-developer's upgrades «Препарат Н-7» x0.75 and
-	## «Без тормозов» x1.25): what add() puts on the accumulated.
+	## Rules §8б.16 (upgrades «Препарат Н-7», «Без тормозов»): what add() puts on the
+	## accumulated.
 	&"psychosis/gain_scale": 1.0,
 	## §8яу.36: 1 the ladder; 0 the two levels of §8в.12 instead.
 	&"psychosis/ladder": 1.0,

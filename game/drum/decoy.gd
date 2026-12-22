@@ -1,17 +1,6 @@
-## Rules §8яо.1, task 34.1 («Манекен», `decoy`; the author: «не прям манекен, а
-## копию типа рекламной, только с моделью героя и монохромную», «сама копия серая и
-## типа проекция ГГ»): an active aimed chamber (the throws' aim of task 25 -
-## ModuleEffects.THROWN_MODULES). At the aim's point the hero's projection stands:
-## his model in his pose of the shot, all grey (no teal - the hero's own -, no red,
-## no violet), see-through, a light rim, running scan lines. For `decoy/sec` 4 s
-## every enemy within `decoy/radius` 8 m of it has it for its target instead of the
-## hero: the shooters and the welders aim at it (their `target`), the melee swing
-## at it - its hurtbox on the hero's layer (Layers.PLAYER_HURTBOX: the swings, the
-## rivets and the beams find it) over a health that is never hurt. No health: it
-## stands its 4 s, then breaks up (FADE_SEC), and each enemy it held has the hero
-## again. The bosses (the Trio, the Brigade's workers, the roof's core and
-## antennas, the Host) never see it; their retinue does. One that the hero is not
-## the target of is let be.
+## Rules §8яо.1 («Манекен», `decoy`): an aimed chamber that stands the hero's grey see-through projection at the
+## aim; for `decoy/sec` every enemy within `decoy/radius` that targets the hero targets it instead (its hurtbox
+## on the hero's layer, never hurt), then it breaks up (FADE_SEC). Bosses never see it; their retinue does.
 class_name Decoy
 extends Node3D
 
@@ -20,7 +9,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"decoy/radius": 8.0,
 }
 const GROUP := &"decoys"
-## Grey: no teal, no red, no violet (the art bible's signals).
+## Grey: no teal, no red (the art bible's signals).
 const COLOR := Color(0.6, 0.62, 0.64)
 const FADE_SEC := 0.4
 ## Its body for the blows: the hero's.
@@ -40,7 +29,7 @@ void fragment() {
 	ALPHA = fade;
 }
 """
-## SHADER made once, kept (the polish tail, engineering §7).
+## SHADER made once, kept (engineering §11.1).
 static var _shader: Shader
 
 ## The enemies it turned to itself (tests).
@@ -117,9 +106,9 @@ func _take() -> void:
 		held.append(enemy)
 
 
-## Its 4 s over: the hero again for the ones it held; it breaks up.
+## Its `decoy/sec` over: the hero again for the ones it held; it breaks up.
 func _end() -> void:
-	Events.sfx.emit(&"decoy_end", global_position)  # Task 47.7b, No. 28.
+	Events.sfx.emit(&"decoy_end", global_position)
 	_let_go()
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)
@@ -155,7 +144,7 @@ func _build() -> void:
 	hurtbox.add_child(shape)
 	add_child(hurtbox)
 	_material = ShaderMaterial.new()
-	# The polish tail (engineering §7): its shader made once, not compiled on each cast.
+	# Engineering §11.1: its shader made once, not compiled on each cast.
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER

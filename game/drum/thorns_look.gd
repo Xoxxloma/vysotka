@@ -1,17 +1,6 @@
-## Rules §8яо.3 [АВТОР] (task 38.3, the author's question 7: «T2 — три колючки»):
-## the sign of «Колючка»'s answer, the critic's sketch T2. As a striker takes its
-## share back, three thorns of the hero's teal shoot from his chest to it and
-## through it (the middle one's tip PAST its body's far side - in a fight they
-## hit from under a metre, and a tip inside the body was lost in it; the two
-## aside SIDE_SHARE as long), grown in GROW_SEC, faded in FADE_SEC; a short teal
-## light on the striker.
-##
-## Engineering §7 (a material made in a fight compiles its shader): nothing is
-## made at a blow. SETS sets of three thorns and a light are laid once under the
-## hero's effects (lay()); their materials and the thorn's mesh are kept for the
-## game, compiled as they are made (get_rid); warm() draws them a few frames,
-## clear, as a room starts with the augment in the drum. A blow takes the set
-## shown longest ago (shoot()). The hero's effect: his time, x1 under the slow world.
+## The sign of «Колючка»'s answer (rules §8яо.3): three teal thorns from the hero's chest through the striker, a short
+## teal light on it; the hero's effect, his time. Engineering §11: nothing is made at a blow - SETS sets laid once
+## (lay()), kept and warmed (warm()); a blow takes the set shown longest ago (shoot()).
 extends Node3D
 
 const NAME := &"ThornsLook"
@@ -25,7 +14,7 @@ const FROM := 0.3
 const PAST := 0.35
 const SHORTEST := 0.6
 const CHEST := 1.1
-## The thorn's base: thick enough to read from the fight's camera (0.05 m was two pixels at 1600x900).
+## The thorn's base: thick enough to read from the fight's camera (thinner is two pixels at 1600x900).
 const RADIUS := 0.08
 ## Grown from START_SCALE of their length in GROW_SEC, then faded out in FADE_SEC.
 const START_SCALE := 0.25

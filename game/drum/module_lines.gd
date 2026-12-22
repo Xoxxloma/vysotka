@@ -1,11 +1,6 @@
-## Task 67 (the scriptwriter's 67.4: «строка аугментации одна на все уровни»; the lead): an
-## augment's card line at its level - its words (ModuleDb's, the scriptwriter's) and the
-## numbers of that level, from the knobs (ModuleLevels: the key's own at 1, `_l2`/`_l3`
-## above; an active module's damage × its level's factor). The same words at every level,
-## so a rise reads «было → станет» (ui/card_level.gd rise_line); a level's new thing (its
-## extra clause) makes the next line whole. The catalog's column «Ур. 1 и рост».
-## The wheel (`drum/wheel` 1, the author's default): «Заслон» is armed by its click.
-## No class_name: preload("res://drum/module_lines.gd") (ModuleDb.augment_line).
+## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs
+## (ModuleLevels: the key's own at 1, `_l2`/`_l3` above). The same words at every level, so a rise
+## reads as a change (ui/card_level.gd rise_line). No class_name: preload (ModuleDb.augment_line).
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
@@ -98,7 +93,7 @@ static func _number(id: StringName, spec: Array, level: int) -> String:
 			return str(roundi(value * damage_factor(id, level)))
 		Kind.PER_SECOND:
 			return str(roundi(value / maxf(value_at(spec[2], level), 0.01) * damage_factor(id, level)))
-	# Task 70.2: «Четвёртое измерение» ур. 2 is 1.25 s - hundredths kept (Strings.decimal writes «1,25»).
+	# Hundredths kept: a level's 1.25 s must not read 1.3 (Strings.decimal writes «1,25»).
 	return Strings.decimal(snappedf(value, 0.01))
 
 
@@ -107,8 +102,7 @@ static func value_at(key: StringName, level: int) -> float:
 	return LEVELS.value_at(key, level, Tuning.base(key, LEVELS.default_of(key)))
 
 
-## An active module's damage at `level` (ModuleLevels.damage's: ×1.25 at 2, ×1.5 at 3);
-## a passive one's 1.
+## An active module's damage factor at `level` (ModuleLevels.damage's); a passive one's 1.
 static func damage_factor(id: StringName, level: int) -> float:
 	if ModuleDb.is_passive(id):
 		return 1.0

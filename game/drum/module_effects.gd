@@ -1,24 +1,10 @@
-## Performs the ten drum modules: takes DrumController.module_cast and does what
-## the module does to the player and the enemies. Every number is a `mod/*` key.
-##
-## Enemies are the members of the group `enemies` that are alive and past their
-## spawn mark; distances are measured between centres on the floor. Damage goes
-## only through PlayerDamage.hit() and Hurtbox.take_hit(), so psychosis scales it
-## and the victim applies its own knockback.
-##
-## Time moves only through advance(), which _physics_process calls: the rage
-## timer, the fire zones, the flight of the ram, the rewind history and the
-## floor traces all stand still on pause.
-## Rules: docs/features/drum-brawl/design.md, section 4.
-##
-## The modules of rules §3а fire with numbers of their own, `module/<id>/...`
-## (PRESET_TUNING): the wave, the lunge («Стриж»: a flight along the aim
-## whose lane blows up behind him, a blast where he lands), the stun (a cone that
-## drops every attack begun), the chain and the casing; the others keep `mod/*`.
+## Performs the drum modules (rules §4, §3а): takes DrumController.module_cast and does it to the hero
+## and the enemies. Damage goes only through PlayerDamage.hit() and Hurtbox.take_hit(), so psychosis
+## scales it and the victim applies its own knockback; time moves only through advance(), so pause stops it.
 class_name ModuleEffects
 extends Node
 
-## Rules §8яб.3 (task 23): a discharge over the whole screen struck (discharge_screen).
+## Rules §8яб.3: a discharge over the whole screen struck (discharge_screen).
 signal screen_discharged
 ## Rules §8яб.2, §8яб.4: a thrown thing landed (THROW_*) at `at`.
 signal throw_landed(kind: StringName, at: Vector3)
@@ -44,12 +30,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/rage_scale": 2.0,
 	&"mod/rage_psychosis": 6.0,
 	&"mod/rewind_sec": 3.0,
-	## Rules §8яб (task 23): the throws of the presets' drum - the aim point (the
-	## mouse no farther than throw_reach; the stick: the nearest group in its cone,
-	## throw_pad_reach without one), «Синтез»'s core (its flight, its pull for
-	## pull_sec within pull_radius at `synth_pull` m/s at the rim, then its blast),
-	## «Керогаз»'s canister (its flight, its pool's radius; the fire's numbers are
-	## module/arson/*).
+	## Rules §8яб: the throws - the aim point (the mouse no farther than throw_reach; the stick:
+	## the nearest group in its cone, throw_pad_reach without one), «Синтез»'s core (its flight,
+	## its pull for pull_sec within pull_radius at `synth_pull` m/s at the rim, then its blast),
+	## «Керогаз»'s canister (its flight, its pool's radius; the fire's numbers are module/arson/*).
 	&"mod/throw_reach": 10.0,
 	&"mod/throw_pad_reach": 7.0,
 	&"mod/throw_pad_cone_deg": 30.0,
@@ -71,8 +55,7 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/wave/knockback": 14.0,
 	## The brute is thrown this fast whatever its weight.
 	&"module/wave/brute_knockback": 7.0,
-	## Task 65.10 (the author: «стрижу дать просто взрыв полосой»): «Стриж» flies this far
-	## along the aim (short of a wall or a pit), this fast, untouchable.
+	## «Стриж» flies this far along the aim (short of a wall or a pit), this fast, untouchable.
 	&"module/lunge/lane": 9.0,
 	&"module/lunge/speed": 32.0,
 	## The lane he has passed, this wide, blows up behind him: this much to each in it,
@@ -102,8 +85,7 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## One who left the fire burns on this much a second, this long.
 	&"module/arson/afterburn_dps": 8.0,
 	&"module/arson/afterburn_sec": 3.0,
-	## Task 85.4 (the author on task-83c: «камора на защиту кажется слишком имбовая»): 2 (was 3; ур. 2-3 - 3,
-	## module_levels.gd). At his pace it took about half the blows at the Kadrovik (.logs/critic/t85/casing_model.py).
+	## Blows the casing takes whole (levels 2-3 in module_levels.gd).
 	&"module/casing/hits": 2.0,
 }
 
@@ -122,7 +104,7 @@ const RAGE_SOURCE := &"rage"
 const RAGE_KEY := &"fists/damage_scale"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
-## Rules §8яу.2-3 (task 50): the overclock's numbers; the screen's discharge (§8яб.3).
+## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
 const REACH_CASTS := preload("res://drum/reach_casts.gd")  # §8яу.32: «Гиперболоид», «Гарпун»
@@ -139,13 +121,13 @@ const GROUP_REACH := 2.5
 const GROUP := &"module_effects"
 ## The screen's flash of static of a discharge (CursedFlash joins it).
 const SCREEN_FLASH := &"screen_flash"
-## Task 46 T4: the thrown modules and the aim's shapes (drum/module_throws.gd).
+## The thrown modules and the aim's shapes.
 const THROWS := preload("res://drum/module_throws.gd")
-## Task 46 T4: the ram and the lunge, the modules that carry him (drum/module_flights.gd).
+## The ram and the lunge, the modules that carry him.
 const FLIGHTS := preload("res://drum/module_flights.gd")
-## Task 46 T4: the fire's zones and the afterburn (drum/module_fire.gd).
+## The fire's zones and the afterburn.
 const FIRE := preload("res://drum/module_fire.gd")
-const LEVELS := preload("res://drum/module_levels.gd")  # Task 67.3б: the modules' levels
+const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
 ## §8яо.2: «Четвёртое измерение»'s world slowed, and its watch that warms it before its first shot.
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
@@ -153,7 +135,7 @@ const ARC_PEAK := 1.6
 ## The colour of the throws: the amber of the technics (§8яб.8: not the hero's
 ## teal, not the allies' gold).
 const THROW_COLOR := Palette.ORANGE
-## §8яд.5б-5в (task 25): the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
+## §8яд.5б-5в: the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
 const MARKER_ALPHA := 0.85
 const MARKER_JAMMED := Palette.GREY
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
@@ -322,8 +304,8 @@ func setup(controller: DrumController, player: Node3D) -> void:
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
-		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
-		SLOWTIME_WATCH.watch(self, controller, _player)  # §8яо.2 (task 35): warm before its first shot.
+		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3: the ampoule's prick holds the hero as Q does.
+		SLOWTIME_WATCH.watch(self, controller, _player)  # §8яо.2: warm before its first shot.
 	reset_history()
 
 
@@ -332,13 +314,13 @@ func setup(controller: DrumController, player: Node3D) -> void:
 ## ×overclock/damage, its metres ×overclock/area, its time ×overclock/duration.
 func cast(id: StringName) -> void:
 	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
-	# Task 67.3б: ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
+	# ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
 	_cast_scale = LEVELS.capped(next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0) * LEVELS.damage(_controller.drum if is_instance_valid(_controller) else null, id), id)
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
 	if _player_alive():
-		_throws_part.echo(id)  # Task 64.4: where an aimed shot went, a moment (Q has no aim before it).
+		_throws_part.echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
 	_cast_overclocked = false
 	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
@@ -348,7 +330,7 @@ func cast(id: StringName) -> void:
 
 
 func _cast_module(id: StringName) -> void:
-	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Task 5 (rules §2а): it breaks the small things by him.
+	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
 	if REACH_CASTS.cast(self, id): return
 	match id:
 		&"wave":
@@ -364,14 +346,14 @@ func _cast_module(id: StringName) -> void:
 				_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
 				_preset_tune(&"module/chain/stun")
 			)
-		&"arson":  # Rules §8яб.4 (task 23): a canister on an arc to the aim, its pool there.
+		&"arson":  # Rules §8яб.4: a canister on an arc to the aim, its pool there.
 			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
 		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
 			_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
-		&"decoy":  # Rules §8яо.1 (task 34.1): the hero's grey projection at the aim.
+		&"decoy":  # Rules §8яо.1: the hero's grey projection at the aim.
 			var at := _throws_part.throw_point()
 			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
-		&"slowtime":  # Rules §8яо.2 (task 34.2): the world slower, he as ever (WorldTime; a boss's share of it, 70.2).
+		&"slowtime":  # Rules §8яо.2: the world slower, he as ever (WorldTime; a boss's share of it).
 			OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: SLOWTIME.start(_player))
 		&"casing":
 			var hits := roundi(_preset_tune(&"module/casing/hits"))
@@ -473,8 +455,7 @@ func history_span() -> float:
 
 ## A wave at `centre` (rules §8б.11, «Кинетик»): everyone within `radius`
 ## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage).
-## No look of its own: each caller draws its blast (tasks 70.4 and 71 - the hero's
-## flat teal ring was «просто круг»; art/dash_blast_look.gd, art/burst_looks.gd).
+## No look of its own: each caller draws its blast (art/dash_blast_look.gd, art/burst_looks.gd).
 func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName) -> void:
 	if not _player_alive():
 		return
@@ -502,8 +483,8 @@ func _preset_wave() -> void:
 			var scale := foe.push_scale()
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
-	# Rules §8яд.5в (task 25, the author): no hero's teal in it - a white ring of
-	# its reach, the fist's white flash, the air bent, the floor's dust, chips, cracks.
+	# Rules §8яд.5в: no hero's teal in it - a white ring of its reach, the fist's white
+	# flash, the air bent, the floor's dust, chips, cracks.
 	_ring(centre, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 	ChamberFx.impulse(self, centre, radius)
 
@@ -550,7 +531,7 @@ func _preset_tune(key: StringName) -> float:
 
 # --- the modules ---------------------------------------------------------------
 
-# --- the throws (rules §8яб, task 23) --------------------------------------------
+# --- the throws (rules §8яб) ----------------------------------------------------
 
 
 ## Everyone in the arc before the aim is hurt and left helpless.
@@ -705,7 +686,7 @@ func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float,
 	if hurtbox == null:
 		return false
 	amount *= _cast_scale * ShooterEffects.damage_scale(tag)  # §8яс.11: «Накал Корчатова», the shop's
-	# Rules §8ц.3 (task 21): the house's guard against this module.
+	# Rules §8ц.3: the house's guard against this module.
 	if HouseGuard.against(enemy, tag):
 		match tag:
 			&"chain", &"arson":
@@ -839,7 +820,7 @@ func _on_player_died(_hit: HitInfo) -> void:
 	_end_rage()
 
 
-## Rules §8яд section 2 with §8яд.5в (task 25): «Синтез»'s point and time from
+## Rules §8яд section 2 with §8яд.5в: «Синтез»'s point and time from
 ## its throw - a thin white circle of its blast's radius on the floor at the
 ## landing, and over the core's spot a thin white ring emptying till the blast
 ## (the flight and the pull, `total`). Its own clock; gone at the blast (or
@@ -922,7 +903,7 @@ class SynthTimer:
 		_arc_mesh.surface_end()
 
 
-## Rules §8яб.6 with the critic's §8яб.7а: where a throw lands (module_throws.gd).
+## Rules §8яб.6, §8яб.7а: where a throw lands (module_throws.gd).
 func throw_point() -> Vector3:
 	return _throws_part.throw_point()
 

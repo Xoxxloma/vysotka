@@ -1,10 +1,6 @@
-## Rules §8яу.40 (task 58): a false zone of «Ложь» - a red zone of a blow with no
-## blow behind it: drawn as an enemy's circle (Telegraph), filling over `life` s,
-## then gone; it hurts nobody, no sound, no source. Its node is at its centre, in
-## the group `lie_zones` (PsychosisLadder.LIE_GROUP): the look of task 57 (the
-## noise's contour, the dark under it - game-developer-3's watcher of the group)
-## tells it from a real one. PsychosisLadder lays it.
-## No class_name: preload("res://drum/lie_zone.gd").
+## Rules §8яу.40: a false zone of «Ложь» - an enemy's red circle (Telegraph) filling over `life` s
+## with no blow behind it: no hurt, no sound, no source. In PsychosisLadder.LIE_GROUP, so the
+## glitch look tells it from a real one. PsychosisLadder lays it. No class_name: preload.
 extends "res://core/false_zone.gd"
 
 const GROUP := &"lie_zones"

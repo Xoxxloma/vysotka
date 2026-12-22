@@ -1,9 +1,6 @@
-## The drum's thrown modules (rules §8яб.2, §8яб.4; task 46 T4 - out of module_effects.gd):
-## a canister or «Синтез»'s core on an arc to the aim (throw_point), its flight and
-## landing, the canister's pool, the core's draw and blast; the aim's shapes and marks
-## over the floor (aim_shape.gd). ModuleEffects holds it (_throws_part); its state
-## here, the effects' own through the back reference. No class_name:
-## preload("res://drum/module_throws.gd").
+## The drum's thrown modules (rules §8яб.2, §8яб.4): a canister or «Синтез»'s core on an arc to the aim, its
+## landing, the canister's pool, the core's draw and blast; the aim's shapes and marks (aim_shape.gd).
+## ModuleEffects holds it (_throws_part). No class_name: preload("res://drum/module_throws.gd").
 extends RefCounted
 
 var b: ModuleEffects
@@ -11,11 +8,11 @@ var b: ModuleEffects
 ## drawing [{at, left, scale, node}].
 var _throws: Array[Dictionary] = []
 var _cores: Array[Dictionary] = []
-## Task 51.8: the aim of a chamber with a direction - its shot's shape (aim_shape.gd).
+## The aim of a chamber with a direction - its shot's shape (aim_shape.gd).
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 var _aim_shape: AIM_SHAPE
-## Task 64.4: the marks after the aim (aim_shape.gd's MARKS_NAME): the landing of what
-## flies, the pool's rim, the echoes of aimed shots [{mark, left}].
+## The marks after the aim (aim_shape.gd's MARKS_NAME): the landing of what flies, the pool's rim, the
+## echoes of aimed shots [{mark, left}].
 var _marks: AIM_SHAPE
 var _echoes: Array[Dictionary] = []
 ## An aimed shot's echo stays this long, fading.
@@ -26,7 +23,7 @@ func _init(host: ModuleEffects) -> void:
 	b = host
 
 
-## Rules §8яб.6 with the critic's §8яб.7а: where a throw lands - the mouse: the
+## Rules §8яб.6, §8яб.7а: where a throw lands - the mouse: the
 ## point under it, mod/throw_reach at most; the stick: the middle of the group
 ## round the nearest enemy in its cone (mod/throw_pad_cone_deg) within the reach,
 ## mod/throw_pad_reach along it with none there. A wall on the way: short of it.
@@ -101,7 +98,7 @@ func _throw(kind: StringName, flight: float) -> void:
 	material.emission = ModuleEffects.THROW_COLOR
 	material.emission_energy_multiplier = 1.5 if kind == ModuleEffects.THROW_CORE else 0.4
 	if kind == ModuleEffects.THROW_CORE:
-		# §8яд.5в (the author: no orange): the core white-hot, its steel dark.
+		# §8яд.5в: no orange - the core white-hot, its steel dark.
 		material.albedo_color = Color(0.3, 0.3, 0.32)
 		material.emission = ChamberFx.HEAT
 	else:
@@ -117,8 +114,8 @@ func _throw(kind: StringName, flight: float) -> void:
 	body.global_position = from + Vector3(0.0, ModuleEffects.LINE_HEIGHT, 0.0)
 	# §8яу.3: an overclocked cast's scale and metres go with the thing thrown.
 	var record := {"kind": kind, "from": from, "to": to, "age": 0.0, "flight": maxf(flight, 0.05), "node": body, "scale": b._cast_scale, "reach": b._cast_reach}
-	# §8яд section 2 (task 25): a delayed effect shows its point and time from the
-	# throw - the core's blast circle and its timer, white (§8яд.5в).
+	# §8яд section 2: a delayed effect shows its point and time from the throw - the core's blast circle and
+	# its timer, white (§8яд.5в).
 	if kind == ModuleEffects.THROW_CORE:
 		var timer := ModuleEffects.SynthTimer.make(to, b._tune(&"mod/synth_radius"), maxf(flight, 0.05) + b._tune(&"mod/synth_pull_sec"))
 		b.add_child(timer)
@@ -205,7 +202,7 @@ func _advance_core(index: int, core: Dictionary, delta: float) -> void:
 	b._cast_scale = float(core["scale"])
 	_blast_at(at, &"heartburst", b._tune(&"mod/synth_radius"), b._tune(&"mod/synth_damage"), b._tune(&"mod/synth_knockback"))
 	b._cast_scale = before
-	# Rules §8яд.5в (task 25): its blast - a mini atomic one, white and grey.
+	# Rules §8яд.5в: its blast - a mini atomic one, white and grey.
 	ChamberFx.synth_blast(b, at, b._tune(&"mod/synth_radius"))
 	b.core_blasted.emit(at)
 
@@ -261,9 +258,9 @@ func _blast_at(centre: Vector3, id: StringName, radius: float, damage: float, kn
 	b._ring(middle, radius, ChamberFx.FLASH_WHITE, ModuleEffects.TRACE_SEC, 0.2)
 
 
-## The aims over the floor (§8ящ: F and Q throw at the cursor at once, no aim before;
-## task 51.8: a chamber with a direction under the hammer - its shot's own shape,
-## aim_shape.gd, a child of the effects made here) and the marks after them.
+## The aims over the floor (§8ящ: F and Q throw at the cursor at once, no aim before; a chamber with a
+## direction under the hammer - its shot's own shape, aim_shape.gd, a child of the effects made here) and the
+## marks after them.
 func _show_marker() -> void:
 	if _aim_shape == null:
 		_aim_shape = AIM_SHAPE.new()
@@ -276,7 +273,7 @@ func _show_marker() -> void:
 	_aim_shape.advance()
 
 
-## Task 64.4: the marks after the aim now - each thing in the air, its landing (the
+## The marks after the aim now - each thing in the air, its landing (the
 ## canister's circle of its pool, the hero's teal point; the core its point only: its
 ## timer's circle is there from the throw); each pool burning, its rim; the echoes.
 func _marks_now(delta: float) -> Array[Dictionary]:
@@ -305,7 +302,7 @@ func _marks_now(delta: float) -> Array[Dictionary]:
 	return out
 
 
-## Task 64.4 (ModuleEffects.cast, `id` going off now): an aimed chamber that does not
+## ModuleEffects.cast, `id` going off now: an aimed chamber that does not
 ## fly leaves its shape a moment where it went - a directed one's shape by his aim as
 ## cast, the decoy's circle and point at its spot. Q fires them at the cursor with no
 ## aim before; out of an aim it is the aim's last look, fading.

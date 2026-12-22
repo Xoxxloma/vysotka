@@ -1,24 +1,6 @@
-## Rules §8яу.36-47 (task 58): the psychosis ladder - four steps by psychosis
-## whole (the floor in it), from nought: 20 «Шум», 40 «Двоение», 60 «Подмена»,
-## 80 «Ложь» (`psychosis/step_*`, «Порог» moves all four: Psychosis.threshold, step_of).
-## The steps pile up: at 80 all below act too. Only in the drum's loop
-## (PsychosisLoop.is_on); `psychosis/ladder` 0 - none, the psychosis of before task 58.
-##   - 20+ «Шум»: the boards (LedBoard: noise_line, stutter);
-##   - 40+ «Двоение»: the phantoms 1, 2, 1, 2 by waves (PsychosisLoop.phantom_scenes);
-##     «Резвые» - the enemies walk `ladder/haste` (Enemy.pace: enemy/haste_scale), no windup shorter;
-##   - 60+ «Подмена»: swap_started (the look's - posters, walls, lamps); the strong
-##     glitches and the scrap ×1.5 (PsychosisLoop); «Злые» - the enemies' damage
-##     `ladder/angry` (Enemy.tune: enemy/angry_scale);
-##   - 80+ «Ложь»: a false zone every `ladder/lie_every` s in a fight (lie_zone.gd), not
-##     within `ladder/lie_gap` m of a real one, none in a boss's room; «Без передышки»
-##     - the pauses after an attack `ladder/rest` (Enemy.rest_scale: enemy/rest_scale); every
-##     `ladder/ghost_every`-th enemy killed leaves a phantom (never a phantom's).
-## A boss himself (Enemy.is_boss_body) takes «Злые» only; his helpers and phantoms all.
-## A step up - the threshold's sound and a caption PSY_STEP_* (once a run a step, then
-## the sound alone); a step down (an ampoule, a rest, a breakdown) - its own sound.
-## The contract with the look (game-developer-3): the node in the group Groups.PSYCHOSIS_LADDER, step(),
-## step_changed, swap_started; the false zones in LIE_GROUP with `radius` and `life`.
-## PsychosisLoop's child. No class_name: preload("res://drum/psychosis_ladder.gd").
+## Rules §8яу.36-47: the psychosis ladder - 20 «Шум», 40 «Двоение», 60 «Подмена», 80 «Ложь», piling
+## up, only in the drum's loop; a boss himself takes «Злые» only. The look's contract: the group
+## Groups.PSYCHOSIS_LADDER, step(), step_changed, swap_started, LIE_GROUP zones. No class_name: preload.
 extends Node
 
 ## The step now changed (0-4).

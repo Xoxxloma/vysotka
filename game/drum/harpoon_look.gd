@@ -1,24 +1,6 @@
-## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): «Гарпун»
-## seen. The shot is a hook along the aim, up to 14 m (`module/harpoon/reach`): the
-## first enemy on its line is hooked and flies to the hero at 24 m/s
-## (`module/harpoon/pull_speed`); a wall stops the hook. Here only its look: an
-## amber cable with a steel hook on its end, seen while it pulls. The hook flies
-## out at FLY_SPEED, the cable paying out after it in a slack wave that straightens
-## as it goes; hooked, the cable is taut and trembles, the hook in the enemy's
-## chest, wherever the pull takes it; let go, the cable goes out in RELEASE_SEC. A
-## hook that hooked nobody comes back to the hand by itself and is gone. Its amber
-## and its kinds of material - reach_fx.gd.
-##
-## game-developer's mechanics (task 50, slice 2), with
-## `const HARPOON_LOOK := preload("res://drum/harpoon_look.gd")`:
-##   var look := HARPOON_LOOK.fire(hero, point) as HARPOON_LOOK  # `point`: where the hook
-##                                       # stops (the reach's end, a wall, the first enemy)
-##   look.attach(enemy)                  # hooked: the hook goes to it and holds on
-##   look.release()                      # the pull is over
-## flight_sec() tells how long the hook takes to get somewhere (to time the hit by
-## it, if wanted); reached() says the hook got where it flew. A hero or an enemy
-## gone frees or lets go by itself.
-## No class_name: preload("res://drum/harpoon_look.gd").
+## «Гарпун» seen (rules §8яу.32): an amber cable with a steel hook flying out along the aim, taut while it pulls,
+## gone in RELEASE_SEC once let go; a hook that hooked nobody comes back. Mechanics are ReachCasts', materials
+## reach_fx.gd. Use: fire(), attach(enemy), release(). No class_name: preload("res://drum/harpoon_look.gd").
 extends Node3D
 
 ## The hook got where it flew: the point it was fired at, or the enemy it holds.
@@ -26,7 +8,7 @@ signal reached(at: Vector3)
 
 const REACH_FX := preload("res://drum/reach_fx.gd")
 const SELF := preload("res://drum/harpoon_look.gd")
-## The hook's flight out (m/s): 14 m in 0.2 s; its way back when it hooked nobody.
+## The hook's flight out (m/s), the whole reach in about 0.2 s; its way back when it hooked nobody.
 const FLY_SPEED := 70.0
 const BACK_SPEED := 45.0
 ## A hook that hooked nobody waits this long where it stopped, then comes back.
@@ -40,9 +22,8 @@ const HAND_HEIGHT := 1.1
 const HAND_OUT := 0.35
 ## The hook holds on this high on an enemy (its chest).
 const ENEMY_HEIGHT := 1.0
-## The cable: its body this wide (amber, laid over the floor: the first frames'
-## added pale amber washed out to a pink on the light floor), its glow this wide;
-## this many points.
+## The cable: its body this wide (amber laid over the floor: an added pale amber washes out to pink on
+## the light floor), its glow this wide; this many points.
 const CABLE_WIDTH := 0.08
 const CABLE_GLOW := 0.3
 const CABLE_GLOW_ALPHA := 0.4
@@ -54,9 +35,8 @@ const WAVES := 2.5
 const WAVE_HZ := 3.0
 ## Hooked: taut, trembling this much in its middle.
 const TREMBLE := 0.03
-## The hook: its shaft, its point, its three prongs (their length, their spread out).
-## Sized to read from the fight's camera (~60 px a metre at 1600 x 900): the first
-## frames' 0.42 m hook was a grey speck.
+## The hook: its shaft, its point, its three prongs (their length, their spread out). Sized to read from
+## the fight's camera (~60 px a metre at 1600 x 900): a smaller hook reads as a grey speck.
 const SHAFT_LENGTH := 0.5
 const SHAFT_RADIUS := 0.045
 const POINT_LENGTH := 0.22

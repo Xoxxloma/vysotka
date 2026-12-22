@@ -1,9 +1,6 @@
-## Rules §8яо.2 (task 35, the author's drop on task-34: the first shot of
-## «Четвёртое измерение» in a session cost 58-117 ms, each 16-27 ms - its
-## shaders compiled at the shot): the chamber warm before its first shot. At a
-## room's start and as the drum changes, with the chamber in the drum, the
-## room's node of drum/slowtime.gd is made now (warm(): its shaders drawn once,
-## unseen); its shot then only switches it on. One under ModuleEffects (setup()).
+## «Четвёртое измерение» (rules §8яо.2) warm before its first shot: its shaders compiled at the shot
+## drop a frame, so at a room's start and as the drum changes, with the chamber in the drum, the room's
+## node of drum/slowtime.gd is made now (warm()). One under ModuleEffects (setup()).
 extends Node
 
 const SELF := preload("res://drum/slowtime_watch.gd")

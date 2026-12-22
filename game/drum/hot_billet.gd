@@ -1,18 +1,6 @@
-## Rules §8яф.18 (task 56): «Горячий цех»'s billet - the hero's. A phantom he killed
-## throws it at the nearest real enemy: a hot bar of steel on an arc, `flight` s;
-## landed, every enemy within `radius` of its spot takes `damage` × the fists'
-## damage scale as it lands (§8яф.8) and a push of `push` out of its middle - the
-## hero's blow (PlayerDamage), tagged TAG; then it lies cooling and goes.
-## No red circle on the floor: red is the enemies' and the danger's to the hero - this
-## one is his, it must not read as theirs (task 58): white-hot (HOT, not the Brigade's
-## orange), a trail of white sparks behind it, a thin cold white ring of its blow's
-## `radius` on the floor where it lands (the hero's chambers' aim is cold white), white
-## sparks as it lands; cooling to grey. Its materials kept for the game (warm()). Never the hero.
-## Task 89 (the author: «летят без анимации, просто какими-то кривыми кирпичами»): a
-## chamfered bar of steel (HotBilletLook), out of the phantom's hand - its body turns
-## and throws it overarm (thrown_by()), the bar held HOLD_SEC of its `flight`, then on
-## its arc tumbling end over end in the plane of its way, TUMBLE turns, so it lands
-## lying flat along it. Was a box turned on a fixed axis, out of the air at the chest.
+## Rules §8яф.18: «Горячий цех»'s billet, the hero's blow - a dead phantom throws a white-hot bar at the
+## nearest real enemy; landed, every enemy within `radius` takes `damage` × the fists' scale (§8яф.8) and a
+## push. White-hot and a cold white ring, no red: it is his and must not read as the enemies' danger.
 class_name HotBillet
 extends Node3D
 
@@ -74,9 +62,8 @@ var _released: bool = false
 var _thrower_model: Node3D
 var _thrower_name: StringName = &""
 var _throw: LOOK
-## Its materials kept for the game: each kind's shader stays compiled between the
-## billets (engineering §7.1: no compile in the middle of a fight) - the hot steel,
-## the trail's sparks, the ring and its ink.
+## Its materials kept for the game: each kind's shader stays compiled between the billets (engineering
+## §11.1: no compile in the middle of a fight) - the hot steel, the trail's sparks, the ring and its ink.
 static var _kept: StandardMaterial3D
 static var _trail_look: StandardMaterial3D
 static var _ring_look: StandardMaterial3D
@@ -271,7 +258,7 @@ static func hot_material() -> StandardMaterial3D:
 	if _kept == null:
 		_kept = StandardMaterial3D.new()
 		_kept.albedo_color = HOT
-		# Task 89: its faces white-hot, its chamfers duller - its shape reads in its glow.
+		# Its faces white-hot, its chamfers duller - its shape reads in its glow.
 		_kept.albedo_texture = LOOK.ramp()
 		_kept.emission_enabled = true
 		_kept.emission = HOT
@@ -345,10 +332,9 @@ func _set_ring(alpha: float) -> void:
 		(part as GeometryInstance3D).transparency = 1.0 - clampf(alpha, 0.0, 1.0)
 
 
-## Engineering §7 (task 58): the billet's materials - its hot steel, its trail, its
-## ring and the ring's ink, half seen as they are in flight - drawn once a game under
-## the floor at `at` under `parent` (a fighting room's build: RunDirector's warm-up),
-## the first billet no long frame.
+## Engineering §11.1: the billet's materials - its hot steel, its trail, its ring and the ring's ink, half
+## seen as they are in flight - drawn once a game under the floor at `at` under `parent` (a fighting room's
+## build: RunDirector's warm-up), so the first billet makes no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return

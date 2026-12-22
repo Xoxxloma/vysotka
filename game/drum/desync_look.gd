@@ -1,14 +1,6 @@
-## «Рассинхрон» (rules §8яф.18, task 58): the look of an enemy out of sync - torn
-## bands of static over its body in its silhouette's steady white line
-## (StaticLook.desync_material; task 57's look of the glitch, as the Trio's noise
-## in her change), as long as Trophies.desynced_left() says, fading over its last
-## second (FADE_SEC). A shell of its model's meshes (SkinShell), as a phantom's;
-## an enemy with no model a capsule's shell. The enemy's red outline, eyes and
-## spot stay its own over it: the shell draws on its body, never round it.
-##
-## DrumLoop puts it beside itself; it reads the trophies' node (Trophies.of) each
-## frame - nothing while «Рассинхрон» is not held. Its sign's sound is Trophies'.
-## No class_name: preload("res://drum/desync_look.gd").
+## «Рассинхрон»'s look (rules §8яф.18): torn bands of static over an out-of-sync enemy's body in a steady white
+## line (StaticLook.desync_material, a SkinShell of its meshes), fading over its last FADE_SEC; its red outline
+## and spot stay its own. Reads Trophies.of each frame; no class_name: preload("res://drum/desync_look.gd").
 extends Node
 
 const SELF := preload("res://drum/desync_look.gd")

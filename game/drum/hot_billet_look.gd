@@ -1,16 +1,6 @@
-## Task 89 (the author on the test build: «заготовки, которые перк бригады, летят без
-## анимации, просто какими-то кривыми кирпичами»): how «Горячий цех»'s billet (HotBillet)
-## looks and leaves the phantom's hand.
-## - The billet: a square bar of steel with its long edges and its ends chamfered (as the
-##   billets on the lathe hall's rack, assets/props/tier2/blank_rack - none of the Meshy
-##   rack's pieces is a whole bar, so it is made here). Its faces glow brighter than its
-##   chamfers (an emission ramp by face, `u` of its UV): from above, as it tumbles, its
-##   edges read and it does not go flat white. White-hot, no red and no orange.
-## - The throw: the killed phantom's body (its corpse, CharacterVisual) turns to the
-##   billet's target and throws it overarm - the shooter's Crouch_Pull_and_Throw, put on
-##   a skeleton that has no throw of its own (MixamoClip.retarget, once a model, drawn
-##   up by warm()) - its death played on after. The billet rides in its right hand till
-##   the release (HotBillet.HOLD_SEC), then flies.
+## How «Горячий цех»'s billet (HotBillet) looks and leaves the phantom's hand: a chamfered white-hot bar
+## (faces brighter than chamfers, so its edges read from above as it tumbles; no red, no orange), thrown
+## overarm by the killed phantom's corpse - the shooter's Crouch_Pull_and_Throw retargeted onto it.
 extends RefCounted
 
 ## The bar (m): its length, its square's side, its long edges' and its ends' chamfers.
@@ -238,8 +228,8 @@ static func throw_for(model: Node3D, bones: Skeleton3D, player: AnimationPlayer,
 	return clip
 
 
-## Engineering §7: the phantoms' throws put on their skeletons at a room's build, not at
-## the first throw (~20 ms a model): the creep's and the shooter's phantoms' models.
+## Engineering §11: the phantoms' throws are put on their skeletons at a room's build, not at the first
+## throw (~20 ms a model): the creep's and the shooter's phantoms' models.
 static func warm_throws() -> void:
 	for shooter: bool in [false, true]:
 		var scene := Phantom.scene(shooter)

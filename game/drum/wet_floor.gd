@@ -1,13 +1,6 @@
-## Rules §8яб.5 (task 23): «Таран-привод»'s wet floor - the sector of its swing
-## wet for `life` seconds: a body flung over it slides farther (its push's
-## friction × FRICTION: 0.67, half as far again; a body asks FloorPatch.friction_at()).
-## The hero is no part of it. Seen as dark water with glints (no blue: the
-## hero's teal stays his) - its sector of `radius` and `half_arc` round `aim`.
-## Task 58 (a strong strike as often as it goes, its sweeps one over another): the
-## water does not darken where wet floors lie over each other - a new one's look
-## takes over from any older one lying round about the same spot (SAME_SPOT of its
-## radius; the older still wets its floor, only unseen). The two materials are kept
-## for the game, an instance fading by its transparency; drawn once by warm().
+## «Таран-привод»'s wet floor (rules §8яб.5): the sector of its swing wet for `life` s, a body flung over it
+## slides farther (FloorPatch.friction_at); the hero is no part of it. Dark water with glints, no blue; a newer
+## one hides the look of an older one round the same spot, so stacked sweeps do not darken the water.
 class_name WetFloor
 extends FloorPatch
 
@@ -182,7 +175,7 @@ func _sector(outer: float, inner: float) -> ArrayMesh:
 	return mesh
 
 
-## Engineering §7 (task 58: the first sweep of a fight cost a 36 ms frame in a window):
+## Engineering §11 (the first sweep of a fight cost a 36 ms frame in a window):
 ## its two materials drawn once a game, half seen as when fading, under the floor at
 ## `at` under `parent` (a fighting room's build: RunDirector's warm-up).
 static func warm(parent: Node, at: Vector3) -> void:

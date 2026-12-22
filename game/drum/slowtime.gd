@@ -1,26 +1,6 @@
-## Rules §8яо.2 (task 34.2): «Четвёртое измерение» - the active chamber's shot.
-## For `slowtime/sec` (1 / 1.25 / 1.5 s by its level, task 70.2) the world runs
-## `slowtime/slow` (80 / 90 / 95 %) slower (WorldTime: the enemies, their shots and
-## beams, the hazards, the lifts, the waves; task 64.8 with 70.2: with a boss in the
-## room the whole of it `slowtime/boss_share` 0.5 of that, this node's grey and
-## muffle too, WorldTime.begin); the hero,
-## his blows and his shots as ever. This node runs the world's clock in the hero's time and, meanwhile:
-## - the world's particles slowed (their speed_scale), new ones too;
-## - the world's loose bodies (WorldTime.BODIES: the kamikaze's wreck) slowed -
-##   their speeds, gravity and damping - their settle timers stopped; back after;
-## - the world grey, the hero in his colour (no violet - that is psychosis): his
-##   toon writes his stencil mark (HeroLook.MASK_REF 2) in the opaque pass while
-##   it lasts (a copy of the toon shader, swapped back after), and a full-screen
-##   quad, the first of the transparent pass, greys every pixel not his - the
-##   telegraphs, puddles, x-rays and lines drawn after it keep their colours;
-## - the sound muffled (AudioBuses.slowtime_muffle).
-## A second shot renews it. One node a room, under its arena (gone with it),
-## dormant between shots: task 35 (the author's drop on task-34 - each shot
-## compiled the grey's shader anew, the first the hero's too: 58-117 ms, then
-## 16-27 ms) - drum/slowtime_watch.gd warms it at a room's start with the chamber
-## in the drum: its shaders drawn once (the hero's marking toon, the grey at
-## amount 0: unseen), the world's particles listed as they come; a shot then
-## only switches it on, its end off.
+## «Четвёртое измерение» (rules §8яо.2): the world's clock (WorldTime) runs slow in the hero's time - its particles and
+## loose bodies (WorldTime.BODIES) slowed, the world grey but the hero, the sound muffled (AudioBuses.slowtime_muffle).
+## One node a room, under its arena, dormant between shots and warmed at a room's start: a shot's compile drops a frame.
 extends Node
 
 const SELF := preload("res://drum/slowtime.gd")
@@ -29,9 +9,9 @@ const FADE_SEC := 0.15
 const GREY := 0.92
 ## The first of the transparent pass (Godot sorts it by priority, then far to near).
 const QUAD_PRIORITY := -128
-## Task 35: the frames the warm-up draws the hero's marking toon and the grey.
+## The frames the warm-up draws the hero's marking toon and the grey.
 const WARM_FRAMES := 2
-## Task 35: the screen's copy without its mip chain (filter_linear: no blur pass a frame).
+## The screen's copy without its mip chain (filter_linear: no blur pass a frame).
 const QUAD_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -71,8 +51,8 @@ var _particles: Array[Node] = []
 var _piles: Array[Node] = []
 
 
-## The shot: the world slowed by `hero`'s «Четвёртое измерение» (a second one
-## renews the one on). The room's node (made now if not warm yet).
+## The shot: the world slowed by `hero`'s «Четвёртое измерение» (`slowtime/slow`, with a boss in the room
+## `slowtime/boss_share` of it; a second one renews the one on). The room's node (made now if not warm yet).
 static func start(hero: Node3D) -> Node:
 	var node := _node_for(hero)
 	if node != null:
@@ -80,7 +60,7 @@ static func start(hero: Node3D) -> Node:
 	return node
 
 
-## Task 35: the room's node made now, dormant - its shaders drawn once, before
+## The room's node made now, dormant - its shaders drawn once, before
 ## the chamber's first shot (drum/slowtime_watch.gd). The one there if made.
 static func warm(hero: Node3D) -> Node:
 	return _node_for(hero)
@@ -101,7 +81,9 @@ static func _node_for(hero: Node3D) -> SELF:
 	return made
 
 
-## Task 35: the grey's shader, made once (a new one a shot compiled anew).
+## The grey's shader, made once (a new one a shot compiled anew): a full-screen quad, the first of the transparent
+## pass, greys every pixel without the hero's stencil mark (HeroLook.MASK_REF, written by a copy of his toon while it
+## lasts) - the telegraphs, puddles, x-rays and lines drawn after it keep their colours.
 static func quad_shader() -> Shader:
 	if _quad_shader == null:
 		_quad_shader = Shader.new()
@@ -129,8 +111,8 @@ func _ready() -> void:
 	_warm_left = WARM_FRAMES
 
 
-## The shot: the world slow from now - its clock, the hero's mark, the sound, the
-## particles, the grey; on already, its 3 s (and the boss's 1.5) anew.
+## The shot: the world slow from now - its clock, the hero's mark, the sound, the particles, the grey; on
+## already, its time anew.
 func shoot() -> void:
 	WorldTime.begin(self)
 	if _on:
@@ -140,8 +122,7 @@ func shoot() -> void:
 	_warm_left = 0
 	_mark_hero(true)
 	AudioBuses.slowtime_muffle(true)
-	# dev1's bot on task-34b (seed 691527): sparks and puffs listed live under a
-	# second - the freed ones dropped before a call takes one.
+	# Sparks and puffs listed live under a second: the freed ones dropped before a call takes one.
 	_prune_particles()
 	for node in _particles:
 		_slow_particles(node)

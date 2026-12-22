@@ -1,8 +1,5 @@
-## The drum on the hero's forearm (rules §3а «Ощущение выстрела»): a teal cylinder
-## with its chambers round it, a bracelet (§8к.11), on the left forearm of the hero's model
-## (BONE; a hero with no model wears it at ARM_OFFSET). It turns as the circle of
-## the HUD does (DrumTurn): one chamber at every F and Q, two turns and on at a
-## spin. Hidden while there is no drum (preset 0, drum/enabled 0).
+## The drum on the hero's left forearm (rules §3а «Ощущение выстрела», §8к.11): a teal bracelet with its chambers round it, on
+## BONE of his model (ARM_OFFSET with no model). It turns as the HUD's circle does (DrumTurn); hidden while there is no drum.
 class_name DrumArm
 extends Node3D
 
@@ -14,10 +11,8 @@ const BONE := "mixamorig_LeftForeArm"
 const ON_BONE := Vector3(-0.013, 0.12, 0.015)
 ## Where the drum hangs on a hero without a model: by his left side, chest high.
 const ARM_OFFSET := Vector3(0.38, 1.0, 0.0)
-## §8к.11 (the author: «бирюзовое кольцо ОГРОМНОЕ … надо сильно уменьшать и
-## утоньшать»): a bracelet tight on the forearm, 6 mm over his sleeve, not a
-## glowing disc wider than the shoulder (it was 0.14 across 0.22 long, balls of
-## 0.04 round it). The chambers small, sunk into its rim: domes on it.
+## §8к.11: a bracelet tight on the forearm, 6 mm over his sleeve, not a glowing disc wider than
+## the shoulder. The chambers small, sunk into its rim: domes on it.
 const RADIUS := 0.075
 const LENGTH := 0.07
 const CHAMBER_RADIUS := 0.018
@@ -25,16 +20,15 @@ const CHAMBER_SINK := 0.006
 ## A lit rim at the chamber under the hammer side: the drum reads at a glance.
 const COLOR_BODY := Palette.HERO
 const COLOR_CHAMBER := Color(0.04, 0.06, 0.07)
-## Rules §8яд (task 25, section 3): a misfire - the drum jerks idle on his arm,
-## JERK_SEC, a kick of JERK m along it and back.
+## Rules §8яд: a misfire - the drum jerks idle on his arm, JERK_SEC, a kick of JERK m along it
+## and back.
 const JERK_SEC := 0.18
 const JERK := 0.05
 ## Frames to wait for the hero's model before the drum goes on his side.
 const MODEL_WAIT_FRAMES := 30
-## The author's knobs (F1 «Главное» -> Барабан): from the game's camera the drum
-## reads as a bracelet. drum/arm_scale: its size (1 as it is); drum/arm_glow: its
-## chambers lit teal while the drum is ready, dark through its recharge (0 never,
-## 1 full).
+## Knobs (F1 «Главное» -> Барабан): from the game's camera the drum reads as a bracelet.
+## drum/arm_scale: its size (1 as it is); drum/arm_glow: its chambers lit teal while the drum
+## is ready, dark through its recharge (0 never, 1 full).
 const TUNING: Dictionary[StringName, float] = {
 	&"drum/arm_scale": 1.0,
 	&"drum/arm_glow": 0.0,
@@ -43,7 +37,7 @@ const SCALE_MIN := 0.25
 const SCALE_MAX := 4.0
 ## The chambers lit at drum/arm_glow 1: their emission.
 const LIT_ENERGY := 4.0
-## Task 64.3: the chamber Q fired, as the spin lands on it (DrumTurn.Q_HOLD_SEC).
+## The chamber Q fired, as the spin lands on it (DrumTurn.Q_HOLD_SEC).
 const FLASH_ENERGY := 10.0
 
 var _controller: DrumController
@@ -56,7 +50,7 @@ var _waited: int = 0
 var _last_fired: int = -1
 var _dark: StandardMaterial3D
 var _lit: StandardMaterial3D
-## Task 64.3: the chamber Q's spin landed on, flashing till its click (made with the drum).
+## The chamber Q's spin landed on, flashing till its click (made with the drum).
 var _flash: StandardMaterial3D
 var _flashed: int = -1
 var _glow: float = -1.0
@@ -236,12 +230,12 @@ func _on_drum_fired(result: Dictionary) -> void:
 		_jerk_left = JERK_SEC
 		jerks += 1
 	if result.get("via", &"") == DrumController.VIA_Q:
-		# Task 64.3: Q's - its spin (drum_spun, next) lands on it.
+		# Q's - its spin (drum_spun, next) lands on it.
 		return
 	_turn_to_top()
 
 
-## Task 66.10а: the wheel clicked on - the drum turns to its new chamber.
+## The wheel clicked on - the drum turns to its new chamber.
 func _on_wheel_clicked(_click: Dictionary) -> void:
 	if is_instance_valid(_controller) and _count > 0:
 		_turn_to_top()
@@ -250,7 +244,7 @@ func _on_wheel_clicked(_click: Dictionary) -> void:
 func _turn_to_top() -> void:
 	var top := _top_now()
 	if top == _turner.top() and _controller.wheel_holds():
-		# Task 66.10а: the wheel's hammer stays after a shot - no turn.
+		# The wheel's hammer stays after a shot - no turn.
 		return
 	if top == _turner.top():
 		# Fired at random into the same chamber again: still one full turn of the drum.
@@ -263,13 +257,13 @@ func _on_drum_spun() -> void:
 	if not is_instance_valid(_controller) or _count <= 0:
 		return
 	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
-		# Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, then clicks on.
+		# §8яу.12: Q's spin lands on the chamber that fired, then clicks on.
 		_turner.land(_last_fired, _top_now(), _count)
 		return
 	_turner.follow(_top_now(), _count, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
 
 
-## Task 64.3: the chamber Q's spin holds on lit bright till its click.
+## The chamber Q's spin holds on lit bright till its click.
 func _show_flash() -> void:
 	var held := _turner.held()
 	if held == _flashed:
@@ -278,7 +272,7 @@ func _show_flash() -> void:
 	_light_chambers()
 
 
-## Task 64.3: the chamber flashing now (-1 none; tests).
+## The chamber flashing now (-1 none; tests).
 func flashing_chamber() -> int:
 	return _flashed
 

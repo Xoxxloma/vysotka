@@ -1,23 +1,6 @@
-## Psychosis in the drum's loop (rules §8в.12): the knob of difficulty the
-## player turns. Only in the loop (DrumController.is_loop); elsewhere it does
-## nothing.
-##   - phantoms: a wave (and the concierge's whistle) brings `psychosis/
-##     phantoms_40_*` of them at 40-69 of psychosis as it comes, OLD_PHANTOMS_70
-##     at 70 and over, one of those a shooter at OLD_SHOOTER (phantom_scenes;
-##     Phantom); with the ladder (§8яу.38, psychosis_ladder.gd) from «Двоение» on,
-##     no chance: `phantoms_40_min` the 1st, 3rd... wave of a room, `_max` the 2nd, 4th...;
-##   - the screen's glitches: none below 40, light at 40-69 (thin stripes, the
-##     HUD trembling), stronger at 70 and over (the ladder: from «Двоение», «Подмена»);
-##   - the breakdown at 100: `psychosis/breakdown_sec` of a fill of static at
-##     half over the world (calmer than the HUD's: StaticLook.breakdown_material;
-##     task 57, was violet), under the HUD, the phantoms glowing no more; then
-##     psychosis to the floor, the floor up (§8яа.4);
-##   - the scrap of a room cleared at 40+ times `scrap/psychosis_40`, at 70+
-##     `scrap/psychosis_70` (scrap_scale, by psychosis as it is cleared; the
-##     ladder: from «Двоение», from «Подмена» - §8яу.41, the mark 70 gone).
-## Its child: the ladder (psychosis_ladder.gd, task 58).
-## The rest's and the boss's drop to the floor are DrumController's (relieve_rest,
-## clear_psychosis).
+## Psychosis in the drum's loop (rules §8в.12; only while DrumController.is_loop): phantoms (phantom_scenes), the
+## screen's glitches, the breakdown at 100 and the floor up after it (§8яа.4), the scrap's scale (scrap_scale_of).
+## Its child: the ladder (psychosis_ladder.gd, §8яу.38). The rest's and the boss's drops are DrumController's.
 class_name PsychosisLoop
 extends PsychosisLive
 
@@ -31,18 +14,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantoms_40_min": 1.0,
 	&"psychosis/phantoms_40_max": 2.0,
 	&"psychosis/breakdown_sec": 5.0,
-	## Rules §8яу.4, §8яу.7 (task 50, the author: «чистые выстрелы не дают психоз»):
-	## an overclocked chamber's shot (a passive one's misfire too) adds this; a
-	## plain one's nothing (psychosis/shot 3, shot_handmade 5 gone).
+	## Rules §8яу.4, §8яу.7: an overclocked chamber's shot (a passive one's misfire too)
+	## adds this; a plain one's nothing.
 	&"psychosis/overclock_shot": 10.0,
-	## §8яу.8 (the author: «давай для теста оставим 50»; task 60.10: «дно психоза 60»):
-	## the breakdown's and the ampoule's rise of the floor never over this.
+	## §8яу.8: the breakdown's and the ampoule's rise of the floor never over this.
 	&"psychosis/floor_max": 60.0,
-	## §8яу.9 (the author: «ок»): 1 - the drum silent in a breakdown, neither
-	## charged nor fired (DrumController.is_silenced); 0 - as before.
+	## §8яу.9: 1 - the drum silent in a breakdown, neither charged nor fired
+	## (DrumController.is_silenced); 0 - it charges and fires.
 	&"psychosis/break_silent": 1.0,
-	## §8яа.3: a phantom killed takes this off (not under the floor); task 44 (the
-	## author: psychosis unfelt, the phantoms put it out themselves) - none.
+	## §8яа.3: a phantom killed takes this off (not under the floor).
 	&"psychosis/phantom_kill": 0.0,
 	## §8яа.4: the breakdown over - psychosis to the floor, the floor up this.
 	&"psychosis/breakdown_floor": 10.0,
@@ -58,12 +38,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/ampoules": 1.0,
 	&"psychosis/ampoule_floor": 5.0,
 	&"psychosis/ampoule_sec": 0.5,
-	## §8яу.10 (the author: «снижай»): 1.25 and 1.5 (were 1.5 and 2).
+	## §8яу.10: the scrap's multipliers at 40+ and 70+.
 	&"scrap/psychosis_40": 1.25,
 	&"scrap/psychosis_70": 1.5,
 }
-## §8яу.41 (task 58): the old rules' phantoms at 70+ (`psychosis/ladder` 0 only):
-## 3-4, one a shooter at a half - their knobs gone with the mark 70.
+## §8яу.41: the old rules' phantoms at 70+ (`psychosis/ladder` 0 only): 3-4, one a
+## shooter at a half.
 const OLD_PHANTOMS_70 := Vector2i(3, 4)
 const OLD_SHOOTER := 0.5
 const LADDER := preload("res://drum/psychosis_ladder.gd")
@@ -80,27 +60,24 @@ const FILL_ALPHA := 0.5
 const BURST_EVERY: Array[Vector2] = [Vector2.ZERO, Vector2(2.5, 4.5), Vector2(1.0, 2.2)]
 const BURST_SEC: Array[Vector2] = [Vector2.ZERO, Vector2(0.12, 0.2), Vector2(0.2, 0.35)]
 const BURST_STRIPES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(2, 3), Vector2i(4, 6)]
-## Rules §8в.16г (the eye's pass): at 70+ the stripes half as thick as they
-## were (26 px); in the boss's room the glitches at BOSS_ROOM_SCALE - they ran
-## across her.
+## Rules §8в.16г: the stripes' height by level; in the boss's room the glitches at
+## BOSS_ROOM_SCALE - they ran across her.
 const STRIPE_HEIGHT: Array[float] = [0.0, 10.0, 13.0]
 const BOSS_ROOM_SCALE := 0.5
 const STRIPE_ALPHA: Array[float] = [0.0, 0.35, 0.5]
 const JITTER_PX: Array[float] = [0.0, 3.0, 8.0]
 const STRIPES_MAX := 8
-## Rules §8н.15б (task 19): with the screen's glitches off (the settings'
-## `psychosis/screen_glitch` 0) the breakdown is a still frame round the screen's
-## edge instead of the fill (the static's steady white, task 57: no grain, no
-## flicker) - the player knows the phantoms glow no more; weak (0.5) - the fill
-## half as strong. The stripes of a burst are static too (the HUD's).
+## Rules §8н.15б: with the screen's glitches off (`psychosis/screen_glitch` 0) the breakdown
+## is a still frame of static's steady white round the screen's edge instead of the fill (no
+## grain, no flicker); weak (0.5) - the fill half as strong. The stripes of a burst are static
+## too (the HUD's).
 const FRAME_WIDTH := 10
 const FRAME_ALPHA := 0.85
-## Rules §8яб.3, §8яб.8 (task 23, game-developer2's): a discharge over the whole
-## screen (ModuleEffects.discharge_screen - the cursed shot's before §8яу.1) tears
-## the screen this long - a burst of the strong glitch's torn stripes; with the
-## screen's glitches off, the still white frame as long instead (no flicker).
+## Rules §8яб.3, §8яб.8: a discharge over the whole screen (ModuleEffects.discharge_screen)
+## tears the screen this long - a burst of the strong glitch's torn stripes; with the screen's
+## glitches off, the still white frame as long instead (no flicker).
 const TEAR_SEC := 0.35
-## Task 62.3: the breakdown's caption as it begins stays this long.
+## The breakdown's caption as it begins stays this long.
 const BREAK_CAPTION_SEC := 2.0
 const STATIC := preload("res://art/static_look.gd")
 
@@ -163,7 +140,7 @@ func _ready() -> void:
 		_layer.add_child(stripe)
 		_stripes.append(stripe)
 	_look_rng.randomize()
-	# Rules §8яу.36 (task 58): the ladder of the loop's psychosis.
+	# Rules §8яу.36: the ladder of the loop's psychosis.
 	_ladder = LADDER.new()
 	_ladder.setup(_controller, self)
 	add_child(_ladder)
@@ -271,7 +248,7 @@ func advance(delta: float) -> void:
 	if _breakdown_left <= 0.0:
 		_show_breakdown(false)
 		if is_instance_valid(_controller):
-			# §8яа.4: to the floor, the floor +10.
+			# §8яа.4: to the floor, the floor up `psychosis/breakdown_floor`.
 			if _controller.floor_on():
 				var raised := _controller.after_breakdown()
 				Events.caption_requested.emit(_controller.floor_words(&"PSY_BREAKDOWN_FLOOR", &"PSY_BREAKDOWN_FLOOR_MAX", raised), Drum.OUT_GLITCH)
@@ -377,7 +354,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	_breakdowns += 1
 	_show_breakdown(true)
 	breakdown_started.emit()
-	# Task 62.3: what the breakdown does, as it begins - the drum silent so long, or «СРЫВ».
+	# What the breakdown does, as it begins - the drum silent so long, or «СРЫВ».
 	var silent := is_instance_valid(_controller) and _controller.is_silenced()
 	Events.caption_requested_for.emit(Strings.of(&"PSY_BREAKDOWN_START") % roundi(_breakdown_left) if silent else Strings.of(&"PSY_BREAKDOWN_START_LOUD"), Drum.OUT_GLITCH, BREAK_CAPTION_SEC)
 
@@ -444,7 +421,7 @@ func _start_burst(level: int) -> void:
 		var shift := _look_rng.randf_range(-0.1, 0.1) * screen.x * float(level - 1)
 		stripe.position = Vector2(shift, _look_rng.randf_range(0.0, screen.y - height))
 		stripe.size = Vector2(screen.x, height)
-		# Task 57: a stripe of static (was violet or pale violet), dimmer or brighter.
+		# A stripe of static, dimmer or brighter.
 		var light := 1.0 if _look_rng.randf() < 0.6 else 0.7
 		stripe.color = Color(STATIC.KEY * light, clampf(STRIPE_ALPHA[level] * power, 0.0, 1.0))
 

@@ -1,23 +1,6 @@
-## Rules §8щ.2 (task 21, idea 11; the lead's reading 6) with §8яф.7-8 (task 55):
-## «Код вахты»'s resident - the one a drum's shot calls for `life` seconds to
-## fight for the hero (they add up: each its own time and strength).
-## The creep's model (creep_blades) in the warm toon of the three (AllyLook.warm)
-## with a rim of our ochre (Palette.ALLY: an ally's, never the enemies' red),
-## no spot under its feet. A simple mind: to the nearest enemy, a blow of
-## `damage` every `hit_every` s within REACH of its body - the hero's blow
-## (Trophies.blow), inheriting as it lands the modules' damage, the fists', a
-## crit by his chance and the strength of the shot that called it (`called`),
-## together trophy/watch_code/most at most (Trophies.resident_scale) - no attack
-## tokens, none at the hero ever. It has no
-## hurtbox: no enemy strikes it, no enemy aims at it; walls stop it, bodies
-## do not.
-## Task 55 (the lead: six of them ran into one figure): each keeps a place of its
-## own (`place`, one of Trophies.RESIDENT_PLACES, given by turn as it is called) -
-## round its target on a ring inside its blow's reach, the side the hero strikes
-## from left free (HERO_GAP_DEG: the first two flank him, the next go round), and
-## with no enemy round the hero (KEEP_BY). Close to the ring it walks round it,
-## not through the one in its middle. Its blow waits for no place: it strikes as
-## soon as the target is in reach, as before.
+## «Код вахты»'s resident (rules §8щ.2 with §8яф.7-8): a drum's shot calls it for `life` s to fight for the hero - the creep's
+## model in the three's warm toon (AllyLook.warm), a Palette.ALLY rim, no spot. Its blow is the hero's (Trophies.blow, at most
+## Trophies.resident_scale); no attack tokens; no hurtbox: no enemy strikes or aims at it. Walls stop it, bodies do not.
 class_name WatchResident
 extends CharacterBody3D
 
@@ -45,7 +28,7 @@ const HOLD_SEC := 0.5
 const ATTACK := "Thrust_Slash"
 const ATTACK_SEC := 0.45
 const TAG := &"watch_code"
-## Its rim: our ochre, this wide on the screen.
+## Its rim: Palette.ALLY, this wide on the screen.
 const RIM_COLOR := Palette.ALLY
 const RIM_PX := 3.0
 
@@ -58,7 +41,8 @@ var called: float = 1.0
 var hero: Node3D
 var effects: ModuleEffects
 var look: CharacterVisual
-## Its place of Trophies.RESIDENT_PLACES (the standing ones' differ).
+## Its place of Trophies.RESIDENT_PLACES, given by turn so several never run into one figure (the standing ones' differ);
+## its blow waits for no place.
 var place: int = 0
 var _hit_left: float = 0.0
 var _blows: int = 0
@@ -92,7 +76,7 @@ func _ready() -> void:
 		dress(look)
 
 
-## The three's warm toon on its own copies of the materials, our ochre rim over it.
+## The three's warm toon on its own copies of the materials, the Palette.ALLY rim over it.
 static func dress(visual: CharacterVisual) -> void:
 	AllyLook.warm(visual)
 	var rim := ShaderMaterial.new()

@@ -1,16 +1,6 @@
-## The loop of task 10 on the hero (rules §8в.5, §8в.10): each swing of the
-## fists that hit someone (a strike out of a dash too) charges the drum
-## (DrumController.charge_by_fists), and the fists show the charge. Rules §8яд.1
-## (the author's task 25, «в той же палитре»): in the next chamber's family's
-## colour (ChamberMark.family_color: teal, amber; an overclocked one, §8яу.6, in
-## the glitch's static - its ball static in a white contour, its halo and light
-## the static's white: task 57, was violet), dim
-## while the drum recharges, bright and flaring with the cock's sound once
-## charged; a passive or an empty chamber next never lights them (a misfire
-## ahead: ChamberMark's crossed mark says it). Brighter than task 10's (the
-## author: «заметно ярче»). Out of the loop it does nothing and nothing glows;
-## it puts ChamberMark over the hero, and the look of «Рассинхрон» (desync_look.gd)
-## beside itself.
+## The drum's loop on the hero (rules §8в.5, §8в.10): fist swings that hit charge the drum (DrumController.charge_by_fists);
+## the fists glow in the next chamber's family colour (§8яд.1; overclocked §8яу.6: the glitch's static), dim recharging, never
+## for a passive or empty next. Also puts ChamberMark over the hero and the «Рассинхрон» look (desync_look.gd) beside itself.
 class_name DrumLoop
 extends Node
 
@@ -18,8 +8,8 @@ extends Node
 ## PASSIVE no longer shown (§8яд: a passive or empty chamber never lights them).
 enum Glow { NONE, CHARGED, OVERCLOCKED, PASSIVE, DIM }
 
-## Rules §8в.10 (the critic's review): charged with a passive under the hammer -
-## «ready, but a misfire», grey steel, not the dark of «not ready».
+## Rules §8в.10: charged with a passive under the hammer - «ready, but a misfire», grey steel, not the dark
+## of «not ready».
 const COLOR_STEEL := Palette.GREY
 
 ## The fists of the hero's model; a hero with no model wears the glow at HAND_OFFSETS.
@@ -126,7 +116,7 @@ func _ready() -> void:
 		light.omni_range = LIGHT_RANGE
 		light.light_energy = LIGHT_ENERGY
 		light.shadow_enabled = false
-		# Rules §8яе.3 (the lead): the Host's copies are never lit by his teal (CopyLook.LAYER).
+		# Rules §8яе.3: the Host's copies are never lit by his teal (CopyLook.LAYER).
 		light.light_cull_mask = 0xFFFFF & ~(1 << (CopyLook.LAYER - 1))
 		glow.add_child(light)
 		glow.visible = false
@@ -184,9 +174,8 @@ static func glow_color(controller: DrumController) -> Color:
 	# §8ям.10: a roulette's draw - no family known before the shot: white.
 	if bool(next.get("drawn", false)):
 		return DRAWN_GLOW
-	# Task 30 (question 44): the fist glows in §8яд.1's family colours whatever
-	# chamber/mark_colors says - the shots' palette, as ChamberFx's.
-	# §8яу.6: an overclocked one next - the glitch's white (its ball static, task 57).
+	# The fist glows in §8яд.1's family colours whatever chamber/mark_colors says - the shots' palette.
+	# §8яу.6: an overclocked one next - the glitch's white (its ball static).
 	if not next.is_empty() and not next["crossed"] and bool(next.get("overclocked", false)):
 		return Palette.GLITCH
 	if not next.is_empty() and not next["crossed"]:

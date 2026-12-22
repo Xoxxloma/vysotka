@@ -1,13 +1,6 @@
-## Rules §8яф.18 (task 56; the author: «добавить по 4 трофею каждому боссу чтобы
-## закрыть локальные дыры», «психоз это же и есть любитель хрома»): «Рассинхрон»'s
-## book - the Trio's fourth trophy, the branch of the overclocked shot. Which
-## modules' last shot was an overclocked one (shot(): Events.drum_fired - the one
-## that adds psychosis: an overclocked chamber's or a module overclocked always),
-## which blows are such a shot's (is_hot(): its own, its blast, its burning on, its
-## repeat by «Дублёр»; «Рикошет»'s by the last shot fired), and the enemies it put
-## out of sync with their seconds left (mark(): again is its seconds again, never
-## stronger). Trophies owns one and does the rest: the knobs, the added blow, the
-## record. For the look: all(), left().
+## Rules §8яф.18: «Рассинхрон»'s book, the Trio's fourth trophy: which modules' last shot was overclocked (shot()),
+## which blows are such a shot's (is_hot()), the enemies out of sync with their seconds left (mark()).
+## Trophies owns one and does the knobs, the blow, the record.
 class_name TrophyDesync
 extends RefCounted
 
@@ -29,8 +22,8 @@ func shot(result: Dictionary) -> void:
 	_hot[id] = _last_hot
 
 
-## True for a blow of an overclocked shot's: a module's blow (the drum's kind) of a
-## module whose last shot was overclocked. A chamber that deals no damage has none.
+## True for a blow of an overclocked shot's: a module's blow (the drum's kind: its own, blast, burning on, «Дублёр»'s
+## repeat; «Рикошет»'s by the last shot) of a module whose last shot was overclocked. A chamber with no damage has none.
 func is_hot(hit: HitInfo) -> bool:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM:
 		return false

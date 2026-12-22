@@ -1,6 +1,5 @@
-## The drum's fire (rules §8б, §8яб.4; task 46 T4 - out of module_effects.gd): the
-## canister's pool - a zone that burns who stands in it each tick - and the afterburn it
-## leaves on an enemy. ModuleEffects holds it (_fire).
+## The drum's fire (rules §8б, §8яб.4): the canister's pool - a zone that burns who stands in it each tick -
+## and the afterburn it leaves on an enemy. ModuleEffects holds it (_fire).
 ## No class_name: preload("res://drum/module_fire.gd").
 extends RefCounted
 
@@ -107,8 +106,8 @@ func _burn_due(zone: ModuleEffects.FireZone) -> void:
 func _advance_afterburn(delta: float) -> void:
 	for id: int in _afterburn.keys():
 		var burn: Dictionary = _afterburn[id]
-		# Freed (killed and gone) since it was set alight: a typed variable must not
-		# take it, nor a typed array be asked about it (Q-10); the entry just goes.
+		# Freed since it was set alight: a typed variable must not take it, nor a typed array
+		# be asked about it; the entry just goes.
 		var held: Variant = burn["enemy"]
 		if not is_instance_valid(held) or not fx._targets().has(held):
 			_afterburn.erase(id)

@@ -1,19 +1,6 @@
-## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай», «ок 40»):
-## «Гиперболоид» (`rail`; the rules' working name «Рельса») seen. The shot is
-## a beam from the hero along his aim, 18 m (`module/rail/length`) and 1.2 m
-## wide (`module/rail/width`), through every enemy and every wall, at once;
-## its trace on the floor 0.35 s. Here only its look: a thin amber beam with a
-## bright white-hot core, sparks thrown off all along it, the beam's light
-## lying on the floor over its hit width, a flash at the hero's hand; the core
-## gone in a blink, the glow and the trace fading out in TRACE_SEC (the
-## afterglow). pierce(): a burst of sparks and a flare where it went through
-## an enemy. Its amber and its kinds of material - reach_fx.gd.
-##
-## game-developer's mechanics (task 50, slice 2) call spawn() as the shot strikes:
-## `from` the hero's place, `to` his aim's end at the length the knob gives
-## (overclocked or not), `width` the hit width the knob gives; pierce() at each
-## enemy it struck; warm() as a room is built while the drum holds the chamber.
-## No class_name: preload("res://drum/rail_look.gd").
+## Rules §8яу.32: «Гиперболоид» (`rail`) seen, only its look: a thin amber beam with a white-hot core, sparks along it, its light
+## on the floor over its hit width, a flash at the hero's hand; the core gone in a blink, the glow and trace fade in TRACE_SEC.
+## Its amber and kinds of material - reach_fx.gd. No class_name: preload("res://drum/rail_look.gd").
 extends RefCounted
 
 const REACH_FX := preload("res://drum/reach_fx.gd")
@@ -32,7 +19,7 @@ const INNER_ALPHA := 0.8
 ## Its glow: amber, this wide, this strong at once, out in TRACE_SEC.
 const GLOW_WIDTH := 0.6
 const GLOW_ALPHA := 0.5
-## The trace on the floor (rules: 0.35 s): the beam's light over its whole hit
+## The trace on the floor (the rules' trace time): the beam's light over its whole hit
 ## width and a bright line under the beam; both out in TRACE_SEC.
 const TRACE_SEC := 0.35
 const TRACE_ALPHA := 0.45
@@ -59,9 +46,9 @@ const PIERCE_FLARE := 0.9
 const PIERCE_SEC := 0.14
 
 
-## The beam from `from` (the hero's place on the floor) to `to` (its end; only its
-## place on the floor counts: the beam runs level at HEIGHT), its trace `width` m
-## wide, under `parent` (the world). The holder frees itself when it is all out.
+## The beam from `from` (the hero's place on the floor) to `to` (its end at module/rail/length; only its place on
+## the floor counts: the beam runs level at HEIGHT), its trace `width` m wide (module/rail/width), under `parent`
+## (the world), as the shot strikes. The holder frees itself when it is all out.
 static func spawn(parent: Node, from: Vector3, to: Vector3, width: float) -> Node3D:
 	var holder := ChamberFx._timed(parent, TRACE_SEC + SPARK_LIFE + 0.05, "FxRail")
 	holder.global_transform = Transform3D.IDENTITY

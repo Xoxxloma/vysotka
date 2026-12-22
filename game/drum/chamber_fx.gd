@@ -1,30 +1,10 @@
-## Rules §8яб.8 (task 23, slice B): the chambers' looks - each its own shape on
-## the screen, so two shots never read alike. Plain materials, CPU particles and
-## the shaders of res://drum/fx (QA's colours read them: the air's bend has no
-## colour, the flame's uniforms a white-yellow heat). Task 23 coloured them in the
-## signals' colours; §8яд.5в (task 25, below) took the hero's teal and the
-## technics' amber out of every one: white, grey, steel and a white-yellow heat,
-## the glitch's white only the glitch's (GLITCH, task 57; nodes in GLITCH_GROUP). TEAL and AMBER
-## stay for the old drum's traces (preset -1, ModuleEffects).
-##
-##   «Импульс»  - shock(): the air bent along a ring past the wave's, dust() round the feet;
-##   «Синтез»   - funnel(): sparks drawn to the core while it pulls; flash() and shock() at its blast;
-##   cursed     - jagged() white discharges of the glitch, the screen's tear (PsychosisLoop.tear);
-##   «Помеха»   - radio_arcs(): broken arcs of interference running out along the cone, static over it;
-##   «Керогаз»  - canister_burst() as it lands; flame_disc() (flame on noise) and flames() with smoke over its pool;
-##   «Таран»    - swing(): the wet sheen of the swing, splash() off the wet floor;
-##   «Разрядник» - discharge(): branching lightning, sparks where it strikes;
-##   «Панцирь»  - Plates: steel plates round the hero, one shattering with each blow it takes.
-## Every node frees itself (its own clock: the tree's pause stops it too).
-## §8яд.5в (task 25, the author: «там вообще не должно быть бирюзового цвета героя
-## или оранжевого»): every chamber's effect in the art bible's monochrome - white
-## light and sparks, grey dust and smoke, dark steel, a white-yellow heat at most;
-## the glitch's only the cursed one's. «Импульс» and «Синтез» game-developer2's
-## (4a7b866), the rest game-developer-3's.
+## Rules §8яб.8, §8яд.5в: the chambers' looks, each its own shape, in the art bible's monochrome (no hero's teal,
+## no amber; TEAL and AMBER only for the old drum's traces, preset -1); the glitch's white only the glitch's
+## (GLITCH_GROUP). Every node frees itself on its own clock (the tree's pause stops it too).
 class_name ChamberFx
 extends RefCounted
 
-## QA's colours: the glitch's under the hero's effects only in this group.
+## The glitch's colour under the hero's effects only in this group (checked by the colours test).
 const GLITCH_GROUP := &"glitch_fx"
 const AIR_SHOCK := preload("res://drum/fx/air_shock.gdshader")
 const FLAME_POOL := preload("res://drum/fx/flame_pool.gdshader")
@@ -43,7 +23,7 @@ const BOLT_PIECES := 6
 const BOLT_STRAY := 0.32
 const BOLT_WIDTH := 0.07
 const BRANCH_SHARE := 0.35
-## §8яд.5в (task 25), the other chambers in the monochrome: «Помеха»'s static
+## §8яд.5в, the other chambers in the monochrome: «Помеха»'s static
 ## (cold white), «Таран»'s wet sheen, «Панцирь»'s and «Сцепка»'s steel,
 ## «Керогаз»'s flame - a white-yellow heat with a white core.
 const STATIC := Color(0.86, 0.87, 0.9)
@@ -182,7 +162,7 @@ static func dust(parent: Node, at: Vector3, speed: float = 6.0) -> CPUParticles3
 	return puffs
 
 
-## «Синтез»: amber sparks drawn from `radius` to the core at `at` for `seconds`.
+## «Синтез»: white sparks drawn from `radius` to the core at `at` for `seconds`.
 static func funnel(parent: Node, at: Vector3, radius: float, seconds: float) -> CPUParticles3D:
 	var holder := _timed(parent, seconds + 0.8, "FxFunnel")
 	holder.global_position = Vector3(at.x, FLOOR_Y + 0.4, at.z)
@@ -833,15 +813,10 @@ static func _fading(color: Color) -> Gradient:
 	return ramp
 
 
-# --- §8яд.5в (task 25): «Импульс» and «Синтез» real ---------------------------------
-# The author after the playtest: «по кругу до сих пор идёт просто какая-то волна…
-# никаких осколков, ни пыли»; «взрыв Корчатова… одноцветные частицы»; «их нужно
-# сделать более реалистичными (но в арт-библии проекта)». Real in how things
-# behave and in layers - debris with weight that bounces and spins, dust kicked
-# low and wide that settles, smoke rising and swirling and thinning, fire darker
-# at its edges, the flash and the fire lighting the floor and the walls, a fast
-# hit and a slow settle - in the art bible's look: grey dust and smoke, the
-# signals' teal and amber, white for the flash, no red.
+# --- §8яд.5в: «Импульс» and «Синтез» real ------------------------------------------
+# Real in how things behave and in layers - debris with weight that bounces and spins, dust kicked low and
+# wide that settles, smoke rising and thinning, the flash and the fire lighting the floor and the walls, a
+# fast hit and a slow settle - in the art bible's look: grey dust and smoke, white flash, no teal, no red.
 
 ## Lighter than the floor under the camera (it read as nothing at 0.56).
 const DUST_GREY := Color(0.76, 0.75, 0.73, 0.95)
@@ -865,8 +840,7 @@ static var _scorch_texture: ImageTexture
 static var _soft_texture: ImageTexture
 
 
-## «Импульс» (§8яд.5в): the fist's white flash (the author: no hero's teal, no
-## orange in the chambers' effects), the air bent, the floor's grey
+## «Импульс» (§8яд.5в): the fist's white flash, the air bent, the floor's grey
 ## dust kicked out low and wide in two layers and settling, dark chips flying
 ## out and bouncing, cracks on the floor 2.5 s; a hit-stop and a shake.
 static func impulse(parent: Node, at: Vector3, radius: float) -> void:
@@ -998,9 +972,9 @@ static func cracks(parent: Node, at: Vector3, size: float, seconds: float) -> No
 	return floor_mark(parent, at, size, seconds, "FxCracks", _cracks())
 
 
-## «Синтез»'s blast (§8яд.5в), a mini atomic one in stages: a white flash of two
-## frames lighting the room, the fireball (white core, amber body on boiling
-## noise, darker at its edges, growing and darkening, its own amber light), the
+## «Синтез»'s blast (§8яд.5в), a mini atomic one in stages: a white flash of two frames lighting the room, the
+## fireball (white core, white-yellow heat on boiling noise, darker at its edges, growing and darkening, its own
+## light), the
 ## air bent and a skirt of dust along the floor, a dark smoke column rising with
 ## a cap spreading, swirling, thinning (2-3 s), sparks falling, chips of the
 ## floor flying, the scorch left; a hit-stop and a shake.
@@ -1017,8 +991,8 @@ static func synth_blast(parent: Node, at: Vector3, radius: float) -> void:
 	Events.camera_shake_requested.emit(SYNTH_SHAKE)
 
 
-## The fireball over `at`: growing fast, darkening slow, rising; its amber light
-## on the floor and the walls dying with it.
+## The fireball over `at`: growing fast, darkening slow, rising; its heat's light on the floor and the walls
+## dying with it.
 static func fireball(parent: Node, at: Vector3, radius: float) -> Node3D:
 	var holder := _timed(parent, 1.8, "FxFireball")
 	holder.global_position = Vector3(at.x, 1.0, at.z)
@@ -1251,15 +1225,13 @@ static func _soft_puff(size: float) -> QuadMesh:
 	return quad
 
 
-## Dust and smoke (§8яд.5в): soft round sprites turned to the camera, the room's
-## lights on them, their colour the particle's - not lit balls (the first frames:
-## white bubbles).
+## Dust and smoke (§8яд.5в): soft round sprites turned to the camera, the room's lights on them, their colour
+## the particle's - lit balls read as white bubbles.
 static func _soft_particles() -> StandardMaterial3D:
 	var material := _lit_particles()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	# The particle's scale kept (game-developer-3's find): without it the slots
-	# not yet emitted (scale 0, colour 0) drew as full-size black squares at the
-	# emitter, and the scale curves did nothing.
+	# The particle's scale kept: without it the slots not yet emitted (scale 0, colour 0) drew as full-size
+	# black squares at the emitter, and the scale curves did nothing.
 	material.billboard_keep_scale = true
 	material.albedo_texture = _soft()
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED

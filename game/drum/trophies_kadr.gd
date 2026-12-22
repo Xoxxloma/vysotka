@@ -1,31 +1,6 @@
-## Rules §8яф.22 (task 101; the author: «трофеи кадровика давай возьмем по рекомендации»;
-## the critic's cards and numbers, .logs/critic/t97/report.md): the Kadrovik's four trophies,
-## tier 3's boss - the third slot. One a style's branch; all passive. A child of Trophies:
-## its knobs (Trophies.TUNING, tune()), has() and the record are the parent's.
-## - «Росчерк» (flourish; the Sly: the dash) - a blow of an enemy's that his dash's
-##   i-frames took (Health.dodged while Player.is_dash_invulnerable) is answered: at the
-##   next step the one that struck, within `sign/reach`, takes `sign/blow` × the third
-##   blow of a series × the fists' scale × a crit by the hero's chance (a boss `sign/boss`
-##   of it) and a stun of `sign/stun`. One answer an attacker a dash. A boss behind his
-##   glass takes nothing of it (his hurtbox refuses the blow, as every blow).
-## - «Штемпель» (rubber_stamp; the Heavy: the slam) - an enemy the hero sent into a wall
-##   or into another (Events.wall_slammed, his blow): `stamp/delay` s on, a plate of
-##   `stamp/size` falls on the spot (TrophyStamp, trophy_stamp.gd) - `stamp/share` of the
-##   slam's blow and a stun of `stamp/stun` to every enemy on it, no push (no new slam);
-##   a boss's own body never under it. Cold white, the print «ИСПОЛНЕНО».
-## - «Взыскание» (penalty; the Shooter: the shot) - every `penalty/every`-th hit of a shot
-##   of the drum (a module's blow, «Дублёр»'s, «Рикошет»'s; not a resident's, not a
-##   trophy's) on one enemy hits again `penalty/more` of itself, at the next step, a blow
-##   of its own (no push, no crit, never added to, not under the shot's ×3 cap). The
-##   count is the enemy's own, no time; its tally over it - one or two cold white strokes.
-## - «Личное дело» (personal_file; the Chrome lover: psychosis) - every `case/per` of
-##   psychosis gained in a fight (DrumController.combat_active) puts a sheet into the file;
-##   no more than (100 - the floor) / `case/per` of them; kept from room to room. A
-##   breakdown or the ampoule's prick throws them all (TrophySheet, trophy_sheet.gd) at
-##   the enemies near him, one each on the nearest, round again if there are more: each
-##   `case/damage` × the fists' scale. Nobody there: the file keeps them.
-## Things of a trophy's show a crit's «×N» but are no crit of the hero's (§8яф.7).
-## No class_name: Trophies.KADR.
+## Rules §8яф.22: the Kadrovik's four trophies (tier 3's boss, the third slot) - «Росчерк», «Штемпель», «Взыскание», «Личное
+## дело», one a style's branch, all passive. A child of Trophies: its knobs (Trophies.TUNING, tune()), has() and the record are
+## the parent's. A trophy's things show a crit's «×N» but are no crit of the hero's (§8яф.7). No class_name: Trophies.KADR.
 extends Node
 
 const PLATE := preload("res://drum/trophy_stamp.gd")
@@ -300,7 +275,7 @@ func _throw_file() -> void:
 	_last_total = _controller.psychosis_total() if is_instance_valid(_controller) else _last_total
 
 
-## Engineering §7: the plate's, the print's and the sheet's materials, once a game.
+## Engineering §11.1: the plate's, the print's and the sheet's materials, once a game.
 static func warm(parent: Node, at: Vector3) -> void:
 	PLATE.warm(parent, at)
 	SHEET.warm(parent, at)

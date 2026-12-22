@@ -1,13 +1,6 @@
-## Rules §8яф.22 (task 101): «Штемпель»'s plate - the hero's stamp, the Kadrovik's paw in
-## his hand. On the spot of a slam: for `delay` s its thin cold white outline on the floor
-## and the steel head coming down on it; then the blow - `damage` (the hero's, PlayerDamage,
-## tagged Trophies.RUBBER_STAMP) and a stun of `stun` to every enemy standing on the plate
-## (a boss's own body never: Trophies.boss_body), no push - and the print «ИСПОЛНЕНО»
-## (strings.csv TROPHY_STAMP_WORD) for PRINT_SEC, fading, doing nothing.
-## Nothing of it is the Kadrovik's red «ОТКАЗАНО» (the lead, task 101; the critic's
-## finding 2): no red outline, no filled plate - a thin cold white line over a dark ink,
-## a light steel head, white letters. Its materials kept for the game (warm()).
-## No class_name: TrophiesKadr's PLATE.
+## «Штемпель»'s plate (rules §8яф.22): for `delay` s a thin cold white outline and the steel head coming down, then
+## `damage` and a stun of `stun` to every enemy on it (never a boss's own body, no push) and the print «ИСПОЛНЕНО»
+## for PRINT_SEC. No red, no filled plate, unlike the Kadrovik's own. No class_name: TrophiesKadr's PLATE.
 extends Node3D
 
 const WORD_KEY := &"TROPHY_STAMP_WORD"
@@ -236,7 +229,7 @@ static func _make_looks() -> void:
 	_head_look.roughness = 0.35
 
 
-## Engineering §7: the outline, the head and the word drawn once a game under the floor
+## Engineering §11: the outline, the head and the word drawn once a game under the floor
 ## at `at` under `parent` (a fighting room's build).
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():

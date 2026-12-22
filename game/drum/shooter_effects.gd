@@ -1,29 +1,6 @@
-## Rules §8яс.11-12 (task 44.5, step 2; docs/catalog.md; the lead's answers): the
-## shooter's cards and chambers in the fight. The cards set their flags and scales
-## (run/cards/shooter.gd, Upgrades.apply) on this one's knobs (TUNING); this reads them:
-## - «Накал Корчатова», «Дальнобой»: the modules' blows (damage_scale, ModuleEffects._strike)
-##   and their metres (reach_of, ModuleEffects' knobs) - module/damage_scale,
-##   module/reach_scale, the shop's purchases on them too;
-## - «Барабанная дробь»: each shot - the next recharges ×bolt/cut (the card's upgrade/bolt), up to
-##   bolt/stacks in a row; none for bolt/reset_sec - back to none;
-## - «Отдача»: a shot (a module's) pushes all within recoil/radius
-##   of the hero at recoil/speed;
-## - «Периметр»: the hero takes ×cover/taken (the card's upgrade/cover) while the nearest enemy is past
-##   cover/distance; task 81.3 - a stunned one counts none (a slowed one counts: it strikes);
-## - «Дальнобой» (task 81.3): each enemy a drum's shot hit (Guards.is_drum_shot) slowed
-##   long_range/slow for long_range/slow_sec (Enemy.slow: none on a boss or an elite);
-## - «Конденсатор»: clip/spare charges over the drum's own - a shot with one held is
-##   ready again at once; they fill one by one, each the shot's recharge ÷
-##   clip/spare_rate (task 67: twice as long at the card's level 1), while the drum
-##   is ready («больше залп, темп тот же»);
-## - «Пулемётная лента» (the rung, §8яу.15): the strike and Q a roulette of the
-##   firing chambers, the overclocked ones in it, never a passive one (draw_chamber,
-##   the decree «Рулетка»'s too, §8ям.10, DrumController.draw);
-## - «Дублёр» (a chamber): every doubler/every module fired (no misfire) cast
-##   again at doubler/scale doubler/delay later;
-## - «Рикошет» (a chamber): a module's blow that killed - the nearest other enemy
-##   within ricochet/radius struck for ricochet/scale of it, once (its own kill no more).
-## Rules §8яу.4а (task 64.5): «Дублёр» and «Рикошет» are passive - never overclocked.
+## The shooter's cards and chambers in the fight (rules §8яс.11-12; «Пулемётная лента» §8яу.15; «Дублёр» and
+## «Рикошет» passive, never overclocked, §8яу.4а): the cards set flags and scales on this one's knobs (TUNING;
+## run/cards/shooter.gd, Upgrades.apply), this reads them.
 class_name ShooterEffects
 extends Node
 
@@ -59,8 +36,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"cover/distance": 4.0,
 	## «Пулемётная лента»: its flag.
 	&"belt/on": 0.0,
-	## draw_chamber (§8яу.1, the decree «Рулетка» and «Лента»): an overclocked chamber
-	## weighs this against each other's 1 (2 - «рулетка на максимум»).
+	## draw_chamber (§8яу.1, the decree «Рулетка» and «Лента»): an overclocked chamber weighs this against
+	## each other's 1.
 	&"decree/roulette_overclock_weight": 1.0,
 	## «Дублёр»: every this many modules fired (misfires not),
 	## at this share, this late.
@@ -87,7 +64,7 @@ const REACH_KEYS: Dictionary[StringName, bool] = {
 	&"module/chain/jump_range": true, &"module/lunge/lane": true, &"module/lunge/width": true,
 	&"module/lunge/splash_radius": true, &"module/stun/range": true, &"module/arson/length": true,
 	&"module/arson/width": true,
-	# §8яу.32 (task 50): «Гиперболоид»'s beam and «Гарпун»'s hook and its splash.
+	# §8яу.32: «Гиперболоид»'s beam and «Гарпун»'s hook and its splash.
 	&"module/rail/length": true, &"module/rail/width": true, &"module/harpoon/reach": true,
 	&"module/harpoon/width": true, &"module/harpoon/splash_radius": true,
 }
@@ -225,10 +202,10 @@ func _read_flags() -> void:
 		_controller.draw = draw_chamber
 
 
-## The chamber of a shot under «Лента» or the decree «Рулетка» (§8ям.10): a firing one
-## (an active module: no empty one, no passive one - 38.2), an overclocked one weighing
-## decree/roulette_overclock_weight; when there is none, the chamber the shot in turn
-## fires (as with no roulette: the hammer's, past the skipped ones).
+## The chamber of a shot under «Лента» or the decree «Рулетка» (§8ям.10): a firing one (an active module:
+## no empty one, no passive one), an overclocked one weighing decree/roulette_overclock_weight; when
+## there is none, the chamber the shot in turn fires (as with no roulette: the hammer's, past the
+## skipped ones).
 static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 	var chambers: Array[int] = []
 	var weights: Array[float] = []
@@ -341,7 +318,7 @@ func _far() -> bool:
 	return true
 
 
-## «Дальнобой» (task 81.3): a drum's shot hit `enemy` - slowed.
+## «Дальнобой»: a drum's shot hit `enemy` - slowed.
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	var share := tuned(&"long_range/slow")
 	if share <= 0.0 or hit == null or not enemy is Enemy or not Guards.is_drum_shot(hit):
@@ -381,7 +358,7 @@ func _tick_repeats(delta: float) -> void:
 			var before := _effects.next_scale
 			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
 			_effects.cast(repeat["id"])
-			Events.module_echoed.emit(repeat["id"])  # Task 47.7b, No. 41.
+			Events.module_echoed.emit(repeat["id"])
 			_effects.next_scale = before
 
 
@@ -396,7 +373,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	var next := _nearest(enemy)
 	if next != null:
 		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0))
-		Events.module_echoed.emit(hit.tag)  # Task 47.7b, No. 41.
+		Events.module_echoed.emit(hit.tag)
 
 
 func _nearest(dead: Node3D) -> Node3D:
