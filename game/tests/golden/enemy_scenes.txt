@@ -101,6 +101,13 @@ dummy.tscn ./HpLabel Label3D
 dummy.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
 dummy.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
 dummy.tscn ./Mesh MeshInstance3D
+enemy_base.tscn . CharacterBody3D script=enemy.gd layer=4 mask=7
+enemy_base.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+enemy_base.tscn ./Health Node script=health.gd
+enemy_base.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+enemy_base.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+enemy_base.tscn ./Visual Node3D
+enemy_base.tscn ./Visual/Mesh MeshInstance3D
 fixer.tscn . CharacterBody3D script=fixer.gd layer=4 mask=7
 fixer.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.350 h=1.800
 fixer.tscn ./Health Node script=health.gd
