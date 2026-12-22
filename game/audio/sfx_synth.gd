@@ -13,7 +13,7 @@ enum Wave { SINE, SQUARE, SAW }
 
 const SOUNDS: Array[StringName] = [
 	&"swing", &"melee_hit", &"dash", &"player_hit", &"enemy_death", &"player_death",
-	&"room_cleared", &"finisher_hit", &"grab", &"throw", &"throw_hit", &"grab_refused",
+	&"room_cleared", &"finisher_hit", &"throw_hit",
 	&"shaft_fall", &"elite", &"stun", &"drum_module", &"drum_misfire", &"drum_glitch",
 	&"drum_skip", &"drum_ready", &"drum_denied", &"drum_spin", &"hiss",
 	&"boss_cook", &"boss_cleaner", &"boss_whistle",
@@ -67,27 +67,12 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			buffer = _buffer(0.26)
 			_add_tone(buffer, 0.0, 0.26, 120.0, 38.0, 1.0, 5.0, Wave.SINE)
 			_add_noise(buffer, rng, 0.0, 0.09, 0.9, 7.0, 0.9, 0.4, false)
-		&"grab":
-			# Hands close on cloth: a short dull snatch.
-			buffer = _buffer(0.12)
-			_add_noise(buffer, rng, 0.0, 0.12, 0.9, 6.0, 0.25, 0.5, false)
-			_add_tone(buffer, 0.0, 0.08, 220.0, 140.0, 0.5, 6.0, Wave.SINE)
-		&"throw":
-			# A body leaves the hands: a rising rush of air.
-			buffer = _buffer(0.22)
-			_add_noise(buffer, rng, 0.0, 0.22, 1.0, 0.0, 0.1, 0.8, true)
-			_add_tone(buffer, 0.0, 0.22, 160.0, 420.0, 0.3, 2.0, Wave.SINE)
 		&"throw_hit":
 			# A body lands on a body: the heaviest hit of the fight.
 			buffer = _buffer(0.3)
 			_add_tone(buffer, 0.0, 0.3, 100.0, 32.0, 1.0, 4.0, Wave.SINE)
 			_add_tone(buffer, 0.0, 0.12, 240.0, 90.0, 0.6, 6.0, Wave.SQUARE)
 			_add_noise(buffer, rng, 0.0, 0.12, 0.9, 6.0, 0.8, 0.3, false)
-		&"grab_refused":
-			# Too heavy: two flat low notes.
-			buffer = _buffer(0.24)
-			_add_tone(buffer, 0.0, 0.1, 150.0, 150.0, 0.8, 2.0, Wave.SQUARE)
-			_add_tone(buffer, 0.12, 0.12, 110.0, 110.0, 0.8, 2.0, Wave.SQUARE)
 		&"shaft_fall":
 			# Down the lift shaft: a cry falling away, then a far thud.
 			buffer = _buffer(0.8)

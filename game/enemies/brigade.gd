@@ -386,7 +386,6 @@ func _ready() -> void:
 	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
-	Events.throw_hit.connect(_on_throw_hit)
 	for worker in workers:
 		worker.stunned.connect(_on_worker_stunned.bind(worker))
 	_line = Label3D.new()
@@ -1487,12 +1486,6 @@ func _sound(sound: StringName) -> void:
 
 
 # --- the stun (§8у.5, §8у.13) -------------------------------------------------------
-
-## A thrown one into a worker stuns it (as a drum's shot).
-func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
-	if victim is BrigadeWorker and workers.has(victim):
-		(victim as BrigadeWorker).take_stun()
-
 
 func _on_worker_stunned(worker: BrigadeWorker) -> void:
 	worker_stunned.emit(worker)

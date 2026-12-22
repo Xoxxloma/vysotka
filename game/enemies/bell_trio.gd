@@ -120,11 +120,11 @@ func alive() -> Array[Enemy]:
 	return out
 
 
-## Those of them that sing now: on their feet, not held, thrown, stunned or frozen.
+## Those of them that sing now: on their feet, not stunned or frozen.
 func voices() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for member in alive():
-		if member.is_inside_tree() and member.is_active() and not member.is_held() and not member.is_thrown() and not member.is_stunned() and not member.is_frozen():
+		if member.is_inside_tree() and member.is_active() and not member.is_stunned() and not member.is_frozen():
 			out.append(member)
 	return out
 
@@ -313,7 +313,7 @@ func _heal(delta: float, frame: int) -> void:
 		if node is not Enemy or node.is_in_group(GROUP) or Phantom.is_phantom(node):
 			continue
 		var other: Enemy = node
-		if other.health == null or other.health.is_dead() or not other.is_active() or other.is_thrown():
+		if other.health == null or other.health.is_dead() or not other.is_active():
 			continue
 		if Enemy.flat_distance(other.global_position, centre) > reach:
 			continue

@@ -120,7 +120,7 @@ func occupied() -> bool:
 		var radius := Player.BODY_RADIUS
 		if body is Enemy:
 			var enemy := body as Enemy
-			if enemy.is_held() or enemy.is_thrown() or enemy.knockback_velocity().length() > 1.0:
+			if enemy.knockback_velocity().length() > 1.0:
 				continue
 			radius = enemy.body_radius
 		if rect.grow(radius * 0.5).has_point(PF.local(_arena, body.global_position)):

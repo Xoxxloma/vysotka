@@ -1,7 +1,7 @@
 ## The wild kamikaze (rules §7, D-035; task 10, a grey capsule till its model):
 ## walks at the hero at `kamikaze/speed`, slow - behind the pack. Its fuse is lit
 ## by the hero within `kamikaze/trigger_range`, by any damage (the strong strike
-## too, §8в.15) or by the grab; a red ring grows round it for `kamikaze/fuse`,
+## too, §8в.15); a red ring grows round it for `kamikaze/fuse`,
 ## then the blast: `kamikaze/blast_damage` and a push of `kamikaze/blast_knockback`
 ## to the hero within `kamikaze/blast_radius` and not behind a wall - never an
 ## enemy (§7.4: a kamikaze the hero flung into a crowd blows for the hero alone) -
@@ -9,8 +9,7 @@
 ##
 ## Lit, it stands; a push carries it and it blows where the fuse runs out (it may
 ## be knocked into a crowd). Killed while lit - or killed outright, which lights
-## it first - it blows at once. Thrown, it blows as it lands; held to the end of
-## the fuse, in the hands. Down the shaft, a hatch or the edge it blows for
+## it first - it blows at once. Down the shaft, a hatch or the edge it blows for
 ## nothing. It takes no attack token: its telegraph is long.
 ##
 ## Task 33.12a (rules §8ян.11, the author on the critic's frames: «сейчас вообще
@@ -94,13 +93,6 @@ func light() -> void:
 	_draw_fuse()
 
 
-## The grab lights it (rules §7): held to the end of the fuse, it blows in the hands.
-func grab(holder: Node3D) -> void:
-	super.grab(holder)
-	if is_held():
-		light()
-
-
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	super._physics_process(delta)
@@ -132,12 +124,6 @@ func _tick(delta: float) -> void:
 ## Any damage lights it.
 func _on_hit_taken(_hit: HitInfo) -> void:
 	light()
-
-
-## Thrown: it blows as it lands.
-func _land() -> void:
-	super._land()
-	blow()
 
 
 ## Dead: down a pit for nothing; otherwise the blast at once (§7: killed lit, it blows).

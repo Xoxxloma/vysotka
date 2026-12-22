@@ -655,8 +655,6 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
 	check(boss.shielded, "control: the shield again")
-	Events.throw_hit.emit(boss, boss._shield_wave()[0])
-	check(not boss.shielded and shields.back() == &"thrown", "§7а.4 a creep flung into her breaks it: %s" % [shields])
 	await _run(2.5)
 	for creep in boss._my_creeps():
 		creep.queue_free()

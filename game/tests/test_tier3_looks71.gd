@@ -22,7 +22,7 @@ const SCENES: Dictionary[String, Array] = {
 	"res://enemies/shredder.tscn": ["res://art/shredder_look.gd", &"shredder", 1.85, 2.16],
 	"res://enemies/courier.tscn": ["res://art/courier_look.gd", &"courier", 1.95, -1.0],
 }
-const PARTS: Array[String] = [Tier3Look.RUN, Tier3Look.IDLE, Tier3Look.ATTACK, Tier3Look.HURT, Tier3Look.THROWN, Tier3Look.HELD, Tier3Look.DEATH]
+const PARTS: Array[String] = [Tier3Look.RUN, Tier3Look.IDLE, Tier3Look.ATTACK, Tier3Look.HURT, Tier3Look.DEATH]
 const WITH_MOUTH: Array[String] = ["res://enemies/shredder.tscn", "res://enemies/nomenklatura.tscn"]
 
 

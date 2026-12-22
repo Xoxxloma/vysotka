@@ -176,11 +176,6 @@ func apply_knockback(_impulse: Vector3) -> void:
 	pass
 
 
-## Never grabbed.
-func can_be_grabbed() -> bool:
-	return false
-
-
 ## Never an elite (§8т.5).
 func make_elite() -> void:
 	pass

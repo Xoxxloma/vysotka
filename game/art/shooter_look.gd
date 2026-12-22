@@ -8,7 +8,7 @@
 class_name ShooterLook
 extends CharacterVisual
 
-enum Mode { MOVE, AIM, WINDUP, STUN, HELD, THROWN }
+enum Mode { MOVE, AIM, WINDUP, STUN }
 
 const SHOOT := "Walk_Forward_While_Shooting"
 const THROW := "Crouch_Pull_and_Throw"
@@ -24,7 +24,6 @@ const THROW_SEC := 0.3
 ## Hit_Reaction: the blow taken by HIT_BY.
 const HIT_BY := 0.6
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 
 var mode: Mode = Mode.MOVE
 ## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
@@ -177,10 +176,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(shooter: Shooter) -> Mode:
-	if shooter.is_thrown():
-		return Mode.THROWN
-	if shooter.is_held():
-		return Mode.HELD
 	if shooter.is_stunned():
 		return Mode.STUN
 	if shooter.is_aiming():
@@ -200,10 +195,6 @@ func _enter(shooter: Shooter, was: Mode) -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
-		Mode.THROWN:
-			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
-		Mode.HELD:
-			hold_pose(HIT, HIT_BY * 0.5)
 		Mode.MOVE:
 			if was == Mode.WINDUP:
 				# The bottle has left the hand: the throw through, then the walk.

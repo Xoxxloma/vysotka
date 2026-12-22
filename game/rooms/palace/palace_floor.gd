@@ -118,8 +118,6 @@ static func _bodies(node: Node) -> Array[Node3D]:
 		return out
 	for found in node.get_tree().get_nodes_in_group(&"player") + node.get_tree().get_nodes_in_group(Enemy.GROUP):
 		if found is Node3D and is_instance_valid(found) and not found.is_queued_for_deletion() and not out.has(found):
-			if found is Enemy and (found as Enemy).is_held():
-				continue
 			out.append(found as Node3D)
 	return out
 
@@ -130,26 +128,18 @@ static func _radius_of(body: Node3D) -> float:
 	return Player.BODY_RADIUS
 
 
-## Rules §8с.12 (the press's): an enemy thrown or knocked into the zone (`covers`,
-## a Callable(world: Vector3) -> bool) while it is warned lies there till the
-## blow `till` seconds off. `held` and `flying`: the caller's, by instance id.
-static func hold_the_thrown(node: Node, covers: Callable, till: float, held: Dictionary, flying: Dictionary) -> void:
+## Rules §8с.12 (the press's): an enemy knocked into the zone (`covers`, a
+## Callable(world: Vector3) -> bool) while it is warned lies there till the blow
+## `till` seconds off. `held`: the caller's, by instance id.
+static func hold_the_thrown(node: Node, covers: Callable, till: float, held: Dictionary) -> void:
 	for found in node.get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := found as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		var id := enemy.get_instance_id()
-		if not covers.call(enemy.global_position):
-			flying.erase(id)
+		if not covers.call(enemy.global_position) or held.has(id):
 			continue
-		if enemy.is_thrown():
-			flying[id] = true
-			continue
-		var landed := flying.has(id)
-		flying.erase(id)
-		if held.has(id):
-			continue
-		if landed or enemy.is_knocked():
+		if enemy.is_knocked():
 			held[id] = true
 			# §8с.13: its slide stops here.
 			enemy.clear_knockback()

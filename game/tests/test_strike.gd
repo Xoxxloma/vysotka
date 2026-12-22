@@ -76,7 +76,6 @@ func test_the_numbers_come_from_the_rules() -> bool:
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
 		check_near(Tuning.default_of(key), expected[key], "§8в.1-2 default of `%s`" % key)
-	check(Strike.is_on(), "§8в, §8д.21: the button is the strike's in the game")
 	_end()
 	return true
 

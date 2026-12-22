@@ -196,7 +196,6 @@ func test_a_plain_one_bites_once_then_waits_its_cooldown() -> bool:
 func test_its_body_is_wide() -> bool:
 	var piano := SCENE.instantiate() as Enemy
 	check(piano.body_radius * piano.call(&"_grown_scale") >= EntryPoints.WIDE_FROM, "wide: %.2f" % piano.body_radius)
-	check(not piano.can_be_grabbed(), "too heavy to lift")
 	piano.free()
 	return true
 

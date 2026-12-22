@@ -150,7 +150,7 @@ func _carry(body: CharacterBody3D, step: Vector3) -> void:
 	if body.has_method(&"is_dashing") and body.call(&"is_dashing"):
 		return
 	var enemy := body as Enemy
-	if enemy != null and (enemy.is_thrown() or enemy.is_held() or enemy.health == null or enemy.health.is_dead()):
+	if enemy != null and (enemy.health == null or enemy.health.is_dead()):
 		return
 	var health := body.get_node_or_null(^"Health") as Health
 	if health != null and health.is_dead():

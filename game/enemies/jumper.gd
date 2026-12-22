@@ -105,11 +105,6 @@ func leap_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.LEAP else 0.0
 
 
-## Only in the window after its landing (rules §7).
-func can_be_grabbed() -> bool:
-	return super.can_be_grabbed() and state == State.STUCK
-
-
 ## Nothing breaks the leap off (rules §7: in the flight it is not cut).
 func stun(seconds: float) -> void:
 	if state == State.LEAP:

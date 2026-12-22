@@ -32,7 +32,7 @@ const LOOKS: Dictionary[StringName, Array] = {
 	&"pianist": ["res://art/pianist_look.gd", 1.8],
 	&"bell_singer": ["res://art/bell_singer_look.gd", 1.9],
 }
-const PARTS: Array[String] = [Tier3Look.RUN, Tier3Look.IDLE, Tier3Look.ATTACK, Tier3Look.HURT, Tier3Look.THROWN, Tier3Look.HELD, Tier3Look.DEATH]
+const PARTS: Array[String] = [Tier3Look.RUN, Tier3Look.IDLE, Tier3Look.ATTACK, Tier3Look.HURT, Tier3Look.DEATH]
 ## The props of tier4.md §3 and wave 2 (assets/props/tier4/<No>_<name>): 45 models.
 const PROPS: Array[String] = [
 	"chandelier", "panel_switch", "cooling_grille", "fireworks_crate", "portrait_screen",

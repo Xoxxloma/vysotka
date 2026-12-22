@@ -591,7 +591,7 @@ func _walk_off() -> void:
 	for enemy in _walking.duplicate():
 		if not is_instance_valid(enemy):
 			_walking.erase(enemy)
-		elif enemy.is_held() or enemy.is_thrown() or enemy.health == null or enemy.health.is_dead() \
+		elif enemy.health == null or enemy.health.is_dead() \
 				or not rect.grow(WALKED_OFF).has_point(_local(enemy.global_position)):
 			enemy.walk_off_end()
 			_walking.erase(enemy)
@@ -608,7 +608,7 @@ func _end_walks() -> void:
 func _may_walk(enemy: Enemy) -> bool:
 	if enemy.health == null or enemy.health.is_dead() or enemy.rooted or enemy.is_entering():
 		return false
-	if enemy.is_stunned() or enemy.is_frozen() or enemy.is_thrown() or enemy.is_held() or enemy.knockback_velocity().length() > 1.0:
+	if enemy.is_stunned() or enemy.is_frozen() or enemy.knockback_velocity().length() > 1.0:
 		return false
 	return not _in_swing(enemy)
 
@@ -732,7 +732,7 @@ func _pit(index: int, quiet: bool) -> void:
 	if is_instance_valid(waves):
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
-			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect) and not enemy.is_held():
+			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect):
 				enemy.call(&"_fall", Enemy.SHAFT_TAG)
 	layout.drops.append(rect)
 	_unblock(rect)

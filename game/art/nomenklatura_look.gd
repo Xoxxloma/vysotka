@@ -65,7 +65,7 @@ func _drive(delta: float) -> void:
 	if host != null and has_model() and host.has_method(&"is_charging"):
 		var charging := bool(host.call(&"is_charging"))
 		var ramming := is_attacking() and current_action() == _named(RAM)
-		if charging and not ramming and mode != Mode.STUN and mode != Mode.HELD and mode != Mode.THROWN:
+		if charging and not ramming and mode != Mode.STUN:
 			ram()
 		elif ramming and not charging:
 			strike()

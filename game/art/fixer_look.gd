@@ -7,11 +7,11 @@
 ## at rest. Its clips borrowed onto its skeleton (MixamoClip): it runs on
 ## sprint_standard (none of the three alike runs on it; its pace planted_pace
 ## on this model), sets its zone at the engineer's working_device (its console),
-## a stun hurt_body held, thrown hurt_large, held hurt_body, death death_knee.
+## a stun hurt_body held, death death_knee.
 class_name FixerLook
 extends CharacterVisual
 
-enum Mode { MOVE, SET, STUN, HELD, THROWN }
+enum Mode { MOVE, SET, STUN }
 
 const LIBRARY := &"fixer"
 const RUN_PATH := "res://art/characters/loader/anims/mixamo/sprint_standard.fbx"
@@ -21,11 +21,9 @@ const SET_CLIP := "working_device"
 const HERO_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
 const IDLE_CLIP := "idle_breathing"
 const HURT_CLIP := "hurt_body"
-const THROWN_CLIP := "hurt_large"
 const DEATH_CLIP := "death_knee"
 const HURT_BY := 0.6
 const STUN_SEC := 0.3
-const THROWN_SEC := 0.45
 ## §8як.14: the antennas' lights (hue below the allies' ochre 0.10) and the dish.
 ## (h 0.085, s 0.9, v 1.)
 const TIP_COLOR := Color(1.0, 0.559, 0.1)
@@ -50,7 +48,7 @@ func _take_model(scene: Node3D) -> void:
 	if not has_model() or skeleton == null or animation_player == null:
 		return
 	var library := AnimationLibrary.new()
-	for clip_name: String in [RUN_CLIP, SET_CLIP, IDLE_CLIP, HURT_CLIP, THROWN_CLIP, DEATH_CLIP]:
+	for clip_name: String in [RUN_CLIP, SET_CLIP, IDLE_CLIP, HURT_CLIP, DEATH_CLIP]:
 		var clip := _clip(clip_name)
 		if clip != null:
 			library.add_animation(clip_name, clip)
@@ -81,7 +79,7 @@ func _clip(clip_name: String) -> Animation:
 	var clip: Animation = null
 	if ResourceLoader.exists(path):
 		var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
-		var hips := MixamoClip.HIPS_HEIGHT if clip_name in [RUN_CLIP, DEATH_CLIP, THROWN_CLIP] else MixamoClip.HIPS_NONE
+		var hips := MixamoClip.HIPS_HEIGHT if clip_name in [RUN_CLIP, DEATH_CLIP] else MixamoClip.HIPS_NONE
 		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton, hips)
 	if clip == null:
 		push_warning("art: the fixer's clip %s is missing" % path)
@@ -240,10 +238,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(fixer: Fixer) -> Mode:
-	if fixer.is_thrown():
-		return Mode.THROWN
-	if fixer.is_held():
-		return Mode.HELD
 	if fixer.is_stunned():
 		return Mode.STUN
 	if fixer.is_setting():
@@ -257,10 +251,6 @@ func _enter() -> void:
 			play_action(_named(SET_CLIP), -1.0, 0.0, -1.0, INF)
 		Mode.STUN:
 			play_action(_named(HURT_CLIP), STUN_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
-		Mode.THROWN:
-			play_action(_named(THROWN_CLIP), THROWN_SEC, 0.0, _length(THROWN_CLIP) * HURT_BY, INF)
-		Mode.HELD:
-			hold_pose(_named(HURT_CLIP), _length(HURT_CLIP) * 0.5)
 		_:
 			end_action()
 

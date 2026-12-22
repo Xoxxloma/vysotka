@@ -86,8 +86,8 @@ func test_knocked_down_it_falls_then_rises_and_sways_if_still_stunned() -> bool:
 	return true
 
 
-## A stun on one swaying keeps it swaying; a thrown one lands knocked down.
-func test_thrown_lands_knocked_down() -> bool:
+## A stun on one swaying keeps it swaying.
+func test_a_stun_on_one_swaying_keeps_it_swaying() -> bool:
 	_begin()
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO)
 	await physics_frames(3)
@@ -101,15 +101,6 @@ func test_thrown_lands_knocked_down() -> bool:
 	creep.stun(0.8)
 	await physics_frames(2)
 	check(sway.swaying and look.current_action() == "", "stunned again while swaying: swaying")
-	await seconds(1.0)
-	var holder := Node3D.new()
-	_world.add_child(holder)
-	creep.grab(holder)
-	await physics_frames(2)
-	creep.release()
-	creep.stun(0.6)
-	await physics_frames(2)
-	check_eq(look.current_action(), CreepLook.HIT, "down from the hands: it falls")
 	return true
 
 

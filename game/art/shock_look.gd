@@ -14,7 +14,7 @@
 class_name ShockLook
 extends CharacterVisual
 
-enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN, HELD, THROWN }
+enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, FEINT, STUN }
 
 const LIBRARY := &"shock"
 const RUN_PATH := "res://art/characters/shock/anims/mixamo/running_lean.fbx"
@@ -39,7 +39,6 @@ const RECOVERY_SEC := 0.35
 const FEINT_FROM := 0.4
 ## The fall of a stun and of a throw, to its lowest; held there.
 const FALL_SEC := 0.4
-const THROWN_SEC := 0.45
 const HURT_AT := 0.5
 const YELLOW_KEY := &"shock/yellow_hold"
 const HANDS: Array[String] = ["mixamorig_LeftHand", "mixamorig_RightHand"]
@@ -217,10 +216,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(creep: Creep) -> Mode:
-	if creep.is_thrown():
-		return Mode.THROWN
-	if creep.is_held():
-		return Mode.HELD
 	if creep.is_stunned():
 		return Mode.STUN
 	match creep.state:
@@ -256,11 +251,5 @@ func _enter(creep: Creep) -> void:
 		Mode.STUN:
 			if not sway.begin() and fall_down > 0.0:
 				play_action(fall, FALL_SEC, 0.0, fall_down, INF)
-		Mode.THROWN:
-			if fall_down > 0.0:
-				play_action(fall, THROWN_SEC, 0.0, fall_down, INF)
-		Mode.HELD:
-			if animation_player.has_animation(_named(HURT_CLIP)):
-				hold_pose(_named(HURT_CLIP), animation_player.get_animation(_named(HURT_CLIP)).length * HURT_AT)
 		_:
 			end_action()

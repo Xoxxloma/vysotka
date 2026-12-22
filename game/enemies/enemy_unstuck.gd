@@ -276,8 +276,7 @@ func _out_of_world() -> void:
 
 func _remember_frame() -> void:
 	_wall_history.append(PackedFloat32Array([
-		e.global_position.x, e.global_position.z, e._knockback.length(), 1.0 if e._thrown else 0.0,
-		1.0 if e._holder != null else 0.0, 1.0 if e._stun_left > 0.0 else 0.0,
+		e.global_position.x, e.global_position.z, e._knockback.length(), 1.0 if e._stun_left > 0.0 else 0.0,
 		1.0 if e._spawn_left > 0.0 else 0.0, _last_separation,
 	]))
 	if _wall_history.size() > Enemy.WALL_HISTORY:
@@ -291,14 +290,12 @@ func _remember_frame() -> void:
 func _unstuck_info(layout: RoomLayout, at: Vector2, open: Vector2) -> Dictionary:
 	var push := 0.0
 	var press := 0.0
-	var flags := {"thrown": false, "held": false, "stunned": false, "entering": false}
+	var flags := {"stunned": false, "entering": false}
 	for frame in _wall_history:
 		push = maxf(push, frame[2])
-		press = maxf(press, frame[7])
-		flags["thrown"] = bool(flags["thrown"]) or frame[3] > 0.5
-		flags["held"] = bool(flags["held"]) or frame[4] > 0.5
-		flags["stunned"] = bool(flags["stunned"]) or frame[5] > 0.5
-		flags["entering"] = bool(flags["entering"]) or frame[6] > 0.5
+		press = maxf(press, frame[5])
+		flags["stunned"] = bool(flags["stunned"]) or frame[3] > 0.5
+		flags["entering"] = bool(flags["entering"]) or frame[4] > 0.5
 	var went := 0.0
 	if not _wall_history.is_empty():
 		var first := _wall_history[0]

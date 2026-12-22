@@ -4,8 +4,8 @@
 ##
 ## The series goes on while the next punch starts within `fists/combo_window` of
 ## the previous one; otherwise it starts over. After the finisher the fists rest
-## for `fists/finisher_recovery`. With an enemy in the hands (the Grab beside
-## this node) there is no punch.
+## for `fists/finisher_recovery`. While the Strike beside this node winds up
+## there is no punch.
 ##
 ## Damage is made only by PlayerDamage.hit(), so `player/damage_scale` applies;
 ## `fists/damage_scale` is the fists' own multiplier (the rage module). The hit
@@ -126,13 +126,7 @@ func _ready() -> void:
 
 
 func is_ready_to_swing() -> bool:
-	return _cooldown_left <= 0.0 and not _swinging and not _dash_striking and not owner_is_dashing() and not _hands_full() \
-		and not _owner_open()
-
-
-## Open after an enemy broke free of the hands (Player.open_for): no punch.
-func _owner_open() -> bool:
-	return is_instance_valid(aimer) and aimer.has_method(&"is_open") and aimer.call(&"is_open")
+	return _cooldown_left <= 0.0 and not _swinging and not _dash_striking and not owner_is_dashing() and not _hands_full()
 
 
 ## True when a press now would strike out of the dash: it is on, the owner's
@@ -214,15 +208,11 @@ func is_finisher() -> bool:
 	return _step == SERIES - 1
 
 
-## True while the Grab beside this node holds an enemy, or the Strike beside it
-## winds up (rules §8в.1: the hero stands, no punch).
+## True while the Strike beside this node winds up (rules §8в.1: the hero stands, no punch).
 func _hands_full() -> bool:
 	var parent := get_parent()
 	if parent == null:
 		return false
-	var grab := parent.get_node_or_null(^"Grab")
-	if grab != null and grab.has_method(&"is_holding") and grab.call(&"is_holding"):
-		return true
 	var strike := parent.get_node_or_null(^"Strike")
 	return strike != null and strike.has_method(&"is_winding_up") and strike.call(&"is_winding_up")
 

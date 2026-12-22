@@ -275,5 +275,4 @@ func test_the_brute_s_front_armour_in_the_loop() -> bool:
 	var loader := _loader(Vector3(0.0, 0.0, 6.0))
 	await physics_frames(2)
 	check(loader.armor() != null, "§8яв.1 the brute's armour (BruteArmor) in the drum's loop")
-	check(not loader.can_be_grabbed(), "never grabbed")
 	return true

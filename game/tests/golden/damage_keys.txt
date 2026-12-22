@@ -1,5 +1,4 @@
 (copy) enemy/wall_slam_damage tier=0
-(copy) throw/damage tier=0
 ballerina.tscn role=ballerina ballerina/damage own=1 tier=1
 bell_singer.tscn role=bell_singer bell/forte_damage own=0 tier=1
 bell_singer.tscn role=bell_singer bell/piano_damage own=0 tier=1

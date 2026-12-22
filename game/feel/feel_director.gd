@@ -16,9 +16,6 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## series, the strong strike, the strike out of a dash.
 	&"feel/finisher_stop": 0.1,
 	&"feel/finisher_shake": 0.35,
-	## A thrown enemy flew into another one.
-	&"feel/throw_hit_stop": 0.1,
-	&"feel/throw_hit_shake": 0.4,
 	## §8яш.1 (task 64.10): an enemy knocked into a wall or into another enemy.
 	&"feel/wall_slam_stop": 0.06,
 	&"feel/wall_slam_shake": 0.3,
@@ -63,7 +60,6 @@ func _ready() -> void:
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
 	Events.hit_stop_requested.connect(_on_hit_stop_requested)
-	Events.throw_hit.connect(_on_throw_hit)
 	Events.wall_slammed.connect(_on_wall_slammed)
 	Events.drum_fired.connect(_on_drum_fired)
 
@@ -173,11 +169,6 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 func _on_hit_stop_requested(duration_sec: float) -> void:
 	request_hit_stop(duration_sec)
-
-
-func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
-	request_hit_stop(_tuned(&"feel/throw_hit_stop"))
-	_shake(_tuned(&"feel/throw_hit_shake"))
 
 
 ## §8яш.1: the wall's blow (both bodies of one flown into another: one freeze, the longer).

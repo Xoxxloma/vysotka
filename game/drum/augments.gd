@@ -93,7 +93,7 @@ const COUNTER_REACH := 3.0
 const WHISPER_RADIUS := 2.0
 ## Hits of projectiles and zones on the floor: not a blow from close by.
 const RANGED_TAGS: Array[StringName] = [
-	Rivet.TAG, Rivet.SHIELD_TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
+	Rivet.TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
 	FirePuddle.FIRE_TAG, BossChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
 ]
 ## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
@@ -445,7 +445,7 @@ func _fly() -> void:
 			continue
 		var id := flyer.get_instance_id()
 		var speed := flyer.knockback_velocity().length()
-		if flyer.health == null or flyer.health.is_dead() or flyer.is_held() or flyer.is_thrown() \
+		if flyer.health == null or flyer.health.is_dead() \
 				or speed < min_speed or flyer.pushed_by() != _player:
 			_flights.erase(id)
 			continue
@@ -457,7 +457,7 @@ func _fly() -> void:
 			var other := other_node as Enemy
 			if other == null or other == flyer or struck.has(other.get_instance_id()):
 				continue
-			if other.health == null or other.health.is_dead() or other.is_held() or other.is_thrown():
+			if other.health == null or other.health.is_dead():
 				continue
 			var gap := Vector2(other.global_position.x - flyer.global_position.x, other.global_position.z - flyer.global_position.z).length()
 			if gap > flyer.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:

@@ -73,10 +73,6 @@ func stun(_seconds: float) -> void:
 	pass
 
 
-func can_be_grabbed() -> bool:
-	return false
-
-
 func make_elite() -> void:
 	pass
 

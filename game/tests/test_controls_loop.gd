@@ -10,7 +10,6 @@ const MAIN_SCENE := preload("res://main.tscn")
 func test_the_code_s_defaults_are_the_loop() -> bool:
 	check_near(TierRewards.TUNING[&"run/rewards"], 1.0, "§8д.21 run/rewards 1")
 	Tuning.reset_all()
-	check(Strike.is_on(), "the loop on, the strike on the right button")
 	return true
 
 

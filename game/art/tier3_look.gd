@@ -2,15 +2,14 @@
 ## Номенклатурщик, Копировальщица, Шредер, Курьер) on their hand-made models
 ## (assets/characters/<name>, Blender, tools/models/*.py; skeletons with Mixamo
 ## names). No behaviour here: the enemy's script (game/enemies) calls the look's
-## attack (windup, strike, attack, stop_attack); a stun, a hold and a throw by the
-## hero, a hit's flash and jerk and the death come from Enemy and CharacterVisual
+## attack (windup, strike, attack, stop_attack); a stun by the hero, a hit's flash and jerk and the death come from Enemy and CharacterVisual
 ## as for every enemy (the toon, the red line, the spot under its feet).
 ##
 ## Each model brings its own attack clip (Department_Strike, Typist_Typing,
 ## Nomenklatura_Spin, Copier_Scan, Shredder_Draw; the courier's Courier_Stride is
 ## its run). The rest are the project's Mixamo clips put on its skeleton
 ## (MixamoClip): a run (_run_path), the hero's idle_breathing, hurt_small (a
-## stun), hurt_large (thrown), hurt_body (held), death_flyback. Their hands hold
+## stun), death_flyback. Their hands hold
 ## their things (a terminal, a typewriter, a stylus, a stack of files): in the run
 ## and the idle the arms, the hands, the jaw and every bone of a thing keep the
 ## attack clip's first pose (HELD), only the hips, the spine, the head and the
@@ -26,7 +25,7 @@
 class_name Tier3Look
 extends CharacterVisual
 
-enum Mode { MOVE, ATTACK, STUN, HELD, THROWN }
+enum Mode { MOVE, ATTACK, STUN }
 
 const LIBRARY := &"t3"
 const HERO_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
@@ -38,15 +37,13 @@ const RUN := "run"
 const IDLE := "idle"
 const ATTACK := "attack"
 const HURT := "hurt"
-const THROWN := "thrown"
-const HELD := "held"
 const DEATH := "death"
 ## Task 81.5: the stun's sway (StunSway's dizzy idle) - its legs, hips, spine and head,
 ## its hands holding its things as in the idle; none for a seated one (_upper_only).
 const DIZZY := "dizzy"
 ## The Mixamo clip of each (the hero's folder).
 const HERO_CLIPS: Dictionary[String, String] = {
-	IDLE: "idle_breathing", HURT: "hurt_small", THROWN: "hurt_large", HELD: "hurt_body", DEATH: "death_flyback",
+	IDLE: "idle_breathing", HURT: "hurt_small", DEATH: "death_flyback",
 }
 ## The bones a run moves; the rest keep the attack clip's first pose in the run and the idle.
 const RUNNING_BONES: Array[String] = [
@@ -62,7 +59,6 @@ const UPPER_BONES: Array[String] = [
 const RUN_FALLBACK := 4.5
 const HURT_SEC := 0.3
 const HURT_BY := 0.6
-const THROWN_SEC := 0.45
 const MOUTH_PLAYER := "Mouth"
 
 var mode: Mode = Mode.MOVE
@@ -245,7 +241,7 @@ func _build(key: String) -> Dictionary:
 	if run != null:
 		raw[RUN] = run
 	for part: String in HERO_CLIPS:
-		var hips := MixamoClip.HIPS_HEIGHT if part == DEATH or part == THROWN else MixamoClip.HIPS_NONE
+		var hips := MixamoClip.HIPS_HEIGHT if part == DEATH else MixamoClip.HIPS_NONE
 		var clip := _retarget(_clip_path(part), hips, to_model, to_skeleton)
 		if clip != null and _upper_only():
 			_keep_only(clip, UPPER_BONES)
@@ -408,10 +404,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(enemy: Enemy) -> Mode:
-	if enemy.is_thrown():
-		return Mode.THROWN
-	if enemy.is_held():
-		return Mode.HELD
 	if enemy.is_stunned():
 		return Mode.STUN
 	if mode == Mode.ATTACK and _attack_left > 0.0:
@@ -425,10 +417,6 @@ func _enter() -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(_named(HURT), HURT_SEC, 0.0, _length(HURT) * HURT_BY, INF)
-		Mode.THROWN:
-			play_action(_named(THROWN), THROWN_SEC, 0.0, _length(THROWN) * HURT_BY, INF)
-		Mode.HELD:
-			hold_pose(_named(HELD), _length(HELD) * 0.5)
 		_:
 			end_action()
 

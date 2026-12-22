@@ -89,7 +89,7 @@ const MAIN_KEYS: Array = [
 	]],
 	["Крип", [[&"creep/hp", "здоровье"]]],
 	["Герой", [
-		[&"player/max_hp", "здоровье"], [&"grab/cooldown", "перезарядка захвата"],
+		[&"player/max_hp", "здоровье"],
 		[&"player/dash_cooldown", "перезарядка рывка"],
 	]],
 	["Барабан", [

@@ -336,11 +336,6 @@ func break_attack() -> void:
 	_interrupt()
 
 
-## Too heavy to lift: the player's grab is refused.
-func can_be_grabbed() -> bool:
-	return false
-
-
 func stops_thrown() -> bool:
 	return true
 

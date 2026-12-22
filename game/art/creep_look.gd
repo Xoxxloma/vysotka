@@ -1,8 +1,7 @@
 ## The look of the creep with blades (D-037): its clips follow its states.
 ## The windup is the first part of Thrust_Slash (the blade drawn back), the lunge
 ## is its thrust, the rest after it the way back. A stun knocks it down
-## (BeHit_FlyUp from where it falls) and it lies till the stun is over; thrown,
-## it flies (BeHit_FlyUp from the start); held, it hangs limp. The times of the
+## (BeHit_FlyUp from where it falls) and it lies till the stun is over. The times of the
 ## states are the creep's own: the clip is fitted to them. Task 81.5: a stun that
 ## did not knock it down - it stands and sways (StunSway); knocked down it falls as
 ## above, and still stunned after its time on the floor it rises and sways.
@@ -14,7 +13,7 @@
 class_name CreepLook
 extends CharacterVisual
 
-enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, STUN, HELD, THROWN, FEINT }
+enum Mode { MOVE, WINDUP, LUNGE, RECOVERY, STUN, FEINT }
 
 const ATTACK := "Thrust_Slash"
 const HIT := "BeHit_FlyUp"
@@ -29,7 +28,6 @@ const DOWN_AT := 0.75
 ## A feint: the end of the windup, played fast.
 const FEINT_FROM := 0.3
 const FALL_SEC := 0.2
-const THROWN_SEC := 0.45
 ## The way back after the lunge, when the creep's own rest is shorter or longer.
 const RECOVERY_SEC := 0.35
 ## Rules §8г.22 (the lead, by the frames from above): the windup is the
@@ -163,10 +161,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(creep: Creep) -> Mode:
-	if creep.is_thrown():
-		return Mode.THROWN
-	if creep.is_held():
-		return Mode.HELD
 	if creep.is_stunned():
 		return Mode.STUN
 	match creep.state:
@@ -206,9 +200,5 @@ func _enter(creep: Creep) -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(HIT, FALL_SEC, FALL_FROM, DOWN_AT, INF)
-		Mode.THROWN:
-			play_action(HIT, THROWN_SEC, 0.0, DOWN_AT, INF)
-		Mode.HELD:
-			hold_pose(HIT, 0.0)
 		Mode.MOVE:
 			end_action()

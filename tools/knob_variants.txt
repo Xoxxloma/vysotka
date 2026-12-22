@@ -8,7 +8,6 @@ chronotrail/on | the dash upgrade «chronotrail» taken | game-developer | keep
 cover/on | the card «Периметр» taken | game-developer | keep
 decree/enabled | the decrees laid by the plan, or none (TestCase pins 0) | game-developer | 2027-01-31
 drum/enabled | the drum, or a run with none | game-developer | 2027-01-31
-grab/enabled | the grab on RMB, or the strong strike (0, the loop) | game-developer | 2027-01-31
 hard_landing/on | the dash upgrade «hard landing» taken | game-developer | keep
 house/enabled | the house remembers and answers, or not (TestCase pins 0) | game-developer | 2027-01-31
 kadr/on | tier 3's boss the Kadrovik, or the studio's stub | game-developer | 2027-01-31

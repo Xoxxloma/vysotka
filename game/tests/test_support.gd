@@ -68,7 +68,6 @@ func test_numbers_come_from_the_rules() -> bool:
 	check_eq(support.role, &"support", "the role")
 	check_eq(support.display_name, "Хилер", "the name: the healer")
 	check_near(support.health.max_hp, 35.0, "35 hp: one series of fists (the lead)")
-	check(support.can_be_grabbed(), "it can be grabbed")
 	check(support.has_aura(), "§8як.18 the healer has the aura")
 	var expected: Dictionary[StringName, float] = {
 		&"support/hp": 35.0, &"support/speed": 4.9, &"support/aura_radius": 5.0, &"support/aura_heal": 0.04,

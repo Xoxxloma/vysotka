@@ -230,7 +230,7 @@ func shield_of() -> Enemy:
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if (other.role != BRUTE and other.role != CREEP) or not other._takes_space() or other.is_held() or other.is_thrown():
+		if (other.role != BRUTE and other.role != CREEP) or not other._takes_space():
 			continue
 		var distance := flat_distance(other.global_position, global_position)
 		if other.role == BRUTE:
@@ -342,7 +342,7 @@ func _on_died(hit: HitInfo) -> void:
 
 
 func _can_act() -> bool:
-	return _takes_space() and not is_held() and not is_thrown() and not is_stunned()
+	return _takes_space() and not is_stunned()
 
 
 func _face_the_way() -> void:

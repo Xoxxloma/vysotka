@@ -1,9 +1,8 @@
 ## Task 10 (rules §7, §8в.15; R-52): the jumper and the kamikaze as grey
 ## capsules, by the numbers of §7. The jumper hops 6-10 m off, leaps with a
 ## token every 3 s: its aim follows the hero 0.5 s and freezes 0.3 s before the
-## landing, 15 in the circle of 2 m; nothing breaks the flight; stuck 1 s after,
-## grabbed only then. The kamikaze: lit by the hero within 2.5 m, by any damage
-## or by the grab; 1.2 s, then 30 and 14 m/s to the hero within 3.5 m (its own
+## landing, 15 in the circle of 2 m; nothing breaks the flight; stuck 1 s after.
+## The kamikaze: lit by the hero within 2.5 m or by any damage; 1.2 s, then 30 and 14 m/s to the hero within 3.5 m (its own
 ## spared: rules §7.4);
 ## killed lit - at once; down a pit - for nothing; knocked - where the fuse ends.
 ## And the tier's late specials: 1-2 a fight or a horde in the second half.
@@ -95,11 +94,8 @@ func test_the_jumper_leaps_with_an_aim_that_follows_then_freezes() -> bool:
 	check(Enemy.flat(jumper.global_position).distance_to(landing) < 0.3, "where the aim froze")
 	check_near(_damage_taken(), 15.0, "§7 15 to the hero in the circle of 2 m")
 	check(not AttackTokens.holds(_player, AttackTokens.LEAP, jumper), "the token back")
-	Tuning.add_modifier(SOURCE, &"grab/enabled", Tuning.Op.SET, 1.0)
-	check(jumper.can_be_grabbed(), "§7 grabbed in the window")
 	await seconds(1.1)
 	check(not jumper.is_stuck(), "§7 stuck 1 s")
-	check(not jumper.can_be_grabbed(), "out of the window: not")
 	_end()
 	return true
 

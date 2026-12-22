@@ -39,7 +39,7 @@ func _on_window(attack: StringName, seconds: float) -> void:
 	release()
 	var here := Enemy.flat(b.global_position)
 	var mine: Array[Enemy] = b._my_creeps().filter(func(creep: Enemy) -> bool:
-		return not creep.has_meta(Boss.SHIELD_META) and not creep.is_held() and not creep.is_thrown())
+		return not creep.has_meta(Boss.SHIELD_META))
 	mine.sort_custom(func(one: Enemy, other: Enemy) -> bool:
 		return Enemy.flat(one.global_position).distance_to(here) < Enemy.flat(other.global_position).distance_to(here))
 	mine.resize(mini(mine.size(), maxi(roundi(b.tune(&"boss/concierge/guards")), 0)))
@@ -69,7 +69,7 @@ func tick(delta: float) -> void:
 	var spots := places()
 	for i in guards.size():
 		var guard := guards[i]
-		if not is_instance_valid(guard) or guard.health == null or guard.health.is_dead() or guard.is_held() or guard.is_thrown():
+		if not is_instance_valid(guard) or guard.health == null or guard.health.is_dead():
 			continue
 		var creep := guard as Creep
 		var busy := creep != null and (creep.state == Creep.State.WINDUP or creep.state == Creep.State.LUNGE or creep.state == Creep.State.RECOVERY)

@@ -70,7 +70,6 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
 		&"feel/player_hit_stop": 0.12, &"feel/player_hit_shake": 0.5,
 		&"feel/finisher_stop": 0.1, &"feel/finisher_shake": 0.35,
-		&"feel/throw_hit_stop": 0.1, &"feel/throw_hit_shake": 0.4,
 		&"feel/drum_stop": 0.06, &"feel/drum_shake": 0.3, &"feel/glitch_shake": 0.5,
 	}
 	for key: StringName in expected:
@@ -287,20 +286,6 @@ func test_the_strike_out_of_a_dash_and_the_strong_strike_are_heavy() -> bool:
 		# The director of this round goes, or the next round hears two.
 		_feel.queue_free()
 		await frames(1)
-	return true
-
-
-func test_throw_hit_is_the_heaviest() -> bool:
-	_setup()
-	var victim := _enemy(50.0)
-	Events.throw_hit.emit(victim, _enemy(50.0))
-	check_near(_feel.hit_stop_left(), _tuned(&"feel/throw_hit_stop"), "a thrown body landing on another stops time", 0.001)
-	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "and shakes")
-	# The hit itself is a throw, not a punch: it adds nothing of its own.
-	Events.enemy_hit.emit(victim, _hit(HitInfo.KIND_THROW))
-	check_near(_shake_total(), _tuned(&"feel/throw_hit_shake"), "the hit event of the same blow adds no second shake")
-	check(_tuned(&"feel/throw_hit_shake") > _tuned(&"feel/punch_shake"), "heavier than a punch")
-	_teardown()
 	return true
 
 

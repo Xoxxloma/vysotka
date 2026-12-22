@@ -22,7 +22,7 @@
 class_name KamikazeLook
 extends CharacterVisual
 
-enum Mode { MOVE, LIT, STUN, HELD, THROWN }
+enum Mode { MOVE, LIT, STUN }
 
 const IDLE := "Idle"
 const LIBRARY := &"kamikaze"
@@ -42,7 +42,6 @@ const HIT_BY := 0.225
 const HIT_SEC := 0.1
 const HIT_HOLD := 0.05
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 ## Lit, its shake: this far each way at the light, this far as it blows.
 const SHAKE_FROM := 0.015
 const SHAKE_TO := 0.06
@@ -200,10 +199,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(kamikaze: Kamikaze) -> Mode:
-	if kamikaze.is_thrown():
-		return Mode.THROWN
-	if kamikaze.is_held():
-		return Mode.HELD
 	if kamikaze.is_stunned():
 		return Mode.STUN
 	if kamikaze.is_lit():
@@ -216,10 +211,6 @@ func _enter() -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(HURT, STUN_SEC, 0.0, HURT_BY, INF)
-		Mode.THROWN:
-			play_action(HURT, THROWN_SEC, 0.0, HURT_BY, INF)
-		Mode.HELD:
-			hold_pose(HURT, HURT_BY)
 		Mode.LIT:
 			# It stops where it is lit: its stance (Idle), shaking (_tremble) -
 			# a hit's flinch (flash) plays out first.

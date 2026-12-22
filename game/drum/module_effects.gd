@@ -121,9 +121,6 @@ const ROLE_BRUTE := &"brute"
 ## Source id of the rage modifier in Tuning, and the key it multiplies.
 const RAGE_SOURCE := &"rage"
 const RAGE_KEY := &"fists/damage_scale"
-## The grab under the player: a ram and a rewind break its hold.
-const GRAB_PATH := ^"WeaponMount/Grab"
-const GRAB_BROKEN := &"broken"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
 ## Rules §8яу.2-3 (task 50): the overclock's numbers; the screen's discharge (§8яб.3).
@@ -629,7 +626,6 @@ func _end_rage() -> void:
 ## Back to where the player was `mod/rewind_sec` ago (the earliest point known
 ## when the history is shorter), with the health of that moment if it was higher.
 func _rewind() -> void:
-	_drop_grab()
 	var color := Palette.HERO
 	var from := _flat(_player.global_position)
 	_ring(from, SELF_RING_RADIUS, color, TRACE_SEC, 1.0)
@@ -739,12 +735,6 @@ func _stun(enemy: Node3D, seconds: float) -> void:
 func _add_psychosis(amount: float) -> void:
 	if is_instance_valid(_controller):
 		_controller.add_psychosis(amount)
-
-
-func _drop_grab() -> void:
-	var grab := _player.get_node_or_null(GRAB_PATH)
-	if grab != null and grab.has_method(&"drop"):
-		grab.call(&"drop", GRAB_BROKEN)
 
 
 ## Flat, normalized, never zero.

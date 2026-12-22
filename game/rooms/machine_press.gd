@@ -74,7 +74,6 @@ var _mark: Telegraph
 var _audio: Node
 ## Instance id -> true: an enemy held for the blow; a thrown one seen over the zone.
 var _held: Dictionary[int, bool] = {}
-var _flying: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
 var _since_blow: float = 99.0
 var _hissed: bool = false
@@ -181,27 +180,18 @@ func _physics_process(delta: float) -> void:
 	_blink()
 
 
-## §8с.12: an enemy thrown or knocked into the zone while the outline is lit
-## lies there till the blow (stunned to it).
+## §8с.12: an enemy knocked into the zone while the outline is lit lies there
+## till the blow (stunned to it).
 func _hold_the_thrown() -> void:
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		var id := enemy.get_instance_id()
-		var inside := covers(enemy.global_position)
-		if not inside:
-			_flying.erase(id)
+		if not covers(enemy.global_position) or _held.has(id):
 			continue
-		if enemy.is_thrown():
-			_flying[id] = true
-			continue
-		var landed := _flying.has(id)
-		_flying.erase(id)
-		if _held.has(id):
-			continue
-		# Rules §8яа.8а (task 22): knocked in by the strong strike (a series' blow, a shove - no).
-		if landed or enemy.is_knocked():
+		# Rules §8яа.8а: knocked in by the strong strike (a series' blow, a shove - no).
+		if enemy.is_knocked():
 			_held[id] = true
 			# §8с.13: its slide stops here - a shove of 16 m/s would carry it across
 			# the 2 m plate (a free stun instead of the kill).
@@ -216,7 +206,6 @@ func _blow() -> void:
 	_since_blow = 0.0
 	_hissed = false
 	_held.clear()
-	_flying.clear()
 	_sound(&"throw_hit", &"press_slam")
 	for box in _hurtboxes():
 		var owner := box.get_parent() as Node3D

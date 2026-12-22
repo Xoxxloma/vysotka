@@ -124,7 +124,6 @@ func _spawned_armour(arena: Arena, player: Player, scene: PackedScene, seed: int
 ## An unarmoured brute (its draw past the share) takes from the front what from
 ## behind; an armoured one (the control) less from the front than it.
 func test_one_without_armour_is_hit_from_the_front_as_from_behind() -> bool:
-	_knob(&"grab/enabled", 0.0)
 	Guards.new_run()
 	var bare_front := -1.0
 	for roll: float in [0.9, 0.1]:

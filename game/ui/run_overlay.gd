@@ -106,8 +106,6 @@ var _hint_under_cards: bool = false
 ## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
 ## hint went away with the first wave).
 var _rooms_entered: int = 0
-## The player's grab: its readiness goes to the HUD (with `grab/cooldown` on).
-var _grab: Grab
 ## Process frame the end screen opened on.
 var _end_opened_frame: int = 0
 ## The run's ends asked and the one whose screen opened (a newer end or a new
@@ -268,7 +266,6 @@ func bind_player(player: Node) -> void:
 	# Rules §8як.8: the dial's charging dash arc fills with the recharge.
 	if player.has_method(&"dash_recharge_share"):
 		hud.dash_recharge = Callable(player, &"dash_recharge_share")
-	_grab = player.get_node_or_null(^"WeaponMount/Grab") as Grab
 
 
 func _process(_delta: float) -> void:
@@ -288,10 +285,6 @@ func _process(_delta: float) -> void:
 		# (the action, not an event: a held key, the bot's press).
 		open_rest()
 	_refresh_cover()
-	if is_instance_valid(_grab):
-		# No grab (rules §8в.1, `grab/enabled` 0): no row of its readiness.
-		var shown := Tuning.f(&"grab/cooldown", Grab.TUNING[&"grab/cooldown"]) > 0.0 and _grab.is_on()
-		hud.set_grab_readiness(_grab.readiness(), shown)
 
 
 ## A new run with a new seed in the same session ("Сбросить" of the debug HUD).

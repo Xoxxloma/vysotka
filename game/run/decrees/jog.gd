@@ -7,8 +7,8 @@
 ## - the trail (31.16b): where he stood burning (a circle of TRAIL_RADIUS) burns on
 ##   `decree/jog_trail_sec` 2 s after he left it - the same harm if he comes back
 ##   into it (not on his way off it), the same hot floor cooling;
-## - not idle: the strong strike's windup and blow, the fists' series, the grab
-##   (holding) and the throw, a shot of the drum, a stun, E (a pick-up, a talk) -
+## - not idle: the strong strike's windup and blow, the fists' series, a shot of
+##   the drum, a stun, E (a pick-up, a talk) -
 ##   and BUSY_AFTER 0.3 s after each;
 ## - from HEAT_SHARE of the grace idle the floor under him heats: a spot from a
 ##   dark amber to the danger's red with a haze over it (HeatLook);
@@ -33,7 +33,6 @@ const TRAILS_MOST := 6
 const JOG_TICK := 0.5
 const TAG := &"jog"
 const STRIKE_PATH := ^"WeaponMount/Strike"
-const GRAB_PATH := ^"WeaponMount/Grab"
 ## The spot under him: its radius, its height over the floor, its colours (a
 ## dark amber, then the danger's red once it burns).
 const SPOT_RADIUS := 0.65
@@ -85,8 +84,8 @@ func begin() -> void:
 	for key: StringName in TUNING_OWN:
 		own_tuned(key)
 	_build_look()
-	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.grab_started, _busy_one],
-			[Events.enemy_thrown, _busy_one], [Events.drum_fired, _busy_one], [Events.strike_struck, _busy_one],
+	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
+			[Events.strike_struck, _busy_one],
 			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if not heard.is_connected(pair[1]):
@@ -94,8 +93,8 @@ func begin() -> void:
 
 
 func end() -> void:
-	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.grab_started, _busy_one],
-			[Events.enemy_thrown, _busy_one], [Events.drum_fired, _busy_one], [Events.strike_struck, _busy_one],
+	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
+			[Events.strike_struck, _busy_one],
 			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if heard.is_connected(pair[1]):
@@ -208,13 +207,10 @@ func trails() -> Array[Dictionary]:
 
 
 ## True while he does something that counts (not idle) - the strike's windup,
-## the grab held, a stun, E held.
+## a stun, E held.
 func _acting(hero: Node3D) -> bool:
 	var strike := hero.get_node_or_null(STRIKE_PATH) as Strike
 	if strike != null and strike.is_winding_up():
-		return true
-	var grab := hero.get_node_or_null(GRAB_PATH)
-	if grab != null and grab.has_method(&"is_holding") and bool(grab.call(&"is_holding")):
 		return true
 	if hero.has_method(&"is_stunned") and bool(hero.call(&"is_stunned")):
 		return true

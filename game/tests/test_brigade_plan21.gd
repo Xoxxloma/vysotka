@@ -87,7 +87,7 @@ func test_the_hud_s_plan_under_the_bar() -> bool:
 	return true
 
 
-func test_the_stun_a_drum_s_shot_or_a_thrown_one_1_5_s_then_4_s_not() -> bool:
+func test_the_stun_a_drum_s_shot_1_5_s_then_4_s_not() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
 	var worker := brigade.workers[0]
@@ -108,11 +108,6 @@ func test_the_stun_a_drum_s_shot_or_a_thrown_one_1_5_s_then_4_s_not() -> bool:
 	worker.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, &"blast"))
 	worker.stun(0.5)
 	check(worker.is_stunned(), "after them: again")
-	var other := brigade.workers[4]
-	var thrown := Node3D.new()
-	add_node(thrown)
-	Events.throw_hit.emit(other, thrown)
-	check(other.is_stunned(), "§8у.13 a thrown one into a worker stuns it")
 	return true
 
 

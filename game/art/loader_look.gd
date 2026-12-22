@@ -17,7 +17,7 @@
 class_name LoaderLook
 extends CharacterVisual
 
-enum Mode { MOVE, AIM, RAM, RECOVER, STUN, HELD, THRUST, STRUCK, LIFT, TOSS }
+enum Mode { MOVE, AIM, RAM, RECOVER, STUN, THRUST, STRUCK, LIFT, TOSS }
 
 const LIBRARY := &"loader"
 const CLIP_DIR := "res://art/characters/loader/anims/mixamo/%s.fbx"
@@ -314,8 +314,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(loader: Loader) -> Mode:
-	if loader.is_held():
-		return Mode.HELD
 	if loader.is_stunned():
 		return Mode.STUN
 	match loader.state:
@@ -367,8 +365,6 @@ func _enter(loader: Loader) -> void:
 				_dizzy_in = seconds
 			else:
 				end_action()
-		Mode.HELD:
-			hold_pose(_named(HURT_CLIP), 0.3)
 		Mode.THRUST:
 			if jab_blow > 0.0:
 				play_action(_named(JAB_CLIP), loader.tune(&"loader/thrust_windup"), 0.0, jab_blow * 0.85, INF)

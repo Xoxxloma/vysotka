@@ -114,7 +114,7 @@ static func boss_lines() -> Array[String]:
 
 
 static func boss_text(text: String) -> String:
-	return text.replace(Strings.of(CONCIERGE_GRAB), Strings.of(CONCIERGE_STRIKE)) if Strike.is_on() else text
+	return text.replace(Strings.of(CONCIERGE_GRAB), Strings.of(CONCIERGE_STRIKE))
 
 
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).

@@ -91,22 +91,6 @@ const RULES: Dictionary[StringName, float] = {
 	&"fists/finisher_recovery": 0.45,
 	&"fists/knockback": 3.0,
 	&"fists/finisher_knockback": 12.0,
-	&"grab/range": 2.2,
-	&"grab/arc_deg": 160.0,
-	&"grab/miss_cooldown": 0.4,
-	&"grab/move_scale": 0.7,
-	&"grab/hold_max": 2.5,
-	&"grab/break_cooldown": 1.0,
-	# D-040 (rules 2.9): the limits of the grab, on by default.
-	&"grab/break_push": 6.0,
-	&"grab/break_open": 0.4,
-	&"grab/cooldown": 3.0,
-	&"grab/hold_bar": 1.0,
-	&"throw/damage": 25.0,
-	&"throw/distance": 6.0,
-	&"throw/speed": 18.0,
-	&"throw/hit_knockback": 8.0,
-	&"throw/knockdown": 1.0,
 	&"shaft/min_speed": 6.0,
 	&"enemy/knockback_friction": 30.0,
 	&"psychosis/start_accumulated": 0.0,
@@ -165,13 +149,11 @@ const RULES: Dictionary[StringName, float] = {
 	&"feel/punch_stop": 0.06,
 	&"feel/finisher_stop": 0.10,
 	&"feel/kill_stop": 0.09,
-	&"feel/throw_hit_stop": 0.1,
 	&"feel/drum_stop": 0.06,
 	&"feel/player_hit_stop": 0.12,
 	&"feel/punch_shake": 0.15,
 	&"feel/finisher_shake": 0.35,
 	&"feel/kill_shake": 0.3,
-	&"feel/throw_hit_shake": 0.4,
 	&"feel/drum_shake": 0.3,
 	&"feel/glitch_shake": 0.5,
 	&"feel/player_hit_shake": 0.5,
@@ -236,8 +218,6 @@ var deaths: Array[Dictionary] = []
 ## Untyped: they are asked about enemies that are freed by then.
 var fell: Array = []
 var player_hits: Array[HitInfo] = []
-var grab_ends: PackedStringArray = []
-var throw_hits: Array = []
 var doors_taken: PackedStringArray = []
 var healed: PackedFloat64Array = []
 var resolved: PackedStringArray = []
@@ -935,8 +915,6 @@ func _listen() -> void:
 	deaths = []
 	fell = []
 	player_hits = []
-	grab_ends = PackedStringArray()
-	throw_hits = []
 	doors_taken = PackedStringArray()
 	healed = PackedFloat64Array()
 	resolved = PackedStringArray()
@@ -953,8 +931,6 @@ func _listen() -> void:
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.enemy_fell.connect(_on_enemy_fell)
 	Events.player_hit.connect(_on_player_hit)
-	Events.grab_ended.connect(_on_grab_ended)
-	Events.throw_hit.connect(_on_throw_hit)
 	Events.door_taken.connect(_on_door_taken)
 	Events.player_healed.connect(_on_healed)
 	Events.module_resolved.connect(_on_resolved)
@@ -974,8 +950,6 @@ func _unlisten() -> void:
 	Events.enemy_died.disconnect(_on_enemy_died)
 	Events.enemy_fell.disconnect(_on_enemy_fell)
 	Events.player_hit.disconnect(_on_player_hit)
-	Events.grab_ended.disconnect(_on_grab_ended)
-	Events.throw_hit.disconnect(_on_throw_hit)
 	Events.door_taken.disconnect(_on_door_taken)
 	Events.player_healed.disconnect(_on_healed)
 	Events.module_resolved.disconnect(_on_resolved)
@@ -1026,14 +1000,6 @@ func _on_enemy_fell(enemy: Node3D, _at: Vector3) -> void:
 
 func _on_player_hit(hit: HitInfo) -> void:
 	player_hits.append(hit)
-
-
-func _on_grab_ended(_enemy: Node3D, reason: StringName) -> void:
-	grab_ends.append(String(reason))
-
-
-func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
-	throw_hits.append(victim)
 
 
 func _on_door_taken(kind: StringName) -> void:

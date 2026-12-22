@@ -1,21 +1,16 @@
 ## A rivet of the shooter (rules §7, D-039, after the author's demo): it flies
 ## straight at `shooter/rivet_speed` from the muzzle, through enemies without
-## hurting them, and stops at a wall, at the player, or at the enemy the player
-## holds (the living shield); the player or the shield takes
-## `shooter/rivet_damage` (tagged SHIELD_TAG on the shield: a full burst kills a
-## creep in the hands, and the hands are free, rules §2.7). The player's dash goes through it. Once fired it
+## hurting them, and stops at a wall or at the player, who takes
+## `shooter/rivet_damage`. The player's dash goes through it. Once fired it
 ## flies whatever becomes of the shooter, and goes out with the room.
 class_name Rivet
 extends Node3D
 
 const GROUP := &"rivets"
 const TAG := &"rivet"
-## The tag of a rivet the shield in the player's hands took: absorbed by the
-## shield, not friendly fire of the shooter (the run log tells them apart).
-const SHIELD_TAG := &"rivet_shield"
 ## Past this it has missed everything: it is gone.
 const MAX_RANGE := 40.0
-## Bodies it may pass in one step before it gives up looking (enemies, a dashing player).
+## Bodies it may pass in one step before it gives up looking (a dashing player).
 const MAX_PASSES := 16
 ## Task 4: a light tracer along its flight, not a model: a white-hot head and a
 ## streak behind it, TRACER_LENGTH long (shorter while it has not flown so far).
@@ -129,14 +124,13 @@ func travelled() -> float:
 	return _travelled
 
 
-## The first wall, player or held enemy between `from` and `to` the rivet
-## stops at; empty when the way is clear. Enemies on their feet and a dashing
-## player are passed through.
+## The first wall or player between `from` and `to` the rivet stops at; empty
+## when the way is clear. A dashing player is passed through.
 func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var exclude := _exclude.duplicate()
 	for attempt in MAX_PASSES:
-		var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, exclude)
+		var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PLAYER_HURTBOX, exclude)
 		query.collide_with_areas = true
 		query.collide_with_bodies = true
 		var hit := space.intersect_ray(query)
@@ -152,8 +146,6 @@ func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 
 func _passes(box: Hurtbox) -> bool:
 	var owner := box.get_parent()
-	if owner is Enemy:
-		return not (owner as Enemy).is_held()
 	return owner != null and owner.has_method(&"is_dashing") and bool(owner.call(&"is_dashing"))
 
 
@@ -167,5 +159,4 @@ static func room_of(node: Node) -> Node:
 
 func _strike(box: Hurtbox) -> void:
 	var by: Node = source if is_instance_valid(source) else null
-	var tag := SHIELD_TAG if box.get_parent() is Enemy else TAG
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, tag))
+	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, TAG))

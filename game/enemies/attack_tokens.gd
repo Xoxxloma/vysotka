@@ -110,6 +110,6 @@ static func _still_holds(id: int) -> bool:
 		return false
 	var enemy := holder as Enemy
 	if enemy != null:
-		if enemy.health == null or enemy.health.is_dead() or enemy.is_stunned() or enemy.is_held() or enemy.is_thrown():
+		if enemy.health == null or enemy.health.is_dead() or enemy.is_stunned():
 			return false
 	return true

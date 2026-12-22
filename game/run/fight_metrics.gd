@@ -71,8 +71,6 @@ const FATES: Array[String] = ["throw", "throw_env", "timeout", "broken", "died"]
 const ENV_KINDS: Array[String] = ["panel", "pipe", "hatch", "barrel", "edge"]
 const HAZARDS: Array[String] = ["panel", "pipe", "barrel", "hatch", "shaft", "edge"]
 const BRUTE_ATTACKS: Array[String] = ["circle", "piston", "charge"]
-## A thrown enemy a hazard takes this soon after the throw was thrown into it.
-const THROW_FLIGHT_SEC := 1.5
 ## The hero this near an obstacle as a charge winds up stands at it (lures the brute).
 const LURE_RADIUS := 2.0
 ## A run that ended stunned with the brute's body this near a wall or an obstacle met it.
@@ -114,8 +112,6 @@ var _alive_healers: Dictionary[int, Object] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
-## Instance id of an enemy the hero threw -> when (game seconds).
-var _thrown: Dictionary[int, float] = {}
 var _room_label: String = ""
 var _first_throw_into: Dictionary = {}
 var _first_throw_room: Dictionary = {}
@@ -335,9 +331,6 @@ static func kill_method(hit: HitInfo) -> String:
 		return "wall"
 	if EnvTarget.is_env_tag(hit.tag):
 		return "throw_env"
-	# A burst into the one in the hero's hands: the shield took it (rules §7).
-	if hit.tag == Rivet.SHIELD_TAG:
-		return "shield"
 	var source := hit.source if is_instance_valid(hit.source) else null
 	if source is Enemy:
 		var role: StringName = (source as Enemy).role
@@ -362,8 +355,7 @@ func _connections() -> Array:
 		[Events.enemy_died, _on_enemy_died], [Events.enemy_hit, _on_enemy_hit],
 		[Events.player_hit, _on_player_hit], [Events.player_swung, _on_swung],
 		[Events.player_dashed, _on_dashed], [Events.player_dash_struck, _on_dash_struck],
-		[Events.grab_started, _on_grab_started], [Events.grab_ended, _on_grab_ended],
-		[Events.enemy_thrown, _on_thrown], [Events.drum_fired, _on_drum_fired],
+		[Events.drum_fired, _on_drum_fired],
 		[Events.env_took, _on_env_took],
 		[Events.enemy_hit, _on_trophy_hit], [Events.trophy_worked, _on_trophy_worked],
 		[Events.player_crit, _on_player_crit],
@@ -436,8 +428,6 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if _fused_entry.has(id):
 		_fused_entry[id]["died_sec"] = _round(clock - _room_from)
 		_fused_entry[id]["moves"] = _moves_of(enemy)
-	if hit != null and hit.tag == Enemy.SHAFT_TAG and _thrown_lately(id):
-		_throw_into("shaft")
 	var brute := _brute_of(hit)
 	if brute != null and brute != enemy:
 		_room["brutes"]["friendly_kills"][brute_attack(hit.tag)] += 1
@@ -453,11 +443,6 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _room.is_empty() or hit == null or enemy is not Enemy:
 		return
 	var victim: Enemy = enemy
-	if hit.tag == Rivet.SHIELD_TAG:
-		_room["shooters"]["rivets_shield"] += 1
-		_room["shield_rivets"] += 1
-		_use("shield")
-		return
 	if hit.tag == Rivet.TAG:
 		# Rivets fly through enemies now (rules §7); one that hurt an enemy is counted all the same.
 		_room["shooters"]["rivets_own"] += 1
@@ -518,40 +503,12 @@ func _on_dash_struck(_hits: int) -> void:
 	_use("dash_strike")
 
 
-func _on_grab_started(_enemy: Node3D) -> void:
-	_act("grab")
-	_use("grab")
-
-
-func _on_grab_ended(_enemy: Node3D, reason: StringName) -> void:
-	if _room.is_empty():
-		return
-	var fate := String(reason) if FATES.has(String(reason)) else "broken"
-	_room["grab_fates"][fate] += 1
-
-
-func _on_thrown(enemy: Node3D) -> void:
-	_act("throw")
-	_use("throw")
-	if enemy != null:
-		_thrown[enemy.get_instance_id()] = clock
-
-
-## An object of the room took an enemy: a thrown one is a throw into the surroundings.
-func _on_env_took(enemy: Node3D, what: StringName) -> void:
+## An object of the room took an enemy.
+func _on_env_took(_enemy: Node3D, what: StringName) -> void:
 	if _room.is_empty():
 		return
 	var kind := String(what)
 	_room["env_took"][kind] = int(_room["env_took"].get(kind, 0)) + 1
-	if enemy == null or not _thrown_lately(enemy.get_instance_id()):
-		return
-	_thrown.erase(enemy.get_instance_id())
-	_throw_into(kind)
-	var fates: Dictionary = _room["grab_fates"]
-	if fates["throw"] > 0:
-		fates["throw"] -= 1
-	fates["throw_env"] += 1
-	_use("throw_env")
 
 
 func _on_drum_fired(_result: Dictionary) -> void:
@@ -574,18 +531,6 @@ func _act(kind: String) -> void:
 	_room["punch_only_longest_sec"] = maxf(_room["punch_only_longest_sec"], _open_streak())
 	_streak_first = -1.0
 	_streak_last = -1.0
-
-
-## True when the hero threw `id` no longer than THROW_FLIGHT_SEC ago.
-func _thrown_lately(id: int) -> bool:
-	return _thrown.has(id) and clock - _thrown[id] <= THROW_FLIGHT_SEC
-
-
-func _throw_into(kind: String) -> void:
-	_room["throws_into"][kind] = int(_room["throws_into"].get(kind, 0)) + 1
-	if float(_first_throw_into.get(kind, -1.0)) < 0.0:
-		_first_throw_into[kind] = clock
-		_first_throw_room[kind] = _room_label
 
 
 ## The brute that dealt `hit`, if one did.

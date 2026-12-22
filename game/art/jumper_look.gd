@@ -9,7 +9,7 @@
 class_name JumperLook
 extends CharacterVisual
 
-enum Mode { MOVE, LEAP, STUCK, STUN, HELD, THROWN }
+enum Mode { MOVE, LEAP, STUCK, STUN }
 
 const HOP := "Jump_Run"
 const IDLE := "Idle"
@@ -23,7 +23,6 @@ const LAND := 2.57
 const RISE := 3.67
 const HIT_BY := 0.6
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 
 var mode: Mode = Mode.MOVE
 ## Task 81.5: a stun that did not knock it down - it stands and sways (art/stun_sway.gd).
@@ -60,10 +59,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(jumper: Jumper) -> Mode:
-	if jumper.is_thrown():
-		return Mode.THROWN
-	if jumper.is_held():
-		return Mode.HELD
 	if jumper.is_leaping():
 		return Mode.LEAP
 	if jumper.is_stuck():
@@ -85,10 +80,6 @@ func _enter(jumper: Jumper) -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
-		Mode.THROWN:
-			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
-		Mode.HELD:
-			hold_pose(HIT, HIT_BY * 0.5)
 		Mode.MOVE:
 			end_action()
 

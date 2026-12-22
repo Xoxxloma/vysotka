@@ -622,7 +622,7 @@ func _hiding_spot() -> Vector3:
 	var best_distance := HIDE_REACH
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		var creep := node as Creep
-		if creep == null or not creep.is_active() or creep.is_held() or creep.is_thrown():
+		if creep == null or not creep.is_active():
 			continue
 		var distance := flat_distance(creep.global_position, global_position)
 		if distance < best_distance:

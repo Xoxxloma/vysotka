@@ -1,8 +1,8 @@
 ## Task 81.5 (the author, 19 Dec 2026: «оглушен и сбитый крип это ж разные вещи»): a
 ## stunned enemy stands and sways - Mixamo's dizzy_idle (the loader's, its head swimming,
 ## arms down, a step now and then) looped all its stun - while one knocked down falls as
-## ever: thrown, held, struck by a thrown body, slammed into a wall, knocked away (a
-## push of KNOCK_PUSH m/s or more) within KNOCK_WINDOW before its stun began.
+## ever: struck by a flung body («Чапаев»), slammed into a wall, knocked away (a push
+## of KNOCK_PUSH m/s or more) within KNOCK_WINDOW before its stun began.
 ## Knocked down and still stunned after DOWN_SEC on the floor: it rises (a RISE_SEC
 ## blend) and sways the rest. A stun on one already swaying keeps it swaying.
 ##
@@ -95,7 +95,7 @@ func tick(delta: float) -> void:
 	if not _tried:
 		_tried = true
 		ready_clip()
-	if enemy.is_thrown() or enemy.is_held() or enemy.knockback_velocity().length() >= KNOCK_PUSH:
+	if enemy.knockback_velocity().length() >= KNOCK_PUSH:
 		_rough_at = _clock
 	if not enemy.is_stunned():
 		_down_left = -1.0
@@ -143,7 +143,7 @@ func _stop() -> void:
 	look.idle_animation = _idle_was
 
 
-## A throw's hit (its landing, a thrown body) or a hard push's marks it knocked down; a
+## A flung body's hit (KIND_THROW, «Чапаев») or a hard push's marks it knocked down; a
 ## wall's blow comes flying (its push seen by tick() the frames before).
 func _listen(enemy: Enemy) -> void:
 	if _connected or enemy.health == null:

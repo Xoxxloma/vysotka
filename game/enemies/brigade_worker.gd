@@ -124,10 +124,6 @@ func _knockback_scale() -> float:
 	return PUSH_SHARE
 
 
-func can_be_grabbed() -> bool:
-	return false
-
-
 func stops_thrown() -> bool:
 	return true
 

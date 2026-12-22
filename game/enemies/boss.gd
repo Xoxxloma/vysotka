@@ -477,7 +477,6 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
-	Events.throw_hit.connect(_on_throw_hit)
 	# §7а.2: the telegraph of the enemies, her outline thicker.
 	telegraph.ring_width = RING_WIDTH
 	health.pre_hit = _pre_hit
@@ -568,10 +567,6 @@ func _max_hp() -> float:
 
 func _knockback_scale() -> float:
 	return 0.0
-
-
-func can_be_grabbed() -> bool:
-	return false
 
 
 func stops_thrown() -> bool:
@@ -1593,11 +1588,6 @@ func _tick_shield() -> void:
 			return
 
 
-func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
-	if victim == self and shielded:
-		_break_shield(&"thrown")
-
-
 ## Her shield down: by the wave or a flung creep she is stunned (the window);
 ## at her change it only falls. Its wave are ordinary creeps from now on.
 func _break_shield(cause: StringName) -> void:
@@ -1676,8 +1666,6 @@ func _tick_leaving(delta: float) -> void:
 		if float(going["left"]) <= 0.0 or distance <= LEAVE_AT:
 			_leaving.erase(going)
 			creep.queue_free()
-			continue
-		if creep.is_held() or creep.is_thrown():
 			continue
 		var speed := maxf(distance / maxf(float(going["left"]), 0.1), 3.0)
 		creep.walk_to(door, speed, delta)

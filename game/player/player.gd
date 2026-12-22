@@ -5,7 +5,7 @@
 ## set_aim_override(), teleport(), apply_knockback(), is_dashing(), dash_toward(),
 ## body_blocked_at(), control_enabled, stun() / is_stunned(), speed_scale,
 ## set_casing() / get_casing(), launch() and the child nodes Health, Hurtbox,
-## WeaponMount (Fists and Grab stand under it).
+## WeaponMount (Fists and Strike stand under it).
 ## Every tunable number is read from Tuning at the moment it is used.
 ##
 ## The dash (rules §1.2, §8г.9-13): 3.5 m in 0.2 s, invulnerable, through every
@@ -139,7 +139,7 @@ var calm: bool = false
 ## Rules §8н.8: seated in the doctor's chair (sit()); his look back over him in this long.
 var _seated: bool = false
 const STAND_SEC := 0.25
-## Multiplier of the walking speed (the Grab sets it while an enemy is held).
+## Multiplier of the walking speed (the Triple-Faced's wet floor sets it).
 var speed_scale: float = 1.0
 ## Rules §8ям.9 (task 31.14b, «Затопление», the author on question 45): the
 ## share of the usual pace his dashes come back at - `decree/flood_water_recharge`
@@ -176,8 +176,6 @@ var _layer_retries: int = 0
 var _hurt_invuln_left: float = 0.0
 var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
-## Seconds left of being open: no dash, no punch (open_for).
-var _open_left: float = 0.0
 ## Charges of the casing module: each absorbs one hit whole.
 var _casing: int = 0
 ## launch(): a flight the player does not steer.
@@ -272,7 +270,6 @@ func _physics_process(delta: float) -> void:
 		_launch_invuln_ending = false
 		_refresh_invulnerability()
 	_stun_left = maxf(_stun_left - delta, 0.0)
-	_open_left = maxf(_open_left - delta, 0.0)
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# Task 30.9: a dash ended (its lunge, a flight, a hold next): its props solid again.
@@ -498,17 +495,6 @@ func is_stunned() -> bool:
 	return _stun_left > 0.0 or revive.is_playing()
 
 
-## Open for `seconds` (an enemy broke free of the hands, `grab/break_open`): the
-## player walks, but neither dashes nor punches. A second call keeps the longer time.
-func open_for(seconds: float) -> void:
-	if seconds > 0.0:
-		_open_left = maxf(_open_left, seconds)
-
-
-func is_open() -> bool:
-	return _open_left > 0.0
-
-
 ## The casing module: each charge absorbs one hit whole (true damage goes past it).
 func set_casing(charges: int) -> void:
 	var value := maxi(charges, 0)
@@ -698,7 +684,7 @@ func _tick_dash_charges(delta: float) -> void:
 
 
 func _can_start_dash() -> bool:
-	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked():
 		return false
 	return _clock - _dash_pressed_at <= _tuned(&"player/dash_buffer")
 
@@ -759,7 +745,7 @@ func _end_dash() -> void:
 func dash_toward(direction: Vector3) -> bool:
 	if _dashing or _launching or _held_by != null or health.is_dead():
 		return false
-	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked() or is_open():
+	if not _in_control() or calm or _dash_charges <= 0 or _finisher_locked():
 		return false
 	_start_dash(_flat(direction))
 	return _dashing

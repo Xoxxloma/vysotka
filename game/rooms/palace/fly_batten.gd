@@ -47,7 +47,6 @@ var _shape: CollisionShape3D
 var _model: Node3D
 var _mark: Telegraph
 var _held: Dictionary = {}
-var _flying: Dictionary = {}
 var _arena: Arena
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
@@ -145,7 +144,7 @@ func _physics_process(delta: float) -> void:
 			if not _hissed:
 				_hissed = true
 				Events.sfx.emit(&"press_hiss", global_position)
-			PF.hold_the_thrown(self, covers, time_to_fall(), _held, _flying)
+			PF.hold_the_thrown(self, covers, time_to_fall(), _held)
 			_mark.show_polygon(strip(), Telegraph.ALPHA_ZONE)
 		if clock >= period():
 			clock -= period()
@@ -159,7 +158,6 @@ func _fall() -> void:
 	falls += 1
 	_hissed = false
 	_held.clear()
-	_flying.clear()
 	Events.sfx.emit(&"press_slam", global_position)
 	Events.camera_shake_requested.emit(SHAKE)
 	PF.strike(PF.hurtboxes(self, global_position, LENGTH * 0.5 + 1.0, covers), damage(), TAG)

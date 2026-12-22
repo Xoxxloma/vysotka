@@ -1,7 +1,6 @@
-## An enemy held and thrown (rules §2.13-15, §8б; task 46 T4 - out of enemy.gd): it follows
-## its holder, flies along the throw striking whom it meets, slams into a wall, falls
-## into a pit, a hatch or a shaft, or is taken by the room's danger. Enemy holds it
-## (_flight); grab, _fly, _land and _push stay the enemy's own (its kinds override them).
+## An enemy knocked back (rules §2.14-15, §2.17, §8яш.1): it slams into a wall or into
+## another enemy, falls into a pit, a hatch or a shaft, or is taken by the room's danger.
+## Enemy holds it (_flight); _push stays the enemy's own (its kinds override it).
 ## No class_name: preload("res://enemies/enemy_flight.gd").
 extends RefCounted
 
@@ -20,82 +19,6 @@ var e: Enemy
 
 func _init(host: Enemy) -> void:
 	e = host
-
-
-## The enemy flies along `direction` for `throw/distance` at `throw/speed`, or
-## to a wall. It passes through other enemies and strikes each once; one that
-## stops_thrown() ends the flight. Over the lift shaft it falls. At the end it
-## takes `throw/damage` and lies stunned for `throw/knockdown`.
-func throw_along(direction: Vector3) -> void:
-	if e.health == null or e.health.is_dead() or e._spawn_left > 0.0:
-		return
-	var along := Enemy.flat(direction)
-	e._thrower = e.target
-	if is_instance_valid(e._holder) and e._holder.has_method(&"attacker"):
-		e._thrower = e._holder.call(&"attacker")
-	e._holder = null
-	e._thrown = true
-	e._throw_direction = along.normalized() if along.length_squared() > 0.0001 else e.facing
-	e._throw_left = e.tune(&"throw/distance")
-	e._throw_struck.clear()
-	e._last_kind = HitInfo.KIND_THROW
-	e._last_source = e._thrower
-	e._stun_left = 0.0
-	e._knockback = Vector3.ZERO
-	e._interrupt()
-	e.stop()
-	# In the air nothing but a wall stops it.
-	e.collision_layer = 0
-	e.collision_mask = Layers.WORLD
-	e.face(e._throw_direction)
-
-
-## Held: the enemy hangs in front of the holder, never inside a wall.
-func _follow_holder() -> void:
-	if not is_instance_valid(e._holder):
-		e.release()
-		return
-	var forward := Enemy.flat(-e._holder.global_basis.z)
-	forward = forward.normalized() if forward.length_squared() > 0.0001 else e.facing
-	var from := Enemy.flat(e._holder.global_position)
-	var reach := Enemy.HOLD_DISTANCE
-	var query := PhysicsRayQueryParameters3D.create(
-		Vector3(from.x, Enemy.EYE_HEIGHT, from.z),
-		Vector3(from.x, Enemy.EYE_HEIGHT, from.z) + forward * (Enemy.HOLD_DISTANCE + e.body_radius),
-		Layers.WORLD | Layers.RAIL
-	)
-	var wall := e.get_world_3d().direct_space_state.intersect_ray(query)
-	var wall_point: Variant = wall.get("position")
-	if wall_point is Vector3:
-		var hit_at: Vector3 = wall_point
-		reach = clampf(Enemy.flat_distance(hit_at, from) - e.body_radius, 0.0, Enemy.HOLD_DISTANCE)
-	e.global_position = from + forward * reach
-	e.velocity = Vector3.ZERO
-	e.face(forward)
-
-
-## Damages every enemy the flight passes through, once. True: one of them stopped the flight.
-func _strike_on_the_way() -> bool:
-	var stopped := false
-	for node: Node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
-		if node == e or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if e._throw_struck.has(other.get_instance_id()) or not other._blocks():
-			continue
-		if Enemy.flat_distance(other.global_position, e.global_position) > e.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
-			continue
-		e._throw_struck[other.get_instance_id()] = true
-		other.hurtbox.take_hit(PlayerDamage.hit(
-			e.tune(&"throw/damage"), HitInfo.KIND_THROW, e._thrower, e._throw_direction, e.tune(&"throw/hit_knockback")
-		))
-		Events.throw_hit.emit(other, e)
-		if other.stops_thrown():
-			stopped = true
-		elif not other.health.is_dead():
-			# Knocked off its feet: it lies as the thrown one does (§2.10, §2.11).
-			other.stun(e.tune(&"throw/hit_knockdown"))
-	return stopped
 
 
 ## Rules §2.15: knocked into a wall or an obstacle (a `world` body; not the edge
@@ -244,13 +167,9 @@ func _over_hatch() -> bool:
 	return EnvTargets.hatch_at(e._arena as Arena, e.global_position)
 
 
-## Ends a throw or a push where the enemy is, with no landing (a hazard of the
-## room took it, rules §2.17: what the hazard does comes instead).
+## Ends a push where the enemy is, with no landing (a hazard of the room took it,
+## rules §2.17: what the hazard does comes instead).
 func end_flight() -> void:
-	if e._thrown:
-		e._thrown = false
-		e._throw_left = 0.0
-		e._restore_body()
 	e._knockback = Vector3.ZERO
 
 
@@ -283,7 +202,6 @@ func _fall(tag: StringName = Enemy.SHAFT_TAG, what: StringName = &"") -> void:
 	if e._fallen or e.health.is_dead():
 		return
 	e._fallen = true
-	e._thrown = false
 	Events.enemy_fell.emit(e, e.global_position)
 	# A hazard of the room took it (a hatch, the gallery's drop): not the shaft.
 	if what != &"":

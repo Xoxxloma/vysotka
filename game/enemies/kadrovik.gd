@@ -331,10 +331,6 @@ func freeze(_seconds: float, _away: Vector3) -> void:
 	pass
 
 
-func can_be_grabbed() -> bool:
-	return false
-
-
 func make_elite() -> void:
 	pass
 

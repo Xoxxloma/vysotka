@@ -81,8 +81,6 @@ const TARGETED_MODULES: Array[StringName] = [&"wave", &"heartburst", &"ram", &"u
 const RAGE := &"rage"
 const STIM := &"stim"
 const CASING := &"casing"
-## Where the player's grab is (its cooldown_left() and is_holding() show a miss).
-const GRAB_PATH := ^"WeaponMount/Grab"
 const FISTS_PATH := ^"WeaponMount/Fists"
 ## Rules §8в.17: psychosis into the tier's curve every this many seconds of the game.
 const PSYCHOSIS_EVERY := 5.0
@@ -134,7 +132,6 @@ var _psychosis_loop: PsychosisLoop
 var _next_psychosis_at: float = 0.0
 var _waves: Node
 var _effects: Node
-var _grab: Node
 
 var _started: bool = false
 var _finished: bool = false
@@ -188,11 +185,6 @@ var _last_shot_of: Dictionary[StringName, int] = {}
 ## Enemy instance id -> the index of the shot that hit it last (a fall down the
 ## shaft after a drum blow is that shot's kill).
 var _enemy_shot: Dictionary[int, int] = {}
-## The grab as it was at the last sample: a miss shows as a new cooldown that
-## neither a refusal nor the end of a hold explains.
-var _grab_cooldown: float = 0.0
-var _grab_holding: bool = false
-var _refusals_since_sample: int = 0
 ## The attack of the last hit the hero took (attack_of), for the death event.
 var _last_attack: String = ""
 ## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
@@ -240,7 +232,6 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_count_presses()
-	_sample_grab()
 	advance(delta)
 
 
@@ -284,7 +275,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	_drum = drum
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
-	_grab = player.get_node_or_null(GRAB_PATH) if player != null else null
 	_waves = waves
 	_effects = effects
 	_metrics.attach(player)
@@ -337,13 +327,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_revived.connect(_on_player_revived)
-	Events.grab_started.connect(_on_grab_started)
 	Events.player_dash_struck.connect(_on_dash_struck)
-	Events.grab_refused.connect(_on_grab_refused)
-	Events.enemy_thrown.connect(_on_enemy_thrown)
 	# Plan 26, A3: an enemy put back from a wall - its own line (the night bot counts them).
 	Events.enemy_unstuck.connect(_on_enemy_unstuck)
-	Events.throw_hit.connect(_on_throw_hit)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.door_taken.connect(_on_door_taken)
 	Events.module_dropped.connect(_on_module_dropped)
@@ -357,7 +343,6 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.strike_refused.connect(_on_strike_refused)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
-	_sample_grab()
 	if director != null and director.get(&"run") != null and director.has_method(&"room_info"):
 		var info: Variant = director.call(&"room_info")
 		if info is Dictionary and not (info as Dictionary).is_empty():
@@ -1007,21 +992,6 @@ func _count_presses() -> void:
 			_room["r_presses"][presence] += 1
 
 
-## A grab that took nobody leaves the grab cooling down with nobody in the
-## hands and no refusal: that is a miss.
-func _sample_grab() -> void:
-	if not is_instance_valid(_grab) or not _grab.has_method(&"cooldown_left") or not _grab.has_method(&"is_holding"):
-		return
-	var cooldown: float = _grab.call(&"cooldown_left")
-	var holding: bool = _grab.call(&"is_holding")
-	var new_cooldown := cooldown > _grab_cooldown + 0.0001
-	if new_cooldown and not holding and not _grab_holding and _refusals_since_sample == 0:
-		_count("grab_misses")
-	_grab_cooldown = cooldown
-	_grab_holding = holding
-	_refusals_since_sample = 0
-
-
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if _room.is_empty():
 		return
@@ -1368,10 +1338,6 @@ static func template_of(info: Dictionary) -> String:
 	return String(info.get("layout", "")).trim_suffix("_mirrored")
 
 
-func _on_grab_started(_enemy: Node3D) -> void:
-	_count("grabs")
-
-
 func _on_dash_struck(hits: int) -> void:
 	_count("dash_strikes")
 	if not _room.is_empty() and hits > 0:
@@ -1428,22 +1394,9 @@ func _shots_by_module() -> Dictionary:
 	return out
 
 
-func _on_grab_refused(_enemy: Node3D) -> void:
-	_refusals_since_sample += 1
-	_count("grab_refused")
-
-
-func _on_enemy_thrown(_enemy: Node3D) -> void:
-	_count("throws")
-
-
 ## Plan 26, A3: Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
 func _on_enemy_unstuck(_enemy: Node3D, info: Dictionary) -> void:
 	_add_event("enemy_unstuck", info)
-
-
-func _on_throw_hit(_victim: Node3D, _thrown: Node3D) -> void:
-	_count("throw_hits")
 
 
 func _on_drum_fired(result: Dictionary) -> void:

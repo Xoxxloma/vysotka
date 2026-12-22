@@ -58,7 +58,6 @@ var _arena: Arena
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
 var _held: Dictionary = {}
-var _flying: Dictionary = {}
 static var _falls: int = 0
 
 
@@ -128,7 +127,7 @@ func _physics_process(delta: float) -> void:
 				_warn()
 		State.WARNING:
 			_warn_left -= delta
-			PF.hold_the_thrown(self, covers, maxf(_warn_left, 0.0), _held, _flying)
+			PF.hold_the_thrown(self, covers, maxf(_warn_left, 0.0), _held)
 			_look.warn(_warn_left, warn_sec())
 			if _warn_left <= 0.0:
 				_fall()
@@ -184,7 +183,6 @@ func _warn() -> void:
 	state = State.WARNING
 	_warn_left = warn_sec()
 	_held.clear()
-	_flying.clear()
 	Events.sfx.emit(&"press_hiss", global_position)
 	if _warn_left <= 0.0:
 		_fall()
@@ -199,7 +197,6 @@ func _fall() -> void:
 	fell_index = _falls
 	_falls += 1
 	_held.clear()
-	_flying.clear()
 	Events.sfx.emit(&"press_slam", global_position)
 	Events.camera_shake_requested.emit(SHAKE)
 	PF.strike(PF.hurtboxes(self, global_position, RADIUS + 0.6, covers), damage(), TAG)

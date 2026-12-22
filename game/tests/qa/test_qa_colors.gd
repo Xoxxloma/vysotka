@@ -1484,9 +1484,6 @@ func owner_of(node: Node) -> StringName:
 				return &"health"
 			if walker.name == &"Dash" and hud.is_ancestor_of(walker):
 				return &"dash"
-			# The line «ЗАХВАТ» (rules 2.9, D-040): the hero's resource, like the dash.
-			if walker.name == &"Grab" and hud.is_ancestor_of(walker):
-				return &"grab"
 			if walker == hud:
 				return &"hud"
 			if walker == overlay:

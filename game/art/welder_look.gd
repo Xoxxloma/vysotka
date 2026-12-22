@@ -6,7 +6,7 @@
 ## skeleton (MixamoClip): it runs on the creep's run_fast (dev1's frames: x0.93
 ## at 4.5 m/s); its red line and its beam hold rifle_aiming_idle (the torch held
 ## out); a blow that breaks them (it stands welder/recover) and a stun are the
-## hero's hurt_small, thrown hurt_large, held hurt_body, death death_flyback.
+## hero's hurt_small, death death_flyback.
 ## Its torch burns a cold white-blue (§8як.14: the welding arc's own exception;
 ## hue ~0.6, saturation <= 0.34, far from the hero's teal): a small flame at the
 ## nozzle and its light on the floor, brighter while it welds. The beam starts at
@@ -14,7 +14,7 @@
 class_name WelderLook
 extends CharacterVisual
 
-enum Mode { MOVE, AIM, STAND, STUN, HELD, THROWN }
+enum Mode { MOVE, AIM, STAND, STUN }
 
 const LIBRARY := &"welder"
 const RUN_PATH := "res://art/characters/creep_blades/anims/mixamo/run_fast.fbx"
@@ -26,14 +26,11 @@ const AIM_CLIP := "rifle_aiming_idle"
 const HERO_DIR := "res://art/characters/hero/anims/mixamo/%s.fbx"
 const IDLE_CLIP := "idle_breathing"
 const HURT_CLIP := "hurt_small"
-const THROWN_CLIP := "hurt_large"
-const HELD_CLIP := "hurt_body"
 const DEATH_CLIP := "death_flyback"
 ## The aim reached this fast, then held.
 const AIM_SEC := 0.25
 const HURT_SEC := 0.3
 const HURT_BY := 0.6
-const THROWN_SEC := 0.45
 ## The torch: its node in the model, its flame and light.
 const TORCH_TIP := "TorchTip"
 const FLAME_COLOR := Color(0.78, 0.88, 1.0)
@@ -64,7 +61,7 @@ func _take_model(scene: Node3D) -> void:
 	if not has_model() or skeleton == null or animation_player == null:
 		return
 	var library := AnimationLibrary.new()
-	for clip_name: String in [RUN_CLIP, AIM_CLIP, IDLE_CLIP, HURT_CLIP, THROWN_CLIP, HELD_CLIP, DEATH_CLIP]:
+	for clip_name: String in [RUN_CLIP, AIM_CLIP, IDLE_CLIP, HURT_CLIP, DEATH_CLIP]:
 		var clip := _clip(clip_name)
 		if clip != null:
 			library.add_animation(clip_name, clip)
@@ -96,7 +93,7 @@ func _clip(clip_name: String) -> Animation:
 	var path := RUN_PATH if clip_name == RUN_CLIP else (AIM_PATH if clip_name == AIM_CLIP else HERO_DIR % clip_name)
 	var clip: Animation = null
 	if ResourceLoader.exists(path):
-		var hips := MixamoClip.HIPS_HEIGHT if clip_name == DEATH_CLIP or clip_name == THROWN_CLIP else MixamoClip.HIPS_NONE
+		var hips := MixamoClip.HIPS_HEIGHT if clip_name == DEATH_CLIP else MixamoClip.HIPS_NONE
 		clip = MixamoClip.retarget(load(path) as PackedScene, skeleton, to_model, to_skeleton, hips)
 	if clip == null:
 		push_warning("art: the welder's clip %s is missing" % path)
@@ -165,10 +162,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(welder: Welder) -> Mode:
-	if welder.is_thrown():
-		return Mode.THROWN
-	if welder.is_held():
-		return Mode.HELD
 	if welder.is_stunned():
 		return Mode.STUN
 	if welder.is_warning() or welder.is_beaming():
@@ -187,10 +180,6 @@ func _enter() -> void:
 				play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
 		Mode.STAND:
 			play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
-		Mode.THROWN:
-			play_action(_named(THROWN_CLIP), THROWN_SEC, 0.0, _length(THROWN_CLIP) * HURT_BY, INF)
-		Mode.HELD:
-			hold_pose(_named(HELD_CLIP), _length(HELD_CLIP) * 0.5)
 		_:
 			end_action()
 

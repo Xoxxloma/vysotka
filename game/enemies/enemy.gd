@@ -1,7 +1,7 @@
 ## Base of every enemy: body layers, Health + Hurtbox children, spawn mark,
 ## target and route following, separation, knockback, hit flash and the global Events.
-## It also owns what the player can do to any enemy: stun, slow, being held,
-## thrown and falling down the lift shaft.
+## It also owns what the player can do to any enemy: stun, slow, knockback
+## and falling down the lift shaft.
 ##
 ## Wave spawner contract:
 ##     enemy.setup(player, arena.nav)   # before add_child
@@ -24,7 +24,7 @@ const LADDER := preload("res://drum/psychosis_ladder.gd")
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
 ## Task 46 T4: the route and the sight's search (enemies/enemy_steering.gd).
 const STEERING := preload("res://enemies/enemy_steering.gd")
-## Task 46 T4: held and thrown - its flight, the wall's slam, the falls (enemies/enemy_flight.gd).
+## Knocked back: the wall's slam, the bump, the falls, the room's hazards (enemies/enemy_flight.gd).
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
 ## Task 81.3: its slow (its walk, windup and blow alike) and its count of dazes (enemies/enemy_daze.gd).
 const DAZE := preload("res://enemies/enemy_daze.gd")
@@ -137,15 +137,10 @@ const WALL_TAG := &"wall"
 const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 ## The room is found by this group (Arena.GROUP) to ask it where the shaft is.
 const ARENA_GROUP := &"arena"
-## How far in front of the holder a held enemy hangs.
-const HOLD_DISTANCE := 1.1
-## A thrown enemy strikes those whose body comes this close to its own.
+## A flung enemy strikes those whose body comes this close to its own (bump, «Чапаев»).
 const THROW_HIT_MARGIN := 0.25
 ## An elite has no colour of its own (rules §7, D-043; gold is ours (the allies', art bible §2, from 4 December), the elite more red):
 ## its glow brighter, its spot larger - more red, more danger.
-## Said in red above a brute the grab cannot take: a danger, in the interface's red.
-const REFUSAL_TEXT := &"WORD_REFUSAL"
-const REFUSAL_SEC := 0.8
 ## The kind of the caption of an elite: ShotCaption writes it in the danger's red.
 const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
@@ -153,13 +148,6 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/knockback_friction": 30.0,
 	&"enemy/separation_radius": 1.3,
 	&"enemy/separation_speed": 3.0,
-	&"throw/damage": 25.0,
-	&"throw/distance": 6.0,
-	&"throw/speed": 18.0,
-	&"throw/hit_knockback": 8.0,
-	&"throw/knockdown": 1.0,
-	## Task 2, A2.1 (rules §2.10): every enemy a thrown one flies into lies this long.
-	&"throw/hit_knockdown": 1.0,
 	## Knocked back at least this fast, an enemy goes over the edge of the shaft.
 	&"shaft/min_speed": 6.0,
 	## Knocked into a wall, an obstacle or another enemy at least this fast (times its
@@ -175,9 +163,9 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"elite/size_scale": 1.2,
 	&"elite/damage_scale": 1.3,
 }
-## Rules §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the blow
-## of its thrown body and the wall's blow on it (its health is the share too).
-const COPY_SCALED: Array[StringName] = [&"throw/damage", &"enemy/wall_slam_damage"]
+## Rules §8ях.7: besides its blows (deals), a copy's share scales these of every enemy's - the
+## wall's blow on it (its health is the share too).
+const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 
 ## Mesh that flashes white when the enemy takes damage. Optional.
 @export var flash_mesh: GeometryInstance3D
@@ -260,21 +248,10 @@ var _unstuck: UNSTUCK = UNSTUCK.new(self)
 var _steering: STEERING = STEERING.new(self)
 var _flight: FLIGHT = FLIGHT.new(self)
 var daze: DAZE = DAZE.new(self)
-## Who holds this enemy in the air (the player's Grab); null when nobody does.
-var _holder: Node3D
-var _thrown: bool = false
-var _throw_direction: Vector3 = Vector3.FORWARD
-## Metres of the flight that are left.
-var _throw_left: float = 0.0
-## Instance ids of the enemies this flight has already struck.
-var _throw_struck: Dictionary[int, bool] = {}
-var _thrower: Node
 ## The kind and the source of the player's last hit: what a fall down the shaft is blamed on.
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _fallen: bool = false
-## The flight being flown broke a cover: it ends on it with the bonus (rules §2а.3).
-var _through_cover: bool = false
 ## The push being taken has already slammed the enemy into a wall: one slam a push.
 ## Rules §8яа.8а: the last push the hero's strong strike's (is_knocked).
 var _strike_push: bool = false
@@ -289,8 +266,6 @@ var _visual_scale: float = 1.0
 ## route grid (and the zones of the brute's blows). Set entering the tree, by
 ## _grown_scale(); health and damage never follow it.
 var body_size: float = 1.0
-var _refusal: Label3D
-var _refusal_left: float = 0.0
 
 ## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
 var _steer_side: float = 0.0
@@ -371,12 +346,6 @@ func _physics_process(delta: float) -> void:
 	_tick_aura(delta)
 	_freeze_left = maxf(_freeze_left - delta / own, 0.0)
 	_tick_marks(delta)
-	if _holder != null:
-		_flight._follow_holder()
-		return
-	if _thrown:
-		_fly(delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: thrown by the hero - his deed, x1.
-		return
 	if _stun_left > 0.0:
 		_stun_left = maxf(_stun_left - delta / own, 0.0)
 		stop()
@@ -601,11 +570,11 @@ func _guard_hit(hit: HitInfo) -> bool:
 
 ## For `seconds` the enemy does not move and does not attack; an attack that has
 ## begun is dropped. A second call keeps the longer time. Nothing happens to an
-## enemy that is held, thrown or under its spawn mark.
+## enemy under its spawn mark.
 func stun(seconds: float) -> void:
 	if seconds <= 0.0 or health == null or health.is_dead():
 		return
-	if _holder != null or _thrown or _spawn_left > 0.0:
+	if _spawn_left > 0.0:
 		return
 	daze.note()
 	_stun_left = maxf(_stun_left, seconds)
@@ -621,8 +590,8 @@ func is_stunned() -> bool:
 ## Rules §8ям.6 (task 31.11b, QA's seed 30601: a creep standing mid-section of
 ## «Капремонт» was nudged 1.99 m in the 3 s and fell with it): it walks to `goal`
 ## at `speed` m/s by its nav, round what the nav keeps it off; its own mind waits
-## as in a stun - its target kept, no attack begun - till walk_off_end(). A stun,
-## a freeze, a hold or a throw on the way stop it as ever.
+## as in a stun - its target kept, no attack begun - till walk_off_end(). A stun
+## or a freeze on the way stops it as ever.
 func walk_off(goal: Vector3, speed: float) -> void:
 	_walk_off_goal = goal
 	_walk_off_speed = speed
@@ -685,11 +654,11 @@ func clear_aura() -> void:
 ## Its healer's aura popped (§8як.18, the critic, the lead): it stands as it is
 ## for `seconds` - its pose held (CharacterVisual), a flinch away along `away` -
 ## no step, no blow; an attack begun dropped. Not a stun: never knocked down.
-## Nothing happens to one held, thrown or under its spawn mark.
+## Nothing happens to one under its spawn mark.
 func freeze(seconds: float, away: Vector3) -> void:
 	if seconds <= 0.0 or health == null or health.is_dead():
 		return
-	if _holder != null or _thrown or _spawn_left > 0.0:
+	if _spawn_left > 0.0:
 		return
 	_freeze_left = maxf(_freeze_left, seconds)
 	_interrupt()
@@ -718,73 +687,16 @@ func _tick_aura(delta: float) -> void:
 		health.heal(health.max_hp * Tuning.f(&"support/aura_heal", Support.TUNING[&"support/aura_heal"]) * delta)
 
 
-## True when the player's grab can take this enemy now.
-func can_be_grabbed() -> bool:
-	return _takes_space() and _holder == null and not _thrown
-
-
-## The enemy hangs in front of `holder` (along its -Z) until release() or
-## throw_along(). It does not act, is not pushed and is not stunned; hits still
-## damage it. A holder with attacker() names who is blamed for the throw.
-func grab(holder: Node3D) -> void:
-	if holder == null or not can_be_grabbed():
-		return
-	_holder = holder
-	_stun_left = 0.0
-	_knockback = Vector3.ZERO
-	_interrupt()
-	stop()
-	collision_layer = 0
-	collision_mask = 0
-	_flight._follow_holder()
-
-
-## Let go: the enemy stands where it is and acts at once.
-func release() -> void:
-	if _holder == null:
-		return
-	_holder = null
-	_restore_body()
-
-
-func is_held() -> bool:
-	return _holder != null
-
-
-func is_thrown() -> bool:
-	return _thrown
-
-
-## A thrown enemy that flies into this one stops at it.
+## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard (a hatch,
+## a panel, a pipe) does not take it.
 func stops_thrown() -> bool:
 	return false
-
-
-## The grab was refused: says so above the head for a moment.
-func refuse_grab() -> void:
-	if _refusal == null:
-		_refusal = Label3D.new()
-		_refusal.name = "Refusal"
-		_refusal.text = Strings.of(REFUSAL_TEXT)
-		_refusal.font_size = 64
-		_refusal.outline_size = 16
-		_refusal.pixel_size = 0.008
-		_refusal.modulate = Palette.DANGER
-		_refusal.outline_modulate = Color.BLACK
-		_refusal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_refusal.no_depth_test = true
-		_refusal.position = Vector3(0.0, 3.0, 0.0)
-		_refusal.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(_refusal)
-	_refusal.visible = true
-	_refusal_left = REFUSAL_SEC
 
 
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
-## that fades with `enemy/knockback_friction`. A held or thrown enemy is not pushed.
-## A new push may slam the enemy into a wall again (rules §2.15).
+## that fades with `enemy/knockback_friction`. A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
 	_push(impulse, _knockback_scale())
 	# §8яа.8а: a push of no strike is no «отброшен».
@@ -802,8 +714,6 @@ func strike_push(impulse: Vector3, source: Node) -> void:
 
 ## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
 func _push(impulse: Vector3, scale: float) -> void:
-	if _holder != null or _thrown:
-		return
 	var push := Vector3(impulse.x, 0.0, impulse.z) * scale
 	if push.length_squared() < 0.0001:
 		return
@@ -820,7 +730,7 @@ func knockback_velocity() -> Vector3:
 ## (`enemy/wall_slam_speed` 6 m/s times its push scale, §2.15); a series' blow,
 ## a shove, a blast - no. The fused's x2, the press's hold, the Brigade's stun.
 func is_knocked() -> bool:
-	return _strike_push and not _thrown and _knockback.length() >= tune(&"enemy/wall_slam_speed") * _knockback_scale()
+	return _strike_push and _knockback.length() >= tune(&"enemy/wall_slam_speed") * _knockback_scale()
 
 
 ## §8яа.8: the enemy knocked (is_knocked) into `target` - within its body's and
@@ -847,11 +757,8 @@ func pushed_by() -> Node:
 
 ## Rules §8яб.2 (task 23, game-developer2's «Синтез»): drawn at `velocity`
 ## (m/s, flat) this tick - its push set to it, not added and not scaled (the
-## drawing's own strength is the caller's); no wall's blow of a pull. A held or
-## thrown enemy is not drawn.
+## drawing's own strength is the caller's); no wall's blow of a pull.
 func pull(velocity: Vector3) -> void:
-	if _holder != null or _thrown:
-		return
 	_knockback = Vector3(velocity.x, 0.0, velocity.z)
 	_slam_spent = true
 	# A pull is no strike's push (game-developer's is_knocked: none of its blows).
@@ -1167,7 +1074,7 @@ func _strike_knockback_scale() -> float:
 	return _knockback_scale()
 
 
-## Whatever the enemy was doing is dropped: it was stunned, grabbed or thrown.
+## Whatever the enemy was doing is dropped: it was stunned or frozen.
 func _interrupt() -> void:
 	pass
 
@@ -1209,7 +1116,7 @@ func _takes_space() -> bool:
 
 ## On the floor and in the way: neighbours keep their distance from it and walk round it.
 func _blocks() -> bool:
-	return _takes_space() and _holder == null and not _thrown
+	return _takes_space()
 
 
 func _finish_spawn() -> void:
@@ -1230,16 +1137,12 @@ func _finish_spawn() -> void:
 		_spawn_mark = null
 
 
-## The hit flash and the refusal label run out whatever the enemy is doing.
+## The hit flash runs out whatever the enemy is doing.
 func _tick_marks(delta: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			_end_flash()
-	if _refusal_left > 0.0:
-		_refusal_left -= delta
-		if _refusal_left <= 0.0 and _refusal != null:
-			_refusal.visible = false
 
 
 ## Rules §7 (D-043, task 6): no gold - more red is more danger. The body's red
@@ -1289,58 +1192,6 @@ func _restore_body() -> void:
 	velocity = Vector3.ZERO
 
 
-## One tick of the flight of a thrown enemy.
-func _fly(delta: float) -> void:
-	var step := minf(tune(&"throw/speed") * delta, _throw_left)
-	# Task 5 (rules §2а.3): the small things on the way break, the flight goes on.
-	var small: Array[StringName] = [Breakable.SMALL]
-	Breakables.break_near(self, global_position + _throw_direction * step, body_radius + 0.1, small, Breakable.CAUSE_THROW)
-	velocity = _throw_direction * (step / delta)
-	move_and_slide()
-	_keep_on_floor()
-	_throw_left -= step
-	if _flight._over_shaft():
-		_flight._fall()
-		return
-	if _flight._over_hatch():
-		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
-		return
-	if _flight._over_drop():
-		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
-		return
-	if _flight._env_take():
-		return
-	var stopped := _flight._strike_on_the_way()
-	for index in get_slide_collision_count():
-		# The floor under the feet is not a wall.
-		var collision := get_slide_collision(index)
-		if absf(collision.get_normal().y) >= 0.5:
-			continue
-		# Task 5 (rules §2а.3): thrown through a table - the cover breaks and the
-		# flight ends on it, with the bonus; a small thing breaks, the flight goes on.
-		var broke := Breakables.throw_ends_at(self, collision.get_collider(), Breakable.CAUSE_THROW)
-		if broke == Breakable.SMALL:
-			continue
-		_through_cover = _through_cover or broke == Breakable.COVER
-		stopped = true
-	if stopped or _throw_left <= 0.0001:
-		_land()
-
-
-## The end of a flight: the thrown enemy takes its own damage and lies for a while.
-## Thrown through a cover (rules §2а.3): the damage `break/throw_bonus` times,
-## and `break/throw_stun` more on the ground; the ones struck on the way had theirs.
-func _land() -> void:
-	_thrown = false
-	_restore_body()
-	var through := _through_cover
-	_through_cover = false
-	var amount := tune(&"throw/damage") * (Breakables.tuned(&"break/throw_bonus") if through else 1.0)
-	hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_THROW, _thrower, _throw_direction, 0.0))
-	if not health.is_dead():
-		stun(tune(&"throw/knockdown") + (Breakables.tuned(&"break/throw_stun") if through else 0.0))
-
-
 ## Q-12: the body is put back on the floor whatever moved it off.
 func _keep_on_floor() -> void:
 	if global_position.y != FLOOR_Y:
@@ -1367,8 +1218,6 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 func _on_died(hit: HitInfo) -> void:
-	_holder = null
-	_thrown = false
 	daze.clear()
 	Events.enemy_died.emit(self, hit)
 	_die(hit)
@@ -1414,11 +1263,6 @@ func _slam_into_wall(normal: Vector3) -> void:
 	_flight._slam_into_wall(normal)
 
 
-## Ends a throw or a push where the enemy is, with no landing (enemy_flight.gd).
+## Ends a push where the enemy is, with no landing (enemy_flight.gd).
 func end_flight() -> void:
 	_flight.end_flight()
-
-
-## The enemy flies along `direction` for `throw/distance` at `throw/speed` (enemy_flight.gd).
-func throw_along(direction: Vector3) -> void:
-	_flight.throw_along(direction)

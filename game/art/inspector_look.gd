@@ -14,7 +14,7 @@
 class_name InspectorLook
 extends CharacterVisual
 
-enum Mode { MOVE, RAISE, STRIKE, STUN, HELD, THROWN }
+enum Mode { MOVE, RAISE, STRIKE, STUN }
 
 const LIBRARY := &"inspector"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
@@ -37,7 +37,6 @@ const RUN_FALLBACK := 5.0
 const STRIKE_SEC := 0.25
 const STRIKE_HOLD := 0.15
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 ## A hurt played to this share of its clip (its flinch, not its recovery).
 const HURT_BY := 0.6
 const RIGHT_HAND := "mixamorig_RightHand"
@@ -156,10 +155,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(inspector: Inspector) -> Mode:
-	if inspector.is_thrown():
-		return Mode.THROWN
-	if inspector.is_held():
-		return Mode.HELD
 	if inspector.is_stunned():
 		return Mode.STUN
 	if inspector.is_stamping():
@@ -183,10 +178,6 @@ func _enter(_was: Mode, inspector: Inspector) -> void:
 				play_action(stamp, STRIKE_SEC, stamp_top, stamp_low, STRIKE_HOLD)
 		Mode.STUN:
 			play_action(hurt, STUN_SEC, 0.0, _hurt_by(), INF)
-		Mode.THROWN:
-			play_action(hurt, THROWN_SEC, 0.0, _hurt_by(), INF)
-		Mode.HELD:
-			hold_pose(hurt, _hurt_by() * 0.5)
 		_:
 			end_action()
 

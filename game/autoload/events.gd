@@ -34,15 +34,6 @@ signal hit_stop_requested(duration_sec: float)
 signal camera_shake_requested(trauma: float)
 
 # --- The drum-and-brawl prototype (docs/features/drum-brawl/design.md) -------------
-## The player took hold of `enemy`.
-signal grab_started(enemy: Node3D)
-## The hold is over: `reason` is &"throw", &"timeout", &"broken" or &"died".
-signal grab_ended(enemy: Node3D, reason: StringName)
-## The player tried to take an enemy that cannot be grabbed.
-signal grab_refused(enemy: Node3D)
-signal enemy_thrown(enemy: Node3D)
-## A thrown enemy flew into `victim`.
-signal throw_hit(victim: Node3D, thrown: Node3D)
 ## `enemy` went down the lift shaft at `at`.
 signal enemy_fell(enemy: Node3D, at: Vector3)
 ## Plan 26, A3: `enemy` found in a wall and put back (Enemy._out_of_walls):

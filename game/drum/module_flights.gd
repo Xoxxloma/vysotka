@@ -42,7 +42,6 @@ func _init(host: ModuleEffects) -> void:
 ## short of a wall or a pit; the lane he has passed blows up behind him (_sweep_lunge)
 ## and a blast meets him where he lands (_arrive).
 func _lunge() -> void:
-	fx._drop_grab()
 	var from := ModuleEffects._flat(fx._player.global_position)
 	var run := lunge_run(from, fx._aim())
 	var distance: float = run["distance"]
@@ -193,7 +192,6 @@ func _arrive() -> void:
 ## A flight along the aim: everyone the player passes within half the lane's
 ## width is hurt once and thrown forward and aside; over a hole as a dash (41).
 func _ram() -> void:
-	fx._drop_grab()
 	_ram_direction = fx._aim()
 	_ram_start = ModuleEffects._flat(fx._player.global_position)
 	_ram_from = _ram_start

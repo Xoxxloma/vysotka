@@ -28,10 +28,7 @@
 ## steps up and punches it, which breaks the lunge. Otherwise every such creep
 ## is dodged: sideways to its line, with a dash. The run line counts the
 ## windups met and dodged, and the hits taken by the role of who dealt them. It stands still to punch only with a clear line to its target: within
-## reach but behind a corner, it walks on round it. On odd seeds it goes for the
-## nearest creep instead, grabs whatever creep or support is in reach and throws
-## it at once: at the nearest of the lift shaft, a chute hatch, a ready
-## switchboard or steam pipe within 6 m, otherwise at the nearest other enemy; a brute it still punches. In a cleared room it picks up a module that
+## reach but behind a corner, it walks on round it. In a cleared room it picks up a module that
 ## lies there, then lines up in front of a door and pushes straight into it: the
 ## rest on even seeds, the fight on odd ones. On the install screen it answers
 ## through the director: the first empty chamber.
@@ -51,8 +48,7 @@
 ## target of all, and its reload is when the bot reaches it.
 ##
 ## Each run prints its kills by the source of the last hit (Events.enemy_died:
-## melee, throw, drum) and how many of them went down the shaft: a number about
-## the balance of the throw against the fists.
+## melee, throw, drum) and how many of them went down the shaft.
 ##
 ## Healed seeds: the bot is healed every tick and cannot die, so the run reaches
 ## its end unless something is broken (a room that never ends, a script error, a
@@ -116,14 +112,10 @@ const LINE_RADIUS := 0.25
 ## A direction key is held when the step has at least this share along its axis.
 const AXIS_PRESS := 0.22
 const CHAMBERS := 6
-## A shaft whose nearest edge is nearer than this is where the bot throws.
-const SHAFT_THROW_DISTANCE := 6.0
 ## A dash is not made when it would end this near over a pit (rules §2.13, task 41).
 const DASH_EDGE_MARGIN := 0.5
 ## The height the bot looks for a wall that stops its dash at: over the pits' rails.
 const DASH_WALL_HEIGHT := 1.6
-## A barrel is thrown at only from this far beyond its blast (task 3).
-const BARREL_MARGIN := 0.5
 ## A door takes only a push into the wall, from its doorway. The bot walks along
 ## the room's route to this far in front of the door (the floor there is free:
 ## the room templates are tested for it) and pushes straight in once it stands
@@ -165,13 +157,9 @@ var _shots: Dictionary[StringName, int] = {}
 var _resolved: Dictionary[StringName, int] = {}
 var _doors: Dictionary[StringName, int] = {}
 var _doors_total: Dictionary[StringName, int] = {}
-var _grabs: int = 0
-var _throws: int = 0
 ## Kills of the run in progress by the kind of the last hit, and those down the shaft.
 var _kills: Dictionary[StringName, int] = {}
 var _shaft_kills: int = 0
-var _grabs_total: int = 0
-var _throws_total: int = 0
 ## Rules §8в.1: the strong strikes landed, of the run and of all runs.
 var _strikes: int = 0
 var _strikes_total: int = 0
@@ -272,8 +260,6 @@ func run(
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.door_taken.connect(_on_door_taken)
-	Events.grab_started.connect(_on_grab_started)
-	Events.enemy_thrown.connect(_on_enemy_thrown)
 	Events.enemy_died.connect(_on_enemy_died)
 	var main_script: GDScript = load("res://main.gd")
 	var main_scene: PackedScene = load("res://main.tscn")
@@ -307,19 +293,12 @@ func run(
 	Events.drum_fired.disconnect(_on_drum_fired)
 	Events.module_resolved.disconnect(_on_module_resolved)
 	Events.door_taken.disconnect(_on_door_taken)
-	Events.grab_started.disconnect(_on_grab_started)
-	Events.enemy_thrown.disconnect(_on_enemy_thrown)
 	Events.enemy_died.disconnect(_on_enemy_died)
 	if _failures.is_empty() and _runs_won != seeds.size():
 		_failures.append("%d healed runs won, expected %d" % [_runs_won, seeds.size()])
 	if _failures.is_empty() and (_punches == 0 or _dashes == 0 or _shots_total == 0):
 		_failures.append("the input was not exercised: %d punches, %d dashes, %d drum shots" % [_punches, _dashes, _shots_total])
-	var grabbers := false
-	for run_seed in order:
-		grabbers = grabbers or _grabber(run_seed)
-	if _failures.is_empty() and grabbers and (_grabs_total == 0 or _throws_total == 0):
-		_failures.append("the grab was not exercised: %d grabs, %d throws" % [_grabs_total, _throws_total])
-	if _failures.is_empty() and _striker() and _strikes_total == 0:
+	if _failures.is_empty() and _strikes_total == 0:
 		_failures.append("the strong strike was not exercised (rules §8в.1)")
 	if _failures.is_empty() and not seeds.is_empty() and _restarts != 1:
 		_failures.append("the restart from the end screen was not exercised")
@@ -327,9 +306,9 @@ func run(
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0 and Tuning.f(&"run/start_at_host", 0.0) < 0.5:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d grabs=%d throws=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d restarts=%d upgrades=%d augments=%d strikes=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
-			_grabs_total, _throws_total, _shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
+			_shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0), _restarts,
 			_upgrades_taken, _augments_taken, _strikes_total,
 		])
 		return true
@@ -370,20 +349,10 @@ func _on_module_resolved(_id: StringName, action: StringName, _chamber: int) -> 
 	_pickups_total += 1
 
 
-func _on_grab_started(_enemy: Node3D) -> void:
-	_grabs += 1
-	_grabs_total += 1
-
-
 ## A strong strike landed (or a carrying module struck instead).
 func _on_struck(_hits: int, _kills: int, _charged: bool, _carried: bool) -> void:
 	_strikes += 1
 	_strikes_total += 1
-
-
-func _on_enemy_thrown(_enemy: Node3D) -> void:
-	_throws += 1
-	_throws_total += 1
 
 
 func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
@@ -474,8 +443,6 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_shots = {}
 	_resolved = {}
 	_doors = {}
-	_grabs = 0
-	_throws = 0
 	_strikes = 0
 	_stuck_notes = []
 	_forget_stuck()
@@ -525,7 +492,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 					_set_action(&"interact", frame % 12 < 3)
 				else:
 					_director = director
-					_fight(frame, step, player, waves, arena, drum, _grabber(run_seed))
+					_fight(frame, step, player, waves, arena, drum)
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
 				room_time += step if SOAK_STYLES.shut_note(_tree, frame) else _walk_out(frame, player, arena, director, run_seed, step)
 			RunDirector.State.INSTALL:
@@ -576,24 +543,11 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, grabs %d, throws %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
-		run_seed, mode, ("%s " % _style if _style != &"" else "") + ("strike" if _striker() else ("grab" if _grabber(run_seed) else "fists")), outcome, rooms_done, run_time, longest_room, longest,
-		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _grabs, _throws, _strikes, _sum(_shots), _shots,
+	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+		run_seed, mode, ("%s " % _style if _style != &"" else "") + "strike", outcome, rooms_done, run_time, longest_room, longest,
+		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _strikes, _sum(_shots), _shots,
 		_resolved, _doors, director.run.scrap,
 	])
-
-
-## Odd seeds grab and throw; even ones fight with the fists only. With the
-## strong strike on the grab's button (rules §8в.1, R-46) nobody grabs.
-static func _grabber(run_seed: int) -> bool:
-	return absi(run_seed) % 2 == 1 and not Strike.is_on()
-
-
-## Rules §8в.1-2 (task 10): the strong strike on the grab's button - every seed
-## strikes whenever the strike is ready (§8ящ, task 65: in the loop it no longer
-## shoots - F does, pressed whenever the drum is ready).
-static func _striker() -> bool:
-	return Strike.is_on()
 
 
 func _sum(counts: Dictionary[StringName, int]) -> int:
@@ -628,28 +582,17 @@ func _decree_now(id: StringName) -> Decree:
 	return now if now != null and now.id == id else null
 
 
-func _fight(
-	frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena, drum: DrumController,
-	use_grab: bool
-) -> void:
+## Rules §8в.1-2, §8ящ: every seed strikes whenever the strike is ready (its button
+## the grab's action); F fires whenever the drum is ready.
+func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena, drum: DrumController) -> void:
 	_set_action(&"interact", false)
-	var grab := player.get_node_or_null(^"WeaponMount/Grab") as Grab
-	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike if _striker() else null
+	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike
 	if strike != null and strike.is_winding_up():
 		# The strong strike winds up (the hero stands): nothing else till its blow.
 		_set_action(&"punch", false)
 		_set_action(&"dash", false)
 		_set_action(&"grab", false)
 		_set_move(Vector3.ZERO)
-		return
-	if use_grab and grab != null and grab.is_holding():
-		# An enemy in the hands: turn to where it goes and throw.
-		_set_action(&"punch", false)
-		_set_action(&"dash", false)
-		_set_action(&"drum_fire", false)
-		_set_move(Vector3.ZERO)
-		_aim(player, _throw_direction(player, arena, waves, grab.held_enemy()))
-		_set_action(&"grab", frame % 2 == 0)
 		return
 	# The drum whenever it is ready: pressed on even frames, so every press is a new press.
 	var drum_ready := drum != null and drum.is_enabled() and drum.combat_active and drum.is_ready()
@@ -668,7 +611,7 @@ func _fight(
 		_set_action(&"dash", frame % 2 == 0 and _can_dash(player) and not _dash_falls(player, arena, away) and (_fleeing_circle or (_circles.is_empty() and _strips.is_empty())))
 		return
 	_set_action(&"dash", false)
-	var target := _nearest_enemy(player, waves, use_grab)
+	var target := _nearest_enemy(player, waves)
 	if target == null:
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
@@ -689,69 +632,10 @@ func _fight(
 	if not in_reach:
 		move = _keep_out(player, _next_step(player, arena, _route(arena, player.global_position, target.global_position)))
 	_set_move(move)
-	# Whoever the grab would take now is taken, unless it is a brute (it would be
-	# refused); anybody else in reach, and everybody on a seed without the grab, is punched.
-	var grabs := false
-	if use_grab and grab != null and grab.cooldown_left() <= 0.0:
-		var reachable := grab.target_in_reach()
-		grabs = reachable != null and reachable.has_method(&"can_be_grabbed") and reachable.call(&"can_be_grabbed")
-	if strike != null and strike.is_ready() and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target):
-		# §8ящ: the strike never shoots - whenever it is ready (the drum fires on F above).
-		grabs = true
-	_set_action(&"grab", grabs and frame % 2 == 0)
-	_set_action(&"punch", not grabs and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
-
-
-## Where the held enemy is thrown: at the nearest of the lift shaft, a chute
-## hatch and a ready switchboard or steam pipe (task 2, A2.2) within
-## SHAFT_THROW_DISTANCE, otherwise at the nearest other enemy.
-func _throw_direction(player: Node3D, arena: Arena, waves: WaveDirector, held: Node3D) -> Vector3:
-	var here := Vector2(player.global_position.x, player.global_position.z)
-	var aims: Array[Vector2] = []
-	var shaft := arena.get_shaft()
-	if shaft.has_area():
-		var edge := Vector2(clampf(here.x, shaft.position.x, shaft.end.x), clampf(here.y, shaft.position.y, shaft.end.y))
-		if here.distance_to(edge) < SHAFT_THROW_DISTANCE:
-			aims.append(shaft.get_center())
-	for rect in arena.layout.hatches:
-		var corner := arena.to_global(Vector3(rect.position.x, 0.0, rect.position.y))
-		var world := Rect2(Vector2(corner.x, corner.z), rect.size)
-		var near := Vector2(clampf(here.x, world.position.x, world.end.x), clampf(here.y, world.position.y, world.end.y))
-		if here.distance_to(near) < SHAFT_THROW_DISTANCE:
-			aims.append(world.get_center())
-	# The gallery's edge and pits: at a metre past the nearest point of each.
-	for rect in arena.layout.drops:
-		var corner := arena.to_global(Vector3(rect.position.x, 0.0, rect.position.y))
-		var world := Rect2(Vector2(corner.x, corner.z), rect.size)
-		var near := Vector2(clampf(here.x, world.position.x, world.end.x), clampf(here.y, world.position.y, world.end.y))
-		var reach := here.distance_to(near)
-		if reach < SHAFT_THROW_DISTANCE:
-			aims.append(near + (near - here) / reach if reach > 0.01 else near)
-	for target in EnvTargets.targets(arena):
-		var at := Vector2(target.global_position.x, target.global_position.z)
-		# Not a barrel the hero would stand in the blast of (task 3).
-		if target.kind == EnvTarget.KIND_BARREL and here.distance_to(at) < EnvTargets.tuned(&"env/barrel_radius") + BARREL_MARGIN:
-			continue
-		if target.is_ready() and here.distance_to(at) < SHAFT_THROW_DISTANCE:
-			aims.append(at)
-	var aim := Vector2.INF
-	for candidate in aims:
-		if aim == Vector2.INF or here.distance_to(candidate) < here.distance_to(aim):
-			aim = candidate
-	if aim != Vector2.INF:
-		return Vector3(aim.x - here.x, 0.0, aim.y - here.y)
-	var best := Vector3.ZERO
-	var best_distance := INF
-	for enemy in waves.get_enemies():
-		if not is_instance_valid(enemy) or enemy == held:
-			continue
-		var to_enemy := _flat(enemy.global_position - player.global_position)
-		if to_enemy.length() < best_distance:
-			best_distance = to_enemy.length()
-			best = to_enemy
-	if best != Vector3.ZERO:
-		return best
-	return _flat(held.global_position - player.global_position) if is_instance_valid(held) else Vector3.FORWARD
+	# §8ящ: the strike never shoots - whenever it is ready (the drum fires on F above).
+	var strikes := strike != null and strike.is_ready() and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target)
+	_set_action(&"grab", strikes and frame % 2 == 0)
+	_set_action(&"punch", not strikes and frame % 2 == 0 and distance <= PUNCH_DISTANCE + 0.3 and _clear_line(player, target))
 
 
 ## Rules §8з (task 15): the basement - the bot buys nothing and leaves by its door
@@ -1547,11 +1431,10 @@ func _aim(player: Node3D, direction: Vector3) -> void:
 
 ## The nearest enemy that is past its spawn mark; with none, the nearest one of
 ## any kind. A shooter before anybody (D-039): it shoots while it lives and backs
-## away slower than the bot. `grabber`: then a creep. Not a support: while anybody else lives it
-## keeps 6-9 m away and runs, and chasing it past a brute never ends (seed 1, room
-## 1.6). A support that comes within reach is grabbed all the same (_fight).
-func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3D:
-	# Ranks: 0 a shooter (D-039), 1 a creep for the grab, 2 anybody active, 3 under the
+## away slower than the bot. Not a support: while anybody else lives it keeps 6-9 m
+## away and runs, and chasing it past a brute never ends (seed 1, room 1.6).
+func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
+	# Ranks: 0 a shooter (D-039), 1 unused, 2 anybody active, 3 under the
 	# spawn mark or a hard creep (rules 2.4).
 	# Rules §8ф.3 (task 21): a rank more - the roof's antennas and its open core
 	# before anybody else active (the fight ends with them).
@@ -1600,8 +1483,6 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector, grabber: bool) -> Node3
 		# charge and the shooter's line: theirs are those classes').
 		elif enemy is Inspector and Inspector.is_marked(player):
 			rank = 0
-		elif grabber and enemy is Creep:
-			rank = 1
 		if distance < best_distance[rank]:
 			best_distance[rank] = distance
 			best[rank] = enemy

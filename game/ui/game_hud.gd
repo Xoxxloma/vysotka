@@ -15,7 +15,6 @@ class_name GameHud
 extends Control
 
 const EDGE_MARGIN := 28
-const GRAB_BAR_SIZE := Vector2(58.0, 14.0)
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
 ## Rules §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
@@ -100,9 +99,6 @@ var _screen_mark: Label
 ## Task 80: the extra lives left («ЖИЗНИ ×2»), none - hidden.
 var _lives_mark: Label
 var _health_fill: StyleBoxFlat
-## The grab's readiness (shown only with `grab/cooldown` on).
-var _grab_row: Control
-var _grab_bar: ProgressBar
 var _dash_charges: int = 0
 ## The room line's next room (rules §8а.16) and the corner of the modules carried (§8а.18).
 var _next_text: String = ""
@@ -346,16 +342,6 @@ func set_dash_charges(current: int, maximum: int) -> void:
 ## Dash charges shown as ready and the charges there are places for.
 func get_dash_charges() -> Vector2i:
 	return Vector2i(_dash_charges, _dash_maximum)
-
-
-## How ready the grab is (0..1); the row shows only when `shown`.
-func set_grab_readiness(share: float, shown: bool) -> void:
-	_grab_row.visible = shown
-	_grab_bar.value = clampf(share, 0.0, 1.0)
-
-
-func get_grab_readiness() -> float:
-	return _grab_bar.value if _grab_row.visible else -1.0
 
 
 ## `level` and `room` count from 1; `rooms` is how many rooms the level has;
@@ -616,28 +602,6 @@ func _build_side(corner: Control) -> void:
 	side.position = Vector2(HudDial.PANEL.x + 6.0, 0.0)
 	side.size = Vector2(SIDE_COLUMN - 6.0, HudDial.PANEL.y)
 	corner.add_child(side)
-
-	_grab_bar = ProgressBar.new()
-	_grab_bar.name = "Grab"
-	_grab_bar.custom_minimum_size = GRAB_BAR_SIZE
-	_grab_bar.show_percentage = false
-	_grab_bar.max_value = 1.0
-	_grab_bar.step = 0.0
-	_grab_bar.value = 1.0
-	_grab_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var grab_fill := StyleBoxFlat.new()
-	grab_fill.bg_color = UiStyle.COLOR_DASH
-	_grab_bar.add_theme_stylebox_override(&"fill", grab_fill)
-	var grab_back := StyleBoxFlat.new()
-	grab_back.bg_color = UiStyle.COLOR_PIP_EMPTY
-	_grab_bar.add_theme_stylebox_override(&"background", grab_back)
-	var grab_row := VBoxContainer.new()
-	grab_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grab_row.add_child(UiStyle.label(tr(&"HUD_GRAB"), UiStyle.FONT_SMALL - 6, UiStyle.COLOR_TEXT_DIM))
-	grab_row.add_child(_grab_bar)
-	side.add_child(grab_row)
-	_grab_row = grab_row
-	_grab_row.visible = false
 
 	_casing_row = HBoxContainer.new()
 	_casing_row.name = "Casing"

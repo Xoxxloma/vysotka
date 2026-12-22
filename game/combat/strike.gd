@@ -1,6 +1,5 @@
-## The hero's strong strike (rules §8в.1-2, task 10): instead of the grab, on its
-## button (RMB) - the drum's loop holds it (R-46). Stands under Player/WeaponMount
-## beside the Fists and the Grab.
+## The hero's strong strike (rules §8в.1-2, task 10) on the right button (RMB, the
+## input action `grab` of old). Stands under Player/WeaponMount beside the Fists.
 ##
 ## A press roots the hero for `strike/windup` (the Fists do not punch). Rules
 ## §8яд (task 25, section 1) with the critic's §8яд.5б: the strong strike always
@@ -168,12 +167,6 @@ var sweep_of: Callable = Callable()
 var _sweep: Dictionary = {}
 
 
-## The grab's button is the strike's (the drum's loop, R-46): always. The grab asks it
-## (Grab.is_on); it goes with the grab.
-static func is_on() -> bool:
-	return true
-
-
 ## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`,
 ## §8ящ.3) - what «Тяжёлая рука» and «Наскок» push «как у сильного удара» (task 66).
 static func push() -> float:
@@ -250,7 +243,7 @@ func windup() -> float:
 func is_ready() -> bool:
 	if _winding or _cooldown_left > 0.0:
 		return false
-	if owner_is_dashing() or not owner_in_control() or _owner_open() or _finisher_locked():
+	if owner_is_dashing() or not owner_in_control() or _finisher_locked():
 		return false
 	return true
 
@@ -398,12 +391,7 @@ func _unbroken() -> bool:
 	return tune(&"strike/berserk") >= 0.5 and drum != null and drum.psychosis_total() >= tune(&"strike/berserk_from")
 
 
-## Open after an enemy broke free of the hands (Player.open_for): no strike.
-func _owner_open() -> bool:
-	return is_instance_valid(aimer) and aimer.has_method(&"is_open") and aimer.call(&"is_open")
-
-
-## The pause after the finisher of the Fists beside it (rules 2.4a): no strike, as no grab.
+## The pause after the finisher of the Fists beside it (rules 2.4a): no strike.
 func _finisher_locked() -> bool:
 	var fists := get_parent().get_node_or_null(^"Fists") as Fists if get_parent() != null else null
 	return fists != null and fists.finisher_lock_left() > 0.0

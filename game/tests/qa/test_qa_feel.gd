@@ -60,7 +60,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	add_node(watch)
 	# The game's own handlers were connected first: by the time these run, the
 	# hit-stop of the event has been asked for.
-	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.throw_hit, Events.drum_fired, Events.player_hit]:
+	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.drum_fired, Events.player_hit]:
 		sig.connect(_on_feel_event)
 	place_player(HERO)
 	aim(Vector3.RIGHT)
@@ -68,7 +68,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 
 
 func _teardown() -> void:
-	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.throw_hit, Events.drum_fired, Events.player_hit]:
+	for sig: Signal in [Events.enemy_hit, Events.enemy_died, Events.drum_fired, Events.player_hit]:
 		if sig.is_connected(_on_feel_event):
 			sig.disconnect(_on_feel_event)
 	await finish()

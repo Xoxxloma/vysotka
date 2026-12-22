@@ -12,7 +12,7 @@
 class_name HealerLook
 extends CharacterVisual
 
-enum Mode { MOVE, SPRAY, STUN, HELD, THROWN }
+enum Mode { MOVE, SPRAY, STUN }
 
 const WALK := "Unsteady_Walk"
 const RUN := "RunFast"
@@ -20,7 +20,6 @@ const IDLE := "Idle"
 const HIT := "Hit_Reaction"
 const HIT_BY := 0.6
 const STUN_SEC := 0.35
-const THROWN_SEC := 0.45
 
 const PROP_PATH := "res://art/props/healer_sprayer/sprayer.glb"
 ## The parts in the prop's own measure (metres of its file), times PROP_SCALE.
@@ -152,10 +151,6 @@ func _drive(delta: float) -> void:
 
 
 func _mode_of(healer: Support) -> Mode:
-	if healer.is_thrown():
-		return Mode.THROWN
-	if healer.is_held():
-		return Mode.HELD
 	if healer.is_stunned():
 		return Mode.STUN
 	# §8як.18: no beam - its sprayer as it walks and stands (the lead: the stance as it was).
@@ -167,10 +162,6 @@ func _enter(_was: Mode) -> void:
 		Mode.STUN:
 			if not sway.begin():
 				play_action(HIT, STUN_SEC, 0.0, HIT_BY, INF)
-		Mode.THROWN:
-			play_action(HIT, THROWN_SEC, 0.0, HIT_BY, INF)
-		Mode.HELD:
-			hold_pose(HIT, HIT_BY * 0.5)
 		_:
 			# The move and the spray: its walk and stance (the lance aims, _place_props).
 			end_action()

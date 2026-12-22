@@ -225,7 +225,6 @@ func test_the_fused_stands_and_strikes_its_sector() -> bool:
 	var moved_fused := await _punched_three_times(fused)
 	check(moved_creep > 0.5, "control: the fists' series knocks a creep back: %.2f m" % moved_creep)
 	check(moved_fused <= 0.05, "§8т.2 (M2) the fused not moved by a knock-back: %.2f m" % moved_fused)
-	check(not bool(fused.call(&"can_be_grabbed")), "§8т.2 the fused not grabbed")
 	await finish()
 	return true
 

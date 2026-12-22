@@ -40,10 +40,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/player_death": 1.0,
 	&"audio/room_cleared": 0.7,
 	&"audio/finisher_hit": 1.0,
-	&"audio/grab": 0.7,
-	&"audio/throw": 0.7,
 	&"audio/throw_hit": 1.0,
-	&"audio/grab_refused": 0.7,
 	&"audio/shaft_fall": 0.9,
 	&"audio/elite": 0.8,
 	&"audio/stun": 0.8,
@@ -140,15 +137,8 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_died.connect(_on_player_died)
 	Events.room_cleared.connect(play.bind(&"room_cleared"))
-	Events.grab_started.connect(play.bind(&"grab").unbind(1))
-	Events.enemy_thrown.connect(play.bind(&"throw").unbind(1))
-	# Task 47.7b (Nos. 15, 21): the grab's, the throw's, the drum's «not ready» files.
-	Events.grab_started.connect(_play_file.bind(&"grab").unbind(1))
-	Events.enemy_thrown.connect(_play_file.bind(&"throw").unbind(1))
-	Events.grab_refused.connect(_play_file.bind(&"grab_refused").unbind(1))
+	# Task 47.7b (No. 21): the drum's «not ready» file.
 	Events.drum_denied.connect(_play_file.bind(&"drum_denied"))
-	Events.throw_hit.connect(play.bind(&"throw_hit").unbind(2))
-	Events.grab_refused.connect(play.bind(&"grab_refused").unbind(1))
 	Events.enemy_fell.connect(play.bind(&"shaft_fall").unbind(2))
 	# A knock at the way in an enemy comes by (rules §8): a stand-in sound for now.
 	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
@@ -444,7 +434,6 @@ func _listen_enemies() -> void:
 	Events.sfx.connect(_on_sfx)
 	Events.sfx_loop.connect(_on_sfx_loop)
 	Events.wall_slammed.connect(_on_wall_slammed)
-	Events.throw_hit.connect(_on_throw_hit)
 	Events.enemy_fell.connect(_on_enemy_fell)
 	Events.entry_announced.connect(_on_entry_announced)
 	Events.elite_spawned.connect(_at_node.bind(&"elite_spawn"))
@@ -489,11 +478,6 @@ func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
 	if hit != null and hit.tag == Enemy.FLIGHT.BUMPED_TAG:
 		return
 	_at_node(enemy, &"bodies_collide" if hit != null and hit.tag == Enemy.FLIGHT.BUMP_TAG else &"wall_slam")
-
-
-## No. 8: a thrown enemy hit another.
-func _on_throw_hit(victim: Node3D, _thrown: Node3D) -> void:
-	_at_node(victim, &"bodies_collide")
 
 
 ## No. 7: down a shaft, a hatch, an edge.
