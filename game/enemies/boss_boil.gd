@@ -156,8 +156,6 @@ class BoilDrop extends Node3D:
 		for found in boss.player_hurtboxes_near(spot, radius):
 			var to := Enemy.flat(found.global_position) - spot
 			found.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, boss, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 0.0, Boss.BOIL_TAG))
-		for other in boss.enemies_in(Telegraph.circle_points(spot, radius), spot + Vector3(0.0, Enemy.EYE_HEIGHT, 0.0)):
-			other.hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, boss, Vector3.FORWARD, 0.0, Boss.BOIL_TAG))
 		var hers := mine(boss)
 		for i in maxi(hers.size() + 1 - roundi(boss.tune(&"boss/cook/boil_puddle_cap")), 0):
 			hers[i].queue_free()

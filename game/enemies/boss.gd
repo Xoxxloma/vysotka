@@ -1221,8 +1221,8 @@ func _throw_knives() -> void:
 
 # --- the cleaner ----------------------------------------------------------------
 
-## The mop's sweep round her: the hero in it (§7а.4; her creeps only with enemy/friendly_fire
-## on, task 110: off) pushed off; then 2-3 wet zones round her, till her change.
+## The mop's sweep round her: the hero in it (§7а.4; never her creeps, §7.4) pushed off;
+## then 2-3 wet zones round her, till her change.
 func _sweep() -> void:
 	var here := flat(global_position)
 	var radius := tune(&"boss/cleaner/sweep_radius") + body_radius
@@ -1230,9 +1230,6 @@ func _sweep() -> void:
 		var away := (flat(found.global_position) - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else facing
 		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), MOP_TAG))
-	for other in enemies_in(blast_outline(here, radius), here + Vector3(0.0, EYE_HEIGHT, 0.0)):
-		var away := flat(other.global_position) - here
-		other.hurtbox.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, away.normalized(), tune(&"boss/cleaner/sweep_push"), MOP_TAG))
 	var room := Rivet.room_of(self)
 	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/wet_min")), roundi(tune(&"boss/cleaner/wet_max")))
 	_dry_oldest(roundi(tune(&"boss/cleaner/wet_cap")) - count)

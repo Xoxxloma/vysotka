@@ -3,7 +3,7 @@
 ## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy flung
 ## into it 100; 25 s after the last fell two rise again with half
 ## their health; the beam strikes only after its telegraph, the hero once a sweep,
-## never the antennas nor (task 110, `enemy/friendly_fire` 0) the enemies; the dash
+## never the antennas nor the enemies (rules §7.4); the dash
 ## goes through it.
 extends TestCase
 

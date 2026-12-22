@@ -142,12 +142,6 @@ func _strike_on(here: Vector3) -> void:
 		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b._off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG)
 		if found.take_hit(blow) and _turning:
 			b.combos.note(ROW, "turn_hero_damage", blow.amount)
-	for other in b.enemies_in(Telegraph.circle_points(here, reach), here + Vector3(0.0, Enemy.EYE_HEIGHT, 0.0)):
-		var id := other.get_instance_id()
-		if _hit.has(id):
-			continue
-		_hit[id] = true
-		other.hurtbox.take_hit(HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b._off_path(other.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG))
 
 
 ## Task 79.3: her run's windup or the run now (her way kept clear of her chunks).

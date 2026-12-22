@@ -1,7 +1,6 @@
 ## The fire of the shooter's bottle (rules §7, D-040): a puddle on the floor for
 ## `shooter/puddle_sec`; every `shooter/puddle_tick` it deals
-## `shooter/puddle_damage` to everyone in it: the player and, while
-## `enemy/friendly_fire` is on (task 110: off), the enemies too, its own shooter as well. The
+## `shooter/puddle_damage` to the player in it (never an enemy, rules §7.4). The
 ## puddle is the circle of the bottle's mark, cut where walls stand; it goes out
 ## with the room it burns in (outside a room, with its shooter).
 ## Task 51.6: how it looks is FireLook's (fire_look.gd). Its time over, it burns
@@ -145,9 +144,8 @@ func burn() -> void:
 		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG))
 
 
-## The hurtboxes a fire of `radius` at `centre` reaches: the player's and, while
-## `enemy/friendly_fire` is on, those of enemies that act (past the spawn mark,
-## not in flight; one held still burns), whose owner stands inside `outline`.
+## The hurtboxes a fire of `radius` at `centre` reaches: the player's (never an
+## enemy's, rules §7.4), whose owner stands inside `outline`.
 static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVector3Array) -> Array[Hurtbox]:
 	var out: Array[Hurtbox] = []
 	if world == null or zone.size() < 3:
@@ -155,15 +153,12 @@ static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVecto
 	var polygon := PackedVector2Array()
 	for point in zone:
 		polygon.append(Vector2(point.x, point.z))
-	var mask := Layers.PLAYER_HURTBOX
-	if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0:
-		mask |= Layers.ENEMY_HURTBOX
 	var shape := SphereShape3D.new()
 	shape.radius = reach + 1.0
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, EYE_HEIGHT, at.z))
-	query.collision_mask = mask
+	query.collision_mask = Layers.PLAYER_HURTBOX
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in world.direct_space_state.intersect_shape(query, MAX_VICTIMS):
@@ -176,10 +171,6 @@ static func victims(world: World3D, at: Vector3, reach: float, zone: PackedVecto
 		var owner := box.get_parent() as Node3D
 		if owner == null:
 			continue
-		if owner is Enemy:
-			var enemy: Enemy = owner
-			if not enemy.is_active() or enemy.is_thrown():
-				continue
 		var stands := owner.global_position
 		if Geometry2D.is_point_in_polygon(Vector2(stands.x, stands.z), polygon):
 			out.append(box)

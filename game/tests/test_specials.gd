@@ -4,7 +4,7 @@
 ## landing, 15 in the circle of 2 m; nothing breaks the flight; stuck 1 s after,
 ## grabbed only then. The kamikaze: lit by the hero within 2.5 m, by any damage
 ## or by the grab; 1.2 s, then 30 and 14 m/s to the hero within 3.5 m (its own
-## spared: task 110, `enemy/friendly_fire` 0);
+## spared: rules §7.4);
 ## killed lit - at once; down a pit - for nothing; knocked - where the fuse ends.
 ## And the tier's late specials: 1-2 a fight or a horde in the second half.
 extends TestCase

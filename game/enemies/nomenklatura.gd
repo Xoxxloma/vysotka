@@ -235,8 +235,8 @@ func _draw_charge() -> void:
 		_stub_telegraph.clear()
 
 
-## One tick of the roll: a hazard takes it; the hero and its own on the way are
-## struck; at the leg's end (or a wall met sooner) it bounces or stands.
+## One tick of the roll: a hazard takes it; the hero on the way is struck (never
+## an enemy, rules §7.4); at the leg's end (or a wall met sooner) it bounces or stands.
 func _ram(delta: float) -> void:
 	var here := flat(global_position)
 	var moved := here.distance_to(_charge_last_at)

@@ -170,9 +170,6 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	&"enemy/wall_slam_per_speed": 1.0,
 	&"enemy/wall_slam_max": 45.0,
 	&"enemy/wall_slam_stun": 1.0,
-	## Task 110 (§7.4, the author: «убрать френдли файер у крипов»): 0 - enemies' attacks, bosses'
-	## too, never hurt or push enemies; 1 - as before. One the hero flung is his blow (§8яя).
-	&"enemy/friendly_fire": 0.0,
 	&"elite/hp_scale": 2.0,
 	## Rules §7 (D-043, task 6): an elite is 1.2 times as big and hits 1.3 times as hard.
 	&"elite/size_scale": 1.2,
@@ -1104,33 +1101,6 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 			continue
 		if _world_hit(centre, found.global_position).is_empty():
 			out.append(found)
-	return out
-
-
-## Other enemies an area blow hurts (rules §7.4): alive, past their spawn mark,
-## not in flight (one held still takes damage, as from the player), with the
-## centre inside `outline` (a polygon on the floor, such as blast_outline() gives,
-## walls already cut out of it) and, when `origin` is finite, not hidden from it
-## by a `world` body. Empty while `enemy/friendly_fire` is 0.
-func enemies_in(outline: PackedVector3Array, origin: Vector3 = Vector3.INF) -> Array[Enemy]:
-	var out: Array[Enemy] = []
-	if tune(&"enemy/friendly_fire") <= 0.0 or outline.size() < 3:
-		return out
-	var polygon := PackedVector2Array()
-	for point in outline:
-		polygon.append(Vector2(point.x, point.z))
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if not other._takes_space() or other._thrown:
-			continue
-		var at := other.global_position
-		if not Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), polygon):
-			continue
-		if origin.is_finite() and not _world_hit(origin, at).is_empty():
-			continue
-		out.append(other)
 	return out
 
 

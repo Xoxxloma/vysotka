@@ -2,8 +2,8 @@
 ## Its telegraph a thin red line `roof/beam_warn` 1 s where it begins; then it
 ## sweeps `roof/beam_arc` 90° of the roof in `roof/beam_sweep` 3 s, `roof/beam_width`
 ## 0.8 m wide, cut by the first thing it meets (cover holds it). Whoever it
-## crosses takes `roof/beam_damage` 30, once a sweep - the hero; the enemies only
-## while `enemy/friendly_fire` is on (task 110: off); never the core's own antennas. The dash
+## crosses takes `roof/beam_damage` 30, once a sweep - the hero; never an enemy
+## (rules §7.4). The dash
 ## goes through it (he is untouchable in it, §1).
 class_name RoofBeam
 extends Node3D
@@ -175,7 +175,7 @@ func _place_beam(reach: float) -> void:
 	_beam.scale = Vector3(1.0, 1.0, length)
 
 
-## The hurtboxes under it now, struck once a sweep each (not the core's own).
+## The hero's hurtbox under it now, struck once a sweep.
 func _strike(reach: float) -> void:
 	var length := maxf(reach - FROM, 0.1)
 	var shape := BoxShape3D.new()
@@ -183,7 +183,7 @@ func _strike(reach: float) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, _angle), centre + _dir(_angle) * (FROM + length * 0.5) + Vector3(0.0, 1.0, 0.0))
-	query.collision_mask = Layers.PLAYER_HURTBOX | (Layers.ENEMY_HURTBOX if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0 else 0)  # Task 110.
+	query.collision_mask = Layers.PLAYER_HURTBOX
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	for result: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, 32):
@@ -191,9 +191,6 @@ func _strike(reach: float) -> void:
 		if collider is not Hurtbox:
 			continue
 		var box: Hurtbox = collider
-		var owner_node := box.get_parent()
-		if owner_node is RoofAntenna or owner_node is HouseCore:
-			continue
 		var id := box.get_instance_id()
 		if struck.has(id):
 			continue

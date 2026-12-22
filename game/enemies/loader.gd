@@ -11,9 +11,7 @@
 ## at the edge, a strong blow sends it in) - dust, a shake, stunned `loader/stun`
 ## 2 s and every hit on it ×`loader/stun_taken` 2 (after its armour) while that
 ## lasts; its 10 m run out on the open floor - a skid, stunned `loader/skid` 1 s,
-## its back open, no ×2. Its own on the strip are knocked down as by the brute's
-## charge (brute/charge_damage 20, down brute/charge_knockdown 1 s) - only while
-## enemy/friendly_fire is on (task 110: off, its own untouched).
+## its back open, no ×2. Its own on the strip it passes untouched (rules §7.4).
 ## A hazard on its line - a panel, a pipe, a barrel (EnvTarget) - takes it as a
 ## knocked enemy (its harm, a panel's death), a press warning on its plate holds
 ## it there for the blow; the ram ends on it as on a wall, stunned. It rams
@@ -322,7 +320,7 @@ func _ram(delta: float) -> void:
 		rams_hit += 1
 		_enter(State.RECOVERY)
 		return
-	# Its own in the way: only while enemy/friendly_fire is on (task 110: off).
+	# The brute's own strike of its body on the run (the hero the fork missed).
 	_strike_around()
 	var left := tune(&"loader/ram_length") - _charge_travelled
 	if left <= 0.0001:

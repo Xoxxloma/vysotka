@@ -2,7 +2,7 @@
 ## target will be, it flies `shooter/bottle_flight` along an arc over the covers
 ## while a circle of `shooter/bottle_radius` fills on the floor there (its
 ## telegraph, red: a danger). Landing, it deals `shooter/bottle_damage` to
-## everyone in the circle (enemies too only while `enemy/friendly_fire` is on; task 110: off) and
+## the hero in the circle (never an enemy, rules §7.4) and
 ## leaves a FirePuddle. Once thrown, it lands whatever becomes of the shooter;
 ## it goes out with the room (outside a room, with its shooter).
 class_name FireBottle

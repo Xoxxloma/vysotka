@@ -1,21 +1,20 @@
 ## The brute: walks at the target and slams the area around itself. The circle
 ## is fixed where the brute stood when the telegraph began and grows on the
-## floor until it lands: hitting it up close is fine, staying is not. On the
-## Bottom it hurts and pushes the brute's own in the circle too (rules §7.4).
+## floor until it lands: hitting it up close is fine, staying is not. Its blows
+## never hurt or push an enemy (rules §7.4).
 ##
 ## Further off (till task 60.1; since 60.9 the loader's thrust only), the
 ## piston (rules §7, D-035): a windup of `brute/piston_windup` with a strip of
 ## `brute/piston_width` x `brute/piston_length` on the floor towards the target,
-## fixed at the start; then the blow to everybody in the strip, the brute's own
-## too, and the piston is jammed for `brute/piston_jam`: the main window.
+## fixed at the start; then the blow to the hero in the strip, and the piston
+## is jammed for `brute/piston_jam`: the main window.
 ## Further than `brute/charge_min_range` with a clear line, no more often than
 ## every `brute/charge_cooldown` (D-040): the charge across the room. It crouches
 ## and its piston hisses for `brute/charge_windup`, the path drawn on the floor;
 ## then it runs straight at where the target stood as the windup began, at
-## `brute/charge_speed`, `brute/charge_length` at most. Whoever it runs into, its
-## own too, takes `brute/charge_damage` and is thrown aside at
-## `brute/charge_knockback`; an enemy lies `brute/charge_knockdown`, flashes, and
-## dust rises where it was struck. Into a wall or a column: stunned for
+## `brute/charge_speed`, `brute/charge_length` at most. The hero it runs into
+## takes `brute/charge_damage` and is thrown aside at `brute/charge_knockback`.
+## Into a wall or a column: stunned for
 ## `brute/charge_stun`, the window to punish it.
 ##
 ## Pushed four times weaker than others, never staggered by punches and never
@@ -35,8 +34,7 @@
 ## (up to `brute/charge_max`, its cooldown counted from the run's end), the aim
 ## following the hero the first `brute/charge_aim_track` of the windup, then still -
 ## only where its body runs to him (_free_run): by the eye-line alone it wound up at
-## an inner corner, ran a metre into it and stood stunned there. Task 60.2: its blows
-## never hurt its own (`brute/friendly_fire` 0); task 110: nor the loader's (`enemy/friendly_fire` 0).
+## an inner corner, ran a metre into it and stood stunned there.
 ## Task 60.9 (the author: «не говорил переделывать громилу 1 в 1 как погрузчик …
 ## свои уникальные атаки … атаку по кругу, резкое сближение и атака рукой»): its own
 ## set by where the hero is - up close in front the grab (task 4's numbers), up close
@@ -111,14 +109,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/charge_length": 10.0,
 	## Task 60.1: between its attacks (loader/rest).
 	&"brute/rest": 1.5,
-	## Task 60.2 (the author: «скорее всего френдли файер их можно убрать, они мне
-	## вообще урона не наносят а своих бьют»): 1 - its slam, piston and charge hurt
-	## its own too while enemy/friendly_fire is on (rules §7.4); 0 - never.
-	&"brute/friendly_fire": 0.0,
 	&"brute/charge_damage": 20.0,
 	&"brute/charge_knockback": 10.0,
 	&"brute/charge_stun": 1.75,
-	&"brute/charge_knockdown": 1.0,
 	## Task 4, the grab of the hero.
 	&"brute/grab_windup": 0.7,
 	## Task 4 (task 60.1's 2.1 back to it by 60.9: its own grab, in front).
@@ -178,8 +171,6 @@ const HAZARD_RING := 0.9
 ## The body that finds the path rides this high over the floor (which is a
 ## `world` body too): anything taller stops a charge.
 const CHARGE_FLOOR_GAP := 0.05
-## A struck enemy flashes white this long: the friendly fire is seen (D-040).
-const CHARGE_FLASH_SEC := 0.3
 
 var state: State = State.IDLE
 var telegraph: Telegraph
@@ -719,10 +710,6 @@ func _slam() -> void:
 	Events.sfx.emit(&"brute_slam", _slam_centre)  # Task 47.7, No. 22.
 	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
-	# On the Bottom the slam hurts the brute's own as well, pushing them outward
-	# into walls (rules §2.15) and down the shaft (§2.14): rules §7; task 60.2: not the brute's.
-	for other in _own_in(_slam_outline):
-		other.hurtbox.take_hit(_slam_hit(other.global_position))
 	# The ground shakes whether or not anyone was hit.
 	Events.camera_shake_requested.emit(SLAM_SHAKE)
 
@@ -737,8 +724,8 @@ func _draw_strip() -> void:
 	telegraph.show_path(_piston_from, to, grown, _zone(&"brute/piston_width"))
 
 
-## The blow of the piston: everybody in the strip and not behind a wall, the
-## brute's own too (rules §7), damage and a push along the strip.
+## The blow of the piston: the hero in the strip and not behind a wall, damage
+## and a push along the strip (rules §7).
 func _piston() -> void:
 	Events.sfx.emit(&"brute_piston_hit", global_position)  # Task 47.7, No. 24.
 	var length := tune(&"brute/piston_length")
@@ -747,8 +734,6 @@ func _piston() -> void:
 	for found in player_hurtboxes_near(middle, reach):
 		if in_piston_strip(found.global_position) and has_clear_line(found.global_position):
 			found.take_hit(_piston_hit())
-	for other in _own_in(piston_outline(), global_position):
-		other.hurtbox.take_hit(_piston_hit())
 	Events.camera_shake_requested.emit(PISTON_SHAKE)
 
 
@@ -923,9 +908,7 @@ func _crash(at: Vector3) -> void:
 	_charge_cooldown_left = tune(&"brute/charge_cooldown")  # Task 60.1: from the run's end.
 
 
-## Everyone whose centre is within reach of the brute's body, once a charge:
-## the hero, and its own (with enemy/friendly_fire on), who also lie
-## brute/charge_knockdown, flash and raise dust.
+## The hero within reach of the brute's body, once a charge (enemies never: rules §7.4).
 func _strike_around() -> void:
 	var here := flat(global_position)
 	for found in player_hurtboxes_near(here, _charge_half_width()):
@@ -934,26 +917,6 @@ func _strike_around() -> void:
 			continue
 		_charge_struck[id] = true
 		found.take_hit(_charge_hit(found.global_position))
-	if tune(&"enemy/friendly_fire") <= 0.0 or not hurts_own():
-		return
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		var id := other.get_instance_id()
-		if _charge_struck.has(id) or not other._takes_space() or other.is_thrown():
-			continue
-		if flat_distance(other.global_position, here) > body_radius + other.body_radius + THROW_HIT_MARGIN:
-			continue
-		_charge_struck[id] = true
-		var at := other.global_position
-		other.hurtbox.take_hit(_charge_hit(at))
-		DustCloud.puff(at, get_parent())
-		var look := other.visual.get_node_or_null(^"Look") as CharacterVisual if other.visual != null else null
-		if look != null:
-			look.flash_color(Palette.WHITE, CHARGE_FLASH_SEC)
-		if not other.health.is_dead():
-			other.stun(tune(&"brute/charge_knockdown"))
 
 
 ## The charge's blow on whoever stands at `at`: thrown aside, away from the
@@ -967,21 +930,6 @@ func _charge_hit(at: Vector3) -> HitInfo:
 	return HitInfo.make(
 		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), CHARGE_TAG
 	)
-
-
-## Task 60.2 (rules §7.4): the brute's blows never hurt its own unless
-## brute/friendly_fire is on; the loader's (its kind, §8яв.3а) as ever - both only
-## while enemy/friendly_fire is on (enemies_in, _strike_around; task 110: off).
-func hurts_own() -> bool:
-	return role != &"brute" or tune(&"brute/friendly_fire") > 0.0
-
-
-## Its own in `outline` its blow hurts (Enemy.enemies_in); none when it hurts none.
-func _own_in(outline: PackedVector3Array, origin: Vector3 = Vector3.INF) -> Array[Enemy]:
-	if not hurts_own():
-		var none: Array[Enemy] = []
-		return none
-	return enemies_in(outline, origin)
 
 
 func _piston_hit() -> HitInfo:

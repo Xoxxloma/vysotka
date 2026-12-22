@@ -6,9 +6,9 @@
 ## first `brute/leap_aim_track` 0.3 s (the jumper's way: the aim stands still the
 ## last 0.3 s, a step aside gets away). Then a jump of `brute/leap_length` 4 m at
 ## most (short of him by its body, short of a wall) in `brute/leap_sec` 0.28 s
-## through bodies, and its hand at the end: everyone in the strip and not behind a
-## wall `brute/leap_damage` 20, pushed at `brute/leap_knockback` 10 along it (its own
-## only with brute/friendly_fire). Then it stands `brute/leap_recovery` 0.8 s, open
+## through bodies, and its hand at the end: the hero in the strip and not behind a
+## wall `brute/leap_damage` 20, pushed at `brute/leap_knockback` 10 along it (never
+## an enemy, rules §7.4). Then it stands `brute/leap_recovery` 0.8 s, open
 ## (its JAMMED: the blow's thrust, bent). Brute calls it; no class_name:
 ## preload("res://enemies/brute_leap.gd").
 extends RefCounted
@@ -138,8 +138,6 @@ func _land() -> void:
 	for found in b.player_hurtboxes_near(here, reach):
 		if Geometry2D.is_point_in_polygon(Vector2(found.global_position.x, found.global_position.z), polygon):
 			found.take_hit(_hit())
-	for other in b._own_in(outline, b.global_position):
-		other.hurtbox.take_hit(_hit())
 	Events.camera_shake_requested.emit(SHAKE)
 	b._enter(Brute.State.JAMMED)
 	b._state_left = tune(&"brute/leap_recovery") * b.rest_scale()

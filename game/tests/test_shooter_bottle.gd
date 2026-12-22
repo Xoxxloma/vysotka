@@ -3,7 +3,7 @@
 ## aim line, then a throw along an arc at where the hero stands or will be in
 ## 0.5 s, a circle of 1.5 m on the floor, 1 s of flight, 10 in the circle on
 ## landing and a puddle of fire for 5 s, 4 every 0.5 s to the hero in it; its own
-## and the shooter itself spared (task 110, `enemy/friendly_fire` 0). It keeps
+## and the shooter itself spared (rules §7.4). It keeps
 ## behind the covers and falls back to the next one when the
 ## hero comes nearer than 5 m. Numbers are the rules', not the code's.
 extends TestCase

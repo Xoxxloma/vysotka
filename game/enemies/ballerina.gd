@@ -9,8 +9,7 @@
 ##   step aside gets away; the strip she runs is the one shown the whole 0.7 s), its timer
 ##   growing over it (Q-18).
 ## - The pirouette: along the strip at `ballerina/run_speed` 12 m/s through bodies; whoever
-##   is on it is cut once a run, `ballerina/damage` 22 - the hero; her own only while
-##   enemy/friendly_fire is on (task 110, the author: «убрать френдли файер у крипов»: off).
+##   is on it is cut once a run, `ballerina/damage` 22 - the hero; never her own (rules §7.4).
 ## - A wall, a thing or a fallen batten met head on (the strip ended at it): she falls,
 ##   down `ballerina/fall` 2 s («упала - добей»). Her run out on the open floor: she sways
 ##   `ballerina/sway` 0.5 s on the spot (the critic's 84: «качание после пируэта - окно»).
@@ -59,16 +58,13 @@ const STALL_SEC := 0.15
 ## The hero's body round his hurtbox's centre (m): the strip cuts what it overlaps.
 const HERO_SPARE := 0.35
 const CUT_TAG := &"ballerina"
-const CUT_FLASH_SEC := 0.12
 const TIMER_EPSILON := 0.00001
 
 var state: State = State.IDLE
 var telegraph: Telegraph
-## Pirouettes begun, the hero cut, her own cut, walls met, runs out on the open floor
-## (tests, the record).
+## Pirouettes begun, the hero cut, walls met, runs out on the open floor (tests, the record).
 var pirouettes: int = 0
 var heroes_cut: int = 0
-var own_cut: int = 0
 var falls: int = 0
 var sways: int = 0
 var _gap_left: float = 0.0
@@ -277,7 +273,7 @@ func _stalled(moved: float, delta: float) -> bool:
 	return _stall_left <= 0.0
 
 
-## Everyone whose body the strip by her covers, once a run: the hero and her own.
+## The hero whose body the strip by her covers, once a run (never her own, rules §7.4).
 func _cut_around(here: Vector3) -> void:
 	var half := tune(&"ballerina/width") * 0.5
 	for found in player_hurtboxes_near(here, half + HERO_SPARE):
@@ -288,23 +284,6 @@ func _cut_around(here: Vector3) -> void:
 		heroes_cut += 1
 		found.take_hit(HitInfo.make(tune(&"ballerina/damage"), HitInfo.KIND_CONTACT, self, _way, 0.0, CUT_TAG))
 		Events.sfx.emit(&"creep_hit", found.global_position)
-	if tune(&"enemy/friendly_fire") <= 0.0:
-		return
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		var id := other.get_instance_id()
-		if _cut.has(id) or not other._takes_space() or other.is_thrown():
-			continue
-		if flat_distance(other.global_position, here) > half + other.body_radius:
-			continue
-		_cut[id] = true
-		own_cut += 1
-		other.hurtbox.take_hit(HitInfo.make(tune(&"ballerina/damage"), HitInfo.KIND_AREA, self, _way, 0.0, CUT_TAG))
-		var look := other.visual.get_node_or_null(^"Look") as CharacterVisual if other.visual != null else null
-		if look != null:
-			look.flash_color(Palette.WHITE, CUT_FLASH_SEC)
 
 
 ## Her last step met a wall or a thing head on.

@@ -124,7 +124,6 @@ func test_the_hero_on_her_way_is_cut_once_her_own_never() -> bool:
 	check(await _until(func() -> bool: return ballerina.state != Ballerina.State.RUN, 3.0), "her run ends")
 	check_eq(ballerina.heroes_cut, 1, "the hero cut once")
 	check_near(hero_hp - _player.health.hp, 22.0, "the pirouette's 22", 0.01)
-	check_eq(ballerina.own_cut, 0, "task 110: the dummy on her way not cut")
 	check_near(dummy.health.hp, dummy_hp, "task 110: her own untouched", 0.01)
 	return true
 

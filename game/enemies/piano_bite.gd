@@ -1,6 +1,6 @@
 ## Task 105.6 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
 ## §2.2, §7 p. 6; the author, 21.12: «убрать френдли файер у крипов, не один раз писал!!» -
-## the bite hurts the hero alone, whatever `enemy/friendly_fire` is): the piano's bite.
+## the bite hurts the hero alone, rules §7.4): the piano's bite.
 ## Its zone is a half-circle before it - `piano/bite_deg` 120° about its front,
 ## `piano/bite_reach` 2.2 m past its body (its body's radius besides: short and wide, at
 ## its very body - unlike the trumpeter's long narrow wedge from a wall), cut where a

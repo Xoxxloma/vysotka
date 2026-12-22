@@ -3,9 +3,9 @@
 ## by the hero within `kamikaze/trigger_range`, by any damage (the strong strike
 ## too, §8в.15) or by the grab; a red ring grows round it for `kamikaze/fuse`,
 ## then the blast: `kamikaze/blast_damage` and a push of `kamikaze/blast_knockback`
-## to everybody within `kamikaze/blast_radius` and not behind a wall - the hero,
-## and the enemies only with `enemy/friendly_fire` on (§7.4; task 110: off, so a
-## kamikaze the hero flung into a crowd blows for the hero alone) - and it is gone.
+## to the hero within `kamikaze/blast_radius` and not behind a wall - never an
+## enemy (§7.4: a kamikaze the hero flung into a crowd blows for the hero alone) -
+## and it is gone.
 ##
 ## Lit, it stands; a push carries it and it blows where the fuse runs out (it may
 ## be knocked into a crowd). Killed while lit - or killed outright, which lights
@@ -168,14 +168,9 @@ func _blast() -> void:
 	var centre := flat(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
 	BlastFx.play(self, centre, radius)
-	var outline := blast_outline(centre, radius)
 	for found in player_hurtboxes_near(centre, radius):
 		if has_clear_line(found.global_position):
 			found.take_hit(_blast_hit(found.global_position, centre))
-	if tune(&"enemy/friendly_fire") > 0.0:
-		for other in enemies_in(outline, centre):
-			if other != self:
-				other.hurtbox.take_hit(_blast_hit(other.global_position, centre))
 	Events.camera_shake_requested.emit(BLAST_SHAKE)
 
 

@@ -164,12 +164,6 @@ func _strike_on(here: Vector3) -> void:
 			_landed = true
 			Events.sfx.emit(LUNGE_HIT_SOUND, found.global_position)
 			b.combos.note(LUNGE_ROW, "hero_damage", blow.amount)
-	for other in b.enemies_in(Telegraph.circle_points(here, half + b.body_radius * 0.5), here + Vector3(0.0, Enemy.EYE_HEIGHT, 0.0)):
-		var id := other.get_instance_id()
-		if _hit.has(id):
-			continue
-		_hit[id] = true
-		other.hurtbox.take_hit(HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, b._off_path(other.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG))
 
 
 ## Down at the lunge's end: open lunge_open (a combo's window or its next step).

@@ -2,8 +2,7 @@
 ## one blow of the Kadrovik's stamp on a plate of the floor. For `warn` seconds the
 ## plate's red outline (danger, as the press's) and the stamp's head hanging over it
 ## (the paw - its look a prototype: a dark block); then the head falls - `damage` to
-## the hero (and, only while `enemy/friendly_fire` is on - task 110: off - to enemies,
-## not the Kadrovik) whose body stands on the plate. Where
+## the hero (never an enemy, rules §7.4) whose body stands on the plate. Where
 ## it struck stays the «ОТКАЗАНО» print for `refusal_sec`: the hero standing in it
 ## takes `refusal_damage` every `refusal_tick` - it only hurts (the author: «не нужно
 ## бафать ГГ штампом»), nothing of his is helped by it. Goes with the room.
@@ -161,8 +160,7 @@ func _blow() -> void:
 	_telegraph.clear()
 	Events.sfx.emit(&"press_slam", global_position)
 	Events.camera_shake_requested.emit(0.25)
-	var mask := Layers.PLAYER_HURTBOX | (Layers.ENEMY_HURTBOX if Tuning.f(&"enemy/friendly_fire", Enemy.BASE_TUNING[&"enemy/friendly_fire"]) > 0.0 else 0)  # Task 110.
-	for box in _hurtboxes(mask):
+	for box in _hurtboxes(Layers.PLAYER_HURTBOX):
 		var owner := box.get_parent() as Node3D
 		var away := Vector3(owner.global_position.x - global_position.x, 0.0, owner.global_position.z - global_position.z)
 		var hit := HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.BACK, 0.0, TAG)

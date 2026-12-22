@@ -640,7 +640,7 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 		# Task 79.2 (the author: «их разбег слишком долго»): its windup 0.7 s (was 1).
 		&"brute/charge_min_range": 6.0, &"brute/charge_cooldown": 2.5, &"brute/charge_windup": 0.7,
 		&"brute/charge_speed": 14.0, &"brute/charge_length": 10.0, &"brute/charge_damage": 20.0,
-		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75, &"brute/charge_knockdown": 1.0,
+		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75,
 	}
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)

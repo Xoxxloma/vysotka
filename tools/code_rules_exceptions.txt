@@ -7,9 +7,9 @@ file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 896; 896 lines
 file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/drum/module_effects.gd | game-developer | 2027-01-31 | max 743; 743 lines of code
-file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1304; 1304 lines of code
+file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1301; 1301 lines of code
 file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1097; 1097 lines of code
-file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 921; 921 lines of code
+file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 900; 900 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
 file | game/run/run_director.gd | game-developer | 2027-01-31 | max 799; 799 lines of code
@@ -56,10 +56,10 @@ func | game/enemies/boss_figure.gd::_animate_change | game-developer | 2027-01-3
 func | game/enemies/boss_figure.gd::_build_look | game-developer | 2027-01-31 | max 65; line 53, 65 lines of code
 func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max 66; line 126, 66 lines of code
 func | game/enemies/brigade.gd::_lay_ring | game-developer | 2027-01-31 | max 88; line 898, 88 lines of code
-func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 488, 76 lines of code
-func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 415, 68 lines of code
-func | game/enemies/enemy.gd::_physics_process | game-developer | 2027-01-31 | max 73; line 354, 73 lines of code
-func | game/enemies/enemy.gd::_steered | game-developer | 2027-01-31 | max 83; line 970, 83 lines of code
+func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 479, 76 lines of code
+func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 406, 68 lines of code
+func | game/enemies/enemy.gd::_physics_process | game-developer | 2027-01-31 | max 73; line 351, 73 lines of code
+func | game/enemies/enemy.gd::_steered | game-developer | 2027-01-31 | max 83; line 967, 83 lines of code
 func | game/enemies/kadr_moves.gd::run | game-developer | 2027-01-31 | max 66; line 106, 66 lines of code
 func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | max 62; line 251, 62 lines of code
 func | game/rooms/env_target.gd::_build | game-developer | 2027-01-31 | max 80; line 468, 80 lines of code
