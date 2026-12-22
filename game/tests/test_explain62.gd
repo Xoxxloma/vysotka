@@ -111,7 +111,7 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	# Taken: the module named overclocked, its caption after the card's.
 	_listen()
 	_director.state = RunDirector.State.CHOOSE
-	_director.set(&"_upgrade_offer", [&"n7"] as Array[StringName])
+	_director.ctx.rewards.offer_upgrades([&"n7"] as Array[StringName])
 	check(_director.take_upgrade(&"n7"), "control: «Препарат Н-7» taken")
 	check_eq(_overclocked(drum), [due] as Array[int], "the one the card named")
 	await seconds(Events.CAPTION_SEC + 0.2)

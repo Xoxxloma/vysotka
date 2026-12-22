@@ -38,7 +38,7 @@ func _start(seed: int) -> DrumController:
 ## Card `id` taken out of a choice of the room.
 func _take(id: StringName) -> bool:
 	_director.state = RunDirector.State.CHOOSE
-	_director.set(&"_upgrade_offer", [id] as Array[StringName])
+	_director.ctx.rewards.offer_upgrades([id] as Array[StringName])
 	return _director.take_upgrade(id)
 
 

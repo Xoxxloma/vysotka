@@ -46,7 +46,7 @@ func _start_host() -> void:
 		"choice": false, "layout": layout.id, "waves": 1, "type": Host.ROLE, "path": d.run.path, "place_path": d.run.path,
 		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
 	}
-	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	ctx.purchases.reseed_loot()
 	d.set_state(RunDirector.State.FIGHT)
 	d.room_started.emit(d._room_info.duplicate())
 	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))

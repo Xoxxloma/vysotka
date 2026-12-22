@@ -143,7 +143,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		if d.augment_due():
 			ctx.rewards.elite_drop(enemy, hit)
 		else:
-			d._bonus_upgrades += 1
+			ctx.rewards.add_bonus_upgrade()
 		return
 	# Task 71, S9 (§8ях.7): a copier's copy gives no scrap and no finds.
 	if is_instance_valid(enemy) and enemy.has_meta(Enemy.COPY_META):

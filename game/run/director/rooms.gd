@@ -245,8 +245,7 @@ func _start_tier_room() -> void:
 	ctx.events.drop_resident()
 	ctx.rewards.drop_upgrades()
 	ctx.rewards.drop_augments()
-	d._upgrades_drawn = 0
-	d._bonus_upgrades = 0
+	ctx.rewards.new_room()
 	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := d.run.rng(RunDirector.STREAM_TIER)
@@ -403,7 +402,7 @@ func _start_tier_room() -> void:
 		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),
 	}
 	d._room_info.merge(_music_marks(type, slot, d._room_info["decree"], is_fight))
-	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(d._room_info.duplicate())
 	if is_fight:
 		d.set_state(RunDirector.State.FIGHT)
@@ -583,7 +582,7 @@ func _start_stairs() -> void:
 		"tier_room": 0, "tier_rooms": d.run.tier.size(), "second_half": false,
 		"next_type": d.run.tier.type_of(1),
 	}
-	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(d._room_info.duplicate())
 	d.set_state(RunDirector.State.CLEARED)
 	d.room_started.emit(d._room_info.duplicate())

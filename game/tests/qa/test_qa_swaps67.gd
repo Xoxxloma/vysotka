@@ -314,9 +314,11 @@ func test_the_author_s_old_save() -> bool:
 	var higher := 0
 	var rolls := 0
 	var rewards: Object = director.ctx.rewards
-	for n in 500:
-		director.set(&"_upgrades_drawn", n)
+	# Each roll its own draw: the room's draws counted from 0, one more after each roll.
+	rewards.call(&"new_room")
+	for _n in 500:
 		rewards.call(&"roll_levels", ids)
+		rewards.call(&"next_upgrade_draw")
 		for id in ids:
 			rolls += 1
 			if Upgrades.offered_level(id) > 1:

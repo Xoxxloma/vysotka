@@ -1,5 +1,5 @@
 ## Modules and purchases: before the climb (§8а.14а), the lasting purchases (§8л), an elite's module and its install.
-## A part of RunDirector (RunContext.purchases). The state other parts write too is still the director's (`d.`).
+## A part of RunDirector (RunContext.purchases). Its state is its own: other parts reach it by its inputs.
 extends Node
 
 ## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
@@ -51,6 +51,10 @@ var _swap_offer: Array[StringName] = []
 ## the rest's hint asks): the run's instance id it is for.
 var _swaps_run := 0
 var _swaps_all := 0
+## Rules §8а.10: the draw of the modules elites drop, sown anew as each room starts (reseed_loot).
+var _loot_rng: RandomNumberGenerator
+## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts).
+var _reorder_free: bool = false
 
 
 func _init(director: RunDirector) -> void:
@@ -69,6 +73,21 @@ func new_run() -> void:
 	rerolls_used = 0
 	_swaps_used = 0
 	climb_bought.clear()
+
+
+## A room starts: the modules elites drop drawn from the run's loot stream afresh.
+func reseed_loot() -> void:
+	_loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+
+
+## §8ш.3: the off-shift's deal - the reorder open in his room, free (reorder_open).
+func open_free_reorder() -> void:
+	_reorder_free = true
+
+
+## §8ш.3: his room left - the free reorder gone with it.
+func end_free_reorder() -> void:
+	_reorder_free = false
 
 
 ## The screen before the climb (again, after a purchase that left one, §8в.16в).
@@ -219,14 +238,14 @@ func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 ## reroll left, outside the choice or with nothing else to draw). The new cards
 ## come by upgrade_offered, as the first ones did.
 func reroll_upgrades() -> bool:
-	if d.state != RunDirector.State.CHOOSE or d._upgrade_offer.is_empty() or d.rerolls_left() <= 0:
+	var before := ctx.rewards.offered_upgrades()
+	if d.state != RunDirector.State.CHOOSE or before.is_empty() or d.rerolls_left() <= 0:
 		return false
-	var before := d._upgrade_offer.duplicate()
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_REROLL + rerolls_used), run_perks, before)
 	if ids.is_empty():
 		return false
 	rerolls_used += 1
-	d._upgrade_offer = ids
+	ctx.rewards.offer_upgrades(ids)
 	ctx.rewards.roll_levels(ids)
 	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
 	d.upgrade_offered.emit(ids.duplicate())
@@ -301,17 +320,13 @@ func swap_upgrade(id: StringName) -> bool:
 		return true
 	_swap_level = REST_SWAPS.level_after(given_level)
 	_swap_offer = ids.duplicate()
-	d._choosing = null
-	d._upgrade_offer = ids
 	# Task 67: the swap's cards at the swap's level (no risk's step: a rest, the stairs, the moonshiner).
 	var levels := {}
 	for each in ids:
 		var held := int(d.run.upgrades.get(each, 0))
 		levels[each] = maxi(Upgrades.LEVELS.offer_level(each, held), mini(_swap_level, Upgrades.LEVELS.cap(each)))
 	Upgrades.offer_levels(levels)
-	d.set_state(RunDirector.State.CHOOSE)
-	d.get_tree().paused = true
-	d.upgrade_offered.emit(ids.duplicate())
+	ctx.rewards.open_upgrade_choice(ids)
 	return true
 
 
@@ -336,7 +351,7 @@ func reorder_open() -> bool:
 	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or ctx.drum == null:
 		return false
 	# §8ш.3: the off-shift's, free in his room, the perk or not.
-	if not d._reorder_free and (not d.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
+	if not _reorder_free and (not d.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
 		return false
 	if not ctx.drum.is_enabled():
 		return false
@@ -364,7 +379,7 @@ func reorder_chambers(a: int, b: int) -> bool:
 ## next loaded one, free (DrumController.settle_hammer). The chamber it left,
 ## -1 when it stayed.
 func reorder_done() -> int:
-	d._reorder_free = false
+	_reorder_free = false
 	if ctx.drum == null:
 		return -1
 	var left := ctx.drum.settle_hammer()
@@ -609,16 +624,16 @@ func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	var id := ModuleDb.NONE
 	if d.run.tier != null:
 		# Rules §8а.10: every elite of the tier drops a module.
-		id = tier_module(d._loot_rng)
+		id = tier_module(_loot_rng)
 	else:
-		if d._loot_rng.randf() >= d.tuned(&"loot/module_chance"):
+		if _loot_rng.randf() >= d.tuned(&"loot/module_chance"):
 			return
 		var taken: Array[StringName] = []
 		taken.append_array(ctx.drum.drum.module_ids())
 		for lying in get_pickups():
 			taken.append(lying.module_id)
 		var role: Variant = enemy.get(&"role")
-		id = ModuleDb.loot_for(role if role is StringName else Roles.CREEP, taken, d._loot_rng)
+		id = ModuleDb.loot_for(role if role is StringName else Roles.CREEP, taken, _loot_rng)
 	if id == ModuleDb.NONE:
 		return
 	var pickup: ModulePickup = _pickup_scene.instantiate()

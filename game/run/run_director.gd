@@ -290,30 +290,12 @@ func house_answers() -> Array[String]:
 
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
 var next_event: StringName = &""
-## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts); the storekeeper's exchange (into a chamber holding one).
-var _reorder_free: bool = false
-var _augment_swap: bool = false
 ## §8ф.5: the roof's waves waiting for its entrance's end.
 var _roof_waves_due: Array[WaveDef] = []
 ## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
-var _loot_rng: RandomNumberGenerator
 ## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
 var _talk: BasementTalk
-## The things of the room's choice (rules §8а.9).
-var _rewards: Array[RewardPickup] = []
-## Task 8 (rules §8б.13): the upgrades lying in the room, the one whose choice is open and what it offers,
-## the choices drawn in this room so far, and the elites of the room past the augmentations of the tier (§8б.10).
-var _upgrade_pickups: Array[UpgradePickup] = []
-var _choosing: UpgradePickup
-var _upgrade_offer: Array[StringName] = []
-## Rules §8б.7: the containers of augmentations lying in the room; the offer, its cards drawn overclocked (§8яу.5).
-var _augment_pickups: Array[AugmentPickup] = []
-var _augment_offer: Array[StringName] = []
-var _augment_overclocked: Array[StringName] = []
-var _augments_drawn: int = 0
-var _upgrades_drawn: int = 0
-var _bonus_upgrades: int = 0
 var _fists: Fists
 ## §8л (task 17): the teacher's tasks of the run.
 var _teacher: TeacherTasks
@@ -1028,10 +1010,6 @@ func take_upgrade(id: StringName) -> bool: return ctx.rewards.take_upgrade(id)
 func upgrade_spot(aim: Vector2) -> Vector2: return ctx.rewards.upgrade_spot(aim)
 
 
-static func _seen(layout: RoomLayout, point: Vector2) -> bool:
-	return RunContext.RewardsPart._seen(layout, point)
-
-
 ## True when an elite dying now gives an augmentation (§8б.7): fewer taken than aug/per_tier.
 func augment_due() -> bool:
 	return run != null and run.augments_taken < roundi(Tuning.f(&"aug/per_tier", 2.0))
@@ -1063,7 +1041,7 @@ func augment_chambers(id: StringName) -> Array[int]:
 
 ## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
 func is_augment_exchange() -> bool:
-	return state == State.CHOOSE and _augment_swap and not _augment_offer.is_empty()
+	return ctx.rewards.is_augment_exchange()
 
 
 func take_augment(id: StringName, chamber: int) -> bool:

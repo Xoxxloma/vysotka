@@ -550,7 +550,7 @@ func _lay_trophy(fell: Vector3) -> void:
 	pickup.position = Vector3(spot.x, 0.0, spot.y)
 	ctx.arena.add_child(pickup)
 	pickup.taken.connect(ctx.rewards.on_augment_pickup_taken)
-	d._augment_pickups.append(pickup)
+	ctx.rewards.add_augment_pickup(pickup)
 	d.trophy_dropped.emit(pickup)
 
 

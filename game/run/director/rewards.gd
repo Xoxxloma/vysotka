@@ -1,5 +1,6 @@
 ## A room's rewards: the things of a choice (rules §8а.9), the upgrades (§8б), the augmentations of an elite's container.
-## A part of RunDirector (RunContext.rewards). The state other parts write too is still the director's (`d.`).
+## A part of RunDirector (RunContext.rewards). Its state is its own: other parts lay pickups and open choices
+## by its inputs (add_*, open_*_choice, next_*_draw).
 extends Node
 
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
@@ -31,8 +32,25 @@ const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var d: RunDirector
 var ctx: RunContext
-## Rules §8б.7: the container whose choice of augmentations is open (null outside it).
+## The things of the room's choice (rules §8а.9).
+var _rewards: Array[RewardPickup] = []
+## Rules §8б.13: the upgrades lying in the room, the card whose choice is open (null for a choice no card opened)
+## and what it offers; the draws of upgrades in this room so far, the elites of the room past the augmentations of
+## the tier (§8б.10).
+var _upgrade_pickups: Array[UpgradePickup] = []
+var _choosing: UpgradePickup
+var _upgrade_offer: Array[StringName] = []
+var _upgrades_drawn: int = 0
+var _bonus_upgrades: int = 0
+## Rules §8б.7: the containers of augmentations lying in the room, the one whose choice is open (null outside it);
+## the offer, its cards drawn overclocked (§8яу.5), the storekeeper's exchange (§8ш.3: into a chamber holding one);
+## the draws of augmentations so far.
+var _augment_pickups: Array[AugmentPickup] = []
 var _augment_choosing: AugmentPickup
+var _augment_offer: Array[StringName] = []
+var _augment_overclocked: Array[StringName] = []
+var _augment_swap: bool = false
+var _augments_drawn: int = 0
 
 
 func _init(director: RunDirector) -> void:
@@ -76,7 +94,7 @@ func caption_overclocked(chamber: int) -> void:
 ## The things of the room's choice lying there now.
 func get_rewards() -> Array[RewardPickup]:
 	var out: Array[RewardPickup] = []
-	for pickup in d._rewards:
+	for pickup in _rewards:
 		if is_instance_valid(pickup):
 			out.append(pickup)
 	return out
@@ -109,7 +127,7 @@ func offer_rewards() -> void:
 		pickup.position = ctx.arena.to_local(spots[index])
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(on_reward_taken)
-		d._rewards.append(pickup)
+		add_reward(pickup)
 		amounts.append(pickup.amount)
 	if not kinds.is_empty():
 		d.rewards_offered.emit(kinds, amounts)
@@ -138,7 +156,7 @@ func _reward_spots(count: int) -> Array[Vector3]:
 
 
 func on_reward_taken(pickup: RewardPickup) -> void:
-	if d.state != RunDirector.State.CLEARED or not d._rewards.has(pickup):
+	if d.state != RunDirector.State.CLEARED or not _rewards.has(pickup):
 		return
 	give(pickup.reward, pickup.amount)
 	# Taken one, the others are gone (rules §8а.9).
@@ -209,7 +227,7 @@ func _drum_base_cooldown() -> float:
 func drop_rewards() -> void:
 	for pickup in get_rewards():
 		pickup.queue_free()
-	d._rewards.clear()
+	_rewards.clear()
 
 
 ## A fighting room of the tier is cleared (§8б.17): its scrap (reward/scrap_*),
@@ -228,8 +246,8 @@ func tier_room_rewards() -> void:
 	elif scrap > 0:
 		give(TierRewards.SCRAP, scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
-	lay_upgrades((1 if d.run.fighting_cleared % every == 0 else 0) + d._bonus_upgrades)
-	d._bonus_upgrades = 0
+	lay_upgrades((1 if d.run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
+	_bonus_upgrades = 0
 
 
 ## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up), tier 3
@@ -253,7 +271,7 @@ func _give_scaled_scrap(scrap: int, scale: float) -> void:
 ## The upgrades lying in the room now.
 func get_upgrade_pickups() -> Array[UpgradePickup]:
 	var out: Array[UpgradePickup] = []
-	for pickup in d._upgrade_pickups:
+	for pickup in _upgrade_pickups:
 		if is_instance_valid(pickup):
 			out.append(pickup)
 	return out
@@ -263,7 +281,7 @@ func get_upgrade_pickups() -> Array[UpgradePickup]:
 func offered_upgrades() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.state == RunDirector.State.CHOOSE:
-		out.append_array(d._upgrade_offer)
+		out.append_array(_upgrade_offer)
 	return out
 
 
@@ -305,9 +323,9 @@ func augments_text() -> String:
 ## Puts the choice open now to `id`: the upgrade on the knobs, the game goes on.
 ## False (nothing changes) outside the choice and for an upgrade not on offer.
 func take_upgrade(id: StringName) -> bool:
-	if d.state != RunDirector.State.CHOOSE or not d._upgrade_offer.has(id):
+	if d.state != RunDirector.State.CHOOSE or not _upgrade_offer.has(id):
 		return false
-	var offered := d._upgrade_offer.duplicate()
+	var offered := _upgrade_offer.duplicate()
 	# Task 67: the card at the level the choice brought it (new at 1, a held one up).
 	d.run.upgrades[id] = maxi(int(d.run.upgrades.get(id, 0)), Upgrades.offered_level(id))
 	Upgrades.offer_levels({})
@@ -319,11 +337,11 @@ func take_upgrade(id: StringName) -> bool:
 	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum) if is_instance_valid(ctx.drum) else -1
 	if d.teacher() != null:
 		d.teacher().on_upgrade_taken(id)
-	d._upgrade_offer.clear()
-	if is_instance_valid(d._choosing):
-		d._upgrade_pickups.erase(d._choosing)
-		d._choosing.queue_free()
-	d._choosing = null
+	_upgrade_offer.clear()
+	if is_instance_valid(_choosing):
+		_upgrade_pickups.erase(_choosing)
+		_choosing.queue_free()
+	_choosing = null
 	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), Events.CAPTION_INFO)
 	caption_overclocked(overclocked)
 	d.upgrade_taken.emit(id, offered)
@@ -344,7 +362,7 @@ func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 		pickup.position = Vector3(at.x, 0.0, at.y)
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(on_upgrade_pickup_taken)
-		d._upgrade_pickups.append(pickup)
+		add_upgrade_pickup(pickup)
 
 
 ## An upgrade's ration (§8б.13), not in the tree yet: its hologram's posters those of the upgrades the run may still
@@ -373,7 +391,7 @@ func upgrade_spot(aim: Vector2) -> Vector2:
 		for column in range(-steps, steps + 1):
 			var point := aim + Vector2(column, row) * UPGRADE_STEP
 			# §8с.12: no upgrade on a belt or a press's plate.
-			if not layout.is_free(point, UPGRADE_CLEAR) or not _seen(layout, point) or layout.on_machine(point, RunDirector.MACHINE_CLEAR):
+			if not layout.is_free(point, UPGRADE_CLEAR) or not seen(layout, point) or layout.on_machine(point, RunDirector.MACHINE_CLEAR):
 				continue
 			var nearer := point.distance_squared_to(aim) < best.distance_squared_to(aim) - 0.0001
 			var as_near := absf(point.distance_squared_to(aim) - best.distance_squared_to(aim)) <= 0.0001 and point.y > best.y
@@ -386,7 +404,7 @@ func upgrade_spot(aim: Vector2) -> Vector2:
 
 ## True when nothing stands between `point` and the camera: free floor every
 ## UPGRADE_STEP for UPGRADE_SEEN south of it (a wall's height hides about 2 m behind it).
-static func _seen(layout: RoomLayout, point: Vector2) -> bool:
+static func seen(layout: RoomLayout, point: Vector2) -> bool:
 	var steps := roundi(RunDirector.UPGRADE_SEEN / UPGRADE_STEP)
 	for step in range(1, steps + 1):
 		if not layout.is_free(point + Vector2(0.0, UPGRADE_STEP * step), 0.3):
@@ -396,30 +414,25 @@ static func _seen(layout: RoomLayout, point: Vector2) -> bool:
 
 ## E by an upgrade in a cleared room: the choice of three, the game standing still.
 func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
-	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
+	if d.state != RunDirector.State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), ctx.purchases.run_perks)
-	d._upgrades_drawn += 1
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + next_upgrade_draw()), ctx.purchases.run_perks)
 	if ids.is_empty():
-		d._upgrade_pickups.erase(pickup)
+		_upgrade_pickups.erase(pickup)
 		pickup.queue_free()
 		return
-	d._choosing = pickup
-	d._upgrade_offer = ids
 	roll_levels(ids)
-	d.set_state(RunDirector.State.CHOOSE)
-	d.get_tree().paused = true
-	d.upgrade_offered.emit(ids.duplicate())
+	open_upgrade_choice(ids, pickup)
 
 
 ## The player leaves the room: the upgrades not taken are gone.
 func drop_upgrades() -> void:
 	for pickup in get_upgrade_pickups():
 		pickup.queue_free()
-	d._upgrade_pickups.clear()
-	d._choosing = null
-	d._upgrade_offer.clear()
+	_upgrade_pickups.clear()
+	_choosing = null
+	_upgrade_offer.clear()
 
 
 ## An augmentation of an elite opened (taken or «В ЛОМ», §8б.7): the first
@@ -436,17 +449,17 @@ func elite_drop(enemy: Node3D, hit: HitInfo) -> void:
 	if not is_instance_valid(enemy) or not d.has_drum():
 		return
 	var pickup := AugmentPickup.new()
-	pickup.name = "Augment%d" % d._augment_pickups.size()
+	pickup.name = "Augment%d" % _augment_pickups.size()
 	pickup.position = ctx.arena.to_local(ctx.purchases.drop_point(enemy.global_position, hit))
 	ctx.arena.add_child(pickup)
 	pickup.taken.connect(on_augment_pickup_taken)
-	d._augment_pickups.append(pickup)
+	add_augment_pickup(pickup)
 
 
 ## The containers of augmentations lying in the room now.
 func get_augment_pickups() -> Array[AugmentPickup]:
 	var out: Array[AugmentPickup] = []
-	for pickup in d._augment_pickups:
+	for pickup in _augment_pickups:
 		if is_instance_valid(pickup):
 			out.append(pickup)
 	return out
@@ -456,7 +469,7 @@ func get_augment_pickups() -> Array[AugmentPickup]:
 func offered_augments() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.state == RunDirector.State.CHOOSE:
-		out.append_array(d._augment_offer)
+		out.append_array(_augment_offer)
 	return out
 
 
@@ -464,7 +477,7 @@ func offered_augments() -> Array[StringName]:
 func offered_overclocked() -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.state == RunDirector.State.CHOOSE:
-		out.append_array(d._augment_overclocked.filter(func(id: StringName) -> bool: return d._augment_offer.has(id)))
+		out.append_array(_augment_overclocked.filter(func(id: StringName) -> bool: return _augment_offer.has(id)))
 	return out
 
 
@@ -497,7 +510,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 	if d.run == null:
 		Upgrades.offer_levels(levels)
 		return
-	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + ctx.purchases.rerolls_used * 7)
+	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + _upgrades_drawn + ctx.purchases.rerolls_used * 7)
 	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
@@ -515,7 +528,7 @@ func augment_chambers(id: StringName) -> Array[int]:
 	var out: Array[int] = []
 	if ctx.drum == null:
 		return out
-	if d._augment_swap:
+	if _augment_swap:
 		for chamber in ctx.events.augment_chambers_held():
 			if ctx.drum.drum.can_exchange(chamber, id):
 				out.append(chamber)
@@ -531,19 +544,19 @@ func augment_chambers(id: StringName) -> Array[int]:
 ## choice, for one not on offer and a chamber it may not go into. A boss's trophy
 ## (§8яф.2) goes into its slot whatever `chamber` says (_take_trophy).
 func take_augment(id: StringName, chamber: int) -> bool:
-	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and ModuleDb.is_trophy(id):
+	if d.state == RunDirector.State.CHOOSE and _augment_offer.has(id) and ModuleDb.is_trophy(id):
 		return _take_trophy(id)
-	if d.state == RunDirector.State.CHOOSE and d._augment_offer.has(id) and is_raise(id):
+	if d.state == RunDirector.State.CHOOSE and _augment_offer.has(id) and is_raise(id):
 		return _raise_augment(id)
-	if d.state != RunDirector.State.CHOOSE or not d._augment_offer.has(id) or not augment_chambers(id).has(chamber):
+	if d.state != RunDirector.State.CHOOSE or not _augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
-	var offered := d._augment_offer.duplicate()
+	var offered := _augment_offer.duplicate()
 	# §8яу.2: an overclocked card goes into the chamber overclocked.
-	var hot := d._augment_overclocked.has(id)
-	var replaced := ctx.drum.exchange(chamber, id, hot) if d._augment_swap else ctx.drum.install(chamber, id, hot)
+	var hot := _augment_overclocked.has(id)
+	var replaced := ctx.drum.exchange(chamber, id, hot) if _augment_swap else ctx.drum.install(chamber, id, hot)
 	Styles.take(d.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
-	if replaced != ModuleDb.NONE and not d._augment_swap:
+	if replaced != ModuleDb.NONE and not _augment_swap:
 		d.add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), Events.CAPTION_INFO)
@@ -557,7 +570,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 ## style's card (it counts to no style and brings no rung). augment_taken with no
 ## chamber (-1). False, nothing changed, when its slot may not take it.
 func _take_trophy(id: StringName) -> bool:
-	var offered := d._augment_offer.duplicate()
+	var offered := _augment_offer.duplicate()
 	if ctx.drum == null or ctx.drum.take_trophy(id) < 0:
 		return false
 	var def := ModuleDb.get_def(id)
@@ -569,7 +582,7 @@ func _take_trophy(id: StringName) -> bool:
 
 ## Task 67.3б: `id` of the choice open now is a held augment's next level («ур. N+1»).
 func is_raise(id: StringName) -> bool:
-	return ctx.drum != null and LEVELS.is_raise(ctx.drum.drum, d._augment_swap, id)
+	return ctx.drum != null and LEVELS.is_raise(ctx.drum.drum, _augment_swap, id)
 
 
 ## Task 67.3б: a held augment one level up (Drum.raise_level, its ceiling
@@ -577,7 +590,7 @@ func is_raise(id: StringName) -> bool:
 ## is no new card). augment_taken with no chamber (-1). False, nothing changed, when
 ## it may not go up.
 func _raise_augment(id: StringName) -> bool:
-	var offered := d._augment_offer.duplicate()
+	var offered := _augment_offer.duplicate()
 	if not ctx.drum.drum.raise_level(id, LEVELS.cap(id)):
 		return false
 	var def := ModuleDb.get_def(id)
@@ -592,9 +605,9 @@ func _raise_augment(id: StringName) -> bool:
 ## choice - and in the storekeeper's exchange (§8ш.3: a new one for the old,
 ## nothing for it; the lead, task 30.1: no free scrap): leave_augments() there.
 func scrap_augments() -> bool:
-	if d.state != RunDirector.State.CHOOSE or d._augment_offer.is_empty() or d._augment_swap:
+	if d.state != RunDirector.State.CHOOSE or _augment_offer.is_empty() or _augment_swap:
 		return false
-	var offered := d._augment_offer.duplicate()
+	var offered := _augment_offer.duplicate()
 	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
 	d.add_scrap(scrap)
 	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, Events.CAPTION_INFO)
@@ -606,9 +619,9 @@ func scrap_augments() -> bool:
 ## The storekeeper's exchange declined (Esc on its cards, §8ш.3): none taken,
 ## the drum's as it was, no scrap; the room goes on. False outside the exchange.
 func leave_augments() -> bool:
-	if not d.is_augment_exchange():
+	if not is_augment_exchange():
 		return false
-	var offered := d._augment_offer.duplicate()
+	var offered := _augment_offer.duplicate()
 	_end_augment_choice()
 	d.augments_left.emit(offered)
 	return true
@@ -618,7 +631,7 @@ func leave_augments() -> bool:
 ## opened - one of the tier's augmentations spent, whatever is chosen - and the
 ## choice of three stands the game still.
 func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
-	if not d._augment_pickups.has(pickup):
+	if not _augment_pickups.has(pickup):
 		return
 	if d.state == RunDirector.State.FIGHT:
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), Events.CAPTION_INFO)
@@ -633,41 +646,30 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 			if ctx.drum.drum.can_take_trophy(id):
 				trophies.append(id)
 		if trophies.is_empty():
-			d._augment_pickups.erase(pickup)
+			_augment_pickups.erase(pickup)
 			pickup.queue_free()
 			return
-		_augment_choosing = pickup
-		d._augment_offer = trophies
 		# §8яу.5: a boss's trophies never overclocked.
-		d._augment_overclocked = [] as Array[StringName]
-		d.set_state(RunDirector.State.CHOOSE)
-		d.get_tree().paused = true
-		d.augment_offered.emit(trophies.duplicate())
+		open_augment_choice(trophies, [] as Array[StringName], false, pickup)
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
+	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + next_augment_draw()), 3,
 		ctx.purchases.run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
-	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():
-		d._augment_pickups.erase(pickup)
+		_augment_pickups.erase(pickup)
 		pickup.queue_free()
 		return
-	_augment_choosing = pickup
-	d._augment_offer = ids
-	d._augment_overclocked = hot
-	d.set_state(RunDirector.State.CHOOSE)
-	d.get_tree().paused = true
-	d.augment_offered.emit(ids.duplicate())
+	open_augment_choice(ids, hot, false, pickup)
 
 
 func _end_augment_choice() -> void:
-	d._augment_offer.clear()
-	d._augment_overclocked.clear()
-	d._augment_swap = false
+	_augment_offer.clear()
+	_augment_overclocked.clear()
+	_augment_swap = false
 	if is_instance_valid(_augment_choosing):
-		d._augment_pickups.erase(_augment_choosing)
+		_augment_pickups.erase(_augment_choosing)
 		_augment_choosing.queue_free()
 	_augment_choosing = null
 	d.get_tree().paused = false
@@ -679,7 +681,80 @@ func _end_augment_choice() -> void:
 func drop_augments() -> void:
 	for pickup in get_augment_pickups():
 		pickup.queue_free()
-	d._augment_pickups.clear()
+	_augment_pickups.clear()
 	_augment_choosing = null
-	d._augment_offer.clear()
-	d._augment_overclocked.clear()
+	_augment_offer.clear()
+	_augment_overclocked.clear()
+
+
+# --- the inputs of the other parts (they lay pickups and open choices, rewards keeps the state) -----------------
+
+## A thing of a choice lying in the room (§8а.9), its handler connected by who laid it.
+func add_reward(pickup: RewardPickup) -> void:
+	_rewards.append(pickup)
+
+
+## An upgrade lying in the room (§8б.13), its handler connected by who laid it.
+func add_upgrade_pickup(pickup: UpgradePickup) -> void:
+	_upgrade_pickups.append(pickup)
+
+
+## A container of augmentations lying in the room (§8б.7; a boss's trophy, §8щ.1), its handler connected by who laid it.
+func add_augment_pickup(pickup: AugmentPickup) -> void:
+	_augment_pickups.append(pickup)
+
+
+## The number of the room's next draw of upgrades (each draw its own stream of the run), counted.
+func next_upgrade_draw() -> int:
+	_upgrades_drawn += 1
+	return _upgrades_drawn - 1
+
+
+## The number of the next draw of augmentations (each draw its own stream of the run), counted.
+func next_augment_draw() -> int:
+	_augments_drawn += 1
+	return _augments_drawn - 1
+
+
+## An elite of the room past the augmentations of the tier (§8б.10): one more upgrade when the room is cleared.
+func add_bonus_upgrade() -> void:
+	_bonus_upgrades += 1
+
+
+## A new room: its draws of upgrades counted from 0, no elite's upgrade owed.
+func new_room() -> void:
+	_upgrades_drawn = 0
+	_bonus_upgrades = 0
+
+
+## Rules §8б.13: the choice of upgrades `ids` opened, the game standing still (CHOOSE); `pickup` the card that opened
+## it (gone once one is taken), null for a deal's or a swap's. Its levels are set before (roll_levels, a swap's own).
+func open_upgrade_choice(ids: Array[StringName], pickup: UpgradePickup = null) -> void:
+	_choosing = pickup
+	_upgrade_offer = ids
+	d.set_state(RunDirector.State.CHOOSE)
+	d.get_tree().paused = true
+	d.upgrade_offered.emit(ids.duplicate())
+
+
+## The open choice's cards are `ids` now («Перебросить»); their levels are set apart (roll_levels).
+func offer_upgrades(ids: Array[StringName]) -> void:
+	_upgrade_offer = ids
+
+
+## Rules §8б.7: the choice of augmentations `ids` opened, the game standing still (CHOOSE): `hot` those drawn
+## overclocked (§8яу.5), `swap` the storekeeper's exchange (§8ш.3), `pickup` the container that opened it (gone once
+## the choice ends), null for a deal's.
+func open_augment_choice(ids: Array[StringName], hot: Array[StringName], swap: bool = false, pickup: AugmentPickup = null) -> void:
+	_augment_choosing = pickup
+	_augment_swap = swap
+	_augment_offer = ids
+	_augment_overclocked = hot
+	d.set_state(RunDirector.State.CHOOSE)
+	d.get_tree().paused = true
+	d.augment_offered.emit(ids.duplicate())
+
+
+## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
+func is_augment_exchange() -> bool:
+	return d.state == RunDirector.State.CHOOSE and _augment_swap and not _augment_offer.is_empty()

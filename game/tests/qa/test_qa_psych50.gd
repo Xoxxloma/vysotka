@@ -246,7 +246,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	await tap(&"interact")
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CHOOSE, "control: a choice open")
-	director.set(&"_upgrade_offer", [&"overload"] as Array[StringName])
+	director.ctx.rewards.offer_upgrades([&"overload"] as Array[StringName])
 	check(bool(director.call(&"take_upgrade", &"overload")), "control: «Перепрошивка» taken out of the choice")
 	await physics_frames(3)
 	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")

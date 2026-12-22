@@ -112,7 +112,7 @@ func _resident_spot(layout: RoomLayout) -> Vector2:
 
 
 func drop_resident() -> void:
-	d._reorder_free = false
+	ctx.purchases.end_free_reorder()
 	foreman_fight = false
 	if resident != null and is_instance_valid(resident):
 		resident.queue_free()
@@ -320,8 +320,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
 		[ResidentEvents.QUEUE, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
-			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks, Styles.held_back(d.run, true))
-			d._upgrades_drawn += 1
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks, Styles.held_back(d.run, true))
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
@@ -338,8 +337,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.RADIO, &"opt_2"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), info)
 			var passives := _passives_free()
-			var rng := d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn)
-			d._augments_drawn += 1
+			var rng := d.run.rng(RunDirector.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw())
 			var ids: Array[StringName] = []
 			while ids.size() < roundi(ResidentEvents.tuned(&"event/radio/wave_choice")) and not passives.is_empty():
 				ids.append(passives.pop_at(rng.randi_range(0, passives.size() - 1)))
@@ -348,21 +346,16 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_offer_event_augments(ids, false, OVERCLOCK.roll(ids, chance, rng) if chance > 0.0 else ([] as Array[StringName]))
 		[ResidentEvents.GRANNY, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
-			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks)
-			d._upgrades_drawn += 1
+			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 			if not ids.is_empty():
-				d._upgrade_offer = ids
 				ctx.rewards.roll_levels(ids)
-				d.set_state(RunDirector.State.CHOOSE)
-				d.get_tree().paused = true
-				d.upgrade_offered.emit(ids.duplicate())
+				ctx.rewards.open_upgrade_choice(ids)
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), ctx.purchases.run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
-			d._augments_drawn += 1
+			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw()), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), ctx.purchases.run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
-			d._reorder_free = true
+			ctx.purchases.open_free_reorder()
 			d.reorder_offered.emit()
 		[ResidentEvents.OFF_SHIFT, &"opt_2"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), info)
@@ -488,14 +481,10 @@ func foreman_prize() -> void:
 		info.merge(_norm.call(&"record"))
 		_norm = null
 	d.event_done.emit(info)
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks)
-	d._upgrades_drawn += 1
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 	if not ids.is_empty():
-		d._upgrade_offer = ids
 		ctx.rewards.roll_levels(ids)
-		d.set_state(RunDirector.State.CHOOSE)
-		d.get_tree().paused = true
-		d.upgrade_offered.emit(ids.duplicate())
+		ctx.rewards.open_upgrade_choice(ids)
 
 
 ## §8ш.3: a choice of augmentations `ids` from a deal (the radio's, the
@@ -504,12 +493,7 @@ func foreman_prize() -> void:
 func _offer_event_augments(ids: Array[StringName], swap: bool, hot: Array[StringName]) -> void:
 	if ids.is_empty() or ctx.drum == null:
 		return
-	d._augment_swap = swap
-	d._augment_offer = ids
-	d._augment_overclocked = hot
-	d.set_state(RunDirector.State.CHOOSE)
-	d.get_tree().paused = true
-	d.augment_offered.emit(ids.duplicate())
+	ctx.rewards.open_augment_choice(ids, hot, swap)
 
 
 ## A price in the run's scrap (it is banked as it comes: the save's goes too).

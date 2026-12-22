@@ -53,7 +53,7 @@ func _build() -> void:
 ## Opens a choice of `ids` with their levels rolled as the director rolls them, as E
 ## at the card does (the director's state CHOOSE).
 func _open(ids: Array[StringName]) -> void:
-	_director._upgrade_offer = ids
+	_director.ctx.rewards.offer_upgrades(ids)
 	_director.ctx.rewards.roll_levels(ids)
 	_director.set_state(RunDirector.State.CHOOSE)
 

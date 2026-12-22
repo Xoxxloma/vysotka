@@ -170,7 +170,7 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 		return true
 	var at := Vector2(pickups[0].position.x, pickups[0].position.z)
 	check(_arena.layout.is_free(at, 0.45), "on free floor: %s" % at)
-	check(RunDirector._seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunDirector.UPGRADE_SEEN)
+	check(RunContext.RewardsPart.seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunDirector.UPGRADE_SEEN)
 	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunDirector.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
 	# A partition across the centre: south of it, by it; an island over the centre:
 	# south of it too.
@@ -197,8 +197,8 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	add_node(l_arena)
 	_director.ctx.arena = l_arena
 	var hidden_spot := _director.upgrade_spot(Vector2.ZERO)
-	check(corner.is_free(hidden_spot, 0.45) and RunDirector._seen(corner, hidden_spot) and hidden_spot.length() <= RunDirector.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
-	check(not RunDirector._seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
+	check(corner.is_free(hidden_spot, 0.45) and RunContext.RewardsPart.seen(corner, hidden_spot) and hidden_spot.length() <= RunDirector.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
+	check(not RunContext.RewardsPart.seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
 	_director.ctx.arena = _arena
 	return true
 
@@ -382,13 +382,13 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_MELEE))
 	var hp := _player.health.hp
 	var most := _player.health.max_hp
-	_director.set(&"_upgrade_offer", [Upgrades.SERUM, Upgrades.NOBRAKES, Upgrades.NANOREM] as Array[StringName])
+	_director.ctx.rewards.offer_upgrades([Upgrades.SERUM, Upgrades.NOBRAKES, Upgrades.NANOREM] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.SERUM), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
 	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
-	_director.set(&"_upgrade_offer", [Upgrades.NOBRAKES] as Array[StringName])
+	_director.ctx.rewards.offer_upgrades([Upgrades.NOBRAKES] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.NOBRAKES), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
@@ -637,7 +637,7 @@ func test_a_card_taken_at_its_offered_level() -> bool:
 	await _clear()
 	var before := Tuning.f(&"fists/damage_scale", 1.0)
 	Upgrades.offer_levels({Upgrades.KAREPIN: 2})
-	_director.set(&"_upgrade_offer", [Upgrades.KAREPIN] as Array[StringName])
+	_director.ctx.rewards.offer_upgrades([Upgrades.KAREPIN] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(Upgrades.KAREPIN), "control: «Карепин» taken")
 	check_eq(_director.run.upgrades.get(Upgrades.KAREPIN), 2, "task 67 taken at «ур. 2»")

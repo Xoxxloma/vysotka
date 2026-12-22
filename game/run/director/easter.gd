@@ -335,7 +335,7 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 		"next_type": d.run.tier.type_of(d.run.room + 1), PLACE: place, "easter": id,
 	}
 	d._room_info.merge(more, true)
-	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(d._room_info.duplicate())
 	d.set_state(RunDirector.State.CLEARED)
 	d.room_started.emit(d._room_info.duplicate())
@@ -348,7 +348,7 @@ func _lay_rewards() -> void:
 	card.position = Vector3(ROOM.REWARDS[0].x, 0.0, ROOM.REWARDS[0].y)
 	ctx.arena.add_child(card)
 	card.taken.connect(_on_card)
-	d._upgrade_pickups.append(card)
+	ctx.rewards.add_upgrade_pickup(card)
 	var scrap := RewardPickup.new()
 	scrap.name = "EasterScrap"
 	scrap.reward = TierRewards.SCRAP
@@ -365,12 +365,12 @@ func _lay_rewards() -> void:
 	for pickup: RewardPickup in [scrap, wish]:
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(_on_reward)
-		d._rewards.append(pickup)
+		ctx.rewards.add_reward(pickup)
 
 
 ## The card: the others gone, its choice of three (a level higher: rewards.gd roll_levels).
 func _on_card(pickup: UpgradePickup) -> void:
-	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
+	if d.state != RunDirector.State.CLEARED or not ctx.rewards.get_upgrade_pickups().has(pickup):
 		return
 	ctx.rewards.drop_rewards()
 	_log({"step": "reward", "easter": String(id), "reward": String(CARD)})
@@ -379,7 +379,7 @@ func _on_card(pickup: UpgradePickup) -> void:
 
 ## The scrap or the wish: the others gone, it given.
 func _on_reward(pickup: RewardPickup) -> void:
-	if d.state != RunDirector.State.CLEARED or not d._rewards.has(pickup):
+	if d.state != RunDirector.State.CLEARED or not ctx.rewards.get_rewards().has(pickup):
 		return
 	var kind := pickup.reward
 	var amount := pickup.amount
