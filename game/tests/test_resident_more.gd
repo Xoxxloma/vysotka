@@ -248,7 +248,7 @@ func _the_thing(thing: StringName, seed: int) -> Resident:
 	_breakthroughs = MetaStore.breakthroughs()
 	MetaStore.set_breakthroughs(2)
 	var who := await _in_the_event(ResidentEvents.STRAY_THING, 1, seed)
-	_director._event_stray = thing
+	_director.ctx.events.event_stray = thing
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
 	return who

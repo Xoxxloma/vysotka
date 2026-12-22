@@ -253,11 +253,6 @@ var _roof_wave: int = 0
 var _notes_dropped: int = 0
 ## Rules §8щ.1: the door told of the boss's trophy once.
 var _trophy_told: bool = false
-## Rules §8ш (task 21): the room's resident, his talk, his event, the stray thing's (its text) of the room.
-var _resident: Resident
-var _resident_talk: ResidentTalk
-var _event_id: StringName = &""
-var _event_stray: StringName = &""
 ## §8ш.3: an elite in - the snitch's word spent on it (WaveDirector.bare_elites).
 func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
@@ -310,8 +305,6 @@ var next_event: StringName = &""
 ## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts); the storekeeper's exchange (into a chamber holding one).
 var _reorder_free: bool = false
 var _augment_swap: bool = false
-## §8ш.3: the foreman's competition on in his room.
-var _foreman_fight: bool = false
 ## §8ф.5: the roof's waves waiting for its entrance's end.
 var _roof_waves_due: Array[WaveDef] = []
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
@@ -502,7 +495,7 @@ func bind_drum(controller: DrumController) -> void:
 ## Starts a new run: the tier's plan by the seed, its first room (or the basement before it).
 func begin(run_seed: int) -> void:
 	ctx.doors.cover_start()
-	ctx.events._drop_resident()
+	ctx.events.drop_resident()
 	run = RunState.start(run_seed)
 	_notes_dropped = 0
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
@@ -1066,17 +1059,12 @@ func roof_spots() -> Dictionary:
 
 ## The room's resident (null with none).
 func resident() -> Resident:
-	return _resident if _resident != null and is_instance_valid(_resident) else null
+	return ctx.events.resident if ctx.events.resident != null and is_instance_valid(ctx.events.resident) else null
 
 
 ## The resident's talk going on (null outside it).
 func resident_talk() -> ResidentTalk:
-	return _resident_talk if _resident_talk != null and is_instance_valid(_resident_talk) and _resident_talk.is_running() else null
-
-
-## The deals of the event: event_offered (the overlay opens the choice).
-func _offer_event() -> void:
-	event_offered.emit(Strings.of(ResidentEvents.key(_event_id, "NAME", _event_stray)), event_rows())
+	return ctx.events.resident_talk if ctx.events.resident_talk != null and is_instance_valid(ctx.events.resident_talk) and ctx.events.resident_talk.is_running() else null
 
 
 func event_rows() -> Array[Dictionary]:

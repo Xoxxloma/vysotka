@@ -88,7 +88,7 @@ func _held_augments() -> Array:
 
 ## The event's row `choice` chosen on its screen, as the player does.
 func _choose_on_event_screen(choice: StringName) -> void:
-	_director.call(&"_offer_event")
+	_director.ctx.events.offer_event()
 	check(_overlay().event_choice.is_open(), "the event's screen")
 	check(_overlay().event_choice.choose(choice), "its row %s" % choice)
 

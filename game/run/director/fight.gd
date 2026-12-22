@@ -95,7 +95,7 @@ func update_drum() -> void:
 		return
 	var fighting := d.state == RunDirector.State.FIGHT
 	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
-	if d._foreman_fight:
+	if ctx.events.foreman_fight:
 		fighting = false
 	# Rules §8яе (the critic): in the studio the Host holds the room, not the fight -
 	# between the waves (the news) no live enemy for the drum.
@@ -136,7 +136,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if d.rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
 		# §8ш.3 (task 59.2, the author: «с него падает и карточка и аугментация»): the
 		# foreman's man gives his event's prize alone (EventsPart._foreman_prize).
-		if d._foreman_fight:
+		if ctx.events.foreman_fight:
 			return
 		# Rules §8б.7, §8б.10: the first elites of the tier give an augmentation,
 		# the ones after them an upgrade when the room is cleared.

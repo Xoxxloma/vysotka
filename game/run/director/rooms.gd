@@ -199,8 +199,8 @@ func end_room() -> void:
 		return
 	# §8ш.3: the foreman's competition won.
 	if d.room_type() == Tiers.EVENT:
-		if d._foreman_fight:
-			ctx.events._foreman_prize()
+		if ctx.events.foreman_fight:
+			ctx.events.foreman_prize()
 		else:
 			d.open_doors()
 		return
@@ -242,7 +242,7 @@ func fork_spread() -> bool:
 func _start_tier_room() -> void:
 	# What the room before left lying is gone with it.
 	ctx.rewards.drop_rewards()
-	ctx.events._drop_resident()
+	ctx.events.drop_resident()
 	ctx.rewards._drop_upgrades()
 	ctx.rewards._drop_augments()
 	d._upgrades_drawn = 0
@@ -268,7 +268,7 @@ func _start_tier_room() -> void:
 		if String(pick["template"]) == "": pick = {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == Tiers.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
-		pick["template"] = ctx.events._event_room()
+		pick["template"] = ctx.events.event_room()
 	elif type == Tiers.BOSS and not def.base:
 		pick["template"] = _upper_boss_template()
 	elif type == Tiers.BOSS:
@@ -435,11 +435,11 @@ func _start_tier_room() -> void:
 	else:
 		ctx.waves.stop()
 		d.set_state(RunDirector.State.CLEARED)
-		if type == Tiers.EVENT and d._event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
-			d._room_info["event"] = d._event_id
+		if type == Tiers.EVENT and ctx.events.event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
+			d._room_info["event"] = ctx.events.event_id
 		d.room_started.emit(d._room_info.duplicate())
 		if type == Tiers.EVENT:
-			ctx.events._start_event(layout)
+			ctx.events.start_event(layout)
 		else:
 			_tier_rest()
 	ctx.fight.update_drum()
@@ -551,7 +551,7 @@ const STAIRS_CARD := Vector2(1.5, 1.2)
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
 	ctx.decrees.end_decree()
-	ctx.events._drop_resident()
+	ctx.events.drop_resident()
 	if ctx.waves != null:
 		ctx.waves.stop()
 	d.get_tree().paused = false

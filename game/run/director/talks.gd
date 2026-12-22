@@ -456,8 +456,8 @@ func drop_reality_note() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([d.run.run_seed, &"reality_note", d.run.level, d.run.room])
 	var at := ctx.hero.global_position if is_instance_valid(ctx.hero) else ctx.arena.global_position
-	if d._resident != null and is_instance_valid(d._resident):
-		var thing := d._resident.global_position
+	if ctx.events.resident != null and is_instance_valid(ctx.events.resident):
+		var thing := ctx.events.resident.global_position
 		var toward := Flat.of(at - thing)
 		at = thing + (toward.normalized() * NOTE_BY_THING if toward.length() > 0.1 else Vector3(0.0, 0.0, NOTE_BY_THING))
 	if ctx.arena.nav != null:

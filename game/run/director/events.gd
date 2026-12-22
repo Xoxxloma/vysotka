@@ -1,5 +1,6 @@
 ## The residents' events (rules §8ш): the resident, his talk, his deals and what they cost.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (RunContext.events): the resident, his talk and his event its own state; the offers'
+## draws and the room's info the director's (`d.`).
 extends Node
 
 ## §8ш.2: the resident stands on free floor this wide round him.
@@ -11,6 +12,13 @@ const STRAY_AFTER_SEC := 0.5
 
 var d: RunDirector
 var ctx: RunContext
+## Rules §8ш: the room's resident, his talk, his event, the stray thing's (its text) of the room.
+var resident: Resident
+var resident_talk: ResidentTalk
+var event_id: StringName = &""
+var event_stray: StringName = &""
+## §8ш.3: the foreman's competition on in his room.
+var foreman_fight: bool = false
 ## §8яц.3: the foreman's «Норма» on his man this competition (its record).
 const FOREMAN_NORM := preload("res://run/foreman_norm.gd")
 var _norm: RefCounted
@@ -28,51 +36,51 @@ func _init(director: RunDirector) -> void:
 ## §8ш.1: the room's event drawn (among the tier's not met this run); the
 ## neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
 func _pick_event() -> void:
-	_drop_resident()
-	d._event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
+	drop_resident()
+	event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
 	var lap := NeighbourTour.lap_of(d.run.tier, d.run.room)
 	if lap > 0:
-		d._event_id = NeighbourTour.event_of(d.run.tier, d.run.room)
+		event_id = NeighbourTour.event_of(d.run.tier, d.run.room)
 	if d.next_event != &"":
-		d._event_id = d.next_event
+		event_id = d.next_event
 		d.next_event = &""
-	d._event_stray = ResidentEvents.STRAYS[d.run.rng(RunDirector.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	event_stray = ResidentEvents.STRAYS[d.run.rng(RunDirector.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
 	if lap > 0:
-		d._event_stray = NeighbourTour.stray_of(lap)
-	if d._event_id != &"":
-		d._room_info["event"] = d._event_id
+		event_stray = NeighbourTour.stray_of(lap)
+	if event_id != &"":
+		d._room_info["event"] = event_id
 
 
 ## §8яр.1 (task 39.6): the event room's template - its event drawn first, the
 ## room his own (EventRoom.template; the tier's old one with no event).
-func _event_room() -> StringName:
+func event_room() -> StringName:
 	_pick_event()
-	return EventRoom.template(d.run.level, d._event_id)
+	return EventRoom.template(d.run.level, event_id)
 
 
-func _start_event(layout: RoomLayout) -> void:
+func start_event(layout: RoomLayout) -> void:
 	d.open_doors()
 	# §8яр.1 (39.4): his room's things known as his.
 	EventRoom.mark_things(ctx.arena)
-	if d._event_id == &"":
+	if event_id == &"":
 		return
 	var spot := _resident_spot(layout)
-	var model: String = ResidentEvents.MODELS.get(d._event_id, "creep_blades")
-	var thing: Array = ResidentEvents.THINGS.get(d._event_id, [])
+	var model: String = ResidentEvents.MODELS.get(event_id, "creep_blades")
+	var thing: Array = ResidentEvents.THINGS.get(event_id, [])
 	# §8ш.3: the stray thing alone - its prop, no one by it.
-	if d._event_id == ResidentEvents.STRAY_THING:
+	if event_id == ResidentEvents.STRAY_THING:
 		model = ""
-		thing = ResidentEvents.STRAY_PROPS.get(d._event_stray, [])
-	d._resident = Resident.new().setup(d._event_id, model, thing, ctx.hero)
-	d._resident.name = "Resident"
-	d._resident.position = Vector3(spot.x, 0.0, spot.y)
+		thing = ResidentEvents.STRAY_PROPS.get(event_stray, [])
+	resident = Resident.new().setup(event_id, model, thing, ctx.hero)
+	resident.name = "Resident"
+	resident.position = Vector3(spot.x, 0.0, spot.y)
 	# §8ш.7: his steps on free floor; his name over him from afar.
-	d._resident.layout = layout
-	d._resident.title = Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray))
-	ctx.arena.add_child(d._resident)
-	d._resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
-	d._resident.talk_asked.connect(on_resident_talk)
-	if d._event_id == ResidentEvents.STRAY_THING:
+	resident.layout = layout
+	resident.title = Strings.of(ResidentEvents.key(event_id, "NAME", event_stray))
+	ctx.arena.add_child(resident)
+	resident.face(Vector3(layout.player_spawn.x - spot.x, 0.0, layout.player_spawn.y - spot.y))
+	resident.talk_asked.connect(on_resident_talk)
+	if event_id == ResidentEvents.STRAY_THING:
 		_stray_board()
 
 
@@ -103,17 +111,17 @@ func _resident_spot(layout: RoomLayout) -> Vector2:
 	return aim
 
 
-func _drop_resident() -> void:
+func drop_resident() -> void:
 	d._reorder_free = false
-	d._foreman_fight = false
-	if d._resident != null and is_instance_valid(d._resident):
-		d._resident.queue_free()
-	d._resident = null
-	if d._resident_talk != null and is_instance_valid(d._resident_talk):
-		d._resident_talk.end()
-		d._resident_talk.queue_free()
-	d._resident_talk = null
-	d._event_id = &""
+	foreman_fight = false
+	if resident != null and is_instance_valid(resident):
+		resident.queue_free()
+	resident = null
+	if resident_talk != null and is_instance_valid(resident_talk):
+		resident_talk.end()
+		resident_talk.queue_free()
+	resident_talk = null
+	event_id = &""
 
 
 ## E by him: his lines, then the deals. Task 37.1: a neighbour's - his meeting talk
@@ -127,37 +135,37 @@ func on_resident_talk() -> void:
 	var who := d.resident()
 	if who == null or who.quiet or d.resident_talk() != null:
 		return
-	var id := d._event_id
-	if d._resident_talk == null or not is_instance_valid(d._resident_talk):
-		d._resident_talk = ResidentTalk.new()
-		d._resident_talk.name = "ResidentTalk"
-		d.add_child(d._resident_talk)
-		d._resident_talk.lines_done.connect(d._offer_event)
-		d._resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
+	var id := event_id
+	if resident_talk == null or not is_instance_valid(resident_talk):
+		resident_talk = ResidentTalk.new()
+		resident_talk.name = "ResidentTalk"
+		d.add_child(resident_talk)
+		resident_talk.lines_done.connect(offer_event)
+		resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
 	# The E that shut his talk (the deals' screen's, the line's) opens no other.
-	if d._resident_talk.closed_frame == Engine.get_process_frames():
+	if resident_talk.closed_frame == Engine.get_process_frames():
 		return
-	var title := Strings.of(ResidentEvents.key(id, "NAME", d._event_stray))
+	var title := Strings.of(ResidentEvents.key(id, "NAME", event_stray))
 	# The neighbours' portraits (the author 10 Dec): his; the stray thing has none.
-	d._resident_talk.portrait = NeighbourTalks.portrait_of(id)
+	resident_talk.portrait = NeighbourTalks.portrait_of(id)
 	var rng := d.run.rng(RunDirector.STREAM_TIER + 17)
 	if who.deal != &"":
-		var again := NeighbourTalks.again(id, d._event_stray, rng)
+		var again := NeighbourTalks.again(id, event_stray, rng)
 		if not again.is_empty():
-			d._resident_talk.say_again(title, again, ctx.hero)
+			resident_talk.say_again(title, again, ctx.hero)
 		return
 	if NeighbourTalks.is_neighbour(id):
 		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(d.run.tier, d.run.room)
-		d._resident_talk.start_lines(title, NeighbourTalks.opening(id, rng, meeting), ctx.hero)
+		resident_talk.start_lines(title, NeighbourTalks.opening(id, rng, meeting), ctx.hero)
 	else:
-		d._resident_talk.start(title, ResidentEvents.lines(id, d._event_stray), ctx.hero)
+		resident_talk.start(title, ResidentEvents.lines(id, event_stray), ctx.hero)
 
 
 ## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its
 ## options' texts with their numbers; «Уйти» the screen's own).
 func event_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
-	match d._event_id:
+	match event_id:
 		ResidentEvents.MOONSHINE:
 			# Task 67.2 (65.13): the hero all but whole - a swap of an upgrade, not his drink.
 			if _moonshine_swaps():
@@ -188,10 +196,10 @@ func event_rows() -> Array[Dictionary]:
 			rows.append(_event_row(&"opt_1", [], ctx.drum != null and ctx.drum.is_enabled()))
 			var room := _fists_room()
 			if room <= 0.0001:
-				rows.append(_event_row(&"opt_2", [], false, ResidentEvents.key(d._event_id, "OPT_2_CAP")))
+				rows.append(_event_row(&"opt_2", [], false, ResidentEvents.key(event_id, "OPT_2_CAP")))
 			else:
 				rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/off_shift/hp")), roundi(minf(room, ResidentEvents.tuned(&"event/off_shift/fists") / 100.0) * 100.0)]))
-	if d._event_id == ResidentEvents.RADIO:
+	if event_id == ResidentEvents.RADIO:
 		rows.append(_event_row(&"opt_2", [roundi(ResidentEvents.tuned(&"event/radio/wave_hp")), roundi(ResidentEvents.tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()))
 	return rows
 
@@ -199,7 +207,7 @@ func event_rows() -> Array[Dictionary]:
 ## Task 79.1: the numbers on the stray thing's row - the notebook none (its gift
 ## said after «Открыть»), the drip its health and psychosis, the jacket its psychosis.
 func _stray_numbers() -> Array:
-	match d._event_stray:
+	match event_stray:
 		&"NOTEBOOK":
 			return []
 		&"DRIP":
@@ -254,7 +262,7 @@ func _passives_free() -> Array[StringName]:
 
 
 func _event_row(choice: StringName, numbers: Array, on: bool = true, text_key: StringName = &"") -> Dictionary:
-	var k := text_key if text_key != &"" else ResidentEvents.key(d._event_id, String(choice).to_upper(), d._event_stray)
+	var k := text_key if text_key != &"" else ResidentEvents.key(event_id, String(choice).to_upper(), event_stray)
 	var text := Strings.of(k)
 	if text.count("%d") == numbers.size() and not numbers.is_empty():
 		text = text % numbers
@@ -278,31 +286,31 @@ func choose_event(choice: StringName) -> bool:
 	who.talked = true
 	if choice != ResidentEvents.LEAVE:
 		who.deal = choice
-	d.run.events_met[d._event_id] = String(choice)
-	var info := {"event": String(d._event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
+	d.run.events_met[event_id] = String(choice)
+	var info := {"event": String(event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
 	if choice != ResidentEvents.LEAVE:
 		_do_event(choice, info)
 	d.event_done.emit(info)
 	if choice == ResidentEvents.LEAVE:
-		if d._resident_talk != null and is_instance_valid(d._resident_talk):
-			d._resident_talk.end()
+		if resident_talk != null and is_instance_valid(resident_talk):
+			resident_talk.end()
 		return true
-	if d._resident_talk != null and is_instance_valid(d._resident_talk):
-		var after := Strings.of(ResidentEvents.key(d._event_id, "AFTER_" + String(choice).trim_prefix("opt_"), d._event_stray))
+	if resident_talk != null and is_instance_valid(resident_talk):
+		var after := Strings.of(ResidentEvents.key(event_id, "AFTER_" + String(choice).trim_prefix("opt_"), event_stray))
 		# §8ш.7: the stray thing's line waits for the leak a moment.
-		if d._event_id == ResidentEvents.STRAY_THING:
-			var talk := d._resident_talk
+		if event_id == ResidentEvents.STRAY_THING:
+			var talk := resident_talk
 			d.get_tree().create_timer(STRAY_AFTER_SEC, false).timeout.connect(func() -> void:
 				if is_instance_valid(talk):
 					talk.after(after))
 		else:
-			d._resident_talk.after(after)
+			resident_talk.after(after)
 	return true
 
 
 ## The deal `choice` of the room's event, written into `info` as it goes.
 func _do_event(choice: StringName, info: Dictionary) -> void:
-	match [d._event_id, choice]:
+	match [event_id, choice]:
 		[ResidentEvents.MOONSHINE, &"opt_1"]:
 			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
 			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
@@ -318,7 +326,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
 				# §8ш.3 (47.2, the author: «показать после что выпало»): its card shown till closed.
-				Events.card_shown.emit(Strings.of(ResidentEvents.key(d._event_id, "NAME", d._event_stray)), Styles.marked(Upgrades.card(ids[0]), d.run))
+				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(ids[0]), d.run))
 		[ResidentEvents.SNITCH, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
 			d.run.bare_elites += 1
@@ -376,7 +384,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 ## чем в открытую»): the stray thing's own deal - the drip health for psychosis, the
 ## notebook its gift drawn by the run's seed, the jacket psychosis as before.
 func _stray_deal(info: Dictionary) -> void:
-	match d._event_stray:
+	match event_stray:
 		&"DRIP":
 			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
 			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"), info)
@@ -434,11 +442,11 @@ func _stray_leak(info: Dictionary) -> void:
 func _foreman_deal(info: Dictionary) -> void:
 	var then: Callable = start_foreman_fight
 	if NeighbourTour.lap_of(d.run.tier, d.run.room) > 0:
-		then = _foreman_prize
+		then = foreman_prize
 	else:
 		info["fight"] = true
-	if d._resident_talk != null and is_instance_valid(d._resident_talk):
-		d._resident_talk.finished.connect(then, CONNECT_ONE_SHOT)
+	if resident_talk != null and is_instance_valid(resident_talk):
+		resident_talk.finished.connect(then, CONNECT_ONE_SHOT)
 	else:
 		then.call_deferred()
 
@@ -448,7 +456,7 @@ func _foreman_deal(info: Dictionary) -> void:
 func start_foreman_fight() -> void:
 	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Roles.SHOCK):
 		return
-	d._foreman_fight = true
+	foreman_fight = true
 	# Task 48.8: no talk with him while his man fights the hero.
 	if d.resident() != null:
 		d.resident().quiet = true
@@ -467,8 +475,8 @@ func start_foreman_fight() -> void:
 
 ## §8ш.3: the foreman's competition won - +event/foreman/scrap and a choice of
 ## upgrades; the doors open.
-func _foreman_prize() -> void:
-	d._foreman_fight = false
+func foreman_prize() -> void:
+	foreman_fight = false
 	if d.resident() != null:
 		d.resident().quiet = false
 	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
@@ -534,3 +542,8 @@ func _event_psychosis(amount: float, info: Dictionary) -> void:
 		info["psychosis"] = float(info["psychosis"]) + amount
 	else:
 		info["psychosis"] = float(info["psychosis"]) - ctx.drum.relieve(-amount)
+
+
+## The deals of the event: event_offered (the overlay opens the choice).
+func offer_event() -> void:
+	d.event_offered.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), event_rows())

@@ -64,7 +64,7 @@ func _room_now() -> Array:
 			enemies += 1
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var open := not doors.is_empty() and doors[0].is_open()
-	return [_director.run.level, _director.run.room, info.get("event", &""), StringName(info.get("template", &"")), enemies, _director.state, open, _director.get(&"_event_stray")]
+	return [_director.run.level, _director.run.room, info.get("event", &""), StringName(info.get("template", &"")), enemies, _director.state, open, _director.ctx.events.event_stray]
 
 
 ## Out by «Дальше».
