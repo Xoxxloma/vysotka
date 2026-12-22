@@ -1,24 +1,6 @@
-## The player's fists: a series of three punches over an arc in front of the aim.
-## Each punch damages every enemy Hurtbox in the arc once; the third one (the
-## finisher) hits harder and knocks back. Stands under Player/WeaponMount.
-##
-## The series goes on while the next punch starts within `fists/combo_window` of
-## the previous one; otherwise it starts over. After the finisher the fists rest
-## for `fists/finisher_recovery`. While the Strike beside this node winds up
-## there is no punch.
-##
-## Damage is made only by PlayerDamage.hit(), so `player/damage_scale` applies;
-## `fists/damage_scale` is the fists' own multiplier (the rage module). The hit
-## of a finisher carries HitInfo.tag = FINISHER_TAG.
-##
-## The strike out of a dash (rules, section 1.6, D-038): a press during the dash
-## or within `player/dash_strike_window` after it lunges `player/dash_strike_lunge`
-## metres toward the aim (rules §8г.11: the dash carries him through a creep, the
-## lunge turns back on it) and strikes the arc of the fists there: damage
-## `player/dash_strike_damage`, knockback and pause of the finisher, the series
-## starts over. Its hit carries HitInfo.tag = DASH_STRIKE_TAG. It needs an owner
-## that tells its dash (time_since_dash_end()) and can lunge();
-## `player/dash_strike` = 0 switches it off.
+## The player's fists: a series of three punches over an arc in front of the aim, the third (the finisher)
+## harder with a push, and the strike out of a dash (§8г.11). Damage only through PlayerDamage.hit().
+## Stands under Player/WeaponMount; no punch while the Strike beside it winds up.
 class_name Fists
 extends WeaponBase
 
@@ -34,7 +16,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/damage_scale": 1.0,
 	&"fists/range": 2.2,
 	&"fists/arc_deg": 110.0,
-	## The third punch's own arc (rules §8м, f8c3991: «Серия» bought sets it 180).
+	## The third punch's own arc («Серия» bought sets it 180, §8м).
 	&"fists/finisher_arc_deg": 110.0,
 	## Seconds from the start of one punch to the start of the next.
 	&"fists/interval": 0.28,
@@ -42,8 +24,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/combo_window": 0.6,
 	## Seconds from the start of the finisher to the next punch.
 	&"fists/finisher_recovery": 0.45,
-	## Seconds from the start of the finisher with no dash and no grab (rules 2.4a,
-	## task 2: the pause of the series is the window in which the hero is hit).
+	## Seconds from the start of the finisher with no dash and no grab: the window in which the hero is hit.
 	&"fists/finisher_lock": 0.45,
 	&"fists/windup": 0.05,
 	&"fists/knockback": 3.0,
@@ -55,9 +36,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"player/dash_strike_window": 0.15,
 	&"player/dash_strike_lunge": 1.5,
 	&"player/dash_strike_damage": 15.0,
-	## §8яс.11 (task 44.5, «Ответка»): after a hit on the hero the next
-	## `fists/payback_blows` swings (the series' and its third, landed or not; not the
-	## strike out of a dash) add this to the fists' damage sum; 0 - none.
+	## «Ответка» (§8яс.11): after a hit on the hero the next `fists/payback_blows` swings (not the strike
+	## out of a dash) add this to the fists' damage sum; 0 - none.
 	&"fists/payback": 0.0,
 	&"fists/payback_blows": 0.0,
 	## §8яс.11 (the rung «Тяжёлая рука»): the third punch's damage times this, its
@@ -66,8 +46,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/heavy_hand_push": 0.0,
 }
 const SERIES := 3
-## §8яс.11 (the lead): the pause after the third punch never under this, s - a floor of
-## the code, no cap of the balance («Разгон» ×2, «Рефлекс» ×2 and «Сервопривод» 3: 0.046 s).
+## §8яс.11: a floor of the code for the pause after the third punch, s, not a cap of the balance
+## («Разгон», «Рефлекс» and «Сервопривод» stacked would reach it).
 const MIN_RECOVERY := 0.05
 const FINISHER_TAG := &"finisher"
 const DASH_STRIKE_TAG := &"dash_strike"
@@ -162,8 +142,8 @@ func try_dash_strike() -> bool:
 	return true
 
 
-## Seconds left of the pause after the finisher (rules 2.4a): the hero may not
-## dash or grab meanwhile. The strike out of a dash starts none.
+## Seconds left of the pause after the finisher: the hero may not dash or grab meanwhile.
+## The strike out of a dash starts none.
 func finisher_lock_left() -> float:
 	return _finisher_lock_left
 
@@ -280,10 +260,8 @@ func _resolve_swing() -> void:
 	swing_resolved.emit(landed.x, landed.y)
 
 
-## A swing's damage scale (the series' punches; not the strike out of a dash):
-## `fists/damage_scale` and «Ответка»'s share added to it while its swings last
-## (the matrix: the damage's percents sum), the third punch × «Тяжёлая рука»'s.
-## Spends one of «Ответка»'s swings.
+## A swing's damage scale (not the strike out of a dash): `fists/damage_scale` plus «Ответка»'s share while
+## its swings last (damage percents sum), the third punch × «Тяжёлая рука»'s. Spends one of «Ответка»'s swings.
 func _punch_scale(finisher: bool) -> float:
 	var scale := tune(&"fists/damage_scale")
 	if payback_left > 0:
@@ -377,9 +355,8 @@ func _strike(aim: Vector3, damage: float, knockback: float, tag: StringName, arc
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
 			hit_landed.emit(hurtbox, hit)
-	# Task 5 §3 (rules §2а): the things of the room in the arc take the blow too:
-	# a small one breaks at any, a cover only at a heavy one - the third of a
-	# series or the strike out of a dash. No hit-stop, no break in the series.
+	# §2а: the things of the room in the arc take the blow too: a small one breaks at any, a cover only at
+	# a heavy one (the third of a series or the strike out of a dash). No hit-stop, no break in the series.
 	Breakables.strike_arc(self, origin, aim, reach, half_arc, tag == FINISHER_TAG or tag == DASH_STRIKE_TAG)
 	return Vector2i(hits, kills)
 

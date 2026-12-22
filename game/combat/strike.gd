@@ -1,57 +1,6 @@
-## The hero's strong strike (rules §8в.1-2, task 10) on the right button (RMB, the
-## input action `grab` of old). Stands under Player/WeaponMount beside the Fists.
-##
-## A press roots the hero for `strike/windup` (the Fists do not punch). Rules
-## §8яд (task 25, section 1) with the critic's §8яд.5б: the strong strike always
-## comes out or says why. Only a blow that knocks him down breaks the windup
-## off - a push of `strike/break_push` 6 m/s and more (the brute's circle,
-## piston and charge, the kamikaze, the barrel, the fused's sector, the
-## loader's ram) or BREAK_TAGS' (the press, the Trio's mop, charge, falling
-## chunks and keys) - and a stun, a grab, a flight or his death; a creep's, a
-## shooter's, a shock-worker's or the welder's blow hurts him and the windup
-## goes on. Broken off: `broken` and Events.strike_broken (the sound; «СОРВАН» beside him - Stage.add_drum's). His
-## dash cancels it and keeps the press: the blow right after the dash (the
-## weapons' buffer waits for a dash). `strike/buffer` 0.2 s: a press at the end
-## of the fists' series, a dash or the pause comes out as soon as it may; a
-## press earlier in the strike's pause is refused - a dry click
-## (Events.strike_refused; the chamber's mark over him blinks grey) - never
-## silence.
-##
-## Then the blow: every enemy within `strike/range` of the arc `strike/arc_deg`
-## in front of the aim, measured to its body as the fists' punch is, takes the
-## blow's damage and push (a brute `strike/brute_knockback_scale` of it,
-## Enemy._strike_knockback_scale). The things of the room in the arc take a heavy blow.
-##
-## Rules §8ящ (`[АВТОР]` 16.12, task 65: «удар точно должен быть отдельно»): the
-## strong strike never shoots and never asks the drum - F (the pad's RB) fires the
-## chamber under the hammer (DrumController.fire). Its blow is the solo one:
-## `strike/solo_damage`, `strike/solo_knockback`, `strike/solo_cooldown` before the
-## next, and with `strike/solo_guard` 1 it breaks an elite's shield and a brute's
-## armour as a shot does (HitInfo.as_shot). The aim of the aim chambers on RMB (§8яд section 2, task 51.8) is gone with the shot: F fires them at
-## the cursor at once, as Q does (§8яу.13).
-##
-## «Торсион» (§8яс.11а, task 51; in place of «Довесок»'s second charge): with
-## `strike/torsion` over 0 the blow's damage in the arc grows by
-## it × the share of `strike/torsion_sec` gone by since his last strong strike
-## that came out - whole in a fresh room; the blow spends it all. F's and Q's
-## shots, a windup broken off or cancelled by a dash spend none. The push, «Молот»'s ring (the lead: its share is
-## of the blow without the gain) and «Картечь» are as they were. Its sign is on
-## the blow alone (TORSION_SIGN): the arc held twice as long, a crit's hit-stop.
-## Task 81.3 (design «Общие механики»): on a stunned target the arc's blow ×
-## `strike/torsion_stunned` (the card lays it: ×1.5 / ×1.75 / ×2; 1 - none), its gain or none.
-##
-## «Таран-привод» (§8яф.7, task 55, with §8яф.13, task 56; Trophies sets
-## sweep_of): asked as a windup begins - with the trophy in its slot every blow
-## goes as a sweep: the trophy's reach and arc in place of the strike's. Those the
-## strike's own arc and reach take get the blow whole («Торсион»'s gain with it),
-## no mark of the trophy on it; the others in the sweep the blow × its `far` and
-## the blow's whole push, marked the trophy's (sweeping, before the hits: the
-## trophy wets the floor). A windup broken off or cancelled sweeps nothing. «Молот»'s ring takes those the
-## sweep did not.
-##
-## Its hits are the fists' (HitInfo.KIND_MELEE, `fists/damage_scale` and the
-## player's scales), tagged TAG. It does not charge the drum: that is a swing of
-## the fists (rules §8в.5).
+## The hero's strong strike on the right button (§8в.1-2, §8ящ): a windup that only a knock-down breaks off
+## (§8яд.5б), then a solo blow over an arc, with «Торсион», «Молот» and «Таран-привод»'s sweep (§8яф.7).
+## It never shoots and never charges the drum (§8в.5); stands under Player/WeaponMount beside the Fists.
 class_name Strike
 extends WeaponBase
 
@@ -59,21 +8,19 @@ extends WeaponBase
 signal windup_started
 ## The windup was broken off: no blow.
 signal broken_off
-## §8яд (task 25): broken off by `reason` (BREAK_HIT, BREAK_STUN, BREAK_DEATH).
+## §8яд: broken off by `reason` (BREAK_HIT, BREAK_STUN, BREAK_DEATH).
 signal broken(reason: StringName)
-## The blow landed. `charged` and `carried` are false since §8ящ (the solo blow; no
-## module carries the strike).
+## The blow landed. `charged` and `carried` are always false (§8ящ: the solo blow, no module carries it).
 signal struck(hits: int, kills: int, charged: bool, carried: bool)
 ## §8яф.7: the blow now coming out goes as a sweep along `aim` (before its hits).
 signal sweeping(aim: Vector3)
 
 const TUNING: Dictionary[StringName, float] = {
-	## Seconds the hero stands before the blow (no card cuts it since §8яс: «Разгон» the third punch's now).
+	## Seconds the hero stands before the blow.
 	&"strike/windup": 0.25,
 	&"strike/range": 2.4,
 	&"strike/arc_deg": 110.0,
-	## §8ящ (`[АВТОР]` 16.12): the loop's strike, the solo blow - no shot: its damage
-	## (a creep's health), push (m/s; the author: 20 «немного перебор»), the pause after it.
+	## §8ящ: the solo blow, no shot: its damage, push (m/s), the pause after it.
 	&"strike/solo_damage": 30.0,
 	&"strike/solo_knockback": 17.0,
 	&"strike/solo_cooldown": 1.0,
@@ -81,23 +28,22 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/solo_guard": 1.0,
 	## The brute's push by the strike: instead of his own brute/knockback_scale.
 	&"strike/brute_knockback_scale": 0.5,
-	## §8яд (task 25): a press this long before it may strike comes out then (was 0.1).
+	## §8яд: a press this long before it may strike comes out then.
 	&"strike/buffer": 0.2,
-	## §8яд.5б (the critic): a blow on the hero breaks the windup off from this push on (m/s).
+	## §8яд.5б: a blow on the hero breaks the windup off from this push on (m/s).
 	&"strike/break_push": 6.0,
-	## §8яс.11а (task 51, «Торсион»; the card lays both): the blow's damage more by
-	## this share once `strike/torsion_sec` have gone by since his last strong strike
-	## that came out - grown evenly from 0, spent whole by the blow; 0 - none.
+	## «Торсион» (§8яс.11а, the card lays both): the blow's damage more by this share once `strike/torsion_sec`
+	## have gone by since his last strong strike that came out - grown evenly from 0, spent whole; 0 - none.
 	&"strike/torsion": 0.0,
 	&"strike/torsion_sec": 4.0,
-	## Task 81.3 («Торсион», the card lays it): the blow on a stunned one × this; 1 - none.
+	## «Торсион» (the card lays it): the blow on a stunned one × this; 1 - none.
 	&"strike/torsion_stunned": 1.0,
 	## §8яс.11 («Молот»): every enemy within `strike/hammer_radius` round the hero but
 	## the arc's takes this share of the blow's damage, no push; 0 - none.
 	&"strike/hammer": 0.0,
 	&"strike/hammer_radius": 3.0,
-	## §8яу.20 (task 50, «Инерция»: the crossing sets it): from this psychosis on no blow
-	## on the hero breaks the windup off; 0 off. §8яу.41 (task 58): the mark 70 gone - 60.
+	## «Инерция» (§8яу.20, the crossing sets it): from this psychosis on no blow on the hero breaks the
+	## windup off; 0 off.
 	&"strike/berserk": 0.0,
 	&"strike/berserk_from": 60.0,
 }
@@ -117,7 +63,7 @@ const BREAK_DEATH := &"death"
 const REFUSE_PAUSE := &"pause"
 ## What the hints of the controls call the button (controls()).
 const GRAB_HINT := &"HINT_GRAB_WORDS"
-## Rules §8в.16г, §8д.20 (task 13), §8ящ: the button's words in the loop.
+## §8в.16г, §8д.20, §8ящ: the button's words in the loop.
 const LOOP_HINT := &"HINT_LOOP_WORDS"
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
@@ -163,14 +109,14 @@ var _sweep: Dictionary = {}
 var _psychosis_of: Callable = Callable()
 
 
-## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`,
-## §8ящ.3) - what «Тяжёлая рука» and «Наскок» push «как у сильного удара» (task 66).
+## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`, §8ящ.3); «Тяжёлая рука»
+## and «Наскок» push as it does.
 static func push() -> float:
 	return Tuning.f(&"strike/solo_knockback", TUNING[&"strike/solo_knockback"])
 
 
-## Task 67: the strong strike's damage now before the fists' scale - the solo blow's
-## (`strike/solo_damage`, §8ящ.5); push()'s pair.
+## The strong strike's damage now before the fists' scale: the solo blow's (`strike/solo_damage`, §8ящ.5);
+## push()'s pair.
 static func blow_damage() -> float:
 	return Tuning.f(&"strike/solo_damage", TUNING[&"strike/solo_damage"])
 
@@ -370,8 +316,8 @@ func _break_off(reason: StringName) -> void:
 func _on_owner_damaged(hit: HitInfo) -> void:
 	if not breaks(hit) or _unbroken():
 		return
-	# §8яс.11 («Неваляшка», the lead): standing, no push moves him and none breaks
-	# it off; the heavy blows of BREAK_TAGS (the press, the mop, the chunks) still do.
+	# «Неваляшка» (§8яс.11): standing, no push moves him and none breaks it off; the heavy blows of
+	# BREAK_TAGS still do.
 	var tagged := BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
 	if not tagged and is_instance_valid(aimer) and aimer.has_meta(UNPUSHABLE):
 		return
@@ -386,7 +332,7 @@ func _unbroken() -> bool:
 	return psychosis >= tune(&"strike/berserk_from")
 
 
-## The pause after the finisher of the Fists beside it (rules 2.4a): no strike.
+## The pause after the finisher of the Fists beside it: no strike.
 func _finisher_locked() -> bool:
 	var fists := get_parent().get_node_or_null(^"Fists") as Fists if get_parent() != null else null
 	return fists != null and fists.finisher_lock_left() > 0.0
@@ -405,7 +351,7 @@ func _blow() -> void:
 	# §8яс.11а («Торсион»): what this blow carries of its gain.
 	var gain := maxf(tune(&"strike/torsion"), 0.0)
 	torsion_blow = torsion_share() if gain > 0.0 else -1.0
-	# §8яд.4 (task 25): the record counts the blows that came out.
+	# §8яд.4: the record counts the blows that came out.
 	Events.strike_struck.emit(false)
 	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
 	var damage := tune(&"strike/solo_damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
@@ -421,8 +367,7 @@ func _blow() -> void:
 	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), push, sweep, guard)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
-	# §8яс.11 («Молот»): the ring round him - its share of this blow's damage, no push;
-	# §8яс.11а (the lead): of the blow without «Торсион»'s gain.
+	# «Молот» (§8яс.11): the ring round him - its share of this blow's damage without «Торсион»'s gain, no push.
 	if tune(&"strike/hammer") > 0.0:
 		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
 	struck.emit(landed.x, landed.y, false, false)
@@ -476,7 +421,7 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary =
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1
 	_arc_struck = struck_boxes
-	# Rules §2а: a heavy blow, as the third of a series - a cover breaks too.
+	# §2а: a heavy blow, as the third of a series - a cover breaks too.
 	Breakables.strike_arc(self, origin, aim, reach, half_arc, true)
 	return Vector2i(hits, kills)
 
@@ -501,11 +446,9 @@ func _boxes_within(origin: Vector3, reach: float) -> Array[Hurtbox]:
 	return out
 
 
-## §8яс.11 («Молот»; the lead: round the hero, a share of the blow's own damage
-## with the fists' scales, no push, no crit): every enemy Hurtbox within
-## `strike/hammer_radius` of him the arc did not strike (_arc_struck), once each,
-## not through a wall - a blow of the fists (its tag theirs: a brute's armour
-## counts it one, a shield takes it as a fist). Returns (hits, kills).
+## «Молот» (§8яс.11): every enemy Hurtbox within `strike/hammer_radius` of the hero that the arc did not
+## strike, once each, not through a wall: a share of the blow's own damage with the fists' scales, no push,
+## no crit, a blow of the fists to armour and shields. Returns (hits, kills).
 func _hit_ring(aim: Vector3, damage: float) -> Vector2i:
 	var origin := attack_origin()
 	var radius := tune(&"strike/hammer_radius")

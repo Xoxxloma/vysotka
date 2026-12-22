@@ -1,19 +1,12 @@
-## Shared plumbing of what the player attacks with: who aims, where an attack
-## starts and a buffered press of the input action.
-##
-## A weapon never knows the player class. It asks `aimer` (the Hero contract;
-## the nearest Hero among the parents when none is given) and falls
-## back to its own -Z. It does not act for an owner that is dead or has
-## `control_enabled` false, and a click on a panel of the interface is not a press.
+## Shared plumbing of what the player attacks with: who aims, where an attack starts and a buffered press.
+## A weapon never knows the player class: it asks `aimer` (the Hero contract) and falls back to its own -Z.
 class_name WeaponBase
 extends Node3D
 
 ## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
 const ATTACK_HEIGHT := 1.0
-## Rules §8г.15 (task 12): the arc of a swing is a thin edge at its reach - the
-## filled fan hid the flash of a hit and the fist's trail through a hit-stop -
-## this wide, this bright, gone in its seconds of the game's time unscaled: a
-## hit-stop slowing the game does not hold it.
+## §8г.15: a swing's arc is a thin edge at its reach (a filled fan hid the hit's flash), this wide,
+## this bright, fading over unscaled seconds so a hit-stop does not hold it.
 const ARC_EDGE := 0.08
 const ARC_ALPHA := 0.25
 ## A press is tried at least once even when the tuned buffer is zero.
@@ -86,9 +79,8 @@ func owner_is_dead() -> bool:
 	return false
 
 
-## False when the owner is dead, stunned, in a flight it does not steer, calm
-## (Player.calm, the shelter: §8к.7, R-84) or its `control_enabled` is off (the
-## run is over, a screen is open): the weapon then starts nothing.
+## False when the owner is dead, stunned, in a flight it does not steer, calm (the shelter, §8к.7) or its
+## `control_enabled` is off: the weapon then starts nothing.
 func owner_in_control() -> bool:
 	if owner_is_dead():
 		return false
