@@ -480,7 +480,7 @@ func setup(
 	enemy_scenes: Dictionary[StringName, PackedScene] = {}
 ) -> void:
 	ctx.arena = arena
-	ctx.hero = player
+	ctx.hero = player as Hero
 	ctx.waves = waves
 	# The registry's scenes, loaded once a process (the warm-up of the roles).
 	if _default_scenes.is_empty():
@@ -1244,11 +1244,11 @@ func set_state(new_state: State) -> void:
 		return
 	state = new_state
 	# The player acts in a room, fought or cleared; every screen takes control away.
-	if is_instance_valid(ctx.hero) and &"control_enabled" in ctx.hero:
+	if is_instance_valid(ctx.hero):
 		var health := ctx.fight.player_health()
 		var alive := health == null or not health.is_dead()
 		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
-		ctx.hero.set(&"control_enabled", alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL))
+		ctx.hero.control_enabled = alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL)
 	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
 	if is_instance_valid(ctx.hero) and &"calm" in ctx.hero:
 		ctx.hero.set(&"calm", in_basement() or state == State.HALL)

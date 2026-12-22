@@ -20,9 +20,8 @@ const EndingsPart := preload("res://run/director/endings.gd")
 
 ## The room of the run (RunDirector.setup); it is rebuilt in place room by room.
 var arena: Arena
-## The hero's body (RunDirector.setup). Node3D while tests hand in bodies that are not a Hero; it narrows to Hero
-## when they all are.
-var hero: Node3D
+## The hero (RunDirector.setup): the game's Player, a test's HeroStub.
+var hero: Hero
 var waves: WaveDirector
 ## The run's drum (RunDirector.bind_drum); null - a run with no drum, everything about it left out.
 var drum: DrumController

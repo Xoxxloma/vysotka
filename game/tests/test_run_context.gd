@@ -2,6 +2,8 @@
 ## Empty till the director fills it; a part that keeps it does not keep it past its own life.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
 
 func test_a_new_context_is_empty() -> bool:
 	var ctx := RunContext.new()
@@ -15,7 +17,7 @@ func test_a_new_context_is_empty() -> bool:
 func test_it_holds_its_neighbours() -> bool:
 	var ctx := RunContext.new()
 	var arena := add_node(Arena.new()) as Arena
-	var hero := add_node(Node3D.new()) as Node3D
+	var hero := add_node(HeroStub.new()) as Hero
 	var waves := add_node(WaveDirector.new()) as WaveDirector
 	ctx.arena = arena
 	ctx.hero = hero

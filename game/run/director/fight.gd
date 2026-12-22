@@ -101,10 +101,9 @@ func _player_acts() -> bool:
 	var health := player_health()
 	if health != null and health.is_dead():
 		return false
-	var control: Variant = ctx.hero.get(&"control_enabled")
-	if control is bool and not control:
+	if not ctx.hero.control_enabled:
 		return false
-	return not (ctx.hero.has_method(&"is_stunned") and ctx.hero.call(&"is_stunned"))
+	return not ctx.hero.is_stunned()
 
 
 func player_health() -> Health:
