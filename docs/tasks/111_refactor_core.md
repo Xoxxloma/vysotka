@@ -302,3 +302,9 @@
   2. Номера строк в примечаниях `code_rules_exceptions.txt` устарели — lead освежит одним проходом в конце, на тихом дереве.
 - **8а (story, audio, text, env, feel, camera):** 34f2e5f1 … c28e8b42. `comment-history` 279 → 0, строк комментариев 1753 → 1317, код байт в байт. Генератор `tools/audio/levels.py` больше не пишет историю в шапку `sfx_levels.gd` — принять.
 - §8о.4 в design.md сверен: решение автора 7а там уже согласовано (строка 2166), правка не нужна.
+- **Этап 5, `drum/`:** 209bf64f, 7a6e7445. `call` 47 → 3, `has-method` 31 → 1. `Styles.STEP_KEY`/`step()` удалены, читатели на `CardMarks`. `drum.gd:344` → `CardStage.module_cap`.
+- **Хвосты `drum/`:**
+  - `enemy.gd`: `is_winding()` и публичный `_knockback_scale` — агенту врагов;
+  - `RoomWaves.spawn_at` (core) и `Stage.add_drum(Hero)` — этап 5 по `run/` вне директора;
+  - `PsychosisLadder → director.room_type` — этап 4;
+  - `module_db → module_lines.call` — этап 7.
