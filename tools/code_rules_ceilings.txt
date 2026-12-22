@@ -2471,7 +2471,6 @@ layer-up | game/audio/audio_buses.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/drum/drum_loop.gd | 1
-layer-up | game/drum/module_db.gd | 1
 layer-up | game/drum/psychosis_ladder.gd | 1
 layer-up | game/enemies/boss.gd | 1
 layer-up | game/enemies/boss_death.gd | 1

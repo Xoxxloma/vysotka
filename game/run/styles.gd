@@ -35,25 +35,23 @@ const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGIL
 ## comes to a leading style of this many cards.
 const STEP := 3
 const KEY := &"upgrade/styles"
-const STEP_KEY := &"upgrade/styles_step"
+## The style marks of the cards and the styles' step (a model under the drum: its choices read them).
+const MARKS := preload("res://run/card_marks.gd")
+const STEP_KEY := MARKS.STEP_KEY
 ## §8яс.18 (task 63.2): in a run of one style the drum's choices too only of it and neutral (0: as ever).
 const ONLY_MODULES_KEY := &"styles/only_modules"
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 2.0, ONLY_MODULES_KEY: 1.0}
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0, ONLY_MODULES_KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
-
-## The style marks of the cards (a model under the drum: its choices read them).
-const MARKS := preload("res://run/card_marks.gd")
 
 
 static func on() -> bool:
 	return Tuning.f(KEY, TUNING[KEY]) >= 0.5
 
 
-## §8яс.14: the step of the styles - 1 the marks and the choices; 2 the new cards,
-## the rungs, the crossings, no caps (TierRewards).
+## §8яс.14: the step of the styles (MARKS.step: `upgrade/styles_step`).
 static func step() -> int:
-	return 2 if Tuning.f(STEP_KEY, TUNING[STEP_KEY]) >= 1.5 else 1
+	return MARKS.step()
 
 
 ## The style of card `id`, &"" for a neutral one or a crossing.

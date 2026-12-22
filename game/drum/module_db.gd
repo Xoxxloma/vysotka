@@ -21,6 +21,8 @@ const PASSIVE := &"passive"
 const TROPHY := &"trophy"
 ## Cold white, a little blue: the trophies' rim on the circle and their gear.
 const TROPHY_COLOR := Color(0.82, 0.9, 1.0)
+## The styles' step (§8яс.11: step 2's rows) - the cards' model under the drum.
+const MARKS := preload("res://run/card_marks.gd")
 
 const CATEGORIES: Array[StringName] = [IMPACT, ELEMENTAL, BODY, MAD, RARE]
 const CATEGORY_TITLES: Dictionary[StringName, String] = {
@@ -303,7 +305,7 @@ static func get_def(id: StringName) -> ModuleDef:
 static func passive_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for row in PASSIVE_ROWS:
-		if int(row.get("step", 1)) <= Styles.step():
+		if int(row.get("step", 1)) <= MARKS.step():
 			out.append(row["id"])
 	return out
 

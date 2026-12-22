@@ -1,8 +1,15 @@
 ## Rules §8яс: the style marks of the run's cards - each upgrade, augmentation and teacher's
 ## perk of a style, docs/catalog.md's «Стили» word for word; the neutral ones none, a boss's
-## trophy none (§8яф.5). A model under the drum: its choices read a module's style here, the
-## run's Styles adds step 2's card tables (StyleCards). No class_name: preload.
+## trophy none (§8яф.5); and the styles' step. A model under the drum: its choices read a
+## module's style and the step here, the run's Styles adds step 2's card tables (StyleCards).
+## A class_name for F1 (DebugHud.register_every_knob opens the classes' TUNING): the step's knob.
+class_name CardMarks
 extends RefCounted
+
+## §8яс.14: the step of the styles - 1 the marks and the choices; 2 the new cards, the rungs,
+## the crossings, step 2's augments (ModuleDb.passive_ids), no caps (TierRewards).
+const STEP_KEY := &"upgrade/styles_step"
+const TUNING: Dictionary[StringName, float] = {STEP_KEY: 2.0}
 
 ## The marks («Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's,
 ## «Панцирь» neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
@@ -25,6 +32,10 @@ const STYLE_OF: Dictionary[StringName, StringName] = {
 	&"heartburst": &"psych", &"white_noise": &"psych", &"neverov_break": &"psych", &"vent": &"psych", &"whisper": &"psych",
 	&"konspekt": &"psych",
 }
+
+
+static func step() -> int:
+	return 2 if Tuning.f(STEP_KEY, TUNING[STEP_KEY]) >= 1.5 else 1
 
 
 ## The mark of card `id`, &"" for none.

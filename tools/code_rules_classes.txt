@@ -55,6 +55,7 @@ CapitalRooms
 CardChoiceScreen
 CardFrame
 CardKind
+CardMarks
 ChamberChoiceScreen
 ChamberFx
 ChamberIcon
