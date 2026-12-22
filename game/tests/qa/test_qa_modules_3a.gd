@@ -1,16 +1,6 @@
-## Acceptance, rules 3a (cf008ce, numbers of 151644a after the critic): the
-## modules of the presets - the loop's since §8д.21 -, their own knobs module/<id>/... (rules 4 unchanged).
-## wave: radius 5 m, 25, push 14 m/s; the brute 25 and 7 m/s. lunge - §8яъ.1 (task
-## 65.10, e6e700b5: the throw at a target gone): the hero flies 9 m along the aim at
-## 32 m/s, untouchable, stops at a wall like the dash and short of a shaft, hatch or
-## edge; the lane he passed, 2 m wide, blows up: 30 to each in it and a push of 10 m/s
-## off its axis; where he lands a blast 2.5 m round, 30. stun: a cone of 90°,
-## 7 m, stuns 2 s, cuts attacks begun (the brute's charge and grab too), 10.
-## chain: up to 5 targets, 25 each, the first within 8 m, jumps up to 6 m, stuns
-## 1.0 s. arson (8ya-b.4, task 23): a canister to the aim point, a pool 4 m across
-## for 4 s, 4 every 0.25 s; who leaves the fire burns 8 a second 3 s more. casing:
-## absorbs 3 blows.
-## Until the code holds the module's knobs, each test says PENDING.
+## Acceptance, rules 3a: the loop's modules (§8д.21) on their own knobs module/<id>/... - wave, stun, chain, arson
+## (8ya-b.4: a canister's pool), casing (3 blows), lunge (§8яъ.1: 9 m along the aim, untouchable, stopped by a wall
+## or a pit; the lane he passed blows up, a blast where he lands).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 0.75)
@@ -154,9 +144,8 @@ func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
 		await physics_frames(1)
 	check_near(clock.now - cast_at, 2.0, "§3a for 2 s", 3.0 * TICK)
 	await finish()
-	# The brute's charge is cut. The hero 9 m off before the brute comes: the charge's 6-11 m since task 60.1
-	# («Громила задания 60», p. 2); from 3 to 6 m its «Наскок» of task 60.9 - a brute let in 5 m off him
-	# leaps first.
+	# The brute's charge is cut. The hero 9 m off before the brute comes: the charge's 6-11 m; from 3 to 6 m
+	# its «Наскок» - a brute let in 5 m off him leaps first.
 	await _setup(4703)
 	place_player(HERO + Vector3(-4.0, 0.0, 0.0))
 	var brute := spawn(&"brute", HERO + Vector3(5.0, 0.0, 0.0), true) as Brute
@@ -228,10 +217,9 @@ func _hold(enemies: Array, places: Array, seconds: float) -> void:
 		await physics_frames(1)
 
 
-## Rules 8ya-b.4 (task 23, game-developer2's 4e28155) over 3a's arson: a canister on an arc to the
-## aim point (the test's aim: 5 m ahead), ~0.5 s in the air, the fire catching as it lands - a pool
-## 4 m across for 4 s; its fire as 3a's: 4 every 0.25 s (16 ticks, 64), R-33: who stood in it till
-## it went burns 8 a second 3 s more. The old strip ahead of the hero burns nothing.
+## Rules 8ya-b.4 over 3a's arson: a canister on an arc to the aim point (the test's aim: 5 m ahead), ~0.5 s
+## in the air, the fire catching as it lands - a pool 4 m across for 4 s; its fire 4 every 0.25 s (16 ticks,
+## 64); who stood in it till it went burns 8 a second 3 s more. The old strip ahead of the hero burns nothing.
 func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
 	await _setup(4708)
 	var aim_at := HERO + Vector3(5.0, 0.0, 0.0)
@@ -411,8 +399,8 @@ func _into_gallery(run_seed: int) -> bool:
 	return arena.layout != null and arena.layout.id == PlaceRooms.GALLERY
 
 
-## A blind lunge stops short of a pit (Q-17, rules 8847157) and the hero does not
-## fall; a shooter beyond a pit is no target (no clear line). In the gallery.
+## A blind lunge stops short of a pit and the hero does not fall; a shooter beyond a pit is no target (no
+## clear line). In the gallery.
 func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	var reached := await _into_gallery(4713)
 	check(reached, "control: the gallery built")
@@ -430,8 +418,7 @@ func test_lunge_does_not_fall_over_a_pit_and_skips_a_target_beyond_it() -> bool:
 	effects.cast(&"lunge")
 	await game_seconds(1.0)
 	check_near(player.health.hp, hp, "§3a the lunge flies over the pit: the hero did not fall (a fall costs 25)")
-	# Q-17, closed by the rules (8847157): blind, up to 6 m, stopping short of a
-	# wall or a pit - not over it.
+	# Blind, up to 6 m, stopping short of a wall or a pit - not over it.
 	var to_pit := 6.0
 	for point in _along(start, start + dir * 6.0):
 		if not _solid(point, 0.0):

@@ -1,12 +1,6 @@
-## Acceptance, task 36.1 (the author's tasks/36.md; docs/tasks/36_plan.md; game-developer-3's 8f3b42a9):
-##   36.1a - F1's «Мета 0 / 50 / 100 %» lays the shelter's purchases with no buying by hand: 0 nothing bought,
-##     100 everything, 50 half the tree's price in the order of buying; «Сброс» gives back what was there before
-##     the presets, byte for byte; the author's save never lost, no scrap paid.
-##   36.1b - the run's summary: a short file a run in user://runs/ and a line of runs.csv a run - the meta's
-##     preset, the seed, where and by what he died, the damage to him, ...; two runs - two lines.
-## Read by game-developer-3's run/meta_presets.gd (apply, restore, name_now) and run/run_summary.gd (its folder
-## for a test, its CSV's columns), MetaStore's steps and file. Runs played in the game: started, the hero killed
-## by a creep's blow, the run's end written.
+## Acceptance: F1's «Мета 0 / 50 / 100 %» presets lay the shelter's purchases (0 nothing, 100 everything, 50 half
+## the tree's price in buying order); «Сброс» restores the save byte for byte, no scrap paid. The run's summary:
+## a file a run in user://runs/ and a runs.csv line a run (preset, seed, where and by what he died, damage).
 extends "res://tests/qa/qa_base.gd"
 
 const PRESETS := preload("res://run/meta_presets.gd")

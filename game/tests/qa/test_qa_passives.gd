@@ -1,24 +1,6 @@
-## Acceptance, rules 8b.11-12 (task 8, D-044; 33613db): the eight passive augments,
-## each in a chamber of the drum of the rewards (Step 3, run/rewards 1, the tier).
-## «Кинетик»: at the dash's start a wave - 2.5 m, 10, a push of 10 m/s. «Сопло
-## Кораблева»: 2 s after a dash the run and the series +30 %; a new dash renews the
-## term, does not stack. «Чапаев»: an enemy the hero pushed faster than 6 m/s knocks
-## down whom it hits - 25, a push of 8 m/s, down 1 s; each once a flight; the brute
-## not knocked down. «Утилизатор»: a kill by the surroundings where the hero sent
-## the enemy heals 5 (the shaft too). «Срыв Неверова» («Эффект Неверова», §8яу.19, task 50):
-## after an overclocked shot the next 3 swings double, no term; not oftener than once in 15 s. «Встречный»: a blow from close that
-## would hit the hero in the dash's i-frames stuns that enemy 1.5 s (the brute too);
-## not shots, not zones. «Заслон»: the first blow on the hero in each fighting room
-## absorbed whole with the casing's 0.6 s. «Пятилетка» (task 81.3, remade): an enemy
-## the hero sent into a wall or another enemy cuts the drum's recharge 0.5 s, no more
-## than 1.5 s for one deed of his.
-## Task 67.3б (levels.csv): the numbers are level 1's - «Сопло» +20 %, «Чапаев» 20;
-## task 67.2 remade «Встречный» (a dash past an enemy in its windup stuns it 1 s) and
-## «Заслон» (armed by the wheel's click, with no wheel by a shot of F).
-##
-## The code (game-developer2's part C): Augments, knobs aug/<id>/...; Player
-## has_screen(), is_dash_invulnerable(); Enemy stun, is_stunned(). Until the code
-## holds `aug/kinetic/radius`, PENDING.
+## Acceptance, rules 8b.11-12: the passive augments in a chamber of the rewards' drum, at level 1's numbers -
+## «Кинетик», «Сопло Кораблева», «Чапаев», «Утилизатор», «Срыв Неверова» (§8яу.19), «Встречный», «Заслон»,
+## «Пятилетка». Read through Augments and their knobs aug/<id>/...
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
@@ -181,7 +163,7 @@ func test_kinetic_a_wave_where_the_dash_starts() -> bool:
 	return true
 
 
-## «Сопло Кораблева» (level 1, 67.3б): after a dash 2 s of 8.4 m/s and a series 1.2
+## «Сопло Кораблева» (level 1): after a dash 2 s of 8.4 m/s and a series 1.2
 ## times faster; a dash within renews the 2 s, not 1.44 times; then 7 again.
 func test_nozzle_2_s_of_plus_20_after_a_dash() -> bool:
 	await _setup(8502, &"nozzle")
@@ -239,7 +221,7 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 			if not hits_on(struck, finisher_at).is_empty():
 				down = down or struck.is_stunned()
 		await game_seconds(0.4)
-		# §8яш.1 (task 64.10): the flier's body hits it too (tag bumped) - «Чапаев»'s own blow apart.
+		# §8яш.1: the flier's body hits it too (tag bumped) - «Чапаев»'s own blow apart.
 		var got := hits_on(struck, finisher_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
 		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the finisher's flight hits it once" % row[0])
 		if got.size() >= 1:
@@ -293,7 +275,7 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 	return true
 
 
-## «Срыв Неверова» as §8яу.19 (task 50) has it: after an overclocked shot three swings double (20 each,
+## «Срыв Неверова» as §8яу.19 has it: after an overclocked shot three swings double (20 each,
 ## 10 s later still), the fourth 10; a plain shot starts nothing; another overclocked shot within 15 s of
 ## the last start starts nothing, one after 15 s does again.
 func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
@@ -344,7 +326,7 @@ func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	return true
 
 
-## «Встречный» (task 67.2): a dash past a creep in its windup (its red mark), within
+## «Встречный»: a dash past a creep in its windup (its red mark), within
 ## 1 m of its body, stuns it 1 s (level 1); one not winding up, or 5 m off - nobody.
 ## The creep hunts the hero and winds up on its own (the game's way); the dash goes the
 ## moment its mark is on the floor.
@@ -381,7 +363,7 @@ func test_counter_stuns_whom_the_dash_passed_in_its_windup() -> bool:
 	return true
 
 
-## «Заслон» (task 67.2): no wheel - a shot of F arms it (not a door any more); the
+## «Заслон»: no wheel - a shot of F arms it (not a door any more); the
 ## blow then taken whole, 0.6 s of i-frames; the next blow lands, nothing armed again.
 func test_screen_armed_by_a_shot_of_f() -> bool:
 	await _setup(8507, &"screen", {&"player/max_hp": 1000.0, &"drum/wheel": 0.0})
@@ -405,7 +387,7 @@ func test_screen_armed_by_a_shot_of_f() -> bool:
 	return true
 
 
-## «Пятилетка» (task 81.3): after a shot (a deed of his) each slam of an enemy he sent
+## «Пятилетка»: after a shot (a deed of his) each slam of an enemy he sent
 ## cuts the drum's recharge 0.5 s, 1.5 s at most for the deed; a punch - a new deed; a
 ## slam not of his push nothing; the fists as they were.
 func test_five_year_slams_cut_the_drum_within_a_deed() -> bool:

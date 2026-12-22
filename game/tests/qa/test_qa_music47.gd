@@ -1,17 +1,6 @@
-## Acceptance, rules §13.11 (task 47.8, the author: «тема и бой звучат хорошо»; df9e197b,
-## cb30e6c5; game-developer2's MusicDirector of 92f601fc): the game's music.
-## - The main menu and its settings: menu_theme; leaving the menu for the game it fades out
-##   over 1.5 s.
-## - A fight of tier 1: tier1_fight - in over `music/fade_in` 1.5 s from its waves' start, out
-##   over `music/fade_out` 3 s once the room is cleared or the hero dies; out of a fight none.
-## - The pause: the music `music/pause_db` -12 dB under; the drum's shot dips the sounds, never
-##   the music.
-## - Psychosis spoils the Music bus too; its slider «Музыка» at 0 - silence; a track with no
-##   file - silence, no ERROR (the gate's ERROR lines).
-## The places (6629e891): the shelter and a neighbour's room shelter_calm, tier 2 and the roof tier2_fight, the bosses theirs.
-## Read by game-developer2's names: MusicDirector (the tree root's «MusicDirector»: playing(),
-## fade_of(), player_of(), MENU, FIGHT, MENU_OUT_SEC), AudioBuses (MUSIC, apply_psychosis),
-## Settings.set_volume(), SfxPlayer.is_ducking().
+## Acceptance, rules §13.11: the game's music - the menu's theme and its fade out, a fight's track in and out,
+## the pause dipping it (the drum's shot not), psychosis on the Music bus, the slider, a missing track silent,
+## the music by its place (shelter, tiers, bosses). Read through MusicDirector, AudioBuses, Settings.
 extends "res://tests/qa/qa_base.gd"
 
 const BOOT := "res://boot.tscn"
@@ -166,9 +155,7 @@ func test_the_hero_s_death_ends_the_fight_music() -> bool:
 ## 5: the pause - the music 12 dB under; the drum's shot dips the sounds, not the music.
 ## The shot is the game's own (LOOP: rules §8в.6-7 - the strong strike with the drum charged fires the
 ## chamber under the hammer at its blow; «Волна», no direction, so one press). A misfire is no shot and
-## dips nothing (§13.5 «на выстреле барабана»). Till 14 Dec the shot was F of the drum as before
-## (`drum/preset` -1) on its roulette: a loaded chamber by the seed's luck among seven, the empty chamber 1
-## among the six of §8яу.1 (e3eb534b) - a misfire, the control red since.
+## dips nothing (§13.5 «на выстреле барабана»).
 func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 	await start_main(47813, LOOP.merged({&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0}))
 	no_hit_stop()
@@ -194,7 +181,7 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 	await physics_frames(1)
 	aim(Vector3.RIGHT)
 	var from := fired.size()
-	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+	await tap(&"drum_fire")  # §8ящ: F shoots
 	var files: Node = main.get_node(^"AudioDirector").get(&"files")
 	var ducked := false
 	var music_moved := 0.0
@@ -247,10 +234,9 @@ func test_psychosis_the_slider_and_a_missing_track() -> bool:
 	return true
 
 
-## 7 (6629e891, the author's second picks): the music by its place - the shelter (the basement)
-## shelter_calm `music/shelter_db` -6 dB quiet; a neighbour's room out of a fight the same; a
-## fight its tier's (tier1_fight; tier2_fight on tier 2 and the roof); the Trio's trio_boss and
-## the Brigade's brigade_boss (4214723a: their files came). All six tracks there and looped.
+## 7: the music by its place - the shelter (the basement) shelter_calm `music/shelter_db` -6 dB quiet; a
+## neighbour's room out of a fight the same; a fight its tier's (tier1_fight; tier2_fight on tier 2 and the
+## roof); the Trio's trio_boss and the Brigade's brigade_boss. All six tracks there and looped.
 func test_the_music_by_its_place() -> bool:
 	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
 		check(MusicDirector.is_there(id), "§13.11 (4214723a) %s is in the game" % id)
@@ -274,7 +260,7 @@ func test_the_music_by_its_place() -> bool:
 	check(music != null and music.playing() == MusicDirector.SHELTER, "§13.11 (6629e891) the shelter: shelter_calm: %s" % [music.playing() if music != null else "none"])
 	var calm := music.player_of(MusicDirector.SHELTER) if music != null else null
 	if calm != null:
-		# §13.4 (48.2, 13c49406): the shelter's music brought to -27 LUFS from its own (the levels' table).
+		# §13.4: the shelter's music brought to -27 LUFS from its own (the levels' table).
 		var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 		check(own.has(MusicDirector.SHELTER), "control: shelter_calm's loudness measured")
 		var want := -27.0 - float(own.get(MusicDirector.SHELTER, -27.0))
@@ -283,7 +269,7 @@ func test_the_music_by_its_place() -> bool:
 	return true
 
 
-## 8 (4214723a): the Trio's fight as the game opens it (`run/start_at_boss`, no entry) -
+## 8: the Trio's fight as the game opens it (`run/start_at_boss`, no entry) -
 ## trio_boss, not the tier's.
 func test_the_trio_s_fight_plays_her_waltz() -> bool:
 	await start_main(47816, {&"boss/intro": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})

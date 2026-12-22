@@ -1,18 +1,6 @@
-## Acceptance, rules 8a.11-14a as the author's concept review rewrote them (918a409).
-## 11: E on a module opens the install screen at once (the game paused) - into any
-## chamber but the cursed one, replacing what it held, or to scrap +5
-## (`reward/module_scrap`); no carrying; E works only in a cleared room, till then
-## the module lies and glows. 12: the rest before the boss only heals; over the door
-## to the boss a sign of three lines on her personas. 14a: before the first room,
-## «Перед подъёмом» - for scrap one of two, a module (40, `meta/module_price`) or +25
-## health for the run (25, `meta/hp_price`), or nothing; one buy a run. 18: no corner
-## of modules carried.
-##
-## The code (game-developer's names): RunDirector state INSTALL / PREPARE,
-## offered_module(), install_carried(id, chamber), scrap_carried(), buy_module(),
-## buy_hp(), skip_shop(), before_climb_offered; MetaStore; TierPlan.BOSS_SIGN; the
-## HUD's get_carried(). Read by name at run time; until the code holds
-## `meta/module_price`, PENDING.
+## Acceptance, rules 8a.11-14a: E on a module in a cleared room opens the install at once (any chamber, or scrap
+## `reward/module_scrap`), no carrying; the rest before the boss only heals, her door signed with three lines;
+## «Перед подъёмом» - one buy a run for scrap (a module `meta/module_price` or health `meta/hp_price`).
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("test")
@@ -120,7 +108,7 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 			check(tree.paused, "§8a.11 the game waits on it")
 			var id: StringName = director.call(&"offered_module")
 			if installs == 0:
-				# §8яу.1, R-89: no cursed chamber in the old drum either - six chambers, none past them.
+				# §8яу.1: no cursed chamber in the old drum either - six chambers, none past them.
 				check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the old drum's six chambers")
 				check(not bool(director.call(&"install_carried", id, 6)), "§8a.11 no chamber 7 to install into")
 				check(bool(director.call(&"install_carried", id, 1)), "§8a.11 into chamber 1")

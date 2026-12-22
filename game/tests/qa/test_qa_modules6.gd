@@ -1,23 +1,10 @@
-## Acceptance, rules 8a.10-14 «Модули», «Смерть и победа» (D-043; after the critic
-## 2cd3ec4). 10: every elite drops a module - 2-3 a tier, no other source - one of
-## 3a's (wave, lunge, stun, chain, arson, casing) and the heartburst that the drum
-## does not hold yet. 11: picked with E, kept till the rest before the boss, shown in
-## a corner. 12: there a screen to choose which to install and in which chamber;
-## the installed one replaces what was there; one only, the others scrap +5 each
-## (`reward/module_scrap`); with none the rest only heals - rewritten by 918a409, see
-## test_qa_modules7 (the carrying test is gone with 051d92c). 14: death drops the
-## modules and the psychosis, keeps the scrap, the run starts again; the scrap kept
-## between launches in user://meta.cfg.
-##
-## The code (game-developer's names, slice 3): RunDirector.tier_module(rng),
-## carried_modules(), install_carried(id, chamber), scrap_carried(), state INSTALL;
-## Events.module_picked / module_resolved; MetaStore (path, scrap(), add_scrap()).
-## Read by name at run time; until the code holds `func tier_module`, PENDING.
+## Acceptance, rules 8a.10-14 «Модули», «Смерть и победа»: every elite drops a module of the actives' pool the
+## drum does not hold (10); death drops the modules and the psychosis, keeps the scrap, kept between launches
+## in user://meta.cfg (14). Installing is test_qa_modules7's.
 extends "res://tests/qa/qa_base.gd"
 
-## With rules 8yao (task 34) and game-developer's 05fd76f7 (the lead after QA's find: an elite's module and the
-## one before the climb drawn from the augments' actives, 8b.17): «Манекен» and «Четвёртое измерение» too.
-## Rules §8яу.19, 32 (task 50): the same actives' pool with «Гиперболоид», «Гарпун» and «Белый шум».
+## The actives' pool an elite's module is drawn from (8b.17, rules 8yao, §8яу.19, 32): with «Манекен»,
+## «Четвёртое измерение», «Гиперболоид», «Гарпун» and «Белый шум».
 const POOL: Array[StringName] = [
 	&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise",

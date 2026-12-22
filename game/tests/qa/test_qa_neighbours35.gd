@@ -1,10 +1,6 @@
-## Acceptance, rules 8sh.7 with task 35.7 (tasks/35-neighbours.md; game-developer2's 6559ecc5, d09673ed): the grey
-## taken off - the neighbours in their own colours: warm everyday tones, no red, no teal, no violet, no outline of
-## a signal; their tone lighter than the enemies', so that by a creep he reads «not an enemy».
-## Each neighbour's look as the game makes it (NeighbourLook.make: his model, his paint lifted) stood in the room,
-## read as test_qa_colors reads a toon material (its toon_read: the mean of the picture x its tint, its red and
-## teal points); the creep's look the same way for the enemies' tone. The off-shift's «fixer» his own since
-## game-developer2's 90d621a8 (a stand-in shooter before it - left out if it ever comes back).
+## Acceptance, rules 8sh.7: the neighbours in their own colours - warm everyday tones, no red, teal or violet, no
+## signal outline, lighter than the enemies. Each neighbour's look as NeighbourLook.make builds it, read as
+## test_qa_colors reads a toon material; the creep's look the same way for the enemies' tone.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

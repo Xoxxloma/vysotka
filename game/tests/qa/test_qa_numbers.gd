@@ -1,11 +1,10 @@
 ## Acceptance: the Numbers table of the rules is what the running game starts with.
 extends "res://tests/qa/qa_base.gd"
 
-## Rules 8ya-a (task 22, D-073), the floor: the modules' base
-## 0 (8ya-a.1), a phantom none (3; task 44, e2adc21b: was -3), the breakdown's floor +10 (4), the
-## tiers' floors 0/10/20/30/40 and the roof's 20 (5); the ampoule's +5 and its 0.5 s (3). The
-## Numbers table still says 3 / 8 - the rules' 8ya-a.1 rules. A clean shot's +3 and a handmade one's
-## +5 (8ya-a.2, 8a) are gone with §8яу.7 (task 50): the knobs psychosis/shot and shot_handmade are none.
+## Rules 8ya-a, the floor: the modules' base 0 (8ya-a.1), a phantom none (3), the breakdown's floor +10 (4),
+## the tiers' floors 0/10/20/30/40 and the roof's 20 (5); the ampoule's +5 and its 0.5 s (3). The Numbers table
+## still says 3 / 8 - the rules' 8ya-a.1 rules. A clean shot's +3 and a handmade one's +5 (8ya-a.2, 8a) are gone
+## with §8яу.7: the knobs psychosis/shot and shot_handmade are none.
 const RULES_22: Dictionary[StringName, float] = {
 	&"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0, &"psychosis/phantom_kill": 0.0,
 	&"psychosis/breakdown_floor": 10.0,
@@ -13,7 +12,7 @@ const RULES_22: Dictionary[StringName, float] = {
 	&"psychosis/floor_t4": 30.0, &"psychosis/floor_t5": 40.0, &"psychosis/floor_roof": 20.0,
 	&"psychosis/ampoule_floor": 5.0, &"psychosis/ampoule_sec": 0.5,
 }
-## Rules §8яу (task 50, slice 1): the overclock (3, 5), its psychosis (4), the floor's cap (8), the
+## Rules §8яу: the overclock (3, 5), its psychosis (4), the floor's cap (8), the
 ## breakdown's silence (9), the scrap by psychosis (10), Q's misfire with «Храповик» (16). The «Лента»'s
 ## reload (15) and the Three-Faced's 2700 (11) are read where their classes keep them (they register
 ## only with their card and her fight).
@@ -44,8 +43,7 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 	spawn(&"brute", Vector3(-6.0, 0.0, 3.0))
 	spawn(&"support", Vector3(6.0, 0.0, 3.0))
 	await physics_frames(2)
-	# Rules 8d.21 (task 13, fed4dcc): the bonus of psychosis 0 by default once the loop's
-	# defaults are in (the interface's words with them); 0.5 before.
+	# Rules 8d.21: the bonus of psychosis 0 by default with the loop's defaults.
 	var rules := RULES.duplicate()
 	rules.merge(RULES_22, true)
 	rules.merge(RULES_50, true)

@@ -1,8 +1,6 @@
-## Acceptance of the playtest numbers of task 2, stage A in the run log
-## (FightMetrics, d275cb9): an instrument, not a rule of the game. Each number is
-## checked against what the test itself played. A number read from the file is
-## checked to be there before it is compared (a missing one reads as NaN, and
-## every comparison with NaN is false).
+## Acceptance of the playtest numbers in the run log (FightMetrics): an instrument, not a rule of the game.
+## Each number is checked against what the test played; a number read from the file is checked to be there
+## before it is compared (a missing one reads as NaN, and every comparison with NaN is false).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
@@ -137,7 +135,7 @@ func test_verbs_switches_the_punch_only_stretch_first_uses_and_the_death() -> bo
 	for event: Dictionary in log.get("events", []):
 		if event.get("type", "") == "death":
 			death = event
-	# Q-9, closed in afea35b: the enemies the run director queued away still count.
+	# Q-9: the enemies the run director queued away still count.
 	check_number(death, "enemies_within_3m", 3.0, "at the death, the enemies within 3 m (two creeps and the killer)")
 	check_number(death, "hp_lost_3s", hp, "the health lost in the last 3 s", 0.01)
 	var result: Dictionary = log.get("result", {})
@@ -173,7 +171,7 @@ func test_kills_by_method() -> bool:
 	await game_seconds(0.6)
 	_check_kill("dash_strike")
 	await _end()
-	# The wall: a punch of 10 at 12 m/s into the west wall, the slam's 30+ kills (§8яш.1; was 15).
+	# The wall: a punch of 10 at 12 m/s into the west wall, the slam's 30+ kills (§8яш.1).
 	await _start(3606, {&"fists/knockback": 12.0})
 	var by_wall := spawn(&"creep", Vector3(-12.0 + 0.4 + 0.3, 0.0, 2.0))
 	place_player(by_wall.global_position + Vector3.RIGHT * 1.8)
@@ -235,8 +233,8 @@ func test_the_roles() -> bool:
 	await physics_frames(2)
 	wounded.health.apply_hit(HitInfo.make(100.0, HitInfo.KIND_AREA))
 	await game_seconds(1.0)
-	# Rules 8як.18 (3544a65): the beam replaced by an aura (game-developer) - the metric a hit of the
-	# hero's on the healer while its aura holds someone (healers/hits_in_aura), was the beam broken.
+	# Rules 8як.18: the healer heals by an aura - the metric is a hero's hit on the healer while its aura
+	# holds someone (healers/hits_in_aura).
 	check(int(healer.call(&"aura_count")) > 0, "control: the healer's aura holds the wounded one")
 	place_player(healer.global_position + Vector3(-1.4, 0.0, 0.0))
 	aim(Vector3.RIGHT)
@@ -249,8 +247,8 @@ func test_the_roles() -> bool:
 	check_number(room, "healers/hits_in_aura", 1.0, "the hero hit it once while its aura held one")
 	check_number(room, "healers/healed", healed, "what it healed", 0.02)
 	await _end()
-	# The brute: two punches in its jam after «Наскок», one in its circle's windup (task 60.9, «Громила
-	# задания 60.9»: no piston of the brute's; its jam is the 0.8 s open after the leap).
+	# The brute: two punches in its jam after «Наскок», one in its circle's windup (no piston; its jam is the
+	# 0.8 s open after the leap).
 	await _start(3613, {&"brute/hp": 2000.0, &"brute/leap_damage": 0.0})
 	var brute := spawn(&"brute", HERO + Vector3(4.5, 0.0, 0.0), true) as Brute
 	for i in 240:

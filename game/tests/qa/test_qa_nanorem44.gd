@@ -1,9 +1,6 @@
-## Acceptance, rules 8yan.7 as task 44 has them (e2adc21b, the author 10 Dec: in the fight with Трёхликая
-## «Нанорем» gave back 112 of 137, with the Brigade 67): «Нанорем» heals at most 30 a room
-## (upgrade/nanorem_room_cap 30); in the next room 30 again; the cap not grown by the power (the game's 1.5,
-## and 2: still 30). Its card's line by the catalog: test_qa_upgrades.
-## The most health 400 (the threshold, 30 %, at 120), the hero at 10: by its rate alone he would climb to 120;
-## the cap stops him at 40.
+## Acceptance, rules 8yan.7: «Нанорем» heals at most upgrade/nanorem_room_cap a room, 30 again in the next room,
+## the cap not grown by the power. The most health 400 (threshold 30 % at 120), the hero at 10: by its rate he
+## would climb to 120, the cap stops him at 40. Its card's line: test_qa_upgrades.
 extends "res://tests/qa/qa_base.gd"
 
 ## No harm at all (no blow pauses it); no psychosis bonus.

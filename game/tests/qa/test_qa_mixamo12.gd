@@ -1,17 +1,10 @@
-## Acceptance, rules 8g.16 (task 12; the author's clips 1a05f02): the hero's blows on
-## Mixamo's clips - a series of three (jab, cross, hook), a strong strike (an uppercut),
-## a strike out of a dash; each a windup, a blow, a return; the clip's blow lands in the
-## frame of the hit (its hit-stop and its sound) - the clip fitted to the game's time;
-## its speed by the attack speed («Рефлекс Палова»). Punch_Combo_1 no more.
-##
-## The code (game-developer): MixamoClip, HeroLook.move_clip(move) -> ["mixamo/<move>",
-## from, to], HeroLook.move_impact(move) (the clip's second of the blow), the look's
-## AnimationPlayer. Until the code holds `class_name MixamoClip`, PENDING.
+## Acceptance, rules 8g.16: the hero's blows on Mixamo's clips - the series jab, cross, hook, the strong strike,
+## the dash strike; each a windup, a blow, a return, the clip's blow in the frame of the hit; its speed by the
+## attack speed («Рефлекс Палова»). Read through MixamoClip, HeroLook.move_clip / move_impact.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-## The clip's second at the hit may be off the blow by this (one tick of the windup's
-## playing, game-developer: about 0.1 s of the clip for the series).
+## The clip's second at the hit may be off the blow by this (one tick of the windup's playing).
 const IMPACT_SLACK := 0.12
 
 var _look: HeroLook
@@ -153,8 +146,8 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 ## 16: the strong strike (an uppercut) and the strike out of a dash on their clips, their
 ## blows in the frame of the hit.
 func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
-	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1
-	# (the lead's choice, game-developer: its own clip "mixamo/strike_uppercut").
+	# The strong strike: the long hook by default, the uppercut with anim/strike_clip 1 (its own clip
+	# "mixamo/strike_uppercut").
 	for row: Array in [["strike", {}, "mixamo/strike"], ["strike", {&"anim/strike_clip": 1.0}, "mixamo/strike_uppercut"], ["dash_strike", {}, "mixamo/dash_strike"]]:
 		var move: String = row[0]
 		var clip: String = row[2]
@@ -162,8 +155,8 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 		if move == "strike":
 			spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0))
 			await physics_frames(2)
-			# Rules 8ya-b.7 (task 23): a charged strike plays its chamber's clip (cast_*); the
-			# strike's own clip is the uncharged one's - the drum recharging.
+			# Rules 8ya-b.7: a charged strike plays its chamber's clip (cast_*); the strike's own clip is the
+			# uncharged one's - the drum recharging.
 			if drum.has_method(&"_start_cooldown"):
 				drum.call(&"_start_cooldown", 60.0)
 				await physics_frames(1)

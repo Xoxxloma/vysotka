@@ -1,30 +1,6 @@
-## Acceptance, rules 13.4 as of 13c49406 (task 48.2, the author on build task-48: «сейчас будто бы вообще
-## все звучит на одном уровне», «звуки комнат слишком громкие», «ни разу не слышал звуков урона по ГГ»,
-## «бег ГГ тоже с какими-то то ли щелчками»; the code of cd130ba1, 1923f131; before it task 47.7's mix).
-## - Levels by class: each sound heard at its class's loudness (its files' loudest 400 ms, K-weighted as
-##   LUFS, the mean of its variants, brought there by its `sfx/<id>` default; a quiet file +6 dB at most):
-##   bosses' blows and voices, the hit on the hero (`hurt`), the whistle -16; blows, deaths, the drum's
-##   shots -19; the hero's heal -22; the psychosis' threshold, the keys' flight -20; windups, telegraphs,
-##   throws, the creep's lunge -25 (the creep's windup -27); the interface, pick-ups, the rest's sigh -26;
-##   the drum's clicks and the marks -30 (the charge's tick and the dash's mark -34); steps -31; the
-##   effects' loops -24. Measured here on the files themselves, not read from the levels' table.
-## - No windup dipped on its own (`WINDUP_DB` 0). `hurt` at any damage to the hero, with the enemy's
-##   blow's sound; never dipped under a drum's shot, its voice never taken.
-## - The hero's step a stride: 1.6 m at a run, 0.9 m at the shelter's walk; its pitch within ±6 %.
-## - The places' loops (files at -20): -17 dB out of a fight, -25 dB in one.
-## - The music to its kind's loudness: a fight -18 (49.P1; -23 before), the shelter -27, the menu -18 LUFS
-##   (its fades and places: test_qa_music47).
-## - Task 49.P1 (26a63dfe; the author: «музыку нужно чуть громче, эффекты боя чуть тише»; code 0c1f51fb):
-##   the fight's sounds 2 dB under their class (`audio/fight_db` -2) - blows and deaths, the drum's shots
-##   and clicks, windups and telegraphs, spawn marks, steps, fires and auras; not the interface, pick-ups
-##   and purchases, the rest and the heal, the psychosis' signals, doors and «room clear», the lift, the
-##   places' loops; `hurt` not shifted - it dips the music `music/hurt_duck_db` -6 while it sounds (soft in
-##   and out), ~7 dB over the fight track's loud part.
-## - Kept from 47.7: an enemy's id at most once in 0.08 s; no windup or step farther than 12 m; short of
-##   voices the lowest priority gives way.
-## Read by the code's names: SfxPlayer (TUNING, KEPT, SHOTS, FLAT_VOICES, GROUPS, entry, level, play,
-## play_count, playing, streams_of, last_played, voice, ambience, is_ducking), EnemySfx (SOUNDS, WINDUP_OF,
-## WINDUP_DB, priority_of, HERO_HITS, SMALL), HeroWorldSounds.TUNING, MusicDirector.TUNING.
+## Acceptance, rules §13.4: the mix - each sound at its class's loudness (measured on its files, loudest 400 ms
+## K-weighted), hurt never dipped, steps a stride, the places' loops in and out of a fight, the music's levels,
+## the fight's sounds 2 dB under their class, hurt ducking the music; id merge, 12 m cut and voice priority.
 extends "res://tests/qa/qa_base.gd"
 
 const ENEMY := preload("res://audio/enemy_sfx.gd")
@@ -248,7 +224,7 @@ func test_the_mix_knobs() -> bool:
 	check_near(float(steps.get(&"steps/stride_run_m", -1.0)), 1.6, "§13.4 steps/stride_run_m 1.6 m", 0.0001)
 	check_near(float(steps.get(&"steps/stride_walk_m", -1.0)), 0.9, "§13.4 steps/stride_walk_m 0.9 m", 0.0001)
 	var music: Dictionary = MusicDirector.TUNING
-	# Task 49.P1 (the lead, the author: «музыку нужно чуть громче»): -18, was -23 (game-developer's edit).
+	# §13.4: the fight's music -18 LUFS.
 	check_near(float(music.get(&"music/fight_lufs", 0.0)), -18.0, "§13.4 music/fight_lufs -18 (49.P1)", 0.0001)
 	check_near(float(music.get(&"music/shelter_lufs", 0.0)), -27.0, "§13.4 music/shelter_lufs -27", 0.0001)
 	check_near(float(music.get(&"music/menu_lufs", 0.0)), -18.0, "§13.4 music/menu_lufs -18", 0.0001)
@@ -547,7 +523,7 @@ func test_the_ambience_under_a_fight_and_calm() -> bool:
 	return true
 
 
-## 49.P1 (§13.4, 26a63dfe): 1 - a fight's sound by the rule (blows and deaths, the drum's shots and
+## §13.4: 1 - a fight's sound by the rule (blows and deaths, the drum's shots and
 ## clicks, windups and telegraphs, spawn marks, steps, fires and auras); 0 - one the rule keeps at its
 ## class (hurt; the interface, pick-ups and purchases, the rest and the heal, the psychosis' signals,
 ## doors and «room clear», the lift, the places' loops); -1 - one the rule does not name plainly.
@@ -587,7 +563,7 @@ func _shift_of(id: StringName) -> float:
 	return float(voice.get(&"volume_db")) - linear_to_db(maxf(files.level(id), 1e-6))
 
 
-## 10 (49.P1): every sound the rule names plainly, played as the game plays it - a fight's 2 dB under
+## 10: every sound the rule names plainly, played as the game plays it - a fight's 2 dB under
 ## its level (its class), the rest at it; hurt at it.
 func test_the_fight_s_sounds_two_db_under_their_class_the_rest_at_it() -> bool:
 	await _setup(49101, {&"audio/variant_db": 0.0})
@@ -617,7 +593,7 @@ func test_the_fight_s_sounds_two_db_under_their_class_the_rest_at_it() -> bool:
 	return true
 
 
-## 11 (49.P1): a fight's loop as the game starts it - a healer's aura hum - 2 dB under its level; the
+## 11: a fight's loop as the game starts it - a healer's aura hum - 2 dB under its level; the
 ## fight's track at -18 LUFS (from its own, the levels' table).
 func test_a_fight_s_loop_two_db_under_and_its_music_at_minus_18() -> bool:
 	await _setup(49102, {})
@@ -674,7 +650,7 @@ func _dips_after_two_blows(music: MusicDirector, track: StringName, base: float,
 	return out
 
 
-## 12 (49.P1): the hero's hurt dips the fight's music 6 dB while it sounds - in over 0.03 s, held its
+## 12: the hero's hurt dips the fight's music 6 dB while it sounds - in over 0.03 s, held its
 ## length, out over 0.5 s after it; a second blow during the dip holds it longer.
 func test_hurt_dips_the_fight_s_music_6_db_while_it_sounds() -> bool:
 	await _setup(49103, {&"audio/variant_pitch": 0.0})
@@ -735,7 +711,7 @@ func _check_the_dip_out(dips: Array, held_to: float) -> void:
 	check(absf(float(dips[-1][1])) <= 0.05, "§13.4 (49.P1) back to its level: %.2f dB" % float(dips[-1][1]))
 
 
-## 13 (49.P1): hurt (its loudest 100 ms, measured here, at its level) over each fight track's loud
+## 13: hurt (its loudest 100 ms, measured here, at its level) over each fight track's loud
 ## tenth (the levels' table: an mp3 is not read here) at -18 LUFS with the dip: 8-10 dB.
 func test_hurt_8_to_10_db_over_the_fight_s_loud_part() -> bool:
 	await _setup(49104)

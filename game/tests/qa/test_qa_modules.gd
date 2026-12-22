@@ -69,8 +69,8 @@ func test_ram_flies_7_m_in_0_27_s_invulnerable_and_hits_the_1_6_m_lane_for_30() 
 	check(invulnerable, "§4 ram: the hero is invulnerable in flight")
 	check_near(player.health.hp, hp, "§4 ram: nothing hurts him on the way")
 	await game_seconds(0.1)
-	# §8яш.1 (task 64.10): a creep the ram pushes into a neighbour hits both with a body's
-	# blow of its own (tags bump / bumped) - the ram's own blows apart.
+	# §8яш.1: a creep the ram pushes into a neighbour hits both with a body's blow of its own (tags
+	# bump / bumped) - the ram's own blows apart.
 	var own := func(enemy: Enemy) -> Array[Dictionary]:
 		return hits_on(enemy).filter(func(h: Dictionary) -> bool: return h["tag"] != &"bump" and h["tag"] != &"bumped")
 	for victim: Enemy in [in_lane, other_side]:
@@ -122,7 +122,7 @@ func test_uppercut_hits_a_120_deg_arc_of_3_m_for_15_and_leaves_them_helpless_1_s
 func test_stimulator_heals_30() -> bool:
 	await _setup(1608)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	# His maximum the rules' player/max_hp (120 since task 32 T1): 50 down, then +30.
+	# His maximum the rules' player/max_hp: 50 down, then +30.
 	var top := player.health.max_hp
 	player.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_AREA))
 	await game_seconds(0.7)
@@ -162,10 +162,9 @@ func test_casing_absorbs_the_next_2_hits_whole_and_a_repeat_tops_it_up_to_2() ->
 	return true
 
 
-## Rules 4 (D-039, b7c0868): a blow the casing absorbs gives 0.6 s of
-## invulnerability (player/casing_invuln): two blows of one instant take one
-## charge; a blow 0.5 s later neither lands nor takes a charge; after 0.6 s the
-## next blow takes the next charge.
+## Rules 4: a blow the casing absorbs gives 0.6 s of invulnerability (player/casing_invuln): two blows of
+## one instant take one charge; a blow 0.5 s later neither lands nor takes a charge; after 0.6 s the next
+## blow takes the next charge.
 func test_an_absorbed_blow_gives_0_6_s_two_blows_of_one_instant_take_one_charge() -> bool:
 	await _setup(1610)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
@@ -193,8 +192,8 @@ func test_an_absorbed_blow_gives_0_6_s_two_blows_of_one_instant_take_one_charge(
 
 
 func test_casing_two_hits_at_once_spend_one_charge() -> bool:
-	# R-7 (decided): rules 4, a hit the casing absorbs gives the usual 0.6 s of
-	# invulnerability after a hit (rules 1.3): two blows landing together take one charge.
+	# Rules 4: a hit the casing absorbs gives the usual 0.6 s of invulnerability after a hit (rules 1.3):
+	# two blows landing together take one charge.
 	await _setup(1616)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await _fire(&"casing")
@@ -207,10 +206,9 @@ func test_casing_two_hits_at_once_spend_one_charge() -> bool:
 
 
 func test_modules_reach_through_walls() -> bool:
-	# Rules 4, under the table (question R-8 of the first pass, decided): modules
-	# hit through walls and obstacles, only the fists do not. Every module that
-	# hits an area hits a creep behind the corner of a block (the grey room: the block
-	# at x 5..7, z -2.5..-0.5; the hero west of it, the creep north of it).
+	# Rules 4, under the table: modules hit through walls and obstacles, only the fists do not. Every module
+	# that hits an area hits a creep behind the corner of a block (the grey room: the block at x 5..7,
+	# z -2.5..-0.5; the hero west of it, the creep north of it).
 	for id: StringName in [&"wave", &"chain", &"uppercut", &"arson"]:
 		await start_main(1617, EXACT.merged({&"creep/hp": 500.0}))
 		no_hit_stop()
@@ -294,8 +292,7 @@ func test_rewind_returns_to_where_the_hero_was_3_s_ago_with_that_health() -> boo
 
 
 func test_rewind_after_healing_keeps_the_higher_health() -> bool:
-	# Rules 4, the rewind (Q-1 of the first pass, decided): the health of that
-	# moment, but never below the health now.
+	# Rules 4, the rewind: the health of that moment, but never below the health now.
 	await _setup(1614)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	drum.install(0, &"rewind")
