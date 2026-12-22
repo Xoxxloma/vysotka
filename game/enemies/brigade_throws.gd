@@ -47,12 +47,17 @@ func _tick(delta: float) -> void:
 		_throw_next = (_throw_next + 1) % workers.size()
 		if not can_throw(worker):
 			continue
-		throw_billet(worker, hero if thrown.is_empty() else _second_spot(worker, hero))
+		throw_billet(worker, hero if thrown.is_empty() else second_spot(worker, hero))
 		thrown.append(worker)
 		if thrown.size() >= count:
 			break
 	if not thrown.is_empty():
-		_throw_left = Brigade.tuned(&"t2boss/throw_period")
+		hold_period()
+
+
+## The next throw a period off (t2boss/throw_period), as after a throw.
+func hold_period() -> void:
+	_throw_left = Brigade.tuned(&"t2boss/throw_period")
 
 
 ## 31.8b (the lead): `worker` has a hand free to throw - not stunned and no taut
@@ -74,7 +79,7 @@ func can_throw(worker: BrigadeWorker) -> bool:
 
 ## The second billet's spot: where the hero runs to over its flight, or (him
 ## standing) THROW_SIDE beside him across the way from `worker`.
-func _second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
+func second_spot(worker: BrigadeWorker, hero: Vector3) -> Vector3:
 	var body := brigade.target as CharacterBody3D
 	var run := Brigade._flat(body.velocity) if body != null else Vector3.ZERO
 	if run.length() >= THROW_LEAD_FROM:

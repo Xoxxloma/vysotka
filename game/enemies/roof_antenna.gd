@@ -57,7 +57,7 @@ func _max_hp() -> float:
 	return tune(&"roof/antenna_hp") * clampf(hp_share, 0.05, 1.0)
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 

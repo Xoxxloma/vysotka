@@ -186,7 +186,7 @@ func _max_hp() -> float:
 
 
 ## Never pushed (rules §8т.2).
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 
@@ -211,6 +211,10 @@ func is_winding_up() -> bool:
 ## Seconds of the telegraph left; 0 outside it.
 func windup_left() -> float:
 	return maxf(_warn_left, 0.0)
+
+
+func is_winding() -> bool:
+	return is_winding_up() or windup_left() > 0.0
 
 
 ## His sector now (world XZ points), as the telegraph draws it.
@@ -293,7 +297,7 @@ func _take_knocked() -> void:
 	var source := body.pushed_by()
 	var hit := PlayerDamage.hit(amount, HitInfo.KIND_THROW, source, Flat.of(global_position - body.global_position).normalized(), 0.0, THROW_TAG) if source != null else HitInfo.make(amount, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0, THROW_TAG)
 	hurtbox.take_hit(hit)
-	body.call(&"_slam_into_wall", Flat.of(body.global_position - global_position).normalized())
+	body.slam_into_wall(Flat.of(body.global_position - global_position).normalized())
 
 
 ## §8т.7: an enemy thrown into him hits him `fused/throw_scale` times - the

@@ -616,7 +616,7 @@ func _all_ways() -> Array[Dictionary]:
 
 
 ## §8яи (461a3de; QA: a brute grows in the game, §8ж.4): the radius of `scene`'s
-## enemy as it comes - its scene's body_radius times its growth (Enemy._grown_scale,
+## enemy as it comes - its scene's body_radius times its growth (Enemy.grown_scale,
 ## an elite's with it) - one instance made per kind, never in the tree; 0 for
 ## no enemy. Kept per scene and elite.
 func _body_width(scene: PackedScene, elite: bool = false) -> float:
@@ -629,7 +629,7 @@ func _body_width(scene: PackedScene, elite: bool = false) -> float:
 		if node is Enemy:
 			var enemy := node as Enemy
 			enemy.is_elite = elite
-			width = enemy.body_radius * enemy._grown_scale()
+			width = enemy.body_radius * enemy.grown_scale()
 		if node != null:
 			node.free()
 		_widths[key] = width

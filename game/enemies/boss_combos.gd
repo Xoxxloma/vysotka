@@ -429,7 +429,7 @@ func _count(name: StringName, field: String, amount: float = 1.0) -> void:
 
 
 static func _hero(boss: Boss) -> float:
-	var health := boss.target.get(&"health") as Health if is_instance_valid(boss.target) else null
+	var health := boss.target.get_node_or_null(^"Health") as Health if is_instance_valid(boss.target) else null
 	return health.hp if health != null else -1.0
 
 

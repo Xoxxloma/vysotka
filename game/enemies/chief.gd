@@ -179,7 +179,7 @@ var _rng := RandomNumberGenerator.new()
 var _bar_told: bool = false
 ## Task 73.4: his moves (folders, reprimand, the stars); the chain's steps left;
 ## this series' bounces; his window's rest due as the chain ends.
-var moves: RefCounted
+var moves: MOVES
 var _chain: Array[StringName] = []
 var _series_bounces: int = 0
 var _rest_due: bool = false
@@ -208,7 +208,7 @@ func _ready() -> void:
 	add_child(_line)
 	_bar_told = is_inside_tree()
 	moves = MOVES.new(self)
-	moves.call(&"warm")
+	moves.warm()
 	health.damaged.connect(_on_chief_damaged)
 	_tell_bar()
 
@@ -236,7 +236,7 @@ func tune(key: StringName) -> float:
 	return super.tune(own)
 
 
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return tune(&"chief/scale")
 
 
@@ -267,8 +267,8 @@ func _physics_process(delta: float) -> void:
 	if _intro_left == 0.0 and _spawn_left <= 0.0 and health != null and not health.is_dead() and has_live_target():
 		_tick_calls(step)
 	if moves != null:
-		moves.call(&"tick_dizzy", step, is_open() and health != null and not health.is_dead())
-		moves.call(&"tick_stacks", step, health != null and not health.is_dead())
+		moves.tick_dizzy(step, is_open() and health != null and not health.is_dead())
+		moves.tick_stacks(step, health != null and not health.is_dead())
 	super._physics_process(delta)
 
 
@@ -283,8 +283,8 @@ func _tick(delta: float) -> void:
 		stop()
 		face(direction_to_target())
 		return
-	if moves != null and moves.call(&"busy"):
-		moves.call(&"tick", delta)
+	if moves != null and moves.busy():
+		moves.tick(delta)
 		return
 	super._tick(delta)
 
@@ -361,15 +361,15 @@ func _begin_step(step: StringName) -> bool:
 			_enter(State.TELEGRAPH)
 			_say_one("CHIEF_SLAM_%d", tune(&"chief/line_sec"), false)
 		FOLDERS:
-			moves.call(&"begin_folders")
+			moves.begin_folders()
 			_say_one("CHIEF_FOLDERS_%d", tune(&"chief/line_sec"), false)
 		REPRIMAND:
 			if distance_to_target() < SHORTEST_REPRIMAND or not has_clear_line(target.global_position):
 				return false
-			moves.call(&"begin_reprimand")
+			moves.begin_reprimand()
 			_say_one("CHIEF_REPRIMAND_%d", tune(&"chief/line_sec"), false)
 		STACK:
-			moves.call(&"begin_stack")
+			moves.begin_stack()
 		PINBALL:
 			_enter(State.CHARGE_WINDUP)
 		_:
@@ -428,13 +428,13 @@ func _hazard_met() -> bool:
 ## A stun drops a move begun.
 func _interrupt() -> void:
 	if moves != null:
-		moves.call(&"cancel")
+		moves.cancel()
 	super._interrupt()
 
 
 ## Task 73.4: the stars over his head show (tests).
 func dizzy_shown() -> bool:
-	return moves != null and bool(moves.call(&"dizzy_shown"))
+	return moves != null and moves.dizzy_shown()
 
 
 ## The calls of «Отдел» from chief/call_from: the first chief/call_after after
@@ -533,8 +533,8 @@ func _stun_open() -> void:
 ## His fall: the line stays chief/fall_sec where he fell, the bar goes.
 func _die(hit: HitInfo) -> void:
 	if moves != null:
-		moves.call(&"cancel")
-		moves.call(&"tick_dizzy", 0.0, false)
+		moves.cancel()
+		moves.tick_dizzy(0.0, false)
 	var keys := LedBoard.numbered("CHIEF_FALL_%d")
 	if not keys.is_empty() and get_parent() != null:
 		var key: StringName = keys[_rng.randi_range(0, keys.size() - 1)]
@@ -570,10 +570,9 @@ func _say_one(pattern: String, seconds: float, always: bool) -> void:
 	var look := _look()
 	if look != null:
 		if pattern.contains("CALL") or pattern.contains("PHASE"):
-			if look.has_method(&"shout"):
-				look.call(&"shout")
-		elif look.has_method(&"talk"):
-			look.call(&"talk", seconds)
+			look.shout()
+		else:
+			look.talk(seconds)
 
 
 func _tick_line(delta: float) -> void:

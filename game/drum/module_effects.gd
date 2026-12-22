@@ -499,7 +499,7 @@ func _preset_wave() -> void:
 		var knockback := _preset_tune(&"module/wave/knockback")
 		var foe := enemy as Enemy
 		if foe != null and foe.role == ROLE_BRUTE:
-			var scale := foe._knockback_scale()
+			var scale := foe.push_scale()
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
 	# Rules §8яд.5в (task 25, the author): no hero's teal in it - a white ring of

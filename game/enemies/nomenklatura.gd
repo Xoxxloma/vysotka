@@ -137,7 +137,7 @@ func _max_hp() -> float:
 
 
 ## Its model is as wide as its scene (no brute/scale); an elite's grows.
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return tune(&"elite/brute_scale") if is_elite else 1.0
 
 
@@ -163,8 +163,8 @@ func _tick(delta: float) -> void:
 		return
 	_slam()
 	var look := _look()
-	if look != null and look.has_method(&"strike"):
-		look.call(&"strike")
+	if look != null:
+		look.strike()
 	_enter(State.RECOVERY)
 
 
@@ -187,21 +187,21 @@ func _enter(next: State) -> void:
 	var look := _look()
 	match next:
 		State.CHARGE_WINDUP:
-			if look != null and look.has_method(&"windup"):
-				look.call(&"windup", tune(&"nomen/spin"))
+			if look != null:
+				look.windup(tune(&"nomen/spin"))
 		State.TELEGRAPH:
-			if look != null and look.has_method(&"windup"):
-				look.call(&"windup", tune(&"nomen/spin_windup"))
+			if look != null:
+				look.windup(tune(&"nomen/spin_windup"))
 		State.CHARGE:
 			bounces_done = 0
 			_hero_struck_id = 0
 			_new_leg(Flat.of(global_position), _charge_direction)
-			if look != null and look.has_method(&"ram"):
-				look.call(&"ram")
+			if look is NomenklaturaLook:
+				(look as NomenklaturaLook).ram()
 	if was == State.CHARGE and next != State.CHARGE:
 		_stub_telegraph.clear()
-		if look != null and look.has_method(&"strike"):
-			look.call(&"strike")
+		if look != null:
+			look.strike()
 	elif was == State.CHARGE_WINDUP and next != State.CHARGE:
 		_stub_telegraph.clear()
 
@@ -441,6 +441,6 @@ func _slam_hit(at: Vector3) -> HitInfo:
 	return hit
 
 
-func _look() -> Node:
-	return visual.get_node_or_null(^"Look") if visual != null else null
+func _look() -> Tier3Look:
+	return visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
 

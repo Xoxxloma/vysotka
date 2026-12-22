@@ -223,13 +223,17 @@ func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
 
 
+func is_winding() -> bool:
+	return is_winding_up() or windup_left() > 0.0
+
+
 ## Where the bottle would land now: where the target will be in
 ## `shooter/bottle_lead`, inside the room.
 func bottle_target() -> Vector3:
 	var at := Flat.of(target.global_position) if has_live_target() else Flat.of(global_position)
-	var moving: Variant = target.get(&"velocity") if has_live_target() else null
-	if moving is Vector3:
-		at += Flat.of(moving as Vector3) * tune(&"shooter/bottle_lead")
+	var body := target as CharacterBody3D if has_live_target() else null
+	if body != null:
+		at += Flat.of(body.velocity) * tune(&"shooter/bottle_lead")
 	var room := _room_rect()
 	if room.has_area():
 		var inner := room.grow(-0.5)

@@ -91,9 +91,9 @@ func _tick(delta: float) -> void:
 	var was := state
 	super._tick(delta)
 	if was == State.WINDUP and state == State.LUNGE:
-		var look := visual.get_node_or_null(^"Look") if visual != null else null
-		if look != null and look.has_method(&"strike"):
-			look.call(&"strike", tune(&"creep/lunge_duration"))
+		var look := visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
+		if look != null:
+			look.strike(tune(&"creep/lunge_duration"))
 
 
 func _enter(next: State) -> void:

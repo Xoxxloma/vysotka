@@ -195,7 +195,7 @@ func test_a_plain_one_bites_once_then_waits_its_cooldown() -> bool:
 ## EntryPoints.WIDE_FROM), PalaceForce on open floor.
 func test_its_body_is_wide() -> bool:
 	var piano := SCENE.instantiate() as Enemy
-	check(piano.body_radius * piano.call(&"_grown_scale") >= EntryPoints.WIDE_FROM, "wide: %.2f" % piano.body_radius)
+	check(piano.body_radius * piano.grown_scale() >= EntryPoints.WIDE_FROM, "wide: %.2f" % piano.body_radius)
 	piano.free()
 	return true
 

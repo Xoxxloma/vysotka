@@ -178,8 +178,8 @@ var is_elite: bool = false
 ## False for one that keeps no other enemy company (is_last_in_room, §8яз): the
 ## supports set it (the healer, the inspector), and a phantom on its enemy.
 var keeps_company: bool = true
-## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
-var guards: Array[Node] = []
+## What guards it (rules §8в.13-14, add_guard): the guard_hit of the brute's armour, of an elite's shield.
+var guards: Array[Callable] = []
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -260,7 +260,7 @@ var _visual_scale: float = 1.0
 ## Task 14 (rules §8ж.4): the whole body is this many times its scene's - the
 ## model, the capsules of the body and of the hurtbox, body_radius and the
 ## route grid (and the zones of the brute's blows). Set entering the tree, by
-## _grown_scale(); health and damage never follow it.
+## grown_scale(); health and damage never follow it.
 var body_size: float = 1.0
 
 ## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
@@ -286,7 +286,7 @@ func _ready() -> void:
 		tune(key)
 	for key: StringName in _tuning():
 		tune(key)
-	_grow(_grown_scale())
+	_grow(grown_scale())
 
 	var health_node := get_node_or_null(^"Health")
 	var hurtbox_node := get_node_or_null(^"Hurtbox")
@@ -483,7 +483,7 @@ func make_elite() -> void:
 
 ## How many times its scene's the whole body is (body_size): 1, the brute's
 ## brute/scale (task 14, rules §8ж.4). Read entering the tree, after make_elite().
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return 1.0
 
 
@@ -536,25 +536,29 @@ func _grow(by: float) -> void:
 func takes_shield() -> bool: return true
 
 
-## A guard of this enemy (rules §8в.13-14: BruteArmor, EliteShield): asked
-## before every hit that is not true damage (its guard_hit(hit) -> bool).
-func add_guard(guard: Node) -> void:
-	guards.append(guard)
+## True in its windup: its attack telegraphed, not yet struck (Augments.winding, «Контратака»).
+func is_winding() -> bool: return false
+
+
+## A guard of this enemy (rules §8в.13-14: BruteArmor, EliteShield): its guard_hit(hit) -> bool,
+## a method of the guard's node, asked before every hit that is not true damage.
+func add_guard(guard_hit: Callable) -> void:
+	guards.append(guard_hit)
 	if health != null:
 		health.pre_hit = _guard_hit
 
 
 ## The guard of `script` on this enemy (BruteArmor, EliteShield); null when none.
 func guard_of(script: Script) -> Node:
-	for guard in guards:
-		if is_instance_valid(guard) and guard.get_script() == script:
-			return guard
+	for check: Callable in guards:
+		if check.is_valid() and check.get_object().get_script() == script:
+			return check.get_object() as Node
 	return null
 
 
 func _guard_hit(hit: HitInfo) -> bool:
-	for guard in guards:
-		if is_instance_valid(guard) and not guard.call(&"guard_hit", hit):
+	for check: Callable in guards:
+		if check.is_valid() and not check.call(hit):
 			return false
 	return true
 
@@ -702,7 +706,7 @@ func squeezes() -> bool: return true
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
 ## that fades with `enemy/knockback_friction`. A new push may slam the enemy into a wall again (rules §2.15).
 func apply_knockback(impulse: Vector3) -> void:
-	_push(impulse, _knockback_scale())
+	_push(impulse, push_scale())
 	# §8яа.8а: a push of no strike is no «отброшен».
 	_strike_push = false
 
@@ -734,7 +738,7 @@ func knockback_velocity() -> Vector3:
 ## (`enemy/wall_slam_speed` 6 m/s times its push scale, §2.15); a series' blow,
 ## a shove, a blast - no. The fused's x2, the press's hold, the Brigade's stun.
 func is_knocked() -> bool:
-	return _strike_push and _knockback.length() >= tune(&"enemy/wall_slam_speed") * _knockback_scale()
+	return _strike_push and _knockback.length() >= tune(&"enemy/wall_slam_speed") * push_scale()
 
 
 ## §8яа.8: the enemy knocked (is_knocked) into `target` - within its body's and
@@ -839,6 +843,11 @@ func direction_to_target() -> Vector3:
 	if offset.length_squared() < 0.0001:
 		return facing
 	return offset.normalized()
+
+
+## Its route looked for anew at the next walk_to (the room's walls changed under it).
+func repath_now() -> void:
+	_repath_left = 0.0
 
 
 ## Walks towards `goal` at `speed` along the room's route (a straight line
@@ -981,10 +990,8 @@ func face(direction: Vector3) -> void:
 func make_telegraph() -> Telegraph:
 	var decal := Telegraph.new()
 	decal.name = "Telegraph"
-	if room_nav != null and room_nav.has_method(&"bounds"):
-		var room: Variant = room_nav.call(&"bounds")
-		if room is Rect2:
-			decal.clip_rect = room
+	if room_nav != null:
+		decal.clip_rect = room_nav.bounds()
 	add_child(decal)
 	return decal
 
@@ -1061,13 +1068,13 @@ func _max_hp() -> float:
 	return 0.0
 
 
-func _knockback_scale() -> float:
-	return knockback_scale
+## Multiplier of a plain push on it: knockback_scale; heavy bodies their own.
+func push_scale() -> float: return knockback_scale
 
 
 ## Multiplier of the strong strike's push (rules §8в.1): the enemy's own; the brute's is its knob.
 func _strike_knockback_scale() -> float:
-	return _knockback_scale()
+	return push_scale()
 
 
 ## Whatever the enemy was doing is dropped: it was stunned or frozen.
@@ -1205,7 +1212,7 @@ func _on_damaged(hit: HitInfo) -> void:
 		# §8яа.8а: «отброшен» by the strong strike only.
 		_strike_push = hit.tag == HitInfo.TAG_STRIKE or hit.strike_push
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
-	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else _knockback_scale())
+	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else push_scale())
 	if flash_mesh != null:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC
@@ -1255,7 +1262,7 @@ func _fall(tag: StringName = SHAFT_TAG, what: StringName = &"") -> void:
 
 
 ## The wall's blow by the speed into it and `enemy/wall_slam_stun` (enemy_flight.gd).
-func _slam_into_wall(normal: Vector3) -> void:
+func slam_into_wall(normal: Vector3) -> void:
 	_flight._slam_into_wall(normal)
 
 

@@ -153,7 +153,7 @@ static func attach(brute: Enemy) -> BruteArmor:
 	armor._brute = brute
 	# Under the body that turns to its facing: the capsule's plates turn with it.
 	(brute.visual if brute.visual != null else brute).add_child(armor)
-	brute.add_guard(armor)
+	brute.add_guard(armor.guard_hit)
 	return armor
 
 

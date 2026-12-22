@@ -97,7 +97,7 @@ func _ready() -> void:
 	_armour.name = "Armour"
 	_armour._enemy = self
 	(visual if visual != null else self).add_child(_armour)
-	add_guard(_armour)
+	add_guard(_armour.guard_hit)
 
 
 ## No charge of the brute's: its body's blow is none of its (rules §7).
@@ -132,7 +132,7 @@ func takes_shield() -> bool:
 
 
 ## Its scene's size; an elite's the brute's elite growth.
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return tune(&"elite/brute_scale") if is_elite else 1.0
 
 
@@ -217,7 +217,9 @@ func _enter_move(next: Move) -> void:
 			bite.begin()
 			bite.draw(0.0)
 			Events.sfx.emit(&"brute_slam_windup", global_position)  # Its own sound: a task of the sound.
-			_look_call(&"windup", _total)
+			var look := _look()
+			if look != null:
+				look.windup(_total)
 		Move.LUNGE:
 			var sec := maxf(tune(&"piano/lunge_sec"), 0.01)
 			_left = sec
@@ -237,7 +239,9 @@ func _bite() -> void:
 	bites += 1
 	_series += 1
 	_cooldown_left = tune(&"piano/cooldown")
-	_look_call(&"strike", -1.0)
+	var look := _look()
+	if look != null:
+		look.strike(-1.0)
 	if is_elite and _series < int(tune(&"piano/elite_bites")):
 		_enter_move(Move.WINDUP)
 		return
@@ -245,7 +249,6 @@ func _bite() -> void:
 	_enter_move(Move.RECOVERY)
 
 
-func _look_call(method: StringName, seconds: float) -> void:
-	var look := visual.get_node_or_null(^"Look") if visual != null else null
-	if look != null and look.has_method(method):
-		look.call(method, seconds)
+## Its look's clips (windup, strike); null with no model of the tiers' looks.
+func _look() -> Tier3Look:
+	return visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null

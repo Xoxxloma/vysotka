@@ -31,7 +31,7 @@ var source: Node
 var _elapsed: float = 0.0
 var _next_tick: float = 0.0
 var _room: WeakRef
-var _look: Node3D
+var _look: FIRE_LOOK
 var _heard: Node3D
 var _out: bool = false
 
@@ -64,7 +64,7 @@ func _ready() -> void:
 	# §7а (the lead on 35.6's frames): a lying zone in its material, not a red
 	# fill; task 51.6: burning fuel over the zone's own shape, tongues standing
 	# over it, embers and smoke (FireLook) - all its time, then dying out.
-	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y)
+	_look = FIRE_LOOK.new().setup(centre, outline, radius, FLOOR_Y) as FIRE_LOOK
 	add_child(_look)
 
 
@@ -88,7 +88,7 @@ func _physics_process(delta: float) -> void:
 		_go_out()
 		return
 	if is_instance_valid(_look):
-		_look.call(&"burn_left", duration - _elapsed)
+		_look.burn_left(duration - _elapsed)
 
 
 ## How long it burns: `shooter/puddle_sec` (the Brigade's fire its own, BrigadeFire).
@@ -120,7 +120,7 @@ func _go_out() -> void:
 	if is_instance_valid(_heard):
 		Events.sfx_loop.emit(&"fire_loop", _heard, false)
 	if is_instance_valid(_look):
-		_look.call(&"go_out")
+		_look.go_out()
 	else:
 		queue_free()
 

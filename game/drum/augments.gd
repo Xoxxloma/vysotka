@@ -543,29 +543,11 @@ static func _flat_gap(enemy: Node3D, at: Vector3) -> float:
 static func winding(enemy: Node) -> bool:
 	if enemy == null:
 		return false
-	if _says_windup(enemy):
+	if enemy is Enemy and (enemy as Enemy).is_winding():
 		return true
 	for child in enemy.get_children():
 		if child is Telegraph and (child as Telegraph).visible:
 			return true
-	return false
-
-
-## The enemies that say their windup themselves: the shooters, the fused, the inspector
-## (is_winding_up), the boss and the creeps (windup_left), the brutes (is_charging).
-static func _says_windup(enemy: Node) -> bool:
-	if enemy is Shooter:
-		return (enemy as Shooter).is_winding_up() or (enemy as Shooter).windup_left() > 0.0
-	if enemy is Fused:
-		return (enemy as Fused).is_winding_up() or (enemy as Fused).windup_left() > 0.0
-	if enemy is Inspector:
-		return (enemy as Inspector).is_winding_up()
-	if enemy is Boss:
-		return (enemy as Boss).windup_left() > 0.0
-	if enemy is Creep:
-		return (enemy as Creep).windup_left() > 0.0
-	if enemy is Brute:
-		return (enemy as Brute).is_charging()
 	return false
 
 

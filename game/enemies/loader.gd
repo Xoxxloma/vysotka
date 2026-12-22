@@ -143,7 +143,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	# After the armour (Brute._ready): its cut first, then ×2 on what passes.
-	add_guard(self)
+	add_guard(guard_hit)
 	_dress()
 
 

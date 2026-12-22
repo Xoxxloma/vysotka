@@ -346,6 +346,10 @@ func is_winding_up() -> bool:
 	return _blow_warn >= 0.0
 
 
+func is_winding() -> bool:
+	return is_winding_up()
+
+
 ## Its blow's sector now (world XZ points), as the telegraph draws it.
 func blow_zone() -> PackedVector2Array:
 	return _blow_zone

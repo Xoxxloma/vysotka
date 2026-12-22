@@ -88,9 +88,9 @@ func _ready() -> void:
 	# Task 47: the line on the floor, cut to her room as her own telegraph is; their trail.
 	_line = Telegraph.new()
 	_line.name = "FlightLine"
-	var hers: Variant = source.get(&"telegraph") if is_instance_valid(source) else null
-	if hers is Telegraph:
-		_line.clip_rect = (hers as Telegraph).clip_rect
+	var boss := source as Boss if is_instance_valid(source) else null
+	if boss != null and boss.telegraph != null:
+		_line.clip_rect = boss.telegraph.clip_rect
 	add_child(_line)
 	add_child(_trail())
 	# Drawn as they leave her hand: her windup's strip went this step (thrown in her tick).
@@ -115,8 +115,8 @@ func _physics_process(delta: float) -> void:
 			home = Vector3(source.global_position.x, HEIGHT, source.global_position.z)
 		var to := home - global_position
 		if to.length() <= HIT_RADIUS or not is_instance_valid(source):
-			if is_instance_valid(source) and source.has_method(&"_keys_back"):
-				source.call(&"_keys_back")
+			if is_instance_valid(source) and source is Boss:
+				(source as Boss).keys_back()
 			queue_free()
 			return
 		global_position += to.normalized() * minf(speed * delta, to.length())

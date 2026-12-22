@@ -15,6 +15,7 @@
 ## The Brigade's child "Series"; the Brigade asks it as a formation is drawn, runs (the ring), ends.
 extends Node
 
+const THROWS := preload("res://enemies/brigade_throws.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/regroup": 1.0,
 	&"t2boss/combo_share": 0.5,
@@ -129,7 +130,7 @@ func hero_in_ring() -> bool:
 ## The gather's break between two formations: the chain's two ends throw at the hero, one where he stands, the
 ## other where he runs to (whatever his distance: the attacks one after another).
 func gather_throws() -> void:
-	var throws := brigade.get_node_or_null(^"Throws")
+	var throws := brigade.get_node_or_null(^"Throws") as THROWS
 	if throws == null or not is_instance_valid(brigade.target):
 		return
 	var hero := Brigade._flat(brigade.target.global_position)
@@ -138,12 +139,12 @@ func gather_throws() -> void:
 	for worker in ends:
 		if worker.is_stunned():
 			continue
-		throws.call(&"throw_billet", worker, hero if first else throws.call(&"_second_spot", worker, hero))
+		throws.throw_billet(worker, hero if first else throws.second_spot(worker, hero))
 		gather_billets += 1
 		first = false
 	# The formation's own throws a period after these (the gather's billets one more of them, not a heap).
 	if not first:
-		throws.set(&"_throw_left", Brigade.tuned(&"t2boss/throw_period"))
+		throws.hold_period()
 
 
 ## The line with the foreman's billets: his throw at the hero each t2boss/combo_throw_gap while it runs.
@@ -156,10 +157,10 @@ func _physics_process(delta: float) -> void:
 	if _throw_left > 0.0:
 		return
 	_throw_left = maxf(tuned(&"t2boss/combo_throw_gap"), 0.2)
-	var throws := brigade.get_node_or_null(^"Throws")
+	var throws := brigade.get_node_or_null(^"Throws") as THROWS
 	var boss := brigade.foreman()
 	if throws != null and is_instance_valid(boss) and not boss.is_stunned():
-		throws.call(&"throw_billet", boss, Brigade._flat(brigade.target.global_position))
+		throws.throw_billet(boss, Brigade._flat(brigade.target.global_position))
 
 
 ## The overheat: a new series - its regroups from nought.

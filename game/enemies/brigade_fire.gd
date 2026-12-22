@@ -26,9 +26,9 @@ func _ready() -> void:
 	super._ready()
 	name = "BrigadeFire"
 	# Its Brigade down, its fire goes out with its bottles (Brigade._on_died).
-	var bar: Variant = source.get(&"health") if is_instance_valid(source) else null
-	if bar is Health:
-		(bar as Health).died.connect(_on_brigade_down, CONNECT_ONE_SHOT)
+	var brigade := source as Brigade if is_instance_valid(source) else null
+	if brigade != null and brigade.health != null:
+		brigade.health.died.connect(_on_brigade_down, CONNECT_ONE_SHOT)
 
 
 func _on_brigade_down(_hit: HitInfo) -> void:

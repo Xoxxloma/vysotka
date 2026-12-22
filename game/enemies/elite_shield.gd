@@ -54,7 +54,7 @@ static func attach(enemy: Enemy) -> EliteShield:
 	shield._enemy = enemy
 	# Under the body that turns to its facing: the band stays in front.
 	(enemy.visual if enemy.visual != null else enemy).add_child(shield)
-	enemy.add_guard(shield)
+	enemy.add_guard(shield.guard_hit)
 	return shield
 
 

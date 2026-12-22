@@ -47,7 +47,7 @@ func put_out() -> void:
 			clerks.append(node)
 	for group in GROUPS:
 		for node in k.get_tree().get_nodes_in_group(group):
-			var from: Variant = node.get(&"source")
+			var from: Variant = _source_of(node)
 			# A shot whose shooter is gone is of the hall's last fight - his or his clerks'.
 			var his: bool = (from == k or clerks.has(from)) if is_instance_valid(from) else node is Rivet
 			if his and not node.is_queued_for_deletion():
@@ -55,6 +55,21 @@ func put_out() -> void:
 	for clerk in clerks:
 		_still(clerk)
 	_keep_figure()
+
+
+## Whose shot `node` of GROUPS is (each has its `source`); a Variant: the shooter may be freed.
+static func _source_of(node: Node) -> Variant:
+	if node is Rivet:
+		return (node as Rivet).source
+	if node is BossChunk:
+		return (node as BossChunk).source
+	if node is STAMP:
+		return (node as STAMP).source
+	if node is RESOLUTION:
+		return (node as RESOLUTION).source
+	if node is CIRCULAR:
+		return (node as CIRCULAR).source
+	return null
 
 
 ## His look (CharacterVisual) under his figure; null with the stand-in.
@@ -98,7 +113,7 @@ static func _still(node: Node) -> void:
 func begin(seconds: float) -> void:
 	vanish_sec = maxf(seconds, 0.0)
 	_vanished = 0.0
-	k.look.call(&"set_glass", false)
+	k.look.set_glass(false)
 	_keep_figure()
 	var place := k.get_parent()
 	if place == null:

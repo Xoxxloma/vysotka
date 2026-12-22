@@ -23,7 +23,7 @@ const WAVE_SCENES: Array[String] = [
 
 
 func test_the_rule_holds_the_widest_wave_body() -> bool:
-	# As they come in the game: grown (§8ж.4, Enemy._grown_scale; QA: a brute's
+	# As they come in the game: grown (§8ж.4, Enemy.grown_scale; QA: a brute's
 	# scene says 0.65, it comes 0.78) - WaveDirector._body_width.
 	var director := WaveDirector.new()
 	var widest := 0.0

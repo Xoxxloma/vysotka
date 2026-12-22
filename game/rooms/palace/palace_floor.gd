@@ -55,7 +55,7 @@ static func refresh(arena: Arena, rect: Rect2) -> void:
 		return
 	for node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and is_instance_valid(node):
-			node.set(&"_repath_left", 0.0)
+			(node as Enemy).repath_now()
 
 
 ## Every body (the hero, the enemies, the dead ones still lying) that overlaps

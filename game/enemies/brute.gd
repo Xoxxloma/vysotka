@@ -276,6 +276,11 @@ func is_charging() -> bool:
 	return state == State.CHARGE_WINDUP or state == State.CHARGE
 
 
+## Its charge's windup and the charge itself count as its windup («Контратака»).
+func is_winding() -> bool:
+	return is_charging()
+
+
 ## Which way the charge goes.
 func charge_direction() -> Vector3:
 	return _charge_direction
@@ -351,7 +356,7 @@ func _tuning() -> Dictionary[StringName, float]:
 	return _all_tuning
 
 
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return tune(&"brute/scale") * (tune(&"elite/brute_scale") if is_elite else 1.0)
 
 
@@ -370,7 +375,7 @@ func _max_hp() -> float:
 	return tune(&"brute/hp")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return tune(&"brute/knockback_scale")
 
 

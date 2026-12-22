@@ -59,7 +59,7 @@ var escaped: bool = false
 var signs: int = 0
 var sign_windows: int = 0
 var calls: int = 0
-var resolution: Node3D
+var resolution: RESOLUTION
 ## The rings sent (tests).
 var circulars: Array[Node3D] = []
 ## Delayed parts of the steps: [{left, do: Callable}].
@@ -118,9 +118,9 @@ func run(step: StringName, left: float = INF) -> float:
 		&"stamp_gap":
 			var at := _hero_spot()
 			if is_instance_valid(resolution) and resolution.is_inside_tree():
-				var front: float = resolution.call(&"front_in", stamp_warn())
-				var gap := float(resolution.get(&"gap_at"))
-				at = Vector3(gap, 0.0, front) if bool(resolution.get(&"along_z")) else Vector3(front, 0.0, gap)
+				var front := resolution.front_in(stamp_warn())
+				var gap := resolution.gap_at
+				at = Vector3(gap, 0.0, front) if resolution.along_z else Vector3(front, 0.0, gap)
 			stamp_at(_in_hall(at))
 			return stamp_warn()
 		&"visa":
@@ -267,11 +267,11 @@ func escape_sec() -> float:
 func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	var size := k.tune(&"kadr/stamp_size")
 	at = off_gaps(at)
-	var stamp: Node3D = STAMP.new().setup(k, at, Vector2(size, size), stamp_warn() if warn < 0.0 else warn,
-		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick"))
+	var stamp: STAMP = STAMP.new().setup(k, at, Vector2(size, size), stamp_warn() if warn < 0.0 else warn,
+		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick")) as STAMP
 	if _stamp_materials.size() == 2:
-		stamp.set(&"head_material", _stamp_materials[0])
-		stamp.set(&"ink_material", _stamp_materials[1])
+		stamp.head_material = _stamp_materials[0]
+		stamp.ink_material = _stamp_materials[1]
 	_room().add_child(stamp)
 	return stamp
 
@@ -281,12 +281,13 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 func off_gaps(at: Vector3) -> Vector3:
 	var half := k.tune(&"kadr/stamp_size") * 0.5
 	var hall := k.hall().grow(-half)
-	for node in k.get_tree().get_nodes_in_group(RESOLUTION.GROUP):
-		if not bool(node.get(&"crossed")) or node.is_queued_for_deletion():
+	for node: Node in k.get_tree().get_nodes_in_group(RESOLUTION.GROUP):
+		var line := node as RESOLUTION
+		if line == null or not line.crossed or line.is_queued_for_deletion():
 			continue
-		var along_z := bool(node.get(&"along_z"))
-		var centre := float(node.get(&"gap_at"))
-		var clear := float(node.get(&"gap")) * 0.5 + half
+		var along_z := line.along_z
+		var centre := line.gap_at
+		var clear := line.gap * 0.5 + half
 		var on := at.x if along_z else at.z
 		if absf(on - centre) >= clear:
 			continue
@@ -357,9 +358,9 @@ func _fling(shots: Array[Array]) -> void:
 		exclude.append(k.hurtbox.get_rid())
 	for shot in shots:
 		var from: Vector3 = shot[0]
-		var sheet: Node3D = SHEET.new()
-		sheet.call(&"setup", k, from + Vector3(0.0, SHEET_HEIGHT, 0.0), shot[1], k.tune(&"kadr/sheet_speed"), k.tune(&"kadr/sheet_damage"), exclude, Rivet.room_of(k))
-		sheet.set(&"paper_material", _paper)
+		var sheet: SHEET = SHEET.new()
+		sheet.setup(k, from + Vector3(0.0, SHEET_HEIGHT, 0.0), shot[1] as Vector3, k.tune(&"kadr/sheet_speed"), k.tune(&"kadr/sheet_damage"), exclude, Rivet.room_of(k))
+		sheet.paper_material = _paper
 		_room().add_child(sheet)
 	Events.sfx.emit(&"typist_burst", k.global_position)
 
@@ -483,9 +484,9 @@ func _resolution(along_z: bool, crossed: bool = false) -> void:
 		else clampf(hero.z + k.rng.randf_range(-3.0, 3.0), hall.position.y + gap, hall.end.y - gap)
 	k.say(LINES.one("KADR_RESOLUTION_%d", k.rng), k.tune(&"kadr/line_sec"))
 	resolution = RESOLUTION.new().setup(k, hall, along_z, 1.0 if down else -1.0, gap_at, gap, k.fast(&"kadr/res_speed"),
-		k.quick(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock"))
-	resolution.set(&"hero", k.target)
-	resolution.set(&"crossed", crossed)
+		k.quick(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock")) as RESOLUTION
+	resolution.hero = k.target
+	resolution.crossed = crossed
 	_room().add_child(resolution)
 
 
@@ -537,10 +538,10 @@ func _circular(delay: float, gapped: bool = false) -> void:
 	var send := func() -> void:
 		if not k.is_inside_tree():
 			return
-		var ring: Node3D = CIRCULAR.new().setup(k, Flat.of(k.global_position), k.hall(), k.body_radius + 0.6, k.fast(&"kadr/ring_speed"),
-			k.tune(&"kadr/ring_width"), k.quick(&"kadr/ring_warn"), k.tune(&"kadr/ring_damage"), k.tune(&"kadr/ring_knock"), gaps)
-		ring.set(&"hero", k.target)
-		ring.set(&"paper_material", _paper)
+		var ring: CIRCULAR = CIRCULAR.new().setup(k, Flat.of(k.global_position), k.hall(), k.body_radius + 0.6, k.fast(&"kadr/ring_speed"),
+			k.tune(&"kadr/ring_width"), k.quick(&"kadr/ring_warn"), k.tune(&"kadr/ring_damage"), k.tune(&"kadr/ring_knock"), gaps) as CIRCULAR
+		ring.hero = k.target
+		ring.paper_material = _paper
 		_room().add_child(ring)
 		circulars.append(ring)
 		Events.sfx.emit(&"typist_burst", k.global_position)

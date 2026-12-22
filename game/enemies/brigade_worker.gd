@@ -95,7 +95,7 @@ func _max_hp() -> float:
 
 
 ## Its body the table's (task 28, §3), set by _size_body: never the brute's growth.
-func _grown_scale() -> float:
+func grown_scale() -> float:
 	return 1.0
 
 
@@ -120,7 +120,7 @@ func _size_body() -> void:
 		nav = room_nav.with_radius(body_radius + NAV_MARGIN) if body_radius + NAV_MARGIN > room_nav.agent_radius else room_nav
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return PUSH_SHARE
 
 
@@ -228,7 +228,7 @@ func fall_down() -> void:
 		hurtbox.collision_layer = 0
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null and look.has_model() and not look.death_animation.is_empty():
-		look.call(&"play_action", look.death_animation)
+		look.play_action(look.death_animation)
 
 
 ## Task 59.8: the bottle leaves its hand - the shooter's throw through (its arm up

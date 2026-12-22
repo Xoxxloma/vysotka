@@ -565,8 +565,7 @@ func _max_hp() -> float:
 	return tune(&"boss/hp")
 
 
-func _knockback_scale() -> float:
-	return 0.0
+func push_scale() -> float: return 0.0
 
 
 func stops_thrown() -> bool:
@@ -632,6 +631,9 @@ func glitch_left() -> float:
 
 func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
+
+
+func is_winding() -> bool: return windup_left() > 0.0
 
 
 func is_falling() -> bool:
@@ -1477,7 +1479,7 @@ func _throw_keys() -> void:
 
 
 ## The keys back in her hand (BossKeysThrow calls it).
-func _keys_back() -> void:
+func keys_back() -> void:
 	_keys_out = false
 	var tool: Node3D = _tools.get(CONCIERGE)
 	if tool != null:

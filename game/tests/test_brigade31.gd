@@ -640,10 +640,10 @@ func test_the_star_walks_at_the_hero() -> bool:
 		return true
 	_box.health.invulnerable = false
 	check(is_equal_approx(Brigade.tuned(&"t2boss/star_sec"), 4.0), "§8яц.2 t2boss/star_sec 4")
-	# The hero a body the star's shove moves (as the player's apply_knockback), slowing,
+	# The hero a body the star's shove moves (as the player's apply_knockback: a Hero), slowing,
 	# stopped by the walls.
 	var body := GDScript.new()
-	body.source_code = "extends CharacterBody3D\nvar pushed := 0\nfunc apply_knockback(impulse: Vector3) -> void:\n\tvelocity += Vector3(impulse.x, 0.0, impulse.z)\n\tpushed += 1\nfunc _physics_process(delta: float) -> void:\n\tvelocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)\n\tmove_and_slide()\n"
+	body.source_code = "extends Hero\nvar pushed := 0\nfunc apply_knockback(impulse: Vector3) -> void:\n\tvelocity += Vector3(impulse.x, 0.0, impulse.z)\n\tpushed += 1\nfunc _physics_process(delta: float) -> void:\n\tvelocity = velocity.move_toward(Vector3.ZERO, 30.0 * delta)\n\tmove_and_slide()\n"
 	body.reload()
 	_hero.set_script(body)
 	_hero.set_physics_process(true)

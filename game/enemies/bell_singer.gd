@@ -80,7 +80,7 @@ func make_elite() -> void:
 	pass
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return tune(&"bell/knockback_scale")
 
 

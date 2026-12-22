@@ -154,7 +154,7 @@ func test_its_numbers_and_tier_four() -> bool:
 	singer.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
 	await physics_frames(1)
 	check(not singer.is_stunned(), "a hit does not stun her")
-	check(singer._knockback_scale() <= 0.3, "pushed as little as the brute")
+	check(singer.push_scale() <= 0.3, "pushed as little as the brute")
 	return true
 
 

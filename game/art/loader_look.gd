@@ -46,7 +46,7 @@ const LIFT_LEAN := 10.0
 const TINE_REACH := 1.4
 ## (Its run's own pace: MixamoClip.planted_pace on this model, a56d360 - dev1's
 ## frames' 4.71 m/s at 2.1 m; times its body's growth, the brute's, read from
-## its host's _grown_scale: the look is ready before the host grows.)
+## its host's grown_scale: the look is ready before the host grows.)
 ## The poses (ForkHold): the forks' lift as it runs (model units), the leans of
 ## the aim and the ram (degrees).
 const CARRY_LIFT := 0.25
@@ -98,7 +98,7 @@ func _take_model(scene: Node3D) -> void:
 		walk_animation = _named(RUN_CLIP)
 		run_animation = _named(RUN_CLIP)
 		var enemy := host as Enemy
-		var grown := enemy._grown_scale() if enemy != null else 1.0
+		var grown := enemy.grown_scale() if enemy != null else 1.0
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale * grown
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):

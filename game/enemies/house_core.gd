@@ -122,7 +122,7 @@ func _max_hp() -> float:
 	return tune(&"roof/core_hp")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 

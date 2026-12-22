@@ -86,8 +86,8 @@ func _tick(delta: float) -> void:
 	super._tick(delta)
 	if was == State.WINDUP and state == State.LUNGE:
 		var look := _look()
-		if look != null and look.has_method(&"strike"):
-			look.call(&"strike", tune(&"creep/lunge_duration"))
+		if look != null:
+			look.strike(tune(&"creep/lunge_duration"))
 
 
 ## Task 75.2: the lunge aimed `dept/lead` of the way the hero goes till the middle of the lunge.
@@ -102,5 +102,5 @@ func _windup_direction() -> Vector3:
 	return way.normalized() if way.length() > 0.05 else direction_to_target()
 
 
-func _look() -> Node:
-	return visual.get_node_or_null(^"Look") if visual != null else null
+func _look() -> Tier3Look:
+	return visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null

@@ -40,7 +40,7 @@ static func against(node: Variant, module: StringName) -> bool:
 ## meta, its mark and the ring.
 static func put(enemy: Node3D, module: StringName) -> void:
 	enemy.set_meta(META, module)
-	var visual := enemy.get(&"visual") as Node3D
+	var visual := (enemy as Enemy).visual if enemy is Enemy else null
 	var holder: Node3D = visual if visual != null else enemy
 	var mark := _mark(module)
 	if mark != null:

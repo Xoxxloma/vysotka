@@ -64,7 +64,7 @@ func test_the_chief_pushed_at_the_shaft_stands_at_its_edge() -> bool:
 	var id := chief.get_instance_id()
 	await physics_frames(3)
 	var hp := chief.health.hp
-	check(chief._knockback_scale() * HARD >= Tuning.f(&"shaft/min_speed", 6.0), "the push is over shaft/min_speed for his body")
+	check(chief.push_scale() * HARD >= Tuning.f(&"shaft/min_speed", 6.0), "the push is over shaft/min_speed for his body")
 	chief.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, HARD))
 	await seconds(0.8)
 	check(is_instance_valid(chief) and not chief.health.is_dead(), "79.5: pushed hard at the shaft, the chief is alive")

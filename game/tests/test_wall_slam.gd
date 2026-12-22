@@ -185,7 +185,7 @@ func test_one_slam_a_push_even_into_a_corner() -> bool:
 	_punch(creep, Vector3.RIGHT, 12.0)
 	await seconds(0.3)
 	check_eq(_slams.size(), 2, "the next push slams it again")
-	check_near(creep.health.hp, hp - 2.0 - first - _slam(12.0, creep._knockback_scale()), "and by its 12 m/s again", 0.5)
+	check_near(creep.health.hp, hp - 2.0 - first - _slam(12.0, creep.push_scale()), "and by its 12 m/s again", 0.5)
 	_end()
 	return true
 
@@ -250,7 +250,7 @@ func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
 	# The push itself is a plain 1 here; the wall's blow is made by the game. Both 0.5 m
 	# off their walls at 12 m/s: the same speed into them, the same blow but the scale.
 	var plain := hp - 1.0 - pushed_by_brute.health.hp
-	check_near(plain, _slam(_after(12.0, 0.5), pushed_by_brute._knockback_scale()), "sent by an enemy: plain, by the speed (about 34.7)", 1.0)
+	check_near(plain, _slam(_after(12.0, 0.5), pushed_by_brute.push_scale()), "sent by an enemy: plain, by the speed (about 34.7)", 1.0)
 	check_near(hp - 1.0 - pushed_by_player.health.hp, 2.0 * plain, "sent by the player: scaled like every blow of theirs", 0.01)
 	check_eq(_slams.size(), 2, "two slams")
 	for index in _slams.size():

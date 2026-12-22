@@ -111,7 +111,7 @@ func is_planted() -> bool:
 	return state == State.PULL_WINDUP or state == State.PULL or state == State.CHEW_WINDUP
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0 if is_planted() else knockback_scale
 
 
@@ -177,8 +177,8 @@ func _enter(next: State) -> void:
 			_puller = get_instance_id()
 			_state_left = tune(&"shredder/pull_windup")
 			var look := _look()
-			if look != null and look.has_method(&"windup"):
-				look.call(&"windup", tune(&"shredder/pull_windup") + tune(&"shredder/pull_sec") + tune(&"shredder/chew_windup"))
+			if look != null:
+				look.windup(tune(&"shredder/pull_windup") + tune(&"shredder/pull_sec") + tune(&"shredder/chew_windup"))
 			Events.sfx.emit(&"brute_slam_windup", global_position)
 		State.PULL:
 			_puller = get_instance_id()
@@ -248,8 +248,8 @@ func _pull(delta: float) -> void:
 ## The chew: the hero in the arc takes shredder/chew_damage, thrown shredder/chew_knock.
 func _chew() -> void:
 	var look := _look()
-	if look != null and look.has_method(&"strike"):
-		look.call(&"strike")
+	if look != null:
+		look.strike()
 	Events.sfx.emit(&"brute_slam", global_position)
 	var half := deg_to_rad(tune(&"shredder/chew_arc")) * 0.5
 	for found in player_hurtboxes_near(global_position, tune(&"shredder/chew_reach") + 0.4):
@@ -297,5 +297,5 @@ func _timer_done(delta: float) -> bool:
 	return _state_left <= TIMER_EPSILON
 
 
-func _look() -> Node:
-	return visual.get_node_or_null(^"Look") if visual != null else null
+func _look() -> Tier3Look:
+	return visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null

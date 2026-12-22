@@ -182,7 +182,9 @@ func _enter(next: State) -> void:
 			_cut.clear()
 			face(_way)
 			Events.sfx.emit(&"creep_windup", global_position)
-			_look_call(&"windup", _aim_left)
+			var look := _look()
+			if look != null:
+				look.windup(_aim_left)
 			_draw()
 		State.RUN:
 			# Through bodies, the hero's and her own: she cuts them, they do not stop her.
@@ -190,7 +192,9 @@ func _enter(next: State) -> void:
 			_last_at = Flat.of(global_position)
 			_stall_left = STALL_SEC
 			move_velocity = _way * tune(&"ballerina/run_speed")
-			_look_call(&"strike", _length / maxf(tune(&"ballerina/run_speed"), 0.01))
+			var look := _look()
+			if look != null:
+				look.strike(_length / maxf(tune(&"ballerina/run_speed"), 0.01))
 
 
 ## About the hero: comes to her ring, circles it; her gap over, the line clear and the
@@ -349,10 +353,9 @@ func _draw() -> void:
 	telegraph.show_path(_from, to, _from + _way * maxf(_length * done, 0.05), width)
 
 
-func _look_call(method: StringName, seconds: float) -> void:
-	var look := visual.get_node_or_null(^"Look") if visual != null else null
-	if look != null and look.has_method(method):
-		look.call(method, seconds)
+## Its look's clips (windup, strike); null with no model of the tiers' looks.
+func _look() -> Tier3Look:
+	return visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
 
 
 ## Caught: a punch staggers her, a drum's shot stuns her longer.
@@ -368,7 +371,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 func _interrupt() -> void:
 	if is_pirouetting():
 		_gap_left = maxf(_gap_left, tune(&"ballerina/gap"))
-		var look := visual.get_node_or_null(^"Look") if visual != null else null
-		if look != null and look.has_method(&"stop_attack"):
-			look.call(&"stop_attack")
+		var look := _look()
+		if look != null:
+			look.stop_attack()
 	_enter(State.IDLE)

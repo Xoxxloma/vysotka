@@ -30,7 +30,7 @@ func _check_wall_slam(pushed: Vector3) -> void:
 	# struck into the machines took 35-44 on their bar, its crack and its number).
 	if BOSS_ROLES.has(e.role):
 		return
-	var threshold := e.tune(&"enemy/wall_slam_speed") * e._knockback_scale()
+	var threshold := e.tune(&"enemy/wall_slam_speed") * e.push_scale()
 	if threshold <= 0.0 or pushed.length() < threshold or e.health == null or e.health.is_dead():
 		return
 	for index in e.get_slide_collision_count():
@@ -57,7 +57,7 @@ func _check_wall_slam(pushed: Vector3) -> void:
 ## over it - counted at the creep's scale: the brute's 1.5 m/s threshold and its m/s
 ## over it each four - `wall_slam_max` at most.
 func slam_amount(speed: float) -> float:
-	var scale := e._knockback_scale()
+	var scale := e.push_scale()
 	var over := speed / scale - e.tune(&"enemy/wall_slam_speed") if scale > 0.0 else 0.0
 	return minf(e.tune(&"enemy/wall_slam_damage") + e.tune(&"enemy/wall_slam_per_speed") * maxf(over, 0.0), e.tune(&"enemy/wall_slam_max"))
 
@@ -120,7 +120,7 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 
 func _bumpable(other: Enemy) -> bool:
 	return other.health != null and not other.health.is_dead() and other._blocks() \
-		and other._knockback_scale() > 0.0 and not BOSS_ROLES.has(other.role)
+		and other.push_scale() > 0.0 and not BOSS_ROLES.has(other.role)
 
 
 ## A slam's blow on `body`: `amount` of the push's kind and source (`e`'s), its

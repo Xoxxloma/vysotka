@@ -62,7 +62,7 @@ var pianos: int = 0
 var _started: bool = false
 var _frame: int = -1
 var _slots: Dictionary[int, float] = {}
-var _look: Node3D
+var _look: LOOK
 ## The open trio of a room (parent instance id -> BellTrio) while singers still join it.
 static var _open: Dictionary[int, BellTrio] = {}
 ## Enemy instance id -> the physics frame a dome last healed it (in_dome: the look's rim).
@@ -356,13 +356,13 @@ func _hit(source: Enemy, key: StringName, tag: StringName, at: Vector3) -> HitIn
 ## The singers' song in their looks: the warning held (windup), the blow sung out (strike).
 func _sing(singers: Array[Enemy], out: bool) -> void:
 	for member in singers:
-		var look := member.visual.get_node_or_null(^"Look") if member.visual != null else null
+		var look := member.visual.get_node_or_null(^"Look") as Tier3Look if member.visual != null else null
 		if look == null:
 			continue
-		if out and look.has_method(&"strike"):
-			look.call(&"strike")
-		elif not out and look.has_method(&"windup"):
-			look.call(&"windup", knob(&"bell/warn"))
+		if out:
+			look.strike()
+		else:
+			look.windup(knob(&"bell/warn"))
 
 
 ## Its dome's look: made with its first song, under the singers' room.
@@ -378,15 +378,15 @@ func _show(sounding: bool) -> void:
 		_look = LOOK.new()
 		_look.name = LOOK.NAME
 		room.add_child(_look)
-		_look.call(&"setup", knob(&"bell/r_max"), source)
+		_look.setup(knob(&"bell/r_max"), source)
 	if not sounding:
-		_look.call(&"quiet")
+		_look.quiet()
 		return
-	var was := _look.get(&"warning") as int
+	var was := _look.warning
 	var now := singing()
 	if now != NONE and was != now:
 		_sing(voices(), false)
-	_look.call(&"place", centre, radius(), squeeze(), now, warned(), peak_radius(), knob(&"bell/forte_band"), knob(&"bell/piano_r"))
+	_look.place(centre, radius(), squeeze(), now, warned(), peak_radius(), knob(&"bell/forte_band"), knob(&"bell/piano_r"))
 
 
 ## The last one dead: the dome torn, the trio done.
@@ -394,5 +394,5 @@ func _end() -> void:
 	_seal()
 	covered.clear()
 	if is_instance_valid(_look):
-		_look.call(&"tear", radius())
+		_look.tear(radius())
 	_look = null

@@ -244,9 +244,9 @@ func _fling() -> void:
 		var room := c.get_parent()
 		for shot in _shots:
 			var from: Vector3 = shot[0]
-			var folder: Node3D = FOLDER.new()
-			folder.call(&"setup", c, from + Vector3(0.0, FOLDER_HEIGHT, 0.0), shot[1], c.tune(&"chief/folder_speed"), c.tune(&"chief/folder_damage"), exclude, Rivet.room_of(c))
-			folder.set(&"folder_material", _folder_material)
+			var folder: FOLDER = FOLDER.new()
+			folder.setup(c, from + Vector3(0.0, FOLDER_HEIGHT, 0.0), shot[1] as Vector3, c.tune(&"chief/folder_speed"), c.tune(&"chief/folder_damage"), exclude, Rivet.room_of(c))
+			folder.folder_material = _folder_material
 			room.add_child(folder)
 			folders += 1
 		Events.sfx.emit(&"typist_burst", c.global_position)

@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var boss := brigade.foreman()
 	var hero := brigade.target
-	if not is_instance_valid(boss) or not is_instance_valid(hero) or not hero.has_method(&"apply_knockback"):
+	if not is_instance_valid(boss) or not is_instance_valid(hero) or not (hero is Hero):
 		return
 	var away := Vector3(hero.global_position.x - boss.global_position.x, 0.0, hero.global_position.z - boss.global_position.z)
 	if away.length() >= tuned(&"t2boss/star_push_from"):
@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	_left = PUSH_SEC
 	pushes += 1
 	var way := away.normalized() if away.length() > 0.01 else Vector3.BACK
-	hero.call(&"apply_knockback", _along_walls(hero.global_position, way) * Brigade.tuned(&"t2boss/chain_knockback"))
+	(hero as Hero).apply_knockback(_along_walls(hero.global_position, way) * Brigade.tuned(&"t2boss/chain_knockback"))
 
 
 ## `way` from `at`, or - a wall or a thing on it nearer than REACH - its tangent there,

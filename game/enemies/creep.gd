@@ -193,6 +193,10 @@ func windup_left() -> float:
 	return maxf(_state_left, 0.0) if state == State.WINDUP else 0.0
 
 
+func is_winding() -> bool:
+	return windup_left() > 0.0
+
+
 func _max_hp() -> float:
 	return tune(&"creep/hp")
 
@@ -389,8 +393,8 @@ func _feint(delta: float) -> void:
 
 ## Where the hero looks: his aim, else from him to this creep reversed.
 func _hero_facing() -> Vector3:
-	if target.has_method(&"get_aim_direction"):
-		var aim: Vector3 = target.call(&"get_aim_direction")
+	if target is Hero:
+		var aim := (target as Hero).get_aim_direction()
 		aim.y = 0.0
 		if aim.length() > 0.05:
 			return aim.normalized()

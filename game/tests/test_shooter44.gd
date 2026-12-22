@@ -212,7 +212,7 @@ func test_recoil_pushes_the_near_ones() -> bool:
 	_shot(Drum.OUT_MISFIRE)
 	check(near.knockback_velocity().is_zero_approx(), "a misfire pushes none")
 	_shot()
-	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -8.0) * near.call(&"_knockback_scale")), "§8яс.11 1.5 m: pushed away at 8 m/s: %s" % near.knockback_velocity())
+	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -8.0) * near.push_scale()), "§8яс.11 1.5 m: pushed away at 8 m/s: %s" % near.knockback_velocity())
 	check(far.knockback_velocity().is_zero_approx(), "2.5 m: past 2 m, not pushed")
 	check_near(_lost(near), 0.0, "a push, no blow")
 	return true

@@ -276,8 +276,8 @@ func _behind_him(offset: Vector3) -> bool:
 
 
 func _hero_facing() -> Vector3:
-	if target.has_method(&"get_aim_direction"):
-		var aim: Vector3 = target.call(&"get_aim_direction")
+	if target is Hero:
+		var aim := (target as Hero).get_aim_direction()
 		aim.y = 0.0
 		if aim.length() > 0.05:
 			return aim.normalized()
@@ -298,9 +298,9 @@ func _raid(_delta: float) -> void:
 			var push := sqrt(2.0 * friction * maxf(tune(&"courier/knock"), 0.0))
 			found.take_hit(HitInfo.make(tune(&"courier/damage"), HitInfo.KIND_CONTACT, self, _way, push, RAID_TAG))
 			Events.sfx.emit(&"creep_hit", found.global_position)
-			var look := visual.get_node_or_null(^"Look") if visual != null else null
-			if look != null and look.has_method(&"strike"):
-				look.call(&"strike")
+			var look := visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
+			if look != null:
+				look.strike()
 			break
 	if _wall_hit():
 		walls_met += 1

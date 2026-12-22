@@ -140,7 +140,7 @@ func _max_hp() -> float:
 	return tuned(&"host/rating")
 
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 

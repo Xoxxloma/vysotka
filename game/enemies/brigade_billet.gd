@@ -83,8 +83,8 @@ func _ready() -> void:
 	add_child(_telegraph)
 	_telegraph.show_circle(at, radius, 0.0)
 	# Task 59.8: out of its worker's hand with the shooter's throw.
-	if is_instance_valid(thrower) and thrower.has_method(&"play_throw"):
-		thrower.call(&"play_throw")
+	if is_instance_valid(thrower) and thrower is BrigadeWorker:
+		(thrower as BrigadeWorker).play_throw()
 	# The fire's zone: its circle cut where walls stand (as the shooter's).
 	var worker := thrower as Enemy
 	if worker != null and is_instance_valid(worker) and worker.is_inside_tree():

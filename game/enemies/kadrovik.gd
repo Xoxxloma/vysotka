@@ -216,12 +216,12 @@ var waves: Array[Array] = []
 var windows: Array[Dictionary] = []
 var refused: int = 0
 var age: float = 0.0
-var moves: RefCounted
-var look: RefCounted
+var moves: MOVES
+var look: LOOK
 ## His last blow and his fall (KadrFall): his things out, his figure gone.
-var fall: RefCounted
+var fall: FALL
 ## His waves' slots and bags (KadrWave).
-var wave: RefCounted
+var wave: WAVE
 var rng := RandomNumberGenerator.new()
 ## «Дом помнит» (§8яэ.4, the hero's file): func() -> KadrLines.House, given by the run as he comes
 ## (engineering §1.1: up only by a Callable); none - nothing remembered (a test).
@@ -257,12 +257,12 @@ func _ready() -> void:
 	wave = WAVE.new(self)
 	fall = FALL.new(self)
 	look = LOOK.new()
-	look.call(&"build", visual if visual != null else self, self)
+	look.build(visual if visual != null else self, self)
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	_bar_told = is_inside_tree()
-	moves.call(&"warm")
+	moves.warm()
 	_take_seat.call_deferred()
 	_tell_bar()
 
@@ -272,7 +272,7 @@ func _notification(what: int) -> void:
 		return
 	# His steps' delayed parts hold lambdas of KadrMoves (a cycle): let go.
 	if moves != null:
-		moves.call(&"cancel")
+		moves.cancel()
 	if _bar_told:
 		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
@@ -294,7 +294,7 @@ func _tuning() -> Dictionary[StringName, float]:
 func seed_with(value: int) -> void:
 	rng.seed = value
 	if wave != null:
-		wave.call(&"reset")
+		wave.reset()
 
 
 ## What the house remembers as he reads the hero's file now (house's); nothing without it.
@@ -313,7 +313,7 @@ func _max_hp() -> float:
 
 # --- he never moves, is never pushed, grabbed, stunned, made elite -------------------
 
-func _knockback_scale() -> float:
+func push_scale() -> float:
 	return 0.0
 
 
@@ -377,11 +377,11 @@ func desk_front() -> Vector3:
 func _physics_process(delta: float) -> void:
 	var step := WorldTime.delta(self, delta)
 	if look != null:
-		look.call(&"tick", step)
+		look.tick(step)
 	if moves != null and not _down:
-		moves.call(&"tick", step)
+		moves.tick(step)
 	if fall != null:
-		fall.call(&"tick", step)
+		fall.tick(step)
 	KadrSeal.tick(self, step)
 	super._physics_process(delta)
 
@@ -414,7 +414,7 @@ func _tick(delta: float) -> void:
 			_close_window()
 		return
 	wave_time += delta
-	if bool(moves.call(&"busy")):
+	if moves.busy():
 		return
 	_hold -= delta
 	if _hold > 0.0:
@@ -426,7 +426,7 @@ func _tick(delta: float) -> void:
 func _begin_section() -> void:
 	say(LINES.of(StringName("KADR_PHASE_%d_LINE" % (section + 1))), tune(&"kadr/read_sec"))
 	_chain_turn = 0
-	wave.call(&"reset")
+	wave.reset()
 	_start_wave()
 	_tell_bar()
 
@@ -434,7 +434,7 @@ func _begin_section() -> void:
 ## A wave planned (KadrWave): its slots in the queue, its clock from nought.
 func _start_wave() -> void:
 	wave_time = 0.0
-	queue.assign(wave.call(&"plan"))
+	queue.assign(wave.plan())
 	var kinds: Array = []
 	for slot: StringName in queue:
 		kinds.append(WAVE.kind_of(slot))
@@ -463,7 +463,7 @@ func _next_step() -> void:
 			say(read, tune(&"kadr/read_sec"))
 	var kind: StringName = WAVE.kind_of(chain)
 	step_started.emit(chain, kind)
-	var hold: float = moves.call(&"run", chain, tune(&"kadr/wave_most") - wave_time)
+	var hold := moves.run(chain, tune(&"kadr/wave_most") - wave_time)
 	steps.append({"step": chain, "chain": chain, "kind": kind, "wave": waves.size() - 1, "t": snappedf(age, 0.001), "until": snappedf(age + maxf(hold, 0.0), 0.001)})
 	_hold = maxf(hold, 0.0) + quick(&"kadr/link")
 
@@ -511,14 +511,14 @@ func _close_window() -> void:
 		_begin_section()
 		return
 	if was == SIGN:
-		moves.call(&"sign_over")
+		moves.sign_over()
 		return
 	_start_wave()
 
 
 ## «Раздел закрыт»: the wave dropped (what is in the air falls), the next section, the window.
 func _turn_page() -> void:
-	moves.call(&"cancel")
+	moves.cancel()
 	queue.clear()
 	if window != &"":
 		window = &""
@@ -541,7 +541,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		return false
 	if glass_up:
 		refused += 1
-		look.call(&"flash_glass")
+		look.flash_glass()
 		Events.sfx.emit(&"rivet_hit", global_position + Vector3(0.0, 1.2, 0.0))
 		return false
 	var floor := floor_hp()
@@ -566,7 +566,7 @@ func _is_heros(hit: HitInfo) -> bool:
 
 func _set_glass(up: bool) -> void:
 	glass_up = up
-	look.call(&"set_glass", up)
+	look.set_glass(up)
 	_tell_bar()
 
 
@@ -575,11 +575,11 @@ func _set_glass(up: bool) -> void:
 func _begin_final() -> void:
 	if _final_left >= 0.0:
 		return
-	moves.call(&"cancel")
+	moves.cancel()
 	queue.clear()
 	window = &""
 	KadrSeal.clear()
-	fall.call(&"put_out")
+	fall.put_out()
 	_final_left = tune(&"kadr/final_sec")
 	_final_said = 0
 	_set_glass(false)
@@ -599,7 +599,7 @@ func _tick_final(delta: float) -> void:
 		var final_line := _final_said == FINAL_AT.size()
 		say(LINES.of(StringName("KADR_END_%d" % _final_said)), total - gone + tune(&"kadr/vanish_sec") if final_line else total * 0.3)
 		if final_line:
-			fall.call(&"slump", total - gone)
+			fall.slump(total - gone)
 	if _final_left <= 0.0:
 		var last := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, target, Vector3.ZERO, 0.0, &"kadr_final")
 		last.true_damage = true
@@ -611,15 +611,15 @@ func _tick_final(delta: float) -> void:
 func _die(_hit: HitInfo) -> void:
 	_down = true
 	_final_left = -1.0
-	moves.call(&"cancel")
+	moves.cancel()
 	KadrSeal.clear()
 	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0
 	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.collision_layer = 0
-	fall.call(&"put_out")
-	fall.call(&"begin", tune(&"kadr/vanish_sec"))
+	fall.put_out()
+	fall.begin(tune(&"kadr/vanish_sec"))
 	if _bar_told:
 		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
@@ -628,11 +628,11 @@ func _die(_hit: HitInfo) -> void:
 
 func say(text: String, seconds: float) -> void:
 	if look != null:
-		look.call(&"say", text, seconds)
+		look.say(text, seconds)
 
 
 func line_text() -> String:
-	return str(look.call(&"line_text")) if look != null else ""
+	return look.line_text() if look != null else ""
 
 
 ## The HUD's bar: «Кадровик · <section>», the glass as the shield's colour, the thresholds marked.

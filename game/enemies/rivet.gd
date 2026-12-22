@@ -146,7 +146,7 @@ func first_hit(from: Vector3, to: Vector3) -> Dictionary:
 
 func _passes(box: Hurtbox) -> bool:
 	var owner := box.get_parent()
-	return owner != null and owner.has_method(&"is_dashing") and bool(owner.call(&"is_dashing"))
+	return owner is Hero and (owner as Hero).is_dashing()
 
 
 ## The geometry of the room `node` is in: a rivet goes out with it. Null outside a room.
