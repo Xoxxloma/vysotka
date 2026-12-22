@@ -318,3 +318,11 @@
   - предложение агента — режим `-Alone` в `check.ps1` (каждый файл отдельным процессом) для поиска зависимостей от порядка.
 - `gd-warning`: потолки `run_log`, `test_run_log`, `test_torsion51` — `--lower` на тихом дереве.
 - **Хвосты `art/` — 9c2eef5c.** В `art/` нет `call`, `has_method`, `.get/.set`. `PsychosisLive.shown_total()`; шейдер отметки — `ArtToon.marking_shader` (`hero_look` на пределе, принять); узкий тип `core/false_zone.gd`. Этап 8 запущен по `art/` и `drum/`.
+- **Этап 5, `enemies/` — be7bf370.**
+  - `call` 72 → 0, `has-method` 24 → 0.
+  - Новое в базе врага: `repath_now()`, `is_winding()`, `push_scale()`, `grown_scale()`.
+  - `Enemy.guards` — `Array[Callable]`.
+- **Файл потолков в рабочем дереве** — общая незакоммиченная копия, где у части строк значения выше HEAD. Целиком не коммитить. Lead приведёт её к HEAD + `--lower` на тихом дереве.
+- **Запущены:**
+  - этап 5 `run/` (A: карты и перки; B: постановления, пасхалки, `waves/`, мелкие);
+  - этап 8 `enemies/`.
