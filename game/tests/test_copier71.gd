@@ -1,10 +1,6 @@
-## Task 71, S9 (rules §8ях.7; the author's `tasks/tier3.md`: «раскопирует
-## ближайшего врага - копия настоящая, но слабее», 14 Dec: «копирует всех кроме
-## копий»; the lead's 71 on the copy's look). The copier: her first copy 3 s in,
-## the nearest enemy's after a 1.2 s scan; a hit in the scan cuts it; a copy
-## has half the health and hits half as hard, is grey with «КОПИЯ», is never
-## copied and copies nothing; no more than 2 of hers; a clerk's copy a clerk (task 94: every clerk alone);
-## the chief's copy is a plain Nomenklatura man and he says so.
+## Rules §8ях.7: the copier - her first copy after a delay, the nearest enemy's after a scan a hit cuts; a copy has half
+## the health and hits half as hard, is grey with «КОПИЯ», is never copied and copies nothing; no more than 2 of hers; a
+## clerk's copy a clerk; the chief's copy is a plain Nomenklatura man and he says so.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

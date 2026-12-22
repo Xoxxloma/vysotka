@@ -1,4 +1,4 @@
-## The long corridor with doors (rules §8 «Комнаты», task 3): narrow and long,
+## The long corridor with doors (rules §8 «Комнаты»): narrow and long,
 ## doors of the flats on both sides of it, a hall at its end with the shaft and
 ## the way out; 2-4 hazards, 3-6 covers, a narrow way, 3 or more ways in, and
 ## enemies let in by no more than 2 ways at once, so it is no mincer.

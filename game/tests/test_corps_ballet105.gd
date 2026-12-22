@@ -1,14 +1,11 @@
 extends TestCase
-## Task 105.5 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
-## §2.2-2.3, slice 105.5): the corps de ballet - it hops back after its own lunge only, a
-## punch in the first half of its windup catches it (down 1.2 s by the hero, no hop), a
-## slowed one does not hop; never an elite; its numbers ×t4/* on tier 4. PalaceForce: the
-## shares, the caps, the first meetings, «Колокол» not before room 3, the piano never in a
-## corridor; the roles not in the game yet as the corps.
+## The corps de ballet: it hops back after its own lunge only, a punch in the first half of its windup catches it, a
+## slowed one does not hop, never an elite, its numbers ×t4/* on tier 4. PalaceForce: the shares, the caps, the first
+## meetings, «Колокол» not before room 3, the piano never in a corridor, the roles not in the game yet as the corps.
 
 const SCENE := preload("res://enemies/corps_ballet.tscn")
 const SOURCE := &"test_corps_ballet105"
-## The plan's numbers (§2.2-2.3).
+## The palace's numbers for the corps.
 const HOP_M := 2.5
 const HOP_SEC := 0.3
 const CAUGHT_SEC := 1.2
@@ -109,7 +106,7 @@ func test_the_knobs_and_the_tier() -> bool:
 	return true
 
 
-## 84.1: it springs back after its own lunge only - 2.5 m in 0.3 s, away from the hero.
+## It springs back after its own lunge only - 2.5 m in 0.3 s, away from the hero.
 func test_it_hops_back_after_its_own_lunge_only() -> bool:
 	var dancer := _dancer()
 	check(await _until(dancer, Creep.State.WINDUP), "control: a windup")
@@ -149,8 +146,8 @@ func test_it_hops_back_after_its_own_lunge_only() -> bool:
 	return true
 
 
-## 84.1: a punch in the first half of its windup catches it - down 1.2 s, no hop; a punch late
-## in the windup (a plain one) does not cut it (the creep's rule, task 78.1).
+## A punch in the first half of its windup catches it - down 1.2 s, no hop; a punch late in the windup (a plain one)
+## does not cut it (the creep's rule).
 func test_a_punch_in_the_first_half_catches_it() -> bool:
 	var dancer := _dancer()
 	check(await _until(dancer, Creep.State.WINDUP), "control: a windup")
@@ -173,7 +170,7 @@ func test_a_punch_in_the_first_half_catches_it() -> bool:
 	return true
 
 
-## 84.1: a slowed one has no time to hop.
+## A slowed one has no time to hop.
 func test_a_slowed_one_does_not_hop() -> bool:
 	var dancer := _dancer()
 	await physics_frames(1)

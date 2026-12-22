@@ -1,12 +1,6 @@
-## Task 59 polish (rules §8яц.6; the lead: «Выпад» had no clip of its own - the
-## cleaner's run played - and sounded as the ladle's series, `cook_ladle`). The look and
-## the sounds of the cook's «Выпад» and of the ladle's yank, from the files there are:
-## - «Выпад» plays a clip of its own (BossLook.LUNGE_CLIP), not the cleaner's run (her
-##   charge keeps it): drawn back over its windup, the ladle's hand thrust out before
-##   her in the flight, the blow held as she lands;
-## - it sounds a whoosh as she flies (`cook_lunge`) and a ram on whom she hits
-##   (`cook_lunge_hit`); the yank its own (`cook_yank`); neither the ladle's series' sound;
-## - each of the three has its files and a level.
+## Rules §8яц.6: the cook's «Выпад» plays its own clip (BossLook.LUNGE_CLIP, not the cleaner's run) - drawn back over
+## the windup, the ladle's hand thrust out in the flight, the blow held as she lands; it sounds `cook_lunge` and
+## `cook_lunge_hit`, the yank `cook_yank`, neither the ladle's series; each of the three has its files and a level.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

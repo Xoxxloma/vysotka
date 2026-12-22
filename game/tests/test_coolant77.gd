@@ -1,10 +1,6 @@
-## Task 77.6 (docs/tasks/77_playtest_task76.md; the author: «проп охлаждения в игре увы
-## смотрится плохо, толи жидкость внутри не видна толи ее и нет и она запеклась на этапе 3д -
-## но все такие же водопроводные трубы»): the coolant's model has its liquid only painted, so
-## the game draws it - its tubes glass round a glowing liquid with bubbles (art/coolant_look.gd).
-## Its light amber (the author, 18 December 2026: «янтарной», was cold white; tier3.md §4): the
-## world's amber of technology (art bible §2.7), no hue of a signal (§2: no red, no teal on the
-## world's things) and not the three's gold (Palette.ALLY's band: hue 0.10-0.145).
+## The coolant's liquid drawn by the game (art/coolant_look.gd; the model's is only painted): glass tubes round a glowing
+## liquid with bubbles; its light the world's amber of technology (art bible §2.7), no signal hue (§2) and not the
+## three's gold (Palette.ALLY's band).
 extends TestCase
 
 const SHADER := preload("res://art/coolant.gdshader")

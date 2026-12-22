@@ -1,8 +1,6 @@
-## Rules §8д.20-21 (task 13): the drum's loop is the code's default - the game with
-## no config (the author's frames, the editor) names its controls as his build:
-## «ПКМ — сильный удар» (RT), «F — выстрел» (RB; §8ящ, task 65); the wheel is the default (§8яс.14), so Q (LB)
-## says no «случайный выстрел» (test_levels_ui67 has the wheel's Q); no grab, no R, no «ЗАХВАТ» bar, no
-## «осечка N %». No pins here: the code's defaults.
+## Rules §8д.20-21, §8ящ, §8яс.14: the game with no config names the loop's controls on the code's defaults - «ПКМ —
+## сильный удар» (RT), «F — выстрел» (RB), Q (LB) with no «случайный выстрел» (the wheel's); no grab, no R, no «ЗАХВАТ»
+## bar, no «осечка N %». No pins here.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

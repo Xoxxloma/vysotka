@@ -1,10 +1,6 @@
-## Task 83.3 (docs/tasks/83_easter_rooms.md; rules §8яяа.3): the Corridor - tier 1's
-## easter, and the three easters in one run when forced. The author: «делай
-## естественно / нужно проверить все три сразу». The task's numbers: a corridor about
-## 40 x 3 m seen from the side; the hero along its line alone, his blows left or
-## right; no dash and no drum (back after it); tier 1's creeps and brutes from both
-## ends, 1-2 strike at once (`corridor/attackers` 2), the rest wait; its end - the win
-## (the exit room with the reward), a death - the exit room with the health of the way in.
+## Rules §8яяа.3: the Corridor, tier 1's easter, and the three easters in one run when forced - about 40 x 3 m seen from
+## the side, the hero along its line, blows left or right, no dash and no drum (back after it), tier 1's creeps and
+## brutes from both ends, `corridor/attackers` strike at once; its end the win, a death the exit room.
 extends TestCase
 
 const SOURCE := &"test_corridor83"
@@ -16,7 +12,7 @@ const PLACE := preload("res://rooms/side_corridor.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LOG_DIR := "user://test_corridor83_logs"
-## The task's numbers.
+## The rules' numbers.
 const ATTACKERS := 2
 const LENGTH := 40.0
 const DEPTH := 3.0
@@ -253,8 +249,8 @@ func test_no_more_than_two_strike_at_once() -> bool:
 # --- the end ---------------------------------------------------------------------------------
 
 
-## At the corridor's end - the win: the exit room with the reward and his health of the
-## way in, though hurt inside (the author, 20.12: a bonus room); the log's end «win».
+## At the corridor's end - the win: the exit room with the reward and his health of the way in, though hurt inside (a
+## bonus room); the log's end «win».
 func test_the_end_wins() -> bool:
 	_knob(&"corridor/first", 0.0)
 	_knob(&"corridor/total", 0.0)
