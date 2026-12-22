@@ -33,7 +33,7 @@ static func global_script(name: StringName) -> Script:
 ## hints its ways in the rules' words; a picked module shows in the corner till it
 ## is installed.
 func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
-	var titles: Dictionary = global_script(&"TierPlan").get_script_constant_map().get("TITLES", {})
+	var titles: Dictionary = global_script(&"Tiers").get_script_constant_map().get("TITLES", {})
 	await start_main(6701, QUIET)
 	no_hit_stop()
 	var hud: Node = overlay.hud

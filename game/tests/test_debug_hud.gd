@@ -264,7 +264,7 @@ func _main_keys_in_order() -> Array[StringName]:
 ## registered yet has no row, and gets one when it comes.
 func test_the_main_knobs_by_group_and_the_rest_folded() -> bool:
 	Tuning.f(&"creep/hp", 30.0)
-	Tuning.f(&"player/max_hp", 100.0)
+	Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	DebugHud.panel_open = true
 	DebugHud.all_open = false
 	var hud := _make_hud()
@@ -309,7 +309,7 @@ func test_presets_save_the_changed_values_and_load_into_a_new_run() -> bool:
 	Tuning.reset_all()
 	var folder := _presets_in_scratch()
 	Tuning.f(&"creep/hp", 30.0)
-	Tuning.f(&"player/max_hp", 100.0)
+	Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"])
 	DebugHud.panel_open = true
 	var hud := _make_hud()
