@@ -1,20 +1,12 @@
-## Rules §8яц.1 (task 59, in place of task 33.3's long break; the author: «от 2 до 5
-## атак потом перегрев»; on the critic's options «2 / 3 / 4 по фазе, в „досрочно“
-## +1»): the Brigade's overheat t2boss/overheat_sec 2.5 s after N formations - N 2 /
-## 3 / 4 by the phase, +1 while «досрочно» runs; a torn formation counts; the phase
-## changed in the count - the new N, the formations done kept; after it the count
-## from nought. In it: the chain slack, no billet at a far hero, no Stakhanovites,
-## t2boss/overheat_takes ×1.25 taken; the breaks between the others the phase's own;
-## the long break and its draw gone. Seen: the steam and the sag, the wake.
-## Task 78.6 (the author on task-77: «у бригады перегрев после каждой атаки»; 78.4 «делай везде какой то ренж
-## например 3-4-5 минимум но n*2 макс»): N a range by the seed - 3-6 / 4-7 / 5-8 by the phase (+1 in «досрочно»),
-## drawn again as the phase changes; the overheat 4 s, ×1.5 taken (was N 2 / 3 / 4, 2.5 s, ×1.25).
+## Rules §8яц.1: the Brigade's overheat after N formations - N a seeded range by the phase (+1 in «досрочно»), drawn again as the phase
+## changes, a torn formation counted; in it the chain slack, no billet, no Stakhanovites, t2boss/overheat_takes taken;
+## seen: the steam, the sag, the wake.
 extends TestCase
 
 const SOURCE := &"test_brigade_long_break33"
 const OVERHEAT := 4.0
 const TAKES := 1.5
-## Each phase's N: its least and its most (task 78.6).
+## Each phase's N: its least and its most.
 const RANGES: Array[Vector2i] = [Vector2i(3, 6), Vector2i(4, 7), Vector2i(5, 8)]
 const TICK := 1.0 / 60.0
 
@@ -113,9 +105,9 @@ func test_the_count_by_phase_and_rush() -> bool:
 	return true
 
 
-## A live fight in phase 2: N formations (its drawn), the overheat 4 s - the chain slack,
+## A live fight in phase 2: N formations (its drawn), the overheat t2boss/overheat_sec - the chain slack,
 ## no billet at the far hero, no Stakhanovites (the ordinary breaks call them),
-## ×1.5 taken, the five sagging in steam till the wake; then the count again.
+## t2boss/overheat_takes taken, the five sagging in steam till the wake; then the count again.
 func test_the_overheat_in_a_fight() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 2.0))
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.4, HitInfo.KIND_MELEE))
@@ -178,7 +170,7 @@ func test_the_overheat_in_a_fight() -> bool:
 	return true
 
 
-## A formation torn by two stunned counts as done; task 78.6: its window t2boss/torn_sec, then the series on.
+## A formation torn by two stunned counts as done; its window t2boss/torn_sec, then the series on.
 func test_a_torn_formation_counts() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 2.0))
 	brigade.next_override = Brigade.Form.LINE

@@ -1,9 +1,5 @@
-## Task 28, §5: the Brigade on its own models (BrigadeLook) - the workers on the
-## worker's model, the foreman on the brigadier's (its board a mesh of its own on
-## Spine2, BoardFace at its panel); their bodies the author's table's (task 28,
-## §3): the worker 2.4 m, radius 0.6, the foreman 2.6 m, radius 0.75; their clips
-## on their skeletons, their pace measured on them (a borrowed clip has no travel
-## of its own); the visor's quad over each model's slit.
+## The Brigade on its own models (BrigadeLook): the workers on the worker's, the foreman on the brigadier's with its board mesh, his body
+## bigger; their clips on their skeletons with the pace measured on them; the visor's quad over each model's slit.
 extends TestCase
 
 var _hero: Node3D

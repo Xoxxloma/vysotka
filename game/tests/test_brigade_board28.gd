@@ -1,13 +1,6 @@
-## Task 28, §1 (the lead): the foreman's board - the House's amber text on its
-## panel (BrigadeBoard on its model's BoardFace): «ПЛАН N %» as the boss bar has
-## it, told as the plan moves, the whole panel; an event's slogan in its place a
-## moment (the scriptwriter's BOARD_BRIGADE_*, BOARD_FAIL_*: one line each when
-## the strings have its _SHORT, the lead's - else its two; in turn),
-## then the plan again; «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» when the plan is done, not cut by
-## a slogan; the plan's failure at its fall, held. No board on a worker. The
-## workshops' wall boards take the plan boards' lines (BOARD_PLAN_*) into T2's;
-## the arena's wall board the same events in full, lines joined by « · », never
-## over «досрочно».
+## The foreman's board: «ПЛАН N %» as the boss bar has it, an event's slogan a moment (BOARD_BRIGADE_*, BOARD_FAIL_*, its _SHORT line if any),
+## «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» uncut, the plan's failure held; no board on a worker; the workshops' wall boards take BOARD_PLAN_*,
+## the arena's wall board the same events joined by « · ».
 extends TestCase
 
 

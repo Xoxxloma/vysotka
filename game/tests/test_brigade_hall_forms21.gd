@@ -1,9 +1,5 @@
-## Rules §8у.14 (task 21, idea 5; the critic's play review): the Brigade's
-## formations in the real assembly hall (its walls, pilasters, machine rows,
-## benches, cabinets) - each from the hall's middle, two corners, by a wall and
-## by a pilaster: while it runs every worker is within 1 m of its place in 90 %
-## of the frames or more, and no chain stretches past 1.2 of its length; the
-## line never mirrors on its turn (no worker crosses it).
+## Rules §8у.14: the Brigade's formations in the real assembly hall from its middle, corners, a wall and a pilaster - every worker within
+## 1 m of its place in 90 % of frames, no chain past 1.2 of its length; the line never mirrors on its turn.
 extends TestCase
 
 const SOURCE := &"test_brigade_hall_forms21"
@@ -117,7 +113,7 @@ func _check_form(form: Brigade.Form, label: String, most: float) -> void:
 	for spot in SPOTS:
 		var seen := await _watch(brigade, form, spot, most)
 		var where := "%s from %s" % [label, spot]
-		# (31.8b: the ring at 7 m/s from a corner closes in under a second.)
+		# At t2boss/ring_close the ring from a corner closes in under a second.
 		check(int(seen["frames"]) > 20, "control: %s ran (%d frames)" % [where, seen["frames"]])
 		var shares: Array[float] = seen["shares"]
 		check(shares.all(func(share: float) -> bool: return share >= NEAR_SHARE), "§8у.14 %s: each within 1 m of its place in 90 %%+ of the frames: %s" % [where, shares.map(func(s: float) -> String: return "%.2f" % s)])
@@ -147,7 +143,7 @@ func cleanup() -> void:
 	super()
 
 
-## §8у.15 (task 68.5): the pendulum and the scissors in the hall too.
+## §8у.15: the pendulum and the scissors in the hall too.
 func test_the_pendulum_in_the_hall() -> bool:
 	await _check_form(Brigade.Form.PENDULUM, "the pendulum", 12.0)
 	return true

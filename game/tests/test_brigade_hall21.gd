@@ -1,7 +1,5 @@
-## Rules §8у.9-11 (task 21, idea 5), slice E2: the Brigade's assembly hall (22 x
-## 16 m, its middle open, four pilasters - §8у.14 - the north door, three ways in,
-## no hazards, the Brigade's place reaching the hero's), tier 2's boss room with
-## t2boss/brigade 1, the run's record of its fight («boss2»).
+## Rules §8у.9-11, §8у.14: the Brigade's assembly hall (open middle, four pilasters, the north door, three ways in, no hazards),
+## tier 2's boss room with t2boss/brigade 1, the run's record of its fight («boss2»).
 extends TestCase
 
 const SOURCE := &"test_brigade_hall21"

@@ -1,14 +1,6 @@
-## Task 59 polish (rules §8яц.1; the lead on the first frames: the steam «жидковатый»,
-## the sag - death_knee's frame at 30 % - «опускает руки не у всех»). The look of the
-## Brigade's overheat, on each of the five (the overheat's counter stopped, its look
-## set by hand - BrigadeLook.set_heat):
-## - they sink: the hips 0.2 m lower at least than standing, both hands under the hips
-##   and by the body as standing - not up at the head or out to the side (red on
-##   b7ccf088: the hands over the hips);
-## - the steam neutral white (no teal, no signal colour), a dense jet in it, its puffs
-##   growing as they rise (a Curve keeps its points in its range: the growth was cut to
-##   ×1), none before the first formation;
-## - the wake: upright again, the jet cut.
+## Rules §8яц.1: the look of the Brigade's overheat on each of the five (set by BrigadeLook.set_heat) - they sink, hands under the hips by
+## the body; the steam neutral white, a dense jet, puffs growing as they rise (a Curve keeps its points in its range), none before
+## the first formation; the wake: upright, the jet cut.
 extends TestCase
 
 const SAG_DOWN := 0.2

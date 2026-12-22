@@ -1,13 +1,6 @@
-## Rules §8у.3, §8у.6, §8у.13 (task 21, idea 5), slice B: the Brigade's
-## formations - each gathered (the chain slack) then run (taut and moving): the
-## line across the arena's long way at the hero, line_speed 3.5, two passes; the
-## ring round the hero, closed; the star at the arena's middle (its telegraph),
-## radius 5, 60° a second, the foreman ×1.5; a break between (task 78.6: a gather's, nothing more taken); the
-## phases by the bar 66 / 33 %, the order, phase 3 never the same twice and ×1.15;
-## phases 2-3 a break lets in two. §8ял.8 (task 31.8b): each move its knob at the
-## default t2boss/speed 3 (the line t2boss/line_speed 16 m/s, three passes; the
-## star t2boss/star_turn 240° a second), the break (task 78.6) 0.3 / 0.225 / 0.15 s; the ring laid
-## from the hero to the walls, closing at t2boss/ring_close 7 m/s to 2 m.
+## Rules §8у.3, §8у.6, §8у.13, §8ял.8: the Brigade's formations, each gathered (chain slack) then run (taut, moving) - the line at the hero,
+## the ring laid from the walls round him, the star at the middle; the gather's break between; the phases by the bar, phase 3 never
+## the same twice; phases 2-3 a break lets in two; each move at its knob (t2boss/speed, line_speed, star_turn, ring_close).
 extends TestCase
 
 const SOURCE := &"test_brigade_forms21"
@@ -102,7 +95,7 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 	got.clear()
 	for i in 5:
 		got.append(int(brigade.call(&"_next_form")))
-	# §8у.15 (task 68.5): the pendulum and the scissors from phase 2 too.
+	# §8у.15: the pendulum and the scissors from phase 2 too.
 	check_eq(got, [Brigade.Form.PENDULUM, Brigade.Form.LINE, Brigade.Form.SCISSORS, Brigade.Form.RING, Brigade.Form.STAR], "§8у.6 phase 2: the star too (§8у.15: the pendulum, the scissors)")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
 	check_eq(brigade.phase, 3, "control: phase 3")

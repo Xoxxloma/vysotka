@@ -1,10 +1,5 @@
-## Task 78.6 (docs/tasks/78_difficulty_length.md; design.md §8у.16; the author on build task-77: «у бригады нужно
-## будет вероятнее всего переработать следующее - не взяли в кольцо или игрок ускользнул - перестраиваемся / сейчас
-## выскользнул из кольца и бьешь а потом еще перегрев и опять бьешь / ножницы один раз сделали - перегрев / у
-## бригады перегрев после каждой атаки и опять таки не хватает комбинаций когда атаки в тебя летят по очереди а тебе
-## нужно только защищаться»; 78.4: «делай везде какой то ренж»): the Brigade's series - its length a range by the
-## seed, no overheat before its end, only the gather's break between formations (nothing more taken, the ends'
-## billets in it), a regroup on the hero out of the ring, the combos in the series.
+## Rules §8у.16: the Brigade's series - its length a range by the seed, no overheat before its end, only the gather's break between
+## formations (nothing more taken, the ends' billets in it), a regroup on the hero out of the ring, the combos in the series.
 extends TestCase
 
 const SOURCE := &"test_brigade78"

@@ -1,14 +1,6 @@
-## Rules §8у.15 (task 68.5, the author 16 Dec: «возьми маятник и ножницы и добавь обе, а там посмотрим»; «может,
-## заготовок летит многовато»): the Brigade's two new formations and fewer billets.
-## - «Маятник»: the foreman at the middle of the long wall nearer the hero; the four on the chain out from him
-##   (the first 2.5 m off him on a slack piece, the rest 3 m apart) swing 150° to and fro, three passes of 1.6 s;
-##   its telegraph (the tip's arc) while it gathers. The taut moving chain strikes on its way; the foreman's
-##   circle, a spot behind a thing (the rod drawn in to it) and a dash are safe.
-## - «Ножницы»: two pairs crosswise over the hero, the foreman in the middle, four taut pieces 6 m; the angle
-##   between the blades shuts 90° → 10° in 0.7 s; the swept quarters strike, the two the blades leave (the
-##   triangles) are safe; a new turn to the hall each time (25° off the last at least); its telegraph.
-## - Both in phase 2 on (pendulum, line, scissors, ring, star), at random with the rest in phase 3.
-## - The billets a third fewer: one throw each t2boss/throw_period 1.5 s (was 1).
+## Rules §8у.15: the Brigade's «Маятник» (the chain swings from the foreman at the long wall; his circle, a spot behind a thing, a dash safe)
+## and «Ножницы» (two pairs shut crosswise over the hero, the left triangles safe, a new turn each time), both from phase 2;
+## billets one throw each t2boss/throw_period.
 extends TestCase
 
 const SOURCE := &"test_brigade_forms68"

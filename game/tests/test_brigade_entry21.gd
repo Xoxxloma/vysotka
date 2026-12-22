@@ -1,10 +1,5 @@
-## Rules §8у.7-8 with the critic's §8у.13 (task 21, idea 5), slice E1: the
-## Brigade's entrance (its board's line, the foreman's line in the dialogue
-## window under «Бригадир», no portrait; the first meeting its first line about
-## 6 s, then one of the others at random never twice running, 2.5 s; it stands,
-## the hero held; E held - the fight at once), the captions over the foreman (a
-## formation's, a break's, «досрочно»), its fall (the chain bursts link by link,
-## they go down, «ПЛАН СОРВАН», the foreman's last line, `fell`).
+## Rules §8у.7-8, §8у.13: the Brigade's entrance (the foreman's line under «Бригадир», no portrait; the first line, then others at random;
+## the hero held, E held - the fight at once), the captions over the foreman, its fall (the chain bursts, «ПЛАН СОРВАН», the last line, `fell`).
 extends TestCase
 
 

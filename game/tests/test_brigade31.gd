@@ -1,18 +1,6 @@
-## Rules §8ял.8 (task 31, the author on task-30's Brigade, seed 920475: «медленный,
-## особо ничего не делает; ×3; круговая атака должна цеплять почти всё помещение;
-## 40 % времени стоит в углу»; the far attack the billets) in the real assembly hall:
-## - out of a break (and its entrance's hold) the Brigade never stands without a
-##   move longer than 1.5 s - a ring round the hero in a corner or by a wall (the
-##   seed's cause: a worker pushing into him, the four waiting 6 s), a whole fight
-##   with the hero going round the hall;
-## - two stunned in a break tear nothing of the formation after it;
-## - the ring laid over the hall: from the middle most of the open floor inside it;
-##   in a corner it squeezes the hero too;
-## - the billets: the hero farther than t2boss/throw_from from every worker - a
-##   billet at his spot, its red circle t2boss/throw_radius t2boss/throw_warn before
-##   it lands, t2boss/throw_damage and a push; one each t2boss/throw_period; none
-##   in a break, none with a worker near him, none through a dash; task 59.8: the
-##   shooter's bottle on the shooter's throw, its fire where it breaks (the hero's alone).
+## Rules §8ял.8 in the real assembly hall: out of a break the Brigade never stands without a move over 1.5 s; two stunned tear nothing after it;
+## the ring laid over the hall squeezes most of its open floor; billets (t2boss/throw_*) at a hero far from every worker - the shooter's
+## bottle and its fire, none in a break, near a worker or through a dash.
 extends TestCase
 
 const SOURCE := &"test_brigade31"
@@ -49,7 +37,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The hall through the run (as the critic's probe): the Brigade in it, the hero
+## The hall through the run: the Brigade in it, the hero
 ## a body that stops a worker (a capsule of the hero's layer) with his hurtbox.
 func _enter() -> Brigade:
 	_knob(&"t2boss/brigade", 1.0)
@@ -249,9 +237,7 @@ func test_two_stunned_in_a_break_tear_nothing_after_it() -> bool:
 	return true
 
 
-## 31.8b (the critic: on x3 the star's gathering, its only warning, lasted
-## 0.10-0.62 s; out of its reach takes 0.58-0.92 s): each formation's warning -
-## from its beginning to its run - never under its knob, whatever its pace.
+## Each formation's warning - from its beginning to its run - never under its knob, whatever its pace.
 func test_each_formation_warns_its_own_seconds() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
@@ -278,11 +264,8 @@ func test_each_formation_warns_its_own_seconds() -> bool:
 	return true
 
 
-## Task 64.9 (the author: «очень маленький тайминг между тем как они встают в карусель и
-## тем как она начинает крутиться - добавь буквально пол-секунды - секунду задержки»): the
-## star formed stands its warning's rest and t2boss/star_settle 0.75 s more before it
-## turns - from its beginning to its run never under star_warn_min + star_settle; the knob
-## at 0 - as before. Red on the old code: the star ran as its 0.9 s warning ended.
+## The star formed stands its warning's rest and t2boss/star_settle more before it turns - from its beginning to its run
+## never under star_warn_min + star_settle; the knob at 0 - no wait.
 func test_the_star_stands_before_it_turns() -> bool:
 	check_near(Tuning.default_of(&"t2boss/star_settle"), 0.75, "64.9 t2boss/star_settle 0.75 s", 0.0001)
 	var brigade := await _enter()
@@ -361,8 +344,7 @@ func test_the_ring_over_the_hall() -> bool:
 	return true
 
 
-## The soak on seed 920475: a ring begun with one stunned (its pace ×0.7 then)
-## stood closed 1.6 s - its hold from its closing, t2boss/ring_hold.
+## A ring begun with one stunned (its pace ×0.7 then) holds closed only t2boss/ring_hold from its closing (seed 920475).
 func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
@@ -471,7 +453,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	var blow: Array = _hits.filter(func(hit: HitInfo) -> bool: return hit.tag == BrigadeBillet.TAG)
 	check(not blow.is_empty() and is_equal_approx((blow[0] as HitInfo).knockback, Brigade.tuned(&"t2boss/throw_knockback")), "§8ял.8 and a push")
 	check(not circle.visible, "its circle gone as it lands")
-	# Task 59.8: broken, its fire burns where it fell - the shooter's (shooter/puddle_*),
+	# Broken, its fire burns where it fell - the shooter's (shooter/puddle_*),
 	# on the hero alone; the bottle's node goes at once.
 	var fire := billet.fire()
 	check(fire != null and fire.is_inside_tree(), "59.8 its fire on the floor where it broke")
@@ -492,7 +474,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	for hit: HitInfo in burns:
 		check_near(hit.amount, Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(null), "59.8 a burn shooter/puddle_damage", 0.01)
 	check(_hits.all(func(hit: HitInfo) -> bool: return hit.tag != BrigadeBillet.TAG), "59.8 broken, the bottle itself strikes no more")
-	# 79.4: its time its own, t2boss/fire_sec 3 s (was the shooter's 5).
+	# Its fire's time its own knob, t2boss/fire_sec, not the shooter's.
 	check_near(Tuning.default_of(&"t2boss/fire_sec"), 3.0, "79.4 t2boss/fire_sec 3 s")
 	check(not fire.is_out(), "79.4 still burning 1.6 s after it broke")
 	await seconds(3.0 - BrigadeBillet.LINGER_SEC - 1.1 + 0.15)
@@ -500,11 +482,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	return true
 
 
-## Task 59.8 (the author on build task-58: «блоки что они бросают непохожи ни на
-## гранаты ни на что / можно брать ту же анимацию что у дальнего боя - они бросают
-## гранату и горит огонь»): the worker throws with the shooter's clip, the shooter's
-## bottle flies (its model, the burning rag), it breaks with the shooter's burst.
-## Red on 4376aab2: a steel bar, no clip, no fire.
+## The worker throws with the shooter's clip, the shooter's bottle flies (its model, the burning rag), it breaks with the shooter's burst.
 func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
@@ -576,7 +554,7 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	brigade.phase = 2
 	brigade.call(&"_begin_break", 0.05)
 	_put_hero(spot)
-	# Task 78.6: the gather's billets (its two ends in the break between formations) their own rule - test_brigade78.
+	# The gather's billets (its two ends in the break between formations) have their own rule - test_brigade78.
 	var thrown: Array = (await _billets(brigade, 5.0, func() -> void: _put_hero(spot))).filter(func(row: Array) -> bool: return int(row[4]) != Brigade.Form.BREAK)
 	var groups: Array[Array] = []
 	for row: Array in thrown:
@@ -625,14 +603,8 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	return true
 
 
-## §8яц.2 (task 59.7, the author: «у бригады крутилка бесполезная ты просто встаешь
-## в сторонку и бьешь их»; his pick - it walks at the hero): its run t2boss/star_sec
-## 4 s; the foreman walks at the hero and shoves him off nearer 2.2 m (the lead,
-## t2boss/star_push_from: the hall's corners, its spokes drawn in by the things);
-## the hero in the middle, by the long wall, in a corner is either struck by its
-## chain or never stands in the fist's reach (2.2 m) of a worker (STAR_PINNED noted).
-## Red on f9a63fd2: the star stood in
-## the middle 6 s, by the wall a hero 6 m off hit them every 0.4 s untouched.
+## §8яц.2: the star runs t2boss/star_sec; the foreman walks at the hero and shoves him off nearer t2boss/star_push_from; the hero
+## in the middle, by the long wall, in a corner is either struck by its chain or never in a worker's fist reach (STAR_PINNED noted).
 func test_the_star_walks_at_the_hero() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
