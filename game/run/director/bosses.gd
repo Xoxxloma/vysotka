@@ -306,14 +306,15 @@ func roof_spots() -> Dictionary:
 ## the brigadier (an elite brute) in the third; won when all are down.
 func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
-	# §8яэ.2: tier 3's stub horde has no brigadier.
-	if rows.size() > RunDirector.BRIGADIER_WAVE and d.run.level == 2:
+	var def := Tiers.def(d.run.level)
+	# §8яэ.2: the brigadier the Brigade's tier's only (tier 3's stub horde has none).
+	if rows.size() > RunDirector.BRIGADIER_WAVE and def.boss == TierDef.BRIGADE:
 		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": Roles.BRUTE, "elite": true})
 	# §8яв.2: no tier 1's enemy on tier 2 - its workers (the brigadier a loader); task 105.4
 	# tier 4's stand-in (till «Генеральная репетиция», 105.13) the tier's own (TierForce).
 	if TierForce.own(d.run.level, d.run.path):
 		return TierForce.stand_in(rows, d.run.level, d.run.path, d._arena.layout if d._arena != null else null)
-	return Workforce.swap(rows) if d.run.level >= 2 else rows
+	return rows if def.base else Workforce.swap(rows)
 
 
 ## Rules §8яэ.4 (task 72): tier 3's boss - the Kadrovik alone (he sits at his desk
@@ -474,7 +475,7 @@ func _drop_trophy() -> void:
 		kadrovik.tree_exited.connect(_lay_trophy_after_him.bind(d._arena, kadrovik.desk_front()), CONNECT_ONE_SHOT)
 		return
 	if fell == Vector3.INF:
-		fell = _kadrovik_desk() if d.run.level == 3 else _brigade_fell_at()
+		fell = _kadrovik_desk() if Tiers.def(d.run.level).boss == TierDef.KADROVIK else _brigade_fell_at()
 	_lay_trophy(fell)
 
 
