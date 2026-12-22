@@ -63,7 +63,7 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 				continue
 			await _end_with_a_fused(fight, left_on)
 			_director.run.room = room
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await _look("%d·%d %s" % [tier, room, type])
 			seen[type] = true
 		if tier == 2:
@@ -95,7 +95,7 @@ func _run(tier: int, seed: int) -> void:
 ## the room clears - he switched off then, still standing (the playtest's room 8).
 func _end_with_a_fused(room: int, left_on: Array) -> void:
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var waves := _director.ctx.waves as WaveDirector
 	var arena := _scene.get(&"arena") as Arena

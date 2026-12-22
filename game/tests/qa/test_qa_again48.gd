@@ -62,7 +62,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 	check(room >= 4, "control: tier %d's event room: %d" % [tier, room])
 	director.run.room = room
 	director.next_event = event
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	var who := director.resident()
 	if who != null:
@@ -238,7 +238,7 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		await physics_frames(1)
 	if director.state == RunDirector.State.CHOOSE:
-		var offered: Array = director.get(&"_upgrade_offer")
+		var offered: Array = director.offered_upgrades()
 		if not offered.is_empty():
 			director.take_upgrade(offered[0])
 	tree.paused = false

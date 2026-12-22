@@ -121,7 +121,7 @@ func test_the_door_takes_the_preset() -> bool:
 	check_eq(Upgrades.LEVELS.stage(), CARDS_STAGE, "the run's cards at stage 3")
 	check_eq(Upgrades.LEVELS.house_stage(), HOUSE_STAGE, "the house at stage 2")
 	check_eq(META_PRESETS.name_now(), NAME, "§8яс.24а the header's meta_preset «15 забегов»")
-	check(_director._teacher == null or _director._teacher.counted().is_empty(), "no teacher's task counts in such a run")
+	check(_director.teacher() == null or _director.teacher().counted().is_empty(), "no teacher's task counts in such a run")
 	check_eq(MetaStore.scrap(), SAVE_SCRAP, "the save's scrap as it was")
 	check_eq(MetaStore.tasks_done(), tasks_before, "the save's tasks as they were")
 	var file := ConfigFile.new()

@@ -57,7 +57,7 @@ func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool
 						continue
 					_director.run.path = path
 					_director.run.room = room + 1
-					_director.call(&"_start_tier_room")
+					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
 					if decree == null or decree.id != Decree.CROWDING:

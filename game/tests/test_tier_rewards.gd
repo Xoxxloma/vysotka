@@ -70,7 +70,7 @@ func _room(type: StringName, path: StringName) -> void:
 			_director.run.room = room
 			break
 	_director.run.path = path
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	for step in 900:
 		if _director.state != RunDirector.State.FIGHT:

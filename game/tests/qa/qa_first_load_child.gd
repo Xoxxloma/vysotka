@@ -54,7 +54,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	run.set(&"room", room)
-	director.call(&"_start_tier_room")
+	director.call(&"start_room")
 	var scenes := {}
 	for i in WAIT_FRAMES:
 		await physics_frame

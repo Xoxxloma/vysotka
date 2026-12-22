@@ -45,7 +45,7 @@ func _moonshiner() -> Node:
 	(_director.ctx.f1 as Node).call(&"start_tour", 1, 1)
 	await physics_frames(2)
 	_director.run.room = NeighbourTour.STOPS[1].find(ResidentEvents.MOONSHINE) + 1
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(4)
 	return _director.resident()
 

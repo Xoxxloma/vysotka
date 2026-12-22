@@ -52,7 +52,7 @@ func _deals(event: StringName, seed: int) -> Resident:
 			room = index + 1
 	_director.run.room = room
 	_director.next_event = event
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.resident()
 
@@ -162,11 +162,11 @@ func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
 		if room == 0 and Tiers.FIGHTING.has(_director.run.tier.type_of(index)):
 			room = index
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	var more := int(_director.room_info().get("waves", 0))
 	check_eq(_director.run.extra_waves, 0, "§8ш.6 spent in the next fighting room")
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	check_eq(more, int(_director.room_info().get("waves", 0)) + 1, "§8ш.6 one wave more than it has")
 	return true

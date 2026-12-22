@@ -73,7 +73,7 @@ func _enter(room: int) -> void:
 	_ended.clear()
 	_infos.clear()
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 
 

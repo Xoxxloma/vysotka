@@ -105,7 +105,7 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	check(room >= 4, "control: the plan's event room: %d" % room)
 	_director.run.room = room
 	_director.next_event = ResidentEvents.MOONSHINE
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var who := _director.resident()
 	if who == null:

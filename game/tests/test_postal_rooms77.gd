@@ -80,7 +80,7 @@ func _start(id: StringName, mirrored: bool) -> RoomLayout:
 				used[TierPlan.room_key(other, mirrored)] = true
 		_director.run.tier_used = used
 		_director.run.room = index + 1
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
 		return _arena.layout
 	return null

@@ -110,7 +110,7 @@ func _enter(type: StringName) -> void:
 		if plan.type_of(room) == type:
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 
 
@@ -463,7 +463,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:
 		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, float(step[1]))
 		_director.run.room = int(step[0])
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(3)
 		await _clear()
 		_director.run.upgrades[Upgrades.NANOREM] = 2

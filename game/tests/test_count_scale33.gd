@@ -92,7 +92,7 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 		if not Tiers.FIGHTING.has(plan.type_of(room)):
 			continue
 		_director.run.room = room
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
 		out.append((_director.get(&"_room_waves") as Array).duplicate(true))
 		(_director.ctx.waves as WaveDirector).stop()

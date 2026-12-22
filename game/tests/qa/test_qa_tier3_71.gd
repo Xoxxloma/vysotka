@@ -334,7 +334,7 @@ func _chief_room() -> int:
 ## In his room: the meeting hall, he alone, his intro line, still through it. The chief, null none.
 func _the_chief_comes(room: int) -> ChiefOfDepartment:
 	director.run.room = room
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	var from := spawned_rows.size()
 	var started := clock.now
@@ -724,7 +724,7 @@ func test_the_tube_sends_the_workshops_people() -> bool:
 	check(fork > 0, "control: tier 3's plan has a fork")
 	if fork > 0:
 		director.run.room = fork
-		director.call(&"_start_tier_room")
+		director.start_room()
 		await physics_frames(3)
 		await _clear(60.0)
 		await physics_frames(8)

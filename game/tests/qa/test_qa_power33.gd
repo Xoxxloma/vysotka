@@ -178,7 +178,7 @@ func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
 	check(room > 0, "control: tier 1 has an event room")
 	director.run.room = room
 	director.next_event = ResidentEvents.OFF_SHIFT
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	check(director.resident() != null, "control: the off-shift's resident there")
 	director.run.punch = 0.3

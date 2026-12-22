@@ -41,7 +41,7 @@ func _to_place(id: StringName) -> bool:
 			if other != id:
 				director.run.tier_used[TierPlan.room_key(other, false)] = true
 		director.run.room = index + 1
-		director.call(&"_start_tier_room")
+		director.start_room()
 		await physics_frames(3)
 		if arena.layout.id == id:
 			return true

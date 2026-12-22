@@ -55,7 +55,7 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 			room = index + 1
 	_director.run.room = room
 	_director.next_event = event
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.resident()
 

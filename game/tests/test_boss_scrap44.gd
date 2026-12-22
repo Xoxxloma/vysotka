@@ -103,7 +103,7 @@ func _build(tier: int = 1) -> void:
 		if plan.type_of(room) == Tiers.BOSS:
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(5)
 
 

@@ -63,7 +63,7 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 			room = index + 1
 	_knob(&"decree/force", force)
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.decree()
 

@@ -150,7 +150,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 			fork = index + 1
 	check(fork > 0, "control: a fork")
 	director.run.room = fork
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(2)
 	for step in 600:
 		if director.state != RunDirector.State.FIGHT:
@@ -171,7 +171,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 	check_eq(director.run.house_answers.size(), 1, "§8ц.7 the path answered")
 	check_eq(director.house_lines(), [Strings.of(HouseMemory.path_line(favourite, 1))] as Array[String], "§8ц.4 its line")
 	director.run.room = fork
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(2)
 	for step in 600:
 		if director.state != RunDirector.State.FIGHT:

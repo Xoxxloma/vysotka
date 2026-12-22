@@ -187,7 +187,7 @@ static func fell(enemy: Node, by: Node) -> bool:
 ## The things of a choice lying in the room now (the director's).
 static func rewards_of(director: Node) -> Array:
 	var out: Array = []
-	for pickup: Variant in director.get(&"_rewards"):
+	for pickup: Variant in director.call(&"get_rewards"):
 		if pickup is Node3D and is_instance_valid(pickup):
 			out.append((pickup as Node3D).global_position)
 	return out

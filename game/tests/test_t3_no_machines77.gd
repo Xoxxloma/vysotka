@@ -58,7 +58,7 @@ func _vent_rooms(seed: int) -> Vector2i:
 		# (The path's three places each time: never used up.)
 		_director.run.tier_used = {}
 		_director.run.room = index + 1
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
 		if not String(_arena.layout.id).begins_with(RoomTemplates.T2_PREFIX):
 			continue

@@ -190,7 +190,7 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 			room = index
 	check(room > 0, "control: tier %d has a fight room" % tier)
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var id := String(_director.ctx.arena.layout.id)
 	check_eq(id, String(template), "control: tier %d's room" % tier)

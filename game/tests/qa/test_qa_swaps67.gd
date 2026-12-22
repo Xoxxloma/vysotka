@@ -200,7 +200,7 @@ func _moonshiner(run_seed: int) -> Node3D:
 			room = index + 1
 	director.run.room = room
 	director.next_event = ResidentEvents.MOONSHINE
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(5)
 	return director.resident()
 

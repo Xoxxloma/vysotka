@@ -81,7 +81,7 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	check(room >= 4, "control: tier %d's event room: %d" % [tier, room])
 	_director.run.room = room
 	_director.next_event = event
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.resident()
 
@@ -97,11 +97,11 @@ func test_the_choices_sizes_are_said_as_they_are() -> bool:
 	await _in_the_event(ResidentEvents.GRANNY, 1, 2701)
 	check(String(_row(&"opt_1").get("text", "")).contains("из %d" % Upgrades.choice_size()), "the granny's: %s" % _row(&"opt_1").get("text"))
 	_director.next_event = ResidentEvents.RADIO
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	check(String(_row(&"opt_2").get("text", "")).contains("из 2"), "the radio's: %s" % _row(&"opt_2").get("text"))
 	_director.next_event = ResidentEvents.STOREKEEPER
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	check(String(_row(&"opt_1").get("text", "")).contains("из 3"), "the storekeeper's: %s" % _row(&"opt_1").get("text"))
 	for row in _director.event_rows():

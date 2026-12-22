@@ -509,7 +509,7 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 		await _done()
 		return true
 	director.run.room = room
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(5)
 	var boss: Enemy = null
 	var until := clock.now + 3.0

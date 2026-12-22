@@ -46,7 +46,7 @@ func _capital(tier: int = 1) -> Decree:
 			if Decree.fits(director.run.tier.type_of(index + 1)):
 				director.run.room = index + 1
 				break
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	return director.decree()
 

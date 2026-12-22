@@ -213,12 +213,12 @@ func test_the_creeps_of_a_wave_go_with_the_path() -> bool:
 	_director.begin(4242)
 	await physics_frames(3)
 	_director.run.path = Tiers.STAIRS
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var type := _director.room_type()
 	var stairs: Array = _wave_counts()
 	_director.run.path = Tiers.VENT
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var vent: Array = _wave_counts()
 	check(int(stairs[0].get("creep", 0)) > int(vent[0].get("creep", 0)), "§8а.6 more creeps on the stairs than in the vents (%s): %s / %s" % [type, stairs, vent])
@@ -230,7 +230,7 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 	_director.begin(4242)
 	await physics_frames(3)
 	_director.run.room = _director.run.tier.size()
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: fought")
@@ -277,7 +277,7 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	_director.begin(4242)
 	await physics_frames(3)
 	_director.run.path = Tiers.FLATS
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	var flats: Array[WaveDef] = _waves.get(&"_waves")
 	check(not flats.is_empty() and flats.all(func(wave: WaveDef) -> bool: return not wave.ambush), "on the flats no ambush")
@@ -288,7 +288,7 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 		_director.run.tier_used[TierPlan.room_key(template, true)] = true
 		if template != &"vent_box":
 			_director.run.tier_used[TierPlan.room_key(template, false)] = true
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	var vents: Array[WaveDef] = _waves.get(&"_waves")
 	check(not vents.is_empty() and vents.all(func(wave: WaveDef) -> bool: return wave.ambush), "§8а.6 in the vents every wave an ambush")
@@ -319,7 +319,7 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 		_director.begin(4242)
 		await physics_frames(3)
 		_director.run.room = _director.run.tier.size()
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
 		for enemy in _waves.get_enemies():
 			if enemy.has_method(&"seed_with"):

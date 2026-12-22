@@ -100,7 +100,7 @@ func _enter(type: StringName, path: StringName = &"") -> void:
 			break
 	if path != &"":
 		_director.run.path = path
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 
 
@@ -143,7 +143,7 @@ func test_the_late_specials_come_in_the_last_wave() -> bool:
 			plan.rooms[room - 1]["second_half"] = true
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var waves: Array[WaveDef] = _waves.get(&"_waves")
 	var names := func(wave: WaveDef) -> Array:
@@ -194,7 +194,7 @@ func test_the_record_of_a_tier() -> bool:
 				break
 	_director.run.room = fork_room
 	_director.run.path = Tiers.STAIRS
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	await _clear()
 	var rewards := _director.get_rewards()
@@ -555,7 +555,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 	var plan := _director.run.tier
 	var fork: int = plan.forks()[0]
 	_director.run.room = fork
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	await _clear()
 	var edits: Dictionary = _director.ctx.doors.fork_edits

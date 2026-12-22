@@ -93,7 +93,7 @@ func _enter(type: StringName) -> void:
 		if plan.type_of(room) == type:
 			_director.run.room = room
 			break
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 
 

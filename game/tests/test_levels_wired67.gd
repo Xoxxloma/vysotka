@@ -102,7 +102,7 @@ func test_the_moonshiner_s_cards_too() -> bool:
 			room = index + 1
 	_director.run.room = room
 	_director.next_event = ResidentEvents.MOONSHINE
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check(_director.resident() != null, "control: the moonshiner")
 	_director.run.upgrades[Upgrades.KAREPIN] = 2

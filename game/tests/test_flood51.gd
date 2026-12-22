@@ -65,7 +65,7 @@ func _the_author_s_room() -> Decree:
 				if template != PLACE or mirrored:
 					_director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
 	_director.run.room = ROOM
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq((_scene.get(&"arena") as Arena).layout.id, PLACE, "control: the author's place")
 	var decree := _director.decree()
@@ -210,7 +210,7 @@ func test_the_water_s_loop_goes_with_the_room() -> bool:
 	var files := (_scene.get_node(^"AudioDirector") as AudioDirector).files
 	check_eq(files.looping(&"flood_loop"), 1, "47.7b No. 72: the water laps while the flood's room stands")
 	_director.run.room += 1
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
 	check_eq(files.looping(&"flood_loop"), 0, "task 51.5: no water's loop in the room after the flood's")

@@ -182,7 +182,7 @@ func test_in_the_game() -> bool:
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.decree_id(), Decree.CROWDING, "control: the crowding forced")
 	var lines: Array[String] = []
@@ -213,7 +213,7 @@ func test_in_the_game() -> bool:
 	check_eq(overlay.decree_hud.call(&"mark_text"), "", "the room cleared: no mark")
 	Tuning.remove_modifiers(SOURCE)
 	_all_six()
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var plain: Dictionary = run_log.call(&"_room_record", false)
 	check_eq(plain.get("decree", "-"), "", "a room with none: \"\"")
@@ -238,7 +238,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 	if before > 0:
 		tier.rooms[before]["decree"] = Decree.CROWDING
 		_director.run.room = before
-		_director.call(&"_start_tier_room")
+		_director.start_room()
 		await physics_frames(2)
 		_director.call(&"end_room")
 		await physics_frames(2)
@@ -248,7 +248,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		check(shown.has(Decree.CROWDING), "§8ям.2 the one door on: the next room's decree (%s)" % [shown])
 	# The fork: each way's door its stretch's decrees, as the director says.
 	_director.run.room = fork
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(2)
 	_director.call(&"end_room")
 	await physics_frames(2)
@@ -281,7 +281,7 @@ func test_the_plate_before_a_hint() -> bool:
 		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
 			room = index + 1
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check(hints.notice(FirstHints.MISFIRE), "control: a hint met")
 	await frames(3)
@@ -321,7 +321,7 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.decree_id(), Decree.CROWDING, "control: the crowding forced")
 	var pause := _scene.get_node(^"PauseOverlay") as PauseOverlay
@@ -348,7 +348,7 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"run/tiers", 1.0)
 	_knob(&"decree/enabled", 0.0)
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.decree_id(), &"", "control: a room with none")
 	pause.set_paused(true)

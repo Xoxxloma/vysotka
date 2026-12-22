@@ -57,7 +57,7 @@ func _flood_room(seed: int = 31400) -> Decree:
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.FLOOD) + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	return _director.decree()
 
@@ -186,7 +186,7 @@ func test_the_water_slows_the_run() -> bool:
 	# Its end: all as it was.
 	Tuning.remove_modifiers(SOURCE)
 	_director.run.room += 1
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_near(Tuning.f(&"player/speed", 0.0), base, "ended: his run as always")
 	return true
@@ -226,7 +226,7 @@ func test_the_water_recharges_at_a_quarter() -> bool:
 	_waves().process_mode = Node.PROCESS_MODE_INHERIT
 	Tuning.remove_modifiers(SOURCE)
 	_director.run.room += 1
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
 	_spend(player)

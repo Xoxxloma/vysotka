@@ -244,7 +244,7 @@ func _crowded_room() -> Decree:
 	check(room > 0, "control: an ordinary fighting room")
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var decree := _director.decree()
 	check(decree != null and decree.id == Decree.CROWDING, "control: its decree")

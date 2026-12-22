@@ -125,7 +125,7 @@ func test_a_run_s_event_room_is_it() -> bool:
 		if room > 0:
 			_director.run.room = room
 			_director.next_event = ResidentEvents.MOONSHINE if tier == 1 else ResidentEvents.SNITCH
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(3)
 			var arena := _scene.get(&"arena") as Arena
 			var event := ResidentEvents.MOONSHINE if tier == 1 else ResidentEvents.SNITCH
@@ -154,7 +154,7 @@ func test_a_run_s_event_room_is_it() -> bool:
 				if Tiers.FIGHTING.has(_director.run.tier.type_of(index + 1)):
 					_director.run.room = index + 1
 					break
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(3)
 			check_near(rig.near, 1.0, "tier %d: a fighting room's camera as ever" % tier)
 		_scene.get_parent().remove_child(_scene)

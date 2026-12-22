@@ -139,7 +139,7 @@ func _heavy_corridor(mirrored: bool) -> bool:
 	check(room > 0, "control: the tier has a horde room")
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.HEAVY) + 1))
 	_director.run.room = room
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	var layout: RoomLayout = _director.ctx.arena.layout
 	var want := "corridor_t_mirrored" if mirrored else "corridor_t"

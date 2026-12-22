@@ -187,7 +187,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 	var plan := _director.run.tier
 	var fork: int = plan.forks()[0]
 	_director.run.room = fork
-	_director.call(&"_start_tier_room")
+	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.room_info().get("next_type", &"x"), &"", "§8б.18 the room before a fork does not say the next type: a path may change it")
 	for step in 900:

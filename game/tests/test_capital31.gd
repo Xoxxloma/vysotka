@@ -60,7 +60,7 @@ func _fight() -> Decree:
 	for index in _director.run.tier.size():
 		if Decree.fits(_director.run.tier.type_of(index + 1)):
 			_director.run.room = index + 1
-			_director.call(&"_start_tier_room")
+			_director.start_room()
 			await physics_frames(3)
 			return _director.decree()
 	return null
@@ -583,7 +583,7 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 				if not Decree.fits(_director.run.tier.type_of(room + 1)):
 					continue
 				_director.run.room = room + 1
-				_director.call(&"_start_tier_room")
+				_director.start_room()
 				await physics_frames(2)
 				var decree := _director.decree()
 				if decree == null or decree.id != Decree.CAPITAL:

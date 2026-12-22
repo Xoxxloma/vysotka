@@ -436,7 +436,7 @@ func test_the_capital_s_crack() -> bool:
 	for room in director.run.tier.size():
 		if Decree.fits(director.run.tier.type_of(room + 1)):
 			director.run.room = room + 1
-			director.call(&"_start_tier_room")
+			director.start_room()
 			await physics_frames(3)
 			decree = director.decree()
 			break
@@ -557,7 +557,7 @@ func test_the_watch_warms_the_room() -> bool:
 			if free_chamber >= 0:
 				drum.install(free_chamber, &"slowtime")
 		director.run.room = 1
-		director.call(&"_start_tier_room")
+		director.start_room()
 		await frames(3)
 		var arena := tree.get_first_node_in_group(Groups.ARENA)
 		var warm: Node = null

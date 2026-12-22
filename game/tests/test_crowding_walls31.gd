@@ -138,7 +138,7 @@ func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
 						continue
 					_director.run.path = path
 					_director.run.room = room + 1
-					_director.call(&"_start_tier_room")
+					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
 					if decree == null or decree.id != Decree.CROWDING:

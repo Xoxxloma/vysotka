@@ -90,7 +90,7 @@ func test_the_director_holds_in_a_fight_and_its_clear() -> bool:
 		if plan.type_of(room) == Tiers.FIGHT:
 			director.run.room = room
 			break
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: a fight")
 	check(MetaStore._held(), "29: held in the fight")

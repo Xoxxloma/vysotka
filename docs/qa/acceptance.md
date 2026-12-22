@@ -2983,6 +2983,15 @@ game-developer принял окно до кода. Пробные прогон�
 
 Дефектов Q-n нет. Блокеров сборки нет. HEAD приёмки — `be6b5821` (тесты QA — коммит этой приёмки).
 
+## Задание 111, срез 4.6: тесты директора на публичный вход (22 декабря)
+
+Правило — `docs/engineering.md` §8, п. 3 («тест входит через публичную точку»). Отчёт среза — `.logs/game-qa-setup/t111_4_6/report.md`. Ожидания тестов не менялись, менялся только вход.
+
+- 87 вызовов `call(&"_start_tier_room")` в 57 файлах → `start_room()`. `qa_first_load_child.gd` держит директор как `Object` (класс в дочернем скрипте не называем) — там `call(&"start_room")`. Оболочка `RunDirector._start_tier_room` удалена.
+- Поля директора на его публичных входах: `_teacher` → `teacher()` (`test_runs15_preset82`), `get(&"_rewards")` → `get_rewards()` (`qa_room_audit`, им пользуется `tools/soak_many.gd`), чтение `_upgrade_offer` в выборе карты → `offered_upgrades()` (`test_qa_again48`, `test_qa_foreman59`).
+- Остались без публичного входа, тесты проверяют игру, вход — срез 4.4 или хозяин части: `_room_waves` (9 файлов, 15 мест), запись `_upgrade_offer` (5 файлов), `_upgrades_drawn` (`test_qa_swaps67`), `_enemy_scenes` (`test_easter83_night`), `RunDirector._seen` (`test_tier_upgrades`, 3 места).
+- Счётчик `private` по 59 файлам среза: потолки 317 → 138 (вместе с запасом, оставшимся от 4.2/4.3).
+
 ## Задание 111, К2: полный прогон, бот и две находки бота (22 декабря)
 
 Полный прогон `check.ps1 -All -Jobs 3 -Baseline results_k1.txt` на чистой копии `9454b531` (725 файлов, 30 кусков): 4067 зелёных, 1 красный, 5 пропусков, висящих нет, строк ERROR нет. Против К1: новый красный 1, починено 41. Шаги `import`, `references`, `code-rules`, `compile`, `3w`, `smoke` зелёные. Новая база — `.logs/game-qa-setup/t111_k2/results_k2.txt`. Отчёт — `.logs/game-qa-setup/t111_k2/report.md`.

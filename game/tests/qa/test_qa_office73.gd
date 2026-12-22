@@ -176,7 +176,7 @@ func test_after_his_pinball_the_chief_is_dizzy_a_short_while() -> bool:
 		await _done()
 		return true
 	director.run.room = room
-	director.call(&"_start_tier_room")
+	director.start_room()
 	var chief: ChiefOfDepartment = null
 	var until := clock.now + 5.0
 	while chief == null and clock.now < until:
@@ -225,7 +225,7 @@ func test_the_institution_s_furniture_breaks_under_punches() -> bool:
 		if Tiers.FIGHTING.has(plan.type_of(index + 1)) and not ChiefRoom.is_chief(plan.rooms[index]):
 			director.run.room = index + 1
 			break
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 	var id := String(arena.layout.id)
 	check(id.begins_with("t3_"), "control: tier 3's first fighting room is a t3_* room (%s)" % id)
@@ -288,7 +288,7 @@ func test_no_fused_on_tier_3() -> bool:
 		if not Tiers.FIGHTING.has(plan.type_of(room)) or ChiefRoom.is_chief(plan.rooms[index]) or plan.type_of(room) == Tiers.BOSS:
 			continue
 		director.run.room = room
-		director.call(&"_start_tier_room")
+		director.start_room()
 		await physics_frames(3)
 		rooms += 1
 		var left := 90.0

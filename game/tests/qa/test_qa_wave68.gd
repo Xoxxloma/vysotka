@@ -1,5 +1,5 @@
 ## Acceptance, task 68.2 «Волна яруса» (rules §8ж.1, `[АВТОР]` 16.12: «комната на 10 секунд кажется шуткой»;
-## «с пунктом 2 согласен»), in the real tier: res://main.tscn, the director's own rooms (_start_tier_room), the
+## «с пунктом 2 согласен»), in the real tier: res://main.tscn, the director's own rooms (start_room), the
 ## enemies as the room sends them (WaveDirector.enemy_spawned), nothing staged.
 ##   - «Засада вместо стычки» (`tier/ambush` 1): the skirmish is one wave - both waves of the table (8К, 6К + С)
 ##     at once, no third; of the creeps' places `tier/ambush_shooters` 1 a shooter, `tier/ambush_heavies` 1 a brute
@@ -86,7 +86,7 @@ func _enter(room: int) -> void:
 	_spawned.clear()
 	_waves_started.clear()
 	director.run.room = room
-	director.call(&"_start_tier_room")
+	director.start_room()
 	await physics_frames(3)
 
 
