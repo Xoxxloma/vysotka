@@ -70,7 +70,7 @@ func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-3
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
-func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 72; line 583, 72 lines of code
+func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 61; line 472, 61 lines of code
 func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 109; line 600, 109 lines of code
 func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 75; line 750, 75 lines of code
 func | game/run/run_log.gd::end_stats | game-developer | 2027-01-31 | max 69; line 1069, 69 lines of code
