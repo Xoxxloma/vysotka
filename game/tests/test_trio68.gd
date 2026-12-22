@@ -88,14 +88,14 @@ func _run_begun(boss: Boss, hero: Vector3) -> bool:
 
 ## Her way each frame of the run, the hero put by `place` (a Callable of her position) each frame.
 func _ways(boss: Boss, place: Callable) -> Array[Vector3]:
-	var ways: Array[Vector3] = [boss._aim]
+	var ways: Array[Vector3] = [boss.aim()]
 	var waited := 0.0
 	while boss.state == Boss.State.CHARGE and waited < 3.0:
 		var hero: Variant = place.call(Flat.of(boss.global_position))
 		await _frame(hero)
 		waited += FRAME
 		if boss.state == Boss.State.CHARGE:
-			ways.append(boss._aim)
+			ways.append(boss.aim())
 	return ways
 
 
@@ -210,7 +210,7 @@ func test_no_bend_once_she_reached_him() -> bool:
 		if not hit:
 			return null
 		if struck[0] is int:
-			struck[0] = boss._aim
+			struck[0] = boss.aim()
 		return her + Vector3(3.0, 0.0, 2.5))
 	check(struck[0] is Vector3, "control: her run struck him")
 	if struck[0] is Vector3:

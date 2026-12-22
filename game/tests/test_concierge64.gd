@@ -194,9 +194,9 @@ func test_one_every_2_5_s() -> bool:
 ## Her keys out (thrown): no rebuff; the other faces: none.
 func test_no_rebuff_with_keys_out_or_another_face() -> bool:
 	var boss := await _begin()
-	boss._keys_out = true
+	boss.set_keys_out(true)
 	check(await _hold(boss, 1.5, 1.5) < 0.0, "§8яш.2 her keys out: no rebuff")
-	boss._keys_out = false
+	boss.set_keys_out(false)
 	for persona: StringName in [Boss.COOK, Boss.CLEANER]:
 		boss.become(persona)
 		check(await _hold(boss, 1.5, 1.5) < 0.0, "§8яш.2 the %s has none" % persona)
@@ -245,7 +245,7 @@ func test_both_due_they_alternate() -> bool:
 	var boss := await _begin(Boss.CONCIERGE, 2)
 	var picks: Array[StringName] = []
 	check(await _hold(boss, 1.5, 1.2) >= 0.0, "control: the rebuff at 1 s")
-	picks.append(boss.concierge_moves._move)
+	picks.append(boss.concierge_moves.answer())
 	await _until_struck(boss, 1.5)
 	for round in 2:
 		var waited := 0.0
@@ -253,7 +253,7 @@ func test_both_due_they_alternate() -> bool:
 			boss.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
 			await _hold(boss, 1.5, 0.3)
 			waited += 0.3
-		picks.append(boss.concierge_moves._move)
+		picks.append(boss.concierge_moves.answer())
 		await _until_struck(boss, 1.5)
 	check_eq(picks, [&"rebuff", &"blast", &"rebuff"] as Array[StringName], "§8яш.2 both due: the other than the last")
 	return true

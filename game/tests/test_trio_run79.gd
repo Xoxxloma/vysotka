@@ -66,7 +66,7 @@ func _force(boss: Boss, combo: Dictionary) -> void:
 	boss.combos.step = 0
 	boss.combos.last_name = combo["name"]
 	boss.combos.doubles.begin(combo)
-	boss.set(&"_state_left", 0.0)
+	boss.cut_state()
 	boss.own_moves = true
 
 

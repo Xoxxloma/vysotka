@@ -141,10 +141,10 @@ func last_words() -> void:
 			pool.append(n)
 	var line := pool[randi() % pool.size()]
 	MetaStore.set_talk_value(SAVE_WHO, key, line)
-	if b._line != null:
-		b._line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b._line.width = FALL_LINE_WIDTH
-		b._line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	if b.figure.line != null:
+		b.figure.line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.figure.line.width = FALL_LINE_WIDTH
+		b.figure.line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	b.figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
 
 

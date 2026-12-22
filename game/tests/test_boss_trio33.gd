@@ -99,7 +99,7 @@ static func _far(boss: Boss, tool: Node3D) -> Vector3:
 
 
 func _ladle(boss: Boss) -> Node3D:
-	return (boss.get(&"_tools") as Dictionary).get(Boss.COOK) as Node3D
+	return boss.figure.tools.get(Boss.COOK)
 
 
 func test_the_numbers() -> bool:
@@ -168,7 +168,7 @@ func test_the_ladle_x1_5_and_not_she() -> bool:
 	var plain: Boss = await _begin()
 	plain.become(Boss.COOK)
 	await physics_frames(3)
-	var tools: Dictionary = plain.get(&"_tools")
+	var tools: Dictionary = plain.figure.tools
 	var ladle_before := _length(tools[Boss.COOK])
 	var others_before := {Boss.CLEANER: _length(tools[Boss.CLEANER]), Boss.CONCIERGE: _length(tools[Boss.CONCIERGE])}
 	var her_before := plain.look.model_scale if plain.look != null else 0.0
@@ -181,7 +181,7 @@ func test_the_ladle_x1_5_and_not_she() -> bool:
 	var boss: Boss = await _begin()
 	boss.become(Boss.COOK)
 	await physics_frames(3)
-	tools = boss.get(&"_tools")
+	tools = boss.figure.tools
 	var ladle := _length(tools[Boss.COOK])
 	check_near(ladle / maxf(ladle_before, 0.001), 1.5, "§8ян.8 the ladle x1.5: %.2f m against %.2f" % [ladle, ladle_before], 0.03)
 	for who: StringName in others_before:
@@ -264,7 +264,7 @@ func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 			if corner.y < lowest.y:
 				lowest = corner
 		if float(_taken.get(Boss.SLAM_TAG, 0.0)) > 0.0:
-			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.call(&"_slam_centre")}
+			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.slam_centre()}
 		else:
 			var top := -INF
 			for corner in _corners(tool):

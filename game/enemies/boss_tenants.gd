@@ -16,20 +16,42 @@ func keys_out() -> bool:
 	return _keys_out
 
 
+func set_keys_out(out: bool) -> void:
+	_keys_out = out
+
+
+## Her keys, whistle and check may come again in `seconds`.
+func keys_in(seconds: float) -> void:
+	_keys_wait = seconds
+
+
+func whistle_in(seconds: float) -> void:
+	_whistle_wait = seconds
+
+
+func check_in(seconds: float) -> void:
+	_check_wait = seconds
+
+
+## Her creeps going out through the doors now.
+func leaving_count() -> int:
+	return _leaving.size()
+
+
 ## Her keys may fly (§7а.12: never with `keys_crowd` of her creeps out); the first
 ## of a combo after her pause between keys; within their reach and two steps.
 func keys_may(second: bool) -> bool:
-	return not _keys_out and (second or _keys_wait <= 0.0) and _my_creeps().size() < roundi(tune(&"boss/concierge/keys_crowd")) and distance_to_target() <= tune(&"boss/concierge/keys_reach") + 2.0
+	return not _keys_out and (second or _keys_wait <= 0.0) and my_creeps().size() < roundi(tune(&"boss/concierge/keys_crowd")) and distance_to_target() <= tune(&"boss/concierge/keys_reach") + 2.0
 
 
 func whistle_may() -> bool:
-	return _whistle_wait <= 0.0 and roundi(tune(&"boss/creeps_max")) > _my_creeps().size() and not _doors().is_empty()
+	return _whistle_wait <= 0.0 and roundi(tune(&"boss/creeps_max")) > my_creeps().size() and not _doors().is_empty()
 
 
 ## Her check of documents may come: its time, not in her turn's last seconds, room for its wave.
 func check_may() -> bool:
 	var late := _switch_left <= glitch_seconds() + tune(&"boss/concierge/check_not_before_change")
-	return _check_wait <= Boss.CHECK_SLACK and not late and roundi(tune(&"boss/creeps_max")) - _my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
+	return _check_wait <= Boss.CHECK_SLACK and not late and roundi(tune(&"boss/creeps_max")) - my_creeps().size() >= roundi(tune(&"boss/concierge/check_min")) and not _doors().is_empty()
 
 
 ## The room's doors of flats (EntryPoint doors): where her creeps come in and go.
@@ -45,7 +67,7 @@ func _doors() -> Array[Dictionary]:
 
 
 ## Her creeps on the floor, not going away.
-func _my_creeps() -> Array[Enemy]:
+func my_creeps() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var creep := node as Enemy
@@ -63,10 +85,10 @@ func _throw_keys() -> void:
 	_keys_out = true
 	var keys := BossKeysThrow.new().setup(self, weapon_point(), _aim, tune(&"boss/concierge/keys_reach"), tune(&"boss/concierge/keys_speed"), tune(&"boss/concierge/keys_damage"))
 	get_parent().add_child(keys)
-	var tool: Node3D = _tools.get(Boss.CONCIERGE)
+	var tool: Node3D = figure.tools.get(Boss.CONCIERGE)
 	if tool != null:
 		tool.visible = false
-	if _my_creeps().size() >= roundi(tune(&"boss/concierge/keys_crowd")):
+	if my_creeps().size() >= roundi(tune(&"boss/concierge/keys_crowd")):
 		_keys_wait = tune(&"boss/concierge/keys_pause_crowd")
 	else:
 		_keys_wait = _rng.randf_range(tune(&"boss/concierge/keys_pause_min"), tune(&"boss/concierge/keys_pause_max"))
@@ -75,14 +97,14 @@ func _throw_keys() -> void:
 ## The keys back in her hand (BossKeysThrow calls it).
 func keys_back() -> void:
 	_keys_out = false
-	var tool: Node3D = _tools.get(Boss.CONCIERGE)
+	var tool: Node3D = figure.tools.get(Boss.CONCIERGE)
 	if tool != null:
 		tool.visible = true
 
 
 ## The whistle: 4-5 creeps through 2-3 doors, no more than the floor has room for.
 func _whistle() -> void:
-	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
+	var room := roundi(tune(&"boss/creeps_max")) - my_creeps().size()
 	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
 	# §8в.12: no waves at the boss - the phantoms of the loop's psychosis come with her whistle, within her
 	# `boss/creeps_max`.
@@ -95,13 +117,13 @@ func _whistle() -> void:
 ## The check of documents: her own wave of 4-6 with amber armbands; while they
 ## live her shield stands and she is out of reach.
 func _check_documents() -> void:
-	var room := roundi(tune(&"boss/creeps_max")) - _my_creeps().size()
+	var room := roundi(tune(&"boss/creeps_max")) - my_creeps().size()
 	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/check_min")), roundi(tune(&"boss/concierge/check_max"))), room)
 	if count <= 0:
 		return
 	_call_creeps(count, true)
 	_check_wait = tune(&"boss/concierge/check_every")
-	_raise_shield()
+	raise_shield()
 
 
 ## `count` creeps of hers through 2-3 of the room's doors; `shield`: the wave of
@@ -129,11 +151,11 @@ func _call_creeps(count: int, shield: bool, phantoms: Array[PackedScene] = []) -
 		creep.enter_from(door, Boss.TENANT_ENTRY_SEC + 0.3 * floori(float(i) / through))
 
 
-func _shield_wave() -> Array[Enemy]:
-	return _my_creeps().filter(func(creep: Enemy) -> bool: return creep.has_meta(Boss.SHIELD_META))
+func shield_wave() -> Array[Enemy]:
+	return my_creeps().filter(func(creep: Enemy) -> bool: return creep.has_meta(Boss.SHIELD_META))
 
 
-func _raise_shield() -> void:
+func raise_shield() -> void:
 	shielded = true
 	if _shield == null:
 		_shield = Boss.SIGNS.shield_dome(body_radius + 0.5)
@@ -146,7 +168,7 @@ func _raise_shield() -> void:
 ## Her shield stands while its wave lives; a creep flying into her at
 ## `break_speed` breaks it too.
 func _tick_shield() -> void:
-	if _shield_wave().is_empty():
+	if shield_wave().is_empty():
 		_break_shield(&"wave")
 		return
 	var here := Flat.of(global_position)
@@ -172,7 +194,7 @@ func _break_shield(cause: StringName) -> void:
 	if _shield != null:
 		_shield.visible = false
 	_glow_keys(false)
-	for creep in _shield_wave():
+	for creep in shield_wave():
 		creep.remove_meta(Boss.SHIELD_META)
 		var band := creep.get_node_or_null(^"Armband")
 		if band != null:
@@ -184,14 +206,14 @@ func _break_shield(cause: StringName) -> void:
 	attack = &""
 	stop()
 	figure.play_clip(Boss.CLIP_SHOCK, tune(&"boss/concierge/check_stun"))
-	_enter(Boss.State.RECOVERY, tune(&"boss/concierge/check_stun"))
+	enter_state(Boss.State.RECOVERY, tune(&"boss/concierge/check_stun"))
 	_dazed_left = tune(&"boss/concierge/check_stun")
 	window_opened.emit(Boss.CHECK, tune(&"boss/concierge/check_stun"))
 
 
 ## The keys in her hand glow amber while her shield stands.
 func _glow_keys(on: bool) -> void:
-	var tool: Node3D = _tools.get(Boss.CONCIERGE)
+	var tool: Node3D = figure.tools.get(Boss.CONCIERGE)
 	if tool == null:
 		return
 	for node in tool.find_children("*", "MeshInstance3D", true, false):
@@ -206,7 +228,7 @@ func _glow_keys(on: bool) -> void:
 ## way they can be hit and grabbed.
 func _send_away() -> void:
 	var doors := _doors()
-	for creep in _my_creeps():
+	for creep in my_creeps():
 		creep.set_meta(Boss.LEAVING_META, true)
 		creep.target = null
 		var door := Flat.of(creep.global_position)

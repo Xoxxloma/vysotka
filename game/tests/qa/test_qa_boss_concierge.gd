@@ -338,11 +338,10 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 		if clock.now < crowd_till:
 			continue
 		if not check_let:
-			# Her wait of this turn read check_first as it began (Boss._check_wait): run down to now.
+			# Her wait of this turn read check_first as it began (Boss.check_in): run down to now.
 			check_let = true
 			unknob(&"boss/concierge/check_first")
-			check(_b.get(&"_check_wait") != null, "control: her check's wait (Boss._check_wait)")
-			_b.set(&"_check_wait", 0.0)
+			(_b as Boss).check_in(0.0)
 		for enemy in all:
 			if not enemy.has_meta(shield) and enemy.is_active():
 				kill(enemy)
@@ -382,7 +381,7 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 	await game_seconds(0.5)
 	var hers: Array[Enemy] = _her_creeps()
 	check(not hers.is_empty(), "control: her creeps are out")
-	_b.set(&"_switch_left", 0.05)
+	(_b as Boss).change_in(0.05)
 	var waited := clock.now + 3.0
 	while clock.now < waited and _b.get(&"persona") == &"concierge" and not bool(_b.call(&"is_glitching")):
 		await physics_frames(1)

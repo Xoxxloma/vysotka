@@ -29,7 +29,7 @@ func _on_window(attack: StringName, seconds: float) -> void:
 		return
 	release()
 	var here := Flat.of(b.global_position)
-	var mine: Array[Enemy] = b._my_creeps().filter(func(creep: Enemy) -> bool:
+	var mine: Array[Enemy] = b.my_creeps().filter(func(creep: Enemy) -> bool:
 		return not creep.has_meta(Boss.SHIELD_META))
 	mine.sort_custom(func(one: Enemy, other: Enemy) -> bool:
 		return Flat.of(one.global_position).distance_to(here) < Flat.of(other.global_position).distance_to(here))

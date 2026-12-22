@@ -372,7 +372,6 @@ var _intro_from: float = 0.0
 var _intro_to: float = 0.0
 ## The captions' own draw: her fight's randomness (_rng, by the run's seed) untouched.
 var _line_rng := RandomNumberGenerator.new()
-var _line: Label3D
 ## Phase 1's early change at `boss/phase_1_early` has come; the drum's stun has
 ## cut this turn's timer; what she took in this turn.
 var _early_done: bool = false
@@ -382,14 +381,11 @@ var _phase2_turns: int = 0  # Rules §8в.16г: the turns of phase 2 over (phase
 var _stun_cut_done: bool = false
 var _turn_damage: float = 0.0
 ## The length of the glitch running now.
-var _glitch_len: float = ANIM_SEC
 ## The phase the running change belongs to, and the drum's turns over the usual in it.
-var _glitch_phase: int = 1
-var _extra_turns: int = 0
 ## Her death where she stands (boss_death.gd).
 var death: DEATH = DEATH.new(self)
 ## §8яц.8: the concierge's guards in her round's window; §8яш.2: her walk and her close answers.
-var _guards: GUARDS = GUARDS.new(self)
+var guarding: GUARDS = GUARDS.new(self)
 var concierge_moves: CONCIERGE_MOVES = CONCIERGE_MOVES.new(self)
 var _body_material: StandardMaterial3D
 var _word: Label3D
@@ -397,14 +393,8 @@ var _word: Label3D
 var _bar_told: bool = false
 static var _all_tuning: Dictionary[StringName, float] = {}
 ## The place of each tool now (&"hand", &"belt", &"back").
-var _tool_place: Dictionary[StringName, StringName] = {}
 var _glitch_reason: StringName = REASON_TIMER
-var _next_persona: StringName = &""
 
-var _anim_old_place: Vector3 = Vector3.ZERO
-var _anim_old_turn: Vector3 = Vector3.ZERO
-var _anim_cues: int = 0
-var _sparks: CPUParticles3D
 
 
 func _init() -> void:
@@ -431,9 +421,9 @@ func _ready() -> void:
 		_normal_material = _body_material
 	_word = SIGNS.word_label()
 	add_child(_word)
-	_line = SIGNS.line_label()
-	_line.modulate = COLOR_LINE
-	add_child(_line)
+	figure.line = SIGNS.line_label()
+	figure.line.modulate = COLOR_LINE
+	add_child(figure.line)
 	look = get_node_or_null(^"Visual/Look") as BossLook
 	if look != null and not look.has_model():
 		look = null
@@ -570,7 +560,7 @@ func _change_line(who: StringName) -> String:
 ## Becomes persona `who` now, no glitch (for the tests and the F1 panel).
 func become(who: StringName) -> void:
 	_become(who, REASON_START)
-	_enter(State.RECOVERY, tune(&"boss/recover"))
+	enter_state(State.RECOVERY, tune(&"boss/recover"))
 
 
 ## Her randomness (the first persona, the next one, her choice of blow) from
@@ -609,8 +599,7 @@ func stun(seconds: float) -> void:
 	if state != State.WINDUP:
 		figure.play_clip(CLIP_SHOCK, SHOCK_SEC)
 		if look != null:
-			figure.hold_loose(persona, true)
-			_shock_left = SHOCK_SEC
+			figure.shake_loose(persona)
 
 
 ## Her say before damage: x`boss/glitch_damage` in the glitch; at 0 % she
@@ -655,7 +644,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 		return
 	# §8в.16г: below 35 % in the first turn of phase 2 phase 3 waits for its end.
 	if phase == 2 and share <= tune(&"boss/phase_3_from") and _phase2_turns >= 1:
-		_enter_phase(3)
+		enter_phase(3)
 		if state != State.GLITCH:
 			_glitch(REASON_HEALTH)
 
@@ -674,7 +663,7 @@ func _tick_held(delta: float) -> void:
 func _tick_parts(delta: float) -> void:
 	_state_left -= delta
 	_tick_leaving(delta)
-	_guards.tick(delta)
+	guarding.tick(delta)
 	concierge_moves.tick(delta)
 	figure.tick_line(delta)
 	_dazed_left = maxf(_dazed_left - delta, 0.0)
@@ -685,7 +674,7 @@ func _tick_parts(delta: float) -> void:
 	_tick_waits(delta)
 
 
-func _enter_phase(next: int) -> void:
+func enter_phase(next: int) -> void:
 	if next <= phase:
 		return
 	phase = next
@@ -719,7 +708,7 @@ func _tick(delta: float) -> void:
 			if _state_left <= 0.0:
 				_become(_next_persona, _glitch_reason)
 				# §7а.5: in phase 3 her first blow no sooner than after_change_3.
-				_enter(State.RECOVERY, tune(&"boss/after_change_3") if phase >= 3 else tune(&"boss/recover"))
+				enter_state(State.RECOVERY, tune(&"boss/after_change_3") if phase >= 3 else tune(&"boss/recover"))
 			return
 	_switch_left -= delta
 	# The change comes every `boss/switch_sec_<phase>`; its glitch is the last
@@ -771,8 +760,7 @@ func _become(next: StringName, reason: StringName) -> void:
 		figure.set_drum(figure.head_to)
 	if visual != null:
 		visual.rotation.x = 0.0
-	if _sparks != null:
-		_sparks.emitting = false
+	figure.sparks_off()
 	if reason != REASON_START:
 		figure.say(_change_line(persona))
 		figure.play_voice()
@@ -794,30 +782,26 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	# (§8в.16г); in phase 2 a change ends a turn, phase 3 by her health.
 	_phase1_turns += 1 if phase == 1 else 0
 	if phase == 1 and _phase1_turns >= ORDER.size():
-		_enter_phase(2)
+		enter_phase(2)
 	elif phase == 2:
 		_phase2_turns += 1
 		var share := health.hp / maxf(health.max_hp, 1.0) if health != null else 1.0
 		if share <= tune(&"boss/phase_3_from"):
-			_enter_phase(3)
+			enter_phase(3)
 	_glitch_reason = reason
 	attack = &""
 	stop()
 	_glitch_len = glitch_seconds()
-	_glitch_phase = phase
-	_extra_turns = 0
+	var extra_turns := 0
 	if phase >= 3:
 		var fewest := roundi(tune(&"boss/anim3_spins_min"))
-		_extra_turns = _rng.randi_range(fewest, maxi(roundi(tune(&"boss/anim3_spins_max")), fewest))
-	_enter(State.GLITCH, _glitch_len)
+		extra_turns = _rng.randi_range(fewest, maxi(roundi(tune(&"boss/anim3_spins_max")), fewest))
+	enter_state(State.GLITCH, _glitch_len)
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != persona)
 	_next_persona = to if others.has(to) else _next_after(persona)
-	figure.turn_head(_next_persona, false)
-	_anim_old_place = _tools[_next_persona].position
-	_anim_old_turn = _tools[_next_persona].rotation
+	figure.begin_change(_next_persona, phase, extra_turns)
 	_paint(true)
 	figure.play_sound(&"drum_glitch", &"trio_persona_change")
-	_anim_cues = 0
 	# §8г.17: no clip of the library - the pose she was caught in
 	# sticks, the noise bursts over her to anim_shudder_end.
 	if look != null:
@@ -847,7 +831,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 		return
 	attack = &""
 	stop()
-	_enter(State.FALLING, tune(&"boss/fall_glitch"))
+	enter_state(State.FALLING, tune(&"boss/fall_glitch"))
 	_paint(true)
 	_word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
 	death.begin()
@@ -862,7 +846,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 		look.stutter(true)
 		look.noise_burst(tune(&"boss/anim_shudder_end"))
 	death.last_words()
-	if look != null and _tool_place.get(persona, &"") == &"hand":
+	if look != null and figure.tool_place.get(persona, &"") == &"hand":
 		# Empty hands in the finale too.
 		figure.put_tool(persona, BossLook.rest_place(TOOL_IDS[persona]), false)
 	figure.play_sound(&"drum_glitch")
@@ -905,6 +889,11 @@ func _die(_hit: HitInfo) -> void:
 ## Where her trophy lies - by her body, not in it (BossDeath.trophy_spot).
 func trophy_spot(spot_of: Callable) -> Vector3:
 	return death.trophy_spot(spot_of)
+
+
+## Rules §8в.16г: the turns of phase 2 over.
+func phase2_turns() -> int:
+	return _phase2_turns
 
 
 ## The turn of her head-drum now, radians.

@@ -228,23 +228,23 @@ func _set_out() -> void:
 ## walls, columns and lying chunks; none free at the edge, further out (SET_OUT_FURTHER); the shortest of all
 ## when none is free at all.
 func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3D, space: PhysicsDirectSpaceState3D) -> Vector2:
-	var first := _ways(offset, reach)
+	var first := ways_round(offset, reach)
 	var found := _free_way(first, radius, body, space)
 	if found.is_finite():
 		return found
 	for further in SET_OUT_FURTHER:
-		found = _free_way(_ways(offset, reach + further), radius, body, space)
+		found = _free_way(ways_round(offset, reach + further), radius, body, space)
 		if found.is_finite():
 			return found
 	# None free even further (a corner, things, chunks lying) would set her into a thing: the nav's open cell
 	# for the body's radius nearest a way out, out of this square.
-	found = _nav_way(first, reach, radius)
+	found = nav_way(first, reach, radius)
 	return found if found.is_finite() else first[0]
 
 
 ## Of `ways` (from its centre), the nav's open cell for `radius` nearest each,
 ## the first out of the square of half-side `reach`; INF when there is none.
-func _nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
+func nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.nav == null:
 		return Vector2.INF
@@ -260,7 +260,7 @@ func _nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
 
 
 ## SET_OUT_WAYS places on the square of half-side `reach`, nearest `offset` first.
-func _ways(offset: Vector2, reach: float) -> Array[Vector2]:
+func ways_round(offset: Vector2, reach: float) -> Array[Vector2]:
 	var ways: Array[Vector2] = []
 	for k in SET_OUT_WAYS:
 		var direction := Vector2.from_angle(TAU * float(k) / float(SET_OUT_WAYS))

@@ -87,7 +87,7 @@ func test_the_cleaner_s_run_ends_at_8_m_in_a_slip_then_she_turns() -> bool:
 	var windows: Array = []
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check_near(boss.tune(&"boss/cleaner/charge_reach"), 8.0, "§8яд.7 a run no further than 8 m")
-	boss._aim = Vector3(1.0, 0.0, 0.0)
+	boss.aim_along(Vector3(1.0, 0.0, 0.0))
 	var line := Flat.of(boss.global_position).distance_to(boss.runs.end_point())
 	check_near(line, 8.0, "§8яд.7 her run's line on the floor 8 m long", 0.05)
 	var got: Array = await _charge(boss, hero, 4.0)
@@ -110,7 +110,7 @@ func test_into_a_near_wall_she_still_crashes_stunned_2_s() -> bool:
 	var got: Array = await _charge(boss, hero, 4.0)
 	check_eq(got[3], 1, "§8яд.7 a wall within the reach: a crash")
 	check_eq(got[2], 0, "no slip")
-	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s, as before")
+	check(boss.state == Boss.State.RECOVERY and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s, as before")
 	check(boss.is_stunned(), "stunned")
 	_end()
 	return true
@@ -148,14 +148,14 @@ func test_phases_2_3_keep_the_run_again_after_a_crash() -> bool:
 func _series(boss: Boss, hero: Vector3, aside: Vector3) -> Array:
 	var from := Flat.of(boss.global_position)
 	boss.perform(Boss.LADLE)
-	var blows: int = boss._combo_left
+	var blows: int = boss.combo_left()
 	var waited := 0.0
 	var first_done := false
 	# Till its end (§8яц.6: the blow from above, «Выпад» or the knives by where he is).
 	while waited < 3.0 and boss.attack == Boss.LADLE:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-		if boss._combo_left < blows:
+		if boss.combo_left() < blows:
 			first_done = true
 		_player.global_position = aside if first_done else hero
 		_player.health.heal(1000.0)

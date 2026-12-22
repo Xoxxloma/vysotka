@@ -1,5 +1,5 @@
 ## The Trio's shared body (the base of boss.gd's chain): her signals, the fields her parts share, her pause
-## between blows (_enter); boss_tenants.gd and boss_blows.gd build on it, Boss on them; her names are Boss's.
+## between blows (enter_state); boss_tenants.gd and boss_blows.gd build on it, Boss on them; her names are Boss's.
 extends Enemy
 
 @warning_ignore_start("unused_signal")
@@ -59,8 +59,10 @@ var look: BossLook
 ## Her figure (boss_figure.gd) - head-drum, tools, animation, lines, voice.
 var figure: Boss.FIGURE = Boss.FIGURE.new(_boss())
 
-## Her three tools (boss_figure.gd builds them), by persona.
-var _tools: Dictionary[StringName, Node3D] = {}
+
+## Her change now (Boss._glitch): the persona it turns to, its length in seconds.
+var _next_persona: StringName = &""
+var _glitch_len: float = Boss.ANIM_SEC
 
 
 ## Herself as the Boss her parts take: boss.gd is the end of this chain.
@@ -71,7 +73,7 @@ func _boss() -> Boss:
 ## Her weapon, the tool in her hand (§7а.6): where it is on the floor. Each blow
 ## comes from it.
 func weapon_point() -> Vector3:
-	var tool: Node3D = _tools.get(persona)
+	var tool: Node3D = figure.tools.get(persona)
 	if tool == null or not tool.is_inside_tree():
 		return Flat.of(global_position)
 	return Flat.of(tool.global_position)
@@ -82,9 +84,40 @@ func glitch_seconds() -> float:
 	return tune(StringName("boss/glitch_sec_%d" % phase))
 
 
+func next_persona() -> StringName:
+	return _next_persona
+
+
+func glitch_len() -> float:
+	return _glitch_len
+
+
 ## Seconds to her next change by the timer.
 func switch_left() -> float:
 	return maxf(_switch_left, 0.0)
+
+
+## Her change by the timer comes in `seconds`.
+func change_in(seconds: float) -> void:
+	_switch_left = seconds
+
+
+## The way she faces and strikes along (flat, unit); aim_along() turns it to `way`.
+func aim() -> Vector3:
+	return _aim
+
+
+func aim_along(way: Vector3) -> void:
+	_aim = way
+
+
+## The time left of her state now, seconds; cut_state() ends it: her next tick goes on from it.
+func state_left() -> float:
+	return _state_left
+
+
+func cut_state() -> void:
+	_state_left = 0.0
 
 
 func is_glitching() -> bool:
@@ -106,7 +139,7 @@ func is_falling() -> bool:
 	return state == Boss.State.FALLING
 
 
-func _enter(next: Boss.State, seconds: float) -> void:
+func enter_state(next: Boss.State, seconds: float) -> void:
 	Events.sfx_loop.emit(&"cleaner_charge_run_loop", self, next == Boss.State.CHARGE)
 	cook_moves.cancel()
 	state = next
@@ -122,7 +155,7 @@ func rng() -> RandomNumberGenerator:
 
 ## Her walk now: a share of the hero's (§7а.3), by her persona - of his base walk: «Тяга Кораблева» speeds him
 ## up, not her.
-func _walk_speed() -> float:
+func walk_speed() -> float:
 	var hero := Tuning.base(&"player/speed", 7.0)
 	match persona:
 		Boss.COOK:

@@ -104,7 +104,7 @@ func next(boss: Boss) -> Dictionary:
 	if not combo.is_empty():
 		return _next_step(boss)
 	if wave.is_empty():
-		_draw_wave(boss)
+		draw_wave(boss)
 	var pick := _pick_step(boss)
 	if pick.is_empty() and _short:
 		# No double may come after a single (the concierge's crowd): her wave ends here.
@@ -221,7 +221,7 @@ func _open(boss: Boss, name: StringName, blow: StringName) -> float:
 ## `boss/wave_single_<phase>` (a wave begins as after a double). Where no double may come after a single (the
 ## concierge's keys in her crowd) the wave ends there. A stun mid-wave (a crash, the shield broken) is the hero's
 ## and the wave goes on after it; her change cuts it off.
-func _draw_wave(boss: Boss) -> void:
+func draw_wave(boss: Boss) -> void:
 	var phase := clampi(boss.phase, 1, 3)
 	var low := maxi(roundi(boss.tune(StringName("boss/wave_min_%d" % phase))), 1)
 	var size := boss.rng().randi_range(low, maxi(roundi(boss.tune(StringName("boss/wave_max_%d" % phase))), low))
@@ -292,7 +292,7 @@ func _next_step(boss: Boss) -> Dictionary:
 				if boss.keys_out():
 					return {"wait": LOOK_AGAIN}
 				if boss.keys_may(true):
-					return {"blow": Boss.KEYS, "aim": _second_keys(boss)}
+					return {"blow": Boss.KEYS, "aim": second_keys(boss)}
 			WHISTLE_IF:
 				if boss.whistle_may():
 					return {"blow": Boss.WHISTLE}
@@ -384,7 +384,7 @@ func _step(boss: Boss, blow: StringName) -> float:
 
 
 ## The second keys: `keys_second_angle` off the first's line, to the side the hero went.
-func _second_keys(boss: Boss) -> Vector3:
+func second_keys(boss: Boss) -> Vector3:
 	var to := boss.direction_to_target()
 	var turn := deg_to_rad(boss.tune(&"boss/concierge/keys_second_angle"))
 	var ahead := boss.lead_aim(0.5)

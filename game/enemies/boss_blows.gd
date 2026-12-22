@@ -15,9 +15,20 @@ var _step_speed: float = 0.0
 var _slowing: bool = false
 ## True until her first blow or change: seed_with() may still pick her first persona.
 var _fresh: bool = true
-## The persona whose tool hangs from her fist now (&"": none), how long the shock of a stun lasts yet.
-var _dangling: StringName = &""
-var _shock_left: float = 0.0
+
+
+## Blows of the ladle's series still to come; the chunks of her collapse still to fall ({at, aimed, delay, radius,
+## damage}).
+func combo_left() -> int:
+	return _combo_left
+
+
+func falls() -> Array[Dictionary]:
+	return _falls
+
+
+func windup_len() -> float:
+	return _windup_len
 
 
 # --- her moves (§7а.12: BossCombos) ---------------------------------------------
@@ -26,7 +37,7 @@ func _next_move() -> void:
 	var move: Dictionary = combos.next(_boss()) if own_moves else {"wait": Boss.LOOK_AGAIN_SEC}
 	if not move.has("blow"):
 		var wait: float = move.get("wait", Boss.LOOK_AGAIN_SEC)
-		_enter(Boss.State.RECOVERY, wait)
+		enter_state(Boss.State.RECOVERY, wait)
 	else:
 		attack = move["blow"]
 		aim_way = move.get("aim", Vector3.ZERO)
@@ -80,10 +91,8 @@ func _windup(blow: StringName) -> void:
 		Boss.CHECK:
 			seconds = _windup_knob(&"boss/concierge/check_windup")
 	_windup_len = seconds / combos.phase_pace(_boss())  # §7а.5: phase 3 quicker.
-	_enter(Boss.State.WINDUP, _windup_len)
-	if look != null and _dangling != &"" and _dangling != Boss.CONCIERGE:
-		_shock_left = 0.0
-		figure.hold_loose(&"", false)
+	enter_state(Boss.State.WINDUP, _windup_len)
+	figure.firm_for_windup()
 	# The blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
 	if blow == Boss.SLAM and look != null:
 		look.play_slam(Boss.CLIPS[blow], _windup_len, combos.slam_hold(_boss()))
@@ -99,11 +108,11 @@ func _draw_windup() -> void:
 		Boss.LADLE:
 			telegraph.show_polygon(_ladle_outline(), Telegraph.ALPHA_ZONE)
 		Boss.SLAM:
-			telegraph.show_circle(_slam_centre(), tune(&"boss/cook/slam_radius"), 0.0)
+			telegraph.show_circle(slam_centre(), tune(&"boss/cook/slam_radius"), 0.0)
 		Boss.KNIVES:
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
-			for direction in _knife_directions():
+			for direction in knife_directions():
 				var start := knife_start(direction)
 				starts.append(start)
 				ends.append(start + direction * 8.0)
@@ -168,7 +177,7 @@ func _strike(blow: StringName) -> void:
 			figure.say(Strings.of(Boss.LINE_CALL))
 			recover = Boss.KEYS_RECOVER
 	attack = &""
-	_enter(Boss.State.RECOVERY, combos.after(_boss(), blow, recover * rest_scale()))
+	enter_state(Boss.State.RECOVERY, combos.after(_boss(), blow, recover * rest_scale()))
 	if blow == Boss.SLAM:
 		cook_moves.arm_yank()
 
@@ -223,18 +232,18 @@ func _ladle_hit() -> void:
 
 
 ## The circle the blow from above lands in, before her.
-func _slam_centre() -> Vector3:
+func slam_centre() -> Vector3:
 	return Flat.of(global_position) + _aim * (body_radius + tune(&"boss/cook/slam_radius"))
 
 
 func _slam_hit() -> void:
-	var centre := _slam_centre()
+	var centre := slam_centre()
 	for found in player_hurtboxes_near(centre, tune(&"boss/cook/slam_radius")):
 		var to := Flat.of(found.global_position) - centre
 		found.take_hit(HitInfo.make(tune(&"boss/cook/slam_damage"), HitInfo.KIND_MELEE, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, Boss.SLAM_TAG))
 
 
-func _knife_directions() -> Array[Vector3]:
+func knife_directions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var count := maxi(roundi(tune(&"boss/cook/knives_count")), 1)
 	var fan := deg_to_rad(tune(&"boss/cook/knives_fan"))
@@ -255,7 +264,7 @@ func _throw_knives() -> void:
 	if hurtbox != null:
 		exclude.append(hurtbox.get_rid())
 	# Snatched from her belt with her free hand, thrown out of her front.
-	for direction in _knife_directions():
+	for direction in knife_directions():
 		var knife := BossKnife.new()
 		knife.setup(self, knife_start(direction) + Vector3(0.0, Boss.KNIFE_HEIGHT, 0.0), direction, tune(&"boss/cook/knives_speed"), tune(&"boss/cook/knives_damage"), exclude, Rivet.room_of(self))
 		get_parent().add_child(knife)

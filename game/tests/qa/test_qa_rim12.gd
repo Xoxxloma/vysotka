@@ -86,7 +86,8 @@ func test_a_hit_on_her_flashes_a_rim_the_others_a_white_body() -> bool:
 	# Her own materials and her tool's untouched: no override put on them.
 	var overridden := her.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return (m as MeshInstance3D).material_override != null and _white_cover((m as MeshInstance3D).material_override))
 	check(overridden.is_empty(), "§8g.22 (R-65) her colours stay: no white override on %s" % [overridden.map(func(m: Node) -> String: return String(m.name))])
-	var tool: Variant = (boss.get(&"_tools") as Dictionary).get(boss.get(&"persona")) if boss.get(&"_tools") is Dictionary else null
+	var trio := boss as Boss
+	var tool: Node3D = trio.figure.tools.get(trio.persona) if trio != null else null
 	if tool is Node3D:
 		var tool_covers := _overlays(tool as Node3D).keys().filter(func(m: Material) -> bool: return _white_cover(m))
 		check(tool_covers.is_empty(), "§8g.22 (R-65) her tool stays seen: no white cover on it")

@@ -66,7 +66,7 @@ func start() -> void:
 	_clip_left = 0.0
 	_from = Flat.of(b.global_position)
 	b.collision_mask &= ~THROUGH
-	b._enter(Boss.State.CHARGE, b.tune(&"boss/cleaner/charge_max_sec"))
+	b.enter_state(Boss.State.CHARGE, b.tune(&"boss/cleaner/charge_max_sec"))
 
 
 func tick(delta: float) -> void:
@@ -248,6 +248,6 @@ func _stunned(crashed: bool) -> void:
 	var dazed := crashed or not b.combos.wave_goes_on()
 	if dazed:
 		b.figure.play_clip(Boss.CLIP_SHOCK, stun)
-	b._enter(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
+	b.enter_state(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
 	if dazed:
 		b._dazed_left = stun

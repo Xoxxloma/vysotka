@@ -97,7 +97,7 @@ func test_the_knobs_of_the_rules() -> bool:
 	for key: StringName in want:
 		check_near(boss.tune(key), float(want[key]), "§8яц `%s`" % key)
 	for gone: StringName in [&"boss/cook/close_sec", &"boss/cleaner/slip_open"]:
-		check(not boss._tuning().has(gone), "§8яц.6-7 no knob `%s`" % gone)
+		check(not Tuning.has_key(gone), "§8яц.6-7 no knob `%s`" % gone)
 	check(not Boss.State.has("CHASE"), "§8яц.6 no walk of hers to the hero")
 	return true
 
@@ -169,7 +169,7 @@ func test_the_lunge_a_red_strip_7_m_at_most_12_and_open_after() -> bool:
 	check(bool(got[1]), "§8яц.6 a red strip all through its windup (her telegraph)")
 	check_near(float(_taken.get(COOK.LUNGE_TAG, 0.0)), boss.tune(&"boss/cook/lunge_damage"), "§8яц.6 12 to the one on it", 0.01)
 	check(float(got[2]) <= 5.0 + 0.1 and float(got[2]) >= 5.0 - 0.6, "§8яц.6 her lunge to where he stood: %.2f m" % float(got[2]))
-	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cook/lunge_open")) < FRAME * 2.0, "§8яц.6 open 1.2 s after: %s, %.2f" % [boss.state, boss._state_left])
+	check(boss.state == Boss.State.RECOVERY and absf(boss.state_left() - boss.tune(&"boss/cook/lunge_open")) < FRAME * 2.0, "§8яц.6 open 1.2 s after: %s, %.2f" % [boss.state, boss.state_left()])
 	check(not boss.is_stunned(), "§8яц.6 open, not stunned")
 	check(windows.size() == 1 and windows[0][0] == Boss.LUNGE and is_equal_approx(float(windows[0][1]), boss.tune(&"boss/cook/lunge_open")), "the window counted: %s" % [windows])
 	check_near(float(_pushed.get(COOK.LUNGE_TAG, 0.0)), boss.tune(&"boss/cook/lunge_push"), "§8яц.6 and a push of 8")
@@ -267,7 +267,7 @@ func _yank(boss: Boss, where: Vector2) -> Array:
 	while boss.state == Boss.State.WINDUP and waited < 2.0:
 		await _hold(FRAME, front)
 		waited += FRAME
-	var aim: Vector3 = boss._aim
+	var aim: Vector3 = boss.aim()
 	var side := aim.cross(Vector3.UP)
 	var spot := Flat.of(boss.global_position) + aim * where.x + side * where.y
 	var shown := -1.0
@@ -353,7 +353,7 @@ func test_a_slipped_run_turns_back_4_runs_at_most_in_every_phase() -> bool:
 			check_near(sec, boss.tune(&"boss/cleaner/turn_windup") / boss.combos.phase_pace(boss), "§8яц.7 phase %d: she turns back, its windup 0.5 s (÷1.15 in phase 3)" % phase, FRAME * 2.0)
 		check_eq((got[3] as Array).size(), 3, "§8яц.7 phase %d: three turns" % phase)
 		check(bool(got[4]), "§8яц.7 phase %d: a red strip in each turn's windup" % phase)
-		check(boss.is_stunned() and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < FRAME * 2.0, "§8яц.7 phase %d: stunned 2 s after the 4th" % phase)
+		check(boss.is_stunned() and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < FRAME * 2.0, "§8яц.7 phase %d: stunned 2 s after the 4th" % phase)
 		check(windows.size() == 1 and windows[0][0] == Boss.CHARGE and is_equal_approx(float(windows[0][1]), boss.tune(&"boss/cleaner/charge_stun")), "§8яц.7 phase %d: one window, the stun: %s" % [phase, windows])
 		var row: Dictionary = boss.combos.tally.get("cleaning", {})
 		check(int(row.get("runs", 0)) == 4 and int(row.get("limit", 0)) == 1, "§8яц.7 the record: runs, ended by the limit: %s" % [row])
@@ -372,7 +372,7 @@ func test_a_crash_stuns_on_any_run_phases_2_3_one_run_more() -> bool:
 	boss.own_moves = false
 	var got: Array = await _cleaning(boss, hero)
 	check(got[0] == 1 and got[2] == 1, "§8яц.7 phase 1: a crash on the first run - the end: %s" % [got.slice(0, 3)])
-	check(boss.is_stunned() and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < FRAME * 2.0, "§7а.4 stunned 2 s")
+	check(boss.is_stunned() and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < FRAME * 2.0, "§7а.4 stunned 2 s")
 	# A slip first (8 m, short of him), then the crash: her run again at him meets the
 	# west wall beyond him (off its door).
 	await _hold(2.5, hero)
@@ -424,7 +424,7 @@ func test_her_two_nearest_creeps_stand_between_her_and_him() -> bool:
 	await physics_frames(3)
 	var open := _round_window(boss)
 	check_near(open, boss.tune(&"boss/combo_window"), "control: her round's window 2 s")
-	var guards: Array = boss._guards.guards
+	var guards: Array = boss.guarding.guards
 	check(guards.size() == 2 and guards.has(near) and guards.has(next), "§8яц.8 her two nearest creeps (her shield's wave not): %s" % [guards])
 	await _hold(1.4, hero)
 	var here := Flat.of(boss.global_position)
@@ -446,7 +446,7 @@ func test_her_two_nearest_creeps_stand_between_her_and_him() -> bool:
 		struck = (near as Creep).state == Creep.State.WINDUP or (near as Creep).state == Creep.State.LUNGE
 	check(struck, "§8яц.8 standing there they strike him within their reach")
 	await _hold(open, hero)
-	check(boss._guards.guards.is_empty() and not near.is_walking_off() and not next.is_walking_off(), "§8яц.8 her window over: their own minds again")
+	check(boss.guarding.guards.is_empty() and not near.is_walking_off() and not next.is_walking_off(), "§8яц.8 her window over: their own minds again")
 	var row: Dictionary = boss.combos.tally.get("guards", {})
 	check_eq(int(row.get("windows", 0)), 1, "§8яц.8 the record: a window with guards")
 	return true
@@ -460,5 +460,5 @@ func test_no_creeps_the_window_as_ever() -> bool:
 	boss.window_opened.connect(func(blow: StringName, open: float) -> void: windows.append([blow, open]))
 	var open := _round_window(boss)
 	check(windows.size() == 1 and windows[0][0] == &"round" and is_equal_approx(open, boss.tune(&"boss/combo_window")), "§8яц.8 no creeps: her round's window as ever: %s" % [windows])
-	check(boss._guards.guards.is_empty(), "§8яц.8 nobody on guard")
+	check(boss.guarding.guards.is_empty(), "§8яц.8 nobody on guard")
 	return true

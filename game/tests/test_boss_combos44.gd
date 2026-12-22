@@ -96,7 +96,7 @@ func _force(boss: Boss, persona: StringName, combo: StringName) -> void:
 			boss.combos.combo = one
 			boss.combos.step = 0
 			boss.combos.last_name = combo
-	boss.set(&"_state_left", 0.0)
+	boss.cut_state()
 	boss.own_moves = true
 
 
@@ -218,17 +218,17 @@ func test_the_concierge_s_round_and_no_keys_in_a_crowd() -> bool:
 	boss.own_moves = false
 	boss.perform(Boss.WHISTLE)
 	var waited := 0.0
-	while waited < 3.0 and boss.call(&"_my_creeps").size() < 4:
+	while waited < 3.0 and boss.my_creeps().size() < 4:
 		await physics_frames(1)
 		waited += FRAME
-	check(boss.call(&"_my_creeps").size() >= 4, "control: 4 of her creeps out")
-	boss.set(&"_keys_wait", 0.0)
+	check(boss.my_creeps().size() >= 4, "control: 4 of her creeps out")
+	boss.keys_in(0.0)
 	check(not boss.keys_may(false) and not boss.keys_may(true), "§7а.12 no keys with 4 of her creeps out")
 	boss.own_moves = true
 	seen = await _watch(boss, 3.0, 6.0)
 	var keys := 0
 	for windup: Dictionary in seen["windups"]:
-		if windup["attack"] == Boss.KEYS and boss.call(&"_my_creeps").size() >= 4:
+		if windup["attack"] == Boss.KEYS and boss.my_creeps().size() >= 4:
 			keys += 1
 	check_eq(keys, 0, "§7а.12 «Обход» throws no keys with 4 of her creeps out")
 	return true
@@ -240,7 +240,7 @@ func test_the_second_keys_turned_30_degrees_to_his_way() -> bool:
 	boss.become(Boss.CONCIERGE)
 	_player.global_position = AT + Vector3(0.0, 0.0, 6.0)
 	_player.velocity = Vector3(4.0, 0.0, 0.0)
-	var way: Vector3 = boss.combos._second_keys(boss)
+	var way: Vector3 = boss.combos.second_keys(boss)
 	var to := boss.direction_to_target()
 	check_near(rad_to_deg(way.angle_to(to)), boss.tune(&"boss/concierge/keys_second_angle"), "§7а.12 the second keys 30° off the first's line", 0.5)
 	check(way.x > to.x, "§7а.12 to the side he went (+X): %s" % way)

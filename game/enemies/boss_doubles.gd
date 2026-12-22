@@ -90,7 +90,7 @@ func on_windup(boss: Boss, blow: StringName) -> void:
 		return
 	armed = true
 	if pending["with"] == KEYS_CROSS:
-		_way = boss.combos._second_keys(boss)
+		_way = boss.combos.second_keys(boss)
 
 
 ## Each frame of her windup: the throw's lines, red (it is about to strike).
@@ -102,7 +102,7 @@ func draw(boss: Boss) -> void:
 		&"knives":
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
-			for direction in boss._knife_directions():
+			for direction in boss.knife_directions():
 				var start := boss.knife_start(direction)
 				starts.append(start)
 				ends.append(start + direction * KNIFE_LINE)

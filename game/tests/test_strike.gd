@@ -372,9 +372,9 @@ func test_a_creep_struck_into_the_concierge_breaks_her_shield() -> bool:
 	await physics_frames(3)
 	# As at her check of documents: the concierge stands under her shield.
 	boss.persona = Boss.CONCIERGE
-	boss._switch_left = 1000.0
-	boss._raise_shield()
-	boss._enter(Boss.State.RECOVERY, 1000.0)
+	boss.change_in(1000.0)
+	boss.raise_shield()
+	boss.enter_state(Boss.State.RECOVERY, 1000.0)
 	var causes: Array[StringName] = []
 	boss.shield_broken.connect(func(cause: StringName) -> void: causes.append(cause))
 	await physics_frames(2)

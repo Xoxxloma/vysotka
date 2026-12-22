@@ -52,7 +52,7 @@ func test_each_persona_runs_her_own_run_at_her_speed() -> bool:
 	for persona: StringName in [Boss.COOK, Boss.CLEANER, Boss.CONCIERGE]:
 		boss.become(persona)
 		await physics_frames(2)
-		var speed := float(boss.call(&"_walk_speed"))
+		var speed := boss.walk_speed()
 		# Her mind still (her velocity ours), her look on; put back as it was after.
 		var frozen := {}
 		for node in [boss] + boss.find_children("*", "", true, false):

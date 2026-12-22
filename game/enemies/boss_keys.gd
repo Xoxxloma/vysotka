@@ -160,6 +160,15 @@ func line() -> Telegraph:
 	return _line
 
 
+## On the way out (false: coming back); where they turn (Vector3.INF before the first step).
+func going_out() -> bool:
+	return _out
+
+
+func turn_point() -> Vector3:
+	return _turn
+
+
 ## The hero within HIT_RADIUS: hit once a way.
 func _strike() -> void:
 	if (_out and _hit_out) or (not _out and _hit_back):

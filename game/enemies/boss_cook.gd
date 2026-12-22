@@ -124,7 +124,7 @@ func start_lunge() -> void:
 	Events.sfx.emit(LUNGE_SOUND, b.global_position)
 	b.figure.lunge(_length / maxf(lunge_speed(), 0.1))
 	b.combos.note(LUNGE_ROW, "count")
-	b._enter(Boss.State.LUNGE, _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK)
+	b.enter_state(Boss.State.LUNGE, _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK)
 
 
 func tick_lunge(delta: float) -> void:
@@ -160,7 +160,7 @@ func _land() -> void:
 	body_back()
 	b.combos.note(LUNGE_ROW, "hits" if _landed else "misses")
 	b.attack = &""
-	b._enter(Boss.State.RECOVERY, b.combos.after(b, Boss.LUNGE, b.tune(&"boss/cook/lunge_open")))
+	b.enter_state(Boss.State.RECOVERY, b.combos.after(b, Boss.LUNGE, b.tune(&"boss/cook/lunge_open")))
 
 
 ## Her body solid again (her lunge over, or cut off by her change).

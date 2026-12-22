@@ -57,6 +57,11 @@ func answering() -> bool:
 	return _move != &""
 
 
+## The answer winding up now (&"" none).
+func answer() -> StringName:
+	return _move
+
+
 ## Every tick of hers (Boss._tick): her clock, the windup running, the next answer (each in her combos' tally,
 ## §7а.11).
 func tick(delta: float) -> void:
@@ -101,7 +106,7 @@ func walk(delta: float) -> void:
 		return
 	var distance := b.distance_to_target()
 	var away := -b.direction_to_target()
-	var speed := b._walk_speed() * b.pace() * b.combos.phase_pace(b)
+	var speed := b.walk_speed() * b.pace() * b.combos.phase_pace(b)
 	if distance < b.tune(&"boss/concierge/keep_min"):
 		b.walk_to(b.global_position + away * 2.0, speed, delta)
 	elif distance > b.tune(&"boss/concierge/keep_max"):

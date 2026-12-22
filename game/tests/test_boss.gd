@@ -238,9 +238,9 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
 	var centre := Flat.of(boss.global_position)
-	for direction: Vector3 in boss._knife_directions():
+	for direction: Vector3 in boss.knife_directions():
 		var start := boss.knife_start(direction) - centre
-		check(start.dot(direction) >= boss.body_radius + Boss.KNIFE_FRONT - 0.01 and start.dot(boss._aim) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
+		check(start.dot(direction) >= boss.body_radius + Boss.KNIFE_FRONT - 0.01 and start.dot(boss.aim()) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
 	await _run(boss.tune(&"boss/cook/knives_windup") + 0.02)
 	var knives := _player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP)
 	check_eq(knives.size(), roundi(boss.tune(&"boss/cook/knives_count")), "§7а.4 a fan of 7 knives")
@@ -353,7 +353,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 		check(lowest_head > 1.6, "§7а.4 through the charge she stands: head at %.2f m" % lowest_head)
 	check_near(float(_taken.get(Boss.CHARGE_TAG, 0.0)), boss.tune(&"boss/cleaner/charge_damage"), "§7а.4 the charge through the hero: 25", 0.01)
 	check(crashes[0] == 1 and charges == 1, "§7а.4 phase 1: one charge, then the crash: %d, %d" % [charges, crashes[0]])
-	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
+	check(boss.state == Boss.State.RECOVERY and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)
 	boss.phase = 2
 	boss.runs.charges_left = 0  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
@@ -395,25 +395,25 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	controller.add_psychosis(80.0, false)
 	check(controller.is_enabled() and controller.psychosis_total() >= 70.0, "the loop at psychosis 80")
 	boss.become(Boss.CONCIERGE)
-	boss._whistle_wait = 1000.0
+	boss.whistle_in(1000.0)
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	var mine := boss._my_creeps()
+	var mine := boss.my_creeps()
 	var phantoms := mine.filter(func(creep: Node) -> bool: return Phantom.is_phantom(creep))
 	check(phantoms.size() >= 3 and phantoms.size() <= 4, "§8в.12 3-4 phantoms with her whistle at 70+: %d" % phantoms.size())
 	check(mine.size() - phantoms.size() >= 4 and mine.size() - phantoms.size() <= 5, "her 4-5 creeps as before")
 	check(mine.size() <= 8, "§8в.12 within her 8: %d" % mine.size())
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	check(boss._my_creeps().size() <= 8, "§8в.12 a second whistle: still no more than 8: %d" % boss._my_creeps().size())
-	for creep in boss._my_creeps():
+	check(boss.my_creeps().size() <= 8, "§8в.12 a second whistle: still no more than 8: %d" % boss.my_creeps().size())
+	for creep in boss.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
-	var wave := boss._shield_wave()
+	var wave := boss.shield_wave()
 	check(not wave.is_empty() and wave.all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "§8в.12 never a phantom in her shield's wave")
-	check(boss._my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
+	check(boss.my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
 	_end()
 	return true
 
@@ -530,7 +530,7 @@ func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
 	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
 	var radius := boss.body_radius
 	var reach := half + radius + BossChunk.SET_OUT_GAP
-	var way := chunk._nav_way(chunk._ways(Vector2.ZERO, reach), reach, radius)
+	var way := chunk.nav_way(chunk.ways_round(Vector2.ZERO, reach), reach, radius)
 	check(way.is_finite(), "an open cell found")
 	if way.is_finite():
 		check(absf(way.x) >= reach - 0.01 or absf(way.y) >= reach - 0.01, "out of the square: %s (reach %.2f)" % [way, reach])
@@ -552,7 +552,7 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
 	boss.become(Boss.CONCIERGE)
-	boss._whistle_wait = 1000.0
+	boss.whistle_in(1000.0)
 	_player.global_position = AT + Vector3(0.0, 0.0, 5.0)
 	boss.perform(Boss.KEYS)
 	var keys: BossKeysThrow = null
@@ -577,8 +577,8 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 		if out_ends.is_empty() and back_misses.is_empty():
 			check(line.visible, "47 a line as they leave her hand")
 		var far := Vector2(keys.line_end.x, keys.line_end.z)
-		if keys._out:
-			out_ends.append(far.distance_to(Vector2(keys._turn.x, keys._turn.z)))
+		if keys.going_out():
+			out_ends.append(far.distance_to(Vector2(keys.turn_point().x, keys.turn_point().z)))
 		else:
 			if not moved:
 				# She steps aside as they come back: the line follows her.
@@ -613,7 +613,7 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	boss.become(Boss.CONCIERGE)
 	# Task 78.7: her waves' keys wait for no pause between keys - her own moves off.
 	boss.own_moves = false
-	boss._whistle_wait = 1000.0
+	boss.whistle_in(1000.0)
 	var line := AT + Vector3(0.0, 0.0, 5.0)
 	_player.global_position = line
 	boss.perform(Boss.KEYS)
@@ -629,18 +629,18 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	boss.shield_broken.connect(func(cause: StringName) -> void: shields.append(cause))
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	var mine := boss._my_creeps().size()
+	var mine := boss.my_creeps().size()
 	check(mine >= 4 and mine <= 5, "§7а.4 the whistle: 4-5 creeps of hers: %d" % mine)
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	check(boss._my_creeps().size() <= 8, "§7а.4 no more than 8 on the floor: %d" % boss._my_creeps().size())
-	for creep in boss._my_creeps():
+	check(boss.my_creeps().size() <= 8, "§7а.4 no more than 8 on the floor: %d" % boss.my_creeps().size())
+	for creep in boss.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
 	check(boss.shielded, "§7а.4 the check: her shield")
-	var wave := boss._shield_wave()
+	var wave := boss.shield_wave()
 	check(wave.size() >= 4 and wave.size() <= 6, "its own wave of 4-6: %d" % wave.size())
 	check(wave.all(func(creep: Enemy) -> bool: return creep.get_node_or_null(^"Armband") != null), "with amber armbands")
 	var hp := boss.health.hp
@@ -650,20 +650,20 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 		creep.hurtbox.take_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE, _player))
 	await _run(0.2)
 	check(not boss.shielded and shields == [&"wave"], "§7а.4 its wave dead: the shield broken: %s" % [shields])
-	check(boss.state == Boss.State.RECOVERY and boss._state_left > boss.tune(&"boss/concierge/check_stun") - 0.4, "§7а.4 stunned 2 s")
+	check(boss.state == Boss.State.RECOVERY and boss.state_left() > boss.tune(&"boss/concierge/check_stun") - 0.4, "§7а.4 stunned 2 s")
 	await _run(2.5)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
 	check(boss.shielded, "control: the shield again")
 	await _run(2.5)
-	for creep in boss._my_creeps():
+	for creep in boss.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
 	boss.change_now(Boss.COOK)
 	check(not boss.shielded and shields.back() == &"change", "§7а.5 her change: the shield falls: %s" % [shields])
-	var going := boss._leaving.size()
+	var going := boss.leaving_count()
 	check(going >= 4, "§7а.5 her creeps go: %d" % going)
 	await _run(boss.tune(&"boss/concierge/leave_sec") + 0.3)
 	var left := _player.get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())
@@ -792,10 +792,10 @@ func test_the_three_phases() -> bool:
 	await _run(0.5)
 	# §8в.16г: phase 3 no sooner than the end of the first turn of phase 2.
 	var waited_turn := 0.0
-	while (boss._phase2_turns < 1 or boss.is_glitching()) and waited_turn < 8.0:
+	while (boss.phase2_turns() < 1 or boss.is_glitching()) and waited_turn < 8.0:
 		await _run(0.1)
 		waited_turn += 0.1
-	check(boss.phase == 2 and boss._phase2_turns >= 1, "control: the second turn of phase 2")
+	check(boss.phase == 2 and boss.phase2_turns() >= 1, "control: the second turn of phase 2")
 	_hit(boss, boss.health.max_hp * 0.7)
 	check(boss.phase == 3 and boss.is_glitching(), "§7а.5 below 35 %% phase 3 and a change: %d" % boss.phase)
 	check_near(boss.glitch_left(), boss.tune(&"boss/glitch_sec_3"), "its glitch, shorter", 0.05)
