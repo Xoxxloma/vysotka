@@ -96,7 +96,7 @@ func _hold(boss: Boss, away: float, seconds: float) -> float:
 		_player.health.heal(1000.0)
 		await physics_frames(1)
 		waited += FRAME
-		if boss._concierge.answering():
+		if boss.concierge_moves.answering():
 			return waited
 	return -1.0
 
@@ -104,7 +104,7 @@ func _hold(boss: Boss, away: float, seconds: float) -> float:
 ## The hero let go where he is: frames until her answer struck (her windup over).
 func _until_struck(boss: Boss, away: float, most: float = 2.0) -> float:
 	var waited := 0.0
-	while boss._concierge.answering() and waited < most:
+	while boss.concierge_moves.answering() and waited < most:
 		_player.global_position = Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		await physics_frames(1)
 		waited += FRAME
@@ -245,15 +245,15 @@ func test_both_due_they_alternate() -> bool:
 	var boss := await _begin(Boss.CONCIERGE, 2)
 	var picks: Array[StringName] = []
 	check(await _hold(boss, 1.5, 1.2) >= 0.0, "control: the rebuff at 1 s")
-	picks.append(boss._concierge._move)
+	picks.append(boss.concierge_moves._move)
 	await _until_struck(boss, 1.5)
 	for round in 2:
 		var waited := 0.0
-		while not boss._concierge.answering() and waited < EVERY + 1.0:
+		while not boss.concierge_moves.answering() and waited < EVERY + 1.0:
 			boss.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
 			await _hold(boss, 1.5, 0.3)
 			waited += 0.3
-		picks.append(boss._concierge._move)
+		picks.append(boss.concierge_moves._move)
 		await _until_struck(boss, 1.5)
 	check_eq(picks, [&"rebuff", &"blast", &"rebuff"] as Array[StringName], "§8яш.2 both due: the other than the last")
 	return true

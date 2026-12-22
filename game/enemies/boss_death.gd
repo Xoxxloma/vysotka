@@ -1,4 +1,4 @@
-## The Trio's death where her last blow found her (§7а.9; Boss._death): through the finale's glitch she turns to
+## The Trio's death where her last blow found her (§7а.9; Boss.death): through the finale's glitch she turns to
 ## fall on her back away from the hero onto free floor, plays her death clip, and her figure stays in the room as
 ## her body; nothing of hers hurts from her last blow on. Her trophy lies by her body (§8щ.1). Preload it.
 extends RefCounted
@@ -145,13 +145,13 @@ func last_words() -> void:
 		b._line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b._line.width = FALL_LINE_WIDTH
 		b._line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	b._figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
+	b.figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
 
 
 ## The head whose face looks forward as the finale's drum stops: its turn at her last blow and
 ## boss/anim_spins over the glitch (_animate_finale); the face nearest it, her persona's on a tie.
 func head_at_stop() -> StringName:
-	var stop: float = b._figure._head_from + TAU * b.tune(&"boss/anim_spins")
+	var stop: float = b.figure.head_from + TAU * b.tune(&"boss/anim_spins")
 	var best := b.persona
 	var nearest := _off_face(stop, best)
 	for head in Boss.PERSONAS:
@@ -163,7 +163,7 @@ func head_at_stop() -> StringName:
 
 
 func _off_face(drum: float, head: StringName) -> float:
-	return absf(wrapf(drum - float(b._figure._face_turn(head)), -PI, PI))
+	return absf(wrapf(drum - float(b.figure.face_turn(head)), -PI, PI))
 
 
 ## Through the finale's glitch, `share` of it over: she turns to her fall's heading.
@@ -216,8 +216,8 @@ func _start() -> void:
 	b.face(front)
 	b._paint(false)
 	b._word.visible = false
-	b._figure._sparks_on(false)
-	b._figure._eyes_lit(&"")
+	b.figure.sparks_on(false)
+	b.figure.eyes_lit(&"")
 	if b.look != null:
 		b.look.play_death(_fall_sec)
 	elif b.visual != null:

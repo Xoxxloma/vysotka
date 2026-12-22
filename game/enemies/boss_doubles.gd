@@ -142,7 +142,7 @@ static func _blow(one: Dictionary) -> StringName:
 
 
 func _throw(boss: Boss, with: StringName) -> void:
-	boss._figure._voice(SOUNDS.get(with, with), false)
+	boss.figure.play_voice(SOUNDS.get(with, with), false)
 	match with:
 		&"knives":
 			boss._throw_knives()
@@ -156,7 +156,7 @@ func _throw(boss: Boss, with: StringName) -> void:
 		&"whistle":
 			if boss.whistle_may():
 				boss._whistle()
-				boss._figure.say(Strings.of(Boss.LINE_CALL))
+				boss.figure.say(Strings.of(Boss.LINE_CALL))
 		KEYS_CROSS:
 			var keys := BossKeysThrow.new().setup(boss, boss.weapon_point(), _way, boss.tune(&"boss/concierge/keys_reach"),
 				boss.tune(&"boss/concierge/keys_speed"), boss.tune(&"boss/concierge/keys_damage"))

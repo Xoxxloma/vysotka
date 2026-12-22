@@ -135,7 +135,7 @@ func _begin(move: StringName) -> void:
 		_windup = b.tune(&"boss/concierge/blast_windup")
 	_left = _windup
 	Events.sfx.emit(&"boss_windup", b.global_position)
-	b._figure._clip(Boss.CLIPS[REBUFF_CLIP if move == REBUFF else BLAST_CLIP], _windup + 0.4)
+	b.figure.play_clip(Boss.CLIPS[REBUFF_CLIP if move == REBUFF else BLAST_CLIP], _windup + 0.4)
 	b.combos.note(String(move), "count")
 	_draw()
 

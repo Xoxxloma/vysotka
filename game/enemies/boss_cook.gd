@@ -122,7 +122,7 @@ func start_lunge() -> void:
 	b.collision_mask &= ~THROUGH
 	b.collision_layer &= ~Layers.ENEMY_BODY
 	Events.sfx.emit(LUNGE_SOUND, b.global_position)
-	b._figure.lunge(_length / maxf(lunge_speed(), 0.1))
+	b.figure.lunge(_length / maxf(lunge_speed(), 0.1))
 	b.combos.note(LUNGE_ROW, "count")
 	b._enter(Boss.State.LUNGE, _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK)
 
@@ -208,7 +208,7 @@ func tick_yank(delta: float) -> void:
 		_yank_left = b.tune(&"boss/cook/yank_windup") / b.combos.phase_pace(b) + _yank_in
 		_yank_in = -1.0
 		Events.sfx.emit(&"boss_windup", b.global_position)
-		b._figure._clip(Boss.CLIPS[Boss.LADLE], _yank_left + 0.4)
+		b.figure.play_clip(Boss.CLIPS[Boss.LADLE], _yank_left + 0.4)
 	else:
 		_yank_left -= delta
 	if _yank_left > 0.0:

@@ -212,7 +212,7 @@ func _open(boss: Boss, name: StringName, blow: StringName) -> float:
 	var open := boss.tune(&"boss/combo_window")
 	boss.window_opened.emit(name, open)
 	if blow != Boss.SLAM:
-		boss._figure._clip(Boss.CLIP_SHOCK, open)
+		boss.figure.play_clip(Boss.CLIP_SHOCK, open)
 	return open
 
 

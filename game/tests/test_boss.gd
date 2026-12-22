@@ -84,7 +84,7 @@ func _face_now(boss: Boss) -> StringName:
 	var best := &""
 	var nearest := INF
 	for head in Boss.PERSONAS:
-		var off := absf(wrapf(boss._figure._drum() - float(boss._figure._face_turn(head)), -PI, PI))
+		var off := absf(wrapf(boss.figure.drum_angle() - float(boss.figure.face_turn(head)), -PI, PI))
 		if off < nearest:
 			nearest = off
 			best = head
@@ -356,7 +356,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	check(boss.state == Boss.State.RECOVERY and absf(boss._state_left - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)
 	boss.phase = 2
-	boss._runs.charges_left = 0  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
+	boss.runs.charges_left = 0  # As a change into phase 2 leaves it (no charge of phase 1's AI armed); a fresh turn.
 	boss.become(Boss.CLEANER)
 	boss.global_position = AT
 	crashes[0] = 0
@@ -705,14 +705,14 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	for name: String in ["Tool_Ladle", "Tool_Mop", "Tool_Keys"]:
 		check(boss.find_child(name, true, false) != null, "her %s" % name)
 	var first := boss.persona
-	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
 	check(boss.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
 	_hit(boss, boss.health.max_hp * 0.26)
 	await _run(boss.glitch_seconds() + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
-	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
+	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
 	check(boss.tool_in_hand(now), "§7а.6 its tool in her hand now")
 	check(not boss.tool_in_hand(first), "the old one put away")
 	_end()
@@ -809,7 +809,7 @@ func test_the_three_phases() -> bool:
 		_player.health.heal(1000.0)
 		widest = maxf(widest, absf(boss.drum_angle() - from))
 	check(widest > TAU, "§7а.7 phase 3: the drum spins over a turn: %.0f degrees" % rad_to_deg(widest))
-	check_near(wrapf(boss.drum_angle() - boss._figure._face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
+	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
 	check(boss.windup_left() == 0.0, "§7а.5 no blow at once after the change")
 	await _run(0.2)
 	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
@@ -931,7 +931,7 @@ func test_her_last_words_never_the_same_twice_running() -> bool:
 	var said: Array[String] = []
 	boss.line_said.connect(func(text: String) -> void: said.append(text))
 	for i in 40:
-		boss._death.last_words()
+		boss.death.last_words()
 	check_eq(said.size(), 40, "control: a line each death")
 	var seen := {}
 	for i in said.size():

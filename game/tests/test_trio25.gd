@@ -88,7 +88,7 @@ func test_the_cleaner_s_run_ends_at_8_m_in_a_slip_then_she_turns() -> bool:
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check_near(boss.tune(&"boss/cleaner/charge_reach"), 8.0, "§8яд.7 a run no further than 8 m")
 	boss._aim = Vector3(1.0, 0.0, 0.0)
-	var line := Flat.of(boss.global_position).distance_to(boss._runs.end_point())
+	var line := Flat.of(boss.global_position).distance_to(boss.runs.end_point())
 	check_near(line, 8.0, "§8яд.7 her run's line on the floor 8 m long", 0.05)
 	var got: Array = await _charge(boss, hero, 4.0)
 	check_eq(got[0], 1, "phase 1: one run")

@@ -86,7 +86,7 @@ func tick(delta: float) -> void:
 	_clip_left -= delta
 	if _clip_left <= 0.0:
 		_clip_left = Boss.CHARGE_CLIP_SEC
-		b._figure._clip(Boss.CLIPS[Boss.CHARGE], Boss.CHARGE_CLIP_SEC)
+		b.figure.play_clip(Boss.CLIPS[Boss.CHARGE], Boss.CHARGE_CLIP_SEC)
 	_strike_on(Flat.of(b.global_position))
 	_time += delta
 	# A crash is a wall, a column or a chunk met ahead in this run, not what a
@@ -247,7 +247,7 @@ func _stunned(crashed: bool) -> void:
 	var stun := b.tune(&"boss/cleaner/charge_stun")
 	var dazed := crashed or not b.combos.wave_goes_on()
 	if dazed:
-		b._figure._clip(Boss.CLIP_SHOCK, stun)
+		b.figure.play_clip(Boss.CLIP_SHOCK, stun)
 	b._enter(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
 	if dazed:
 		b._dazed_left = stun

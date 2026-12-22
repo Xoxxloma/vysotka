@@ -119,7 +119,7 @@ func _series_end(boss: Boss, away: float) -> StringName:
 
 func test_the_series_ends_by_where_he_is() -> bool:
 	var boss := await _begin(Vector3(0.0, 0.0, -6.0), Vector3(0.0, 0.0, -3.0))
-	var reach: float = boss._cook.slam_reach()
+	var reach: float = boss.cook_moves.slam_reach()
 	check_near(reach, boss.body_radius + 2.0 * boss.tune(&"boss/cook/slam_radius") + boss.tune(&"boss/cook/ladle_step"), "control: the blow from above's reach and a step")
 	check_eq(await _series_end(boss, 2.5), Boss.SLAM, "§8яц.6 near (2.5 m): the blow from above")
 	await _hold(2.0, _player.global_position)

@@ -1,6 +1,6 @@
 ## The Trio's figure (§7а.6): her three-faced head-drum turned to the active face, its eyes lit, her tools, the
 ## change's and the finale's animation, her lines, voice and sparks; the stand-in's parts without the model. The
-## model's look is BossLook; Boss holds this (Boss._figure). Preload it.
+## model's look is BossLook; Boss holds this (Boss.figure). Preload it.
 extends RefCounted
 
 ## The room's sound she asks her stand-ins of (AudioDirector is it).
@@ -9,8 +9,20 @@ const ROOM_SOUND := preload("res://core/room_sound.gd")
 var b: Boss
 var _head: Node3D
 var _eyes: Dictionary[StringName, StandardMaterial3D] = {}
-var _head_from: float = 0.0
-var _head_to: float = 0.0
+var head_from: float = 0.0
+var head_to: float = 0.0
+## Each tool's flight on the model: from, to, the time left (Boss._tool_place says where it is).
+var _tool_from: Dictionary[StringName, Transform3D] = {}
+var _tool_left: Dictionary[StringName, float] = {}
+var _tool_to: Dictionary[StringName, Transform3D] = {}
+## The hanging keys swing with a stun's shocks; how long they have hung.
+var _shocked: bool = false
+var _dangle_time: float = 0.0
+var _eye_lights: Dictionary[StringName, OmniLight3D] = {}
+## The room's sound (core/room_sound.gd), looked up once alive (play_sound).
+var _audio: Node
+## Her line's time left over her head (say).
+var _line_left: float = 0.0
 
 
 func _init(host: Boss) -> void:
@@ -23,7 +35,7 @@ func _init(host: Boss) -> void:
 
 ## The angle the drum turns to so the face of `who` looks forward: on the model
 ## its knob (boss/face_angle_*), on the stand-in a third of a turn each.
-func _face_turn(who: StringName) -> float:
+func face_turn(who: StringName) -> float:
 	if b.look != null:
 		return deg_to_rad(_face_angle(Boss.CONCIERGE) - _face_angle(who))
 	return -deg_to_rad(120.0) * Boss.PERSONAS.find(who)
@@ -35,20 +47,21 @@ func _face_angle(who: StringName) -> float:
 
 
 ## The drum turned to `angle` (radians): the head bone on the model, the ring on the stand-in.
-func _set_drum(angle: float) -> void:
+func set_drum(angle: float) -> void:
 	if b.look != null:
 		b.look.drum_angle = angle
 	elif _head != null:
 		_head.rotation.y = angle
 
 
-func _drum() -> float:
+## The turn of her head-drum now, radians.
+func drum_angle() -> float:
 	if b.look != null:
 		return b.look.drum_angle
 	return _head.rotation.y if _head != null else 0.0
 
 
-func _build_look() -> void:
+func build_look() -> void:
 	var holder := b.visual if b.visual != null else b
 	if b.look != null:
 		_build_on_model()
@@ -87,6 +100,11 @@ func _build_look() -> void:
 				# The glasses of the old concierge.
 				for side: float in [-1.0, 1.0]:
 					face.add_child(_part(_torus(0.06), steel, Vector3(side * 0.08, 0.05, -Boss.FACE_OUT - 0.05), Vector3(PI * 0.5, 0.0, 0.0)))
+	_build_stand_in_tools(holder, steel)
+
+
+## The stand-in's tools in her hand, at her belt and on her back (no model).
+func _build_stand_in_tools(holder: Node3D, steel: Material) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Boss.COLOR_THING
 	material.roughness = 0.6
@@ -140,7 +158,7 @@ func _build_on_model() -> void:
 			glow.position = b.look.eye_position(angle, 0.0, BossLook.EYES_AT + 0.12)
 			glow.visible = false
 			head.add_child(glow)
-			b._eye_lights[who] = glow
+			_eye_lights[who] = glow
 			for side: float in [-1.0, 1.0]:
 				var point := _part(_sphere(Boss.EYE_SIZE), eye, b.look.eye_position(angle, side), Vector3.ZERO)
 				point.name = "Eye_%s_%s" % [String(who).capitalize(), "L" if side < 0.0 else "R"]
@@ -195,7 +213,7 @@ func _tool_parts(who: StringName, tool: Node3D, steel: Material) -> void:
 
 ## On the model: puts `who`'s tool at `place` (&"hand" or its own place), at
 ## once or flying there in TOOL_FLIGHT; firm in the fist.
-func _put_tool(who: StringName, place: StringName, at_once: bool) -> void:
+func put_tool(who: StringName, place: StringName, at_once: bool) -> void:
 	var tool: Node3D = b._tools.get(who)
 	var to := b.look.attachment(place) if b.look != null else null
 	if tool == null or to == null:
@@ -205,37 +223,37 @@ func _put_tool(who: StringName, place: StringName, at_once: bool) -> void:
 	if tool.get_parent() != to:
 		tool.reparent(to, true)
 	b._tool_place[who] = place
-	b._tool_to[who] = b.look.tool_transform(Boss.TOOL_IDS[who], place, b.tune(&"boss/cook/ladle_scale") if who == Boss.COOK else 1.0)
+	_tool_to[who] = b.look.tool_transform(Boss.TOOL_IDS[who], place, b.tune(&"boss/cook/ladle_scale") if who == Boss.COOK else 1.0)
 	if at_once:
-		tool.transform = b._tool_to[who]
-		b._tool_left.erase(who)
+		tool.transform = _tool_to[who]
+		_tool_left.erase(who)
 	else:
-		b._tool_from[who] = tool.transform
-		b._tool_left[who] = Boss.TOOL_FLIGHT
+		_tool_from[who] = tool.transform
+		_tool_left[who] = Boss.TOOL_FLIGHT
 
 
-func _fly_tools(delta: float) -> void:
-	for who: StringName in b._tool_left.keys():
-		b._tool_left[who] -= delta
-		var share := 1.0 - clampf(b._tool_left[who] / Boss.TOOL_FLIGHT, 0.0, 1.0)
+func fly_tools(delta: float) -> void:
+	for who: StringName in _tool_left.keys():
+		_tool_left[who] -= delta
+		var share := 1.0 - clampf(_tool_left[who] / Boss.TOOL_FLIGHT, 0.0, 1.0)
 		var tool: Node3D = b._tools[who]
-		tool.transform = b._tool_from[who].interpolate_with(b._tool_to[who], share)
-		if b._tool_left[who] <= 0.0:
-			b._tool_left.erase(who)
+		tool.transform = _tool_from[who].interpolate_with(_tool_to[who], share)
+		if _tool_left[who] <= 0.0:
+			_tool_left.erase(who)
 
 
 ## On the model: the keys of `who` hang from her fist (`shocked`: and swing
 ## with the shocks), or (&"") the ones hanging are held firm again; any other
 ## tool stays firm in the fist.
-func _hold_loose(who: StringName, shocked: bool) -> void:
+func hold_loose(who: StringName, shocked: bool) -> void:
 	if b.look == null:
 		return
 	if who != Boss.CONCIERGE:
 		who = &""
 	if b._dangling != &"" and b._dangling != who:
-		_put_tool(b._dangling, &"hand", true)
+		put_tool(b._dangling, &"hand", true)
 	b._dangling = who
-	b._shocked = shocked and who != &""
+	_shocked = shocked and who != &""
 	if who == &"":
 		return
 	var tool: Node3D = b._tools.get(who)
@@ -245,7 +263,7 @@ func _hold_loose(who: StringName, shocked: bool) -> void:
 	if tool.get_parent() != b:
 		tool.reparent(b, true)
 	b._tool_place[who] = &"hand"
-	b._tool_left.erase(who)
+	_tool_left.erase(who)
 	_dangle()
 
 
@@ -263,10 +281,10 @@ func _dangle() -> void:
 	outward = outward.normalized() if outward.length() > 0.01 else Vector3.LEFT
 	var id: StringName = Boss.TOOL_IDS[b._dangling]
 	var length: float = BossLook.TOOL_LENGTH[id] * (b.tune(&"boss/cook/ladle_scale") if b._dangling == Boss.COOK else 1.0)
-	var least := Boss.DANGLE_MIN_DEG if b._shocked else 3.0
+	var least := Boss.DANGLE_MIN_DEG if _shocked else 3.0
 	var lean := maxf(least, rad_to_deg(acos(clampf((fist.y - b.global_position.y - 0.05) / length, -1.0, 1.0))))
-	var t := b._dangle_time
-	lean += Boss.DANGLE_SWING_DEG * sin(t * 23.0) * sin(t * 7.0) if b._shocked else 4.0 * sin(t * 2.5)
+	var t := _dangle_time
+	lean += Boss.DANGLE_SWING_DEG * sin(t * 23.0) * sin(t * 7.0) if _shocked else 4.0 * sin(t * 2.5)
 	var y := (Vector3.DOWN * cos(deg_to_rad(lean)) + outward * sin(deg_to_rad(lean))).normalized()
 	var x := y.cross(Vector3.UP).normalized() if absf(y.y) < 0.99 else Vector3.RIGHT
 	tool.global_transform = Transform3D(Basis(x, y, x.cross(y)), fist)
@@ -274,50 +292,45 @@ func _dangle() -> void:
 
 ## Each tick on the model: the hanging tool follows the fist; the shock of a
 ## stun wears off; the keys in her hand hang from it.
-func _tick_hold(delta: float) -> void:
+func tick_hold(delta: float) -> void:
 	if b.look == null:
 		return
-	b._dangle_time += delta
+	_dangle_time += delta
 	if b._shock_left > 0.0:
 		b._shock_left -= delta
 		if b._shock_left <= 0.0 and b.state != Boss.State.GLITCH:
-			_hold_loose(&"", false)
-	if b._dangling == &"" and b.state != Boss.State.GLITCH and b._tool_place.get(Boss.CONCIERGE, &"") == &"hand" and not b._tool_left.has(Boss.CONCIERGE):
-		_hold_loose(Boss.CONCIERGE, false)
+			hold_loose(&"", false)
+	if b._dangling == &"" and b.state != Boss.State.GLITCH and b._tool_place.get(Boss.CONCIERGE, &"") == &"hand" and not _tool_left.has(Boss.CONCIERGE):
+		hold_loose(Boss.CONCIERGE, false)
 	var held := b.persona if b.state != Boss.State.GLITCH else b._next_persona
-	b.look.guard_wrist = held != Boss.CONCIERGE and b._tool_place.get(held, &"") == &"hand" and not b._tool_left.has(held)
+	b.look.guard_wrist = held != Boss.CONCIERGE and b._tool_place.get(held, &"") == &"hand" and not _tool_left.has(held)
 	_dangle()
 
 
 ## True when the tool of `who` is in her hand (on the model or the stand-in).
 func tool_in_hand(who: StringName) -> bool:
 	if b.look != null:
-		return b._tool_place.get(who, &"") == &"hand" and not b._tool_left.has(who)
+		return b._tool_place.get(who, &"") == &"hand" and not _tool_left.has(who)
 	var tool: Node3D = b._tools.get(who)
 	return tool != null and tool.position.is_equal_approx(Boss.PLACE_HAND)
 
 
-## The turn of her head-drum now, radians.
-func drum_angle() -> float:
-	return _drum()
-
-
 ## The moment `key` (a knob boss/anim_*) of the change now, in its drawn time
 ## of ANIM_SEC: phase 3 has its own moments (PHASE3_AT, in its seconds).
-func _anim_at(key: StringName) -> float:
+func anim_at(key: StringName) -> float:
 	if b._glitch_phase >= 3 and Boss.PHASE3_AT.has(key):
 		return b.tune(Boss.PHASE3_AT[key]) * Boss.ANIM_SEC / maxf(b._glitch_len, 0.01)
 	return b.tune(key)
 
 
 ## How much shorter the glitch now is than the change drawn in it (ANIM_SEC).
-func _anim_k() -> float:
+func anim_k() -> float:
 	return b._glitch_len / Boss.ANIM_SEC
 
 
 ## Plays her clip `clip` over `seconds` on the model; «Выпад»'s windup draws its own clip back over the windup
 ## (BossLook.play_lunge_draw).
-func _clip(clip: String, seconds: float) -> void:
+func play_clip(clip: String, seconds: float) -> void:
 	if b.look != null:
 		if clip == Boss.CLIPS[Boss.LUNGE] and b.state == Boss.State.WINDUP and b.look.play_lunge_draw(b._windup_len):
 			return
@@ -331,12 +344,12 @@ func lunge(seconds: float) -> void:
 
 
 ## The tool of `who` in her hand, the other two at her belt and on her back.
-func _hold(who: StringName) -> void:
+func hold_tool(who: StringName) -> void:
 	if b.look != null:
 		b._dangling = &""
 		b._shock_left = 0.0
 		for face in Boss.PERSONAS:
-			_put_tool(face, &"hand" if face == who else BossLook.rest_place(Boss.TOOL_IDS[face]), true)
+			put_tool(face, &"hand" if face == who else BossLook.rest_place(Boss.TOOL_IDS[face]), true)
 		b.look.glitch_alpha = 0.0
 		b.look.arm_spread = 1.0
 		b.look.stutter(false)
@@ -351,26 +364,14 @@ func _hold(who: StringName) -> void:
 	b._tools[others[1]].rotation = Vector3(0.0, 0.0, 0.8)
 
 
-## Red eyes on the active face only.
-func _light_eyes(who: StringName) -> void:
-	for face: StringName in _eyes:
-		var eye := _eyes[face]
-		eye.emission_enabled = face == who
-		eye.emission = Palette.DANGER
-		eye.emission_energy_multiplier = 3.0
-		eye.albedo_color = Palette.DANGER if face == who else Boss.COLOR_EYE_OFF
-	for face: StringName in b._eye_lights:
-		b._eye_lights[face].visible = face == who
-
-
 ## The turn of the drum: to the face of `who`, over the glitch (or at once).
-func _turn_head(who: StringName, at_once: bool) -> void:
+func turn_head(who: StringName, at_once: bool) -> void:
 	if _head == null and b.look == null:
 		return
-	_head_from = _drum()
-	_head_to = _face_turn(who)
+	head_from = drum_angle()
+	head_to = face_turn(who)
 	if at_once:
-		_set_drum(_head_to)
+		set_drum(head_to)
 
 
 ## §7а.7, the change of persona `t` seconds into the glitch:
@@ -383,24 +384,24 @@ func _turn_head(who: StringName, at_once: bool) -> void:
 ## - to anim_eyes_end the new eyes light, blinking for anim_blink, the new tool
 ##   comes to her hand;
 ## - to the end she straightens up.
-func _animate_change(t: float) -> void:
+func animate_change(t: float) -> void:
 	if _head == null and b.look == null:
 		return
-	var shudder_end := _anim_at(&"boss/anim_shudder_end")
-	var turn_end := _anim_at(&"boss/anim_turn_end")
-	var eyes_end := _anim_at(&"boss/anim_eyes_end")
+	var shudder_end := anim_at(&"boss/anim_shudder_end")
+	var turn_end := anim_at(&"boss/anim_turn_end")
+	var eyes_end := anim_at(&"boss/anim_eyes_end")
 	var glitch := Boss.ANIM_SEC
-	var turn := wrapf(_head_to - _head_from, -PI, PI)
+	var turn := wrapf(head_to - head_from, -PI, PI)
 	var over := deg_to_rad(b.tune(&"boss/anim_overshoot_deg")) / deg_to_rad(120.0)
-	_sparks_on(t < turn_end)
+	sparks_on(t < turn_end)
 	if b.look != null:
 		b.look.glitch_alpha = Boss.GLITCH_ALPHA + Boss.GLITCH_FLICKER * sin(t * 40.0)
 		# §8г.17: the tool goes from her hand and comes into it in the noise.
-		if t >= _anim_at(&"boss/anim_tool_out") and b._tool_place.get(b.persona, &"") == &"hand":
+		if t >= anim_at(&"boss/anim_tool_out") and b._tool_place.get(b.persona, &"") == &"hand":
 			b.look.noise_tool(b._tools.get(b.persona))
-			_put_tool(b.persona, BossLook.rest_place(Boss.TOOL_IDS[b.persona]), false)
-		if t >= _anim_at(&"boss/anim_tool_in") and b._tool_place.get(b._next_persona, &"") != &"hand":
-			_put_tool(b._next_persona, &"hand", false)
+			put_tool(b.persona, BossLook.rest_place(Boss.TOOL_IDS[b.persona]), false)
+		if t >= anim_at(&"boss/anim_tool_in") and b._tool_place.get(b._next_persona, &"") != &"hand":
+			put_tool(b._next_persona, &"hand", false)
 			b.look.noise_tool(b._tools.get(b._next_persona))
 	var bend := deg_to_rad(b.tune(&"boss/anim_bend_deg"))
 	if b.visual != null and b.look == null:
@@ -411,39 +412,49 @@ func _animate_change(t: float) -> void:
 	if t < shudder_end:
 		var count := 1.0 if b._glitch_phase >= 3 else maxf(b.tune(&"boss/anim_shudder_count"), 1.0)
 		var phase := t / maxf(shudder_end, 0.01) * count * TAU
-		_set_drum(_head_from + deg_to_rad(b.tune(&"boss/anim_shudder_deg")) * sin(phase))
+		set_drum(head_from + deg_to_rad(b.tune(&"boss/anim_shudder_deg")) * sin(phase))
 		var blinking := int(t / 0.06) % 2 == 0 and t < shudder_end * 0.7
-		_eyes_lit(b.persona if blinking else &"")
+		eyes_lit(b.persona if blinking else &"")
 		return
 	if t < turn_end:
-		# §8г.17: her body hangs in the glitch, the drum turns with its clicks.
-		_cue(1, &"drum_spin")
-		var share := (t - shudder_end) / maxf(turn_end - shudder_end, 0.01)
-		var reach := 0.0
-		if b._extra_turns > 0:
-			# Phase 3: it spins by itself, slowing to a click on the new face.
-			var whole := turn + signf(turn if absf(turn) > 0.001 else -1.0) * TAU * b._extra_turns
-			_set_drum(_head_from + whole * (1.0 - (1.0 - share) * (1.0 - share)))
-		elif share < 0.7:
-			var a := share / 0.7
-			reach = over * (a * a * (3.0 - 2.0 * a))
-		else:
-			var late := (share - 0.7) / 0.3
-			reach = lerpf(over, 1.0, 1.0 - (1.0 - late) * (1.0 - late))
-		if b._extra_turns <= 0:
-			_set_drum(_head_from + turn * reach)
-		_eyes_lit(&"")
-		if b.look != null:
-			return
-		var old_tool := b._tools[b.persona]
-		old_tool.position = Boss.PLACE_HAND.lerp(b._anim_old_place, clampf(share * 1.3, 0.0, 1.0))
-		old_tool.rotation = Vector3.ZERO.lerp(b._anim_old_turn, clampf(share * 1.3, 0.0, 1.0))
+		_animate_turn(t, shudder_end, turn_end, turn, over)
 		return
+	_animate_click(t, turn, turn_end, eyes_end)
+
+
+## The drum's turn of a change (§8г.17: her body hangs in the glitch, the drum turns with its clicks), the old tool
+## going where the new one was.
+func _animate_turn(t: float, shudder_end: float, turn_end: float, turn: float, over: float) -> void:
+	_cue(1, &"drum_spin")
+	var share := (t - shudder_end) / maxf(turn_end - shudder_end, 0.01)
+	var reach := 0.0
+	if b._extra_turns > 0:
+		# Phase 3: it spins by itself, slowing to a click on the new face.
+		var whole := turn + signf(turn if absf(turn) > 0.001 else -1.0) * TAU * b._extra_turns
+		set_drum(head_from + whole * (1.0 - (1.0 - share) * (1.0 - share)))
+	elif share < 0.7:
+		var a := share / 0.7
+		reach = over * (a * a * (3.0 - 2.0 * a))
+	else:
+		var late := (share - 0.7) / 0.3
+		reach = lerpf(over, 1.0, 1.0 - (1.0 - late) * (1.0 - late))
+	if b._extra_turns <= 0:
+		set_drum(head_from + turn * reach)
+	eyes_lit(&"")
+	if b.look != null:
+		return
+	var old_tool := b._tools[b.persona]
+	old_tool.position = Boss.PLACE_HAND.lerp(b._anim_old_place, clampf(share * 1.3, 0.0, 1.0))
+	old_tool.rotation = Vector3.ZERO.lerp(b._anim_old_turn, clampf(share * 1.3, 0.0, 1.0))
+
+
+## The new face clicked in: its eyes light, blinking, and the new tool comes to her hand.
+func _animate_click(t: float, turn: float, turn_end: float, eyes_end: float) -> void:
 	_cue(2, &"drum_skip")
-	_set_drum(_head_from + turn)
+	set_drum(head_from + turn)
 	var lit := t - turn_end
 	var blink := b.tune(&"boss/anim_blink")
-	_eyes_lit(b._next_persona if lit >= blink or int(lit / 0.05) % 2 == 0 else &"")
+	eyes_lit(b._next_persona if lit >= blink or int(lit / 0.05) % 2 == 0 else &"")
 	if b.look != null:
 		if t >= eyes_end and b._anim_cues < 3:
 			b._anim_cues = 3
@@ -451,7 +462,7 @@ func _animate_change(t: float) -> void:
 			# walk with it (§8г.22).
 			b.look.set_persona(b._next_persona)
 			b.look.stutter(false)
-			_hold_loose(&"", false)
+			hold_loose(&"", false)
 		return
 	if t < eyes_end:
 		var share := (t - turn_end) / maxf(eyes_end - turn_end, 0.01)
@@ -465,13 +476,13 @@ func _animate_change(t: float) -> void:
 
 ## §7а.7, the finale: the drum spins on without a stop, anim_spins turns over
 ## the glitch, the eyes blink on the three faces in turn, the scream of all three.
-func _animate_finale(t: float) -> void:
+func animate_finale(t: float) -> void:
 	if _head == null and b.look == null:
 		return
 	var share := clampf(t / maxf(b.tune(&"boss/fall_glitch"), 0.01), 0.0, 1.0)
-	_set_drum(_head_from + TAU * b.tune(&"boss/anim_spins") * share)
-	_sparks_on(true)
-	_eyes_lit(Boss.PERSONAS[int(t / 0.12) % Boss.PERSONAS.size()])
+	set_drum(head_from + TAU * b.tune(&"boss/anim_spins") * share)
+	sparks_on(true)
+	eyes_lit(Boss.PERSONAS[int(t / 0.12) % Boss.PERSONAS.size()])
 	if b.look != null:
 		b.look.glitch_alpha = Boss.GLITCH_ALPHA + 0.05 + Boss.GLITCH_FLICKER * sin(t * 40.0)
 	if b.visual != null and b.look == null:
@@ -479,7 +490,7 @@ func _animate_finale(t: float) -> void:
 
 
 ## The eyes of `who` lit, the others dark (none for &"").
-func _eyes_lit(who: StringName) -> void:
+func eyes_lit(who: StringName) -> void:
 	for face: StringName in _eyes:
 		var on := face == who
 		var eye := _eyes[face]
@@ -487,8 +498,8 @@ func _eyes_lit(who: StringName) -> void:
 		eye.emission = Palette.DANGER
 		eye.emission_energy_multiplier = 3.0
 		eye.albedo_color = Palette.DANGER if on else Boss.COLOR_EYE_OFF
-	for face: StringName in b._eye_lights:
-		b._eye_lights[face].visible = face == who
+	for face: StringName in _eye_lights:
+		_eye_lights[face].visible = face == who
 
 
 ## The `index`-th sound of the change, once a glitch.
@@ -496,7 +507,7 @@ func _cue(index: int, sound: StringName) -> void:
 	if b._anim_cues >= index:
 		return
 	b._anim_cues = index
-	_sound(sound)
+	play_sound(sound)
 	# §8г.17: a click of the drum bursts the noise.
 	if b.look != null:
 		b.look.noise_burst()
@@ -509,28 +520,28 @@ func say(text: String, seconds: float = -1.0) -> void:
 	b._line.text = text
 	b._line.visible = true
 	b._line.modulate = Boss.COLOR_LINE
-	b._line_left = seconds if seconds > 0.0 else Boss.LINE_SEC
+	_line_left = seconds if seconds > 0.0 else Boss.LINE_SEC
 	b.line_said.emit(text)
 
 
-func _tick_line(delta: float) -> void:
-	if b._line_left <= 0.0:
+func tick_line(delta: float) -> void:
+	if _line_left <= 0.0:
 		return
-	b._line_left -= delta
-	b._line.modulate = Color(Boss.COLOR_LINE, clampf(b._line_left / Boss.LINE_FADE, 0.0, 1.0))
-	if b._line_left <= 0.0:
+	_line_left -= delta
+	b._line.modulate = Color(Boss.COLOR_LINE, clampf(_line_left / Boss.LINE_FADE, 0.0, 1.0))
+	if _line_left <= 0.0:
 		b._line.visible = false
 
 
 ## The sound of her persona now (§7а.2): her blow's own sound where she stands and, `say`, her persona's voice on
 ## it.
-func _voice(blow: StringName = &"", say: bool = true) -> void:
+func play_voice(blow: StringName = &"", say: bool = true) -> void:
 	if BLOW_SOUNDS.has(blow):
 		Events.sfx.emit(BLOW_SOUNDS[blow], b.global_position)
 	if not say:
 		return
 	if Boss.VOICES.has(b.persona):
-		_sound(Boss.VOICES[b.persona])
+		play_sound(Boss.VOICES[b.persona])
 	Events.sfx.emit(StringName("boss_voice_%s" % b.persona), b.global_position)
 
 
@@ -545,17 +556,17 @@ const BLOW_SOUNDS: Dictionary[StringName, StringName] = {
 
 ## A sound of the room's (core/room_sound.gd: AudioDirector's stand-ins of sfx_synth, §7а.7); `file`, a recorded one of hers with it
 ## (the persona's change, the chute).
-func _sound(sound: StringName, file: StringName = &"") -> void:
+func play_sound(sound: StringName, file: StringName = &"") -> void:
 	if file != &"":
 		Events.sfx.emit(file, b.global_position)
-	if b._audio == null or not is_instance_valid(b._audio):
-		b._audio = ROOM_SOUND.find_in(b.get_tree().root)
-	if b._audio != null:
-		(b._audio as ROOM_SOUND).play(sound)
+	if _audio == null or not is_instance_valid(_audio):
+		_audio = ROOM_SOUND.find_in(b.get_tree().root)
+	if _audio != null:
+		(_audio as ROOM_SOUND).play(sound)
 
 
 ## The glitch's white sparks on her body alone (§7а.3).
-func _sparks_on(on: bool) -> void:
+func sparks_on(on: bool) -> void:
 	if b._sparks == null:
 		b._sparks = CPUParticles3D.new()
 		b._sparks.name = "GlitchSparks"
