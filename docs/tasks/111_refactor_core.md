@@ -317,3 +317,4 @@
   - тест на `default_of`/`keys()` сначала зовёт `Owner.register()` — обойти все такие тесты;
   - предложение агента — режим `-Alone` в `check.ps1` (каждый файл отдельным процессом) для поиска зависимостей от порядка.
 - `gd-warning`: потолки `run_log`, `test_run_log`, `test_torsion51` — `--lower` на тихом дереве.
+- **Хвосты `art/` — 9c2eef5c.** В `art/` нет `call`, `has_method`, `.get/.set`. `PsychosisLive.shown_total()`; шейдер отметки — `ArtToon.marking_shader` (`hero_look` на пределе, принять); узкий тип `core/false_zone.gd`. Этап 8 запущен по `art/` и `drum/`.
