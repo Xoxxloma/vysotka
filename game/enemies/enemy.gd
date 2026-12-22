@@ -20,6 +20,10 @@ const STEERING := preload("res://enemies/enemy_steering.gd")
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
 ## Its slow (its walk, windup and blow alike) and its count of dazes (enemies/enemy_daze.gd).
 const DAZE := preload("res://enemies/enemy_daze.gd")
+## Passing round an enemy that stands in its way (enemies/enemy_sidestep.gd).
+const SIDESTEP := preload("res://enemies/enemy_sidestep.gd")
+## Its marks: the spawn mark, an elite's red and augmentation (enemies/enemy_marks_look.gd).
+const MARKS_LOOK := preload("res://enemies/enemy_marks_look.gd")
 const FLASH_SEC := 0.08
 ## Height of sight rays and attack queries: the middle of a standing actor.
 const EYE_HEIGHT := 1.0
@@ -227,6 +231,7 @@ var _unstuck: UNSTUCK = UNSTUCK.new(self)
 var _steering: STEERING = STEERING.new(self)
 var _flight: FLIGHT = FLIGHT.new(self)
 var daze: DAZE = DAZE.new(self)
+var _sidestep: SIDESTEP = SIDESTEP.new(self)
 ## The kind and the source of the player's last hit: what a fall down the shaft is blamed on.
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
@@ -245,14 +250,6 @@ var _visual_scale: float = 1.0
 ## grown_scale(); health and damage never follow it.
 var body_size: float = 1.0
 
-## Which side a standing enemy is being passed on: -1 left, 1 right, 0 nobody is in the way.
-var _steer_side: float = 0.0
-var _steer_blocked: float = 0.0
-var _steer_patience: float = STEER_FLIP_SEC
-## Where the body was a tick ago: a body pressed into a wall keeps its velocity
-## and goes nowhere, so headway is measured by place.
-var _steer_was_at: Vector3 = Vector3.INF
-var _steer_flips: int = 0
 ## True while the body passes through other enemies (see STEER_TRIES).
 var _squeezing: bool = false
 
@@ -304,19 +301,7 @@ func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_unstuck._remember_frame()
 	if _spawn_left > 0.0:
-		_spawn_left -= delta
-		if _entering and _entry_velocity != Vector3.ZERO:
-			velocity = _entry_velocity * WorldTime.of(self)
-			_unstuck._unstack()
-			move_and_slide()
-			# The walls win as it comes in too: pressed out of a neighbour, never into its wall.
-			if _unstuck._touched_a_body():
-				_unstuck._out_of_world()
-			_keep_on_floor()
-		if _spawn_left <= 0.0:
-			_finish_spawn()
-		else:
-			_show_spawn_progress()
+		_tick_spawn(delta)
 		return
 	var own := daze.own()  # A stun or a freeze is never stretched by its slow.
 	daze.tick(delta)
@@ -373,6 +358,23 @@ func _physics_process(delta: float) -> void:
 		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
 	elif flung and _flight._over_drop():
 		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
+
+
+## Under its spawn mark (or coming in by a way, walking in): the mark grows; at its end it rises.
+func _tick_spawn(delta: float) -> void:
+	_spawn_left -= delta
+	if _entering and _entry_velocity != Vector3.ZERO:
+		velocity = _entry_velocity * WorldTime.of(self)
+		_unstuck._unstack()
+		move_and_slide()
+		# The walls win as it comes in too: pressed out of a neighbour, never into its wall.
+		if _unstuck._touched_a_body():
+			_unstuck._out_of_world()
+		_keep_on_floor()
+	if _spawn_left <= 0.0:
+		_finish_spawn()
+	else:
+		_show_spawn_progress()
 
 
 # --- spawner contract --------------------------------------------------------
@@ -433,18 +435,7 @@ func spawn_in(duration: float) -> void:
 	_spawn_left = duration
 	health.invulnerable = true
 	Events.enemy_spawning.emit(self, duration)
-	var disc := CylinderMesh.new()
-	disc.top_radius = body_radius + SPAWN_MARK_MARGIN
-	disc.bottom_radius = body_radius + SPAWN_MARK_MARGIN
-	disc.height = 0.02
-	# One for all, kept (Telegraph.mark_material, engineering §11.1); seen through a column.
-	disc.material = Telegraph.mark_material(SPAWN_MARK_COLOR)
-	_spawn_mark = MeshInstance3D.new()
-	_spawn_mark.name = "SpawnMark"
-	_spawn_mark.mesh = disc
-	_spawn_mark.position = Vector3(0.0, 0.03, 0.0)
-	_spawn_mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_spawn_mark.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_spawn_mark = MARKS_LOOK.spawn_mark(body_radius + SPAWN_MARK_MARGIN)
 	add_child(_spawn_mark)
 	_show_spawn_progress()
 
@@ -840,106 +831,41 @@ func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 		move_velocity = Vector3.ZERO
 		return
 	var along := (Flat.of(_path[_path_index]) - here).normalized()
-	move_velocity = _steered(along, speed, delta) * speed
+	move_velocity = _sidestep.steered(along, speed, delta) * speed
 
 
 func stop() -> void:
 	move_velocity = Vector3.ZERO
 
 
-## `along` (flat, unit: where the route leads), turned aside while an enemy
-## that stands still is in the way: the body heads for a point beside it and
-## goes back to the route once it is past.
-func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
-	var here := Flat.of(global_position)
-	var moved := here.distance_to(_steer_was_at)
-	_steer_was_at = here
-	var right := Vector3(-along.z, 0.0, along.x)
-	var blocker_to := Vector3.ZERO
-	var blocker_room := 0.0
-	var blocker_ahead := INF
-	var inside_somebody := false
-	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		var to := other.global_position - global_position
-		to.y = 0.0
-		if _squeezing:
-			if to.length() < body_radius + other.body_radius + STEER_GAP and other._blocks():
-				inside_somebody = true
-			continue
-		var ahead := to.dot(along)
-		# Most of the floor is far away or behind: dropped before anything else is asked.
-		if ahead <= 0.0 or ahead >= blocker_ahead or ahead > STEER_REACH:
-			continue
-		var room := body_radius + other.body_radius + STEER_GAP
-		if ahead > room + STEER_AHEAD or absf(to.dot(right)) >= room:
-			continue
-		if not other._blocks():
-			continue
-		if Flat.of(other.velocity).length() > STEER_SLOW_SPEED:
-			continue
-		blocker_to = to
-		blocker_room = room
-		blocker_ahead = ahead
-	if _squeezing:
-		if not inside_somebody:
-			_squeezing = false
-			collision_layer |= Layers.ENEMY_BODY
-			collision_mask |= Layers.ENEMY_BODY
-			_repath_left = 0.0
-		return along
-	if blocker_ahead == INF:
-		if _steer_side != 0.0:
-			# Off the route by a body or two: look at it again.
-			_steer_side = 0.0
-			_repath_left = 0.0
-		_steer_blocked = 0.0
-		_steer_patience = STEER_FLIP_SEC
-		_steer_flips = 0
-		return along
-	if _steer_side == 0.0:
-		var aside := blocker_to.dot(right)
-		if absf(aside) > 0.05:
-			_steer_side = -signf(aside)
-		else:
-			# Head-on: a side that is the same every time for this enemy.
-			_steer_side = 1.0 if get_instance_id() % 2 == 0 else -1.0
-	if _path_index < _path.size() and Flat.of(_path[_path_index]).distance_to(here + blocker_to) < blocker_room:
-		# The next turn of the route is where the other one stands: it cannot be
-		# reached. The route is looked at again as often as near a goal, and
-		# from the other side of that body it no longer has this turn.
-		_repath_left = minf(_repath_left, REPATH_SEC)
-	if moved < speed * delta * STEER_HEADWAY:
-		_steer_blocked += delta
-		if _steer_blocked >= _steer_patience:
-			_steer_blocked = 0.0
-			_steer_patience *= 2.0
-			_steer_side = -_steer_side
-			_steer_flips += 1
-			if _steer_flips >= STEER_TRIES:
-				_squeezing = true
-				collision_layer &= ~Layers.ENEMY_BODY
-				collision_mask &= ~Layers.ENEMY_BODY
-				_steer_side = 0.0
-				_steer_flips = 0
-				_steer_patience = STEER_FLIP_SEC
-				return along
-	else:
-		_steer_blocked = 0.0
-	var distance := blocker_to.length()
-	if distance < blocker_room and distance > 0.001:
-		# Too close to aim beside it: round it, along its side and a little off it.
-		var towards := blocker_to / distance
-		var round := Vector3(-towards.z, 0.0, towards.x)
-		if round.dot(right) * _steer_side < 0.0:
-			round = -round
-		return (round - towards * STEER_OFF).normalized()
-	var beside := blocker_to + right * (_steer_side * blocker_room)
-	if beside.length_squared() < 0.0001:
-		return along
-	return beside.normalized()
+## The next turn of its route, flat; INF past its end (enemy_sidestep.gd: a turn where a body stands).
+func next_turn() -> Vector3:
+	return Flat.of(_path[_path_index]) if _path_index < _path.size() else Vector3.INF
+
+
+## Its route looked for again as soon as near a goal (REPATH_SEC): its next turn cannot be reached.
+func repath_soon() -> void:
+	_repath_left = minf(_repath_left, REPATH_SEC)
+
+
+## True while the body passes through other enemies (STEER_TRIES).
+func is_squeezing() -> bool:
+	return _squeezing
+
+
+## It passes through other enemies from now: its body neither stops at them nor shoves them.
+func begin_squeeze() -> void:
+	_squeezing = true
+	collision_layer &= ~Layers.ENEMY_BODY
+	collision_mask &= ~Layers.ENEMY_BODY
+
+
+## Clear of the others: its body stops at them again, its route is looked at again.
+func end_squeeze() -> void:
+	_squeezing = false
+	collision_layer |= Layers.ENEMY_BODY
+	collision_mask |= Layers.ENEMY_BODY
+	_repath_left = 0.0
 
 
 func face(direction: Vector3) -> void:
@@ -1084,8 +1010,13 @@ func _takes_space() -> bool:
 
 
 ## On the floor and in the way: neighbours keep their distance from it and walk round it.
-func _blocks() -> bool:
+func blocks_way() -> bool:
 	return _takes_space()
+
+
+## blocks_way() by the name enemy_flight.gd and enemy_unstuck.gd still call.
+func _blocks() -> bool:
+	return blocks_way()
 
 
 func _finish_spawn() -> void:
@@ -1121,33 +1052,13 @@ const ELITE_GLOW := 2.5
 func _apply_elite() -> void:
 	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
 	_visual_scale = _elite_model_scale()
-	var red := StandardMaterial3D.new()
-	var base := _normal_material as BaseMaterial3D
-	red.albedo_color = base.albedo_color.lerp(Palette.DANGER, 0.5) if base != null else Palette.DANGER
-	red.roughness = 0.5
-	red.emission_enabled = true
-	red.emission = Palette.DANGER
-	red.emission_energy_multiplier = ELITE_GLOW
+	var red := MARKS_LOOK.elite_red(_normal_material as BaseMaterial3D)
 	_normal_material = red
 	if flash_mesh != null:
 		flash_mesh.material_override = red
 	if visual != null:
 		visual.scale = Vector3.ONE * _visual_scale
-		# The augmentation: a bar of red light across the shoulders (in the
-		# model's own measure: a body grown whole is scaled with it, §8ж.4).
-		var local_radius := body_radius / body_size
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Palette.DANGER
-		var bar := BoxMesh.new()
-		bar.size = Vector3(local_radius * 2.6, 0.12, 0.12)
-		bar.material = glow
-		var augmentation := MeshInstance3D.new()
-		augmentation.name = "Augmentation"
-		augmentation.mesh = bar
-		augmentation.position = Vector3(0.0, 1.5, local_radius)
-		augmentation.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		visual.add_child(augmentation)
+		visual.add_child(MARKS_LOOK.augmentation(body_radius / body_size))
 	Events.elite_spawned.emit(self)
 	Events.caption_requested.emit(tr(&"CAPTION_ELITE_WORD"), CAPTION_ELITE)
 
