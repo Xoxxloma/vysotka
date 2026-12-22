@@ -620,3 +620,4 @@
   - `Enemy._blocks()` → `blocks_way()` в `enemy_flight`, `enemy_unstuck`, удалить `_blocks`;
   - `enemy_unstuck._end_squeeze` дублирует `Enemy.end_squeeze`;
   - устаревшие комментарии про `_steered`.
+- **Разрезка `hologram` и `hero_look` — 8ab0050c, ae5b3676.** 895 → 638, 888 → 596; вид сверен дампом. **В коде игры больше нет файлов больше 700 строк** (005996d5); функций больше 60 — 27. В K4/хвост: `test_player` (`player/max_hp`) снова зависит от порядка — найти, какой тест не убирает ручку.
