@@ -24,6 +24,23 @@ var boss_track: StringName = &""
 var workshop_rooms: bool = false
 ## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
 var overclock_chance: StringName = &"aug/overclock_t1"
+## The tier whose composer (TierComposer: OfficeForce 3, PalaceForce 4) gives its fighting rooms their roles,
+## on its paths but the vents and on the vents (§8ях.3: tier 3's «Пневмопочта» keeps tier 2's workers; tier 4's
+## «Изнанка» the institution's residents); 0 - the rows as tier 1's tables and tier 2's workers made them.
+var force: int = 0
+var vent_force: int = 0
+## Its heavy (Тяжёлое решение, §8ям.12а) and the heavy where the floor is not open (OfficeForce.open_floor).
+var heavy: StringName = Roles.BRUTE
+var heavy_cramped: StringName = Roles.BRUTE
+## Its mass (Уплотнение's tenants).
+var mass: StringName = Roles.CREEP
+## The path its boss's stand-in horde is composed on, whatever path led there; &"" - the run's.
+var boss_stage: StringName = &""
+
+
+## The tier whose composer gives out the roles of a fighting room on `path` (0: none).
+func force_of(path: StringName) -> int:
+	return vent_force if path == Tiers.VENT else force
 
 
 ## Its number `name` (Tiers.knob: t<level>/<name>, then the tiers below).

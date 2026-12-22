@@ -49,6 +49,8 @@ var counts: Dictionary[StringName, int] = {}
 ## The line role a wave at most, and in the wave being composed.
 var line_max: int = 0
 var wave_line: int = 0
+## A crowded room (the institution's typists' or dense room): the music's (MusicVariants.crowded), TypistGate's cap.
+var crowded: bool = false
 
 
 ## `rows` of a fighting room with the tier's roles (in place, also returned): the elites, the mass, the line,

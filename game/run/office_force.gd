@@ -1,48 +1,18 @@
-## Task 71, S10 (rules §8ях.3; the plan of task 71, S10; the lead's 71): tier 3's
-## waves - the rows the tier's tables and tier 2's workers made (Workforce), their
-## roles given out anew for tier 3.
-## Task 75.1 (the author on task-74: «у нас пиздец какой перекос в сторону машинисток
-## и отсутствуют вообще практически другие враги … ты можешь нормальный баланс
-## сделать?»; his run: typists 79, «Отдел» 66, the other four 22 all told): a room's
-## roles go by shares, not by the slots' old roles:
-## - «Отдел» `t3/dept_share` 0.2 of the room's ordinary slots (one at least), set
-##   one by one into the wave with most free slots (the shredders' three clerks and
-##   the spare slots bring it to ~30 %); task 94 (the author: «тройку разобьем на
-##   одиночек»): each clerk a single, no threes, no more than `t3/dept_max` 9 a wave;
-## - the typists `t3/typist_share` 0.2, spread over the waves one by one, no more
-##   than `t3/typist_max` 4 a wave (the bundles, «Архив», the typists' room bring
-##   them to ~25 %);
-## - the rest the specials - the Nomenklatura man, the shredder, the courier, the
-##   copier - drawn by their weights `t3/mix_*`; a room's first draws go to the
-##   kinds it has not got yet until it has `t3/kinds_min` 3 of them (from room 3
-##   they are all met: three kinds a room where its floor lets them); in a room no
-##   more than `t3/nomen_max` 3 Nomenklatura men, `t3/shredder_max` 4 shredders,
-##   `t3/courier_max` 4 couriers, `t3/copier_max` 3 copiers, the shredders and the
-##   Nomenklatura men `t3/red_max` together; a slot no special fits - «Отдел» (no
-##   more than `t3/dept_max` a wave), past that a typist while the wave has room
-##   for one (a corridor's spare slots were all typists);
-## - the first meetings by the fighting room: «Отдел», the typist, the shredder
-##   and the courier from room 1, the Nomenklatura man (one in room 2) and the
-##   copier from room 2;
-## - the Nomenklatura man only on open floor (`OPEN_FLOOR` 10 x 8 m, no corridor -
-##   the author's 70.1), the courier only where he has a ring (no corridor);
-## - an elite only the typist, the shredder, the Nomenklatura man (§8ях.3; their
-##   traits §8ях.11а): its slot's role when it is one of them and fits, else one
-##   of them drawn (the typist last);
-## - the typists' room (rare now, `t3/typist_room` 0.08 from room 2): «Отдел»
-##   `t3/typist_room_dept` 0.25, the rest typists up to `t3/typist_room_max` 10 a
-##   wave; the alive cap of the typists (waves/typist_gate.gd) `t3/typist_alive_max`
-##   5, `t3/typist_alive_room` 10 in the typists', the dense room and «Аврал»;
-## - the dense room (the lead's 75.1, the author: «единственная комната которая
-##   что то вызвала это опять был аврал»): from room 2, `t3/dense_room` 0.2 of the
-##   rooms with no decree, each wave `t3/dense_count` 1.5 times as many (its own
-##   roles once more, the clerks too, never an elite, no copier over its limit),
-##   at full health;
-## - the bundles (the lead's 71): the copier behind a heavy one (in its wave),
-##   the courier with a typist, the shredder with three clerks of «Отдел» (SIZE);
-## - «Архив» (Tiers.FLATS): three of every six clerks of a wave a typist and
-##   a courier.
-## «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (the director does not call this).
+## Tier 3's roles for the one composer (TierComposer; rules §8ях.3, §8ях.11а): «Отдел»'s clerks the mass, the
+## typist the line, the Nomenklatura man, the shredder, the courier and the copier the specials; the institution's
+## own rules are hooks: its room kinds, «Архив», the bundles, the dense room.
+## - the first meetings by fighting room (FROM_ROOM); the Nomenklatura man one in the room he is met first, only on
+##   open floor OPEN_FLOOR, the courier only where he has a ring (no corridor); the shredders and the Nomenklatura
+##   men of a room no more than `t3/red_max` together;
+## - an elite only the typist, the shredder, the Nomenklatura man (a typist's elite counts in its wave's cap);
+## - the typists' room (`t3/typist_room`, from room TYPIST_ROOM_FROM): «Отдел» `t3/typist_room_dept`, the rest
+##   typists up to `t3/typist_room_max` a wave;
+## - the dense room (`t3/dense_room` of the rooms with no decree, from room TYPIST_ROOM_FROM): each wave
+##   ×`t3/dense_count` - its own ordinary roles once more, never an elite, no copier over his cap;
+## - the bundles: the copier in the heavy one's wave, a typist in every courier's wave, SIZE clerks in every
+##   shredder's wave;
+## - «Архив» (Tiers.FLATS): SIZE of every twice SIZE clerks of a wave a typist and a courier.
+## «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (TierDef.force_of).
 class_name OfficeForce
 extends TierComposer
 
@@ -53,8 +23,7 @@ const TIER := 3
 ## The clerks of the bundles: a shredder's wave holds this many, «Архив» swaps this many of every twice as many.
 const SIZE := 3
 const TUNING: Dictionary[StringName, float] = {
-	## Task 94 (the author: «тройку разобьем на одиночек»; the critic's .logs/critic/t94):
-	## clerks a wave at most, as many as task 92's three threes (was `t3/dept_alive` 3 threes).
+	## Clerks a wave at most, each a single.
 	&"t3/dept_max": 9.0,
 	&"t3/dept_share": 0.2,
 	&"t3/typist_share": 0.2,
@@ -76,30 +45,29 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/dense_room": 0.2,
 	&"t3/dense_count": 1.5,
 }
-## Task 73.2в with 75.1: the room composed last is a crowded one - the typists',
-## the dense room (TypistGate's cap `t3/typist_alive_room`; compose() runs as each
-## fighting room of tier 3 begins).
+## The room composed last is a crowded one - the typists', the dense room (TypistGate's cap
+## `t3/typist_alive_room`; compose() runs as each fighting room of tier 3 begins).
 static var crowd_room: bool = false
 ## The open floor the Nomenklatura man needs (§8ях.3), metres.
 const OPEN_FLOOR := Vector2(10.0, 8.0)
 ## The roles of tiers 1-2 an elite's slot reads as (its own role when Roles.may_be_elite says so).
 const SWAPS: Dictionary[StringName, StringName] = {
-	&"creep": Roles.DEPARTMENT, &"shock": Roles.DEPARTMENT,
-	&"shooter": Roles.TYPIST, &"welder": Roles.TYPIST,
-	&"brute": Roles.NOMENKLATURA, &"loader": Roles.NOMENKLATURA,
-	&"support": Roles.COPIER, &"inspector": Roles.COPIER,
-	&"jumper": Roles.COURIER,
-	&"kamikaze": Roles.SHREDDER, &"fixer": Roles.SHREDDER, &"fused": Roles.SHREDDER,
+	Roles.CREEP: Roles.DEPARTMENT, Roles.SHOCK: Roles.DEPARTMENT,
+	Roles.SHOOTER: Roles.TYPIST, Roles.WELDER: Roles.TYPIST,
+	Roles.BRUTE: Roles.NOMENKLATURA, Roles.LOADER: Roles.NOMENKLATURA,
+	Roles.SUPPORT: Roles.COPIER, Roles.INSPECTOR: Roles.COPIER,
+	Roles.JUMPER: Roles.COURIER,
+	Roles.KAMIKAZE: Roles.SHREDDER, Roles.FIXER: Roles.SHREDDER, Roles.FUSED: Roles.SHREDDER,
 }
-## The fighting room from which a role comes (task 75.1: each met in rooms 1-2).
+## The fighting room from which a role comes: each met in rooms 1-2.
 const FROM_ROOM: Dictionary[StringName, int] = {
-	&"department": 1, Roles.TYPIST: 1, &"courier": 1, &"shredder": 1, &"nomenklatura": 2, &"copier": 2,
+	Roles.DEPARTMENT: 1, Roles.TYPIST: 1, Roles.COURIER: 1, Roles.SHREDDER: 1, Roles.NOMENKLATURA: 2, Roles.COPIER: 2,
 }
-## Task 75.1: the specials and their weights' knobs.
+## The specials and their weights' knobs.
 const MIX: Dictionary[StringName, StringName] = {
 	Roles.NOMENKLATURA: &"t3/mix_nomen", Roles.SHREDDER: &"t3/mix_shredder", Roles.COURIER: &"t3/mix_courier", Roles.COPIER: &"t3/mix_copier",
 }
-## Task 75.1: the most of a role in a room, by its knob.
+## The most of a role in a room, by its knob.
 const MOST: Dictionary[StringName, StringName] = {
 	Roles.NOMENKLATURA: &"t3/nomen_max", Roles.SHREDDER: &"t3/shredder_max", Roles.COURIER: &"t3/courier_max", Roles.COPIER: &"t3/copier_max",
 }
@@ -149,7 +117,7 @@ static func knob(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Task 75.1: the room's kind - the typists' room (`t3/typist_room`), the dense room
+## The room's kind - the typists' room (`t3/typist_room`), the dense room
 ## (`t3/dense_room`, not with a decree), else plain; from room TYPIST_ROOM_FROM. One roll.
 static func room_kind(at: int, draw: RandomNumberGenerator, decree: bool = false) -> StringName:
 	var roll := draw.randf()
@@ -166,7 +134,8 @@ static func room_kind(at: int, draw: RandomNumberGenerator, decree: bool = false
 ## The room's kind by its one roll; a crowded one (the typists', the dense) for the music and TypistGate.
 func _begin(decree: bool) -> void:
 	kind = room_kind(ordinal, rng, decree)
-	crowd_room = kind != PLAIN
+	crowded = kind != PLAIN
+	crowd_room = crowded
 	red_max = roundi(Tiers.knob("red_max", TIER))
 	crowd = kind == TYPISTS
 
@@ -234,7 +203,7 @@ func _archive(wave: Array) -> void:
 			add(Roles.COURIER)
 
 
-## The lead's bundles: the copier in the heavy one's wave; a typist in every
+## The bundles: the copier in the heavy one's wave; a typist in every
 ## courier's wave; three clerks of «Отдел» (SIZE) in every shredder's wave.
 static func _bundle(rows: Array) -> void:
 	var heavy_wave := -1
@@ -261,7 +230,7 @@ static func _bundle(rows: Array) -> void:
 				wave.append({"role": Roles.DEPARTMENT, "elite": false})
 
 
-## Task 75.1, the dense room: each wave `times` as many - its own ordinary roles
+## The dense room: each wave `times` as many - its own ordinary roles
 ## once more in their order (the clerks too, cut to `t3/dept_max` before), no
 ## copier over the room's limit; never an elite.
 func _thicken(rows: Array, times: float) -> void:

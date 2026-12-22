@@ -548,7 +548,6 @@ comment-history | game/run/meta_trail.gd | 1
 comment-history | game/run/meta_unlock.gd | 3
 comment-history | game/run/neighbour_talks.gd | 4
 comment-history | game/run/neighbour_tour.gd | 2
-comment-history | game/run/office_force.gd | 14
 comment-history | game/run/playtest_export.gd | 25
 comment-history | game/run/prop_preload.gd | 2
 comment-history | game/run/psych_effects.gd | 15
@@ -567,7 +566,6 @@ comment-history | game/run/soft_start.gd | 1
 comment-history | game/run/style_effects.gd | 9
 comment-history | game/run/styles.gd | 14
 comment-history | game/run/teacher_tasks.gd | 18
-comment-history | game/run/tier_force.gd | 1
 comment-history | game/run/tier_plan.gd | 21
 comment-history | game/run/tier_rewards.gd | 4
 comment-history | game/run/tier_wave.gd | 2
@@ -3212,7 +3210,6 @@ tier-compare | game/run/run_director.gd | 1
 tier-compare | game/run/run_log_choices.gd | 1
 tier-compare | game/run/run_summary.gd | 3
 tier-compare | game/run/soft_start.gd | 2
-tier-compare | game/run/tier_force.gd | 8
 tier-compare | game/run/tier_plan.gd | 7
 tier-compare | game/run/upgrades.gd | 3
 tier-compare | game/ui/card_level.gd | 2

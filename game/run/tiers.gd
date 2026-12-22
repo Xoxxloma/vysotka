@@ -361,4 +361,19 @@ static func def(level: int) -> TierDef:
 		out.music = MUSIC_PAST
 	out.workshop_rooms = level >= 2
 	out.overclock_chance = &"aug/overclock_t1" if level <= 1 else &"aug/overclock_t2"
+	_force_of(out)
 	return out
+
+
+## The force of level `out` (TierDef.force, heavy, mass): tier 3 the institution's but on the vents, tier 4 the
+## palace's and on the vents the institution's residents; tiers 1-2 and the roof their rows as made.
+static func _force_of(out: TierDef) -> void:
+	var level := out.level
+	var palace := level >= 4 and not out.roof
+	if not out.roof and level >= 3:
+		out.force = 4 if palace else 3
+		out.vent_force = 3 if palace else 0
+	out.heavy = Roles.NOMENKLATURA if palace else Roles.LOADER if level >= 2 else Roles.BRUTE
+	out.heavy_cramped = Roles.DEPARTMENT if palace else out.heavy
+	out.mass = Roles.CORPS if palace else Roles.SHOCK if level >= 2 else Roles.CREEP
+	out.boss_stage = STAIRS if level >= 4 else &""
