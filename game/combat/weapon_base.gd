@@ -3,8 +3,8 @@
 ##
 ## A weapon never knows the player class. It asks `aimer` (the Hero contract;
 ## the nearest Hero among the parents when none is given) and falls
-## back to its own -Z. It does not act for an owner that is dead or has no
-## control (Hero.has_control()), and a click on a panel of the interface is not a press.
+## back to its own -Z. It does not act for an owner that is dead or has
+## `control_enabled` false, and a click on a panel of the interface is not a press.
 class_name WeaponBase
 extends Node3D
 
@@ -87,8 +87,8 @@ func owner_is_dead() -> bool:
 
 
 ## False when the owner is dead, stunned, in a flight it does not steer, calm
-## (Player.calm, the shelter: §8к.7, R-84) or it has no control (Hero.has_control():
-## the run is over, a screen is open): the weapon then starts nothing.
+## (Player.calm, the shelter: §8к.7, R-84) or its `control_enabled` is off (the
+## run is over, a screen is open): the weapon then starts nothing.
 func owner_in_control() -> bool:
 	if owner_is_dead():
 		return false
@@ -99,8 +99,7 @@ func owner_in_control() -> bool:
 	var calm: Variant = aimer.get(&"calm")
 	if calm is bool and calm:
 		return false
-	# Not stunned here, so has_control() is the player's `control_enabled` alone.
-	return aimer.has_control()
+	return aimer.control_enabled
 
 
 ## Flat, normalized, never zero.

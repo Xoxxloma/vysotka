@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_block.rotate_y(SPIN * delta)
-	var near := REACH_OF.hero_near(self, REACH)
+	var near := REACH_OF.hero_near(self, REACH, true)
 	_hint.visible = near
 	if near:
 		_hint.text = hint_text()

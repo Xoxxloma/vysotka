@@ -3,13 +3,15 @@
 extends RefCounted
 
 
-## True when the hero (the group `player`) is alive, has control (Hero.has_control(): no screen
-## took it away, not stunned) and stands no farther than `reach` from `from` on the floor.
-static func hero_near(from: Node3D, reach: float) -> bool:
+## True when the hero (the group `player`) is alive, his control not taken away (Hero.control_enabled:
+## a screen, a talk, the run's end) and stands no farther than `reach` from `from` on the floor. A stun
+## stops him only where `stun_counts` (the module find); the other finds he takes stunned.
+static func hero_near(from: Node3D, reach: float, stun_counts: bool = false) -> bool:
 	var player := from.get_tree().get_first_node_in_group(&"player") as Node3D
 	if player == null:
 		return false
-	if player is Hero and not (player as Hero).has_control():
+	var hero := player as Hero
+	if hero != null and (not hero.control_enabled or (stun_counts and hero.is_stunned())):
 		return false
 	var health := player.get_node_or_null(^"Health") as Health
 	if health != null and health.is_dead():
