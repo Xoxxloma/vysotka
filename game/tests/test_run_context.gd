@@ -42,3 +42,23 @@ func test_a_part_holding_it_lets_it_go() -> bool:
 	director.free()
 	check(gone.get_ref() == null, "freed with the part")
 	return true
+
+
+## A director gone takes its subscriptions to Events with it: nothing of it is left on the bus. A lambda with no
+## `self` in it is never taken off (the core's card was one: one more on roof_core_fell with every director).
+func test_a_freed_director_leaves_nothing_on_events() -> bool:
+	var before := _events_connections()
+	var director := RunDirector.new()
+	add_node(director)
+	await frames()
+	director.free()
+	check_eq(_events_connections(), before, "the connections to Events as before the director")
+	return true
+
+
+func _events_connections() -> int:
+	var count := 0
+	for info: Dictionary in Events.get_signal_list():
+		var signal_name: StringName = info["name"]
+		count += Events.get_signal_connection_list(signal_name).size()
+	return count

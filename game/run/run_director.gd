@@ -365,9 +365,13 @@ func _ready() -> void:
 	Events.player_died.connect(ctx.endings.on_player_died)
 	ctx.fight.listen()
 	Events.boss_fell.connect(ctx.bosses.on_boss_fell)
-	# Rules §8ч.2 (task 21): the core's card at its fall.
-	Events.roof_core_fell.connect(func(_info: Dictionary) -> void: Archive.open_card(&"house_core"))
+	Events.roof_core_fell.connect(_on_roof_core_fell)
 	Events.meta_changed.connect(_on_meta_changed)
+
+
+## Rules §8ч.2: the core's card at its fall.
+func _on_roof_core_fell(_info: Dictionary) -> void:
+	Archive.open_card(&"house_core")
 
 
 func _exit_tree() -> void:

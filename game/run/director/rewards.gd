@@ -39,8 +39,12 @@ func _init(director: RunDirector) -> void:
 	d = director
 	ctx = d.ctx
 	name = "RewardsPart"
-	# Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
-	Events.tier_room_started.connect(func(info: Dictionary) -> void: Styles.at_boss_room(d.run, info))
+	Events.tier_room_started.connect(_on_tier_room_started)
+
+
+## Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
+func _on_tier_room_started(info: Dictionary) -> void:
+	Styles.at_boss_room(d.run, info)
 
 
 ## Task 67 (design «Уровни карт»): on the stairs after the run's first boss the
@@ -242,8 +246,7 @@ func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	var amount := floori(float(scrap) * scale + 0.5)
 	d.add_scrap(amount)
 	# §8яу.10: two places for ×1,25 (1,5 and 2 as they were).
-	var times := ("%.2f" % scale).rstrip("0").trim_suffix(".").replace(".", ",")
-	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], Events.CAPTION_INFO)
+	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [Strings.decimal(scale, 0.01), amount], Events.CAPTION_INFO)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
