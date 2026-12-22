@@ -4,7 +4,6 @@
 
 file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines of code
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
-file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1145; 1145 lines of code
@@ -32,9 +31,6 @@ func | game/art_test/art_flat.gd::_hole | game-developer-3 | 2027-01-31 | max 84
 func | game/audio/sfx_player.gd::play | game-developer | 2027-01-31 | max 67; line 307, 67 lines of code
 func | game/audio/sfx_synth.gd::render | game-developer | 2027-01-31 | max 121; line 29, 121 lines of code
 func | game/drum/augments.gd::draw_offer | game-developer | 2027-01-31 | max 64; line 174, 64 lines of code
-func | game/drum/chamber_fx.gd::dust_ring | game-developer | 2027-01-31 | max 64; line 858, 64 lines of code
-func | game/drum/chamber_fx.gd::flames | game-developer | 2027-01-31 | max 66; line 497, 66 lines of code
-func | game/drum/chamber_fx.gd::smoke_column | game-developer | 2027-01-31 | max 65; line 1037, 65 lines of code
 func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max 66; line 122, 66 lines of code
 func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 422, 76 lines of code
 func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 349, 68 lines of code
