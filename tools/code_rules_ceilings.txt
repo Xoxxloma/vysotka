@@ -506,7 +506,7 @@ comment-history | game/run/easter/zone_plan.gd | 1
 comment-history | game/run/enemy_warmup.gd | 3
 comment-history | game/run/fight_metrics.gd | 13
 comment-history | game/run/foreman_norm.gd | 2
-comment-history | game/run/house_memory.gd | 4
+comment-history | game/run/house_memory.gd | 3
 comment-history | game/run/house_stage.gd | 7
 comment-history | game/run/house_voice.gd | 1
 comment-history | game/run/meta_perks.gd | 41
@@ -3116,7 +3116,6 @@ tier-compare | game/run/director/doors.gd | 11
 tier-compare | game/run/director/endings.gd | 4
 tier-compare | game/run/director/rewards.gd | 1
 tier-compare | game/run/director/rooms.gd | 14
-tier-compare | game/run/house_memory.gd | 2
 tier-compare | game/run/house_stage.gd | 1
 tier-compare | game/run/run_director.gd | 1
 tier-compare | game/run/run_log_choices.gd | 1
