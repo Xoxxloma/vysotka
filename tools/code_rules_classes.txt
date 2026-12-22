@@ -301,6 +301,7 @@ Telegraph
 TestCase
 Tier3Look
 Tier4Look
+TierDef
 TierForce
 TierPlan
 TierRewards

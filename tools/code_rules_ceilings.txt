@@ -3151,7 +3151,6 @@ static-state | game/run/run_log.gd | 3
 static-state | game/run/run_log_profile.gd | 1
 static-state | game/run/run_summary.gd | 1
 static-state | game/run/tier_force.gd | 1
-static-state | game/run/tiers.gd | 1
 static-state | game/run/upgrades.gd | 5
 test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/qa/test_qa_augments.gd | 1

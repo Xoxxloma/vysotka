@@ -47,6 +47,24 @@ const MOST := 4
 ## ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp. Not «Отдел» since task 94
 ## (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
 const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"courier/hp"]
+## The keys a tier scales (§8с.6, §8ях.2): the health and the blows of the roles a tier's force gives out
+## (Roles; not a room's boss: the chief's numbers his own), named one by one (docs/engineering.md §5.5). Not
+## scaled: the brute's leap (brute/leap_damage lives in its helper's table, no role's own).
+const SCALED_HP: Array[StringName] = [
+	&"creep/hp", &"brute/hp", &"support/hp", &"shooter/hp", &"jumper/hp", &"kamikaze/hp", &"fixer/hp",
+	&"fused/hp", &"shock/hp", &"loader/hp", &"welder/hp", &"inspector/hp", &"dept/hp", &"nomen/hp",
+	&"typist/hp", &"copier/hp", &"courier/hp", &"shredder/hp", &"corps/hp", &"ballerina/hp", &"bell/hp",
+	&"violin/hp", &"trumpet/hp", &"piano/hp",
+]
+const SCALED_DAMAGE: Array[StringName] = [
+	&"creep/damage", &"brute/charge_damage", &"brute/damage", &"brute/grab_damage_frac", &"brute/piston_damage",
+	&"shooter/bottle_damage", &"shooter/puddle_damage", &"shooter/rivet_damage", &"jumper/damage",
+	&"kamikaze/blast_damage", &"fused/damage", &"shock/damage", &"loader/damage", &"loader/lift_damage",
+	&"loader/thrust_damage", &"welder/damage", &"inspector/blow_damage", &"dept/damage", &"nomen/damage",
+	&"nomen/spin_damage", &"typist/letter_damage", &"courier/damage", &"shredder/chew_damage", &"corps/damage",
+	&"ballerina/damage", &"bell/forte_damage", &"bell/piano_damage", &"violin/arc_damage", &"trumpet/damage",
+	&"piano/bite_damage",
+]
 ## §8с.8: the tiers' names (keys of the strings table); tier 1 has none yet.
 const NAMES: Dictionary[int, StringName] = {2: &"TIER_NAME_2", 3: &"TIER_NAME_3", 4: &"TIER_NAME_4"}
 ## Rules §8ф (task 21, idea 6): the roof's name, the level after the last tier.
@@ -199,9 +217,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t4/decrees": 2.0,
 }
 
-static var _scaled_keys: Dictionary[StringName, bool] = {}
-
-
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
@@ -294,18 +309,16 @@ static func apply_numbers(tier: int) -> void:
 	clear_numbers()
 	if tier < 2:
 		return
-	var source := SOURCE
-	if not is_roof(tier):
-		source = SOURCE_T4 if tier >= 4 else SOURCE_T3 if tier == 3 else SOURCE
+	var source := def(tier).source
 	for key: StringName in enemy_keys():
 		Tuning.add_modifier(source, key, Tuning.Op.MUL, scale_of(key, tier))
 
 
-## What tier `tier` (2 to 4) multiplies enemy key `key` by (enemy_keys()).
+## What tier `tier` (2 to 4) multiplies enemy key `key` (one of enemy_keys()) by.
 static func scale_of(key: StringName, tier: int = 2) -> float:
 	if ONE_SERIES_HP.has(key):
 		return knob("creep_hp", tier)
-	if String(key).ends_with("/hp"):
+	if SCALED_HP.has(key):
 		return knob("enemy_hp", tier)
 	return knob("enemy_dmg", tier)
 
@@ -316,24 +329,22 @@ static func clear_numbers() -> void:
 	Tuning.remove_modifiers(SOURCE_T4)
 
 
-## The keys a tier scales: each role's health (<role>/hp) and its damages (a key
-## with "damage" in it), tier 3's roles' too (their own TUNING_OWN, TUNING_N) - the roles
-## a tier's force gives out (Roles), not a room's boss (§8ях.2: the chief's numbers his own).
+## The keys a tier scales (SCALED_HP, SCALED_DAMAGE).
 static func enemy_keys() -> Array[StringName]:
-	if _scaled_keys.is_empty():
-		for def: RoleDef in Roles.all():
-			if def.boss:
-				continue
-			var script := load(def.script_path) as GDScript
-			var constants: Dictionary = script.get_script_constant_map() if script != null else {}
-			for name: String in ["TUNING", "TUNING_OWN", "TUNING_N"]:
-				var table: Variant = constants.get(name, {})
-				if table is not Dictionary:
-					continue
-				for key: StringName in table:
-					var text := String(key)
-					if text.ends_with("/hp") or text.contains("damage"):
-						_scaled_keys[key] = true
-	var out: Array[StringName] = []
-	out.assign(_scaled_keys.keys())
+	var out: Array[StringName] = SCALED_HP.duplicate()
+	out.append_array(SCALED_DAMAGE)
+	return out
+
+
+## Level `level` as data (TierDef): a view of this file's tables and the roles of Roles.
+static func def(level: int) -> TierDef:
+	var out := TierDef.new()
+	out.level = level
+	out.roof = is_roof(level)
+	out.name_key = ROOF_NAME if out.roof else (NAMES[level] if NAMES.has(level) else &"")
+	out.routes = routes(level)
+	if level >= 2:
+		out.source = SOURCE if out.roof else SOURCE_T4 if level >= 4 else SOURCE_T3 if level == 3 else SOURCE
+	if not out.roof:
+		out.roles = Roles.of_tier(level)
 	return out
