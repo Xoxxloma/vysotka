@@ -164,14 +164,26 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
 	# §8с.4: a place of tier 2 by its form.
 	var fight := RoomTemplates.is_fight_id(base)
+	var musts := _musts(layout, base, fight, solids)
+	for turn in musts.size():
+		_ensure_must(layout, base, picks, chosen, spots, solids, rng, musts, turn)
+	_reoffer(layout, base, picks, chosen, spots, solids, rng, musts)
+	_pad(layout)
+	_lay_chosen(layout, id, picks, chosen, spots, rng)
+	if fight:
+		_make_up_with_junk(layout)
+
+
+## What the room must hold, in turn: a cover in every fighting room but the net of ducts (its masses are its
+## cover, §8д.4); one of its own theme (its first: the kitchen's stoves); a group of the future (the art
+## bible's three layers of time); MIN_BREAKING covers that break whole in a fighting room. Each is
+## [what says yes, how many, where (a place's index; none - anywhere), may it be relaxed].
+static func _musts(layout: RoomLayout, base: StringName, fight: bool, solids: Array[Rect2]) -> Array:
 	var is_cover := func(name: String) -> bool: return bool(info(name)["cover"])
 	var own: StringName = layout.themes[0] if not layout.themes.is_empty() else &""
 	var is_own := func(name: String) -> bool: return info(name)["theme"] == own
 	var breaks := func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER
 	var is_future := func(name: String) -> bool: return Assemblies.is_future(name)
-	# What the room must hold, in turn: a cover in every fighting room but the net of ducts (its masses are its
-	# cover, §8д.4); one of its own theme (its first: the kitchen's stoves); a group of the future (the art
-	# bible's three layers of time); MIN_BREAKING covers that break whole in a fighting room.
 	var musts: Array = []
 	if fight and RoomTemplates.form_of(base) != PlaceRooms.VENT_DUCTS:
 		# (Only in a place it can hide the hero in: not one shut in a corner.)
@@ -184,36 +196,43 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 	musts.append([is_future, 1])
 	if fight:
 		musts.append([breaks, MIN_BREAKING, Callable(), layout.spare_junk.is_empty()])
-	for turn in musts.size():
-		var held: Array = musts.slice(0, turn)
-		# A place holding the last of a kind met before keeps it: what comes
-		# into it then must be of that kind too.
-		var keeps := func(index: int) -> Array:
-			var out: Array = []
-			for must: Array in held:
-				var want: Callable = must[0]
-				var at: Callable = must[2] if must.size() > 2 else Callable()
-				if not at.is_null() and not at.call(index):
-					continue
-				var holders := 0
-				for other in chosen.size():
-					if chosen[other] != "" and want.call(chosen[other]) and (at.is_null() or at.call(other)):
-						holders += 1
-				if chosen[index] != "" and want.call(chosen[index]) and holders <= int(must[1]):
-					out.append(want)
-			return out
-		var where: Callable = musts[turn][2] if (musts[turn] as Array).size() > 2 else Callable()
-		var relax: bool = musts[turn][3] if (musts[turn] as Array).size() > 3 else true
-		_ensure(layout, base, picks, chosen, spots, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where, relax)
-	_reoffer(layout, base, picks, chosen, spots, solids, rng, musts)
-	_pad(layout)
+	return musts
+
+
+## The `turn`-th of `musts` held where it can, those before it kept.
+static func _ensure_must(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], placed: Array, solids: Array[Rect2], rng: RandomNumberGenerator, musts: Array, turn: int) -> void:
+	var held: Array = musts.slice(0, turn)
+	# A place holding the last of a kind met before keeps it: what comes
+	# into it then must be of that kind too.
+	var keeps := func(index: int) -> Array:
+		var out: Array = []
+		for must: Array in held:
+			var want: Callable = must[0]
+			var at: Callable = must[2] if must.size() > 2 else Callable()
+			if not at.is_null() and not at.call(index):
+				continue
+			var holders := 0
+			for other in chosen.size():
+				if chosen[other] != "" and want.call(chosen[other]) and (at.is_null() or at.call(other)):
+					holders += 1
+			if chosen[index] != "" and want.call(chosen[index]) and holders <= int(must[1]):
+				out.append(want)
+		return out
+	var where: Callable = musts[turn][2] if (musts[turn] as Array).size() > 2 else Callable()
+	var relax: bool = musts[turn][3] if (musts[turn] as Array).size() > 3 else true
+	_ensure(layout, base, picks, chosen, placed, solids, rng, musts[turn][0], int(musts[turn][1]), keeps, where, relax)
+
+
+## Each chosen assembly set on its spot: an obstacle (PREFIX + name), a medium or a large one an island of its
+## theme, its record in layout.assemblies and in the run's `picks`.
+static func _lay_chosen(layout: RoomLayout, id: StringName, picks: AssemblyPicks, chosen: Array[String], placed: Array, rng: RandomNumberGenerator) -> void:
 	for index in layout.places.size():
 		var name := chosen[index]
-		if name == "" or (spots[index] as Array).is_empty():
+		if name == "" or (placed[index] as Array).is_empty():
 			continue
 		var variant := _variant(name, picks, rng)
-		var rect: Rect2 = spots[index][0]
-		var yaw: float = spots[index][1]
+		var rect: Rect2 = placed[index][0]
+		var yaw: float = placed[index][1]
 		var record := info(name)
 		var obstacle := layout.obstacles.size()
 		layout.obstacles.append(rect)
@@ -229,8 +248,6 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		})
 		if picks != null:
 			picks.record(id, index, StringName(name), variant)
-	if fight:
-		_make_up_with_junk(layout)
 
 
 ## A fighting room whose assemblies (and things) hold fewer than MIN_BREAKING covers that break gets the

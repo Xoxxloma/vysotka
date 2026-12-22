@@ -436,6 +436,17 @@ func _hurtboxes(mask: int, radius: float) -> Array[Hurtbox]:
 
 
 func _build() -> void:
+	_build_body()
+	if kind == KIND_PANEL or kind == KIND_BARREL:
+		_add_sparks()
+	if kind == KIND_PIPE:
+		_add_steam()
+	var burst_at := Vector3(0.0, _lift + _size.y * 0.5, 0.0 if kind == KIND_BARREL else 0.6)
+	_add_burst(_flash_mesh(COLOR_SPARK if kind != KIND_PIPE else COLOR_STEAM), burst_at)
+
+
+## Its size and lift by its kind, its body (the prop's model or a stand-in) at its spot.
+func _build_body() -> void:
 	match kind:
 		KIND_PANEL:
 			_size = Vector3(0.6, 0.8, 0.2)
@@ -460,61 +471,81 @@ func _build() -> void:
 	# A hazard reads as a thing (it sparks, it hisses, its fuse glows), no striped frame round it; without
 	# its model the grey stand-in keeps one.
 	if _body.name == "Stand-in":
-		var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
-		_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
-		_edge.name = "Edge"
-		if kind == KIND_BARREL:
-			_edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-			_edge.position = Vector3(0.0, EDGE_DEPTH * 0.5, 0.0)
-		else:
-			_edge.position = Vector3(0.0, _lift + _size.y * 0.5, EDGE_DEPTH * 0.5)
-		add_child(_edge)
-	if kind == KIND_PANEL or kind == KIND_BARREL:
-		var spark_material := _glow(COLOR_SPARK)
-		for index in (SPARKS if kind == KIND_PANEL else 2):
-			var dot := SphereMesh.new()
-			dot.radius = 0.035 if kind == KIND_PANEL else 0.05
-			dot.height = dot.radius * 2.0
-			dot.material = spark_material
-			var spark := MeshInstance3D.new()
-			spark.name = "Spark%d" % index
-			spark.mesh = dot
-			spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			spark.visible = false
-			add_child(spark)
-			_sparks.append(spark)
-			_spark_left.append(0.0)
-	if kind == KIND_PIPE:
-		for index in PUFFS:
-			var material := _glow(COLOR_STEAM)
-			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			var ball := SphereMesh.new()
-			ball.radius = 0.2
-			ball.height = 0.4
-			ball.material = material
-			var puff := MeshInstance3D.new()
-			puff.name = "Steam%d" % index
-			puff.mesh = ball
-			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(puff)
-			_puffs.append(puff)
-			_puff_materials.append(material)
-		_jet_mark = Telegraph.new()
-		_jet_mark.name = "JetMark"
-		add_child(_jet_mark)
-		_steam = SteamJet.new().setup(_size.z, tuned(&"env/pipe_jet_length"), JET_WIDTH)
-		add_child(_steam)
-	var flash := _glow(COLOR_SPARK if kind != KIND_PIPE else COLOR_STEAM)
+		_add_edge()
+
+
+## The striped frame round a stand-in.
+func _add_edge() -> void:
+	var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
+	_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
+	_edge.name = "Edge"
+	if kind == KIND_BARREL:
+		_edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+		_edge.position = Vector3(0.0, EDGE_DEPTH * 0.5, 0.0)
+	else:
+		_edge.position = Vector3(0.0, _lift + _size.y * 0.5, EDGE_DEPTH * 0.5)
+	add_child(_edge)
+
+
+## A panel's sparks (SPARKS) or a barrel's fuse (two), hidden till they flicker.
+func _add_sparks() -> void:
+	var spark_material := _glow(COLOR_SPARK)
+	for index in (SPARKS if kind == KIND_PANEL else 2):
+		var dot := SphereMesh.new()
+		dot.radius = 0.035 if kind == KIND_PANEL else 0.05
+		dot.height = dot.radius * 2.0
+		dot.material = spark_material
+		var spark := MeshInstance3D.new()
+		spark.name = "Spark%d" % index
+		spark.mesh = dot
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spark.visible = false
+		add_child(spark)
+		_sparks.append(spark)
+		_spark_left.append(0.0)
+
+
+## A pipe's puffs, the mark of its jet on the floor and its steam.
+func _add_steam() -> void:
+	for index in PUFFS:
+		var material := _glow(COLOR_STEAM)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var ball := SphereMesh.new()
+		ball.radius = 0.2
+		ball.height = 0.4
+		ball.material = material
+		var puff := MeshInstance3D.new()
+		puff.name = "Steam%d" % index
+		puff.mesh = ball
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(puff)
+		_puffs.append(puff)
+		_puff_materials.append(material)
+	_jet_mark = Telegraph.new()
+	_jet_mark.name = "JetMark"
+	add_child(_jet_mark)
+	_steam = SteamJet.new().setup(_size.z, tuned(&"env/pipe_jet_length"), JET_WIDTH)
+	add_child(_steam)
+
+
+## The ball of its flash: a see-through glow of `colour`.
+static func _flash_mesh(colour: Color) -> SphereMesh:
+	var flash := _glow(colour)
 	flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	flash.albedo_color.a = 0.7
 	var puff_mesh := SphereMesh.new()
 	puff_mesh.radius = 0.35
 	puff_mesh.height = 0.7
 	puff_mesh.material = flash
+	return puff_mesh
+
+
+## Its flash at `at`, hidden till it goes off.
+func _add_burst(puff_mesh: SphereMesh, at: Vector3) -> void:
 	_burst = MeshInstance3D.new()
 	_burst.name = "Burst"
 	_burst.mesh = puff_mesh
-	_burst.position = Vector3(0.0, _lift + _size.y * 0.5, 0.0 if kind == KIND_BARREL else 0.6)
+	_burst.position = at
 	_burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_burst.visible = false
 	add_child(_burst)
@@ -574,21 +605,8 @@ func _build_bare() -> void:
 	# Made in the fight (a chandelier falls): its flash's mesh and material made once, kept for the game
 	# (engineering §11).
 	if _bare_flash == null:
-		var flash := _glow(COLOR_SPARK)
-		flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		flash.albedo_color.a = 0.7
-		_bare_flash = SphereMesh.new()
-		_bare_flash.radius = 0.35
-		_bare_flash.height = 0.7
-		_bare_flash.material = flash
-	var puff_mesh := _bare_flash
-	_burst = MeshInstance3D.new()
-	_burst.name = "Burst"
-	_burst.mesh = puff_mesh
-	_burst.position = Vector3(0.0, 0.4, 0.0)
-	_burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_burst.visible = false
-	add_child(_burst)
+		_bare_flash = _flash_mesh(COLOR_SPARK)
+	_add_burst(_bare_flash, Vector3(0.0, 0.4, 0.0))
 
 
 static func _box(size: Vector3) -> Node3D:

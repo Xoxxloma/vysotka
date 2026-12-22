@@ -642,16 +642,39 @@ static func _rod(at: Vector3, direction: Vector2, length: float, steel: Material
 static func _hatch_lid(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float, steel: Material) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Lid"
+	var along := Vector2(-inward.y, inward.x)
+	var long := absf(along.x) * hole.size.x + absf(along.y) * hole.size.y - 0.04
+	var deep := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y - 0.04
+	holder.add_child(_lid_plate(hole, inward, lid, floor_y, steel, long, deep))
+	# Its hinges: on the edge the lid and the hole share, or at the wall.
+	var reach := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y
+	var hinge_line: Vector2
+	var hinge_axis: Vector2
+	var hinge_span: float
+	if lid.has_area():
+		hinge_line = (hole.get_center() + lid.get_center()) * 0.5
+		hinge_axis = inward
+		hinge_span = deep
+	else:
+		hinge_line = hole.get_center() - inward * (reach * 0.5 - 0.03)
+		hinge_axis = along
+		hinge_span = long
+	for end: float in [-0.3, 0.3]:
+		var at := hinge_line + hinge_axis * hinge_span * end
+		holder.add_child(_lid_hinge("Hinge%d" % (0 if end < 0.0 else 1), Vector3(at.x, floor_y + 0.035, at.y), hinge_axis, steel))
+	return holder
+
+
+## The lid's plate, `long` along the wall and `deep` across it, in its own space (x along the wall, z across it,
+## its underside +y): lying at `lid`, or stood up at the hole's wall side with no `lid`.
+static func _lid_plate(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float, steel: Material, long: float, deep: float) -> Node3D:
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = COLOR_LID
 	iron.metallic = 0.4
 	iron.roughness = 0.5
 	var along := Vector2(-inward.y, inward.x)
-	var long := absf(along.x) * hole.size.x + absf(along.y) * hole.size.y - 0.04
-	var deep := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y - 0.04
 	var a3 := Vector3(along.x, 0.0, along.y)
 	var i3 := Vector3(inward.x, 0.0, inward.y)
-	# The plate in its own space: x along the wall, z across it, its underside +y.
 	var plate := Node3D.new()
 	plate.name = "Plate"
 	var reach := absf(inward.x) * hole.size.x + absf(inward.y) * hole.size.y
@@ -668,8 +691,13 @@ static func _hatch_lid(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float,
 	face.mesh = sheet
 	face.position = Vector3(0.0, HATCH_LID_THICK * 0.5, 0.0)
 	plate.add_child(face)
+	_lid_ribs(plate, long, deep, steel)
+	return plate
+
+
+## The plate's rim and its two ribs corner to corner, on its underside.
+static func _lid_ribs(plate: Node3D, long: float, deep: float, steel: Material) -> void:
 	var top := HATCH_LID_THICK + 0.015
-	# Its rim and its two ribs corner to corner.
 	for bar: Array in [
 		[Vector3(0.0, top, -deep * 0.5 + 0.03), Vector3(long, 0.03, 0.06)],
 		[Vector3(0.0, top, deep * 0.5 - 0.03), Vector3(long, 0.03, 0.06)],
@@ -693,34 +721,21 @@ static func _hatch_lid(hole: Rect2, inward: Vector2, lid: Rect2, floor_y: float,
 		rib.position = Vector3(0.0, top, 0.0)
 		rib.rotation.y = turn * atan2(deep, long)
 		plate.add_child(rib)
-	holder.add_child(plate)
-	# Its hinges: on the edge the lid and the hole share, or at the wall.
-	var hinge_line: Vector2
-	var hinge_axis: Vector2
-	var hinge_span: float
-	if lid.has_area():
-		hinge_line = (hole.get_center() + lid.get_center()) * 0.5
-		hinge_axis = inward
-		hinge_span = deep
+
+
+## One hinge's barrel at `at`, lying along `axis` (an axis of XZ).
+static func _lid_hinge(named: String, at: Vector3, axis: Vector2, steel: Material) -> MeshInstance3D:
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.035
+	barrel.bottom_radius = 0.035
+	barrel.height = 0.16
+	barrel.material = steel
+	var hinge := MeshInstance3D.new()
+	hinge.name = named
+	hinge.mesh = barrel
+	hinge.position = at
+	if absf(axis.x) > 0.5:
+		hinge.rotation.z = PI * 0.5
 	else:
-		hinge_line = hole.get_center() - inward * (reach * 0.5 - 0.03)
-		hinge_axis = along
-		hinge_span = long
-	for end: float in [-0.3, 0.3]:
-		var at := hinge_line + hinge_axis * hinge_span * end
-		var named := "Hinge%d" % (0 if end < 0.0 else 1)
-		var barrel := CylinderMesh.new()
-		barrel.top_radius = 0.035
-		barrel.bottom_radius = 0.035
-		barrel.height = 0.16
-		barrel.material = steel
-		var hinge := MeshInstance3D.new()
-		hinge.name = named
-		hinge.mesh = barrel
-		hinge.position = Vector3(at.x, floor_y + 0.035, at.y)
-		if absf(hinge_axis.x) > 0.5:
-			hinge.rotation.z = PI * 0.5
-		else:
-			hinge.rotation.x = PI * 0.5
-		holder.add_child(hinge)
-	return holder
+		hinge.rotation.x = PI * 0.5
+	return hinge
