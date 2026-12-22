@@ -20,7 +20,7 @@ const NO_CHECK := 1000.0
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Task 78.7: her waves pinned to one combo and its window 2 s (her moves paced as before the waves - the
 ## shield's times here count on it; her waves - test_trio_waves78).
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0,
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0, &"boss/combo_window": 2.0}
 
 var _b: Enemy
@@ -263,7 +263,7 @@ func test_the_shield_breaks_by_its_wave_killed_or_a_creep_flung_into_her() -> bo
 ## slower does not.
 func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -> bool:
 	for way in ["slow", "strike"]:
-		await _concierge(7105 if way == "slow" else 7106, 1000.0, {&"grab/enabled": 0.0, &"drum/preset": 7.0})
+		await _concierge(7105 if way == "slow" else 7106, 1000.0, {})
 		check(await _wait_shield(30.0), "control (%s): she raised her shield" % way)
 		var toward := flat(player.global_position - _b.global_position).normalized()
 		if toward.length() < 0.5:
@@ -311,7 +311,7 @@ func test_the_shield_breaks_from_6_mps_the_strike_s_creep_too_a_slow_one_not() -
 func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> bool:
 	# Her first combo «Обход» with its whistle (as in test_her_crowd_and_her_keys): her check held off for
 	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).
-	await _concierge(7107, 1000.0, {&"drum/preset": 7.0, &"grab/enabled": 0.0, &"boss/creeps_max": 6.0,
+	await _concierge(7107, 1000.0, {&"boss/creeps_max": 6.0,
 		&"boss/concierge/check_first": NO_CHECK})
 	drum.call(&"set_psychosis_total", 75.0)
 	var shield := _meta("SHIELD_META")

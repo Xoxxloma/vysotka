@@ -22,7 +22,7 @@ const DIALOGUES := "res://text/dialogues.gd"
 ## Calls of a head's line: enough for all five to sound (the scriptwriter's five each).
 const CALLS := 60
 const AT_BOSS := {
-	&"boss/intro": 1.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0,
+	&"boss/intro": 1.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0,
 }
 const STEP := 1.0 / 60.0

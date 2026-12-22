@@ -29,7 +29,7 @@ const PER_TIER := 2
 const META := "decree_signs31"
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0,
 }
 
 
@@ -46,7 +46,7 @@ func _stubs() -> void:
 func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	_stubs()
 	# The tier's plan (run/structure 1): a decree takes an ordinary fighting room of it.
-	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.ORDER.find(&"crowding") + 1), &"run/structure": 1.0}, true))
+	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.ORDER.find(&"crowding") + 1)}, true))
 	no_hit_stop()
 	await physics_frames(3)
 	var hud: Node = overlay.get(&"decree_hud")
@@ -188,7 +188,7 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 	MetaStore.path = qa_meta_path(META)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.set_steps(&"scouting", 1)
-	await start_main(31302, KNOBS.merged({&"decree/enabled": 1.0, &"run/structure": 1.0, &"meta/perks": 1.0, &"meta/enabled": 1.0}, true))
+	await start_main(31302, KNOBS.merged({&"decree/enabled": 1.0, &"meta/perks": 1.0, &"meta/enabled": 1.0}, true))
 	no_hit_stop()
 	await physics_frames(5)
 	var problems: Array[String] = []

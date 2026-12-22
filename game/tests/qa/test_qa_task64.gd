@@ -20,11 +20,11 @@ const REBUFF_TAG := &"rebuff"
 ## §8яц.2 (64.13).
 const CHAIN_REHIT := 0.8
 
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"creep/damage": 0.0, &"creep/hp": 500.0}
 const AT_BRIGADE := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"player/hurt_invuln": 0.0,
+	&"player/max_hp": 100000.0, &"player/hurt_invuln": 0.0,
 }
 
 

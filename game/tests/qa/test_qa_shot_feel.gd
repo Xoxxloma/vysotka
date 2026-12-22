@@ -28,14 +28,14 @@ const HALF := Vector2(0.4, 0.6)
 const THIRD := Vector2(0.25, 0.45)
 const SMALLER := 0.75
 const ON_RIM := 0.005
-const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"drum/preset": 7.0}
+const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 
 var _shakes := 0
 
 
-## The game's drum, the loop (`drum/preset` named at its default: start_main's old drum otherwise).
+## The game's drum, the loop.
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, CALM.merged({&"drum/preset": 7.0}).merged(knobs, true))
+	await start_main(run_seed, CALM.merged(knobs, true))
 	await stage()
 	place_player(HERO)
 	aim(Vector3.RIGHT)

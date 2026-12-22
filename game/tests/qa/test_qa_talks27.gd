@@ -360,7 +360,7 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 ## condition of §8як.1-2; the shelter's restart stood in for (DebugHud.shelter_restart).
 func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	_meta_fresh("talks27_f1")
-	await start_main(27301, {&"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0})
+	await start_main(27301, {&"run/basement": 1.0, &"run/end_screen": 0.0})
 	var panel: Node = main.get(&"hud")
 	var consts: Dictionary = (panel.get_script() as Script).get_script_constant_map()
 	var listed: Array[String] = []

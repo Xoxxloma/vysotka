@@ -15,9 +15,9 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const TOUGH := {
-	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"psychosis/bonus_max": 0.0,
-	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0, &"drum/preset": 7.0,
-	&"grab/enabled": 0.0, &"player/max_hp": 100000.0,
+	&"creep/hp": 500.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"env/pipe_period": 1000.0, &"env/count_min": 4.0, &"env/count_max": 4.0,
+	&"player/max_hp": 100000.0,
 }
 const GAS_MODEL := "gas_cylinder"
 ## Higher than this over the floor a thing is «in the air» (what is left of a cylinder lies lower).

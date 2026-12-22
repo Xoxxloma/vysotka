@@ -35,9 +35,9 @@ func _times() -> Dictionary:
 	return out
 ## No harm and no psychosis bonus: the numbers are the upgrades' alone.
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 3.0,
+	&"run/rewards": 1.0,
 }
 ## Rules 1.1-1.2, 2.1-2.3, 3a.1.
 const SPEED := 7.0
@@ -400,7 +400,9 @@ func _hammered_gaps() -> Array:
 	await physics_frames(6)
 	var series: Array[float] = []
 	var after: Array[float] = []
-	var hits := hits_on(bag, from)
+	# The fists' blows only: a push of the bag into another (§8яш.1, `bump`) is no punch of the series.
+	var hits: Array[Dictionary] = []
+	hits.assign(hits_on(bag, from).filter(func(hit: Dictionary) -> bool: return hit["tag"] == &"" or hit["tag"] == Fists.FINISHER_TAG))
 	for i in range(1, hits.size()):
 		var gap: float = hits[i]["t"] - hits[i - 1]["t"]
 		if hits[i - 1]["tag"] == Fists.FINISHER_TAG:

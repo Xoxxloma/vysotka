@@ -21,7 +21,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const CATALOG := "res://rooms/kits/assemblies.gd"
 const TIER := {
-	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 const RUN_SEEDS: Array[int] = [13701, 13702, 13703, 13704, 13705, 13706]

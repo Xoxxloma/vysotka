@@ -32,7 +32,7 @@ const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 ## §8к.5: game-developer2's heavy door - out by E only.
 const DOOR_E := "E — выйти"
 const BASEMENT := &"basement"
-const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100.0, &"wave/spawn_telegraph": 0.0}
+const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100.0, &"wave/spawn_telegraph": 0.0}
 ## §8в.16в.
 const MODULE_PRICE := 60
 const HP_PRICE := 40

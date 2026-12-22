@@ -16,7 +16,7 @@
 ## is_running(), is_typing(); RunOverlay event_choice (EventChoiceScreen is_open(), choose(id)).
 extends "res://tests/qa/qa_base.gd"
 
-const EVENT_ROOM := {&"tier/event_rooms": 1.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0, &"drum/preset": 7.0}
+const EVENT_ROOM := {&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0}
 ## The snitch's second deal: scrap now (a gift to count), a wave more in the next fight.
 const GIFT := &"opt_2"
 
@@ -266,7 +266,7 @@ func test_a_topic_of_the_three_left_before_its_end_starts_over() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.add_scrap(30)
 	MetaStore.add_story_return()
-	await start_main(4884, {&"run/basement": 1.0, &"story/intro": 0.0, &"run/structure": 1.0})
+	await start_main(4884, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(5)
 	var teacher: BasementAlly = null
 	for ally in director.get_allies():

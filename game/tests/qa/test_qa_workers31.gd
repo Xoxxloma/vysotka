@@ -30,7 +30,7 @@ const BLOW_REST := 2.0
 const BLOW_WARN := 0.6
 const HERO := Vector3(0.0, 0.0, 3.0)
 const KNOBS := {
-	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	&"player/hurt_invuln": 0.0,
 }
 

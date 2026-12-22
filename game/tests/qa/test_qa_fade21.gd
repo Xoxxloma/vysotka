@@ -16,7 +16,7 @@ const FRAME := 1.0 / 60.0
 ## The build's frame and the two the new room draws after it, in the full dark.
 const HELD := 3
 const TIER := {
-	&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	&"player/max_hp": 100000.0,
 }

@@ -35,7 +35,7 @@ func _shake_of(job: Callable) -> float:
 
 
 func test_feel_events_go_out_for_blows_shots_and_deaths() -> bool:
-	await _setup(2309, {&"creep/hp": 500.0, &"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0})
+	await _setup(2309, {&"creep/hp": 500.0, &"run/rewards": 1.0})
 	Events.camera_shake_requested.connect(_on_shake)
 	knob(&"feel/hit_stop_scale", 0.05)
 	place_player(Vector3(-3.0, 0.0, 2.0))

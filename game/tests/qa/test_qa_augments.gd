@@ -38,7 +38,7 @@ const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная: занимает камору, выстрел из неё — осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0, &"module/lunge/speed": 1000.0,
 }

@@ -48,7 +48,7 @@ static func _motion_sign(clip: Animation) -> String:
 
 ## The Triple-Faced: her walk per persona, the warden's stance, the change at the reboot.
 func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
-	await start_main(12701, {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 3.0})
+	await start_main(12701, {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 3.0})
 	no_hit_stop()
 	await stage()
 	place_player(HERO)

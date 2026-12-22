@@ -10,9 +10,9 @@
 extends "res://tests/qa/qa_base.gd"
 
 const ON_THE_ROOF := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0,
+	&"run/tiers": 2.0, &"run/roof": 1.0, &"run/start_tier": 3.0,
 	&"roof/intro": 0.0, &"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
-	&"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
+	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
 const REBUILD_SEC := 25.0
 const REBUILD_COUNT := 2

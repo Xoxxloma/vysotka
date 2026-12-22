@@ -27,8 +27,8 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
-## run/structure 1: the tour starts a tier's run (qa_base pins the legacy 0 unless named).
-const KNOBS := {&"event/tour": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+## The tour starts a tier's run.
+const KNOBS := {&"event/tour": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 const ROOMS := 10
 const STAND_SEC := 4.0
 const FOOT_BAND := 0.02

@@ -16,7 +16,7 @@ const CARD_WORDS := {
 ## The teacher's lines and their words of the rule.
 const TALK_WORDS := {"TALK_TEACHER_HOW_1_2": "по вашей команде", "TALK_TEACHER_HOW_1_3B": "спускаете курок"}
 const LOOP := {
-	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
 	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
@@ -56,7 +56,7 @@ func test_the_teacher_s_drum_talk_says_the_shot_is_apart() -> bool:
 		Dialogues.reload()
 		MetaStore.add_story_return()
 		MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-		await start_main(65112, {&"run/basement": 1.0, &"run/structure": 1.0, &"meta/perks": 1.0, &"drum/preset": 7.0})
+		await start_main(65112, {&"run/basement": 1.0, &"meta/perks": 1.0})
 		var teacher: BasementAlly = null
 		for wait in 120:
 			await physics_frames(1)

@@ -19,7 +19,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const TIER := {
-	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## art/door_beyond.gd LAYER: the way beyond's own layer.

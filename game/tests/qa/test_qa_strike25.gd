@@ -12,7 +12,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-const STRIKE := {&"grab/enabled": 0.0, &"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
+const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
 ## Rules 8c.1-2, task 25 §1; §8ящ: the solo blow's pause 1 s.
 const WINDUP := 0.25
 const COOLDOWN := 1.0

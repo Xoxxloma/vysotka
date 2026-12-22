@@ -9,16 +9,13 @@
 ##    x2 (15 x 2); a push of the series (no strike's) none.
 ## Mutations (the lead): (a) the ampoule not lifting the floor; (b) the breakdown not lifting it;
 ## (c) a phantom taking psychosis under the floor; (d) a series' push counting for the fused.
-## The loop's drum (preset 7), the floor's model named (psychosis/floor_mode 1, the base 0) - not
-## the old acceptance's LEGACY_22. The code by name: DrumController (psychosis_floor, psychosis_total,
+## The game's drum (the loop) and its psychosis with the floor (§8яа.1). The code by name: DrumController (psychosis_floor, psychosis_total,
 ## set_psychosis_total, raise_floor_to, ampoules_left, _start_cooldown), the action `ampoule`,
 ## Phantom.SCENE_CREEP, fused.tscn.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"psychosis/floor_mode": 1.0,
-	&"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"fused/damage": 0.0,

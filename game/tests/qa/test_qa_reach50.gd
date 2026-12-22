@@ -18,7 +18,6 @@
 extends "res://tests/qa/qa_fight51.gd"
 
 const KNOBS := {
-	&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 }
 const RAIL := 40.0
 const RAIL_REFLASHED := 60.0

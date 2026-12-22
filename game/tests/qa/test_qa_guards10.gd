@@ -22,7 +22,7 @@ extends "res://tests/qa/qa_base.gd"
 const HERO := Vector3(-3.0, 0.0, 2.0)
 ## The loop without the tier: the guards are the loop's (R-46).
 const LOOP := {
-	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
 	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
@@ -570,7 +570,7 @@ func _open_spot(clear: float) -> Vector3:
 ## 17: the armour broken by the shot - in the room's record {guard armor, cause
 ## shot, role brute} and in the tier's counts guards.armor.shot.
 func test_the_record_says_what_broke_the_armour() -> bool:
-	await _setup(10306, {&"run/rewards": 1.0, &"run/structure": 1.0})
+	await _setup(10306, {&"run/rewards": 1.0})
 	# The narrow rooms of the vent (game-developer2's vent_ducts, chambers of 6 x 6)
 	# have no 3.5 m round a spot: the brute stands within what is clear.
 	var spot := Vector3.INF

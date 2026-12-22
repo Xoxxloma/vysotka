@@ -14,7 +14,7 @@ extends "res://tests/qa/qa_base.gd"
 
 ## The kinds of the walls and the columns the dash never passes (RoomMounts.WALLS_OF's names).
 const NOT_PASSED: Array[String] = ["pillar", "column", "wall", "duct"]
-const T2_AT := {&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0}
+const T2_AT := {&"run/tiers": 2.0, &"run/start_tier": 2.0}
 ## The thing across his way (z 2.0-2.8), the hero from z 4.0 dashing north (-z), 3.5 m.
 const THING := Rect2(-2.0, 2.0, 4.0, 0.8)
 const FROM := Vector3(0.0, 0.0, 4.0)
@@ -22,7 +22,7 @@ const DASH := 3.5
 const SHAFT := Rect2(-1.5, -3.0, 3.0, 3.0)
 const KNOBS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 
 var _fell: int = 0

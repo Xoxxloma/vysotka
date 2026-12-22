@@ -53,7 +53,7 @@ func _check_sections(view: Node, where: String) -> void:
 
 
 func test_how_it_works_in_the_pause_and_the_settings() -> bool:
-	await start_main(62301, {&"run/structure": 1.0})
+	await start_main(62301)
 	await stage()
 	await press_key(KEY_ESCAPE)
 	await frames(2)
@@ -185,7 +185,7 @@ func test_remind_the_heard_ones() -> bool:
 		check(not again.is_empty() and again.all(func(line: Dictionary) -> bool: return (line.get("answers", []) as Array).is_empty()), "§8яч.5 said again whole, no answers in it (%d lines)" % again.size())
 	# The shelter's menu: «Напомни» there for the teacher.
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-	await start_main(62302, {&"run/basement": 1.0, &"run/structure": 1.0, &"meta/perks": 1.0})
+	await start_main(62302, {&"run/basement": 1.0, &"meta/perks": 1.0})
 	var teacher: Node3D = null
 	for wait in 120:
 		await physics_frames(1)

@@ -23,9 +23,9 @@ const BOSS_SHARE := 0.5
 const SHARE := 0.05
 const RUN := 7.0
 const KNOBS := {
-	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 	&"player/max_hp": 100000.0, &"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"creep/damage": 0.0,
-	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"run/structure": 1.0,
+	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"boss/switch_sec_1": 1000.0, &"slowtime/sec": SEC, &"slowtime/slow": SLOW,
 }
 

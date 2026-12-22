@@ -6,8 +6,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
+	&"run/rewards": 1.0,
+	&"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
@@ -35,6 +35,20 @@ func _setup(run_seed: int, knobs: Dictionary = {}, real_stops: bool = false) -> 
 	aim(Vector3.RIGHT)
 	_strike = player.get_node_or_null(^"WeaponMount/Strike") as Strike
 	check(_strike != null, "control: the strong strike on the hero")
+	await physics_frames(2)
+
+
+## The grey room's open floor (qa_base.open_room()) for a scene that needs more of it than a tier's room
+## may have: the hero again at its centre.
+func _to_open_room() -> void:
+	await open_room()
+	_centre = arena.to_global(Vector3.ZERO)
+	for clear: float in [4.0, 3.0, 2.0]:
+		var spot := _open_spot(clear)
+		if spot.is_finite():
+			_centre = spot
+			break
+	place_player(_centre)
 	await physics_frames(2)
 
 

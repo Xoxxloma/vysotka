@@ -15,7 +15,7 @@ const DOORS47 := preload("res://tests/qa/test_qa_doors47.gd")
 const LIT := 1.3
 ## The house remembering the vent on tier 1 (test_qa_house21): its first fork's vent shut.
 const KNOBS := {
-	&"run/structure": 1.0, &"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0,
+	&"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0,
 }
 ## «по краю проёма»: the edge this near the doorway's sides and head, no thicker than this.

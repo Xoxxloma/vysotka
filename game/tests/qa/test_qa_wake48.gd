@@ -17,7 +17,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## The shelter of a player with a return in the save: the story on, the three there, no end screen.
-const SHELTER := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"run/structure": 1.0, &"wave/spawn_telegraph": 0.0}
+const SHELTER := {&"story/intro": 1.0, &"run/end_screen": 0.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
 ## 8н.15б / 8яж.4: no input in the plate's first second shuts it.
 const PLATE_GUARD_SEC := 1.0
 ## A walk of half a second: anything under this is «he cannot move» (a walk is ~2 m in it).

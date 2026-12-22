@@ -12,9 +12,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
-	&"run/structure": 1.0, &"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
+	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 200.0,
-	&"psychosis/bonus_max": 0.0,
 }
 const PRICE := 40
 const DEAL := "Купить место в очереди (−40 лома: случайное улучшение)"

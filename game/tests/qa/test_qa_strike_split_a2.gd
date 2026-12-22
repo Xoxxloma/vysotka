@@ -8,7 +8,7 @@
 ## The other rules the buttons keep: §8яу.12 (Q at a charged drum: one random charged chamber fires, the charge
 ## its price), §9 (R - the spin - only in the old presets: nothing in the loop), §1.2 (the dash 3.5 m, a charge
 ## spent), §8яа.3 / §8яу.8 (the ampoule: psychosis to the floor, the floor +5, one spent; the floor's model as the
-## game has it, `psychosis/floor_mode` 1 - qa_base pins the old one unless a test names it).
+## game has it).
 ## Read by the code's names: DrumController (is_ready, cooldown_left, drum.hammer, ampoules_left,
 ## psychosis_total / _floor, raise_floor_to, set_psychosis_total), Player.get_dash_charges, the shots' event.
 extends "res://tests/qa/qa_fight51.gd"
@@ -114,7 +114,7 @@ func test_f_fires_and_q_r_rmb_keep_their_own() -> bool:
 ## F spends no dash and no ampoule; the dash after F goes its 3.5 m for one charge; the ampoule after
 ## F's shot takes psychosis to the floor and lifts it +5, one spent.
 func test_f_leaves_the_dash_and_the_ampoule() -> bool:
-	await _setup(64142, {&"psychosis/ampoules": 2.0, &"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0})
+	await _setup(64142, {&"psychosis/ampoules": 2.0})
 	var way := _open_way(6.0, 90)
 	check(way != Vector3.ZERO, "control: 6 m of open floor along a key")
 	if _strike == null or way == Vector3.ZERO:

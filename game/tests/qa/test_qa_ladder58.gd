@@ -28,7 +28,6 @@ const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const LADDER_GROUP := &"psychosis_ladder"
 const LIE_GROUP := &"lie_zones"
 const PSY := {
-	&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 }
 ## §8яу.36: the four steps.
 const STEPS: Array[float] = [20.0, 40.0, 60.0, 80.0]

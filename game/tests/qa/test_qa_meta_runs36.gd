@@ -64,7 +64,7 @@ func test_two_runs_two_lines() -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)
 	SUMMARY.directory = dir
 	for run_seed: int in [36101, 36102]:
-		await start_main(run_seed, {&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0})
+		await start_main(run_seed, {&"wave/spawn_telegraph": 0.0})
 		no_hit_stop()
 		await stage()
 		var creep := spawn(&"creep", player.global_position + Vector3.RIGHT * 1.2)

@@ -98,25 +98,25 @@ const TRAIL_LIFE := 1.0
 const TRAIL_WIDTH := 1.2
 ## No harm and no bonus: the numbers are the purchases' alone.
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"meta/perks": 1.0,
 }
 ## The drum's loop (preset 7, R-46), as test_qa_loop10.
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0,
+	&"meta/perks": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## A tier walked room by room: nobody harms the hero but the test.
 const WALK := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"meta/perks": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"kamikaze/blast_damage": 0.0, &"psychosis/bonus_max": 0.0,
+	&"kamikaze/blast_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
-const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
+const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
 
 var _centre := Vector3.ZERO
 

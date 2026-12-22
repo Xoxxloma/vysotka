@@ -12,7 +12,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
-	&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
+	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## Rules 8g.20 (R-57): the vents' path is the ducts, the vent box and the tech floor

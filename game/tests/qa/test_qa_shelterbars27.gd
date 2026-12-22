@@ -14,7 +14,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## The shelter's run (as test_qa_shelter16): the basement first, no damage.
-const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/brute.tscn", "res://enemies/loader.tscn", "res://enemies/shooter.tscn", "res://enemies/shock.tscn"]
 ## Frames watched after a warm-up (EnemyWarmup.WARM_FRAMES is 2) and after the shelter comes.
 const WATCH := 12

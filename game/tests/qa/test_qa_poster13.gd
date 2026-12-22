@@ -492,7 +492,7 @@ func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 ## 6в: at psychosis 40+ a violet ripple runs over a lit poster now and then; below 40 none.
 func test_psychosis_40_ripples_the_lit_poster() -> bool:
 	for total: float in [30.0, 45.0]:
-		await start_main(13703, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+		await start_main(13703, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
 		var poster := await _a_lit_poster()
 		check(poster != null, "control: a lit poster")

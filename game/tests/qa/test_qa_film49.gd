@@ -23,7 +23,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ID := &"intro_d"
-const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/structure": 1.0, &"run/end_screen": 0.0}
+const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0, &"run/end_screen": 0.0}
 const CUTS: Array[float] = [0.0, 8.10, 16.41, 24.25, 36.95, 50.5, 58.10, 67.91, 80.10, 90.71, 103.63, 117.50]
 const END := 121.5
 const NEAR_START := 0.5
@@ -395,7 +395,7 @@ func _page_starts(book: ComicBook) -> Array[float]:
 
 ## The cuts no farther than 0.5 s from the panels' starts as pages; the other comics as pages.
 func test_the_cuts_near_the_pages_and_the_others_pages() -> bool:
-	await start_main(49202, {&"run/structure": 1.0})
+	await start_main(49202)
 	var book := ComicBook.load_id(ID)
 	check(book != null and book.film.size() > 0, "control: the prologue %s has its film" % ID)
 	if book != null:

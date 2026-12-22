@@ -22,7 +22,7 @@ const KEEP := 0.4
 ## the warning and the walking off checked fall by fall (31.11d's pairs and its pits on entry: their own test).
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 1.0, &"run/structure": 1.0,
+	&"wave/spawn_telegraph": 0.0, &"decree/force": 1.0,
 	&"decree/capital_group": 1.0, &"decree/capital_start": 0.0, &"decree/capital_first": -1.0,
 }
 ## Rules 8yam.6 with 31.11d (197daa4, a3e06f3): a fall a line of decree/capital_group 2 sections, 3 if the floor

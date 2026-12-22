@@ -23,9 +23,9 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## Task 79.8 (the author: «слишком много хиляем … в комнатах отдыха»): 0 - only the doctor's «Отдых» heals there (25 before, 20 before task 32 T1).
 const REST_HEAL := 0.0
 const QUIET := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## Every upgrade at its «Раз» but the serum and «Без тормозов» (rules 8b.16): a
 ## choice then offers just those two. «Разгон» among them since §8яс (offered with the grab too, «Раз» 2).

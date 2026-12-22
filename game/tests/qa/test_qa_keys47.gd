@@ -15,7 +15,7 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/concierge/speed": 0.0,
 }
 

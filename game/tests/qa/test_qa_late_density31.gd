@@ -21,9 +21,9 @@ const RED_MAX := 3
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const RED: Array[StringName] = [&"fused", &"fixer"]
 const KNOBS := {
-	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0,
 }
 const SEEDS: Array[int] = [31601, 31602]
 

@@ -20,7 +20,7 @@ extends "res://tests/qa/qa_base.gd"
 const HERO := Vector3(-3.0, 0.0, 0.75)
 ## Max health 200: the grab takes 50. The brute's other blows off.
 const CALM := {
-	&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
+	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_damage": 0.0,
 	&"brute/charge_length": 0.0, &"brute/piston_range_max": 0.0, &"env/count_max": 0.0, &"player/max_hp": 200.0, &"brute/speed": 0.0,
 }
 

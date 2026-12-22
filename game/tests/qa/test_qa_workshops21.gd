@@ -14,12 +14,10 @@
 extends "res://tests/qa/qa_base.gd"
 
 const KNOBS := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 	# No defence of psychosis on the hero: the press's 40 as it lands.
-	&"psychosis/bonus_max": 0.0,
 	# The drum's loop as the game comes (its brutes armoured, §8в.13), not the old drum.
-	&"drum/preset": 7.0,
 }
 ## §8г.13: the dash 3.5 m (0.2 s at 17.5 m/s).
 const DASH := 3.5

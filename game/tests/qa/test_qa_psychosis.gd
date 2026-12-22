@@ -20,12 +20,12 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 
 
 func test_accumulated_starts_from_its_knob_and_never_exceeds_100() -> bool:
-	await _setup(1703, {&"psychosis/start_accumulated": 30.0, &"drum/preset": 7.0})
+	await _setup(1703, {&"psychosis/start_accumulated": 30.0})
 	spawn(&"creep", KEEPER)
 	check_near(drum.psychosis_accumulated(), 30.0, "§5.3 accumulated starts from psychosis/start_accumulated")
 	check_near(drum.psychosis_total(), 30.0, "§5.1 with §8яа.1: total 30, no base")
 	await finish()
-	await _setup(1704, {&"psychosis/start_accumulated": 95.0, &"drum/preset": 7.0})
+	await _setup(1704, {&"psychosis/start_accumulated": 95.0})
 	spawn(&"creep", KEEPER)
 	check_near(drum.psychosis_total(), 95.0, "control: psychosis 95")
 	drum.install(4, &"rage")
@@ -45,7 +45,7 @@ func _fire_rage() -> void:
 ## §8яу.4, 7 (task 50): clean shots (the wave, the chain) leave psychosis where it was;
 ## the same chain overclocked +10 a shot (psychosis/overclock_shot).
 func test_a_clean_shot_adds_no_psychosis_an_overclocked_one_10() -> bool:
-	await _setup(1709, {&"drum/preset": 7.0, &"psychosis/start_accumulated": 21.0})
+	await _setup(1709, {&"psychosis/start_accumulated": 21.0})
 	spawn(&"creep", KEEPER)
 	drum.install(2, &"chain")
 	await physics_frames(1)

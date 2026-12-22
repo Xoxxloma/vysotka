@@ -30,9 +30,9 @@ const TORN_SEC := 1.5
 const WAKE := 0.5
 const THROW_FROM := 4.0
 const AT_IT := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0,
 }
 
 ## What the Brigade did, by its signals: [time, what, seconds or form].

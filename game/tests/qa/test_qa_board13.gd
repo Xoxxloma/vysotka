@@ -260,7 +260,7 @@ func test_the_line_runs_2_to_3_characters_a_second_an_empty_run_between() -> boo
 ## room's number, once an entry; in the first two rooms of a run that have boards (the
 ## ducts have none, R-76). §8р.2 (task 21): in room 1 the attempt's line instead.
 func test_the_intruder_first_once_an_entry() -> bool:
-	await start_main(13404, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
+	await start_main(13404, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
 	var entry := 0
 	for room in 8:
@@ -325,7 +325,7 @@ func _next_room() -> bool:
 ## colour violet); below 40 none. The psychosis of the loop (preset 7) set.
 func test_psychosis_40_breaks_the_line() -> bool:
 	for total: float in [30.0, 45.0, 75.0]:
-		await start_main(13405, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+		await start_main(13405, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
 		await _build(&"corridor_t", false)
 		drum.call(&"set_psychosis_total", total)
@@ -352,7 +352,7 @@ func test_psychosis_40_breaks_the_line() -> bool:
 ## Art bible §2 (the boards with the screens, game-developer) with §8яу.1 (task 50): the glitch the
 ## boards broke up at is gone with the cursed chamber - a shot through F leaves every board whole.
 func test_the_boards_stay_whole_at_a_shot() -> bool:
-	await start_main(13406, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(13406, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	await stage()
 	await _build(&"corridor_l", false)

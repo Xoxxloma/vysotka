@@ -13,7 +13,6 @@ extends "res://tests/qa/qa_fight51.gd"
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 var META_PATH: String = qa_meta_path("look60")
-const PSY := {&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0}
 ## §8яу.40.
 const LIE_FROM := 80.0
 const STREAK_SEC := 0.18
@@ -132,7 +131,7 @@ func _watch(total: float, seconds: float) -> Array:
 
 
 func _fight(run_seed: int, knobs: Dictionary = {}) -> void:
-	await _setup(run_seed, PSY.merged(knobs, true))
+	await _setup(run_seed, knobs)
 	var way := _open_way(7.0, 15)
 	await _enemy(&"creep", _centre + (way if way != Vector3.ZERO else Vector3.RIGHT) * 7.0)
 	place_player(_centre)

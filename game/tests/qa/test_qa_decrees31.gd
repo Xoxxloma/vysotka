@@ -23,7 +23,7 @@ const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", 
 
 
 func test_the_decrees_knobs_order_and_tiers() -> bool:
-	await start_main(31901, {})
+	await start_main(31901)
 	# The game's own defaults (F1) - the keys as the game registered them (never read here first).
 	for pair: Array in [[&"decree/enabled", 1.0], [&"decree/force", 0.0], [&"decree/per_tier", 2.0]]:
 		check(Tuning.has_key(pair[0]), "control: the game has read %s" % pair[0])

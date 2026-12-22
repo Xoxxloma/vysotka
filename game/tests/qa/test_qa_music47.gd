@@ -18,7 +18,7 @@ const BOOT := "res://boot.tscn"
 const STEP := 1.0 / 60.0
 ## The drum as the game has it (test_qa_loop10's): the loop, the rewards' drum («Волна» alone), no grab,
 ## no bonus of psychosis.
-const LOOP := {&"drum/preset": 7.0, &"run/rewards": 1.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0}
+const LOOP := {&"run/rewards": 1.0}
 
 var _boot: Node
 var _settings_path := ""
@@ -115,7 +115,7 @@ func test_the_menu_theme() -> bool:
 ## 3: a fight of tier 1 - tier1_fight in over 1.5 s from its waves, out over 3 s once the
 ## room is cleared; none after it.
 func test_the_fight_music_in_and_out() -> bool:
-	await start_main(47811, {&"run/structure": 1.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(47811, {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	var music := _music()
 	check(music != null, "control: the MusicDirector")
@@ -146,7 +146,7 @@ func test_the_fight_music_in_and_out() -> bool:
 
 ## 4: the hero's death - the fight's music out.
 func test_the_hero_s_death_ends_the_fight_music() -> bool:
-	await start_main(47812, {&"run/structure": 1.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
+	await start_main(47812, {&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0})
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 5.0
@@ -170,7 +170,7 @@ func test_the_hero_s_death_ends_the_fight_music() -> bool:
 ## (`drum/preset` -1) on its roulette: a loaded chamber by the seed's luck among seven, the empty chamber 1
 ## among the six of §8яу.1 (e3eb534b) - a misfire, the control red since.
 func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
-	await start_main(47813, LOOP.merged({&"run/structure": 1.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0}))
+	await start_main(47813, LOOP.merged({&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0}))
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 5.0
@@ -268,7 +268,7 @@ func test_the_music_by_its_place() -> bool:
 	for row: Array in rows:
 		check_eq(MusicDirector.track_for(false, bool(row[1]), null, row[2]), row[3], "§13.11 (6629e891) %s: %s" % [row[0], row[3]])
 	# The shelter itself, as the game opens it: shelter_calm, quiet.
-	await start_main(47815, {&"run/basement": 1.0, &"run/structure": 1.0})
+	await start_main(47815, {&"run/basement": 1.0})
 	var music := _music()
 	await _seconds(1.8)
 	check(music != null and music.playing() == MusicDirector.SHELTER, "§13.11 (6629e891) the shelter: shelter_calm: %s" % [music.playing() if music != null else "none"])
@@ -286,7 +286,7 @@ func test_the_music_by_its_place() -> bool:
 ## 8 (4214723a): the Trio's fight as the game opens it (`run/start_at_boss`, no entry) -
 ## trio_boss, not the tier's.
 func test_the_trio_s_fight_plays_her_waltz() -> bool:
-	await start_main(47816, {&"boss/intro": 0.0, &"run/structure": 1.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})
+	await start_main(47816, {&"boss/intro": 0.0, &"run/start_at_boss": 1.0, &"run/end_screen": 0.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 6.0

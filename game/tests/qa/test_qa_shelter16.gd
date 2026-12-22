@@ -41,7 +41,7 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const BASEMENT := &"basement"
-const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 ## The markers of the parts.
 const ROOM := "E — выйти"
 const TITLE := "Убежище"

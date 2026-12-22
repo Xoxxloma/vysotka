@@ -22,7 +22,7 @@ const LADLE_SCALE := 1.5
 const SLACK := 0.12
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/cook/speed": 0.0,
 }
 

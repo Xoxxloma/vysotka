@@ -17,8 +17,7 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const POWER := 1.5
 const PSY := {
-	&"upgrade/power": POWER, &"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0,
-	&"psychosis/base_handmade": 0.0,
+	&"upgrade/power": POWER,
 }
 const FIST := 10.0
 const FIST_RANGE := 2.2

@@ -21,8 +21,8 @@ const PROBE_SEC := 20.0
 const STEP := 0.5
 const STILL := 0.15
 const KNOBS := {
-	&"run/structure": 1.0, &"run/tiers": 3.0, &"run/roof": 1.0, &"run/start_tier": 3.0, &"player/max_hp": 100000.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"decree/force": 0.0, &"t3/chief": 0.0,
+	&"run/tiers": 3.0, &"run/roof": 1.0, &"run/start_tier": 3.0, &"player/max_hp": 100000.0,
+	&"wave/spawn_telegraph": 0.0, &"decree/force": 0.0, &"t3/chief": 0.0,
 }
 
 var _report: Array[String] = []

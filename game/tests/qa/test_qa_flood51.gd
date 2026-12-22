@@ -19,7 +19,7 @@ const WATER_RECHARGE := 0.25
 const STEPS: Array[StringName] = [&"step_concrete", &"step_wood", &"step_metal", &"step_grate", &"step_water"]
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"psychosis/bonus_max": 0.0, &"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0,
 }
 ## No hazard of the room in the way of the flood's test (a belt or a press is one: the belt's test keeps them).
 const NO_HAZARDS := {&"env/count_max": 0.0}

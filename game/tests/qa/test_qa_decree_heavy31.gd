@@ -22,11 +22,11 @@ const DRAWS := 160
 const SLACK := 0.12
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"shooter/rivet_damage": 0.0,
-	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"run/structure": 1.0,
+	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## The drum's loop (the armour's only there, 8c.13) and nobody hurting him - test_qa_guards10's.
 const LOOP := {
-	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
 	&"player/max_hp": 100000.0,
 }

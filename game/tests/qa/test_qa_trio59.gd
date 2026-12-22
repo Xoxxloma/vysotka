@@ -16,8 +16,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const AT_HER := {
-	&"run/structure": 1.0, &"run/start_at_boss": 1.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
+	&"run/start_at_boss": 1.0, &"wave/spawn_telegraph": 0.0,
+	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0,
 }
 ## §8яц.6: «Выпад».

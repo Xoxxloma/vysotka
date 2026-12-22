@@ -7,7 +7,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const EXACT := {&"psychosis/bonus_max": 0.0, &"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
+const EXACT := {&"creep/hp": 500.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 	&"shooter/rivet_damage": 0.0}
 ## The burst first (its aim, the rivets, the reload), then the bottle: the wait for a bottle.
 const TO_BOTTLE := 14.0

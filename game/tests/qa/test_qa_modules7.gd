@@ -17,8 +17,8 @@ extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("test")
 const QUIET := {
-	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
-	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"drum/preset": 7.0,
+	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## Rules 8a.12, word for word, the three lines on her personas.
 const BOSS_LINES: Array[String] = [

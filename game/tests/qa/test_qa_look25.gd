@@ -30,13 +30,12 @@ const THIN_RING := 0.1
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 ## task-10.cfg's drum (loop10's): the loop, the rewards' drum (§8яу.1: no cursed chamber).
 const LOOP := {
-	&"drum/preset": 7.0, &"run/rewards": 1.0, &"run/structure": 1.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
 ## test_qa_shelter16's: the run opens in the shelter.
-const IN_THE_SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
+const IN_THE_SHELTER := {&"run/basement": 1.0}
 
 var _centre := Vector3.ZERO
 var _size_before := -1

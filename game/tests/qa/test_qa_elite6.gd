@@ -9,7 +9,7 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 
 func test_an_elite_has_2x_health_1_3x_damage_and_is_1_2x_bigger() -> bool:
 	# No psychosis: its bonus of defence would cut the blow (rules 5.4).
-	await start_main(6201, {&"player/max_hp": 100000.0, &"creep/hp": 40.0, &"psychosis/bonus_max": 0.0})
+	await start_main(6201, {&"player/max_hp": 100000.0, &"creep/hp": 40.0})
 	await stage()
 	place_player(HERO)
 	var plain := spawn(&"creep", HERO + Vector3(8.0, 0.0, 4.0))

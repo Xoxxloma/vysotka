@@ -12,8 +12,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0, &"grab/enabled": 0.0,
-	&"psychosis/bonus_max": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
+	&"run/rewards": 1.0,
+	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0,
 }
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]

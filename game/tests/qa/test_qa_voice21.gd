@@ -32,8 +32,8 @@ const FAST := 400.0
 ## over 60 signs (§8р.5, ad99c47).
 var AUTHORS: Array[String] = []
 const TIER := {
-	&"run/structure": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0,
-	&"brute/damage": 0.0, &"player/max_hp": 400.0, &"psychosis/bonus_max": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0,
+	&"brute/damage": 0.0, &"player/max_hp": 400.0,
 }
 
 

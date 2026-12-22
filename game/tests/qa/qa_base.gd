@@ -26,42 +26,25 @@ const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 }
 const KNOB_PREFIX := "qa:"
 const TICK := 1.0 / 60.0
+## The grey room of the fights (open_room()).
+const OPEN_ROOM := &"open"
+## The values start_main() lays under the test's own knobs (_legacy): their source.
+const LEGACY_PREFIX := "qa_legacy/"
 ## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m): for the
 ## scenes that measure its walk and its circle. The piston has its own suite.
 ## And no charge across the room (rules 7, D-040: from beyond 7 m), which a brute
 ## walking in from afar would make; the charge has its suite too.
-const LEGACY_PREFIX := "qa_legacy/"
-## The waves and the brute before D-041: wave set 1, the close circle on; the run
-## before D-043 (task 6): two levels of rooms, not the tier (`run/structure` 0).
-const LEGACY_WAVES: Dictionary[StringName, float] = {&"level/waves_set": 1.0, &"brute/slam_close": 1.0, &"run/structure": 0.0}
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
-## Rules 8d.21 (task 13, R-68): the code's defaults of the drum's loop the acceptance
-## written before runs without - the grab on, the bonus of psychosis 0.5.
-const LEGACY_8D: Dictionary[StringName, float] = {&"grab/enabled": 1.0, &"psychosis/bonus_max": 0.5}
-## Rules 8ya-a.1-5 (task 22, D-073): the psychosis with its floor by default - no base from the
-## modules, rests and bosses down to the floor (a clean shot +3 before §8яу.7, task 50: none now). The acceptance written before runs on
-## the old model whole (game-developer: psychosis/floor_mode 0 - rest_share, breakdown_after, the
-## last boss's nought) and the old base 3 / 8 (its own knobs, 0 at any floor_mode); the tests of
-## 8ya-a name them. Pinned once the code has the floor's knob.
-const LEGACY_22: Dictionary[StringName, float] = {
-	&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0,
-}
-const PSY_22 := "&\"psychosis/floor_mode\":"
 ## Rules 8zh.4 (task 14): the brute's size as the acceptance before it measured him.
 const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
-const BRUTE_14 := "&\"elite/brute_scale\":"
-## Rules 8z (task 15): the run's basement - game-developer2's line.
-const BASEMENT_15 := "&\"run/basement\":"
-## Rules 8л.4 (task 17): meta/perks 1 by default - the permanent purchases, no one-run buys,
-## the pool of four; game-developer's marker. The acceptance of the one-run buys (it names
-## their knobs) runs on 0, all as before 8л; so does a test with `legacy_perks` on.
-const PERKS_17 := "§8л-data"
 ## Rules 8н.8-9 (task 19, D-056): a new game's first run opens in an empty basement and
-## the hall (story/intro 1); a death goes into the basement with a summary, no end screen
-## (run/end_screen 0). The acceptance written before runs on 0 and 1; pinned once the
-## code names each knob. Rules 8о.4-5 (task 20, dcf0230): the Trio's entry before her fight
-## (boss/intro 1) - the acceptance written before starts her fight at once (0).
-const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"run/end_screen": 1.0, &"boss/intro": 0.0}
+## the hall (story/intro 1) - the acceptance starts with the three there (0); a test of
+## the story names it. Rules 8о.4-5 (task 20, dcf0230): the Trio's entry before her fight
+## (boss/intro 1) - the acceptance starts her fight at once (0).
+const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"boss/intro": 0.0}
+## Rules 8л.4: meta/perks 1 by default - the permanent purchases, no one-run buys, the pool of
+## four. The acceptance of the one-run buys (it names their knobs) runs on 0, all as before 8л;
+## so does a test with `legacy_perks` on.
 const ONE_RUN_BUYS: Array[StringName] = [&"meta/shop", &"meta/module_price", &"meta/hp_price", &"meta/purchases"]
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
@@ -82,11 +65,9 @@ const RULES: Dictionary[StringName, float] = {
 	## §8яу.1 (task 50): no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): 0 by default (0.5 the old
-	## presets', §5.4 - the acceptance written before keeps it, LEGACY_8D).
+	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): no bonus of psychosis.
 	&"psychosis/bonus_max": 0.0,
 	&"rest/psychosis_relief": 25.0,
-	&"level/elites": 3.0,
 	&"loot/module_chance": 0.6,
 	&"drum/start_modules": 3.0,
 	&"drum/peek": 0.0,
@@ -216,13 +197,6 @@ const RULES: Dictionary[StringName, float] = {
 ## Section 4: which modules are strong and which handmade.
 const STRONG: Array[StringName] = [&"uppercut", &"heartburst", &"rage", &"rewind"]
 const HANDMADE: Array[StringName] = [&"ram", &"arson", &"heartburst"]
-## Section 4: the titles the caption shows.
-const TITLES_4: Dictionary[StringName, String] = {
-	&"wave": "Ударная волна", &"ram": "Таран", &"uppercut": "Апперкот",
-	&"chain": "Цепной разряд", &"arson": "Поджог", &"stim": "Стимулятор",
-	&"casing": "Кожух", &"heartburst": "Взрыв сердца", &"rage": "Ярость",
-	&"rewind": "Перемотка",
-}
 ## Rules 8b.23 (task 8) and the catalog: no working names - the seven modules of the
 ## pool by the catalog; the ram, the uppercut, the stim, the rage and the rewind keep
 ## theirs.
@@ -232,9 +206,8 @@ const TITLES_CATALOG: Dictionary[StringName, String] = {
 	&"casing": "Панцирь", &"ram": "Таран", &"uppercut": "Апперкот",
 	&"stim": "Стимулятор", &"rage": "Ярость", &"rewind": "Перемотка",
 }
-## The titles the game shows: the catalog's once the code names them (game-developer2's
-## part A of task 8), section 4's till then.
-var TITLES: Dictionary[StringName, String] = TITLES_CATALOG if _catalog_titles_in_code() else TITLES_4
+## The titles the game shows: the catalog's.
+var TITLES: Dictionary[StringName, String] = TITLES_CATALOG
 
 
 ## A test's own meta file (MetaStore.path) - one per process. user:// is one folder
@@ -243,10 +216,6 @@ var TITLES: Dictionary[StringName, String] = TITLES_CATALOG if _catalog_titles_i
 ## by another's, and a purchase failed (task 12, test_qa_augments).
 static func qa_meta_path(name: String) -> String:
 	return "user://qa_meta_%s_%d.cfg" % [name, OS.get_process_id()]
-
-
-static func _catalog_titles_in_code() -> bool:
-	return FileAccess.get_file_as_string("res://drum/module_db.gd").contains("Импульс Гарина")
 
 
 ## Game time: the sum of the physics steps. Hit-stop slows it, a pause stops it.
@@ -303,15 +272,9 @@ var _saved_config_path: String = ""
 var _snapshot_taken: bool = false
 ## Seeds the run director asked to restart with (catch_restarts()).
 var restarts: Array[int] = []
-## start_main() sets `drum/preset` -1 (the drum as before) unless this is off or
-## the knobs name a preset.
-var legacy_drum := true
-## start_main() sets wave set 1 and the brute's close circle unless this is off or
-## the knobs name them.
-var legacy_waves := true
-## Rules 8d.21 (task 13): the game as it comes with no config - start_main() pins none
-## of the values of the acceptance written before (the drum, the waves, the rewards,
-## the grab); only the screen before the climb is skipped.
+## The game as it comes with no config - start_main() lays neither the rewards of §8а
+## (`run/rewards` 0) nor the brute of before 8zh.4; only the screens of LEGACY_19 and before
+## the climb are skipped. finish() turns it off.
 var code_defaults := false
 ## Rules 8л.4 (task 17): start_main() runs the test on meta/perks 0 - all as before 8л.
 var legacy_perks := false
@@ -328,76 +291,42 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		_snapshot_taken = true
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
-	# Rules 3a: `drum/preset` 1 («Шаг 1») by default since the autonomous run 1;
-	# -1 is the drum as before (drum/mode and drum/peek; the knobs' own numbers,
-	# 10 s, 3 s, 0.6 since Q-15 was fixed in 9281b53). The acceptance written before
-	# 3a runs on -1; a test of 3a sets its preset. The preset goes into the base
-	# value, as the F1 panel puts it: the session line reads the base.
-	if legacy_drum and not code_defaults and not knobs.has(&"drum/preset"):
-		if not _base_saved.has(&"drum/preset"):
-			_base_saved[&"drum/preset"] = Tuning.base(&"drum/preset", DrumController.TUNING[&"drum/preset"])
-		Tuning.set_value(&"drum/preset", -1.0)
-	# Rules 8 D-041: wave set 3 by default since the autonomous run 1 (set 1 before,
-	# kept as it was); rules 7 D-041: the brute's close circle off (brute/slam_close
-	# 0, 1 brings back D-038). The acceptance written before runs on set 1 and the
-	# circle; the tests of D-041 name their set and their circle.
-	if legacy_waves and not code_defaults:
-		for key: StringName in LEGACY_WAVES:
-			if not knobs.has(key):
-				_legacy(key, LEGACY_WAVES[key])
 	# Rules 8a.14a (918a409): a tier's run opens with the screen «Перед подъёмом» and
 	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
 	if not knobs.has(&"meta/shop"):
 		_legacy(&"meta/shop", 0.0)
 	# Rules 8л.4 (task 17): the one-run buys only on meta/perks 0.
-	if not knobs.has(&"meta/perks") and code_holds(PERKS_17):
+	if not knobs.has(&"meta/perks"):
 		var old := legacy_perks
 		for key: StringName in ONE_RUN_BUYS:
 			old = old or knobs.has(key)
 		if old:
 			_legacy(&"meta/perks", 0.0)
-	# Rules 8z.3 (task 15, D-051): a run opens in the basement (run/basement 1), its door
-	# up to room 1. The acceptance written before starts in room 1 (or «Перед подъёмом»
-	# when it names meta/shop); the tests of 8z name run/basement. Pinned once the code
-	# has the knob (game-developer2's line), whatever code_defaults says.
-	if not knobs.has(&"run/basement") and code_holds(BASEMENT_15):
+	# Rules 8z.3 (D-051): a run opens in the basement (run/basement 1), its door up to room 1.
+	# The acceptance starts in room 1 (or «Перед подъёмом» when it names meta/shop); the tests
+	# of 8z name run/basement. Whatever code_defaults says.
+	if not knobs.has(&"run/basement"):
 		_legacy(&"run/basement", 0.0)
 	# Rules 8н.8-9 (task 19): in a clean user:// every test is a new game's first start -
-	# the empty basement, the hall, no end screen. The acceptance written before keeps the
-	# three there from the first start and its end screen; the tests of 8н name the knobs.
-	# Whatever code_defaults says, as the basement.
+	# the empty basement, the hall. The acceptance keeps the three there from the first
+	# start; the tests of 8н name the knobs. Whatever code_defaults says, as the basement.
 	for key: StringName in LEGACY_19:
-		if not knobs.has(key) and code_holds("\"%s\"" % key):
+		if not knobs.has(key):
 			_legacy(key, LEGACY_19[key])
 	# Rules 8b (task 8): `run/rewards` 1 by default - the rewards, the augments and the
 	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
 	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.
 	if not knobs.has(&"run/rewards") and not code_defaults:
 		_legacy(&"run/rewards", 0.0)
-	# Rules 8d.21 (task 13, R-68): the drum's loop the code's default - the grab off
-	# (`grab/enabled` 0), no bonus of psychosis (`psychosis/bonus_max` 0). The acceptance
-	# written before runs with them as they were (1 and 0.5), not a hybrid nobody plays;
-	# the tests of the loop and of 8d name them. Base values, as the drum's preset: the
-	# F1 panel's edits in a test (edit_base) still take.
-	if not code_defaults:
-		for key: StringName in LEGACY_8D:
-			if not knobs.has(key):
-				_legacy_base(key, LEGACY_8D[key])
 	# Rules 8zh.4 (task 14, D-050): the brute x1.2 by default and the elite brute x1.15
 	# more, his body, paths and zones with his model. The acceptance written before
 	# measures him at 1 (3.2 / 1.6 / 0.65) and his elite's model at x1.2 (D-043; his
 	# body grows with it now - no knob keeps the old elite's body at 1); the tests of
-	# 8zh name his scale. Pinned once the code has the knobs (game-developer2's line).
-	if not code_defaults and code_holds(BRUTE_14):
+	# 8zh name his scale.
+	if not code_defaults:
 		for key: StringName in LEGACY_14:
 			if not knobs.has(key):
 				_legacy_base(key, LEGACY_14[key])
-	# Rules 8ya-a (task 22, D-073): the psychosis's floor the code's default; the acceptance
-	# written before keeps the old model and base (LEGACY_22). Base values, as LEGACY_8D.
-	if not code_defaults and code_holds(PSY_22):
-		for key: StringName in LEGACY_22:
-			if not knobs.has(key):
-				_legacy_base(key, LEGACY_22[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -430,9 +359,9 @@ func _legacy(key: StringName, value: float) -> void:
 	Tuning.add_modifier(StringName(LEGACY_PREFIX + String(key)), key, Tuning.Op.SET, value)
 
 
-## A value of the acceptance written before, as a base value (the F1 panel's way);
-## finish() puts the base back. A key nobody has read yet is registered with the
-## code's own default (Tuning.base registers its fallback as the default).
+## A value of the acceptance written before, as a base value (the F1 panel's way: a test's
+## edit_base still takes); finish() puts the base back. A key nobody has read yet is
+## registered with the code's own default (Tuning.base registers its fallback as the default).
 func _legacy_base(key: StringName, value: float) -> void:
 	if not _base_saved.has(key):
 		_base_saved[key] = Tuning.base(key, _code_default(key))
@@ -440,16 +369,6 @@ func _legacy_base(key: StringName, value: float) -> void:
 
 
 static func _code_default(key: StringName) -> float:
-	if Grab.TUNING.has(key):
-		return Grab.TUNING[key]
-	if Psychosis.DEFAULTS.has(key):
-		return Psychosis.DEFAULTS[key]
-	# Rules 8ya-a (task 22): the floor's knobs (psychosis/floor_mode 1) - without this a key
-	# nobody had read came back as 0 and stayed so for the tests after (game-developer's find).
-	if PsychosisLoop.TUNING.has(key):
-		return PsychosisLoop.TUNING[key]
-	if DrumController.TUNING.has(key):
-		return DrumController.TUNING[key]
 	# The enemies' tables (the brute's scale, the elites'): read by name.
 	for path: String in ["res://enemies/brute.gd", "res://enemies/enemy.gd"]:
 		for value: Variant in (load(path) as GDScript).get_script_constant_map().values():
@@ -479,6 +398,7 @@ func finish() -> void:
 	await frames(2)
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
 	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
+	code_defaults = false
 	if _snapshot_taken:
 		_snapshot_taken = false
 		for key: StringName in _base_snapshot:
@@ -619,6 +539,55 @@ func stage() -> void:
 	await physics_frames(1)
 
 
+## The room rebuilt as the grey room of the fights (RoomTemplates `open`, the first room of the run before
+## the tier): for a scene measured on its lift shaft (x 7.35..10.35, z -7..-4), its block (x -7..-5,
+## z -2.5..-0.5) and its open floor, whatever room the tier's run opened. After stage(); the hero at its
+## entrance, as the room began.
+func open_room() -> void:
+	arena.build(RoomTemplates.make(OPEN_ROOM))
+	place_player(arena.get_player_spawn())
+	await physics_frames(2)
+
+
+## The point nearest `at` with `clear` m of floor round it, free of the room's things and of the world's
+## bodies; INF when there is none. For a scene staged in whatever room the run opened.
+func open_spot_near(at: Vector3, clear: float) -> Vector3:
+	var shape := CylinderShape3D.new()
+	shape.radius = clear
+	shape.height = 1.2
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = Layers.WORLD
+	query.exclude = [player.get_rid()]
+	var space := player.get_world_3d().direct_space_state
+	var near := arena.to_local(at)
+	var best := Vector3.INF
+	var best_off := INF
+	var half := arena.layout.size * 0.5
+	for x: int in range(int(-half.x * 2.0), int(half.x * 2.0) + 1):
+		for z: int in range(int(-half.y * 2.0), int(half.y * 2.0) + 1):
+			var local := Vector2(x, z) * 0.5
+			var off := local.distance_to(Vector2(near.x, near.z))
+			if off < best_off and arena.layout.is_free(local, clear):
+				var point := arena.to_global(Vector3(local.x, 0.0, local.y))
+				query.transform = Transform3D(Basis.IDENTITY, Vector3(point.x, 1.0, point.z))
+				if space.intersect_shape(query, 1).is_empty():
+					best = Vector3(point.x, 0.0, point.z)
+					best_off = off
+	return best
+
+
+## True when `length` m from `from` along `dir` (the room's floor, layout's plane) keep `clear` m of
+## floor round every half metre: no thing of the room, no shaft, no wall.
+func run_is_free(from: Vector2, dir: Vector2, length: float, clear: float) -> bool:
+	var step := 0.0
+	while step < length:
+		if not arena.layout.is_free(from + dir * step, clear):
+			return false
+		step += 0.5
+	return arena.layout.is_free(from + dir * length, clear)
+
+
 ## A real enemy of `role` at `at`. `chase`: it hunts the player; otherwise it has no
 ## target and stands (it still takes hits, knockback, stuns). It counts as a live
 ## enemy of the room, so the drum works while it lives.
@@ -636,12 +605,26 @@ func spawn(role: StringName, at: Vector3, chase: bool = false, elite: bool = fal
 	return enemy
 
 
+## `enemy` (a brute staged by spawn(): no wave's draw, armoured in the loop, §8ям.12б) with its armour broken
+## off: a bag of the fists' own numbers (§8в.13: on the armour x`brute/armor_fist_scale`).
+func without_armour(enemy: Enemy) -> Enemy:
+	var armour := enemy.guard_of(BruteArmor) as BruteArmor
+	if armour != null:
+		armour.break_now(&"qa")
+	return enemy
+
+
+## Kills `enemy` with a blow of `kind`. Past its guards (§8в.13-14: the brute's armour
+## takes the fists x`brute/armor_fist_scale`, an elite's shield a blow): true damage, as
+## the game's own kills past them; a boss's own answer to a blow (her fall) stays.
 func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 	if not is_instance_valid(enemy):
 		return
 	var health := enemy.get_node(^"Health") as Health
 	health.invulnerable = false
-	health.apply_hit(HitInfo.make(health.hp + 10000.0, kind, player))
+	var hit := HitInfo.make(health.hp + 10000.0, kind, player)
+	hit.true_damage = enemy is Enemy and not (enemy as Enemy).guards.is_empty()
+	health.apply_hit(hit)
 
 
 ## Kills everything of the room that is past its spawn mark, wave after wave,
@@ -671,6 +654,24 @@ func door_of(kind: StringName) -> Door:
 		if door.is_open() and door.kind == kind:
 			return door
 	return null
+
+
+## The kind of an open door to go on by, as the tier's plan opened them: the next room's, else a fork's
+## (the stairs first), else a choice's; &"" when none is open.
+func next_door() -> StringName:
+	for kind: StringName in [Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS, Door.KIND_FIGHT, Door.KIND_REST]:
+		if door_of(kind) != null:
+			return kind
+	return &""
+
+
+## The doors of the room open now.
+func open_doors() -> Array[Door]:
+	var out: Array[Door] = []
+	for door in arena.get_doors():
+		if door.is_open():
+			out.append(door)
+	return out
 
 
 ## Walks into the open door of `kind` with real input: stands in front of it and
@@ -751,8 +752,9 @@ func damage_on(enemy: Variant, from: int = 0) -> float:
 	return total
 
 
-## The bonus of psychosis by the rules (5.4): bonus_max * psychosis / 100.
-static func rules_bonus(psychosis: float, bonus_max: float = 0.5) -> float:
+## The bonus of psychosis by the rules (5.4): bonus_max * psychosis / 100; bonus_max 0 by §8д.21 (the
+## Numbers table's psychosis/bonus_max).
+static func rules_bonus(psychosis: float, bonus_max: float = 0.0) -> float:
 	return bonus_max * psychosis / 100.0
 
 
@@ -844,29 +846,6 @@ func code_holds(text: String) -> bool:
 	for path in _game_sources:
 		if _game_sources[path].contains(text):
 			return true
-	return false
-
-
-## True when the game's code holds the knob `key`; else prints PENDING with `what`.
-func awaits(key: String, what: String) -> bool:
-	return awaits_text("&\"%s\":" % key, what)
-
-
-## True when the game script at `path` holds `text`; else PENDING with `what`.
-func awaits_in(path: String, text: String, what: String) -> bool:
-	code_holds("")
-	if _game_sources.get(path, "").contains(text):
-		return true
-	pending("%s - awaits `%s` in %s" % [what, text, path.get_file()])
-	return false
-
-
-## True when a game script holds `text`; else PENDING with `what` (TestCase.pending: the
-## test is counted skipped): the code lacks it.
-func awaits_text(text: String, what: String) -> bool:
-	if code_holds(text):
-		return true
-	pending("%s - awaits `%s` in the game's code" % [what, text])
 	return false
 
 

@@ -13,9 +13,9 @@ extends "res://tests/qa/qa_base.gd"
 const LOW := 12.0
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const QUIET := {
-	&"run/structure": 1.0, &"player/max_hp": 100.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"player/max_hp": 100.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"env/count_max": 0.0,
 }
 
 

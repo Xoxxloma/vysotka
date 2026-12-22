@@ -26,7 +26,7 @@ const MACHINE := Rect2(-2.0, -0.6, 4.0, 1.2)
 const HERO := Vector3(0.0, 0.0, 1.2)
 const KNOBS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
-	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## [role, its scene, its distance from the hero across the machine].
 const CASES: Array = [

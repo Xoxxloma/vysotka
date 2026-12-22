@@ -36,7 +36,7 @@ extends "res://tests/qa/qa_base.gd"
 const PLACE_GROUPS: Array[StringName] = [&"basement_allies", &"allies"]
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const NAMES: Dictionary[StringName, String] = {&"teacher": "Учитель", &"engineer": "Инженер", &"doctor": "Врач"}
-const IN := {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+const IN := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 ## §8и.3.
 const REACH := 1.6
 const END_REACH := 2.5

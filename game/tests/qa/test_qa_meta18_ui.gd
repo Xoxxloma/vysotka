@@ -112,7 +112,7 @@ func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[S
 func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 	_fresh(100)
 	MetaStore.reach_tier(2)
-	await start_main(18201, {&"run/basement": 1.0, &"run/structure": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
+	await start_main(18201, {&"run/basement": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
 	await physics_frames(10)
 	check(bool(director.call(&"in_basement")), "control: in the shelter")
 	for who: StringName in [&"engineer", &"doctor"]:
@@ -284,7 +284,7 @@ static func _key(chamber: int) -> Key:
 ## rest before the boss the hint again.
 func test_reorder_in_a_rest() -> bool:
 	_fresh(0, {&"reorder": 1})
-	await start_main(18220, META18.WALK.merged({&"drum/preset": 7.0, &"grab/enabled": 0.0}, true))
+	await start_main(18220, META18.WALK)
 	no_hit_stop()
 	await physics_frames(3)
 	check_eq(_hint(), "", "§8м.3 in a fighting room no hint of the rest")

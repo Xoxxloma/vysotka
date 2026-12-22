@@ -312,7 +312,7 @@ func test_the_hazards_grow_with_their_bodies() -> bool:
 ## the hero is in stays; the next room's props are grown, their bodies where their
 ## footprints are, the ways to its doors and from its enemies' ways in open (R-55).
 func test_the_knob_acts_from_the_next_room() -> bool:
-	await start_main(12104, {&"run/structure": 1.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0})
+	await start_main(12104, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()
 	await physics_frames(3)
 	var before: Array[Rect2] = arena.layout.obstacles.duplicate()

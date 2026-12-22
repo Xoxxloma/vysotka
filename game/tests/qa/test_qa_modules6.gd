@@ -24,7 +24,7 @@ const POOL: Array[StringName] = [
 ]
 var META_PATH: String = qa_meta_path("test")
 const QUIET := {
-	&"run/structure": 1.0, &"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 
@@ -51,7 +51,7 @@ func _drop_test_meta() -> void:
 
 ## 10: a module is one of the pool the drum and the hands do not hold.
 func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
-	await start_main(6501, QUIET.merged({&"drum/preset": 7.0}, true))
+	await start_main(6501, QUIET)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6501
 	var seen: Dictionary = {}

@@ -9,7 +9,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
-const KNOBS := {&"run/structure": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+const KNOBS := {&"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 
 
 ## Every neighbour's model: no red or teal points on his pictures, his mean warm (red over blue) and no signal,

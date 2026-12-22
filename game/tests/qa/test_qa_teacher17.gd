@@ -50,9 +50,9 @@ const SHOWN_SEC := 2.0
 const DEZHURNY_SEC := 10.0
 const DEZHURNY_CUT := 0.5
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"meta/perks": 1.0,
+	&"run/rewards": 1.0, &"meta/perks": 1.0,
 }
 
 var _done: Array[StringName] = []

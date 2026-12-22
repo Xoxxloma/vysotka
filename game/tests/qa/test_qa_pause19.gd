@@ -19,7 +19,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 ## The run opens in the shelter (rules 8з, as test_qa_basement15 starts it).
-const SHELTER := {&"run/basement": 1.0, &"run/structure": 1.0}
+const SHELTER := {&"run/basement": 1.0}
 const QUESTION := "Выйти? Забег засчитается как смерть"
 ## Task 47.3 (the author, 11 December; eb61d786): «Прокачка» and «Управление» between them.
 ## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
@@ -131,7 +131,7 @@ func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
 func test_leaving_mid_run_counts_as_a_death() -> bool:
 	MetaStore.path = qa_meta_path("pause19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	await _setup(19105, {&"drum/preset": 7.0, &"psychosis/bonus_max": 0.0})
+	await _setup(19105, {})
 	var log := main.get(&"run_log") as RunLog
 	log.directory = OS.get_user_data_dir().path_join("qa_logs_pause19_%d" % OS.get_process_id())
 	drum.call(&"set_psychosis_total", 45.0)

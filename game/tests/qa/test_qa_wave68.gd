@@ -29,7 +29,7 @@ const WAVE_ON := {
 ## The hero untouchable, the room's own enemies left as they come (the counts are the subject).
 const QUIET := {
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"brute/grab_damage_frac": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"brute/grab_damage_frac": 0.0,
 	&"brute/charge_damage": 0.0, &"shooter/bottle_damage": 0.0, &"shooter/puddle_damage": 0.0,
 }
 const SEEDS: Array[int] = [68201, 68202, 68203, 68204, 68205, 68206, 68207, 68208]

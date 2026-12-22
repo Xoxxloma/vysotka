@@ -18,13 +18,13 @@ extends "res://tests/qa/qa_base.gd"
 
 const OFFER := preload("res://tests/qa/qa_offer.gd")
 
-## A run with its rewards (the drum's loop as the game comes; with the old drum, -1, no room pays), no harm;
+## A run with its rewards (the drum's loop as the game comes), no harm;
 ## an upgrade after every fighting room (reward/upgrade_every 1: three choices in three rooms).
 const RUN := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"upgrade/styles": 1.0, &"drum/preset": 7.0,
+	&"run/rewards": 1.0, &"upgrade/styles": 1.0,
 	&"reward/upgrade_every": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0,
-	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## The catalog's names of the styles (§8яс.1; the player's names by task 50's «Имена стилей») and its list of none.
 const CATALOG_STYLES := {"Тяжеловес": &"heavy", "Проныра": &"agile", "Стрелок": &"shooter", "Любитель хрома": &"psych"}

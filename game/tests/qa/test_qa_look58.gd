@@ -25,7 +25,6 @@ extends "res://tests/qa/qa_fight51.gd"
 const STATIC := preload("res://art/static_look.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const PSY := {
-	&"psychosis/floor_mode": 1.0, &"psychosis/base_normal": 0.0, &"psychosis/base_handmade": 0.0,
 }
 ## §8яу.4: an overclocked shot's psychosis.
 const SHOT_PSY := 10.0

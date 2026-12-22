@@ -14,9 +14,9 @@ extends "res://tests/qa/qa_base.gd"
 const POWER := 1.5
 const SCALE := 0.75
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0,
+	&"run/rewards": 1.0,
 	&"upgrade/power": POWER, &"drum/cooldown_scale": SCALE,
 }
 const COOLDOWN := 6.0
@@ -112,7 +112,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 ## x0.75 over it - about 2.9 s.
 func test_the_drum_recharges_faster_in_its_loop() -> bool:
 	for scale: float in [SCALE, 1.0]:
-		if not await _setup(33803, {&"drum/preset": 7.0, &"drum/cooldown_scale": scale}):
+		if not await _setup(33803, {&"drum/cooldown_scale": scale}):
 			return true
 		var base := game_knob(&"drum/cooldown")
 		var creep := spawn(&"creep", player.global_position + _inward() * 9.0)

@@ -15,9 +15,9 @@ extends "res://tests/qa/qa_base.gd"
 
 const CHAIN_TAG := &"brigade_chain"
 const AT_IT := {
-	&"run/structure": 1.0, &"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
+	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"t2boss/throw_from": 1000.0,
+	&"player/max_hp": 100000.0, &"t2boss/throw_from": 1000.0,
 }
 ## §8у.15: the pendulum's chain 2.5 + 3 × 3 m; the foreman's circle ~1.8 m; the arc 150°.
 const PENDULUM_END := 11.5

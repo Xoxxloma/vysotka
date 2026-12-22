@@ -23,17 +23,15 @@ const UNPAUSE_FRAMES := 5
 const CONTROL_SEC := 5.0
 const MOVED_MIN := 0.5
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
-## The drum of the rewards, as the author's (qa_base's default is the drum before rules 3a, -1,
-## which no player has: the exchange takes a preset's chamber only) - preset 3 with the rewards
-## (§8б.2): the wave, five empty, the cursed one sealed. The walk takes the upgrades offered.
+## The drum of the rewards, as the author's (§8б.2): the wave, five empty. The walk takes the
+## upgrades offered.
 const KNOBS := {
-	&"run/structure": 1.0, &"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"drum/preset": 7.0, &"run/rewards": 1.0,
+	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 200.0,
-	&"psychosis/bonus_max": 0.0,
 }
-## As test_qa_augments' QUIET: the rewards on (the elite's container), the drum of preset 3.
+## As test_qa_augments' QUIET: the rewards on (the elite's container).
 const ELITE_KNOBS := {
-	&"run/structure": 1.0, &"run/rewards": 1.0, &"drum/preset": 7.0,
+	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 }

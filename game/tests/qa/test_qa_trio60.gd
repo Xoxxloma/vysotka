@@ -13,7 +13,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
-const CALM := {&"player/max_hp": 100000.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0}
+const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
 const PACE := 1.15
 ## §7а.4: [face, blow, phase 1, phases 2-3] - the cook's knives, the mop's sweep, the keys. (Her ladle
 ## is a series that closes in first - its 0.3 s not timed alone by her state.)

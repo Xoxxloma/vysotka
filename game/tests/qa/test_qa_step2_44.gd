@@ -12,13 +12,13 @@
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
-	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"psychosis/bonus_max": 0.0,
+	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"run/structure": 1.0, &"drum/preset": 7.0, &"upgrade/styles": 1.0,
+	&"run/rewards": 1.0, &"upgrade/styles": 1.0,
 }
 const STEP_2 := {&"upgrade/styles_step": 2.0}
 ## The game's power and the loop's recharge (§8ян.7) for the maximal builds.
-const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"drum/preset": 7.0, &"meta/perks": 1.0, &"meta/enabled": 1.0}
+const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"meta/perks": 1.0, &"meta/enabled": 1.0}
 const PERKS_PATH := "res://run/meta_perks.gd"
 var META_PATH: String = qa_meta_path("step2_44")
 const FIRST_BLOW := 10.0
@@ -299,7 +299,7 @@ func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	]
 	for row: Array in rows:
 		_fresh({&"guard": 3})
-		await _start(44651 + rows.find(row), GAME.merged(STEP_2.merged({&"drum/preset": 7.0}, true), true))
+		await _start(44651 + rows.find(row), GAME.merged(STEP_2, true))
 		load(PERKS_PATH).call(&"apply")
 		await _apply(row[1])
 		var far := await _enemy(&"creep", player.global_position + _inward() * 6.0)

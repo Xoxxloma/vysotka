@@ -13,9 +13,8 @@ const SEC := 4.0
 const RADIUS := 8.0
 const DECOY := &"decoy"
 const KNOBS := {
-	&"drum/preset": 7.0, &"grab/enabled": 0.0, &"psychosis/bonus_max": 0.0, &"env/count_max": 0.0,
+	&"env/count_max": 0.0,
 	&"player/max_hp": 100000.0, &"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/structure": 1.0,
 }
 
 

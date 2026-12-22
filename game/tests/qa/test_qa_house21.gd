@@ -106,7 +106,7 @@ func test_at_most_three_answers() -> bool:
 func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}}}])
-	await start_main(22001, {&"run/structure": 1.0, &"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
+	await start_main(22001, {&"house/enabled": 1.0, &"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 100000.0})
 	no_hit_stop()
 	var fork_seen := false
 	for room in 8:

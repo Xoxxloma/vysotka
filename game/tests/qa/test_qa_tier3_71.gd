@@ -53,8 +53,8 @@ const WAY_INSET := 1.0
 const DEPT_HP := 62.0
 const T3_ENEMY_HP := 1.55
 const T3_ON := {
-	&"run/structure": 1.0, &"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
-	&"wave/spawn_telegraph": 0.0, &"psychosis/bonus_max": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
+	&"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
+	&"wave/spawn_telegraph": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
 }
 
 ## What came into the room (WaveDirector.enemy_spawned): its node, its role and the clock then, a copy or not
