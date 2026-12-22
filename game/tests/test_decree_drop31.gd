@@ -1,10 +1,6 @@
-## Task 31 (the full check of 07b3068: a mesh, two materials and a shader alive
-## at the process's exit - suspected a decree's Telegraph unhooked and queued;
-## QA's --verbose found the hero's ring, this kept safe all the same): a decree's
-## own nodes and the decree itself are never left out of the tree alive. Its
-## room freed (a test's cleanup, the run's end) takes them at once; a decree
-## out of the tree frees what it holds; the director's end of a decree leaves
-## nothing hanging (Decree.drop).
+## A decree and its own nodes are never left alive out of the tree: its room freed takes them at
+## once, a decree out of the tree frees what it holds, the director's end of a decree
+## (Decree.drop) leaves nothing hanging.
 extends TestCase
 
 const LAYOUT_SIZE := Vector2(16.0, 12.0)

@@ -1,9 +1,6 @@
-## Rules §8яэ.3-5 (task 71, the author 17.12): tier 3's decrees - on tier 3 only
-## its own (Tiers.def(3).decrees), `t3/decrees` 4 on a path, any ordinary fighting room;
-## «Аврал» (twice the enemies, half their health), «Тишина в зале» (a drum's shot
-## calls two - task 94, 4 s apart, 3 a room), «Внеплановая проверка» (the third enemy's
-## blow on the hero brings an elite; a hazard's blow counts nothing). «Аврал»,
-## «Тишина» and «Приём» never on a horde.
+## Rules §8яэ.3-5, tier 3's decrees: only its own (Tiers.def(3).decrees), `t3/decrees` a path;
+## «Аврал», «Тишина в зале», «Внеплановая проверка», «Приём», «Сверхурочные» in a room.
+## «Аврал», «Тишина» and «Приём» never on a horde.
 extends TestCase
 
 const SOURCE := &"test_decrees_t3_71"
@@ -76,7 +73,7 @@ func test_tier_3_paths() -> bool:
 	check(paths >= SEEDS * 3, "control: paths walked: %d" % paths)
 	check(bad.is_empty(), "§8яэ.3 the rules on every path: %s" % "; ".join(bad))
 	# The ordinary fighting rooms of a path are 2-5 (the chief's room an elite one,
-	# the vents' edit), a horde takes the audit only: t3/decrees 4 is a ceiling -
+	# the vents' edit), a horde takes the audit only: t3/decrees is a ceiling -
 	# one at least, most paths two or more.
 	check(least >= 1, "«почти каждая комната»: one at least a path, the fewest %d" % least)
 	var two := 0
@@ -215,10 +212,9 @@ func test_audit_the_third_blow_brings_an_elite() -> bool:
 	return true
 
 
-## R-108 (the lead, §8яэ.5): on tier 3 the auditor is one of the tier's elites
-## (§8ях.3: the typist, the Nomenklatura man, the shredder) - the room's first of
-## them, else the tier's heavy, the Nomenklatura man (§8ях.6); where he may not
-## stand (a corridor, under 10 x 8 m of floor - 70.1) the typist. Never the loader.
+## §8яэ.5: on tier 3 the auditor is one of the tier's elites (§8ях.3) - the room's first of
+## them, else the tier's heavy, the Nomenklatura man (§8ях.6); where he may not stand (a
+## corridor, under 10 x 8 m of floor) the typist. Never the loader.
 func test_audit_on_tier_3_sends_the_tiers_elite() -> bool:
 	await _fight()
 	var decree := _director.ctx.decrees.start_decree(Decree.AUDIT)
@@ -257,7 +253,7 @@ func _layout(id: StringName, size: Vector2) -> RoomLayout:
 	return layout
 
 
-## §8яэ.6: «Приём по записи» - the room holds 30 s (77.3) whatever is killed, the waves
+## §8яэ.6: «Приём по записи» - the room holds its time whatever is killed, the waves
 ## come round and round; at the end the rest go and the room is cleared.
 func test_appointment_holds_then_lets_go() -> bool:
 	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 30.0, "§8яэ.6 decree/appointment_sec 30 (77.3; was 45)")
@@ -298,7 +294,7 @@ func _clear_the_room() -> void:
 	failures.append("the room was never cleared")
 
 
-## §8яэ.3 (S14): «Сверхурочные» - the room cleared as ever (its reward, the doors),
+## §8яэ.3: «Сверхурочные» - the room cleared as ever (its reward, the doors),
 ## then E at the board's spot: the doors shut, every wave of the room again, its
 ## reward paid again as it clears again; once a room.
 func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:

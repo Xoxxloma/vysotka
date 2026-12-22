@@ -1,7 +1,6 @@
-## The author's debug start (lead's task 72б): run/start_tier 3 with run/start_draws N
-## and run/start_augments M - the run comes onto tier 3's stairs with N levels of
-## cards (drawn as «Фора» draws them) and M augmentations in the drum's empty
-## chambers (the loop); with both at 0 nothing is given.
+## The debug start: run/start_tier 3 with run/start_draws N and run/start_augments M puts the run
+## on tier 3's stairs with N card levels (drawn as «Фора» draws) and M augmentations in the
+## drum's empty chambers; both 0 give nothing.
 extends TestCase
 
 const SOURCE := &"test_debug_start72"

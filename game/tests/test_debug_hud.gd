@@ -229,7 +229,7 @@ func test_panel_buttons_leave_the_keyboard_to_the_game() -> bool:
 	return true
 
 
-# --- autonomous run 1, item 1: «ГЛАВНОЕ», «Все ручки», presets ----------------------
+# --- «ГЛАВНОЕ», «Все ручки», presets --------------------------------------------------
 
 class NewRunSpy:
 	extends Node

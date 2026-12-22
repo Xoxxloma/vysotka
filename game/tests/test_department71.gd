@@ -1,14 +1,6 @@
-## Task 71, S3 (rules §8ях.4) with task 94 (the author: «может просто тройку
-## разобьем на одиночек ... и сделаем их сильнее крипов яруса 2 процентов на 20-30»,
-## «можно прибавить процентов 10хп»; the critic's B1, .logs/critic/t94/report_b.md):
-## a clerk of «Отдел» is a single creep of tier 3 - no squad; it seeks the hero
-## itself: near him it takes a melee token and strikes, without one it circles; a
-## blow early in its windup cuts its lunge for `dept/stagger` 0.6 s; it walks slower
-## than the hero. Its numbers: health 62, blow 19, rest 0.28, walk 6.9, windup 0.42.
-## Task 75.2 (the author on task-74: «отдел не делает вообще ничего, атаки если и есть
-## то ультра медленные»): its windup follows the hero its first `dept/track` 0.25 s
-## and leads him (`dept/lead` 0.5) - a hero who walks on is struck more than by the
-## old aim (where he stood as it began).
+## Rules §8ях.4, a clerk of «Отдел»: a single creep of tier 3, no squad - with a melee token it
+## strikes, without one it circles; an early blow cuts its lunge (`dept/stagger`); it walks
+## slower than the hero; its windup tracks (`dept/track`) and leads (`dept/lead`) a walking hero.
 extends TestCase
 
 const WINDUP := 0.42
@@ -110,7 +102,7 @@ func test_without_a_token_it_circles() -> bool:
 	return true
 
 
-## A blow early in its windup cuts its lunge: stunned dept/stagger 0.6 s.
+## A blow early in its windup cuts its lunge: stunned dept/stagger.
 func test_a_blow_in_the_windup_cuts_it() -> bool:
 	var hero := _hero()
 	var clerk := _clerks(1, 2.4, hero)[0]
@@ -139,9 +131,9 @@ func test_two_strike_each_on_its_own() -> bool:
 	return true
 
 
-## 75.2: a hero who walks on past a clerk, never turning, is struck - its windup
-## follows and leads him; with `dept/track` 0 and `dept/lead` 0 (the old aim: where
-## he stood as the windup began) the same walk goes by unhurt.
+## A hero who walks on past a clerk, never turning, is struck - its windup follows and
+## leads him; with `dept/track` 0 and `dept/lead` 0 (aim where he stood as the windup
+## began) the same walk goes by unhurt.
 func test_it_strikes_a_hero_who_walks_on() -> bool:
 	var led := await _hits_on_a_walk(-1.0, -1.0)
 	var old := await _hits_on_a_walk(0.0, 0.0)

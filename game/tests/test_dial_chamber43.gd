@@ -1,9 +1,6 @@
-## Task 43 (rules §8як.8; the author: «когда поднимаешь новую камору и ставишь в
-## ячейку - там рисуется старый барабан со старым виженом»; the lead's [РЕШЕНИЕ]):
-## the drum on the choice of a chamber and on the reorder drawn as the HUD's dial -
-## each chamber the kind the dial draws it as (DialChamber.kind_of against
-## DrumWidget.dial_kind of the same drum: active, passive, empty; §8яу.1 no cursed
-## one), in the dial's colours; both screens drawn with it, open.
+## Rules §8як.8: the drum on the chamber choice and the reorder screens is drawn as the HUD's dial -
+## each chamber the kind and colour the dial gives it (DialChamber.kind_of against
+## DrumWidget.dial_kind: active, passive, empty; §8яу.1 no cursed one).
 extends TestCase
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -60,7 +57,7 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 	_as_the_dial(controller, widget, seen, "a passive one in 2")
 	controller.install(2, &"chain")
 	_as_the_dial(controller, widget, seen, "three in")
-	# A trophy (§8яф.2, task 55): in its slot, no chamber - the chambers as they were.
+	# A trophy (§8яф.2): in its slot, no chamber - the chambers as they were.
 	check(controller.take_trophy(&"counter_plan") == 1, "control: a trophy into its slot")
 	_as_the_dial(controller, widget, seen, "a trophy in its slot")
 	for kind: StringName in [&"active", &"passive", &"empty"]:

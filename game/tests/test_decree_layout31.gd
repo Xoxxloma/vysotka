@@ -1,10 +1,6 @@
-## Task 31.10, the layout (rules §8ям.1): on every path through a tier
-## `decree/per_tier` 2 decrees when its ordinary fighting rooms allow, never two
-## rooms in a row, never the tier's first fighting room, only on a skirmish, a
-## fight or a horde, only the decrees open on the tier (tier 1: capital,
-## crowding, heavy - §8яп.1: «Очередь» gone), none twice on a path; by the run's seed (the same seed, the
-## same layout); a fork's edit fixed so all of it still holds (paths_of walks
-## every way through the tier). A test decree stands for each of the six.
+## Rules §8ям.1, §8яп.1, the decrees' layout: `decree/per_tier` on every path through a tier, never
+## two rooms in a row or the first fighting room, only the tier's open decrees, none twice, by the
+## run's seed; a fork's edit keeps it all. A test decree stands for each of the six.
 extends TestCase
 
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
@@ -93,7 +89,7 @@ static func _short(rooms: Array, tier: int, wanted: int) -> bool:
 
 ## Every path: the rules; the count exact on a path with no vents taken; with
 ## the vents, a decree may be lost when no room after their stretch could take
-## it ([РЕШЕНИЕ] of 31.10 - the vents' door shows none) - rarely (`short`).
+## it (the vents' door shows none) - rarely (`short`).
 func test_every_path_keeps_the_rules() -> bool:
 	_all_six()
 	_knob(&"decree/enabled", 1.0)
@@ -124,7 +120,7 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(bad.is_empty(), "§8ям.1 on every path: %s" % "\n".join(bad))
 	check(paths >= SEEDS * 2 * 3, "control: paths walked: %d" % paths)
 	# Every fork offering all three paths here (paths_of): the game offers the
-	# vents far less (R-57's places, tier 2's vent_offer) - the bound is loose.
+	# vents far less (tier 2's vent_offer) - the bound is loose.
 	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
 	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
 	for id in Decree.ORDER:
@@ -133,10 +129,8 @@ func test_every_path_keeps_the_rules() -> bool:
 	return true
 
 
-## Task 33.4 (the critic on the author's playtest of task-31d: «Русская
-## рулетка» on a horde - 126 s of fists x0.5, wearing): the plan never lays the
-## roulette on a horde, a fork's edit neither (paths_of walks them all); it
-## still lies on skirmishes and fights, the hordes still take the others.
+## «Русская рулетка» never on a horde (a long horde at half fists wears), a fork's edit neither
+## (paths_of walks them all); it still lies on skirmishes and fights, hordes take the others.
 func test_no_roulette_on_a_horde() -> bool:
 	_all_six()
 	_knob(&"decree/enabled", 1.0)
