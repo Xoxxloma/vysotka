@@ -1,14 +1,6 @@
-## Acceptance, rules 8c.15 (task 10, D-045; 85f78c6, 31fef61; the defaults the tier
-## as it was): the pressure of the playtest's config.
-## `tier/wave_next_share` 0.6 - the next wave once 60 % of the one before is killed
-## (6 creeps: on the 4th, not the 3rd; 4 creeps of the vent: on the 3rd); `tier/wave_timeout` 20 - or 20 s after it
-## came, for every wave of the tier, the horde too; the horde keeps its half.
-## Defaults 1 and 45 before task 32 T1 (the whole wave or 45 s); 0.6 and 20 since (the author's balance, §8в.15).
-## (§8в.15's healer in a fight's second wave gone with §8як.17: the healer comes by his share.)
-##
-## The code (game-developer's 2bc0cc4): TierPlan's knobs, WaveDef.timeout,
-## WaveDirector.wave_index, RunDirector.room_info (type, second_half). Until the code
-## holds `tier/wave_next_share`, PENDING.
+## Acceptance, rules §8c.15, §8в.15: the waves' pressure - `tier/wave_next_share` 0.6 (the next wave once 60 % of
+## the one before is killed), `tier/wave_timeout` 20 (or 20 s after it came, for every wave of the tier, the horde
+## too). PENDING until the code holds `tier/wave_next_share`.
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
@@ -68,7 +60,7 @@ func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 ## 15: 0.6 - wave 2 does not come at 3 of 6 killed, comes at the 4th; the default 1 -
 ## not at 5 of 6, at the 6th.
 func test_the_next_wave_comes_at_60_percent_killed() -> bool:
-	# 0.6 the default since task 32 T1 (the author's balance, §8в.15; was 1.0): 0.6 by the game's own, 1.0 set.
+	# 0.6 is the default (§8в.15): 0.6 by the game's own, 1.0 set.
 	for row: Array in [[0.6, 3], [1.0, 5]]:
 		var knobs := {&"tier/wave_timeout": 1000.0}
 		if float(row[0]) >= 1.0:
@@ -94,10 +86,9 @@ func test_the_next_wave_comes_at_60_percent_killed() -> bool:
 	return true
 
 
-## 15 (85f78c6): 20 s after the first wave came, the second whatever is alive - the default since task 32 T1
-## (was 45 s).
+## 15: 20 s after the first wave came, the second whatever is alive.
 func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
-	# 20 the default since task 32 T1 (the author's balance, §8в.15; was 45): 20 by the game's own, 45 set.
+	# 20 is the default (§8в.15): 20 by the game's own, 45 set.
 	for row: Array in [[20.0, false], [45.0, true]]:
 		var knobs := {}
 		if row[1]:
@@ -111,7 +102,7 @@ func test_the_next_wave_comes_20_s_after_the_one_before() -> bool:
 	return true
 
 
-## 15, 85f78c6: a walk of the tier - the horde's waves come 20 s apart with nobody killed
+## 15: a walk of the tier - the horde's waves come 20 s apart with nobody killed
 ## (the timeout for every wave of the tier).
 func test_the_horde_on_20_s() -> bool:
 	await _start(10421, {&"tier/wave_timeout": 20.0, &"tier/wave_next_share": 0.6})

@@ -1,6 +1,5 @@
-## Acceptance, task 66.10а «Пробник вертушки» (rules design.md, §8яу.48-53; `[АВТОР]` 16.12: «камора сама
-## перещёлкивается, и мы можем на спецудар бить текущей»; «кулдаун спецудара !== кулдаун барабана»), in a real
-## room of res://main.tscn with the real keys (F - drum_fire, Q - drum_click):
+## Acceptance, rules §8яу.48-53 «Пробник вертушки», in a real room of res://main.tscn with the real keys (F -
+## drum_fire, Q - drum_click):
 ##   - `drum/wheel` 1, the loop: the drum clicks on by itself every N s, N in 12-18 drawn anew, the time running
 ##     only with live enemies (48-49); on the click the ratchet's sound `drum_skip` (53);
 ##   - F fires the chamber under the hammer as often as it is ready - the hammer stays (50); its recharge the
@@ -11,16 +10,16 @@
 ##     spins and fires (§8яу.12).
 extends "res://tests/qa/qa_base.gd"
 
-## The loop of task 10 (test_qa_loop10's LOOP): the rewards' drum, no grab, the enemies harmless and lasting.
+## The loop (test_qa_loop10's LOOP): the rewards' drum, no grab, the enemies harmless and lasting.
 const LOOP := {
 	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
-## «Пробник вертушки» 49: the click every 12-18 s.
+## §8яу.49: the click every 12-18 s.
 const LOW := 12.0
 const HIGH := 18.0
-## §8в: the loop's recharge of the shot (F's own, 50).
+## §8в: the loop's recharge of the shot (F's own, §8яу.50).
 const COOLDOWN := 6.0
 ## The loop's rewards' drum: the wave in chamber 0 (§8b.2); here a firing «Цепь» in 1, a passive «Кинетика» in 2.
 const WAVE := &"wave"

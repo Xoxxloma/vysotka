@@ -1,17 +1,6 @@
-## Acceptance, task 51 point 3 (docs/tasks/51_playtest_task50.md; rules §8яв's welder, §8як.14 with
-## the lead's 3b, the Numbers table's `feel/player_hit_gap`), the author on build task-50: «враги на
-## втором уровне с лазерами кажется будто бы чуть чуть имбалансные, очень много сносят и еще и
-## замедляют». The lead's rule:
-## - the welder's beam 16 a second (`welder/damage`; 20 before) - 32 over its 2 s;
-## - the beam itself never slowed the hero: the freeze frame did, at every tick of the beam (0.1 s).
-##   Now a blow on the hero freezes and shakes no more often than once in `feel/player_hit_gap` 0.6 s of
-##   the wall's clock; a blow inside the window harms as ever. So in 2 s of the beam the hero's freeze
-##   frames are four at most (0, 0.6, 1.2, 1.8 s), and the game runs on;
-## - `feel/player_hit_gap` 0 - a freeze at every blow, as before.
-## (The fixer's field 30 % - `fixer/slow` - is test_qa_enemies21's.)
-## In the real game (main.tscn): a real welder burns a hero who stands in its beam, the freeze frames
-## as the game has them (no hit-stop knob of the tests). Read by the code's names: Welder.is_beaming(),
-## its hits' tag `beam`; FeelDirector.is_hit_stopped().
+## Acceptance, rules §8яв (the welder), §8як.14, `feel/player_hit_gap`: the welder's beam `welder/damage` a second;
+## a blow on the hero freezes and shakes no more often than once in `feel/player_hit_gap` of the wall's clock (four
+## freezes at most in the 2 s beam), 0 - a freeze at every blow. In main.tscn with a real welder.
 extends "res://tests/qa/qa_fight51.gd"
 
 const WELDER := "res://enemies/welder.tscn"
@@ -90,7 +79,7 @@ func test_in_the_welder_s_beam_four_freeze_frames_in_two_seconds_at_most() -> bo
 		total += hit.amount
 	check_near(total, PER_SEC * BEAM_SEC, "task 51.3 the welder's beam 16 a second: 32 over its 2 s (%d blows)" % blows.size(), PER_SEC * 0.1 + 0.01)
 	check_near(hp - player.health.hp, total, "control: the hero lost what the beam dealt", 0.01)
-	# The knob at 0: a freeze at every blow, as before task 51 - the measure sees the difference.
+	# The knob at 0: a freeze at every blow - the measure sees the difference.
 	knob(&"feel/player_hit_gap", 0.0)
 	place_player(_centre)
 	check(await _wait_for_the_beam(8.0), "control: the welder's next beam on the hero")

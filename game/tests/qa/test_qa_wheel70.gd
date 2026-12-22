@@ -1,10 +1,8 @@
-## Acceptance, task 70.3 (rules design.md §8яу.50-51 as replaced 17.12; `[АВТОР]` 17.12: «условие прокрутки барабана не
-## более 3-х срабатываний за раз»; «нельзя иметь менее 2-х а лучше 3-х активных камор»), in a real room of
-## res://main.tscn with the real keys (F - drum_fire), the wheel on (`drum/wheel` 1):
+## Acceptance, rules §8яу.50-51, in a real room of res://main.tscn with the real keys (F - drum_fire), the wheel on
+## (`drum/wheel` 1):
 ##   - three firing chambers: F fires the current at most `drum/wheel_shots_per_stand` 3 times a stand; the 3rd
 ##     shot clicks the drum on at once - an ordinary click (its ratchet sound), to the next firing chamber;
-##   - task 75.5 (`[АВТОР]` 17.12: «Хватит предела 3 выстрелов»; 70.3's empty stands under three firing chambers
-##     dropped): with two firing chambers the wheel stops only on them, over the passive and the empty (§8яу.51).
+##   - with two firing chambers the wheel stops only on them, over the passive and the empty (§8яу.51).
 ## The wait between the wheel's own clicks is not the subject here (test_qa_wheel66): `drum/wheel_min`/`_max` 1.5 s.
 extends "res://tests/qa/qa_base.gd"
 
@@ -14,7 +12,7 @@ const LOOP := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
-## 70.3: 3 shots a stand.
+## §8яу.50: 3 shots a stand.
 const SHOTS := 3
 const SHORT_WAIT := 1.5
 ## The loop's rewards' drum: the wave in chamber 0 (§8b.2).

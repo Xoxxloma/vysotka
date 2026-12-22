@@ -1,6 +1,5 @@
-## Acceptance, task 67 under the wheel (`drum/wheel` 1 - the author's tuning.cfg since 16.12; rules design.md
-## «Пробник вертушки» §8яу.48-53, §8яу.66, §8яь.8; the catalog's «Пулемётная лента», «Заслон»), in a real room
-## of res://main.tscn with the real keys (F - drum_fire):
+## Acceptance under the wheel (`drum/wheel` 1), rules §8яу.48-53 «Пробник вертушки», §8яу.66, §8яь.8, the catalog's
+## «Пулемётная лента», «Заслон», in a real room of res://main.tscn with the real keys (F - drum_fire):
 ##   - «Пулемётная лента»: the wheel clicks twice as often - every 6-9 s in place of 12-18; F's recharge −10 %
 ##     (the loop's 6 s -> 5.4 s);
 ##   - «Заслон» (ур. 1): the wheel's click arms it, F's shot does not (with the wheel on); armed, it takes a blow
@@ -14,7 +13,7 @@ const LOOP := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
-## «Пробник вертушки» 49 and the catalog's «Лента» under the wheel: 12-18 s, «вдвое чаще» - 6-9 s.
+## §8яу.49 and the catalog's «Лента» under the wheel: 12-18 s, «вдвое чаще» - 6-9 s.
 const BELT_LOW := 6.0
 const BELT_HIGH := 9.0
 ## §8в: the loop's shot 6 s; «Лента» −10 %.

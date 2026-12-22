@@ -1,16 +1,6 @@
-## Acceptance, rules 8s.5 with the critic's 8s.12 (task 21, idea 3, D-060; game-developer's
-## slice B f58f8b4): the workshops' machines in the rooms of tier 2, as the game lays them.
-## Belt: whoever stands on it rides along at t2/belt_speed 4 m/s - the hero, an enemy; it
-##   hurts nobody; the dash over it as over the floor; things never on it (no free point for
-##   upgrades, an elite's container, an enemy's way in).
-## Press: on its own timer only - a blow every t2/press_period 4 s, t2/press_damage 40 to
-##   everyone in its 2 x 2 m zone, the hero and the enemies alike, not scaled by
-##   t2/enemy_dmg; lit t2/press_warn 0.8 s before (red outline: test_qa_colors); a brute's
-##   armour broken by it.
-## The rooms: a belt or a press in every second fighting room of tier 2; a press with a belt
-##   over the belt's last 2 m.
-## The code by name: Conveyor (group conveyors: rect, along, direction()), MachinePress (group
-## machine_presses: rect, clock, strikes, is_warning(), covers()), RoomLayout belts / presses.
+## Acceptance, rules §8s.5, §8s.12, §8с.13: the workshops' machines on tier 2 as the game lays them - the belt
+## carries whoever stands on it (t2/belt_speed), hurts nobody, the dash over it as over the floor, nothing lies on it;
+## the press strikes on its own timer the enemies in its zone (not the hero, §2.17); a belt or a press every second room.
 extends "res://tests/qa/qa_base.gd"
 
 const KNOBS := {
@@ -24,8 +14,7 @@ const DASH := 3.5
 const BELT_SPEED := 4.0
 const PERIOD := 4.0
 const WARN := 0.8
-## §8с.5 with §2.17 as task 44 has it (e2adc21b, the author: «убрать урон от окружения по ГГ»): the press's
-## blow takes nothing off the hero (it hit him for 40 before); the enemies in its zone as ever.
+## §8с.5 with §2.17: the press's blow takes nothing off the hero; the enemies in its zone as ever.
 const PRESS_HERO_DAMAGE := 0.0
 const FIGHTS: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 
@@ -203,9 +192,8 @@ func _dash_from(at: Vector3, toward: Vector3) -> float:
 	return went
 
 
-## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; an enemy
-## in its zone hit, none outside it; a brute's armour broken. Task 44 (e2adc21b): the hero in
-## its zone unhurt (40 before).
+## 5 with 12: the press on its own timer - a blow every 4 s, lit 0.8 s before each; an enemy in its zone hit,
+## none outside it; a brute's armour broken; the hero in its zone unhurt (§2.17).
 func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	_fresh_meta()
 	check(await _to_a_room_with(MachinePress.GROUP, 21521), "control: a room of tier 2 with a press")
@@ -378,8 +366,7 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 						paired = true
 						var along: Vector2 = belt.get(&"along")
 						var end := b.get_center() + along * float(belt.call(&"length")) * 0.5
-						# §8с.13 (the critic's play-review): the plate centred on the belt's end - 1 m
-						# over the belt, 1 m past it.
+						# §8с.13: the plate centred on the belt's end - 1 m over the belt, 1 m past it.
 						check(p.get_center().distance_to(end) <= 0.15, "§8с.13 seed %d room %d: the press's plate centred on the belt's end: plate %s, the end %s" % [run_seed, int(director.run.room), p.get_center(), end])
 			if FIGHTS.has(type) and (not belts.is_empty() or not presses.is_empty()):
 				machine_rooms.append(paired)
@@ -406,8 +393,8 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 		for i in range(1, pattern.size()):
 			alternate = alternate and pattern[i] != pattern[i - 1]
 		check(pattern.size() >= 4 and alternate, "§8с.12, §8с.13 seed %d: machines in the odd fighting rooms (1, 3, 5): %s" % [run_seed, pattern])
-		# §8с.13 as the lead amended it (6 Dec, task 24's first stretch): the sure pair in the first
-		# room with machines from the second on where it fits - and there before the Brigade.
+		# §8с.13: the sure pair in the first room with machines from the second on where it fits - and there
+		# before the Brigade.
 		check(machine_rooms.size() >= 2 and machine_rooms.slice(1).has(true), "§8с.13 seed %d: the sure pair in a room with machines from the second on, before the Brigade: %s" % [run_seed, machine_rooms])
 		with_machines.append_array(pattern)
 	check(on_machine.is_empty(), "§8с.12 no enemy comes in on a machine: %s" % [on_machine])

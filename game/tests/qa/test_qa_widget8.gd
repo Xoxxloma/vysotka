@@ -1,15 +1,6 @@
-## Acceptance, rules 8b.20 (task 8, D-044; fc37dc9, R-40) and the mark of «Заслон»
-## (8b.11): the drum widget of the rewards.
-## 20: an active chamber - the turquoise circle with rivets, a passive one - the muted
-## nut, an empty one grey; on a chamber the first three letters of the name; the chamber
-## under the hammer on top, ringed white; in the centre «дальше: «Имя»» (the full short
-## name) or «дальше: осечка». §8яу.1, 6 (task 50): no cursed chamber (its purple circle,
-## its lock, «дальше: сбой» gone) - six chambers; an overclocked one wears the violet
-## edge. 11: «Заслон» armed - its mark by the health.
-##
-## The code (game-developer2's part D, c743e17): DrumWidget frame_of(), chamber_text(),
-## next_text(), highlighted_chamber(), black_color(), chamber_color(); the HUD's
-## «ЗАСЛОН». Until the code holds `func frame_of`, PENDING.
+## Acceptance, rules §8b.20, §8b.11, §8яу.1, §8яу.6: the rewards' drum widget - six chambers, active / passive /
+## empty looks with the name's first three letters, the hammer's chamber on top ringed white, «дальше: …» in the
+## centre, the overclock's edge; «Заслон» armed - its mark by the health. PENDING until the code holds `func frame_of`.
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("widget8")
@@ -108,7 +99,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	await _shoot()
 	check(_names(widget, &"wave"), "§8яу.1 after the lunge the wave again (no cursed one, no «дальше: сбой»): «%s»" % _next(widget))
 	# §8яу.6: the lunge overclocked - its chamber wears the overclock's edge, the others not; the edge violet.
-	# The widget's edge is game-developer-3's (game/ui, slice 2's batch): PENDING till the widget says it.
+	# PENDING till the widget says it (`is_overclocked`).
 	if not widget.has_method(&"is_overclocked"):
 		pending("§8яу.6 the overclock's edge on the widget: awaits DrumWidget.is_overclocked (game-developer-3)")
 		await finish()
@@ -127,7 +118,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	return true
 
 
-## 11: «Заслон» in the drum - armed by a shot of F (task 67.2, no wheel), its mark «ЗАСЛОН» by
+## 11: «Заслон» in the drum - armed by a shot of F (no wheel), its mark «ЗАСЛОН» by
 ## the health; spent - the mark gone.
 func test_the_mark_of_the_screen_by_the_health() -> bool:
 	_use_test_meta()
