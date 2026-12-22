@@ -12,7 +12,7 @@ var _restarts: Array[int] = []
 const NO_DELAY := &"test_ui_overlay"
 
 
-## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+## Its numbers are of a hero of 100 health.
 func pinned() -> Dictionary:
 	return OLD_HERO
 
@@ -191,8 +191,7 @@ func test_hud_never_blocks_the_mouse() -> bool:
 	return true
 
 
-## D-037: the author never found the grab, the hint went away with the first
-## wave. Now it stays through the first two rooms of a run, whole.
+## The controls hint stays through the first two rooms of a run, whole.
 func test_controls_hint_through_the_first_two_rooms() -> bool:
 	var overlay := _overlay()
 	var director := _director()

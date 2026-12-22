@@ -1,4 +1,4 @@
-## R-57 (rules §8г.20, task 12): the vents borrow no place of their neighbours -
+## Rules §8г.20: the vents borrow no place of their neighbours -
 ## a stairs' or a flat's room with flat doors is no duct; the fork offers them
 ## only while their own free places are no fewer than the rooms of the stretch
 ## after it (one less when the vents take a skirmish out of it).

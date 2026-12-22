@@ -1,11 +1,6 @@
-## Task 71, S7 (design.md §8ях.5; the author, tasks/tier3.md: «строчит очередью
-## букв из пишущей машинки, затем пауза — меняет ленту», «бить в паузе»): the
-## typist. Health 40, 4.5 m/s; keeps 6-9 m, backs off nearer than 4 m; the first
-## burst 2 s after she comes. A red aim line 0.6 s, then 8 letters 0.12 s apart
-## at 15 m/s, 4 each, the line following the hero no faster than 40° a second.
-## Then the ribbon: 3 s she stands where she is - no shot, no step back - the
-## hero's window. A letter hits and is gone; its look a light paper-white letter
-## (no blue, no teal). Numbers are the rules', not the code's.
+## Rules §8ях.5, the typist: keeps her distance, backs off when near; a red aim line, then a burst of letters
+## following the hero at a capped turn; then the ribbon - she stands still, the hero's window; a letter a light
+## paper-white one (no blue, no teal). Numbers are the rules', not the code's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -256,7 +251,7 @@ func test_her_look_types_in_the_burst_and_the_ribbon() -> bool:
 	return true
 
 
-## The lead after S7: the ribbon must read from above as «перезаряжается — бей». Her
+## The ribbon must read from above as «перезаряжается — бей». Her
 ## spools turn back, jump out of the machine and fall to the floor, the sockets dark,
 ## her right hand goes to them, the new ones drop in and wind on; then all is still.
 func test_the_ribbon_the_spools_out_and_in() -> bool:

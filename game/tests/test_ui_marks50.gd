@@ -1,10 +1,6 @@
-## Rules §8яу.6 (task 50) and task 67, the interface's marks. The level (task 67, in
-## place of the rarity's OTK stamps of §8яу.29, gone with the copies): three marks by
-## the card's name - held, brought, still to grow, locked over this run's ceiling -
-## of no signal's colour. The overclock: the glitch's static in a white contour (task
-## 57; was violet, the author's «да» of task 50), on the chamber's edge on the
-## widget and on the choice's card - and a shape of its own besides the colour
-## (art bible §2.6).
+## Rules §8яу.6, §8яу.29, the interface's marks: the level - three marks by the card's name (held, brought, still
+## to grow, locked over the run's ceiling) of no signal colour; the overclock - the glitch's static in a white
+## contour on the chamber's edge and the card, with a shape of its own besides the colour (art bible §2.6).
 extends TestCase
 
 const PIPS := preload("res://ui/level_pips.gd")
@@ -40,7 +36,7 @@ func _pips(held: int, level: int, cap: int) -> Control:
 	return pips
 
 
-## Task 67 (the cards' levels in place of the rarity's stamps): three marks for every
+## Three marks for every
 ## card - held, brought, open, locked over this run's ceiling - the same room whatever
 ## the level.
 func test_three_marks_tell_the_level() -> bool:
@@ -57,7 +53,7 @@ func test_three_marks_tell_the_level() -> bool:
 	return true
 
 
-## Task 67, art-bible §2: the marks wear no signal - no static, no violet, no red, no
+## Art bible §2: the marks wear no signal - no static, no violet, no red, no
 ## teal, no gold (the three's): held steel, brought in our UI's ochre (UI_HEAD), the
 ## rest grey; the held ones read on the card's dark.
 func test_the_marks_wear_no_signal() -> bool:
@@ -69,7 +65,7 @@ func test_the_marks_wear_no_signal() -> bool:
 	return true
 
 
-## Task 67 at 1600 x 900: the three marks fit by a card's name - under a poster (half
+## At 1600 x 900 the three marks fit by a card's name - under a poster (half
 ## its width at most) and by a frame card's name.
 func test_three_marks_fit_by_the_name_on_a_card() -> bool:
 	var pips := add_node(_pips(1, 2, 2)) as Control
@@ -80,7 +76,7 @@ func test_three_marks_fit_by_the_name_on_a_card() -> bool:
 	return true
 
 
-## §8яу.6, task 57: the overclock wears the glitch's and psychosis' look - static in a
+## §8яу.6: the overclock wears the glitch's and psychosis' look - static in a
 ## steady white contour, its words a cold white.
 func test_the_overclock_is_static() -> bool:
 	check_eq(OVERCLOCK.COLOR, STATIC.KEY, "the overclock's edge is static")

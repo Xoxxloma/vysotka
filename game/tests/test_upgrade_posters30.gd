@@ -1,13 +1,10 @@
-## Task 30, slice B (the author's tasks/30_perks.md, «Плакаты»; the lead): every
-## upgrade of the run its poster (tools/art/upgrade_posters.py: 2:3, the author's
-## picks, a plain cream band at the bottom) and its slogan (the scriptwriter's
-## bold picks, UPGRADE_<ID>_SLOGAN, till the author's); the choice card the
-## poster with its name and slogan in its band, its line of effect under it;
-## all of it fits at 1600 x 900.
+## Every run upgrade its poster (tools/art/upgrade_posters.py: 2:3, a plain cream band at the bottom) and its
+## slogan (UPGRADE_<ID>_SLOGAN); the choice card the poster with name and slogan in its band, its line of
+## effect under it; all of it fits at 1600 x 900.
 extends TestCase
 
-## Task 53: 29 (was 24) - the author's own «Одной ногой здесь, другой там» («Синапс»), one
-## line of the band at the slogan's least size (the width is checked below).
+## The longest slogan («Одной ногой здесь, другой там», «Синапс») fits one line of the band at the
+## slogan's least size (the width is checked below).
 const SLOGAN_MOST := 29
 ## Where the HUD's hints' line starts, a share of the height (1600 x 900).
 const HINTS_FROM := 0.915

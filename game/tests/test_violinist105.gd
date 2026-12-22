@@ -1,11 +1,6 @@
-## Task 105.10 (84.1; the critic's plan .logs/critic/t105/plan.md §2.2, slice 105.10):
-## the violinist, tier 4's shooter. Health 40, 4.5 m/s. A phrase: a red warning 0.6 s,
-## then 3 arcs 0.4 s apart (an elite's 5), then a pause of 3 s. An arc is a red band
-## 0.8 m wide, a sector 100° round his aim, going out 9 m/s to 11 m; it touches the hero
-## once for 11; it hurts no enemy (the plan: «своих не бьёт»). A blow of the hero's in the
-## phrase breaks it, as the welder's beam. The numbers are the plan's (before tier 4's
-## ×t4/*), not the code's; the keep band 6-9 m, the flight 4 m, the turn 40°/s and the
-## first phrase at 2 s are the typist's (the plan names none of his: his place on tier 3).
+## The violinist, tier 4's shooter: a phrase - a red warning, then arcs (an elite's more), then a pause; an arc
+## a red band going out in a sector round his aim, touching the hero once, hurting no enemy; a blow of the
+## hero's breaks the phrase. Numbers before tier 4's ×t4/*; his keep band, flight, turn and first phrase the typist's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -13,7 +8,7 @@ const VIOLINIST_SCENE := preload("res://enemies/violinist.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const ARC := preload("res://enemies/arc_wave.gd")
 const SOURCE := &"test_violinist105"
-## The plan §2.2 (and the typist's band, flight, turn, first phrase).
+## The violinist's numbers (and the typist's band, flight, turn, first phrase).
 const RULES: Dictionary[StringName, float] = {
 	&"violin/hp": 40.0, &"violin/speed": 4.5, &"violin/aim": 0.6, &"violin/arcs": 3.0,
 	&"violin/arc_gap": 0.4, &"violin/reload": 3.0, &"violin/arc_damage": 11.0,
@@ -90,7 +85,7 @@ func _arcs() -> Array[Node]:
 	return tree.get_nodes_in_group(ARC.GROUP)
 
 
-## One arc of 11 from `from` along `way` (the plan's numbers), at the hero.
+## One arc of 11 from `from` along `way`, at the hero.
 func _arc(from: Vector3, way: Vector3) -> Node3D:
 	var arc := ARC.new()
 	arc.setup(null, from, way, 100.0, 9.0, 11.0, 0.8, 11.0, _player)
@@ -327,7 +322,7 @@ func test_his_look_plays_and_strokes() -> bool:
 	return true
 
 
-## The plan §2.2, (in brackets) on tier 4: his health ×t4/enemy_hp 1.8 = 72, an arc
+## On tier 4: his health ×t4/enemy_hp 1.8 = 72, an arc
 ## ×t4/enemy_dmg 1.5 = 16.5; PalaceForce brings him (its line role), the run builds his scene.
 func test_on_tier_4_72_hp_and_16_5_an_arc() -> bool:
 	check(Tiers.enemy_keys().has(&"violin/hp"), "a tier's numbers reach him")

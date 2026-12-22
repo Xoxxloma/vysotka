@@ -1,14 +1,9 @@
-## The vents' net of ducts (the lead, task 10; the author's playtest of task
-## 8, the polish backlog «Вентиляция — не тесная», §8а.6-7): ducts 3-4 m wide,
-## a ring round (cut the spine and the crossroads is still reached), the open
-## chambers to dodge in, the ambush out of the side grates near the hero, no
-## gap of a trap (0.5-1.6 m) anywhere, every way wide enough for a brute
-## (an agent of 1.35 m), the steel of a duct for its floor and walls - and the
-## other two rooms of the vents on concrete, not the kitchens' tiles. The path
-## of the vents gives it first.
+## Rules §8а.6-7, the vents' net of ducts: ducts 3-4 m wide, a ring round, open chambers to dodge in, the
+## ambush from side grates near the hero, no trap gap (0.5-1.6 m), every way wide enough for a brute, steel
+## floor and walls; the vents' other two rooms on concrete. The vents' path offers it first.
 extends TestCase
 
-## The navigation of the widest walker (the lead: an agent of 1.35 m).
+## The navigation of the widest walker (an agent of 1.35 m).
 const WIDE_AGENT := 1.35
 ## A gap between two things narrower than a way and wider than a slit: a trap.
 const TRAP_MIN := 0.5
@@ -123,7 +118,7 @@ func test_the_surfaces() -> bool:
 	var duct := DuctSurfaces.duct_floor()
 	check(duct.albedo_texture != null and duct.uv1_world_triplanar, "the duct's floor: its picture, mapped by the world")
 	check(DuctSurfaces.duct_wall().albedo_texture != null and DuctSurfaces.concrete().albedo_texture != null, "its walls, the concrete")
-	# §8г.20 (the lead after 4d45789): long sheets along the duct, no squares of tiles.
+	# §8г.20: long sheets along the duct, no squares of tiles.
 	var along := duct.albedo_texture.get_image()
 	var turned := DuctSurfaces.duct_floor_z().albedo_texture.get_image()
 	var strip := DuctSurfaces.FLOOR_PIXELS / DuctSurfaces.SHEETS

@@ -1,4 +1,4 @@
-## The trumpeter (84.1, the plan's §2.2 numbers): a warning of 0.8 s, then a cone of 8 m x 40°;
+## The trumpeter: a warning of 0.8 s, then a cone of 8 m x 40°;
 ## the hero in it takes 16 once a blast and a push, an enemy in it nothing (no friendly fire);
 ## an elite blasts twice; his place at a wall has a hazard on his cone's line (tier4.md §1).
 extends TestCase

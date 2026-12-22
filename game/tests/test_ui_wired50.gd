@@ -1,13 +1,6 @@
-## Task 50, part 2 (rules §8яу.6, §8яу.29; the author's names, task 50 «Имена»): the
-## interface's marks on the game's own screens. A «перепрошитый» (overclocked)
-## augmentation: its card rimmed with static (task 57; was violet) with the overclock's toothed ring round its
-## frame and «перепрошит: +10 психоза за выстрел» under it (task 64.5, §8яу.4а: a
-## passive one is never overclocked - its card shows none of it); its chamber's edge
-## of static on the drum widget, over the hero when it is next, on the pause's «Прокачка».
-## Task 67 (the cards' levels in place of the rarity's OTK stamps): under a card's name
-## its level - three marks and «новая» / «ур. 1 → 2», «ур. 3 откроется позже» at this
-## run's ceiling; none on a teacher's perk. Every card keeps within itself at 1600 x
-## 900, the longest style's name and the fullest level's words on it.
+## Rules §8яу.6, §8яу.29, the interface's marks on the game's own screens: an overclocked augmentation's card
+## rimmed with static and a toothed ring, its price under it (§8яу.4а: never a passive one); its chamber's edge
+## on the drum widget, over the hero and on «Прокачка»; a card's level marks; every card fits at 1600 x 900.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
@@ -17,8 +10,7 @@ const BUILD := preload("res://ui/pause_build_screen.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const COLOURS := "res://tests/qa/test_qa_colors.gd"
 const SOURCE := &"test_ui_wired50"
-## The words the screens show (the scriptwriter's keys, task 50 «Имена»), laid in
-## for the test so it does not wait on the table.
+## The words the screens show, laid in for the test so it does not wait on the table.
 const WORDS := {
 	&"OVERCLOCK_TAG_SHOT": "перепрошит: +10 психоза за выстрел",
 	&"LEVEL_NEW": "новая",
@@ -26,7 +18,7 @@ const WORDS := {
 	&"LEVEL_LOCKED": "ур. %d откроется позже",
 	&"LEVEL_SHORT": "ур. %d",
 }
-## The longest style's path a card may carry (the lead: «Любитель хрома», 14 signs).
+## The longest style's path a card may carry («Любитель хрома», 14 signs).
 const LONGEST_STYLE := "Любитель хрома 2/3"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
@@ -85,9 +77,8 @@ func _drum(rows: Array) -> DrumController:
 	return _controller
 
 
-## Upgrade `id`'s card in a choice at `level`, held at `from`, under ceiling `cap` (task
-## 67's keys, CardLevel); its rise's line «было → станет» on its first number (the critic's
-## table: a level grows a number or two of a card, levels.html §1).
+## Upgrade `id`'s card in a choice at `level`, held at `from`, under ceiling `cap` (CardLevel);
+## its rise's line «было → станет» on its first number (a level grows a number or two of a card).
 func _upgrade(id: StringName, level: int, from: int = 0, cap: int = 3) -> Dictionary:
 	var card := Upgrades.card(id)
 	card.erase("rarity")
@@ -105,9 +96,9 @@ func _augment(id: StringName, overclocked: bool) -> Dictionary:
 		"line": ModuleDb.augment_line(id), "overclocked": overclocked}
 
 
-## §8яу.6: a «перепрошитый» augmentation's card - a rim of static (task 57), the toothed ring
+## §8яу.6: a «перепрошитый» augmentation's card - a rim of static, the toothed ring
 ## round its frame, its price under it; a plain one none of it, nor a passive one
-## (§8яу.4а, task 64.5: never overclocked, a card marked so all the same).
+## (§8яу.4а: never overclocked, a card marked so all the same).
 func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
 	var passive := add_node(CardChoiceScreen.card_view(_augment(&"kinetic", true), 2)) as Button
 	check(passive.find_child("Overclock", true, false) == null, "§8яу.4а a passive card: no price")
@@ -133,7 +124,7 @@ func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
 	return true
 
 
-## Task 67: under a card's name its level - right under the poster, its marks and
+## Under a card's name its level - right under the poster, its marks and
 ## «новая» / «ур. 1 → 2»; «ур. 3 откроется позже» at the ceiling; a rise's numbers
 ## «было → станет»; none on a teacher's perk.
 func test_the_level_under_a_card_s_name() -> bool:
@@ -164,15 +155,9 @@ func test_the_level_under_a_card_s_name() -> bool:
 	return true
 
 
-## The words of every card within its own box, at 1600 x 900: every upgrade at its
-## highest rarity - one that has a rarity (§8яу.26: a rung, a crossing and the
-## whole-thing cards have none; task 53: with its poster a rung's long line and a
-## rarity's row it never wears do not fit together) - a style's card with the
-## longest style's path, every
-## augmentation «перепрошитый» with it (slice 2 marks augmentations too) - shown
-## three at a time, as the choice
-## shows them, an extra answer under them; the screen no taller than before task 50
-## (its keys' line over the HUD's hints): no card over a poster's card's 600.
+## The words of every card within its own box, at 1600 x 900: every upgrade at its highest rarity (§8яу.26: a
+## rung, a crossing and the whole-thing cards have none), a style's card with the longest style's path, every
+## augmentation «перепрошитый» - three at a time with an extra answer under them; no card over a poster's 600.
 func test_every_card_keeps_its_marks_within_itself() -> bool:
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	var cards: Array[Dictionary] = []
@@ -219,8 +204,8 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 	return true
 
 
-## §8яу.6 with R-90: a «перепрошитый» chamber's edge on the widget and over the hero
-## when it is next; a plain one none, a passive one none (§8яу.4а, task 64.5: asked
+## §8яу.6: a «перепрошитый» chamber's edge on the widget and over the hero
+## when it is next; a plain one none, a passive one none (§8яу.4а: asked
 ## overclocked, it is installed plain).
 func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
 	var drum := _drum([[&"chain", true], [&"kinetic", true], [&"lunge", false]])
@@ -287,7 +272,7 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 		var name_label := cell.find_child("Name", true, false) as Label
 		var words := name_label.text.split(" ", false).size()
 		check(name_label.get_line_count() <= maxi(words, 1), "«%s»: no word broken across lines" % name_label.text)
-	# The styles' paths with the longest name (game-developer's slice 2 renames them).
+	# The styles' paths with the longest name.
 	var styles := build.find_child("Styles", true, false) as HBoxContainer
 	for child in styles.get_children():
 		styles.remove_child(child)
@@ -305,9 +290,8 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	return true
 
 
-## Task 50 (the lead on p2_cards_overclock): the choice's keys' line sits where the
-## HUD's controls hint is in rooms 1-2 - the hint goes while the cards are up and
-## comes back as they go.
+## The choice's keys' line sits where the HUD's controls hint is in rooms 1-2 - the hint goes while the cards
+## are up and comes back as they go.
 func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
 	var overlay := RunOverlay.new()
 	add_node(overlay)

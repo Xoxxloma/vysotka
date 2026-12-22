@@ -1,8 +1,6 @@
-## Task 73.2в (the author: «30 машинисток в орде это очень много - невозможно
-## будет увернуться»; the lead's 73.2в): on tier 3 a typist does not come in while
-## 6 typists live in the room (10 in the typists' room and under «Аврал»); her
-## place waits and comes as soon as fewer live - not lost, not another role; the
-## ones let go count as alive. Other tiers: no gate.
+## On tier 3 a typist does not come in while 6 typists live in the room (10 in the typists' room and under
+## «Аврал»): her place waits and comes as soon as fewer live, not lost nor another role; the ones let go count
+## as alive. Other tiers: no gate.
 extends TestCase
 
 const GATE := preload("res://waves/typist_gate.gd")

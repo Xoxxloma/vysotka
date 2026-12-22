@@ -1,7 +1,6 @@
-## The author's plan 26, А8: the screens hold their strings - as written and 40 %
-## longer (StringsStretch): the teacher's notebook with his notes, the engineer's
-## seventeen rows, the settings' controls keep within the screen; a list taller
-## than the screen scrolls, the right stick too.
+## The screens hold their strings as written and 40 % longer (StringsStretch): the teacher's notebook, the
+## engineer's seventeen rows, the settings keep within the screen; a list taller than it scrolls, by the right
+## stick too.
 extends TestCase
 
 
@@ -106,7 +105,7 @@ func test_a_short_list_does_not_scroll() -> bool:
 	return true
 
 
-## The lead: a still line wider than its board runs (round and round); a still
+## A still line wider than its board runs (round and round); a still
 ## one stands only where it fits; a line shown again while one runs runs on.
 func test_a_still_line_wider_than_its_board_runs() -> bool:
 	var board := LedBoard.new()

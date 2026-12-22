@@ -1,4 +1,4 @@
-## Task 6 (rules §8а.6-7), the rooms of the way through the ventilation made
+## Rules §8а.6-7, the rooms of the way through the ventilation made
 ## «place first»: the shaft-box with its branches and the technical floor with
 ## its pipes. They are on the vent path of the pool; fight rooms (2-4 hazards,
 ## 3 ways in or more, a narrow way, a part open to dodge in, the floor's
@@ -41,7 +41,7 @@ func test_each_is_a_fight_room() -> bool:
 					if layout.is_free(Vector2(x, y), 2.5):
 						open = true
 			check(open, "%s: a part open to dodge in" % label)
-			# The lead (task 10): a duct has no coverings, only its steel and grates.
+			# A duct has no coverings, only its steel and grates.
 			if layout.surface == RoomLayout.SURFACE_DUCT:
 				check(layout.floor_patches.is_empty() and layout.decor.any(func(item: Dictionary) -> bool: return item.get("kind") == "duct_ribs"), "%s: no coverings, the joints of its ducts" % label)
 			else:
@@ -119,7 +119,7 @@ func test_they_are_dark() -> bool:
 	return true
 
 
-## R-58, the lead after the eye pass (r07): the cables' amber in the ducts read
+## The cables' amber in the ducts read
 ## from the game's camera - along the cut edge of a duct wall's side that faces
 ## it (+Z), under the cut, their light short of the floor (art bible 2.7).
 func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
@@ -147,8 +147,7 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 			for node in kit.find_children("*", "Node3D", true, false):
 				var item := node as KitItem
 				if item != null and item.is_visible_in_tree():
-					# Its foot and its size up (KitItem): its top. (Was its middle: the
-					# drop of the cables stood 0.3 m over the cut, task 13.)
+					# Its foot and its size up (KitItem): its top.
 					var top := item.global_position.y + item.size.y
 					check(top <= ObstacleLook.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
 			var lights := kit.find_children("*", "OmniLight3D", true, false)
@@ -160,7 +159,7 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 	return true
 
 
-## The author after task 12 («дыры с перилами»): the ribs of the ducts' joints
+## No railings in the ventilation: the ribs of the ducts' joints
 ## run up the ducts' walls short of their cut - nothing stands over its edge
 ## like a railing's post.
 func test_the_ducts_ribs_short_of_the_cut() -> bool:
@@ -182,9 +181,8 @@ func test_the_ducts_ribs_short_of_the_cut() -> bool:
 	return true
 
 
-## Rules §8г.20 (the author: no railings in the ventilation; the lead: rows of
-## pipes on metre-high posts read from above as a fence): the technical
-## floor's mains lie low on saddles - nothing of them over MAINS_LOW.
+## Rules §8г.20: no railings in the ventilation (rows of pipes on posts read from above as a fence) - the
+## technical floor's mains lie low on saddles, nothing of them over MAINS_LOW.
 const MAINS_LOW := 0.8
 
 
@@ -204,7 +202,7 @@ func test_the_mains_lie_low() -> bool:
 	return true
 
 
-## Rules §8д.8 with R-67 (task 13): the ducts' masses cut at vent/mass_height,
+## Rules §8д.8: the ducts' masses cut at vent/mass_height,
 ## not see-through. One standing close behind a mass - his side touching its
 ## north face, the far side from the camera - is seen from the game's camera
 ## from his waist (0.9 m) and his crown (1.7 m): the rays to them hit no mass
@@ -261,7 +259,7 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 	return true
 
 
-## Q-30 (QA on f155560, §8д.8): what hangs on a mass of the ducts - the
+## Q-30, §8д.8: what hangs on a mass of the ducts - the
 ## enemies' ways in (a vent's grate and frame, a breach's broken edges), a
 ## wall kit (the Housekeeper's eye, the cables), a hazard with its beacon, a
 ## beacon's post by it - is drawn under the mass's cut (0.05 m slack), not hanging in the air over

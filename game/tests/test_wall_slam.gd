@@ -1,4 +1,4 @@
-## The slam into a wall (rules §2.15, D-038; §8яш.1, task 64.10): an enemy knocked into a
+## The slam into a wall (rules §2.15, §8яш.1): an enemy knocked into a
 ## wall or an obstacle faster than `enemy/wall_slam_speed` (times its knockback scale)
 ## takes 30 at the threshold, +1 a m/s over it (at the creep's scale), 45 at most, and
 ## `enemy/wall_slam_stun` 1 s, once a push; a thrown enemy takes only its own landing;
@@ -207,7 +207,7 @@ func test_the_brute_slams_at_a_quarter_of_the_speed() -> bool:
 	return true
 
 
-## §8яш.1 (task 64.10): a body is no wall, but a creep flown into a brute hits both -
+## §8яш.1: a body is no wall, but a creep flown into a brute hits both -
 ## the bump's own test is test_wall_slam64; here only that it is no wall's blow.
 func test_an_obstacle_is_a_wall_the_shaft_is_not() -> bool:
 	_begin()

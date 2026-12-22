@@ -1,12 +1,6 @@
-## Rules §8яш.1 (task 64.10, the author: «если столкновение скажем со стеной наносило бы урон
-## это была бы еще одна из стратегий - толкать врагов в стены»; his pick 1+2, the lead's
-## numbers): the wall's blow grows with the speed into the wall - 30 at 6 m/s, +1 a m/s
-## over it, 45 at most - and stuns 1 s, once a push. An enemy flown into another at 6 m/s
-## or faster (against the other's own push) hits both by that speed, each once, stunned;
-## the one hit is not pushed on. A boss is no part of it. Seen and heard: dust, cracks and
-## crumbs on the floor at the wall's foot (task 65.2), the number (smaller, 65.1), a
-## hit-stop of 0.06 s, the body's sound; counted in the record (the profile's slams, a
-## kill «wall»). Numbers are the task's, not the code's.
+## Rules §8яш.1: the wall's blow grows with the speed into the wall (30 at 6 m/s, +1 a m/s, 45 at most) and
+## stuns 1 s, once a push; an enemy flown into another at 6 m/s or faster hits both, each once, no boss; seen
+## (dust, cracks, a smaller number), felt (hit-stop), heard and counted in the record. Numbers from the rules.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -122,7 +116,7 @@ func test_the_blow_grows_with_the_speed_to_45() -> bool:
 	return true
 
 
-## Stunned 1 s by the wall (was 0.6 s).
+## Stunned 1 s by the wall.
 func test_the_wall_stuns_1_s() -> bool:
 	_begin()
 	var creep := _creep(Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 0.0))
@@ -211,11 +205,9 @@ func test_no_bump_with_a_boss() -> bool:
 	return true
 
 
-## Seen (task 65.2: the star on the wall's face was not seen from the fight's camera):
-## at the wall's foot a mark on the floor - dark cracks and pale crumbs, neutral grey
-## (no red, no teal), out into the room past the body; it stays after the stun's 1 s
-## and is gone by 4 s. The dust larger than a common puff, some of it darker. The
-## number white, at most half a crit's (65.1, the author: «цифры слишком большие»).
+## Seen from the fight's camera: at the wall's foot a mark on the floor - dark cracks and pale crumbs, neutral
+## grey (no red, no teal), out into the room past the body; it stays after the stun's 1 s and is gone by 4 s.
+## The dust larger than a common puff, some of it darker. The number white, at most half a crit's.
 func test_seen_dust_cracks_and_the_number() -> bool:
 	_begin()
 	var creep := _creep(Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 2.0))
@@ -286,7 +278,7 @@ func test_a_bump_raises_large_dust() -> bool:
 	return true
 
 
-## 65.2: larger than a common puff, and some of its puffs darker than the common grey.
+## Larger than a common puff, and some of its puffs darker than the common grey.
 func _check_large_dust(cloud: DustCloud) -> void:
 	check(cloud.global_transform.basis.get_scale().x >= 1.4, "65.2 larger than a common puff: x%.2f" % cloud.global_transform.basis.get_scale().x)
 	var darker := 0

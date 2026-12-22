@@ -1,20 +1,13 @@
-## Task 86 (the author: «тестовый билд который должен открывать вообще все и вкачивать
-## все перки которые можно купить у инженера врача и тд»; the lead's task): the test
-## build's «Открыть всё». `meta/test_unlock_all` 0 (its default, the build for people) -
-## no button in the main menu; 1 - «Открыть всё» (its top left corner), and one press lays
-## in the save: every step of every row of the doctor, the engineer and the teacher made
-## and sold now, the tier reached the top one made (3: tier 4 has no boss yet), the rows
-## of the later tiers acting and bought on the screens, not locked; the teacher's tasks
-## done; the breakthroughs at their most (4); the cards' and the house's stage the top
-## (4) from the save, at the next run's door too; no scrap paid, the scrap as it was.
-## After «Новая игра» and on any save; a note under the buttons after; F1 «Мета» the same.
+## The test build's «Открыть всё»: `meta/test_unlock_all` 0 (the default) - no button; 1 - the button, and one
+## press makes every shelter row's step, the top tier reached, the teacher's tasks done, the breakthroughs and
+## the cards' stage at their most, no scrap paid; after «Новая игра» and on any save; F1 «Мета» the same.
 extends TestCase
 
 const UNLOCK := preload("res://run/meta_unlock.gd")
 const PRESETS := preload("res://run/meta_presets.gd")
 const LEVELS := preload("res://run/card_levels.gd")
 const SOURCE := &"test_unlock_all86"
-## The task's numbers: the top tier made (task 105.4: tier 4), the breakthroughs' most, the stages' top.
+## The top tier made, the breakthroughs' most, the stages' top.
 const TOP_TIER := 4
 const BREAKTHROUGHS := 4
 const TOP_STAGE := 4
