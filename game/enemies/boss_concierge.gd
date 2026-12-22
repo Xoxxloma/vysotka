@@ -95,7 +95,7 @@ func tick(delta: float) -> void:
 ## Her pause (Boss: IDLE, RECOVERY): her shield's tick, her answer's stance, or her distance.
 func walk(delta: float) -> void:
 	if b.shielded:
-		b._tick_shield()
+		b.tick_shield()
 		return
 	if not b.has_live_target():
 		return
@@ -170,7 +170,7 @@ func _strike() -> void:
 	_near_for = 0.0
 	_ready_at = _time + b.tune(&"boss/concierge/close_every")
 	# Her next move no sooner than a combo's gap after it.
-	b._state_left = maxf(b._state_left, b.tune(&"boss/combo_gap"))
+	b.hold_state(b.tune(&"boss/combo_gap"))
 
 
 ## А «Не положено!»: the hero within `rebuff_near` for `rebuff_hold` on end - a red circle filling over

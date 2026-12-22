@@ -41,7 +41,7 @@ func windup_sec() -> float:
 	_crash_again = b.phase >= 2
 	_turning = false
 	b.combos.note(ROW, "count")
-	return b._windup_knob(&"boss/cleaner/charge_windup")
+	return b.windup_knob(&"boss/cleaner/charge_windup")
 
 
 ## Where her run would end: the first wall, column or chunk along her aim - no further than
@@ -49,12 +49,12 @@ func windup_sec() -> float:
 func end_point() -> Vector3:
 	var reach := minf(Boss.CHARGE_REACH, b.tune(&"boss/cleaner/charge_reach"))
 	var from := Flat.of(b.global_position) + Vector3(0.0, 0.5, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from, from + b._aim * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
+	var query := PhysicsRayQueryParameters3D.create(from, from + b.aim() * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
 	query.exclude = [b.get_rid()]
 	var found := b.get_world_3d().direct_space_state.intersect_ray(query)
 	if found.is_empty():
-		return Flat.of(from + b._aim * reach)
-	return Flat.of(found["position"] as Vector3) - b._aim * b.body_radius
+		return Flat.of(from + b.aim() * reach)
+	return Flat.of(found["position"] as Vector3) - b.aim() * b.body_radius
 
 
 ## A run now, along her aim.
@@ -81,8 +81,8 @@ func tick(delta: float) -> void:
 			_slip()
 			return
 	_steer(delta)
-	b.move_velocity = b._aim * speed
-	b.face(b._aim)
+	b.move_velocity = b.aim() * speed
+	b.face(b.aim())
 	_clip_left -= delta
 	if _clip_left <= 0.0:
 		_clip_left = Boss.CHARGE_CLIP_SEC
@@ -91,7 +91,7 @@ func tick(delta: float) -> void:
 	_time += delta
 	# A crash is a wall, a column or a chunk met ahead in this run, not what a
 	# step before it touched.
-	if (_time > Boss.CHARGE_SETTLE and b._hit_ahead()) or b._state_left <= 0.0:
+	if (_time > Boss.CHARGE_SETTLE and b.hit_ahead()) or b.state_left() <= 0.0:
 		_crash()
 
 
@@ -101,11 +101,11 @@ func _steer(delta: float) -> void:
 	if _reached or not b.has_live_target():
 		return
 	var to := Flat.of(b.target.global_position) - Flat.of(b.global_position)
-	if to.length() < 0.05 or to.normalized().dot(b._aim) <= 0.0:
+	if to.length() < 0.05 or to.normalized().dot(b.aim()) <= 0.0:
 		return
 	var most := deg_to_rad(b.tune(&"boss/cleaner/charge_steer")) * delta
-	var angle := b._aim.signed_angle_to(to.normalized(), Vector3.UP)
-	b._aim = b._aim.rotated(Vector3.UP, clampf(angle, -most, most)).normalized()
+	var angle := b.aim().signed_angle_to(to.normalized(), Vector3.UP)
+	b.aim_along(b.aim().rotated(Vector3.UP, clampf(angle, -most, most)).normalized())
 
 
 func _strike_on(here: Vector3) -> void:
@@ -116,7 +116,7 @@ func _strike_on(here: Vector3) -> void:
 		if _hit.has(id):
 			continue
 		_hit[id] = true
-		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b._off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG)
+		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG)
 		if found.take_hit(blow) and _turning:
 			b.combos.note(ROW, "turn_hero_damage", blow.amount)
 
@@ -136,7 +136,7 @@ func off_way(spot: Vector3, radius: float) -> Vector3:
 	var half := _half(radius)
 	if not _on_lines(spot, half, lines):
 		return spot
-	var side := b._aim.cross(Vector3.UP).normalized()
+	var side := b.aim().cross(Vector3.UP).normalized()
 	var across := (spot - lines[0]).dot(side)
 	var first := 1.0 if across >= 0.0 else -1.0
 	for way: float in [first, -first]:
@@ -163,7 +163,7 @@ func _way_lines() -> PackedVector3Array:
 	var out := PackedVector3Array([here, end_point()])
 	if b.has_live_target():
 		var to := Flat.of(b.target.global_position) - here
-		if to.length() > 0.05 and to.normalized().dot(b._aim) > 0.0:
+		if to.length() > 0.05 and to.normalized().dot(b.aim()) > 0.0:
 			out.append_array([here, here + to + to.normalized() * b.body_radius * 2.0])
 	return out
 
@@ -235,7 +235,7 @@ func _run_again(seconds: float, way: Vector3, turn: bool) -> void:
 	_turning = turn
 	b.attack = Boss.CHARGE
 	b.aim_way = way
-	b._windup(Boss.CHARGE)
+	b.windup(Boss.CHARGE)
 
 
 ## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). `crashed` - stunned always (mid-wave the
@@ -250,4 +250,4 @@ func _stunned(crashed: bool) -> void:
 		b.figure.play_clip(Boss.CLIP_SHOCK, stun)
 	b.enter_state(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
 	if dazed:
-		b._dazed_left = stun
+		b.dazed_for(stun)

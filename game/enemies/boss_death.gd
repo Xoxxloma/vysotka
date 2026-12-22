@@ -214,8 +214,7 @@ func _start() -> void:
 	if front == Vector3.ZERO:
 		front = b.facing
 	b.face(front)
-	b._paint(false)
-	b._word.visible = false
+	b.title_off()
 	b.figure.sparks_on(false)
 	b.figure.eyes_lit(&"")
 	if b.look != null:
@@ -239,7 +238,7 @@ func leave_body() -> Node3D:
 	body.add_to_group(CharacterVisual.CORPSES_GROUP)
 	room.add_child(body)
 	body.global_transform = Transform3D(Basis.IDENTITY, b.global_position)
-	b._end_flash()
+	b.end_flash()
 	if b.look != null:
 		b.look.lie_still()
 	b.visual.reparent(body, true)

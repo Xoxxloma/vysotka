@@ -41,7 +41,7 @@ func _next_move() -> void:
 	else:
 		attack = move["blow"]
 		aim_way = move.get("aim", Vector3.ZERO)
-		_windup(attack)
+		windup(attack)
 		var step: float = move.get("step", 0.0)
 		if step > 0.0:
 			_ladle_step(_windup_len, step)
@@ -54,7 +54,7 @@ func lead_aim(seconds: float) -> Vector3:
 	return to.normalized() if to.length() > 0.1 else direction_to_target()
 
 
-func _windup(blow: StringName) -> void:
+func windup(blow: StringName) -> void:
 	Events.sfx.emit(&"boss_windup", global_position)
 	_fresh = false
 	_aim = aim_way if aim_way != Vector3.ZERO else direction_to_target()
@@ -79,17 +79,17 @@ func _windup(blow: StringName) -> void:
 		Boss.KNIVES:
 			seconds = tune(&"boss/cook/knives_windup")
 		Boss.MOP:
-			seconds = _windup_knob(&"boss/cleaner/sweep_windup")
+			seconds = windup_knob(&"boss/cleaner/sweep_windup")
 		Boss.COLLAPSE:
-			seconds = _windup_knob(&"boss/cleaner/collapse_windup")
+			seconds = windup_knob(&"boss/cleaner/collapse_windup")
 		Boss.CHARGE:
 			seconds = runs.windup_sec()  # §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
 		Boss.KEYS:
-			seconds = _windup_knob(&"boss/concierge/keys_windup")
+			seconds = windup_knob(&"boss/concierge/keys_windup")
 		Boss.WHISTLE:
-			seconds = _windup_knob(&"boss/concierge/whistle_windup")
+			seconds = windup_knob(&"boss/concierge/whistle_windup")
 		Boss.CHECK:
-			seconds = _windup_knob(&"boss/concierge/check_windup")
+			seconds = windup_knob(&"boss/concierge/check_windup")
 	_windup_len = seconds / combos.phase_pace(_boss())  # §7а.5: phase 3 quicker.
 	enter_state(Boss.State.WINDUP, _windup_len)
 	figure.firm_for_windup()
@@ -118,9 +118,9 @@ func _draw_windup() -> void:
 				ends.append(start + direction * 8.0)
 			telegraph.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
 		Boss.MOP:
-			telegraph.show_circle(here, tune(&"boss/cleaner/sweep_radius") + body_radius, _windup_share())
+			telegraph.show_circle(here, tune(&"boss/cleaner/sweep_radius") + body_radius, windup_share())
 		Boss.COLLAPSE:
-			telegraph.show_circle(here, body_radius + 0.8, _windup_share())
+			telegraph.show_circle(here, body_radius + 0.8, windup_share())
 		Boss.CHARGE:
 			telegraph.show_line(here, runs.end_point(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
 		Boss.LUNGE:
@@ -140,7 +140,7 @@ func _strike(blow: StringName) -> void:
 			_combo_left -= 1
 			# The series goes on, then its end by where he is (§8яц.6): no pause between.
 			attack = Boss.LADLE if _combo_left > 0 else cook_moves.series_end()
-			_windup(attack)
+			windup(attack)
 			return
 		Boss.SLAM:
 			_slam_hit()
@@ -154,14 +154,14 @@ func _strike(blow: StringName) -> void:
 			Boss.BOILING.throw(_boss(), Boss.BOILING.spots(_boss(), _rng))
 			recover = tune(&"boss/cook/boil_recover")
 		Boss.KNIVES:
-			_throw_knives()
+			throw_knives()
 			recover = tune(&"boss/cook/knives_recover")
 		Boss.MOP:
 			_sweep()
 			recover = tune(&"boss/cleaner/sweep_recover")
 		Boss.COLLAPSE:
 			# Open while it falls (§7а.4): her pause lasts the fall.
-			recover = _collapse()
+			recover = collapse()
 		Boss.CHARGE:
 			runs.start()
 			return
@@ -169,7 +169,7 @@ func _strike(blow: StringName) -> void:
 			_throw_keys()
 			recover = Boss.KEYS_RECOVER
 		Boss.WHISTLE:
-			_whistle()
+			whistle()
 			figure.say(Strings.of(Boss.LINE_CALL))
 			recover = Boss.KEYS_RECOVER
 		Boss.CHECK:
@@ -186,7 +186,7 @@ func _strike(blow: StringName) -> void:
 
 ## The windup of the knob `base` in the phase now (§7а.4): `base` in phase 1,
 ## `base`_late in phases 2-3 where there is one.
-func _windup_knob(base: StringName) -> float:
+func windup_knob(base: StringName) -> float:
 	var late := StringName(String(base) + "_late")
 	if phase >= 2 and Boss.TUNING.has(late):
 		return tune(late)
@@ -194,7 +194,7 @@ func _windup_knob(base: StringName) -> float:
 
 
 ## How far the windup is, 0..1 (the growing fill of her telegraph).
-func _windup_share() -> float:
+func windup_share() -> float:
 	return clampf(1.0 - _state_left / maxf(_windup_len, 0.01), 0.0, 1.0)
 
 
@@ -259,7 +259,7 @@ func knife_start(direction: Vector3) -> Vector3:
 	return Flat.of(global_position) + direction * (body_radius + Boss.KNIFE_FRONT)
 
 
-func _throw_knives() -> void:
+func throw_knives() -> void:
 	var exclude: Array[RID] = [get_rid()]
 	if hurtbox != null:
 		exclude.append(hurtbox.get_rid())
@@ -370,7 +370,7 @@ func _exit_tree() -> void:
 ## The collapse (§7а.4): the building shakes, 6-10 chunks fall over the room,
 ## 3 of them aimed under the hero where he is when each starts to fall. Returns
 ## how long they fall: she is open that long.
-func _collapse() -> float:
+func collapse() -> float:
 	Events.camera_shake_requested.emit(Boss.COLLAPSE_SHAKE)
 	_falls.clear()
 	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/collapse_min")), roundi(tune(&"boss/cleaner/collapse_max")))

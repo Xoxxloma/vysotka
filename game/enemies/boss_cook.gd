@@ -91,24 +91,24 @@ func slam_step() -> float:
 func lunge_end(here: Vector3) -> Vector3:
 	var reach := minf(b.distance_to_target(), b.tune(&"boss/cook/lunge_len")) if b.has_live_target() else 0.0
 	var from := here + Vector3(0.0, 0.5, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from, from + b._aim * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
+	var query := PhysicsRayQueryParameters3D.create(from, from + b.aim() * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
 	query.exclude = [b.get_rid()]
 	var found := b.get_world_3d().direct_space_state.intersect_ray(query)
 	if found.is_empty():
-		return here + b._aim * reach
-	var stop := Flat.of(found["position"] as Vector3) - b._aim * b.body_radius
-	return stop if (stop - here).dot(b._aim) > 0.0 else here
+		return here + b.aim() * reach
+	var stop := Flat.of(found["position"] as Vector3) - b.aim() * b.body_radius
+	return stop if (stop - here).dot(b.aim()) > 0.0 else here
 
 
 ## Its windup: a red strip `lunge_width` wide from her to him, no longer than lunge_len, following him, its fill
 ## growing over `lunge_windup` to the blow.
 func draw_lunge() -> void:
 	if b.has_live_target():
-		b._aim = b.direction_to_target()
-		b.face(b._aim)
+		b.aim_along(b.direction_to_target())
+		b.face(b.aim())
 	var here := Flat.of(b.global_position)
 	var end := lunge_end(here)
-	b.telegraph.show_path(here, end, here.lerp(end, b._windup_share()), b.tune(&"boss/cook/lunge_width"))
+	b.telegraph.show_path(here, end, here.lerp(end, b.windup_share()), b.tune(&"boss/cook/lunge_width"))
 
 
 ## The lunge now, along the way its windup ended on, at `lunge_speed`: a wall, a column or an edge stops her, she
@@ -132,11 +132,11 @@ func tick_lunge(delta: float) -> void:
 	_strike_on(here)
 	_time += delta
 	var left := _length - here.distance_to(_from)
-	if left <= LUNGE_LEFT or b._state_left <= 0.0 or (_time > Boss.CHARGE_SETTLE and b._hit_ahead()):
+	if left <= LUNGE_LEFT or b.state_left() <= 0.0 or (_time > Boss.CHARGE_SETTLE and b.hit_ahead()):
 		_land()
 		return
-	b.move_velocity = b._aim * minf(lunge_speed(), left / maxf(delta, 0.0001))
-	b.face(b._aim)
+	b.move_velocity = b.aim() * minf(lunge_speed(), left / maxf(delta, 0.0001))
+	b.face(b.aim())
 
 
 ## Whoever is on the strip where she is now: hit once a lunge, pushed off her way.
@@ -147,7 +147,7 @@ func _strike_on(here: Vector3) -> void:
 		if _hit.has(id):
 			continue
 		_hit[id] = true
-		var blow := HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, b._off_path(found.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG)
+		var blow := HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG)
 		if found.take_hit(blow):
 			_landed = true
 			Events.sfx.emit(LUNGE_HIT_SOUND, found.global_position)
@@ -199,7 +199,7 @@ func tick_yank(delta: float) -> void:
 	if _yank_in < 0.0 and _yank_left < 0.0:
 		return
 	# The ladle stuck before her: she stands as the blow left her.
-	b.face(b._aim)
+	b.face(b.aim())
 	if _yank_in >= 0.0:
 		_yank_in -= delta
 		if _yank_in > 0.0:
@@ -221,7 +221,7 @@ func tick_yank(delta: float) -> void:
 
 func _yank_outline() -> PackedVector3Array:
 	var half := deg_to_rad(b.tune(&"boss/cook/yank_arc") * 0.5)
-	return Telegraph.sweep_outline(Flat.of(b.global_position), b._aim, b.tune(&"boss/cook/yank_range") + b.body_radius, half, 0.0)
+	return Telegraph.sweep_outline(Flat.of(b.global_position), b.aim(), b.tune(&"boss/cook/yank_range") + b.body_radius, half, 0.0)
 
 
 func _yank_hit() -> void:
@@ -231,9 +231,9 @@ func _yank_hit() -> void:
 	b.combos.note(YANK_ROW, "count")
 	for found in b.player_hurtboxes_near(here, b.tune(&"boss/cook/yank_range") + b.body_radius):
 		var to := Flat.of(found.global_position) - here
-		if to.length_squared() > 0.0001 and absf(b._aim.angle_to(to.normalized())) > half:
+		if to.length_squared() > 0.0001 and absf(b.aim().angle_to(to.normalized())) > half:
 			continue
-		var blow := HitInfo.make(b.tune(&"boss/cook/yank_damage"), HitInfo.KIND_MELEE, b, to.normalized() if to.length() > 0.01 else b._aim, b.tune(&"boss/cook/yank_push"), YANK_TAG)
+		var blow := HitInfo.make(b.tune(&"boss/cook/yank_damage"), HitInfo.KIND_MELEE, b, to.normalized() if to.length() > 0.01 else b.aim(), b.tune(&"boss/cook/yank_push"), YANK_TAG)
 		if found.take_hit(blow):
 			b.combos.note(YANK_ROW, "hits")
 			b.combos.note(YANK_ROW, "hero_damage", blow.amount)

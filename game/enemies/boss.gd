@@ -380,8 +380,6 @@ var _phase1_turns: int = 0  # §7а.5: phase 1's turns over - three, one a head,
 var _phase2_turns: int = 0  # Rules §8в.16г: the turns of phase 2 over (phase 3 waits for the first).
 var _stun_cut_done: bool = false
 var _turn_damage: float = 0.0
-## The length of the glitch running now.
-## The phase the running change belongs to, and the drum's turns over the usual in it.
 ## Her death where she stands (boss_death.gd).
 var death: DEATH = DEATH.new(self)
 ## §8яц.8: the concierge's guards in her round's window; §8яш.2: her walk and her close answers.
@@ -521,7 +519,7 @@ func _next_after(who: StringName) -> StringName:
 func perform(blow: StringName) -> void:
 	combos.cut(self)
 	attack = blow
-	_windup(blow)
+	windup(blow)
 
 
 ## Rules §8о.4: her head turned to `who` over `seconds` with no glitch - a
@@ -819,6 +817,17 @@ func _paint(glitching: bool) -> void:
 	if _word != null:
 		_word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
 		_word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
+
+
+## Her fall begins (boss_death.gd): the red back on her body, her title over her head gone.
+func title_off() -> void:
+	_paint(false)
+	_word.visible = false
+
+
+## Her hit flash off now: her body left lying in the room keeps her own look (boss_death.gd).
+func end_flash() -> void:
+	_end_flash()
 
 
 # --- the finale -----------------------------------------------------------------

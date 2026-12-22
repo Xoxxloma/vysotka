@@ -145,17 +145,17 @@ func _throw(boss: Boss, with: StringName) -> void:
 	boss.figure.play_voice(SOUNDS.get(with, with), false)
 	match with:
 		&"knives":
-			boss._throw_knives()
+			boss.throw_knives()
 		&"boil":
 			Boss.BOILING.throw(boss, _dodge_spots(boss))
 		&"collapse":
-			boss._collapse()
+			boss.collapse()
 		COLLAPSE_BEHIND:
-			boss._collapse()
+			boss.collapse()
 			_behind(boss)
 		&"whistle":
 			if boss.whistle_may():
-				boss._whistle()
+				boss.whistle()
 				boss.figure.say(Strings.of(Boss.LINE_CALL))
 		KEYS_CROSS:
 			var keys := BossKeysThrow.new().setup(boss, boss.weapon_point(), _way, boss.tune(&"boss/concierge/keys_reach"),
@@ -174,7 +174,7 @@ func _dodge_spots(boss: Boss) -> Array[Vector3]:
 	var radius := boss.tune(&"boss/cook/boil_puddle_radius")
 	var off := boss.tune(&"boss/cook/lunge_width") * 0.5 + radius + SIDE_MARGIN
 	for spot: Vector3 in [hero + side * off, hero - side * off, hero + way * off]:
-		Boss.BOILING._add(boss, out, spot, radius)
+		Boss.BOILING.add_spot(boss, out, spot, radius)
 	return out
 
 
@@ -188,7 +188,7 @@ func _behind(boss: Boss) -> void:
 	var past := Flat.of(boss.target.global_position) + way * boss.tune(&"boss/cleaner/collapse_behind")
 	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var k := 0
-	for fall: Dictionary in boss._falls:
+	for fall: Dictionary in boss.falls():
 		if not bool(fall["aimed"]):
 			continue
 		var spot := past + side * BEHIND_SPREAD * BEHIND_STEPS[mini(k, BEHIND_STEPS.size() - 1)]

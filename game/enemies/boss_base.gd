@@ -120,6 +120,16 @@ func cut_state() -> void:
 	_state_left = 0.0
 
 
+## Her state now lasts `seconds` at least (her next move no sooner).
+func hold_state(seconds: float) -> void:
+	_state_left = maxf(_state_left, seconds)
+
+
+## Her own stun for `seconds` (is_stunned()): her crash, her broken shield.
+func dazed_for(seconds: float) -> void:
+	_dazed_left = seconds
+
+
 func is_glitching() -> bool:
 	return state == Boss.State.GLITCH
 
@@ -168,7 +178,7 @@ func walk_speed() -> float:
 
 
 ## True when her last step met something ahead of her run.
-func _hit_ahead() -> bool:
+func hit_ahead() -> bool:
 	for i in get_slide_collision_count():
 		var normal := get_slide_collision(i).get_normal()
 		var flat_normal := Vector3(normal.x, 0.0, normal.z)
@@ -178,7 +188,7 @@ func _hit_ahead() -> bool:
 
 
 ## Off her path, to the side the point is on, and on ahead.
-func _off_path(point: Vector3) -> Vector3:
+func off_path(point: Vector3) -> Vector3:
 	var to := Flat.of(point) - Flat.of(global_position)
 	var side := to - _aim * to.dot(_aim)
 	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim

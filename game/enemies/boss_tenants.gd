@@ -103,7 +103,7 @@ func keys_back() -> void:
 
 
 ## The whistle: 4-5 creeps through 2-3 doors, no more than the floor has room for.
-func _whistle() -> void:
+func whistle() -> void:
 	var room := roundi(tune(&"boss/creeps_max")) - my_creeps().size()
 	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
 	# §8в.12: no waves at the boss - the phantoms of the loop's psychosis come with her whistle, within her
@@ -167,7 +167,7 @@ func raise_shield() -> void:
 
 ## Her shield stands while its wave lives; a creep flying into her at
 ## `break_speed` breaks it too.
-func _tick_shield() -> void:
+func tick_shield() -> void:
 	if shield_wave().is_empty():
 		_break_shield(&"wave")
 		return

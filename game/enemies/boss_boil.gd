@@ -42,14 +42,14 @@ static func spots(boss: Boss, rng: RandomNumberGenerator) -> Array[Vector3]:
 	if boss.target is CharacterBody3D:
 		var moving := (boss.target as CharacterBody3D).velocity
 		way = Vector3(moving.x, 0.0, moving.z)
-	_add(boss, out, hero, radius)
+	add_spot(boss, out, hero, radius)
 	if way.length() > MOVING:
 		var step := boss.tune(&"boss/cook/boil_lead_step")
 		for k in range(1, wanted + 2):
 			if out.size() >= wanted:
 				break
 			for share: float in SHORTER:
-				if _add(boss, out, hero + way.normalized() * step * float(k) * share, radius):
+				if add_spot(boss, out, hero + way.normalized() * step * float(k) * share, radius):
 					break
 	var start := rng.randf() * TAU
 	var ring := boss.tune(&"boss/cook/boil_ring")
@@ -57,12 +57,12 @@ static func spots(boss: Boss, rng: RandomNumberGenerator) -> Array[Vector3]:
 		if out.size() >= wanted:
 			break
 		var angle := start + TAU * float(tries) / maxf(float(wanted - 1), 1.0) + rng.randf_range(-0.3, 0.3)
-		_add(boss, out, hero + Vector3(cos(angle), 0.0, sin(angle)) * ring, radius)
+		add_spot(boss, out, hero + Vector3(cos(angle), 0.0, sin(angle)) * ring, radius)
 	return out
 
 
 ## `spot` taken into `out` when the floor is free there and it is apart from the rest.
-static func _add(boss: Boss, out: Array[Vector3], spot: Vector3, radius: float) -> bool:
+static func add_spot(boss: Boss, out: Array[Vector3], spot: Vector3, radius: float) -> bool:
 	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena != null:
 		if arena.over_pit(spot, radius * 0.5):

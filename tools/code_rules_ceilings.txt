@@ -1296,12 +1296,7 @@ private | game/drum/trophy_sheet.gd | 1
 private | game/drum/trophy_stamp.gd | 2
 private | game/drum/wet_floor.gd | 1
 private | game/enemies/bell_trio.gd | 2
-private | game/enemies/boss_concierge.gd | 3
-private | game/enemies/boss_cook.gd | 16
-private | game/enemies/boss_death.gd | 3
-private | game/enemies/boss_doubles.gd | 6
 private | game/enemies/boss_keys.gd | 2
-private | game/enemies/boss_runs.gd | 17
 private | game/enemies/bottle_burst.gd | 1
 private | game/enemies/bottle_look.gd | 8
 private | game/enemies/brigade_long_break.gd | 1
