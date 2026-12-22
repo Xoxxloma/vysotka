@@ -128,9 +128,6 @@ waves/* | systems
 pickups/* | systems
 
 # 5 run: the director, the tier's plan, rewards, meta, the log
-# the run's pick of a room's fight track by its seed and the tracks' launch memory (MusicDirector plays it)
-audio/music_variants.gd | run
-audio/music_entry.gd | run
 run/* | run
 
 # 6 present: interface, story, sound, feel, camera - they listen and show
