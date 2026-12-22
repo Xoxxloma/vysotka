@@ -33,7 +33,7 @@ comment-history | game/run/director/f1.gd | 3
 comment-history | game/run/director/fight.gd | 11
 comment-history | game/run/director/purchases.gd | 22
 comment-history | game/run/director/rewards.gd | 16
-comment-history | game/run/director/rooms.gd | 46
+comment-history | game/run/director/rooms.gd | 45
 comment-history | game/run/director/talks.gd | 11
 comment-history | game/run/run_director.gd | 86
 comment-history | game/run/run_log.gd | 42
@@ -363,7 +363,7 @@ gd-warning | game/run/director/events.gd | 8
 gd-warning | game/run/director/fight.gd | 1
 gd-warning | game/run/director/purchases.gd | 6
 gd-warning | game/run/director/rewards.gd | 5
-gd-warning | game/run/director/rooms.gd | 30
+gd-warning | game/run/director/rooms.gd | 22
 gd-warning | game/run/director/talks.gd | 10
 gd-warning | game/run/easter/corridor_queue.gd | 2
 gd-warning | game/run/easter/corridor_view.gd | 1
