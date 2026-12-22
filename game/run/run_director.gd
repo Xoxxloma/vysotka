@@ -435,13 +435,13 @@ func setup(
 	if _teacher == null:
 		_teacher = TeacherTasks.new()
 		add_child(_teacher)
-	_teacher.setup(self, player)
+	_teacher.setup(self, ctx.hero)
 	_teacher.bind_drum(ctx.drum)
 	# Rules §8м.4 («Шлейф», game-developer2's): the dash's strip.
 	if _trail == null:
 		_trail = MetaTrail.new()
 		add_child(_trail)
-	_trail.setup(player)
+	_trail.setup(ctx.hero)
 	# Rules §8н.8-12 (task 19): the story's ends of a run - the noise, the summary, the scenes.
 	if _story == null:
 		_story = StoryDirector.new()
