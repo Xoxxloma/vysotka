@@ -1,9 +1,6 @@
-## Rules §8яс.10-15 (task 44.5, step 2; matrix v3, the author's answers 8842f021; the
-## lead's): the framework - `upgrade/styles_step` 2 brings the new cards (StyleCards'
-## tables) into the pool, no caps (§8б.15 / §8ян.7 gone), a crossing at 2 + 2 on a
-## place of its own once (counted to no style); step 1 (the default, the tests' pin)
-## as before. Task 67: the «Раз» gone (the cards' levels: test_card_levels67), the rung
-## on the stairs after a boss, «Заявка» gone.
+## §8яс.10-15: `upgrade/styles_step` 2 brings StyleCards' new cards into the pool, no caps (§8б.15 / §8ян.7),
+## a crossing at 2 + 2 on a place of its own once (counted to no style), the rung on the stairs after a boss;
+## step 1 (the default, the tests' pin) as before.
 extends TestCase
 
 const SOURCE := &"test_styles_step2"
@@ -90,8 +87,8 @@ func test_the_styles_know_the_new_cards() -> bool:
 	return true
 
 
-## §8яс.11 (the lead): at 2 + 2 a crossing comes into the next choice of upgrades on a
-## place of its own, once; then it lies in the bag as any; it counts to no style.
+## §8яс.11: at 2 + 2 a crossing comes into the next choice of upgrades on a place of its own, once; then
+## it lies in the bag as any; it counts to no style.
 func test_a_crossing_at_two_and_two() -> bool:
 	_step(2)
 	var run := _run([&"karepin", &"reflex", &"damper"] as Array[StringName])
@@ -117,7 +114,7 @@ func test_a_crossing_at_two_and_two() -> bool:
 	return true
 
 
-## Step 1 (the default): the choice the very one of step 1 (85a95b56), roll for roll.
+## Step 1 (the default): the choice the very one of step 1, roll for roll.
 func test_step_one_as_before() -> bool:
 	_step(1)
 	var run := _run([&"karepin", &"reflex", &"damper", &"synapse"] as Array[StringName])
@@ -127,9 +124,8 @@ func test_step_one_as_before() -> bool:
 	return true
 
 
-## §8яс.11 (the catalog, the critic's patch): each step-2 card's line in the game
-## (power 1.5) word for word; task 67 at each of its levels (the catalog's «Ур. 1»,
-## «Ур. 2», «Ур. 3»); the rungs' and the crossings' theirs.
+## §8яс.11: each step-2 card's line in the game (power 1.5) as the catalog's, word for word, at each of its
+## levels («Ур. 1», «Ур. 2», «Ур. 3»); the rungs' and the crossings' theirs.
 func test_the_new_cards_as_the_catalog() -> bool:
 	_step(2)
 	Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, 1.5)
@@ -151,7 +147,7 @@ func test_the_new_cards_as_the_catalog() -> bool:
 	return true
 
 
-## Task 67: card `id`'s line at each level as the catalog's row (its «Ур. 1-3» after the effect).
+## Card `id`'s line at each level as the catalog's row (its «Ур. 1-3» after the effect).
 func _check_levels(id: StringName, upgrades: Dictionary) -> void:
 	var title := Upgrades.title_of(id)
 	var row: Array = upgrades.get(title, ["?", "?", "?", "?"])
@@ -159,9 +155,8 @@ func _check_levels(id: StringName, upgrades: Dictionary) -> void:
 		check_eq(Upgrades.line(id, level), row[level] if row.size() > level else "?", "task 67 «%s» ур. %d in the game as the catalog" % [title, level])
 
 
-## §8яс, task 53 (the author took the 43 posters: «оставить так и вносить в игру»):
-## each step-2 card of a choice (a rung never in one: its caption) its poster - its
-## name and its line, whole on the card, at 1600 x 900.
+## §8яс: each step-2 card of a choice (a rung never in one: its caption) its poster - its name and its line,
+## whole on the card, at 1600 x 900.
 func test_the_new_cards_with_their_posters_fit() -> bool:
 	_step(2)
 	var root := tree.root

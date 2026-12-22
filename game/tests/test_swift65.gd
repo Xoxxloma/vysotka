@@ -1,12 +1,6 @@
-## Task 65.10 (the author: «стриж — это недоудар … стрижу дать просто взрыв полосой»;
-## the lead: the hero cuts the lane himself, «Гиперболоид» has the lane from a stand):
-## «Стриж» (`lunge`) - the hero flies 9 m along the aim (module/lunge/lane) at 32 m/s,
-## untouchable, a wall stops him as a dash; the lane he passed, 2 m wide
-## (module/lunge/width), blows up behind him: 30 to each in it (module/lunge/lane_damage),
-## thrown aside off the axis; where he lands a blast 2.5 m round, 30 (splash_radius,
-## splash_damage). An overclocked one ×1.5 damage, ×1.25 metres (§8яу.3). Its echo on
-## the floor (task 64.4): the lane's strip, its width, and the blast's ring at its end.
-## The loop's drum (Stage.add_drum), Q fires chamber 1.
+## «Стриж» (`lunge`): the hero flies module/lunge/lane along the aim, untouchable, a wall stops him; the lane
+## behind him (module/lunge/width) blows up - lane_damage to each, thrown aside; a splash at the landing; overclocked
+## ×1.5 damage, ×1.25 metres (§8яу.3); its floor echo the lane's strip and the ring. The loop's drum, Q fires.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -14,7 +8,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const SOURCE := &"test_swift65"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
-## The task's numbers.
+## The rules' numbers.
 const LANE := 9.0
 const SPEED := 32.0
 const WIDTH := 2.0
@@ -113,7 +107,7 @@ func test_the_lane_blows_up_behind_him_and_a_blast_where_he_lands() -> bool:
 	_stage()
 	var on_axis := _creep(Vector3(0.0, 0.0, -3.0))
 	var inside := _creep(Vector3(0.8, 0.0, -5.0))
-	# Out of the way of the one thrown right (§8яш, 64.10: a body thrown into a body hurts both).
+	# Out of the way of the one thrown right (§8яш: a body thrown into a body hurts both).
 	var outside := _creep(Vector3(1.6, 0.0, -6.5))
 	var behind := _creep(Vector3(0.0, 0.0, 2.0))
 	var by_landing := _creep(Vector3(1.8, 0.0, -9.0))
@@ -183,7 +177,7 @@ func test_an_overclocked_one_15_times_the_damage_and_125_the_metres() -> bool:
 	return true
 
 
-## Task 64.4: Q fires with no aim before - the shot's shape left a moment where it went.
+## Q fires with no aim before - the shot's shape left a moment where it went.
 func test_its_echo_is_the_lane_and_the_blast_s_ring() -> bool:
 	_stage()
 	await physics_frames(3)

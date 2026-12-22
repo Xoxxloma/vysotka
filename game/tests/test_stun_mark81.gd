@@ -1,11 +1,6 @@
-## Task 81.2 (the author, 19 Dec 2026: «оглушение визуально ... никак не показывается»):
-## a stunned enemy carries a mark over its head all through its stun and loses it as
-## the stun ends; one mark for every enemy (EnemyBars puts it on, the bosses' too); it
-## follows is_stunned() alone - a boss that a stun does not stun shows none, a dead
-## enemy none. The author's pick (19 Dec, «круг из звездочек»): `fx/stun_mark` 3 - six
-## stars round a circle, the default; on the screen the circle never touches its health
-## bar (a brute's too). Sparks (1), a ring (2) and none (0) kept at the knob. The world's
-## amber over a dark rim: none of the signals (red, teal, static), below the three's gold.
+## A stunned enemy carries a mark over its head all its stun (EnemyBars, bosses too), following is_stunned()
+## alone; `fx/stun_mark` 3 - six stars round a circle - the default, never touching its health bar; sparks (1),
+## a ring (2), none (0) at the knob. The world's amber on a dark rim: no signal colour, below the three's gold.
 extends TestCase
 
 const STUN_MARK := preload("res://art/stun_mark.gd")

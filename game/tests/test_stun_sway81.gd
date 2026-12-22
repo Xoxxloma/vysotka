@@ -1,8 +1,6 @@
-## Task 81.5 (the author, 19 Dec 2026: «оглушен и сбитый крип это ж разные вещи»): a
-## stunned enemy stands and sways on the dizzy clip all its stun, its own idle back
-## after; knocked down (a hard push, a throw) it falls as ever, and still stunned after
-## its time on the floor it rises and sways. The creep and its kin (the shock worker,
-## «Отдел»), the shooter, the healer, the jumper, the kamikaze, the welder.
+## A stunned enemy stands and sways on the dizzy clip all its stun, its own idle back after; knocked down it
+## falls as ever and, still stunned after its time on the floor, rises and sways. The creep and its kin (the
+## shock worker, «Отдел»), the shooter, the healer, the jumper, the kamikaze, the welder.
 extends TestCase
 
 const STUN_SWAY := preload("res://art/stun_sway.gd")

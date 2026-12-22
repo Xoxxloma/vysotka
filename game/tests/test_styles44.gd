@@ -1,9 +1,6 @@
-## Rules §8яс (task 44.5, step 1; the author: «нужно думать над типичными стилями»):
-## every card's style mark (run/card_marks.gd - docs/catalog.md's «Стили» word for
-## word), the leading style (§8яс.3: the most cards taken, a tie to the one taken
-## last, none before the first), one card of it in each choice of upgrades and of
-## augmentations with `upgrade/styles` 1 (§8яс.4-5) and the choice as before with 0
-## (roll for roll), the card's «Стрелок 2/3» (§8яс.2), the run's record (§8яс.7).
+## §8яс: every card's style mark (run/card_marks.gd, the catalog's «Стили»), the leading style (§8яс.3), one
+## card of it in each choice of upgrades and augmentations with `upgrade/styles` 1 (§8яс.4-5), the old choice
+## with 0, the card's «Стрелок 2/3» (§8яс.2), the run's record (§8яс.7).
 extends TestCase
 
 const SOURCE := &"test_styles44"
@@ -126,7 +123,7 @@ func test_a_choice_of_upgrades_holds_the_leading_style() -> bool:
 	return true
 
 
-## Upgrades.draw as it was before §8яс (5af50b43).
+## Upgrades.draw as it was before §8яс.
 static func _old_draw(taken: Dictionary, rng: RandomNumberGenerator) -> Array[StringName]:
 	var bag := Upgrades.candidates(taken, [])
 	var out: Array[StringName] = []

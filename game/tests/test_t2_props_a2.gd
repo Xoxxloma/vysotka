@@ -1,15 +1,6 @@
-## Tier-2 props, batches A and B, their second half (the lead; dev3's scheme for
-## both halves): the author's Meshy models in place of the stand-ins' primitives -
-## the sewing hall (its rows: three machines of sewing_row and the fabric feeder
-## fabric_arm; two rows of the nine with the middle machine tipped over, No. 29,
-## its cloth by it; three mannequins, the cloth rolls, the cutting table, the
-## overalls' rack), the dormitory (the bunk bed: a kit of its own, basement_bed's
-## block, tier 1's beds kept; the helmets' shelf, the batteries' rack) and the
-## checkpoint (three turnstiles in a row, the guard's booth, the lockers, the
-## bench, the soda machine, the board of honour). Each thing a model, no box but
-## a screen's; drawn within its block but its overhangs (an open locker's door, a
-## turnstile's arms: OVERHANG); its body (block), its breaking and its theme as
-## the stand-in's.
+## Tier-2 props, batches A and B, second half: models in place of the stand-ins' primitives - the sewing hall
+## (rows, No. 29's tipped machine, mannequins, rolls, table, rack), the dormitory (bunk beds) and the checkpoint;
+## each a model, no box but a screen's, within its block but its OVERHANG; body, breaking and theme the stand-in's.
 extends TestCase
 
 const OVERHANG := 0.3
@@ -21,7 +12,7 @@ const KITS := {
 	"turnstiles": {"turnstiles": 3}, "guard_booth": {"guard_booth": 1}, "lockers": {"lockers": 1}, "locker_bench": {"locker_bench": 1},
 	"soda_machine": {"soda_machine": 1}, "honor_empty": {"honor_empty": 1}, "punch_clock": {"punch_clock": 1},
 }
-## The stand-ins' blocks and breaking (their bodies kept: R-55's ways as they were).
+## The stand-ins' blocks and breaking (their bodies kept: their ways as they were).
 const BLOCKS := {
 	"sewing_row": Vector2(4.0, 1.2), "sewing_row_fallen": Vector2(4.0, 1.2), "mannequins": Vector2(1.4, 0.6), "cloth_rolls": Vector2(1.8, 0.9),
 	"cutting_table": Vector2(3.0, 1.4), "overall_rack": Vector2(2.4, 0.6), "bunk_bed": Vector2(2.6, 1.7),
@@ -108,10 +99,9 @@ func test_the_sewing_hall_s_tipped_machines() -> bool:
 	return true
 
 
-## The checkpoint (Stairway): the punch clock flush with the east turnstiles and
-## the wall (R-55 by the rooms' own check); No. 58's stand on the north wall -
-## Godot's board and frames, the tier-1 workers' posters on it (pictures, not
-## boxes), two goosenecks' lamps of cold white (tier2.md §7: no neon box).
+## The checkpoint (Stairway): the punch clock flush with the east turnstiles and the wall; No. 58's stand on
+## the north wall - Godot's board and frames, the tier-1 workers' posters on it (pictures, not boxes), two
+## goosenecks' lamps of cold white (tier2.md §7: no neon box).
 func test_the_checkpoint_s_clock_and_stand() -> bool:
 	var layout := RoomTemplates.make(Stairway.ID)
 	var clocks: Array[Rect2] = []

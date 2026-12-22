@@ -1,12 +1,10 @@
-## Task 30 (the author's notes after playing task-28 from tier 2, 8 Dec), dev3's:
-## 30.6 the checkpoint's turnstiles let you through along the way in (each
-## cabinet along it, its arms across its lane, its reader's head toward the way
-## in). (30.7, a window's glass in front of the walls' lower band, went in task
-## 32, T3 with the look it checked - tier 2's halls without the classic order.)
+## Tier 2 fixes: the checkpoint's turnstiles let you through along the way in (each cabinet along it, its arms
+## across its lane, its reader's head toward the way in); the foundry's ladle goes down and up; the pouring
+## robots pour over the pit.
 extends TestCase
 
 
-## 30.6: «на проходной турникеты повёрнуты почему-то боком».
+## The turnstiles stand along the way in, not sideways.
 func test_the_turnstiles_let_you_through_along_the_way_in() -> bool:
 	var way := Vector3(Stairway.DOOR.x - Stairway.SPAWN.x, 0.0, Stairway.DOOR.y - Stairway.SPAWN.y).normalized()
 	var rows := 0
@@ -48,8 +46,7 @@ func test_the_turnstiles_let_you_through_along_the_way_in() -> bool:
 	return true
 
 
-## 30.8: «ведро посередине время от времени опускалось» - the ladle goes down
-## into the pit and up, on its chains paid out of the hoist; a look only.
+## The ladle goes down into the pit and up, on its chains paid out of the hoist; a look only.
 func test_the_foundry_s_ladle_goes_down_and_up() -> bool:
 	if ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) == null:
 		check(true, "no ladle's model in this clone")
@@ -93,8 +90,7 @@ func test_the_foundry_s_ladle_goes_down_and_up() -> bool:
 	return true
 
 
-## 30.8: «роборуки в центре тоже что-то делали» - each pouring robot turns,
-## reaches over the pit and tips its cup there; its base still, the overlays and
+## Each pouring robot turns, reaches over the pit and tips its cup there; its base still, the overlays and
 ## the workers' ports on its base only.
 func test_the_pouring_robots_pour_over_the_pit() -> bool:
 	if not RoomLook.available() or ObstacleLook.scene_of(FoundryMotion.ROBOT) == null:

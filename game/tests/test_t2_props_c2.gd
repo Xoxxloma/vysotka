@@ -1,10 +1,6 @@
-## Tier-2 props, batch C, my half (the lead; tier2.md §7): the sewing hall's steam
-## ironing press (No. 37) and two baskets of scraps (No. 36: Meshy refused it - the
-## parts bin smaller, a stack of the cloth rolls and scraps of cloth in it), the
-## checkpoint's scanning gate (No. 49, the lead's A2: over the whole cargo gate,
-## its posts flush with the turnstiles' rows, its bar alone stretched) and a sand
-## box against a wall of each workshop (No. 57: «по цехам у стен, 1 на цех»).
-## Each a model (the scraps boxes by design), within its block; R-55 kept.
+## Tier-2 props, batch C (tier2.md §7): the sewing hall's steam press (No. 37) and two scrap baskets (No. 36),
+## the checkpoint's scanning gate (No. 49) over the cargo gate, a sand box by a wall of each workshop (No. 57);
+## each a model (the scraps boxes by design), within its block; the ways kept.
 extends TestCase
 
 const OVERHANG := 0.3
@@ -74,8 +70,7 @@ func _keeps_the_ways(layout: RoomLayout, index: int) -> bool:
 	return Assemblies.keeps_the_ways(layout.obstacles[index], layout, others)
 
 
-## No. 37, No. 36: the press and two baskets at the sewing hall's near wall, each
-## flush with its neighbour (R-55).
+## No. 37, No. 36: the press and two baskets at the sewing hall's near wall, each flush with its neighbour.
 func test_the_sewing_hall_s_press_and_baskets() -> bool:
 	var id := StringName(RoomTemplates.T2_PREFIX + "sewing_hall")
 	var layout := RoomTemplates.make(id, false, AssemblyPicks.new(), 0)
@@ -87,9 +82,8 @@ func test_the_sewing_hall_s_press_and_baskets() -> bool:
 	return true
 
 
-## No. 49 (the lead's A2): the scanning gate over the whole cargo gate - its posts
-## flush with the turnstiles' rows, the way between them a full one (R-55) and
-## the cargo gate's 2.2 m and more (the critic's 98c19c0); its bar over the way.
+## No. 49: the scanning gate over the whole cargo gate - its posts flush with the turnstiles' rows, the way
+## between them a full one and the cargo gate's 2.2 m and more; its bar over the way.
 func test_the_checkpoint_s_scanning_gate() -> bool:
 	var layout := RoomTemplates.make(RoomTemplates.STAIRWAY)
 	var gates := _kits_of(layout, "scan_gate")
@@ -125,8 +119,8 @@ func test_the_checkpoint_s_scanning_gate() -> bool:
 	return true
 
 
-## No. 57: one sand box in each workshop, against a wall, facing in, R-55 kept;
-## none in the other rooms of tier 2.
+## No. 57: one sand box in each workshop, against a wall, facing in, the ways kept; none in the other
+## rooms of tier 2.
 func test_a_sand_box_in_each_workshop() -> bool:
 	var seen := 0
 	for path: StringName in Tiers.def(2).pools:

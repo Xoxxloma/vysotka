@@ -1,14 +1,6 @@
-## Task 28 (the lead): tier 2's props, batch A, on their models (assets/props/
-## tier2/<name>/model.glb -> art/props/<name>/model.glb; the author's notes,
-## tier2.md §4) in place of their stand-ins in the kits: each thing of a kit drawn
-## by its model, not a box; the whole inside the kit's block (its body as it was:
-## the ways of R-55 unchanged), its foot on the floor. The lathe shop: the CNC
-## lathe with its control cabinet and the robot arm on its bed; the conveyor of
-## two parts (Nos. 4 and 5: their belts one width at one height, joined with no
-## gap - fitted in Blender, tools/models/props/conveyor.py). The foundry: the
-## cupola turned with its tapping spout to the front, the mould stacks, the ladle
-## (its glued chains cut in Blender) hanging on Godot's chains of links from its
-## trunnions (PlaceLook._ladle).
+## Tier 2's props, batch A (tier2.md §4), on their models in place of the kits' stand-ins: each thing drawn by its
+## model inside the kit's block (its body and ways unchanged), on the floor - the lathe shop's CNC lathe, cabinet,
+## robot arm and two-part conveyor; the foundry's cupola, mould stacks and the ladle on chains (PlaceLook._ladle).
 extends TestCase
 
 ## The kits of the lathe shop and their things drawn by models.
@@ -22,8 +14,8 @@ const FOUNDRY: Dictionary[String, Array] = {
 	"mould_row": ["mould_row"],
 	"ladle_hoist": ["ladle_hoist"],
 }
-## Batches B and C (the lead after batch A): the lathe hall's and the foundry's
-## props in their kits - the stand-ins of the lathes the broken lathe (No. 2).
+## Batches B and C: the lathe hall's and the foundry's props in their kits - the stand-ins of the lathes the
+## broken lathe (No. 2).
 const BATCH_BC: Dictionary[String, Array] = {
 	"machine_stub": ["lathe_broken"],
 	"workbench": ["workbench"],
@@ -155,10 +147,9 @@ func test_the_conveyor_s_two_parts_join() -> bool:
 	return true
 
 
-## No. 6 and No. 55 (the lead's variant A): the press on its model - its frame
-## still, its posts outside the plate (no bodies), the die its head at HEAD_REST,
-## the ram from the head's top to the crown; no amber lamp; the beacon on its
-## crown clear glass and dark, red with its light turning while the outline is lit.
+## No. 6 and No. 55: the press on its model - its frame still, its posts outside the plate (no bodies), the
+## die its head at HEAD_REST, the ram from the head's top to the crown; no amber lamp; the beacon on its crown
+## clear glass and dark, red with its light turning while the outline is lit.
 func test_the_press_on_its_model_and_its_beacon() -> bool:
 	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
 		check(not ResourceLoader.exists(ObstacleLook.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
@@ -254,9 +245,8 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 	return true
 
 
-## No. 9 (for dev1's seated meat proxy): the worker's chair's points - Seat (its
-## seat's top, at about 0.4 of its height), Port (its head unit's socket, near
-## its top), Floor (its back's foot).
+## No. 9: the worker's chair's points - Seat (its seat's top, at about 0.4 of its height), Port (its head
+## unit's socket, near its top), Floor (its back's foot).
 func test_the_worker_chair_s_points() -> bool:
 	var scene := ObstacleLook.scene_of("worker_chair")
 	if scene == null:
@@ -359,11 +349,9 @@ func test_the_chain_hoist_s_hook_on_its_chain() -> bool:
 	return true
 
 
-## Batches B and C in their rooms: the lathe hall's and the foundry's new kits
-## there, none on another, 1.3 m and more off the enemies' marks, the hero's, the
-## ways in (1.0 on a wall); R-55 (Assemblies.keeps_the_ways: flush or a full way
-## to the walls and the rest); each way in's line clear for the elite (the soak
-## bot's audit). The chain hoist over the foundry's south moulds.
+## Batches B and C in their rooms: the lathe hall's and the foundry's new kits there, none on another, 1.3 m
+## and more off the enemies', the hero's marks and the ways in (1.0 on a wall); Assemblies.keeps_the_ways; each
+## way in's line clear for the elite (the soak bot's audit). The chain hoist over the foundry's south moulds.
 func test_batches_b_and_c_in_their_rooms() -> bool:
 	for id: StringName in BC_ROOMS:
 		for mirrored: bool in [false, true]:

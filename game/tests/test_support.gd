@@ -1,8 +1,6 @@
-## The healer (rules §8як.18, the author's rework of section 7 and D-039; the
-## lead's: hp 35, a hit never stops the aura): an aura of 5 m - the enemies in it
-## heal 4 % of their most a second (never the armour) and rage +25 % (their walk,
-## their attacks' pauses), two auras as one; it keeps to the middle of the crowd,
-## never runs; its death pops the aura - the rage off, those in it stand 0.5 s.
+## The healer (§8як.18, D-039; hp 35, a hit never stops the aura): an aura of 5 m - enemies in it heal 4 % of
+## their most a second (never armour) and rage +25 %, two auras as one; it keeps to the crowd's middle, never
+## runs; its death pops the aura - the rage off, those in it stand 0.5 s.
 extends TestCase
 
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
@@ -14,7 +12,7 @@ const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 var _world: Node3D
 
 
-## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+## Its numbers are of a hero of 100.
 func pinned() -> Dictionary:
 	return OLD_HERO
 
@@ -155,7 +153,7 @@ func test_the_brute_s_armour_stays_broken() -> bool:
 	return true
 
 
-## The lead: a hit does not stop the aura - nor stun it.
+## A hit does not stop the aura - nor stun it.
 func test_a_hit_does_not_stop_the_aura() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 20.0))
@@ -218,9 +216,8 @@ func test_its_death_pops_the_aura_and_stuns_them_half_a_second() -> bool:
 	return true
 
 
-## §8яз (task 42, the author's run 253900: four healers left of a wave stood by
-## their way in, the room unending till he walked there): alone, it comes up to
-## the hero - CLOSE_UP off him, facing him - and stays there.
+## §8яз: alone, it comes up to the hero - CLOSE_UP off him, facing him - and stays there (a wave's last
+## healers must not stand by their way in with the room unending).
 func test_alone_it_comes_up_to_the_hero() -> bool:
 	_begin()
 	var target := _target(Vector3.ZERO)

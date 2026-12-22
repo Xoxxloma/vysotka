@@ -1,12 +1,6 @@
-## Task 27, §4 (docs/levels/tier2.md «Итог»): tier 2's materials made by code
-## (T2Materials) - the workshops' forms on the factory's concrete (worn, oil
-## glossier than the rest, shavings), tier 1's corridors and the vents as they
-## were (the author, §8як.6); the walls' lower band in the factory's chipped
-## paint; the machines' inventory numbers stencilled on the floor, the shop's
-## name on the far wall; a screen's amber in its own map; no red in any of them.
-## Slice 3: the workshops' light - pendant lamps, cold white; amber only of the
-## melt and the screens (the wall things' lights off); the machines' screens on
-## their own map; the press's plate in a yellow-black band.
+## Tier 2's code-made materials (T2Materials, tier2.md «Итог»): the workshops' worn factory concrete, tier 1's
+## corridors and vents as they were (§8як.6), chipped paint on the walls' lower band, stencilled numbers and
+## names, screens on their own map, no red; the workshops' cold pendant light, amber only of melt and screens.
 extends TestCase
 
 ## The lights of a workshop that may be warm: the melt's, the screens', the
@@ -35,9 +29,8 @@ func test_the_workshops_stand_on_the_factory_s_concrete() -> bool:
 
 
 func test_the_floor_is_worn_oiled_and_strewn_with_shavings() -> bool:
-	# The critic after a09953c: no camouflage - the floor's picture no oil stain,
-	# its wet sheen all over (its gloss FLOOR_ROUGH, a little either side); the
-	# oil a machine's (Workshops.oil). R-76 with a margin: its tone lifted.
+	# No camouflage - the floor's picture no oil stain, its wet sheen all over (its gloss FLOOR_ROUGH, a
+	# little either side); the oil a machine's (Workshops.oil); its tone lifted with a margin.
 	var floor := T2Materials.factory_floor()
 	var albedo := floor.albedo_texture.get_image()
 	var rough := floor.roughness_texture.get_image() if floor.roughness_texture != null else null
@@ -117,8 +110,7 @@ func test_the_machines_are_numbered_and_the_shop_named() -> bool:
 	return true
 
 
-## Task 27, §4: the halls' columns (§5) with their cable bundles; the lathe
-## hall's loudspeaker on a column.
+## The halls' columns with their cable bundles; the lathe hall's loudspeaker on a column.
 func test_the_halls_columns_carry_their_cables() -> bool:
 	var columns := 0
 	for form in Workshops.FACTORY_FORMS:
@@ -163,7 +155,7 @@ func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
 	if band != null and band.get_child_count() > 0:
 		var piece := band.get_child(0) as MeshInstance3D
 		var paint := (piece.mesh as BoxMesh).material as StandardMaterial3D if piece.mesh is BoxMesh else piece.material_override as StandardMaterial3D
-		# (Task 30.13: a classic hall's lower band the dark stone dado, ClassicHall.)
+		# A classic hall's lower band the dark stone dado (ClassicHall).
 		var wanted := ClassicHall.dado().albedo_texture if ClassicHall.on(arena.layout) else T2Materials.factory_paint().albedo_texture
 		check(paint != null and paint.albedo_texture == wanted, "§4 the factory's chipped paint (30.13: a classic hall's stone dado)")
 	var stencils := arena.find_children("Stencil*", "MeshInstance3D", true, false)
@@ -193,8 +185,7 @@ func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
 		await physics_frames(1)
 		var shades := arena.find_children("Shade", "Node3D", true, false)
 		check(not shades.is_empty(), "§4 %s: the lamps' shades" % form)
-		# §8як.11 (the lead, task 28): a shade marks the stencil as a column - an
-		# enemy under it shows through.
+		# §8як.11: a shade marks the stencil as a column - an enemy under it shows through.
 		for shade in shades:
 			for mesh in shade.find_children("*", "MeshInstance3D", true, false):
 				check((mesh as MeshInstance3D).material_overlay == SeeThrough.column_mask(), "§8як.11 %s: the shade's %s marked" % [form, mesh.name])
@@ -233,11 +224,9 @@ func test_the_workshops_light_cold_amber_of_the_melt_and_screens() -> bool:
 	return true
 
 
-## The lead after slice 3 (the references): the workshops' wet floor - a
-## puddle catching each lamp's cold under it; their far walls' tall windows,
-## clear of the doors; cables on the floor from the columns' bundles to the
-## machines; the yellow-black hatched zones at the lines' ends and the
-## cupola's front, on free floor.
+## The workshops' wet floor - a puddle catching each lamp's cold under it; their far walls' tall windows,
+## clear of the doors; cables on the floor from the columns' bundles to the machines; the yellow-black hatched
+## zones at the lines' ends and the cupola's front, on free floor.
 func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 	var cabled := 0
 	var zoned := 0
@@ -252,8 +241,8 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 			check(lamps.any(func(lamp: Dictionary) -> bool: return (lamp["at"] as Vector2).distance_to(puddle["at"]) <= Workshops.WET_OFF + 0.01), "§4 %s: under a lamp" % layout.id)
 			check(layout.is_free(puddle["at"], float(puddle["size"]) * Workshops.WET_FREE), "§4 %s: on free floor" % layout.id)
 		var windows := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "windows" and bool(item.get("tall", false)))
-		# Task 31.9c (the lead): the double far wall's upper row counted with the low
-		# windows; a 3 m far wall with doors along it (the small shop) may have none.
+		# The double far wall's upper row counted with the low windows; a 3 m far wall with doors along
+		# it (the small shop) may have none.
 		var count := windows.size() + ClassicHall.upper_windows(layout).size()
 		if ClassicHall.raised(layout):
 			raised += 1
@@ -262,7 +251,7 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 			var x := (float(window["from"]) + float(window["to"])) * 0.5
 			for door in layout.doors:
 				if door.y < -layout.size.y * 0.5 + 1.0:
-					# Task 31.9c: off the door's steel frame by a pier (test_window_doors31 measures the drawn ones).
+					# Off the door's steel frame by a pier (test_window_doors31 measures the drawn ones).
 					check(absf(door.x - x) >= Door.WIDTH * 0.5 + DoorLook.SHOP_FRAME + Workshops.FAR_WINDOWS.WINDOW_PIER + Workshops.FAR_WINDOWS.window_half(layout) - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
 		for cable: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "floor_cable"):
 			cabled += 1
@@ -278,9 +267,8 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 	return true
 
 
-## Task 27, §4 (tier2.md «Во всех комнатах яруса»): the Housekeeper in every
-## workshop - its plan's LED board over the north door, its loudspeaker on a
-## column, its eye on a column (on the walls where a room has none: the checkpoint).
+## tier2.md «Во всех комнатах яруса»: the Housekeeper in every workshop - its plan's LED board over the north
+## door, its loudspeaker on a column, its eye on a column (on the walls where a room has none: the checkpoint).
 func test_the_housekeeper_in_every_workshop() -> bool:
 	var rooms: Array[RoomLayout] = []
 	for form in Workshops.FACTORY_FORMS:
@@ -292,8 +280,8 @@ func test_the_housekeeper_in_every_workshop() -> bool:
 			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
 				columns.append(layout.obstacles[index])
 		check(Array(layout.doors).any(func(door: Vector2) -> bool: return layout.inward_normal(door).is_equal_approx(Vector2(0.0, 1.0))), "§4 %s: a north door - the plan's board over it" % layout.id)
-		# Task 28 (No. 53): the workshops' eye the house's camera - on a column, or
-		# on the crane's bridge where the hall has one; the checkpoint's as before.
+		# The workshops' eye the house's camera - on a column, or on the crane's bridge where the hall has
+		# one; the checkpoint's as before.
 		var crane := layout.decor.any(func(item: Dictionary) -> bool: return item.get("kit", "") == "crane_bridge")
 		var eye := "upravdom_eye" if layout.id == Stairway.ID else Workshops.HOUSE_CAMERA
 		for kit: String in ["loudspeaker", eye]:
@@ -310,8 +298,8 @@ func test_the_housekeeper_in_every_workshop() -> bool:
 	return true
 
 
-## The critic after a09953c: the foundry's pit - the melt's glow from its middle
-## to its edge in its emission, its sparks, the ladle on chains of primitives.
+## The foundry's pit - the melt's glow from its middle to its edge in its emission, its sparks, the ladle on
+## chains of primitives.
 func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
@@ -337,7 +325,7 @@ func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 			var edge := glow.get_pixel(1, glow.get_height() / 2).r
 			check(middle > edge + 0.3, "§4 from the middle (%.2f) to the edge (%.2f)" % [middle, edge])
 	check(arena.find_child("Sparks", true, false) is GPUParticles3D, "§4 the melt's sparks")
-	# Task 28 (batch A, No. 17): the ladle on its model when its file is there.
+	# The ladle on its model (tier2.md No. 17) when its file is there.
 	var on_model := ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) != null
 	check(on_model or (arena.find_child("LadleBody", true, false) != null and arena.find_child("LadleRim", true, false) != null), "§4 the ladle of primitives (or on its model)")
 	var links := arena.find_children("Link*", "MeshInstance3D", true, false).size()
@@ -345,11 +333,9 @@ func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 	return true
 
 
-## The critic after a09953c with the lead: the lathe hall's columns in rows against
-## its side walls' mass (each against a lathe), its middle free; the grey
-## stand-ins of the lathes in rows along the yellow walkways either side of the
-## line, a full way off it. The checkpoint: the guard's booth, a bench, lockers
-## on two walls.
+## The lathe hall's columns in rows against its side walls' mass (each against a lathe), its middle free; the
+## grey lathe stand-ins in rows along the yellow walkways either side of the line, a full way off it. The
+## checkpoint: the guard's booth, a bench, lockers on two walls.
 func test_the_lathe_hall_rows_and_the_checkpoint_s_things() -> bool:
 	for mirrored: bool in [false, true]:
 		var hall := RoomTemplates.make(&"t2_lathe_hall", mirrored)
