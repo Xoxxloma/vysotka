@@ -39,6 +39,9 @@ signal step_started(step: StringName, chain: StringName)
 
 const ROLE := &"kadr"
 const SCENE := "res://enemies/kadrovik.tscn"
+## His draws' seed while the run has given him none (seed_with): never the clock or the
+## instance, so a run and a test replay (engineering §6.2).
+const DEFAULT_SEED := 7207
 const MOVES := preload("res://enemies/kadr_moves.gd")
 const LINES := preload("res://enemies/kadr_lines.gd")
 const LOOK := preload("res://art/kadr_look.gd")
@@ -243,7 +246,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	rng.seed = hash([get_instance_id(), ROLE])
+	rng.seed = DEFAULT_SEED
 	rooted = true
 	separation_enabled = false
 	knockback_scale = 0.0
@@ -357,7 +360,7 @@ func hall() -> Rect2:
 
 ## Where the hero stands when he is pulled to the desk: before it.
 func desk_front() -> Vector3:
-	return flat(global_position) + facing * (body_radius + 0.8)
+	return Flat.of(global_position) + facing * (body_radius + 0.8)
 
 
 # --- the fight ------------------------------------------------------------------------

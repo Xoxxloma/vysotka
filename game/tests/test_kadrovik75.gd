@@ -92,9 +92,39 @@ func test_he_sits_by_the_far_wall() -> bool:
 		var nearest := Vector2(clampf(desk.x, rect.position.x, rect.end.x), clampf(desk.y, rect.position.y, rect.end.y))
 		check(nearest.distance_to(desk) >= kadr.body_radius, "nothing of the room in his body: %s" % rect)
 	var seat := _arena.to_global(Vector3(desk.x, 0.0, desk.y))
-	check_near(Enemy.flat_distance(kadr.global_position, seat), 0.0, "at his desk", 0.05)
+	check_near(Flat.distance(kadr.global_position, seat), 0.0, "at his desk", 0.05)
 	check(kadr.facing.dot(Vector3.BACK) > 0.99, "facing the hall: %s" % kadr.facing)
 	check(kadr.desk_front().z > kadr.global_position.z + 1.0, "his desk's front in the hall")
+	return true
+
+
+## §8яэ.4: he does not move - his own «Архив кольцом» round the hero at his desk (or beside it) lays a
+## stack over his body, and the stone sets out whoever stands under it (§8в.16) but him: he stays at
+## his desk. (Was red on 548958d5: set out 1.7-3.5 m into the hall.)
+func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
+	var desk := OfficeRooms.BOSS_DESK
+	for hero_at: Vector3 in [Vector3(desk.x, 0.0, desk.y + 1.8), Vector3(desk.x + 1.8, 0.0, desk.y - 0.4)]:
+		var layout := Offices.make(OfficeRooms.BOSS_HALL_ID, false, null, 7504)
+		var kadr := _still(hero_at, layout)
+		await physics_frames(3)
+		var seat := kadr.global_position
+		kadr.moves.cancel()
+		kadr.moves.run(&"archive_ring", 15.0)
+		var stacks := 0
+		var waited := 0.0
+		while waited < 1.5:
+			_player.global_position = hero_at
+			_player.velocity = Vector3.ZERO
+			stacks = maxi(stacks, tree.get_nodes_in_group(BossChunk.GROUP).size())
+			await physics_frames(1)
+			waited += FRAME
+		check(stacks > 0, "hero at %s: his ring was laid" % hero_at)
+		check_near(Flat.distance(kadr.global_position, seat), 0.0, "hero at %s: he stays at his desk" % hero_at, 0.05)
+		for node in tree.get_nodes_in_group(BossChunk.GROUP):
+			node.free()
+		kadr.free()
+		_player.free()
+		_arena.free()
 	return true
 
 
@@ -149,6 +179,22 @@ func test_chains_come_out_of_a_bag() -> bool:
 	check(distinct.size() >= 4, "no turn: %d orders of 8 seeds" % distinct.size())
 	kadr.seed_with(7500)
 	check_eq(_draws(kadr, section.size()), orders[0], "the same seed, the same order")
+	return true
+
+
+## Engineering §6.2 (a fight by its seed): with no seed given (a test, a scene of his own) he still draws by
+## a seed of his own - two of him draw the same, whatever their nodes. (Was red on 548958d5: by his
+## instance id.)
+func test_unseeded_he_draws_the_same() -> bool:
+	var orders: Array = []
+	for i in 2:
+		var kadr := _still()
+		await physics_frames(2)
+		orders.append(_draws(kadr, 12))
+		kadr.free()
+		_player.free()
+		_arena.free()
+	check_eq(orders[1], orders[0], "two of him with no seed: the same draws")
 	return true
 
 

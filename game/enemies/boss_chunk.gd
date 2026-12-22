@@ -199,7 +199,7 @@ func _strike() -> void:
 
 
 ## Rules §8в.16 (the author: the hero stuck in the stone): whoever stands where
-## it lands - the hero under an aimed one, a creep, she - is set out of its
+## it lands - the hero under an aimed one, a creep, she; never a rooted one - is set out of its
 ## footprint first, at the nearest free place along one of SET_OUT_WAYS, not
 ## shut in the block it becomes.
 func _set_out() -> void:
@@ -224,6 +224,9 @@ func _set_out() -> void:
 	if hero != null and not bodies.has(hero):
 		bodies.append(hero)
 	for body in bodies:
+		# §8яэ.4: one that never moves (Enemy.rooted: the Kadrovik at his desk, the fused) stays under it.
+		if body is Enemy and (body as Enemy).rooted:
+			continue
 		var reach := half + _radius_of(body) + SET_OUT_GAP
 		var offset := Vector2(body.global_position.x - at.x, body.global_position.z - at.z)
 		if absf(offset.x) >= reach or absf(offset.y) >= reach:
