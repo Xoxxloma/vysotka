@@ -8,7 +8,6 @@ file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 li
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1208; 1212 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
@@ -57,9 +56,6 @@ func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-3
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
-func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 91; line 546, 91 lines of code
-func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 70; line 674, 70 lines of code
-func | game/run/run_log.gd::end_stats | game-developer | 2027-01-31 | max 69; line 1069, 69 lines of code
 func | game/story/before_the_job.gd::_build_van | game-developer-3 | 2027-01-31 | max 63; line 258, 63 lines of code
 func | game/tests/qa/qa_room_audit.gd::room | game-qa-setup | 2027-01-31 | max 70; line 71, 70 lines of code
 func | game/tests/qa/test_qa_again48.gd::test_a_neighbour_left_and_back_then_his_gift_once | game-qa-setup | 2027-01-31 | max 70; line 128, 70 lines of code
