@@ -40,7 +40,7 @@ const MAINS_STEP := 2.2
 ## mains lie low, side by side on saddles of angle steel MAINS_SADDLE over the floor.
 const MAINS_SADDLE := 0.35
 const MAINS_FLANGE_EVERY := 3.0
-## A wall this thick at least is a block of the flats: its top a dark roof.
+## A wall this thick at least is a block of the flats (FlatsLook in a cut).
 const ROOF_FROM := 3.0
 ## Rules §8д.8: the masses of the ducts (PlaceRooms.DUCT_WALL steel, PlaceRooms.DUCT concrete) cut this high
 ## (`vent/mass_height`), a concrete slab on the cut (a dark cut read as a hole), not see-through. The height keeps
@@ -48,10 +48,6 @@ const ROOF_FROM := 3.0
 ## wherever the camera's bounds hold its focus.
 const MASS_HEIGHT := 1.2
 const MASS_KEY := &"vent/mass_height"
-const COLOR_ROOF := Color(0.035, 0.04, 0.05)
-const COLOR_ROOF_EDGE := Color(0.3, 0.31, 0.34)
-const COLOR_ROOF_WINDOW := Color(0.3, 0.21, 0.12)
-const ROOF_EDGE := 0.25
 ## Things that stand on a stage filling their obstacle (the red corner's tribune alone in its 3 x 8 m was a
 ## speck from above): the stage's height and the thing's real height on it, m.
 const STAGED: Dictionary[String, Dictionary] = {"tribune": {"stage": 0.45, "height": 1.3}}
@@ -136,98 +132,106 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		return 0
 	var placed := 0
 	for index in layout.obstacles.size():
-		var rect := layout.obstacles[index]
 		var body := geometry.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D
 		if body == null:
 			continue
 		var holder := Node3D.new()
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
-		var kind := layout.obstacle_kind(index)
-		if String(kind).begins_with(KIT_PREFIX):
-			# A kit of things (Kit), turned as the room says, by its own seed; §8д.3: an assembly the room
-			# was set with in its variant, named Assembly_<name>, its lamps lit.
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			var assembly := _assembly_at(layout, index)
-			var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index), int(assembly.get("variant", Kit.VARIANT_PLAIN)))
-			if kit != null:
-				kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
-				kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
-				holder.add_child(kit)
-				placed += 1
-				if not assembly.is_empty():
-					kit.name = Assemblies.NODE_PREFIX + String(assembly["name"])
-					placed += _assembly_lamps(holder, kit)
-			continue
-		if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
-			# The obstacle is a thing of the place (or the scaffolding), no plinth.
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			if kind == PlaceRooms.SCAFFOLD:
-				placed += ScaffoldLook.build(holder, rect, index)
-			else:
-				# §8г.1: grown as its rect, its height too.
-				placed += _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
-			continue
-		if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
-			# A block of the flats is the flats in a cut.
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			# §8с.13: on tier 2 the cut is the store's bays; in tier 2's classic order its bays kept.
-			placed += FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout), FlatsLook.OFFICE if Offices.on(layout) else FlatsLook.SALON if Palace.on(layout) else &"")
-			continue
-		if kind == PlaceRooms.MAINS:
-			# The mains of the heating on their supports (the technical floor).
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			placed += _mains(holder, rect)
-			continue
-		if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
-			# The ducts' masses (§8д.8): the steel between two ducts, a concrete
-			# duct of a chamber - cut low, the slab of the concrete on top.
-			placed += _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
-			continue
-		if kind == MeatProxies.KIND:
-			# A meat proxy - its figure, no box.
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			placed += MeatProxies.build(holder, layout, index)
-			continue
-		if kind == RoomTemplates.PILLAR:
-			# The classic hall's white marble column (ClassicHall).
-			if ClassicHall.on(layout):
-				placed += ClassicHall.column(holder, body, rect)
-				continue
-			# A column of the house - plinth, chamfered shaft, cornice.
-			placed += _column(holder, body, rect, RoomLook.wall_material_of(layout))
-			continue
-		if kind == CorridorTemplate.WALL:
-			# The corridor's wall: the grey box painted, up to the ceiling; no moon shadow - a 3 m wall
-			# darkened half the corridor.
-			placed += _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
-			if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
-				# A block of the flats, not a wall: its top is the dark of a roof, not the wall's stripes.
-				holder.add_child(_roof(rect))
-			continue
-		holder.add_child(_plinth(rect))
-		if kind == RoomTemplates.TABLE:
-			placed += _tables(holder, rect, layout.obstacle_height, layout.barrels)
-			for node in body.find_children("*", "MeshInstance3D", false, false):
-				(node as MeshInstance3D).visible = false
-			continue
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash([SEED, rect.position, rect.size])
-		var columns := maxi(1, roundi(rect.size.x / CELL))
-		var rows := maxi(1, roundi(rect.size.y / CELL))
-		var cell := Vector2(rect.size.x / columns, rect.size.y / rows)
-		var top := layout.obstacle_height * MAX_HEIGHT_SHARE
-		for column in columns:
-			for row in rows:
-				var centre := rect.position + cell * Vector2(column + 0.5, row + 0.5)
-				placed += _fill(holder, names[_pick(names, rng)], centre, cell, top, rng)
-		for node in body.find_children("*", "MeshInstance3D", false, false):
-			(node as MeshInstance3D).visible = false
+		placed += _dress_obstacle(layout, index, body, holder, names)
+	return placed
+
+
+## Obstacle `index` of `layout` dressed by its kind under `holder`, its grey `body`
+## hidden where its look takes the box's place. Returns the props placed.
+static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder: Node3D, names: PackedStringArray) -> int:
+	var rect := layout.obstacles[index]
+	var kind := layout.obstacle_kind(index)
+	if String(kind).begins_with(KIT_PREFIX):
+		_hide_box(body)
+		return _kit_obstacle(holder, layout, index)
+	if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
+		# The obstacle is a thing of the place (or the scaffolding), no plinth.
+		_hide_box(body)
+		if kind == PlaceRooms.SCAFFOLD:
+			return ScaffoldLook.build(holder, rect, index)
+		# §8г.1: grown as its rect, its height too.
+		return _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
+	if kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ROOF_FROM:
+		# A block of the flats is the flats in a cut; §8с.13: on tier 2 the cut is the store's bays; in
+		# tier 2's classic order its bays kept.
+		_hide_box(body)
+		return FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout), FlatsLook.OFFICE if Offices.on(layout) else FlatsLook.SALON if Palace.on(layout) else &"")
+	if kind == PlaceRooms.MAINS:
+		# The mains of the heating on their supports (the technical floor).
+		_hide_box(body)
+		return _mains(holder, rect)
+	if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
+		# The ducts' masses (§8д.8): the steel between two ducts, a concrete
+		# duct of a chamber - cut low, the slab of the concrete on top.
+		return _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
+	if kind == MeatProxies.KIND:
+		# A meat proxy - its figure, no box.
+		_hide_box(body)
+		return MeatProxies.build(holder, layout, index)
+	if kind == RoomTemplates.PILLAR:
+		# The classic hall's white marble column (ClassicHall); else a column of the house - plinth,
+		# chamfered shaft, cornice.
+		if ClassicHall.on(layout):
+			return ClassicHall.column(holder, body, rect)
+		return _column(holder, body, rect, RoomLook.wall_material_of(layout))
+	if kind == CorridorTemplate.WALL:
+		# The corridor's wall: the grey box painted, up to the ceiling; no moon shadow - a 3 m wall
+		# darkened half the corridor.
+		return _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
+	holder.add_child(_plinth(rect))
+	var placed := 0
+	if kind == RoomTemplates.TABLE:
+		placed = _tables(holder, rect, layout.obstacle_height, layout.barrels)
+	else:
+		placed = _junk(holder, rect, layout.obstacle_height * MAX_HEIGHT_SHARE, names)
+	_hide_box(body)
+	return placed
+
+
+## The meshes of an obstacle's grey `body` hidden: its look stands in its place.
+static func _hide_box(body: Node3D) -> void:
+	for node in body.find_children("*", "MeshInstance3D", false, false):
+		(node as MeshInstance3D).visible = false
+
+
+## A kit of things (Kit) for obstacle `index`, turned as the room says, by its own seed; §8д.3: an
+## assembly the room was set with in its variant, named Assembly_<name>, its lamps lit.
+static func _kit_obstacle(holder: Node3D, layout: RoomLayout, index: int) -> int:
+	var rect := layout.obstacles[index]
+	var kind := layout.obstacle_kind(index)
+	var assembly := _assembly_at(layout, index)
+	var kit := Kit.make(String(kind).trim_prefix(KIT_PREFIX), hash([SEED, index, rect]), layout.obstacle_scale(index), int(assembly.get("variant", Kit.VARIANT_PLAIN)))
+	if kit == null:
+		return 0
+	kit.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+	kit.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
+	holder.add_child(kit)
+	var placed := 1
+	if not assembly.is_empty():
+		kit.name = Assemblies.NODE_PREFIX + String(assembly["name"])
+		placed += _assembly_lamps(holder, kit)
+	return placed
+
+
+## The junk props of `names` on a plain obstacle `rect`, a grid of cells about CELL wide, each
+## filled under `top` by the rect's own seed.
+static func _junk(holder: Node3D, rect: Rect2, top: float, names: PackedStringArray) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([SEED, rect.position, rect.size])
+	var columns := maxi(1, roundi(rect.size.x / CELL))
+	var rows := maxi(1, roundi(rect.size.y / CELL))
+	var cell := Vector2(rect.size.x / columns, rect.size.y / rows)
+	var placed := 0
+	for column in columns:
+		for row in rows:
+			var centre := rect.position + cell * Vector2(column + 0.5, row + 0.5)
+			placed += _fill(holder, names[_pick(names, rng)], centre, cell, top, rng)
 	return placed
 
 
@@ -450,48 +454,57 @@ static func _mains(holder: Node3D, rect: Rect2) -> int:
 	var rest := MAINS_SADDLE + 0.03
 	var pipes: Array = [[-width * 0.3, rest + 0.17, 0.17, wrap], [0.0, rest + 0.11, 0.11, paint], [width * 0.3, rest + 0.13, 0.13, paint]]
 	for pipe: Array in pipes:
-		var tube := CylinderMesh.new()
-		tube.top_radius = pipe[2]
-		tube.bottom_radius = pipe[2]
-		tube.height = length - 0.1
-		var mesh := MeshInstance3D.new()
-		mesh.mesh = tube
-		mesh.material_override = pipe[3]
-		mesh.rotation.z = PI * 0.5
-		mesh.position = Vector3(0.0, pipe[1], pipe[0])
-		group.add_child(mesh)
-		var flanges := maxi(1, floori(length / MAINS_FLANGE_EVERY))
-		for i in flanges:
-			var ring := CylinderMesh.new()
-			ring.top_radius = float(pipe[2]) + 0.035
-			ring.bottom_radius = ring.top_radius
-			ring.height = 0.06
-			var flange := MeshInstance3D.new()
-			flange.mesh = ring
-			flange.material_override = steel
-			flange.rotation.z = PI * 0.5
-			flange.position = Vector3(-length * 0.5 + length * (float(i) + 0.5) / flanges, pipe[1], pipe[0])
-			group.add_child(flange)
+		_mains_pipe(group, pipe, length, steel)
 	var supports := maxi(2, roundi(length / MAINS_STEP) + 1)
 	for i in supports:
-		var x := -length * 0.5 + 0.15 + (length - 0.3) * float(i) / float(supports - 1)
-		# A low saddle: two short legs, the beam the pipes lie on.
-		for side: float in [-1.0, 1.0]:
-			var post := BoxMesh.new()
-			post.size = Vector3(0.07, MAINS_SADDLE, 0.07)
-			var leg := MeshInstance3D.new()
-			leg.mesh = post
-			leg.material_override = steel
-			leg.position = Vector3(x, MAINS_SADDLE * 0.5, side * (width * 0.5 - 0.06))
-			group.add_child(leg)
-		var bar := BoxMesh.new()
-		bar.size = Vector3(0.07, 0.06, width - 0.05)
-		var beam := MeshInstance3D.new()
-		beam.mesh = bar
-		beam.material_override = steel
-		beam.position = Vector3(x, MAINS_SADDLE, 0.0)
-		group.add_child(beam)
+		_mains_saddle(group, -length * 0.5 + 0.15 + (length - 0.3) * float(i) / float(supports - 1), width, steel)
 	return 1
+
+
+## One pipe of the mains (`pipe`: [across, height, radius, material]) `length` long along x, its
+## steel flanges every MAINS_FLANGE_EVERY.
+static func _mains_pipe(group: Node3D, pipe: Array, length: float, steel: Material) -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = pipe[2]
+	tube.bottom_radius = pipe[2]
+	tube.height = length - 0.1
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = tube
+	mesh.material_override = pipe[3]
+	mesh.rotation.z = PI * 0.5
+	mesh.position = Vector3(0.0, pipe[1], pipe[0])
+	group.add_child(mesh)
+	var flanges := maxi(1, floori(length / MAINS_FLANGE_EVERY))
+	for i in flanges:
+		var ring := CylinderMesh.new()
+		ring.top_radius = float(pipe[2]) + 0.035
+		ring.bottom_radius = ring.top_radius
+		ring.height = 0.06
+		var flange := MeshInstance3D.new()
+		flange.mesh = ring
+		flange.material_override = steel
+		flange.rotation.z = PI * 0.5
+		flange.position = Vector3(-length * 0.5 + length * (float(i) + 0.5) / flanges, pipe[1], pipe[0])
+		group.add_child(flange)
+
+
+## A low saddle of the mains at `x`: two short legs, the beam the pipes lie on, `width` across.
+static func _mains_saddle(group: Node3D, x: float, width: float, steel: Material) -> void:
+	for side: float in [-1.0, 1.0]:
+		var post := BoxMesh.new()
+		post.size = Vector3(0.07, MAINS_SADDLE, 0.07)
+		var leg := MeshInstance3D.new()
+		leg.mesh = post
+		leg.material_override = steel
+		leg.position = Vector3(x, MAINS_SADDLE * 0.5, side * (width * 0.5 - 0.06))
+		group.add_child(leg)
+	var bar := BoxMesh.new()
+	bar.size = Vector3(0.07, 0.06, width - 0.05)
+	var beam := MeshInstance3D.new()
+	beam.mesh = bar
+	beam.material_override = steel
+	beam.position = Vector3(x, MAINS_SADDLE, 0.0)
+	group.add_child(beam)
 
 
 ## A row of kitchen tables with a gas stove in it, along the longer side of
@@ -598,60 +611,6 @@ static func _stage(rect: Rect2, height: float) -> MeshInstance3D:
 	stage.mesh = slab
 	stage.position = Vector3(rect.get_center().x, height * 0.5, rect.get_center().y)
 	return stage
-
-
-## The dark flat top of a block of the flats, over its column.
-static func _roof(rect: Rect2) -> MeshInstance3D:
-	var dark := StandardMaterial3D.new()
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.albedo_color = COLOR_ROOF
-	# The blocks read as a void without it: the roof has the walls' grain, a light edge of its cut and a few
-	# warm windows of the flats under it.
-	var wall := RoomLook.wall_material()
-	if wall != null:
-		dark.albedo_texture = wall.albedo_texture
-		dark.uv1_triplanar = true
-		dark.uv1_world_triplanar = true
-		dark.uv1_scale = wall.uv1_scale
-	var plane := PlaneMesh.new()
-	plane.size = rect.size
-	plane.material = dark
-	var roof := MeshInstance3D.new()
-	roof.name = "Roof"
-	roof.mesh = plane
-	roof.position = Vector3(rect.get_center().x, PILLAR_HEIGHT + 0.01, rect.get_center().y)
-	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var edge := StandardMaterial3D.new()
-	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	edge.albedo_color = COLOR_ROOF_EDGE
-	var half := rect.size * 0.5
-	for strip: Array in [
-			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, -half.y + ROOF_EDGE * 0.5)],
-			[Vector2(rect.size.x, ROOF_EDGE), Vector2(0.0, half.y - ROOF_EDGE * 0.5)],
-			[Vector2(ROOF_EDGE, rect.size.y), Vector2(-half.x + ROOF_EDGE * 0.5, 0.0)],
-			[Vector2(ROOF_EDGE, rect.size.y), Vector2(half.x - ROOF_EDGE * 0.5, 0.0)]]:
-		roof.add_child(_flat_piece(strip[0], strip[1], edge, 0.004))
-	var warm := StandardMaterial3D.new()
-	warm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	warm.albedo_color = COLOR_ROOF_WINDOW
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(rect)
-	var count := clampi(roundi(rect.size.x * rect.size.y / 60.0), 2, 4)
-	for i in count:
-		var at := Vector2(rng.randf_range(-half.x + 1.5, half.x - 1.5), rng.randf_range(0.0, half.y - 1.5))
-		roof.add_child(_flat_piece(Vector2(0.9, 0.55), at, warm, 0.006))
-	return roof
-
-
-static func _flat_piece(size: Vector2, at: Vector2, material: Material, lift: float) -> MeshInstance3D:
-	var plane := PlaneMesh.new()
-	plane.size = size
-	plane.material = material
-	var piece := MeshInstance3D.new()
-	piece.mesh = plane
-	piece.position = Vector3(at.x, lift, at.y)
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return piece
 
 
 static func _plinth(rect: Rect2) -> MeshInstance3D:

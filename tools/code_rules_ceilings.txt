@@ -108,7 +108,7 @@ gd-warning | game/art/neighbour_look.gd | 13
 gd-warning | game/art/neon_glow.gd | 1
 gd-warning | game/art/neon_look.gd | 2
 gd-warning | game/art/nomenklatura_look.gd | 1
-gd-warning | game/art/obstacle_look.gd | 17
+gd-warning | game/art/obstacle_look.gd | 15
 gd-warning | game/art/off_shift_look.gd | 6
 gd-warning | game/art/overlays.gd | 17
 gd-warning | game/art/palace_look.gd | 1
