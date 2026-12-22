@@ -69,7 +69,7 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	var psychosis := PsychosisLoop.new()
 	add_node(psychosis)
 	await frames(1)
-	var knob := psychosis.tune(&"psychosis/screen_glitch")
+	var knob := Psychosis.screen_glitch()
 	check_near(psychosis.strength(), knob, "no boss: the knob", 0.0001)
 	var boss := BOSS_SCENE.instantiate() as Boss
 	add_node(boss)

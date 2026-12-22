@@ -6,11 +6,21 @@
 ## question takes the installed module ids (Drum.module_ids()).
 ## Rules: docs/features/drum-brawl/design.md, sections 5 and 6; §8яу.1 (task 50):
 ## no glitches of a black chamber any more - psychosis grows by the overclocked shots.
+## Its pure functions of a total - the ladder's step (§8яу.36), the level (0-2) the look, the sound and the
+## scrap go by - and the screen's glitches' knob: every layer reads them here.
 class_name Psychosis
 extends RefCounted
 
 ## The top of the scale.
 const MAX := 100.0
+## The ladder's steps (§8яу.36): «Шум», «Двоение», «Подмена», «Ложь»; 0 - none.
+const NOISE := 1
+const DOUBLE := 2
+const SWAP := 3
+const LIE := 4
+const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
+const LADDER_KEY := &"psychosis/ladder"
+const SCREEN_KEY := &"psychosis/screen_glitch"
 ## Psychosis never above this (the neighbours' tour: short of the breakdown at
 ## MAX, NeighbourTour.PSYCHOSIS_TOP); MAX in the game. RunDirector's F1Part sets it.
 static var ceiling: float = MAX
@@ -25,6 +35,14 @@ const DEFAULTS: Dictionary[StringName, float] = {
 	## Task 8 (rules §8б.16, game-developer's upgrades «Препарат Н-7» x0.75 and
 	## «Без тормозов» x1.25): what add() puts on the accumulated.
 	&"psychosis/gain_scale": 1.0,
+	## §8яу.36: 1 the ladder; 0 the two levels of §8в.12 instead.
+	&"psychosis/ladder": 1.0,
+	&"psychosis/step_noise": 20.0,
+	&"psychosis/step_double": 40.0,
+	&"psychosis/step_swap": 60.0,
+	&"psychosis/step_lie": 80.0,
+	## The screen's glitches (§8н.15б, the settings): 1 as the rules say, 0 none, more stronger.
+	&"psychosis/screen_glitch": 1.0,
 }
 
 ## The part of psychosis that the shots and mad modules add and a rest room takes
@@ -51,6 +69,48 @@ static func base(module_ids: Array[StringName]) -> float:
 			continue
 		total += _t(&"psychosis/base_handmade") if def.handmade else _t(&"psychosis/base_normal")
 	return total
+
+
+## The ladder is on (`psychosis/ladder`).
+static func ladder_on() -> bool:
+	return _t(LADDER_KEY) >= 0.5
+
+
+## The psychosis step `step` (1-4) begins at: its knob, «Порог»'s shift on it.
+static func threshold(step: int) -> float:
+	return _t(STEP_KEYS[clampi(step, 1, 4) - 1]) + PsychosisLive.threshold_shift()
+
+
+## The four thresholds (the look's marks on the arc).
+static func thresholds() -> Array[float]:
+	var out: Array[float] = []
+	for step in range(1, 5):
+		out.append(threshold(step))
+	return out
+
+
+## The step of psychosis `value` (0-4); 0 with the ladder off.
+static func step_of(value: float) -> int:
+	if not ladder_on():
+		return 0
+	var step := 0
+	for index in range(1, 5):
+		if value >= threshold(index) - 0.001:
+			step = index
+	return step
+
+
+## The level (0-2) psychosis `value` is on: the old rules' by 40 and 70
+## (`psychosis/glitch_mid`, `glitch_high`), the ladder's by «Двоение» and «Подмена» (§8яу.39).
+static func level_of(value: float) -> int:
+	var mid := threshold(DOUBLE) if ladder_on() else _t(&"psychosis/glitch_mid")
+	var high := threshold(SWAP) if ladder_on() else _t(&"psychosis/glitch_high")
+	return 2 if value >= high - 0.001 else (1 if value >= mid - 0.001 else 0)
+
+
+## The screen's glitches' strength (`psychosis/screen_glitch`, never below 0): 0 - off, the still frame instead.
+static func screen_glitch() -> float:
+	return maxf(_t(SCREEN_KEY), 0.0)
 
 
 ## How much can be accumulated with these modules installed.

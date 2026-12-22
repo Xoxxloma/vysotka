@@ -6,6 +6,11 @@ extends Node
 
 const GROUP := &"psychosis_loop"
 
+## «Порог» (§8л): the source of how far the ladder's thresholds are moved now (MetaPerks.threshold_shift), the
+## meta's registry filled as it loads. Here, in a script with no dependencies: Psychosis is loaded through
+## ModuleDb with the meta, so a static of its own set from the meta's static init would be reset after it.
+static var _threshold_shift: Callable
+
 
 ## The screen's glitch level now: 0, 1 (light), 2 (strong) - Psychosis' level of the run's psychosis.
 func glitch_level() -> int:
@@ -38,6 +43,19 @@ static func breaking(tree: SceneTree) -> bool:
 static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
 	var live := _in(tree)
 	return live.phantom_scenes() if live != null else ([] as Array[PackedScene])
+
+
+## Registers «Порог»'s source (MetaPerks as it loads).
+static func shift_thresholds_by(source: Callable) -> void:
+	_threshold_shift = source
+
+
+## How far the ladder's thresholds are moved now; 0 with no source.
+static func threshold_shift() -> float:
+	if not _threshold_shift.is_valid():
+		return 0.0
+	var shift: float = _threshold_shift.call()
+	return shift
 
 
 static func _in(tree: SceneTree) -> PsychosisLive:

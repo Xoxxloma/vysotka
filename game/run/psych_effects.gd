@@ -161,7 +161,7 @@ func comedown_on() -> bool:
 
 ## §8яу.45: the Psych's cards' numbers × this - `ladder/psych_cards` with the ladder on.
 static func card_scale() -> float:
-	return maxf(LADDER.tuned(&"ladder/psych_cards"), 0.0) if LADDER.on() else 1.0
+	return maxf(LADDER.tuned(&"ladder/psych_cards"), 0.0) if Psychosis.ladder_on() else 1.0
 
 
 ## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage

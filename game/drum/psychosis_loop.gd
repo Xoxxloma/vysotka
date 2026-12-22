@@ -58,8 +58,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/ampoules": 1.0,
 	&"psychosis/ampoule_floor": 5.0,
 	&"psychosis/ampoule_sec": 0.5,
-	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
-	&"psychosis/screen_glitch": 1.0,
 	## §8яу.10 (the author: «снижай»): 1.25 and 1.5 (were 1.5 and 2).
 	&"scrap/psychosis_40": 1.25,
 	&"scrap/psychosis_70": 1.5,
@@ -69,7 +67,7 @@ const TUNING: Dictionary[StringName, float] = {
 const OLD_PHANTOMS_70 := Vector2i(3, 4)
 const OLD_SHOOTER := 0.5
 const LADDER := preload("res://drum/psychosis_ladder.gd")
-## The thresholds are psychosis' own (40, 70: Psychosis.DEFAULTS) and its top.
+## The old rules' thresholds are psychosis' own (Psychosis.DEFAULTS); the levels - Psychosis.level_of.
 const MID_KEY := &"psychosis/glitch_mid"
 const HIGH_KEY := &"psychosis/glitch_high"
 
@@ -217,8 +215,8 @@ static func of(tree: SceneTree) -> PsychosisLoop:
 ## How many phantoms psychosis `total` brings: [min, max] (0, 0 below 40; the
 ## ladder's: from «Двоение» `phantoms_40_min` and `_max` by turns).
 static func phantom_range(total: float) -> Vector2i:
-	if LADDER.on():
-		var on := total >= LADDER.threshold(LADDER.DOUBLE) - 0.001
+	if Psychosis.ladder_on():
+		var on := total >= Psychosis.threshold(Psychosis.DOUBLE) - 0.001
 		return Vector2i(roundi(tuned(&"psychosis/phantoms_40_min")), roundi(tuned(&"psychosis/phantoms_40_max"))) if on else Vector2i.ZERO
 	if total >= Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY]):
 		return OLD_PHANTOMS_70
@@ -227,23 +225,9 @@ static func phantom_range(total: float) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## The level (0-2) psychosis `total` is on: the old rules' by 40 and 70
-## (`psychosis/glitch_mid`, `glitch_high`), the ladder's by «Двоение» and «Подмена».
-static func level_of(total: float) -> int:
-	var mid := LADDER.threshold(LADDER.DOUBLE) if LADDER.on() else Tuning.f(MID_KEY, Psychosis.DEFAULTS[MID_KEY])
-	var high := LADDER.threshold(LADDER.SWAP) if LADDER.on() else Tuning.f(HIGH_KEY, Psychosis.DEFAULTS[HIGH_KEY])
-	return 2 if total >= high - 0.001 else (1 if total >= mid - 0.001 else 0)
-
-
-## The screen's glitch level of psychosis `total`: 0 below 40, 1 at 40-69, 2 at 70+
-## (the ladder's: 1 from 40, 2 from 60 - §8яу.39).
-static func glitch_level_of(total: float) -> int:
-	return level_of(total)
-
-
 ## The scrap of a room cleared at psychosis `total` is multiplied by this.
 static func scrap_scale_of(total: float) -> float:
-	return [1.0, tuned(&"scrap/psychosis_40"), tuned(&"scrap/psychosis_70")][level_of(total)]
+	return [1.0, tuned(&"scrap/psychosis_40"), tuned(&"scrap/psychosis_70")][Psychosis.level_of(total)]
 
 
 ## The phantoms of a wave coming now (rules §8в.12): their number by psychosis
@@ -255,7 +239,7 @@ func phantom_scenes() -> Array[PackedScene]:
 		return out
 	var total := _controller.psychosis_total()
 	var span := phantom_range(total)
-	if LADDER.on():
+	if Psychosis.ladder_on():
 		if span.y > 0:
 			_phantom_waves += 1
 			for i in (span.x if _phantom_waves % 2 == 1 else span.y):
@@ -316,15 +300,15 @@ func get_frame() -> Panel:
 ## The breakdown's screen on or off: the fill at FILL_ALPHA times the glitches'
 ## knob (up to 1), or the frame when the knob is 0.
 func _show_breakdown(on: bool) -> void:
-	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var knob := Psychosis.screen_glitch()
 	_fill.color = Color(STATIC.KEY, FILL_ALPHA * minf(knob, 1.0))
 	_fill.visible = on and knob > 0.0
 	_frame.visible = on and knob <= 0.0
 
 
-## The screen's glitch level now (glitch_level_of psychosis; 0 out of the loop).
+## The screen's glitch level now (Psychosis.level_of; 0 out of the loop).
 func glitch_level() -> int:
-	return glitch_level_of(_controller.psychosis_total()) if is_on() else 0
+	return Psychosis.level_of(_controller.psychosis_total()) if is_on() else 0
 
 
 ## A burst of the screen's glitch is on: its level, its stripes shown, how far
@@ -396,7 +380,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 ## The glitches' strength now: `psychosis/screen_glitch`, times BOSS_ROOM_SCALE
 ## while the boss is in the room (§8в.16г).
 func strength() -> float:
-	var knob := maxf(tune(&"psychosis/screen_glitch"), 0.0)
+	var knob := Psychosis.screen_glitch()
 	return knob * BOSS_ROOM_SCALE if _boss_here() else knob
 
 
@@ -416,7 +400,7 @@ func _glitch_screen(delta: float) -> void:
 	if _tear_left > 0.0:
 		_tear_left -= delta
 		# The breakdown's own frame stays while it lasts.
-		_frame.visible = _tear_left > 0.0 or (_breakdown_left > 0.0 and maxf(tune(&"psychosis/screen_glitch"), 0.0) <= 0.0)
+		_frame.visible = _tear_left > 0.0 or (_breakdown_left > 0.0 and Psychosis.screen_glitch() <= 0.0)
 	var level := glitch_level()
 	var power := strength()
 	if _burst_left > 0.0:

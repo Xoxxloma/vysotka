@@ -48,7 +48,6 @@ const TORN_MIN := 0.45
 const TORN_RATE := 12.0
 const FADE_SEC := 0.6
 const LOOK_SEC := 0.5
-const GLITCH_KEY := &"psychosis/screen_glitch"
 ## Drawn this many frames unseen once a ladder stands (its shader made then).
 const WARM_FRAMES := 2
 ## A streak: its height (px of the 1600 x 900 screen), its waits thrown this share
@@ -191,7 +190,7 @@ static func streak_every(psychosis: float, from: float = 80.0) -> float:
 
 ## True when the screen's glitches are off (the still frame instead).
 static func still() -> bool:
-	return Tuning.f(GLITCH_KEY, PsychosisLoop.TUNING[GLITCH_KEY]) <= 0.0
+	return Psychosis.screen_glitch() <= 0.0
 
 
 func _init() -> void:

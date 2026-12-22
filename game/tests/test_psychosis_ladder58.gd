@@ -93,7 +93,7 @@ func test_the_knobs_are_the_rules() -> bool:
 		&"ladder/psych_cards": 1.05,
 	}
 	for key: StringName in knobs:
-		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, -1.0)), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
+		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, Psychosis.DEFAULTS.get(key, -1.0))), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
 	# §8яу.41: the mark 70 gone - its phantoms' knobs, «Мания» and «Инерция» at 60.
 	for gone: StringName in [&"psychosis/phantoms_70_min", &"psychosis/phantoms_70_max", &"psychosis/phantom_shooter"]:
 		check(not PsychosisLoop.TUNING.has(gone), "§8яу.41 no `%s`" % gone)
@@ -101,7 +101,7 @@ func test_the_knobs_are_the_rules() -> bool:
 	check_near(Strike.TUNING[&"strike/berserk_from"], 60.0, "§8яу.41 «Инерция» from 60")
 	check_near(TeacherTasks.PSY_TEST, 60.0, "§8яу.41 the test: three rooms at 60+")
 	# §8яу.43's «the floor never at «Подмена»» undone by the author (task 60.10: «дно психоза 60»).
-	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], LADDER.TUNING[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
+	check_near(PsychosisLoop.TUNING[&"psychosis/floor_max"], Psychosis.DEFAULTS[&"psychosis/step_swap"], "task 60.10: floor_max at the step 60")
 	return true
 
 
@@ -128,9 +128,9 @@ func test_the_threshold_perk_moves_all_four() -> bool:
 	MetaStore.set_steps(&"threshold", 2)
 	var shift := MetaPerks.threshold_shift()
 	check(shift > 0.0, "control: «Порог» bought moves the thresholds (%.0f)" % shift)
-	check_eq(LADDER.thresholds(), [20.0 + shift, 40.0 + shift, 60.0 + shift, 80.0 + shift] as Array[float], "§8яу.36 «Порог» moves all four")
-	check_eq(LADDER.step_of(20.0 + shift - 1.0), 0, "under the first moved: none")
-	check_eq(LADDER.step_of(80.0 + shift), 4, "the fourth moved")
+	check_eq(Psychosis.thresholds(), [20.0 + shift, 40.0 + shift, 60.0 + shift, 80.0 + shift] as Array[float], "§8яу.36 «Порог» moves all four")
+	check_eq(Psychosis.step_of(20.0 + shift - 1.0), 0, "under the first moved: none")
+	check_eq(Psychosis.step_of(80.0 + shift), 4, "the fourth moved")
 	return true
 
 

@@ -108,7 +108,7 @@ func _on_module_resolved(_module: StringName, action: StringName, _chamber: int)
 ## No. 52: the psychosis crossed 40 or 70 upward; with the ladder (§8яу.44, task 58)
 ## its steps up and down are its own (psychosis_ladder.gd: Events.sfx).
 func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
-	if PsychosisLoop.LADDER.on():
+	if Psychosis.ladder_on():
 		_psychosis = total
 		return
 	for threshold in THRESHOLDS:

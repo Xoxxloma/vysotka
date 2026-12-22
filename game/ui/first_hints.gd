@@ -47,7 +47,6 @@ const TEXT_KEYS: Dictionary[StringName, StringName] = {
 	INSPECTOR: &"HINT_INSPECTOR", OVERCLOCK: &"FIRST_OVERCLOCK", FLOOR: &"FIRST_FLOOR",
 	BREAKDOWN: &"FIRST_BREAKDOWN", PSY_STEP: &"FIRST_PSY_STEP", RUNG: &"FIRST_RUNG", HERO_ARMOR: &"FIRST_HERO_ARMOR",
 }
-const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## §8ял.3: the hints shown once a run (the run's first), not once a save.
 const RUN_IDS: Array[StringName] = [INSPECTOR]
 ## A card shown shorter than SHOW_SEC: the inspector's one line - gone before
@@ -358,7 +357,7 @@ func _look_psychosis() -> void:
 		notice(FLOOR)
 	if PsychosisLoop.breaking(get_tree()):
 		notice(BREAKDOWN)
-	if LADDER.step_of(drum.psychosis_total()) > 0:
+	if Psychosis.step_of(drum.psychosis_total()) > 0:
 		notice(PSY_STEP)
 
 

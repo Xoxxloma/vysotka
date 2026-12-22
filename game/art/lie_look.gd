@@ -34,7 +34,6 @@ const SEGMENTS := 64
 const DASH := 0.32
 const BACKING := 0.72
 const FADE_SEC := 0.25
-const GLITCH_KEY := &"psychosis/screen_glitch"
 
 const CODE := """
 shader_type spatial;
@@ -99,7 +98,7 @@ static func material() -> ShaderMaterial:
 
 ## True when the screen's glitches are off (the contour still).
 static func still() -> bool:
-	return Tuning.f(GLITCH_KEY, PsychosisLoop.TUNING[GLITCH_KEY]) <= 0.0
+	return Psychosis.screen_glitch() <= 0.0
 
 
 func _ready() -> void:

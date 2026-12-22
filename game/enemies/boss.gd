@@ -1490,7 +1490,7 @@ func _whistle() -> void:
 	var count := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_min")), roundi(tune(&"boss/concierge/whistle_max"))), room)
 	# Rules §8в.12 (the critic's review): no waves at the boss - the phantoms of
 	# the loop's psychosis come with her whistle, within her `boss/creeps_max`.
-	var phantoms := PsychosisLoop.phantoms_now(get_tree())
+	var phantoms := PsychosisLive.phantoms_now(get_tree())
 	phantoms.resize(clampi(room - maxi(count, 0), 0, phantoms.size()))
 	_call_creeps(count, false, phantoms)
 	_whistle_wait = _rng.randf_range(tune(&"boss/concierge/whistle_every_min"), tune(&"boss/concierge/whistle_every_max"))

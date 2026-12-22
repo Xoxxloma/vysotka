@@ -554,10 +554,10 @@ static func _lives_word(count: int) -> String:
 static func _threshold_line(at: int) -> String:
 	var each := roundi(tuned(&"meta/threshold/shift"))
 	var shift := tuned(&"meta/threshold/shift") * at
-	if PsychosisLoop.LADDER.on():
+	if Psychosis.ladder_on():
 		var marks := PackedStringArray()
-		for key: StringName in PsychosisLoop.LADDER.STEP_KEYS:
-			marks.append(str(roundi(PsychosisLoop.LADDER.tuned(key) + shift)))
+		for key: StringName in Psychosis.STEP_KEYS:
+			marks.append(str(roundi(Tuning.f(key, Psychosis.DEFAULTS[key]) + shift)))
 		return "пороги психоза +%d: ступени с %s и %s" % [each, ", ".join(marks.slice(0, 3)), marks[3]]
 	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 
@@ -723,6 +723,11 @@ static func drum_cut() -> float:
 ## «Порог» (§8л): how far the thresholds of psychosis are moved now.
 static func threshold_shift() -> float:
 	return tuned(&"meta/threshold/shift") * steps_acting(&"threshold")
+
+
+## «Порог» moves the ladder's thresholds (Psychosis.threshold): registered as this loads.
+static func _static_init() -> void:
+	PsychosisLive.shift_thresholds_by(MetaPerks.threshold_shift)
 
 
 ## «Сервопривод» (§8м): the fists' tempo now - 1 + `meta/servo/speed` a step

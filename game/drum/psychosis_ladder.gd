@@ -1,6 +1,6 @@
 ## Rules §8яу.36-47 (task 58): the psychosis ladder - four steps by psychosis
 ## whole (the floor in it), from nought: 20 «Шум», 40 «Двоение», 60 «Подмена»,
-## 80 «Ложь» (`psychosis/step_*`, «Порог» moves all four: MetaPerks.threshold_shift).
+## 80 «Ложь» (`psychosis/step_*`, «Порог» moves all four: Psychosis.threshold, step_of).
 ## The steps pile up: at 80 all below act too. Only in the drum's loop
 ## (PsychosisLoop.is_on); `psychosis/ladder` 0 - none, the psychosis of before task 58.
 ##   - 20+ «Шум»: the boards (LedBoard: noise_line, stutter);
@@ -27,20 +27,9 @@ signal step_changed(step: int, previous: int)
 signal swap_started(room: Node)
 
 const LIE_GROUP := &"lie_zones"
-const NOISE := 1
-const DOUBLE := 2
-const SWAP := 3
-const LIE := 4
-const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
 const CAPTIONS: Array[StringName] = [&"PSY_STEP_NOISE", &"PSY_STEP_DOUBLE", &"PSY_STEP_SWAP", &"PSY_STEP_LIE"]
 const TABLE_KEYS: Array[StringName] = [&"PSY_TABLE_NOISE", &"PSY_TABLE_DOUBLE", &"PSY_TABLE_SWAP", &"PSY_TABLE_LIE"]
 const TUNING: Dictionary[StringName, float] = {
-	## §8яу.36: 1 the ladder; 0 the psychosis of before task 58 (one build, one variable).
-	&"psychosis/ladder": 1.0,
-	&"psychosis/step_noise": 20.0,
-	&"psychosis/step_double": 40.0,
-	&"psychosis/step_swap": 60.0,
-	&"psychosis/step_lie": 80.0,
 	## §8яу.37: every this-th change of a board's line a line of LED_PSY_*, this long.
 	&"ladder/noise_every": 3.0,
 	&"ladder/noise_sec": 1.5,
@@ -64,7 +53,9 @@ const TUNING: Dictionary[StringName, float] = {
 ## The steps' say over the enemies: Tuning modifiers of this source on Enemy's scales -
 ## the step each comes in on and its knob (§8яу.38-40; Enemy.pace, rest_scale, damage_scale_of).
 const MODIFIERS := &"psychosis_ladder"
-const STEP_FROM: Dictionary[StringName, int] = {&"enemy/haste_scale": DOUBLE, &"enemy/angry_scale": SWAP, &"enemy/rest_scale": LIE}
+const STEP_FROM: Dictionary[StringName, int] = {
+	&"enemy/haste_scale": Psychosis.DOUBLE, &"enemy/angry_scale": Psychosis.SWAP, &"enemy/rest_scale": Psychosis.LIE,
+}
 const STEP_KNOB: Dictionary[StringName, StringName] = {
 	&"enemy/haste_scale": &"ladder/haste", &"enemy/angry_scale": &"ladder/angry", &"enemy/rest_scale": &"ladder/rest",
 }
@@ -105,35 +96,6 @@ static func register() -> void:
 		tuned(key)
 
 
-## The ladder is on (`psychosis/ladder`).
-static func on() -> bool:
-	return tuned(&"psychosis/ladder") >= 0.5
-
-
-## The psychosis step `step` (1-4) begins at: its knob, «Порог»'s shift on it.
-static func threshold(step: int) -> float:
-	return tuned(STEP_KEYS[clampi(step, 1, 4) - 1]) + MetaPerks.threshold_shift()
-
-
-## The four thresholds (the look's marks on the arc).
-static func thresholds() -> Array[float]:
-	var out: Array[float] = []
-	for step in range(1, 5):
-		out.append(threshold(step))
-	return out
-
-
-## The step of psychosis `total` (0-4); 0 with the ladder off.
-static func step_of(total: float) -> int:
-	if not on():
-		return 0
-	var step := 0
-	for index in range(1, 5):
-		if total >= threshold(index) - 0.001:
-			step = index
-	return step
-
-
 ## The step now in the tree (0 with no ladder or out of the loop).
 static func now() -> int:
 	return _now
@@ -151,7 +113,7 @@ static func is_boss(node: Node) -> bool:
 
 ## §8яу.37 «Шум»: the boards' noise is on.
 static func noise_on() -> bool:
-	return _now >= NOISE
+	return _now >= Psychosis.NOISE
 
 
 ## §8яу.37: `text` stuttering once - a word of it said twice, or its first syllable
@@ -188,7 +150,7 @@ static func table_lines() -> Array[String]:
 	var out: Array[String] = [Strings.of(&"PSY_TABLE_TITLE")]
 	for step in range(1, 5):
 		var line := Strings.of(TABLE_KEYS[step - 1])
-		out.append(line % roundi(threshold(step)) if line.contains("%d") else line)
+		out.append(line % roundi(Psychosis.threshold(step)) if line.contains("%d") else line)
 	out.append(Strings.of(&"PSY_TABLE_NOTE"))
 	return out
 
@@ -252,7 +214,7 @@ func step() -> int:
 
 func _physics_process(delta: float) -> void:
 	var total := _controller.psychosis_total() if _loop_on() else 0.0
-	var now := step_of(total)
+	var now := Psychosis.step_of(total)
 	if now != _step:
 		_change(now, true)
 	_tick_lies(delta)
@@ -267,10 +229,10 @@ func _change(now: int, heard: bool) -> void:
 	_step = now
 	_now = now
 	_apply_steps()
-	if now >= LIE and was < LIE:
+	if now >= Psychosis.LIE and was < Psychosis.LIE:
 		_lie_wait = tuned(&"ladder/lie_every")
 	step_changed.emit(now, was)
-	if now >= SWAP and was < SWAP:
+	if now >= Psychosis.SWAP and was < Psychosis.SWAP:
 		swap_started.emit(_room())
 	if not heard:
 		return
@@ -293,8 +255,8 @@ func _on_started() -> void:
 	_rng.seed = hash([int(_loop.call(&"run_seed")) if is_instance_valid(_loop) else 0, &"lie"])
 	_clear_lies()
 	var total := _controller.psychosis_total() if _loop_on() else 0.0
-	if step_of(total) != _step:
-		_change(step_of(total), false)
+	if Psychosis.step_of(total) != _step:
+		_change(Psychosis.step_of(total), false)
 
 
 func _on_room_started(_info: Dictionary) -> void:
@@ -303,7 +265,7 @@ func _on_room_started(_info: Dictionary) -> void:
 
 ## «Подмена» with each wave on it.
 func _on_wave_started(_index: int, _total: int) -> void:
-	if _step >= SWAP:
+	if _step >= Psychosis.SWAP:
 		swap_started.emit(_room())
 
 
@@ -314,7 +276,7 @@ func _room() -> Node:
 # --- «Без передышки»: a phantom of every ghost_every-th killed (§8яу.40) -----------
 
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
-	if _step < LIE or not is_instance_valid(enemy) or enemy is not Enemy or Phantom.is_phantom(enemy) or is_boss(enemy):
+	if _step < Psychosis.LIE or not is_instance_valid(enemy) or enemy is not Enemy or Phantom.is_phantom(enemy) or is_boss(enemy):
 		return
 	_kills += 1
 	if _kills % maxi(roundi(tuned(&"ladder/ghost_every")), 1) != 0:
@@ -327,7 +289,7 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 # --- «Ложь»: the false zones (§8яу.40) ----------------------------------------------
 
 func _tick_lies(delta: float) -> void:
-	if _step < LIE or not _fighting() or boss_room():
+	if _step < Psychosis.LIE or not _fighting() or boss_room():
 		_lie_wait = tuned(&"ladder/lie_every")
 		return
 	_lie_wait -= delta

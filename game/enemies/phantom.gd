@@ -2,7 +2,7 @@
 ## damage, dies and counts in its wave - whose body runs with psychosis' static
 ## (task 57, the author's variant D; was a violet glow) round its red spot, eyes
 ## and outline, which stay an enemy's: the red outline tells it from the hero's
-## grey «Манекен». Through a breakdown (PsychosisLoop.breaking) it does not glow:
+## grey «Манекен». Through a breakdown (PsychosisLive.breaking) it does not glow:
 ## as the real ones.
 ##
 ## The glow is a shell over the model itself: each of its meshes drawn once more,
@@ -84,7 +84,7 @@ func _process(_delta: float) -> void:
 		_dress()
 		if _rims.is_empty() and _waited >= MODEL_WAIT_FRAMES:
 			_add_shell()
-	_show(not _dead and not PsychosisLoop.breaking(get_tree()))
+	_show(not _dead and not PsychosisLive.breaking(get_tree()))
 
 
 ## True while its body glows (alive, not in a breakdown).

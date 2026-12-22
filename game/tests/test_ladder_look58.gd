@@ -109,8 +109,8 @@ func test_the_arc_shows_four_steps_and_lights_the_passed() -> bool:
 	check_eq(Array(arc.ladder_marks()), [25.0, 45.0, 65.0, 85.0], "«Порог» +5: all four marks moved")
 	Tuning.remove_modifiers(SOURCE)
 	# `psychosis/ladder` 0: as before task 58.
-	Tuning.f(PsychosisBar.LADDER_KEY, 1.0)
-	Tuning.add_modifier(SOURCE, PsychosisBar.LADDER_KEY, Tuning.Op.SET, 0.0)
+	Tuning.f(Psychosis.LADDER_KEY, 1.0)
+	Tuning.add_modifier(SOURCE, Psychosis.LADDER_KEY, Tuning.Op.SET, 0.0)
 	check(arc.ladder_marks().is_empty(), "`psychosis/ladder` 0: no step marks, the old ones")
 	check_eq(arc.ladder_step(), 0, "`psychosis/ladder` 0: no step shown")
 	check(arc.step_lit(0) == false, "`psychosis/ladder` 0: nothing lit")
@@ -154,7 +154,7 @@ func test_a_false_zone_gets_the_static_contour_outside_its_red() -> bool:
 	check(float(shared.get_shader_parameter(&"backing")) >= 0.6, "§8яу.40: a dark backing under it for the light tiles")
 	check(shared.render_priority > Telegraph.shared_material().render_priority, "drawn over the zone's red")
 	check_near(float(shared.get_shader_parameter(&"still")), 0.0, "the screen's glitches on: it runs")
-	Tuning.add_modifier(SOURCE, LIE_LOOK.GLITCH_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, Psychosis.SCREEN_KEY, Tuning.Op.SET, 0.0)
 	await frames(1)
 	check_near(float(shared.get_shader_parameter(&"still")), 1.0, "§8яу.40: the glitches off - still dashes")
 	return true
@@ -212,7 +212,7 @@ func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
 	check_near(float(material.get_shader_parameter(&"still")), 0.0, "the screen's glitches on: it runs")
 	check(material.render_priority < EnemyLine.LINE_PRIORITY and material.render_priority < Telegraph.shared_material().render_priority,
 			"the enemies' red outlines and zones drawn over it")
-	Tuning.add_modifier(SOURCE, EDGE_NOISE.GLITCH_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, Psychosis.SCREEN_KEY, Tuning.Op.SET, 0.0)
 	await frames(2)
 	check_near(float(material.get_shader_parameter(&"still")), 1.0, "§8н.15б: the glitches off - the still frame")
 	check_near(float(material.get_shader_parameter(&"frame_px")), float(PsychosisLoop.FRAME_WIDTH), "the breakdown's frame width")
@@ -277,7 +277,7 @@ func test_streaks_come_on_80_and_never_below_or_still() -> bool:
 	check(longest <= 0.12 + 0.1, "each about `ladder/streak_sec` long: the longest %.2f s" % longest)
 	check(bands_ok, "each a band 6..16 px high inside the screen, drawn as told")
 	# The screen's glitches off: no streak (the still frame only).
-	Tuning.add_modifier(SOURCE, EDGE_NOISE.GLITCH_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, Psychosis.SCREEN_KEY, Tuning.Op.SET, 0.0)
 	await frames(2)
 	var still_from := int(edges.get(&"streaks"))
 	await seconds(1.2)

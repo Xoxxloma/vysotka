@@ -27,7 +27,6 @@ const BROKEN := 3
 ## the ladder they come with its «Двоение» and «Подмена», is_over).
 const UNSTABLE_AT := 40.0
 const CRITICAL_AT := 70.0
-const LADDER := preload("res://drum/psychosis_ladder.gd")
 ## The hero's health share at or under which: low.
 const LOW_SHARE := 0.25
 
@@ -123,8 +122,8 @@ func _on_psychosis(total: float, _base: float, _accumulated: float) -> void:
 ## the ladder (§8яу.41: the mark 70 gone to 60) UNSTABLE from «Двоение» on, CRITICAL
 ## from «Подмена» on - their thresholds, «Порог» in them, as the steps count them.
 static func is_over(kind: StringName, total: float) -> bool:
-	if LADDER.on():
-		return LADDER.step_of(total) >= (LADDER.SWAP if kind == CRITICAL else LADDER.DOUBLE)
+	if Psychosis.ladder_on():
+		return Psychosis.step_of(total) >= (Psychosis.SWAP if kind == CRITICAL else Psychosis.DOUBLE)
 	return total > (CRITICAL_AT if kind == CRITICAL else UNSTABLE_AT)
 
 

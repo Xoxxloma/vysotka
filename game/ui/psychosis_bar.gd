@@ -41,8 +41,6 @@ const DRAIN_SEC := 1.0
 ## Its four thresholds are the knobs STEP_KEYS, their defaults the ladder's
 ## («Порог» moves all four); `psychosis/ladder` 0 - no ladder, the scale as
 ## before task 58. Looked for every LADDER_LOOK_SEC (it may come after the HUD).
-const LADDER_KEY := &"psychosis/ladder"
-const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
 const LADDER_LOOK_SEC := 0.5
 
 
@@ -394,9 +392,7 @@ static func ladder_of(tree: SceneTree) -> Node:
 static func ladder_on(node: Node) -> bool:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return false
-	if node.has_method(&"on"):
-		return bool(node.call(&"on"))
-	return not Tuning.has_key(LADDER_KEY) or Tuning.f(LADDER_KEY, Tuning.default_of(LADDER_KEY)) > 0.5
+	return Psychosis.ladder_on()
 
 
 ## The step the ladder `node` stands on, 0..4 (0: none, or no ladder).
@@ -404,7 +400,7 @@ static func step_of(node: Node) -> int:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return 0
 	# Read first: the ladder's reading registers its knobs.
-	var step := clampi(int(node.call(&"step")), 0, STEP_KEYS.size())
+	var step := clampi(int(node.call(&"step")), 0, Psychosis.STEP_KEYS.size())
 	return step if ladder_on(node) else 0
 
 
@@ -412,10 +408,9 @@ static func step_of(node: Node) -> int:
 ## gives them (thresholds()), else its knobs; [] until it has read them.
 static func step_values(node: Node = null) -> Array[float]:
 	var out: Array[float] = []
-	if node != null and is_instance_valid(node) and node.has_method(&"thresholds"):
-		out.assign(node.call(&"thresholds"))
-		return out
-	for key in STEP_KEYS:
+	if node != null and is_instance_valid(node):
+		return Psychosis.thresholds()
+	for key in Psychosis.STEP_KEYS:
 		if not Tuning.has_key(key):
 			return []
 		out.append(Tuning.f(key, Tuning.default_of(key)))

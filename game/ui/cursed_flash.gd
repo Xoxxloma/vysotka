@@ -109,7 +109,7 @@ func flash() -> void:
 
 ## The screen's glitches of the settings (§8н.4): 1 «полные», 0.5 «слабые», 0 «выкл».
 static func glitch_scale() -> float:
-	return maxf(Tuning.f(&"psychosis/screen_glitch", PsychosisLoop.TUNING[&"psychosis/screen_glitch"]), 0.0)
+	return Psychosis.screen_glitch()
 
 
 func is_flashing() -> bool:

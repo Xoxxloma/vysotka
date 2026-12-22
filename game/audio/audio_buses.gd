@@ -86,7 +86,7 @@ static func _apply_psychosis(sfx: int, total: float, breakdown: bool, time: floa
 	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
 		return
 	# Task 58: the levels by 40 and 70, with the ladder by «Двоение» and «Подмена» (§8яу.39).
-	var level := PsychosisLoop.level_of(total)
+	var level := Psychosis.level_of(total)
 	var reverb := AudioServer.get_bus_effect(sfx, FX_REVERB) as AudioEffectReverb
 	var reverb_on := level >= 1
 	AudioServer.set_bus_effect_enabled(sfx, FX_REVERB, reverb_on)
