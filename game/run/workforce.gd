@@ -2,18 +2,15 @@
 ## workers of tier 2's waves. Tier 1's tables (§8ж.1, TierPlan.waves_of) with
 ## its roles swapped - a creep's slot ×`t2/shock_per_slot` 0.75 shock-workers
 ## (8 → 6), the brute's the loader, the shooter's the welder, the healer's the
-## inspector, the late jumper's and kamikaze's a shock-worker; an inspector's
-## slot in a fight's second wave too (`t2/inspector_fights`, 0 since §8як.17:
-## the inspector comes by the healer's share, TierPlan.role_shares); one
-## inspector a wave at most (§8як.17, the lead by the author's share: its mark
-## does not stack; one a room before). Never tier 1's enemies there - but on the vents (§8яв.2г:
-## tier 1's tables, no worker, no role met there).
+## inspector, the late jumper's and kamikaze's a shock-worker; one inspector a
+## wave at most (§8як.17, the lead by the author's share: its mark does not
+## stack). Never tier 1's enemies there - but on the vents (§8яв.2г: tier 1's
+## tables, no worker, no role met there).
 ##
 ## Every run meets all six before the Brigade (§8яв.2в, the author: «они
 ## обязательные»): the shock-worker in room 1's first wave (the mass, no new
 ## role); then, as each fighting room of the tier begins, it gets the first
-## unmet roles of ORDER that may come there (FROM_ROOM: the welder from room 1,
-## the loader, the fixer and the fused from room 2, the inspector from room 3) -
+## unmet roles of MIX_ORDER that may come there (MIX_FROM) -
 ## one a room, or as many as the guarantee needs: more unmet roles than the
 ## tier's fighting rooms left before the Brigade (the vents' not counted;
 ## before a fork by the worst path still possible - the vents when they will
@@ -33,12 +30,7 @@
 class_name Workforce
 extends RefCounted
 
-const ORDER: Array[StringName] = [Tiers.WELDER, Tiers.LOADER, Tiers.FIXER, Tiers.FUSED, Tiers.INSPECTOR]
-## The fighting room of the tier (from 1) each may first come in (§8яв.2б).
-const FROM_ROOM: Dictionary[StringName, int] = {
-	Tiers.WELDER: 1, Tiers.LOADER: 2, Tiers.FIXER: 2, Tiers.FUSED: 2, Tiers.INSPECTOR: 3,
-}
-## Rules §8яв.2б.1 (task 30.12, `t2/mix` 1): one new role a room in this order -
+## Rules §8яв.2б.1 (task 30.12): one new role a room in this order -
 ## the welder in fighting room 1, the inspector in 2, the fixer in 3, the loader
 ## in 4; the fused in the first room from 3 with a spot by its machines that
 ## brings no other new role. The last fighting room before the Brigade takes
@@ -101,27 +93,21 @@ static func rooms_left(plan: TierPlan, room: int, path: StringName, vent_offer: 
 
 ## The roles assigned to the fighting room `ordinal` (from 1) with `left`
 ## fighting rooms of tier 2 before the Brigade (this one counted): the first
-## unmet of ORDER that may come here, ceil(unmet / left) of them (the critic:
+## unmet of MIX_ORDER that may come here, ceil(unmet / left) of them (the critic:
 ## spread evenly - one a room while the rooms are enough; the last room takes
-## all). `fused_here`: the room has a machine's spot for the fused; without it
-## he waits for a later room while he may.
-static func assign(met: Dictionary, ordinal: int, left: int, fused_here: bool) -> Array[StringName]:
-	var mix := mix_on()
+## all). The fused never waits for a machine's spot (§8яв.2б.1 since §8як.9's
+## healer: a wall will do); `_fused_here` is kept for the callers.
+static func assign(met: Dictionary, ordinal: int, left: int, _fused_here: bool) -> Array[StringName]:
 	var unmet: Array[StringName] = []
-	for role in MIX_ORDER if mix else ORDER:
+	for role in MIX_ORDER:
 		if not met.has(role):
 			unmet.append(role)
 	var out: Array[StringName] = []
 	if unmet.is_empty():
 		return out
 	var wanted := ceili(float(unmet.size()) / float(maxi(left, 1)))
-	var from := MIX_FROM if mix else FROM_ROOM
 	# §8яв.2б.1: the last room before the Brigade takes them all, its number or not.
-	var may: Array[StringName] = unmet.filter(func(role: StringName) -> bool: return ordinal >= int(from[role]) or (mix and left <= 1))
-	# The fused waits for a room with a machine's spot while the others can fill
-	# this one (§8яв.2б.1 since §8як.9's healer: a wall will do - he never waits).
-	if not mix and not fused_here and left > 1 and may.has(Tiers.FUSED) and may.size() > wanted:
-		may.erase(Tiers.FUSED)
+	var may: Array[StringName] = unmet.filter(func(role: StringName) -> bool: return ordinal >= int(MIX_FROM[role]) or left <= 1)
 	for role in may:
 		if out.size() >= wanted:
 			break
@@ -134,7 +120,7 @@ static func assign(met: Dictionary, ordinal: int, left: int, fused_here: bool) -
 ## second half, the fixer.
 static func elite_role(second_half: bool, met: Dictionary, rng: RandomNumberGenerator, elite_room: bool = false) -> StringName:
 	# §8яв.2б.1: the second half's elite room - a welder or a loader.
-	if mix_on() and second_half and elite_room:
+	if second_half and elite_room:
 		var late: Array[StringName] = LATE_ELITES.filter(func(role: StringName) -> bool: return met.has(role))
 		if not late.is_empty():
 			return late[rng.randi_range(0, late.size() - 1)]
@@ -163,32 +149,6 @@ static func swap(rows: Array) -> Array:
 			if enemy.get("elite", false) and enemy["role"] == Tiers.INSPECTOR:
 				enemy["role"] = Tiers.SHOCK
 	return rows
-
-
-## The waves of a fighting room of tier 2 (not the vents'): `rows` of
-## TierPlan.waves_of swapped (swap), an inspector's slot in a fight's second
-## wave from room FROM_ROOM's on (t2/inspector_fights), every role the run
-## has not met and this room has not been assigned a shock-worker, one
-## inspector at most, the assigned roles (but the fused) put in.
-static func compose(rows: Array, type: StringName, ordinal: int, met: Dictionary, assigned: Array[StringName]) -> Array:
-	swap(rows)
-	if type == TierPlan.FIGHT and rows.size() >= 2 and ordinal >= int(FROM_ROOM[Tiers.INSPECTOR]) and Tiers.tuned(&"t2/inspector_fights") >= 0.5:
-		(rows[1] as Array).push_front({"role": Tiers.INSPECTOR, "elite": false})
-	for wave: Array in rows:
-		for enemy: Dictionary in wave:
-			var role: StringName = enemy["role"]
-			if enemy.get("elite", false):
-				continue
-			if role != Tiers.SHOCK and not met.has(role) and not assigned.has(role):
-				enemy["role"] = Tiers.SHOCK
-	one_inspector(rows)
-	put_in(rows, assigned.filter(func(role: StringName) -> bool: return role != Tiers.FUSED and role != Tiers.FIXER))
-	return rows
-
-
-## True with §8яв.2б.1's mix (`t2/mix` 1, task 30.12).
-static func mix_on() -> bool:
-	return Tiers.tuned(&"t2/mix") >= 0.5
 
 
 ## Rules §8яв.2б.1 (task 30.12): the waves of a fighting room of tier 2 (not the

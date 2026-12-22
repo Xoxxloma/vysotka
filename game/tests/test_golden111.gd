@@ -375,17 +375,14 @@ func _compose(plan: TierPlan, index: int, ordinal: int, path: StringName, run_se
 	var elite := Workforce.elite_role(second, met, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, 1)
 	var specials := TierPlan.late_specials(type, second, rng)
 	var rows := TierPlan.waves_of(type, second, true, path, elite, specials, tier, 1.0)
-	if not (workers and Workforce.mix_on()):
+	if not workers:
 		var shares := RandomNumberGenerator.new()
 		shares.seed = hash([run_seed, tier, path, index, &"shares"])
 		rows = TierPlan.role_shares(rows, ordinal, second, shares, workers)
 	if TierPlan.SOFT_START.covers(tier, ordinal):
 		rows = TierPlan.SOFT_START.creeps_only(rows)
 	if workers:
-		if Workforce.mix_on():
-			rows = Workforce.compose_mix(rows, ordinal, met, assigned, 0, 0)
-		else:
-			rows = Workforce.compose(rows, type, ordinal, met, assigned)
+		rows = Workforce.compose_mix(rows, ordinal, met, assigned, 0, 0)
 		rows = TierForce.compose(rows, tier, path, ordinal, second, layout, false, hash([run_seed, tier, path, index, &"force"]))
 		for role: StringName in Workforce.roles_of(rows):
 			if Tiers.NEW_ROLES.has(role):

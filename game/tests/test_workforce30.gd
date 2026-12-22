@@ -1,7 +1,7 @@
 ## Rules §8яв.2б.1 (task 30.12, question 42 - the lead's default; the author, 8
 ## Dec: «градация врагов странная — видел одного высокого и одного прилипшего,
 ## прошёл почти до конца»; his run: 75 % shock-workers, 3 inspectors, 1 fused).
-## Tier 2's fighting rooms (not the vents'), `t2/mix` 1:
+## Tier 2's fighting rooms (not the vents'), §8яв.2б.1's mix:
 ## - one new role a room in its order - the welder (fighting room 1), the
 ##   inspector (2), the fixer (3), the loader (4), the fused in the first room
 ##   from 3 with a spot by its machines bringing no other; the last room before

@@ -119,20 +119,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2/death_sec": 1.05,
 	## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's waves -
 	## tier 1's tables with its roles swapped (Workforce), a creep's slot this
-	## many shock-workers (8 -> 6); an inspector's slot in a fight's second wave
-	## from room 3 (1; 0 the horde's alone); at most `t2/red_max` red sources on
+	## many shock-workers (8 -> 6); at most `t2/red_max` red sources on
 	## the floor of a room (§8т.7: the fused, the presses, the fixers - never
 	## cutting a role the guarantee assigned). The fixers and the fused by
 	## t2/fixers_met and t2/fused_late (§8як.17; task 32, T3: the unread
 	## t2/fixers_from, t2/fixers_max, t2/fused_max of §8яв.2б removed).
 	&"t2/shock_per_slot": 0.75,
-	&"t2/inspector_fights": 0.0,
 	&"t2/red_max": 3.0,
-	## Rules §8яв.2б.1 (task 30.12, question 42 - the lead's default; the author:
-	## «градация врагов странная»): tier 2's fighting rooms (not the vents') -
-	## one new role a room in its order (Workforce.MIX_ORDER), every met one on in
-	## every fighting room after; 1 the mix of §8яв.2б.1, 0 §8яв.2б's as before.
-	&"t2/mix": 1.0,
 	## The shock-workers at most this share of a room's enemies (all its waves,
 	## an elite by its role, the fused counted); the rest the met specials'
 	## (Workforce.FILLERS in turn), the room's count as it was.

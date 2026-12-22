@@ -12,10 +12,8 @@ t2 knob fixers_met 1.000
 t2 knob forks 1.000
 t2 knob fused_late 2.000
 t2 knob hordes 1.000
-t2 knob inspector_fights 0.000
 t2 knob inspector_from 2.000
 t2 knob late_density 1.200
-t2 knob mix 1.000
 t2 knob press_damage 40.000
 t2 knob press_period 4.000
 t2 knob press_warn 0.800
@@ -95,10 +93,8 @@ t3 knob fixers_met 1.000
 t3 knob forks 1.000
 t3 knob fused_late 2.000
 t3 knob hordes 1.000
-t3 knob inspector_fights 0.000
 t3 knob inspector_from 2.000
 t3 knob late_density 1.200
-t3 knob mix 1.000
 t3 knob press_damage 40.000
 t3 knob press_period 4.000
 t3 knob press_warn 0.800
@@ -178,10 +174,8 @@ t4 knob fixers_met 1.000
 t4 knob forks 1.000
 t4 knob fused_late 2.000
 t4 knob hordes 1.000
-t4 knob inspector_fights 0.000
 t4 knob inspector_from 2.000
 t4 knob late_density 1.200
-t4 knob mix 1.000
 t4 knob press_damage 40.000
 t4 knob press_period 4.000
 t4 knob press_warn 0.800
@@ -260,10 +254,8 @@ t5 knob fixers_met 1.000
 t5 knob forks 1.000
 t5 knob fused_late 2.000
 t5 knob hordes 1.000
-t5 knob inspector_fights 0.000
 t5 knob inspector_from 2.000
 t5 knob late_density 1.200
-t5 knob mix 1.000
 t5 knob press_damage 40.000
 t5 knob press_period 4.000
 t5 knob press_warn 0.800
@@ -347,10 +339,8 @@ tuned t2/fixers_met 1.000
 tuned t2/forks 1.000
 tuned t2/fused_late 2.000
 tuned t2/hordes 1.000
-tuned t2/inspector_fights 0.000
 tuned t2/inspector_from 2.000
 tuned t2/late_density 1.200
-tuned t2/mix 1.000
 tuned t2/press_damage 40.000
 tuned t2/press_period 4.000
 tuned t2/press_warn 0.800

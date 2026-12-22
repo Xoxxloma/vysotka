@@ -2,9 +2,7 @@
 ## 2's workers. Tier 1's tables with the roles swapped (a creep's slot 0.75
 ## shock-worker, the brute's the loader, the shooter's the welder, the healer's
 ## the inspector, the late specials shock-workers); no tier 1's enemy on tier 2
-## but the vents'; one inspector a room; one new role a room, the welder first,
-## the loader, the fixer and the fused from room 2, the inspector from room 3;
-## an elite of a met role only; all six met before the Brigade in every run
+## but the vents'; one inspector a wave; an elite of a met role only; all six met before the Brigade in every run
 ## (500 seeds through the director's own planning with the rooms' layouts); the
 ## vents at tier 2's fork's door with t2/vent_offer drawn as the tier begins,
 ## its first stretch never the vents; the shock-worker's windup never shorter.
@@ -57,38 +55,12 @@ func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
 	return true
 
 
-func test_one_new_a_room_and_the_assigned_in_the_second_wave() -> bool:
-	# Room 1: the welder assigned; the brute's slot (the loader) not met, not assigned: a shock-worker.
-	var rows := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
-	Workforce.compose(rows, TierPlan.FIGHT, 1, {}, [Tiers.WELDER] as Array[StringName])
-	check_eq(_count(rows, Tiers.LOADER), 0, "§8яв.2б the loader not before room 2, one new a room")
-	check(_count([rows[1]], Tiers.WELDER) > 0, "§8яв.2б the welder from room 1's second wave")
-	# An assigned role the table has no slot for: in the second wave, a shock-worker's place.
-	var skirmish := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
-	var met := {Tiers.SHOCK: true, Tiers.WELDER: true}
-	Workforce.compose(skirmish, TierPlan.SKIRMISH, 2, met, [Tiers.LOADER] as Array[StringName])
-	check_eq(_count([skirmish[1]], Tiers.LOADER), 1, "§8яв.2в the assigned loader in the second wave whatever the table")
-	# §8як.17: the inspector by the healer's share (no slot of its own in a fight's
-	# second wave, t2/inspector_fights 0); one a wave (the lead; one a room before).
-	var fight := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
-	var all_met := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true, Tiers.INSPECTOR: true}
-	(fight[1] as Array).append({"role": Roles.SUPPORT, "elite": false})
-	(fight[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
-	(fight[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
-	Workforce.compose(fight, TierPlan.FIGHT, 3, all_met, [] as Array[StringName])
-	check_eq(_count([fight[1]], Tiers.INSPECTOR), 1, "§8як.17 the healer's share an inspector")
-	check_eq(_count([fight[2]], Tiers.INSPECTOR), 1, "§8як.17 one inspector a wave (two healers' places: one)")
-	check_eq(_count(fight, Tiers.INSPECTOR), 2, "one a wave, not one a room")
-	return true
-
-
 ## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
 ## (§8як.17, the lead: one a wave; one a room before).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
-	var rows := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
-	var met := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true}
-	Workforce.compose(rows, TierPlan.SKIRMISH, 3, met, [Tiers.INSPECTOR] as Array[StringName])
-	check_eq(_count([rows[-1]], Tiers.INSPECTOR), 1, "control: the assigned inspector in the last of two waves")
+	var rows := Workforce.swap(TierPlan.waves_of(TierPlan.SKIRMISH, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2))
+	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
+	check_eq(_count([rows[-1]], Tiers.INSPECTOR), 1, "control: an inspector in the last of two waves")
 	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
 	rows.append((rows[-1] as Array).duplicate(true))
 	Workforce.one_inspector(rows)
