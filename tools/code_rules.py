@@ -81,6 +81,7 @@ LAYER_NAMES = ("core", "shared", "world", "actors", "systems", "run", "present",
 # The frames of the layers (docs/engineering.md §1.2): they name no content of their own layer.
 FRAMES = (
     "enemies/enemy.gd", "enemies/enemy_steering.gd", "enemies/enemy_flight.gd", "enemies/enemy_unstuck.gd",
+    "enemies/enemy_sidestep.gd",
     "enemies/enemy_daze.gd", "player/player*.gd", "combat/weapon_base.gd", "art/character_visual.gd",
     "rooms/arena.gd", "rooms/env_target.gd", "rooms/door.gd", "env/breakable*.gd",
     "drum/drum_controller.gd", "waves/wave_director.gd",
