@@ -1076,7 +1076,7 @@ gd-warning | game/ui/overheat_marks.gd | 1
 gd-warning | game/ui/pause_build_screen.gd | 44
 gd-warning | game/ui/pause_controls_screen.gd | 2
 gd-warning | game/ui/pause_overlay.gd | 2
-gd-warning | game/ui/perk_shop_screen.gd | 18
+gd-warning | game/ui/perk_shop_screen.gd | 6
 gd-warning | game/ui/psychosis_arc.gd | 2
 gd-warning | game/ui/psychosis_bar.gd | 3
 gd-warning | game/ui/rest_choice_screen.gd | 2
