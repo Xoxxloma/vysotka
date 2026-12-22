@@ -106,6 +106,9 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ## decree/force N, or RunDirector.start_decree in the room under way).
 ## Task 33.8: the upgrades and the loop's recharge at the catalog's numbers
 ## (upgrade/power 1, drum/cooldown_scale 1); a test of the two names its own.
+## The wheel (§8яу.48) and the styles' step 2 (§8яс.14) are the game's defaults: the
+## files written before keep the drum with no wheel and step 1 (drum/wheel 0,
+## upgrade/styles_step 1); a test of the wheel or of step 2 names its own.
 ## Rules §8ян.3 (task 33.2): the fused stays where the room put him
 ## (fused/regroup_sec 0); a test of his move nearer the fight names it. §8ян.9
 ## (33.13): the waves as many as the tables (wave/count_scale 1, the code's
@@ -134,7 +137,7 @@ const LEGACY_PINS := {
 	&"roof/intro": 0.0, &"tier/event_rooms": 0.0, &"house/enabled": 0.0, &"notes/chance": 0.0,
 	&"trophy/drop": 0.0, &"story/comics": 0.0, &"lift/on": 0.0, &"decree/enabled": 0.0, &"upgrade/power": 1.0,
 	&"drum/cooldown_scale": 1.0, &"fused/regroup_sec": 0.0, &"wave/count_scale": 1.0, &"event/meeting_talks": 0.0,
-	&"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"tier/soft_rooms": 0.0,
+	&"event/tour": 0.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"drum/wheel": 0.0, &"tier/soft_rooms": 0.0,
 	&"music/variants": 0.0, &"psychosis/ladder": 0.0, &"tier/ramp_from": 1.0,
 	&"tier/ramp_to": 1.0, &"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0,
 	&"easter/chance": 0.0,

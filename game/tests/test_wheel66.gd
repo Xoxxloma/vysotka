@@ -106,7 +106,7 @@ func _charge() -> void:
 
 
 func test_the_knobs() -> bool:
-	for pair: Array in [[&"drum/wheel", 0.0], [&"drum/wheel_min", LOW], [&"drum/wheel_max", HIGH], [&"drum/wheel_q_click", 0.0]]:
+	for pair: Array in [[&"drum/wheel", 1.0], [&"drum/wheel_min", LOW], [&"drum/wheel_max", HIGH], [&"drum/wheel_q_click", 0.0]]:
 		check(WHEEL.TUNING.has(pair[0]), "F1 knob `%s`" % pair[0])
 		check_near(WHEEL.TUNING.get(pair[0], -1.0), pair[1], "its default: %s" % pair[1], 0.0001)
 	return true

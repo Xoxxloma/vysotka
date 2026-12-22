@@ -12,7 +12,8 @@
 ## it while the pool has one (draw_one); a card says its style and how many of it
 ## are taken, «Стрелок 2/3» («Стрелок 3» from the third: step 1 has no rung). 0:
 ## the choices as before §8яс, no marks (the tests pin it).
-## Step 2 (§8яс.10-15, `upgrade/styles_step` 2; the tests pin 1): the new cards
+## Step 2 (§8яс.10-15, `upgrade/styles_step` 2 - the game's default; the listed tests
+## pin 1): the new cards
 ## (StyleCards' tables) in the pools, the crossings in a choice of upgrades at 2 + 2
 ## (open_crossings: once on a place of their own, then in the bag; they count to no
 ## style). Task 67: a style's rung comes on the stairs after the run's first boss to
@@ -37,7 +38,7 @@ const KEY := &"upgrade/styles"
 const STEP_KEY := &"upgrade/styles_step"
 ## §8яс.18 (task 63.2): in a run of one style the drum's choices too only of it and neutral (0: as ever).
 const ONLY_MODULES_KEY := &"styles/only_modules"
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 1.0, ONLY_MODULES_KEY: 1.0}
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0, STEP_KEY: 2.0, ONLY_MODULES_KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
 

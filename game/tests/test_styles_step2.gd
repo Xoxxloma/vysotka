@@ -33,7 +33,7 @@ func _run(ids: Array[StringName]) -> RunState:
 
 
 func test_the_knob_and_its_pin() -> bool:
-	check_near(Styles.TUNING[Styles.STEP_KEY], 1.0, "§8яс.14 step 1 by default")
+	check_near(Styles.TUNING[Styles.STEP_KEY], 2.0, "§8яс.14 step 2 by default (the author's since task-85)")
 	check_eq(Styles.step(), 1, "§8яс.14 the tests pin step 1")
 	_step(2)
 	check_eq(Styles.step(), 2, "control: step 2 by the knob")

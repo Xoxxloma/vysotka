@@ -21,8 +21,8 @@
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	## 1 - the wheel (the loop only); 0 - the drum as it was.
-	&"drum/wheel": 0.0,
+	## 1 - the wheel (§8яу.48-55, the game's default); 0 - the drum without it.
+	&"drum/wheel": 1.0,
 	## The wheel's click comes every N s, N drawn anew in [min, max].
 	&"drum/wheel_min": 12.0,
 	&"drum/wheel_max": 18.0,
