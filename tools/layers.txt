@@ -79,6 +79,8 @@ art/duct_surfaces.gd | world
 art/flats_look.gd | world
 art/freight_lift.gd | world
 art/hologram.gd | world
+art/holo_product_look.gd | world
+art/holo_projector_look.gd | world
 art/holo_ads.gd | world
 art/led_board.gd | world
 art/light_poster.gd | world

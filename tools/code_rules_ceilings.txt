@@ -146,7 +146,7 @@ gd-warning | game/art/holo_ads.gd | 7
 gd-warning | game/art/holo_audience.gd | 2
 gd-warning | game/art/holo_people.gd | 6
 gd-warning | game/art/holo_toastmaster.gd | 4
-gd-warning | game/art/hologram.gd | 15
+gd-warning | game/art/hologram.gd | 10
 gd-warning | game/art/house_guard_mark.gd | 5
 gd-warning | game/art/inspector_look.gd | 5
 gd-warning | game/art/kamikaze_look.gd | 1

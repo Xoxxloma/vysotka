@@ -18,9 +18,6 @@ const SIDE_GAP := 0.1
 ## The lens on the projector's top, the beam's cone from it up to his chest (BEAM_UP over his
 ## feet), gone by its top.
 const LENS_RADIUS := 0.08
-## Its lit lens on the projector's front, this share of its height up: on the top it stood in
-## the slogan's lower line from the camera. The beam still rises from the top.
-const LENS_UP := 0.4
 const BEAM_TOP_RADIUS := 0.75
 const BEAM_UP := 1.5
 const BEAM_STRENGTH := 0.4
@@ -52,10 +49,9 @@ const GESTURE_BLEND := 0.3
 const PRESENTER_SEC := Vector2(4.0, 6.0)
 const GLASSES_SEC := Vector2(3.0, 4.0)
 const RIPPLE_SEC := 0.5
-## The glasses: a visor this wide, at this share of the figure's height, leaned
-## back to the camera as the slogan; turning slowly side to side (this far, this
-## fast) - their front, «ГОРИЗОНТ» on it, always to the camera.
-const GLASSES_WIDTH := 1.5
+## The glasses (PRODUCT) at this share of the figure's height, leaned back to the
+## camera as the slogan; turning slowly side to side (this far, this fast) - their front,
+## «ГОРИЗОНТ» on it, always to the camera.
 const GLASSES_UP := 0.62
 const GLASSES_SWING := 0.75
 const GLASSES_TURN := 1.2
@@ -111,14 +107,10 @@ const TINT := Color(1.0, 0.62, 0.18)
 const GLOW := Color(1.0, 0.75, 0.4)
 ## Its lens lit, hot and paler.
 const LENS := Color(1.3, 1.05, 0.72)
-## The projector's picture (a model of the props'): its brass and its lamps, the
-## allies' ochre on it, turned the ad's amber (this hue) - PROJECTOR_PIXELS wide,
-## made once.
-const PROJECTOR_AMBER_HUE := 0.08
-const PROJECTOR_PIXELS := 256
-static var _projector_picture: Dictionary[Texture2D, Texture2D] = {}
 
 const STATIC := preload("res://art/static_look.gd")
+const PROJECTOR := preload("res://art/holo_projector_look.gd")
+const PRODUCT := preload("res://art/holo_product_look.gd")
 const HOLO_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_back, depth_draw_never, shadows_disabled;
@@ -194,8 +186,8 @@ static var _slogan_pixel: float = 0.0
 static var _slogan_box: AABB
 static var _slogan_narrow: float = 1.0
 ## Rules §8н.6: a TextMesh lays out its letters anew each time it is made (~30 ms a slogan) -
-## each slogan and the name made once a run of the game, by its text, and shared (a torn slogan
-## keeps a mesh of its own).
+## each slogan made once a run of the game, by its text, and shared (a torn slogan keeps a mesh
+## of its own).
 static var _meshes: Dictionary[String, TextMesh] = {}
 
 var seed: int = 0
@@ -343,119 +335,13 @@ func _ready() -> void:
 	projection = Node3D.new()
 	projection.name = "Projection"
 	add_child(projection)
-	_build_projector()
+	PROJECTOR.build(self)
 	_build_slogan()
 	_build_figure()
-	if String(HoloAds.of(ad_id)["product"]) == HoloAds.GLASSES:
-		_build_glasses()
-	else:
-		_build_product(String(HoloAds.of(ad_id)["product"]))
+	_build_product(String(HoloAds.of(ad_id)["product"]))
 	_build_beam()
 	_phase_left = _rng.randf_range(PRESENTER_SEC.x, PRESENTER_SEC.y)
 	_glitch_wait = _rng.randf_range(GLITCH_EVERY.x, GLITCH_EVERY.y)
-
-
-func _build_projector() -> void:
-	var scene := ObstacleLook.scene_of("holo_projector")
-	var projector: Node3D
-	if scene != null:
-		projector = scene.instantiate() as Node3D
-		projector.scale = Vector3.ONE * (PROJECTOR_HEIGHT / 0.7)
-		projector.position = Vector3(0.0, PROJECTOR_HEIGHT * 0.5, 0.0)
-		_amber_projector(projector)
-	else:
-		var box := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.25
-		mesh.bottom_radius = 0.3
-		mesh.height = PROJECTOR_HEIGHT
-		box.mesh = mesh
-		box.position = Vector3(0.0, PROJECTOR_HEIGHT * 0.5, 0.0)
-		projector = box
-	projector.name = "Projector"
-	add_child(projector)
-	# Its lens lit, on its front to the camera (LENS_UP).
-	var box := _local_box(projector)
-	var lens := MeshInstance3D.new()
-	lens.name = "Lens"
-	var disc := CylinderMesh.new()
-	disc.top_radius = LENS_RADIUS
-	disc.bottom_radius = LENS_RADIUS
-	disc.height = 0.02
-	lens.mesh = disc
-	var lit := StandardMaterial3D.new()
-	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lit.albedo_color = LENS
-	lens.material_override = lit
-	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lens.rotation.x = PI * 0.5
-	lens.position = Vector3(0.0, box.position.y + box.size.y * LENS_UP, box.end.z + 0.012)
-	add_child(lens)
-
-
-## The box of `node`'s meshes in this hologram's own space.
-func _local_box(node: Node3D) -> AABB:
-	var box := AABB(Vector3(-0.3, 0.0, -0.3), Vector3(0.6, PROJECTOR_HEIGHT, 0.6))
-	var first := true
-	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
-	if node is MeshInstance3D:
-		meshes.append(node)
-	for each in meshes:
-		var mesh := each as MeshInstance3D
-		if mesh.mesh == null:
-			continue
-		var to_here := Transform3D.IDENTITY
-		var walker: Node = mesh
-		while walker != null and walker != self:
-			if walker is Node3D:
-				to_here = (walker as Node3D).transform * to_here
-			walker = walker.get_parent()
-		var its := to_here * mesh.get_aabb()
-		box = its if first else box.merge(its)
-		first = false
-	return box
-
-
-## The projector's pictures turned amber (amber_picture()), its own materials left
-## as they are.
-static func _amber_projector(projector: Node3D) -> void:
-	for mesh: MeshInstance3D in projector.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh == null:
-			continue
-		for surface in mesh.mesh.get_surface_count():
-			var base := mesh.get_active_material(surface) as StandardMaterial3D
-			if base == null or base.albedo_texture == null:
-				continue
-			var picture := amber_picture(base.albedo_texture)
-			if picture == null:
-				continue
-			var made := base.duplicate() as StandardMaterial3D
-			made.albedo_texture = picture
-			mesh.set_surface_override_material(surface, made)
-
-
-## `source` PROJECTOR_PIXELS wide, its ochre and yellow (hue 0.085-0.18, as
-## saturated as a lamp) turned PROJECTOR_AMBER_HUE - the ad's amber, not the
-## allies' (§8и.6). Made once a picture; null when it cannot be read.
-static func amber_picture(source: Texture2D) -> Texture2D:
-	if _projector_picture.has(source):
-		return _projector_picture[source]
-	var image := source.get_image()
-	if image == null:
-		return null
-	if image.is_compressed():
-		image.decompress()
-	image.convert(Image.FORMAT_RGB8)
-	image.resize(PROJECTOR_PIXELS, roundi(float(PROJECTOR_PIXELS) * image.get_height() / image.get_width()), Image.INTERPOLATE_BILINEAR)
-	for y in image.get_height():
-		for x in image.get_width():
-			var c := image.get_pixel(x, y)
-			if c.h >= 0.085 and c.h <= 0.18 and c.s >= 0.4:
-				image.set_pixel(x, y, Color.from_hsv(PROJECTOR_AMBER_HUE, c.s, c.v))
-	image.generate_mipmaps()
-	var made := ImageTexture.create_from_image(image)
-	_projector_picture[source] = made
-	return made
 
 
 func _hologram_material(layer: float) -> ShaderMaterial:
@@ -687,152 +573,16 @@ func _next_gesture(blend: bool = true) -> void:
 		animation_player.seek(_rng.randf() * animation_player.current_animation_length, true)
 
 
-## The VR glasses «ГОРИЗОНТ» (§8д.15): a visor GLASSES_WIDTH wide, its bright
-## front with the name on it, a thin strap round behind - Godot's geometry under
-## its shader, where his chest is, leaned back to the camera.
-func _build_glasses() -> void:
-	glasses = Node3D.new()
-	glasses.name = "Glasses"
-	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
-	glasses.visible = false
-	projection.add_child(glasses)
-	var tilt := Node3D.new()
-	tilt.name = "Tilt"
-	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
-	glasses.add_child(tilt)
-	var body := _hologram_material(1.0)
-	var front := _hologram_material(1.6)
-	var dim := _hologram_material(0.6)
-	# The visor: rounded at its ends (a capsule along x, flat in depth).
-	var visor := MeshInstance3D.new()
-	visor.name = "Visor"
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.3
-	capsule.height = GLASSES_WIDTH
-	visor.mesh = capsule
-	visor.rotation.z = PI * 0.5
-	visor.scale = Vector3(1.0, 1.0, 0.55)
-	visor.material_override = body
-	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tilt.add_child(visor)
-	var plate := MeshInstance3D.new()
-	plate.name = "Front"
-	var box := BoxMesh.new()
-	box.size = Vector3(GLASSES_WIDTH - 0.45, 0.4, 0.03)
-	plate.mesh = box
-	plate.position = Vector3(0.0, 0.0, 0.16)
-	plate.material_override = front
-	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tilt.add_child(plate)
-	var logo := MeshInstance3D.new()
-	logo.name = "Name"
-	# §8н.6: the name's mesh made once a run of the game (_meshes).
-	var key := "brand " + Strings.of(BRAND)
-	if not _meshes.has(key):
-		var name_text := TextMesh.new()
-		name_text.font = ThemeDB.fallback_font
-		name_text.font_size = SLOGAN_FONT
-		name_text.pixel_size = 0.22 / float(SLOGAN_FONT)
-		# Flat: one face, culled from behind - with a depth its back face showed through the
-		# clear visor, its letters as if mirrored.
-		name_text.depth = 0.0
-		name_text.text = Strings.of(BRAND)
-		_meshes[key] = name_text
-	logo.mesh = _meshes[key]
-	logo.position = Vector3(0.0, 0.0, 0.19)
-	logo.material_override = _hologram_material(2.0)
-	logo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tilt.add_child(logo)
-	var strap := MeshInstance3D.new()
-	strap.name = "Strap"
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.64
-	ring.outer_radius = 0.68
-	strap.mesh = ring
-	strap.position = Vector3(0.0, 0.0, -0.5)
-	strap.scale = Vector3(1.1, 1.0, 1.0)
-	strap.material_override = dim
-	strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tilt.add_child(strap)
-
-
-## The ad's product in the glasses' place and round (turning slowly, leaned back to the camera),
-## Godot's geometry under the hologram's shader, the brand's name under it - the shapes of
-## holo_ads.json's _note. «glasses» stays _build_glasses.
+## The ad's product (PRODUCT) in the glasses' place and round, where his chest is; a
+## product but the glasses in the slogan's place: its foot (the worst of its turn) on the slogan's foot.
 func _build_product(kind: String) -> void:
-	glasses = Node3D.new()
-	glasses.name = "Product"
+	var brand := BRAND if kind == HoloAds.GLASSES else StringName(HoloAds.of(ad_id)["brand"])
+	glasses = PRODUCT.build(kind, Strings.of(brand), _hologram_material)
 	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
 	glasses.visible = false
 	projection.add_child(glasses)
-	var tilt := Node3D.new()
-	tilt.name = "Tilt"
-	tilt.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
-	tilt.scale = Vector3.ONE * PRODUCT_SCALE
-	glasses.add_child(tilt)
-	var body := _hologram_material(1.0)
-	var front := _hologram_material(1.6)
-	var dim := _hologram_material(0.6)
-	var face := Vector3(PI * 0.5, 0.0, 0.0)
-	match kind:
-		"amulet_chip":
-			_part(tilt, _box(Vector3(0.62, 0.62, 0.06)), Vector3.ZERO, Vector3.ZERO, body)
-			_part(tilt, _box(Vector3(0.36, 0.36, 0.02)), Vector3(0.0, 0.0, 0.04), Vector3.ZERO, front)
-			for i in 4:
-				var y := -0.21 + i * 0.14
-				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(-0.29, y, 0.04), Vector3.ZERO, dim)
-				_part(tilt, _box(Vector3(0.08, 0.04, 0.02)), Vector3(0.29, y, 0.04), Vector3.ZERO, dim)
-			_part(tilt, _ring(0.3, 0.33), Vector3(0.0, 0.52, -0.02), face, dim, Vector3(1.0, 1.0, 1.35))
-		"pillow_plug":
-			var pillow := CapsuleMesh.new()
-			pillow.radius = 0.3
-			pillow.height = 1.2
-			_part(tilt, pillow, Vector3.ZERO, Vector3(0.0, 0.0, PI * 0.5), body, Vector3(1.0, 1.0, 0.45))
-			_part(tilt, _cylinder(0.1, 0.05), Vector3(0.32, 0.02, 0.14), face, front)
-			_strand(tilt, [Vector3(0.32, 0.02, 0.16), Vector3(0.5, -0.25, 0.18), Vector3(0.45, -0.55, 0.15), Vector3(0.62, -0.7, 0.1)], dim)
-		"plate_plug":
-			_part(tilt, _cylinder(0.56, 0.04), Vector3.ZERO, face, body)
-			_part(tilt, _ring(0.48, 0.52), Vector3(0.0, 0.0, 0.03), face, front)
-			_part(tilt, _box(Vector3(0.22, 0.3, 0.1)), Vector3(0.0, 0.02, 0.08), Vector3.ZERO, front)
-			for x: float in [-0.05, 0.05]:
-				_part(tilt, _box(Vector3(0.03, 0.14, 0.03)), Vector3(x, 0.24, 0.08), Vector3.ZERO, dim)
-			_strand(tilt, [Vector3(0.0, -0.13, 0.08), Vector3(0.1, -0.35, 0.1), Vector3(0.35, -0.5, 0.08), Vector3(0.6, -0.48, 0.05)], dim)
-		"volume_knob":
-			_part(tilt, _cylinder(0.4, 0.3), Vector3.ZERO, face, body)
-			_part(tilt, _ring(0.4, 0.44), Vector3(0.0, 0.0, 0.16), face, front)
-			# The notch turned to nought (down left), the scale's marks round it.
-			var notch := deg_to_rad(-135.0)
-			_part(tilt, _box(Vector3(0.05, 0.26, 0.03)), Vector3(sin(notch), cos(notch), 0.0) * 0.2 + Vector3(0.0, 0.0, 0.17), Vector3(0.0, 0.0, -notch), front)
-			for i in 7:
-				var angle := deg_to_rad(-135.0 + i * 45.0)
-				_part(tilt, _box(Vector3(0.03, 0.08, 0.02)), Vector3(sin(angle), cos(angle), 0.0) * 0.55, Vector3(0.0, 0.0, -angle), dim if i > 0 else front)
-		"sun_waves":
-			_part(tilt, _cylinder(0.26, 0.04), Vector3(0.0, 0.3, 0.0), face, front)
-			for w in 3:
-				var points: Array[Vector3] = []
-				for k in 13:
-					var x := -0.66 + k * 0.11
-					points.append(Vector3(x, -0.12 - w * 0.17 + 0.05 * sin(x * 9.0 + w), 0.0))
-				_strand(tilt, points, body if w == 0 else dim)
-	# Its brand under it, as the glasses wear their name.
-	var brand := MeshInstance3D.new()
-	brand.name = "Name"
-	var key := "brand " + Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
-	if not _meshes.has(key):
-		var name_text := TextMesh.new()
-		name_text.font = ThemeDB.fallback_font
-		name_text.font_size = SLOGAN_FONT
-		name_text.pixel_size = 0.18 / float(SLOGAN_FONT)
-		name_text.depth = 0.0
-		name_text.text = Strings.of(StringName(HoloAds.of(ad_id)["brand"]))
-		_meshes[key] = name_text
-	brand.mesh = _meshes[key]
-	brand.position = Vector3(0.0, -0.78, 0.05)
-	brand.material_override = _hologram_material(2.0)
-	brand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tilt.add_child(brand)
-	# In the slogan's place: its foot (the worst of its turn) on the slogan's foot.
-	glasses.position.y += product_foot_offset() / cos(_camera_pitch())
+	if kind != HoloAds.GLASSES:
+		glasses.position.y += product_foot_offset() / cos(_camera_pitch())
 
 
 ## How far (m, up the game camera's screen) the slogan's foot is over the product's lowest point
@@ -873,65 +623,13 @@ func _screen_span(node: Node3D) -> Vector2:
 		var mesh := each as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		var to_here := Transform3D.IDENTITY
-		var walker: Node = mesh
-		while walker != null and walker != self:
-			if walker is Node3D:
-				to_here = (walker as Node3D).transform * to_here
-			walker = walker.get_parent()
+		var to_here := ArtModel.to_root(mesh, self)
 		var box := mesh.get_aabb()
 		for corner in 8:
 			var point := to_here * box.get_endpoint(corner)
 			var up := point.y * cos(pitch) - point.z * sin(pitch)
 			span = Vector2(minf(span.x, up), maxf(span.y, up))
 	return span
-
-
-func _part(parent: Node3D, mesh: Mesh, at: Vector3, rotation_rad: Vector3, material: Material, scale_by: Vector3 = Vector3.ONE) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = at
-	part.rotation = rotation_rad
-	part.scale = scale_by
-	part.material_override = material
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(part)
-	return part
-
-
-## A cable through `points`: thin tubes from each to the next.
-func _strand(parent: Node3D, points: Array[Vector3], material: Material) -> void:
-	for i in range(1, points.size()):
-		var from := points[i - 1]
-		var to := points[i]
-		var tube := _cylinder(0.022, from.distance_to(to))
-		var direction := (to - from).normalized()
-		var part := _part(parent, tube, (from + to) * 0.5, Vector3.ZERO, material)
-		if absf(direction.dot(Vector3.UP)) < 0.999:
-			part.basis = Basis(Quaternion(Vector3.UP, direction))
-
-
-static func _box(size: Vector3) -> BoxMesh:
-	var box := BoxMesh.new()
-	box.size = size
-	return box
-
-
-static func _cylinder(radius: float, height: float) -> CylinderMesh:
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = radius
-	cylinder.bottom_radius = radius
-	cylinder.height = height
-	cylinder.radial_segments = 24
-	return cylinder
-
-
-## A thin ring in its plane facing the camera.
-static func _ring(inner: float, outer: float) -> TorusMesh:
-	var ring := TorusMesh.new()
-	ring.inner_radius = inner
-	ring.outer_radius = outer
-	return ring
 
 
 func _process(delta: float) -> void:
