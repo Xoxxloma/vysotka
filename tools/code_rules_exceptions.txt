@@ -61,7 +61,6 @@ func | game/rooms/place_rooms.gd::_kitchen | game-developer | 2027-01-31 | max 6
 func | game/rooms/place_rooms.gd::_vent_ducts | game-developer | 2027-01-31 | max 73; line 947, 73 lines of code
 func | game/rooms/room_templates.gd::_made | game-developer | 2027-01-31 | max 121; line 287, 121 lines of code
 func | game/rooms/workshops.gd::redress | game-developer | 2027-01-31 | max 73; line 183, 73 lines of code
-func | game/run/director/events.gd::_do_event | game-developer | 2027-01-31 | max 67; line 302, 67 lines of code
 func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-31 | max 160; line 240, 160 lines of code
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
