@@ -9,25 +9,13 @@ extends TestCase
 
 const SOURCE := &"test_roof_show"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const PlayerStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: PlayerStub
 var _log: RunLog
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:

@@ -127,8 +127,6 @@ const LAYER_RETRIES := 3
 ## The obstacle kinds that are walls and columns (RoomLayout.obstacle_kind).
 const SOLID_KINDS: Array[StringName] = [&"pillar", &"wall", &"duct", &"duct_wall"]
 
-## False stops movement, dash and aim input (death, cutscenes). A dash in progress finishes.
-var control_enabled: bool = true
 ## Rules §8к.7 (R-84, task 16): in the shelter he is calm - no fight: no dash, no
 ## blow, no grab, no strike (WeaponBase.owner_in_control()); the drum's keys are
 ## off out of a fight already (RunDirector). He walks, E and Esc work. His look

@@ -206,5 +206,5 @@ func _close() -> void:
 
 
 func _hold_hero(hold: bool) -> void:
-	if _player != null and is_instance_valid(_player) and &"control_enabled" in _player:
-		_player.set(&"control_enabled", not hold)
+	if is_instance_valid(_player) and _player is Hero:
+		(_player as Hero).control_enabled = not hold

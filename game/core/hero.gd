@@ -5,6 +5,9 @@
 class_name Hero
 extends CharacterBody3D
 
+## False stops movement, dash and aim input (death, cutscenes, talks). A dash in progress finishes.
+var control_enabled: bool = true
+
 
 ## Puts him at `to` (a point of the world).
 func teleport(to: Vector3) -> void:
@@ -128,4 +131,4 @@ func is_dash_invulnerable() -> bool:
 
 ## True while his input is obeyed.
 func has_control() -> bool:
-	return true
+	return control_enabled

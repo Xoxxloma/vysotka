@@ -226,8 +226,8 @@ func _decide(end: StringName) -> void:
 	_hint.visible = false
 	_ring.visible = false
 	MetaStore.set_ending(MetaStore.ENDING_WAKE if end == WAKE else MetaStore.ENDING_STAY)
-	if hero.get(&"control_enabled") != null:
-		hero.set(&"control_enabled", false)
+	if is_instance_valid(hero) and hero is Hero:
+		(hero as Hero).control_enabled = false
 	_flood.color = Color(1.0, 1.0, 1.0, 0.0) if end == WAKE else Color(0.0, 0.0, 0.0, 0.0)
 	var flood := create_tween()
 	flood.tween_property(_flood, ^"color:a", 1.0, FLOOD_SEC)

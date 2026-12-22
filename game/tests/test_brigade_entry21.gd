@@ -8,10 +8,7 @@
 extends TestCase
 
 
-class HeroStub:
-	extends Node3D
-
-	var control_enabled: bool = true
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 var _hero: HeroStub
