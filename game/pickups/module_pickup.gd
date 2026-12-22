@@ -9,6 +9,7 @@ extends Node3D
 signal picked(pickup: ModulePickup)
 
 const REACH := 1.6
+const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
 const BLOCK_SIZE := Vector3(0.7, 0.45, 0.7)
@@ -49,7 +50,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_block.rotate_y(SPIN * delta)
-	var near := _player_in_reach()
+	var near := REACH_OF.hero_near(self, REACH)
 	_hint.visible = near
 	if near:
 		_hint.text = hint_text()
@@ -83,23 +84,6 @@ func hint_text() -> String:
 
 func is_hint_visible() -> bool:
 	return _hint.visible
-
-
-## True when a living player who has control stands within REACH.
-func _player_in_reach() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	if player is Hero and (player as Hero).is_stunned():
-		return false
-	var health := player.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
-		return false
-	var offset := player.global_position - global_position
-	return Vector2(offset.x, offset.z).length() <= REACH
 
 
 func _make_label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:

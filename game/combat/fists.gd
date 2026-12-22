@@ -210,8 +210,8 @@ func _hands_full() -> bool:
 	var parent := get_parent()
 	if parent == null:
 		return false
-	var strike := parent.get_node_or_null(^"Strike")
-	return strike != null and strike.has_method(&"is_winding_up") and strike.call(&"is_winding_up")
+	var strike := parent.get_node_or_null(^"Strike") as Strike
+	return strike != null and strike.is_winding_up()
 
 
 func _tuning() -> Dictionary[StringName, float]:

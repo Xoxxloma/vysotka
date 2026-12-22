@@ -444,8 +444,7 @@ func _listen_enemies() -> void:
 
 ## Task 47.7: `enemy`'s role (&"" for a thing with none: a test's stand-in).
 static func _role_of(enemy: Node) -> StringName:
-	var role: Variant = enemy.get(&"role")
-	return role if role is StringName else &""
+	return (enemy as Enemy).role if enemy is Enemy else &""
 
 
 ## Task 47.7b (No. 41): a module repeated - its own shot again.

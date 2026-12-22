@@ -547,8 +547,10 @@ func _apply_duck(on: bool) -> void:
 	for index in _sound_of.size():
 		if SHOTS.has(_sound_of[index]) or KEPT.has(_sound_of[index]) or not _busy(index):
 			continue
-		var voice: Node = _flat[index] if index < FLAT_VOICES else _space[index - FLAT_VOICES]
-		voice.set(&"volume_db", _base_db[index] + dip)
+		if index < FLAT_VOICES:
+			_flat[index].volume_db = _base_db[index] + dip
+		else:
+			_space[index - FLAT_VOICES].volume_db = _base_db[index] + dip
 
 
 ## The listener on the hero, turned as the camera looks: left and right as on screen.

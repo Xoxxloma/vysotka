@@ -123,7 +123,7 @@ func _on_thing_broken(thing: Node3D, break_class: StringName, _cause: StringName
 	if not is_instance_valid(thing) or not thing.is_inside_tree():
 		return
 	var named := String(thing.name)
-	var look := thing.get(&"look") as Node3D
+	var look: Node3D = (thing as Breakable).look if thing is Breakable else null
 	if look != null:
 		for part in Breakable.parts_of(look):
 			var model := Breakable.model_of(part)

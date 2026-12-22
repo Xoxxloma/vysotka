@@ -12,6 +12,7 @@ extends Node3D
 signal taken(pickup: NotePickup)
 
 const REACH := 1.4
+const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const HINT := &"NOTE_HINT"
 const HINT_TEXT := "{interact} — подобрать"
 const SHEET := Vector3(0.24, 0.012, 0.32)
@@ -88,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	# §8ч.6: the flash as it falls, then its steady light; its title a while.
 	_light.light_energy = lerpf(FLASH, LIGHT, clampf(_age / FLASH_SEC, 0.0, 1.0))
 	_title.visible = _age < TITLE_SEC
-	var near := _player_in_reach()
+	var near := REACH_OF.hero_near(self, REACH)
 	_hint.visible = near
 	if near:
 		_hint.text = _hint_text()
@@ -117,17 +118,3 @@ func _hint_text() -> String:
 	var player := get_tree().get_first_node_in_group(&"player") as Hero
 	var gamepad := player != null and player.is_gamepad_mode()
 	return Settings.hint(text, gamepad)
-
-
-func _player_in_reach() -> bool:
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
-	if player == null:
-		return false
-	var control: Variant = player.get(&"control_enabled")
-	if control is bool and not control:
-		return false
-	var health := player.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
-		return false
-	var offset := player.global_position - global_position
-	return Vector2(offset.x, offset.z).length() <= REACH

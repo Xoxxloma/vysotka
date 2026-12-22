@@ -21,7 +21,6 @@ call | game/art_test/palace_hazards_view.gd | 1
 call | game/audio/hero_world_sounds.gd | 1
 call | game/autoload/settings.gd | 1
 call | game/combat/crit.gd | 2
-call | game/combat/fists.gd | 1
 call | game/drum/augments.gd | 6
 call | game/drum/chamber_fx.gd | 2
 call | game/drum/drum.gd | 1
@@ -61,7 +60,6 @@ call | game/enemies/kadrovik.gd | 23
 call | game/enemies/nomenklatura.gd | 5
 call | game/enemies/rivet.gd | 1
 call | game/enemies/shredder.gd | 2
-call | game/env/breakable.gd | 1
 call | game/pickups/find_look.gd | 2
 call | game/rooms/basement_ally.gd | 4
 call | game/rooms/resident.gd | 1
@@ -1435,7 +1433,7 @@ gd-warning | game/audio/hero_world_sounds.gd | 4
 gd-warning | game/audio/music_director.gd | 11
 gd-warning | game/audio/music_entry.gd | 4
 gd-warning | game/audio/music_variants.gd | 5
-gd-warning | game/audio/sfx_player.gd | 27
+gd-warning | game/audio/sfx_player.gd | 24
 gd-warning | game/autoload/events.gd | 81
 gd-warning | game/autoload/settings.gd | 24
 gd-warning | game/combat/crit.gd | 4
@@ -2340,7 +2338,6 @@ has-method | game/art/nomenklatura_look.gd | 1
 has-method | game/art/shredder_look.gd | 1
 has-method | game/art/typist_look.gd | 1
 has-method | game/audio/hero_world_sounds.gd | 1
-has-method | game/combat/fists.gd | 1
 has-method | game/drum/augments.gd | 6
 has-method | game/drum/chamber_fx.gd | 2
 has-method | game/drum/module_effects.gd | 7
@@ -2367,7 +2364,6 @@ has-method | game/enemies/nomenklatura.gd | 5
 has-method | game/enemies/piano.gd | 1
 has-method | game/enemies/rivet.gd | 1
 has-method | game/enemies/shredder.gd | 2
-has-method | game/env/breakable.gd | 1
 has-method | game/pickups/find_look.gd | 2
 has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
