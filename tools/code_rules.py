@@ -13,7 +13,8 @@ The owner is a role of .claude/agents/, until a date YYYY-MM-DD: else an ERROR; 
 
 Ratchets - a count per file, its ceiling in tools/code_rules_ceilings.txt «rule | path | max» (a file not listed:
 0). Past the ceiling - an ERROR; below it - a NOTE to lower it (--lower).
-  call             `call(&"name")` / `.call("name")` in the game's code (§3.1);
+  call             `call(&"name")` / `.call("name")` in the game's code (§3.1) - but on a bare name the file declares
+                   a Callable (`name: Callable`, `var name := Callable(...)`, `var name := func ...`): §3.1 allows it;
   has-method       has_method( in the game's code (§3.1);
   private          another object's private: `x._y` (not self/super), call/get/set(&"_y") - everywhere (§4.3, §8.3);
   tier-compare     level/tier compared with a number, game code outside run/tiers*.gd (§2.3);
@@ -104,7 +105,10 @@ VARIANT = re.compile(r"/(?:on|enabled|mode|preset|structure|variant)$")
 KNOB_BY_NAME = re.compile(r"String\(\s*\w*key\w*\s*\)\.(?:contains|begins_with|ends_with)\(")
 
 # The ratchets' patterns: on code with its strings emptied ("") unless said.
-CALL = re.compile(r"(?<![\w])call\(\s*&?\"")
+CALL = re.compile(r"(?:(?<![\w.])([A-Za-z_]\w*)\s*\.\s*)?(?<![\w])call\(\s*&?\"")  # group 1: a bare receiver
+# The names a file declares a Callable: a parameter or a var typed so, a var made of Callable(...) or of a lambda.
+CALLABLE_TYPED = re.compile(r"\b([A-Za-z_]\w*)\s*:\s*Callable\b(?!\s*\()")
+CALLABLE_MADE = re.compile(r"\bvar\s+([A-Za-z_]\w*)\s*:?=\s*(?:Callable\s*\(|func\b)")
 HAS_METHOD = re.compile(r"\bhas_method\(")
 PRIVATE = re.compile(r"\b(?!self\b|super\b)[A-Za-z_]\w*\._[A-Za-z]\w*")
 PRIVATE_BY_NAME = re.compile(r"\b(?:call|call_deferred|get|set)\(\s*&?\"_[a-z]")  # on code with its strings
@@ -330,10 +334,22 @@ def counter_rules(path):
     return rules
 
 
-def count_line(rule, code, bare, comment):
-    """How many times the ratchet `rule` is broken on a line: its code, the code with its strings emptied, its comment."""
+def callable_names(lines):
+    """The names the file declares a Callable (CALLABLE_TYPED, CALLABLE_MADE): on code with its strings emptied."""
+    names = set()
+    for code, in_string, _comment in lines:
+        if not in_string:
+            bare = STRING_LITERAL.sub('""', code)
+            names.update(CALLABLE_TYPED.findall(bare))
+            names.update(CALLABLE_MADE.findall(bare))
+    return names
+
+
+def count_line(rule, code, bare, comment, callables=frozenset()):
+    """How many times the ratchet `rule` is broken on a line: its code, the code with its strings emptied, its comment;
+    `callables` - the names the file declares a Callable (the rule call skips them)."""
     if rule == "call":
-        return len(CALL.findall(bare))
+        return sum(1 for m in CALL.finditer(bare) if m.group(1) not in callables)
     if rule == "has-method":
         return len(HAS_METHOD.findall(bare))
     if rule == "private":
@@ -359,13 +375,14 @@ def count_line(rule, code, bare, comment):
 def counters(path, lines):
     """{rule: [line numbers, one per place]} of the ratchets broken in the file."""
     rules = counter_rules(path)
+    callables = callable_names(lines) if "call" in rules else frozenset()
     out = defaultdict(list)
     for lineno, (code, in_string, comment) in enumerate(lines, 1):
         if in_string:
             continue
         bare = STRING_LITERAL.sub('""', code)
         for rule in rules:
-            for _ in range(count_line(rule, code, bare, comment)):
+            for _ in range(count_line(rule, code, bare, comment, callables)):
                 out[rule].append(lineno)
     return out
 
