@@ -49,8 +49,8 @@ const SERIES := 3
 ## §8яс.11: a floor of the code for the pause after the third punch, s, not a cap of the balance
 ## («Разгон», «Рефлекс» and «Сервопривод» stacked would reach it).
 const MIN_RECOVERY := 0.05
-const FINISHER_TAG := &"finisher"
-const DASH_STRIKE_TAG := &"dash_strike"
+const FINISHER_TAG := HitInfo.TAG_FINISHER
+const DASH_STRIKE_TAG := HitInfo.TAG_DASH_STRIKE
 ## Seconds the lunge of the strike out of a dash takes; the blow lands at its end.
 const DASH_STRIKE_LUNGE_SEC := 0.12
 const MAX_TARGETS := 32

@@ -14,6 +14,10 @@ const KIND_AREA := &"area"
 
 ## The tag of the hero's strong strike (Strike.TAG): an enemy it hits is «отброшен» (§8яа.8а).
 const TAG_STRIKE := &"strike"
+## The fists' heavy blows (Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG): the third punch of a series and the strike
+## out of a dash, as heavy as the strong strike (§8г.15).
+const TAG_FINISHER := &"finisher"
+const TAG_DASH_STRIKE := &"dash_strike"
 
 var amount: float = 0.0
 var kind: StringName = KIND_MELEE

@@ -131,8 +131,9 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind != HitInfo.KIND_MELEE:
 		return
 	# The strong strike (rules §8в.1) and the strike out of a dash (§8г.15) are
-	# as heavy as the finisher.
-	if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG or hit.tag == Fists.DASH_STRIKE_TAG:
+	# as heavy as the finisher. By HitInfo's tags, no weapon named: a process that loads FeelDirector first
+	# entered the weapons' load cycle at Fists and kept 14 scripts at exit (test_feel alone).
+	if hit.tag == HitInfo.TAG_FINISHER or hit.tag == HitInfo.TAG_STRIKE or hit.tag == HitInfo.TAG_DASH_STRIKE:
 		request_hit_stop(_tuned(&"feel/finisher_stop"))
 		_shake(_tuned(&"feel/finisher_shake"))
 	else:
