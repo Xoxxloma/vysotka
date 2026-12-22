@@ -16,6 +16,8 @@ const CALL_RING := 4.0
 const CORNER := 1.4
 ## The gaps of a ring go in this arc round where he faces (the hall's side; none into his wall).
 const FRONT_ARC := 140.0
+## «Архив кольцом»: a pile laid on his desk slides along the ring by this step (degrees).
+const RING_SLIDE_DEG := 5.0
 
 enum Sign { NONE, WINDUP, PULL, WINDOW }
 
@@ -472,14 +474,32 @@ func _archive_back() -> void:
 func _archive_ring() -> void:
 	var hero := _hero_spot()
 	var to_desk := k.desk_front() - hero
-	var base := atan2(to_desk.z, to_desk.x) if to_desk.length() > 0.01 else 0.0
+	# At desk_front() itself the way to the desk is straight back to him.
+	var base := atan2(to_desk.z, to_desk.x) if to_desk.length() > 0.01 else atan2(-k.facing.z, -k.facing.x)
 	var count := maxi(roundi(k.tune(&"kadr/archive_ring")), 1)
 	var radius := k.tune(&"kadr/archive_ring_radius")
 	var spots: Array[Vector3] = []
 	for i in count:
-		var angle := base + TAU * (float(i) + 0.5) / float(count)
-		spots.append(hero + Vector3(cos(angle), 0.0, sin(angle)) * radius)
+		var spot := _ring_spot_off_desk(hero, radius, base + TAU * (float(i) + 0.5) / float(count))
+		if spot.is_finite():
+			spots.append(spot)
 	_archive(spots)
+
+
+## The ring's spot at `angle` round `hero`, in the hall; one on his body (the desk with him - §8яэ.4: he never
+## moves, so he would stand in it) slides along the ring, RING_SLIDE_DEG at a time either way, to the nearest
+## clear of it by its footprint's corner. INF when none on the whole ring is.
+func _ring_spot_off_desk(hero: Vector3, radius: float, angle: float) -> Vector3:
+	var seat := Flat.of(k.global_position)
+	var keep := k.body_radius + k.tune(&"kadr/archive_radius") * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0)
+	var step := deg_to_rad(RING_SLIDE_DEG)
+	for i in int(180.0 / RING_SLIDE_DEG) + 1:
+		for side: float in [1.0, -1.0]:
+			var turned := angle + side * step * float(i)
+			var spot := _in_hall(hero + Vector3(cos(turned), 0.0, sin(turned)) * radius)
+			if Flat.distance(spot, seat) >= keep:
+				return spot
+	return Vector3.INF
 
 
 func _archive(spots: Array[Vector3]) -> void:

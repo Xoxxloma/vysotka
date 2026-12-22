@@ -79,17 +79,12 @@ func test_his_archive_ring_lays_no_pile_on_his_desk() -> bool:
 		return true
 	var seat := Flat.of(kadr.global_position)
 	var edge := seat + kadr.facing * (BODY + HERO_BODY + 0.05)
-	# ДЕФЕКТ Q-45: the rule - none in his body (he never moves, the ring's gap towards his desk). The game
-	# (KadrMoves._archive_ring) lays the ring round the hero with no look at his body: at the desk's edge the two
-	# piles beside the gap (±30°, 2.8 m) lie 1.5 m from his centre; at desk_front() the gap's way is none (angle
-	# 0) and one pile lies 0.6 m from it. Rooted, he stays in them (BossChunk._set_out). When fixed: 0 and 0.
-	for row: Array in [[edge, 2], [kadr.desk_front(), 1]]:
-		var at: Vector3 = row[0]
-		var now_in: int = row[1]
+	# Rooted, he would stay 2 s in a pile laid on his desk (BossChunk._set_out never moves him).
+	for at: Vector3 in [edge, kadr.desk_front()]:
 		var counts := await _ring(kadr, at)
 		var away := Flat.distance(at, seat)
 		check_eq(counts[0], 6, "§8яэ.4 hero %.2f m before him: the ring's 6 piles" % away)
-		check_eq(counts[1], now_in, "ДЕФЕКТ Q-45 hero %.2f m before him: the ring's piles in his body (rule: none)" % away)
+		check_eq(counts[1], 0, "§8яэ.4 hero %.2f m before him: none of the ring's piles in his body" % away)
 		await game_seconds(2.5)
 	await _done()
 	return true
