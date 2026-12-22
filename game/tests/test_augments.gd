@@ -209,7 +209,7 @@ func test_the_five_year_plan_slams_cut_the_drum_within_a_deed() -> bool:
 	while _controller.drum.level_of(&"five_year") < 3:
 		_controller.drum.raise_level(&"five_year", 3)
 	Events.drum_changed.emit()
-	Events.strike_struck.emit(false)
+	Events.strike_struck.emit()
 	left = _controller.cooldown_left()
 	slam.call(_player)
 	check_near(left - _controller.cooldown_left(), 1.0, "81.3 level 3: −1 s a slam", 0.001)

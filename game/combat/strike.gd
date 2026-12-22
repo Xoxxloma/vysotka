@@ -352,7 +352,7 @@ func _blow() -> void:
 	var gain := maxf(tune(&"strike/torsion"), 0.0)
 	torsion_blow = torsion_share() if gain > 0.0 else -1.0
 	# §8яд.4: the record counts the blows that came out.
-	Events.strike_struck.emit(false)
+	Events.strike_struck.emit()
 	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
 	var damage := tune(&"strike/solo_damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
 	var push := tune(&"strike/solo_knockback")

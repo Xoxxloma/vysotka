@@ -256,7 +256,6 @@ log room1 step_sec Array
 log room1 strike Dictionary
 log room1 strike. blows int
 log room1 strike. broken Dictionary
-log room1 strike. charged int
 log room1 strike. refused int
 log room1 strike. torsion_blows int
 log room1 strike. torsion_sum float
@@ -507,7 +506,6 @@ log room2 step_sec Array
 log room2 strike Dictionary
 log room2 strike. blows int
 log room2 strike. broken Dictionary
-log room2 strike. charged int
 log room2 strike. refused int
 log room2 strike. torsion_blows int
 log room2 strike. torsion_sum float
@@ -759,7 +757,6 @@ log room3 step_sec Array
 log room3 strike Dictionary
 log room3 strike. blows int
 log room3 strike. broken Dictionary
-log room3 strike. charged int
 log room3 strike. refused int
 log room3 strike. torsion_blows int
 log room3 strike. torsion_sum float

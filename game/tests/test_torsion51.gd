@@ -386,7 +386,7 @@ func test_the_record_counts_its_blows_and_shares() -> bool:
 	await seconds(SEC + 0.2)
 	_blow(true, "whole, charged")
 	var strike: Dictionary = _room_of(log).get("strike", {})
-	check_eq([int(strike.get("blows", 0)), int(strike.get("charged", 0))], [3, 0], "control: three blows; §8ящ none charged in the loop, the drum charged or not")
+	check_eq(int(strike.get("blows", 0)), 3, "control: three blows, the drum charged or not")
 	check_eq(int(strike.get("torsion_blows", 0)), 2, "the record: two blows with the card")
 	check_near(float(strike.get("torsion_sum", 0.0)), 1.5, "the sum of their shares: a half and a whole one", 0.03)
 	log.free()

@@ -704,9 +704,9 @@ func _on_room_started(info: Dictionary) -> void:
 		"waves": [],
 		# Task 5 §2a: every thing broken - {t, class, cause, wave} (wave: how many had started).
 		"breaks": [],
-		# §8яд.4: the strong strike's blows that came out (charged among them), windups broken off by reason, presses
+		# §8яд.4: the strong strike's blows that came out, windups broken off by reason, presses
 		# refused; §8яс.11а «Торсион»: the fist's blows with the card, the sum of its gain's shares on them (0..1 each).
-		"strike": {"blows": 0, "charged": 0, "broken": {}, "refused": 0, "torsion_blows": 0, "torsion_sum": 0.0},
+		"strike": {"blows": 0, "broken": {}, "refused": 0, "torsion_blows": 0, "torsion_sum": 0.0},
 		# Task 10 (rules §8в.17): every guard broken - {t, guard, cause, role, elite}:
 		# the brute's armour by a shot or a hazard, an elite's shield.
 		"guards_broken": [],
@@ -1334,13 +1334,11 @@ func _on_dash_struck(hits: int) -> void:
 
 
 ## §8яд.4: the strong strike's blow came out.
-func _on_strike_struck(charged: bool) -> void:
+func _on_strike_struck() -> void:
 	if _room.is_empty():
 		return
 	var strike: Dictionary = _room.get("strike", {})
 	strike["blows"] = int(strike.get("blows", 0)) + 1
-	if charged:
-		strike["charged"] = int(strike.get("charged", 0)) + 1
 	# §8яс.11а: «Торсион»'s share on this blow (Strike.torsion_blow; -1 none).
 	var weapon := _player.get_node_or_null(ModuleEffects.STRIKE_PATH) as Strike if is_instance_valid(_player) else null
 	if weapon != null and weapon.torsion_blow >= 0.0:

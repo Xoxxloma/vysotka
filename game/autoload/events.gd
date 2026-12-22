@@ -187,8 +187,8 @@ signal lift_warned(at: Vector3, up: bool)
 signal lift_passed(at: Vector3, up: bool)
 ## Its cabin's floor went by the room's floor (the joint's thud).
 signal lift_clanged(at: Vector3)
-## §8яд.4: the strong strike's blow came out (`charged`: the drum fired with it).
-signal strike_struck(charged: bool)
+## §8яд.4: the strong strike's blow came out.
+signal strike_struck
 ## An enemy's (or its thing's) sound
 ## `id` (SfxPlayer, EnemySfx) heard at `at`; silent while its file is not there.
 signal sfx(id: StringName, at: Vector3)

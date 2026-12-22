@@ -1309,7 +1309,7 @@ func cleanup() -> void:
 	super.cleanup()
 
 
-## §8яд.4: the room's record for the playtest report - the strong strike's blows (charged among them),
+## §8яд.4: the room's record for the playtest report - the strong strike's blows,
 ## windups broken off by reason, presses refused in its pause; the misfires by reason, the shots by module.
 func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	_stage()
@@ -1319,8 +1319,8 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
 	_log.advance(1.0)
-	Events.strike_struck.emit(true)
-	Events.strike_struck.emit(false)
+	Events.strike_struck.emit()
+	Events.strike_struck.emit()
 	Events.strike_broken.emit(Strike.BREAK_HIT)
 	Events.strike_broken.emit(Strike.BREAK_HIT)
 	Events.strike_broken.emit(Strike.BREAK_STUN)
@@ -1337,7 +1337,6 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	var room: Dictionary = rooms[-1]
 	var strike: Dictionary = room.get("strike", {})
 	check_eq(int(strike.get("blows", 0)), 2, "§8яд.4 blows that came out")
-	check_eq(int(strike.get("charged", 0)), 1, "one charged")
 	check_eq((strike.get("broken", {}) as Dictionary).get("hit", 0), 2, "broken by a blow")
 	check_eq((strike.get("broken", {}) as Dictionary).get("stun", 0), 1, "by a stun")
 	check_eq(int(strike.get("refused", 0)), 1, "refused in the pause")

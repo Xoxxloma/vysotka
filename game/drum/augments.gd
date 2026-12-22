@@ -146,7 +146,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	# «Пятилетка»: his deeds and the slams they make.
 	Events.wall_slammed.connect(_on_wall_slammed)
 	Events.player_swung.connect(_new_deed)
-	Events.strike_struck.connect(func(_charged: bool) -> void: _new_deed())
+	Events.strike_struck.connect(_new_deed)
 	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
 	Events.tier_room_started.connect(_on_room_for_thorns)
 	Events.drum_changed.connect(_warm_thorns)
