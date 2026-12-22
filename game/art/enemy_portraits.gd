@@ -98,16 +98,51 @@ static func request(role: StringName, host: Node, done: Callable, met: bool = fa
 
 
 static func _render(role: StringName, host: Node) -> void:
-	# At another's scale: that one's picture first (its camera's distance).
 	var scale_of: StringName = SCALE_OF.get(role, &"")
-	if not scale_of.is_empty() and not _distances.has(scale_of):
-		var done := [false]
-		request(scale_of, host, func(_picture: Texture2D) -> void: done[0] = true)
-		while not done[0]:
-			if not is_instance_valid(host) or not host.is_inside_tree():
-				_finish(role, null)
-				return
-			await host.get_tree().process_frame
+	if not await _scale_ready(scale_of, host):
+		_finish(role, null)
+		return
+	var viewport := _stage(role, host)
+	var body := _figure(role)
+	viewport.add_child(body)
+	EnemyWarmup._leave_groups(body)
+	var tree := host.get_tree()
+	for i in SETTLE_FRAMES:
+		await tree.process_frame
+		if not is_instance_valid(viewport):
+			_finish(role, null)
+			return
+	_hide_extras(body)
+	_pose(body)
+	var camera := _aim(viewport, body, scale_of)
+	var image: Image = await _shoot(viewport, camera, _distances.has(scale_of))
+	if not is_instance_valid(viewport):
+		_finish(role, null)
+		return
+	_distances[role] = _distance(camera)
+	var picture: Texture2D = null
+	if image != null:
+		picture = ImageTexture.create_from_image(image.duplicate() as Image)
+	viewport.queue_free()
+	_finish(role, picture)
+
+
+## At another's scale (`scale_of`): that one's picture made first (its camera's distance). False: `host`
+## left the tree before.
+static func _scale_ready(scale_of: StringName, host: Node) -> bool:
+	if scale_of.is_empty() or _distances.has(scale_of):
+		return true
+	var done := [false]
+	request(scale_of, host, func(_picture: Texture2D) -> void: done[0] = true)
+	while not done[0]:
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return false
+		await host.get_tree().process_frame
+	return true
+
+
+## `role`'s picture's own world under `host`: its SubViewport, clear, with its ambient and its key light.
+static func _stage(role: StringName, host: Node) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.name = "Portrait_%s" % role
 	viewport.size = SIZE
@@ -128,54 +163,52 @@ static func _render(role: StringName, host: Node) -> void:
 	light.rotation_degrees = LIGHT_ROTATION
 	light.light_energy = LIGHT_ENERGY
 	viewport.add_child(light)
+	return viewport
+
+
+## `role`'s body from its scene, never living: an elite as the game makes one (before it enters the
+## tree: its size); a figure looks along -Z, turned round to face the camera, lit as in a room.
+static func _figure(role: StringName) -> Node3D:
 	var body := (load(scene_path(role)) as PackedScene).instantiate() as Node3D
 	body.set_meta(EnemyWarmup.WARMUP_META, true)
 	body.process_mode = Node.PROCESS_MODE_DISABLED
-	# An elite as the game makes one: before it enters the tree (its size).
 	if role == ELITE and body is Enemy:
 		(body as Enemy).make_elite()
-	# A figure looks along -Z: turned round to face the camera, lit as in a room.
 	if not FACING_CAMERA.has(role):
 		body.rotation.y = PI
-	viewport.add_child(body)
-	EnemyWarmup._leave_groups(body)
-	var tree := host.get_tree()
-	for i in SETTLE_FRAMES:
-		await tree.process_frame
-		if not is_instance_valid(viewport):
-			_finish(role, null)
-			return
-	_hide_extras(body)
-	_pose(body)
+	return body
+
+
+## The picture's camera in `viewport` framed on `body`; at `scale_of`'s distance when that one was drawn.
+static func _aim(viewport: SubViewport, body: Node3D, scale_of: StringName) -> Camera3D:
 	var camera := Camera3D.new()
 	camera.fov = FOV
 	viewport.add_child(camera)
 	_frame(camera, _bounds(body))
-	var fixed_scale := _distances.has(scale_of)
-	if fixed_scale:
+	if _distances.has(scale_of):
 		var back := camera.global_basis.z
 		var target := camera.global_position - back * _distance(camera)
 		camera.global_position = target + back * _distances[scale_of]
 		camera.set_meta(&"distance", _distances[scale_of])
 	camera.make_current()
+	return camera
+
+
+## The picture drawn and reframed FRAME_PASSES times (zoomed too without `fixed_scale`), its last
+## drawing; null when it drew none or `viewport` went.
+static func _shoot(viewport: SubViewport, camera: Camera3D, fixed_scale: bool) -> Image:
 	var image: Image = null
 	for i in FRAME_PASSES + 1:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(viewport):
-			_finish(role, null)
-			return
+			return null
 		image = viewport.get_texture().get_image()
 		if image == null or i == FRAME_PASSES:
 			break
 		image = image.duplicate() as Image
 		_reframe(camera, image.get_used_rect(), not fixed_scale)
-	_distances[role] = _distance(camera)
-	var picture: Texture2D = null
-	if image != null:
-		picture = ImageTexture.create_from_image(image.duplicate() as Image)
-	viewport.queue_free()
-	_finish(role, picture)
+	return image
 
 
 static func _hide_extras(body: Node3D) -> void:
