@@ -66,7 +66,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 
 
 func _on_ampoule() -> void:
-	_ampoules.append({"at": RunLog.round2(l.room_clock), "before": RunLog.round2(_psychosis_was), "after": RunLog.round2(_psychosis_now)})
+	_ampoules.append({"at": RunLog.to_hundredths(l.room_clock), "before": RunLog.to_hundredths(_psychosis_was), "after": RunLog.to_hundredths(_psychosis_now)})
 
 
 ## The room's fields: step_sec and step_damage ([0..4]), ampoules, lies, lie_dashes, ghosts.
@@ -75,8 +75,8 @@ func room_record() -> Dictionary:
 	var sec: Array[float] = []
 	var damage: Array[float] = []
 	for index in 5:
-		sec.append(RunLog.round2(_room_sec[index]))
-		damage.append(RunLog.round2(_room_damage[index]))
+		sec.append(RunLog.to_hundredths(_room_sec[index]))
+		damage.append(RunLog.to_hundredths(_room_damage[index]))
 	return {
 		"step_sec": sec, "step_damage": damage, "ampoules": _ampoules.duplicate(true),
 		"lies": int(ladder.get(&"lies_shown")) - _lies_from if ladder != null else 0,
@@ -88,4 +88,4 @@ func room_record() -> Dictionary:
 ## The run's end: the step and the floor as it ended (a death's - §8яу.46).
 func run_record() -> Dictionary:
 	var floor_now := l.drum_controller.psychosis_floor() if is_instance_valid(l.drum_controller) else 0.0
-	return {"end_step": step(), "end_floor": RunLog.round2(floor_now)}
+	return {"end_step": step(), "end_floor": RunLog.to_hundredths(floor_now)}

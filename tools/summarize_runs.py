@@ -649,8 +649,6 @@ def summarise(runs: list[dict]) -> str:
         actions = defaultdict(int)
         install_at: list[int] = []
         ahead_at_install: list[int] = []
-        screen: list[float] = []
-        hesitated = 0
         for r in groups[key]:
             for event in r.get("events", []):
                 if event.get("type") == "module_dropped":
@@ -662,10 +660,6 @@ def summarise(runs: list[dict]) -> str:
                         install_at.append(event.get("number_on_level", 0))
                         if "elites_ahead" in event:
                             ahead_at_install.append(event["elites_ahead"])
-                    if event.get("offers", 0) > 1:
-                        hesitated += 1
-                    if event.get("screen_sec", 0.0) > 0.0:
-                        screen.append(event["screen_sec"])
         by_number = defaultdict(int)
         for number in install_at:
             by_number[number] += 1
@@ -673,15 +667,15 @@ def summarise(runs: list[dict]) -> str:
             key[0], key[1], str(dropped), str(actions["install"]),
             ", ".join(f"{n}-й: {c}" for n, c in sorted(by_number.items())) or "—",
             ", ".join(str(n) for n in ahead_at_install) or "—",
-            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]), str(hesitated), median(screen),
+            str(actions["scrap"]), str(actions["leave"]), str(actions["limit"]),
         ])
     parts.append(table(
         "Вопрос 4: модули",
         ["Сессия", "Игрок", "Упало", "Установлено", "Каким по счёту на уровне", "Элит впереди при установке", "В лом",
-         "Оставили лежать", "Ушли по лимиту", "Открывали экран повторно", "Экран открыт, медиана, с"],
+         "Оставили лежать", "Ушли по лимиту"],
         rows,
-        "Тревога: всегда ставят 1-й упавший или никогда не ставят. Признаки раздумья — экран открыт дольше нескольких "
-        "секунд или открыт повторно; установка при «элит впереди: 0» — не ожидание, а последний шанс.",
+        "Тревога: всегда ставят 1-й упавший или никогда не ставят. Установка при «элит впереди: 0» — не ожидание, "
+        "а последний шанс.",
     ))
 
     parts.append(who_hits(groups, keys))

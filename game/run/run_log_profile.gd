@@ -273,8 +273,8 @@ func _held() -> Dictionary:
 			chambers.append([String(id), l.drum_controller.drum.is_overclocked(id)])
 	var scales := {}
 	for name: String in SCALES:
-		scales[name] = RunLog.round2(_tuned(SCALES[name], 0.0))
-	scales["drum_cooldown"] = RunLog.round2(l.drum_controller.cooldown_total()) if is_instance_valid(l.drum_controller) else 0.0
+		scales[name] = RunLog.to_hundredths(_tuned(SCALES[name], 0.0))
+	scales["drum_cooldown"] = RunLog.to_hundredths(l.drum_controller.cooldown_total()) if is_instance_valid(l.drum_controller) else 0.0
 	return {"upgrades": upgrades, "chambers": chambers, "scales": scales}
 
 
@@ -593,7 +593,7 @@ func _crowd(at: Vector3, aim: Vector3) -> Array:
 	near = near.slice(0, CROWD)
 	for each: Array in near:
 		for index in [0, 1, 3]:
-			each[index] = RunLog.round2(each[index])
+			each[index] = RunLog.to_hundredths(each[index])
 	return near
 
 
@@ -620,7 +620,7 @@ func _on_drum_denied() -> void:
 func _row(stream: String, values: Array) -> void:
 	var row: Array = []
 	for value: Variant in values:
-		row.append(RunLog.round2(value) if value is float else value)
+		row.append(RunLog.to_hundredths(value) if value is float else value)
 	(_rows[stream] as Array).append(row)
 
 
@@ -656,7 +656,7 @@ static func _tuned(key: StringName, fallback: float) -> float:
 
 static func _rounded(value: Variant) -> Variant:
 	if value is float:
-		return RunLog.round2(value)
+		return RunLog.to_hundredths(value)
 	if value is Array:
-		return (value as Array).map(func(each: Variant) -> Variant: return RunLog.round2(each) if each is float else each)
+		return (value as Array).map(func(each: Variant) -> Variant: return RunLog.to_hundredths(each) if each is float else each)
 	return value

@@ -629,7 +629,8 @@ func enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
 
 ## The room's enemies the hero dashed through so far (§8яф.17).
 func dash_through() -> int:
-	return int(_room.get("dash_through", 0))
+	var through: int = _room.get("dash_through", 0)
+	return through
 
 
 func _enemy_within(enemies: Array[Enemy], radius: float) -> bool:

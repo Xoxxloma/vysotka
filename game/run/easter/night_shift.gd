@@ -133,7 +133,7 @@ func caught(_hit: HitInfo) -> bool:
 		_restore_hero()
 		return true
 	deaths += 1
-	_log({"step": "try", "try": deaths, "sec": RunLog.round2(float(Time.get_ticks_msec() - _entered_ms) / 1000.0)})
+	_log({"step": "try", "try": deaths, "sec": RunLog.to_hundredths(float(Time.get_ticks_msec() - _entered_ms) / 1000.0)})
 	if deaths >= tries():
 		return false
 	_restore_hero()

@@ -21,13 +21,6 @@ var _climb_pending: bool = false
 ## The modules dropped on the level; module id -> which drop of the level it was.
 var _drops_on_level: int = 0
 var _drop_numbers: Dictionary[StringName, int] = {}
-## Module id -> how many times the install screen was opened for it, and for
-## how many wall seconds in all.
-var _offers: Dictionary[StringName, int] = {}
-var _screen_sec: Dictionary[StringName, float] = {}
-## The module the install screen is open for now; when it opened.
-var _screen_module: StringName = &""
-var _screen_since: float = 0.0
 
 
 func _init(host: RunLog) -> void:
@@ -73,17 +66,7 @@ func module_dropped(id: StringName) -> int:
 		(l.tier_record["modules"]["items"] as Array).append(_module_item(id, "elite"))
 	_drops_on_level += 1
 	_drop_numbers[id] = _drops_on_level
-	_offers.erase(id)
-	_screen_sec.erase(id)
 	return _drops_on_level
-
-
-## Adds the wall seconds the install screen stood open to its module.
-func close_screen() -> void:
-	if _screen_module == &"":
-		return
-	_screen_sec[_screen_module] = _screen_sec.get(_screen_module, 0.0) + maxf(l.wall_now() - _screen_since, 0.0)
-	_screen_module = &""
 
 
 ## Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door; §8м.8: from what
@@ -125,7 +108,7 @@ func _on_rewards_offered(kinds: Array[StringName], amounts: Array[float]) -> voi
 		offered.append(String(kind))
 	var rounded: Array[float] = []
 	for amount in amounts:
-		rounded.append(RunLog.round2(amount))
+		rounded.append(RunLog.to_hundredths(amount))
 	(l.tier_record["rewards"] as Array).append({
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
 		"offered": offered, "amounts": rounded, "taken": "", "amount": 0.0,
@@ -140,11 +123,11 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 	if not rewards.is_empty() and int(rewards[-1]["room"]) == l.room_number and str(rewards[-1]["taken"]) == "" \
 			and (rewards[-1]["offered"] as Array).has(String(reward)):
 		rewards[-1]["taken"] = String(reward)
-		rewards[-1]["amount"] = RunLog.round2(amount)
+		rewards[-1]["amount"] = RunLog.to_hundredths(amount)
 		return
 	rewards.append({
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
-		"offered": [], "amounts": [], "taken": String(reward), "amount": RunLog.round2(amount),
+		"offered": [], "amounts": [], "taken": String(reward), "amount": RunLog.to_hundredths(amount),
 	}.merged(_when()))
 
 
@@ -173,7 +156,7 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 			var at := (item["offered"] as Array).find(String(id))
 			var held: Array = item.get("from", [])
 			item["rise"] = at >= 0 and at < held.size() and int(held[at]) > 0
-			item["screen_sec"] = RunLog.round2(l.wall_now() - _choice_since)
+			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
 			return
 
 
@@ -211,7 +194,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 			var level := l.drum_controller.drum.level_of(id) if is_instance_valid(l.drum_controller) and id != &"" and not ModuleDb.is_trophy(id) else 0
 			item["level"] = level
 			item["raise"] = chamber < 0 and level >= 2
-			item["screen_sec"] = RunLog.round2(l.wall_now() - _choice_since)
+			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
 			return
 
 
@@ -222,7 +205,7 @@ func _on_augments_left(_offered: Array[StringName]) -> void:
 		var item: Dictionary = choices[index]
 		if item["kind"] == "augment" and str(item["taken"]) == "":
 			item["taken"] = "left"
-			item["screen_sec"] = RunLog.round2(l.wall_now() - _choice_since)
+			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
 			return
 
 
@@ -239,7 +222,7 @@ func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 
 ## Task 63.3 (the critic's 12: «комната 2» in both tiers): a record's level and game second.
 func _when() -> Dictionary:
-	return {"level": l.level_now, "t": RunLog.round2(l.clock_sec)}
+	return {"level": l.level_now, "t": RunLog.to_hundredths(l.clock_sec)}
 
 
 ## Rules §8б.18: what the path taken at the fork did to the run after it.
@@ -273,7 +256,7 @@ func _all_fists_factors() -> Dictionary:
 func _rounded_factors(factors: Dictionary) -> Dictionary:
 	var out := factors.duplicate()
 	for key: String in out:
-		out[key] = RunLog.round2(out[key])
+		out[key] = RunLog.to_hundredths(out[key])
 	return out
 
 
@@ -307,7 +290,7 @@ func _on_module_picked(module_id: StringName) -> void:
 		return
 	var item := _open_item(module_id)
 	if not item.is_empty() and _dropped_at.has(module_id):
-		item["pick_sec"] = RunLog.round2(l.clock_sec - _dropped_at[module_id])
+		item["pick_sec"] = RunLog.to_hundredths(l.clock_sec - _dropped_at[module_id])
 		_dropped_at.erase(module_id)
 
 
@@ -418,7 +401,7 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 	var item := _open_item(module_id)
 	if item.is_empty():
 		return
-	item["screen_sec"] = RunLog.round2(l.wall_now() - _choice_since)
+	item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
 	if action == &"install":
 		item["outcome"] = "installed"
 		item["chamber"] = chamber + 1
@@ -433,7 +416,6 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 
 
 func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
-	close_screen()
 	if _choice_since >= 0.0 and (action == &"install" or action == &"scrap"):
 		# Task 6 (§8а.11): the module's fate on the install screen.
 		_resolve_item(module_id, action, chamber)
@@ -444,13 +426,9 @@ func _on_module_resolved(module_id: StringName, action: StringName, chamber: int
 		# 1..6 as in the rules; 0 when the module went into no chamber.
 		"chamber": chamber + 1 if chamber >= 0 else 0,
 		"number_on_level": _drop_numbers.get(module_id, 0),
-		"offers": _offers.get(module_id, 0),
-		"screen_sec": RunLog.round2(_screen_sec.get(module_id, 0.0)),
 	}
 	if RunLog.DECISIONS.has(action) and is_instance_valid(l.director_node) and l.director_node.has_method(&"elites_ahead"):
 		var ahead: Variant = l.director_node.call(&"elites_ahead")
 		if ahead is int:
 			fields["elites_ahead"] = ahead
 	l.add_event("module", fields)
-	_offers.erase(module_id)
-	_screen_sec.erase(module_id)

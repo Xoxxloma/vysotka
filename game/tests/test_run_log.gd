@@ -32,7 +32,6 @@ class DirectorStub:
 	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal state_changed(state: int)
 
 	var run: RunState
 	## What elites_ahead() answers.
@@ -60,9 +59,6 @@ class DirectorStub:
 
 	func elites_ahead() -> int:
 		return elites
-
-	func close_screen() -> void:
-		state_changed.emit(0)
 
 	func summary() -> Dictionary:
 		return {
@@ -1173,6 +1169,7 @@ func test_module_decisions_have_elites_ahead() -> bool:
 	check_eq(modules.size(), 3, "three module events")
 	if modules.size() == 3:
 		check_near(_number(modules[0].get("elites_ahead")), 2.0, "two elites ahead when it was installed")
+		check(not modules[0].has("offers") and not modules[0].has("screen_sec"), "the screen not counted per module")
 		check(not modules[1].has("elites_ahead"), "the limit: no decision to weigh")
 		check_near(_number(modules[2].get("elites_ahead")), 1.0, "one elite ahead when the uppercut was left")
 	_finish()

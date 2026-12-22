@@ -94,12 +94,12 @@ func add_so_far(boss: Dictionary) -> void:
 	var fought: float = boss.get("fight_sec", -1.0)
 	if _boss_since < 0.0 or fought >= 0.0:
 		return
-	boss["fight_sec_so_far"] = RunLog.round2(l.clock_sec - _boss_since)
+	boss["fight_sec_so_far"] = RunLog.to_hundredths(l.clock_sec - _boss_since)
 	if _phase_since >= 0.0:
 		var phases: Dictionary = boss["phase_sec"]
 		var key := str(_phase)
 		var so_far: float = phases.get(key, 0.0)
-		phases[key] = RunLog.round2(so_far + l.clock_sec - _phase_since)
+		phases[key] = RunLog.to_hundredths(so_far + l.clock_sec - _phase_since)
 
 
 ## An enemy hit: one on her by anyone but herself counts in her turn (§7а.11).
@@ -227,13 +227,13 @@ func _close_phase() -> void:
 	if _phase_since < 0.0:
 		return
 	var phases: Dictionary = l.tier_record["boss"]["phase_sec"]
-	phases[str(_phase)] = RunLog.round2(float(phases.get(str(_phase), 0.0)) + l.clock_sec - _phase_since)
+	phases[str(_phase)] = RunLog.to_hundredths(float(phases.get(str(_phase), 0.0)) + l.clock_sec - _phase_since)
 	_phase_since = l.clock_sec
 
 
 ## A turn of `who` over: what she took in it, and in which phase.
 func _on_boss_turn(who: StringName, damage: float) -> void:
-	(l.tier_record["boss"]["turns"] as Array).append({"who": String(who), "damage": RunLog.round2(damage), "phase": _turn_phase})
+	(l.tier_record["boss"]["turns"] as Array).append({"who": String(who), "damage": RunLog.to_hundredths(damage), "phase": _turn_phase})
 	_turn_tally = 0.0
 	_turn_closed = true
 
@@ -274,7 +274,7 @@ func _on_boss_hit(hit: HitInfo) -> void:
 		return
 	var windows: Dictionary = l.tier_record["boss"]["windows"]
 	windows["hits"] += 1
-	windows["damage"] = RunLog.round2(float(windows["damage"]) + hit.amount)
+	windows["damage"] = RunLog.to_hundredths(float(windows["damage"]) + hit.amount)
 	if not _window_used:
 		_window_used = true
 		windows["used"] += 1
@@ -286,13 +286,13 @@ func _on_boss_hit(hit: HitInfo) -> void:
 func _on_boss_fell(_boss_node: Node3D) -> void:
 	if not l.tier_record.is_empty() and _boss_since >= 0.0:
 		var boss: Dictionary = l.tier_record["boss"]
-		boss["fight_sec"] = RunLog.round2(l.clock_sec - _boss_since)
+		boss["fight_sec"] = RunLog.to_hundredths(l.clock_sec - _boss_since)
 		_close_phase()
 		_phase_since = -1.0
 		# Her last turn ended by her fall: the Boss reports it (turn_ended at the
 		# fall, the felling blow in it); only when it did not, what she took in it.
 		if not _turn_closed and _turn_tally > 0.0 and is_instance_valid(_boss):
-			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": RunLog.round2(_turn_tally), "phase": _turn_phase, "last": true})
+			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": RunLog.to_hundredths(_turn_tally), "phase": _turn_phase, "last": true})
 		_turn_tally = 0.0
 		_turn_closed = true
 		boss["won_on_attempt"] = int(boss.get("attempt", 0))
