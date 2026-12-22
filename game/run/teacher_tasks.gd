@@ -261,9 +261,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whose run: the director (the tier, the upgrades taken) and the hero.
-func setup(director: RunDirector, player: Hero) -> void:
+func setup(director: RunDirector, player: Node3D) -> void:
 	_director = director
-	_player = player
+	_player = player as Hero
 	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
 		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null

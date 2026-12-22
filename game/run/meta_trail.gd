@@ -139,8 +139,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## The hero whose dashes lay the strips.
-func setup(player: Hero) -> void:
-	_player = player
+func setup(player: Node3D) -> void:
+	_player = player as Hero
 
 
 ## A run or a room begins: no strips, no one immune.
