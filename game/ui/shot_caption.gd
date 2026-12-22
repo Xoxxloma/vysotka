@@ -1,35 +1,31 @@
-## The big line in the middle of the screen for one second: the name of the
-## module that fired, a misfire, a glitch, a skip or a note of the run.
-## Shows whatever Events.caption_requested asks for; a new line replaces the old.
-## Give it the rect of the screen: the line sits in the upper part of the
-## control's own `size`.
-## Rules: docs/features/drum-brawl/design.md, section 10.5.
+## The big line in the middle of the screen for one second (design §10.5): the module that fired, a misfire, a
+## glitch, a skip or a run note, as Events.caption_requested asks; a new line replaces the old. Sits in the upper
+## part of the control's own `size`.
 class_name ShotCaption
 extends Control
 
 const FONT_SIZE := 64
 ## The line is centred on this share of the height: above the hero, not on him.
 const HEIGHT_SHARE := 0.3
-## Rules §8в.16г (the eye's pass): the line never lies on the boss's name -
-## while she is on the screen, the first of these heights KEEP_OFF away from
-## her name and from the hero (down first: the hero is mostly low).
+## §8в.16г: the line never lies on the boss's name - while she is on screen, the first of these heights KEEP_OFF
+## away from her name and from the hero (down first: the hero is mostly low).
 const PLACES: Array[float] = [HEIGHT_SHARE, 0.5, 0.72, 0.15]
 const LOW_SHARE := 0.72
 const KEEP_OFF := 0.12
 const BOSS_WORD := ^"Word"
 const HERO_GROUP := &"player"
 
-## A module is the hero's teal, a glitch the static's cold white (task 57; was violet), a misfire and a skip grey,
-## the caption of an elite the danger's red (more red: gold is ours (the allies', art bible §2, from 4 December), the elite more red), a note of the run white (art bible, section 2).
+## A module is the hero's teal, a glitch the static's white, a misfire and a skip grey, an elite's caption the
+## danger's red (gold is the allies' only, art bible §2), a run note white.
 const COLOR_BY_KIND: Dictionary[StringName, Color] = {
 	&"module": Palette.HERO,
 	&"misfire": Palette.GREY,
 	&"glitch": Palette.GLITCH,
 	&"skip": Palette.GREY,
 	&"info": Palette.WHITE,
-	# Rules §7 (D-043): no gold any more - more red is more danger.
+	# §7: more red is more danger.
 	&"elite": Palette.DANGER,
-	# Rules §8ц.4 (task 21): the house's summary - the Housekeeper's amber.
+	# §8ц.4: the house's summary - the Housekeeper's amber.
 	&"house": Color(1.0, 0.74, 0.5),
 }
 

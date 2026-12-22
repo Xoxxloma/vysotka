@@ -1,14 +1,6 @@
-## Task 66.10а (the wheel's probe, `drum/wheel`): the HUD drum's «до щелчка» between
-## the chambers and the recharge ring, as long as the wait still left (full right
-## after a click, gone at the next), from twelve o'clock clockwise; its last 2 s white.
-## Task 67 (rules «Пробник вертушки» п. 53, «вид доделает game-developer-3»; the lead:
-## «до читаемого вида»): a ratchet's teeth, not a second smooth arc - the recharge
-## ring beside it is smooth, the teeth tell the two apart at a glance (and the click
-## is the ratchet's, its sound `drum_skip`). The wait left: its teeth lit steel; the
-## wait gone: dim teeth; the leading tooth (where the wait ends now) longer, a pawl.
-## The last SOON_SEC: the lit teeth white, pulsing. On a click: every tooth flashes
-## white CLICK_FLASH_SEC (the widget's flash). No signal colour: steel and white.
-## No class_name: preload("res://ui/wheel_ring.gd").
+## The HUD drum's «до щелчка» ring (`drum/wheel`): ratchet teeth between the chambers and the recharge ring,
+## lit for the wait left from twelve o'clock clockwise; teeth, so it reads apart from the smooth recharge ring.
+## The leading tooth is a longer pawl; white and pulsing the last SOON_SEC; steel and white, no signal colour.
 extends RefCounted
 
 ## The teeth's band, shares of the drum's radius: between the chambers' outer edge

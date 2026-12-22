@@ -1,18 +1,6 @@
-## Run UI: the in-fight HUD and the end screens. It owns no rules: it listens to
-## game events, shows them, and asks the RunDirector for a new run.
-##
-## Everything is updated by signals (Health.changed, Player.dash_charges_changed,
-## RunDirector.room_started, Events.wave_started, Events.casing_changed); nothing is
-## polled per frame. The drum widgets inside the HUD read the DrumController
-## given to bind_drum().
-## The debug HUD (layer 100) stays above this layer.
-##
-## The overlay keeps running while the tree is paused; the HUD inside it stops
-## with the game.
-##
-## session_text() is the line of the playtest host (rules, section 9): the label
-## and how long the game has been going; the debug HUD asks start_new_run()
-## through the group Groups.RUN_OVERLAY.
+## Run UI: the in-fight HUD, the choice screens and the end screens. Owns no rules: listens to game events by
+## signals (nothing polled per frame), shows them, and asks the RunDirector for a new run. Keeps running while the
+## tree is paused; the HUD inside stops with the game. session_text() is the playtest host's line (design §9).
 class_name RunOverlay
 extends CanvasLayer
 
@@ -23,7 +11,7 @@ const HINT_ROOMS := 2
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
 const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
 const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
-## Rules §8щ (task 21, idea 11): a boss's trophies - their title, their cards' notes.
+## §8щ: a boss's trophies - their title, their cards' notes.
 const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
 const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
 ## Rules §8б.13: the heading of the upgrades' cards.
@@ -42,23 +30,22 @@ const REST_HINT_BOTTOM := 130.0
 static var session_started_msec: int = 0
 
 var hud: GameHud
-## Rules §8ям.3 (task 31): the decree's plate and its mark by the wave counter
-## (res://ui/decree_hud.gd, on the HUD; made by bind()).
+## §8ям.3: the decree's plate and its mark by the wave counter (made by bind()).
 var decree_hud: Control
-## Task 48.6: the note's window (NoteReader).
+## The note's window (NoteReader).
 var note_reader: CanvasLayer
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
-## Task 48.6: a note picked up read at once (its window).
+## A note picked up is read at once (its window).
 const NOTE_READER := preload("res://ui/note_reader.gd")
 var install_screen: InstallScreen
-## Task 6 (rules §8а.11): the install screen of a module of the tier.
+## §8а.11: the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
-## Task 6 (rules §8а.14а): the screen before the climb.
+## §8а.14а: the screen before the climb.
 var before_climb: BeforeClimbScreen
-## Task 8 (rules §8б.13, §8б.21): the screen of cards - the upgrades' choice here.
+## §8б.13, §8б.21: the screen of cards - the upgrades' choice here.
 var cards: CardChoiceScreen
-## Task 8 (rules §8б.9, §8б.17): the chamber on the drum's circle for an
-## augmentation chosen on its card, or for the module bought before the climb.
+## §8б.9, §8б.17: the chamber on the drum's circle for an augmentation chosen on its card, or for the module
+## bought before the climb.
 var chambers: ChamberChoiceScreen
 var _drum_controller: DrumController
 ## A choice's screen is up (the cards or the circle): the world's words hidden.
@@ -68,14 +55,14 @@ var _muted: Array[Node3D] = []
 ## Rules §8и.3: the panel of a talk in the basement.
 var talk_panel: TalkPanel
 var ally_menu: AllyMenu
-## Rules §8л.5 (task 17): the screen of permanent purchases of the one of the three
-## the hero talks to - over the talk's panel, the game paused under it.
+## §8л.5: the screen of permanent purchases of the one of the three the hero talks to - over the talk's panel,
+## the game paused under it.
 var perk_shop: PerkShopScreen
 ## Rules §8л.12: a task of the teacher's done - its banner for 2 s.
 var task_banner: TaskBanner
 ## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
 var swap_screen: UpgradeSwapScreen
-## Rules §8м.3 («Перестановка», task 18): the drum's circle, two chambers swapped.
+## §8м.3 («Перестановка»): the drum's circle, two chambers swapped.
 var reorder: ChamberReorderScreen
 ## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
 var rest_choice: RestChoiceScreen
@@ -83,19 +70,17 @@ var event_choice: EventChoiceScreen
 ## The rest room's hint while «Перемена» or «Перестановка» is open
 ## (director.swap_open(), director.reorder_open()).
 var _rest_hint: Label
-## A screen of the purchases or of the rest is up: what lies under it - the HUD
-## (the room's line «Убежище», the shot's caption «КАМОРА ВСКРЫТА»), the talk's
-## panel, the task's banner - is not seen through it (the lead, task 18).
+## A screen of the purchases or of the rest is up: what lies under it - the HUD, the talk's panel, the task's
+## banner - is not seen through it.
 var _covered: bool = false
 ## The last device touched was a gamepad: the hint names its button.
 var _gamepad: bool = false
 
 var _director: RunDirector
-## Task 50: the controls hint taken off under the choice of cards (_refresh_cover).
+## The controls hint taken off under the choice of cards (_refresh_cover).
 var _hint_under_cards: bool = false
-## Rooms of this run entered so far: the controls are shown in the first
-## HINT_ROOMS of them, whole (D-037: the author never found the grab when the
-## hint went away with the first wave).
+## Rooms of this run entered so far: the controls are shown whole in the first HINT_ROOMS of them (D-037: with
+## the first wave the hint went away too soon to find the grab).
 var _rooms_entered: int = 0
 ## §8в.12: where the HUD stands when the loop's psychosis does not shake it (taken at its first shake).
 var _hud_rest: Vector2 = Vector2.ZERO
@@ -132,17 +117,16 @@ func _ready() -> void:
 	add_child(chambers)
 	chambers.chosen.connect(_on_chamber_chosen)
 	chambers.back.connect(_on_chamber_back)
-	# Rules §8и.3 (task 15): the panel of a talk in the basement.
-	# Task 27 §2: the menu of the one of the three in reach (over the talk's window's place).
+	# §8и.3: the panel of a talk in the basement; the menu of the one of the three in reach (over the talk's window).
 	ally_menu = AllyMenu.new()
 	ally_menu.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(ally_menu)
 	talk_panel = TalkPanel.new()
 	talk_panel.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(talk_panel)
-	# The lead (the integration look): the bottom HUD hidden while the window is open in a room.
+	# The bottom HUD hidden while the window is open in a room.
 	talk_panel.visibility_changed.connect(func() -> void: hud.set_talk_open(talk_panel.visible))
-	# Rules §8л.5 (task 17): over the talk's panel.
+	# §8л.5: over the talk's panel.
 	perk_shop = PerkShopScreen.new()
 	perk_shop.name = "PerkShopScreen"
 	add_child(perk_shop)
@@ -172,7 +156,7 @@ func _ready() -> void:
 	rest_choice = RestChoiceScreen.new()
 	add_child(rest_choice)
 	rest_choice.chosen.connect(_on_rest_chosen)
-	# Rules §8ш.2 (task 21): a resident's deals.
+	# §8ш.2: a resident's deals.
 	event_choice = EventChoiceScreen.new()
 	add_child(event_choice)
 
@@ -206,18 +190,18 @@ func bind(director: RunDirector) -> void:
 	director.doors_opened.connect(_on_doors_opened)
 	# Rules §8ц.8: the house's summary on its own plate.
 	director.house_plate.connect(hud.show_house)
-	# Rules §8ям.3 (task 31): the decree's plate as it begins, its mark while the fight lasts.
+	# §8ям.3: the decree's plate as it begins, its mark while the fight lasts.
 	if decree_hud == null:
 		decree_hud = DECREE_HUD.new()
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
-	# Task 48.6 (the author: «если находишь записку — её можно сразу читать»).
+	# A note picked up can be read at once.
 	if note_reader == null:
 		note_reader = NOTE_READER.new()
 		add_child(note_reader)
 	director.note_picked.connect(note_reader.open)
-	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # Task 67.2: the moonshiner's swap
+	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # the moonshiner's swap
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player != null:
 		bind_player(player)
@@ -255,8 +239,7 @@ func bind_player(player: Node) -> void:
 
 
 func _process(_delta: float) -> void:
-	# Task 27 §2: the shelter gone under an entry line (a run begun, a scene
-	# changed) - its subtitle with it.
+	# The shelter gone under an entry line (a run begun, a scene changed) - its subtitle with it.
 	if talk_panel.is_bark():
 		var talk := _director.basement_talk() if _director != null else null
 		if talk == null or not talk.barking():
@@ -325,15 +308,13 @@ func _on_dash_charges_changed(current: int, maximum: int) -> void:
 
 
 func _on_room_started(info: Dictionary) -> void:
-	# Rules §8с.8 (task 21): a tier's name where it has one; the stairs between the tiers
-	# their name alone - «Ярус 2 · Цеха · лестница».
-	# A rest's caption ends with its room (the lead, the roof's frames): the
-	# stairs' «ОТДЫХ: ...» is not carried over the door.
+	# §8с.8: a tier's name where it has one; the stairs between the tiers their name alone - «Ярус 2 · Цеха ·
+	# лестница». A rest's caption ends with its room: the stairs' «ОТДЫХ: ...» is not carried over the door.
 	if _left_rest and hud.shot_caption.shown_kind() == Events.CAPTION_INFO:
 		hud.shot_caption.clear()
 	_left_rest = not info.get("fight", true)
 	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""
-	# Rules §8ф (task 21): the roof and its stairs by their names alone.
+	# §8ф: the roof and its stairs by their names alone.
 	if info.has("type") and Tiers.is_roof(info.get("level", 0)):
 		hud.set_place(tr(ROOF_STAIRS_KEY) if info["type"] == Tiers.STAIRWAY else tier_name)
 		_refresh_carried()
@@ -354,11 +335,11 @@ func _on_room_started(info: Dictionary) -> void:
 		_rooms_entered += 1
 		hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 		return
-	# §8ш (task 21): a resident's room is no rest - its type says what it is.
+	# §8ш: a resident's room is no rest - its type says what it is.
 	var rest: bool = not info.get("fight", true) and info.get("type", &"") != Tiers.EVENT
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), rest, tier_name)
 	if info.has("type"):
-		# Task 6 (rules §8а.16): the type of this room and of the next.
+		# §8а.16: the type of this room and of the next.
 		var next: StringName = info.get("next_type", &"")
 		# §8ш.7: the stray thing's room no resident's - «находка».
 		var this := Strings.of(&"ROOM_STRAY") if info.get("event", &"") == ResidentEvents.STRAY_THING else Tiers.title_of(info["type"])
@@ -372,40 +353,37 @@ func _on_module_picked(_module_id: StringName) -> void:
 	_refresh_carried()
 
 
-## Rules §8а.18 (the author's review): no corner «В РУКАХ» - a module is put in
-## at once, never carried; the corner stays empty.
+## §8а.18: no corner «В РУКАХ» - a module is put in at once, never carried; the corner stays empty.
 func _refresh_carried() -> void:
 	hud.set_carried([] as Array[StringName])
 
 
 func _on_wave_started(index: int, total: int) -> void:
-	# Rules §8ф.9 (task 21): on the roof the core's waves counted, no «из»; §8яяа.5: the Corridor's one endless wave none.
+	# §8ф.9: on the roof the core's waves counted, no «из»; §8яяа.5: the Corridor's one endless wave none.
 	var shown := 0 if _director != null and not _director.room_info().get(RunDirector.DoorsPart.EasterPart.WAVE_LINE, true) else total
 	hud.set_wave(index, -1 if _director != null and _director.on_roof() else shown)
 
 
-## Rules §8б.13: the choice of an upgrade - its cards; §8л («Переброс», task 17):
-## «Перебросить (N)» under them while the run has a reroll left - three new
-## cards, the same choice (upgrade_offered again).
+## §8б.13: the choice of an upgrade - its cards; §8л («Переброс»): «Перебросить (N)» under them while the run has
+## a reroll left - three new cards, the same choice (upgrade_offered again).
 func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	for id in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(id), _director.run if _director != null else null), _director.run if _director != null else null, _drum_controller.drum if is_instance_valid(_drum_controller) else null))  # Task 62.3: «сразу перепрошьёт».
+		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(id), _director.run if _director != null else null), _director.run if _director != null else null, _drum_controller.drum if is_instance_valid(_drum_controller) else null))  # «сразу перепрошьёт».
 	var rerolls := _director.rerolls_left() if _director != null else 0
 	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
 
 
-## A card chosen: the upgrade, when the director's choice is about it; an
-## augmentation goes on to its chamber on the circle (§8б.21); a boss's trophy
-## into its slot at once, no chamber to choose (§8яф.2, task 55).
+## A card chosen: the upgrade, when the director's choice is about it; an augmentation goes on to its chamber on
+## the circle (§8б.21); a boss's trophy into its slot at once, no chamber to choose (§8яф.2).
 func _on_card_chosen(_index: int, id: StringName) -> void:
 	if _director == null:
 		return
 	if _director.offered_upgrades().has(id):
 		_director.take_upgrade(id)
 	elif _director.offered_augments().has(id) and (ModuleDb.is_trophy(id) or preload("res://drum/module_levels.gd").is_raise(_drum_controller.drum, _director.is_augment_exchange(), id)):
-		if not _director.take_augment(id, -1):  # Task 67.3б: a held one's next level takes no chamber either.
+		if not _director.take_augment(id, -1):  # a held one's next level takes no chamber either.
 			_on_augment_offered(_director.offered_augments())
 	elif _director.offered_augments().has(id):
 		_open_chambers(id, true)
@@ -415,7 +393,7 @@ func _on_card_chosen(_index: int, id: StringName) -> void:
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	var trophies := false
-	# §8яу.5-6 (task 50): the cards drawn «перепрошитыми» - rimmed with static.
+	# §8яу.5-6: the cards drawn «перепрошитыми» - rimmed with static.
 	var hot: Array[StringName] = _director.offered_overclocked() if _director != null else ([] as Array[StringName])
 	for id in ids:
 		var def := ModuleDb.get_def(id)
@@ -427,7 +405,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
 			"overclocked": hot.has(id),
 		}
-		preload("res://drum/module_levels.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)  # Task 67.3б
+		preload("res://drum/module_levels.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)
 		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
 		if ModuleDb.is_trophy(id):
 			trophies = true
@@ -435,8 +413,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 			card["note"] = Strings.of(TROPHY_NOTE)
 		shown.append(Styles.marked(card, _director.run if _director != null else null))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
-	# §8ш.3 (the lead, task 30.1): the storekeeper's exchange - no «В ЛОМ» (a
-	# new one for the old, nothing for it), Esc declines.
+	# §8ш.3: the storekeeper's exchange - no «В ЛОМ» (a new one for the old, nothing for it), Esc declines.
 	if _director != null and _director.is_augment_exchange():
 		cards.open(title, shown, "", true)
 		return
@@ -459,10 +436,9 @@ func _on_chamber_offered(module_id: StringName) -> void:
 	_open_chambers(module_id, false)
 
 
-## The circle for `id`: an augmentation on the director's offer goes into the
-## chambers the director takes it into (RunDirector.augment_chambers - the
-## storekeeper's exchange only a chamber holding one, task 30.1); a module bought
-## before the climb, into those the drum takes it into.
+## The circle for `id`: an augmentation on the director's offer goes into the chambers the director takes it into
+## (RunDirector.augment_chambers - the storekeeper's exchange only a chamber holding one); a module bought before
+## the climb, into those the drum takes it into.
 func _open_chambers(id: StringName, can_back: bool) -> void:
 	if _drum_controller == null:
 		return
@@ -484,8 +460,8 @@ func _on_chamber_chosen(chamber: int) -> void:
 		return
 	var id := chambers.augment()
 	if _director.offered_augments().has(id):
-		# Task 30.1: the circle shut itself - a chamber the director turns down
-		# brings the same cards back, never a paused room with no screen.
+		# The circle shut itself: a chamber the director turns down brings the same cards back, never a paused room with
+		# no screen.
 		if not _director.take_augment(id, chamber):
 			_on_augment_offered(_director.offered_augments())
 	elif _director.state == RunDirector.State.INSTALL:
@@ -499,10 +475,9 @@ func _on_chamber_back() -> void:
 		_on_augment_offered(_director.offered_augments())
 
 
-## The lead (task 8): while the cards or the circle are up, nothing of the world
-## reads as a part of them - the words standing in the air (a pickup's title, a
-## door's sign, a name) and the caption frozen by the pause are hidden; shown
-## again as the screen closes.
+## While the cards or the circle are up, nothing of the world reads as a part of them - the words standing in the
+## air (a pickup's title, a door's sign, a name) and the caption frozen by the pause are hidden; shown again as the
+## screen closes.
 func _mute_world(on: bool) -> void:
 	_choosing = on
 	hud.shot_caption.visible = not on
@@ -524,11 +499,9 @@ func is_world_muted() -> bool:
 	return _choosing
 
 
-## Rules §8и.3-5: a talk in the basement - the ally's name, its line, its
-## purchase; null closes the panel (and the ally's screen with it). §8к.8: in a
-## talk to the engineer or the doctor (the two who sell) the drum and the
-## psychosis show - only for the one-run buys (`meta/perks` 0): §8л (9730ca5)
-## drops it, nothing of the drum is bought in a talk.
+## §8и.3-5: a talk in the basement - the ally's name, its line, its purchase; null closes the panel (and the ally's
+## screen with it). §8к.8: in a talk to the engineer or the doctor the drum and the psychosis show - only for the
+## one-run buys (`meta/perks` 0); §8л drops it, nothing of the drum is bought in a talk.
 func _on_talk_changed(ally: BasementAlly) -> void:
 	if ally == null or not is_instance_valid(ally):
 		talk_panel.close()
@@ -536,12 +509,12 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 		perk_shop.close()
 		return
 	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
-	# Rules §8н.14 (task 19): the dialogue window shows the talk's lines, then the purchase.
+	# §8н.14: the dialogue window shows the talk's lines, then the purchase.
 	talk_panel.open_talk(_director.basement_talk(), ally, _director.talk_offer(ally), ally.is_offer_open())
 
 
-## Task 27 §2: an entry line of the three as the subtitle with the speaker's
-## portrait (TalkPanel.show_bark); {} closes it - never a talk's window.
+## An entry line of the three as the subtitle with the speaker's portrait (TalkPanel.show_bark); {} closes it -
+## never a talk's window.
 func _on_bark_changed(line: Dictionary) -> void:
 	if _director != null and _director.talking_ally() != null:
 		return
@@ -608,9 +581,8 @@ func _on_meta_changed() -> void:
 		perk_shop.refresh(ally_page(perk_shop.who()))
 
 
-## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the
-## director offers either and no screen or pause is over the room. Task 51: not
-## where E is another's (RestChoiceScreen.e_taken: the stairs' way up, a thing).
+## §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the director offers either and no screen or pause
+## is over the room; not where E belongs to something else (RestChoiceScreen.e_taken: the stairs' way up, a thing).
 func _refresh_rest_hint() -> void:
 	var swap := _director != null and _director.swap_open()
 	var shuffle := _director != null and _director.reorder_open()
@@ -633,8 +605,8 @@ func _refresh_rest_hint() -> void:
 ## not seen: their alpha 0, their state as it is (a talk still on, a caption
 ## still timed - the game stands still under the screen anyway).
 func _refresh_cover() -> void:
-	# Task 50: the choice of cards' keys' line sits where the controls hint is
-	# (rooms 1-2): the hint off while the cards are up, back as they go.
+	# The choice of cards' keys line sits where the controls hint is (rooms 1-2): the hint off while the cards are up,
+	# back as they go.
 	if cards.is_open() != _hint_under_cards:
 		_hint_under_cards = cards.is_open()
 		hud.set_controls_hint_visible(not _hint_under_cards and _rooms_entered <= HINT_ROOMS)
@@ -756,7 +728,7 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 		# Rules §8з: the run begins in the basement - its name on the room's line.
 		hud.set_basement()
 	elif state == RunDirector.State.HALL:
-		# Rules §8н.7 (task 19): the hall as the shelter, its own name.
+		# §8н.7: the hall as the shelter, its own name.
 		hud.set_place(tr(HALL_KEY))
 	# Rules §8к.8: in the shelter (its install screen too) none of the game's
 	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
@@ -774,5 +746,4 @@ func _on_run_ended(summary: Dictionary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
-	# Rules §8н.8 (task 19): no end screen - the story's noise and the summary over
-	# the shelter (StoryDirector).
+	# §8н.8: no end screen - the story's noise and the summary over the shelter (StoryDirector).

@@ -1,10 +1,5 @@
-## A rest room's choice of two (rules §8м.3, task 18): with «Перемена» (§8л.13)
-## and «Перестановка» both open, E asks which - «Обменять улучшение» or
-## «Переставить каморы». The game stands still (the tree paused, put back as
-## found); the owner opens the screen chosen.
-##
-## Keys: W/S, the arrows, a gamepad's cross or stick between the rows; Enter, A
-## or a click chooses; Esc, B or Start - nothing chosen; Space does nothing.
+## A rest room's choice of two (§8м.3): with «Перемена» (§8л.13) and «Перестановка» both open, E asks which.
+## The tree is paused while it is open; the owner opens the screen chosen.
 class_name RestChoiceScreen
 extends Control
 
@@ -69,13 +64,9 @@ func _input(event: InputEvent) -> void:
 		(rows[clampi(index + step, 0, rows.size() - 1) if index >= 0 else 0] as Control).grab_focus()
 
 
-## Task 51 (the soak, seeds 1 and 2 in one process: the bot stood on tier 2's stairs
-## for ever; a player would too): true while E in the hero's reach is another's -
-## the stairs' way up («E — выйти», BasementTalk) or a thing on the floor with its
-## hint lit (a card, a container, a module, a reward, a note). The rest's E
-## («Перемена», «Перестановка») is not asked there: on the stairs - a rest room
-## whose way on is E - it opened the rest's screen in place of the way up, each
-## press again («Перестановка» never spent), and over a card in place of its choice.
+## True while E in the hero's reach belongs to something else: the stairs' way up («E — выйти») or a thing on the
+## floor with its hint lit. The rest's E is not asked there, or on a rest room's stairs it would open this screen
+## in place of the way up on every press.
 static func e_taken(tree: SceneTree) -> bool:
 	var talk := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
 	if talk != null and talk.is_exit_hinted():

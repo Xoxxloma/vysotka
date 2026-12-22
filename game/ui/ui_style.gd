@@ -9,7 +9,7 @@ const COLOR_PANEL := Color(0.035, 0.045, 0.075, 0.94)
 const COLOR_DIM := Color(0.0, 0.0, 0.02, 0.6)
 ## A neutral accent: pale steel, none of the signal colours (Palette).
 const COLOR_ACCENT := Color(0.72, 0.8, 0.95)
-## The end of a run is no danger any more: a neutral warning, not red.
+## The end of a run is not a danger: a neutral warning, not red.
 const COLOR_DEATH := Palette.ORANGE
 ## A warning that is not a danger (the install of the level is spent).
 const COLOR_WARN := Palette.ORANGE

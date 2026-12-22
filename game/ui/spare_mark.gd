@@ -1,7 +1,5 @@
-## Rules §8яс.11 (task 44.5, step 2; the lead): «Конденсатор»'s mark on the drum widget -
-## a small «×2» in its top right corner while the spare charge is ready (ShooterEffects:
-## one charge and the spare; «×3» with two); none without a spare. Neutral: the
-## widget's own words' colour, no signal colour.
+## «Конденсатор»'s mark on the drum widget (§8яс.11): a small «×2» («×3» with two) in its top right
+## corner while the spare charge is ready; none without one. The widget's own text colour, no signal colour.
 extends Label
 
 const NAME := "SpareMark"

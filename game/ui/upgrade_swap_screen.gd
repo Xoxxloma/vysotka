@@ -1,20 +1,6 @@
-## Rules §8л.13 (task 17, the teacher's perk «Перемена»): in a rest room «E —
-## обменять улучшение» opens this list of the upgrades the run has taken; the one
-## chosen goes, and the usual choice of three of its kind comes in its place
-## (§8б.14, CardChoiceScreen). Once a rest. The game stands still (the tree
-## paused, put back as found); Esc, B or Start - no swap.
-##
-## Keys: the arrows, W/S, a gamepad's stick move between the rows; Enter, A or a
-## click swaps the row in focus; Space does nothing (the dash by reflex).
-##
-## Task 67 (the cards' levels; «Перемена» an action of the rest, the moonshiner's
-## exchange): each row wears its card's level by its name - the marks ●●○ and «ур. N»
-## (CardLevel; the copies' «×N» and the rarity's stamps gone); the card given away
-## comes back as a choice of three a level lower (the core's; the choice's cards say
-## «новая, сразу ур. N»). The frame and the heading in our UI's ochre (Palette.UI_HEAD;
-## the allies' gold is the three's alone).
-##
-## It knows no director: the owner opens it with open() and hears chosen() or closed().
+## «Перемена» (§8л.13): in a rest room, the list of upgrades taken; the one chosen goes and the usual choice of three
+## of its kind (§8б.14, CardChoiceScreen), a level lower, comes in its place. Once a rest, tree paused; Esc/B/Start
+## - no swap. Frame and heading in Palette.UI_HEAD. The owner opens it with open() and hears chosen() or closed().
 class_name UpgradeSwapScreen
 extends Control
 
@@ -83,8 +69,8 @@ func _input(event: InputEvent) -> void:
 			_rows[clampi(index + step, 0, _rows.size() - 1) if index >= 0 else 0].grab_focus()
 
 
-## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card
-## and, the old runs', how many times the run took it - read as its level).
+## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card; a bare count is read as
+## its level).
 func open(cards: Array[Dictionary]) -> void:
 	_title.text = Strings.of(TITLE)
 	_subtitle.text = Strings.of(SUBTITLE)
@@ -168,7 +154,7 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_vertical = Control.SIZE_FILL
 	line.add_child(title)
-	# Task 67: its level (none for a card without: a teacher's perk).
+	# Its level (none for a card without one: a teacher's perk).
 	var level := HBoxContainer.new()
 	level.name = "Level"
 	level.custom_minimum_size.x = LEVEL_WIDTH

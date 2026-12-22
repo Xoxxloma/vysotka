@@ -1,12 +1,6 @@
-## Rules §8яс.17 (task 63.2; the author: «мне нужно сделать по 2-3 забега каждым
-## типом … генерить карточки так чтобы я собирал один тип»): «Стиль забега» - a test
-## mode, no lore. A small button in the main menu's corner and under the pause's
-## buttons (not among buttons() of either): each press the next of «любой» and the
-## four styles (Settings.run_style, kept between launches). The director fixes it
-## in a run at the shelter's door (Styles.chosen); mid-run another than the run's
-## says it acts from the next.
-## None in the build for people (Tuning.public_build). Its look the parent's
-## (PauseOverlay.style_button: no preload of the pause here, it preloads this).
+## «Стиль забега» (§8яс.17): a test mode, no lore. A small button in the main menu and the pause; each press
+## picks the next of «любой» and the four styles (Settings.run_style). The director fixes it at the shelter's
+## door (Styles.chosen). None in the public build; its look is set by the parent (PauseOverlay.style_button).
 extends Button
 
 const CHOICES: Array[StringName] = [&"", Styles.HEAVY, Styles.AGILE, Styles.SHOOTER, Styles.PSYCH]

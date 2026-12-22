@@ -1,27 +1,13 @@
-## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
-## общем дизайне отрисовать»): the run's cards at its end - on the shelter's
-## summary plate (SummaryPlate) - as the pause's «Прокачка» draws
-## them (pause_build_screen.gd): an upgrade's poster top (CardChoiceScreen's
-## posters), a card with none its frame with its name's first letter, its level's
-## marks at its foot (task 67: the copies' «×N» became a level), its name under it; «Улучшения» over them. Only shown: no focus, no
-## mouse. From the summary's "cards" ({id: times}, RunDirector.summary(), in the
-## order taken); the first `most` shown, «и ещё N» for the rest beside «Улучшения»;
-## hidden with none.
-## Task 55 (§8яф.6): the bosses' trophies' four slots as the run ended (the
-## summary's "trophies": the slots' ids) - a group of their own on the heading's
-## line, at its right (the plate no taller: it stands over «Дом помнит»), the held
-## ones' names beside the sockets; none while no trophy was taken. The names keep
-## to a box NAMES_WIDTH wide (the final pass: «Код вахты» · «Перекур» reached the
-## plate's edge, «Таран-привод» · «Встречный план» is a third longer): one line
-## while it fits, else packed in lines of smaller letters (names_lines), a name
-## never cut nor shortened; the row as tall as its sockets whatever the lines.
+## The run's cards and trophies on the shelter's summary plate, drawn as the pause's «Прокачка» does: a small
+## card (poster top or lettered frame, level marks, name) per upgrade taken, «и ещё N» past `most`, and the four
+## trophy slots on the heading's line (§8яф.6). Display only: no focus, no mouse.
 extends VBoxContainer
 
 const TROPHY := preload("res://ui/trophy_slots.gd")
 ## A slot's socket in the row.
 const SLOT_SIDE := 28.0
-## The trophies' names' box (px): a line of them no wider; in more lines than one
-## their letters NAMES_FONT_LINES, the lines this much closer.
+## The trophies' names' box (px): a line of them no wider, so long pairs never reach the plate's edge; in more
+## lines than one their letters NAMES_FONT_LINES, the lines this much closer.
 const NAMES_WIDTH := 190.0
 const NAMES_FONT_LINES := UiStyle.FONT_SMALL - 5
 const NAMES_LINE_GAP := -4
@@ -29,7 +15,7 @@ const NAMES_SEP := " · "
 
 const HEAD_KEY := &"BUILD_UPGRADES"
 const TIMES := "×%d"
-## Task 67: the level's marks on a card's art (their radius).
+## The level's marks on a card's art (their radius).
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const LEVEL_PIP := 3.5
@@ -117,7 +103,7 @@ func show_cards(cards: Dictionary, trophies: Array = []) -> void:
 	visible = not _ids.is_empty() or _slots.visible
 
 
-## Task 55: the trophies' group - «Трофеи», the four sockets, the held ones' names.
+## The trophies' group - «Трофеи», the four sockets, the held ones' names.
 func _show_trophies(trophies: Array) -> void:
 	for child in _slots.get_children():
 		_slots.remove_child(child)
@@ -244,7 +230,7 @@ func get_text() -> String:
 ## A card as «Прокачка» draws it, small: its art (a poster's top, or a frame with
 ## its name's first letter), its level's marks, its name under it.
 static func card_view(id: StringName, times: int) -> Control:
-	var card := Upgrades.held_card(id, times)  # Task 67 (game-developer): the run's level, not the last apply's.
+	var card := Upgrades.held_card(id, times)  # the run's level, not the last apply's.
 	var title := String(card["title"])
 	var column := VBoxContainer.new()
 	column.name = "Card_%s" % id
@@ -271,7 +257,7 @@ static func card_view(id: StringName, times: int) -> Control:
 		art_box.add_child(art)
 	else:
 		art_box.add_child(_frame(card["kind"], title.left(1).to_upper()))
-	# Task 67: its level's marks at its art's foot (the copies' «×N» became a level).
+	# Its level's marks at its art's foot.
 	var level_info := LEVEL.info(card, times)
 	if not level_info.is_empty():
 		art_box.add_child(_level_plate(level_info))
@@ -286,8 +272,7 @@ static func card_view(id: StringName, times: int) -> Control:
 	return column
 
 
-## Task 67: a dark plate at the art's foot with `level_info`'s marks (LevelPips), held
-## in the paper's cream.
+## A dark plate at the art's foot with `level_info`'s marks (LevelPips), in the paper's cream.
 static func _level_plate(level_info: Dictionary) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.name = "Level"

@@ -1,18 +1,6 @@
-## The settings (rules §8н.4, task 19): opened from the main menu and from the
-## pause, every change put on at once and written by the autoload Settings.
-## Six sections by the tabs on top - «Звук», «Экран», «Управление»,
-## «Доступность», «Язык», «Как это работает» (task 62.3: HelpView, the mechanics
-## explained) - one shown at a time.
-##
-## Mouse, keyboard and gamepad: the arrows, W/S or the stick from row to row, ←/→
-## change a slider or a choice, Enter or A presses; LB/RB the section; Esc, B or
-## Start back (closed). Controls: a cell of a row pressed listens for the next key
-## or mouse button (the left column) or the gamepad's button or stick (the right
-## one); a key another action held changes places with it, and that action's row
-## is lit. Esc while listening gives up (on the pause's own key cell it binds).
-##
-## Works on pause (another screen may have paused the tree; the settings leave it
-## as it is).
+## The settings (§8н.4), from the main menu and the pause: each change applied at once and saved by Settings.
+## Six tabbed sections, one shown at a time; mouse, keyboard and gamepad; a controls cell listens for the next key,
+## swapping with an action that held it. Works on pause and leaves the tree's pause as found.
 class_name SettingsScreen
 extends CanvasLayer
 
@@ -31,9 +19,9 @@ const SECTION_TITLES: Dictionary[StringName, StringName] = {
 	ACCESS: &"SET_TAB_ACCESS", LANGUAGE: &"SET_TAB_LANGUAGE", HELP: &"SET_TAB_HELP",
 }
 const HelpView := preload("res://ui/help_view.gd")
-## Task 62.3: the help's view this tall (the page as the tallest of the others).
+## The help's view this tall (the page as the tallest of the others).
 const HELP_HEIGHT := 470.0
-## Task 62.3: six tabs in the panel's width (were 200 px for five).
+## Six tabs in the panel's width.
 const TAB_WIDTH := 180.0
 const BUS_TITLES: Dictionary[StringName, StringName] = {
 	&"Master": &"SET_VOL_MASTER", &"Music": &"SET_VOL_MUSIC", &"SFX": &"SET_VOL_SFX",
@@ -111,8 +99,7 @@ func _input(event: InputEvent) -> void:
 	var language := _controls.get("Language") as OptionButton
 	if language != null and language.get_popup().visible:
 		return
-	# Rules §8э.2 (task 21): the tabs by LB/RB or Tab/Shift+Tab (the actions;
-	# Shift+Tab first - a Tab with Shift is a Tab too).
+	# §8э.2: the tabs by LB/RB or Tab/Shift+Tab (Shift+Tab first - a Tab with Shift is a Tab too).
 	var back := event.is_action_pressed(&"ui_tab_left")
 	if back or event.is_action_pressed(&"ui_tab_right"):
 		get_viewport().set_input_as_handled()
@@ -133,7 +120,7 @@ func _input(event: InputEvent) -> void:
 				next.grab_focus()
 
 
-## Task 47.8: the dim under the panel this dark (the main menu's art through it).
+## The dim under the panel this dark (the main menu's art through it).
 func set_dim(alpha: float) -> void:
 	(_root.get_node(^"Dim") as ColorRect).color.a = alpha
 
@@ -180,10 +167,9 @@ func show_section(id: StringName) -> void:
 		first.grab_focus()
 
 
-## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience",
-## "UI"), "Mode", "Resolution", "Vsync", "FpsCap", "Shake", "Flicker",
-## "Glitches", "HitStop", "HealthBars" (§8яд, task 25), "CursorSize" (§8яд.5г), "ShowWarning",
-## "Language", "ResetControls", "Back".
+## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience", "UI"), "Mode", "Resolution",
+## "Vsync", "FpsCap", "Shake", "Flicker", "Glitches", "HitStop", "HealthBars" (§8яд), "CursorSize" (§8яд.5г),
+## "ShowWarning", "Language", "ResetControls", "Back".
 func control(id: String) -> Control:
 	return _controls.get(id)
 
@@ -457,7 +443,7 @@ func _build_ui() -> void:
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Plan 26, А8: longer words wrap, never widen the panel past the screen.
+	# Longer words wrap, never widen the panel past the screen.
 	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
 	_refresh_all()
@@ -615,15 +601,15 @@ func _access_page() -> VBoxContainer:
 	var hit_stop := _choice()
 	hit_stop.picked.connect(func(index: int) -> void: Settings.set_hit_stop(index == 0))
 	_row(page, "HitStop", &"SET_HIT_STOP", hit_stop)
-	# §8яд (task 25, section 10): the enemies' bars - always, after a hit, off.
+	# §8яд: the enemies' bars - always, after a hit, off.
 	var bars := _choice()
 	bars.picked.connect(func(index: int) -> void: Settings.set_health_bars(index))
 	_row(page, "HealthBars", &"SET_HEALTH_BARS", bars)
-	# §8яд.5г (task 25, section 11): the game's cursor - small, medium, large.
+	# §8яд.5г: the game's cursor - small, medium, large.
 	var cursor_size := _choice()
 	cursor_size.picked.connect(func(index: int) -> void: Settings.set_cursor_size(index))
 	_row(page, "CursorSize", &"SET_CURSOR_SIZE", cursor_size)
-	# Plan 26, А9: the first meeting's hints - on, off.
+	# The first meeting's hints - on, off.
 	var hints := _choice()
 	hints.picked.connect(func(index: int) -> void: Settings.set_hints(index == 0))
 	_row(page, "Hints", &"SET_FIRST_HINTS", hints)
@@ -650,7 +636,7 @@ func _language_page() -> VBoxContainer:
 	return page
 
 
-## Task 62.3: «Как это работает» - HelpView; its first title takes the focus.
+## «Как это работает» - HelpView; its first title takes the focus.
 func _help_page() -> VBoxContainer:
 	var page := _page()
 	var view := HelpView.new(HELP_HEIGHT)
@@ -662,7 +648,7 @@ func _help_page() -> VBoxContainer:
 func _on_volume(value: float, bus: StringName) -> void:
 	Settings.set_volume(bus, roundi(value))
 	_volume_labels[bus].text = "%d %%" % Settings.volume(bus)
-	# Task 47.7b (No. 87): the effects' level heard as it moves.
+	# The effects' level heard as it moves.
 	if bus == AudioBuses.SFX:
 		Events.sfx.emit(&"fist_hit", Vector3.INF)
 
@@ -685,10 +671,8 @@ func _on_reset_controls() -> void:
 	_note.text = ""
 
 
-## A button of the menus (the main menu, the pause, the warning, these
-## settings): a flat dark row, its words cream, a frame of the interface's muted
-## ochre when focused (task 47.8: the pause's inks, PauseOverlay) - none of the
-## signal colours.
+## A button of the menus (main menu, pause, warning, settings): a flat dark row, cream words, a muted ochre frame
+## when focused (the pause's inks) - none of the signal colours.
 static func style_button(button: Button, font_size: int = UiStyle.FONT_HEADING) -> void:
 	var normal := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.05), 0)
 	var focus := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.16), 2)

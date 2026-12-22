@@ -1,15 +1,6 @@
-## Rules §8яж (A6, the author's plan 26: «игроку — понятно, отчего умер») with the
-## critic's §8яж.6: the run's results under an end's line, from
-## RunDirector.summary()["stats"] (RunLog.end_stats - the log's own sum).
-## FULL: «Добил» of a death, the last 10 s' damage, «Кто бил» (all of
-## it and the WHO_FULL worst, each with its attacks), the time, the rooms, the
-## kills, the chambers' shots, the misfires, the strong strikes broken, the
-## psychosis' peak and floor. SHORT (the shelter's plate, §8н.8): «Добил», the
-## WHO_SHORT worst, the shots with the misfires in one line, the psychosis.
-## The words are keys of the strings table (STATS_*); an attack, a reason with no
-## text there is left out (its who and number stay).
-## Task 48.5: in the pause's inks (the author: «в общем дизайне», «без белого
-## шрифта») - a caption cream dim, a value cream (PauseOverlay.PAPER_DIM, PAPER).
+## The run's results under an end's line (§8яж, §8яж.6), from RunDirector.summary()["stats"]: FULL for the end
+## screen, SHORT for the shelter's plate (§8н.8). Words are STATS_* string keys; an attack or reason without text
+## is left out. In the pause's inks (PauseOverlay.PAPER_DIM, PAPER).
 class_name RunStatsView
 extends GridContainer
 
@@ -28,7 +19,7 @@ const DASH := " — "
 const TIMES := "×%d"
 ## Between a word and its number: a no-break space (a wrap never parts them).
 const NB := " "
-## The keys (the scriptwriter's texts; drafts till then).
+## The keys of the strings table.
 const KILLED_BY := &"STATS_KILLED_BY"
 const LAST := &"STATS_LAST_10S"
 const DAMAGE_TITLE := &"STATS_DAMAGE_TITLE"
@@ -51,8 +42,7 @@ const MISFIRE_PREFIX := "STATS_MISFIRE_"
 const BROKEN_PREFIX := "STATS_BROKEN_"
 
 var mode: Mode = Mode.FULL
-## The values' column's width (px); its holder sets it before show_stats (task
-## 48.5: narrower beside the run's cards).
+## The values' column's width (px); its holder sets it before show_stats (narrower beside the run's cards).
 var value_width: float = VALUE_WIDTH
 
 
@@ -169,8 +159,8 @@ static func how_name(how: String) -> String:
 	return word_of(StringName(HIT_PREFIX + how.to_upper()))
 
 
-## The text of `key` with `args` put in its %d; a text with fewer of them (the
-## scriptwriter's may drop one) gets the rest after it - never an error.
+## The text of `key` with `args` put in its %d; a text with fewer of them gets the rest after it - never an
+## error.
 static func fmt(key: StringName, args: Array) -> String:
 	var text := Strings.of(key)
 	var slots := text.count("%") - 2 * text.count("%%")

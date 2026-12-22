@@ -1,9 +1,6 @@
-## Rules §8л.12 (task 17): a task of the teacher's done in the run - «ЗАДАНИЕ
-## УЧИТЕЛЯ: «Пробей броню громилы выстрелом барабана» — выполнено» for 2 s, a
-## banner at the top of the screen under the room's line, in the ochre of our own
-## (§8и.6). Its own place, not the big caption's (ShotCaption): the caption keeps
-## telling the fight (a module, a misfire, a glitch), and a task's words are too
-## long for its one big line. Counts game time: the pause holds it.
+## A teacher's task done in the run (§8л.12): a banner at the top under the room's line, in our ochre
+## (§8и.6), for 2 s of game time. Apart from ShotCaption: the caption keeps telling the fight and a task's
+## words are too long for its one line.
 class_name TaskBanner
 extends PanelContainer
 

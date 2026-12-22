@@ -1,23 +1,6 @@
-## Rules §8яф.2-6 (task 55; the author: «посередине барабана сделать … отсеки под …
-## перка от боссов (вне камор)», «можно сделать 4 слота»): the bosses' trophies'
-## slots as the interface draws them - on the HUD's drum (DrumWidget: a row of four
-## in its middle, under the next chamber's name), in the pause's «Прокачка» and on
-## the run's summary (View). A slot is a square socket, never a chamber's disc or
-## nut; what it says is DrumController.trophy_slot's dictionary:
-##  - LOCKED (the game has no boss of that tier yet): a dull grey plate, a screw's
-##    slot across it;
-##  - EMPTY (the boss is there, no trophy taken): a dark socket, a thin pale rim;
-##  - HELD: its trophy's icon (art/ui/trophies/<id>: tools/art/trophy_icons.py) in
-##    the trophies' cold white, a whole rim (§8яф.17: no trophy has a pause of its
-##    own - `ready` is always 1, the waiting state task 55 drew is gone, task 58);
-##  - PLAN («Встречный план»): filling by the plan's per cent, bright when full (over
-##    100 % too: the plan has no top, its words under the row say how much);
-##    §8яф.22 (task 101) «Личное дело» the same way by its sheets (`count` of
-##    `count_most`), their number in its lower right corner.
-## A trophy that went off flashes its slot (`flash` 1 → 0). Cold white and grey
-## alone: no red (the enemies'), no teal (the hero's), no violet (the glitch's), no
-## gold (the three's).
-## No class_name: preload("res://ui/trophy_slots.gd").
+## The bosses' trophy slots (§8яф.2-6) on the HUD drum, in the pause's «Прокачка» and on the run summary: square
+## sockets drawn from DrumController.trophy_slot - LOCKED, EMPTY, HELD, PLAN (filling by per cent or sheets, §8яф.22).
+## Cold white and grey only: red, teal, static and gold are other signals.
 extends RefCounted
 
 const SELF := preload("res://ui/trophy_slots.gd")
@@ -53,7 +36,7 @@ const FLASH_SEC := 0.35
 ## §8яф.22: a count's letters, of the slot's side.
 const COUNT_FONT := 0.5
 const PLAN_FULL := 100.0
-## The slots' heading on the screens: the scriptwriter's «Трофеи».
+## The slots' heading on the screens: «Трофеи».
 const HEAD_KEY := &"BUILD_TROPHIES"
 
 static var _textures: Dictionary = {}
@@ -100,8 +83,8 @@ static func rim_of(state: StringName) -> Color:
 	return COLOR
 
 
-## The picture of trophy `id`: the slot's (the thickest line), the small one, or
-## the large (`suffix` ""); null when it has none.
+## The picture of trophy `id`: the slot's (the thickest line), the small one, or the large (`suffix` ""); null
+## when it has none.
 static func texture_of(id: StringName, suffix: String = SLOT_SUFFIX) -> Texture2D:
 	if id == &"":
 		return null

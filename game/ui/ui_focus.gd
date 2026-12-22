@@ -1,14 +1,6 @@
-## Rules §8э (task 21, idea 13; D-070): every screen by the gamepad - one place
-## for the focus and the keys' lines:
-## - hover(): the mouse over a control takes the focus only when the last input
-##   was the keyboard or the mouse (§8э.2: the mouse never steals it from the stick);
-## - open(): the focus on a screen's first control as it opens (§8э.2), its frame
-##   seen (SettingsScreen.style_button's «focus»);
-## - keys(): a keys' line of the strings by the device of the last input (§8э.3:
-##   its {accept} {back} {choose} {tab_left} {tab_right} {scrap} and the actions'
-##   {interact}... the keyboard's keys or the gamepad's buttons; a line of the old
-##   pair KEY / KEY_PAD - the pad's on a gamepad).
-## A screen redraws its lines on Settings.device_changed.
+## Gamepad navigation for every screen (§8э): one place for the focus and the key hint lines - hover() (the
+## mouse never steals focus from the stick, §8э.2), open() (focus on a screen's first control, §8э.2) and keys()
+## (hint strings by the device of the last input, §8э.3). Screens redraw hints on Settings.device_changed.
 class_name UiFocus
 extends RefCounted
 
@@ -46,7 +38,7 @@ static func keys(key: StringName) -> String:
 	return keys_for(key, Settings.is_gamepad())
 
 
-## `text` with its count when it has a «%d» (a pad's line of the old pair may not).
+## `text` with its count when it has a «%d» (a KEY_PAD line may not).
 static func with_count(text: String, count: int) -> String:
 	return text % count if text.contains("%d") else text
 
@@ -54,7 +46,7 @@ static func with_count(text: String, count: int) -> String:
 static func keys_for(key: StringName, gamepad: bool) -> String:
 	var text := Strings.of(key)
 	if gamepad and not text.contains("{"):
-		# The old pair, till the line has its substitutions.
+		# The KEY / KEY_PAD pair, for lines without substitutions.
 		var pad_key := StringName(String(key) + "_PAD")
 		var pad_text := Strings.of(pad_key)
 		if not pad_text.is_empty() and pad_text != String(pad_key):

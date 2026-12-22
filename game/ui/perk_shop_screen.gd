@@ -1,42 +1,6 @@
-## Rules §8л.5 (task 17, D-054): the screen of one of the three in the shelter -
-## the doctor's and the engineer's permanent upgrades, the teacher's notebook
-## (§8л.12: his purchases, the tasks of the pages bought, the pages of lore).
-## E in a talk to any of the three opens it («E — улучшения», «E — тетрадь»);
-## the game stands still (the tree paused, put back as the screen found it); Esc
-## closes it and the talk goes on.
-##
-## The ally's name in the ochre of our own, the player's scrap in the dim amber of
-## the world's technology; a row a purchase, a line each: its name, the effect of
-## its next step, its steps (●●○, drawn), its price and its state - «купить»,
-## «мало лома», «всё куплено», «откроется после победы над Трёхликой» / «на ярусе
-## 3» (grey, with a lock). The engineer's last row returns the scrap spent on all
-## but the notebook (§8л.6), asked first. The teacher's tasks and pages of lore
-## under his rows. No red, teal or violet: none of it is a danger, the hero or a
-## glitch.
-##
-## Keys: the arrows, W/S, a gamepad's stick and cross move between the rows;
-## Enter, A or a click buys the row in focus (a step only for the scrap: «мало
-## лома» takes nothing) or opens the page; Space does nothing (the dash by
-## reflex); Esc, B or Start - back:
-## from the reset's question or a page to the list, from the list out of the screen.
-##
-## It knows no director: the owner opens it with open() and hears buy_asked(),
-## reset_confirmed() and closed(); after a purchase it gives the screen its rows
-## anew with refresh() (the focus stays on the same row).
-##
-## §8ч.3 (task 21, idea 9): the teacher's notebook in three tabs - «Задания»
-## (his purchases, the tasks, the pages of lore), «Записки» (the residents' notes
-## found), «Картотека» (the enemies' cards open); Tab / Shift+Tab, a gamepad's
-## LB / RB switch them (E on a screen is «выбрать»). A tab of the archive: its
-## list on the left (two columns, no scrolling), the text of the one in focus on
-## the right; an unread one marked by a dot (and its tab), read as it is shown -
-## archive_read() tells the owner.
-##
-## §8м.1 (task 18; §8л.15, task 44.6: 21, the lead's «Б») the engineer's rows and the doctor's 9 (MetaPerks.ROWS:
-## at once, tier 2, tiers 3-4) on 1280 × 720 - the 1600 × 900 of the canvas -
-## with no scrolling: one table still, its rows denser (ROW_HEIGHT 28), a line
-## each; up and down the only way to go, as with a gamepad's cross. Task 50 (§8яу.21:
-## 25 rows): a row 25 px, 1 apart, all its words FONT_SMALL; the name, gaps smaller.
+## The shelter screen of one of the three (§8л.5): the doctor's and the engineer's permanent upgrades, the teacher's
+## notebook (§8л.12; tabs «Задания», «Записки», «Картотека», §8ч.3). Tree paused while open; Esc closes it and the
+## talk goes on. All rows fit 1280 × 720 unscrolled (§8м.1, §8яу.21); no red or teal: nothing here is a danger or the hero.
 class_name PerkShopScreen
 extends Control
 
@@ -84,7 +48,7 @@ const SUBTITLES: Dictionary[StringName, StringName] = {
 }
 const RESET_TEXT := &"SHOP_RESET_TEXT"
 const RESET_QUESTION := &"SHOP_RESET_QUESTION"
-## §8л.6 (9730ca5): all but the notebook.
+## §8л.6: all but the notebook.
 const RESET_NOTE := &"SHOP_RESET_NOTE"
 const RESET_YES := &"SHOP_RESET_YES"
 const RESET_NO := &"SHOP_RESET_NO"
@@ -123,8 +87,8 @@ const ARCHIVE_COLUMN_GAP := 16
 const ARCHIVE_GAP := 40
 const ARCHIVE_TEXT_WIDTH := WIDTH - PADDING * 2.0 - ARCHIVE_ITEM_WIDTH * 2.0 - ARCHIVE_COLUMN_GAP - ARCHIVE_GAP
 const DOT_RADIUS := 5.0
-## Task 27, §9: the card's picture - this big (3:4, the concepts' own), on this
-## dark plate; a card not met yet its picture darkened to this (a silhouette, no detail).
+## The card's picture - this big (3:4, the concepts' own), on this dark plate; a card not met yet its picture
+## darkened to this (a silhouette, no detail).
 const PICTURE_SIZE := Vector2(240.0, 320.0)
 const PICTURE_PLATE := Color(0.11, 0.12, 0.15, 1.0)
 const PICTURE_EDGE := Color(0.27, 0.31, 0.37)
@@ -144,13 +108,12 @@ const COLOR_DONE := Palette.GREEN
 const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
 const COLOR_ROW_FOCUS := Color(0.8, 0.63, 0.28, 0.12)
 
-## One width for the three: the engineer's twenty-one rows (§8м.1, §8л.15) fit a 900 px
-## screen a line each, the lock's «откроется после победы над Трёхликой» a line too.
+## One width for the three: the engineer's rows (§8м.1, §8л.15) fit a 900 px screen a line each, the lock's
+## «откроется после победы над Трёхликой» a line too.
 const WIDTH := 1560.0
 const PADDING := 16
-## Plan 26, А8: the panel within the screen, this much off its top and foot; a
-## list taller than that scrolls (the focus followed, the wheel, the right stick
-## STICK_SCROLL px a second).
+## The panel within the screen, this much off its top and foot; a taller list scrolls (the focus followed, the
+## wheel, the right stick STICK_SCROLL px a second).
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
@@ -158,9 +121,9 @@ const ROW_HEIGHT := 25.0
 const ROW_GAP := 1
 ## The space above and below a row's words, inside its height (§8л.15: none - the label's own leading).
 const ROW_INSET := 0
-## Between the head, its rule, the list and the keys (task 50: 4, was 8).
+## Between the head, its rule, the list and the keys.
 const BLOCK_GAP := 4
-## The ally's name over his rows (task 50: was FONT_TITLE).
+## The ally's name over his rows.
 const NAME_FONT := UiStyle.FONT_HEADING + 8
 ## The columns of a row: its name, its next step's effect, its steps, its price,
 ## its state. §8м.1: the effect a line wide for «Шлейф»'s and «Пневмоудар»'s,
@@ -171,8 +134,7 @@ const ROW_MARGIN := 14
 ## The teacher's tasks and pages under his rows (§8л.12).
 const TASKS_WIDTH := 900.0
 const TASK_NOTE_WIDTH := 310.0
-## Plan 26: the teacher's observation in line with the task's words (its mark's
-## width and the gap after it).
+## The teacher's observation in line with the task's words (its mark's width and the gap after it).
 const OBSERVATION_INDENT := 30
 const PIP_RADIUS := 6.0
 const PIP_STEP := 19.0
@@ -190,17 +152,15 @@ var _reading_id: StringName = &""
 var _panel: PanelContainer
 var _name: Label
 var _subtitle: Label
-## Rules §8о.2 (task 20): the ally's line of «задания и покупки» over the list,
-## one at random each time the screen opens.
+## §8о.2: the ally's line of «задания и покупки» over the list, one at random each time the screen opens.
 var _said: Label
 ## A purchase asked: its line («Подкрутил…») once the rows come anew.
 var _bought: bool = false
 var _scrap: Label
 ## What the list shows: the rows, the reset, the teacher's tasks and pages.
 var _main: VBoxContainer
-## Plan 26, А8: the list's scroll (its height the screen's room at most) and
-## what it holds - the list (_main) and a page of lore read (_reading); the
-## frames its height is fitted again on (the containers' sizes settle a frame on).
+## The list's scroll (its height the screen's room at most) and what it holds - the list (_main) and a page of
+## lore read (_reading); the frames its height is fitted again on (the containers' sizes settle a frame on).
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _fit_left: int = 0
@@ -224,7 +184,7 @@ var _archive_count: Label
 var _archive_columns: HBoxContainer
 var _archive_title: Label
 var _archive_text: Label
-## Task 27, §9: the card's picture (EnemyPortraits) on its plate.
+## The card's picture (EnemyPortraits) on its plate.
 var _archive_picture: Panel
 var _picture_plate: StyleBoxFlat
 var _portrait: TextureRect
@@ -553,9 +513,8 @@ func task_info(id: StringName) -> Dictionary:
 	return {}
 
 
-## A task as the teacher's screen and the pause write it: its words, his
-## observation of the house (rules §8о.3, task 20: no «урок», «упражнение»,
-## «контрольная» shown - its kind stays in the data only).
+## A task as the teacher's screen and the pause write it: its words, his observation of the house (§8о.3: no
+## «урок», «упражнение», «контрольная» shown - its kind stays in the data only).
 static func task_line(task: Dictionary) -> String:
 	return str(task.get("text", ""))
 
@@ -693,9 +652,8 @@ func _apply_tab() -> void:
 	fit_height()
 
 
-## Plan 26, А8: the list as tall as it is, the screen's room at most (SCREEN_MARGIN
-## off its top and foot): a longer one scrolls. Its min sizes are its children's
-## (they are taken out at once, not left to be freed): no frame to wait.
+## The list as tall as it is, the screen's room at most (SCREEN_MARGIN off its top and foot): a longer one
+## scrolls. Its min sizes are its children's (they are taken out at once, not left to be freed): no frame to wait.
 func fit_height() -> void:
 	if _scroll == null:
 		return
@@ -718,8 +676,8 @@ func list_scrolls() -> bool:
 	return _scroll != null and _body.get_combined_minimum_size().y > _scroll.custom_minimum_size.y + 1.0
 
 
-## Plan 26, А8: the right stick (the aim's actions) scrolls a list taller than the
-## screen - the tasks are no buttons, the focus never comes to them.
+## The right stick (the aim's actions) scrolls a list taller than the screen - the tasks are no buttons, the focus
+## never comes to them.
 func _process(delta: float) -> void:
 	if _fit_left > 0 and _scroll != null:
 		_fit_left -= 1
@@ -742,7 +700,7 @@ func _fill_archive() -> void:
 	_archive_picture.visible = false
 	var items: Array = _page.get(String(_tab), [])
 	var total := int(_page.get("%s_total" % _tab, items.size()))
-	# §9: the cards not met yet are listed too - the count the met ones'.
+	# The cards not met yet are listed too - the count the met ones'.
 	var met := items.filter(func(item: Dictionary) -> bool: return bool(item.get("met", true))).size()
 	_archive_count.text = Strings.of(ARCHIVE_COUNT[_tab]) % [met, total]
 	if items.is_empty():
@@ -796,13 +754,13 @@ func _show_item(id: String) -> void:
 		return
 
 
-## §9: a card's picture (EnemyPortraits: its concept once met, else rendered the
-## first time), a silhouette for one not met; no picture on the notes' tab.
+## A card's picture (EnemyPortraits: its concept once met, else rendered the first time), a silhouette for one not
+## met; no picture on the notes' tab.
 func _show_picture(id: String, met: bool) -> void:
 	_archive_picture.visible = _tab == TAB_CARDS
 	_portrait.texture = null
 	_portrait.modulate = Color.WHITE if met else SILHOUETTE
-	# The elite's plate rimmed red, once met (more red: gold is ours, art bible §2).
+	# The elite's plate rimmed red, once met (more red: gold is the allies', art bible §2).
 	_picture_plate.border_color = Palette.DANGER if met and EnemyPortraits.red_rim(StringName(id)) else PICTURE_EDGE
 	if _tab != TAB_CARDS:
 		return
@@ -926,10 +884,8 @@ func _row(id: StringName, info: Dictionary) -> MarginContainer:
 	return box
 
 
-## A task: its mark, its words, what it gives (or that it is done), a line.
-## A task: the teacher's observation over it (plan 26, step 2, §8н.3 - an active
-## one's only, the whole column wide: the notebook fits the screen as written,
-## plan 26 А8), then its mark, its words and what it gives or its state.
+## A task: the teacher's observation over it (§8н.3 - an active one's only, the whole column wide), then its mark,
+## its words and what it gives or its state.
 func _task(task: Dictionary) -> Control:
 	var state: StringName = task.get("state", TASK_ACTIVE)
 	var line := HBoxContainer.new()
@@ -1139,9 +1095,8 @@ func _build_ui() -> void:
 		dot.visible = false
 		button.add_child(dot)
 		_tabs.add_child(button)
-	# The list: the rows, the engineer's reset, the teacher's tasks and pages.
-	# Plan 26, А8: in a scroll - the teacher's tasks with his notes, an ally's
-	# rows of longer words grow past the screen.
+	# The list: the rows, the engineer's reset, the teacher's tasks and pages - in a scroll, as the teacher's tasks
+	# with his notes or an ally's longer words grow past the screen.
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1184,7 +1139,7 @@ func _build_ui() -> void:
 	_tasks = VBoxContainer.new()
 	_tasks.name = "Tasks"
 	_tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Plan 26, А8: his notes over the active tasks - the notebook fits as written.
+	# His notes over the active tasks - the notebook fits as written.
 	_tasks.add_theme_constant_override(&"separation", 4)
 	tasks_column.add_child(_tasks)
 	var pages_column := VBoxContainer.new()
@@ -1228,7 +1183,7 @@ func _build_ui() -> void:
 	text_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_side.add_theme_constant_override(&"separation", 12)
 	_archive.add_child(text_side)
-	# Task 27, §9: a card's picture over its title, on a dark plate.
+	# A card's picture over its title, on a dark plate.
 	_archive_picture = Panel.new()
 	_archive_picture.name = "ItemPicture"
 	_archive_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1300,7 +1255,7 @@ func _build_ui() -> void:
 	_reading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reading.add_theme_constant_override(&"separation", 14)
 	_reading.visible = false
-	# Plan 26, А8: in the scroll too - a page of lore may be taller than the screen.
+	# In the scroll too - a page of lore may be taller than the screen.
 	_body.add_child(_reading)
 	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
 	_reading_title.name = "PageTitle"
@@ -1317,7 +1272,7 @@ func _build_ui() -> void:
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Plan 26, А8: longer words wrap, never widen the panel.
+	# Longer words wrap, never widen the panel.
 	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
 
