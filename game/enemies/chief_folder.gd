@@ -1,9 +1,6 @@
-## Task 73.4 (design.md «Начальник отдела»): a folder of «Начальник отдела»'s
-## papers flung in a fan («Папки веером»). It flies and hurts as a rivet does
-## (straight, through enemies on their feet, stopped by a wall, the hero or the
-## enemy he holds; the dash goes through; gone with the room). Its look a
-## prototype: a flat cardboard folder turning as it flies. No class_name:
-## preload("res://enemies/chief_folder.gd").
+## A folder of «Начальник отдела»'s papers flung in a fan («Папки веером»). It flies and hurts as a rivet does
+## (straight, through standing enemies, stopped by a wall, the hero or the enemy he holds; the dash goes through).
+## Prototype look: a flat cardboard folder turning. No class_name: preload("res://enemies/chief_folder.gd").
 extends Rivet
 
 const FOLDER_GROUP := &"chief_folders"

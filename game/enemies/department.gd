@@ -1,26 +1,6 @@
-## Rules §8ях.4 (task 71, S3; the author's `tasks/tier3.md`): a clerk of «Отдел»,
-## tier 3's crowd. The creep's body and blow (its windup zone on the floor, the
-## lunge, a punch in the windup cuts it - `dept/stagger`), on its own numbers:
-## Creep's chase - a melee token near the hero, else circling him. Never an elite
-## (§8ях.3).
-##
-## Task 75.2 (the author on task-74: «отдел не делает вообще ничего, атаки если и
-## есть то ультра медленные и я по моему от них не получил ни единого урона»; 66
-## killed, one touch): its lunge aimed at the hero: its zone follows him the first
-## `dept/track` of the windup, then stands; aimed where he will be at the middle of
-## the lunge, `dept/lead` of his move (0 - where he stands): a hero who walks on is
-## struck, one who turns or dashes in the last moment is not.
-##
-## Task 94 (the author: «может просто тройку разобьем на одиночек и у них будет три
-## модели вместо одной и сделаем их сильнее крипов яруса 2 процентов на 20-30»;
-## then «можно прибавить процентов 10хп»; the critic's B1, .logs/critic/t94/report_b.md):
-## no threes - each clerk a single creep of tier 3 on one of the three models
-## (DepartmentLook), against tier 2's shock-worker through his life (91 health, blow
-## 20.7, rest 0.35): `dept/hp` 62 (×t3/enemy_hp 1.55 = 96, no longer a one-series
-## role), `dept/damage` 19 (×1.35 = 25.65), `dept/recovery` 0.28, `dept/speed` 6.9
-## (below the hero's 7, as the shock-worker's §8т.3), `dept/windup` 0.42 as it was.
-##
-## Knobs by the rules' names (`dept/*`, §8ях.4).
+## A clerk of «Отдел», tier 3's crowd (§8ях.4): a single tier 3 creep on one of three models (DepartmentLook) on its
+## own `dept/*` knobs, slower than the hero (§8т.3), never elite (§8ях.3). Its lunge is aimed: the zone tracks him
+## for `dept/track`, `dept/lead` ahead of his move - walking on gets hit, a late turn or dash does not.
 class_name Department
 extends Creep
 
@@ -79,7 +59,7 @@ func make_elite() -> void:
 
 
 func _tick(delta: float) -> void:
-	# Task 75.2: the windup follows the hero its first dept/track.
+	# The windup follows the hero its first dept/track.
 	if state == State.WINDUP and has_live_target() and windup_left() > tune(&"creep/windup") - tune(&"dept/track"):
 		_aim_lunge()
 	var was := state
@@ -90,7 +70,7 @@ func _tick(delta: float) -> void:
 			look.strike(tune(&"creep/lunge_duration"))
 
 
-## Task 75.2: the lunge aimed `dept/lead` of the way the hero goes till the middle of the lunge.
+## The lunge aimed `dept/lead` of the way the hero goes till the middle of the lunge.
 func _windup_direction() -> Vector3:
 	var here := Flat.of(target.global_position)
 	var body := target as CharacterBody3D

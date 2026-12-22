@@ -1,16 +1,6 @@
-## Task 60.9 (the author on 60.1: «неплохо бы громиле на первом этаже сделать какие
-## нибудь свои уникальные атаки … атаку по кругу, резкое сближение и атака рукой»;
-## rules «Громила задания 60.9»): the brute's «Наскок» from `brute/leap_from` 3 m to
-## `brute/charge_min_range` 6 m. Its windup `brute/leap_windup` 0.6 s: a red strip
-## from it at the hero, as long as its jump and its hand's reach - it follows him the
-## first `brute/leap_aim_track` 0.3 s (the jumper's way: the aim stands still the
-## last 0.3 s, a step aside gets away). Then a jump of `brute/leap_length` 4 m at
-## most (short of him by its body, short of a wall) in `brute/leap_sec` 0.28 s
-## through bodies, and its hand at the end: the hero in the strip and not behind a
-## wall `brute/leap_damage` 20, pushed at `brute/leap_knockback` 10 along it (never
-## an enemy, rules §7.4). Then it stands `brute/leap_recovery` 0.8 s, open
-## (its JAMMED: the blow's thrust, bent). Brute calls it; no class_name:
-## preload("res://enemies/brute_leap.gd").
+## The brute's «Наскок» (rules «Громила задания 60.9»), from `brute/leap_from` to `brute/charge_min_range`: a red
+## strip at the hero tracking him for `brute/leap_aim_track`, still for the rest of the windup (a step aside gets
+## away), then a jump through bodies and a hand blow along the strip (never an enemy, §7.4), then open (JAMMED).
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {

@@ -1,10 +1,6 @@
-## Task 72 (design.md §8яэ.4, «Резолюция»; its base the Brigade's chain,
-## BrigadeChain): the order's holographic line, wall to wall across the hall, goes
-## from one end of it to the other at `speed`, a gap of `gap` metres in it. First
-## for `warn` its red line where it starts (the gap seen); then it moves, red (it
-## strikes): the hero it touches outside the gap takes `damage` and a push along
-## its way - once in t2boss/chain_rehit at most (BrigadeChain.bite: the dash goes
-## through it, the hero's i-frames). Past the far wall it is gone.
+## The Kadrovik's «Резолюция» (§8яэ.4; base BrigadeChain): a holographic line wall to wall crossing the hall at
+## `speed` with a `gap` in it, red at its start for `warn`, then moving. The hero it touches outside the gap is
+## bitten as by BrigadeChain.bite (damage, a push, once per t2boss/chain_rehit); past the far wall it is gone.
 extends Node3D
 
 const GROUP := &"kadr_resolutions"
@@ -30,7 +26,7 @@ var knock: float = 7.0
 ## Where the line stands now (the world's z when it moves along z).
 var front: float = 0.0
 var hits: int = 0
-## Task 79.6: one of the crossed two (its gap kadr/res_gap_cross; no stamp falls in it, KadrMoves.stamp_at).
+## One of the crossed two (its gap kadr/res_gap_cross; no stamp falls in it, KadrMoves.stamp_at).
 var crossed: bool = false
 ## Whom it strikes (the Kadrovik's target).
 var hero: Node3D

@@ -1,19 +1,6 @@
-## Task 91 (the author on the Kadrovik: «его стол и все остальное должно исчезать с ним + у него
-## ОЧЕНЬ долгая анимация смерти»; «стол провалился в следующий уровень на крышу»): what of his
-## goes with him, and when (design.md §8яэ.4, the finale).
-## - His last blow (put_out): every attack of his in the hall goes at once, as the Trio's wet
-##   zones and the Brigade's billets go at theirs - his stamps' plates and their «ОТКАЗАНО»,
-##   the sheets in the air, the lines, the rings, the archive's files: stilled first (no blow,
-##   no touch, no burn later in this very tick), then freed. His clerks of «По вызову» go as the
-##   Trio's creeps go (BossDeath.dismiss_creeps: freed, no death of theirs) and their shots with them.
-## - His last line (slump): his death's clip in his seat (the seated flyback, CharacterVisual's) to
-##   the finale's end, held there; no corpse of his model is left at his death - it stays in his seat.
-## - His fall (vanish): his figure with his seat, his desk, his file and the paw over it shrink into
-##   the spot he sat on in kadr/vanish_sec, his glass and its sign out; then he is freed. Before, he
-##   was only taken out of the enemies: the wave's director (his parent, not the room's) kept him,
-##   and his desk stood on in every room after his hall - on the roof's stairs, on the roof; his
-##   model went into a corpse that played his death, lay and sank - 2.4 s more after his 5 s finale.
-## No class_name: preload("res://enemies/kadr_fall.gd").
+## What of the Kadrovik goes with him, and when (§8яэ.4, the finale): put_out() stills then frees all his attacks
+## and his «По вызову» clerks at his last blow; slump() plays his death clip in his seat; vanish shrinks him with
+## his seat and desk into the spot, then frees him. No class_name: preload("res://enemies/kadr_fall.gd").
 extends RefCounted
 
 const STAMP := preload("res://enemies/kadr_stamp.gd")

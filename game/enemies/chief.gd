@@ -1,46 +1,6 @@
-## Task 71, S8 (the author, journal 69: «мини-босс, который будет что-нибудь
-## говорить, и драка с ним в середине уровня - да, это хорошо»; the plan of
-## task 71, S8): «Начальник отдела» - a big Nomenklatura man in the elite room
-## before tier 3's middle rest, grown ×`chief/scale` 1.35, health `chief/hp` (1500, task 75.3).
-## Task 73.4 (the author on task-72: «мертворожденный … стол который мешает … 1 атака
-## и УЛЬТРА медленная / ускорить его разгон чтобы он реально был как шарик в
-## пейнболле … потом кружилась голова на пару секунд / добавить ему еще 3-4 атаки»):
-## his attacks come in chains with no pause between them (the Kadrovik's way),
-## each chain ends in his pinball, then his window:
-## - the pinball (his chair's ram on his numbers): a short aim `chief/spin`, its
-##   red line following the hero the first `chief/aim_track`; the roll
-##   `chief/roll_speed`, off any face of a wall or a thing, a series of
-##   `chief/bounces_min` to `chief/bounces_max` bounces; the hero on its way
-##   `chief/ram_damage`, thrown `chief/ram_knock`; the series over (its last
-##   bounce, a corner, the open floor) - dizzy `chief/dizzy`, the stars over
-##   his head, every hit ×`nomen/open_taken` 2;
-## - «Кулаком по столу» (the brute's slam round him): `chief/slam_windup`,
-##   a circle of `chief/slam_radius` ×his scale, `chief/slam_damage`;
-## - «Папки веером», «Выговор», «Стопка дел» (chief_moves.gd);
-## - the chains (ATTACKS drawn, then PINBALL); `chief/link` between their steps,
-##   `chief/rest` after his window (`chief/rest_late` from `chief/late_from`).
-## By his health:
-## - from `chief/call_from` 60 %: «Вы на кого руку подняли?!», `chief/call_after`
-##   1.5 s later `chief/call_count` 2 of «Отдел» sent in by the room's ways, then every
-##   `chief/call_sec` 12 s while none of his clerks lives;
-## - from `chief/late_from` 30 %: «Ускоренная процедура!», his rest `chief/rest_late`.
-## He stands `chief/intro_sec` 3.5 s as he comes, saying his opening; a bounce
-## and a blow on the hero have a line each, `chief/say_gap` 8 s apart; the
-## chair stood open - «Технический перерыв!»; his fall's line holds
-## `chief/fall_sec` 3 s. His bar is the HUD's (CHIEF_BAR, marks at 60 and 30 %).
-## Lines CHIEF_* by the scriptwriter (9b5fb372), checked by the critic and the lead;
-## CHIEF_SLAM_*, CHIEF_FOLDERS_*, CHIEF_REPRIMAND_* keys for the scriptwriter (73.4),
-## said only when they have a text.
-## Task 75.3 (the author on task-74: «у него мало хп и атаки все еще неопасные а в
-## стане он стоит долго»; then «начальнику сделай 3-7 быстрых отскоков которые
-## рандомно выпадают, броски бумагой еще что то, он должен быть опасным»): more
-## health, every move faster and heavier, a pinball of `chief/bounces_min` 3 to
-## `chief/bounces_max` 7 bounces drawn each time, dizzy `chief/dizzy` 1.2 s; the
-## folders follow the hero; a new move «Стопка дел» (chief_moves.gd); his chains
-## drawn anew each time - `chief/chain_min` 2 to `chief/chain_max` 4 of his moves
-## in a random order (a move not twice running, one that cannot be now passed
-## over), then his pinball.
-## Never an elite: his numbers are his own (not tier 3's ×t3/*).
+## «Начальник отдела»: a big Nomenklatura man in tier 3's elite room before the middle rest, on his own chief/* knobs
+## (never elite). Chains of moves with no pause (slam, chief_moves.gd), each ending in his pinball and a dizzy window;
+## by health he calls «Отдел» clerks and speeds up; CHIEF_* lines, those without text unsaid; his bar is CHIEF_BAR.
 class_name ChiefOfDepartment
 extends Nomenklatura
 
@@ -49,7 +9,7 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/hp": 1500.0,
 	&"chief/scale": 1.35,
 	&"chief/speed": 6.5,
-	# Task 73.4: the pinball (75.3 faster, 3-7 bounces).
+	# The pinball.
 	&"chief/spin": 0.4,
 	&"chief/aim_track": 0.25,
 	&"chief/roll_speed": 26.0,
@@ -65,7 +25,7 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/slam_radius": 3.0,
 	&"chief/slam_damage": 40.0,
 	&"chief/slam_knock": 7.0,
-	# «Папки веером» (75.3: the fan follows the hero till chief/folder_lock before the throw).
+	# «Папки веером» (the fan follows the hero till chief/folder_lock before the throw).
 	&"chief/folder_warn": 0.4,
 	&"chief/folder_lock": 0.15,
 	&"chief/folder_lead": 1.0,
@@ -83,7 +43,7 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/reprimand_reach": 2.8,
 	&"chief/reprimand_width": 2.0,
 	&"chief/reprimand_damage": 35.0,
-	# «Стопка дел» (75.3).
+	# «Стопка дел».
 	&"chief/stack_count": 4.0,
 	&"chief/stack_gap": 0.22,
 	&"chief/stack_warn": 0.75,
@@ -99,8 +59,7 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/call_from": 0.6,
 	&"chief/call_after": 1.5,
 	&"chief/call_sec": 12.0,
-	## Task 94 (the clerk a single a quarter stronger than tier 2's shock-worker; the
-	## critic's .logs/critic/t94, the author: «если он так считает то ок»): two (was three).
+	## Clerks per call.
 	&"chief/call_count": 2.0,
 	&"chief/late_from": 0.3,
 	&"chief/intro_sec": 3.5,
@@ -137,10 +96,9 @@ const CHIEF_MAP: Dictionary[StringName, StringName] = {
 	&"loader/lift_width": &"chief/reprimand_width",
 	&"loader/lift_damage": &"chief/reprimand_damage",
 }
-## Task 75.3: his moves a chain draws from (chief/link between them), then PINBALL.
-## A move that cannot be now (SLAM: the hero out of the slam's circle; REPRIMAND:
-## no line for the dash, nearer than SHORTEST_REPRIMAND or further than its dash)
-## is not drawn; none can - his pinball comes.
+## His moves a chain draws from (chief/link between them), then PINBALL. A move that cannot be now (SLAM: the hero
+## out of the slam's circle; REPRIMAND: no line for the dash, nearer than SHORTEST_REPRIMAND or further than its
+## dash) is not drawn; none can - his pinball comes.
 const SLAM := &"slam"
 const FOLDERS := &"folders"
 const REPRIMAND := &"reprimand"
@@ -177,8 +135,8 @@ var _call_clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
-## Task 73.4: his moves (folders, reprimand, the stars); the chain's steps left;
-## this series' bounces; his window's rest due as the chain ends.
+## His moves (folders, reprimand, the stars); the chain's steps left; this series' bounces; his window's rest due
+## as the chain ends.
 var moves: MOVES
 var _chain: Array[StringName] = []
 var _series_bounces: int = 0
@@ -261,9 +219,8 @@ func _physics_process(delta: float) -> void:
 	_gap_left = maxf(_gap_left - step, 0.0)
 	if _intro_left > 0.0:
 		_intro_left = maxf(_intro_left - step, 0.0)
-	# Q-41: his calls count here past his intro - a stun (the blow that took
-	# him to 60 % stuns him) never holds them; his phase line has its full
-	# chief/call_after before his clerks.
+	# His calls count here past his intro: a stun (the blow that took him to the call share stuns him) never
+	# holds them; his phase line has its full chief/call_after before his clerks.
 	if _intro_left == 0.0 and _spawn_left <= 0.0 and health != null and not health.is_dead() and has_live_target():
 		_tick_calls(step)
 	if moves != null:
@@ -289,8 +246,8 @@ func _tick(delta: float) -> void:
 	super._tick(delta)
 
 
-## Task 73.4: the next step of his chain (a new chain when it is over); the
-## steps follow one another with no rest (chief/link). 75.3: each step drawn as it comes.
+## The next step of his chain (a new chain when it is over), steps following with no rest (chief/link), each
+## drawn as it comes.
 func _choose() -> bool:
 	if _chain.is_empty():
 		_chain = _new_chain()
@@ -315,7 +272,7 @@ func plan_chain(chain: Array[StringName]) -> void:
 	_chain.assign(chain)
 
 
-## Task 75.3: chief/chain_min to chief/chain_max moves drawn as they come, then his pinball.
+## chief/chain_min to chief/chain_max moves drawn as they come, then his pinball.
 func _new_chain() -> Array[StringName]:
 	var length := _rng.randi_range(roundi(tune(&"chief/chain_min")), maxi(roundi(tune(&"chief/chain_max")), roundi(tune(&"chief/chain_min"))))
 	chains.append(&"random")
@@ -406,8 +363,7 @@ func _enter(next: State) -> void:
 			_rest_left = tune(&"chief/rest_late") if _late_on else tune(&"chief/rest")
 
 
-## Task 73.4: the series stood short (a corner, the open floor, held) - the
-## same window as after its last bounce (the author: «потом кружилась голова»).
+## The series stood short (a corner, the open floor, held): the same window as after its last bounce.
 func _stand(here: Vector3) -> void:
 	rams_stood += 1
 	DustCloud.puff(here, get_parent())
@@ -417,10 +373,8 @@ func _stand(here: Vector3) -> void:
 	_stun_open()
 
 
-## Task 73.4 (his hall's frames: the pipe, the panel and the barrel by its walls
-## stood every series before its first bounce, and the panel's shock - every enemy's
-## death - killed him from full health in one pass): his pinball rolls past the
-## room's hazards untouched.
+## His pinball rolls past the room's hazards untouched: they stood in every series' way, and the panel's shock
+## (every enemy's death) killed him from full health in one pass.
 func _hazard_met() -> bool:
 	return false
 
@@ -432,14 +386,13 @@ func _interrupt() -> void:
 	super._interrupt()
 
 
-## Task 73.4: the stars over his head show (tests).
+## The stars over his head show (tests).
 func dizzy_shown() -> bool:
 	return moves != null and moves.dizzy_shown()
 
 
-## The calls of «Отдел» from chief/call_from: the first chief/call_after after
-## his line, then every chief/call_sec while none of his clerks lives. Counted
-## in _physics_process, stunned too (Q-41).
+## The calls of «Отдел» from chief/call_from: the first chief/call_after after his line, then every chief/call_sec
+## while none of his clerks lives. Counted in _physics_process, stunned too.
 func _tick_calls(delta: float) -> void:
 	if not _call_from_on:
 		return
@@ -479,7 +432,7 @@ func _call() -> void:
 		get_parent().add_child(clerk)
 
 
-## No more than one call of his alive (the plan's S8): a clerk of the room lives.
+## No more than one call of his alive: a clerk of the room lives.
 func _clerks_alive() -> bool:
 	return not _room_clerks().is_empty()
 
@@ -520,7 +473,7 @@ func _struck_hero() -> void:
 		_say_one("CHIEF_HIT_%d", tune(&"chief/line_sec"), false)
 
 
-## A copier copied him (S9): his line, past the gap.
+## A copier copied him: his line, past the gap.
 func copied() -> void:
 	_say_one("CHIEF_COPY_%d", tune(&"chief/line_sec"), true)
 
@@ -561,7 +514,7 @@ func _say_one(pattern: String, seconds: float, always: bool) -> void:
 	var key: StringName = keys[_rng.randi_range(0, keys.size() - 1)]
 	var text := Strings.of(key)
 	if text.is_empty() or text == String(key):
-		return  # Task 73.4: a key for the scriptwriter, no text yet.
+		return  # A key with no text yet.
 	lines.append(key)
 	_line.text = text
 	_line.visible = true

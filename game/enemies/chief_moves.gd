@@ -1,27 +1,6 @@
-## Task 73.4 (the author on task-72: «мини-босс сейчас мертворожденный … 1 атака и
-## УЛЬТРА медленная … добавить ему еще 3-4 атаки»; design.md «Начальник отдела»):
-## the chief's moves past his chair's ram and his chair's turn, the game's own
-## mechanics on his numbers (chief/*):
-## - «Папки веером» (folders): chief/folder_volleys fans of chief/folder_count
-##   folders over chief/folder_arc at the hero, each fan's lines red
-##   chief/folder_warn (the next one chief/folder_gap after a throw), the second
-##   fan between the first one's folders; a folder the typist's rivet;
-## - «Выговор» (reprimand): the brute's «Наскок» as a grab - a red strip at the
-##   hero chief/reprimand_windup (following him the first chief/reprimand_track),
-##   a dash of chief/reprimand_length at most in chief/reprimand_sec through
-##   bodies, then the loader's lift on him if he is in its reach (thrown behind,
-##   chief/reprimand_damage);
-## - «Стопка дел» (stack, task 75.3: the author «броски бумагой еще что то, он должен
-##   быть опасным»): chief/stack_count stacks of files flung one after another
-##   chief/stack_gap apart, each at where the hero will be chief/stack_warn later
-##   (chief/stack_lead of his move); a red circle of chief/stack_radius under it
-##   fills as it falls, then chief/stack_damage to the hero inside. The stacks fly
-##   on while his chain goes on (the slam, the folders over them);
-## - the dizziness over his head while his window lasts (after his pinball).
-## Task 75.3, the folders: the fan's lines follow the hero (where he will be when a
-## folder reaches him, chief/folder_lead of his move) until chief/folder_lock before
-## the throw.
-## ChiefOfDepartment calls it; no class_name: preload("res://enemies/chief_moves.gd").
+## The chief's moves past his chair's ram and turn, the game's mechanics on his chief/* knobs: «Папки веером» (fans
+## of folders aimed where the hero will be), «Выговор» (the brute's «Наскок» ending in the loader's lift), «Стопка
+## дел» (stacks falling on red circles where he will be), the dizzy stars in his window. No class_name: preload it.
 extends RefCounted
 
 const FOLDER := preload("res://enemies/chief_folder.gd")
@@ -82,7 +61,7 @@ func _init(chief: ChiefOfDepartment) -> void:
 	c = chief
 
 
-## Engineering §7: the folders' and the stars' materials made as his fight is built.
+## The folders' and the stars' materials made as his fight is built (engineering §11.1).
 func warm() -> void:
 	_folder_material = FOLDER.cardboard()
 	_fan_mark = c.make_telegraph()

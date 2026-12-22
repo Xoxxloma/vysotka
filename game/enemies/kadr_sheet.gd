@@ -1,9 +1,6 @@
-## Task 72 (design.md §8яэ.4, «Листы дела»; their base the typist's letters,
-## TypistLetter/Rivet): a sheet of the Kadrovik's file flung off his desk in a fan.
-## It flies and hurts as a rivet does (straight, through enemies on their feet,
-## stopped by a wall, the hero or the enemy he holds; the dash goes through; gone
-## with the room). Its look a prototype: a paper sheet turning flat as it flies,
-## a short white streak behind it.
+## A sheet of the Kadrovik's file flung off his desk in a fan (§8яэ.4, «Листы дела»). It flies and hurts as a
+## rivet does (TypistLetter/Rivet: straight, through standing enemies, stopped by a wall, the hero or the enemy he
+## holds; the dash goes through). Prototype look: a paper sheet turning flat, a short white streak behind.
 extends Rivet
 
 const SHEET_GROUP := &"kadr_sheets"

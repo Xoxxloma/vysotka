@@ -1,24 +1,6 @@
-## Task 73.5 (docs/tasks/73_playtest_task72.md; the author: «расходящуюся волну листов
-## например через которую надо рывком пробегать»): «Циркуляр», the Kadrovik's ring of
-## sheets. For `warn` its red round his desk (where it starts); then it goes out across
-## the hall at `speed` - faster than the hero runs, so he cannot outrun it to a wall -
-## a band `width` wide of turning sheets. It touches the hero once: `damage` and a push
-## outwards. The dash's i-frames take him through it (Health.invulnerable: dodged, as
-## the Brigade's chain is - BrigadeChain.bite); a dash outwards ends before it and it
-## catches him after. Gaps (late sections): arcs [centre, half] of no sheets, no hurt.
-## Past the hall's farthest corner it is gone; it goes with the room.
-## Task 75.4 (the author: «не совсем понимаю когда дамажит волна бумаг»): what hurts is
-## what is drawn - the red band on the floor exactly `width` wide, the sheets low over
-## it, none and no red in a gap; it strikes as the band reaches the hero's body.
-## Task 77.5 (the author: «круг бумаг у босса сломан - листы слишком близко друг к другу и
-## не читаются плюс сама текстура сломалась и временами улетает куда то за предел экрана»):
-## the sheets apart - SHEET_STEP to twice that along the band, a gap of no less than a
-## sheet between two - each read as a sheet from above; the red band under them is still
-## all that hurts. Each sheet keeps its angle for the ring's life (their count doubles as
-## the ring grows, the new ones unfolding midway between the old) and is drawn where it
-## is, not physics-interpolated. Before, the sheets' slots shifted round the ring tick to
-## tick (their count grew by one, the hall's walls cut some) and the interpolation drew a
-## sheet stretched between two far slots: a white beam across the hall and off the screen.
+## «Циркуляр», the Kadrovik's ring of sheets: red round his desk for `warn`, then a `width` band out across the hall
+## faster than the hero runs, once hurting with `damage` and a push; the dash's i-frames pass it (BrigadeChain.bite).
+## What hurts is what is drawn: the red band, none in a gap. Sheets keep their angle and are not interpolated.
 extends Node3D
 
 const GROUP := &"kadr_circulars"
@@ -37,9 +19,8 @@ const UNFOLD := 0.3
 ## A sheet: across the band (x) and along the way out (z) - it covers the band's width.
 const SHEET_SIZE := Vector3(0.42, 0.02, 0.55)
 const SEGMENTS := 96
-## The band drawn as this many lines side by side (Telegraph draws a line up to 0.4 m
-## solid). Two: each piece of each line is a surface of its mesh, and a mesh holds 256 -
-## three lines of 96 pieces went past it on a ring all inside the hall (task 77.5).
+## The band drawn as this many lines side by side (Telegraph draws a line up to 0.4 m solid). Two: each piece of
+## each line is a surface of its mesh, a mesh holds 256, and three lines of 96 pieces overflowed it.
 const BAND_LINES := 2
 ## Its red round the desk before it goes.
 const WARN_WIDTH := 0.16
@@ -108,8 +89,8 @@ func _ready() -> void:
 	_sheets.name = "Sheets"
 	_sheets.multimesh = _multi
 	_sheets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Drawn where they are set, as the band is (Telegraph): interpolated, a sheet whose
-	# slot moved was stretched across the hall (task 77.5).
+	# Drawn where they are set, as the band is (Telegraph): interpolated, a sheet whose slot moved stretched
+	# across the hall.
 	_sheets.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_sheets)
 	_draw()

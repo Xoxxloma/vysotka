@@ -1,16 +1,6 @@
-## Task 78.5 (docs/tasks/78_difficulty_length.md; design.md §8яэ.4; the author on build task-77: «мне нравится
-## паттерн того как атакует третий босс / волнами атак / у него проблема что волны очень мелкие»; «возможно стоит
-## поднять баланс в сторону того что штампы + волны листков / потом волны листков плюс ... линии горизонтальны и
-## вертикальные / и придумать еще пару связок двойных и после этого замешать 1 одинарная две двойные 1 одинарная
-## 3 двойные - пауза / что нибудь такое»; 78.4: «я не люблю точные цифры ... делай везде какой то ренж»): the
-## Kadrovik's wave - its slots, singles (one attack of his) and doubles («a+b», two at once: KadrMoves.run) mixed,
-## never two singles running; the pad after the last.
-## - How many: doubles kadr/wave_doubles_min..max, singles kadr/wave_singles_min..max (no more than the doubles'
-##   gaps hold), each drawn by his rng (the run's seed: Kadrovik.seed_with) - no count to read off before the pad.
-## - Which: each kind out of its section's bag, each slot its weight times, shuffled by his rng; a bag over - a new
-##   one; never the slot just gone while the bag has another (task 75.4's bag, its slots now). The paper's doubles
-##   (a ring under stamps, a ring with the lines) kadr/paper_weight times, the others once; the single stamps from
-##   «Взыскания» in kadr/stamp_late_share of the bags («штампов под конец меньше»).
+## The Kadrovik's wave (§8яэ.4): singles and doubles («a+b», KadrMoves.run) mixed, never two singles running, a pad
+## after the last. Counts drawn from the kadr/wave_* ranges by his seeded rng; slots drawn from weighted, shuffled
+## bags per kind, never repeating the last slot (paper doubles kadr/paper_weight, late stamps kadr/stamp_late_share).
 extends RefCounted
 
 const SINGLE := &"single"
@@ -23,9 +13,8 @@ const SINGLES: Array = [
 	[&"stamp", &"stamp_run", &"sheets", &"sheets_cross", &"visa", &"visa_across", &"sign", &"seal", &"resolution",
 		&"resolution_cross", &"circular", &"archive_back", &"archive_ring"],
 ]
-## Each section's doubles. Task 75.4's: a ring under a run of stamps, a doubled ring under a volley, a series of
-## rings under a run; task 78.5's: a ring with the crossed lines, a doubled ring with a line, a line with a stamp in
-## its gap - task 85.2: from «Анкета» (there every double had a ring).
+## Each section's doubles: rings under stamps or a volley, rings with the crossed lines or a line, a line with a
+## stamp in its gap (from «Анкета», where every double has a ring).
 const DOUBLES: Array = [
 	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_burst+stamp_run",
 		&"resolution+stamp_gap"],
@@ -36,7 +25,7 @@ const DOUBLES: Array = [
 	[&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross", &"circular_double+resolution",
 		&"resolution+stamp_gap", &"circular_burst+stamp_run"],
 ]
-## The paper's doubles - the author's «штампы + волны листков» and «волны листков плюс ... линии» (kadr/paper_weight).
+## The paper's doubles - stamps with sheet waves, sheet waves with lines (kadr/paper_weight).
 const PAPER: Array[StringName] = [&"circular+stamp_run", &"circular_double+stamp", &"circular+resolution_cross",
 	&"circular_double+resolution", &"circular_burst+stamp_run"]
 ## The single stamps, fewer from «Взыскания» (LATE_FROM).
@@ -160,8 +149,7 @@ func _pick(counts: Dictionary[StringName, int], gone: StringName, total: int) ->
 
 
 ## A slot's copies in the bag about to be made: a paper double kadr/paper_weight, another double 1; a single 1, the
-## single stamps from «Взыскания» only in kadr/stamp_late_share of the section's bags (0.5: every second, from the
-## second).
+## single stamps from «Взыскания» only in kadr/stamp_late_share of the section's bags.
 func _weight(kind: StringName, id: StringName) -> int:
 	if kind == DOUBLE:
 		return maxi(roundi(k.tune(&"kadr/paper_weight")), 0) if PAPER.has(id) else 1

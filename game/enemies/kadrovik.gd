@@ -1,34 +1,6 @@
-## Task 72 (docs/tasks/72_boss_kadrovik.md; design.md §8яэ.4; the author: «по центру
-## стол и сам босс не двигается / тогда у него должны быть фазы когда его бить и
-## когда он неуязвим / атак должно быть 5+»; «нужно делать связки атак а не
-## одиночность, чтобы была неприрывная картина боя»): «Кадровик», tier 3's boss.
-## He sits at his desk by his hall's far wall (task 75.4, the author: «мы обсуждали что
-## он будет стоять у стены») and never moves.
-## - «ПРИЁМ ЗАКРЫТ»: the glass round him holds every blow and shot - the main state.
-## - Windows (the glass out): the pad (`kadr/pad_sec` 5 s after a wave of attacks -
-##   task 73.5, the author: «волну атак секунд на 10-12 и потом 5 секунд окно»; task
-##   78.5 the wave's slots, KadrWave); «Подпишите здесь» - the hero
-##   pulled to his desk, `kadr/sign_window` 1.2 s till the stamp falls on him (a
-##   dash out of the pull - none); «Раздел закрыт» - a section closed (its threshold
-##   of health), `kadr/page_sec` 4 s. A hit can take him no lower than his section's
-##   threshold; the next section begins only by a hit out of «Раздел закрыт».
-## - His attacks (KadrMoves) only hurt the hero; they go one after another with no
-##   pause (`kadr/link` the breath of one step to the next) - a pause is only a window.
-##   Task 78.5 (the author on task-77: «волны очень мелкие»; «замешать 1 одинарная две
-##   двойные 1 одинарная 3 двойные - пауза»): a wave is its slots (KadrWave) - singles
-##   (one attack) and doubles (two at once), never two singles running, their counts
-##   out of ranges by the run's seed (78.4), each kind out of its section's bag (task
-##   75.4: «нужно добавить ему рандома»), «Приказ» all of them, no calls; the wave's
-##   slots done (or kadr/wave_most over) - the pad. Sections by health: «Анкета»
-##   (100-70 %), «Характеристика» (70-40), «Взыскания» (40-15), «Приказ» (15-0).
-##   The wave's tempo grows a section (`kadr/tempo_step`: his
-##   telegraphs shorter, his lines and rings faster - pace()). At 0 his finale -
-##   «Местонахождение», «Дело… приостановлено» (KADR_END_* in turn) - and his fall:
-##   the room cleared. Task 91 (the author: «его стол и все остальное должно исчезать с ним + у
-##   него ОЧЕНЬ долгая анимация смерти»): his last blow puts out every attack of his and his
-##   clerks (KadrFall.put_out), the finale is kadr/final_sec 2.5 s, and in his fall his figure and
-##   desk shrink away (kadr/vanish_sec) and he is freed - nothing of his outlives his hall.
-## Lines KADR_* (the scriptwriter's, 23718976). His look a prototype (KadrLook).
+## «Кадровик», tier 3's boss (§8яэ.4): he sits at his desk by the hall's far wall, never moves, behind glass that holds
+## every blow; windows (the pad after a wave, «Подпишите здесь», «Раздел закрыт») drop it. Waves of KadrMoves slots
+## (KadrWave) by health sections, faster each; at 0 his finale and KadrFall. Lines KADR_*, look KadrLook (prototype).
 class_name Kadrovik
 extends Enemy
 
@@ -51,27 +23,22 @@ const PAD := &"pad"
 const SIGN := &"sign"
 const PAGE := &"page"
 const TUNING: Dictionary[StringName, float] = {
-	## Task 73.5: about 3 min of a fight with no miss in the windows (pad 5 s a 15.5 s cycle).
-	## Task 78.5 (the lead: more health, no cap on a window's damage): the author's 225-265
-	## a second in a window took a section a pad - 4 waves a fight; 7500 (x1.2 of task 78.3 for
-	## him) - about 8 waves, a fight of about 2-2.3 min. Was 4400.
+	## About 8 waves, a fight of about 2-2.3 min, at a strong player's damage in a window.
 	&"kadr/hp": 7500.0,
 	## The sections' thresholds (shares of his health).
 	&"kadr/section_2": 0.7,
 	&"kadr/section_3": 0.4,
 	&"kadr/section_4": 0.15,
 	&"kadr/intro_sec": 3.0,
-	## Task 78.5: the wave's slots (KadrWave) - doubles and singles, each count out of its range by
-	## the run's seed (78.4, the author: «3-4-5 минимум но n*2 макс»); 7 slots of the author's «1 2 1 3»
-	## about 10-12 s (task 73.5), 5 slots about 8 s, 10 about 14. A wave never longer than
-	## wave_most (the pad at the end of the step it passed on). Then the pad's window.
+	## The wave's slots (KadrWave): doubles and singles, each count out of its range by the run's seed. A wave never
+	## longer than wave_most (the pad at the end of the step it passed on). Then the pad's window.
 	&"kadr/wave_doubles_min": 4.0,
 	&"kadr/wave_doubles_max": 7.0,
 	&"kadr/wave_singles_min": 1.0,
 	&"kadr/wave_singles_max": 3.0,
 	&"kadr/wave_most": 15.0,
-	## Task 78.5 («штампы + волны листков», «волны листков плюс ... линии»): the paper's doubles this many
-	## times in a bag, the other doubles once; the single stamps from «Взыскания» in this share of the bags.
+	## The paper's doubles this many times in a bag, the other doubles once; the single stamps from «Взыскания» in
+	## this share of the bags.
 	&"kadr/paper_weight": 3.0,
 	&"kadr/stamp_late_share": 0.5,
 	&"kadr/pad_sec": 5.0,
@@ -82,19 +49,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/link": 0.1,
 	## The stamp: its plate, its red outline, its blow; «ОТКАЗАНО» after it.
 	&"kadr/stamp_size": 2.2,
-	## Task 77.4 (the author on task-76b: «если он появляется прямо над тобой ты должен
-	## обычным бегом иметь возможность выбежать»): 0.6 s (was 0.5); the tempo never
-	## cuts a stamp's red below the run out of a plate centred on the hero - its
-	## half-diagonal and his body at his base run - plus kadr/stamp_react (KadrMoves.stamp_warn).
+	## The tempo never cuts a stamp's red below the run out of a plate centred on the hero - its half-diagonal and his
+	## body at his base run - plus kadr/stamp_react (KadrMoves.stamp_warn).
 	&"kadr/stamp_warn": 0.6,
 	&"kadr/stamp_react": 0.3,
 	&"kadr/stamp_damage": 22.0,
 	&"kadr/refusal_sec": 5.0,
 	&"kadr/refusal_damage": 5.0,
 	&"kadr/refusal_tick": 0.5,
-	## «Печать» a volley: this many plates at once (late from «Взыскания»; task 78.5 - the author:
-	## «возможно иногда слишком много штампов но это под конец» - 3, was 4), aimed where the hero
-	## will be (his run x the red's time x stamp_lead, kadr/stamp_lead_max metres at most).
+	## «Печать» a volley: this many plates at once (late from «Взыскания»), aimed where the hero will be (his run x the
+	## red's time x stamp_lead, kadr/stamp_lead_max metres at most).
 	&"kadr/stamp_volley": 3.0,
 	&"kadr/stamp_volley_late": 3.0,
 	&"kadr/stamp_lead": 0.8,
@@ -122,16 +86,14 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Опечатать»: his line, then F silent this long.
 	&"kadr/seal_windup": 0.5,
 	&"kadr/seal_sec": 5.0,
-	## «По вызову»: two of «Отдел» (a courier while that many of his clerks live).
-	## Task 94 (the clerk a single a quarter stronger than tier 2's shock-worker; the
-	## critic's .logs/critic/t94, the author: «если он так считает то ок»): 2 and 2 (were 3).
+	## «По вызову»: clerks of «Отдел» (a courier while that many of his clerks live).
 	&"kadr/call_count": 2.0,
 	&"kadr/call_cap": 2.0,
 	&"kadr/call_hold": 0.5,
 	## «Резолюция»: the line across the hall with its gap.
 	&"kadr/res_speed": 6.0,
 	&"kadr/res_gap": 3.0,
-	## Task 79.6: the crossed two's gaps (wider; no stamp in them while they go).
+	## The crossed two's gaps (wider; no stamp in them while they go).
 	&"kadr/res_gap_cross": 4.5,
 	&"kadr/res_warn": 0.55,
 	&"kadr/res_damage": 18.0,
@@ -146,7 +108,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/archive_ring": 6.0,
 	&"kadr/archive_ring_radius": 2.8,
 	&"kadr/archive_hold": 0.5,
-	## «Циркуляр» (task 73.5): a ring of sheets out of his desk across the hall - its red
+	## «Циркуляр»: a ring of sheets out of his desk across the hall - its red
 	## round the desk ring_warn, then it goes ring_speed (faster than the hero runs); it
 	## touches the hero once - ring_damage and a push; the dash's i-frames take him through.
 	## From section ring_gaps_from (0 «Анкета») ring_gaps gaps of ring_gap_deg in it
@@ -158,30 +120,24 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/ring_knock": 4.0,
 	&"kadr/ring_gaps": 2.0,
 	&"kadr/ring_gap_deg": 30.0,
-	## Task 85.2 (the author on task-83c: «третий босс слишком много спамит волнами в совокупности с другими
-	## активностями / если у тебя только 1 рывок очень тяжело уйти даже на 1 и 2 стадии»): gaps from «Анкета»
-	## (was 2, «Взыскания»: 6 rings a wave only the dash went through, none from «Взыскания»); in «Анкета» and
-	## «Характеристика» ring_gaps_early of them - on foot out of a ring from 96-98 % of the hall with a man's
-	## reaction (the critic's grid, .logs/critic/t85/ring_grid.py; 2 gaps - 84-86 %).
+	## Gaps from «Анкета»; in «Анкета» and «Характеристика» ring_gaps_early of them, so a ring can be left on foot,
+	## with no dash, from almost anywhere in the hall.
 	&"kadr/ring_gaps_from": 0.0,
 	&"kadr/ring_gaps_early": 3.0,
 	&"kadr/ring_double": 1.0,
 	&"kadr/ring_hold": 0.7,
-	## Task 75.4: «Циркуляр» in a series - this many rings (from «Взыскания» _late) this far
-	## apart (no shorter than the dash's turn, 0.8 s; not by the tempo), each with its gaps.
-	## Task 85.2: 2 before «Взыскания» (was 3; fewer rings a wave there, _late 4 as it was).
+	## «Циркуляр» in a series - this many rings (from «Взыскания» _late) this far apart (no shorter than the dash's
+	## turn; not by the tempo), each with its gaps.
 	&"kadr/burst_count": 2.0,
 	&"kadr/burst_count_late": 4.0,
 	&"kadr/burst_gap": 1.0,
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
-	## The finale: its lines' times from its start (KADR_END_1..4), his fall at its end.
-	## Task 91 (the author: «у него ОЧЕНЬ долгая анимация смерти»): 2.5 s (was 5) - his last
-	## blow to his being gone 2.9 s with kadr/vanish_sec, as the Trio's 2.94 (her glitch and fall),
-	## the Brigade's fall 2.5.
+	## The finale: its lines' times from its start (KADR_END_1..4), his fall at its end; with kadr/vanish_sec about
+	## as long as the Trio's and the Brigade's falls.
 	&"kadr/final_sec": 2.5,
-	## Task 91: his fall - his figure with his desk and the paw shrink away this long, then he is gone.
+	## His fall: his figure with his desk and the paw shrink away this long, then he is gone.
 	&"kadr/vanish_sec": 0.4,
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
@@ -194,7 +150,7 @@ const DEALT: Array[StringName] = [
 	&"kadr/sign_damage",
 	&"kadr/stamp_damage",
 ]
-## The finale's lines at these shares of kadr/final_sec (task 91: the last one the longest, to his fall's end).
+## The finale's lines at these shares of kadr/final_sec (the last one the longest, to his fall's end).
 const FINAL_AT: Array[float] = [0.0, 0.2, 0.4, 0.6]
 const BAR := &"KADR_BAR"
 
@@ -456,7 +412,7 @@ func _next_step() -> void:
 		return
 	chain = queue.pop_front()
 	_chain_turn += 1
-	# The scriptwriter: one line of the file a section, at its second slot.
+	# One line of the file a section, at its second slot.
 	if _chain_turn == 2:
 		var read := LINES.read(section, _told, rng, house_file())
 		if read != "":
@@ -606,8 +562,8 @@ func _tick_final(delta: float) -> void:
 		health.apply_hit(last)
 
 
-## His fall: the bar gone, out of the enemies; his figure and desk shrink away, then he is
-## freed (task 91: before, his desk stayed - in his hall and in every room after it).
+## His fall: the bar gone, out of the enemies; his figure and desk shrink away, then he is freed, so nothing of
+## his stays in later rooms.
 func _die(_hit: HitInfo) -> void:
 	_down = true
 	_final_left = -1.0

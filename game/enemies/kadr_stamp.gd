@@ -1,11 +1,6 @@
-## Task 72 (design.md §8яэ.4, «Печать»; its base the workshops' press, MachinePress):
-## one blow of the Kadrovik's stamp on a plate of the floor. For `warn` seconds the
-## plate's red outline (danger, as the press's) and the stamp's head hanging over it
-## (the paw - its look a prototype: a dark block); then the head falls - `damage` to
-## the hero (never an enemy, rules §7.4) whose body stands on the plate. Where
-## it struck stays the «ОТКАЗАНО» print for `refusal_sec`: the hero standing in it
-## takes `refusal_damage` every `refusal_tick` - it only hurts (the author: «не нужно
-## бафать ГГ штампом»), nothing of his is helped by it. Goes with the room.
+## One blow of the Kadrovik's stamp on a floor plate (§8яэ.4, «Печать»; base MachinePress): a red outline and the
+## hanging head for `warn`, then `damage` to the hero on the plate (never an enemy, §7.4). The «ОТКАЗАНО» print
+## stays `refusal_sec`, burning the hero in it every `refusal_tick`; it never helps him. Goes with the room.
 extends Node3D
 
 const GROUP := &"kadr_stamps"
@@ -20,11 +15,8 @@ const MAX_VICTIMS := 16
 const COLOR_HEAD := Color(0.2, 0.2, 0.22)
 const COLOR_INK := Color(0.7, 0.06, 0.05, 0.55)
 const REFUSAL_TEXT := "ОТКАЗАНО"
-## Task 81.4 (the author: «отказано должен быть ровно в штампе а сейчас надпись
-## огромная», then «надпись отказано пусть идет по диагонали как и шла»): the word
-## lies inside the plate - centred, tilted WORD_TILT as before, its turned box with
-## this share of the plate's side free on each edge (the font's box with its whole
-## outline; the shaped label leaves about 10 %); its letters scaled to the plate, any size.
+## The word lies inside the plate, centred and tilted WORD_TILT, with this share of the plate's side free on each
+## edge (the font box with its outline; the shaped label leaves about 10 %); letters scaled to the plate.
 const WORD_MARGIN := 0.085
 const WORD_TILT := -14.0
 const WORD_FONT := 72
@@ -53,8 +45,8 @@ var _telegraph: Telegraph
 var _head: MeshInstance3D
 var _print: Node3D
 var _room: WeakRef
-## Engineering §7: the head's and the ink's materials one for all his stamps -
-## the Kadrovik's (materials(), made as his fight is built); its own with none.
+## The head's and the ink's materials are shared by all his stamps (engineering §11.1), made by the Kadrovik
+## (materials()) as his fight is built; its own with none.
 var head_material: StandardMaterial3D
 var ink_material: StandardMaterial3D
 

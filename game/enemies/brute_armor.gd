@@ -1,36 +1,6 @@
-## The brute's armour (rules §8в.13, task 10; only in the drum's loop, Guards):
-## while it holds, the fists (the punches and the strong strike) deal it
-## `brute/armor_fist_scale` of their damage. It breaks, never to come back:
-## - by a shot of the drum that touched the brute (its damage, push or stun;
-##   a screen's discharge) - CAUSE_SHOT;
-## - by a hazard the hero knocked it into (CAUSE_HAZARD): it touches a
-##   switchboard, a pipe, a barrel or a gas cylinder (as they touch a body,
-##   EnvTarget.touches) or the point of its body along the push is over the
-##   gallery's edge or a pit, while it goes faster than the wall's threshold
-##   (§2.15: `enemy/wall_slam_speed` times its knockback scale, 1.5 m/s) on a
-##   push of the hero's - even when the hazard does not hurt it (§2.17);
-## - by the fists (rules §8яд.5, the author's task 25, section 5) - CAUSE_FISTS:
-##   `brute/armor_hits` 10 blows of the fists counted on it break it. A swing
-##   counts once on it (one hit a swing an enemy: Fists, Strike); the strong
-##   strike counts `brute/armor_strike_hits` 3, charged or not (the lead: a
-##   charged one's shot breaks it anyway, a shot at the hero himself does not).
-##   At `brute/armor_crack_1` 5 and `brute/armor_crack_2` 8 counted the plates
-##   crack - dark cracks over the steel, white sparks bursting and then
-##   trickling (no signal colour, §8яд.5в); at the second the bracer and a pad
-##   hang askew. The count is the 10 cells of its health bar (§8яд.5,
-##   EnemyHealthBar): cells_left().
-## The loader's armour (§8яд.5б, the critic) is in front only: a blow of the
-## fists from outside `loader/armor_arc_deg` 180° of its facing lands whole and
-## is not counted; a shot or a hazard breaks it from any side.
-##
-## Seen (rules §8г.7, the author: «пластины отдельно да», «с ржавчиной»): five
-## riveted steel plates of their own model (PLATES_MODEL, 90c1e0e) on the bones
-## of the brute - the chest and the belly on its spine, the shoulders' pads on
-## its arms, the bracer on its left forearm (the right is the piston); sized by
-## the brute's shoulders. A blow of the fists flashes them; broken, they come
-## off the bones and fly as wreckage, lie, and are gone in FLY_SEC. Without
-## the brute's model the plates sit on its capsule; without the plates' model,
-## grey boards stand in.
+## The brute's armour (§8в.13, §8яд.5; the drum's loop only, Guards): fists deal it `brute/armor_fist_scale`, it breaks
+## for good by a drum shot (CAUSE_SHOT), a knock into a hazard faster than the wall threshold (CAUSE_HAZARD, §2.15,
+## §2.17) or `brute/armor_hits` counted fist blows (CAUSE_FISTS: cracks, sparks §8яд.5в; the loader's front only, §8яд.5б).
 class_name BruteArmor
 extends Node3D
 
@@ -53,16 +23,15 @@ const FIT := 1.15
 ## faces the brute's facing, Enemy.face) and shoulders, this big.
 const CAPSULE_AT: Array[Vector3] = [Vector3(0.0, 1.35, -0.42), Vector3(0.0, 0.95, -0.42), Vector3(-0.42, 1.65, 0.0), Vector3(0.42, 1.65, 0.0), Vector3(0.5, 1.0, -0.1)]
 const CAPSULE_SCALE := 1.6
-## The plates' steel read from the camera above in the tier's dark (the concept:
-## grey steel, brown rust; the lead: steel reads by its glints, not a fill): its
-## picture a little lighter, a metal, and a cold grey rim at its edges (Fresnel,
-## no signal colour) so a plate shows on the dark floor by its edge.
+## The plates' steel read from the camera above in the tier's dark: steel reads by its glints, not a fill (§8г.7),
+## so its picture a little lighter, a metal, and a cold grey rim at its edges (Fresnel, no signal colour) so a plate
+## shows on the dark floor by its edge.
 const BRIGHT := 1.1
 const METALLIC := 0.6
 const ROUGHNESS := 0.45
 const RIM := Color(0.62, 0.64, 0.66)
 const STEEL_META := &"armor_steel"
-## Task 64.12: a plate's own size on the bones (the meta of each plate).
+## A plate's own size on the bones (the meta of each plate).
 const SIZE_META := &"armor_size"
 const RIM_POWER := 3.0
 const RIM_CODE := """
@@ -83,8 +52,8 @@ const FLASH := Color(1.0, 1.0, 1.0, 0.55)
 const EDGE_REACH := 0.1
 ## Frames to wait for the model's skeleton (CharacterVisual loads it).
 const MODEL_WAIT_FRAMES := 20
-## Broken: the plates fly off this fast, up and out, fall, lie, and are gone in
-## FLY_SEC, fading over its last FADE_SEC (the lead: 3-4 s).
+## Broken: the plates fly off this fast, up and out, fall, lie, and are gone in FLY_SEC, fading over its last
+## FADE_SEC.
 const FLY_SPEED := 4.0
 const FLY_UP := 3.0
 const FLY_SEC := 3.5
@@ -180,7 +149,7 @@ func plates() -> Array[Node3D]:
 	return _plates.filter(func(plate: Node3D) -> bool: return is_instance_valid(plate))
 
 
-## Rules §8г.7: the sheen of 8a's stand-in is gone with the plates' model.
+## §8г.7: the plates' model has no stand-in sheen.
 func sheen() -> Array[MeshInstance3D]:
 	return [] as Array[MeshInstance3D]
 
@@ -276,7 +245,7 @@ func _count(count: int) -> void:
 		_crack()
 
 
-## A blow of the fists on the armour: the plates flash, «БРОНЯ» over it (the eye pass of task 10).
+## A blow of the fists on the armour: the plates flash, «БРОНЯ» over it.
 func _clank() -> void:
 	_flash_left = Guards.FLASH_SEC
 	_overlay(_flash)
@@ -611,10 +580,8 @@ static func _steel(mesh: MeshInstance3D) -> void:
 	mesh.set_meta(STEEL_META, kept)
 
 
-## Task 64.12 (the author on build task-60: «броня у погрузчика сломалась и превратилась
-## в длинные ломаные линии»): a plate keeps its own size on its bone - the bone's scale
-## of the pose (the loader's left forearm carries ×5.5 of it) never stretches it; its
-## turn and place the bone's.
+## A plate keeps its own size on its bone: the bone's pose scale (the loader's left forearm carries ×5.5) never
+## stretches it into long strips; its turn and place are the bone's.
 func _keep_size() -> void:
 	for plate in plates():
 		if plate.has_meta(SIZE_META) and plate.is_inside_tree():
@@ -741,7 +708,7 @@ func _fly_off() -> void:
 	var centre := _brute.global_position if is_instance_valid(_brute) else global_position
 	for plate in plates():
 		var at := plate.global_transform
-		# Task 64.12: its own size, not its bone's pose's (stretched it flew as long strips).
+		# Its own size, not its bone's pose's (stretched, it flew as long strips).
 		var size: float = plate.get_meta(SIZE_META, at.basis.get_scale().x)
 		at = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * size), at.origin)
 		plate.reparent(root, false)

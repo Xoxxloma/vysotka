@@ -1,37 +1,6 @@
-## Task 72 (design.md §8яэ.4): the Kadrovik's attacks - each only hurts the hero
-## (the author: «не нужно бафать ГГ штампом»). run(step) begins one and returns
-## how long the chain waits for it (its own telegraph and blow; -1 while it holds
-## the chain itself - «Подпишите здесь»). Their bases are the game's own:
-## - «Печать» (stamp, stamp_gap): KadrStamp - the press's plate and blow, the
-##   «ОТКАЗАНО» print after it; task 73.5 - a volley of kadr/stamp_volley plates at
-##   once round where the hero will be (lead); «Очередь» (stamp_run) - kadr/run_count
-##   stamps one after another on him, each with lead;
-## - «Визирование» (visa, visa_across): kadr/visa_count stamps in a row from his
-##   desk to the hero, or across the hero (the gap between the two fans);
-## - «Листы дела» (sheets, sheets_cross): a fan of KadrSheet (the typist's letters);
-##   crossed - two fans from the desk's corners on the hero;
-## - «Подпишите здесь» (sign): the shredder's pull to the desk; there, the window
-##   (kadr/sign_window) and the stamp on him; a dash out - no window, the stamp falls
-##   at the desk;
-## - «Опечатать» (seal): his line of the file, then F silent (KadrSeal);
-## - «По вызову» (call): `kadr/call_count` 2 of «Отдел» by the hall's ways (the chief's call,
-##   RoomWaves.send_in); a courier while his clerks live (none in «Приказ»);
-## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
-##   (resolution_cross, task 73.5) - two at once, along z and along x; task 79.6 (the
-##   author on task-78: «от линий тяжело уйти у них слишком мелкое окно ... дыры в линиях
-##   именно на тройную атаку сделать проще») - their gaps kadr/res_gap_cross, and while
-##   they go no stamp lies in a gap (off_gaps);
-## - «Циркуляр» (circular, circular_double; task 73.5): KadrCircular, the ring of
-##   sheets out of his desk - through it by the dash or by a gap (task 85.2: gaps from
-##   «Анкета», gap_count()); doubled - two rings; task
-##   75.4 (the author: «он может запускать бумажные волны волной по 3-4 штуки») in a
-##   series (circular_burst) - kadr/burst_count rings kadr/burst_gap apart, each with
-##   its gaps; the gaps always on the hall's side of his desk (he sits by its wall);
-## - «Архив» (archive_back, archive_ring): the Trio's collapse's chunks (BossChunk)
-##   behind the hero, or round him with a gap towards the desk.
-## Task 75.4 (the author: «запустить бумажную волну и продолжать штампами спамить»): a
-## step «a+b» runs a and b at once (a ring and a run of stamps); the chain waits for the
-## longer. «Подпишите здесь» is never one of them (it holds the chain itself).
+## The Kadrovik's attacks (§8яэ.4), each only hurting the hero, on the game's own bases (stamps on the press,
+## sheets on the typist's letters, the shredder's pull, the chief's call, the Brigade's chain, the Trio's chunks).
+## run(step) begins one (or «a+b», both at once) and returns how long the chain waits; -1 while «Подпишите здесь» holds it.
 extends RefCounted
 
 const STAMP := preload("res://enemies/kadr_stamp.gd")
@@ -64,7 +33,7 @@ var resolution: RESOLUTION
 var circulars: Array[Node3D] = []
 ## Delayed parts of the steps: [{left, do: Callable}].
 var _later: Array[Dictionary] = []
-## Engineering §7: his stamps' and sheets' materials, made as his fight is built.
+## His stamps' and sheets' materials, made as his fight is built (engineering §11.1).
 var _stamp_materials: Array[StandardMaterial3D] = []
 var _paper: StandardMaterial3D
 var _fan_mark: Telegraph
@@ -75,7 +44,7 @@ func _init(kadrovik: Kadrovik) -> void:
 	k = kadrovik
 
 
-## Engineering §7: the stamps' and the sheets' materials made as the fight is built.
+## The stamps' and the sheets' materials made as the fight is built (engineering §11.1).
 func warm() -> void:
 	_stamp_materials = STAMP.materials()
 	_paper = SHEET.paper()
@@ -246,17 +215,14 @@ func _room() -> Node:
 	return room if room != null else k.get_parent()
 
 
-## Task 77.4 (the author on task-76b: «сейчас время от момента появления штампа до
-## момента его опускания меньше чем герой может пробежать ... если он появляется прямо
-## над тобой ты должен обычным бегом иметь возможность выбежать»): a stamp's red -
-## kadr/stamp_warn at the wave's tempo, never shorter than escape_sec().
+## A stamp's red: kadr/stamp_warn at the wave's tempo, never shorter than escape_sec() - a stamp appearing over
+## the hero leaves him time to run out at a plain run.
 func stamp_warn() -> float:
 	return maxf(k.quick(&"kadr/stamp_warn"), escape_sec())
 
 
-## The hero's run out of a plate centred on him, its corner the farthest way (the
-## plate's half-diagonal and his body, at his base run - not his bought speed), plus
-## kadr/stamp_react to see it: 2.2 m - (1.56 + 0.4) / 7 + 0.3 = 0.58 s.
+## The hero's run out of a plate centred on him, its corner the farthest way (the plate's half-diagonal and his
+## body, at his base run - not his bought speed), plus kadr/stamp_react to see it.
 func escape_sec() -> float:
 	var run := maxf(Tuning.base(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"]), 0.1)
 	var out := k.tune(&"kadr/stamp_size") * 0.5 * sqrt(2.0) + Player.BODY_RADIUS
@@ -276,8 +242,8 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	return stamp
 
 
-## Task 79.6: `at` with its plate off the gaps of the crossed lines on their way: set out
-## along each such line to its gap's nearer edge (the other one where the hall ends).
+## `at` with its plate off the gaps of the crossed lines on their way: set out along each such line to its gap's
+## nearer edge (the other one where the hall ends).
 func off_gaps(at: Vector3) -> Vector3:
 	var half := k.tune(&"kadr/stamp_size") * 0.5
 	var hall := k.hall().grow(-half)
@@ -528,7 +494,7 @@ func _archive(spots: Array[Vector3]) -> void:
 ## «Циркуляр»: a ring of sheets out of his desk, `delay` later (its red the same time
 ## before it goes). From section kadr/ring_gaps_from - or `gapped` (a series) - it has gaps.
 func _circular(delay: float, gapped: bool = false) -> void:
-	# His line when the scriptwriter writes KADR_CIRCULAR_* (none yet: silent).
+	# His line once KADR_CIRCULAR_* has text (none yet: silent).
 	var line := LINES.one("KADR_CIRCULAR_%d", k.rng)
 	if delay <= 0.0 and line != "":
 		k.say(line, k.tune(&"kadr/line_sec"))
@@ -565,15 +531,15 @@ func ring_gaps() -> Array[Vector2]:
 	return gaps
 
 
-## Task 85.2: a ring's gaps now - kadr/ring_gaps_early before «Взыскания» (KadrWave.LATE_FROM), kadr/ring_gaps from it.
+## A ring's gaps now: kadr/ring_gaps_early before «Взыскания» (KadrWave.LATE_FROM), kadr/ring_gaps from it.
 func gap_count() -> int:
 	var key := &"kadr/ring_gaps_early" if k.section < Kadrovik.WAVE.LATE_FROM else &"kadr/ring_gaps"
 	return maxi(roundi(k.tune(key)), 0)
 
 
-## «Циркуляр» in a series (task 75.4): kadr/burst_count rings (from «Взыскания»
-## kadr/burst_count_late) kadr/burst_gap apart (no shorter than the dash's turn: each
-## one dashed through), each with its own gaps; as many as the wave's `left` holds, two at least.
+## «Циркуляр» in a series: kadr/burst_count rings (from «Взыскания» kadr/burst_count_late) kadr/burst_gap apart (no
+## shorter than the dash's turn: each one dashed through), each with its own gaps; as many as the wave's `left`
+## holds, two at least.
 func _burst(left: float) -> float:
 	var count := maxi(roundi(k.tune(&"kadr/burst_count_late" if k.section >= 2 else &"kadr/burst_count")), 1)
 	var gap := maxf(k.tune(&"kadr/burst_gap"), 0.01)

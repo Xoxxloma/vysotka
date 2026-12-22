@@ -1,19 +1,6 @@
-## Task 72 (design.md §8яэ.4; the scriptwriter's KADR_* lines, 23718976, his
-## report .logs/scriptwriter/t72): what the Kadrovik says, and his reading of the
-## hero's file - the save's real fields only:
-## - KADR_READ_RUNS - the runs played (House.played);
-## - KADR_READ_PATH_<PATH> - the path chosen most in the house's window and this run
-##   (House.runs[*].paths, every tier), from House.path_min choices (house/path_min);
-## - KADR_READ_BOSSES - the wins of tiers 1 and 2 (both 1 at least);
-## - KADR_READ_RETURNS - MetaStore.story_returns(); KADR_READ_STREAK - the last
-##   run's deaths in one place in a row (2 at least); KADR_READ_PASSES - the roof's wins;
-## - «Опечатать» names the favourite module (the lead, 17.12): the one fired most in
-##   this run (House.now), else in the window (House.runs' shots; the house never counts
-##   «Импульс») - no module_answer()'s threshold, the line is to be seen often; none -
-##   KADR_SEAL_1/2.
-## The paths count this run too (the critic, t72: the window never sees it).
-## One file line a section, drawn among those its section has (never the same twice a fight).
-## «Дом помнит» comes as a parameter (House, the run's: Kadrovik.house) - nothing of the run named here.
+## What the Kadrovik says (§8яэ.4, KADR_* lines) and his reading of the hero's file from the save's real fields:
+## runs played, the favourite path and module (this run counted too), tier wins, returns, death streaks, roof wins.
+## One file line a section, never the same kind twice a fight; «Дом помнит» comes in as House.
 extends RefCounted
 
 ## The house's memory as he reads it (§8ц, «Дом помнит»), given by the run; a new one - nothing remembered.

@@ -1,11 +1,6 @@
-## Task 72 (the author: «опечатывание каморы бесполезно потому что мы не влияем
-## на барабан / просто делайть сайленс на f»; design.md §8яэ.4): the Kadrovik's
-## «Опечатать» - for `kadr/seal_sec` the hero's F is silent (DrumController.fire
-## denies it, as a drum that cannot act). A flag of the fight, its holder the
-## Kadrovik who sealed: it runs out with his seconds (tick) and goes with him
-## (clear). The drum widget wears a stamp while it holds (SealMark, a prototype
-## look - game-developer-3 may redo it): a red frame (danger, the enemy's) and
-## «ОПЕЧАТАНО».
+## The Kadrovik's «Опечатать» (§8яэ.4): for `kadr/seal_sec` the hero's F is silent (DrumController.fire denies it).
+## A flag of the fight held by the Kadrovik who sealed: it runs out with his ticks and goes with him (clear).
+## While it holds the drum widget wears a stamp (SealMark, prototype): a red frame and «ОПЕЧАТАНО».
 class_name KadrSeal
 extends RefCounted
 
