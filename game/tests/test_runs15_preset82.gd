@@ -131,7 +131,7 @@ func test_the_door_takes_the_preset() -> bool:
 		if int(file.get_value(MetaStore.STEPS_SECTION, key, 0)) > 0:
 			file_steps[StringName(key)] = int(file.get_value(MetaStore.STEPS_SECTION, key, 0))
 	check_eq(file_steps, SAVE_STEPS, "the save's file keeps its purchases")
-	_director.ctx.talks._start_basement()
+	_director.ctx.talks.start_basement()
 	check(not MetaStore.preset_on(), "the shelter shows and sells the save's")
 	check_eq(MetaStore.all_steps(), SAVE_STEPS, "the save's purchases in the shelter")
 	return true

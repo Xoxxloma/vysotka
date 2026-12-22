@@ -210,7 +210,7 @@ func end_room() -> void:
 		ctx.rewards._offer_rewards()
 	# Rules §8ч (task 21): the fused switched off here - their card; a note.
 	_open_fused_cards()
-	ctx.talks._maybe_drop_note()
+	ctx.talks.maybe_drop_note()
 	d.open_doors()
 
 
@@ -320,8 +320,8 @@ func _start_tier_room() -> void:
 		ctx.arena.get_node(^"Geometry").add_child(ctx.decrees.decree)
 	ctx.doors.announce_intruder()
 	# §8ц.4: the house's summary as the run's first room begins.
-	if d.run.room == 1 and not d._house_told:
-		ctx.talks._tell_house()
+	if d.run.room == 1 and not ctx.talks.house_told:
+		ctx.talks.tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
 	if d._house != null and def.boss == TierDef.BRIGADE and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		d._house.reach(HouseMemory.BRIGADE)
@@ -597,7 +597,7 @@ func _start_stairs() -> void:
 	if d.rewards_on():
 		ctx.rewards.grant_stairs_rung()
 	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
-	ctx.talks._drop_allies()
+	ctx.talks.drop_allies()
 	d._talk = BasementTalk.new()
 	d._talk.name = "BasementTalk"
 	ctx.arena.add_child(d._talk)

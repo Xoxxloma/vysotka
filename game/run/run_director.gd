@@ -241,16 +241,11 @@ var elapsed: float = 0.0
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _killer: String = ""
 var _room_info: Dictionary = {}
-## Task 27, §8: the covered start waits for the shelter's warm-up (every kind
-## in the dark, one a frame).
-var _cover_waits_warm: bool = false
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
 ## Rules §8ф (task 21): the horde's waves the roof's core calls in turn and the next of them.
 var _roof_rows: Array = []
 var _roof_wave: int = 0
-## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
-var _notes_dropped: int = 0
 ## Rules §8щ.1: the door told of the boss's trophy once.
 var _trophy_told: bool = false
 ## §8ш.3: an elite in - the snitch's word spent on it (WaveDirector.bare_elites).
@@ -276,12 +271,6 @@ func host() -> Host:
 
 ## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
 var _house: HouseMemory
-var _house_told: bool = false
-## §8ц.8: the plate on now, its time left over room 1, shown at the shelter's door this run.
-var _house_plate_on: bool = false
-var _house_plate_low: bool = false
-var _house_plate_left: float = 0.0
-var _house_plate_seen: bool = false
 
 
 func house_trio() -> StringName:
@@ -307,10 +296,6 @@ var _reorder_free: bool = false
 var _augment_swap: bool = false
 ## §8ф.5: the roof's waves waiting for its entrance's end.
 var _roof_waves_due: Array[WaveDef] = []
-## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
-var _start_pick_open: bool = false
-var _start_picked: bool = false
-var _start_pick_door: StringName = &""
 ## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
 var _loot_rng: RandomNumberGenerator
@@ -321,8 +306,7 @@ var _offered: ModulePickup
 var _state_before_install: State = State.FIGHT
 ## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
 var _climb_bought: Array[StringName] = []
-## Rules §8и (task 15): the three in the basement and the talk to them.
-var _allies: Array[BasementAlly] = []
+## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
 var _talk: BasementTalk
 ## The things of the room's choice (rules §8а.9).
 var _rewards: Array[RewardPickup] = []
@@ -433,7 +417,7 @@ func _physics_process(delta: float) -> void:
 		if ctx.drum != null:
 			_psychosis_peak = maxf(_psychosis_peak, ctx.drum.psychosis_total())
 	ctx.fight.update_drum()
-	ctx.talks._tick_house_plate(delta)
+	ctx.talks.tick_house_plate(delta)
 	ctx.fight.tick_nanorem(delta)
 
 
@@ -497,12 +481,9 @@ func begin(run_seed: int) -> void:
 	ctx.doors.cover_start()
 	ctx.events.drop_resident()
 	run = RunState.start(run_seed)
-	_notes_dropped = 0
+	ctx.talks.new_run()
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
 	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
-	_house_told = false
-	_house_plate_left = 0.0
-	_house_plate_seen = false
 	if _house != null:
 		_house.begin_run()
 		_house.tier_now = Tiers.start_tier()
@@ -512,15 +493,13 @@ func begin(run_seed: int) -> void:
 	PropPreload.start()
 	if _voice != null:
 		_voice.new_run()
-	_start_pick_open = false
-	_start_picked = false
 	# A new run: the lasting rewards of the one before are gone (§8а.9), its upgrades (§8б.14), a soft room's fall (§8ят).
 	ctx.rewards._clear_reward_modifiers()
 	TierPlan.SOFT_START.clear()
 	Upgrades.clear()
 	ctx.rewards.drop_rewards()
 	ctx.rewards._drop_upgrades()
-	ctx.talks._drop_allies()
+	ctx.talks.drop_allies()
 	ctx.doors.fork_edits = {}
 	# Rules §8л.1: the purchases off the knobs till the shelter's door (lay_meta);
 	# a run without the shelter lays them before its first room.
@@ -565,7 +544,7 @@ func begin(run_seed: int) -> void:
 		return
 	if run.tier != null and tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3 (task 15): the run begins in the basement.
-		ctx.talks._start_basement()
+		ctx.talks.start_basement()
 		# Task 27 §1, §3: a new game's first start - the intro comic over it first.
 		if _first_run and _story != null and StoryDirector.intro_due():
 			_story.play_intro.call_deferred()
@@ -617,10 +596,6 @@ func talking_ally() -> BasementAlly:
 
 func talk_offer(ally: BasementAlly) -> String:
 	return ctx.talks.talk_offer(ally)
-
-
-func _on_talk_changed(ally: BasementAlly) -> void:
-	talk_changed.emit(ally)
 
 
 # --- the lasting purchases (rules §8л, task 17) -------------------------------------
@@ -704,7 +679,7 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 ## The meta changed (a purchase, the reset, F1): the talk's lines say the scrap now.
 func _on_meta_changed() -> void:
 	if state == State.BASEMENT:
-		ctx.talks._refresh_offers()
+		ctx.talks.refresh_offers()
 
 
 # --- before the climb (rules §8а.14а) -----------------------------------------------
@@ -888,27 +863,6 @@ func enter_room(fight: bool) -> void:
 	ctx.rooms.enter_room(fight)
 
 
-## Plan 26, А7: the kinds warmed in the shelter, one a frame while the hero
-## stands there (EnemyWarmup.warm_idle); not headless (the tests' frames as before).
-func _warm_in_shelter() -> void:
-	if not is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree() or DisplayServer.get_name() == "headless":
-		_cover_waits_warm = false
-		return
-	if _cover_waits_warm and ctx.rooms.warm_scenes().all(func(packed: PackedScene) -> bool: return EnemyWarmup.is_warmed(packed)):
-		_cover_waits_warm = false
-		return
-	if _cover_waits_warm:
-		# Task 27, §8: under the start's dark, one kind a frame (its bar breathing
-		# between them), the dark held till the last is built.
-		await EnemyWarmup.warm_idle(self, ctx.rooms.warm_scenes(), ctx.hero, func() -> bool: return true, func() -> bool: return in_basement())
-		_cover_waits_warm = false
-		return
-	var body := ctx.hero as CharacterBody3D
-	EnemyWarmup.warm_idle(self, ctx.rooms.warm_scenes(), ctx.hero,
-		func() -> bool: return body == null or body.velocity.length() < 0.1,
-		func() -> bool: return in_basement())
-
-
 ## The room's waves are down (WaveDirector.cleared): its heal, its rewards, its doors.
 func end_room() -> void:
 	ctx.rooms.end_room()
@@ -921,7 +875,7 @@ func open_doors() -> void:
 
 ## The covered start may lift: the loads done, the shelter's warm-up built.
 func _start_ready() -> bool:
-	return PropPreload.is_done() and not _cover_waits_warm
+	return PropPreload.is_done() and not ctx.talks.cover_waits_warm
 
 
 ## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).
@@ -1005,12 +959,12 @@ func decree_released() -> void:
 ## Rules §8у.13 (task 21): «Стартовый выбор» (the engineer's, tier 3) acts and
 ## the run's starting chamber is not chosen yet.
 func start_pick_due() -> bool:
-	return ctx.drum != null and not _start_picked and MetaPerks.steps_acting(START_PICK) > 0
+	return ctx.drum != null and not ctx.talks.start_picked and MetaPerks.steps_acting(START_PICK) > 0
 
 
 ## True while the starting chamber's choice is open (ModuleChoiceScreen).
 func is_start_pick() -> bool:
-	return _start_pick_open
+	return ctx.talks.start_pick_open
 
 
 func brigade_extras() -> int:

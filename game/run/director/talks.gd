@@ -1,5 +1,6 @@
 ## Talks and story: the basement and its three (§8з, §8и), the hall (§8н.7), the house's summary and plate (§8ц), the teacher's notes (§8ч), the engineer's start pick (§8у.13).
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (RunContext.talks): the three, the house's plate, the start's pick and the notes its own
+## state; the rest the director's (`d.`) and the other parts' (`ctx`).
 extends Node
 
 ## Rules §8и.5 (R-83): the line of a purchase on the talk's panel - the
@@ -20,6 +21,23 @@ const NOTE_BY_THING := 0.8
 
 var d: RunDirector
 var ctx: RunContext
+## Rules §8и: the three in the basement.
+var allies: Array[BasementAlly] = []
+## Rules §8ц.4: the house's answers told this run; §8ц.8: its plate on now, its time left over room 1,
+## shown at the shelter's door this run.
+var house_told: bool = false
+var house_plate_on: bool = false
+var house_plate_low: bool = false
+var house_plate_left: float = 0.0
+var house_plate_seen: bool = false
+## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
+var start_pick_open: bool = false
+var start_picked: bool = false
+var start_pick_door: StringName = &""
+## Rules §8ч.1: the notes left this run (RunDirector.NOTES_MAX at most).
+var notes_dropped: int = 0
+## The covered start waits for the shelter's warm-up (every kind in the dark, one a frame).
+var cover_waits_warm: bool = false
 
 
 func _init(director: RunDirector) -> void:
@@ -28,16 +46,26 @@ func _init(director: RunDirector) -> void:
 	name = "TalksPart"
 
 
+## A new run: no notes left, the house not told, its plate not seen, the start's pick not made.
+func new_run() -> void:
+	notes_dropped = 0
+	house_told = false
+	house_plate_left = 0.0
+	house_plate_seen = false
+	start_pick_open = false
+	start_picked = false
+
+
 ## Rules §8ц.4: the house's answers told - the amber summary over the room for
 ## HOUSE_SUMMARY_SEC, the same lines first on the room's boards. None, nothing.
-func _tell_house() -> void:
-	d._house_told = true
+func tell_house() -> void:
+	house_told = true
 	var lines := house_lines()
 	if lines.is_empty():
 		return
 	# §8ц.8: on its plate - at the shelter's door; with no shelter, over room 1.
-	if not d._house_plate_seen:
-		d._house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
+	if not house_plate_seen:
+		house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			var queue: Array[String] = (board as LedBoard).queue
@@ -101,25 +129,25 @@ func house_answers() -> Array[String]:
 ## §8ц.8 (the critic's re-check): once lit it holds HOUSE_SUMMARY_SEC whatever
 ## happens - through the way out's dark and over room 1; in the shelter below the
 ## middle of the screen (at the top it lay on the door and its hint).
-func _tick_house_plate(delta: float) -> void:
+func tick_house_plate(delta: float) -> void:
 	if d.state == RunDirector.State.BASEMENT:
 		var talk := d.basement_talk()
 		if talk != null and talk.is_exit_hinted() and not house_lines().is_empty():
-			d._house_plate_seen = true
-			d._house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
-	var want := d._house_plate_left > 0.0
-	d._house_plate_left = maxf(d._house_plate_left - delta, 0.0)
+			house_plate_seen = true
+			house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
+	var want := house_plate_left > 0.0
+	house_plate_left = maxf(house_plate_left - delta, 0.0)
 	var lines: Array[String] = house_lines() if want else ([] as Array[String])
 	var on := not lines.is_empty()
 	var low := d.state == RunDirector.State.BASEMENT
-	if on != d._house_plate_on or (on and low != d._house_plate_low):
-		d._house_plate_on = on
-		d._house_plate_low = low
+	if on != house_plate_on or (on and low != house_plate_low):
+		house_plate_on = on
+		house_plate_low = low
 		d.house_plate.emit(lines, low)
 
 
 ## §8ц.7-8: the path the house answered on this tier (&"" none, or shut already).
-func _house_path_due() -> StringName:
+func house_path_due() -> StringName:
 	if d.run == null or d.run.tier == null or d.run.house_closed.has(d.run.level):
 		return &""
 	for answer in d.run.house_answers:
@@ -133,8 +161,8 @@ func _house_path_due() -> StringName:
 ## went to the other paths (fork_paths); not offered at all, the same - and the
 ## room's boards say «… ЗАКРЫТА НА ПРОФИЛАКТИКУ» each time: the choice stays, the
 ## answer seen.
-func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
-	var path := _house_path_due()
+func close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
+	var path := house_path_due()
 	if path == &"":
 		return
 	d.run.house_closed[d.run.level] = true
@@ -152,7 +180,7 @@ func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 ## three in it (§8и), the purchases before the climb (§8в.16в) in a talk to the
 ## engineer (the module) and the doctor (the health). Not a room of the tier: no
 ## room_started, no record of the run's log.
-func _start_basement() -> void:
+func start_basement() -> void:
 	# §8яс.24: the shelter sells and shows the save's purchases, never a preset's.
 	MetaStore.lay_preset(null, {})
 	if ctx.waves != null:
@@ -162,8 +190,8 @@ func _start_basement() -> void:
 	ctx.arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
 	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
 	# the first fight room's build; task 27, §8: under a covered start, one a frame in the dark.
-	d._cover_waits_warm = ctx.doors.fade != null and ctx.doors.fade.is_covering()
-	d._warm_in_shelter.call_deferred()
+	cover_waits_warm = ctx.doors.fade != null and ctx.doors.fade.is_covering()
+	warm_in_shelter.call_deferred()
 	if ctx.hero.has_method(&"teleport"):
 		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
 		# the doctor's chair - every return and the first start; before it as before.
@@ -240,7 +268,7 @@ func open_hall() -> void:
 ## The three in the basement (rules §8и): the teacher, the engineer, the doctor.
 func get_allies() -> Array[BasementAlly]:
 	var out: Array[BasementAlly] = []
-	for ally in d._allies:
+	for ally in allies:
 		if is_instance_valid(ally):
 			out.append(ally)
 	return out
@@ -265,32 +293,33 @@ func talk_offer(ally: BasementAlly) -> String:
 
 
 func _place_allies() -> void:
-	_drop_allies()
+	drop_allies()
 	# Rules §8н.7, 9: a new game's shelter is empty till the first return - the
 	# same things and light, no three, no talk, no purchase; its way out by E.
 	if d.three_in_shelter():
 		for place: Array in Basement.ALLIES:
 			var ally := BasementAlly.make(place[0], place[1], place[2], place[3])
 			ctx.arena.add_child(ally)
-			d._allies.append(ally)
-	d._talk = BasementTalk.new()
-	d._talk.name = "BasementTalk"
-	ctx.arena.add_child(d._talk)
+			allies.append(ally)
+	var talk := BasementTalk.new()
+	d._talk = talk
+	talk.name = "BasementTalk"
+	ctx.arena.add_child(talk)
 	# §8к.5: the way out by E, at the basement's one door.
 	var way_out: BasementExit = null
 	var doors := ctx.arena.get_doors()
 	if not doors.is_empty():
 		way_out = BasementExit.make(doors[0])
 		doors[0].add_child(way_out)
-	d._talk.setup(get_allies(), way_out)
-	d._talk.talk_changed.connect(d._on_talk_changed)
-	d._talk.bark_changed.connect(d.bark_changed.emit)
+	talk.setup(get_allies(), way_out)
+	talk.talk_changed.connect(d.talk_changed.emit)
+	talk.bark_changed.connect(d.bark_changed.emit)
 	# Task 27 §2: with the story, the three speak as he comes back (ShelterTalks).
-	if d.story_on() and not d._allies.is_empty():
-		d._talk.begin_entry()
-	d._talk.buy_asked.connect(on_buy_asked)
-	d._talk.exit_asked.connect(on_exit_asked)
-	_refresh_offers()
+	if d.story_on() and not allies.is_empty():
+		talk.begin_entry()
+	talk.buy_asked.connect(on_buy_asked)
+	talk.exit_asked.connect(on_exit_asked)
+	refresh_offers()
 
 
 ## Rules §8и.5: what the engineer and the doctor sell - the price, spent, short,
@@ -298,7 +327,7 @@ func _place_allies() -> void:
 ## Rules §8л.5 (`meta/perks` 1): «E — улучшения · лом N» at each of the three
 ## (the teacher's «E — тетрадь · лом N», §8ч.3 «· новое K» with the archive's
 ## unread), E opens the screen.
-func _refresh_offers() -> void:
+func refresh_offers() -> void:
 	if MetaPerks.is_on():
 		for ally in get_allies():
 			var line := Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()]
@@ -355,7 +384,7 @@ func on_buy_asked(ally: BasementAlly) -> void:
 			d.buy_module()
 	elif ally.who == BasementAlly.DOCTOR:
 		d.buy_hp()
-	_refresh_offers()
+	refresh_offers()
 
 
 ## §8к.5: E at the shelter's door - out of it as through a door (_on_door_entered).
@@ -364,11 +393,11 @@ func on_exit_asked() -> void:
 	if d.state == RunDirector.State.BASEMENT:
 		ctx.doors.on_door_entered(Door.KIND_NEXT)
 	elif d.state == RunDirector.State.CLEARED and d.on_stairs():
-		_drop_allies()
+		drop_allies()
 		ctx.doors.on_door_entered(Door.KIND_NEXT)
 
 
-func _drop_allies() -> void:
+func drop_allies() -> void:
 	var talk := d.basement_talk()
 	if talk != null:
 		talk.end_talk()
@@ -377,10 +406,10 @@ func _drop_allies() -> void:
 			way_out.queue_free()
 		talk.queue_free()
 	d._talk = null
-	for ally in d._allies:
+	for ally in allies:
 		if is_instance_valid(ally):
 			ally.queue_free()
-	d._allies.clear()
+	allies.clear()
 
 
 ## Its choice: the run's pool of actives as the meta gives it, «Импульс Гарина»
@@ -394,10 +423,10 @@ func start_pick_pool() -> Array[StringName]:
 	return out
 
 
-func _offer_start_pick(door: StringName) -> void:
-	d._start_picked = true
-	d._start_pick_open = true
-	d._start_pick_door = door
+func offer_start_pick(door: StringName) -> void:
+	start_picked = true
+	start_pick_open = true
+	start_pick_door = door
 	d.set_state(RunDirector.State.INSTALL)
 	d.module_choice_offered.emit(start_pick_pool())
 
@@ -405,17 +434,17 @@ func _offer_start_pick(door: StringName) -> void:
 ## The chosen module in place of «Импульс Гарина» (its chamber; the first module
 ## chamber without it) - «Импульс» itself or none (Esc, scrap): as it was; then
 ## out of the shelter by the door it waited at.
-func _take_start_pick(module_id: StringName) -> bool:
-	if not d._start_pick_open:
+func take_start_pick(module_id: StringName) -> bool:
+	if not start_pick_open:
 		return false
-	d._start_pick_open = false
+	start_pick_open = false
 	if module_id != &"" and module_id != RunDirector.IMPULSE and start_pick_pool().has(module_id):
 		var chamber := impulse_chamber()
 		if chamber >= 0 and ctx.drum.drum.replace_start(chamber, module_id):
 			ctx.drum.psychosis.fit(ctx.drum.drum.module_ids())
 			Events.drum_changed.emit()
 	d.set_state(RunDirector.State.BASEMENT)
-	ctx.doors.on_door_entered(d._start_pick_door)
+	ctx.doors.on_door_entered(start_pick_door)
 	return true
 
 
@@ -433,8 +462,8 @@ func impulse_chamber() -> int:
 ## with notes/chance, NOTES_MAX a run (the boss's and the event's rooms never
 ## come here); which: Archive.next_note - the tier's, the real ones after
 ## breakthrough 2 by psychosis (§8ч.6). Where: on the way out (_note_spot).
-func _maybe_drop_note() -> void:
-	if ctx.arena == null or ctx.arena.layout == null or d.run == null or d._notes_dropped >= RunDirector.NOTES_MAX:
+func maybe_drop_note() -> void:
+	if ctx.arena == null or ctx.arena.layout == null or d.run == null or notes_dropped >= RunDirector.NOTES_MAX:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([d.run.run_seed, &"note", d.run.level, d.run.room])
@@ -445,7 +474,7 @@ func _maybe_drop_note() -> void:
 	if note <= 0:
 		return
 	_lay_note(note, ctx.arena.to_global(_note_spot(rng)))
-	d._notes_dropped += 1
+	notes_dropped += 1
 
 
 ## Rules §8ш.3 with §8ч.6: the stray thing touched - a note from reality at
@@ -521,3 +550,24 @@ func on_note_taken(pickup: NotePickup) -> void:
 	Archive.find_note(pickup.note)
 	d.note_picked.emit(pickup.note)
 	pickup.queue_free()
+
+
+## The kinds warmed in the shelter, one a frame while the hero stands there (EnemyWarmup.warm_idle, its
+## nodes under the director); not headless (the tests' frames as before).
+func warm_in_shelter() -> void:
+	if not d.is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree() or DisplayServer.get_name() == "headless":
+		cover_waits_warm = false
+		return
+	if cover_waits_warm and ctx.rooms.warm_scenes().all(func(packed: PackedScene) -> bool: return EnemyWarmup.is_warmed(packed)):
+		cover_waits_warm = false
+		return
+	if cover_waits_warm:
+		# Under the start's dark one kind a frame (its bar breathing between them), the dark held till
+		# the last is built.
+		await EnemyWarmup.warm_idle(d, ctx.rooms.warm_scenes(), ctx.hero, func() -> bool: return true, func() -> bool: return d.in_basement())
+		cover_waits_warm = false
+		return
+	var body := ctx.hero as CharacterBody3D
+	EnemyWarmup.warm_idle(d, ctx.rooms.warm_scenes(), ctx.hero,
+		func() -> bool: return body == null or body.velocity.length() < 0.1,
+		func() -> bool: return d.in_basement())

@@ -336,7 +336,7 @@ func test_any_style_buys_the_save() -> bool:
 	_director.begin(6310)
 	await physics_frames(2)
 	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
-	_director.ctx.talks._start_basement()
+	_director.ctx.talks.start_basement()
 	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
 	Settings.set_run_style(&"")
 	_director.begin(6311)

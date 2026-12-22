@@ -80,7 +80,7 @@ func open_doors() -> void:
 		# §8с.1: tier 2's, its stand-in's.
 		labels = [boss_sign(d.run.level)]
 	elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
-		kinds = fork_paths(doors.size(), ctx.talks._house_path_due())
+		kinds = fork_paths(doors.size(), ctx.talks.house_path_due())
 		labels = []
 		fork_edits = {}
 		if d.rewards_on():
@@ -104,7 +104,7 @@ func open_doors() -> void:
 		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
 	if kinds.size() >= 2:
-		ctx.talks._close_favourite(doors, kinds)
+		ctx.talks.close_favourite(doors, kinds)
 	d.doors_opened.emit(kinds)
 
 
@@ -149,11 +149,11 @@ func on_door_entered(kind: StringName) -> void:
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
 	if d.state == RunDirector.State.BASEMENT and d.start_pick_due():
-		ctx.talks._offer_start_pick(kind)
+		ctx.talks.offer_start_pick(kind)
 		return
 	if d.state == RunDirector.State.BASEMENT and d.hall_due():
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
-		ctx.talks._drop_allies()
+		ctx.talks.drop_allies()
 		d.lay_meta()
 		through_dark(ctx.talks.start_hall)
 		return
@@ -162,7 +162,7 @@ func on_door_entered(kind: StringName) -> void:
 		# climb is said, as «Начать» said it on the screen; the three stay behind.
 		if d._climb_bought.is_empty() and not MetaPerks.is_on():
 			d.climb_bought.emit(&"none", 0, MetaStore.scrap())
-		ctx.talks._drop_allies()
+		ctx.talks.drop_allies()
 		# Rules §8л.1: what was bought in the shelter acts from its door on.
 		d.lay_meta()
 	Events.door_taken.emit(kind)

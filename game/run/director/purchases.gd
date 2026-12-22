@@ -421,7 +421,7 @@ func _buyable(key: StringName) -> bool:
 ## climb; in the basement its places say what is left (§8з.3), the door is open.
 func _after_purchase() -> void:
 	if d.in_basement():
-		ctx.talks._refresh_offers()
+		ctx.talks.refresh_offers()
 		return
 	if _buyable(&"meta/module_price") and d.has_drum() or _buyable(&"meta/hp_price"):
 		_offer_climb()
@@ -502,8 +502,8 @@ func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) ->
 ## is there; never overclocked, §8яу.5). False (nothing changes) outside the screen,
 ## for another module and a chamber the drum does not take it in.
 func install_carried(module_id: StringName, chamber: int) -> bool:
-	if d._start_pick_open:
-		return ctx.talks._take_start_pick(module_id)
+	if ctx.talks.start_pick_open:
+		return ctx.talks.take_start_pick(module_id)
 	if d.state != RunDirector.State.INSTALL or ctx.drum == null or not d.run.carried.has(module_id):
 		return false
 	if not ctx.drum.can_install(chamber, module_id):
@@ -518,8 +518,8 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 
 ## Puts the module on offer in nowhere: scrap, +reward/module_scrap.
 func scrap_carried() -> bool:
-	if d._start_pick_open:
-		return ctx.talks._take_start_pick(&"")
+	if ctx.talks.start_pick_open:
+		return ctx.talks.take_start_pick(&"")
 	if d.state != RunDirector.State.INSTALL or d.run.carried.is_empty():
 		return false
 	_scrap_carried_rest()
@@ -648,7 +648,7 @@ func _end_install() -> void:
 		# The module bought in the basement is answered: back in it (§8з.3).
 		d.get_tree().paused = false
 		d.set_state(RunDirector.State.BASEMENT)
-		ctx.talks._refresh_offers()
+		ctx.talks.refresh_offers()
 		return
 	if d._state_before_install == RunDirector.State.PREPARE:
 		# The module bought before the climb is answered: the screen again with a

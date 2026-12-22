@@ -318,7 +318,7 @@ func _restore_entry_hp(health: Health) -> void:
 ## A room of the easter built, the hero in it, its info told; no fight, no heal.
 func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dictionary = {}) -> void:
 	active = type
-	ctx.talks._drop_allies()
+	ctx.talks.drop_allies()
 	ctx.purchases.drop_pickups()
 	ctx.arena.build(layout)
 	ctx.doors.announce_intruder()
