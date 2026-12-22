@@ -261,3 +261,11 @@
      - `player_revive` → `feel_director`, `meta_perks`.
 - **Поведение:** копия Ведущего читает `drum/charge_per_hit` в начале волны, а не на каждом ударе. Разница только при ручке F1 посреди волны — принять.
 - **Этап 2:** остался 2.5 (психоз). Потом К2.
+- **Этап 5, `ui/`:** 05e5827b, d47ba731. `call` 22 → 0, `has-method` 18 → 0. Сигнал `dash_charges_changed` теперь в контракте `Hero`. Пять копий заглушки директора в тестах заменены одной — `tests/stubs/director_stub.gd`.
+- **`InstallScreen`:**
+  - мёртвые ветки `install_offered`/`is_install_used` убраны;
+  - сам класс остаётся: это база `ModuleChoiceScreen`, решение этапа 1.
+- **На К2 (QA):**
+  - `test_player` `max_hp` краснеет после `test_debug_hud`: утечка `Tuning` `player/max_hp`;
+  - `test_qa_tier_ui` → `Tiers.TITLES`.
+- **После 2.5:** `ui/psychosis_bar.gd` (`call` 3, `has-method` 3) и `edge_noise` → `PsychosisLadder`, по подсказке агента 2.5.
