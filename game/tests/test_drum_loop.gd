@@ -15,6 +15,10 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_drum_loop"
 const COOLDOWN := 6.0
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const NEXT_SHOT := preload("res://drum/next_shot.gd")
+## §8яд.1: the families' colours - the hero's teal, the amber.
+const TEAL := Palette.HERO
+const AMBER := Palette.ORANGE
 
 var _player: Player
 var _controller: DrumController
@@ -292,7 +296,7 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_stage([&"kinetic", &"chain"])
 	await physics_frames(2)
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CHARGED, "§8в.10 charged, a module")
-	check_eq(DrumLoop.glow_color(_controller), ChamberMark.TEAL, "§8яд.1 «Импульс» (the first chamber): its family's teal")
+	check_eq(DrumLoop.glow_color(_controller), TEAL, "§8яд.1 «Импульс» (the first chamber): its family's teal")
 	check_eq(_loop.shown(), DrumLoop.Glow.CHARGED, "drawn")
 	check(_loop.glows().size() == 2 and _loop.glows().all(func(glow: Node3D) -> bool: return glow.visible), "on the fists")
 	var chain := -1
@@ -306,7 +310,7 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	_controller.drum.hammer = chain
 	await physics_frames(1)
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.DIM, "§8яд.1 «Разрядник» next, recharging: dim")
-	check_eq(DrumLoop.glow_color(_controller), ChamberMark.AMBER, "§8яд.1 «Разрядник»: amber")
+	check_eq(DrumLoop.glow_color(_controller), AMBER, "§8яд.1 «Разрядник»: amber")
 	check_eq(_loop.shown(), DrumLoop.Glow.DIM, "drawn dim")
 	_charge()
 	_controller.drum.hammer = posmod(chain + 1, _controller.drum.chamber_count())
@@ -335,7 +339,7 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 	await physics_frames(1)
 	check(mark.shown.get("visible", false), "shown in a fight")
 	check_eq(String(mark.shown.get("text", "")), "ИМП", "«Импульс»'s letters (the first chamber)")
-	check_eq(mark.shown.get("color", Color.WHITE), ChamberMark.TEAL, "its family's teal")
+	check_eq(mark.shown.get("color", Color.WHITE), TEAL, "its family's teal")
 	check(mark.shown.get("bright", false), "charged: bright")
 	check(not mark.shown.get("crossed", true), "no misfire ahead")
 	_controller.loop_shot()
@@ -379,8 +383,8 @@ func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
 
 func test_the_families_colours() -> bool:
 	for id: StringName in [&"wave", &"lunge", &"stun"]:
-		check_eq(ChamberMark.family_color(id), ChamberMark.TEAL, "§8яд.1 %s teal" % id)
+		check_eq(NEXT_SHOT.family_color(id), TEAL, "§8яд.1 %s teal" % id)
 	for id: StringName in [&"heartburst", &"arson", &"chain", &"casing"]:
-		check_eq(ChamberMark.family_color(id), ChamberMark.AMBER, "§8яд.1 %s amber" % id)
+		check_eq(NEXT_SHOT.family_color(id), AMBER, "§8яд.1 %s amber" % id)
 	check_eq(String(ModuleDb.get_def(&"ram_drive").short), "Таран-привод", "the scriptwriter: «Таран-привод», not «Таран» twice")
 	return true

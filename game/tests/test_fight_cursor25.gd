@@ -79,7 +79,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	check(_controller.can_act(), "control: charged")
 	check_eq(shown.get("ring"), FightCursor.TEAL_BRIGHT, "§8яд.5б charged: the ring bright")
 	check(shown.get("glow", false), "with its glow")
-	check_eq(shown.get("dot"), ChamberMark.TEAL, "§8яд.5б «Импульс» next: a teal dot")
+	check_eq(shown.get("dot"), Palette.HERO, "§8яд.5б «Импульс» next: a teal dot")
 	_controller.loop_shot()
 	await physics_frames(2)
 	shown = _cursor.shown

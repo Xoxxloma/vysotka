@@ -1,8 +1,12 @@
 ## The drum's loop on the hero (rules §8в.5, §8в.10): fist swings that hit charge the drum (DrumController.charge_by_fists);
 ## the fists glow in the next chamber's family colour (§8яд.1; overclocked §8яу.6: the glitch's static), dim recharging, never
-## for a passive or empty next. Also puts ChamberMark over the hero and the «Рассинхрон» look (desync_look.gd) beside itself.
+## for a passive or empty next (what is next - drum/next_shot.gd). Also says when the hero's mark is due (mark_due:
+## Stage puts ChamberMark over him) and puts the «Рассинхрон» look (desync_look.gd) beside itself.
 class_name DrumLoop
 extends Node
+
+## §8яд: what fires next is to be shown over `hero`'s head - once, as the drum is the loop's.
+signal mark_due(controller: DrumController, hero: Node3D)
 
 ## What the fists show (glow_of); DIM (§8яд.1): the family's colour, recharging.
 ## PASSIVE no longer shown (§8яд: a passive or empty chamber never lights them).
@@ -42,6 +46,8 @@ const FISTS_PATH := ^"WeaponMount/Fists"
 const STATIC := preload("res://art/static_look.gd")
 ## «Рассинхрон» (§8яф.18): the enemies out of sync wear the glitch's static.
 const DESYNC_LOOK := preload("res://drum/desync_look.gd")
+## What the next shot is and the families' colours (§8яд.1).
+const NEXT_SHOT := preload("res://drum/next_shot.gd")
 
 var _controller: DrumController
 var _player: Node3D
@@ -55,7 +61,7 @@ var _lights: Array[OmniLight3D] = []
 var _waited: int = 0
 var _shown: int = -1
 var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
-var _mark: ChamberMark
+var _marked: bool = false
 var _desync_look: Node
 
 
@@ -145,8 +151,9 @@ func _process(delta: float) -> void:
 		_to_hands()
 	_show(glow_of(_controller), glow_color(_controller))
 	# §8яд: what fires next over his head, once the drum is the loop's.
-	if _mark == null and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_enabled():
-		_mark = ChamberMark.attach(_controller, _player)
+	if not _marked and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_enabled():
+		_marked = true
+		mark_due.emit(_controller, _player)
 	if _desync_look == null and is_instance_valid(_controller) and _controller.is_enabled():
 		_desync_look = DESYNC_LOOK.attach(self, _controller)
 
@@ -160,7 +167,7 @@ const DRAWN_GLOW := Color(0.92, 0.92, 0.9)
 
 
 static func glow_of(controller: DrumController) -> Glow:
-	var next := ChamberMark.next_of(controller)
+	var next := NEXT_SHOT.of(controller)
 	if next.is_empty() or next["crossed"]:
 		return Glow.NONE
 	if not controller.can_act():
@@ -170,7 +177,7 @@ static func glow_of(controller: DrumController) -> Glow:
 
 ## The colour the fists glow in now: the next chamber's family's (§8яд.1).
 static func glow_color(controller: DrumController) -> Color:
-	var next := ChamberMark.next_of(controller)
+	var next := NEXT_SHOT.of(controller)
 	# §8ям.10: a roulette's draw - no family known before the shot: white.
 	if bool(next.get("drawn", false)):
 		return DRAWN_GLOW
@@ -179,8 +186,9 @@ static func glow_color(controller: DrumController) -> Color:
 	if not next.is_empty() and not next["crossed"] and bool(next.get("overclocked", false)):
 		return Palette.GLITCH
 	if not next.is_empty() and not next["crossed"]:
-		return ChamberMark.family_color(StringName(next.get("module", &"")))
-	return next.get("color", Color(0.0, 0.0, 0.0, 0.0))
+		return NEXT_SHOT.family_color(StringName(next.get("module", &"")))
+	# A misfire ahead: the mark's grey; none out of a fight of the loop.
+	return Color(0.0, 0.0, 0.0, 0.0) if next.is_empty() else Palette.GREY
 
 
 ## The colour of a glow; transparent for NONE.

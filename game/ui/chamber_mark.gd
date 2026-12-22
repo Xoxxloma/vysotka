@@ -1,6 +1,7 @@
 ## What the next shot is, over the hero's head (§8яд, §8яд.5б): the next chamber's icon (or letters) in the
 ## colour by type or family (`chamber/mark_colors`), dim while recharging, grey and crossed for a misfire,
-## the overclock's static edge (§8яу.6). Also says a shot's outcome beside him via HeroCaption.
+## the overclock's static edge (§8яу.6); what the shot is - the drum's model (drum/next_shot.gd). Also says a
+## shot's outcome beside him via HeroCaption, and «СОРВАН» as his strong strike is broken off (say_broken).
 class_name ChamberMark
 extends Node3D
 
@@ -13,6 +14,8 @@ const AT_FLOOR_TEXT := &"PSY_AT_FLOOR"
 const REST_TEXT := &"PSY_REST_FLOOR"
 const REST_SEC := 1.6
 const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
+## §8яд: «СОРВАН» beside him as his strong strike is broken off (the scriptwriter's).
+const BROKEN_TEXT := &"STRIKE_BROKEN"
 ## §8ям.10: the roulette's next chamber, not known before the shot.
 const DRAWN_TEXT := "?"
 ## §8ян.5: under a roulette decree, the roulette's sign (Decree.icon) in the Housekeeper's amber with a large
@@ -24,13 +27,10 @@ const DRAWN_MARK := Color(1.0, 1.0, 1.0)
 const TUNING: Dictionary[StringName, float] = {&"chamber/mark_colors": 0.0}
 ## The icon's height over him (m) - about the letters' height.
 const ICON_HEIGHT := 0.46
-## The families' colours (§8яд.1).
-const TEAL := Palette.HERO
-const AMBER := Palette.ORANGE
+## What the next shot is and the families' colours (§8яд.1).
+const NEXT_SHOT := preload("res://drum/next_shot.gd")
 ## The overclock's edge in the world's static (StaticLook.picture_material).
 const STATIC := preload("res://art/static_look.gd")
-## The teal family; every other active one is amber's.
-const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
 ## §8яу.6: the overclock's edge round the icon (its picture, its colour).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
@@ -69,9 +69,9 @@ static func attach(controller: DrumController, hero: Node3D) -> ChamberMark:
 	return mark
 
 
-## The family's colour of module `id` (§8яд.1).
-static func family_color(id: StringName) -> Color:
-	return TEAL if TEAL_FAMILY.has(id) else AMBER
+## His strong strike broken off (Strike.broken; Stage wires it): «СОРВАН» beside `hero`.
+static func say_broken(hero: Node3D) -> void:
+	HeroCaption.say(hero, Strings.of(BROKEN_TEXT))
 
 
 ## The mark's colours by §8яд.1's families (1), not by the chamber's type (0, the default).
@@ -82,35 +82,34 @@ static func by_family() -> bool:
 ## The colour of an active chamber holding module `id` over him and on the
 ## cursor: the hero's teal by type, its family's by §8яд.1.
 static func active_color(id: StringName) -> Color:
-	return family_color(id) if by_family() else TEAL
+	return NEXT_SHOT.family_color(id) if by_family() else NEXT_SHOT.TEAL
 
 
-## What the next shot is: {color, crossed (a misfire ahead), letters, overclocked (§8яу.6), edge (§8яу.6: the
-## shot costs psychosis - the static edge), icon, module}; empty out of a fight of the loop. §8яд.7: in a
-## fixer's field (controller.is_jammed()) the shot is a misfire whatever is under the hammer (§8т.8), so it
-## says so ahead: grey, crossed, never overclocked. §8ям.10: a roulette's chamber is unknown before the shot -
-## a grey «?» (DRAWN_TEXT), the drawn one shown NAME_SEC as it fires.
+## What the next shot is, as seen over him and on the cursor: the drum's model (NEXT_SHOT.of) as {color,
+## crossed (a misfire ahead), letters, overclocked, edge (the static edge), icon, module, jammed}; empty out of
+## a fight of the loop. A misfire ahead is said so ahead: grey, crossed. §8ям.10: a roulette's chamber
+## unknown before the shot - a grey «?» (DRAWN_TEXT), the drawn one shown NAME_SEC as it fires.
 static func next_of(controller: DrumController) -> Dictionary:
-	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
-		return {}
-	if controller.is_drawn():
-		return {"color": Palette.GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
-	return of_chamber(controller, controller.drum.shot_chamber())
+	return _seen(NEXT_SHOT.of(controller))
 
 
 ## What a shot of `chamber` is (next_of's dictionary).
 static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
-	var drum := controller.drum
-	var id := drum.module_at(chamber)
-	var empty := drum.is_empty_chamber(chamber) or id == ModuleDb.NONE
-	var kind := ChamberIcon.PASSIVE if drum.is_passive_chamber(chamber) else (ChamberIcon.EMPTY if empty else ChamberIcon.ACTIVE)
-	var icon := ChamberIcon.icon_of(kind, id)
-	if controller.is_jammed():
-		return {"color": Palette.GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": false, "jammed": true, "icon": icon, "module": id}
-	var hot := drum.is_overclocked_chamber(chamber)
-	if drum.is_passive_chamber(chamber) or empty:
-		return {"color": Palette.GREY, "crossed": true, "letters": _letters(id), "overclocked": false, "edge": hot, "icon": icon, "module": id}
-	return {"color": active_color(id), "crossed": false, "letters": _letters(id), "overclocked": hot, "edge": hot, "icon": icon, "module": id}
+	return _seen(NEXT_SHOT.of_chamber(controller, chamber))
+
+
+static func _seen(shot: Dictionary) -> Dictionary:
+	if shot.is_empty():
+		return {}
+	if shot.has("drawn"):
+		return {"color": Palette.GREY, "crossed": false, "letters": DRAWN_TEXT, "overclocked": false, "edge": false, "icon": &"", "module": ModuleDb.NONE, "drawn": true}
+	var id: StringName = shot["module"]
+	var kind := ChamberIcon.PASSIVE if shot["passive"] else (ChamberIcon.EMPTY if shot["empty"] else ChamberIcon.ACTIVE)
+	var crossed: bool = shot["crossed"]
+	var seen := {"color": Palette.GREY if crossed else active_color(id), "crossed": crossed, "letters": _letters(id), "overclocked": shot["overclocked"], "edge": shot["edge"], "icon": ChamberIcon.icon_of(kind, id), "module": id}
+	if shot.has("jammed"):
+		seen["jammed"] = true
+	return seen
 
 
 static func _letters(id: StringName) -> String:
