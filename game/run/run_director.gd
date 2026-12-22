@@ -246,21 +246,13 @@ var _room_info: Dictionary = {}
 var _cover_waits_warm: bool = false
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
-## Rules §8у.7: the Brigade's entrance.
-var _brigade_intro: BrigadeIntro
-## Rules §8ф (task 21): the roof's core, the horde's waves it calls in turn and
-## the next of them; the run's end held (hold_roof) and how it ended (finish_roof).
-var _core: HouseCore
+## Rules §8ф (task 21): the horde's waves the roof's core calls in turn and the next of them.
 var _roof_rows: Array = []
 var _roof_wave: int = 0
 ## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
 var _notes_dropped: int = 0
-## Rules §8щ.1: where the Trio fell (her trophy there); the door told of it once.
-var _boss_fell_at: Vector3 = Vector3.INF
+## Rules §8щ.1: the door told of the boss's trophy once.
 var _trophy_told: bool = false
-var _roof_held: bool = false
-var _roof_end: StringName = &""
-var _roof_ticket: int = 0
 ## Rules §8ш (task 21): the room's resident, his talk, his event, the stray thing's (its text) of the room.
 var _resident: Resident
 var _resident_talk: ResidentTalk
@@ -325,10 +317,8 @@ var _reorder_free: bool = false
 var _augment_swap: bool = false
 ## §8ш.3: the foreman's competition on in his room.
 var _foreman_fight: bool = false
-## §8ф.5: the roof's entrance, its waves waiting for its end, the fight begun (the core and the antennas counted).
-var _roof_intro: RoofIntro
+## §8ф.5: the roof's waves waiting for its entrance's end.
 var _roof_waves_due: Array[WaveDef] = []
-var _roof_live: bool = false
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
 var _start_pick_open: bool = false
 var _start_picked: bool = false
@@ -381,8 +371,6 @@ var _feed_kills: int = 0
 ## run ended (§8н.8, R-85: the summary's).
 var _first_run: bool = false
 var _story: StoryDirector
-## Rules §8о.4: the Trio's entrance playing (null outside it).
-var _boss_intro: BossIntro
 var _rooms_done: int = 0
 var _psychosis_at_end: float = 0.0
 ## Task 27 §3 (ShelterTalks): the run's highest psychosis (0..100) and what
@@ -1049,7 +1037,7 @@ func brigade_extras() -> int:
 
 ## §8ф.5: the roof's entrance playing now; null outside it.
 func roof_intro() -> RoofIntro:
-	return _roof_intro if _roof_intro != null and is_instance_valid(_roof_intro) and _roof_intro.is_running() else null
+	return ctx.bosses.roof_intro()
 
 
 func roof_board() -> LedBoard:
@@ -1062,13 +1050,13 @@ func roof_alive() -> int:
 
 ## The roof's core (null off the roof or before its fight).
 func house_core() -> HouseCore:
-	return _core if _core != null and is_instance_valid(_core) else null
+	return ctx.bosses.house_core()
 
 
 ## §8х (game-developer2's): the core's fall does not end the run by itself - the
 ## choice or the scene on the roof does, with finish_roof.
 func hold_roof() -> void:
-	_roof_held = true
+	ctx.bosses.roof_held = true
 
 
 func finish_roof(end: StringName) -> void:
@@ -1077,7 +1065,7 @@ func finish_roof(end: StringName) -> void:
 
 ## How the roof ended (finish_roof's; "" when the run was won by the time).
 func roof_end() -> StringName:
-	return _roof_end
+	return ctx.bosses.roof_end()
 
 
 func roof_spots() -> Dictionary:
@@ -1112,7 +1100,7 @@ func choose_event(choice: StringName) -> bool:
 
 ## Rules §8о.4: the Trio's entrance playing now; null outside it.
 func boss_intro() -> BossIntro:
-	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
+	return ctx.bosses.boss_intro()
 
 
 # --- the rewards of the tier (rules §8а.9) -----------------------------------------

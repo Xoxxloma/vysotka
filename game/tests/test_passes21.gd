@@ -85,7 +85,7 @@ func test_the_core_fell_holds_the_roof_for_its_scene() -> bool:
 	var started: Array[StringName] = []
 	story.scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.core_fell.emit({"passes": 1, "breakthroughs": 2})
-	check(bool(director.get(&"_roof_held")), "§8х.10 held in the signal itself (the roof's time does not win the run)")
+	check(bool(director.ctx.bosses.roof_held), "§8х.10 held in the signal itself (the roof's time does not win the run)")
 	await _skip_while(func() -> bool: return MetaStore.breakthroughs() < 3)
 	check_eq(started, [BreakthroughScenes.VAN] as Array[StringName], "§8х.2 with 2: «Кузов»")
 	check_eq(MetaStore.breakthroughs(), 3, "§8х.3 +1")
@@ -103,7 +103,7 @@ func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	story.scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.core_fell.emit({})
 	await physics_frames(1)
-	check(bool(director.get(&"_roof_held")), "§8яг.1 the first pass: held for its scene")
+	check(bool(director.ctx.bosses.roof_held), "§8яг.1 the first pass: held for its scene")
 	await _skip_while(func() -> bool: return MetaStore.breakthroughs() < 1)
 	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» after the first pass")
 	check_eq(MetaStore.breakthroughs(), 1, "§8яг.1 breakthrough 1")
@@ -111,7 +111,7 @@ func test_the_first_pass_plays_before_the_job_the_choice_after_four() -> bool:
 	var due := [0]
 	story.choice_due.connect(func() -> void: due[0] += 1)
 	director.core_fell.emit({})
-	check(bool(director.get(&"_roof_held")) and due[0] == 1, "§8х.4 with 4: held, choice_due")
+	check(bool(director.ctx.bosses.roof_held) and due[0] == 1, "§8х.4 with 4: held, choice_due")
 	check(story.roof_choice.is_open(), "§8х.4 the roof's two ways open (slice C)")
 	check_eq(MetaStore.breakthroughs(), 4, "no scene, no count")
 	return true

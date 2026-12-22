@@ -1,5 +1,5 @@
 ## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade and its stand-in, the roof's core and the horde it calls, the trophy.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (RunContext.bosses): its state its own; the run's enemies' scenes and the roof's waves still the director's.
 extends Node
 
 ## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
@@ -15,6 +15,22 @@ var d: RunDirector
 var ctx: RunContext
 ## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
 var _paid_phase: int = 1
+## Rules §8у.7: the Brigade's entrance.
+var _brigade_intro: BrigadeIntro
+## Rules §8о.4: the Trio's entrance.
+var _boss_intro: BossIntro
+## Rules §8ф (task 21): the roof's core.
+var _core: HouseCore
+## §8ф.5: the roof's entrance; the fight begun (the core and the antennas counted).
+var _roof_intro: RoofIntro
+var _roof_live: bool = false
+## §8х: the run's end held after the core's fall (RunDirector.hold_roof) and how the roof ended (finish_roof).
+var roof_held: bool = false
+var _roof_end: StringName = &""
+## The roof's fight under way: a timer or an entrance of an older one finds a newer ticket and does nothing.
+var _roof_ticket: int = 0
+## Rules §8щ.1: where the boss fell (its trophy there).
+var _boss_fell_at: Vector3 = Vector3.INF
 
 
 func _init(director: RunDirector) -> void:
@@ -78,11 +94,11 @@ func on_brigade_spawned(enemy: Node3D) -> void:
 		SfxPlayer.ENEMY.listen_brigade(enemy)  # Task 47.7: its sounds by its signals.
 		# Rules §8у.7: its entrance as it comes in.
 		if d.tuned(&"boss2/intro") >= 0.5:
-			if d._brigade_intro != null and is_instance_valid(d._brigade_intro):
-				d._brigade_intro.queue_free()
-			d._brigade_intro = BrigadeIntro.new()
-			d.add_child(d._brigade_intro)
-			d._brigade_intro.start(enemy as Brigade, ctx.hero)
+			if _brigade_intro != null and is_instance_valid(_brigade_intro):
+				_brigade_intro.queue_free()
+			_brigade_intro = BrigadeIntro.new()
+			d.add_child(_brigade_intro)
+			_brigade_intro.start(enemy as Brigade, ctx.hero)
 
 
 func brigade_call_in(count: int) -> void:
@@ -131,30 +147,30 @@ func start_roof_fight(live: bool) -> void:
 	# Rules §8яа.5: the roof's floor (the stage past the last tier).
 	if ctx.drum != null:
 		ctx.drum.raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
-	d._roof_held = false
-	d._roof_end = &""
-	d._roof_live = live
-	d._roof_ticket += 1
+	roof_held = false
+	_roof_end = &""
+	_roof_live = live
+	_roof_ticket += 1
 	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
 	var scene := load(HouseCore.SCENE) as PackedScene
-	d._core = scene.instantiate() as HouseCore if scene != null else null
-	if d._core == null:
+	_core = scene.instantiate() as HouseCore if scene != null else null
+	if _core == null:
 		return
 	var at := ctx.arena.to_global(Vector3(RoofRoom.CORE_FRONT.x, 0.0, RoofRoom.CORE_FRONT.y))
-	d._core.position = (parent as Node3D).to_local(at) if parent is Node3D else at
-	d._core.setup(ctx.hero, ctx.arena.nav)
-	parent.add_child(d._core)
-	d._core.face(Vector3.BACK)
-	d._core.call_wave = roof_call_wave
-	d._core.raise_antenna = raise_antenna
-	d._core.fell.connect(on_core_fell)
-	d._core.held = not live
+	_core.position = (parent as Node3D).to_local(at) if parent is Node3D else at
+	_core.setup(ctx.hero, ctx.arena.nav)
+	parent.add_child(_core)
+	_core.face(Vector3.BACK)
+	_core.call_wave = roof_call_wave
+	_core.raise_antenna = raise_antenna
+	_core.fell.connect(on_core_fell)
+	_core.held = not live
 	if live:
-		ctx.waves.adopt(d._core)
+		ctx.waves.adopt(_core)
 	for spot in RoofRoom.ANTENNAS:
 		var spot_at := ctx.arena.to_global(Vector3(spot.x, 0.0, spot.y))
-		d._core.antenna_spots.append(spot_at)
-		d._core.add_antenna(raise_antenna(spot_at, 1.0))
+		_core.antenna_spots.append(spot_at)
+		_core.add_antenna(raise_antenna(spot_at, 1.0))
 
 
 ## §8ф.3: an antenna at `at` (world, on the floor) with `share` of its health,
@@ -169,7 +185,7 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 	antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
 	antenna.setup(ctx.hero, ctx.arena.nav)
 	parent.add_child(antenna)
-	if d._roof_live:
+	if _roof_live:
 		ctx.waves.adopt(antenna)
 	return antenna
 
@@ -177,32 +193,42 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 ## Rules §8ф.5 (task 21): the roof's entrance (RoofIntro) over the core held -
 ## the spire's board, the Housekeeper's line; the fight from its end.
 func start_roof_intro() -> void:
-	if d._roof_intro != null and is_instance_valid(d._roof_intro):
-		d._roof_intro.queue_free()
-	d._roof_intro = RoofIntro.new()
-	d.add_child(d._roof_intro)
-	var ticket := d._roof_ticket
-	d._roof_intro.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
-	d._roof_intro.start(d._core, roof_board(), ctx.hero)
+	if _roof_intro != null and is_instance_valid(_roof_intro):
+		_roof_intro.queue_free()
+	_roof_intro = RoofIntro.new()
+	d.add_child(_roof_intro)
+	var ticket := _roof_ticket
+	_roof_intro.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
+	_roof_intro.start(_core, roof_board(), ctx.hero)
 
 
 ## §8ф.5: the entrance over - the roof's first wave, the core and its antennas
 ## into the room's count, the core let go, the board back to its notices.
 func _begin_roof_fight(ticket: int) -> void:
-	if ticket != d._roof_ticket or d.state != RunDirector.State.FIGHT or not d.on_roof() or d._roof_live:
+	if ticket != _roof_ticket or d.state != RunDirector.State.FIGHT or not d.on_roof() or _roof_live:
 		return
-	d._roof_live = true
+	_roof_live = true
 	ctx.waves.start(d._roof_waves_due, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
 	d._roof_waves_due = []
-	if d.house_core() != null:
-		ctx.waves.adopt(d._core)
-		d._core.held = false
-		for antenna in d._core.standing():
+	if house_core() != null:
+		ctx.waves.adopt(_core)
+		_core.held = false
+		for antenna in _core.standing():
 			ctx.waves.adopt(antenna)
 	var board := roof_board()
 	if board != null:
 		board.still = false
 	ctx.fight.update_drum()
+
+
+## §8ф.5: the roof's entrance playing now; null outside it.
+func roof_intro() -> RoofIntro:
+	return _roof_intro if _roof_intro != null and is_instance_valid(_roof_intro) and _roof_intro.is_running() else null
+
+
+## The roof's core (null off the roof or before its fight).
+func house_core() -> HouseCore:
+	return _core if _core != null and is_instance_valid(_core) else null
 
 
 ## §8ф.3 (game-developer2's): the spire's board on the roof; null elsewhere.
@@ -229,7 +255,7 @@ func roof_call_wave() -> int:
 	ctx.waves.send_in(scenes)
 	d._roof_wave += 1
 	# §8ф.9: «Крыша · волна N» - the first wave 1, each call one more.
-	Events.wave_started.emit(d.house_core().waves_called + 1 if d.house_core() != null else d._roof_wave, -1)
+	Events.wave_started.emit(house_core().waves_called + 1 if house_core() != null else d._roof_wave, -1)
 	return scenes.size()
 
 
@@ -274,15 +300,15 @@ func on_core_fell(core: HouseCore) -> void:
 		"passes": passes, "breakthroughs": MetaStore.breakthroughs(),
 		"light": spots.get("light", Vector3.ZERO), "hatch": spots.get("hatch", Vector3.ZERO),
 	}
-	d._roof_held = false
-	d._roof_ticket += 1
-	var ticket := d._roof_ticket
+	roof_held = false
+	_roof_ticket += 1
+	var ticket := _roof_ticket
 	d.core_fell.emit(info.duplicate())
 	Events.roof_core_fell.emit(info.duplicate())
-	if d._roof_held:
+	if roof_held:
 		return
 	d.get_tree().create_timer(maxf(d.tuned(&"roof/fall_sec"), 0.0), false).timeout.connect(func() -> void:
-		if ticket == d._roof_ticket and not d._roof_held and d.state == RunDirector.State.CLEARED and d.on_roof():
+		if ticket == _roof_ticket and not roof_held and d.state == RunDirector.State.CLEARED and d.on_roof():
 			win_tier())
 
 
@@ -291,9 +317,14 @@ func on_core_fell(core: HouseCore) -> void:
 func finish_roof(end: StringName) -> void:
 	if not d.on_roof() or d.state != RunDirector.State.CLEARED:
 		return
-	d._roof_end = end
-	d._roof_ticket += 1
+	_roof_end = end
+	_roof_ticket += 1
 	win_tier()
+
+
+## How the roof ended (finish_roof's; "" when the run was won by the time).
+func roof_end() -> StringName:
+	return _roof_end
 
 
 ## §8х.10: the roof's two places (RoofRoom.spots): {light, hatch}; {} off the roof.
@@ -354,11 +385,16 @@ func _kadrovik_house() -> KADR_LINES.House:
 ## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
 ## held and standing, the hero still, no wave of others; the fight from its end.
 func start_boss_intro(full: bool) -> void:
-	if d._boss_intro != null and is_instance_valid(d._boss_intro):
-		d._boss_intro.queue_free()
-	d._boss_intro = BossIntro.new()
-	d.add_child(d._boss_intro)
-	d._boss_intro.start(d, ctx.hero, ctx.waves, full)
+	if _boss_intro != null and is_instance_valid(_boss_intro):
+		_boss_intro.queue_free()
+	_boss_intro = BossIntro.new()
+	d.add_child(_boss_intro)
+	_boss_intro.start(d, ctx.hero, ctx.waves, full)
+
+
+## Rules §8о.4: the Trio's entrance playing now; null outside it.
+func boss_intro() -> BossIntro:
+	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
 
 
 func on_boss_fell(_boss: Node3D) -> void:
@@ -366,9 +402,9 @@ func on_boss_fell(_boss: Node3D) -> void:
 	if _boss is Boss:
 		_pay_scrap(&"fall")
 	# Rules §8щ.1: her trophy where she fell - task 54: by her body, not in it.
-	d._boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
+	_boss_fell_at = _boss.global_position if is_instance_valid(_boss) else Vector3.INF
 	if _boss is Boss and ctx.arena != null:
-		d._boss_fell_at = (_boss as Boss).trophy_spot(_floor_spot)
+		_boss_fell_at = (_boss as Boss).trophy_spot(_floor_spot)
 	# Rules §8ч.2 (task 21): the Trio's card.
 	Archive.open_card(&"boss")
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
@@ -466,8 +502,8 @@ func _drop_strays() -> void:
 ## his fall (kadr_fall.gd) takes everything of his with him; the case is not his.
 func _drop_trophy() -> void:
 	d._trophy_told = false
-	var fell := d._boss_fell_at
-	d._boss_fell_at = Vector3.INF
+	var fell := _boss_fell_at
+	_boss_fell_at = Vector3.INF
 	if d.tuned(&"trophy/drop") < 0.5 or not d.has_drum() or not d.rewards_on():
 		return
 	if ModuleDb.trophies_of_tier(d.run.level).is_empty():
