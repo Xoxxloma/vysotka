@@ -1,7 +1,6 @@
-## Acceptance, rules sections 5 (psychosis) and 6 (glitches) as §8яа.1 and §8в.12 leave them: no base
-## of the modules, no bonus. §8яу.1, 7 (task 50): no black chamber, no glitches (its recharge, the
-## tiers, the shock, the rage gone with it); a clean shot adds no psychosis, an overclocked one +10.
-## On the game's drum, the loop (§8в; its F, §8ящ.2).
+## Acceptance, rules sections 5 (psychosis) and 6 (glitches) as §8яа.1 and §8в.12 leave them: no base of the
+## modules, no bonus; §8яу.1, 7: no black chamber, no glitches; a clean shot adds no psychosis, an overclocked one
+## +10. On the game's drum, the loop (§8в; its F, §8ящ.2).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
@@ -42,7 +41,7 @@ func _fire_rage() -> void:
 	await tap(&"drum_fire")
 
 
-## §8яу.4, 7 (task 50): clean shots (the wave, the chain) leave psychosis where it was;
+## §8яу.4, 7: clean shots (the wave, the chain) leave psychosis where it was;
 ## the same chain overclocked +10 a shot (psychosis/overclock_shot).
 func test_a_clean_shot_adds_no_psychosis_an_overclocked_one_10() -> bool:
 	await _setup(1709, {&"psychosis/start_accumulated": 21.0})

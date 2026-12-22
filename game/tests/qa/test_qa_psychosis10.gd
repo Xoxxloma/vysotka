@@ -1,24 +1,6 @@
-## Acceptance, rules 8c.11-12 and 8c.17 (task 10, D-045; e4492c4, 3ab9ddb, df8b51d
-## R-51, c52b3f3, 699355e): psychosis in the drum's loop. §8яу (task 50): no cursed chamber
-## (8c.11's blast, its +12 and its blindness gone, the seal and drum/unseal_bought too) -
-## psychosis by choice: an overclocked shot +10, a plain shot or a misfire 0 (§8яу.4, 7; task
-## 64.5, §8яу.4а: a passive one is never overclocked, its misfire never costs psychosis); the module bought before the climb never overclocked
-## (§8яу.5).
-## 12: phantoms by psychosis as a wave comes - none below 40, 1-2 at 40-69, 3-4 at
-##     70+ (at most one a shooter, half the waves), during a breakdown as at 70+; a
-##     phantom a real enemy, counted in the wave, glowing violet; the screen's
-##     glitches none, light, stronger; the breakdown at 100 - 5 s of a violet fill at
-##     half over the world, under the HUD, the phantoms unlit, then 70; no bonus of
-##     psychosis with the config; a rest in the middle halves what is piled up, the
-##     one before the boss keeps it, her death clears it; the scrap of a room cleared
-##     at 40+ x1.25 and 70+ x1.5 (§8яу.10; x1.5 and x2 before), rounded half up, «ЛОМ ×1,5: +15».
-## 17 with §8яу.33: the record - swings that hit, shots (by strike and by Q), the overclocked
-##     ones, the phantoms killed, the breakdowns, psychosis over the floor, psychosis every 5 s,
-##     health at the tier's exit.
-##
-## The code (game-developer2's 63f504c): PsychosisLoop, Phantom, DrumController
-## set_psychosis_total(), psychosis_total(), RunLog. Until the code holds
-## `psychosis/phantoms_40_min`, PENDING.
+## Acceptance, rules 8c.11-12 and 8c.17 with §8яу: psychosis by choice (an overclocked shot +10, a plain shot or a
+## misfire 0, §8яу.4, 7, 4а, 5); phantoms by psychosis as a wave comes, the screen's glitches, the breakdown at 100,
+## the rests, her death, the scrap by psychosis (§8яу.10); the room's record (17, §8яу.33).
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -137,8 +119,8 @@ func _wave_in(index: int, limit: float = 60.0) -> void:
 			count = live.size()
 			steady = clock.now
 		elif count > 0 and clock.now - steady >= 1.0 and waves.pending_count() == 0 and live.all(func(e: Enemy) -> bool: return e.is_active()):
-			# All of it out: none still on its way in (31.12e: one waits at its way while a body stands on the way's
-			# exit, up to 2 s - a second with no newcomer is not the wave's end).
+			# All of it out: none still on its way in (one waits at its way while a body stands on the way's exit, up
+			# to 2 s - a second with no newcomer is not the wave's end).
 			break
 
 
@@ -156,10 +138,9 @@ func _to_chamber(chamber: int) -> bool:
 	return drum.drum.shot_chamber() == chamber
 
 
-## §8яу.4, 7 (task 50): the charged strike's shots - a plain active one (the wave) 0, an overclocked
-## active one («Разрядник») +10, a plain passive's misfire («Кинетик») 0; «Пятилетка» installed
-## «overclocked» stays plain, its misfire 0 (§8яу.4а, task 64.5); Q's shot of an overclocked one +10
-## too; the fists 0.
+## §8яу.4, 7: the charged strike's shots - a plain active one (the wave) 0, an overclocked active one
+## («Разрядник») +10, a plain passive's misfire («Кинетик») 0; «Пятилетка» installed «overclocked» stays plain,
+## its misfire 0 (§8яу.4а); Q's shot of an overclocked one +10 too; the fists 0.
 func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await _setup(10501)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
@@ -178,7 +159,7 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 		await physics_frames(1)
 		var before := float(drum.call(&"psychosis_total"))
 		var shots := fired.size()
-		await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+		await tap(&"drum_fire")  # §8ящ: F shoots
 		await game_seconds(0.5)
 		check_eq(fired.size() - shots, 1, "control: F fired chamber %d" % (int(row[0]) + 1))
 		if fired.size() > shots:
@@ -245,12 +226,12 @@ func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
 		var allowed := range(int(row[1]), int(row[2]) + 1)
 		for count: int in counts:
 			check(allowed.has(count), "§8c.12 psychosis %.0f: %d-%d phantoms a wave, seen %d (%s)" % [row[0], row[1], row[2], count, counts])
-		# Both counts of a level (1 and 2, 3 and 4): by 600 draws in the test below - here
-		# the waves' phantoms in a real room, in range (the gate's time, game-developer2).
+		# Both counts of a level (1 and 2, 3 and 4): by 600 draws in the test below - here the waves' phantoms
+		# in a real room, in range (the gate's time).
 	return true
 
 
-## 12, R-51: the draw of a wave's phantoms (PsychosisLoop.phantom_scenes, the
+## 12: the draw of a wave's phantoms (PsychosisLoop.phantom_scenes, the
 ## wave's call) - 600 draws: 40+ one or two (both seen), no shooter; 70+ three or four, a
 ## shooter in about half the waves, never two; 100 (the breakdown) as 70+.
 func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
@@ -291,8 +272,8 @@ func test_the_phantom_draws_70_up_half_with_one_shooter() -> bool:
 func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 	var found := false
 	for run_seed in range(10550, 10570):
-		# The whole wave before the next (tier/wave_next_share 1; 0.6 the default since task 32 T1 would bring the
-		# next one while the phantom lives - the phantom counted in its wave is the case here).
+		# The whole wave before the next (tier/wave_next_share 1; the default would bring the next one while the
+		# phantom lives - the phantom counted in its wave is the case here).
 		await _setup(run_seed, {&"tier/wave_timeout": 1000.0, &"tier/wave_next_share": 1.0, &"creep/damage": 8.0}, false)
 		if (director.call(&"room_info") as Dictionary).get("type") != &"fight":
 			await finish()
@@ -344,9 +325,8 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 	return true
 
 
-## 12: the breakdown at 100 by an overclocked shot at 95 (§8яу.4: +10; the cursed one's before
-## §8яу.1) - 5 s of a violet fill at half over the world and under the HUD, then psychosis at its floor,
-## the floor up by 10 (§8яа.4; 70 before the floor).
+## 12: the breakdown at 100 by an overclocked shot at 95 (§8яу.4: +10) - 5 s of a violet fill at half over
+## the world and under the HUD, then psychosis at its floor, the floor up by 10 (§8яа.4).
 func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	await _setup(10571)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
@@ -378,7 +358,7 @@ func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 		while bool(loop.call(&"is_breaking")) and clock.now - began < 7.0:
 			await physics_frames(1)
 		check_near(clock.now - began, 5.0, "§8c.12 the breakdown lasts 5 s", 2.0 * TICK)
-		# §8яа.4: after it psychosis falls to its floor, the floor up by psychosis/breakdown_floor 10 (70 before the floor).
+		# §8яа.4: after it psychosis falls to its floor, the floor up by psychosis/breakdown_floor 10.
 		check_near(float(drum.psychosis.floor_level), floor_before + 10.0, "§8яа.4 the floor up by 10", 0.001)
 		check_near(float(drum.call(&"psychosis_total")), float(drum.psychosis.floor_level), "§8яа.4 after it psychosis at its floor", 0.001)
 		check(not fill.is_visible_in_tree(), "§8c.12 the fill is gone")
@@ -412,7 +392,7 @@ func test_the_screen_glitches_none_light_stronger() -> bool:
 	return true
 
 
-## 12 (df8b51d, task-10.cfg): with the bonus off a punch is 10 at psychosis 80.
+## 12: with the bonus off a punch is 10 at psychosis 80.
 func test_no_bonus_of_psychosis_with_the_config() -> bool:
 	await _setup(10573)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
@@ -431,7 +411,7 @@ func _accumulated() -> float:
 	return float(drum.psychosis.accumulated)
 
 
-## 12, R-51, 17 with §8яу.10 (task 50): a walk of the tier - the scrap of a fight cleared at 45 is
+## 12, 17 with §8яу.10: a walk of the tier - the scrap of a fight cleared at 45 is
 ## x1.25 («ЛОМ ×1,25: +13»), at 75 x1.5 («ЛОМ ×1,5: +15»), a skirmish x1.25 is 6; a rest, the one
 ## before the boss too, takes psychosis to its floor (§8яа.3); the record of the tier writes psychosis
 ## every 5 s.
@@ -469,7 +449,7 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 					if captions[i].begins_with("ЛОМ"):
 						said = captions[i].get_slice("|", 0)
 				var factor_text := "1,25" if factor < 1.4 else "1,5"
-				# Task 62.3 (cd8864f8): «ЛОМ ×1,5 ЗА ПСИХОЗ: +N» (the rule §8в.12 still says «ЛОМ ×2: +20» - R-104).
+				# «ЛОМ ×1,5 ЗА ПСИХОЗ: +N» (the rule §8в.12 still says «ЛОМ ×2: +20»).
 				check_eq(said, "ЛОМ ×%s ЗА ПСИХОЗ: +%d" % [factor_text, wanted], "§8c.12 (3ab9ddb; 62.3) the caption of the clearing")
 				if type == &"fight":
 					fights += 1
@@ -489,7 +469,7 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 		var next: Dictionary = director.call(&"room_info")
 		if next.get("type") == &"rest":
 			rest_seen = true
-			# §8яа.3: any rest takes psychosis to its floor, free (it halved it before the floor).
+			# §8яа.3: any rest takes psychosis to its floor, free.
 			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 a rest in the middle: psychosis to its floor (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
 		elif next.get("type") == &"rest_boss":
 			rest_boss_seen = true
@@ -504,7 +484,7 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 	return true
 
 
-## 12, R-51: her fall (her death) clears what is piled up; the base stays; health at
+## 12: her fall (her death) clears what is piled up; the base stays; health at
 ## the tier's exit is written.
 func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
 	await _setup(10575, {&"run/start_at_boss": 1.0, &"boss/hp": 1500.0}, false)
@@ -552,8 +532,8 @@ func test_the_record_of_the_loop() -> bool:
 		await _ready_drum()
 		await tap(&"drum_fire")
 		await game_seconds(1.4)
-	# The wave and an overclocked «Оглушение» (task 64.5: a firing one - a passive one is never
-	# overclocked): Q draws one of the two - pressed till it drew «Оглушение».
+	# The wave and an overclocked «Оглушение» (a firing one - a passive one is never overclocked): Q draws one
+	# of the two - pressed till it drew «Оглушение».
 	drum.install(1, &"stun", true)
 	await physics_frames(2)
 	var hot_by_q := 0
@@ -587,8 +567,7 @@ func test_the_record_of_the_loop() -> bool:
 	var rooms: Array = log.snapshot().get("rooms", [])
 	var room: Dictionary = rooms[-1] if not rooms.is_empty() else {}
 	check_eq(int(room.get("swings_hit", -1)), 3, "§8c.17 swings that hit: 3 (the miss not, the strikes not)")
-	# The waves of the strikes, the waves Q drew and its «Оглушение» (task 64.5: it was an overclocked
-	# «Кинетик»'s misfire, no loop shot - a passive one is never overclocked now).
+	# The waves of the strikes, the waves Q drew and its «Оглушение».
 	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q + hot_by_q, "§8c.17, §8яу.33 the loop's shots: F's two (§8ящ), Q's waves (%d) and its «Оглушение»" % plain_by_q)
 	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Оглушение»'s shot by Q")
 	check_eq(int(room.get("breakdowns", -1)), 1, "§8c.17 breakdowns: 1")
@@ -623,8 +602,8 @@ func _drop_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
-## §8яу.5 (task 50): the module bought before the climb is never overclocked - not even with every
-## card of a choice overclocked (aug/overclock_t1 1). (The seal it counted for is gone, §8яу.1.)
+## §8яу.5: the module bought before the climb is never overclocked - not even with every card of a choice
+## overclocked (aug/overclock_t1 1).
 func test_the_bought_module_is_never_overclocked() -> bool:
 	_use_test_meta(100)
 	await start_main(10577, LOOP.merged({&"meta/shop": 1.0, &"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}, true))
@@ -644,7 +623,7 @@ func test_the_bought_module_is_never_overclocked() -> bool:
 	return true
 
 
-## 16v (c52b3f3, 6c96df8): `meta/purchases` 2 - before the climb both things, the
+## 16v: `meta/purchases` 2 - before the climb both things, the
 ## module at `meta/module_price` 60 and the health at `meta/hp_price` 40, 100 of scrap
 ## spent; a second module not; the default 1 - one thing only.
 func test_both_things_before_the_climb_with_two_purchases() -> bool:

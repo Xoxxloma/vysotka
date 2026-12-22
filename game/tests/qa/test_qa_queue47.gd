@@ -1,14 +1,6 @@
-## Acceptance, rules §8ш.3 (task 47.2, the author of 11 December: «пусть показывает что дает
-## очередь», then «я говорил случайное улучшение как и было, просто ПОКАЗАТЬ ПОСЛЕ что
-## выпало»; c374f707, game-developer's c1f407d0 over 08a11d8c): the queue shows what fell.
-## - The deal as it was: «Купить место в очереди (−40 лома: случайное улучшение)», no card
-##   before the payment (its price and grey row: test_qa_residents21).
-## - Paid: the card that came - the upgrade the run got - shown as the choice of cards shows
-##   one (its name), beside one row «Забрать», the game paused, till the player closes it:
-##   E, A, Esc or a click; closed, the game runs.
-## Read by game-developer's names: RunOverlay.event_choice (EventChoiceScreen: row(id),
-## row_ids(), shown_card() - null before a payment and once closed, card_closed; the card's
-## Label "Title"), Events.card_shown(title, card); RunDirector.resident(), event_rows().
+## Acceptance, rules §8ш.3: the queue shows what fell - the deal as it was («Купить место в очереди (−40 лома:
+## случайное улучшение)», no card before paying); paid, the card of the upgrade the run got, «Забрать» alone, the
+## game paused till E, A, Esc or a click. Read through RunOverlay.event_choice (EventChoiceScreen).
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {

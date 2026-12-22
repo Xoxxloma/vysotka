@@ -1,18 +1,6 @@
-## Acceptance, rules §8яу.18 (task 50, slice 2): the cards of the fourth style («Любитель хрома»,
-## `psych`) in a fight of the real game (main.tscn, the drum's loop, the upgrades' power 1.5 - the
-## table's numbers are «в игре при силе 1.5»). The psychosis over the floor comes as the rules bring
-## it: by shots of a reflashed chamber (+10 each, §8яу.4), fired with RMB.
-## - «Без тормозов»: the fists +3 % for every 4 units over the floor; «Нейроблок»: the damage taken
-##   -3 % for every 4 units, never past -60 %; «Амплитуда»: the fists' reach +1 % a unit;
-## - «Замыкание»: a breakdown strikes every enemy on screen for 100, no push; «Аварийный режим»: 6 s
-##   after a breakdown the fists +100 %, the damage taken -50 %;
-## - «Под напряжением»: at psychosis 40 and over an enemy that hit the hero is stunned 1 s, no more
-##   often than once in 3 s;
-## - «Перепрошивка»: taken, the chamber under the hammer is reflashed - its shot x1.5 and +10.
-## The cards' rows as numbers (at 0 and 30 over the floor, «Резонанс», the pauses' knobs) are
-## game-developer's test_psych50; here what the hero's fists, his health and the enemies show.
-## Read by the code's names: Upgrades.apply(), DrumController (psychosis_over_floor(), psychosis_total(),
-## add_psychosis()), PsychosisLoop.breaking(), the hits' tag `on_demand`, Enemy.is_stunned().
+## Acceptance, rules §8яу.18: the fourth style's cards («Любитель хрома», `psych`) in a fight of the real game at
+## the upgrades' power 1.5 - the fists, the skin and the reach growing with psychosis over the floor, «Замыкание»
+## and «Аварийный режим» at a breakdown, «Под напряжением», «Перепрошивка». Their rows as numbers: test_psych50.
 extends "res://tests/qa/qa_fight51.gd"
 
 const POWER := 1.5
@@ -27,7 +15,7 @@ const SHOT := 10.0
 ## §8яу.18's table, in the game.
 const PER_4_UNITS := 0.03
 const NUMB_MAX := 0.6
-## Task 67 (game-developer): the psychosis adds the fists +60 % at the most (psy/fists_max).
+## The psychosis adds the fists +60 % at the most (psy/fists_max).
 const FISTS_MAX := 0.6
 const REACH_PER_UNIT := 0.01
 const ON_DEMAND := 100.0
@@ -79,7 +67,7 @@ func _reflashed_shot(way: Vector3) -> float:
 	await physics_frames(2)
 	var before := drum.psychosis_total()
 	var shots := fired.size()
-	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+	await tap(&"drum_fire")  # §8ящ: F shoots
 	await game_seconds(STRIKE_OUT)
 	check_eq(_shots_of(&"wave", shots).size(), 1, "control: the reflashed chamber fired by F")
 	return drum.psychosis_total() - before

@@ -1,15 +1,6 @@
-## Acceptance, rules 8g.15-16 (task 12, 78ea5df, 5d558c1): the hero's blows are seen.
-## 15: running and punching, the legs run (a layer by bones) - the model does not
-##     stand still; a flash at the point of the hit and the fist's trail on the swing,
-##     turquoise; an enemy jerks back on a hit even without a push. (The hit-stops of
-##     60 and 100 ms: test_qa_feel.)
-## 16: the clips' speed from the attack speed («Рефлекс Палова»: the series' interval
-##     / 1.2 - the clips x 1.2).
-##
-## The code (game-developer's piece V): HeroLook.legs() -> LegsFromRun (weight;
-## _process_modification() poses the legs), HeroLook.punch_marks() -> PunchMarks
-## (trail_points(), trail_nodes(), shown_flashes()), CharacterVisual.flinch_offset(),
-## HeroLook.attack_speed() (game-developer's 5f131de).
+## Acceptance, rules 8g.15-16: the hero's blows are seen - running and punching the legs run (a layer by bones),
+## a turquoise flash at the hit and the fist's trail, a thin rim of the swing (no filled fan), an enemy jerks back
+## without a push (15); the clips' speed from the attack speed («Рефлекс Палова», 16). Hit-stops: test_qa_feel.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -183,7 +174,7 @@ func test_an_enemy_jerks_back_on_a_hit_without_a_push() -> bool:
 	return true
 
 
-## 15 (5d558c1): the filled fan of a swing's arc goes; a thin rim at the reach stays
+## 15: the filled fan of a swing's arc goes; a thin rim at the reach stays
 ## and goes out with the swing. The arc's mesh: every point of it near the reach,
 ## none near the hero (a fan has its point there), the band thin.
 func test_the_swing_shows_a_thin_rim_not_a_filled_fan() -> bool:

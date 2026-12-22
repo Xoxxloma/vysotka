@@ -1,20 +1,6 @@
-## Acceptance, rules §8яу.19 and §8яу.32 (task 50, slice 2; the author: «почти все каморы имеют не
-## сильно большой АОЕ / возможно нужно будет добавить дальнобойных и будет интереснее»): the two
-## long-range chambers and «Белый шум», in a fight of the real game (main.tscn, the drum's loop), fired
-## as the player fires them - RMB (for the two with a direction: the aim, then the shot, task 51.8).
-## - «Гиперболоид» (`rail`): 40 to each on the line - it kills every light enemy of tier 1 (the creep
-##   30, the healer 35, the shooter 40), the shooter standing behind a creep too; no push; it breaks
-##   the armour (a brute's) and the shield (an elite's) of each it touches; reflashed - 60;
-## - «Гарпун» (`harpoon`): the first on the line takes 30, loses its armour, flies to the hero up to
-##   1.5 m before him and is stunned there 1.5 s; the one behind it is untouched; a brute is pulled
-##   twice slower; the Trio and the fused one are not pulled - the damage, and for the fused a stun of
-##   0.5 s (the Trio answers a stun her own way, §7а.5); reflashed - 45, a stun of 2.25 s;
-## - «Белый шум» (`white_noise`): at once (no direction), 15 to every enemy on screen, no push,
-##   reflashed always: +10 of psychosis a shot.
-## Not here: the hook's pull over a shaft (the pulled one falls) - no room of the test has one on a
-## line; the beam's and the hook's metres and the wall are game-developer's test_reach50 and the
-## shapes of test_qa_aim51; «Белый шум» bought from the engineer - test_qa_augments, test_qa_meta18.
-## Read by the code's names: Brute.armor() (is_intact()), Enemy.guard_of(EliteShield), is_stunned().
+## Acceptance, rules §8яу.19 and §8яу.32 in a fight of the real game, fired as the player fires them: «Гиперболоид»
+## (40 on a line, breaks armour and shields), «Гарпун» (30, pulls the first to the fists and stuns; bosses not
+## pulled, §7а.5), «Белый шум» (15 to all on screen, +10 psychosis). Metres and shapes: test_reach50, test_qa_aim51.
 extends "res://tests/qa/qa_fight51.gd"
 
 const KNOBS := {
@@ -33,14 +19,14 @@ const BOSS := "res://enemies/boss.tscn"
 const FUSED := "res://enemies/fused.tscn"
 
 
-## `id` under the hammer fired by F (§8ящ, task 65): at the cursor at once.
+## `id` under the hammer fired by F (§8ящ): at the cursor at once.
 func _fire(id: StringName, way: Vector3) -> void:
 	check(await _to(id), "control: `%s` under the hammer, charged" % id)
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)
 	var shots := fired.size()
-	await tap(&"drum_fire")  # §8ящ (task 65): F fires at the cursor at once
+	await tap(&"drum_fire")  # §8ящ: F fires at the cursor at once
 	await game_seconds(STRIKE_OUT)
 	check_eq(_shots_of(id, shots).size(), 1, "control: `%s` fired by F" % id)
 
@@ -291,7 +277,7 @@ func test_white_noise_strikes_everyone_on_screen_and_costs_ten() -> bool:
 	var before := drum.psychosis_total()
 	var shots := fired.size()
 	var from := enemy_hits.size()
-	await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+	await tap(&"drum_fire")  # §8ящ: F shoots
 	await game_seconds(STRIKE_OUT)
 	check_eq(_shots_of(&"white_noise", shots).size(), 1, "§8яу.19 «Белый шум» fired by F")
 	for index in all.size():
