@@ -229,6 +229,9 @@ func advance(delta: float) -> void:
 ## Rules §8ш.3 (task 21): the elites still to come with no shield (the snitch's;
 ## RunDirector sets it at a room's start).
 var bare_elites: int = 0
+## The room is a crowded one (TierComposer.crowded: tier 3's typists' or dense room; RunDirector sets it
+## at a room's start) - TypistGate's room cap.
+var crowded: bool = false
 ## Rules §8ц.3 (task 21): the house's guard (a module, &"" none) on
 ## house/guard_share of the creeps, shooters and shock-workers that come.
 var house_guard: StringName = &""
@@ -451,7 +454,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 		_delay_late_ones_by_their_queue()
 		_wave_size = scenes.size() + later
 		return
-	later += TYPIST_GATE.hold_over(scenes, elites, apart, _alive, _pending, wave_index, TYPIST_GATE.most(self))
+	later += TYPIST_GATE.hold_over(scenes, elites, apart, _alive, _pending, wave_index, TYPIST_GATE.most(self, crowded))
 	_place(scenes, elites, apart)
 	_wave_size = _wave_members.size() + later
 
@@ -806,7 +809,7 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 ## first), its RNG drawn as before.
 func _spawn_pending() -> void:
 	var spawned := 0
-	var typists_most := TYPIST_GATE.most(self) if not _pending.is_empty() else 0
+	var typists_most := TYPIST_GATE.most(self, crowded) if not _pending.is_empty() else 0
 	for i in range(_pending.size() - 1, -1, -1):
 		if spawned >= SPAWNS_PER_TICK:
 			return

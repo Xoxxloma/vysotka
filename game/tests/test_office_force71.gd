@@ -164,14 +164,16 @@ func test_the_first_meetings() -> bool:
 func test_the_typists_room() -> bool:
 	_pin(&"t3/typist_room", 1.0)
 	var rows := [_mixed(12)]
-	OfficeForce.new().compose(rows, 4, false, Tiers.STAIRS, _hall())
+	var force := OfficeForce.new()
+	force.compose(rows, 4, false, Tiers.STAIRS, _hall())
 	check_eq(_count(rows, Roles.DEPARTMENT), 3, "12 slots x t3/typist_room_dept 0.25: three clerks")
 	check_eq(_count(rows, Roles.TYPIST), 9, "the other nine typists")
-	check(OfficeForce.crowd_room, "the typists' cap of the crowded room")
+	check(force.crowded, "the typists' cap of the crowded room")
 	rows = [_mixed(12)]
-	OfficeForce.new().compose(rows, 1, false, Tiers.STAIRS, null)
+	force = OfficeForce.new()
+	force.compose(rows, 1, false, Tiers.STAIRS, null)
 	check(_count(rows, Roles.TYPIST) <= 4, "not in room 1: a plain room")
-	check(not OfficeForce.crowd_room, "room 1 plain")
+	check(not force.crowded, "room 1 plain")
 	return true
 
 
@@ -181,9 +183,10 @@ func test_the_dense_room() -> bool:
 	_pin(&"t3/dense_room", 1.0)
 	var rows := [_mixed(10), _mixed(8)]
 	rows[0].append({"role": &"brute", "elite": true})
-	OfficeForce.new().compose(rows, 4, false, Tiers.STAIRS, _hall())
+	var force := OfficeForce.new()
+	force.compose(rows, 4, false, Tiers.STAIRS, _hall())
 	check(_size(rows) >= 25, "19 slots x 1.5: %d" % _size(rows))
-	check(OfficeForce.crowd_room, "the crowded room's typist cap")
+	check(force.crowded, "the crowded room's typist cap")
 	var elites := 0
 	for wave: Array in rows:
 		elites += wave.filter(func(enemy: Dictionary) -> bool: return enemy.get("elite", false)).size()

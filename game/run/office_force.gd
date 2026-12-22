@@ -45,9 +45,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/dense_room": 0.2,
 	&"t3/dense_count": 1.5,
 }
-## The room composed last is a crowded one - the typists', the dense room (TypistGate's cap
-## `t3/typist_alive_room`; compose() runs as each fighting room of tier 3 begins).
-static var crowd_room: bool = false
 ## The open floor the Nomenklatura man needs (§8ях.3), metres.
 const OPEN_FLOOR := Vector2(10.0, 8.0)
 ## The roles of tiers 1-2 an elite's slot reads as (its own role when Roles.may_be_elite says so).
@@ -135,7 +132,6 @@ static func room_kind(at: int, draw: RandomNumberGenerator, decree: bool = false
 func _begin(decree: bool) -> void:
 	kind = room_kind(ordinal, rng, decree)
 	crowded = kind != PLAIN
-	crowd_room = crowded
 	red_max = roundi(Tiers.knob("red_max", TIER))
 	crowd = kind == TYPISTS
 

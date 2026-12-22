@@ -17,7 +17,6 @@ class FakeDirector:
 
 
 func cleanup() -> void:
-	OfficeForce.crowd_room = false
 	Tuning.remove_modifiers(SOURCE)
 	super.cleanup()
 
@@ -49,12 +48,10 @@ func _typist_entry() -> Dictionary:
 func test_the_caps_by_the_tier_and_the_room() -> bool:
 	check_near(OfficeForce.TUNING[&"t3/typist_alive_max"], 5.0, "75.1: five alive")
 	check_near(OfficeForce.TUNING[&"t3/typist_alive_room"], 10.0, "73.2в: ten in the typists' room, the dense room and «Аврал»")
-	check_eq(GATE.most(_room(3)), 5, "tier 3: five")
-	OfficeForce.crowd_room = true
-	check_eq(GATE.most(_room(3)), 10, "the crowded room: ten")
-	OfficeForce.crowd_room = false
-	check_eq(GATE.most(_room(2)), 0, "tier 2: no gate")
-	check_eq(GATE.most(add_node(Node.new())), 0, "no run's director: no gate")
+	check_eq(GATE.most(_room(3), false), 5, "tier 3: five")
+	check_eq(GATE.most(_room(3), true), 10, "the crowded room: ten")
+	check_eq(GATE.most(_room(2), true), 0, "tier 2: no gate")
+	check_eq(GATE.most(add_node(Node.new()), false), 0, "no run's director: no gate")
 	return true
 
 

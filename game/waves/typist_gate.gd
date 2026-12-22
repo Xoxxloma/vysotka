@@ -20,15 +20,15 @@ const RUSH := &"rush"
 const DECREES := &"decrees"
 
 
-## The most typists alive at once in the room of `waves`; 0 - no gate (not tier 3,
-## or no run's director beside it).
-static func most(waves: Node) -> int:
+## The most typists alive at once in the room of `waves` (`crowded`: a crowded room's, WaveDirector.crowded);
+## 0 - no gate (not tier 3, or no run's director beside it).
+static func most(waves: Node, crowded: bool) -> int:
 	var parent := waves.get_parent()
 	var director := parent.get_node_or_null(^"RunDirector") if parent != null else null
 	var run: RunState = director.get(&"run") as RunState if director != null else null
 	if run == null or run.level != OfficeForce.TIER:
 		return 0
-	var crowd := OfficeForce.crowd_room or _rush(waves.get_tree())
+	var crowd := crowded or _rush(waves.get_tree())
 	return maxi(roundi(OfficeForce.knob(&"t3/typist_alive_room" if crowd else &"t3/typist_alive_max")), 1)
 
 

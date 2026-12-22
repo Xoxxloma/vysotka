@@ -23,7 +23,7 @@ var ctx: RunContext
 ## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
 var _armor_filled: bool = false
 ## §13.11 (task 76.2): the room's waves were composed as a crowded one of tier 3
-## (TierComposer.crowded: the typists' or the dense room) - its music's.
+## (TierComposer.crowded: the typists' or the dense room) - its music's and TypistGate's cap (WaveDirector.crowded).
 var _crowd: bool = false
 
 
@@ -372,6 +372,7 @@ func _start_tier_room() -> void:
 		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
 		_enter_by(wave, type, type != Tiers.BOSS or (stand_in and not brigade) or roof)
 	var is_fight := not d._room_waves.is_empty()
+	ctx.waves.crowded = _crowd and Tiers.FIGHTING.has(type)
 	var soft := TierPlan.SOFT_START.enter(d.run, fighting_ordinal(), ctx.fight.player_health().hp if ctx.fight.player_health() != null else -1.0)
 	d._room_info = {
 		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
