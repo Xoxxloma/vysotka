@@ -97,7 +97,7 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	EliteShield.give(elite)
 	elite.position = _centre + way * 6.5
 	waves.add_child(elite)
-	waves.call(&"_track", elite)
+	waves.track(elite)
 	await game_seconds(1.5)
 	elite.global_position = _centre + way * 6.5
 	var armour := brute.armor()

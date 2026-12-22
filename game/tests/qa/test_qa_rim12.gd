@@ -61,7 +61,7 @@ func test_a_hit_on_her_flashes_a_rim_the_others_a_white_body() -> bool:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(5.0, 0.0, 0.0)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

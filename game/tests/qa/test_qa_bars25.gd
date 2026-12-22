@@ -89,7 +89,7 @@ func _enemy(role: StringName, at: Vector3, elite: bool = false, shield: bool = f
 		EliteShield.give(enemy)
 		enemy.position = Vector3(at.x, 0.0, at.z)
 		waves.add_child(enemy)
-		waves.call(&"_track", enemy)
+		waves.track(enemy)
 	else:
 		enemy = spawn(role, at, false, elite)
 	var until := clock.now + 1.5
@@ -106,7 +106,7 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 	enemy.setup(null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)

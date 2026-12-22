@@ -40,7 +40,7 @@ func _wall(face: float) -> void:
 func _brigade() -> Brigade:
 	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
 	add_node(brigade)
-	brigade.call(&"_begin_break", 60.0)
+	brigade.begin_break(60.0)
 	return brigade
 
 

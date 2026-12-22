@@ -126,7 +126,7 @@ func waking() -> bool:
 	return active and brigade != null and brigade.time_left() <= tuned(&"t2boss/overheat_wake")
 
 
-## Its break begun (Brigade._begin_break): the board, the line, the hiss.
+## Its break begun (Brigade.begin_break): the board, the line, the hiss.
 func begin(seconds: float) -> void:
 	began.emit(seconds)
 	var boss := brigade.foreman()

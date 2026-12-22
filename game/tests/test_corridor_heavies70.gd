@@ -81,8 +81,8 @@ static func _wide_ways(layout: RoomLayout, radius: float) -> int:
 func test_every_fighting_place_holds_the_wide_by_two_ways() -> bool:
 	var director := WaveDirector.new()
 	var radii: Array[float] = [
-		director._body_width(BRUTE), director._body_width(BRUTE, true),
-		director._body_width(LOADER), director._body_width(LOADER, true),
+		director.body_width(BRUTE), director.body_width(BRUTE, true),
+		director.body_width(LOADER), director.body_width(LOADER, true),
 	]
 	director.free()
 	check(radii[1] > EntryPoints.WIDE_BODY, "control: an elite brute wider than the generator's body (%.3f)" % radii[1])

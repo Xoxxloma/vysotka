@@ -96,7 +96,7 @@ func test_the_captions_over_the_foreman() -> bool:
 	var ring := LedBoard.numbered("BOSS2_FORM_RING_%d").map(func(key: StringName) -> String: return Strings.of(key))
 	check(not said.is_empty() and ring.has(said.back()), "§8у.13 a formation's line: %s" % [said])
 	check(brigade.line_text() == said.back(), "shown over the foreman")
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	var breaks := LedBoard.numbered("BOSS2_BREAK_%d").map(func(key: StringName) -> String: return Strings.of(key))
 	check(breaks.has(said.back()), "§8у.13 a break's line")
 	brigade.add_plan(100.0)

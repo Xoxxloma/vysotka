@@ -54,7 +54,7 @@ func _open_shop(who: StringName) -> bool:
 	var place: Node = _places().get(who)
 	if place == null:
 		return false
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.5)

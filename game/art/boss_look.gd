@@ -69,7 +69,7 @@ const PACE_HI := 1.4
 const IDLE_FILES: Dictionary[StringName, String] = {&"concierge": "idle_warden.fbx"}
 ## Her death: Meshy's dying_backwards (bought for the healer) put on her skeleton by MixamoClip with its hips'
 ## way (HIPS_ALL) as "mixamo/death" - she ends flat on her back, her three faces up; she sways to DEATH_WINDOW.x,
-## her soles stay, her legs settle till DEATH_WINDOW.y. The file is read anew, past the cache (_death_clip):
+## her soles stay, her legs settle till DEATH_WINDOW.y. The file is read anew, past the cache (death_clip):
 ## a healer's look pins the hips of the cached clip (ArtModel.pin_hips changes the shared Animation), which
 ## slid her soles and dragged her lying body.
 const DEATH_FILE := "res://art/characters/healer/fixed.glb"
@@ -300,7 +300,7 @@ func _load_walks() -> void:
 				_clips[key] = [clip, MixamoClip.planted_pace(clip, skeleton, to_model)]
 			library.add_animation(key, _clips[key][0])
 	if not _clips.has("death"):
-		var death := _death_clip(to_model, to_skeleton)
+		var death := death_clip(to_model, to_skeleton)
 		if death != null:
 			_clips["death"] = [death, 0.0]
 	if _clips.has("death"):
@@ -318,7 +318,7 @@ func _load_walks() -> void:
 ## Her death's clip on her skeleton (see DEATH_FILE): the file's own clip, never the cached one a look may have
 ## pinned; her hips at DEATH_WINDOW.x over their rest spot (the library's clip stands beside it: a hop sideways
 ## as it began). Null without the file.
-func _death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
+func death_clip(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 	if not ResourceLoader.exists(DEATH_FILE):
 		return null
 	var scene := ResourceLoader.load(DEATH_FILE, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene

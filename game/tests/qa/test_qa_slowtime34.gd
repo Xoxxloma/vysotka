@@ -101,7 +101,7 @@ func test_a_boss_slowed_1_5_s() -> bool:
 	boss.setup(player, arena.nav)
 	boss.position = player.global_position + _inward() * 8.0
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

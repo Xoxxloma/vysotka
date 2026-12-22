@@ -397,7 +397,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	shock.setup(null, arena.nav)
 	shock.position = _centre + Vector3.BACK * 4.0
 	waves.add_child(shock)
-	waves.call(&"_track", shock)
+	waves.track(shock)
 	await physics_frames(3)
 	deaths_now = _count("creep_death")
 	kill(shock)
@@ -408,7 +408,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	phantom.setup(null, arena.nav)
 	phantom.position = _centre + Vector3.BACK * 4.0
 	waves.add_child(phantom)
-	waves.call(&"_track", phantom)
+	waves.track(phantom)
 	await physics_frames(3)
 	deaths_now = _count("creep_death")
 	var phantoms_now := _count("phantom_death")

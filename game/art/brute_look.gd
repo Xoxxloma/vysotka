@@ -288,7 +288,7 @@ func _add_steam() -> void:
 	_steam.scale_amount_curve = grow
 	if _steam_mesh == null:
 		_steam_mesh = ChamberFx.soft_puff(0.4)
-		_steam_paint = ChamberFx._soft_particles()
+		_steam_paint = ChamberFx.soft_particles()
 		_steam_fade = ChamberFx._fading(STEAM_COLOR)
 	_steam.mesh = _steam_mesh
 	_steam.material_override = _steam_paint

@@ -78,7 +78,7 @@ func _lines_of_a_talk(who: StringName) -> Array[String]:
 	var place := _place(who)
 	if place == null:
 		return out
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.3)
@@ -208,7 +208,7 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	await start_main(20151, SHELTER)
 	await physics_frames(5)
 	var place := _place(&"engineer")
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.3)
@@ -238,7 +238,7 @@ func test_no_school_words_for_the_teacher_s_tasks() -> bool:
 	await start_main(20161, SHELTER)
 	await physics_frames(5)
 	var place := _place(&"teacher")
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.3)

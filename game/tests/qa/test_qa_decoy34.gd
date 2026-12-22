@@ -127,7 +127,7 @@ func _boss(at: Vector3) -> Enemy:
 	boss.setup(player, arena.nav)
 	boss.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

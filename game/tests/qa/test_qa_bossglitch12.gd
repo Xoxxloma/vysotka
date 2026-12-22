@@ -22,7 +22,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> BossLook:
 	_b.setup(player, arena.nav)
 	_b.position = HERO + Vector3(4.0, 0.0, 0.0)
 	waves.add_child(_b)
-	waves.call(&"_track", _b)
+	waves.track(_b)
 	var until := clock.now + 3.0
 	while clock.now < until and not _b.is_active():
 		await physics_frames(1)

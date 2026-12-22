@@ -63,7 +63,7 @@ func test_each_persona_runs_her_own_run_at_her_speed() -> bool:
 		# Her change of persona plays a blow of hers (Crouch_Pull_and_Throw); her mind
 		# still, nothing ends it: its end now, her movement on.
 		if not look.current_action().is_empty():
-			look.call(&"_end_action")
+			look.end_action()
 		var run := "%s/run_%s" % [BossLook.MIXAMO_LIBRARY, persona]
 		check_eq(look.run_animation, run, "A1: the %s runs her own run (%s)" % [persona, BossLook.RUN_FILES[persona]])
 		var rate := speed / look.natural_run_speed

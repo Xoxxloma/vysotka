@@ -128,7 +128,7 @@ func _enemy_of(path: String, at: Vector3, chase: bool) -> Enemy:
 	enemy.setup(player if chase else null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	waves.call(&"_track", enemy)
+	waves.track(enemy)
 	var until := clock.now + 1.5
 	while not enemy.is_active() and clock.now < until:
 		await physics_frames(1)

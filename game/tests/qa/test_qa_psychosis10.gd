@@ -560,7 +560,7 @@ func test_the_record_of_the_loop() -> bool:
 		phantom.setup(null, arena.nav)
 		phantom.position = _centre + Vector3.BACK * 3.0
 		waves.add_child(phantom)
-		waves.call(&"_track", phantom)
+		waves.track(phantom)
 		await physics_frames(3)
 		kill(phantom)
 		await physics_frames(3)

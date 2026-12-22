@@ -97,8 +97,8 @@ func test_an_elite_by_its_own_body() -> bool:
 	_setup([Rect2(-9.0, 0.82, 1.0, 1.0), Rect2(9.0, -0.5, 1.0, 1.0)] as Array[Rect2])
 	await physics_frames(2)
 	_director._arena = _arena
-	var brute := _director._body_width(BRUTE_SCENE)
-	var elite := _director._body_width(BRUTE_SCENE, true)
+	var brute := _director.body_width(BRUTE_SCENE)
+	var elite := _director.body_width(BRUTE_SCENE, true)
 	check(brute < 0.82 and elite > 0.82, "control: a brute %.3f, an elite %.3f, the gap 0.82" % [brute, elite])
 	var for_brute := _director._wide_ways(_ways(), brute)
 	check_eq(for_brute.size(), 1, "one way clear for a brute")
@@ -120,7 +120,7 @@ func test_a_clear_line_into_a_pocket_is_no_way() -> bool:
 	_setup([Rect2(-12.0, -2.5, 4.5, 1.0), Rect2(-12.0, 1.5, 4.5, 1.0), Rect2(-7.0, -2.5, 1.0, 5.0)] as Array[Rect2])
 	await physics_frames(2)
 	_director._arena = _arena
-	var brute := _director._body_width(BRUTE_SCENE)
+	var brute := _director.body_width(BRUTE_SCENE)
 	var at := Vector2(-12.0, 0.0)
 	check(EntryPoints.walk_clear(_arena.layout, at, Vector2.RIGHT, brute), "control: the west line clear all along for a brute")
 	var wide := _director._wide_ways(_ways(), brute)

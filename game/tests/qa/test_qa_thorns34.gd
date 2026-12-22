@@ -63,7 +63,7 @@ func test_shots_and_beams_take_nothing_back() -> bool:
 	welder.setup(null, arena.nav)
 	welder.position = player.global_position + _inward() * 1.5
 	waves.add_child(welder)
-	waves.call(&"_track", welder)
+	waves.track(welder)
 	await physics_frames(5)
 	back_from = enemy_hits.size()
 	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, welder, -_inward(), 0.0, Welder.BEAM_TAG))

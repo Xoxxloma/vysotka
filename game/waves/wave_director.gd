@@ -236,7 +236,7 @@ var _armor_rng := RandomNumberGenerator.new()
 func adopt(enemy: Node3D) -> void:
 	if enemy == null or _alive.has(enemy):
 		return
-	_track(enemy)
+	track(enemy)
 	enemy_spawned.emit(enemy)
 
 
@@ -612,7 +612,7 @@ func _all_ways() -> Array[Dictionary]:
 ## enemy as it comes - its scene's body_radius times its growth (Enemy.grown_scale,
 ## an elite's with it) - one instance made per kind, never in the tree; 0 for
 ## no enemy. Kept per scene and elite.
-func _body_width(scene: PackedScene, elite: bool = false) -> float:
+func body_width(scene: PackedScene, elite: bool = false) -> float:
 	if scene == null:
 		return 0.0
 	var key := "%s|%s" % [scene.resource_path, elite]
@@ -631,7 +631,7 @@ func _body_width(scene: PackedScene, elite: bool = false) -> float:
 
 ## True when `scene`'s enemy comes as wide as EntryPoints.WIDE_FROM or wider.
 func _is_wide(scene: PackedScene, elite: bool = false) -> bool:
-	return _body_width(scene, elite) >= EntryPoints.WIDE_FROM
+	return body_width(scene, elite) >= EntryPoints.WIDE_FROM
 
 
 ## The ways in that still have enemies to let in (index -> true).
@@ -670,7 +670,7 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		else:
 			way = ways[next_way % ways.size()]
 			next_way += 1
-		var width := _body_width(scenes[i], elites[i])
+		var width := body_width(scenes[i], elites[i])
 		if width >= EntryPoints.WIDE_FROM:
 			var wide_ways := _wide_ways(ways, width)
 			# None of the ways open now holds it while one of the room's does (that
@@ -770,7 +770,7 @@ func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
 ## True while a body stands on the spot `pending` steps out at by its way
 ## (WAY_MOUTH: on top of one held up in the way's mouth), WAY_MOUTH.WAIT_MAX at most.
 func _mouth_waits(pending: Dictionary) -> bool:
-	if not is_inside_tree() or not WAY_MOUTH.taken(get_tree(), pending["way"], _body_width(pending["scene"], pending["elite"])):
+	if not is_inside_tree() or not WAY_MOUTH.taken(get_tree(), pending["way"], body_width(pending["scene"], pending["elite"])):
 		return false
 	if not pending.has("held"):
 		pending["held"] = _room_time
@@ -939,13 +939,13 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		actor.spawn_in(_tuned(&"wave/spawn_telegraph"))
 	elif brigade != null:
 		brigade.spawn_in(_tuned(&"wave/spawn_telegraph"))
-	_track(enemy)
+	track(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy
 
 
-## The wave waits for this enemy until it dies or leaves the tree.
-func _track(enemy: Node3D) -> void:
+## The wave waits for this enemy until it dies or leaves the tree; enemy_spawned is not sent (adopt() sends it).
+func track(enemy: Node3D) -> void:
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null:
 		push_error("WaveDirector: %s has no Health child, the wave will not wait for it" % enemy.name)

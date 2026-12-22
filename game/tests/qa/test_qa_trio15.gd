@@ -35,7 +35,7 @@ func _places() -> Dictionary:
 
 
 ## The figure of a place: the node with work_clips() (the place itself or a child).
-static func _figure(place: Node) -> Node3D:
+static func figure_of(place: Node) -> Node3D:
 	if place == null:
 		return null
 	if place.has_method(&"work_clips"):
@@ -47,10 +47,10 @@ static func _figure(place: Node) -> Node3D:
 
 
 ## `method` of the place, or else of its figure; null when neither has it.
-static func _ask(place: Node, method: StringName, args: Array = []) -> Variant:
+static func ask_place(place: Node, method: StringName, args: Array = []) -> Variant:
 	if place.has_method(method):
 		return place.callv(method, args)
-	var figure := _figure(place)
+	var figure := figure_of(place)
 	if figure != null and figure.has_method(method):
 		return figure.callv(method, args)
 	return null
@@ -117,8 +117,8 @@ var _off := 0.0
 ## other's, not within 0.6 m of a figure: [point, degrees off the figure's `facing`].
 func _spots(place: Node, facing: Vector3) -> Array:
 	var out: Array = []
-	var figure := _figure(place)
-	var from: Vector3 = _ask(place, &"talk_from")
+	var figure := figure_of(place)
+	var from: Vector3 = ask_place(place, &"talk_from")
 	var forward := Vector3(facing.x, 0.0, facing.z).normalized()
 	for radius: float in [0.0, 0.4, 0.8, 1.15, 1.4]:
 		for i in (1 if radius == 0.0 else 24):
@@ -133,9 +133,9 @@ func _spots(place: Node, facing: Vector3) -> Array:
 				continue
 			var fits := true
 			for other: Node in _places().values():
-				if _figure(other) != null and flat_distance(point, _figure(other).global_position) < 0.6:
+				if figure_of(other) != null and flat_distance(point, figure_of(other).global_position) < 0.6:
 					fits = false
-				if other != place and flat_distance(point, _ask(other, &"talk_from")) <= flat_distance(point, from):
+				if other != place and flat_distance(point, ask_place(other, &"talk_from")) <= flat_distance(point, from):
 					fits = false
 			if fits:
 				var off := rad_to_deg(forward.angle_to(flat(point - figure.global_position))) if forward.length() > 0.5 else 0.0
@@ -294,9 +294,9 @@ func _open(run_seed: int, knobs: Dictionary = IN) -> void:
 ## in _off); false when there is no spot in reach. `look`: the front measured from instead
 ## of its `facing` (its head) - the engineer's hips.
 func _stand_by(place: Node, turn: float = 0.0, most: float = 180.0, look: Vector3 = Vector3.ZERO) -> bool:
-	if not _ask(place, &"talk_from") is Vector3:
+	if not ask_place(place, &"talk_from") is Vector3:
 		return false
-	var facing: Variant = _ask(place, &"facing") if look == Vector3.ZERO else look
+	var facing: Variant = ask_place(place, &"facing") if look == Vector3.ZERO else look
 	var spots := _spots(place, facing if facing is Vector3 else Vector3.ZERO)
 	if spots.is_empty():
 		return false
@@ -321,7 +321,7 @@ func _stand_by(place: Node, turn: float = 0.0, most: float = 180.0, look: Vector
 
 ## The hero on open floor about 5 m from `place`'s figure, 3.5 m or more from all three.
 func _stand_far(place: Node) -> void:
-	var figure := _figure(place)
+	var figure := figure_of(place)
 	var away := figure.global_position
 	var best := Vector3.INF
 	for i in 24:
@@ -331,7 +331,7 @@ func _stand_far(place: Node) -> void:
 		var point := arena.to_global(Vector3(open.x, 0.0, open.y))
 		var nearest := INF
 		for other: Node in _places().values():
-			nearest = minf(nearest, flat_distance(point, _figure(other).global_position))
+			nearest = minf(nearest, flat_distance(point, figure_of(other).global_position))
 		if nearest >= 3.5 and (best == Vector3.INF or flat_distance(point, away) < flat_distance(best, away)):
 			best = point
 	if best != Vector3.INF:
@@ -428,7 +428,7 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	var layout: RoomLayout = arena.layout
 	var kits := {&"engineer": _kit_at(layout, "bench"), &"doctor": _kit_at(layout, "seat"), &"teacher": _kit_at(layout, "desk")}
 	for who in WHO:
-		var figure := _figure(places[who])
+		var figure := figure_of(places[who])
 		check(figure != null, "§8и.2 the %s's figure" % who)
 		if figure == null:
 			continue
@@ -440,13 +440,13 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 		for other in WHO:
 			if other != who and own is Vector2 and kits[other] is Vector2:
 				check(at.distance_to(own) < at.distance_to(kits[other]), "§8и.2 the %s nearer his place than the %s's" % [who, other])
-		var seat: Variant = _ask(places[who], &"seat")
+		var seat: Variant = ask_place(places[who], &"seat")
 		if who == &"engineer":
 			check(seat == null, "§8и.2 the engineer stands")
 		else:
 			check(seat is Node3D, "§8и.2 the %s has his seat" % who)
 	# The teacher behind his desk: the desk south of him (towards the camera), the board north.
-	var teacher := _flat_local(_figure(places[&"teacher"]).global_position)
+	var teacher := _flat_local(figure_of(places[&"teacher"]).global_position)
 	var desk: Variant = kits[&"teacher"]
 	var board: Variant = _kit_at(layout, "board")
 	check(desk is Vector2 and teacher.y < (desk as Vector2).y, "§8и.2 the teacher behind his desk (north of it): %s, the desk %s" % [teacher, desk])
@@ -459,13 +459,13 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	var down := {&"engineer": 0, &"teacher": 0}
 	var unread := {&"engineer": 0, &"teacher": 0}
 	for who: StringName in offs:
-		check(_ask(places[who], &"work_surface") is Node3D, "§8и.2 the %s's work surface" % who)
+		check(ask_place(places[who], &"work_surface") is Node3D, "§8и.2 the %s's work surface" % who)
 	for i in 20:
 		await game_seconds(0.5)
 		for who: StringName in offs:
-			var figure := _figure(places[who])
-			var surface: Variant = _ask(places[who], &"work_surface")
-			var facing: Variant = _ask(places[who], &"facing")
+			var figure := figure_of(places[who])
+			var surface: Variant = ask_place(places[who], &"work_surface")
+			var facing: Variant = ask_place(places[who], &"facing")
 			if not (surface is Node3D and facing is Vector3):
 				continue
 			var hips := _hips_front(await _drawn(figure, ["LeftUpLeg", "RightUpLeg"]))
@@ -503,8 +503,8 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 		check(place != null, "control: the %s" % who)
 		if place == null:
 			continue
-		var figure := _figure(place)
-		var clips: PackedStringArray = _ask(place, &"work_clips")
+		var figure := figure_of(place)
+		var clips: PackedStringArray = ask_place(place, &"work_clips")
 		check(clips.size() >= 4 and clips.size() <= 5, "§8и.2 the %s at work on 4-5 clips: %s" % [who, clips])
 		var players := figure.find_children("*", "AnimationPlayer", true, false)
 		check(not players.is_empty(), "control: the %s's AnimationPlayer" % who)
@@ -515,22 +515,22 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 			if has:
 				lengths_of[clip] = (players[0] as AnimationPlayer).get_animation(clip).length / maxf(absf((players[0] as AnimationPlayer).speed_scale), 0.01)
 		lengths[who] = lengths_of
-		check(clips.has(String(_ask(place, &"current_clip"))), "§8и.2 the %s at work from the start: %s" % [who, _ask(place, &"current_clip")])
-		var changes: Array = [[clock.now, String(_ask(place, &"current_clip"))]]
+		check(clips.has(String(ask_place(place, &"current_clip"))), "§8и.2 the %s at work from the start: %s" % [who, ask_place(place, &"current_clip")])
+		var changes: Array = [[clock.now, String(ask_place(place, &"current_clip"))]]
 		heard[who] = changes
 		check(figure.has_signal(&"clip_changed"), "control: the %s's clip_changed" % who)
 		if figure.has_signal(&"clip_changed"):
 			figure.connect(&"clip_changed", func(clip: String) -> void: changes.append([clock.now, clip]))
 	var blend: Variant = null
-	if not places.is_empty() and _figure(places.values()[0]) != null:
-		blend = (_figure(places.values()[0]).get_script() as Script).get_script_constant_map().get("BLEND_SEC")
+	if not places.is_empty() and figure_of(places.values()[0]) != null:
+		blend = (figure_of(places.values()[0]).get_script() as Script).get_script_constant_map().get("BLEND_SEC")
 	check(blend is float and float(blend) >= 0.2 and float(blend) <= 0.45, "§8и.2 the blend ~0.3 s: %s" % [blend])
 	await game_seconds(90.0)
 	for who in WHO:
 		if not heard.has(who):
 			continue
 		var changes: Array = heard[who]
-		var clips: PackedStringArray = _ask(places[who], &"work_clips")
+		var clips: PackedStringArray = ask_place(places[who], &"work_clips")
 		var seen := {}
 		var twice := 0
 		var rounds_off: Array[String] = []
@@ -651,7 +651,7 @@ const SWEEP := 64
 
 ## §8и.2: while the teacher writes and types his wrists are over his desk's top (the notebook is on the desk).
 func _over_top_look(place: Node, when: String) -> void:
-	var bones := await _drawn(_figure(place), ["LeftHand", "RightHand"])
+	var bones := await _drawn(figure_of(place), ["LeftHand", "RightHand"])
 	await _probe_only(&"teacher", "surface")
 	_on_top_looks += 1
 	for side: String in ["Left", "Right"]:
@@ -676,7 +676,7 @@ func _probe_only(who: StringName, kind: String) -> void:
 
 ## One look at `who`'s hips on his seat (`when` names the moment).
 func _seat_look(who: StringName, place: Node, when: String) -> void:
-	var bones := await _drawn(_figure(place), ["Hips"])
+	var bones := await _drawn(figure_of(place), ["Hips"])
 	var hips: Vector3 = bones.get("Hips", Vector3.INF)
 	if hips == Vector3.INF:
 		return
@@ -686,7 +686,7 @@ func _seat_look(who: StringName, place: Node, when: String) -> void:
 	# seat_top(): the surface sat on - the seat's drawn surface under the hips (a chair's
 	# back stands higher), read at the first look.
 	if not _tops.has(who) and depth <= 0.02 and drop < INF:
-		_tops[who] = [_ask(place, &"seat_top"), hips.y - drop]
+		_tops[who] = [ask_place(place, &"seat_top"), hips.y - drop]
 	if depth > 0.02:
 		_sunk[who] = "%.2f m in, %s" % [depth, when]
 	elif drop > 0.3:
@@ -695,7 +695,7 @@ func _seat_look(who: StringName, place: Node, when: String) -> void:
 
 ## One look at `who`'s hands and forearms by his desk or bench.
 func _hands_look(who: StringName, place: Node, when: String, graze: float) -> void:
-	var bones := await _drawn(_figure(place), ["LeftHand", "RightHand", "LeftForeArm", "RightForeArm"])
+	var bones := await _drawn(figure_of(place), ["LeftHand", "RightHand", "LeftForeArm", "RightForeArm"])
 	await _probe_only(who, "surface")
 	for side: String in ["Left", "Right"]:
 		var hand: Vector3 = bones.get(side + "Hand", Vector3.INF)
@@ -754,12 +754,12 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 	_off_top = []
 	_on_top_looks = 0
 	for who: StringName in [&"doctor", &"teacher"]:
-		var seat: Variant = _ask(places[who], &"seat")
+		var seat: Variant = ask_place(places[who], &"seat")
 		check(seat is Node3D, "control: the %s's seat" % who)
 		if seat is Node3D:
 			_seats[who] = _solid(seat)
 	for who: StringName in [&"teacher", &"engineer"]:
-		var surface: Variant = _ask(places[who], &"work_surface")
+		var surface: Variant = ask_place(places[who], &"work_surface")
 		check(surface is Node3D, "control: the %s's work surface" % who)
 		if surface is Node3D:
 			_surfaces[who] = _solid(surface)
@@ -769,7 +769,7 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 	for who in WHO:
 		if not _seats.has(who) and not _surfaces.has(who):
 			continue
-		var figure := _figure(places[who])
+		var figure := figure_of(places[who])
 		var players := figure.find_children("*", "AnimationPlayer", true, false)
 		check(not players.is_empty(), "control: the %s's AnimationPlayer" % who)
 		if players.is_empty():
@@ -778,8 +778,8 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 		_drive(figure, false)
 		# The talk clips too: a talk may reach out over the desk (the teacher's
 		# «disapproval» stretches an arm 0.6 m on).
-		var clips: PackedStringArray = (_ask(places[who], &"work_clips") as PackedStringArray).duplicate()
-		clips.append_array(_ask(places[who], &"talk_clips") as PackedStringArray)
+		var clips: PackedStringArray = (ask_place(places[who], &"work_clips") as PackedStringArray).duplicate()
+		clips.append_array(ask_place(places[who], &"talk_clips") as PackedStringArray)
 		for clip: String in clips:
 			if not player_of.has_animation(clip):
 				continue
@@ -807,9 +807,9 @@ func test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench() -> b
 			next_seat += 0.5
 			samples += 1
 			for who: StringName in _seats:
-				await _seat_look(who, places[who], "live at %.1f s (%s)" % [clock.now, _ask(places[who], &"current_clip")])
+				await _seat_look(who, places[who], "live at %.1f s (%s)" % [clock.now, ask_place(places[who], &"current_clip")])
 		for who: StringName in _surfaces:
-			await _hands_look(who, places[who], "live at %.2f s (%s)" % [clock.now, _ask(places[who], &"current_clip")], 0.02)
+			await _hands_look(who, places[who], "live at %.2f s (%s)" % [clock.now, ask_place(places[who], &"current_clip")], 0.02)
 		hand_looks += 1
 	check(samples >= 30, "control: their live work watched %d times" % samples)
 	check(hand_looks >= 200, "control: their hands looked at %d times live" % hand_looks)
@@ -847,7 +847,7 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		if place == null:
 			check(false, "control: the %s" % who)
 			continue
-		var figure := _figure(place)
+		var figure := figure_of(place)
 		# From afar: no hint.
 		await _stand_far(place)
 		check(_hints().is_empty(), "§8и.3 no hint from afar (the %s): %s" % [who, _hints().map(func(l: Label3D) -> String: return l.text)])
@@ -868,22 +868,22 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		check(hints.size() == 1 and hints[0].text.begins_with("E — поговорить"), "§8и.3 «E — поговорить» by the %s: %s" % [who, hints.map(func(l: Label3D) -> String: return l.text)])
 		if hints.size() == 1:
 			check(flat_distance(hints[0].global_position, figure.global_position) <= 1.0, "§8и.3 the hint over the %s: %.1f m off" % [who, flat_distance(hints[0].global_position, figure.global_position)])
-		var work_clips: PackedStringArray = _ask(place, &"work_clips")
-		var talk_clips: PackedStringArray = _ask(place, &"talk_clips")
+		var work_clips: PackedStringArray = ask_place(place, &"work_clips")
+		var talk_clips: PackedStringArray = ask_place(place, &"talk_clips")
 		check(talk_clips.size() >= 1 and talk_clips.size() <= 2, "§8и.3 the %s's 1-2 talk clips: %s" % [who, talk_clips])
 		var before := await _drawn(figure, ["Hips", "LeftUpLeg", "RightUpLeg"])
 		var own := flat(figure.global_basis.z)
 		# How far off the hero his look is at work, just before E.
-		var look0: Variant = _ask(place, &"facing")
+		var look0: Variant = ask_place(place, &"facing")
 		var off0 := rad_to_deg((look0 as Vector3).angle_to(flat(player.global_position - figure.global_position))) if look0 is Vector3 else -1.0
 		var from := player.global_position
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.1)
-		check(bool(_ask(place, &"is_talking")), "§8и.3 E: the %s talks" % who)
+		check(bool(ask_place(place, &"is_talking")), "§8и.3 E: the %s talks" % who)
 		check(_talking() == place or _talking() == figure, "§8и.3 the director talks to the %s" % who)
-		check(talk_clips.has(String(_ask(place, &"current_clip"))) and not work_clips.has(String(_ask(place, &"current_clip"))), "§8и.3 the %s stops work for a talk clip within ~0.3 s: %s" % [who, _ask(place, &"current_clip")])
+		check(talk_clips.has(String(ask_place(place, &"current_clip"))) and not work_clips.has(String(ask_place(place, &"current_clip"))), "§8и.3 the %s stops work for a talk clip within ~0.3 s: %s" % [who, ask_place(place, &"current_clip")])
 		await game_seconds(0.8)
-		var facing: Variant = _ask(place, &"facing")
+		var facing: Variant = ask_place(place, &"facing")
 		var to_hero := flat(player.global_position - figure.global_position)
 		var off1 := rad_to_deg((facing as Vector3).angle_to(to_hero)) if facing is Vector3 else 999.0
 		check(off1 <= 30.0, "§8и.3 the %s turns to the hero: %.0f° off" % [who, off1])
@@ -921,8 +921,8 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		# Esc: the talk over, back to work.
 		await press_key(KEY_ESCAPE)
 		await game_seconds(BLEND + 0.4)
-		check(not bool(_ask(place, &"is_talking")) and _talking() == null, "§8и.3 Esc ends the talk with the %s" % who)
-		check(work_clips.has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work: %s" % [who, _ask(place, &"current_clip")])
+		check(not bool(ask_place(place, &"is_talking")) and _talking() == null, "§8и.3 Esc ends the talk with the %s" % who)
+		check(work_clips.has(String(ask_place(place, &"current_clip"))), "§8и.3 the %s back at work: %s" % [who, ask_place(place, &"current_clip")])
 		check(panel == null or not bool(panel.call(&"is_shown")), "§8и.3 the panel gone")
 		check(player.control_enabled, "§8и.3 the hero his own again")
 	await finish()
@@ -939,13 +939,13 @@ func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: Pa
 		await physics_frames(1)
 	_steer(Vector3.ZERO)
 	check(flat_distance(player.global_position, at) <= 0.05, "§8н.14 the window open: moving does nothing - he stands: %.2f m" % flat_distance(player.global_position, at))
-	check(bool(_ask(place, &"is_talking")), "§8н.14 the talk with the %s goes on" % who)
+	check(bool(ask_place(place, &"is_talking")), "§8н.14 the talk with the %s goes on" % who)
 	# Past ~2.5 m (a teleport): the talk over, the ally back at work.
 	place_player(path[path.size() - 1] if not path.is_empty() else from + Vector3.RIGHT * (END_REACH + 1.0))
 	await game_seconds(BLEND + 0.4)
 	check(flat_distance(player.global_position, from) >= END_REACH + 0.3, "control: put %.1f m off the %s" % [flat_distance(player.global_position, from), who])
-	check(_talking() == null and not bool(_ask(place, &"is_talking")), "§8и.3 past ~2.5 m the talk with the %s ends" % who)
-	check((_ask(place, &"work_clips") as PackedStringArray).has(String(_ask(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
+	check(_talking() == null and not bool(ask_place(place, &"is_talking")), "§8и.3 past ~2.5 m the talk with the %s ends" % who)
+	check((ask_place(place, &"work_clips") as PackedStringArray).has(String(ask_place(place, &"current_clip"))), "§8и.3 the %s back at work" % who)
 
 
 ## 3: the talk goes on within ~2.5 m and ends past it, the ally back at work (with the dialogue's window,
@@ -963,7 +963,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		if place == null:
 			check(false, "control: the %s" % who)
 			continue
-		var from: Vector3 = _ask(place, &"talk_from")
+		var from: Vector3 = ask_place(place, &"talk_from")
 		var placed := await _stand_by(place)
 		check(placed, "control: by the %s" % who)
 		if not placed:
@@ -976,7 +976,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 			continue
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
-		check(bool(_ask(place, &"is_talking")), "control: talking to the %s" % who)
+		check(bool(ask_place(place, &"is_talking")), "control: talking to the %s" % who)
 		await _the_window_holds_him(place, who, from, path)
 		continue
 	# The teacher: E ends the talk, he sells nothing.
@@ -984,7 +984,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 	if teacher != null and await _stand_by(teacher):
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
-		check(bool(_ask(teacher, &"is_talking")), "control: talking to the teacher")
+		check(bool(ask_place(teacher, &"is_talking")), "control: talking to the teacher")
 		var panel := _panel()
 		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
 		# §8н.14: E steps the talk's lines (a line two presses, the hero's answer one); at its end (the choice)
@@ -999,7 +999,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 			steps += 1
 		await tap(&"interact")
 		await game_seconds(BLEND + 0.2)
-		check(not bool(_ask(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")
+		check(not bool(ask_place(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")
 	await finish()
 	return true
 
@@ -1046,7 +1046,7 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	await physics_frames(5)
 	check_near(player.health.max_hp - most, HP_GAIN, "§8и.5 +25 health from the doctor", 0.01)
 	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE, "§8и.5 40 scrap for it", 0.01)
-	check(bool(_ask(doctor, &"is_talking")), "§8и.5 (R-83) the talk goes on after the buy")
+	check(bool(ask_place(doctor, &"is_talking")), "§8и.5 (R-83) the talk goes on after the buy")
 	check(_offer().contains("куплено"), "§8и.5 the line «куплено»: %s" % _offer())
 	most = player.health.max_hp
 	await tap(&"interact")
@@ -1063,7 +1063,7 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	await physics_frames(5)
 	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8и.5 the module's install screen")
 	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
-	check(_talking() == null and not bool(_ask(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
+	check(_talking() == null and not bool(ask_place(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
 	var id: StringName = director.call(&"offered_module")
 	check(bool(director.call(&"install_carried", id, 1)), "control: installed")
 	await physics_frames(5)
@@ -1125,7 +1125,7 @@ func test_their_light_the_figures_key_as_the_hero() -> bool:
 				hero_key = toon.get_shader_parameter(&"key_energy")
 	check(hero_key != null, "control: the hero's toon key")
 	for who in WHO:
-		var figure := _figure(places.get(who)) if places.has(who) else null
+		var figure := figure_of(places.get(who)) if places.has(who) else null
 		if figure == null:
 			check(false, "control: the %s" % who)
 			continue
@@ -1145,7 +1145,7 @@ func test_their_light_the_figures_key_as_the_hero() -> bool:
 	edit_base(ArtToon.KEY_ENERGY_KEY, 0.8)
 	await physics_frames(2)
 	for who in WHO:
-		var figure := _figure(places.get(who)) if places.has(who) else null
+		var figure := figure_of(places.get(who)) if places.has(who) else null
 		if figure == null:
 			continue
 		var keys: Array[float] = []

@@ -32,7 +32,7 @@ func _setup(run_seed: int, knobs: Dictionary) -> Enemy:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(6.0, 0.0, 0.0)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	_phases = []
 	boss.connect(&"phase_changed", _on_phase)
 	var until := clock.now + 3.0

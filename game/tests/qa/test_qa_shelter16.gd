@@ -257,7 +257,7 @@ func _open_spot(from_three: float, from_door: float) -> Vector3:
 			var point := _world(open)
 			var fits := door == null or flat_distance(point, door.get_entry_point()) >= from_door
 			for place: Node in _places().values():
-				if flat_distance(point, TRIO._figure(place).global_position) < from_three:
+				if flat_distance(point, TRIO.figure_of(place).global_position) < from_three:
 					fits = false
 			if fits and (best == Vector3.INF or open.length() < _flat_local(best).length()):
 				best = point
@@ -448,7 +448,7 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 		var inward := Vector3(door.global_basis.z.x, 0.0, door.global_basis.z.z).normalized()
 		goals["the door"] = door.get_entry_point() + inward * 1.0
 	for who: StringName in _places():
-		goals["the %s's talk point" % who] = TRIO._ask(_places()[who], &"talk_from")
+		goals["the %s's talk point" % who] = TRIO.ask_place(_places()[who], &"talk_from")
 	check(goals.size() == 4, "control: the door and three talk points: %s" % [goals.keys()])
 	for name: String in goals:
 		var goal: Vector3 = goals[name]
@@ -460,10 +460,10 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 	var bodies: Array[Rect2] = []
 	bodies.append_array(layout.obstacles)
 	for place: Node in _places().values():
-		var seat: Variant = TRIO._ask(place, &"seat")
+		var seat: Variant = TRIO.ask_place(place, &"seat")
 		if not seat is Node3D:
 			continue
-		var at := _flat_local(TRIO._figure(place).global_position)
+		var at := _flat_local(TRIO.figure_of(place).global_position)
 		var spot := Rect2(at - Vector2(0.35, 0.35), Vector2(0.7, 0.7))
 		for node in [seat] + (seat as Node).find_children("*", "MeshInstance3D", true, false):
 			if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
@@ -605,11 +605,11 @@ func test_the_three_without_an_outline() -> bool:
 	check_eq(places.size(), 3, "control: the three")
 	for who: StringName in places:
 		var place: Node = places[who]
-		var figure := TRIO._figure(place)
+		var figure := TRIO.figure_of(place)
 		await _put(_flat_local(figure.global_position) + Vector2(0.0, 5.0))
 		var drawn := _outlines(figure)
 		check(drawn.is_empty(), "§8к.6 no outline on the %s from afar: %s" % [who, drawn])
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		drawn = _outlines(figure)
 		check(drawn.is_empty(), "§8к.6 no outline on the %s within reach: %s" % [who, drawn])
@@ -685,7 +685,7 @@ func test_each_in_a_warm_light_of_his_own() -> bool:
 	var things := {&"teacher": "desk", &"engineer": "bench", &"doctor": "seat"}
 	for who: StringName in places:
 		var place: Node = places[who]
-		var figure := TRIO._figure(place)
+		var figure := TRIO.figure_of(place)
 		var ground := Vector3(figure.global_position.x, arena.global_position.y + 0.02, figure.global_position.z)
 		var own: Light3D = null
 		var seen := PackedStringArray()
@@ -698,7 +698,7 @@ func test_each_in_a_warm_light_of_his_own() -> bool:
 			seen.append("%s %s" % [light.name, _light_colour(light)])
 			var mine := true
 			for other: StringName in places:
-				var body := TRIO._figure(places[other])
+				var body := TRIO.figure_of(places[other])
 				if other != who and flat_distance(light.global_position, body.global_position) < flat_distance(light.global_position, figure.global_position):
 					mine = false
 			if mine and own == null:
@@ -719,7 +719,7 @@ func test_each_in_a_warm_light_of_his_own() -> bool:
 		var height := own.global_position.y - arena.global_position.y
 		check(rect is Rect2 and _off_rect(at, rect) <= 0.6 and height > 0.8, "§8к.6 the %s's lamp over his %s: %s at %.1f m high, the %s %s" % [who, things[who], at, height, things[who], rect])
 		# In the frame with the hero by him.
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await _snap()
 		var camera := tree.root.get_camera_3d()
 		var framed: Variant = _in_game_frame(camera, own.global_position)
@@ -763,7 +763,7 @@ func _open_line(length: float) -> Array:
 	var half: Vector2 = arena.layout.size * 0.5
 	var bodies: Array[Vector3] = []
 	for place: Node in _places().values():
-		bodies.append(TRIO._figure(place).global_position)
+		bodies.append(TRIO.figure_of(place).global_position)
 	var door := _door()
 	var best: Array = []
 	var best_middle := INF
@@ -1086,7 +1086,7 @@ func test_no_game_hud_in_the_shelter() -> bool:
 		if place == null:
 			check(false, "control: the %s" % who)
 			continue
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		check_eq(_hud_parts(), none, "§8к.8 no game HUD by the %s" % who)
 		await tap(&"interact")
@@ -1220,7 +1220,7 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	check_eq(places.size(), 3, "control: the three")
 	for who: StringName in places:
 		var place: Node = places[who]
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero by the %s: %s" % [who, _hero_outline()])
 		await tap(&"interact")
@@ -1234,7 +1234,7 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	var mine := _keys(_toons(_body_meshes()))
 	check(not mine.is_empty(), "control: the hero's toon")
 	for who: StringName in places:
-		var theirs := _keys(_toons(TRIO._figure(places[who]).find_children("*", "MeshInstance3D", true, false)))
+		var theirs := _keys(_toons(TRIO.figure_of(places[who]).find_children("*", "MeshInstance3D", true, false)))
 		check(not theirs.is_empty() and not mine.is_empty() and mine.min() >= theirs.max() - 0.001, "§8к.10 the hero's key not darker than the %s's: his %s, theirs %s" % [who, mine, theirs])
 	edit_base(ArtToon.KEY_ENERGY_KEY, 0.8)
 	await physics_frames(2)
@@ -1292,7 +1292,7 @@ func test_the_teachers_bookcase_by_his_desk() -> bool:
 	var place: Node = _places().get(&"teacher")
 	check(place != null, "control: the teacher")
 	if place != null:
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await _snap()
 		var camera := tree.root.get_camera_3d()
 		check(camera != null, "control: the game's camera")
@@ -1322,9 +1322,9 @@ func test_the_doctors_place_kept() -> bool:
 	var place: Node = _places().get(&"doctor")
 	check(place != null, "control: the doctor")
 	if place != null:
-		var at := _flat_local(TRIO._figure(place).global_position)
+		var at := _flat_local(TRIO.figure_of(place).global_position)
 		check(at.distance_to(DOCTOR_AT) <= KEPT, "§8к.10 the doctor where she was: %s (was %s)" % [at, DOCTOR_AT])
-		var talk: Variant = TRIO._ask(place, &"talk_from")
+		var talk: Variant = TRIO.ask_place(place, &"talk_from")
 		var point: Vector2 = _flat_local(talk) if talk is Vector3 else Vector2.INF
 		check(point.distance_to(DOCTOR_TALK) <= KEPT, "§8к.10 her talk point where it was: %s (was %s)" % [point, DOCTOR_TALK])
 	await finish()

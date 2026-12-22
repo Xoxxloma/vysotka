@@ -28,8 +28,7 @@ func _boss(ahead: float = 6.0) -> Enemy:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	changes = []
 	phases = []
 	boss.connect(&"persona_changed", _on_changed)

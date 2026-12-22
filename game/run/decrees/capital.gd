@@ -469,7 +469,7 @@ func _floor_walkers() -> Array[float]:
 
 
 ## The widest body of the room's waves as they come in (WaveDirector's
-## _body_width: its scene's body_radius by its growth, an elite's too); 0 with
+## body_width: its scene's body_radius by its growth, an elite's too); 0 with
 ## no waves.
 func _widest_body() -> float:
 	var widest := 0.0
@@ -482,9 +482,9 @@ func _widest_body() -> float:
 		for entry in wave.entries:
 			if entry == null or entry.scene == null:
 				continue
-			widest = maxf(widest, waves._body_width(entry.scene, false))
+			widest = maxf(widest, waves.body_width(entry.scene, false))
 			if entry.elite > 0:
-				widest = maxf(widest, waves._body_width(entry.scene, true))
+				widest = maxf(widest, waves.body_width(entry.scene, true))
 	return widest
 
 

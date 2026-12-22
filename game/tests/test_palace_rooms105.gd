@@ -125,8 +125,8 @@ func test_its_ways_doors_and_spawns() -> bool:
 func test_the_wide_come_by_two_ways() -> bool:
 	var director := WaveDirector.new()
 	var radii: Array[float] = [
-		director._body_width(BRUTE), director._body_width(BRUTE, true),
-		director._body_width(LOADER), director._body_width(LOADER, true),
+		director.body_width(BRUTE), director.body_width(BRUTE, true),
+		director.body_width(LOADER), director.body_width(LOADER, true),
 	]
 	director.free()
 	for mirrored: bool in [false, true]:

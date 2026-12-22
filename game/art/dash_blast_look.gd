@@ -338,7 +338,7 @@ static func disc_material() -> StandardMaterial3D:
 
 static func dust_material() -> StandardMaterial3D:
 	if _dust_material == null:
-		_dust_material = ChamberFx._soft_particles()
+		_dust_material = ChamberFx.soft_particles()
 	return _dust_material
 
 

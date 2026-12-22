@@ -357,7 +357,7 @@ func _ready() -> void:
 	plan_done.connect(func() -> void: say_one(PLAN_DONE_LINES))
 	# Moved by its spawner (out and in again): its bar told again.
 	tree_entered.connect(tell_bar)
-	_begin_break(_break_sec())
+	begin_break(_break_sec())
 
 
 func _notification(what: int) -> void:
@@ -598,12 +598,13 @@ func _formation_over(torn: bool = false) -> void:
 	if next != Form.BREAK:
 		_begin(next as Form)
 		return
-	_begin_break(seconds)
+	begin_break(seconds)
 	if not overheat.active and not torn:
 		series.gather_throws()
 
 
-func _begin_break(seconds: float) -> void:
+## Its break of `seconds` now (as a formation's end brings it: the board, the line, the extras of phases 2-3).
+func begin_break(seconds: float) -> void:
 	form = Form.BREAK
 	running = false
 	_left = seconds

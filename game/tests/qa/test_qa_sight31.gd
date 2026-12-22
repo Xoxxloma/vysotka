@@ -47,8 +47,7 @@ func _case(role: StringName, path: String, distance: float) -> void:
 	enemy.setup(player, arena.nav)
 	enemy.position = start
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	await physics_frames(2)
 	check(not _sees(enemy), "control: %s %.1f m off across the machine does not see the hero" % [role, distance])
 	# On its feet (a spawn's rise, if any) - its clock from then.

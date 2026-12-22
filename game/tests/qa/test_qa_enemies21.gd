@@ -42,8 +42,7 @@ func _spawn_path(path: String, at: Vector3, chase: bool) -> Enemy:
 	enemy.setup(player if chase else null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	return enemy
 
 

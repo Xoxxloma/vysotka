@@ -175,7 +175,7 @@ func _open_shop(who: StringName) -> bool:
 				place = node
 	if place == null:
 		return false
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	var shop: Node = overlay.get(&"perk_shop")
 	# §8н.14 (as test_qa_perks17): the talk opened, through its lines to the choice, then E - eight E's

@@ -783,10 +783,10 @@ static func _puff(radius: float) -> SphereMesh:
 
 
 ## Soft smoke of its own grey (§8яд.5в «Керогаз», «Таран»'s mist): as
-## _soft_particles (its scale kept), unshaded - lit, a puff 1-3 m up read dark
+## soft_particles (its scale kept), unshaded - lit, a puff 1-3 m up read dark
 ## in a room whose lamps light little up there.
 static func soft_smoke() -> StandardMaterial3D:
-	var material := _soft_particles()
+	var material := soft_particles()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
 
@@ -888,7 +888,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 		grow.add_point(Vector2(1.0, 1.6))
 		puffs.scale_amount_curve = grow
 		puffs.mesh = soft_puff(float(layer[1]) * 2.8)
-		puffs.material_override = _soft_particles()
+		puffs.material_override = soft_particles()
 		puffs.color = DUST_GREY
 		puffs.color_ramp = _fading(DUST_GREY)
 		holder.add_child(puffs)
@@ -916,7 +916,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 	spread.add_point(Vector2(1.0, 2.2))
 	haze.scale_amount_curve = spread
 	haze.mesh = soft_puff(1.4)
-	haze.material_override = _soft_particles()
+	haze.material_override = soft_particles()
 	haze.color = DUST_HAZE
 	haze.color_ramp = _fading(DUST_HAZE)
 	holder.add_child(haze)
@@ -1062,7 +1062,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	grow.add_point(Vector2(1.0, 2.4))
 	column.scale_amount_curve = grow
 	column.mesh = soft_puff(1.0)
-	column.material_override = _soft_particles()
+	column.material_override = soft_particles()
 	column.color = SMOKE_DARK
 	column.color_ramp = _fading(SMOKE_DARK)
 	holder.add_child(column)
@@ -1092,7 +1092,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	spread.add_point(Vector2(1.0, 3.0))
 	cap.scale_amount_curve = spread
 	cap.mesh = soft_puff(1.1)
-	cap.material_override = _soft_particles()
+	cap.material_override = soft_particles()
 	cap.color = SMOKE_DARK
 	cap.color_ramp = _fading(SMOKE_DARK)
 	cap.emitting = false
@@ -1227,7 +1227,7 @@ static func soft_puff(size: float) -> QuadMesh:
 
 ## Dust and smoke (§8яд.5в): soft round sprites turned to the camera, the room's lights on them, their colour
 ## the particle's - lit balls read as white bubbles.
-static func _soft_particles() -> StandardMaterial3D:
+static func soft_particles() -> StandardMaterial3D:
 	var material := _lit_particles()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	# The particle's scale kept: without it the slots not yet emitted (scale 0, colour 0) drew as full-size

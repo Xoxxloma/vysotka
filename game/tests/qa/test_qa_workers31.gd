@@ -183,8 +183,7 @@ func _enemy(path: String, at: Vector3) -> Enemy:
 	enemy.setup(player, arena.nav)
 	enemy.position = arena.to_global(at)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	return enemy
 
 

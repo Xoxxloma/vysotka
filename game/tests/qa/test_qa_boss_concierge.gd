@@ -44,8 +44,7 @@ func _concierge(run_seed: int, turn: float = 1000.0, knobs: Dictionary = {}) -> 
 	boss.setup(player, arena.nav)
 	boss.position = _hero_at + Vector3(7.0, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 6.0
 	while clock.now < until and boss.get(&"persona") != &"cleaner":
 		await physics_frames(1)

@@ -67,7 +67,7 @@ func _enemy(role: StringName, at: Vector3, shield: bool = false) -> Enemy:
 		EliteShield.give(enemy)
 		enemy.position = Vector3(at.x, 0.0, at.z)
 		waves.add_child(enemy)
-		waves.call(&"_track", enemy)
+		waves.track(enemy)
 	else:
 		enemy = spawn(role, at)
 	var until := clock.now + 1.5
@@ -286,7 +286,7 @@ func test_the_loader_s_armour_in_front_only() -> bool:
 	loader.setup(null, arena.nav)
 	loader.position = _ahead(1.7)
 	waves.add_child(loader)
-	waves.call(&"_track", loader)
+	waves.track(loader)
 	var until := clock.now + 1.5
 	while not loader.is_active() and clock.now < until:
 		await physics_frames(1)

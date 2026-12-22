@@ -198,7 +198,7 @@ func test_his_dash_passes_through_the_lunge() -> bool:
 	while boss.state == Boss.State.WINDUP and waited < 2.0:
 		await _hold(FRAME, hero)
 		waited += FRAME
-	_player._start_dash(Vector3.LEFT)
+	_player.dash_toward(Vector3.LEFT)
 	var through := false
 	waited = 0.0
 	while boss.state == Boss.State.LUNGE and waited < 1.0:

@@ -763,8 +763,7 @@ func test_the_enemies_of_tier_2_wear_only_their_red() -> bool:
 		var angle := TAU * float(n) / float(TIER2_ROLES.size())
 		enemy.position = HERO + Vector3(cos(angle), 0.0, sin(angle)) * 5.0
 		waves.add_child(enemy)
-		if waves.has_method(&"_track"):
-			waves.call(&"_track", enemy)
+		waves.track(enemy)
 		spawned += 1
 	check_eq(spawned, TIER2_ROLES.size(), "control: the roles of tier 2 spawned")
 	await game_seconds(1.5)

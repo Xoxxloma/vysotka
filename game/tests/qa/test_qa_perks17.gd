@@ -722,7 +722,7 @@ func _open_shop(who: StringName) -> bool:
 	var place: Node = _places().get(who)
 	if place == null:
 		return false
-	place_player(TRIO._ask(place, &"talk_from"))
+	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(0.5)
@@ -770,7 +770,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(place != null, "control: the %s" % who)
 		if place == null:
 			continue
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
@@ -884,7 +884,7 @@ func test_no_one_run_buys() -> bool:
 	check(bool(director.call(&"in_basement")), "§8л.4 the run opens in the shelter, not «Перед подъёмом»")
 	var place: Node = _places().get(&"engineer")
 	if place != null:
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
@@ -895,7 +895,7 @@ func test_no_one_run_buys() -> bool:
 	await physics_frames(10)
 	place = _places().get(&"engineer")
 	if place != null:
-		place_player(TRIO._ask(place, &"talk_from"))
+		place_player(TRIO.ask_place(place, &"talk_from"))
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)

@@ -618,7 +618,7 @@ func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[S
 	for index in waves.wave_count:
 		for entry in waves.wave_def(index).entries:
 			if entry != null and entry.scene != null:
-				widest = maxf(widest, waves._body_width(entry.scene, entry.elite > 0))
+				widest = maxf(widest, waves.body_width(entry.scene, entry.elite > 0))
 	tally["widest"] = maxf(float(tally["widest"]), widest)
 	var navs: Array[RoomNav] = [arena.nav.with_radius(0.45)]
 	if widest + Enemy.NAV_MARGIN > 0.46:

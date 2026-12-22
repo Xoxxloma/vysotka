@@ -135,8 +135,7 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 	enemy.setup(null, arena.nav)
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
+	waves.track(enemy)
 	await physics_frames(3)
 	return enemy
 

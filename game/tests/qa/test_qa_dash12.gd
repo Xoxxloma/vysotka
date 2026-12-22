@@ -209,8 +209,7 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 				boss.setup(player, arena.nav)
 				boss.position = at
 				waves.add_child(boss)
-				if waves.has_method(&"_track"):
-					waves.call(&"_track", boss)
+				waves.track(boss)
 				var until := clock.now + 3.0
 				while clock.now < until and not boss.is_active():
 					await physics_frames(1)
@@ -226,7 +225,7 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 					phantom.setup(null, arena.nav)
 					phantom.position = at
 					waves.add_child(phantom)
-					waves.call(&"_track", phantom)
+					waves.track(phantom)
 					var until := clock.now + 1.5
 					while not phantom.is_active() and clock.now < until:
 						await physics_frames(1)

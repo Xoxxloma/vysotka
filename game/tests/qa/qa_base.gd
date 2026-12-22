@@ -533,10 +533,7 @@ func spawn(role: StringName, at: Vector3, chase: bool = false, elite: bool = fal
 		enemy.make_elite()
 	enemy.position = Vector3(at.x, 0.0, at.z)
 	waves.add_child(enemy)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", enemy)
-	else:
-		failures.append("QA harness: WaveDirector._track() is gone, staged enemies are not counted")
+	waves.track(enemy)
 	return enemy
 
 

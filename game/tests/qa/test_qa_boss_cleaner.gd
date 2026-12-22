@@ -31,8 +31,7 @@ func _cleaner(run_seed: int, away: float = 2.5) -> Enemy:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(away, 0.0, 0.0)
 	waves.add_child(boss)
-	if waves.has_method(&"_track"):
-		waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

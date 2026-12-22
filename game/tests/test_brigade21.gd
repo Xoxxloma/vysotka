@@ -300,7 +300,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	# Every t2boss/extras_every-th break lets in - each one here.
 	Tuning.add_modifier(SOURCE, &"t2boss/extras_every", Tuning.Op.SET, 1.0)
 	found.phase = 2
-	found.call(&"_begin_break", 1.0)
+	found.begin_break(1.0)
 	check(await _until_alive(before + Brigade.BREAK_EXTRAS, 6.0), "§8у.13 a break of phase 2: two let in (WaveDirector.send_in): %d" % _waves.alive_count())
 	var ways := _arena.entry_points()
 	check_eq(ways.size(), AssemblyHall.WAYS.size(), "§8у.14 the hall's ways in")
@@ -315,9 +315,9 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 		check(nearest < 2.5, "§8у.14 come in by a way in (%.1f m from the nearest)" % nearest)
 		check(Vector2(enemy.global_position.x - hero.global_position.x, enemy.global_position.z - hero.global_position.z).length() >= Tuning.f(&"wave/entry_min_distance", WaveDirector.TUNING_DEFAULTS[&"wave/entry_min_distance"]) - 0.5, "§8у.14 not next to the hero")
 	# §8у.14: t2boss/extras_max - with two standing a break lets in one, with three none.
-	found.call(&"_begin_break", 1.0)
+	found.begin_break(1.0)
 	check(await _until_alive(before + 3, 6.0), "§8у.14 one more: three")
-	found.call(&"_begin_break", 1.0)
+	found.begin_break(1.0)
 	await seconds(4.0)
 	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
 	check_eq(_director.brigade_extras(), 3, "the director's count of them")

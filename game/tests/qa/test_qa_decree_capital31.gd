@@ -715,7 +715,7 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 
 
 ## The widest body among the room's waves (WaveDef.expand / expand_elites), measured as the waves measure a way's
-## width (WaveDirector._body_width: body_radius by the growth, an elite's x1.2).
+## width (WaveDirector.body_width: body_radius by the growth, an elite's x1.2).
 func _widest_of_waves() -> float:
 	var widest := 0.0
 	for index in int(waves.wave_count):
@@ -726,7 +726,7 @@ func _widest_of_waves() -> float:
 		var elites := wave.expand_elites()
 		for n in scenes.size():
 			var elite := n < elites.size() and elites[n]
-			widest = maxf(widest, float(waves.call(&"_body_width", scenes[n], elite)))
+			widest = maxf(widest, waves.body_width(scenes[n], elite))
 	return widest
 
 

@@ -50,8 +50,7 @@ func _stand_off(distance: float, reach: float) -> Array:
 		loader.setup(player, arena.nav)
 		loader.position = at
 		waves.add_child(loader)
-		if waves.has_method(&"_track"):
-			waves.call(&"_track", loader)
+		waves.track(loader)
 		var until := clock.now + 1.5
 		while not loader.is_active() and clock.now < until:
 			await physics_frames(1)

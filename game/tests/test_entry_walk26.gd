@@ -20,19 +20,19 @@ const WAVE_SCENES: Array[String] = [
 
 func test_the_rule_holds_the_widest_wave_body() -> bool:
 	# As they come in the game: grown (§8ж.4, Enemy.grown_scale - wider than the scene says) -
-	# WaveDirector._body_width.
+	# WaveDirector.body_width.
 	var director := WaveDirector.new()
 	var widest := 0.0
 	var who := ""
 	for path in WAVE_SCENES:
-		var width := director._body_width(load(path) as PackedScene)
+		var width := director.body_width(load(path) as PackedScene)
 		check(width > 0.0, "control: %s has a body" % path)
 		if width > widest:
 			widest = width
 			who = path.get_file()
 	check(widest <= EntryPoints.WIDE_BODY + 0.001, "the widest wave body as it comes (%s, %.3f) fits EntryPoints.WIDE_BODY %.2f" % [who, widest, EntryPoints.WIDE_BODY])
 	# An elite brute's wider still: the best way in there is for it (WaveDirector).
-	var elite := director._body_width(load("res://enemies/brute.tscn") as PackedScene, true)
+	var elite := director.body_width(load("res://enemies/brute.tscn") as PackedScene, true)
 	check(elite > EntryPoints.WIDE_BODY, "control: an elite brute comes wider (%.3f)" % elite)
 	director.free()
 	return true

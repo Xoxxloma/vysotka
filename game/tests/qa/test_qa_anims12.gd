@@ -45,7 +45,7 @@ func test_each_persona_walks_her_own_walk_changed_at_the_reboot() -> bool:
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(6.0, 0.0, 0.0)
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	var until := clock.now + 3.0
 	while clock.now < until and not boss.is_active():
 		await physics_frames(1)

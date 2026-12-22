@@ -104,8 +104,8 @@ func test_every_place_of_tier_three_is_a_fight_room_of_the_institution() -> bool
 func test_the_wide_come_by_two_ways_the_t_corridor_by_three() -> bool:
 	var director := WaveDirector.new()
 	var radii: Array[float] = [
-		director._body_width(BRUTE), director._body_width(BRUTE, true),
-		director._body_width(LOADER), director._body_width(LOADER, true),
+		director.body_width(BRUTE), director.body_width(BRUTE, true),
+		director.body_width(LOADER), director.body_width(LOADER, true),
 	]
 	director.free()
 	for id in _places():

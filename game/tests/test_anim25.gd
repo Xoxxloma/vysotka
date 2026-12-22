@@ -216,7 +216,7 @@ func test_the_three_s_wrists_stay_by_their_forearms() -> bool:
 ## Soft dust, smoke and steam sprites keep the particle's scale - without it the slots not yet
 ## emitted drew as full-size black squares at the emitter.
 func test_soft_puffs_keep_their_scale() -> bool:
-	var material := ChamberFx._soft_particles()
+	var material := ChamberFx.soft_particles()
 	check_eq(material.billboard_mode, BaseMaterial3D.BILLBOARD_PARTICLES, "turned to the camera")
 	check(material.billboard_keep_scale, "§8яд.5в their scale kept: no black squares, the curves work")
 	return true

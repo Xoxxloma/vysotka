@@ -150,7 +150,7 @@ func _ring_at(brigade: Brigade, spot: Vector3) -> Dictionary:
 	_put_hero(spot)
 	brigade.phase = 1
 	brigade.next_override = Brigade.Form.RING
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var began := [false]
 	var seen := await _watch_idle(brigade, 14.0, func(_time: float) -> bool:
 		_hero.velocity = Vector3.ZERO
@@ -215,7 +215,7 @@ func test_two_stunned_in_a_break_tear_nothing_after_it() -> bool:
 	_box.health.invulnerable = true
 	_put_hero(Vector3(0.0, 0.0, 5.0))
 	brigade.next_override = Brigade.Form.LINE
-	brigade.call(&"_begin_break", 0.3)
+	brigade.begin_break(0.3)
 	var torn := brigade.torn
 	brigade.workers[0].take_stun()
 	brigade.workers[4].take_stun()
@@ -252,7 +252,7 @@ func test_each_formation_warns_its_own_seconds() -> bool:
 			brigade.phase = 3
 			brigade.hurry = Brigade.RUSH
 			brigade.next_override = form
-			brigade.call(&"_begin_break", 0.05)
+			brigade.begin_break(0.05)
 			check(await _until(func() -> bool: return brigade.form == form, 2.0), "control: %d begins" % form)
 			var frames := 0
 			while not brigade.running and frames < 600:
@@ -280,7 +280,7 @@ func test_the_star_stands_before_it_turns() -> bool:
 		_put_hero(Vector3.ZERO)
 		brigade.phase = 2
 		brigade.next_override = Brigade.Form.STAR
-		brigade.call(&"_begin_break", 0.05)
+		brigade.begin_break(0.05)
 		check(await _until(func() -> bool: return brigade.form == Brigade.Form.STAR, 2.0), "control: the star begins")
 		var frames := 0
 		while not brigade.running and frames < 600:
@@ -328,7 +328,7 @@ func test_the_ring_over_the_hall() -> bool:
 	_box.health.invulnerable = true
 	_put_hero(Vector3(0.0, 0.0, 0.0))
 	brigade.next_override = Brigade.Form.RING
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	check(await _until(func() -> bool: return brigade.form == Brigade.Form.RING and brigade.running, 6.0), "control: the ring runs")
 	var share := _inside_share(brigade)
 	print("NOTE §8ял.8 the ring from the hall's middle holds %.0f %% of its open floor" % (share * 100.0))
@@ -353,7 +353,7 @@ func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
 	_box.health.invulnerable = true
 	_put_hero(Vector3(0.0, 0.0, 0.0))
 	brigade.next_override = Brigade.Form.RING
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	# Stunned as it gathers: still stunned as it begins to run (×0.7), soon not.
 	check(await _until(func() -> bool: return brigade.form == Brigade.Form.RING, 3.0), "control: the ring gathers")
 	brigade.workers[0].take_stun()
@@ -427,7 +427,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	# worker): thrown as it gathers (its chains slack), one at a time in phase 1.
 	brigade.next_override = Brigade.Form.STAR
 	brigade.phase = 1
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var spot := Vector3(-9.5, 0.0, 6.8)
 	_put_hero(spot)
 	var first: Array = await _billets(brigade, 3.0, func() -> void: _put_hero(spot), true)
@@ -462,7 +462,7 @@ func test_the_billets_at_a_far_hero() -> bool:
 	check(_flat(fire.centre).distance_to(_flat(billet.at)) < 0.01 and is_equal_approx(fire.radius, billet.radius), "59.8 the fire its circle: %.2f m" % fire.radius)
 	check(fire.covers(billet.at), "59.8 its spot in the fire")
 	brigade.next_override = Brigade.Form.BREAK
-	brigade.call(&"_begin_break", 8.0)
+	brigade.begin_break(8.0)
 	_put_hero(Vector3(billet.at.x - _arena.global_position.x, 0.0, billet.at.z - _arena.global_position.z))
 	_hits.clear()
 	await seconds(BrigadeBillet.LINGER_SEC + 0.1)
@@ -491,7 +491,7 @@ func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 	_box.health.invulnerable = true
 	brigade.next_override = Brigade.Form.STAR
 	brigade.phase = 1
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var spot := Vector3(-9.5, 0.0, 6.8)
 	_put_hero(spot)
 	var broke: Array[Vector3] = []
@@ -526,7 +526,7 @@ func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 	# Its fire under a worker standing (a break): the hero's alone, the Brigade's bar whole
 	# (an enemy's fire never burns enemies, §7.4).
 	brigade.next_override = Brigade.Form.BREAK
-	brigade.call(&"_begin_break", 8.0)
+	brigade.begin_break(8.0)
 	await physics_frames(2)
 	var under := brigade.workers[0]
 	var round_it := under.blast_outline(under.global_position, 1.5)
@@ -552,7 +552,7 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	# The line in phase 2: its ends throw as it runs, two at once.
 	brigade.next_override = Brigade.Form.LINE
 	brigade.phase = 2
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	_put_hero(spot)
 	# The gather's billets (its two ends in the break between formations) have their own rule - test_brigade78.
 	var thrown: Array = (await _billets(brigade, 5.0, func() -> void: _put_hero(spot))).filter(func(row: Array) -> bool: return int(row[4]) != Brigade.Form.BREAK)
@@ -574,7 +574,7 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 		check(int(row[5]) == 0 or int(row[5]) == Brigade.COUNT - 1 or not bool(row[6]), "§8ял.8 (31.8b) in a running line only an end (or one with no taut chain) throws: worker %d" % int(row[5]))
 	# The star running: its five hold its taut spokes - no billet then.
 	brigade.next_override = Brigade.Form.STAR
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var star: Array = await _billets(brigade, 4.0, func() -> void: _put_hero(spot))
 	for row: Array in star:
 		check(not (bool(row[3]) and bool(row[6])), "§8ял.8 (31.8b) no billet from a hand on a taut chain (worker %d)" % int(row[5]))
@@ -588,12 +588,12 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	_box.health.invulnerable = false
 	# In a break: none.
 	brigade.next_override = Brigade.Form.BREAK
-	brigade.call(&"_begin_break", 4.0)
+	brigade.begin_break(4.0)
 	var in_break: Array = await _billets(brigade, 3.5, func() -> void: _put_hero(spot))
 	check_eq(in_break.size(), 0, "§8ял.8 none in a break")
 	# A worker near him (within t2boss/throw_from): none.
 	brigade.next_override = Brigade.Form.STAR
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var near: Array = await _billets(brigade, 4.0, func() -> void:
 		var worker := brigade.workers[0]
 		var by := worker.global_position + Vector3(1.6, 0.0, 0.0)
@@ -645,7 +645,7 @@ func test_the_star_walks_at_the_hero() -> bool:
 func _star_round(brigade: Brigade, spot: Vector3) -> Dictionary:
 	brigade.next_override = Brigade.Form.STAR
 	brigade.phase = 2
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var ran := false
 	for step in 600:
 		_put_hero(spot)

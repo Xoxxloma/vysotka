@@ -69,7 +69,7 @@ func _watch(brigade: Brigade, form: Brigade.Form, spot: Vector3, most: float) ->
 	_hero.global_position = _arena.global_position + spot
 	brigade.next_override = form
 	brigade.phase = 2 if form == Brigade.Form.STAR else 1
-	brigade.call(&"_begin_break", 0.05)
+	brigade.begin_break(0.05)
 	var near: Array[int] = [0, 0, 0, 0, 0]
 	var frames := 0
 	var stretch := 0.0

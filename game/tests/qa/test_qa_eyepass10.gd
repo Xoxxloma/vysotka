@@ -203,7 +203,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	EliteShield.give(elite)
 	elite.position = _centre + Vector3.RIGHT * 1.5
 	waves.add_child(elite)
-	waves.call(&"_track", elite)
+	waves.track(elite)
 	var until := clock.now + 1.5
 	while not elite.is_active() and clock.now < until:
 		await physics_frames(1)
@@ -251,7 +251,7 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	boss.setup(player, arena.nav)
 	boss.position = _centre + Vector3.FORWARD * 6.0
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	await physics_frames(3)
 	check_near(float(loop.call(&"strength")), alone * 0.5, "§8c.16g at the boss the glitches x0.5", 0.001)
 	await finish()
@@ -266,7 +266,7 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	boss.setup(null, arena.nav)
 	boss.position = _centre + Vector3.FORWARD * 4.0
 	waves.add_child(boss)
-	waves.call(&"_track", boss)
+	waves.track(boss)
 	await physics_frames(5)
 	var caption := _of(&"ShotCaption")
 	check(caption != null, "control: the shot's line")

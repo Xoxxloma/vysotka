@@ -197,14 +197,14 @@ func test_phase_2_breaks_let_in_two() -> bool:
 	var asked: Array[int] = []
 	brigade.call_in = func(count: int) -> void: asked.append(count)
 	await physics_frames(2)
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check(asked.is_empty(), "§8у.13 phase 1: nobody")
 	brigade.phase = 2
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check(asked.is_empty(), "§8ял.8 (31.8b) phase 2: its first break nobody (t2boss/extras_every 2)")
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
 	check_eq(asked, [2] as Array[int], "§8ял.8 (31.8b) phase 2: every second break lets in two")
-	brigade.call(&"_begin_break", 1.0)
-	brigade.call(&"_begin_break", 1.0)
+	brigade.begin_break(1.0)
+	brigade.begin_break(1.0)
 	check_eq(asked, [2, 2] as Array[int], "§8ял.8 (31.8b) and the fourth")
 	return true
