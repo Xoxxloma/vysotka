@@ -41,9 +41,6 @@ comment-history | game/run/run_log_bosses.gd | 4
 comment-history | game/run/run_log_choices.gd | 14
 comment-history | game/run/run_log_ladder.gd | 1
 comment-history | game/run/run_log_profile.gd | 12
-comment-history | game/run/shelter/basement_ally.gd | 4
-comment-history | game/run/shelter/basement_talk.gd | 25
-comment-history | game/run/shelter/resident.gd | 20
 comment-history | game/tests/qa/qa_room_audit.gd | 5
 comment-history | game/tests/qa/test_qa_again48.gd | 3
 comment-history | game/tests/qa/test_qa_courier71.gd | 1

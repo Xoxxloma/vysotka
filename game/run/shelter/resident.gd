@@ -1,12 +1,6 @@
-## Rules §8ш.2 with the critic's §8ш.6 (task 21, idea 10): a resident of an
-## event room - his own model in his own colours (task 35.7, NeighbourLook; an
-## enemy's model in a neutral grey where he has none: no red spot, its eyes out),
-## standing by his thing, those with him (ResidentEvents.COMPANIONS) by him.
-## Not an enemy: no hurtbox, no count; a blow does him no harm - he flinches and
-## steps back. Over him «E — поговорить» while the hero is near; E asks for it
-## (talk_asked). Task 48.8 (the author: «если выходишь из разговора, второй раз в
-## него зайти нельзя, это неправильно»): a talk had never shuts him - E opens it
-## again, his deal taken once (`deal`); only the foreman's competition (`quiet`).
+## A resident of an event room (§8ш.2, §8ш.6, §8ш.7): his own model in his own colours (NeighbourLook; an enemy's
+## model in a neutral grey where he has none), his thing and those with him by him. Not an enemy: a blow makes him
+## flinch and step back. «E — поговорить» over him while the hero is near; E asks for the talk (talk_asked), had or not.
 class_name Resident
 extends Node3D
 
@@ -34,10 +28,9 @@ const COLOR_COLD := Color(0.75, 0.85, 1.0)
 const BODY_RADIUS := 0.4
 ## The thing by his side, this far to his right.
 const THING_SIDE := 0.9
-## Task 35.7: those with him stand this far apart, by his side first.
+## Those with him stand this far apart, by his side first.
 const COMPANION_STEP := 0.85
-## Task 39 (§8яр.1, each neighbour a room of his own, game-developer's): his room's
-## say in its layout's meta, in the room's floor (Vector2): the point he faces
+## §8яр.1, each neighbour a room of his own: his room's say in its layout's meta, in the room's floor (Vector2): the point he faces
 ## (none: the hero's way in), his thing's spot and turn (degrees, a kit's yaw turned
 ## by its minus as ObstacleLook's: 0 faces +Z, -90 east; Vector2.INF - the room's
 ## own, none of his), the second thing's, those
@@ -50,9 +43,9 @@ const BESIDE_YAW_META := &"beside_yaw"
 const COMPANIONS_META := &"companion_spots"
 ## The radio ham's table's top in his room (metres; RadioHamLook.desk_top, his set on it).
 const DESK_META := &"desk_top"
-## His things (39.4: against the wall, the room's body under them; QA's measure).
+## His things (against the wall, the room's body under them).
 const THINGS_GROUP := &"neighbour_things"
-## Task 48.8: a thing lying in the hero's reach answers E before him (the stray
+## A thing lying in the hero's reach answers E before him (the stray
 ## thing's note at its foot: E takes it and opens no talk) - its hint alone.
 const PICKUP_HINTS := preload("res://pickups/pickup_hints.gd")
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
@@ -67,21 +60,21 @@ var model: String = "creep_blades"
 var thing: Array = []
 var hero: Node3D
 ## The talk had in this room, a choice made («Уйти» too) - the bot's mark of him
-## done; the hint and E stay (task 48.8).
+## done; the hint and E stay.
 var talked: bool = false
-## Task 48.8: the deal he gave (its choice; &"" none, «Уйти» none) - never twice;
+## The deal he gave (its choice; &"" none, «Уйти» none) - never twice;
 ## E after it his short line again, no deals.
 var deal: StringName = &""
-## Task 48.8: no hint, no E while true (the foreman's competition on).
+## No hint, no E while true (the foreman's competition on).
 var quiet: bool = false
 var flinches: int = 0
 var _look: CharacterVisual
-## Task 35.7: those with him (silent figures).
+## Those with him (silent figures).
 var _companions: Array[CharacterVisual] = []
 var _hint: Label3D
 var _name: Label3D
 var _thing: Node3D
-## Task 35.7: the second thing by his first (ResidentEvents.BESIDE).
+## The second thing by his first (ResidentEvents.BESIDE).
 var _beside: Node3D
 var _step_left: float = 0.0
 var _step: Vector3 = Vector3.ZERO
@@ -172,7 +165,7 @@ func _add_thing(at: Vector3) -> void:
 	if model.is_empty():
 		add_child(_thing)
 		return
-	# Task 39: his room's spot for it (Vector2.INF: the room's own thing, none of his).
+	# His room's spot for it (Vector2.INF: the room's own thing, none of his).
 	var spot: Vector2 = _room_meta(THING_META, Vector2(position.x + at.x, position.z + at.z))
 	if not spot.is_finite():
 		_thing.free()
@@ -181,7 +174,7 @@ func _add_thing(at: Vector3) -> void:
 	_thing.position = Vector3(spot.x, position.y, spot.y)
 	_thing.rotation.y = deg_to_rad(-float(_room_meta(THING_YAW_META, 0.0)))
 	add_sibling.call_deferred(_thing)
-	# Task 35.7: the epoch's overlays on it; a second thing beyond it.
+	# The epoch's overlays on it; a second thing beyond it.
 	Overlays.dress_thing(_thing, ResidentEvents.THING_OVERLAYS.get(id, []), hash([id, &"overlays"]), 2)
 	var beside: Array = ResidentEvents.BESIDE.get(id, [])
 	var beside_spot: Vector2 = _room_meta(BESIDE_META, spot + Vector2(THING_SIDE, 0.0))
@@ -195,7 +188,7 @@ func _add_thing(at: Vector3) -> void:
 			add_sibling.call_deferred(_beside)
 
 
-## Task 39: his room's `key` in its layout's meta; `default` with none.
+## His room's `key` in its layout's meta; `default` with none.
 func _room_meta(key: StringName, default: Variant) -> Variant:
 	return layout.get_meta(key) if layout != null and layout.has_meta(key) else default
 
@@ -235,8 +228,8 @@ func _add_hint() -> void:
 
 
 ## Looks at `direction` (flat); those with him in line by his side toward his
-## thing (a queue: each faces it), on free floor off the doorways. Task 39: his
-## room's point to face and spots for those with him, where it has them.
+## thing (a queue: each faces it), on free floor off the doorways; his room's point
+## to face and spots for those with him, where it has them.
 func face(direction: Vector3) -> void:
 	var point: Vector2 = _room_meta(FACE_META, Vector2.INF)
 	if point.is_finite() and Vector2(point.x - position.x, point.y - position.z).length() > 0.05:
@@ -265,12 +258,12 @@ func face(direction: Vector3) -> void:
 		with_him.position = spot
 		var toward := thing_at - spot
 		with_him.face(toward.normalized() if toward.length() > 0.05 else ahead)
-		# Task 37.1: the event's name over the companion it is (ResidentEvents.NAMED).
+		# The event's name over the companion it is (ResidentEvents.NAMED).
 		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
 			_name.position = spot + Vector3(0.0, NAME_HEIGHT, 0.0)
 
 
-## Task 39: those with him at his room's `spots` (the room's floor), each facing
+## Those with him at his room's `spots` (the room's floor), each facing
 ## `toward` (the issue window); the event's name over the one it is (NAMED).
 func _line_up(spots: Array, toward: Vector2) -> void:
 	for k in _companions.size():
@@ -296,7 +289,7 @@ func _free_for(at: Vector3, taken: Array[Vector3], doorways: Array[AABB]) -> boo
 	return layout == null or layout.is_free(Vector2(world.x, world.z), BODY_RADIUS)
 
 
-## True while the hero may talk to him (near; task 48.8: had or not).
+## True while the hero may talk to him (near; talked to or not).
 func can_talk() -> bool:
 	return not quiet and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= TALK_REACH
 

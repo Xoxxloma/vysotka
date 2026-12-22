@@ -1,14 +1,6 @@
-## Rules §8и (task 15, D-052): the place of one of the three in the basement -
-## the teacher at the desk, the engineer at the bench, the doctor by the seat
-## (Basement.ALLIES). In it the ally's figure (the child "Look": an AllyFigure,
-## res://allies/<who>.tscn - at work, it turns to the hero in a talk; a grey
-## capsule stands in while there is none), over it the hint «E — поговорить»
-## while it is the nearest within reach, and what it sells on the talk's panel
-## (§8и.5: the engineer the module, the doctor the health, the teacher nothing;
-## §8л.5: each of the three his screen of permanent purchases).
-## No outline round it (§8к.6, in place of §8и.6's ochre one: every colour of an
-## outline is taken; its lamp shows it, AllyFigure). BasementTalk decides who is
-## in reach and who talks; this node shows it and tells the figure.
+## The place of one of the three in the basement (§8и, Basement.ALLIES): its figure (an AllyFigure, a grey capsule
+## while there is none), «E — поговорить» over it while BasementTalk names it the nearest, what it sells (§8и.5,
+## §8л.5) and its entry line. No outline round it (§8к.6): its lamp shows it.
 class_name BasementAlly
 extends Node3D
 
@@ -22,8 +14,7 @@ const TITLES: Dictionary[StringName, StringName] = {
 	ENGINEER: &"NAME_ENGINEER",
 	DOCTOR: &"NAME_DOCTOR",
 }
-## The figure of each, game-developer's (its root an AllyFigure: work(),
-## talk(hero), is_talking(), body_meshes()).
+## The figure of each (its root an AllyFigure).
 const FIGURE_PATH := "res://allies/%s.tscn"
 ## The warm ochre of our own (art bible): the hint's letters.
 const OCHRE := Palette.ALLY
@@ -31,8 +22,8 @@ const OCHRE := Palette.ALLY
 const OFFER_SCREEN := "%s — %s"
 const HINT_HEIGHT := 2.2
 const HINT_FONT := 40
-## Task 27 §2: its entry line over its head - higher than the hint, white,
-## wrapped at BARK_WIDTH pixels of the label.
+## Its entry line over its head - higher than the hint, white, wrapped at
+## BARK_WIDTH pixels of the label.
 const BARK_HEIGHT := 2.6
 const BARK_FONT := 34
 const BARK_WIDTH := 640.0
@@ -179,7 +170,7 @@ func _ally_figure() -> AllyFigure:
 	return figure as AllyFigure
 
 
-## Task 27 §2: its entry line `text` over its head (BasementTalk), turned to
+## Its entry line `text` over its head (BasementTalk), turned to
 ## `hero` (its talk's clip); "" takes it off and back to work.
 func say(text: String, hero: Node3D = null) -> void:
 	_bark.text = text

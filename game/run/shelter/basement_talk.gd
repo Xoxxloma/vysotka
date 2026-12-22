@@ -1,34 +1,12 @@
-## Rules §8и.3 (task 15, D-052, R-83): talking to the three in the basement.
-## The nearest of them within REACH of the hero (measured from its talk_from())
-## shows «E — поговорить» (no outline since §8к.6: its own lamp tells it). E
-## begins the talk: the ally
-## leaves its work and turns to the hero; the hero stands - his control off
-## for the whole talk (§8н.14: a move frees nothing); the window below shows
-## the lines, then the purchase (the director, talk_changed).
-## In the talk E buys from the engineer and the doctor while their line sells
-## (buy_asked: the director buys and the talk goes on; the module's install
-## screen ends it), and ends it at the teacher or with nothing to buy; Esc (B,
-## Start on the gamepad) ends it, and so does the hero END_REACH away. §8л.5: E
-## opens the ally's screen of permanent purchases (buy_asked too, the line
-## «E — улучшения · лом N»); the Esc that closes the screen leaves the talk on.
-## Rules §8к.5 (task 16): the way out is one of what E answers - the blast door
-## (BasementExit) within REACH of its point shows «E — выйти» when it is nearer
-## than any of the three; E there asks to go up (exit_asked), once. One hint at a
-## time, the nearest's.
-##
-## Rules §8н.14 (task 19): a talk is a dialogue - the ally's lines and the hero's
-## (Dialogues: the group that fits the story's counters), typed CHARS_PER_SEC
-## (game time); E shows a line still typing whole, else the next; after the last
-## the choice: E - the ally's purchases (buy_asked, as before), Esc - away. The
-## world stands: the hero holds still for the whole talk (a move frees nothing),
-## the ally in its talk's clip; Esc ends it. The lines once a return (§8н.15б):
-## a talk again with the same ally opens at the choice.
+## Talking to the three in the basement and its way out (§8и.3, §8к.5, §8н.14, §8л.5): the nearest of them or
+## the blast door within REACH shows its «E — ...»; E begins a dialogue that holds the hero still (the lines typed,
+## then the choice: E - the purchase or the ally's screen, Esc - away) or asks to go up (exit_asked, once).
 class_name BasementTalk
 extends Node3D
 
 ## A talk began (`ally`), its panel changed (the same ally) or it ended (null).
 signal talk_changed(ally: BasementAlly)
-## Task 27 §2: an entry line began ({who, text, cond}) or they are over ({}).
+## An entry line began ({who, text, cond}) or they are over ({}).
 signal bark_changed(line: Dictionary)
 ## E in a talk while the ally's line sells.
 signal buy_asked(ally: BasementAlly)
@@ -43,7 +21,7 @@ const END_REACH := 2.5
 const TALK_HINT := &"HINT_TALK"
 ## §8н.14: the lines typed this fast, signs a second, no sound.
 const CHARS_PER_SEC := 60.0
-## Task 27 §2: the entry lines (ShelterTalks.entry) one after another, each
+## The entry lines (ShelterTalks.entry) one after another, each
 ## over its speaker's head and as the subtitle: BARK_BASE + its signs at
 ## BARK_READ a second, BARK_MIN..BARK_MAX; ENTRY_DELAY after the shelter is
 ## there (and no film on). E with no one in reach shows the next; a talk ends them.
@@ -52,7 +30,7 @@ const BARK_READ := 18.0
 const BARK_MIN := 3.0
 const BARK_MAX := 6.0
 const ENTRY_DELAY := 0.8
-## Task 27 §2: the menu of the one in reach (AllyMenu) - «Поговорить» (his next
+## The menu of the one in reach (AllyMenu) - «Поговорить» (his next
 ## talk, ShelterTalks.next_conv) and his action (the teacher's notebook, the
 ## engineer's chambers, the doctor's healing: what E at a talk's choice opens -
 ## shown while it is open). menu_focus the one E picks; ui_up / ui_down (the
@@ -60,7 +38,7 @@ const ENTRY_DELAY := 0.8
 const MENU_TALK := &"talk"
 const MENU_ACT := &"act"
 const TALK_WORD := &"ALLY_MENU_TALK"
-## Task 62.3: «Напомни» - his explanations heard said again (ShelterTalks.remind).
+## «Напомни» - his explanations heard said again (ShelterTalks.remind).
 const MENU_REMIND := &"remind"
 const REMIND_WORD := &"ALLY_MENU_REMIND"
 const ACT_WORDS: Dictionary[StringName, StringName] = {
@@ -83,18 +61,18 @@ var _line: int = 0
 var _typed: float = 0.0
 ## The allies talked to this return (§8н.15б, §8о.2: their lines once a return).
 var _heard: Dictionary[StringName, bool] = {}
-## Task 27 §2: the entry lines to say, the one said now (-1 before the first),
+## The entry lines to say, the one said now (-1 before the first),
 ## its seconds left; the wait before the first.
 var _entry: Array[Dictionary] = []
 var _entry_at: int = -1
 var _entry_left: float = 0.0
 var _entry_wait: float = -1.0
-## Task 27 §2: the menu's item E picks; the hero's answer E picks.
+## The menu's item E picks; the hero's answer E picks.
 var menu_focus: StringName = MENU_TALK
 var answer_focus: int = 0
 ## §8н.8: the summary plate is open, or its E (that may have shut it) is still held.
 var _plate_e: bool = false
-## Task 48.8: the talk going on ({who, id}: ShelterTalks.next_conv's; {} none) -
+## The talk going on ({who, id}: ShelterTalks.next_conv's; {} none) -
 ## left before its last line it is not heard (ShelterTalks.unhear).
 var _conv: Dictionary = {}
 
@@ -198,7 +176,7 @@ func next() -> void:
 	_typed = 0.0
 
 
-# --- task 27 §2: the menu and the hero's answers ---------------------------------
+# --- the menu and the hero's answers ---------------------------------------------
 
 ## The one whose menu shows (in reach, no talk); null for none.
 func menu_ally() -> BasementAlly:
@@ -206,7 +184,7 @@ func menu_ally() -> BasementAlly:
 
 
 ## What `ally`'s menu holds: «Поговорить», «Напомни» once one of his explanations
-## was heard (task 62.3), and his action while it is open.
+## was heard, and his action while it is open.
 func menu_items(ally: BasementAlly) -> Array[StringName]:
 	var out: Array[StringName] = [MENU_TALK]
 	if ally != null and not ShelterTalks.remind_items(ally.who).is_empty():
@@ -240,7 +218,7 @@ func choose(what: StringName) -> void:
 
 
 ## True while the line shown waits for the hero's answer (typed whole; its
-## answers on, F1 «Рыжий отвечает»; «Напомни»'s question always - task 62.3: a menu).
+## answers on, F1 «Рыжий отвечает»; «Напомни»'s question always: a menu).
 func answering() -> bool:
 	var shown := line()
 	return not shown.is_empty() and not is_typing() and not shown.get("answered", false) \
@@ -264,14 +242,14 @@ func answer(index: int) -> void:
 	_lines.insert(_line + 1, hero)
 	var reply := StringName(picked.get("reply", &""))
 	if picked.has("conv"):
-		# Task 62.3: «Напомни» - the talk asked for after the question (none: «Ничего.»).
+		# «Напомни» - the talk asked for after the question (none: «Ничего.»).
 		var again := ShelterTalks.conv_again(_talking.who, str(picked["conv"]))
 		for at in again.size():
 			_lines.insert(_line + 2 + at, again[at])
 	elif reply != &"":
 		var said := {"who": _talking.who, "text": reply, "expression": &"", "answers": []}
 		if picked.get("insert", false):
-			# Task 62.3: the explanations' replies come between, the talk's next line kept.
+			# The explanations' replies come between, the talk's next line kept.
 			_lines.insert(_line + 2, said)
 		elif _line + 2 < _lines.size():
 			_lines[_line + 2] = said
@@ -292,7 +270,7 @@ func _type(delta: float) -> void:
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(line_text().length()))
 
 
-# --- task 27 §2: the entry lines -------------------------------------------------
+# --- the entry lines ------------------------------------------------------------
 
 ## The three's lines as the hero comes back (ShelterTalks.entry, the save moved
 ## on now), said once the shelter has stood ENTRY_DELAY with no film on.
@@ -391,7 +369,7 @@ func _physics_process(_delta: float) -> void:
 		if _distance(player, talking) > END_REACH or _cancel_pressed():
 			end_talk()
 		elif answering() and (Input.is_action_just_pressed(&"ui_up") or Input.is_action_just_pressed(&"ui_down")):
-			# Task 62.3: up back, down on («Напомни» has five).
+			# Up back, down on («Напомни» has five).
 			answer_focus = posmod(answer_focus + (-1 if Input.is_action_just_pressed(&"ui_up") else 1), maxi(answers().size(), 1))
 		elif Input.is_action_just_pressed(&"interact"):
 			if answering():
@@ -413,7 +391,7 @@ func _physics_process(_delta: float) -> void:
 	_exit_hinted = way != null and _free(player) and to_exit <= REACH and (near == null or to_exit < _distance(player, near))
 	if _exit_hinted:
 		near = null
-	# Task 27 §2: the menu's focus - back on «Поговорить» with another or none in
+	# The menu's focus - back on «Поговорить» with another or none in
 	# reach, turned by the arrows or the d-pad.
 	var items := menu_items(near)
 	if near != _hint_ally or not items.has(menu_focus):
@@ -430,7 +408,7 @@ func _physics_process(_delta: float) -> void:
 	elif near != null:
 		choose(menu_focus)
 	elif barking():
-		# Task 27 §2: E with no one in reach - the next entry line.
+		# E with no one in reach - the next entry line.
 		next_bark()
 
 
@@ -470,8 +448,7 @@ func end_talk() -> void:
 		return
 	var ally := _talking
 	_talking = null
-	# Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
-	# нельзя»): a talk left before its choice opens again next «Поговорить».
+	# A talk left before its choice opens again next «Поговорить».
 	if not _conv.is_empty() and _line < _lines.size():
 		ShelterTalks.unhear(StringName(_conv["who"]), String(_conv["id"]))
 	_conv = {}
@@ -492,13 +469,12 @@ func refresh() -> void:
 
 
 func _begin(ally: BasementAlly, player: Node3D, talk: bool = true, remind: bool = false) -> void:
-	# Task 27 §2: a talk ends the entry lines.
+	# A talk ends the entry lines.
 	end_entry()
 	_talking = ally
 	_lines.clear()
 	answer_focus = 0
-	# Task 27 §2 (in place of task 20's opening, once a return): each
-	# «Поговорить» his next talk (ShelterTalks.next_conv: the meeting, after a
+	# Each «Поговорить» his next talk (ShelterTalks.next_conv: the meeting, after a
 	# breakthrough, the open ones in turn; the return's lines are the entry's
 	# now); with none, the choice at once. His action: the choice at once.
 	_conv = {}
@@ -533,7 +509,7 @@ func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	_hint_ally = ally if talking_ally() == null else null
 	var gamepad := _gamepad(player)
 	var text := Strings.hint(TALK_HINT, gamepad)
-	# Task 27 §2: the hint names what E picks in the menu now.
+	# The hint names what E picks in the menu now.
 	if menu_focus != MENU_TALK and _hint_ally != null:
 		text = "%s — %s" % [Settings.key_name(&"interact", gamepad), menu_word(_hint_ally, menu_focus).to_lower()]
 	for each in allies():
@@ -561,10 +537,8 @@ func _nearest(player: Node3D) -> BasementAlly:
 
 ## True for a hero who has his control (not mid-dash, not stunned, not held) and
 ## is up. §8н.8: coming to in the doctor's chair he is in the doctor's reach, and
-## the E that turned the entry lines (Task 27 §2: no one in reach) opened the
-## doctor's talk, whose world pause held him (the author on build task-48, after
-## «Продолжить»: «я очнулся в убежище, и почему я не могу двигаться?»). Seated,
-## nobody's in his reach; his first move gets him up (Player.stand).
+## the E that turned the entry lines (no one in reach) would open the doctor's talk
+## and hold him. Seated, nobody's in his reach; his first move gets him up (Player.stand).
 func _free(player: Node3D) -> bool:
 	var hero := player as Hero
 	return hero == null or (hero.has_control() and not hero.is_seated() and hero.control_enabled)
