@@ -1,28 +1,16 @@
 ## The log of one run for the playtest: one JSON file per run, written again after every room and when the run
-## ends (death, victory, a restart, a session switch, the window closed). It only listens: to the run director,
-## the drum controller, the wave director, the module effects, Events, Tuning, and the keys of the player
-## (every press is counted, also those the game ignores). Its parts (run_log_*.gd) keep the room in progress, the
-## drum's shots, the tier's counts, the run's results, the bosses, the choices, the ladder and the profile (a room's
-## events in a file of their own beside it).
-##
-## Where the file goes: `directory` when it is set; otherwise `logs` next to the exe in a built game and
-## `.logs/runs` of the repository when the game runs from its sources. A headless run with no `directory`
-## writes nothing.
-##
-## Numbers in the file are plain JSON numbers. Game seconds (`time_sec`, `t`, `duration_sec`) stop on pause and
-## slow down on hit-stop; wall seconds (`wall_time`, `wall_duration_sec`, `screen_sec`) are the clock on the
-## wall, both counted from the start of the run. Levels, rooms, waves and chambers are numbered from 1 as in
-## the rules. The format is in snapshot(). Rules: docs/features/drum-brawl/design.md, section 12.
+## ends. It only listens (the director, the drum, the waves, the module effects, Events, Tuning, the keys); its parts
+## (run_log_*.gd) keep the room, the shots, the tier, the results, the bosses, the choices, the ladder, the profile (§12).
 class_name RunLog
 extends Node
 
 const FORMAT_VERSION := 2  # Goes up whenever a key of the file changes its meaning or goes away.
-const META_PRESETS := preload("res://run/meta_presets.gd")  # Task 36.1 (no class_name): the meta's presets,
+const META_PRESETS := preload("res://run/meta_presets.gd")  # The meta's presets (no class_name),
 const RUN_SUMMARY := preload("res://run/run_summary.gd")  # the run's summary.
-const BOSSES := preload("res://run/run_log_bosses.gd")  # Task 46 T4: the bosses' record,
+const BOSSES := preload("res://run/run_log_bosses.gd")  # its parts: the bosses' record,
 const CHOICES := preload("res://run/run_log_choices.gd")  # the tier's choices'.
-const LADDER := preload("res://run/run_log_ladder.gd")  # Task 58 (§8яу.46): the psychosis ladder's.
-const PROFILE := preload("res://run/run_log_profile.gd")  # Task 63.3: the player's profile's counters and events.
+const LADDER := preload("res://run/run_log_ladder.gd")  # the psychosis ladder's (§8яу.46),
+const PROFILE := preload("res://run/run_log_profile.gd")  # the player's profile's counters and events (§12.7).
 const ROOM := preload("res://run/run_log_room.gd")  # The room in progress,
 const DRUM := preload("res://run/run_log_drum.gd")  # the drum's shots in it,
 const TIER := preload("res://run/run_log_tier.gd")  # the tier's own counts,
@@ -41,7 +29,7 @@ const SOURCES: Dictionary[StringName, String] = {
 ## Anything else that hurts an enemy. No such hit exists in the rules: a number
 ## here is a bug to look at.
 const SOURCE_OTHER := "other"
-## Rules §8с.13 (task 21): a hazard's own blow (the press's, no one sent the
+## Rules §8с.13: a hazard's own blow (the press's, no one sent the
 ## enemy there) - the environment, not «other».
 const SOURCE_ENVIRONMENT := "environment"
 ## Who hit the hero and with what (D-038, E): "<role>_<attack>". The attack is
@@ -49,11 +37,11 @@ const SOURCE_ENVIRONMENT := "environment"
 const ATTACKS: Array[String] = [
 	"creep_lunge", "brute_circle", "brute_piston", "brute_charge", "shooter_rivet", "shooter_bottle", "shooter_fire",
 	"pipe_jet", "barrel_blast", "panel_shock", "press_blow", "fall",
-	# Rules §8т (task 21): the workshops' roles - the shock-worker's lunge, the fused's arm.
+	# Rules §8т: the workshops' roles - the shock-worker's lunge, the fused's arm.
 	"shock_lunge", "fused_arm",
-	# Rules §8ф.3 (task 21): the Housekeeper's core's beam.
+	# Rules §8ф.3: the Housekeeper's core's beam.
 	"house_core_beam",
-	# Rules §8у.14 (task 21): the Brigade's chain; §8ял.8 (task 31): its billets; §8яц.9: their fire.
+	# Rules §8у.14: the Brigade's chain; §8ял.8: its billets; §8яц.9: their fire.
 	"brigade_chain", "brigade_billet", "brigade_fire", "other",
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
@@ -65,7 +53,7 @@ const ATTACK_BY_SHOOTER_TAG: Dictionary[StringName, String] = {
 	Rivet.TAG: "shooter_rivet", FireBottle.BOTTLE_TAG: "shooter_bottle", FirePuddle.FIRE_TAG: "shooter_fire",
 }
 const ATTACK_OTHER := "other"
-## What the room's hazards and the fall do to the hero (task 3), by the kind of
+## What the room's hazards and the fall do to the hero, by the kind of
 ## the hazard (EnvTarget.TAGS).
 const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 	&"pipe": "pipe_jet", &"barrel": "barrel_blast", &"panel": "panel_shock",
@@ -103,7 +91,8 @@ static var player_label: String = ""
 static var label_path: String = ""
 static var _label_restored: bool = false
 
-## The folder of the file. Empty: the default one in a window, no file headless.
+## The folder of the file. Empty: `logs` next to the exe in a built game, the repository's runs folder when the game
+## runs from its sources (default_dir()); a headless run writes nothing.
 ## Set after the run began, the file is started then with everything so far.
 var directory: String = "":
 	set(value):
@@ -116,7 +105,7 @@ var wall_clock: Callable = Callable()
 
 ## The public fields below are the parts' reads (run_log_*.gd); RunLog alone sets them.
 var director_node: Node
-## Task 46 T4: its parts - the record of the tiers' bosses, of the tier's choices.
+## Its parts - the record of the tiers' bosses, of the tier's choices.
 var _bosses: BOSSES = BOSSES.new(self)
 var _choices: CHOICES = CHOICES.new(self)
 var _ladder: LADDER = LADDER.new(self)
@@ -149,7 +138,7 @@ var room_clock: float = 0.0
 ## Wall seconds when the run began.
 var _wall_start: float = 0.0
 var level_now: int = 0
-## Rules §8с.9 (task 21): the tier the run is on (1 outside a tier's rooms too),
+## Rules §8с.9: the tier the run is on (1 outside a tier's rooms too),
 ## when it began (the run's clock) and how long each tier before took ("1": s).
 var tier_now: int = 1
 var _tier_from: float = 0.0
@@ -159,11 +148,11 @@ var room_number: int = 0
 var _entered_by: StringName = &""
 ## The attack of the last hit the hero took (attack_of), for the death event.
 var _last_attack: String = ""
-## The playtest numbers of task 2, stage A (D-039): verbs, flow, roles.
+## The playtest numbers (D-039): verbs, flow, roles.
 var metrics := FightMetrics.new()
-## Task 6 (rules §8а), the tier: its forks, rewards, modules and boss (snapshot "tier").
+## The tier (rules §8а): its forks, rewards, modules and boss (snapshot "tier").
 var tier_record: Dictionary = {}
-## Rules §8л.9 (task 17): events before the run's first room (the shelter's
+## Rules §8л.9: events before the run's first room (the shelter's
 ## purchases and reset, its door, «Фора») - the run's events begin with them.
 var _early_events: Array[Dictionary] = []
 ## The wall clock at the hero's death: a restart after it says how long it took.
@@ -221,7 +210,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	waves_node = waves
 	_effects = effects
 	metrics.attach(player as Hero)
-	# Rules §8ж.6 (task 14): the first brute of the tier, as the waves bring it.
+	# Rules §8ж.6: the first brute of the tier, as the waves bring it.
 	if waves != null and waves.has_signal(&"enemy_spawned") and not waves.is_connected(&"enemy_spawned", _on_enemy_spawned):
 		waves.connect(&"enemy_spawned", _on_enemy_spawned)
 	# Rules §8в.17: a swing of the fists that hit anyone (a strike out of a dash too).
@@ -234,7 +223,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	if director_node != null and director_node.has_signal(&"run_quit"):
 		director_node.connect(&"run_quit", _on_run_quit)
 	connect_director(&"restart_requested", _on_restart_requested)
-	# Rules §8ям.5 (task 31): the room's decree (a stand-in director may have none).
+	# Rules §8ям.5: the room's decree (a stand-in director may have none).
 	if director_node != null and director_node.has_signal(&"decree_started"):
 		director_node.connect(&"decree_started", _on_decree_started)
 	_choices.listen()
@@ -244,7 +233,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_revived.connect(_on_player_revived)
 	Events.player_dash_struck.connect(_room.on_dash_struck)
-	# Plan 26, A3: an enemy put back from a wall - its own line (the night bot counts them).
+	# An enemy put back from a wall - its own line (the night bot counts them).
 	Events.enemy_unstuck.connect(_on_enemy_unstuck)
 	Events.drum_fired.connect(_drum.on_drum_fired)
 	Events.door_taken.connect(_on_door_taken)
@@ -252,7 +241,7 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.wave_started.connect(_room.on_wave_started)
 	Events.thing_broken.connect(_room.on_thing_broken)
 	Events.guard_broken.connect(_room.on_guard_broken)
-	# Rules §8яд.4 (task 25): the strong strike's presses' fates.
+	# Rules §8яд.4: the strong strike's presses' fates.
 	Events.strike_struck.connect(_room.on_strike_struck)
 	Events.strike_broken.connect(_room.on_strike_broken)
 	Events.strike_refused.connect(_room.on_strike_refused)
@@ -279,7 +268,9 @@ func file_path() -> String:
 	return _path
 
 
-## The log as it is written (format 2):
+## The log as it is written (format 2). Numbers are plain JSON numbers. Game seconds (`time_sec`, `t`, `duration_sec`)
+## stop on pause and slow down on hit-stop; wall seconds (`wall_time`, `wall_duration_sec`, `screen_sec`) are the wall
+## clock, both from the run's start. Levels, rooms, waves and chambers count from 1 as in the rules:
 ##   header: format_version, started_at, player_label (fixed when the run starts; filled later only when it was
 ##     empty), seed, drum_enabled, tuning_changed [{key, value,
 ##     default}] (a value loaded from tuning.cfg joins when its key is first read), settings {shake (0-100),
@@ -295,28 +286,28 @@ func file_path() -> String:
 ##     "<role>_<tag>"} (D-038, E; the shooter's rivets D-039), psychosis_avg (over game time), psychosis_peak,
 ##     shots [{t, wall_time, chamber, module, outcome ("module" / "misfire"), misfire_reason ("empty" / "tax" /
 ##     "passive" / "jammed" / ""), overclocked, via ("strike" / "q" / "f"), reach (m: the farthest struck),
-##     targets, damage, kills, wasted}] (§8яу.33; no glitches since §8яу.1), misfires,
+##     targets, damage, kills, wasted}] (§8яу.33; no glitches, §8яу.1), misfires,
 ##     psychosis_over_floor_avg, overclocked_shots, breakdown_shots, fire_delays_sec [...] (ready with enemies -> the shot),
 ##     drum_ready_unused_sec (ready with enemies, no shot followed), q_presses / r_presses {with_enemies,
 ##     without_enemies}, waves [{index, t, wall_time, reason ("start" / "cleared" / "timeout")}], and the
-##     playtest numbers of task 2, stage A (D-039, FightMetrics): kills_by_method, actions, switches,
+##     playtest numbers (D-039, FightMetrics): kills_by_method, actions, switches,
 ##     punch_only_longest_sec, hits_together, hits_together_max, healers, brutes,
-##     shooters, flow; and of task 14 (rules §8ж.6): hp_enter, hp_exit (the hero's health as he came in and as
+##     shooters, flow; (§8ж.6) hp_enter, hp_exit (the hero's health as he came in and as
 ##     he left; in the room in progress, now), hp_max, kills_by_role {creep, shooter, brute, support, kamikaze,
-##     jumper, boss, elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here); and of task 18
-##     (rules §8м.2, 5): armor_damage (what the armour took here; damage_taken and the rest are the health's),
-##     feed_healed («Подпитка»); and of task 55 (rules §8яф.11, FightMetrics): trophy_slots (the four slots as
-##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}}; and of task 56 (§8яф.17,
-##     FightMetrics): crits, dash_through; and of task 63.3 (§12.7, run_log_profile.gd): held, by_tag, dash,
+##     jumper, boss, elite_<role>, phantom}, nanorem_healed (what «Нанорем» gave back here);
+##     (§8м.2, 5) armor_damage (what the armour took here; damage_taken and the rest are the health's),
+##     feed_healed («Подпитка»); (§8яф.11, FightMetrics) trophy_slots (the four slots as
+##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}}; (§8яф.17,
+##     FightMetrics) crits, dash_through; (§12.7, run_log_profile.gd) held, by_tag, dash,
 ##     blocked, attacks, sec, swings_hit_recharging, drum_denied}]
-##   tier (task 6, rules §8а): time_sec, forks, rewards, ... and of task 14 (§8ж.6): kills_total, kills_by_role,
-##     first_brute_room (0: none yet), first_brute_sec (-1), nanorem_healed; of task 18 feed_healed and at the
+##   tier (rules §8а): time_sec, forks, rewards, ...; (§8ж.6) kills_total, kills_by_role,
+##     first_brute_room (0: none yet), first_brute_sec (-1), nanorem_healed; feed_healed and at the
 ##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss; psychosis_curve [[t,
-##     psychosis, floor]] every 5 s (63.3: the floor); level and t in forks, rewards, choices; boss2.throws
+##     psychosis, floor]] every PSYCHOSIS_EVERY s; level and t in forks, rewards, choices; boss2.throws
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis),
 ##     "module_dropped" (module, number_on_level), "module" (module, action: install / scrap / leave / limit,
 ##     chamber, number_on_level, and elites_ahead for install / scrap / leave), "tuning"
-##     (key, value), "revive" (task 80: killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
+##     (key, value), "revive" (killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
 ##     enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
 ##     mid-run; "running" while the run goes on), level, room, run_time_sec, wall_time and what the director's
@@ -360,7 +351,7 @@ func host_record() -> Dictionary:
 	return (host.get(&"record") as Dictionary).duplicate(true)
 
 
-## The tier of task 6 so far (rules §8а; the lead's record): its time, forks,
+## The tier so far (rules §8а): its time, forks,
 ## rewards, scrap (the run's and what the meta file keeps), modules and boss.
 func tier_snapshot() -> Dictionary:
 	var tier := tier_record.duplicate(true)
@@ -368,9 +359,9 @@ func tier_snapshot() -> Dictionary:
 	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
 	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
 	tier["scrap_meta"] = MetaStore.scrap()
-	# Rules §8ж.6 (task 14): what «Нанорем» gave back in the tier.
+	# Rules §8ж.6: what «Нанорем» gave back in the tier.
 	tier["nanorem_healed"] = to_hundredths(run_healed(&"nanorem_healed"))
-	# Rules §8м.5 (task 18): what «Подпитка» gave back in the tier.
+	# Rules §8м.5: what «Подпитка» gave back in the tier.
 	tier["feed_healed"] = to_hundredths(run_healed(&"feed_healed"))
 	# Rules §8б.24: the active and the passive chambers of the drum, as the tier ends.
 	tier["chambers"] = _drum.chambers_now()
@@ -462,15 +453,15 @@ func _begin_run() -> void:
 		],
 		# Fixed now: the label typed for the next player must not relabel this run.
 		"player_label": player_label,
-		"seed": run_seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # Task 36.1б: the meta it starts with.
-		"run_style": String((run as RunState).style_only) if run is RunState else "",  # §8яс.21 (task 63.2): a run of one style, "" any.
-		"unlock_stage": Upgrades.LEVELS.stage(),  # Task 67: the stage of the cards' levels opened (0-4).
-		"house_stage": Upgrades.LEVELS.house_stage(),  # Task 80.4: the house's growth, by the wins alone (0-4).
+		"seed": run_seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # The meta it starts with.
+		"run_style": String((run as RunState).style_only) if run is RunState else "",  # §8яс.21: a run of one style, "" any.
+		"unlock_stage": Upgrades.LEVELS.stage(),  # The stage of the cards' levels opened (0-4).
+		"house_stage": Upgrades.LEVELS.house_stage(),  # The house's growth, by the wins alone (0-4).
 		"drum_enabled": drum_controller != null and drum_controller.is_enabled(),
-		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
+		# Rules §8ц.5: the house's answers to the run (kind:what).
 		"house": director_node.call(&"house_answers") if director_node != null and director_node.has_method(&"house_answers") else [],
 		"tuning_changed": [],  # Below, after the header's own reads.
-		# Rules §8н.15б (task 19): the player's accessibility settings (their
+		# Rules §8н.15б: the player's accessibility settings (their
 		# modifiers are not in tuning_changed) and the device last touched.
 		"settings": {
 			"shake": Settings.shake(),
@@ -578,7 +569,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 	if not _started or _finished:
 		return
 	var victory: bool = summary.get("victory", false)
-	# §8ф, §8х: how the roof ended (game-developer2's finish_roof; "" by the time).
+	# §8ф, §8х: how the roof ended (finish_roof's; "" by the time).
 	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null and director_node.has_method(&"roof_end"):
 		tier_record["roof"]["end"] = String(director_node.call(&"roof_end"))
 	if victory and not tier_record.is_empty() and hero_health != null:
@@ -588,7 +579,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
 		death.merge(metrics.death_record())
 		if not tier_record.is_empty():
-			# Task 6: on which room of the tier, of which type, in which wave.
+			# On which room of the tier, of which type, in which wave.
 			death["tier_room"] = room_number
 			death["tier_type"] = String(room_now.get("tier_type", ""))
 			# Rules §8с.9: the tier he died on.
@@ -642,7 +633,7 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	}
 	if summary.has("time_sec"):
 		_result["fight_time_sec"] = to_hundredths(summary["time_sec"])
-	# Rules §8с.9 (task 21): the tier it ended on and the time of each tier ("1": s).
+	# Rules §8с.9: the tier it ended on and the time of each tier ("1": s).
 	_result["tier"] = tier_now
 	var tier_sec := _tier_sec.duplicate()
 	tier_sec[str(tier_now)] = to_hundredths(clock_sec - _tier_from)
@@ -658,13 +649,13 @@ func _end(outcome: String, summary: Dictionary) -> void:
 		_died_wall = wall_now()
 	_result.merge(metrics.run_record())
 	_result.merge(_ladder.run_record())
-	_result["stats"] = end_stats()  # Rules §8яж (A6): the results the end screens show, the same sum.
+	_result["stats"] = end_stats()  # Rules §8яж: the results the end screens show, the same sum.
 	var host := host_record()  # Rules §8яе.8: the Host's arena's record as it ended.
 	if not host.is_empty():
 		_result["host"] = host
 	_finished = true
 	_write()
-	RUN_SUMMARY.write(snapshot())  # Task 36.1б: its summary in user://runs/ and runs.csv.
+	RUN_SUMMARY.write(snapshot())  # Its summary in user://runs/ and runs.csv.
 
 
 # --- what happens in a room -------------------------------------------------------
@@ -715,7 +706,7 @@ static func role_of(enemy: Node3D) -> String:
 ##     highest), psychosis_floor (its floor as it ended);
 ##   §8яж.6: last_blow {who, name, how} (the last blow that took his
 ##     health: «Добил» of a death; {} none), recent [{who, name, damage, hits}] and
-##     recent_total - the blows of the last recent_sec (10) of game time, worst first.
+##     recent_total - the blows of the last RECENT_SEC of game time, worst first.
 func end_stats() -> Dictionary:
 	return _stats.summary(_room_records())
 
@@ -780,7 +771,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		_bosses.on_enemy_hit(enemy, hit)
 
 
-## Task 80: a revive - who and what would have killed him (as the death's), the tier, his health after.
+## A revive - who and what would have killed him (as the death's), the tier, his health after.
 func _on_player_revived(hit: HitInfo, hp: float, lives: int) -> void:
 	var shown: Variant = hit.source.get(&"display_name") if is_instance_valid(hit.source) else null
 	var killer := String(shown) if shown is String and not (shown as String).is_empty() else String(hit.kind)
@@ -813,7 +804,7 @@ static func attack_of(hit: HitInfo) -> String:
 	# §8у.14: the Brigade's chain (its source the Brigade, no Enemy of a role).
 	if hit.tag == BrigadeChain.TAG:
 		return "brigade_chain"
-	# §8ял.8: its billets (their source the Brigade too); §8яц.9 (task 59): their fire.
+	# §8ял.8: its billets (their source the Brigade too); §8яц.9: their fire.
 	if hit.tag == BrigadeBillet.TAG or hit.tag == FirePuddle.FIRE_TAG:
 		return "brigade_billet" if hit.tag == BrigadeBillet.TAG else "brigade_fire"
 	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
@@ -834,7 +825,7 @@ static func template_of(info: Dictionary) -> String:
 	return String(info.get("layout", "")).trim_suffix("_mirrored")
 
 
-## Plan 26, A3: Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
+## Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
 func _on_enemy_unstuck(_enemy: Node3D, info: Dictionary) -> void:
 	add_event("enemy_unstuck", info)
 
@@ -996,7 +987,7 @@ func add_event(type: String, fields: Dictionary) -> void:
 		"type": type, "time_sec": to_hundredths(clock_sec), "wall_time": to_hundredths(wall_since_start()),
 		"level": level_now, "room": room_number,
 	}
-	# Q-40: an event's own field wins over these (§8яу.70: the swap's `level` the card's).
+	# An event's own field wins over these (§8яу.70: the swap's `level` the card's).
 	event.merge(fields, true)
 	_events.append(event)
 
