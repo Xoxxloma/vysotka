@@ -484,7 +484,7 @@ comment-history | game/run/decrees/rush.gd | 1
 comment-history | game/run/decrees/silence.gd | 3
 comment-history | game/run/director/bosses.gd | 27
 comment-history | game/run/director/decrees.gd | 2
-comment-history | game/run/director/doors.gd | 14
+comment-history | game/run/director/doors.gd | 11
 comment-history | game/run/director/easter.gd | 4
 comment-history | game/run/director/endings.gd | 10
 comment-history | game/run/director/events.gd | 18
@@ -3112,7 +3112,6 @@ tier-compare | game/drum/module_levels.gd | 2
 tier-compare | game/run/archive.gd | 1
 tier-compare | game/run/brute_share.gd | 1
 tier-compare | game/run/director/bosses.gd | 3
-tier-compare | game/run/director/doors.gd | 11
 tier-compare | game/run/director/endings.gd | 4
 tier-compare | game/run/director/rewards.gd | 1
 tier-compare | game/run/director/rooms.gd | 14

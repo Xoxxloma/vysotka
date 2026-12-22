@@ -5,13 +5,6 @@ extends Node
 ## Task 27, §8: a covered start lifts over this, and holds at most that long.
 const START_COVER_LIFT := 0.4
 const START_COVER_MAX_SEC := 6.0
-## Rules §8с.1: the sign over the door to tier 2's boss (its stand-in, till the
-## Brigade, §8у).
-const TIER2_BOSS_SIGN := &"ROUTE_T2_BOSS"
-## §8яэ.2 (task 71): the sign over the door to tier 3's boss's stub.
-const TIER3_BOSS_SIGN := &"ROUTE_T3_BOSS"
-## Task 105.4: tier 4's stub's (the scriptwriter's 105.16, «генеральная репетиция»).
-const TIER4_BOSS_SIGN := &"ROUTE_T4_BOSS"
 ## Task 83 (rules §8яяа): the easter rooms - their door, the Zone, the exit room.
 const EasterPart := preload("res://run/director/easter.gd")
 
@@ -107,20 +100,17 @@ func _open_doors() -> void:
 	d.doors_opened.emit(kinds)
 
 
-## The sign over the door to tier `tier`'s boss: the Trio's three lines (§8а.12),
+## The sign over the door to tier `tier`'s boss (TierDef.boss_sign): the Trio's three lines (§8а.12),
 ## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's (105.4); the roof's as tier 2's.
 static func boss_sign(tier: int) -> String:
-	if tier < 2:
-		return TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
-	if tier >= 4 and not Tiers.is_roof(tier):
-		return Strings.of(TIER4_BOSS_SIGN)
-	return Strings.of(TIER3_BOSS_SIGN if tier >= 3 and not Tiers.is_roof(tier) else TIER2_BOSS_SIGN)
+	var key := Tiers.def(tier).boss_sign
+	return Strings.of(key) if key != &"" else TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
 
 
 ## Rules §8б.19 (47.4): the pictogram painted before a door of `kind` - tier 2's
-## ways their own (the workshop, the store; the cable tunnel the vent's), else its kind.
+## ways their own (the workshop, the store; the cable tunnel the vent's) from tier 2 on, else its kind.
 func sign_of(kind: StringName) -> StringName:
-	if d.run != null and d.run.level >= 2:
+	if d.run != null and not Tiers.def(d.run.level).base:
 		return {Door.KIND_STAIRS: Door.SIGN_WORKSHOP, Door.KIND_FLATS: Door.SIGN_STORE}.get(kind, kind)
 	return kind
 
@@ -238,8 +228,8 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	var paths: Array[StringName] = Tiers.PATHS.duplicate()
 	if d.run != null and d.run.tier != null and not d.run.tier.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
 		paths.erase(Tiers.VENT)
-	# Rules §8яв.2г: on tier 2 the vents only when drawn as the tier began (t2/vent_offer).
-	if d.run != null and d.run.level >= 2 and not d.run.vent_offer:
+	# Rules §8яв.2г: from tier 2 on the vents only when drawn as the tier began (t2/vent_offer).
+	if d.run != null and not Tiers.def(d.run.level).base and not d.run.vent_offer:
 		paths.erase(Tiers.VENT)
 	# §8ц.8: the house's favourite left out while two others still fill the places
 	# (a fork of two: both doors the other paths); with three it is shut at its door.
@@ -268,42 +258,19 @@ func _announce_intruder() -> void:
 			(board as LedBoard).intruder(d.run.level, d.run.room, attempt)
 
 
-## Rules §8р.1: the notices' set of the room in progress - the stairs between
-## the tiers (room 0 of tier 2), the boss's room by its tier, a tier's rooms (tier 1's
-## with no run).
+## Rules §8р.1: the notices' set of the room in progress (TierDef.board_*) - the stairs between
+## the tiers (room 0 from tier 2 on), the boss's room, a tier's rooms (tier 1's with no run). §8яэ.1-4
+## tier 3's (the Kadrovik's BOSS3), 105.4 tier 4's (its stub's «заглушка» on every line: the critic's §8.7),
+## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
 	if d.run == null or d.run.tier == null:
 		return LedBoard.T1
-	if d.run.level >= 3 and not d.on_roof():
-		return _tier3_set() if d.run.level == 3 else _tier4_set()
-	if d.run.room == 0 and d.run.level >= 2:
-		return LedBoard.STAIRS
-	# Rules §8ф.3: the spire's board on the roof - the set ROOF.
-	if d.on_roof():
-		return LedBoard.ROOF
+	var def := Tiers.def(d.run.level)
+	if d.run.room == 0 and def.board_stairs != &"":
+		return def.board_stairs
 	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
-		return LedBoard.BOSS2 if d.run.level >= 2 else LedBoard.BOSS1
-	return LedBoard.T2 if d.run.level >= 2 else LedBoard.T1
-
-
-## §8яэ.1-2, §8яэ.4 (tasks 71-72, the scriptwriter's sets): tier 3's notices - its
-## stairs, its boss's room (the Kadrovik's BOSS3; the stub's «заглушка»), its other rooms.
-func _tier3_set() -> StringName:
-	if d.run.room == 0:
-		return LedBoard.T3_STAIRS
-	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
-		return LedBoard.BOSS3
-	return LedBoard.T3_OFFICE
-
-
-## Task 105.4 (the scriptwriter's 105.16 sets): tier 4's notices - its hall of arrival,
-## its boss's stub («заглушка» on every line: the critic's §8.7, seen as a stub), its rooms.
-func _tier4_set() -> StringName:
-	if d.run.room == 0:
-		return LedBoard.T4_STAIRS
-	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
-		return LedBoard.T4_STUB
-	return LedBoard.T4_HALL
+		return def.board_boss
+	return def.board_rooms
 
 
 ## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first
@@ -315,7 +282,7 @@ func _draw_tier_paths(tier: int) -> void:
 	first.seed = hash([d.run.run_seed, &"path", tier])
 	d.run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
 	d.run.vent_offer = false
-	if tier < 2:
+	if Tiers.def(tier).base:
 		return
 	# Tier 2 and the roof (the lead, the critic's note: the roof is its own fight,
 	# never the vents' 0.7 creeps) - the workshop or the store.
