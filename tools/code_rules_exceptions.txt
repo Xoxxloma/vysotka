@@ -11,7 +11,6 @@ file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1093; 1093 li
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 779; 779 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/run/run_director.gd | game-developer | 2027-01-31 | max 760; 760 lines of code
 file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1281; 1281 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
