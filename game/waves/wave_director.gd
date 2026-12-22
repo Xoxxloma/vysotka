@@ -13,8 +13,9 @@
 ##
 ## All randomness comes from the RandomNumberGenerator passed to start(), so one
 ## seed always gives the same spawn points and order.
+## The room's waves of RoomWaves (core): what its own enemies ask of them, typed.
 class_name WaveDirector
-extends Node
+extends RoomWaves
 
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
@@ -28,7 +29,7 @@ enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
 ## The one place where the defaults of the wave Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
-	&"wave/spawn_telegraph": 0.7,
+	&"wave/spawn_telegraph": SPAWN_MARK_SEC,
 	&"wave/timeout": 45.0,
 	&"wave/clear_beat": 0.8,
 	&"wave/min_spawn_distance": 5.0,
@@ -57,8 +58,7 @@ const REASON_SHARE := &"share"
 ## Free space an enemy needs around its spawn position.
 const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
-## On every enemy it spawns: the PackedScene it was made from.
-const SCENE_META := &"wave_scene"
+## On every enemy it spawns: the PackedScene it was made from (SCENE_META, RoomWaves').
 ## Enemies sent through one way in come this far apart.
 const ENTRY_STAGGER := 0.4
 const WAY_MOUTH := preload("res://waves/way_mouth.gd")
