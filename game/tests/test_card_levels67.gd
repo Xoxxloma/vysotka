@@ -259,7 +259,7 @@ func test_an_old_save_s_tier_counts_its_wins() -> bool:
 func test_the_knob_over_the_save() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
-	check_eq(roundi(LEVELS.TUNING[LEVELS.STAGE_KEY]), -1, "the knob -1 by default: the save's")
+	check_eq(roundi(LEVELS.STAGE_TUNING[LEVELS.STAGE_KEY]), -1, "the knob -1 by default: the save's")
 	var run := RunState.new()
 	LEVELS.begin_run(run)
 	for stage in 5:

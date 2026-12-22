@@ -24,6 +24,7 @@ run/tiers.gd | shared
 run/roles.gd | shared
 run/role_def.gd | shared
 run/card_marks.gd | shared
+run/card_stage.gd | shared
 run/tier_def.gd | shared
 waves/wave_def.gd | shared
 waves/wave_entry.gd | shared

@@ -492,7 +492,7 @@ comment-history | game/rooms/workshops.gd | 33
 comment-history | game/rooms/zone_room.gd | 1
 comment-history | game/run/archive.gd | 3
 comment-history | game/run/brute_share.gd | 1
-comment-history | game/run/card_levels.gd | 17
+comment-history | game/run/card_levels.gd | 3
 comment-history | game/run/cards/agile.gd | 6
 comment-history | game/run/cards/crossings.gd | 8
 comment-history | game/run/cards/heavy.gd | 10
@@ -2472,7 +2472,6 @@ layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/drum/drum_loop.gd | 1
 layer-up | game/drum/module_db.gd | 1
-layer-up | game/drum/module_levels.gd | 1
 layer-up | game/drum/psychosis_ladder.gd | 1
 layer-up | game/enemies/boss.gd | 1
 layer-up | game/enemies/boss_death.gd | 1
@@ -3128,7 +3127,7 @@ static-state | game/rooms/kits/kit.gd | 3
 static-state | game/rooms/kits/kit_item.gd | 2
 static-state | game/rooms/palace/chandelier.gd | 1
 static-state | game/rooms/room_mounts.gd | 2
-static-state | game/run/card_levels.gd | 1
+static-state | game/run/card_stage.gd | 1
 static-state | game/run/cards/style_cards.gd | 2
 static-state | game/run/decree.gd | 1
 static-state | game/run/office_force.gd | 1

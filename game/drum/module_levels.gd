@@ -18,7 +18,7 @@
 ##   its striker (`module/casing/push`), «Манекен» bursts as it goes (`decoy/burst`),
 ##   «Гарпун» hooks the first two on its line (`module/harpoon/hooks`, ReachCasts),
 ##   «Утилизатор»'s kill pays scrap too (`aug/utilizer/scrap`, the director's fight part).
-## The ceiling: cap() - the cards' opening curve (67.3а: CardLevels.module_cap,
+## The ceiling: cap() - the cards' opening curve (run/card_stage.gd's module_cap,
 ## meta/unlock_stage). A boss's trophy has no level. Augments.setup lays it
 ## by the drum. No class_name: preload("res://drum/module_levels.gd").
 extends Node
@@ -26,6 +26,8 @@ extends Node
 const TOP := 3
 const SOURCE := &"module_levels"
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
+## The opening's stage: the modules' ceiling by it (§8яу.58).
+const STAGE := preload("res://run/card_stage.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 ## A «Манекен» watched for its level-3 burst.
 const BURST_META := &"level_burst"
@@ -182,11 +184,10 @@ static func register() -> void:
 		tuned(key)
 
 
-## The ceiling of augment `id`'s level this run: the cards' opening curve (67.3а:
-## CardLevels.module_cap - stage 0 every module to 1, 1-2 to 2, 3 a neutral one to 3,
-## 4 all; meta/unlock_stage).
+## The ceiling of augment `id`'s level this run: the cards' opening curve (STAGE.module_cap -
+## stage 0 every module to 1, 1-2 to 2, 3 a neutral one to 3, 4 all; meta/unlock_stage).
 static func cap(id: StringName) -> int:
-	return mini(Upgrades.LEVELS.module_cap(id), TOP)
+	return mini(STAGE.module_cap(id), TOP)
 
 
 ## True when `drum` holds augment `id` below its ceiling: it may come as «ур. N+1».
