@@ -21,7 +21,6 @@ file | game/tests/test_boss.gd | game-developer | 2027-01-31 | max 806; 806 line
 file | game/tests/test_run_log.gd | game-developer | 2027-01-31 | max 1139; 1139 lines of code
 file | game/tests/test_waves.gd | game-developer | 2027-01-31 | max 788; 788 lines of code
 file | game/ui/debug_hud.gd | game-developer-3 | 2027-01-31 | max 705; 705 lines of code
-file | game/ui/perk_shop_screen.gd | game-developer-3 | 2027-01-31 | max 1098; 1098 lines of code
 func | game/art/enemy_portraits.gd::_render | game-developer-3 | 2027-01-31 | max 76; line 111, 76 lines of code
 func | game/art/fixer_look.gd::_dress_pack | game-developer-3 | 2027-01-31 | max 77; line 106, 77 lines of code
 func | game/art/flats_look.gd::_flat | game-developer-3 | 2027-01-31 | max 79; line 259, 79 lines of code
@@ -198,8 +197,6 @@ func | game/ui/main_menu.gd::_build_ui | game-developer-3 | 2027-01-31 | max 79;
 func | game/ui/pause_build_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 64; line 706, 64 lines of code
 func | game/ui/pause_build_screen.gd::_show_detail | game-developer-3 | 2027-01-31 | max 69; line 611, 69 lines of code
 func | game/ui/pause_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 66; line 90, 66 lines of code
-func | game/ui/perk_shop_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 247; line 1061, 247 lines of code
-func | game/ui/perk_shop_screen.gd::_row | game-developer-3 | 2027-01-31 | max 61; line 865, 61 lines of code
 func | game/ui/run_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 71; line 102, 71 lines of code
 func | game/ui/settings_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 77; line 387, 77 lines of code
 func | game/ui/talk_panel.gd::_build | game-developer-3 | 2027-01-31 | max 63; line 319, 63 lines of code
