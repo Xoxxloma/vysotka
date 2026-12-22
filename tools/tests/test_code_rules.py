@@ -93,5 +93,57 @@ class CallRule(unittest.TestCase):
         self.assertEqual(calls("func f(e: Node) -> void:\n\te.call(&\"x\")", "game/tests/test_x.gd"), [])
 
 
+def privates(text, path=PATH):
+    """The lines of the `private` ratchet in a script's text."""
+    return code_rules.counters(path, code_rules.code_lines(text)).get("private", [])
+
+
+class PrivateRule(unittest.TestCase):
+    """§4.3, §8.3: no other object's private `x._y`; an engine callback called on a node is the engine's open API."""
+
+    def test_lets_by_engine_callbacks_called_on_a_node(self):
+        text = "\n".join((
+            "func test_tick() -> void:",
+            "\tnode._process(0.1)",
+            "\thero._physics_process(1.0 / 60.0)",
+            "\tmenu._input(ev)",
+            "\tmenu._unhandled_input(ev)",
+            "\troom._ready()",
+            "\tnode._notification(NOTIFICATION_PAUSED)",
+            "\tbar._draw()",
+            "\tbutton._gui_input(ev)",
+            "\tnode._enter_tree()",
+            "\tnode._exit_tree()",
+            "\t$Hud._process (0.5)",
+        ))
+        self.assertEqual(privates(text, "game/tests/test_x.gd"), [])
+
+    def test_catches_ordinary_privates(self):
+        text = "\n".join((
+            "func f(e: Node) -> void:",
+            "\te._take_hit(3)",
+            "\tvar n := e._hp",
+            "\tPlaceFlats._flat(room)",
+            "\tnode._processing(0.1)",
+            "\tnode._ready_at",
+            "\te.call(&\"_strike\")",
+        ))
+        self.assertEqual(privates(text), [2, 3, 4, 5, 6, 7])
+
+    def test_an_engine_callback_not_called_is_caught(self):
+        self.assertEqual(privates("func f() -> void:\n\tdone.connect(node._process)"), [2])
+
+    def test_own_callbacks_are_not_counted(self):
+        text = "\n".join((
+            "func _ready() -> void:",
+            "\tsuper._ready()",
+            "\tself._helper()",
+        ))
+        self.assertEqual(privates(text), [])
+
+    def test_a_callback_next_to_a_private_counts_only_the_private(self):
+        self.assertEqual(privates("func f() -> void:\n\tnode._process(e._dt)"), [2])
+
+
 if __name__ == "__main__":
     unittest.main()

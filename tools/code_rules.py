@@ -16,7 +16,8 @@ Ratchets - a count per file, its ceiling in tools/code_rules_ceilings.txt «rule
   call             `call(&"name")` / `.call("name")` in the game's code (§3.1) - but on a bare name the file declares
                    a Callable (`name: Callable`, `var name := Callable(...)`, `var name := func ...`): §3.1 allows it;
   has-method       has_method( in the game's code (§3.1);
-  private          another object's private: `x._y` (not self/super), call/get/set(&"_y") - everywhere (§4.3, §8.3);
+  private          another object's private: `x._y` (not self/super), call/get/set(&"_y") - everywhere (§4.3, §8.3)
+                   but a call of an engine callback (`node._process(delta)`, ENGINE_CALLBACKS) - the engine's API;
   tier-compare     level/tier compared with a number, game code outside run/tiers*.gd (§2.3);
   object-field     a field typed RefCounted or Object in the game's code (§3.2);
   look             a mesh, material or Label3D made outside art/, ui/, story/, art_test/ and *_look.gd (§2.7);
@@ -110,7 +111,27 @@ CALL = re.compile(r"(?:(?<![\w.])([A-Za-z_]\w*)\s*\.\s*)?(?<![\w])call\(\s*&?\""
 CALLABLE_TYPED = re.compile(r"\b([A-Za-z_]\w*)\s*:\s*Callable\b(?!\s*\()")
 CALLABLE_MADE = re.compile(r"\bvar\s+([A-Za-z_]\w*)\s*:?=\s*(?:Callable\s*\(|func\b)")
 HAS_METHOD = re.compile(r"\bhas_method\(")
-PRIVATE = re.compile(r"\b(?!self\b|super\b)[A-Za-z_]\w*\._[A-Za-z]\w*")
+# The engine's callbacks: virtual methods Godot calls by itself, open API despite the underscore - a test ticks a
+# node by hand (`node._process(delta)`), so `x.<callback>(...)` is no private. The exact list of the virtual methods
+# of Object, Node, CanvasItem and Control in Godot 4.7.2 (ClassDB.class_get_method_list(cls, true), METHOD_FLAG_VIRTUAL).
+ENGINE_CALLBACKS = frozenset((
+    # Object
+    "_get", "_get_property_list", "_init", "_iter_get", "_iter_init", "_iter_next", "_notification",
+    "_property_can_revert", "_property_get_revert", "_set", "_to_string", "_validate_property",
+    # Node
+    "_enter_tree", "_exit_tree", "_get_accessibility_configuration_warnings", "_get_configuration_warnings",
+    "_get_focused_accessibility_element", "_input", "_physics_process", "_process", "_ready", "_shortcut_input",
+    "_unhandled_input", "_unhandled_key_input",
+    # CanvasItem
+    "_draw",
+    # Control
+    "_accessibility_get_contextual_info", "_can_drop_data", "_drop_data", "_get_accessibility_container_name",
+    "_get_cursor_shape", "_get_drag_data", "_get_maximum_size", "_get_minimum_size", "_get_tooltip",
+    "_get_tooltip_auto_translate_mode_at", "_gui_input", "_has_point", "_make_custom_tooltip",
+    "_structured_text_parser",
+))
+# Group 1: the name after the dot; group 2: a call's bracket.
+PRIVATE = re.compile(r"\b(?!self\b|super\b)[A-Za-z_]\w*\.(_[A-Za-z]\w*)\b(\s*\()?")
 PRIVATE_BY_NAME = re.compile(r"\b(?:call|call_deferred|get|set)\(\s*&?\"_[a-z]")  # on code with its strings
 TIER = re.compile(r"\b(?:level|tier|_level|_tier)\s*(?:==|!=|>=|<=|<|>)\s*[1-9]\b|"
                   r"\b[1-9]\s*(?:==|!=|>=|<=|<|>)\s*(?:\w+\.)?(?:level|tier|_level|_tier)\b")
@@ -353,7 +374,8 @@ def count_line(rule, code, bare, comment, callables=frozenset()):
     if rule == "has-method":
         return len(HAS_METHOD.findall(bare))
     if rule == "private":
-        return len(PRIVATE.findall(bare)) + len(PRIVATE_BY_NAME.findall(code))
+        mine = sum(1 for m in PRIVATE.finditer(bare) if not (m.group(2) and m.group(1) in ENGINE_CALLBACKS))
+        return mine + len(PRIVATE_BY_NAME.findall(code))
     if rule == "tier-compare":
         return len(TIER.findall(bare))
     if rule == "object-field":
