@@ -178,8 +178,8 @@ func test_the_enemies_by_the_steps() -> bool:
 	check_near(boss.tune(&"boss/cook/ladle_damage"), Boss.TUNING[&"boss/cook/ladle_damage"] * 1.15, "§8яу.42 the boss: «Злые»")
 	check_near(boss.tune(&"boss/glitch_damage"), Boss.TUNING[&"boss/glitch_damage"], "what hurts her no more for it")
 	for body: Enemy in [boss, BrigadeWorker.new(), Host.new(), HouseCore.new()]:
-		check_near(body.pace(), 1.0, "§8яу.42 %s: its walk as ever" % body.get_script().get_global_name())
-		check_near(body.rest_scale(), 1.0, "§8яу.42 %s: its pauses as ever" % body.get_script().get_global_name())
+		check_near(body.pace(), 1.0, "§8яу.42 %s: its walk as ever" % body.role)
+		check_near(body.rest_scale(), 1.0, "§8яу.42 %s: its pauses as ever" % body.role)
 		body.free()
 	return true
 
