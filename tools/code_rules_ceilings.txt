@@ -213,7 +213,6 @@ gd-warning | game/core/save/save_file.gd | 5
 gd-warning | game/core/world_time.gd | 2
 gd-warning | game/drum/aim_shape.gd | 12
 gd-warning | game/drum/augments.gd | 6
-gd-warning | game/drum/chamber_fx.gd | 7
 gd-warning | game/drum/coupling_look.gd | 3
 gd-warning | game/drum/desync_look.gd | 4
 gd-warning | game/drum/drum.gd | 2
@@ -1152,7 +1151,7 @@ look | game/combat/fists.gd | 2
 look | game/combat/strike.gd | 2
 look | game/combat/weapon_base.gd | 1
 look | game/drum/aim_shape.gd | 4
-look | game/drum/chamber_fx.gd | 38
+look | game/drum/chamber_fx.gd | 14
 look | game/drum/decoy.gd | 1
 look | game/drum/drum_arm.gd | 5
 look | game/drum/drum_loop.gd | 6
