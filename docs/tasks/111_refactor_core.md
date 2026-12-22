@@ -232,3 +232,9 @@
 
   Этап 2 закрывается после 2.4б (F), 2.5, 2.3б (часть 1). Затем К2 вместе с концом этапа 3 (3.2б, 3.3).
 - **Автор 22.12: пул до 12 агентов.** Узкое место — 6 прогонов Godot. Дополнительные агенты — на работу с дешёвой проверкой (компиляция, `code_rules`), тяжёлые прогоны у них `-Jobs 1`. Этап 5 начат на свободных папках: `art/` (gd3), `story/`, `feel/`, `text/`, `player/` (gd). Бриф — .logs/lead/brief_111_stage5.md.
+- 2.3б часть 1 готово: a3cbe3f6, a1f70d40. На герое в rooms, combat, pickups, ui, camera, env, audio нет `.call`/`has_method`.
+- **Новые красные на К2:**
+  - `test_qa_tier_ui` читает `TierPlan.TITLES` (перенесён в `Tiers` в 2.2а) — QA;
+  - `test_kadrovik75` 3w — дорожке F.
+- **Для этапа 5 (run):** около 35 одинаковых `PlayerStub` в тестах → `HeroStub`; `AimStub` в `test_easter83`; `Resident.hero: Node3D`.
+- Этап 5 запущен ещё на `rooms/`, `combat+pickups+env+camera+audio`, `ui/`.
