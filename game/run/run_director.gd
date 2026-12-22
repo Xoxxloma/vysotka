@@ -1,10 +1,6 @@
-## Drives one run (rules §8а, §8с): the tiers from the first room to the boss (TierPlan), up the
-## stairs to the next tier, the roof last. A room is its waves, then +`room/heal`, then the doors in
-## the far wall open and the player leaves by himself; death ends the run, the last boss's fall wins it.
-##
-## It owns no visuals. The scene that composes the game (main.gd) creates the
-## arena, the player and the wave director and hands them over with setup(), and
-## the drum with bind_drum(). Without a drum everything about the drum is left out.
+## Drives one run (rules §8а, §8с): the tiers from the first room to the boss, the stairs up, the roof last. It owns
+## no visuals: main.gd builds the arena, the player and the wave director and hands them over with setup(), the drum
+## with bind_drum() (without one everything about the drum is left out).
 class_name RunDirector
 extends Node
 
@@ -15,17 +11,15 @@ signal state_changed(state: State)
 signal room_started(info: Dictionary)
 ## The room is done and its doors are open: Door.KIND_* of each, in the order of the doors.
 signal doors_opened(kinds: Array[StringName])
-## Rules §8ц.8 (task 21): the house's summary on its plate (the HUD's) - its
-## lines; none, the plate hidden.
+## Rules §8ц.8: the house's summary on its plate (the HUD's) - its lines; none, the plate hidden.
 signal house_plate(lines: Array[String], low: bool)
 ## Death or victory. See summary() for the keys.
 signal run_ended(summary: Dictionary)
 ## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
 ## noise and no summary; the playtest record ends as "quit".
 signal run_quit(summary: Dictionary)
-## Task 6 (rules §8а.11, the author's review): a module picked up in a cleared
-## room, or bought before the climb, the game stands still - which chamber it
-## goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
+## Rules §8а.11: a module picked up in a cleared room, or bought before the climb, the game stands still - which
+## chamber it goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
 signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8а.14а: before the first room, the one spend of scrap. Answer with
 ## buy_module(), buy_hp() or skip_shop().
@@ -33,14 +27,13 @@ signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
 ## What was bought before the climb (&"module", &"hp" or &"none"), its price and
 ## the scrap there was (the playtest record).
 signal climb_bought(what: StringName, price: int, scrap_before: int)
-## Task 6 (rules §8а.9): the things of a choice laid in the room, and how much
-## each gives (the playtest record).
+## Rules §8а.9: the things of a choice laid in the room, and how much each gives (the playtest record).
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
-## Task 8 (rules §8б.13): the player took an upgrade lying in the room and the
-## game stands still - the choice of these (up to three). Answer with take_upgrade(id).
+## Rules §8б.13: the player took an upgrade lying in the room and the game stands still - the choice of these (up
+## to three). Answer with take_upgrade(id).
 signal upgrade_offered(ids: Array[StringName])
 ## The upgrade taken out of the choice of `offered` (the playtest record, §8б.24).
 signal upgrade_taken(id: StringName, offered: Array[StringName])
@@ -50,7 +43,7 @@ signal augment_offered(ids: Array[StringName])
 ## `replaced` (ModuleDb.NONE for an empty one); `id` empty and `chamber` -1
 ## for «В ЛОМ».
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
-## §8ш.3 (task 30.1): the storekeeper's exchange declined - nothing taken, nothing given.
+## §8ш.3: the storekeeper's exchange declined - nothing taken, nothing given.
 signal augments_left(offered: Array[StringName])
 ## Rules §8б.17: the module bought before the climb goes into a chamber the
 ## player points at on the drum's circle (as an augmentation, §8б.9).
@@ -58,28 +51,27 @@ signal chamber_offered(module_id: StringName)
 ## Rules §8б.18: the path taken at a fork changed the run after it - `change`
 ## as TierPlan.edit_text writes it ("+2 skirmish", "fight>elite"; "" for nothing).
 signal path_edited(path: StringName, change: String)
-## Rules §8и.3 (task 15): a talk in the basement began (`ally`), its panel's line
-## changed (the same ally, after a purchase) or it ended (null).
+## Rules §8и.3: a talk in the basement began (`ally`), its panel's line changed (the same ally, after a purchase)
+## or it ended (null).
 signal talk_changed(ally: BasementAlly)
-## Task 27 §2: the shelter's entry line said now ({who, text, cond}), {} over.
+## The shelter's entry line said now ({who, text, cond}), {} over.
 signal bark_changed(line: Dictionary)
-## Rules §8л.5 (task 17): E in a talk opens the screen of `who` (BasementAlly.*).
+## Rules §8л.5: E in a talk opens the screen of `who` (BasementAlly.*).
 signal ally_screen_asked(who: StringName)
 ## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the
 ## record: {steps, tasks_done, tasks_counted, augment_pool, teacher_perks}.
 signal meta_laid(info: Dictionary)
-## Rules §8ф.4 (task 21, idea 6): the Housekeeper's core fell - the pass counted
-## (MetaStore.passes), the roof's enemies down; {passes, breakthroughs, light,
-## hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof()
-## was called (game-developer2's choice, §8х); Events.roof_core_fell the same.
+## Rules §8ф.4: the Housekeeper's core fell - the pass counted (MetaStore.passes), the roof's enemies down;
+## {passes, breakthroughs, light, hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof() was
+## called (§8х); Events.roof_core_fell the same.
 signal core_fell(info: Dictionary)
-## Rules §8ч.1 (task 21, idea 9): a note left in a cleared room / picked up.
+## Rules §8ч.1: a note left in a cleared room / picked up.
 signal note_dropped(note: int)
 signal note_picked(note: int)
-## Rules §8щ.1 (task 21, idea 11): the boss down and the run going on - its trophy lies.
+## Rules §8щ.1: the boss down and the run going on - its trophy lies.
 signal trophy_dropped(pickup: AugmentPickup)
-## Rules §8ш.2 (task 21, idea 10): a resident's deals to choose (the overlay's
-## EventChoiceScreen; choose_event): his name, [{id, text, on}] («Уйти» added).
+## Rules §8ш.2: a resident's deals to choose (the overlay's EventChoiceScreen; choose_event): his name,
+## [{id, text, on}] («Уйти» added).
 signal event_offered(title: String, rows: Array[Dictionary])
 ## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
 ## cost and gave.
@@ -91,9 +83,9 @@ signal reorder_offered
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
-## «Перемена» (§8л.13; 67.2: a rest's or the moonshiner's): given up; `info` {where, level, left}.
+## «Перемена» (§8л.13): given up at a rest or at the moonshiner's; `info` {where, level, left}.
 signal upgrade_swapped(id: StringName, info: Dictionary)
-## Task 67.2: the moonshiner's swap open - the overlay shows the upgrades to give up.
+## The moonshiner's swap open - the overlay shows the upgrades to give up.
 signal swap_offered
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
 ## `held_a` was in `a`, `held_b` in `b` (a module or augment id, &"" for nothing).
@@ -101,21 +93,20 @@ signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName
 ## §8м.3: the reorder's screen shut with the hammer on an empty chamber - it went
 ## free from `left` to `now`.
 signal hammer_settled(left: int, now: int)
-## Rules §8ям (task 31): a decree began in the room in progress (at its start,
-## or by F1's `decree/force` in it) - the board, the plate, the wave counter's sign.
+## Rules §8ям: a decree began in the room in progress (at its start, or by F1's `decree/force` in it) - the board,
+## the plate, the wave counter's sign.
 signal decree_started(id: StringName)
 ## The room's decree ended (the room left, the run over, another forced).
 signal decree_ended(id: StringName)
-## Rules §8яс.11 (step 2): `style`'s rung come by itself with its third card.
+## Rules §8яс.11: `style`'s rung come by itself with its third card.
 signal style_rung(style: StringName, rung: StringName)
 
-## PREPARE (task 6, §8а.14а): the screen before the climb, before the first room.
-## CHOOSE (task 8, §8б.13): a screen of cards, the game standing still.
-## BASEMENT (task 15, rules §8з): the run's start in the basement, its door to the
-## tier's first room, the purchases before the climb in a talk to the engineer
-## and the doctor (§8и.5).
-## HALL (task 19, rules §8н.7): the hall between the shelter and room 1, a new
-## game's first run - no fight, the way on opens when its board's line has passed.
+## PREPARE (§8а.14а): the screen before the climb, before the first room.
+## CHOOSE (§8б.13): a screen of cards, the game standing still.
+## BASEMENT (rules §8з): the run's start in the basement, its door to the tier's first room, the purchases before
+## the climb in a talk to the engineer and the doctor (§8и.5).
+## HALL (rules §8н.7): the hall between the shelter and room 1, a new game's first run - no fight, the way on opens
+## when its board's line has passed.
 enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT, HALL }
 
 ## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
@@ -137,8 +128,7 @@ const STREAM_SPAWNS := 2
 const STREAM_LOOT := 3
 const STREAM_TIER := 4
 const STREAM_DRUM := 10
-## Task 8: the choices of the upgrades of a room, one stream each (the first at
-## this, the second at this + 1...).
+## The choices of the upgrades of a room, one stream each (the first at this, the second at this + 1...).
 const STREAM_UPGRADE := 20
 ## Rules §8б.8: the draws of the augmentations' choices.
 const STREAM_AUGMENT := 30
@@ -147,8 +137,7 @@ const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## a grid of this step, with this much free floor south of it (the camera's side), m.
 const UPGRADE_SEARCH := 8.0
 const UPGRADE_SEEN := 2.5
-## Task 6: the boss of the tier (game-developer2); while it is not there, the
-## last room is an elite brute with its retinue.
+## The tier boss's role; with no boss scene the last room is an elite brute with its retinue.
 const BOSS := &"boss"
 const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
@@ -165,67 +154,57 @@ const MACHINE_CLEAR := 0.5
 const HOUSE_SUMMARY_SEC := 6.0
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
-## Rules §8б.7 (e054673): E by a container while the room still fights.
+## Rules §8б.7: E by a container while the room still fights.
 const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
 const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 ## The one place where the defaults of these Tuning keys live.
-## Rules §8ч.1 (task 21): the notes a run leaves at most; a note this far in from
-## its wall, its floor free this wide round it.
+## Rules §8ч.1: the notes a run leaves at most; a note this far in from its wall, its floor free this wide round it.
 const NOTES_MAX := 2
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, in a rest room.
 	&"room/heal": 0.0,
-	&"rest/heal": 0.0,  # Task 79.8: 0 (was 30).
-	## The chance that a dead elite drops a module: §8.10, 0 since §3а (Q-15).
+	&"rest/heal": 0.0,
+	## The chance that a dead elite drops a module: §8.10, 0 by §3а.
 	&"loot/module_chance": 0.0,
-	## Rules §8з.3 (task 15): 1, a run of the tier begins in the basement (its door
-	## to the tier's first room, the purchases before the climb at its bench and
-	## seat); 0, as before: the screen «Перед подъёмом» (meta/shop) or the first room.
+	## Rules §8з.3: 1, a run of the tier begins in the basement (its door to the tier's first room, the purchases
+	## before the climb at its bench and seat); 0, the screen «Перед подъёмом» (meta/shop) or the first room.
 	&"run/basement": 1.0,
-	## Rules §8н.9 (task 19): 1, a new game's story - the shelter empty and the hall
-	## till the first return, the three there after it; 0, as before §8н: the
-	## three there from the first start, no hall (the old tests: every one a first
-	## start in a clean user://).
+	## Rules §8н.9: 1, a new game's story - the shelter empty and the hall till the first return, the three there
+	## after it; 0, the three there from the first start, no hall (tests that start in a clean user://).
 	&"story/intro": 1.0,
-	## The author's plan 26, А2: 1, the breakthroughs, the wake and the stay as
-	## comics (StoryDirector.play_comic, where their file is); 0, the scenes on the
-	## engine of task 19 (the old tests).
+	## 1, the breakthroughs, the wake and the stay as comics (StoryDirector.play_comic, where their file is); 0, the
+	## scenes on the story's engine (tests).
 	&"story/comics": 1.0,
-	## Rules §8о.4 (task 20): 1, the Trio's entrance as the fight in her arena
-	## begins (BossIntro); 0, the fight at once (the old tests).
+	## Rules §8о.4: 1, the Trio's entrance as the fight in her arena begins (BossIntro); 0, the fight at once (tests).
 	&"boss/intro": 1.0,
-	## Rules §8о.4: 1, the full entrance every time (the author's F1); 0, the full one
-	## at the first meeting only (boss_met), the short one after.
+	## Rules §8о.4: 1, the full entrance every time (for F1); 0, the full one at the first meeting only (boss_met),
+	## the short one after.
 	&"boss/intro_full": 0.0,
-	## Rules §8ю.4 (task 21): the seconds of a door's dark (RoomFade) - half of
-	## it coming, the next room built in it, held over its first frames, half
-	## going; 0, none: the room at once, as before (the tests).
+	## Rules §8ю.4: the seconds of a door's dark (RoomFade) - half of it coming, the next room built in it, held over
+	## its first frames, half going; 0, none: the room at once (tests).
 	&"room/fade": 0.35,
-	## Task 27, §8: 1, a run's start under that dark too, lifted once the scene is
-	## ready (RoomFade.cover) and the menu's «Продолжить» / «Новая игра» through a
-	## loading screen (Boot); 0, off - the scene at once, as before.
+	## 1, a run's start under that dark too, lifted once the scene is ready (RoomFade.cover), and the menu's
+	## «Продолжить» / «Новая игра» through a loading screen (Boot); 0, the scene at once.
 	&"room/start_cover": 1.0,
-	## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves one
-	## of the teacher's notes this often (NOTES_MAX a run; 0 none - the tests).
+	## Rules §8ч.1: a cleared fight room of a tier leaves one of the teacher's notes this often (NOTES_MAX a run;
+	## 0 none - the tests).
 	&"notes/chance": 0.15,
-	## Rules §8щ.1 (task 21, idea 11): 1, a boss down and the run going on leaves
-	## its trophy; 0, none (the tests; TestCase pins 0).
+	## Rules §8щ.1: 1, a boss down and the run going on leaves its trophy; 0, none (the tests; TestCase pins 0).
 	&"trophy/drop": 1.0,
-	## Rules §8у (task 21, game-developer2's): 1, tier 2's boss the Brigade;
-	## 0, game-developer's stand-in (the horde with the brigadier, §8с.1) - the
-	## tests of the stand-in (TestCase pins 0).
+	## Rules §8у: 1, tier 2's boss the Brigade; 0, the stand-in (the horde with the brigadier, §8с.1) - for the
+	## stand-in's tests (TestCase pins 0).
 	&"t2boss/brigade": 1.0,
 	## Rules §8у.7: 1, the Brigade's entrance (BrigadeIntro); 0, the fight at once
 	## (the tests).
 	&"boss2/intro": 1.0,
-	## Rules §8ф.4 (task 21): the seconds from the core's fall to the run's win
-	## (the city going dark) - unless the choice of §8х holds it (hold_roof).
+	## Rules §8ф.4: the seconds from the core's fall to the run's win (the city going dark) - unless the choice of
+	## §8х holds it (hold_roof).
 	&"roof/fall_sec": 3.0,
 	## Rules §8ф.5: 1, the roof's entrance (RoofIntro: the spire's board, the
 	## Housekeeper's line) before its fight; 0, the fight at once (the tests).
 	&"roof/intro": 1.0,
 }
-## Keys other scripts own the defaults of.
+## The label of a door on to the next room (a Strings key).
 const LABEL_NEXT := &"RUN_LABEL_NEXT"
 
 
@@ -250,7 +229,7 @@ func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 		ctx.f1.on_host_spawned(enemy as Host)
 
 
-# --- the Host's arena (rules §8яе, the author's plan 26, step 11) -----------------
+# --- the Host's arena (rules §8яе) -----------------------------------------------
 
 ## The Host's arena now (§8яе); the Host (null outside it or before he stands).
 func in_host_arena() -> bool:
@@ -279,10 +258,10 @@ func house_answers() -> Array[String]:
 	return ctx.talks.house_answers()
 
 
-## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
+## §8ш: the event the next event room has (tests, F1); drawn when "".
 var next_event: StringName = &""
 var _fists: Fists
-## §8л (task 17): the teacher's tasks of the run.
+## §8л: the teacher's tasks of the run.
 var _teacher: TeacherTasks
 ## Rules §8м.4: «Шлейф»'s strips (setup).
 var _trail: MetaTrail
@@ -315,11 +294,11 @@ func _ready() -> void:
 		tuned(key)
 	TierPlan.register()
 	Tiers.register()
-	# Rules §8ям.4 (task 31): the decrees' knobs; F1's force in the room under way.
+	# Rules §8ям.4: the decrees' knobs; F1's force in the room under way.
 	Decree.register()
 	Tuning.value_changed.connect(ctx.decrees.on_decree_knob)
 	ResidentEvents.register()
-	# Rules §8ц (task 21, idea 8): the house's memory counts the runs.
+	# Rules §8ц: the house's memory counts the runs.
 	HouseMemory.register()
 	if ctx.house == null:
 		ctx.house = HouseMemory.new()
@@ -392,7 +371,7 @@ func setup(
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(ctx.fight.on_swing_resolved):
 		_fists.swing_resolved.connect(ctx.fight.on_swing_resolved)
-	# Rules §8р.2 (task 21): the house answers the intruder on its boards.
+	# Rules §8р.2: the house answers the intruder on its boards.
 	if _voice == null:
 		_voice = HouseVoice.new()
 		_voice.name = "HouseVoice"
@@ -404,12 +383,12 @@ func setup(
 		add_child(_teacher)
 	_teacher.setup(self, ctx.hero)
 	_teacher.bind_drum(ctx.drum)
-	# Rules §8м.4 («Шлейф», game-developer2's): the dash's strip.
+	# Rules §8м.4 («Шлейф»): the dash's strip.
 	if _trail == null:
 		_trail = MetaTrail.new()
 		add_child(_trail)
 	_trail.setup(ctx.hero)
-	# Rules §8н.8-12 (task 19): the story's ends of a run - the noise, the summary, the scenes.
+	# Rules §8н.8-12: the story's ends of a run - the noise, the summary, the scenes.
 	if _story == null:
 		_story = StoryDirector.new()
 		add_child(_story)
@@ -436,9 +415,8 @@ func begin(run_seed: int) -> void:
 	if ctx.house != null:
 		ctx.house.begin_run()
 		ctx.house.tier_now = Tiers.start_tier()
-	# Rules §8н.6 (task 19): the props' models and pictures asked of the
-	# loader's threads once a run of the game (none headless): the rooms' builds
-	# find them in memory (PropPreload).
+	# Rules §8н.6: the props' models and pictures asked of the loader's threads once a run of the game (none
+	# headless): the rooms' builds find them in memory (PropPreload).
 	PropPreload.start()
 	if _voice != null:
 		_voice.new_run()
@@ -482,9 +460,9 @@ func begin(run_seed: int) -> void:
 	if ctx.f1.author_start():
 		return
 	if run.tier != null and tuned(&"run/basement") >= 0.5:
-		# Rules §8з.3 (task 15): the run begins in the basement.
+		# Rules §8з.3: the run begins in the basement.
 		ctx.talks.start_basement()
-		# Task 27 §1, §3: a new game's first start - the intro comic over it first.
+		# A new game's first start: the intro comic over it first.
 		if _first_run and _story != null and StoryDirector.intro_due():
 			_story.play_intro.call_deferred()
 		return
@@ -499,7 +477,7 @@ func begin(run_seed: int) -> void:
 	enter_room(true)
 
 
-# --- the basement (task 15, rules §8з) ---------------------------------------------
+# --- the basement (rules §8з) ----------------------------------------------------
 
 
 ## True while the hall's way on is open.
@@ -533,7 +511,7 @@ func talk_offer(ally: BasementAlly) -> String:
 	return ctx.talks.talk_offer(ally)
 
 
-# --- the lasting purchases (rules §8л, task 17) -------------------------------------
+# --- the lasting purchases (rules §8л) ---------------------------------------------
 # §8л-run
 
 func lay_meta() -> void:
@@ -646,8 +624,7 @@ func price(key: StringName) -> int:
 	return maxi(roundi(TierRewards.tuned(key)), 0)
 
 
-## True when the rewards of rules §8б hold for this run (task 8): a tier and
-## `run/rewards` 1.
+## True when the rewards of rules §8б hold for this run: a tier and `run/rewards` 1.
 func rewards_on() -> bool:
 	if run == null or run.tier == null:
 		return false
@@ -674,24 +651,20 @@ func tier_number() -> int:
 	return run.level if run != null and run.tier != null else 0
 
 
-## Rules §8с.1 (the lead: one function for the run's last tier, as run/tiers and
-## later run/roof move it): the level whose boss ends the run - the last of all.
-## §8яг.2 (225a740, f56600d; the author: «прорыв это ПРОХОД ВСЕЙ ИГРЫ»): every
-## tier and the roof open from the first run - the Trio's win always leads on
-## to tier 2, the Brigade's to the roof, a whole pass in one run (§8ф.8 as was:
-## a level opened by its boss gone); a tier's «доступно: ярус N» in the shelter
-## by the first arrival there (tier_reached, _start_stairs).
+## Rules §8с.1: the level whose boss ends the run - the last of all, as run/tiers and run/roof move it.
+## §8яг.2: every tier and the roof open from the first run - the Trio's win always leads on to tier 2, the
+## Brigade's to the roof, a whole pass in one run; a tier's «доступно: ярус N» in the shelter by the first arrival
+## there (tier_reached, _start_stairs).
 func last_tier() -> int:
 	return Tiers.levels()
 
 
-## Rules §8ф (task 21, idea 6): the run is on the roof's level (its stairs or the roof).
+## Rules §8ф: the run is on the roof's level (its stairs or the roof).
 func on_roof() -> bool:
 	return run != null and run.tier != null and Tiers.is_roof(run.level)
 
 
-## Rules §8с.1, §8с.7 (R-51 at the run's last boss only): the boss of the room
-## in progress ends the run.
+## Rules §8с.1, §8с.7: the boss of the room in progress ends the run - the run's last boss only.
 func is_last_boss() -> bool:
 	return run != null and run.tier != null and run.level >= last_tier()
 
@@ -701,9 +674,8 @@ func room_info() -> Dictionary:
 	return ctx.rooms.info().duplicate()
 
 
-## Asks the scene for a new run: with the same seed, or with a fresh one. Task 27,
-## §8: through the door's dark when the start is covered - the end screen not
-## frozen while the scene reloads, the new one comes up under its own dark.
+## Asks the scene for a new run: with the same seed, or with a fresh one. Through the door's dark when the start is
+## covered - the end screen not frozen while the scene reloads, the new one comes up under its own dark.
 func request_restart(fresh_seed: bool) -> void:
 	var next_seed := 0 if fresh_seed or run == null else run.run_seed
 	if DisplayServer.get_name() == "headless" or tuned(&"room/fade") <= 0.0 or tuned(&"room/start_cover") < 0.5 or not is_inside_tree():
@@ -712,15 +684,15 @@ func request_restart(fresh_seed: bool) -> void:
 	ctx.doors.fade_node().through(func() -> void: restart_requested.emit(next_seed), tuned(&"room/fade"))
 
 
-## Rules §8яж (A6): where the run's results come from - RunLog.end_stats (main
-## gives it); none, no "stats" in the summary.
+## Rules §8яж: where the run's results come from - RunLog.end_stats (main gives it); none, no "stats" in the
+## summary.
 var stats_source: Callable = Callable()
 
 
 ## What the end screens show; §8яж: "stats", the run's results (RunLog.end_stats).
 func summary() -> Dictionary:
 	var out := _summary()
-	out.merge(Upgrades.LEVELS.summary(run))  # Task 67: the stages the run opened (UnlockNote).
+	out.merge(Upgrades.LEVELS.summary(run))  # The stages the run opened (UnlockNote).
 	if stats_source.is_valid():
 		out["stats"] = stats_source.call()
 	return out
@@ -743,14 +715,13 @@ func _summary() -> Dictionary:
 		"scrap": run.scrap,
 		"rest_taken": run.rests_taken,
 		"hp_fight4": run.hp_fight4,  # Rules §8ят.6: the health entering tier 1's fourth fighting room (-1 not reached).
-		# Rules §8н.8 (R-85): the rooms done and the psychosis as the run ended
-		# (§8с.8: the rooms of every tier of the run).
+		# Rules §8н.8: the rooms done and the psychosis as the run ended (§8с.8: the rooms of every tier of the run).
 		"rooms_done": ctx.endings.rooms_done,
 		"psychosis": ctx.endings.psychosis_at_end,
 		# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
 		"tier": tier_number(),
 		"tier_name": Tiers.name_of(tier_number()),
-		# Task 48.5: the run's cards ({id: times}, as taken) for the end's plate and screen.
+		# The run's cards ({id: times}, as taken) for the end's plate and screen.
 		"cards": taken_upgrades(),
 	}
 
@@ -836,7 +807,7 @@ func add_scrap(amount: int) -> void:
 	ctx.purchases.add_scrap(amount)
 
 
-# --- the tier (task 6, rules §8а) ------------------------------------------------
+# --- the tier (rules §8а) --------------------------------------------------------
 
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	return ctx.doors.fork_paths(places, avoid)
@@ -858,7 +829,7 @@ func start_room(room: int = 0) -> void:
 	ctx.rooms._start_tier_room()
 
 
-# --- the decrees (rules §8ям, task 31) ------------------------------------------
+# --- the decrees (rules §8ям) --------------------------------------------------
 
 ## The decree of the room in progress, null for none.
 func decree() -> Decree:
@@ -881,8 +852,7 @@ func decree_released() -> void:
 	ctx.decrees.decree_released()
 
 
-## Rules §8у.13 (task 21): «Стартовый выбор» (the engineer's, tier 3) acts and
-## the run's starting chamber is not chosen yet.
+## Rules §8у.13: «Стартовый выбор» (the engineer's, tier 3) acts and the run's starting chamber is not chosen yet.
 func start_pick_due() -> bool:
 	return ctx.drum != null and not ctx.talks.start_picked and MetaPerks.steps_acting(START_PICK) > 0
 
@@ -914,8 +884,7 @@ func house_core() -> HouseCore:
 	return ctx.bosses.house_core()
 
 
-## §8х (game-developer2's): the core's fall does not end the run by itself - the
-## choice or the scene on the roof does, with finish_roof.
+## §8х: the core's fall does not end the run by itself - the choice or the scene on the roof does, with finish_roof.
 func hold_roof() -> void:
 	ctx.bosses.roof_held = true
 
@@ -933,7 +902,7 @@ func roof_spots() -> Dictionary:
 	return ctx.bosses.roof_spots()
 
 
-# --- the residents' events (rules §8ш, task 21, idea 10) ---------------------
+# --- the residents' events (rules §8ш) ---------------------------------------
 
 
 ## The room's resident (null with none).
@@ -965,7 +934,7 @@ func get_rewards() -> Array[RewardPickup]:
 	return ctx.rewards.get_rewards()
 
 
-# --- the rewards of rules §8б (task 8) ---------------------------------------------
+# --- the rewards of rules §8б ------------------------------------------------------
 
 
 func tier_scrap(value: float) -> float:
@@ -1011,7 +980,7 @@ func offered_augments() -> Array[StringName]:
 	return ctx.rewards.offered_augments()
 
 
-## Rules §8яу.5-6 (task 50): the augmentations on offer drawn overclocked (their cards violet).
+## Rules §8яу.5-6: the augmentations on offer drawn overclocked (their cards violet).
 func offered_overclocked() -> Array[StringName]:
 	return ctx.rewards.offered_overclocked()
 
@@ -1050,8 +1019,8 @@ func story_on() -> bool:
 	return tuned(&"story/intro") >= 0.5
 
 
-## Rules §8н.9: the three are in the shelter - after the first return (R-88: or a
-## save with progress from before), always with the story off.
+## Rules §8н.9: the three are in the shelter - after the first return (or a save with progress made before the
+## story), always with the story off.
 func three_in_shelter() -> bool:
 	return not story_on() or MetaStore.has_returned()
 
@@ -1072,28 +1041,28 @@ func set_state(new_state: State) -> void:
 		var alive := health == null or not health.is_dead()
 		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
 		ctx.hero.control_enabled = alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL)
-	# Rules §8к.7 (R-84): calm in the shelter - no fight there; as before in a room.
+	# Rules §8к.7: calm in the shelter - no fight there; in a room by the state.
 	if is_instance_valid(ctx.hero):
 		ctx.hero.set_calm(in_basement() or state == State.HALL)
 	ctx.fight.update_drum()
 	state_changed.emit(state)
 
 
-## In director/fight.gd (task 46 T4); kept here for its callers.
+## In director/fight.gd; kept here for its callers.
 func feed_kills() -> int:
 	return ctx.fight.feed_kills()
 
 
-## In director/endings.gd (task 46 T4); kept here for its callers.
+## In director/endings.gd; kept here for its callers.
 func is_mid_run() -> bool:
 	return ctx.endings.is_mid_run()
 
 
-## In director/endings.gd (task 46 T4); kept here for its callers.
+## In director/endings.gd; kept here for its callers.
 func quit_run() -> bool:
 	return ctx.endings.quit_run()
 
 
-## In director/endings.gd (task 46 T4); kept here for its callers.
+## In director/endings.gd; kept here for its callers.
 static func recover_crashed_run() -> bool:
 	return RunContext.EndingsPart.recover_crashed_run()
