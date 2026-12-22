@@ -51,7 +51,7 @@ func _start_host() -> void:
 
 
 ## The Host on his stage (the wave director stood him at the studio's spawn).
-func _on_host_spawned(host: Host) -> void:
+func on_host_spawned(host: Host) -> void:
 	d._host = host
 	host.global_position = ctx.arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
 	host.face(Vector3.BACK)
@@ -117,7 +117,7 @@ func on_host_fell(_fallen: Host) -> void:
 ## (event/tour), the Host's arena alone (run/start_at_host), tier 2's stairs
 ## (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them
 ## began the run.
-func _author_start() -> bool:
+func author_start() -> bool:
 	var tour := d.run.tier != null and NeighbourTour.on()
 	_tour_guards(tour)
 	if tour:

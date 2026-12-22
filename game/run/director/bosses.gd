@@ -36,7 +36,7 @@ func keep_brigade(brigade: Node) -> void:
 ## The boss (rules §7а) in one wave - the scene setup() gave the role &"boss",
 ## else BOSS_SCENE_PATH; while there is none, an elite brute with four creeps
 ## stands in for it.
-func _boss_waves() -> Array:
+func boss_waves() -> Array:
 	if not d._enemy_scenes.has(RunDirector.BOSS) and ResourceLoader.exists(RunDirector.BOSS_SCENE_PATH):
 		d._enemy_scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
 	if d._enemy_scenes.has(RunDirector.BOSS):
@@ -49,7 +49,7 @@ func _boss_waves() -> Array:
 
 ## Rules §8у (task 21): the Brigade (Brigade) in one wave of one, at the arena's
 ## spawn point.
-func _brigade_wave() -> Array:
+func brigade_wave() -> Array:
 	if not d._enemy_scenes.has(Brigade.ROLE):
 		d._enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
 	var spawned := ctx.waves.enemy_spawned
@@ -110,7 +110,7 @@ func brigade_extras() -> int:
 ## Rules §8ф (task 21, idea 6, slice A): the roof's fight till the core's (slice
 ## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
 ## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
-func _roof_waves(rng: RandomNumberGenerator) -> Array:
+func roof_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Roles.WELDER: true, Roles.LOADER: true, Roles.FIXER: true}, rng), [], 2)
 	# §8яв.2: tier 2's workers, a fixer in the second wave.
 	rows = Workforce.swap(rows)
@@ -127,7 +127,7 @@ func _roof_waves(rng: RandomNumberGenerator) -> Array:
 ## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
 ## and its three antennas - all in the room's count (the drum works between the
 ## waves); it calls the waves and raises the antennas again through the director.
-func _start_roof_fight(live: bool) -> void:
+func start_roof_fight(live: bool) -> void:
 	# Rules §8яа.5: the roof's floor (the stage past the last tier).
 	if ctx.drum != null:
 		ctx.drum.raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
@@ -176,7 +176,7 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 
 ## Rules §8ф.5 (task 21): the roof's entrance (RoofIntro) over the core held -
 ## the spire's board, the Housekeeper's line; the fight from its end.
-func _start_roof_intro() -> void:
+func start_roof_intro() -> void:
 	if d._roof_intro != null and is_instance_valid(d._roof_intro):
 		d._roof_intro.queue_free()
 	d._roof_intro = RoofIntro.new()
@@ -306,7 +306,7 @@ func roof_spots() -> Dictionary:
 ## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
 ## horde's waves of the tier (its second half, the path's creeps, t2/density),
 ## the brigadier (an elite brute) in the third; won when all are down.
-func _brigade_waves(rng: RandomNumberGenerator) -> Array:
+func brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
 	var def := Tiers.def(d.run.level)
 	# §8яэ.2: the brigadier the Brigade's tier's only (tier 3's stub horde has none).
@@ -329,7 +329,7 @@ func kadrovik_waves() -> Array:
 
 ## The boss chooses her personalities by the run's seed (game-developer2's
 ## Boss.seed_with): the same seed, the same fight.
-func _seed_boss() -> void:
+func seed_boss() -> void:
 	for enemy in ctx.waves.get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
 			enemy.call(&"seed_with", d.run.rng(STREAM_BOSS).randi())
@@ -353,7 +353,7 @@ func _kadrovik_house() -> KADR_LINES.House:
 
 ## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
 ## held and standing, the hero still, no wave of others; the fight from its end.
-func _start_boss_intro(full: bool) -> void:
+func start_boss_intro(full: bool) -> void:
 	if d._boss_intro != null and is_instance_valid(d._boss_intro):
 		d._boss_intro.queue_free()
 	d._boss_intro = BossIntro.new()
@@ -361,7 +361,7 @@ func _start_boss_intro(full: bool) -> void:
 	d._boss_intro.start(d, ctx.hero, ctx.waves, full)
 
 
-func _on_boss_fell(_boss: Node3D) -> void:
+func on_boss_fell(_boss: Node3D) -> void:
 	# Rules §8б.17 (task 44.4): her fall paid in scrap, as she sinks.
 	if _boss is Boss:
 		_pay_scrap(&"fall")

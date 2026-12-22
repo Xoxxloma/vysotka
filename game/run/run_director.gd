@@ -270,10 +270,10 @@ var _event_stray: StringName = &""
 func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
 		run.bare_elites -= 1
-	ctx.fight._on_enemy_spawned(enemy)
+	ctx.fight.on_enemy_spawned(enemy)
 	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end.
 	if enemy is Host and _host_arena:
-		ctx.f1._on_host_spawned(enemy as Host)
+		ctx.f1.on_host_spawned(enemy as Host)
 
 
 # --- the Host's arena (rules §8яе, the author's plan 26, step 11) -----------------
@@ -430,7 +430,7 @@ func _ready() -> void:
 	TeacherTasks.register()
 	Events.player_died.connect(ctx.endings._on_player_died)
 	ctx.fight.listen()
-	Events.boss_fell.connect(_on_boss_fell)
+	Events.boss_fell.connect(ctx.bosses.on_boss_fell)
 	# Rules §8ч.2 (task 21): the core's card at its fall.
 	Events.roof_core_fell.connect(func(_info: Dictionary) -> void: Archive.open_card(&"house_core"))
 	Events.meta_changed.connect(_on_meta_changed)
@@ -462,7 +462,7 @@ func _physics_process(delta: float) -> void:
 			_psychosis_peak = maxf(_psychosis_peak, ctx.drum.psychosis_total())
 	ctx.fight.update_drum()
 	ctx.talks._tick_house_plate(delta)
-	ctx.fight._tick_nanorem(delta)
+	ctx.fight.tick_nanorem(delta)
 
 
 ## `enemy_scenes` maps enemy roles to scenes; a role it does not name gets its scene of the registry (Roles).
@@ -591,7 +591,7 @@ func begin(run_seed: int) -> void:
 		ctx.drum.setup(run.rng(STREAM_DRUM))
 	_host_arena = false
 	_host = null
-	if ctx.f1._author_start():
+	if ctx.f1.author_start():
 		return
 	if run.tier != null and tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3 (task 15): the run begins in the basement.
@@ -1113,10 +1113,6 @@ func choose_event(choice: StringName) -> bool:
 ## Rules §8о.4: the Trio's entrance playing now; null outside it.
 func boss_intro() -> BossIntro:
 	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
-
-
-func _on_boss_fell(_boss: Node3D) -> void:
-	ctx.bosses._on_boss_fell(_boss)
 
 
 # --- the rewards of the tier (rules §8а.9) -----------------------------------------

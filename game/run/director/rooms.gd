@@ -338,19 +338,19 @@ func _start_tier_room() -> void:
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
 		# core calls the others one at a time (_roof_call_wave).
-		d._roof_rows = ctx.bosses._roof_waves(rng)
+		d._roof_rows = ctx.bosses.roof_waves(rng)
 		d._roof_wave = 1
 		d._room_waves = [d._roof_rows[0]] if not d._roof_rows.is_empty() else []
 		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
 	elif brigade:
-		d._room_waves = ctx.bosses._brigade_wave()
+		d._room_waves = ctx.bosses.brigade_wave()
 	elif kadrovik:
 		d._room_waves = ctx.bosses.kadrovik_waves()
 	elif stand_in:
-		d._room_waves = ctx.bosses._brigade_waves(rng)
+		d._room_waves = ctx.bosses.brigade_waves(rng)
 		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
 	elif type == Tiers.BOSS:
-		d._room_waves = ctx.bosses._boss_waves()
+		d._room_waves = ctx.bosses.boss_waves()
 	elif Tiers.FIGHTING.has(type):
 		d._room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
@@ -411,8 +411,8 @@ func _start_tier_room() -> void:
 			# §8ф.5: the entrance first - the core held, the hero still, no wave;
 			# the fight (its first wave, the room's count) as it ends.
 			d._roof_waves_due = waves
-			ctx.bosses._start_roof_fight(false)
-			ctx.bosses._start_roof_intro()
+			ctx.bosses.start_roof_fight(false)
+			ctx.bosses.start_roof_intro()
 		else:
 			# §8ш.3: the snitch's word - the elites to come with no shield.
 			ctx.waves.bare_elites = d.run.bare_elites
@@ -425,13 +425,13 @@ func _start_tier_room() -> void:
 			ctx.decrees.begin_decree()
 			# §8ф.3: the roof's core and its antennas, in the room's count.
 			if roof:
-				ctx.bosses._start_roof_fight(true)
+				ctx.bosses.start_roof_fight(true)
 		if type == Tiers.BOSS and not stand_in and not roof:
-			ctx.bosses._seed_boss()
+			ctx.bosses.seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
 			# first meeting (or with boss/intro_full), the cook's one line after; none in the Kadrovik's hall.
 			if d.tuned(&"boss/intro") >= 0.5 and not kadrovik:
-				ctx.bosses._start_boss_intro(not met_before or d.tuned(&"boss/intro_full") >= 0.5)
+				ctx.bosses.start_boss_intro(not met_before or d.tuned(&"boss/intro_full") >= 0.5)
 	else:
 		ctx.waves.stop()
 		d.set_state(RunDirector.State.CLEARED)

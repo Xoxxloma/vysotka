@@ -35,7 +35,7 @@ func _on_room_started(_info: Dictionary) -> void:
 
 ## A wave's enemy came (WaveDirector.enemy_spawned): the Chief's and the Host's draws by
 ## the run's seed (their seed_with; the bosses' by theirs, bosses.gd).
-func _on_enemy_spawned(enemy: Node3D) -> void:
+func on_enemy_spawned(enemy: Node3D) -> void:
 	if d.run != null and enemy is ChiefOfDepartment:
 		(enemy as ChiefOfDepartment).seed_with(d.run.rng(STREAM_FOE).randi())
 	elif d.run != null and enemy is Host:
@@ -67,7 +67,7 @@ func on_swing_resolved(hits: int, _kills: int) -> void:
 ## up to it and no further; upgrade/nanorem_pause after a hit it waits. In any
 ## room of the run, never for the dead; what it gave goes to run.nanorem_healed;
 ## task 44: upgrade/nanorem_room_cap a room at most (Upgrades.nanorem_heal).
-func _tick_nanorem(delta: float) -> void:
+func tick_nanorem(delta: float) -> void:
 	d._nanorem_pause = maxf(d._nanorem_pause - delta, 0.0)
 	if d.run != null and d._nanorem_pause <= 0.0:
 		Upgrades.nanorem_heal(d.run, player_health(), delta)
