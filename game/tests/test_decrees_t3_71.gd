@@ -1,5 +1,5 @@
 ## Rules §8яэ.3-5 (task 71, the author 17.12): tier 3's decrees - on tier 3 only
-## its own (Decree.TIER3), `t3/decrees` 4 on a path, any ordinary fighting room;
+## its own (Tiers.def(3).decrees), `t3/decrees` 4 on a path, any ordinary fighting room;
 ## «Аврал» (twice the enemies, half their health), «Тишина в зале» (a drum's shot
 ## calls two - task 94, 4 s apart, 3 a room), «Внеплановая проверка» (the third enemy's
 ## blow on the hero brings an elite; a hazard's blow counts nothing). «Аврал»,
@@ -39,7 +39,7 @@ func test_tier_3_takes_its_own_only() -> bool:
 		check(open.has(id), "§8яэ.3 %s open on tier 3" % id)
 		check(not Decree.open_on(2).has(id) and not Decree.open_on(1).has(id), "%s never below tier 3" % id)
 	for id in open:
-		check(Decree.TIER3.has(id), "the lead: tier 3 only its own - not %s" % id)
+		check(Tiers.def(3).decrees.has(id), "the lead: tier 3 only its own - not %s" % id)
 	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
 	check_eq(Decree.per_tier(2), roundi(Decree.tuned(&"decree/per_tier")), "tiers 1-2 decree/per_tier as before")
 	for id in [Decree.RUSH, Decree.SILENCE, Decree.APPOINTMENT]:
@@ -67,7 +67,7 @@ func test_tier_3_paths() -> bool:
 				var id := StringName(room["decree"])
 				if id == &"":
 					continue
-				if not Decree.TIER3.has(id) or laid.has(id) or not Decree.fits_room(id, room["type"]):
+				if not Tiers.def(3).decrees.has(id) or laid.has(id) or not Decree.fits_room(id, room["type"]):
 					bad.append("seed %d: %s in a %s" % [7160 + n, id, room["type"]])
 				laid.append(id)
 			least = mini(least, laid.size())
@@ -92,7 +92,7 @@ func test_tiers_1_2_never_take_them() -> bool:
 		for n in 6:
 			for path: Dictionary in TierPlan.paths_of(7170 + n, tier):
 				for room: Dictionary in path["rooms"]:
-					check(not Decree.TIER3.has(StringName(room["decree"])), "tier %d: no tier 3 decree" % tier)
+					check(not Tiers.def(3).decrees.has(StringName(room["decree"])), "tier %d: no tier 3 decree" % tier)
 	return true
 
 
@@ -302,7 +302,7 @@ func _clear_the_room() -> void:
 ## then E at the board's spot: the doors shut, every wave of the room again, its
 ## reward paid again as it clears again; once a room.
 func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
-	check(Decree.ORDER.has(Decree.OVERTIME) and Decree.TIER3.has(Decree.OVERTIME), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
+	check(Decree.ORDER.has(Decree.OVERTIME) and Tiers.def(3).decrees.has(Decree.OVERTIME), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
 	check_near(float(Decree.knobs_of(Decree.OVERTIME).get(&"decree/overtime_reach", 0.0)), 2.0, "decree/overtime_reach 2")
 	await _fight()
 	var decree := _director._decrees_part.start_decree(Decree.OVERTIME)

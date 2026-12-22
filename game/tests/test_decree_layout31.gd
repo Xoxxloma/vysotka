@@ -129,7 +129,7 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
 	for id in Decree.ORDER:
 		# §8яэ.3: tier 3's own are never laid on tiers 1-2 (test_decrees_t3_71).
-		check(used.has(id) or Decree.TIER3.has(id), "control: %s laid somewhere" % id)
+		check(used.has(id) or Tiers.def(3).decrees.has(id), "control: %s laid somewhere" % id)
 	return true
 
 

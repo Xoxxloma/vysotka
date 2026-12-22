@@ -302,15 +302,15 @@ func _draw() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.material_override = _water_material()
 	root.add_child(water)
-	var tier := director.run.level if is_instance_valid(director) and director.run != null else 1
+	var base := Tiers.def(director.run.level if is_instance_valid(director) and director.run != null else 1).base
 	var deck_material := StandardMaterial3D.new()
-	deck_material.albedo_color = DECK_COLOR_T2 if tier >= 2 else DECK_COLOR_T1
+	deck_material.albedo_color = DECK_COLOR_T1 if base else DECK_COLOR_T2
 	deck_material.roughness = 0.85
-	deck_material.metallic = 0.3 if tier >= 2 else 0.0
+	deck_material.metallic = 0.0 if base else 0.3
 	var rim_material := StandardMaterial3D.new()
 	rim_material.albedo_color = RIM_COLOR
 	rim_material.roughness = 0.7
-	var props := PROPS_T2 if tier >= 2 else PROPS_T1
+	var props := PROPS_T1 if base else PROPS_T2
 	for index in islands.size():
 		var rect := islands[index]
 		var island := Node3D.new()

@@ -132,7 +132,7 @@ var _ways_lines: Dictionary = {}
 
 
 func templates(_path: StringName, tier: int) -> Array[StringName]:
-	return CapitalRooms.TIER_1 if tier <= 1 else CapitalRooms.TIER_2
+	return CapitalRooms.TIER_1 if Tiers.def(tier).base else CapitalRooms.TIER_2
 
 
 func begin() -> void:

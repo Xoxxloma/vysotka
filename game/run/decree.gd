@@ -55,11 +55,6 @@ const FROM_TIER: Dictionary[StringName, int] = {
 	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
 	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3, OVERTIME: 3,
 }
-## §8яэ.3 (the lead, 17.12): the plan lays on tier 3 only its own five.
-const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
-## Task 105.4 (the critic's plan §1, §8.6): tier 4 has none of its own yet - the old six,
-## their roles the palace's (TierForce.heavy, TierForce.mass); tier 3's call its clerks.
-const TIER4: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
@@ -165,27 +160,28 @@ static func opens_on(decree: StringName, tier: int) -> bool:
 	return FROM_TIER.has(decree) and tier >= FROM_TIER[decree]
 
 
-## The decrees open on `tier` whose scripts are there, in ORDER - the plan's
-## (§8яэ.3: on tier 3 only TIER3; tier 3's never below it; 105.4: on tier 4 only TIER4).
+## The decrees open on `tier` whose scripts are there, in ORDER - the plan's; a tier with its own
+## (TierDef.decrees: §8яэ.3 tier 3's five, never below it; 105.4 tier 4's the old six) only those.
 static func open_on(tier: int) -> Array[StringName]:
+	var own := Tiers.def(tier).decrees
 	var out: Array[StringName] = []
 	for decree in ORDER:
-		if opens_on(decree, tier) and exists(decree) and (tier != 3 or TIER3.has(decree)) and (tier != 4 or TIER4.has(decree)):
+		if opens_on(decree, tier) and exists(decree) and (own.is_empty() or own.has(decree)):
 			out.append(decree)
 	return out
 
 
 ## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
-## `decree/per_tier`, on tier 3 `t3/decrees`, on tier 4 `t4/decrees` (105.4).
+## `decree/per_tier`; a tier with its own decrees its t<N>/decrees (t3/decrees, t4/decrees: 105.4).
 static func per_tier(tier: int) -> int:
-	var own := StringName("t%d/decrees" % tier)
-	return roundi(Tiers.tuned(own) if tier >= 3 and Tiers.TUNING.has(own) else tuned(&"decree/per_tier"))
+	var def := Tiers.def(tier)
+	return roundi(def.knob("decrees") if not def.decrees.is_empty() else tuned(&"decree/per_tier"))
 
 
 ## §8ям.1: no two decrees in a row, never the tier's first fighting room - but on
-## tier 3 (§8яэ.3: «почти каждая комната» - every ordinary fighting room may).
+## tier 3 (§8яэ.3: «почти каждая комната» - every ordinary fighting room may: TierDef.decrees_apart).
 static func apart(tier: int) -> bool:
-	return tier != 3
+	return Tiers.def(tier).decrees_apart
 
 
 ## A room of `type` may have a decree (§8ям.1).

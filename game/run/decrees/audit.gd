@@ -47,19 +47,19 @@ func end() -> void:
 	super()
 
 
-## The auditor's role: the room's roles' first with a scene, else the tier's heavy.
+## The auditor's role: the room's roles' first with a scene, else the tier's heavy (TierDef.auditor). The
+## office's (its heavy the Nomenklatura man): one of tier 3's elites, the typist where the floor is shut.
 func auditor_role() -> StringName:
 	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
 	var level: int = director.run.level if is_instance_valid(director) and director.run != null else 1
 	var room: RoomLayout = layout if layout != null else (arena.layout if is_instance_valid(arena) else null)
+	var heavy := Tiers.def(level).auditor
+	var office := heavy == Roles.NOMENKLATURA
 	for role in _roles:
-		if scenes.has(role) and (level < 3 or _tier3_elite(role, room)):
+		if scenes.has(role) and (not office or _tier3_elite(role, room)):
 			return role
-	var heavy := Roles.BRUTE
-	if level >= 3:
-		heavy = Roles.NOMENKLATURA if OfficeForce.open_floor(room) else Roles.TYPIST
-	elif level >= 2:
-		heavy = Roles.LOADER
+	if office and not OfficeForce.open_floor(room):
+		heavy = Roles.TYPIST
 	return heavy if scenes.has(heavy) else &""
 
 

@@ -469,7 +469,7 @@ comment-history | game/run/cards/shooter.gd | 13
 comment-history | game/run/cards/style_cards.gd | 5
 comment-history | game/run/chief_room.gd | 5
 comment-history | game/run/dash_upgrades.gd | 12
-comment-history | game/run/decree.gd | 11
+comment-history | game/run/decree.gd | 9
 comment-history | game/run/decrees/appointment.gd | 2
 comment-history | game/run/decrees/audit.gd | 2
 comment-history | game/run/decrees/capital.gd | 17
@@ -3111,10 +3111,6 @@ tier-compare | game/audio/audio_buses.gd | 2
 tier-compare | game/drum/module_levels.gd | 2
 tier-compare | game/run/archive.gd | 1
 tier-compare | game/run/brute_share.gd | 1
-tier-compare | game/run/decree.gd | 4
-tier-compare | game/run/decrees/audit.gd | 3
-tier-compare | game/run/decrees/capital.gd | 1
-tier-compare | game/run/decrees/flood.gd | 3
 tier-compare | game/run/director/bosses.gd | 3
 tier-compare | game/run/director/doors.gd | 11
 tier-compare | game/run/director/endings.gd | 4
