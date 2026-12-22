@@ -1,6 +1,4 @@
-## Rules §8ян.9, task 33.13 (the author on tier 1 with no upgrades, dead in room 8:
-## «с количеством врагов всё же немного переборщили — снизь процентов на 15»):
-## wave/count_scale 0.85 the code's (TestCase pins it to 1 for the tables' counts).
+## Rules §8ян.9: wave/count_scale 0.85 the code's (TestCase pins it to 1 for the tables' counts).
 ## The same runs on tiers 1 and 2 by the same seeds, the knob at 1 and at 0.85 (the
 ## real rooms as the director builds them, no fight): the fighting rooms' enemies
 ## 0.85 of them ± 0.03 on each tier, the elites as many, every other role than the

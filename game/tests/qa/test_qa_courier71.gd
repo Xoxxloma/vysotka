@@ -1,13 +1,12 @@
-## Acceptance probe, rules §8ях.9/11а «Курьер» (task 71; the critic's bot, `.logs/critic/t71/sims/report.md` п. 4: in
-## `t2_sewing_hall` the last Courier stood in CIRCLE 6+ s twice, 5.2-5.5 m off the hero who faced him, the room never
-## ended in 180 s). Does it happen in tier 3's own places `t3_*`? In the real game: res://main.tscn, the director
+## Acceptance probe, rules §8ях.9/11а «Курьер»: in tier 3's own places `t3_*` the last Courier must not stand
+## circling 6+ s off a hero who faces him, leaving the room unended. In the real game: res://main.tscn, the director
 ## builds each place as a fighting room of tier 3 (its path's pool, the other places of it taken), the room's own
 ## waves stopped; a Courier comes in 6 m off the hero, the hero stands and keeps his face to him (as the bot: no back
 ## given); 20 s each from three spots of the room. Counted: his raids (WARN), his longest stand in CIRCLE (under
 ## 0.15 m a 0.5 s step).
-## §8ях.9: «Кружит на 4.5-6 м»; a raid «раз в courier/every 3.5 с»; from behind (§8ях.11а courier/back_deg 110°); since
-## d0ec36a4 (Q-43, found here and closed) §8ях.11а courier/patience 5 s without a raid - he raids from any side,
-## courier/stuck_sec 3 s cut off - he is put at a way in. So: facing him, no stand of 6 s, and he raids.
+## §8ях.9: «Кружит на 4.5-6 м»; a raid «раз в courier/every 3.5 с»; from behind (§8ях.11а courier/back_deg 110°);
+## §8ях.11а courier/patience 5 s without a raid (Q-43) - he raids from any side, courier/stuck_sec 3 s cut off - he
+## is put at a way in. So: facing him, no stand of 6 s, and he raids.
 extends "res://tests/qa/qa_base.gd"
 
 const COURIER_SCENE := "res://enemies/courier.tscn"

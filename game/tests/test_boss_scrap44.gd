@@ -1,5 +1,4 @@
-## Rules §8б.17 (task 44.4, the author 10 Dec: «вноси всё, что запланировано»):
-## scrap for a boss's phases - each phase of the Trio or the Brigade crossed and its
+## Rules §8б.17: scrap for a boss's phases - each phase of the Trio or the Brigade crossed and its
 ## fall reward/scrap_boss_phase 25 (tier 2 ×t2/scrap 1.5: 38, half up), three a
 ## fight; at once and kept (the meta's scrap as it comes); the psychosis multiplier
 ## and so «Навар» not on it, «Старьёвщик» on it; «ЛОМ +25» as a room's; the tier's

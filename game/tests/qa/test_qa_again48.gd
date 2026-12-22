@@ -1,6 +1,4 @@
-## Acceptance, rules 8ш.8 (task 48.8, the author on build task-48: «если выходишь из разговора, второй
-## раз в него зайти нельзя, это неправильно; так работает с соседями например»; game-developer's
-## 81c063b4, the rules 35a42680): any talk can be entered again.
+## Acceptance, rules §8ш.8: any talk can be entered again (leaving a talk never shuts the way back into it).
 ## - «E — поговорить» and the name over a resident stay after a talk.
 ## - Left by «Уйти», E again: one greeting of his (not the meeting talk again) and his deals again; every
 ##   choice in the run's record.
@@ -224,7 +222,7 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	await tap(&"interact")
 	await physics_frames(3)
 	check(director.resident_talk() == null, "§8ш.8 E by him in the fight: no talk")
-	# §8яц.3 (task 59, «Норма»): his man's shield in front always stands again - clear_room's blow from the
+	# §8яц.3 («Норма»): his man's shield in front always stands again - clear_room's blow from the
 	# front takes nothing; his man is felled past it (true damage), the subject here is the talk after.
 	var until_down := clock.now + 40.0
 	while director.state == RunDirector.State.FIGHT and clock.now < until_down:

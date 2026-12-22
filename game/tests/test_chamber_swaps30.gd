@@ -1,14 +1,7 @@
-## Task 30.1 (the author, 8 Dec: «после замены каморы — игра зависла»): every
-## swap into the drum through the screens as the player goes - the event's
-## screen, the cards, the circle - ends the choice and the game goes on. The
-## storekeeper's exchange (§8ш.3) went into a chamber holding an augmentation
-## only, while the circle offered those §8б.9 gives an install (the empty ones
-## while there are, else any but the cursed one): with an empty chamber left -
-## the author's drum, the loop's with one augmentation - no chamber of the
-## circle was taken, the circle shut and the game stood paused in the choice.
-## The circle now shows the director's chambers, and a chamber the director
-## turns down brings the cards back. The same way: the radio's passives, an
-## elite's augmentation over a full drum, the off-shift's reorder.
+## Every swap into the drum through the screens as the player goes - the event's screen, the cards, the circle -
+## ends the choice and the game goes on (the circle shows the director's chambers; a chamber the director turns
+## down brings the cards back). The storekeeper's exchange (§8ш.3), the radio's passives, an elite's augmentation
+## over a full drum, the off-shift's reorder.
 extends TestCase
 
 const SOURCE := &"test_chamber_swaps30"
@@ -37,7 +30,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 ## The real scene in an event room with `event` (as test_resident_deals), the
-## loop's drum (the author's preset 7).
+## loop's drum (preset 7).
 func _event_room(event: StringName, seed: int) -> void:
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
@@ -163,7 +156,7 @@ func test_storekeeper_with_empty_chambers_left_ends_the_choice() -> bool:
 	return true
 
 
-## The lead (task 30.1, §8ш.3: a new one for the old, nothing for it): no «В
+## §8ш.3 (a new one for the old, nothing for it): no «В
 ## ЛОМ» under the exchange's cards (it paid +15 and kept the old one); Esc -
 ## also from the circle, back to the cards first - declines: nothing taken,
 ## nothing given, the room goes on.
@@ -316,7 +309,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	if offered.is_empty():
 		return true
 	_check_scrap_kept("the elite's augmentation")
-	# Task 67.3б: a held one's card is its next level (no circle) - a new one's.
+	# A held one's card is its next level (no circle) - a new one's.
 	var new := offered.filter(func(id: StringName) -> bool: return not _drum().drum.module_ids().has(id))
 	var pick: StringName = new[0] if not new.is_empty() else offered[0]
 	var allowed := _card(pick)

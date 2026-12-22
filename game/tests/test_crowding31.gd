@@ -1,12 +1,11 @@
-## Rules §8ям.7 (task 31.12, 31.12b after QA's acceptance and 65c1800):
-## «Уплотнение». Its room a small one - small_kitchen on the flats' path,
+## Rules §8ям.7: «Уплотнение». Its room a small one - small_kitchen on the flats' path,
 ## small_landing on the stairs'; on tier 2 as the workshops, «Склад» the kitchen
 ## and «Цех» small_shop - about 40 % less floor than the ordinary rooms of its
 ## path on its tier, a fight room as any (the shaft, 4-6 ways in, spawns free
 ## and reaching the hero, the same every run); the enemies as the place's; 2-3
 ## tenants moved in through the room's doors, the first as the second wave
 ## comes, then every 6 s - at once when the waves are over and the room empty;
-## each comes in (sent after the waves' clear they never did, QA on 4fa7801)
+## each comes in (also when sent after the waves' clear)
 ## and the room clears once they are in and down.
 extends TestCase
 

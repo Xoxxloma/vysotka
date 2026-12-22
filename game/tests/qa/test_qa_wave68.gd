@@ -1,10 +1,9 @@
-## Acceptance, task 68.2 «Волна яруса» (rules §8ж.1, `[АВТОР]` 16.12: «комната на 10 секунд кажется шуткой»;
-## «с пунктом 2 согласен»), in the real tier: res://main.tscn, the director's own rooms (start_room), the
-## enemies as the room sends them (WaveDirector.enemy_spawned), nothing staged.
+## Acceptance, «Волна яруса» (rules §8ж.1: a 10-second room reads as a joke), in the real tier: res://main.tscn,
+## the director's own rooms (start_room), the enemies as the room sends them (WaveDirector.enemy_spawned), nothing staged.
 ##   - «Засада вместо стычки» (`tier/ambush` 1): the skirmish is one wave - both waves of the table (8К, 6К + С)
 ##     at once, no third; of the creeps' places `tier/ambush_shooters` 1 a shooter, `tier/ambush_heavies` 1 a brute
 ##     (on tier 1 `roles/brute_share` 2 doubles him); the count as it was (15 on the flats); out of the ways in
-##     nearest the hero (§8а.6, as the vents'), R-105: of the `tier/ambush_doors` 2 nearest only; its room line
+##     nearest the hero (§8а.6, as the vents'), of the `tier/ambush_doors` 2 nearest only; its room line
 ##     «засада».
 ##   - «Нарастание»: the k-th of N fighting rooms of the tier has its waves 1.0 + 0.2·(k − 1)/(N − 1) times larger,
 ##     the more on creeps' places: the first fighting room as it was, the last before the boss ×1.2 on its creeps.
@@ -18,7 +17,7 @@ const TABLE_SHOOTERS := 1
 ## «Засада»: a shooter and a brute more; tier 1's brute share 2 (§8ж, `roles/brute_share`).
 const AMBUSH_SHOOTERS := TABLE_SHOOTERS + 1
 const AMBUSH_BRUTES := 2
-## R-105 (the lead, 16.12): the ambush out of the 2 ways in nearest the hero only.
+## The ambush out of the 2 ways in nearest the hero only.
 const AMBUSH_DOORS := 2
 const RAMP_FROM := 1.0
 const RAMP_TO := 1.2

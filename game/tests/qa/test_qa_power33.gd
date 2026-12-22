@@ -1,14 +1,11 @@
-## Acceptance, rules 8yan.7 (task 33.8, e56c5f97; the author on build task-31d: «я был вкачан на полную и умер на
-## втором уровне - должно было быть легче»): each run upgrade's gain x upgrade/power 1.5 - an addition times it,
-## a factor's share over 1 or under 1 times it (Карепин +15 % -> +22.5 %, Рефлекс x1.2 -> x1.3, Демпфер x0.85 ->
-## x0.775); the cards by the knob; the drum's recharge x drum/cooldown_scale 0.75 - in the drum's loop only, at
-## each recharge's start. Both in F1 (the author turns them on playtests); TestCase pins both 1, so the catalog's
-## numbers elsewhere stand - here the rule's values set. game-developer2's 33.8: the serum's +38 (whole). The caps
-## of 8b.15 grow with the power (8yan.7's last point, the author 10 Dec, a6cd8724): the fists' cap reward/punch_max
-## x power (+45 % at 1.5: two «Карепин» whole), the drum's floor reward/drum_cooldown_min / power (2.67 s: two
-## «Циатим» 3.84 s since §8яс, the loop's x0.75 over it); one measure for all who meet them («Рекуператор» too). Measured as
-## test_qa_upgrades does (its helpers copied: extending it would run its tests again). PENDING till the game has
-## upgrade/power.
+## Acceptance, rules §8ян.7: each run upgrade's gain x upgrade/power 1.5 - an addition times it, a factor's share
+## over 1 or under 1 times it (Карепин +15 % -> +22.5 %, Рефлекс x1.2 -> x1.3, Демпфер x0.85 -> x0.775); the cards
+## by the knob; the drum's recharge x drum/cooldown_scale 0.75 - in the drum's loop only, at each recharge's start.
+## Both in F1; TestCase pins both 1, so the catalog's numbers elsewhere stand - here the rule's values set. The
+## serum's +38 (whole). The caps of §8б.15 grow with the power (§8ян.7's last point): the fists' cap
+## reward/punch_max x power (+45 % at 1.5: two «Карепин» whole), the drum's floor reward/drum_cooldown_min / power
+## (2.67 s: two «Циатим» 3.84 s since §8яс, the loop's x0.75 over it); one measure for all who meet them
+## («Рекуператор» too). Measured as test_qa_upgrades does (its helpers copied: extending it would run its tests again).
 extends "res://tests/qa/qa_base.gd"
 
 const POWER := 1.5
@@ -20,12 +17,11 @@ const CALM := {
 	&"upgrade/power": POWER, &"drum/cooldown_scale": SCALE,
 }
 const COOLDOWN := 6.0
-## «Циатим-46» (§8яс, step 2 of the styles, on both steps - the lead 10 Dec; e5434572): 0.867 a card at the power 1
-## (−13 %), its share x1.5 in the game - 0.8005 (−20 %); twice 0.641 (before: 0.8 at the power 1, 0.7 and 0.49
-## in the game).
+## «Циатим-46» (§8яс, step 2 of the styles, on both steps): 0.867 a card at the power 1 (−13 %), its share x1.5
+## in the game - 0.8005 (−20 %); twice 0.641.
 const TSIATIM_AT_1 := 0.867
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * POWER
-## Task 67 (game-developer): «Циатим-46» ур. 2 in the game, −28 % (its two copies, ×0.64, gone).
+## «Циатим-46» ур. 2 in the game, −28 %.
 const TSIATIM_2 := 1.0 - 0.28
 ## The drum's floor of 8b.15 at the power 1 (reward/drum_cooldown_min).
 const FLOOR := 4.0
@@ -37,7 +33,7 @@ var _ready_times: Array[float] = []
 
 
 ## The two knobs as the game has them (F1), and the fists: «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -
-## the cap +30 % x 1.5 (8yan.7's last point); «Без тормозов» (§8яу.18, task 50) +3 % in the game for each 4 of
+## the cap +30 % x 1.5 (§8ян.7's last point); «Без тормозов» (§8яу.18) +3 % in the game for each 4 of
 ## psychosis over the floor (upgrade/nobrakes_per 0.005 x 1.5): at 40 over it 10 x 1.3, at 0 nothing.
 func test_the_knobs_and_the_fists() -> bool:
 	if not await _setup(33801):
@@ -64,8 +60,8 @@ func test_the_knobs_and_the_fists() -> bool:
 
 
 ## «Гидравлика» 12 x 1.6; «Циатим-46» 6 x 0.8, twice 6 x 0.64 (over the floor 4 / 1.5); «Демпфер» 8 x 0.775;
-## «Препарат Н-7» 12 x 0.625; «Без тормозов»'s price as it was (its gains x1.25 - a price, not a gain:
-## game-developer2); «Сыворотка» +38.
+## «Препарат Н-7» 12 x 0.625; «Без тормозов»'s price as it was (its gains x1.25 - a price, not a gain);
+## «Сыворотка» +38.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	# The loop's recharge at the scale 1 (drum/cooldown_scale): the cards' numbers alone.
 	if not await _setup(33802, {&"drum/cooldown_scale": 1.0}):
@@ -90,8 +86,8 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(hp - player.health.hp, float(row[1]), "§8ян.7 «Демпфер»: a blow of 8 takes 8 x 0.775", 0.01)
 		await game_seconds(0.7)
-	# §8яу.1, 4 (task 50): the psychosis of a shot - no cursed chamber's +12; an overclocked shot +10 (no power
-	# on it). «Препарат Н-7» and «Без тормозов» by the power are reworked by §8яу.18 (slice 2: their acceptance then).
+	# §8яу.1, 4: the psychosis of a shot - no cursed chamber's +12; an overclocked shot +10 (no power
+	# on it). «Препарат Н-7» and «Без тормозов» by the power are reworked by §8яу.18.
 	_apply({})
 	drum.install(2, &"stun", true)
 	check_near(await _overclocked_gain(2), 10.0, "§8яу.4 an overclocked shot +10, whatever the power", 0.001)
@@ -160,9 +156,9 @@ func test_the_caps_grow_with_the_power() -> bool:
 	return true
 
 
-## The caps' other readers at 1.5, one case each (8yan.7's last point; the lead: each reads them its own way): a
+## The caps' other readers at 1.5, one case each (§8ян.7's last point; each reads them its own way): a
 ## tier's +10 % to the fists still offered at the run's +30 % (the cap +45 %); its -10 % to the recharge on -50 %
-## stops the base 6 s at 4 / 1.5 = 2.67 s; «Наладчик в отгуле» (8sh.6) at the run's +30 %: +10 % to the fists, not
+## stops the base 6 s at 4 / 1.5 = 2.67 s; «Наладчик в отгуле» (§8ш.6) at the run's +30 %: +10 % to the fists, not
 ## grey. The event room as test_resident_deals reaches it (tier 1's, the director's own start of a room).
 func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
 	if not await _setup(33806, {&"tier/event_rooms": 1.0}):
@@ -292,7 +288,7 @@ func _finisher_push() -> float:
 	return push
 
 
-## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
+## A shot in the drum's loop: F (§8ящ: the strong strike does not shoot), the drum
 ## charged first; true once Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():

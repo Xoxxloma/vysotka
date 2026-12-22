@@ -1,14 +1,13 @@
-## Acceptance, tasks 67.2-67.3б (rules design.md §8яу.56-58, 62-64; §8яь.5), in the real game (res://main.tscn)
-## with the real keys:
+## Acceptance, rules design.md §8яу.56-58, 62-64 and §8яь.5, in the real game (res://main.tscn) with the real keys:
 ##   - §8яу.57 a held module comes into the augments' choice «ур. 2», taken it goes up a level and takes no
 ##     chamber: no circle, the drum's chambers as they were, «АУГМЕНТАЦИЯ: «…» — ур. 2»;
 ##   - §8яу.62 «Перемена» a rest's action: E on the stairs - the list of the cards held, one given up (ур. 3),
 ##     three new in its place at one level under (ур. 2); `rest/swap_per_run` 1 - a second E opens nothing;
 ##   - §8яу.64 the moonshiner, the hero whole: «Обменять улучшение» in place of his drink; hurt - his drink;
 ##     his swap his own (the record says `moonshiner`);
-##   - the author's old save (§8яу.63, §8яь.5): his meta.cfg's sections as the author's file has them, with
+##   - an old save (§8яу.63, §8яь.5): a player's meta.cfg sections as an old file has them, with
 ##     purchases, «Допуск» 2 steps and the page 2 test done (the old «Перемена»): the game starts on it, the test
-##     gives +1 swap (2 a run), «Допуск» acts, the stage is 2 (R-106: no new keys, tier 3 - the Trio and the Brigade won), the file keeps all it held.
+##     gives +1 swap (2 a run), «Допуск» acts, the stage is 2 (no new keys, tier 3 - the Trio and the Brigade won), the file keeps all it held.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -254,10 +253,10 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	return true
 
 
-# --- the author's old save ------------------------------------------------------------------------
+# --- an old save ----------------------------------------------------------------------------------
 
-## The author's meta.cfg as his file of 16.12 has it (its sections and keys), plus what the lead names: the
-## purchases with «Допуск» 2 steps and the teacher's page 2 test done (it opened «Перемена» before 67.2).
+## An old player's meta.cfg (its sections and keys as such a file has them), plus the purchases with «Допуск»
+## 2 steps and the teacher's page 2 test done (it opened «Перемена» in the old saves).
 func _author_save(path: String) -> void:
 	var config := ConfigFile.new()
 	config.set_value("story", "intro_seen", true)
@@ -293,7 +292,7 @@ func test_the_author_s_old_save() -> bool:
 	await start_main(67314, LOOP.merged({&"meta/unlock_stage": -1.0}, true))
 	no_hit_stop()
 	check(director.run != null and director.state == RunDirector.State.FIGHT, "the game starts on the old save: a run, room 1's fight")
-	# R-106 (the lead's (а), §8яь.5): no counters, `tier_reached` 3 - the Trio and the Brigade won once.
+	# §8яь.5: no counters, `tier_reached` 3 - the Trio and the Brigade won once.
 	check_eq(int(director.run.unlock_stage), 2, "§8яь.5 an old save at tier 3, no wins_t*/runs keys: stage 2")
 	check_eq([MetaStore.count("wins_t1"), MetaStore.count("wins_t2"), MetaStore.count("wins_t3")], [1, 1, 0], "§8яь.5 the wins from the tier reached")
 	check(Upgrades.LEVELS.rungs_open(), "§8яь.5-6 stage 2: the styles' rungs")

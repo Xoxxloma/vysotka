@@ -1,20 +1,20 @@
-## Acceptance, rules §8яэ (task 71, `[АВТОР]` 17.12: «ярус 3 в забеге»; «вот эти 5 будут на этом ярусе»; «мини
-## босс который будет что нибудь говорить и драка с ним в середине уровня») and §8ях.11а, in the real game:
-## res://main.tscn, the director's own rooms and plan, the enemies as the room sends them (WaveDirector.enemy_spawned),
-## the hero's real keys (doors walked into, E on the stairs and at the overtime's board, the drum's F).
-##   - §8яэ.1: the Brigade down - its door up the stairs of tier 3 (a rest, t3/stair_heal 50), its first room tier
-##     3's: its own place (`t3_*`, S11 in the task's journal) and its own people («Отдел» and Машинистка from room 1,
+## Acceptance, rules §8яэ (tier 3 in the run: its five enemies, a mini boss who speaks, fought mid-tier) and §8ях.11а,
+## in the real game: res://main.tscn, the director's own rooms and plan, the enemies as the room sends them
+## (WaveDirector.enemy_spawned), the hero's real keys (doors walked into, E on the stairs and at the overtime's board,
+## the drum's F).
+##   - §8яэ.1: the Brigade down - its door up the stairs of tier 3 (a rest), its first room tier
+##     3's: its own place (`t3_*`) and its own people («Отдел» and Машинистка from room 1,
 ##     §8ях.11а «первые встречи»);
 ##   - §8яэ.2: the stub down - its door up the stairs of the roof (level 4), the roof after them; the win kept as
 ##     tier 3's (`wins_t3`, the cards' stage 3, §8яь.5);
-##   - §8ях.11а: the chief's room - the elite room before the middle rest, he alone, the meeting hall (S11: 24 x 16),
-##     his intro line, from 60 % his line and 1.5 s later two of «Отдел» (task 94; was a three), no new call while
+##   - §8ях.11а: the chief's room - the elite room before the middle rest, he alone, the meeting hall (24 x 16),
+##     his intro line, from 60 % his line and 1.5 s later two of «Отдел», no new call while
 ##     a clerk of his lives;
 ##   - §8яэ.3: each of the five decrees (decree/force 7-11) in a real fighting room of tier 3;
 ##   - §8яэ.1: «Пневмопочта» - tier 2's tables with its workers.
 ## The hero untouchable (player/max_hp); the subject is where the run goes and what the room does, not the fights.
-## Q-41 (the chief's calls held by his stun) and Q-42 («Сверхурочные»'s waves again on the floor's marks) closed by
-## game-developer: their checks hold the rule.
+## Q-41 (the chief's calls held by his stun) and Q-42 («Сверхурочные»'s waves again on the floor's marks): their
+## checks hold the rule.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.3: decree/force 7-11.
@@ -25,21 +25,19 @@ const T3_ROLES: Array[StringName] = [&"department", &"typist", &"courier", &"shr
 const ROOM_1_ROLES: Array[StringName] = [&"department", &"typist", &"shredder", &"courier"]
 ## §8я*: the workers of «Цеха» (tier 2's roles).
 const T2_WORKERS: Array[StringName] = [&"shock", &"loader", &"welder", &"inspector", &"fixer", &"fused"]
-## §8яэ.1: t3/stair_heal 50.
-## Task 79.8: 0 (was 50) - the doctor's «Отдых» alone (none here).
+## §8яэ.1: t3/stair_heal 0 - the doctor's «Отдых» alone heals (none here).
 const STAIR_HEAL := 0.0
 ## §8ях.11а: chief/call_from 60 %, chief/call_after 1.5 s, chief/call_sec 12 s, chief/intro_sec 3.5 s; two of «Отдел».
 const CALL_FROM := 0.6
 const CALL_AFTER := 1.5
 const CALL_SEC := 12.0
 const INTRO_SEC := 3.5
-## §8ях.11а chief/call_count 2, §8яэ.3 decree/silence_count 2 (task 94; was a three).
+## §8ях.11а chief/call_count 2, §8яэ.3 decree/silence_count 2.
 const CALLED := 2
-## Journal S11 (game-developer-3, the lead's id): the chief's room t3_meeting_hall, 24 x 16.
+## The chief's room t3_meeting_hall, 24 x 16.
 const MEETING_HALL := &"t3_meeting_hall"
 const MEETING_SIZE := Vector2(24.0, 16.0)
-## §8яэ.3 «Приём по записи»: 30 s, the floor 5 (77.3; was 45 s, 3).
-## Task 77.3 (the author on task-76b: «60с это очень много / сократить до 30»): was 45.
+## §8яэ.3 «Приём по записи»: 30 s, the floor 5.
 const APPOINTMENT_SEC := 30.0
 ## «Внеплановая проверка»: 3 hits, one a room. «Тишина в зале»: two, 4 s apart, 3 at most. «Аврал»: ×2, hp ×0.5.
 const AUDIT_HITS := 3
@@ -48,8 +46,7 @@ const SILENCE_MAX := 3
 const RUSH_HP := 0.5
 ## §8д A4: a way in is at the wall (EntryPoint 0.7 m deep); a floor mark is inside the room.
 const WAY_INSET := 1.0
-## §8ях.11а: dept/hp 62 (task 94; task 92 60, was 40); §8ях.2: a clerk's health ×t3/enemy_hp 1.55 since task 94
-## (was ×t3/creep_hp 1.15).
+## §8ях.11а: dept/hp 62; §8ях.2: a clerk's health ×t3/enemy_hp 1.55.
 const DEPT_HP := 62.0
 const T3_ENEMY_HP := 1.55
 const T3_ON := {
@@ -148,8 +145,8 @@ func _clear(max_sec: float = 40.0) -> void:
 				var health := enemy.get_node(^"Health") as Health
 				health.apply_hit(HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, player, Vector3.ZERO, 0.0, Host.RATING_TAG))
 			elif enemy is Enemy and (enemy as Enemy).is_active():
-				# Task 75.1 (t3/fights 3 moved the boss to another room and its draws): the Kadrovik's glass
-				# (75.4) may stand all 40 s - the room's end is the subject, not his windows: a true blow.
+				# The boss's room and its draws move with t3/fights: the Kadrovik's glass may stand all
+				# 40 s - the room's end is the subject, not his windows: a true blow.
 				var health := enemy.get_node(^"Health") as Health
 				var hit := HitInfo.make(health.hp + 10000.0, HitInfo.KIND_MELEE, player)
 				hit.true_damage = true
@@ -369,7 +366,7 @@ func test_the_chief_alone_in_the_meeting_hall_calls_two_at_60() -> bool:
 	if chief == null:
 		await _done()
 		return true
-	# Task 75.3: his faster, aimed moves set the hall's barrels off near him now and then (a blast took him past
+	# His faster, aimed moves set the hall's barrels off near him now and then (a blast can take him past
 	# 60 % before the test's blow): the subject is his calls by his health - the room's hazards out.
 	for hazard in tree.get_nodes_in_group(&"env_targets"):
 		hazard.queue_free()
@@ -494,7 +491,7 @@ func test_appointment_holds_the_room_30_s() -> bool:
 	check(killed > _roles_from(from).size() / 2 and _roles_from(from).size() >= 12, "§8яэ.3 the waves come without end: %d came, %d killed" % [_roles_from(from).size(), killed])
 	check(left_alive >= 1, "control: some stood at the end (%d)" % left_alive)
 	check_eq(waves.get_enemies().size(), 0, "§8яэ.3 (77.3) at 30 s the rest go")
-	# Task 77.3 («после окончания времени сдела тогда уж анимацию всем врагам что они умирают»): was «without dying».
+	# §8яэ.3: when the time is out, every enemy left dies as a kill lays it down.
 	check(deaths.size() - deaths_then >= left_alive, "§8яэ.3 (77.3) the rest die as a kill lays them down: %d deaths of %d standing" % [deaths.size() - deaths_then, left_alive])
 	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.3 the room cleared: doors, the reward")
 	check(_next_door() != &"", "§8яэ.3 its doors open")

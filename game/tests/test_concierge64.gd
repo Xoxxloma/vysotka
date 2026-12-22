@@ -1,10 +1,9 @@
-## Rules §8яш.2 (task 64.11, the author: «она сейчас в форме вахтерши не имеет ближней атаки и
-## просто стоит и получает урон»; his pick «А и Б», the lead's numbers). The concierge:
-## А «Не положено!» - the hero within 2.5 m of her for 0.5 s on end (68.3; was 1): a red circle of 2.5 m,
+## Rules §8яш.2: the concierge has two close attacks of her own (she never just stands and takes blows):
+## А «Не положено!» - the hero within 2.5 m of her for 0.5 s on end: a red circle of 2.5 m,
 ## 0.7 / 0.6 / 0.5 s by her phase, then her keys round her - 15 and a push of 10 m/s away
-## from her; not with her keys out. Б «Свисток в упор», from phase 1 (68.3; was 2) - the hero within 3 m
+## from her; not with her keys out. Б «Свисток в упор», from phase 1 - the hero within 3 m
 ## who struck her 3 times in the last 2 s: a red cone of 90° on 4 m, 0.5 s, then her
-## whistle - no damage, a push of 12 m/s, the hero stunned 0.5 s. One every 2.5 s (68.3; was 4), both due -
+## whistle - no damage, a push of 12 m/s, the hero stunned 0.5 s. One every 2.5 s, both due -
 ## the other than the last. The other faces have none. Counted in her combos' tally.
 extends TestCase
 
@@ -15,7 +14,7 @@ const FRAME := 1.0 / 60.0
 const NEAR := 2.5
 const HOLD := 0.5
 const WINDUPS := [0.7, 0.6, 0.5]
-const DAMAGE := 12.0  # Task 85.3: was 15
+const DAMAGE := 12.0
 const PUSH := 10.0
 const EVERY := 2.5
 const BLAST_NEAR := 3.0

@@ -1,7 +1,6 @@
-## The boss of tier 1, the Triple-Faced (rules §7а): her numbers, the change of
-## persona at the thresholds of her health and by the timer with the violet
-## glitch before it (stunned, x1.5 damage), a stun cutting the timer, her windup
-## not broken by blows, each of her blows, and the finale where she stands (task 54).
+## The boss of tier 1, the Triple-Faced (rules §7а): her numbers, the change of persona at the thresholds of her
+## health and by the timer with the glitch before it (stunned, x1.5 damage), a stun cutting the timer, her windup
+## not broken by blows, each of her blows, and the finale where she stands.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -9,9 +8,9 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_boss"
 const HERO := Vector3(0.0, 0.0, 6.0)
 const AT := Vector3(0.0, 0.0, 2.0)
-## Task 100: her heads by the names of their last words' keys.
+## Her heads by the names of their last words' keys.
 const FALL_HEADS: Dictionary[StringName, String] = {&"cook": "COOK", &"cleaner": "CLEANER", &"concierge": "WARDEN"}
-## Task 47: the keys' flight line's half width and more - its end inside its drawn box.
+## The keys' flight line's half width and more - its end inside its drawn box.
 const LINE_GROW := 0.15
 
 var _arena: Arena
@@ -71,7 +70,7 @@ func _run(seconds: float, hold_hero: bool = true) -> void:
 		_player.health.heal(1000.0)
 
 
-## Task 100: the lines of `head`'s last words (BOSS_FALL_<HEAD>_1-4; the concierge's are the warden's).
+## The lines of `head`'s last words (BOSS_FALL_<HEAD>_1-4; the concierge's are the warden's).
 func _fall_lines(head: StringName) -> Array[String]:
 	var out: Array[String] = []
 	for n in range(1, 5):
@@ -93,7 +92,7 @@ func _face_now(boss: Boss) -> StringName:
 
 func test_her_numbers_are_the_rules() -> bool:
 	var boss := await _begin()
-	# §8яу.11 (task 50): 2700 the code's default (task 32: 3000; was 1500, §7а.1's first playtest).
+	# §8яу.11: 2700 the code's default.
 	check_eq(boss.tune(&"boss/hp"), 2700.0, "§8яу.11 2700 health")
 	check_eq(boss.health.max_hp, 2700.0, "and she has it")
 	check_eq(boss.tune(&"boss/phase_1_early"), 0.75, "§7а.5 phase 1: an early change at 75 %")
@@ -182,7 +181,7 @@ func test_her_windup_is_not_broken_by_blows() -> bool:
 	return true
 
 
-## Task 7 (§7а.4), the cook: the ladle's series of 3-4 blows and the blow from
+## §7а.4, the cook: the ladle's series of 3-4 blows and the blow from
 ## above, the ladle stuck in the floor after (the window); the boiling water
 ## thrown under the hero (§7а.12: red circles first, its puddles burn 6 s); the
 ## fan of 7 knives. She touches nothing of the arena. Her own moves off (each
@@ -197,11 +196,11 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check(boss.telegraph.ring_width > Telegraph.RING_WIDTH, "§7а.2 her outline thicker than the enemies'")
 	boss.perform(Boss.LADLE)
-	# Task 25, section 7: 0.3 s before the first blow, then 0.2 s between the rest.
+	# 0.3 s before the first blow, then 0.2 s between the rest.
 	var series := boss.tune(&"boss/cook/ladle_windup") + boss.tune(&"boss/cook/ladle_between") * (boss.tune(&"boss/cook/ladle_hits_max") - 1.0) + boss.tune(&"boss/cook/slam_windup")
 	await _run(series + 0.1, false)
 	_player.global_position = hero
-	# Task 25, section 7: each ladle blow steps her on to the hero - back to her
+	# Each ladle blow steps her on to the hero - back to her
 	# spot, so the boiling water and the knives below start as before.
 	boss.global_position = AT
 	var blows := roundi(float(_taken.get(Boss.LADLE_TAG, 0.0)) / boss.tune(&"boss/cook/ladle_damage"))
@@ -233,7 +232,7 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 		check(float(_taken.get(Boss.BOIL_PUDDLE_TAG, 0.0)) - before >= boss.tune(&"boss/cook/boil_puddle_damage"), "§7а.4 a step into one burns")
 	await _run(boss.tune(&"boss/cook/boil_puddle_sec") + 0.2)
 	check(WaterPuddle.all(boss).is_empty(), "§7а.12 the puddles go after 6 s")
-	# Task 25, section 7: her ladle's steps took her on to the hero.
+	# Her ladle's steps took her on to the hero.
 	boss.global_position = AT
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
@@ -266,7 +265,7 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	return true
 
 
-## Task 7 (§7а.4), the cleaner: the sweep of the mop round her and its 2-3 wet
+## §7а.4, the cleaner: the sweep of the mop round her and its 2-3 wet
 ## zones (damage, the hero slower in them, dry at her change); the collapse of
 ## the ceiling (6-10 chunks, some aimed under the hero, lying in the way after);
 ## the general cleaning - a charge through the hero to the wall, stunned after
@@ -375,7 +374,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	return true
 
 
-## Rules §8в.12 (the critic's review): no waves at the boss - the loop's
+## Rules §8в.12: no waves at the boss - the loop's
 ## phantoms come with the concierge's whistle (3-4 at psychosis 80), within her
 ## 8; the wave of her shield never brings one.
 func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
@@ -418,7 +417,7 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	return true
 
 
-## Rules §8в.16 (the author: the hero stuck in the stone): a chunk landing on
+## Rules §8в.16 (the hero never stuck in the stone): a chunk landing on
 ## the hero, standing still, sets him out of its footprint - free to walk - and
 ## by a wall not into the wall; a creep under one is set out too.
 func test_a_chunk_does_not_shut_the_hero_in() -> bool:
@@ -469,7 +468,7 @@ func test_a_chunk_does_not_shut_the_hero_in() -> bool:
 
 
 
-## QA's seed 86 (boss_lobby): two chunks on one spot - a small one, then a big
+## Seed 86 (boss_lobby): two chunks on one spot - a small one, then a big
 ## one - with three lying round, the hero standing there at a dash's end (his
 ## body off PLAYER_BODY): each sets him out of its footprint, never inside one
 ## lying - free to walk.
@@ -518,7 +517,7 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 	return true
 
 
-## QA's seed 6 (boss_lobby, abdfe88): no way out free even further (a corner of
+## Seed 6 (boss_lobby): no way out free even further (a corner of
 ## things) - the last way out is the nav's open cell for the body's radius, out
 ## of the chunk's square, free in the layout; never the nearest taken one.
 func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
@@ -541,10 +540,9 @@ func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
 	return true
 
 
-## Task 47 (§7: each blow its red telegraph; the author's fight - the keys' way back
-## unseen): in flight a live thin red line from the keys to where they go - the
-## turn out, her hand back, where she stands now even moved - paler and thinner
-## than her windup's strip; gone with the keys. They fly bigger, a red trail.
+## §7: each blow its red telegraph, the keys' way back too: in flight a live thin red line from the keys to
+## where they go - the turn out, her hand back, where she stands now even moved - paler and thinner than her
+## windup's strip; gone with the keys. They fly bigger, a red trail.
 func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 	var boss := await _begin()
 	for knob: StringName in [&"boss/switch_sec_1", &"boss/concierge/check_first", &"boss/concierge/check_every",
@@ -598,7 +596,7 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 	return true
 
 
-## Task 7 (§7а.4), the concierge: her keys out and back (hit twice); her whistle
+## §7а.4, the concierge: her keys out and back (hit twice); her whistle
 ## (4-5 of her creeps, no more than 8 on the floor); her check of documents -
 ## her shield while its amber wave lives, nothing hurts her, broken by the wave
 ## dead (stunned 2 s) or by a creep flung into her; at her change her shield
@@ -611,7 +609,7 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
 	boss.become(Boss.CONCIERGE)
-	# Task 78.7: her waves' keys wait for no pause between keys - her own moves off.
+	# Her waves' keys wait for no pause between keys - her own moves off.
 	boss.own_moves = false
 	boss.whistle_in(1000.0)
 	var line := AT + Vector3(0.0, 0.0, 5.0)
@@ -672,14 +670,14 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	return true
 
 
-## Task 54 (the author: «она просто умирает на месте»; to task 53 - down the chute).
+## At 0 she falls where she stood and is gone (not down the chute).
 func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 	var boss := await _begin()
 	var fell := [0]
 	boss.fell.connect(func() -> void: fell[0] += 1)
 	await _run(0.5)
 	var stood := boss.global_position
-	# Past her health (§8яу.11: 2700 by default; task 32: 3000).
+	# Past her health (§8яу.11: 2700 by default).
 	_hit(boss, boss.health.max_hp + 500.0)
 	check(not boss.health.is_dead(), "§7а.9 her last blow: the finale first")
 	check(boss.is_falling(), "she falls")
@@ -697,7 +695,7 @@ func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 	return true
 
 
-## §7а.6, the design of the author: the head a drum of three faces that turns
+## §7а.6: the head a drum of three faces that turns
 ## 120 degrees in the glitch, the active face forward with its eyes lit, the
 ## active tool in her hand.
 func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bool:
@@ -842,7 +840,7 @@ func test_the_three_phases() -> bool:
 	return true
 
 
-## §7а.5 (47.5, the critic on the author's fight: the cook gone 120 s of 171): phase 1
+## §7а.5 (no head left out of the fight): phase 1
 ## a turn of each of the three whatever head she began with - a short entrance's
 ## remembered or random one (§8ц.2, §8о.4) - phase 2 after the third, not after
 ## the concierge's (from the cleaner it was two turns and no cook, from the
@@ -877,7 +875,7 @@ func test_her_lines_and_sounds() -> bool:
 	boss.line_said.connect(func(text: String) -> void: said.append(text))
 	boss.change_now(Boss.CLEANER)
 	await _run(boss.glitch_seconds() + 0.1)
-	# §8о.4 (task 20): in phase 1 a line of the head's from the entrance's (docs/characters.md).
+	# §8о.4: in phase 1 a line of the head's from the entrance's (docs/characters.md).
 	check(String(boss.line_key).begins_with("BOSS_INTRO_CLEANER_"), "§7а.6, §8о.4 a line at her change, the cleaner's: %s" % boss.line_key)
 	check_eq(said.back() if not said.is_empty() else "", tr(boss.line_key), "said from the table")
 	var line := boss.get_node(^"Line") as Label3D
@@ -889,7 +887,7 @@ func test_her_lines_and_sounds() -> bool:
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 0.1)
 	check_eq(said.back(), Strings.of(Boss.LINE_CALL), "§7а.6 a line when she calls creeps")
 	boss.fall_now()
-	# Task 100: her last words, a line of the head in front (test_her_last_words_*).
+	# Her last words, a line of the head in front (test_her_last_words_*).
 	check(_fall_lines(boss.persona).has(said.back()), "§7а.6 a line in the finale, her last words: %s" % said.back())
 	for sound: StringName in Boss.VOICES.values():
 		check(SfxSynth.SOUNDS.has(sound) and AudioDirector.TUNING_DEFAULTS.has(StringName("audio/%s" % sound)), "§7а.2 her sound %s is synthesized" % sound)
@@ -897,8 +895,7 @@ func test_her_lines_and_sounds() -> bool:
 	return true
 
 
-## Task 100 (the author: «фразы трехликой ок»; the scriptwriter's t98 §1.2 variant A, §1.3): at her
-## last blow the head in front says one of its four lines (BOSS_FALL_<HEAD>_1-4), over her the whole
+## §7а.6: at her last blow the head in front says one of its four lines (BOSS_FALL_<HEAD>_1-4), over her the whole
 ## finale - boss/fall_line_sec 2.95 s, the glitch 1.5 and her fall 1.45; the drum's turns of the
 ## finale (§7а.7: 2-3) stop on the face they began from, so the head that speaks is the one the house
 ## remembers her falling under (§8ц.1).

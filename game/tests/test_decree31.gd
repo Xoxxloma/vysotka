@@ -1,4 +1,4 @@
-## Task 31.10 (rules §8ям, tasks/31_roomds.md): the decrees' frame - the class
+## Rules §8ям: the decrees' frame - the class
 ## (id, from which tier, the room's start and end, the tick), the plan's room
 ## field `decree`, the knobs `decree/force` 0-7 (§8ям.12а the seventh), `decree/per_tier` 2,
 ## `decree/enabled` 1 (the tests' 0), the strings' keys of §8ям.3; the
@@ -89,7 +89,7 @@ func test_the_knobs_and_their_defaults() -> bool:
 
 func test_the_six_their_order_and_tiers() -> bool:
 	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY, Decree.APPOINTMENT, Decree.AUDIT, Decree.SILENCE, Decree.RUSH, Decree.OVERTIME] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а, §8яэ (7-11)")
-	# §8яп.1 (task 35.2, the author: «удалить Очередь - бесполезная комната»): gone.
+	# §8яп.1: «Очередь» gone.
 	check(not Decree.ORDER.has(&"queue") and not Decree.FROM_TIER.has(&"queue") and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
 	check_eq(Strings.of(&"DECREE_QUEUE_NAME"), "DECREE_QUEUE_NAME", "§8яп.1 its strings gone")
 	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2, Decree.HEAVY: 1}

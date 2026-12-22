@@ -1,9 +1,8 @@
-## Acceptance, rules §8яц.3 and §8яц.9 (task 59: the author on build task-58 «у передовика если соглашаешься два бага /
-## первое элитный враг в одиночку слишком просто / во вторых с него падает и карточка и аугментация»; his pick of the
-## critic's options - «Норма»). Code 5deac462 (the prize alone), 3fafbca4 («Норма»).
+## Acceptance, rules §8яц.3 and §8яц.9 («Норма»): the foreman's competition - a lone elite would be too easy, and
+## its prize is the upgrade alone, no augmentation besides.
 ## The foreman's event room of tier 2 through the director, his competition taken on his deals' screen, the drum's
 ## loop with its rewards on (an elite of the tier would drop an augmentation), the real punch key:
-## - his man: health x3 over the elite's (546 on tier 2; R-98: the rule's text 420), a shield in front from the start - a punch from the front takes
+## - his man: health x3 over the elite's (546 on tier 2; the rule's text 420), a shield in front from the start - a punch from the front takes
 ##   nothing and «ЩИТ» shows, from behind it breaks the shield and lands; the broken shield stands again 4 s on;
 ##   «ПЛАН N %» over him a step of +10 % every 1.5 s, 110 … 160 and no further;
 ## - the fight to his fall takes all his health (three times the elite's of before), the hero punching from his back;
@@ -19,15 +18,15 @@ const EVENT_ROOM := {
 	&"run/rewards": 1.0, &"player/max_hp": 100000.0,
 }
 ## §8яц.3: his health x3 over the elite's; the rule's text says 420 (the elite's 140 x3), but on tier 2 an
-## elite shock-worker has 70 x t2/enemy_hp 1.3 (§8с) x elite/hp_scale 2 = 182 - the 182 of the author's task-58
-## record - x3 = 546 (R-98 to the lead). The test holds the multiplier: 546.
+## elite shock-worker has 70 x t2/enemy_hp 1.3 (§8с) x elite/hp_scale 2 = 182 - x3 = 546. The test holds
+## the multiplier: 546.
 const HEALTH := 546.0
 const SHIELD_BACK := 4.0
 const STEP_SEC := 1.5
 const PLAN_CAP := 160
 const SCRAP := 40
 const PUNCH_EVERY := 0.3
-## §8яц.3: the fight of task-58 from the author's «да» to the win.
+## §8яц.3: a recorded fight from the hero's «да» to the win.
 const TASK58_FIGHT := 4.8
 
 var _broken: Array[float] = []

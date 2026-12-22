@@ -1,5 +1,4 @@
-## Task 31.12e (dev3's bot on build task-31b, e05ac393, seed 31: a shock-worker
-## inside the far wall of «Уплотнение»'s small shop at its vent, twice running).
+## A shock-worker coming in at «Уплотнение»'s small shop's vent must not end inside the far wall.
 ## The mechanism (tier 2's eight seeds, the decree in every room): one coming in by
 ## a way held up in its mouth, the next by that way stepped out on top of it and
 ## pushed it back into the wall; there it stayed - the wall's guard

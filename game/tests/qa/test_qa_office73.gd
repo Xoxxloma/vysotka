@@ -1,13 +1,13 @@
-## Acceptance of batch 73 (docs/tasks/73_playtest_task72.md), in the real game: res://main.tscn, tier 3 as the
-## director builds it, the hero's real keys (punch, dash, the aim).
-##   - §8яэ.4 «Циркуляр» (73.5): the ring strikes a hero who stands (`kadr/ring_damage` 16, once a ring); a dash
+## Acceptance in the real game: res://main.tscn, tier 3 as the director builds it, the hero's real keys (punch,
+## dash, the aim).
+##   - §8яэ.4 «Циркуляр»: the ring strikes a hero who stands (`kadr/ring_damage` 16, once a ring); a dash
 ##     through the band takes him through with no damage (the dash's i-frames, dodged);
-##   - §8ях.11а «Начальник отдела» (73.4): after his pinball he is dizzy `chief/dizzy` (75.3: 1.2 s) - his window, the stars
+##   - §8ях.11а «Начальник отдела»: after his pinball he is dizzy `chief/dizzy` (1.2 s) - his window, the stars
 ##     over his head;
-##   - §2а.11 (73.3): the institution's furniture of a `t3_*` room breaks under the hero's punches: a thing takes
+##   - §2а.11: the institution's furniture of a `t3_*` room breaks under the hero's punches: a thing takes
 ##     `break/office_hits` 3 blows, one from 4 m² `break/office_hits_big` 5 (a heavy blow counts 2);
-##   - §8ях.11а (73.2): no Fused on tier 3 («Слитых на ярусе 3 нет»);
-##   - task 72б (5429f04f): `run/start_draws` 8 and `run/start_augments` 3 - 8 levels of cards and 3 modules more.
+##   - §8ях.11а: no Fused on tier 3 («Слитых на ярусе 3 нет»);
+##   - the debug start: `run/start_draws` 8 and `run/start_augments` 3 - 8 levels of cards and 3 modules more.
 ## The hero untouchable (player/max_hp); every knob through start_main, given back in finish().
 extends "res://tests/qa/qa_base.gd"
 
@@ -15,13 +15,13 @@ extends "res://tests/qa/qa_base.gd"
 const RING_DAMAGE := 16.0
 const RING_TAG := &"kadr_circular"
 const RING_GROUP := &"kadr_circulars"
-## §8ях.11а (73.4) with task 75.3 (the author: «в стане он стоит долго»): chief/dizzy 1.2.
+## §8ях.11а: chief/dizzy 1.2.
 const DIZZY_SEC := 1.2
 ## §2а.11 (73.3): break/office_hits 3, break/office_hits_big 5 from 4 m².
 const OFFICE_HITS := 3
 const OFFICE_HITS_BIG := 5
 const BIG_AREA := 4.0
-## Task 72б: the author's debug start.
+## The debug start.
 const START_DRAWS := 8
 const START_AUGMENTS := 3
 const T3_ON := {
@@ -309,7 +309,7 @@ func test_no_fused_on_tier_3() -> bool:
 	return true
 
 
-# --- the author's debug start ----------------------------------------------------------------
+# --- the debug start ---------------------------------------------------------------------------
 
 func _card_levels() -> int:
 	var sum := 0
