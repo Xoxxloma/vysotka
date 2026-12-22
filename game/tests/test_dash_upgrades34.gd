@@ -1,11 +1,6 @@
-## Rules §8яо.4-5 (task 34, the author's tasks/34.md: «плюс два улучшения забега на
-## рывок»): «Хронослед» - behind a dash its strip of distorted time 3 s hurts who
-## stands in it chronotrail/dps a second, and no one else; with «Шлейф» the strip
-## slows and hurts; «Жёсткая посадка» - where the dash ends a blow over 2.5 m of half
-## a fist's blow and a push, none beyond; with «Кинетик» the dash strikes at both
-## ends; each taken once. The drum's rig as Stage.add_drum lays it. The lead after
-## 145fc2fb: upgrade/power on them too - §8яо's numbers at its default 1.5 (each test
-## here sets it: TestCase pins 1), ×2/3 at 1.
+## Rules §8яо.4-5, the dash upgrades: «Хронослед» strip hurts who stands in it (with «Шлейф» it
+## slows too), «Жёсткая посадка» a blow and push at the end, «Кинетик» both ends. §8яо's numbers
+## are at upgrade/power's default 1.5; TestCase pins it 1, so each test sets it.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -185,7 +180,7 @@ func test_at_power_1_two_thirds_of_them() -> bool:
 	return true
 
 
-## Task 67: each a card of three levels (the «Раз» 1 gone) - offered till its top.
+## Each a card of three levels, offered till its top.
 func test_each_taken_to_its_top_level() -> bool:
 	for id: StringName in [Upgrades.CHRONOTRAIL, Upgrades.HARD_LANDING]:
 		check(Upgrades.candidates({}).has(id), "§8яо %s offered" % id)

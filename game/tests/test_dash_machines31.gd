@@ -1,11 +1,6 @@
-## Task 31.4 (rules §8ял.4: question 40's answer (в) in the author's words after
-## task-30 - «рывок по-прежнему не проходит сквозь проп (пробовал через станок)»):
-## the dash passes everything but the walls and the columns, the workshops'
-## machines and their fittings too (task 32, T3: the knob player/dash_through and
-## its other values gone; its default 3 the rule); his run as before; the pit's
-## rail and the roof's edge as ever (§2.13). A dash ended inside a machine takes
-## him out of it - ahead past the machines he passes when there is room, never
-## over the pit.
+## Rules §8ял.4 (в): the dash passes all but walls and columns, machines and fittings too; his
+## run is stopped; the pit's rail and the roof's edge hold (§2.13). Ended inside a machine,
+## he steps out ahead when there is room, never over the pit.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -136,7 +131,7 @@ func test_every_body_of_tier_2_but_walls_and_columns_is_passed() -> bool:
 
 
 ## The free start and landing of a dash across obstacle `index` of `arena`'s
-## room along its thin side (QA's: from 1 m short, both points clear): [from,
+## room along its thin side (from 1 m short, both points clear): [from,
 ## direction, far edge along it]; [] when the room gives none.
 func _across(arena: Arena, player: Player, index: int) -> Array:
 	var rect := arena.layout.obstacles[index]
@@ -176,10 +171,9 @@ static func _crosses(rect: Rect2, from: Vector2, to: Vector2) -> bool:
 	return false
 
 
-## QA's real-room case (31.4, ahead of the commit: store_aisle and locker_row
-## stopped him): across every thing but a wall or a column of tier 2's rooms,
-## from 1 m short along its thin side, both ends clear - he ends past it, in no
-## body (a thing deeper than the dash: the step out takes him on ahead, never back).
+## Across every thing but a wall or a column of tier 2's rooms, from 1 m short along its
+## thin side, both ends clear: he ends past it, in no body (a thing deeper than the dash:
+## the step out takes him on ahead, never back).
 func test_the_dash_crosses_every_thing_of_tier_2() -> bool:
 	var tried := 0
 	var by_kind := {}

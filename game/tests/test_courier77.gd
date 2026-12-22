@@ -1,16 +1,11 @@
-## Task 77.2 (docs/tasks/77_playtest_task76.md, the author on task-76b: «курьеры
-## СЛИШКОМ быстрые они много бегают и в целом почти ничего не делают / я оставил
-## одного круьера так он бегал вокруг меня секунды 4 прежде чем попытаться ударить /
-## а за счет того что он нереально быстрый ты его и догнать не можешь»). The
-## courier circles no faster than the hero runs - a plain run catches him; he
-## raids after about 1-1.5 s of his circle, the first one and the next ones; his
-## raid's run along its red line is fast as before.
+## The courier's pace: he circles no faster than the hero runs, raids after about 1-1.5 s
+## of his circle (the first raid and the next), his raid along its red line stays fast.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const COURIER_SCENE := preload("res://enemies/courier.tscn")
 const SOURCE := &"test_courier77"
-## The lead's task: «кружение до атаки примерно до 1–1.5 с» - with a frame's slack.
+## The circle before a raid: at most 1.5 s, with a frame's slack.
 const CIRCLE_MOST := 1.6
 const FRAME := 1.0 / 60.0
 
@@ -58,7 +53,6 @@ func test_the_numbers() -> bool:
 
 
 ## His feet while he circles and walks at the hero: never faster than the hero runs.
-## On 4d8f2821: 13 m/s.
 func test_a_plain_run_catches_him() -> bool:
 	_begin()
 	var courier := _courier(Vector3(0.0, 0.0, -5.0))
@@ -77,9 +71,8 @@ func test_a_plain_run_catches_him() -> bool:
 	return true
 
 
-## «он бегал вокруг меня секунды 4»: in front of a hero who never turns his back,
-## the first raid and every next one after 1-1.5 s of his circle. On 4d8f2821: 2 s
-## and more (courier/first 2, courier/gap 2, courier/patience 5).
+## In front of a hero who never turns his back: the first raid and every next one after
+## 1-1.5 s of his circle.
 func test_he_circles_about_1_to_1_5_s_before_a_raid() -> bool:
 	_begin()
 	var courier := _courier(Vector3(0.0, 0.0, -5.0))

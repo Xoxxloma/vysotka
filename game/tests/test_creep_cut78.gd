@@ -1,11 +1,7 @@
 extends TestCase
-## Task 78.1 (docs/tasks/78_difficulty_length.md, «Что решено»; the author: «можно
-## попробовать»): a plain punch cuts only the first `creep/cut_share` 0.5 of the
-## creep's windup; after it, and in the lunge, the attack goes on - the third of a
-## series, the strike out of a dash, the strong strike cut it whatever the share. As
-## the windup can no longer be cut its zone lights up, its red the same. 1 - any
-## punch cuts, nothing lights, as before. The shock-worker and «Отдел» share it.
-## TestCase pins the share 1 (the old rule): the knob is set here.
+## The creep's windup cut: a plain punch cuts only its first `creep/cut_share`, heavy blows
+## cut it whatever the share, and the locked windup lights its zone. Shock-worker and «Отдел»
+## too. TestCase pins the share 1 (any punch cuts), so each test sets it.
 
 const SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
@@ -14,7 +10,7 @@ const SCENES: Dictionary[StringName, PackedScene] = {
 }
 const HP_KEYS: Dictionary[StringName, StringName] = {&"creep": &"creep/hp", &"shock": &"shock/hp", &"department": &"dept/hp"}
 const SOURCE := &"test_creep_cut78"
-## The rule's numbers (the task): the share and the plain zone's fill.
+## The rule's numbers: the share and the plain zone's fill.
 const SHARE := 0.5
 const PLAIN_FILL := 0.3
 
@@ -161,7 +157,7 @@ func test_the_heavy_blows_cut_it_always() -> bool:
 	return true
 
 
-## 1 - as before: any punch late in the windup and in the lunge cuts; nothing lights.
+## Share 1: any punch late in the windup and in the lunge cuts; nothing lights.
 func test_one_is_the_old_rule() -> bool:
 	var late := _creep(&"creep", 1.0)
 	check(await _into_windup(late, 0.9), "control: 90 % of the windup")
@@ -175,7 +171,7 @@ func test_one_is_the_old_rule() -> bool:
 	return true
 
 
-## As the windup locks its zone lights up - brighter, the same red; before, the plain fill.
+## As the windup locks its zone lights up - brighter, the same red; before it, the plain fill.
 func test_the_zone_lights_up_as_it_locks() -> bool:
 	for kind: StringName in SCENES:
 		var creep := _creep(kind, SHARE)

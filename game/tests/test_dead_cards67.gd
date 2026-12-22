@@ -1,15 +1,6 @@
-## Task 67.2 (the critic's: four cards offered and never taken - «Заслон» 15/0, «Колючка»
-## 9/0, «Встречный» 6/0, «Уклон» 5/0 - remade to pay into their style's verb; numbers
-## levels.csv, grown by their level, drum/module_levels.gd):
-## - «Заслон»: a click of the drum's wheel arms it (with `drum/wheel` 0 a shot of F; the
-##   hammer settled is no click) for 1 blow, 2 at level 3; from level 2 its striker is
-##   thrown off 12 m/s;
-## - «Колючка»: a blow from close by - 30 % back and its striker thrown off 8 m/s (level
-##   3: 50 %, 16 m/s - into a wall);
-## - «Встречный»: a dash past an enemy in its windup (within 1 m of its body) stuns it 1 s
-##   (task 81.3: level 2 1.5 s and 1.5 m, its crit gone to «Уклон»; level 3 all within 2 m
-##   too); one not winding up - nothing.
-## («Уклон» remade again by task 81.3 - test_shared_mechanics81.)
+## «Заслон», «Колючка», «Встречный» by level (levels.csv, drum/module_levels.gd): a wheel click
+## arms «Заслон», «Колючка» returns a close blow and throws off, «Встречный» stuns an enemy in
+## its windup that the dash passes. «Уклон» lives in test_shared_mechanics81.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -174,7 +165,7 @@ func test_counter_a_dash_past_one_in_its_windup() -> bool:
 
 func test_counter_its_levels() -> bool:
 	_stage([&"counter"])
-	# Task 81.3: 1.7 m off its middle - past level 1's 1 m of its body (0.4 + 1), within level 2's 1.5.
+	# 1.7 m off its middle - past level 1's 1 m of its body (0.4 + 1), within level 2's 1.5.
 	var wide := _creep(Vector3(1.7, 0.0, 0.0), true)
 	await physics_frames(1)
 	Events.player_dashed.emit()

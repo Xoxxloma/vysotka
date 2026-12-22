@@ -1,9 +1,5 @@
-## Task 71, S12 (rules §8ях.9; the author's `tasks/tier3.md`: «бегает вдвое
-## быстрее героя и не останавливается: кружит, вбегает, бьёт портфелем со спины,
-## уносится. Слабый - падает с одной серии»; «врезался в стену - на секунду
-## упал»). The courier: his raids begin only behind the hero, strike him once,
-## run on; a wall met in the run lays him down 1 s; a punch staggers him, a
-## drum's shot stuns him; one series kills him.
+## Rules §8ях.9, the courier: raids only from behind, strikes once and runs on; a wall in
+## the run lays him down; a punch staggers him, a drum's shot stuns him, one series kills him.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -58,8 +54,7 @@ func test_the_numbers() -> bool:
 
 
 func test_he_raids_only_from_behind_strikes_once_runs_on() -> bool:
-	# Task 77.2: courier/patience 1.5 s - he raids from any side after it; his wish for
-	# the back seen with the patience long.
+	# After courier/patience he raids from any side: a long patience shows his wish for the back.
 	_knob(&"courier/patience", 30.0)
 	_begin(Vector3.ZERO, Vector2(30.0, 30.0), Vector3(0.0, 0.0, -1.0))
 	# In front of him to begin with.

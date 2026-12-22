@@ -1,17 +1,14 @@
-## Task 71 (the critic's bot, seed 6, `t2_sewing_hall`: the last courier stood
-## circling 5-6 m off the hero among the tables, 180 s, the room never ended).
-## Rules §8ях.9 (the courier never stands; «кружит, вбегает, бьёт»): in a tight
-## room of things, with a hero who stands still and always looks at him (the bot:
-## no back given), the courier still comes and strikes in reasonable time - his
-## patience out he raids from any side - and one series ends him, the room with him.
+## Rules §8ях.9, the courier never stands: in a tight room of things, facing a still hero who
+## always looks at him, he still strikes in reasonable time (his patience out, from any side),
+## and one series ends him and the room.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const COURIER_SCENE := preload("res://enemies/courier.tscn")
 const SOURCE := &"test_courier_reach71"
-## The rooms a courier meets (tier 3's halls; no corridors, §8ях.11а) and the critic's.
+## The rooms a courier meets (tier 3's halls; no corridors, §8ях.11а) and the sewing hall.
 const ROOMS: Array[StringName] = [&"t2_sewing_hall", &"t3_dept_hall", &"t3_reception", &"t3_meeting_hall", &"t3_archive"]
-## Reasonable: his first raid's 2 s, his patience 5 s, the way round the things.
+## Reasonable: his first raid, his patience and the way round the things.
 const WITHIN := 12.0
 const STEP := 1.0 / 60.0
 
@@ -84,9 +81,8 @@ func test_he_comes_and_strikes_in_a_room_of_things_never_given_the_back() -> boo
 	return true
 
 
-## His patience out in a pocket with no route to the hero (things all round him):
-## his walk at him gains nothing courier/stuck_sec 3 s - he is put at the room's
-## way in nearest to him that has a route, comes and strikes.
+## His patience out in a pocket with no route to the hero: his walk gains nothing for
+## courier/stuck_sec, so he is put at the nearest way in with a route, comes and strikes.
 func test_cut_off_he_is_put_at_a_way_in_and_comes() -> bool:
 	Tuning.add_modifier(SOURCE, &"player/max_hp", Tuning.Op.SET, 100000.0)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)

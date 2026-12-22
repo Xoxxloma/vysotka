@@ -1,7 +1,6 @@
 extends TestCase
-## The creep's poise (rules 2.4, task 2 step 3): its attack cut twice within 3 s,
-## it turns hard for 2 s — a punch, the strike out of a dash too, no longer cuts
-## it (the damage goes through); it shakes and flashes red.
+## The creep's poise (rules 2.4): its attack cut twice within 3 s, it turns hard for 2 s -
+## punches and the dash strike no longer cut it (damage goes through); it shakes and flashes red.
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_creep_poise"

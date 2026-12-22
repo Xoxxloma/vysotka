@@ -1,11 +1,6 @@
-## Task 70.4 (the author: «нужно доработать более красиво взрыв в точке рывка и взрыв
-## в точке окончания рывка (перки) визуально это сейчас просто круг»): the dash's two
-## blasts get their own looks (art/dash_blast_look.gd) instead of the hero's flat teal
-## ring - «Кинетик» a wave of dust and bent air where the dash starts, «Жёсткая
-## посадка» a blow into the floor where it ends (a flash, cracks in a star, dust,
-## chips). Each is born at its point, as wide as its radius (the levels' radius too),
-## no signal colour (art bible §2: no teal, no red), and goes by itself. The drum's
-## rig as Stage.add_drum lays it, a floor under the hero, real dashes.
+## The dash blasts' looks: «Кинетик» a dust wave at the start, «Жёсткая посадка» a floor blow at
+## the end; each born at its point, as wide as its radius, no signal colour (art bible §2),
+## gone by itself. Real dashes over Stage.add_drum's rig.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -113,7 +108,7 @@ func _colours(node: Node) -> Array[Color]:
 	return colours
 
 
-## The hero's teal meshes under the effects (the old flat ring was one).
+## The hero's teal meshes under the effects.
 func _teal_meshes() -> int:
 	var count := 0
 	for node in _rig.effects.find_children("*", "GeometryInstance3D", true, false):

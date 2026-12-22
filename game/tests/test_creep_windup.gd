@@ -1,6 +1,5 @@
-## Rules §8г.22 (the lead, by the frames from above): the creep's windup is the
-## author's attack_horizontal before its blow, over the whole telegraph; the
-## lunge carries it through the blow.
+## Rules §8г.22: the creep's windup is attack_horizontal before its blow, over the whole
+## telegraph; the lunge carries it through the blow.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")

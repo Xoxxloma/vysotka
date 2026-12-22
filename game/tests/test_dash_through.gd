@@ -1,7 +1,6 @@
-## Rules §8г.9-11 (task 12): the dash goes through enemies, walls and props stop
-## it; ended inside an enemy he stands on the nearest free point ahead along it,
-## with none there on the nearest one round him; the strike out of a dash
-## lunges toward the aim; the autotest of §8г.10 finds no stuck in a crowd.
+## Rules §8г.9-11: the dash goes through enemies, walls stop it; ended inside an enemy he stands
+## on the nearest free point (ahead first); the dash strike lunges toward the aim; §8г.10's
+## autotest finds no stuck in a crowd.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -96,8 +95,7 @@ func test_the_dash_goes_through_a_creep_and_a_brute() -> bool:
 	return true
 
 
-## Both ways (QA's probe on the work in progress): live creeps in the way are
-## not shoved out of his body and do not ride the dash with him.
+## Live creeps in the way are not shoved out of his body and do not ride the dash with him.
 func test_live_creeps_in_the_way_stay_where_they_stand() -> bool:
 	_arena()
 	Tuning.add_modifier(&"test", &"creep/speed", Tuning.Op.SET, 0.0)
@@ -136,10 +134,9 @@ class AfterProbe:
 		on_tick.call()
 
 
-## QA's run of the autotest (#47, #51): a creep ran into him in the tick the
-## dash ended, after his own step, while his body was off its sight. The tick
-## it comes back he steps out again, his body off a tick more: the creep is not
-## shoved, he is out of it.
+## A creep runs into him in the tick the dash ends, after his own step, while his body is off
+## its sight. The tick it comes back he steps out again, his body off a tick more: the creep
+## is not shoved, he is out of it.
 func test_a_creep_got_into_him_as_the_dash_ends() -> bool:
 	_arena()
 	Tuning.add_modifier(&"test", &"creep/speed", Tuning.Op.SET, 0.0)
@@ -201,8 +198,7 @@ func test_with_nothing_free_ahead_he_stands_on_the_nearest_free_point() -> bool:
 ## this side of the wall, never through it.
 func test_the_step_out_never_goes_through_a_wall() -> bool:
 	var arena := _arena([Rect2(-4.0, -0.7, 8.0, 0.2)] as Array[Rect2])
-	# Task 31.4 (§8ял.4 (в): the dash passes all but the walls and the columns): a
-	# wall of the room's kind - any other thing the dash and its step out pass.
+	# §8ял.4 (в): the dash passes all but walls and columns, so a wall of the room's kind.
 	arena.layout.obstacle_kinds = [PlaceRooms.WALL] as Array[StringName]
 	var player := _player(START)
 	var end := START + Vector3(0.0, 0.0, -LENGTH)

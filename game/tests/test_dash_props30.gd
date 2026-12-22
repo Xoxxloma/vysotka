@@ -1,13 +1,6 @@
-## Task 30.9 (question 40, the author: «сделать так, чтобы можно было
-## проскальзывать сквозь пропы - это сделает драку динамичнее») and 31.4 (§8ял.4,
-## his answer (в)): the hero's dash passes every prop but the walls and the
-## columns - the machines too; his run is stopped as before; a dash ended inside
-## a prop finishes clear of it ahead along the dash; the enemies, the shots and
-## the routes as they were (collision exceptions of his body alone). The pit
-## (§2.13, D-040): a step out of a prop never lands over it. Task 32, T3 (A2):
-## the knob player/dash_through and its turned-down values (а), (б) and off gone,
-## with their tests (the rail at every value, his run at (б), the small things
-## at (а)); §8г.10's hundred dashes in the lathe hall at the rule (в).
+## Rules §8ял.4 (в): the dash passes every prop but walls and columns, his run is stopped, a dash
+## ended inside a prop finishes clear ahead; enemies and shots still see props. The pit
+## (§2.13, D-040): a step out never lands over it; §8г.10's hundred dashes in the lathe hall.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -191,11 +184,9 @@ func test_a_step_out_of_a_prop_never_lands_over_the_pit() -> bool:
 	return true
 
 
-## §8г.10's autotest in a workshop full of machines, small things and covers, at
-## the rule (в) - the dash passing all but the walls and the columns, so out of a
-## prop more often than at (а): not one stuck (game-developer-3 on 67c6cebc: the
-## one random hundred in a real workshop - test_dash_machines31's dashes run
-## straight across things, no crowd).
+## §8г.10's autotest in a workshop full of machines, small things and covers, at the rule
+## (в): not one stuck. The one random hundred in a real workshop (test_dash_machines31's
+## dashes run straight across things, no crowd).
 func test_a_hundred_dashes_in_the_lathe_hall_never_stick() -> bool:
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(&"t2_lathe_hall", false, null, 1)

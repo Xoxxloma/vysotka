@@ -1,7 +1,5 @@
-## Rules §8г.22 (the author: «крипы бегают все одинаково»): each creep runs a
-## run of its own - its model's or one of the author's six Mixamo runs - by its
-## seed, with a phase of its own and its clip's pace within ±10 %; its speed on
-## the floor is the same.
+## Rules §8г.22: each creep runs a run of its own (its model's or one of six Mixamo runs) by
+## its seed, with its own phase and a clip pace within ±10 %; its floor speed is the same.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
