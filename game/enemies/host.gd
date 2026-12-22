@@ -73,7 +73,8 @@ var news_shown: Array[String] = []
 var _news_left: float = -1.0
 var _applause_left: float = 0.0
 var _down: bool = false
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 var _figure: Node3D
 var _news_rng := RandomNumberGenerator.new()
 var _seed: int = DEFAULT_SEED
@@ -108,15 +109,15 @@ func _ready() -> void:
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	seed_with(_seed)
 	_dress()
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
+	_bar_told = true
 	_tell_bar()
 	if not Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.connect(_on_player_hit)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func _exit_tree() -> void:
@@ -331,8 +332,8 @@ func _die(_hit: HitInfo) -> void:
 	collision_mask = 0
 	if _figure != null:
 		_figure.visible = false
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 	if Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.disconnect(_on_player_hit)
 	fell.emit(self)
@@ -340,12 +341,12 @@ func _die(_hit: HitInfo) -> void:
 
 ## The HUD's bar «РЕЙТИНГ»: his health over its full, marked in four.
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if _down:
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
-	_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array([0.75, 0.5, 0.25]))
+	Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array([0.75, 0.5, 0.25]))
 
 
 ## His figure: task 13's presenter (Exo Red) under the hologram's shader, taller

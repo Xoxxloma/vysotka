@@ -54,6 +54,10 @@ var end_card: EndCard
 ## §8яд.7 (the critic): the scene or comic playing now (scene_started, till its
 ## scene_finished); &"" outside one. FightCursor draws nothing over a film.
 var playing: StringName = &""
+## The game's interface (RunOverlay) and its HUD, hidden under a film: given by bind_overlay
+## (main.gd); null without one (a test).
+var overlay: CanvasLayer
+var hud: CanvasItem
 var _director: RunDirector
 
 
@@ -81,6 +85,12 @@ func setup(director: RunDirector) -> void:
 	add_child(roof_choice)
 	choice_due.connect(_open_choice)
 	roof_choice.decided.connect(_on_choice_decided)
+
+
+## The game's interface the films hide and show back (the scene that has one gives it).
+func bind_overlay(p_overlay: CanvasLayer, p_hud: CanvasItem) -> void:
+	overlay = p_overlay
+	hud = p_hud
 
 
 ## §8яд.7: a film of the story on the screen now - a comic or a scene (playing),
@@ -290,12 +300,7 @@ func play_intro() -> bool:
 		comic.queue_free()
 	comic = null
 	_show_world()
-	var overlay := _director.get_parent().get(&"overlay") as CanvasLayer if _director != null and _director.get_parent() != null else null
-	if overlay != null:
-		overlay.visible = true
-		var hud: Variant = overlay.get(&"hud")
-		if hud is CanvasItem:
-			(hud as CanvasItem).visible = true
+	_show_interface(true)
 	noise.rect.visible = true
 	noise.material.set_shader_parameter(&"dark", 1.0)
 	noise.material.set_shader_parameter(&"amount", 0.0)
@@ -337,12 +342,15 @@ func play_comic(id: StringName, covered: Callable = Callable()) -> bool:
 
 
 func _hide_interface() -> void:
-	var overlay := _director.get_parent().get(&"overlay") as CanvasLayer if _director != null and _director.get_parent() != null else null
-	if overlay != null:
-		overlay.visible = false
-		var hud: Variant = overlay.get(&"hud")
-		if hud is CanvasItem:
-			(hud as CanvasItem).visible = false
+	_show_interface(false)
+
+
+## The overlay and its HUD shown (`on`) or hidden.
+func _show_interface(on: bool) -> void:
+	if overlay != null and is_instance_valid(overlay):
+		overlay.visible = on
+		if hud != null and is_instance_valid(hud):
+			hud.visible = on
 
 
 func _on_run_ended(summary: Dictionary) -> void:
@@ -394,12 +402,7 @@ func play_before_the_job() -> void:
 	scene_started.emit(BeforeTheJob.ID)
 	plate.close()
 	# §8н.10: no interface of the game under it.
-	var overlay := _director.get_parent().get(&"overlay") as CanvasLayer if _director.get_parent() != null else null
-	if overlay != null:
-		overlay.visible = false
-		var hud: Variant = overlay.get(&"hud")
-		if hud is CanvasItem:
-			(hud as CanvasItem).visible = false
+	_show_interface(false)
 	scene_set = BeforeTheJob.new()
 	add_child(scene_set)
 	cutscene = Cutscene.new()

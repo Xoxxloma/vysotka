@@ -82,7 +82,8 @@ var _eye: MeshInstance3D
 var _shell: MeshInstance3D
 var _word: Label3D
 var _links: Node3D
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 var _down: bool = false
 
 
@@ -100,13 +101,13 @@ func _ready() -> void:
 	_wave_left = tune(&"roof/wave_sec")
 	_beam_left = tune(&"roof/beam_sec") * 0.5
 	_dress()
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
+	_bar_told = true
 	_tell_bar()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func deals(key: StringName) -> bool:
@@ -304,8 +305,8 @@ func _die(_hit: HitInfo) -> void:
 	if _eye != null:
 		_eye.visible = false
 	_draw_links([] as Array[RoofAntenna])
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 	fell.emit(self)
 
 
@@ -317,21 +318,21 @@ func is_fallen() -> bool:
 ## antennas' health over their full (§8ф.9, the critic: half the fight it sat
 ## full); open, red, its own health; hidden once it is down.
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if _down:
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
 	var up := standing()
 	if up.is_empty():
-		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false)
+		Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array())
 		return
 	var hp := 0.0
 	var full := 0.0
 	for antenna in up:
 		hp += antenna.health.hp
 		full += antenna.health.max_hp
-	_hud.call(&"set_boss_bar", Strings.of(BAR_SHIELD) % Strings.of(BAR_TITLE), hp / maxf(full, 1.0), true)
+	Events.boss_bar_changed.emit(Strings.of(BAR_SHIELD) % Strings.of(BAR_TITLE), hp / maxf(full, 1.0), true, PackedFloat32Array())
 
 
 ## Its look: the red eye on the kit's housing, the grey shell of its flash, the

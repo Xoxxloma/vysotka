@@ -115,6 +115,8 @@ class Mark:
 
 	var hero: Player
 	var left: float = 0.0
+	## True from its stamp until the HUD is told it is gone (inspector_mark_changed).
+	var told_on: bool = false
 	var word: Label3D
 	var ring: MeshInstance3D
 	var _previous: Callable = Callable()
@@ -176,11 +178,22 @@ class Mark:
 		left = 0.0
 		if current == self:
 			current = null
+		_tell_off()
 		# Taken off: no frame more of following him (freed at the frame's end).
 		set_process(false)
 		set_physics_process(false)
 		if not is_queued_for_deletion():
 			queue_free()
+
+	## Gone with its room, never taken off: the HUD's red frame with it.
+	func _exit_tree() -> void:
+		_tell_off()
+
+	## The HUD told the mark is gone (once), unless a newer mark is on him already.
+	func _tell_off() -> void:
+		if told_on and (current == self or current == null):
+			Events.inspector_mark_changed.emit(false)
+		told_on = false
 
 	## Its word (at the health bar, GameHud; over his head).
 	func text() -> String:
@@ -411,6 +424,8 @@ static func stamp(hero: Player) -> Mark:
 		mark.hook()
 	mark.left = tuned(&"inspector/mark_sec")
 	mark.stamped()
+	mark.told_on = true
+	Events.inspector_mark_changed.emit(true)
 	stamps_landed += 1
 	return mark
 

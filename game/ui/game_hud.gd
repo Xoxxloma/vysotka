@@ -176,20 +176,25 @@ func _ready() -> void:
 	Events.armor_changed.connect(set_armor)
 	# Rules §8н.4: a key bound anew is named at once.
 	Settings.controls_changed.connect(_refresh_controls)
+	# §8яд, §8у.13: the boss tells its bar and the Brigade its plan; §8яв.3а: the inspector its mark.
+	Events.boss_bar_changed.connect(set_boss_bar)
+	Events.boss_plan_changed.connect(set_boss_plan)
+	Events.inspector_mark_changed.connect(_on_mark_changed)
+	var mark := Inspector.Mark.current
+	if mark != null and is_instance_valid(mark) and mark.left > 0.0:
+		_show_defect(true)
 
 
-## §8яв.3а: the mark «БРАК» seen at the health bar while the hero wears it.
 func _process(_delta: float) -> void:
 	if _dash_arcs != null:
 		var share := float(dash_recharge.call()) if dash_recharge.is_valid() else 0.0
 		_dash_arcs.show_charges(_dash_charges, _dash_maximum, share)
-	var on := false
-	for node in get_tree().get_nodes_in_group(Inspector.Mark.GROUP):
-		var mark := node as Inspector.Mark
-		if mark != null and mark.left > 0.0 and not mark.is_queued_for_deletion():
-			on = true
-	if on != _defect_on:
-		_show_defect(on)
+
+
+## §8яв.3а: the mark «БРАК» seen at the health bar while the hero wears it.
+func _on_mark_changed(marked: bool) -> void:
+	if marked != _defect_on:
+		_show_defect(marked)
 
 
 func _show_defect(on: bool) -> void:

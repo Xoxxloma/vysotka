@@ -70,6 +70,8 @@ func _ready() -> void:
 	director.name = "RunDirector"
 	add_child(director)
 	director.setup(arena, player, waves)
+	# The films hide the interface (§8н.10, §8о.4): it is the scene's to give.
+	director.story().bind_overlay(overlay, overlay.hud)
 
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum

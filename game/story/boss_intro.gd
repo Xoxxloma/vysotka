@@ -319,11 +319,11 @@ func _hold_hero(hold: bool) -> void:
 
 func _hide_hud(hide: bool) -> void:
 	if hide:
-		var overlay: Variant = _director.get_parent().get(&"overlay") if _director != null and _director.get_parent() != null else null
-		if overlay is CanvasLayer:
-			_hud = (overlay as CanvasLayer).get(&"hud") as CanvasItem
-			if _hud != null:
-				_hud.visible = false
+		var run := _director as RunDirector
+		var story := run.story() if run != null else null
+		_hud = story.hud if story != null and is_instance_valid(story.hud) else null
+		if _hud != null:
+			_hud.visible = false
 	elif _hud != null and is_instance_valid(_hud):
 		_hud.visible = true
 		_hud = null

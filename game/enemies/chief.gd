@@ -175,7 +175,8 @@ var _late_on: bool = false
 var _call_in: float = -1.0
 var _call_clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 ## Task 73.4: his moves (folders, reprimand, the stars); the chain's steps left;
 ## this series' bounces; his window's rest due as the chain ends.
 var moves: RefCounted
@@ -205,7 +206,7 @@ func _ready() -> void:
 	_line.visible = false
 	_line.top_level = true
 	add_child(_line)
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD) if is_inside_tree() else null
+	_bar_told = is_inside_tree()
 	moves = MOVES.new(self)
 	moves.call(&"warm")
 	health.damaged.connect(_on_chief_damaged)
@@ -213,8 +214,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func deals(key: StringName) -> bool:
@@ -555,8 +556,8 @@ func _die(hit: HitInfo) -> void:
 		get_parent().add_child(left)
 		left.global_position = global_position + Vector3(0.0, LINE_HEIGHT * body_size, 0.0)
 		left.get_tree().create_timer(tune(&"chief/fall_sec"), false).timeout.connect(left.queue_free)
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 	super._die(hit)
 
 
@@ -597,9 +598,9 @@ func _tick_line(delta: float) -> void:
 
 
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if health.is_dead():
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
-	_hud.call(&"set_boss_bar", Strings.of(BAR), share(), false, PackedFloat32Array([tune(&"chief/call_from"), tune(&"chief/late_from")]))
+	Events.boss_bar_changed.emit(Strings.of(BAR), share(), false, PackedFloat32Array([tune(&"chief/call_from"), tune(&"chief/late_from")]))

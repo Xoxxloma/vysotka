@@ -436,8 +436,8 @@ var _guards: GUARDS = GUARDS.new(self)
 var _concierge: CONCIERGE_MOVES = CONCIERGE_MOVES.new(self)
 var _body_material: StandardMaterial3D
 var _word: Label3D
-## §8яд: the HUD her bar is told to (GameHud; none in a test without one).
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 const BAR_NAME := &"NAME_TRIO"
 var _rng := RandomNumberGenerator.new()
 static var _all_tuning: Dictionary[StringName, float] = {}
@@ -519,7 +519,7 @@ func _ready() -> void:
 	_figure._turn_head(first, true)
 	_become(first, REASON_START)
 	# §8яд (task 25, section 10): her big bar on the HUD, as the Brigade's.
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
+	_bar_told = true
 	health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	health.died.connect(func(_hit: HitInfo) -> void: _hide_bar())
 	tree_entered.connect(_tell_bar)
@@ -535,18 +535,18 @@ func _notification(what: int) -> void:
 ## the HUD - «Трёхликая», her health's share, the marks where her turn ends
 ## early (`boss/phase_1_early`) and phase 3 comes (`boss/phase_3_from`).
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if health.is_dead():
 		_hide_bar()
 		return
 	var marks := PackedFloat32Array([tune(&"boss/phase_1_early"), tune(&"boss/phase_3_from")])
-	_hud.call(&"set_boss_bar", Strings.of(BAR_NAME), health.hp / maxf(health.max_hp, 1.0), false, marks)
+	Events.boss_bar_changed.emit(Strings.of(BAR_NAME), health.hp / maxf(health.max_hp, 1.0), false, marks)
 
 
 func _hide_bar() -> void:
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func deals(key: StringName) -> bool:

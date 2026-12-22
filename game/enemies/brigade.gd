@@ -275,7 +275,8 @@ var _fall_left: float = -1.0
 var _falling: bool = false
 var _actions: Array[Dictionary] = []
 var _time: float = 0.0
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 var _left: float = 0.0
 var _gather_left: float = 0.0
 var _order_at: int = 0
@@ -383,7 +384,7 @@ func _ready() -> void:
 	for which: Form in SHAPES:
 		shapes[which] = SHAPES[which].new()
 		add_child(shapes[which])
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
+	_bar_told = true
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
 	for worker in workers:
@@ -407,16 +408,16 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if what == NOTIFICATION_PREDELETE and _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 ## The HUD's bar «Бригада» (GameHud) and its plan under it, hidden once it is down.
 ## §8яд (task 25, section 10): the marks of its phases on it (§8у.6).
 func _tell_bar() -> void:
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", Strings.of(BAR_TITLE), share() if is_active() else -1.0, false, PackedFloat32Array([PHASE_2_FROM, PHASE_3_FROM]))
-		_hud.call(&"set_boss_plan", plan if is_active() else -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), share() if is_active() else -1.0, false, PackedFloat32Array([PHASE_2_FROM, PHASE_3_FROM]))
+		Events.boss_plan_changed.emit(plan if is_active() else -1.0)
 
 
 ## Its draws (the ring's and the star's turns, phase 3's formations, its

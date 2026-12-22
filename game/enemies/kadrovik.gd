@@ -233,7 +233,8 @@ var _final_said: int = 0
 var _down: bool = false
 var _told: Array = []
 var _hit_close_said: bool = false
-var _hud: Node
+## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
+var _bar_told: bool = false
 
 
 func _init() -> void:
@@ -254,7 +255,7 @@ func _ready() -> void:
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
-	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD) if is_inside_tree() else null
+	_bar_told = is_inside_tree()
 	moves.call(&"warm")
 	_take_seat.call_deferred()
 	_tell_bar()
@@ -266,8 +267,8 @@ func _notification(what: int) -> void:
 	# His steps' delayed parts hold lambdas of KadrMoves (a cycle): let go.
 	if moves != null:
 		moves.call(&"cancel")
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 func _exit_tree() -> void:
@@ -607,8 +608,8 @@ func _die(_hit: HitInfo) -> void:
 		hurtbox.collision_layer = 0
 	fall.call(&"put_out")
 	fall.call(&"begin", tune(&"kadr/vanish_sec"))
-	if is_instance_valid(_hud):
-		_hud.call(&"set_boss_bar", "", -1.0)
+	if _bar_told:
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 # --- lines, the bar --------------------------------------------------------------------
@@ -624,14 +625,14 @@ func line_text() -> String:
 
 ## The HUD's bar: «Кадровик · <section>», the glass as the shield's colour, the thresholds marked.
 func _tell_bar() -> void:
-	if not is_instance_valid(_hud) or health == null:
+	if not _bar_told or health == null:
 		return
 	if _down:
-		_hud.call(&"set_boss_bar", "", -1.0)
+		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 		return
 	var title := LINES.of(BAR)
 	var name_of := LINES.of(StringName("KADR_PHASE_%d" % (section + 1)))
 	if name_of != "":
 		title = "%s · %s" % [title, name_of]
 	var marks := PackedFloat32Array([tune(&"kadr/section_2"), tune(&"kadr/section_3"), tune(&"kadr/section_4")])
-	_hud.call(&"set_boss_bar", title, health.hp / maxf(health.max_hp, 1.0), glass_up, marks)
+	Events.boss_bar_changed.emit(title, health.hp / maxf(health.max_hp, 1.0), glass_up, marks)
