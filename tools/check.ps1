@@ -19,6 +19,10 @@
 # starts only with -MinFreeGB GB of memory free, else it waits. A chunk that times out runs again once in two halves
 # (a hung test is the last «run» line of a half that times out too). One summary of all the chunks (step 4b): the
 # counts, each red with its file and test, each hung test; -Baseline compares over it.
+# The memory watch: every 2-3 s the memory of each Godot this run started, its children's added (the larger of the
+# working set and the private bytes); one over -MaxProcGB GB loses its tree and its step is red with OOM and the
+# test it was at; with under -KillFreeGB GB free on the machine the biggest of this run's goes. Only this run's
+# processes: one test process grew to 22 GB on 23 December 2026 and took the author's machine down (task 111).
 # -Alone: each chosen test file a chunk of its own (its own Godot process and user://), with -Filter, -Changed/-Paths
 # or -All; -Jobs and -MinFreeGB as ever. A file green alone and red in a chunk (or the other way) leans on the order.
 #
@@ -38,6 +42,10 @@ param(
     [int]$ChunkFiles = 40,
     [int]$ChunkSeconds = 300,
     [double]$MinFreeGB = 4,
+    # The memory watch's limits (task 111): one process tree of this run over $MaxProcGB GB is killed (OOM); with
+    # under $KillFreeGB GB free on the machine the biggest of this run's is killed.
+    [double]$MaxProcGB = 6,
+    [double]$KillFreeGB = 1.5,
     # The files' seconds of earlier runs: .logs\test_times.txt (a copy under .logs finds the project's own).
     [string]$TimesFile = "",
     [switch]$Changed,
@@ -55,6 +63,10 @@ if (($Since -or $Paths) -and -not $Changed) { $Changed = [switch]$true }
 if ($Alone) { $ChunkFiles = 1 }
 if ($All -and ($Changed -or $Filter)) {
     Write-Host "FAIL: -All runs every test; it goes without -Changed and -Filter"
+    exit 2
+}
+if ($MaxProcGB -le 0 -or $KillFreeGB -lt 0) {
+    Write-Host "FAIL: -MaxProcGB must be above 0 and -KillFreeGB not below 0"
     exit 2
 }
 if ($Jobs -lt 1 -or $Jobs -gt 6) {
@@ -105,6 +117,8 @@ Get-ChildItem $logsRoot -Directory -Filter "check-*" -ErrorAction SilentlyContin
     ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
 
 $script:failed = @()
+# The memory watch's kills, one line each, told after the tests' summary.
+$script:oomLines = @()
 # Each step's reasons to fail, by its name: -Baseline forgives a tests step red only by its old reds.
 $script:reasonsOf = @{}
 $errorPattern = 'SCRIPT ERROR|^\s*ERROR:|^FAIL |^BROKEN '
@@ -123,7 +137,8 @@ function Start-Step {
     $proc = Start-Process -FilePath $Exe -ArgumentList $quoted -NoNewWindow -PassThru @redirect
     # Touch the handle now: without it ExitCode is empty after WaitForExit in PowerShell 5.1.
     $null = $proc.Handle
-    return [pscustomobject]@{ Name = $Name; Proc = $proc; Out = $out; Err = $err; Started = (Get-Date); TimedOut = $false }
+    return [pscustomobject]@{ Name = $Name; Proc = $proc; Out = $out; Err = $err; Started = (Get-Date); TimedOut = $false
+        Oom = ""; PeakGB = 0.0 }
 }
 
 # The whole tree: Godot's console exe runs the game's exe as its child, and Kill() alone left that one running.
@@ -131,6 +146,83 @@ function Stop-Tree {
     param($Proc)
     & cmd /c "taskkill /T /F /PID $($Proc.Id) >nul 2>&1"
     try { $Proc.Kill() } catch {}
+}
+
+# GB each step's process holds with its children (the console exe runs the game's exe as its child): the larger of
+# the working set and the private bytes, so pages pushed out to the page file still count. A child is a process
+# whose parent id is one of the tree's and that started after that parent: an id reused after its owner ended is
+# no child. Only the trees of these steps, the ones this run started.
+function Get-TreeGB {
+    param([object[]]$Steps)
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, WorkingSetSize, PrivatePageCount,
+        CreationDate -ErrorAction SilentlyContinue)
+    $byId = @{}
+    $kids = @{}
+    foreach ($p in $all) {
+        $byId[[int]$p.ProcessId] = $p
+        $parent = [int]$p.ParentProcessId
+        if (-not $kids.ContainsKey($parent)) { $kids[$parent] = New-Object System.Collections.ArrayList }
+        [void]$kids[$parent].Add($p)
+    }
+    $gb = @{}
+    foreach ($step in $Steps) {
+        $sum = 0.0
+        $root = $byId[[int]$step.Proc.Id]
+        $todo = New-Object System.Collections.Queue
+        if ($root) { $todo.Enqueue($root) }
+        $seen = @{}
+        while ($todo.Count -gt 0) {
+            $p = $todo.Dequeue()
+            if ($seen.ContainsKey([int]$p.ProcessId)) { continue }
+            $seen[[int]$p.ProcessId] = $true
+            $sum += [Math]::Max([double]$p.WorkingSetSize, [double]$p.PrivatePageCount)
+            if ($kids.ContainsKey([int]$p.ProcessId)) {
+                foreach ($kid in $kids[[int]$p.ProcessId]) {
+                    if (-not $p.CreationDate -or -not $kid.CreationDate -or $kid.CreationDate -ge $p.CreationDate) {
+                        $todo.Enqueue($kid)
+                    }
+                }
+            }
+        }
+        $gb[$step.Name] = [Math]::Round($sum / 1GB, 2)
+        if ($gb[$step.Name] -gt $step.PeakGB) { $step.PeakGB = $gb[$step.Name] }
+    }
+    return $gb
+}
+
+# The memory watch over the running steps: a tree over $MaxProcGB GB is killed; with under $KillFreeGB GB free on the
+# machine the biggest of these goes. The step keeps why in .Oom, its red reason (Complete-Step).
+function Watch-Memory {
+    param([object[]]$Steps)
+    $Steps = @($Steps | Where-Object { $_ -and -not $_.Proc.HasExited -and -not $_.Oom })
+    if ($Steps.Count -eq 0) { return }
+    $gb = Get-TreeGB $Steps
+    $killed = @()
+    foreach ($step in $Steps) {
+        if ($gb[$step.Name] -gt $MaxProcGB) {
+            $step.Oom = "its process held $($gb[$step.Name]) GB, over -MaxProcGB $MaxProcGB"
+            $killed += $step
+        }
+    }
+    if ($killed.Count -eq 0) {
+        $free = Get-FreeGB
+        if ($free -lt $KillFreeGB) {
+            $big = $Steps | Sort-Object -Property @{ Expression = { $gb[$_.Name] } } -Descending | Select-Object -First 1
+            $big.Oom = "the machine had $free GB free, under -KillFreeGB $KillFreeGB; it was this run's biggest at $($gb[$big.Name]) GB"
+            $killed += $big
+        }
+    }
+    foreach ($step in $killed) {
+        Stop-Tree $step.Proc
+        Write-Host ("[oom ] {0}: killed - {1}" -f $step.Name, $step.Oom)
+    }
+}
+
+# The last test a step's log began (the runner's «run» line): the one a killed or hung chunk was at.
+function Get-LastRun {
+    param($Step)
+    $last = @(Get-Content $Step.Out -ErrorAction SilentlyContinue | Where-Object { $_ -match '^run\s+' }) | Select-Object -Last 1
+    return ("$last" -replace '^run\s+', '')
 }
 
 function Complete-Step {
@@ -145,7 +237,11 @@ function Complete-Step {
     $out = $Step.Out
     $err = $Step.Err
     $reasons = @()
-    if ($Step.TimedOut) {
+    if ($Step.Oom) {
+        $at = Get-LastRun $Step
+        $reasons += "OOM: $($Step.Oom)$(if ($at) { "; the last test begun: $at" })"
+        $script:oomLines += "OOM   $Name`: $($Step.Oom); the last test begun: $(if ($at) { $at } else { 'none (at its start)' })"
+    } elseif ($Step.TimedOut) {
         $reasons += "timed out after $TimeoutSec s"
     } else {
         $Step.Proc.WaitForExit()
@@ -210,9 +306,16 @@ function Invoke-Step {
         [string]$StdinFile = ""
     )
     $step = Start-Step -Name $Name -Exe $Exe -Arguments $Arguments -StdinFile $StdinFile
-    if (-not $step.Proc.WaitForExit($TimeoutSec * 1000)) {
-        Stop-Tree $step.Proc
-        $step.TimedOut = $true
+    # Waits in 2 s slices, the memory watch between them.
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while (-not $step.Proc.WaitForExit(2000)) {
+        if ((Get-Date) -gt $deadline) {
+            Stop-Tree $step.Proc
+            $step.TimedOut = $true
+            break
+        }
+        Watch-Memory @($step)
+        if ($step.Oom) { break }
     }
     Complete-Step -Step $step -TimeoutSec $TimeoutSec -ScanLog $ScanLog -MustMatch $MustMatch
 }
@@ -233,7 +336,13 @@ function Invoke-TestChunks {
     $running = New-Object System.Collections.ArrayList
     $lastStart = [datetime]::MinValue
     $lastWait = [datetime]::MinValue
+    $lastWatch = [datetime]::MinValue
     while ($queue.Count -gt 0 -or $running.Count -gt 0) {
+        # The memory watch every 2 s or so (the loop's own sleep is 2 s).
+        if ($running.Count -gt 0 -and ((Get-Date) - $lastWatch).TotalSeconds -ge 2) {
+            Watch-Memory @($running | ForEach-Object { $_.Step })
+            $lastWatch = Get-Date
+        }
         foreach ($job in @($running)) {
             $over = ((Get-Date) - $job.Step.Started).TotalSeconds -gt $job.Chunk.Timeout
             if (-not $job.Step.Proc.HasExited -and -not $over) { continue }
@@ -243,10 +352,9 @@ function Invoke-TestChunks {
             }
             $running.Remove($job)
             $chunk = $job.Chunk
-            $lastRun = @(Get-Content $job.Step.Out -ErrorAction SilentlyContinue | Where-Object { $_ -match '^run\s+' }) |
-                Select-Object -Last 1
-            $lastRun = "$lastRun" -replace '^run\s+', ''
-            if ($job.Step.TimedOut -and -not $chunk.Retry -and $chunk.Files.Count -gt 1) {
+            $lastRun = Get-LastRun $job.Step
+            # An OOM chunk is not run again: its halves would grow the same way.
+            if ($job.Step.TimedOut -and -not $job.Step.Oom -and -not $chunk.Retry -and $chunk.Files.Count -gt 1) {
                 $retired = Join-Path $logs "timed-out"
                 New-Item -ItemType Directory -Force $retired | Out-Null
                 Start-Sleep -Milliseconds 500
@@ -270,7 +378,7 @@ function Invoke-TestChunks {
                     $halves[0].Files.Count, $halves[1].Name, $halves[1].Files.Count)
                 continue
             }
-            if ($job.Step.TimedOut -and $lastRun) { Write-Host ("[hung] {0}: {1}" -f $chunk.Name, $lastRun) }
+            if ($job.Step.TimedOut -and -not $job.Step.Oom -and $lastRun) { Write-Host ("[hung] {0}: {1}" -f $chunk.Name, $lastRun) }
             Complete-Step -Step $job.Step -TimeoutSec $chunk.Timeout -MustMatch $mustMatch
             $script:testLogs += $job.Step.Out
         }
@@ -424,6 +532,9 @@ if ($testLogs.Count -gt 0) {
         }
     }
 }
+
+# The summary above calls a killed chunk HUNG (its log has no Results line): the memory watch says which were OOM.
+$script:oomLines | ForEach-Object { Write-Host "       $_" }
 
 # The tech pass's T5: what each test process held, file by file (the runner's «mem» lines) - the peak, the
 # files that grew it most, the slowest, the caches let go; never fails the check. Its text in 4-tests.mem.txt.
