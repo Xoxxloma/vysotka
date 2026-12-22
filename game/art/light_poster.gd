@@ -131,11 +131,22 @@ func _build() -> void:
 	box.name = "Box"
 	box.position.z = DEPTH + WALL_GAP
 	add_child(box)
-	# The steel box behind the picture, its frame round it.
+	_steel_box(box, size)
+	_picture_face(box, size, texture)
+	_neon(box, size)
+	_pool_light(size)
+
+
+## The steel box behind the picture of `size`, its frame round it.
+func _steel_box(box: Node3D, size: Vector2) -> void:
 	box.add_child(_part("Back", Vector3(0.0, 0.0, -DEPTH * 0.5), Vector3(size.x + FRAME * 2.0, size.y + FRAME * 2.0, DEPTH), STEEL))
 	for side: float in [-1.0, 1.0]:
 		box.add_child(_part("FrameSide", Vector3(side * (size.x * 0.5 + FRAME * 0.5), 0.0, 0.01), Vector3(FRAME, size.y + FRAME * 2.0, 0.04), STEEL))
 		box.add_child(_part("FrameEdge", Vector3(0.0, side * (size.y * 0.5 + FRAME * 0.5), 0.01), Vector3(size.x, FRAME, 0.04), STEEL))
+
+
+## The picture of `texture` lit from behind (its material kept in `picture`).
+func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	var face := MeshInstance3D.new()
 	face.name = "Picture"
 	var quad := QuadMesh.new()
@@ -151,7 +162,10 @@ func _build() -> void:
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	face.position.z = 0.005
 	box.add_child(face)
-	# Its tube round the edge in STRETCHES pieces, one of them dead.
+
+
+## Its tube round the edge of the picture of `size` in STRETCHES pieces, one of them dead (`dead_stretch`).
+func _neon(box: Node3D, size: Vector2) -> void:
 	var half := size * 0.5 + Vector2(FRAME + TUBE_GAP, FRAME + TUBE_GAP)
 	var corners: Array[Vector2] = [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
 	var ring := PackedVector2Array()
@@ -168,23 +182,31 @@ func _build() -> void:
 	tube_at.position.z = 0.04
 	box.add_child(tube_at)
 	for s in STRETCHES:
-		var line := PackedVector2Array([ring[s], ring[s].lerp(ring[s + 1], 0.94)])
-		var strokes: Array[PackedVector2Array] = [line]
-		var tube := ShaderMaterial.new()
-		tube.shader = _tube_shader
-		tube.set_shader_parameter(&"colour", colour)
-		tube.set_shader_parameter(&"glass", DARK_GLASS)
-		var halo := ShaderMaterial.new()
-		halo.shader = _halo_shader
-		halo.set_shader_parameter(&"colour", colour)
-		var holder := Node3D.new()
-		holder.name = "Stretch%d" % s
-		tube_at.add_child(holder)
-		holder.add_child(_mesh("Glass", NeonTubeMesh.tubes(strokes, TUBE_RADIUS, 8), tube))
-		holder.add_child(_mesh("Halo", NeonTubeMesh.tubes(strokes, TUBE_RADIUS * 3.0, 8), halo))
-		for end: Vector2 in [line[0], line[1]]:
-			holder.add_child(_part("Electrode", Vector3(end.x, end.y, -0.02), Vector3(TUBE_RADIUS * 2.2, TUBE_RADIUS * 2.2, 0.04), STEEL))
-		stretches.append({"tube": tube, "halo": halo, "dead": s == dead_stretch})
+		_stretch(tube_at, s, PackedVector2Array([ring[s], ring[s].lerp(ring[s + 1], 0.94)]))
+
+
+## Stretch `s` of the tube along `line`: its glass, its halo, an electrode at each end.
+func _stretch(tube_at: Node3D, s: int, line: PackedVector2Array) -> void:
+	var strokes: Array[PackedVector2Array] = [line]
+	var tube := ShaderMaterial.new()
+	tube.shader = _tube_shader
+	tube.set_shader_parameter(&"colour", colour)
+	tube.set_shader_parameter(&"glass", DARK_GLASS)
+	var halo := ShaderMaterial.new()
+	halo.shader = _halo_shader
+	halo.set_shader_parameter(&"colour", colour)
+	var holder := Node3D.new()
+	holder.name = "Stretch%d" % s
+	tube_at.add_child(holder)
+	holder.add_child(_mesh("Glass", NeonTubeMesh.tubes(strokes, TUBE_RADIUS, 8), tube))
+	holder.add_child(_mesh("Halo", NeonTubeMesh.tubes(strokes, TUBE_RADIUS * 3.0, 8), halo))
+	for end: Vector2 in [line[0], line[1]]:
+		holder.add_child(_part("Electrode", Vector3(end.x, end.y, -0.02), Vector3(TUBE_RADIUS * 2.2, TUBE_RADIUS * 2.2, 0.04), STEEL))
+	stretches.append({"tube": tube, "halo": halo, "dead": s == dead_stretch})
+
+
+## Its pool of light on the floor under the picture of `size`, not on the figures (RoomLook's plain lamps).
+func _pool_light(size: Vector2) -> void:
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = colour
@@ -193,7 +215,6 @@ func _build() -> void:
 	pool.spot_angle = POOL_ANGLE
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
-	# Its pool on the floor, not on the figures (RoomLook's plain lamps).
 	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
 	pool.position = Vector3(0.0, -size.y * 0.5, POOL_OUT)
