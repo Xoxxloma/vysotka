@@ -636,7 +636,7 @@ func test_an_enemy_stops_the_lunge() -> bool:
 	return true
 
 
-# --- the pause of the series (rules 2.4a, task 2 step 3) -------------------------------
+# --- the pause of the series (rules 2.4a) ---------------------------------------------
 
 func test_after_the_finisher_no_dash_for_a_while() -> bool:
 	var scene := _dash_scene(Vector3(0.0, 0.0, -6.0))

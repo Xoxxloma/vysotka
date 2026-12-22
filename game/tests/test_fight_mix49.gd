@@ -1,13 +1,10 @@
-## Task 49.P1 (the author: «музыку нужно чуть громче, эффекты боя чуть тише; сейчас я
-## музыку не слышу вообще, а она задаёт ритм боя»; the lead's numbers): the fight's music
-## at -18 LUFS (the menu's, -23 before); the fight's sounds - blows, deaths, the drum,
-## windups, telegraphs, steps, the fight's loops (tools/audio/levels.py's classes) -
-## `audio/fight_db` -2 dB under their level; the hero's hurt not (over the music); the
-## interface, the shelter's, the ambience and the menu as they were.
+## The fight's mix: the fight's music at -18 LUFS; the fight's sounds (blows, deaths, the drum, windups, steps,
+## loops - tools/audio/levels.py's classes) `audio/fight_db` under their level; the hero's hurt not (over the
+## music); the interface, the shelter's, the ambience and the menu untouched.
 extends TestCase
 
 const SOURCE := &"test_fight_mix49"
-## The fight's (each class the lead named) and the others'.
+## The fight's classes and the others'.
 const FIGHT: Array[StringName] = [&"fist_hit", &"creep_death", &"shot_wave", &"q_spin", &"fist_swing", &"spawn_mark", &"step_concrete", &"fire_loop", &"brute_step"]
 const CALM: Array[StringName] = [&"menu_ok", &"card_hover", &"module_pick", &"rest_sigh", &"hero_heal", &"room_clear", &"lift_hum", &"amb_shelter_loop"]
 
@@ -90,7 +87,7 @@ func test_the_fight_s_music_at_the_menu_s_loudness() -> bool:
 	for id: StringName in [MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
 		if own.has(id):
 			check_near(float(own[id]) + MusicDirector.level_db(id), -18.0, "`%s` at -18" % id, 0.01)
-	# Hurt (-16, its class's, not under the fight's -2) stays over the fight's -18.
+	# Hurt (-16, its class's, not under audio/fight_db) stays over the fight's -18.
 	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
 	check(float(target[&"hurt"]) > MusicDirector.tuned(&"music/fight_lufs"), "hurt's -16 over the music's -18")
 	return true
@@ -106,8 +103,7 @@ func _step(music: MusicDirector, seconds: float) -> void:
 	music.call(&"_process", seconds)
 
 
-## The lead (49.P1, the author: he never heard the blows on him): the music 6 dB lower
-## while hurt sounds, softly in and out.
+## The music 6 dB lower while hurt sounds, softly in and out, so the blows on him are heard.
 func test_the_music_dips_6_db_under_hurt_softly() -> bool:
 	check_near(MusicDirector.tuned(&"music/hurt_duck_db"), -6.0, "49.P1 music/hurt_duck_db -6", 0.0001)
 	var music := _music()
@@ -156,8 +152,8 @@ func test_hurt_sets_it_off() -> bool:
 	return true
 
 
-## Hurt's loudest 100 ms (its level on) against each fight track's loud tenth at -18 with
-## the dip: ~7 dB over it, as before 49.P1 (measured by tools/audio/levels.py).
+## Hurt's loudest 100 ms (its level on) against each fight track's loud tenth at -18 with the dip: ~7 dB
+## over it (measured by tools/audio/levels.py).
 func test_hurt_7_db_over_the_fight_s_loud_part() -> bool:
 	var table := SfxPlayer.LEVEL_TABLE
 	check(table.CUE_PEAK.has(&"hurt"), "control: hurt measured")

@@ -1,11 +1,6 @@
-## Task 35.8, slice 1 (tasks/35-neighbours.md «Находки на полу»; the lead's plan of
-## 10 Dec): the finds on the floor - «Паёк» an upgrade, «Кассета» an augmentation,
-## «Ящик» a boss's trophy - each its model, a soft ring of light on the floor under it
-## (amber under the ration and the case, teal under the cassette), a hologram card
-## over it going through what it may hold, facing the camera and never edge-on; the
-## cassette's core the colour of its card (teal an active one, dim white a passive
-## one). Their materials kept from the fighting room's warm-up (engineering §7).
-## Nothing of the game changes: their titles, reach, groups as before.
+## The finds on the floor - «Паёк», «Кассета», «Ящик»: each its model, a soft ring of light under it, a hologram
+## card over it facing the camera, never edge-on; the cassette's core its card's colour. Their materials kept
+## from the fighting room's warm-up (engineering §11).
 extends TestCase
 
 const CAMERA_AT := Vector3(0.0, 13.0, 9.0)
@@ -66,10 +61,9 @@ func test_the_ration_of_an_upgrade() -> bool:
 	return true
 
 
-## Build task-35b's bots: a find gone with pictures asked of the loader's threads and
-## not taken left 6 objects at the game's end. Gone, it takes them: none left asked.
-## The threads forced (headless asks none): one picture, gone the same frame - the
-## main thread waits in the taking, makes no texture while the thread loads.
+## A find gone with pictures asked of the loader's threads takes them: none left asked (left, they leak at
+## the game's end). The threads forced (headless asks none): one picture, gone the same frame - the main
+## thread waits in the taking, makes no texture while the thread loads.
 func test_its_pictures_taken_when_gone() -> bool:
 	var holder := add_node(Node3D.new()) as Node3D
 	var holo: Node3D = FindLook.HOLO.new()
@@ -99,11 +93,9 @@ func test_its_pictures_taken_when_gone() -> bool:
 	return true
 
 
-## The critic's gate on e4319abc: «Parameter "t" is null» as a ration's model was
-## made while the ration before it had its posters loading in the loader's threads
-## (the dummy renderer's textures are not safe across threads). Headless three
-## rations laid at once (as a room's rewards) ask none of the threads; their
-## pictures still shown - loaded on the main thread as each comes up.
+## Headless, rations laid at once (as a room's rewards) ask none of the loader's threads (the dummy renderer's
+## textures are not safe across threads: «Parameter "t" is null»); their pictures still shown - loaded on the
+## main thread as each comes up.
 func test_headless_its_pictures_never_asked_of_the_threads() -> bool:
 	check_eq(DisplayServer.get_name(), "headless", "control: headless")
 	var holder := add_node(Node3D.new()) as Node3D
@@ -222,7 +214,7 @@ func test_warmed_at_the_room_build() -> bool:
 	return true
 
 
-## For game-developer2's stalls (35.7): each model alone, its longest side SIZES.
+## For the stalls: each model alone, its longest side SIZES.
 func test_each_model_alone() -> bool:
 	for kind: FindLook.Kind in FindLook.MODELS:
 		var model := FindLook.model(kind)

@@ -1,12 +1,6 @@
-## Task 51.6 (the author on build task-50: «огонь от бомбы дальнобойника крайне
-## кривой и нереалистичный, его бы переработать»): the fire of the shooter's bottle
-## on the floor as it is seen (FireLook) - burning fuel over the zone's own shape,
-## tongues standing over it inside the zone, embers, smoke, its light; it flares as
-## the bottle breaks, sinks over its last second and still burns, then dies out
-## after its time: no puddle any more, a moment of embers and smoke, then nothing.
-## The zone as it was: where it burns to the eye, it burns (the fuel's shape is the
-## zone's outline; no tongue stands outside it). The danger's red-orange; no teal,
-## no violet, no gold.
+## The fire of the shooter's bottle as it is seen (FireLook): burning fuel over the zone's own shape, tongues
+## inside it, embers, smoke, light; it flares, sinks over its last second and dies out after its time. Where
+## it burns to the eye, it burns. The danger's red-orange; no teal, no gold.
 extends TestCase
 
 const SOURCE := &"test_fire_look51"
@@ -100,8 +94,8 @@ func test_its_fire_lies_on_its_zone_and_stands_inside_it() -> bool:
 	return true
 
 
-## Its colours: the danger's red-orange in the fuel and the tongues (how it sits
-## on a light floor is a frame's matter: .logs/game-developer-3/t51/fire51.html).
+## Its colours: the danger's red-orange in the fuel and the tongues (how it sits on a light floor is a
+## frame's matter).
 func test_its_colours_the_danger_s() -> bool:
 	var arena := _arena()
 	await physics_frames(2)

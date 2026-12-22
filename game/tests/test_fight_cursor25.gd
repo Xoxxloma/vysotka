@@ -1,10 +1,6 @@
-## Rules §8яд section 11 with §8яд.5б and §8яд.5г (task 25; the author: «прицел 2
-## / прицел форма 3 / все средние»): the game's own cursor. In a fight with the
-## mouse the open ring (form 2): teal, dim recharging, bright with a glow
-## charged, violet for an overclocked chamber (§8яу.6); its dot the next chamber's family
-## colour, grey and hollow for a misfire ahead (form 3, the RMB aim, gone: §8ящ). No hero,
-## a pause, the shelter: the arrow. The gamepad: none. Its size: three steps,
-## medium by default.
+## The game's own cursor (§8яд section 11, §8яд.5б, §8яд.5г): in a fight with the mouse the open ring - teal,
+## dim recharging, bright charged, its own colour for an overclocked chamber (§8яу.6), its dot the next
+## chamber's colour (§8ящ: no RMB aim). No hero, a pause, the shelter: the arrow. The gamepad: none. Three sizes.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -86,7 +82,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	check_eq(shown.get("ring"), FightCursor.TEAL_REST, "§8яд recharging: the ring dim")
 	check(not shown.get("glow", true), "no glow")
 	check(shown.get("hollow", false) and shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")
-	# §8яд.7 (the critic): charged with the misfire still ahead - dim, as the fist is dark.
+	# §8яд.7: charged with the misfire still ahead - dim, as the fist is dark.
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	await physics_frames(1)
 	check(_controller.can_act() and _cursor.shown.get("hollow", false), "control: charged, the misfire ahead")
@@ -96,7 +92,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 		if _controller.drum.module_at(chamber) == &"chain":
 			_controller.drum.hammer = chamber
 	await physics_frames(1)
-	# Task 30 (question 44): by type at chamber/mark_colors 0 (the default) - the hero's teal.
+	# By type at chamber/mark_colors 0 (the default) - the hero's teal.
 	check_eq(_cursor.shown.get("dot"), Palette.HERO, "§8яд.5б «Разрядник» next: by type, the hero's teal")
 	check_eq(_cursor.shown.get("icon"), &"chain", "task 30: its icon by the ring")
 	_controller.advance(_controller.cooldown_left() + 0.01)
@@ -119,10 +115,9 @@ func test_the_open_ring_by_the_drum() -> bool:
 	return true
 
 
-## §8яд.7 (the critic's check of 21f93d2): a talk's window open in a fight room -
-## the arrow; the story's film (a comic, a scene, the decay, the credits) - none,
-## the system's hidden too; a drop-down list open (an embedded window draws over
-## every canvas layer) - none of ours, the system's shown.
+## §8яд.7: a talk's window open in a fight room - the arrow; the story's film (a comic, a scene, the decay,
+## the credits) - none, the system's hidden too; a drop-down list open (an embedded window draws over every
+## canvas layer) - none of ours, the system's shown.
 func test_the_talks_the_films_and_the_lists() -> bool:
 	_cursor_up()
 	_stage([&"kinetic"])

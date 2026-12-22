@@ -1,7 +1,6 @@
 extends TestCase
-## The playtest numbers of task 2, stage A (D-039): how kills were made, the
-## verbs and when they came first, the punch-only stretches, how the hero's damage
-## bunches up, the roles, the flow, the death.
+## The playtest numbers (D-039): how kills were made, the verbs and when they came first, the punch-only
+## stretches, how the hero's damage bunches up, the roles, the flow, the death.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -144,7 +143,7 @@ func test_the_death_counts_the_crowd() -> bool:
 	var far := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -5.0))
 	await physics_frames(2)
 	check_eq(_metrics.death_record()["enemies_within_3m"], 2, "two within 3 m, the third further")
-	# The run director stops the waves before the log hears of the death (Q-9).
+	# The run director stops the waves before the log hears of the death.
 	for enemy in [near, close, far]:
 		enemy.queue_free()
 	check_eq(_metrics.death_record()["enemies_within_3m"], 2, "the enemies queued away at the death still count")
@@ -265,7 +264,7 @@ func test_the_objects_of_the_room_take_the_flung() -> bool:
 	return true
 
 
-# --- the playtest of task 3 -------------------------------------------------------
+# --- cover and the brute's charges -------------------------------------------------
 
 
 ## The share of an aim the hero spent behind cover, and the bursts begun into it.
