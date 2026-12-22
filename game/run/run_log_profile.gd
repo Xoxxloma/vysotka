@@ -1,15 +1,12 @@
-## Task 63.3 (rules §12.7; the critic's audit .logs/critic/t63/report.md, section 4): what the
-## player's profile needs of a run - the room's counters R1-R7 into its record (held, by_tag,
-## dash, blocked, attacks, sec, swings_hit_recharging, drum_denied) and the events E1-E9 of
-## the room, one line a room in its own file `run_<stamp>_seed<seed>_ev.jsonl` beside the
-## run's (written as the room closes, never again; no tabs). The first line of that file is
-## its head: the format and each stream's columns; a room's line {level, room, codes, rows}:
-## `codes` the words new since the line before (a code in a row is its place in all the
-## codes so far, from 0), `rows` {stream: [[...], ...]}. Times are the run's game seconds.
-## RunLog holds it (RunLog._profile): its tick, its record merged, the room closed. It only
-## listens. No class_name: preload("res://run/run_log_profile.gd").
+## What the player's profile needs of a run (rules §12.7): the room's counters R1-R7 into its record and the events
+## E1-E9 of each room, one line a room in its own file beside the run's. It only listens; RunLog holds it
+## (RunLog._profile). No class_name: preload("res://run/run_log_profile.gd").
 extends RefCounted
 
+## The events' file `run_<stamp>_seed<seed>_ev.jsonl` is written as each room closes, never again (no tabs). Its
+## first line is the head: the format and each stream's columns; a room's line {level, room, codes, rows}: `codes`
+## the words new since the line before (a code in a row is its place in all the codes so far, from 0), `rows`
+## {stream: [[...], ...]}. Times are the run's game seconds.
 const FORMAT := 3
 const EV_SUFFIX := "_ev.jsonl"
 ## Each stream's columns (the head's "cols"). A code column holds a number of `codes`.
@@ -24,12 +21,12 @@ const COLS: Dictionary = {
 	"heal": ["t", "source", "amount"],
 	"breakdown": ["t"],
 	"try": ["t", "attack", "dist"],
-	# Task 63.4 (the critic): the hero's blows that are not his fists' (the drum, its fire,
+	# The hero's blows that are not his fists' (the drum, its fire,
 	# the augments, the trophies, a throw) - with their time, for the cards of a window.
 	"blow": ["t", "tag", "damage", "overkill", "role"],
-	# §8яш.1 (task 64.10): a wall's blow and one flown into another (both bodies).
+	# §8яш.1: a wall's blow and one flown into another (both bodies).
 	"slam": ["t", "tag", "damage", "role", "by_hero"],
-	# Task 66.10а (the wheel's probe, `drum/wheel`): a click of the wheel - by Q (1) or by
+	# `drum/wheel`: a click of the wheel - by Q (1) or by
 	# itself (0), the chamber that stood, how long, F's shots on it.
 	"click": ["t", "q", "module", "stood", "shots"],
 }
@@ -61,7 +58,7 @@ const SCALES: Dictionary = {
 	"fists_damage": &"fists/damage_scale", "crit_chance": &"crit/chance", "crit_mult": &"crit/mult",
 	"taken_scale": &"player/damage_taken_scale", "dash_charges": &"player/dash_charges", "fists_range": &"fists/range",
 }
-## Task 65.3 (the critic): E1 holds the fists' own blows only - the series' punch (no
+## E1 holds the fists' own blows only - the series' punch (no
 ## tag), the finisher, the strike out of a dash, the strong strike. The hero's other
 ## melee blows (a wall's, a body's into a body, «Туполин»'s, a thing's) go to the blow
 ## stream: their base is no fist's.
@@ -76,7 +73,7 @@ const TRIES: Dictionary = {
 	"LEAP_WINDUP": "leap", "AIM": "rivet", "LEAP": "area", "LIT": "kamikaze_blast", "LUNGE": "lunge",
 }
 
-## Task 63.4: the Trio's blows whose hits carry another tag (the rest - its own name).
+## The Trio's blows whose hits carry another tag (the rest - its own name).
 const BOSS_HIT_OF: Dictionary = {&"knives": "knife", &"collapse": "chunk"}
 
 ## Script -> its State enum (its base's), for _state_name.
@@ -100,7 +97,7 @@ var _swings: int = 0
 var _dash: Dictionary = {}
 var _strike_row: Array = []
 var _strike_at: float = -INF
-## Task 63.4: the strong strike's blows land before Strike.struck says it came out -
+## The strong strike's blows land before Strike.struck says it came out -
 ## their damage gathered here goes into the row struck opens.
 var _strike_pending: float = 0.0
 var _next_psy: float = 0.0
@@ -264,7 +261,7 @@ func _held() -> Dictionary:
 	var run := l.director_node.get(&"run") as RunState if is_instance_valid(l.director_node) else null
 	var upgrades := {}
 	if run != null:
-		# Task 67: each card's level (a rung, a crossing, a perk 1).
+		# Each card's level (a rung, a crossing, a perk 1).
 		for id: StringName in run.upgrades:
 			upgrades[String(id)] = int(run.upgrades[id])
 	var chambers: Array = []
@@ -294,7 +291,7 @@ func _look_at_enemies(enemies: Array[Enemy]) -> void:
 
 
 ## `dist`: the enemy's way to the hero as it began (m; -1 unknown): an attempt from afar is
-## no dodge (task 63.4, the critic).
+## no dodge.
 func _tried(attack: String, dist: float = -1.0) -> void:
 	var pair: Array = _room["attacks"].get_or_add(attack, [0, 0])
 	pair[0] = int(pair[0]) + 1
@@ -335,7 +332,7 @@ static func try_of(enemy: Enemy, state: String) -> String:
 		attack = "ram" if enemy is Loader and state == "CHARGE_WINDUP" else (attack if state not in ["AIM", "LEAP", "LIT", "LUNGE"] else "")
 	elif enemy is Boss:
 		attack = {"LUNGE": "lunge", "WINDUP": "windup", "CHARGE": "charge"}.get(state, "")
-		# Task 63.4 (the critic): the Trio's attempt by the blow she winds up, named as its
+		# The Trio's attempt by the blow she winds up, named as its
 		# hit is (RunLog.attack_of: «boss_<tag>») - boss_mop tried and boss_mop landed.
 		var blow := (enemy as Boss).attack
 		if not attack.is_empty() and blow != &"":
@@ -507,7 +504,7 @@ func _on_dash_ended() -> void:
 
 
 ## E4: the strong strike came out - its blows landed just before (_strike_pending); the
-## crowd round him as it struck (task 63.4: «Таран-привод»'s sweep, «Молот»'s ring).
+## crowd round him as it struck («Таран-привод»'s sweep, «Молот»'s ring).
 func _on_struck(hits: int, _kills: int) -> void:
 	_close_strike()
 	var near := _within(l.player_node.global_position, 3.0) if is_instance_valid(l.player_node) else 0
@@ -597,7 +594,7 @@ func _crowd(at: Vector3, aim: Vector3) -> Array:
 	return near
 
 
-## Task 66.10а: a click of the wheel - its row; the room's "wheel" [clicks, of them by Q]
+## A click of the wheel - its row; the room's "wheel" [clicks, of them by Q]
 ## (no key in a room with none). A settling off a passive chamber is no click.
 func _on_wheel_clicked(click: Dictionary) -> void:
 	if click.get("settled", false):

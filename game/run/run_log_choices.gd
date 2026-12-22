@@ -1,9 +1,6 @@
-## The run's record of the tier's choices (task 46 T4 - out of run_log.gd): the doors and
-## the paths (§8а), the rewards offered and taken, the upgrades' and the augments' choices
-## (§8б.13, §8б.7: what was offered, taken, into which chamber, the screen's seconds), the
-## modules picked and resolved, the meta's purchases and resets (§8л), the climb's, the
-## teacher's tasks, the fists' factors. RunLog holds it (RunLog._choices); the tier's
-## record and the clock are the log's. No class_name: preload("res://run/run_log_choices.gd").
+## The run log's record of the tier's choices: doors and paths (§8а), rewards, the upgrades' and augments' choices
+## (§8б.13, §8б.7), modules picked and resolved, the meta's purchases and resets (§8л), the climb's, the teacher's
+## tasks, the fists' factors. RunLog holds it (RunLog._choices). No class_name: preload("res://run/run_log_choices.gd").
 extends RefCounted
 
 const MODULE_LEVELS := preload("res://drum/module_levels.gd")
@@ -95,7 +92,7 @@ func add_fists_at_boss(tier: Dictionary) -> void:
 	tier["fists_at_boss_all"] = _all_fists_factors()
 
 
-## Rules §8яяа.1 (task 83): an easter's step - its door shown, the way in, the end (its
+## Rules §8яяа.1: an easter's step - its door shown, the way in, the end (its
 ## outcome and seconds), the reward: an event "easter".
 func _on_easter_logged(fields: Dictionary) -> void:
 	l.add_event("easter", fields.duplicate())
@@ -154,7 +151,7 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	if l.tier_record.is_empty():
 		return
 	var item := _choice_item("upgrade", ids)
-	# Task 67: each card's level it brings and the level held before (0 - new, more - a rise).
+	# Each card's level it brings and the level held before (0 - new, more - a rise).
 	item["levels"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(id))
 	item["from"] = ids.map(func(id: StringName) -> int: return Upgrades.level_of(id))
 	(l.tier_record["choices"] as Array).append(item)
@@ -169,7 +166,7 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 		if item["kind"] == "upgrade" and str(item["taken"]) == "":
 			item["taken"] = String(id)
 			item["style"] = Styles.log_style(id)  # Rules §8яс.7: "" a neutral or a psychosis one, "crossing" one.
-			# Task 67: the level taken and whether it was a rise («подъём») or a new card («новая»).
+			# The level taken and whether it was a rise («подъём») or a new card («новая»).
 			item["taken_level"] = Upgrades.level_of(id)
 			var at := (item["offered"] as Array).find(String(id))
 			var held: Array = item.get("from", [])
@@ -179,14 +176,14 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 
 
 ## Rules §8б.7-9: the container opened - the augmentations offered, in which room;
-## §8яу.33 (task 50): those of them overclocked.
+## §8яу.33: those of them overclocked.
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	if l.tier_record.is_empty():
 		return
 	var item := _choice_item("augment", ids)
 	var hot: Variant = l.director_node.call(&"offered_overclocked") if l.director_node != null and l.director_node.has_method(&"offered_overclocked") else []
 	item["overclocked"] = (hot as Array).map(func(id: Variant) -> String: return String(id))
-	# Task 67.3б: the level each card brings (N+1 for one the drum holds, 1 a new one).
+	# The level each card brings (N+1 for one the drum holds, 1 a new one).
 	var drum: Drum = l.drum_controller.drum if is_instance_valid(l.drum_controller) else null
 	item["levels"] = ids.map(func(id: StringName) -> int: return MODULE_LEVELS.offered_level(drum, id) if not ModuleDb.is_trophy(id) else 0)
 	(l.tier_record["choices"] as Array).append(item)
@@ -194,7 +191,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 
 
 ## The augmentation taken (§8б.24): into which chamber (1..7), over what, the
-## screen's seconds; "scrap" for «В ЛОМ». A boss's trophy (§8яф.11, task 55): its
+## screen's seconds; "scrap" for «В ЛОМ». A boss's trophy (§8яф.11): its
 ## "slot" (1..4) in place of "chamber" - it stands in no chamber.
 func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int, replaced: StringName) -> void:
 	var choices: Array = l.tier_record.get("choices", [])
@@ -208,7 +205,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 				item.erase("chamber")
 				item["slot"] = ModuleDb.trophy_slot(id) + 1
 			item["replaced"] = String(replaced)
-			# Task 67.3б: the level it has now ("raise": a held one's, no chamber).
+			# The level it has now ("raise": a held one's, no chamber).
 			var level := l.drum_controller.drum.level_of(id) if is_instance_valid(l.drum_controller) and id != &"" and not ModuleDb.is_trophy(id) else 0
 			item["level"] = level
 			item["raise"] = chamber < 0 and level >= 2
@@ -216,7 +213,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 			return
 
 
-## §8ш.3 (task 30.1): the storekeeper's exchange declined - "left", no chamber.
+## §8ш.3: the storekeeper's exchange declined - "left", no chamber.
 func _on_augments_left(_offered: Array[StringName]) -> void:
 	var choices: Array = l.tier_record.get("choices", [])
 	for index in range(choices.size() - 1, -1, -1):
@@ -238,7 +235,7 @@ func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 	}.merged(_when())
 
 
-## Task 63.3 (the critic's 12: «комната 2» in both tiers): a record's level and game second.
+## A record's level and game second: a room's number alone repeats in every tier.
 func _when() -> Dictionary:
 	return {"level": l.level_now, "t": RunLog.to_hundredths(l.clock_sec)}
 
@@ -260,7 +257,7 @@ func _run_fists_factors() -> Dictionary:
 	return Upgrades.fists_factors(taken if taken is Dictionary else {})
 
 
-## §8м.8 (7d3e70d): all the fists' factors at the boss's door - damage
+## §8м.8: all the fists' factors at the boss's door - damage
 ## 1 + «Кулаки» + «Карепин» (the bought outside the run's cap), tempo
 ## «Палов» × «Сервопривод», their product.
 func _all_fists_factors() -> Dictionary:
@@ -278,7 +275,7 @@ func _rounded_factors(factors: Dictionary) -> Dictionary:
 	return out
 
 
-## Rules §8ш.4 (task 21, idea 10): a resident's event and the choice made in it
+## Rules §8ш.4: a resident's event and the choice made in it
 ## (its price and what it gave): an event "resident".
 func _on_event_done(info: Dictionary) -> void:
 	l.add_event("resident", info.duplicate())
@@ -333,7 +330,7 @@ func _on_meta_laid(info: Dictionary) -> void:
 		"augment_pool": _names(info.get("augment_pool", [])),
 		"teacher_perks": _names(info.get("teacher_perks", [])),
 		"acting": bool(info.get("acting", false)),
-		# Task 67: the stage of the cards' levels opened for the run, the runs begun.
+		# The stage of the cards' levels opened for the run, the runs begun.
 		"unlock_stage": int(info.get("unlock_stage", -1)),
 		"runs": int(info.get("runs", 0)),
 	})
@@ -365,7 +362,7 @@ func _on_head_start_given(ids: Array[StringName]) -> void:
 
 
 ## «Перемена» (§8л.13): the upgrade given up for a choice of three.
-## Task 67.2: where (a rest room's or the moonshiner's), the level given up, the rest's
+## Where (a rest room's or the moonshiner's), the level given up, the rest's
 ## swaps the run has left.
 func _on_upgrade_swapped(id: StringName, info: Dictionary) -> void:
 	l.add_event_or_keep("swap", {"id": String(id), "where": String(info.get("where", "")), "level": int(info.get("level", 0)), "left": int(info.get("left", 0))})
@@ -435,7 +432,7 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 
 func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
 	if _choice_since >= 0.0 and (action == &"install" or action == &"scrap"):
-		# Task 6 (§8а.11): the module's fate on the install screen.
+		# §8а.11: the module's fate on the install screen.
 		_resolve_item(module_id, action, chamber)
 		_choice_since = -1.0
 	var fields := {
