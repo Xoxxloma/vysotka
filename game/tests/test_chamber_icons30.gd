@@ -59,11 +59,11 @@ func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	for id in ids:
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)
-		check(FileAccess.file_exists(ChamberIcon.DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
+		check(FileAccess.file_exists(CardKind.ICON_DIR + String(id) + ".svg"), "task 30: %s's vector (SVG)" % id)
 	for id in LETTERS_ONLY:
 		check(not ChamberIcon.has_icon(id), "%s: no art yet, its letters" % id)
 	for gone: String in ["cursed", "sealed"]:
-		check(not FileAccess.file_exists(ChamberIcon.DIR + gone + ".png"), "§8яу.1: no %s chamber, no icon of it" % gone)
+		check(not FileAccess.file_exists(CardKind.ICON_DIR + gone + ".png"), "§8яу.1: no %s chamber, no icon of it" % gone)
 	return true
 
 

@@ -81,7 +81,7 @@ func test_the_plan_on_it_the_events_on_the_wall() -> bool:
 	shift.position = Vector3(-3.0, 0.0, -6.0)
 	var brigade := _brigade()
 	await physics_frames(4)
-	check(brigade.call(&"_board") == wall, "control: the wall's board the events'")
+	check(brigade.wall_board() == wall, "control: the wall's board the events'")
 	check(shift.still and shift.shown == Strings.of(Brigade.SHIFT_PLAN) % roundi(brigade.plan), "No. 51 «ПЛАН N %%» on the shift's board: %s" % shift.shown)
 	check(not wall.still, "the wall's board its own slogans meanwhile")
 	# An event on the wall, then its slogans again.

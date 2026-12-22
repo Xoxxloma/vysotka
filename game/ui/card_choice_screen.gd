@@ -73,7 +73,6 @@ const ICON_SHARE := 0.56
 ## tool's BAND), a poster card's size (its line of effect under the poster), the
 ## band's inks (a dark brown on the cream: no red) and type sizes; the name's
 ## size down to POSTER_NAME_MIN to fit.
-const POSTER_DIR := "res://art/ui/posters/"
 ## Task 50: 240 x 360 (was 256 x 384) - the rarity's row under it in the card's
 ## old 600, the screen no taller (its keys' line over the HUD's hints).
 const POSTER_SIZE := Vector2(240.0, 360.0)
@@ -275,7 +274,7 @@ func card_icon(index: int) -> ChamberIcon:
 
 ## Slice B: the poster of upgrade `id`; null for none.
 static func poster_of(id: StringName) -> Texture2D:
-	var path := POSTER_DIR + String(id) + ".jpg"
+	var path := CardKind.poster_path(id)
 	return load(path) as Texture2D if id != &"" and ResourceLoader.exists(path) else null
 
 

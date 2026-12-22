@@ -37,11 +37,10 @@ const BACKING_PAD := 8.0
 ## Rules §8яд (task 25, section 6): a rest's drain to the floor drawn this long.
 const DRAIN_SEC := 1.0
 ## Task 58 (rules §8яу.36, 44): the psychosis ladder - the game's node in
-## LADDER_GROUP (step() 0..4, step_changed(step, previous), swap_started(room)).
+## Groups.PSYCHOSIS_LADDER (step() 0..4, step_changed(step, previous), swap_started(room)).
 ## Its four thresholds are the knobs STEP_KEYS, their defaults the ladder's
 ## («Порог» moves all four); `psychosis/ladder` 0 - no ladder, the scale as
 ## before task 58. Looked for every LADDER_LOOK_SEC (it may come after the HUD).
-const LADDER_GROUP := &"psychosis_ladder"
 const LADDER_KEY := &"psychosis/ladder"
 const STEP_KEYS: Array[StringName] = [&"psychosis/step_noise", &"psychosis/step_double", &"psychosis/step_swap", &"psychosis/step_lie"]
 const LADDER_LOOK_SEC := 0.5
@@ -387,7 +386,7 @@ func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> vo
 static func ladder_of(tree: SceneTree) -> Node:
 	if tree == null:
 		return null
-	var node := tree.get_first_node_in_group(LADDER_GROUP)
+	var node := tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER)
 	return node if node != null and node.has_method(&"step") else null
 
 

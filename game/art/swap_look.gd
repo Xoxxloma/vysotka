@@ -233,7 +233,7 @@ func _find_ladder(delta: float) -> void:
 	if _look_wait > 0.0 and (_ladder == null or is_instance_valid(_ladder)):
 		return
 	_look_wait = LOOK_SEC
-	var found := PsychosisBar.ladder_of(get_tree()) if is_inside_tree() else null
+	var found := get_tree().get_first_node_in_group(Groups.PSYCHOSIS_LADDER) if is_inside_tree() else null
 	if found == _ladder:
 		return
 	_ladder = found

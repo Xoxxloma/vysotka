@@ -107,7 +107,7 @@ func test_the_knobs_are_the_rules() -> bool:
 
 func test_the_steps_by_psychosis_whole_piling_up() -> bool:
 	_stage()
-	check(_ladder != null and _ladder.is_in_group(LADDER.GROUP), "the ladder's node in its group")
+	check(_ladder != null and _ladder.is_in_group(Groups.PSYCHOSIS_LADDER), "the ladder's node in its group")
 	var changes: Array = []
 	_ladder.connect(&"step_changed", func(step: int, was: int) -> void: changes.append([step, was]))
 	var want := {0.0: 0, 19.0: 0, 20.0: 1, 39.0: 1, 40.0: 2, 59.0: 2, 60.0: 3, 79.0: 3, 80.0: 4, 100.0: 4}

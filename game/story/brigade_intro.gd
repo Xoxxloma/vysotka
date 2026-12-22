@@ -52,7 +52,7 @@ func start(p_brigade: Brigade, player: Node) -> void:
 	_running = true
 	brigade.held = true
 	_hold_hero(true)
-	var board: LedBoard = brigade.call(&"_board")
+	var board := brigade.wall_board()
 	if board != null:
 		board.show_still(Strings.of(ENTRY))
 	_show()

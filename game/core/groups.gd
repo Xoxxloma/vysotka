@@ -26,3 +26,5 @@ const GAME_HUD := &"game_hud"
 const RUN_OVERLAY := &"run_overlay"
 ## The room's waves (§8яу.40: the ladder finds them by it, spawn_at).
 const WAVE_DIRECTORS := &"wave_directors"
+## The psychosis ladder (§8яу): its looks over the room and the HUD's bar find it here.
+const PSYCHOSIS_LADDER := &"psychosis_ladder"

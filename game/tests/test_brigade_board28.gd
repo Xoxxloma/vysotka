@@ -162,7 +162,7 @@ func test_the_wall_board_the_full_one() -> bool:
 	var board := _board(brigade)
 	if board == null:
 		return true
-	check(brigade.call(&"_board") == wall, "control: the arena's wall board")
+	check(brigade.wall_board() == wall, "control: the arena's wall board")
 	var lines := LedBoard.numbered("BOARD_BRIGADE_LINE_%d")
 	if lines.is_empty():
 		return true

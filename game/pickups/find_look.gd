@@ -127,7 +127,7 @@ static func upgrade_shows(director: Node, shows: Array[String], tints: Array[Col
 		taken = run.upgrades
 	var ids := Upgrades.candidates(taken, perks)
 	for id in ids:
-		var path := CardChoiceScreen.POSTER_DIR + String(id) + ".jpg"
+		var path := CardKind.poster_path(id)
 		if shows.size() < SHOWS and ResourceLoader.exists(path):
 			shows.append(path)
 			tints.append(AMBER)
@@ -145,8 +145,8 @@ static func augment_shows(director: Node, shows: Array[String], tints: Array[Col
 	for index in maxi(actives.size(), passives.size()):
 		for pair: Array in [[actives, TEAL], [passives, PASSIVE]]:
 			var ids: Array[StringName] = pair[0]
-			if index < ids.size() and shows.size() < SHOWS and ChamberIcon.has_icon(ids[index]):
-				shows.append(ChamberIcon.DIR + String(ids[index]) + ".png")
+			if index < ids.size() and shows.size() < SHOWS and CardKind.has_icon(ids[index]):
+				shows.append(CardKind.icon_path(ids[index]))
 				tints.append(pair[1])
 
 
@@ -158,8 +158,8 @@ static func trophy_shows(director: Node, shows: Array[String], tints: Array[Colo
 		if shows.size() >= SHOWS:
 			break
 		var def := ModuleDb.get_def(id)
-		if ChamberIcon.has_icon(id):
-			shows.append(ChamberIcon.DIR + String(id) + ".png")
+		if CardKind.has_icon(id):
+			shows.append(CardKind.icon_path(id))
 		elif def != null:
 			shows.append(HOLO.TEXT + def.title)
 		else:

@@ -51,7 +51,7 @@ func test_the_ration_of_an_upgrade() -> bool:
 	if holo == null:
 		return true
 	var shows: Array[String] = holo.get(&"shows")
-	check(not shows.is_empty() and shows.all(func(path: String) -> bool: return path.begins_with(CardChoiceScreen.POSTER_DIR)), "its cards the upgrades' posters: %d" % shows.size())
+	check(not shows.is_empty() and shows.all(func(path: String) -> bool: return path.begins_with(CardKind.POSTER_DIR)), "its cards the upgrades' posters: %d" % shows.size())
 	var worst := 1.0
 	var seen: Dictionary = {}
 	for i in 60:

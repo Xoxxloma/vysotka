@@ -16,7 +16,7 @@
 ## A boss himself (Enemy.is_boss_body) takes «Злые» only; his helpers and phantoms all.
 ## A step up - the threshold's sound and a caption PSY_STEP_* (once a run a step, then
 ## the sound alone); a step down (an ampoule, a rest, a breakdown) - its own sound.
-## The contract with the look (game-developer-3): the node in the group GROUP, step(),
+## The contract with the look (game-developer-3): the node in the group Groups.PSYCHOSIS_LADDER, step(),
 ## step_changed, swap_started; the false zones in LIE_GROUP with `radius` and `life`.
 ## PsychosisLoop's child. No class_name: preload("res://drum/psychosis_ladder.gd").
 extends Node
@@ -26,7 +26,6 @@ signal step_changed(step: int, previous: int)
 ## «Подмена» comes into `room` (the arena): as the step is reached and with each wave on it.
 signal swap_started(room: Node)
 
-const GROUP := &"psychosis_ladder"
 const LIE_GROUP := &"lie_zones"
 const NOISE := 1
 const DOUBLE := 2
@@ -141,7 +140,7 @@ static func now() -> int:
 
 
 static func of(tree: SceneTree) -> Node:
-	return tree.get_first_node_in_group(GROUP) if tree != null else null
+	return tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER) if tree != null else null
 
 
 ## §8яу.42: a boss himself - his own body (Enemy.is_boss_body: the Trio, the Brigade's workers,
@@ -208,7 +207,7 @@ static func noise_line(set_name: StringName, index: int) -> String:
 
 func _ready() -> void:
 	name = "PsychosisLadder"
-	add_to_group(GROUP)
+	add_to_group(Groups.PSYCHOSIS_LADDER)
 	register()
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.wave_started.connect(_on_wave_started)

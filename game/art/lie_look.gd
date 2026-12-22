@@ -231,7 +231,7 @@ static func _fade(zone: Node3D, contour: MeshInstance3D) -> void:
 ## Once a ladder stands (a run's start), the material warmed before the camera.
 func _warm_by_camera() -> void:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if camera == null or PsychosisBar.ladder_of(get_tree()) == null:
+	if camera == null or get_tree().get_first_node_in_group(Groups.PSYCHOSIS_LADDER) == null:
 		return
 	warm(self, camera.global_position - camera.global_basis.z * 4.0)
 

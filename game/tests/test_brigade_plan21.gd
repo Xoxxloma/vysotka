@@ -51,7 +51,7 @@ func test_at_100_ahead_of_time_x1_3_for_10_s_down_to_40() -> bool:
 	var done: Array[bool] = []
 	brigade.plan_done.connect(func() -> void: done.append(true))
 	await physics_frames(2)
-	check(brigade.plan_board == board or brigade.call(&"_board") == board, "control: the wall's board the plan's")
+	check(brigade.plan_board == board or brigade.wall_board() == board, "control: the wall's board the plan's")
 	await physics_frames(2)
 	check(board.still and board.shown == Strings.of(Brigade.PLAN_SHIFT) % roundi(brigade.plan), "§8у.13 «ПЛАН СМЕНЫ: N %%» still on the wall: %s" % board.shown)
 	brigade.add_plan(100.0)

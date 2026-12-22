@@ -635,7 +635,7 @@ func _begin(next: Form) -> void:
 		remembered = Form.BREAK
 		_board_hold = EXPERIENCE_SHOWN
 		_board_own = true
-		var board := _board()
+		var board := wall_board()
 		if board != null:
 			board.show_still(Strings.of(EXPERIENCE_TEXT))
 			_board_text = ""
@@ -1375,13 +1375,13 @@ func _tell_board() -> void:
 			if line != _shift_text:
 				_shift_text = line
 				shift.show_still(line)
-		var wall := _board()
+		var wall := wall_board()
 		if wall != null and _board_hold <= 0.0 and wall.still and not _falling:
 			wall.still = false
 		return
 	if _board_hold > 0.0:
 		return
-	var board := _board()
+	var board := wall_board()
 	if board == null:
 		return
 	var text := Strings.of(PLAN_SHIFT) % roundi(plan)
@@ -1397,7 +1397,7 @@ func _tell_board() -> void:
 func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
 	if text.is_empty() or _falling or (health != null and health.is_dead()) or (_board_hold > 0.0 and (_board_own or not urgent)):
 		return
-	var board := _board()
+	var board := wall_board()
 	if board == null:
 		return
 	_board_hold = seconds if board.fits(text) else maxf(seconds, float(text.length()) / LedBoard.CHARS_PER_SEC)
@@ -1410,7 +1410,7 @@ func show_on_wall(text: String, seconds: float, urgent: bool = false) -> void:
 ## the room has it, else the wall's (dev3's: no branch of its own).
 func _plan_board() -> LedBoard:
 	var shift := _shift()
-	return shift if shift != null else _board()
+	return shift if shift != null else wall_board()
 
 
 ## No. 51: the room's shift board (ShiftBoard), found once; null without one.
@@ -1429,7 +1429,7 @@ func _shift() -> ShiftBoard:
 
 ## The room's board nearest it (the wall's: the events; the plan's without a
 ## shift board), found once.
-func _board() -> LedBoard:
+func wall_board() -> LedBoard:
 	if plan_board != null and is_instance_valid(plan_board):
 		return plan_board
 	plan_board = null

@@ -41,7 +41,6 @@ call | game/enemies/ballerina.gd | 1
 call | game/enemies/bell_trio.gd | 6
 call | game/enemies/boss_keys.gd | 1
 call | game/enemies/brigade_billet.gd | 1
-call | game/enemies/brigade_long_break.gd | 1
 call | game/enemies/brigade_series.gd | 3
 call | game/enemies/brigade_star_push.gd | 1
 call | game/enemies/brigade_worker.gd | 1
@@ -97,7 +96,6 @@ call | game/run/style_effects.gd | 1
 call | game/run/teacher_tasks.gd | 1
 call | game/run/tier_plan.gd | 7
 call | game/run/upgrades.gd | 16
-call | game/story/brigade_intro.gd | 1
 call | game/ui/before_climb_screen.gd | 1
 call | game/ui/debug_hud.gd | 2
 call | game/ui/fight_cursor.gd | 1
@@ -2417,13 +2415,11 @@ layer-frame | game/ui/run_overlay.gd | 18
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
 layer-up | game/art/led_board.gd | 1
-layer-up | game/art/lie_look.gd | 2
+layer-up | game/art/lie_look.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
 layer-up | game/art/place_look.gd | 1
 layer-up | game/art/roof_look.gd | 1
 layer-up | game/art/room_look.gd | 2
-layer-up | game/art/stun_mark.gd | 1
-layer-up | game/art/swap_look.gd | 1
 layer-up | game/audio/audio_buses.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
@@ -2432,14 +2428,12 @@ layer-up | game/drum/psychosis_ladder.gd | 1
 layer-up | game/enemies/boss.gd | 1
 layer-up | game/enemies/boss_figure.gd | 1
 layer-up | game/enemies/brigade.gd | 2
-layer-up | game/enemies/brigade_long_break.gd | 2
 layer-up | game/enemies/copy_casts.gd | 1
-layer-up | game/enemies/guards.gd | 2
 layer-up | game/enemies/phantom.gd | 1
 layer-up | game/env/breakable.gd | 1
-layer-up | game/pickups/find_look.gd | 3
+layer-up | game/pickups/find_look.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/player/player_revive.gd | 3
+layer-up | game/player/player_revive.gd | 2
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/rooms/barrel_blast.gd | 2
 layer-up | game/rooms/basement_ally.gd | 2
@@ -2456,7 +2450,6 @@ layer-up | game/rooms/room_mounts.gd | 2
 layer-up | game/run/director/bosses.gd | 3
 layer-up | game/run/director/endings.gd | 1
 layer-up | game/run/director/events.gd | 1
-layer-up | game/run/director/fight.gd | 1
 layer-up | game/run/director/rooms.gd | 2
 layer-up | game/run/director/talks.gd | 1
 layer-up | game/run/easter/night_look.gd | 2
@@ -2722,7 +2715,6 @@ private | game/run/run_log_ladder.gd | 12
 private | game/run/run_log_profile.gd | 127
 private | game/run/tier_plan.gd | 2
 private | game/run/workforce.gd | 1
-private | game/story/brigade_intro.gd | 1
 private | game/story/comic_book.gd | 1
 private | game/story/story_director.gd | 4
 private | game/tests/qa/qa_base.gd | 1

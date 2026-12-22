@@ -101,6 +101,10 @@ art/capital_pit.gd | world
 
 # 3 actors: the hero, weapons, enemies, allies and their looks
 run/enemy_warmup.gd | actors
+# the marks in the world over an enemy (its health bar's mesh, a guard's word - a Label3D): the enemies'
+# looks by what they name (enemies only), in ui/ till they move to art/
+ui/enemy_health_bar.gd | actors
+ui/screen_word.gd | actors
 art/* | actors
 
 # 2 world: a room, its geometry, doors, hazards, breakables and its look

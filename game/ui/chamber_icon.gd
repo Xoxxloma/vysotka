@@ -22,8 +22,6 @@
 class_name ChamberIcon
 extends Control
 
-const DIR := "res://art/ui/chambers/"
-const SMALL_SUFFIX := "_small"
 ## The types (DrumWidget.dial_kind's names).
 const ACTIVE := &"active"
 const PASSIVE := &"passive"
@@ -64,7 +62,7 @@ var glow: float = 0.6
 static func texture_of(icon_id: StringName, small_one: bool = true) -> Texture2D:
 	if icon_id == &"":
 		return null
-	var path := DIR + String(icon_id) + (SMALL_SUFFIX if small_one else "") + ".png"
+	var path := CardKind.icon_path(icon_id, small_one)
 	if not _textures.has(path):
 		_textures[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	return _textures[path]
