@@ -1,16 +1,6 @@
-## Rules §8яе.3 (the author's plan 26, step 11; D-078): the hero's copy - an
-## enemy of the Host's studio, the hero's model in a cold white (CopyLook: no
-## teal anywhere, an enemy's spot). Its `strength` (host/copy_scale_*: 0.5, 0.75)
-## is what its blows and shots do of the hero's own; its health is a boss's number,
-## not the hero's: host/copy_hp x strength (500 / 750) - from the hero's health a
-## copy fell to one series, and two at 0.75 killed him with any build (the
-## critic's). The pace of an enemy: before a series' first blow the windup
-## host/copy_windup 0.4 s (a red sweep of its reach), then the hero's own blows -
-## his reach, arc and interval (fists/*), his damage x strength, the third his
-## finisher. Its dash the hero's (player/dash_*): off from the hero's strong strike's
-## windup when its dash is ready, a window of host/copy_dash_window after; at a
-## distance it closes in by it. Slice A: the fists and the dash; the drum's
-## shots, the icon and the lie come with slices B-C.
+## The hero's copy (§8яе.3), an enemy of the Host's studio in a cold white (CopyLook, no teal). Its blows and shots
+## are the hero's x `strength`; its health a boss's (host/copy_hp x strength), since the hero's falls to one series.
+## An enemy's pace: a red windup host/copy_windup before the hero's series; it dodges the strong strike by dash.
 class_name HostCopy
 extends Enemy
 
@@ -45,7 +35,7 @@ var _windup_at: float = -1.0
 var _age: float = 0.0
 ## The seconds of the series' first blow after its windup began (tests read it).
 var first_blow_after: float = -1.0
-## Slice B (§8яе.3): its drum - the hero's as its wave began (the Host's; null: no shots).
+## §8яе.3: its drum - the hero's as its wave began (the Host's; null: no shots).
 var drum: CopyDrum
 ## The shot it warns of now (CopyCasts.plan) and what it fired (tests, the record:
 ## {module, class, inside}).
@@ -219,7 +209,7 @@ func _enter(next: State) -> void:
 			telegraph.clear()
 			separation_enabled = false
 			_ram_struck = false
-			Events.sfx.emit(&"copy_ram", global_position)  # Task 47.7, No. 133: «Таран».
+			Events.sfx.emit(&"copy_ram", global_position)  # «Таран».
 
 
 ## Stunned, grabbed or thrown: the windup, the series or the shot's warning is
@@ -239,7 +229,7 @@ func _shot_due() -> bool:
 
 ## The warning over: the chamber fires (the drum turns, the charge spent) and acts.
 func _fire_shot() -> void:
-	Events.sfx.emit(&"copy_shot", global_position)  # Task 47.7, No. 133: the hero's own shot.
+	Events.sfx.emit(&"copy_shot", global_position)  # The hero's own shot.
 	var said := drum.fire()
 	var plan := shot if not shot.is_empty() else CopyCasts.plan(self, said)
 	telegraph.clear()
@@ -346,8 +336,8 @@ func flash_glitch() -> void:
 		look.flash_color(Palette.GLITCH, 0.4)
 
 
-## The icon over it (§8яе.3): its next chamber's letters, white (not the family's
-## colour: teal is the hero's alone); a misfire's grey and crossed. Slice C: the lie.
+## The icon over it (§8яе.3): its next chamber's letters, white (teal is the hero's alone); a misfire's grey and
+## crossed; the lie while an antenna stands.
 func _build_mark() -> void:
 	_mark = Label3D.new()
 	_mark.name = "CopyMark"
@@ -419,7 +409,7 @@ func _dodge() -> bool:
 
 ## One blow of the series: the hero's arc and reach, his damage x strength.
 func _strike_blow() -> void:
-	Events.sfx.emit(&"copy_swing", global_position)  # Task 47.7, No. 132: the hero's own swing.
+	Events.sfx.emit(&"copy_swing", global_position)  # The hero's own swing.
 	if _blow == 0 and _windup_at >= 0.0:
 		first_blow_after = _age - _windup_at
 	_attack_direction = direction_to_target()
@@ -441,7 +431,7 @@ func _strike_blow() -> void:
 			continue
 		found.take_hit(hit)
 		blows_struck += 1
-		Events.sfx.emit(&"copy_hit", found.global_position)  # Task 47.7, No. 132.
+		Events.sfx.emit(&"copy_hit", found.global_position)
 		# As the hero's loop: a blow that landed charges its drum.
 		if drum != null:
 			drum.charge_by_blow()

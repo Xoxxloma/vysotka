@@ -1,23 +1,6 @@
-## Task 71, S7 (design.md §8ях.5, the author's line in tasks/tier3.md: «строчит
-## очередью букв из пишущей машинки, затем пауза — меняет ленту»; «бить в паузе»):
-## the typist, tier 3's shooter. The shooter's ways on her own numbers (its
-## shooter/* keys read as typist/*): she keeps `typist/keep_min` 6 -
-## `typist/keep_max` 9 m from the hero, backs off nearer than `typist/flee` 4 m,
-## steps out to see him; her first burst `typist/first` 2 s after she comes.
-## Her attack: the red aim line `typist/aim` 0.6 s (the shooter's telegraph), then
-## a burst of `typist/burst` 8 letters (TypistLetter) `typist/burst_gap` 0.12 s
-## apart, each flying `typist/letter_speed` 15 m/s and hurting
-## `typist/letter_damage` 4; the line follows the hero no faster than
-## `typist/turn` 40° a second. Then the ribbon: `typist/reload` 3 s she stands
-## where she is - no shot, no step back, no cover (the shooter hides in its
-## reload; she does not): the hero's window. Her shot token is the shooter's
-## (`ai/shot_tokens`, §8ях.10).
-##
-## Her look (TypistLook, the model's Typing clip, 2 s: the keys pressed up to
-## TYPING_END, then the hands off and the carriage back): the aim holds her
-## hands on the keys (windup to the clip's first frame), the burst plays the
-## keys' part in the burst's time, the ribbon the clip's tail slowed to the
-## pause.
+## The typist, tier 3's shooter (§8ях.5): the shooter's ways on typist/* keys (§8ях.10 shot token). After the aim
+## line a burst of TypistLetter, then the ribbon `typist/reload`: she stands, no cover - the hero's window. Her
+## look follows TypistLook's Typing clip: keys to TYPING_END for the burst, the tail slowed to the ribbon.
 class_name Typist
 extends Shooter
 
@@ -36,7 +19,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"typist/letter_speed": 15.0,
 	&"typist/letter_damage": 4.0,
 	&"typist/reload": 3.0,
-	# Task 71, the lead (tier 3's elites): an elite's burst and ribbon.
+	# Tier 3's elites: an elite's burst and ribbon.
 	&"typist/elite_burst": 12.0,
 	&"typist/elite_reload": 2.0,
 }
@@ -68,8 +51,8 @@ func _ready() -> void:
 	super._ready()
 	if health == null:
 		return
-	# Engineering §7: her letters' look (a Label3D's material, the glyphs) drawn
-	# once at the room's build, under the floor with her warm-up.
+	# Her letters' look (a Label3D's material, the glyphs) drawn once at the room's build, under the
+	# floor with her warm-up (engineering §11.1).
 	if EnemyWarmup.is_warmup(self):
 		(func() -> void: TypistLetter.warm(self)).call_deferred()
 

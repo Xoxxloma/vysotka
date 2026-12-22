@@ -1,10 +1,5 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6): the core's red beam.
-## Its telegraph a thin red line `roof/beam_warn` 1 s where it begins; then it
-## sweeps `roof/beam_arc` 90° of the roof in `roof/beam_sweep` 3 s, `roof/beam_width`
-## 0.8 m wide, cut by the first thing it meets (cover holds it). Whoever it
-## crosses takes `roof/beam_damage` 30, once a sweep - the hero; never an enemy
-## (rules §7.4). The dash
-## goes through it (he is untouchable in it, §1).
+## The core's red beam (§8ф.3, §8ф.7): a thin red line `roof/beam_warn`, then it sweeps `roof/beam_arc`, cut by cover.
+## It hurts only the hero, once a sweep, never an enemy (§7.4); the dash goes through it (§1).
 class_name RoofBeam
 extends Node3D
 
@@ -142,7 +137,7 @@ func _physics_process(delta: float) -> void:
 		phase = Phase.SWEEP
 		_age = 0.0
 		_telegraph.clear()
-		# Task 47.7 (No. 126): its crackle while it sweeps (gone with it).
+		# Its crackle while it sweeps (gone with it).
 		Events.sfx_loop.emit(&"core_beam_loop", self, true)
 		_beam.visible = true
 	var share := clampf(_age / _sweep_sec, 0.0, 1.0)
@@ -198,7 +193,7 @@ func _strike(reach: float) -> void:
 		# §8яу.42: read as it strikes - «Злые» come in its telegraph count (HouseCore.DEALT).
 		if box.take_hit(HitInfo.make(core.tune(&"roof/beam_damage"), HitInfo.KIND_AREA, core, across, 0.0, TAG)):
 			struck.append(id)
-			Events.sfx.emit(&"beam_hit", box.global_position)  # Task 47.7, No. 127.
+			Events.sfx.emit(&"beam_hit", box.global_position)
 
 
 static func _dir(yaw: float) -> Vector3:

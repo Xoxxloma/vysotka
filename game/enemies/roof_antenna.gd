@@ -1,14 +1,6 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6): an antenna of the
-## Housekeeper's core - a radio dish on a lattice mast (the kit roof_antenna).
-## While one stands, the core takes no damage (HouseCore). An enemy for the
-## drum (in the room's count: it works between the waves); never moves, is
-## never pushed, grabbed, stunned or an elite. Health `roof/antenna_hp` 400 (a
-## risen one `roof/rebuild_share` of it). The fists on it `roof/antenna_fist`
-## x0.5, the drum as on anyone; an enemy thrown into it or flung into it
-## faster than the shaft's edge lets go (§2.14, 6 m/s) - `roof/antenna_ram`
-## 100 (the waves are its shells; the flung one takes its slam as on a wall).
-## Broken, it keels over and sparks, a wreck till the room ends. A red light on
-## its head: an enemy's.
+## An antenna of the Housekeeper's core (§8ф.3, §8ф.7): while one stands the core takes no damage. An enemy for the
+## drum and the room's count; never moves, pushed, grabbed, stunned or elite. Fists `roof/antenna_fist`, a flung or
+## thrown enemy `roof/antenna_ram` (faster than §2.14 lets go); broken, it keels over, a wreck till the room ends.
 class_name RoofAntenna
 extends Enemy
 

@@ -1,30 +1,14 @@
-## Task 105.9 (docs/tasks/84_tier4_palace.md 84.1, task 103: the critic's 103б-103в,
-## .logs/critic/t103/report.md; the plan .logs/critic/t105/plan.md §2.2): «Колокол» - its three
-## singers (BellSinger) as one. They walk in a knot after the first of them on her feet (the
-## leader), back to back RING_M round its middle, slowly to the hero, and stand `bell/stand`
-## 4.5 m off him (closer he comes, they stay). Round the knot the dome breathes like a wave of
-## music: its radius from its peak to `bell/r_min` 2.5 m and back in `bell/breath` 4 s (a
-## cosine); its peak `bell/r_max` 5 m with three alive, `bell/r_lost` 1 m less a singer dead
-## (5 -> 4 -> 3).
-## - It heals the enemies inside, the smaller the stronger: from `bell/heal_min` 1.5 % of their
-##   most a second at `bell/r_max` to `bell/heal_max` 8 % at `bell/r_min` (by the dome's own
-##   radius), never more than `bell/heal_cap` 6 a second each; never a singer; no rage.
-## - At its peak a band `bell/forte_band` 1 m inside its edge hits the hero (`bell/forte_damage`,
-##   «форте»); squeezed, the small circle `bell/piano_r` 2.5 m at the knot's feet hits him
-##   (`bell/piano_damage`, «пиано», the lead's pick); `bell/warn` 0.6 s before each its place
-##   fills red and the singers stand and sing. The hero inside is hurt by nothing else; its own
-##   never (the hero's hurtboxes alone).
-## - It sings while one of them is on her feet (not held, thrown, stunned or frozen); its middle
-##   is theirs. The last one dead - the dome torn (AuraLook.burst).
-## A RefCounted: each singer holds it; whichever ticks first in a physics frame drives it.
+## «Колокол»: its three BellSingers as one knot, walking after the leader to `bell/stand` off the hero. Round it a
+## dome breathes between its peak (`bell/r_max`, `bell/r_lost` less a singer dead) and `bell/r_min`: it heals the
+## enemies inside, the smaller the stronger, and hits the hero at its peak («форте») and squeezed («пиано»).
 class_name BellTrio
 extends RefCounted
 
 const LOOK := preload("res://art/bell_dome_look.gd")
 const GROUP := &"bell_singers"
 const SIZE := 3
-## The singers stand back to back this far round the knot's middle (m): with their bodies
-## ∅ ~2.4 m (the critic's 103б §1 - why r_min is no less than 2.5).
+## The singers stand back to back this far round the knot's middle (m): with their bodies ∅ ~2.4 m, why
+## r_min is no less than 2.5.
 const RING_M := 0.8
 ## Near enough to her spot (m).
 const ARRIVED := 0.3

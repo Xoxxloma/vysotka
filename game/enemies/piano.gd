@@ -1,28 +1,6 @@
-## Task 105.6 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
-## §2.2, slice 105.6): Рояль, tier 4's heavy one - the accompanist grown into his piano on
-## legs (his look: art/pianist_look.gd). The brute's heavy body - pushed four times weaker
-## (`brute/knockback_scale`), never staggered by punches, never grabbed, a thrown enemy
-## stops at it; a wide body (its radius past EntryPoints.WIDE_FROM: the director brings it
-## by wide ways; PalaceForce puts it on open floor 8 x 8 m, never in a corridor) - on moves
-## of its own, none of the brute's:
-## - it turns slowly: its front follows the hero at `piano/turn_deg` 90°/s, so it is gone
-##   round; the hero near it but out of its half-circle, it stands and turns;
-## - armoured in front (Armour, EliteShield's logic and band): a blow of the fists from
-##   within `elite/shield_arc_deg` 120° of its front deals nothing and pushes nothing; from
-##   its side or its back it lands whole and the armour holds; a shot of the drum breaks it
-##   for good (as the brute's armour, §8в.13). Always on: it is the piano's own, not the
-##   drum loop's (no brute's armour and no elite's shield besides);
-## - the bite (piano_bite.gd): the hero within its half-circle (`piano/bite_deg` 120°,
-##   `piano/bite_reach` 2.2 m past its body), a clear line, `piano/cooldown` 2.5 s since its
-##   last bite - the lid opens: for `piano/bite_windup` 0.8 s the half-circle fills red,
-##   fixed as it began; then it throws itself `piano/lunge_m` 2 m forward in
-##   `piano/lunge_sec` and the lid bites the hero in the half-circle - never its own (the
-##   author, 21.12: «убрать френдли файер у крипов»); then it stands `piano/recovery`;
-## - an elite's lid bites `piano/elite_bites` 2 times: the second's windup
-##   `piano/elite_rebite` 0.5 s (the floor of blows by area, §7а.2), from where the lunge
-##   took it, along its front then.
-## Its knobs are the plan's numbers before tier 4's ×t4/* (Tiers: its role's /hp and
-## damage keys). No class_name: preload("res://enemies/piano.gd"), its role ROLE.
+## Рояль, tier 4's heavy one (look: art/pianist_look.gd): the brute's heavy wide body on its own moves - a slow
+## turn, front armour a drum's shot breaks for good (§8в.13), the bite (piano_bite.gd; hero only), an elite's
+## second bite (§7а.2). No class_name: preload("res://enemies/piano.gd"), its role ROLE.
 extends Brute
 
 enum Move { CHASE, WINDUP, LUNGE, RECOVERY }
@@ -37,12 +15,12 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"piano/bite_windup": 0.8,
 	&"piano/bite_reach": 2.2,
 	&"piano/bite_deg": 120.0,
-	## Not in the plan: the bite's push, the brute's slam's 8 less a quarter.
+	## The bite's push: the brute's slam's 8 less a quarter.
 	&"piano/bite_knockback": 6.0,
 	&"piano/lunge_m": 2.0,
-	## Not in the plan: the lunge's time (the brute's «Наскок» 4 m in 0.28 s).
+	## The lunge's time (the brute's «Наскок» 4 m in 0.28 s).
 	&"piano/lunge_sec": 0.2,
-	## Not in the plan: it stands after a bite (the brute's slam 0.8).
+	## It stands after a bite (the brute's slam 0.8).
 	&"piano/recovery": 0.6,
 	&"piano/cooldown": 2.5,
 	&"piano/elite_bites": 2.0,
@@ -56,8 +34,8 @@ const TIMER_EPS := 0.00001
 const STAND_SHARE := 0.8
 
 
-## Its armour in front: EliteShield's band and its «ЩИТ», but a blow from its side or back
-## lands and leaves it whole (84.1: «сбоку и сзади открыт»).
+## Its armour in front: EliteShield's band and its «ЩИТ», but a blow from its side or back lands and
+## leaves it whole.
 class Armour:
 	extends EliteShield
 
@@ -216,7 +194,7 @@ func _enter_move(next: Move) -> void:
 			_left = _total
 			bite.begin()
 			bite.draw(0.0)
-			Events.sfx.emit(&"brute_slam_windup", global_position)  # Its own sound: a task of the sound.
+			Events.sfx.emit(&"brute_slam_windup", global_position)  # Its own sound is still to come.
 			var look := _look()
 			if look != null:
 				look.windup(_total)

@@ -1,16 +1,6 @@
-## Task 105.5 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
-## §2.2): a dancer of the corps de ballet, tier 4's crowd (PalaceForce). The creep's body and
-## blow (its windup zone on the floor, the lunge, a melee token for it), on its own numbers,
-## aimed as «Отдел»'s - its zone follows the hero the first `corps/track` of the windup, the
-## lunge led `corps/lead` of his move. Its own:
-## - the hop: after its own lunge only it springs back `corps/hop_m` 2.5 m in `corps/hop_sec`
-##   0.3 s, away from the hero (its pause after the blow at least that long) - the walls and
-##   the cover it is pressed to stop it;
-## - caught: a punch in the first half of its windup (`creep/cut_share` 0.5, the creep's
-##   rule) does not stagger it, it falls - down by him for `corps/caught` 1.2 s, no hop;
-## - a slowed one (Enemy.is_slowed: the daze, «Четвёртое измерение») has no time to hop.
-## Never an elite (the plan: the elite corps is the mass). Its look: game-developer-3's
-## (art/corps_ballet_look.gd, 105.2: his model, his lunge, the number on his back).
+## A corps de ballet dancer, tier 4's crowd (PalaceForce): the creep's body and lunge on its own numbers, aimed
+## as «Отдел»'s (`corps/track`, `corps/lead`). After its lunge it hops back `corps/hop_m`; a punch in the windup's
+## first half drops it `corps/caught`; a slowed one cannot hop; never an elite. Look: art/corps_ballet_look.gd.
 class_name CorpsBallet
 extends Creep
 
@@ -80,7 +70,7 @@ func is_hopping() -> bool:
 
 
 func _tick(delta: float) -> void:
-	# The windup follows the hero its first corps/track (as «Отдел»'s, task 75.2).
+	# The windup follows the hero its first corps/track, as «Отдел»'s.
 	if state == State.WINDUP and has_live_target() and windup_left() > tune(&"creep/windup") - tune(&"corps/track"):
 		_aim_lunge()
 	if _hop_left > 0.0:

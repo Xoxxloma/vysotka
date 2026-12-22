@@ -1,11 +1,6 @@
-## Rules §8яе.5 (the author's plan 26, step 11): a broadcast antenna of the Host's
-## studio - the roof's mast and dish (RoofAntenna's look, its wreck). Three of
-## them; while one stands the copies' icons may lie (§8яе.4). Broken by a copy
-## flung into it (as fast as goes over the shaft's edge, or thrown) - the copy
-## stunned host/antenna_stun 1.5 s, as by a barrel or a panel - or by
-## host/antenna_hits 3 of the hero's strong strikes; nothing else breaks it (the
-## drum's shots, his fists). Broken, it does not rise. No part of the room's
-## count, no target of the drum's choices (out of the enemies' group).
+## A broadcast antenna of the Host's studio (§8яе.5), RoofAntenna's look; while one stands the copies' icons may
+## lie (§8яе.4). Only a flung copy (stunned host/antenna_stun) or host/antenna_hits strong strikes break it, for
+## good. Not counted in the room, not a target of the drum's choices.
 class_name HostAntenna
 extends RoofAntenna
 

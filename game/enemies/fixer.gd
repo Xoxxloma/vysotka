@@ -1,17 +1,6 @@
-## Rules §8т.1 with the critic's §8т.7 (task 21, idea 4): the fixer (наладчик) -
-## control. Keeps `fixer/keep_min`..`fixer/keep_max` 6-8 m from the hero, as a
-## shooter does, and never strikes. Every `fixer/zone_period` 7 s it sets a
-## zone of interference (FixerZone) where the hero stands: its telegraph
-## `fixer/zone_warn` 0.5 s, then the field `fixer/zone_sec` 5 s slowing his walk
-## `fixer/slow` 30 % inside (task 51: 40 before); one zone of a fixer at a time. A blow of the hero's
-## in the telegraph breaks the setting, as a punch breaks the healer's beam
-## (§7): the zone gone, the fixer stunned `fixer/interrupt_stun`, its period
-## from the start. Health `fixer/hp` 60.
-## Task 28, §5: its look its own model (FixerLook: 1.85 m to its head, 2.36 with
-## its antennas; amber lights on their tips and a flat dish on a mast, §8як.14),
-## its body a capsule of radius 0.35; without the model (the capsules asked for,
-## a clone without LFS) the old primitives on the capsule - a grey-blue robe
-## over it, a box of a pack with an antenna.
+## The fixer (§8т.1, §8т.7): control. Keeps `fixer/keep_min`..`fixer/keep_max` off the hero, never strikes; every
+## `fixer/zone_period` sets a FixerZone where he stands. A blow in its telegraph breaks it and stuns the fixer, as
+## a punch breaks the healer's beam (§7). Look: FixerLook (§8як.14); primitives on the capsule without the model.
 class_name Fixer
 extends Enemy
 
@@ -94,7 +83,7 @@ func _tick(delta: float) -> void:
 
 ## A zone where the hero stands now.
 func _set_zone() -> void:
-	Events.sfx.emit(&"fixer_tune", global_position)  # Task 47.7, No. 71.
+	Events.sfx.emit(&"fixer_tune", global_position)
 	_period_left = tune(&"fixer/zone_period")
 	zone = FixerZone.make(target.global_position)
 	var parent := get_parent() if get_parent() != null else get_tree().current_scene
@@ -107,7 +96,7 @@ func _set_zone() -> void:
 func _on_hit_taken(hit: HitInfo) -> void:
 	if not is_setting() or hit.kind != HitInfo.KIND_MELEE:
 		return
-	Events.sfx.emit(&"fixer_cut", global_position)  # Task 47.7, No. 73.
+	Events.sfx.emit(&"fixer_cut", global_position)
 	zone.cancel()
 	zone = null
 	zones_broken += 1

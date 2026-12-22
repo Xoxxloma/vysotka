@@ -1,20 +1,6 @@
-## Task 71, S9 (rules §8ях.7; the author's `tasks/tier3.md`: «размножает: раз
-## в несколько секунд копирует ближайшего врага - копия настоящая, но слабее»;
-## his answer of 14 Dec: «копирует всех кроме копий»). The copier (Копировальщица),
-## tier 3's support: the healer's walk to the middle of the crowd, never running
-## from the hero, no aura (the plan's S9). Her first copy `copier/first` 3 s after
-## she came, then every `copier/period` 6 s: the nearest live enemy within
-## `copier/reach` 10 m that is no copy - a red line to it for `copier/scan` 1.2 s;
-## a hit on her in it cuts it (stunned `copier/cut` 0.6 s, the period anew).
-## Then its copy stands up beside it (the spawn's mark, wave/spawn_telegraph):
-## its role's scene, health and blows ×`copier/copy_share` 0.5, never an elite, no
-## loot (fight.gd), in the room's count; translucent grey with the stamp «КОПИЯ»,
-## no static (the lead's 71: static is psychosis's). No more than
-## `copier/copies_max` 2 of hers alive, none with `copier/room_max` 10 alive in
-## the room. A copy of a copier copies nothing; a copy of «Начальник отдела» is
-## a plain Nomenklatura man (he says
-## CHIEF_COPY_1). The copies stay after she dies («копия настоящая»).
-## Numbers the plan's S9 where it has them, else §8ях.7.
+## The copier, tier 3's support (§8ях.7): walks to the crowd's middle, no aura. Every `copier/period` she scans
+## the nearest live non-copy enemy (a hit cuts the scan) and stands up its copy beside it: ×`copier/copy_share`,
+## no elite, no loot, translucent grey «КОПИЯ», capped by copier/copies_max and copier/room_max; copies stay.
 class_name Copier
 extends Support
 
@@ -73,7 +59,7 @@ func _max_hp() -> float:
 	return tune(&"copier/hp")
 
 
-## No aura (the plan's S9).
+## No aura.
 func has_aura() -> bool:
 	return false
 

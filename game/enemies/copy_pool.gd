@@ -1,7 +1,6 @@
-## Rules §8яе.3: a copy's «Керогаз» - the patch it set burning where the hero
-## stood (its red strip the telegraph's), for `module/arson/sec`: every tick its
-## damage (the hero's tick x the copy's strength) to the hero while he is in it.
-## The fire's look the chamber's monochrome (ChamberFx.flames, §8яд.5в).
+## A copy's «Керогаз» (§8яе.3): a burning patch where the hero stood (its red strip the telegraph's); every
+## `module/arson/sec` it deals the hero's tick x the copy's strength to the hero in it. Its fire is the
+## chamber's monochrome (ChamberFx.flames, §8яд.5в).
 class_name CopyPool
 extends Node3D
 

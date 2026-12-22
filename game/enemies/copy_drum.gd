@@ -1,12 +1,6 @@
-## Rules §8яе.3 (the author's plan 26, step 11): «со сборкой игрока» - a copy's
-## drum is the hero's drum as its wave begins: the same chambers in the same
-## order, the hammer where his stood (a snapshot - his own drum untouched). It
-## fires through the same Drum (fire_chamber): a module, a misfire (an empty or a
-## passive chamber - «Перемотка» too, which a copy cannot use) - no cursed one
-## since §8яу.1; the hero's overclocked chambers fire as plain ones.
-## Charged as the hero's loop: `drum/cooldown` of fight time, each blow of its
-## that lands cuts `drum/charge_per_hit` (who is never touched is shot less) - the
-## loop's numbers as its wave begins, given with the hero's drum (Host.copy_drum).
+## A copy's drum (§8яе.3): a snapshot of the hero's drum as its wave begins, fired through the same Drum; empty
+## and passive chambers (and «Перемотка») misfire, overclocked ones fire plain (§8яу.1: no cursed). Charged as
+## the hero's loop: `drum/cooldown` of fight time, each landed blow cuts `drum/charge_per_hit`.
 class_name CopyDrum
 extends RefCounted
 

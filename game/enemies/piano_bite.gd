@@ -1,15 +1,6 @@
-## Task 105.6 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
-## §2.2, §7 p. 6; the author, 21.12: «убрать френдли файер у крипов, не один раз писал!!» -
-## the bite hurts the hero alone, rules §7.4): the piano's bite.
-## Its zone is a half-circle before it - `piano/bite_deg` 120° about its front,
-## `piano/bite_reach` 2.2 m past its body (its body's radius besides: short and wide, at
-## its very body - unlike the trumpeter's long narrow wedge from a wall), cut where a
-## wall stands. The zone is fixed as the windup begins and drawn red on the floor,
-## filling as the windup runs out; the lunge that follows (piano.gd) carries its body
-## no further than the zone (`piano/lunge_m` 2 m < the reach). At the bite the hero, his
-## middle in the zone and not behind a wall from its middle, is hit: `piano/bite_damage`
-## 26, pushed away from its middle at `piano/bite_knockback`. Its own in the zone never.
-## Piano calls it; no class_name: preload("res://enemies/piano_bite.gd").
+## The piano's bite (§7.4: it hurts the hero alone): a `piano/bite_deg` half-circle `piano/bite_reach` past its
+## body, cut by walls, fixed and drawn red as the windup begins; the lunge (piano.gd) stays inside it. Piano calls
+## it; no class_name: preload("res://enemies/piano_bite.gd").
 extends RefCounted
 
 const TAG := &"bite"
@@ -99,7 +90,7 @@ func draw(done: float) -> void:
 ## The lid bites: the hero in the zone (never its own). The hurtboxes it hit (tests).
 func land() -> Array[Node]:
 	var struck: Array[Node] = []
-	Events.sfx.emit(&"brute_slam", b.global_position)  # Its own sound: a task of the sound (report 105.6).
+	Events.sfx.emit(&"brute_slam", b.global_position)  # Its own sound is still to come.
 	for found in b.player_hurtboxes_near(centre, radius()):
 		if covers(found.global_position):
 			found.take_hit(_hit(found.global_position))

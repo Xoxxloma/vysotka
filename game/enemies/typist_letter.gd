@@ -1,11 +1,6 @@
-## Task 71, S7 (design.md §8ях.5): a letter of the typist's burst. It flies and
-## hurts as a rivet does (Rivet: straight, through enemies on their feet, stopped
-## by a wall, the hero or the enemy he holds; gone with the room); it hurts
-## `typist/letter_damage` (the typist's tune of the shooter's rivet_damage). Its
-## look: a light paper-white typed capital over a short white streak, facing the
-## camera (a billboard: read from above as a letter), its outline the ribbon's
-## dark red - danger, never the hero's teal, never a blue. The letters of a burst
-## go along the typewriter's top row (GLYPHS), no words.
+## A letter of the typist's burst (§8ях.5): flies and hurts as a Rivet does, `typist/letter_damage`. A paper-white
+## capital over a white streak facing the camera, outlined in the ribbon's dark red (danger, never teal or blue);
+## a burst types the typewriter's top row (GLYPHS), no words.
 class_name TypistLetter
 extends Rivet
 
@@ -70,9 +65,8 @@ static func face() -> SystemFont:
 	return _face
 
 
-## Engineering §7: under `holder` (a typist's warm-up, under the floor) a label of
-## every letter, all but transparent - its material and glyphs made at the room's
-## build, not on the first burst. It goes with the warm-up.
+## Under `holder` (a typist's warm-up, below the floor) a near-transparent label of every letter, so the
+## material and glyphs are made at the room's build, not on the first burst (engineering §11.1).
 static func warm(holder: Node3D) -> void:
 	if not is_instance_valid(holder) or not holder.is_inside_tree():
 		return

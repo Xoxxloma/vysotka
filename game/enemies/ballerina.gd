@@ -1,22 +1,6 @@
-## Task 105.8 (docs/tasks/84_tier4_palace.md 84.1; the critic's plan .logs/critic/t105/plan.md
-## §2.2): the Ballerina, tier 4's raider in the courier's place (PalaceForce). «Пируэт с
-## красной полосой пути не меньше 0.6 с, режет и врагов. Врезалась в стену - падает на 2 с.»
-## - She keeps a ring about the hero (RING, `ballerina/speed` 6 m/s), and with her gap over
-##   (`ballerina/gap` 3 s after a pirouette), a clear line to him no farther than her run
-##   less AIM_SPARE and the leap token (`ai/leap_tokens` 1: one pirouette at once) she aims.
-## - The aim `ballerina/aim` 0.7 s: a red strip `ballerina/width` 1 m wide from her feet at
-##   the hero, `ballerina/run_m` 12 m long or to the first wall - fixed where it was laid (a
-##   step aside gets away; the strip she runs is the one shown the whole 0.7 s), its timer
-##   growing over it (Q-18).
-## - The pirouette: along the strip at `ballerina/run_speed` 12 m/s through bodies; whoever
-##   is on it is cut once a run, `ballerina/damage` 22 - the hero; never her own (rules §7.4).
-## - A wall, a thing or a fallen batten met head on (the strip ended at it): she falls,
-##   down `ballerina/fall` 2 s («упала - добей»). Her run out on the open floor: she sways
-##   `ballerina/sway` 0.5 s on the spot (the critic's 84: «качание после пируэта - окно»).
-## - Caught: a punch staggers her `ballerina/stagger` 0.5 s, a drum's shot stuns her
-##   `ballerina/shot_stun` 1 s (the courier's rule); either breaks the aim or the run.
-## Never an elite (the plan: an elite with double health loses «упала - добей»).
-## Her look her model's (BallerinaLook, 105.2): the sprint, the spin her attack.
+## The Ballerina, tier 4's raider in the courier's place (PalaceForce). She circles the hero, then aims a red
+## strip `ballerina/aim` and pirouettes along it cutting whoever is on it but her own (§7.4); a wall met drops
+## her `ballerina/fall`, open floor sways her `ballerina/sway`. Never an elite; look: BallerinaLook.
 class_name Ballerina
 extends Enemy
 

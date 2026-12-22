@@ -1,7 +1,5 @@
-## Task 71, S9 (the lead's decision on the copy's look): a copier's copy - the
-## same model of its enemy, translucent grey, with the stamp «КОПИЯ» over it; no
-## static (static is psychosis's alone), no teal, no new red. Its own overlay over
-## every mesh of its look (one material for all copies, kept: engineering §7).
+## A copier's copy: its enemy's model in translucent grey with the stamp «КОПИЯ» over it; no static (that is
+## psychosis's alone), no teal, no new red. One overlay material for all copies, kept (engineering §11.1).
 class_name CopyStamp
 extends RefCounted
 

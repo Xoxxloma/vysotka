@@ -1,28 +1,6 @@
-## Task 71, S12 (rules §8ях.9; the author's `tasks/tier3.md`: «худой служащий с
-## портфелем, бегает вдвое быстрее героя и не останавливается: кружит, вбегает,
-## бьёт портфелем со спины, уносится. Слабый - падает с одной серии»; «врезался
-## в стену - на секунду упал»). The courier, tier 3's raider:
-## - he circles the hero `courier/circle_min` 4.5 - `courier/circle_max` 6 m off
-##   at `courier/speed` 6.5 m/s (77.2; was 13) (§8ях.9: farther, he runs out of the frame),
-##   working round to his back, never standing;
-## - behind him (the angle to where the hero looks over `courier/back_deg` 110°),
-##   his raid's gap over, with the leap token (one raider at once, §8ях.10): the
-##   warning `courier/warn` 0.25 s - the red line of the raid, fixed - then the
-##   run along it at `courier/raid_speed` 13 m/s through the hero's spot and `courier/through` 5 m on; the hero
-##   in reach once: `courier/damage` 12, thrown `courier/knock` 3 m; back to his
-##   circle, the next raid no sooner than `courier/gap` 1 s (77.2; was 2);
-## - caught: a punch staggers him `courier/stagger` 0.5 s, a drum's shot stuns
-##   him `courier/shot_stun` 1 s, a wall met faster than `courier/wall_speed` 8 m/s
-##   lays him down `courier/wall_stun` 1 s;
-## - `courier/hp` 30: one series of fists (35) kills him. Never an elite.
-## Task 71 (the critic's bot, seed 6, t2_sewing_hall: the last courier circled
-## among the tables 180 s, the room never ended): `courier/patience` 1.5 s (77.2; was 5) circled
-## with no raid - the hero never gives his back, a thing in the way - and he raids
-## from any side, going at the hero round the things till he has the line; his
-## walk at him gaining nothing for `courier/stuck_sec` 3 s - he is put at the room's
-## way in nearest to him that has a route to the hero. His ring's point in a thing
-## turns him back round for ORBIT_HOLD, not a flip every frame.
-## Numbers the plan's S12 where it has them, else §8ях.9.
+## The courier, tier 3's raider (§8ях.9): circles the hero, working round to his back, never standing; from behind,
+## with the leap token (§8ях.10), a red line `courier/warn` and a run through the hero. A punch staggers him, a shot
+## or a wall stuns him; `courier/patience` out he raids from any side; stuck `courier/stuck_sec` - to a way in.
 class_name Courier
 extends Enemy
 
@@ -31,19 +9,14 @@ enum State { IDLE, CIRCLE, WARN, RUN }
 const ROLE := &"courier"
 const TUNING: Dictionary[StringName, float] = {
 	&"courier/hp": 30.0,
-	# Task 77.2 (the author on task-76b: «курьеры СЛИШКОМ быстрые они много бегают и в
-	# целом почти ничего не делают ... ты его и догнать не можешь чтобы добить»): his
-	# circle and his walk at the hero 6.5 m/s (was 13; the hero runs 7) - caught by a
-	# plain run; only his raid's run along its red line keeps the old 13.
+	# Caught by a plain run (the hero runs 7); only his raid's run along its red line is faster.
 	&"courier/speed": 6.5,
 	&"courier/raid_speed": 13.0,
 	&"courier/circle_min": 4.5,
 	&"courier/circle_max": 6.0,
 	&"courier/back_deg": 110.0,
-	# Task 77.2 («он бегал вокруг меня секунды 4 прежде чем попытаться ударить»): his
-	# circle before a raid about 1-1.5 s - the first 1 s after he came (was 2), the
-	# next 1 s after a raid (was 2), from any side 1.5 s after the last raid began
-	# (was 5) when the hero never gives his back.
+	# His circle before a raid about 1-1.5 s: the first after he came, the next after a raid, from any
+	# side when the hero never gives his back.
 	&"courier/first": 1.0,
 	&"courier/warn": 0.25,
 	&"courier/damage": 12.0,
@@ -122,7 +95,7 @@ func _max_hp() -> float:
 	return tune(&"courier/hp")
 
 
-## §8ях.3: never an elite («падает с одной серии» - the author's).
+## §8ях.3: never an elite (one series lays him down).
 func make_elite() -> void:
 	pass
 
@@ -195,9 +168,8 @@ func _circle(delta: float) -> void:
 	_patience_left -= delta
 	_turn_held -= delta
 	var restless := _patience_left <= 0.0
-	# His line clear for his body too (the nav's, to the hero's nearest floor it
-	# holds), not a ray's alone: a raid begun into a table's corner laid him down
-	# at once (the archive, seen).
+	# His line clear for his body too (the nav's, to the hero's nearest floor it holds), not a ray's
+	# alone: a raid begun into a table's corner lays him down at once.
 	var can := offset.length() <= tune(&"courier/circle_max") + 1.0 and has_clear_line(target.global_position)
 	if can and nav != null:
 		var open := nav.nearest_open(Vector2(hero.x, hero.z))

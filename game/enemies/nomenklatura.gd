@@ -1,30 +1,6 @@
-## Rules §8ях.6 (task 71, S5; the author's `tasks/tier3.md`): the Nomenklatura
-## man (Номенклатурщик), tier 3's heavy one - «крупный начальник в кресле-шагоходе:
-## раскручивается и катится тараном, отскакивая от стен, как шар в пинболе, до
-## трёх раз подряд; после третьего отскока кресло встаёт - он открыт». The loader's
-## ram on its own numbers (`nomen/*`), with bounces:
-## - the spin `nomen/spin` 0.7 s (79.2): the strip of the first leg to the wall and a stub
-##   of the second (`nomen/stub` 1.5 m past the bounce) on the floor; the aim
-##   follows the hero the loader's first 0.4 s, then stands;
-## - the roll `nomen/roll_speed` along straight legs no longer than `nomen/leg_max`:
-##   off a flat face of a wall or a long thing (a box face from `nomen/bounce_from`
-##   3 m) it bounces - the angle out the angle in - `nomen/bounces` 3 times; after
-##   the third the chair stands: open `nomen/open` 2.5 s, every hit on it
-##   ×`nomen/open_taken` 2 (the loader's stun);
-## - a leg run out on the open floor, a short thing (a column, a desk), the next
-##   leg shorter than `nomen/leg_min` 2.5 m (a corner) or held still - it stands
-##   `nomen/skid` 1 s, ×1 (the loader's skid);
-## - the hero on its way: `nomen/damage` 25, thrown `nomen/knock` 5 m aside, once a
-##   ram - it rolls on (§8ях.6); its own on the way knocked down as by the brute's
-##   charge; a hazard takes it as the loader's.
-## Close up (nearer than `nomen/spin_reach` 1.8 m) the chair turns round: the
-## brute's slam on `nomen/spin_*` (0.6 s, 15, thrown 6 m). It rams from
-## `nomen/ram_from` 4 m on a clear line, first `nomen/first` 3 s after it came,
-## then no sooner than `nomen/cooldown` 3 s. No forks, no lift, no armour. A wide
-## body (body_radius 0.8): the director brings it by wide ways (§8яи).
-##
-## Knobs by the rules' names (§8ях.6); numbers the plan of task 71 (S5) where it
-## has them, else §8ях.6.
+## The Nomenklatura man, tier 3's heavy one (§8ях.6): a chair-walker that spins up and rams, bouncing off flat faces
+## up to `nomen/bounces` times, then stands open; the loader's ram on `nomen/*` keys, the brute's slam close up.
+## No forks, lift or armour; a wide body the director brings by wide ways (§8яи).
 class_name Nomenklatura
 extends Loader
 
@@ -34,8 +10,7 @@ const TUNING_N: Dictionary[StringName, float] = {
 	&"nomen/speed": 3.5,
 	&"nomen/ram_from": 4.0,
 	&"nomen/first": 3.0,
-	## Task 79.2 (the author: «их разбег слишком долго» on tiers 1-3): 0.7 s (was
-	## 1.0), its aim the loader's first 0.4 s.
+	## The spin-up; its aim follows the hero the loader's first 0.4 s.
 	&"nomen/spin": 0.7,
 	&"nomen/stub": 1.5,
 	&"nomen/roll_speed": 12.0,
@@ -53,7 +28,7 @@ const TUNING_N: Dictionary[StringName, float] = {
 	&"nomen/spin_windup": 0.6,
 	&"nomen/spin_damage": 15.0,
 	&"nomen/spin_knock": 6.0,
-	# Task 71, the lead (tier 3's elites): an elite's chair bounces as the chief's.
+	# Tier 3's elites: an elite's chair bounces as the chief's.
 	&"nomen/elite_bounces": 5.0,
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
@@ -312,8 +287,7 @@ func _strike_hero() -> bool:
 	return false
 
 
-## §8ях.7 (the lead): a copy's chair spins not while another chair rolls - one
-## pinball's way in the room at once.
+## §8ях.7: a copy's chair spins not while another chair rolls - one pinball's way in the room at once.
 func _copy_waits() -> bool:
 	if not has_meta(COPY_META):
 		return false
@@ -324,7 +298,7 @@ func _copy_waits() -> bool:
 	return false
 
 
-## Hooks for the chief (S8): a bounce rolled on, the hero struck.
+## Hooks for the chief: a bounce rolled on, the hero struck.
 func _bounced() -> void:
 	pass
 

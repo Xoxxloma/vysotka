@@ -1,18 +1,6 @@
-## Rules §8ф.3-4 with the critic's §8ф.7 (task 21, idea 6): the Housekeeper's
-## core on the roof - three house terminals at the spire's foot (the room's kit
-## roof_core) and its red eye (this node's: an enemy's). The roof's fight is
-## its: while an antenna stands (RoofAntenna) nothing hurts it - a grey flash,
-## «НЕТ УРОНА». Every `roof/wave_sec` 20 s it calls one wave of tier 2's horde
-## (the director's call_wave: none while the roof has `roof/alive_max` 12 alive
-## of the waves, the wave waiting); every `roof/beam_sec` 6 s its red beam
-## sweeps an arc of the roof (RoofBeam). The antennas down, it is open: health
-## `roof/core_hp` 1200, its damage kept; `roof/rebuild_sec` 25 s after the last
-## antenna fell, if it lives, `roof/rebuild_count` 2 rise again with
-## `roof/rebuild_share` ½ of their health (the director's raise_antenna, at the
-## spots farthest from the hero). An enemy for the drum (in the room's count);
-## never moves, pushed, grabbed, stunned or an elite. Its fall: `fell` (the
-## director drops the roof's enemies, counts the pass, the city goes dark).
-## Its amber links to the antennas show what shields it.
+## The Housekeeper's core on the roof (§8ф.3-4, §8ф.7): three terminals and a red eye. Shielded while a RoofAntenna
+## stands («НЕТ УРОНА»); calls tier 2 waves every `roof/wave_sec`, sweeps a RoofBeam every `roof/beam_sec`; fallen
+## antennas rise after `roof/rebuild_sec`. An enemy for the drum; never moves or elite; its fall: `fell`.
 class_name HouseCore
 extends Enemy
 
@@ -232,7 +220,7 @@ func _process(delta: float) -> void:
 
 ## §8ф.3: the grey flash «НЕТ УРОНА» over it.
 func _no_damage() -> void:
-	Events.sfx.emit(&"core_no_damage", global_position)  # Task 47.7, No. 128.
+	Events.sfx.emit(&"core_no_damage", global_position)
 	blocked += 1
 	_shell_left = SHELL_SEC
 	if _shell != null:
@@ -249,7 +237,7 @@ func _no_damage() -> void:
 ## §8ф.3: the beam - its sweep across the hero (from his side of it), the
 ## other way each time.
 func _fire_beam() -> void:
-	Events.sfx.emit(&"core_beam_charge", global_position)  # Task 47.7, No. 125.
+	Events.sfx.emit(&"core_beam_charge", global_position)
 	var beam := RoofBeam.new()
 	var centre := Vector3(global_position.x, 0.0, global_position.z)
 	var to_hero := Flat.of(target.global_position - centre) if has_live_target() else Vector3.BACK
@@ -269,7 +257,7 @@ func _rebuild() -> void:
 	_rebuild_left = -1.0
 	if _down or not raise_antenna.is_valid():
 		return
-	Events.sfx.emit(&"antenna_rise", global_position)  # Task 47.7, No. 130.
+	Events.sfx.emit(&"antenna_rise", global_position)
 	var spots := antenna_spots.duplicate()
 	var hero := target.global_position if has_live_target() else global_position
 	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Flat.distance(a, hero) > Flat.distance(b, hero))
@@ -322,9 +310,8 @@ func is_fallen() -> bool:
 	return _down
 
 
-## The HUD's bar: while an antenna stands, grey «Управдом · щит» - the standing
-## antennas' health over their full (§8ф.9, the critic: half the fight it sat
-## full); open, red, its own health; hidden once it is down.
+## The HUD's bar: while an antenna stands, grey «Управдом · щит» - the standing antennas' health over their
+## full (§8ф.9: it must not sit full half the fight); open, red, its own health; hidden once it is down.
 func _tell_bar() -> void:
 	if not _bar_told or health == null:
 		return

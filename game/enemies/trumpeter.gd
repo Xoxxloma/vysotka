@@ -1,6 +1,5 @@
-## The trumpeter, tier 4's special (PalaceForce): from a place at a wall he warns a cone at the
-## hero, then his blast hurts and pushes the hero alone (84.1; the plan's §2.2 numbers - trumpet/*).
-## Where he stands: trumpet_spot.gd. His look: art/trumpeter_look.gd.
+## The trumpeter, tier 4's special (PalaceForce): from a place at a wall he warns a cone at the hero, then his
+## blast hurts and pushes the hero alone (trumpet/*). Where he stands: trumpet_spot.gd; look: art/trumpeter_look.gd.
 class_name Trumpeter
 extends Enemy
 

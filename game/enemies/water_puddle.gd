@@ -1,43 +1,29 @@
-## A puddle the Triple-Faced left (rules §7а): her cleaner's water, her cook's
-## boiling water (task 7). One that burns (burns()) hurts the hero standing in
-## it every so often and steams (§7а.2: steam and bubbling, not red; red is for
-## what is about to strike). The colour of dull water: no signal colour (§10.8).
-## Rules §8щ.2 (task 21, «Термоконтур»): the hero's boiling water - one that
-## burns the enemies in it, never him (burns_enemies). Task 56 (§8яф.13, the
-## author: «дели урон лужи в секунду на всех врагов в луже и все»): his puddle
-## deals its damage of a tick once, in equal parts among those standing in it then
-## (divided()); hers burns each whole, as ever.
+## A puddle the Triple-Faced leaves (§7а): water that wets and slows, or boils and burns the hero (§7а.2: steam,
+## not red; dull water, no signal colour, §10.8). The hero's boiling water burns enemies instead (§8щ.2), its
+## tick's damage split among those in it (§8яф.13).
 class_name WaterPuddle
 extends Node3D
 
 const GROUP := &"water_puddles"
 const FLOOR_Y := 0.025
 const COLOR_WATER := Color(0.3, 0.34, 0.38, 0.6)
-## Wet (the cleaner's zones, §7а.4): the shine of a wet floor, not blue - light
-## glints round its edge and a slow ripple over it, so it reads as lying water,
-## not as a shadow of what is about to fall.
+## Wet (§7а.4): a wet floor's shine - glints round the edge and a slow ripple, so it reads as lying water,
+## not as the shadow of something about to fall.
 const COLOR_WET := Color(0.16, 0.17, 0.18, 0.6)
 const COLOR_GLINT := Color(0.82, 0.83, 0.85, 0.55)
 const RIPPLE_SEC := 1.6
-## Boiling: paler water, and the steam off it.
-## Task 47.5 (the author: «некоторые пятна… просто белые круги; у нас есть же
-## структура воды»): every puddle the game's water (art/water.gdshader, the
-## flood's: ripples and glints), its edge soft - one material a kind, made once;
-## the boiling one murky, not the pale disc it was.
+## Boiling: murky water with steam. Every kind is the game's water (art/water.gdshader) with a soft edge,
+## one material a kind.
 const COLOR_BOIL := Color(0.43, 0.43, 0.41, 0.74)
 const WATER := preload("res://art/water.gdshader")
 ## A puddle's soft edge: this share of its radius fades (art/water.gdshader).
 const EDGE := 0.18
-## 47.5: the steam ragged wisps over the water - the drum's soft puffs (ChamberFx:
-## lumpy-edged, turned, growing); at 0.6 its balls read from above as flat white
-## circles (the author's «просто белые круги»).
+## The steam is ragged wisps (ChamberFx's soft puffs): round balls read from above as flat white circles.
 const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.4)
-## The wet zone's edge: its glint ring this wide, its ripple's (47.5: «обводку
-## можно делать не такой жирной»).
+## The wet zone's edge: its glint ring and ripple this wide.
 const GLINT_WIDTH := 0.035
 const RIPPLE_WIDTH := 0.022
-## The steam by its size (§8ян.8, task 33.10: the cook's puddles 1.5 m - the
-## steam as thick over them): puffs a square metre, never fewer than STEAM_LEAST.
+## Steam by size (§8ян.8: big puddles as thick): puffs a square metre, never fewer than STEAM_LEAST.
 const STEAM_PER_M2 := 4.5
 const STEAM_LEAST := 14
 
@@ -63,7 +49,7 @@ var _ripple_time: float = 0.0
 static var _waters: Dictionary[StringName, ShaderMaterial] = {}
 static var _ripples: NoiseTexture2D
 static var _steam_look: StandardMaterial3D
-## Task 47: the water and the steam drawn once this game (warm).
+## The water and the steam drawn once a game (warm).
 static var _warmed: bool = false
 
 
@@ -127,8 +113,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	top_level = true
 	global_position = Vector3(centre.x, FLOOR_Y, centre.z)
-	# Task 47.7 (Nos. 92, 96): the mop's wet spots slap as they spread; a hot one
-	# bubbles and steams while it lies (gone with it).
+	# The mop's wet spots slap as they spread; a hot one bubbles while it lies.
 	if is_wet():
 		Events.sfx.emit(&"wet_spots_slap", global_position)
 	elif _damage > 0.0:
@@ -165,11 +150,9 @@ func _process(delta: float) -> void:
 	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
 
 
-## Task 47 (engineering §7; a window's probe: a material kind's first draw cost
-## 30-190 ms, get_rid() alone did not spare it): the water (art/water.gdshader) and
-## the steam's soft puffs - the concierge's keys' trail the same kind - drawn once
-## a game under `parent` at `at` (under the floor: a fighting room's build,
-## RunDirector's warm-up), the Trio's first puddle and throw no long frame.
+## A material kind's first draw costs 30-190 ms (engineering §11.1): the water and the steam's puffs (the
+## concierge's key trail is the same kind) drawn once a game under `parent` at `at`, below the floor, during a
+## room's build, so the Trio's first puddle makes no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
 		return
@@ -201,8 +184,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 	parent.get_tree().create_timer(0.2, true, false, true).timeout.connect(holder.queue_free)
 
 
-## Task 47.5: the water of `kind` (&"wet", &"boil", &"water") - the game's water
-## (art/water.gdshader) in its colour, its edge soft; one a kind, shared.
+## The water of `kind` (&"wet", &"boil", &"water"): the game's water in its colour, soft-edged, shared.
 static func water_of(kind: StringName) -> ShaderMaterial:
 	if _waters.has(kind):
 		return _waters[kind]
@@ -303,7 +285,7 @@ func _hurtboxes_in() -> Array[Hurtbox]:
 
 ## The steam and the bubbles off boiling water: pale puffs rising from all of it.
 func _steam() -> CPUParticles3D:
-	# 47.5: the drum's soft puffs turned to the camera (one material for all).
+	# The drum's soft puffs turned to the camera, one material for all.
 	if _steam_look == null:
 		_steam_look = ChamberFx._soft_smoke()
 	var steam := CPUParticles3D.new()

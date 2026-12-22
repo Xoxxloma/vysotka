@@ -1,32 +1,6 @@
-## Rules §8т.2 with the critic's §8т.7 (task 21, idea 4) and §8як.9 (the author,
-## 8 December, question 41: «может вообще переработаем его в хилера? тогда он
-## будет статичным ... аое будет огромный и нужно будет в первую очередь
-## уничтожать их»): the fused (приросший) - a worker grown into his machine, the
-## workshops' healer. He never walks (no rail since then; §8ян.3: his aura empty,
-## he sinks and grows out nearer the fight - FusedRegroup); the room's generator
-## puts him at a machine's spot (Workshops.fused_spots) or at a wall, there from
-## the first wave (RunDirector, WaveDirector.adopt). His aura is the healer's
-## (§8як.18, Support.aura_tick: every other enemy in it heals support/aura_heal
-## 4 % of its most a second and rages +support/aura_rage 25 %; two auras on one
-## as one; no armour) but huge - `fused/aura_radius` 13.5 m (§8ял.7, the author
-## after task 30: «увеличить радиус раза в полтора» - was 9), its thin pulsing red
-## ring on the floor (AuraLook). Target number one: health `fused/hp` 100; his
-## death pops the aura (Support.pop_aura: the rage off, those in it frozen
-## support/death_stun 0.5 s, the ring's burst). His close blow stays (`fused/strike`
-## 1; 0 none): an arc of `fused/arc_deg` 120° and `fused/reach` 3 m every
-## `fused/period` 3 s while the hero is near (blow to blow, as the press: the
-## telegraph inside the period - the lead, QA's question): its telegraph
-## `fused/warn` 0.9 s (a red sector on the floor), then `fused/damage` 25 and a
-## push. Neither pushed nor grabbed; the drum's shot hits him as anyone, and an
-## enemy thrown into him `fused/throw_scale` x2 (the answer is a throw). He holds
-## the room while it fights: after its last wave his machine stalls, his aura
-## goes out and he goes limp, switched off (power_off, WaveDirector lets the
-## room clear). Never an elite.
-## His look (task 28, §5): his own model on its cart (FusedLook: the cart along
-## its rail, his torso turning to the hero, his claw on the left); its body the
-## author's table's (§3: 1.7 m, radius 0.55 - the cart 1.05 m wide, the hero not
-## in it). Without it, the old: a capsule waist-deep in a server cabinet on a
-## cart, a manipulator for his arm.
+## The fused, a worker grown into his machine (§8т.2, §8т.7, §8як.9): the workshops' healer, never walking (§8ян.3:
+## FusedRegroup moves him nearer the fight). A huge healer's aura (§8як.18, §8ял.7) and a close arc blow; never
+## pushed or grabbed, a thrown enemy hits him x2; switched off after the last wave. Look: FusedLook.
 class_name Fused
 extends Enemy
 
@@ -45,14 +19,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fused/throw_scale": 2.0,
 	## He swings only with the hero this much past his reach at most.
 	&"fused/wake": 1.5,
-	## §8як.9 (the author, question 41): the workshops' healer - his aura's reach;
-	## §8ял.7 ×1.5 (was 9).
+	## §8як.9: the workshops' healer - his aura's reach (§8ял.7).
 	&"fused/aura_radius": 13.5,
 	## His close blow: 1 on, 0 none.
 	&"fused/strike": 1.0,
-	## Rules §8ян.3, task 33.2 (FusedRegroup): his aura empty this long (s, 0 never) - he grows out
-	## nearer the fight, no nearer the hero than regroup_hero_min (m), once in
-	## regroup_every (s); down and up regroup_sink (s) each.
+	## §8ян.3 (FusedRegroup): his aura empty this long (s, 0 never) - he grows out nearer the fight, no
+	## nearer the hero than regroup_hero_min (m), once in regroup_every (s); down and up regroup_sink (s) each.
 	&"fused/regroup_sec": 4.0,
 	&"fused/regroup_every": 8.0,
 	&"fused/regroup_hero_min": 5.0,
@@ -92,7 +64,7 @@ var healed_total: float = 0.0
 var held_sec: float = 0.0
 ## His aura's ring on the floor (AuraLook.RING_NAME).
 var _ring: MeshInstance3D
-## Task 33.2: his move nearer the fight when his aura holds no one.
+## His move nearer the fight when his aura holds no one.
 var regroup: REGROUP
 
 
@@ -122,8 +94,8 @@ func _ready() -> void:
 	super._ready()
 	separation_enabled = false
 	knockback_scale = 0.0
-	# Plan 26 (QA's trace of seed 204): grown into its machine - no step of its
-	# own, a body pressed into it pushed out by its own move (Enemy.rooted).
+	# Grown into its machine: no step of its own, a body pressed into it pushed out by its own move
+	# (Enemy.rooted).
 	rooted = true
 	telegraph = make_telegraph()
 	regroup = REGROUP.new(self)
@@ -136,7 +108,7 @@ func _ready() -> void:
 		AuraLook.clip(_ring, room.layout, room.global_position)
 
 
-## Task 47.7: its aura's loop on.
+## Its aura's loop on.
 var _aura_heard: bool = false
 
 
@@ -145,7 +117,7 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	aura_members.clear()
 	var on := has_aura()
-	# Task 47.7 (No. 75): its aura's hum while it holds.
+	# Its aura's hum while it holds.
 	if on != _aura_heard:
 		_aura_heard = on
 		Events.sfx_loop.emit(&"fused_aura_loop", self, on)
@@ -226,7 +198,7 @@ func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	if not powered:
 		return
-	# Task 33.2: under way nearer the fight - nothing else of his.
+	# Under way nearer the fight - nothing else of his.
 	if regroup != null and regroup.tick(delta):
 		return
 	_take_knocked()
@@ -257,11 +229,11 @@ func _tick(delta: float) -> void:
 		_zone.append(Vector2(point.x, point.z))
 	telegraph.show_polygon(outline)
 	_warn_left = tune(&"fused/warn")
-	Events.sfx.emit(&"fused_windup", global_position)  # Task 47.7, No. 76.
+	Events.sfx.emit(&"fused_windup", global_position)
 
 
 func _strike() -> void:
-	Events.sfx.emit(&"fused_strike", global_position)  # Task 47.7, No. 77.
+	Events.sfx.emit(&"fused_strike", global_position)
 	_warn_left = -1.0
 	telegraph.clear()
 	strikes += 1
@@ -279,9 +251,8 @@ func _interrupt() -> void:
 		telegraph.clear()
 
 
-## Rules §8яа.8 (task 22): an enemy knocked into him by the strong strike slams
-## into him as into a wall - its own wall's blow - and he takes the wall's blow
-## `fused/throw_scale` times (x2; the wall's blow by its speed, §8яш.1), once a flight.
+## §8яа.8: an enemy knocked into him by the strong strike slams into him as into a wall, and he takes the
+## wall's blow `fused/throw_scale` times (by its speed, §8яш.1), once a flight.
 func _take_knocked() -> void:
 	var body := Enemy.knocked_into(self, body_radius, KNOCK_REACH)
 	for id: int in _knocked_in.keys():
@@ -291,7 +262,7 @@ func _take_knocked() -> void:
 	if body == null or _knocked_in.has(body.get_instance_id()) or health == null or health.is_dead():
 		return
 	_knocked_in[body.get_instance_id()] = true
-	# §8яш.1 (task 64.10): the wall's blow by the speed it came at him.
+	# §8яш.1: the wall's blow by the speed it came at him.
 	var speed := body.knockback_velocity().dot(Flat.of(global_position - body.global_position).normalized())
 	var amount: float = body._flight.slam_amount(speed) * maxf(tune(&"fused/throw_scale"), 0.0)
 	var source := body.pushed_by()
@@ -328,7 +299,7 @@ func power_off() -> void:
 	if not powered:
 		return
 	powered = false
-	Events.sfx.emit(&"fused_death", global_position)  # Task 47.7, No. 79: its machine stalls.
+	Events.sfx.emit(&"fused_death", global_position)  # Its machine stalls.
 	if regroup != null:
 		regroup.cancel()
 	aura_members.clear()

@@ -1,32 +1,10 @@
-## Task 71 (rules §8ях.8; the author's `tasks/tier3.md`: «служащий с
-## уничтожителем бумаг на груди: 2 с затягивает к себе героя и бумаги вокруг,
-## затем удар-«жевок» по тому, кто вплотную»; the answer - «рывок против тяги
-## или бить сзади, пока затягивает»). The shredder, tier 3's close control:
-## - he walks at `shredder/speed` 4 m/s; the hero within `shredder/reach` 5 m on a
-##   clear line, `shredder/first` 2 s after he came and no sooner than
-##   `shredder/cooldown` 5 s after his last pull, and no other shredder pulling:
-##   the windup `shredder/pull_windup` 0.5 s - the red ring of his reach;
-## - the pull `shredder/pull_sec` 2 s: the hero drawn to him at
-##   `shredder/pull_speed` 4.5 m/s (walking away at 7 he gains 2.5 m/s; a dash
-##   out past the reach ends it; walls hold him);
-## - the chew: the windup `shredder/chew_windup` 0.4 s (a red arc
-##   `shredder/chew_arc` 140° of `shredder/chew_reach` 1.6 m, a melee token when
-##   one is free), `shredder/chew_damage` 28, thrown `shredder/chew_knock` 6 m;
-##   he rests `shredder/rest` 1.2 s;
-## - a hit on him from outside his front `shredder/front_deg` 120° while he pulls
-##   (the windup and the chew's too) cuts it: stunned `shredder/back_stun` 1.2 s.
-## `shredder/hp` 90. The papers round him - particles, later (the plan's 4).
-## Task 77.1: planted from the pull's windup to the chew (is_planted) - no push
-## but the strong strike's moves him.
-## Task 94: the chew comes after every pull, a melee token free or not (its long
-## warning the pull, as the Nomenklatura man's ram): with «Отдел» singles - creeps
-## that keep the three tokens going round - three clerks near the hero left him no
-## chew at all (0 of 3 pulls; 2 of 2 with two clerks or fewer).
-## Numbers the plan's (section 4) where it has them, else §8ях.8.
+## The shredder, tier 3's close control (§8ях.8): the hero in `shredder/reach`, he pulls him in `shredder/pull_sec`
+## (a dash out ends it), then chews whoever is close, after every pull whether a melee token is free or not.
+## Planted from the pull's windup to the chew; a hit from outside his front while he pulls stuns him.
 class_name Shredder
 extends Enemy
 
-## His pull began and ended (the look's papers flying to him, game-developer-3).
+## His pull began and ended (the look's papers flying to him).
 signal pull_started
 signal pull_ended
 
@@ -50,7 +28,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shredder/rest": 1.2,
 	&"shredder/front_deg": 120.0,
 	&"shredder/back_stun": 1.2,
-	# Task 71, the lead (tier 3's elites): an elite pulls this many times harder.
+	# Tier 3's elites: an elite pulls this many times harder.
 	&"shredder/elite_pull": 1.4,
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
@@ -101,12 +79,8 @@ func is_pulling() -> bool:
 	return state == State.PULL
 
 
-## Task 77.1 (the author on task-76b: «шредеры вообще сломаны - они не наносят урон
-## ВООБЩЕ»; his log: 123 blows of his on shredders, 2 chews in 5 rooms): planted
-## from his pull's windup to his chew - the hero's fists and the drum push him no
-## more. Pushed back by the series in the chew's windup he stood out of his own arc
-## (1.6 m), and the chew of a hero who fought him whiffed. The strong strike still
-## throws him (§8в.1: its push is its own).
+## Planted from his pull's windup to his chew: pushed back by fists or the drum he would stand out of his own
+## arc and the chew would whiff. The strong strike still throws him (§8в.1: its push is its own).
 func is_planted() -> bool:
 	return state == State.PULL_WINDUP or state == State.PULL or state == State.CHEW_WINDUP
 
@@ -147,7 +121,7 @@ func _tick(delta: float) -> void:
 			_pull(delta)
 			_draw_ring()
 			if state == State.PULL and _timer_done(delta):
-				AttackTokens.take(target, AttackTokens.MELEE, self)  # Counted when free; the chew comes anyway (task 94).
+				AttackTokens.take(target, AttackTokens.MELEE, self)  # Counted when free; the chew comes anyway.
 				_enter(State.CHEW_WINDUP)
 		State.CHEW_WINDUP:
 			if _timer_done(delta):

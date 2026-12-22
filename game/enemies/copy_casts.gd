@@ -1,20 +1,6 @@
-## Rules §8яе.3 (the author's plan 26, step 11): a copy's shots of its drum's
-## chambers - four classes, each its red telegraph first (`host/copy_warn` 0.5 s;
-## «Синтез»'s ring 1.5 s), its look the chamber's own particles in the monochrome
-## of §8яд.5в (ChamberFx) over it; the hero's numbers of the module x the copy's
-## strength; the red form on the floor always true (the lie is the icon's, §8яе.4).
-## - ZONE: «Импульс» (a ring round it), «Разрядник» (a bolt along a strip to the
-##   hero), «Керогаз» (a burning patch where the hero stood), «Синтез» (a ring where
-##   he stood - no pull).
-## - SELF: «Панцирь» (plates on it: the next hits taken whole), «Стимулятор» (heals
-##   the share of its health the hero's heals of his), «Ярость» (its blows harder a
-##   while; a white glow - a glitch's).
-## - CONTROL (never takes the hero's control): «Помеха» (his drum jammed 3 s, as a
-##   fixer's field, «ПОМЕХИ»), «Апперкот» (a shove), «Стриж» (it rams at him along
-##   a red lane, as a loader).
-## - MISFIRE: a passive, an empty chamber, «Перемотка» - its icon grey and crossed, nothing.
-## Rules §8яф.2 (task 55): the bosses' trophies stand in the hero's slots, not in his
-## chambers - a copy's drum has none («Таран-привод»'s sweep and «Сцепка»'s pull went).
+## A copy's shots of its drum's chambers (§8яе.3), in four classes: ZONE, SELF, CONTROL (never takes the hero's
+## control), MISFIRE. Each warns in red first (`host/copy_warn`), looks as the chamber's monochrome particles
+## (§8яд.5в), hits with the hero's numbers x the copy's strength; the red form is always true (§8яе.4, §8яф.2).
 class_name CopyCasts
 extends RefCounted
 

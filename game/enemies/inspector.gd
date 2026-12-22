@@ -1,32 +1,6 @@
-## Rules §8яв.1 (the author's task 24, D-075) with the critic's §8яв.3а: the
-## inspector of quality control (контролёр ОТК) - tier 2's support, in the
-## healer's place. It heals nobody. Rules §8ял.3 (the author after task 30:
-## «что делает длинный высокий крип, вообще непонятно»; his answer «метка + сам
-## бьёт»): it keeps `inspector/keep_min` 5 - `inspector/keep_max` 6 m from the
-## hero (was 8-10). Every `inspector/period` 4 s, stamp to stamp (was 6; the
-## first `inspector/first` after it comes), it raises its stamp `inspector/warn`
-## 0.5 s (inside the period), then, if it sees him (a clear line,
-## `inspector/reach` 12 m), the stamp flies at him - a seal seen in the air,
-## `inspector/seal_flight` 0.3 s; a cover on its way stops it (it saves him, as
-## ever). The mark lasts `inspector/mark_sec` 5 s; a second stamp renews it,
-## never doubles it. While it lasts every enemy's blow on the hero from within
-## `inspector/near` 8 m of him does ×(1 + `inspector/boost` 0.25) - not a
-## hazard's, the pit's, a phantom's or a boss's - and those enemies pulse red
-## (Inspector.boosted, CharacterVisual): who hits harder is seen. Over his head,
-## above the chamber's mark (§8яд.5б), the red seal «БРАК» with its ring of the
-## seconds left; GameHud's red frame and «БРАК +25 %» (STAMP_DEFECT: a danger) as
-## before; the run's first mark - a hint (FirstHints, HINT_INSPECTOR). A blow of
-## the hero's on the inspector takes the mark off. His teal stays.
-## Its own blow, close: the hero within `inspector/blow_reach` 2.2 m - a red arc
-## of `inspector/blow_arc` 90° on the floor `inspector/blow_warn` 0.6 s, then the
-## stamp swung: `inspector/blow_damage` 15 and a push; `inspector/blow_rest` 2 s
-## to the next. §8ял.1: it never waits behind a cover - without a line to the
-## hero ai/no_sight_sec it presses (Enemy.press_for_sight).
-## Health `inspector/hp` - the healer's 35 (tier 2 scales it). Task 28, §5: its
-## look its own model (InspectorLook: 2.7 m, the stamp in its right hand, the
-## clipboard in its left, the goggles), its body a capsule 2.7 m, radius 0.35;
-## without the model (the capsules asked for, a clone without LFS) the old
-## primitives - a clipboard stamp, loupe goggles - on the capsule.
+## The quality inspector (§8яв.1, §8яв.3а, §8ял.3), tier 2's support in the healer's place: heals nobody. Keeps
+## `inspector/keep_min`..`keep_max` off the hero and flies its stamp at him; the mark «БРАК» makes near enemies'
+## blows ×(1 + `inspector/boost`) and they pulse red. Close up it swings the stamp; it never waits blind (§8ял.1).
 class_name Inspector
 extends Support
 
@@ -89,7 +63,7 @@ const BOOST_GLOW := Vector2(0.25, 0.95)
 ## tree: his teal stays his own), following him, his health's pre_hit while it
 ## lasts (the one there before asked first). One at a time: a second stamp renews it.
 ## §8ял.3: seen over his head - the red seal «БРАК» (WORD_NAME) above the
-## chamber's mark, its ring (RING_NAME) the seconds left going round.
+## chamber's mark (§8яд.5б), its ring (RING_NAME) the seconds left going round.
 class Mark:
 	extends Node3D
 
@@ -321,8 +295,7 @@ func _max_hp() -> float:
 	return tune(&"inspector/hp")
 
 
-## Rules §8як.18: the aura is the tier-1 healer's; its own mechanic the stamp
-## (and a hit stuns it, as the healer's beam once did).
+## §8як.18: the aura is the tier-1 healer's; its own mechanic is the stamp (a hit stuns it).
 func has_aura() -> bool:
 	return false
 
@@ -465,9 +438,8 @@ func _tick(delta: float) -> void:
 		walk_to(spot if spot != Vector3.INF else Flat.of(target.global_position), speed, delta)
 		_face_the_way()
 		return
-	# §8яз (the night bot's seed 50): the healer's rule its _tick had lost - the
-	# last enemy of the room keeps no distance; it stands and stamps on. §8ял.1:
-	# pressing and seen again, it stays out there till its stamp.
+	# §8яз: the last enemy of the room keeps no distance; it stands and stamps on. §8ял.1: pressing and
+	# seen again, it stays out there till its stamp.
 	if is_last_in_room() or is_pressing():
 		stop()
 		face(direction_to_target())
@@ -515,7 +487,7 @@ func _stamp_tick(delta: float) -> void:
 
 ## §8ял.3: the seal leaves its raised hand for the hero.
 func _launch_seal() -> void:
-	Events.sfx.emit(&"inspector_seal_fly", global_position)  # Task 47.7, No. 67.
+	Events.sfx.emit(&"inspector_seal_fly", global_position)
 	if _seal == null:
 		_seal = MeshInstance3D.new()
 		_seal.name = "Seal"
@@ -565,7 +537,7 @@ func _fly_seal(delta: float) -> void:
 
 func _end_seal() -> void:
 	if _seal_t >= 0.0 and _seal != null:
-		Events.sfx.emit(&"inspector_seal", _seal.global_position)  # Task 47.7, No. 68.
+		Events.sfx.emit(&"inspector_seal", _seal.global_position)
 	_seal_t = -1.0
 	if _seal != null:
 		_seal.visible = false
@@ -594,7 +566,7 @@ func _begin_blow() -> void:
 
 ## The stamp swung: inspector/blow_damage and a push to the hero in its sector.
 func _swing() -> void:
-	Events.sfx.emit(&"inspector_blow", global_position)  # Task 47.7, No. 69.
+	Events.sfx.emit(&"inspector_blow", global_position)
 	_blow_warn = -1.0
 	_raise(false)
 	telegraph.clear()
@@ -634,7 +606,7 @@ func _drop_attacks() -> void:
 
 func _raise(up: bool) -> void:
 	if up:
-		Events.sfx.emit(&"inspector_raise", global_position)  # Task 47.7, No. 66.
+		Events.sfx.emit(&"inspector_raise", global_position)
 	if _board != null:
 		_board.position = _board_at + (Vector3(0.0, RAISED, 0.0) if up else Vector3.ZERO)
 

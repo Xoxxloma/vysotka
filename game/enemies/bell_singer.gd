@@ -1,13 +1,6 @@
-## Task 105.9 (docs/tasks/84_tier4_palace.md 84.1, task 103; the plan .logs/critic/t105/plan.md
-## §2.2): a singer of «Колокол», tier 4's support - three singers in bell robes, back to back.
-## The three are one (BellTrio): they walk in a knot after their leader at `bell/speed` 2.5 m/s
-## and stand `bell/stand` 4.5 m off the hero; round them the dome breathes, heals the enemies
-## inside (the smaller the stronger) and hits the hero at its peak («форте») and squeezed
-## («пиано») - BellTrio holds the rules and the numbers' use.
-## Her own: `bell/hp` 55 (×t4/enemy_hp 1.8: 99 on tier 4 - the lead: three «Импульс» shots to
-## kill the three, not two); a push moves her as little as the brute (`bell/knockback_scale`,
-## the strong strike's as the brute's); a hit never stops her song (as the healer's aura);
-## never an elite. Not the healer's aura (has_aura false): no ring of 5 m, no rage.
+## A singer of «Колокол», tier 4's support: three in bell robes, one knot led by BellTrio, which holds the dome's
+## rules. Her own: `bell/hp` (three «Импульс» shots kill the three on tier 4), pushed as little as the brute
+## (`bell/knockback_scale`), a hit never stops her song, never an elite, no healer's aura or rage.
 class_name BellSinger
 extends Support
 
@@ -75,7 +68,7 @@ func has_aura() -> bool:
 	return false
 
 
-## Never an elite (84.1).
+## Never an elite.
 func make_elite() -> void:
 	pass
 

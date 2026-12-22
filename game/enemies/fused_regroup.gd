@@ -1,14 +1,6 @@
-## Rules §8ян.3, task 33.2 (the author's playtest of build task-31d, 9 December: «хилеры, которые
-## статичные: если в течение n времени в их радиусе никого нет — они
-## телепортируются ближе к драке»; the lead's numbers): a fused whose aura has
-## held no one for `fused/regroup_sec` 4 s sinks into the floor (`fused/regroup_sink`
-## 0.4 s, a red flash: AuraLook.burst, small) and grows out again (as long, a
-## flash) at the spot by a machine (along its lines, Workshops.fused_lines) or by a
-## wall (Fused.wall_line, as the generator tries them) nearest the hero from which his aura
-## holds an enemy - never nearer the hero than `fused/regroup_hero_min` 5 m, never
-## on a body; once in `fused/regroup_every` 8 s at most. Under way he is not hit,
-## his aura is out and he does not strike. No such spot: he stays and looks again
-## RETRY later. `fused/regroup_sec` 0: never.
+## A static fused regroups (§8ян.3): his aura empty for `fused/regroup_sec`, he sinks and grows out by a machine
+## or a wall nearest the hero from which his aura holds an enemy, at least `fused/regroup_hero_min` off the hero,
+## once in `fused/regroup_every`; untouchable under way. No spot: retry after RETRY; `fused/regroup_sec` 0: never.
 extends RefCounted
 
 ## His spots along a machine's line this far apart (m).
@@ -148,7 +140,7 @@ func cancel() -> void:
 func _begin(spot: Vector3) -> void:
 	_phase = Phase.DOWN
 	_left = _sink()
-	Events.sfx.emit(&"fused_regroup", _fused.global_position)  # Task 47.7, No. 78.
+	Events.sfx.emit(&"fused_regroup", _fused.global_position)
 	_to = spot
 	_lonely = 0.0
 	_wait = _fused.tune(&"fused/regroup_every")

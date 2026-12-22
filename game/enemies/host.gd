@@ -1,15 +1,6 @@
-## Rules §8яе.2 (the author's plan 26, step 11; D-078): the Host of tier 3 - a
-## presenter's hologram on the studio's stage (Exo Red under the hologram's
-## shader of task 13, taller than a man), behind the ramp. He never strikes, and
-## nothing of the hero's touches him: blows and shots go through, no damage (no
-## hurtbox of the world; whatever reaches his health directly is refused). His
-## «РЕЙТИНГ» - his health, 100 - is the boss's bar at the bottom, marked in four;
-## each of his copies killed takes `host/copy_damage` 25 off it; four copies (the
-## waves 1 + 1 + 2 at host/copy_scale_1..3) - his fall (`fell`), the arena's end.
-## Between the waves «news» on the studio's board (LED_T3_*, `host/news_sec`): the
-## intruder caught already. The audience (§8яе.6): a copy's hit on the hero lights
-## «АПЛОДИСМЕНТЫ», a copy's death «ТИШИНА В СТУДИИ». In the room's count (the drum
-## works); never moves, is pushed, grabbed, stunned or an elite.
+## The Host of tier 3 (§8яе.2): a presenter's hologram on the studio's stage that never strikes and nothing touches.
+## His «РЕЙТИНГ» (the boss bar) drops `host/copy_damage` per copy killed; three waves of copies (WAVES) end him,
+## «news» between them; the audience reacts (§8яе.6). In the room's count; never moves, pushed, stunned or elite.
 class_name Host
 extends Enemy
 
@@ -29,13 +20,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"host/copy_scale_3": 0.75,
 	## A copy's health at strength 1 (a boss's number, x its strength: 500 / 750).
 	&"host/copy_hp": 1000.0,
-	## The pace of an enemy: the series' windup; a cast's red warning (slice B).
+	## The pace of an enemy: the series' windup; a cast's red warning.
 	&"host/copy_windup": 0.4,
 	&"host/copy_warn": 0.5,
 	&"host/copy_speed": 5.0,
 	## After its dash it stands this long (the hero's window).
 	&"host/copy_dash_window": 1.0,
-	## §8яе.4-5 (slice C): the lie's chance while an antenna stands; the strong strikes an antenna takes.
+	## §8яе.4-5: the lie's chance while an antenna stands; the strong strikes an antenna takes.
 	&"host/fake_chance": 0.35,
 	&"host/antenna_hits": 3.0,
 	## §8яе.5: a copy flung or thrown into an antenna is stunned this long (as by a barrel).
@@ -53,7 +44,7 @@ const BAR_TITLE := &"HOST_BAR"
 const NEWS_PATTERN := "LED_T3_%d"
 const APPLAUSE := &"LED_HOST_APPLAUSE"
 const SILENCE := &"LED_HOST_SILENCE"
-## His figure: the presenter of task 13's ads, this many times a man's height.
+## His figure: the ads' presenter, this many times a man's height.
 const FIGURE_SCALE := 1.3
 const FIGURE_HEIGHT := 1.8
 ## His draws' seed while the run has given him none (seed_with): never the clock or the
@@ -66,7 +57,7 @@ var call_copies: Callable
 ## The run's (the director's): copy_drum() -> CopyDrum - the hero's drum now as a copy's (§8яе.3); none -
 ## a copy's drum empty.
 var copy_drum: Callable
-## His entrance (slice C) holds him: nothing called.
+## His entrance holds him: nothing called.
 var held: bool = false
 ## The wave now (0 none yet; 1..3), the copies of it alive, killed in all.
 var wave: int = 0
@@ -96,9 +87,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	# The critic's look at slice A: in the room's count (the wave director's) but no
-	# target - not in the enemies' group, which the drum's choices (ModuleEffects
-	# ._targets: «Разрядник» struck the stage's glass), the grab and the rest scan.
+	# In the room's count (the wave director's) but no target: out of the enemies' group, which the drum's
+	# choices, the grab and the rest scan (a «Разрядник» bolt would strike the stage's glass).
 	remove_from_group(Groups.ENEMIES)
 	separation_enabled = false
 	knockback_scale = 0.0
@@ -297,7 +287,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 
 func _applause(key: StringName) -> void:
-	# Task 47.7 (No. 134): the studio's audience - its applause, its silence.
+	# The studio's audience: its applause, its silence.
 	Events.sfx.emit(&"host_applause" if key == APPLAUSE else &"host_silence", global_position)
 	_board(StudioRoom.applause_of(_arena_node()), Strings.of(key))
 	_applause_left = tuned(&"host/applause_sec")
@@ -355,8 +345,8 @@ func _tell_bar() -> void:
 	Events.boss_bar_changed.emit(Strings.of(BAR_TITLE), health.hp / maxf(health.max_hp, 1.0), false, PackedFloat32Array([0.75, 0.5, 0.25]))
 
 
-## His figure: task 13's presenter (Exo Red) under the hologram's shader, taller
-## than a man; a grey stand-in with no art.
+## His figure: the ads' presenter (Exo Red) under the hologram's shader, taller than a man; a grey stand-in
+## with no art.
 func _dress() -> void:
 	if visual == null:
 		return
@@ -388,8 +378,8 @@ func _dress() -> void:
 	_gesture(model)
 
 
-## Polish backlog 29 (task 46; as InspectorLook's 53bb7acd): His gesture (model's scene|clip's path -> Animation) made once a model
-## a process - every spawn retargeted them from the FBX again (its frame's cost).
+## His gesture (model's scene|clip's path -> Animation) made once a model a process: retargeting from the FBX
+## on every spawn costs a frame.
 static var _kept_clips: Dictionary = {}
 
 

@@ -1,23 +1,6 @@
-## Task 105.10 (84.1; the critic's plan §2.2, docs/levels/tier4.md: arcs through the
-## hall): the violinist, tier 4's shooter - the typist's place on tier 3 (task 71). The
-## shooter's ways on his own numbers (its shooter/* keys read as violin/*): he keeps
-## `violin/keep_min` 6 - `violin/keep_max` 9 m from the hero, backs off nearer than
-## `violin/flee` 4 m, steps out to see him, hides behind the hall's columns in his
-## pause; his first phrase `violin/first` 2 s after he comes; one ranged attack of the
-## room's two at a time (the shot token, `ai/shot_tokens`).
-## His attack, a phrase: the red arc at his feet `violin/aim` 0.6 s (his bow raised),
-## then `violin/arcs` 3 arcs (ArcWave) `violin/arc_gap` 0.4 s apart, a stroke of the bow
-## each - a red band `violin/arc_width` 0.8 m wide, a sector `violin/arc_deg` 100° round
-## his aim, going out `violin/arc_speed` 9 m/s to `violin/arc_range` 11 m; each touches
-## the hero once for `violin/arc_damage` 11; none hurts an enemy. His aim follows the
-## hero no faster than `violin/turn` 40° a second. Then `violin/reload` 3 s he plays no
-## phrase and hides (the hero's window). An elite's phrase is `violin/elite_arcs` 5.
-## A blow of the hero's that reaches him in the phrase (fists, the strong strike, a
-## throw, a drum's shot) breaks it, as the welder's beam: the arcs not yet sent are not
-## sent, he goes to his pause. The arcs already out go on.
-##
-## His look (art/violinist_look.gd, 105.2): standing he plays (its idle); the aim raises
-## the bow-blade (the slash up to its blow), each arc a stroke (the slash's blow on).
+## The violinist, tier 4's shooter (the typist's place): the shooter's ways on violin/* keys, hiding behind the
+## hall's columns in his pause. A phrase: a red arc warning `violin/aim`, then `violin/arcs` ArcWaves that hurt the
+## hero alone; a hero's blow in it breaks the rest, as the welder's beam. Look: art/violinist_look.gd.
 class_name Violinist
 extends Shooter
 
