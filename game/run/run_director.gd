@@ -861,11 +861,6 @@ func open_doors() -> void:
 	ctx.doors.open_doors()
 
 
-## The covered start may lift: the loads done, the shelter's warm-up built.
-func _start_ready() -> bool:
-	return PropPreload.is_done() and not ctx.talks.cover_waits_warm
-
-
 ## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).
 func room_fade() -> RoomFade:
 	return ctx.doors.fade

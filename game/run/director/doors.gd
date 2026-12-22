@@ -226,7 +226,12 @@ func cover_start() -> void:
 		return
 	if not d.is_inside_tree():
 		return
-	fade_node().cover(d._start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
+	fade_node().cover(_start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
+
+
+## The covered start may lift: the loads done, the shelter's warm-up built.
+func _start_ready() -> bool:
+	return PropPreload.is_done() and not ctx.talks.cover_waits_warm
 
 
 ## The ways out of a fork with `places` door places: all three paths when there
