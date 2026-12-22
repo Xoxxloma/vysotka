@@ -14,27 +14,14 @@ extends TestCase
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_basement_run_meta.cfg"
 const SOURCE := &"test_basement_run"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _drum: DrumController
 var _bought: Array = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		add_to_group(&"player")
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 ## Rules §8л.4: the one-run purchases of §8и.5 are `meta/perks` 0's.
@@ -66,7 +53,8 @@ func _build(scrap: int = 0) -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = PlayerStub.new()
+	_player = HeroStub.new()
+	_player.add_to_group(&"player")
 	add_node(_player)
 	_waves = WaveDirector.new()
 	add_node(_waves)

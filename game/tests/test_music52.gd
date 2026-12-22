@@ -14,25 +14,13 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_music52"
 const LOG_DIR := "user://test_music52"
 const SEEDS := 60
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _log: RunLog
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 ## TestCase pins `music/variants` 0 (the tests of before: the tier's first track).
@@ -218,7 +206,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = add_node(Arena.new()) as Arena
-	_player = add_node(PlayerStub.new()) as PlayerStub
+	_player = add_node(HeroStub.new(100000.0)) as HeroStub
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}

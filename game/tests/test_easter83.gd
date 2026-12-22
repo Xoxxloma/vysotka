@@ -28,6 +28,7 @@ const NUT_RANGE := 6.0
 const SEEDS := 20
 ## The hero's half-width for the way's own check (the test's flood), m.
 const HERO_RADIUS := 0.4
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
@@ -38,33 +39,11 @@ var _log: RunLog
 
 ## Task 85.1: a hero with an aim - its cursor's point on the floor, the stick or the mouse.
 class AimStub:
-	extends Node3D
-
-	var aim_point: Vector3 = Vector3.ZERO
-	var pad: bool = false
-
-	func get_aim_point() -> Vector3:
-		return aim_point
+	extends "res://tests/stubs/hero_stub.gd"
 
 	func get_aim_direction() -> Vector3:
 		var way := Vector3(aim_point.x - global_position.x, 0.0, aim_point.z - global_position.z)
 		return way.normalized() if way.length() > 0.01 else Vector3.FORWARD
-
-	func is_gamepad_mode() -> bool:
-		return pad
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -97,7 +76,7 @@ func _build(real_hero: bool, preset: float = 0.0) -> void:
 	MetaStore.new_game()
 	MetaPerks.open_tier(2)
 	_arena = add_node(Arena.new()) as Arena
-	_player = add_node(PLAYER_SCENE.instantiate() if real_hero else PlayerStub.new()) as Node3D
+	_player = add_node(PLAYER_SCENE.instantiate() if real_hero else HeroStub.new()) as Node3D
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}
@@ -436,7 +415,7 @@ func test_a_nut_falls_at_the_aim_point() -> bool:
 		var far := from + way * NUT_RANGE
 		check(Vector2(lying[1].x, lying[1].z).distance_to(Vector2(far.x, far.z)) < 0.1, "§8яяа.2 no farther than 6 m: %s" % lying[1])
 	# The stick: 6 m along the aim.
-	hero.pad = true
+	hero.gamepad = true
 	hero.aim_point = from + way * 2.0
 	check(field.aim_point().distance_to(from + way * NUT_RANGE) < 0.01, "the stick: 6 m along the aim")
 	return true

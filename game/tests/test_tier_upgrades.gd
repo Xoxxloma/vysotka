@@ -29,17 +29,11 @@ var _bases: Dictionary = {}
 
 ## The hero's stand-in: its health follows player/max_hp as the hero's does.
 class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
+	extends "res://tests/stubs/hero_stub.gd"
 
 	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = Tuning.f(&"player/max_hp", 100.0)
+		super(Tuning.f(&"player/max_hp", 100.0))
 		health.hp = health.max_hp
-		add_child(health)
 
 	func _ready() -> void:
 		Tuning.value_changed.connect(_on_tuning)

@@ -11,21 +11,9 @@ extends TestCase
 const SOURCE := &"test_house_memory"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _scene: Node
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -142,7 +130,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 	HouseMemory.wipe()
 	var arena := Arena.new()
 	add_node(arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)
@@ -220,7 +208,7 @@ func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
 	_knob(&"meta/shop", 0.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)

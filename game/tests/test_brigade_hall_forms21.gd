@@ -16,6 +16,7 @@ const SPOTS: Array[Vector3] = [
 const NEAR := 1.0
 const NEAR_SHARE := 0.9
 const STRETCH_MOST := 1.2
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -37,7 +38,7 @@ func _enter() -> Brigade:
 	MetaPerks.open_tier(2)
 	_arena = Arena.new()
 	add_node(_arena)
-	_hero = CharacterBody3D.new()
+	_hero = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

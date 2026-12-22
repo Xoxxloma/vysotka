@@ -11,6 +11,7 @@ const SOURCE := &"test_boss_scrap44"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_boss_scrap44_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func pinned() -> Dictionary:
@@ -64,7 +65,7 @@ func _build(tier: int = 1) -> void:
 	MetaPerks.open_tier(2)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100000.0

@@ -17,25 +17,13 @@ const LENGTH := 75.0
 const OUT := 3.1
 ## The author's rooms (his records: the median 32 s, the quartiles 22 and 52).
 const ROOMS: Array[float] = [24.0, 31.0, 44.0, 21.0, 35.0, 52.0, 26.0, 32.0]
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _log: RunLog
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 ## The tiers' variants on (TestCase pins 0): the rule is all six tracks'.
@@ -211,7 +199,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = add_node(Arena.new()) as Arena
-	_player = add_node(PlayerStub.new()) as PlayerStub
+	_player = add_node(HeroStub.new(100000.0)) as HeroStub
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}

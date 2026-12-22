@@ -9,6 +9,7 @@ extends TestCase
 
 const BREAKTHROUGHS: Array[StringName] = [&"before_the_job", &"the_job", &"the_van", &"the_time"]
 const ASPECT := ComicPlayer.PAGE.x / ComicPlayer.PAGE.y
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _dir_was: String = ""
 var _fixtures: String = ""
@@ -269,7 +270,7 @@ func test_its_glitch_first_and_a_skip_in_it() -> bool:
 func _story_director() -> Array:
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

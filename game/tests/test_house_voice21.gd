@@ -11,23 +11,11 @@ extends TestCase
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_house_voice21"
 const MAX_SIGNS := 60
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
-var _player: PlayerStub
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+var _player: HeroStub
 
 
 func cleanup() -> void:
@@ -184,7 +172,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = PlayerStub.new()
+	_player = HeroStub.new()
 	add_node(_player)
 	var waves := WaveDirector.new()
 	add_node(waves)

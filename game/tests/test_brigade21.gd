@@ -9,24 +9,12 @@ extends TestCase
 
 const SOURCE := &"test_brigade21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
 var _waves: WaveDirector
 var _ended: Array[Dictionary] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -283,7 +271,7 @@ func _to_tier_two_boss() -> void:
 	MetaPerks.open_tier(2)
 	_arena = Arena.new()
 	add_node(_arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	_waves = WaveDirector.new()
 	add_node(_waves)

@@ -14,25 +14,13 @@ const F := Tiers.FIGHT
 const H := Tiers.HORDE
 const E := Tiers.ELITE
 const R := Tiers.REST
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
 var _waves: WaveDirector
 var _bases: Dictionary = {}
 var _edits: Array = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -172,7 +160,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	_waves = WaveDirector.new()
 	add_node(_waves)

@@ -3,6 +3,8 @@
 ## «Стартовый выбор» (the starting chamber the player's pick of the run's pool).
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
 
 func test_choice_four_four_cards_a_choice() -> bool:
 	MetaStore.reach_tier(3)
@@ -27,7 +29,7 @@ func _director_in_the_shelter() -> RunDirector:
 	Tuning.set_value(&"run/basement", 1.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

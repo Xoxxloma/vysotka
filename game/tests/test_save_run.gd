@@ -8,19 +8,7 @@ extends TestCase
 
 const SOURCE := &"test_save_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func cleanup() -> void:
@@ -40,7 +28,7 @@ func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	_knob(&"wave/clear_beat", 0.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)

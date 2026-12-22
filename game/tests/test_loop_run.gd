@@ -9,6 +9,7 @@ extends TestCase
 const SOURCE := &"test_loop_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_loop_run_meta.cfg"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
@@ -55,7 +56,7 @@ func _build(shop: bool = false) -> void:
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = CharacterBody3D.new()
+	_player = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

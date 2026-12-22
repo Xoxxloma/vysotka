@@ -27,24 +27,12 @@ const GONE_MOST := 2.95
 const DOOR_MOST := 3.7
 ## His steps that put attacks of every kind in the hall.
 const ATTACKS: Array[StringName] = [&"stamp_run", &"visa", &"sheets_cross", &"resolution_cross", &"circular_double", &"archive_ring"]
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _arena: Arena
 var _player: Node3D
 var _director: RunDirector
 var _waves: WaveDirector
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -160,7 +148,7 @@ func test_his_fall_clears_his_hall_and_nothing_of_his_reaches_the_roof() -> bool
 	_knob(&"roof/fall_sec", 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new()
 	_player = stub
 	add_node(stub)
 	_waves = WaveDirector.new()

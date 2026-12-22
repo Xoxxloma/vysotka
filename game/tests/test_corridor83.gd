@@ -20,6 +20,7 @@ const LOG_DIR := "user://test_corridor83_logs"
 const ATTACKERS := 2
 const LENGTH := 40.0
 const DEPTH := 3.0
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
@@ -27,19 +28,6 @@ var _player: Node3D
 var _waves: WaveDirector
 var _log: RunLog
 var _drum: DrumController
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -64,7 +52,7 @@ func _build(real_hero: bool, real_enemies: bool = false, tiers: int = 2) -> void
 		_knob(pair[0], pair[1])
 	MetaStore.new_game()
 	_arena = add_node(Arena.new()) as Arena
-	_player = add_node(PLAYER_SCENE.instantiate() if real_hero else PlayerStub.new()) as Node3D
+	_player = add_node(PLAYER_SCENE.instantiate() if real_hero else HeroStub.new()) as Node3D
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}

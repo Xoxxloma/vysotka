@@ -23,6 +23,7 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
 const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -164,7 +165,7 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 	MetaStore.reach_tier(3)
 	_arena = Arena.new()
 	add_node(_arena)
-	_hero = CharacterBody3D.new()
+	_hero = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

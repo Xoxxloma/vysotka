@@ -9,25 +9,13 @@ extends TestCase
 const SOURCE := &"test_stairs_card51"
 const MAIN_SCENE := preload("res://main.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _scene: Node
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -55,7 +43,7 @@ func _build() -> void:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	_arena = add_node(Arena.new()) as Arena
-	_player = add_node(PlayerStub.new()) as PlayerStub
+	_player = add_node(HeroStub.new()) as HeroStub
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}

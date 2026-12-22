@@ -10,25 +10,13 @@ extends TestCase
 
 const SOURCE := &"test_roof_choice21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: CharacterBody3D
 var _ended: Array[Dictionary] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 ## The story's run ends (TestCase pins the end screen of before).
@@ -65,7 +53,7 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	StoryDirector.menu_scene = ""
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new()
 	_player = stub
 	add_node(stub)
 	stub.position = Vector3(0.0, 0.0, 6.0)

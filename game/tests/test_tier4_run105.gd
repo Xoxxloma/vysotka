@@ -20,25 +20,13 @@ const LOW_ROLES: Array[StringName] = [
 	&"creep", &"brute", &"support", &"shooter", &"jumper", &"kamikaze",
 	&"shock", &"loader", &"welder", &"inspector", &"fixer", &"fused",
 ]
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: Node3D
 var _ended: Array[Dictionary] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -65,7 +53,7 @@ func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new()
 	_player = stub
 	add_node(stub)
 	_waves = WaveDirector.new()

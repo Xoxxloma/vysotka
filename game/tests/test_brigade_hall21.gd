@@ -5,6 +5,7 @@
 extends TestCase
 
 const SOURCE := &"test_brigade_hall21"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
@@ -54,7 +55,7 @@ func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 	MetaPerks.open_tier(2)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

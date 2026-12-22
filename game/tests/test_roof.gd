@@ -14,6 +14,7 @@ const C := &"creep"
 const B := &"brute"
 const S := &"support"
 const T := &"shooter"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -23,19 +24,6 @@ var _rooms: Array[Dictionary] = []
 var _ended: Array[Dictionary] = []
 var _healed: Array[float] = []
 var _fell: Array[Vector3] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -73,7 +61,7 @@ func _build(roof: bool, reached: int) -> void:
 	MetaPerks.open_tier(reached)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new()
 	_player = stub
 	add_node(stub)
 	_waves = WaveDirector.new()

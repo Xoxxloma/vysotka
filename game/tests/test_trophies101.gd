@@ -20,6 +20,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const PLATE := preload("res://drum/trophy_stamp.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -306,7 +307,7 @@ func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot()
 	MetaStore.reach_tier(3)
 	var arena := Arena.new()
 	add_node(arena)
-	var hero := CharacterBody3D.new()
+	var hero := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

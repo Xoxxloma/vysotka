@@ -4,6 +4,8 @@
 ## no leaks; «очнуться» - the menu's «Пройдено», no «Продолжить»; F1's passes.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
 
 ## The story's run ends (TestCase pins the end screen of before).
 func pinned() -> Dictionary:
@@ -13,7 +15,7 @@ func pinned() -> Dictionary:
 func _story_director() -> Array:
 	var arena := Arena.new()
 	add_node(arena)
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

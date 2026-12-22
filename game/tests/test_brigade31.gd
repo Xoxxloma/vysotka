@@ -35,6 +35,7 @@ const BRIGADE_STAR_PUSH := preload("res://enemies/brigade_star_push.gd")
 ## his spoke there drawn in to ~2 m by the things - the tip worker 1.0-1.5 m from
 ## him, the spokes' tips passing him one after another ~1 s unbitten.
 const STAR_PINNED: Array[Vector3] = [Vector3(-9.8, 0.0, -5.5)]
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -59,7 +60,7 @@ func _enter() -> Brigade:
 	MetaPerks.open_tier(2)
 	_arena = Arena.new()
 	add_node(_arena)
-	_hero = CharacterBody3D.new()
+	_hero = HeroStub.new()
 	_hero.collision_layer = Layers.PLAYER_BODY
 	_hero.collision_mask = 0
 	var capsule := CapsuleShape3D.new()

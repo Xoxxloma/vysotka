@@ -10,6 +10,7 @@ extends TestCase
 const SOURCE := &"test_trophy_choice55"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const TROPHY := preload("res://ui/trophy_slots.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -41,7 +42,7 @@ func _build() -> void:
 	MetaStore.reach_tier(3)
 	_arena = Arena.new()
 	add_node(_arena)
-	_hero = CharacterBody3D.new()
+	_hero = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

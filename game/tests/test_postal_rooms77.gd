@@ -19,22 +19,10 @@ const WANTED: Dictionary = {
 	&"t2_vent_box": ["bureau_sorter"],
 	&"t2_tech_floor": ["bureau_capsules", "bureau_cart", "bureau_locker"],
 }
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _arena: Arena
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -54,7 +42,7 @@ func _build(start: int, tiers: int = 3) -> void:
 		_knob(pair[0], pair[1])
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new(100000.0)
 	add_node(stub)
 	var waves := WaveDirector.new()
 	add_node(waves)

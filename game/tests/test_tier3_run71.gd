@@ -7,6 +7,7 @@ extends TestCase
 
 const SOURCE := &"test_tier3_run71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -14,19 +15,6 @@ var _arena: Arena
 var _player: Node3D
 var _ended: Array[Dictionary] = []
 var _healed: Array[float] = []
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -57,7 +45,7 @@ func _build(start: int, tiers: int = 3) -> void:
 	_knob(&"roof/fall_sec", 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new()
 	_player = stub
 	add_node(stub)
 	_waves = WaveDirector.new()

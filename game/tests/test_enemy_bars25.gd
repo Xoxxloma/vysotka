@@ -16,13 +16,7 @@ const SUPPORT_SCENE := preload("res://enemies/support.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const SOURCE := &"test_enemy_bars25"
-
-
-class HeroStub:
-	extends Node3D
-
-	var control_enabled: bool = true
-
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _hud: GameHud
 

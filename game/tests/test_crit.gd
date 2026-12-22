@@ -6,21 +6,10 @@ extends TestCase
 const SOURCE := &"test_crit"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const ROW := 24
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 ## Stand-in for the hero: a body with Health and the control switch.
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		add_to_group(&"player")
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 var _director: RunDirector
@@ -47,7 +36,8 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)
-	var player := PlayerStub.new()
+	var player := HeroStub.new()
+	player.add_to_group(&"player")
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)

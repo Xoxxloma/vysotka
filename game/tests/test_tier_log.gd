@@ -18,6 +18,7 @@ const SOURCE := &"test_tier_log"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const BossStub := preload("res://tests/stubs/stub_seeded_boss.gd")
 const META := "user://test_tier_log_meta.cfg"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
@@ -29,22 +30,9 @@ func pinned() -> Dictionary:
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-var _player: PlayerStub
+var _player: HeroStub
 var _drum: DrumController
 var _log: RunLog
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 ## Whose guard broke, as the log reads it: its role, an elite or not.
@@ -84,7 +72,7 @@ func _build(shop_scrap: int = -1, rewards: bool = false) -> void:
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = PlayerStub.new()
+	_player = HeroStub.new(100000.0)
 	add_node(_player)
 	_waves = WaveDirector.new()
 	add_node(_waves)

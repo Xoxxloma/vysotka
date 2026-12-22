@@ -7,23 +7,11 @@ extends TestCase
 
 const SOURCE := &"test_tier3_waves71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -48,7 +36,7 @@ func _build() -> void:
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new(100000.0)
 	add_node(stub)
 	_waves = WaveDirector.new()
 	add_node(_waves)
@@ -132,7 +120,7 @@ func test_tier_3_s_real_enemies_in_a_room() -> bool:
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	var stub := PlayerStub.new()
+	var stub := HeroStub.new(100000.0)
 	add_node(stub)
 	_waves = WaveDirector.new()
 	add_node(_waves)

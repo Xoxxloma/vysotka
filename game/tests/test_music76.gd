@@ -33,23 +33,11 @@ const SYNTH := &"tier3_fight_synth"
 const CLOCKWORK := &"tier3_fight_clockwork"
 const KADROVIK := &"kadrovik_boss"
 const CHIEF := &"chief_boss"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100000.0
-		add_child(health)
 
 
 ## The variants on (TestCase pins 0) and a run of three tiers (TestCase pins 1).
@@ -356,7 +344,7 @@ func _build() -> void:
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = add_node(Arena.new()) as Arena
-	var stub := add_node(PlayerStub.new()) as PlayerStub
+	var stub := add_node(HeroStub.new(100000.0)) as HeroStub
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {}

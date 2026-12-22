@@ -31,6 +31,7 @@ const LOG_SOURCE := &"test_golden111"
 const LOG_PINS: Dictionary[StringName, float] = {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"wave/spawn_telegraph": 0.0, &"wave/clear_beat": 0.0, &"room/fade": 0.0,
 }
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 ## The bases off their defaults when the test began (another file's leak): put back after it.
 var _changed: Array[Dictionary] = []
@@ -43,19 +44,6 @@ func pin() -> void:
 	super()
 	_changed = Tuning.changed_values()
 	Tuning.reset_all()
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
 
 
 func cleanup() -> void:
@@ -266,7 +254,7 @@ func test_log_snapshot() -> bool:
 	for key: StringName in LOG_PINS:
 		Tuning.add_modifier(LOG_SOURCE, key, Tuning.Op.SET, LOG_PINS[key])
 	var arena := add_node(Arena.new()) as Arena
-	var player := add_node(PlayerStub.new()) as Node3D
+	var player := add_node(HeroStub.new()) as Node3D
 	var waves := add_node(WaveDirector.new()) as WaveDirector
 	var director := add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {}

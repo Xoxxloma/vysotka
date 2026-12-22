@@ -9,6 +9,7 @@ extends TestCase
 const META := "user://test_meta_hold46.cfg"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_meta_hold46"
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func pinned() -> Dictionary:
@@ -68,7 +69,7 @@ func test_the_director_holds_in_a_fight_and_its_clear() -> bool:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	var arena := add_node(Arena.new()) as Arena
-	var player := CharacterBody3D.new()
+	var player := HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0

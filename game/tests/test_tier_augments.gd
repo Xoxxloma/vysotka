@@ -11,6 +11,7 @@ const SOURCE := &"test_tier_augments"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_tier_augments_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -53,7 +54,7 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"aug/per_tier", Tuning.Op.SET, 2.0)
 	_arena = Arena.new()
 	add_node(_arena)
-	_player = CharacterBody3D.new()
+	_player = HeroStub.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = 100.0
