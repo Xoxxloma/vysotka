@@ -68,6 +68,8 @@ var _aura_heard: bool = false
 
 
 func _ready() -> void:
+	# Before the group: its heirs (the inspector, the copier, the singer) come through here.
+	keeps_company = false
 	super._ready()
 	if health == null:
 		return
@@ -280,13 +282,14 @@ func _aura_tick(delta: float) -> void:
 
 
 ## §8як.18's aura of `owner` (the healer's; the fused's, §8як.9) one tick: every
-## other enemy on its feet within `reach` touched (Enemy.touch_aura - two auras
-## on one as one), `members` filled with them. Vector2(the health it gives,
+## other enemy on its feet within `reach` touched with the aura's rage and heal
+## (Enemy.touch_aura - two auras on one as one), `members` filled with them. Vector2(the health it gives,
 ## the enemy-seconds it holds) this tick.
 static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: float) -> Vector2:
 	members.clear()
 	var given := Vector2.ZERO
 	var rate := Tuning.f(&"support/aura_heal", TUNING[&"support/aura_heal"])
+	var rage := Tuning.f(&"support/aura_rage", TUNING[&"support/aura_rage"])
 	for node: Node in owner.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == owner or node is not Enemy:
 			continue
@@ -295,7 +298,7 @@ static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: 
 			continue
 		if Enemy.flat_distance(other.global_position, owner.global_position) > reach:
 			continue
-		other.touch_aura()
+		other.touch_aura(rage, rate)
 		members.append(other)
 		given.y += delta
 		given.x += minf(other.health.max_hp - other.health.hp, other.health.max_hp * rate * delta)

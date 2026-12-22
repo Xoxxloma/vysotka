@@ -172,17 +172,42 @@ func test_the_enemies_by_the_steps() -> bool:
 	creep.make_elite()
 	check_near(creep.tune(&"creep/damage"), 8.0 * 1.15 * Tuning.f(&"elite/damage_scale", 1.3), "an elite: both")
 	check_near(Enemy.damage_scale_of(null), 1.15, "what an enemy leaves behind and the Brigade's: «Злые»")
-	# §8яу.42: the boss himself only «Злые».
+	# §8яу.42: the boss himself only «Злые» - the Trio, the Brigade's workers, the Host, the roof's core.
 	var boss := Boss.new()
 	boss.role = Boss.ROLE
-	check_near(LADDER.haste_of(boss), 1.0, "§8яу.42 the boss's walk as ever")
-	check_near(LADDER.rest_of(boss), 1.0, "§8яу.42 the boss's pauses as ever")
 	check_near(boss.tune(&"boss/cook/ladle_damage"), Boss.TUNING[&"boss/cook/ladle_damage"] * 1.15, "§8яу.42 the boss: «Злые»")
 	check_near(boss.tune(&"boss/glitch_damage"), Boss.TUNING[&"boss/glitch_damage"], "what hurts her no more for it")
-	boss.free()
-	var worker := BrigadeWorker.new()
-	check(LADDER.is_boss_body(worker) and not LADDER.is_boss_body(creep), "the Brigade's workers are the boss; a creep is not")
-	worker.free()
+	for body: Enemy in [boss, BrigadeWorker.new(), Host.new(), HouseCore.new()]:
+		check_near(body.pace(), 1.0, "§8яу.42 %s: its walk as ever" % body.get_script().get_global_name())
+		check_near(body.rest_scale(), 1.0, "§8яу.42 %s: its pauses as ever" % body.get_script().get_global_name())
+		body.free()
+	return true
+
+
+func test_the_steps_follow_their_knobs_live() -> bool:
+	_stage()
+	var creep := _creep()
+	_at(80.0)
+	Tuning.add_modifier(SOURCE, &"ladder/haste", Tuning.Op.SET, 1.3)
+	Tuning.add_modifier(SOURCE, &"ladder/angry", Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, &"ladder/rest", Tuning.Op.SET, 0.5)
+	check_near(creep.pace(), 1.3, "§8яу.38 ladder/haste changed on the step: its walk at once")
+	check_near(creep.tune(&"creep/damage"), 8.0 * 1.5, "§8яу.39 ladder/angry: its damage at once")
+	check_near(creep.rest_scale(), 0.5, "§8яу.40 ladder/rest: its pauses at once")
+	return true
+
+
+func test_out_of_the_loop_the_enemies_as_ever() -> bool:
+	_stage()
+	var creep := _creep()
+	_at(80.0)
+	check_near(creep.pace(), 1.15, "control: «Резвые» at 80")
+	_loop.get_parent().remove_child(_loop)
+	check_near(creep.pace(), 1.0, "the ladder gone: its walk as ever")
+	check_near(creep.tune(&"creep/damage"), 8.0, "its damage as ever")
+	check_near(creep.rest_scale(), 1.0, "its pauses as ever")
+	check_near(Enemy.damage_scale_of(null), 1.0, "and the Brigade's")
+	_loop.free()
 	return true
 
 

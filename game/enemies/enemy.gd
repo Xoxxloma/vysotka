@@ -172,6 +172,9 @@ var role: StringName = &""
 const AURA_HOLD := 0.15
 ## Set by make_elite() before the enemy enters the tree.
 var is_elite: bool = false
+## False for one that keeps no other enemy company (is_last_in_room, §8яз): the
+## supports set it (the healer, the inspector), and a phantom on its enemy.
+var keeps_company: bool = true
 ## What guards it (rules §8в.13-14, add_guard): the brute's armour, an elite's shield.
 var guards: Array[Node] = []
 ## Set by give_shield() before the enemy enters the tree.
@@ -223,6 +226,9 @@ var _stun_left: float = 0.0
 ## Rules §8як.18: in a healer's aura this long more - each healer's tick that
 ## covers it sets it again (AURA_HOLD): one aura or two the same (a time, no count).
 var _aura_left: float = 0.0
+## The numbers of the aura on it (touch_aura): its rage and its heal a second.
+var _aura_rage: float = 0.0
+var _aura_heal: float = 0.0
 ## Rules §8як.18 (the critic, the lead): frozen this long more - its healer's aura
 ## popped (freeze): no step, no blow; not a stun (its look holds its pose).
 var _freeze_left: float = 0.0
@@ -376,9 +382,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _slam_spent:
 		_flight._check_wall_slam(pushed)
-	# Rules §8яб.5 (task 23, game-developer2's): on «Таран-привод»'s wet floor a
-	# push slides half as far again (its friction × WetFloor.FRICTION).
-	var friction := tune(&"enemy/knockback_friction") * (WetFloor.friction_scale(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
+	# Rules §8яб.5: on a patch of the floor (the wet floor of «Таран-привод») a push
+	# slides farther (its friction × the patch's).
+	var friction := tune(&"enemy/knockback_friction") * (FloorPatch.friction_at(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
 	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: it fades in his time
 	if flung and _flight._over_shaft():
 		_flight._fall()
@@ -611,7 +617,7 @@ func is_slowed() -> bool:
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura
 ## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
 func pace() -> float:
-	var raged := 1.0 + aura_rage() if in_aura() else 1.0
+	var raged := 1.0 + _aura_rage if in_aura() else 1.0
 	return raged * floor_pace * LADDER.haste_of(self)
 
 
@@ -619,15 +625,19 @@ func pace() -> float:
 ## (§8як.18: its attacks ×(1 + support/aura_rage) as often - the pauses between
 ## them, never a windup: the telegraphs read as ever); «Без передышки» (§8яу.40).
 func rest_scale() -> float:
-	return LADDER.rest_of(self) / (1.0 + aura_rage() if in_aura() else 1.0)
+	return LADDER.rest_of(self) / (1.0 + _aura_rage if in_aura() else 1.0)
 
 
 # --- a healer's aura (rules §8як.18) -------------------------------------------
 
-## A healer's aura covers it now (Support, each of its ticks): AURA_HOLD more.
-func touch_aura() -> void:
+## A healer's aura covers it now (Support.aura_tick, each of its ticks): AURA_HOLD
+## more, raged by `rage` (its walk ×(1 + rage), its pauses ÷ that) and healed `heal` of
+## its most a second - the aura's numbers are the healer's (§8як.18).
+func touch_aura(rage: float, heal: float) -> void:
 	if health != null and not health.is_dead():
 		_aura_left = AURA_HOLD
+		_aura_rage = rage
+		_aura_heal = heal
 
 
 ## True while a healer's aura covers it: healed, raged.
@@ -661,19 +671,14 @@ func is_frozen() -> bool:
 	return _freeze_left > 0.0
 
 
-## The rage of an aura: support/aura_rage (+25 %).
-static func aura_rage() -> float:
-	return Tuning.f(&"support/aura_rage", Support.TUNING[&"support/aura_rage"])
-
-
-## In an aura: its health back support/aura_heal of its most a second (never
+## In an aura: its health back the aura's heal of its most a second (never
 ## the armour: Health.heal).
 func _tick_aura(delta: float) -> void:
 	if _aura_left <= 0.0:
 		return
 	_aura_left = maxf(_aura_left - delta, 0.0)
 	if health != null and not health.is_dead():
-		health.heal(health.max_hp * Tuning.f(&"support/aura_heal", Support.TUNING[&"support/aura_heal"]) * delta)
+		health.heal(health.max_hp * _aura_heal * delta)
 
 
 ## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard (a hatch,
@@ -785,9 +790,9 @@ static func damage_scale_of(source: Node) -> float:
 
 
 ## Rules §8яз (the night bot's seed 50: the inspector kept 8-10 m from the hero
-## 60 s): true when no other live enemy is in the room but supports (the healer,
-## the inspector - no company: they never keep one another running) and
-## phantoms; one under its spawn mark counts (it is coming). The last one keeps
+## 60 s): true when no other live enemy is in the room but those that keep no
+## company (keeps_company: the supports - they never keep one another running -
+## and phantoms); one under its spawn mark counts (it is coming). The last one keeps
 ## no distance: the healer's rule of §7 for every ranged role (the healer, the
 ## inspector, the shooter, the welder, the fixer) - it stands facing the hero and
 ## attacks as ever.
@@ -795,9 +800,9 @@ func is_last_in_room() -> bool:
 	if not is_inside_tree():
 		return false
 	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == self or node is not Enemy or node is Support or Phantom.is_phantom(node):
+		var other := node as Enemy
+		if other == null or other == self or not other.keeps_company:
 			continue
-		var other: Enemy = node
 		if other.health != null and not other.health.is_dead() and not other.is_queued_for_deletion():
 			return false
 	return true

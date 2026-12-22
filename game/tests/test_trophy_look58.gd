@@ -344,7 +344,7 @@ func test_ram_drive_wet_floors_one_over_another_do_not_darken() -> bool:
 	check(not first.is_look_shown() and first.seen() < 0.01, "the older one under the newer: unseen (%.2f)" % first.seen())
 	check(second.is_look_shown() and second.seen() > 0.99, "the newer one seen whole")
 	check(aside.is_look_shown() and aside.seen() > 0.99, "one elsewhere keeps its own")
-	check(first.covers(Vector3(0.0, 0.0, -2.0)) and WetFloor.friction_scale(tree, Vector3(0.0, 0.0, -2.0)) < 0.99, "§8яф.13 the older still wets its floor")
+	check(first.covers(Vector3(0.0, 0.0, -2.0)) and FloorPatch.friction_at(tree, Vector3(0.0, 0.0, -2.0)) < 0.99, "§8яф.13 the older still wets its floor")
 	var water := first.get_node(^"Water") as MeshInstance3D
 	var water_2 := second.get_node(^"Water") as MeshInstance3D
 	check(water.material_override == water_2.material_override and water.material_override == WetFloor.water_material(), "engineering §7: one water material for all of them")

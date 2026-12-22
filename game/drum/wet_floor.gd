@@ -1,6 +1,6 @@
 ## Rules §8яб.5 (task 23): «Таран-привод»'s wet floor - the sector of its swing
 ## wet for `life` seconds: a body flung over it slides farther (its push's
-## friction × FRICTION: 0.67, half as far again; Enemy reads friction_scale()).
+## friction × FRICTION: 0.67, half as far again; a body asks FloorPatch.friction_at()).
 ## The hero is no part of it. Seen as dark water with glints (no blue: the
 ## hero's teal stays his) - its sector of `radius` and `half_arc` round `aim`.
 ## Task 58 (a strong strike as often as it goes, its sweeps one over another): the
@@ -9,7 +9,7 @@
 ## radius; the older still wets its floor, only unseen). The two materials are kept
 ## for the game, an instance fading by its transparency; drawn once by warm().
 class_name WetFloor
-extends Node3D
+extends FloorPatch
 
 const GROUP := &"wet_floors"
 const FRICTION := 0.67
@@ -29,7 +29,6 @@ var aim: Vector3 = Vector3.FORWARD
 var radius: float = 4.0
 var half_arc: float = deg_to_rad(70.0)
 var life: float = 5.0
-var friction: float = FRICTION
 var _left: float = 0.0
 var _hidden: bool = false
 var _seen: float = 1.0
@@ -54,16 +53,8 @@ func setup(p_centre: Vector3, p_aim: Vector3, p_radius: float, arc_deg: float, s
 	return self
 
 
-## The friction share of a push at `point`: `friction` on a wet floor, else 1.
-static func friction_scale(tree: SceneTree, point: Vector3) -> float:
-	if tree == null:
-		return 1.0
-	var least := 1.0
-	for node in tree.get_nodes_in_group(GROUP):
-		var wet := node as WetFloor
-		if wet != null and not wet.is_queued_for_deletion() and wet.covers(point):
-			least = minf(least, wet.friction)
-	return least
+func _init() -> void:
+	friction = FRICTION
 
 
 ## True when `point` (any height) is on its sector.
@@ -81,6 +72,7 @@ func time_left() -> float:
 
 
 func _ready() -> void:
+	super._ready()
 	name = "WetFloor"
 	add_to_group(GROUP)
 	top_level = true
@@ -92,7 +84,7 @@ func _ready() -> void:
 	for node in get_tree().get_nodes_in_group(GROUP):
 		var older := node as WetFloor
 		if older != null and older != self and not older.is_queued_for_deletion() and older.is_look_shown():
-			if Enemy.flat_distance(older.centre, centre) <= older.radius * SAME_SPOT:
+			if Flat.distance(older.centre, centre) <= older.radius * SAME_SPOT:
 				older.hide_look()
 	_show(1.0)
 
@@ -201,5 +193,6 @@ static func warm(parent: Node, at: Vector3) -> void:
 	parent.add_child(wet)
 	# Seen only: it wets nobody's floor.
 	wet.remove_from_group(GROUP)
+	wet.remove_from_group(PATCHES)
 	wet.global_position = at + Vector3(0.0, -4.0, 0.0)
 	wet._show(0.5)

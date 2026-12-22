@@ -157,9 +157,8 @@ func test_two_supports_are_no_company_for_each_other() -> bool:
 	await physics_frames(3)
 	check(healer.is_last_in_room() and inspector.is_last_in_room(), "§8яз a healer and an inspector: each the last (no company)")
 	check(not (healer as Support).has_company() and not (inspector as Support).has_company(), "has_company says so too")
-	# A phantom (the psychosis's, Phantom.META) is no company either.
-	var phantom := _enemy("res://enemies/creep.tscn", Vector3(-6.0, 0.0, 6.0), null)
-	phantom.set_meta(Phantom.META, true)
+	# A phantom (the psychosis's: its scene, the creep's with the Phantom on it) is no company either.
+	var phantom := _enemy(Phantom.SCENE_CREEP, Vector3(-6.0, 0.0, 6.0), null)
 	await physics_frames(3)
 	check(Phantom.is_phantom(phantom), "control: the creep is a phantom")
 	check(healer.is_last_in_room(), "§8яз a phantom is no company")
