@@ -93,7 +93,7 @@ static func build(geometry: Node3D) -> void:
 
 ## The roof's two places (§8х.10), world points on its floor: `light` in front of the gap north-east
 ## of the core, `hatch` in front of the hatch the hero came up by.
-static func spots(arena: Arena) -> Dictionary:
+static func spots(arena: ArenaFrame) -> Dictionary:
 	var light := Vector2(LIGHT_GAP.get_center().x, LIGHT_GAP.end.y + 0.6)
 	var hatch := Vector2(HATCH.x, HATCH.y - 1.4)
 	return {
@@ -103,5 +103,5 @@ static func spots(arena: Arena) -> Dictionary:
 
 
 ## The hatch's kit node of `arena` (its lid the child "Lid"); null before its look.
-static func hatch_of(arena: Arena) -> Node3D:
+static func hatch_of(arena: ArenaFrame) -> Node3D:
 	return arena.find_child(HATCH_NODE, true, false) as Node3D if arena != null else null

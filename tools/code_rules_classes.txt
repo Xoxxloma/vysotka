@@ -6,6 +6,7 @@ AllyLook
 AllyMenu
 Archive
 Arena
+ArenaFrame
 ArmsRaise
 ArtModel
 ArtToon

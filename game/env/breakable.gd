@@ -37,7 +37,7 @@ var index: int = -1
 var footprint: Rect2 = Rect2()
 ## The look that is swapped when it breaks.
 var look: Node3D
-var arena: Arena
+var arena: ArenaFrame
 
 ## The institution's furniture: any blow counts (soften).
 var soft: bool = false
@@ -48,7 +48,7 @@ var _decal: Decal
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: Arena) -> Breakable:
+func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: ArenaFrame) -> Breakable:
 	break_class = p_class
 	index = p_index
 	footprint = p_footprint

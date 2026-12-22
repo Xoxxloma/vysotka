@@ -88,7 +88,7 @@ FRAMES = (
     "enemies/enemy.gd", "enemies/enemy_steering.gd", "enemies/enemy_flight.gd", "enemies/enemy_unstuck.gd",
     "enemies/enemy_sidestep.gd",
     "enemies/enemy_daze.gd", "player/player*.gd", "combat/weapon_base.gd", "art/character_visual.gd",
-    "rooms/arena.gd", "rooms/env_target.gd", "rooms/door.gd", "env/breakable*.gd",
+    "rooms/arena_frame.gd", "rooms/env_target.gd", "rooms/door.gd", "env/breakable*.gd",
     "drum/drum_controller.gd", "waves/wave_director.gd",
     "run/run_director.gd", "run/decree.gd", "run/tiers.gd", "run/tier_def.gd", "run/roles.gd", "run/role_def.gd",
     "ui/run_overlay.gd", "ui/game_hud.gd", "story/story_director.gd", "audio/audio_director.gd",

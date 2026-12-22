@@ -36,7 +36,7 @@ var _shape: CollisionShape3D
 var _model: Node3D
 var _mark: Telegraph
 var _held: Dictionary = {}
-var _arena: Arena
+var _arena: ArenaFrame
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
 

@@ -35,7 +35,7 @@ var _mark: Telegraph
 var _body: StaticBody3D
 var _panel: EnvTarget
 ## Where it lies in the layout (its arena's then; unblocked from that one).
-var _arena: Arena
+var _arena: ArenaFrame
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
 var _held: Dictionary = {}

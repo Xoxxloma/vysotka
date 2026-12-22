@@ -234,16 +234,16 @@ func _open_wall(geometry: Node3D, side: float, runs: Array, half: Vector2) -> vo
 	for node in wall.find_children("*", "MeshInstance3D", false, false):
 		material = (node as MeshInstance3D).material_override
 		(node as MeshInstance3D).visible = false
-	var x := side * (half.x + Arena.WALL_THICKNESS * 0.5)
+	var x := side * (half.x + ArenaFrame.WALL_THICKNESS * 0.5)
 	var cuts: Array = runs.duplicate()
 	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	var z := -half.y - Arena.WALL_THICKNESS
+	var z := -half.y - ArenaFrame.WALL_THICKNESS
 	for cut: Vector2 in cuts:
-		_piece(material, Vector3(x, Arena.WALL_HEIGHT * 0.5, (z + cut.x) * 0.5), Vector3(Arena.WALL_THICKNESS, Arena.WALL_HEIGHT, cut.x - z))
-		_piece(material, Vector3(x, (OPENING_TOP + Arena.WALL_HEIGHT) * 0.5, (cut.x + cut.y) * 0.5), Vector3(Arena.WALL_THICKNESS, Arena.WALL_HEIGHT - OPENING_TOP, cut.y - cut.x))
+		_piece(material, Vector3(x, ArenaFrame.WALL_HEIGHT * 0.5, (z + cut.x) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT, cut.x - z))
+		_piece(material, Vector3(x, (OPENING_TOP + ArenaFrame.WALL_HEIGHT) * 0.5, (cut.x + cut.y) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT - OPENING_TOP, cut.y - cut.x))
 		z = cut.y
-	var end := half.y + Arena.WALL_THICKNESS
-	_piece(material, Vector3(x, Arena.WALL_HEIGHT * 0.5, (z + end) * 0.5), Vector3(Arena.WALL_THICKNESS, Arena.WALL_HEIGHT, end - z))
+	var end := half.y + ArenaFrame.WALL_THICKNESS
+	_piece(material, Vector3(x, ArenaFrame.WALL_HEIGHT * 0.5, (z + end) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT, end - z))
 
 
 func _piece(material: Material, at: Vector3, size: Vector3) -> void:
@@ -275,7 +275,7 @@ func _box(side: float, run: Vector2, half: Vector2) -> void:
 	add_child(floor)
 	_velvet_piece(Vector3(back + side * 0.05, OPENING_TOP * 0.5, (run.x + run.y) * 0.5), Vector3(0.1, OPENING_TOP, run.y - run.x + 0.2))
 	for z: float in [run.x - 0.05, run.y + 0.05]:
-		_velvet_piece(Vector3(middle + side * Arena.WALL_THICKNESS * 0.5, OPENING_TOP * 0.5, z), Vector3(BOX_DEEP - Arena.WALL_THICKNESS, OPENING_TOP, 0.1))
+		_velvet_piece(Vector3(middle + side * ArenaFrame.WALL_THICKNESS * 0.5, OPENING_TOP * 0.5, z), Vector3(BOX_DEEP - ArenaFrame.WALL_THICKNESS, OPENING_TOP, 0.1))
 
 
 func _velvet_piece(at: Vector3, size: Vector3) -> void:

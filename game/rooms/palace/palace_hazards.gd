@@ -116,7 +116,7 @@ static func dress_hatch(body: Node3D, rect: Rect2, inward: Vector2, layout: Room
 	if holder == null:
 		holder = STAND_INS.make(model, size)
 	holder.name = "PalaceHatch"
-	var floor_y := -Arena.WALL_HEIGHT * 0.5
+	var floor_y := -ArenaFrame.WALL_HEIGHT * 0.5
 	holder.position = Vector3(at.x, floor_y + float(look[1]), at.y)
 	holder.rotation.y = atan2(inward.x, inward.y)
 	body.add_child(holder)

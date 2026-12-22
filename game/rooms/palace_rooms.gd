@@ -232,7 +232,7 @@ static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 
 ## Sets the hazards of `arena`'s room under `geometry` when it is one of these: the footlights and the
 ## chandeliers (rooms/palace/). Loaded, not preloaded: those scripts know the arena.
-static func build(arena: Arena, geometry: Node3D) -> void:
+static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	var layout := arena.layout
 	if not is_auditorium(layout):
 		return

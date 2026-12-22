@@ -63,7 +63,7 @@ const CAPTION_TAIL := 0.5
 static var _windows: Dictionary = {}
 
 
-static func dress(arena: Arena, geometry: Node3D, look: Node3D) -> void:
+static func dress(arena: ArenaFrame, geometry: Node3D, look: Node3D) -> void:
 	var layout := arena.layout
 	var root := Node3D.new()
 	root.name = ROOT_NAME
@@ -84,7 +84,7 @@ static func dress(arena: Arena, geometry: Node3D, look: Node3D) -> void:
 ## it; the gap's void goes on over the wall's band.
 static func _parapet(root: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
 	var half := layout.size * 0.5
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	for wall: StringName in [&"WallNorth", &"WallSouth", &"WallWest", &"WallEast"]:
 		var body := geometry.get_node_or_null(NodePath(String(wall)))
 		if body == null:
@@ -162,7 +162,7 @@ static func _wall_pieces(from: float, to: float, cuts: Array[Vector2]) -> Array[
 ## A wall's box `length` along it (x when `along_x`, else z), `height` high, the wall's thickness across;
 ## both grown by `grow`.
 static func _across(length: float, height: float, along_x: bool, grow: float = 0.0) -> Vector3:
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	return Vector3((length if along_x else t) + grow, height, (t if along_x else length) + grow)
 
 
@@ -173,11 +173,11 @@ static func _on_wall(middle: float, height: float, fixed: float, along_x: bool) 
 
 ## The house under the roof: its facade straight down, its windows dim.
 static func _facade(root: Node3D, layout: RoomLayout) -> void:
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	var size := Vector3(layout.size.x + t * 2.0, FACADE_DEPTH, layout.size.y + t * 2.0)
 	var facade := _box(size, _windows_of(0, 2))
 	facade.name = "Facade"
-	facade.position = Vector3(0.0, -Arena.FLOOR_THICKNESS - FACADE_DEPTH * 0.5, 0.0)
+	facade.position = Vector3(0.0, -ArenaFrame.FLOOR_THICKNESS - FACADE_DEPTH * 0.5, 0.0)
 	facade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(facade)
 
@@ -188,7 +188,7 @@ static func _spire(root: Node3D, layout: RoomLayout) -> void:
 	var stone := _material(COLOR_SPIRE, 0.9)
 	var amber := _material(COLOR_SLIT, 0.5, true)
 	var base: Array = SPIRE[0]
-	var middle := -layout.size.y * 0.5 - Arena.WALL_THICKNESS - float(base[1]) * 0.5
+	var middle := -layout.size.y * 0.5 - ArenaFrame.WALL_THICKNESS - float(base[1]) * 0.5
 	var index := 0
 	for tier: Array in SPIRE:
 		var height := float(tier[3]) - float(tier[2])

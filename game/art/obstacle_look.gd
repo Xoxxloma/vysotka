@@ -317,7 +317,7 @@ static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMa
 		paint = RoomLook.wall_material()
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
-	var top := Arena.WALL_HEIGHT
+	var top := ArenaFrame.WALL_HEIGHT
 	var centre := rect.get_center()
 	var column := Node3D.new()
 	column.name = "Column"

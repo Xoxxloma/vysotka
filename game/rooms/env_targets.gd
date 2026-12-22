@@ -147,7 +147,7 @@ const PIT_EDGE := preload("res://art/pit_edge.gd")
 
 
 ## Builds the objects of `arena`'s layout under its geometry.
-static func build(arena: Arena, geometry: Node3D) -> void:
+static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	var layout := arena.layout
 	# On a place of tier 3 its surroundings wear the institution's look (office_hazards.gd), on tier 4 the
 	# palace's (palace_hazards.gd) - the same rules.
@@ -208,7 +208,7 @@ static func _office(target: EnvTarget, office: bool, palace: bool = false) -> En
 
 
 ## True when `world_point` is over a chute hatch of `arena`.
-static func hatch_at(arena: Arena, world_point: Vector3) -> bool:
+static func hatch_at(arena: ArenaFrame, world_point: Vector3) -> bool:
 	if arena == null or arena.layout == null:
 		return false
 	var local := arena.to_local(world_point)
@@ -384,10 +384,10 @@ static func _wall_side(layout: RoomLayout, rect: Rect2) -> Vector2:
 static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 	var white := StandardMaterial3D.new()
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = Arena.COLOR_RAIL_WHITE
+	white.albedo_color = ArenaFrame.COLOR_RAIL_WHITE
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.albedo_color = Arena.COLOR_RAIL_BLACK
+	black.albedo_color = ArenaFrame.COLOR_RAIL_BLACK
 	var frame := Node3D.new()
 	var outer := size + Vector2(bar, bar) * 2.0
 	# Top and bottom run the whole width; the sides fill between them.
@@ -401,7 +401,7 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 		var centre: Vector2 = side[0]
 		var length: float = side[1]
 		var along_x: bool = side[2]
-		var count := maxi(roundi(length / (Arena.RAIL_STRIPE * 0.5)), 1)
+		var count := maxi(roundi(length / (ArenaFrame.RAIL_STRIPE * 0.5)), 1)
 		var piece_length := length / count
 		for i in count:
 			var stripe := BoxMesh.new()
@@ -432,13 +432,13 @@ static func _drop(rect: Rect2, index: int, broken_rim: bool = true, void_sheet: 
 	body.name = DROP_NAME % index
 	body.collision_layer = Layers.RAIL
 	body.collision_mask = 0
-	body.position = Vector3(centre.x, Arena.WALL_HEIGHT * 0.5, centre.y)
+	body.position = Vector3(centre.x, ArenaFrame.WALL_HEIGHT * 0.5, centre.y)
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(rect.size.x, Arena.WALL_HEIGHT, rect.size.y)
+	shape.size = Vector3(rect.size.x, ArenaFrame.WALL_HEIGHT, rect.size.y)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
-	var floor_y := -Arena.WALL_HEIGHT * 0.5
+	var floor_y := -ArenaFrame.WALL_HEIGHT * 0.5
 	var void_mesh := MeshInstance3D.new()
 	void_mesh.name = "Void"
 	var plane := PlaneMesh.new()
@@ -500,13 +500,13 @@ static func _hatch(rect: Rect2, index: int, inward: Vector2, lid: Rect2 = Rect2(
 	body.name = HATCH_NAME % index
 	body.collision_layer = Layers.RAIL
 	body.collision_mask = 0
-	body.position = Vector3(centre.x, Arena.WALL_HEIGHT * 0.5, centre.y)
+	body.position = Vector3(centre.x, ArenaFrame.WALL_HEIGHT * 0.5, centre.y)
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(rect.size.x, Arena.WALL_HEIGHT, rect.size.y)
+	shape.size = Vector3(rect.size.x, ArenaFrame.WALL_HEIGHT, rect.size.y)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
-	var floor_y := -Arena.WALL_HEIGHT * 0.5
+	var floor_y := -ArenaFrame.WALL_HEIGHT * 0.5
 	# The hole in the body's space.
 	var hole := Rect2(-rect.size * 0.5, rect.size)
 	# The black sheet in the frame's opening - the grey room's; the art cuts

@@ -121,9 +121,9 @@ static func _mount(layout: RoomLayout, line: Dictionary, run: Vector2, yields: i
 static func _lines(layout: RoomLayout) -> Array[Dictionary]:
 	var half := layout.size * 0.5
 	var lines: Array[Dictionary] = [
-		{"from": Vector2(-half.x, -half.y), "along": Vector2(1.0, 0.0), "length": layout.size.x, "inward": Vector2(0.0, 1.0), "side": NORTH, "top": Arena.WALL_HEIGHT},
-		{"from": Vector2(half.x, -half.y), "along": Vector2(0.0, 1.0), "length": layout.size.y, "inward": Vector2(-1.0, 0.0), "side": EAST, "top": Arena.WALL_HEIGHT},
-		{"from": Vector2(-half.x, -half.y), "along": Vector2(0.0, 1.0), "length": layout.size.y, "inward": Vector2(1.0, 0.0), "side": WEST, "top": Arena.WALL_HEIGHT},
+		{"from": Vector2(-half.x, -half.y), "along": Vector2(1.0, 0.0), "length": layout.size.x, "inward": Vector2(0.0, 1.0), "side": NORTH, "top": ArenaFrame.WALL_HEIGHT},
+		{"from": Vector2(half.x, -half.y), "along": Vector2(0.0, 1.0), "length": layout.size.y, "inward": Vector2(-1.0, 0.0), "side": EAST, "top": ArenaFrame.WALL_HEIGHT},
+		{"from": Vector2(-half.x, -half.y), "along": Vector2(0.0, 1.0), "length": layout.size.y, "inward": Vector2(1.0, 0.0), "side": WEST, "top": ArenaFrame.WALL_HEIGHT},
 	]
 	for index in layout.obstacles.size():
 		var kind := layout.obstacle_kind(index)
@@ -132,7 +132,7 @@ static func _lines(layout: RoomLayout) -> Array[Dictionary]:
 		if kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL:
 			top = ObstacleLook.mass_height()
 		elif kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) < ObstacleLook.ROOF_FROM:
-			top = Arena.WALL_HEIGHT
+			top = ArenaFrame.WALL_HEIGHT
 		else:
 			continue
 		# Its south face looks at the camera as a north wall; its east face as a

@@ -107,7 +107,7 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 	rng.seed = seed
 	var walls: Array[Transform3D] = []
 	# The block's own walls - the corridor's - where it does not meet the room's: high.
-	var high := Arena.WALL_HEIGHT
+	var high := ArenaFrame.WALL_HEIGHT
 	if rect.position.y > room.position.y + 0.01:
 		_wall_run(walls, rect.position, Vector2(rect.end.x, rect.position.y), WALL, high, rng, false)
 	if rect.end.y < room.end.y - 0.01:

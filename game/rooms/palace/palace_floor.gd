@@ -11,20 +11,20 @@ const SET_OUT := 0.08
 const MAX_VICTIMS := 32
 
 
-static func arena_of(node: Node) -> Arena:
+static func arena_of(node: Node) -> ArenaFrame:
 	if node == null or not node.is_inside_tree():
 		return null
-	return node.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	return node.get_tree().get_first_node_in_group(Groups.ARENA) as ArenaFrame
 
 
 ## `world` in the room's XZ (x = X, y = Z).
-static func local(arena: Arena, world: Vector3) -> Vector2:
+static func local(arena: ArenaFrame, world: Vector3) -> Vector2:
 	var at := arena.to_local(world) if arena != null else world
 	return Vector2(at.x, at.z)
 
 
 ## `rect` (the room's XZ) in everybody's way now: a block of the layout, its nav anew.
-static func block(arena: Arena, rect: Rect2) -> void:
+static func block(arena: ArenaFrame, rect: Rect2) -> void:
 	if arena == null or arena.layout == null:
 		return
 	arena.layout.blocks.append(rect)
@@ -33,7 +33,7 @@ static func block(arena: Arena, rect: Rect2) -> void:
 
 ## `rect` out of the way again - out of `layout` (the one it was blocked in;
 ## null: the arena's), the nav anew while the arena still holds that layout.
-static func unblock(arena: Arena, rect: Rect2, layout: RoomLayout = null) -> void:
+static func unblock(arena: ArenaFrame, rect: Rect2, layout: RoomLayout = null) -> void:
 	if layout == null and arena != null:
 		layout = arena.layout
 	if layout == null:
@@ -48,7 +48,7 @@ static func unblock(arena: Arena, rect: Rect2, layout: RoomLayout = null) -> voi
 ## The nav over `rect` read anew from the layout, and every enemy's route looked
 ## for again now (Enemy's own repath waits up to 2 s: a route through a wall
 ## that just came down would hold it at the wall till then).
-static func refresh(arena: Arena, rect: Rect2) -> void:
+static func refresh(arena: ArenaFrame, rect: Rect2) -> void:
 	if arena.nav != null:
 		arena.nav.open(rect)
 	if not arena.is_inside_tree():
@@ -98,7 +98,7 @@ static func set_out_of_rect(node: Node, rect: Rect2) -> void:
 		_set_out(arena, body, arena.to_global(Vector3(out.x, 0.0, out.y)))
 
 
-static func _set_out(arena: Arena, body: Node3D, world: Vector3) -> void:
+static func _set_out(arena: ArenaFrame, body: Node3D, world: Vector3) -> void:
 	var to := world
 	if arena != null and arena.layout != null:
 		var at := local(arena, world)

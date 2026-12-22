@@ -29,7 +29,7 @@ var _panels: Dictionary[int, EnvTarget] = {}
 var _lamps: Dictionary[int, Array] = {}
 var _sparks: Dictionary[int, Array] = {}
 var _clock: float = 0.0
-var _arena: Arena
+var _arena: ArenaFrame
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
 
@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 
 
 ## Its box in the room's XZ (along an axis: its rect).
-func _footprint(arena: Arena) -> Rect2:
+func _footprint(arena: ArenaFrame) -> Rect2:
 	var p := PF.local(arena, global_transform * Vector3(-length() * 0.5, 0.0, -DEEP * 0.5))
 	var q := PF.local(arena, global_transform * Vector3(length() * 0.5, 0.0, DEEP * 0.5))
 	var lo := Vector2(minf(p.x, q.x), minf(p.y, q.y))

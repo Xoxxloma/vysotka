@@ -74,7 +74,7 @@ static func place(layout: RoomLayout) -> void:
 
 ## Builds the entries of `arena`'s layout under its geometry.
 ## One on a mass of the ducts stays under its cut (§8д.8).
-static func build(arena: Arena, geometry: Node3D) -> void:
+static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	var layout := arena.layout
 	# Tier 2's ways in are workshops' doors (its ducts' keep theirs); the palace's clean ones too
 	# (tier4.md §1.0: no worn iron in it).

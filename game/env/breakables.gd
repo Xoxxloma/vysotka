@@ -47,7 +47,7 @@ const FIND_PLAYER_SEC := 1.0
 ## near the hero (rules §2а).
 const MODULE_REACH := 3.0
 
-var arena: Arena
+var arena: ArenaFrame
 var _pieces: Array[Dictionary] = []
 var _material: StandardMaterial3D
 var _chip_material: StandardMaterial3D
@@ -58,7 +58,7 @@ var _find_left: float = 0.0
 
 ## The breakable things of the room `arena` is (whose Look holds the obstacles'
 ## looks): built afresh, the old ones gone. Returns the manager.
-static func build(p_arena: Arena) -> Breakables:
+static func build(p_arena: ArenaFrame) -> Breakables:
 	for key: StringName in TUNING:
 		Tuning.f(key, TUNING[key])
 	var old := p_arena.get_node_or_null(NodePath(NODE_NAME))

@@ -25,7 +25,7 @@ var clock: float = 0.0
 ## Times it opened (tests, the record).
 var opened: int = 0
 
-var _arena: Arena
+var _arena: ArenaFrame
 var _layout: RoomLayout
 var _edge_shape: CollisionShape3D
 var _rail_shape: CollisionShape3D
@@ -69,13 +69,13 @@ func _ready() -> void:
 	# Its nodes in the room's space round the rect's centre.
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	var local_rect := Rect2(-rect.size * 0.5, rect.size)
-	var edge := PF.wall("HeroWall", local_rect, Arena.WALL_HEIGHT, Layers.EDGE)
-	edge.position = Vector3(0.0, Arena.WALL_HEIGHT * 0.5, 0.0)
+	var edge := PF.wall("HeroWall", local_rect, ArenaFrame.WALL_HEIGHT, Layers.EDGE)
+	edge.position = Vector3(0.0, ArenaFrame.WALL_HEIGHT * 0.5, 0.0)
 	_edge_shape = edge.get_node(^"Shape") as CollisionShape3D
 	_edge_shape.disabled = true
 	add_child(edge)
-	var rail := PF.wall("Rail", local_rect, Arena.WALL_HEIGHT, Layers.RAIL)
-	rail.position = Vector3(0.0, Arena.WALL_HEIGHT * 0.5, 0.0)
+	var rail := PF.wall("Rail", local_rect, ArenaFrame.WALL_HEIGHT, Layers.RAIL)
+	rail.position = Vector3(0.0, ArenaFrame.WALL_HEIGHT * 0.5, 0.0)
 	_rail_shape = rail.get_node(^"Shape") as CollisionShape3D
 	_rail_shape.disabled = true
 	add_child(rail)

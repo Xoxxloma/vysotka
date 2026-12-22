@@ -231,13 +231,13 @@ static func _hide_blocks(geometry: Node3D, layout: RoomLayout) -> void:
 ## Dresses `arena` (built a moment ago). Nothing happens without the art.
 ## Rules §8ял.9: tier 2's floor in order while its kits are made - their spills swapped (WorkshopFloor's
 ## SPILLS, Kit.spill_swaps), cleared after.
-static func dress(arena: Arena) -> void:
+static func dress(arena: ArenaFrame, doors: Array[Door]) -> void:
 	Kit.spill_swaps = WORKSHOP_FLOOR.SPILLS if arena != null and WORKSHOP_FLOOR.on(arena.layout) else {}
-	_dress(arena)
+	_dress(arena, doors)
 	Kit.spill_swaps = {}
 
 
-static func _dress(arena: Arena) -> void:
+static func _dress(arena: ArenaFrame, doors: Array[Door]) -> void:
 	if not available():
 		return
 	var geometry := arena.get_node_or_null(^"Geometry") as Node3D
@@ -269,12 +269,12 @@ static func _dress(arena: Arena) -> void:
 	_outside(look, layout)
 	if Palace.on(layout):  # tier4.md §1.0: the chandeliers' light.
 		ClassicHall.PALACE.relight(look, geometry, layout)
-	_dress_doors(arena, layout)
+	_dress_doors(doors, layout)
 
 
 ## Rules §8ф.2: the roof - no walls, tubes, lamps or the house's mass round it: its parapet, the city and
 ## the night (RoofLook); its things.
-static func _dress_roof(arena: Arena, geometry: Node3D, look: Node3D) -> void:
+static func _dress_roof(arena: ArenaFrame, geometry: Node3D, look: Node3D) -> void:
 	_drop_accents(geometry)
 	_share_lights(arena, 1.0, 1.0)
 	RoofLook.dress(arena, geometry, look)
@@ -303,7 +303,7 @@ static func _drop_accents(geometry: Node3D) -> void:
 
 
 ## The moon on the figures and the fill on the floor at these shares (with `arena` in the tree).
-static func _share_lights(arena: Arena, moon: float, fill: float) -> void:
+static func _share_lights(arena: ArenaFrame, moon: float, fill: float) -> void:
 	if not arena.is_inside_tree():
 		return
 	for light in arena.get_tree().get_nodes_in_group(FIGURE_MOON_GROUP):
@@ -334,8 +334,7 @@ static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) ->
 
 ## The doors of `arena`'s room in its look (DoorLook); the palace's dark wood with no
 ## gilt (tier4.md §1.0, DoorLook.dress_palace).
-static func _dress_doors(arena: Arena, layout: RoomLayout) -> void:
-	var doors := arena.get_doors()
+static func _dress_doors(doors: Array[Door], layout: RoomLayout) -> void:
 	for index in doors.size():
 		if Palace.on(layout) and layout.exit_look == RoomLayout.EXIT_DOOR and DoorLook.dress_palace(doors[index]):
 			continue
@@ -446,7 +445,7 @@ static func _middle(points: Array[Vector2]) -> Vector2:
 ## half-dark: its floor, its walls, dark shapes of its furniture, a dim warm lamp.
 static func _outside(look: Node3D, layout: RoomLayout) -> void:
 	var half := layout.size * 0.5
-	var t := Arena.WALL_THICKNESS
+	var t := ArenaFrame.WALL_THICKNESS
 	var far := OUTSIDE_REACH
 	var pockets: Array[Rect2] = []
 	for index in layout.entry_points.size():
@@ -471,14 +470,14 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 			left.append_array(_minus(slab, hole))
 		slabs = left
 	for index in slabs.size():
-		look.add_child(_slab(slabs[index], Arena.WALL_HEIGHT + CUT_HEIGHT, cut, "Outside%d" % index))
+		look.add_child(_slab(slabs[index], ArenaFrame.WALL_HEIGHT + CUT_HEIGHT, cut, "Outside%d" % index))
 	var drop_near := false
 	for drop in layout.drops:
 		if drop.end.y >= half.y - 0.01:
 			drop_near = true
 	if not drop_near:
 		var south := Rect2(-half.x - t - far, half.y + t, layout.size.x + (t + far) * 2.0, far)
-		look.add_child(_slab(south, Arena.NEAR_WALL_VISUAL_HEIGHT, cut, "OutsideSouth"))
+		look.add_child(_slab(south, ArenaFrame.NEAR_WALL_VISUAL_HEIGHT, cut, "OutsideSouth"))
 
 
 ## `rect` without `hole`: up to four rectangles.
@@ -526,9 +525,9 @@ static func _pocket(look: Node3D, rect: Rect2, side: float, index: int) -> void:
 	wall_material.roughness = 0.95
 	var outer_x := rect.position.x if side < 0.0 else rect.end.x
 	var walls: Array[Array] = [
-		[Vector3(outer_x, Arena.WALL_HEIGHT * 0.5, rect.get_center().y), Vector3(0.3, Arena.WALL_HEIGHT, rect.size.y)],
-		[Vector3(rect.get_center().x, Arena.WALL_HEIGHT * 0.5, rect.position.y), Vector3(rect.size.x, Arena.WALL_HEIGHT, 0.3)],
-		[Vector3(rect.get_center().x, Arena.WALL_HEIGHT * 0.5, rect.end.y), Vector3(rect.size.x, Arena.WALL_HEIGHT, 0.3)],
+		[Vector3(outer_x, ArenaFrame.WALL_HEIGHT * 0.5, rect.get_center().y), Vector3(0.3, ArenaFrame.WALL_HEIGHT, rect.size.y)],
+		[Vector3(rect.get_center().x, ArenaFrame.WALL_HEIGHT * 0.5, rect.position.y), Vector3(rect.size.x, ArenaFrame.WALL_HEIGHT, 0.3)],
+		[Vector3(rect.get_center().x, ArenaFrame.WALL_HEIGHT * 0.5, rect.end.y), Vector3(rect.size.x, ArenaFrame.WALL_HEIGHT, 0.3)],
 	]
 	for wall: Array in walls:
 		var box := BoxMesh.new()
@@ -588,7 +587,7 @@ static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 			var box := (node as MeshInstance3D).mesh as BoxMesh
 			if box != null:
 				box.size.y = LOW_CURB
-				(node as MeshInstance3D).position.y = -Arena.WALL_HEIGHT * 0.5 + LOW_CURB * 0.5
+				(node as MeshInstance3D).position.y = -ArenaFrame.WALL_HEIGHT * 0.5 + LOW_CURB * 0.5
 	_paint(geometry, &"WallSouth", curb)
 
 
@@ -843,7 +842,7 @@ static func _tinted(material: StandardMaterial3D, tint: Color) -> StandardMateri
 
 ## Rules §8с.12: the fog of the game's environment as the room has it - the
 ## workshops' hazy halls denser and warmer, every other room as ever.
-static func _haze(arena: Arena, layout: RoomLayout) -> void:
+static func _haze(arena: ArenaFrame, layout: RoomLayout) -> void:
 	if not arena.is_inside_tree():
 		return
 	var world := arena.get_tree().root.find_child("WorldEnvironment", true, false) as WorldEnvironment
