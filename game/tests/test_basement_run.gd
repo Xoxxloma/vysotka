@@ -1,14 +1,6 @@
-## The basement in the run (rules §8з.3, §8и, §8к.5; tasks 15 and 16): with
-## `run/basement` 1 a run of the tier begins in it - no fight, no enemy, its door
-## to the tier's first room shut, the three at their work; near one its hint (no
-## outline, §8к.6), E a talk (§8и.3, R-83: the hero stands till he moves, Esc
-## or 2.5 m away ends it, at the teacher E too); the purchases before the climb
-## (§8в.16в: the same knobs, two a run) in a talk - E at the doctor the health,
-## the talk goes on; at the engineer the module, its install screen ends the
-## talk, then the basement again; spent or short they say so; near the door
-## «E — выйти», E there and the first room begins, «nothing bought» said as the
-## screen's «Начать» said it; no walk into the door takes the hero. With the knob
-## 0 the run is as before.
+## The basement in the run (rules §8з.3, §8и, §8к.5, §8в.16в): with `run/basement` 1 a run begins in it -
+## no fight, the door shut, the three at work, a talk by E and its purchases before the climb, «E —
+## выйти» at the door to the tier's first room; with the knob 0 the run is as before.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -91,7 +83,7 @@ func _overlays(ally: BasementAlly) -> int:
 	return ally.body_meshes().filter(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay != null).size()
 
 
-## Rules §8н.14 (task 19): E through the talk's lines to its choice.
+## Rules §8н.14: E through the talk's lines to its choice.
 func _to_choice() -> void:
 	var talk := _director.basement_talk()
 	for i in 12:
@@ -208,7 +200,7 @@ func test_near_one_the_hint_and_e_talks() -> bool:
 	return true
 
 
-## R-83: at the teacher E (at the choice, §8н.14) ends the talk too; §8н.14 a
+## At the teacher E (at the choice, §8н.14) ends the talk too; §8н.14 a
 ## move frees nothing in a talk; END_REACH away ends it.
 func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
 	await _build()
@@ -222,8 +214,8 @@ func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
 	await physics_frames(2)
 	await _tap(&"interact")
 	check(teacher.is_talking(), "control: again")
-	# Task 27 §2 (in place of §8н.15б's «the lines once a return»): «Поговорить»
-	# again - his next talk.
+	# «Поговорить» again - his next talk (not §8н.15б's lines once a
+	# return).
 	check(_director.basement_talk().talking_ally() == teacher, "task 27 §2: again, his next talk")
 	Input.action_press(&"move_down")
 	await physics_frames(2)
@@ -238,7 +230,7 @@ func test_e_ends_at_the_teacher_and_walking_off_ends_it() -> bool:
 	return true
 
 
-## §8и.5, R-83: the purchases in a talk - E at the doctor buys the health and the
+## §8и.5: the purchases in a talk - E at the doctor buys the health and the
 ## talk goes on, its line «куплено»; E at the engineer buys the module: its
 ## install screen, the talk ends, then the basement again.
 func test_the_purchases_in_a_talk() -> bool:

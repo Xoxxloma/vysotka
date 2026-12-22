@@ -1,7 +1,6 @@
-## The camera in the basement (rules §8з, the lead after d81ff47; §8к.3, R-82):
-## no fight there - the camera `camera/basement_distance` (0.7, the shelter's
-## 14 x 10 m too) of its distance nearer, the room filling the frame, the hero by its
-## south wall in view; out by E at its door, at the fight's distance again.
+## The camera in the basement (rules §8з, §8к.3): no fight there - nearer by `camera/basement_distance`
+## of its distance, the room filling the frame, the hero by its south wall in view; out by E at its
+## door, at the fight's distance again.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

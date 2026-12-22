@@ -1,15 +1,6 @@
-## The shelter, the basement (rules §8з, §8к; tasks 15 and 16): its own template,
-## no room of the house and no fight room - no enemies, ways in, hazards, shaft
-## or holes; about 14 x 10 m (§8к.3); its one door in the north wall, the blast
-## door (§8к.5); every corner somebody's place and the middle not empty - the
-## engineer north-west, the half car against the north wall with the doctor's
-## seat brought out before it, the teacher south-east with his big bookcase by
-## his desk on the right wall (§8к.10), everyday life south-west, the stores
-## along the walls; the power cables from the car to the bench, the cabinet and the heater; the screens of
-## the plan on the teacher's desk (§8к.4); the new models in their places, no gas
-## cylinder; its light calm - a cold lamp on the right wall, no warm one of the
-## car's, no green or red - and none of the house's order; the hero walks from his spawn to
-## the door and to where he talks to each of the three.
+## The shelter, the basement (rules §8з, §8к): its own template with no enemies, ways in, hazards or
+## holes, its one blast door in the north wall (§8к.5), every corner somebody's place, the models,
+## cables and the plan's screens in place (§8к.4), its calm light; the hero reaches the door and the three.
 extends TestCase
 
 
@@ -66,7 +57,7 @@ func test_every_corner_somebodys() -> bool:
 	check(desk.get_center().x > half.x * 0.4 and desk.get_center().y > half.y * 0.3, "the desk south-east: %s" % desk)
 	check(_kit_at(layout, "basement_board").end.y <= desk.position.y, "the board behind the desk, its face to the camera")
 	check(cabinet.end.x >= half.x - 0.1, "the cabinet on the right wall: %s" % cabinet)
-	# Everyday life, south-west; its hearth out south of the middle (the lead).
+	# Everyday life, south-west; its hearth out south of the middle.
 	for kit: String in ["basement_bed", "basement_radio"]:
 		var place := _kit_at(layout, kit)
 		check(place.get_center().x < -half.x * 0.4 and place.get_center().y > 0.0, "%s south-west: %s" % [kit, place])
@@ -97,7 +88,7 @@ func test_every_corner_somebodys() -> bool:
 	return true
 
 
-## §8к.10 (the author, 5 December): the teacher's cabinet a big bookcase by his
+## §8к.10: the teacher's cabinet a big bookcase by his
 ## desk, not behind him - its kit flush with the desk's east side at the right
 ## wall, the bookcase in it beside the desk (south of the board's line), taller
 ## than a man and wider than the old 1.28 m, turned to the room; the board right
@@ -125,7 +116,7 @@ func test_the_bookcase_by_the_desk() -> bool:
 	return true
 
 
-## §8к.10 (the author's «да», 5 December): the half car the doctor's former
+## §8к.10: the half car the doctor's former
 ## ambulance - its nose (the model's -X) with the open battery bay, no hood lid
 ## over it (§8к.11), to the middle and the camera (south-east), its welded back
 ## with the hatch to the north-west corner; its own picture, not lifted; the
@@ -253,9 +244,8 @@ func _ally_at(who: StringName) -> Vector2:
 	return Vector2.INF
 
 
-## §8з.2, §8к.6: the cold lamp on the right wall, no warm one at the car (its own
-## colours, the author), the teacher's green gone (his own lamp, AllyFigure's),
-## no red; none of the house's order.
+## §8з.2, §8к.6: the cold lamp on the right wall, no warm one at the car, the teacher's green
+## gone (his own lamp, AllyFigure's), no red; none of the house's order.
 ## Built: the blast door in the north wall, the door's own frame and panel hidden;
 ## the plan's screens, amber on black; the heater's coils glowing.
 func test_its_light_and_look() -> bool:

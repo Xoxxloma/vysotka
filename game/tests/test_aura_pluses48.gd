@@ -1,15 +1,12 @@
-## Task 48.9 (the author, 11 Dec: the healer's ring alone read as an attack's red floor - «тонкий
-## круг и плюсики поплотнее»; his pick «92 плюсика»): the aura seen as its thin ring and thin red
-## pluses inside it (AuraLook, aura_pluses.gd) - 92 in the healer's 5 m, spread even (none nearer
-## another than 0.65 m), floating up below the knee; on the room's floor alone, cut again as the
-## healer walks; an elite's denser and brighter; a huge aura (the fused's) as dense, MOST at most;
-## the rage of those in it as before; its death blows them out with the torn ring.
+## The healer's aura as its thin ring and thin red pluses inside it (AuraLook) - spread even, floating
+## below the knee, on the room's floor alone, cut again as the healer walks; an elite's denser and
+## brighter, a huge one as dense (MOST at most); its death blows them out with the torn ring.
 extends TestCase
 
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PLUSES := preload("res://art/aura_pluses.gd")
-## The author's pick and its spacing; the knee (m).
+## The pluses' count and spacing; the knee (m).
 const PICK := 92
 const STEP_M := 0.65
 const KNEE_M := 0.5
@@ -119,7 +116,7 @@ func test_an_elite_s_denser_and_brighter_a_huge_one_as_dense() -> bool:
 	return true
 
 
-## §8як.18 as before: those in the aura wear its pulsing rim.
+## §8як.18: those in the aura wear its pulsing rim.
 func test_the_rage_of_those_in_it_as_before() -> bool:
 	_begin()
 	var creep := _enemy(CREEP_SCENE, Vector3(2.0, 0.0, 0.0))

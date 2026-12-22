@@ -1,13 +1,6 @@
-## Task 105.8 (docs/tasks/84_tier4_palace.md 84.1: «Балерина - пируэт с красной полосой
-## пути не меньше 0.6 с, режет и врагов. Врезалась в стену - падает на 2 с»; the critic's
-## plan .logs/critic/t105/plan.md §2.2: 45 health, the pirouette 22, the strip 0.7 s, her run
-## 12 m at 12 m/s 1 m wide, 3 s between, a leap token - one pirouette at once).
-## - her strip lies on the floor at least 0.6 s before she runs, and the run is along it;
-## - the hero on it is cut once a run; an enemy on it never (task 110, the author: «убрать
-##   френдли файер у крипов»);
-## - a wall at the strip's end lays her down 2 s; the open floor does not;
-## - two ballerinas never pirouette at once;
-## - a punch in her aim breaks it; never an elite.
+## The ballerina's pirouette: her strip lies on the floor at least 0.6 s before she runs along it; it
+## cuts the hero once a run and an enemy never; a wall at its end lays her down 2 s, the open floor
+## does not; two never pirouette at once; a punch in her aim breaks it; she is never an elite.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

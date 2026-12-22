@@ -1,12 +1,6 @@
-## A talk in the basement in the game's own scene (rules §8и.3-5, R-83): by the
-## doctor E opens the window at the bottom of the screen - «Врач», her line (§8н.14:
-## the dialogue's lines first, E through them), then «E — купить здоровье +25 · 40
-## лома»; E buys and the window says «куплено»; Esc ends the talk and closes the
-## window without opening the pause.
-## Rules §8к.5, §8к.8 (task 16): in the shelter none of the game's interface -
-## «Убежище» on the room line; in a talk to the engineer or the doctor the drum
-## and the psychosis, at the teacher not; the hero pushing into its door stays,
-## E by it - room 1 and the interface as it was.
+## A talk in the basement in the game's own scene (rules §8и.3-5, §8н.14): E by the doctor opens the
+## window - her lines, then the purchase, «куплено», Esc ends it without the pause. Rules §8к.5, §8к.8:
+## in the shelter no game interface but «Убежище», the drum and psychosis in some talks, the door by E.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

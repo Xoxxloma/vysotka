@@ -1,16 +1,12 @@
 extends TestCase
-## Task 105.9 (docs/tasks/84_tier4_palace.md 84.1, task 103; the plan .logs/critic/t105/plan.md
-## slice 105.9; the lead: a singer 99 on tier 4): «Колокол» - three singers, one dome. It breathes
-## 5 -> 2.5 -> 5 m in 4 s; heals the enemies inside 1.5 %/s at its peak, 8 %/s squeezed, 6 a
-## second at most, never a singer; the hero inside is hurt only by «форте» (the band inside the
-## edge at the peak) and «пиано» (the small circle squeezed), each warned 0.6 s, once a breath;
-## its own never; a singer dead - its peak 5 -> 4 -> 3, the last - the dome torn; the three walk
-## in a knot and stand 4.5 m off the hero.
+## «Колокол» - three singers, one dome: it breathes 5 -> 2.5 -> 5 m and heals the enemies inside (never
+## a singer); «форте» and «пиано» hurt the hero, each warned, once a breath, its own never; a dead
+## singer shrinks its peak, the last tears it; the three walk in a knot and stand off the hero.
 
 const SINGER := preload("res://enemies/bell_singer.tscn")
 const CREEP := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_bell105"
-## The rule's numbers (84.1, 103б-в; the lead's 99).
+## The rule's numbers.
 const HP_T4 := 99.0
 const FORTE_T4 := 30.0
 const PIANO_T4 := 37.5
@@ -158,7 +154,7 @@ func test_its_numbers_and_tier_four() -> bool:
 	return true
 
 
-## 84.1: 5 m -> 2.5 m -> 5 m in 4 s, a cosine.
+## 5 m -> 2.5 m -> 5 m in 4 s, a cosine.
 func test_the_dome_breathes_five_to_two_and_a_half_in_four_seconds() -> bool:
 	_begin()
 	var singers := _trio(Vector3.ZERO)
@@ -189,7 +185,7 @@ func test_the_dome_breathes_five_to_two_and_a_half_in_four_seconds() -> bool:
 	return true
 
 
-## 103б §2: 1.5 %/s at its peak, 8 %/s squeezed (by the dome's radius), 6 a second at most.
+## 1.5 %/s at its peak, 8 %/s squeezed (by the dome's radius), 6 a second at most.
 func test_it_heals_the_more_the_smaller_up_to_six_a_second() -> bool:
 	_begin()
 	var singers := _trio(Vector3.ZERO)
@@ -219,7 +215,7 @@ func test_it_heals_the_more_the_smaller_up_to_six_a_second() -> bool:
 	return true
 
 
-## 103б §2: the dome never heals the singers, themselves or one another.
+## The dome never heals the singers, themselves or one another.
 func test_it_never_heals_the_singers() -> bool:
 	_begin()
 	var singers := _trio(Vector3.ZERO)
@@ -258,7 +254,7 @@ func _taken_at(distance: float) -> Dictionary:
 	return {"hits": hits, "warned": warned[1], "trio": trio}
 
 
-## 103в: inside, between the band and the small circle, nothing hurts him.
+## Inside, between the band and the small circle, nothing hurts him.
 func test_the_hero_inside_is_not_hurt_between_its_blows() -> bool:
 	var taken: Dictionary = await _taken_at(3.4)
 	check_eq((taken["hits"] as Array).size(), 0, "3.4 m off: no blow in a breath")
@@ -267,7 +263,7 @@ func test_the_hero_inside_is_not_hurt_between_its_blows() -> bool:
 	return true
 
 
-## 84.1: «форте» - the band inside the edge at the peak, once a breath, 20 (×1.5: 30), warned 0.6 s.
+## «форте» - the band inside the edge at the peak, once a breath, 20 (×1.5: 30), warned 0.6 s.
 func test_forte_hits_him_on_the_band_at_the_peak() -> bool:
 	var taken: Dictionary = await _taken_at(STAND)
 	var hits: Array = taken["hits"]
@@ -278,7 +274,7 @@ func test_forte_hits_him_on_the_band_at_the_peak() -> bool:
 	return true
 
 
-## 84.1: «пиано» - the small circle at their feet squeezed, once a breath, 25 (×1.5: 38), warned 0.6 s.
+## «пиано» - the small circle at their feet squeezed, once a breath, 25 (×1.5: 38), warned 0.6 s.
 func test_piano_hits_him_at_their_feet_squeezed() -> bool:
 	var taken: Dictionary = await _taken_at(1.7)
 	var hits: Array = taken["hits"]
@@ -289,7 +285,7 @@ func test_piano_hits_him_at_their_feet_squeezed() -> bool:
 	return true
 
 
-## 103в: «своих он бить не должен» - an enemy on the band at the peak is healed, never hit.
+## Its own never: an enemy on the band at the peak is healed, never hit.
 func test_its_own_are_never_hit() -> bool:
 	_begin()
 	var singers := _trio(Vector3.ZERO)
@@ -304,7 +300,7 @@ func test_its_own_are_never_hit() -> bool:
 	return true
 
 
-## 84.1: a singer dead - its peak 5 -> 4 -> 3 m; the last - the dome torn.
+## A singer dead - its peak 5 -> 4 -> 3 m; the last - the dome torn.
 func test_a_dead_singer_narrows_its_peak() -> bool:
 	_begin()
 	var singers := _trio(Vector3.ZERO)
@@ -328,7 +324,7 @@ func test_a_dead_singer_narrows_its_peak() -> bool:
 	return true
 
 
-## 84.1: the three walk slowly in a knot to the hero and stand 4.5 m off him.
+## The three walk slowly in a knot to the hero and stand 4.5 m off him.
 func test_the_three_walk_in_a_knot_and_stand_off_him() -> bool:
 	_begin()
 	var hero := _hero(Vector3(0.0, 0.0, -14.0))
@@ -353,7 +349,7 @@ func test_the_three_walk_in_a_knot_and_stand_off_him() -> bool:
 
 
 ## In the palace: she comes as herself (one of the palace's roles, her scene by default), and tier 4's
-## ladder makes her 99 (the lead), «форте» 30, «пиано» 37.5; the heal's cap its own 6.
+## ladder makes her 99, «форте» 30, «пиано» 37.5; the heal's cap its own 6.
 func test_she_comes_in_the_palace_on_tier_four_numbers() -> bool:
 	_begin()
 	check_eq(BellSinger.ROLE, Roles.BELL, "one role name")
