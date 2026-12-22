@@ -1,24 +1,6 @@
-## Rules §8о.4 (task 20; the critic's review, e8a5d30): the Trio's entrance as
-## the fight in her arena begins. RunDirector makes it once the room is built
-## (boss/intro 1); it waits for her to stand there (her spawn done), then:
-## - the full one (the first meeting by boss_met, or boss/intro_full 1): black
-##   bars; her heads go round once - the cook, the cleaner, the concierge - each
-##   says its line (BOSS_INTRO_<HEAD>_<N>, the one the data chose) in the dialogue
-##   window with its portrait, the hero's dimmed on the right; between them the
-##   head turns with the drum's mechanical click and the common portrait shows;
-##   after the concierge a fourth click with no line - back to the cook, the whole
-##   turn; about 14 s;
-## - the short one (the meetings after; the author, 82c55c8): no bars, a head at
-## random and a line of its five at random, never the same line twice running;
-## the fight begins with that head (phase 1 round from it); the window goes by
-## itself in SHORT_SEC, sooner by E or a punch.
-## - the house remembers (rules §8ц.2 with the critic's §8ц.7, task 21): the
-## short one with the head she fell under last (RunDirector.house_trio) and a
-## line of its «помню» (BOSS_REMEMBER_<HEAD>_<N>) in place of the random one.
-## While it lasts she stands and nothing hurts her (Boss.held), the hero has no
-## control, the others the wave brought stand. A short E - the rest of the line,
-## then the next; a short Esc or Start - the pause, it waits; E or Esc held
-## HOLD_SEC (Y or B) - straight to the fight. No «Esc — уйти» in the window.
+## Rules §8о.4, §8ц.2: the Trio's entrance as her arena's fight begins - the full
+## round of three heads at the first meeting, a short line of one head after (her
+## «помню» line once the house remembers); she stands and the hero waits meanwhile.
 class_name BossIntro
 extends Node
 
@@ -120,7 +102,7 @@ func _process(delta: float) -> void:
 		_started = true
 		_begin()
 		return
-	# A long frame (a room just built) no step of it: the short one's 2.5 s are seen.
+	# A long frame (a room just built) is no step of it: the short one's 2.5 s are seen.
 	_age += minf(delta, 0.1)
 	if is_typing():
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(_text().length()))

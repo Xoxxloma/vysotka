@@ -1,16 +1,6 @@
-## Rules §8х.4 with §8х.10 (task 21, idea 7), slice C: the choice on the roof,
-## in the world. After the fourth breakthrough the core's fall holds the run
-## (StoryDirector: hold_roof) and the roof opens its two ways:
-## - north, beyond the fallen core and the spire, the light: the car's
-##   headlights (Headlights' beams, the scenes' shape) a warm column up from
-##   below the parapet's gap (RoofLightGap), a path to it;
-## - south, the hatch the hero came up by: its lid open, the basement's warm
-##   light in it and the three's dark shapes down there, a path to it.
-## Near each its prompt («удерживай E — в свет», «удерживай E — вниз»); the
-## first touch of E lights its path only, held HOLD_SEC (its ring as the
-## cutscene's skip) it decides - `decided(end)`: WAKE (the screen floods white)
-## or STAY (to the hatch, the dark). No fight, no time, no line; the ending is
-## saved (MetaStore.set_ending) before the run is won.
+## Rules §8х.4, §8х.10: the choice on the roof, in the world - north the headlights'
+## light (WAKE), south the open hatch to the basement (STAY); E held HOLD_SEC at one
+## decides, and the ending is saved before the run is won.
 class_name RoofChoice
 extends Node
 

@@ -1,14 +1,6 @@
-## Rules §8ш.2 (task 21, idea 10): a resident's talk - his name on the plate of
-## the dialogue window (TalkPanel.show_voice), his 1-2 lines typed one after another: E the rest of a line, then
-## the next; after the last, lines_done (the director offers the deals). The
-## line after a deal (after()): shown till E or AFTER_SEC, then finished. While
-## it lasts the hero has no control. Task 37.1 (start_lines, NeighbourTalks): a
-## speaker a line - the neighbour's, the queue's three, the hero's on his teal plate;
-## talk_heard once E passes the line of `heard_at` (the meeting talk's last). The
-## neighbours' portraits (the author 10 Dec, 407cb2ac): each line's speaker's
-## (`whos`, NeighbourTalks.portrait_of) bright on the left, the hero's dimmed on the
-## right - his line his bright and the neighbour's (`portrait`) dimmed, as the three's
-## in the basement; one with no portrait (the stray thing) as before, a plate alone.
+## Rules §8ш.2: a resident's talk in the dialogue window - each line by its speaker
+## (the neighbour, the queue's three, the hero), E the rest of a line then the next;
+## after the last, lines_done (the deals). The hero has no control meanwhile.
 class_name ResidentTalk
 extends Node
 
@@ -23,7 +15,7 @@ const VOICE := Color(0.78, 0.8, 0.84)
 
 var title: String = ""
 var lines: Array[String] = []
-## Task 37.1: each line's speaker's plate ("" for `title`) and the hero's lines.
+## Each line's speaker's plate ("" for `title`) and the hero's lines.
 var names: Array[String] = []
 var heroes: Array[bool] = []
 ## The neighbour's portrait (NeighbourTalks.portrait_of; &"" none) - his lines'
@@ -39,7 +31,7 @@ var _after: bool = false
 var _age: float = 0.0
 var _running: bool = false
 var _waiting: bool = false
-## Task 48.8: the frame the talk was shut in (-1 never) - the E that shut it does
+## The frame the talk was shut in (-1 never) - the E that shut it does
 ## not open it again (RunDirector's EventsPart reads it).
 var closed_frame: int = -1
 
@@ -65,7 +57,7 @@ func start(p_title: String, p_lines: Array[String], player: Node) -> void:
 	_show()
 
 
-## Task 37.1: `entries` ({text, name, hero, heard}: NeighbourTalks.opening) said in
+## `entries` ({text, name, hero, heard}: NeighbourTalks.opening) said in
 ## turn, each by its speaker; then as start().
 func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
 	var texts: Array[String] = []
@@ -89,9 +81,9 @@ func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> v
 		_show()
 
 
-## The line after a deal: shown, then finished. Task 48.8: his short line when the
-## hero comes back after the deal, by `speaker` (his plate's name; "" the title's)
-## with `who`'s portrait (&"" the neighbour's).
+## The line after a deal, or his short line when the hero comes back after it:
+## shown, then finished; by `speaker` (his plate's name; "" the title's) with
+## `who`'s portrait (&"" the neighbour's).
 func after(text: String, speaker: String = "", who: StringName = &"") -> void:
 	names.assign([speaker])
 	heroes.clear()
@@ -108,7 +100,7 @@ func after(text: String, speaker: String = "", who: StringName = &"") -> void:
 	_show()
 
 
-## Task 48.8: the hero back after the deal - `line` ({text, name, who}:
+## The hero back after the deal - `line` ({text, name, who}:
 ## NeighbourTalks.again) said as the line after a deal, no deals after it.
 func say_again(p_title: String, line: Dictionary, player: Node) -> void:
 	title = p_title

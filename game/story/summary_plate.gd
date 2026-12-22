@@ -1,22 +1,6 @@
-## Rules §8н.8, 15а-б (task 19): the run's summary over the shelter after a
-## return - «Ярус 1 · комнат N · лом +N · психоз N» (the strings' SUMMARY_LINE;
-## the rooms done, R-85; the psychosis as the run ended), no word «смерть». It
-## stays SHOW_SEC or till E, a punch or Esc after its first LOCK_SEC; moving never
-## closes it.
-## Rules §8яж (A6) with §8яж.6: the run's results under the line (RunStatsView,
-## SHORT: «Добил», the three that hurt most, the shots with the misfires, the
-## psychosis) and «{interact} — дальше» under them; with them it never closes by
-## itself - only E, a punch or Esc after LOCK_SEC.
-## Task 48.5 (the author: «карточка, которая после игры отображается, её бы тоже в
-## общем дизайне отрисовать»): drawn as the pause and its «Прокачка» - their plate
-## (PauseOverlay.panel_box: solid dark, our ochre's rim), cream and ochre inks, no
-## white, no signal colour. The line's place («Ярус 2 · Цеха») a heading in ochre,
-## its numbers tiles beside it (a number large, its word under it); the results on
-## the left, the run's cards on the right as «Прокачка» shows them (RunCards, the
-## summary's "cards"). It stays over the house's plate (GameHud.HOUSE_LOW, §8яж.6).
-## Task 67 (the cards' levels: the ceilings open between runs): what the run opened -
-## «ОТКРЫТО: ур. 2 у всех карт и модулей» - a strip under the head (UnlockNote, the
-## summary's "unlocked" or its stages); none opened, no strip.
+## Rules §8н.8, §8н.15а-б, §8яж: the run's summary over the shelter after a return -
+## the line (SUMMARY_LINE), the run's results, cards and what it opened, on the pause's
+## plate; shut by E, a punch or Esc after LOCK_SEC (by itself after SHOW_SEC without results).
 class_name SummaryPlate
 extends CanvasLayer
 
@@ -29,13 +13,13 @@ const LOCK_SEC := 1.0
 const LAYER := 40
 const LINE_KEY := "SUMMARY_LINE"
 const LINE := "Ярус %d · комнат %d · лом +%d · психоз %d"
-## Rules §8с.8 (task 21): the line of a tier with a name (SUMMARY_LINE_NAMED).
+## Rules §8с.8: the line of a tier with a name (SUMMARY_LINE_NAMED).
 const NAMED_KEY := "SUMMARY_LINE_NAMED"
 const NAMED := "Ярус %d · %s · комнат %d · лом +%d · психоз %d"
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"punch", &"pause"]
 ## §8яж: its last line, how to shut it (the key by the device).
 const CLOSE_KEY := &"STATS_CLOSE"
-## Task 48.5: the plate's top (px of the 1600 x 900 base, under the room's name).
+## The plate's top (px of the 1600 x 900 base, under the room's name).
 const TOP := 84.0
 ## The line's parts and a tile's: «комнат 11» - its word and its number.
 const PART_SEP := " · "
@@ -49,13 +33,13 @@ const CARDS_MOST := 14
 var panel: PanelContainer
 ## The place of the line («Ярус 2 · Цеха»), its heading.
 var label: Label
-## Task 48.5: the line's numbers, a tile each.
+## The line's numbers, a tile each.
 var tiles: HBoxContainer
 ## §8яж: the results and the line how to shut it (hidden with no results).
 var stats: RunStatsView
-## Task 48.5: the run's cards.
+## The run's cards.
 var cards: RunCards
-## Task 67: what the run opened (hidden with none).
+## What the run opened (hidden with none).
 var unlock: UNLOCK
 var close_hint: Label
 var _line: String = ""
@@ -145,7 +129,7 @@ static func line_of(summary: Dictionary) -> String:
 	var text := String(TranslationServer.translate(LINE_KEY))
 	if text == LINE_KEY or text.is_empty():
 		text = LINE
-	# Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комнат N ...».
+	# Rules §8с.8: a tier with a name - «Ярус 2 · Цеха · комнат N ...».
 	var tier_name := String(summary.get("tier_name", ""))
 	if int(summary.get("tier", 0)) >= 2 and not tier_name.is_empty():
 		var named := String(TranslationServer.translate(NAMED_KEY))
@@ -155,7 +139,7 @@ static func line_of(summary: Dictionary) -> String:
 	return text % [int(summary.get("level", 1)), int(summary.get("rooms_done", 0)), int(summary.get("scrap", 0)), roundi(float(summary.get("psychosis", 0.0)))]
 
 
-## Task 48.5: `line` cut into its place and its tiles - [place, [[word, number], ...]]:
+## `line` cut into its place and its tiles - [place, [[word, number], ...]]:
 ## a part ending in a number («комнат 11», «лом +140») a tile, the rest the place
 ## («Ярус 2 · Цеха»; a tier's own number stays in it). No tile: the whole line the place.
 static func split_line(line: String) -> Array:
@@ -219,7 +203,7 @@ func is_open() -> bool:
 	return _open
 
 
-## Task 67: what the run opened as the strip says it ("" none).
+## What the run opened as the strip says it ("" none).
 func unlock_text() -> String:
 	return unlock.text() if unlock != null else ""
 
@@ -234,7 +218,7 @@ func stats_text() -> String:
 	return stats.get_text() if stats != null and stats.visible else ""
 
 
-## Task 48.5: the run's cards on it («Улучшения: «…» · …»); "" with none.
+## The run's cards on it («Улучшения: «…» · …»); "" with none.
 func cards_text() -> String:
 	return cards.get_text() if cards != null else ""
 

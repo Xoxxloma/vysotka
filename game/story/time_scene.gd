@@ -1,9 +1,6 @@
-## Rules §8х.2 (task 21, idea 7): breakthrough 4's scene «Время» - the yard of
-## «Перед делом», the same car, its headlights on (§8х.10); the light goes in
-## steps: day, night, day (the dark between them a blink). The hero in his seat
-## out cold, the drip by him; the engineer asleep at the hood (on a crate, his
-## head fallen), the teacher crossing out the days in her notebook, the doctor
-## at the wheel. No line. 12-15 s; no signal of the house, no red.
+## Rules §8х.2, §8х.10: breakthrough 4's scene «Время» - the car in the yard
+## through day, night, day (a blink between), the hero out cold, the three
+## waiting. No line; no signal of the house, no red.
 class_name TimeScene
 extends BeforeTheJob
 
@@ -42,7 +39,7 @@ func _build() -> void:
 	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
 	sun.rotation = Vector3(deg_to_rad(-52.0), deg_to_rad(28.0), 0.0)
-	# The yard's day; the figures keep their warm glows (the sun bleached them).
+	# The figures keep their warm glows: the sun would bleach them.
 	sun.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 	sun.visible = false
 	add_child(sun)
@@ -80,7 +77,7 @@ func set_day(on: bool) -> void:
 	if camera != null:
 		camera.environment = _day_env if on else _night_env
 	sun.visible = on
-	# The headlights on all the while; their beams faint in the day.
+	# Headlight beams faint in the day.
 	Headlights.set_glow(headlights, DAY_GLOW if on else Headlights.GLOW)
 	for node: Node in get_children():
 		var named := String(node.name)

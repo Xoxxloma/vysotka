@@ -1,19 +1,17 @@
-## Task 49.P2 (the author: «пролог выглядит сейчас как презентация PowerPoint, а не тяжёлый
-## пролог»; the lead's ideas, «идеи по поводу пролога окей»): a comic played as a film - its
-## "film" block (ComicBook.film), ComicPlayer in that mode drives it by the comic's clock.
-## - Each picture full screen (cover), no pages, no frames; a slow heavy move in it (its centre
-##   `from` -> `to` in the picture, its zoom `zoom` [start, end], eased heavy); cut hard to the
-##   next at its `cuts` (the music's hits).
-## - Depth without new pictures: the picture shifted by a depth of its own kind (rows: the bottom
-##   near; radial: far at its `point`), and a layer of fog, dust or rain over it moving faster.
-## - Film: grain, a vignette, a flicker of the light; stronger from `dark_from` on (the dark half).
-## - The catastrophe's panel (`glitch`): the frame torn in bands from its cut (the music's build
-##   broken off), its colours split, its torn bands running with the glitch's black-and-white
-##   static (task 57; was violet: the bible - static is the glitch's alone); on its `hit` (seconds in: the music's first big hit) a white flash, a shake, its sound.
-## - Its captions as subtitles at the bottom, word by word (REVEAL_CPS), no plate: cream
-##   (PauseOverlay.PAPER) with a dark shadow, wrapped to CAPTION_WIDTH of the screen.
-## - A hit in the sound on a cut (its panel's `sound`, `db`).
+## A comic played as a film - its "film" block (ComicBook.film), driven by ComicPlayer on
+## the comic's clock: full-screen pictures with slow heavy moves, hard cuts on the music's hits.
 extends Control
+
+# - Each picture full screen (cover), no pages, no frames; its centre `from` -> `to`, its zoom
+#   `zoom` [start, end], eased heavy; a hard cut to the next at its `cuts`.
+# - Depth without new pictures: the picture shifted by a depth of its own kind (rows: the bottom
+#   near; radial: far at its `point`), and a layer of fog, dust or rain over it moving faster.
+# - Film: grain, a vignette, a flicker of the light; stronger from `dark_from` on (the dark half).
+# - The catastrophe's panel (`glitch`): the frame torn in bands from its cut, its colours split,
+#   the bands running with black-and-white static (static is the glitch's alone); on its `hit`
+#   a white flash, a shake, its sound.
+# - Captions as subtitles at the bottom, word by word (REVEAL_CPS), cream with a dark shadow,
+#   wrapped to CAPTION_WIDTH of the screen.
 
 const NAME := "Film"
 const REVEAL_CPS := 24.0

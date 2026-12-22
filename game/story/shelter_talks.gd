@@ -1,33 +1,17 @@
-## Task 27 §2-3 (the author's plan; the lead's order of the conditions): what
-## the three say as the hero comes back to the shelter, and their talks.
-##
-## Entry lines (entry(); the author's §8як.1, aac730d): one of the three speaks
-## a set of his - 2-3 lines in a row about one thing, a short monologue - of
-## the first condition of the run that ended (conditions(), in LEVELS' order:
-## a breakthrough > the first meeting > a record > deaths in a row at one place
-## > what killed him > the psychosis's breakdown or peak > how far he went >
-## nothing special) that any of them has a set for (its `when` true of the
-## run); never the set said last, and another speaker than the last when there
-## is one. With nothing special (or how far he went) a scene of the three among
-## themselves plays instead, each once.
-##
-## Talks («Поговорить», next_conv()): the first meeting's (the old group meet),
-## then «after the breakthrough N» (after_conv N; the old after<N> without it),
-## then the talks open (conv, `open` true of the run) in order, none again till
-## all open ones are heard; with no talks of his in the file the old round
-## (Dialogues.round_next) one line a talk. Task 62.3: a talk `"once": true` (the
-## three's explanations, how_*) is heard once - never in the round again, its mark
-## kept when the round begins anew; «Напомни» (remind()) says it again on asking.
-##
-## The lines are the scriptwriter's (game/text/dialogues.json: in, conv,
-## after_conv per ally, scenes; keys of the strings table); the old groups of
-## task 20 count as the lead had it: meet the first talk, return's lines the
-## entry's when no one has a set (their `when`: more_rooms a record, end death
-## any death, the rest nothing special; the scriptwriter's sets hold them all
-## since 4fe91c4), after<N> the talk after breakthrough N. What was said is
-## the save's ([talks]; MetaStore.reset_talks).
+## What the three say as the hero comes back to the shelter (entry sets by the run's
+## first true condition, §8як.1), and their talks («Поговорить», «Напомни»); what
+## was said is kept in the save ([talks]).
 class_name ShelterTalks
 extends RefCounted
+
+# Entry: one of the three speaks a set of his (2-3 lines on one thing) of the first
+# condition of the run that ended (conditions(), LEVELS' order) any of them has a set
+# for; never the set said last, another speaker than the last when there is one. With
+# nothing special (or how far he went) a scene of the three plays instead, each once.
+# Talks: the first meeting's, then «after breakthrough N», then the open ones in order,
+# none again till all are heard; a talk `"once": true` is heard once, «Напомни» says
+# it again. The lines: game/text/dialogues.json (in, conv, after_conv per ally, scenes);
+# the old groups (meet, return, after<N>) when a speaker has none.
 
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const FIRST := &"first"
@@ -37,10 +21,10 @@ const GENERAL := &"general"
 ## A scene of the three said at entry (entry()'s cond).
 const SCENE := &"scene"
 const AFTERS: Array[StringName] = [&"after1", &"after2", &"after3", &"after4"]
-## What killed him (the save's killer, RunDirector._kind_of_killer); task 100: the
-## Kadrovik his own, no fallback to the works' («цеха» are tier 2's).
+## What killed him (the save's killer, RunDirector._kind_of_killer); the Kadrovik
+## his own, no fallback to the works' («цеха» are tier 2's).
 const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "kadrovik", "breakdown", "fall"]
-## The lead's order: each level's conditions rank alike.
+## The conditions' order: each level's rank alike.
 const LEVELS: Array = [
 	[&"after4", &"after3", &"after2", &"after1"],
 	[FIRST],
@@ -70,7 +54,7 @@ const IN_WHO_LAST := "in_who_last"
 ## the last talk after one.
 const CONV_HEARD := "conv_"
 const AFTER_TALK := "after_conv"
-## Task 27 §2: F1 «Рыжий отвечает: да / нет» - the hero's answers in a talk.
+## «Рыжий отвечает: да / нет» - the hero's answers in a talk.
 const ANSWERS_KEY := &"talk/hero_answers"
 const TUNING: Dictionary[StringName, float] = {ANSWERS_KEY: 1.0}
 
@@ -148,7 +132,7 @@ static func conditions(story: Dictionary) -> Array[StringName]:
 	return out
 
 
-## The rank of `cond` in the lead's order (0 the first); LEVELS.size() unknown.
+## The rank of `cond` in LEVELS (0 the first); LEVELS.size() unknown.
 static func rank_of(cond: StringName) -> int:
 	for level in LEVELS.size():
 		if (LEVELS[level] as Array).has(cond):
@@ -204,7 +188,7 @@ static func entry() -> Array[Dictionary]:
 
 ## The entry sets of `who` for `cond` whose `when` is true of `story`:
 ## [{id, lines: [keys]}]. The file's «in» (a set {id, cond, lines, when}; a
-## line of before {text, cond} a set of one); with no «in» of his, task 20's
+## line of before {text, cond} a set of one); with no «in» of his, the old
 ## «return» lines, each a set of one (more_rooms true - a record; end death -
 ## any death; else nothing special).
 static func entry_sets(who: StringName, cond: StringName, story: Dictionary) -> Array[Dictionary]:
@@ -234,7 +218,7 @@ static func entry_sets(who: StringName, cond: StringName, story: Dictionary) -> 
 	return out
 
 
-## Task 20's «return» line (its `when`) said for `cond`.
+## The old «return» line (its `when`) said for `cond`.
 static func _old_cond_fits(when: Variant, cond: StringName) -> bool:
 	var asks: Dictionary = when if when is Dictionary else {}
 	if asks.get("more_rooms", null) == true:
@@ -244,12 +228,12 @@ static func _old_cond_fits(when: Variant, cond: StringName) -> bool:
 	return cond == GENERAL
 
 
-## §2: the next talk with `who` («Поговорить») - {id, lines: [{who, text,
+## The next talk with `who` («Поговорить») - {id, lines: [{who, text,
 ## expression, answers: [{text, reply}]}]}, marked heard; {} with none. The
-## scriptwriter's conv holds every talk, the meeting its MEET_ID (the first
-## talk, once, never in the round); with no conv, task 20's meet and round.
+## file's conv holds every talk, the meeting its MEET_ID (the first talk, once,
+## never in the round); with no conv, the old meet and round.
 const MEET_ID := "meet"
-## Task 62.3: «Напомни»'s talk (BasementTalk's).
+## «Напомни»'s talk (BasementTalk's).
 const REMIND_ID := "remind"
 
 
@@ -257,7 +241,7 @@ static func next_conv(who: StringName) -> Dictionary:
 	var story := facts()
 	var convs: Variant = Dialogues.raw(String(who), "conv")
 	var listed: Array = convs if convs is Array else []
-	# The meeting first, all of it, once (task 20's mark).
+	# The meeting first, all of it, once (the old mark).
 	if MetaStore.talk_value(who, Dialogues.HEARD_MEET) == 0:
 		for conv: Variant in listed:
 			if conv is Dictionary and str((conv as Dictionary).get("id", "")) == MEET_ID:
@@ -291,8 +275,7 @@ static func next_conv(who: StringName) -> Dictionary:
 			return {}
 		var fresh := open.filter(func(c: Dictionary) -> bool: return MetaStore.talk_value(who, CONV_HEARD + str(c.get("id", ""))) == 0)
 		if fresh.is_empty():
-			# §2: all of the open ones heard - they go round again (task 62.3: a talk
-			# said once is not among them).
+			# All of the open ones heard - they go round again, but a talk said once.
 			for conv in open:
 				MetaStore.set_talk_value(who, CONV_HEARD + str(conv.get("id", "")), 0)
 			fresh = open
@@ -305,7 +288,7 @@ static func next_conv(who: StringName) -> Dictionary:
 	return {}
 
 
-## Task 62.3: talk `conv` (the file's) is said once (`"once": true`).
+## Talk `conv` (the file's) is said once (`"once": true`).
 static func once(conv: Variant) -> bool:
 	return conv is Dictionary and bool((conv as Dictionary).get("once", false))
 
@@ -315,7 +298,7 @@ static func heard_conv(who: StringName, id: String) -> bool:
 	return MetaStore.talk_value(who, CONV_HEARD + id) != 0
 
 
-## Task 62.3 («Напомни»): what `who` may say again - his group remind's items whose
+## «Напомни»: what `who` may say again - his group remind's items whose
 ## talk was heard ({text: the hero's question, conv: the talk's id}), in its order.
 static func remind_items(who: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -328,7 +311,7 @@ static func remind_items(who: StringName) -> Array[Dictionary]:
 	return out
 
 
-## Task 62.3: «Напомни» with `who` - {id REMIND_ID, lines: his question, its answers
+## «Напомни» with `who` - {id REMIND_ID, lines: his question, its answers
 ## the heard talks' and «Ничего.» (conv ""), shown with the hero's answers off too
 ## ("remind" true)}; {} with nothing heard.
 static func remind(who: StringName) -> Dictionary:
@@ -342,7 +325,7 @@ static func remind(who: StringName) -> Dictionary:
 	return {"id": REMIND_ID, "lines": lines}
 
 
-## Task 62.3: talk `id` of `who` said again - its lines, the hero's answers left out
+## Talk `id` of `who` said again - its lines, the hero's answers left out
 ## (their replies too), nothing marked.
 static func conv_again(who: StringName, id: String) -> Array[Dictionary]:
 	var listed: Variant = Dialogues.raw(String(who), "conv")
@@ -356,11 +339,9 @@ static func conv_again(who: StringName, id: String) -> Array[Dictionary]:
 	return []
 
 
-## Task 48.8 (the author: «если выходишь из разговора, второй раз в него зайти
-## нельзя, это неправильно»): talk `id` of `who` (next_conv's) left before its last
-## line is not heard - the next «Поговорить» opens it again: the meeting, the talk
-## after a breakthrough, an open one (next_conv takes the first not heard in the
-## file's order: this one).
+## Talk `id` of `who` (next_conv's) left before its last line is not heard - the
+## next «Поговорить» opens it again: next_conv takes the first not heard in the
+## file's order, this one.
 static func unhear(who: StringName, id: String) -> void:
 	var after := id.trim_prefix("after")
 	if id == MEET_ID:
@@ -426,7 +407,7 @@ static func _lines(who: StringName, list: Variant) -> Array[Dictionary]:
 	return out
 
 
-## Task 20's lines ({text, expression, when}) as a talk's.
+## The old lines ({text, expression, when}) as a talk's.
 static func _old_lines(who: StringName, list: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line: Dictionary in list:
@@ -434,7 +415,7 @@ static func _old_lines(who: StringName, list: Array) -> Array[Dictionary]:
 	return out
 
 
-## §2 F1 and the tests: the last run's facts set as if it had ended in `cond`
+## The hero's answers and the tests: the last run's facts set as if it had ended in `cond`
 ## (a death of that kind, a record, a streak, a peak, a reach, a breakthrough
 ## not greeted; general: a death with nothing special).
 static func pose(cond: StringName) -> void:

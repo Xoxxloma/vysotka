@@ -1,10 +1,6 @@
-## Rules §8х.10 (task 21, idea 7; the critic's review): the doctor's car's
-## headlights - warm beams of one shape wherever the car is: forward over the
-## yard in the scenes «Перед делом», «Кузов» and «Время», up from below the
-## parapet on the roof (the choice's light, slice C), so the column is known as
-## their car. A beam is a cone of light (an additive warm glow, brightest at the
-## lamp, gone at its far end, soft at its sides) with a spot light along it.
-## Warm is the reality (§8х.2): no red, teal or violet.
+## Rules §8х.10: the doctor's car's headlights - one warm beam shape wherever the
+## car is (the yard scenes, under the roof's parapet): an additive glow cone with
+## a spot light along it. Warm is the reality (§8х.2): no red or teal.
 class_name Headlights
 extends RefCounted
 
@@ -76,7 +72,7 @@ static func beam(from: Vector3, direction: Vector3, length: float, near: float =
 		spot.spot_range = length * 1.6
 		spot.spot_angle = LIGHT_ANGLE
 		spot.shadow_enabled = true
-		# The yard's, not the figures' (they stood white in it): as the rooms' lamps.
+		# Lights the yard, not the figures (they burn white in it).
 		spot.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
 		# A spot shines along its -z.
 		spot.transform = Transform3D(_basis_with_z(-way), from)

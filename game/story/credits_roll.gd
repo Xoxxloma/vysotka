@@ -1,7 +1,5 @@
-## Rules §8х.5 (task 21, idea 7), slice C: the credits after «очнуться» - the
-## scriptwriter's CREDITS_1..CREDITS_10 in their order, one at a time in the
-## middle of a black screen (each in, held, out: LINE_SEC); held E or Esc
-## Cutscene.HOLD_SEC skips them, its ring and words as the cutscene's.
+## Rules §8х.5: the credits after «очнуться» - CREDITS_1..CREDITS_10 one at a time
+## on black (LINE_SEC each); E or Esc held Cutscene.HOLD_SEC skips them.
 class_name CreditsRoll
 extends CanvasLayer
 
@@ -54,7 +52,7 @@ func _ready() -> void:
 	_skip.add_theme_color_override(&"font_color", Color(0.6, 0.62, 0.66))
 	_skip_text()
 	add_child(_skip)
-	# Rules §8э.3 (task 21): its key by the device of the last input.
+	# Rules §8э.3: its key by the device of the last input.
 	Settings.device_changed.connect(func(_gamepad: bool) -> void: _skip_text())
 	_ring = Control.new()
 	_ring.name = "Ring"

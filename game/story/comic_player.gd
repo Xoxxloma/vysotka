@@ -1,20 +1,6 @@
-## The author's plan 26, А2 (7 December): a breakthrough as a comic - a
-## ComicBook played over the game (StoryDirector, instead of task 19's scene
-## when story/comics is 1). Its glitch first (DeathNoise: the victory's frame
-## breaking up), then out of its fade colour: the page's panels one by one, the
-## camera showing the panel coming big and moving over it (ComicBook.view_of),
-## gliding GLIDE_SEC from the panel before; the ones before stay on the page,
-## dimmed to DIM (the eye on the panel coming: a panel of two columns is seen
-## with its neighbour - the page is wider than it); at a page's end with a hold,
-## back on the whole page, all of it bright again; a page after it out of a
-## short dark. Its lines a subtitle at the bottom or a caption on the panel; a
-## panel's sound as it shows, the comic's ambience under it all (a missing file:
-## silence, its name in missing_sounds). A panel without its picture is a grey
-## stand-in with its words. Black bars above and below as the scenes'; the game
-## stands (the tree paused, the comic's nodes always on), its world hidden
-## (camera_on). Skipped by holding E, Esc or the gamepad's Y, Start or B
-## Cutscene.HOLD_SEC, the ring by «удерживай E — пропустить»; it always ends
-## dark (black).
+## A breakthrough as a comic - a ComicBook played over the paused game: the page's
+## panels one by one under a moving camera, lines as subtitles or captions, sounds
+## and ambience; held E, Esc, Y, Start or B skips it; it always ends dark.
 class_name ComicPlayer
 extends CanvasLayer
 
@@ -49,10 +35,9 @@ const STUB_FONT := Vector2i(22, 46)
 const STUB_PAD := 0.08
 ## The stand-in's words that far (PAGE's units) off a caption's box.
 const CAPTION_CLEAR := 26.0
-## Task 49.3 (the lead): a caption lies over the picture, a light one too - the
-## pause's dark see-through plate with its ochre rule, its words cream
-## (PauseOverlay); wrapped by words to CAPTION_WIDTH of its panel at most, its
-## lines evened; CAPTION_PAD round its words.
+## A caption lies over the picture, a light one too: the pause's dark see-through
+## plate with its ochre rule, its words cream (PauseOverlay); wrapped by words to
+## CAPTION_WIDTH of its panel at most, its lines evened; CAPTION_PAD round them.
 const CAPTION_BACK := Color(UiStyle.COLOR_PANEL, 0.86)
 const CAPTION_RULE := Color(Palette.UI_HEAD, 0.7)
 const CAPTION_TEXT := PauseOverlay.PAPER
@@ -107,7 +92,7 @@ var _dark_t: float = 0.0
 var _sound: AudioStreamPlayer
 var _ambience: AudioStreamPlayer
 const FILM := preload("res://story/comic_film.gd")
-## Task 49.P2: a film's view (FILM), null for pages.
+## A film's view (FILM), null for pages.
 var film_view: FILM
 
 
@@ -115,7 +100,7 @@ func _ready() -> void:
 	layer = Cutscene.LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(GROUP)
-	# As a scene of the story (QA's: is_running() of the group cutscenes).
+	# As a scene of the story: is_running() of the group cutscenes.
 	add_to_group(Cutscene.GROUP)
 	backdrop = ColorRect.new()
 	backdrop.name = "Paper"
@@ -205,7 +190,7 @@ func is_running() -> bool:
 	return _running
 
 
-## Task 49: the comic's own time - seconds since its first panel came (its
+## The comic's own time - seconds since its first panel came (its
 ## glitch and cover before it not counted), -1 before it; a comic's own track
 ## (MusicDirector.COMIC_TRACKS) plays by it.
 func clock() -> float:
@@ -297,7 +282,7 @@ func advance(delta: float) -> void:
 	_running = false
 
 
-## Task 49.P2: a film's steps - each panel full screen from its cut to the next
+## A film's steps - each panel full screen from its cut to the next
 ## (the film's `cuts`, the last to its `end`), its page and place kept (the music's
 ## marks by them); the fade out at the end.
 static func _film_timeline(comic: ComicBook) -> Array[Dictionary]:
@@ -316,7 +301,7 @@ static func _film_timeline(comic: ComicBook) -> Array[Dictionary]:
 	return out
 
 
-## Task 49.P2: the film's view over the paper, under the dark; no bars, no page.
+## The film's view over the paper, under the dark; no bars, no page.
 func _film_on(comic: ComicBook) -> void:
 	if film_view == null:
 		film_view = FILM.new()

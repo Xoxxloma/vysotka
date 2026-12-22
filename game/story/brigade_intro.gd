@@ -1,13 +1,6 @@
-## Rules §8у.7 (task 21, idea 5): the Brigade's entrance - as the Trio's short
-## one (§8о.4). Its wall's board lights «БРИГАДА КОММУНИСТИЧЕСКОГО ТРУДА · ПЛАН НА
-## СМЕНУ: ПОСТОРОННИЙ», the foreman says one line in the dialogue window (the
-## plate «Бригадир», no portrait: none is made): the first meeting ([talks]
-## foreman/met - «Новая игра» wipes it) its first line, about FIRST_SEC; the
-## next ones a line of the others at random, never the same twice running,
-## SHORT_SEC. While it lasts the Brigade stands (Brigade.held: no formation, no
-## plan) and the hero has no control. E: the rest of the line, then the fight;
-## E held HOLD_SEC: the fight at once. RunDirector makes it as the Brigade
-## comes in (boss2/intro 1; TestCase 0).
+## Rules §8у.7: the Brigade's entrance, as the Trio's short one (§8о.4) - the wall's
+## board lights up and the foreman says one line while the Brigade stands and the
+## hero has no control; E finishes the line, E held skips.
 class_name BrigadeIntro
 extends Node
 
@@ -98,7 +91,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(brigade) or not brigade.is_active():
 		_end(true)
 		return
-	# A long frame (a room just built) no step of it.
+	# A long frame (a room just built) is no step of it.
 	_age += minf(delta, 0.1)
 	if is_typing():
 		_typed = minf(_typed + delta * CHARS_PER_SEC, float(Strings.of(key).length()))

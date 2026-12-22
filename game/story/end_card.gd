@@ -1,6 +1,5 @@
-## Rules §8н.12 (task 19): the slice build's end - «Продолжение следует» on black
-## after the scene «Перед делом», SHOW_SEC or till E, a punch or Esc after its
-## first LOCK_SEC; then the main menu (StoryDirector).
+## Rules §8н.12: the slice build's end card - «Продолжение следует» on black for
+## SHOW_SEC, or till E, a punch or Esc after LOCK_SEC; then the main menu.
 class_name EndCard
 extends CanvasLayer
 

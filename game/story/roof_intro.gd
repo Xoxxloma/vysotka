@@ -1,13 +1,6 @@
-## Rules §8ф.5 (task 21, idea 6): the roof's entrance - as the Brigade's (§8у.7).
-## The spire's board lights «ПОСТОРОННИЙ НА КРЫШЕ» (LED_ROOF_1), the Housekeeper
-## says one line in the dialogue window (the plate «Управдом», no portrait; its
-## text amber - the house's voice, §8ц): the first meeting ([talks]
-## housekeeper/met, «roof_met» - «Новая игра» wipes it) its first line, about
-## FIRST_SEC; the next ones a line of the others at random, never the same
-## twice running, SHORT_SEC. While it lasts the core holds (HouseCore.held: no
-## wave called, no beam) and the hero has no control. E: the rest of the line,
-## then the fight; E held HOLD_SEC: the fight at once. RunDirector makes it as
-## the roof's fight begins (roof/intro 1; TestCase 0).
+## Rules §8ф.5: the roof's entrance, as the Brigade's (§8у.7) - the spire's board
+## lights up and the Housekeeper says one line in amber (§8ц) while the core holds
+## and the hero has no control; E finishes the line, E held skips.
 class_name RoofIntro
 extends Node
 

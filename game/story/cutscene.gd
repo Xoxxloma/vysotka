@@ -1,20 +1,18 @@
-## Rules §8н.10 (task 19): a short scene on the engine, as data - its steps
-## (`steps`, each a Dictionary with "kind"):
-## - "camera": the camera to "at", looking at "look", over "sec";
-## - "wait": "sec";
-## - "subtitle": the strings' "key" for "sec" (one line; empty key: none);
-## - "fade": the screen to dark "to" (0..1) over "sec" - "color" its colour
-##   (§8х.5: the wake comes out of white; black without it);
-## - "clip": actor "actor" (a name of `actors`) plays "clip" (its AnimationPlayer's);
-## - "glitch": the break-up into static of DeathNoise for "sec" - a plain fade with the
-##   setting «сбои экрана: выкл» (§8н.15б);
-## - "call": the set's "call" (a Callable: a light changed, a figure's action)
-##   at once, then "sec" (§8х.2, task 21). A skip leaves the rest uncalled.
-## Black bars above and below; no game interface, the fight stands (the tree
-## paused, the scene's own nodes always on). Skipped by holding E or Esc
-## HOLD_SEC with the ring by «удерживай E — пропустить»; shorter skips nothing.
+## Rules §8н.10: a short scene on the engine played from data steps, black bars,
+## the tree paused under it; holding E or Esc HOLD_SEC skips it.
 class_name Cutscene
 extends CanvasLayer
+
+# Steps, each a Dictionary with "kind":
+# - "camera": the camera to "at", looking at "look", over "sec";
+# - "wait": "sec";
+# - "subtitle": the strings' "key" for "sec" (empty key: none);
+# - "fade": the screen to dark "to" (0..1) over "sec" in "color" (§8х.5: the wake
+#   comes out of white; black without it);
+# - "clip": actor "actor" (a name of `actors`) plays "clip";
+# - "glitch": DeathNoise's static for "sec" - a plain fade with glitches off (§8н.15б);
+# - "call": the set's "call" (a Callable) at once, then "sec" (§8х.2). A skip leaves
+#   the rest uncalled.
 
 signal finished(skipped: bool)
 ## Its camera made current (past a leading glitch): the game's world may go.

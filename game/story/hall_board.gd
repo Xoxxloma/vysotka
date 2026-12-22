@@ -1,9 +1,6 @@
-## Rules §8н.7, 15б (task 19): the hall's LED board over the way to room 1. Its
-## goal line (the strings' LED_HALL_GOAL: «ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ —
-## ЧЕРЕЗ КРЫШУ») first as the hero comes in and again after it, no other notice;
-## led/hall_speed signs a second (5: the line passes in some 13 s); goal_passed
-## once it has run through once (task 64.1: the way on no longer waits for it -
-## the director opens it as the hall starts).
+## Rules §8н.7, §8н.15б: the hall's LED board over the way to room 1 - only the
+## goal line (LED_HALL_GOAL), over and over, led/hall_speed signs a second;
+## goal_passed once it has run through once.
 class_name HallBoard
 extends LedBoard
 
@@ -12,13 +9,13 @@ signal goal_passed
 const SPEED_KEY := &"led/hall_speed"
 const SPEED := 5.0
 const GOAL_KEY := "LED_HALL_GOAL"
-## The line as the author gave it, when the strings' table has no such key.
+## The line when the strings' table has no such key.
 const GOAL_TEXT := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
 const HALL_GROUP := &"hall_boards"
 ## Over the way on, its length as seen (m).
 const HALL_LENGTH := 4.0
-## Its letters this many times a board's (the lead: read from the game's camera
-## at a glance): the whole board scaled, its face HALL_LENGTH long.
+## Its letters this many times a board's, to read from the game's camera at a
+## glance: the whole board scaled, its face HALL_LENGTH long.
 const SCALE_KEY := &"led/hall_scale"
 const SCALE := 2.0
 

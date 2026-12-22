@@ -1,8 +1,5 @@
-## Rules §8х.5 with §8х.10 (task 21, idea 7), slice C: «очнуться» - the car's
-## cabin (the yard of «Перед делом», the same car), the hero in his seat comes
-## to (his fallen head up as the frame clears out of white), the three over him
-## - the same figures - the warm lamp brighter. One line, the doctor's:
-## END_WAKE_LINE. Then the credits (CreditsRoll) and the menu - StoryDirector's.
+## Rules §8х.5, §8х.10: the ending «очнуться» - in the car's cabin the hero comes
+## to out of white, the three over him; one line, the doctor's (END_WAKE_LINE).
 ## No signal of the house, no red.
 class_name WakeScene
 extends BeforeTheJob
@@ -21,9 +18,8 @@ const MOVE := 2.5
 const LINE_SEC := 3.5
 const AFTER_SEC := 0.8
 const OUT_SEC := 1.5
-## The cabin's lamp as the others' (the lead: the four in «Кузов»'s warm look);
-## the three's glows, all three close round him, each this share of their own -
-## together on him what one's is in «Кузов» (three at full burned him white).
+## The cabin's lamp as in «Кузов»; the three's glows, all close round him, each
+## this share of their own - three at full burn him white.
 const LAMP := BeforeTheJob.CABIN_LAMP
 const GLOW_SHARE := 0.45
 const HERO_SEAT := Vector3(-0.15, 0.0, -0.6)
