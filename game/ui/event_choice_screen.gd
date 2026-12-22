@@ -196,7 +196,7 @@ func _row(id: StringName, text: String, on: bool) -> Button:
 	button.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	button.disabled = not on
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	UiStyle.row_button(button, Palette.ALLY)
+	PerkShopScreen._style_row(button)
 	if not on:
 		button.add_theme_color_override(&"font_disabled_color", COLOR_OFF)
 	button.pressed.connect(func() -> void: choose(id))
@@ -207,7 +207,16 @@ func _row(id: StringName, text: String, on: bool) -> Button:
 
 
 func _build_ui() -> void:
-	var centre := UiStyle.modal_centre(self)
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(UiStyle.COLOR_TEXT_DIM, 0.55)))

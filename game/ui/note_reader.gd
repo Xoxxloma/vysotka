@@ -31,9 +31,17 @@ func _ready() -> void:
 	layer = LAYER
 	name = "NoteReader"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_dim = UiStyle.screen_dim(self)
+	_dim = ColorRect.new()
+	_dim.name = "Dim"
+	_dim.color = Color(0.0, 0.0, 0.02, 0.6)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.visible = false
-	var centre := UiStyle.screen_centre(_dim)
+	add_child(_dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.add_child(centre)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE

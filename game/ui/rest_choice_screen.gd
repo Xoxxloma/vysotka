@@ -19,9 +19,9 @@ const ROWS: Array[Array] = [
 const KEYS := &"REST_KEYS"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
-## The finds on the floor whose lit hint takes E (e_taken).
-const PICKUP_HINTS := preload("res://pickups/pickup_hints.gd")
 
+## The things on the floor E takes, by their groups (their hints lit in reach).
+const E_THINGS: Array[StringName] = [Groups.UPGRADE_PICKUPS, Groups.AUGMENT_PICKUPS, Groups.MODULE_PICKUPS, Groups.REWARD_PICKUPS, Groups.NOTE_PICKUPS]
 
 var _frozen_before: bool = false
 var _gamepad: bool = false
@@ -71,7 +71,24 @@ static func e_taken(tree: SceneTree) -> bool:
 	var talk := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
 	if talk != null and talk.is_exit_hinted():
 		return true
-	return PICKUP_HINTS.any_lit(tree)
+	for group in E_THINGS:
+		for node in tree.get_nodes_in_group(group):
+			if _hint_lit(node):
+				return true
+	return false
+
+
+## The E hint of a thing of E_THINGS lit.
+static func _hint_lit(node: Node) -> bool:
+	if node is UpgradePickup:
+		return (node as UpgradePickup).is_hint_visible()
+	if node is AugmentPickup:
+		return (node as AugmentPickup).is_hint_visible()
+	if node is ModulePickup:
+		return (node as ModulePickup).is_hint_visible()
+	if node is RewardPickup:
+		return (node as RewardPickup).is_hint_visible()
+	return node is NotePickup and (node as NotePickup).is_hint_visible()
 
 
 func open() -> void:
@@ -123,7 +140,7 @@ func _row(id: StringName, title: String, line: String) -> Button:
 	button.add_theme_font_size_override(&"font_size", UiStyle.FONT_BODY)
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	UiStyle.row_button(button, Palette.ALLY)
+	PerkShopScreen._style_row(button)
 	button.pressed.connect(choose.bind(id))
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
@@ -139,7 +156,16 @@ func _row(id: StringName, title: String, line: String) -> Button:
 
 
 func _build_ui() -> void:
-	var centre := UiStyle.modal_centre(self)
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(Palette.ALLY, 0.55)))

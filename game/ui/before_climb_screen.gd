@@ -158,7 +158,16 @@ func _note(short: bool, bought: bool) -> String:
 
 
 func _build_ui() -> void:
-	var centre := UiStyle.modal_centre(self)
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.custom_minimum_size.x = 700.0

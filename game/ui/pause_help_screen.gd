@@ -53,7 +53,10 @@ func is_open() -> bool:
 
 
 func _build_ui() -> void:
-	var centre := UiStyle.screen_centre(self)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.custom_minimum_size.x = WIDTH

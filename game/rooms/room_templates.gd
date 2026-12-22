@@ -219,8 +219,9 @@ static func spread_doors(layout: RoomLayout, spread: bool) -> void:
 		DOOR_SPREAD.spread(layout)
 
 
+## The layout of `id` before its passport and dress: another module's room, or tier 1's own form with its
+## shaft, doors, surroundings and ways in.
 static func _made(id: StringName, mirrored: bool) -> RoomLayout:
-	var layout: RoomLayout
 	# «Капремонт»'s own rooms (§8ям.6; tier 2's by Workshops.make) and tier 4's (PalaceRooms).
 	if CapitalRooms.IDS.has(id) or PalaceRooms.IDS.has(id):
 		return CapitalRooms.make(id, mirrored) if CapitalRooms.IDS.has(id) else PalaceRooms.make(id, mirrored)
@@ -233,6 +234,30 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 	# The rooms made as places lay their own things, ways in and hazards.
 	if PlaceRooms.IDS.has(id) or id == PlaceRooms.BOSS:
 		return PlaceRooms.make(id, mirrored)
+	var layout := _bare_form(id)
+	if layout == null:
+		layout = _furnished_form(id)
+	if layout == null:
+		push_error("unknown room template `%s`" % id)
+		return make(&"open", mirrored)
+	if SHAFT_X.has(id):
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
+	layout.doors = _door_places(layout)
+	if mirrored:
+		_mirror(layout)
+	# The surroundings to throw into, by the room's own seed (rules §2.16).
+	EnvTargets.place(layout)
+	# The ways in from the world (rules §8), clear of the surroundings.
+	EntryPoints.place(layout)
+	if id == TIER_REST:
+		# Its places are no obstacles: the assemblies set into them are.
+		layout.obstacles = [] as Array[Rect2]
+	return layout
+
+
+## Tier 1's forms of bare obstacles and ways in; null for another id.
+static func _bare_form(id: StringName) -> RoomLayout:
+	var layout: RoomLayout = null
 	match id:
 		&"open":
 			layout = _room(id, Vector2(24.0, 14.0), [
@@ -249,21 +274,6 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 				Vector2(0.0, -6.0), Vector2(-10.0, -6.0), Vector2(10.0, -6.0),
 				Vector2(-10.0, 0.0), Vector2(10.0, 0.0), Vector2(0.0, -1.0),
 			])
-		&"hall":
-			# The rest room's piles are assemblies (the flats', the common ones): its places stand in
-			# for obstacles while the surroundings and the ways in are laid round them.
-			var rest: Array[Rect2] = []
-			for place: Array in REST_PLACES:
-				rest.append(place[0])
-			layout = _room(id, Vector2(30.0, 10.0), rest, Vector2(-12.5, 0.0), [
-				Vector2(12.5, -2.5), Vector2(12.5, 2.5), Vector2(4.0, -3.0),
-				Vector2(9.5, 2.5), Vector2(-3.5, -3.0),
-			])
-			for place: Array in REST_PLACES:
-				layout.places.append({"rect": place[0], "size": place[1], "wall": place[2]})
-			# §8е.6: the Housekeeper's eye, his sign in every room - on the far wall clear of its hatch,
-			# its hazards and its ways in, plain or mirrored.
-			layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": REST_EYE, "yaw": 0.0})
 		&"block":
 			layout = _room(id, Vector2(22.0, 16.0), [
 				Rect2(-2.0, -3.0, 4.0, 4.0),
@@ -295,6 +305,36 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 				Vector2(9.0, -4.5), Vector2(9.0, 4.5), Vector2(5.0, 0.0),
 				Vector2(-9.0, -4.5), Vector2(-4.0, -5.0),
 			])
+		&"bunkers":
+			layout = _room(id, Vector2(28.0, 16.0), [
+				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
+				Rect2(8.0, 0.0, 1.5, 1.5), Rect2(-6.5, 3.0, 1.5, 1.5), Rect2(2.0, 3.5, 1.5, 1.5),
+			], Vector2(0.0, 6.5), [
+				Vector2(-11.5, -6.0), Vector2(0.0, -6.5), Vector2(11.5, -6.0),
+				Vector2(-12.0, 1.0), Vector2(12.0, -3.0), Vector2(6.0, -1.5),
+			])
+	return layout
+
+
+## Tier 1's forms with things of their own (the rest's places, pillars, tables and gas, the gallery's drop); null for another id.
+static func _furnished_form(id: StringName) -> RoomLayout:
+	var layout: RoomLayout = null
+	match id:
+		&"hall":
+			# The rest room's piles are assemblies (the flats', the common ones): its places stand in
+			# for obstacles while the surroundings and the ways in are laid round them.
+			var rest: Array[Rect2] = []
+			for place: Array in REST_PLACES:
+				rest.append(place[0])
+			layout = _room(id, Vector2(30.0, 10.0), rest, Vector2(-12.5, 0.0), [
+				Vector2(12.5, -2.5), Vector2(12.5, 2.5), Vector2(4.0, -3.0),
+				Vector2(9.5, 2.5), Vector2(-3.5, -3.0),
+			])
+			for place: Array in REST_PLACES:
+				layout.places.append({"rect": place[0], "size": place[1], "wall": place[2]})
+			# §8е.6: the Housekeeper's eye, his sign in every room - on the far wall clear of its hatch,
+			# its hazards and its ways in, plain or mirrored.
+			layout.decor.append({"kind": "kit", "kit": "upravdom_eye", "at": REST_EYE, "yaw": 0.0})
 		&"pillar_hall":
 			# The hall of pillars (§8 «Комнаты»): six thick columns round a large open middle - cover
 			# from the shooters, a brute led round one; the outer four 2 m off the side walls make the
@@ -344,29 +384,6 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 			layout.drops = [
 				Rect2(-19.0, 6.0, 38.0, 2.0), Rect2(-7.5, 3.5, 3.0, 2.5), Rect2(8.25, 4.0, 2.5, 2.0),
 			] as Array[Rect2]
-		&"bunkers":
-			layout = _room(id, Vector2(28.0, 16.0), [
-				Rect2(-9.0, -4.0, 1.5, 1.5), Rect2(-3.0, -1.0, 1.5, 1.5), Rect2(3.5, -5.0, 1.5, 1.5),
-				Rect2(8.0, 0.0, 1.5, 1.5), Rect2(-6.5, 3.0, 1.5, 1.5), Rect2(2.0, 3.5, 1.5, 1.5),
-			], Vector2(0.0, 6.5), [
-				Vector2(-11.5, -6.0), Vector2(0.0, -6.5), Vector2(11.5, -6.0),
-				Vector2(-12.0, 1.0), Vector2(12.0, -3.0), Vector2(6.0, -1.5),
-			])
-		_:
-			push_error("unknown room template `%s`" % id)
-			return make(&"open", mirrored)
-	if SHAFT_X.has(id):
-		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
-	layout.doors = _door_places(layout)
-	if mirrored:
-		_mirror(layout)
-	# The surroundings to throw into, by the room's own seed (rules §2.16).
-	EnvTargets.place(layout)
-	# The ways in from the world (rules §8), clear of the surroundings.
-	EntryPoints.place(layout)
-	if id == TIER_REST:
-		# Its places are no obstacles: the assemblies set into them are.
-		layout.obstacles = [] as Array[Rect2]
 	return layout
 
 

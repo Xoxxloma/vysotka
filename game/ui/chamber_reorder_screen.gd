@@ -323,7 +323,16 @@ func _layout_names() -> void:
 
 
 func _build_ui() -> void:
-	var centre := UiStyle.modal_centre(self)
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = UiStyle.COLOR_DIM
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(centre)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.add_theme_constant_override(&"separation", 10)

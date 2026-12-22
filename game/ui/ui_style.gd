@@ -20,11 +20,6 @@ const COLOR_HEALTH_LOW := Palette.DANGER
 ## The dash is the hero's: his teal.
 const COLOR_DASH := Palette.HERO
 const COLOR_PIP_EMPTY := Color(0.55, 0.62, 0.72, 0.4)
-## What cannot be taken yet: an off row's text, a locked mark.
-const COLOR_LOCKED := Color(0.5, 0.54, 0.6)
-## A choice row's faint fill and its text's inset from the row's sides.
-const COLOR_ROW := Color(1.0, 1.0, 1.0, 0.035)
-const ROW_MARGIN := 14
 
 ## Text sizes at the 1600 x 900 base. 18 is the smallest that carries information.
 const FONT_SMALL := 18
@@ -85,48 +80,17 @@ static func margin(all: int) -> MarginContainer:
 ## A modal's back, added to `host`: a dim over the screen that takes every click beside the panel (the
 ## game is on pause) and the centre for the panel, returned.
 static func modal_centre(host: Node, dim_color: Color = COLOR_DIM) -> CenterContainer:
-	screen_dim(host, dim_color)
-	return screen_centre(host)
-
-
-## The dim of a modal over the whole screen, added to `host`: it takes every click beside the panel.
-static func screen_dim(host: Node, dim_color: Color = COLOR_DIM) -> ColorRect:
 	var dim := ColorRect.new()
 	dim.name = "Dim"
 	dim.color = dim_color
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	host.add_child(dim)
-	return dim
-
-
-## A centre over the whole of `host` for a panel, added to it; clicks go through it.
-static func screen_centre(host: Node) -> CenterContainer:
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(centre)
 	return centre
-
-
-## A choice list's row button: flat, framed in `accent` on focus and press, its text dim when it is off.
-static func row_button(button: Button, accent: Color) -> void:
-	var normal := panel_box(Color(0.0, 0.0, 0.0, 0.0), COLOR_ROW, 0)
-	var focus := panel_box(accent, Color(accent, 0.12), 2)
-	var pressed := panel_box(accent, Color(accent, 0.22), 2)
-	var off := panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.015), 0)
-	for box: StyleBoxFlat in [normal, focus, pressed, off]:
-		box.content_margin_left = float(ROW_MARGIN)
-		box.content_margin_right = float(ROW_MARGIN)
-	button.add_theme_stylebox_override(&"normal", normal)
-	button.add_theme_stylebox_override(&"hover", normal)
-	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_stylebox_override(&"pressed", pressed)
-	button.add_theme_stylebox_override(&"hover_pressed", pressed)
-	button.add_theme_stylebox_override(&"disabled", off)
-	for colour: StringName in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color"]:
-		button.add_theme_color_override(colour, COLOR_TEXT)
-	button.add_theme_color_override(&"font_disabled_color", COLOR_LOCKED)
 
 
 ## Minutes and seconds: 65.4 -> "1:05".
