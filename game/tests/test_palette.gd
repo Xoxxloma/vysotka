@@ -159,6 +159,28 @@ func test_the_trophies_slots_wear_no_signal_colour() -> bool:
 	return true
 
 
+## Art bible §2, §10.8: the gold is the three's alone - a choice list's focused row wears
+## the interface's ochre (UI_HEAD), a resident's deals and the swap of an upgrade alike.
+func test_a_choice_rows_focus_is_the_interfaces_ochre_not_the_threes_gold() -> bool:
+	var deals := add_node(EventChoiceScreen.new()) as EventChoiceScreen
+	var swap := add_node(UpgradeSwapScreen.new()) as UpgradeSwapScreen
+	await frames(1)
+	deals.open("Жилец", [{"id": &"opt_1", "text": "x"}] as Array[Dictionary])
+	swap.open([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 1}] as Array[Dictionary])
+	await frames(1)
+	var rows: Dictionary[String, Button] = {"a deal's row": deals.row(&"opt_1"), "a swap's row": swap.row(&"karepin")}
+	for what: String in rows:
+		var focus := rows[what].get_theme_stylebox(&"focus") as StyleBoxFlat
+		check(focus != null, "%s has a framed focus" % what)
+		if focus != null:
+			check_eq(focus.border_color, Palette.UI_HEAD, "%s is framed in the interface's ochre" % what)
+			check(focus.border_color != Palette.ALLY, "%s is not the three's gold" % what)
+	deals.choose(ResidentEvents.LEAVE)
+	swap.close()
+	tree.paused = false
+	return true
+
+
 ## Art bible §2.7: the world's technology lights amber - the neon, the plan's screens and the
 ## coolant's liquid.
 ## Amber is no signal (no red, no teal, no violet) and not the three's gold: its hue under

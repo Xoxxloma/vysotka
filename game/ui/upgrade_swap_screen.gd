@@ -138,7 +138,7 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	button.name = "Row_%s" % id
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	UiStyle.row_button(button, Palette.ALLY)
+	UiStyle.row_button(button, Palette.UI_HEAD)
 	button.pressed.connect(choose.bind(id))
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)

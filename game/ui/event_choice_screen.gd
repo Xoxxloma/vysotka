@@ -196,7 +196,7 @@ func _row(id: StringName, text: String, on: bool) -> Button:
 	button.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	button.disabled = not on
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	UiStyle.row_button(button, Palette.ALLY)
+	UiStyle.row_button(button, Palette.UI_HEAD)
 	if not on:
 		button.add_theme_color_override(&"font_disabled_color", COLOR_OFF)
 	button.pressed.connect(func() -> void: choose(id))
