@@ -21,7 +21,9 @@ call | game/ui/psychosis_bar.gd | 1
 call | game/waves/wave_director.gd | 4
 comment-history | game/allies/ally_figure.gd | 2
 comment-history | game/allies/ally_lamp.gd | 3
+comment-history | game/art/enemy_health_bar.gd | 2
 comment-history | game/art/loader_look.gd | 5
+comment-history | game/art/screen_word.gd | 1
 comment-history | game/art_test/art_actor.gd | 1
 comment-history | game/art_test/art_crowd.gd | 1
 comment-history | game/art_test/art_test.gd | 4
@@ -825,10 +827,8 @@ comment-history | game/tests/test_workshop_rooms.gd | 2
 comment-history | game/tests/test_workshops.gd | 3
 comment-history | game/tests/test_world_time_coverage34.gd | 2
 comment-history | game/ui/chamber_icon.gd | 5
-comment-history | game/ui/enemy_health_bar.gd | 2
 comment-history | game/ui/pause_build_screen.gd | 22
 comment-history | game/ui/psychosis_bar.gd | 11
-comment-history | game/ui/screen_word.gd | 1
 comment-history | game/waves/typist_gate.gd | 2
 comment-history | game/waves/wave_def.gd | 5
 comment-history | game/waves/wave_director.gd | 23
@@ -856,6 +856,7 @@ gd-warning | game/art/dash_blast_look.gd | 3
 gd-warning | game/art/door_beyond.gd | 3
 gd-warning | game/art/door_look.gd | 9
 gd-warning | game/art/duct_surfaces.gd | 3
+gd-warning | game/art/enemy_health_bar.gd | 3
 gd-warning | game/art/enemy_line.gd | 1
 gd-warning | game/art/enemy_portraits.gd | 1
 gd-warning | game/art/fixer_look.gd | 1
@@ -1786,7 +1787,6 @@ gd-warning | game/ui/decree_hud.gd | 1
 gd-warning | game/ui/drum_widget.gd | 7
 gd-warning | game/ui/edge_noise.gd | 1
 gd-warning | game/ui/end_screen.gd | 7
-gd-warning | game/ui/enemy_health_bar.gd | 3
 gd-warning | game/ui/event_choice_screen.gd | 3
 gd-warning | game/ui/fight_cursor.gd | 11
 gd-warning | game/ui/first_hints.gd | 7
