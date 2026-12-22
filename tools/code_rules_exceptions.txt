@@ -4,8 +4,6 @@
 
 file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines of code
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
-file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 775; 775 lines of code
-file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1145; 1145 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 853; 853 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
@@ -34,14 +32,11 @@ func | game/drum/augments.gd::draw_offer | game-developer | 2027-01-31 | max 64;
 func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max 66; line 122, 66 lines of code
 func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 422, 76 lines of code
 func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 349, 68 lines of code
-func | game/enemies/enemy.gd::_physics_process | game-developer | 2027-01-31 | max 67; line 303, 67 lines of code
-func | game/enemies/enemy.gd::_steered | game-developer | 2027-01-31 | max 83; line 853, 83 lines of code
 func | game/enemies/kadr_moves.gd::run | game-developer | 2027-01-31 | max 66; line 77, 66 lines of code
 func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | max 61; line 210, 61 lines of code
 func | game/rooms/env_target.gd::_build | game-developer | 2027-01-31 | max 80; line 438, 80 lines of code
 func | game/rooms/env_targets.gd::_hatch_lid | game-developer | 2027-01-31 | max 82; line 642, 82 lines of code
 func | game/rooms/kits/assemblies.gd::dress | game-developer | 2027-01-31 | max 77; line 149, 77 lines of code
-func | game/rooms/workshops.gd::redress | game-developer | 2027-01-31 | max 73; line 163, 73 lines of code
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 452, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 230, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 63, 110 lines of code

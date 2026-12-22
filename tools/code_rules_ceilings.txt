@@ -1113,8 +1113,8 @@ layer-frame | game/rooms/door.gd | 1
 layer-frame | game/rooms/env_target.gd | 5
 layer-frame | game/run/run_director.gd | 17
 layer-frame | game/story/story_director.gd | 12
-layer-frame | game/ui/game_hud.gd | 9
-layer-frame | game/ui/run_overlay.gd | 18
+layer-frame | game/ui/game_hud.gd | 8
+layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
 layer-up | game/art/led_board.gd | 1
@@ -1134,7 +1134,7 @@ layer-up | game/run/director/endings.gd | 1
 layer-up | game/run/director/events.gd | 1
 layer-up | game/run/director/rooms.gd | 2
 layer-up | game/run/director/talks.gd | 1
-layer-up | game/run/easter/night_look.gd | 2
+layer-up | game/run/easter/night_look.gd | 1
 layer-up | game/run/neighbour_talks.gd | 1
 layer-up | game/run/run_director.gd | 5
 layer-up | game/run/run_state.gd | 1
@@ -1183,7 +1183,7 @@ look | game/enemies/copy_stamp.gd | 2
 look | game/enemies/creep.gd | 1
 look | game/enemies/dust_cloud.gd | 3
 look | game/enemies/elite_shield.gd | 3
-look | game/enemies/enemy.gd | 7
+look | game/enemies/enemy.gd | 1
 look | game/enemies/fire_bottle.gd | 6
 look | game/enemies/fixer.gd | 7
 look | game/enemies/fixer_zone.gd | 6
@@ -1295,7 +1295,7 @@ private | game/enemies/copier.gd | 1
 private | game/enemies/copy_drum.gd | 1
 private | game/enemies/dust_cloud.gd | 1
 private | game/enemies/elite_shield.gd | 1
-private | game/enemies/enemy.gd | 30
+private | game/enemies/enemy.gd | 28
 private | game/enemies/enemy_flight.gd | 29
 private | game/enemies/enemy_steering.gd | 19
 private | game/enemies/enemy_unstuck.gd | 26
