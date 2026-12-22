@@ -387,6 +387,55 @@ func test_rewind_never_lowers_health_and_survives_no_history() -> bool:
 	return true
 
 
+## §4 «Перемотка» with §8ял.4: 3 s ago he was inside a machine (a dash passes them; mid-dash his place is in
+## one) - a lone lathe, the middle one of an island of three. Back there, he steps out as a dash ended in it
+## does: out at once, near that place.
+func test_rewind_into_a_machine_steps_him_out() -> bool:
+	var block := Kit.block_of("cnc_lathe")
+	var kind := StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe")
+	var inside := Vector3(0.0, 0.0, -3.0)
+	var lone: Array[Rect2] = [Rect2(Vector2(-block.x * 0.5, inside.z - block.y * 0.5), block)]
+	var island: Array[Rect2] = []
+	for row in [-1, 0, 1]:
+		island.append(Rect2(Vector2(-block.x * 0.5, inside.z - block.y * 0.5 + row * (block.y + 0.05)), block))
+	for machines: Array[Rect2] in [lone, island]:
+		var label := "%d lathe(s)" % machines.size()
+		var layout := RoomLayout.new()
+		layout.id = &"rewind_machine_room"
+		layout.size = Vector2(20.0, 20.0)
+		layout.player_spawn = Vector2(0.0, 8.0)
+		layout.obstacles = machines
+		for machine in machines:
+			layout.obstacle_kinds.append(kind)
+			layout.obstacle_breaks.append(Kit.break_class_of("cnc_lathe"))
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		_stage()
+		_player.teleport(Vector3(0.0, 0.0, 6.0))
+		await physics_frames(2)
+		check(_player.body_blocked_at(inside), "control %s: %s is inside the lathe" % [label, inside])
+		_effects.reset_history()
+		_player.teleport(inside)
+		for i in 10:
+			_effects.advance(0.1)
+		_player.teleport(Vector3(0.0, 0.0, 6.0))
+		for i in 25:
+			_effects.advance(0.1)
+		_effects.cast(&"rewind")
+		var back := _player.global_position
+		check(not _player.body_blocked_at(back), "§8ял.4 %s: rewound into one, out of it at once: %s" % [label, back.snappedf(0.01)])
+		check(Flat.distance(back, inside) < block.y * 1.5 + 1.0, "%s: near where he was 3 s ago: %s" % [label, back.snappedf(0.01)])
+		# The island alone keeps him: its next lathe's body is where the physics shoves him out to.
+		await physics_frames(10)
+		check(not _player.body_blocked_at(_player.global_position), "§8ял.4 %s: and not inside after: %s" % [label, _player.global_position.snappedf(0.01)])
+		_finish()
+		for node: Node in [arena, _player, _controller, _effects]:
+			node.queue_free()
+		await physics_frames(2)
+	return true
+
+
 func test_a_shot_of_the_drum_casts_the_module() -> bool:
 	_stage(true)
 	var near := _dummy(Vector3(0.0, 0.0, -3.0))

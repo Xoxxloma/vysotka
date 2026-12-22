@@ -613,9 +613,11 @@ func _rewind() -> void:
 	_ring(from, SELF_RING_RADIUS, color, TRACE_SEC, 1.0)
 	if _history_time.is_empty():
 		return
-	var to := _flat(_history_place[0])
 	var hp_then := _history_hp[0]
-	_player.teleport(to)
+	_player.teleport(_flat(_history_place[0]))
+	# §8ял.4: 3 s ago he may have been inside a machine mid-dash - out of it as after the dash.
+	_player.step_out(Vector3.ZERO)
+	var to := _flat(_player.global_position)
 	if hp_then > _health.hp:
 		_health.heal(hp_then - _health.hp)
 	_ring(to, SELF_RING_RADIUS, color, TRACE_SEC, 0.2)

@@ -21,6 +21,12 @@ func teleport(to: Vector3) -> void:
 		position = to
 
 
+## Out of a wall, a thing or an enemy his body stands in, as a dash ended in one takes him (§8ял.4, §8г.9):
+## ahead along `along` first (zero: the nearest free point round him).
+func step_out(_along: Vector3) -> void:
+	pass
+
+
 func is_dashing() -> bool:
 	return false
 

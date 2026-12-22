@@ -941,8 +941,9 @@ func _passable(arena: Arena, dashing: bool) -> Array[CollisionObject3D]:
 	return _body_part._passable(arena, dashing)
 
 
-## Rules §8г.9: the dash ended inside an enemy or a prop - he steps out of it (player_body.gd).
-func _step_out(along: Vector3) -> void:
+## Rules §8г.9, §8ял.4: he stands inside an enemy or a prop (a dash ended in it, «Перемотка» back
+## to where a dash had him) - he steps out of it (player_body.gd).
+func step_out(along: Vector3) -> void:
 	_body_part._step_out(along)
 
 
