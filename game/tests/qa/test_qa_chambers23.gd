@@ -1,18 +1,6 @@
-## Acceptance, rules 8ya-b with the critic's 8ya-b.7a (task 23, D-074; game-developer2's 4e28155,
-## b8c5e0d, 9d11f37, 09f0ebc, f12b176): the chambers' own actions.
-## 2: «Синтез» - its core at the aim point draws 1.5 s (6 m round), then blasts 5 m, 60; the brute
-##    drawn half as hard; bosses, the Brigade's workers, the fused, the antennas and the core never.
-## 6: the throw's point - the mouse's, 10 m at most.
-## 5: «Таран-привод»'s wet floor - a body pushed over it slides half as far again (x1/0.67).
-## 7a: after a setup chamber (the stun, the arson; rules §8яф.4, task 55: the coupling and the ram are
-##    passive trophies now, no shot of theirs) the recharge is half.
-## (3, the cursed chamber's discharge: test_qa_psychosis10; 4, the canister's pool:
-## test_qa_modules_3a.)
-## Mutations (the lead): (e) «Синтез» drawing a boss or a Brigade worker; (g) the canister landing
-## beyond 10 m; (h) the wet floor not lengthening the push; (i) drum/setup_cooldown not applied.
-## The code by name: ModuleEffects (cast, throw_landed, cores, drawn), DrumController.take_trophy, Enemy
-## (knockback_velocity, apply_knockback), DrumController (cooldown_total, install), boss.tscn,
-## brigade_worker.tscn.
+## Acceptance, rules §8ya-b.2, .5, .6, .7a: the chambers' own actions - «Синтез» draws 1.5 s then blasts 5 m (never a
+## boss, a Brigade worker, the fused); the canister at the mouse, 10 m at most; «Таран-привод»'s wet floor x1/0.67; a
+## setup chamber halves the recharge (§8яф.4); «Импульс»'s chips lie on the floor (§8ya-d.5v).
 extends "res://tests/qa/qa_base.gd"
 
 const FLOOR_SLACK := 0.05
@@ -234,8 +222,8 @@ func _slide(enemy: Enemy, dir: Vector3, speed: float) -> float:
 ## (h) 5: «Таран-привод»'s swing (140°, 4 m) wets its sector 5 s: a creep pushed 8 m/s over it
 ## slides half as far again as one pushed on the dry floor behind the hero.
 func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
-	# Rules §8яф.7 (task 55): «Таран-привод» is a passive trophy - its sweep is the strong strike's
-	# (the rewards' drum of the loop: a trophy works from its slot there).
+	# Rules §8яф.7: «Таран-привод» is a passive trophy - its sweep is the strong strike's (the rewards'
+	# drum of the loop: a trophy works from its slot there).
 	await _setup(23103, LOOP, 4.5)
 	check(int(drum.call(&"take_trophy", &"ram_drive")) == 0, "control: «Таран-привод» in its slot")
 	await tap(&"grab")
@@ -264,7 +252,7 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 		var under := drum.drum.module_at(int(drum.drum.shot_chamber()))
 		check_eq(under, row[0], "control: %s under the hammer" % row[0])
 		var shots := fired.size()
-		# §8ящ (task 65): F fires the chamber under the hammer at once, «Помеха» at the cursor.
+		# §8ящ: F fires the chamber under the hammer at once, «Помеха» at the cursor.
 		await tap(&"drum_fire")
 		await game_seconds(0.6)
 		check(fired.size() > shots, "control: F fired %s" % row[0])
@@ -273,9 +261,8 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 	return true
 
 
-## Rules 8ya-d.5v (the author: «более реалистичными»; the lead's «настоящая физика: обломки с весом,
-## отскоком»): «Импульс»'s chips fly out and up, then lie on the floor - a second after the shot
-## none is under it (the lead after the mutation E3 survived: chips through the floor, seen by a player).
+## Rules §8ya-d.5v: «Импульс»'s chips fly out and up with weight and bounce, then lie on the floor - a second
+## after the shot none is under it (chips through the floor are seen by a player).
 func test_the_wave_s_chips_fly_and_lie_on_the_floor() -> bool:
 	await _setup(2309, PRESETS)
 	var _bag := spawn(&"creep", _centre + Vector3(2.5, 0.0, 0.0))

@@ -1,11 +1,6 @@
-## Acceptance, rules section 1.6 (D-038): the strike out of a dash. LMB during a
-## dash or no later than 0.15 s after it ends: a lunge of 1.5 m and a blow in a 110°
-## arc of 2.2 m - 15 damage, knockback 12 m/s like the third punch of a series; then
-## a pause of 0.45 s and the series starts over. It breaks a creep's windup like any
-## punch. The lunge went along the dash; rules 8g.11 (task 12, 78ea5df) turn it to the
-## aim: the dash now carries the hero through a creep, and a lunge on would strike the
-## air behind it. LMB does not cut the dash (R-54, 6fe838d): the whole 3.5 m, then
-## the lunge (game-developer's d1a1f10).
+## Acceptance, rules 1.6 (D-038) with §8g.11: the strike out of a dash - LMB in the dash or within 0.15 s after it: a
+## lunge of 1.5 m to the aim and a blow in a 110° arc of 2.2 m, 15 damage, knockback 12 m/s, then a pause of 0.45 s;
+## it breaks a creep's windup; LMB does not cut the dash (the whole 3.5 m, then the lunge).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-6.0, 0.0, 2.0)
@@ -142,7 +137,7 @@ func test_after_the_strike_a_pause_of_0_45_s_and_the_series_starts_over() -> boo
 
 func test_the_strike_faces_the_way_of_the_dash_with_a_110_deg_arc_of_2_2_m() -> bool:
 	# The aim points up (-Z) while the hero dashes right. By 8g.11 the lunge and its
-	# arc go to the aim (before, along the dash): the dash ends at x -2.5, the lunge
+	# arc go to the aim: the dash ends at x -2.5, the lunge
 	# takes him up to z 0.5. The reach is to the body (§2.1): a creep (0.4 m) with its
 	# centre 2.6 m away is in, 2.8 m out.
 	var way := Vector3.FORWARD

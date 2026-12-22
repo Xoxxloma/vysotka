@@ -1,28 +1,13 @@
-## Acceptance, rules 8ж.4 (task 14, D-050): the brute bigger.
-## - A plain brute the size of the elite one before (x1.2, D-043); the elite brute x1.15
-##   more (x1.38). Knobs brute/scale 1.2, elite/brute_scale 1.15.
-## - His body and his attacks' zones grow with his model; his health and damage do not.
-## - A bigger brute goes through the doors and the corridors, never stuck in the ways
-##   between the assemblies and the doors, in a plain and a mirrored room.
-## R-79 (20a77f5, game-developer2's reading): the zones round his body grow (the slam's radius,
-## the attack's range, the piston's width, the grab's reach); the piston's and the
-## charge's lengths are reaches, not body - they stay. The charge's length 10 m since task 60.1
-## («Громила задания 60», p. 2; was 14). Task 60.9 («Громила задания 60.9», p. 5): no piston of the
-## brute's - its width and length left the brute (they are the loader's thrust's keys); the grab 1.6
-## again (p. 4).
-##
-## The code (game-developer2): Enemy.body_size (1, 1.2, 1.38; set in _ready after
-## make_elite), body_radius 0.65 x body_size, Brute._zone(key) = the knob x body_size;
-## the elites' general model scale (elite/size_scale) not on the brute. The suite runs
-## on the code's defaults (code_defaults: qa_base pins the old acceptance's brute at 1).
-## Until the code holds `elite/brute_scale`, PENDING.
+## Acceptance, rules §8ж.4: the brute bigger - brute/scale 1.2, elite/brute_scale 1.15 more (x1.38); the zones round
+## his body grow with him (slam, attack range, grab), the reaches (charge 10 m) do not; health and damage the same; the
+## biggest still has his ways through doors and corridors in every room, plain and mirrored.
 extends "res://tests/qa/qa_base.gd"
 
 const B := &"brute"
 ## Rules 8ж.4 with D-043.
 const PLAIN := 1.2
 const ELITE := 1.2 * 1.15
-## His numbers before (task 4, rules 7): the body, the zones that grow.
+## His numbers at size 1 (rules §7): the body, the zones that grow.
 const RADIUS_1 := 0.65
 const ZONES_1 := {&"brute/slam_radius": 3.2, &"brute/attack_range": 3.0, &"brute/grab_range": 1.6}
 const REACHES_1 := {&"brute/charge_length": 10.0}
@@ -86,8 +71,8 @@ func test_his_size_body_and_zones() -> bool:
 		for key: StringName in ZONES_1:
 			var zone := float(brute.call(&"_zone", key))
 			check_near(zone, float(ZONES_1[key]) * float(row[2]), "§8ж.4 the %s: %s grows with him" % [label, key], 0.005)
-		# R-79 (20a77f5): the piston's and the ram's lengths are reaches - their knobs as
-		# they were (Brute._zone scales whatever key it is given: no measure of them).
+		# The piston's and the ram's lengths are reaches - their knobs as they were (Brute._zone scales
+		# whatever key it is given: no measure of them).
 		for key: StringName in REACHES_1:
 			check_near(Tuning.f(key, -1.0), float(REACHES_1[key]), "§8ж.4 (R-79) the %s: %s a reach, as it was" % [label, key], 0.001)
 		# Health and damage: the same at any size (the elite's by its own scales).
@@ -173,7 +158,7 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 func test_the_brute_comes_through() -> bool:
 	for id: StringName in [&"corridor_t", &"corridor_l", &"kitchen_v2"]:
 		for mirrored: bool in [false, true]:
-			# His «Наскок» and charge off (task 60.9; the piston before it): he walks up to strike.
+			# His «Наскок» and charge off: he walks up to strike.
 			await _start(14405, {&"brute/leap_from": 99.0, &"brute/charge_min_range": 99.0})
 			var layout := RoomTemplates.make(id, mirrored)
 			arena.build(layout)

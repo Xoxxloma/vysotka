@@ -1,23 +1,6 @@
-## Acceptance, rules 7 «Громила задания 60», p. 2, 3 and 6 (task 60.1-60.2, 5f3718a3; the author on
-## build task-59: «они часто стоят уперевшись в стену и что то там бьют непойми что, плюс скорее всего
-## френдли файер их можно убрать, они мне вообще урона не наносят а своих бьют»). The real game on the
-## drum's loop (qa_fight51), the brute at his size 1.2 (§8ж.4, the game's; qa_base pins the old
-## acceptance's at 1):
-## - p. 6 with §7.4 of 22.12 (no friendly fire of the enemies at all):
-##   no enemy hurts its own - the brute's charge, the loader's ram and thrust, the kamikaze's blast;
-## - p. 3: a charge only where its body (1.56 m wide) runs to the hero - up to his spot less its own
-##   radius; with the eye-line clear past an inner corner its body would meet, no charge.
-## Rules 7 «Громила задания 60.9» (ea0eb77f; the author: «неплохо бы громиле на первом этаже сделать
-## какие нибудь свои уникальные атаки (хотя бы часть) например атаку по кругу, резкое сближение и атака
-## рукой»; on the lead's plan «по громиле ок»):
-## - p. 1: the attack by where the hero is - up close in front within its hands (1.6 m x 1.2, 60°) the
-##   grab; up close behind or at its side (within 3 m x 1.2) the circle; from 3 to 6 m «Наскок»; further
-##   the charge. Task 60.12 (ad8aabd1, R-103): in front past its hands and nearer than 3 m it steps in
-##   and grabs - never the circle; head on from 3 m (inside the circle's 3.6 m too) «Наскок»;
-## - p. 2, 3, 6: the circle (25, 3.2 m x 1.2) and «Наскок» never hurt its own;
-## - p. 3: «Наскок» - its strip follows the hero 0.3 s of the 0.6 s windup and stands still; a jump of
-##   4 m at most along it, then its hand: 20 and a push of 10 to the hero in the strip; a step aside
-##   after the aim has stopped gets away; then it stands open 0.8 s.
+## Acceptance, rules §7 «Громила задания 60» p. 2, 3, 6 and «Громила задания 60.9» p. 1-3 on the drum's loop, the
+## brute at §8ж.4 size: no enemy hurts its own (§7.4); a charge only where his body runs to the hero; the attack by
+## where the hero is (grab, circle, «Наскок», charge); «Наскок»'s strip aims 0.3 s, jumps 4 m, 20 and a push.
 extends "res://tests/qa/qa_fight51.gd"
 
 ## «Громила задания 60.9».
@@ -242,9 +225,8 @@ static func _state_named(name: String) -> int:
 	return int(Brute.State.get(name, -99))
 
 
-## p. 1: the hero put round a standing brute facing east: what it winds up first. Task 60.12: head
-## on past its hands (2.6 m) it walks in and grabs - the one row where it may walk; the circle there
-## (the 60.9 reading this test held before) is red.
+## p. 1: the hero put round a standing brute facing east: what it winds up first. Head on past its hands
+## (2.6 m) it walks in and grabs - the one row where it may walk; the circle there is red.
 func test_its_attack_by_where_he_stands() -> bool:
 	var names := {_state_named("GRAB_WINDUP"): "the grab", Brute.State.TELEGRAPH: "the circle", _state_named("LEAP_WINDUP"): "«Наскок»", Brute.State.CHARGE_WINDUP: "the charge", Brute.State.PISTON: "a piston", -1: "nothing"}
 	# [where the hero stands from the brute (east its front), what it winds up, it may walk]
@@ -362,9 +344,8 @@ func test_its_leap_follows_0_3_s_then_stands() -> bool:
 	return true
 
 
-## Task 60.11 (0e7b4059; the author on the code's poses: «ясен хуй нам нужна анимация», on the sheet of
-## mixes: «4»): «Наскок» plays the author's mix - one clip through its windup, its jump and its open
-## stand, going on (its position grows), never a code pose there; after the stand, his own movement.
+## «Наскок» plays its mixed clip - one clip through its windup, its jump and its open stand, going on (its
+## position grows), never a code pose there; after the stand, his own movement.
 func test_its_leap_is_the_author_s_clip() -> bool:
 	await _setup(60107, SIZE.merged({&"brute/speed": 0.0}, true))
 	var way := _open_way(6.0, 90)

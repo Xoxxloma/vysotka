@@ -1,14 +1,6 @@
-## Acceptance, rules 7 «Громила задания 60», p. 2 and 6 (task 60.1-60.2, 5f3718a3; the author on build
-## task-59: «громилы на первом уровне нерабочие, разгон очень долгий»; «скорее всего френдли файер их
-## можно убрать»): the brute's charge across the room on the loader's numbers. From 6 to 11 m with a
-## clear line, no more often than once in 2.5 s from the end of the last run, the brute hunches for
-## 0.7 s (79.2; was 1); its path follows the hero the first 0.4 s (was 0.7) and stands still after (a step aside gets away);
-## it runs 14 m/s for 10 m. Through the hero: 20 and a push of 10 m/s (R-28: he is not knocked down);
-## into a wall or a column it is stunned 1.75 s; its own on the way it never hurts (p. 6). A module
-## stuns it. Before task 60 (D-040): from beyond 7 m, once in 6 s from its start, at where the hero
-## stood when it began, 12 m/s for 14 m, its own knocked down too - those checks are gone with it.
-## The lane: z 0.75 of the grey room (open_room), free between the blocks. The brute at the size the acceptance
-## before measured (qa_base LEGACY_14: x1); his size has test_qa_brute14.
+## Acceptance, rules §7 «Громила задания 60» p. 2, 6: the brute's charge - from 6 to 11 m with a clear line, once in
+## 2.5 s after its last run, a hunch of 0.7 s whose path follows the hero 0.4 s then stands; 14 m/s for 10 m; 20 and a
+## push of 10 m/s through him, stunned 1.75 s by a wall, its own untouched (§7.4); a module stuns it. Lane z 0.75.
 extends "res://tests/qa/qa_base.gd"
 
 const LANE := 0.75
@@ -16,7 +8,7 @@ const EXACT := {&"brute/hp": 5000.0, &"creep/hp": 500.0, &"brute/damage": 0.0, &
 ## «Громила задания 60», p. 2.
 const FROM := 6.0
 const EVERY := 2.5
-## Task 79.2 (the author: «их разбег слишком долго»): the hunch 0.7 s (was 1), its aim 0.4 s (was 0.7).
+## The hunch 0.7 s, its aim 0.4 s.
 const WINDUP := 0.7
 const AIM := 0.4
 const SPEED := 14.0
@@ -55,7 +47,7 @@ static func _degrees(a: Vector3, b: Vector3) -> float:
 	return rad_to_deg(flat(a).angle_to(flat(b)))
 
 
-## A 1 s windup, then 14 m/s for 10 m along its path as it stood at the end of its aim: the hero
+## A 0.7 s windup, then 14 m/s for 10 m along its path as it stood at the end of its aim: the hero
 ## who steps aside after the aim has stopped is not hit.
 func test_a_1_s_hunch_then_14_mps_for_10_m_along_its_aim() -> bool:
 	await _setup(4201)
@@ -66,7 +58,7 @@ func test_a_1_s_hunch_then_14_mps_for_10_m_along_its_aim() -> bool:
 	var from := brute.global_position
 	var stood := player.global_position
 	check(not brute.charge_outline().is_empty(), "§7 its path shows on the floor")
-	# Past its aim (0.4 s, 79.2) the hero steps aside: the charge goes where the path stood.
+	# Past its aim (0.4 s) the hero steps aside: the charge goes where the path stood.
 	await game_seconds(AIM + 0.1)
 	place_player(stood + Vector3(0.0, 0.0, 3.5))
 	var hp := player.health.hp
@@ -90,7 +82,7 @@ func test_a_1_s_hunch_then_14_mps_for_10_m_along_its_aim() -> bool:
 	return true
 
 
-## Its path follows the hero the first 0.4 s (79.2) of the windup (he walks across its line at 2 m/s), then
+## Its path follows the hero the first 0.4 s of the windup (he walks across its line at 2 m/s), then
 ## stands still while he walks on; the run goes along the path as it stood.
 func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 	await _setup(4207)
@@ -115,7 +107,7 @@ func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 			rows.append([clock.now - began, _aimed(brute), flat(player.global_position - brute.global_position).normalized()])
 	var following := rows.filter(func(r: Array) -> bool: return float(r[0]) > 0.1 and float(r[0]) < AIM - 2.0 * TICK)
 	var still := rows.filter(func(r: Array) -> bool: return float(r[0]) > AIM + 2.0 * TICK)
-	# Task 79.2: 0.1-0.4 s following (~16 ticks), 0.4-0.7 s still (~15).
+	# 0.1-0.4 s following (~16 ticks), 0.4-0.7 s still (~15).
 	check(following.size() >= 12 and still.size() >= 10, "control: the windup seen: %d ticks following, %d still" % [following.size(), still.size()])
 	var worst := 0.0
 	for r: Array in following:
@@ -139,8 +131,8 @@ func test_its_aim_follows_him_0_7_s_then_stands() -> bool:
 	return true
 
 
-## On its way: the hero takes 20 and a push of 10 m/s and stays up (R-28); a creep on its way - its
-## own - is not hit, not knocked down (p. 6, task 60.2; §7.4 of 22.12: no friendly fire at all).
+## On its way: the hero takes 20 and a push of 10 m/s and stays up; a creep on its way - its
+## own - is not hit, not knocked down (p. 6; §7.4: no friendly fire at all).
 func test_through_him_20_and_a_push_its_own_untouched() -> bool:
 	await _setup(4202)
 	place_player(Vector3(0.0, 0.0, LANE))
@@ -191,8 +183,8 @@ func test_into_a_wall_it_is_stunned_1_75_s() -> bool:
 	return true
 
 
-## No more often than once in 2.5 s from the end of its last run (and not held to 6 s from its
-## start any more); from 6 to 11 m: at 6.5 and 10.5 m it charges, at 5.5 and 11.5 m not.
+## No more often than once in 2.5 s from the end of its last run; from 6 to 11 m: at 6.5 and 10.5 m it
+## charges, at 5.5 and 11.5 m not.
 func test_once_in_2_5_s_after_its_run_from_6_to_11_m() -> bool:
 	await _setup(4204)
 	place_player(Vector3(0.0, 0.0, LANE))

@@ -1,14 +1,6 @@
-## Acceptance, rules 7 «Громила задания 4» (D-041, 1f58d9b, QA R-30). It walks 6.0
-## m/s (`brute/speed`). The grab of the hero: him closer than 1.6 m
-## (`brute/grab_range`) and within 60° in front; a windup of 0.7 s
-## (`brute/grab_windup`); caught, held 0.5 s and thrown down for 0.25 of his
-## greatest health (`brute/grab_damage_frac`); a dash out of the zone in the
-## windup - a miss; a punch does not cut the windup, the stun module (3a) does.
-## Task 60.9 («Громила задания 60.9», ea0eb77f): the grab as here, in front within its hands; no
-## piston of the brute's (p. 5: the piston's test gone with it); the close circle on again
-## (p. 1-2) - up close behind it or at its side the circle, not safety (the old
-## «за спиной и сбоку безопасно» gone). Wave set 3: test_qa_stream.
-## Until the code holds `brute/grab_windup`, each test says PENDING.
+## Acceptance, rules §7 «Громила задания 4» with «Громила задания 60.9»: the grab - closer than `brute/grab_range`
+## 1.6 m and within 60° in front, windup 0.7 s, held 0.5 s, a quarter of his greatest health; a dash out misses, a
+## punch does not cut it, the stun module does; up close behind it the circle. Wave set 3: test_qa_stream.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -31,8 +23,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
-## The brute's state by name (-1 when it has none such): the states of task 4
-## may not be in the code this file compiles against.
+## The brute's state by name (-1 when it has none such).
 static func state_of(name: String) -> int:
 	return int(Brute.State.get(name, -1))
 

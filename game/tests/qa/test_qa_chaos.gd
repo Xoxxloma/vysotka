@@ -135,9 +135,8 @@ func _check_invariants() -> void:
 	var at := player.global_position
 	if not at.is_finite() or not bounds.has_point(Vector2(at.x, at.z)):
 		_problem("%s: the hero is out of the room at %s" % [where, at])
-	# Rules 2.13 (D-040): a dash or a push may carry him over a pit (he falls and is
-	# put back if it ends there); walking, he never is. Q-14 closed (fc5b6ca): two
-	# ticks after the carrying ends at most.
+	# Rules 2.13: a dash or a push may carry him over a pit (he falls and is put back if it ends there);
+	# walking, he never is. Q-14 (fixed): two ticks after the carrying ends at most.
 	var carried := player.is_dashing() or flat(player.velocity).length() > RULES[&"player/speed"] + 0.5
 	if carried:
 		_carried_at = clock.now

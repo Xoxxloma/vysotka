@@ -1,20 +1,6 @@
-## Acceptance, rules 8g.22 (task 12, 9688e25; the author: «захват громилы - «Grab And
-## Slam» вместо подъёма тела кодом, подогнан под время захвата §7»): the brute's grab
-## is the author's clip - the hero carried up and slammed by its hands - in the times of
-## rules 7 (D-041), which do not change: the windup 0.7 s (`brute/grab_windup`), held
-## 0.5 s (`brute/grab_hold`) and thrown down for 0.25 of his greatest health
-## (`brute/grab_damage_frac`), within 1.6 m (`brute/grab_range`).
-## Seen: the windup and the hold are the clip; the hero's height goes with its hands;
-## he is lifted; the slam hurts him when the clip slams; he is never inside the brute;
-## let go where he was held (no jump), on the floor; the bodies collide again after.
-## Rules 7.7 (bb89f56): the slam on the floor in front of the brute, one (the clip's
-## squat in the middle cut out: he does not touch the floor before it); in the windup
-## the piston arm (the right) is down, not to be taken for the piston's blow.
-##
-## The code (game-developer2, not yet in): brute_mixamo/grab_slam and
-## brute_mixamo/grab_slam_windup, BruteLook grab_slam (the clip's slam second),
-## Brute.State GRAB_WINDUP / GRAB_HOLD. Until the code holds `const HELD_CLEAR :=`,
-## PENDING.
+## Acceptance, rules §8g.22, §7.7: the brute's grab is the «Grab And Slam» clip in the times of rules §7 (windup 0.7 s,
+## held 0.5 s, a quarter of his health, within 1.6 m) - the hero carried by its hands, lifted, slammed once in front of
+## it as the clip slams, never inside it, let go on the floor; the piston arm down in the windup.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -131,8 +117,7 @@ func test_the_grab_is_the_clip_in_the_times_of_rules_7() -> bool:
 		if hero.y > 0.05 and hands != Vector3.INF:
 			gaps.append(hands.y - hero.y)
 		nearest = minf(nearest, flat_distance(hero, brute.global_position))
-	# His centre never in the brute's body (his pose in its hands is game-developer's,
-	# the lead: separately).
+	# His centre never in the brute's body (his pose in its hands is checked separately).
 	check(nearest >= brute.body_radius, "§8g.22 the hero's centre never in the brute's body: %.2f m from its centre at the nearest (its radius %.2f)" % [nearest, brute.body_radius])
 	check(top >= 0.5, "§8g.22 the hero lifted: %.2f m at most" % top)
 	if gaps.size() >= 6:
@@ -217,11 +202,10 @@ static func _against(skeleton: Skeleton3D, brute_at: Vector3) -> Array[float]:
 	return [rad_to_deg(atan2(spine.dot(away), spine.y)), chest.normalized().dot(-away)]
 
 
-## R-65 (rules 8g.22, ff7682c): all the hold in its hands he is in the flyback's pose
-## (death_flyback at 0.14 s), facing the brute, his body thrown back from it 20° at
-## least on the drawn skeleton; a blow on him then does not break it. The slam: he
-## falls to the floor and does not die, lies 0.15 s, is up in his stance in 0.4 s. Let
-## go with no slam (the brute down): his stance at once.
+## §8g.22: all the hold in its hands he is in the flyback's pose (death_flyback at 0.14 s), facing the brute,
+## his body thrown back from it 20° at least on the drawn skeleton; a blow on him then does not break it. The slam: he
+## falls to the floor and does not die, lies 0.15 s, is up in his stance in 0.4 s. Let go with no slam (the brute
+## down): his stance at once.
 func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 	for slammed: bool in [true, false]:
 		await start_main(12831, CALM)
@@ -291,9 +275,8 @@ func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 	return true
 
 
-## The lead after the eye pass (e89114b): lying after the slam he never slides over the
-## floor - a step (faster than a walk's start) gets him up at once; a dash then is the
-## dash's pose and no getting up after it.
+## Lying after the slam he never slides over the floor - a step (faster than a walk's start) gets him up at
+## once; a dash then is the dash's pose and no getting up after it.
 func test_lying_after_the_slam_a_step_gets_him_up_a_dash_skips_it() -> bool:
 	for way: StringName in [&"move_left", &"dash"]:
 		await start_main(12832, CALM)

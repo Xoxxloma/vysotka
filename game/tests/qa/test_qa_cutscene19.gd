@@ -1,31 +1,13 @@
-## Acceptance, rules 8н.10-12, 15б, 16 (task 19, D-056; 1d44c76, e0adc9d, c8c625e, 2a7219b;
-## the author's tasks/19_menu.md 6): the scenes and the slice's end.
-## 10: a scene on the engine - the camera, a fade, the black bars, a line of subtitles at
-##     most, skipped by holding E or Esc 1 s (a ring by «удерживай E — пропустить»); no HUD
-##     of the game, the fight stopped.
-## 11: the breakthroughs' counter 0-4 in the save; an assembly's «after breakthrough N»
-##     (0 by default) in the generator.
-## 12 (e0adc9d, 2a7219b) as 8ya-g.1-3 moved it (5fef78b; the author: a breakthrough is a pass of
-##     the whole game): the first pass - the core's fall on the roof - the scene «Перед делом»
-##     12-15 s at night by the doctor's van (van_half model_v4, its roof cut), the three and the
-##     hero inside, no lines; none of the house's signals (the boards, the eye, posters,
-##     holograms); then the counter 1 and the shelter with the summary. A win over the Trio -
-##     no scene, the counter as it was (M). In the slice's build «Продолжение следует» after the
-##     first pass and the menu - not in --headless. (It was: after the first win over the Trio.)
-##
-## The code (game-developer, his names of 5 December): the win as the game has it - a run
-## at the boss (run/start_at_boss 1), Events.boss_fell; StoryDirector (director.story())
-## scene_started(id), scene_finished; Cutscene (the group &"cutscenes": step_index,
-## is_running(), skipped, hold_share()); MetaStore.breakthroughs(), set_breakthroughs();
-## Assemblies.info(name)["after_breakthrough"], Assemblies.available(record). By name only:
-## PENDING till `class_name Cutscene` is in the code.
+## Acceptance, rules §8н.10-12, 15б, 16 with §8ya-g.1-3, 5: the engine scenes (camera, fade, bars, held E/Esc 1 s skips,
+## no HUD, the fight still); the breakthroughs' counter and assemblies «after breakthrough N»; the first pass plays
+## «Перед делом» by the van, no house signals, then the shelter; a Trio win none; the slice ends on «Продолжение следует».
 extends "res://tests/qa/qa_base.gd"
 
 const META := "res://core/save/meta_store.gd"
 const SCENE_ID := &"before_the_job"
 const SKIP_WORDS := "удерживай E — пропустить"
-## story/comics 0 (game-developer2, plan 26 A2): the scenes of task 19 under test here, not
-## the breakthroughs' comics (ComicPlayer) that take their place at 1.
+## story/comics 0: the engine scenes under test here, not the breakthroughs' comics (ComicPlayer) that take their
+## place at 1.
 const AT_BOSS := {
 	&"story/intro": 1.0, &"run/start_at_boss": 1.0, &"run/basement": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"story/comics": 0.0,
@@ -51,8 +33,8 @@ func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
-	# A run that ended here with no shelter after it leaves its summary for the next
-	# scene (StoryDirector.pending_summary, static - game-developer): not past this test.
+	# A run that ended here with no shelter after it leaves its summary for the next scene
+	# (StoryDirector.pending_summary, static): not past this test.
 	if ResourceLoader.exists("res://story/story_director.gd"):
 		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
 
@@ -154,7 +136,7 @@ func _cutscene() -> Node:
 
 
 ## The scene pauses the tree (8н.10: the fight still) and the game clock with it: time is
-## counted in physics steps (--fixed-fps 60), each 1/60 s (game-developer).
+## counted in physics steps (--fixed-fps 60), each 1/60 s.
 const STEP := 1.0 / 60.0
 
 
@@ -257,8 +239,8 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 	return true
 
 
-## 12 (2a7219b, e0adc9d): what the scene shows - the doctor's van (van_half model_v4), none
-## of the house's signals (the LED boards, the eye, the posters, the holograms).
+## 12: what the scene shows - the doctor's van (van_half model_v4), none of the house's signals (the LED
+## boards, the eye, the posters, the holograms).
 func test_the_scene_s_van_and_no_house_signals() -> bool:
 	_fresh_meta(0)
 	check(await _pass_on_the_roof(19304), "control: the core fell")
@@ -266,7 +248,7 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	var scene := _cutscene()
 	check(scene != null, "control: the scene running")
 	if scene != null:
-		# The scene's set (story().scene_set, game-developer: van, camera, actors).
+		# The scene's set (story().scene_set: van, camera, actors).
 		var set_root: Variant = _story().get(&"scene_set") if _story() != null else null
 		var root: Node = set_root if set_root is Node else scene
 		var van := root.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node.scene_file_path.contains("van_half") or String(node.name).to_lower().contains("van"))
@@ -284,13 +266,12 @@ func test_the_scene_s_van_and_no_house_signals() -> bool:
 	return true
 
 
-## 12, 15б with 8ya-g.5: the slice's build (game-developer's StoryDirector.slice_build, what
-## OS.has_feature("slice") sets; menu_scene "" - the scene stays for the test): after the
-## first pass's scene «Продолжение следует» (story().end_card), then the menu - not the
-## shelter; the counter 1.
+## 12, 15б with 8ya-g.5: the slice's build (StoryDirector.slice_build, what OS.has_feature("slice") sets;
+## menu_scene "" - the scene stays for the test): after the first pass's scene «Продолжение следует»
+## (story().end_card), then the menu - not the shelter; the counter 1.
 func test_the_slice_ends_on_to_be_continued() -> bool:
 	_fresh_meta(0)
-	# Static vars of StoryDirector (game-developer): set on its script, put back after.
+	# Static vars of StoryDirector: set on its script, put back after.
 	var story_script := load("res://story/story_director.gd") as GDScript
 	var was_slice: Variant = story_script.get(&"slice_build")
 	var was_menu: Variant = story_script.get(&"menu_scene")

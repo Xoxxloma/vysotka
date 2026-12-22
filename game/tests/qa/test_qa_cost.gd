@@ -1,10 +1,6 @@
-## Acceptance, rules 2.4 and 2.4a (task 2, A3, 8cd5f7a): the cost of a punch.
-## 2.4a: after the third punch of a series the hero cannot dash for 0.45 s (the grab
-## went with §8д.21)
-## (the pause of the series, the window to hit him); the strike out of a dash
-## gives no such pause. 2.4: a creep whose attack a punch cut twice within 3 s is
-## hard for 2 s - a punch no longer cuts it (the damage goes through), nor does
-## the strike out of a dash.
+## Acceptance, rules 2.4 and 2.4a: the cost of a punch - after the third punch of a series no dash for 0.45 s (the
+## strike out of a dash gives no such pause); a creep whose attack a punch cut twice within 3 s is hard for 2 s - no
+## punch nor dash strike cuts it (the grab went with §8д.21).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
@@ -84,8 +80,7 @@ func test_the_strike_out_of_a_dash_gives_no_pause() -> bool:
 			await tap(&"punch")
 			break
 	Input.action_release(&"dash")
-	# Till it lands (the dash 0.16 s, 0.2 s by rules 8g.13, then the lunge): a fixed
-	# 0.25 s from the press was too short for the longer dash.
+	# Till it lands (the dash 0.2 s by rules 8g.13, then the lunge), not a fixed 0.25 s.
 	var until := clock.now + 1.0
 	while clock.now < until and hits_on(bag).is_empty():
 		await physics_frames(1)

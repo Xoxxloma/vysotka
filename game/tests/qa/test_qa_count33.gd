@@ -1,12 +1,6 @@
-## Acceptance, rules 8yan.9 (task 33.13, 8aafcb5e; the author on tier 1 with no upgrades: «с количеством врагов
-## всё же немного переборщили, снизь процентов на 15»): the waves' enemies on both tiers x wave/count_scale 0.85
-## (was 1); the elites and the roles' guarantees as they were; by the rooms - minus 15 % +- 2 % on seeds. In F1.
-## By game-developer's 31.13 (RoomsPart's cut at the end of a room's waves): only the mass is cut - the creeps
-## (tier 1, the vents), the shock-workers (tier 2) - never an elite, never the last of its kind in a wave, no
-## other role. TestCase pins the knob 1 (the catalog's counts elsewhere stand); here the rule's 0.85 set.
-## The room's waves as the director holds them for its first fighting room (RunDirector._room_waves, read as
-## the capital decree reads them), 20 seeds a tier, the knob at 1 and at 0.85; then rooms walked - what came.
-## PENDING till the game has wave/count_scale.
+## Acceptance, rules §8yan.9: the waves' enemies on both tiers x wave/count_scale 0.85 - only the mass cut (creeps,
+## shock-workers), never an elite nor the last of its kind, no other role; rooms minus 15 % +- 2 % on 20 seeds a
+## tier, planned (the director's room waves) and walked. TestCase pins the knob 1; here the rule's 0.85 set.
 extends "res://tests/qa/qa_base.gd"
 
 const SCALE := 0.85
