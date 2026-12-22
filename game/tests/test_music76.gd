@@ -1,26 +1,6 @@
-## Rules §13.11 (task 76, the author: «нужно сгенерить три музыкальные темы на этот
-## уровень / более подходящий бумагам и тд»; task 76.2, the author on them: «кадровик
-## обе прикольные, танго лучше но первую тему можно оставить и утащить например на
-## мини-босса … темный синт вообще не вписывается в мотив первых двух файтов / либо
-## переделать либо в игре оставить только 1 и 2 / индастриал особенно хорощо будет
-## смотреться в комнатах где очень много врагов»):
-## - tier 3 («Учреждение») has two fight tracks, tier3_fight and tier3_fight_industrial;
-##   its synth is gone from the game;
-## - the room picks, not the seed: a crowded room (the typists' room, the dense room of
-##   task 75, «Аврал») plays the industrial one, the rest tier3_fight; each goes on
-##   from where it stopped; `music/t3_crowd_industrial` 0 - tier3_fight everywhere;
-## - task 76.5 (the author: «может быть версия картотеки б все таки лучше чем ничего и
-##   ее можно воткнуть третьей темой на уровень»; on the lead's «в обычных комнатах на
-##   каждый ран по сиду выбирается трек 1 или „Картотека b“» - «да давай так»): the
-##   rooms that are not crowded play one track for the whole tier, tier3_fight or
-##   tier3_fight_clockwork by the run's seed, kept to the tier's end; the crowded ones
-##   the industrial as before; `music/variants` 0 or no file - tier3_fight;
-## - the Kadrovik's hall plays his tango (kadrovik_boss), «Начальник отдела»'s room the
-##   procession (chief_boss), each from its start; another elite room is a fight;
-## - tiers 1 and 2 as they were: three tracks each, by the seed, no kind twice in a row;
-## - the roof's stairs and the roof keep tier 2's.
-## Each file there, looped, 75 s, brought to the fight's -18; hurt stands over its loud
-## part (§13.4, 49.P1).
+## Rules §13.11, §13.4: tier 3 has tier3_fight, tier3_fight_industrial and tier3_fight_clockwork - a
+## crowded room plays the industrial, the plain rooms one track a tier by the seed; the bosses' halls
+## their themes; tiers 1-2 and the roof as they were; files looped, 75 s, hurt above their loud part.
 extends TestCase
 
 const SOURCE := &"test_music76"
@@ -164,7 +144,7 @@ func test_the_knob_at_0_plays_tier3_fight_everywhere() -> bool:
 	return true
 
 
-## Task 76.5: over seeds 1-20 the plain rooms get both tracks; one run's tier keeps
+## Over seeds 1-20 the plain rooms get both tracks; one run's tier keeps
 ## its track whatever its rooms (crowded between, many calls); the same seed the same
 ## track, launch after launch (no «not twice in a row»: the seed alone).
 func test_tier_3_s_plain_rooms_one_track_by_the_seed() -> bool:
@@ -196,7 +176,7 @@ func test_tier_3_s_plain_rooms_one_track_by_the_seed() -> bool:
 	return true
 
 
-## Task 76.5: tier3_fight_clockwork's file not there - every plain room tier3_fight.
+## tier3_fight_clockwork's file not there - every plain room tier3_fight.
 func test_no_clockwork_file_plays_tier3_fight() -> bool:
 	MusicDirector.missing.append(CLOCKWORK)
 	for seed in range(1, 21):
@@ -281,7 +261,7 @@ func test_each_of_tier_3_s_tracks_goes_on_from_where_it_stopped() -> bool:
 	check(industrial_stopped > 20.0, "control: the industrial's place kept (%.1f)" % industrial_stopped)
 	check_near(_fight(music, _room(Tiers.FIGHT, false), 25.0), plain_stopped, "§13.11 (52.2, 76.2) a plain room after it: tier3_fight from where it stopped", 0.05)
 	check_near(_fight(music, _room(Tiers.HORDE, true), 20.0), industrial_stopped, "a crowded room again: the industrial from where it stopped", 0.05)
-	# Task 76.5: tier3_fight_clockwork (a run whose seed picked it) the same.
+	# tier3_fight_clockwork (a run whose seed picked it) the same.
 	check_near(_fight(music, _room(Tiers.FIGHT, false), 30.0, CLOCKWORK), 0.0, "§13.11 (76.5) tier3_fight_clockwork's first room from the start", 0.001)
 	var clockwork_stopped := MusicEntry.place(CLOCKWORK)
 	check(clockwork_stopped > 30.0, "control: its place kept (%.1f)" % clockwork_stopped)
@@ -378,7 +358,7 @@ func _take_door() -> bool:
 ## A run through tier 3 by the director, every room from the second a dense one
 ## (`t3/dense_room` 1, the typists' room 0): its info marks it crowded and names the
 ## industrial, the music plays it; the first room and «Пневмопочта»'s (tier 2's
-## workers, no tier 3 composing) plain - the run's plain track (76.5: tier3_fight or
+## workers, no tier 3 composing) plain - the run's plain track (tier3_fight or
 ## tier3_fight_clockwork, the same in each); the chief's room marked, his theme from
 ## its start.
 func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool:

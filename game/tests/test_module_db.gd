@@ -175,8 +175,8 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
-	# QA's Q-22: a card's line is the catalog's effect, typed from it (task 23
-	# §8яб: «Синтез» and «Керогаз» are throws now).
+	# A card's line is the catalog's effect, typed from it (§8яб: «Синтез» and «Керогаз»
+	# are throws).
 	var lines: Dictionary[StringName, String] = {
 		&"wave": "волна вокруг героя отбрасывает толпу", &"lunge": "герой пролетает 9 м по прицелу. Полоса за ним и место посадки взрываются",
 		&"stun": "конус по прицелу: все в нём оглушены, их замахи сорваны",

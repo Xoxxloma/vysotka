@@ -1,10 +1,5 @@
-## Rules §13.11 (task 47.8, the author: «тема и бой звучат хорошо», then the shelter's
-## and tier 2's): the music - the menu's theme in the main menu fading as the game
-## comes, the fight's coming in as the waves start and going after the clear (tier
-## 2's on tier 2, a boss's own once its file comes), none out of a fight, the
-## shelter's calm in the basement and the neighbours' rooms, 12 dB under the pause,
-## untouched by the drum's shot, spoilt by psychosis as the effects are, silent at
-## the «Музыка» slider's 0 and with no file.
+## Rules §13.11: the menu's theme, the fight's music in and out with the waves (tier 2's, a boss's),
+## the shelter's calm, 12 dB under the pause, spoilt by psychosis, silent at «Музыка» 0 or no file.
 ## The director is stepped by hand (its own frames off): the fades in seconds.
 extends TestCase
 
@@ -25,7 +20,7 @@ func test_the_tracks_are_there_looped_on_the_music_bus() -> bool:
 		check(MusicDirector.is_there(id) or not made.has(id), "§13.11 `%s`: its MP3 (the author's pick)" % id)
 		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3 if MusicDirector.is_there(id) else null
 		if stream != null:
-			# Task 49: a comic's own is cut to its panels, once (test_intro_music49).
+			# A comic's own is cut to its panels, once (test_intro_music49).
 			var once := MusicDirector.COMIC_TRACKS.values().has(id)
 			check(stream.loop != once, "`%s` %s (its import)" % [id, "once" if once else "looped"])
 			check(stream.get_length() > 60.0, "`%s` its 75 s (%.0f)" % [id, stream.get_length()])
@@ -170,9 +165,8 @@ func test_a_track_with_no_file_is_silent_not_an_error() -> bool:
 	return true
 
 
-## Task 48.2 (the author: «настроить баланс звука музыки и эффектов»): each track at
-## its kind's loudness from its own - a fight's -23 (49.P1: -18), the shelter's -27, the menu's -18
-## (integrated LUFS) - under the blows' -19. Task 49: the prologue's as the menu's.
+## Each track at its kind's loudness from its own - a fight's -18, the shelter's -27, the menu's
+## -18 (integrated LUFS) - under the blows' -19; the prologue's as the menu's.
 func test_each_track_at_its_kind_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 	check_near(MusicDirector.tuned(&"music/fight_lufs"), -18.0, "49.P1 a fight's -18 (-23 before: the author never heard it)", 0.0001)

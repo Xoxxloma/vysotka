@@ -1,6 +1,5 @@
-## MixamoClip on a skeleton standing turned in its own space (game-developer2's
-## find on the creep: its armature made Z-up): each skeleton's frame read off its
-## rest, the blow's second found along the skeleton's own front, not the space's +Z.
+## MixamoClip on a skeleton turned in its own space (the creep's armature is Z-up): each skeleton's
+## frame read off its rest, the blow's second found along the skeleton's own front, not the space's +Z.
 extends TestCase
 
 const HOOK := "res://art/characters/hero/anims/mixamo/hook.fbx"
@@ -20,9 +19,8 @@ func test_the_frames_of_the_hero_and_the_creep() -> bool:
 		return true
 	var hero_skeleton := ArtModel.skeleton_of(hero)
 	var creep_skeleton := ArtModel.skeleton_of(creep)
-	# Upright in their models: the identity exactly, their clips as before the
-	# frames came (his rest's lean of a few degrees is no turn - it tilted the
-	# boss's hand and her knives with it).
+	# Upright in their models: the identity exactly (his rest's lean of a few degrees is no
+	# turn - taken for one it tilts the boss's hand and her knives with it).
 	check(MixamoClip.frame_of(hero_skeleton, ArtModel.to_root(hero_skeleton, hero)) == Basis.IDENTITY, "the hero stands along his model's axes")
 	var own := MixamoClip.frame_of(creep_skeleton)
 	check(own.y == Vector3(0.0, 0.0, -1.0), "the creep's skeleton is turned in its own space: up %s" % own.y)
@@ -30,8 +28,8 @@ func test_the_frames_of_the_hero_and_the_creep() -> bool:
 	return true
 
 
-## A blow put on the creep: its second found where the fist is out in front of
-## its chest along its own front (it was 0.00 along the space's +Z).
+## A blow put on the creep: its second found where the fist is out in front of its chest
+## along its own front.
 func test_a_blow_on_the_creep_lands_ahead_of_it() -> bool:
 	var creep := _model(&"creep_blades")
 	if creep == null or not ResourceLoader.exists(HOOK):

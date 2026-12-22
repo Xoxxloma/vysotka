@@ -1,12 +1,6 @@
-## Rules §13.11 (task 52, point 2, the author: «чтобы музыка не становилась 30
-## секундным однотонным куском в каждой комнате»): a tier's fight goes on from where
-## its track stopped in the fight before, not from its start - two rooms in a row
-## never begin at one place, a tier's rooms sound the whole track; a place in the
-## track's last 8 s begins it anew, an entry within 4 s of the last one goes half a
-## track on; the room's info and the run's record name the second (`music_at`); a
-## boss's room, the roof, tier 2's stand-in and the shelter from the start;
-## `music/room_entry` 0 - every fight from the start, as before the task.
-## The director is stepped by hand (no sound device here: the place is counted).
+## Rules §13.11: a tier's fight goes on from where its track stopped in the fight before (its last 8 s
+## begin it anew, an entry within 4 s goes half a track on); bosses, the roof, the stand-in and the
+## shelter from the start; `music/room_entry` 0 - from the start. The director is stepped by hand.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -15,7 +9,7 @@ const LOG_DIR := "user://test_music_rooms52"
 const LENGTH := 75.0
 ## The come-out after a clear (music/fade_out 3 s) and a frame more.
 const OUT := 3.1
-## The author's rooms (his records: the median 32 s, the quartiles 22 and 52).
+## Room lengths from play records: the median 32 s, the quartiles 22 and 52.
 const ROOMS: Array[float] = [24.0, 31.0, 44.0, 21.0, 35.0, 52.0, 26.0, 32.0]
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 

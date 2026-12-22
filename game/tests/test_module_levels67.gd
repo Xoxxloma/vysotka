@@ -1,12 +1,6 @@
-## Task 67.3б (the critic's 67.1, .logs/critic/t67/levels.csv; the author: modules grow by
-## levels - the answer to 65.11): a drum's augment has a level 1..3, the module's own (a
-## reorder moves it along, it goes with the module); a held one comes into an augments'
-## choice again as «ур. N+1» below its ceiling, never overclocked, never in the
-## storekeeper's exchange; an active module's damage ×1.25 at level 2, ×1.5 at 3, all
-## the factors of a shot no more than module/damage_max ×3; the numbers of the table
-## grow with the level and go back with it; level 3's new things - «Импульс» stuns,
-## «Панцирь» throws its striker. A boss's trophy has none. The rewards' drum (preset 3)
-## with ModuleEffects and Augments as Stage.add_drum lays them.
+## Module levels: a drum's augment has a level 1..3 that moves with the module; a held one comes into
+## a choice as «ур. N+1» below its ceiling (never overclocked, never at the storekeeper); its damage and
+## table numbers grow with the level, all a shot's factors capped by module/damage_max; level 3's extras.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -162,7 +156,7 @@ func test_the_damage_of_a_level() -> bool:
 	return true
 
 
-## The critic's F3: level 3 (×1.5), overclocked (×1.5), «Накал»+«Калибровка» ×2 - 4.5,
+## Level 3 (×1.5), overclocked (×1.5), «Накал»+«Калибровка» ×2 - 4.5,
 ## cut to module/damage_max ×3; ×2.25 under it stays.
 func test_all_the_factors_no_more_than_x3() -> bool:
 	_stage([])
@@ -223,8 +217,8 @@ func test_level_3_wave_stuns() -> bool:
 	return true
 
 
-## «Стриж» (65.10's lane, the lead: its level 1 the lane's numbers): level 3 - a hit of
-## its lane or its blast (a «lunge» blow) stuns 0.5 s.
+## «Стриж» (its level 1 the lane's numbers): level 3 - a hit of its lane or its blast (a «lunge»
+## blow) stuns 0.5 s.
 func test_level_3_lunge_stuns() -> bool:
 	_stage([&"lunge"])
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))

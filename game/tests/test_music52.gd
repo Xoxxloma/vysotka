@@ -1,13 +1,6 @@
-## Rules §13.11 (task 52, the author: «еще по 2 варианта музыкального сопровождения
-## уровней 1 и 2 (НЕ БОССОВ) хочу разнообразить музыку… один индастриал с ломаным
-## ритмом и запилами, второй на твой вкус»): each tier's fights have three tracks -
-## its first (tier1_fight, tier2_fight), `_industrial` and `_synth`. One is picked as
-## the run comes to the tier, by the run's seed, and kept for the tier; no kind twice
-## in a row (not the tier before's, nor this tier's of the run before); the room's
-## info and the run's record name it; a boss's room, the roof and tier 2's stand-in
-## play what they did; `music/variants` 0 - the tier's first only. The new files are
-## there, looped, brought to the fight's loudness; hurt stands over their loud part
-## as over the first tracks' (§13.4, 49.P1).
+## Rules §13.11, §13.4: each tier's fights have three tracks (its first, `_industrial`, `_synth`), one
+## picked by the run's seed as it comes to the tier, no kind twice in a row; bosses, the roof and the
+## stand-in as they were; `music/variants` 0 - the first only; files looped, hurt above their loud part.
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -23,7 +16,7 @@ var _player: HeroStub
 var _log: RunLog
 
 
-## TestCase pins `music/variants` 0 (the tests of before: the tier's first track).
+## TestCase pins `music/variants` 0 (the tier's first track).
 func pinned() -> Dictionary:
 	return {&"music/variants": 1.0}
 
@@ -139,7 +132,7 @@ func test_the_track_by_the_room() -> bool:
 	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.FIGHT, "music": &"no_such_track"}), MusicDirector.FIGHT, "an unknown one: the tier's first")
 	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": Tiers.FIGHT, "music": industrial_1}), &"", "out of a fight: none, as before")
 	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": Tiers.EVENT, "music": industrial_1}), MusicDirector.SHELTER, "a neighbour's room: the shelter's, as before")
-	# The bosses, the stand-in and the roof: what they played before the task.
+	# The bosses, the stand-in and the roof: their own tracks, no variant.
 	var trio := {"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": industrial_1}
 	var brigade := {"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "music": synth_2}
 	var stand_in := {"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": synth_2}

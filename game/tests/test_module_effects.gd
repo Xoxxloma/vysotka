@@ -26,7 +26,7 @@ var _effects: ModuleEffects
 var _hits: Array[HitInfo] = []
 
 
-## Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+## Its numbers are of a hero of 100 hp, not the game's default.
 ## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
 func pinned() -> Dictionary:
 	return OLD_HERO.merged(KNOBS)
@@ -129,7 +129,7 @@ func test_ram_flies_7_metres_and_ploughs_its_lane() -> bool:
 	_stage()
 	var in_lane := _dummy(Vector3(0.5, 0.0, -3.0))
 	var other_side := _dummy(Vector3(-0.7, 0.0, -6.0))
-	# Rules §8яш.1 (64.10): one flown at 6 m/s or faster into another hits both - `in_lane`, thrown
+	# Rules §8яш.1: one flown at 6 m/s or faster into another hits both - `in_lane`, thrown
 	# forward-right at 10 m/s, would hit a dummy 1.2 m right of the line ahead of it (30 + 30 = its 60:
 	# dead). `beside` stands 1.2 m off on the left, behind `other_side`: nobody's flight crosses it.
 	var beside := _dummy(Vector3(-1.2, 0.0, -3.5))
@@ -478,8 +478,8 @@ func test_a_dead_player_casts_nothing() -> bool:
 	return true
 
 
-## Task 41 (rules §2.13, the lead's [РЕШЕНИЕ]: the ram a dash along the aim): a
-## room of 20 x 20 m round the player with the shaft 3 m across on the ram's 7 m.
+## Rules §2.13 (the ram a dash along the aim): a room of 20 x 20 m round the player with
+## the shaft 3 m across on the ram's 7 m.
 func _shaft_room(shaft: Rect2) -> Arena:
 	var layout := RoomLayout.new()
 	layout.id = &"ram_shaft_room"
@@ -492,7 +492,7 @@ func _shaft_room(shaft: Rect2) -> Arena:
 	return arena
 
 
-## Task 41: the ram ending on the floor past the shaft (z -4 to -1) carried him
+## The ram ending on the floor past the shaft (z -4 to -1) carried him
 ## over it - no fall, its 7 m flown, the one past the shaft in its lane struck.
 func test_ram_ending_past_a_hole_carries_him_over() -> bool:
 	var arena := _shaft_room(Rect2(-1.5, -4.0, 3.0, 3.0))
@@ -516,7 +516,7 @@ func test_ram_ending_past_a_hole_carries_him_over() -> bool:
 	return true
 
 
-## Task 41: the ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
+## The ram ending over the shaft (z -8.5 to -5.5) - he falls as it ends,
 ## where it ended: 25, back on the floor by its edge; the same stopped over it by
 ## the wall (the shaft at the room's wall, z -10 to -7).
 func test_ram_ending_over_a_hole_drops_him() -> bool:

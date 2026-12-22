@@ -1,9 +1,6 @@
-## Task 47.7b (QA's list docs/tasks/47_sounds_rest.md; the lead's names): the hero's,
-## the drum's, the world's and the interface's sounds ready for their files - the
-## steps by the floor of the place, the ambience by the place with the house's hum
-## over tiers 1-2 (crossfaded, under a fight), the chambers' own casts once there,
-## the psychosis' thresholds, «Панцирь»'s blow, a broken thing by what it is made
-## of. Files not there yet stand in by the fist's in these books.
+## Sounds ready for their files: steps by the floor, the ambience by the place with the house's hum,
+## the chambers' casts, the psychosis' thresholds, «Панцирь»'s blow, a broken thing by its material.
+## Files not there yet stand in by the fist's.
 extends TestCase
 
 const MORE := preload("res://audio/more_sfx.gd")
@@ -60,8 +57,7 @@ func test_the_steps_by_the_floor_of_the_place() -> bool:
 	return true
 
 
-## Task 48.2 (the author: «бег ГГ ... то ли щелчками»; it was a step every 0.75 m, 9 a
-## second at a run): a step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
+## A step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
 func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	var audio := _director()
 	var hero := CharacterBody3D.new()
@@ -101,10 +97,8 @@ func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	return true
 
 
-## Task 51.5 (the author on build task-50: «звук бега ... по движущимся лентам на
-## заводе»; the lead: a belt sounds as the workshop's floor): on a belt a stride is
-## his own walk alone - carried standing he makes no step (red before: a step each
-## 1.6 m the belt took him), walking along it his steps as on the floor.
+## On a belt a stride is his own walk alone (a belt sounds as the workshop's floor): carried
+## standing he makes no step, walking along it his steps as on the floor.
 func test_a_belt_s_carry_is_no_step() -> bool:
 	var audio := _director()
 	var room := Node3D.new()
@@ -237,8 +231,8 @@ func test_a_broken_thing_by_what_it_is_made_of() -> bool:
 	return true
 
 
-## Task 47.7 (the author's pick): «Синтез»'s pull sounds as its core lands, 1.5 s long,
-## and its blast comes as it ends (mod/synth_pull_sec).
+## «Синтез»'s pull sounds as its core lands, for mod/synth_pull_sec, and its blast comes as it
+## ends.
 func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	# The drum on whatever a test before left (a modifier: cleanup() takes it off).
 	Tuning.add_modifier(SOURCE, &"drum/enabled", Tuning.Op.SET, 1.0)
@@ -269,8 +263,7 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	return true
 
 
-## Task 47.7b (Nos. 36, 41): «Утилизатор»'s heal and a module repeated by «Дублёр» or
-## «Рикошет» heard.
+## «Утилизатор»'s heal and a module repeated by «Дублёр» or «Рикошет» heard.
 func test_the_utilizer_heals_aloud_and_an_echo_shoots_again() -> bool:
 	var audio := _director()
 	await frames(1)
