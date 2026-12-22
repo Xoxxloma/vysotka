@@ -33,7 +33,7 @@ func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 	await _setup(1201)
 	var bag := without_armour(spawn(&"brute", _ahead(1.5, 0.0)))
 	await physics_frames(2)
-	var scale := 1.0 + rules_bonus(START_PSYCHOSIS)
+	var scale := 1.0  # §8в.12: no bonus of psychosis.
 	var wanted: Array[float] = [10.0 * scale, 10.0 * scale, 15.0 * scale, 10.0 * scale]
 	var tags: Array[StringName] = [&"", &"", Fists.FINISHER_TAG, &""]
 	for i in 3:

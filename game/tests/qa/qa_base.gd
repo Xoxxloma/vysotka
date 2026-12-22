@@ -65,9 +65,6 @@ const RULES: Dictionary[StringName, float] = {
 	## §8яу.1 (task 50): no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	## Rules 8d.21 and the Numbers table (task 13, fed4dcc): no bonus of psychosis.
-	&"psychosis/bonus_max": 0.0,
-	&"rest/psychosis_relief": 25.0,
 	&"loot/module_chance": 0.0,
 	&"drum/enabled": 1.0,
 	&"player/max_hp": 120.0,  # 100 before task 32 T1 (the author's balance, §8в.15)
@@ -710,11 +707,6 @@ func damage_on(enemy: Variant, from: int = 0) -> float:
 		total += hit["amount"]
 	return total
 
-
-## The bonus of psychosis by the rules (5.4): bonus_max * psychosis / 100; bonus_max 0 by §8д.21 (the
-## Numbers table's psychosis/bonus_max).
-static func rules_bonus(psychosis: float, bonus_max: float = 0.0) -> float:
-	return bonus_max * psychosis / 100.0
 
 
 ## Psychosis base by the rules (5.2): 3 per ordinary module, 8 per handmade one.

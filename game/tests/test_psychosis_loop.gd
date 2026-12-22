@@ -191,7 +191,6 @@ func test_the_screen_s_glitches_by_level() -> bool:
 func test_no_bonus_in_the_loop() -> bool:
 	_stage()
 	_at(80.0)
-	check_near(_controller.psychosis_bonus(), 0.0, "§8в.12 no bonus in the loop", 0.0001)
 	check_near(Tuning.f(&"player/damage_scale", 1.0), 1.0, "the hero's damage as it is", 0.0001)
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "and the damage he takes", 0.0001)
 	return true
@@ -256,5 +255,5 @@ func test_the_scale_s_signs_in_the_loop() -> bool:
 	check_eq(bar.get_mid_label().text, "фантомы", "R-51 40: «фантомы»")
 	check_eq(bar.get_high_label().text, "больше фантомов", "70: «больше фантомов»")
 	check(bar.get_top_label().visible and bar.get_top_label().text == "срыв", "100: «срыв»")
-	check(not bar.get_bonus_label().visible, "no «урон и защита» line")
+	check(bar.find_child("Bonus", true, false) == null, "no «урон и защита» line")
 	return true

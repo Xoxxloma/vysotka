@@ -136,8 +136,7 @@ func test_the_blows_of_a_crowd_add_up_only_the_dash_is_invulnerable() -> bool:
 	await stage()
 	place_player(CENTRE)
 	await physics_frames(2)
-	var psychosis := drum.psychosis_total()
-	var one := 8.0 / (1.0 + rules_bonus(psychosis))
+	var one := 8.0  # §8в.12: no defence by psychosis.
 	var hp := player.health.hp
 	check(player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "§1.3 a hit lands")
 	# Section 5.4: what the hero takes is divided by 1 + bonus.

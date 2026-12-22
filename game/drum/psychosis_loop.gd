@@ -10,13 +10,13 @@
 ##     HUD trembling), stronger at 70 and over (the ladder: from «Двоение», «Подмена»);
 ##   - the breakdown at 100: `psychosis/breakdown_sec` of a fill of static at
 ##     half over the world (calmer than the HUD's: StaticLook.breakdown_material;
-##     task 57, was violet), under the HUD, the phantoms glowing no more; psychosis
-##     `psychosis/breakdown_after` after it;
+##     task 57, was violet), under the HUD, the phantoms glowing no more; then
+##     psychosis to the floor, the floor up (§8яа.4);
 ##   - the scrap of a room cleared at 40+ times `scrap/psychosis_40`, at 70+
 ##     `scrap/psychosis_70` (scrap_scale, by psychosis as it is cleared; the
 ##     ladder: from «Двоение», from «Подмена» - §8яу.41, the mark 70 gone).
 ## Its child: the ladder (psychosis_ladder.gd, task 58).
-## The rest's half and the boss's nought are DrumController's (relieve_rest,
+## The rest's and the boss's drop to the floor are DrumController's (relieve_rest,
 ## clear_psychosis).
 class_name PsychosisLoop
 extends Node
@@ -30,11 +30,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantoms_40_min": 1.0,
 	&"psychosis/phantoms_40_max": 2.0,
 	&"psychosis/breakdown_sec": 5.0,
-	## The old rules (psychosis/floor_mode 0): psychosis after the breakdown.
-	&"psychosis/breakdown_after": 70.0,
-	## Rules §8яа (task 22): psychosis with a floor (1); 0 the old rules - the
-	## rest's share, 70 after the breakdown, nought after the last boss, no floor.
-	&"psychosis/floor_mode": 1.0,
 	## Rules §8яу.4, §8яу.7 (task 50, the author: «чистые выстрелы не дают психоз»):
 	## an overclocked chamber's shot (a passive one's misfire too) adds this; a
 	## plain one's nothing (psychosis/shot 3, shot_handmade 5 gone).
@@ -62,8 +57,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/ampoules": 1.0,
 	&"psychosis/ampoule_floor": 5.0,
 	&"psychosis/ampoule_sec": 0.5,
-	## The rest in the middle of the tier takes this share of the accumulated.
-	&"psychosis/rest_share": 0.5,
 	## The screen's glitches: 1 as the rules say, 0 none, more stronger.
 	&"psychosis/screen_glitch": 1.0,
 	## §8яу.10 (the author: «снижай»): 1.25 and 1.5 (were 1.5 and 2).
@@ -304,12 +297,10 @@ func advance(delta: float) -> void:
 	if _breakdown_left <= 0.0:
 		_show_breakdown(false)
 		if is_instance_valid(_controller):
-			# §8яа.4: to the floor, the floor +10; the old rules: breakdown_after.
+			# §8яа.4: to the floor, the floor +10.
 			if _controller.floor_on():
 				var raised := _controller.after_breakdown()
 				Events.caption_requested.emit(_controller.floor_words(&"PSY_BREAKDOWN_FLOOR", &"PSY_BREAKDOWN_FLOOR_MAX", raised), Drum.OUT_GLITCH)
-			else:
-				_controller.set_psychosis_total(tune(&"psychosis/breakdown_after"))
 		breakdown_ended.emit()
 
 

@@ -158,12 +158,12 @@ func test_any_push_slams() -> bool:
 ## The slam belongs to whoever pushed: from the hero it is his damage with the psychosis
 ## bonus. (The brute's circle pushes none of its own: no friendly fire of the enemies.)
 func test_the_slam_is_the_damage_of_whoever_pushed() -> bool:
-	# Psychosis raised to about 50: the bonus (rules 5.4) is half of bonus_max x psychosis / 100.
+	# Psychosis raised to about 50 (§8в.12: no bonus of psychosis on the blow).
 	var knobs := {&"psychosis/start_accumulated": 41.0, &"creep/hp": 500.0, &"fists/knockback": 12.0}
 	await _setup(2906, knobs)
 	var psychosis := drum.psychosis_total()
 	check(psychosis > 30.0, "control: psychosis is raised: %.1f" % psychosis)
-	var bonus := 1.0 + rules_bonus(psychosis)
+	var bonus := 1.0  # §8в.12: no bonus of psychosis.
 	var pushed := spawn(&"creep", _by_the_wall(0.4, 0.3))
 	await physics_frames(2)
 	await _punch_from_east(pushed, 1.8)

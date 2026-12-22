@@ -219,7 +219,6 @@ func test_main_scene_has_a_working_drum() -> bool:
 	check(LoopDrum.is_game_drum(drum), "control: the game's drum")
 	check_eq(drum.drum.module_ids(), [&"wave"] as Array[StringName], "§8б.2 the run starts with the wave in the drum")
 	check(drum.is_ready(), "the drum is ready")
-	check_near(drum.psychosis_bonus(), 0.0, "§8в.12 no psychosis bonus in the loop")
 	check(overlay.hud.drum_widget.visible, "the drum is on the HUD")
 	check_eq(overlay.hud.drum_widget.chamber_text(0), "ИМП", "§8б.20 with the wave in chamber 1")
 	check(overlay.hud.psychosis_bar.visible, "the psychosis scale is on the HUD")

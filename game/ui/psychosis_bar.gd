@@ -12,11 +12,7 @@ extends Control
 const SCALE_MAX := 100.0
 const CAPTION := &"PSY_CAPTION"
 const VALUE_TEXT := "%d"
-const BONUS_TEXT := "+%s %%"
 ## The bonus raises the damage dealt and lowers the damage taken (section 5.4).
-const BONUS_LABEL_TEXT := &"PSY_BONUS"
-const MID_TEXT := &"PSY_MID"
-const HIGH_TEXT := &"PSY_HIGH"
 const LOOP_MID_TEXT := &"PSY_LOOP_MID"
 const LOOP_HIGH_TEXT := &"PSY_LOOP_HIGH"
 const LOOP_TOP_TEXT := &"PSY_LOOP_TOP"
@@ -93,7 +89,6 @@ var _high_mark: ColorRect
 var _base_mark: ColorRect
 var _top_mark: ColorRect
 var _caption: Label
-var _bonus: Label
 var _mid_label: Label
 var _high_label: Label
 var _ampoule: Label
@@ -102,7 +97,6 @@ var _floor_fill: ColorRect
 var _floor: bool = false
 var _base_label: Label
 var _top_label: Label
-var _loop: bool = false
 var _total: float = 0.0
 var _base: float = 0.0
 ## §8яд: a rest's drain drawn - from what, how long still.
@@ -147,13 +141,8 @@ func _ready() -> void:
 	_caption.name = "Caption"
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_caption)
-	_bonus = UiStyle.label("", UiStyle.FONT_SMALL)
-	_bonus.name = "Bonus"
-	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_bonus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(_bonus)
-	_mid_label = _tick_label("MidLabel", tr(MID_TEXT), COLOR_SIGN)
-	_high_label = _tick_label("HighLabel", tr(HIGH_TEXT), COLOR_SIGN)
+	_mid_label = _tick_label("MidLabel", tr(LOOP_MID_TEXT), COLOR_SIGN)
+	_high_label = _tick_label("HighLabel", tr(LOOP_HIGH_TEXT), COLOR_SIGN)
 	_base_label = _tick_label("BaseLabel", tr(BASE_TEXT), COLOR_BASE)
 	_top_label = _tick_label("TopLabel", tr(LOOP_TOP_TEXT), COLOR_SIGN)
 	resized.connect(_layout)
@@ -181,17 +170,12 @@ func refresh() -> void:
 		# §8яа.1: with the floor its mark and sign are the floor's.
 		_floor = _controller.floor_on()
 		_base = _controller.psychosis_floor() if _floor else _controller.psychosis_base()
-		_loop = _controller.is_enabled()
 	_base_label.text = tr(FLOOR_TEXT if _floor else BASE_TEXT)
 	_floor_fill.visible = _floor and _base > 0.0
 	_show_ampoule()
 	_caption.text = "%s %s" % [tr(CAPTION), VALUE_TEXT % roundi(drawn_total())]
-	_bonus.text = "" if _loop else bonus_label_text()
-	_bonus.visible = not _loop
-	_mid_label.text = tr(LOOP_MID_TEXT if _loop else MID_TEXT)
-	_high_label.text = tr(LOOP_HIGH_TEXT if _loop else HIGH_TEXT)
-	_top_mark.visible = _loop
-	_top_label.visible = _loop
+	_mid_label.text = tr(LOOP_MID_TEXT)
+	_high_label.text = tr(LOOP_HIGH_TEXT)
 	_fill.color = fill_color()
 	STATIC.set_power(_total)
 	_layout()
@@ -257,22 +241,6 @@ func shown_base() -> float:
 	return _base
 
 
-## The bonus as written next to the scale: "+4.5 %", "+50 %".
-func bonus_text() -> String:
-	var percent := 0.0
-	if is_instance_valid(_controller):
-		percent = _controller.psychosis_bonus() * 100.0
-	var whole := roundf(percent)
-	if absf(percent - whole) < 0.05:
-		return BONUS_TEXT % ("%d" % int(whole))
-	return BONUS_TEXT % ("%.1f" % percent)
-
-
-## The bonus line next to the scale: "урон и защита +4.5 %".
-func bonus_label_text() -> String:
-	return tr(BONUS_LABEL_TEXT) % bonus_text()
-
-
 ## Task 57: the static's key at every height (the grain's power tells the tier).
 func fill_color() -> Color:
 	return COLOR_FILL
@@ -296,10 +264,6 @@ func get_high_mark() -> ColorRect:
 
 func get_base_mark() -> ColorRect:
 	return _base_mark
-
-
-func get_bonus_label() -> Label:
-	return _bonus
 
 
 func get_caption_label() -> Label:
@@ -354,8 +318,6 @@ func _layout() -> void:
 	_place_label(_top_label, SCALE_MAX, text_height, tick_height)
 	_caption.position = Vector2.ZERO
 	_caption.size = Vector2(size.x * CAPTION_SHARE, text_height)
-	_bonus.position = Vector2(size.x * CAPTION_SHARE, 0.0)
-	_bonus.size = Vector2(size.x * (1.0 - CAPTION_SHARE), text_height)
 	# §8яа.3: the ampoules' row over the bar, by its right edge, its ring before it
 	# (under the bar it lay on the controls' hint and ran off the screen's edge).
 	_ampoule.reset_size()

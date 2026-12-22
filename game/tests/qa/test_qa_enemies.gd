@@ -86,7 +86,7 @@ func test_creep_winds_up_0_4_s_from_2_m_lunges_for_8_and_rests_0_4_s() -> bool:
 	var _cap_83 := clock.now + 10.0
 	while (creep.state == Creep.State.LUNGE) and clock.now < _cap_83:
 		await physics_frames(1)
-	check_near(hp - player.health.hp, 8.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 the lunge hits for 8 (less the psychosis defence)", 0.01)
+	check_near(hp - player.health.hp, 8.0, "§7 the lunge hits for 8", 0.01)
 	var rest := clock.now
 	# Its own limit: a state that never ends fails the test instead of hanging the gate.
 	var _cap_87 := clock.now + 10.0
@@ -193,7 +193,7 @@ func test_brute_slams_a_3_2_m_circle_after_0_65_s_for_25_and_rests_0_8_s() -> bo
 	while (brute.state == Brute.State.TELEGRAPH) and clock.now < _cap_160:
 		await physics_frames(1)
 	check_near(clock.now - telegraph, RULES[&"brute/telegraph"], "§7 the windup lasts %s s" % RULES[&"brute/telegraph"], 2.0 * TICK)
-	check_near(hp - player.health.hp, 25.0 / (1.0 + rules_bonus(START_PSYCHOSIS)), "§7 3.1 m from the centre the slam hits for 25 (less the defence)", 0.01)
+	check_near(hp - player.health.hp, 25.0, "§7 3.1 m from the centre the slam hits for 25", 0.01)
 	var rest := clock.now
 	# Its own limit: a state that never ends fails the test instead of hanging the gate.
 	var _cap_165 := clock.now + 10.0

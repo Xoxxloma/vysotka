@@ -585,8 +585,8 @@ func _start_stairs() -> void:
 	d._set_state(RunDirector.State.CLEARED)
 	d.room_started.emit(d._room_info.duplicate())
 	d.run.rests_taken += 1
-	# As the middle rest (§8с.2): the loop's psychosis -rest_share.
-	var taken := d._drum.relieve_rest(false) if d._drum != null else 0.0
+	# As the middle rest (§8с.2): psychosis to the floor.
+	var taken := d._drum.relieve_rest() if d._drum != null else 0.0
 	_rest_caption(_heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
 	# §8с.14 (task 51.7): the card after a boss, the choice of three, lies on the stairs.
 	if d.rewards_on():
@@ -807,8 +807,8 @@ func _place_fused(layout: RoomLayout) -> void:
 ## A rest of the tier (rules §8а.2): psychosis taken off, `tier/rest_heal`, the door open.
 func _tier_rest() -> void:
 	d.run.rests_taken += 1
-	# Rules §8в.12: in the loop the rest before the boss takes nothing.
-	var taken := d._drum.relieve_rest(d.room_type() == TierPlan.REST_BOSS) if d._drum != null else 0.0
+	# Rules §8яа.3, §8яа.5: any rest takes psychosis to the floor (the one before the boss too).
+	var taken := d._drum.relieve_rest() if d._drum != null else 0.0
 	_rest_caption(_heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
 	d._open_doors()
 

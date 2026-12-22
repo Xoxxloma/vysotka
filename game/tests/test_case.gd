@@ -64,10 +64,6 @@ func seconds(duration: float) -> void:
 	await tree.create_timer(duration, true, true).timeout
 
 
-## Rules §8яа (task 22): psychosis with a floor and no base is the code's default
-## now; a file whose tests are about the old model (the base 3 / 8, the rest's
-## share, 70 after the breakdown) pins these.
-const OLD_PSYCHOSIS := {&"psychosis/floor_mode": 0.0, &"psychosis/base_normal": 3.0, &"psychosis/base_handmade": 8.0}
 ## Task 32 (T1): the hero's 120 health is the code's default now (the author's
 ## balance); a file whose numbers are of a hero of 100 (a glitch's 10 off a full
 ## 100, the stimulator's 50 + 30) pins it.

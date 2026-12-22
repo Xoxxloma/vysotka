@@ -284,7 +284,7 @@ comment-history | game/drum/decoy.gd | 3
 comment-history | game/drum/desync_look.gd | 2
 comment-history | game/drum/drum.gd | 14
 comment-history | game/drum/drum_arm.gd | 10
-comment-history | game/drum/drum_controller.gd | 43
+comment-history | game/drum/drum_controller.gd | 41
 comment-history | game/drum/drum_loop.gd | 8
 comment-history | game/drum/drum_turn.gd | 5
 comment-history | game/drum/drum_wheel.gd | 8
@@ -300,9 +300,9 @@ comment-history | game/drum/module_levels.gd | 7
 comment-history | game/drum/module_lines.gd | 3
 comment-history | game/drum/module_throws.gd | 10
 comment-history | game/drum/overclock.gd | 4
-comment-history | game/drum/psychosis.gd | 5
+comment-history | game/drum/psychosis.gd | 4
 comment-history | game/drum/psychosis_ladder.gd | 4
-comment-history | game/drum/psychosis_loop.gd | 16
+comment-history | game/drum/psychosis_loop.gd | 15
 comment-history | game/drum/rail_look.gd | 2
 comment-history | game/drum/reach_casts.gd | 5
 comment-history | game/drum/reach_fx.gd | 2
@@ -545,7 +545,7 @@ comment-history | game/run/foreman_norm.gd | 2
 comment-history | game/run/house_memory.gd | 4
 comment-history | game/run/house_stage.gd | 7
 comment-history | game/run/house_voice.gd | 1
-comment-history | game/run/meta_perks.gd | 42
+comment-history | game/run/meta_perks.gd | 41
 comment-history | game/run/meta_presets.gd | 11
 comment-history | game/run/meta_store.gd | 28
 comment-history | game/run/meta_trail.gd | 1
@@ -605,7 +605,7 @@ comment-history | game/story/summary_plate.gd | 12
 comment-history | game/story/time_scene.gd | 1
 comment-history | game/story/van_scene.gd | 1
 comment-history | game/story/wake_scene.gd | 2
-comment-history | game/tests/qa/qa_base.gd | 30
+comment-history | game/tests/qa/qa_base.gd | 29
 comment-history | game/tests/qa/qa_fight51.gd | 1
 comment-history | game/tests/qa/qa_offer.gd | 1
 comment-history | game/tests/qa/qa_reach.gd | 1
@@ -891,7 +891,7 @@ comment-history | game/tests/test_card_cover65.gd | 2
 comment-history | game/tests/test_card_levels67.gd | 4
 comment-history | game/tests/test_card_portraits27.gd | 4
 comment-history | game/tests/test_card_screen.gd | 4
-comment-history | game/tests/test_case.gd | 31
+comment-history | game/tests/test_case.gd | 30
 comment-history | game/tests/test_chamber_icons30.gd | 7
 comment-history | game/tests/test_chamber_swaps30.gd | 5
 comment-history | game/tests/test_chambers23.gd | 14
@@ -1331,7 +1331,7 @@ comment-history | game/ui/help_view.gd | 1
 comment-history | game/ui/hero_caption.gd | 1
 comment-history | game/ui/hud_dial.gd | 6
 comment-history | game/ui/hud_plate.gd | 2
-comment-history | game/ui/install_screen.gd | 5
+comment-history | game/ui/install_screen.gd | 4
 comment-history | game/ui/level_pips.gd | 4
 comment-history | game/ui/lives_mark.gd | 1
 comment-history | game/ui/loading_screen.gd | 1

@@ -59,11 +59,6 @@ const WHEEL := preload("res://drum/drum_wheel.gd")
 ## and test_public49 read the classes' tables); their defaults stay drum_wheel.gd's.
 const TUNING_OWN := WHEEL.TUNING
 
-## Source id of the psychosis modifiers in Tuning.
-const PSYCHOSIS_SOURCE := &"psychosis"
-const DAMAGE_KEY := &"player/damage_scale"
-const DAMAGE_TAKEN_KEY := &"player/damage_taken_scale"
-
 ## Keys this script owns. `drum/misfire_per_strong` has its default in
 ## Drum.DEFAULTS, the psychosis keys in Psychosis.DEFAULTS.
 const TUNING: Dictionary[StringName, float] = {
@@ -163,9 +158,6 @@ var _ampoule_deaf: float = 0.0
 var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
-var _modifiers_on: bool = false
-var _applied_dealt: float = 1.0
-var _applied_taken: float = 1.0
 ## total, base, accumulated as last sent in Events.psychosis_changed.
 var _sent_psychosis: Array[float] = []
 
@@ -191,7 +183,6 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if Tuning.value_changed.is_connected(_on_tuning_changed):
 		Tuning.value_changed.disconnect(_on_tuning_changed)
-	_clear_modifiers()
 
 
 func _physics_process(delta: float) -> void:
@@ -412,8 +403,8 @@ func loop_seed() -> int:
 	return _rng.randi() if _rng != null else 0
 
 
-## Rules §8в.12: the breakdown leaves psychosis at `total` (base + accumulated),
-## the base kept. Returns the psychosis now.
+## Psychosis put at `total` (base + accumulated), the base kept, not under the floor
+## (the tests' and the hosts' way to a level). Returns the psychosis now.
 func set_psychosis_total(total: float) -> float:
 	if not _psychosis_on():
 		return 0.0
@@ -423,13 +414,12 @@ func set_psychosis_total(total: float) -> float:
 	return psychosis_total()
 
 
-## Rules §8в.12 (R-51): the boss dead, the loop's accumulated psychosis is 0,
-## the base of the modules kept. With no drum nothing. Returns what was taken.
+## Rules §8в.12 (R-51) with §8яа.5: the boss dead, psychosis to the floor. With no
+## drum nothing. Returns what was taken.
 func clear_psychosis() -> float:
 	if not _psychosis_on():
 		return 0.0
-	# §8яа.5: a boss down - to the floor (the old rules: nought).
-	var taken := psychosis.to_floor() if floor_on() else psychosis.relieve(psychosis.accumulated)
+	var taken := psychosis.to_floor()
 	_refresh_psychosis()
 	return taken
 
@@ -640,23 +630,16 @@ func relieve(amount: float) -> float:
 	return taken
 
 
-## A rest room (rules §8в.12): the rest in the middle of the tier takes half the
-## accumulated (`psychosis/rest_share`, the base kept), the rest before the boss
-## (`before_boss`) nothing. Returns what was taken.
-func relieve_rest(before_boss: bool = false) -> float:
+## A rest room and the stairs (rules §8яа.3, §8яа.5): psychosis to the floor, free -
+## the rest before the boss too. Returns what was taken.
+func relieve_rest() -> float:
 	if not _psychosis_on():
 		return 0.0
-	var taken := 0.0
-	if floor_on():
-		# Rules §8яа.3, §8яа.5 (the lead): any rest (the one before the boss too) and
-		# the stairs - psychosis to the floor, free.
-		var before := psychosis_total()
-		taken = psychosis.to_floor()
-		# §8яд (task 25, section 6): seen and heard - the bar drains, a sigh, the caption.
-		if taken > 0.001:
-			Events.psychosis_drained.emit(before, psychosis_total())
-	elif not before_boss:
-		taken = psychosis.relieve(psychosis.accumulated * clampf(PsychosisLoop.tuned(&"psychosis/rest_share"), 0.0, 1.0))
+	var before := psychosis_total()
+	var taken := psychosis.to_floor()
+	# §8яд (task 25, section 6): seen and heard - the bar drains, a sigh, the caption.
+	if taken > 0.001:
+		Events.psychosis_drained.emit(before, psychosis_total())
 	_refresh_psychosis()
 	return taken
 
@@ -721,14 +704,9 @@ func psychosis_over_floor() -> float:
 	return maxf(psychosis_total() - psychosis_floor(), 0.0)
 
 
-## The bonus as a fraction (0.5 is +50 %); none in the loop (rules §8в.12).
-func psychosis_bonus() -> float:
-	return 0.0
-
-
-## Rules §8яа (task 22): psychosis with a floor - the loop's, `psychosis/floor_mode` 1.
+## Rules §8яа: psychosis has a floor whenever it lives (the drum set up and on).
 func floor_on() -> bool:
-	return _psychosis_on() and PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5
+	return _psychosis_on()
 
 
 ## §8яа.1: the floor now (0 out of floor_on()).
@@ -911,25 +889,10 @@ func _start_cooldown(seconds: float) -> void:
 	_cooldown_left = _cooldown_total
 
 
-## Puts the psychosis bonus on the player's damage keys and reports a change.
+## Reports a change of psychosis (Events.psychosis_changed). Rules §8в.12: no bonus
+## of damage and defence by psychosis.
 func _refresh_psychosis() -> void:
-	if not is_inside_tree():
-		return
-	if _psychosis_on():
-		# Rules §8в.12: no bonus of damage and defence in the loop.
-		var dealt := 1.0
-		var taken := 1.0
-		var same := is_equal_approx(dealt, _applied_dealt) and is_equal_approx(taken, _applied_taken)
-		if not _modifiers_on or not same:
-			_clear_modifiers()
-			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_KEY, Tuning.Op.MUL, dealt)
-			Tuning.add_modifier(PSYCHOSIS_SOURCE, DAMAGE_TAKEN_KEY, Tuning.Op.MUL, taken)
-			_modifiers_on = true
-			_applied_dealt = dealt
-			_applied_taken = taken
-	else:
-		_clear_modifiers()
-	if not _started:
+	if not is_inside_tree() or not _started:
 		return
 	var now: Array[float] = [psychosis_total(), psychosis_base(), psychosis_accumulated()]
 	var changed := _sent_psychosis.size() != now.size()
@@ -940,15 +903,7 @@ func _refresh_psychosis() -> void:
 		Events.psychosis_changed.emit(now[0], now[1], now[2])
 
 
-func _clear_modifiers() -> void:
-	if _modifiers_on:
-		_modifiers_on = false
-		Tuning.remove_modifiers(PSYCHOSIS_SOURCE)
-
-
 func _on_tuning_changed(key: StringName, _value: float) -> void:
-	if key == DAMAGE_KEY or key == DAMAGE_TAKEN_KEY:
-		return
 	if TUNING.has(key) or Drum.DEFAULTS.has(key):
 		# A drum knob (the switch, the recharge) changed what the widget shows.
 		Events.drum_changed.emit()

@@ -143,10 +143,10 @@ func test_the_floor_relief_rest_breakdown_boss() -> bool:
 	check_near(_total(), 20.0, "§8яа.3 never under the floor", 0.001)
 	# Any rest, the one before the boss too, and the boss: to the floor.
 	_controller.set_psychosis_total(70.0)
-	_controller.relieve_rest(false)
+	_controller.relieve_rest()
 	check_near(_total(), 20.0, "§8яа.3 a rest: to the floor", 0.001)
 	_controller.set_psychosis_total(70.0)
-	_controller.relieve_rest(true)
+	_controller.relieve_rest()
 	check_near(_total(), 20.0, "§8яа.5 the rest before the boss too", 0.001)
 	_controller.set_psychosis_total(70.0)
 	_controller.clear_psychosis()

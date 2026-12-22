@@ -10,8 +10,8 @@
 ## Task 58 (rules §8яу.44): with the psychosis ladder its four steps' marks in place
 ## of the thresholds (no mark at 70), the passed ones lit (_draw_step); it keeps the
 ## ladder's looks in the world (the false zones' contour, the edges' static, the swap).
-## Everything else is PsychosisBar's: what is shown, its numbers, the bonus line
-## out of the loop, the events it listens to; its horizontal bar, marks and signs
+## Everything else is PsychosisBar's: what is shown, its numbers, the events it
+## listens to; its horizontal bar, marks and signs
 ## hidden here, and its readiness ring (the glass's colour says it).
 class_name PsychosisArc
 extends PsychosisBar
@@ -84,11 +84,6 @@ func _layout() -> void:
 	if _small_caption != null:
 		HudDial.on_baseline(_small_caption, _local(left + PSY_X, base - CAPTION_UP))
 	HudDial.on_baseline(_caption, _local(left + PSY_X, base))
-	# The bonus line (out of the loop) over the dial's top right (the panel's foot
-	# is the screen's).
-	_bonus.reset_size()
-	_bonus.position = Vector2(size.x * 0.5, -_bonus.get_minimum_size().y - 2.0)
-	_bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_glass_at = _local(left + AMPOULE_X, base - AMPOULE_UP)
 	if _ampoule.visible and is_instance_valid(_controller):
 		_ampoule.text = "×%d" % _controller.ampoules_left()

@@ -217,6 +217,6 @@ func test_the_strike_takes_the_psychosis_bonus() -> bool:
 	await physics_frames(2)
 	await _dash_and_punch(&"", -1.0)
 	var hits := hits_on(bag)
-	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 15.0 * (1.0 + rules_bonus(9.0))), "§1.5/§1.6 the strike is 15 x (1 + the bonus of psychosis 9): %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 15.0), "§1.5/§1.6 the strike is 15 (§8в.12: no bonus of psychosis): %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	await finish()
 	return true

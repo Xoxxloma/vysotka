@@ -209,9 +209,7 @@ func chamber_text(chamber: int) -> String:
 	if held_def != null:
 		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
 	# §8яа.8а: no base with the floor - no line of it.
-	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
-		return head
-	return "%s\n%s" % [head, Strings.of(BASE_AFTER_TEXT) % roundi(base_after(chamber))]
+	return head
 
 
 ## The psychosis base of the drum with the offered module in `chamber`.
@@ -234,14 +232,10 @@ static func traits_text(def: ModuleDef) -> String:
 		parts.append(Strings.of(STRONG_TEXT) % roundi(tax * 100.0))
 	if def.handmade:
 		parts.append(Strings.of(HANDMADE_TEXT))
-	# Rules §8яа.8а (task 22) with §8яу.7 (task 50): with the floor no base and a
-	# plain shot no psychosis - only one overclocked always («Синтез») says its own.
-	if PsychosisLoop.tuned(&"psychosis/floor_mode") >= 0.5:
-		if ModuleDb.always_overclocked(def.id):
-			parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
-		return "  ·  ".join(parts)
-	var ids: Array[StringName] = [def.id]
-	parts.append(Strings.of(GAIN_TEXT) % roundi(Psychosis.base(ids)))
+	# Rules §8яа.8а with §8яу.7: with the floor no base and a plain shot no psychosis -
+	# only one overclocked always («Синтез») says its own.
+	if ModuleDb.always_overclocked(def.id):
+		parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
 	return "  ·  ".join(parts)
 
 
