@@ -35,17 +35,6 @@ class FakeWaves extends RoomWaves:
 		return body
 
 
-## A stand-in for the director: the room's type.
-class FakeDirector extends Node:
-	var type: StringName = Tiers.FIGHT
-
-	func _ready() -> void:
-		add_to_group(Groups.RUN_DIRECTOR)
-
-	func room_type() -> StringName:
-		return type
-
-
 func pinned() -> Dictionary:
 	return {&"psychosis/ladder": 1.0}
 
@@ -274,8 +263,6 @@ func test_glitches_and_scrap_from_60() -> bool:
 
 func test_the_false_zones() -> bool:
 	_stage()
-	var director := FakeDirector.new()
-	add_node(director)
 	_player.global_position = Vector3.ZERO
 	var creep := _creep(Vector3(12.0, 0.0, 0.0))
 	_at(70.0)
@@ -310,7 +297,7 @@ func test_the_false_zones() -> bool:
 	# A boss's room: none.
 	for node in _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP):
 		node.free()
-	director.type = Tiers.BOSS
+	Events.tier_room_started.emit({"type": Tiers.BOSS})
 	_ladder.call(&"_tick_lies", 7.0)
 	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 none in a boss's room")
 	return true

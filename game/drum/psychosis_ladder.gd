@@ -63,6 +63,8 @@ var _captioned: Dictionary[int, bool] = {}
 var _lie_wait: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _kills: int = 0
+## The room under way is a boss's by its type (Events.tier_room_started's "type").
+var _boss_type: bool = false
 ## This run's: the false zones shown, the dashes out of one, the phantoms left by the killed.
 var lies_shown: int = 0
 var lie_dashes: int = 0
@@ -231,6 +233,7 @@ func _change(now: int, heard: bool) -> void:
 func _on_started() -> void:
 	_captioned.clear()
 	_kills = 0
+	_boss_type = false
 	lies_shown = 0
 	lie_dashes = 0
 	ghosts = 0
@@ -241,7 +244,8 @@ func _on_started() -> void:
 		_change(Psychosis.step_of(total), false)
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(info: Dictionary) -> void:
+	_boss_type = info.get("type", &"") == Tiers.BOSS
 	_clear_lies()
 
 
@@ -292,8 +296,7 @@ func _fighting() -> bool:
 
 ## §8яу.40: the room is a boss's - by its type, or a boss himself in it.
 func boss_room() -> bool:
-	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
-	if director != null and director.has_method(&"room_type") and director.call(&"room_type") == Tiers.BOSS:
+	if _boss_type:
 		return true
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if is_boss(node) and not node.is_queued_for_deletion():
