@@ -1,9 +1,6 @@
-## Builds the game's sound effects from maths: there are no audio files. Every
-## effect is a few layers of tone and filtered noise with a decay envelope,
-## rendered once into an AudioStreamWAV.
-##
-## Deterministic: the noise comes from a fixed seed, so a sound is the same on
-## every run. Pitch variation is added at playback by AudioDirector.
+## Builds the 8-bit sound effects from maths, no audio files: layers of tone and filtered noise with a decay
+## envelope, rendered once into an AudioStreamWAV. Deterministic (a fixed noise seed); AudioDirector adds the pitch
+## variation at playback.
 class_name SfxSynth
 extends RefCounted
 
@@ -127,9 +124,8 @@ static func render(sound: StringName) -> PackedFloat32Array:
 			_add_noise(buffer, rng, 0.0, 1.0, 0.9, 1.2, 0.95, 0.85, false)
 			_add_tone(buffer, 0.0, 1.0, 70.0, 55.0, 0.3, 1.0, Wave.SAW)
 		&"lift_hum":
-			# Task 29: the freight lift coming - a motor's low drone swelling, its
-			# whine over it, the shaft's rumble (a stand-in: a second, as every
-			# synth's effect; its file may hum the whole warning).
+			# The freight lift coming - a motor's low drone swelling, its whine over it, the shaft's rumble (a
+			# one-second stand-in, as every synth's effect).
 			buffer = _buffer(1.0)
 			_add_tone(buffer, 0.0, 1.0, 48.0, 58.0, 0.45, 0.0, Wave.SAW)
 			_add_tone(buffer, 0.0, 1.0, 190.0, 240.0, 0.08, 0.0, Wave.SINE)

@@ -1,55 +1,22 @@
-## The recorded sounds of task 11 (rules §13): the files of game/audio/sfx
-## (copies of assets/audio, its SOURCES.csv), played by AudioDirector on the
-## events of §13.8.
-## - Variants (§13.3): a sound of several files plays one at random, never the
-##   same twice running, its pitch within `audio/variant_pitch` and its
-##   loudness within `audio/variant_db`.
-## - Limits (§13.4): no more than LIMITS of a sound at once; more are not played.
-## - Position (§13.7): the sounds of enemies sound where they are, the
-##   listener on the hero turned as the camera looks.
-## - The drum's shot (§13.5): the other sounds dip `audio/drum_duck_db` for
-##   `audio/drum_duck_sec`.
-## - The cursed chamber next (§13.8) had a quiet loop: gone with it (§8яу.1, task
-##   50); its files (cursed_next) and the unsealing's (cursed_unseal) unplayed.
-## - Task 47.7 (QA's list, rules §13.4 by the lead): the enemies' sounds by id
-##   (ENEMY: audio/enemy_sfx.gd) - an id whose file is not there is silent (a
-##   stand-in where the list names one), its files found as they come
-##   (<id>_01.wav to _06); the positional voices by group (GROUPS), the frequent
-##   never cutting the rare - the per-sound limits within them; looped sounds on
-##   their owners (start_loop), ended by stop_loop, the owner's death or its going.
-## - The author's mix (§13.4, 47.7): a windup or a step under its blow and
-##   none farther than `audio/far_m` from the hero; an enemy's id at most once in
-##   `audio/merge_sec` (at once they merge); short of voices the lowest priority gives
-##   way (EnemySfx.priority_of); the ambience's loops `audio/amb_fight_db` under a
-##   fight, `audio/amb_calm_db` out of one.
-## - Task 48.2 (the author: «звуки комнат слишком громкие», «очень много однообразных
-##   звуков по типу щелчков»): each sound's default level by its class
-##   (audio/sfx_levels.gd, written by tools/audio/levels.py from its files'
-##   loudness); the steps' pitch within `steps/pitch`; the hero's hurt (KEPT) never
-##   dipped under a shot, its voice never taken by a later sound.
-## - Task 49.P1 (the author: «музыку нужно чуть громче, эффекты боя чуть тише»): the
-##   fight's sounds (LEVEL_TABLE.FIGHT: blows, deaths, the drum, windups, telegraphs,
-##   steps, the fight's loops - not the interface, the ambience, the shelter's)
-##   `audio/fight_db` under their level; the hero's hurt (KEPT) not, over the music.
-## With the Dummy driver (headless) no voice starts, the books are kept: which
-## voice is busy and till when (as AudioDirector does).
+## The recorded sounds of game/audio/sfx on the events of §13.8 (AudioDirector): variants (§13.3), limits and voice
+## groups by priority (§13.4), position (§13.7), the dip under the drum's shot (§13.5), looped sounds on their owners,
+## the room's ambience; each sound's level by its class (SfxLevels). With the Dummy driver only the books are kept.
 class_name SfxPlayer
 extends Node
 
-## Task 49.P1: a KEPT sound (the hero's hurt) started, `seconds` long - the music dips
+## A KEPT sound (the hero's hurt) started, `seconds` long - the music dips
 ## under it (AudioDirector -> MusicDirector.duck).
 signal kept_played(id: StringName, seconds: float)
 
 const DIR := "res://audio/sfx"
 ## id -> [group folder, bus, positional, level (linear, the `sfx/<id>` knob's default)];
-## its files whatever of <id>_01.wav to _06 lie there (47.7, the lead: the author's
-## replacements came in other numbers).
+## its files whatever of <id>_01.wav to _06 lie there (the numbers may have gaps).
 const SOUNDS: Dictionary[StringName, Array] = {
 	&"fist_swing": ["hero", AudioBuses.HERO, false, 0.5],
 	&"fist_hit": ["hero", AudioBuses.HERO, false, 1.0],
 	&"strike_uncharged": ["hero", AudioBuses.HERO, false, 0.9],
 	&"dash": ["hero", AudioBuses.HERO, false, 0.55],
-	# Rules §8г.14: the click of his appearance at the dash's end.
+	# §8г.14: the click of his appearance at the dash's end.
 	&"dash_appear": ["hero", AudioBuses.HERO, false, 0.55],
 	&"hurt": ["hero", AudioBuses.HERO, false, 0.9],
 	# Quieter than the rest (§13.8).
@@ -60,7 +27,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"q_spin": ["drum", AudioBuses.HERO, false, 0.7],
 	&"cursed_next": ["drum", AudioBuses.HERO, false, 0.18],
 	&"cursed_shot": ["drum", AudioBuses.HERO, false, 1.0],
-	# Rules §8яб.8 (task 23): each active chamber's own shot (tools/sfx/p23_recipe.json).
+	# §8яб.8: each active chamber's own shot (tools/sfx/p23_recipe.json).
 	&"lunge_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"jam_shot": ["drum", AudioBuses.HERO, false, 0.8],
 	&"bolt_shot": ["drum", AudioBuses.HERO, false, 0.9],
@@ -70,8 +37,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"canister_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"ram_shot": ["drum", AudioBuses.HERO, false, 1.0],
 	&"coupling_shot": ["drum", AudioBuses.HERO, false, 0.9],
-	# Rules §8яу.32 (task 50): «Гиперболоид»'s beam; «Гарпун»'s shot, and its cable taut and reeled in
-	# as the hook pulls (drum/reach_casts.gd).
+	# §8яу.32: the rail's beam; the harpoon's shot, and its cable taut and reeled in as the hook pulls
+	# (drum/reach_casts.gd).
 	&"rail_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"harpoon_shot": ["drum", AudioBuses.HERO, false, 0.9],
 	&"harpoon_pull": ["drum", AudioBuses.HERO, false, 0.9],
@@ -80,29 +47,28 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"shooter_burst": ["enemies", AudioBuses.ENEMIES, true, 0.7],
 	&"brute_armor_hit": ["enemies", AudioBuses.ENEMIES, true, 0.9],
 	&"brute_armor_break": ["enemies", AudioBuses.ENEMIES, true, 1.0],
-	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
+	# §8ял.2: the hero in a welder's beam sizzles (tools/sfx/p31_recipe.json).
 	&"welder_sizzle": ["enemies", AudioBuses.ENEMIES, true, 0.6],
-	# Task 33.12a (rules §8ян.11): the kamikaze's blast, its own - not «Синтез»'s (tools/sfx/p33_recipe.json).
+	# §8ян.11: the kamikaze's blast, its own - not the synthesis core's (tools/sfx/p33_recipe.json).
 	&"kamikaze_blast": ["enemies", AudioBuses.ENEMIES, true, 1.0],
-	# Task 35.6 (rules §8яп.5): the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
+	# §8яп.5: the shooter's bottle - its glass, its fire's whoosh (tools/sfx/p35_recipe.json).
 	&"bottle_break": ["enemies", AudioBuses.ENEMIES, true, 0.85],
 }
-## Rules §13.4: at once no more than this many of a sound (47.7: the enemies'
-## frequent ones too).
+## §13.4: at once no more than this many of a sound (the enemies' frequent ones too).
 const LIMITS: Dictionary[StringName, int] = {
 	&"creep_death": 4, &"fist_hit": 3, &"shooter_burst": 2, &"welder_sizzle": 2,
 	&"creep_windup": 2, &"creep_lunge": 2, &"creep_hit": 3, &"enemy_rise": 3, &"metal_knock": 2,
 	&"brute_step": 2, &"rivet_hit": 3, &"chain_lash": 2, &"wet_steps": 1, &"knife_hit": 3,
 	&"entry_knock": 2, &"phantom_appear": 2, &"enemy_stun": 3, &"copy_hit": 3,
 }
-## Task 47.7: the enemies' sounds waiting for their files (EnemySfx).
+## The enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")
-## Task 47.7b: the hero's, the drum's, the world's, the interface's, the psychosis'
+## The hero's, the drum's, the world's, the interface's, the psychosis'
 ## and the ambience's (MoreSfx).
 const MORE := preload("res://audio/more_sfx.gd")
-## §13.4 (the lead, 47.7b): a room's ambience comes in and goes out over this long.
+## §13.4: a room's ambience comes in and goes out over this long.
 const AMBIENCE_FADE := 1.0
-## Rules §13.4 (47.7, the lead): the positional voices by group - the spawns'
+## §13.4: the positional voices by group - the spawns'
 ## marks, the enemies' blows, the deaths, the bosses' voices - each at most this
 ## many at once; short of voices the lowest priority gives way (_pick_voice).
 const GROUPS: Dictionary[StringName, int] = {&"marks": 4, &"blows": 10, &"deaths": 6, &"bosses": 6}
@@ -135,18 +101,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"audio/drum_duck_db": -9.0,
 	&"audio/merge_sec": 0.08,
 	&"audio/far_m": 12.0,
-	## Task 48.2 (the lead): the rooms' ambience 7 dB under what it was.
+	## The rooms' ambience under a fight and out of one.
 	&"audio/amb_fight_db": -25.0,
 	&"audio/amb_calm_db": -17.0,
-	## Task 48.2 (the lead): a step's pitch within ±6 % (the others' audio/variant_pitch).
+	## A step's pitch within ±6 % (the others' audio/variant_pitch).
 	&"steps/pitch": 0.06,
-	## Task 49.P1 (the lead): the fight's sounds this much under their level (fight_db()).
+	## The fight's sounds this much under their level (fight_db()).
 	&"audio/fight_db": -2.0,
 }
-## Task 48.2 (tools/audio/levels.py): each sound's default level by its class.
+## Each sound's default level by its class (written by tools/audio/levels.py).
 const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
-## Task 48.2 (the lead: the author never heard his hurt): the sounds no shot dips and
-## whose voice no later sound takes.
+## The sounds no shot dips and whose voice no later sound takes: the hero's hurt must always be heard.
 const KEPT: Array[StringName] = [&"hurt"]
 
 var _streams: Dictionary[StringName, Array] = {}
@@ -260,7 +225,7 @@ func level(id: StringName) -> float:
 	return Tuning.f(StringName("sfx/%s" % id), float(LEVEL_TABLE.LEVELS.get(id, entry(id)[4])))
 
 
-## Task 49.P1: `id`'s step under its level (dB) - `audio/fight_db` for a fight's
+## `id`'s step under its level (dB) - `audio/fight_db` for a fight's
 ## sound (LEVEL_TABLE.FIGHT), none for the rest and for KEPT.
 func fight_db(id: StringName) -> float:
 	return tune(&"audio/fight_db") if LEVEL_TABLE.FIGHT.has(id) and not KEPT.has(id) else 0.0
@@ -274,8 +239,7 @@ func heard_db(id: StringName) -> float:
 
 ## A sound's row: [group folder, variants, bus, positional, level, voice group,
 ## the id of its files] - SOUNDS' or ENEMY's (an enemy's: VARIANTS_MAX files
-## looked for, or the files of the sound it borrows - the hero's or, task 54,
-## another enemy's); [] for none.
+## looked for, or the files of the sound it borrows - the hero's or another enemy's); [] for none.
 static func entry(id: StringName) -> Array:
 	if SOUNDS.has(id):
 		var own: Array = SOUNDS[id]
@@ -354,7 +318,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var frame := Engine.get_process_frames()
 	if not row[3] and _last_frame.get(id, -1) == frame:
 		return false
-	# §13.4 (the author's mix): an enemy's id at once merges into one; a windup or a
+	# §13.4: an enemy's id at once merges into one; a windup or a
 	# step far from the hero is not heard.
 	var merges := ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
 	if merges and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
@@ -485,7 +449,7 @@ func set_fight(on: bool) -> void:
 	_fight = on
 
 
-## Task 47.7b (the lead): the room's ambience - `ids` loop (a variant at random each
+## The room's ambience - `ids` loop (a variant at random each
 ## time), the others go; each comes in and goes out over AMBIENCE_FADE. An id with no
 ## file is left out.
 func set_ambience(ids: Array[StringName]) -> void:
@@ -575,7 +539,7 @@ func _load(id: StringName) -> Array:
 	return out
 
 
-## Task 47.7: plays `id` looped on `owner` - it follows it and goes with it; the
+## Plays `id` looped on `owner` - it follows it and goes with it; the
 ## same id on the same owner once. False with no file, muted, LOOP_LIMIT of it on
 ## or LOOP_VOICES in all.
 func start_loop(id: StringName, owner: Node3D) -> bool:

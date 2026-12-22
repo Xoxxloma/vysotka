@@ -1,22 +1,6 @@
-## Plays the short sound effects of a fight. It only listens to Events and owns
-## no game rules.
-##
-## The effects are synthesized once in _ready() by SfxSynth. A small pool of
-## players limits how many sound at once, and the same effect is never started
-## twice in one frame (five enemies hit by one punch give one hit sound).
-##
-## The voices keep sounding while the tree is paused: an effect that has started
-## plays to its end. Nothing new starts on pause.
-##
-## With the Dummy audio driver (headless runs, a machine with no sound device)
-## nothing is mixed, so a started voice would never be released. There the
-## director starts no voice at all and only keeps its own books: which slot is
-## busy and until when. Every rule above works the same either way.
-##
-## Task 11 (rules §13): the recorded sounds (SfxPlayer, game/audio/sfx) play
-## on the events of §13.8; the buses (AudioBuses) carry psychosis. The 8-bit
-## synth above is off (`audio/synth` 0, §13.9): its sounds keep their books -
-## counted, a voice taken - but are not heard; 1 brings them back.
+## The fight's sound effects on Events, no game rules: the recorded sounds (SfxPlayer) on the events of §13.8,
+## psychosis on the buses (AudioBuses), the 8-bit synth (SfxSynth) off by `audio/synth` (§13.9) - its books kept.
+## A voice pool, one start of an effect per frame; the Dummy driver mixes nothing, so there only the books are kept.
 class_name AudioDirector
 extends Node
 
@@ -52,14 +36,14 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"audio/drum_denied": 0.5,
 	&"audio/drum_spin": 0.7,
 	&"audio/hiss": 0.6,
-	# Task 29: the freight lift (FreightLift) - its motor's hum, the cage's clang, the joint's thud.
+	# The freight lift: its motor's hum, the cage's clang, the joint's thud.
 	&"audio/lift_hum": 0.45,
 	&"audio/lift_clang": 0.55,
 	&"audio/lift_thud": 0.6,
 	&"audio/boss_cook": 0.7,
 	&"audio/boss_cleaner": 0.8,
 	&"audio/boss_whistle": 0.7,
-	## Rules §13.9: 0 - the synth is not heard (an event with no file is silent); 1 - it is.
+	## §13.9: 0 - the synth is not heard (an event with no file is silent); 1 - it is.
 	&"audio/synth": 0.0,
 }
 
@@ -78,26 +62,26 @@ var _play_counts: Dictionary[StringName, int] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Per voice of the synth: kept in the books only, not heard (the synth off).
 var _booked: Array[bool] = []
-## Task 11: the recorded sounds.
+## The recorded sounds.
 var files: SfxPlayer
 var _strike: Strike
 var _drum: DrumController
 var _effects: ModuleEffects
 
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
-## Task 47.7: the hero hit by a blow of these tags - its own sound (the cleaner's charge).
+## The hero hit by a blow of these tags - its own sound (the cleaner's charge).
 const HIT_SOUNDS: Dictionary[StringName, StringName] = {Boss.CHARGE_TAG: &"cleaner_charge_hit"}
-## Task 47.7 (QA's list): the enemies whose body rings as metal under a blow.
+## The enemies whose body rings as metal under a blow.
 const METAL_ROLES: Array[StringName] = [&"loader", &"welder", &"inspector", &"fixer", &"brigade_worker", &"house_core", &"antenna"]
-## Task 47.7 (§13.8, the lead): the strong strike's targets of this blow whose armour
-## held - their steel rang; the strike's own sound for the rest only.
+## §13.8: the strong strike's targets of this blow whose armour held - their steel rang; the strike's own
+## sound for the rest only.
 var _strike_on_armour: int = 0
 
-## Rules §8яб.8 (task 23): the chambers' own shots (module -> sound of SfxPlayer).
+## §8яб.8: the chambers' own shots (module -> sound of SfxPlayer).
 const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
 	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
 	&"arson": &"canister_shot",
-	# §8яу.32 (task 50): the long-range chambers' own; the hook's pull - harpoon_pull (drum/reach_casts.gd).
+	# §8яу.32: the long-range chambers' own; the hook's pull - harpoon_pull (drum/reach_casts.gd).
 	&"rail": &"rail_shot", &"harpoon": &"harpoon_shot",
 }
 
@@ -113,7 +97,7 @@ func _ready() -> void:
 	# Internal: the synth's voices stay the director's only children.
 	add_child(files, false, Node.INTERNAL_MODE_BACK)
 	files.kept_played.connect(_on_kept_played)
-	# Task 47.7b: the hero's, the world's and the interface's sounds, the steps, the ambience.
+	# The hero's, the world's and the interface's sounds, the steps, the ambience.
 	var more := HERO_WORLD.new()
 	more.files = files
 	add_child(more, false, Node.INTERNAL_MODE_BACK)
@@ -137,7 +121,7 @@ func _ready() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.player_died.connect(_on_player_died)
 	Events.room_cleared.connect(play.bind(&"room_cleared"))
-	# Task 47.7b (No. 21): the drum's «not ready» file.
+	# The drum's "not ready" file.
 	Events.drum_denied.connect(_play_file.bind(&"drum_denied"))
 	Events.enemy_fell.connect(play.bind(&"shaft_fall").unbind(2))
 	# A knock at the way in an enemy comes by (rules §8): a stand-in sound for now.
@@ -148,13 +132,13 @@ func _ready() -> void:
 	Events.player_stunned.connect(_on_player_stunned)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))
-	# Task 29: the freight lift's stand-ins till its sounds come (SfxSynth).
+	# The freight lift's stand-ins till its sounds come (SfxSynth).
 	Events.lift_warned.connect(play.bind(&"lift_hum").unbind(2))
 	Events.lift_passed.connect(play.bind(&"lift_clang").unbind(2))
 	Events.lift_clanged.connect(play.bind(&"lift_thud").unbind(1))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
 	Events.drum_spun.connect(_on_drum_spun)
-	# Task 11 (§13.8): the recorded sounds.
+	# §13.8: the recorded sounds.
 	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
 	Events.player_dash_struck.connect(_on_dash_struck)
 	Events.player_dashed.connect(_play_file.bind(&"dash"))
@@ -163,25 +147,25 @@ func _ready() -> void:
 	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
 	Events.enemy_spawning.connect(_on_enemy_spawning)
 	Events.shooter_burst.connect(_on_shooter_burst)
-	# Rules §8ял.2 (task 31.1): the hero in a welder's beam sizzles where he stands.
+	# §8ял.2: the hero in a welder's beam sizzles where he stands.
 	Events.welder_burned.connect(_on_welder_burned)
 	Events.kamikaze_blasted.connect(_on_kamikaze_blasted)
 	Events.bottle_broke.connect(_on_bottle_broke)
 	Events.guard_broken.connect(_on_guard_broken)
-	# Rules §8яд (task 25, section 6): the rest's drain - a sigh (silent till its file, §13.9).
+	# §8яд: the rest's drain - a sigh (silent till its file, §13.9).
 	Events.psychosis_drained.connect(_play_file.bind(&"rest_sigh").unbind(2))
-	# Rules §8яд (task 25): a press refused in the pause - the dry click (the
-	# misfire's); a windup broken off - its own sound (silent till its file, §13.9).
+	# §8яд: a press refused in the pause - the misfire's dry click; a windup broken off - its own sound
+	# (silent till its file, §13.9).
 	Events.strike_refused.connect(_play_file.bind(&"misfire").unbind(1))
 	Events.strike_broken.connect(_play_file.bind(&"strike_broken").unbind(1))
 	_listen_enemies()
 
 
-## The clock of the books; psychosis on the buses (task 11).
+## The clock of the books; psychosis on the buses.
 func _process(delta: float) -> void:
 	_clock += delta
 	_bind_hero_and_drum()
-	# §13.4 (the author's mix): the ambience's loops under a fight.
+	# §13.4: the ambience's loops under a fight.
 	files.set_fight(is_instance_valid(_drum) and _drum.combat_active)
 	var total := _drum.psychosis_total() if is_instance_valid(_drum) and _drum.psychosis_shown() else 0.0
 	AudioBuses.apply_psychosis(total, PsychosisLoop.breaking(get_tree()), files.clock())
@@ -216,7 +200,7 @@ func play(sound: StringName) -> bool:
 	voice.pitch_scale = 1.0
 	if not FIXED_PITCH.has(sound):
 		voice.pitch_scale = 1.0 + _rng.randf_range(-PITCH_SPREAD, PITCH_SPREAD)
-	# Rules §13.9: the synth off - its books kept, nothing heard.
+	# §13.9: the synth off - its books kept, nothing heard.
 	_booked[index] = _silent or not synth_on()
 	if _booked[index]:
 		voice.stop()
@@ -226,7 +210,7 @@ func play(sound: StringName) -> bool:
 	return true
 
 
-## Rules §13.9: the 8-bit synth is heard (`audio/synth` 1).
+## §13.9: the 8-bit synth is heard (`audio/synth` 1).
 func synth_on() -> bool:
 	return _tuned(&"audio/synth") >= 0.5
 
@@ -278,9 +262,8 @@ func _update_processing() -> void:
 	set_process(true)
 
 
-## The bus lives in the AudioServer, so it survives scene reloads: add it once.
-## The synth's bus, the game's buses (AudioBuses) and the music (rules §13.11, 47.8:
-## one director for the game's whole run).
+## The buses live in the AudioServer and survive scene reloads: add them once. The synth's bus, the game's
+## buses (AudioBuses) and the music (§13.11: one director for the game's whole run).
 func _ensure_bus() -> void:
 	if AudioServer.get_bus_index(BUS) == -1:
 		AudioServer.add_bus()
@@ -291,7 +274,7 @@ func _ensure_bus() -> void:
 	MusicDirector.ensure(get_tree())
 
 
-## Task 49.P1: the music dips under the hero's hurt (SfxPlayer.kept_played).
+## The music dips under the hero's hurt (SfxPlayer.kept_played).
 func _on_kept_played(_id: StringName, seconds: float) -> void:
 	if is_inside_tree():
 		MusicDirector.ensure(get_tree()).duck(seconds)
@@ -311,9 +294,8 @@ func _pick_voice() -> int:
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
 		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG else &"melee_hit")
-		# Task 11, 47.7 (§13.8): a fist on armour that holds - the strong strike's
-		# too - rings the steel and nothing else; the strong strike's other targets
-		# are its own sound (_on_struck).
+		# §13.8: a fist on armour that holds (the strong strike's too) rings the steel and nothing else; the
+		# strong strike's other targets are its own sound (_on_struck).
 		var armour := (enemy as Enemy).guard_of(BruteArmor) as BruteArmor if is_instance_valid(enemy) and enemy is Enemy else null
 		var held := armour != null and armour.is_intact()
 		if held:
@@ -322,10 +304,10 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			_strike_on_armour += 1 if held else 0
 			return
 		if not held:
-			# Task 47.7b (No. 6): the series' finishing blow its own, the fist's till its file.
+			# The series' finishing blow its own, the fist's till its file.
 			if hit.tag != Fists.FINISHER_TAG or not files.play(&"finisher_hit"):
 				files.play(&"fist_hit")
-			# Task 47.7: a machine's body rings under it (its own knock over the fist's).
+			# A machine's body rings under it (its own knock over the fist's).
 			if is_instance_valid(enemy) and METAL_ROLES.has(_role_of(enemy)):
 				files.play(&"metal_knock", enemy.global_position)
 	# §8яд.7: a drum's shot on a Brigade worker that can't be stunned now - the
@@ -338,8 +320,8 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	play(&"enemy_death")
 	if not is_instance_valid(enemy):
 		return
-	# Task 11, 47.7 (§13.8): each role its own death (the shock worker's the
-	# creep's); a phantom's its own, the creep's till its file comes.
+	# §13.8: each role its own death (the shock worker's the creep's); a phantom's its own, the creep's till
+	# its file comes.
 	var death: StringName = &"phantom_death" if Phantom.is_phantom(enemy) else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(_role_of(enemy), &"")
 	if death != &"":
 		files.play(death, enemy.global_position)
@@ -356,7 +338,7 @@ func _on_dash_struck(_hits: int) -> void:
 	files.play(&"fist_swing")
 
 
-## Game-developer's Strike at its blow (§13.8): uncharged (or after a
+## The Strike at its blow (§13.8): uncharged (or after a
 ## misfire) its own sound; charged the fist's hit with the shot's; a module
 ## that carries the hero has its own.
 func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
@@ -364,7 +346,7 @@ func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
 	_strike_on_armour = 0
 	if carried:
 		return
-	# Task 47.7 (§13.8, the lead): only the steel when every target's armour held.
+	# §13.8: only the steel when every target's armour held.
 	if not charged:
 		if hits == 0 or on_armour < hits:
 			files.play(&"strike_uncharged")
@@ -372,9 +354,8 @@ func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
 		files.play(&"fist_hit")
 
 
-## The drum spun (R, Q). Task 64.3 (§8яу.12): Q's spin lands on the chamber that fired, flashes, then the
-## hammer's click on to the next one - the ratchet's click (SfxSynth drum_skip: no
-## file of a hammer's click in SfxPlayer) as the drum clicks on.
+## The drum spun (R, Q). §8яу.12: Q's spin lands on the chamber that fired, flashes, then clicks on to the next
+## one - the ratchet's click (SfxSynth drum_skip: SfxPlayer has no hammer's click).
 func _on_drum_spun() -> void:
 	play(&"drum_spin")
 	var drum := _drum if is_instance_valid(_drum) else (get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if is_inside_tree() else null)
@@ -383,7 +364,7 @@ func _on_drum_spun() -> void:
 	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
 
 
-## Task 66.10а: the wheel clicked on by itself or by Q - the ratchet's click, as Q's hammer
+## The wheel clicked on by itself or by Q - the ratchet's click, as Q's hammer
 ## has it (a settling off a passive chamber is silent).
 func _on_wheel_clicked(click: Dictionary) -> void:
 	if not click.get("settled", false):
@@ -408,12 +389,12 @@ func _on_welder_burned(at: Vector3) -> void:
 	files.play(&"welder_sizzle", at)
 
 
-## Task 33.12a (rules §8ян.11): a kamikaze's blast where it blew.
+## §8ян.11: a kamikaze's blast where it blew.
 func _on_kamikaze_blasted(at: Vector3) -> void:
 	files.play(&"kamikaze_blast", at)
 
 
-## Task 35.6 (rules §8яп.5): a shooter's bottle broke where it landed.
+## §8яп.5: a shooter's bottle broke where it landed.
 func _on_bottle_broke(at: Vector3) -> void:
 	files.play(&"bottle_break", at)
 
@@ -423,13 +404,12 @@ func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> v
 		return
 	if guard == Guards.ARMOR:
 		files.play(&"brute_armor_break", enemy.global_position)
-	# Task 47.7: an elite's shield breaks aloud (the armour's break till its own file).
+	# An elite's shield breaks aloud (the armour's break till its own file).
 	elif guard == Guards.SHIELD:
 		files.play(&"elite_shield_break", enemy.global_position)
 
 
-## Task 47.7 (QA's list docs/tasks/47_sounds.md): the enemies' sounds by id and
-## their loops; the signals that had no file's sound.
+## The enemies' sounds by id and their loops; the signals that had no file's sound.
 func _listen_enemies() -> void:
 	Events.sfx.connect(_on_sfx)
 	Events.sfx_loop.connect(_on_sfx_loop)
@@ -442,22 +422,22 @@ func _listen_enemies() -> void:
 	Events.module_echoed.connect(_on_module_echoed)
 
 
-## Task 47.7: `enemy`'s role (&"" for a thing with none: a test's stand-in).
+## `enemy`'s role (&"" for a thing with none: a test's stand-in).
 static func _role_of(enemy: Node) -> StringName:
 	return (enemy as Enemy).role if enemy is Enemy else &""
 
 
-## Task 47.7b (No. 41): a module repeated - its own shot again.
+## A module repeated - its own shot again.
 func _on_module_echoed(module: StringName) -> void:
 	files.play(shot_sound(module))
 
 
-## Task 47.7: an enemy's sound `id` where it sounds (silent till its file).
+## An enemy's sound `id` where it sounds (silent till its file).
 func _on_sfx(id: StringName, at: Vector3) -> void:
 	files.play(id, at)
 
 
-## Task 47.7: a loop on its owner on or off (`id` &"" off: all of the owner's).
+## A loop on its owner on or off (`id` &"" off: all of the owner's).
 func _on_sfx_loop(id: StringName, owner: Node3D, on: bool) -> void:
 	if on:
 		files.start_loop(id, owner)
@@ -465,26 +445,26 @@ func _on_sfx_loop(id: StringName, owner: Node3D, on: bool) -> void:
 		files.stop_loop(id, owner)
 
 
-## Task 47.7: `id` where `node` is (a signal that names the enemy).
+## `id` where `node` is (a signal that names the enemy).
 func _at_node(node: Node3D, id: StringName) -> void:
 	if is_instance_valid(node):
 		files.play(id, node.global_position)
 
 
-## Task 47.7 (No. 6): an enemy thrown into a wall. §8яш.1 (task 64.10): one flown into
-## another - bodies colliding, once (the flier's blow; the one it hit is silent).
+## An enemy thrown into a wall. §8яш.1: one flown into another - bodies colliding, once (the flier's blow; the
+## one it hit is silent).
 func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
 	if hit != null and hit.tag == Enemy.FLIGHT.BUMPED_TAG:
 		return
 	_at_node(enemy, &"bodies_collide" if hit != null and hit.tag == Enemy.FLIGHT.BUMP_TAG else &"wall_slam")
 
 
-## No. 7: down a shaft, a hatch, an edge.
+## Down a shaft, a hatch, an edge.
 func _on_enemy_fell(_enemy: Node3D, at: Vector3) -> void:
 	files.play(&"enemy_fall", at)
 
 
-## No. 9: the knock at the way in an enemy comes by.
+## The knock at the way in an enemy comes by.
 func _on_entry_announced(at: Vector3, _kind: StringName) -> void:
 	files.play(&"entry_knock", at)
 
@@ -508,59 +488,57 @@ func _bind_hero_and_drum() -> void:
 		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
 			_effects.core_blasted.connect(_on_core_blasted)
 			_effects.throw_landed.connect(_on_throw_landed)
-			# Rules §8яб.3 (§8яу.18-19): a screen's discharge - the cursed shot's sound, as it was.
+			# §8яб.3 (§8яу.18-19): a screen's discharge - the cursed shot's sound.
 			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))
 
 
-## Rules §8яб.8 (task 23): the sound of module `module`'s shot - its own
-## («Импульс» and the passives the wave's).
+## §8яб.8: the sound of module `module`'s shot - its own (the impulse and the passives: the wave's).
 func shot_sound(module: StringName) -> StringName:
-	# Task 47.7b (Nos. 22-29): the chambers' own casts once their files are there.
+	# The chambers' own casts once their files are there.
 	var cast: StringName = HERO_WORLD.MORE.CASTS.get(module, &"")
 	if cast != &"" and not files.streams_of(cast).is_empty():
 		return cast
 	return SHOT_SOUNDS.get(module, &"shot_wave")
 
 
-## Task 47.7 (the author's pick): «Синтез»'s core landed - its pull, 1.5 s long, ends
-## in the blast (its shot the wave's).
+## The synthesis core landed - its pull, 1.5 s long, ends in the blast (its shot the wave's).
 func _on_throw_landed(kind: StringName, _at: Vector3) -> void:
 	if kind == ModuleEffects.THROW_CORE:
 		files.play(&"synth_shot")
 
 
-## Rules §8яб.8: «Синтез»'s core blasts, 1.5 s after it landed.
+## §8яб.8: the synthesis core blasts, 1.5 s after it landed.
 func _on_core_blasted(_at: Vector3) -> void:
 	files.play(&"synth_blast")
 
 
 func _on_player_hit(hit: HitInfo) -> void:
 	play(&"player_hit")
-	# Task 47.7 (No. 103): a blow known by its tag, where its maker stands.
+	# A blow known by its tag, where its maker stands.
 	if hit != null and HIT_SOUNDS.has(hit.tag) and is_instance_valid(hit.source) and hit.source is Node3D and (hit.source as Node3D).is_inside_tree():
 		files.play(HIT_SOUNDS[hit.tag], (hit.source as Node3D).global_position)
 
 
 func _on_player_died(_hit: HitInfo) -> void:
 	play(&"player_death")
-	files.play(&"hero_death")  # Task 47.7b, No. 7.
+	files.play(&"hero_death")
 
 
 ## The hero stunned: the stun's sound.
 func _on_player_stunned(_seconds: float) -> void:
 	play(&"stun")
-	files.play(&"hero_stun")  # Task 47.7b, No. 11.
+	files.play(&"hero_stun")
 
 
 ## The two outcomes of a shot of the drum, two sounds.
 func _on_drum_fired(result: Dictionary) -> void:
-	# §8яу.12 (task 50): Q spins the drum before its shot - Q's sound with the shot's.
+	# §8яу.12: Q spins the drum before its shot - Q's sound with the shot's.
 	if result.get("via", &"") == DrumController.VIA_Q:
 		files.play(&"q_spin")
 	match result.get("outcome", &""):
 		&"module":
 			play(&"drum_module")
-			# §8яу.19: «Белый шум»'s discharge sounds by itself (screen_discharged: the cursed shot's).
+			# §8яу.19: white noise's discharge sounds by itself (screen_discharged: the cursed shot's).
 			if result.get("module", ModuleDb.NONE) != &"white_noise":
 				files.play(shot_sound(result.get("module", ModuleDb.NONE)))
 		&"misfire":

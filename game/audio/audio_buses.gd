@@ -1,9 +1,6 @@
-## The buses of the game's sound (task 11, rules §13.2, §13.6): Master ->
-## Music, SFX (Hero, Enemies, World), UI, Ambience - the interface its own
-## slider beside the effects' (§8н.4, task 19) - and psychosis on SFX:
-## at 40+ a reverb whose time floats, at 70+ a chorus that doubles and
-## detunes, in the breakdown a low-pass filter. The buses live in the
-## AudioServer and outlive a scene: ensure() lays what is missing, once.
+## The sound's buses (§13.2, §13.6, §8н.4): Master -> Music, SFX (Hero, Enemies, World), UI, Ambience, and
+## psychosis on SFX and Music: a floating reverb at 40+, a detuning chorus at 70+, a low-pass in the breakdown.
+## The buses live in the AudioServer and outlive a scene: ensure() lays what is missing.
 class_name AudioBuses
 extends RefCounted
 
@@ -55,7 +52,7 @@ static func ensure() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), pair[1])
-	# Rules §13.11 (47.8): psychosis spoils the music by the same effects (its own copies).
+	# §13.11: psychosis spoils the music by the same effects (its own copies).
 	for bus_name: StringName in PSYCHOSIS_BUSES:
 		var sfx := AudioServer.get_bus_index(bus_name)
 		if AudioServer.get_bus_effect_count(sfx) >= 3:
@@ -85,7 +82,7 @@ static func apply_psychosis(total: float, breakdown: bool, time: float) -> void:
 static func _apply_psychosis(sfx: int, total: float, breakdown: bool, time: float) -> void:
 	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
 		return
-	# Task 58: the levels by 40 and 70, with the ladder by «Двоение» and «Подмена» (§8яу.39).
+	# The levels by 40 and 70, shifted by the ladder's steps (§8яу.39).
 	var level := Psychosis.level_of(total)
 	var reverb := AudioServer.get_bus_effect(sfx, FX_REVERB) as AudioEffectReverb
 	var reverb_on := level >= 1
@@ -121,9 +118,8 @@ static func psychosis_effects() -> Array[bool]:
 	return out
 
 
-## Rules §8яо.2 (task 34.2, «Четвёртое измерение»): all the sound muffled while
-## the world is slow - a low-pass of its own on Master (`slowtime/lowpass_hz`),
-## clear of psychosis' on SFX.
+## §8яо.2: all the sound muffled while the world is slow - a low-pass of its own on Master, clear of
+## psychosis' on SFX.
 static func slowtime_muffle(on: bool) -> void:
 	var master := AudioServer.get_bus_index(MASTER)
 	if master == -1:

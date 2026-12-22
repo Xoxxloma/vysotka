@@ -1,22 +1,6 @@
-## Rules §13.11 (task 52, point 2, the author: «замерить примерное время на комнату
-## и сделать из этих мелодий более короткие нарезки (или что то такое) чтобы музыка не
-## становилась 30 секундным однотонным куском в каждой комнате»): a fighting room goes
-## 20-50 s (the median 32 s in his records, 47 % under 30 s) and a tier's track 75 s,
-## each fight began it anew - he heard its first half-minute room after room (13 %
-## of the rooms reached its 60th second). Now a tier's fight goes on from where its track stopped in
-## the fight before (no cuts: the place in the one file).
-## - A track's place is kept while it sounds (MusicDirector, keep()): the next room's
-##   fight comes in there, over `music/fade_in` as before (from silence: no click).
-## - A place in the track's last TAIL_SEC (its ending, a fade to silence) - from the
-##   track's start instead: no fight opens on a dying phrase.
-## - Never the same place twice in a row: an entry within SAME_SEC of the last one
-##   (a room a whole track long; the ending met twice) - half a track on from it.
-## - The room's info carries the second (`music_at`; -1 a room with no tier's fight)
-##   to MusicDirector and to the run's record.
-## - The places are the launch's memory (as MusicVariants'): a new run goes on from
-##   where the track was left, not from its first bars again.
-## - A boss's room, the roof, tier 2's stand-in, the shelter, the menu: from the
-##   start, as they were. `music/room_entry` 0: every fight from the start, as before.
+## §13.11: a tier's fight goes on from where its track stopped in the fight before, so a short room does not replay
+## the track's first half-minute; never from its dying ending (TAIL_SEC) nor twice from one place (SAME_SEC).
+## The places are the launch's memory; bosses, the roof, the shelter and the menu start from the start.
 class_name MusicEntry
 extends RefCounted
 

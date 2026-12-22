@@ -1,23 +1,18 @@
-## Task 47.7b (QA's list docs/tasks/47_sounds_rest.md; the lead's names): the hero's,
-## the world's and the interface's sounds on Events' signals; the hero's steps on the
-## floor of the place, one a stride (stride_of()); the room's ambience by its
-## place (SfxPlayer.set_ambience). AudioDirector's child; silent where a file is not
-## there yet (SfxPlayer).
+## The hero's, the world's and the interface's sounds on Events; the hero's steps, one a stride, by the place's
+## floor; the room's ambience by its place. AudioDirector's child; silent where a file is not there yet.
 extends Node
 
 const MORE := preload("res://audio/more_sfx.gd")
 const ZONE_ROOM := preload("res://rooms/zone_room.gd")
-## No. 1, task 48.2 (the author: «бег ГГ ... не сильно похоже на звук бега»; it was a
-## step every 0.75 m - 9 a second at a run): a step a stride, `steps/stride_run_m` at
-## the run's speed (player/speed), `steps/stride_walk_m` at the shelter's walk
-## (hero/shelter_speed), between them by his speed - about 4 a second running, 3
-## walking. A jump of more than TELEPORT in a frame is a teleport, no step.
+## A step a stride: `steps/stride_run_m` at the run's speed (player/speed), `steps/stride_walk_m` at the
+## shelter's walk (hero/shelter_speed), between them by his speed - a run's pace, not a patter. A jump of more
+## than TELEPORT in a frame is a teleport, no step.
 const TUNING: Dictionary[StringName, float] = {
 	&"steps/stride_run_m": 1.6,
 	&"steps/stride_walk_m": 0.9,
 }
 const TELEPORT := 2.0
-## No. 52: the psychosis' thresholds crossed upward.
+## The psychosis' thresholds crossed upward.
 const THRESHOLDS: Array[float] = [40.0, 70.0]
 
 var files: SfxPlayer
@@ -27,7 +22,7 @@ var _casing: int = -1
 var _psychosis: float = 0.0
 ## The room whose ambience sounds (its layout's instance).
 var _room: int = 0
-## No. 53: the psychosis breaking down - as last seen (No. 46's unsealing gone, §8яу.1).
+## The psychosis breaking down - as last seen (§8яу.1).
 var _breaking: bool = false
 
 
@@ -68,7 +63,7 @@ func _process(delta: float) -> void:
 	_watch_drum()
 
 
-## No. 53: the psychosis broke down.
+## The psychosis broke down.
 func _watch_drum() -> void:
 	var breaking := PsychosisLoop.breaking(get_tree())
 	if breaking and not _breaking:
@@ -84,20 +79,20 @@ func _play_at(at: Vector3, id: StringName) -> void:
 	files.play(id, at)
 
 
-## No. 19: «Панцирь» took a blow - a charge spent.
+## The casing took a blow - a charge spent.
 func _on_casing_changed(charges: int) -> void:
 	if _casing >= 0 and charges < _casing:
 		files.play(&"casing_absorb")
 	_casing = charges
 
 
-## No. 20: «Заслон» held the room's first blow (spent, not ready).
+## The screen held the room's first blow (spent, not ready).
 func _on_screen_changed(ready: bool) -> void:
 	if not ready:
 		files.play(&"screen_block")
 
 
-## Nos. 47-48: a module installed or scrapped.
+## A module installed or scrapped.
 func _on_module_resolved(_module: StringName, action: StringName, _chamber: int) -> void:
 	if action == &"install":
 		files.play(&"module_install")
@@ -105,8 +100,8 @@ func _on_module_resolved(_module: StringName, action: StringName, _chamber: int)
 		files.play(&"module_scrap")
 
 
-## No. 52: the psychosis crossed 40 or 70 upward; with the ladder (§8яу.44, task 58)
-## its steps up and down are its own (psychosis_ladder.gd: Events.sfx).
+## The psychosis crossed 40 or 70 upward; with the ladder (§8яу.44) its steps up and down are its own
+## (psychosis_ladder.gd: Events.sfx).
 func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> void:
 	if Psychosis.ladder_on():
 		_psychosis = total
@@ -118,7 +113,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	_psychosis = total
 
 
-## Nos. 54-58: a thing broke - its sound by what it is made of (MoreSfx.break_sound).
+## A thing broke - its sound by what it is made of (MoreSfx.break_sound).
 func _on_thing_broken(thing: Node3D, break_class: StringName, _cause: StringName) -> void:
 	if not is_instance_valid(thing) or not thing.is_inside_tree():
 		return
@@ -141,16 +136,13 @@ func _on_obstacle_broken(index: int, break_class: StringName) -> void:
 	files.play(MORE.break_sound(String(arena.layout.obstacle_kind(index)), break_class), arena.to_global(Vector3(middle.x, 0.5, middle.y)))
 
 
-## Nos. 66-68: through a door - a flat's or a hall's door, the stairs', the vent's grate.
+## Through a door - a flat's or a hall's door, the stairs', the vent's grate.
 func _on_door_taken(kind: StringName) -> void:
 	files.play(MORE.DOORS.get(kind, &"door_wood"))
 
 
-## No. 1-5: a step a stride the hero walks on the floor - its sound by the place's
-## floor, the water's where the flood or a wet spot holds him. Task 51.5 (the
-## author: «звук бега ... по движущимся лентам на заводе»; the lead: a belt sounds
-## as the workshop's floor): on a belt only his own walk is a stride (his speed,
-## not what the belt carries him - a hero standing on it stepped at its 4 m/s).
+## A step a stride the hero walks - its sound by the place's floor, the water's where the flood or a wet spot
+## holds him. On a belt only his own walk counts (his speed, not the belt's carry: standing on it is no walk).
 func _step(layout: RoomLayout, delta: float = 0.0) -> void:
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
 	if hero == null or not hero.is_inside_tree():
@@ -172,7 +164,7 @@ func _step(layout: RoomLayout, delta: float = 0.0) -> void:
 	files.play(step_of(layout, at, self))
 
 
-## Task 48.2: the stride at `speed` (m/s): the walk's at the shelter's pace and under,
+## The stride at `speed` (m/s): the walk's at the shelter's pace and under,
 ## the run's at the run's and over, between them in proportion.
 static func stride_of(speed: float) -> float:
 	var walk := Tuning.f(&"hero/shelter_speed", Player.TUNING_DEFAULTS[&"hero/shelter_speed"])
@@ -212,7 +204,7 @@ static func step_of(layout: RoomLayout, at: Vector3, near: Node) -> StringName:
 	return &"step_concrete"
 
 
-## The lead's ambience of a room: the basement's own (no house there); the roof's; the
+## The ambience of a room: the basement's own (no house there); the roof's; the
 ## place's loop - the stairs (the hall, the stairway between the tiers), the vent, the
 ## flats, tier 2's workshops - with the house's hum over it on tiers 1-2; a room of
 ## no place the hum alone; the studio none.
@@ -220,7 +212,7 @@ static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if layout == null or layout.id == StudioRoom.ID:
 		return out
-	# §8яяа.2 (task 83): a room with its own loops (the Zone's wind and drips, ZoneRoom).
+	# §8яяа.2: a room with its own loops (the Zone's wind and drips, ZoneRoom).
 	if layout.has_meta(ZONE_ROOM.AMBIENCE_META):
 		out.assign(layout.get_meta(ZONE_ROOM.AMBIENCE_META))
 		return out
