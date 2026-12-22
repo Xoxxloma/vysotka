@@ -38,15 +38,15 @@ static func rooms() -> int:
 
 
 ## True when fighting room `ordinal` (from 1, the director's _fighting_ordinal)
-## of tier `tier` is soft.
+## of tier `tier` is soft (the run's first tier's: TierDef.base).
 static func covers(tier: int, ordinal: int) -> bool:
-	return tier == 1 and ordinal >= 1 and ordinal <= rooms()
+	return Tiers.def(tier).base and ordinal >= 1 and ordinal <= rooms()
 
 
 ## True when room `index` (from 0) of `plan` is soft: a fighting room of tier 1
 ## among its first rooms() fighting rooms as the plan stands.
 static func covers_index(plan: TierPlan, index: int) -> bool:
-	if plan == null or plan.number != 1 or index < 0 or index >= plan.rooms.size():
+	if plan == null or not Tiers.def(plan.number).base or index < 0 or index >= plan.rooms.size():
 		return false
 	if not Tiers.FIGHTING.has(plan.rooms[index]["type"]):
 		return false
@@ -75,7 +75,7 @@ static func enter(run: RunState, ordinal: int, hp: float) -> bool:
 	var soft := run != null and covers(run.level, ordinal)
 	if soft:
 		Tuning.add_modifier(SOURCE, FALL, Tuning.Op.SET, maxf(Tuning.f(&"tier/soft_fall", TUNING[&"tier/soft_fall"]), 0.0))
-	if run != null and run.level == 1 and ordinal == WATCHED:
+	if run != null and Tiers.def(run.level).base and ordinal == WATCHED:
 		run.hp_fight4 = hp
 	return soft
 

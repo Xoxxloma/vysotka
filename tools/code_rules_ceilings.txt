@@ -3125,7 +3125,6 @@ tier-compare | game/run/house_stage.gd | 1
 tier-compare | game/run/run_director.gd | 1
 tier-compare | game/run/run_log_choices.gd | 1
 tier-compare | game/run/run_summary.gd | 3
-tier-compare | game/run/soft_start.gd | 2
 tier-compare | game/run/upgrades.gd | 3
 tier-compare | game/ui/card_level.gd | 2
 tier-compare | game/ui/perk_shop_screen.gd | 1
