@@ -1,13 +1,6 @@
-## Acceptance, rules 2.15 (D-038): the wall slam, and rule 7: the brute's circle
-## hurts its own. An enemy knocked into a wall or an obstacle faster than 6 m/s
-## (the brute: x its push factor, 1.5 m/s) takes 30 +1 a m/s over 6, 45 at most, and is
-## stunned 1 s (§8яш.1, task 64.10: was 15 and 0.6 s), once a push; any push counts; only the speed
-## into the wall counts;
-## walls and obstacles are walls, the rim of the shaft and bodies are not (a body flown
-## into is a blow of its own, §8яш.1); the slam's damage is whoever pushed - the hero's
-## with the psychosis bonus, the brute's as it is.
-##
-## The grey room (open_room): the west wall's face is at x = -12, the north wall's at z = -7.
+## Acceptance, rules §2.15, §8яш.1: the wall slam - an enemy knocked into a wall or an obstacle faster than 6 m/s
+## (the brute 1.5 m/s) takes 30 +1 a m/s over 6, 45 at most, stunned 1 s, once a push, by the speed into the wall,
+## the damage whoever pushed; rule 7: the brute's circle spares its own. The grey room: walls at x = -12, z = -7.
 extends "res://tests/qa/qa_base.gd"
 
 const WALL_X := -12.0
@@ -245,9 +238,8 @@ func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 	return true
 
 
-## Rules 7 (D-038) with «Громила задания 60», p. 6 (no friendly fire of the enemies): the brute's
-## circle hits the hero for 25; its own in the circle - a creep, another brute - take nothing and are
-## not pushed; the brute not itself.
+## Rules 7 (no friendly fire of the enemies): the brute's circle hits the hero for 25; its own in the circle - a
+## creep, another brute - take nothing and are not pushed; the brute not itself.
 func test_the_brute_s_circle_spares_its_own() -> bool:
 	await _setup(2912, {&"creep/hp": 500.0, &"brute/hp": 5000.0})
 	place_player(Vector3(2.0, 0.0, 2.0))

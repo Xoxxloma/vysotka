@@ -1,22 +1,13 @@
-## Acceptance, rules 8a.6-7 and 8c.16v (the author's playtest of task 8: «вентиляция
-## - точно такое же широкое помещение»; the polish backlog; game-developer2's ff22d9c):
-## the vents' path, «узкие и тёмные». A tier walked, the vent's door taken at its forks:
-## the next room is of the vents' pool (8a.7: the ducts, the vent box, the tech floor,
-## the L corridor); the first of a run the ducts (ff22d9c: given first while neither
-## version has come), nowhere a circle of floor wider than their chambers of 6 x 6
-## (the other fighting rooms have 3.5 m and more); from the hero's way in a path to
-## every door; each fought through.
-##
-## The code: RunDirector.room_info (template), PlaceRooms.VENTS, RoomLayout.is_free,
-## RoomNav.find_path. Until the code holds `vent_ducts`, PENDING.
+## Acceptance, rules §8a.6-7, §8c.16v, §8g.20: the vents' path, «узкие и тёмные» - the vent's door leads into the
+## vents' pool, the ducts first in a run, no free circle wider than their 6 x 6 chambers, a path to every door, each
+## fought through; every way a grate with the dark behind, no railing. PENDING until the code holds `vent_ducts`.
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {
 	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
-## Rules 8g.20 (R-57): the vents' path is the ducts, the vent box and the tech floor
-## only (mirrored too; game-developer2's 4d45789).
+## Rules §8g.20: the vents' path is the ducts, the vent box and the tech floor only (mirrored too).
 const VENT_ROOMS_8G: Array[StringName] = [&"vent_ducts", &"vent_box", &"tech_floor"]
 
 
@@ -58,11 +49,10 @@ func _a_door(prefer: StringName) -> StringName:
 	return &""
 
 
-## What is wrong with the ways in and out of the vent room now (8g.20; Q-28, R-66,
-## 82a8388): every door of the arena - the way the hero came by, the fork's ways to the
-## other paths, the way to the rest or the boss - dressed as a grate, no flat's iron
-## leaves; behind an open one the dark of the duct wherever it leads - no flat's door,
-## no stairs' flight, no other path's look (DoorLook's Way_*); the label alone tells.
+## What is wrong with the ways in and out of the vent room now (§8g.20): every door of the arena - the way the
+## hero came by, the fork's ways to the other paths, the way to the rest or the boss - dressed as a grate, no
+## flat's iron leaves; behind an open one the dark of the duct wherever it leads - no flat's door, no stairs'
+## flight, no other path's look (DoorLook's Way_*); the label alone tells.
 func _vent_doors() -> Array[String]:
 	var wrong: Array[String] = []
 	for door in arena.get_doors():
@@ -73,7 +63,7 @@ func _vent_doors() -> Array[String]:
 			continue
 		if not (look as DoorLook).is_grate():
 			wrong.append("%s (%s): a flat's iron door" % [door.kind, state])
-		# Q-28 (82a8388; fixed in f3cc8e0): the duct's dark behind.
+		# The duct's dark behind.
 		for child in look.get_children():
 			if String(child.name).begins_with("Way_") and (child as Node3D).visible:
 				wrong.append("%s (%s): %s beyond it, not the duct's dark" % [door.kind, state, child.name])
@@ -82,7 +72,7 @@ func _vent_doors() -> Array[String]:
 	return wrong
 
 
-## 8g.20 (1c49bd8): «настоящий провал в коробе - рваный край стального листа, внутри
+## §8g.20: «настоящий провал в коробе - рваный край стального листа, внутри
 ## темнота»: the shaft of a vent room edged by tongues of torn sheet bent down into
 ## it (some below the floor), no light at its edge. What is wrong, empty if none.
 func _vent_torn_edge() -> Array[String]:
@@ -104,7 +94,7 @@ func _vent_torn_edge() -> Array[String]:
 	return wrong
 
 
-## 8g.20 (1c49bd8): «массив между коробами сверху читается сплошным (не чёрным)»: the
+## §8g.20: «массив между коробами сверху читается сплошным (не чёрным)»: the
 ## top of each mass between the ducts (Cut) a lit, not black surface, apart from the
 ## hole's dark. What is wrong, empty if none; `seen` counts the tops.
 func _duct_tops(seen: Array) -> Array[String]:
@@ -127,7 +117,7 @@ func _duct_tops(seen: Array) -> Array[String]:
 	return wrong
 
 
-## 8g.20 (the author, 1c49bd8): no railing in the vents at all - not at the riser's
+## §8g.20: no railing in the vents at all - not at the riser's
 ## shaft, the drop, the hatch or the ways out: the visible railings (a railing's model,
 ## a node named Railing or Fence) and the striped curbs of the old drop (Rail).
 func _vent_railings() -> Array[String]:
@@ -144,13 +134,10 @@ func _vent_railings() -> Array[String]:
 	return seen
 
 
-## Rules 8g.20 (the author's playtest of task 12: «в вентиляции иногда появляется
-## дверь вместо решётки», «паттерны дыр с перилами»; Q-28, R-66, 82a8388, 1c49bd8): in
-## every room of the vents, plain and mirrored as the run gives them, every way in and
-## out - the way the hero came by (from the vents or another path), the fork's ways to
-## the other paths, the way to the rest or the boss - a grate of a duct with the duct's
-## dark behind it; no railing anywhere in the room. Read as the hero comes in and once
-## the room's ways out are open; tiers walked by the vents and by the others.
+## Rules §8g.20: in every room of the vents, plain and mirrored as the run gives them, every way in and out - the
+## way the hero came by (from the vents or another path), the fork's ways to the other paths, the way to the rest
+## or the boss - a grate of a duct with the duct's dark behind it; no railing anywhere in the room. Read as the
+## hero comes in and once the room's ways out are open; tiers walked by the vents and by the others.
 func test_every_way_of_a_vent_room_a_grate() -> bool:
 	var rooms := 0
 	var forks := 0
@@ -171,7 +158,6 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 				templates["%s%s" % [template, " mirrored" if bool(info.get("mirrored", false)) else ""]] = true
 				var wrong := _vent_doors()
 				check(wrong.is_empty(), "§8g.20 %s, coming in: every way a grate, the duct's dark behind: %s" % [label, wrong])
-				# Q-29 (fixed in f3cc8e0).
 				var rails := _vent_railings()
 				check(rails.is_empty(), "§8g.20 (the author, 1c49bd8) %s: no railing in the vents: %s" % [label, rails])
 				var torn := _vent_torn_edge()
@@ -229,7 +215,7 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 				check(widest <= 3.0, "§8a.6 (the author) the ducts are narrow: %.1f m of floor round a point at most" % widest)
 			if came_by_vent:
 				vents_seen += 1
-				# Rules 8g.20 (R-57, 6fe838d): the L corridor out of the vents' pool.
+				# Rules §8g.20: the L corridor out of the vents' pool.
 				check(VENT_ROOMS_8G.has(template), "§8g.20 (R-57) the vent's door leads into the ducts, the vent box or the tech floor only: %s" % template)
 			elif info.get("fight", false):
 				wide_seen = maxf(wide_seen, _widest())

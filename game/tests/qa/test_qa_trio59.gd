@@ -1,18 +1,6 @@
-## Acceptance, rules §8яц.6-7 (task 59, the author on the Trio: «у легких атак кажется не хватает какого то
-## заключительного удара или наскока на гг / тяжелая атака сильно предсказуема»; «П1 и П2 - можно брать да»; the
-## cleaner's turn «не более 4-5 раз, иначе это будет бесконечно»). Code bb0e001f, 8bf5e021 (the lunge's clip).
-## Her room of tier 1 through the director (run/start_at_boss), the hero on the real move and punch keys:
-## - the cook: the hero 5.5 m off her as her «Под руку» comes - it begins with «Выпад»; through her ladle he walks
-##   off to 4-7 m - the series ends with «Выпад»: a red strip from her to him 1.2 m wide, 0.5 s; at its end he
-##   steps aside on a move key - she lunges past (no 12), lands, stands open (her window, not stunned): he
-##   walks up and his punch lands; no windup of hers in it, her next one within combo_gap 0.4 s after it. Task
-##   78.7 (the lead): her window only at her wave's end, `boss/combo_window` 3 s (was «Выпад»'s own 1.2 s) - her
-##   waves pinned to one combo here (`boss/wave_*_1`), so a series ended in «Выпад» ends her wave;
-## - the cleaner: the hero standing mid-room through her general cleanings - each one 4 runs at most (the first
-##   counted), each run again after a slip its own windup 0.5 s with a red strip, after the 4th she stands
-##   stunned 2 s.
-## The code by name: Boss signals window_opened(attack, seconds), slipped, crashed; attack, state (State.WINDUP,
-## LUNGE, CHARGE, RECOVERY), windup_left(), is_stunned(), telegraph (a top-level MeshInstance3D).
+## Acceptance, rules §8яц.6-7, in her room of tier 1 on the real keys: the cook's «Под руку» begins and ends with
+## «Выпад» (a red strip, a lunge he steps aside from, her window at her wave's end, `boss/combo_window`); the
+## cleaner's general cleaning 4 runs at most, each run its own windup, then she stands stunned 2 s.
 extends "res://tests/qa/qa_base.gd"
 
 const AT_HER := {
@@ -25,7 +13,7 @@ const NEAR := 4.0
 const LUNGE_LEN := 7.0
 const LUNGE_WINDUP := 0.5
 const LUNGE_WIDTH := 1.2
-## Task 78.7: her wave's window (was «Выпад»'s own `boss/cook/lunge_open` 1.2 s).
+## Her wave's window `boss/combo_window`.
 const LUNGE_OPEN := 3.0
 const COMBO_GAP := 0.4
 const LUNGE_TAG := &"lunge"

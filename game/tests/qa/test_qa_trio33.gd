@@ -1,19 +1,6 @@
-## Acceptance, rules 8yan.8 (task 33.10, ea4cd76a; the author on build task-31d: «при битве с Бригадой я понял про
-## Трёхликую»), the cook's part (the cleaner's pieces: test_qa_boss_cleaner):
-##   - «пятна кипятка должны быть больше» - her boiling puddles boss/cook/boil_puddle_radius 1.5 m (was 1.0), the
-##     steam and the boil by the new size;
-##   - «черпак в руке, касается только черпака» - her ladle x boss/cook/ladle_scale 1.5, she the size she was; the
-##     series' arc and the blow from above no smaller than the new ladle reaches (boss/cook/ladle_range and
-##     slam_radius grown to its end if it is farther) - the farthest the ladle is seen in her series and her blow
-##     from above within the arc (ladle_range + her body) and within the circle's far edge (her body + 2 x
-##     slam_radius); and since 33.10b (0c305169, the lead on 33.10's finding: the blow landed while the ladle was
-##     still up) at the blow's hit the ladle down in its circle - its lowest corner 0.15 m over the floor at most,
-##     within the circle (her middle + the aim x (body + slam_radius), slam_radius).
-## Read by game-developer-3's names: WaterPuddle.all(boss), its radius, holds(), its children Water (a cylinder of
-## top_radius) and Steam (CPUParticles3D: amount, emission_box_extents); her ladle Tool_Ladle (its +Y the line from
-## the fist out), the props' meshes under it; Boss.perform(BOIL / LADLE), SLAM_TAG. The ladle measured by its
-## meshes' AABB corners in the world, 0.12 m of slack for the corners (game-developer-3's own test the same).
-## PENDING till the game has boss/cook/ladle_scale.
+## Acceptance, rules §8yan.8, the cook's part (the cleaner's: test_qa_boss_cleaner): her boiling puddles
+## boss/cook/boil_puddle_radius with the steam by their size; her ladle x boss/cook/ladle_scale, her series and blow
+## from above reaching its end, at the blow's hit the ladle down in its circle. PENDING till boss/cook/ladle_scale.
 extends "res://tests/qa/qa_base.gd"
 
 const PUDDLE := 1.5

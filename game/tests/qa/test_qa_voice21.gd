@@ -1,23 +1,13 @@
-## Acceptance, rules 8r (task 21, idea 2, D-059; game-developer2's 9e2f5d6, the scriptwriter's
-## 88b8d09, the critic's 9c48ba6): the Housekeeper's voice on the LED boards.
-## 1: the sets by place, keys LED_<SET>_<N>: T1 12+ (the author's LED_NOTICE_1..4 in it), T2 12+,
-##    STAIRS 3+, BOSS1 3+, BOSS2 3+, MENU 5+; each board takes its place's set.
-## 2: the reactions (led/reactions 1; TestCase pins 0): each event its line LED_REACT_<KIND>_<N>
-##    first in the queue of every board of the room; one a board each led/react_cooldown 8 s;
-##    a newer one in the meantime takes the waiting one's place. The word «психоз» never.
-## 3: the leaks LED_LEAK_<N> (8+) in place of a notice, led/leak_chance 0.06 a breakthrough
-##    (4 - 24 %), each with the board's violet ripple, each from its own breakthrough (the
-##    critic's table) - none at 0.
-## 4-5: the boards' signs only of LedBoard.DOTS, a line at most 60 signs.
-## Mutations (the lead): a reaction not first / the 8 s cooldown broken; a leak below its
-## breakthrough.
+## Acceptance, rules §8р: the Housekeeper's voice on the LED boards - the sets by place (LED_<SET>_<N>), the
+## reactions first in the queue with led/react_cooldown between them, the leaks by the breakthroughs with the board's
+## ripple, the boards' signs only of LedBoard.DOTS and at most 60 a line, never «психоз».
 extends "res://tests/qa/qa_base.gd"
 
 const BOARD := "res://art/led_board.gd"
-## §8р.1: the sets and the fewest lines of each (T1 with the author's four).
+## §8р.1: the sets and the fewest lines of each (T1 with the four LED_NOTICE_1..4).
 const SET_MIN: Dictionary[String, int] = {"T1": 12, "T2": 12, "STAIRS": 3, "BOSS1": 3, "BOSS2": 3, "MENU": 5}
 const REACTS: Array[String] = ["DAMAGE", "ELITE", "UNSTABLE", "CRITICAL", "CLEAN", "LOW"]
-## §8р.3 (the critic's review): each leak from its breakthrough, by its words' head.
+## §8р.3: each leak from its breakthrough, by its words' head.
 const LEAK_FROM: Dictionary[String, int] = {
 	"ДВОР · НОЧЬ · МАШИНА": 1, "ДЕНЬ 41": 1, "ДЫШИ РОВНО": 1,
 	"ОБНАРУЖЕН ПОСТОРОННИЙ": 2, "ПУЛЬС 52": 2,
@@ -28,8 +18,7 @@ const LEAK_SHARE := 0.06
 const COOLDOWN := 8.0
 const MAX_SIGNS := 60
 const FAST := 400.0
-## The author's four notices (LED_NOTICE_1..4) as the table has them; the first the one line
-## over 60 signs (§8р.5, ad99c47).
+## The four notices LED_NOTICE_1..4 as the table has them; the first the one line over 60 signs (§8р.5).
 var AUTHORS: Array[String] = []
 const TIER := {
 	&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0,
@@ -101,7 +90,7 @@ func test_the_table_of_the_board_s_lines() -> bool:
 		for text: String in lines[what]:
 			if text.contains("[TODO]") or text.is_empty():
 				todo.append("%s «%s»" % [what, text])
-			# §8р.5 (ad99c47): the one exception - the author's LED_NOTICE_1, his words kept.
+			# §8р.5: the one exception - LED_NOTICE_1, its words kept.
 			if text.length() > MAX_SIGNS and not (what == "set T1" and text == AUTHORS[0]):
 				long.append("%s «%s» %d" % [what, text, text.length()])
 			if text.to_upper().contains("ПСИХОЗ"):
@@ -311,8 +300,8 @@ func _waiting(kind: String) -> void:
 	check(off.is_empty(), "§8р.2 %s: its reaction first on every board of the room: %s" % [kind, off])
 
 
-## 1: the boards take their place's set - tier 1's rooms T1, the Trio's room BOSS1, tier 2's
-## rooms T2, its boss's room BOSS2; the menu none since 47.8 (no board there).
+## 1: the boards take their place's set - tier 1's rooms T1, the Trio's room BOSS1, tier 2's rooms T2, its
+## boss's room BOSS2; none in the menu (no board there).
 func test_the_boards_take_their_place_s_set() -> bool:
 	MetaStore.reach_tier(2)
 	var places := [
@@ -335,8 +324,7 @@ func test_the_boards_take_their_place_s_set() -> bool:
 		_set_of_boards(String(place[0]), false)
 		await finish()
 	var boot: Dictionary = (load("res://boot.gd") as GDScript).get_script_constant_map()
-	# Task 47.8 (886b9f31; «Запуск, меню, пауза» p. 2, the author: «без табло вообще»): no board
-	# in the menu - its MENU lines stay in the strings, no board shows them (test_qa_menu47).
+	# No board in the menu - its MENU lines stay in the strings, no board shows them (test_qa_menu47).
 	check(not boot.has("BOARD_SET"), "47.8 no LED board in the menu: Boot has no BOARD_SET (%s)" % [boot.get("BOARD_SET", "")])
 	return true
 

@@ -1,15 +1,6 @@
-## Acceptance, rules §7а.5 (task 60.4, 5f3718a3; the author: «трехликая стала интереснее, может ей
-## скорости добавить в последней трети в разбегах и атаках как у бригады чтоб было интереснее»): in
-## phase 3 the Trio goes 1.15 times faster (`boss/phase_3_pace`, as the Brigade's phase 3): the
-## windups of all three faces 1.15 times shorter, the cleaner's runs 15 -> 17.25 m/s; phases 1 and 2
-## as before - the windups of §7а.4's pairs «phase 1 / phases 2-3», her run 15 m/s.
-## She is brought to each phase the way the fight does it (test_qa_boss: short turns of phase 1, her
-## health under 35 % in phase 2, the timer's change into phase 3); each blow is started by her
-## `perform` (the F1 panel's and the tests' way in) after `become`, and timed by her state: the
-## windup from its start to its blow, the run by her speed.
-## R-100 (§7а.2, open with the author): the floor «всё дальнее и по площади — от 0.5 с, черпак 0.3 с»
-## does not hold in phase 3 (0.43 and 0.26 s) - taken as the rule's own [РЕШЕНИЕ] says: the knives and
-## the keys 0.435 s here.
+## Acceptance, rules §7а.5: in phase 3 the Trio goes `boss/phase_3_pace` times faster (as the Brigade's phase 3) -
+## the windups of all three faces shorter, the cleaner's runs faster; phases 1 and 2 as §7а.4 says. Her blows by
+## `perform` after `become`; §7а.2's floor of 0.5 s does not hold in phase 3 (the knives and the keys 0.435 s).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -22,7 +13,7 @@ const BLOWS: Array[Array] = [
 	[&"cleaner", &"mop", 0.75, 0.6],
 	[&"concierge", &"keys", 0.7, 0.5],
 ]
-## §7а.4: the general cleaning - 15 m/s; 18 since task 68.4 (the author 16.12).
+## §7а.4: the general cleaning's run, m/s.
 const RUN := 18.0
 
 var _phases: Array[int] = []

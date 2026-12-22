@@ -1,9 +1,5 @@
-## Acceptance, rules 8shch.1, 5 (task 21, idea 11, D-068; game-developer2's 9aba18a, 3527f50,
-## f54273b): a boss's trophy only when the run goes on.
-## 1: after the boss falls, if the run goes on (the Trio before her stairs), a container «ТРОФЕЙ»;
-##    after the run's last boss none.
-## Mutation (the lead): a trophy offered after the run's last boss.
-## The code by name: RunDirector (trophy_pickup, is_last_boss), Boss; trophy/drop 1 (TestCase 0).
+## Acceptance, rules §8shch.1, 5: a boss's trophy only when the run goes on - after the Trio before her stairs
+## a container «ТРОФЕЙ», after the run's last boss none. trophy/drop 1 (TestCase 0).
 extends "res://tests/qa/qa_base.gd"
 
 const AT_BOSS := {

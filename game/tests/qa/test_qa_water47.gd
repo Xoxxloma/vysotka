@@ -1,18 +1,6 @@
-## Acceptance, task 47.5 (the author of 11 December: «некоторые пятна, которые она кастует…
-## просто белые круги; плюс у нас есть же структура воды - почему бы не сделать из неё
-## круги, которые делает уборщица?»; game-developer's eb792b13, the lead's acceptance): the
-## Trio's water.
-## - Her cook's boiling puddles and her cleaner's wet zones are the game's water - the flood's
-##   (rules §8ям.9; art/water.gdshader, its ripples and glints), not plain discs.
-## - No signal colour on them (§7а.2, §10.8: steam and bubbling, not red; red is what is about
-##   to strike), and no white disc: the water's colour, its rings and its steam.
-## - The red circle before the splash as it was (§7а.12): the boiling water's spot red for
-##   boss/cook/boil_warn, the puddle after it.
-## The steam's number and spread by the puddle's size (§8ян.8) stay test_qa_trio33's.
-## Read by game-developer's names: WaterPuddle.all(boss), its children Water (a cylinder,
-## material_override a ShaderMaterial), Glint and Ripple (rings, StandardMaterial3D), Steam
-## (CPUParticles3D, its color_ramp); the boiling water's drops (boss_boil.gd BoilDrop, its
-## «spot») with their Telegraph; Boss.perform(BOIL / MOP), become(who).
+## Acceptance: the Trio's water - her boiling puddles and wet zones are the flood's water (§8ям.9), no signal colour
+## and no white disc (§7а.2, §10.8), the red circle before the splash (§7а.12); the water's warm-up once under the
+## floor and gone. The steam by the puddle's size (§8ян.8) is test_qa_trio33's.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -133,11 +121,9 @@ func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
 	return true
 
 
-## Task 47 (game-developer's 77e88a18; the lead: «прогрев не оставляет видимых узлов, и под
-## полом в бою ничего лишнего нет»): a fighting room's build draws the water and the steam
-## once a game (WaterPuddle.warm) - its holder «WaterWarmup» under the floor, 4 m below the
-## hero, gone in 0.2 s; never again in the next fighting room; and in the fight no water stands
-## anywhere but in a puddle or the flood, no steam under the floor.
+## A fighting room's build draws the water and the steam once a game (WaterPuddle.warm) - its holder
+## «WaterWarmup» under the floor, 4 m below the hero, gone in 0.2 s; never again in the next fighting room; and in
+## the fight no water stands anywhere but in a puddle or the flood, no steam under the floor.
 func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 	await start_main(47502, {&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0})
 	no_hit_stop()

@@ -1,29 +1,12 @@
-## Acceptance, rules 8b.12, 14-16 (task 8, D-044; 33613db): what the upgrades do and
-## what a choice may offer, measured in the game. 14: three different, none taken as
-## many times as the column «Раз» allows, none at a cap; the same one again later,
-## stacked. 15: the fists' damage from upgrades not over +30 % (`reward/punch_max`),
-## a shot to the drum ready not under 4 s (`reward/drum_cooldown_min`); «Без
-## тормозов» and «Рефлекс Палова» outside the cap of damage. 16: «Сыворотка
-## Неверова» max health +25; «Карепин» fists +0.15; «Сервошарнир» reach 2.8 m;
-## «Синапс» +1 dash; «Рефлекс Палова» the series' interval and the finisher's pause
-## / 1.2; «Тяга Кораблева» the run x 1.1 (task 51; x 1.15 before); «Туполинский разгон» the dash x 1.5 (5.25
-## m in the dash's time, 0.2 s by rules 8g.13); «Гидравлика» the hero's push x 1.4; «Циатим-46» the drum's cooldown
-## x 0.867 (§8яс, on both steps of the styles - the lead 10 Dec; x 0.8 before); «Демпфер» what he takes x 0.85; «Препарат Н-7» and «Без
-## тормозов» by the psychosis over the floor since §8яу.18 (task 50). 12: «Разгон» never offered - §8яс (on both steps): it cuts
-## the finisher's pause by 37 % (x 0.63 at the power 1) and may come in any choice.
-##
-## The code (game-developer's slice 8.1): Upgrades (candidates, draw, apply, clear) -
-## the run's upgrades as knob modifiers. The director's part (the serum's heal, the
-## +15 of «Без тормозов», the recuperator, the nanorem, the choice in the room) has
-## its own suite. Read by name at run time; until the code holds `upgrade/karepin`,
-## PENDING.
+## Acceptance, rules §8b.12, §8b.14-16, §8яс, §8яу.18: what the upgrades do and what a choice may offer, measured
+## in the game - each card the catalog's line, three different, the caps (`reward/punch_max`, `reward/drum_cooldown_min`),
+## each upgrade's effect. Read by name at run time; PENDING until the code holds `upgrade/karepin`.
 extends "res://tests/qa/qa_base.gd"
 
 ## docs/catalog.md's «Улучшения» and its paragraph «Карты шага 2».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
-## The column «Раз» of rules 8b.16 (0: no limit); §8яс (on both steps): «Сыворотка» 2 (no limit before),
-## «Разгон» 2 (1 before); §8яу.18 (task 50): «Без тормозов» 2 (1 before).
+## The column «Раз» of rules §8b.16 (0: no limit); §8яс: «Сыворотка» 2, «Разгон» 2; §8яу.18: «Без тормозов» 2.
 const TIMES := {
 	&"serum": 2, &"karepin": 2, &"servo": 1, &"synapse": 2, &"reflex": 2, &"thrust": 2, &"tupolin": 1,
 	&"windup": 2, &"hydraulics": 1, &"tsiatim": 2, &"recuperator": 1, &"damper": 2, &"nanorem": 1,
@@ -31,7 +14,7 @@ const TIMES := {
 }
 
 
-## TIMES as the rules now give it (8yao.4-5's two once the game has them).
+## TIMES as the rules now give it (§8yao.4-5's two once the game has them).
 func _times() -> Dictionary:
 	var out := _with_task_34(TIMES)
 	out[&"nanorem"] = 2
@@ -48,15 +31,15 @@ const DASH := 3.5
 const RANGE := 2.2
 const INTERVAL := 0.28
 const FINISHER_PAUSE := 0.45
-## «Разгон» (§8яс, on both steps): the finisher's pause x 0.63 a card at the power 1 (−37 %; −55 % in the game).
+## «Разгон» (§8яс): the finisher's pause x 0.63 a card at the power 1 (−37 %; −55 % in the game).
 const RAZGON := 0.63
-## Task 67 (game-developer): the copies gone - a card's level 2 at the power 1 (the critic's table ÷ 1.5):
-## «Разгон» −70 % in the game, «Циатим-46» −28 %, «Демпфер» −35 %.
+## A card's level 2 at the power 1 (the level table ÷ 1.5): «Разгон» −70 % in the game, «Циатим-46» −28 %,
+## «Демпфер» −35 %.
 const RAZGON_2 := 1.0 - 0.7 / 1.5
 const TSIATIM_2 := 1.0 - 0.28 / 1.5
 const DAMPER_2 := 1.0 - 0.35 / 1.5
 const COOLDOWN := 6.0
-## «Циатим-46» a card at the power 1 (§8яс, on both steps; 0.8 before).
+## «Циатим-46» a card at the power 1 (§8яс).
 const TSIATIM := 0.867
 ## The creep's body (its capsule, 0.4 m): the fists reach the body, rules 2.1.
 const CREEP_RADIUS := 0.4
@@ -107,9 +90,9 @@ static func plain(line: String) -> String:
 	return out.substr(0, 1).to_lower() + out.substr(1)
 
 
-## 16: each upgrade's card - the catalog's name and its line of effect. §8яс (the lead): at step 1 of the styles
-## the catalog's table but its paragraph «Карты шага 2»; at step 2 (upgrade/styles_step 2) the whole table, each
-## card of the step's pool (Upgrades.pool) by its title and line.
+## 16: each upgrade's card - the catalog's name and its line of effect. §8яс: at step 1 of the styles the catalog's
+## table but its paragraph «Карты шага 2»; at step 2 (upgrade/styles_step 2) the whole table, each card of the
+## step's pool (Upgrades.pool) by its title and line.
 func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	await _setup(8340)
 	var whole := catalog_upgrades()
@@ -131,7 +114,7 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 		if catalog.has(title):
 			check_eq(line, plain(String(catalog[title])), "§8b.16 «%s»: the catalog's line of effect" % title)
 	# Step 2: the whole table, the step's pool - each card by its name and its line at the power 1 (the catalog's
-	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power since b3e908d2, e3752f4a, 9c8f375d).
+	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power).
 	knob(&"upgrade/styles_step", 2.0)
 	var pool: Array = _up().call(&"pool")
 	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
@@ -179,9 +162,9 @@ func _first_blow(body: float = 1.0) -> float:
 	return float(got[0]["amount"]) if not got.is_empty() else -1.0
 
 
-## 15, 16: «Карепин» +15 % a time; the cap of +30 % holds the sum and stops the offer. §8яу.18 (task 50):
-## «Без тормозов» (it was x 1.35 past the cap) +0.5 % a card for each unit of psychosis over the floor at the
-## power 1 (+3 % each 4 in the game's 1.5; upgrade/nobrakes_per 0.005): at 40 over it 10 -> 12, two 14.
+## 15, 16: «Карепин» +15 % a time; the cap of +30 % holds the sum and stops the offer. §8яу.18: «Без тормозов»
+## +0.5 % a card for each unit of psychosis over the floor at the power 1 (+3 % each 4 in the game's 1.5;
+## upgrade/nobrakes_per 0.005): at 40 over it 10 -> 12, two 14.
 func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 	await _setup(8301)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
@@ -224,8 +207,7 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 		offered.append(String(id))
 	offered.sort()
 	check_eq(offered, all, "§8b.14 x §8яс at the start every upgrade may come, «Разгон» too")
-	# Task 67 (game-developer): the «Раз» gone - a card at its level 3 is not offered, at 2 it is (the tests'
-	# stage 4: every card to 3).
+	# No «Раз» any more - a card at its level 3 is not offered, at 2 it is (every card goes to 3).
 	for id: StringName in times_now:
 		check(not _candidates({id: 3}).has(id), "task 67 «%s» at its level 3 is not offered" % id)
 		check(_candidates({id: 2}).has(id) or [&"karepin", &"tsiatim"].has(id), "task 67 «%s» at level 2 may come again" % id)
@@ -271,7 +253,7 @@ func test_reach_tempo_run_and_dash() -> bool:
 	var dash := await _dash_length()
 	check_near(dash, DASH, "control: a dash is 3.5 m", 0.15)
 	check(await _first_blow(RANGE + 0.2) < 0.0, "control: the fists do not reach a body 2.4 m off")
-	# Task 67: «Сервошарнир» and «Туполин» at level 2 - their 2.8 m and ×1.5 at the power 1 (level 1: 2.6 m, ×1.33).
+	# «Сервошарнир» and «Туполин» at level 2 - their 2.8 m and ×1.5 at the power 1 (level 1: 2.6 m, ×1.33).
 	_apply({&"servo": 2, &"reflex": 1, &"thrust": 1, &"tupolin": 2, &"synapse": 1})
 	check(await _first_blow(2.7) > 0.0, "§8b.16 «Сервошарнир»: the fists reach a body 2.7 m off")
 	check(await _first_blow(3.0) < 0.0, "§8b.16 «Сервошарнир»: not 3.0 m (2.8)")
@@ -299,8 +281,8 @@ func test_reach_tempo_run_and_dash() -> bool:
 	return true
 
 
-## §8яс (step 2 of the styles, on both steps - the lead 10 Dec; code b3e908d2): «Разгон» cuts the pause after the
-## series' third punch - 0.45 x 0.63 = 0.28 s, twice 0.18 s; the series' own interval as it was.
+## §8яс: «Разгон» cuts the pause after the series' third punch - 0.45 x 0.63 = 0.28 s, twice 0.18 s; the series'
+## own interval unchanged.
 func test_razgon_cuts_the_finisher_s_pause() -> bool:
 	await _setup(8350)
 	for row: Array in [[{&"windup": 1}, FINISHER_PAUSE * RAZGON, "once: 0.45 x 0.63 = 0.28 s"],
@@ -392,7 +374,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)
 	_apply({&"hydraulics": 3})
 	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика» ур. 3 (task 67): 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
-	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s (§8яс: 3.84 held at 4 before).
+	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s.
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s"], [{&"tsiatim": 1}, COOLDOWN * TSIATIM, "§8b.16 «Циатим-46»: 6 x 0.867 = 5.2 s"],
@@ -411,8 +393,8 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 		await physics_frames(1)
 		check_near(hp - player.health.hp, float(row[1]), "§8b.16 «Демпфер» %s: a blow of 8 takes %.2f" % [row[0], float(row[1])], 0.01)
 		await game_seconds(0.7)
-	# The psychosis of a shot: §8яу.1, 4 (task 50) - no cursed chamber's +12; an overclocked shot +10.
-	# «Препарат Н-7» and «Без тормозов» are reworked by §8яу.18 (slice 2: their own acceptance then).
+	# The psychosis of a shot: §8яу.1, 4 - no cursed chamber's +12; an overclocked shot +10.
+	# «Препарат Н-7» and «Без тормозов» by §8яу.18 have their own acceptance.
 	_apply({})
 	drum.install(2, &"stun", true)
 	drum.drum.hammer = 2
@@ -457,8 +439,8 @@ func _finisher_push() -> float:
 	return push
 
 
-## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
-## upgrades (Upgrades.ALL) hold them.
+## Rules §8yao.4-5: «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's upgrades
+## (Upgrades.ALL) hold them.
 const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
 
 

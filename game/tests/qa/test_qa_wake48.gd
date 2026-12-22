@@ -1,19 +1,6 @@
-## Acceptance, task 48.1 (the author on build task-48, «Продолжить» with his save: «я очнулся в
-## убежище и почему я не могу двигаться?» - «пока ничего не купил у медика, я не мог двигаться»;
-## game-developer-3's d10776a5). The rules it stands on:
-## 8н.8: after a death (and «Продолжить») he comes to in the doctor's chair; the first move gets him
-##    up and he walks at once; no talk opens by itself (the author, 5 Dec: «разговор сам не
-##    открывается»).
-## 8як.1 / task 27 §2: the entry lines - E with no one in reach turns the next one.
-## 8н.14: a talk with the three - the window with the world's pause («ввод движения не действует»);
-##    Esc closes the talk, and he moves again.
-## 8яж.4 (with 8н.15б): the summary plate over the shelter waits for E, a punch or Esc after its
-##    first second; moving never shuts it; «{interact} — дальше».
-## The author's way: he came to in the chair (by the doctor), pressed E through the three's entry
-## lines, and E opened the doctor's talk - its world pause held him till the shop. After a death the
-## E that shut the plate did the same. Here: E in the chair turns the entry lines and opens no talk;
-## he walks every way the room lets him; E that shuts the plate is the plate's alone; up and by the
-## doctor, E talks as ever and Esc lets him go.
+## Acceptance, rules §8н.8, §8як.1, §8н.14, §8яж.4: coming to in the doctor's chair after a death or «Продолжить»,
+## E with no one in reach turns the entry lines and opens no talk, he walks every way at once; E that shuts the
+## summary plate is the plate's alone; by the doctor E talks (the world's pause) and Esc lets him go.
 extends "res://tests/qa/qa_base.gd"
 
 ## The shelter of a player with a return in the save: the story on, the three there, no end screen.
@@ -23,7 +10,7 @@ const PLATE_GUARD_SEC := 1.0
 ## A walk of half a second: anything under this is «he cannot move» (a walk is ~2 m in it).
 const WALK_SEC := 0.5
 const MOVED_M := 0.3
-## The author's leafing through the entry lines: three E's.
+## Leafing through the entry lines: three E's.
 const AUTHOR_E := 3
 
 
@@ -96,8 +83,8 @@ func _by_the_doctor() -> bool:
 	return talk != null and talk.hint_ally() == doctor
 
 
-## The author's way: «Продолжить» (the save with a return) - he comes to in the doctor's chair, the
-## three's entry lines run, he presses E through them; then he walks.
+## «Продолжить» (the save with a return) - he comes to in the doctor's chair, the three's entry lines run, he
+## presses E through them; then he walks.
 func test_e_through_the_entry_lines_then_he_walks_every_way() -> bool:
 	_fresh_meta()
 	await start_main(48101, SHELTER)

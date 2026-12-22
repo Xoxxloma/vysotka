@@ -1,13 +1,6 @@
-## Acceptance, rules 8d.20-21 (task 13, D-048; game-developer's interface): the hints and
-## the bars after task 10, in the game as it comes with no config - the code's own
-## defaults, no knob of the test.
-## 20: no «захват / бросок», no bar «ЗАХВАТ», no «осечка N %» (a misfire is only the
-##     passive chamber's, seen by it, rules 8b.20); RMB «сильный удар» (the pad: RT) and F
-##     «выстрел» (RB) since §8ящ (task 65, `[АВТОР]` 16.12), Q «случайный выстрел» (LB; «провернуть камору» before task 50: §8яу.12 and the
-##     names' table of tasks/50_psych_overclock.md). The same in the pause - on its «Управление»
-##     since task 47.3 (eb61d786: the pause itself its buttons alone).
-## 21: the drum's loop is the code's only drum: run/rewards 1.
-## The interface's code is awaited by the rules' own words, «провернуть камору».
+## Acceptance, rules §8d.20-21, in the game as it comes with no config: no grab / throw / misfire share in the hints,
+## RMB the strong blow, F the shot, Q the random shot (§8ящ, §8яу.12), the same on the pause's «Управление»; the drum's
+## loop is the code's only drum. The interface's code is awaited by the rules' own words, «провернуть камору».
 extends "res://tests/qa/qa_base.gd"
 
 ## The keyboard's and the pad's words of 20.
@@ -83,7 +76,7 @@ func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
 		var menu := _open_menu()
 		check(menu != null, "control: the pause is open (%s)" % device)
 		if menu != null:
-			# Task 47.3 (eb61d786, §8н.3): the controls on the pause's «Управление».
+			# §8н.3: the controls on the pause's «Управление».
 			menu.open_controls()
 			await frames(3)
 			check(menu.is_controls_open(), "control: «Управление» open (%s)" % device)

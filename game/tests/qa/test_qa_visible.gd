@@ -1,8 +1,6 @@
-## Acceptance after the author's demo (71248f8, stage-a.cfg): living enemies
-## turned invisible on level 1. A living enemy is seen after every state it goes
-## through - stunned, hard, pushed (the grab and the throw went with §8д.21): its model
-## (or its capsule without one) shown, under the enemy and not sunk under the
-## floor; only the dead leave a corpse.
+## Acceptance: no living enemy turns invisible. A living enemy is seen after every state it goes through - stunned,
+## hard, pushed (§8д.21): its model (or its capsule) shown, under the enemy and not sunk under the floor; only the
+## dead leave a corpse.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-4.0, 0.0, 2.0)
@@ -164,10 +162,9 @@ func test_every_living_enemy_of_a_stage_a_room_is_seen_while_it_lives() -> bool:
 	return true
 
 
-## The second guess at the invisible enemies (4130b93): a creep without a token
-## circling the hero goes behind a wall. The hero in each corner, 7 creeps after
-## him, no token for any (`ai/melee_tokens` 0: all circle): for 6 s every creep
-## stays inside the room (its body within the walls), on the floor, seen.
+## A creep without a token circling the hero must not go behind a wall. The hero in each corner, 7 creeps after
+## him, no token for any (`ai/melee_tokens` 0: all circle): for 6 s every creep stays inside the room (its body
+## within the walls), on the floor, seen.
 func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 	await _setup(4105, {&"player/max_hp": 100000.0, &"ai/melee_tokens": 0.0})
 	# The room's floor inside its walls (the arena stands at the origin).
@@ -219,17 +216,15 @@ func test_with_the_hero_in_a_corner_7_creeps_stay_inside_the_room() -> bool:
 	return true
 
 
-## A living enemy stays on the floor. Two creeps put at one point (as a way in
-## puts every enemy it lets in at its own point, Enemy.enter_from) are pushed
-## apart straight up and, with nothing to bring them down, fly on - alive, out
-## of sight: the author's invisible enemies, if anything ever puts two together.
+## A living enemy stays on the floor. Two creeps put at one point (as a way in puts every enemy it lets in at its
+## own point, Enemy.enter_from) would be pushed apart straight up and fly on - alive, out of sight.
 func test_two_enemies_at_one_point_stay_on_the_floor() -> bool:
 	await _setup(4106)
 	var a := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	var b := spawn(&"creep", Vector3(2.0, 0.0, 2.0))
 	await game_seconds(1.0)
 	var highest := maxf(a.global_position.y, b.global_position.y)
-	# Q-12, closed in 53836a9: the two are parted across the floor and kept on it.
+	# Q-12: the two are parted across the floor and kept on it.
 	check(highest < 0.01, "Q-12: two creeps at one point stay on the floor: %.3f m" % highest)
 	var room: Rect2 = arena.get_bounds()
 	for creep in [a, b]:
