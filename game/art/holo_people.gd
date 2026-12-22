@@ -89,7 +89,27 @@ static func baked(who: String, clip: String, seconds: Array[float], under: Node)
 
 
 ## The pose of `clip` at `second` set on `skeleton`, its meshes baked into one.
+## Skinned here, not by MeshInstance3D.bake_mesh_from_current_skeleton_pose (its skin is registered only
+## a frame after it enters the tree): each vertex by its bones' poses times their binds, in the
+## skeleton's space, then the model's.
 static func _pose(model: Node3D, skeleton: Skeleton3D, clip: Animation, second: float) -> ArrayMesh:
+	_set_pose(skeleton, clip, second)
+	var to_model := ArtModel.to_root(skeleton, model)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or mesh.skin == null:
+			continue
+		var binds := _binds(mesh, skeleton)
+		for surface in mesh.mesh.get_surface_count():
+			_skin_surface(mesh.mesh.surface_get_arrays(surface), binds, to_model, points, normals, indices)
+	return _on_floor(points, normals, indices)
+
+
+## `skeleton` reset and set in the pose of `clip` (none: its rest) at `second`.
+static func _set_pose(skeleton: Skeleton3D, clip: Animation, second: float) -> void:
 	skeleton.reset_bone_poses()
 	if clip != null:
 		for track in clip.get_track_count():
@@ -102,57 +122,58 @@ static func _pose(model: Node3D, skeleton: Skeleton3D, clip: Animation, second: 
 				Animation.TYPE_POSITION_3D:
 					skeleton.set_bone_pose_position(bone, clip.position_track_interpolate(track, second))
 	skeleton.force_update_all_bone_transforms()
-	# Skinned here, not by MeshInstance3D.bake_mesh_from_current_skeleton_pose (its
-	# skin is registered only a frame after it enters the tree): each vertex by its
-	# bones' poses times their binds, in the skeleton's space, then the model's.
-	var to_model := ArtModel.to_root(skeleton, model)
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh == null or mesh.skin == null:
-			continue
-		var binds: Array[Transform3D] = []
-		for bind in mesh.skin.get_bind_count():
-			var bone := mesh.skin.get_bind_bone(bind)
-			if bone < 0:
-				bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
-			binds.append(skeleton.get_bone_global_pose(maxi(bone, 0)) * mesh.skin.get_bind_pose(bind))
-		for surface in mesh.mesh.get_surface_count():
-			var arrays := mesh.mesh.surface_get_arrays(surface)
-			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var vertex_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
-			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-			var surface_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-			if vertices.is_empty() or bones.is_empty():
+
+
+## Each bind of `mesh`'s skin as its bone stands now times its bind pose, in the skeleton's space.
+static func _binds(mesh: MeshInstance3D, skeleton: Skeleton3D) -> Array[Transform3D]:
+	var binds: Array[Transform3D] = []
+	for bind in mesh.skin.get_bind_count():
+		var bone := mesh.skin.get_bind_bone(bind)
+		if bone < 0:
+			bone = skeleton.find_bone(mesh.skin.get_bind_name(bind))
+		binds.append(skeleton.get_bone_global_pose(maxi(bone, 0)) * mesh.skin.get_bind_pose(bind))
+	return binds
+
+
+## One surface's `arrays` skinned by `binds` into the model's space (`to_model`), appended to
+## `points`, `normals` and `indices`.
+static func _skin_surface(arrays: Array, binds: Array[Transform3D], to_model: Transform3D, points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var vertex_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var surface_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if vertices.is_empty() or bones.is_empty():
+		return
+	var per := bones.size() / vertices.size()
+	var base := points.size()
+	for v in vertices.size():
+		var at := Vector3.ZERO
+		var normal := Vector3.ZERO
+		for k in per:
+			var weight := weights[v * per + k]
+			if weight <= 0.0:
 				continue
-			var per := bones.size() / vertices.size()
-			var base := points.size()
-			for v in vertices.size():
-				var at := Vector3.ZERO
-				var normal := Vector3.ZERO
-				for k in per:
-					var weight := weights[v * per + k]
-					if weight <= 0.0:
-						continue
-					var moved := binds[bones[v * per + k]]
-					at += moved * vertices[v] * weight
-					if not vertex_normals.is_empty():
-						normal += moved.basis * vertex_normals[v] * weight
-				points.append(to_model * at)
-				normals.append((to_model.basis * normal).normalized())
-			if surface_indices.is_empty():
-				for v in vertices.size():
-					indices.append(base + v)
-			else:
-				for index in surface_indices:
-					indices.append(base + index)
+			var moved := binds[bones[v * per + k]]
+			at += moved * vertices[v] * weight
+			if not vertex_normals.is_empty():
+				normal += moved.basis * vertex_normals[v] * weight
+		points.append(to_model * at)
+		normals.append((to_model.basis * normal).normalized())
+	if surface_indices.is_empty():
+		for v in vertices.size():
+			indices.append(base + v)
+	else:
+		for index in surface_indices:
+			indices.append(base + index)
+
+
+## The mesh of `points`, `normals` and `indices`, its lowest point on the floor, its middle over its
+## origin (empty without points).
+static func _on_floor(points: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	if points.is_empty():
 		return out
-	# Its lowest point on the floor, its middle over its origin.
 	var low := Vector3(INF, INF, INF)
 	var high := Vector3(-INF, -INF, -INF)
 	for point in points:

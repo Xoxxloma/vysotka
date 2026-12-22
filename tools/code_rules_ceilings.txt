@@ -91,7 +91,7 @@ gd-warning | game/art/held_things.gd | 3
 gd-warning | game/art/hero_look.gd | 10
 gd-warning | game/art/holo_ads.gd | 7
 gd-warning | game/art/holo_audience.gd | 2
-gd-warning | game/art/holo_people.gd | 6
+gd-warning | game/art/holo_people.gd | 5
 gd-warning | game/art/holo_toastmaster.gd | 4
 gd-warning | game/art/hologram.gd | 10
 gd-warning | game/art/house_guard_mark.gd | 5
