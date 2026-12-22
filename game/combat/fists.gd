@@ -13,7 +13,7 @@ signal swing_resolved(hits: int, kills: int)
 const TUNING: Dictionary[StringName, float] = {
 	&"fists/damage": 10.0,
 	&"fists/finisher_damage": 15.0,
-	&"fists/damage_scale": 1.0,
+	&"fists/damage_scale": HAND_SCALE_DEFAULT,
 	&"fists/range": 2.2,
 	&"fists/arc_deg": 110.0,
 	## The third punch's own arc («Серия» bought sets it 180, §8м).

@@ -334,7 +334,7 @@ func _unbroken() -> bool:
 
 ## The pause after the finisher of the Fists beside it: no strike.
 func _finisher_locked() -> bool:
-	var fists := get_parent().get_node_or_null(^"Fists") as Fists if get_parent() != null else null
+	var fists := get_parent().get_node_or_null(^"Fists") as WeaponBase if get_parent() != null else null
 	return fists != null and fists.finisher_lock_left() > 0.0
 
 
@@ -354,7 +354,7 @@ func _blow() -> void:
 	# §8яд.4: the record counts the blows that came out.
 	Events.strike_struck.emit()
 	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
-	var damage := tune(&"strike/solo_damage") * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
+	var damage := tune(&"strike/solo_damage") * hand_scale()
 	var push := tune(&"strike/solo_knockback")
 	var share := maxf(torsion_blow, 0.0)
 	var heavy := gain > 0.0 and share >= TORSION_SIGN
@@ -409,7 +409,7 @@ func _hit_arc(aim: Vector3, damage: float, knockback: float, sweep: Dictionary =
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var far := not sweep.is_empty() and not (near.has(hurtbox) and off <= own_half)
-		var stunned := hurtbox.get_parent() is Enemy and (hurtbox.get_parent() as Enemy).is_stunned()
+		var stunned := hurtbox.get_parent() is Actor and (hurtbox.get_parent() as Actor).is_stunned()
 		var amount := damage * (maxf(tune(&"strike/torsion_stunned"), 1.0) if stunned else 1.0)
 		var hit := PlayerDamage.hit(amount * (maxf(float(sweep.get("far", 1.0)), 0.0) if far else 1.0), HitInfo.KIND_MELEE, attacker(), push, knockback, TAG)
 		# §8яф.14: the record gives the trophy what it added - the blows on the far ones.

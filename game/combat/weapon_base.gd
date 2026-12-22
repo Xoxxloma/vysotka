@@ -11,6 +11,10 @@ const ARC_EDGE := 0.08
 const ARC_ALPHA := 0.25
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
+## `fists/damage_scale` scales every blow of the hero's hands, the Fists' and the Strike's. Its default lives
+## here, under both (Fists.TUNING names it): the Fists name the Strike, so the Strike reads it without naming
+## them back - that load cycle left scripts in use at exit.
+const HAND_SCALE_DEFAULT := 1.0
 ## The hero who holds it. Empty: found among the parents in _ready().
 var aimer: Hero = null
 ## False: input is ignored, a buffered press is dropped and an attack in progress
@@ -61,6 +65,17 @@ func press() -> void:
 ## Reads one of this weapon's Tuning keys. An unknown key is a script error.
 func tune(key: StringName) -> float:
 	return Tuning.f(key, _tuning()[key])
+
+
+## `fists/damage_scale` now: what every blow of the hero's hands is multiplied by.
+func hand_scale() -> float:
+	return Tuning.f(&"fists/damage_scale", HAND_SCALE_DEFAULT)
+
+
+## Seconds this weapon still holds the hands after its own blow (the Fists' finisher): the weapon beside it
+## starts nothing meanwhile. None by default.
+func finisher_lock_left() -> float:
+	return 0.0
 
 
 ## True while the owner is in its dash: no attack comes out of the i-frames.

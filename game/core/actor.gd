@@ -27,6 +27,11 @@ func stun(_seconds: float) -> void:
 	pass
 
 
+## True while a stun holds it (stun()).
+func is_stunned() -> bool:
+	return false
+
+
 ## A flat velocity impulse in m/s.
 func apply_knockback(_impulse: Vector3) -> void:
 	pass

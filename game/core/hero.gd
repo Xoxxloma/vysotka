@@ -55,10 +55,6 @@ func set_screen(_ready_now: bool) -> void:
 	pass
 
 
-func is_stunned() -> bool:
-	return false
-
-
 func get_dash_charges() -> int:
 	return 0
 
