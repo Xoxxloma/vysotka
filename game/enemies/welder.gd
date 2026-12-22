@@ -169,6 +169,11 @@ func is_beaming() -> bool:
 	return state == State.BURST
 
 
+## §8ям.6 (Actor.in_swing): the shooter's wind-up and its beam - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return super() or is_beaming()
+
+
 ## True while its red line warns of the beam.
 func is_warning() -> bool:
 	return state == State.AIM

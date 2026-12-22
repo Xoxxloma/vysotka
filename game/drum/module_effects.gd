@@ -48,47 +48,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_radius": 2.0,
 }
 
-## The numbers of the modules of the drum presets (rules §3а).
-const PRESET_TUNING: Dictionary[StringName, float] = {
-	&"module/wave/radius": 5.0,
-	&"module/wave/damage": 25.0,
-	&"module/wave/knockback": 14.0,
-	## The brute is thrown this fast whatever its weight.
-	&"module/wave/brute_knockback": 7.0,
-	## «Стриж» flies this far along the aim (short of a wall or a pit), this fast, untouchable.
-	&"module/lunge/lane": 9.0,
-	&"module/lunge/speed": 32.0,
-	## The lane he has passed, this wide, blows up behind him: this much to each in it,
-	## once, thrown aside off its axis this fast.
-	&"module/lunge/width": 2.0,
-	&"module/lunge/lane_damage": 30.0,
-	&"module/lunge/lane_knockback": 10.0,
-	## Where he lands, a blast this wide: this much to each in it, thrown away.
-	&"module/lunge/splash_radius": 2.5,
-	&"module/lunge/splash_damage": 30.0,
-	&"module/lunge/splash_knockback": 10.0,
-	&"module/stun/cone_deg": 90.0,
-	&"module/stun/range": 7.0,
-	&"module/stun/seconds": 2.0,
-	&"module/stun/damage": 10.0,
-	## Step 3 and on (rules §3а): the chain, the arson, the casing, stronger than §4.
-	&"module/chain/targets": 5.0,
-	&"module/chain/damage": 25.0,
-	&"module/chain/first_range": 8.0,
-	&"module/chain/jump_range": 6.0,
-	&"module/chain/stun": 1.0,
-	&"module/arson/length": 6.0,
-	&"module/arson/width": 3.0,
-	&"module/arson/sec": 4.0,
-	&"module/arson/tick_damage": 4.0,
-	&"module/arson/tick_sec": 0.25,
-	## One who left the fire burns on this much a second, this long.
-	&"module/arson/afterburn_dps": 8.0,
-	&"module/arson/afterburn_sec": 3.0,
-	## Blows the casing takes whole (levels 2-3 in module_levels.gd).
-	&"module/casing/hits": 2.0,
-}
-
 ## The hero's own radius.
 const PLAYER_RADIUS := 0.4
 ## The lunge's line is looked over for walls at this height and for pits in steps of this.
@@ -274,7 +233,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	for key: StringName in TUNING:  # Every key registered at start: the debug HUD lists them before the first use.
 		_tune(key)
-	for key: StringName in PRESET_TUNING:
+	for key: StringName in ModuleDb.PRESET_TUNING:
 		_preset_tune(key)
 	REACH_CASTS.register()
 	Events.player_died.connect(_on_player_died)
@@ -526,7 +485,7 @@ func _arena() -> Arena:
 
 
 func _preset_tune(key: StringName) -> float:
-	return Tuning.f(key, PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
+	return Tuning.f(key, ModuleDb.PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
 
 
 # --- the modules ---------------------------------------------------------------

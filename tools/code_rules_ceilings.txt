@@ -18,7 +18,6 @@ call | game/run/run_log_bosses.gd | 2
 call | game/run/run_log_choices.gd | 3
 call | game/run/run_log_profile.gd | 5
 call | game/ui/psychosis_bar.gd | 1
-call | game/waves/wave_director.gd | 4
 comment-history | game/art/enemy_health_bar.gd | 2
 comment-history | game/art/loader_look.gd | 5
 comment-history | game/art/screen_word.gd | 1
@@ -1099,7 +1098,6 @@ gd-warning | game/waves/wave_director.gd | 23
 has-method | game/pickups/find_look.gd | 1
 has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
-has-method | game/run/decrees/capital.gd | 1
 has-method | game/run/director/bosses.gd | 2
 has-method | game/run/director/easter.gd | 3
 has-method | game/run/director/f1.gd | 1
@@ -1111,7 +1109,6 @@ has-method | game/run/run_log_bosses.gd | 2
 has-method | game/run/run_log_choices.gd | 3
 has-method | game/run/run_log_profile.gd | 4
 has-method | game/ui/psychosis_bar.gd | 1
-has-method | game/waves/wave_director.gd | 4
 layer-frame | game/art/character_visual.gd | 1
 layer-frame | game/audio/audio_director.gd | 2
 layer-frame | game/drum/drum_controller.gd | 4

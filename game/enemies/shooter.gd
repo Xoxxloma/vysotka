@@ -187,6 +187,11 @@ func is_winding_up() -> bool:
 	return state == State.WINDUP
 
 
+## §8ям.6 (Actor.in_swing): its wind-up - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_winding_up()
+
+
 ## Its next attack the bottle (true) or a burst of rivets (§7: they take turns, the
 ## reload flips it); a test that needs one attack sets it before that attack.
 func set_bottle_next(bottle: bool) -> void:

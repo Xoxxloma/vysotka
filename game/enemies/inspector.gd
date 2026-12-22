@@ -319,6 +319,11 @@ func is_winding_up() -> bool:
 	return _blow_warn >= 0.0
 
 
+## §8ям.6 (Actor.in_swing): its blow's arc, its stamp, its seal in flight - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_winding_up() or is_stamping() or is_seal_flying()
+
+
 func is_winding() -> bool:
 	return is_winding_up()
 

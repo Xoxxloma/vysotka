@@ -79,6 +79,11 @@ func is_leaping() -> bool:
 	return state == State.LEAP
 
 
+## §8ям.6 (Actor.in_swing): its leap - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_leaping()
+
+
 ## True in the window after its landing.
 func is_stuck() -> bool:
 	return state == State.STUCK

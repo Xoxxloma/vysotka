@@ -249,6 +249,11 @@ func is_grabbing() -> bool:
 	return state == State.GRAB_WINDUP or state == State.GRAB_HOLD
 
 
+## §8ям.6 (Actor.in_swing): its charge and its grab - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_charging() or is_grabbing()
+
+
 ## The hero it holds; null when none.
 func held() -> Player:
 	return _held if is_instance_valid(_held) else null

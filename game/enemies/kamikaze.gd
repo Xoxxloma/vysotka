@@ -61,6 +61,11 @@ func is_lit() -> bool:
 	return _fuse_left > 0.0
 
 
+## §8ям.6 (Actor.in_swing): its fuse lit - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_lit()
+
+
 ## Seconds of the fuse left; 0 when it is not lit.
 func fuse_left() -> float:
 	return _fuse_left

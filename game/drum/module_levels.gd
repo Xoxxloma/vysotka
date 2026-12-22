@@ -245,7 +245,7 @@ static func value_at(key: StringName, level: int, base: float) -> float:
 static func default_of(key: StringName) -> float:
 	if Tuning.has_key(key):
 		return Tuning.default_of(key)
-	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleEffects.PRESET_TUNING, Augments.TUNING,
+	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleDb.PRESET_TUNING, Augments.TUNING,
 			WorldTime.TUNING, Decoy.TUNING, REACH_CASTS.TUNING, ShooterEffects.TUNING]:
 		if table.has(key):
 			return float(table[key])

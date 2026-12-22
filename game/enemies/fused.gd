@@ -180,6 +180,11 @@ func is_winding_up() -> bool:
 	return _warn_left >= 0.0
 
 
+## §8ям.6 (Actor.in_swing): his strike telegraphed - «Капремонт»'s cracked section does not move it off.
+func in_swing() -> bool:
+	return is_winding_up()
+
+
 ## Seconds of the telegraph left; 0 outside it.
 func windup_left() -> float:
 	return maxf(_warn_left, 0.0)

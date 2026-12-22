@@ -1,6 +1,7 @@
-## Minimal enemy for tests of the systems around enemies (waves, run flow): the spawner contract and a
-## Health child, nothing else. No class_name: test files declare their own local stubs, use preload().
-extends Node3D
+## Minimal enemy for tests of the systems around enemies (waves, run flow): an Actor (core/actor.gd) with the
+## spawner contract and a Health child, nothing else - no Enemy, so no system takes it for one. No class_name:
+## test files declare their own local stubs, use preload().
+extends Actor
 
 @export var display_name: String = "Заглушка"
 @export var role: StringName = &""
@@ -9,7 +10,6 @@ var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
 var is_elite: bool = false
-var health: Health
 
 
 func _init() -> void:

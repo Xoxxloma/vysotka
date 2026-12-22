@@ -1,6 +1,6 @@
-## A body in a fight (docs/engineering.md §3.3): what the room's hazards ask of the hero and of an enemy, typed.
-## Enemy (enemies/enemy.gd) and Hero (core/hero.gd) extend it. The defaults are a body nobody throws, holds or
-## routes - the hero's. Names nothing above the core.
+## A body in a fight (docs/engineering.md §3.3): what the room's hazards and a wave's spawner (WaveDirector) ask of
+## the hero and of an enemy, typed. Enemy (enemies/enemy.gd) and Hero (core/hero.gd) extend it. The defaults are a
+## body nobody throws, holds, routes or spawns - the hero's. Names nothing above the core.
 class_name Actor
 extends CharacterBody3D
 
@@ -61,3 +61,34 @@ func clear_knockback() -> void:
 ## Its route looked for again now (the room's floor changed under it).
 func repath_now() -> void:
 	pass
+
+
+## §8ям.6: in one of its own committed moves (a wind-up, a charge, a grab, a leap, a lit fuse, a beam, a stamp, a
+## seal in flight) - «Капремонт»'s cracked section does not move it off, it stays and falls.
+func in_swing() -> bool:
+	return false
+
+
+# --- a wave's spawner (WaveDirector) ------------------------------------------
+
+## Who to fight and how to get there; the spawner calls it before add_child(). `_nav` is a RoomNav (rooms/, a
+## layer above the core: untyped here, an override types it).
+@warning_ignore("untyped_declaration")
+func setup(_target: Node3D, _nav) -> void:
+	pass
+
+
+## It comes an elite (Enemy.make_elite); the spawner calls it before add_child().
+func make_elite() -> void:
+	pass
+
+
+## After add_child(): `seconds` under its spawn mark, no actions and no damage taken.
+func spawn_in(_seconds: float) -> void:
+	pass
+
+
+## Instead of spawn_in() (§8, A4): it comes in by the way `entry` (Arena.entry_points()) for `seconds`. A body with
+## no walk-in of its own comes under its mark.
+func enter_from(_entry: Dictionary, seconds: float) -> void:
+	spawn_in(seconds)

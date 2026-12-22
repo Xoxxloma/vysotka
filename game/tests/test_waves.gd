@@ -3,10 +3,10 @@ extends TestCase
 const DT := 1.0 / 60.0
 
 
-## Stands in for the Enemy contract (setup / spawn_in / is_active) so these tests
-## do not depend on the real enemies.
+## Stands in for an enemy by the spawner's contract of an Actor (setup / spawn_in /
+## is_active) so these tests do not depend on the real enemies.
 class WaveStubEnemy:
-	extends Node3D
+	extends Actor
 
 	var target: Node3D
 	var nav: RoomNav

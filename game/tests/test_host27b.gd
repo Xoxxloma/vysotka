@@ -128,7 +128,7 @@ func test_a_zone_shot_its_warning_and_damage() -> bool:
 		frames += 1
 	check_near(frames / float(Engine.physics_ticks_per_second), Host.tuned(&"host/copy_warn"), "§8яе.3 the red warning 0.5 s", 0.05)
 	check(not copy.fired.is_empty() and copy.fired[0]["class"] == "zone" and copy.fired[0]["inside"], "a zone shot, the hero in it: %s" % [copy.fired])
-	check_near(hp - _player.health.hp, CopyCasts.number(&"module/wave/damage", 30.0) * 0.75, "§8яе.3 the hero's damage x0.75", 0.5)
+	check_near(hp - _player.health.hp, CopyCasts.number(&"module/wave/damage") * 0.75, "§8яе.3 the hero's damage x0.75", 0.5)
 	check(warned_at >= 0, "control")
 	return true
 
@@ -145,7 +145,7 @@ func test_synth_s_ring_1_5_s() -> bool:
 func test_self_shots() -> bool:
 	var copy := _copy([&"casing"] as Array[StringName], 2.5)
 	await _until_fired(copy)
-	check(copy.casing_left == roundi(CopyCasts.number(&"module/casing/hits", 2.0)), "§8яе.3 «Панцирь»: its plates")
+	check(copy.casing_left == roundi(CopyCasts.number(&"module/casing/hits")), "§8яе.3 «Панцирь»: its plates")
 	var hp := copy.health.hp
 	copy.health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_MELEE, _player))
 	check_near(copy.health.hp, hp, "a hit taken whole by a plate")

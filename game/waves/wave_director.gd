@@ -895,12 +895,18 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		node.free()
 		return null
 	enemy.set_meta(SCENE_META, scene)
-	if enemy.has_method(&"setup"):
-		enemy.call(&"setup", _target, _arena.nav)
+	# The spawner's contract is an Actor's (setup, make_elite, spawn_in, enter_from); the Brigade (§8у), a chain of
+	# bodies and no body itself, has a setup() and a spawn_in() of its own.
+	var actor := enemy as Actor
+	var brigade := enemy as Brigade
+	if actor != null:
+		actor.setup(_target, _arena.nav)
+	elif brigade != null:
+		brigade.setup(_target, _arena.nav)
 	else:
-		push_warning("WaveDirector: %s has no setup(target, nav)" % enemy.name)
-	if elite and enemy.has_method(&"make_elite"):
-		enemy.call(&"make_elite")
+		push_warning("WaveDirector: %s is neither an Actor nor the Brigade" % enemy.name)
+	if elite and actor != null:
+		actor.make_elite()
 		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
 		# only there, so the room's draws elsewhere do not shift).
 		var shielded := enemy is Enemy and Guards.shield_drawn(_rng)
@@ -921,12 +927,12 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)
-	if not way.is_empty() and enemy.has_method(&"enter_from"):
-		enemy.call(&"enter_from", way, _tuned(&"wave/spawn_telegraph"))
-	elif enemy.has_method(&"spawn_in"):
-		enemy.call(&"spawn_in", _tuned(&"wave/spawn_telegraph"))
-	else:
-		push_warning("WaveDirector: %s has no spawn_in(duration)" % enemy.name)
+	if actor != null and not way.is_empty():
+		actor.enter_from(way, _tuned(&"wave/spawn_telegraph"))
+	elif actor != null:
+		actor.spawn_in(_tuned(&"wave/spawn_telegraph"))
+	elif brigade != null:
+		brigade.spawn_in(_tuned(&"wave/spawn_telegraph"))
 	_track(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy

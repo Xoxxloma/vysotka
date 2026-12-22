@@ -29,9 +29,6 @@ const EDGE_NEAR := 1.5
 const WALKED_OFF := 0.3
 ## A role's own run when its role has no `<role>/speed` knob, m/s.
 const RUN_DEFAULT := 5.0
-## §8ям.6: an enemy in its swing stays on a cracked section - its own committed
-## moves (the roles' own; a telegraph up, a melee's token held: _in_swing).
-const SWINGS: Array[StringName] = [&"is_winding_up", &"is_charging", &"is_grabbing", &"is_leaping", &"is_lit", &"is_beaming", &"is_stamping", &"is_seal_flying"]
 ## §8ям.6: the hero's body the floor is walked by (capital_floor.gd), besides the widest
 ## of the room's waves.
 const HERO_BODY := 0.45
@@ -583,14 +580,13 @@ func _may_walk(enemy: Enemy) -> bool:
 
 
 ## In its swing (§8ям.6: it stays): its attack's telegraph up, one of its role's
-## committed moves (SWINGS), a melee's or a leap's token held.
+## committed moves (Actor.in_swing), a melee's or a leap's token held.
 static func _in_swing(enemy: Enemy) -> bool:
 	var telegraph: Variant = enemy.get(&"telegraph")
 	if telegraph is Telegraph and is_instance_valid(telegraph) and (telegraph as Telegraph).visible:
 		return true
-	for swing in SWINGS:
-		if enemy.has_method(swing) and bool(enemy.call(swing)):
-			return true
+	if enemy.in_swing():
+		return true
 	var hero := enemy.target
 	return is_instance_valid(hero) and (AttackTokens.holds(hero, AttackTokens.MELEE, enemy) or AttackTokens.holds(hero, AttackTokens.LEAP, enemy))
 

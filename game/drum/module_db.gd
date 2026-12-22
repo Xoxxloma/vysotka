@@ -1,5 +1,5 @@
 ## The table of drum modules and the loot rule. Adding a module is adding a row
-## to ROWS (and its effect to ModuleEffects).
+## to ROWS (and its effect to ModuleEffects, a preset's numbers to PRESET_TUNING).
 ## Rules: docs/features/drum-brawl/design.md, sections 3.1, 4 and 8.10.
 class_name ModuleDb
 extends RefCounted
@@ -146,6 +146,48 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"text": "Разряд помех по каждому врагу на экране: 15; перепрошит всегда: +10 психоза.",
 	},
 ]
+
+## The numbers of the modules of the drum presets (rules §3а), Tuning's defaults: the hero's chambers
+## (ModuleEffects) and a copy's (CopyCasts, §8яе.3) read them by this one table.
+const PRESET_TUNING: Dictionary[StringName, float] = {
+	&"module/wave/radius": 5.0,
+	&"module/wave/damage": 25.0,
+	&"module/wave/knockback": 14.0,
+	## The brute is thrown this fast whatever its weight.
+	&"module/wave/brute_knockback": 7.0,
+	## «Стриж» flies this far along the aim (short of a wall or a pit), this fast, untouchable.
+	&"module/lunge/lane": 9.0,
+	&"module/lunge/speed": 32.0,
+	## The lane he has passed, this wide, blows up behind him: this much to each in it,
+	## once, thrown aside off its axis this fast.
+	&"module/lunge/width": 2.0,
+	&"module/lunge/lane_damage": 30.0,
+	&"module/lunge/lane_knockback": 10.0,
+	## Where he lands, a blast this wide: this much to each in it, thrown away.
+	&"module/lunge/splash_radius": 2.5,
+	&"module/lunge/splash_damage": 30.0,
+	&"module/lunge/splash_knockback": 10.0,
+	&"module/stun/cone_deg": 90.0,
+	&"module/stun/range": 7.0,
+	&"module/stun/seconds": 2.0,
+	&"module/stun/damage": 10.0,
+	## Step 3 and on (rules §3а): the chain, the arson, the casing, stronger than §4.
+	&"module/chain/targets": 5.0,
+	&"module/chain/damage": 25.0,
+	&"module/chain/first_range": 8.0,
+	&"module/chain/jump_range": 6.0,
+	&"module/chain/stun": 1.0,
+	&"module/arson/length": 6.0,
+	&"module/arson/width": 3.0,
+	&"module/arson/sec": 4.0,
+	&"module/arson/tick_damage": 4.0,
+	&"module/arson/tick_sec": 0.25,
+	## One who left the fire burns on this much a second, this long.
+	&"module/arson/afterburn_dps": 8.0,
+	&"module/arson/afterburn_sec": 3.0,
+	## Blows the casing takes whole (levels 2-3 in module_levels.gd).
+	&"module/casing/hits": 2.0,
+}
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
 ## effect on while it is there (Augments), a shot from it a misfire. In the
