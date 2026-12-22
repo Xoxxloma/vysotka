@@ -44,7 +44,7 @@ const MARKS_INK := Color(0.04, 0.045, 0.06, 0.9)
 var _t: Trophies
 var _controller: DrumController
 var _effects: ModuleEffects
-var _player: Node3D
+var _player: Hero
 var _loop: PsychosisLoop
 ## «Росчерк»: those answered in this dash (instance id -> true); the answers waiting
 ## for the next step [{"id", "crit"}] - never dealt from inside the enemy's own strike.
@@ -61,7 +61,7 @@ var _gained: float = 0.0
 var _last_total: float = 0.0
 
 
-func setup(trophies: Trophies, controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
+func setup(trophies: Trophies, controller: DrumController, effects: ModuleEffects, player: Hero) -> void:
 	_t = trophies
 	_controller = controller
 	_effects = effects
@@ -131,7 +131,7 @@ func _on_dashed() -> void:
 func _on_dodged(hit: HitInfo) -> void:
 	if hit == null or not has(Trophies.FLOURISH) or not is_instance_valid(_player):
 		return
-	if not _player.has_method(&"is_dash_invulnerable") or not _player.call(&"is_dash_invulnerable"):
+	if not _player.is_dash_invulnerable():
 		return
 	var foe := hit.source as Node3D
 	if foe == null or foe == _player or TrophyDesync.alive_of(foe.get_instance_id()) == null:
@@ -155,8 +155,8 @@ func _answer(foe: Node3D, crit: float) -> void:
 	var way := Flat.of(foe.global_position) - Flat.of(_player.global_position)
 	if not Trophies.blow(_player, foe, amount, way.normalized() if way.length() > 0.01 else Vector3.FORWARD, 0.0, Trophies.FLOURISH, crit):
 		return
-	if foe.has_method(&"stun") and TrophyDesync.alive_of(foe.get_instance_id()) != null:
-		foe.call(&"stun", tune(&"trophy/sign/stun"))
+	if foe is Enemy and TrophyDesync.alive_of(foe.get_instance_id()) != null:
+		(foe as Enemy).stun(tune(&"trophy/sign/stun"))
 	Events.sfx.emit(&"trophy_sign", Flat.of(foe.global_position))
 	Events.trophy_worked.emit(Trophies.FLOURISH, Trophies.PROC, 1.0)
 

@@ -321,10 +321,10 @@ func _recoil() -> void:
 	var radius := tuned(&"recoil/radius")
 	for enemy in _effects.targets():
 		var away := _flat(enemy.global_position) - from
-		if away.length() > radius or not enemy.has_method(&"apply_knockback"):
+		if away.length() > radius or enemy is not Enemy:
 			continue
 		var way := away.normalized() if away.length() > 0.05 else Vector3.FORWARD
-		enemy.call(&"apply_knockback", way * tuned(&"recoil/speed"))
+		(enemy as Enemy).apply_knockback(way * tuned(&"recoil/speed"))
 
 
 ## «Периметр»: the nearest enemy past cover/distance (none: far).

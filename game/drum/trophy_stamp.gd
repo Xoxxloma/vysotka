@@ -138,8 +138,8 @@ func _blow() -> void:
 		var away := Vector3(enemy.global_position.x - centre.x, 0.0, enemy.global_position.z - centre.z)
 		if damage > 0.0 and Trophies.blow(hero, enemy, damage, away.normalized() if away.length() > 0.01 else Vector3.BACK, 0.0, Trophies.RUBBER_STAMP):
 			struck.append(enemy)
-		if stun > 0.0 and TrophyDesync.alive_of(enemy.get_instance_id()) != null and enemy.has_method(&"stun"):
-			enemy.call(&"stun", stun)
+		if stun > 0.0 and TrophyDesync.alive_of(enemy.get_instance_id()) != null and enemy is Enemy:
+			(enemy as Enemy).stun(stun)
 	Events.sfx.emit(&"press_slam", centre)
 	if is_inside_tree() and get_parent() != null:
 		ChamberFx.sparks_burst(get_parent(), centre + Vector3(0.0, 0.1, 0.0), SPARKS, 3.0, 0.35)

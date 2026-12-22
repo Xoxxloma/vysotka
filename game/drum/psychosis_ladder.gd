@@ -74,7 +74,7 @@ const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
 static var _now: int = 0
 
 var _controller: DrumController
-var _loop: Node
+var _loop: PsychosisLoop
 var _step: int = 0
 ## The steps whose caption this run has shown.
 var _captioned: Dictionary[int, bool] = {}
@@ -179,7 +179,7 @@ func _ready() -> void:
 
 
 ## Its drum and the loop it is of.
-func setup(controller: DrumController, loop: Node) -> void:
+func setup(controller: DrumController, loop: PsychosisLoop) -> void:
 	_controller = controller
 	_loop = loop
 	if controller != null and not controller.started.is_connected(_on_started):
@@ -221,7 +221,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _loop_on() -> bool:
-	return is_instance_valid(_controller) and is_instance_valid(_loop) and bool(_loop.call(&"is_on"))
+	return is_instance_valid(_controller) and is_instance_valid(_loop) and _loop.is_on()
 
 
 func _change(now: int, heard: bool) -> void:
@@ -252,7 +252,7 @@ func _on_started() -> void:
 	lies_shown = 0
 	lie_dashes = 0
 	ghosts = 0
-	_rng.seed = hash([int(_loop.call(&"run_seed")) if is_instance_valid(_loop) else 0, &"lie"])
+	_rng.seed = hash([_loop.run_seed() if is_instance_valid(_loop) else 0, &"lie"])
 	_clear_lies()
 	var total := _controller.psychosis_total() if _loop_on() else 0.0
 	if Psychosis.step_of(total) != _step:
@@ -382,6 +382,6 @@ func _on_dashed() -> void:
 	if hero == null:
 		return
 	for zone in get_tree().get_nodes_in_group(LIE_GROUP):
-		if not zone.is_queued_for_deletion() and bool(zone.call(&"covers", hero.global_position)):
+		if not zone.is_queued_for_deletion() and zone is LIE_ZONE and (zone as LIE_ZONE).covers(hero.global_position):
 			lie_dashes += 1
 			return

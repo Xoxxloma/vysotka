@@ -11,6 +11,7 @@
 ## No class_name: preload("res://drum/desync_look.gd").
 extends Node
 
+const SELF := preload("res://drum/desync_look.gd")
 const NODE_NAME := "DesyncLook"
 const META := &"desync_shell"
 const SUFFIX := "Desync"
@@ -29,12 +30,12 @@ var _marked: Dictionary[int, Dictionary] = {}
 static func attach(parent: Node, controller: DrumController) -> Node:
 	if parent == null:
 		return null
-	var look := parent.get_node_or_null(NODE_NAME)
+	var look := parent.get_node_or_null(NODE_NAME) as SELF
 	if look == null:
-		look = (load("res://drum/desync_look.gd") as GDScript).new() as Node
+		look = SELF.new()
 		look.name = NODE_NAME
 		parent.add_child(look)
-	look.set(&"_controller", controller)
+	look._controller = controller
 	return look
 
 

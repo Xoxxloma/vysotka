@@ -121,7 +121,7 @@ var _hud_shift: Vector2 = Vector2.ZERO
 var _tear_left: float = 0.0
 ## §8яу.38: the waves with phantoms of the room in progress (the ladder's 1, 2, 1, 2).
 var _phantom_waves: int = 0
-var _ladder: Node
+var _ladder: LADDER
 
 
 func _ready() -> void:
@@ -165,7 +165,7 @@ func _ready() -> void:
 	_look_rng.randomize()
 	# Rules §8яу.36 (task 58): the ladder of the loop's psychosis.
 	_ladder = LADDER.new()
-	_ladder.call(&"setup", _controller, self)
+	_ladder.setup(_controller, self)
 	add_child(_ladder)
 	Events.tier_room_started.connect(_on_room_started)
 
@@ -176,7 +176,7 @@ func setup(controller: DrumController) -> void:
 	if controller != null and not controller.started.is_connected(_on_started):
 		controller.started.connect(_on_started)
 	if is_instance_valid(_ladder):
-		_ladder.call(&"setup", controller, self)
+		_ladder.setup(controller, self)
 	if not Events.psychosis_changed.is_connected(_on_psychosis_changed):
 		Events.psychosis_changed.connect(_on_psychosis_changed)
 

@@ -133,8 +133,7 @@ func _physics_process(delta: float) -> void:
 	if target != null:
 		var centre := Flat.of(target.global_position)
 		var to := centre - here
-		var body: Variant = target.get(&"body_radius")
-		var reach := BODY + (float(body) if body != null else 0.4) + REACH
+		var reach := BODY + ((target as Enemy).body_radius if target is Enemy else 0.4) + REACH
 		near = to.length() <= reach
 		if near and _hit_left <= 0.0:
 			_strike(target, to)

@@ -23,6 +23,7 @@
 ## only switches it on, its end off.
 extends Node
 
+const SELF := preload("res://drum/slowtime.gd")
 const GROUP := &"slowtime"
 const FADE_SEC := 0.15
 const GREY := 0.92
@@ -76,7 +77,7 @@ var _piles: Array[Node] = []
 static func start(hero: Node3D) -> Node:
 	var node := _node_for(hero)
 	if node != null:
-		node.call(&"shoot")
+		node.shoot()
 	return node
 
 
@@ -87,7 +88,7 @@ static func warm(hero: Node3D) -> Node:
 
 
 ## The node of the room `hero` is in (under its arena), made if none.
-static func _node_for(hero: Node3D) -> Node:
+static func _node_for(hero: Node3D) -> SELF:
 	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
 		return null
 	var tree := hero.get_tree()
@@ -95,9 +96,8 @@ static func _node_for(hero: Node3D) -> Node:
 	var home: Node = arena if arena != null and not arena.is_queued_for_deletion() else hero.get_parent()
 	for node in tree.get_nodes_in_group(GROUP):
 		if is_instance_valid(node) and not node.is_queued_for_deletion() and node.get_parent() == home:
-			return node
-	var made: Node = (load("res://drum/slowtime.gd") as GDScript).new()
-	made.set(&"_hero", hero)
+			return node as SELF
+	var made := SELF.new(hero)
 	home.add_child(made)
 	return made
 
@@ -119,6 +119,11 @@ static func quad_shader() -> Shader:
 		_quad_shader = Shader.new()
 		_quad_shader.code = QUAD_SHADER
 	return _quad_shader
+
+
+## `hero`: whose «Четвёртое измерение» it is (he keeps his colour and pace).
+func _init(hero: Node3D = null) -> void:
+	_hero = hero
 
 
 func _ready() -> void:
@@ -207,7 +212,7 @@ func _restore() -> void:
 	_prune_particles()
 	for node in _particles:
 		if is_instance_valid(node) and node.has_meta(META_SPEED):
-			node.set(&"speed_scale", float(node.get_meta(META_SPEED)))
+			_set_speed(node, float(node.get_meta(META_SPEED)))
 			node.remove_meta(META_SPEED)
 	for pile in _piles:
 		if is_instance_valid(pile):
@@ -254,8 +259,25 @@ func _slow_particles(found: Variant) -> void:
 	var node := found as Node
 	if node == null or node.has_meta(META_SPEED):
 		return
-	node.set_meta(META_SPEED, float(node.get(&"speed_scale")))
-	node.set(&"speed_scale", float(node.get(&"speed_scale")) * WorldTime.world_scale())
+	node.set_meta(META_SPEED, _speed_of(node))
+	_set_speed(node, _speed_of(node) * WorldTime.world_scale())
+
+
+## A particle system's speed_scale (GPU or CPU: the only ones listed).
+static func _speed_of(node: Node) -> float:
+	if node is GPUParticles3D:
+		return (node as GPUParticles3D).speed_scale
+	if node is CPUParticles3D:
+		return (node as CPUParticles3D).speed_scale
+	return 0.0
+
+
+static func _set_speed(node: Node, speed: float) -> void:
+	if node is GPUParticles3D:
+		(node as GPUParticles3D).speed_scale = speed
+	elif node is CPUParticles3D:
+		(node as CPUParticles3D).speed_scale = speed
+
 
 ## A pile of the world's loose bodies (the kamikaze's wreck) slowed (`on`) or
 ## back: its bodies' speeds and damping x the world's share, their gravity x its

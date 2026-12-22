@@ -57,8 +57,8 @@ func _lunge() -> void:
 	# §8яд.5в (task 25, the lead): «Стриж»'s trail and landing white, no teal; the lane's width (65.10).
 	_lunge_trace = fx._strip(from, from, fx._preset_tune(&"module/lunge/width"), ChamberFx.FLASH_WHITE, 0.0)
 	(_lunge_trace.material_override as StandardMaterial3D).albedo_color.a = LANE_ALPHA
-	if distance > 0.01 and fx._player.has_method(&"launch"):
-		fx._player.call(&"launch", _lunge_direction, distance, _lunge_left)
+	if distance > 0.01:
+		fx._player.launch(_lunge_direction, distance, _lunge_left)
 	_sweep_lunge()
 	if _lunge_left <= 0.0:
 		_arrive()
@@ -117,9 +117,8 @@ func _advance_lunge(delta: float) -> void:
 	if not fx._lunge_flying:
 		return
 	var flying := _lunge_left > 0.0
-	if not flying and is_instance_valid(fx._player) and fx._player.has_method(&"is_launching"):
-		var still: Variant = fx._player.call(&"is_launching")
-		flying = still is bool and still and _lunge_left > -ModuleEffects.RAM_GRACE_SEC
+	if not flying and is_instance_valid(fx._player):
+		flying = fx._player.is_launching() and _lunge_left > -ModuleEffects.RAM_GRACE_SEC
 	if not flying:
 		_arrive()
 
@@ -201,10 +200,7 @@ func _ram() -> void:
 	if is_instance_valid(_ram_trace):
 		_ram_trace.queue_free()
 	_ram_trace = fx._strip(_ram_start, _ram_start, fx._tune(&"mod/ram_width"), Palette.HERO, 0.0)
-	if fx._player.has_method(&"launch"):
-		fx._player.call(&"launch", _ram_direction, fx._tune(&"mod/ram_distance"), _ram_left, true)
-	else:
-		push_warning("ModuleEffects: the player has no launch(), the ram stays in place")
+	fx._player.launch(_ram_direction, fx._tune(&"mod/ram_distance"), _ram_left, true)
 	_sweep_ram()
 
 
@@ -212,9 +208,8 @@ func _advance_ram(delta: float) -> void:
 	_ram_left -= delta
 	_sweep_ram()
 	var flying := _ram_left > 0.0
-	if not flying and is_instance_valid(fx._player) and fx._player.has_method(&"is_launching"):
-		var still: Variant = fx._player.call(&"is_launching")
-		flying = still is bool and still and _ram_left > -ModuleEffects.RAM_GRACE_SEC
+	if not flying and is_instance_valid(fx._player):
+		flying = fx._player.is_launching() and _ram_left > -ModuleEffects.RAM_GRACE_SEC
 	if flying:
 		return
 	fx._ram_flying = false

@@ -109,8 +109,7 @@ static func off_line(from: Vector3, aim: Vector3, length: float, enemy: Node3D) 
 
 
 static func body_of(enemy: Node3D) -> float:
-	var radius: Variant = enemy.get(&"body_radius")
-	return float(radius) if radius != null else ModuleEffects.PLAYER_RADIUS
+	return (enemy as Enemy).body_radius if enemy is Enemy else ModuleEffects.PLAYER_RADIUS
 
 
 static func _rail(fx: ModuleEffects) -> void:
@@ -188,7 +187,7 @@ class Pull:
 	extends Node
 	var fx: ModuleEffects
 	var enemy: Node3D
-	var look: Node3D
+	var look: HARPOON_LOOK
 	var scale := 1.0
 	var stun := 0.0
 	var splash_radius := 0.0
@@ -218,7 +217,7 @@ class Pull:
 		if at.distance_to(hero) <= stop + ARRIVED or at.distance_to(goal) <= ARRIVED:
 			_arrive()
 			return
-		enemy.call(&"pull", (goal - at).normalized() * _speed())
+		(enemy as Enemy).pull((goal - at).normalized() * _speed())
 
 	## The hook got there: a bite (its damage), then the pull - or, for one no core
 	## draws, a short stun and the hook let go. Nobody hooked: it comes back.
@@ -228,11 +227,11 @@ class Pull:
 			return
 		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]), 0.0)
 		if is_instance_valid(look):
-			look.call(&"attach", enemy)
+			look.attach(enemy)
 		if not _alive():
 			_end()
 			return
-		if not ModuleEffects.drawn(enemy) or not enemy.has_method(&"pull"):
+		if not ModuleEffects.drawn(enemy) or enemy is not Enemy:
 			fx._stun(enemy, Tuning.f(&"module/harpoon/held_stun", TUNING[&"module/harpoon/held_stun"]))
 			_end()
 			return
@@ -248,16 +247,15 @@ class Pull:
 
 	## Before him: its stun, and the splash on those round it.
 	func _arrive() -> void:
-		if enemy.has_method(&"clear_knockback"):
-			enemy.call(&"clear_knockback")
+		if enemy is Enemy:
+			(enemy as Enemy).clear_knockback()
 		fx._stun(enemy, stun)
 		var at := ModuleEffects._flat(enemy.global_position)
 		for other in fx.targets():
 			if other == enemy:
 				continue
 			var off := ModuleEffects._flat(other.global_position) - at
-			var radius: Variant = other.get(&"body_radius")
-			if off.length() <= splash_radius + (float(radius) if radius != null else ModuleEffects.PLAYER_RADIUS):
+			if off.length() <= splash_radius + ((other as Enemy).body_radius if other is Enemy else ModuleEffects.PLAYER_RADIUS):
 				var away := off.normalized() if off.length() > 0.01 else (at - ModuleEffects._flat(fx._player.global_position)).normalized()
 				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), Tuning.f(&"module/harpoon/splash_push", TUNING[&"module/harpoon/splash_push"]), away)
 		_end()
@@ -278,5 +276,5 @@ class Pull:
 
 	func _end() -> void:
 		if is_instance_valid(look):
-			look.call(&"release")
+			look.release()
 		queue_free()

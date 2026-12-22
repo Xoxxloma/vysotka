@@ -196,7 +196,7 @@ const RESIDENT_PLACES := 6
 
 var _controller: DrumController
 var _effects: ModuleEffects
-var _player: Node3D
+var _player: Hero
 var _health: Health
 var _strike: Strike
 ## «Перекур»: what the hits still owe him [{"amount", "left"}].
@@ -215,7 +215,7 @@ var _call_sound_left: float = 0.0
 var _held: Array[Dictionary] = []
 var _touched: Dictionary[int, bool] = {}
 var _sharing: bool = false
-var _chain: Node
+var _chain: COUPLING_LOOK
 ## «Рассинхрон»: who is out of sync and which shots were overclocked; the blows it
 ## adds, waiting for the next step [{"id" (the enemy's instance id), "amount"}] - a
 ## blow on an enemy is never dealt from inside that enemy's own hit.
@@ -236,7 +236,7 @@ func _ready() -> void:
 		tune(key)
 	_chain = COUPLING_LOOK.new()
 	add_child(_chain)
-	shared.connect(func(_from: Node3D, to: Array[Node3D], _each: float) -> void: _chain.call(&"flare", to))
+	shared.connect(func(_from: Node3D, to: Array[Node3D], _each: float) -> void: _chain.flare(to))
 
 
 func _exit_tree() -> void:
@@ -251,7 +251,7 @@ func _physics_process(delta: float) -> void:
 func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
 	_controller = controller
 	_effects = effects
-	_player = player
+	_player = player as Hero
 	_strike = player.get_node_or_null(^"WeaponMount/Strike") as Strike if player != null else null
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
@@ -270,7 +270,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	Events.player_dashed.connect(_on_dashed)
 	Events.room_cleared.connect(_on_room_cleared)
 	Events.trophy_slots_changed.connect(_sync_crit)
-	_kadr.setup(self, controller, effects, player)
+	_kadr.setup(self, controller, effects, _player)
 
 
 ## True while the rewards' drum holds the trophy `id` in its boss's slot (§8яф.2).
@@ -675,7 +675,7 @@ func _advance_coupling(delta: float) -> void:
 		_held[index]["left"] = float(_held[index]["left"]) - delta
 		if float(_held[index]["left"]) <= 0.0 or _coupled_node(int(_held[index]["id"])) == null:
 			_held.remove_at(index)
-	if is_instance_valid(_player) and _player.has_method(&"is_dashing") and _player.call(&"is_dashing"):
+	if is_instance_valid(_player) and _player.is_dashing():
 		_couple_touched()
 	else:
 		_touched.clear()
@@ -767,7 +767,7 @@ func _show_links() -> void:
 	for enemy in ends:
 		lefts.append(clampf(coupled_left(enemy) / sec, 0.0, 1.0))
 	var holder: Node = _effects if is_instance_valid(_effects) else _room()
-	_chain.call(&"sync", ends, lefts, holder if is_inside_tree() else null)
+	_chain.sync(ends, lefts, holder if is_inside_tree() else null)
 
 
 # --- «Рассинхрон» ------------------------------------------------------------------
@@ -879,11 +879,10 @@ func _call_residents(called: float = 1.0) -> void:
 	Events.trophy_worked.emit(WATCH_CODE, PROC, 1.0)
 	var sec := tune(&"trophy/watch_code/sec")
 	var aim := Vector3.FORWARD
-	if _player.has_method(&"get_aim_direction"):
-		var way: Vector3 = _player.call(&"get_aim_direction")
-		way.y = 0.0
-		if way.length() > 0.01:
-			aim = way.normalized()
+	var way := _player.get_aim_direction()
+	way.y = 0.0
+	if way.length() > 0.01:
+		aim = way.normalized()
 	var side := aim.cross(Vector3.UP).normalized()
 	for i in maxi(roundi(tune(&"trophy/watch_code/count")), 0):
 		var place := _called % RESIDENT_PLACES

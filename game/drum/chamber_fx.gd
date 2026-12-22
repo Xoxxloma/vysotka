@@ -692,7 +692,7 @@ class Plates:
 	const HEIGHT := 1.1
 	const TURN := 2.4
 	const LEAN := 0.8
-	var hero: Node3D
+	var hero: Hero
 	## The plates made: the blows the casing takes as it is put on.
 	var count: int = 3
 	var _turn: float = 0.0
@@ -723,7 +723,7 @@ class Plates:
 		if not is_instance_valid(hero):
 			queue_free()
 			return
-		var left: int = hero.call(&"get_casing") if hero.has_method(&"get_casing") else 0
+		var left := hero.get_casing()
 		# A blow taken: the plates it took shatter where they stand.
 		if _up >= 0 and left < _up and get_parent() != null:
 			for index in range(maxi(left, 0), mini(_up, _plates.size())):
@@ -750,13 +750,13 @@ class Plates:
 
 
 ## «Панцирь»'s plates round `hero` (one set: an old one goes).
-static func plates(parent: Node, hero: Node3D) -> Plates:
+static func plates(parent: Node, hero: Hero) -> Plates:
 	for node in parent.get_children():
 		if node is Plates:
 			node.queue_free()
 	var plates_set := Plates.new()
 	plates_set.hero = hero
-	plates_set.count = hero.call(&"get_casing") if hero.has_method(&"get_casing") else 3
+	plates_set.count = hero.get_casing()
 	parent.add_child(plates_set)
 	return plates_set
 

@@ -128,7 +128,7 @@ const MARKS := preload("res://run/card_marks.gd")
 
 var _controller: DrumController
 var _effects: ModuleEffects
-var _player: Node3D
+var _player: Hero
 var _fists: Fists
 var _nozzle_left: float = 0.0
 var _break_left: int = 0
@@ -165,7 +165,7 @@ func _physics_process(delta: float) -> void:
 func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
 	_controller = controller
 	_effects = effects
-	_player = player
+	_player = player as Hero
 	var levels := LEVELS.new()
 	add_child(levels)
 	levels.setup(controller, effects, player)
@@ -324,8 +324,8 @@ func _clear() -> void:
 
 func _on_run_started() -> void:
 	_clear()
-	if is_instance_valid(_player) and _player.has_method(&"set_screen"):
-		_player.call(&"set_screen", false)
+	if is_instance_valid(_player):
+		_player.set_screen(false)
 	_refresh_vent()
 
 
@@ -349,10 +349,10 @@ func _on_wheel_clicked(click: Dictionary) -> void:
 
 ## «Заслон»: armed while the drum holds it - `aug/screen/hits` blows taken whole.
 func _arm_screen() -> void:
-	if not has(SCREEN) or not is_instance_valid(_player) or not _player.has_method(&"set_screen"):
+	if not has(SCREEN) or not is_instance_valid(_player):
 		return
 	_screen_left = maxi(roundi(tune(&"aug/screen/hits")), 1) - 1
-	_player.call(&"set_screen", true)
+	_player.set_screen(true)
 
 
 ## A blow the screen took: from level 2 its striker thrown off; armed again while
@@ -367,8 +367,8 @@ func _on_hit_blocked(hit: HitInfo, by: StringName) -> void:
 
 
 func _rearm_screen() -> void:
-	if is_instance_valid(_player) and _player.has_method(&"set_screen"):
-		_player.call(&"set_screen", true)
+	if is_instance_valid(_player):
+		_player.set_screen(true)
 
 
 ## «Инжектор» level 3: the prick heals `aug/vent/heal`.
@@ -543,15 +543,29 @@ static func _flat_gap(enemy: Node3D, at: Vector3) -> float:
 static func winding(enemy: Node) -> bool:
 	if enemy == null:
 		return false
-	if enemy.has_method(&"is_winding_up") and bool(enemy.call(&"is_winding_up")):
-		return true
-	if enemy.has_method(&"windup_left") and float(enemy.call(&"windup_left")) > 0.0:
-		return true
-	if enemy.has_method(&"is_charging") and bool(enemy.call(&"is_charging")):
+	if _says_windup(enemy):
 		return true
 	for child in enemy.get_children():
 		if child is Telegraph and (child as Telegraph).visible:
 			return true
+	return false
+
+
+## The enemies that say their windup themselves: the shooters, the fused, the inspector
+## (is_winding_up), the boss and the creeps (windup_left), the brutes (is_charging).
+static func _says_windup(enemy: Node) -> bool:
+	if enemy is Shooter:
+		return (enemy as Shooter).is_winding_up() or (enemy as Shooter).windup_left() > 0.0
+	if enemy is Fused:
+		return (enemy as Fused).is_winding_up() or (enemy as Fused).windup_left() > 0.0
+	if enemy is Inspector:
+		return (enemy as Inspector).is_winding_up()
+	if enemy is Boss:
+		return (enemy as Boss).windup_left() > 0.0
+	if enemy is Creep:
+		return (enemy as Creep).windup_left() > 0.0
+	if enemy is Brute:
+		return (enemy as Brute).is_charging()
 	return false
 
 

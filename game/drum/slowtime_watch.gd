@@ -6,6 +6,7 @@
 ## unseen); its shot then only switches it on. One under ModuleEffects (setup()).
 extends Node
 
+const SELF := preload("res://drum/slowtime_watch.gd")
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const ID := &"slowtime"
 const NAME := &"SlowtimeWatch"
@@ -17,13 +18,13 @@ var hero: Node3D
 ## The watch under `parent` for `p_controller`'s drum and `p_hero` (a second
 ## setup() sets its own anew).
 static func watch(parent: Node, p_controller: DrumController, p_hero: Node3D) -> void:
-	var node := parent.get_node_or_null(NodePath(NAME))
+	var node := parent.get_node_or_null(NodePath(NAME)) as SELF
 	if node == null:
-		node = (load("res://drum/slowtime_watch.gd") as GDScript).new()
+		node = SELF.new()
 		node.name = NAME
 		parent.add_child(node)
-	node.set(&"controller", p_controller)
-	node.set(&"hero", p_hero)
+	node.controller = p_controller
+	node.hero = p_hero
 
 
 func _ready() -> void:

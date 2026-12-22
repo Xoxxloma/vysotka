@@ -37,8 +37,7 @@ func throw_point() -> Vector3:
 	var aim := b._aim()
 	var reach := b._tune(&"mod/throw_reach")
 	var point := here + aim
-	var pad: Variant = b._player.call(&"is_gamepad_mode") if b._player.has_method(&"is_gamepad_mode") else false
-	if pad is bool and pad:
+	if b._player.is_gamepad_mode():
 		var nearest: Node3D = null
 		var best := INF
 		var half := deg_to_rad(b._tune(&"mod/throw_pad_cone_deg")) * 0.5
@@ -59,8 +58,8 @@ func throw_point() -> Vector3:
 					middle += ModuleEffects._flat(enemy.global_position)
 					count += 1
 			point = middle / float(maxi(count, 1))
-	elif b._player.has_method(&"get_aim_point"):
-		var under: Vector3 = b._player.call(&"get_aim_point")
+	else:
+		var under := b._player.get_aim_point()
 		var to := ModuleEffects._flat(under) - here
 		point = here + (to.limit_length(reach) if to.length() > ModuleEffects.POINT_BLANK else aim)
 	return _short_of_walls(here, point)
@@ -214,7 +213,7 @@ func _advance_core(index: int, core: Dictionary, delta: float) -> void:
 func _draw_to(at: Vector3) -> void:
 	var reach := b._tune(&"mod/synth_pull_radius")
 	for enemy in b._targets():
-		if not enemy.has_method(&"pull") or not drawn(enemy):
+		if enemy is not Enemy or not drawn(enemy):
 			continue
 		var to := ModuleEffects._flat(at) - ModuleEffects._flat(enemy.global_position)
 		if to.length() > reach or to.length() < 0.3:
@@ -222,7 +221,7 @@ func _draw_to(at: Vector3) -> void:
 		var speed := b._tune(&"mod/synth_pull") * lerpf(0.33, 1.0, to.length() / maxf(reach, 0.01))
 		if enemy is Brute:
 			speed *= 0.5
-		enemy.call(&"pull", to.normalized() * speed)
+		(enemy as Enemy).pull(to.normalized() * speed)
 
 
 ## §8яд.5в: the core pulses as it draws - faster and brighter as its blast nears.

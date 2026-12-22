@@ -146,6 +146,9 @@ const FLIGHTS := preload("res://drum/module_flights.gd")
 ## Task 46 T4: the fire's zones and the afterburn (drum/module_fire.gd).
 const FIRE := preload("res://drum/module_fire.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # Task 67.3б: the modules' levels
+## §8яо.2: «Четвёртое измерение»'s world slowed, and its watch that warms it before its first shot.
+const SLOWTIME := preload("res://drum/slowtime.gd")
+const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
 const ARC_PEAK := 1.6
 ## The colour of the throws: the amber of the technics (§8яб.8: not the hero's
 ## teal, not the allies' gold).
@@ -254,7 +257,7 @@ var _controller: DrumController
 var _throws_part: THROWS = THROWS.new(self)
 var _flights: FLIGHTS = FLIGHTS.new(self)
 var _fire: FIRE = FIRE.new(self)
-var _player: Node3D
+var _player: Hero
 var _health: Health
 
 ## Game seconds, moved by advance().
@@ -304,9 +307,8 @@ func _physics_process(delta: float) -> void:
 	_throws_part._show_marker()
 
 
-## Whose modules these are. `player` needs a Health child; the rest of the
-## player contract (get_aim_direction, launch, teleport, set_casing) is called
-## when it is there.
+## Whose modules these are: the hero (the Hero contract: his aim, flight, teleport,
+## casing) with a Health child.
 func setup(controller: DrumController, player: Node3D) -> void:
 	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
 		_controller.module_cast.disconnect(cast)
@@ -315,13 +317,13 @@ func setup(controller: DrumController, player: Node3D) -> void:
 	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
 		_controller.injected.disconnect(_on_skip_locked)
 	_controller = controller
-	_player = player
+	_player = player as Hero
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)
 		controller.skip_locked.connect(_on_skip_locked)
 		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3 (task 22): the ampoule's prick holds the hero as Q does.
-		(load("res://drum/slowtime_watch.gd") as GDScript).call(&"watch", self, controller, player)  # §8яо.2 (task 35): warm before its first shot.
+		SLOWTIME_WATCH.watch(self, controller, _player)  # §8яо.2 (task 35): warm before its first shot.
 	reset_history()
 
 
@@ -370,11 +372,10 @@ func _cast_module(id: StringName) -> void:
 			var at := _throws_part.throw_point()
 			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
 		&"slowtime":  # Rules §8яо.2 (task 34.2): the world slower, he as ever (WorldTime; a boss's share of it, 70.2).
-			OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: (load("res://drum/slowtime.gd") as GDScript).call(&"start", _player))
+			OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: SLOWTIME.start(_player))
 		&"casing":
-			if _player.has_method(&"set_casing"):
-				var hits := roundi(_preset_tune(&"module/casing/hits"))
-				_player.call(&"set_casing", OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
+			var hits := roundi(_preset_tune(&"module/casing/hits"))
+			_player.set_casing(OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
 			# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
 			ChamberFx.plates(self, _player)
 		&"ram":
@@ -496,8 +497,9 @@ func _preset_wave() -> void:
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		var knockback := _preset_tune(&"module/wave/knockback")
-		if enemy.get(&"role") == ROLE_BRUTE:
-			var scale: float = enemy.call(&"_knockback_scale") if enemy.has_method(&"_knockback_scale") else 1.0
+		var foe := enemy as Enemy
+		if foe != null and foe.role == ROLE_BRUTE:
+			var scale := foe._knockback_scale()
 			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
 		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
 	# Rules §8яд.5в (task 25, the author): no hero's teal in it - a white ring of
@@ -532,8 +534,8 @@ func _stun_cone() -> void:
 
 ## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
 func _on_skip_locked(seconds: float) -> void:
-	if _player_alive() and _player.has_method(&"stun"):
-		_player.call(&"stun", seconds)
+	if _player_alive():
+		_player.stun(seconds)
 
 
 func _arena() -> Arena:
@@ -632,10 +634,7 @@ func _rewind() -> void:
 		return
 	var to := _flat(_history_place[0])
 	var hp_then := _history_hp[0]
-	if _player.has_method(&"teleport"):
-		_player.call(&"teleport", to)
-	else:
-		_player.global_position = to
+	_player.teleport(to)
 	if hp_then > _health.hp:
 		_health.heal(hp_then - _health.hp)
 	_ring(to, SELF_RING_RADIUS, color, TRACE_SEC, 0.2)
@@ -674,10 +673,8 @@ func _targets() -> Array[Node3D]:
 		var health := enemy.get_node_or_null(^"Health") as Health
 		if health == null or health.is_dead() or enemy.get_node_or_null(^"Hurtbox") is not Hurtbox:
 			continue
-		if enemy.has_method(&"is_active"):
-			var active: Variant = enemy.call(&"is_active")
-			if active is bool and not active:
-				continue
+		if enemy is Enemy and not (enemy as Enemy).is_active():
+			continue
 		out.append(enemy)
 	return out
 
@@ -723,12 +720,12 @@ func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float,
 
 func _stun(enemy: Node3D, seconds: float) -> void:
 	var health := enemy.get_node_or_null(^"Health") as Health
-	if health == null or health.is_dead() or not enemy.has_method(&"stun"):
+	if health == null or health.is_dead() or enemy is not Enemy:
 		return
 	# Rules §8ц.3: screened implants - the stun's never; grounded - the chain's never.
 	if HouseGuard.against(enemy, &"stun") or HouseGuard.against(enemy, &"chain"):
 		return
-	enemy.call(&"stun", seconds)
+	(enemy as Enemy).stun(seconds)
 
 
 func _add_psychosis(amount: float) -> void:
@@ -738,12 +735,9 @@ func _add_psychosis(amount: float) -> void:
 
 ## Flat, normalized, never zero.
 func _aim() -> Vector3:
-	if _player.has_method(&"get_aim_direction"):
-		var raw: Variant = _player.call(&"get_aim_direction")
-		if raw is Vector3:
-			var flat := _flat(raw)
-			if flat.length_squared() > 0.0001:
-				return flat.normalized()
+	var flat := _flat(_player.get_aim_direction())
+	if flat.length_squared() > 0.0001:
+		return flat.normalized()
 	var forward := _flat(-_player.global_basis.z)
 	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.FORWARD
 

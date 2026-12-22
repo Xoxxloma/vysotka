@@ -30,6 +30,9 @@
 class_name Drum
 extends RefCounted
 
+## The cards' opening curve: a module's level ceiling this run (module_cap).
+const CARD_STAGE := preload("res://run/card_stage.gd")
+
 ## The chamber's mark over the hero (ChamberMark) and over the host's copy: its height over
 ## him (clear of the enemies' bars, theirs over their heads), its font and outline, the
 ## alpha of a dimmed one.
@@ -337,11 +340,11 @@ func level_at(chamber: int) -> int:
 	return level_of(module_at(chamber))
 
 
-## Task 67.3б: the ceiling of `chamber`'s module's level this run (drum/module_levels.gd:
+## Task 67.3б: the ceiling of `chamber`'s module's level this run (run/card_stage.gd:
 ## the opening curve's, 3 till it lands) - the widget's way; 0 for an empty chamber.
 func level_cap_at(chamber: int) -> int:
 	var id := module_at(chamber)
-	return int((load("res://drum/module_levels.gd") as GDScript).call(&"cap", id)) if id != ModuleDb.NONE else 0
+	return CARD_STAGE.module_cap(id) if id != ModuleDb.NONE else 0
 
 
 ## Task 67.3б: augment `id` of the drum one level up, no higher than `cap`; never a

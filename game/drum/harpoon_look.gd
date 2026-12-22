@@ -25,7 +25,7 @@ extends Node3D
 signal reached(at: Vector3)
 
 const REACH_FX := preload("res://drum/reach_fx.gd")
-const SCRIPT_PATH := "res://drum/harpoon_look.gd"
+const SELF := preload("res://drum/harpoon_look.gd")
 ## The hook's flight out (m/s): 14 m in 0.2 s; its way back when it hooked nobody.
 const FLY_SPEED := 70.0
 const BACK_SPEED := 45.0
@@ -107,14 +107,14 @@ var _rng := RandomNumberGenerator.new()
 ## Fires the hook from `hero`'s hand toward `point` (its place on the floor or in
 ## the air: the hook flies level at the hand's height), the look under `parent`
 ## (the hero's parent, the world, when null). Returns the look.
-static func fire(from_hero: Node3D, point: Vector3, parent: Node = null) -> Node3D:
-	var look := (load(SCRIPT_PATH) as GDScript).new() as Node3D
+static func fire(from_hero: Node3D, point: Vector3, parent: Node = null) -> SELF:
+	var look := SELF.new()
 	look.name = "FxHarpoon"
-	look.set(&"hero", from_hero)
-	look.set(&"target_point", point)
+	look.hero = from_hero
+	look.target_point = point
 	var under := parent if parent != null else from_hero.get_parent()
 	under.add_child(look)
-	look.call(&"_start")
+	look._start()
 	return look
 
 

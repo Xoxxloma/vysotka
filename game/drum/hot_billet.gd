@@ -100,7 +100,7 @@ func setup(p_hero: Node, p_from: Vector3, p_at: Vector3, p_flight: float, p_radi
 
 ## Call before add_child(): out of `enemy`'s hand - the phantom killed; its body throws it.
 func thrown_by(enemy: Node3D) -> HotBillet:
-	var holder := enemy.get(&"visual") as Node3D if is_instance_valid(enemy) else null
+	var holder := (enemy as Enemy).visual if is_instance_valid(enemy) and enemy is Enemy else null
 	var look := holder.get_node_or_null(^"Look") as CharacterVisual if holder != null else null
 	if look == null:
 		return self
