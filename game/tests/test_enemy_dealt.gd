@@ -13,9 +13,12 @@ const NOT_DEALT: Dictionary[StringName, String] = {
 	&"boss/glitch_damage": "the factor of the damage the boss takes in her glitch (§7а)",
 	&"host/copy_damage": "what a copy's death takes off the Host's own rating (§8яе.2)",
 }
-## A base's blow its heirs strike as a plain one's (neither the elite's nor a copy's): the key, the
-## base whose heirs. The loader's body brushing the hero beside its forks (rules §7, §8яв.1).
-const NOT_DEALT_BY_HEIRS: Dictionary[StringName, Script] = {&"brute/charge_damage": preload("res://enemies/loader.gd")}
+## A base's blow its heirs strike as a plain one's (neither the elite's nor a copy's) or never: the
+## key, the bases whose heirs. The loader's body brushing the hero beside its forks (rules §7,
+## §8яв.1); the piano has no charge.
+const NOT_DEALT_BY_HEIRS: Dictionary[StringName, Array] = {
+	&"brute/charge_damage": [preload("res://enemies/loader.gd"), preload("res://enemies/piano.gd")],
+}
 const SHARE := 0.5
 
 
@@ -70,7 +73,12 @@ func test_the_blows_scale_by_the_elite_and_the_copy() -> bool:
 
 
 static func _not_dealt(enemy: Enemy, key: StringName) -> bool:
-	return NOT_DEALT.has(key) or (NOT_DEALT_BY_HEIRS.has(key) and is_instance_of(enemy, NOT_DEALT_BY_HEIRS[key]))
+	if NOT_DEALT.has(key):
+		return true
+	for base: Script in NOT_DEALT_BY_HEIRS.get(key, []):
+		if is_instance_of(enemy, base):
+			return true
+	return false
 
 
 func _enemy(file: String) -> Enemy:

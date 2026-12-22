@@ -100,8 +100,9 @@ func _ready() -> void:
 	add_guard(_armour)
 
 
+## No charge of the brute's: its body's blow is none of its (rules §7).
 func deals(key: StringName) -> bool:
-	return DEALT_OWN.has(key) or super.deals(key)
+	return DEALT_OWN.has(key) or (key != &"brute/charge_damage" and super.deals(key))
 
 
 func _tuning() -> Dictionary[StringName, float]:

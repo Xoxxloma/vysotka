@@ -70,7 +70,6 @@ phantom_creep.tscn role=creep creep/damage own=1 tier=1
 phantom_shooter.tscn role=shooter shooter/bottle_damage own=1 tier=1
 phantom_shooter.tscn role=shooter shooter/puddle_damage own=1 tier=1
 phantom_shooter.tscn role=shooter shooter/rivet_damage own=1 tier=1
-piano.tscn role=piano brute/charge_damage own=0 tier=1
 piano.tscn role=piano brute/damage own=0 tier=1
 piano.tscn role=piano brute/grab_damage_frac own=0 tier=1
 piano.tscn role=piano brute/piston_damage own=0 tier=1
