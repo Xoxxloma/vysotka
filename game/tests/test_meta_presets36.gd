@@ -1,11 +1,6 @@
-## Task 36.1а (the author's tasks/36.md; docs/tasks/36_plan.md): F1's presets of
-## the shelter's purchases - 0 nothing bought; 100 every step of every row made
-## and sold now; 50 those steps in the order a player buys them (the tier a row
-## opens on, the price) as many as half their prices in all pays for; no scrap
-## paid (the scrap, the tasks, the tier as they were; nothing kept as paid);
-## «вернуть свою» puts the meta file back byte for byte, one copy however many
-## presets, no file before - none again; the name of what is bought (0 / 50 /
-## 100 / свой); F1's four buttons.
+## F1's presets of the shelter's purchases: 0 nothing, 100 every step sold, 50 the steps a player
+## buys first for half the prices; no scrap paid; «вернуть свою» puts the meta file back byte for
+## byte; the name of what is bought (0 / 50 / 100 / свой) and F1's four buttons.
 extends TestCase
 
 const PRESETS := preload("res://run/meta_presets.gd")

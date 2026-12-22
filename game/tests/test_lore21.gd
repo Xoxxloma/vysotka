@@ -1,10 +1,6 @@
-## Rules §8п (task 21, idea 1; scriptwriter's texts 6912401, the lead's wiring):
-## the lore of the three - the round's fourth from the 3rd return, in order, not
-## before; «after the breakthrough N» 2-4 as after1, the whole group, only the
-## highest reached, the lower marked heard; a line's `when` "breakthroughs" - the
-## lines of recognition at the round's groups' ends after breakthrough 3, those
-## that ring false after it before; a line skipped by its `when` is not heard and
-## comes later; a save of task 20's round read into the new marks.
+## Rules §8п: the lore of the three - the round's fourth from the 3rd return, in order; «after the
+## breakthrough N» groups, only the highest reached; lines by `when` "breakthroughs" (recognition after
+## breakthrough 3, false notes before); a line skipped by its `when` comes later; an old save read in.
 extends TestCase
 
 
@@ -53,7 +49,7 @@ func test_the_lore_comes_fourth_from_the_third_return_in_order() -> bool:
 
 
 func test_no_lore_before_the_third_return() -> bool:
-	# The returns stay at 2: the round of task 20, never the lore.
+	# The returns stay at 2: the plain round, never the lore.
 	_story(1, 0)
 	Dialogues.opening(&"engineer")
 	var said: Array[StringName] = []
@@ -137,7 +133,7 @@ func test_a_line_false_after_breakthrough_3_never_comes() -> bool:
 func test_a_task_20_save_read_into_the_marks() -> bool:
 	_story(1, 0)
 	Dialogues.opening(&"teacher")
-	# Task 20's save: four of the round said (house 1, tries 1, shelter 1, house 2).
+	# An old save: four of the round said (house 1, tries 1, shelter 1, house 2).
 	MetaStore.set_talk_value(&"teacher", Dialogues.ROUND_AT, 4)
 	_story(2, 0)
 	var lines := _texts(Dialogues.opening(&"teacher"))

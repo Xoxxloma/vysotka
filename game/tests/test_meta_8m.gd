@@ -1,8 +1,6 @@
-## Rules §8м (task 18): «Броня» in the core - Health takes the armour first,
-## after pre_hit, true damage too; a hit all into it still a hit; healing never
-## fills it; the hero's bar full as he leaves the shelter and as a rest starts (59.6) -
-## the effects of «Броня», «Сервопривод», «Пневмоудар», «Серия» on their knobs,
-## «Подпитка» every 15th enemy down a run (phantoms not counted).
+## Rules §8м: «Броня» in the core - Health takes the armour first, after pre_hit, true damage too;
+## healing never fills it; the hero's bar full as he leaves the shelter and as a rest starts; the
+## bought perks' effects on their knobs; «Подпитка» every 15th enemy down (phantoms not counted).
 extends TestCase
 
 const SOURCE := &"test_meta_8m"
@@ -168,7 +166,7 @@ func test_the_effects_of_8m() -> bool:
 
 
 ## A run with the real hero: the armour full at the shelter's door (lay_meta)
-## and as a rest starts (59.6); «Подпитка» heals every 15th enemy down, phantoms not counted.
+## and as a rest starts; «Подпитка» heals every 15th enemy down, phantoms not counted.
 func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
@@ -200,10 +198,8 @@ func _on_healed(amount: float) -> void:
 	_healed.append(amount)
 
 
-## Task 59.6 (the author on build task-58: «восстанавливается в каждой комнате и дает
-## СЛИШКОМ МНОГО, наверное надо восстанавливать только в комнатах отдыха»): full at
-## the shelter's door and as a rest starts; a fighting room, the event, the boss's
-## take it as it is. Red on 4376aab2: rooms.gd's _start_room refilled every room.
+## The armour fills at the shelter's door and as a rest starts; a fighting room, the event and
+## the boss's take it as it is.
 func test_the_armour_full_as_a_rest_starts_only() -> bool:
 	await _run({&"armor": 1})
 	check_eq([_player.armor(), _player.max_armor()], [8.0, 8.0], "«Броня» 1 (§8яц.5: 8): full at the shelter's door")

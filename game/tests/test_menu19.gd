@@ -1,18 +1,12 @@
-## Rules §8н.1-5, 13, 15б (task 19, D-056), game-developer2's slice A: boot.tscn
-## (the flash warning once, the main menu), the main menu (Продолжить by the
-## save, «Новая игра» asks and wipes meta.cfg, not the settings), the pause
-## (Продолжить · Настройки · Выйти в меню, mid-run the question), the settings
-## (settings.cfg, the knobs' modifiers of the source `settings`, the buses,
-## rebinding with the swap, the refused keys, the defaults' table), the neon's
-## flicker knob, the breakdown's screen by the glitches, the strings table, the
-## hints with the keys bound, F1's restarts and the slice's stripped keys.
+## Rules §8н.1-5, 13, 15б: boot (the flash warning, the menu), the main menu, the pause, the settings
+## (the file, the modifiers, the buses, rebinding), the neon flicker knob, the breakdown screen, the
+## strings table, the hints with the keys bound and F1's restarts.
 extends TestCase
 
-## The hints before task 19 (GameHud's and the pause's constants then); the
-## grab's words go through Strike.controls() as they did.
+## The hint lines with the default keys (the grab's words through Strike.controls()).
 const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-## §8ящ (task 65): the loop's line names F's shot first.
+## §8ящ: the loop's line names F's shot first.
 const OLD_LOOP := "F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
 const OLD_LOOP_PAD := "RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
 const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
@@ -184,7 +178,7 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	check_eq(Settings.rebind(&"pause", _key_event(KEY_P)), &"", "§8н.15б the pause is not rebound")
 	check_eq(Settings.rebind(&"move_up", _pad_button(JOY_BUTTON_DPAD_UP)), &"", "§8н.15б the left stick moves")
 	check_eq(Settings.move_name(true), "левый стик", "still")
-	# Task 66 (§8ящ.2): RB and F are the shot's - no rebound action takes them (the strike on RB fired too).
+	# §8ящ.2: RB and F are the shot's - no rebound action takes them (the strike on RB fired too).
 	check_eq(Settings.rebind(&"grab", _pad_button(JOY_BUTTON_RIGHT_SHOULDER)), &"", "§8ящ.2 RB refused: the shot's")
 	check_eq(Settings.key_name(&"grab", true), "RT", "the strong strike kept RT")
 	check_eq(Settings.key_name(&"drum_fire", true), "RB", "the shot kept RB")
@@ -203,8 +197,8 @@ func test_a_taken_key_changes_places_and_the_refused_ones_change_nothing() -> bo
 	return true
 
 
-## Task 66 (§8ящ.2): a file of before with the strong strike on RB (task 65 let it be) -
-## the strike keeps its own RT, RB stays the shot's alone.
+## §8ящ.2: an old settings file with the strong strike on RB - the strike keeps its own RT, RB
+## stays the shot's alone.
 func test_a_file_with_the_shot_s_button_on_the_strike_is_not_taken() -> bool:
 	_remove_file()
 	var config := ConfigFile.new()

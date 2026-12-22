@@ -1,8 +1,6 @@
-## The lasting purchases of the shelter (rules §8л, task 17): the meta file's
-## steps and scrap paid, buying a step at a time for its price, the engineer's
-## reset (the notebook kept), the rows of the three, the effects laid as one
-## modifier a purchase, the pool of the active augmentations, the teacher's
-## notebook, its perks in the choice; «Конспект»'s slow, «Техника безопасности»'s charge.
+## The shelter's lasting purchases (rules §8л): the meta file's steps and scrap, buying a step at a
+## time, the engineer's reset, the rows of the three, one modifier a purchase, the active augments'
+## pool, the teacher's notebook and its perks; «Конспект»'s slow, «Техника безопасности»'s charge.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -10,7 +8,7 @@ const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 
 
 func pinned() -> Dictionary:
-	# Task 32 (T1): its numbers are of a hero of 100 (the code's 120 now).
+	# Its numbers are of a hero of 100 hp, not the game's default.
 	return OLD_HERO
 
 
@@ -69,7 +67,7 @@ func test_buying_a_step_at_a_time() -> bool:
 	return true
 
 
-## §8л.6 (9730ca5): the reset gives back what was paid but the notebook's, at the prices paid.
+## §8л.6: the reset gives back what was paid but the notebook's, at the prices paid.
 func test_the_reset_keeps_the_notebook() -> bool:
 	MetaStore.add_scrap(500)
 	for id: StringName in [&"health", &"fists", &"notebook", &"health"]:
@@ -188,7 +186,7 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.84, "«Защита» 3: ×0.84")
 	check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.12, "«Привод» 3: ×1.12")
 	check_near(Tuning.f(&"player/dash_speed", 17.5), 17.5 * 1.30, "«Длинный рывок» 2: ×1.30")
-	# Rules §8яа.7 (task 22): two steps now; with the floor the ampoule's rise -1 a step.
+	# Rules §8яа.7: two steps; with the floor the ampoule's rise -1 a step.
 	check_near(Tuning.f(&"psychosis/overclock_shot", 10.0), 10.0, "«Стабилизатор» with the floor: an overclocked shot as it is")
 	check_near(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 3.0, "«Стабилизатор» (3 bought, 2 count): the ampoule +3")
 	check_near(Tuning.f(&"drum/ratchet", 0.0), 1.0, "§8яу.16 «Храповик» on (one step, the old save's 2 too)")
@@ -209,7 +207,7 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 
 
 ## §8л.10: four actives at the start (§8яо.1-2: and «Четвёртое измерение»; §8л.15:
-## «Манекен» bought now); the engineer's modules join; meta/perks 0 all nine.
+## «Манекен» bought); the engineer's modules join; meta/perks 0 all nine.
 func test_the_pool_of_actives() -> bool:
 	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"] as Array[StringName], "five at the start and §8яу.32's two")
 	MetaStore.set_steps(&"mod_arson", 1)
@@ -248,8 +246,8 @@ func test_the_notebook() -> bool:
 	return true
 
 
-## «Конспект»: the enemy walks half as fast for its seconds (task 81.3: its whole time -
-## the walk is pace() × WorldTime.of, pace() itself the aura's and the ladder's).
+## «Конспект»: the enemy walks half as fast for its whole time (the walk is pace() × WorldTime.of,
+## pace() itself the aura's and the ladder's).
 func test_an_enemy_slowed() -> bool:
 	var dummy := DUMMY_SCENE.instantiate() as Dummy
 	dummy.respawn = false

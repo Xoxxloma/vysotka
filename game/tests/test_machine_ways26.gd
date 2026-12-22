@@ -1,17 +1,12 @@
-## The author's plan 26, A4 (the night bot's seed 46, t2_corridor_l mirrored:
-## its three doors behind a belt along a narrow bend and a press's plate), rules
-## §8с.13: from where the hero comes in to the floor a metre before every door a
-## way over the floor past the presses' plates; a belt only crossed - on one no
-## further than its width and a metre (QA's audit's measure). Every form of
-## tier 2, both ways round, on SEEDS of the machines: the first machine room (a
-## belt), the third (the sure pair). Measured apart from Workshops' own check:
-## RoomNav's grid at the hero's radius, A* over it.
+## Rules §8с.13: from where the hero comes in to a metre before every door, a way over the floor past
+## the presses' plates; a belt only crossed (along one no further than its width and a metre). Every
+## tier 2 form, both ways round, on SEEDS of the machines; RoomNav's grid at the hero's radius, A*.
 extends TestCase
 
 const SEEDS := 10
 const HERO := 0.42
 const FRONT := 1.0
-## Along a belt no further than this past its width (QA's audit).
+## Along a belt no further than this past its width (the room audit's measure).
 const ALONG := 1.0
 
 
@@ -46,7 +41,7 @@ func test_every_door_reached_past_the_machines() -> bool:
 	return true
 
 
-## The night bot's room itself: the mirrored corridor_l of tier 2, on many seeds.
+## A known bad room: the mirrored corridor_l of tier 2, on many seeds.
 func test_the_night_bots_corridor() -> bool:
 	var laid := 0
 	for seed in 60:
@@ -59,9 +54,9 @@ func test_the_night_bots_corridor() -> bool:
 			var why := _door_cut(layout, index)
 			check(why == "" or why == "-", "seed %d door %d: %s (belts %s, presses %s)" % [seed, index, why, layout.belts, layout.presses])
 	check(laid > 20, "control: machines laid: %d" % laid)
-	# The bots' own: [run, room, form, mirrored] - run 46 (A3), run 1125 (QA's A4:
-	# t2_corridor_t, its three doors past a press's plate); their assemblies' and
-	# machines' seeds as the director draws them, any machine room's place in the tier.
+	# Known bad rooms: [run, room, form, mirrored] - run 46, run 1125 (t2_corridor_t, its three
+	# doors past a press's plate); their assemblies' and machines' seeds as the director draws them,
+	# any machine room's place in the tier.
 	for found: Array in [[46, 7, &"t2_corridor_l", true], [1125, 7, &"t2_corridor_t", false]]:
 		var run: int = found[0]
 		var room: int = found[1]

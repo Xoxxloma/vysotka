@@ -1,9 +1,6 @@
-## Rules §8м (task 18, D-055), game-developer2's parts: the armour's grey bar
-## right over the health (§8м.2, GameHud on Events.armor_changed), «Перестановка»
-## (§8м.3: Drum.swap_chambers, the hammer settled, the circle's keys, the rest
-## room's choice of two), «Шлейф» (§8м.4: MetaTrail's strip after a real dash,
-## the slow, not renewed, the immunity after it, no boss or elite slowed). The
-## screens' 17 and 9 rows are test_perk_shop's.
+## Rules §8м: the armour's grey bar over the health (§8м.2), «Перестановка» (§8м.3: the swap, the
+## circle's keys, the rest room's choice of two), «Шлейф» (§8м.4: the strip after a dash, its slow
+## and immunity). The screens' rows are test_perk_shop's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -154,10 +151,9 @@ func test_the_rest_rooms_choice_of_two() -> bool:
 	return true
 
 
-## The lead (task 18, by the frames): while a screen of the purchases or of the
-## rest is up, what lies under it is not seen through it - the HUD (the room's
-## line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the
-## task's banner; the talk still on, all back as it shuts.
+## While a screen of the purchases or of the rest is up, nothing under it shows through - the HUD
+## (the room's line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the task's
+## banner; the talk still on, all back as it shuts.
 func test_nothing_seen_through_a_screen() -> bool:
 	var overlay := add_node(RunOverlay.new()) as RunOverlay
 	await frames(2)

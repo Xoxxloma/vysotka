@@ -1,9 +1,6 @@
-## Task 60.8 (the author: «думаю что у вечного двигателя должно быть что то типа урон
-## всем кто попал под рывок + время восстановления рывка -50%»; rules §8яу.20): the
-## crossing «Вечный двигатель» - at psychosis `mania/from` 60 and over his dash strikes
-## every enemy his body passes through for `mania/dash_damage` 15 (the hero's damage,
-## no push), once a dash; his dash comes back ×`mania/recharge_scale` 0.5. At 59 none
-## of it. The charge given back once in 3 s (`mania/every`) is gone.
+## Rules §8яу.20: the crossing «Вечный двигатель» - at psychosis `mania/from` and over his dash strikes
+## every enemy it passes through for `mania/dash_damage` (no push), once a dash, and comes back
+## ×`mania/recharge_scale`; below `mania/from` none of it; no charge given back by `mania/every`.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

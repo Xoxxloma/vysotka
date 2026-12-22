@@ -1,10 +1,6 @@
-## Rules §8л.15 (task 44.6; the author delegated the shop to the lead with the
-## critic; docs/catalog.md by the critic's catalog_shop.patch): the shelter's shop
-## by style - the engineer's new prices, «Отдых» 60/130/280, «Броня» +15/+5/+5/+5;
-## «Прицел» (the fists' crit chance), «Калибровка» (the modules' damage), «Прицельная
-## планка» (their reach and width, tier 2) - shares added to the cards' knobs
-## (crit/chance, module/damage_scale, module/reach_scale), upgrade/power never grows
-## them; «Разрядник» 150 at once; «Манекен» out of the start's pool, sold at once for 150.
+## Rules §8л.15: the shelter's shop by style - the engineer's prices, «Отдых», «Броня», «Прицел»,
+## «Калибровка», «Прицельная планка» as shares added to the cards' knobs (crit/chance,
+## module/damage_scale, module/reach_scale, never grown by upgrade/power); «Разрядник», «Манекен».
 extends TestCase
 
 const SOURCE := &"test_meta_shop44"
@@ -52,7 +48,7 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	return true
 
 
-## §8яц.5 (task 59.6, the author's numbers): 8, then +4 a step - 20 on four.
+## §8яц.5: 8, then +4 a step - 20 on four.
 func test_the_armour_8_then_4() -> bool:
 	for steps in [1, 2, 3, 4]:
 		MetaStore.set_steps(&"armor", steps)

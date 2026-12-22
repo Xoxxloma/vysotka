@@ -1,10 +1,6 @@
-## Task 28 §5, docs/levels/tier2.md (61), the lead: the meat proxies - 3-5 a
-## workshop, 1-2 in the checkpoint room, none elsewhere; each against a wall or a
-## machine with R-55's ways kept, off the ways in (§8яи), the doors' fronts, the
-## spawns, the hazards, the fused's rails; the hero's ways to the doors kept; by
-## a seed of their own (the same room the same proxies). In the room: a figure
-## (the model, its stance at its own phase), its box hidden, its body there; no
-## enemy (no hurtbox, no red line).
+## Rules §8яи: the meat proxies - 3-5 a workshop, 1-2 in the checkpoint room, none elsewhere; against
+## a wall or a machine, off the ways, doors, spawns, hazards and rails; by a seed of their own. In the
+## room: a figure, its box hidden, its body there; no enemy (no hurtbox, no red line).
 extends TestCase
 
 const SEEDS: Array[int] = [0, 7, 31]
@@ -136,8 +132,7 @@ func test_the_figures_in_the_room() -> bool:
 	if phases.size() > 1:
 		phases.sort()
 		check(phases[-1] - phases[0] > 0.2, "§5 each at its own phase: %s" % [phases])
-	# Still breathing a second on (slice A's stood still: the look's hold of its
-	# walk's frame paused the stance a blend after it came).
+	# Still breathing a second on (the look's hold of its walk's frame must not pause the stance).
 	await seconds(1.0)
 	for node in figures:
 		var looks := (node as Node3D).find_children("*", "CharacterVisual", true, false)
@@ -151,10 +146,9 @@ func _clip_of(figure: Node) -> StringName:
 	return MeatProxies.SEATED_NAME if bool(figure.get(&"seated")) else MeatProxies.STANCE_NAME
 
 
-## No. 62 (the lead): 1-2 of each workshop's seated, each at a machine - its
-## chair's back to it (under FLUSH), facing the room, its body the chair's and its
-## legs' (SEATED_SIZE along its facing); none seated in the checkpoint nor where
-## no machine is (the shaft room's winches and trunks are none).
+## 1-2 of each workshop's seated, each at a machine - its chair's back to it (under FLUSH), facing
+## the room, its body the chair's and its legs' (SEATED_SIZE along its facing); none seated in the
+## checkpoint nor where no machine is (the shaft room's winches and trunks are none).
 func test_the_seated_at_machines() -> bool:
 	var seen := 0
 	for id in _places():
@@ -173,7 +167,7 @@ func test_the_seated_at_machines() -> bool:
 					check(seated.is_empty(), "No. 62 %s: none seated here (no machines)" % label)
 					continue
 				# The shaft room's four small machines stand flush by its walls and its
-				# shaft: a chair and the legs before it leave no 2.5 m way (R-55) - none
+				# shaft: a chair and the legs before it leave no 2.5 m way - none
 				# seated there may be (the probe: every spot of theirs fails it).
 				var least := 0 if id == &"t2_shaft_room" else MeatProxies.SEATED_COUNT.x
 				check(seated.size() >= least and seated.size() <= MeatProxies.SEATED_COUNT.y, "No. 62 %s: %d-%d seated (%d)" % [label, least, MeatProxies.SEATED_COUNT.y, seated.size()])
@@ -193,7 +187,7 @@ func test_the_seated_at_machines() -> bool:
 	return true
 
 
-## No. 62 in a room: its chair at its back, the sitter's hips over the chair's
+## A seated one in a room: its chair at its back, the sitter's hips over the chair's
 ## seat, its feet over the floor, its nape's cable to the chair's socket, the
 ## chair's own over the floor to its end (to the machine).
 func _check_seated(figure: Node3D) -> void:
@@ -235,7 +229,7 @@ func _check_seated(figure: Node3D) -> void:
 		check(box.grow(0.05).has_point(chair_cable.to_local(room.to_global(Vector3(to.x, MeatProxies.CABLE_FLOOR_Y, to.y)))), "to its end at the machine (later its port N1)")
 
 
-## Slice B: its cable from its nape's socket - a piece on the socket, the rest
+## Its cable from its nape's socket - a piece on the socket, the rest
 ## down behind it to the floor and over the floor to its end; its head's twitch.
 func _check_cable_and_twitch(figure: Node3D) -> void:
 	var socket := figure.call(&"port") as Node3D
@@ -269,8 +263,8 @@ func _check_cable_and_twitch(figure: Node3D) -> void:
 
 
 
-## The lead (the author's concept): the socket's small amber light - steady, dim,
-## the tech's amber (no signal's hue, not the allies' ochre).
+## The socket's small amber light - steady, dim, the tech's amber (no signal's hue, not the
+## allies' ochre).
 func _check_socket_light(socket: Node3D) -> void:
 	var ring := socket.find_child(MeatProxies.SOCKET_LIGHT, false, false) as MeshInstance3D
 	check(ring != null, "its socket's amber light")
