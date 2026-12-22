@@ -18,8 +18,9 @@ var _player: HeroStub
 var _log: RunLog
 
 
+## The walk starts in tier 1's first room, not the basement (run/basement 1 has no door in the arena).
 func pinned() -> Dictionary:
-	return {&"tier/soft_rooms": 3.0, &"decree/enabled": 1.0}
+	return {&"tier/soft_rooms": 3.0, &"decree/enabled": 1.0, &"run/basement": 0.0}
 
 
 func cleanup() -> void:
@@ -209,13 +210,15 @@ func _clear_room() -> void:
 	failures.append("room %d was never cleared" % _director.run.room)
 
 
-func _next_door() -> void:
+## False with no open door: the walk stops there (a loop on it would spin without a frame and grow).
+func _next_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
 			await physics_frames(3)
-			return
+			return true
 	failures.append("no open door after room %d" % _director.run.room)
+	return false
 
 
 func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
@@ -244,7 +247,8 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 		else:
 			check_eq(int(info.get("soft", 0)), 0, "room %d (%s): no soft one" % [info.get("room"), type])
 			check_near(fall, 25.0, "room %d (%s): the fall as it was" % [info.get("room"), type])
-		await _next_door()
+		if not await _next_door():
+			break
 	check_eq(soft_seen, 3, "control: three soft rooms met")
 	check_near(float(_director.summary().get("hp_fight4", -1.0)), 63.0, "§8ят.6 the run's hp_fight4: the health entering the fourth")
 	var record := _log.snapshot()

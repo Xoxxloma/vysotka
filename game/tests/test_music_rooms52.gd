@@ -216,13 +216,15 @@ func _clear_room() -> void:
 	failures.append("room %d was never cleared" % _director.run.room)
 
 
-func _next_door() -> void:
+## False with no open door: the walk stops there (a loop on it would spin without a frame and grow).
+func _next_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
 			await physics_frames(3)
-			return
+			return true
 	failures.append("no open door after room %d" % _director.run.room)
+	return false
 
 
 ## A run of real rooms through the director: each fighting room's info names the
@@ -258,7 +260,8 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 		else:
 			others += 1
 			check_near(at, -1.0, "room %d (%s), no fight: `music_at` -1" % [info.get("room"), info.get("type")], 0.001)
-		await _next_door()
+		if not await _next_door():
+			break
 	check_eq(fights, 4, "control: four fights met")
 	check_near(named[0], 0.0, "the run's first fight: from the start", 0.001)
 	check_near(named[1], 26.1 + OUT, "the second: where the first left it", 0.3)
