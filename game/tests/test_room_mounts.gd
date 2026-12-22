@@ -3,6 +3,7 @@
 ## it yields) or behind a column; mirrored with the room; each seen from the camera past every body before it.
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 ## The places, the boss's arena and the rest's room.
 const IDS: Array[StringName] = [
 	&"kitchen_v2", &"pillar_hall_v2", &"gallery_v2", &"corridor_l", &"corridor_kitchen", &"corridor_t",
@@ -131,7 +132,7 @@ func test_each_mount_seen_from_the_camera() -> bool:
 	var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
 	var lens := Vector3(0.0, sin(pitch), cos(pitch)) * distance
 	for layout in _layouts():
-		var bounds := Stage.camera_bounds(layout.bounds())
+		var bounds := CAMERA_VIEW.bounds(layout.bounds())
 		var solids: Array[AABB] = []
 		for index in layout.obstacles.size():
 			var rect := layout.obstacles[index]

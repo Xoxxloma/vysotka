@@ -3,6 +3,7 @@
 ## _apply_arguments(). Not a part of the game: nothing leads here, the export leaves art_test/* out (tools\art_test.ps1).
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const ArtGlb := preload("res://art_test/art_glb.gd")
 const ArtActor := preload("res://art_test/art_actor.gd")
 const ArtRoom := preload("res://art_test/art_room.gd")
@@ -389,7 +390,7 @@ func set_zoom(on: bool) -> void:
 
 ## Where the game's camera may look: the room less the margins of the prototype.
 func _room_bounds() -> Rect2:
-	return Stage.camera_bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE))
+	return CAMERA_VIEW.bounds(Rect2(-ROOM_SIZE * 0.5, ROOM_SIZE))
 
 
 ## The line of the triangle counter.

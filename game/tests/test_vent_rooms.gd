@@ -8,6 +8,7 @@
 ## weak lamps).
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 ## The weak lamps of a dark room: no more than this energy in all.
 const DARK_ENERGY := 15.0
 
@@ -208,7 +209,7 @@ func test_the_mains_lie_low() -> bool:
 ## from his waist (0.9 m) and his crown (1.7 m): the rays to them hit no mass
 ## and no column. The camera as the game holds it: its knobs' pitch and
 ## distance, its focus on him or led a metre south of him by his aim, held in
-## the room's bounds (Stage.camera_bounds). Along every mass, every half metre,
+## the room's bounds (CAMERA_VIEW.bounds). Along every mass, every half metre,
 ## in every place of the vents, plain and mirrored.
 const WAIST := 0.9
 const CROWN := 1.7
@@ -226,7 +227,7 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 	for id in PlaceRooms.VENTS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
-			var bounds := Stage.camera_bounds(layout.bounds())
+			var bounds := CAMERA_VIEW.bounds(layout.bounds())
 			var room := layout.bounds().grow(-BODY)
 			var solids: Array[AABB] = []
 			var masses: Array[Rect2] = []

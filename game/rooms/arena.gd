@@ -245,7 +245,7 @@ func get_bounds() -> Rect2:
 	return layout.bounds()
 
 
-## What the camera may show of the room (Stage.camera_bounds() of it): the room, and NEAR_DROP_VIEW more
+## What the camera may show of the room (core/camera_view.gd's bounds() of it): the room, and NEAR_DROP_VIEW more
 ## past its near wall when a drop runs along that wall, so the hero at the edge stays above the bottom panel.
 func get_view_bounds() -> Rect2:
 	var room := get_bounds()

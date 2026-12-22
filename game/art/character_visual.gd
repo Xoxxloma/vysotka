@@ -5,7 +5,7 @@ class_name CharacterVisual
 extends Node3D
 
 ## The characters' visual layer: the spot (a decal) paints layer 1 only, never a body.
-const CHARACTER_LAYER := 2
+const CHARACTER_LAYER := Layers.RENDER_CHARACTER
 ## A run or walk clip played at most this much faster than its own pace (_clip_speed_max()).
 const CLIP_SPEED_MAX := 2.5
 const SPOT_DEPTH := 0.6

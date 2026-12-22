@@ -14,3 +14,8 @@ const RAIL := 1 << 6
 ## and a push too (he never falls off the house); enemies have it off their masks, so a flung
 ## one falls (§2.14).
 const EDGE := 1 << 7
+
+## Render layers (VisualInstance3D.layers, numbered from 1), the room's lights cull by them: the characters'
+## (the floor spot paints layer 1 only, never a body) and the Host's copies' of the hero (rules §8яе.3).
+const RENDER_CHARACTER := 2
+const RENDER_COPY := 3

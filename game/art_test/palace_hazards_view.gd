@@ -3,6 +3,7 @@
 ## Not a part of the game: nothing leads here, the export leaves art_test/* out.
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_rig = CAMERA_SCENE.instantiate() as CameraRig
 	_rig.target = _focus
 	add_child(_rig)
-	_rig.set_bounds(Stage.camera_bounds(_arena.get_view_bounds()))
+	_rig.set_bounds(CAMERA_VIEW.bounds(_arena.get_view_bounds()))
 	_caption = Label.new()
 	_caption.position = Vector2(16.0, 12.0)
 	_caption.add_theme_font_size_override(&"font_size", 22)

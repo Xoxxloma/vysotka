@@ -4,15 +4,17 @@
 class_name CameraRig
 extends Node3D
 
-## The one place where the defaults of the camera's Tuning keys live.
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
+## The one place where the defaults of the camera's Tuning keys live (the lens' pitch and distance: CAMERA_VIEW's,
+## the rooms read them too).
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"camera/follow_sharpness": 10.0,
 	&"camera/aim_lead": 1.0,
 	&"camera/aim_lead_range": 8.0,
-	&"camera/distance": 24.0,
+	&"camera/distance": CAMERA_VIEW.DISTANCE,
 	## §8з: in the basement the camera comes this share nearer, so the small room fills the frame.
 	&"camera/basement_distance": 0.7,
-	&"camera/pitch_deg": 55.0,
+	&"camera/pitch_deg": CAMERA_VIEW.PITCH_DEG,
 	&"camera/fov": 38.0,
 	&"camera/shake_decay": 1.6,
 	&"camera/shake_frequency": 18.0,

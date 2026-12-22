@@ -3,6 +3,7 @@
 ## the shooting range and back; the public build (Tuning.public_build) has no F1 panel or host keys.
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const RANGE_SCENE := "res://range.tscn"
 const RANGE_ACTION := &"range_toggle"
 
@@ -147,7 +148,7 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 	if state != RunDirector.State.BASEMENT and state != RunDirector.State.HALL or state == RunDirector.State.BASEMENT and camera_rig.close:
 		return
 	camera_rig.close = true
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
 
 
@@ -168,5 +169,5 @@ func _on_room_started(_info: Dictionary) -> void:
 	# A rewind never leads out of the room, and its fire does not follow the player.
 	effects.reset_history()
 	effects.clear_zones()
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()

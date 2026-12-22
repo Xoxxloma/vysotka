@@ -126,12 +126,12 @@ const VENT_FLOOR_FILL := 0.0
 const FLOOR_FILL_COLOR := Color(0.92, 0.94, 1.0)
 const CENTRE_LAMP_PULL := 0.25
 ## The plain lamps - these and the places' own (PlaceLook "lamp") - light the floor and the things, not the
-## figures (their meshes on CharacterVisual.CHARACTER_LAYER alone): a figure stays a dark silhouette on a
+## figures (their meshes on Layers.RENDER_CHARACTER alone): a figure stays a dark silhouette on a
 ## light floor. Every render layer but theirs; the tubes and the moon still light them (their volume).
-## Rules §8яе.3: the Host's copies on a layer of their own (CopyLook.LAYER) are figures too.
-const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (CharacterVisual.CHARACTER_LAYER - 1)) & ~(1 << (CopyLook.LAYER - 1))
+## Rules §8яе.3: the Host's copies on a layer of their own (Layers.RENDER_COPY) are figures too.
+const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (Layers.RENDER_CHARACTER - 1)) & ~(1 << (Layers.RENDER_COPY - 1))
 ## The figures' layers alone: the figures' moon and tubes.
-const FIGURES_ONLY := (1 << (CharacterVisual.CHARACTER_LAYER - 1)) | (1 << (CopyLook.LAYER - 1))
+const FIGURES_ONLY := (1 << (Layers.RENDER_CHARACTER - 1)) | (1 << (Layers.RENDER_COPY - 1))
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true

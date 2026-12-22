@@ -4,6 +4,7 @@
 class_name RoomMounts
 extends RefCounted
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const NORTH := &"north"
 const EAST := &"east"
 const WEST := &"west"
@@ -271,7 +272,7 @@ static func _depth(layout: RoomLayout, at: Vector2, along: Vector2, inward: Vect
 
 
 ## What of a wall the game's camera sees: the camera's knobs' pitch and distance, its focus held by
-## Stage.camera_bounds level with a point and as far south as it goes. A point of a run is seen when the
+## CAMERA_VIEW.bounds level with a point and as far south as it goes. A point of a run is seen when the
 ## rays to it at a sign's height (a mass's just under its cut) pass every body as high as it is drawn.
 class _Eyes:
 	const STEP := 0.2
@@ -283,9 +284,9 @@ class _Eyes:
 
 	func _init(of: RoomLayout) -> void:
 		layout = of
-		bounds = Stage.camera_bounds(layout.bounds())
-		var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CameraRig.TUNING_DEFAULTS[&"camera/pitch_deg"]))
-		var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
+		bounds = CAMERA_VIEW.bounds(layout.bounds())
+		var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CAMERA_VIEW.PITCH_DEG))
+		var distance := Tuning.f(&"camera/distance", CAMERA_VIEW.DISTANCE)
 		lens = Vector3(0.0, sin(pitch), cos(pitch)) * distance
 		for index in layout.obstacles.size():
 			var rect := layout.obstacles[index]

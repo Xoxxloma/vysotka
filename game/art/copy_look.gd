@@ -9,7 +9,7 @@ extends CharacterVisual
 const COLD_WHITE := Color(0.86, 0.9, 0.96)
 ## Its own render layer - a figure for the room's figure lights (RoomLook.FIGURES_ONLY counts it), not for
 ## the hero's fist glow (DrumLoop's lamp leaves it out): his teal light would colour the flat white copy.
-const LAYER := 3
+const LAYER := Layers.RENDER_COPY
 
 ## Its own toon copies (tests read them).
 var whites: Array[ShaderMaterial] = []

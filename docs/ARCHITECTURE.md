@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 - **Главная сцена — `res://boot.tscn`** (`Boot`): предупреждение о вспышках, `MainMenu`, `SettingsScreen`, затем `main.tscn`. Один раз за запуск зовёт `RunDirector.recover_crashed_run()` (§8ы). Без окна сразу переходит в `main.tscn`.
 - **`main.gd`** (без `class_name`) только собирает узлы, правил в нём нет: DebugHud, RunOverlay, PauseOverlay, Arena, Player, CameraRig, FeelDirector, WaveDirector, RunDirector, `Stage.add_drum`, AudioDirector, RunLog. `static var pending_seed` задаёт сид — тесты ставят его через `load("res://main.gd").set(&"pending_seed", …)`. Перезапуск — перезагрузка сцены. F6 (`range_toggle`) — в тир.
-- **`Stage`** (`game/stage.gd`): `add_drum` (барабан со всем, что вокруг: эффекты, сбои, аугментации, трофеи, петля, психоз — `DrumRig`), `add_lighting`, `camera_bounds`. Одна сборка для `main`, `playground` и `range`.
+- **`Stage`** (`game/stage.gd`): `add_drum` (барабан со всем, что вокруг: эффекты, сбои, аугментации, трофеи, петля, психоз — `DrumRig`), `add_lighting`. Одна сборка для `main`, `playground` и `range`. Куда может ехать камера (`bounds`) и умолчания её объектива — `core/camera_view.gd`: их читают и сцены, и крепления комнаты (`RoomMounts`).
 - **`playground.tscn`** — тестовая комната без забега: шаблон `open` с шахтой, барабан всегда в бою, крип, громила и поддержка возвращаются через 2 с; ручка `playground/enemies_hunt` (0 — стоят).
 - **`range.tscn`** (`ShootingRange`) — тир: манекены, вызов врагов клавишами 1–5, 0, H, J.
 - Экспорт (`export_presets.cfg`) исключает `tests/*` и `art_test/*`, пишет в `build/windows/vysotka.exe`.

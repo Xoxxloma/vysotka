@@ -1,13 +1,7 @@
-## What every playable scene shares: lighting, the drum and the rule for where
-## the camera may travel. Used by main.gd (the run) and playground.gd (the grey
-## test room).
+## What every playable scene shares: lighting and the drum (where the camera may travel: core/camera_view.gd).
+## Used by main.gd (the run) and playground.gd (the grey test room).
 class_name Stage
 extends RefCounted
-
-## Metres of floor the default lens shows around the focus (pitch 55, distance 24, fov 38).
-const CAMERA_MARGIN_X := 9.0
-const CAMERA_MARGIN_NORTH := 6.5
-const CAMERA_MARGIN_SOUTH := 7.0
 
 const COLOR_BACKGROUND := Color(0.02, 0.02, 0.04)
 const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
@@ -29,23 +23,6 @@ class DrumRig:
 	## Rules §8яо.4-5: the run's dash upgrades (dash_upgrades.gd).
 	var dash_ups: DASH_UPGRADES
 	var shooter: ShooterEffects
-
-
-## Where the camera focus may travel so the view never shows the void outside the
-## room: the room shrunk by what the lens already sees around the focus. A room
-## smaller than the view pins the camera to one point.
-static func camera_bounds(room: Rect2) -> Rect2:
-	var left := room.position.x + CAMERA_MARGIN_X
-	var right := room.end.x - CAMERA_MARGIN_X
-	var top := room.position.y + CAMERA_MARGIN_NORTH
-	var bottom := room.end.y - CAMERA_MARGIN_SOUTH
-	if left > right:
-		left = (left + right) * 0.5
-		right = left
-	if top > bottom:
-		top = (top + bottom) * 0.5
-		bottom = top
-	return Rect2(left, top, right - left, bottom - top)
 
 
 ## Adds the drum to `parent`, after its other children: the DrumController, then

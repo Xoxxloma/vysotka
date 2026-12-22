@@ -11,6 +11,7 @@
 ## F1 panel's restarts (rules §8н.3) start the room anew with a new drum.
 extends Node3D
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 ## One of each role, on the first enemy spawns of the room in this order.
@@ -80,7 +81,7 @@ func _ready() -> void:
 	camera_rig = CAMERA_SCENE.instantiate()
 	camera_rig.target = player
 	add_child(camera_rig)
-	camera_rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()
 
 	var feel := FeelDirector.new()

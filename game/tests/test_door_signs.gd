@@ -2,6 +2,7 @@
 ## player at the doors and the camera as far north as it goes; two side by side do not overlap.
 extends TestCase
 
+const CAMERA_VIEW := preload("res://core/camera_view.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 ## The window of the game (project.godot, display/window/size).
 const SCREEN := Vector2i(1600, 900)
@@ -37,7 +38,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
 		# As main.gd does for every room: the camera goes as far as this room lets it.
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
 			# Two long signs side by side, as a fork's are.
@@ -87,7 +88,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	for id: StringName in [&"corridor_t", &"gallery_v2", &"kitchen_v2"]:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var door := arena.get_doors()[0]
 		door.open(Tiers.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
 		var label := door.get_node(^"Label") as Label3D
@@ -153,7 +154,7 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	for mirrored: bool in [false, true]:
 		waves.stop()
 		arena.build(RoomTemplates.make(&"gallery", mirrored))
-		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
+		rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 		var edge := arena.layout.drops[0]
 		for along: float in [0.15, 0.5, 0.85]:
 			# The hero right by the edge, along it.
