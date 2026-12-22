@@ -191,3 +191,8 @@ signal sfx(id: StringName, at: Vector3)
 signal sfx_loop(id: StringName, owner: Node3D, on: bool)
 ## Task 47.7b (No. 41): «Дублёр» or «Рикошет» repeated module `module` at half strength.
 signal module_echoed(module: StringName)
+## Engineering §1.3: a boss's health bar for the HUD - its name, the share left,
+## its shield, the shares its phases' marks stand at. An empty `title` hides it.
+signal boss_bar_changed(title: String, share: float, shield: bool, marks: PackedFloat32Array)
+## Engineering §1.3: the inspector's mark (§8яв.3а) on the hero came or went.
+signal inspector_mark_changed(marked: bool)
