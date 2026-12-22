@@ -328,3 +328,17 @@
   - этап 8 `enemies/`.
 - **Этап 8, `enemies/`:** b8662bd1 … 205b8b58. Все 102 файла папки; `comment-history` 663 → 0; строк комментариев 5420 → 3938, код байт в байт. Убранные ссылки `§2.2`, `§5` и т. п. — пункты планов и заданий, не правил; §2а в `boss.gd` стоял в устаревшем списке ударов, которых нет в коде, — принять. «Громила задания 60.9» — название пункта design.md, оставить.
 - **Этап 8, `art/` и `drum/`:** 875710a3, 4b59ddcf, 527ae843. 152 файла, код байт в байт; `comment-history` 925 → 0. Пометка «Not here yet» из `bell_dome_look` перенесена в polish_backlog.
+- **Скелет этапа 4 готов:** 07a4d8fa, d2127548, cc310e92 (4.0, `RunContext`), 6b0a87c2 (4.2), 9951f87c (4.3), 8c340eaa (hero: `Hero`).
+  - `d._` в частях 1137 → 535, private по директору и частям 1264 → 620.
+  - `run_director.gd` — 652 строки кода, исключение размера снято.
+  - Оболочка `_start_tier_room` живёт до 4.6.
+- **Запущены части директора по брифу** .logs/lead/brief_111_stage4_parts.md:
+  - A — rooms, doors, decrees, `crowd_room`;
+  - B — purchases, rewards, утечка `rewards.gd:39`, 2.8в;
+  - C — events, talks, endings;
+  - D — bosses, easter, f1, fight, 2.8в в easter.
+- **Красные на базе, не от скелета** — К2:
+  - `test_decree_ui31::test_in_the_game`;
+  - `enemy_bars25` (boss/trio bar);
+  - `trophies21` (counter_plan, her_four, trio_down);
+  - pause/perks/paths в одном процессе.
