@@ -106,9 +106,9 @@ var _dark_sec: float = 0.0
 var _dark_t: float = 0.0
 var _sound: AudioStreamPlayer
 var _ambience: AudioStreamPlayer
-## Task 49.P2: a film's view (FILM), null for pages.
-var film_view: Control
 const FILM := preload("res://story/comic_film.gd")
+## Task 49.P2: a film's view (FILM), null for pages.
+var film_view: FILM
 
 
 func _ready() -> void:
@@ -322,7 +322,7 @@ func _film_on(comic: ComicBook) -> void:
 		film_view = FILM.new()
 		add_child(film_view)
 		move_child(film_view, dark.get_index())
-	film_view.call(&"setup", comic)
+	film_view.setup(comic)
 	page_area.visible = false
 	for bar in [get_node_or_null(^"BarTop"), get_node_or_null(^"BarBottom")]:
 		if bar != null:
@@ -354,7 +354,7 @@ func _enter(segment: Dictionary) -> void:
 		&"film":
 			page_index = int(segment["page"])
 			panel_index = int(segment["panel"])
-			film_view.call(&"cut", int(segment["index"]))
+			film_view.cut(int(segment["index"]))
 		&"panel":
 			panel_index = int(segment["panel"])
 			var panel := _panel_data()
@@ -371,7 +371,7 @@ func _enter(segment: Dictionary) -> void:
 func _apply(segment: Dictionary, t: float) -> void:
 	match StringName(segment["kind"]):
 		&"film":
-			film_view.call(&"show_at", t, float(segment["sec"]))
+			film_view.show_at(t, float(segment["sec"]))
 		&"panel":
 			var panel := _panel_data()
 			var node := _panels[panel_index]
@@ -718,7 +718,7 @@ func _end() -> void:
 	subtitle.text = ""
 	_sound.stop()
 	if film_view != null:
-		film_view.call(&"stop")
+		film_view.stop()
 	_ambience.stop()
 	if is_inside_tree():
 		get_tree().paused = _was_paused

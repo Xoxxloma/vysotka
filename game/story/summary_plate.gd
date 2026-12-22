@@ -56,7 +56,7 @@ var stats: RunStatsView
 ## Task 48.5: the run's cards.
 var cards: RunCards
 ## Task 67: what the run opened (hidden with none).
-var unlock: PanelContainer
+var unlock: UNLOCK
 var close_hint: Label
 var _line: String = ""
 var _open: bool = false
@@ -177,7 +177,7 @@ func show_summary(summary: Dictionary) -> void:
 	var parts := split_line(_line)
 	label.text = String(parts[0])
 	_fill_tiles(parts[1])
-	unlock.call(&"show_for", summary)
+	unlock.show_for(summary)
 	# §8яж: the results under it, short; with them it waits for the player.
 	cards.show_cards(summary.get("cards", {}), summary.get("trophies", []))
 	stats.value_width = VALUE_WIDTH_CARDS if cards.visible else RunStatsView.VALUE_WIDTH
@@ -221,7 +221,7 @@ func is_open() -> bool:
 
 ## Task 67: what the run opened as the strip says it ("" none).
 func unlock_text() -> String:
-	return String(unlock.call(&"text")) if unlock != null else ""
+	return unlock.text() if unlock != null else ""
 
 
 ## The summary's line (§8н.8), as before the results.

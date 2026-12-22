@@ -102,10 +102,7 @@ call | game/run/style_effects.gd | 1
 call | game/run/teacher_tasks.gd | 1
 call | game/run/tier_plan.gd | 7
 call | game/run/upgrades.gd | 16
-call | game/story/boss_intro.gd | 9
 call | game/story/brigade_intro.gd | 1
-call | game/story/comic_player.gd | 4
-call | game/story/summary_plate.gd | 2
 call | game/ui/before_climb_screen.gd | 1
 call | game/ui/debug_hud.gd | 2
 call | game/ui/fight_cursor.gd | 1
@@ -2400,7 +2397,6 @@ has-method | game/run/run_log_choices.gd | 3
 has-method | game/run/run_log_profile.gd | 4
 has-method | game/run/style_effects.gd | 1
 has-method | game/run/teacher_tasks.gd | 1
-has-method | game/story/boss_intro.gd | 2
 has-method | game/ui/before_climb_screen.gd | 2
 has-method | game/ui/card_level.gd | 2
 has-method | game/ui/debug_hud.gd | 2

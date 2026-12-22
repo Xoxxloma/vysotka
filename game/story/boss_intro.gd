@@ -54,10 +54,10 @@ var head: StringName = &""
 ## Her persona now (Boss's: cook, cleaner, concierge).
 var _persona: StringName = &""
 var step: int = 0
-var boss: Node
-var _director: Node
+var boss: Boss
+var _director: RunDirector
 var _player: Node
-var _waves: Node
+var _waves: WaveDirector
 var _running: bool = false
 var _started: bool = false
 var _key: StringName = &""
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 
 ## Starts it over the fight just begun: `full` the whole round of heads.
-func start(director: Node, player: Node, waves: Node, p_full: bool) -> void:
+func start(director: RunDirector, player: Node, waves: WaveDirector, p_full: bool) -> void:
 	_director = director
 	_player = player
 	_waves = waves
@@ -160,25 +160,25 @@ func _input(event: InputEvent) -> void:
 		elif not event.is_pressed() and _esc_down:
 			_esc_down = false
 			if _held_esc < HOLD_SEC:
-				for menu in get_tree().get_nodes_in_group(&"pause_menu"):
-					menu.call(&"set_paused", true)
+				for menu in get_tree().get_nodes_in_group(PauseOverlay.GROUP):
+					(menu as PauseOverlay).set_paused(true)
 					break
 
 
 ## The boss of the wave, standing (her spawn done); null till then.
-func _the_boss() -> Node:
+func _the_boss() -> Boss:
 	if _waves == null:
 		return null
-	for enemy: Node in _waves.call(&"get_enemies"):
-		if is_instance_valid(enemy) and enemy.has_method(&"intro_turn") and bool(enemy.call(&"is_active")):
-			return enemy
+	for enemy: Node3D in _waves.get_enemies():
+		if is_instance_valid(enemy) and enemy is Boss and (enemy as Boss).is_active():
+			return enemy as Boss
 	return null
 
 
 func _begin() -> void:
-	boss.set(&"held", true)
+	boss.held = true
 	# The others the wave brought (phantoms) stand too.
-	for enemy: Node in _waves.call(&"get_enemies"):
+	for enemy: Node3D in _waves.get_enemies():
 		if is_instance_valid(enemy) and enemy != boss:
 			enemy.process_mode = Node.PROCESS_MODE_DISABLED
 			_frozen.append(enemy)
@@ -190,7 +190,7 @@ func _begin() -> void:
 	add_child(_click)
 	if full:
 		# The full one begins with the cook (§7а): she faces him first.
-		boss.call(&"intro_turn", &"cook", 0.0)
+		boss.intro_turn(&"cook", 0.0)
 		_persona = &"cook"
 		head = &"cook"
 		_build_bars()
@@ -199,11 +199,11 @@ func _begin() -> void:
 	else:
 		# §8ц.2: the house remembers the head she fell under - it speaks first.
 		var remembered: StringName = &""
-		if _director != null and _director.has_method(&"house_trio"):
-			remembered = _director.call(&"house_trio")
+		if _director != null:
+			remembered = _director.house_trio()
 		var said := _remember_line(remembered) if Boss.DEATH.HEADS.has(remembered) else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
-		boss.call(&"intro_turn", _persona, 0.0)
+		boss.intro_turn(_persona, 0.0)
 		_say(said)
 
 
@@ -240,8 +240,7 @@ func _say(key: StringName) -> void:
 	_key = key
 	_typed = 0.0
 	if not key.is_empty():
-		var said: Dictionary = boss.get(&"intro_said")
-		said[head] = key
+		boss.intro_said[head] = key
 	_show()
 
 
@@ -264,7 +263,7 @@ func _advance() -> void:
 func _turn_to(next: StringName, last: bool) -> void:
 	if _click.stream != null:
 		_click.play()
-	boss.call(&"intro_turn", next, TURN_SEC)
+	boss.intro_turn(next, TURN_SEC)
 	_persona = next
 	head = Boss.intro_head(next)
 	await get_tree().create_timer(TURN_SEC, false).timeout
@@ -290,8 +289,8 @@ func _end(was_skipped: bool) -> void:
 		# The full one's fight begins with the cook (§7а), her head back on her; the
 		# short one's with the head that spoke.
 		if full and _persona != &"cook":
-			boss.call(&"intro_turn", &"cook", 0.0)
-		boss.set(&"held", false)
+			boss.intro_turn(&"cook", 0.0)
+		boss.held = false
 	for enemy in _frozen:
 		if is_instance_valid(enemy):
 			enemy.process_mode = Node.PROCESS_MODE_INHERIT
@@ -319,8 +318,7 @@ func _hold_hero(hold: bool) -> void:
 
 func _hide_hud(hide: bool) -> void:
 	if hide:
-		var run := _director as RunDirector
-		var story := run.story() if run != null else null
+		var story := _director.story() if _director != null else null
 		_hud = story.hud if story != null and is_instance_valid(story.hud) else null
 		if _hud != null:
 			_hud.visible = false

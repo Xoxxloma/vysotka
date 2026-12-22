@@ -248,14 +248,14 @@ func play_breakthrough(n: int) -> void:
 	scene_started.emit(id)
 	plate.close()
 	_hide_interface()
-	scene_set = made as BeforeTheJob
+	scene_set = made
 	add_child(made)
 	cutscene = Cutscene.new()
 	cutscene.name = "Cutscene"
 	add_child(cutscene)
 	noise.rect.visible = false
 	cutscene.camera_on.connect(_hide_world, CONNECT_ONE_SHOT)
-	await cutscene.play(BreakthroughScenes.steps_of(made), made.get(&"camera"), made.get(&"actors"))
+	await cutscene.play(made.steps(), made.camera, made.actors)
 	scene_finished.emit(id)
 
 

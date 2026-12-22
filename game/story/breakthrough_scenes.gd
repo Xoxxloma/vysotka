@@ -22,7 +22,7 @@ static func id_of(n: int) -> StringName:
 
 ## The set of breakthrough `n`'s scene (a BeforeTheJob: steps(), camera,
 ## actors), not in the tree yet; null for none (1's is the run's own end).
-static func make(n: int) -> Node3D:
+static func make(n: int) -> BeforeTheJob:
 	var id := id_of(n)
 	var scene: BeforeTheJob = null
 	match id:
