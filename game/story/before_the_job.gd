@@ -256,6 +256,29 @@ func _build_van() -> void:
 	rng.seed = 12
 	item.dress(rng)
 	van = item
+	_cut_roof(item)
+	_seats(rng)
+	_wheel()
+	# The plan before the teacher, on a crate: its screen amber.
+	_box(Vector3(0.5, 0.6, 0.4), Vector3(1.0, 0.3, 0.05), Color(0.22, 0.2, 0.17)).name = "PlanCrate"
+	var screen := PlanScreen.make(0.45, 3)
+	screen.position = Vector3(1.0, 0.6, 0.05)
+	add_child(screen)
+	# The warm lamp of the cabin: the reality.
+	var lamp := OmniLight3D.new()
+	lamp.name = "CabinLamp"
+	lamp.light_color = WARM
+	lamp.light_energy = CABIN_LAMP
+	lamp.omni_range = 3.4
+	lamp.position = Vector3(0.2, 2.1, 0.0)
+	add_child(lamp)
+	# §8х.10: its headlights on, to its nose (-x) over the yard.
+	headlights = Headlights.pair(Vector3(-VAN_SIZE.x * 0.5 - 0.03, HEADLIGHT_Y, 0.0), Vector3.LEFT, HEADLIGHTS_APART)
+	add_child(headlights)
+
+
+## The car `item`'s every surface in the cut shader: its roof cut away over ROOF_CUT, its walls dimmed.
+func _cut_roof(item: Node3D) -> void:
 	if _cut_shader == null:
 		_cut_shader = Shader.new()
 		_cut_shader.code = CUT_CODE
@@ -274,6 +297,10 @@ func _build_van() -> void:
 					made.set_shader_parameter(&"albedo_texture", base.albedo_texture)
 					made.set_shader_parameter(&"textured", true)
 			mesh.set_surface_override_material(surface, made)
+
+
+## The car's three bench seats, dressed by the car's `rng`.
+func _seats(rng: RandomNumberGenerator) -> void:
 	for seat: Array in [[Vector3(-1.55, 0.0, -0.5), -90.0], [Vector3(-0.15, 0.0, -0.7), 0.0], [Vector3(1.0, 0.0, 0.75), 180.0]]:
 		var bench := KitItem.new()
 		bench.name = "Seat"
@@ -283,7 +310,10 @@ func _build_van() -> void:
 		bench.rotation.y = deg_to_rad(float(seat[1]))
 		add_child(bench)
 		bench.dress(rng)
-	# The wheel before the doctor.
+
+
+## The wheel before the doctor.
+func _wheel() -> void:
 	var wheel := MeshInstance3D.new()
 	wheel.name = "Wheel"
 	var ring := TorusMesh.new()
@@ -296,22 +326,6 @@ func _build_van() -> void:
 	dark.albedo_color = Color(0.08, 0.08, 0.09)
 	wheel.material_override = dark
 	add_child(wheel)
-	# The plan before the teacher, on a crate: its screen amber.
-	_box(Vector3(0.5, 0.6, 0.4), Vector3(1.0, 0.3, 0.05), Color(0.22, 0.2, 0.17)).name = "PlanCrate"
-	var screen := PlanScreen.make(0.45, 3)
-	screen.position = Vector3(1.0, 0.6, 0.05)
-	add_child(screen)
-	# The warm lamp of the cabin: the reality.
-	var lamp := OmniLight3D.new()
-	lamp.name = "CabinLamp"
-	lamp.light_color = WARM
-	lamp.light_energy = CABIN_LAMP
-	lamp.omni_range = 3.4
-	lamp.position = Vector3(0.2, 2.1, 0.0)
-	add_child(lamp)
-	# §8х.10: its headlights on, to its nose (-x) over the yard.
-	headlights = Headlights.pair(Vector3(-VAN_SIZE.x * 0.5 - 0.03, HEADLIGHT_Y, 0.0), Vector3.LEFT, HEADLIGHTS_APART)
-	add_child(headlights)
 
 
 ## The three of the shelter and the hero, seated (the engineer standing).
