@@ -208,7 +208,6 @@ gd-warning | game/enemies/copier.gd | 1
 gd-warning | game/enemies/copy_casts.gd | 5
 gd-warning | game/enemies/copy_drum.gd | 2
 gd-warning | game/enemies/creep.gd | 1
-gd-warning | game/enemies/dust_cloud.gd | 4
 gd-warning | game/enemies/enemy.gd | 12
 gd-warning | game/enemies/enemy_steering.gd | 3
 gd-warning | game/enemies/enemy_unstuck.gd | 6
@@ -239,6 +238,7 @@ gd-warning | game/enemies/support.gd | 4
 gd-warning | game/enemies/telegraph.gd | 3
 gd-warning | game/env/breakable.gd | 1
 gd-warning | game/env/breakables.gd | 1
+gd-warning | game/env/dust_cloud_look.gd | 4
 gd-warning | game/player/dash_check.gd | 7
 gd-warning | game/player/player.gd | 7
 gd-warning | game/range.gd | 9
@@ -1064,10 +1064,7 @@ layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
-layer-up | game/art/place_look.gd | 1
-layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
-layer-up | game/env/breakable.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/run/director/bosses.gd | 3
@@ -1078,7 +1075,6 @@ layer-up | game/run/run_director.gd | 4
 layer-up | game/run/run_state.gd | 1
 layer-up | game/run/shelter/basement_talk.gd | 3
 layer-up | game/run/shelter/resident.gd | 1
-layer-up | game/waves/typist_gate.gd | 1
 layer-up | game/waves/wave_director.gd | 1
 legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
@@ -1119,7 +1115,6 @@ look | game/enemies/chief_folder.gd | 3
 look | game/enemies/chief_moves.gd | 5
 look | game/enemies/copy_stamp.gd | 2
 look | game/enemies/creep.gd | 1
-look | game/enemies/dust_cloud.gd | 3
 look | game/enemies/elite_shield.gd | 3
 look | game/enemies/enemy.gd | 1
 look | game/enemies/fire_bottle.gd | 6
@@ -1231,7 +1226,6 @@ private | game/enemies/brute_leap.gd | 11
 private | game/enemies/chief_moves.gd | 1
 private | game/enemies/copier.gd | 1
 private | game/enemies/copy_drum.gd | 1
-private | game/enemies/dust_cloud.gd | 1
 private | game/enemies/elite_shield.gd | 1
 private | game/enemies/enemy.gd | 28
 private | game/enemies/enemy_flight.gd | 29
@@ -1243,6 +1237,7 @@ private | game/enemies/piano.gd | 1
 private | game/enemies/piano_bite.gd | 1
 private | game/enemies/support.gd | 4
 private | game/env/breakables.gd | 1
+private | game/env/dust_cloud_look.gd | 1
 private | game/player/player.gd | 14
 private | game/player/player_aim.gd | 11
 private | game/player/player_body.gd | 10

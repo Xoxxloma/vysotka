@@ -156,7 +156,7 @@ func _ready() -> void:
 		tune(key)
 	for id: StringName in SOUNDS:
 		level(id)
-	_silent = AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	_silent = AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	AudioBuses.ensure()
 	_rng.randomize()
 	for id: StringName in SOUNDS:

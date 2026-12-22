@@ -6,7 +6,6 @@ class_name AudioDirector
 extends "res://core/room_sound.gd"
 
 const BUS := &"SFX"
-const SILENT_DRIVER := "Dummy"
 const MAX_VOICES := 10
 ## Random pitch offset per play, so repeated hits do not sound stamped.
 const PITCH_SPREAD := 0.06
@@ -91,7 +90,7 @@ func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
-	_silent = AudioServer.get_driver_name() == SILENT_DRIVER
+	_silent = AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	_update_processing()
 	_ensure_bus()
 	files = SfxPlayer.new()

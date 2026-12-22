@@ -125,7 +125,7 @@ func test_voices_free_up_when_their_sound_ends() -> bool:
 
 func test_silent_driver_starts_no_voice() -> bool:
 	var audio := _audio()
-	var dummy := AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	var dummy := AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	check_eq(audio.is_silent_driver(), dummy, "the driver is read from the AudioServer")
 	for sound in SfxSynth.SOUNDS:
 		audio.play(sound)

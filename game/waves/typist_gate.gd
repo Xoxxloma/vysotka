@@ -11,18 +11,24 @@ const HELD := "typist_held"
 ## The decree whose room takes the room's cap (Decree.RUSH, its group Decree.GROUP).
 const RUSH := &"rush"
 const DECREES := &"decrees"
+## The typists alive at once at most: in a room, and in the typists' room, a crowded one and under «Аврал».
+const TUNING: Dictionary[StringName, float] = {
+	&"t3/typist_alive_max": 5.0,
+	&"t3/typist_alive_room": 10.0,
+}
 
 
 ## The most typists alive at once in the room of `waves` (`crowded`: a crowded room's, WaveDirector.crowded);
-## 0 - no gate (not tier 3, or no run's director beside it).
+## 0 - no gate (not the typist's tier, Roles', or no run's director beside it).
 static func most(waves: Node, crowded: bool) -> int:
 	var parent := waves.get_parent()
 	var director := parent.get_node_or_null(^"RunDirector") if parent != null else null
 	var run: RunState = director.get(&"run") as RunState if director != null else null
-	if run == null or run.level != OfficeForce.TIER:
+	if run == null or run.level != Roles.of(ROLE).tier:
 		return 0
 	var crowd := crowded or _rush(waves.get_tree())
-	return maxi(roundi(OfficeForce.knob(&"t3/typist_alive_room" if crowd else &"t3/typist_alive_max")), 1)
+	var key := &"t3/typist_alive_room" if crowd else &"t3/typist_alive_max"
+	return maxi(roundi(Tuning.f(key, TUNING[key])), 1)
 
 
 static func _rush(tree: SceneTree) -> bool:

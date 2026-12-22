@@ -12,6 +12,8 @@ const ENEMIES := &"Enemies"
 const WORLD := &"World"
 const UI := &"UI"
 const AMBIENCE := &"Ambience"
+## The driver of a run without sound (`--audio-driver Dummy`): the sound's players stay silent under it.
+const SILENT_DRIVER := "Dummy"
 ## Each bus and the bus it sends to, parents first.
 const LAYOUT: Array[Array] = [
 	[MUSIC, MASTER], [SFX, MASTER], [HERO, SFX], [ENEMIES, SFX], [WORLD, SFX], [UI, MASTER], [AMBIENCE, MASTER],

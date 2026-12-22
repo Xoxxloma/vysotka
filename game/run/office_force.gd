@@ -19,8 +19,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/typist_room_dept": 0.25,
 	&"t3/typist_max": 4.0,
 	&"t3/typist_room_max": 10.0,
-	&"t3/typist_alive_max": 5.0,
-	&"t3/typist_alive_room": 10.0,
 	&"t3/kinds_min": 3.0,
 	&"t3/mix_nomen": 1.2,
 	&"t3/mix_shredder": 1.0,

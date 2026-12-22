@@ -80,7 +80,7 @@ static func ensure(tree: SceneTree) -> MusicDirector:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_silent = AudioServer.get_driver_name() == AudioDirector.SILENT_DRIVER
+	_silent = AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
 	AudioBuses.ensure()
 	Events.wave_started.connect(_set_fight.bind(true).unbind(2))
 	Events.room_cleared.connect(_set_fight.bind(false))
