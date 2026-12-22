@@ -46,7 +46,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	_age += delta
+	_age += WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _sheet != null:
 		_sheet.rotation.y = _age * TAU * TURNS
 

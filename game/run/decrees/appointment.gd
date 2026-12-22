@@ -68,6 +68,7 @@ func _gate() -> bool:
 
 
 func tick(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: its countdown and waves at the world's pace (Четвёртое измерение)
 	if not is_begun() or _over or not is_instance_valid(director) or director.state != RunDirector.State.FIGHT:
 		return
 	elapsed += delta

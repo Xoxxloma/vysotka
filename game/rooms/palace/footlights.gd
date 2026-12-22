@@ -109,6 +109,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	_clock += delta
 	for index: int in _panels:
 		var target := _panels[index]

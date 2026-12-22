@@ -36,6 +36,7 @@ func end() -> void:
 
 
 func tick(delta: float) -> void:
+	delta *= WorldTime.of(self)  # §8яо.2: its gap between calls at the world's pace (Четвёртое измерение)
 	_since += delta
 
 
