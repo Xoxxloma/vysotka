@@ -264,24 +264,19 @@ func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 		run.bare_elites -= 1
 	ctx.fight.on_enemy_spawned(enemy)
 	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end.
-	if enemy is Host and _host_arena:
+	if enemy is Host and ctx.f1.host_arena:
 		ctx.f1.on_host_spawned(enemy as Host)
 
 
 # --- the Host's arena (rules §8яе, the author's plan 26, step 11) -----------------
 
-## The run is the Host's arena alone (run/start_at_host).
-var _host_arena: bool = false
-var _host: Host
-
-
 ## The Host's arena now (§8яе); the Host (null outside it or before he stands).
 func in_host_arena() -> bool:
-	return _host_arena
+	return ctx.f1.host_arena
 
 
 func host() -> Host:
-	return _host if is_instance_valid(_host) else null
+	return ctx.f1.stage_host()
 
 
 ## Rules §8ц (task 21, idea 8): the house's memory (its count of the run).
@@ -351,8 +346,6 @@ var _augment_overclocked: Array[StringName] = []
 var _augments_drawn: int = 0
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
-## «Нанорем» (rules §8ж.5): seconds of its pause after a hit still to go.
-var _nanorem_pause: float = 0.0
 var _fists: Fists
 ## §8л (task 17): the teacher's tasks, the shelter's pools, «Фора», the rerolls, the swaps (67.2).
 var _teacher: TeacherTasks
@@ -364,8 +357,6 @@ var _meta_laid: bool = false
 var _head_start: Array[StringName] = []
 var _rerolls_used: int = 0
 var _swaps_used: int = 0
-## Rules §8м.5 («Подпитка», §8м-feed): enemies down this run, phantoms not counted.
-var _feed_kills: int = 0
 ## Rules §8н.7-9: the run began before the first return of a new game (the
 ## shelter empty, the hall on its way); the rooms done and the psychosis as the
 ## run ended (§8н.8, R-85: the summary's).
@@ -547,7 +538,7 @@ func begin(run_seed: int) -> void:
 	_head_start.clear()
 	_rerolls_used = 0
 	_swaps_used = 0
-	_feed_kills = 0
+	ctx.fight.new_run()
 	_first_run = story_on() and not MetaStore.has_returned()
 	_rooms_done = 0
 	ctx.doors.rooms_before_tier = 0
@@ -577,8 +568,6 @@ func begin(run_seed: int) -> void:
 	Guards.new_run()
 	if ctx.drum != null:
 		ctx.drum.setup(run.rng(STREAM_DRUM))
-	_host_arena = false
-	_host = null
 	if ctx.f1.author_start():
 		return
 	if run.tier != null and tuned(&"run/basement") >= 0.5:
@@ -840,7 +829,7 @@ func _summary() -> Dictionary:
 		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
 		"pass": state == State.VICTORY and on_roof(),
 		# Rules §8яе.0: the Host's arena (F1): no shelter at its end.
-		"host": _host_arena,
+		"host": ctx.f1.host_arena,
 		"level": run.level,
 		"room": run.room,
 		"rooms": run.tier.size() if run.tier != null else 0,

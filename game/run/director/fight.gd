@@ -2,8 +2,8 @@
 ## fight flag as the hero acts (§8в), the flat psychosis added, a swing that hit
 ## («Рекуператор» §8б.16, the record), the hero hit, «Нанорем»'s count (§8ж.6), an enemy
 ## down - its loot, «Подпитка»'s count and heal (§8м.5), the armour's refill (§8м),
-## the hero's health. RunDirector holds it (RunContext.fight); the state is
-## the director's. No class_name: preload("res://run/director/fight.gd").
+## the hero's health. RunDirector holds it (RunContext.fight); «Нанорем»'s pause and «Подпитка»'s count
+## its own. No class_name: preload("res://run/director/fight.gd").
 extends Node
 
 ## Chance in a room from the run's seed too (ARCHITECTURE): the hero's crits (Crit), laid
@@ -13,6 +13,10 @@ const STREAM_FOE := 8001
 
 var d: RunDirector
 var ctx: RunContext
+## «Нанорем» (rules §8ж.5): seconds of its pause after a hit still to go.
+var _nanorem_pause: float = 0.0
+## Rules §8м.5 («Подпитка», §8м-feed): enemies down this run, phantoms not counted.
+var _feed_kills: int = 0
 
 
 func _init(host: RunDirector) -> void:
@@ -26,6 +30,11 @@ func listen() -> void:
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
 	d.room_started.connect(_on_room_started)
+
+
+## A new run (RunDirector.begin): «Подпитка»'s count anew.
+func new_run() -> void:
+	_feed_kills = 0
 
 
 func _on_room_started(_info: Dictionary) -> void:
@@ -68,13 +77,13 @@ func on_swing_resolved(hits: int, _kills: int) -> void:
 ## room of the run, never for the dead; what it gave goes to run.nanorem_healed;
 ## task 44: upgrade/nanorem_room_cap a room at most (Upgrades.nanorem_heal).
 func tick_nanorem(delta: float) -> void:
-	d._nanorem_pause = maxf(d._nanorem_pause - delta, 0.0)
-	if d.run != null and d._nanorem_pause <= 0.0:
+	_nanorem_pause = maxf(_nanorem_pause - delta, 0.0)
+	if d.run != null and _nanorem_pause <= 0.0:
 		Upgrades.nanorem_heal(d.run, player_health(), delta)
 
 
 func _on_player_hit(_hit: HitInfo) -> void:
-	d._nanorem_pause = Upgrades.tuned(&"upgrade/nanorem_pause")
+	_nanorem_pause = Upgrades.tuned(&"upgrade/nanorem_pause")
 
 
 ## The drum works while there is somebody to use it on (rules, section 3.2) and
@@ -90,7 +99,7 @@ func update_drum() -> void:
 		fighting = false
 	# Rules §8яе (the critic): in the studio the Host holds the room, not the fight -
 	# between the waves (the news) no live enemy for the drum.
-	var standing := 1 if d._host_arena and d.host() != null and not d.host().is_fallen() else 0
+	var standing := 1 if ctx.f1.host_arena and d.host() != null and not d.host().is_fallen() else 0
 	ctx.drum.combat_active = fighting and ctx.waves.alive_count() - standing > 0
 	ctx.drum.input_enabled = fighting and _player_acts()
 
@@ -164,9 +173,9 @@ func _feed(enemy: Node3D) -> void:
 		return
 	if not is_instance_valid(enemy) or Phantom.is_phantom(enemy):
 		return
-	d._feed_kills += 1
+	_feed_kills += 1
 	var every := MetaPerks.feed_every()
-	if every <= 0 or d._feed_kills % every != 0:
+	if every <= 0 or _feed_kills % every != 0:
 		return
 	var health := player_health()
 	if health == null or health.is_dead():
@@ -180,7 +189,7 @@ func _feed(enemy: Node3D) -> void:
 
 ## The enemies down this run that «Подпитка» counts (§8м.5).
 func feed_kills() -> int:
-	return d._feed_kills
+	return _feed_kills
 
 
 ## «Броня» full (rules §8м.2): as the hero leaves the shelter and as a rest starts

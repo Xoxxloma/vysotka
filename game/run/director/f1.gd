@@ -1,9 +1,12 @@
 ## F1's own starts of a run (the author's, the tests'): the Host's arena alone, tier 2's stairs, the boss's room, the neighbours' tour.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (RunContext.f1): the Host's arena its own; the run's enemies' scenes, the room's info and the house the director's.
 extends Node
 
 var d: RunDirector
 var ctx: RunContext
+## The run is the Host's arena alone (run/start_at_host); the Host on his stage.
+var host_arena: bool = false
+var _host: Host
 
 
 func _init(director: RunDirector) -> void:
@@ -23,7 +26,7 @@ func _exit_tree() -> void:
 ## he calls his copies (host_call_copies); his fall ends the arena (on_host_fell).
 ## A new run - the studio again, as run/start_at_boss is the Trio's room again.
 func _start_host() -> void:
-	d._host_arena = true
+	host_arena = true
 	ctx.fight.refill_armor()
 	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
@@ -52,7 +55,7 @@ func _start_host() -> void:
 
 ## The Host on his stage (the wave director stood him at the studio's spawn).
 func on_host_spawned(host: Host) -> void:
-	d._host = host
+	_host = host
 	host.global_position = ctx.arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
 	host.face(Vector3.BACK)
 	host.call_copies = host_call_copies
@@ -71,6 +74,11 @@ func on_host_spawned(host: Host) -> void:
 		antenna.setup(ctx.hero, ctx.arena.nav)
 		parent.add_child(antenna)
 		host.add_antenna(antenna)
+
+
+## The Host on his stage; null outside his arena or before he stands.
+func stage_host() -> Host:
+	return _host if is_instance_valid(_host) else null
 
 
 ## §8яе.3 «со сборкой игрока»: the hero's drum now as a copy's, charged as his loop (drum/cooldown,
@@ -105,7 +113,7 @@ func host_call_copies(strengths: Array[float]) -> Array:
 ## §8яе.2: four copies down, the Host falls - the arena won, «ЭФИР ОКОНЧЕН»; no
 ## tier opened, no pass, no breakthrough counted.
 func on_host_fell(_fallen: Host) -> void:
-	if d.state != RunDirector.State.FIGHT or not d._host_arena:
+	if d.state != RunDirector.State.FIGHT or not host_arena:
 		return
 	# His copies are down already; the wave director's stop would free him too (his figure stays).
 	ctx.endings.close_run(true)
@@ -118,6 +126,8 @@ func on_host_fell(_fallen: Host) -> void:
 ## (run/start_tier 2), the boss's room (run/start_at_boss). True when one of them
 ## began the run.
 func author_start() -> bool:
+	host_arena = false
+	_host = null
 	var tour := d.run.tier != null and NeighbourTour.on()
 	_tour_guards(tour)
 	if tour:
