@@ -3,7 +3,7 @@
 ## state; the rest the director's (`d.`) and the other parts' (`ctx`).
 extends Node
 
-## Rules §8и.5 (R-83): the line of a purchase on the talk's panel - the
+## Rules §8и.5: the line of a purchase on the talk's panel - the
 ## engineer's module, the doctor's health («E — купить модуль · 60 лома»;
 ## spent, short, no more purchases).
 const OFFER_MODULE := &"RUN_OFFER_MODULE"
@@ -127,10 +127,9 @@ func house_answers() -> Array[String]:
 
 
 ## §8ц.8: the plate shown as the hero stands at the shelter's door (its
-## «E — выйти» lit), or over room 1 with no shelter - HOUSE_SUMMARY_SEC.
-## §8ц.8 (the critic's re-check): once lit it holds HOUSE_SUMMARY_SEC whatever
-## happens - through the way out's dark and over room 1; in the shelter below the
-## middle of the screen (at the top it lay on the door and its hint).
+## «E — выйти» lit), or over room 1 with no shelter. Once lit it holds HOUSE_SUMMARY_SEC
+## whatever happens - through the way out's dark and over room 1; in the shelter below
+## the middle of the screen, off the door and its hint.
 func tick_house_plate(delta: float) -> void:
 	if d.state == RunDirector.State.BASEMENT:
 		var talk := basement_talk()
@@ -178,7 +177,7 @@ func close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 
 
 ## The basement: no fight, no waves; the hero at its spawn, its one door to the
-## tier's first room - shut, E at it leads up (§8к.5, task 16: BasementExit); the
+## tier's first room - shut, E at it leads up (§8к.5, BasementExit); the
 ## three in it (§8и), the purchases before the climb (§8в.16в) in a talk to the
 ## engineer (the module) and the doctor (the health). Not a room of the tier: no
 ## room_started, no record of the run's log.
@@ -190,13 +189,13 @@ func start_basement() -> void:
 	d.get_tree().paused = false
 	d.run.room = 0
 	ctx.arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
-	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
-	# the first fight room's build; task 27, §8: under a covered start, one a frame in the dark.
+	# The enemies' kinds warmed here while the hero stands, not in the first fight
+	# room's build; under a covered start, one a frame in the dark.
 	cover_waits_warm = ctx.doors.fade != null and ctx.doors.fade.is_covering()
 	warm_in_shelter.call_deferred()
 	if ctx.hero.has_method(&"teleport"):
-		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
-		# the doctor's chair - every return and the first start; before it as before.
+		# Rules §8н.8: with the story he comes to in the doctor's chair - every return
+		# and the first start; without it at the spawn.
 		if d.story_on() and ctx.hero.has_method(&"sit"):
 			ctx.hero.call(&"teleport", ctx.arena.to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y)))
 			ctx.hero.call(&"sit", ctx.arena.to_global(Vector3(Basement.HERO_SEAT.x, 0.0, Basement.HERO_SEAT.y)))
@@ -219,12 +218,10 @@ func start_basement() -> void:
 	ctx.fight.update_drum()
 
 
-## Rules §8н.7 (task 19): the hall - a new game's first run between the shelter
-## and room 1. No fight, no waves; the camera
-## and the interface as in the shelter, «Холл»; its board over the way on runs
-## the goal line (HallBoard); the way on, a door as a fight room's, open at once
-## (task 64.1, the author: «дверь после убежища ЗАКРЫТА очень долго» - it waited
-## the board's line, ~14 s).
+## Rules §8н.7: the hall - a new game's first run between the shelter and room 1.
+## No fight, no waves; the camera and the interface as in the shelter, «Холл»; its
+## board over the way on runs the goal line (HallBoard); the way on, a door as a
+## fight room's, open at once - it does not wait for the board's line.
 func start_hall() -> void:
 	if ctx.waves != null:
 		ctx.waves.stop()
@@ -306,7 +303,7 @@ func _place_allies() -> void:
 	talk.setup(get_allies(), way_out)
 	talk.talk_changed.connect(d.talk_changed.emit)
 	talk.bark_changed.connect(d.bark_changed.emit)
-	# Task 27 §2: with the story, the three speak as he comes back (ShelterTalks).
+	# With the story, the three speak as he comes back (ShelterTalks).
 	if d.story_on() and not allies.is_empty():
 		talk.begin_entry()
 	talk.buy_asked.connect(on_buy_asked)
@@ -361,13 +358,13 @@ static func _capitalized(text: String) -> String:
 	return text.left(1).to_upper() + text.substr(1)
 
 
-## E in a talk (§8и.5, R-83): the doctor's health - the talk goes on, its line
+## E in a talk (§8и.5): the doctor's health - the talk goes on, its line
 ## changes; the engineer's module - its install screen, the talk ends.
 func on_buy_asked(ally: BasementAlly) -> void:
 	if d.state != RunDirector.State.BASEMENT:
 		return
 	if MetaPerks.is_on():
-		# Rules §8л.5: the screen of the three (game-developer2's); the talk goes on.
+		# Rules §8л.5: the screen of the three; the talk goes on.
 		d.ally_screen_asked.emit(ally.who)
 		return
 	if ally.who == BasementAlly.ENGINEER:
@@ -472,7 +469,7 @@ func impulse_chamber() -> int:
 	return first
 
 
-## Rules §8ч.1 (task 21, idea 9): a cleared fight room of a tier leaves a note
+## Rules §8ч.1: a cleared fight room of a tier leaves a note
 ## with notes/chance, NOTES_MAX a run (the boss's and the event's rooms never
 ## come here); which: Archive.next_note - the tier's, the real ones after
 ## breakthrough 2 by psychosis (§8ч.6). Where: on the way out (_note_spot).
@@ -520,7 +517,7 @@ func _lay_note(note: int, at: Vector3) -> void:
 	d.note_dropped.emit(note)
 
 
-## Rules §8ч.6 (the critic's play review): on the way out - NOTE_FROM_DOOR in
+## Rules §8ч.6: on the way out - NOTE_FROM_DOOR in
 ## from the door the hero leaves by (one of a fork's), on free floor; failing
 ## that, by a wall (NOTE_FROM_WALL in), the room's middle at the last.
 func _note_spot(rng: RandomNumberGenerator) -> Vector3:
@@ -555,9 +552,8 @@ func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 	return Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 
 
-## A note picked up: in the archive (unread); task 48.6 - read at once in its
-## window (RunOverlay's NoteReader on note_picked: «Записка: <title>», its text),
-## no plate of 2 s.
+## A note picked up: in the archive (unread), and read at once in its window
+## (RunOverlay's NoteReader on note_picked: «Записка: <title>», its text).
 func on_note_taken(pickup: NotePickup) -> void:
 	if not is_instance_valid(pickup):
 		return
@@ -567,7 +563,7 @@ func on_note_taken(pickup: NotePickup) -> void:
 
 
 ## The kinds warmed in the shelter, one a frame while the hero stands there (EnemyWarmup.warm_idle, its
-## nodes under the director); not headless (the tests' frames as before).
+## nodes under the director); not headless, so the tests' frames stay as they are.
 func warm_in_shelter() -> void:
 	if not d.is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree() or DisplayServer.get_name() == "headless":
 		cover_waits_warm = false
