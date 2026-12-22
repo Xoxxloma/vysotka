@@ -7,7 +7,7 @@ call | game/pickups/find_look.gd | 1
 call | game/rooms/basement_ally.gd | 4
 call | game/rooms/resident.gd | 1
 call | game/run/director/bosses.gd | 2
-call | game/run/director/easter.gd | 7
+call | game/run/director/easter.gd | 6
 call | game/run/director/events.gd | 2
 call | game/run/director/f1.gd | 1
 call | game/run/director/fight.gd | 4
@@ -1101,7 +1101,7 @@ has-method | game/rooms/basement_ally.gd | 4
 has-method | game/rooms/resident.gd | 1
 has-method | game/run/decrees/capital.gd | 1
 has-method | game/run/director/bosses.gd | 2
-has-method | game/run/director/easter.gd | 4
+has-method | game/run/director/easter.gd | 3
 has-method | game/run/director/f1.gd | 1
 has-method | game/run/director/fight.gd | 3
 has-method | game/run/director/rooms.gd | 6
@@ -1136,7 +1136,6 @@ layer-up | game/audio/sfx_player.gd | 1
 layer-up | game/autoload/settings.gd | 1
 layer-up | game/env/breakable.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/player/player_revive.gd | 1
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/rooms/basement_ally.gd | 1
 layer-up | game/rooms/basement_talk.gd | 3
@@ -1376,7 +1375,7 @@ private | game/run/decrees/silence.gd | 1
 private | game/run/director/bosses.gd | 21
 private | game/run/director/decrees.gd | 1
 private | game/run/director/doors.gd | 4
-private | game/run/director/easter.gd | 21
+private | game/run/director/easter.gd | 14
 private | game/run/director/endings.gd | 5
 private | game/run/director/events.gd | 28
 private | game/run/director/f1.gd | 11
@@ -1393,7 +1392,7 @@ private | game/run/run_log.gd | 60
 private | game/run/run_log_bosses.gd | 58
 private | game/run/run_log_choices.gd | 115
 private | game/run/run_log_ladder.gd | 12
-private | game/run/run_log_profile.gd | 127
+private | game/run/run_log_profile.gd | 126
 private | game/run/tier_plan.gd | 2
 private | game/run/workforce.gd | 1
 private | game/story/comic_book.gd | 1
