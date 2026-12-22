@@ -251,3 +251,13 @@
   - `weapon_base` `calm` → `Hero.is_calm()`;
   - `enemy_sfx` `brigade.get(&"health")`.
 - **ERROR на К2:** лямбда в `run/director/rewards.gd:39` подписана на `Events` и не отключается: 62 строки «previously freed … run». Отдать хозяину директора (4.x).
+- **Дорожка F закрыта:** 2.9 — d642ffa4, c32380dc, 43c79052; 2.4б — 830275fc, 3e9a27ce, 94b2a583. Метки перегрева и «+N» идут сигналами в `ui/hud_signs.gd`. `Brigade.wall_board()` сделан. Боссы зовут подмогу через `RoomWaves`.
+- **Решения lead по вопросам F:**
+  1. `EnemyHealthBar`, `ScreenWord` в `layers.txt` слоем `actors` до переноса — принять. Перенос в `art/` — этап 7, тихое окно (`class_name`).
+  2. `drum_loop → ChamberMark` (модель «следующего выстрела» → `drum/`, `attach` сигналом) — этап 7, вместе с «СОРВАН» → `ChamberMark`.
+  3. Рёбра `actors` вверх — этап 7:
+     - `boss_figure`, `brigade` → `audio_director`, `hall_board`;
+     - `copy_casts` → `module_effects`;
+     - `player_revive` → `feel_director`, `meta_perks`.
+- **Поведение:** копия Ведущего читает `drum/charge_per_hit` в начале волны, а не на каждом ударе. Разница только при ручке F1 посреди волны — принять.
+- **Этап 2:** остался 2.5 (психоз). Потом К2.
