@@ -838,7 +838,7 @@ func room_type() -> StringName:
 
 ## Rules §8с.2: the run is on the stairs between the tiers (room 0 of tier 2).
 func on_stairs() -> bool:
-	return run != null and run.tier != null and run.room == 0 and run.level >= 2 and _room_info.get("type", &"") == Tiers.STAIRWAY
+	return run != null and run.tier != null and run.room == 0 and not Tiers.def(run.level).base and _room_info.get("type", &"") == Tiers.STAIRWAY
 
 
 ## Rules §8с.1: the tier the run is on; 0 with no run.
