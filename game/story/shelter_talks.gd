@@ -37,10 +37,6 @@ const LEVELS: Array = [
 ]
 ## Deaths in a row at one place that make a streak.
 const STREAK_FROM := 3
-## The run's psychosis peak: under PSY_LOW low, from PSY_HIGH high, at the
-## breakdown (Psychosis.MAX) a breakdown; between, none.
-const PSY_LOW := 40.0
-const PSY_HIGH := 70.0
 ## What the room as a whole keeps ([talks] shelter/...): the first meeting said,
 ## the breakthrough last greeted, a scene heard.
 const ROOM := &"shelter"
@@ -70,17 +66,6 @@ static func seed_with(value: int) -> void:
 
 static func answers_on() -> bool:
 	return Tuning.f(ANSWERS_KEY, TUNING[ANSWERS_KEY]) >= 0.5
-
-
-## The psychosis peak's word in the save ("low", "high", "break"; "" between).
-static func psy_of(peak: float) -> String:
-	if peak >= Psychosis.MAX - 0.001:
-		return "break"
-	if peak >= PSY_HIGH:
-		return "high"
-	if peak < PSY_LOW:
-		return "low"
-	return ""
 
 
 ## The run that ended last and the story, as the lines ask: Dialogues.facts()

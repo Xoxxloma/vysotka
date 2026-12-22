@@ -6,6 +6,10 @@ extends RefCounted
 
 ## The top of the scale.
 const MAX := 100.0
+## A run's peak (the run's end facts, the three's lines after it): under PEAK_LOW low,
+## from PEAK_HIGH high, at the breakdown (MAX) a breakdown; between, none.
+const PEAK_LOW := 40.0
+const PEAK_HIGH := 70.0
 ## The ladder's steps (§8яу.36): «Шум», «Двоение», «Подмена», «Ложь»; 0 - none.
 const NOISE := 1
 const DOUBLE := 2
@@ -99,6 +103,17 @@ static func level_of(value: float) -> int:
 	var mid := threshold(DOUBLE) if ladder_on() else _t(&"psychosis/glitch_mid")
 	var high := threshold(SWAP) if ladder_on() else _t(&"psychosis/glitch_high")
 	return 2 if value >= high - 0.001 else (1 if value >= mid - 0.001 else 0)
+
+
+## A run's psychosis peak in a word, as the save keeps it: "low", "high", "break"; "" between.
+static func peak_word(peak: float) -> String:
+	if peak >= MAX - 0.001:
+		return "break"
+	if peak >= PEAK_HIGH:
+		return "high"
+	if peak < PEAK_LOW:
+		return "low"
+	return ""
 
 
 ## The screen's glitches' strength (`psychosis/screen_glitch`, never below 0): 0 - off, the still frame instead.

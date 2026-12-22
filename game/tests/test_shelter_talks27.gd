@@ -79,10 +79,10 @@ func test_the_conditions_in_the_lead_s_order() -> bool:
 	check_eq(ShelterTalks.conditions({"end": "death", "killer": "kadrovik"}), [&"death_kadrovik", &"general"] as Array[StringName], "task 100: the Kadrovik his own, never the works' (tier 2's)")
 	check_eq(ShelterTalks.rank_of(&"death_kadrovik"), ShelterTalks.rank_of(&"death_brigade"), "task 100: of the deaths' rank")
 	check_eq(ShelterTalks.conditions({"streak": 2}), [&"general"] as Array[StringName], "two in a row is no streak (from %d)" % ShelterTalks.STREAK_FROM)
-	check_eq(ShelterTalks.psy_of(100.0), "break", "the breakdown at 100")
-	check_eq(ShelterTalks.psy_of(75.0), "high", "high from 70")
-	check_eq(ShelterTalks.psy_of(50.0), "", "between: none")
-	check_eq(ShelterTalks.psy_of(10.0), "low", "low under 40")
+	check_eq(Psychosis.peak_word(100.0), "break", "the breakdown at 100")
+	check_eq(Psychosis.peak_word(75.0), "high", "high from 70")
+	check_eq(Psychosis.peak_word(50.0), "", "between: none")
+	check_eq(Psychosis.peak_word(10.0), "low", "low under 40")
 	return true
 
 

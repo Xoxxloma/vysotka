@@ -124,7 +124,7 @@ func close_run(victory: bool) -> void:
 	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
 	# be true; task 27 §3: how it ended, for the three's lines (ShelterTalks).
 	MetaStore.note_run_end("victory" if victory else "death", rooms_done, d.run.scrap, {
-		"killer": "" if victory else killer_kind, "reach": _reach(), "psy": ShelterTalks.psy_of(psychosis_peak),
+		"killer": "" if victory else killer_kind, "reach": _reach(), "psy": Psychosis.peak_word(psychosis_peak),
 		"place": "%d:%d" % [d.tier_number(), d.run.room],
 	})
 
