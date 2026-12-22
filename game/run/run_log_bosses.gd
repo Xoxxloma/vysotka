@@ -102,6 +102,66 @@ func add_so_far(boss: Dictionary) -> void:
 		phases[key] = RunLog.to_hundredths(so_far + l.clock_sec - _phase_since)
 
 
+## Their sections of the tier's empty record.
+func tier_section() -> Dictionary:
+	return {
+		"boss": {
+			"fight_sec": -1.0, "damage_by_persona": {}, "hits_by_persona": {}, "switches": 0, "first_persona": "",
+			# Rules §7а.11: the phases' seconds, her damage by turn, the hero's damage by her attack, the
+			# shield, the windows, the drum's stuns that hastened a change, the attempt.
+			"phase_sec": {}, "phase_reached": 1, "turns": [], "damage_by_attack": {},
+			"shield": {"raised": 0, "broken": {}}, "windows": {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}},
+			"hastened": 0, "attempt": 0, "won_on_attempt": 0,
+		},
+		# Rules §8у.11: the Brigade's fight - its seconds and its phases', the plan's top, «досрочно» times,
+		# the hero's damage by its chain and the rest, the formations torn by two stunned; §8яц.1 its
+		# overheats (Overheat.record).
+		"boss2": {
+			"fight_sec": -1.0, "phase_sec": {}, "phase_reached": 1, "plan_peak": 0.0,
+			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false, "overheat": {},
+		},
+		# Rules §8ф: the roof's fight - its seconds (the entrance in them), when the core first stood open,
+		# the antennas broken and risen again, the waves the core called, its beams and what they took of
+		# the hero, the blows that met its shield, the pass, how the roof ended.
+		"roof": {
+			"fight_sec": -1.0, "open_sec": -1.0, "antennas_broken": 0, "rebuilds": 0,
+			"waves_called": 0, "beams": 0, "beam_hits": 0, "beam_damage": 0.0,
+			"blocked": 0, "won": false, "passes": 0, "end": "",
+		},
+	}
+
+
+## The hero hit in a tier, `amount` of his health: §8у.11 in the Brigade's fight by its chain or the rest; §8ф by
+## the core's beam; §7а.11 by her persona at the moment and by her attack (the hit's tag: boil, knife, mop, keys...).
+func on_player_hit(hit: HitInfo, amount: float) -> void:
+	if brigade_fighting():
+		var by: Dictionary = l.tier_record["boss2"]["hero_damage"]
+		var from := "chain" if hit.tag == BrigadeChain.TAG else "other"
+		by[from] = (by.get(from, 0.0) as float) + amount
+	if hit.tag == RoofBeam.TAG:
+		var roof: Dictionary = l.tier_record["roof"]
+		roof["beam_hits"] = (roof["beam_hits"] as int) + 1
+		roof["beam_damage"] = RunLog.to_hundredths((roof["beam_damage"] as float) + amount)
+	if not is_instance_valid(hit.source) or not (&"persona" in hit.source):
+		return
+	var persona := str(hit.source.get(&"persona"))
+	var boss: Dictionary = l.tier_record["boss"]
+	var by_persona: Dictionary = boss["damage_by_persona"]
+	var hits_by_persona: Dictionary = boss["hits_by_persona"]
+	by_persona[persona] = RunLog.to_hundredths((by_persona.get(persona, 0.0) as float) + amount)
+	hits_by_persona[persona] = (hits_by_persona.get(persona, 0) as int) + 1
+	var attack := String(hit.tag) if hit.tag != &"" else "other"
+	var by_attack: Dictionary = boss["damage_by_attack"]
+	by_attack[attack] = RunLog.to_hundredths((by_attack.get(attack, 0.0) as float) + amount)
+
+
+## An enemy killed in a tier: §8ф an antenna of the roof broken.
+func on_enemy_died(enemy: Node3D) -> void:
+	if enemy is RoofAntenna:
+		var roof: Dictionary = l.tier_record["roof"]
+		roof["antennas_broken"] = (roof["antennas_broken"] as int) + 1
+
+
 ## An enemy hit: one on her by anyone but herself counts in her turn (§7а.11).
 func on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if is_instance_valid(_boss) and enemy == _boss and hit.source != _boss and hit.amount > 0.0:

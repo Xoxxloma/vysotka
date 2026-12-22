@@ -53,6 +53,24 @@ func listen() -> void:
 	Events.module_resolved.connect(_on_module_resolved)
 
 
+## Its sections of the tier's empty record.
+func tier_section() -> Dictionary:
+	return {
+		"forks": [],
+		"rewards": [],
+		# Rules §8а.11: every module of the tier, its fate.
+		"modules": {"items": [], "first_install_room": 0},
+		"climb": {"bought": "", "price": 0, "scrap_before": 0},
+		# Rules §8б.24: every choice of the tier - an upgrade here, an augmentation - what was offered,
+		# what was taken, into which chamber, over what, the screen's seconds, the room; and the fists'
+		# factors from the upgrades at the boss's door (§8б.15).
+		"choices": [],
+		"fists_at_boss": {},
+		"fists_at_boss_meta": {},
+		"fists_at_boss_all": {},
+	}
+
+
 ## A new level: its drops counted anew.
 func new_level() -> void:
 	_drops_on_level = 0
