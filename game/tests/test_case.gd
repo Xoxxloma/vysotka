@@ -1,11 +1,6 @@
-## Base class for test files. The runner picks up every res://tests/**/test_*.gd
-## that extends TestCase and calls each method named test_*.
-##
-## Rules:
-##  - a test method ends with `return true` (a test that dies on a runtime error
-##    returns null and is reported as failed);
-##  - use check*/ helpers, never bare assert();
-##  - add nodes with add_node() so they are freed after the test.
+## Base class for test files: the runner calls each test_* method of every res://tests/**/test_*.gd extending it.
+## A test method ends with `return true` (one dying on a runtime error returns null - failed); use the check*
+## helpers, never bare assert(); add nodes with add_node() so they are freed after the test.
 class_name TestCase
 extends RefCounted
 

@@ -1,10 +1,6 @@
-## Task 64.3 (the author on build task-60: «q выстреливает случайной каморой но
-## барабан ВСЕГДА ВОЗВРАЩАЕТСЯ НА ТУ КАМОРУ НА КОТОРОЙ ОН БЫЛ … вставать должна та
-## которая после выстрела»). Rules §8яу.12: after Q the hammer stands past the
-## chamber that fired (the empty ones skipped, §8б.9), «дальше: …» names the
-## chamber the strike (ПКМ) fires next. Checked on the loop's rewards' drum as the
-## run lays it: the drum's hammer, the HUD circle (its chamber at twelve, the halo,
-## «дальше»), the drum on the forearm, and the strike after Q.
+## §8яу.12: after Q the hammer stands past the chamber that fired (empty ones skipped, §8б.9), «дальше: …» names
+## the chamber the strike (ПКМ) fires next. On the loop's rewards' drum as the run lays it: the hammer, the HUD
+## circle (chamber at twelve, halo, «дальше»), the drum on the forearm, the strike after Q.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -116,7 +112,7 @@ func test_after_q_the_hammer_and_the_drum_stand_past_the_chamber_that_fired() ->
 	return true
 
 
-## Task 64.3, the author's «окей делаем так» (§8яу.12): Q's spin lands on the chamber that
+## §8яу.12: Q's spin lands on the chamber that
 ## fired - on the circle and on the forearm - it flashes (DrumTurn.Q_HOLD_SEC), then a
 ## click on to the hammer's chamber; the whole of it within the hero's hold
 ## drum/skip_lock 0.35 s. One loaded chamber: it lands on it and clicks round to it.

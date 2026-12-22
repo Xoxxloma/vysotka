@@ -1,10 +1,6 @@
-## Rules §8ф.4-5 (task 21, idea 6, slice C): the roof's entrance and its fall.
-## The entrance (roof/intro 1): the spire's board «ПОСТОРОННИЙ НА КРЫШЕ», the
-## Housekeeper's first line at the first meeting (roof_met), another one after,
-## never the same twice running; the core held, the hero still, no wave till it
-## ends - then the fight, the core and its antennas in the room's count. The
-## fall: the city's lights out in a wave from the spire, the board types
-## «ПОРЯДОК…» cut short and goes dark. The record has the roof's fight.
+## §8ф.4-5 the roof's entrance and fall: with roof/intro 1 the spire's board, the Housekeeper's line (another after,
+## never the same twice), the core held and no wave till it ends; the fall puts the city's lights out from the
+## spire, the board types «ПОРЯДОК…» cut short and goes dark. The record has the roof's fight.
 extends TestCase
 
 const SOURCE := &"test_roof_show"

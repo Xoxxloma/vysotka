@@ -1,14 +1,6 @@
-## Task 80 (rules §8л.17, «Возрождение»): the doctor's two rows - «Вторая попытка» the
-## extra lives a run (+1 / +2 / +3), «Живучесть» the health a revive stands up with
-## (40 / 50 / 60 % of the most - task 80.2; 25 % without it). «Вторая попытка» opens on
-## tier 2 (after the first win over the Trio), «Живучесть» on tier 3 (task 80.2). At 0 health with a life left the hero
-## stands up where he is, one life less, 2 s invulnerable, and the enemies near him are
-## thrown away by a wave of no damage; with none he dies as ever. A fall down the shaft
-## with a life: he stands up on the safe floor by its edge. The run log's «revive». The
-## numbers are the task's (docs/tasks/80_extra_lives.md).
-## Task 80.5: the revive is a scene of about 2-2.5 s (the fall, the repair kit's shot,
-## the rise): invulnerable and out of control all of it and `revive/invuln` after, the
-## health back at the shot, the wave on the rise (not at its start), control back after.
+## §8л.17 «Возрождение»: «Вторая попытка» extra lives (+1/+2/+3, from tier 2), «Живучесть» the revive's health (40/50/60 %,
+## 25 % without, from tier 3). At 0 health with a life: a ~2-2.5 s scene (fall, repair kit's shot, rise), invulnerable
+## and out of control, health back at the shot, an unhurting wave on the rise; the shaft with a life; the log's «revive».
 extends TestCase
 
 const SOURCE := &"test_revive80"
@@ -16,11 +8,11 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HELD_THINGS := preload("res://art/held_things.gd")
-## The task's numbers.
+## The revive's numbers.
 const BARE_SHARE := 0.25
 const INVULN_SEC := 2.0
 const SHAFT := Rect2(-1.5, -10.0, 3.0, 3.0)
-## Task 80.5: the scene pinned (its parts, the shot's and the wave's shares): 2.1 s,
+## The scene pinned (its parts, the shot's and the wave's shares): 2.1 s,
 ## the needle at 1.05 s, the wave at 1.8 s.
 const SCENE: Dictionary[StringName, float] = {
 	&"revive/fall_sec": 0.6, &"revive/shot_sec": 0.9, &"revive/rise_sec": 0.6,
@@ -29,7 +21,7 @@ const SCENE: Dictionary[StringName, float] = {
 const SCENE_SEC := 2.1
 const NEEDLE_SEC := 1.05
 const WAVE_SEC := 1.8
-## The task: «примерно 2–2.5 с».
+## «примерно 2–2.5 с».
 const SCENE_RANGE := Vector2(2.0, 2.5)
 
 var _director: RunDirector
@@ -137,7 +129,7 @@ func test_the_rows_and_their_numbers() -> bool:
 	return true
 
 
-## One life, no «Живучесть»: the scene (80.5) - out of control and invulnerable all of
+## One life, no «Живучесть»: the scene - out of control and invulnerable all of
 ## it, the health back at the shot (25 %), the near enemies thrown unhurt on the rise
 ## and not before, control back after it, `revive/invuln` more; the HUD's count 1 then
 ## 0; the second death is a death.
@@ -212,7 +204,7 @@ func test_one_life_stands_up_at_25_then_dies() -> bool:
 	return true
 
 
-## Task 80.5: the scene's own length by its knobs' defaults - «примерно 2–2.5 с»; the
+## The scene's own length by its knobs' defaults - «примерно 2–2.5 с»; the
 ## needle in the shot, the wave on the rise.
 func test_the_scene_lasts_two_to_two_and_a_half() -> bool:
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -226,7 +218,7 @@ func test_the_scene_lasts_two_to_two_and_a_half() -> bool:
 	return true
 
 
-## Task 80.5, his look: the fall (his death on a knee), on the knee the repair kit's
+## His look: the fall (his death on a knee), on the knee the repair kit's
 ## injector in his right hand at his shoulder when the needle goes in (the teal flash), the
 ## rise; after it his stance, the injector gone.
 func test_his_look_plays_the_scene() -> bool:

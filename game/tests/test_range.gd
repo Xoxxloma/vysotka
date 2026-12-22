@@ -1,6 +1,5 @@
-## The shooting range (range.tscn, autonomous run 1, item 3): a row of dummies,
-## every enemy on a key, the drum always working, and the count of what a shot
-## of the drum did.
+## The shooting range (range.tscn): a row of dummies, every enemy on a key, the drum always working, and the
+## count of what a shot of the drum did.
 extends TestCase
 
 const RANGE := preload("res://range.tscn")

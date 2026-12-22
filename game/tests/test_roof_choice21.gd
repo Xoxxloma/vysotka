@@ -1,11 +1,6 @@
-## Rules §8х.4-6 with §8х.10 (task 21, idea 7), slice C: the choice on the
-## roof. After the fourth breakthrough the core's fall holds the run and opens
-## two ways: north the light (the headlights' column up from below the
-## parapet's gap, a path to it), south the hatch (its lid open, the basement's
-## light and the three's shapes in it, a path). Near each its prompt; a touch of
-## E lights its path only, held 1.5 s it decides: «в свет» - the screen white,
-## the wake, the credits, the ending wake; «вниз» - the dark (no noise of static),
-## the shelter, the ending stay.
+## §8х.4-6 with §8х.10 the choice on the roof: after the fourth breakthrough the core's fall opens two ways, north the
+## light and south the hatch, each with its prompt; a touch of E lights its path, held 1.5 s it decides: «в свет» -
+## white, the wake, the credits, the ending wake; «вниз» - the dark, the shelter, the ending stay.
 extends TestCase
 
 const SOURCE := &"test_roof_choice21"

@@ -1,8 +1,6 @@
-## Rules §8н.3 (task 19): the pause's «Выйти в меню» - RunDirector.quit_run().
-## Mid-run it counts as a death: no noise, no summary, no end screen; the run's
-## scrap stays (MetaStore), its upgrades and lasting rewards are off the knobs;
-## the playtest record says "quit". In the shelter there is no run to quit:
-## is_mid_run() false, quit_run() does nothing.
+## §8н.3: the pause's «Выйти в меню» - RunDirector.quit_run(). Mid-run it counts as a death: no noise, summary or end
+## screen; the run's scrap stays, its upgrades and lasting rewards leave the knobs; the playtest record says "quit".
+## In the shelter there is no run: is_mid_run() false, quit_run() does nothing.
 extends TestCase
 
 const SOURCE := &"test_quit_run"

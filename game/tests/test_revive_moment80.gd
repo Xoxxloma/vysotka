@@ -1,21 +1,13 @@
-## Task 80.6 (docs/tasks/80_extra_lives.md; the author 20.12: «сейчас непонятно что герой
-## умирает / анимация есть но надо как то это улучшить»): a life lost is a moment before
-## the revive's scene -
-##   1. the killing blow stops the world about 0.3 s (the hit-stop's share), then a short
-##      slow back to its pace; never the tree's pause;
-##   2. the screen grey with darker edges, the hero alone in colour, the grey gone by the
-##      rise;
-##   3. «ЖИЗНИ ×N» loses one before his eyes (the old number a beat, a flash, the new
-##      one), «−1 ЖИЗНЬ» rises over him;
-##   4. then the scene as it was (its seconds of the game unchanged).
-## Only a life lost: the last death (no life) is left as it was.
+## A life lost is a moment before the revive's scene: the killing blow stops the world ~0.3 s then slows back (never
+## the tree's pause); the screen grey, the hero alone in colour; «ЖИЗНИ ×N» loses one before his eyes, «−1 ЖИЗНЬ» over
+## him; then the scene unchanged. The last death (no life) is as it was.
 extends TestCase
 
 const SOURCE := &"test_revive_moment80"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LIVES_MARK := preload("res://ui/lives_mark.gd")
-## The task's freeze and slow (seconds on the wall), pinned.
+## The freeze and slow (seconds on the wall), pinned.
 const MOMENT: Dictionary[StringName, float] = {
 	&"revive/freeze_sec": 0.3, &"revive/slow_sec": 0.5, &"revive/slow_scale": 0.3,
 	&"revive/fall_sec": 0.6, &"revive/shot_sec": 0.9, &"revive/rise_sec": 0.6,

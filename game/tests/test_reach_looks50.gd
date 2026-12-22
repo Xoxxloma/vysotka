@@ -1,12 +1,6 @@
-## Rules §8яу.32 (task 50; the critic's 50b, the author: «сразу делай»): the looks of
-## the two long-range chambers, before their mechanics (game-developer's slice 2).
-## «Гиперболоид» (`rail`, the rules' «Рельса»): a thin amber beam with a bright
-## core and sparks along its line, up to
-## 18 m, 1.2 m wide, at once, its trace on the floor 0.35 s. «Гарпун»: an amber
-## cable with a hook - it flies to a point up to 14 m off, holds on and is seen
-## while it pulls the enemy to the hero, then it is gone. Amber is the technics'
-## (art bible §2.7), white the heat; no red, teal, violet or the three's gold.
-## Engineering §7: every kind of material they draw is kept for the game.
+## §8яу.32 the long-range chambers' looks: «Гиперболоид» (`rail`) a thin amber beam with a bright core and sparks,
+## 18 x 1.2 m, at once, its floor trace 0.35 s; «Гарпун» an amber cable with a hook, seen while it pulls, then gone.
+## Amber and white only (art bible §2.7); engineering §11: every material kind they draw is kept for the game.
 extends TestCase
 
 const RAIL := preload("res://drum/rail_look.gd")
@@ -35,12 +29,12 @@ func _on_reached(at: Vector3) -> void:
 	_reached.append(at)
 
 
-## The art bible's signal a colour reads as (QA's own bands), "" for none.
+## The art bible's signal a colour reads as (the QA bands), "" for none.
 func _signal(color: Color) -> StringName:
 	return (load(COLOURS) as GDScript).call(&"signal_of", color)
 
 
-## An amber: the technics' orange (a hue of 0.05-0.11, saturated, lit) - QA's band.
+## An amber: the technics' orange (a hue of 0.05-0.11, saturated, lit) - the QA band.
 static func _amber(color: Color) -> bool:
 	return color.a >= 0.15 and color.s >= 0.5 and color.v >= 0.3 and color.h >= 0.05 and color.h <= 0.11
 
@@ -293,7 +287,7 @@ func test_the_harpoon_wears_amber_and_steel_only() -> bool:
 	return true
 
 
-## Engineering §7: whatever the two draw is of the kinds kept for the game (no shader
+## Engineering §11: whatever the two draw is of the kinds kept for the game (no shader
 ## made at a shot); warm() draws every kind once, out of sight.
 func test_their_materials_are_of_the_kinds_kept() -> bool:
 	var world := _world()

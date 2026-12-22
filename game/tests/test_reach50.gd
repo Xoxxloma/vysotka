@@ -1,10 +1,6 @@
-## Rules §8яу.32 (task 50, slice 2): the long-range chambers. «Гиперболоид» (`rail`):
-## a beam along the aim, 18 m and 1.2 m wide, through every enemy and every wall,
-## 40 to each on the line, no push; overclocked 60, 22.5 m, 1.5 m. «Гарпун»
-## (`harpoon`): a hook up to 14 m, the first enemy on its line 30 and pulled to 1.5 m
-## before the hero, stunned 1.5 s there, 15 and a push to all within 2 m; a wall
-## stops it; those no core draws are not pulled (the damage, a stun of 0.5 s).
-## Both in the choice from tier 1; the shooter's and the heavyweight's.
+## §8яу.32 the long-range chambers: «Гиперболоид» (`rail`) - a beam 18 x 1.2 m through enemies and walls, 40 each,
+## no push (overclocked 60, 22.5 m, 1.5 m); «Гарпун» (`harpoon`) - a hook to 14 m, the first enemy 30, pulled and
+## stunned, 15 and a push round; a wall stops it; undrawable ones not pulled. Both in the choice from tier 1.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

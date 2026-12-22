@@ -1,8 +1,6 @@
-## Rules §8ю.4 (task 21, the rooms' transitions after §8н.6): a door taken, the
-## screen goes dark (RoomFade, `room/fade` seconds: half coming, half going), the
-## next room is built in the dark, the dark held over its first two frames, then
-## lifted; while it comes another door leads nowhere; `room/fade` 0 (TestCase's
-## pin) - the room at once, nothing made, as before.
+## §8ю.4 (the rooms' transitions after §8н.6): a door taken, the screen goes dark (RoomFade, `room/fade` s), the next
+## room built in the dark, the dark held over its first two frames, then lifted; meanwhile another door leads
+## nowhere; `room/fade` 0 (TestCase's pin) - the room at once, nothing made.
 extends TestCase
 
 const SOURCE := &"test_room_fade"

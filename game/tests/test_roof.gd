@@ -1,9 +1,6 @@
-## Rules §8ф with §8ф.8 (task 21, idea 6, slice A): the roof. A level after the
-## tiers (run/roof), opened as tier 2 is: the first win over the Brigade ends
-## that run and opens it; later its fall leads up the stairs (a rest as tier
-## 2's) to the roof, the run's last room. run/roof 0: the Brigade ends the run
-## as §8у. The roof's edge: its gaps take a flung enemy (§2.14) and hold the
-## hero - walking, dashing, pushed - who never falls off the house.
+## §8ф with §8ф.8 the roof: a level after the tiers (run/roof), opened by the first win over the Brigade, later
+## reached up the stairs after its fall; run/roof 0 - the Brigade ends the run (§8у). The roof's edge takes a flung
+## enemy (§2.14) and holds the hero - walking, dashing, pushed.
 extends TestCase
 
 const SOURCE := &"test_roof"
@@ -76,7 +73,7 @@ func _build(roof: bool, reached: int) -> void:
 		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
 		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
 		Roles.SHOCK: StubEnemy.make_scene(Roles.SHOCK, "Стахановец"),
-		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
+		# §8яв.2: tier 2's workers in its waves - stubs too.
 		Roles.LOADER: StubEnemy.make_scene(Roles.LOADER, "Погрузчик"),
 		Roles.WELDER: StubEnemy.make_scene(Roles.WELDER, "Сварщик"),
 		Roles.INSPECTOR: StubEnemy.make_scene(Roles.INSPECTOR, "Контролёр ОТК"),
@@ -147,7 +144,7 @@ func test_the_roof_is_a_level_after_the_tiers() -> bool:
 	return true
 
 
-## Rules §8яг.2 (f56600d, the author): the roof open from the first run - the
+## §8яг.2: the roof open from the first run - the
 ## Brigade's first win leads on to it (a whole pass in one run).
 func test_the_first_win_over_the_brigade_leads_on_to_the_roof() -> bool:
 	_build(true, 2)
@@ -176,8 +173,8 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	var health: Health = _player.get(&"health")
 	health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
-	# Task 79.8: the stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
-	# their own t2/stair_heal, 0 now - without it nothing.
+	# The stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of
+	# their own t2/stair_heal, 0 - without it nothing.
 	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	var before := _rooms.size()
 	await _take_door()

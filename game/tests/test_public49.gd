@@ -1,10 +1,6 @@
-## Task 49.P5 (the author: «можешь собрать билд для иос и винды так, чтобы я мог
-## отправить людям?»; «именно мак, да; для винды — обычная игровая сборка»): the
-## build for people (Tuning.public_build, the export's feature `public`) - no F1
-## panel and no host's keys (F1-F4, F6, Backspace); the author's balance from
-## res://public/tuning.cfg inside the game, no file of its own read or written; the
-## game's files in the user folder (a Mac app's own folder is no place to write).
-## Outside it all as before. tools\build.ps1 -Public / -Mac checks the export itself.
+## The build for people (Tuning.public_build, the export's feature `public`): no F1 panel and no host's keys
+## (F1-F4, F6, Backspace); the balance from res://public/tuning.cfg inside the game, no file of its own read or
+## written; the game's files in the user folder (a Mac app's folder is no place to write). Outside it as before.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -19,7 +15,7 @@ const STEP_KEY := &"upgrade/styles_step"
 const WOULD_WRITE := "user://test_public49_tuning.cfg"
 
 var _scene: Node
-## key -> its base before the author's file; null: nobody had read it.
+## key -> its base before the public tuning file; null: nobody had read it.
 var _bases_was: Dictionary = {}
 var _config_was: String = ""
 
@@ -52,7 +48,7 @@ func _free_scene() -> void:
 
 
 ## Every knob of the game's classes (the F1 panel's tables) with its default,
-## none of them registered: a key of the author's file that is no knob would
+## none of them registered: a key of the public tuning file that is no knob would
 ## change nothing in the build.
 static func _game_knobs() -> Dictionary:
 	var knobs := {}

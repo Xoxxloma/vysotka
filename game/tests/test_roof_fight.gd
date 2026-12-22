@@ -1,9 +1,6 @@
-## Rules §8ф.3-4 with the critic's §8ф.7 (task 21, idea 6, slice B): the roof's
-## fight in the run. The core and its three antennas are the room's (the drum
-## works between the waves); the core calls one wave of the horde at a time,
-## never past 12 of them alive (the wave waits); its fall drops every enemy of
-## the roof (no kill of the hero's), counts the pass, and the run is won -
-## unless the choice of §8х holds it (hold_roof, finish_roof).
+## §8ф.3-4 with §8ф.7 the roof's fight in the run: the core and its three antennas are the room's; the core calls one
+## horde wave at a time, never past 12 alive; its fall drops every enemy of the roof, counts the pass and wins the
+## run - unless the choice of §8х holds it (hold_roof, finish_roof).
 extends TestCase
 
 const SOURCE := &"test_roof_fight"
@@ -73,7 +70,7 @@ func _on_the_roof(seed: int) -> void:
 		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
 		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
 		Roles.SHOCK: StubEnemy.make_scene(Roles.SHOCK, "Стахановец"),
-		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
+		# §8яв.2: tier 2's workers in its waves - stubs too.
 		Roles.LOADER: StubEnemy.make_scene(Roles.LOADER, "Погрузчик"),
 		Roles.WELDER: StubEnemy.make_scene(Roles.WELDER, "Сварщик"),
 		Roles.INSPECTOR: StubEnemy.make_scene(Roles.INSPECTOR, "Контролёр ОТК"),
@@ -214,7 +211,7 @@ func test_hold_roof_keeps_the_run_till_finish_roof() -> bool:
 	return true
 
 
-## The lead (the roof's frames): the stairs' «ОТДЫХ: ...» ends at the stairs.
+## The stairs' «ОТДЫХ: ...» caption ends at the stairs.
 func test_the_stairs_rest_caption_ends_at_the_stairs() -> bool:
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)

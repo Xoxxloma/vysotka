@@ -1,10 +1,6 @@
-## Rules §8ф.3 with the critic's §8ф.7 (task 21, idea 6, slice B): the core and
-## its antennas, its beam. Nothing hurts the core while an antenna stands (a
-## grey flash, «НЕТ УРОНА»); an antenna takes the fists x0.5 and an enemy flung
-## into it 100; 25 s after the last fell two rise again with half
-## their health; the beam strikes only after its telegraph, the hero once a sweep,
-## never the antennas nor the enemies (rules §7.4); the dash
-## goes through it.
+## §8ф.3 with §8ф.7 the core and its antennas, its beam: nothing hurts the core while an antenna stands (a grey flash,
+## «НЕТ УРОНА»); an antenna takes the fists x0.5 and a flung enemy 100; two rise again 25 s after the last fell; the
+## beam strikes only after its telegraph, the hero once a sweep, never antennas or enemies (§7.4); the dash goes through.
 extends TestCase
 
 const SOURCE := &"test_roof_core"
@@ -183,8 +179,7 @@ func test_the_dash_goes_through_the_beam() -> bool:
 	return true
 
 
-## Task 110 (the author: «убрать френдли файер у крипов»): an enemy's attack spares
-## enemies - the core's beam too (§8ф.7's «лучом можно бить врагов» undone).
+## An enemy's attack spares enemies - the core's beam too (§8ф.7's «лучом можно бить врагов» undone).
 func test_the_beam_spares_enemies_and_the_antennas() -> bool:
 	_roof(Vector3(-8.0, 0.0, 6.0), [Vector2(1.5, -2.0)] as Array[Vector2])
 	await physics_frames(3)

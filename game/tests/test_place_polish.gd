@@ -1,10 +1,6 @@
-## §8в.16в every place straight and mirrored and the boss's arena:
-## - a covering of the floor (linoleum, parquet, concrete) never lies over a
-##   hole of it - a chute hatch, a drop, the shaft; a patch laid right over a
-##   hole on purpose is cut round it;
-## - the things of a wall (pipes, wires, notices) never lie over a doorway;
-##   the low things of the floor at a flat's door stay;
-## - an open door of the run stands dark, not the white of its lit panel.
+## §8в.16в every place straight and mirrored and the boss's arena: a floor covering never lies over a hole (a patch
+## laid over one on purpose is cut round it); wall things never over a doorway (a flat door's low floor things
+## stay); an open door of the run stands dark, not the white of its lit panel.
 extends TestCase
 
 ## Points of a hole tried, this far apart.

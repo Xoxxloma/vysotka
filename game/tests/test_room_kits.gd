@@ -1,12 +1,9 @@
-## Task 5 §1, the rules of laying the rooms out with kits (tasks/05_items.md):
-## groups of things (Kit) that load, ways of at least 3 m for the fight (rule 8),
-## two or three bearing covers in the open part of each room (rules 2a), the
-## things that break marked for game-developer's Breakables, a stand-in box for
-## a thing whose model has not come yet. Task 13 (§8д.3, R-75): the rooms as
-## the run makes them - set with their assemblies, on several seeds.
+## Laying the rooms out with kits: groups of things (Kit) that load, fight ways of at least 3 m, two or three bearing
+## covers in each room's open part (§2a), breakable things marked for Breakables, a stand-in box for a missing model;
+## §8д.3: the rooms as the run makes them, with their assemblies, on several seeds.
 extends TestCase
 
-## Rule 8: a way for the fight is at least this wide.
+## A way for the fight is at least this wide.
 const WAY := 3.0
 ## The open part: this far from the walls at least.
 const OPEN_FROM_WALL := 2.0
@@ -61,7 +58,7 @@ func test_each_room_has_two_or_three_bearing_covers_in_its_open_part() -> bool:
 			var rect := layout.obstacles[index]
 			if layout.obstacle_kind(index) == PlaceRooms.WALL:
 				continue
-			# (§2a.7: its middle in the open part, as QA's test_qa_break counts.)
+			# (§2a.7: its middle in the open part, as test_qa_break counts.)
 			if layout.obstacle_break(index) == RoomLayout.BREAK_BEARING and inner.has_point(rect.get_center()):
 				bearing += 1
 		check(bearing >= 2, "rules 2a, %s: %d bearing covers in the open part" % [layout.id, bearing])
@@ -139,11 +136,10 @@ func test_no_trap_between_an_obstacle_and_a_wall() -> bool:
 	return true
 
 
-## The three layers of time (art bible §1): in every room a group of the future
-## and a sign of the Housekeeper (its eye or its terminal). Task 13: an
-## assembly with the things of 2146 is a group of the future (Assemblies.FUTURE).
+## The three layers of time (art bible §1): in every room a group of the future and a sign of the
+## Housekeeper (its eye or its terminal); an assembly with the things of 2146 counts (Assemblies.FUTURE).
 func test_every_room_has_the_future_and_the_housekeeper() -> bool:
-	# §8г.20 (R-58): in a duct the future is its cables' LED strip.
+	# §8г.20: in a duct the future is its cables' LED strip.
 	const FUTURE: Array[String] = ["family_corner_tv", "dive_seat", "wall_neon", "wall_notice", "wall_cables"]
 	for layout in _layouts():
 		var kits: Array[String] = []
@@ -157,7 +153,7 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 	return true
 
 
-## §8е.6 (R-67): the Housekeeper's eye is his sign in every room - the rest
+## §8е.6: the Housekeeper's eye is his sign in every room - the rest
 ## room too, plain and mirrored, on a wall clear of its hatch and its ways in.
 func test_the_rest_room_has_the_housekeepers_eye() -> bool:
 	for mirrored: bool in [false, true]:

@@ -1,10 +1,6 @@
-## The soak of 4d21c068 (QA, 11 Dec): a loader in CHARGE for good, its room never
-## cleared. A run ends by a wall head on, a hazard, the hero struck or its length
-## run - none of them when it is held still between things none of which stands head
-## on: a narrowing wedge (two slabs leaning in at 25°, the gap under its body). Now
-## such a run is over as a crash once it made under Brute.STALL_SHARE of its way in
-## Brute.STALL_SEC - the loader's ram and the brute's charge (the cleaner's charge
-## has its own end, boss/cleaner/charge_max_sec). On the open floor the runs as before.
+## A loader's ram held still in a narrowing wedge (no wall head on) must end: a run that made under
+## Brute.STALL_SHARE of its way in Brute.STALL_SEC is over as a crash - the loader's ram and the brute's charge
+## (the cleaner's has boss/cleaner/charge_max_sec). On the open floor the runs as before.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -70,9 +66,9 @@ func _until(condition: Callable, limit: float) -> bool:
 	return condition.call()
 
 
-## Into the wedge from 2 m south of it; the hero steps aside once it runs. Task
-## 60.1: the brute charges only where its body runs to him - its wedge is put in
-## its way once its windup has begun (the loader's before, as ever).
+## Into the wedge from 2 m south of it; the hero steps aside once it runs. The brute charges
+## only where its body runs to him - its wedge is put in its way once its windup has begun
+## (the loader's before, as ever).
 func _run_into_the_wedge(scene: PackedScene) -> Brute:
 	_begin(Vector3(0.0, 0.0, 9.0))
 	var enemy := _enemy(scene, Vector3(0.0, 0.0, -2.0))

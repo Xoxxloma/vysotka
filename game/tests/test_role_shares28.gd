@@ -1,12 +1,6 @@
-## Rules §8як.17 (the author, 7 December, by his logs): the rare roles by their
-## shares of the tier's fighting rooms (TierPlan.role_shares, knobs roles/*), in
-## the creeps' places - the density as it was. Tier 1: the healer from fighting
-## room 3 in every second, every one in the second half, 1-2 in each wave; the
-## jumper from room 2 in every second, 1-2; the kamikaze in the second half in
-## every third, 1 (R-52's 1-2 on top past the middle apart: §8в.15). Tier 2's
-## workshops' mix is §8яв.2б.1's (test_workforce30). Through the director's own
-## planning (_tier_waves, _workshop_roles) on SEEDS runs; the
-## shares of rooms printed (the metrics).
+## §8як.17 the rare roles by their shares of the tier's fighting rooms (TierPlan.role_shares, roles/*) in the creeps'
+## places, the density as it was: the healer, the jumper, the kamikaze by room and half (§8в.15 extras past the
+## middle); tier 2's workshops' mix is §8яв.2б.1's. Through the director's own planning on SEEDS runs.
 extends TestCase
 
 const SEEDS := 50
@@ -102,7 +96,7 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 						wrong.append("%s: a wave with %d healers" % [tag, here])
 			elif healers > 0:
 				wrong.append("%s: %d healers out of their share" % [tag, healers])
-			# R-52 (§8в.15): a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
+			# §8в.15: a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
 			if second and (room["type"] == Tiers.FIGHT or room["type"] == Tiers.HORDE):
 				continue
 			var jumpers := _count(rows, Roles.JUMPER)
@@ -147,10 +141,8 @@ func test_the_density_as_it_was() -> bool:
 	return true
 
 
-## The healer's count, variant (b) - the author's (question 33): about a third
-## of a healer's room's waves have them, ~1.5-2 a room; roles/healer_waves 1 -
-## every wave. A healer's room has one at least in each. (Task 32, T3: variant
-## (c), roles/healer_room_max, removed with its check.)
+## The healer's count, variant (b): about a third of a healer's room's waves have them, ~1.5-2 a room;
+## roles/healer_waves 1 - every wave. A healer's room has one at least in each.
 func test_the_healer_s_variants() -> bool:
 	var waves := [0, 0]
 	var per_room: Array[int] = []

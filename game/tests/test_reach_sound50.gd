@@ -1,10 +1,6 @@
-## Rules §8яу.32 (task 50: «Свой звук у каждой»), §13.3-5: the long-range chambers'
-## own sounds. «Гиперболоид» (`rail`) shoots `rail_shot`, «Гарпун» (`harpoon`)
-## `harpoon_shot` - not the chain's and the lunge's they borrowed; as the hook bites
-## and pulls, `harpoon_pull` (its cable taut and reeled in), once a pull and never
-## with nobody pulled (a miss; one no core draws). All three are a drum's shots: the
-## shots' class (-19, the fight's), the others dip under them, the pull not under
-## its own shot.
+## §8яу.32, §13.3-5: the long-range chambers' own sounds - `rail_shot`, `harpoon_shot`, and `harpoon_pull` once a
+## pull, never with nobody pulled. All three are drum shots: the shots' class (-19), the others dip under them,
+## the pull not under its own shot.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
