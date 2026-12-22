@@ -160,7 +160,7 @@ func on_door_entered(kind: StringName) -> void:
 	if d.state == RunDirector.State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
 		# climb is said, as «Начать» said it on the screen; the three stay behind.
-		if d._climb_bought.is_empty() and not MetaPerks.is_on():
+		if ctx.purchases.climb_bought.is_empty() and not MetaPerks.is_on():
 			d.climb_bought.emit(&"none", 0, MetaStore.scrap())
 		ctx.talks.drop_allies()
 		# Rules §8л.1: what was bought in the shelter acts from its door on.

@@ -1,5 +1,5 @@
 ## Modules and purchases: before the climb (§8а.14а), the lasting purchases (§8л), an elite's module and its install.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## A part of RunDirector (RunContext.purchases). The state other parts write too is still the director's (`d.`).
 extends Node
 
 ## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
@@ -25,6 +25,21 @@ const WHERE_MOONSHINER := "moonshiner"
 
 var d: RunDirector
 var ctx: RunContext
+## Modules lying in the room.
+var pickups: Array[ModulePickup] = []
+## The module the install screen is about; null outside State.INSTALL.
+var _offered: ModulePickup
+var state_before_install: RunDirector.State = RunDirector.State.FIGHT
+## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
+var climb_bought: Array[StringName] = []
+## §8л (task 17): the shelter's pools fixed at its door (§8л.10, 12), «Фора»'s upgrades, the rerolls and the
+## swaps (67.2) spent this run.
+var run_pool: Array[StringName] = []
+var run_perks: Array[StringName] = []
+var _meta_laid: bool = false
+var head_start: Array[StringName] = []
+var rerolls_used: int = 0
+var _swaps_used: int = 0
 ## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
 var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
 ## Task 67.2: the moonshiner's swap open in this room of this tier ("" none); the
@@ -45,8 +60,19 @@ func _init(director: RunDirector) -> void:
 	d.upgrade_taken.connect(_on_upgrade_taken)
 
 
+## A new run: nothing bought, no pool fixed, no «Фора», no reroll or swap spent (lay_meta lays them).
+func new_run() -> void:
+	_meta_laid = false
+	run_pool.clear()
+	run_perks.clear()
+	head_start.clear()
+	rerolls_used = 0
+	_swaps_used = 0
+	climb_bought.clear()
+
+
 ## The screen before the climb (again, after a purchase that left one, §8в.16в).
-func _offer_climb() -> void:
+func offer_climb() -> void:
 	d.set_state(RunDirector.State.PREPARE)
 	d.get_tree().paused = true
 	d.before_climb_offered.emit(MetaStore.scrap(), d.price(&"meta/module_price"), d.price(&"meta/hp_price"))
@@ -67,17 +93,17 @@ func lay_meta() -> void:
 	var preset := META_PRESETS.preset_for(d.run)
 	MetaStore.lay_preset(d.run if not preset.is_empty() else null, preset)
 	MetaPerks.apply()
-	d._run_pool = MetaPerks.augment_pool()
-	d._run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
-	if d._teacher != null:
-		d._teacher.begin_run()
+	run_pool = MetaPerks.augment_pool()
+	run_perks = TeacherTasks.perks_open() if not MetaStore.preset_on() else _all_perks()
+	if d.teacher() != null:
+		d.teacher().begin_run()
 	var health := ctx.fight.player_health()
 	if health != null and not health.is_dead():
 		health.heal(health.max_hp)
 	# Rules §8м.2: «Броня» full as he leaves the shelter.
 	ctx.fight.refill_armor()
-	var first := not d._meta_laid
-	d._meta_laid = true
+	var first := not _meta_laid
+	_meta_laid = true
 	# Task 67: the run counted, its stage of the cards' levels fixed (CardLevels).
 	if first:
 		Upgrades.LEVELS.begin_run(d.run, META_PRESETS.stages_for(d.run))
@@ -93,9 +119,9 @@ func lay_meta() -> void:
 	d.meta_laid.emit({
 		"steps": MetaPerks.bought_now() if MetaPerks.is_on() else {},
 		"tasks_done": MetaStore.tasks_done() if MetaPerks.is_on() else ([] as Array[StringName]),
-		"tasks_counted": d._teacher.counted() if d._teacher != null else ([] as Array[StringName]),
-		"augment_pool": d._run_pool.duplicate(),
-		"teacher_perks": d._run_perks.duplicate(),
+		"tasks_counted": d.teacher().counted() if d.teacher() != null else ([] as Array[StringName]),
+		"augment_pool": run_pool.duplicate(),
+		"teacher_perks": run_perks.duplicate(),
 		"acting": MetaPerks.acts(),
 		"unlock_stage": Upgrades.LEVELS.stage(),
 		"runs": MetaStore.count(Upgrades.LEVELS.RUNS),
@@ -125,8 +151,8 @@ func grant_upgrade(id: StringName) -> void:
 	if is_instance_valid(ctx.drum):
 		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
 		ctx.rewards.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum))
-	if d._teacher != null:
-		d._teacher.on_upgrade_taken(id)
+	if d.teacher() != null:
+		d.teacher().on_upgrade_taken(id)
 
 
 ## «Фора» (§8л): the run begins with one random upgrade of those a choice could
@@ -136,14 +162,14 @@ func _give_head_start() -> void:
 	if count <= 0 or not d.rewards_on():
 		return
 	for index in count:
-		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_HEAD_START + index), d._run_perks, Styles.held_back(d.run, true))
+		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_HEAD_START + index), run_perks, Styles.held_back(d.run, true))
 		if ids.is_empty():
 			break
 		grant_upgrade(ids[0])
-		d._head_start.append(ids[0])
-	if not d._head_start.is_empty():
-		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(d._head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), Events.CAPTION_INFO)
-		d.head_start_given.emit(d._head_start.duplicate())
+		head_start.append(ids[0])
+	if not head_start.is_empty():
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), Events.CAPTION_INFO)
+		d.head_start_given.emit(head_start.duplicate())
 
 
 ## The author's debug start (F1, tuning.cfg; 0 none): a run on run/start_tier 3 as if
@@ -156,7 +182,7 @@ func _give_debug_start() -> void:
 		return
 	var given: Array[String] = []
 	for index in maxi(roundi(Tiers.tuned(&"run/start_draws")), 0):
-		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_START_DRAWS + index), d._run_perks, Styles.held_back(d.run, true))
+		var ids := Upgrades.draw(d.run.upgrades, d.run.rng(STREAM_START_DRAWS + index), run_perks, Styles.held_back(d.run, true))
 		if ids.is_empty():
 			break
 		grant_upgrade(ids[0])
@@ -176,7 +202,7 @@ func _give_debug_start() -> void:
 ## (a card of a container's three, drawn as the elite's is); NONE when none is left.
 func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 	var drum := ctx.drum.drum
-	var ids := Augments.draw_offer(drum, rng, 3, d._run_pool, Styles.leading(d.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(d.run), false)
+	var ids := Augments.draw_offer(drum, rng, 3, run_pool, Styles.leading(d.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(d.run), false)
 	if ids.is_empty():
 		return ModuleDb.NONE
 	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
@@ -196,10 +222,10 @@ func reroll_upgrades() -> bool:
 	if d.state != RunDirector.State.CHOOSE or d._upgrade_offer.is_empty() or d.rerolls_left() <= 0:
 		return false
 	var before := d._upgrade_offer.duplicate()
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_REROLL + d._rerolls_used), d._run_perks, before)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_REROLL + rerolls_used), run_perks, before)
 	if ids.is_empty():
 		return false
-	d._rerolls_used += 1
+	rerolls_used += 1
 	d._upgrade_offer = ids
 	ctx.rewards.roll_levels(ids)
 	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
@@ -223,7 +249,7 @@ func swaps_left() -> int:
 	if _swaps_run != d.run.get_instance_id():
 		_swaps_run = d.run.get_instance_id()
 		_swaps_all = REST_SWAPS.per_run(d.run.upgrades)
-	return maxi(_swaps_all - d._swaps_used, 0)
+	return maxi(_swaps_all - _swaps_used, 0)
 
 
 ## Task 67.2 (65.13): the moonshiner, the hero's health full, swaps one instead of his
@@ -267,9 +293,9 @@ func swap_upgrade(id: StringName) -> bool:
 	if where == WHERE_MOONSHINER:
 		_moonshine_room = ""
 	else:
-		d._swaps_used += 1
+		_swaps_used += 1
 	var given: Array[StringName] = [id]
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), d._run_perks, given)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), run_perks, given)
 	d.upgrade_swapped.emit(id, {"where": where, "level": given_level, "left": swaps_left()})
 	if ids.is_empty():
 		return true
@@ -351,7 +377,7 @@ func reorder_done() -> int:
 ## the pool of §8а.10, put in as in §8а.11 once the first room is there. False
 ## outside the screen and when the scrap is short.
 func buy_module() -> bool:
-	if not _can_buy(&"meta/module_price") or not d.has_drum():
+	if not can_buy(&"meta/module_price") or not d.has_drum():
 		_denied(&"meta/module_price")
 		return false
 	var price := d.price(&"meta/module_price")
@@ -365,7 +391,7 @@ func buy_module() -> bool:
 	if id == ModuleDb.NONE:
 		return false
 	MetaStore.add_scrap(-price)
-	d._climb_bought.append(RunDirector.CLIMB_MODULE)
+	climb_bought.append(RunDirector.CLIMB_MODULE)
 	d.climb_bought.emit(RunDirector.CLIMB_MODULE, price, before)
 	# Its install screen before the first room: once it is answered, the screen
 	# again with a purchase left (§8в.16в), else the first room.
@@ -376,7 +402,7 @@ func buy_module() -> bool:
 
 ## Buys +meta/hp_bonus health for this run (meta/hp_price of the meta file's scrap).
 func buy_hp() -> bool:
-	if not _can_buy(&"meta/hp_price"):
+	if not can_buy(&"meta/hp_price"):
 		_denied(&"meta/hp_price")
 		return false
 	var price := d.price(&"meta/hp_price")
@@ -384,7 +410,7 @@ func buy_hp() -> bool:
 	MetaStore.add_scrap(-price)
 	d.run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
 	ctx.rewards._apply_reward_modifiers()
-	d._climb_bought.append(RunDirector.CLIMB_HP)
+	climb_bought.append(RunDirector.CLIMB_HP)
 	d.climb_bought.emit(RunDirector.CLIMB_HP, price, before)
 	_after_purchase()
 	return true
@@ -394,7 +420,7 @@ func buy_hp() -> bool:
 func skip_shop() -> bool:
 	if d.state != RunDirector.State.PREPARE:
 		return false
-	if d._climb_bought.is_empty():
+	if climb_bought.is_empty():
 		d.climb_bought.emit(&"none", 0, MetaStore.scrap())
 	_after_shop()
 	return true
@@ -408,13 +434,13 @@ func _denied(key: StringName) -> void:
 		Events.sfx.emit(&"shop_denied", Vector3.INF)
 
 
-func _can_buy(key: StringName) -> bool:
+func can_buy(key: StringName) -> bool:
 	return (d.state == RunDirector.State.PREPARE or d.state == RunDirector.State.BASEMENT) and _buyable(key)
 
 
 ## A purchase left, the thing of `key` not bought yet, the scrap for it.
 func _buyable(key: StringName) -> bool:
-	return d.climb_purchases_left() > 0 and not d._climb_bought.has(RunDirector.CLIMB_THINGS[key]) and MetaStore.scrap() >= d.price(key)
+	return d.climb_purchases_left() > 0 and not climb_bought.has(RunDirector.CLIMB_THINGS[key]) and MetaStore.scrap() >= d.price(key)
 
 
 ## After a purchase: the screen again while another can be bought, else the
@@ -424,7 +450,7 @@ func _after_purchase() -> void:
 		ctx.talks.refresh_offers()
 		return
 	if _buyable(&"meta/module_price") and d.has_drum() or _buyable(&"meta/hp_price"):
-		_offer_climb()
+		offer_climb()
 		return
 	_after_shop()
 
@@ -437,7 +463,7 @@ func _after_shop() -> void:
 ## Modules lying in the room, in the order they fell.
 func get_pickups() -> Array[ModulePickup]:
 	var out: Array[ModulePickup] = []
-	for pickup in d._pickups:
+	for pickup in pickups:
 		if is_instance_valid(pickup):
 			out.append(pickup)
 	return out
@@ -535,8 +561,8 @@ func _scrap_carried_rest() -> void:
 		Events.module_resolved.emit(id, ACTION_SCRAP, -1)
 	Events.drum_changed.emit()
 	# The module that lay on the floor is gone with the screen.
-	if is_instance_valid(d._offered):
-		_remove_pickup(d._offered)
+	if is_instance_valid(_offered):
+		_remove_pickup(_offered)
 	_end_install()
 
 
@@ -548,7 +574,7 @@ func offer_install(back_to: RunDirector.State) -> void:
 		if back_to == RunDirector.State.PREPARE or back_to == RunDirector.State.BASEMENT:
 			_after_purchase()
 		return
-	d._state_before_install = back_to
+	state_before_install = back_to
 	d.set_state(RunDirector.State.INSTALL)
 	d.get_tree().paused = true
 	if d.rewards_on():
@@ -574,7 +600,7 @@ func add_scrap(amount: int) -> void:
 
 ## A dead elite drops a module with the chance `loot/module_chance`: one of its
 ## role's that neither the drum nor the floor of this room has.
-func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
+func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	if not d.has_drum() or not is_instance_valid(enemy):
 		return
 	var elite: Variant = enemy.get(&"is_elite")
@@ -600,7 +626,7 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	pickup.position = ctx.arena.to_local(drop_point(enemy.global_position, hit))
 	ctx.arena.add_child(pickup)
 	pickup.picked.connect(on_picked)
-	d._pickups.append(pickup)
+	pickups.append(pickup)
 	Events.module_dropped.emit(pickup)
 
 
@@ -629,38 +655,38 @@ func drop_point(at: Vector3, hit: HitInfo) -> Vector3:
 func on_picked(pickup: ModulePickup) -> void:
 	if d.state != RunDirector.State.FIGHT and d.state != RunDirector.State.CLEARED:
 		return
-	if not is_instance_valid(pickup) or not d._pickups.has(pickup):
+	if not is_instance_valid(pickup) or not pickups.has(pickup):
 		return
 	# Rules §8а.11: put in at once, in a cleared room only (in a fight the
 	# screen's pause would be a free breather); till then it lies and glows.
 	if d.state != RunDirector.State.CLEARED:
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), Events.CAPTION_INFO)
 		return
-	d._offered = pickup
+	_offered = pickup
 	d.run.carried = [pickup.module_id] as Array[StringName]
 	Events.module_picked.emit(pickup.module_id)
 	offer_install(RunDirector.State.CLEARED)
 
 
 func _end_install() -> void:
-	d._offered = null
-	if d._state_before_install == RunDirector.State.BASEMENT:
+	_offered = null
+	if state_before_install == RunDirector.State.BASEMENT:
 		# The module bought in the basement is answered: back in it (§8з.3).
 		d.get_tree().paused = false
 		d.set_state(RunDirector.State.BASEMENT)
 		ctx.talks.refresh_offers()
 		return
-	if d._state_before_install == RunDirector.State.PREPARE:
+	if state_before_install == RunDirector.State.PREPARE:
 		# The module bought before the climb is answered: the screen again with a
 		# purchase left (§8в.16в), else the climb begins.
 		_after_purchase()
 		return
 	d.get_tree().paused = false
-	d.set_state(d._state_before_install)
+	d.set_state(state_before_install)
 
 
 func _remove_pickup(pickup: ModulePickup) -> void:
-	d._pickups.erase(pickup)
+	pickups.erase(pickup)
 	if is_instance_valid(pickup):
 		pickup.queue_free()
 
@@ -673,7 +699,7 @@ func drop_pickups() -> void:
 	for pickup in get_pickups():
 		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
 		pickup.queue_free()
-	d._pickups.clear()
+	pickups.clear()
 	if ctx.arena != null and d.is_inside_tree():
 		for note in d.get_tree().get_nodes_in_group(Groups.NOTE_PICKUPS):
 			if ctx.arena.is_ancestor_of(note):

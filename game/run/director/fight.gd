@@ -148,7 +148,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	# Task 71, S9 (§8ях.7): a copier's copy gives no scrap and no finds.
 	if is_instance_valid(enemy) and enemy.has_meta(Enemy.COPY_META):
 		return
-	ctx.purchases._roll_loot(enemy, hit)
+	ctx.purchases.roll_loot(enemy, hit)
 
 
 ## Task 67 (levels.csv, «Утилизатор» level 3: «10 и +1 лома»): its kill - a danger of

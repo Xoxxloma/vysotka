@@ -320,7 +320,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
 		[ResidentEvents.QUEUE, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
-			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks, Styles.held_back(d.run, true))
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks, Styles.held_back(d.run, true))
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
@@ -348,7 +348,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_offer_event_augments(ids, false, OVERCLOCK.roll(ids, chance, rng) if chance > 0.0 else ([] as Array[StringName]))
 		[ResidentEvents.GRANNY, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
-			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks)
 			d._upgrades_drawn += 1
 			if not ids.is_empty():
 				d._upgrade_offer = ids
@@ -358,7 +358,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.upgrade_offered.emit(ids.duplicate())
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), d._run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
+			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + d._augments_drawn), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), ctx.purchases.run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
 			d._augments_drawn += 1
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
@@ -488,7 +488,7 @@ func foreman_prize() -> void:
 		info.merge(_norm.call(&"record"))
 		_norm = null
 	d.event_done.emit(info)
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), d._run_perks)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + d._upgrades_drawn), ctx.purchases.run_perks)
 	d._upgrades_drawn += 1
 	if not ids.is_empty():
 		d._upgrade_offer = ids

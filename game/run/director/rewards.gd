@@ -383,7 +383,7 @@ func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if d.state != RunDirector.State.CLEARED or not d._upgrade_pickups.has(pickup):
 		return
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), d._run_perks)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + d._upgrades_drawn), ctx.purchases.run_perks)
 	d._upgrades_drawn += 1
 	if ids.is_empty():
 		d._upgrade_pickups.erase(pickup)
@@ -481,7 +481,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 	if d.run == null:
 		Upgrades.offer_levels(levels)
 		return
-	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
+	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + ctx.purchases.rerolls_used * 7)
 	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
@@ -631,7 +631,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
 	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
-		d._run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
+		ctx.purchases.run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
 	d._augments_drawn += 1
 	count_augment_taken()
 	if ids.is_empty():

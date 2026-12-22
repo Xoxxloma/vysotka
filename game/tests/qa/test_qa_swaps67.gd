@@ -69,7 +69,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 					break
 		if id != ModuleDb.NONE and not ModuleDb.is_passive(id):
 			held.append(id)
-	director.set(&"_run_pool", held)
+	director.ctx.purchases.run_pool = held
 	await physics_frames(3)
 	var before := drum.drum.module_ids().duplicate()
 	var to := arena.global_position - player.global_position

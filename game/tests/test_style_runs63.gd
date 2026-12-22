@@ -320,7 +320,7 @@ func test_a_style_run_buys_the_preset() -> bool:
 		check_eq((_director.ctx.hero as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
 		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")
 		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
-		check_eq(_director._run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
+		check_eq(_director.ctx.purchases.run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
 		var file := ConfigFile.new()
 		file.load(MetaStore.file())
 		for id: StringName in save:

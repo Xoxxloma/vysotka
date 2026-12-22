@@ -2113,7 +2113,7 @@ private | game/run/director/endings.gd | 5
 private | game/run/director/events.gd | 28
 private | game/run/director/f1.gd | 11
 private | game/run/director/fight.gd | 4
-private | game/run/director/purchases.gd | 115
+private | game/run/director/purchases.gd | 11
 private | game/run/director/rewards.gd | 132
 private | game/run/director/rooms.gd | 63
 private | game/run/director/talks.gd | 7

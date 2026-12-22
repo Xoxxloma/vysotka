@@ -298,13 +298,6 @@ var _roof_waves_due: Array[WaveDef] = []
 ## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
 var _loot_rng: RandomNumberGenerator
-## Modules lying in the room.
-var _pickups: Array[ModulePickup] = []
-## The module the install screen is about; null outside State.INSTALL.
-var _offered: ModulePickup
-var _state_before_install: State = State.FIGHT
-## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
-var _climb_bought: Array[StringName] = []
 ## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
 var _talk: BasementTalk
 ## The things of the room's choice (rules §8а.9).
@@ -323,16 +316,10 @@ var _augments_drawn: int = 0
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
 var _fists: Fists
-## §8л (task 17): the teacher's tasks, the shelter's pools, «Фора», the rerolls, the swaps (67.2).
+## §8л (task 17): the teacher's tasks of the run.
 var _teacher: TeacherTasks
 ## Rules §8м.4: «Шлейф»'s strips (setup).
 var _trail: MetaTrail
-var _run_pool: Array[StringName] = []
-var _run_perks: Array[StringName] = []
-var _meta_laid: bool = false
-var _head_start: Array[StringName] = []
-var _rerolls_used: int = 0
-var _swaps_used: int = 0
 ## Rules §8н.7-9: the run began before the first return of a new game (the
 ## shelter empty, the hall on its way).
 var _first_run: bool = false
@@ -496,12 +483,7 @@ func begin(run_seed: int) -> void:
 	# Rules §8л.1: the purchases off the knobs till the shelter's door (lay_meta);
 	# a run without the shelter lays them before its first room.
 	MetaPerks.clear()
-	_meta_laid = false
-	_run_pool.clear()
-	_run_perks.clear()
-	_head_start.clear()
-	_rerolls_used = 0
-	_swaps_used = 0
+	ctx.purchases.new_run()
 	ctx.fight.new_run()
 	_first_run = story_on() and not MetaStore.has_returned()
 	ctx.doors.rooms_before_tier = 0
@@ -523,7 +505,6 @@ func begin(run_seed: int) -> void:
 	run.tier.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
 	ctx.endings.new_run()
-	_climb_bought.clear()
 	# Rules §8в.16г: the guards' whole words once a run.
 	Guards.new_run()
 	if ctx.drum != null:
@@ -543,7 +524,7 @@ func begin(run_seed: int) -> void:
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if ctx.waves != null:
 			ctx.waves.stop()
-		ctx.purchases._offer_climb()
+		ctx.purchases.offer_climb()
 		return
 	enter_room(true)
 
@@ -562,7 +543,7 @@ func hall_open() -> bool:
 
 ## True while the run is in its basement (rules §8з).
 func in_basement() -> bool:
-	return state == State.BASEMENT or state == State.INSTALL and _state_before_install == State.BASEMENT
+	return state == State.BASEMENT or state == State.INSTALL and ctx.purchases.state_before_install == State.BASEMENT
 
 
 func get_allies() -> Array[BasementAlly]:
@@ -595,12 +576,12 @@ func lay_meta() -> void:
 
 ## The active augmentations this run may draw (§8л.10), fixed at the shelter's door.
 func run_augment_pool() -> Array[StringName]:
-	return _run_pool.duplicate()
+	return ctx.purchases.run_pool.duplicate()
 
 
 ## The teacher's perks in this run's pool of upgrades (§8л.12), fixed at the door.
 func run_teacher_perks() -> Array[StringName]:
-	return _run_perks.duplicate()
+	return ctx.purchases.run_perks.duplicate()
 
 
 ## The teacher's tasks and perks of the run (TeacherTasks).
@@ -619,12 +600,12 @@ func grant_upgrade(id: StringName) -> void:
 
 ## The upgrades «Фора» gave this run.
 func head_start_ids() -> Array[StringName]:
-	return _head_start.duplicate()
+	return ctx.purchases.head_start.duplicate()
 
 
 ## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
 func rerolls_left() -> int:
-	return maxi(MetaPerks.steps_acting(&"reroll") - _rerolls_used, 0)
+	return maxi(MetaPerks.steps_acting(&"reroll") - ctx.purchases.rerolls_used, 0)
 
 
 func reroll_upgrades() -> bool:
@@ -686,12 +667,12 @@ func skip_shop() -> bool:
 
 ## Rules §8в.16в: purchases left before the climb this run (`meta/purchases`, each thing once).
 func climb_purchases_left() -> int:
-	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - _climb_bought.size(), 0)
+	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - ctx.purchases.climb_bought.size(), 0)
 
 
 ## What this run bought before the climb, in order: &"module", &"hp".
 func climb_bought_items() -> Array[StringName]:
-	return _climb_bought.duplicate()
+	return ctx.purchases.climb_bought.duplicate()
 
 
 ## A price knob (TierRewards), whole and not below 0.

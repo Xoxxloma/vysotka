@@ -352,7 +352,7 @@ func refresh_offers() -> void:
 			ally.set_offer("", false)
 			continue
 		var thing := _capitalized(line.get_slice(" ·", 0))
-		if d._climb_bought.has(RunDirector.CLIMB_THINGS[key]):
+		if ctx.purchases.climb_bought.has(RunDirector.CLIMB_THINGS[key]):
 			ally.set_offer(Strings.of(OFFER_SPENT) % thing, false)
 		elif d.climb_purchases_left() <= 0:
 			ally.set_offer(Strings.of(OFFER_NO_MORE) % thing, false)
@@ -379,7 +379,7 @@ func on_buy_asked(ally: BasementAlly) -> void:
 		d.ally_screen_asked.emit(ally.who)
 		return
 	if ally.who == BasementAlly.ENGINEER:
-		if ctx.purchases._can_buy(&"meta/module_price") and d.has_drum():
+		if ctx.purchases.can_buy(&"meta/module_price") and d.has_drum():
 			d._talk.end_talk()
 			d.buy_module()
 	elif ally.who == BasementAlly.DOCTOR:
