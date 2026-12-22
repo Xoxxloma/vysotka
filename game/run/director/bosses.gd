@@ -429,7 +429,7 @@ func _win_tier() -> void:
 ## the boss. Since §8с the run goes on after her fall; left there, they pinned
 ## the hero by the door to the stairs (QA's soak of 55bd096, step 3).
 func _drop_strays() -> void:
-	for node in d.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in d.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Boss or not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
 		node.queue_free()

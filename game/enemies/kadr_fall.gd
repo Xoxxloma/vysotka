@@ -42,7 +42,7 @@ func _init(kadrovik: Kadrovik) -> void:
 ## His last blow: his clerks gone, his attacks out - nothing of his hurts the hero from now on.
 func put_out() -> void:
 	var clerks: Array[Node] = []
-	for node in k.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in k.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if (node is Department or node is Courier) and not node.is_queued_for_deletion():
 			clerks.append(node)
 	for group in GROUPS:

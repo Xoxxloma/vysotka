@@ -95,7 +95,7 @@ func _ready() -> void:
 	# The critic's look at slice A: in the room's count (the wave director's) but no
 	# target - not in the enemies' group, which the drum's choices (ModuleEffects
 	# ._targets: «Разрядник» struck the stage's glass), the grab and the rest scan.
-	remove_from_group(GROUP)
+	remove_from_group(Groups.ENEMIES)
 	separation_enabled = false
 	knockback_scale = 0.0
 	# §8яе.2: blows and shots go through him - his hurtbox in no layer of the world
@@ -108,7 +108,7 @@ func _ready() -> void:
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	seed_with(_seed)
 	_dress()
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
 	_tell_bar()
 	if not Events.player_hit.is_connected(_on_player_hit):
 		Events.player_hit.connect(_on_player_hit)
@@ -228,7 +228,7 @@ func _call_wave() -> void:
 		strengths.append(wave_strength(wave))
 	var sent: Array = call_copies.call(strengths) if call_copies.is_valid() else []
 	# §8яе.3: «со сборкой игрока» - each copy the hero's drum as its wave begins.
-	var controller := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+	var controller := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	for index in sent.size():
 		var copy: Variant = sent[index]
 		if copy is HostCopy:
@@ -318,7 +318,7 @@ func _board(board: LedBoard, text: String) -> void:
 
 
 func _arena_node() -> Node:
-	return get_tree().get_first_node_in_group(ARENA_GROUP) if is_inside_tree() else null
+	return get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
 
 
 ## His fall (§8яе.2): the figure out, the bar gone; the director ends the arena (fell).

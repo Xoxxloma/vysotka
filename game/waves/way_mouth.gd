@@ -24,7 +24,7 @@ static func spot(way: Dictionary, radius: float) -> Vector3:
 ## True while an enemy's body stands on `way`'s spot for one of `radius`.
 static func taken(tree: SceneTree, way: Dictionary, radius: float) -> bool:
 	var at := spot(way, radius)
-	for node: Node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead() or enemy.collision_layer == 0:
 			continue

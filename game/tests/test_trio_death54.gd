@@ -154,7 +154,7 @@ func test_her_body_lies_in_the_room_no_enemy_and_no_obstacle() -> bool:
 	check(_bodies().is_empty(), "control: no body while she lives")
 	await _fall(boss)
 	check(not is_instance_valid(boss) or boss.is_queued_for_deletion() or boss.health.is_dead(), "she herself is gone, as every dead enemy")
-	var live := tree.get_nodes_in_group(Enemy.GROUP).filter(func(node: Node) -> bool: return node is Boss and not node.is_queued_for_deletion())
+	var live := tree.get_nodes_in_group(Groups.ENEMIES).filter(func(node: Node) -> bool: return node is Boss and not node.is_queued_for_deletion())
 	check(live.is_empty() and _her() == null, "task 54 she is no live enemy of the room")
 	var bodies := _bodies()
 	check_eq(bodies.size(), 1, "task 54 her body lies in the room")

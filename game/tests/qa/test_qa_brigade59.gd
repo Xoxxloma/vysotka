@@ -190,7 +190,7 @@ func _unhurt() -> void:
 
 ## The marks lit in a white of the HUD's text: no red, no teal.
 func _check_marks_white() -> void:
-	var hud := tree.get_first_node_in_group(GameHud.GROUP) as GameHud
+	var hud := tree.get_first_node_in_group(Groups.GAME_HUD) as GameHud
 	var bar := hud.get_plan_bar() if hud != null else null
 	var marks := bar.get_parent().get_node_or_null(^"OverheatMarks") if bar != null else null
 	check(marks != null and (marks as Control).is_visible_in_tree(), "§8яц.1 the marks under «ПЛАН» seen in the overheat")
@@ -274,7 +274,7 @@ func _throws_within(from: float, seconds: float) -> int:
 
 ## The marks under the plan now: [how many, how many lit].
 func _marks() -> Vector2i:
-	var hud := tree.get_first_node_in_group(GameHud.GROUP) as GameHud
+	var hud := tree.get_first_node_in_group(Groups.GAME_HUD) as GameHud
 	var bar := hud.get_plan_bar() if hud != null else null
 	var marks := bar.get_parent().get_node_or_null(^"OverheatMarks") if bar != null else null
 	if marks == null:

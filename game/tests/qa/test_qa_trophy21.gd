@@ -26,7 +26,7 @@ func _done() -> void:
 
 
 func _the_boss() -> Node3D:
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Boss and main.is_ancestor_of(node):
 			return node
 	return null

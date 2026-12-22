@@ -16,7 +16,6 @@
 class_name Enemy
 extends CharacterBody3D
 
-const GROUP := &"enemies"
 const COPY_META := &"copy_share"  # Task 71, S9: on a copier's copy - the share of its original's health and blows (Copier).
 ## Rules §8яу.38-42 (task 58): the psychosis ladder's say over the walk, the pauses, the damage.
 const LADDER := preload("res://drum/psychosis_ladder.gd")
@@ -135,8 +134,6 @@ const SHAFT_TAG := &"shaft"
 const WALL_TAG := &"wall"
 ## Kinds of the player's blows: a wall slam they cause is the player's damage too.
 const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
-## The room is found by this group (Arena.GROUP) to ask it where the shaft is.
-const ARENA_GROUP := &"arena"
 ## A flung enemy strikes those whose body comes this close to its own (bump, «Чапаев»).
 const THROW_HIT_MARGIN := 0.25
 ## An elite has no colour of its own (rules §7, D-043; gold is ours (the allies', art bible §2, from 4 December), the elite more red):
@@ -282,7 +279,7 @@ static var _search_tick: int = -1
 static var _search_metres: float = 0.0
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.ENEMIES)
 	collision_layer = Layers.ENEMY_BODY
 	collision_mask = BODY_MASK
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -739,7 +736,7 @@ static func knocked_into(target: Node3D, target_radius: float, reach: float) -> 
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return null
 	var here := flat(target.global_position)
-	for node in target.get_tree().get_nodes_in_group(GROUP):
+	for node in target.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == target or not other.is_knocked():
 			continue
@@ -805,7 +802,7 @@ static func damage_scale_of(source: Node) -> float:
 func is_last_in_room() -> bool:
 	if not is_inside_tree():
 		return false
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy or node is Support or Phantom.is_phantom(node):
 			continue
 		var other: Enemy = node
@@ -880,7 +877,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 	var blocker_room := 0.0
 	var blocker_ahead := INF
 	var inside_somebody := false
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node

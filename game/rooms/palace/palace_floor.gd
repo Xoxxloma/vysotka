@@ -14,7 +14,7 @@ const MAX_VICTIMS := 32
 static func arena_of(node: Node) -> Arena:
 	if node == null or not node.is_inside_tree():
 		return null
-	return node.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	return node.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 
 
 ## `world` in the room's XZ (x = X, y = Z).
@@ -53,7 +53,7 @@ static func refresh(arena: Arena, rect: Rect2) -> void:
 		arena.nav.open(rect)
 	if not arena.is_inside_tree():
 		return
-	for node in arena.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and is_instance_valid(node):
 			node.set(&"_repath_left", 0.0)
 
@@ -116,7 +116,7 @@ static func _bodies(node: Node) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	if node == null or not node.is_inside_tree():
 		return out
-	for found in node.get_tree().get_nodes_in_group(&"player") + node.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for found in node.get_tree().get_nodes_in_group(&"player") + node.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if found is Node3D and is_instance_valid(found) and not found.is_queued_for_deletion() and not out.has(found):
 			out.append(found as Node3D)
 	return out
@@ -132,7 +132,7 @@ static func _radius_of(body: Node3D) -> float:
 ## Callable(world: Vector3) -> bool) while it is warned lies there till the blow
 ## `till` seconds off. `held`: the caller's, by instance id.
 static func hold_the_thrown(node: Node, covers: Callable, till: float, held: Dictionary) -> void:
-	for found in node.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for found in node.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := found as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue

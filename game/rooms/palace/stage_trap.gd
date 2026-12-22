@@ -113,7 +113,7 @@ func covers(world: Vector3) -> bool:
 ## Somebody stands on it (the hero or an enemy, alive or lying - not one
 ## flying over it: a thrown or pushed body), so it does not open.
 func occupied() -> bool:
-	for node in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var body := node as Node3D
 		if body == null or not is_instance_valid(body) or body.is_queued_for_deletion():
 			continue

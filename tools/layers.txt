@@ -7,9 +7,9 @@
 core/* | core
 autoload/* | core
 text/* | core
-ui/palette.gd | core
-run/save_file.gd | core
-run/meta_store.gd | core
+core/palette.gd | core
+core/save/save_file.gd | core
+core/save/meta_store.gd | core
 
 # 1 shared: node-less models, the view kit, the sound kit
 drum/drum.gd | shared

@@ -377,7 +377,7 @@ func _on_struck(hits: int, _kills: int, charged: bool, carried: bool) -> void:
 ## file of a hammer's click in SfxPlayer) as the drum clicks on.
 func _on_drum_spun() -> void:
 	play(&"drum_spin")
-	var drum := _drum if is_instance_valid(_drum) else (get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController if is_inside_tree() else null)
+	var drum := _drum if is_instance_valid(_drum) else (get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if is_inside_tree() else null)
 	if drum == null or drum.last_spin.get("via", &"") != DrumController.VIA_Q:
 		return
 	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
@@ -500,7 +500,7 @@ func _bind_hero_and_drum() -> void:
 		if _strike != null and not _strike.struck.is_connected(_on_struck):
 			_strike.struck.connect(_on_struck)
 	if not is_instance_valid(_drum):
-		_drum = get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+		_drum = get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 		if _drum != null and not _drum.charged.is_connected(_on_charged):
 			_drum.charged.connect(_on_charged)
 			_drum.wheel_clicked.connect(_on_wheel_clicked)

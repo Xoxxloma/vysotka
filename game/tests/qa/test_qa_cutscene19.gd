@@ -21,7 +21,7 @@
 ## PENDING till `class_name Cutscene` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://run/meta_store.gd"
+const META := "res://core/save/meta_store.gd"
 const SCENE_ID := &"before_the_job"
 const SKIP_WORDS := "удерживай E — пропустить"
 ## story/comics 0 (game-developer2, plan 26 A2): the scenes of task 19 under test here, not

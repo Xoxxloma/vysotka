@@ -97,7 +97,7 @@ func _until_she_lies(boss: Boss, more: float) -> void:
 ## Her creeps in the room: every enemy she called (Boss.TENANT_META), not yet freed.
 func _her_creeps() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and not node is Boss and node.has_meta(Boss.TENANT_META) and not node.is_queued_for_deletion():
 			out.append(node as Enemy)
 	return out

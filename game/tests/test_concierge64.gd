@@ -67,7 +67,7 @@ func cleanup() -> void:
 		Events.player_stunned.disconnect(_on_stunned)
 	Tuning.remove_modifiers(SOURCE)
 	if _player != null and is_instance_valid(_player):
-		for group: StringName in [Enemy.GROUP, BossKeysThrow.GROUP]:
+		for group: StringName in [Groups.ENEMIES, BossKeysThrow.GROUP]:
 			for node in _player.get_tree().get_nodes_in_group(group):
 				if node is not Boss:
 					node.queue_free()

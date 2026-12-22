@@ -14,7 +14,6 @@ extends Node3D
 ## The player pressed `interact` beside it.
 signal taken(pickup: UpgradePickup)
 
-const GROUP := &"upgrade_pickups"
 const REACH := 1.5
 const TITLE := &"PICKUP_UPGRADE"
 const HINT_TEXT := "E"
@@ -29,10 +28,10 @@ var _hint: Label3D
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.UPGRADE_PICKUPS)
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
-	FindLook.upgrade_shows(get_tree().get_first_node_in_group(RunDirector.GROUP), shows, tints)
+	FindLook.upgrade_shows(get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR), shows, tints)
 	var find := FindLook.build(self, FindLook.Kind.RATION, shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:

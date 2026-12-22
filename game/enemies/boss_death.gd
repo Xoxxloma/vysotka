@@ -104,7 +104,7 @@ func begin() -> void:
 ## not under her: by the free points of FREE_STEPS and her arms' two, less
 ## HERO_UNDER where he would stand within HERO_CLEAR of her lying body.
 func _free_front(wish: Vector3) -> Vector3:
-	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP) as Arena
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null:
 		return wish
 	var hero := b.target.global_position if b.has_live_target() else Vector3.INF
@@ -139,7 +139,7 @@ func _free_front(wish: Vector3) -> Vector3:
 ## freed - no death of theirs, so no kill of the hero's in the run's record, no
 ## body); stilled first: a creep ticked later in this very tick lands no blow.
 func dismiss_creeps() -> void:
-	for node in b.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in b.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == b or not node.has_meta(Boss.TENANT_META) or node.is_queued_for_deletion():
 			continue
 		node.set_physics_process(false)
@@ -218,7 +218,7 @@ func tick(delta: float) -> bool:
 ## Task 109: every board of her room - its notices (LED_BOSS1_*: «ПОСТОРОННЕМУ ЯВИТЬСЯ НА ВАХТУ»
 ## over her body before) stopped, BOARD_TEXT still on it till the room goes, its light flashing.
 func boards_answer() -> void:
-	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP)
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA)
 	if arena == null:
 		return
 	for node in b.get_tree().get_nodes_in_group(LedBoard.GROUP):
@@ -248,7 +248,7 @@ func _start() -> void:
 func leave_body() -> Node3D:
 	if not down or b.visual == null:
 		return null
-	var arena := b.get_tree().get_first_node_in_group(Boss.ARENA_GROUP) as Arena
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var room := arena.get_node_or_null(^"Geometry") as Node3D if arena != null else null
 	if room == null:
 		return null

@@ -36,7 +36,7 @@ func test_the_ration_of_an_upgrade() -> bool:
 	var pickup := UpgradePickup.new()
 	holder.add_child(pickup)
 	await physics_frames(2)
-	check(pickup.is_in_group(UpgradePickup.GROUP), "control: an upgrade as before")
+	check(pickup.is_in_group(Groups.UPGRADE_PICKUPS), "control: an upgrade as before")
 	var title := pickup.find_child("Title", true, false) as Label3D
 	check(title != null and title.text == Strings.of(UpgradePickup.TITLE), "its title as before")
 	var model := pickup.find_child("Model", true, false) as Node3D

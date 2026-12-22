@@ -198,7 +198,7 @@ func _behind(boss: Boss) -> void:
 	var way := boss.direction_to_target()
 	var side := way.cross(Vector3.UP)
 	var past := Enemy.flat(boss.target.global_position) + way * boss.tune(&"boss/cleaner/collapse_behind")
-	var arena := boss.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var k := 0
 	for fall: Dictionary in boss._falls:
 		if not bool(fall["aimed"]):

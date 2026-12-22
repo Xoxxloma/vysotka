@@ -207,7 +207,7 @@ static func _on_lines(at: Vector3, half: float, lines: PackedVector3Array) -> bo
 
 
 func _floor_free(at: Vector3, radius: float) -> bool:
-	var arena := b.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null:
 		return true
 	var local := arena.to_local(at)

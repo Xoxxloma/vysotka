@@ -437,7 +437,7 @@ func _burst(amount: int) -> void:
 	sparks.name = "CrackSparks"
 	sparks.one_shot = true
 	sparks.explosiveness = 1.0
-	var root: Node = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	var root: Node = get_tree().get_first_node_in_group(Groups.ARENA)
 	if root == null:
 		root = _brute.get_parent() if is_instance_valid(_brute) and _brute.get_parent() != null else get_tree().root
 	root.add_child(sparks)
@@ -547,7 +547,7 @@ func _knocked_into_hazard() -> bool:
 	for target in EnvTargets.targets(_brute):
 		if target.touches(_brute):
 			return true
-	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null:
 		return false
 	# The edge's body holds a walker at its line (Arena: the pit's rail): the
@@ -733,7 +733,7 @@ func _overlay(material: Material) -> void:
 ## Broken: every plate leaves its bone and flies off.
 func _fly_off() -> void:
 	# The wreckage lies in the room (the arena; else beside the brute), never on it.
-	var root: Node = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) if is_inside_tree() else null
+	var root: Node = get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
 	if root == null and is_instance_valid(_brute) and _brute.get_parent() != null:
 		root = _brute.get_parent()
 	if root == null:

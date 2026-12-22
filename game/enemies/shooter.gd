@@ -520,7 +520,7 @@ func _fall_back() -> Vector3:
 ## at least keep_min from the target and no nearer to it than the shooter.
 ## Vector3.INF when there is none.
 func _cover_spot(left: Vector3) -> Vector3:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null or not has_live_target():
 		return Vector3.INF
 	var here := flat(global_position)
@@ -620,7 +620,7 @@ func _hiding_spot() -> Vector3:
 	var from := flat(target.global_position)
 	var best: Enemy = null
 	var best_distance := HIDE_REACH
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var creep := node as Creep
 		if creep == null or not creep.is_active():
 			continue

@@ -25,7 +25,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const BOOT := "res://boot.tscn"
 const GAME := "res://main.tscn"
-const META := "res://run/meta_store.gd"
+const META := "res://core/save/meta_store.gd"
 const ASK := "Начать заново? Лом, покупки, задания и история будут сброшены"
 const MENU_ORDER: Array[String] = ["Continue", "NewGame", "Settings", "Quit"]
 const MENU_TEXTS: Array[String] = ["Продолжить", "Новая игра", "Настройки", "Выход"]

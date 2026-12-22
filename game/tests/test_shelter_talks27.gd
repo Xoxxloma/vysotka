@@ -293,7 +293,7 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	check_eq(director.tier_number(), 3, "control: tier 3")
 	check_eq(director.room_type(), TierPlan.BOSS, "control: its boss's room, his hall")
 	var kadr: Kadrovik = null
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Kadrovik:
 			kadr = node as Kadrovik
 	check(kadr != null, "control: the Kadrovik came")

@@ -383,7 +383,7 @@ func _ready() -> void:
 	for which: Form in SHAPES:
 		shapes[which] = SHAPES[which].new()
 		add_child(shapes[which])
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
 	_tell_bar()
 	Events.player_hit.connect(_on_player_hit)
 	for worker in workers:

@@ -238,7 +238,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 	if stun <= 0.0 or hit == null or _clock < _haze_ready or psychosis() < Upgrades.tuned(&"haze/from"):
 		return
 	var enemy := hit.source as Node3D
-	if enemy == null or not is_instance_valid(enemy) or not enemy.is_in_group(ModuleEffects.ENEMY_GROUP) or not is_instance_valid(_effects):
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_in_group(Groups.ENEMIES) or not is_instance_valid(_effects):
 		return
 	_haze_ready = _clock + Upgrades.tuned(&"haze/every")
 	_effects._stun(enemy, stun)

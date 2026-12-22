@@ -59,7 +59,7 @@ func _run(tour: float, seed: int) -> void:
 func _room_now() -> Array:
 	var info := _director.room_info()
 	var enemies := 0
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if not EnemyWarmup.is_warmup(node):
 			enemies += 1
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
@@ -187,7 +187,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 		await physics_frames(2)
 		var waves := _scene.get(&"waves") as WaveDirector
 		rivals = maxi(rivals, waves.get_enemies().size())
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if not EnemyWarmup.is_warmup(node):
 				rivals = maxi(rivals, 1)
 	check_eq(rivals, 0, "the tour: no shock-worker")

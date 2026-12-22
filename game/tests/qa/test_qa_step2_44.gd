@@ -65,7 +65,7 @@ func _fresh(steps: Dictionary = {}) -> void:
 	MetaStore.path = META_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	for id: StringName in steps:
-		load("res://run/meta_store.gd").call(&"set_steps", id, int(steps[id]))
+		load("res://core/save/meta_store.gd").call(&"set_steps", id, int(steps[id]))
 
 
 func _gone() -> void:

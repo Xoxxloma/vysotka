@@ -63,7 +63,7 @@ static func place(parent: Node, hero: Node3D, at: Vector3) -> Decoy:
 	var decoy := Decoy.new()
 	decoy.name = "Decoy"
 	decoy._hero = hero
-	var arena := parent.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) if parent.is_inside_tree() else null
+	var arena := parent.get_tree().get_first_node_in_group(Groups.ARENA) if parent.is_inside_tree() else null
 	var room := arena.get_node_or_null(^"Geometry") if arena != null else null
 	(room if room != null else parent).add_child(decoy)
 	decoy.global_position = at
@@ -106,7 +106,7 @@ func _take() -> void:
 	if not is_inside_tree() or not is_instance_valid(_hero):
 		return
 	var reach := tuned(&"decoy/radius")
-	for node: Node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.target != _hero or ignores(enemy) or enemy.health == null or enemy.health.is_dead():
 			continue

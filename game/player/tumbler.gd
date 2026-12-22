@@ -65,7 +65,7 @@ func slow_round(player: Node3D) -> void:
 	var radius := Upgrades.leveled(&"upgrade/tumbler_radius")
 	if share <= 0.0 or not player.is_inside_tree():
 		return
-	for node in player.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in player.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue

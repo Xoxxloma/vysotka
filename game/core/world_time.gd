@@ -39,8 +39,6 @@ const TUNING: Dictionary[StringName, float] = {
 ## tenants, phantoms and the rest as any enemy.
 const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core"]
 const HERO_GROUP := &"player"
-## Enemy.GROUP (no reference to Enemy here: the core's clock is below the enemies).
-const ENEMIES := &"enemies"
 ## The world's loose bodies falling of themselves (the kamikaze's wreck): their
 ## piles slowed by the shot's node (drum/slowtime.gd) - their speeds, gravity and
 ## timers. What the hero throws flies as ever (his deed).
@@ -82,7 +80,7 @@ static func begin(owner: Node) -> void:
 static func boss_in(tree: SceneTree) -> bool:
 	if tree == null:
 		return false
-	for node in tree.get_nodes_in_group(ENEMIES):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if not is_instance_valid(node) or node.is_queued_for_deletion() or not BOSS_ROLES.has(_role_of(node)):
 			continue
 		var health: Variant = node.get(&"health")

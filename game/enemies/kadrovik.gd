@@ -254,7 +254,7 @@ func _ready() -> void:
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP) if is_inside_tree() else null
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD) if is_inside_tree() else null
 	moves.call(&"warm")
 	_take_seat.call_deferred()
 	_tell_bar()
@@ -339,7 +339,7 @@ func is_fallen() -> bool:
 ## His seat: the hall's desk by its far wall (OfficeRooms.BOSS_DESK) when he is in the boss's hall;
 ## where he was put otherwise (a test, F1). He faces the hall's near wall.
 func _take_seat() -> void:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena if is_inside_tree() else null
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena if is_inside_tree() else null
 	if arena != null and arena.layout != null and arena.layout.id == OfficeRooms.BOSS_HALL_ID:
 		global_position = arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
 	face(Vector3.BACK)
@@ -347,7 +347,7 @@ func _take_seat() -> void:
 
 ## The hall in the world's XZ (the Resolution's way): the arena's, else 24 x 18 round him.
 func hall() -> Rect2:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena if is_inside_tree() else null
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena if is_inside_tree() else null
 	if arena != null and arena.layout != null:
 		var size := arena.layout.size
 		return Rect2(Vector2(arena.global_position.x, arena.global_position.z) - size * 0.5, size)
@@ -600,7 +600,7 @@ func _die(_hit: HitInfo) -> void:
 	_final_left = -1.0
 	moves.call(&"cancel")
 	KadrSeal.clear()
-	remove_from_group(GROUP)
+	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0
 	collision_mask = 0
 	if hurtbox != null:

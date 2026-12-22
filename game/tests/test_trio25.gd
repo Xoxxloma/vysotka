@@ -44,9 +44,9 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 
 func _end() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
+	for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
 		for node in _player.get_tree().get_nodes_in_group(group):
-			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Enemy.GROUP):
+			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Groups.ENEMIES):
 				continue
 			node.queue_free()
 

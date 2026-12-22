@@ -49,8 +49,6 @@ signal charged(seconds: float)
 ## wheel never stops on (no click: no sound, no record).
 signal wheel_clicked(click: Dictionary)
 
-## The group of the drum's controller: game-developer's Strike finds it there.
-const GROUP := &"drum_controller"
 ## Rules §8яу.2-3 (task 50): the overclock's numbers (drum/overclock.gd).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## Task 66.10а: the wheel's probe (drum/drum_wheel.gd).
@@ -163,7 +161,7 @@ var _sent_psychosis: Array[float] = []
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.DRUM_CONTROLLER)
 	# Registers every key at start, so the debug HUD lists them before the first use.
 	for key: StringName in TUNING:
 		_tune(key)

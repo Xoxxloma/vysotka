@@ -468,7 +468,7 @@ func get_taken_text() -> String:
 
 
 func _refresh_taken() -> void:
-	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	_build.refresh(get_tree().get_first_node_in_group(&"run_director"), drum)
 
 

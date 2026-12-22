@@ -309,7 +309,7 @@ func _heal(delta: float, frame: int) -> void:
 	var reach := radius()
 	var rate := heal_rate(reach)
 	var cap := knob(&"bell/heal_cap")
-	for node: Node in source.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in source.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is not Enemy or node.is_in_group(GROUP) or Phantom.is_phantom(node):
 			continue
 		var other: Enemy = node

@@ -137,6 +137,7 @@ FreightLift
 Fused
 FusedLook
 GameHud
+Groups
 Guards
 HallBoard
 Headlights

@@ -335,7 +335,7 @@ func _look() -> void:
 			notice(AMPOULE)
 	_look_psychosis()
 	if not seen(ARMORED_BRUTE):
-		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var enemy := node as Enemy
 			if enemy == null or not enemy.is_active() or not enemy.has_method(&"armor"):
 				continue

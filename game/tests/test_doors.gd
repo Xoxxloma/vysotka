@@ -135,7 +135,7 @@ func _pickup(id: StringName, at: Vector3) -> ModulePickup:
 func test_module_pickup_shows_what_it_is() -> bool:
 	var pickup := _pickup(&"ram", Vector3.ZERO)
 	await physics_frames(2)
-	check(pickup.is_in_group(ModulePickup.GROUP), "in the group of module pickups")
+	check(pickup.is_in_group(Groups.MODULE_PICKUPS), "in the group of module pickups")
 	check_eq(pickup.letter(), ModuleDb.get_def(&"ram").title.substr(0, 1), "the letter is the first of the module's name")
 	check_eq((pickup.get_node(^"Letter") as Label3D).text, pickup.letter(), "and it is written on the block")
 	var title := pickup.get_node(^"Title") as Label3D

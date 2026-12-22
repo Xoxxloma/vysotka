@@ -73,7 +73,7 @@ static func spots(boss: Boss, rng: RandomNumberGenerator) -> Array[Vector3]:
 
 ## `spot` taken into `out` when the floor is free there and it is apart from the rest.
 static func _add(boss: Boss, out: Array[Vector3], spot: Vector3, radius: float) -> bool:
-	var arena := boss.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena != null:
 		if arena.over_pit(spot, radius * 0.5):
 			return false

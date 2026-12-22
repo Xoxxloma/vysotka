@@ -161,7 +161,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	_director.note_dropped.connect(func(note: int) -> void: dropped.append(note))
 	await _clear()
 	check_eq(dropped.size(), 1, "§8ч.1 a cleared fight room leaves a note (notes/chance 1)")
-	var notes := get_tree_nodes(NotePickup.GROUP)
+	var notes := get_tree_nodes(Groups.NOTE_PICKUPS)
 	check_eq(notes.size(), 1, "it lies there")
 	if notes.is_empty():
 		return true
@@ -207,7 +207,7 @@ func test_the_stray_thing_s_touch_a_real_note_at_once() -> bool:
 	_director.call(&"_drop_reality_note")
 	await physics_frames(1)
 	check(dropped.size() == 1 and Archive.is_real(dropped[0]), "§8ч.6 the stray thing touched: a real note at once: %s" % [dropped])
-	var notes := get_tree_nodes(NotePickup.GROUP)
+	var notes := get_tree_nodes(Groups.NOTE_PICKUPS)
 	check_eq(notes.size(), 1, "it lies there")
 	return true
 

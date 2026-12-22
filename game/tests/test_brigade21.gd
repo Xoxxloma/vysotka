@@ -92,7 +92,7 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 		check_near(foreman.body_radius, BrigadeWorker.FOREMAN_BODY.y, "§3 the foreman's 0.75")
 	check_eq(brigade.chains.size(), 4, "§8у.2 a chain between neighbours")
 	for worker in brigade.workers:
-		check(worker.is_in_group(Enemy.GROUP), "an enemy for the fists and the drum")
+		check(worker.is_in_group(Groups.ENEMIES), "an enemy for the fists and the drum")
 		var look := worker.visual.get_node_or_null(^"Look") as CharacterVisual
 		if look != null and look.has_model():
 			check(worker.visor != null and (worker.visor.material_override as StandardMaterial3D).albedo_color == BrigadeWorker.VISOR_LIT, "§8у.1 (the author, 7 Dec: red) the red visor")

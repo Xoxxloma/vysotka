@@ -136,7 +136,7 @@ func _perks() -> Script:
 
 ## MetaStore as a script: its new calls (steps, set_steps, tier_reached) through call().
 static func _store() -> Script:
-	return load("res://run/meta_store.gd")
+	return load("res://core/save/meta_store.gd")
 
 
 static func _global(name: StringName) -> Script:

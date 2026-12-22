@@ -26,7 +26,7 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	# §8яе.5: no target of the drum's choices, the grab, the scans - its breaking is its own.
-	remove_from_group(GROUP)
+	remove_from_group(Groups.ENEMIES)
 	if health != null:
 		health.pre_hit = _host_pre_hit
 
@@ -65,7 +65,7 @@ func _rams() -> void:
 	if broken:
 		return
 	var speed := Tuning.f(&"shaft/min_speed", 6.0)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is not HostCopy:
 			continue
 		var copy: HostCopy = node

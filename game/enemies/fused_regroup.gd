@@ -72,14 +72,14 @@ func tick(delta: float) -> bool:
 
 ## Where he would grow out now (world), Vector3.INF for nowhere.
 func pick() -> Vector3:
-	var arena := _fused.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := _fused.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null or not _fused.has_live_target():
 		return Vector3.INF
 	var hero := _fused.target.global_position
 	var keep := _fused.tune(&"fused/regroup_hero_min")
 	var reach := _fused.aura_radius()
 	var others: Array[Enemy] = []
-	for node: Node in _fused.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in _fused.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other != null and other != _fused and other.health != null and not other.health.is_dead():
 			others.append(other)
@@ -198,7 +198,7 @@ func _step(delta: float) -> void:
 func _taken(at: Vector3) -> bool:
 	if not at.is_finite():
 		return true
-	for node: Node in _fused.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in _fused.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == _fused or other.health == null or other.health.is_dead():
 			continue

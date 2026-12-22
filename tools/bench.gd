@@ -112,7 +112,7 @@ func _initialize() -> void:
 	settings.call(&"set_fps_cap", 0)
 	settings.call(&"set_window_mode", 1)
 	settings.call(&"apply_screen")
-	var meta_store := load("res://run/meta_store.gd") as GDScript
+	var meta_store := load("res://core/save/meta_store.gd") as GDScript
 	meta_store.set(&"path", META_FILE)
 	meta_store.call(&"new_game")
 	var tuning := root.get_node("Tuning")

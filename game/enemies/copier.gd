@@ -166,7 +166,7 @@ func _pick() -> Enemy:
 	var alive := 0
 	var best: Enemy = null
 	var best_distance := tune(&"copier/reach")
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other.health == null or other.health.is_dead():
 			continue
@@ -240,7 +240,7 @@ func _beside(original: Enemy, radius: float) -> Vector3:
 
 
 func _waves() -> WaveDirector:
-	for node in get_tree().get_nodes_in_group(WaveDirector.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
 		var director := node as WaveDirector
 		if director != null and director.is_running():
 			return director

@@ -107,7 +107,6 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/casing/hits": 2.0,
 }
 
-const ENEMY_GROUP := &"enemies"
 ## The hero's own radius.
 const PLAYER_RADIUS := 0.4
 ## The lunge's line is looked over for walls at this height and for pits in steps of this.
@@ -540,7 +539,7 @@ func _on_skip_locked(seconds: float) -> void:
 func _arena() -> Arena:
 	if not is_inside_tree():
 		return null
-	return get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+	return get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 
 
 func _preset_tune(key: StringName) -> float:
@@ -668,7 +667,7 @@ func _player_alive() -> bool:
 ## Live enemies past their spawn mark, each with a Hurtbox.
 func _targets() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for node: Node in get_tree().get_nodes_in_group(ENEMY_GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Node3D
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue

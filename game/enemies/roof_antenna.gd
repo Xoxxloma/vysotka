@@ -106,7 +106,7 @@ func _tick(_delta: float) -> void:
 ## blow `roof/antenna_ram`, once a flight; it takes its slam as on a wall.
 func _rams() -> void:
 	var speed := tune(&"shaft/min_speed")
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy or node is RoofAntenna or node is HouseCore:
 			continue
 		var other: Enemy = node

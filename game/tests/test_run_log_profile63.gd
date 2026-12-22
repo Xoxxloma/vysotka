@@ -309,7 +309,7 @@ func test_the_tick_is_cheap() -> bool:
 	for index in 12:
 		var enemy := _victim(&"creep", 30.0, 30.0)
 		enemy.global_position = Vector3(index - 6.0, 0.0, 4.0)
-		enemy.add_to_group(FightMetrics.ENEMIES)
+		enemy.add_to_group(Groups.ENEMIES)
 	await physics_frames(2)
 	var started := Time.get_ticks_usec()
 	for frame in 300:

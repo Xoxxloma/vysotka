@@ -153,7 +153,7 @@ func _passes(box: Hurtbox) -> bool:
 static func room_of(node: Node) -> Node:
 	if node == null or not node.is_inside_tree():
 		return null
-	var arena := node.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	var arena := node.get_tree().get_first_node_in_group(Groups.ARENA)
 	return arena.get_node_or_null(^"Geometry") if arena != null else null
 
 

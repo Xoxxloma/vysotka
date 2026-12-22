@@ -72,7 +72,7 @@ func test_three_antennas_no_targets_no_count() -> bool:
 	for index in host.antennas.size():
 		var spot := StudioRoom.ANTENNAS[index]
 		check(Enemy.flat_distance(host.antennas[index].global_position, arena.to_global(Vector3(spot.x, 0.0, spot.y))) < 0.3, "at the studio's spot %d" % index)
-		check(not host.antennas[index].is_in_group(Enemy.GROUP), "no target of the drum's choices")
+		check(not host.antennas[index].is_in_group(Groups.ENEMIES), "no target of the drum's choices")
 	var counted := (_scene.get(&"waves") as WaveDirector).get_enemies()
 	check(host.antennas.all(func(antenna: HostAntenna) -> bool: return not counted.has(antenna)), "no part of the room's count")
 	check_eq(host.standing().size(), 3, "all standing")

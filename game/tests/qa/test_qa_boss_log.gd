@@ -104,7 +104,7 @@ func _strike(amount: float) -> void:
 func _her_creeps(shield_only: bool) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	var names: Dictionary = _b.get_script().get_script_constant_map()
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var creep := node as Enemy
 		if creep == null or creep == _b or not main.is_ancestor_of(creep) or creep.health == null or creep.health.is_dead():
 			continue

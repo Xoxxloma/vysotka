@@ -291,7 +291,7 @@ func _chief() -> ChiefOfDepartment:
 ## The live clerks of «Отдел» in the room (however they came: the room's ways or round him).
 func _clerks() -> int:
 	var count := 0
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy != null and main.is_ancestor_of(enemy) and enemy.role == &"department" and not enemy.is_queued_for_deletion() \
 				and (enemy.get_node(^"Health") as Health).hp > 0.0:
@@ -302,7 +302,7 @@ func _clerks() -> int:
 ## The live clerks of «Отдел» in the room by instance id (the same test as _clerks).
 func _clerk_ids() -> Dictionary:
 	var ids := {}
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy != null and main.is_ancestor_of(enemy) and enemy.role == &"department" and not enemy.is_queued_for_deletion() \
 				and (enemy.get_node(^"Health") as Health).hp > 0.0:
@@ -439,7 +439,7 @@ func _until_call(chief: ChiefOfDepartment, calls: int, most: float) -> float:
 
 
 func _kill_clerks() -> void:
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and (node as Enemy).role == &"department" and main.is_ancestor_of(node):
 			kill(node)
 

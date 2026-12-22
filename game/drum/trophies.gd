@@ -594,7 +594,7 @@ func _splash(at: Vector3, amount: float) -> void:
 
 ## Where the trophies' things go: the room (its arena), else the hero's parent.
 func _room() -> Node:
-	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA)
 	if arena != null:
 		return arena
 	return _player.get_parent() if is_instance_valid(_player) and _player.get_parent() != null else self

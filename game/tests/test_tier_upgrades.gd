@@ -628,7 +628,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	check_near(Tuning.f(&"player/speed", 7.0), hero_speed * (1.0 + 0.25 / 1.5), "control: «Тяга» ур. 2 on the hero")
 	check_near(boss.call(&"_walk_speed"), walk, "§7а.3 her walk as it was")
 	Upgrades.clear()
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node != boss and node.has_meta(Boss.TENANT_META):
 			node.queue_free()
 	return true

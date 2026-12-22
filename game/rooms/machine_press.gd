@@ -183,7 +183,7 @@ func _physics_process(delta: float) -> void:
 ## §8с.12: an enemy knocked into the zone while the outline is lit lies there
 ## till the blow (stunned to it).
 func _hold_the_thrown() -> void:
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue

@@ -66,7 +66,7 @@ func _until(condition: Callable, limit: float) -> bool:
 
 func _copies() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if Copier.is_copy(node) and not (node as Enemy).health.is_dead():
 			out.append(node)
 	return out

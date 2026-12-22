@@ -19,7 +19,7 @@
 ## PENDING till `static func talk_value(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://run/meta_store.gd"
+const META := "res://core/save/meta_store.gd"
 const CHARACTERS := "../docs/characters.md"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
 ## characters.md's headings by group, each character's own words for them.

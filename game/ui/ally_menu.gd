@@ -40,7 +40,7 @@ func _input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	var talk := _talk()
 	var ally := talk.menu_ally() if talk != null else null
-	var director := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var director := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	var film := director != null and director.in_film()
 	visible = ally != null and not film and not PerkShopScreen.holds_input(get_tree())
 	if not visible:

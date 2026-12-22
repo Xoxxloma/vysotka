@@ -390,7 +390,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	if not _has(KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
 		return
 	var radius := tuned(&"perk/teacher/notes_radius")
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue

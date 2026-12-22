@@ -70,7 +70,7 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 	var until := clock.now + 3.0
 	while kadr == null and clock.now < until:
 		await physics_frames(1)
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node is Kadrovik and main.is_ancestor_of(node):
 				kadr = node
 	check(kadr != null, "§8яэ.4 tier 3's boss room has the Kadrovik")

@@ -309,7 +309,7 @@ func test_the_warning_reads() -> bool:
 func _drum(total: float) -> void:
 	var drum := FakeDrum.new()
 	drum.total = total
-	drum.add_to_group(DrumController.GROUP)
+	drum.add_to_group(Groups.DRUM_CONTROLLER)
 	add_node(drum)
 
 

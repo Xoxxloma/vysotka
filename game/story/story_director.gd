@@ -28,8 +28,6 @@ const PASS_NONE := &"none"
 const COMICS_KEY := &"story/comics"
 ## Plan 26, А2: «остаться» as a comic too (if its file is there).
 const STAY_ID := &"stay"
-## §8яд.7: the story's director in the scene (FightCursor finds it here).
-const GROUP := &"story_director"
 
 ## The summary of the run that ended, for the shelter the reload builds.
 static var pending_summary: Dictionary = {}
@@ -61,7 +59,7 @@ var _director: RunDirector
 
 func _init() -> void:
 	# §8яд.7: found by FightCursor; what plays kept as it starts and ends.
-	add_to_group(GROUP)
+	add_to_group(Groups.STORY_DIRECTOR)
 	scene_started.connect(func(id: StringName) -> void: playing = id)
 	scene_finished.connect(func(_id: StringName) -> void: playing = &"")
 

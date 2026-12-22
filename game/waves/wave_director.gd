@@ -23,8 +23,6 @@ signal cleared
 ## log's first brute, rules §8ж.6).
 signal enemy_spawned(enemy: Node3D)
 
-## Rules §8яу.40 (task 58): the ladder finds the room's waves by it (spawn_at).
-const GROUP := &"wave_directors"
 
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
@@ -128,7 +126,7 @@ var _low_since: float = -1.0
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.WAVE_DIRECTORS)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)

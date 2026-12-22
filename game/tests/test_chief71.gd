@@ -62,7 +62,7 @@ func _until(condition: Callable, limit: float) -> bool:
 
 func _clerks() -> int:
 	var count := 0
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var clerk := node as Department
 		if clerk != null and not clerk.health.is_dead():
 			count += 1
@@ -193,14 +193,14 @@ func test_from_60_his_line_then_a_three_none_while_one_lives() -> bool:
 	check_eq(_clerks(), 2, "94: chief/call_count 2 of «Отдел»")
 	# His rams may take them down (then a new three after chief/call_sec is his
 	# rule): held alive here, the clock runs out while they live.
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var clerk := node as Department
 		if clerk != null:
 			clerk.health.max_hp = 1.0e6
 			clerk.health.hp = 1.0e6
 	await seconds(13.0)
 	check_eq(chief.calls, 1, "no new three while his clerks live")
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var clerk := node as Department
 		if clerk != null:
 			clerk.health.apply_hit(HitInfo.make(2.0e6, HitInfo.KIND_MELEE))
@@ -224,7 +224,7 @@ func test_his_call_keeps_its_time_while_he_is_stunned() -> bool:
 	check_eq(chief.calls, 0, "not before chief/call_after")
 	await seconds(0.4)
 	check_eq(chief.calls, 1, "stunned, the call 1.5 s after his line")
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		var clerk := node as Department
 		if clerk != null:
 			clerk.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))

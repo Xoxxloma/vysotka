@@ -468,7 +468,7 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	var hit := HitInfo.new()
 	hit.amount = player.health.hp + 1000.0
 	player.health.apply_hit(hit)
-	var story := tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var story := tree.get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	until = clock.now + 1.0
 	while story != null and not story.in_film() and clock.now < until:
 		await physics_frames(1)

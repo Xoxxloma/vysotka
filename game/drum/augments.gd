@@ -438,7 +438,7 @@ func _fly() -> void:
 		_flights.clear()
 		return
 	var min_speed := tune(&"aug/chapaev/min_speed")
-	var enemies := get_tree().get_nodes_in_group(Enemy.GROUP)
+	var enemies := get_tree().get_nodes_in_group(Groups.ENEMIES)
 	for node in enemies:
 		var flyer := node as Enemy
 		if flyer == null:
@@ -506,7 +506,7 @@ func _on_dash_ended() -> void:
 func _pass_by() -> void:
 	if not _dashing or not has(COUNTER) or not is_instance_valid(_player) or not is_inside_tree():
 		return
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or _passed.has(enemy.get_instance_id()) or enemy.health == null or enemy.health.is_dead():
 			continue
@@ -521,7 +521,7 @@ func _counter(enemy: Enemy) -> void:
 	var stunned: Array[Enemy] = [enemy]
 	var radius := tune(&"aug/counter/radius")
 	if radius > 0.0:
-		for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var other := node as Enemy
 			if other != null and other != enemy and other.health != null and not other.health.is_dead() and _flat_gap(other, enemy.global_position) <= radius + other.body_radius:
 				stunned.append(other)

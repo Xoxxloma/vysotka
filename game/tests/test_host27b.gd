@@ -93,7 +93,7 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	check_eq(host.wall_rescues, 0, "the walls' guard leaves the Host alone")
 	check(Enemy.flat_distance(host.global_position, arena_node.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))) < 0.3, "still on his stage")
 	# The critic: the Host no target - out of the enemies' group, the drum idle with no copy.
-	check(not host.is_in_group(Enemy.GROUP), "the Host not in the enemies' group (the drum's choices, the grab)")
+	check(not host.is_in_group(Groups.ENEMIES), "the Host not in the enemies' group (the drum's choices, the grab)")
 	var effects := _scene.get(&"effects") as ModuleEffects
 	check(effects != null and not effects.call(&"_targets").has(host), "ModuleEffects._targets: no Host")
 	for alive: HostCopy in host.copies.duplicate():

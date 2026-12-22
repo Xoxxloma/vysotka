@@ -48,7 +48,7 @@ static func report(scene: Node, run_seed: int, style: StringName) -> String:
 			room = each
 	var boss: Dictionary = (record.get("tier", {}) as Dictionary).get("boss", {})
 	var taken := "-"
-	for node in scene.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in scene.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Boss and (node as Boss).health != null:
 			var health := (node as Boss).health
 			taken = "%d/%d" % [roundi(health.max_hp - health.hp), roundi(health.max_hp)]

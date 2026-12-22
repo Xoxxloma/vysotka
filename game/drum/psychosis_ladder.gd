@@ -297,7 +297,7 @@ func _on_wave_started(_index: int, _total: int) -> void:
 
 
 func _room() -> Node:
-	return get_tree().get_first_node_in_group(Arena.GROUP) if is_inside_tree() else null
+	return get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
 
 
 # --- «Без передышки»: a phantom of every ghost_every-th killed (§8яу.40) -----------
@@ -308,7 +308,7 @@ func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
 	_kills += 1
 	if _kills % maxi(roundi(tuned(&"ladder/ghost_every")), 1) != 0:
 		return
-	var waves := get_tree().get_first_node_in_group(WaveDirector.GROUP)
+	var waves := get_tree().get_first_node_in_group(Groups.WAVE_DIRECTORS)
 	if waves != null and waves.call(&"spawn_at", Phantom.scene(false), enemy.global_position) != null:
 		ghosts += 1
 
@@ -328,7 +328,7 @@ func _tick_lies(delta: float) -> void:
 func _fighting() -> bool:
 	if not is_instance_valid(_controller) or not _controller.combat_active:
 		return false
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy != null and enemy.health != null and not enemy.health.is_dead():
 			return true
@@ -337,10 +337,10 @@ func _fighting() -> bool:
 
 ## §8яу.40: the room is a boss's - by its type, or a boss himself in it.
 func boss_room() -> bool:
-	var director := get_tree().get_first_node_in_group(RunDirector.GROUP)
+	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
 	if director != null and director.has_method(&"room_type") and director.call(&"room_type") == TierPlan.BOSS:
 		return true
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if is_boss_body(node) and not node.is_queued_for_deletion():
 			return true
 	return false
@@ -352,7 +352,7 @@ func lay_lie() -> Node3D:
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
 	if hero == null:
 		return null
-	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var room := arena.nav.bounds() if arena != null and arena.nav != null else Rect2()
 	var radius := maxf(tuned(&"ladder/lie_radius"), 0.1)
 	var real := real_zones()
@@ -376,7 +376,7 @@ func lay_lie() -> Node3D:
 ## the things they throw (the Brigade's billets).
 func real_zones() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var owners: Array[Node] = get_tree().get_nodes_in_group(Enemy.GROUP)
+	var owners: Array[Node] = get_tree().get_nodes_in_group(Groups.ENEMIES)
 	owners.append_array(get_tree().get_nodes_in_group(BrigadeBillet.GROUP))
 	for owner in owners:
 		for node in owner.find_children("*", "MeshInstance3D", true, false):

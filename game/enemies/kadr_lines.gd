@@ -135,7 +135,7 @@ static func _most_shots(records: Array) -> StringName:
 static func now_of(node: Node) -> Dictionary:
 	if node == null or not node.is_inside_tree():
 		return {}
-	var director := node.get_tree().get_first_node_in_group(RunDirector.GROUP)
+	var director := node.get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
 	var house: Variant = director.get(&"_house") if director != null else null
 	return (house as HouseMemory).counting if house is HouseMemory else {}
 

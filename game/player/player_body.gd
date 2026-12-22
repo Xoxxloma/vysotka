@@ -56,7 +56,7 @@ func _passable(arena: Arena, dashing: bool) -> Array[CollisionObject3D]:
 ## His collision exceptions now (passes): taken afresh when he starts or ends a
 ## dash or the room is built anew.
 func _sync_through() -> void:
-	var arena := p.get_tree().get_first_node_in_group(Player.ARENA_GROUP) as Arena
+	var arena := p.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var geometry := arena.get_node_or_null(^"Geometry") if arena != null else null
 	var key: Array = [geometry.get_instance_id() if geometry != null else 0, p._dashing]
 	if key == _through_for:
@@ -106,7 +106,7 @@ func blocking_body(at: Vector3) -> Node:
 ## point round him; a free point is clear of bodies and of pits, and no wall or
 ## rail stands between. Over a pit he falls as before (D-040).
 func _step_out(along: Vector3) -> void:
-	var arena := p.get_tree().get_first_node_in_group(Player.ARENA_GROUP) as Arena
+	var arena := p.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena != null and arena.over_pit(p.global_position):
 		return
 	if not body_blocked_at(p.global_position):

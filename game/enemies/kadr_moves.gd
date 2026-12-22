@@ -465,7 +465,7 @@ func _call() -> void:
 
 func _alive(script: Script) -> Array[Node]:
 	var out: Array[Node] = []
-	for node in k.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in k.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy != null and is_instance_of(enemy, script) and enemy.health != null and not enemy.health.is_dead():
 			out.append(enemy)
@@ -473,7 +473,7 @@ func _alive(script: Script) -> Array[Node]:
 
 
 func _waves() -> WaveDirector:
-	for node in k.get_tree().get_nodes_in_group(WaveDirector.GROUP):
+	for node in k.get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
 		var director := node as WaveDirector
 		if director != null and director.is_running():
 			return director

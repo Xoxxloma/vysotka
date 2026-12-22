@@ -233,7 +233,7 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§8ш.7 «E — осмотреть»: %s" % (hint.text if hint != null else "none"))
 	check(_director.choose_event(&"opt_1"), "touched")
 	# §8ч.6 (game-developer2): the note from reality at once, by the thing.
-	var real := tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check(real.size() == 1 and Enemy.flat((real[0] as Node3D).global_position).distance_to(Enemy.flat(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
 	for board in boards:
@@ -285,7 +285,7 @@ func test_the_drip_health_for_psychosis_both_said() -> bool:
 	check(_director.choose_event(&"opt_1"), "plugged in")
 	check_near(health.hp - hp, heal, "79.1 the drip: health +%d" % roundi(heal), 0.01)
 	check_near(drum.psychosis_accumulated() - psychosis, price, "79.1 the drip: psychosis +%d" % roundi(price), 0.01)
-	var real := tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check_eq(real.size(), 1, "§8ш.3 a note from reality as before")
 	return true
 
@@ -312,7 +312,7 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	for index in changed.size():
 		check_near(float(changed[index]), amount if index == at else 0.0, "79.1 the %s gift: %s by %.1f" % [gift, ResidentEvents.NOTEBOOK_GIFTS[index], changed[index]], 0.01)
 	check(_captions.any(func(line: String) -> bool: return line.begins_with("ТЕТРАДЬ") and line.contains("+%d" % roundi(amount))), "79.1 what it gave said: %s" % [_captions])
-	var real := tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check_eq(real.size(), 1, "§8ш.3 a note from reality as before")
 	return true
 

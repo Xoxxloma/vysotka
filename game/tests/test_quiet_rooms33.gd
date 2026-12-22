@@ -125,7 +125,7 @@ func _look(name: String) -> void:
 
 func _standing() -> PackedStringArray:
 	var out := PackedStringArray()
-	for node: Node in _scene.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in _scene.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue

@@ -82,7 +82,7 @@ func boss_name_share() -> float:
 	if camera == null:
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if not (node is Boss) or node.is_queued_for_deletion():
 			continue
 		var word := (node as Node3D).get_node_or_null(BOSS_WORD) as Node3D

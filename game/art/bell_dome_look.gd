@@ -119,7 +119,7 @@ func setup(full: float, source: Enemy) -> void:
 	if source.room_nav != null:
 		telegraph.clip_rect = source.room_nav.bounds()
 	add_child(telegraph)
-	var room := source.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var room := source.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if room != null and room.layout != null:
 		AuraLook.clip(ring, room.layout, room.global_position)
 

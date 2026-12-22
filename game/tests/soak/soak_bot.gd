@@ -622,7 +622,7 @@ static func _behind_glass(target: Node3D) -> bool:
 ## (up to it and E, §8к.5); the hall (§8н.7) once open. Polish backlog 27 (dev1): a
 ## story's film (the tree paused) is waited out - no room's time, no being stuck.
 func _walk_out(frame: int, player: Node3D, arena: Arena, director: RunDirector, run_seed: int, step: float) -> float:
-	var story := _tree.get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var story := _tree.get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	if story != null and story.in_film():
 		_release_all()
 		return 0.0

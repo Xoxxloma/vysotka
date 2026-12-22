@@ -74,7 +74,7 @@ static func warm(ball: Node3D) -> void:
 ## Its parts flung from `at` into the room's geometry (gone with the room): the two
 ## tanks, the detonator, SCRAPS scraps - by the blast's spot's own draw.
 static func parts(kamikaze: Node3D, at: Vector3) -> Node3D:
-	var arena := kamikaze.get_tree().get_first_node_in_group(Arena.GROUP) if kamikaze.is_inside_tree() else null
+	var arena := kamikaze.get_tree().get_first_node_in_group(Groups.ARENA) if kamikaze.is_inside_tree() else null
 	var holder: Node = arena.get_node_or_null(^"Geometry") if arena != null else null
 	if holder == null:
 		holder = kamikaze.get_parent()

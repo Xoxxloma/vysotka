@@ -72,7 +72,7 @@ func run(player: Player, count: int = COUNT, seed: int = -1) -> Dictionary:
 		report["text"] = REPORT % [0, 0]
 		return report
 	var tree := player.get_tree()
-	var arena := tree.get_first_node_in_group(Arena.GROUP) as Arena
+	var arena := tree.get_first_node_in_group(Groups.ARENA) as Arena
 	var rng := RandomNumberGenerator.new()
 	if seed >= 0:
 		rng.seed = seed
@@ -303,7 +303,7 @@ static func _shape_of(path: String) -> CollisionShape3D:
 ## leaves the physics unless told to keep it); the small things do not break
 ## under the dashes.
 func _freeze(tree: SceneTree) -> void:
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		_frozen[node] = node.process_mode
 		var body := node as CollisionObject3D
 		if body != null:

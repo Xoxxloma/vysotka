@@ -81,7 +81,7 @@ func _her_creeps(only_shield: bool = false) -> Array[Enemy]:
 	var tenant := _meta("TENANT_META")
 	var shield := _meta("SHIELD_META")
 	# Her creeps are hers, not the wave director's: the group of enemies, as she looks.
-	for enemy in tree.get_nodes_in_group(Enemy.GROUP):
+	for enemy in tree.get_nodes_in_group(Groups.ENEMIES):
 		if not is_instance_valid(enemy) or not enemy is Enemy or enemy == _b or not main.is_ancestor_of(enemy):
 			continue
 		# Alive, entering by a door or in the room.
@@ -329,7 +329,7 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 		place_player(_hero_at)
 		drum.call(&"set_psychosis_total", 75.0)
 		var all: Array[Enemy] = []
-		for enemy in tree.get_nodes_in_group(Enemy.GROUP):
+		for enemy in tree.get_nodes_in_group(Groups.ENEMIES):
 			if enemy is Enemy and enemy != _b and main.is_ancestor_of(enemy) and not (enemy as Enemy).health.is_dead():
 				all.append(enemy as Enemy)
 		most = maxi(most, all.size())

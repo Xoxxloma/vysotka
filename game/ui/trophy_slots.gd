@@ -134,7 +134,7 @@ static func heading() -> String:
 static func into_summary(summary: Dictionary, tree: SceneTree) -> void:
 	if summary.has("trophies") or tree == null:
 		return
-	var controller := tree.get_first_node_in_group(DrumController.GROUP) as DrumController
+	var controller := tree.get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	if controller != null and controller.rewards():
 		summary["trophies"] = controller.trophy_slots()
 

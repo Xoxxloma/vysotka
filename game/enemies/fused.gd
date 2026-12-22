@@ -109,7 +109,7 @@ func _ready() -> void:
 	_dress()
 	# §8як.9: his aura's ring (AuraLook), cut to the room's floor.
 	_ring = AuraLook.ring_of(self)
-	var room := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var room := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if room != null and room.layout != null:
 		AuraLook.clip(_ring, room.layout, room.global_position)
 

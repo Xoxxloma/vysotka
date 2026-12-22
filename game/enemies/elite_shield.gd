@@ -181,7 +181,7 @@ func _from(hit: HitInfo) -> Vector3:
 func _knocked_into() -> bool:
 	var here := Enemy.flat(_enemy.global_position)
 	var speed := Guards.tuned(&"elite/shield_break_speed")
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == _enemy:
 			continue

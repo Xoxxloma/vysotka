@@ -93,8 +93,6 @@ const PUSH_MARGIN := 0.5
 ## Out of the dash and the push, his body this deep over the edge (wedged
 ## between a pit and a wall, or left there by a dash): the edge puts him back.
 const OVER_EDGE := 0.1
-## The arena's group (Enemy.ARENA_GROUP).
-const ARENA_GROUP := &"arena"
 ## Rules §8г.9: a dash that ended inside an enemy or a prop puts him on the
 ## nearest free point ahead along it, this far at most, else on the nearest
 ## free point round him, this far at most; tried every STEP_OUT_STEP metres,
@@ -379,7 +377,7 @@ func _is_pushed() -> bool:
 ## Over a pit, he falls - once nothing carries him (task 41); clear of them all
 ## and on open floor (§2.13: not in a thing a dash goes through), the place is safe.
 func _check_fall() -> void:
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null:
 		return
 	if arena.over_pit(global_position):

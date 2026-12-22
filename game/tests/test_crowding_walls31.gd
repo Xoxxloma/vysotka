@@ -76,7 +76,7 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 	waves.clear_gate = func() -> bool: return false
 	var on_top: Array[String] = []
 	var on_spawning := func(enemy: Node3D, _seconds: float) -> void:
-		for other: Node in arena.get_tree().get_nodes_in_group(Enemy.GROUP):
+		for other: Node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if other != enemy and other is Enemy and not (other as Enemy).health.is_dead():
 				var apart := Enemy.flat_distance((other as Enemy).global_position, enemy.global_position)
 				if apart < (other as Enemy).body_radius:
@@ -89,7 +89,7 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 		await seconds(0.5)
 		if look == 3 and is_instance_valid(stander):
 			stander.queue_free()
-		for node: Node in arena.get_tree().get_nodes_in_group(Enemy.GROUP):
+		for node: Node in arena.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			var enemy := node as Enemy
 			if enemy == null or enemy.health.is_dead():
 				continue

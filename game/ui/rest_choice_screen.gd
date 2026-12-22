@@ -26,7 +26,7 @@ const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 
 ## The things on the floor E takes, by their groups (their hints lit in reach).
-const E_THINGS: Array[StringName] = [&"upgrade_pickups", &"augment_pickups", &"module_pickups", &"reward_pickups", &"note_pickups"]
+const E_THINGS: Array[StringName] = [Groups.UPGRADE_PICKUPS, Groups.AUGMENT_PICKUPS, Groups.MODULE_PICKUPS, Groups.REWARD_PICKUPS, Groups.NOTE_PICKUPS]
 
 var _frozen_before: bool = false
 var _gamepad: bool = false

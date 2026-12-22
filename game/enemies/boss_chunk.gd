@@ -257,7 +257,7 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 ## Of `ways` (from its centre), the nav's open cell for `radius` nearest each,
 ## the first out of the square of half-side `reach`; INF when there is none.
 func _nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
-	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.nav == null:
 		return Vector2.INF
 	var nav := arena.nav.with_radius(radius + Enemy.NAV_MARGIN)
@@ -296,7 +296,7 @@ func _free_way(ways: Array[Vector2], radius: float, body: CharacterBody3D, space
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	query.exclude = [body.get_rid()]
-	var arena := get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	for way in ways:
 		var spot := Vector3(at.x + way.x, 0.0, at.z + way.y)
 		if arena != null and arena.layout != null:
@@ -333,7 +333,7 @@ func _block() -> void:
 	collision.position = Vector3(0.0, _height() * 0.5, 0.0)
 	body.add_child(collision)
 	add_child(body)
-	_arena = get_tree().get_first_node_in_group(Enemy.ARENA_GROUP) as Arena
+	_arena = get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if _arena != null and _arena.layout != null:
 		var local := _arena.to_local(at)
 		_rect = Rect2(Vector2(local.x, local.z) - Vector2(_side(), _side()) * 0.5, Vector2(_side(), _side()))

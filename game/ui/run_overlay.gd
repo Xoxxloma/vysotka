@@ -12,12 +12,10 @@
 ##
 ## session_text() is the line of the playtest host (rules, section 9): the label
 ## and how long the game has been going; the debug HUD asks start_new_run()
-## through the group GROUP.
+## through the group Groups.RUN_OVERLAY.
 class_name RunOverlay
 extends CanvasLayer
 
-## The overlay is in this group: the debug HUD calls start_new_run() through it.
-const GROUP := &"run_overlay"
 const SESSION_LINE := "%s · %s"
 const NO_LABEL := "без метки"
 ## The controls hint stays on the screen through this many rooms of a run.
@@ -179,7 +177,7 @@ func _ready() -> void:
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.module_picked.connect(_on_module_picked)
-	add_to_group(GROUP)
+	add_to_group(Groups.RUN_OVERLAY)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.

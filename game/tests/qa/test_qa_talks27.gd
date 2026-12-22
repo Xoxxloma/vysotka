@@ -21,7 +21,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TALKS := "res://story/shelter_talks.gd"
-const META := "res://run/meta_store.gd"
+const META := "res://core/save/meta_store.gd"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## The order of the conditions by kind (the first kind wins); each kind's names.
 const ORDER: Array = [

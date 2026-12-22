@@ -163,8 +163,6 @@ const STREAM_DRUM := 10
 const STREAM_UPGRADE := 20
 ## Rules §8б.8: the draws of the augmentations' choices.
 const STREAM_AUGMENT := 30
-## The director is in this group: the pause menu asks it what the run has taken (§8б.22).
-const GROUP := &"run_director"
 const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
 ## a grid of this step, with this much free floor south of it (the camera's side), m.
@@ -469,7 +467,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.RUN_DIRECTOR)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING:
 		_tuned(key)

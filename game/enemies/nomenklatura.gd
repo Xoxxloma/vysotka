@@ -317,7 +317,7 @@ func _strike_hero() -> bool:
 func _copy_waits() -> bool:
 	if not has_meta(COPY_META):
 		return false
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Nomenklatura
 		if other != null and other != self and other.state == State.CHARGE:
 			return true

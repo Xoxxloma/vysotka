@@ -237,7 +237,7 @@ class NewRunSpy:
 	var runs: int = 0
 
 	func _ready() -> void:
-		add_to_group(RunOverlay.GROUP)
+		add_to_group(Groups.RUN_OVERLAY)
 
 	func start_new_run() -> void:
 		runs += 1

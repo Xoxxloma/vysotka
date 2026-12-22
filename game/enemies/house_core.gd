@@ -100,7 +100,7 @@ func _ready() -> void:
 	_wave_left = tune(&"roof/wave_sec")
 	_beam_left = tune(&"roof/beam_sec") * 0.5
 	_dress()
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
 	_tell_bar()
 
 

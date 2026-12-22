@@ -815,7 +815,7 @@ func _tier_rest() -> void:
 
 ## Rules §8ч.2: a fused switched off at the room's end (no death of his) - his card.
 func _open_fused_cards() -> void:
-	for node in d.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in d.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Fused and not (node as Fused).powered:
 			Archive.open_card(Fused.ROLE)
 			return

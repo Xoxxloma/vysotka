@@ -170,4 +170,4 @@ func test_the_trail_burns_on_where_he_stood() -> bool:
 
 
 func get_tree_enemies() -> Array[Node]:
-	return tree.get_nodes_in_group(Enemy.GROUP)
+	return tree.get_nodes_in_group(Groups.ENEMIES)

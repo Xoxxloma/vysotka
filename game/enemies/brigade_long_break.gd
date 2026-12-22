@@ -183,7 +183,7 @@ func _show() -> void:
 		if look != null:
 			look.set_heat(0.0 if active and not sag else heat, sag)
 	if not is_instance_valid(_marks):
-		var hud := get_tree().get_first_node_in_group(GameHud.GROUP) as GameHud
+		var hud := get_tree().get_first_node_in_group(Groups.GAME_HUD) as GameHud
 		_marks = MARKS.attach(hud) if hud != null else null
 	if is_instance_valid(_marks):
 		_marks.call(&"show_count", sure, sure if active else mini(done, sure), brigade.is_active())

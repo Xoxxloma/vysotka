@@ -559,7 +559,7 @@ func test_the_watch_warms_the_room() -> bool:
 		director.run.room = 1
 		director.call(&"_start_tier_room")
 		await frames(3)
-		var arena := tree.get_first_node_in_group(Arena.GROUP)
+		var arena := tree.get_first_node_in_group(Groups.ARENA)
 		var warm: Node = null
 		for node in tree.get_nodes_in_group(SLOWTIME.GROUP):
 			if node.get_parent() == arena:

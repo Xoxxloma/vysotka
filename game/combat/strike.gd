@@ -123,8 +123,6 @@ const BROKEN_TEXT := &"STRIKE_BROKEN"
 const GRAB_HINT := &"HINT_GRAB_WORDS"
 ## Rules §8в.16г, §8д.20 (task 13), §8ящ: the button's words in the loop.
 const LOOP_HINT := &"HINT_LOOP_WORDS"
-## Where the drum's controller is found («Инерция» asks its psychosis).
-const DRUM_GROUP := DrumController.GROUP
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
 const ARC_FLASH_SEC := 0.12
@@ -290,9 +288,9 @@ func is_sweeping() -> bool:
 	return _winding and not _sweep.is_empty()
 
 
-## The drum's controller in the scene (DRUM_GROUP); null with none.
+## The drum's controller in the scene (Groups.DRUM_CONTROLLER); null with none.
 func _drum() -> Node:
-	return get_tree().get_first_node_in_group(DRUM_GROUP) if is_inside_tree() else null
+	return get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) if is_inside_tree() else null
 
 
 func _tuning() -> Dictionary[StringName, float]:

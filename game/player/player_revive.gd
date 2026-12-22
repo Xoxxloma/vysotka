@@ -233,7 +233,7 @@ func _wave() -> void:
 	var centre := Player._flat(p.global_position)
 	var radius := maxf(tuned(&"revive/wave_radius"), 0.0)
 	var push := maxf(tuned(&"revive/wave_push"), 0.0)
-	for node in p.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in p.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or not enemy.is_inside_tree() or enemy.health.is_dead():
 			continue

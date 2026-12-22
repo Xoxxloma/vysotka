@@ -129,7 +129,7 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 
 
 func _notes() -> Array[Node]:
-	return tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
+	return tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
 
 
 ## What stood behind the bot's stop: a teacher's note not picked up lay on the run's

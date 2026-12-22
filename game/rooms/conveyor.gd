@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	var step := direction() * speed() * delta
 	for node in get_tree().get_nodes_in_group(&"player"):
 		_carry(node as CharacterBody3D, step)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		_carry(node as CharacterBody3D, step)
 
 

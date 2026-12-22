@@ -54,7 +54,7 @@ const DESK_META := &"desk_top"
 const THINGS_GROUP := &"neighbour_things"
 ## Task 48.8: a thing lying in the hero's reach answers E before him (the stray
 ## thing's note at its foot: E takes it and opens no talk) - its hint alone.
-const PICKUP_GROUPS: Array[StringName] = [NotePickup.GROUP, ModulePickup.GROUP, RewardPickup.GROUP, UpgradePickup.GROUP, AugmentPickup.GROUP]
+const PICKUP_GROUPS: Array[StringName] = [Groups.NOTE_PICKUPS, Groups.MODULE_PICKUPS, Groups.REWARD_PICKUPS, Groups.UPGRADE_PICKUPS, Groups.AUGMENT_PICKUPS]
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
 ## The models' walk and run (their enemies' scenes'; the brute's are the defaults).
 const CLIPS: Dictionary[String, Array] = {

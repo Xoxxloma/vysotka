@@ -286,6 +286,6 @@ func test_sections_and_the_finale() -> bool:
 	check(kadr.is_final(), "his finale")
 	check(not kadr.health.is_dead(), "not yet fallen")
 	check(await _until(func() -> bool: return kadr.health.is_dead(), 2.0), "his fall after it")
-	check(not kadr.is_in_group(Enemy.GROUP), "out of the enemies")
+	check(not kadr.is_in_group(Groups.ENEMIES), "out of the enemies")
 	check(not KadrSeal.sealed(), "no seal left behind")
 	return true

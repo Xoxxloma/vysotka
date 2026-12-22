@@ -207,7 +207,7 @@ func wanted_track() -> StringName:
 	var in_menu := get_tree().get_first_node_in_group(MainMenu.GROUP) != null
 	if in_menu:
 		_fight = false
-	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var comic := comic_playing()
 	return track_for(in_menu, _fight, arena.layout if arena != null else null, _room, COMIC_TRACKS[comic.book.id] if comic != null else &"")
 

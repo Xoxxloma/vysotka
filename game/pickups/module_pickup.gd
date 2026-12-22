@@ -8,8 +8,6 @@ extends Node3D
 ## The player pressed `interact` beside the module.
 signal picked(pickup: ModulePickup)
 
-## Every module on the floor is in this group.
-const GROUP := &"module_pickups"
 const REACH := 1.6
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
@@ -26,7 +24,7 @@ var _hint: Label3D
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.MODULE_PICKUPS)
 	var color := ModuleDb.color_of(module_id)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color

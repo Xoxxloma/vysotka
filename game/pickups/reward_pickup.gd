@@ -9,7 +9,6 @@ extends Node3D
 ## The player pressed `interact` beside it.
 signal taken(pickup: RewardPickup)
 
-const GROUP := &"reward_pickups"
 const REACH := 1.4
 const HINT_TEXT := "E"
 const HINT_TEXT_GAMEPAD := "Y"
@@ -37,7 +36,7 @@ var _hint: Label3D
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.REWARD_PICKUPS)
 	if parcel:
 		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
 		var tints: Array[Color] = [FindLook.AMBER]

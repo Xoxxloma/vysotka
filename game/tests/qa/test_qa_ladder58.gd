@@ -514,7 +514,7 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 	var boss: Enemy = null
 	var until := clock.now + 3.0
 	while boss == null and clock.now < until:
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node is Boss and main.is_ancestor_of(node):
 				boss = node as Enemy
 		await physics_frames(1)
@@ -544,7 +544,7 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 		drum.set_psychosis_total(85.0)
 		await physics_frames(1)
 		lies += _lies().size()
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node != boss and node is Enemy and main.is_ancestor_of(node) and (node as Enemy).is_active() and helper_paces.size() < 3:
 				helper_paces.append((node as Enemy).pace())
 	check(drum.combat_active, "control: her fight on all along")

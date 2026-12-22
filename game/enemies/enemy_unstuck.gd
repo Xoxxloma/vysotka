@@ -39,7 +39,7 @@ func _unstack() -> void:
 	if is_instance_valid(e.target) and Enemy.flat_distance(e.target.global_position, here) < Enemy.UNSTACK_DISTANCE:
 		stacked = true
 	if not stacked:
-		for node: Node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
+		for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if node == e or node is not Enemy:
 				continue
 			if Enemy.flat_distance((node as Enemy).global_position, here) < Enemy.UNSTACK_DISTANCE:
@@ -62,7 +62,7 @@ func _unstack() -> void:
 ## (Player._wedged).
 func _off_the_edge() -> void:
 	if not is_instance_valid(e._arena):
-		e._arena = e.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
 	var arena := e._arena as Arena
 	if arena == null or e.nav == null or arena.over_pit(e.global_position):
 		return
@@ -249,7 +249,7 @@ func _held_by_enemies() -> bool:
 
 ## Task 48.3: an enemy's body (one that blocks) overlaps its own, as _steered asks.
 func _inside_somebody() -> bool:
-	for node: Node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == e or node is not Enemy:
 			continue
 		var other: Enemy = node
@@ -380,7 +380,7 @@ func _separation() -> Vector3:
 	if radius <= 0.0:
 		return Vector3.ZERO
 	var push := Vector3.ZERO
-	for node: Node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == e or node is not Enemy:
 			continue
 		var other: Enemy = node

@@ -58,7 +58,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if files == null or not is_inside_tree():
 		return
-	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var layout := arena.layout if arena != null else null
 	var room := layout.get_instance_id() if layout != null else 0
 	if room != _room:
@@ -134,7 +134,7 @@ func _on_thing_broken(thing: Node3D, break_class: StringName, _cause: StringName
 
 ## The same for a room's obstacle (its kind its name), at its middle.
 func _on_obstacle_broken(index: int, break_class: StringName) -> void:
-	var arena := get_tree().get_first_node_in_group(Arena.GROUP) as Arena if is_inside_tree() else null
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena if is_inside_tree() else null
 	if arena == null or arena.layout == null or index >= arena.layout.obstacles.size():
 		return
 	var middle := arena.layout.obstacles[index].get_center()

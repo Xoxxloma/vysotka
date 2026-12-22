@@ -205,7 +205,7 @@ func _ready() -> void:
 	_line.visible = false
 	_line.top_level = true
 	add_child(_line)
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP) if is_inside_tree() else null
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD) if is_inside_tree() else null
 	moves = MOVES.new(self)
 	moves.call(&"warm")
 	health.damaged.connect(_on_chief_damaged)
@@ -488,7 +488,7 @@ func _room_clerks() -> Array[Node]:
 	var out: Array[Node] = []
 	if not is_inside_tree():
 		return out
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var clerk := node as Department
 		if clerk != null and clerk.health != null and not clerk.health.is_dead() and not clerk.is_queued_for_deletion():
 			out.append(clerk)
@@ -499,7 +499,7 @@ func _room_clerks() -> Array[Node]:
 func _waves() -> WaveDirector:
 	if not is_inside_tree():
 		return null
-	for node in get_tree().get_nodes_in_group(WaveDirector.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
 		var director := node as WaveDirector
 		if director != null and director.is_running():
 			return director

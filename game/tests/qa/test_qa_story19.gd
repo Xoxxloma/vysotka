@@ -24,7 +24,7 @@
 ## `static func story_returns(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://run/meta_store.gd"
+const META := "res://core/save/meta_store.gd"
 const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
 ## A new game's first start: the story on, the run opening in the shelter.
 const NEW_GAME := {&"story/intro": 1.0, &"run/basement": 1.0}

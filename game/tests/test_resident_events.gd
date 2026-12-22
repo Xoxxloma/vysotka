@@ -136,7 +136,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 	check(this_room.contains(Strings.of(&"ROOM_EVENT")) and not this_room.contains(Strings.of(&"ROOM_REST")), "the HUD: a resident's room, no rest: %s" % line)
 	if who == null:
 		return true
-	check(not who.is_in_group(Enemy.GROUP), "no enemy: not in the count")
+	check(not who.is_in_group(Groups.ENEMIES), "no enemy: not in the count")
 	var meshes := who.find_children("*", "MeshInstance3D", true, false)
 	check(not meshes.is_empty(), "control: his model")
 	for node in meshes:

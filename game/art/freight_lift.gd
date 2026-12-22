@@ -721,7 +721,7 @@ static func _glow_quad(size: Vector2, colour: Color, radial: bool) -> MeshInstan
 
 ## The psychosis now (the drum's, as the HUD shows it; 0 while it is hidden).
 func psychosis() -> float:
-	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) if is_inside_tree() else null
+	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) if is_inside_tree() else null
 	if drum == null or not drum.has_method(&"psychosis_total"):
 		return 0.0
 	if drum.has_method(&"psychosis_shown") and not bool(drum.call(&"psychosis_shown")):

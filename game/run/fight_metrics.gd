@@ -88,7 +88,6 @@ const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_CREEP := &"creep"
 const ROLE_FUSED := &"fused"
-const ENEMIES := &"enemies"
 
 ## Game seconds since the run began.
 var clock: float = 0.0
@@ -365,7 +364,7 @@ func _connections() -> Array:
 ## §8яф.11: the drum's four trophy slots now ("" an empty one; none with no drum).
 func _trophy_slots() -> Array[String]:
 	var out: Array[String] = []
-	var drum := _player.get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController if is_instance_valid(_player) and _player.is_inside_tree() else null
+	var drum := _player.get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if is_instance_valid(_player) and _player.is_inside_tree() else null
 	for id in (drum.trophy_slots() if drum != null else ([] as Array[StringName])):
 		out.append(String(id))
 	return out
@@ -580,7 +579,7 @@ func _see_charge(brute: Brute) -> void:
 func _arena() -> Arena:
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return null
-	return _player.get_tree().get_first_node_in_group(Arena.GROUP) as Arena
+	return _player.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 
 
 ## The obstacle of the room within `radius` of `point` (the nearest), -1: none.
@@ -664,7 +663,7 @@ func _enemies_on_their_feet(with_queued: bool = false) -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	if not is_instance_valid(_player) or not _player.is_inside_tree():
 		return out
-	for node in _player.get_tree().get_nodes_in_group(ENEMIES):
+	for node in _player.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and (node as Enemy).is_active() and (with_queued or not node.is_queued_for_deletion()):
 			out.append(node)
 	return out

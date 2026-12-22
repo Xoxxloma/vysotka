@@ -81,7 +81,7 @@ func test_the_circular_strikes_who_stands_and_a_dash_goes_through() -> bool:
 	var until := clock.now + 3.0
 	while kadr == null and clock.now < until:
 		await physics_frames(1)
-		for node in tree.get_nodes_in_group(Enemy.GROUP):
+		for node in tree.get_nodes_in_group(Groups.ENEMIES):
 			if node is Kadrovik and main.is_ancestor_of(node):
 				kadr = node
 	check(kadr != null, "control: tier 3's boss room has the Kadrovik")
@@ -271,7 +271,7 @@ func test_the_institution_s_furniture_breaks_under_punches() -> bool:
 # --- no Fused on tier 3 ----------------------------------------------------------------------
 
 func _note_roles() -> void:
-	for node in tree.get_nodes_in_group(Enemy.GROUP):
+	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Enemy and main.is_ancestor_of(node):
 			roles_seen[StringName((node as Enemy).role)] = true
 

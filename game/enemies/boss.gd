@@ -519,7 +519,7 @@ func _ready() -> void:
 	_figure._turn_head(first, true)
 	_become(first, REASON_START)
 	# §8яд (task 25, section 10): her big bar on the HUD, as the Brigade's.
-	_hud = get_tree().get_first_node_in_group(GameHud.GROUP)
+	_hud = get_tree().get_first_node_in_group(Groups.GAME_HUD)
 	health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	health.died.connect(func(_hit: HitInfo) -> void: _hide_bar())
 	tree_entered.connect(_tell_bar)
@@ -1239,7 +1239,7 @@ func _sweep() -> void:
 ## `size` apart at least.
 func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var here := flat(global_position)
 	var start := _rng.randf() * TAU
 	for tries in 24:
@@ -1367,7 +1367,7 @@ func _room_spots(sizes: Array[float]) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	out.resize(sizes.size())
 	out.fill(Vector3.ZERO)
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null:
 		return out
 	var room := arena.layout.bounds().grow(-1.0)
@@ -1427,7 +1427,7 @@ func _off_path(point: Vector3) -> Vector3:
 ## The room's doors of flats (EntryPoint doors): where her creeps come in and go.
 func _doors() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null:
 		return out
 	for entry in arena.entry_points():
@@ -1439,7 +1439,7 @@ func _doors() -> Array[Dictionary]:
 ## Her creeps on the floor, not going away.
 func _my_creeps() -> Array[Enemy]:
 	var out: Array[Enemy] = []
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var creep := node as Enemy
 		if creep == null or creep == self or not creep.has_meta(TENANT_META) or creep.has_meta(LEAVING_META):
 			continue
@@ -1505,7 +1505,7 @@ func _call_creeps(count: int, shield: bool, phantoms: Array[PackedScene] = []) -
 		phantoms = []
 	if doors.is_empty() or count + phantoms.size() <= 0:
 		return
-	var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var creep_scene := load("res://enemies/creep.tscn") as PackedScene
 	var through := mini(_rng.randi_range(roundi(tune(&"boss/concierge/whistle_doors_min")), roundi(tune(&"boss/concierge/whistle_doors_max"))), doors.size())
 	var first := _rng.randi_range(0, doors.size() - 1)
@@ -1575,7 +1575,7 @@ func _tick_shield() -> void:
 		_break_shield(&"wave")
 		return
 	var here := flat(global_position)
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == self:
 			continue

@@ -143,8 +143,6 @@ var _boss_wanted: bool = false
 var enemy_bars: EnemyBars
 
 
-## Rules §8у.13: the HUD a boss tells its bar (Brigade).
-const GROUP := &"game_hud"
 const BOSS_BAR_SIZE := Vector2(520.0, 18.0)
 ## Rules §8яд (task 25, section 10; §8яд.5а): a boss's bar at the bottom in the
 ## middle, over the controls hint's lines - between the health's corner and the
@@ -160,7 +158,7 @@ const PLAN_TEXT := &"HUD_PLAN"
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_to_group(GROUP)
+	add_to_group(Groups.GAME_HUD)
 
 
 func _ready() -> void:

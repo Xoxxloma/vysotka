@@ -100,7 +100,7 @@ func test_a_phantom_is_an_enemy_in_static_but_in_the_breakdown() -> bool:
 		enemy.position = Vector3(3.0, 0.0, 0.0)
 		add_node(enemy)
 		await frames(Phantom.MODEL_WAIT_FRAMES + 3)
-		check(Phantom.is_phantom(enemy) and enemy.is_in_group(Enemy.GROUP), "§8в.12 a phantom and an enemy")
+		check(Phantom.is_phantom(enemy) and enemy.is_in_group(Groups.ENEMIES), "§8в.12 a phantom and an enemy")
 		var phantom := enemy.get_node(^"Phantom") as Phantom
 		var rims := phantom.rims()
 		check(not rims.is_empty() and phantom.is_glowing() and rims.all(func(rim: MeshInstance3D) -> bool: return rim.visible), "its body glows")

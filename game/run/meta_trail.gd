@@ -219,7 +219,7 @@ func _slow_touching() -> void:
 	var seconds := MetaPerks.tuned(&"meta/trail/sec")
 	var scale := MetaPerks.tuned(&"meta/trail/slow")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue

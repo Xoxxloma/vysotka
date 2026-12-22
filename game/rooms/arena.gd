@@ -30,8 +30,6 @@ const COLOR_LAMP := Palette.LAMP
 const COLOR_SHAFT := Color(0.0, 0.0, 0.0)
 const COLOR_RAIL_WHITE := Color(0.95, 0.95, 0.95)
 const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
-## The room is in this group: enemies ask it where the shaft is.
-const GROUP := &"arena"
 ## The edge of the shaft: its width, its height and the length of one stripe.
 const RAIL_WIDTH := 0.25
 const RAIL_VISUAL_HEIGHT := 0.12
@@ -62,7 +60,7 @@ var _through: Array[Vector2] = []
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.ARENA)
 	if layout == null:
 		layout = default_layout()
 	build(layout)

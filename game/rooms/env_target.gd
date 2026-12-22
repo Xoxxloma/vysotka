@@ -338,7 +338,7 @@ func _shock(taken: Enemy) -> void:
 	Events.sfx.emit(&"panel_shock", global_position)  # Task 47.7b, No. 59.
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == taken or not other.is_active():
 			continue

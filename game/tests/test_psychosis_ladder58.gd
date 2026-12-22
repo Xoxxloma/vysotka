@@ -25,7 +25,7 @@ class FakeWaves extends Node3D:
 	var spawned: Array[Vector3] = []
 
 	func _ready() -> void:
-		add_to_group(WaveDirector.GROUP)
+		add_to_group(Groups.WAVE_DIRECTORS)
 
 	func spawn_at(_scene: PackedScene, at: Vector3) -> Node3D:
 		spawned.append(at)
@@ -37,7 +37,7 @@ class FakeDirector extends Node:
 	var type: StringName = TierPlan.FIGHT
 
 	func _ready() -> void:
-		add_to_group(RunDirector.GROUP)
+		add_to_group(Groups.RUN_DIRECTOR)
 
 	func room_type() -> StringName:
 		return type

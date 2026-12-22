@@ -18,7 +18,6 @@ extends Node3D
 ## The player pressed `interact` beside it.
 signal taken(pickup: AugmentPickup)
 
-const GROUP := &"augment_pickups"
 const REACH := 1.5
 const TITLE := &"PICKUP_AUGMENT"
 const HINT_TEXT := "E"
@@ -38,10 +37,10 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.AUGMENT_PICKUPS)
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
-	var director := get_tree().get_first_node_in_group(RunDirector.GROUP)
+	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
 	if trophy:
 		FindLook.trophy_shows(director, shows, tints)
 	else:

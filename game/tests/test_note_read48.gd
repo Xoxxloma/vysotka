@@ -43,7 +43,7 @@ func _main() -> void:
 func _lay(note: int, offset: Vector3 = Vector3.ZERO) -> NotePickup:
 	_director.get(&"_talks_part").call(&"_lay_note", note, _player.global_position + offset)
 	await physics_frames(1)
-	var notes: Array[Node] = tree.get_nodes_in_group(NotePickup.GROUP)
+	var notes: Array[Node] = tree.get_nodes_in_group(Groups.NOTE_PICKUPS)
 	return notes[-1] as NotePickup if not notes.is_empty() else null
 
 

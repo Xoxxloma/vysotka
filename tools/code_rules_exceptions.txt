@@ -8,10 +8,10 @@ file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 l
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
 file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1293; 1293 lines of code
 file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1093; 1093 lines of code
-file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 785; 785 lines of code
+file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 783; 783 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
 file | game/rooms/workshops.gd | game-developer | 2027-01-31 | max 832; 832 lines of code
-file | game/run/run_director.gd | game-developer | 2027-01-31 | max 779; 779 lines of code
+file | game/run/run_director.gd | game-developer | 2027-01-31 | max 778; 778 lines of code
 file | game/run/run_log.gd | game-developer | 2027-01-31 | max 1281; 1281 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1146; 1146 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 854; 854 lines of code
@@ -53,10 +53,10 @@ func | game/enemies/boss_knife.gd::_knife_of | game-developer | 2027-01-31 | max
 func | game/enemies/brigade.gd::_lay_ring | game-developer | 2027-01-31 | max 88; line 897, 88 lines of code
 func | game/enemies/brute.gd::_enter | game-developer | 2027-01-31 | max 76; line 474, 76 lines of code
 func | game/enemies/brute.gd::_tick | game-developer | 2027-01-31 | max 68; line 401, 68 lines of code
-func | game/enemies/enemy.gd::_physics_process | game-developer | 2027-01-31 | max 67; line 326, 67 lines of code
-func | game/enemies/enemy.gd::_steered | game-developer | 2027-01-31 | max 83; line 874, 83 lines of code
+func | game/enemies/enemy.gd::_physics_process | game-developer | 2027-01-31 | max 67; line 323, 67 lines of code
+func | game/enemies/enemy.gd::_steered | game-developer | 2027-01-31 | max 83; line 871, 83 lines of code
 func | game/enemies/kadr_moves.gd::run | game-developer | 2027-01-31 | max 66; line 106, 66 lines of code
-func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | max 61; line 249, 61 lines of code
+func | game/player/player.gd::_physics_process | game-developer | 2027-01-31 | max 61; line 247, 61 lines of code
 func | game/rooms/env_target.gd::_build | game-developer | 2027-01-31 | max 80; line 468, 80 lines of code
 func | game/rooms/env_targets.gd::_hatch_lid | game-developer | 2027-01-31 | max 82; line 667, 82 lines of code
 func | game/rooms/kits/assemblies.gd::dress | game-developer | 2027-01-31 | max 77; line 165, 77 lines of code
@@ -71,7 +71,7 @@ func | game/run/director/rooms.gd::_start_tier_room | game-developer | 2027-01-3
 func | game/run/meta_perks.gd::line | game-developer | 2027-01-31 | max 72; line 468, 72 lines of code
 func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 282, 87 lines of code
 func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 115, 110 lines of code
-func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 72; line 585, 72 lines of code
+func | game/run/run_director.gd::begin | game-developer | 2027-01-31 | max 72; line 583, 72 lines of code
 func | game/run/run_log.gd::_on_room_started | game-developer | 2027-01-31 | max 109; line 600, 109 lines of code
 func | game/run/run_log.gd::_room_record | game-developer | 2027-01-31 | max 75; line 750, 75 lines of code
 func | game/run/run_log.gd::end_stats | game-developer | 2027-01-31 | max 69; line 1069, 69 lines of code
@@ -207,7 +207,7 @@ func | game/ui/pause_build_screen.gd::_show_detail | game-developer-3 | 2027-01-
 func | game/ui/pause_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 66; line 90, 66 lines of code
 func | game/ui/perk_shop_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 247; line 1061, 247 lines of code
 func | game/ui/perk_shop_screen.gd::_row | game-developer-3 | 2027-01-31 | max 61; line 865, 61 lines of code
-func | game/ui/run_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 71; line 104, 71 lines of code
+func | game/ui/run_overlay.gd::_ready | game-developer-3 | 2027-01-31 | max 71; line 102, 71 lines of code
 func | game/ui/settings_screen.gd::_build_ui | game-developer-3 | 2027-01-31 | max 77; line 387, 77 lines of code
 func | game/ui/talk_panel.gd::_build | game-developer-3 | 2027-01-31 | max 63; line 319, 63 lines of code
 knob-by-name | game/run/house_stage.gd | game-developer | 2027-01-31 | max 1; 1 places, first line 87

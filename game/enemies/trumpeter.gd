@@ -169,7 +169,7 @@ func _goal(delta: float) -> Vector3:
 	_spot_in -= delta
 	if _spot_in <= 0.0:
 		_spot_in = SPOT_EVERY
-		var arena := get_tree().get_first_node_in_group(ARENA_GROUP) as Arena
+		var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 		var hold := Vector2(tune(&"trumpet/hold_min"), tune(&"trumpet/hold_max"))
 		var cone := Vector2(tune(&"trumpet/cone_m"), deg_to_rad(tune(&"trumpet/cone_deg")) * 0.5)
 		_spot = SPOT.best(arena, global_position, target.global_position, SPOT.hazards(self, arena), hold, cone, body_radius)

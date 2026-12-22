@@ -50,9 +50,9 @@ func _end() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	# What she called, spilt and threw is no node of the test: freed here, not
 	# left to the tests that run after.
-	for group: StringName in [Enemy.GROUP, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
+	for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP]:
 		for node in _player.get_tree().get_nodes_in_group(group):
-			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Enemy.GROUP):
+			if node is Boss or not (node.has_meta(Boss.TENANT_META) or group != Groups.ENEMIES):
 				continue
 			node.queue_free()
 
@@ -666,7 +666,7 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	var going := boss._leaving.size()
 	check(going >= 4, "§7а.5 her creeps go: %d" % going)
 	await _run(boss.tune(&"boss/concierge/leave_sec") + 0.3)
-	var left := _player.get_tree().get_nodes_in_group(Enemy.GROUP).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())
+	var left := _player.get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())
 	check(left.is_empty(), "§7а.5 out through the doors in 2 s: %d left" % left.size())
 	_end()
 	return true

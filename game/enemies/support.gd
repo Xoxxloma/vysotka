@@ -76,7 +76,7 @@ func _ready() -> void:
 		# §8як.18: its ring on the floor (AuraLook), cut to the room's floor.
 		_ring = AuraLook.ring_of(self)
 		if not is_instance_valid(_arena):
-			_arena = get_tree().get_first_node_in_group(ARENA_GROUP)
+			_arena = get_tree().get_first_node_in_group(Groups.ARENA)
 		var room := _arena as Arena
 		if room != null and room.layout != null:
 			AuraLook.clip(_ring, room.layout, room.global_position)
@@ -129,7 +129,7 @@ func has_company() -> bool:
 func crowd_middle() -> Vector3:
 	var healers: Array[Vector3] = []
 	var crowd: Array[Vector3] = []
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
@@ -159,7 +159,7 @@ func crowd_middle() -> Vector3:
 ## last shooter, the middle of their crowd, and held it in a corner for good.
 func _body_round(spot: Vector3) -> float:
 	var most := 0.0
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy or node is Support:
 			continue
 		var other: Enemy = node
@@ -226,7 +226,7 @@ func cover_point() -> Vector3:
 func shield_of() -> Enemy:
 	var nearest_brute: Enemy = null
 	var nearest_other: Enemy = null
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == self or node is not Enemy:
 			continue
 		var other: Enemy = node
@@ -287,7 +287,7 @@ static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: 
 	members.clear()
 	var given := Vector2.ZERO
 	var rate := Tuning.f(&"support/aura_heal", TUNING[&"support/aura_heal"])
-	for node: Node in owner.get_tree().get_nodes_in_group(GROUP):
+	for node: Node in owner.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == owner or node is not Enemy:
 			continue
 		var other: Enemy = node

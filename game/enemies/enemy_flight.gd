@@ -87,7 +87,7 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 		return false
 	var struck: Array[Enemy] = []
 	var speeds: Array[float] = []
-	for node in e.get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == e or not _bumpable(other):
 			continue
@@ -152,7 +152,7 @@ func _blow(target: Variant, amount: float, direction: Vector3, tag: StringName) 
 ## takes the brute too.
 func _over_drop() -> bool:
 	if not is_instance_valid(e._arena):
-		e._arena = e.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
 	var arena := e._arena as Arena
 	return arena != null and arena.drop_at(e.global_position)
 
@@ -163,7 +163,7 @@ func _over_hatch() -> bool:
 	if e.stops_thrown():
 		return false
 	if not is_instance_valid(e._arena):
-		e._arena = e.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
 	return EnvTargets.hatch_at(e._arena as Arena, e.global_position)
 
 
@@ -191,7 +191,7 @@ func flung() -> bool:
 
 func _over_shaft() -> bool:
 	if not is_instance_valid(e._arena):
-		e._arena = e.get_tree().get_first_node_in_group(Enemy.ARENA_GROUP)
+		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
 	var arena := e._arena as Arena
 	return arena != null and arena.shaft_at(e.global_position)
 

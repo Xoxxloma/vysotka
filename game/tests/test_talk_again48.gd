@@ -225,7 +225,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	var psychosis := drum.psychosis_accumulated()
 	check(_screen().choose(&"opt_1"), "touched")
 	await physics_frames(3)
-	var real := func() -> Array: return tree.get_nodes_in_group(NotePickup.GROUP).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
+	var real := func() -> Array: return tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	var first: Array = real.call()
 	check_eq(first.size(), 1, "control: a note from reality, once")
 	var ids := first.map(func(node: Node) -> int: return node.get_instance_id())

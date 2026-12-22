@@ -454,7 +454,7 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 		_note.text = NOTE_DASH_CHECK_BUSY
 		return {}
 	var player := get_tree().get_first_node_in_group(&"player") as Player
-	if player == null or get_tree().get_first_node_in_group(Arena.GROUP) == null:
+	if player == null or get_tree().get_first_node_in_group(Groups.ARENA) == null:
 		_note.text = NOTE_DASH_CHECK_NO_HERO
 		return {}
 	_dash_check = DashCheck.new()
@@ -488,7 +488,7 @@ func save_settings() -> Error:
 func reset_settings() -> void:
 	Tuning.reset_config()
 	_note.text = NOTE_RESET
-	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	get_tree().call_group(Groups.RUN_OVERLAY, &"start_new_run")
 
 
 ## The session line on top of the panel.
@@ -583,7 +583,7 @@ func load_preset(preset_name: String) -> int:
 	Tuning.reset_all()
 	var taken := Tuning.load_config(path)
 	_note.text = NOTE_PRESET_LOADED % [preset_name.strip_edges().validate_filename(), taken]
-	get_tree().call_group(RunOverlay.GROUP, &"start_new_run")
+	get_tree().call_group(Groups.RUN_OVERLAY, &"start_new_run")
 	return taken
 
 

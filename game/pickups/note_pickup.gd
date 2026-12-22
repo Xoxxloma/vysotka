@@ -11,7 +11,6 @@ extends Node3D
 ## The player pressed `interact` beside it.
 signal taken(pickup: NotePickup)
 
-const GROUP := &"note_pickups"
 const REACH := 1.4
 const HINT := &"NOTE_HINT"
 const HINT_TEXT := "{interact} — подобрать"
@@ -34,7 +33,7 @@ var _age: float = 0.0
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(Groups.NOTE_PICKUPS)
 	var paper := StandardMaterial3D.new()
 	paper.albedo_color = PAPER
 	paper.emission_enabled = true

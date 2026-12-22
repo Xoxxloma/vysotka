@@ -354,7 +354,7 @@ func end_entry() -> void:
 
 func _tick_entry(delta: float) -> void:
 	if _entry_wait >= 0.0:
-		var director := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+		var director := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 		if director != null and director.in_film():
 			return
 		_entry_wait -= delta
@@ -446,7 +446,7 @@ func is_exit_hinted() -> bool:
 ## 48.1, with _free). True while the plate is open and till its E is let go - the
 ## plate reads E in _process, after or before this tick by the frame rate.
 func _plate_takes_e() -> bool:
-	var story := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var story := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	if story != null and story.plate != null and story.plate.is_open():
 		_plate_e = true
 	elif _plate_e and not Input.is_action_pressed(&"interact"):

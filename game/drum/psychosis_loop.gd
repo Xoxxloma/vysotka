@@ -413,7 +413,7 @@ func strength() -> float:
 func _boss_here() -> bool:
 	if not is_inside_tree():
 		return false
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node is Boss and not node.is_queued_for_deletion():
 			return true
 	return false
@@ -482,7 +482,7 @@ func _end_burst() -> void:
 func _tremble(by: Vector2) -> void:
 	if not is_instance_valid(_hud):
 		_hud = null
-		var overlay := get_tree().get_first_node_in_group(RunOverlay.GROUP) as RunOverlay if is_inside_tree() else null
+		var overlay := get_tree().get_first_node_in_group(Groups.RUN_OVERLAY) as RunOverlay if is_inside_tree() else null
 		if overlay == null or overlay.hud == null:
 			return
 		_hud = overlay.hud

@@ -673,6 +673,6 @@ func _drop_pickups() -> void:
 		pickup.queue_free()
 	d._pickups.clear()
 	if d._arena != null and d.is_inside_tree():
-		for note in d.get_tree().get_nodes_in_group(NotePickup.GROUP):
+		for note in d.get_tree().get_nodes_in_group(Groups.NOTE_PICKUPS):
 			if d._arena.is_ancestor_of(note):
 				note.queue_free()

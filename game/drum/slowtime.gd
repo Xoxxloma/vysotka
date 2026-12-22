@@ -91,7 +91,7 @@ static func _node_for(hero: Node3D) -> Node:
 	if hero == null or not is_instance_valid(hero) or not hero.is_inside_tree():
 		return null
 	var tree := hero.get_tree()
-	var arena := tree.get_first_node_in_group(Arena.GROUP)
+	var arena := tree.get_first_node_in_group(Groups.ARENA)
 	var home: Node = arena if arena != null and not arena.is_queued_for_deletion() else hero.get_parent()
 	for node in tree.get_nodes_in_group(GROUP):
 		if is_instance_valid(node) and not node.is_queued_for_deletion() and node.get_parent() == home:

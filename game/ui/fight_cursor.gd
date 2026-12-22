@@ -120,7 +120,7 @@ func state_now() -> Dictionary:
 	if Settings.last_device == &"gamepad":
 		return state
 	# §8яд.7: the story's films - nothing over them, not the system's either.
-	var story := get_tree().get_first_node_in_group(StoryDirector.GROUP) as StoryDirector
+	var story := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
 	if story != null and story.in_film():
 		return state
 	# §8яд.7: a drop-down list (an embedded window) draws over every layer: the system's.
@@ -129,13 +129,13 @@ func state_now() -> Dictionary:
 		return state
 	var hero := get_tree().get_first_node_in_group(&"player") as Player
 	var hovered := _hovered()
-	var hud := get_tree().get_first_node_in_group(GameHud.GROUP) as GameHud
+	var hud := get_tree().get_first_node_in_group(Groups.GAME_HUD) as GameHud
 	var talking := hud != null and hud.is_talk_open()
 	if hero == null or not hero.is_inside_tree() or get_tree().paused or hero.calm or hovered != null or talking:
 		state["kind"] = Kind.ARROW
 		state["hot"] = hovered is BaseButton and not (hovered as BaseButton).disabled
 		return state
-	var drum := get_tree().get_first_node_in_group(DrumController.GROUP) as DrumController
+	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	var next := ChamberMark.next_of(drum)
 	# §8яд.7: bright as the fist glows - a misfire ahead (crossed) never.
 	var charged: bool = drum != null and not next.is_empty() and not next["crossed"] and drum.can_act()
