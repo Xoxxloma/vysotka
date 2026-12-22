@@ -4,8 +4,8 @@
 ## For the playtest host (rules, sections 9 and 12.6): the session line on top
 ## (label · time since the game began, RunOverlay.session_text()), the label of the
 ## player (it goes into the run log and is kept between launches), "Сохранить" (the
-## changed values go to tuning.cfg) and "Сбросить" (the defaults, the file removed,
-## a new run).
+## changed values go to tuning.cfg, drum/enabled never) and "Сбросить" (the
+## defaults, the file removed, a new run).
 ## The fps / hp line shows only with the panel open: the player sees nothing.
 ##
 ## The knobs (autonomous run 1, item 1): on top «ГЛАВНОЕ», the ones a host turns
@@ -470,12 +470,13 @@ func is_dash_check_running() -> bool:
 	return _dash_check != null
 
 
-## Writes the values that differ from their defaults to the settings file.
+## Writes the values that differ from their defaults to the settings file; never drum/enabled
+## (§12.6: the drum is switched off by hand, not by the file).
 func save_settings() -> Error:
 	if Tuning.config_path.is_empty():
 		_note.text = NOTE_NO_FILE
 		return ERR_UNCONFIGURED
-	var error := Tuning.save_config()
+	var error := Tuning.save_config("", [&"drum/enabled"])
 	if error == OK:
 		_note.text = NOTE_SAVED % Tuning.config_path
 	else:
