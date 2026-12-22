@@ -188,7 +188,7 @@ func _start_basement() -> void:
 
 
 ## Rules §8н.7 (task 19): the hall - a new game's first run between the shelter
-## and room 1 (story/hall_always 1: every run). No fight, no waves; the camera
+## and room 1. No fight, no waves; the camera
 ## and the interface as in the shelter, «Холл»; its board over the way on runs
 ## the goal line (HallBoard); the way on, a door as a fight room's, open at once
 ## (task 64.1, the author: «дверь после убежища ЗАКРЫТА очень долго» - it waited

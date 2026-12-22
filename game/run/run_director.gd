@@ -213,9 +213,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## three there from the first start, no hall (the old tests: every one a first
 	## start in a clean user://).
 	&"story/intro": 1.0,
-	## Rules §8н.7: 1, the hall in every run (the author's comparison); 0, in the
-	## first run of a new game only.
-	&"story/hall_always": 0.0,
 	## Rules §8н.8: 0, a death's violet noise into the shelter and the summary over
 	## it; 1, the end screen of before (§8з.3) - for the old tests.
 	&"run/end_screen": 0.0,
@@ -1441,10 +1438,9 @@ func three_in_shelter() -> bool:
 	return not story_on() or MetaStore.has_returned()
 
 
-## Rules §8н.7: this run goes through the hall - a new game's first run, or every
-## run with story/hall_always 1.
+## Rules §8н.7: this run goes through the hall - a new game's first run only.
 func hall_due() -> bool:
-	return story_on() and (_first_run or _tuned(&"story/hall_always") >= 0.5)
+	return story_on() and _first_run
 
 
 func _set_state(new_state: State) -> void:
