@@ -32,7 +32,7 @@ var _report: Array[String] = []
 func _to_place(id: StringName) -> bool:
 	var plan: TierPlan = director.run.tier
 	for index in plan.size():
-		if not [TierPlan.FIGHT, TierPlan.SKIRMISH].has(plan.type_of(index + 1)):
+		if not [Tiers.FIGHT, Tiers.SKIRMISH].has(plan.type_of(index + 1)):
 			continue
 		director.run.path = PLACES[id]
 		director.run.tier_used = {}

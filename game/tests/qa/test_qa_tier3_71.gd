@@ -248,7 +248,7 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 ## the tests ran with boss/intro 0. With the game's boss/intro 1: the hero walks in the stub, and on to the roof.
 func test_the_stub_with_the_boss_intro_on_keeps_the_hero_s_keys() -> bool:
 	await _start(7104, {&"run/start_tier": 3.0, &"run/start_at_boss": 1.0, &"boss/intro": 1.0}, "tier3_71e")
-	check_eq(director.room_type(), TierPlan.BOSS, "control: tier 3's stub")
+	check_eq(director.room_type(), Tiers.BOSS, "control: tier 3's stub")
 	await game_seconds(6.0)
 	check(player.control_enabled, "§8яэ.2 the stub: the hero has his keys (boss/intro 1)")
 	var moved := await _walk_any()
@@ -319,14 +319,14 @@ func _chief_room() -> int:
 		if ChiefRoom.is_chief(plan.rooms[index]):
 			room = index + 1
 	for index in range(room, plan.size()):
-		if rest == 0 and plan.type_of(index + 1) == TierPlan.REST:
+		if rest == 0 and plan.type_of(index + 1) == Tiers.REST:
 			rest = index + 1
 	check(room > 0, "§8ях.11а tier 3's plan has the chief's room")
 	if room > 0:
-		check_eq(plan.type_of(room), TierPlan.ELITE, "§8ях.11а the chief's room is an elite room")
+		check_eq(plan.type_of(room), Tiers.ELITE, "§8ях.11а the chief's room is an elite room")
 		check(rest > room, "§8ях.11а the chief's room comes before a rest (room %d, rest %d)" % [room, rest])
 		for between in range(room + 1, rest):
-			check(not TierPlan.FIGHTING.has(plan.type_of(between)), "§8ях.11а no fighting room between the chief and the rest: %d" % between)
+			check(not Tiers.FIGHTING.has(plan.type_of(between)), "§8ях.11а no fighting room between the chief and the rest: %d" % between)
 		check_eq(StringName(plan.rooms[room - 1].get("decree", &"")), &"", "§8яэ.3 no decree in the chief's room")
 	return room
 
@@ -733,9 +733,9 @@ func test_the_tube_sends_the_workshops_people() -> bool:
 			var from := spawned.size()
 			var rooms := 0
 			for step in 3:
-				if director.run.path != Door.KIND_VENT or director.room_type() == TierPlan.BOSS or director.on_stairs():
+				if director.run.path != Door.KIND_VENT or director.room_type() == Tiers.BOSS or director.on_stairs():
 					break
-				if TierPlan.FIGHTING.has(director.room_type()) or director.room_type() == TierPlan.ELITE:
+				if Tiers.FIGHTING.has(director.room_type()) or director.room_type() == Tiers.ELITE:
 					rooms += 1
 					await _clear(60.0)
 				await physics_frames(8)

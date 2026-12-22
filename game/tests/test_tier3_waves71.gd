@@ -95,14 +95,14 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 	for step in 14:
 		var run := _director.run
 		var type := run.tier.type_of(run.room)
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var rows: Array = _director._room_waves
 			var roles: Array[StringName] = OfficeForce.roles_of(rows)
 			if ChiefRoom.is_chief(run.tier.rooms[run.room - 1]):
 				chief_met = true
 				check_eq(roles, [ChiefRoom.ROLE] as Array[StringName], "room %d: the chief alone" % run.room)
-				check_eq(run.tier.type_of(run.room + 1), TierPlan.REST, "the rest after him")
-			elif run.path != TierPlan.VENT:
+				check_eq(run.tier.type_of(run.room + 1), Tiers.REST, "the rest after him")
+			elif run.path != Tiers.VENT:
 				fights += 1
 				for role in roles:
 					check(OfficeForce.ROLES.has(role), "room %d (%s): a tier 3 role - %s" % [run.room, run.path, role])
@@ -112,7 +112,7 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 					var most := 14 if OfficeForce.crowd_room else 9
 					check(clerks <= most, "room %d: «Отдел» no more than t3/dept_max 9 a wave, x1.5 in a dense room (%d)" % [run.room, clerks])
 			await _clear_room()
-		if type == TierPlan.BOSS or chief_met and fights >= 2:
+		if type == Tiers.BOSS or chief_met and fights >= 2:
 			break
 		if not await _take_door():
 			break
@@ -154,6 +154,6 @@ func test_tier_3_s_real_enemies_in_a_room() -> bool:
 			seen.append(role)
 	check(not seen.is_empty(), "they came in: %s" % [seen])
 	for role in seen:
-		check(OfficeForce.ROLES.has(role) or _director.run.path == TierPlan.VENT, "a tier 3 role: %s" % role)
+		check(OfficeForce.ROLES.has(role) or _director.run.path == Tiers.VENT, "a tier 3 role: %s" % role)
 	await _clear_room()
 	return true

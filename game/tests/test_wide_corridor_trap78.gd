@@ -16,8 +16,8 @@ const SOURCE := &"test_wide_corridor_trap78"
 const HARMLESS := {&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"decree/force": 0.0}
 ## [tier, the place, its path].
 const PLACES: Array = [
-	[1, &"wide_corridor", TierPlan.STAIRS],
-	[2, &"t2_cable_corridor", TierPlan.FLATS],
+	[1, &"wide_corridor", Tiers.STAIRS],
+	[2, &"t2_cable_corridor", Tiers.FLATS],
 ]
 ## Rules §8г: a dash is 3.5 m; it starts this far from the wall (it ends at the wall).
 const DASH_FROM := 3.6
@@ -66,14 +66,14 @@ func _into(tier: int, template: StringName, path: StringName, mirrored: bool) ->
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	_director.run.path = path
-	for any_path: StringName in TierPlan.PATHS:
+	for any_path: StringName in Tiers.PATHS:
 		for other in TierPlan.pool(any_path, tier):
 			for flip: bool in [false, true]:
 				_director.run.tier_used[TierPlan.room_key(other, flip)] = true
 	_director.run.tier_used.erase(TierPlan.room_key(template, mirrored))
 	var room := 0
 	for index in range(2, _director.run.tier.size() + 1):
-		if room == 0 and _director.run.tier.type_of(index) == TierPlan.FIGHT:
+		if room == 0 and _director.run.tier.type_of(index) == Tiers.FIGHT:
 			room = index
 	check(room > 0, "control: tier %d has a fight room" % tier)
 	_director.run.room = room

@@ -15,8 +15,8 @@ const SOURCE := &"test_wide_corridors77"
 const WEIGHT := &"tier/wide_corridor_weight"
 ## [tier, the place, its path, the L and T corridors beside it].
 const PLACES: Array = [
-	[1, &"wide_corridor", TierPlan.STAIRS, [&"corridor_l", &"corridor_t"]],
-	[2, &"t2_cable_corridor", TierPlan.FLATS, [&"t2_corridor_l", &"t2_corridor_t"]],
+	[1, &"wide_corridor", Tiers.STAIRS, [&"corridor_l", &"corridor_t"]],
+	[2, &"t2_cable_corridor", Tiers.FLATS, [&"t2_corridor_l", &"t2_corridor_t"]],
 ]
 const SEEDS: Array[int] = [0, 1, 2]
 ## The share of the picks against the L corridor's (both 1 of the pool's places).
@@ -69,7 +69,7 @@ func test_the_wide_corridor_stands_by_the_l_and_the_t() -> bool:
 		for other: StringName in place[3]:
 			check(pool.has(other), "tier %d: beside %s" % [place[0], other])
 		check(RoomTemplates.is_fight_id(place[1]), "%s: a fighting place" % place[1])
-	for other_path: StringName in [TierPlan.VENT]:
+	for other_path: StringName in [Tiers.VENT]:
 		for tier in [1, 2]:
 			check(not TierPlan.pool(other_path, tier).any(func(id: StringName) -> bool: return RoomTemplates.form_of(id) in RoomTemplates.WideCorridors.IDS), "tier %d: not in the vents (R-57)" % tier)
 	return true
@@ -177,7 +177,7 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	_director.run.path = path
-	for any_path: StringName in TierPlan.PATHS:
+	for any_path: StringName in Tiers.PATHS:
 		for other in TierPlan.pool(any_path, tier):
 			for flip: bool in [false, true]:
 				if not (other == template and not flip):
@@ -186,7 +186,7 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 	_director.run.tier_used.erase(TierPlan.room_key(template, false))
 	var room := 0
 	for index in range(2, _director.run.tier.size() + 1):
-		if room == 0 and _director.run.tier.type_of(index) == TierPlan.FIGHT:
+		if room == 0 and _director.run.tier.type_of(index) == Tiers.FIGHT:
 			room = index
 	check(room > 0, "control: tier %d has a fight room" % tier)
 	_director.run.room = room

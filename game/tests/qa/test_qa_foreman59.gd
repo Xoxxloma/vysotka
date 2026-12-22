@@ -58,7 +58,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 		var plan := TierPlan.build(tried, tier)
 		var has := false
 		for index in plan.size():
-			has = has or plan.type_of(index + 1) == TierPlan.EVENT
+			has = has or plan.type_of(index + 1) == Tiers.EVENT
 		if has:
 			found = tried
 			break
@@ -70,7 +70,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 		await physics_frames(4)
 	var room := 0
 	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	director.run.room = room
 	director.next_event = event

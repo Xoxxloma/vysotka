@@ -52,7 +52,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
 	director.run.tier = TierPlan.build(run_seed, tier)
-	director.run.path = TierPlan.FLATS
+	director.run.path = Tiers.FLATS
 	return director
 
 
@@ -73,7 +73,7 @@ func test_the_ramp_grows_to_the_boss() -> bool:
 	for tier in [1, 2]:
 		for run_seed in range(1, SEEDS + 1):
 			var plan := TierPlan.build(run_seed, tier)
-			var total := plan.rooms.filter(func(room: Dictionary) -> bool: return TierPlan.FIGHTING.has(room["type"])).size()
+			var total := plan.rooms.filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"])).size()
 			var before := 0.0
 			for ordinal in range(1, total + 1):
 				var factor := TIER_WAVE.density(plan, ordinal, 1.2)
@@ -99,9 +99,9 @@ func test_off_the_late_step_as_it_was() -> bool:
 ## tier 1's by roles/brute_share (2), tier 2's one (its workers by the mix).
 func test_the_ambush_is_one_wave_with_a_heavy() -> bool:
 	_on()
-	for path: StringName in [TierPlan.STAIRS, TierPlan.VENT, TierPlan.FLATS]:
+	for path: StringName in [Tiers.STAIRS, Tiers.VENT, Tiers.FLATS]:
 		for tier in [1, 2]:
-			var plain := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, path, Roles.CREEP, [], tier)
+			var plain := TierPlan.waves_of(Tiers.SKIRMISH, false, true, path, Roles.CREEP, [], tier)
 			var shooters := _count(plain, Roles.SHOOTER)
 			var size := _size(plain)
 			var rows := TIER_WAVE.ambush(plain, tier)
@@ -125,15 +125,15 @@ func test_the_director_s_skirmish_and_elite() -> bool:
 			for room in range(1, director.run.tier.size() + 1):
 				var type := director.run.tier.type_of(room)
 				var second: bool = director.run.tier.rooms[room - 1]["second_half"]
-				if not (type == TierPlan.SKIRMISH or (type == TierPlan.ELITE and not second)):
+				if not (type == Tiers.SKIRMISH or (type == Tiers.ELITE and not second)):
 					continue
 				director.run.room = room
 				var rows: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
-				var wanted := (1 if state > 0.5 else 2) if type == TierPlan.SKIRMISH else (3 if state > 0.5 else 2)
+				var wanted := (1 if state > 0.5 else 2) if type == Tiers.SKIRMISH else (3 if state > 0.5 else 2)
 				check_eq(rows.size(), wanted, "seed %d room %d %s (%s): waves" % [run_seed, room, type, "on" if state > 0.5 else "off"])
 				seen[type] = int(seen.get(type, 0)) + 1
 			director.free()
-	check(int(seen.get(TierPlan.SKIRMISH, 0)) > SEEDS and int(seen.get(TierPlan.ELITE, 0)) > 0, "control: rooms seen %s" % seen)
+	check(int(seen.get(Tiers.SKIRMISH, 0)) > SEEDS and int(seen.get(Tiers.ELITE, 0)) > 0, "control: rooms seen %s" % seen)
 	return true
 
 
@@ -149,10 +149,10 @@ func test_the_director_s_late_fight_larger() -> bool:
 		for run_seed in range(1, SEEDS + 1):
 			var director := _director(run_seed, 1)
 			var ordinal := 0
-			var total := director.run.tier.rooms.filter(func(room: Dictionary) -> bool: return TierPlan.FIGHTING.has(room["type"])).size()
+			var total := director.run.tier.rooms.filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"])).size()
 			for room in range(1, director.run.tier.size() + 1):
 				var type := director.run.tier.type_of(room)
-				if not TierPlan.FIGHTING.has(type):
+				if not Tiers.FIGHTING.has(type):
 					continue
 				ordinal += 1
 				director.run.room = room
@@ -177,7 +177,7 @@ func test_the_director_s_late_fight_larger() -> bool:
 ## the 15 of a skirmish sent at once.
 func test_the_ambush_comes_out_of_the_nearest_ways_only() -> bool:
 	var arena: Arena = null
-	for template: StringName in TierPlan.pool(TierPlan.FLATS):
+	for template: StringName in TierPlan.pool(Tiers.FLATS):
 		var candidate := Arena.new()
 		candidate.layout = RoomTemplates.make(template, false)
 		add_node(candidate)

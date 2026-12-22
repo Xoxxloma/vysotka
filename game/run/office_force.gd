@@ -40,9 +40,9 @@
 ##   at full health;
 ## - the bundles (the lead's 71): the copier behind a heavy one (in its wave),
 ##   the courier with a typist, the shredder with three clerks of «Отдел» (SIZE);
-## - «Архив» (TierPlan.FLATS): three of every six clerks of a wave a typist and
+## - «Архив» (Tiers.FLATS): three of every six clerks of a wave a typist and
 ##   a courier.
-## «Пневмопочта» (TierPlan.VENT) keeps tier 2's workers (the director does not call this).
+## «Пневмопочта» (Tiers.VENT) keeps tier 2's workers (the director does not call this).
 class_name OfficeForce
 extends RefCounted
 
@@ -150,7 +150,7 @@ static func compose(rows: Array, ordinal: int, second_half: bool, path: StringNa
 	var room := Composing.new(ordinal, second_half, layout, roundi(Tiers.knob("red_max", 3)), kind == TYPISTS, rng)
 	room.typist_max = roundi(knob(&"t3/typist_room_max" if room.crowd else &"t3/typist_max"))
 	_give_out(rows, room)
-	if path == TierPlan.FLATS:
+	if path == Tiers.FLATS:
 		for wave: Array in rows:
 			_archive(wave, room)
 	_bundle(rows)

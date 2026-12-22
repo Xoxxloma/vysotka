@@ -222,7 +222,7 @@ func test_the_institution_s_furniture_breaks_under_punches() -> bool:
 	# The run comes onto tier 3's stairs: its first fighting room, as the director builds it.
 	var plan: TierPlan = director.run.tier
 	for index in plan.size():
-		if TierPlan.FIGHTING.has(plan.type_of(index + 1)) and not ChiefRoom.is_chief(plan.rooms[index]):
+		if Tiers.FIGHTING.has(plan.type_of(index + 1)) and not ChiefRoom.is_chief(plan.rooms[index]):
 			director.run.room = index + 1
 			break
 	director.call(&"_start_tier_room")
@@ -285,7 +285,7 @@ func test_no_fused_on_tier_3() -> bool:
 		if rooms >= 5:
 			break
 		var room := index + 1
-		if not TierPlan.FIGHTING.has(plan.type_of(room)) or ChiefRoom.is_chief(plan.rooms[index]) or plan.type_of(room) == TierPlan.BOSS:
+		if not Tiers.FIGHTING.has(plan.type_of(room)) or ChiefRoom.is_chief(plan.rooms[index]) or plan.type_of(room) == Tiers.BOSS:
 			continue
 		director.run.room = room
 		director.call(&"_start_tier_room")

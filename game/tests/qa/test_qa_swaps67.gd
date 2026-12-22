@@ -196,7 +196,7 @@ func _moonshiner(run_seed: int) -> Node3D:
 	no_hit_stop()
 	var room := 0
 	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	director.run.room = room
 	director.next_event = ResidentEvents.MOONSHINE

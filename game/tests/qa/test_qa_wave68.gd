@@ -101,7 +101,7 @@ func _own() -> Array[Node3D]:
 
 ## The first fighting room of the first half on the flats of the run's tier 1 of `type`; 0 none.
 func _room_of(type: StringName) -> int:
-	if director.run.path != TierPlan.FLATS:
+	if director.run.path != Tiers.FLATS:
 		return 0
 	for index in director.run.tier.size():
 		var slot: Dictionary = director.run.tier.rooms[index]
@@ -114,7 +114,7 @@ func _room_of(type: StringName) -> int:
 func _fighting() -> Array[int]:
 	var out: Array[int] = []
 	for index in director.run.tier.size():
-		if TierPlan.FIGHTING.has(director.run.tier.type_of(index + 1)):
+		if Tiers.FIGHTING.has(director.run.tier.type_of(index + 1)):
 			out.append(index + 1)
 	return out
 
@@ -150,7 +150,7 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	for run_seed in SEEDS:
 		# One variable: the ambush (the ramp's ends both 1 - the count exactly the table's).
 		await _start(run_seed, WAVE_ON.merged({&"tier/ramp_to": 1.0}, true))
-		room = _room_of(TierPlan.SKIRMISH)
+		room = _room_of(Tiers.SKIRMISH)
 		if room > 0:
 			break
 		await _done()
@@ -209,7 +209,7 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	nearest_ways.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var allowed: Array = nearest_ways.slice(0, AMBUSH_DOORS).map(func(row: Array) -> int: return int(row[1]))
 	print("NOTE 68.2 ambush, room %s (%s): %d own (%s), %d alive after 25 s, waves started %s, by way (m, count) %s, the brutes' ways %s, the nearest far enough %s, spawned at %s" % [room_label(), director.state, own.size(), own.map(func(row: Array) -> String: return String(row[6])), alive, _waves_started, by_distance, brute_ways, nearest_ways, _spawned.map(func(row: Array) -> String: return "%d@%.1f" % [int(row[1]), float(row[3])])])
-	check_eq(director.room_type(), TierPlan.SKIRMISH, "control: a skirmish (its code type)")
+	check_eq(director.room_type(), Tiers.SKIRMISH, "control: a skirmish (its code type)")
 	check_eq(_waves_started.size(), 1, "68.2 the ambush is one wave: wave_started once in 25 s")
 	if not _waves_started.is_empty():
 		check_eq(_waves_started[0].y, 1, "68.2 the ambush's waves: 1 (no third, no second)")

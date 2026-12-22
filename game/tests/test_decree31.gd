@@ -102,9 +102,9 @@ func test_the_six_their_order_and_tiers() -> bool:
 		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= Decree.ORDER.size() else &""
 		check_eq(Decree.forced(), wanted, "decree/force %d" % index)
 		Tuning.remove_modifiers(SOURCE)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]:
 		check(Decree.fits(type), "§8ям.1 an ordinary fighting room: %s" % type)
-	for type: StringName in [TierPlan.ELITE, TierPlan.REST, TierPlan.REST_BOSS, TierPlan.BOSS, TierPlan.EVENT]:
+	for type: StringName in [Tiers.ELITE, Tiers.REST, Tiers.REST_BOSS, Tiers.BOSS, Tiers.EVENT]:
 		check(not Decree.fits(type), "§8ям.1 never in %s" % type)
 	check(not Decree.exists(&"") and not Decree.exists(&"bogus"), "no script for no id")
 	check(Decree.make(&"bogus") == null, "nothing made of it")
@@ -132,13 +132,13 @@ func test_the_plans_rooms_have_the_field() -> bool:
 			check(plan.rooms[room].has("decree"), "tier %d room %d: the field" % [tier, room + 1])
 			check_eq(plan.decree_of(room + 1), &"", "none laid with decree/enabled 0")
 	var plan := TierPlan.new()
-	plan.rooms.append({"type": TierPlan.FIGHT, "second_half": false, "fork_after": false, "ordinal": 1})
+	plan.rooms.append({"type": Tiers.FIGHT, "second_half": false, "fork_after": false, "ordinal": 1})
 	check_eq(plan.decree_of(1), &"", "a room made elsewhere, no key: none")
 	plan.rooms[0]["decree"] = Decree.CROWDING
 	check_eq(plan.decree_of(1), Decree.CROWDING, "the field read")
 	check_eq(plan.decree_of(0), &"", "out of the plan: none")
 	check_eq(plan.decree_of(2), &"", "past it: none")
-	plan.apply_edit({"path": TierPlan.STAIRS, "edit": TierPlan.EDIT_ADD, "index": 0, "count": 1})
+	plan.apply_edit({"path": Tiers.STAIRS, "edit": TierPlan.EDIT_ADD, "index": 0, "count": 1})
 	check(plan.rooms[0].has("decree") and plan.decree_of(1) == &"", "the stairs' skirmish added with no decree")
 	return true
 
@@ -149,17 +149,17 @@ func test_a_decrees_own_places() -> bool:
 	rng.seed = 7
 	var used := {}
 	for i in 4:
-		var pick := TierPlan.pick_room(TierPlan.STAIRS, used, rng, 1, false, only)
+		var pick := TierPlan.pick_room(Tiers.STAIRS, used, rng, 1, false, only)
 		check(only.has(pick["template"]), "its own place first: %s" % pick["template"])
-		check_eq(pick["path"], TierPlan.STAIRS, "the path the player chose")
+		check_eq(pick["path"], Tiers.STAIRS, "the path the player chose")
 		used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
-	var after := TierPlan.pick_room(TierPlan.STAIRS, used, rng, 1, false, only)
+	var after := TierPlan.pick_room(Tiers.STAIRS, used, rng, 1, false, only)
 	check(not only.has(after["template"]) and String(after["template"]) != "", "all four had: the path's own (%s)" % after["template"])
 	var a := RandomNumberGenerator.new()
 	a.seed = 9
 	var b := RandomNumberGenerator.new()
 	b.seed = 9
-	check_eq(TierPlan.pick_room(TierPlan.FLATS, {}, a, 1), TierPlan.pick_room(TierPlan.FLATS, {}, b, 1, false, []), "none of its own: the pick as before")
+	check_eq(TierPlan.pick_room(Tiers.FLATS, {}, a, 1), TierPlan.pick_room(Tiers.FLATS, {}, b, 1, false, []), "none of its own: the pick as before")
 	return true
 
 
@@ -257,12 +257,12 @@ func test_the_plans_decree_and_the_switch() -> bool:
 	_knob(&"decree/enabled", 1.0)
 	await _enter(room)
 	check(_director.decree() != null and _director.decree_id() == Decree.CROWDING, "decree/enabled 1: the plan's decree")
-	var elite := _room_of([TierPlan.ELITE])
+	var elite := _room_of([Tiers.ELITE])
 	if elite > 0:
 		_director.run.tier.rooms[elite - 1]["decree"] = Decree.CROWDING
 		await _enter(elite)
 		check(_director.decree() == null, "§8ям.1 never in an elite room")
-	var rest := _room_of([TierPlan.REST])
+	var rest := _room_of([Tiers.REST])
 	if rest > 0:
 		_knob(&"decree/force", _force(Decree.CROWDING))
 		await _enter(rest)
@@ -274,7 +274,7 @@ func test_its_own_places_through_the_director() -> bool:
 	await _run([Decree.CROWDING])
 	var room := _room_of(Decree.ROOM_TYPES)
 	var place := &""
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 1):
 			var had: Dictionary = _director.run.tier_used
 			if place == &"" and not had.has(TierPlan.room_key(template, false)) and not had.has(TierPlan.room_key(template, true)):

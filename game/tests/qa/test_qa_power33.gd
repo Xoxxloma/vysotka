@@ -173,7 +173,7 @@ func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
 	check_near(COOLDOWN * (1.0 - cut), FLOOR / POWER, "§8ян.7 a tier's -10 % to the recharge on -50 %: 6 s stops at 4 / 1.5 = 2.67 s", 0.001)
 	var room := 0
 	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room > 0, "control: tier 1 has an event room")
 	director.run.room = room

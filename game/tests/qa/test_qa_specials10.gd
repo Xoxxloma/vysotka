@@ -256,7 +256,7 @@ func test_the_late_specials_draw() -> bool:
 	var sizes := {}
 	var kinds := {}
 	for i in 2000:
-		var type: StringName = [TierPlan.FIGHT, TierPlan.HORDE][i % 2]
+		var type: StringName = [Tiers.FIGHT, Tiers.HORDE][i % 2]
 		var drawn: Array = TierPlan.late_specials(type, true, rng)
 		sizes[drawn.size()] = true
 		for role: StringName in drawn:
@@ -264,7 +264,7 @@ func test_the_late_specials_draw() -> bool:
 		check(drawn.count(Roles.KAMIKAZE) <= 1, "§7 never two kamikazes in a wave: %s" % [drawn])
 	check(sizes.keys().all(func(n: int) -> bool: return n == 1 or n == 2) and sizes.size() == 2, "§8c.15 (R-52) 1 or 2 a room: %s" % [sizes.keys()])
 	check(kinds.has(Roles.KAMIKAZE) and kinds.has(Roles.JUMPER) and kinds.size() == 2, "§8c.15 each a kamikaze or a jumper: %s" % [kinds.keys()])
-	for row: Array in [[TierPlan.FIGHT, false], [TierPlan.HORDE, false], [TierPlan.SKIRMISH, true], [TierPlan.ELITE, true]]:
+	for row: Array in [[Tiers.FIGHT, false], [Tiers.HORDE, false], [Tiers.SKIRMISH, true], [Tiers.ELITE, true]]:
 		check((TierPlan.late_specials(row[0], row[1], rng) as Array).is_empty(), "§8c.15 none in a %s %s" % [row[0], "past the middle" if row[1] else "before the middle"])
 	await finish()
 	return true
@@ -325,7 +325,7 @@ func _walk_the_shares() -> bool:
 		var kamikazes: Dictionary = seen["kamikaze"]
 		var healer_room := fighting and (second or (ordinal >= 3 and (ordinal - 3) % 2 == 0))
 		var jumper_room := fighting and ordinal >= 2 and (ordinal - 2) % 2 == 0
-		var late := (type == TierPlan.FIGHT or type == TierPlan.HORDE) and second
+		var late := (type == Tiers.FIGHT or type == Tiers.HORDE) and second
 		print("SHARES %s: healers %s, jumpers %s, kamikazes %s" % [label, healers, jumpers, kamikazes])
 		if healer_room:
 			share_rooms["healer"] += 1

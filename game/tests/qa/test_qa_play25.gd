@@ -196,7 +196,7 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 			break
 		await physics_frames(2)
 		var type: StringName = director.call(&"room_type")
-		if type != TierPlan.REST and type != TierPlan.REST_BOSS:
+		if type != Tiers.REST and type != Tiers.REST_BOSS:
 			continue
 		rested = true
 		var bar := overlay.hud.psychosis_bar

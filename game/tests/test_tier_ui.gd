@@ -22,7 +22,7 @@ func _director() -> RunDirector:
 func _room(type: StringName, next_type: StringName, fight: bool = true) -> Dictionary:
 	return {
 		"level": 1, "room": 4, "rooms": 11, "fight": fight, "layout": &"corridor_t", "waves": 2,
-		"type": type, "next_type": next_type, "path": TierPlan.STAIRS, "tier_room": 4, "tier_rooms": 11,
+		"type": type, "next_type": next_type, "path": Tiers.STAIRS, "tier_room": 4, "tier_rooms": 11,
 	}
 
 
@@ -30,15 +30,15 @@ func test_the_room_line_names_this_room_s_type_and_the_next() -> bool:
 	var overlay := _overlay()
 	overlay.bind(_director())
 	var director: RunDirector = overlay.get(&"_director")
-	director.room_started.emit(_room(TierPlan.FIGHT, TierPlan.ELITE))
+	director.room_started.emit(_room(Tiers.FIGHT, Tiers.ELITE))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/11 · бой · дальше: элитка", "§8а.16 the room of all, its type, the next one's")
 	Events.wave_started.emit(0, 2)
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/11 · бой · волна 1/2 · дальше: элитка", "the wave in between")
 	director.room_started.emit({"level": 1, "room": 2, "rooms": 6, "fight": true, "layout": &"open", "waves": 2})
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 2/6", "a room of the old levels after it: no type, no next")
-	director.room_started.emit(_room(TierPlan.REST_BOSS, TierPlan.BOSS, false))
+	director.room_started.emit(_room(Tiers.REST_BOSS, Tiers.BOSS, false))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/11 · отдых · дальше: босс", "a rest, then the boss")
-	director.room_started.emit(_room(TierPlan.BOSS, &""))
+	director.room_started.emit(_room(Tiers.BOSS, &""))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/11 · босс", "the boss: nothing after")
 	var old := {"level": 2, "room": 1, "rooms": 6, "fight": true, "layout": &"open", "waves": 2}
 	director.room_started.emit(old)
@@ -74,7 +74,7 @@ func test_the_screen_before_the_climb_is_on_the_overlay() -> bool:
 
 
 func test_the_hints_over_a_fork_are_the_rules_words() -> bool:
-	check_eq(TierPlan.hint_of(TierPlan.STAIRS), "Лестница: толпа, больше лома", "§8а.5 the stairs")
-	check_eq(TierPlan.hint_of(TierPlan.VENT), "Вентиляция: тесно, засады, быстро", "the vents")
-	check_eq(TierPlan.hint_of(TierPlan.FLATS), "Квартиры: опасности, чаще награды", "the flats")
+	check_eq(TierPlan.hint_of(Tiers.STAIRS), "Лестница: толпа, больше лома", "§8а.5 the stairs")
+	check_eq(TierPlan.hint_of(Tiers.VENT), "Вентиляция: тесно, засады, быстро", "the vents")
+	check_eq(TierPlan.hint_of(Tiers.FLATS), "Квартиры: опасности, чаще награды", "the flats")
 	return true

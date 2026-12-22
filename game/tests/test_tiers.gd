@@ -136,7 +136,7 @@ func _win_the_trio(seed: int) -> void:
 	_knob(&"run/start_at_boss", 1.0)
 	_director.begin(seed)
 	await physics_frames(3)
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: her room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: her room")
 	Events.boss_fell.emit(null)
 	await physics_frames(1)
 
@@ -149,11 +149,11 @@ func test_tier_two_is_eight_or_nine_rooms_and_one_fork() -> bool:
 		check_eq(plan.number, 2, "seed %d: the plan's tier" % seed)
 		check(plan.size() >= 8 and plan.size() <= 9, "§8с.12 8-9 rooms: seed %d has %d" % [seed, plan.size()])
 		check_eq(plan.forks().size(), 1, "§8с.12 one fork, seed %d" % seed)
-		check_eq(plan.type_of(plan.size()), TierPlan.BOSS, "the boss last")
-		check_eq(plan.type_of(plan.size() - 1), TierPlan.REST_BOSS, "the rest before the boss")
+		check_eq(plan.type_of(plan.size()), Tiers.BOSS, "the boss last")
+		check_eq(plan.type_of(plan.size() - 1), Tiers.REST_BOSS, "the rest before the boss")
 		var rests := 0
 		for room in plan.rooms:
-			if room["type"] == TierPlan.REST:
+			if room["type"] == Tiers.REST:
 				rests += 1
 		check_eq(rests, 1, "a rest in the middle")
 		check(plan.estimate_sec() <= 12.0 * 60.0, "§8с.12 ≤ 12 minutes of fighting: %.0f s" % plan.estimate_sec())
@@ -165,23 +165,23 @@ func test_tier_two_is_eight_or_nine_rooms_and_one_fork() -> bool:
 
 
 func test_tier_two_paths_have_their_places_and_hints() -> bool:
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		var places := TierPlan.pool(path, 2)
 		check_eq(places, RoomTemplates.tier_pool(path, 2), "%s: tier 2's places" % path)
 		check(not places.is_empty(), "%s: tier 2 has places" % path)
 		check_eq(TierPlan.pool(path), RoomTemplates.tier_pool(path), "%s: tier 1's as before" % path)
-	check_eq(TierPlan.hint_of(TierPlan.STAIRS, 2), Strings.of(&"ROUTE_T2_WORKSHOP"), "§8с.3 the workshop")
-	check_eq(TierPlan.hint_of(TierPlan.VENT, 2), Strings.of(&"ROUTE_T2_CABLE"), "§8с.3 the cable tunnel")
-	check_eq(TierPlan.hint_of(TierPlan.FLATS, 2), Strings.of(&"ROUTE_T2_STORE"), "§8с.3 the store")
-	check_eq(TierPlan.hint_of(TierPlan.FLATS), Strings.of(&"ROUTE_FLATS"), "tier 1's hint as before")
-	check_eq(TierPlan.hint_8b({"path": TierPlan.FLATS, "edit": TierPlan.EDIT_ELITE, "augment": true}, 2), Strings.of(&"ROUTE_T2_STORE_AUGMENT"), "§8б's hint on tier 2")
-	check_eq(TierPlan.hint_8b({"path": TierPlan.VENT, "edit": TierPlan.EDIT_NONE}, 2), Strings.of(&"ROUTE_T2_CABLE_NOTHING"), "§8б's hint on tier 2")
+	check_eq(TierPlan.hint_of(Tiers.STAIRS, 2), Strings.of(&"ROUTE_T2_WORKSHOP"), "§8с.3 the workshop")
+	check_eq(TierPlan.hint_of(Tiers.VENT, 2), Strings.of(&"ROUTE_T2_CABLE"), "§8с.3 the cable tunnel")
+	check_eq(TierPlan.hint_of(Tiers.FLATS, 2), Strings.of(&"ROUTE_T2_STORE"), "§8с.3 the store")
+	check_eq(TierPlan.hint_of(Tiers.FLATS), Strings.of(&"ROUTE_FLATS"), "tier 1's hint as before")
+	check_eq(TierPlan.hint_8b({"path": Tiers.FLATS, "edit": TierPlan.EDIT_ELITE, "augment": true}, 2), Strings.of(&"ROUTE_T2_STORE_AUGMENT"), "§8б's hint on tier 2")
+	check_eq(TierPlan.hint_8b({"path": Tiers.VENT, "edit": TierPlan.EDIT_NONE}, 2), Strings.of(&"ROUTE_T2_CABLE_NOTHING"), "§8б's hint on tier 2")
 	for key: StringName in [&"ROUTE_T2_WORKSHOP_8B", &"ROUTE_T2_CABLE_8B", &"ROUTE_T2_STORE_UPGRADE", &"ROUTE_T2_STORE_NOTHING", &"ROUTE_T2_BOSS", &"TIER_NAME_2"]:
 		check(Strings.of(key) != String(key), "the strings table has %s" % key)
-	check_eq(Tiers.record_path(TierPlan.STAIRS, 2), "workshop", "§8с.9 the record's names")
-	check_eq(Tiers.record_path(TierPlan.VENT, 2), "cable", "§8с.9")
-	check_eq(Tiers.record_path(TierPlan.FLATS, 2), "store", "§8с.9")
-	check_eq(Tiers.record_path(TierPlan.FLATS, 1), "flats", "tier 1's as before")
+	check_eq(Tiers.record_path(Tiers.STAIRS, 2), "workshop", "§8с.9 the record's names")
+	check_eq(Tiers.record_path(Tiers.VENT, 2), "cable", "§8с.9")
+	check_eq(Tiers.record_path(Tiers.FLATS, 2), "store", "§8с.9")
+	check_eq(Tiers.record_path(Tiers.FLATS, 1), "flats", "tier 1's as before")
 	return true
 
 
@@ -246,7 +246,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check(not _director.on_stairs(), "off the stairs")
 	check_eq(_director.run.level, 2, "tier 2")
 	check_eq(_director.run.room, 1, "its room 1")
-	check(TierPlan.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
+	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	var info := _director.room_info()
 	check_eq(int(info.get("level", 0)), 2, "room_info's tier")
 	check_eq(int(info.get("rooms", 0)), _director.run.tier.size(), "of tier 2's rooms")
@@ -286,7 +286,7 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 	_director.begin(2104)
 	await physics_frames(3)
 	check_eq(_director.run.level, 2, "run/start_tier 2")
-	check_eq(_director.room_type(), TierPlan.BOSS, "its boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "its boss's room")
 	check_eq(String(_director.room_info().get("template", "")), String(RoomTemplates.TIER2_BOSS), "§8с.1 the stand-in's room")
 	var waves: Array = _director.get(&"_room_waves")
 	check_eq(waves.size(), 4, "a horde's four waves")

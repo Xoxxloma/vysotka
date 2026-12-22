@@ -131,7 +131,7 @@ func test_tier_3_never_plays_the_synth() -> bool:
 		for crowd: bool in [false, true]:
 			var id := MusicVariants.enter(_run(seed, 3), crowd)
 			check(id != SYNTH, "§13.11 (76.2) seed %d, crowd %s: not the synth" % [seed, crowd])
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, false, {"music": SYNTH})), PLAIN, "a room naming the synth: tier3_fight")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, false, {"music": SYNTH})), PLAIN, "a room naming the synth: tier3_fight")
 	return true
 
 
@@ -145,13 +145,13 @@ func test_a_crowded_room_plays_the_industrial_a_plain_one_tier3_fight() -> bool:
 		check_eq(MusicVariants.enter(run, true), INDUSTRIAL, "§13.11 (76.2) seed %d, a crowded room: the industrial" % seed)
 		var plain := MusicVariants.enter(run, false)
 		check(plain == PLAIN or plain == CLOCKWORK, "§13.11 (76.5) seed %d, a plain room: tier3_fight or tier3_fight_clockwork (%s)" % [seed, plain])
-	for type: StringName in [TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
+	for type: StringName in [Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		check_eq(MusicDirector.track_for(false, true, null, _room(type, true)), INDUSTRIAL, "§13.11 (76.2) a crowded %s: the industrial" % type)
 		check_eq(MusicDirector.track_for(false, true, null, _room(type, false)), PLAIN, "a plain %s naming none: tier3_fight" % type)
 		check_eq(MusicDirector.track_for(false, true, null, _room(type, false, {"music": CLOCKWORK})), CLOCKWORK, "§13.11 (76.5) a plain %s naming tier3_fight_clockwork: it" % type)
 		check_eq(MusicDirector.track_for(false, true, null, _room(type, true, {"music": CLOCKWORK})), INDUSTRIAL, "a crowded %s naming it: the industrial (the room's mark decides)" % type)
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, false, {"music": INDUSTRIAL})), PLAIN, "a plain room naming the industrial: tier3_fight (the room's mark decides)")
-	check_eq(MusicDirector.track_for(false, false, null, _room(TierPlan.FIGHT, true)), &"", "out of a fight: none, as before")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, false, {"music": INDUSTRIAL})), PLAIN, "a plain room naming the industrial: tier3_fight (the room's mark decides)")
+	check_eq(MusicDirector.track_for(false, false, null, _room(Tiers.FIGHT, true)), &"", "out of a fight: none, as before")
 	return true
 
 
@@ -162,17 +162,17 @@ func test_the_knob_at_0_plays_tier3_fight_everywhere() -> bool:
 		var run := _run(seed, 3)
 		var plain := MusicVariants.enter(run, false)
 		check_eq(MusicVariants.enter(run, true), plain, "§13.11 (76.2, 76.5) the knob 0, seed %d, a crowded room: the tier's plain track (%s)" % [seed, plain])
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, true)), PLAIN, "the knob 0: a crowded room's fight tier3_fight")
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.HORDE, true)), PLAIN, "and a horde's")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, true)), PLAIN, "the knob 0: a crowded room's fight tier3_fight")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.HORDE, true)), PLAIN, "and a horde's")
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"music/variants", 0.0)
 	check_eq(MusicVariants.enter(_run(1, 3), true), PLAIN, "`music/variants` 0: tier3_fight too")
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, true)), PLAIN, "`music/variants` 0: a crowded room's fight tier3_fight")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, true)), PLAIN, "`music/variants` 0: a crowded room's fight tier3_fight")
 	for seed in range(1, 21):
 		var run := _run(seed, 3)
 		check_eq(MusicVariants.enter(run, false), PLAIN, "§13.11 (76.5) `music/variants` 0, seed %d, a plain room: tier3_fight" % seed)
 		check(not run.music.has(3), "seed %d: nothing kept with the knob 0" % seed)
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, false, {"music": CLOCKWORK})), PLAIN, "`music/variants` 0: a plain room naming tier3_fight_clockwork plays tier3_fight")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, false, {"music": CLOCKWORK})), PLAIN, "`music/variants` 0: a plain room naming tier3_fight_clockwork plays tier3_fight")
 	return true
 
 
@@ -193,7 +193,7 @@ func test_tier_3_s_plain_rooms_one_track_by_the_seed() -> bool:
 			var crowd := room % 3 == 1
 			var id := MusicVariants.enter(run, crowd)
 			check_eq(id, INDUSTRIAL if crowd else first, "§13.11 (76.5) seed %d room %d (crowded %s): the tier's track holds" % [seed, room, crowd])
-			check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, crowd, {"music": id})), id, "seed %d room %d: its fight plays it" % [seed, room])
+			check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, crowd, {"music": id})), id, "seed %d room %d: its fight plays it" % [seed, room])
 	for seed in range(1, 21):
 		check_eq(MusicVariants.enter(_run(seed, 3), false), by_seed[seed], "§13.11 (76.5) seed %d again in this launch: the same track (the seed alone)" % seed)
 	MusicVariants.forget()
@@ -215,30 +215,30 @@ func test_no_clockwork_file_plays_tier3_fight() -> bool:
 		var run := _run(seed, 3)
 		check_eq(MusicVariants.enter(run, false), PLAIN, "§13.11 (76.5) no file, seed %d: tier3_fight" % seed)
 		check_eq(MusicVariants.enter(run, true), INDUSTRIAL, "no file, seed %d: a crowded room the industrial as before" % seed)
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.FIGHT, false, {"music": CLOCKWORK})), PLAIN, "no file: a room naming it plays tier3_fight")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.FIGHT, false, {"music": CLOCKWORK})), PLAIN, "no file: a room naming it plays tier3_fight")
 	return true
 
 
 func test_the_kadrovik_and_the_chief_their_own_themes() -> bool:
-	var kadrovik := {"level": 3, "type": TierPlan.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "crowd": true, "music": INDUSTRIAL}
+	var kadrovik := {"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "crowd": true, "music": INDUSTRIAL}
 	check_eq(MusicDirector.track_for(false, true, null, kadrovik), KADROVIK, "§13.11 (76.2) the Kadrovik's hall: his tango")
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.ELITE, false, {"chief": true})), CHIEF, "«Начальник отдела»'s room: the procession")
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.ELITE, true, {"chief": true})), CHIEF, "his room crowded or not: his")
-	check_eq(MusicDirector.track_for(false, true, null, _room(TierPlan.ELITE, false, {"chief": false})), PLAIN, "another elite room of tier 3: a fight, tier3_fight")
-	check_eq(MusicDirector.track_for(false, false, null, _room(TierPlan.ELITE, false, {"chief": true})), &"", "his room out of the fight: none")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, false, {"chief": true})), CHIEF, "«Начальник отдела»'s room: the procession")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, true, {"chief": true})), CHIEF, "his room crowded or not: his")
+	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, false, {"chief": false})), PLAIN, "another elite room of tier 3: a fight, tier3_fight")
+	check_eq(MusicDirector.track_for(false, false, null, _room(Tiers.ELITE, false, {"chief": true})), &"", "his room out of the fight: none")
 	# The other bosses as they were.
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": TierPlan.BOSS, "layout": &"boss_hall"}), MusicDirector.TRIO, "the Triple-Faced: hers")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": TierPlan.BOSS, "layout": AssemblyHall.ID}), MusicDirector.BRIGADE, "the Brigade: its")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": TierPlan.BOSS, "layout": RoomTemplates.TIER2_BOSS}), MusicDirector.FIGHT_2, "tier 2's stand-in: tier2_fight")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"}), MusicDirector.TRIO, "the Triple-Faced: hers")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID}), MusicDirector.BRIGADE, "the Brigade: its")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS}), MusicDirector.FIGHT_2, "tier 2's stand-in: tier2_fight")
 	# The roof past three tiers (run/roof 1: level 4) and its stairs: tier 2's, as before.
 	_knob(&"run/roof", 1.0)
 	var roof_level := Tiers.roof_level()
 	check_eq(roof_level, 4, "control: the roof is level 4 past three tiers")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": roof_level, "type": TierPlan.BOSS, "layout": &"roof"}), MusicDirector.FIGHT_2, "the roof: tier2_fight, as before")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": roof_level, "type": Tiers.BOSS, "layout": &"roof"}), MusicDirector.FIGHT_2, "the roof: tier2_fight, as before")
 	check_eq(MusicVariants.of_tier(roof_level), MusicVariants.TIER_2, "the roof's stairs: tier 2's tracks, as before")
 	# Two tiers only (run/tiers 2): level 3 is the roof's - no Kadrovik there.
 	_knob(&"run/tiers", 2.0)
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 3, "type": TierPlan.BOSS, "layout": &"roof"}), MusicDirector.FIGHT_2, "run/tiers 2: level 3's boss room the roof's, tier2_fight")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 3, "type": Tiers.BOSS, "layout": &"roof"}), MusicDirector.FIGHT_2, "run/tiers 2: level 3's boss room the roof's, tier2_fight")
 	check_eq(MusicVariants.of_tier(3), MusicVariants.TIER_2, "run/tiers 2: level 3 is the roof's, tier 2's tracks")
 	return true
 
@@ -246,9 +246,9 @@ func test_the_kadrovik_and_the_chief_their_own_themes() -> bool:
 func test_the_bosses_themes_play_from_their_start() -> bool:
 	var music := _music()
 	await frames(1)
-	_fight(music, _room(TierPlan.FIGHT, false), 30.0)
+	_fight(music, _room(Tiers.FIGHT, false), 30.0)
 	check(MusicEntry.place(PLAIN) > 30.0, "control: tier3_fight's place kept (%.1f)" % MusicEntry.place(PLAIN))
-	for room: Dictionary in [_room(TierPlan.ELITE, false, {"chief": true, "music": PLAIN, "music_at": -1.0}), {"level": 3, "type": TierPlan.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "music": PLAIN, "music_at": -1.0}]:
+	for room: Dictionary in [_room(Tiers.ELITE, false, {"chief": true, "music": PLAIN, "music_at": -1.0}), {"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "music": PLAIN, "music_at": -1.0}]:
 		Events.tier_room_started.emit(room)
 		Events.wave_started.emit(0, 1)
 		_step(music, 0.1)
@@ -286,19 +286,19 @@ func test_each_of_tier_3_s_tracks_goes_on_from_where_it_stopped() -> bool:
 	await frames(1)
 	for id: StringName in [PLAIN, INDUSTRIAL, CLOCKWORK]:
 		check(MusicEntry.follows(id), "§13.11 (76, 76.5) `%s`'s place kept as the tiers' before" % id)
-	check_near(_fight(music, _room(TierPlan.FIGHT, false), 30.0), 0.0, "control: tier3_fight's first room from the start", 0.001)
+	check_near(_fight(music, _room(Tiers.FIGHT, false), 30.0), 0.0, "control: tier3_fight's first room from the start", 0.001)
 	var plain_stopped := MusicEntry.place(PLAIN)
-	check_near(_fight(music, _room(TierPlan.FIGHT, true), 20.0), 0.0, "§13.11 (76.2) the first crowded room: the industrial from its start", 0.001)
+	check_near(_fight(music, _room(Tiers.FIGHT, true), 20.0), 0.0, "§13.11 (76.2) the first crowded room: the industrial from its start", 0.001)
 	var industrial_stopped := MusicEntry.place(INDUSTRIAL)
 	check(industrial_stopped > 20.0, "control: the industrial's place kept (%.1f)" % industrial_stopped)
-	check_near(_fight(music, _room(TierPlan.FIGHT, false), 25.0), plain_stopped, "§13.11 (52.2, 76.2) a plain room after it: tier3_fight from where it stopped", 0.05)
-	check_near(_fight(music, _room(TierPlan.HORDE, true), 20.0), industrial_stopped, "a crowded room again: the industrial from where it stopped", 0.05)
+	check_near(_fight(music, _room(Tiers.FIGHT, false), 25.0), plain_stopped, "§13.11 (52.2, 76.2) a plain room after it: tier3_fight from where it stopped", 0.05)
+	check_near(_fight(music, _room(Tiers.HORDE, true), 20.0), industrial_stopped, "a crowded room again: the industrial from where it stopped", 0.05)
 	# Task 76.5: tier3_fight_clockwork (a run whose seed picked it) the same.
-	check_near(_fight(music, _room(TierPlan.FIGHT, false), 30.0, CLOCKWORK), 0.0, "§13.11 (76.5) tier3_fight_clockwork's first room from the start", 0.001)
+	check_near(_fight(music, _room(Tiers.FIGHT, false), 30.0, CLOCKWORK), 0.0, "§13.11 (76.5) tier3_fight_clockwork's first room from the start", 0.001)
 	var clockwork_stopped := MusicEntry.place(CLOCKWORK)
 	check(clockwork_stopped > 30.0, "control: its place kept (%.1f)" % clockwork_stopped)
-	_fight(music, _room(TierPlan.FIGHT, true), 20.0)
-	check_near(_fight(music, _room(TierPlan.FIGHT, false), 20.0, CLOCKWORK), clockwork_stopped, "§13.11 (76.5) after a crowded room: tier3_fight_clockwork from where it stopped", 0.05)
+	_fight(music, _room(Tiers.FIGHT, true), 20.0)
+	check_near(_fight(music, _room(Tiers.FIGHT, false), 20.0, CLOCKWORK), clockwork_stopped, "§13.11 (76.5) after a crowded room: tier3_fight_clockwork from where it stopped", 0.05)
 	return true
 
 
@@ -325,8 +325,8 @@ func test_tiers_1_and_2_as_they_were() -> bool:
 			last_of[level] = kind
 	for level: int in [1, 2]:
 		check_eq((met[level] as Dictionary).size(), 3, "over %d seeds tier %d met all three" % [SEEDS, level])
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": TierPlan.FIGHT, "music": MusicVariants.TIER_2[2], "crowd": true}), MusicVariants.TIER_2[2], "tier 2: the room's variant, its mark no matter")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": TierPlan.FIGHT, "music": MusicVariants.TIER_1[1]}), MusicVariants.TIER_1[1], "tier 1: the room's variant")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": Tiers.FIGHT, "music": MusicVariants.TIER_2[2], "crowd": true}), MusicVariants.TIER_2[2], "tier 2: the room's variant, its mark no matter")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.FIGHT, "music": MusicVariants.TIER_1[1]}), MusicVariants.TIER_1[1], "tier 1: the room's variant")
 	return true
 
 
@@ -412,7 +412,7 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 		var run := _director.run
 		var type := run.tier.type_of(run.room)
 		var info := _director.room_info()
-		if _director.state == RunDirector.State.FIGHT and type != TierPlan.BOSS:
+		if _director.state == RunDirector.State.FIGHT and type != Tiers.BOSS:
 			var chief := ChiefRoom.is_chief(run.tier.rooms[run.room - 1])
 			check_eq(bool(info.get("chief", false)), chief, "§13.11 (76.2) room %d: the chief's mark" % run.room)
 			var expected := plain
@@ -421,7 +421,7 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 				seen["chief"] += 1
 				check_near(float(info.get("music_at", 0.0)), -1.0, "the chief's room: from its start (`music_at` -1)", 0.001)
 			else:
-				var dense := int(info.get("ordinal", 0)) >= OfficeForce.TYPIST_ROOM_FROM and run.path != TierPlan.VENT
+				var dense := int(info.get("ordinal", 0)) >= OfficeForce.TYPIST_ROOM_FROM and run.path != Tiers.VENT
 				check_eq(bool(info.get("crowd", false)), dense, "§13.11 (76.2) room %d (ordinal %d, %s): crowded %s" % [run.room, info.get("ordinal"), run.path, dense])
 				expected = INDUSTRIAL if dense else plain
 				check_eq(info.get("music", &""), expected, "room %d: its info names `%s`" % [run.room, expected])
@@ -430,7 +430,7 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 			check_eq(music.playing(), expected, "§13.11 (76.2) room %d's fight plays `%s`" % [run.room, expected])
 			await _clear_room()
 			_step(music, OUT)
-		if type == TierPlan.BOSS or seen["chief"] > 0 and seen["crowd"] > 0 and seen["plain"] > 0:
+		if type == Tiers.BOSS or seen["chief"] > 0 and seen["crowd"] > 0 and seen["plain"] > 0:
 			break
 		if not await _take_door():
 			break

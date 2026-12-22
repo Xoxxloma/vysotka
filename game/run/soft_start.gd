@@ -48,11 +48,11 @@ static func covers(tier: int, ordinal: int) -> bool:
 static func covers_index(plan: TierPlan, index: int) -> bool:
 	if plan == null or plan.number != 1 or index < 0 or index >= plan.rooms.size():
 		return false
-	if not TierPlan.FIGHTING.has(plan.rooms[index]["type"]):
+	if not Tiers.FIGHTING.has(plan.rooms[index]["type"]):
 		return false
 	var ordinal := 0
 	for at in index + 1:
-		if TierPlan.FIGHTING.has(plan.rooms[at]["type"]):
+		if Tiers.FIGHTING.has(plan.rooms[at]["type"]):
 			ordinal += 1
 	return covers(plan.number, ordinal)
 

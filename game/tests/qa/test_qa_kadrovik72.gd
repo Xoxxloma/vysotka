@@ -65,7 +65,7 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 	window_rows = []
 	step_clock = []
 	check_eq(int(director.run.level), 3, "control: tier 3")
-	check_eq(director.room_type(), TierPlan.BOSS, "control: tier 3's last room, its boss's")
+	check_eq(director.room_type(), Tiers.BOSS, "control: tier 3's last room, its boss's")
 	var kadr: Kadrovik = null
 	var until := clock.now + 3.0
 	while kadr == null and clock.now < until:

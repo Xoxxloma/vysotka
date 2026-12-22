@@ -8,6 +8,32 @@ extends RefCounted
 
 ## The type of the stairs between the tiers (room 0 of tier 2; RunDirector.room_type).
 const STAIRWAY := &"stairway"
+## The room types of a tier's plan (rules §8а.2: the type is the fight, not the place; TierPlan
+## builds the plan of them) and of the run's rooms outside it.
+const SKIRMISH := &"skirmish"
+const FIGHT := &"fight"
+const HORDE := &"horde"
+const ELITE := &"elite"
+const REST := &"rest"
+const REST_BOSS := &"rest_boss"
+const BOSS := &"boss"
+## Rules §8ш.1: a resident's event room - no fight.
+const EVENT := &"event"
+const FIGHTING: Array[StringName] = [SKIRMISH, FIGHT, HORDE, ELITE]
+## Rules §8з: the basement's room_info type; §8н.7: the hall's.
+const BASEMENT := &"basement"
+const HALL := &"hall_intro"
+## Rules §8а.5: a tier's three paths.
+const STAIRS := &"stairs"
+const VENT := &"vent"
+const FLATS := &"flats"
+const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
+## The types as the room line names them (rules §8а.16; §8н.13: keys of the strings table, title_of() the words).
+const TITLES: Dictionary[StringName, StringName] = {
+	SKIRMISH: &"ROOM_SKIRMISH", FIGHT: &"ROOM_FIGHT", HORDE: &"ROOM_HORDE", ELITE: &"ROOM_ELITE",
+	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
+	EVENT: &"ROOM_EVENT",
+}
 ## The source of the modifiers of tier 2's numbers (Tuning.add_modifier).
 const SOURCE := &"tier:2"
 ## Rules §8яэ.1 (task 71): tier 3's, its t3/* (apply_numbers(3)).
@@ -265,6 +291,11 @@ static func is_roof(level: int) -> bool:
 ## roof on, levels() begins on the roof's stairs - 5 with run/tiers 4).
 static func start_tier() -> int:
 	return clampi(roundi(tuned(&"run/start_tier")), 1, levels())
+
+
+## The words of a room type (TITLES) on the room's line and a door; "" for none.
+static func title_of(type: StringName) -> String:
+	return Strings.of(TITLES[type]) if TITLES.has(type) else ""
 
 
 ## The name of `tier` («Цеха»); "" for one with none (or whose name the strings

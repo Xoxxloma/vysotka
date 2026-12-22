@@ -71,10 +71,10 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Rules §8б.17: the knob of the scrap of each fighting type.
 const SCRAP_KEYS: Dictionary[StringName, StringName] = {
-	TierPlan.SKIRMISH: &"reward/scrap_skirmish",
-	TierPlan.FIGHT: &"reward/scrap_fight",
-	TierPlan.HORDE: &"reward/scrap_horde",
-	TierPlan.ELITE: &"reward/scrap_elite",
+	Tiers.SKIRMISH: &"reward/scrap_skirmish",
+	Tiers.FIGHT: &"reward/scrap_fight",
+	Tiers.HORDE: &"reward/scrap_horde",
+	Tiers.ELITE: &"reward/scrap_elite",
 }
 ## The modifiers of the run's rewards are this source's (Tuning.remove_modifiers at a new run).
 const SOURCE := &"tier_rewards"
@@ -102,10 +102,10 @@ static func scrap_for(type: StringName) -> int:
 ## How many things a choice after a room of `type` on `path` has: 0 for none.
 static func choice_size(type: StringName, path: StringName) -> int:
 	match type:
-		TierPlan.FIGHT, TierPlan.HORDE:
-			return 3 if path == TierPlan.STAIRS else 2
-		TierPlan.SKIRMISH:
-			return 2 if path == TierPlan.FLATS else 0
+		Tiers.FIGHT, Tiers.HORDE:
+			return 3 if path == Tiers.STAIRS else 2
+		Tiers.SKIRMISH:
+			return 2 if path == Tiers.FLATS else 0
 	return 0
 
 
@@ -143,9 +143,9 @@ static func draw(from: Array[StringName], count: int, rng: RandomNumberGenerator
 ## number x0.7 in the vents (rules §8а.6).
 static func amount(kind: StringName, path: StringName) -> float:
 	var value := tuned(StringName("reward/" + String(kind)))
-	if kind == SCRAP and path == TierPlan.STAIRS:
+	if kind == SCRAP and path == Tiers.STAIRS:
 		value *= tuned(&"path/stairs_scrap")
-	if path == TierPlan.VENT:
+	if path == Tiers.VENT:
 		value *= tuned(&"path/vent_rewards")
 	return value
 

@@ -119,7 +119,7 @@ func test_a_run_s_event_room_is_it() -> bool:
 		_director = _scene.get(&"director")
 		var room := 0
 		for index in _director.run.tier.size():
-			if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+			if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
 				room = index + 1
 		check(room > 0, "control: tier %d has an event room" % tier)
 		if room > 0:
@@ -151,7 +151,7 @@ func test_a_run_s_event_room_is_it() -> bool:
 					check(absf(north.x - resident.global_position.x) >= doors[0].sign_width * 0.5 + 0.5, "tier %d: the north sign off the resident's name" % tier)
 			# A fighting room after it: the camera at its whole distance again.
 			for index in _director.run.tier.size():
-				if TierPlan.FIGHTING.has(_director.run.tier.type_of(index + 1)):
+				if Tiers.FIGHTING.has(_director.run.tier.type_of(index + 1)):
 					_director.run.room = index + 1
 					break
 			_director.call(&"_start_tier_room")

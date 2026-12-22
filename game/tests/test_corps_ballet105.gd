@@ -193,7 +193,7 @@ func test_a_slowed_one_does_not_hop() -> bool:
 func _compose(type: StringName, ordinal: int, layout: RoomLayout, seed_value: int, second: bool = true) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var rows := TierPlan.waves_of(type, second, true, TierPlan.STAIRS, TierPlan.elite_role(true, rng), [], 4)
+	var rows := TierPlan.waves_of(type, second, true, Tiers.STAIRS, TierPlan.elite_role(true, rng), [], 4)
 	rows = Workforce.swap(rows)
 	return PalaceForce.compose(rows, ordinal, second, layout, seed_value)
 
@@ -202,7 +202,7 @@ func _compose(type: StringName, ordinal: int, layout: RoomLayout, seed_value: in
 func _compose_all(type: StringName, ordinal: int, layout: RoomLayout, seed_value: int, second: bool = true) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var rows := Workforce.swap(TierPlan.waves_of(type, second, true, TierPlan.STAIRS, TierPlan.elite_role(true, rng), [], 4))
+	var rows := Workforce.swap(TierPlan.waves_of(type, second, true, Tiers.STAIRS, TierPlan.elite_role(true, rng), [], 4))
 	var room := PalaceForce.Composing.new(ordinal, second, layout, PalaceForce.room_kind(layout), rng)
 	PalaceForce._give_out(rows, room)
 	PalaceForce._bell(rows, room)
@@ -229,7 +229,7 @@ func test_palace_force_shares_and_caps() -> bool:
 	var bells := 0
 	for n in 40:
 		var ordinal := 1 + n % 8
-		var type: StringName = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE][n % 4]
+		var type: StringName = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE][n % 4]
 		var rows := _compose_all(type, ordinal, hall, 10500 + n)
 		for wave: Array in rows:
 			var in_wave := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == PalaceForce.CORPS).size()
@@ -258,7 +258,7 @@ func test_palace_force_shares_and_caps() -> bool:
 	check(share >= 0.3 and share <= 0.6, "the corps the room's mass (the plan ~0.45): %.2f" % share)
 	check(bells > 0, "«Колокол» met from room 3")
 	for n in 30:
-		var rows := _compose_all(TierPlan.FIGHT, 3 + n % 6, corridor, 10600 + n)
+		var rows := _compose_all(Tiers.FIGHT, 3 + n % 6, corridor, 10600 + n)
 		check_eq(_count(rows, PalaceForce.PIANO), 0, "seed %d: no piano in a corridor" % n)
 		check_eq(_count(rows, PalaceForce.BELL), 0, "seed %d: no «Колокол» in a corridor" % n)
 	return true
@@ -270,7 +270,7 @@ func test_the_roles_not_in_yet_as_the_corps() -> bool:
 	_knob(&"run/tiers", 4.0)
 	var hall := RoomTemplates.make(&"t4_pillar_hall_v2")
 	for n in 30:
-		var rows := _compose([TierPlan.FIGHT, TierPlan.ELITE, TierPlan.HORDE][n % 3], 1 + n % 8, hall, 10700 + n)
+		var rows := _compose([Tiers.FIGHT, Tiers.ELITE, Tiers.HORDE][n % 3], 1 + n % 8, hall, 10700 + n)
 		for wave: Array in rows:
 			for enemy: Dictionary in wave:
 				var role: StringName = enemy["role"]
@@ -278,11 +278,11 @@ func test_the_roles_not_in_yet_as_the_corps() -> bool:
 					check(PalaceForce.LIVE.has(role) or PalaceForce.STAND_INS_ELITE.values().has(role), "seed %d: an elite live or the institution's: %s" % [n, role])
 				else:
 					check(PalaceForce.LIVE.has(role), "seed %d: a role in the game: %s" % [n, role])
-	var plain := Workforce.swap(TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.STAIRS, &"", [], 4))
-	var composed := TierForce.compose(plain, 4, TierPlan.STAIRS, 3, true, hall)
+	var plain := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.STAIRS, &"", [], 4))
+	var composed := TierForce.compose(plain, 4, Tiers.STAIRS, 3, true, hall)
 	check(PalaceForce.roles_of(composed).has(PalaceForce.CORPS), "«Театр»: the palace's corps")
-	var vent := Workforce.swap(TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.VENT, &"", [], 4))
-	var residents := TierForce.compose(vent, 4, TierPlan.VENT, 3, true, hall)
+	var vent := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.VENT, &"", [], 4))
+	var residents := TierForce.compose(vent, 4, Tiers.VENT, 3, true, hall)
 	check(not PalaceForce.roles_of(residents).has(PalaceForce.CORPS), "«Изнанка»: the institution's residents")
 	check_eq(TierForce.mass(4), PalaceForce.CORPS, "Уплотнение's tenants on tier 4 the corps")
 	return true
@@ -294,9 +294,9 @@ func test_the_rehearsal_hall_doubles_the_corps() -> bool:
 	var plain := 0
 	var rehearsal := 0
 	for n in 20:
-		plain += _count(_compose_all(TierPlan.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
+		plain += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
 		hall.id = &"t4_rehearsal_hall"
-		rehearsal += _count(_compose_all(TierPlan.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
+		rehearsal += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), PalaceForce.CORPS)
 		hall.id = &"t4_pillar_hall_v2"
 	check(float(rehearsal) > float(plain) * 1.3, "more corps in the rehearsal hall: %d against %d" % [rehearsal, plain])
 	return true

@@ -200,7 +200,7 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 func _boss_down(tier: int) -> void:
 	_director.call(&"_enter_tier", tier, true)
 	await physics_frames(4)
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: tier %d's boss room" % tier)
+	check_eq(_director.room_type(), Tiers.BOSS, "control: tier %d's boss room" % tier)
 	if tier == 1:
 		Events.boss_fell.emit(null)
 	else:

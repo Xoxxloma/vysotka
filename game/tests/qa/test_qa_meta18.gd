@@ -961,7 +961,7 @@ func test_the_vents_task_failed_by_the_armour() -> bool:
 	# Each segment of the vents walked: [dented in it, the task done when it ended]. The run
 	# may open on the vents' path (seed 18110 does): the first segment is judged too.
 	var judged: Array = []
-	var in_vent: bool = director.run.path == TierPlan.VENT
+	var in_vent: bool = director.run.path == Tiers.VENT
 	var dented := false
 	var paths := [Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS]
 	for step in 40:

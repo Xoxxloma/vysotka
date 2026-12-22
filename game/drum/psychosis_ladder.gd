@@ -338,7 +338,7 @@ func _fighting() -> bool:
 ## §8яу.40: the room is a boss's - by its type, or a boss himself in it.
 func boss_room() -> bool:
 	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
-	if director != null and director.has_method(&"room_type") and director.call(&"room_type") == TierPlan.BOSS:
+	if director != null and director.has_method(&"room_type") and director.call(&"room_type") == Tiers.BOSS:
 		return true
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if is_boss_body(node) and not node.is_queued_for_deletion():

@@ -36,7 +36,7 @@ func _init(director: RunDirector) -> void:
 ## The number of the boss's room in the run's tier (its last).
 func _boss_room() -> int:
 	for room in range(1, d.run.tier.size() + 1):
-		if d.run.tier.type_of(room) == TierPlan.BOSS:
+		if d.run.tier.type_of(room) == Tiers.BOSS:
 			return room
 	return d.run.tier.size()
 
@@ -56,14 +56,14 @@ func elites_ahead() -> int:
 		if elite is bool and elite and (health == null or not health.is_dead()):
 			count += 1
 	for room in range(d.run.room + 1, d.run.tier.size() + 1):
-		if d.run.tier.type_of(room) == TierPlan.ELITE:
+		if d.run.tier.type_of(room) == Tiers.ELITE:
 			count += 1
 	return count
 
 
 ## The room starting now is a rest: the tier's rest or the one before the boss.
 func _rest_room() -> bool:
-	return [TierPlan.REST, TierPlan.REST_BOSS].has(d.room_type())
+	return [Tiers.REST, Tiers.REST_BOSS].has(d.room_type())
 
 
 func _start_room(fight: bool) -> void:
@@ -192,11 +192,11 @@ func _on_room_cleared() -> void:
 	d._mark_run(d._rooms_before_tier + d.run.room)
 	_heal(d._tuned(&"room/heal"))
 	# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
-	if d.room_type() == TierPlan.BOSS:
+	if d.room_type() == Tiers.BOSS:
 		d._win_tier()
 		return
 	# §8ш.3: the foreman's competition won.
-	if d.room_type() == TierPlan.EVENT:
+	if d.room_type() == Tiers.EVENT:
 		if d._foreman_fight:
 			d._events_part._foreman_prize()
 		else:
@@ -260,18 +260,18 @@ func _start_tier_room() -> void:
 		d._decree.setup(d, d._arena, d._player, d._waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
 		decree_places = d._decree.templates(d.run.path, d.run.tier.number)
 	var met_before := true
-	if TierPlan.FIGHTING.has(type):
+	if Tiers.FIGHTING.has(type):
 		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
 		# hall) only on an even fighting place - the odd ones keep their machines.
-		var machines := d.run.level >= 2 and TierPlan.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
+		var machines := d.run.level >= 2 and Tiers.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
 		pick = TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
 		if String(pick["template"]) == "": pick = {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
-	elif type == TierPlan.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
+	elif type == Tiers.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
 		pick["template"] = d._events_part._event_room()
-	elif type == TierPlan.BOSS and d.run.level >= 2:
+	elif type == Tiers.BOSS and d.run.level >= 2:
 		pick["template"] = _upper_boss_template()
-	elif type == TierPlan.BOSS:
+	elif type == Tiers.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", RoomTemplates.TIER_REST)
 		# Rules §8о.4: the first meeting read before this room marks her met.
 		met_before = MetaStore.boss_met()
@@ -297,7 +297,7 @@ func _start_tier_room() -> void:
 	# Rules §8т.4 (task 21, idea 4): tier 2's roles of the room - which, how many
 	# fixers, where its fused stand (by its machines; three red sources at most).
 	var roles := {}
-	if d.run.level >= 2 and TierPlan.FIGHTING.has(type):
+	if d.run.level >= 2 and Tiers.FIGHTING.has(type):
 		var ordinal := _fighting_ordinal()
 		# §8с.13: the sure pair from the second machine room on, till one is laid.
 		# Task 77.6 (the author on tier 3: «станки убрать»): tier 3 lays no machines -
@@ -306,7 +306,7 @@ func _start_tier_room() -> void:
 		if laid.get("pair", false):
 			d.run.pair_laid = true
 		# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, 105.4 tier 4's «Изнанка» tier 3's.
-		if d.run.path != TierPlan.VENT or d.run.level >= 3:
+		if d.run.path != Tiers.VENT or d.run.level >= 3:
 			roles = _workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
 			layout.fused_spots = roles["fused_spots"]
 	# Every zone of the room before goes with it.
@@ -323,7 +323,7 @@ func _start_tier_room() -> void:
 	if d.run.room == 1 and not d._house_told:
 		d._talks_part._tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if d._house != null and d.run.level == 2 and d.run.tier != null and d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+	if d._house != null and d.run.level == 2 and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		d._house.reach(HouseMemory.BRIGADE)
 	if d._player.has_method(&"teleport"):
 		d._player.call(&"teleport", d._arena.get_player_spawn())
@@ -331,9 +331,9 @@ func _start_tier_room() -> void:
 		d._player.global_position = d._arena.get_player_spawn()
 	var second: bool = slot["second_half"]
 	var rules: Array = []
-	var roof := type == TierPlan.BOSS and d.on_roof()
-	var kadrovik := type == TierPlan.BOSS and kadrovik_hall()
-	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof and not kadrovik
+	var roof := type == Tiers.BOSS and d.on_roof()
+	var kadrovik := type == Tiers.BOSS and kadrovik_hall()
+	var stand_in := type == Tiers.BOSS and d.run.level >= 2 and not roof and not kadrovik
 	var brigade := stand_in and _brigade_on()
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
@@ -341,17 +341,17 @@ func _start_tier_room() -> void:
 		d._roof_rows = d._bosses_part._roof_waves(rng)
 		d._roof_wave = 1
 		d._room_waves = [d._roof_rows[0]] if not d._roof_rows.is_empty() else []
-		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
+		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
 	elif brigade:
 		d._room_waves = d._bosses_part._brigade_wave()
 	elif kadrovik:
 		d._room_waves = d._bosses_part.kadrovik_waves()
 	elif stand_in:
 		d._room_waves = d._bosses_part._brigade_waves(rng)
-		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
-	elif type == TierPlan.BOSS:
+		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
+	elif type == Tiers.BOSS:
 		d._room_waves = d._bosses_part._boss_waves()
-	elif TierPlan.FIGHTING.has(type):
+	elif Tiers.FIGHTING.has(type):
 		d._room_waves = _tier_waves(type, second, rng, roles, d._decree.wave_density() if d._decree != null else 1.0)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
 		if d.run.extra_waves > 0 and not d._room_waves.is_empty():
@@ -368,10 +368,10 @@ func _start_tier_room() -> void:
 	var waves := _make_waves(d._room_waves, rules)
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
-		if TierPlan.FIGHTING.has(type) or stand_in or roof:
+		if Tiers.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
-		_enter_by(wave, type, type != TierPlan.BOSS or (stand_in and not brigade) or roof)
+		_enter_by(wave, type, type != Tiers.BOSS or (stand_in and not brigade) or roof)
 	var is_fight := not d._room_waves.is_empty()
 	var soft := TierPlan.SOFT_START.enter(d.run, _fighting_ordinal(), d._player_health().hp if d._player_health() != null else -1.0)
 	d._room_info = {
@@ -381,7 +381,7 @@ func _start_tier_room() -> void:
 		"rooms": d.run.tier.size(),
 		"levels": maxi(d.run.level, d.last_tier()),
 		"fight": is_fight,
-		"kind": TierPlan.FIGHT if is_fight else TierPlan.REST,
+		"kind": Tiers.FIGHT if is_fight else Tiers.REST,
 		"choice": false,
 		"layout": layout.id,
 		"waves": waves.size(),
@@ -427,7 +427,7 @@ func _start_tier_room() -> void:
 			# §8ф.3: the roof's core and its antennas, in the room's count.
 			if roof:
 				d._bosses_part._start_roof_fight(true)
-		if type == TierPlan.BOSS and not stand_in and not roof:
+		if type == Tiers.BOSS and not stand_in and not roof:
 			d._bosses_part._seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
 			# first meeting (or with boss/intro_full), the cook's one line after; none in the Kadrovik's hall.
@@ -436,10 +436,10 @@ func _start_tier_room() -> void:
 	else:
 		d._waves.stop()
 		d._set_state(RunDirector.State.CLEARED)
-		if type == TierPlan.EVENT and d._event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
+		if type == Tiers.EVENT and d._event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
 			d._room_info["event"] = d._event_id
 		d.room_started.emit(d._room_info.duplicate())
-		if type == TierPlan.EVENT:
+		if type == Tiers.EVENT:
 			d._events_part._start_event(layout)
 		else:
 			_tier_rest()
@@ -457,7 +457,7 @@ func restart_waves() -> void:
 	for wave in waves:
 		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# Q-42: as the room's own waves came - by its ways in (a fighting room's).
-		_enter_by(wave, type, type != TierPlan.BOSS)
+		_enter_by(wave, type, type != Tiers.BOSS)
 	for door in d._arena.get_doors():
 		door.close()
 	d._set_state(RunDirector.State.FIGHT)
@@ -470,7 +470,7 @@ func restart_waves() -> void:
 ## ambush rooms of the 1-2 nearest ways.
 func _enter_by(wave: WaveDef, type: StringName, from_world: bool) -> void:
 	wave.from_world = from_world
-	wave.ambush = d.run.path == TierPlan.VENT or TIER_WAVE.is_ambush(type)
+	wave.ambush = d.run.path == Tiers.VENT or TIER_WAVE.is_ambush(type)
 	wave.ambush_ways = TIER_WAVE.ambush_ways() if TIER_WAVE.is_ambush(type) else 0
 
 
@@ -574,7 +574,7 @@ func _start_stairs() -> void:
 	d._room_waves = []
 	d._room_info = {
 		"level": d.run.level, "room": 0, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
-		"fight": false, "kind": TierPlan.REST, "choice": false, "layout": layout.id, "waves": 0,
+		"fight": false, "kind": Tiers.REST, "choice": false, "layout": layout.id, "waves": 0,
 		"type": Tiers.STAIRWAY, "path": d.run.path, "place_path": d.run.path,
 		"template": RoomTemplates.STAIRWAY, "mirrored": false,
 		"tier_room": 0, "tier_rooms": d.run.tier.size(), "second_half": false,
@@ -614,11 +614,11 @@ func _start_stairs() -> void:
 ## The number of the room in progress among the fighting rooms of its tier
 ## (from 1; 0 for a rest or a boss): §8с.12's every second.
 func _fighting_ordinal() -> int:
-	if d.run == null or d.run.tier == null or not TierPlan.FIGHTING.has(d.room_type()):
+	if d.run == null or d.run.tier == null or not Tiers.FIGHTING.has(d.room_type()):
 		return 0
 	var count := 0
 	for index in mini(d.run.room, d.run.tier.size()):
-		if TierPlan.FIGHTING.has(d.run.tier.rooms[index]["type"]):
+		if Tiers.FIGHTING.has(d.run.tier.rooms[index]["type"]):
 			count += 1
 	return count
 
@@ -707,7 +707,7 @@ func _tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, rol
 	if ChiefRoom.is_chief(d.run.tier.rooms[d.run.room - 1]):
 		return ChiefRoom.waves()
 	var workers := not roles.is_empty()
-	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
+	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == Tiers.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
 	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# Rules §8ж.3 (task 14): the brute from the first fight on.
@@ -744,7 +744,7 @@ func _late_density() -> float:
 	if d.run == null or d.run.level < 2 or d.run.tier == null:
 		return 1.0
 	for index in mini(d.run.room - 1, d.run.tier.size()):
-		if d.run.tier.rooms[index]["type"] == TierPlan.REST:
+		if d.run.tier.rooms[index]["type"] == Tiers.REST:
 			return Tiers.knob("late_density", d.run.level)
 	return 1.0
 
@@ -777,9 +777,9 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 ## room, «Аврал» - MusicVariants.crowded), `chief` «Начальник отдела»'s (ChiefRoom).
 func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fight: bool) -> Dictionary:
 	var chief := ChiefRoom.is_chief(slot)
-	var crowd := is_fight and MusicVariants.crowded(_crowd and TierPlan.FIGHTING.has(type), decree)
+	var crowd := is_fight and MusicVariants.crowded(_crowd and Tiers.FIGHTING.has(type), decree)
 	var music := MusicVariants.enter(d.run, crowd)
-	var at := MusicEntry.enter(music) if is_fight and type != TierPlan.BOSS and not chief else -1.0
+	var at := MusicEntry.enter(music) if is_fight and type != Tiers.BOSS and not chief else -1.0
 	return {"music": music, "music_at": at, "crowd": crowd, "chief": chief}
 
 

@@ -213,7 +213,7 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 	var words := PackedStringArray()
 	for index in types.size():
 		var type: StringName = types[index]
-		var word := TierPlan.title_of(type) if TierPlan.TITLES.has(type) else String(type)
+		var word := Tiers.title_of(type) if Tiers.TITLES.has(type) else String(type)
 		var decree: StringName = decrees[index] if index < decrees.size() else &""
 		if decree != &"":
 			word += " (%s)" % Decree.name_of(decree)

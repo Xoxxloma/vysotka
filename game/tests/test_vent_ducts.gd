@@ -79,7 +79,7 @@ func test_it_is_on_the_vents_path_and_given_first() -> bool:
 	var seen := {}
 	for i in 40:
 		rng.seed = i
-		var pick := TierPlan.pick_room(TierPlan.VENT, {}, rng)
+		var pick := TierPlan.pick_room(Tiers.VENT, {}, rng)
 		check_eq(pick["template"], PlaceRooms.VENT_DUCTS, "the first room of the vents: the net (seed %d)" % i)
 		seen[pick["mirrored"]] = true
 	check_eq(seen.size(), 2, "plain or mirrored")
@@ -87,7 +87,7 @@ func test_it_is_on_the_vents_path_and_given_first() -> bool:
 	var others := {}
 	for i in 40:
 		rng.seed = i
-		others[TierPlan.pick_room(TierPlan.VENT, used, rng)["template"]] = true
+		others[TierPlan.pick_room(Tiers.VENT, used, rng)["template"]] = true
 	check(others.size() > 1, "once it came, the pool as it was: %s" % [others.keys()])
 	return true
 

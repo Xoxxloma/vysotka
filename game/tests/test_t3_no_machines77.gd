@@ -64,9 +64,9 @@ func _vent_rooms(seed: int) -> Vector2i:
 	var rooms := 0
 	var machines := 0
 	for index in plan.size():
-		if not TierPlan.FIGHTING.has(plan.type_of(index + 1)):
+		if not Tiers.FIGHTING.has(plan.type_of(index + 1)):
 			continue
-		_director.run.path = TierPlan.VENT
+		_director.run.path = Tiers.VENT
 		# (The path's three places each time: never used up.)
 		_director.run.tier_used = {}
 		_director.run.room = index + 1

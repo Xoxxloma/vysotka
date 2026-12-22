@@ -148,7 +148,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 	await _build()
 	check(_director.rewards_on(), "control: «Шаг 3», run/rewards 1 - §8б")
 	var rows: Array = []
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		var scrap_before := _director.run.scrap
 		await _enter(type)
 		await _clear()
@@ -156,7 +156,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 		_director.call(&"_drop_pickups")
 	check_eq(rows, [["skirmish", 5, 0, 0], ["fight", 10, 1, 0], ["horde", 15, 0, 0], ["elite", 20, 1, 0]],
 		"§8б.17 the scrap 5/10/15/20, §8б.13 an upgrade after the 2nd and the 4th, no choice of §8а: [type, scrap, upgrades, rewards]")
-	await _enter(TierPlan.REST)
+	await _enter(Tiers.REST)
 	check_eq(_director.run.fighting_cleared, 4, "a rest is no fighting room")
 	check(_director.get_upgrade_pickups().is_empty(), "and lays nothing")
 	return true
@@ -168,7 +168,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	var pickups := _director.get_upgrade_pickups()
 	check_eq(pickups.size(), 1, "one upgrade")
@@ -215,7 +215,7 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	add_node(overlay)
 	overlay.bind(_director)
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	await _take_pickup()
 	check_eq(_director.state, RunDirector.State.CHOOSE, "§8б.13 E: the choice")
@@ -383,7 +383,7 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	_player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_MELEE))
 	var hp := _player.health.hp
@@ -407,7 +407,7 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 ## heal gone); what it gave the run counts (the run log's, §8ж.6).
 func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 	await _build()
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	var health := _player.health
 	var most := health.max_hp
@@ -456,7 +456,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	await _build()
 	var fights: Array[int] = []
 	for room in range(1, _director.run.tier.size() + 1):
-		if _director.run.tier.type_of(room) == TierPlan.FIGHT:
+		if _director.run.tier.type_of(room) == Tiers.FIGHT:
 			fights.append(room)
 	check(fights.size() >= 2, "control: two fighting rooms in the tier")
 	if fights.size() < 2:
@@ -492,7 +492,7 @@ func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
 	var fists := Fists.new()
 	await _build(fists)
 	_director.run.upgrades[Upgrades.RECUPERATOR] = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
 	await _await_enemies(1)
 	check(_drum.fire(), "control: a shot")
@@ -516,7 +516,7 @@ func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
 func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	await _build()
 	_set_base(&"aug/per_tier", 2.0)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	check_eq(_director.get_augment_pickups().size(), 1, "§8б.7 the first elite: the container of its augmentation")
 	check(_director.get_upgrade_pickups().is_empty(), "and no upgrade (the 1st fighting room)")
@@ -527,12 +527,12 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	_director.scrap_augments()
 	_director.run.augments_taken = 2
 	_director.run.fighting_cleared = 2
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	check(_director.get_augment_pickups().is_empty(), "§8б.10 the third: no augmentation")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "an upgrade (the 3rd fighting room is no second one)")
 	_director.run.fighting_cleared = 3
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	var both := _director.get_upgrade_pickups()
 	check_eq(both.size(), 2, "R-42 the 4th room and an elite past them: two upgrades")
@@ -553,7 +553,7 @@ func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
 	_set_base(&"run/rewards", 0.0)
 	check(not _director.rewards_on(), "control: §8а (run/rewards 0)")
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	check(_director.get_upgrade_pickups().is_empty(), "no upgrade (run/rewards 0)")
 	check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight (run/rewards 0)")
@@ -565,7 +565,7 @@ func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
 func test_an_upgrade_not_taken_is_gone_with_the_room() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	check_eq(_director.get_upgrade_pickups().size(), 1, "it lies")
 	_director.call(&"_on_door_entered", Door.KIND_NEXT)
@@ -639,7 +639,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 func test_a_card_taken_at_its_offered_level() -> bool:
 	await _build()
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	var before := Tuning.f(&"fists/damage_scale", 1.0)
 	Upgrades.offer_levels({Upgrades.KAREPIN: 2})

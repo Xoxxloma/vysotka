@@ -14,7 +14,7 @@ const MESS_TEXTURES: Array[String] = ["debris_decal", "puddle_decal", "newspaper
 
 func _tier2_rooms() -> Array[RoomLayout]:
 	var out: Array[RoomLayout] = []
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
 				var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored]))

@@ -234,7 +234,7 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1908)
 	await physics_frames(3)
-	check_eq(director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
 	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.call(&"_win_tier")

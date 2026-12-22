@@ -145,7 +145,7 @@ const EXIT_ENTRANCE := &"entrance"
 ## of RoomLook.tube_places(); -1 none) - the neon's generator says it, the
 ## room's look takes it and its light down. One a room at most.
 @export var taken_tube: int = -1
-## Task 13 (§8д.12): the run's path the room is on (TierPlan.PATHS; &"" outside
+## Task 13 (§8д.12): the run's path the room is on (Tiers.PATHS; &"" outside
 ## a tier: the house's rules) and the seed its walls are dressed by (the LED
 ## boards, the posters, the overlays), both put by the run's director before the
 ## room is built.

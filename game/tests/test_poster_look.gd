@@ -57,7 +57,7 @@ func test_the_hologram_where_the_rules_put_it() -> bool:
 		Tuning.add_modifier(SOURCE, Hologram.CHANCE_KEY, Tuning.Op.SET, chance)
 		for id in PLACES:
 			for mirrored: bool in ([false, true] if RoomTemplates.can_mirror(id) else [false]):
-				for path: StringName in TierPlan.PATHS:
+				for path: StringName in Tiers.PATHS:
 					for dress_seed in DRESS_SEEDS:
 						var layout := RoomTemplates.make(id, mirrored)
 						layout.path = path
@@ -79,8 +79,8 @@ func test_the_hologram_where_the_rules_put_it() -> bool:
 							_check_spot(layout, spot, boards, label)
 						look.free()
 	print("  the hologram's places, holo/chance 1: %d of the house's %d rooms (by path %s, the rest's %d)" % [with_one, house, by_path, rest])
-	check(by_path.get(TierPlan.FLATS, 0) > 0 and by_path.get(TierPlan.STAIRS, 0) > 0 and rest > 0, "§8д.17 the flats, the stairs, the rest: %s, rest %d" % [by_path, rest])
-	check(not by_path.has(TierPlan.VENT), "§8д.17 none on the vents' path: %s" % [by_path])
+	check(by_path.get(Tiers.FLATS, 0) > 0 and by_path.get(Tiers.STAIRS, 0) > 0 and rest > 0, "§8д.17 the flats, the stairs, the rest: %s, rest %d" % [by_path, rest])
+	check(not by_path.has(Tiers.VENT), "§8д.17 none on the vents' path: %s" % [by_path])
 	check(with_one * 2 >= house, "§8д.17 a place for it in most of the house's rooms: %d of %d" % [with_one, house])
 	return true
 
@@ -97,7 +97,7 @@ func test_the_hologram_stands_in_its_room() -> bool:
 	for id: StringName in [RoomTemplates.TIER_REST, &"kitchen_v2", &"corridor_l"]:
 		var arena := Arena.new()
 		arena.layout = RoomTemplates.make(id, false)
-		arena.layout.path = TierPlan.FLATS
+		arena.layout.path = Tiers.FLATS
 		arena.layout.dress_seed = hash([7, id])
 		add_node(arena)
 		await physics_frames(2)

@@ -48,7 +48,7 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 	_director = _scene.get(&"director")
 	var room := 0
 	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: the plan's event room: %d" % room)
 	_director.run.room = room
@@ -93,7 +93,7 @@ func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 			var plan := TierPlan.build(seed, tier)
 			var events := 0
 			for index in plan.size():
-				if plan.type_of(index + 1) == TierPlan.EVENT:
+				if plan.type_of(index + 1) == Tiers.EVENT:
 					events += 1
 					if index + 1 < 4:
 						off += 1
@@ -104,7 +104,7 @@ func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 	for seed in range(1, 11):
 		var plan := TierPlan.build(seed, 1)
 		for index in plan.size():
-			check(plan.type_of(index + 1) != TierPlan.EVENT, "tier/event_rooms 0: none")
+			check(plan.type_of(index + 1) != Tiers.EVENT, "tier/event_rooms 0: none")
 	return true
 
 
@@ -126,7 +126,7 @@ func test_the_event_room_no_fight_its_door_open_the_resident_in_his_own_picture(
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 2501)
 	check(who != null, "§8ш.2 the resident")
 	check_eq(_director.state, RunDirector.State.CLEARED, "§8ш.1 no fight")
-	check_eq(_director.room_type(), TierPlan.EVENT, "the event room")
+	check_eq(_director.room_type(), Tiers.EVENT, "the event room")
 	var open := false
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		open = open or door.is_open()

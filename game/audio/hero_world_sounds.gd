@@ -207,7 +207,7 @@ static func step_of(layout: RoomLayout, at: Vector3, near: Node) -> StringName:
 		return &"step_grate"
 	if layout.surface == RoomLayout.SURFACE_DUCT or layout.themes.has(&"vent"):
 		return &"step_metal"
-	if layout.path == TierPlan.FLATS:
+	if layout.path == Tiers.FLATS:
 		return &"step_wood"
 	return &"step_concrete"
 
@@ -235,9 +235,9 @@ static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 		out.append(&"amb_vent_loop")
 	elif tier_2:
 		out.append(&"amb_workshops_loop")
-	elif layout.id == Lobby.ID or layout.id == Stairway.ID or layout.path == TierPlan.STAIRS:
+	elif layout.id == Lobby.ID or layout.id == Stairway.ID or layout.path == Tiers.STAIRS:
 		out.append(&"amb_stairwell_loop")
-	elif layout.path == TierPlan.FLATS:
+	elif layout.path == Tiers.FLATS:
 		out.append(&"amb_flats_loop")
 	out.append(&"amb_house_hum_loop")
 	return out

@@ -14,7 +14,7 @@ extends TestCase
 const SOFT := preload("res://run/soft_start.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SEEDS := 50
-const MILD: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT]
+const MILD: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT]
 const SOURCE := &"test_soft_start44"
 const LOG_DIR := "user://test_soft_start44"
 
@@ -85,9 +85,9 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 		director.run.room = room
 		var slot: Dictionary = director.run.tier.rooms[room - 1]
 		var type: StringName = slot["type"]
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var second := bool(slot["second_half"])
 			var rows: Array = director.call(&"_tier_waves", type, second, director.run.rng(RunDirector.STREAM_TIER), {})
 			var knob := Tuning.f(&"tier/soft_rooms", 0.0)
@@ -97,8 +97,8 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 			out.append({"ordinal": director.call(&"_fighting_ordinal"), "type": type, "rows": rows, "as_before": before})
 		if slot["fork_after"]:
 			forks += 1
-			var path: StringName = TierPlan.PATHS[(pick + forks) % TierPlan.PATHS.size()]
-			var edits := director.run.tier.plan_fork(room, TierPlan.PATHS, director.run.rng(RunDirector.STREAM_TIER + 6), 2)
+			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]
+			var edits := director.run.tier.plan_fork(room, Tiers.PATHS, director.run.rng(RunDirector.STREAM_TIER + 6), 2)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
 	director.free()
@@ -115,7 +115,7 @@ func test_every_way_s_first_three_fighting_rooms_are_soft() -> bool:
 			ways += 1
 			var fighting := 0
 			for room: Dictionary in way["rooms"]:
-				if not TierPlan.FIGHTING.has(room["type"]):
+				if not Tiers.FIGHTING.has(room["type"]):
 					continue
 				fighting += 1
 				if fighting > 3:
@@ -163,7 +163,7 @@ func test_zero_is_the_rule_off_and_tier_2_has_none() -> bool:
 		for way: Dictionary in TierPlan.paths_of(seed):
 			var fighting := 0
 			for room: Dictionary in way["rooms"]:
-				if TierPlan.FIGHTING.has(room["type"]):
+				if Tiers.FIGHTING.has(room["type"]):
 					fighting += 1
 					if fighting <= 3 and (not MILD.has(room["type"]) or room["decree"] != &""):
 						early_hard += 1
@@ -250,7 +250,7 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 		rooms_info.append(info)
 		var type: StringName = info.get("type", &"")
 		var fall := Tuning.f(SOFT.FALL, Player.TUNING_DEFAULTS[SOFT.FALL])
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			fighting += 1
 			var soft := fighting <= 3
 			soft_seen += 1 if soft else 0

@@ -42,13 +42,13 @@ func _all_six() -> void:
 static func _room_for(rooms: Array) -> int:
 	var first := -1
 	for index in rooms.size():
-		if TierPlan.FIGHTING.has(rooms[index]["type"]):
+		if Tiers.FIGHTING.has(rooms[index]["type"]):
 			first = index
 			break
 	var count := 0
 	var last := -10
 	for index in rooms.size():
-		if index != first and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != TierPlan.VENT and index - last >= 2:
+		if index != first and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != Tiers.VENT and index - last >= 2:
 			count += 1
 			last = index
 	return count
@@ -61,7 +61,7 @@ static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) ->
 	var seen: Array[StringName] = []
 	var first := -1
 	for index in rooms.size():
-		if first < 0 and TierPlan.FIGHTING.has(rooms[index]["type"]):
+		if first < 0 and Tiers.FIGHTING.has(rooms[index]["type"]):
 			first = index
 	for index in rooms.size():
 		var id: StringName = rooms[index]["decree"]
@@ -71,7 +71,7 @@ static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) ->
 			out.append("room %d a %s with %s" % [index + 1, rooms[index]["type"], id])
 		if index == first:
 			out.append("room %d the tier's first fighting room" % [index + 1])
-		if rooms[index]["path"] == TierPlan.VENT:
+		if rooms[index]["path"] == Tiers.VENT:
 			out.append("room %d in the vents" % [index + 1])
 		if index > 0 and rooms[index - 1]["decree"] != &"":
 			out.append("rooms %d and %d in a row" % [index, index + 1])
@@ -108,7 +108,7 @@ func test_every_path_keeps_the_rules() -> bool:
 			for path: Dictionary in TierPlan.paths_of(seed, tier):
 				paths += 1
 				var rooms: Array = path["rooms"]
-				var vents := (path["doors"] as Array).has(TierPlan.VENT)
+				var vents := (path["doors"] as Array).has(Tiers.VENT)
 				var broken := _broken(rooms, tier, 2, not vents)
 				if vents and _short(rooms, tier, 2):
 					short += 1
@@ -140,12 +140,12 @@ func test_every_path_keeps_the_rules() -> bool:
 func test_no_roulette_on_a_horde() -> bool:
 	_all_six()
 	_knob(&"decree/enabled", 1.0)
-	check(not Decree.fits_room(Decree.ROULETTE, TierPlan.HORDE), "33.4 the roulette never on a horde")
-	check(Decree.fits_room(Decree.ROULETTE, TierPlan.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, TierPlan.FIGHT), "on a skirmish and a fight as before")
+	check(not Decree.fits_room(Decree.ROULETTE, Tiers.HORDE), "33.4 the roulette never on a horde")
+	check(Decree.fits_room(Decree.ROULETTE, Tiers.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, Tiers.FIGHT), "on a skirmish and a fight as before")
 	for id in Decree.ORDER:
 		if not Decree.NOT_ON.has(id):
-			check(Decree.fits_room(id, TierPlan.HORDE), "33.4 %s on a horde as before" % id)
-		check(not Decree.fits_room(id, TierPlan.ELITE), "§8ям.1 %s never on an elite room" % id)
+			check(Decree.fits_room(id, Tiers.HORDE), "33.4 %s on a horde as before" % id)
+		check(not Decree.fits_room(id, Tiers.ELITE), "§8ям.1 %s never on an elite room" % id)
 	var on_horde := 0
 	var roulette := 0
 	var horde_others := 0
@@ -154,9 +154,9 @@ func test_no_roulette_on_a_horde() -> bool:
 			for room: Dictionary in path["rooms"]:
 				if room["decree"] == Decree.ROULETTE:
 					roulette += 1
-					if room["type"] == TierPlan.HORDE:
+					if room["type"] == Tiers.HORDE:
 						on_horde += 1
-				elif room["decree"] != &"" and room["type"] == TierPlan.HORDE:
+				elif room["decree"] != &"" and room["type"] == Tiers.HORDE:
 					horde_others += 1
 	check_eq(on_horde, 0, "33.4 the roulette laid on a horde")
 	check(roulette >= SEEDS / 4, "control: the roulette still laid on tier 2: %d" % roulette)
@@ -217,7 +217,7 @@ func test_per_tier_is_a_knob() -> bool:
 	_knob(&"decree/per_tier", 1.0)
 	for n in 30:
 		for path: Dictionary in TierPlan.paths_of(31600 + n, 2):
-			var broken := _broken(path["rooms"], 2, 1, not (path["doors"] as Array).has(TierPlan.VENT))
+			var broken := _broken(path["rooms"], 2, 1, not (path["doors"] as Array).has(Tiers.VENT))
 			check(broken.is_empty(), "§8ям.1 per_tier 1, seed %d %s: %s" % [31600 + n, path["doors"], "; ".join(broken)])
 	return true
 

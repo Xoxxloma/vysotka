@@ -19,12 +19,12 @@ static var crowd_room: bool = false
 static func own(level: int, path: StringName) -> bool:
 	if level < 3 or Tiers.is_roof(level):
 		return false
-	return level >= 4 or path != TierPlan.VENT
+	return level >= 4 or path != Tiers.VENT
 
 
 ## True when a room of `level` on `path` holds the palace's (tier 4 but «Изнанка»).
 static func palace(level: int, path: StringName) -> bool:
-	return own(level, path) and level >= 4 and path != TierPlan.VENT
+	return own(level, path) and level >= 4 and path != Tiers.VENT
 
 
 ## `rows` of a fighting room of `level` on `path` with its tier's roles (in place, also
@@ -45,7 +45,7 @@ static func compose(rows: Array, level: int, path: StringName, ordinal: int, sec
 ## the rows as a fighting room's of the tier's second half with every role met; tier 4's
 ## on its stage whatever path led there (the palace's, not «Изнанка»'s residents).
 static func stand_in(rows: Array, level: int, path: StringName, layout: RoomLayout) -> Array:
-	var own_path := TierPlan.STAIRS if level >= 4 else path
+	var own_path := Tiers.STAIRS if level >= 4 else path
 	return compose(rows, level, own_path, 99, true, layout, false, hash([rows.size(), level, &"stand_in"]))
 
 

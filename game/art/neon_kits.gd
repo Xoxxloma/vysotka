@@ -20,6 +20,6 @@ static func rule_of(layout: RoomLayout) -> StringName:
 		return RULE_DUCTS
 	if layout.themes.has(&"tech"):
 		return RULE_TECH
-	if layout.path == TierPlan.VENT:
+	if layout.path == Tiers.VENT:
 		return RULE_VENT_PATH
 	return RULE_HOUSE

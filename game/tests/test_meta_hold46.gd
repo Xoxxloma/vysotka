@@ -86,7 +86,7 @@ func test_the_director_holds_in_a_fight_and_its_clear() -> bool:
 	await physics_frames(3)
 	var plan := director.run.tier
 	for room in range(1, plan.size() + 1):
-		if plan.type_of(room) == TierPlan.FIGHT:
+		if plan.type_of(room) == Tiers.FIGHT:
 			director.run.room = room
 			break
 	director.call(&"_start_tier_room")

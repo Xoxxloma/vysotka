@@ -44,7 +44,7 @@ static func report(scene: Node, run_seed: int, style: StringName) -> String:
 	var hurt := 0.0
 	for each: Dictionary in record.get("rooms", []):
 		hurt += float(each.get("damage_taken", 0.0))
-		if room.is_empty() and str(each.get("tier_type", "")) == String(TierPlan.BOSS):
+		if room.is_empty() and str(each.get("tier_type", "")) == String(Tiers.BOSS):
 			room = each
 	var boss: Dictionary = (record.get("tier", {}) as Dictionary).get("boss", {})
 	var taken := "-"

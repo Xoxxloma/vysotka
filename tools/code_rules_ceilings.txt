@@ -561,7 +561,7 @@ comment-history | game/run/psych_effects.gd | 15
 comment-history | game/run/resident_events.gd | 19
 comment-history | game/run/rest_swaps.gd | 3
 comment-history | game/run/room_fade.gd | 6
-comment-history | game/run/run_director.gd | 90
+comment-history | game/run/run_director.gd | 88
 comment-history | game/run/run_log.gd | 76
 comment-history | game/run/run_log_bosses.gd | 4
 comment-history | game/run/run_log_choices.gd | 14
@@ -574,7 +574,7 @@ comment-history | game/run/style_effects.gd | 9
 comment-history | game/run/styles.gd | 15
 comment-history | game/run/teacher_tasks.gd | 18
 comment-history | game/run/tier_force.gd | 1
-comment-history | game/run/tier_plan.gd | 22
+comment-history | game/run/tier_plan.gd | 21
 comment-history | game/run/tier_rewards.gd | 4
 comment-history | game/run/tier_wave.gd | 2
 comment-history | game/run/tiers.gd | 40
@@ -2457,7 +2457,6 @@ layer-frame | game/player/player.gd | 4
 layer-frame | game/rooms/arena.gd | 6
 layer-frame | game/rooms/door.gd | 1
 layer-frame | game/rooms/env_target.gd | 5
-layer-frame | game/run/decree.gd | 1
 layer-frame | game/run/run_director.gd | 24
 layer-frame | game/story/story_director.gd | 12
 layer-frame | game/ui/game_hud.gd | 9
@@ -2470,7 +2469,6 @@ layer-up | game/art/lie_look.gd | 2
 layer-up | game/art/light_poster.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
 layer-up | game/art/neon_glow.gd | 1
-layer-up | game/art/neon_kits.gd | 1
 layer-up | game/art/place_look.gd | 1
 layer-up | game/art/roof_look.gd | 1
 layer-up | game/art/room_look.gd | 2
@@ -2485,7 +2483,7 @@ layer-up | game/drum/drum_loop.gd | 1
 layer-up | game/drum/module_db.gd | 1
 layer-up | game/drum/module_levels.gd | 2
 layer-up | game/drum/module_lines.gd | 1
-layer-up | game/drum/psychosis_ladder.gd | 2
+layer-up | game/drum/psychosis_ladder.gd | 1
 layer-up | game/drum/psychosis_loop.gd | 1
 layer-up | game/drum/shooter_effects.gd | 3
 layer-up | game/enemies/boss.gd | 1
@@ -2515,7 +2513,7 @@ layer-up | game/rooms/barrel_blast.gd | 3
 layer-up | game/rooms/basement_ally.gd | 2
 layer-up | game/rooms/basement_talk.gd | 3
 layer-up | game/rooms/conveyor.gd | 1
-layer-up | game/rooms/door.gd | 3
+layer-up | game/rooms/door.gd | 2
 layer-up | game/rooms/door_stencil.gd | 1
 layer-up | game/rooms/entry_points.gd | 1
 layer-up | game/rooms/env_target.gd | 2

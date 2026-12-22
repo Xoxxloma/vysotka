@@ -69,7 +69,7 @@ func _to_the_stairs(seed: int) -> void:
 	_knob(&"run/start_at_boss", 1.0)
 	_director.begin(seed)
 	await physics_frames(3)
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: the Trio's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the Trio's room")
 	Events.boss_fell.emit(null)
 	await physics_frames(1)
 	for door in _arena.get_doors():
@@ -126,7 +126,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	_director.basement_talk().exit_asked.emit()
 	await physics_frames(5)
 	check_eq([_director.run.level, _director.run.room], [2, 1], "task 51.7: the stairs' way up - tier 2's room 1")
-	check(TierPlan.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
+	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	check(_director.get_upgrade_pickups().is_empty(), "a card left on the stairs is gone with them")
 	return true
 

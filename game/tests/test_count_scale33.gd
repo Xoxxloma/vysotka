@@ -89,7 +89,7 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 	var out: Array = []
 	var plan := _director.run.tier
 	for room in range(1, plan.size() + 1):
-		if not TierPlan.FIGHTING.has(plan.type_of(room)):
+		if not Tiers.FIGHTING.has(plan.type_of(room)):
 			continue
 		_director.run.room = room
 		_director.call(&"_start_tier_room")

@@ -106,7 +106,7 @@ func brigade_extras() -> int:
 ## B) - the horde's waves of tier 2 (its second half, the path's creeps, the
 ## workshops' shock-workers and a fixer, as §8ф.3 has the core call them).
 func _roof_waves(rng: RandomNumberGenerator) -> Array:
-	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, rng), [], 2)
+	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, Workforce.elite_role(true, {Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true}, rng), [], 2)
 	# §8яв.2: tier 2's workers, a fixer in the second wave.
 	rows = Workforce.swap(rows)
 	if rows.size() >= 2:
@@ -302,7 +302,7 @@ func roof_spots() -> Dictionary:
 ## horde's waves of the tier (its second half, the path's creeps, t2/density),
 ## the brigadier (an elite brute) in the third; won when all are down.
 func _brigade_waves(rng: RandomNumberGenerator) -> Array:
-	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
+	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
 	# §8яэ.2: tier 3's stub horde has no brigadier.
 	if rows.size() > RunDirector.BRIGADIER_WAVE and d.run.level == 2:
 		(rows[RunDirector.BRIGADIER_WAVE] as Array).push_front({"role": RunDirector.BRUTE, "elite": true})
@@ -354,7 +354,7 @@ func _on_boss_fell(_boss: Node3D) -> void:
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
 	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
 		HouseMemory.keep_trio(String(_boss.get(&"persona")))
-	if d.run != null and d.run.tier != null and d.room_type() == TierPlan.BOSS and d.state == RunDirector.State.FIGHT:
+	if d.run != null and d.run.tier != null and d.room_type() == Tiers.BOSS and d.state == RunDirector.State.FIGHT:
 		_win_tier()
 
 
@@ -384,7 +384,7 @@ func _on_boss_phase(phase: int) -> void:
 ## he dies: «Старьёвщик» on it (_add_scrap), no psychosis multiplier and so no
 ## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
 func _pay_scrap(at: StringName) -> void:
-	if d.run == null or d.run.tier == null or d.room_type() != TierPlan.BOSS:
+	if d.run == null or d.run.tier == null or d.room_type() != Tiers.BOSS:
 		return
 	var scrap := roundi(d._rewards_part.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
 	if scrap <= 0:
@@ -401,18 +401,18 @@ func _win_tier() -> void:
 	# Rules §8в.12 (R-51; §8с.7: at the run's last boss only): the boss dead, the
 	# loop's accumulated psychosis is 0 - when the run goes on, it goes on with it.
 	# §8яа.5 (the lead): with the floor every boss down - psychosis to the floor.
-	if d._drum != null and d.room_type() == TierPlan.BOSS and (last or d._drum.floor_on()):
+	if d._drum != null and d.room_type() == Tiers.BOSS and (last or d._drum.floor_on()):
 		d._drum.clear_psychosis()
 	# Rules §8л.3: the first win over the boss of tier 1 opens «ярус 2»; §8ф.8: the
 	# last tier's opens the roof (none past the roof).
-	if d.room_type() == TierPlan.BOSS and not d.on_roof():
+	if d.room_type() == Tiers.BOSS and not d.on_roof():
 		MetaPerks.open_tier(d.run.level + 1)
 		# Task 67: the win kept (the opening of the cards' levels), the run's bosses counted.
 		Upgrades.LEVELS.note_win(d.run.level)
 		d.run.bosses_won += 1
 	d._waves.stop()
 	_drop_strays()
-	if not last and d.room_type() == TierPlan.BOSS:
+	if not last and d.room_type() == Tiers.BOSS:
 		d._set_state(RunDirector.State.CLEARED)
 		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), RunDirector.CAPTION_KIND)
 		# Rules §8щ.1: the run goes on - the boss's trophy.
@@ -479,7 +479,7 @@ func _kadrovik_desk() -> Vector3:
 
 ## The Kadrovik gone: his trophy before his desk - while the hero is still in his hall.
 func _lay_trophy_after_him(arena: Node3D, front: Vector3) -> void:
-	if not is_instance_valid(arena) or arena != d._arena or d.room_type() != TierPlan.BOSS or d.state != RunDirector.State.CLEARED:
+	if not is_instance_valid(arena) or arena != d._arena or d.room_type() != Tiers.BOSS or d.state != RunDirector.State.CLEARED:
 		return
 	_lay_trophy(front)
 

@@ -31,11 +31,11 @@ static func mark(plan: TierPlan) -> void:
 	if plan == null or plan.number != TIER or not on():
 		return
 	for index in plan.rooms.size():
-		if plan.rooms[index]["type"] != TierPlan.REST:
+		if plan.rooms[index]["type"] != Tiers.REST:
 			continue
 		for back in range(index - 1, -1, -1):
-			if TierPlan.FIGHTING.has(plan.rooms[back]["type"]):
-				plan.rooms[back]["type"] = TierPlan.ELITE
+			if Tiers.FIGHTING.has(plan.rooms[back]["type"]):
+				plan.rooms[back]["type"] = Tiers.ELITE
 				plan.rooms[back][MARK] = true
 				plan.rooms[back]["decree"] = &""
 				return

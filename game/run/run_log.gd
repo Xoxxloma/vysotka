@@ -248,7 +248,7 @@ func advance(delta: float) -> void:
 	_room_clock += delta
 	_ladder.tick(delta)
 	_profile.tick(delta, fighting)
-	if not _tier.is_empty() and _room.get("tier_type", "") == String(TierPlan.BOSS) and not is_instance_valid(_bosses._boss):
+	if not _tier.is_empty() and _room.get("tier_type", "") == String(Tiers.BOSS) and not is_instance_valid(_bosses._boss):
 		_bosses._find_boss()
 	if _bosses._brigade_since >= 0.0 and not is_instance_valid(_bosses._brigade):
 		_bosses._find_brigade()
@@ -633,12 +633,12 @@ func _on_room_started(info: Dictionary) -> void:
 		_tier = _new_tier()
 	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1).
 	_bosses._brigade = null
-	_bosses._brigade_since = _clock if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now >= 2 else -1.0
+	_bosses._brigade_since = _clock if String(info.get("type", "")) == String(Tiers.BOSS) and _tier_now >= 2 else -1.0
 	# §8ф: the roof's fight.
 	_bosses._core = null
 	_bosses._roof_since = _clock if String(info.get("template", "")) == String(RoofRoom.ID) else -1.0
 	# The Trio's fight (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
-	if String(info.get("type", "")) == String(TierPlan.BOSS) and _tier_now < 2:
+	if String(info.get("type", "")) == String(Tiers.BOSS) and _tier_now < 2:
 		_boss_since = _clock
 		_bosses._boss = null
 		_bosses._phase = 1
@@ -662,7 +662,7 @@ func _on_room_started(info: Dictionary) -> void:
 		# Rules §8с.9: the room's tier.
 		"tier": _tier_now,
 		# §8ш.7: a resident's room its own kind, no rest.
-		"kind": "event" if info.get("type", &"") == TierPlan.EVENT else String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
+		"kind": "event" if info.get("type", &"") == Tiers.EVENT else String(info.get("kind", &"fight" if info.get("fight", true) else &"rest")),
 		"layout": String(info.get("layout", "")),
 		"template": template_of(info),
 		# Task 6: the tier's type, the player's path and where the place came from (R-36).

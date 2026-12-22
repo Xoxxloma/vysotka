@@ -46,9 +46,9 @@ func test_the_numbers() -> bool:
 ## a creep less each, the waves' counts kept; tier 2 as it was.
 func test_tier_1_has_twice_the_brutes_the_waves_as_many() -> bool:
 	var rooms := 0
-	for type: StringName in [TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
+	for type: StringName in [Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		for second_half: bool in [false, true]:
-			for path: StringName in [TierPlan.FLATS, TierPlan.STAIRS]:
+			for path: StringName in [Tiers.FLATS, Tiers.STAIRS]:
 				for tier: int in [1, 2]:
 					Tuning.remove_modifiers(SOURCE)
 					var now := TierPlan.waves_of(type, second_half, true, path, Roles.CREEP, [], tier)

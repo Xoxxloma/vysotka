@@ -218,7 +218,7 @@ func test_no_note_at_the_boss() -> bool:
 	_director.note_dropped.connect(func(note: int) -> void: dropped.append(note))
 	_director.call(&"_enter_tier", 1, true)
 	await physics_frames(5)
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	_director.call(&"_on_room_cleared")
 	await physics_frames(2)
 	check(dropped.is_empty(), "§8ч.1 no note in the boss's room")

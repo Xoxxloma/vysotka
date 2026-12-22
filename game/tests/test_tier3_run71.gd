@@ -123,7 +123,7 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 	check_eq(Tiers.name_of(4), "Крыша", "the roof's")
 	var plan := TierPlan.build(7101, 3)
 	check(plan.size() >= 6, "a tier's plan, not the roof's one room: %d" % plan.size())
-	check_eq(plan.type_of(plan.size()), TierPlan.BOSS, "its last room a boss's")
+	check_eq(plan.type_of(plan.size()), Tiers.BOSS, "its last room a boss's")
 	_knob(&"run/tiers", 2.0)
 	check_eq(Tiers.roof_level(), 3, "run/tiers 2: the roof level 3 as before")
 	check_eq(Tiers.levels(), 3, "three levels")
@@ -179,7 +179,7 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	_director.begin(7102)
 	await physics_frames(3)
 	check_eq(_director.run.level, 2, "control: tier 2")
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	await _clear_room()
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "the Brigade not the run's last boss")
@@ -216,7 +216,7 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	_director.begin(7105)
 	await physics_frames(3)
 	check(_director.boss_intro() == null, "no Trio's entrance")
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	check_eq(_arena.layout.id, OfficeRooms.BOSS_HALL_ID, "his hall")
 	check(_arena.layout.size.x >= 24.0 and _arena.layout.size.y >= 18.0, "about 24 x 18")
 	var kadr: Kadrovik = null
@@ -283,8 +283,8 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 				chiefs.append(index)
 		check_eq(chiefs.size(), 1, "seed %d: one chief's room" % (7110 + n))
 		if chiefs.size() == 1:
-			check_eq(plan.rooms[chiefs[0]]["type"], TierPlan.ELITE, "an elite room")
-			check_eq(plan.rooms[chiefs[0] + 1]["type"], TierPlan.REST, "right before the middle rest")
+			check_eq(plan.rooms[chiefs[0]]["type"], Tiers.ELITE, "an elite room")
+			check_eq(plan.rooms[chiefs[0] + 1]["type"], Tiers.REST, "right before the middle rest")
 		for tier in [1, 2]:
 			for room: Dictionary in TierPlan.build(7110 + n, tier).rooms:
 				check(not ChiefRoom.is_chief(room), "tier %d: none" % tier)
@@ -320,6 +320,6 @@ func test_the_chief_s_room_is_no_corridor() -> bool:
 	var rng := RandomNumberGenerator.new()
 	for n in 12:
 		rng.seed = 7190 + n
-		var pick := TierPlan.pick_room(TierPlan.STAIRS, {}, rng, 3, false, places)
+		var pick := TierPlan.pick_room(Tiers.STAIRS, {}, rng, 3, false, places)
 		check(places.has(StringName(pick["template"])), "the pick one of his: %s" % pick["template"])
 	return true

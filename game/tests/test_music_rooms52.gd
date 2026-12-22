@@ -80,7 +80,7 @@ func _step(music: MusicDirector, seconds: float) -> void:
 ## (the entry fixed as the room begins), cleared and the music out: the second its
 ## fight began the track at.
 func _fight(music: MusicDirector, id: StringName, seconds: float, level: int = 1) -> float:
-	Events.tier_room_started.emit({"level": level, "type": TierPlan.FIGHT, "music": id, "music_at": MusicEntry.enter(id)})
+	Events.tier_room_started.emit({"level": level, "type": Tiers.FIGHT, "music": id, "music_at": MusicEntry.enter(id)})
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), id, "control: the fight plays `%s`" % id)
@@ -180,7 +180,7 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	_fight(music, MusicDirector.FIGHT_2, 30.0, 2)
 	check(MusicEntry.place(MusicDirector.FIGHT_2) > 30.0, "control: tier2_fight's place kept (%.1f)" % MusicEntry.place(MusicDirector.FIGHT_2))
 	# The Triple-Faced: her own, from the start.
-	Events.tier_room_started.emit({"level": 1, "type": TierPlan.BOSS, "layout": &"boss_hall", "music": MusicDirector.FIGHT, "music_at": -1.0})
+	Events.tier_room_started.emit({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": MusicDirector.FIGHT, "music_at": -1.0})
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.TRIO, "§13.11 (52) the boss's room: trio_boss")
@@ -188,7 +188,7 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	Events.room_cleared.emit()
 	_step(music, OUT)
 	# Tier 2's stand-in (and the roof): tier2_fight from the start, whatever its place.
-	Events.tier_room_started.emit({"level": 2, "type": TierPlan.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": MusicDirector.FIGHT_2, "music_at": -1.0})
+	Events.tier_room_started.emit({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": MusicDirector.FIGHT_2, "music_at": -1.0})
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.FIGHT_2, "control: the stand-in plays tier2_fight")
@@ -197,11 +197,11 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	_step(music, OUT)
 	# A neighbour's room: the shelter's calm from its start every time.
 	for visit in 2:
-		Events.tier_room_started.emit({"level": 1, "type": TierPlan.EVENT, "music": MusicDirector.FIGHT, "music_at": -1.0})
+		Events.tier_room_started.emit({"level": 1, "type": Tiers.EVENT, "music": MusicDirector.FIGHT, "music_at": -1.0})
 		_step(music, 20.0)
 		check_eq(music.playing(), MusicDirector.SHELTER, "control: a neighbour's room plays shelter_calm")
 		check_near(music.began_at(MusicDirector.SHELTER), 0.0, "§13.11 (52.2) the shelter's calm from its start (visit %d)" % (visit + 1), 0.001)
-		Events.tier_room_started.emit({"level": 1, "type": TierPlan.REST, "music": MusicDirector.FIGHT, "music_at": -1.0})
+		Events.tier_room_started.emit({"level": 1, "type": Tiers.REST, "music": MusicDirector.FIGHT, "music_at": -1.0})
 		_step(music, OUT)
 	return true
 

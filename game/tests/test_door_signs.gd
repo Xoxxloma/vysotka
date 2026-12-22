@@ -90,7 +90,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 		arena.build(RoomTemplates.make(id, false))
 		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 		var door := arena.get_doors()[0]
-		door.open(TierPlan.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
+		door.open(Tiers.STAIRS, Strings.of(TierPlan.HINT_STAIRS_8B))
 		var label := door.get_node(^"Label") as Label3D
 		for step in 24:
 			var at := door.get_entry_point() + door.global_basis.z * (1.0 + step * 0.75)

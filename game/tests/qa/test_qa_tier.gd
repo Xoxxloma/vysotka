@@ -96,7 +96,7 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 ## another); a spent pool borrows from a neighbour's.
 func test_no_room_twice_and_a_spent_path_borrows_from_its_neighbour() -> bool:
 	var tier := global_script(&"TierPlan")
-	# The paths by the code's own names (TierPlan.STAIRS, VENT, FLATS).
+	# The paths by the code's own names (Tiers.STAIRS, VENT, FLATS).
 	var names := tier.get_script_constant_map()
 	var stairs: StringName = names.get("STAIRS", &"stairs")
 	var vent: StringName = names.get("VENT", &"vent")

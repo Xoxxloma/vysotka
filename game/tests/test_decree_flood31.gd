@@ -89,7 +89,7 @@ func _spend(player: Player) -> void:
 func test_the_islands_in_every_room() -> bool:
 	var rooms := 0
 	var laid := 0
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
 				var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored]))
@@ -130,7 +130,7 @@ func test_the_islands_in_every_room() -> bool:
 func test_the_spawn_points_by_the_islands_stand_free() -> bool:
 	var rooms := 0
 	var spots := 0
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
 				for draw in 3:

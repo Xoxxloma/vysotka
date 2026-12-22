@@ -37,7 +37,7 @@ func _start_host() -> void:
 	var wave := WaveDef.new().add(d._enemy_scenes[Host.ROLE], 1, 0, false)
 	wave.from_world = false
 	d._room_info = {
-		"level": d.run.level, "room": 1, "rooms": 1, "levels": d.run.level, "fight": true, "kind": TierPlan.FIGHT,
+		"level": d.run.level, "room": 1, "rooms": 1, "levels": d.run.level, "fight": true, "kind": Tiers.FIGHT,
 		"choice": false, "layout": layout.id, "waves": 1, "type": Host.ROLE, "path": d.run.path, "place_path": d.run.path,
 		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
 	}

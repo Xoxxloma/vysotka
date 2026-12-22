@@ -216,15 +216,15 @@ func test_the_late_specials_of_the_tier() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2146
-	check(not TierPlan.late_specials(TierPlan.FIGHT, true, rng).is_empty(), "T1: a fight of the second half has them")
-	check(TierPlan.late_specials(TierPlan.FIGHT, false, rng).is_empty(), "the first half: none")
-	check(TierPlan.late_specials(TierPlan.SKIRMISH, true, rng).is_empty(), "a skirmish: none")
-	check(TierPlan.late_specials(TierPlan.ELITE, true, rng).is_empty(), "an elite room: none")
+	check(not TierPlan.late_specials(Tiers.FIGHT, true, rng).is_empty(), "T1: a fight of the second half has them")
+	check(TierPlan.late_specials(Tiers.FIGHT, false, rng).is_empty(), "the first half: none")
+	check(TierPlan.late_specials(Tiers.SKIRMISH, true, rng).is_empty(), "a skirmish: none")
+	check(TierPlan.late_specials(Tiers.ELITE, true, rng).is_empty(), "an elite room: none")
 	var counts := {1: 0, 2: 0}
 	var roles := {Roles.JUMPER: 0, Roles.KAMIKAZE: 0}
 	var two_kamikazes := 0
 	for i in 400:
-		var specials := TierPlan.late_specials(TierPlan.FIGHT if i % 2 == 0 else TierPlan.HORDE, true, rng)
+		var specials := TierPlan.late_specials(Tiers.FIGHT if i % 2 == 0 else Tiers.HORDE, true, rng)
 		counts[specials.size()] = int(counts.get(specials.size(), 0)) + 1
 		for role in specials:
 			roles[role] += 1
@@ -234,7 +234,7 @@ func test_the_late_specials_of_the_tier() -> bool:
 	check(roles[Roles.JUMPER] > 100 and roles[Roles.KAMIKAZE] > 100, "both: %s" % [roles])
 	check_eq(two_kamikazes, 0, "§7 never two kamikazes in a wave")
 	var specials: Array[StringName] = [Roles.KAMIKAZE, Roles.JUMPER]
-	var waves := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.FLATS, Roles.CREEP, specials)
+	var waves := TierPlan.waves_of(Tiers.HORDE, true, true, Tiers.FLATS, Roles.CREEP, specials)
 	var last: Array = waves[-1]
 	check(last.any(func(e: Dictionary) -> bool: return e["role"] == Roles.KAMIKAZE) and last.any(func(e: Dictionary) -> bool: return e["role"] == Roles.JUMPER), "in the last wave")
 	check(not (waves[0] as Array).any(func(e: Dictionary) -> bool: return e["role"] == Roles.JUMPER), "not the first")

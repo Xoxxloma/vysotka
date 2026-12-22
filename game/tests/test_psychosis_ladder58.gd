@@ -34,7 +34,7 @@ class FakeWaves extends Node3D:
 
 ## A stand-in for the director: the room's type.
 class FakeDirector extends Node:
-	var type: StringName = TierPlan.FIGHT
+	var type: StringName = Tiers.FIGHT
 
 	func _ready() -> void:
 		add_to_group(Groups.RUN_DIRECTOR)
@@ -224,7 +224,7 @@ func test_the_phantoms_one_two_by_waves() -> bool:
 		sizes.append(scenes.size())
 		check(scenes.all(func(scene: PackedScene) -> bool: return scene.resource_path == Phantom.SCENE_CREEP), "no shooter")
 	check_eq(sizes, [1, 2, 1, 2, 1] as Array[int], "§8яу.38 1, 2, 1, 2 by waves, no chance")
-	Events.tier_room_started.emit({"fight": true, "type": TierPlan.FIGHT})
+	Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
 	check_eq(_loop.phantom_scenes().size(), 1, "a new room: its first wave 1")
 	_at(95.0)
 	var high: Array[int] = []
@@ -282,7 +282,7 @@ func test_the_false_zones() -> bool:
 	# A boss's room: none.
 	for node in _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP):
 		node.free()
-	director.type = TierPlan.BOSS
+	director.type = Tiers.BOSS
 	_ladder.call(&"_tick_lies", 7.0)
 	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 none in a boss's room")
 	return true

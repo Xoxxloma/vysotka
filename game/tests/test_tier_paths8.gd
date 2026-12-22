@@ -9,11 +9,11 @@ extends TestCase
 
 const SOURCE := &"test_tier_paths8"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
-const K := TierPlan.SKIRMISH
-const F := TierPlan.FIGHT
-const H := TierPlan.HORDE
-const E := TierPlan.ELITE
-const R := TierPlan.REST
+const K := Tiers.SKIRMISH
+const F := Tiers.FIGHT
+const H := Tiers.HORDE
+const E := Tiers.ELITE
+const R := Tiers.REST
 
 var _director: RunDirector
 var _arena: Arena
@@ -52,8 +52,8 @@ func _plan(types: Array[StringName], forks: Array[int]) -> TierPlan:
 	var plan := TierPlan.new()
 	for index in types.size():
 		plan.rooms.append({"type": types[index], "second_half": index >= types.size() / 2, "fork_after": forks.has(index + 1), "ordinal": index + 1})
-	plan.rooms.append({"type": TierPlan.REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
-	plan.rooms.append({"type": TierPlan.BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+	plan.rooms.append({"type": Tiers.REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
+	plan.rooms.append({"type": Tiers.BOSS, "second_half": true, "fork_after": false, "ordinal": 0})
 	return plan
 
 
@@ -83,13 +83,13 @@ func test_the_stairs_add_skirmishes_one_at_least() -> bool:
 		var types: Array[StringName] = [K]
 		types.append_array(row[0])
 		var plan := _plan(types, [1, types.size()])
-		var edit: Dictionary = plan.plan_fork(1, [TierPlan.STAIRS] as Array[StringName], _rng())[TierPlan.STAIRS]
+		var edit: Dictionary = plan.plan_fork(1, [Tiers.STAIRS] as Array[StringName], _rng())[Tiers.STAIRS]
 		check_eq([edit["edit"], edit["count"]], [TierPlan.EDIT_ADD, row[1]], "the stairs over %s" % [row[0]])
 		check_eq(TierPlan.hint_8b(edit), "Лестница: больше боёв — больше улучшений и лома", "§8б.18 its hint")
 		var size := plan.size()
 		plan.apply_edit(edit)
 		check_eq(plan.size(), size + int(row[1]), "the rooms added")
-		var fighting := plan.segment(1).filter(func(index: int) -> bool: return TierPlan.FIGHTING.has(plan.rooms[index]["type"]))
+		var fighting := plan.segment(1).filter(func(index: int) -> bool: return Tiers.FIGHTING.has(plan.rooms[index]["type"]))
 		check_eq(fighting.size(), row[2], "fighting rooms after: %s" % [_types(plan)])
 		check(plan.rooms[plan.segment(1)[-1]]["fork_after"], "the next fork is still after the run's last room")
 		check_eq(plan.forks().size(), 2, "and the forks as many")
@@ -100,7 +100,7 @@ func test_the_stairs_add_skirmishes_one_at_least() -> bool:
 ## no skirmish - a fight becomes one; nothing - «Вентиляция: тесно, засады».
 func test_the_vents_take_a_skirmish_out_or_turn_a_fight_into_one() -> bool:
 	var plan := _plan([F, K, F, K] as Array[StringName], [1, 4])
-	var edit: Dictionary = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
+	var edit: Dictionary = plan.plan_fork(1, [Tiers.VENT] as Array[StringName], _rng())[Tiers.VENT]
 	check_eq(edit["edit"], TierPlan.EDIT_REMOVE, "a skirmish out")
 	check_eq(TierPlan.hint_8b(edit), "Вентиляция: быстро, мало боёв, меньше наград", "its hint")
 	plan.apply_edit(edit)
@@ -109,26 +109,26 @@ func test_the_vents_take_a_skirmish_out_or_turn_a_fight_into_one() -> bool:
 	check(plan.rooms[plan.segment(1)[-1]]["fork_after"], "the fork after the run's last room still")
 	check_eq(plan.forks().size(), 2, "and the forks as many")
 	plan = _plan([K, F] as Array[StringName], [1, 2])
-	edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
+	edit = plan.plan_fork(1, [Tiers.VENT] as Array[StringName], _rng())[Tiers.VENT]
 	check_eq(edit["edit"], TierPlan.EDIT_SIMPLIFY, "R-41 a lone fight: it becomes a skirmish")
 	plan.apply_edit(edit)
 	check_eq(plan.type_of(2), K, "a skirmish now")
 	plan = _plan([F, K, E, H] as Array[StringName], [2, 4])
-	edit = plan.plan_fork(2, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
+	edit = plan.plan_fork(2, [Tiers.VENT] as Array[StringName], _rng())[Tiers.VENT]
 	check_eq(edit["edit"], TierPlan.EDIT_NONE, "only an elite and the horde: nothing")
 	check_eq(TierPlan.hint_8b(edit), "Вентиляция: тесно, засады", "§8б.19 its hint promises nothing")
 	plan = _plan([F, K] as Array[StringName], [1, 2])
-	edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
+	edit = plan.plan_fork(1, [Tiers.VENT] as Array[StringName], _rng())[Tiers.VENT]
 	check_eq(edit["edit"], TierPlan.EDIT_NONE, "a lone skirmish: nothing (a fighting room stays)")
 	# Never two elites brought together (§8а.3): the skirmish between them stays.
 	plan = _plan([F, E, K, E, K] as Array[StringName], [1, 5])
-	edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], _rng())[TierPlan.VENT]
+	edit = plan.plan_fork(1, [Tiers.VENT] as Array[StringName], _rng())[Tiers.VENT]
 	check(edit["edit"] == TierPlan.EDIT_REMOVE and edit["index"] == 4, "the skirmish between the elites stays, the other goes: %s" % [edit])
 	for seed_of in 6:
 		plan = _plan([F, E, K, E, F] as Array[StringName], [1, 5])
 		var rng := _rng()
 		rng.seed = seed_of
-		edit = plan.plan_fork(1, [TierPlan.VENT] as Array[StringName], rng)[TierPlan.VENT]
+		edit = plan.plan_fork(1, [Tiers.VENT] as Array[StringName], rng)[Tiers.VENT]
 		check(edit["edit"] == TierPlan.EDIT_SIMPLIFY and edit["index"] == 4, "the only skirmish between two elites stays: the fight becomes one (seed %d): %s" % [seed_of, edit])
 	return true
 
@@ -138,23 +138,23 @@ func test_the_vents_take_a_skirmish_out_or_turn_a_fight_into_one() -> bool:
 ## plan, else «улучшение»; nowhere - «Квартиры: опасности».
 func test_the_flats_add_an_elite_where_no_elite_is_next_to_it() -> bool:
 	var plan := _plan([K, F, K, K] as Array[StringName], [1, 4])
-	var edit: Dictionary = plan.plan_fork(1, [TierPlan.FLATS] as Array[StringName], _rng())[TierPlan.FLATS]
+	var edit: Dictionary = plan.plan_fork(1, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_ELITE, "an elite more")
 	check(edit["augment"], "none before it: it gives an augmentation")
 	check_eq(TierPlan.hint_8b(edit), "Квартиры: лишняя элитка — аугментация, но опасности", "its hint")
 	plan.apply_edit(edit)
 	check_eq(plan.type_of(int(edit["index"]) + 1), E, "an elite room now")
 	plan = _plan([E, R, E, F, K, K] as Array[StringName], [3, 6])
-	edit = plan.plan_fork(3, [TierPlan.FLATS] as Array[StringName], _rng())[TierPlan.FLATS]
+	edit = plan.plan_fork(3, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_ELITE, "an elite more")
 	check(int(edit["index"]) != 3, "not the fight next to the elite of the room before the fork")
 	check_eq(TierPlan.hint_8b(edit), "Квартиры: лишняя элитка — улучшение, но опасности", "two elites before it: an upgrade (§8б.10)")
 	plan = _plan([K, E, F, E] as Array[StringName], [1, 4])
-	edit = plan.plan_fork(1, [TierPlan.FLATS] as Array[StringName], _rng())[TierPlan.FLATS]
+	edit = plan.plan_fork(1, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_NONE, "every skirmish and fight next to an elite: none")
 	check_eq(TierPlan.hint_8b(edit), "Квартиры: опасности", "§8б.19 its hint promises none")
 	plan = _plan([F, K, E] as Array[StringName], [1, 2])
-	edit = plan.plan_fork(1, [TierPlan.FLATS] as Array[StringName], _rng())[TierPlan.FLATS]
+	edit = plan.plan_fork(1, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_NONE, "the room past the run counted too (its elite)")
 	return true
 
@@ -218,7 +218,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 		check(edits.has(path), "the fork built what %s does" % path)
 		if edits.has(path):
 			check_eq(labels[path], TierPlan.hint_8b(edits[path]), "§8б.19 the hint over %s says what it does" % path)
-		check(not [TierPlan.hint_of(TierPlan.STAIRS), TierPlan.hint_of(TierPlan.VENT), TierPlan.hint_of(TierPlan.FLATS)].has(labels[path]), "no hint of §8а: %s" % labels[path])
+		check(not [TierPlan.hint_of(Tiers.STAIRS), TierPlan.hint_of(Tiers.VENT), TierPlan.hint_of(Tiers.FLATS)].has(labels[path]), "no hint of §8а: %s" % labels[path])
 	var taken: StringName = labels.keys()[0]
 	var expected := plan.rooms.duplicate(true)
 	var mirror := TierPlan.new()
@@ -237,9 +237,9 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 ## §8б.18: no multiplier of the rewards; the enemies' multipliers stay (§8а.6).
 func test_the_paths_multiply_the_enemies_not_the_rewards() -> bool:
 	await _build()
-	check_near(TierPlan.creep_scale(TierPlan.STAIRS), TierPlan.tuned(&"tier/count_scale") * 1.3, "the stairs: +30 % creeps")
-	check_near(TierPlan.creep_scale(TierPlan.VENT), TierPlan.tuned(&"tier/count_scale") * 0.7, "the vents: -30 %")
-	for path in TierPlan.PATHS:
+	check_near(TierPlan.creep_scale(Tiers.STAIRS), TierPlan.tuned(&"tier/count_scale") * 1.3, "the stairs: +30 % creeps")
+	check_near(TierPlan.creep_scale(Tiers.VENT), TierPlan.tuned(&"tier/count_scale") * 0.7, "the vents: -30 %")
+	for path in Tiers.PATHS:
 		_director.run.path = path
-		check_eq(TierRewards.scrap_for(TierPlan.FIGHT), 10, "the scrap of a fight on %s: 10, as it is" % path)
+		check_eq(TierRewards.scrap_for(Tiers.FIGHT), 10, "the scrap of a fight on %s: 10, as it is" % path)
 	return true

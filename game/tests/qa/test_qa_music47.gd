@@ -257,13 +257,13 @@ func test_the_music_by_its_place() -> bool:
 		var stream := load(MusicDirector.DIR % id) as AudioStream if MusicDirector.is_there(id) else null
 		check(stream != null and bool(stream.get(&"loop")), "§13.11 (4214723a) %s imported looped" % id)
 	var rows := [
-		["a neighbour's room out of a fight", false, {"type": TierPlan.EVENT, "level": 1}, MusicDirector.SHELTER],
-		["a fighting room of tier 1 out of a fight", false, {"type": TierPlan.FIGHT, "level": 1}, &""],
-		["a fight of tier 1", true, {"type": TierPlan.FIGHT, "level": 1}, MusicDirector.FIGHT],
-		["a fight of tier 2", true, {"type": TierPlan.FIGHT, "level": 2}, MusicDirector.FIGHT_2],
-		["a fight on the roof", true, {"type": TierPlan.FIGHT, "level": 3}, MusicDirector.FIGHT_2],
-		["the Trio's fight", true, {"type": TierPlan.BOSS, "level": 1}, MusicDirector.TRIO],
-		["the Brigade's fight", true, {"type": TierPlan.FIGHT, "level": 2, "layout": AssemblyHall.ID}, MusicDirector.BRIGADE],
+		["a neighbour's room out of a fight", false, {"type": Tiers.EVENT, "level": 1}, MusicDirector.SHELTER],
+		["a fighting room of tier 1 out of a fight", false, {"type": Tiers.FIGHT, "level": 1}, &""],
+		["a fight of tier 1", true, {"type": Tiers.FIGHT, "level": 1}, MusicDirector.FIGHT],
+		["a fight of tier 2", true, {"type": Tiers.FIGHT, "level": 2}, MusicDirector.FIGHT_2],
+		["a fight on the roof", true, {"type": Tiers.FIGHT, "level": 3}, MusicDirector.FIGHT_2],
+		["the Trio's fight", true, {"type": Tiers.BOSS, "level": 1}, MusicDirector.TRIO],
+		["the Brigade's fight", true, {"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}, MusicDirector.BRIGADE],
 	]
 	for row: Array in rows:
 		check_eq(MusicDirector.track_for(false, bool(row[1]), null, row[2]), row[3], "§13.11 (6629e891) %s: %s" % [row[0], row[3]])

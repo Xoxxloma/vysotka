@@ -135,9 +135,9 @@ func test_four_tiers_and_the_roof_by_default() -> bool:
 		var plan := TierPlan.build(10540 + n, 4)
 		var fighting := 0
 		for room: Dictionary in plan.rooms:
-			fighting += 1 if TierPlan.FIGHTING.has(room["type"]) else 0
+			fighting += 1 if Tiers.FIGHTING.has(room["type"]) else 0
 			check(not ChiefRoom.is_chief(room), "seed %d: no chief's room on tier 4" % (10540 + n))
-		check_eq(plan.type_of(plan.size()), TierPlan.BOSS, "seed %d: its last room a boss's" % (10540 + n))
+		check_eq(plan.type_of(plan.size()), Tiers.BOSS, "seed %d: its last room a boss's" % (10540 + n))
 		check(fighting >= FIGHTING - 1 and fighting <= FIGHTING + 1, "seed %d: §1 eight fighting rooms (a path's fork ±1): %d" % [10540 + n, fighting])
 	_knob(&"run/tiers", 3.0)
 	check_eq(Tiers.roof_level(), 4, "run/tiers 3: the roof level 4 as before")
@@ -185,17 +185,17 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
 	var layout := RoomTemplates.make(&"t4_pillar_hall_v2")
-	for path: StringName in [TierPlan.STAIRS, TierPlan.VENT, TierPlan.FLATS]:
+	for path: StringName in [Tiers.STAIRS, Tiers.VENT, Tiers.FLATS]:
 		for n in 20:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 10550 + n
-			var type: StringName = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE][n % 4]
+			var type: StringName = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE][n % 4]
 			var rows := TierPlan.waves_of(type, n % 2 == 0, true, path, TierPlan.elite_role(true, rng), [], 4)
 			rows = Workforce.swap(rows)
 			rows = TierForce.compose(rows, 4, path, 1 + n % 8, n % 2 == 0, layout)
 			check(_low_roles_in(rows).is_empty(), "%s seed %d: no role of tiers 1-2 (%s)" % [path, n, _low_roles_in(rows)])
-	var vent := Workforce.swap(TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.VENT, &"", [], 3))
-	check(not _low_roles_in(TierForce.compose(vent.duplicate(true), 3, TierPlan.VENT, 3, true, layout)).is_empty(), "control: tier 3's «Пневмопочта» keeps tier 2's workers")
+	var vent := Workforce.swap(TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.VENT, &"", [], 3))
+	check(not _low_roles_in(TierForce.compose(vent.duplicate(true), 3, Tiers.VENT, 3, true, layout)).is_empty(), "control: tier 3's «Пневмопочта» keeps tier 2's workers")
 	check_eq(TierForce.heavy(4, layout), OfficeForce.NOMENKLATURA, "Тяжёлое решение on tier 4's open floor: no loader")
 	check_eq(TierForce.heavy(4, RoomTemplates.make(&"t4_corridor_t")), OfficeForce.DEPARTMENT, "... in a corridor «Отдел» (no heavy in a corridor)")
 	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "tier 2's the loader as before")
@@ -209,7 +209,7 @@ func test_tier_4_rooms_hold_no_roles_of_tiers_1_2() -> bool:
 func test_tier_4_places_and_texts() -> bool:
 	_knob(&"run/tiers", 4.0)
 	_knob(&"run/roof", 1.0)
-	for path: StringName in [TierPlan.STAIRS, TierPlan.FLATS]:
+	for path: StringName in [Tiers.STAIRS, Tiers.FLATS]:
 		var pool := RoomTemplates.tier_pool(path, 4)
 		check(not pool.is_empty(), "%s: a pool" % path)
 		for id in pool:
@@ -218,7 +218,7 @@ func test_tier_4_places_and_texts() -> bool:
 			check_eq(layout.id, id, "%s made as tier 4's" % id)
 			check(Palace.on(layout) and RoomTemplates.is_fight_id(id), "%s a fight's place of the palace" % id)
 			check(not layout.neon, "%s: no house's neon" % id)
-	check_eq(RoomTemplates.tier_pool(TierPlan.VENT, 4), RoomTemplates.tier_pool(TierPlan.VENT, 3), "«Изнанка» the ducts")
+	check_eq(RoomTemplates.tier_pool(Tiers.VENT, 4), RoomTemplates.tier_pool(Tiers.VENT, 3), "«Изнанка» the ducts")
 	check_eq(RoomTemplates.tier_prefix(4), RoomTemplates.T4_PREFIX, "its prefix")
 	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 4), &"ROUTE_T4_THEATRE_8B", "«Театр»")
 	check_eq(TierPlan.route_key(&"ROUTE_VENT_NOTHING", 4), &"ROUTE_T4_BACKSTAGE_NOTHING", "«Изнанка»")
@@ -278,7 +278,7 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")
 	check_eq(_director.board_set(), LedBoard.T4_HALL, "tier 4's notices")
 	var id := String(_arena.layout.id)
-	check(id.begins_with(RoomTemplates.T4_PREFIX) or (_director.run.path == TierPlan.VENT and id.begins_with(RoomTemplates.T2_PREFIX)), "a palace's place (or «Изнанка»'s ducts): %s" % id)
+	check(id.begins_with(RoomTemplates.T4_PREFIX) or (_director.run.path == Tiers.VENT and id.begins_with(RoomTemplates.T2_PREFIX)), "a palace's place (or «Изнанка»'s ducts): %s" % id)
 	check(_low_roles_in(_director._room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director._room_waves])
 	return true
 
@@ -292,7 +292,7 @@ func test_tier_4_stub_leads_to_the_roof() -> bool:
 	_director.begin(10562)
 	await physics_frames(3)
 	check_eq(_director.run.level, 4, "control: tier 4")
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	check_eq(_arena.layout.id, RoomTemplates.T4_BOSS, "the stand-in's palace hall")
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
 	check_eq(_director.board_set(), LedBoard.T4_STUB, "«заглушка» on the boards")

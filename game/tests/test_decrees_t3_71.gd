@@ -55,9 +55,9 @@ func test_tier_3_takes_its_own_only() -> bool:
 	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
 	check_eq(Decree.per_tier(2), roundi(Decree.tuned(&"decree/per_tier")), "tiers 1-2 decree/per_tier as before")
 	for id in [Decree.RUSH, Decree.SILENCE, Decree.APPOINTMENT]:
-		check(not Decree.fits_room(id, TierPlan.HORDE), "%s never on a horde" % id)
-		check(Decree.fits_room(id, TierPlan.FIGHT) and Decree.fits_room(id, TierPlan.SKIRMISH), "%s on a fight and a skirmish" % id)
-	check(Decree.fits_room(Decree.AUDIT, TierPlan.HORDE), "the audit on a horde too")
+		check(not Decree.fits_room(id, Tiers.HORDE), "%s never on a horde" % id)
+		check(Decree.fits_room(id, Tiers.FIGHT) and Decree.fits_room(id, Tiers.SKIRMISH), "%s on a fight and a skirmish" % id)
+	check(Decree.fits_room(Decree.AUDIT, Tiers.HORDE), "the audit on a horde too")
 	return true
 
 
@@ -274,7 +274,7 @@ func _layout(id: StringName, size: Vector2) -> RoomLayout:
 func test_appointment_holds_then_lets_go() -> bool:
 	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 30.0, "§8яэ.6 decree/appointment_sec 30 (77.3; was 45)")
 	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 5.0, "decree/appointment_floor 5 (77.3; was 3)")
-	check(not Decree.fits_room(Decree.APPOINTMENT, TierPlan.HORDE), "never on a horde")
+	check(not Decree.fits_room(Decree.APPOINTMENT, Tiers.HORDE), "never on a horde")
 	_knob(&"decree/appointment_sec", 4.0)
 	# The table's own waves drain by their ways' stagger for seconds: a floor this
 	# high sends the next wave at once, the rule seen in the test's few seconds.

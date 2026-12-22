@@ -62,15 +62,15 @@ const TIER3: Array[StringName] = [APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
 const TIER4: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
-const ROOM_TYPES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
+const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
 ## Rules §8ян.6, task 33.4 (the critic on the author's playtest of task-31d, room 8: «Русская
 ## рулетка» on a horde - 126 s of fists x0.5, wearing, not dangerous): the room
 ## types a decree never takes, beside §8ям.1's. The plan's; F1's force as ever.
 ## §8яэ (the critic's plan): «Аврал», «Тишина в зале», «Приём по записи» never on
 ## a horde - a horde's count runs into the floor's limit of the living.
 const NOT_ON: Dictionary[StringName, Array] = {
-	ROULETTE: [TierPlan.HORDE],
-	RUSH: [TierPlan.HORDE], SILENCE: [TierPlan.HORDE], APPOINTMENT: [TierPlan.HORDE],
+	ROULETTE: [Tiers.HORDE],
+	RUSH: [Tiers.HORDE], SILENCE: [Tiers.HORDE], APPOINTMENT: [Tiers.HORDE],
 }
 const SCRIPT_PATH := "res://run/decrees/%s.gd"
 ## §8ям.3: keys of the strings table (the scriptwriter's): the plate's name and

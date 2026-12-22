@@ -77,7 +77,7 @@ func _world_bodies(node: Node, out: Array[CollisionObject3D]) -> Array[Collision
 ## odd fighting place.
 func _tier2_rooms() -> Array[RoomLayout]:
 	var ids: Array[StringName] = []
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		ids.append_array(TierPlan.pool(path, 2))
 	ids.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
 	ids.append(RoomTemplates.TIER2_BOSS)

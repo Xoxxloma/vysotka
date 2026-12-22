@@ -272,7 +272,7 @@ func test_the_place_s_set_and_the_attempt_in_room_1() -> bool:
 	_director.call(&"_announce_intruder")
 	check(not board.queue.is_empty() and board.queue[0] == Strings.of(LedBoard.INTRUDER) % [1, 2], "the other rooms: as before")
 	run.room = run.tier.size()
-	check_eq(run.tier.type_of(run.room), TierPlan.BOSS, "control: the last room the boss's")
+	check_eq(run.tier.type_of(run.room), Tiers.BOSS, "control: the last room the boss's")
 	check_eq(_director.board_set(), LedBoard.BOSS1, "§8р.1 the Trio's room: BOSS1")
 	run.level = 2
 	check_eq(_director.board_set(), LedBoard.BOSS2, "tier 2's boss: BOSS2")

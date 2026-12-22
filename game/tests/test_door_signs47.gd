@@ -138,7 +138,7 @@ func test_the_doorways_are_cut_through_the_walls() -> bool:
 				crossed = true
 		check(not crossed, "%s: the wall's look open in its doorway" % door.name)
 	# A room of a duct's grates keeps its walls whole.
-	var vent := _arena(RoomTemplates.tier_pool(TierPlan.VENT)[0])
+	var vent := _arena(RoomTemplates.tier_pool(Tiers.VENT)[0])
 	await physics_frames(2)
 	for door in vent.get_doors():
 		check(not door.through, "the ventilation's %s: no doorway cut" % door.name)

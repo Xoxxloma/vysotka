@@ -33,7 +33,7 @@ const WINDUP_PASSED := 0.4
 ## The arc's seconds (§8г.15) and a tick's slack of a measured wait, in damage of a blow of 30.
 const ARC_SEC := 0.12
 const SLACK := 0.75
-const ROOM := {"fight": true, "type": TierPlan.FIGHT}
+const ROOM := {"fight": true, "type": Tiers.FIGHT}
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 

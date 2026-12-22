@@ -108,13 +108,13 @@ func test_the_door_sign() -> bool:
 	door.close()
 	await frames(1)
 	check(door.get_decrees().is_empty(), "closed: none")
-	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.CROWDING, &""])
+	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE], [&"", Decree.CROWDING, &""])
 	door.open(Door.KIND_STAIRS, "лестница")
-	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE], [&"", Decree.CROWDING, &""])
+	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE], [&"", Decree.CROWDING, &""])
 	var words := door.get_scout()
-	check_eq(words, "%s · %s (%s) · %s" % [TierPlan.title_of(TierPlan.SKIRMISH), TierPlan.title_of(TierPlan.FIGHT), Decree.name_of(Decree.CROWDING), TierPlan.title_of(TierPlan.ELITE)], "§8ям.2 «стычка · бой (Уплотнение) · элитка»")
-	door.set_scout([TierPlan.SKIRMISH, TierPlan.FIGHT])
-	check_eq(door.get_scout(), "%s · %s" % [TierPlan.title_of(TierPlan.SKIRMISH), TierPlan.title_of(TierPlan.FIGHT)], "no decrees: as before")
+	check_eq(words, "%s · %s (%s) · %s" % [Tiers.title_of(Tiers.SKIRMISH), Tiers.title_of(Tiers.FIGHT), Decree.name_of(Decree.CROWDING), Tiers.title_of(Tiers.ELITE)], "§8ям.2 «стычка · бой (Уплотнение) · элитка»")
+	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT])
+	check_eq(door.get_scout(), "%s · %s" % [Tiers.title_of(Tiers.SKIRMISH), Tiers.title_of(Tiers.FIGHT)], "no decrees: as before")
 	return true
 
 
@@ -259,7 +259,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 			continue
 		paths += 1
 		check_eq(door.get_decrees(), _director.door_decrees(door.kind), "§8ям.2 the %s door: its stretch's decrees" % door.kind)
-		if door.kind == TierPlan.VENT:
+		if door.kind == Tiers.VENT:
 			check(door.get_decrees().is_empty(), "§8ям.1 the vents' door: none")
 	check(paths >= 2, "control: the fork's ways: %d" % paths)
 	return true

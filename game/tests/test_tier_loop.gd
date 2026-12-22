@@ -63,14 +63,14 @@ func test_the_knobs_and_their_defaults() -> bool:
 ## the horde at its half; at the old 1 a wave waits for the whole one before.
 func test_the_next_wave_at_the_share_killed() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE]:
 		var rules := TierPlan.wave_rules(type, 2)
 		check_near(float(rules[0].get("next_share", -1.0)), 0.4, "§8в.15 %s by default: 60 %% killed = 40 %% alive" % type)
-	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
+	check_eq(TierPlan.wave_rules(Tiers.HORDE, 3), [{"next_share": 0.5}, {"next_share": 0.5}, {"next_share": 0.5}], "§8а.2 the horde at half")
 	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE]:
 		check_eq(TierPlan.wave_rules(type, 2), [{}, {}], "%s at the old 1: no rule, the whole wave" % type)
-	check_eq(TierPlan.wave_rules(TierPlan.HORDE, 3)[0], {"next_share": 0.5}, "§8в.15 the horde keeps its half")
+	check_eq(TierPlan.wave_rules(Tiers.HORDE, 3)[0], {"next_share": 0.5}, "§8в.15 the horde keeps its half")
 	Tuning.remove_modifiers(SOURCE)
 	return true
 
@@ -79,9 +79,9 @@ func test_the_next_wave_at_the_share_killed() -> bool:
 ## comes by his share.
 func test_no_healer_in_the_fights_second_wave() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	var late := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, Roles.CREEP)
+	var late := TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.FLATS, Roles.CREEP)
 	check(not _roles(late[1]).has(Roles.SUPPORT), "§8як.17 the second half: none in the second wave")
-	var early := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.FLATS, Roles.CREEP)
+	var early := TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.FLATS, Roles.CREEP)
 	check(not _roles(early[1]).has(Roles.SUPPORT), "the first half: none")
 	return true
 

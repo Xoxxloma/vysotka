@@ -444,7 +444,7 @@ func _foreman_deal(info: Dictionary) -> void:
 ## §8ш.3: the foreman's competition - the room shut, an elite shock-worker
 ## through its way in; its fall (_on_room_cleared) the prize.
 func _start_foreman_fight() -> void:
-	if d.room_type() != TierPlan.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Tiers.SHOCK):
+	if d.room_type() != Tiers.EVENT or d.state != RunDirector.State.CLEARED or not d._enemy_scenes.has(Tiers.SHOCK):
 		return
 	d._foreman_fight = true
 	# Task 48.8: no talk with him while his man fights the hero.

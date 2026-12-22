@@ -120,7 +120,7 @@ func _open(index: int = 0) -> void:
 
 func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill(true)
 	check_eq(_director.get_augment_pickups().size(), 1, "§8б.7 the elite's container")
 	check(_director.get_pickups().is_empty(), "no module of §8а.10")
@@ -166,7 +166,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	for chamber: int in [1, 2, 3, 4, 5]:
 		_drum.install(chamber, [&"lunge", &"stun", &"chain", &"kinetic", &"screen"][chamber - 1])
 	check(not _drum.drum.has_empty(), "control: full")
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	var scrap := _director.run.scrap
 	await _open()
@@ -179,7 +179,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 		check_eq(_taken[0][3], &"stun", "it was the stun")
 	# The second elite: «В ЛОМ».
 	_director.run.augments_taken = 1
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	scrap = _director.run.scrap
 	var before := _drum.drum.module_ids()
@@ -198,7 +198,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 	await _build()
 	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 1.0)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
 	var ids: Array[StringName] = _director.offered_augments()
@@ -213,7 +213,7 @@ func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 	check(_director.offered_overclocked().is_empty(), "the choice over: none on offer")
 	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 0.0)
 	_director.run.augments_taken = 0
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
 	check(_director.offered_overclocked().is_empty(), "§8яу.5 at chance 0 none")
@@ -227,10 +227,10 @@ func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 
 func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	check_eq(_director.get_augment_pickups().size(), 1, "control: it lies there")
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	check(_director.get_augment_pickups().is_empty(), "§8б.7 gone with the room")
 	check_eq(_director.run.augments_taken, 0, "§8б.7 (33613db) not spent: the next elite gives it")
 	check(_director.augment_due(), "still due")
@@ -289,7 +289,7 @@ func test_the_cards_then_the_circle() -> bool:
 	add_node(overlay)
 	overlay.bind(_director)
 	overlay.bind_drum(_drum)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
 	check(overlay.cards.is_open(), "§8б.21 the cards")
@@ -354,7 +354,7 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	log.setup(_director, _drum, _player, _waves)
 	_director.begin(8008)
 	await physics_frames(3)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
 	var ids: Array[StringName] = _director.offered_augments()
@@ -378,14 +378,14 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	check(pause_text.contains("Аугментации: «Импульс Гарина» · «%s» (пассивная)" % def.title), "§8б.22 the pause's line: %s" % pause_text)
 	# «В ЛОМ» logged as scrap.
 	_director.run.augments_taken = 1
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
 	_director.scrap_augments()
 	choices = log.tier_snapshot()["choices"]
 	check_eq((choices.back() as Dictionary).get("taken"), "scrap", "§8б.24 «В ЛОМ»: scrap")
 	# The drum's events of a room: a passive misfire.
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
 	var raw: Dictionary = log.get(&"_room")
 	var record: Dictionary = log.call(&"_room_record", false)

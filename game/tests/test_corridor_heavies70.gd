@@ -123,9 +123,9 @@ func _heavy_corridor(mirrored: bool) -> bool:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	_director.run.path = TierPlan.STAIRS
+	_director.run.path = Tiers.STAIRS
 	# Every place of the tier had but the one: the director picks it.
-	for path: StringName in TierPlan.PATHS:
+	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 1):
 			for flip: bool in [false, true]:
 				if not (template == &"corridor_t" and flip == mirrored):
@@ -134,7 +134,7 @@ func _heavy_corridor(mirrored: bool) -> bool:
 	_director.run.tier_used.erase(TierPlan.room_key(&"corridor_t", mirrored))
 	var room := 0
 	for index in range(1, _director.run.tier.size() + 1):
-		if _director.run.tier.type_of(index) == TierPlan.HORDE:
+		if _director.run.tier.type_of(index) == Tiers.HORDE:
 			room = index
 	check(room > 0, "control: the tier has a horde room")
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.HEAVY) + 1))

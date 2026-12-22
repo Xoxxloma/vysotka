@@ -167,24 +167,24 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 		check_eq(info.get("tier_rooms"), plan.size(), "and the rooms of the tier")
 		check(not _tier_rooms.is_empty() and _tier_rooms[-1].get("tier_room") == room, "Events.tier_room_started for room %d" % room)
 		var type: StringName = info["type"]
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var key := TierPlan.room_key(info["template"], info["mirrored"])
 			check(not used.has(key), "§8а.8 room %d is no room seen before: %s" % [room, key])
 			used[key] = true
 			# Rules §8ж.1 (task 14): the elite room's third wave in the second half only.
-			var waves := {TierPlan.SKIRMISH: 2, TierPlan.FIGHT: 3, TierPlan.HORDE: 4, TierPlan.ELITE: 3 if plan.rooms[room - 1]["second_half"] else 2}
+			var waves := {Tiers.SKIRMISH: 2, Tiers.FIGHT: 3, Tiers.HORDE: 4, Tiers.ELITE: 3 if plan.rooms[room - 1]["second_half"] else 2}
 			check_eq(info["waves"], waves[type], "§8ж.1 room %d, %s: its waves" % [room, type])
 			check(TierPlan.pool(info["place_path"]).has(info["template"]), "room %d from the pool of its place %s" % [room, info["place_path"]])
 			check_eq(info["path"], _director.run.path, "R-36 the room counts by the path chosen, wherever its place came from")
-		if type == TierPlan.REST or type == TierPlan.REST_BOSS:
+		if type == Tiers.REST or type == Tiers.REST_BOSS:
 			check_eq(_director.state, RunDirector.State.CLEARED, "a rest: nobody there, the door open")
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			await _clear_room()
 			break
 		await _clear_room()
 		var kinds: Array = _doors[-1]
 		if plan.rooms[room - 1]["fork_after"]:
-			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return TierPlan.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
+			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return Tiers.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
 			for door in _arena.get_doors():
 				if door.is_open():
 					check_eq(door.get_label(), TierPlan.hint_of(door.kind), "§8а.5 the hint over the %s" % door.kind)
@@ -210,12 +210,12 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 	var plan := _director.run.tier
 	_player.health.hp = 10.0
 	for room in range(1, plan.size()):
-		if plan.type_of(room) == TierPlan.REST:
+		if plan.type_of(room) == Tiers.REST:
 			break
 		await _clear_room()
 		var kinds: Array = _doors[-1]
 		await _take_door(kinds[0])
-	check_eq(_director.room_type(), TierPlan.REST, "control: the middle rest")
+	check_eq(_director.room_type(), Tiers.REST, "control: the middle rest")
 	check(_healed.size() > 0 and is_equal_approx(_healed[-1], 20.0), "§8а.2 the rest heals tier/rest_heal (79.8: the meta's 20): %s" % [_healed])
 	return true
 
@@ -224,12 +224,12 @@ func test_the_creeps_of_a_wave_go_with_the_path() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
-	_director.run.path = TierPlan.STAIRS
+	_director.run.path = Tiers.STAIRS
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
 	var type := _director.room_type()
 	var stairs: Array = _wave_counts()
-	_director.run.path = TierPlan.VENT
+	_director.run.path = Tiers.VENT
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
 	var vent: Array = _wave_counts()
@@ -244,7 +244,7 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 	_director.run.room = _director.run.tier.size()
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: fought")
 	Events.boss_fell.emit(null)
 	check_eq(_director.state, RunDirector.State.VICTORY, "§8а.15 Events.boss_fell: «ЯРУС ПРОЙДЕН»")
@@ -266,7 +266,7 @@ func test_a_run_can_start_at_the_boss() -> bool:
 		await physics_frames(3)
 		check_eq(_director.state, RunDirector.State.FIGHT, "run %d: her fight at once, no screen before the climb" % attempt)
 		check(not tree.paused, "not paused")
-		check_eq(_director.room_type(), TierPlan.BOSS, "her room")
+		check_eq(_director.room_type(), Tiers.BOSS, "her room")
 		check_eq(_rooms.size(), 1, "the run's first room is hers")
 		if not _rooms.is_empty():
 			check_eq(String(_rooms[0].get("template", "")), String(RoomTemplates.TIER_BOSS), "her arena")
@@ -288,15 +288,15 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
-	_director.run.path = TierPlan.FLATS
+	_director.run.path = Tiers.FLATS
 	_director.call(&"_start_tier_room")
 	await physics_frames(2)
 	var flats: Array[WaveDef] = _waves.get(&"_waves")
 	check(not flats.is_empty() and flats.all(func(wave: WaveDef) -> bool: return not wave.ambush), "on the flats no ambush")
-	_director.run.path = TierPlan.VENT
+	_director.run.path = Tiers.VENT
 	_director.run.tier_used.clear()
 	# The shaft-box (game-developer2): its ways in on the boxes inside the room.
-	for template in TierPlan.pool(TierPlan.VENT):
+	for template in TierPlan.pool(Tiers.VENT):
 		_director.run.tier_used[TierPlan.room_key(template, true)] = true
 		if template != &"vent_box":
 			_director.run.tier_used[TierPlan.room_key(template, false)] = true

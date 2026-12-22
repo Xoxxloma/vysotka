@@ -40,7 +40,7 @@ func _count(rows: Array, role: StringName) -> int:
 
 
 func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
-	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, Roles.SUPPORT, [Roles.JUMPER, Roles.KAMIKAZE], 2)
+	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, Tiers.STAIRS, Roles.SUPPORT, [Roles.JUMPER, Roles.KAMIKAZE], 2)
 	# §8як.17: the healer comes by its share (role_shares) - one put in its place here.
 	(rows[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
 	var creeps := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.CREEP).size()
@@ -58,7 +58,7 @@ func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
 ## The critic: the snitch's wave (a copy of the last) keeps one inspector a wave
 ## (§8як.17, the lead: one a wave; one a room before).
 func test_a_copied_wave_keeps_one_inspector() -> bool:
-	var rows := Workforce.swap(TierPlan.waves_of(TierPlan.SKIRMISH, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2))
+	var rows := Workforce.swap(TierPlan.waves_of(Tiers.SKIRMISH, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2))
 	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
 	check_eq(_count([rows[-1]], Tiers.INSPECTOR), 1, "control: an inspector in the last of two waves")
 	(rows[-1] as Array).append({"role": Tiers.INSPECTOR, "elite": false})
@@ -90,15 +90,15 @@ func test_rooms_left_by_the_worst_path() -> bool:
 	check(not forks.is_empty(), "control: tier 2's fork")
 	if forks.is_empty():
 		return true
-	var all := Workforce.rooms_left(plan, 1, TierPlan.STAIRS, false)
-	var with_vents := Workforce.rooms_left(plan, 1, TierPlan.STAIRS, true)
+	var all := Workforce.rooms_left(plan, 1, Tiers.STAIRS, false)
+	var with_vents := Workforce.rooms_left(plan, 1, Tiers.STAIRS, true)
 	var before := 0
 	for number in range(1, forks[0] + 1):
-		if TierPlan.FIGHTING.has(plan.type_of(number)):
+		if Tiers.FIGHTING.has(plan.type_of(number)):
 			before += 1
 	check_eq(with_vents, before, "§8яв.2в the vents at the door: only the rooms before the fork count")
 	check(all > with_vents, "without them the rooms after it count too")
-	check_eq(Workforce.rooms_left(plan, forks[0] + 1, TierPlan.VENT, false), 0, "§8яв.2г the vents' rooms none")
+	check_eq(Workforce.rooms_left(plan, forks[0] + 1, Tiers.VENT, false), 0, "§8яв.2г the vents' rooms none")
 	return true
 
 
@@ -114,19 +114,19 @@ func _run_tier_2(seed: int) -> Dictionary:
 	director.run.level = 2
 	director.run.tier = TierPlan.build(seed, 2)
 	director.call(&"_draw_tier_paths", 2)
-	out["first_vents"] = director.run.path == TierPlan.VENT
+	out["first_vents"] = director.run.path == Tiers.VENT
 	var horde := false
 	for slot: Dictionary in director.run.tier.rooms:
-		horde = horde or slot["type"] == TierPlan.HORDE
+		horde = horde or slot["type"] == Tiers.HORDE
 	out["horde_event"] = not horde
 	var met: Dictionary = out["met"]
 	for room in range(1, director.run.tier.size() + 1):
 		director.run.room = room
 		var slot: Dictionary = director.run.tier.rooms[room - 1]
 		var type: StringName = slot["type"]
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var rng := director.run.rng(RunDirector.STREAM_TIER)
 			var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2)
 			director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -137,11 +137,11 @@ func _run_tier_2(seed: int) -> Dictionary:
 			if laid.get("pair", false):
 				director.run.pair_laid = true
 			var roles := {}
-			if director.run.path != TierPlan.VENT:
+			if director.run.path != Tiers.VENT:
 				roles = director.call(&"_workshop_roles", type, layout, director.run.rng(RunDirector.STREAM_TIER + 9))
 			var before := met.duplicate()
 			var rows: Array = director.call(&"_tier_waves", type, bool(slot["second_half"]), rng, roles)
-			if director.run.path != TierPlan.VENT:
+			if director.run.path != Tiers.VENT:
 				for wave: Array in rows:
 					for enemy: Dictionary in wave:
 						if Workforce.TIER1.has(enemy["role"]):
@@ -158,8 +158,8 @@ func _run_tier_2(seed: int) -> Dictionary:
 				if int(roles.get("fused", 0)) > 0:
 					met[Tiers.FUSED] = true
 		if slot["fork_after"]:
-			var path: StringName = TierPlan.VENT if director.run.vent_offer else (TierPlan.STAIRS if seed % 2 == 0 else TierPlan.FLATS)
-			out["vented"] = out["vented"] or path == TierPlan.VENT
+			var path: StringName = Tiers.VENT if director.run.vent_offer else (Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS)
+			out["vented"] = out["vented"] or path == Tiers.VENT
 			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunDirector.STREAM_TIER + 6), 2)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
@@ -208,7 +208,7 @@ func test_all_six_with_the_event_on_the_horde_and_on_the_vents() -> bool:
 		var plan := TierPlan.build(seed, 2)
 		var horde_gone := true
 		for slot: Dictionary in plan.rooms:
-			horde_gone = horde_gone and slot["type"] != TierPlan.HORDE
+			horde_gone = horde_gone and slot["type"] != Tiers.HORDE
 		if not horde_gone and vents >= 20:
 			continue
 		var run := _run_tier_2(seed)
@@ -245,7 +245,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		seen[director.run.path] = true
 		check(not director.run.vent_offer, "no draw on tier 1")
 		director.free()
-	check(seen.has(TierPlan.VENT), "§8яв.2г tier 1 as it was: its first path the vents too")
+	check(seen.has(Tiers.VENT), "§8яв.2г tier 1 as it was: its first path the vents too")
 	# The roof (the lead, the critic's note): its own fight, never the vents' path.
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)
@@ -256,7 +256,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		director.run.level = 3
 		director.run.tier = TierPlan.build(seed, 3)
 		director.call(&"_draw_tier_paths", 3)
-		check(director.run.path != TierPlan.VENT, "the roof: the workshop or the store")
+		check(director.run.path != Tiers.VENT, "the roof: the workshop or the store")
 		director.free()
 	return true
 

@@ -20,7 +20,7 @@ func decree_id() -> StringName:
 ## (`decree/force`, in any fighting room) or the plan's (`decree/enabled`);
 ## &"" none, or its script not there yet.
 func _decree_for(slot: Dictionary, type: StringName) -> StringName:
-	if not TierPlan.FIGHTING.has(type):
+	if not Tiers.FIGHTING.has(type):
 		return &""
 	var forced := Decree.forced()
 	if forced != &"":
@@ -78,7 +78,7 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if d.run == null or d.run.tier == null or not Decree.enabled():
 		return out
-	if TierPlan.PATHS.has(kind):
+	if Tiers.PATHS.has(kind):
 		return d.run.tier.decrees_after(d.run.room, kind, d._fork_edits.get(kind, {}), d.run.run_seed)
 	var next := d.run.tier.decree_of(d.run.room + 1)
 	if next != &"":
@@ -115,6 +115,6 @@ func _on_decree_knob(key: StringName, _value: float) -> void:
 	if key != &"decree/force" or d.state != RunDirector.State.FIGHT or d.run == null or d.run.tier == null:
 		return
 	var forced := Decree.forced()
-	if forced == &"" or forced == decree_id() or not TierPlan.FIGHTING.has(d.room_type()):
+	if forced == &"" or forced == decree_id() or not Tiers.FIGHTING.has(d.room_type()):
 		return
 	start_decree(forced)

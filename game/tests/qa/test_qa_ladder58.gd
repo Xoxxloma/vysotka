@@ -502,7 +502,7 @@ func test_the_boss_takes_only_angry_and_her_room_no_false_zones() -> bool:
 	await stage()
 	var room := 0
 	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == TierPlan.BOSS:
+		if director.run.tier.type_of(index + 1) == Tiers.BOSS:
 			room = index + 1
 	check(room > 0, "control: tier 1's boss room")
 	if room == 0:

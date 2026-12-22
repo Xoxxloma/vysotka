@@ -20,7 +20,7 @@ func _defaults() -> void:
 func _used_but(left: int) -> Dictionary:
 	var used := {}
 	var keep := left
-	for template in TierPlan.pool(TierPlan.VENT):
+	for template in TierPlan.pool(Tiers.VENT):
 		for mirrored: bool in [false, true]:
 			if keep > 0:
 				keep -= 1
@@ -41,18 +41,18 @@ func _plan() -> TierPlan:
 
 func test_the_vents_borrow_nothing() -> bool:
 	_defaults()
-	check(TierPlan.NEIGHBOURS[TierPlan.VENT].is_empty(), "R-57 no neighbour of the vents")
-	check(not TierPlan.NEIGHBOURS[TierPlan.STAIRS].is_empty() and not TierPlan.NEIGHBOURS[TierPlan.FLATS].is_empty(), "§8а.8 the stairs and the flats still borrow")
-	var places := TierPlan.pool(TierPlan.VENT).size() * 2
-	check_eq(TierPlan.free_places(TierPlan.VENT, {}), places, "a plain and a mirrored version, each a place")
+	check(TierPlan.NEIGHBOURS[Tiers.VENT].is_empty(), "R-57 no neighbour of the vents")
+	check(not TierPlan.NEIGHBOURS[Tiers.STAIRS].is_empty() and not TierPlan.NEIGHBOURS[Tiers.FLATS].is_empty(), "§8а.8 the stairs and the flats still borrow")
+	var places := TierPlan.pool(Tiers.VENT).size() * 2
+	check_eq(TierPlan.free_places(Tiers.VENT, {}), places, "a plain and a mirrored version, each a place")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 57
 	var used := {}
 	for i in places:
-		var pick := TierPlan.pick_room(TierPlan.VENT, used, rng)
-		check_eq(pick["path"], TierPlan.VENT, "R-57 pick %d: the vents' own place" % (i + 1))
+		var pick := TierPlan.pick_room(Tiers.VENT, used, rng)
+		check_eq(pick["path"], Tiers.VENT, "R-57 pick %d: the vents' own place" % (i + 1))
 		used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
-		check_eq(TierPlan.free_places(TierPlan.VENT, used), places - i - 1, "one place fewer")
+		check_eq(TierPlan.free_places(Tiers.VENT, used), places - i - 1, "one place fewer")
 	return true
 
 
@@ -76,11 +76,11 @@ func test_the_fork_offers_no_vents_when_their_places_run_short() -> bool:
 	var short := plan.vent_rooms(after, edits) - 1
 	run.tier_used = _used_but(short)
 	for places in [2, 3]:
-		check(not director.fork_paths(places).has(TierPlan.VENT), "R-57 the fork (%d doors): no vents with %d places left" % [places, short])
+		check(not director.fork_paths(places).has(Tiers.VENT), "R-57 the fork (%d doors): no vents with %d places left" % [places, short])
 	run.tier_used = _used_but(short + 1)
-	check(director.fork_paths(3).has(TierPlan.VENT), "R-57 enough places: the vents offered")
+	check(director.fork_paths(3).has(Tiers.VENT), "R-57 enough places: the vents offered")
 	run.tier_used = {}
-	check_eq(director.fork_paths(3), TierPlan.PATHS, "a fresh run: all three ways")
+	check_eq(director.fork_paths(3), Tiers.PATHS, "a fresh run: all three ways")
 	director.free()
 	return true
 
@@ -91,7 +91,7 @@ func test_a_skirmish_the_vents_take_out_needs_no_place() -> bool:
 	for seed_value in 200:
 		var plan := TierPlan.build(seed_value)
 		for after in plan.forks():
-			var edit := plan.plan_fork(after, [TierPlan.VENT], RandomNumberGenerator.new())[TierPlan.VENT] as Dictionary
+			var edit := plan.plan_fork(after, [Tiers.VENT], RandomNumberGenerator.new())[Tiers.VENT] as Dictionary
 			var plain := plan.vent_rooms(after, false)
 			var edited := plan.vent_rooms(after, true)
 			if edit["edit"] == TierPlan.EDIT_REMOVE:

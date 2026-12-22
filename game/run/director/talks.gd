@@ -173,7 +173,7 @@ func _start_basement() -> void:
 	else:
 		d._player.global_position = d._arena.get_player_spawn()
 	d._room_info = {
-		"type": RunDirector.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
+		"type": Tiers.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
 		"path": d.run.path, "fight": false, "waves": 0,
 	}
@@ -204,7 +204,7 @@ func _start_hall() -> void:
 	else:
 		d._player.global_position = d._arena.get_player_spawn()
 	d._room_info = {
-		"type": RunDirector.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
+		"type": Tiers.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size() if d.run.tier != null else 0, "template": RoomTemplates.LOBBY,
 		"mirrored": false, "path": d.run.path, "fight": false, "waves": 0,
 	}

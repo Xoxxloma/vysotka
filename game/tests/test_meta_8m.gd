@@ -220,15 +220,15 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 		var type := tier.type_of(index + 1)
 		if not rooms.has(type):
 			rooms[type] = index + 1
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE, TierPlan.EVENT, TierPlan.BOSS]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE, Tiers.EVENT, Tiers.BOSS]:
 		if not rooms.has(type):
 			continue
 		_director.run.room = rooms[type]
 		_director.call(&"_start_room", true)
 		await physics_frames(2)
 		check_near(_player.armor(), 3.0, "59.6 not refilled as a room «%s» starts" % type)
-	check(rooms.has(TierPlan.REST) and rooms.has(TierPlan.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
-	for type: StringName in [TierPlan.REST, TierPlan.REST_BOSS]:
+	check(rooms.has(Tiers.REST) and rooms.has(Tiers.REST_BOSS), "control: the tier's rest and the one before the boss: %s" % [rooms.keys()])
+	for type: StringName in [Tiers.REST, Tiers.REST_BOSS]:
 		if not rooms.has(type):
 			continue
 		_player.health.armor = 3.0

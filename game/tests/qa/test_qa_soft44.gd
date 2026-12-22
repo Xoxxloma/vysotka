@@ -60,7 +60,7 @@ func test_the_first_three_fighting_rooms_are_soft() -> bool:
 		var fighting := 0
 		for step in 14:
 			var type: StringName = director.call(&"room_type")
-			if TierPlan.FIGHTING.has(type):
+			if Tiers.FIGHTING.has(type):
 				fighting += 1
 				if fighting > SOFT:
 					check_near(float(director.run.hp_fight4), player.health.hp, "§8ят.6 seed %d: the health entering the 4th fighting room kept" % run_seed, 0.5)
@@ -128,7 +128,7 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 			check(await _up_the_stairs(), "control: up the stairs into tier 2's room 1")
 		await stage()
 		await physics_frames(2)
-		check(TierPlan.FIGHTING.has(StringName(director.call(&"room_type"))), "control: %s - a fighting room (%s)" % [row[3], room_label()])
+		check(Tiers.FIGHTING.has(StringName(director.call(&"room_type"))), "control: %s - a fighting room (%s)" % [row[3], room_label()])
 		check_near(Tuning.f(&"hero/fall_damage", -1.0), float(row[2]), "§8ят.2 %s: hero/fall_damage %.0f" % [row[3], float(row[2])], 0.001)
 		var taken := await _fall_in_the_shaft()
 		if taken >= 0.0:

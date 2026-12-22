@@ -169,7 +169,7 @@ func test_one_door_a_run_on_its_tier() -> bool:
 	var shown := 0
 	var shown_in: Array[int] = []
 	for step in 30:
-		if _director.room_type() == TierPlan.BOSS:
+		if _director.room_type() == Tiers.BOSS:
 			break
 		await _clear_room()
 		var doors := _arena.get_doors()

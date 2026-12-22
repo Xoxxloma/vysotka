@@ -116,7 +116,7 @@ func _reach() -> String:
 	if tier >= 2:
 		return "t2"
 	if tier == 1:
-		return "trio" if d.room_type() == TierPlan.BOSS else "t1"
+		return "trio" if d.room_type() == Tiers.BOSS else "t1"
 	return ""
 
 
@@ -172,7 +172,7 @@ func _by_kadrovik(hit: HitInfo) -> bool:
 
 ## His hall: tier 3's boss room, not the roof.
 func _in_kadrovik_hall() -> bool:
-	return d.tier_number() == 3 and d.room_type() == TierPlan.BOSS and not d.on_roof()
+	return d.tier_number() == 3 and d.room_type() == Tiers.BOSS and not d.on_roof()
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

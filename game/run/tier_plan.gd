@@ -12,39 +12,26 @@ extends RefCounted
 
 const SOFT_START := preload("res://run/soft_start.gd")
 
-const SKIRMISH := &"skirmish"
-const FIGHT := &"fight"
-const HORDE := &"horde"
-const ELITE := &"elite"
-const REST := &"rest"
-const REST_BOSS := &"rest_boss"
-const BOSS := &"boss"
-const EVENT := &"event"  # Rules §8ш.1 (task 21, idea 10): a resident's event room - no fight.
-const FIGHTING: Array[StringName] = [SKIRMISH, FIGHT, HORDE, ELITE]
 ## §8ш.1: no event room before this one.
 const EVENT_FROM := 4
 
-const STAIRS := &"stairs"
-const VENT := &"vent"
-const FLATS := &"flats"
-const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
 ## Rules §8а.8: an exhausted path borrows from its neighbour (flats - stairs - vent).
 ## R-57 (rules §8г.20): the vents borrow nothing - a stairs' or a flat's place with flat doors is no duct;
 ## the fork offers them only while their own places last its stretch (vent_fits).
 const NEIGHBOURS: Dictionary[StringName, Array] = {
-	STAIRS: [FLATS, VENT],
-	VENT: [],
-	FLATS: [STAIRS, VENT],
+	Tiers.STAIRS: [Tiers.FLATS, Tiers.VENT],
+	Tiers.VENT: [],
+	Tiers.FLATS: [Tiers.STAIRS, Tiers.VENT],
 }
 ## Never in a run the fork guards: the vents' own places all used up, a fighting
 ## room still takes a place of these rather than none.
-const VENT_RESCUE: Array[StringName] = [STAIRS, FLATS]
+const VENT_RESCUE: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
 ## Rules §8а.5: the hint over each way out at a fork.
 ## Rules §8н.13: keys of the strings table (hint_of() the words).
 const HINTS: Dictionary[StringName, StringName] = {
-	STAIRS: &"ROUTE_STAIRS",
-	VENT: &"ROUTE_VENT",
-	FLATS: &"ROUTE_FLATS",
+	Tiers.STAIRS: &"ROUTE_STAIRS",
+	Tiers.VENT: &"ROUTE_VENT",
+	Tiers.FLATS: &"ROUTE_FLATS",
 }
 ## Rules §8б.18-19 (task 8, after the critic): the hints with the rewards of §8б -
 ## each promises only what its path does to the run after the fork.
@@ -64,13 +51,6 @@ const EDIT_ELITE := &"elite"
 const EDIT_NONE := &"none"
 ## §8б.18: the stairs add skirmishes till the run has this many fighting rooms (one at least).
 const STAIRS_FIGHTING := 3
-## The types as the room line names them (rules §8а.16).
-## Rules §8н.13: keys of the strings table (title_of() the words).
-const TITLES: Dictionary[StringName, StringName] = {
-	SKIRMISH: &"ROOM_SKIRMISH", FIGHT: &"ROOM_FIGHT", HORDE: &"ROOM_HORDE", ELITE: &"ROOM_ELITE",
-	REST: &"ROOM_REST", REST_BOSS: &"ROOM_REST_BOSS", BOSS: &"ROOM_BOSS",
-	EVENT: &"ROOM_EVENT",
-}
 ## Rules §8а.12: the boss's three personalities (after task 7), and the sign over
 ## the door to her room.
 const BOSS_LINES: Array[StringName] = [&"BOSS_LINE_COOK", &"BOSS_LINE_CLEANER", &"BOSS_LINE_CONCIERGE"]
@@ -81,11 +61,6 @@ const CONCIERGE_GRAB := &"BOSS_CONCIERGE_GRAB"
 const CONCIERGE_STRIKE := &"BOSS_CONCIERGE_STRIKE"
 ## The boss's lines as the hero fights now (rules §8в.4): `text` (Strings.of(BOSS_SIGN) or a
 ## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
-## The words of a room type (TITLES) on the room's line and a door; "" for none.
-static func title_of(type: StringName) -> String:
-	return Strings.of(TITLES[type]) if TITLES.has(type) else ""
-
-
 ## The words over a way out at a fork (HINTS); on tier 2 its path's (§8с.3).
 static func hint_of(path: StringName, tier: int = 1) -> String:
 	return Strings.of(route_key(HINTS[path], tier)) if HINTS.has(path) else ""
@@ -119,7 +94,7 @@ static func boss_text(text: String) -> String:
 
 ## Mean lengths, s (rules §8а.2, the lead's note: only the fighting types count).
 const MEAN_SEC: Dictionary[StringName, float] = {
-	SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0, REST: 25.0, REST_BOSS: 25.0, BOSS: 150.0,
+	Tiers.SKIRMISH: 37.5, Tiers.FIGHT: 75.0, Tiers.HORDE: 135.0, Tiers.ELITE: 75.0, Tiers.REST: 25.0, Tiers.REST_BOSS: 25.0, Tiers.BOSS: 150.0,
 }
 const TUNING: Dictionary[StringName, float] = {
 	## 1 (the author's level of the boss alone): a run of the tier starts in her
@@ -171,9 +146,9 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The places of the paths while the room templates say none (rules §8а.7).
 const FALLBACK_POOL: Dictionary[StringName, Array] = {
-	STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
-	VENT: [&"corridor_l"],
-	FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
+	Tiers.STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
+	Tiers.VENT: [&"corridor_l"],
+	Tiers.FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 }
 ## Orders tried before the example of the rules is taken as it is.
 const TRIES := 400
@@ -207,30 +182,30 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	# Rules §8ф.1 (task 21, idea 6): the roof - its stairs (room 0) and the roof
 	# itself, the run's last boss's room.
 	if Tiers.is_roof(tier):
-		plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
+		plan.rooms.append({"type": Tiers.BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 		return plan
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([rng_seed, &"tier"]) if tier < 2 else hash([rng_seed, &"tier", tier])
 	var knob := func(key: String) -> int:
 		return maxi(roundi(Tiers.knob(key, tier) if tier >= 2 else tuned(StringName("tier/" + key))), 0)
 	var counts: Dictionary[StringName, int] = {
-		SKIRMISH: knob.call("skirmishes"),
-		FIGHT: knob.call("fights"),
-		HORDE: knob.call("hordes"),
-		ELITE: knob.call("elites"),
+		Tiers.SKIRMISH: knob.call("skirmishes"),
+		Tiers.FIGHT: knob.call("fights"),
+		Tiers.HORDE: knob.call("hordes"),
+		Tiers.ELITE: knob.call("elites"),
 	}
 	var limit := tuned(&"run/max_minutes") * 60.0
-	while counts[SKIRMISH] > 0 and fighting_sec(counts) > limit:
-		counts[SKIRMISH] -= 1
+	while counts[Tiers.SKIRMISH] > 0 and fighting_sec(counts) > limit:
+		counts[Tiers.SKIRMISH] -= 1
 		plan.removed_skirmishes += 1
-	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[SKIRMISH] + counts[FIGHT]) if tier == 1 else 0)
+	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[Tiers.SKIRMISH] + counts[Tiers.FIGHT]) if tier == 1 else 0)
 	var total := order.size()
 	var middle := ceili(total / 2.0)
 	var forks := _fork_points(total, knob.call("forks"))
 	for index in total:
 		plan.rooms.append({"type": order[index], "second_half": index >= total / 2, "fork_after": false, "ordinal": index + 1, "decree": &""})
 		if index + 1 == middle and total > 1:
-			plan.rooms.append({"type": REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0, "decree": &""})
+			plan.rooms.append({"type": Tiers.REST, "second_half": index + 1 >= total / 2, "fork_after": false, "ordinal": 0, "decree": &""})
 	# A fork after the room before each next run's first fighting room (the rest when one stands there).
 	for after in forks:
 		for position in plan.rooms.size():
@@ -240,18 +215,18 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	# Rules §8ш.1, §8ш.7: a resident's event in place of the first skirmish from room EVENT_FROM on
 	# (tier/event_rooms), else the first fight, else the horde (tier 2: 36 of 500).
 	if ResidentEvents.rooms() >= 1:
-		for wanted: StringName in [SKIRMISH, FIGHT, HORDE]:
+		for wanted: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]:
 			var placed := false
 			for index in plan.rooms.size():
 				if index + 1 >= EVENT_FROM and plan.rooms[index]["type"] == wanted:
-					plan.rooms[index]["type"] = EVENT
+					plan.rooms[index]["type"] = Tiers.EVENT
 					placed = true
 					break
 			if placed:
 				break
 	ChiefRoom.mark(plan)  # §8ях (task 71, S8): tier 3's chief's room before its middle rest.
-	plan.rooms.append({"type": REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
-	plan.rooms.append({"type": BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
+	plan.rooms.append({"type": Tiers.REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
+	plan.rooms.append({"type": Tiers.BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	return plan
 
 
@@ -259,7 +234,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 static func fighting_sec(counts: Dictionary) -> float:
 	var sum := 0.0
 	for type: StringName in counts:
-		if FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			sum += MEAN_SEC[type] * float(counts[type])
 	return sum
 
@@ -302,7 +277,7 @@ func segment(after: int) -> Array[int]:
 	var out: Array[int] = []
 	for index in range(after, rooms.size()):
 		var type: StringName = rooms[index]["type"]
-		if type == REST_BOSS or type == BOSS:
+		if type == Tiers.REST_BOSS or type == Tiers.BOSS:
 			break
 		out.append(index)
 		if rooms[index]["fork_after"]:
@@ -327,11 +302,11 @@ func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator,
 static func hint_8b(edit: Dictionary, tier: int = 1) -> String:
 	var key := &""
 	match edit.get("path", &""):
-		STAIRS:
+		Tiers.STAIRS:
 			key = HINT_STAIRS_8B
-		VENT:
+		Tiers.VENT:
 			key = HINT_VENT_NOTHING if edit.get("edit", EDIT_NONE) == EDIT_NONE else HINT_VENT_8B
-		FLATS:
+		Tiers.FLATS:
 			if edit.get("edit", EDIT_NONE) == EDIT_NONE:
 				key = HINT_FLATS_NOTHING
 			else:
@@ -347,16 +322,16 @@ func apply_edit(edit: Dictionary) -> void:
 	match edit.get("edit", EDIT_NONE):
 		EDIT_ADD:
 			for i in int(edit.get("count", 0)):
-				rooms.insert(index, {"type": SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"]), "decree": &""})
+				rooms.insert(index, {"type": Tiers.SKIRMISH, "second_half": rooms[index]["second_half"], "fork_after": false, "ordinal": 0, "by_path": String(edit["path"]), "decree": &""})
 		EDIT_REMOVE:
 			if rooms[index]["fork_after"] and index > 0:
 				rooms[index - 1]["fork_after"] = true
 			rooms.remove_at(index)
 		EDIT_SIMPLIFY:
-			rooms[index]["type"] = SKIRMISH
+			rooms[index]["type"] = Tiers.SKIRMISH
 			rooms[index]["by_path"] = String(edit["path"])
 		EDIT_ELITE:
-			rooms[index]["type"] = ELITE
+			rooms[index]["type"] = Tiers.ELITE
 			rooms[index]["by_path"] = String(edit["path"])
 
 
@@ -382,15 +357,15 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 	var run := segment(after)
 	if run.is_empty():
 		return edit
-	var fighting := run.filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	var fighting := run.filter(func(index: int) -> bool: return Tiers.FIGHTING.has(rooms[index]["type"]))
 	match path:
-		STAIRS:
+		Tiers.STAIRS:
 			# Skirmishes till 3 fighting rooms, one at least; before a room of the
 			# run (never past its last: the fork after it stays where it is).
 			edit["edit"] = EDIT_ADD
 			edit["count"] = maxi(STAIRS_FIGHTING - fighting.size(), 1)
 			edit["index"] = run[rng.randi_range(0, run.size() - 1)]
-		VENT:
+		Tiers.VENT:
 			# A skirmish out while a fighting room is left, never two elites brought together.
 			var out := _vent_removable(fighting)
 			if not out.is_empty():
@@ -398,22 +373,22 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 				edit["index"] = out[rng.randi_range(0, out.size() - 1)]
 			else:
 				# No skirmish to take out (R-41): a fight becomes one.
-				var fights := fighting.filter(func(index: int) -> bool: return rooms[index]["type"] == FIGHT)
+				var fights := fighting.filter(func(index: int) -> bool: return rooms[index]["type"] == Tiers.FIGHT)
 				if not fights.is_empty():
 					edit["edit"] = EDIT_SIMPLIFY
 					edit["index"] = fights[rng.randi_range(0, fights.size() - 1)]
-		FLATS:
+		Tiers.FLATS:
 			# A skirmish or a fight next to no elite room (§8а.3 first), the rooms on
 			# both sides of the fork counted.
 			var turn := fighting.filter(func(index: int) -> bool:
-				return (rooms[index]["type"] == SKIRMISH or rooms[index]["type"] == FIGHT) and not _elites_around(index, false) and not SOFT_START.covers_index(self, index))
+				return (rooms[index]["type"] == Tiers.SKIRMISH or rooms[index]["type"] == Tiers.FIGHT) and not _elites_around(index, false) and not SOFT_START.covers_index(self, index))
 			if not turn.is_empty():
 				var index: int = turn[rng.randi_range(0, turn.size() - 1)]
 				edit["edit"] = EDIT_ELITE
 				edit["index"] = index
 				var before := 0
 				for other in index:
-					if rooms[other]["type"] == ELITE:
+					if rooms[other]["type"] == Tiers.ELITE:
 						before += 1
 				edit["augment"] = before < augments
 	return edit
@@ -423,14 +398,14 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 ## a fighting room is left, never two elites brought together.
 func _vent_removable(fighting: Array) -> Array:
 	return fighting.filter(func(index: int) -> bool:
-		return rooms[index]["type"] == SKIRMISH and fighting.size() > 1 and not _elites_around(index, true) and not SOFT_START.covers_index(self, index))
+		return rooms[index]["type"] == Tiers.SKIRMISH and fighting.size() > 1 and not _elites_around(index, true) and not SOFT_START.covers_index(self, index))
 
 
 ## R-57 (rules §8г.20): the places the vents' stretch after the fork behind room
 ## `after` takes - its fighting rooms, one less when the vents take a skirmish
 ## out of it (`edits_on`: the rewards of §8б are on, plan_fork edits the run).
 func vent_rooms(after: int, edits_on: bool) -> int:
-	var fighting := segment(after).filter(func(index: int) -> bool: return FIGHTING.has(rooms[index]["type"]))
+	var fighting := segment(after).filter(func(index: int) -> bool: return Tiers.FIGHTING.has(rooms[index]["type"]))
 	var count := fighting.size()
 	if edits_on and not _vent_removable(fighting).is_empty():
 		count -= 1
@@ -440,14 +415,14 @@ func vent_rooms(after: int, edits_on: bool) -> int:
 ## R-57: the fork behind room `after` may offer the vents - their own free
 ## places (`used`: room_key -> true) are no fewer than the rooms of the stretch.
 func vent_fits(after: int, used: Dictionary, edits_on: bool) -> bool:
-	return free_places(VENT, used, number) >= vent_rooms(after, edits_on)
+	return free_places(Tiers.VENT, used, number) >= vent_rooms(after, edits_on)
 
 
 ## True when an elite room stands next to room `index`; `removed`: as if `index`
 ## were taken out (its two neighbours would meet).
 func _elites_around(index: int, removed: bool) -> bool:
-	var before: bool = index > 0 and rooms[index - 1]["type"] == ELITE
-	var after: bool = index + 1 < rooms.size() and rooms[index + 1]["type"] == ELITE
+	var before: bool = index > 0 and rooms[index - 1]["type"] == Tiers.ELITE
+	var after: bool = index + 1 < rooms.size() and rooms[index + 1]["type"] == Tiers.ELITE
 	return (before and after) if removed else (before or after)
 
 
@@ -455,7 +430,7 @@ func _elites_around(index: int, removed: bool) -> bool:
 ## first, the horde in the second half, no two elites one after the other; §8ят: none in the first `soft`.
 static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator, soft: int = 0) -> Array[StringName]:
 	var bag: Array[StringName] = []
-	for type: StringName in FIGHTING:
+	for type: StringName in Tiers.FIGHTING:
 		for i in counts[type]:
 			bag.append(type)
 	for attempt in TRIES:
@@ -478,14 +453,14 @@ static func allowed(order: Array[StringName], soft: int = 0) -> bool:
 	if total == 0:
 		return true
 	var middle := ceili(total / 2.0)
-	var mild := order.has(SKIRMISH) or order.has(FIGHT)
-	if mild and order[0] != SKIRMISH and order[0] != FIGHT:
+	var mild := order.has(Tiers.SKIRMISH) or order.has(Tiers.FIGHT)
+	if mild and order[0] != Tiers.SKIRMISH and order[0] != Tiers.FIGHT:
 		return false
 	for index in total:
 		var type := order[index]
-		if (type == HORDE and index < total / 2) or (index < soft and type != SKIRMISH and type != FIGHT):
+		if (type == Tiers.HORDE and index < total / 2) or (index < soft and type != Tiers.SKIRMISH and type != Tiers.FIGHT):
 			return false
-		if type == ELITE and index > 0 and order[index - 1] == ELITE and index != middle:
+		if type == Tiers.ELITE and index > 0 and order[index - 1] == Tiers.ELITE and index != middle:
 			return false
 	return true
 
@@ -495,12 +470,12 @@ static func allowed(order: Array[StringName], soft: int = 0) -> bool:
 static func _example(counts: Dictionary[StringName, int]) -> Array[StringName]:
 	var left := counts.duplicate()
 	var order: Array[StringName] = []
-	var pattern: Array[StringName] = [SKIRMISH, FIGHT, SKIRMISH, ELITE, FIGHT, ELITE, HORDE, SKIRMISH]
+	var pattern: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.SKIRMISH, Tiers.ELITE, Tiers.FIGHT, Tiers.ELITE, Tiers.HORDE, Tiers.SKIRMISH]
 	for type in pattern:
 		if int(left[type]) > 0:
 			order.append(type)
 			left[type] = int(left[type]) - 1
-	for type: StringName in FIGHTING:
+	for type: StringName in Tiers.FIGHTING:
 		for i in int(left[type]):
 			order.append(type)
 	return order
@@ -537,7 +512,7 @@ func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
 	rng.seed = hash([run_seed, &"decrees", number])
 	var open := Decree.open_on(number)
 	_shuffled(open, rng)
-	var vents: Array[int] = segment(0) if first_path == VENT else ([] as Array[int])
+	var vents: Array[int] = segment(0) if first_path == Tiers.VENT else ([] as Array[int])
 	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng)
 	var wanted := mini(Decree.per_tier(number), open.size())
 	var put := 0
@@ -562,7 +537,7 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, &"decrees", number, after])
-	var vents: Array[int] = segment(after) if path == VENT else ([] as Array[int])
+	var vents: Array[int] = segment(after) if path == Tiers.VENT else ([] as Array[int])
 	var lost: Array[StringName] = []
 	for index in range(maxi(after, 0), rooms.size()):
 		var id := StringName(rooms[index].get("decree", &""))
@@ -610,7 +585,7 @@ func decree_places(from: int) -> Array[int]:
 	var out: Array[int] = []
 	var first := -1
 	for index in rooms.size():
-		if FIGHTING.has(rooms[index]["type"]):
+		if Tiers.FIGHTING.has(rooms[index]["type"]):
 			first = index
 			break
 	for index in range(maxi(from, 0), rooms.size()):
@@ -683,10 +658,10 @@ static func paths_of(run_seed: int, tier: int = 1, edits: bool = true, augments:
 static func first_path(run_seed: int, tier: int = 1) -> StringName:
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([run_seed, &"path"]) if tier < 2 else hash([run_seed, &"path", tier])
-	var path := PATHS[first.randi_range(0, PATHS.size() - 1)]
+	var path := Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
 	if tier < 2:
 		return path
-	var stretch: Array[StringName] = [STAIRS, FLATS]
+	var stretch: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
 	return stretch[first.randi_range(0, stretch.size() - 1)]
 
 
@@ -704,14 +679,14 @@ func _walk_paths(run_seed: int, from: int, doors: Array[StringName], on: Array[S
 			list.append({"type": room["type"], "decree": StringName(room.get("decree", &"")), "path": on[index] if index < on.size() else doors[-1]})
 		out.append({"doors": doors.duplicate(), "rooms": list})
 		return
-	for path in PATHS:
+	for path in Tiers.PATHS:
 		var next := TierPlan.new()
 		next.number = number
 		next.rooms = rooms.duplicate(true)
 		if edits:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([run_seed, number, fork, RunDirector.STREAM_TIER + 6])
-			next.apply_edit(next.plan_fork(fork, PATHS, rng, augments)[path])
+			next.apply_edit(next.plan_fork(fork, Tiers.PATHS, rng, augments)[path])
 		next.fix_decrees(fork, run_seed, path)
 		var taken := doors.duplicate()
 		taken.append(path)
@@ -782,7 +757,7 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 	var paths: Array[StringName] = [path]
 	for other: StringName in NEIGHBOURS.get(path, []):
 		paths.append(other)
-	if path == VENT and free_places(VENT, used, tier) == 0:
+	if path == Tiers.VENT and free_places(Tiers.VENT, used, tier) == 0:
 		push_warning("TierPlan: the vents' own places are used up (R-57 should have kept the fork off them)")
 		paths.append_array(VENT_RESCUE)
 	for from: StringName in paths:
@@ -841,14 +816,14 @@ static func first_place(path: StringName, tier: int = 1) -> StringName:
 static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path: StringName, elite_role: StringName, specials: Array[StringName] = [], tier: int = 1, density: float = 1.0) -> Array:
 	var rows: Array = []
 	match type:
-		SKIRMISH:
+		Tiers.SKIRMISH:
 			rows = [_wave(8, 0, 0, 0), _wave(6, 1, 0, 0)]
-		FIGHT:
+		Tiers.FIGHT:
 			rows = [_wave(8, 0, 0, 0), _wave(6, 2, 0, 0), _wave(6, 0, 1, 0)]
-		HORDE:
+		Tiers.HORDE:
 			# §8як.17: its third wave's healer a creep - the healer comes by its share.
 			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(9, 0, 1, 0), _wave(10, 0, 1, 0)]
-		ELITE:
+		Tiers.ELITE:
 			var first := _wave(6, 0, 0, 0)
 			first.push_front({"role": elite_role, "elite": true})
 			rows = [first, _wave(5, 1, 0, 0)]
@@ -947,7 +922,7 @@ static func _in_creep_place(wave: Array, role: StringName) -> bool:
 ## otherwise, and `rng` untouched then.
 static func late_specials(type: StringName, second_half: bool, rng: RandomNumberGenerator) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if not second_half or not (type == FIGHT or type == HORDE):
+	if not second_half or not (type == Tiers.FIGHT or type == Tiers.HORDE):
 		return out
 	var count := rng.randi_range(1, 2)
 	for i in count:
@@ -966,7 +941,7 @@ static func wave_rules(type: StringName, count: int) -> Array:
 	var rules: Array = []
 	var killed := tuned(&"tier/wave_next_share")
 	for i in count:
-		if type == HORDE:
+		if type == Tiers.HORDE:
 			rules.append({"next_share": 0.5})
 		elif killed < 1.0:
 			rules.append({"next_share": clampf(1.0 - killed, 0.0, 1.0)})
@@ -982,9 +957,9 @@ static func creep_scale(path: StringName, tier: int = 1) -> float:
 	if tier >= 2:
 		scale *= Tiers.knob("density", tier)
 	match path:
-		STAIRS:
+		Tiers.STAIRS:
 			return scale * tuned(&"path/stairs_enemies")
-		VENT:
+		Tiers.VENT:
 			return scale * tuned(&"path/vent_enemies")
 	return scale
 

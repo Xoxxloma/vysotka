@@ -458,7 +458,7 @@ func on_upgrade_taken(id: StringName) -> void:
 func _track_vent(info: Dictionary) -> void:
 	if _director == null or _director.run == null or _director.run.tier == null:
 		return
-	if not bool(info.get("fight", false)) or info.get("path", &"") != TierPlan.VENT:
+	if not bool(info.get("fight", false)) or info.get("path", &"") != Tiers.VENT:
 		return
 	var room := int(info.get("tier_room", 0))
 	var start := _segment_start(room)
@@ -468,7 +468,7 @@ func _track_vent(info: Dictionary) -> void:
 	_vent_clean = true
 	_vent_left.clear()
 	for index in _director.run.tier.segment(start):
-		if TierPlan.FIGHTING.has(_director.run.tier.rooms[index]["type"]):
+		if Tiers.FIGHTING.has(_director.run.tier.rooms[index]["type"]):
 			_vent_left.append(index + 1)
 
 

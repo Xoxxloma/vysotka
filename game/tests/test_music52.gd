@@ -133,7 +133,7 @@ func test_the_knob_off_plays_the_tier_s_first() -> bool:
 	for seed in range(1, SEEDS + 1):
 		check_eq(MusicVariants.enter(_run(seed, 1)), MusicDirector.FIGHT, "§13.11 (52) `music/variants` 0, seed %d: tier1_fight" % seed)
 		check_eq(MusicVariants.enter(_run(seed, 2)), MusicDirector.FIGHT_2, "seed %d: tier2_fight" % seed)
-	var named := {"level": 1, "type": TierPlan.FIGHT, "music": MusicVariants.TIER_1[2]}
+	var named := {"level": 1, "type": Tiers.FIGHT, "music": MusicVariants.TIER_1[2]}
 	check_eq(MusicDirector.track_for(false, true, null, named), MusicDirector.FIGHT, "a room naming a variant: the first all the same")
 	Tuning.remove_modifiers(SOURCE)
 	check_eq(MusicDirector.track_for(false, true, null, named), MusicVariants.TIER_1[2], "control: on, the room's variant")
@@ -144,18 +144,18 @@ func test_the_knob_off_plays_the_tier_s_first() -> bool:
 func test_the_track_by_the_room() -> bool:
 	var industrial_1 := MusicVariants.TIER_1[1]
 	var synth_2 := MusicVariants.TIER_2[2]
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": TierPlan.FIGHT, "music": industrial_1}), industrial_1, "§13.11 (52) tier 1's fight: the room's variant")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": TierPlan.HORDE, "music": synth_2}), synth_2, "tier 2's the same")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": TierPlan.FIGHT}), MusicDirector.FIGHT, "a room naming none: the tier's first")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": TierPlan.FIGHT, "music": industrial_1}), MusicDirector.FIGHT_2, "another tier's variant: the tier's first")
-	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": TierPlan.FIGHT, "music": &"no_such_track"}), MusicDirector.FIGHT, "an unknown one: the tier's first")
-	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": TierPlan.FIGHT, "music": industrial_1}), &"", "out of a fight: none, as before")
-	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": TierPlan.EVENT, "music": industrial_1}), MusicDirector.SHELTER, "a neighbour's room: the shelter's, as before")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.FIGHT, "music": industrial_1}), industrial_1, "§13.11 (52) tier 1's fight: the room's variant")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": Tiers.HORDE, "music": synth_2}), synth_2, "tier 2's the same")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.FIGHT}), MusicDirector.FIGHT, "a room naming none: the tier's first")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 2, "type": Tiers.FIGHT, "music": industrial_1}), MusicDirector.FIGHT_2, "another tier's variant: the tier's first")
+	check_eq(MusicDirector.track_for(false, true, null, {"level": 1, "type": Tiers.FIGHT, "music": &"no_such_track"}), MusicDirector.FIGHT, "an unknown one: the tier's first")
+	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": Tiers.FIGHT, "music": industrial_1}), &"", "out of a fight: none, as before")
+	check_eq(MusicDirector.track_for(false, false, null, {"level": 1, "type": Tiers.EVENT, "music": industrial_1}), MusicDirector.SHELTER, "a neighbour's room: the shelter's, as before")
 	# The bosses, the stand-in and the roof: what they played before the task.
-	var trio := {"level": 1, "type": TierPlan.BOSS, "layout": &"boss_hall", "music": industrial_1}
-	var brigade := {"level": 2, "type": TierPlan.BOSS, "layout": AssemblyHall.ID, "music": synth_2}
-	var stand_in := {"level": 2, "type": TierPlan.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": synth_2}
-	var roof := {"level": 3, "type": TierPlan.BOSS, "layout": &"roof", "music": synth_2}
+	var trio := {"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": industrial_1}
+	var brigade := {"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "music": synth_2}
+	var stand_in := {"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": synth_2}
+	var roof := {"level": 3, "type": Tiers.BOSS, "layout": &"roof", "music": synth_2}
 	check(MusicDirector.is_there(MusicDirector.TRIO) and MusicDirector.is_there(MusicDirector.BRIGADE), "control: the bosses' files")
 	check_eq(MusicDirector.track_for(false, true, null, trio), MusicDirector.TRIO, "§13.11 (52) the Triple-Faced: her own")
 	check_eq(MusicDirector.track_for(false, true, null, brigade), MusicDirector.BRIGADE, "the Brigade: its own")
@@ -168,7 +168,7 @@ func test_a_fight_plays_the_room_s_variant_in_and_out() -> bool:
 	var music := _music()
 	await frames(1)
 	var synth := MusicVariants.TIER_1[2]
-	Events.tier_room_started.emit({"level": 1, "type": TierPlan.FIGHT, "music": synth})
+	Events.tier_room_started.emit({"level": 1, "type": Tiers.FIGHT, "music": synth})
 	_step(music, 0.1)
 	check_eq(music.playing(), &"", "before the waves: none")
 	Events.wave_started.emit(0, 3)
@@ -187,7 +187,7 @@ func test_a_fight_plays_the_room_s_variant_in_and_out() -> bool:
 	_step(music, 1.6)
 	check(music.player_of(synth) == null, "out of the fight no music")
 	# The boss of the same tier: her own over the tier's variant.
-	Events.tier_room_started.emit({"level": 1, "type": TierPlan.BOSS, "layout": &"boss_hall", "music": synth})
+	Events.tier_room_started.emit({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": synth})
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.TRIO, "§13.11 (52) the boss's room: trio_boss")

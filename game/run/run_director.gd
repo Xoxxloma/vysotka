@@ -143,10 +143,6 @@ static var _default_scenes: Dictionary[StringName, PackedScene] = {}
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
-## Rules §8з (task 15): the basement's room_info type.
-const BASEMENT := &"basement"
-## Rules §8н.7 (task 19): the hall's room type (room_info()).
-const HALL := &"hall_intro"
 const OFFER_HP := &"RUN_OFFER_HP"
 const OFFER_BUY := &"RUN_OFFER_BUY"
 ## Rules §8а.10, §8б.17: the modules an elite of the tier drops and «Перед подъёмом» sells - the active pool (§8яо: «Манекен» too).
@@ -636,7 +632,7 @@ func begin(run_seed: int) -> void:
 	run.tier = TierPlan.build(run_seed)
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([run_seed, &"path"])
-	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
 	# Rules §8ям.1: the tier's decrees with its plan and first path.
 	run.tier.lay_decrees(run_seed, run.path)
 	elapsed = 0.0

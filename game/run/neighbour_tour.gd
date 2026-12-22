@@ -35,7 +35,7 @@ static func plan(tier: int, lap: int) -> TierPlan:
 	var out := TierPlan.new()
 	out.number = tier
 	for id: StringName in STOPS.get(tier, []):
-		out.rooms.append({"type": TierPlan.EVENT, "second_half": false, "fork_after": false, "ordinal": 0, "decree": &"", EVENT_KEY: id, LAP_KEY: lap})
+		out.rooms.append({"type": Tiers.EVENT, "second_half": false, "fork_after": false, "ordinal": 0, "decree": &"", EVENT_KEY: id, LAP_KEY: lap})
 	return out
 
 

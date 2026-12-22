@@ -48,7 +48,7 @@ func _event_room(event: StringName, seed: int) -> void:
 	_director = _scene.get(&"director")
 	var room := 0
 	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	_director.run.room = room
 	_director.next_event = event

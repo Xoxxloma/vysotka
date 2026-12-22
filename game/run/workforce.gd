@@ -78,14 +78,14 @@ static func rooms_left(plan: TierPlan, room: int, path: StringName, vent_offer: 
 	var count := 0
 	for number in range(room, plan.size() + 1):
 		var type := plan.type_of(number)
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if not TierPlan.FIGHTING.has(type):
+		if not Tiers.FIGHTING.has(type):
 			continue
 		var past_fork := fork >= 0 and number > fork
 		if past_fork and vent_offer:
 			continue
-		if not past_fork and path == TierPlan.VENT:
+		if not past_fork and path == Tiers.VENT:
 			continue
 		count += 1
 	return count

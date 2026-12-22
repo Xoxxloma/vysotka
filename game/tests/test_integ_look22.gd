@@ -100,7 +100,7 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	_director = _scene.get(&"director")
 	var room := 0
 	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == TierPlan.EVENT:
+		if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: the plan's event room: %d" % room)
 	_director.run.room = room

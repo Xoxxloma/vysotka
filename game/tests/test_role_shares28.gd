@@ -42,13 +42,13 @@ func _tier(seed: int, tier: int) -> Array:
 		director.run.room = room
 		var slot: Dictionary = director.run.tier.rooms[room - 1]
 		var type: StringName = slot["type"]
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if TierPlan.FIGHTING.has(type):
+		if Tiers.FIGHTING.has(type):
 			var rng := director.run.rng(RunDirector.STREAM_TIER)
 			var roles := {}
 			var ordinal: int = director.call(&"_fighting_ordinal")
-			if tier >= 2 and director.run.path != TierPlan.VENT:
+			if tier >= 2 and director.run.path != Tiers.VENT:
 				var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2)
 				director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 				var layout := RoomTemplates.make(pick["template"], pick["mirrored"], director.run.assembly_picks, hash([seed, 2, room, &"assemblies"]))
@@ -58,9 +58,9 @@ func _tier(seed: int, tier: int) -> Array:
 					director.run.pair_laid = true
 				roles = director.call(&"_workshop_roles", type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
 			var rows: Array = director.call(&"_tier_waves", type, bool(slot["second_half"]), rng, roles)
-			out.append({"ordinal": ordinal, "second": bool(slot["second_half"]), "type": type, "rows": rows, "roles": roles, "vents": director.run.path == TierPlan.VENT})
+			out.append({"ordinal": ordinal, "second": bool(slot["second_half"]), "type": type, "rows": rows, "roles": roles, "vents": director.run.path == Tiers.VENT})
 		if slot["fork_after"]:
-			var path: StringName = TierPlan.STAIRS if seed % 2 == 0 else TierPlan.FLATS
+			var path: StringName = Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS
 			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunDirector.STREAM_TIER + 6), tier)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
@@ -103,7 +103,7 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 			elif healers > 0:
 				wrong.append("%s: %d healers out of their share" % [tag, healers])
 			# R-52 (§8в.15): a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
-			if second and (room["type"] == TierPlan.FIGHT or room["type"] == TierPlan.HORDE):
+			if second and (room["type"] == Tiers.FIGHT or room["type"] == Tiers.HORDE):
 				continue
 			var jumpers := _count(rows, Roles.JUMPER)
 			if TierPlan.jumper_room(ordinal):
@@ -133,16 +133,16 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 func test_the_density_as_it_was() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
+	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		for ordinal in range(1, 10):
 			for second: bool in [false, true]:
-				var rows := TierPlan.waves_of(type, second, true, TierPlan.STAIRS, Roles.CREEP, [], 1)
+				var rows := TierPlan.waves_of(type, second, true, Tiers.STAIRS, Roles.CREEP, [], 1)
 				var before := _total(rows)
 				var creeps := _count(rows, Roles.CREEP)
 				TierPlan.role_shares(rows, ordinal, second, rng)
 				check_eq(_total(rows), before, "§8як.17 %s room %d: the density as it was" % [type, ordinal])
 				check(_count(rows, Roles.CREEP) <= creeps, "in the creeps' places")
-	var horde := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, Roles.CREEP, [], 1)
+	var horde := TierPlan.waves_of(Tiers.HORDE, true, true, Tiers.STAIRS, Roles.CREEP, [], 1)
 	check_eq(_count(horde, Roles.SUPPORT), 0, "§8як.17 the horde's table without its healer (it comes by its share)")
 	return true
 

@@ -99,9 +99,9 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 			break
 		# After the tier's first rest: walked through, or the plan's rest before this room (a fork's
 		# other door may pass it by).
-		rested = rested or type == TierPlan.REST
+		rested = rested or type == Tiers.REST
 		for index in mini(int(director.run.room) - 1, director.run.tier.size()):
-			rested = rested or director.run.tier.rooms[index]["type"] == TierPlan.REST
+			rested = rested or director.run.tier.rooms[index]["type"] == Tiers.REST
 		var counted: Dictionary = {}
 		var red: Dictionary = {}
 		var until := clock.now + 150.0

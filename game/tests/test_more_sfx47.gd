@@ -38,9 +38,9 @@ func _layout(id: StringName, surface: StringName = RoomLayout.SURFACE_TILES, pat
 
 func test_the_steps_by_the_floor_of_the_place() -> bool:
 	var here := Vector3(0.0, 0.0, 0.0)
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS), here, tree.root), &"step_wood", "47.7b No. 3: the flats' parquet")
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS), here, tree.root), &"step_concrete", "No. 1: the stairs' concrete")
-	check_eq(HERO_WORLD.step_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT), here, tree.root), &"step_metal", "No. 2: a duct's tin")
+	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS), here, tree.root), &"step_wood", "47.7b No. 3: the flats' parquet")
+	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS), here, tree.root), &"step_concrete", "No. 1: the stairs' concrete")
+	check_eq(HERO_WORLD.step_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT), here, tree.root), &"step_metal", "No. 2: a duct's tin")
 	check_eq(HERO_WORLD.step_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here, tree.root), &"step_grate", "No. 4: the workshops' grating")
 	check_eq(HERO_WORLD.step_of(_layout(RoofRoom.ID), here, tree.root), &"step_grate", "and the roof's")
 	check_eq(HERO_WORLD.step_of(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here, tree.root), &"step_concrete", "the basement's concrete")
@@ -143,10 +143,10 @@ func test_the_ambience_by_the_place() -> bool:
 	var hum := &"amb_house_hum_loop"
 	check_eq(HERO_WORLD.ambience_of(_layout(Basement.ID)), [&"amb_shelter_loop"] as Array[StringName], "47.7b the basement its own, no house")
 	check_eq(HERO_WORLD.ambience_of(_layout(RoofRoom.ID)), [&"amb_roof_loop"] as Array[StringName], "the roof")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.FLATS)), [&"amb_flats_loop", hum] as Array[StringName], "the flats, the hum over")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, TierPlan.STAIRS)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairs")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS)), [&"amb_flats_loop", hum] as Array[StringName], "the flats, the hum over")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairs")
 	check_eq(HERO_WORLD.ambience_of(_layout(Stairway.ID)), [&"amb_stairwell_loop", hum] as Array[StringName], "the stairway between the tiers")
-	check_eq(HERO_WORLD.ambience_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, TierPlan.VENT)), [&"amb_vent_loop", hum] as Array[StringName], "the vent")
+	check_eq(HERO_WORLD.ambience_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT)), [&"amb_vent_loop", hum] as Array[StringName], "the vent")
 	check_eq(HERO_WORLD.ambience_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY)), [&"amb_workshops_loop", hum] as Array[StringName], "tier 2's workshops")
 	check_eq(HERO_WORLD.ambience_of(_layout(&"open")), [hum] as Array[StringName], "a room of no place: the hum alone")
 	check(HERO_WORLD.ambience_of(_layout(StudioRoom.ID)).is_empty(), "the studio none")

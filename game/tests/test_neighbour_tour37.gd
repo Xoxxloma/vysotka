@@ -95,7 +95,7 @@ func test_the_tour_the_residents_alone_lap_after_lap() -> bool:
 	await _run(1.0, 3771)
 	check_eq(_director.run.tier.size(), 5, "the tour: tier 1's five rooms")
 	for room in range(1, 6):
-		check_eq(_director.run.tier.type_of(room), TierPlan.EVENT, "the tour: room %d a resident's" % room)
+		check_eq(_director.run.tier.type_of(room), Tiers.EVENT, "the tour: room %d a resident's" % room)
 	var seen: Array[Array] = []
 	for step in 20:
 		seen.append(_room_now())
@@ -212,7 +212,7 @@ func test_off_the_plan_and_the_rules_as_before() -> bool:
 	for room in range(1, plan.size() + 1):
 		want.append(plan.type_of(room))
 	check_eq(types, want, "event/tour 0: the tier's plan as before")
-	check(types.has(TierPlan.BOSS) and types.has(TierPlan.FIGHT), "control: fights and the boss in it")
+	check(types.has(Tiers.BOSS) and types.has(Tiers.FIGHT), "control: fights and the boss in it")
 	check_eq(NeighbourTour.lap_of(_director.run.tier, 1), 0, "event/tour 0: no tour room")
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	check(not health.never_dies, "event/tour 0: the hero may die")

@@ -84,7 +84,7 @@ func _offer_rewards() -> void:
 	var rng := d.run.rng(RunDirector.STREAM_TIER + 2)
 	var count := TierRewards.choice_size(type, path)
 	if count == 0:
-		if type == TierPlan.SKIRMISH and TierRewards.skirmish_pays(rng):
+		if type == Tiers.SKIRMISH and TierRewards.skirmish_pays(rng):
 			_give(TierRewards.SCRAP, tier_scrap(TierRewards.amount(TierRewards.SCRAP, path)))
 		return
 	var psychosis := d._drum.psychosis_total() if d._drum != null else 0.0
@@ -209,7 +209,7 @@ func _drop_rewards() -> void:
 ## past the augmentations of the tier (§8б.10, R-42: two choices then).
 func _tier_room_rewards() -> void:
 	var type := d.room_type()
-	if not TierPlan.FIGHTING.has(type):
+	if not Tiers.FIGHTING.has(type):
 		return
 	d.run.fighting_cleared += 1
 	var scrap := roundi(tier_scrap(TierRewards.scrap_for(type)))
@@ -463,7 +463,7 @@ func risky_room() -> bool:
 	var risky := d.decree_id() != &""
 	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
 		var room: Dictionary = d.run.tier.rooms[d.run.room - 1]
-		risky = risky or (room.get("type", &"") == TierPlan.ELITE and String(room.get("by_path", "")) == String(TierPlan.FLATS))
+		risky = risky or (room.get("type", &"") == Tiers.ELITE and String(room.get("by_path", "")) == String(Tiers.FLATS))
 		risky = risky or StringName(room.get("decree", &"")) != &""
 	return risky
 

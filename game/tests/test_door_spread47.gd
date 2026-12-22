@@ -96,7 +96,7 @@ func test_the_rooms_that_keep_their_doors() -> bool:
 	for id: StringName in [RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, StudioRoom.ID]:
 		var layout := RoomTemplates.make(id, false, null, 0, true)
 		check(layout.side_doors.is_empty(), "%s keeps its doors" % id)
-	for id: StringName in RoomTemplates.tier_pool(TierPlan.VENT):
+	for id: StringName in RoomTemplates.tier_pool(Tiers.VENT):
 		var layout := RoomTemplates.make(id, false, null, 0, true)
 		check(layout.side_doors.is_empty(), "the ventilation's %s keeps its doors" % id)
 	return true

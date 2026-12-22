@@ -232,7 +232,7 @@ func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
 	director.setup(arena, player, waves, scenes)
 	director.begin(2803)
 	await physics_frames(2)
-	for favourite: StringName in TierPlan.PATHS:
+	for favourite: StringName in Tiers.PATHS:
 		var paths := director.fork_paths(2, favourite)
 		if director.fork_paths(3).size() == 3:
 			check(not paths.has(favourite) and paths.size() == 2, "§8ц.8 a fork of two without %s: %s" % [favourite, paths])

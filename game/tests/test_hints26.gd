@@ -169,7 +169,7 @@ func test_the_fight_meets_all_six() -> bool:
 	# A misfire, a rest room - by the game's events.
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE})
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "§А9 the first misfire")
-	Events.tier_room_started.emit({"type": TierPlan.REST})
+	Events.tier_room_started.emit({"type": Tiers.REST})
 	_director.set(&"state", RunDirector.State.CLEARED)
 	check(await _seen_within(FirstHints.REST_ROOM, 1.0), "§А9 the first rest room")
 	check(not tree.paused, "the game never stood for them")

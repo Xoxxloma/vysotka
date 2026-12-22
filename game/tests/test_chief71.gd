@@ -88,12 +88,12 @@ func test_one_chief_room_before_the_middle_rest() -> bool:
 		if found.size() != 1:
 			continue
 		var at := found[0]
-		check_eq(plan.rooms[at]["type"], TierPlan.ELITE, "an elite room")
+		check_eq(plan.rooms[at]["type"], Tiers.ELITE, "an elite room")
 		check_eq(plan.rooms[at]["decree"], &"", "no decree in it")
 		var next := at + 1
-		while next < plan.rooms.size() and not TierPlan.FIGHTING.has(plan.rooms[next]["type"]) and plan.rooms[next]["type"] != TierPlan.REST:
+		while next < plan.rooms.size() and not Tiers.FIGHTING.has(plan.rooms[next]["type"]) and plan.rooms[next]["type"] != Tiers.REST:
 			next += 1
-		check(next < plan.rooms.size() and plan.rooms[next]["type"] == TierPlan.REST, "seed %d: the middle rest after it" % run_seed)
+		check(next < plan.rooms.size() and plan.rooms[next]["type"] == Tiers.REST, "seed %d: the middle rest after it" % run_seed)
 		var other := TierPlan.build(run_seed, 2)
 		ChiefRoom.mark(other)
 		for room in other.rooms:
@@ -112,7 +112,7 @@ func test_tier_3_as_long_as_tier_2_past_the_chief() -> bool:
 		for at in 2:
 			var plan := TierPlan.build(run_seed, 2 + at)
 			for room in plan.rooms:
-				if (TierPlan.FIGHTING.has(room["type"]) or room["type"] == TierPlan.EVENT) and not ChiefRoom.is_chief(room):
+				if (Tiers.FIGHTING.has(room["type"]) or room["type"] == Tiers.EVENT) and not ChiefRoom.is_chief(room):
 					ordinary[at] += 1
 		# Task 78.8: tier 3 a skirmish more (t3/skirmishes 2 against t2/skirmishes 1).
 		var more := roundi(Tiers.tuned(&"t3/skirmishes") - Tiers.tuned(&"t2/skirmishes"))

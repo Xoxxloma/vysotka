@@ -44,7 +44,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
 	director.run.tier = TierPlan.build(run_seed, tier)
-	director.run.path = TierPlan.FLATS
+	director.run.path = Tiers.FLATS
 	return director
 
 
@@ -76,7 +76,7 @@ func _rooms(run_seed: int, tier: int) -> Array[int]:
 	var director := _director(run_seed, tier)
 	for room in range(1, director.run.tier.size() + 1):
 		var type := director.run.tier.type_of(room)
-		if not TierPlan.FIGHTING.has(type):
+		if not Tiers.FIGHTING.has(type):
 			continue
 		director.run.room = room
 		var second: bool = director.run.tier.rooms[room - 1]["second_half"]
@@ -132,7 +132,7 @@ func test_the_coefficients_by_the_stage() -> bool:
 			check_near(Tuning.f(key, _default(key)) / float(base[key]), 1.0 + HP_STEP * stage, "stage %d: %s ×%.1f" % [stage, key, 1.0 + HP_STEP * stage])
 		check(Tuning.has_modifiers(&"kadr/hp") and HOUSE_STAGE.hp_keys().has(&"kadr/hp"), "stage %d: the Kadrovik's health grows too" % stage)
 		check_near(HOUSE_STAGE.count_scale(2, 3), CUT + step * stage, "stage %d: the waves' scale" % stage)
-		var rules := TierPlan.wave_rules(TierPlan.FIGHT, 3)
+		var rules := TierPlan.wave_rules(Tiers.FIGHT, 3)
 		check_near(float(rules[0]["next_share"]), 1.0 - (TierPlan.TUNING[&"tier/wave_next_share"] - overlap * stage), "stage %d: the next wave sooner" % stage)
 		HOUSE_STAGE.clear()
 		check_near(Tuning.f(&"creep/hp", _default(&"creep/hp")), float(base[&"creep/hp"]), "stage %d: cleared, the health back" % stage)
@@ -181,7 +181,7 @@ func test_no_jump_at_a_tier_s_door() -> bool:
 	_on(AUTHOR_STAGE)
 	for run_seed in range(1, 6):
 		var plan := TierPlan.build(run_seed, 1)
-		var total := plan.rooms.filter(func(room: Dictionary) -> bool: return TierPlan.FIGHTING.has(room["type"])).size()
+		var total := plan.rooms.filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"])).size()
 		check_near(HOUSE_STAGE.share(1, total), 1.0, "seed %d: tier 1's last fighting room all of the growth" % run_seed)
 	for tier in [2, 3]:
 		check_near(HOUSE_STAGE.share(tier, 1), 1.0, "tier %d's first fighting room: the same growth, no step" % tier)

@@ -27,7 +27,7 @@ const ROOMS: Array[Dictionary] = [
 	{"id": NIGHT, "tier": 3, "room": "res://run/easter/night_shift.gd"},
 ]
 ## The plain fights an easter may take the place of (an elite's room keeps its elite).
-const TAKES: Array[StringName] = [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE]
+const TAKES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
 const TUNING: Dictionary[StringName, float] = {
 	## The share of a tier's runs its easter's door shows in (at most one a run).
 	&"easter/chance": 0.15,
@@ -101,7 +101,7 @@ static func fits(plan: TierPlan, room: int) -> bool:
 		return false
 	if bool(plan.rooms[room - 1].get("fork_after", false)) or bool(plan.rooms[room].get("fork_after", false)):
 		return false
-	return TAKES.has(plan.type_of(room + 1)) and plan.type_of(room + 2) != TierPlan.BOSS
+	return TAKES.has(plan.type_of(room + 1)) and plan.type_of(room + 2) != Tiers.BOSS
 
 
 static func _rng(run_seed: int, tier: int) -> RandomNumberGenerator:

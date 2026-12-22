@@ -71,7 +71,7 @@ func _author_s_room(mirrored: bool) -> String:
 	var run := director.run
 	# Every place of the stairs spent but his: corridor_t in his mirror (the pool grew since 33363ce7).
 	var used := {}
-	for template: StringName in TierPlan.pool(TierPlan.STAIRS):
+	for template: StringName in TierPlan.pool(Tiers.STAIRS):
 		for each: bool in [false, true]:
 			if template != AUTHOR_PLACE or each != mirrored:
 				used[TierPlan.room_key(template, each)] = true

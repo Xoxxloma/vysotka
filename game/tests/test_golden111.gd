@@ -138,12 +138,12 @@ func test_waves() -> bool:
 	for tier in TIERS:
 		for run_seed in range(1, WAVE_SEEDS + 1):
 			var plan := TierPlan.build(run_seed, tier)
-			for path in TierPlan.PATHS:
+			for path in Tiers.PATHS:
 				var met := {}
 				var ordinal := 0
 				for index in plan.rooms.size():
 					var room: Dictionary = plan.rooms[index]
-					if not TierPlan.FIGHTING.has(room["type"]):
+					if not Tiers.FIGHTING.has(room["type"]):
 						continue
 					ordinal += 1
 					var layout := _layout_for(path, tier, index)
@@ -368,11 +368,11 @@ func _compose(plan: TierPlan, index: int, ordinal: int, path: StringName, run_se
 	var second: bool = room["second_half"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, tier, path, index, &"golden"])
-	var workers := tier != 1 and (path != TierPlan.VENT or tier != 2)
+	var workers := tier != 1 and (path != Tiers.VENT or tier != 2)
 	var assigned: Array[StringName] = []
 	if workers:
 		assigned = Workforce.assign(met, ordinal, Workforce.rooms_left(plan, index + 1, path, false), false)
-	var elite := Workforce.elite_role(second, met, rng, type == TierPlan.ELITE) if workers else TierPlan.elite_role(second, rng, 1)
+	var elite := Workforce.elite_role(second, met, rng, type == Tiers.ELITE) if workers else TierPlan.elite_role(second, rng, 1)
 	var specials := TierPlan.late_specials(type, second, rng)
 	var rows := TierPlan.waves_of(type, second, true, path, elite, specials, tier, 1.0)
 	if not workers:
@@ -510,7 +510,7 @@ static func _enemy_scenes() -> PackedStringArray:
 static func _layout_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for tier in TIERS:
-		for path in TierPlan.PATHS:
+		for path in Tiers.PATHS:
 			for id in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)

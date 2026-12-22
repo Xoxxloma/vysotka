@@ -29,11 +29,11 @@ func _init(director: RunDirector) -> void:
 ## between the tiers (rules §8с.2: as the middle one).
 func is_rest_room() -> bool:
 	var type := d.room_type()
-	return type == TierPlan.REST or type == TierPlan.REST_BOSS or type == Tiers.STAIRWAY
+	return type == Tiers.REST or type == Tiers.REST_BOSS or type == Tiers.STAIRWAY
 
 
 ## «Разведка путей» (§8л): the types of the rooms of the segment `path` leads to
-## at the fork open now (TierPlan.TITLES words them), in order, with the path's
+## at the fork open now (Tiers.TITLES words them), in order, with the path's
 ## edit; empty without the purchase acting or off a fork.
 func scouted_rooms(path: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -73,7 +73,7 @@ func _open_doors() -> void:
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
 	var boss := false
-	if d.run.tier.type_of(d.run.room + 1) == TierPlan.BOSS:
+	if d.run.tier.type_of(d.run.room + 1) == Tiers.BOSS:
 		boss = true
 		# Rules §8а.12: the sign over the door to the boss, her three lines;
 		# §8с.1: tier 2's, its stand-in's.
@@ -171,7 +171,7 @@ func _on_door_entered(kind: StringName) -> void:
 	d._drop_pickups()
 	d._drop_rewards()
 	d._rewards_part._drop_upgrades()
-	if d.room_type() == TierPlan.BOSS:
+	if d.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 		d._rooms_before_tier += d.run.room
@@ -182,7 +182,7 @@ func _on_door_entered(kind: StringName) -> void:
 	if stop.x > 0:
 		_through_dark(d._f1_part.start_tour.bind(stop.x, stop.y))
 		return
-	if TierPlan.PATHS.has(kind):
+	if Tiers.PATHS.has(kind):
 		d.run.path = kind
 		Events.path_chosen.emit(kind)
 		if d._fork_edits.has(kind):
@@ -235,12 +235,12 @@ func _cover_start() -> void:
 ## are three places, else two of them - drawn by the room's seed. R-57 (rules
 ## §8г.20): the vents only while their own places last the stretch after it.
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
-	var paths: Array[StringName] = TierPlan.PATHS.duplicate()
+	var paths: Array[StringName] = Tiers.PATHS.duplicate()
 	if d.run != null and d.run.tier != null and not d.run.tier.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
-		paths.erase(TierPlan.VENT)
+		paths.erase(Tiers.VENT)
 	# Rules §8яв.2г: on tier 2 the vents only when drawn as the tier began (t2/vent_offer).
 	if d.run != null and d.run.level >= 2 and not d.run.vent_offer:
-		paths.erase(TierPlan.VENT)
+		paths.erase(Tiers.VENT)
 	# §8ц.8: the house's favourite left out while two others still fill the places
 	# (a fork of two: both doors the other paths); with three it is shut at its door.
 	if avoid != &"" and paths.has(avoid) and paths.size() - 1 >= mini(maxi(places, 2), paths.size()):
@@ -281,7 +281,7 @@ func board_set() -> StringName:
 	# Rules §8ф.3: the spire's board on the roof - the set ROOF.
 	if d.on_roof():
 		return LedBoard.ROOF
-	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		return LedBoard.BOSS2 if d.run.level >= 2 else LedBoard.BOSS1
 	return LedBoard.T2 if d.run.level >= 2 else LedBoard.T1
 
@@ -291,7 +291,7 @@ func board_set() -> StringName:
 func _tier3_set() -> StringName:
 	if d.run.room == 0:
 		return LedBoard.T3_STAIRS
-	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		return LedBoard.BOSS3
 	return LedBoard.T3_OFFICE
 
@@ -301,7 +301,7 @@ func _tier3_set() -> StringName:
 func _tier4_set() -> StringName:
 	if d.run.room == 0:
 		return LedBoard.T4_STAIRS
-	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
+	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
 		return LedBoard.T4_STUB
 	return LedBoard.T4_HALL
 
@@ -313,13 +313,13 @@ func _tier4_set() -> StringName:
 func _draw_tier_paths(tier: int) -> void:
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([d.run.run_seed, &"path", tier])
-	d.run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	d.run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
 	d.run.vent_offer = false
 	if tier < 2:
 		return
 	# Tier 2 and the roof (the lead, the critic's note: the roof is its own fight,
 	# never the vents' 0.7 creeps) - the workshop or the store.
-	var stretch: Array[StringName] = [TierPlan.STAIRS, TierPlan.FLATS]
+	var stretch: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
 	d.run.path = stretch[first.randi_range(0, stretch.size() - 1)]
 	var offer := RandomNumberGenerator.new()
 	offer.seed = hash([d.run.run_seed, &"vent_offer", tier])

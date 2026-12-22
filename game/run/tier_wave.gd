@@ -50,7 +50,7 @@ static func ramp(plan: TierPlan, ordinal: int) -> float:
 	var total := 0
 	if plan != null:
 		for room in plan.rooms:
-			if TierPlan.FIGHTING.has(room["type"]):
+			if Tiers.FIGHTING.has(room["type"]):
 				total += 1
 	if ordinal <= 1 or total <= 1:
 		return from
@@ -65,7 +65,7 @@ static func density(plan: TierPlan, ordinal: int, late: float) -> float:
 
 ## A room of `type` is an ambush.
 static func is_ambush(type: StringName) -> bool:
-	return type == TierPlan.SKIRMISH and tuned(&"tier/ambush") >= 0.5
+	return type == Tiers.SKIRMISH and tuned(&"tier/ambush") >= 0.5
 
 
 ## R-105: how many of the ways in nearest the hero the ambush comes out of (0: all).
@@ -75,7 +75,7 @@ static func ambush_ways() -> int:
 
 ## A room of `type` has its elite's third wave whatever the half.
 static func full_elite(type: StringName) -> bool:
-	return type == TierPlan.ELITE and tuned(&"tier/elite_full") >= 0.5
+	return type == Tiers.ELITE and tuned(&"tier/elite_full") >= 0.5
 
 
 ## `rows` (TierPlan.waves_of's) as an ambush on tier `tier`: one wave, all of

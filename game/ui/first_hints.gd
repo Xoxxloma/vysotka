@@ -393,5 +393,5 @@ func _on_room_started(info: Dictionary) -> void:
 		queue.push_front(current)
 		_hide()
 		_gap = 0.0
-	if StringName(info.get("type", &"")) == TierPlan.REST:
+	if StringName(info.get("type", &"")) == Tiers.REST:
 		notice(REST_ROOM)

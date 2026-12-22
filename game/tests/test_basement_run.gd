@@ -125,7 +125,7 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	check_eq(_director.state, RunDirector.State.BASEMENT, "§8з.3 the run begins in the basement")
 	check(_director.in_basement(), "in_basement")
 	check_eq(_director.run.room, 0, "no room of the tier yet")
-	check_eq(_director.room_info().get("type"), RunDirector.BASEMENT, "room_info: the basement")
+	check_eq(_director.room_info().get("type"), Tiers.BASEMENT, "room_info: the basement")
 	check_eq(_arena.layout.id, RoomTemplates.BASEMENT, "its template")
 	check(_player.global_position.distance_to(_arena.get_player_spawn()) < 0.1, "the hero at its spawn")
 	await physics_frames(60)

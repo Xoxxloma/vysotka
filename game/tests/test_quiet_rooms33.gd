@@ -53,13 +53,13 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 		var plan := _director.run.tier
 		var fight := -1
 		for room in range(1, plan.size() + 1):
-			if TierPlan.FIGHTING.has(plan.type_of(room)):
+			if Tiers.FIGHTING.has(plan.type_of(room)):
 				fight = room
 				break
 		check(fight > 0, "control: tier %d has a fighting room" % tier)
 		for room in range(1, plan.size() + 1):
 			var type := plan.type_of(room)
-			if TierPlan.FIGHTING.has(type) or type == TierPlan.BOSS:
+			if Tiers.FIGHTING.has(type) or type == Tiers.BOSS:
 				continue
 			await _end_with_a_fused(fight, left_on)
 			_director.run.room = room
@@ -72,7 +72,7 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 			await _look("2·0 stairs")
 			seen[&"stairs"] = true
 		_close()
-	for type: StringName in [TierPlan.REST, TierPlan.REST_BOSS, TierPlan.EVENT, &"stairs"]:
+	for type: StringName in [Tiers.REST, Tiers.REST_BOSS, Tiers.EVENT, &"stairs"]:
 		check(seen.has(type), "control: a room of %s started" % type)
 	check(int(left_on[0]) >= 4, "control: the fighting room ended with its fused switched off, standing: %d times" % left_on[0])
 	return true

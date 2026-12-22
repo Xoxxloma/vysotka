@@ -291,7 +291,7 @@ func _an_enemy(scene: String = "") -> Enemy:
 func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	var director := await _director_at(3, true)
 	check_eq(director.tier_number(), 3, "control: tier 3")
-	check_eq(director.room_type(), TierPlan.BOSS, "control: its boss's room, his hall")
+	check_eq(director.room_type(), Tiers.BOSS, "control: its boss's room, his hall")
 	var kadr: Kadrovik = null
 	for node in tree.get_nodes_in_group(Groups.ENEMIES):
 		if node is Kadrovik:
@@ -337,7 +337,7 @@ func test_the_works_are_tier_2_s_only() -> bool:
 
 func test_no_works_above_tier_2() -> bool:
 	var director := await _director_at(3, false)
-	check(director.tier_number() == 3 and director.room_type() != TierPlan.BOSS, "control: tier 3, not his hall: %s" % director.room_type())
+	check(director.tier_number() == 3 and director.room_type() != Tiers.BOSS, "control: tier 3, not his hall: %s" % director.room_type())
 	var endings: Variant = director.get(&"_endings_part")
 	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "", "task 100: tier 3's enemy - no set of his death")
 	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "", "a shot whose shooter is gone, out of his hall: nobody")

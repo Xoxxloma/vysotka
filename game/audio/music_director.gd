@@ -237,14 +237,14 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 	if room != null and room.id == Basement.ID:
 		return SHELTER
 	if not fight:
-		return SHELTER if info.get("type", &"") == TierPlan.EVENT else &""
+		return SHELTER if info.get("type", &"") == Tiers.EVENT else &""
 	var tier: StringName = MusicVariants.of_tier(int(info.get("level", 1)))[MusicVariants.BASE]
 	if not is_there(tier):
 		tier = FIGHT_2
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
 	var level := int(info.get("level", 1))
-	if info.get("type", &"") == TierPlan.BOSS:
+	if info.get("type", &"") == Tiers.BOSS:
 		# Tier 2's stand-in and the roof: the tier's first track, as before task 52;
 		# the Kadrovik (tier 3's boss): his own (task 76.2).
 		if level <= 1:

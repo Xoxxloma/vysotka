@@ -24,7 +24,7 @@ func _on_easter_logged(fields: Dictionary) -> void:
 
 ## A fork's ways out: the paths offered after this room.
 func _on_doors_opened(kinds: Array[StringName]) -> void:
-	if l._tier.is_empty() or kinds.is_empty() or not kinds.all(func(k: StringName) -> bool: return TierPlan.PATHS.has(k)):
+	if l._tier.is_empty() or kinds.is_empty() or not kinds.all(func(k: StringName) -> bool: return Tiers.PATHS.has(k)):
 		return
 	var offered: Array[String] = []
 	for kind in kinds:

@@ -121,7 +121,7 @@ func _clear() -> void:
 
 func test_every_elite_of_the_tier_drops_a_module_of_its_pool() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	var dropped: Array[StringName] = []
 	for step in 900:
 		if _director.state != RunDirector.State.FIGHT:
@@ -143,7 +143,7 @@ func test_every_elite_of_the_tier_drops_a_module_of_its_pool() -> bool:
 ## module lies (and glows) till the fight is over; then E opens the screen.
 func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	var captions: Array[String] = []
 	var on_caption := func(text: String, _kind: StringName) -> void: captions.append(text)
 	Events.caption_requested.connect(on_caption)
@@ -179,7 +179,7 @@ func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 ## goes in at once - the game stands still, any chamber, in place of what is there.
 func test_a_module_picked_up_goes_in_at_once() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
 	check_eq(pickups.size(), 1, "control: a module on the floor")
@@ -216,7 +216,7 @@ func test_a_module_picked_up_goes_in_at_once() -> bool:
 ## §8яу.1: no cursed chamber to keep it out of - only a chamber outside the drum.
 func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 	await _build()
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
 	check_eq(pickups.size(), 1, "control: a module on the floor")
@@ -241,7 +241,7 @@ func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 func test_the_rest_before_the_boss_heals_nothing_and_signs_her_door() -> bool:
 	await _build()
 	_player.health.hp = 10.0
-	await _enter(TierPlan.REST_BOSS)
+	await _enter(Tiers.REST_BOSS)
 	check(_offers.is_empty() and _director.state == RunDirector.State.CLEARED, "§8а.12 no choice: a rest")
 	check_near(_player.health.hp, 10.0, "§8а.2 (task 79.8) the rest itself heals nothing", 0.01)
 	var labels: Array[String] = []
@@ -264,7 +264,7 @@ func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 	add_node(screen)
 	screen.bind(_director)
 	screen.bind_drum(_drum)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
 	check_eq(pickups.size(), 1, "control: a module on the floor")
@@ -284,9 +284,9 @@ func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 	screen.scrap()
 	check(not screen.visible, "closed")
 	# She is met: the next screen has her lines.
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	check(MetaStore.boss_met(), "§8а.12 the boss's room: she is met, kept in the meta file")
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	pickups = _director.get_pickups()
 	if not pickups.is_empty():
@@ -325,7 +325,7 @@ func test_the_scrap_lasts_between_launches_and_a_new_run_carries_nothing() -> bo
 func test_the_old_answers_work_on_the_screen() -> bool:
 	for answer: StringName in [&"install", &"scrap", &"leave"]:
 		await _build()
-		await _enter(TierPlan.ELITE)
+		await _enter(Tiers.ELITE)
 		await _clear()
 		var pickups := _director.get_pickups()
 		if pickups.is_empty():
@@ -360,7 +360,7 @@ func test_the_corner_stays_empty() -> bool:
 	var overlay := RunOverlay.new()
 	add_node(overlay)
 	overlay.bind(_director)
-	await _enter(TierPlan.ELITE)
+	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
 	if not pickups.is_empty():

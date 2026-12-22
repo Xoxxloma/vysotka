@@ -82,11 +82,11 @@ static func _postal(layout: RoomLayout) -> Dictionary:
 func _start(id: StringName, mirrored: bool) -> RoomLayout:
 	var plan: TierPlan = _director.run.tier
 	for index in plan.size():
-		if not TierPlan.FIGHTING.has(plan.type_of(index + 1)):
+		if not Tiers.FIGHTING.has(plan.type_of(index + 1)):
 			continue
-		_director.run.path = TierPlan.VENT
+		_director.run.path = Tiers.VENT
 		var used := {}
-		for other: StringName in RoomTemplates.tier_pool(TierPlan.VENT, _director.run.level):
+		for other: StringName in RoomTemplates.tier_pool(Tiers.VENT, _director.run.level):
 			used[TierPlan.room_key(other, not mirrored)] = true
 			if other != id:
 				used[TierPlan.room_key(other, mirrored)] = true

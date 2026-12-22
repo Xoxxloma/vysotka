@@ -226,12 +226,12 @@ func test_the_run_s_record() -> bool:
 	var run := RunState.new()
 	for id: StringName in [Upgrades.KAREPIN, &"chain", Upgrades.DAMPER]:
 		Styles.take(run, id)
-	Styles.at_boss_room(run, {"type": TierPlan.FIGHT})
+	Styles.at_boss_room(run, {"type": Tiers.FIGHT})
 	check_eq(run.cards_at_boss, -1, "control: a fight's room is no boss's")
-	Styles.at_boss_room(run, {"type": TierPlan.BOSS})
+	Styles.at_boss_room(run, {"type": Tiers.BOSS})
 	for id: StringName in [&"chain", &"stun", &"five_year"]:
 		Styles.take(run, id)
-	Styles.at_boss_room(run, {"type": TierPlan.BOSS})
+	Styles.at_boss_room(run, {"type": Tiers.BOSS})
 	check_eq(run.cards_at_boss, 3, "§8яс.7 the first boss's only")
 	var summary := Styles.summary(run)
 	check_eq([summary.get(Styles.HEAVY), summary.get(Styles.AGILE), summary.get(Styles.SHOOTER)], [2, 0, 4], "§8яс.7 each style's cards")

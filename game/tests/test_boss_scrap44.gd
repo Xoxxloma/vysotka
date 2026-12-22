@@ -99,7 +99,7 @@ func _build(tier: int = 1) -> void:
 		return
 	var plan := _director.run.tier
 	for room in range(1, plan.size() + 1):
-		if plan.type_of(room) == TierPlan.BOSS:
+		if plan.type_of(room) == Tiers.BOSS:
 			_director.run.room = room
 			break
 	_director.call(&"_start_tier_room")
@@ -124,7 +124,7 @@ func test_the_number_comes_from_the_rules() -> bool:
 
 func test_the_trio_s_phases_and_fall_25_each_no_psychosis_multiplier() -> bool:
 	await _build()
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: the boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var boss := _boss_of(Boss) as Boss
 	check(boss != null, "control: the Trio there")
 	if boss == null:

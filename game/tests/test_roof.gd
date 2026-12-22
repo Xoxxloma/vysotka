@@ -133,7 +133,7 @@ func _win_the_brigade(seed: int) -> void:
 	_director.begin(seed)
 	await physics_frames(3)
 	check_eq(_director.run.level, 2, "control: tier 2")
-	check_eq(_director.room_type(), TierPlan.BOSS, "control: its boss's room")
+	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	await _clear_room()
 	await physics_frames(2)
 
@@ -149,7 +149,7 @@ func test_the_roof_is_a_level_after_the_tiers() -> bool:
 	check_eq(Tiers.name_of(3), "Крыша", "its name")
 	var plan := TierPlan.build(2201, 3)
 	check_eq(plan.size(), 1, "§8ф.1 its plan: the roof alone (its stairs room 0)")
-	check_eq(plan.type_of(1), TierPlan.BOSS, "the run's last boss's room")
+	check_eq(plan.type_of(1), Tiers.BOSS, "the run's last boss's room")
 	_knob(&"run/roof", 0.0)
 	check_eq(Tiers.roof_level(), 0, "run/roof 0: none")
 	check_eq(Tiers.levels(), 2, "the tiers alone")

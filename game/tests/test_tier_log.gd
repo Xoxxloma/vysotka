@@ -132,15 +132,15 @@ func _clear() -> void:
 ## 1 and 45 s the whole wave and 45 s.
 func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	await _build()
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	var waves: Array[WaveDef] = _waves.get(&"_waves")
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 by default a fight: 20 s, 40 % alive")
-	await _enter(TierPlan.HORDE)
+	await _enter(Tiers.HORDE)
 	waves = _waves.get(&"_waves")
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.5)), "§8в.15 the horde: 20 s, its half")
 	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 45.0)
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	waves = _waves.get(&"_waves")
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "at the old 1 and 45: 45 s, the whole wave")
 	return true
@@ -151,7 +151,7 @@ func test_the_late_specials_come_in_the_last_wave() -> bool:
 	await _build()
 	var plan := _director.run.tier
 	for room in range(1, plan.size() + 1):
-		if plan.type_of(room) == TierPlan.FIGHT:
+		if plan.type_of(room) == Tiers.FIGHT:
 			plan.rooms[room - 1]["second_half"] = true
 			_director.run.room = room
 			break
@@ -172,7 +172,7 @@ func test_the_late_specials_come_in_the_last_wave() -> bool:
 ## in the room's list and the tier's counts; an elite's shield beside it.
 func test_the_record_of_the_guards_broken() -> bool:
 	await _build()
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	var brute := GuardedStub.new()
 	add_node(brute)
 	Events.guard_broken.emit(brute, Guards.ARMOR, Guards.CAUSE_SHOT)
@@ -197,15 +197,15 @@ func test_the_record_of_a_tier() -> bool:
 	var plan := _director.run.tier
 	var fork_room := -1
 	for room in range(1, plan.size() + 1):
-		if plan.rooms[room - 1]["fork_after"] and plan.type_of(room) == TierPlan.FIGHT:
+		if plan.rooms[room - 1]["fork_after"] and plan.type_of(room) == Tiers.FIGHT:
 			fork_room = room
 	if fork_room < 0:
 		for room in range(1, plan.size() + 1):
-			if plan.rooms[room - 1]["fork_after"] and TierPlan.FIGHTING.has(plan.type_of(room)):
+			if plan.rooms[room - 1]["fork_after"] and Tiers.FIGHTING.has(plan.type_of(room)):
 				fork_room = room
 				break
 	_director.run.room = fork_room
-	_director.run.path = TierPlan.STAIRS
+	_director.run.path = Tiers.STAIRS
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
 	await _clear()
@@ -216,8 +216,8 @@ func test_the_record_of_a_tier() -> bool:
 		taken_kind = rewards[0].reward
 		rewards[0].taken.emit(rewards[0])
 	for door in _arena.get_doors():
-		if door.is_open() and door.kind == TierPlan.VENT:
-			door.entered.emit(TierPlan.VENT)
+		if door.is_open() and door.kind == Tiers.VENT:
+			door.entered.emit(Tiers.VENT)
 	await physics_frames(3)
 	# Three elite rooms: a module put in over another (picked up 1 s on, its
 	# screen open a moment), one to scrap, one left lying.
@@ -227,7 +227,7 @@ func test_the_record_of_a_tier() -> bool:
 	var hammer := 0
 	var install_room := 0
 	for fate: String in ["installed", "scrap", "not_picked"]:
-		await _enter(TierPlan.ELITE)
+		await _enter(Tiers.ELITE)
 		await _clear()
 		await seconds(1.0)
 		if _director.get_pickups().is_empty() or fate == "not_picked":
@@ -251,7 +251,7 @@ func test_the_record_of_a_tier() -> bool:
 			_director.scrap_carried()
 		await physics_frames(2)
 	# The boss: two blows as the cook, a change, one as the cleaner, her fall.
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	await physics_frames(5)
 	var boss: Node3D = null
 	for enemy in _waves.get_enemies():
@@ -344,13 +344,13 @@ func test_the_record_of_task_14() -> bool:
 	for key: StringName in [&"roles/healer_from", &"roles/jumper_from", &"roles/kamikaze_every"]:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 99.0)
 	var health := _player.health
-	await _enter(TierPlan.SKIRMISH, TierPlan.FLATS)
+	await _enter(Tiers.SKIRMISH, Tiers.FLATS)
 	var skirmish_room := _director.run.room
 	await _clear()
 	_director.run.upgrades[Upgrades.NANOREM] = 1
 	var low := health.max_hp * 0.3 - 1000.0
 	health.hp = low
-	await _enter(TierPlan.FIGHT, TierPlan.FLATS)
+	await _enter(Tiers.FIGHT, Tiers.FLATS)
 	var fight_room := _director.run.room
 	await _clear()
 	await physics_frames(Engine.physics_ticks_per_second)
@@ -429,7 +429,7 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 ## Rules §7а.11 (task 7): the record of the fight with the boss.
 func test_the_record_of_the_boss_fight() -> bool:
 	await _build()
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	await physics_frames(5)
 	var boss: Node3D = null
 	for enemy in _waves.get_enemies():
@@ -490,7 +490,7 @@ func test_the_record_of_the_boss_fight() -> bool:
 	check_eq(summary["phase_reached"], 3, "the record: the phase reached")
 	check_eq(summary["won_on_attempt"], 1, "the record: the attempt")
 	# A second fight: the count goes on in the meta file.
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	check_eq(MetaStore.boss_attempts(), 2, "the second fight: attempt 2")
 	return true
 
@@ -501,7 +501,7 @@ func test_the_record_of_the_boss_fight() -> bool:
 ## the turn_ended of the turn it ends, and that turn stays in the phase it began in.
 func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 	await _build()
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	await physics_frames(5)
 	var boss: Node3D = null
 	for enemy in _waves.get_enemies():
@@ -541,7 +541,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 	await _build(-1, true)
 	check(_director.rewards_on(), "control: §8б")
 	_director.run.fighting_cleared = 1
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	await _clear()
 	var pickups := _director.get_upgrade_pickups()
 	check_eq(pickups.size(), 1, "control: an upgrade lies")
@@ -583,7 +583,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 		check_eq(forks[-1].get("change", "?"), expected, "§8б.18 what %s did" % taken)
 	# The boss's door: the fists' factors from the upgrades (§8б.15).
 	_director.run.upgrades = {Upgrades.KAREPIN: 2, Upgrades.REFLEX: 1, Upgrades.SYNAPSE: 1} as Dictionary[StringName, int]
-	await _enter(TierPlan.BOSS)
+	await _enter(Tiers.BOSS)
 	var fists: Dictionary = _log.snapshot()["tier"].get("fists_at_boss", {})
 	check_eq(fists, {"damage": 1.3, "tempo": 1.2, "product": 1.56}, "§8б.24 at her door: «Карепин» ×2, «Рефлекс» ×1")
 	var summary: Dictionary = PlaytestExport.summary(_log.snapshot())["tier"]
@@ -595,7 +595,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 
 func test_a_death_says_its_room_type_and_wave() -> bool:
 	await _build()
-	await _enter(TierPlan.FIGHT)
+	await _enter(Tiers.FIGHT)
 	# The stand-in hero has no Player of its own to tell of his death: told here.
 	Events.player_died.emit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 	await physics_frames(3)

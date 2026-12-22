@@ -71,7 +71,7 @@ func test_one_new_role_a_room_in_its_order() -> bool:
 func test_a_room_s_waves() -> bool:
 	# Room 1 (the lead, 1c06cac: rooms 1-2 the introduction, t2/shock_share_from
 	# 3): the welder assigned; no inspector yet; the table's shock-workers.
-	var rows := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	var rows := TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2)
 	var plain := Workforce.swap(rows.duplicate(true))
 	var count := _size(plain)
 	var table_shocks := _count(plain, Tiers.SHOCK)
@@ -81,19 +81,19 @@ func test_a_room_s_waves() -> bool:
 	check_eq(_count(rows, Tiers.INSPECTOR) + _count(rows, Tiers.LOADER) + _count(rows, Tiers.FIXER), 0, "nothing not met nor assigned")
 	check_eq(_count(rows, Tiers.SHOCK) + _count(rows, Tiers.WELDER), count, "room 1: the shock-workers and the welders")
 	# Room 3: the shock-workers at most half.
-	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	rows = TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2)
 	Workforce.compose_mix(rows, 3, {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.INSPECTOR: true}, [Tiers.FIXER] as Array[StringName], 1, 0)
 	check_eq(_size(rows), count, "room 3: its count as it was")
 	check(_count(rows, Tiers.SHOCK) * 2 <= count, "room 3: the shock-workers at most half: %d of %d" % [_count(rows, Tiers.SHOCK), count])
 	# Room 2: the inspector assigned - one in each wave.
-	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	rows = TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2)
 	Workforce.compose_mix(rows, 2, {Tiers.SHOCK: true, Tiers.WELDER: true}, [Tiers.INSPECTOR] as Array[StringName], 0, 0)
 	for index in rows.size():
 		check_eq(_count([rows[index]], Tiers.INSPECTOR), 1, "room 2: one inspector in wave %d" % (index + 1))
 	# Room 5, all met, a fixer and a fused: each of the met in it, the fixer in
 	# the second wave, the fused standing in a shock-worker's place.
 	var all := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.INSPECTOR: true, Tiers.FIXER: true, Tiers.LOADER: true, Tiers.FUSED: true}
-	rows = TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	rows = TierPlan.waves_of(Tiers.FIGHT, true, true, Tiers.STAIRS, Tiers.SHOCK, [], 2)
 	count = _size(Workforce.swap(rows.duplicate(true)))
 	Workforce.compose_mix(rows, 5, all, [] as Array[StringName], 1, 1)
 	check_eq(_size(rows) + 1, count, "the fused counted: the room's count as it was")
@@ -103,7 +103,7 @@ func test_a_room_s_waves() -> bool:
 	check_eq(_count([rows[1]], Tiers.FIXER), 1, "the fixer in the second wave")
 	# The knob at 1: room 1 half too (its welders).
 	_knob(&"t2/shock_share_from", 1.0)
-	rows = TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
+	rows = TierPlan.waves_of(Tiers.FIGHT, false, true, Tiers.STAIRS, Tiers.SHOCK, [], 2)
 	Workforce.compose_mix(rows, 1, {Tiers.SHOCK: true}, [Tiers.WELDER] as Array[StringName], 0, 0)
 	check(_count(rows, Tiers.SHOCK) * 2 <= _size(rows), "t2/shock_share_from 1: room 1 at most half")
 	return true
@@ -117,7 +117,7 @@ func test_the_red_cap_and_the_fused_in_every_room() -> bool:
 	director.run = RunState.start(30)
 	director.run.level = 2
 	director.run.tier = TierPlan.build(30, 2)
-	director.run.path = TierPlan.STAIRS
+	director.run.path = Tiers.STAIRS
 	director.run.vent_offer = false
 	director.run.met_roles = {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.INSPECTOR: true, Tiers.FIXER: true, Tiers.LOADER: true, Tiers.FUSED: true}
 	var layout: RoomLayout = null
@@ -134,23 +134,23 @@ func test_the_red_cap_and_the_fused_in_every_room() -> bool:
 		director.free()
 		return true
 	layout.presses.clear()
-	var roles: Dictionary = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
+	var roles: Dictionary = director.call(&"_mix_roles", Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
 	check_eq(int(roles["fused"]), 1, "a met fused: one")
 	check_eq(int(roles["fixers"]), 1, "a met fixer: t2/fixers_met")
-	roles = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, true)
+	roles = director.call(&"_mix_roles", Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, true)
 	check_eq(int(roles["fused"]), 2, "§8як.9 the second half: two (t2/fused_late), %d of them at the machines" % mini(rails, 2))
 	var spots: PackedVector2Array = roles["fused_spots"]
 	check(spots.size() == 2 and spots[0].distance_to(spots[1]) >= Workshops.FUSED_APART, "apart: %s" % [spots])
 	# A room with no machine's spot: at a wall.
 	var bare := RoomTemplates.make(&"t2_shaft_room", false, director.run.assembly_picks, 3)
-	roles = director.call(&"_mix_roles", TierPlan.FIGHT, bare, 5, 3, [] as Array[StringName], false, false)
+	roles = director.call(&"_mix_roles", Tiers.FIGHT, bare, 5, 3, [] as Array[StringName], false, false)
 	check_eq(int(roles["fused"]), 1, "§8як.9 no machine's spot: one at a wall")
 	layout.presses.append(Rect2(0, 0, 1, 1))
 	layout.presses.append(Rect2(2, 0, 1, 1))
-	roles = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
+	roles = director.call(&"_mix_roles", Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
 	check_eq([int(roles["fused"]), int(roles["fixers"])], [1, 0], "two presses: the fused before the fixer (3 red)")
 	layout.presses.append(Rect2(4, 0, 1, 1))
-	roles = director.call(&"_mix_roles", TierPlan.FIGHT, layout, 5, 3, [Tiers.FIXER] as Array[StringName], true, false)
+	roles = director.call(&"_mix_roles", Tiers.FIGHT, layout, 5, 3, [Tiers.FIXER] as Array[StringName], true, false)
 	check_eq([int(roles["fused"]), int(roles["fixers"])], [0, 1], "three presses: the guarantee's fixer only, never cut")
 	director.free()
 	return true
@@ -189,7 +189,7 @@ func test_200_runs_by_the_rule() -> bool:
 					if count != 1:
 						wrong.append("%s: %d inspectors in a wave" % [tag, count])
 			var specials := roles.keys().filter(func(role: StringName) -> bool: return role != Tiers.SHOCK).size()
-			var need := 3 if int(room["ordinal"]) >= 3 and room["type"] != TierPlan.SKIRMISH else (2 if int(room["ordinal"]) >= 2 else 0)
+			var need := 3 if int(room["ordinal"]) >= 3 and room["type"] != Tiers.SKIRMISH else (2 if int(room["ordinal"]) >= 2 else 0)
 			if specials < need:
 				wrong.append("%s: %d special roles, %d wanted: %s" % [tag, specials, need, roles])
 			for role: StringName in room["met_before"]:
@@ -226,9 +226,9 @@ func _run(seed: int) -> Array[Dictionary]:
 		director.run.room = room
 		var slot: Dictionary = director.run.tier.rooms[room - 1]
 		var type: StringName = slot["type"]
-		if type == TierPlan.BOSS:
+		if type == Tiers.BOSS:
 			break
-		if TierPlan.FIGHTING.has(type) and director.run.path != TierPlan.VENT:
+		if Tiers.FIGHTING.has(type) and director.run.path != Tiers.VENT:
 			var rng := director.run.rng(RunDirector.STREAM_TIER)
 			var ordinal: int = director.call(&"_fighting_ordinal")
 			var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2, Workshops.machine_room(ordinal))
@@ -248,7 +248,7 @@ func _run(seed: int) -> Array[Dictionary]:
 				inspectors.append(wave.filter(func(e: Dictionary) -> bool: return e["role"] == Tiers.INSPECTOR).size())
 				for enemy: Dictionary in wave:
 					counts[enemy["role"]] = int(counts.get(enemy["role"], 0)) + 1
-					if enemy.get("elite", false) and bool(slot["second_half"]) and type == TierPlan.ELITE:
+					if enemy.get("elite", false) and bool(slot["second_half"]) and type == Tiers.ELITE:
 						late_elite = enemy["role"]
 			var fused := int(roles.get("fused", 0))
 			if fused > 0:
@@ -261,7 +261,7 @@ func _run(seed: int) -> Array[Dictionary]:
 				"second_half": bool(slot["second_half"]),
 			})
 		if slot["fork_after"]:
-			var path: StringName = TierPlan.STAIRS if seed % 2 == 0 else TierPlan.FLATS
+			var path: StringName = Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS
 			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunDirector.STREAM_TIER + 6), 2)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path

@@ -340,14 +340,14 @@ func _on_room_started(info: Dictionary) -> void:
 		hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 		return
 	# §8ш (task 21): a resident's room is no rest - its type says what it is.
-	var rest: bool = not info.get("fight", true) and info.get("type", &"") != TierPlan.EVENT
+	var rest: bool = not info.get("fight", true) and info.get("type", &"") != Tiers.EVENT
 	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), rest, tier_name)
 	if info.has("type"):
 		# Task 6 (rules §8а.16): the type of this room and of the next.
 		var next: StringName = info.get("next_type", &"")
 		# §8ш.7: the stray thing's room no resident's - «находка».
-		var this := Strings.of(&"ROOM_STRAY") if info.get("event", &"") == ResidentEvents.STRAY_THING else TierPlan.title_of(info["type"])
-		hud.set_tier_types(this, TierPlan.title_of(next))
+		var this := Strings.of(&"ROOM_STRAY") if info.get("event", &"") == ResidentEvents.STRAY_THING else Tiers.title_of(info["type"])
+		hud.set_tier_types(this, Tiers.title_of(next))
 	_refresh_carried()
 	_rooms_entered += 1
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)

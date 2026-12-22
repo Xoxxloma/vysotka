@@ -168,7 +168,7 @@ func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 				check(problems.is_empty(), "seed %d room %d (%s): its doors free and reached: %s" % [seed, _director.run.room, layout.id, problems])
 				break
 			var next := doors.filter(func(door: Door) -> bool: return door.is_open() and door.kind != EASTER.KIND_DOOR)
-			if next.is_empty() or _director.room_type() == TierPlan.BOSS:
+			if next.is_empty() or _director.room_type() == Tiers.BOSS:
 				break
 			(next[0] as Door).entered.emit((next[0] as Door).kind)
 			await physics_frames(3)

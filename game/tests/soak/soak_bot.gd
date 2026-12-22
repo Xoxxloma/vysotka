@@ -380,7 +380,7 @@ static func _first_room(director: RunDirector) -> bool:
 	if director.run.level != Tiers.start_tier():
 		return false
 	if Tuning.f(&"run/start_at_boss", 0.0) >= 0.5:
-		return director.state == RunDirector.State.FIGHT and director.room_type() == TierPlan.BOSS
+		return director.state == RunDirector.State.FIGHT and director.room_type() == Tiers.BOSS
 	return director.run.room <= 1 and (director.state == RunDirector.State.FIGHT or director.state == RunDirector.State.CLEARED)
 
 
@@ -517,7 +517,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 
 ## The seconds of a fight the room may take: a boss's BOSS_LIMIT_SEC (the Kadrovik's KADR_LIMIT_SEC).
 func _limit(director: RunDirector) -> float:
-	if director.room_type() != TierPlan.BOSS:
+	if director.room_type() != Tiers.BOSS:
 		return _room_limit_sec
 	return KADR_LIMIT_SEC if director.room_info().get("layout", "") == OfficeRooms.BOSS_HALL_ID else BOSS_LIMIT_SEC
 
