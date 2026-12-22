@@ -1,19 +1,11 @@
-## Acceptance, the author's task 25 section 1 («Сильный удар срабатывает всегда»; «Готово, когда»: «ПКМ
-## в бою срабатывает всегда или явно говорит, почему нет»), with rules 8ya-d.5a-5b - what the other
-## suites leave (the break by a blow and «СОРВАН»: test_qa_strike10; the misfire: test_qa_play25):
-## - «Рывок во время замаха отменяет его, но нажатие ПКМ запоминается: удар выходит сразу после
-##   рывка»;
-## - «Буфер ввода 0,2 с. ПКМ, нажатая в конце ... паузы, срабатывает, как только можно»;
-## - «Нажатие в паузе 1,2 с (раньше буфера) — сухой щелчок ... Тишины не бывает»: refused and told
-##   (Events.strike_refused - the click and the grey blink are its), no blow when the pause ends.
-## The strike of the game's drum, the loop (§8ящ): the solo blow and its pause of 1 s (the old presets' 1.2).
-## The code by name: Strike (is_winding_up, cooldown_left, refusals, dash_cancels), Player.is_dashing,
-## Events.strike_refused.
+## Acceptance, rules §8яд.5a-5b with §8ящ: the strong strike always fires or says why not - a dash in the windup
+## cancels it and the strike comes right after; a press in the pause's last 0.2 s fires at its end; earlier refused
+## and told (Events.strike_refused). The break by a blow: test_qa_strike10; the misfire: test_qa_play25.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
 const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0, &"creep/hp": 100000.0}
-## Rules 8c.1-2, task 25 §1; §8ящ: the solo blow's pause 1 s.
+## Rules 8c.1-2; §8ящ: the solo blow's pause 1 s.
 const WINDUP := 0.25
 const COOLDOWN := 1.0
 
@@ -62,8 +54,8 @@ func _reset(bag: Enemy) -> void:
 	await physics_frames(2)
 
 
-## Section 1: a dash in the windup cancels it, the press kept - the strike comes as soon as the dash
-## is over (its windup begins at once, its blow lands), none in the dash.
+## A dash in the windup cancels it, the press kept - the strike comes as soon as the dash is over (its windup begins
+## at once, its blow lands), none in the dash.
 func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	await _setup(25101)
 	var strike := _strike_node()
@@ -105,8 +97,8 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	return true
 
 
-## Section 1: RMB pressed in the last 0.2 s of the pause (§8ящ: 1 s) fires as soon as the pause ends; RMB
-## earlier in the pause is refused and told (strike_refused), and no blow follows its end.
+## RMB pressed in the last 0.2 s of the pause (§8ящ: 1 s) fires as soon as the pause ends; RMB earlier in the pause
+## is refused and told (strike_refused), and no blow follows its end.
 func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _setup(25102)
 	var strike := _strike_node()

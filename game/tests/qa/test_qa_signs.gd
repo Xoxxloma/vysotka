@@ -1,10 +1,6 @@
-## Acceptance, rules 10.9 (93f522c) with §8б.19 (task 47.4, 79a70d09: shown only with the
-## hero at the door): the sign of an open door stands in front of
-## its doorway - 1.6 m from the wall, 1 m up, in the door's colour, wrapped to a
-## width of 3.2 m. No sign goes under the room line at the top of the screen, even
-## with the hero at the doors and the camera against the north edge. The controls
-## hint is at the bottom of the screen in the first two rooms of the run, and
-## always on the pause's «Управление» (task 47.3, eb61d786: on the pause itself none).
+## Acceptance, rules §10.9 with §8б.19: an open door's sign stands before its doorway (1.6 m out, 1 m up, the door's
+## colour, wrapped to 3.2 m), shown only with the hero at the door, never under the room line at the top; the
+## controls hint at the bottom in the run's first two rooms and on the pause's «Управление» (none on the pause).
 extends "res://tests/qa/qa_base.gd"
 
 const FAST := {&"wave/spawn_telegraph": 0.0}
@@ -31,12 +27,10 @@ static func on_screen(label: Label3D, camera: Camera3D) -> Rect2:
 	return rect
 
 
-## Checks every open door's sign where it stands, and against the room line with
-## the hero at each door, on every screen of SCREENS. Rules §8б.19 (task 47.4,
-## 79a70d09): the line shows only with the hero at its door (Door.is_hint_shown()) -
-## far off none; its colour the door's: the interface's muted ochre Palette.UI_HEAD,
-## the rest's green (§8н.3 of 25fc96f4), never white; the way's sign is the stencil on
-## the floor (DoorStencil, test_qa_doors47).
+## Checks every open door's sign where it stands, and against the room line with the hero at each door, on every
+## screen of SCREENS. Rules §8б.19: the line shows only with the hero at its door (Door.is_hint_shown()) - far off
+## none; its colour the door's: the interface's muted ochre Palette.UI_HEAD, the rest's green (§8н.3), never white;
+## the way's sign is the stencil on the floor (DoorStencil, test_qa_doors47).
 func _check_signs(where: String) -> void:
 	var doors: Array[Door] = []
 	for door in arena.get_doors():
@@ -128,7 +122,7 @@ func test_the_controls_hint_in_the_first_two_rooms_and_in_the_pause() -> bool:
 		await clear_room()
 		if room < 2:
 			check(await walk_through(next_door()), "control: on to the next room")
-	# Room 1·3: no hint on the screen; the pause's «Управление» shows the controls (47.3).
+	# Room 1·3: no hint on the screen; the pause's «Управление» shows the controls.
 	await press_key(KEY_ESCAPE)
 	await frames(2)
 	check(PauseOverlay.is_menu_open(tree), "control: the pause menu is open")

@@ -1,21 +1,6 @@
-## Acceptance, rules 7 (the jumper and the kamikaze, D-035/D-036) and 8c.15 (task
-## 10; R-52, 85f78c6, 40cb438): the late specials of the tier, grey capsules.
-## The jumper: 35 health, 6 m/s; hops 6-10 m off the hero; every 3 s it leaps at him
-## - an aim of 2 m follows him 0.5 s and freezes 0.3 s before the landing; 15 to the
-## hero in the circle (40cb438: the hero only); stuck 1.0 s after - a series (35)
-## kills it; in the flight no stun and no push take it.
-## The kamikaze: 40 health, 3.5 m/s; its fuse lights when the hero is within 2.5 m
-## or it takes any damage - 1.2 s, standing (40cb438), then a blast of 3.5 m: 30 and
-## 14 m/s to the hero - its own spared (no friendly fire of the enemies); killed lit - the blast at once; knocked into the shaft - an empty
-## blast; the blast's blow is «area» (40cb438).
-## 8c.15 (R-52, §8в.15): in every fight and horde of the tier's second
-## half 1-2 of them together, each a kamikaze or a jumper, in the room's last wave;
-## never two kamikazes in a wave (7); none in the first half, in skirmishes and elite
-## rooms.
-##
-## The code (game-developer's e124de1): Jumper (is_leaping, is_stuck, aim_point,
-## aim_follows), Kamikaze (is_lit, fuse_left), TierPlan.late_specials, Roles.
-## Until the code holds `jumper/hp`, PENDING.
+## Acceptance, rules 7 and §8в.15: the late specials. The jumper (35 health, 6 m/s) leaps every 3 s - an aim follows
+## 0.5 s, freezes 0.3 s, 15 to the hero, stuck 1.0 s, untouchable in flight; the kamikaze (40, 3.5 m/s) lights within
+## 2.5 m or hurt, stands 1.2 s, blasts 3.5 m: 30, 14 m/s, area. 1-2 in the last wave past the middle. PENDING: `jumper/hp`.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
@@ -74,9 +59,9 @@ func test_their_numbers() -> bool:
 	return true
 
 
-## 7, 40cb438: a leap - the aim follows the hero 0.5 s then stands 0.3 s, he moving
-## the whole time; the jumper lands where the aim stood; the hero in it takes 15, a
-## creep in it nothing; stuck 1.0 s; a stun and a push in the flight change nothing.
+## 7: a leap - the aim follows the hero 0.5 s then stands 0.3 s, he moving the whole time; the jumper lands where
+## the aim stood; the hero in it takes 15, a creep in it nothing; stuck 1.0 s; a stun and a push in the flight change
+## nothing.
 func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 	await _setup(10702)
 	var jumper := await _special(JUMPER, _ahead(8.0), true)
@@ -157,8 +142,8 @@ func test_a_series_kills_the_stuck_jumper() -> bool:
 	return true
 
 
-## 7, 40cb438: the fuse - lit when the hero comes within 2.5 m, standing, 1.2 s,
-## then the blast: 30 to the hero and to a creep 3 m off, nothing at 4 m, 14 m/s.
+## 7: the fuse - lit when the hero comes within 2.5 m, standing, 1.2 s, then the blast: 30 to the hero and to a
+## creep 3 m off, nothing at 4 m, 14 m/s.
 func test_the_kamikaze_lights_stands_and_blows() -> bool:
 	await _setup(10704)
 	var kamikaze := await _special(KAMIKAZE, _ahead(6.0), true)
@@ -207,8 +192,8 @@ func test_the_kamikaze_lights_stands_and_blows() -> bool:
 	return true
 
 
-## 7, 40cb438: any damage lights it; killed lit - the blast at once, its blow on the hero
-## «area»; its own by it spared; knocked into the shaft - no blast.
+## 7: any damage lights it; killed lit - the blast at once, its blow on the hero «area»; its own by it spared;
+## knocked into the shaft - no blast.
 func test_the_kamikaze_damage_death_and_the_shaft() -> bool:
 	await _setup(10705, {&"creep/hp": 20.0})
 	var kamikaze := await _special(KAMIKAZE, _ahead(8.0), false)
@@ -270,10 +255,9 @@ func test_the_late_specials_draw() -> bool:
 	return true
 
 
-## Rules 8як.17 (3544a65; the author: «хилера и прыгуна я практически не видел»; game-developer-3's
-## TierPlan.role_shares): each rare role its share of the tier's fighting rooms, in creeps' places -
+## Rules 8як.17 (TierPlan.role_shares): each rare role its share of the tier's fighting rooms, in creeps' places -
 ##   - the healer from the 3rd fighting room in every second one, in the second half in every one; in such
-##     a room at least one, at most roles/healer_per_wave a wave (how many a wave the author decides);
+##     a room at least one, at most roles/healer_per_wave a wave;
 ##   - the jumper from the 2nd in every second one, 1-2 a room, one a wave from the second wave (both in
 ##     the last when there are fewer);
 ##   - the kamikaze in the second half in every third, 1, in the last wave;
@@ -283,8 +267,8 @@ func test_the_late_specials_draw() -> bool:
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 
 
-## The shares on the game's tier: a fight or a horde past the middle has R-52's 1-2 jumpers or kamikazes
-## on top in its last wave (§8в.15) - its jumpers and kamikazes are not the shares' alone, not counted here.
+## The shares on the game's tier: a fight or a horde past the middle has §8в.15's 1-2 jumpers or kamikazes on top in
+## its last wave - its jumpers and kamikazes are not the shares' alone, not counted here.
 func _walk_the_shares() -> bool:
 	await start_main(10709, {
 		&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
@@ -329,8 +313,8 @@ func _walk_the_shares() -> bool:
 		print("SHARES %s: healers %s, jumpers %s, kamikazes %s" % [label, healers, jumpers, kamikazes])
 		if healer_room:
 			share_rooms["healer"] += 1
-			# How many a wave is the author's still (the lead): by the knob roles/healer_per_wave - at most
-			# that in a wave, at least one in the room.
+			# How many a wave is open in the rules: by the knob roles/healer_per_wave - at most that in a wave, at
+			# least one in the room.
 			var per_wave := roundi(Tuning.f(&"roles/healer_per_wave", 2.0))
 			var total := 0
 			for wave: int in healers:
@@ -382,6 +366,6 @@ func _a_door() -> StringName:
 	return &""
 
 
-## 8як.17: a walk of the tier by the shares (R-52's rooms apart for the jumper and the kamikaze).
+## 8як.17: a walk of the tier by the shares (§8в.15's rooms apart for the jumper and the kamikaze).
 func test_the_specials_come_in_the_last_wave_past_the_middle() -> bool:
 	return await _walk_the_shares()

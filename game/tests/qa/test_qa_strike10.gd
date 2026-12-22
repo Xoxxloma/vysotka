@@ -1,17 +1,6 @@
-## Acceptance, rules 8c.1-2 and 8c.4 (task 10, D-045; 823cab3, 58b3cbc, 3ab9ddb,
-## df8b51d, fb3dfe3): the strong strike instead of the grab.
-## 1: RMB; the hero stands `strike/windup` 0.25 s, a blow on him breaks it off;
-##    «Разгон» cut it by a third before §8яс (now the finisher's pause). Arc 110 deg, 2.4 m to the body, everyone in it;
-##    the brute pushed x0.5, the finisher still x0.25.
-## 2 with §8ящ: on the game's drum, the loop, the strike is the solo blow - 30 and 17 m/s,
-##    1 s before the next (the old presets' whole strike was 20, 16 m/s and 1.2 s).
-## 4 (R-46): the sign at the boss's door says «отбрось в неё крипа»; «Разгон» - §8яс: always
-##    offered, and it cuts the finisher's pause, not the windup.
-## The loop's drum and its shots: test_qa_loop10.
-##
-## The code (game-developer's slice 10.1): Strike under the player's WeaponMount
-## (is_winding_up(), struck), Upgrades «windup». Until the code
-## holds `strike/windup`, PENDING.
+## Acceptance, rules §8c.1-2, §8c.4 with §8ящ: the strong strike on RMB - a 0.25 s windup the hero stands through,
+## a pushing blow breaks it; arc 110 deg, 2.4 m to the body, everyone in it; the solo blow 30 and 17 m/s, 1 s to the
+## next; «Разгон» cuts the finisher's pause; the boss door's sign. PENDING until `strike/windup`.
 extends "res://tests/qa/qa_base.gd"
 
 ## The hero stands here and aims along +X; the floor ahead is open in the grey room
@@ -147,9 +136,8 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	if began >= 0.0 and not hits.is_empty():
 		check_near(float(hits[0]["t"]) - began, WINDUP, "§8c.1 the windup is 0.25 s (strike/windup)", 2.0 * TICK)
 	check(moved < 0.05, "§8c.1 the hero stands through the windup though a move is held (moved %.2f m)" % moved)
-	# Task 25 §1 with 8ya-d.5b (the critic): a creep's light blow (no push) in the windup - he is
-	# hurt, the strike still lands; a blow that pushes him 6 m/s or more breaks it - nothing lands,
-	# «СОРВАН» by the hero (it was: any blow broke it, §8c.1).
+	# §8яд.5b: a creep's light blow (no push) in the windup - he is hurt, the strike still lands; a blow that pushes
+	# him 6 m/s or more breaks it - nothing lands, «СОРВАН» by the hero.
 	await game_seconds(COOLDOWN + 0.2)
 	bag.global_position = _ahead(1.5, 0.0)
 	bag.clear_knockback()
@@ -188,9 +176,8 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	return true
 
 
-## 1 with §8яс (step 2 of the styles, on both steps - the lead 10 Dec): «Разгон» no longer cuts the strike's windup
-## (its 0.25 s as without it; the finisher's pause it cuts now: test_qa_upgrades); offered (R-47 gone: the
-## fists' series is always there).
+## 1 with §8яс (on both steps of the styles): «Разгон» does not cut the strike's windup (its 0.25 s as without it;
+## the finisher's pause it cuts: test_qa_upgrades); always offered.
 func test_razgon_leaves_the_windup_and_comes_with_the_strike() -> bool:
 	var up := global_script(&"Upgrades")
 	await _setup(10102, {&"creep/hp": 500.0})
@@ -269,8 +256,8 @@ func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> boo
 	return true
 
 
-## 1, §8ящ: the solo blow - 30 and 17 m/s (about 4.8 m of slide); the brute 8.5 m/s (x0.5), his finisher
-## still 3 m/s; «Гидравлика» 17 x √1.4 (catalog ур. 1, task 67).
+## 1, §8ящ: the solo blow - 30 and 17 m/s (about 4.8 m of slide); the brute 8.5 m/s (x0.5), his finisher still
+## 3 m/s; «Гидравлика» 17 x √1.4 (the catalog's ур. 1).
 func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	await _setup(10106, {&"creep/hp": 500.0})
 	var creep := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -305,8 +292,8 @@ func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	await game_seconds(0.5)
 	check_near(flat_distance(brute.global_position, before), 0.15, "§2.14/§8c.1 the finisher still pushes the brute 3 m/s (0.15 m)", 0.06)
 	await finish()
-	# «Гидравлика» (the catalog by levels, task 67: ур. 1 at power 1 «отброшенный враг летит в 1,4 раза дальше»;
-	# the way goes as the speed's square): 17 x √1.4 ≈ 20.1 m/s (was «вдвое дальше» before §8яь).
+	# «Гидравлика» (the catalog's ур. 1 at power 1: «отброшенный враг летит в 1,4 раза дальше»; the way goes as the
+	# speed's square): 17 x √1.4 ≈ 20.1 m/s.
 	var up := global_script(&"Upgrades")
 	await _setup(10107, {&"creep/hp": 500.0})
 	up.call(&"apply", {&"hydraulics": 1})
@@ -353,7 +340,7 @@ func test_the_next_strike_waits_1_s() -> bool:
 	return true
 
 
-## 4 (R-46): the sign at the boss's door - «отбрось в неё крипа» with the strike.
+## 4: the sign at the boss's door - «отбрось в неё крипа» with the strike.
 func test_the_boss_door_says_knock_her_creep_into_her() -> bool:
 	await start_main(10111, {
 		&"creep/damage": 0.0,

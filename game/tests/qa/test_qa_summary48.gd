@@ -1,22 +1,6 @@
-## Acceptance, rules 8яж.7 (task 48.5, the author: «карточка, которая после игры отображается, её бы
-## тоже в общем дизайне отрисовать»; on the frames: «плашка хорошая, оставляем»; game-developer-3's
-## 3c885115, the rules a33867af): the run's end in the pause's design.
-## - The plate over the shelter: the pause's dark plate with its
-##   ochre rim; words cream, headings the interface's ochre (Palette.UI_HEAD); no white, no signal
-##   colour (a death not orange, a victory not green).
-## - The plate: its heading the place («Ярус 2 · Цеха»), its numbers tiles beside it (the number, its
-##   word under it: «11 комнат · +140 лом · 72 психоз»); the results on the left (п. 6), «Улучшения» on
-##   the right - the run's cards as «Прокачка» shows them: a poster's top, a frame with the first letter
-##   for a card with none, its level's marks (§8яь.1, task 67: ●●○ on one taken again, ●○○ once;
-##   the «×N» gone), its name under it (a long word smaller, never
-##   broken); 14 cards at most, 7 a row, the rest «и ещё N» beside «Улучшения»; no cards, no
-##   «Улучшения». Still over «Дом помнит» (8ц.8): the longest case of two tiers with 16 cards ends at
-##   570 px of 900.
-## - The cards: RunDirector.summary()["cards"] - {id: times}, in the order taken; not in the run's log.
-## From 8яж.4 (kept): «{interact} — дальше» at the plate's bottom.
-## The code by name (game-developer-3's 3c885115): SummaryPlate panel, label, tiles, stats, cards,
-## close_hint, show_summary; RunCards views() ("Art", "Frame", "Pips", "Name"), ids(); RunDirector
-## run_ended.
+## Acceptance, rules §8яж.7: the run's end plate in the pause's design - dark plate, ochre rim, cream words, no white or
+## signal colour; heading, tiles, results left, the run's cards right (level marks §8яь.1, 14 at most, 7 a row, «и ещё
+## N»), still over «Дом помнит» (§8ц.8); «{interact} — дальше» at the bottom (§8яж.4). Cards: RunDirector.summary().
 extends "res://tests/qa/qa_base.gd"
 
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
@@ -71,7 +55,7 @@ static func _cards(with_poster: bool, count: int) -> Array[StringName]:
 static func _sixteen() -> Array[StringName]:
 	var out: Array[StringName] = _cards(true, 8)
 	out.append_array(_cards(false, 16 - out.size()))
-	# Task 53: every card of the catalog has its poster - the rest with posters too.
+	# Every card of the catalog has its poster - the rest with posters too.
 	for id: StringName in PAUSE47._cards():
 		if out.size() < 16 and not out.has(id):
 			out.append(id)
@@ -238,7 +222,7 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	check(await _out_of_the_shelter(), "control: out of the shelter, room 1")
 	var poster: Array[StringName] = _cards(true, 1)
 	var bare: Array[StringName] = _cards(false, 1)
-	# Task 53: every card of the catalog has its poster - the one without is an id outside the posters.
+	# Every card of the catalog has its poster - the one without is an id outside the posters.
 	if bare.is_empty():
 		bare = [&"qa_bare_card"]
 	check(poster.size() == 1 and bare.size() == 1, "control: a card with a poster and one without in the catalog")

@@ -1,18 +1,6 @@
-## Acceptance, task 63 (rules §8яс.17-24, §12.7; 81b2f11f, 675edff7, faed259b; the author: «мне нужно
-## сделать по 2-3 забега каждым типом (для этого тебе видимо нужно будет мне как то генерить карточки так
-## чтобы я собирал один тип)»; «с какой то средней прокачки чтобы не умирать сразу»):
-## - §8яс.17: «Стиль забега» in the pause - each press the next style, kept in the player's settings; a
-##   choice mid-run says «(со следующего забега)»;
-## - §8яс.18-21: a run of one style (the setting fixed before its first room) - every choice of upgrades
-##   after a room holds only that style's cards and the neutral ones; with step 2 of the styles the
-##   crossings only with it in their pair; the record's header says `run_style`;
-## - §8яс.24: in such a run the meta is the preset «средняя» whatever the save holds, the save's purchases
-##   untouched; «любой» - the save's;
-## - §12.7: the events' file beside the record - every line valid JSON, no indent, its head (format, seed,
-##   the streams' columns), a line a closed room {level, room, codes, rows}; the room's counters add up to
-##   its sums: `by_tag` damage = `damage_dealt`, `attacks` hits = `hits_taken_by`.
-## The real game: main.tscn, the drum's loop with its rewards, an upgrade after every room, the cards
-## taken by their keys, the room left through its door.
+## Acceptance, rules §8яс.17-24, §12.7 in main.tscn (the loop, an upgrade after every room): the pause's «Стиль забега»
+## (17); a run of one style offers only its cards and crossings, its header says it (18-21); its meta the preset
+## «средняя» (24); the events' file - valid JSON lines, the room's counters adding up to its sums (§12.7).
 extends "res://tests/qa/qa_base.gd"
 
 const RUN := {

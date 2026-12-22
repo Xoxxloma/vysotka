@@ -1,13 +1,9 @@
-## Acceptance, autonomous run 2, A11 (rules design.md §8ящ.4), carried into the game's rule by task 65
-## (`[АВТОР]` 16.12: «удар точно должен быть отдельно»; game-developer: the probe's words of mode 1 are the keys'
-## own now, no `_SPLIT` / `_HOLD`, no `strike/mode`): in the real game (main.tscn) the archive's cards «Рыжий»,
-## «Громила», «Элита», «Наладчик» and the teacher's drum talk say the strong strike does not shoot - the drum
-## shoots on its own command, a passive misfire is no shot (no word of a weak strike).
-## Read by the code's names: Archive.card_text(role), the shelter's BasementTalk (line_text, line_index, next,
-## answers, answer), ShelterTalks / Dialogues, MetaStore.
+## Acceptance, rules §8ящ.4 in main.tscn: the archive's cards «Рыжий», «Громила», «Элита», «Наладчик» and the teacher's
+## drum talk say the strong strike does not shoot - the drum shoots on its own command, a passive misfire is no shot.
+## Read by the code's names: Archive.card_text(role), BasementTalk, ShelterTalks / Dialogues, MetaStore.
 extends "res://tests/qa/qa_base.gd"
 
-## §8ящ.4: the cards' keys and what each says now (the probe's words of mode 1, A11).
+## §8ящ.4: the cards' keys and what each says.
 const CARDS := {&"hero": "CARD_HERO_TEXT", &"brute": "CARD_BRUTE_TEXT", &"elite": "CARD_ELITE_TEXT", &"fixer": "CARD_FIXER_TEXT"}
 const CARD_WORDS := {
 	&"hero": "стреляет заряженный барабан отдельно", &"brute": "один сильный удар",

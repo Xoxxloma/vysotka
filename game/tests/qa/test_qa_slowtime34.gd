@@ -1,22 +1,11 @@
-## Acceptance, rules 8yao.2 (task 34.2, D-082; game-developer-3's 77988616) and its «done when» (34_plan.md):
-##   «Четвёртое измерение» (slowtime, an active): for slowtime/sec 3 s everything round is slowtime/slow 95 %
-##   slower - the enemies, the shots, the beams, the hazards, the lifts; the hero, his blows and shots as ever;
-##   a boss by the same 95 % but slowtime/boss_sec 1.5 s, its retinue as any enemy 3 s (task 64.8: with a boss in the room all of it 1.5 s); the world goes grey, the
-##   sound muffled, the hero in his colour; no violet (the psychosis's).
-## Done when (34.2): an enemy, a shot x0.05 for 3 s; the hero x1; a boss 1.5 s. Measured by what moves: a creep
-## chasing the hero, a shooter's rivet in flight, the hero's run, the Trio's walk (before 1.5 s and after); the
-## effect's node (group slowtime) shown() {grey, ...}, the sound by AudioBuses.slowtime_muffled(); 3 s on all as
-## before. The beams, hazards and lifts go through the same world clock (game-developer-3's WorldTime) -
-## game-developer-3's test_slowtime34 has each. By the game's way: the drum's loop, «Четвёртое измерение» in
-## chamber 1 under the hammer, F (§8ящ). PENDING till the game has the chamber.
-## Task 67.3б (levels.csv): those 3 s at 95 % are the chamber's level 3; its level 1 (the knobs' defaults) is
-## 2 s at 80 % - the clock measured at level 3's numbers (KNOBS), the defaults checked as level 1's.
+## Acceptance, rules §8яо.2: «Четвёртое измерение» slows everything round by slowtime/slow for slowtime/sec - enemies,
+## shots, hazards - the hero as ever; with a boss in the room all of it for a share of the time; the world grey, the
+## sound muffled. Cast by the loop's F (§8ящ); measured at level 3's numbers (KNOBS). PENDING till the chamber is in.
 extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
 const SLOW := 0.95
-## Task 70.2 (the author 17.12: «срезать точно 50%»): level 1 1 s (was 2); with a boss half of
-## slowtime/sec (slowtime/boss_share 0.5, was slowtime/boss_sec 1.5 s) - here SEC 3 s pinned: 1.5 s.
+## Level 1 lasts 1 s; with a boss half of slowtime/sec (slowtime/boss_share 0.5) - here SEC 3 s pinned: 1.5 s.
 const SEC_L1 := 1.0
 const SLOW_L1 := 0.8
 const BOSS_SHARE := 0.5
@@ -36,7 +25,7 @@ func test_an_enemy_x0_05_for_3_s_and_the_world_grey() -> bool:
 	if not await _setup(34201):
 		return true
 	# Far off (10 m): on its full run all the while, never near the strong strike - a creep the strike hits flies
-	# back by its knock-back (the world's motion, x0.05 too: game-developer-3), no walk to measure.
+	# back by its knock-back (the world's motion, x0.05 too), no walk to measure.
 	var creep := await _enemy(&"creep", player.global_position + _inward() * 10.0)
 	await game_seconds(0.3)
 	var before := await _speed_of(creep, 0.5)
@@ -103,8 +92,8 @@ func test_a_shot_slow_the_hero_not() -> bool:
 	return true
 
 
-## The Trio slowed only her first 1.5 s: x0.05 at 1 s, as ever at 2 s; task 64.8 (the author: «в боссах
-## все должно быть половиной»): the world's slow over with hers - its grey and muffle too.
+## The Trio slowed only her first 1.5 s: x0.05 at 1 s, as ever at 2 s; with a boss in the room the world's slow is
+## over with hers - its grey and muffle too.
 func test_a_boss_slowed_1_5_s() -> bool:
 	if not await _setup(34203):
 		return true
@@ -136,7 +125,7 @@ func _speed_of(enemy: Node3D, seconds: float) -> float:
 	return flat_distance(enemy.global_position, from) / seconds
 
 
-## F (§8ящ, task 65: the loop's shot) with «Четвёртое измерение» under the hammer: true once the world is slow.
+## F (§8ящ: the loop's shot) with «Четвёртое измерение» under the hammer: true once the world is slow.
 func _cast() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)

@@ -1,16 +1,6 @@
-## Acceptance, autonomous run 2 (docs/tasks/autonomous-2.md, A2; rules design.md §8ящ), carried into the game's
-## rule by task 65 (`[АВТОР]` 16.12: «удар точно должен быть отдельно»; game-developer: no `strike/mode` any more,
-## the probe's mode 1 is the rule): in the real game (main.tscn, the drum's loop, preset 7), by real presses -
-## where the developers' test (test_strike_split65) does not look: the shot on F beside the other buttons.
-## §8ящ: «ПКМ — только сильный удар, барабан не спрашивается, выстрела нет никогда… Выстрел каморой под курком —
-## F: сразу, без замаха и без удара… Q — случайная камора, как §8яу.12… F … не задевает Q, R, рывок (пробел) и
-## ампулу (C)». The solo blow 30.
-## The other rules the buttons keep: §8яу.12 (Q at a charged drum: one random charged chamber fires, the charge
-## its price), §9 (R - the spin - only in the old presets: nothing in the loop), §1.2 (the dash 3.5 m, a charge
-## spent), §8яа.3 / §8яу.8 (the ampoule: psychosis to the floor, the floor +5, one spent; the floor's model as the
-## game has it).
-## Read by the code's names: DrumController (is_ready, cooldown_left, drum.hammer, ampoules_left,
-## psychosis_total / _floor, raise_floor_to, set_psychosis_total), Player.get_dash_charges, the shots' event.
+## Acceptance, rules §8ящ in main.tscn (the drum's loop, preset 7) by real presses: RMB only the solo blow (30), no
+## shot; F fires the hammer's chamber at once and leaves Q (§8яу.12), R (§9), the dash (§1.2) and the ampoule
+## (§8яа.3, §8яу.8) their own. The developers' test_strike_split65 does not press the buttons.
 extends "res://tests/qa/qa_fight51.gd"
 
 ## §8ящ.3: the solo blow's damage.

@@ -1,9 +1,6 @@
-## Acceptance, rules 8yat (task 44.4, step 1; the author: «на первом уровне мне было вначале очень тяжело»): the
-## soft start of tier 1 - its first tier/soft_rooms 3 fighting rooms in every run only skirmishes and fights, no
-## brute, jumper or kamikaze (creeps in their places), no elite, no decree, a fall 10 (tier/soft_fall) not 25;
-## nothing on the screen; the record: a room's «soft» 1, the run's health entering tier 1's fourth fighting room.
-## 0: the rule off; tier 2 has none. In the game: runs walked room by room, every enemy that came watched.
-## (Every path of the plan on 50 seeds: game-developer's test_soft_start44.)
+## Acceptance, rules §8ят: the soft start of tier 1 - its first tier/soft_rooms fighting rooms only skirmishes and
+## fights, no brute, jumper, kamikaze, elite or decree, a fall 10 (tier/soft_fall); the record's «soft» and health
+## entering the fourth fighting room; off at 0, none on tier 2. Every plan path on 50 seeds: test_soft_start44.
 extends "res://tests/qa/qa_base.gd"
 
 const SEEDS: Array[int] = [44401, 44402, 44403, 44404, 44405, 44406]

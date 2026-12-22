@@ -1,27 +1,6 @@
-## Acceptance, rules 8н.7-9, 15а-б (task 19, D-056; 1d44c76, e5bf65e, 81f96e9 R-85..R-88,
-## e0adc9d, c8c625e, 2a7219b; the author's tasks/19_menu.md 5): a new game's start and the
-## death.
-## 7: a new game's first start - the empty basement (the same things and light, none of
-##    the three, no talks, no buys); its heavy door - the hall: a template with no fight,
-##    about 10 x 8 m, the board on its north wall over the way to room 1 with «ВЫХОДЫ ИЗ
-##    ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ» - first and over again as one enters
-##    (15б), led/hall_speed 5 signs a second, the way on open at once (task 64.1; it was after one pass of it); the
-##    Housekeeper's eye; the camera and the HUD as the shelter's, «Холл». The hall only
-##    in a new game's first run.
-## 8: the death - violet noise about 1.5 s, the basement, the hero at the shelter's start;
-##    no «вы погибли»; the summary «Ярус 1 · комнат N · лом +N · психоз N» over the shelter
-##    about 6 s (R-85: the rooms cleared, the psychosis at the run's end); 15б: no input
-##    shuts it in its first second, moving never, E / the punch / Esc after it; the
-##    glitches off - the noise a plain fade.
-## 9: the three after the first return (story/returns); R-88: a save with progress and no
-##    story/returns counts as returned; story/intro 0 - as before 8н.
-##
-## The code (game-developer, his names of 5 December): MetaStore.story_returns(),
-## has_returned(), breakthroughs(); RunDirector.State.HALL, hall_board() (HallBoard: shown,
-## passes, goal(), goal_passed), hall_open(), three_in_shelter(), story() (StoryDirector:
-## noise - DeathNoise is_playing(), faded_only; plate - SummaryPlate is_open(), text()),
-## summary() (rooms_done, psychosis); RoomTemplates.LOBBY. By name only: PENDING till
-## `static func story_returns(` is in the code.
+## Acceptance, rules §8н.7-9, 15а-б: a new game's start - the empty basement, the hall with its board, open at once,
+## only in the first run (7); the death - noise, the shelter, the summary plate and its input guard (8); the three
+## after the first return, an old save counts as returned (9). PENDING till `static func story_returns(` is in.
 extends "res://tests/qa/qa_base.gd"
 
 const META := "res://core/save/meta_store.gd"
@@ -47,8 +26,8 @@ func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
-	# A run that ended here with no shelter after it leaves its summary for the next
-	# scene (StoryDirector.pending_summary, static - game-developer): not past this test.
+	# A run that ended here with no shelter after it leaves its summary for the next scene
+	# (StoryDirector.pending_summary, static): not past this test.
 	if ResourceLoader.exists("res://story/story_director.gd"):
 		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
 
@@ -115,7 +94,7 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	await physics_frames(5)
 	check(_in_basement(), "control: the run opens in the shelter")
 	check(not bool(_meta().call(&"has_returned")), "control: a new game - no return")
-	# §8н.8 (82c55c8): the first start too - in the doctor's chair, the same in the empty basement.
+	# §8н.8: the first start too - in the doctor's chair, the same in the empty basement.
 	await _the_hero_wakes_in_the_doctor_s_chair("at a new game's first start")
 	check(not bool(director.call(&"three_in_shelter")), "§8н.7 a new game: none of the three")
 	check(_allies_shown().is_empty(), "§8н.7 no figure of the three: %s" % [_allies_shown().map(func(n: Node) -> String: return String(n.name))])
@@ -147,9 +126,8 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	return true
 
 
-## 7, 15б: the hall after the empty basement - no fight, about 10 x 8 m, the board north
-## over the way on with the goal first and again, 5 signs a second, the way on open after
-## one pass; the eye; «Холл»; the way on to room 1.
+## 7, 15б: the hall after the empty basement - no fight, about 10 x 8 m, the board north over the way on with the
+## goal first and again, 5 signs a second, the way on open at once; the eye; «Холл»; the way on to room 1.
 func test_the_hall_its_board_and_its_way_on() -> bool:
 	_fresh_meta()
 	await start_main(19202, NEW_GAME)
@@ -176,8 +154,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	if way != null:
 		var way_at := arena.to_local(way.global_position)
 		check(absf(board_at.x - way_at.x) <= 2.0 and way_at.z <= -size.y * 0.5 + 1.0, "§8н.7 over the way to room 1: the board x %.1f, the way x %.1f" % [board_at.x, way_at.x])
-	# The goal first and over again; task 64.1 (the author: «дверь после убежища ЗАКРЫТА
-	# очень долго»): the way open at once, no longer after one pass of the line.
+	# The goal first and over again; the way open at once.
 	var only_goal := true
 	var opened_at := -1.0
 	var started := clock.now
@@ -213,10 +190,9 @@ func test_the_hall_only_in_the_first_run() -> bool:
 	return true
 
 
-## §8н.8 (82c55c8, the author): the hero comes to in the doctor's chair (car_seat_bench) at
-## every return and the first start - seated (player.is_seated(), game-developer), his body
-## by the chair (Basement.HERO_SEAT); he stays seated with no input; the first move stands
-## him up and he walks. Only where the code has is_seated (till then a NOTE).
+## §8н.8: the hero comes to in the doctor's chair (car_seat_bench) at every return and the first start - seated
+## (player.is_seated()), his body by the chair (Basement.HERO_SEAT); he stays seated with no input; the first move
+## stands him up and he walks. Only where the code has is_seated (till then a NOTE).
 func _the_hero_wakes_in_the_doctor_s_chair(when: String, stand_up: bool = true) -> void:
 	if not player.has_method(&"is_seated"):
 		print("NOTE §8н.8 the doctor's chair (%s) - awaits player.is_seated() in the code" % when)
@@ -286,12 +262,11 @@ func _kill_the_hero() -> void:
 	await physics_frames(2)
 
 
-## 8, R-85, 15б: the death - violet noise about 1.5 s (the game has no end screen), no «погибли»; the
-## shelter, the hero at its start; the summary of the cleared rooms and the psychosis at
-## the end; not shut by input in its first second, never by moving; E shuts it after;
-## a return counted - the three there.
+## 8, 15б: the death - violet noise about 1.5 s (the game has no end screen), no «погибли»; the shelter, the hero at
+## its start; the summary of the cleared rooms and the psychosis at the end; not shut by input in its first second,
+## never by moving; E shuts it after; a return counted - the three there.
 func test_the_death_noise_the_shelter_and_the_summary() -> bool:
-	# The story on (the doctor's chair is its, 82c55c8) with a return in the save: no hall.
+	# The story on (the doctor's chair is its) with a return in the save: no hall.
 	_fresh_meta()
 	_meta().call(&"add_story_return")
 	var knobs := NEW_GAME.duplicate()
@@ -347,11 +322,9 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	return true
 
 
-## 8: the summary goes by itself in about 6 s. Rules 8ya-zh.4 (the author's plan 26, A6; changes
-## 8n.8): with the run's results under it the plate no longer goes by itself - still open after
-## 6 s, «{interact} — дальше» at its bottom, E shuts it (its first second's guard and «moving never
-## shuts it» stay: test_the_hero_comes_to_after_a_death). From game-developer-3's results
-## on.
+## 8: the summary plate. Rules 8ya-zh.4 (changes 8n.8): with the run's results under it the plate does not go by
+## itself - still open after 6 s, «{interact} — дальше» at its bottom, E shuts it (its first second's guard and
+## «moving never shuts it» stay: test_the_hero_comes_to_after_a_death).
 func test_the_summary_goes_by_itself() -> bool:
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()
@@ -400,8 +373,8 @@ func test_the_glitches_off_make_the_noise_a_fade() -> bool:
 	return true
 
 
-## 9 (R-88): a save from before 8н (scrap, no story/returns) counts as returned - the three
-## there, no hall; story/intro 0 - as before 8н with a clean save.
+## 9: a save from before 8н (scrap, no story/returns) counts as returned - the three there, no hall; story/intro 0 -
+## as before 8н with a clean save.
 func test_an_old_save_and_story_intro_0() -> bool:
 	_fresh_meta(50)
 	await start_main(19207, NEW_GAME)

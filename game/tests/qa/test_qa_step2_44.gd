@@ -1,14 +1,6 @@
-## Acceptance, rules 8yas.10-16 - the styles' step 2 (task 44.5; the framework e5434572, the cards b3e908d2,
-## e3752f4a, 9c8f375d; the matrix v3 docs/tasks/44_matrix.html, its «Максимальная сборка»):
-##   10, 14: no caps at upgrade/styles_step 2 - the fists' damage over reward/punch_max, the drum's recharge
-##       under reward/drum_cooldown_min; at step 1 both hold as before;
-##   11: a style's rung comes by itself with its third card, its caption «СТУПЕНЬ», counted as no card; a
-##       crossing at 2 + 2 cards of its pair once in the next choice of upgrades, counted to no style;
-##   15: the maximal builds (the meta bought out, the style's cards at their «Раз», the game's power 1.5) -
-##       the shooter's shot no oftener than once in 0.9 s, the incoming damage in each style's best window not
-##       under −66 % (the heavy standing x0.40, the agile after a dash x0.34, the shooter far off x0.50).
-## The numbers the rules' and the catalog's; the shooter's hits a second the matrix's model (h 0.7, the author's
-## logs: tools/balance_model.py) - its recharge and its charge a hit the game's, measured.
+## Acceptance, rules §8яс.10-16 - the styles' step 2: no caps at upgrade/styles_step 2 (10, 14); the rung and the
+## crossing (11); the maximal builds - the shooter's shot no oftener than 0.9 s, incoming damage in each style's best
+## window not under -66 % (15). Numbers from the rules and the catalog; the shooter's hits a second a model's (0.7).
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
@@ -26,11 +18,11 @@ const CREEP_RADIUS := 0.4
 ## The catalog at the power 1 (8b.16, §8яс): «Карепин» +15 %, «Циатим» x0.867.
 const KAREPIN := 0.15
 const TSIATIM_AT_1 := 0.867
-## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.9 (§8яу.15, task 50: belt/reload; x0.8 by §8яс.12 before;
-## not by the power), «Барабанная дробь»
-## -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the loop's x0.75.
+## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.9 (§8яу.15: belt/reload; not by the power),
+## «Барабанная дробь» -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the
+## loop's x0.75.
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * 1.5
-## Task 67 (game-developer): «Циатим-46» ур. 2 - −28 % in the game (at power 1 ×(1 − 0.28 / 1.5)); its two copies gone.
+## «Циатим-46» ур. 2 - −28 % in the game (at power 1 ×(1 − 0.28 / 1.5)).
 const TSIATIM_2 := 1.0 - 0.28
 const TSIATIM_2_AT_1 := 1.0 - 0.28 / 1.5
 const BELT := 0.9
@@ -40,14 +32,14 @@ const BASE := 6.0
 const LOOP := 0.75
 const CHARGE := 0.4
 const RECUPERATOR := 0.45
-## The matrix's model: the shooter's hits a second (the author's logs) x his tempo; the limit of §8яс.15.
+## The model: the shooter's hits a second x his tempo; the limit of §8яс.15.
 const SHOOTER_HITS := 0.7
 const SHOT_LEAST := 0.9
-## §8яс.15: incoming damage in the own style not under -66 %; the matrix's three windows (in the game): «Демпфер»
-## x0.775², «Неваляшка» x0.8, «Защита» 3 x0.84; «Периметр» x0.6.
+## §8яс.15: incoming damage in the own style not under -66 %; the three windows (in the game): «Демпфер» x0.775²,
+## «Неваляшка» x0.8, «Защита» 3 x0.84; «Периметр» x0.6.
 const MOST_CUT := 66
 const DAMPER := 0.775
-## Task 67: «Демпфер» ур. 2 - −35 % in the game.
+## «Демпфер» ур. 2 - −35 % in the game.
 const DAMPER_2 := 0.65
 const TUMBLER := 0.8
 const GUARD := 0.84
@@ -164,8 +156,8 @@ func _pick(offer: Array, id: StringName) -> void:
 	await physics_frames(3)
 
 
-## Two cards of the heavyweight taken: a third of it chosen - task 67 (game-developer): no rung with it (the rung
-## comes on the stairs after the run's first boss, test_card_levels67); no rung ever on offer.
+## Two cards of the heavyweight taken: a third of it chosen - no rung with it (the rung comes on the stairs after
+## the run's first boss, test_card_levels67); no rung ever on offer.
 func test_the_rung_comes_with_the_third_card() -> bool:
 	await start_main(44621, CALM.merged(STEP_2.merged({&"reward/upgrade_every": 1.0}, true), true))
 	no_hit_stop()
@@ -194,8 +186,8 @@ func test_the_rung_comes_with_the_third_card() -> bool:
 	return true
 
 
-## Two heavyweight's and two agile's cards: the next choice holds a crossing of the pair (once, the lead); taken,
-## it counts to no style.
+## Two heavyweight's and two agile's cards: the next choice holds a crossing of the pair (once); taken, it counts to
+## no style.
 func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 	await start_main(44631, CALM.merged(STEP_2.merged({&"reward/upgrade_every": 1.0}, true), true))
 	no_hit_stop()
@@ -227,15 +219,15 @@ func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 
 # --- 15: the maximal builds ------------------------------------------------------------------------------
 
-## The shooter bought out and full (§8яс.15, the matrix): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента»,
-## «Барабанная дробь», «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.9 x
-## 0.95³ = 1.78 s by the shots (§8яу.15: «Лента» x0.9), a hit's charge 0.4 + 0.45; his shot by the matrix's hits (0.7 x his tempo) no
+## The shooter bought out and full (§8яс.15): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента», «Барабанная дробь»,
+## «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.9 x 0.95³ = 1.78 s by the
+## shots (§8яу.15: «Лента» x0.9), a hit's charge 0.4 + 0.45; his shot by the model's hits (0.7 x his tempo) no
 ## oftener than once in 0.9 s.
 func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	_fresh({&"cock": 3, &"servo": 3})
 	await _start(44641, GAME.merged(STEP_2, true))
 	load(PERKS_PATH).call(&"apply")
-	# Task 67: «Рекуператор» ур. 2 - its 0.45 s at 1.5.
+	# «Рекуператор» ур. 2 - its 0.45 s at 1.5.
 	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 2})
 	var keeper := await _enemy(&"creep", player.global_position - _inward() * 9.0)
 	# A bag before him for the strikes; another at his side, out of the strike's arc (110°), for the punch.
@@ -289,9 +281,9 @@ func _taken(source: Node3D) -> float:
 	return hp - player.health.hp
 
 
-## §8яс.15: each style's best window, the meta's «Защита» 3, the style's cards at their «Раз», the power 1.5 -
-## the heavyweight standing x0.40, the shooter with the nearest enemy past 4 m x0.50; none cut by more than 66 %
-## (whole per cent). Task 67.2: «Уклон» cuts no damage any more (F's recharge instead) - no agile's row.
+## §8яс.15: each style's best window, the meta's «Защита» 3, the style's cards at their «Раз», the power 1.5 - the
+## heavyweight standing x0.40, the shooter with the nearest enemy past 4 m x0.50; none cut by more than 66 % (whole
+## per cent). «Уклон» cuts no damage (F's recharge instead) - no agile's row.
 func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	var rows: Array = [
 		[Styles.HEAVY, {&"damper": 2, &"tumbler": 1}, DAMPER_2 * TUMBLER * GUARD, "the heavyweight standing («Демпфер» ур. 2)"],
@@ -317,8 +309,8 @@ func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	return true
 
 
-## A shot in the drum's loop: F (§8ящ, task 65 - the strong strike no longer shoots), the drum
-## charged first; true once Events.drum_fired came (1.5 s at most).
+## A shot in the drum's loop: F (§8ящ - the strong strike does not shoot), the drum charged first; true once
+## Events.drum_fired came (1.5 s at most).
 func _loop_shot() -> bool:
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)

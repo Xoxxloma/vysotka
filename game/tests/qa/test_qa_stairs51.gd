@@ -1,21 +1,11 @@
-## Acceptance, task 51 point 7 (docs/tasks/51_playtest_task50.md; rules §8с.14's last line, §8яу.27,
-## §8яу.35), the author on build task-50, told that after a boss come the stairs (+50) and the stash
-## (+50): «тогда схрон как бы и не нужен, я думал что там сразу новый уровень». The lead's rule:
-## - no stash: between the tiers one room - the stairs
-##   (`t2/stair_heal` 50 as before); no stash's medkit in the run;
-## - the stash's card moves onto the stairs: the choice of three upgrades, after a boss none under
-##   «отлаженная» (§8яу.27: «выбор после победы над боссом — все три карты не ниже редкой»); in the
-##   run's record its place's type `stairway`.
-## In the real game (main.tscn), as a run goes: the Trio falls, her door, the stairs, E by the card,
-## a key for the card, E at the way up - tier 2's room 1.
-## Read by the code's names: RunDirector.room_type(), on_stairs(), basement_exit(), get_rewards(),
-## get_upgrade_pickups(), offered_upgrades(), taken_upgrades(); Upgrades.card(id) (rarity: -1 none,
-## 0 / 1 / 2); the cards' screen (overlay.cards); RunLog.snapshot()'s tier.choices.
+## Acceptance, rules §8с.14, §8яу.27, §8яу.35: no stash - between the tiers one room, the stairs; the stairs carry the
+## choice of three upgrades, after a boss each card a level higher; the record's place type `stairway`. In main.tscn
+## as a run goes: the Trio falls, her door, the stairs, E by the card, a key for it, E at the way up - tier 2's room 1.
 extends "res://tests/qa/qa_base.gd"
 
 const STAIRWAY := &"stairway"
 const STASH := &"stash"
-## Task 79.8 (the author: «50 между уровнями тоже нет»): 0 (was 50) - the doctor's «Отдых» alone (none here).
+## The stairs heal nothing: only the doctor's «Отдых» heals (none here).
 const STAIR_HEAL := 0.0
 const RUN := {
 	&"run/tiers": 2.0, &"run/rewards": 1.0,
@@ -149,8 +139,7 @@ func _check_the_three(offered: Array, note: String) -> void:
 	check(offered.size() == 3 and distinct.size() == 3, "task 51.7 %s: the stairs' card - the choice of three different: %s" % [note, offered])
 	check(tree.paused and overlay.cards.is_open() and overlay.cards.cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
 	var texts := " | ".join(visible_texts(overlay.cards))
-	# Task 67 (the rarity's guarantee become a level; game-developer: QA's 51.7 check moved
-	# to the levels): after a boss each card a level higher - a held one +2, a new one at 2.
+	# After a boss each card a level higher - a held one +2, a new one at 2.
 	var higher := 0
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(id)
@@ -161,9 +150,8 @@ func _check_the_three(offered: Array, note: String) -> void:
 	check(higher >= 1, "control: %s - a card a level higher among the three: %s" % [note, offered])
 
 
-## The whole way: the Trio down, her door - the stairs, one room between the tiers: their +50, no
-## medkit, the card (three, none under «отлаженная»); one taken - the record says `stairway`; E at the
-## way up - tier 2's room 1 at once, no stash, no second +50.
+## The whole way: the Trio down, her door - the stairs, one room between the tiers, no medkit, the card (three, each
+## a level higher); one taken - the record says `stairway`; E at the way up - tier 2's room 1 at once, no stash.
 func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool:
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
 	check_near(Tuning.default_of(&"t2/stair_heal"), STAIR_HEAL, "79.8 `t2/stair_heal` 0 (was 50)")
@@ -191,7 +179,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 		await press_key(KEY_1)
 		await physics_frames(3)
 		check(director.state == RunDirector.State.CLEARED and not tree.paused and bool(director.call(&"on_stairs")), "task 51.7 one taken: back on the stairs")
-		# Task 67 (game-developer): _taken_count sums the levels - the stairs' card a level higher (+2, or +1 at its cap).
+		# _taken_count sums the levels - the stairs' card a level higher (+2, or +1 at its cap).
 		var gained := _taken_count() - before
 		check(gained == 1 or gained == 2, "task 51.7 one upgrade more in the run (task 67: +%d levels)" % gained)
 		check(_cards().is_empty(), "task 51.7 one card: no second")
