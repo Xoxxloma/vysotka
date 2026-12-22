@@ -1,28 +1,13 @@
-## Acceptance, rules 8н.3 (task 19, D-056; 1d44c76, 81f96e9 R-87; the author's
-## tasks/19_menu.md 1): the pause.
-## - Esc in a run and in the shelter: Продолжить · Прокачка · Управление · Настройки · Выйти в
-##   меню (task 47.3, eb61d786: «Прокачка» and «Управление» their screens - test_qa_pause47). Esc first
-##   closes what is open (the screen of purchases, a choice, the dialogue's window); the
-##   pause when nothing is open.
-## - «Выйти в меню» mid-run asks «Выйти? Забег засчитается как смерть» and counts as a
-##   death: the modules, the run's upgrades and the psychosis gone, the run's scrap kept,
-##   no noise and no summary (R-87), the playtest's record ends «quit»; it is a return
-##   (8н.9: story/returns). From the shelter - no question.
-## - The session line, «Перезапуск» and «Выйти из игры» are the panel F1's
-##   (test_qa_host).
-##
-## The code (game-developer2, his names of 5 December): PauseOverlay buttons() (Resume,
-## Build, Controls, Settings, ToMenu - 47.3), to_menu(), is_asking(), QUESTION, confirm_to_menu(),
-## cancel_to_menu(), menu_requested, leaves; game-developer's RunDirector.quit_run().
-## By name only: PENDING till `func to_menu(` is in the code.
+## Acceptance, rules 8н.3: the pause - Esc in a run and in the shelter, Esc first closes what is open;
+## «Выйти в меню» mid-run asks and counts as a death (scrap kept, no noise or summary, the record ends «quit»,
+## a return counted, 8н.9), from the shelter at once. Its screens: test_qa_pause47; F1's panel: test_qa_host.
 extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 ## The run opens in the shelter (rules 8з, as test_qa_basement15 starts it).
 const SHELTER := {&"run/basement": 1.0}
 const QUESTION := "Выйти? Забег засчитается как смерть"
-## Task 47.3 (the author, 11 December; eb61d786): «Прокачка» and «Управление» between them.
-## §8яч.6 (task 62.3): «Как это работает» after «Управление» - six buttons.
+## The pause's buttons; §8яч.6: «Как это работает» after «Управление» - six buttons.
 const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"]
 
@@ -125,9 +110,9 @@ func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
 	return true
 
 
-## 3, 8, 9 (R-87): leaving mid-run counts as a death - the playtest's record ends «quit»,
-## the run's scrap kept, a return counted (story/returns), no noise, no summary. M3
-## (§8н.16). game-developer's RunDirector.quit_run() - what the pause calls with «Да».
+## 3, 8, 9: leaving mid-run counts as a death - the playtest's record ends «quit», the run's scrap kept,
+## a return counted (story/returns), no noise, no summary. M3 (§8н.16). RunDirector.quit_run() is what the
+## pause calls with «Да».
 func test_leaving_mid_run_counts_as_a_death() -> bool:
 	MetaStore.path = qa_meta_path("pause19")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
@@ -151,7 +136,7 @@ func test_leaving_mid_run_counts_as_a_death() -> bool:
 	check_eq(result.get("outcome"), "quit", "§8н.3 (M3) the playtest's record ends «quit»")
 	check(MetaStore.scrap() >= scrap_before, "§8н.3 the run's scrap kept: %d -> %d" % [scrap_before, MetaStore.scrap()])
 	check_eq(_returns(), returns_before + 1, "§8н.9 (M3) leaving mid-run is a return (story/returns)")
-	# The summary's plate (game-developer's StoryDirector.plate, a SummaryPlate) not up, nor
+	# The summary's plate (StoryDirector.plate, a SummaryPlate) not up, nor
 	# the death's noise; no «лом +» shown. The pause's own question («…как смерть») stays
 	# on the screen here (the test keeps the scene): the words of death read outside it.
 	var story: Object = director.call(&"story") if director.has_method(&"story") else null

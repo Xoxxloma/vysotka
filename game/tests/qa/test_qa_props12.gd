@@ -1,15 +1,6 @@
-## Acceptance, rules 8g.1 (task 12, 78ea5df; game-developer2's 8778418): the props
-## bigger. `props/scale` (the rules' 1.3; 1.0 till the islands, the lead) and per
-## category - furniture, appliances, junk (`props/scale_furniture`, `_appliance`,
-## `_junk`, 1). Not the hero, the enemies, the walls, the doors (R-55: the columns and
-## the corridors' inner walls are walls); not the small litter (papers, shards,
-## stains). Hazards and covers are props: they grow with their bodies. The knobs act
-## from the next room; collision and navigation follow (R-55: at other values than the
-## defaults - the ways to the doors and from the enemies' ways in).
-##
-## The code: PropScale (game/rooms/prop_scale.gd), RoomLayout.obstacle_scale(i).
-## (game-developer2's 8778418.) (The default 1.3 and the
-## islands' gaps: with the islands' commit.)
+## Acceptance, rules 8g.1: the props bigger by `props/scale` and per category (`props/scale_furniture`,
+## `_appliance`, `_junk`); not the hero, the enemies, the walls (columns and inner walls too), the doors or the small
+## litter; hazards and covers grow with their bodies; the knobs act from the next room, ways kept open.
 extends "res://tests/qa/qa_base.gd"
 
 ## Kinds of obstacles that are no props (walls, columns, ducts, mains, scaffolding,
@@ -61,7 +52,7 @@ func _layouts(knobs: Dictionary) -> Dictionary:
 
 ## 1: at props/scale 1.3 every prop's footprint is 1.3 times the one at 1.0, each
 ## side; the walls, columns, ducts, doors, the room and the litter (decals, floor
-## patches) the same. The floor's wear of tier 1's tiled places (the author 11 Dec,
+## patches) the same. The floor's wear of tier 1's tiled places (RoomTemplates.FLOOR_WEAR)
 ## RoomTemplates.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
 ## its patches by its bounds at both scales - none grown (_check_patches).
 func test_the_props_grow_1_3_and_nothing_else() -> bool:
@@ -284,9 +275,7 @@ func _hazard_bodies() -> Dictionary:
 	return out
 
 
-## 1 ([РЕШЕНИЕ]): the hazards are props - at 1.3 a hazard's body is 1.3 times the one
-## at 1.0, in the same room. (Its threshold of 6 m/s with 1.3 the default: the hazards'
-## suites, with the islands' commit.)
+## 1: the hazards are props - at 1.3 a hazard's body is 1.3 times the one at 1.0, in the same room.
 func test_the_hazards_grow_with_their_bodies() -> bool:
 	await start_main(12105, {&"env/count_min": 4.0, &"env/count_max": 4.0})
 	await stage()
@@ -310,7 +299,7 @@ func test_the_hazards_grow_with_their_bodies() -> bool:
 
 ## 1: the knob acts from the next room. Set in a fight (as the F1 panel does), the room
 ## the hero is in stays; the next room's props are grown, their bodies where their
-## footprints are, the ways to its doors and from its enemies' ways in open (R-55).
+## footprints are, the ways to its doors and from its enemies' ways in open.
 func test_the_knob_acts_from_the_next_room() -> bool:
 	await start_main(12104, {&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0})
 	no_hit_stop()

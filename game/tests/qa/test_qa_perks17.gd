@@ -1,48 +1,18 @@
-## Acceptance, rules 8л (task 17, D-054; 11e5f79, the lead's answers a51baba, ac608fd, the
-## critic's review 9730ca5): the permanent upgrades - scrap buys steps from the three in
-## the shelter, for good.
-## 1: the steps are the hero's base, a source of its own (`meta`) under the run's
-##    upgrades, laid at the exit from the shelter (bought there - this run; the health
-##    then full at the new max); the fists' cap of +30 % counts «Карепин» only («Кулаки»
-##    past it); «Взвод» outside the floor of «Циатим»: (6 - «Взвод») x 0.867^«Циатимы» (0.8
-##    before §8яс), then (6 - «Взвод») x the floor's share at least (2/3 in the game).
-## 1а: the steps of one purchase add up, one modifier: «Защита» x0.84 at three, «Привод»
-##    x1.12, «Длинный рывок» x1.30 at two, «Храповик» x0.7 at two, «Стабилизатор» x0.64
-##    at three (x0.76 at two since 8ya-a.7, task 22); the fists add to «Карепин», the rest
-##    multiply with the run's upgrades.
-## 3: «ярус 2» opens with the first win over the boss; tiers 3-4 seen locked.
-## 4: no one-run purchases (meta/perks 0 brings back all as before 8л).
-## 5-6: the screens of the three («E — улучшения · лом N»), a step at a time for its
-##    price; the engineer's free reset gives back exactly what was spent, but «Тетрадь»:
-##    its pages stay.
-## 7: no test or bot gets another run's purchases.
-## 8: meta/enabled 0 - a run as if nothing were bought (the pool of four).
-## 10: the pool of actives at the start - «Импульс Гарина», «Стриж», «Помеха», «Синтез
-##    Корчатова»; «Керогаз», «Панцирь», «Разрядник» only bought.
-## The doctor's and the engineer's tables: prices and effects from the rules.
-##
-## The code, as its authors named it (their letters, 5 December): game-developer's
-## MetaStore.steps/set_steps/tier_reached/tasks_done, MetaPerks.buy/spent/reset/open_tier/
-## wipe/augment_pool, the source MetaPerks.SOURCE &"meta", the knobs meta/<id>/price_<n>;
-## the markers «§8л-data», «§8л-effects», «§8л-pool» in res://run/meta_perks.gd, the
-## isolation «meta_test_» in res://tests/test_case.gd. game-developer2's PerkShopScreen
-## (res://ui/perk_shop_screen.gd, «§8л.5»): RunOverlay.perk_shop, is_open(), who(), row(id),
-## row_info(id) {title, line, bought, steps, price, state, state_text}, pips_text(id),
-## scrap_text(), the reset's ask/confirm/cancel; TalkPanel.offer_text(). Each part PENDING
-## until its marker.
+## Acceptance, rules 8л: the permanent upgrades - scrap buys steps from the three in the shelter, for good: the
+## steps a source of their own under the run's upgrades (1, 1а), tiers opened by wins (3), no one-run buys (4),
+## the three's screens and the engineer's reset (5-6), tests isolated (7), meta/enabled 0 (8), the pool (10).
 extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
 const DATA := "§8л-data"
 const ISOLATION := "meta_test_"
-## game-developer's MetaPerks.apply(): the meta's effects laid again by the steps now (the
-## door's director.lay_meta() lays them, fixes the run's pools, fills the health).
+## MetaPerks.apply(): the meta's effects laid again by the steps now (the door's director.lay_meta() lays
+## them, fixes the run's pools, fills the health).
 const LAY := &"apply"
 var META_PATH: String = qa_meta_path("perks17")
 
-## The prices of each step, in order (the rules' tables; task 44.6 - the catalog of f8aafce0: «Отдых», «Кулаки»,
-## «Взвод», «Длинный рывок», «Разрядник» 150 at once; «Прицел», «Калибровка», «Манекен» new).
+## The prices of each step, in order (the rules' tables).
 const PRICES := {
 	&"health": [40, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
@@ -60,7 +30,7 @@ const PRICES := {
 	&"mod_decoy": [150],
 	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	## §8яу.16 (task 50): one step, 180 (180 / 290 before).
+	## §8яу.16: one step, 180.
 	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"dash_charge": [610],
@@ -72,9 +42,7 @@ const PRICES := {
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
 const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"ratchet", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
-## «Доступно: ярус 2».
-## («Разрядник» at once since task 44.6.)
-## Task 80.2: «Вторая попытка» at tier 2 (meta/second_wind/tier), after the first win over the Trio.
+## «Доступно: ярус 2»; «Вторая попытка» after the first win over the Trio (meta/second_wind/tier).
 const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
 const LATER := {&"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
@@ -90,11 +58,10 @@ const Q_MISFIRE_COST := 0.5
 ## «Порог»: the levels of §8в.12 (psychosis/glitch_mid, glitch_high) - the phantoms, the
 ## screen's glitches, the bar and the scrap's multipliers - move as one.
 const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
-## §8яу.10 (task 50): the scrap by psychosis x1.25 / x1.5, «Навар» x1.4 / x1.8 and x1.5 / x2
-## (x1.5 / x2, x1.75 / x2.25, x2 / x2.5 before).
+## §8яу.10: the scrap by psychosis x1.25 / x1.5, «Навар» x1.4 / x1.8 and x1.5 / x2.
 const PROFIT := [Vector2(1.25, 1.5), Vector2(1.4, 1.8), Vector2(1.5, 2.0)]
-## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30,
-## «Циатим-46» x0.867 (§8яс, on both steps; x0.8 before), «Тяга Кораблева» x1.1 (task 51; x1.15 before), «Демпфер» x0.85, the floor 4 s.
+## The run's upgrades they meet (§8б.16): «Карепин» +0.15 a time under the cap +0.30, «Циатим-46» x0.867
+## (§8яс, on both steps), «Тяга Кораблева» x1.1, «Демпфер» x0.85, the floor 4 s.
 const KAREPIN := 0.15
 const PUNCH_CAP := 0.30
 const TSIATIM := 0.867
@@ -111,11 +78,9 @@ const DASH := 3.5
 const BLOW := 10.0
 const CREEP_RADIUS := 0.4
 const SHELTER_WALK := 1.75
-## §8л.10: the pool's actives at the start and the three the engineer opens.
-## With rules 8yao (task 34: «в выбор аугментаций - с яруса 1»): «Манекен» and «Четвёртое измерение» at the start too.
-## Task 44.6 (§8л.15): «Манекен» (decoy) no longer at the start - bought («Модуль «Манекен»», 150).
-## §8яу.32 (task 50): «Гиперболоид» (rail) and «Гарпун» (harpoon) in the choice from tier 1 - at the start too; §8яу.21:
-## «Белый шум» bought («Модуль «Белый шум»», 150).
+## §8л.10: the pool's actives at the start and the three the engineer opens; rules 8yao: «Четвёртое измерение»
+## at the start too; §8л.15: «Манекен» bought; §8яу.32: «Гиперболоид» and «Гарпун» at the start; §8яу.21:
+## «Белый шум» bought.
 const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
@@ -251,9 +216,8 @@ func _first_blow() -> float:
 	return float(got[0]["amount"]) if not got.is_empty() else -1.0
 
 
-## Of the four ways the move keys go, the one with the most open floor ahead of the hero's
-## body (three rays, his middle and 0.35 m to each side): a prop in the way slowed the run
-## to 2.6 m/s on seed 17070 (game-developer's run).
+## Of the four ways the move keys go, the one with the most open floor ahead of the hero's body (three rays,
+## his middle and 0.35 m to each side): a prop in the way slows the run.
 func _open_way() -> Vector3:
 	var space := player.get_world_3d().direct_space_state
 	var best := Vector3.FORWARD
@@ -353,7 +317,7 @@ func test_isolation_2_the_next_test_sees_none() -> bool:
 
 # --- 1: the key rules -----------------------------------------------------------------------
 
-## 1, 1а (the lead's mutation): «Кулаки» add to «Карепин» past its cap - three steps and two
+## 1, 1а: «Кулаки» add to «Карепин» past its cap - three steps and two
 ## «Карепин» 1 + 0.20 + 0.30 = x1.50 (in the cap it would be x1.30); a step at a time
 ## +10 / +5 / +5 %; the purchase stays when the run's upgrades go; meta/enabled 0 - none.
 func test_the_fists_past_karepin_s_cap() -> bool:
@@ -382,7 +346,7 @@ func test_the_fists_past_karepin_s_cap() -> bool:
 	return true
 
 
-## 1 (the key rule, 9730ca5): «Взвод» outside «Циатим»'s floor - (6 - «Взвод») x
+## 1 (the key rule): «Взвод» outside «Циатим»'s floor - (6 - «Взвод») x
 ## 0.867^«Циатимы», then (6 - «Взвод») x the floor's share at least. The floor raised to 5 s
 ## (share 5/6: two «Циатим» x0.75 meet it): «Взвод» 1 and «Циатим» 1 5.4 x 0.867 = 4.68 (not
 ## 6 x 0.867 - 0.6 = 4.6); «Взвод» 3 alone 4.8, with «Циатим» 4.16, twice 4.0 (not 3.61, not
@@ -472,7 +436,7 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 	return true
 
 
-## 1 (9730ca5): bought in the shelter, it acts this run - through the door the effect laid,
+## 1: bought in the shelter, it acts this run - through the door the effect laid,
 ## the health full at the new max, the run's pool fixed with the module bought.
 func test_bought_in_the_shelter_acts_this_run() -> bool:
 	_fresh(300)
@@ -533,7 +497,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check(not _buy(&"health"), "§8л «Здоровье» has five steps, no sixth")
 	check_eq(MetaStore.scrap(), scrap, "§8л nothing taken for it")
 	check_eq(_spent(), _cost(&"health", 5), "§8л spent: %d" % _cost(&"health", 5))
-	# Short of scrap (task 80.3's prices): 700 - 575 = 125 left; «Отдых» 1 for 60, then 65 short of its 130.
+	# Short of scrap: 700 - 575 = 125 left; «Отдых» 1 for 60, then 65 short of its 130.
 	check(_buy(&"rest"), "control: «Отдых» 1 bought")
 	var left := MetaStore.scrap()
 	check(left < int(PRICES[&"rest"][1]), "control: short of scrap for «Отдых» 2: %d" % left)
@@ -541,7 +505,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check_eq(MetaStore.scrap(), left, "§8л.5 and nothing taken")
 	# Tier 2 and later.
 	MetaStore.add_scrap(5000)
-	# §8яг.4 (59b961d): «ярус 2» opens at the Trio's fall (tier_reached 2), not with a breakthrough.
+	# §8яг.4: «ярус 2» opens at the Trio's fall (tier_reached 2), not with a breakthrough.
 	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3, §8яг.4 tier 1 reached: tier 2 not yet")
 	for id in TIER_2:
 		check(not _buy(id), "§8л.3, §8яг.4 «%s» (ярус 2) not sold before tier 2 is reached" % id)
@@ -565,7 +529,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 
 
 ## 6: the engineer's reset gives back exactly what was spent at the three - at the prices
-## paid, though a price changed in F1 - but «Тетрадь»: its pages stay open (9730ca5); the
+## paid, though a price changed in F1 - but «Тетрадь»: its pages stay open; the
 ## steps go, their effects with them. F1 «сбросить мету» wipes the purchases and the tier
 ## and keeps the scrap.
 func test_the_reset_gives_back_what_was_spent() -> bool:
@@ -662,7 +626,7 @@ func test_the_doctor_s_steps() -> bool:
 
 
 ## The engineer: «Привод» +6/+3/+3 % (x1.12), with «Тяга» multiplied, the shelter's walk as
-## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» (§8яу.16, task 50) one step - a
+## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» (§8яу.16) one step - a
 ## misfire through Q half the charge (drum/ratchet 1, drum/q_misfire_cost 0.5); «Второй заряд рывка» +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
 	_fresh(20000)
@@ -790,7 +754,7 @@ func _press_row(id: StringName) -> void:
 
 
 ## 4-5: in a talk with the doctor and the engineer «E — улучшения · лом N», with the teacher
-## «E — тетрадь · лом N» (9730ca5); E opens his screen and pauses the game; the rows his, by the rules' tables,
+## «E — тетрадь · лом N»; E opens his screen and pauses the game; the rows his, by the rules' tables,
 ## each with its title, the next step's line, its steps (●○), price and state; tier 2's
 ## «откроется после победы над Трёхликой», tiers 3-4 «откроется на ярусе 3/4»; the scrap;
 ## a step bought by Enter as a player would, for its price; short of scrap «мало лома»;
@@ -843,7 +807,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(director.call(&"talking_ally") != null, "§8л.5 and the talk goes on")
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
-	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 90 short (task 80.3).
+	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 90 short.
 	check(await _open_shop(&"doctor"), "control: the doctor's screen")
 	var screen := _screen()
 	if screen != null and bool(screen.call(&"is_open")):
@@ -943,8 +907,8 @@ func test_no_one_run_buys() -> bool:
 	return true
 
 
-## Rules 8yao (task 34): its new chambers in a list once the game has them (its module rows or its augments'
-## actives) - «Четвёртое измерение» comes in its own commit; the older ones always.
+## Rules 8yao: its new chambers in a list once the game has them (its module rows or its augments' actives);
+## the older ones always.
 const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
 
 

@@ -1,19 +1,6 @@
-## Acceptance, rules §8як.18 as task 48.9 changed it (the author, 11 Dec: the ring alone read as an
-## attack's red floor - «тонкий круг и плюсики поплотнее», «92 плюсика»; code 018f7f73, rules 2ff45295):
-##   - the thin pulsing red ring by the edge stays; inside it thin red pluses near the floor, 1.17 a
-##     square metre (92 in the 5 m aura), spread even, none nearer another than 0.65 m; each floats up
-##     0.25 m (below the knee) over 3 s, coming and melting, all out of step;
-##   - on the room's floor alone: none nearer than 0.25 m to a wall, the shaft, a hatch or a drop; cut
-##     again as the healer moves 0.2 m;
-##   - an elite healer: its ring thicker, 1.5 times the pluses, their lines thicker, opaque;
-##   - a huge aura (the fused's 13.5 m): as dense, 700 at most;
-##   - its death: the ring torn as before; the pluses blown 2.5 m out at once, gone in 0.4 s; only those
-##     whose way stays over the floor fly;
-##   - their colour Palette.DANGER; a thin plus, never on white.
-## Read by game-developer-3's names: the ring AuraRing under the healer and its child AuraPluses (a
-## MultiMeshInstance3D, a quad a plus; points(drawn) - their x, z; its shader's radius_m, rise_m, life,
-## arm, strength, color, burst, blow_m), the burst AuraBurst with its own AuraPluses. The floor, walls
-## and holes are the room's layout (its bounds, shaft, hatches, drops) - measured here, not by the code's.
+## Acceptance, rules §8як.18: the healer's aura - a thin pulsing red ring and thin red pluses inside, 1.17 a square
+## metre, spread even, floating up out of step, on the room's floor alone (cut again as it moves); an elite's
+## denser and thicker, a huge aura as dense (700 at most); blown out at its death; Palette.DANGER, never white.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -284,8 +271,8 @@ func test_on_the_floor_alone_and_cut_again_as_it_moves() -> bool:
 
 
 ## A corridor's wall blocks (its obstacles of the wall's kind): pluses drawn in or by one are a NOTE (the
-## lead, 11 Dec: the block hides those in it). One in a block lower than a plus (its top 0.5 m: 0.05 +
-## its rise + its half size) is seen through it - that is a defect.
+## block hides those in it). One in a block lower than a plus (its top 0.5 m: 0.05 + its rise + its half size)
+## is seen through it - that is a defect.
 func _note_wall_blocks(pluses: MultiMeshInstance3D) -> void:
 	var layout := arena.layout
 	var shift := Vector2(arena.global_position.x, arena.global_position.z)

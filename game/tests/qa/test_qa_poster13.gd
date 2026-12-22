@@ -1,34 +1,6 @@
-## Acceptance, rules 8е.6в (R-77, 9a8b03c; the author: «плакаты можно так»): the posters
-## in the rooms.
-## - No signs at all.
-## - A neon poster: an early poster in a light box - a steel frame, a light behind, a
-##   neon tube round its edge that flickers as live neon (in bursts, out now and then, a
-##   stretch of it dead); the frame cold white; the light leaves the poster's red muted
-##   (red is a signal); flat on its wall (65.14, the author: «висят под углом к
-##   стене и выглядят странно» - was on brackets tilted to the camera); a pool on the floor that
-##   flickers with the frame; at psychosis 40+ a violet ripple, as the screens.
-## - Some posters stay paper: faded, torn, on the wall with no light.
-## - A room's main thing: one neon poster or the hologram. The lead (4 December, (б)):
-##   till the hologram is in the rooms, a room of its place gets a lit poster - every
-##   room of the house has its main thing.
-## - The author's «да» (5 December): the ad hologram in the rooms - by holo/chance 0.6 in
-##   the house's rooms (the flats, the stairs, the rests) it stands instead of the lit
-##   poster. Rules 8д.17 (R-70): at most one a room; none in the ventilation, on the tech
-##   floor, at the boss's arena (the basement: test_qa_basement15). Its place (8д.17, 22,
-##   R-70): by a north or side wall, facing the camera, out of the room's south third; its
-##   piece of wall 1.2 m before no door, over no shaft, 1 m off a way in; the floor of its
-##   slogan 3.0 x 1.2 m (up to 1 m aside) on no assembly's spot, doorway, hole or shaft,
-##   no way in within 1 m.
-## game-developer's readings: 1-2 paper ones a room of the house; in the ventilation (the
-## net of ducts, the chamber; R-58) no lit poster and a scrap of paper at most; on the
-## walls' mounts, clear of the boards and of each other.
-##
-## The code (game-developer): LightPoster (res://art/light_poster.gd; its Box, Picture,
-## Stretch<n> of tube and halo with `lit`, its Pool; dead_stretch, is_glitched(),
-## level_override), PosterLook (PaperPoster<n>, hologram_spot, HOLOGRAM_AD), Hologram
-## (res://art/hologram.gd). By path and name only. Till HOLOGRAM_AD is on, the
-## hologram's own tests PENDING.
-## The red on a rendered frame: a rendered run (no --headless) - in the gate PENDING.
+## Acceptance, rules 8е.6в and 8д.17, 22: no signs; a room of the house has one main thing - a lit neon poster (steel
+## box, flickering tube, flat on its wall, a pool, its red muted, a ripple at psychosis 40+) or the ad hologram
+## (holo/chance; its place by a north or side wall, its slogan's floor free) - plus 1-2 paper ones; the vents none.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -37,25 +9,23 @@ const HOLO_SCRIPT := "res://art/hologram.gd"
 const KITS := "res://art/neon_kits.gd"
 const SEEDS: Array[int] = [0, 1, 2, 3]
 const PAPER_MOST := 2
-## R-80 (ef589a1, d73b68a; the lead): red on a poster's picture a dull brick - value and
-## saturation 0.56 at most over the poster's red pixels on a frame of the game camera (the
-## stand the author approved had the same shader: its brick is this frame's). Brighter
-## is the signal. QA's reading: the frame's filtering blends a few pixels over the line
-## (the brightest measured 0.561) - 1 % of the poster's pixels.
+## Red on a poster's picture a dull brick - value and saturation 0.56 at most over the poster's red pixels on a
+## frame of the game camera; brighter is the signal. The frame's filtering blends a few pixels over the line
+## (the brightest measured 0.561) - 1 % of the poster's pixels allowed.
 const RED_V := 0.56
 const RED_S := 0.56
 const BRIGHT_SHARE := 0.01
 const POSTER_LOOK := "res://art/poster_look.gd"
-## Rules 8д.17, 22 (R-70): the hologram's piece of wall, the floor of its slogan, how far
+## Rules 8д.17, 22: the hologram's piece of wall, the floor of its slogan, how far
 ## it may shift aside, a way in no nearer.
 const HOLO_WALL := 1.2
 const SLOGAN_FLOOR := Vector2(3.0, 1.2)
 const SLOGAN_ASIDE := 1.0
 const ENTRY_CLEAR := 1.0
-## QA's reading of «у стены»: its projector no farther off its wall than its slogan's
+## Reading of «у стены»: its projector no farther off its wall than its slogan's
 ## half and a hand (the slogan faces the camera, so by a side wall it stands out by it).
 const WALL_NEAR := 2.0
-## QA's reading of «перед проёмом двери»: the door's width, this deep into the room.
+## Reading of «перед проёмом двери»: the door's width, this deep into the room.
 const DOOR_FRONT := 1.0
 
 
@@ -72,8 +42,7 @@ static func _mirrors(id: StringName) -> Array:
 	return [false, true] if RoomTemplates.can_mirror(id) else [false]
 
 
-## The author's «да» (5 December): the ad hologram in the rooms - game-developer's switch
-## PosterLook.HOLOGRAM_AD on (or gone).
+## The ad hologram in the rooms: PosterLook.HOLOGRAM_AD on (or gone).
 static func _ad_in_rooms() -> bool:
 	var map := (load(POSTER_LOOK) as GDScript).get_script_constant_map()
 	return bool(map.get("HOLOGRAM_AD", true))
@@ -183,7 +152,7 @@ func test_a_main_thing_in_every_room_of_the_house() -> bool:
 	return true
 
 
-## §8д.17 (the author's «да», 5 December; R-70): the ad hologram by holo/chance - at 0
+## §8д.17: the ad hologram by holo/chance - at 0
 ## none anywhere, a lit poster in every room of the house; at 1 never in the ventilation,
 ## on the tech floor or at the boss's arena, one a room, never with a lit poster, in the
 ## rests too; at 0.6 only in rooms that have it at 1 and not in all of them (the chance
@@ -234,7 +203,7 @@ func test_the_hologram_by_holo_chance() -> bool:
 	return true
 
 
-## Whether `rect` of the floor is free for the hologram (R-70): in the room, on no
+## Whether `rect` of the floor is free for the hologram (§8д.17): in the room, on no
 ## obstacle or assembly's spot, no hole or the shaft, before no door, no way in within 1 m.
 func _floor_free(layout: RoomLayout, rect: Rect2, fronts: Array[Rect2], holes: Array[Rect2]) -> String:
 	if not layout.bounds().grow(0.01).encloses(rect):
@@ -293,7 +262,7 @@ static func _holes(layout: RoomLayout) -> Array[Rect2]:
 	return out
 
 
-## The wall `at` stands by (R-70: a north or side one, a mount of it): {mount, out} with
+## The wall `at` stands by (a north or side one, a mount of it): {mount, out} with
 ## the nearest such mount within WALL_NEAR whose run holds HOLO_WALL there; {} for none.
 static func _wall_by(layout: RoomLayout, at: Vector2) -> Dictionary:
 	var best := {}
@@ -331,7 +300,7 @@ func _span_on(node: Node, wall: Vector2, inward: Vector2) -> Vector2:
 	return Vector2(low, high)
 
 
-## §8д.17, 22 (R-70): where the hologram stands (holo/chance 1: every room of the house
+## §8д.17, 22: where the hologram stands (holo/chance 1: every room of the house
 ## that has a place for it, plain and mirrored, four seeds) - facing the camera; by a
 ## north or side wall, out of the room's south third; its piece of wall 1.2 m before no
 ## door, over no shaft, 1 m off every way in, no board's or paper poster's; the floor of
@@ -384,8 +353,7 @@ func test_where_the_hologram_stands() -> bool:
 						for entry: Vector2 in layout.entry_points:
 							var near := Geometry2D.get_closest_point_to_segment(entry, a, b).distance_to(entry)
 							check(near >= ENTRY_CLEAR - 0.01, "§8д.22 (R-70) %s: the hologram's piece of wall %.2f m off the way in %s (1 m at least)" % [label, near, entry])
-						# Its piece of wall its own: no board, no paper poster on it (the lead, 5
-						# December: R-70's 1.2 m of wall free - a board takes it; the code mends).
+						# Its piece of wall its own: no board, no paper poster on it (its 1.2 m of wall free).
 						for thing: Node in got["boards"] + got["paper"]:
 							var span := _span_on(thing, wall, inward)
 							if span != Vector2.INF:
@@ -423,7 +391,7 @@ func _a_lit_poster() -> Node3D:
 
 
 ## 6в: a lit poster - a steel box, its picture lit from behind, its tube cold white with
-## one stretch dead, flat on its wall (65.14: no longer tilted up from it); its pool down on
+## one stretch dead, flat on its wall; its pool down on
 ## the floor, cold white, no red; over 40 s its tube goes out in bursts, the pool with it.
 func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 	await start_main(13702)
@@ -448,7 +416,7 @@ func test_a_lit_poster_its_box_tube_tilt_and_pool() -> bool:
 	for s: Dictionary in stretches:
 		var colour: Variant = (s["tube"] as ShaderMaterial).get_shader_parameter(&"colour")
 		check(colour is Color and COLORS.signal_of(colour) == &"" and (colour as Color).s < 0.3 and (colour as Color).v >= 0.7, "§8е.6в its tube cold white: %s" % [colour])
-	# 65.14: flat on its wall - its face level, into the room (test_lit_poster_flat65: parallel to its wall).
+	# Flat on its wall - its face level, into the room (test_lit_poster_flat65: parallel to its wall).
 	var face_node := poster.find_child("Picture", true, false) as Node3D
 	var face := face_node.global_basis.z.normalized() if face_node != null else Vector3.ZERO
 	check(absf(face.y) < 0.02 and Vector2(face.x, face.z).length() > 0.99, "65.14 flat on its wall, not tilted: its face %s" % face)

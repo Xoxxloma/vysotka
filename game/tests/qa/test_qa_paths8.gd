@@ -1,17 +1,6 @@
-## Acceptance, rules 8b.18-19 (task 8, D-044; 33613db, e054673 R-41, 665c2e8): the
-## paths change the run up to the next fork, built first, the hints written from it.
-## Stairs: skirmishes added till 3 fighting rooms, one at least. Vent: a skirmish out
-## while a fighting room is left and no two elites meet; none to take out - a fight
-## becomes a skirmish; neither - «Вентиляция: тесно, засады». Flats: a skirmish or a
-## fight next to no elite becomes an elite («аугментация» while fewer than 2 elites
-## stand before it in the plan, else «улучшение»); none - «Квартиры: опасности».
-## Elites, the horde and the rests stay; only at forks - the first run as built; the
-## room before a fork says no «дальше: …». Reward multipliers gone, the enemies' stay.
-##
-## The code (game-developer's slice 8.1, part C): TierPlan build, forks, plan_fork,
-## hint_8b, apply_edit, rooms; the doors' get_label(). The expectations are the
-## rules' own, worked out here from the plan's rooms. Until the code holds
-## `func plan_fork`, PENDING.
+## Acceptance, rules 8b.18-19: the paths change the run up to the next fork (stairs add skirmishes, the vent
+## takes one out, the flats raise an elite), the doors' hints say so word for word; elites, the horde and the
+## rests stay; the room before a fork says no «дальше: …». Read through TierPlan and the doors' get_label().
 extends "res://tests/qa/qa_base.gd"
 
 const STAIRS := &"stairs"
@@ -217,7 +206,7 @@ func test_each_path_changes_its_run_as_the_rules_say() -> bool:
 	return true
 
 
-## 18-19, 665c2e8: a whole chain of choices - the first run as built, no two elites
+## 18-19: a whole chain of choices - the first run as built, no two elites
 ## meet anywhere, the boss last after its rest, the elites, the horde and the rests
 ## of the builder all still there.
 func test_a_chain_of_choices_keeps_the_tier_whole() -> bool:

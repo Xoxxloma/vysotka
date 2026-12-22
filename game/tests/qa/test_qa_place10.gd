@@ -1,18 +1,6 @@
-## Acceptance, rules 8c.16v (task 10, c52b3f3; the author's finds of 2 December in
-## docs/tasks/polish_backlog.md): in every room of a tier walked as the game builds it
-## - no covering of the floor lies over a hole of it (a chute hatch, a drop, the
-## shaft: «Покрытия не должны заходить на опасности пола»); no thing of a wall over
-## an open door of the run («Убранство стен не должно заходить на проёмы дверей»);
-## an open door of the run stands dark («тёмный проём»), not the white of its panel.
-## Rules §8б.19 (task 47.4, the author: «двери… сейчас просто чёрные дыры»; game-developer2's
-## 79a70d09): a doorway cut through the wall (Door.through) shows its way beyond (DoorLook
-## shows_beyond(), its dark quad off), not a black hole; a door with no doorway cut stays dark.
-##
-## The doorway is taken from the room's own Door nodes (Door.WIDTH), from 1 m up to
-## the door's top and 0.3 m more, 0.35 m either side of the wall; the holes from the
-## layout. The code (game-developer2's 9c0512b): the look's FloorPatch* pieces, Kit
-## and KitItem, the door's Look (is_dark(), its Dark quad). Until the code holds
-## `func floor_holes`, PENDING.
+## Acceptance, rules 8c.16v and §8б.19, in every room of a tier as the game builds it: no floor covering over a
+## hole (a hatch, a drop, the shaft), no wall thing over an open door of the run; a doorway cut through the wall
+## shows its way beyond (DoorLook.shows_beyond()), a door with no doorway cut stands dark, not white.
 extends "res://tests/qa/qa_base.gd"
 
 ## Doorways cut through the wall looked at (§8б.19).
@@ -101,7 +89,7 @@ func _over_doors() -> Array:
 
 
 ## The open doors of the run that are wrong: one cut through the wall not showing its
-## way beyond, or dark (§8б.19, 47.4); one with no doorway cut not dark - the doors of the
+## way beyond, or dark (§8б.19); one with no doorway cut not dark - the doors of the
 ## ways up (the stairs, the vent, the flats) show their way beyond the doorway (8a.5).
 func _white_doors() -> Array:
 	var out: Array = []
@@ -135,7 +123,7 @@ func _a_door() -> StringName:
 	return &""
 
 
-## Two tiers walked to the boss's door: every room, cleared, by the author's three finds.
+## Two tiers walked to the boss's door: every room, cleared, by the three rules above.
 func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool:
 	var rooms := 0
 	var holes := 0

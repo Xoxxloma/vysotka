@@ -1,11 +1,6 @@
-## Acceptance, rules 8n.6 (task 19, the rooms' transitions; game-developer2's 69dafa1,
-## dc5d2e8): «the frames' fixes change no rule». At a run's start the props' models and
-## pictures, the posters, the floors and the hologram's figure are asked of the loader's
-## threads and held (PropPreload), the paper posters' pictures made in the worker threads
-## (PosterLook.bake_pictures) - none of it headless, so the gate never walks it. Here it
-## is forced (PropPreload.start(true)) and a tier walked: each room built of the same props
-## as the same seed's walk without it, everything asked loaded and held.
-## The frames themselves - game-developer2's bench on the author's machine, not here.
+## Acceptance, rules 8n.6: the frames' fixes change no rule. The run's preload (PropPreload, PosterLook
+## .bake_pictures) never runs headless, so here it is forced (PropPreload.start(true)) and a tier walked: each
+## room built of the same props as the same seed's walk without it, everything asked loaded and held.
 extends "res://tests/qa/qa_base.gd"
 
 const TIER := {

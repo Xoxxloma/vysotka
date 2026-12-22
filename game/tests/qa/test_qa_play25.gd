@@ -1,19 +1,6 @@
-## Acceptance, the author's task 25 (tasks/25_bugs.md, «Готово, когда») with rules 8ya-d (D-077),
-## what the player sees in the real game (main.tscn, the drum's loop, preset 7):
-## - «Ампула по нажатию, с подсказками «Психоз на дне» и «Ампул нет»»: a press of C at the floor
-##   spends nothing and says «Психоз на дне», with none left says «Ампул нет» - beside the hero
-##   (8ya-d.5b: the captions at his side, one line; the mark over his head);
-## - «Отдых показывает слив психоза»: a rest of the tier takes psychosis to the floor, the bar
-##   drains in a second (not at once), «Отдых: психоз до дна» beside him;
-## - «значок следующей каморы над героем»; «Осечку видно заранее (серый значок ...) и в момент
-##   («ОСЕЧКА» ...)»: the mark over his head in the family's colour of 8ya-d.1 (teal «Импульс»,
-##   «Стриж», «Помеха», «Сцепка»; amber «Синтез», «Керогаз», «Разрядник», «Панцирь», «Таран-привод»;
-##   violet the cursed one; passive and empty grey, crossed), each chamber its own mark, dim while
-##   recharging; at a shot the chamber's name beside him, at a misfire «ОСЕЧКА».
-## The armour's 10 blows: test_qa_guards10; the serum: test_qa_rewards8; the strike's break and
-## «СОРВАН»: test_qa_strike10, test_qa_loop10. The code by name: ChamberMark (NODE_NAME, shown),
-## HeroCaption (of, said), PsychosisBar (is_draining, drawn_total), Events.psychosis_drained,
-## DrumController (ampoules_left, raise_floor_to, set_psychosis_total, psychosis_total).
+## Acceptance, rules 8ya-d in the real game (main.tscn, the drum's loop): the ampoule says why it did nothing
+## («Психоз на дне», «Ампул нет») beside the hero; a rest drains psychosis to the floor, the bar over a second;
+## the next chamber's mark over his head in its family's colour (8ya-d.1), dim while recharging; «ОСЕЧКА».
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -22,8 +9,7 @@ const LOOP := {
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0, &"wave/spawn_telegraph": 0.0,
 	&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"fused/damage": 0.0,
 }
-## The author's words (tasks/25_bugs.md, rules 8ya-d.3: the scriptwriter's keys in strings.csv).
-## §8яч.1 (task 62.3): the floor is «кобальт» to the player.
+## The captions (rules 8ya-d.3, keys in strings.csv); §8яч.1: the floor is «кобальт» to the player.
 const AT_FLOOR := "Психоз на уровне кобальта"
 const NO_AMPOULES := "Ампул нет"
 const REST := "Отдых: психоз до уровня кобальта"
@@ -31,7 +17,7 @@ const MISFIRE := "ОСЕЧКА"
 ## Rules 8ya-d.1: the families by the chambers' names.
 const TEAL_NAMES: Array[String] = ["Импульс", "Стриж", "Помеха", "Сцепка"]
 const AMBER_NAMES: Array[String] = ["Синтез", "Керогаз", "Разрядник", "Панцирь", "Таран"]
-## The bar drains in a second (tasks/25_bugs.md §6: «полоса сливается за секунду»).
+## The bar drains in a second (rules 8ya-d).
 const DRAIN_SEC := 1.0
 
 var _centre := Vector3.ZERO
@@ -256,8 +242,8 @@ static func _family_of_color(color: Color) -> StringName:
 	return &"other"
 
 
-## The hammer one loaded chamber on, no shot: Q draws at random since §8яу.12 (task 50), so the
-## turn round the drum is by hand.
+## The hammer one loaded chamber on, no shot: Q draws at random (§8яу.12), so the turn round the drum is by
+## hand.
 func _turn() -> void:
 	var cylinder: Drum = drum.drum
 	var from := cylinder.shot_chamber()
@@ -362,7 +348,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			place_player(_centre)
 			aim(Vector3.RIGHT)
 			var from := _said_count()
-			await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+			await tap(&"drum_fire")  # §8ящ: F shoots
 			await game_seconds(0.9)
 			var said := _said(from)
 			fired_name = def != null and (said.has(def.title) or (not def.short.is_empty() and said.has(def.short)))
@@ -371,7 +357,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			check(not drum.is_ready(), "control: the drum recharging after the shot")
 			if not drum.is_ready():
 				check(not after.is_empty() and not bool(after.get("bright", true)), "§8яд.1 recharging: the mark dim")
-			# Past the strike's own pause (R-48, 1.2 s): the next press is a strike, not a click.
+			# Past the strike's own pause (1.2 s): the next press is a strike, not a click.
 			await game_seconds(0.5)
 			break
 		await _turn()
@@ -399,9 +385,9 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 
 
 
-## §8яу.6 with the lead's R-90 (task 50): the mark over him of an overclocked chamber wears the overclock's
-## violet edge - an active one's («Стриж»); a plain one's none, a passive one's («Кинетик») none -
-## task 64.5 (§8яу.4а, the author): a passive one is never overclocked.
+## §8яу.6: the mark over him of an overclocked chamber wears the overclock's edge - an active one's
+## («Стриж»); a plain one's none, a passive one's («Кинетик») none - a passive one is never overclocked
+## (§8яу.4а).
 func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
 	await _setup(25104)
 	var _bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
