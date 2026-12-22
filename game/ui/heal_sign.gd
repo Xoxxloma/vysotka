@@ -1,11 +1,6 @@
-## Task 87 (the author 21.12: «у меня откуда то хил пассивный и я не понимаю откуда»,
-## then «можно просто зелененьким +6»): the moment a purchase of the shelter heals
-## the hero in the fight - «Подпитка»'s every 15th enemy, the revive's needle - a small
-## green number over his head («+6», no name), rising a little and fading. One node a
-## hero (its child, top_level: it follows him, never turns with him); a new number
-## takes the old one's place. Green is a neutral sign (Palette.GREEN): no red (the
-## enemies'), no teal (his body's), no static.
-## No class_name: preload("res://ui/heal_sign.gd").
+## A shelter purchase's heal in the fight («Подпитка», the revive's needle): a small green «+N» over the
+## hero's head, rising and fading; a new number replaces the old. Green (Palette.GREEN) is neutral: not
+## red, teal or static. No class_name: preload("res://ui/heal_sign.gd").
 extends Label3D
 
 const SELF := preload("res://ui/heal_sign.gd")

@@ -1,6 +1,5 @@
-## The HUD's answers to what the world asks it to show (docs/engineering.md §1.3: the game sends a signal,
-## the interface listens): the Brigade's overheat count under the plan bar (§8яц.1, OverheatMarks) and a
-## heal's green «+N» over the hero (HealSign). The scene's root makes it beside the HUD.
+## The HUD's answers to the world's signals (engineering §1.3): the Brigade's overheat count under the plan
+## bar (§8яц.1, OverheatMarks) and a heal's green «+N» over the hero (HealSign).
 ## No class_name: preload("res://ui/hud_signs.gd").
 extends Node
 

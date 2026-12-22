@@ -1,7 +1,5 @@
-## Task 62.3 (the author: «где то в настройках еще раз объясняться»): the pause's «Как
-## это работает» - HelpView (the mechanics, a list and the text of the one picked) on
-## the pause's plate. Esc or B back to the pause; «Назад» for the mouse. Cream and
-## ochre (the author: «без белого шрифта»). No class_name: preload("res://ui/pause_help_screen.gd").
+## The pause's «Как это работает»: HelpView on the pause's plate; Esc, B or «Назад» back to the pause.
+## Cream and ochre, no white. No class_name: preload("res://ui/pause_help_screen.gd").
 extends Control
 
 ## Closed: back to the pause's menu.

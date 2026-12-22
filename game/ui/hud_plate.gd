@@ -1,23 +1,9 @@
-## Rules §8як.8 (task 27, the author's pick hud_B4): the plate of numbers over the
-## HUD dial's foot, the mock-up's - «76 /100» | «БРОНЯ 20» | «РЫВОК 2 /3» | the
-## psychosis' and the ampoules' (PsychosisArc's, laid over it), its back and its
-## two rivets. The author on the panel in the game (7 December): «цифры слишком
-## большие» - one size for every value, the captions over them smaller, the maxima
-## («/100», «/3») smaller still beside their values.
-##
-## Task 60.5 (the author on build task-59, 15 December 2026: «броня в менюшке слева
-## наползает на здоровье и выглядит некрасиво плюс знак + перед числом убрать, он
-## бессмысленный»): the armour a bare number in a cell of its own, a seam between it
-## and the health (with armour bought); the cells stand where a three-figure health
-## and its maximum («120 /120») leave room (SEAM_0_X, SEAM_X - they do not move as
-## the numbers change), CELL_GAP between each word and seam, and lay() pushes a
-## cell right of its place only when what stands before it would reach it; past
-## three figures the health's numbers shrink to HEALTH_ROOM.
-## No class_name: preload("res://ui/hud_plate.gd").
+## The plate of numbers over the HUD dial's foot (§8як.8): health, armour, dashes in fixed cells (the
+## psychosis and ampoules are PsychosisArc's), one size for every value. Cells stay put as numbers change;
+## lay() pushes one right only when a long value reaches it. No class_name: preload("res://ui/hud_plate.gd").
 extends Panel
 
-## The plate's sizes (the mock-up's values_row): the health 22, its maximum 12; the
-## armour 12; the dashes 15, their maximum 11; the captions 7.
+## The plate's font sizes.
 const HEALTH_FONT := 22
 const MAX_FONT := 12
 const ARMOR_FONT := 12
@@ -25,10 +11,8 @@ const VALUE_FONT := 15
 const DASH_MAX_FONT := 11
 const CAPTION_FONT := 7
 const SMALLEST_FONT := 9
-## The seams' x from the values' left: one after the health (new, «999 /999» is 68
-## wide in the plate's font), one after the armour (the mock-up's 100), the last
-## the mock-up's 156 (the psychosis at 168 is PsychosisArc's); each cell CELL_GAP
-## after its seam: the five gaps between 68 and 156 alike.
+## The seams' x from the values' left: after the health (room for «999 /999»), after the armour, and before
+## the psychosis (PsychosisArc's); each cell CELL_GAP after its seam.
 const SEAM_0_X := 74.0
 const SEAM_X := 114.0
 const SEAM_2_X := 156.0
@@ -163,7 +147,7 @@ func _text(node_name: String, font_size: int, color: Color, bold: bool, x: float
 	return label
 
 
-## A seam between two cells: the mock-up's steel line from 18 over the baseline to 4 under.
+## A seam between two cells: a steel line from over the baseline to under it.
 func _seam(x: float) -> Control:
 	var line := ColorRect.new()
 	line.name = "Seam"
@@ -175,7 +159,7 @@ func _seam(x: float) -> Control:
 	return line
 
 
-## The rivets (the mock-up's).
+## The rivets.
 func _draw() -> void:
 	for rivet: Vector2 in HudDial.RIVETS:
 		draw_circle(rivet, HudDial.RIVET_RADIUS, HudDial.COLOR_RIVET)

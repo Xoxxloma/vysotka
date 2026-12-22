@@ -1,11 +1,6 @@
-## Task 80.6 (rules §8л.17; the author 20.12: «сейчас непонятно что герой умирает»): the
-## HUD's «ЖИЗНИ ×N» loses its life before his eyes. On a revive (Events.player_revived)
-## the old count is held a beat, then the chip flashes bright and swells as the number
-## drops by one; at ×0 it stays a moment, then fades and hides. On the wall's clock
-## (the world is stopped then: PlayerRevive's freeze). Any other count (Events.
-## lives_changed: a run's lives, «Настоящее желание»'s one more) - the GameHud's own
-## set_lives, the flash cut.
-## A child of the chip (GameHud builds it). No class_name: preload("res://ui/lives_mark.gd").
+## The HUD's «ЖИЗНИ ×N» losing a life before his eyes (§8л.17): on a revive the old count holds a beat,
+## then the chip flashes and swells as the number drops; at ×0 it fades and hides. Runs on the wall clock,
+## since PlayerRevive freezes the world. No class_name: preload("res://ui/lives_mark.gd").
 extends Node
 
 const NODE_NAME := "LivesFlash"

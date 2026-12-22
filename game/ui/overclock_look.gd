@@ -1,18 +1,6 @@
-## Rules §8яу.6 (task 50): a «перепрошитый» augmentation (the author's name for an
-## overclocked one, task 50 «Имена») in the interface - the glitch's and
-## psychosis' look (art bible §2; task 57, the author's variant D: static in a
-## steady thin white contour, was violet), and a shape of its own as well (art
-## bible §2.6: never by colour alone): a toothed edge, a part run past its rating.
-## Whatever it draws in COLOR (the static's key) its canvas turns into static,
-## the edge of it the white line (art/static_look.gd: the canvas wears it here).
-##  - draw_edge(): its chamber's edge on the drum widget's dial (a chamber of
-##    DIAL_RADIUS and its scale) - a static rim over the chamber's own and teeth out;
-##  - draw_frame_edge(): the same toothed ring round its card's frame (CardFrame);
-##  - card_box() / style_card(): the choice's card itself rimmed with static;
-##  - note(): the line «перепрошит: +10 психоза за выстрел» (a passive one's «… за
-##    осечку») under its card, in NOTE_COLOR;
-##  - EDGE_PICTURE: the same toothed ring as a picture, for the mark over the hero.
-## No class_name: preload("res://ui/overclock_look.gd").
+## An overclocked («перепрошитый») augmentation in the interface (§8яу.6): static in a thin white contour
+## plus a toothed edge, never by colour alone (art-bible §2.6). Whatever it draws in COLOR its canvas turns
+## into static (art/static_look.gd). No class_name: preload("res://ui/overclock_look.gd").
 extends RefCounted
 
 const SELF := preload("res://ui/overclock_look.gd")
@@ -23,8 +11,7 @@ const COLOR := STATIC.KEY
 const COLOR_PALE := Palette.GLITCH_PALE
 ## Under the frame's ring: the static's black, a soft dark round it.
 const COLOR_DEEP := Palette.GLITCH_DEEP
-## The card's line under its frame: the static's cold white (a text, not a rim);
-## its words by the chamber's type (the scriptwriter's keys).
+## The card's line under its frame: the static's cold white (a text, not a rim).
 const NOTE_COLOR := Palette.GLITCH_PALE
 const NOTE_SHOT_KEY := &"OVERCLOCK_TAG_SHOT"
 ## The toothed ring as a white picture (its shape for the world's static:
@@ -32,11 +19,10 @@ const NOTE_SHOT_KEY := &"OVERCLOCK_TAG_SHOT"
 ## (ChamberMark); the share of its side the chamber inside it takes.
 const EDGE_PICTURE := "res://art/ui/overclock_edge.png"
 const EDGE_PICTURE_INNER := 0.72
-## The dial's chamber the edge is measured on (DialChamber.DIAL_RADIUS: hud_B4's 15 px).
+## The dial's chamber the edge is measured on (DialChamber.DIAL_RADIUS).
 const DIAL_RADIUS := 15.0
-## The dial's edge: its rim's width, its teeth (how many, from the chamber's rim
-## out how far), their line's width - all at DIAL_RADIUS, scaled with it. Task 57:
-## the rim 3 (was 2): a grain between its two white lines.
+## The dial's edge: its rim's width, its teeth (how many, how far out), their line's width - at DIAL_RADIUS,
+## scaled with it. The rim wide enough to show a grain between its two white lines.
 const EDGE_RIM := 3.0
 const EDGE_TEETH := 10
 const EDGE_IN := 1.0
@@ -52,8 +38,7 @@ const FRAME_LINE := 0.022
 const FRAME_LINE_MIN := 2.0
 const FRAME_GLOW := 0.06
 const FRAME_GLOW_ALPHA := 0.5
-## The card's own box: its border, static (task 57: 4 and 5, were 3 and 4 - a
-## grain between the border's two white lines).
+## The card's own box: its static border, wide enough for a grain between its two white lines.
 const CARD_BORDER := 4
 const CARD_BORDER_FOCUS := 5
 
@@ -117,8 +102,8 @@ static func style_card(button: Button) -> void:
 		button.add_theme_stylebox_override(state, card_box(button.get_theme_stylebox(state), CARD_BORDER_FOCUS if state == &"hover" else CARD_BORDER))
 
 
-## The line under a «перепрошитый» augmentation's card: its shot's psychosis (task
-## 64.5: a passive one is never overclocked, §8яу.4а); "" while the table has no words.
+## The line under an overclocked card: its shot's psychosis (a passive one is never overclocked,
+## §8яу.4а); "" while the table has no words.
 static func note() -> String:
 	var text := Strings.of(NOTE_SHOT_KEY)
 	return "" if text == String(NOTE_SHOT_KEY) else text

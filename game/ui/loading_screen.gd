@@ -1,11 +1,6 @@
-## Task 27, §8 («Продолжить» froze the menu's picture 4 s: the game's scene built
-## at once, its props' models and pictures read on the main thread): the menu's
-## «Продолжить» / «Новая игра» go through it - the menu goes dark over FADE_SEC,
-## a thin bar at the bottom shows the props' loads (PropPreload, begun with the
-## menu) going on in the loader's threads, the screen alive; once they are done
-## and DRAWN_FRAMES were drawn full, `done` - the game's scene is changed to in
-## the dark, its own start covered (RoomFade.cover) till it is ready. Never
-## longer than MAX_SEC. No signal colour: a dim white bar on black.
+## The menu's way into the game: the menu goes dark, a thin bar shows the props' threaded loads
+## (PropPreload), then `done` after DRAWN_FRAMES full frames or MAX_SEC - so building the game's scene
+## never freezes the menu's picture. No signal colour: a dim white bar on black.
 class_name LoadingScreen
 extends CanvasLayer
 

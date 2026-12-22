@@ -1,13 +1,6 @@
-## Task 48.6 (the author: «если находишь записку — её можно сразу читать»; changes
-## design.md §8ч.1 «Читать — в убежище»): a note picked up opens at once - «Записка:
-## <title>» (NOTE_PICKED) and its text on the pause's plate (PauseOverlay.panel_box:
-## cream words, our ochre's heading, no white, no signal colour), «{interact} —
-## дальше» under it. The world stands still while it is open (the tree paused, as
-## the pause does; a tree already paused stays so). E, Esc or A close it after
-## LOCK_SEC (the E that picked it up never does); the note is read then
-## (Archive.read_note: in the teacher's notebook, no dot). No key reaches the game
-## or the pause menu while it is open; the world goes on HOLD_FRAMES after it
-## closes, so the E that closed it is no longer «just pressed» for whatever polls it.
+## A picked-up note read at once: its title and text on the pause's plate with the world paused; E, Esc or
+## A close it after LOCK_SEC and mark it read (Archive.read_note). No key reaches the game while open, and
+## the world resumes HOLD_FRAMES after, so the closing E is no longer «just pressed» for whoever polls it.
 extends CanvasLayer
 
 signal closed

@@ -1,7 +1,5 @@
-## Rules §8яц.1 (task 59): the Brigade's count to its overheat under the HUD's
-## «ПЛАН» bar - N marks the plan bar's width, lit white (UiStyle.COLOR_TEXT, the
-## HUD's captions: the hero's window, no signal colour) as its formations end; all
-## lit in the overheat. Put under the plan bar by attach(); shown with it.
+## The Brigade's count to its overheat under the HUD's «ПЛАН» bar (§8яц.1): marks lit white
+## (UiStyle.COLOR_TEXT, no signal colour) as its formations end, all lit in the overheat.
 extends HBoxContainer
 
 const SELF := preload("res://ui/overheat_marks.gd")

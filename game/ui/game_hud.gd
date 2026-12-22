@@ -1,31 +1,21 @@
-## In-fight HUD. Rules §8як.8 (task 27, the author's pick hud_B4): one panel in
-## the bottom-left corner - a dial (HudDial) with the drum in its middle, the
-## health an arc on the left, the armour's steel plates outside its start (§8м.2,
-## with the armour bought), the dashes three arcs top right, the psychosis an arc
-## bottom right (PsychosisArc) - and a plate of numbers under it (the health, the
-## armour, the dashes, the psychosis, the ampoules); the casing's marks and the
-## other marks right of the plate. The room line at the top centre, the controls
-## hint and the shot caption over all of it (§8яу.1: no blindness's dark). It shows what it is told through its methods (RunOverlay feeds it
-## from game events); only the charging dash's share is read each frame.
-## Rules §8к.8 (task 16): in the shelter none of the game's interface - no
-## health, dash, psychosis, drum or controls hint (set_shelter); the room line
-## says «Убежище». In a talk to the engineer or the doctor the drum and the
-## psychosis come back (set_shelter_drum), hidden again as it ends.
+## The in-fight HUD (§8як.8, §8к.8): the bottom-left dial (HudDial) with the drum, health, armour, dashes
+## and psychosis plus a plate of numbers, the room line, the controls hint and the shot caption. It shows
+## what RunOverlay tells it; in the shelter only the room line (the drum back in the engineer's talks).
 class_name GameHud
 extends Control
 
 const EDGE_MARGIN := 28
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
-## Rules §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
+## §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
 const PLATE := preload("res://ui/hud_plate.gd")
-## Task 80.6: «ЖИЗНИ ×N» loses its life before his eyes (the flash, the number one less).
+## «ЖИЗНИ ×N» losing its life before his eyes.
 const LIVES_MARK := preload("res://ui/lives_mark.gd")
 const PANEL_MARGIN := 14.0
 const SIDE_COLUMN := 150.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
-## «Заслон» (task 8, rules §8б.11): its mark by the health while it is armed.
+## «Заслон» (§8б.11): its mark by the health while it is armed.
 const SCREEN_TEXT := &"HUD_SCREEN"
 ## §8яв.3а with §8яд.5б: the inspector's mark at the health bar - «БРАК +25 %»
 ## (its word there only), the frame's width.
@@ -33,18 +23,13 @@ const DEFECT_TEXT := "%s +%d %%"
 const DEFECT_BORDER := 3
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
-## The controls hint (rules, section 9): the fight on the first line, the drum on
-## the second. The drum keys are named only when there is a drum, Q and R only
-## in the revolver mode. Rules §8н.15б (task 19): each "{action}" the key that
-## action has now (Settings.hint), a gamepad's once the last device touched is
-## one (device_of()); at the defaults the text is the one it always was.
+## The controls hint (§9): the fight on the first line, the drum on the second; drum keys only with a drum,
+## Q and R only in the revolver mode. §8н.15б: each "{action}" the key it has now (Settings.hint), a
+## gamepad's once the last device touched is one (device_of()).
 const HINT_FIGHT := &"HINT_FIGHT"
-## Rules §8в.6, 9 (task 10, the drum's loop): no R; §8ящ: F fires, Q a random shot,
-## E takes an upgrade or an augment (task 8).
+## §8в.6, §9 (the drum's loop): no R; §8ящ: F fires, Q a random shot, E takes an upgrade or an augment.
 const HINT_LOOP := &"HINT_LOOP"
-## Task 67 (the lead: in the wheel's mode no «Q — случайный выстрел»): the loop's line
-## under the wheel (`drum/wheel` 1) - Q none, or with `drum/wheel_q_click` 1 «Q —
-## перещёлкнуть».
+## The loop's line under the wheel (`drum/wheel` 1): Q none, or «Q — перещёлкнуть» with `drum/wheel_q_click`.
 const HINT_LOOP_WHEEL := &"HINT_LOOP_WHEEL"
 const HINT_LOOP_WHEEL_Q := &"HINT_LOOP_WHEEL_Q"
 const WHEEL := preload("res://drum/drum_wheel.gd")
@@ -56,23 +41,22 @@ const DEVICE_KEYBOARD := 0
 const DEVICE_GAMEPAD := 1
 ## A stick moved less than this is no touch of the gamepad (drift).
 const STICK_TOUCH := 0.5
-## The room line (rules, section 10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a
-## rest room says so instead of a wave.
+## The room line (§10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a rest room says so instead of a wave.
 const ROOM_TEXT := &"HUD_ROOM"
-## Rules §8с.8 (task 21): a tier with a name - «Ярус 2 · Цеха · комната 3/9».
+## §8с.8: a tier with a name - «Ярус 2 · Цеха · комната 3/9».
 const ROOM_NAMED_TEXT := &"HUD_ROOM_NAMED"
-## Rules §8ф.9 (task 21): «волна N», no total.
+## §8ф.9: «волна N», no total.
 const WAVE_N_TEXT := &"HUD_WAVE_N"
-## Rules §8ф.9: a shield's bar - grey.
+## §8ф.9: a shield's bar - grey.
 const COLOR_BOSS_SHIELD := Color(0.55, 0.57, 0.6)
-## Rules §8к.8 (task 16): the shelter's name on the room line (was «Подвал», §8з).
+## §8к.8: the shelter's name on the room line.
 const SHELTER_TEXT := &"HUD_SHELTER"
 const WAVE_TEXT := &"HUD_WAVE"
 const REST_TEXT := &"HUD_REST"
-## Task 6 (rules §8а.16): the type of the room in a tier, and of the next one.
+## §8а.16: the type of the room in a tier, and of the next one.
 const TYPE_TEXT := " · %s"
 const NEXT_TEXT := &"HUD_NEXT"
-## Rules §8а.18: the modules carried, in the top right corner till they are put in.
+## §8а.18: the modules carried, in the top right corner till they are put in.
 const CARRIED_TITLE := &"HUD_CARRIED"
 
 var drum_widget: DrumWidget
@@ -80,7 +64,7 @@ var psychosis_bar: PsychosisBar
 var shot_caption: ShotCaption
 
 var _health_bar: ProgressBar
-## Rules §8як.8 (task 27, hud_B4): the dial, its dash arcs, the plate's cells.
+## §8як.8: the dial, its dash arcs, the plate's cells.
 var _dial: HudDial
 var _dash_arcs: HudDial.DashArcs
 var _plate: PLATE
@@ -96,17 +80,17 @@ var _max_hp: float = 0.0
 var _casing_row: HBoxContainer
 var _casing: int = 0
 var _screen_mark: Label
-## Task 80: the extra lives left («ЖИЗНИ ×2»), none - hidden.
+## The extra lives left («ЖИЗНИ ×2»); none - hidden.
 var _lives_mark: Label
 var _health_fill: StyleBoxFlat
 var _dash_charges: int = 0
-## The room line's next room (rules §8а.16) and the corner of the modules carried (§8а.18).
+## The room line's next room (§8а.16) and the corner of the modules carried (§8а.18).
 var _next_text: String = ""
 var _carried_box: MarginContainer
 var _carried_list: VBoxContainer
 var _dash_maximum: int = 0
 var _room_label: Label
-## Rules §8ц.8 (task 21): the house's summary - its plate and its lines.
+## §8ц.8: the house's summary - its plate and its lines.
 var _house_plate: PanelContainer
 var _house_label: Label
 var _controls_label: Label
@@ -121,14 +105,14 @@ var _shelter: bool = false
 var _shelter_drum: bool = false
 ## A talk's window open (set_talk_open).
 var _talk_open: bool = false
-## Rules §8яв.1 with §8яв.3а: the inspector's mark «БРАК» on the hero - a red
-## frame round the health bar and «+25 %» by it while it lasts.
+## §8яв.1, §8яв.3а: the inspector's mark «БРАК» on the hero - a red frame round the health bar and its share
+## by it while it lasts.
 var _health_back: StyleBoxFlat
 var _defect_chip: Label
 var _defect_on: bool = false
 ## The controls hint as RunOverlay wants it (shown in the first rooms).
 var _hint_wanted: bool = false
-## Rules §8у.13 (task 21): a boss's bar under the room line (the Brigade's).
+## §8у.13: a boss's bar under the room line (the Brigade's).
 var _boss_box: VBoxContainer
 var _boss_title: Label
 var _boss_bar: ProgressBar
@@ -139,14 +123,13 @@ var _plan_bar: ProgressBar
 var _boss_marks: PackedFloat32Array = PackedFloat32Array()
 ## §8яд.7: a boss told its bar (a share of 0 or more); shown unless a talk is open.
 var _boss_wanted: bool = false
-## §8яд (task 25, section 10): the enemies' health bars' keeper.
+## §8яд: the enemies' health bars' keeper.
 var enemy_bars: EnemyBars
 
 
 const BOSS_BAR_SIZE := Vector2(520.0, 18.0)
-## Rules §8яд (task 25, section 10; §8яд.5а): a boss's bar at the bottom in the
-## middle, over the controls hint's lines - between the health's corner and the
-## drum's; its name over it, the marks of its phases' thresholds on it.
+## §8яд, §8яд.5а: a boss's bar at the bottom in the middle, over the controls hint's lines; its name over it,
+## its phases' thresholds marked on it.
 const BOSS_BAR_BOTTOM := EDGE_MARGIN + HINT_LINE
 ## A phase's mark: this wide, standing this far over and under the bar; light,
 ## no signal colour.
@@ -172,9 +155,9 @@ func _ready() -> void:
 	_build_glitch_layers()
 	_build_enemy_bars()
 	Events.drum_changed.connect(_refresh_controls)
-	# §8м.2: game-developer's Health tells the armour (the room's start, a hit, the maximum).
+	# §8м.2: Health tells the armour (the room's start, a hit, the maximum).
 	Events.armor_changed.connect(set_armor)
-	# Rules §8н.4: a key bound anew is named at once.
+	# §8н.4: a key bound anew is named at once.
 	Settings.controls_changed.connect(_refresh_controls)
 	# §8яд, §8у.13: the boss tells its bar and the Brigade its plan; §8яв.3а: the inspector its mark.
 	Events.boss_bar_changed.connect(set_boss_bar)
@@ -245,14 +228,14 @@ func get_health_bar() -> ProgressBar:
 	return _health_bar
 
 
-## Rules §8м.2: the armour now and its maximum; none bought (`max_armor` 0) - no bar.
+## §8м.2: the armour now and its maximum; none bought (`max_armor` 0) - no bar.
 func set_armor(armor: float, max_armor: float) -> void:
 	_max_armor = maxf(max_armor, 0.0)
 	_armor = clampf(armor, 0.0, _max_armor)
 	_refresh_armor()
 
 
-## The armour's number as the plate shows it («15», no sign: task 60.5), "" without a bar.
+## The armour's number as the plate shows it («15», no sign), "" without a bar.
 func get_armor_text() -> String:
 	return _armor_number if _plate.armor_cell.visible else ""
 
@@ -297,13 +280,13 @@ func get_casing() -> int:
 	return _casing
 
 
-## «Заслон» armed (rules §8б.11): its mark by the health.
+## «Заслон» armed (§8б.11): its mark by the health.
 func set_screen(ready: bool) -> void:
 	if _screen_mark != null:
 		_screen_mark.visible = ready
 
 
-## Task 80: the extra lives left, by the health; 0 - no mark.
+## The extra lives left, by the health; 0 - no mark.
 func set_lives(count: int) -> void:
 	if _lives_mark != null:
 		_lives_mark.text = tr(&"HUD_LIVES") % maxi(count, 0)
@@ -347,9 +330,8 @@ func get_dash_charges() -> Vector2i:
 	return Vector2i(_dash_charges, _dash_maximum)
 
 
-## `level` and `room` count from 1; `rooms` is how many rooms the level has;
-## `rest`: a rest room, with no waves; `tier_name`: the tier's name (rules §8с.8,
-## «Ярус 2 · Цеха · комната 3/9»), "" for none.
+## `level` and `room` count from 1; `rooms` is how many rooms the level has; `rest`: a rest room, with no
+## waves; `tier_name`: the tier's name (§8с.8), "" for none.
 func set_room(level: int, room: int, rooms: int, rest: bool = false, tier_name: String = "") -> void:
 	if tier_name.is_empty():
 		_room_text = tr(ROOM_TEXT) % [level, room, rooms]
@@ -362,8 +344,7 @@ func set_room(level: int, room: int, rooms: int, rest: bool = false, tier_name: 
 	_refresh_room_line()
 
 
-## Rules §8з (task 15): the basement, no room of the tier - its name alone,
-## «Убежище» (§8к.8).
+## §8з: the basement, no room of the tier - its name alone, «Убежище» (§8к.8).
 func set_basement() -> void:
 	set_place(tr(SHELTER_TEXT))
 
@@ -377,8 +358,7 @@ func set_place(title: String) -> void:
 	_refresh_room_line()
 
 
-## Rules §8к.8: in the shelter (true) no health, dash, psychosis, drum or
-## controls hint; out of it (false) all as it was.
+## §8к.8: in the shelter (true) no health, dash, psychosis, drum or controls hint; out of it (false) all back.
 func set_shelter(on: bool) -> void:
 	_shelter = on
 	if not on:
@@ -390,18 +370,14 @@ func is_shelter() -> bool:
 	return _shelter
 
 
-## Rules §8к.8: the drum and the psychosis in the shelter while the hero talks to
-## the engineer or the doctor (true); hidden again (false).
+## §8к.8: the drum and the psychosis in the shelter while the hero talks to the engineer or the doctor.
 func set_shelter_drum(on: bool) -> void:
 	_shelter_drum = on
 	_apply_shelter()
 
 
-## The lead (the integration look, after task 22): a talk's window open in a
-## room (a resident, the Brigadier's, the Housekeeper's, the Trio's entrance) -
-## no health, dash, drum, psychosis or controls hint under it (their ends peeked
-## out from under the window and read as broken); all back as it shuts. The
-## shelter keeps §8к.8 (the drum by the engineer's and the doctor's talks).
+## A talk's window open in a room: no health, dash, drum, psychosis or controls hint under it (their ends
+## would peek out and read as broken); all back as it shuts. The shelter keeps §8к.8.
 func set_talk_open(on: bool) -> void:
 	_talk_open = on
 	_apply_shelter()
@@ -422,16 +398,13 @@ func _apply_shelter() -> void:
 	_show_boss_bar()
 
 
-## Rules §8яд.7 (the critic's check of task 25): a boss's bar - the one it told
-## (set_boss_bar) - hides with the bottom HUD while a talk's window is open (the
-## Brigade's entrance, the Trio's short one: its red showed under the window).
+## §8яд.7: a boss's bar hides with the bottom HUD while a talk's window is open (its red would show under it).
 func _show_boss_bar() -> void:
 	if _boss_box != null:
 		_boss_box.visible = _boss_wanted and not _talk_open
 
 
-## A room of the tier (rules §8а.16): its type after its number, the next
-## room's at the end ("" for none: the boss's room).
+## A room of the tier (§8а.16): its type after its number, the next room's at the end ("" for the boss's).
 func set_tier_types(type_title: String, next_title: String) -> void:
 	if not type_title.is_empty() and not _room_text.ends_with(TYPE_TEXT % type_title) and not _room_text.ends_with(tr(REST_TEXT)):
 		_room_text += TYPE_TEXT % type_title
@@ -439,8 +412,7 @@ func set_tier_types(type_title: String, next_title: String) -> void:
 	_refresh_room_line()
 
 
-## The modules carried (rules §8а.18): their titles in their categories'
-## colours in the top right corner; hidden with none.
+## The modules carried (§8а.18): their titles in their categories' colours in the top right corner.
 func set_carried(module_ids: Array[StringName]) -> void:
 	for child in _carried_list.get_children():
 		child.queue_free()
@@ -466,7 +438,7 @@ func get_carried() -> PackedStringArray:
 ## `index` starts at 0. `total` 0 shows no wave (a room of rest).
 func set_wave(index: int, total: int) -> void:
 	_wave_text = tr(WAVE_TEXT) % [index + 1, total] if total > 0 else ""
-	# Rules §8ф.9 (task 21): a total below 0 - the waves counted, no «из» (the roof's core calls them).
+	# §8ф.9: a total below 0 - the waves counted, no «из» (the roof's core calls them).
 	if total < 0:
 		_wave_text = tr(WAVE_N_TEXT) % [index + 1]
 	_refresh_room_line()
@@ -508,12 +480,12 @@ static func controls_text(has_drum: bool, gamepad: bool = false) -> String:
 	if has_drum:
 		second.append(Strings.of(loop_hint_key()))
 	second.append(Strings.of(HINT_PAUSE))
-	# Rules §8в.1: «сильный удар» on the grab's button with the grab off.
+	# §8в.1: «сильный удар» on the grab's button with the grab off.
 	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
 
 
-## Task 67: the loop's line by the wheel - HINT_LOOP (Q a random shot), under the
-## wheel HINT_LOOP_WHEEL (Q nothing) or HINT_LOOP_WHEEL_Q (Q clicks it on).
+## The loop's line by the wheel: HINT_LOOP (Q a random shot), under the wheel HINT_LOOP_WHEEL (Q nothing)
+## or HINT_LOOP_WHEEL_Q (Q clicks it on).
 static func loop_hint_key() -> StringName:
 	if not WHEEL.is_on():
 		return HINT_LOOP
@@ -544,13 +516,9 @@ func _refresh_room_line() -> void:
 	_room_label.text = _room_text + _wave_text + _next_text
 
 
-## Rules §8як.8 (task 27, the author's pick hud_B4): the bottom-left corner as
-## the approved mock-up has it (HudDial's numbers, its pixels the UI's) - the dial
-## (its disc, the health arc, the armour's plates, the dash arcs) and the plate of
-## numbers over its foot; right of the plate the casing's marks, the screen's and
-## the inspector's marks and the grab's line. The drum and the psychosis arc lie
-## over the same dial in the corner of their own (_build_drum): the shelter shows
-## them without the rest (§8к.8).
+## §8як.8: the bottom-left corner - the dial (disc, health arc, armour plates, dash arcs), the plate of
+## numbers over its foot and the side marks right of it. The drum and the psychosis arc are a corner of
+## their own (_build_drum), so the shelter can show them without the rest (§8к.8).
 func _build_resources() -> void:
 	var corner := Control.new()
 	corner.name = "Resources"
@@ -611,7 +579,7 @@ func _build_side(corner: Control) -> void:
 	_casing_row.add_theme_constant_override(&"separation", 4)
 	_casing_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	side.add_child(_casing_row)
-	# Task 8: the player tells it through Events, as he tells the casing's charges.
+	# The player tells it through Events, as he tells the casing's charges.
 	_screen_mark = UiStyle.chip(tr(SCREEN_TEXT), Palette.HERO)
 	_screen_mark.name = "Screen"
 	_screen_mark.visible = false
@@ -636,7 +604,7 @@ func _build_side(corner: Control) -> void:
 	side.add_child(_defect_chip)
 
 
-## Pins `node` of `node_size` to the bottom-left corner (the mock-up's margin).
+## Pins `node` of `node_size` to the bottom-left corner.
 static func _pin_bottom_left(node: Control, node_size: Vector2) -> void:
 	node.anchor_left = 0.0
 	node.anchor_right = 0.0
@@ -648,8 +616,7 @@ static func _pin_bottom_left(node: Control, node_size: Vector2) -> void:
 	node.offset_top = node.offset_bottom - node_size.y
 
 
-## Rules §8як.8: the drum in the dial's middle and the psychosis arc over the
-## dial, a corner of their own over the same square as the dial.
+## §8як.8: the drum in the dial's middle and the psychosis arc, a corner of their own over the dial's square.
 func _build_drum() -> void:
 	var corner := Control.new()
 	corner.name = "Drum"
@@ -678,7 +645,7 @@ func _build_drum() -> void:
 	rows.add_child(psychosis_bar)
 	drum_widget = DrumWidget.new()
 	drum_widget.name = "DrumWidget"
-	# §8як.8: its chambers and middle as the approved mock-up's.
+	# §8як.8: its chambers and middle in the dial's look.
 	drum_widget.dial_look = true
 	var side := HudDial.SIDE * HudDial.DRUM_SHARE
 	drum_widget.custom_minimum_size = Vector2(side, side)
@@ -715,11 +682,8 @@ func _build_carried() -> void:
 	column.add_child(_carried_list)
 
 
-## Rules §8у.13 (task 21): a boss's bar - `title` over it, `share` of it filled
-## (red: an enemy's); hidden with a share below 0.
-## Rules §8ф.9 (task 21): `shield` - the bar grey, a shield's (the roof's antennas).
-## Rules §8яд (task 25, section 10): `marks` - the shares where its phases
-## change, a light mark on the bar at each (none: none).
+## §8у.13: a boss's bar - `title` over it, `share` filled (red: an enemy's); hidden below 0. §8ф.9:
+## `shield` - the bar grey (the roof's antennas). §8яд: `marks` - the shares where its phases change.
 func set_boss_bar(title: String, share: float, shield: bool = false, marks: PackedFloat32Array = PackedFloat32Array()) -> void:
 	if _boss_box == null:
 		_build_boss_bar()
@@ -848,14 +812,13 @@ func _build_room_line() -> void:
 	add_child(_room_label)
 
 
-## Rules §8ц.8: the house's summary - an amber plate at the top under the room's
-## line, ~30 px, a dark band, its lines wrapped; no caption puts it out (its own
-## node, the director's house_plate signal shows and hides it).
+## §8ц.8: the house's summary - an amber plate at the top under the room line, its lines wrapped; its own
+## node, shown and hidden by the director's house_plate signal, so no caption puts it out.
 const HOUSE_FONT := 30
 const HOUSE_COLOR := Color(1.0, 0.74, 0.5)
 const HOUSE_WIDTH := 1000.0
 const HOUSE_TOP := 58.0
-## §8ц.8 (the critic's re-check): in the shelter below the middle of the screen.
+## §8ц.8: in the shelter below the middle of the screen.
 const HOUSE_LOW := 0.64
 
 
@@ -923,8 +886,7 @@ func _build_controls_hint() -> void:
 	add_child(_controls_label)
 
 
-## Rules §8яд (task 25, section 10): the keeper that puts a health bar on every
-## enemy coming into the tree (EnemyBars, EnemyHealthBar).
+## §8яд: the keeper that puts a health bar on every enemy coming into the tree (EnemyBars).
 func _build_enemy_bars() -> void:
 	enemy_bars = EnemyBars.new()
 	enemy_bars.name = EnemyBars.NODE_NAME

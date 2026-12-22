@@ -1,26 +1,6 @@
-## The author's plan 26, А9: short hints at the first meeting - the drum's first
-## full charge, the first misfire, the first throw chamber under the hammer with
-## the drum charged, the first armoured brute, the first ampoule that may be
-## pricked, the first rest room; §8ял.3 the run's first mark «БРАК» (its one
-## line HINT_INSPECTOR - once a run, RUN_IDS, not a save). Each once a save
-## (MetaStore's [hints], marked as
-## it shows; «Новая игра» wipes it, F1 «сбросить подсказки» too), none with the
-## setting off (Settings.hints). The game never stands for them (a pause before
-## a room broke every test of main.tscn once): a card at the top of the screen,
-## SHOW_SEC, faded; met at once they queue, one after another. They show in a
-## fight or a room done (SHOW_STATES) - never over a screen of choice; while a
-## scene or a comic of the story plays, or the house's plate is up, they wait;
-## paused, the card hides and its time stands. Their words are keys of the
-## strings table (TEXT_KEYS, the scriptwriter's), the keys of the game in them
-## by Settings.hint. Task 62.3 (the author: «у нас отсутствую пояснения»): six more -
-## the first overclocked module in the drum, the floor's first rise (the cobalt in the
-## blood), the first breakdown, the ladder's first step, a style's first rung, the
-## first blow on the hero's armour.
-## Task 64.2 (the author on build task-60: «все подсказки закрывают пол экрана и это
-## пиздец неудобно»): the card a narrow strip at the screen's top left, under the room's
-## line, away from the fight in the middle - its words small and left, a strip at most
-## 1/6 of a 1600 x 900 screen high.
-## Task 83 (§8яяа): none in an easter's room - one up as it comes in waits for its exit room.
+## Short hints at the first meeting (§8ял.3, §8яяа): once a save (MetaStore's [hints]) or, for RUN_IDS, once
+## a run; off with Settings.hints. The game never stands for them - a narrow strip at the top left, queued,
+## shown only in a fight or a room done and waiting out the story, the house's plate, a decree and easters.
 class_name FirstHints
 extends CanvasLayer
 
@@ -49,8 +29,7 @@ const TEXT_KEYS: Dictionary[StringName, StringName] = {
 }
 ## §8ял.3: the hints shown once a run (the run's first), not once a save.
 const RUN_IDS: Array[StringName] = [INSPECTOR]
-## A card shown shorter than SHOW_SEC: the inspector's one line - gone before
-## his next mark (inspector/period 4 s), the hint of the first only.
+## A card shown shorter than SHOW_SEC: the inspector's one line goes before his next mark.
 const SHOW_SEC_OF: Dictionary[StringName, float] = {INSPECTOR: 3.5}
 ## The hints of a moment (the run's first mark): before the queue, the card
 ## showing cut short for them (shown again after); the inspector's card gone
@@ -68,8 +47,7 @@ const FADE_SEC := 0.4
 const GAP_SEC := 0.4
 ## How often the game is looked at for a first meeting.
 const POLL_SEC := 0.2
-## The card (task 64.2): this wide at most, this far from the left edge, its top this
-## far down (under the room's line, RoomLine at 14 px, 28 px font), at the base 1600 x 900.
+## The card: this wide at most, this far from the left edge, its top under the room's line (base 1600x900).
 const WIDTH := 500.0
 const LEFT := 20.0
 const TOP := 64.0
@@ -93,11 +71,10 @@ var _poll: float = 0.0
 var _gamepad: bool = false
 ## The house's plate up at the top (RunDirector.house_plate).
 var _plate_up: bool = false
-## Task 83: in an easter's room (not its exit room) - no card.
+## In an easter's room (not its exit room): no card.
 var _in_easter: bool = false
-## Rules §8ям.3 (task 31; the lead on the GIFs of «Капремонт»: the hint's card
-## lay over the decree's rule): the seconds the decree's plate stays at the top
-## (ui/decree_hud.gd's PLATE_SEC) - no card meanwhile, the plate first.
+## §8ям.3: the seconds the decree's plate stays at the top (decree_hud.gd's PLATE_SEC) - no card meanwhile,
+## so the hint never covers the decree's rule.
 var _decree_left: float = 0.0
 ## RUN_IDS shown, by the run they were shown in (the director's RunState).
 var _run_seen: Dictionary[StringName, Object] = {}
@@ -190,9 +167,7 @@ func words_of(id: StringName) -> String:
 	return Settings.hint(Strings.of(text_key(id)), _gamepad)
 
 
-## Task 67 (the lead: under the wheel no «Q — случайный выстрел»): `id`'s key - under
-## the wheel the drum's two cards their wheel's words (Q nothing, or «перещёлкнуть»
-## with `drum/wheel_q_click`; GameHud.loop_hint_key's choice).
+## `id`'s key: under the wheel the drum's two cards use the wheel's words (GameHud.loop_hint_key's choice).
 static func text_key(id: StringName) -> StringName:
 	var hint := GameHud.loop_hint_key()
 	if hint != GameHud.HINT_LOOP:
@@ -246,9 +221,8 @@ func _notification(what: int) -> void:
 		card.visible = current != &""
 
 
-## A card may come now: a fight or a room done, no scene of the story playing,
-## no plate of the house's memory at the top (§8ц.8: over room 1 a while - the
-## critic on fca18c5: they lay on each other).
+## A card may come now: a fight or a room done, no story scene playing, no plate of the house's memory at
+## the top (§8ц.8) - they would lie on each other.
 func _may_show() -> bool:
 	if _plate_up or _in_easter or _decree_left > 0.0 or (director != null and not SHOW_STATES.has(int(director.state))):
 		return false
@@ -277,7 +251,7 @@ func _hide() -> void:
 	card.visible = false
 
 
-## Task 64.2: the card at the top left under the room's line, WIDTH wide.
+## The card at the top left under the room's line, WIDTH wide.
 func _place() -> void:
 	if card == null:
 		return
@@ -286,8 +260,7 @@ func _place() -> void:
 	card.position = Vector2(LEFT, TOP)
 
 
-## The strip's margins and its edge's bar on the left (task 64.2; the frame the UI's
-## ochre, Palette.UI_HEAD).
+## The strip's margins and its edge's bar on the left (the UI's ochre, Palette.UI_HEAD).
 const MARGIN_X := 12.0
 const MARGIN_Y := 6.0
 const EDGE_BAR := 3.0
@@ -346,8 +319,8 @@ func _look() -> void:
 				break
 
 
-## Task 62.3: the first meetings of psychosis in a fight - an overclocked module in
-## the drum, the floor over 0, a breakdown, a step of the ladder.
+## The first meetings of psychosis in a fight: an overclocked module in the drum, the floor over 0, a
+## breakdown, a step of the ladder.
 func _look_psychosis() -> void:
 	if drum == null or not is_instance_valid(drum):
 		return
@@ -361,7 +334,7 @@ func _look_psychosis() -> void:
 		notice(PSY_STEP)
 
 
-## Task 62.3: the first blow the hero's armour took.
+## The first blow the hero's armour took.
 func _on_player_hit(hit: HitInfo) -> void:
 	if hit != null and hit.armor_taken > 0.0:
 		notice(HERO_ARMOR)
@@ -387,8 +360,8 @@ func _on_drum_fired(result: Dictionary) -> void:
 
 
 func _on_room_started(info: Dictionary) -> void:
-	# Task 83 (§8яяа): none in an easter (the Corridor's drum silent); a card up goes
-	# back to the queue's front, whole, and comes again in its exit room.
+	# §8яяа: none in an easter (the Corridor's drum silent); a card up goes back to the queue's front, whole,
+	# and comes again in its exit room.
 	_in_easter = info.has("easter") and StringName(info.get("type", &"")) != RunDirector.DoorsPart.EasterPart.EXIT
 	if _in_easter and current != &"":
 		queue.push_front(current)

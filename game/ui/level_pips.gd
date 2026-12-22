@@ -1,22 +1,11 @@
-## Task 67 (the cards' levels, docs/tasks/67_card_levels.md; the lead's item 1): a
-## card's level as three marks in a row, ●●○ - in place of the rarity's OTK stamps
-## (the rarity went with the copies: a level is a card taken again). Each mark:
-## - HELD: a level the card has - filled in the held ink (cold steel white on a
-##   card's dark, the pause's cream on its paper);
-## - GAIN: a level this card brings (the choice, the exchange) - filled in our UI's
-##   ochre (Palette.UI_HEAD: the doors' and the UI's; gold is the three's alone),
-##   a thin ochre ring round it;
-## - OPEN: a level still to grow on this run - a hollow ring, dim;
-## - LOCKED: a level over this run's ceiling («ур. 3 откроется позже») - a dim
-##   hollow square with a bar across, the shape alone telling it from OPEN.
-## No signal colour (art-bible §2): no red, no teal, no static, no violet; gold never.
-## draw_marks() serves any CanvasItem (the drum widget's chambers, task 67.3).
-## No class_name: preload("res://ui/level_pips.gd").
+## A card's level as marks in a row (●●○): HELD in the held ink, GAIN in the UI's ochre (Palette.UI_HEAD),
+## OPEN a dim hollow ring, LOCKED a dim barred square (shape alone, art-bible §2.6). No signal colour, no
+## gold. draw_marks() serves any CanvasItem. No class_name: preload("res://ui/level_pips.gd").
 extends Control
 
 enum Mark { HELD, GAIN, OPEN, LOCKED }
 
-## The top of every card (task 67: three levels, the neutral ones too).
+## The top of every card, the neutral ones too.
 const TOP := 3
 const STEEL := Color(0.86, 0.89, 0.94)
 const GAIN_INK := Palette.UI_HEAD
@@ -85,7 +74,7 @@ static func marks_of(held_level: int, shown: int, ceiling: int, most: int = TOP)
 	return out
 
 
-## The row's text as the lead wrote it (●●○; a locked one ◌): for the tests' words.
+## The row's text (●●○; a locked one ◌) for the tests' words.
 static func glyphs(marks_list: Array[int]) -> String:
 	var out := ""
 	for mark in marks_list:

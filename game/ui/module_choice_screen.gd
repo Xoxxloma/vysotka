@@ -1,23 +1,13 @@
-## The install screen of the tier (rules §8а.11, task 6; the author's review): a
-## module picked up in a cleared room, or bought before the climb, goes into a
-## chamber (any, in place of what is there) or to scrap
-## (+reward/module_scrap) at once. The install screen of rules §8 (InstallScreen,
-## kept as it is) made over: the module shown as there, with as many chambers as
-## the drum has; the three lines about the boss once the player has met her
-## (§8а.12). Made first for the choice before the boss (before the review), it
-## still takes several modules in a row (Tab, ← →); the tier offers one.
-## Opens on the director's module_choice_offered; answers with
-## install_carried(module, chamber) or scrap_carried().
-##
-## Keys: 1-N a chamber, X scrap. Esc does nothing: the choice is to be made.
+## The tier's install screen (§8а.11, §8а.12): a picked or bought module goes into any chamber or to scrap
+## (+reward/module_scrap); the boss's three lines once she was met. Opens on module_choice_offered, answers
+## install_carried / scrap_carried. Keys 1-N a chamber, X scrap; Esc does nothing - the choice is made.
 class_name ModuleChoiceScreen
 extends InstallScreen
 
 const CHOICE_TITLE := &"MODULE_CHOICE_TITLE"
-## Rules §8а.11 (the author's review): any chamber, in place
-## of what is there, or scrap.
+## §8а.11: any chamber, in place of what is there, or scrap.
 const CHOICE_LIMIT_TEXT := &"MODULE_CHOICE_LIMIT"
-## Rules §8а.12: the three personalities of the boss, word for word (after task 7, 145c5dd).
+## §8а.12: the three personalities of the boss, word for word.
 const BOSS_TEXT := &"MODULE_CHOICE_BOSS"
 const SCRAP_ALL_TEXT := &"MODULE_CHOICE_SCRAP"
 const CHOICE_KEYS_TEXT := &"MODULE_CHOICE_KEYS"
@@ -36,7 +26,7 @@ func _ready() -> void:
 	_dress()
 
 
-## Rules §8э.3 (task 21): its keys' line by the device (InstallScreen's redraw).
+## §8э.3: its keys' line by the device.
 func keys_line() -> String:
 	return UiFocus.with_count(UiFocus.keys(CHOICE_KEYS_TEXT), chamber_count())
 
@@ -74,7 +64,7 @@ func bind(director: RunDirector) -> void:
 	if director == null:
 		return
 	director.module_choice_offered.connect(open_choice)
-	# Answered past the screen (the gate's bot, a restart): it closes too.
+	# Answered past the screen (a bot, a restart): it closes too.
 	director.state_changed.connect(_on_choice_state_changed)
 
 
@@ -97,7 +87,7 @@ func open_choice(ids: Array[StringName]) -> void:
 		button.toggle_mode = true
 		button.pressed.connect(select.bind(index))
 		_modules.add_child(button)
-	# One module a screen since the author's review (§8а.11): no row to choose from.
+	# One module a screen (§8а.11): no row to choose from.
 	_modules.visible = _carried.size() > 1
 	select(0)
 
@@ -147,8 +137,7 @@ func scrap() -> void:
 	_close_choice()
 
 
-## Esc: the choice is to be made, the screen stays; §8у.13 the starting chamber's
-## choice («Стартовый выбор»): Esc keeps «Импульс Гарина».
+## Esc: the choice is to be made, the screen stays; §8у.13 «Стартовый выбор»: Esc keeps «Импульс Гарина».
 func leave() -> void:
 	if is_instance_valid(_director) and _director.is_start_pick():
 		scrap()

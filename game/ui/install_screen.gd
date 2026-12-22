@@ -1,13 +1,6 @@
-## The install screen: opens when the player picks a module up (the director's
-## install_offered) and the game stands still. It shows the module, the six
-## module chambers as buttons, the limit of the level, and "to scrap" / "leave".
-## Every choice is a call of the director: install(chamber), scrap(), leave().
-##
-## Works on pause. Mouse, keys (1-6 a chamber, X scrap, Esc leave) and a gamepad
-## (focus and confirm). The keys are read in _input, ahead of the pause menu.
-## The director is any node with that contract, so the screen does not depend
-## on the class of the run director.
-## Rules: docs/features/drum-brawl/design.md, sections 8.11-8.13.
+## The install screen (§8.11-§8.13): on the director's install_offered, with the game paused - the module,
+## the chambers as buttons, the level's limit, scrap / leave; each choice a call of the director. Keys are
+## read in _input, ahead of the pause menu.
 class_name InstallScreen
 extends Control
 
@@ -17,13 +10,13 @@ const TITLE := &"INSTALL_TITLE"
 const STRONG_TEXT := &"INSTALL_STRONG"
 const HANDMADE_TEXT := &"INSTALL_HANDMADE"
 const GAIN_TEXT := &"INSTALL_GAIN"
-## Rules §8яа.8а (task 22): «психоз за выстрел: +%d».
+## §8яа.8а: «психоз за выстрел: +%d».
 const SHOT_PSY_TEXT := &"INSTALL_SHOT_PSY"
 const EMPTY_TEXT := &"INSTALL_EMPTY"
 const REPLACE_TEXT := &"INSTALL_REPLACE"
 const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
 const TAKEN_TEXT := &"INSTALL_TAKEN"
-## The line of the rules (section 8.11), with the installs made on the level.
+## The line of the rules (§8.11), with the installs made on the level.
 const LIMIT_TEXT := &"INSTALL_LIMIT"
 ## Under the limit: how many elites (who may drop a module) the level still has.
 const ELITES_TEXT := &"INSTALL_ELITES"
@@ -69,7 +62,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# Rules §8э.1-2 (task 21): B leaves it too, the pad's X scraps it.
+	# §8э.1-2: B leaves it too, the pad's X scraps it.
 	if event.is_action_pressed(LEAVE_ACTION) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		leave()
@@ -130,7 +123,7 @@ func open(module_id: StringName) -> void:
 	_effect.text = def.text
 	_traits.text = traits_text(def)
 	_redraw_keys()
-	# Rules §8ц.8 (task 21): the house's guard against this module - a grey line.
+	# §8ц.8: the house's guard against this module - a grey line.
 	var guard := guard_line(module_id)
 	_guard.visible = not guard.is_empty()
 	_guard.text = guard
@@ -222,7 +215,7 @@ func base_after(chamber: int) -> float:
 	return Psychosis.base(ids)
 
 
-## "strong: +10 % misfire", "handmade" and the base the module brings, in one line.
+## The module's traits (strong, handmade) and the base it brings, in one line.
 static func traits_text(def: ModuleDef) -> String:
 	var parts := PackedStringArray()
 	if def.strong:
@@ -262,7 +255,7 @@ func guard_line(module_id: StringName) -> String:
 	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
 
 
-## Rules §8э.3 (task 21): the keys' line by the device of the last input.
+## §8э.3: the keys' line by the device of the last input.
 func keys_line() -> String:
 	return UiFocus.keys(KEYS_TEXT)
 

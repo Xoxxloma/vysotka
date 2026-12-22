@@ -1,15 +1,9 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище и где то в настройках еще раз объясняться»): «Как это работает» - the
-## mechanics in the order the player meets them (SECTIONS; their words HELP_<ID>_TITLE
-## and HELP_<ID>_TEXT of the strings table, the scriptwriter's, the game's keys in them
-## by Settings.hint). Their titles a list on the left, the one picked its text on the
-## right: the arrows, the stick or the mouse go along the list, the text follows the
-## focus. The pause's «Как это работает» (pause_help_screen.gd) and the settings' tab
-## of that name show it. Cream and ochre, as the pause (no white). No class_name:
-## preload("res://ui/help_view.gd").
+## «Как это работает»: the mechanics in the order the player meets them (SECTIONS, words HELP_<ID>_TITLE /
+## HELP_<ID>_TEXT), titles listed left, the picked one's text right; shown by the pause and the settings.
+## Cream and ochre as the pause. No class_name: preload("res://ui/help_view.gd").
 extends HBoxContainer
 
-## Its sections in the order the player meets them (the drafts' §3).
+## Its sections in the order the player meets them.
 const SECTIONS: Array[StringName] = [
 	&"FIGHT", &"DRUM", &"SPIN", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
 	&"FLOOR", &"AMPOULE", &"BREAK", &"PHANTOM", &"ENEMY_ARMOR", &"HERO_ARMOR", &"CARDS",
@@ -104,7 +98,7 @@ func _build(height: float) -> void:
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.focus_mode = Control.FOCUS_ALL
 		item.add_theme_font_size_override(&"font_size", UiStyle.FONT_BODY)
-		# The focus is the one picked: its ochre says it (no white rim, the pause's «без белого»).
+		# The focus is the one picked: its ochre says it, so no white rim.
 		item.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 		item.focus_entered.connect(pick.bind(index))
 		item.pressed.connect(pick.bind(index))

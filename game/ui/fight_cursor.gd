@@ -1,35 +1,6 @@
-## Rules §8яд, section 11, with the critic's §8яд.5б and the author's §8яд.5г
-## (task 25; the author on the cursor sheet: «прицел 2 / прицел форма 3 / все
-## средние»): the game's own cursor, drawn on a layer of its own over everything
-## (the system's hidden: crisp at any resolution, scaled with the screen).
-##
-## - In a fight with the mouse - form 2: an open ring of four arcs, a tick in
-##   each gap, a dot in the middle. The ring teal - dim while the drum
-##   recharges, bright with a glow once charged; the static's white (task 57; was violet) when the next chamber is
-##   the cursed one. The dot the next chamber's family colour (teal, amber;
-##   grey and hollow for a passive or an empty one: a misfire ahead); none out
-##   of the drum's loop or a fight.
-## - Form 3 (the aim of an aim chamber open on RMB) is gone with that aim: §8ящ,
-##   task 65 - F fires those chambers at the cursor at once.
-## - Menus, the shelter, a pause, the mouse over a panel - an arrow in the same
-##   style, brighter over a button.
-## - On the gamepad none: the direction is the arrow at his ring (§8яд.5г).
-## §8яд.7 (the critic's check of 21f93d2):
-## - the ring bright with its glow only as the fist glows: a misfire ahead (a
-##   passive or empty chamber, a fixer's field - ChamberMark.next_of crossed)
-##   keeps it dim, the charge spent for nothing;
-## - a talk's window open in a fight room (GameHud.is_talk_open): the arrow;
-## - an open drop-down list or any embedded window over the game (it draws over
-##   every canvas layer): none, the system's shown;
-## - the story's films (StoryDirector.in_film: a comic, a scene, the decay, the
-##   credits): none, the system's hidden too.
-## Task 30 (the author's tasks/30_perks.md; the lead's slice A): the next
-## chamber's icon (ChamberIcon, the drum's own) a badge by the ring's lower
-## right, outside it - the aim's point clear; in the dot's colour
-## (ChamberMark.next_of: by type, or by family at chamber/mark_colors 1), dim
-## for a misfire ahead, the cursed one's flickering.
-## Its size Settings.cursor_size(): small, medium (the default), large. A thin
-## dark edge under every line, so it reads on the light floors. Never red.
+## The game's own cursor (§8яд.11, §8яд.5б, §8яд.5г, §8яд.7) on a layer over everything, scaled by
+## Settings.cursor_size(): in a fight an open teal ring with the next chamber's dot and icon badge, an arrow
+## in menus, none on the gamepad or over the story's films. A thin dark edge so it reads on light floors.
 class_name FightCursor
 extends CanvasLayer
 
@@ -37,12 +8,11 @@ enum Kind { NONE, ARROW, RETICLE }
 
 const NODE_NAME := "FightCursor"
 const LAYER := 120
-## Settings.CURSOR_SMALL, _MEDIUM, _LARGE: its scale (medium as on the sheet at 1600x900).
+## Settings.CURSOR_SMALL, _MEDIUM, _LARGE: its scale (medium at the base 1600x900).
 const SCALES: Array[float] = [0.85, 1.0, 1.3]
 const TEAL_REST := Color(0.2, 0.55, 0.54)
 const TEAL_BRIGHT := Color(0.69, 1.0, 0.98)
-## §8яу.6, task 57: an overclocked chamber next - the glitch's white (a thin line
-## of static is all contour), bright when charged.
+## §8яу.6: an overclocked chamber next - the glitch's white (a thin line of static is all contour).
 const GLITCH := Palette.GLITCH_PALE
 const GLITCH_BRIGHT := Palette.GLITCH_HOT
 const GREY := Palette.GREY
@@ -64,8 +34,7 @@ const GLOW_ALPHA := 0.16
 const ARROW_POINTS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(0, 17), Vector2(4.2, 13.2), Vector2(7.4, 20), Vector2(10, 18.8), Vector2(6.9, 12.2), Vector2(12, 12.2),
 ]
-## Task 30: the icon's badge - its size (units) and where its middle sits off the
-## ring's centre (units, down and right, past the ring and its ticks).
+## The icon's badge: its size and its middle's offset off the ring's centre (down and right, past the ticks).
 const ICON_SIZE := 11.0
 const ICON_OFF := Vector2(15.0, 15.0)
 const ICON_DIM := 0.6
@@ -112,7 +81,7 @@ func _process(_delta: float) -> void:
 	_canvas.queue_redraw()
 
 
-## What it should draw now (see the class's notes).
+## What it should draw now.
 func state_now() -> Dictionary:
 	var scale: float = SCALES[clampi(Settings.cursor_size(), 0, SCALES.size() - 1)]
 	var at := get_viewport().get_mouse_position()
@@ -142,8 +111,7 @@ func state_now() -> Dictionary:
 	state["glow"] = charged
 	if not next.is_empty():
 		state["icon"] = next.get("icon", &"")
-		# §8яу.6 (task 50): an overclocked chamber next - the ring the glitch's white, as the
-		# fist; its dot its own (its type's or family's).
+		# §8яу.6: an overclocked chamber next - the ring the glitch's white, as the fist; its dot its own.
 		if next.get("overclocked", false):
 			state["ring"] = GLITCH_BRIGHT if charged else GLITCH
 			state["dot"] = next["color"]
@@ -195,7 +163,7 @@ func _open_ring_lines(at: Vector2, r: float, s: float, width: float, colour: Col
 		_canvas.draw_line(at + along * (r - TICK_IN * s), at + along * (r + TICK_OUT * s), colour, width, true)
 
 
-## Task 30: the next chamber's icon by the ring (its dark edge a larger copy under it).
+## The next chamber's icon by the ring (its dark edge a larger copy under it).
 func _draw_icon_badge(state: Dictionary) -> void:
 	var texture := ChamberIcon.texture_of(StringName(state.get("icon", &"")), true)
 	if texture == null or state.get("dot") == null:

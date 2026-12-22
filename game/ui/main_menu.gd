@@ -1,17 +1,6 @@
-## The main menu (rules §8н.2, task 19): Продолжить · Новая игра · Настройки ·
-## Выход over the key art (task 47.8: Boot's MenuBackdrop, alive), «ВЫСОТКА» on
-## top (the LED board under it gone: the author found it garish). In the pause's
-## inks (PauseOverlay: cream words, the muted ochre's focus, no white), a soft
-## shade under the buttons (they read over the art).
-##
-## «Продолжить» only with a save (MetaStore.has_progress()); «Новая игра» with a
-## save asks first («Начать заново? …») and wipes it (MetaStore.new_game()), the
-## settings kept; both lead into the game (play_requested: Boot loads main.tscn,
-## the run starts in the basement). Mouse, keyboard (↑/↓, W/S, Enter) and
-## gamepad (the stick, A; B takes the question back).
-## Task 86: «Открыть всё» in the top left corner only with `meta/test_unlock_all` 1 (the
-## author's test build; run/meta_unlock.gd lays everything the meta gives; not one of
-## buttons(): the column keeps its room over the keys' line), its note under the buttons.
+## The main menu (§8н.2): Продолжить · Новая игра · Настройки · Выход over Boot's live key art, in the
+## pause's inks. «Продолжить» only with a save; «Новая игра» over a save asks first and wipes it (settings
+## kept). «Открыть всё» in the top left only with `meta/test_unlock_all` 1 (a test build).
 class_name MainMenu
 extends CanvasLayer
 
@@ -22,8 +11,7 @@ signal quit_requested
 
 const GROUP := &"main_menu"
 const TITLE_SIZE := 120
-## The name's top and the buttons' column (base 1600 x 900): the key art's city
-## between them (task 47.8; the LED board stood there before).
+## The name's top and the buttons' column (base 1600 x 900): the key art's city between them.
 const TITLE_TOP := 96.0
 const BUTTONS_TOP := 470.0
 const BUTTON_SIZE := Vector2(420.0, 56.0)
@@ -31,14 +19,14 @@ const BUTTON_SIZE := Vector2(420.0, 56.0)
 const SAVE_RESTORED := &"SAVE_RESTORED"
 const SAVE_NEWER := &"SAVE_NEWER"
 const NOTE_MARGIN := 64.0
-## Task 47.8: the shade under the buttons - its box (base px) over BUTTONS_TOP, its dark.
+## The shade under the buttons: its box (base px) over BUTTONS_TOP, its dark.
 const SHADE_SIZE := Vector2(980.0, 520.0)
 const SHADE_ABOVE := 70.0
 const SHADE := Color(0.0, 0.0, 0.02, 0.62)
-## §8яс.17 (task 63.2): «Стиль забега» in the top right corner (not one of buttons()).
+## §8яс.17: «Стиль забега» in the top right corner (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
 const STYLE_MARGIN := 24.0
-## Task 86: the test build's «Открыть всё» and its note.
+## The test build's «Открыть всё» and its note.
 const MetaUnlock := preload("res://run/meta_unlock.gd")
 const UNLOCK_DONE := &"MENU_UNLOCK_DONE"
 
@@ -47,7 +35,7 @@ var _list: VBoxContainer
 var _question: VBoxContainer
 var _keys: Label
 var _gamepad: bool = false
-## Rules §8ы.2-3 (task 21): the save's line under the buttons and its key.
+## §8ы.2-3: the save's line under the buttons and its key.
 var _note: Label
 var _note_key: StringName = &""
 var _style: RunStyleButton
@@ -96,7 +84,7 @@ func show_menu() -> void:
 	_root.visible = true
 	_show_question(false)
 	(_list.get_node(^"Continue") as Button).visible = can_continue()
-	# Task 27 §3: the intro again, while there is one to play.
+	# The intro again, while there is one to play.
 	(_list.get_node(^"Intro") as Button).visible = StoryDirector.intro_playable()
 	_unlock.visible = MetaUnlock.shown()
 	var done := _root.get_node_or_null(^"Done") as Label
@@ -161,12 +149,12 @@ func run_style_button() -> Button:
 	return _style
 
 
-## Task 86: the test build's «Открыть всё» (tests).
+## The test build's «Открыть всё» (tests).
 func unlock_button() -> Button:
 	return _unlock
 
 
-## The buttons shown, in order (of "Continue", "NewGame", "Intro", "Settings", "Quit").
+## The buttons shown, in order.
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for button: Button in _list.get_children():
@@ -192,9 +180,8 @@ func press_new_game() -> void:
 	play_requested.emit()
 
 
-## Task 86: «Открыть всё» (only with `meta/test_unlock_all` 1) - everything the meta
-## gives laid in the save as it is (after «Новая игра» or on any save); the menu as
-## the save is now (its «Продолжить»), the note under the buttons.
+## «Открыть всё» (only with `meta/test_unlock_all` 1): everything the meta gives laid in the save as it is;
+## the menu redrawn as the save is now, the note under the buttons.
 func press_unlock_all() -> void:
 	if not is_shown() or not MetaUnlock.shown() or is_confirming():
 		return
@@ -205,7 +192,7 @@ func press_unlock_all() -> void:
 	_place_note()
 
 
-## The test build's note is shown (task 86).
+## The test build's note is shown.
 func unlock_note_shown() -> bool:
 	return _note != null and _note.visible and _note_key == UNLOCK_DONE
 
@@ -230,8 +217,7 @@ func cancel_new_game() -> void:
 	(_list.get_node(^"NewGame") as Button).grab_focus()
 
 
-## Task 27 §3: «Вступление» - the intro comic again over the menu (its own
-## ComicPlayer: no game under it), the menu back after it.
+## «Вступление»: the intro comic again over the menu (its own ComicPlayer, no game under it).
 var intro: ComicPlayer
 
 
@@ -368,7 +354,7 @@ func _build_ui() -> void:
 	_retext()
 
 
-## Task 86: «Открыть всё» in the top left corner (as «Стиль забега» in the right), hidden.
+## «Открыть всё» in the top left corner (as «Стиль забега» in the right), hidden.
 func _unlock_corner() -> Button:
 	var button := _button("UnlockAll", press_unlock_all)
 	button.text = tr(&"MENU_UNLOCK_ALL")
@@ -382,7 +368,7 @@ func _unlock_corner() -> Button:
 	return button
 
 
-## Task 47.8: a soft dark under the buttons (a radial fade), the art round it.
+## A soft dark under the buttons (a radial fade), the art round it.
 func _shade() -> TextureRect:
 	var gradient := Gradient.new()
 	gradient.set_color(0, SHADE)
@@ -412,7 +398,7 @@ func _button(node_name: String, action: Callable) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	PauseOverlay.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
-	# Task 47.7b (No. 84): its moves and its presses heard.
+	# Its moves and its presses heard.
 	button.pressed.connect(func() -> void: Events.sfx.emit(&"menu_ok", Vector3.INF))
 	button.focus_entered.connect(func() -> void: Events.sfx.emit(&"menu_move", Vector3.INF))
 	# Rules §8э.2: the mouse never steals the focus from the stick.

@@ -1,10 +1,5 @@
-## Task 47.3 (the author, 11 Dec: «управление вынести в отдельный блок меню»;
-## design.md §8н.3, §10.9): the pause's «Управление» - the keys the actions have
-## now (PauseOverlay.control_groups: Settings.hint by the device, the drum's keys
-## only with a drum, Q and R only in the revolver), by group: moving, the fight,
-## the drum, the pause's own. Each pair a key in its plate and its action; cream
-## and ochre, no white (the author: «без белого шрифта»). Esc or B back to the
-## pause; «Назад» for the mouse, the stick's focus on it.
+## The pause's «Управление» (§8н.3, §10.9): the actions' keys now by group (PauseOverlay.control_groups),
+## each a key plate and its action; cream and ochre, no white. Esc, B or «Назад» back to the pause.
 extends Control
 
 ## Closed: back to the pause's menu.
@@ -73,7 +68,7 @@ func show_controls(groups: Array[Array], text: String) -> void:
 			grid.add_child(PauseOverlay.ink_label(pair.substr(cut + DASH.length()) if cut >= 0 else pair, UiStyle.FONT_BODY, PauseOverlay.PAPER))
 
 
-## The controls' words as shown (the old pause's text: the lines, the menu's apart).
+## The controls' words as shown (the lines; the menu's apart).
 func get_text() -> String:
 	return _text
 

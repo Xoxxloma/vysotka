@@ -1,11 +1,6 @@
-## The flash warning (rules §8н.5, task 19): at the first start, before the main
-## menu - the game has blinking light and sharp visual glitches. «Продолжить» on
-## to the menu, «Настройки → Доступность» to that section (then the menu). Shown
-## once (Settings.flash_seen(), the owner marks it); after that only from the
-## settings, by a button of «Доступность».
-##
-## Mouse, keyboard (↑/↓ or ←/→, Enter) and gamepad (the stick, A). Esc and B do
-## nothing: the warning is read and answered.
+## The flash warning (§8н.5): shown once before the main menu at the first start (Settings.flash_seen()),
+## then only from the settings' «Доступность». «Продолжить» goes on to the menu, «Настройки → Доступность»
+## to that section; Esc and B do nothing - the warning is read and answered.
 class_name FlashWarning
 extends CanvasLayer
 
@@ -66,7 +61,7 @@ func open_access() -> void:
 		access_requested.emit()
 
 
-## Its buttons in order: "Continue", "Access".
+## Its buttons in order: continue, access.
 func buttons() -> Array[Button]:
 	return [_continue, _access]
 

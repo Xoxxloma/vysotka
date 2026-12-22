@@ -1,28 +1,6 @@
-## Pause (Esc, Start; rules §8н.3, task 19): freezes the tree and shows
-## Продолжить · Прокачка · Управление · Как это работает (task 62.3: HelpScreen, the
-## mechanics explained) · Настройки · Выйти в меню, and the room's
-## decree when it has one - nothing else (task 47.3, the author: «на паузе меню
-## должно быть достаточно чистым»). «Прокачка» (BuildScreen: the run's cards,
-## styles, drum and the teacher's tasks) and «Управление» (ControlsScreen: the
-## keys) are screens of their own over it; Esc or B on them is back here. Cream
-## and ochre (INK_*), no white (the author: «без белого шрифта»). Esc closes what
-## is open first (a shop, a choice, a talk read the key ahead of this menu); the
-## pause comes when nothing is open.
-##
-## «Выйти в меню» mid-run asks first - «Выйти? Забег засчитается как смерть» - and
-## the yes ends the run as a death (RunDirector.quit_run(): the modules, the run's
-## upgrades and psychosis gone, the run's scrap kept, the log's end `quit`), then
-## the main menu (boot.tscn). From the basement no question. The question's
-## focus starts on «Остаться»; Esc or B is «Остаться» too.
-##
-## «Управление» names the keys the actions have now (Settings.hint), a gamepad's
-## once the last device touched is one; the drum's keys only with a drum, Q and
-## R in the revolver. The host's tools (the session's line, the restarts, leaving
-## the game) are in the F1 panel (§8н.3). F11 is the settings' (any screen).
-##
-## The tree may already stand still when the menu opens (another screen paused
-## it). Closing the menu then leaves the tree as it was found, so Esc never
-## unfreezes the game under that screen.
+## The pause (Esc, Start; §8н.3): freezes the tree and shows the menu and the room's decree; «Прокачка»,
+## «Управление», «Как это работает» and the settings are screens over it. «Выйти в меню» mid-run asks first
+## and ends the run as a death. Closing leaves the tree as found, so it never unfreezes another screen.
 class_name PauseOverlay
 extends CanvasLayer
 
@@ -31,19 +9,16 @@ signal menu_requested
 
 ## The pause menu is in this group: other screens ask it whether it is open.
 const GROUP := &"pause_menu"
-## Task 47.3: «Прокачка» and «Управление».
+## «Прокачка» and «Управление».
 const BuildScreen := preload("res://ui/pause_build_screen.gd")
 const ControlsScreen := preload("res://ui/pause_controls_screen.gd")
 const HelpScreen := preload("res://ui/pause_help_screen.gd")
-## §8яс.17 (task 63.2): «Стиль забега», under the buttons (not one of buttons()).
+## §8яс.17: «Стиль забега», under the buttons (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
-## Rules §8л.12: the teacher's tasks under way («Прокачка» lists them).
+## §8л.12: the teacher's tasks under way («Прокачка» lists them).
 const TASK_LINE := "• %s"
-## Task 47.3 (the author: «без белого шрифта»): the pause's inks - a cream for the
-## words (the posters' paper: Palette's pale yellow into its white), its dim, and
-## the interface's muted ochre for the headings, the focus and the leading style
-## (Palette.UI_HEAD; QA's find: not the allies' gold, the three's alone, §8н.3).
-## No signal colour.
+## The pause's inks: a cream for the words, its dim, and the UI's muted ochre (Palette.UI_HEAD, never the
+## three's gold, §8н.3) for the headings, the focus and the leading style. No white, no signal colour.
 const PAPER := Color(0.92, 0.89, 0.76)
 const PAPER_DIM := Color(0.66, 0.63, 0.55)
 const INK_HEAD := Palette.UI_HEAD
@@ -57,7 +32,7 @@ const ENABLED_KEY := &"drum/enabled"
 const BUTTON_SIZE := Vector2(380.0, 54.0)
 ## The question's key in the strings table («Выйти? Забег засчитается как смерть»).
 const QUESTION_KEY := &"PAUSE_ASK"
-## Task 31.10b: the decree's sign in the pause, px.
+## The decree's sign in the pause, px.
 const DECREE_ICON := 56.0
 
 ## False: the way to the menu only sends menu_requested (tests); true: the
@@ -77,10 +52,8 @@ var _style: RunStyleButton
 var _frozen_before: bool = false
 ## The last device touched was a gamepad: the menu names its buttons.
 var _gamepad: bool = false
-## Task 31.10b (the critic: the rule is on the plate 3 s only - whoever missed it
-## under the first wave did not know it till the room's end): the room's decree,
-## its sign, name and rule (DECREE_<ID>_RULE) in the Housekeeper's amber, while
-## its room lasts; hidden with none.
+## The room's decree - its sign, name and rule (DECREE_<ID>_RULE) in the Housekeeper's amber - while its
+## room lasts, since its HUD plate shows only briefly; hidden with none.
 var _decree: PanelContainer
 var _decree_icon: TextureRect
 var _decree_name: Label
@@ -229,7 +202,7 @@ static func is_menu_open(tree: SceneTree) -> bool:
 	return false
 
 
-## The buttons in order: "Resume", "Build", "Controls", "Help", "Settings", "ToMenu".
+## The buttons in order.
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for button: Button in _buttons.get_children():
@@ -267,7 +240,7 @@ func _on_settings_closed() -> void:
 		(_buttons.get_node(^"Settings") as Button).grab_focus()
 
 
-## Task 47.3: «Прокачка» over the pause; closing it comes back here.
+## «Прокачка» over the pause; closing it comes back here.
 func open_build() -> void:
 	if not is_paused():
 		return
@@ -277,7 +250,7 @@ func open_build() -> void:
 	_build.open()
 
 
-## Task 47.3: «Управление» over the pause; closing it comes back here.
+## «Управление» over the pause; closing it comes back here.
 func open_controls() -> void:
 	if not is_paused():
 		return
@@ -287,7 +260,7 @@ func open_controls() -> void:
 	_controls.open()
 
 
-## Task 62.3: «Как это работает» over the pause; closing it comes back here.
+## «Как это работает» over the pause; closing it comes back here.
 func open_help() -> void:
 	if not is_paused():
 		return
@@ -382,14 +355,13 @@ func _leave() -> void:
 	get_tree().change_scene_to_file(Scenes.MENU)
 
 
-## The controls «Управление» shows now (the old pause's words: the lines, the
-## menu's apart; ControlsScreen.get_text).
+## The controls «Управление» shows now (the lines, the menu's apart; ControlsScreen.get_text).
 func get_controls_text() -> String:
 	return _controls.get_text()
 
 
-## Task 67: the pause's drum line by the HUD's loop line (no Q under the wheel, or «Q —
-## перещёлкнуть» with `drum/wheel_q_click`).
+## The pause's drum line by the HUD's loop line (no Q under the wheel, or «Q — перещёлкнуть» with
+## `drum/wheel_q_click`).
 const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
 	&"HINT_LOOP": &"PAUSE_CONTROLS_LOOP",
 	&"HINT_LOOP_WHEEL": &"PAUSE_CONTROLS_LOOP_WHEEL",
@@ -397,17 +369,14 @@ const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
 }
 
 
-## The controls by group, [group id, its line of pairs]: moving, the fight (a
-## strike on the grab's button, §8в.1), the drum's keys (the loop's) only with a
-## drum, the pause's own - on a gamepad
-## its buttons alone (the author, 11 Dec: no Esc or F11 there), on keys Esc and
-## F11. Each key the one its action has now, a gamepad's buttons for a gamepad
-## (Settings.hint).
+## The controls by group, [group id, its line of pairs]: moving, the fight (a strike on the grab's button,
+## §8в.1), the drum's keys only with a drum, the pause's own (no Esc or F11 on a gamepad). Each key the one
+## its action has now (Settings.hint).
 static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]:
 	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
 	var groups: Array[Array] = [[GROUP_MOVE, fight[0]], [GROUP_FIGHT, fight[1]]]
 	if drum_on:
-		# Task 67: under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
+		# Under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
 		groups.append([GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
 	groups.append([GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
 	for group: Array in groups:
@@ -415,8 +384,7 @@ static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]
 	return groups
 
 
-## The controls as one text: the title, the lines, the menu's apart (as the pause
-## once showed them; the HUD's and the tests' words).
+## The controls as one text: the title, the lines, the menu's apart (the HUD's and the tests' words).
 static func controls_text(drum_on: bool, gamepad: bool = false) -> String:
 	var lines := PackedStringArray([_tr(&"PAUSE_TITLE"), ""])
 	var last := &""
@@ -451,8 +419,7 @@ func run_style_button() -> Button:
 	return _style
 
 
-## What the run has taken, as «Прокачка» lists it (BuildScreen.taken_text: the
-## old pause's words, §8б.22); "" when nothing.
+## What the run has taken, as «Прокачка» lists it (BuildScreen.taken_text, §8б.22); "" when nothing.
 func get_taken_text() -> String:
 	return _build.taken_text()
 
@@ -471,8 +438,7 @@ static func tasks_text(active: Array) -> String:
 	return "\n".join(lines)
 
 
-## Task 31.10b: the room's decree as the pause shows it - its name and rule in
-## two lines; "" with none.
+## The room's decree as the pause shows it - its name and rule in two lines; "" with none.
 func get_decree_text() -> String:
 	return "%s\n%s" % [_decree_name.text, _decree_rule.text] if _decree.visible else ""
 
@@ -549,13 +515,13 @@ func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
-	# Rules §8э.2: the mouse never steals the focus from the stick.
+	# §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
 	return button
 
 
-## Task 47.3: a button of the pause and its screens - the settings' shape
-## (SettingsScreen.style_button), its words cream, its focus our ochre.
+## A button of the pause and its screens: the settings' shape (SettingsScreen.style_button), its words
+## cream, its focus our ochre.
 static func style_button(button: Button, font_size: int) -> void:
 	SettingsScreen.style_button(button, font_size)
 	var focus := UiStyle.panel_box(INK_HEAD, Color(INK_HEAD, 0.16), 2)
@@ -571,7 +537,7 @@ static func style_button(button: Button, font_size: int) -> void:
 	button.add_theme_color_override(&"font_disabled_color", PAPER_DIM)
 
 
-## Task 47.3: a label in one of the pause's inks (`bold`: the plate's heavy face).
+## A label in one of the pause's inks (`bold`: the plate's heavy face).
 static func ink_label(text: String, font_size: int, color: Color, bold: bool = false) -> Label:
 	var label := UiStyle.label(text, font_size, color)
 	if bold:
@@ -579,8 +545,7 @@ static func ink_label(text: String, font_size: int, color: Color, bold: bool = f
 	return label
 
 
-## Task 47.3: the plate of the pause's screens - the panel's dark, solid (the HUD
-## under it does not show through), our ochre's rim.
+## The plate of the pause's screens: the panel's dark, solid (the HUD does not show through), our ochre's rim.
 static func panel_box() -> StyleBoxFlat:
 	return UiStyle.panel_box(Color(INK_HEAD, 0.7), Color(UiStyle.COLOR_PANEL, 1.0), 2)
 

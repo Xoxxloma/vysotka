@@ -1,25 +1,10 @@
-## Rules §8як.8 (task 27, the author's pick hud_B4): the HUD's panel - one dial
-## in the bottom-left corner with a plate of numbers over its foot. Drawn as the
-## approved mock-up is (the lead's .logs/lead/hud_mock/make_html.py, panel_b4 and
-## dial_full; its pixels are the UI's at 1600 x 900, its dial's radius 128): in
-## the dial the drum in the middle (DrumWidget, its recharge ring pale #D3F4EF,
-## the hammer's white mark over it), the health an arc on the left with marks at
-## every 10 % (the hero's teal; red at 25 % or less - the danger signal), the
-## armour four steel plates outside the health arc's start (as long as the armour
-## is in the health's measure), the dashes short arcs top right (cold blue
-## #7FA9FF, the charging one filling), the psychosis an arc bottom right with its
-## thresholds marked (static in a white contour, task 57; PsychosisArc).
-##
-## This control is the dial's disc, its edge and the hammer's mark; its parts are
-## their own controls laid over it, each the dial's square: HealthArc and
-## ArmorArc (ProgressBars - value, maximum, the colours in their "fill" style,
-## which they do not draw as a bar), DashArcs, PsychosisArc. Angles are the
-## mock-up's: degrees clockwise from 12 o'clock.
+## The HUD's panel (§8як.8): one dial in the bottom-left corner - the drum in the middle, health arc left
+## (red at low health, the danger signal), armour plates, dash arcs, psychosis arc - with a plate of numbers
+## over its foot. Its parts are controls laid over its square; angles in degrees clockwise from 12 o'clock.
 class_name HudDial
 extends Control
 
-## The mock-up's panel (310 x 318): the dial's square (its radius 128) at DIAL_AT,
-## the plate at PLATE_AT over the dial's foot, the values' line's baseline.
+## The panel: the dial's square at DIAL_AT, the plate at PLATE_AT over the dial's foot, the values' baseline.
 const SIDE := 256.0
 const PANEL := Vector2(310.0, 318.0)
 const DIAL_AT := Vector2(27.0, 7.0)
@@ -30,7 +15,7 @@ const RIVETS: Array[Vector2] = [Vector2(10.0, 10.0), Vector2(276.0, 10.0)]
 const RIVET_RADIUS := 2.4
 const VALUES_BASELINE := 290.0
 const VALUES_LEFT := 34.0
-## The drum in the middle: its ring's radius 78 (DrumWidget's ring 0.95 of its half side).
+## The drum in the middle: its ring's radius (DrumWidget's ring is 0.95 of its half side).
 const DRUM_SHARE := 78.0 / 0.95 * 2.0 / SIDE
 
 const COLOR_DISC := Color(11.0 / 255.0, 15.0 / 255.0, 21.0 / 255.0, 0.94)
@@ -39,26 +24,25 @@ const COLOR_RIVET := Color("#8a96a6")
 const COLOR_HEALTH := Palette.HERO
 const COLOR_HEALTH_BACK := Color("#102226")
 const COLOR_HEALTH_MARK := Color(11.0 / 255.0, 20.0 / 255.0, 24.0 / 255.0, 0.7)
-## Steel: the mock-up's plates (§8м.2's «grey», lighter).
+## Steel: the armour plates (§8м.2's «grey», lighter).
 const COLOR_ARMOR := Color("#c9d2de")
 const COLOR_ARMOR_BACK := Color(0.79, 0.82, 0.87, 0.18)
 const COLOR_DASH := Color("#7fa9ff")
 const COLOR_DASH_BACK := Color(COLOR_DASH, 0.25)
 const COLOR_DASH_CHARGING := Color(COLOR_DASH, 0.6)
-## Task 57: the psychosis' track dark and colourless, its marks the static's
-## white over a dark stroke (they read over the grain), its words cold white.
+## The psychosis' track dark and colourless, its marks the static's white over a dark stroke (they read over
+## the grain), its words cold white.
 const COLOR_PSY_BACK := Color("#1d2026")
 const COLOR_PSY_MARK := Palette.GLITCH
 const COLOR_PSY_MARK_EDGE := Palette.GLITCH_DEEP
 ## The drum's recharge ring (DrumWidget.COLOR_RING), the hammer's mark.
 const COLOR_RING := Color("#d3f4ef")
 const COLOR_HAMMER := Color("#ebedf2")
-## The plate's words and numbers (the mock-up's GREY, the armour's steel, the
-## psychosis' cold white - task 57's, was the violet's pale).
+## The plate's words and numbers: grey, the armour's steel, the psychosis' cold white.
 const COLOR_WORD := Color("#99a1ad")
 const COLOR_PSY_WORD := Palette.GLITCH_PALE
 
-## Arcs: radius and width in the mock-up's pixels (the dial's radius 128).
+## Arcs: radius and width in the panel's pixels.
 const HEALTH_FROM := 195.0
 const HEALTH_TO := 375.0
 const HEALTH_RADIUS := 104.0
@@ -102,8 +86,7 @@ func _draw() -> void:
 static var _fonts: Dictionary = {}
 
 
-## The plate's font: the theme's, bold for the values, a letter's space apart for
-## the captions (the mock-up's letter-spacing 1).
+## The plate's font: the theme's, bold for the values, letter-spaced for the captions.
 static func plate_font(bold: bool, caption: bool) -> Font:
 	var key := [bold, caption]
 	if _fonts.has(key):
@@ -137,12 +120,12 @@ static func after(label: Label, before: Label, gap: float) -> void:
 	on_baseline(label, Vector2(before.position.x + width + gap, baseline))
 
 
-## The mock-up's pixel in this square's (its side SIDE).
+## The panel's pixel in this square's (its side SIDE).
 static func unit(item: Control) -> float:
 	return minf(item.size.x, item.size.y) / SIDE
 
 
-## An arc of `width` round `radius` from `from` to `to` (the mock-up's degrees).
+## An arc of `width` round `radius` from `from` to `to` (degrees).
 static func band(item: CanvasItem, center: Vector2, radius: float, width: float, from: float, to: float, color: Color) -> void:
 	if to - from < 0.05 or color.a <= 0.0:
 		return
@@ -150,7 +133,7 @@ static func band(item: CanvasItem, center: Vector2, radius: float, width: float,
 	item.draw_arc(center, radius, deg_to_rad(from - 90.0), deg_to_rad(to - 90.0), points, color, width, true)
 
 
-## The point at `angle` (the mock-up's degrees), `radius` from `center`.
+## The point at `angle` (degrees), `radius` from `center`.
 static func at(center: Vector2, radius: float, angle: float) -> Vector2:
 	return center + Vector2.from_angle(deg_to_rad(angle - 90.0)) * radius
 
@@ -160,13 +143,9 @@ static func tick(item: CanvasItem, center: Vector2, inner: float, outer: float, 
 	item.draw_line(at(center, inner, angle), at(center, outer, angle), color, width, true)
 
 
-## Rules §8як.8: the health - an arc on the left filled from its foot, marks at
-## every 10 %; its colours its styles' (the "fill" teal, red when low; the
-## "background"'s border red with the inspector's mark, §8яв.3а).
-## §8яф.14 «Перекур» (task 58): what the hits owe him (Trophies.owed()) a pale
-## stretch of the arc past his health, breathing while its 4 s run, fading in the
-## last OWED_FADE of them; given back, that stretch flares (OWED_FLARE_SEC) as the
-## health fills it.
+## §8як.8: the health - an arc on the left filled from its foot, marks at every 10 %; colours from its styles
+## (red when low; the border red with the inspector's mark, §8яв.3а). §8яф.14 «Перекур»: health owed
+## (Trophies.owed()) a pale breathing stretch past it, flaring when given back.
 class HealthArc:
 	extends ProgressBar
 
@@ -265,9 +244,8 @@ class HealthArc:
 				HudDial.band(self, center, edge, 2.0, HEALTH_FROM, HEALTH_TO, back_box.border_color)
 
 
-## Rules §8як.8: the armour - four steel plates outside the health arc's start,
-## as long as the armour's maximum in the health's measure, lit by the share
-## left; its colour its "fill" style's.
+## §8як.8: the armour - four steel plates outside the health arc's start, as long as the armour's maximum
+## in the health's measure, lit by the share left.
 class ArmorArc:
 	extends ProgressBar
 
