@@ -269,3 +269,5 @@
   - `test_player` `max_hp` краснеет после `test_debug_hud`: утечка `Tuning` `player/max_hp`;
   - `test_qa_tier_ui` → `Tiers.TITLES`.
 - **После 2.5:** `ui/psychosis_bar.gd` (`call` 3, `has-method` 3) и `edge_noise` → `PsychosisLadder`, по подсказке агента 2.5.
+- **4.2, заглушки — 8e25dd29.** 51 тест подаёт директору `HeroStub`. Решение lead: цели врагов (`TargetStub` и т. п., `StaticBody3D` с Hurtbox → `Enemy.setup(Node3D)`) остаются как есть — замена тела поменяла бы столкновения, а контракт врага героя не требует.
+- **Для директора:** `HeroStub.stun()` оглушает навсегда (`has_control()` → false); `get_aim_point()` по умолчанию даёт ZERO.
