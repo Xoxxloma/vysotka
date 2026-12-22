@@ -10,7 +10,6 @@ decree/enabled | the decrees laid by the plan, or none (TestCase pins 0) | game-
 drum/enabled | the drum, or a run with none | game-developer | 2027-01-31
 hard_landing/on | the dash upgrade «hard landing» taken | game-developer | keep
 house/enabled | the house remembers and answers, or not (TestCase pins 0) | game-developer | 2027-01-31
-kadr/on | tier 3's boss the Kadrovik, or the studio's stub | game-developer | 2027-01-31
 lift/on | the freight lift through the shafts, or none (TestCase pins 0) | game-developer-3 | 2027-01-31
 meta/enabled | the meta shop's purchases laid on a run, or none | game-developer | 2027-01-31
 overlays/on | the look's overlays, or none | game-developer-3 | 2027-01-31

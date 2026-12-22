@@ -314,17 +314,11 @@ func _brigade_waves(rng: RandomNumberGenerator) -> Array:
 
 
 ## Rules §8яэ.4 (task 72): tier 3's boss - the Kadrovik alone (he sits at his desk
-## in t3_boss_hall), his scene loaded; with kadr/on 0 the stub of §8яэ.2 - the studio's
-## Host (§8яе, his copies and antennas as in F1's arena); one wave, him alone.
-func host_stub_waves() -> Array:
-	if Kadrovik.on():
-		if not d._enemy_scenes.has(Kadrovik.ROLE):
-			d._enemy_scenes[Kadrovik.ROLE] = load(Kadrovik.SCENE) as PackedScene
-		return [[{"role": Kadrovik.ROLE, "elite": false}]]
-	for role: StringName in [Host.ROLE, HostCopy.ROLE]:
-		if not d._enemy_scenes.has(role):
-			d._enemy_scenes[role] = load(Host.SCENE if role == Host.ROLE else HostCopy.SCENE) as PackedScene
-	return [[{"role": Host.ROLE, "elite": false}]]
+## in t3_boss_hall), his scene loaded; one wave, him alone.
+func kadrovik_waves() -> Array:
+	if not d._enemy_scenes.has(Kadrovik.ROLE):
+		d._enemy_scenes[Kadrovik.ROLE] = load(Kadrovik.SCENE) as PackedScene
+	return [[{"role": Kadrovik.ROLE, "elite": false}]]
 
 
 ## The boss chooses her personalities by the run's seed (game-developer2's
@@ -463,7 +457,7 @@ func _drop_trophy() -> void:
 		kadrovik.tree_exited.connect(_lay_trophy_after_him.bind(d._arena, kadrovik.desk_front()), CONNECT_ONE_SHOT)
 		return
 	if fell == Vector3.INF:
-		fell = _kadrovik_desk() if d.run.level == 3 and Kadrovik.on() else _brigade_fell_at()
+		fell = _kadrovik_desk() if d.run.level == 3 else _brigade_fell_at()
 	_lay_trophy(fell)
 
 

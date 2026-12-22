@@ -170,9 +170,9 @@ func _by_kadrovik(hit: HitInfo) -> bool:
 	return (from and hit.source is Enemy) or (not from and [Rivet.TAG, BossChunk.TAG].has(hit.tag))
 
 
-## His hall: tier 3's boss room with him on (kadr/on; the studio's stub without him), not the roof.
+## His hall: tier 3's boss room, not the roof.
 func _in_kadrovik_hall() -> bool:
-	return d.tier_number() == 3 and d.room_type() == TierPlan.BOSS and not d.on_roof() and Kadrovik.on()
+	return d.tier_number() == 3 and d.room_type() == TierPlan.BOSS and not d.on_roof()
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

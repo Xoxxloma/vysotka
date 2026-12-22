@@ -292,7 +292,7 @@ func _tier3_set() -> StringName:
 	if d.run.room == 0:
 		return LedBoard.T3_STAIRS
 	if d.run.tier.type_of(d.run.room) == TierPlan.BOSS:
-		return LedBoard.BOSS3 if Kadrovik.on() else LedBoard.T3_STUB
+		return LedBoard.BOSS3
 	return LedBoard.T3_OFFICE
 
 

@@ -26,10 +26,6 @@ const GLASS_HEIGHT := 0.9
 const HOST := Vector2(0.0, -6.0)
 ## The stands along the side walls (obstacles, flush with the walls).
 const STANDS: Array[Rect2] = [Rect2(-10.0, -3.6, 1.4, 7.0), Rect2(8.6, -3.6, 1.4, 7.0)]
-## Rules §8яэ.2 (task 71): as tier 3's boss's stub (open_exit) the east stand
-## shorter and a door in the east wall past it - the way on to the roof's stairs.
-const EXIT_STAND := Rect2(8.6, -3.6, 1.4, 4.2)
-const EXIT_DOOR := Vector2(10.0, 2.1)
 ## The two TV cameras by the walls (the south corners' sides, flush).
 const CAMERAS: Array[Rect2] = [Rect2(-10.0, 4.8, 0.9, 0.9), Rect2(9.1, 4.8, 0.9, 0.9)]
 ## §8яе.5 (slice C): the broadcast antennas' spots, kept clear.
@@ -81,23 +77,6 @@ static func make() -> RoomLayout:
 	return layout
 
 
-## Rules §8яэ.2: the studio as tier 3's boss's stub - its east stand shorter
-## (EXIT_STAND) and its door (EXIT_DOOR) in the east wall; F1's arena has none.
-static func open_exit(layout: RoomLayout) -> void:
-	var obstacles: Array[Rect2] = []
-	for rect in layout.obstacles:
-		obstacles.append(EXIT_STAND if rect == STANDS[1] else rect)
-	layout.obstacles = obstacles
-	layout.doors = PackedVector2Array([EXIT_DOOR])
-
-
-## The stands as `layout` has them (open_exit's shorter east one).
-static func stands_of(layout: RoomLayout) -> Array[Rect2]:
-	var out: Array[Rect2] = STANDS.duplicate()
-	if layout != null and layout.obstacles.has(EXIT_STAND):
-		out[1] = EXIT_STAND
-	return out
-
 
 ## The studio's own nodes (Arena.build, under its geometry): the stage's floor
 ## and its ramp with the glass, the stands with their tenants, the cameras, the
@@ -110,10 +89,8 @@ static func build(geometry: Node3D) -> void:
 	_box(stage, "Ramp", Vector3(RAMP.get_center().x, RAMP_HEIGHT * 0.5, RAMP.get_center().y), Vector3(RAMP.size.x, RAMP_HEIGHT, RAMP.size.y), COLOR_RAMP)
 	var glass := _box(stage, "Glass", Vector3(RAMP.get_center().x, RAMP_HEIGHT + GLASS_HEIGHT * 0.5, RAMP.get_center().y), Vector3(RAMP.size.x, GLASS_HEIGHT, 0.04), COLOR_GLASS)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var arena := geometry.get_parent() as Arena
-	var stands := stands_of(arena.layout if arena != null else null)
-	for index in stands.size():
-		var rect := stands[index]
+	for index in STANDS.size():
+		var rect := STANDS[index]
 		var stand := Node3D.new()
 		stand.name = "Stand%d" % index
 		geometry.add_child(stand)

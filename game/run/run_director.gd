@@ -335,9 +335,8 @@ func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
 		run.bare_elites -= 1
 	_fight_part._on_enemy_spawned(enemy)
-	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end
-	# (§8яэ.2: tier 3's stub's, the room cleared - the tier won).
-	if enemy is Host and (_host_arena or _rooms_part.host_stub()):
+	# Rules §8яе: the Host stood on his stage - his copies the studio's, his fall the arena's end.
+	if enemy is Host and _host_arena:
 		_f1_part._on_host_spawned(enemy as Host)
 
 

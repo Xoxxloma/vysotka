@@ -287,7 +287,6 @@ func _start_tier_room() -> void:
 	# Task 13 (§8д.3-4, R-68): its assemblies by the run's picks and the room's seed.
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
-	if layout.id == StudioRoom.ID: StudioRoom.open_exit(layout)  # §8яэ.2: the stub's way on to the roof.
 	# Tier 3's «Пневмопочта» alone: tier 4's «Изнанка» walks the same t2_* forms without the post.
 	if d.run.level == 3: POSTAL_ROOMS.lay(layout)
 	# Task 13 (§8д.12): its neon by the run's path and the run's seed.
@@ -333,8 +332,8 @@ func _start_tier_room() -> void:
 	var second: bool = slot["second_half"]
 	var rules: Array = []
 	var roof := type == TierPlan.BOSS and d.on_roof()
-	var stub := type == TierPlan.BOSS and host_stub()
-	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof and not stub
+	var kadrovik := type == TierPlan.BOSS and kadrovik_hall()
+	var stand_in := type == TierPlan.BOSS and d.run.level >= 2 and not roof and not kadrovik
 	var brigade := stand_in and _brigade_on()
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
@@ -345,8 +344,8 @@ func _start_tier_room() -> void:
 		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
 	elif brigade:
 		d._room_waves = d._bosses_part._brigade_wave()
-	elif stub:
-		d._room_waves = d._bosses_part.host_stub_waves()
+	elif kadrovik:
+		d._room_waves = d._bosses_part.kadrovik_waves()
 	elif stand_in:
 		d._room_waves = d._bosses_part._brigade_waves(rng)
 		rules = TierPlan.wave_rules(TierPlan.HORDE, d._room_waves.size())
@@ -431,8 +430,8 @@ func _start_tier_room() -> void:
 		if type == TierPlan.BOSS and not stand_in and not roof:
 			d._bosses_part._seed_boss()
 			# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
-			# first meeting (or with boss/intro_full), the cook's one line after; none in the stub.
-			if d._tuned(&"boss/intro") >= 0.5 and not stub:
+			# first meeting (or with boss/intro_full), the cook's one line after; none in the Kadrovik's hall.
+			if d._tuned(&"boss/intro") >= 0.5 and not kadrovik:
 				d._bosses_part._start_boss_intro(not met_before or d._tuned(&"boss/intro_full") >= 0.5)
 	else:
 		d._waves.stop()
@@ -481,20 +480,19 @@ func _brigade_on() -> bool:
 	return d.run != null and d.run.level == 2 and d._tuned(&"t2boss/brigade") >= 0.5
 
 
-## Rules §8яэ.2, §8яэ.4 (tasks 71-72): tier 3's boss's room - the Kadrovik's hall
-## (kadr/on), else the stub, the studio's fight (§8яе); never the roof.
-func host_stub() -> bool:
+## Rules §8яэ.4 (task 72): tier 3's boss's room is the Kadrovik's hall; never the roof.
+func kadrovik_hall() -> bool:
 	return d.run != null and d.run.tier != null and d.run.level == 3 and not d.on_roof()
 
 
-## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's stub, the studio
-## (§8яэ.2); tier 2's stand-in - a horde with the brigadier (§8с.1), or the
+## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's, the Kadrovik's hall
+## (§8яэ.4); tier 2's stand-in - a horde with the brigadier (§8с.1), or the
 ## Brigade's assembly hall (§8у.9).
 func _upper_boss_template() -> StringName:
 	if d.on_roof():
 		return RoomTemplates.ROOF
-	if host_stub():
-		return OfficeRooms.BOSS_HALL_ID if Kadrovik.on() else StudioRoom.ID
+	if kadrovik_hall():
+		return OfficeRooms.BOSS_HALL_ID
 	return AssemblyHall.ID if _brigade_on() else (RoomTemplates.T4_BOSS if d.run.level >= 4 else RoomTemplates.TIER2_BOSS)  # 105.4: tier 4's stand-in in the palace.
 
 

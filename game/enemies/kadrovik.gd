@@ -48,8 +48,6 @@ const PAD := &"pad"
 const SIGN := &"sign"
 const PAGE := &"page"
 const TUNING: Dictionary[StringName, float] = {
-	## 1 - tier 3's boss is he; 0 - the studio's stub as it was (§8яэ.2), till the author chooses.
-	&"kadr/on": 1.0,
 	## Task 73.5: about 3 min of a fight with no miss in the windows (pad 5 s a 15.5 s cycle).
 	## Task 78.5 (the lead: more health, no cap on a window's damage): the author's 225-265
 	## a second in a window took a section a pad - 4 waves a fight; 7500 (x1.2 of task 78.3 for
@@ -294,11 +292,6 @@ func seed_with(value: int) -> void:
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
-
-
-## Rules §8яэ.4: tier 3's boss is the Kadrovik (kadr/on), else the studio's stub.
-static func on() -> bool:
-	return tuned(&"kadr/on") >= 0.5
 
 
 func _max_hp() -> float:
