@@ -59,8 +59,6 @@ const AMBER := Palette.ORANGE
 const STATIC := preload("res://art/static_look.gd")
 ## The teal family; every other active one is amber's.
 const TEAL_FAMILY: Array[StringName] = [&"wave", &"lunge", &"stun"]
-## The letters of a chamber, as many as the widget's framed ones.
-const LETTERS := 3
 ## §8яу.6: the overclock's edge round the icon (its picture, its colour).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
@@ -152,10 +150,7 @@ static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
 
 static func _letters(id: StringName) -> String:
 	var def := ModuleDb.get_def(id)
-	if def == null:
-		return "—"
-	var short := def.short if not def.short.is_empty() else def.title
-	return short.left(LETTERS).to_upper()
+	return def.letters() if def != null else ModuleDef.NO_LETTERS
 
 
 func _ready() -> void:

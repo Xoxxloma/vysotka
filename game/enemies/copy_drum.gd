@@ -5,7 +5,8 @@
 ## passive chamber - «Перемотка» too, which a copy cannot use) - no cursed one
 ## since §8яу.1; the hero's overclocked chambers fire as plain ones.
 ## Charged as the hero's loop: `drum/cooldown` of fight time, each blow of its
-## that lands cuts `drum/charge_per_hit` (who is never touched is shot less).
+## that lands cuts `drum/charge_per_hit` (who is never touched is shot less) - the
+## loop's numbers as its wave begins, given with the hero's drum (Host.copy_drum).
 class_name CopyDrum
 extends RefCounted
 
@@ -18,19 +19,21 @@ const NEVER: Array[StringName] = [&"rewind"]
 var drum: Drum = Drum.new()
 var cooldown_total: float = 10.0
 var cooldown_left: float = 10.0
+## Off the charge a blow of its that lands (drum/charge_per_hit).
+var charge_per_hit: float = 0.0
 var shots: int = 0
 var _rng := RandomNumberGenerator.new()
 
 
-## The hero's drum now (controller's), copied; an empty one with no controller.
-static func of(controller: DrumController) -> CopyDrum:
+## The hero's drum now (`hero`), copied, charged by his loop's `cooldown` and `per_hit`; an empty one
+## with no drum.
+static func of(hero: Drum, cooldown: float, per_hit: float) -> CopyDrum:
 	var out := CopyDrum.new()
-	out.cooldown_total = Tuning.f(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
-	out.cooldown_left = out.cooldown_total
-	if controller == null or controller.drum == null:
-		out.drum.setup_chambers([] as Array[StringName])
+	out.cooldown_total = cooldown
+	out.cooldown_left = cooldown
+	out.charge_per_hit = per_hit
+	if hero == null:
 		return out
-	var hero := controller.drum
 	var layout: Array[StringName] = []
 	for chamber in hero.chamber_count():
 		var info := hero.chamber_info(chamber)
@@ -62,9 +65,9 @@ func is_charged() -> bool:
 	return cooldown_left <= 0.0
 
 
-## A blow of its landed: the charge closer (the loop's charge_per_hit).
+## A blow of its landed: the charge closer (charge_per_hit).
 func charge_by_blow() -> void:
-	cooldown_left = maxf(cooldown_left - Tuning.f(&"drum/charge_per_hit", DrumController.TUNING[&"drum/charge_per_hit"]), 0.0)
+	cooldown_left = maxf(cooldown_left - charge_per_hit, 0.0)
 
 
 ## What the next shot would be: {kind: SHOT / MISFIRE, module}.
@@ -89,4 +92,5 @@ func fire() -> Dictionary:
 ## A shot of `kind` shown as the hero's mark says it: the module's three letters,
 ## grey and crossed for a misfire.
 static func letters(said: Dictionary) -> String:
-	return ChamberMark._letters(said.get("module", ModuleDb.NONE))
+	var def := ModuleDb.get_def(said.get("module", ModuleDb.NONE))
+	return def.letters() if def != null else ModuleDef.NO_LETTERS

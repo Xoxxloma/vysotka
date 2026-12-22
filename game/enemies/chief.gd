@@ -462,7 +462,7 @@ func _call() -> void:
 		scenes.append(scene)
 	calls += 1
 	_say_one("CHIEF_CALL_%d", tune(&"chief/line_sec"), true)
-	var waves := _waves()
+	var waves := RoomWaves.running(get_tree() if is_inside_tree() else null)
 	if waves != null:
 		waves.send_in(scenes)
 		return
@@ -494,17 +494,6 @@ func _room_clerks() -> Array[Node]:
 		if clerk != null and clerk.health != null and not clerk.health.is_dead() and not clerk.is_queued_for_deletion():
 			out.append(clerk)
 	return out
-
-
-## The room's running director (none in a test).
-func _waves() -> WaveDirector:
-	if not is_inside_tree():
-		return null
-	for node in get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
-		var director := node as WaveDirector
-		if director != null and director.is_running():
-			return director
-	return null
 
 
 func _on_chief_damaged(_hit: HitInfo) -> void:

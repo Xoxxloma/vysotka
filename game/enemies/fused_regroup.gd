@@ -4,7 +4,7 @@
 ## held no one for `fused/regroup_sec` 4 s sinks into the floor (`fused/regroup_sink`
 ## 0.4 s, a red flash: AuraLook.burst, small) and grows out again (as long, a
 ## flash) at the spot by a machine (along its lines, Workshops.fused_lines) or by a
-## wall (as Workforce.wall_spots finds them) nearest the hero from which his aura
+## wall (Fused.wall_line, as the generator tries them) nearest the hero from which his aura
 ## holds an enemy - never nearer the hero than `fused/regroup_hero_min` 5 m, never
 ## on a body; once in `fused/regroup_every` 8 s at most. Under way he is not hit,
 ## his aura is out and he does not strike. No such spot: he stays and looks again
@@ -119,19 +119,9 @@ func spots(layout: RoomLayout) -> PackedVector2Array:
 			var at := lines[index].lerp(lines[index + 1], float(step) / steps)
 			if layout.is_free(at, Workshops.FUSED_CLEAR) and _clear_of_ways(layout, at):
 				_spots.append(at)
-	var room := layout.bounds().grow(-Workforce.WALL_OFF)
-	var x := room.position.x
-	while x <= room.end.x:
-		for at: Vector2 in [Vector2(x, room.position.y), Vector2(x, room.end.y)]:
-			if Workshops._fused_fits(layout, at):
-				_spots.append(at)
-		x += Workforce.WALL_STEP
-	var z := room.position.y + Workforce.WALL_STEP
-	while z < room.end.y:
-		for at: Vector2 in [Vector2(room.position.x, z), Vector2(room.end.x, z)]:
-			if Workshops._fused_fits(layout, at):
-				_spots.append(at)
-		z += Workforce.WALL_STEP
+	for at in Fused.wall_line(layout):
+		if Workshops._fused_fits(layout, at):
+			_spots.append(at)
 	return _spots
 
 

@@ -4,6 +4,11 @@
 class_name ModuleDef
 extends RefCounted
 
+## Its letters on a mark (the hero's ChamberMark, a copy's), as many as the widget's framed ones.
+const LETTERS := 3
+## A mark's letters for no module.
+const NO_LETTERS := "—"
+
 var id: StringName
 ## Name shown to the player.
 var title: String
@@ -20,3 +25,8 @@ var text: String
 var passive: bool
 ## The name on the drum widget's chamber (rules §8б.20); the title when none.
 var short: String
+
+
+## Its letters on a mark: the short name's first LETTERS, else the title's, upper case.
+func letters() -> String:
+	return (short if not short.is_empty() else title).left(LETTERS).to_upper()

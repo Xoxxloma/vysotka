@@ -56,9 +56,6 @@ const TIER1: Array[StringName] = [
 ]
 ## The six of tier 2.
 const ALL: Array[StringName] = [Roles.SHOCK, Roles.WELDER, Roles.LOADER, Roles.FIXER, Roles.FUSED, Roles.INSPECTOR]
-## A fused at a wall: this far off it, tried every WALL_STEP along it.
-const WALL_OFF := 1.0
-const WALL_STEP := 1.0
 ## The last room's floor spot keeps this off the hero's way in.
 const FLOOR_FROM_SPAWN := 1.0
 
@@ -295,15 +292,15 @@ static func floor_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 	var out := PackedVector2Array()
 	if count <= 0 or layout == null:
 		return out
-	var room := layout.bounds().grow(-WALL_OFF)
+	var room := layout.bounds().grow(-Fused.WALL_OFF)
 	var candidates: Array[Vector2] = []
 	var x := room.position.x
 	while x <= room.end.x:
 		var z := room.position.y
 		while z <= room.end.y:
 			candidates.append(Vector2(x, z))
-			z += WALL_STEP
-		x += WALL_STEP
+			z += Fused.WALL_STEP
+		x += Fused.WALL_STEP
 	for i in range(candidates.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var kept := candidates[i]
@@ -325,25 +322,14 @@ static func floor_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 
 
 ## Up to `count` spots for the fused at the room's walls (§8т.2: no machine's
-## spot; §8як.9: the nearest the room's middle first): WALL_OFF in from them,
+## spot; §8як.9: the nearest the room's middle first): Fused.wall_line,
 ## free floor off the machines, the hero's way in and the doors (Workshops'
 ## rules), apart.
 static func wall_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerator) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if count <= 0 or layout == null:
 		return out
-	var room := layout.bounds().grow(-WALL_OFF)
-	var candidates: Array[Vector2] = []
-	var x := room.position.x
-	while x <= room.end.x:
-		candidates.append(Vector2(x, room.position.y))
-		candidates.append(Vector2(x, room.end.y))
-		x += WALL_STEP
-	var z := room.position.y + WALL_STEP
-	while z < room.end.y:
-		candidates.append(Vector2(room.position.x, z))
-		candidates.append(Vector2(room.end.x, z))
-		z += WALL_STEP
+	var candidates := Fused.wall_line(layout)
 	for i in range(candidates.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var kept := candidates[i]

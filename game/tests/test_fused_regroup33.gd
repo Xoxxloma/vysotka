@@ -14,7 +14,7 @@ const SOURCE := &"test_fused_regroup33"
 const FUSED_SCENE := preload("res://enemies/fused.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
-## The room 30 x 20: its walls' spots 1 m in (Workforce.WALL_OFF).
+## The room 30 x 20: its walls' spots 1 m in (Fused.WALL_OFF).
 const HALF := Vector2(15.0, 10.0)
 
 var _arena: Arena
@@ -63,7 +63,7 @@ func _enemy(scene: PackedScene, at: Vector3, target: Node3D) -> Enemy:
 
 
 func _on_a_wall(at: Vector3) -> bool:
-	var inner := HALF - Vector2.ONE * Workforce.WALL_OFF
+	var inner := HALF - Vector2.ONE * Fused.WALL_OFF
 	return is_equal_approx(absf(at.x), inner.x) or is_equal_approx(absf(at.z), inner.y)
 
 

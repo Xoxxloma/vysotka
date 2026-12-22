@@ -108,8 +108,8 @@ func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 		var kadr := _still(hero_at, layout)
 		await physics_frames(3)
 		var seat := kadr.global_position
-		kadr.moves.cancel()
-		kadr.moves.run(&"archive_ring", 15.0)
+		kadr.moves.call(&"cancel")
+		kadr.moves.call(&"run", &"archive_ring", 15.0)
 		var stacks := 0
 		var waited := 0.0
 		while waited < 1.5:

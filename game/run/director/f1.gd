@@ -54,6 +54,7 @@ func _on_host_spawned(host: Host) -> void:
 	host.global_position = d._arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
 	host.face(Vector3.BACK)
 	host.call_copies = d._host_call_copies
+	host.copy_drum = _host_copy_drum
 	if not host.fell.is_connected(d._on_host_fell):
 		host.fell.connect(d._on_host_fell)
 	# §8яе.5: his three broadcast antennas - his, not the room's count.
@@ -68,6 +69,15 @@ func _on_host_spawned(host: Host) -> void:
 		antenna.setup(d._player, d._arena.nav)
 		parent.add_child(antenna)
 		host.add_antenna(antenna)
+
+
+## §8яе.3 «со сборкой игрока»: the hero's drum now as a copy's, charged as his loop (drum/cooldown,
+## drum/charge_per_hit); an empty one with no drum.
+func _host_copy_drum() -> CopyDrum:
+	var controller := d.get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if d.is_inside_tree() else null
+	return CopyDrum.of(controller.drum if controller != null else null,
+		Tuning.f(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"]),
+		Tuning.f(&"drum/charge_per_hit", DrumController.TUNING[&"drum/charge_per_hit"]))
 
 
 ## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.

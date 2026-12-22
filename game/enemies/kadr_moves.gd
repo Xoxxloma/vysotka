@@ -15,7 +15,7 @@
 ##   at the desk;
 ## - «Опечатать» (seal): his line of the file, then F silent (KadrSeal);
 ## - «По вызову» (call): `kadr/call_count` 2 of «Отдел» by the hall's ways (the chief's call,
-##   WaveDirector.send_in); a courier while his clerks live (none in «Приказ»);
+##   RoomWaves.send_in); a courier while his clerks live (none in «Приказ»);
 ## - «Резолюция» (resolution): KadrResolution, the line with its gap; crossed
 ##   (resolution_cross, task 73.5) - two at once, along z and along x; task 79.6 (the
 ##   author on task-78: «от линий тяжело уйти у них слишком мелкое окно ... дыры в линиях
@@ -138,7 +138,7 @@ func run(step: StringName, left: float = INF) -> float:
 			_begin_sign()
 			return -1.0
 		&"seal":
-			k.say(LINES.seal_line(k.rng, LINES.now_of(k)), k.tune(&"kadr/read_sec"))
+			k.say(LINES.seal_line(k.rng, k.house_file()), k.tune(&"kadr/read_sec"))
 			_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
 			return k.quick(&"kadr/seal_windup")
 		&"call":
@@ -449,7 +449,7 @@ func _call() -> void:
 	var scenes: Array[PackedScene] = []
 	for i in (1 if courier else maxi(roundi(k.tune(&"kadr/call_count")), 1)):
 		scenes.append(scene)
-	var waves := _waves()
+	var waves := RoomWaves.running(k.get_tree() if k.is_inside_tree() else null)
 	if waves != null:
 		waves.send_in(scenes)
 		return
@@ -470,14 +470,6 @@ func _alive(script: Script) -> Array[Node]:
 		if enemy != null and is_instance_of(enemy, script) and enemy.health != null and not enemy.health.is_dead():
 			out.append(enemy)
 	return out
-
-
-func _waves() -> WaveDirector:
-	for node in k.get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
-		var director := node as WaveDirector
-		if director != null and director.is_running():
-			return director
-	return null
 
 
 ## The line from the hall's end away from the hero, its gap near him (along z: it goes

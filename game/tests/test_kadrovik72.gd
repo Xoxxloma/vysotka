@@ -10,6 +10,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
+const LINES := preload("res://enemies/kadr_lines.gd")
 const SOURCE := &"test_kadrovik72"
 const FRAME := 1.0 / 60.0
 
@@ -288,4 +289,32 @@ func test_sections_and_the_finale() -> bool:
 	check(await _until(func() -> bool: return kadr.health.is_dead(), 2.0), "his fall after it")
 	check(not kadr.is_in_group(Groups.ENEMIES), "out of the enemies")
 	check(not KadrSeal.sealed(), "no seal left behind")
+	return true
+
+
+## §8яэ.4 «Дом помнит» (his reading of the hero's file, given by the run - KadrLines.House): the runs played;
+## the path chosen most in the house's window and this run, from house/path_min choices; «Опечатать» names
+## the module fired most this run, else in the window; nothing remembered - none of those lines.
+func test_he_reads_what_the_house_remembers() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 72
+	var none := LINES.House.new()
+	check_eq(LINES.read(0, [], rng, none), "", "nothing remembered: no line of the runs or the path")
+	check(not LINES.seal_line(rng, none).contains("Помеха"), "nothing remembered: no module named")
+	var house := LINES.House.new()
+	house.played = 4
+	house.path_min = 2
+	house.runs = [{"paths": {"1": {"vent": 1}}, "shots": {"stun": 3}}, {"paths": {"2": {"stairs": 1}}, "shots": {}}]
+	house.now = {"paths": {"1": {"vent": 1}}, "shots": {}}
+	var path: Dictionary = LINES.favourite_path(house)
+	check_eq(path, {"path": "vent", "count": 2}, "the path: the window's and this run's choices together")
+	var told: Array = [&"runs"]
+	check_eq(LINES.read(0, told, rng, house), Strings.of(&"KADR_READ_PATH_VENT") % 2, "section 1: the path read")
+	check_eq(LINES.read(0, [&"path"], rng, house), Strings.of(&"KADR_READ_RUNS") % 4, "section 1: the runs played")
+	house.path_min = 3
+	check(LINES.favourite_path(house).is_empty(), "under its path_min: no path")
+	check_eq(LINES.favourite_module(house), &"stun", "the window's module, none this run")
+	house.now = {"paths": {}, "shots": {"rail": 1}}
+	check_eq(LINES.favourite_module(house), &"rail", "this run's first")
+	check_eq(LINES.seal_line(rng, house), Strings.of(&"KADR_SEAL_MODULE") % ModuleDb.get_def(&"rail").title, "«Опечатать» names it")
 	return true

@@ -70,6 +70,10 @@ const LIMP_TILT := 0.45
 ## His cart under the cabinet (the stand-in's).
 const CART_HIGH := 0.18
 const REGROUP := preload("res://enemies/fused_regroup.gd")
+## §8як.9: his place at a wall (the generator's, Workforce, and his regrowth's) - this far off it, tried
+## every WALL_STEP along it.
+const WALL_OFF := 1.0
+const WALL_STEP := 1.0
 
 ## Blows struck (tests); switched off after the last wave.
 var strikes: int = 0
@@ -94,6 +98,24 @@ var regroup: REGROUP
 
 func _init() -> void:
 	role = ROLE
+
+
+## The places along the room's walls he is tried at, unchecked: WALL_OFF in, WALL_STEP apart - both walls
+## across x first, then the side walls along z.
+static func wall_line(layout: RoomLayout) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var room := layout.bounds().grow(-WALL_OFF)
+	var x := room.position.x
+	while x <= room.end.x:
+		out.append(Vector2(x, room.position.y))
+		out.append(Vector2(x, room.end.y))
+		x += WALL_STEP
+	var z := room.position.y + WALL_STEP
+	while z < room.end.y:
+		out.append(Vector2(room.position.x, z))
+		out.append(Vector2(room.end.x, z))
+		z += WALL_STEP
+	return out
 
 
 func _ready() -> void:

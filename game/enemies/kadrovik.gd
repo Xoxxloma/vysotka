@@ -223,6 +223,9 @@ var fall: RefCounted
 ## His waves' slots and bags (KadrWave).
 var wave: RefCounted
 var rng := RandomNumberGenerator.new()
+## «Дом помнит» (§8яэ.4, the hero's file): func() -> KadrLines.House, given by the run as he comes
+## (engineering §1.1: up only by a Callable); none - nothing remembered (a test).
+var house: Callable = Callable()
 
 var _hold: float = 0.0
 var _intro_left: float = -1.0
@@ -292,6 +295,12 @@ func seed_with(value: int) -> void:
 	rng.seed = value
 	if wave != null:
 		wave.call(&"reset")
+
+
+## What the house remembers as he reads the hero's file now (house's); nothing without it.
+func house_file() -> LINES.House:
+	var file: LINES.House = house.call() if house.is_valid() else null
+	return file if file != null else LINES.House.new()
 
 
 static func tuned(key: StringName) -> float:
@@ -449,7 +458,7 @@ func _next_step() -> void:
 	_chain_turn += 1
 	# The scriptwriter: one line of the file a section, at its second slot.
 	if _chain_turn == 2:
-		var read := LINES.read(section, _told, rng, LINES.now_of(self))
+		var read := LINES.read(section, _told, rng, house_file())
 		if read != "":
 			say(read, tune(&"kadr/read_sec"))
 	var kind: StringName = WAVE.kind_of(chain)

@@ -30,8 +30,6 @@ const READY: Array[StringName] = [PATH, GUARD, BOSS]
 const IMPULSE := &"wave"
 ## §8ц.3: the modules a guard answers.
 const GUARDED: Array[StringName] = [&"stun", &"chain", &"arson", &"lunge", &"heartburst", &"casing"]
-## The Trio's heads as her persona's and the lines' names.
-const HEADS: Dictionary[StringName, String] = {&"cook": "COOK", &"cleaner": "CLEANER", &"concierge": "WARDEN"}
 const TUNING: Dictionary[StringName, float] = {
 	## §8ц.5: 1, the house remembers and answers; 0, off (TestCase).
 	&"house/enabled": 1.0,

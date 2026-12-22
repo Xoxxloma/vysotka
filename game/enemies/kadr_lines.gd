@@ -1,21 +1,33 @@
 ## Task 72 (design.md §8яэ.4; the scriptwriter's KADR_* lines, 23718976, his
 ## report .logs/scriptwriter/t72): what the Kadrovik says, and his reading of the
 ## hero's file - the save's real fields only:
-## - KADR_READ_RUNS - the runs (MetaStore.count("runs"));
-## - KADR_READ_PATH_<PATH> - the path chosen most in the house's window
-##   (HouseMemory.runs()[*].paths, every tier), from house/path_min choices;
+## - KADR_READ_RUNS - the runs played (House.played);
+## - KADR_READ_PATH_<PATH> - the path chosen most in the house's window and this run
+##   (House.runs[*].paths, every tier), from House.path_min choices (house/path_min);
 ## - KADR_READ_BOSSES - the wins of tiers 1 and 2 (both 1 at least);
 ## - KADR_READ_RETURNS - MetaStore.story_returns(); KADR_READ_STREAK - the last
 ##   run's deaths in one place in a row (2 at least); KADR_READ_PASSES - the roof's wins;
 ## - «Опечатать» names the favourite module (the lead, 17.12): the one fired most in
-##   this run (the house's `counting`), else in the window (HouseMemory.runs()[*].shots,
-##   «Импульс» not counted) - no module_answer()'s threshold, the line is to be seen
-##   often; none - KADR_SEAL_1/2.
+##   this run (House.now), else in the window (House.runs' shots; the house never counts
+##   «Импульс») - no module_answer()'s threshold, the line is to be seen often; none -
+##   KADR_SEAL_1/2.
 ## The paths count this run too (the critic, t72: the window never sees it).
 ## One file line a section, drawn among those its section has (never the same twice a fight).
+## «Дом помнит» comes as a parameter (House, the run's: Kadrovik.house) - nothing of the run named here.
 extends RefCounted
 
-const CARD_LEVELS := preload("res://run/card_levels.gd")
+## The house's memory as he reads it (§8ц, «Дом помнит»), given by the run; a new one - nothing remembered.
+class House:
+	extends RefCounted
+	## The runs played.
+	var played: int = 0
+	## The window's runs, oldest first: {"paths": {tier: {path: n}}, "shots": {module: n}} each.
+	var runs: Array = []
+	## This run so far, of the same form; {} none.
+	var now: Dictionary = {}
+	## The choices a path needs to be named (house/path_min).
+	var path_min: int = 0
+
 
 const READ_BY_SECTION: Array = [
 	[&"runs", &"path"],
@@ -41,14 +53,14 @@ static func of(key: StringName) -> String:
 
 ## The file's line of `section` (0..3) not yet in `told` (its kinds), drawn by
 ## `rng` among the section's that have their data; "" none. `told` gets the kind
-## read. `now` - the run in progress (HouseMemory.counting; {} none).
-static func read(section: int, told: Array, rng: RandomNumberGenerator, now: Dictionary = {}) -> String:
+## read. `house` - what the house remembers.
+static func read(section: int, told: Array, rng: RandomNumberGenerator, house: House) -> String:
 	var lines: Array[String] = []
 	var kinds: Array[StringName] = []
 	for kind: StringName in READ_BY_SECTION[clampi(section, 0, READ_BY_SECTION.size() - 1)]:
 		if told.has(kind):
 			continue
-		var line := _read_one(kind, now)
+		var line := _read_one(kind, house)
 		if line != "":
 			lines.append(line)
 			kinds.append(kind)
@@ -59,13 +71,13 @@ static func read(section: int, told: Array, rng: RandomNumberGenerator, now: Dic
 	return lines[pick]
 
 
-static func _read_one(kind: StringName, now: Dictionary) -> String:
+static func _read_one(kind: StringName, house: House) -> String:
 	match kind:
 		&"runs":
-			var runs := MetaStore.count(CARD_LEVELS.RUNS)
+			var runs := house.played
 			return of(&"KADR_READ_RUNS") % runs if runs >= 1 and of(&"KADR_READ_RUNS") != "" else ""
 		&"path":
-			var best := favourite_path(now)
+			var best := favourite_path(house)
 			if best.is_empty():
 				return ""
 			var line := of(StringName("KADR_READ_PATH_%s" % String(best["path"]).to_upper()))
@@ -90,11 +102,11 @@ static func _read_one(kind: StringName, now: Dictionary) -> String:
 	return ""
 
 
-## The path chosen most in the house's window and this run (`now`), every tier:
-## {path, count}; {} under house/path_min.
-static func favourite_path(now: Dictionary = {}) -> Dictionary:
+## The path chosen most in the house's window and this run, every tier: {path, count};
+## {} under its path_min.
+static func favourite_path(house: House) -> Dictionary:
 	var counts := {}
-	for record: Dictionary in HouseMemory.runs() + ([now] if not now.is_empty() else []):
+	for record: Dictionary in house.runs + ([house.now] if not house.now.is_empty() else []):
 		var tiers: Dictionary = record.get("paths", {})
 		for tier: String in tiers:
 			var paths: Dictionary = tiers[tier]
@@ -104,16 +116,15 @@ static func favourite_path(now: Dictionary = {}) -> Dictionary:
 	for path: String in counts:
 		if best == "" or int(counts[path]) > int(counts[best]):
 			best = path
-	if best == "" or int(counts[best]) < roundi(HouseMemory.tuned(&"house/path_min")):
+	if best == "" or int(counts[best]) < house.path_min:
 		return {}
 	return {"path": best, "count": int(counts[best])}
 
 
-## The module fired most in this run (`now`), else in the house's window
-## («Импульс» not counted); &"" none.
-static func favourite_module(now: Dictionary = {}) -> StringName:
-	var mine := _most_shots([now] if not now.is_empty() else [])
-	return mine if mine != &"" else _most_shots(HouseMemory.runs())
+## The module fired most in this run, else in the house's window; &"" none.
+static func favourite_module(house: House) -> StringName:
+	var mine := _most_shots([house.now] if not house.now.is_empty() else [])
+	return mine if mine != &"" else _most_shots(house.runs)
 
 
 static func _most_shots(records: Array) -> StringName:
@@ -121,8 +132,6 @@ static func _most_shots(records: Array) -> StringName:
 	for record: Dictionary in records:
 		var shots: Dictionary = record.get("shots", {})
 		for module: String in shots:
-			if StringName(module) == HouseMemory.IMPULSE:
-				continue
 			counts[module] = int(counts.get(module, 0)) + int(shots[module])
 	var best := ""
 	for module: String in counts:
@@ -131,18 +140,9 @@ static func _most_shots(records: Array) -> StringName:
 	return StringName(best)
 
 
-## The run in progress as the house counts it (the director's HouseMemory); {} none.
-static func now_of(node: Node) -> Dictionary:
-	if node == null or not node.is_inside_tree():
-		return {}
-	var director := node.get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR)
-	var house: Variant = director.get(&"_house") if director != null else null
-	return (house as HouseMemory).counting if house is HouseMemory else {}
-
-
 ## «Опечатать»'s line: the favourite module named, else one of KADR_SEAL_1/2.
-static func seal_line(rng: RandomNumberGenerator, now: Dictionary = {}) -> String:
-	var module := favourite_module(now)
+static func seal_line(rng: RandomNumberGenerator, house: House) -> String:
+	var module := favourite_module(house)
 	var line := of(&"KADR_SEAL_MODULE")
 	if module != &"" and ModuleDb.has(module) and line != "":
 		var def := ModuleDb.get_def(module)

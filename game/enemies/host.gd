@@ -63,6 +63,9 @@ const DEFAULT_SEED := 2705
 ## The studio's (the director's): call_copies(strengths: Array[float]) -> Array
 ## (the copies sent in, in the room's count).
 var call_copies: Callable
+## The run's (the director's): copy_drum() -> CopyDrum - the hero's drum now as a copy's (§8яе.3); none -
+## a copy's drum empty.
+var copy_drum: Callable
 ## His entrance (slice C) holds him: nothing called.
 var held: bool = false
 ## The wave now (0 none yet; 1..3), the copies of it alive, killed in all.
@@ -233,12 +236,11 @@ func _call_wave() -> void:
 		strengths.append(wave_strength(wave))
 	var sent: Array = call_copies.call(strengths) if call_copies.is_valid() else []
 	# §8яе.3: «со сборкой игрока» - each copy the hero's drum as its wave begins.
-	var controller := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	for index in sent.size():
 		var copy: Variant = sent[index]
 		if copy is HostCopy:
 			(copy as HostCopy).seed_with(hash([_seed, wave, index]))
-			(copy as HostCopy).drum = CopyDrum.of(controller)
+			(copy as HostCopy).drum = copy_drum.call() if copy_drum.is_valid() else CopyDrum.new()
 			(copy as HostCopy).host = self
 			(copy as HostCopy).decide_lie()
 			copies.append(copy as HostCopy)

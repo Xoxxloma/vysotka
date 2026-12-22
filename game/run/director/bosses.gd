@@ -8,6 +8,8 @@ const STREAM_BOSS := 5
 const CAPTION_TIER_DONE := &"END_VICTORY"
 ## §8яф.22: the Kadrovik's case this far before his desk's spot (his body and the step to it: Kadrovik.desk_front).
 const KADR_FRONT := 2.2
+const KADR_LINES := preload("res://enemies/kadr_lines.gd")
+const CARD_LEVELS := preload("res://run/card_levels.gd")
 
 var d: RunDirector
 ## Rules §8б.17 (task 44.4): the boss's phase its scrap is paid up to.
@@ -48,8 +50,9 @@ func _boss_waves() -> Array:
 func _brigade_wave() -> Array:
 	if not d._enemy_scenes.has(Brigade.ROLE):
 		d._enemy_scenes[Brigade.ROLE] = load(Brigade.SCENE) as PackedScene
-	if not d._waves.enemy_spawned.is_connected(d._on_brigade_spawned):
-		d._waves.enemy_spawned.connect(d._on_brigade_spawned)
+	var spawned := d._waves.enemy_spawned
+	if not spawned.is_connected(d._on_brigade_spawned):
+		spawned.connect(d._on_brigade_spawned)
 	return [[{"role": Brigade.ROLE, "elite": false}]]
 
 
@@ -327,8 +330,22 @@ func _seed_boss() -> void:
 	for enemy in d._waves.get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
 			enemy.call(&"seed_with", d.run.rng(STREAM_BOSS).randi())
+		if enemy is Kadrovik:
+			(enemy as Kadrovik).house = _kadrovik_house
 		if enemy is Boss:
 			_watch_scrap(enemy)
+
+
+## §8яэ.4: the hero's file as the Kadrovik reads it - the runs played, the house's window and this run so far
+## (HouseMemory's count, §8ц).
+func _kadrovik_house() -> KADR_LINES.House:
+	var file := KADR_LINES.House.new()
+	file.played = MetaStore.count(CARD_LEVELS.RUNS)
+	file.runs = HouseMemory.runs()
+	var house := d._house
+	file.now = house.counting if house != null else {}
+	file.path_min = roundi(HouseMemory.tuned(&"house/path_min"))
+	return file
 
 
 ## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her

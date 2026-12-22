@@ -22,6 +22,8 @@ extends RefCounted
 
 ## Her body in the room (and CharacterVisual.CORPSES_GROUP, as every corpse).
 const BODY_GROUP := &"trio_body"
+## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_REMEMBER_<HEAD>_<N> of her entrance).
+const HEADS: Dictionary[StringName, String] = {Boss.COOK: "COOK", Boss.CLEANER: "CLEANER", Boss.CONCIERGE: "WARDEN"}
 const BODY_NAME := "TrioBody"
 ## Her lying body from the spot she stood on, m (measured on her figure, her death's
 ## last pose: her soles stay where she stood, her hips 1.2 m behind it): her toes
@@ -148,7 +150,7 @@ func dismiss_creeps() -> void:
 
 ## Task 100 (the author: «фразы трехликой ок»; the scriptwriter's t98, variant A): her last words at
 ## her last blow - the head in front as the finale's drum stops (head_at_stop) says one of its
-## FALL_LINES (BOSS_FALL_<HEAD>_<N>, HouseMemory.HEADS' names) at random, never the one that head
+## FALL_LINES (BOSS_FALL_<HEAD>_<N>, HEADS' names) at random, never the one that head
 ## said at her last death ([talks] boss/fall_last_<head>, as the entrance's short one keeps its);
 ## over her for boss/fall_line_sec - the glitch and her fall, she is gone with it.
 func last_words() -> void:
@@ -165,7 +167,7 @@ func last_words() -> void:
 		b._line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b._line.width = FALL_LINE_WIDTH
 		b._line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	b._figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HouseMemory.HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
+	b._figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
 
 
 ## The head whose face looks forward as the finale's drum stops: its turn at her last blow and

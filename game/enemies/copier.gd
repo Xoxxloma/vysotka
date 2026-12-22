@@ -210,15 +210,15 @@ func make_copy(original: Enemy) -> Enemy:
 		return null
 	var share := tune(&"copier/copy_share")
 	copy.set_meta(Enemy.COPY_META, share)
-	copy.set_meta(WaveDirector.SCENE_META, scene)
+	copy.set_meta(RoomWaves.SCENE_META, scene)
 	copy.setup(target, original.room_nav)
 	copy.position = _beside(original, copy.body_radius)
 	original.get_parent().add_child(copy)
 	copy.health.set_max_hp(copy.health.max_hp * share, false)
 	copy.health.hp = copy.health.max_hp
-	copy.spawn_in(Tuning.f(&"wave/spawn_telegraph", WaveDirector.TUNING_DEFAULTS[&"wave/spawn_telegraph"]))
+	copy.spawn_in(RoomWaves.spawn_mark())
 	CopyStamp.put(copy)
-	var waves := _waves()
+	var waves := RoomWaves.running(get_tree())
 	if waves != null:
 		waves.adopt(copy)
 	_copies.append(copy)
@@ -237,11 +237,3 @@ func _beside(original: Enemy, radius: float) -> Vector3:
 		var open := original.room_nav.nearest_open(Vector2(at.x, at.z))
 		at = Vector3(open.x, 0.0, open.y)
 	return at
-
-
-func _waves() -> WaveDirector:
-	for node in get_tree().get_nodes_in_group(Groups.WAVE_DIRECTORS):
-		var director := node as WaveDirector
-		if director != null and director.is_running():
-			return director
-	return null

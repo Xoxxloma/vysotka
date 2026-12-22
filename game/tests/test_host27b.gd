@@ -47,6 +47,12 @@ func _until_fired(copy: HostCopy, frames: int = 240) -> void:
 		await physics_frames(1)
 
 
+## §8яе.3: a copy's drum charged as the hero's loop - drum/cooldown, drum/charge_per_hit off it a blow.
+func _check_charged_as_his_loop(drum: CopyDrum) -> void:
+	check_near(drum.cooldown_total, Tuning.f(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"]), "charged as his loop: drum/cooldown")
+	check_near(drum.charge_per_hit, Tuning.f(&"drum/charge_per_hit", DrumController.TUNING[&"drum/charge_per_hit"]), "a blow of its off the charge: drum/charge_per_hit")
+
+
 func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	for row: Array in [[&"run/start_at_host", 1.0], [&"run/basement", 0.0], [&"story/intro", 0.0], [&"room/fade", 0.0], [&"player/max_hp", 100000.0]]:
@@ -79,9 +85,9 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 			check(light.light_cull_mask & copy_bit == 0, "§8яе.3 his fist's lamp leaves the copy out")
 	check(fist_lights > 0, "control: his fists' lamps found")
 	check(copy.drum != null, "§8яе.3 the copy's drum")
-	var hero := CopyDrum.of(controller)
-	check_eq(copy.drum.layout(), hero.layout(), "§8яе.3 «со сборкой игрока»: the same chambers in the same order")
+	check_eq(copy.drum.layout(), CopyDrum.of(controller.drum, 0.0, 0.0).layout(), "§8яе.3 «со сборкой игрока»: the same chambers in the same order")
 	check_eq(copy.drum.drum.hammer, controller.drum.hammer, "the hammer where his stood")
+	_check_charged_as_his_loop(copy.drum)
 	# A snapshot: its shot leaves his drum as it was.
 	var before := controller.drum.hammer
 	copy.drum.cooldown_left = 0.0

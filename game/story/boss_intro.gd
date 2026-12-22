@@ -201,7 +201,7 @@ func _begin() -> void:
 		var remembered: StringName = &""
 		if _director != null and _director.has_method(&"house_trio"):
 			remembered = _director.call(&"house_trio")
-		var said := _remember_line(remembered) if HouseMemory.HEADS.has(remembered) else _short_line()
+		var said := _remember_line(remembered) if Boss.DEATH.HEADS.has(remembered) else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
 		boss.call(&"intro_turn", _persona, 0.0)
 		_say(said)
@@ -233,7 +233,7 @@ func _short_line() -> StringName:
 func _remember_line(persona: StringName) -> StringName:
 	_persona = persona
 	head = Boss.intro_head(persona)
-	return StringName("BOSS_REMEMBER_%s_%d" % [HouseMemory.HEADS[persona], randi_range(1, REMEMBER_LINES)])
+	return StringName("BOSS_REMEMBER_%s_%d" % [Boss.DEATH.HEADS[persona], randi_range(1, REMEMBER_LINES)])
 
 
 func _say(key: StringName) -> void:
