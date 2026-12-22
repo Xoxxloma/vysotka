@@ -1,18 +1,6 @@
-## Rules §8яс.11 (task 44.5, step 2; matrix v3 docs/tasks/44_matrix.html, the
-## catalog's step-2 table, the lead's answers): the heavyweight's cards and the
-## neutral two (run/cards/heavy.gd, neutral.gd - dev1's) - each by its line:
-##   the cards' lines at power 1.5 and 1 (the catalog's two columns);
-##   «Торсион» (§8яс.11а, task 51: in «Довесок»'s place; its rule whole - test_torsion51): the
-##     uncharged strike heavier by the time since the last one, no second one in the pause;
-##   «Молот»: everyone within 3 m round him but the arc's takes its share of the blow, no push;
-##   «Ответка»: a hit on him - the next 4 swings (landed or not) +its share; a new hit 4 again; his own not;
-##   «Неваляшка»: still 0.5 s - no push moves him or breaks his windup (the heavy tags do),
-##     the damage he takes by the card (task 81.3: the fists' share gone - the enemies
-##     near slowed, test_shared_mechanics81); moving - as before;
-##   «Тяжёлая рука»: the third punch ×2 and 17 m/s (task 66: the loop's strike, §8ящ.3), its tag the fists' (the dash's push its own);
-##   «Разгон» (both steps): the third punch's recovery −55 % in the game, never under 0.05 s;
-##   «Старьёвщик»: the run's scrap +20 % in the game, its fractions carried on;
-##   «Заявка»: two places of the leading style in the next two choices.
+## Rules §8яс.11, §8яс.11а: the heavyweight's cards and the neutral two (run/cards/heavy.gd, neutral.gd),
+## each at power 1.5 and 1 - «Торсион», «Молот», «Ответка», «Неваляшка», «Тяжёлая рука» (§8ящ.3),
+## «Разгон», «Старьёвщик».
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -263,8 +251,8 @@ func test_scavenger_more_scrap() -> bool:
 	return true
 
 
-## Task 67 (67.2, the author: «ок»): «Заявка» gone with no card in its place, and
-## «Модернизация» gone from the choice - neither a card nor in any pool.
+## «Заявка» gone with no card in its place, and «Модернизация» gone from the choice - neither a card
+## nor in any pool.
 func test_no_request_and_no_refine() -> bool:
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	for id: StringName in [&"request", &"refine"]:

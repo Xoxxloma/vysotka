@@ -1,9 +1,5 @@
-## Task 87 (the author 21.12: «у меня откуда то хил пассивный и я не понимаю откуда»,
-## then «можно просто зелененьким +6», no block in the pause): the moment a purchase of
-## the shelter heals the hero in the fight a small green number shows over his head -
-## «Подпитка»'s every 15th enemy (+3 a step: «+3», «+6» on two), the revive's needle
-## («Вторая попытка», the health it gave back). Only what he really got: full - none.
-## Green, a neutral sign: not red (the enemies'), not teal (his), not the static's white.
+## A shelter purchase that heals the hero in a fight shows a small green number over his head - «Подпитка»
+## per its kills, the revive's needle; only what he really got. Green: a neutral sign, no signal colour.
 extends TestCase
 
 const SOURCE := &"test_heal_sign87"

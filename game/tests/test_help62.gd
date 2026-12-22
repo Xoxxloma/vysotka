@@ -1,9 +1,6 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище и где то в настройках еще раз объясняться»): «Как это работает» - a button
-## of the pause (after «Управление») and a tab of the settings; the mechanics in the
-## order the player meets them, a list of titles and the text of the one picked (the
-## focus picks; the game's keys in it by the device). Esc or B back to the pause; both
-## within 1600 x 900 for every section; cream and ochre. Its numbers are the knobs'.
+## «Как это работает» - a pause button and a settings tab: the mechanics in the order the player meets
+## them, titles and the picked one's text, keys by device; Esc or B back; within 1600 x 900; cream and
+## ochre. Its numbers are the knobs'.
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
@@ -63,7 +60,7 @@ func test_every_section_has_its_words() -> bool:
 	return true
 
 
-## The numbers the page says are the knobs' (an author's change of one shows up red here).
+## The numbers the page says are the knobs' (a change of one shows up red here).
 func test_its_numbers_are_the_knobs() -> bool:
 	var floor_text := Strings.of(&"HELP_FLOOR_TEXT")
 	for row: Array in [[&"psychosis/floor_t2", "ярус 2 — не меньше %d"], [&"psychosis/floor_roof", "крыша — %d"],

@@ -1,8 +1,5 @@
-## Rules §8г.22 (task 12, the author: «добавляй анимации»): the hero's boxing
-## stance standing; a light hurt as a layer over his body (the legs run on, a
-## blow of his not broken by it), a heavy one (a brute, the boss, a blast) with
-## the whole body; his death on a knee, from a heavy blow flying back - its
-## last frame held, his hips down to the floor.
+## Rules §8г.22: the hero's boxing stance; a light hurt as a layer over his body, a heavy one (a brute, the
+## boss, a blast) with the whole body; his death on a knee, flying back from a heavy blow, its last frame held.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -107,8 +104,7 @@ func test_his_death_on_a_knee_or_flying_back() -> bool:
 	return true
 
 
-## The lead (R-65): from the slam on he moves - a step while he lies gets him up
-## at once, the model never slides over the floor lying.
+## From the slam on he moves - a step while he lies gets him up at once, the model never slides lying.
 func test_a_step_while_he_lies_gets_him_up() -> bool:
 	var player := _hero()
 	player.global_position = Vector3.ZERO
@@ -135,10 +131,8 @@ func test_a_step_while_he_lies_gets_him_up() -> bool:
 	return true
 
 
-## The eye pass (task 12): a heavy blow turns him to it and he flies along it,
-## not through a wall behind him - with one there he falls on a knee; the body
-## stays where the blow found it; the aim's arrow goes with his life and comes
-## back with it (the playground stands him up).
+## A heavy blow turns him to it and he flies along it, not through a wall behind him - with one there he
+## falls on a knee; the aim's arrow goes with his life and comes back with it.
 func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
 	for walled: bool in [false, true]:
 		var player := _hero()
@@ -181,10 +175,9 @@ func test_his_death_flies_along_the_blow_never_through_a_wall() -> bool:
 	return true
 
 
-## The lead (rules §8г.22, R-65): seized, he hangs in its hands turned to it,
-## thrown back (the flight's frame 0.14 s, 31-43 degrees); the slam drops him to
-## the floor, no death, he lies 0.15 s and is up in his stance 0.4 s after; let go
-## unhurt (the holder killed and freed that very frame too) - the stance.
+## Rules §8г.22: seized, he hangs in its hands turned to it, thrown back (the flight's frame 0.14 s,
+## 31-43 degrees); the slam drops him, no death, he lies 0.15 s and is up in his stance 0.4 s after;
+## let go unhurt (the holder killed and freed that very frame too) - the stance.
 func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
 	for slammed: bool in [true, false]:
 		var player := _hero()

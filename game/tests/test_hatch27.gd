@@ -1,10 +1,6 @@
-## Task 27, §6 (the author's bugs/2_hatch.png: a black square in the floor at
-## the wall, the model's lid askew and smaller than the hole): the chute's
-## hatch is Godot's geometry - a steel frame flush with the floor over the
-## hole's edge, the black (or the well's dark) only inside it; the well with
-## its rungs down the wall's side; the lid open beside it on its hinges, on
-## free floor, or stood against the wall. Every hatch of both tiers' forms,
-## both ways round, on SEEDS seeds; built in the grey room and with the art.
+## The chute's hatch is Godot's geometry - a steel frame flush with the floor over the hole, the dark only
+## inside it, the well's rungs down the wall's side, the lid open on free floor or against the wall;
+## every hatch form of both tiers, both ways round, on SEEDS seeds, in the grey room and with the art.
 extends TestCase
 
 const SEEDS := 6

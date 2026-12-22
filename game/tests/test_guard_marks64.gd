@@ -1,14 +1,9 @@
-## Task 64.6 (the author on build task-60, his second run - the house's answer «Керогаз»,
-## header house: guard:arson: «на обычных мобах какая то плита СЗАДИ … выглядит очень
-## криво»; rules §8ц.3): the guard's mark rides the model's bones. The asbestos cape on
-## a creep is on its Spine2, behind its back, close to the body (not a slab standing off
-## the turning figure), and stays behind as the creep turns and moves; the helmet on its
-## head.
+## Rules §8ц.3: the guard's mark rides the model's bones - the asbestos cape on a creep's Spine2, close
+## behind its back as it turns and moves, the helmet on its head.
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
-## The cape's middle within this of the chest's bone (the old slab stood a fixed 1.05 m
-## up and 0.2 m back off the figure's root, whatever the pose).
+## The cape's middle within this of the chest's bone, whatever the pose.
 const NEAR := 0.5
 
 

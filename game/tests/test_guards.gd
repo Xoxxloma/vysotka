@@ -1,10 +1,6 @@
-## Task 10 (rules §8в.13-14, the drum's loop): the
-## brute's armour - the fists x0.25 while it holds; broken by a shot of the drum
-## (not a passive's own effect) or by a hazard, an edge or a pit the hero knocked
-## it into faster than 1.5 m/s; grey plates that fly off. An elite's shield in
-## front - 120°: the fists from the front nothing, no push; broken by a shot, a
-## blow from behind or an enemy knocked into it at 6 m/s; half the elites.
-## Outside the loop the brute and the elites are as they were.
+## Rules §8в.13-14 (the drum's loop): the brute's armour (fists x0.25, broken by a shot or a hard knock
+## into a hazard, edge or pit) and an elite's 120° front shield (broken by a shot, a blow from behind or
+## an enemy knocked into it); half the elites. Outside the loop the brute and the elites as they were.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -262,8 +258,8 @@ func test_half_the_elites_are_shielded() -> bool:
 	return true
 
 
-## The lead (task 12): a word over an enemy by the screen's edge slides along it
-## instead of leaving the screen; over one in the middle it stays as it was.
+## A word over an enemy by the screen's edge slides along it instead of leaving the screen; over one
+## in the middle it stays as it was.
 func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 	var camera := Camera3D.new()
 	add_node(camera)

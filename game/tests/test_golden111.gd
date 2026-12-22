@@ -1,8 +1,6 @@
-## Golden prints of the run (docs/engineering.md §8, the refactor's guard): the tier plans, the
-## rooms' layouts, the waves, the roles, the damage keys, the tiers' numbers, the enemies' scenes and
-## the run log's shape - each a sorted text file in tests/golden/, on the game's defaults, no main scene.
-## A changed line fails its test with the first DIFF_LINES lines of the difference
-## («-» the golden's, «+» now); GOLDEN111_WRITE=1 writes every file anew.
+## Golden prints of the run (engineering §8): plans, layouts, waves, roles, damage keys, tiers' numbers,
+## enemy scenes and the run log's shape, each a sorted file in tests/golden/ on the game's defaults.
+## A changed line fails with the first DIFF_LINES of the difference; GOLDEN111_WRITE=1 writes anew.
 extends TestCase
 
 const DIR := "res://tests/golden/"

@@ -1,9 +1,6 @@
-## The healer's model (the author's pest exterminator, assets/characters/healer,
-## the lead after 4e42820): the capsule gives way to the model with its Meshy
-## clips; the sprayer's canister hangs from its left palm, the lance lies in its
-## right palm along the forearm, the pale green hose joins them; the beam comes
-## out of the nozzle; beaming it sprays on the move. Its picture keeps none of
-## the hero's teal and the glitch's violet.
+## The healer's model (the pest exterminator) with its Meshy clips: the sprayer's canister in its left
+## palm, the lance along the right forearm, the hose between, the beam out of the nozzle, spraying on the
+## move; no hero's teal, no violet.
 extends TestCase
 
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
@@ -94,8 +91,8 @@ func test_dying_it_drops_the_sprayer_by_its_corpse() -> bool:
 	return true
 
 
-## The art bible's signals: the hero's teal and the glitch's violet are none of
-## an enemy's colours - its picture keeps neither.
+## The art bible's signals: the hero's teal and violet are none of an enemy's colours - its picture
+## keeps neither.
 func test_its_picture_has_no_teal_or_violet() -> bool:
 	_begin()
 	var healer := _enemy(SUPPORT_SCENE, Vector3.ZERO) as Support

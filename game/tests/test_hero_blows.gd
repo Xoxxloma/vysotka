@@ -1,9 +1,6 @@
-## Rules §8г.15-16 (task 12): the hero's blows seen - running and punching, the
-## legs go on the run and the body on the blow (LegsFromRun); a teal trail
-## behind the fists on a swing and a teal flash where a blow lands, a bigger one
-## for a heavy blow; an enemy hit jerks back (its model, not its body) even with
-## no knockback; the blows' clips play faster with «Рефлекс Палова» and the
-## author's Mixamo clip of a move takes its place when it comes.
+## Rules §8г.15-16: the hero's blows seen - legs on the run and body on the blow (LegsFromRun), a teal
+## trail and a teal flash where a blow lands, an enemy's model jerking back, faster clips with «Рефлекс
+## Палова», and a library clip taking its move's place.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -42,7 +39,7 @@ func test_running_and_punching_the_legs_run() -> bool:
 		return true
 	var legs := look.legs()
 	check(legs != null and legs.get_parent() == look.skeleton, "§8г.15 the legs' layer on his skeleton")
-	# Punching the way he runs (task 25, section 8: aside or back the legs take their own clips).
+	# Punching the way he runs (aside or back the legs take their own clips).
 	player.set_aim_override(Vector3(1.0, 0.0, 0.0))
 	Input.action_press(&"move_right")
 	var times: Array[float] = []
@@ -215,9 +212,8 @@ func test_a_clip_in_the_library_takes_its_moves_place() -> bool:
 	return true
 
 
-## Rules §8г.16: the author's clips (1a05f02) on his skeleton - X Bot stands in
-## a T, he in an A: at its blow the striking fist (the elbow of the elbow
-## strike) is out in front of his chest, not anywhere; no step of the hips.
+## Rules §8г.16: the Mixamo clips on his skeleton - X Bot stands in a T, he in an A: at its blow the
+## striking fist (the elbow of the elbow strike) is out in front of his chest; no step of the hips.
 func test_the_authors_clips_are_on_his_skeleton() -> bool:
 	var player := _hero()
 	await physics_frames(2)
@@ -258,8 +254,7 @@ func test_the_authors_clips_are_on_his_skeleton() -> bool:
 	return true
 
 
-## The lead: the strong strike is the long hook; the knob anim/strike_clip 1
-## gives it the uppercut (the author chooses at the playtest).
+## The strong strike is the long hook; the knob anim/strike_clip 1 gives it the uppercut.
 func test_the_strong_strikes_clip_by_its_knob() -> bool:
 	var player := _hero()
 	await physics_frames(2)
@@ -298,8 +293,8 @@ func test_the_blows_frame_lands_with_the_game() -> bool:
 	return true
 
 
-## Rules §8г.15 (5d558c1): no filled fan - a thin rim at the reach, gone in its
-## unscaled time: a hit-stop slowing the game does not hold it.
+## Rules §8г.15: no filled fan - a thin rim at the reach, gone in its unscaled time: a hit-stop
+## slowing the game does not hold it.
 func test_the_arc_is_a_rim_gone_by_the_clock() -> bool:
 	var player := _hero()
 	await physics_frames(2)
