@@ -244,3 +244,10 @@
   - `palace_floor` `set(&"_repath_left")` → публичный `Enemy.repath_now()`.
 - **`control_enabled` в `Hero`** делает агент `story` (5 story). После него переведутся `basement_talk`, `weapon_base`, пикапы, `director/fight`.
 - `control_enabled` в `Hero` — 8ba5479a. По имени его ещё берут `rooms/basement_talk.gd` (этап 7: подвал), `run_director.gd`, `director/fight.gd` (4.2, вместе с 36 `PlayerStub` → `HeroStub`), `run_log_profile.gd` (4.4).
+- Этап 5, combat/pickups/env/audio — 8344f974. Пять одинаковых `_player_in_reach` → `pickups/pickup_reach.gd`. **Регресс поведения:** находки перестали браться оглушённым героем — возврат через `Hero.control_enabled` (агент combat).
+- **Хвосты этапа 5 → 7:**
+  - `crit.gd` → `StyleEffects` (хук `Callable`);
+  - `hero_world_sounds` → `Decree.in_water()`;
+  - `weapon_base` `calm` → `Hero.is_calm()`;
+  - `enemy_sfx` `brigade.get(&"health")`.
+- **ERROR на К2:** лямбда в `run/director/rewards.gd:39` подписана на `Events` и не отключается: 62 строки «previously freed … run». Отдать хозяину директора (4.x).
