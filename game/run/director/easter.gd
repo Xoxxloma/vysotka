@@ -326,19 +326,20 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	d._room_waves = []
-	d._room_info = {
+	ctx.rooms.drop_waves()
+	var info := {
 		"level": d.run.level, "room": d.run.room, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
 		"fight": false, "kind": type, "choice": false, "layout": layout.id, "waves": 0,
 		"type": type, "path": d.run.path, "place_path": d.run.path, "template": layout.id, "mirrored": false,
 		"tier_room": d.run.room, "tier_rooms": d.run.tier.size(), "second_half": false,
 		"next_type": d.run.tier.type_of(d.run.room + 1), PLACE: place, "easter": id,
 	}
-	d._room_info.merge(more, true)
+	info.merge(more, true)
+	ctx.rooms.set_info(info)
 	ctx.purchases.reseed_loot()
-	Events.tier_room_started.emit(d._room_info.duplicate())
+	Events.tier_room_started.emit(d.room_info())
 	d.set_state(RunDirector.State.CLEARED)
-	d.room_started.emit(d._room_info.duplicate())
+	d.room_started.emit(d.room_info())
 
 
 ## The three rewards in a row: the card, the big scrap, the hidden wish.

@@ -17,6 +17,8 @@ var fork_edits: Dictionary = {}
 var fade: RoomFade
 ## Rules §8с.8: the rooms done on the tiers before this one (the summary's «комнат N» counts the whole run's).
 var rooms_before_tier: int = 0
+## Rules §8щ.1: the door told of the boss's trophy lying, once a trophy.
+var _trophy_told: bool = false
 
 
 func _init(director: RunDirector) -> void:
@@ -131,6 +133,11 @@ func _reopen_door(kind: StringName) -> void:
 			return
 
 
+## §8щ.1: a boss's trophy dropped - the door may tell of it once more.
+func trophy_dropped() -> void:
+	_trophy_told = false
+
+
 func on_door_entered(kind: StringName) -> void:
 	if d.state != RunDirector.State.CLEARED and d.state != RunDirector.State.BASEMENT and d.state != RunDirector.State.HALL:
 		return
@@ -139,8 +146,8 @@ func on_door_entered(kind: StringName) -> void:
 		return
 	# Rules §8щ.1 (the lead): the boss's trophy still lying - the door says so,
 	# once; pushed into again, it lets the hero go.
-	if d.state == RunDirector.State.CLEARED and d.trophy_pickup() != null and not d._trophy_told:
-		d._trophy_told = true
+	if d.state == RunDirector.State.CLEARED and d.trophy_pickup() != null and not _trophy_told:
+		_trophy_told = true
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
 		_reopen_door(kind)
 		return

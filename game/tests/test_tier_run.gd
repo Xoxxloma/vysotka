@@ -129,7 +129,7 @@ func _take_door(kind: StringName) -> bool:
 ## The roles of the waves of the room in progress, as [{role: count}] per wave.
 func _wave_counts() -> Array:
 	var out: Array = []
-	for wave: Array in _director.get(&"_room_waves"):
+	for wave: Array in _director.ctx.rooms.room_waves:
 		var counts := {}
 		for enemy: Dictionary in wave:
 			var key := "%s%s" % [enemy["role"], "*" if enemy.get("elite", false) else ""]

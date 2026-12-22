@@ -237,7 +237,7 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 			check_eq(int(info.get("soft", -1)), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
 			check_near(fall, 10.0 if soft else 25.0, "§8ят.2 fighting room %d: the fall" % fighting)
 			if soft:
-				check_eq(_count(_director.get(&"_room_waves"), SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
+				check_eq(_count(_director.ctx.rooms.room_waves, SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
 			if fighting == 3:
 				_player.health.hp = 63.0
 			await _clear_room()

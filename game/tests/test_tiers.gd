@@ -269,7 +269,7 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 	check_eq(_director.run.level, 2, "run/start_tier 2")
 	check_eq(_director.room_type(), Tiers.BOSS, "its boss's room")
 	check_eq(String(_director.room_info().get("template", "")), String(RoomTemplates.TIER2_BOSS), "§8с.1 the stand-in's room")
-	var waves: Array = _director.get(&"_room_waves")
+	var waves: Array = _director.ctx.rooms.room_waves
 	check_eq(waves.size(), 4, "a horde's four waves")
 	for index in waves.size():
 		var elites := (waves[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy.get("elite", false))

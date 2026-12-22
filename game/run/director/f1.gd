@@ -40,14 +40,14 @@ func _start_host() -> void:
 	ctx.warm_scene(HostCopy.ROLE, HostCopy.SCENE)
 	var wave := WaveDef.new().add(host_scene, 1, 0, false)
 	wave.from_world = false
-	d._room_info = {
+	ctx.rooms.set_info({
 		"level": d.run.level, "room": 1, "rooms": 1, "levels": d.run.level, "fight": true, "kind": Tiers.FIGHT,
 		"choice": false, "layout": layout.id, "waves": 1, "type": Host.ROLE, "path": d.run.path, "place_path": d.run.path,
 		"template": StudioRoom.ID, "mirrored": false, "tier_room": 1, "tier_rooms": 1, "second_half": false, "next_type": &"",
-	}
+	})
 	ctx.purchases.reseed_loot()
 	d.set_state(RunDirector.State.FIGHT)
-	d.room_started.emit(d._room_info.duplicate())
+	d.room_started.emit(d.room_info())
 	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
 	ctx.fight.update_drum()
 

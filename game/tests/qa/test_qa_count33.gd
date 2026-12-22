@@ -99,7 +99,7 @@ static func _total_of(roles: Dictionary) -> int:
 ## room waves), default (the game's own knob, NaN while it has none)}.
 func _plan(run_seed: int, tier: int, scale: float) -> Dictionary:
 	await _start(run_seed, tier, scale)
-	var rows: Variant = director.get(&"_room_waves")
+	var rows: Variant = director.ctx.rooms.room_waves
 	var out := {"template": String(arena.layout.id), "waves": (rows as Array).duplicate(true) if rows is Array else [],
 		"default": _game_default()}
 	await finish()

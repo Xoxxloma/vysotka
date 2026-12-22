@@ -48,7 +48,7 @@ func _pick_event() -> void:
 	if lap > 0:
 		event_stray = NeighbourTour.stray_of(lap)
 	if event_id != &"":
-		d._room_info["event"] = event_id
+		ctx.rooms.mark("event", event_id)
 
 
 ## §8яр.1 (task 39.6): the event room's template - its event drawn first, the
@@ -93,7 +93,7 @@ func _stray_board() -> void:
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).queue.push_front(text)
-	d._room_info["stray_board"] = text
+	ctx.rooms.mark("stray_board", text)
 
 
 ## A point of free floor near the room's middle, a body and his thing wide; the

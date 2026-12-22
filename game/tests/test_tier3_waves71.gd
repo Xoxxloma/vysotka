@@ -82,7 +82,7 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 		var run := _director.run
 		var type := run.tier.type_of(run.room)
 		if Tiers.FIGHTING.has(type):
-			var rows: Array = _director._room_waves
+			var rows: Array = _director.ctx.rooms.room_waves
 			var roles: Array[StringName] = OfficeForce.roles_of(rows)
 			if ChiefRoom.is_chief(run.tier.rooms[run.room - 1]):
 				chief_met = true

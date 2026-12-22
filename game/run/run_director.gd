@@ -238,14 +238,8 @@ var run: RunState
 ## Seconds of fighting so far.
 var elapsed: float = 0.0
 
-var _room_info: Dictionary = {}
 ## Rules §8р.2: the house's reactions on the room's boards.
 var _voice: HouseVoice
-## Rules §8ф (task 21): the horde's waves the roof's core calls in turn and the next of them.
-var _roof_rows: Array = []
-var _roof_wave: int = 0
-## Rules §8щ.1: the door told of the boss's trophy once.
-var _trophy_told: bool = false
 ## §8ш.3: an elite in - the snitch's word spent on it (WaveDirector.bare_elites).
 func _on_wave_enemy_spawned(enemy: Node3D) -> void:
 	if run != null and run.bare_elites > 0 and is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
@@ -287,12 +281,6 @@ func house_answers() -> Array[String]:
 
 ## §8ш: the event the next event room has (the tests, the author's F1); drawn when "".
 var next_event: StringName = &""
-## §8ф.5: the roof's waves waiting for its entrance's end.
-var _roof_waves_due: Array[WaveDef] = []
-## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
-var _room_waves: Array = []
-## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
-var _talk: BasementTalk
 var _fists: Fists
 ## §8л (task 17): the teacher's tasks of the run.
 var _teacher: TeacherTasks
@@ -534,7 +522,7 @@ func get_allies() -> Array[BasementAlly]:
 
 ## The talk in the basement (rules §8и.3); null outside it.
 func basement_talk() -> BasementTalk:
-	return _talk if _talk != null and is_instance_valid(_talk) else null
+	return ctx.talks.basement_talk()
 
 
 func basement_exit() -> BasementExit:
@@ -675,14 +663,14 @@ func rewards_on() -> bool:
 func room_type() -> StringName:
 	if run == null or run.tier == null:
 		return &""
-	if ctx.doors.easter.active != &"" or (run.room == 0 and _room_info.get("type", &"") == Tiers.STAIRWAY):
-		return _room_info["type"]
+	if ctx.doors.easter.active != &"" or (run.room == 0 and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY):
+		return ctx.rooms.info()["type"]
 	return run.tier.type_of(run.room)
 
 
 ## Rules §8с.2: the run is on the stairs between the tiers (room 0 of tier 2).
 func on_stairs() -> bool:
-	return run != null and run.tier != null and run.room == 0 and not Tiers.def(run.level).base and _room_info.get("type", &"") == Tiers.STAIRWAY
+	return run != null and run.tier != null and run.room == 0 and not Tiers.def(run.level).base and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY
 
 
 ## Rules §8с.1: the tier the run is on; 0 with no run.
@@ -714,7 +702,7 @@ func is_last_boss() -> bool:
 
 ## The room in progress, as it was announced by room_started.
 func room_info() -> Dictionary:
-	return _room_info.duplicate()
+	return ctx.rooms.info().duplicate()
 
 
 ## Asks the scene for a new run: with the same seed, or with a fresh one. Task 27,

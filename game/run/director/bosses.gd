@@ -1,5 +1,5 @@
 ## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade and its stand-in, the roof's core and the horde it calls, the trophy.
-## RunDirector's part (RunContext.bosses): its state its own; the roof's waves still the director's.
+## RunDirector's part (RunContext.bosses): its state its own, the roof's waves too.
 extends Node
 
 ## The boss's own choices of her personalities (Boss.seed_with, game-developer2).
@@ -27,6 +27,11 @@ var _roof_live: bool = false
 ## §8х: the run's end held after the core's fall (RunDirector.hold_roof) and how the roof ended (finish_roof).
 var roof_held: bool = false
 var _roof_end: StringName = &""
+## Rules §8ф: the horde's waves the roof's core calls in turn (roof_waves) and the next of them;
+## §8ф.5: the room's waves waiting for its entrance's end.
+var _roof_rows: Array = []
+var _roof_wave: int = 0
+var _roof_waves_due: Array[WaveDef] = []
 ## The roof's fight under way: a timer or an entrance of an older one finds a newer ticket and does nothing.
 var _roof_ticket: int = 0
 ## Rules §8щ.1: where the boss fell (its trophy there).
@@ -134,13 +139,17 @@ func roof_waves(rng: RandomNumberGenerator) -> Array:
 	for wave: Array in rows:
 		if wave.size() > most:
 			wave.resize(most)
+	_roof_rows = rows
+	_roof_wave = 1
 	return rows
 
 
 ## Rules §8ф.3 (task 21, idea 6): the core at its kit's front, facing the roof,
 ## and its three antennas - all in the room's count (the drum works between the
 ## waves); it calls the waves and raises the antennas again through the director.
-func start_roof_fight(live: bool) -> void:
+## Not `live` (§8ф.5): the entrance first, `due` the room's waves its end starts.
+func start_roof_fight(live: bool, due: Array[WaveDef] = []) -> void:
+	_roof_waves_due = due
 	# Rules §8яа.5: the roof's floor (the stage past the last tier).
 	if ctx.drum != null:
 		ctx.drum.raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
@@ -205,8 +214,8 @@ func _begin_roof_fight(ticket: int) -> void:
 	if ticket != _roof_ticket or d.state != RunDirector.State.FIGHT or not d.on_roof() or _roof_live:
 		return
 	_roof_live = true
-	ctx.waves.start(d._roof_waves_due, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
-	d._roof_waves_due = []
+	ctx.waves.start(_roof_waves_due, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
+	_roof_waves_due = []
 	if house_core() != null:
 		ctx.waves.adopt(_core)
 		_core.held = false
@@ -239,9 +248,9 @@ func roof_board() -> LedBoard:
 ## the ways in; none (0) while it would bring the roof's enemies past
 ## roof/alive_max (the core asks again soon). The enemies sent.
 func roof_call_wave() -> int:
-	if d._roof_rows.is_empty() or d.state != RunDirector.State.FIGHT:
+	if _roof_rows.is_empty() or d.state != RunDirector.State.FIGHT:
 		return 0
-	var rows: Array = d._roof_rows[d._roof_wave % d._roof_rows.size()]
+	var rows: Array = _roof_rows[_roof_wave % _roof_rows.size()]
 	var scenes: Array[PackedScene] = []
 	for enemy: Dictionary in rows:
 		var scene: PackedScene = ctx.enemy_scenes.get(enemy["role"])
@@ -250,9 +259,9 @@ func roof_call_wave() -> int:
 	if scenes.is_empty() or roof_alive() + scenes.size() > roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"])):
 		return 0
 	ctx.waves.send_in(scenes)
-	d._roof_wave += 1
+	_roof_wave += 1
 	# §8ф.9: «Крыша · волна N» - the first wave 1, each call one more.
-	Events.wave_started.emit(house_core().waves_called + 1 if house_core() != null else d._roof_wave, -1)
+	Events.wave_started.emit(house_core().waves_called + 1 if house_core() != null else _roof_wave, -1)
 	return scenes.size()
 
 
@@ -497,7 +506,7 @@ func _drop_strays() -> void:
 ## strike him; on the spot itself it hid the door's «ДАЛЬШЕ» behind it), once he is gone -
 ## his fall (kadr_fall.gd) takes everything of his with him; the case is not his.
 func _drop_trophy() -> void:
-	d._trophy_told = false
+	ctx.doors.trophy_dropped()
 	var fell := _boss_fell_at
 	_boss_fell_at = Vector3.INF
 	if d.tuned(&"trophy/drop") < 0.5 or not d.has_drum() or not d.rewards_on():

@@ -1,5 +1,5 @@
 ## The run's rooms: a room's start and its waves (a tier's rooms, the stairs between tiers, the rests), its clear and heal.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (RunContext.rooms): the room's info and waves its own; the run's state the director's (`d.`).
 extends Node
 
 const CAPTION_REST := &"RUN_CAPTION_REST"
@@ -25,6 +25,11 @@ var _armor_filled: bool = false
 ## §13.11 (task 76.2): the room's waves were composed as a crowded one of tier 3
 ## (TierComposer.crowded: the typists' or the dense room) - its music's and TypistGate's cap (WaveDirector.crowded).
 var _crowd: bool = false
+## The room in progress as room_started told it (RunDirector.room_info(), the run's log): its type, place,
+## waves, marks. A room the rooms part does not start sets it whole (set_info), a part adds its mark (mark).
+var _info: Dictionary = {}
+## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
+var room_waves: Array = []
 
 
 func _init(director: RunDirector) -> void:
@@ -33,6 +38,26 @@ func _init(director: RunDirector) -> void:
 	name = "RoomsPart"
 	TIER_WAVE.register()
 	HOUSE_STAGE.register()
+
+
+## The room in progress's info as it is (RunDirector.room_info() hands out a copy).
+func info() -> Dictionary:
+	return _info
+
+
+## A room this part does not start (the shelter, the hall, an easter's room, the Host's studio): `whole` its info.
+func set_info(whole: Dictionary) -> void:
+	_info = whole
+
+
+## The room in progress's `key` told as `value` (its decree, its event, its stray's board).
+func mark(key: String, value: Variant) -> void:
+	_info[key] = value
+
+
+## A room with no waves of the tier's (an easter's).
+func drop_waves() -> void:
+	room_waves = []
 
 
 ## The number of the boss's room in the run's tier (its last).
@@ -337,43 +362,42 @@ func _start_tier_room() -> void:
 	if roof:
 		# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
 		# core calls the others one at a time (_roof_call_wave).
-		d._roof_rows = ctx.bosses.roof_waves(rng)
-		d._roof_wave = 1
-		d._room_waves = [d._roof_rows[0]] if not d._roof_rows.is_empty() else []
-		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
+		var roof_rows := ctx.bosses.roof_waves(rng)
+		room_waves = [roof_rows[0]] if not roof_rows.is_empty() else []
+		rules = TierPlan.wave_rules(Tiers.HORDE, room_waves.size())
 	elif brigade:
-		d._room_waves = ctx.bosses.brigade_wave()
+		room_waves = ctx.bosses.brigade_wave()
 	elif kadrovik:
-		d._room_waves = ctx.bosses.kadrovik_waves()
+		room_waves = ctx.bosses.kadrovik_waves()
 	elif stand_in:
-		d._room_waves = ctx.bosses.brigade_waves(rng)
-		rules = TierPlan.wave_rules(Tiers.HORDE, d._room_waves.size())
+		room_waves = ctx.bosses.brigade_waves(rng)
+		rules = TierPlan.wave_rules(Tiers.HORDE, room_waves.size())
 	elif type == Tiers.BOSS:
-		d._room_waves = ctx.bosses.boss_waves()
+		room_waves = ctx.bosses.boss_waves()
 	elif Tiers.FIGHTING.has(type):
-		d._room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
+		room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
-		if d.run.extra_waves > 0 and not d._room_waves.is_empty():
-			d._room_waves.append((d._room_waves[-1] as Array).duplicate(true))
+		if d.run.extra_waves > 0 and not room_waves.is_empty():
+			room_waves.append((room_waves[-1] as Array).duplicate(true))
 			d.run.extra_waves -= 1
 			# §8яв.1 (the critic): its copy keeps one inspector a room.
-			if not def.base: Workforce.one_inspector(d._room_waves)
+			if not def.base: Workforce.one_inspector(room_waves)
 		# Rules §8а.2: the next wave of the horde comes at half of the one before;
 		# §8в.15: the others at `tier/wave_next_share` of it killed.
-		rules = TierPlan.wave_rules(type, d._room_waves.size())
+		rules = TierPlan.wave_rules(type, room_waves.size())
 	else:
-		d._room_waves = []
-	var waves := _make_waves(d._room_waves, rules)
+		room_waves = []
+	var waves := _make_waves(room_waves, rules)
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
 		if Tiers.FIGHTING.has(type) or stand_in or roof:
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
 		_enter_by(wave, type, type != Tiers.BOSS or (stand_in and not brigade) or roof)
-	var is_fight := not d._room_waves.is_empty()
+	var is_fight := not room_waves.is_empty()
 	ctx.waves.crowded = _crowd and Tiers.FIGHTING.has(type)
 	var soft := TierPlan.SOFT_START.enter(d.run, fighting_ordinal(), ctx.fight.player_health().hp if ctx.fight.player_health() != null else -1.0)
-	d._room_info = {
+	_info = {
 		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
 		"level": d.run.level,
 		"room": d.run.room,
@@ -401,17 +425,16 @@ func _start_tier_room() -> void:
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),
 	}
-	d._room_info.merge(_music_marks(type, slot, d._room_info["decree"], is_fight))
+	_info.merge(_music_marks(type, slot, _info["decree"], is_fight))
 	ctx.purchases.reseed_loot()
-	Events.tier_room_started.emit(d._room_info.duplicate())
+	Events.tier_room_started.emit(_info.duplicate())
 	if is_fight:
 		d.set_state(RunDirector.State.FIGHT)
-		d.room_started.emit(d._room_info.duplicate())
+		d.room_started.emit(_info.duplicate())
 		if roof and d.tuned(&"roof/intro") >= 0.5:
 			# §8ф.5: the entrance first - the core held, the hero still, no wave;
 			# the fight (its first wave, the room's count) as it ends.
-			d._roof_waves_due = waves
-			ctx.bosses.start_roof_fight(false)
+			ctx.bosses.start_roof_fight(false, waves)
 			ctx.bosses.start_roof_intro()
 		else:
 			# §8ш.3: the snitch's word - the elites to come with no shield.
@@ -436,8 +459,8 @@ func _start_tier_room() -> void:
 		ctx.waves.stop()
 		d.set_state(RunDirector.State.CLEARED)
 		if type == Tiers.EVENT and ctx.events.event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
-			d._room_info["event"] = ctx.events.event_id
-		d.room_started.emit(d._room_info.duplicate())
+			_info["event"] = ctx.events.event_id
+		d.room_started.emit(_info.duplicate())
 		if type == Tiers.EVENT:
 			ctx.events.start_event(layout)
 		else:
@@ -446,13 +469,13 @@ func _start_tier_room() -> void:
 
 
 ## Rules §8яэ.3 (task 71, «Сверхурочные»): the cleared room fights again - its
-## doors shut, every wave of its table (d._room_waves) once more by the room's
+## doors shut, every wave of its table (room_waves) once more by the room's
 ## rules; cleared again, it pays its reward again (end_room).
 func restart_waves() -> void:
-	if d.state != RunDirector.State.CLEARED or d._room_waves.is_empty() or d.run == null or d.run.tier == null:
+	if d.state != RunDirector.State.CLEARED or room_waves.is_empty() or d.run == null or d.run.tier == null:
 		return
 	var type := d.room_type()
-	var waves := _make_waves(d._room_waves, TierPlan.wave_rules(type, d._room_waves.size()))
+	var waves := _make_waves(room_waves, TierPlan.wave_rules(type, room_waves.size()))
 	for wave in waves:
 		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# Q-42: as the room's own waves came - by its ways in (a fighting room's).
@@ -573,8 +596,8 @@ func _start_stairs() -> void:
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	d._room_waves = []
-	d._room_info = {
+	room_waves = []
+	_info = {
 		"level": d.run.level, "room": 0, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
 		"fight": false, "kind": Tiers.REST, "choice": false, "layout": layout.id, "waves": 0,
 		"type": Tiers.STAIRWAY, "path": d.run.path, "place_path": d.run.path,
@@ -583,9 +606,9 @@ func _start_stairs() -> void:
 		"next_type": d.run.tier.type_of(1),
 	}
 	ctx.purchases.reseed_loot()
-	Events.tier_room_started.emit(d._room_info.duplicate())
+	Events.tier_room_started.emit(_info.duplicate())
 	d.set_state(RunDirector.State.CLEARED)
-	d.room_started.emit(d._room_info.duplicate())
+	d.room_started.emit(_info.duplicate())
 	d.run.rests_taken += 1
 	# As the middle rest (§8с.2): psychosis to the floor.
 	var taken := ctx.drum.relieve_rest() if ctx.drum != null else 0.0
@@ -596,20 +619,8 @@ func _start_stairs() -> void:
 	# Task 67: the leading style's rung after the run's first boss.
 	if d.rewards_on():
 		ctx.rewards.grant_stairs_rung()
-	# The way up, shut: E at it (the shelter's way out, BasementTalk with nobody to talk to).
-	ctx.talks.drop_allies()
-	d._talk = BasementTalk.new()
-	d._talk.name = "BasementTalk"
-	ctx.arena.add_child(d._talk)
-	var way_out: BasementExit = null
-	for door in ctx.arena.get_doors():
-		door.kind = Door.KIND_NEXT
-		door.close()
-		if way_out == null:
-			way_out = BasementExit.make(door)
-			door.add_child(way_out)
-	d._talk.setup([] as Array[BasementAlly], way_out)
-	d._talk.exit_asked.connect(ctx.talks.on_exit_asked)
+	# The way up, shut: E at it.
+	ctx.talks.open_way_up()
 	ctx.fight.update_drum()
 
 

@@ -38,6 +38,8 @@ var start_pick_door: StringName = &""
 var notes_dropped: int = 0
 ## The covered start waits for the shelter's warm-up (every kind in the dark, one a frame).
 var cover_waits_warm: bool = false
+## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
+var _talk: BasementTalk
 
 
 func _init(director: RunDirector) -> void:
@@ -131,7 +133,7 @@ func house_answers() -> Array[String]:
 ## middle of the screen (at the top it lay on the door and its hint).
 func tick_house_plate(delta: float) -> void:
 	if d.state == RunDirector.State.BASEMENT:
-		var talk := d.basement_talk()
+		var talk := basement_talk()
 		if talk != null and talk.is_exit_hinted() and not house_lines().is_empty():
 			house_plate_seen = true
 			house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
@@ -202,11 +204,11 @@ func start_basement() -> void:
 			ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	d._room_info = {
+	ctx.rooms.set_info({
 		"type": Tiers.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
 		"path": d.run.path, "fight": false, "waves": 0,
-	}
+	})
 	d.set_state(RunDirector.State.BASEMENT)
 	for door in ctx.arena.get_doors():
 		# §8к.5: the way up, shut - no walk into it takes the hero; E does
@@ -233,11 +235,11 @@ func start_hall() -> void:
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	d._room_info = {
+	ctx.rooms.set_info({
 		"type": Tiers.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size() if d.run.tier != null else 0, "template": RoomTemplates.LOBBY,
 		"mirrored": false, "path": d.run.path, "fight": false, "waves": 0,
-	}
+	})
 	d.set_state(RunDirector.State.HALL)
 	for door in ctx.arena.get_doors():
 		door.kind = Door.KIND_NEXT
@@ -276,19 +278,19 @@ func get_allies() -> Array[BasementAlly]:
 
 ## The shelter's way out by E (rules §8к.5); null outside it.
 func basement_exit() -> BasementExit:
-	var talk := d.basement_talk()
+	var talk := basement_talk()
 	return talk.exit() if talk != null else null
 
 
 ## The ally the hero talks to now; null outside a talk.
 func talking_ally() -> BasementAlly:
-	var talk := d.basement_talk()
+	var talk := basement_talk()
 	return talk.talking_ally() if talk != null else null
 
 
 ## The line of `ally`'s purchase on the talk's panel, the key of the device in it.
 func talk_offer(ally: BasementAlly) -> String:
-	var talk := d.basement_talk()
+	var talk := basement_talk()
 	return talk.offer_text(ally) if talk != null else ally.offer_text()
 
 
@@ -302,7 +304,7 @@ func _place_allies() -> void:
 			ctx.arena.add_child(ally)
 			allies.append(ally)
 	var talk := BasementTalk.new()
-	d._talk = talk
+	_talk = talk
 	talk.name = "BasementTalk"
 	ctx.arena.add_child(talk)
 	# §8к.5: the way out by E, at the basement's one door.
@@ -335,7 +337,7 @@ func refresh_offers() -> void:
 			if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
 				line += " · " + Archive.new_line()
 			ally.set_offer(line, true, true)
-		var screen_talk := d.basement_talk()
+		var screen_talk := basement_talk()
 		if screen_talk != null:
 			screen_talk.refresh()
 		return
@@ -360,7 +362,7 @@ func refresh_offers() -> void:
 			ally.set_offer(Strings.of(OFFER_SHORT) % _capitalized(line), false)
 		else:
 			ally.set_offer(line, true)
-	var talk := d.basement_talk()
+	var talk := basement_talk()
 	if talk != null:
 		talk.refresh()
 
@@ -380,7 +382,7 @@ func on_buy_asked(ally: BasementAlly) -> void:
 		return
 	if ally.who == BasementAlly.ENGINEER:
 		if ctx.purchases.can_buy(&"meta/module_price") and d.has_drum():
-			d._talk.end_talk()
+			_talk.end_talk()
 			d.buy_module()
 	elif ally.who == BasementAlly.DOCTOR:
 		d.buy_hp()
@@ -397,15 +399,37 @@ func on_exit_asked() -> void:
 		ctx.doors.on_door_entered(Door.KIND_NEXT)
 
 
+## The talk in the basement (rules §8и.3), the stairs' way up; null outside them.
+func basement_talk() -> BasementTalk:
+	return _talk if _talk != null and is_instance_valid(_talk) else null
+
+
+## Rules §8с.2: the stairs' way up, shut - E at it (the shelter's way out, BasementTalk with nobody to talk to).
+func open_way_up() -> void:
+	drop_allies()
+	_talk = BasementTalk.new()
+	_talk.name = "BasementTalk"
+	ctx.arena.add_child(_talk)
+	var way_out: BasementExit = null
+	for door in ctx.arena.get_doors():
+		door.kind = Door.KIND_NEXT
+		door.close()
+		if way_out == null:
+			way_out = BasementExit.make(door)
+			door.add_child(way_out)
+	_talk.setup([] as Array[BasementAlly], way_out)
+	_talk.exit_asked.connect(on_exit_asked)
+
+
 func drop_allies() -> void:
-	var talk := d.basement_talk()
+	var talk := basement_talk()
 	if talk != null:
 		talk.end_talk()
 		var way_out := talk.exit()
 		if way_out != null:
 			way_out.queue_free()
 		talk.queue_free()
-	d._talk = null
+	_talk = null
 	for ally in allies:
 		if is_instance_valid(ally):
 			ally.queue_free()
