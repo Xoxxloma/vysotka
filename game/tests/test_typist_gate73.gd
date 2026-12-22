@@ -53,6 +53,19 @@ func test_the_caps_by_the_tier_and_the_room() -> bool:
 	return true
 
 
+## The crowded room's cap is its room's: the mark the director sets as a room begins
+## lives through its start(), and a room left (stop(): the stairs, an easter's room, the shelter) takes it
+## along - none of it waits for the next room the director does not compose.
+func test_the_crowded_mark_goes_with_its_room() -> bool:
+	var waves := add_node(WaveDirector.new()) as WaveDirector
+	waves.crowded = true
+	waves.start([] as Array[WaveDef], null, add_node(Node3D.new()) as Node3D, RandomNumberGenerator.new())
+	check(waves.crowded, "the room's own start keeps its mark")
+	waves.stop()
+	check(not waves.crowded, "the room left: the mark gone with it")
+	return true
+
+
 func test_the_seventh_waits_then_comes() -> bool:
 	var alive := _typists(6)
 	var queue: Array[Dictionary] = [_typist_entry(), _typist_entry()]

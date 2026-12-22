@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 func start(
 	waves: Array[WaveDef], arena: Arena, target: Node3D, rng: RandomNumberGenerator
 ) -> void:
-	stop()
+	_forget()
 	_waves = waves.duplicate()
 	_arena = arena
 	_target = target
@@ -151,8 +151,14 @@ func start(
 		_begin_clear_beat()
 
 
-## Removes living enemies and forgets the room (restart, next room). Emits nothing.
+## Removes living enemies and forgets the room (restart, next room), its crowded mark too. Emits nothing.
 func stop() -> void:
+	_forget()
+	crowded = false
+
+
+## stop() but the marks the director set for the room (start() takes them).
+func _forget() -> void:
 	_drop_freed_enemies()
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
