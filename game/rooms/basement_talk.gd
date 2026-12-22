@@ -566,9 +566,8 @@ func _nearest(player: Node3D) -> BasementAlly:
 ## «Продолжить»: «я очнулся в убежище, и почему я не могу двигаться?»). Seated,
 ## nobody's in his reach; his first move gets him up (Player.stand).
 func _free(player: Node3D) -> bool:
-	if player.has_method(&"has_control") and not player.call(&"has_control"):
-		return false
-	if player.has_method(&"is_seated") and player.call(&"is_seated"):
+	var hero := player as Hero
+	if hero != null and (not hero.has_control() or hero.is_seated()):
 		return false
 	var control: Variant = player.get(&"control_enabled")
 	return not (control is bool and not control)
@@ -597,5 +596,5 @@ func _dead(player: Node) -> bool:
 
 
 func _gamepad(player: Node = null) -> bool:
-	var hero := player if player != null else get_tree().get_first_node_in_group(&"player")
-	return hero != null and hero.has_method(&"is_gamepad_mode") and hero.call(&"is_gamepad_mode")
+	var hero := (player if player != null else get_tree().get_first_node_in_group(&"player")) as Hero
+	return hero != null and hero.is_gamepad_mode()

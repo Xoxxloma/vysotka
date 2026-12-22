@@ -59,7 +59,7 @@ var _pieces: Array[Dictionary] = []
 var _material: StandardMaterial3D
 var _chip_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
-var _player: Node3D
+var _player: Hero
 var _find_left: float = 0.0
 
 
@@ -406,7 +406,7 @@ func _find_player_now() -> void:
 	if is_instance_valid(_player) or not is_inside_tree():
 		return
 	var found: Array[Node] = get_tree().root.find_children("*", "Player", true, false)
-	_player = found[0] as Node3D if not found.is_empty() else null
+	_player = found[0] as Hero if not found.is_empty() else null
 
 
 func _physics_process(delta: float) -> void:
@@ -419,6 +419,6 @@ func _physics_process(delta: float) -> void:
 		_find_player_now()
 		if _player == null:
 			return
-	if _player.has_method(&"is_dashing") and bool(_player.call(&"is_dashing")):
+	if _player.is_dashing():
 		var small: Array[StringName] = [Breakable.SMALL]
 		break_near(self, _player.global_position, DASH_REACH, small, Breakable.CAUSE_DASH)

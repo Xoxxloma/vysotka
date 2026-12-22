@@ -49,19 +49,8 @@ const DATA := {
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KADR_STAMP := preload("res://enemies/kadr_stamp.gd")
 const SOURCE := &"test_shelter_talks27"
-
-
-class PlayerStub:
-	extends CharacterBody3D
-
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		health.max_hp = 100.0
-		add_child(health)
+## The hero: the stand-in of his contract, 100 health.
+const PlayerStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 var _loose: Array[Node] = []

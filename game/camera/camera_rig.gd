@@ -132,8 +132,8 @@ func _target_position(interpolated: bool) -> Vector3:
 
 func _desired_focus(target_position: Vector3) -> Vector3:
 	var desired := Vector3(target_position.x, 0.0, target_position.z)
-	if target.has_method(&"get_aim_point"):
-		var aim_point: Vector3 = target.call(&"get_aim_point")
+	if target is Hero:
+		var aim_point := (target as Hero).get_aim_point()
 		var to_aim := Vector3(aim_point.x - desired.x, 0.0, aim_point.z - desired.z)
 		# Full lead only when the cursor is far away, so it does not swing near the player.
 		var lead_range := maxf(_tuned(&"camera/aim_lead_range"), 0.01)

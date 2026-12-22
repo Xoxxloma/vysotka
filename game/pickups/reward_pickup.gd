@@ -93,8 +93,8 @@ func is_hint_visible() -> bool:
 
 
 func _hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(&"player")
-	if player != null and player.has_method(&"is_gamepad_mode") and player.call(&"is_gamepad_mode"):
+	var player := get_tree().get_first_node_in_group(&"player") as Hero
+	if player != null and player.is_gamepad_mode():
 		return HINT_TEXT_GAMEPAD
 	return HINT_TEXT
 

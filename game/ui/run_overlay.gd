@@ -246,14 +246,14 @@ func bind_player(player: Node) -> void:
 		_on_health_changed(health.hp, health.max_hp)
 		# §8м.2: the armour as it stands (Events.armor_changed tells the rest).
 		hud.set_armor(health.armor, health.max_armor)
-	if player.has_signal(&"dash_charges_changed"):
-		player.connect(&"dash_charges_changed", _on_dash_charges_changed)
-		_on_dash_charges_changed(
-			player.call(&"get_dash_charges"), player.call(&"get_max_dash_charges")
-		)
+	var hero := player as Hero
+	if hero == null:
+		return
+	if hero.has_signal(&"dash_charges_changed"):
+		hero.connect(&"dash_charges_changed", _on_dash_charges_changed)
+		_on_dash_charges_changed(hero.get_dash_charges(), hero.get_max_dash_charges())
 	# Rules §8як.8: the dial's charging dash arc fills with the recharge.
-	if player.has_method(&"dash_recharge_share"):
-		hud.dash_recharge = Callable(player, &"dash_recharge_share")
+	hud.dash_recharge = hero.dash_recharge_share
 
 
 func _process(_delta: float) -> void:

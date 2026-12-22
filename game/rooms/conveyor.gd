@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 func _carry(body: CharacterBody3D, step: Vector3) -> void:
 	if body == null or not body.is_inside_tree() or not carries_at(body.global_position):
 		return
-	if body.has_method(&"is_dashing") and body.call(&"is_dashing"):
+	if body is Hero and (body as Hero).is_dashing():
 		return
 	var enemy := body as Enemy
 	if enemy != null and (enemy.health == null or enemy.health.is_dead()):

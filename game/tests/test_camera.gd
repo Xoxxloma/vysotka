@@ -2,15 +2,8 @@ extends TestCase
 
 const RIG_SCENE := preload("res://camera/camera_rig.tscn")
 const DT := 1.0 / 60.0
-
-
-class AimingTarget:
-	extends Node3D
-
-	var aim_point: Vector3 = Vector3.ZERO
-
-	func get_aim_point() -> Vector3:
-		return aim_point
+## A hero who aims: the rig leads toward his aim point.
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
 func _spawn_target(at: Vector3 = Vector3.ZERO) -> Node3D:
@@ -106,7 +99,7 @@ func test_bounds_limit_the_rig_centre() -> bool:
 
 
 func test_leads_toward_the_aim_point() -> bool:
-	var target := AimingTarget.new()
+	var target := HeroStub.new()
 	add_node(target)
 	var rig := _spawn_rig(target)
 	var lead: float = Tuning.f(&"camera/aim_lead", 0.0)

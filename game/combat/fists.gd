@@ -137,9 +137,7 @@ func can_dash_strike() -> bool:
 		return false
 	if owner_is_dashing() or _hands_full() or not is_instance_valid(aimer):
 		return false
-	if not aimer.has_method(&"time_since_dash_end"):
-		return false
-	var since: float = aimer.call(&"time_since_dash_end")
+	var since := aimer.time_since_dash_end()
 	return since >= 0.0 and since <= tune(&"player/dash_strike_window")
 
 
@@ -158,8 +156,7 @@ func try_dash_strike() -> bool:
 	_since_swing = INF
 	_cooldown_left = DASH_STRIKE_LUNGE_SEC + _recovery()
 	_dash_strike_pause = _cooldown_left
-	if aimer.has_method(&"lunge"):
-		aimer.call(&"lunge", _dash_strike_direction, tune(&"player/dash_strike_lunge"), DASH_STRIKE_LUNGE_SEC)
+	aimer.lunge(_dash_strike_direction, tune(&"player/dash_strike_lunge"), DASH_STRIKE_LUNGE_SEC)
 	swing_started.emit()
 	Events.player_swung.emit()
 	return true

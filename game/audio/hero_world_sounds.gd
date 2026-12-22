@@ -157,7 +157,7 @@ func _step(layout: RoomLayout, delta: float = 0.0) -> void:
 		_last_at = Vector3.INF
 		return
 	var at := hero.global_position
-	if _last_at == Vector3.INF or at.distance_to(_last_at) > TELEPORT or (hero.has_method(&"is_dashing") and bool(hero.call(&"is_dashing"))) or absf(at.y) > 0.3:
+	if _last_at == Vector3.INF or at.distance_to(_last_at) > TELEPORT or (hero is Hero and (hero as Hero).is_dashing()) or absf(at.y) > 0.3:
 		_last_at = at
 		return
 	var moved := Vector2(at.x - _last_at.x, at.z - _last_at.z).length()

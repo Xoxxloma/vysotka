@@ -1,8 +1,8 @@
 ## Shared plumbing of what the player attacks with: who aims, where an attack
 ## starts and a buffered press of the input action.
 ##
-## A weapon never knows the player class. It asks `aimer` (any node with
-## get_aim_direction(); the nearest such parent when none is given) and falls
+## A weapon never knows the player class. It asks `aimer` (the Hero contract;
+## the nearest Hero among the parents when none is given) and falls
 ## back to its own -Z. It does not act for an owner that is dead or has
 ## `control_enabled` false, and a click on a panel of the interface is not a press.
 class_name WeaponBase
@@ -18,8 +18,8 @@ const ARC_EDGE := 0.08
 const ARC_ALPHA := 0.25
 ## A press is tried at least once even when the tuned buffer is zero.
 const MIN_BUFFER_SEC := 0.001
-## Node with get_aim_direction() (the player). Empty: found among the parents in _ready().
-var aimer: Node = null
+## The hero who holds it. Empty: found among the parents in _ready().
+var aimer: Hero = null
 ## False: input is ignored, a buffered press is dropped and an attack in progress
 ## is cancelled (the owner died, a menu opened). Direct try_*() calls still work.
 var enabled: bool = true:
@@ -72,10 +72,7 @@ func tune(key: StringName) -> float:
 
 ## True while the owner is in its dash: no attack comes out of the i-frames.
 func owner_is_dashing() -> bool:
-	if not is_instance_valid(aimer) or not aimer.has_method(&"is_dashing"):
-		return false
-	var dashing: Variant = aimer.call(&"is_dashing")
-	return dashing is bool and dashing
+	return is_instance_valid(aimer) and aimer.is_dashing()
 
 
 ## True when the owner has a Health child and it is dead.
@@ -97,9 +94,8 @@ func owner_in_control() -> bool:
 		return false
 	if not is_instance_valid(aimer):
 		return true
-	for state: StringName in [&"is_stunned", &"is_launching"]:
-		if aimer.has_method(state) and aimer.call(state):
-			return false
+	if aimer.is_stunned() or aimer.is_launching():
+		return false
 	var calm: Variant = aimer.get(&"calm")
 	if calm is bool and calm:
 		return false
@@ -109,13 +105,11 @@ func owner_in_control() -> bool:
 
 ## Flat, normalized, never zero.
 func aim_direction() -> Vector3:
-	if is_instance_valid(aimer) and aimer.has_method(&"get_aim_direction"):
-		var raw: Variant = aimer.call(&"get_aim_direction")
-		if raw is Vector3:
-			var aimed: Vector3 = raw
-			var flat := Vector3(aimed.x, 0.0, aimed.z)
-			if flat.length_squared() > 0.0001:
-				return flat.normalized()
+	if is_instance_valid(aimer):
+		var aimed := aimer.get_aim_direction()
+		var flat := Vector3(aimed.x, 0.0, aimed.z)
+		if flat.length_squared() > 0.0001:
+			return flat.normalized()
 	var forward := -global_basis.z
 	forward.y = 0.0
 	if forward.length_squared() > 0.0001:
@@ -135,10 +129,10 @@ func attacker() -> Node:
 	return self
 
 
-func _find_aimer() -> Node:
+func _find_aimer() -> Hero:
 	var node := get_parent()
 	while node != null:
-		if node.has_method(&"get_aim_direction"):
+		if node is Hero:
 			return node
 		node = node.get_parent()
 	return null

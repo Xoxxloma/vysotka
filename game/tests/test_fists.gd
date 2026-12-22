@@ -10,41 +10,18 @@ const SETTLE_FRAMES := 3
 const SOURCE := &"test_fists"
 ## What a dummy starts with (dummy/hp).
 const DUMMY_HP := 60.0
+## The owner: a hero who aims, can dash, die and lose control, like the player.
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+## The owner's health: a hit of 99 kills him.
+const OWNER_HP := 10.0
 
-
-class AimStub:
-	extends Node3D
-
-	var direction: Vector3 = Vector3.FORWARD
-
-	func get_aim_direction() -> Vector3:
-		return direction
-
-
-## Owner that can dash, die and lose control, like the player.
-class OwnerStub:
-	extends AimStub
-
-	var dashing: bool = false
-	var control_enabled: bool = true
-	var health: Health
-
-	func _init() -> void:
-		health = Health.new()
-		health.name = "Health"
-		add_child(health)
-
-	func is_dashing() -> bool:
-		return dashing
-
-
-var _aim: AimStub
+var _aim: HeroStub
 
 
 ## Fists under a stub owner standing at the origin and aiming at -Z.
-func _make_fists(owner_stub: AimStub = null) -> Fists:
+func _make_fists(owner_stub: HeroStub = null) -> Fists:
 	Tuning.remove_modifiers(SOURCE)
-	_aim = owner_stub if owner_stub != null else AimStub.new()
+	_aim = owner_stub if owner_stub != null else HeroStub.new(OWNER_HP)
 	var fists := Fists.new()
 	fists.name = "Fists"
 	_aim.add_child(fists)
@@ -77,8 +54,8 @@ func _make_wall(at: Vector3, size: Vector3) -> StaticBody3D:
 func test_fists_take_aim_from_parent() -> bool:
 	var fists := _make_fists()
 	await physics_frames(SETTLE_FRAMES)
-	check(fists.aimer == _aim, "nearest parent with get_aim_direction() becomes the aimer")
-	_aim.direction = Vector3(3.0, 5.0, 0.0)
+	check(fists.aimer == _aim, "the nearest Hero among the parents becomes the aimer")
+	_aim.aim_direction = Vector3(3.0, 5.0, 0.0)
 	check(fists.aim_direction().is_equal_approx(Vector3.RIGHT), "aim is flattened and normalized")
 	check_near(fists.attack_origin().y, 1.0, "attacks start 1 m above the floor")
 	return true
@@ -291,7 +268,7 @@ func test_punch_is_reported_for_sound() -> bool:
 
 
 func test_punch_pressed_during_dash_comes_out_after_it() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(SETTLE_FRAMES)
@@ -329,7 +306,7 @@ func test_disabling_cancels_punch_in_windup() -> bool:
 
 
 func test_punch_of_dead_owner_deals_no_damage() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(SETTLE_FRAMES)
@@ -342,7 +319,7 @@ func test_punch_of_dead_owner_deals_no_damage() -> bool:
 
 
 func test_owner_without_control_does_not_punch() -> bool:
-	var stub := OwnerStub.new()
+	var stub := HeroStub.new(OWNER_HP)
 	var fists := _make_fists(stub)
 	await physics_frames(SETTLE_FRAMES)
 	var swings := [0]

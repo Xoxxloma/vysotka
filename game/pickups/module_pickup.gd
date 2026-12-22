@@ -75,8 +75,8 @@ func title() -> String:
 
 ## What the hint says now: the key, or the button of the gamepad the player is using.
 func hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(&"player")
-	if player != null and player.has_method(&"is_gamepad_mode") and player.call(&"is_gamepad_mode"):
+	var player := get_tree().get_first_node_in_group(&"player") as Hero
+	if player != null and player.is_gamepad_mode():
 		return HINT_TEXT_GAMEPAD
 	return HINT_TEXT
 
@@ -93,7 +93,7 @@ func _player_in_reach() -> bool:
 	var control: Variant = player.get(&"control_enabled")
 	if control is bool and not control:
 		return false
-	if player.has_method(&"is_stunned") and player.call(&"is_stunned"):
+	if player is Hero and (player as Hero).is_stunned():
 		return false
 	var health := player.get_node_or_null(^"Health") as Health
 	if health != null and health.is_dead():
