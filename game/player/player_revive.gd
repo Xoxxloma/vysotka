@@ -26,7 +26,6 @@
 extends RefCounted
 
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
-const HEAL_SIGN := preload("res://ui/heal_sign.gd")
 
 ## The revive's knobs (F1); its health without «Живучесть» is MetaPerks' (revive/hp_share).
 const TUNING: Dictionary[StringName, float] = {
@@ -220,8 +219,8 @@ func _needle() -> void:
 	if not health.is_dead():
 		var before := health.hp
 		health.heal(maxf(_heal_to - health.hp, 0.0))
-		# Task 87: the health the needle gave, green over his head (ui/heal_sign.gd).
-		HEAL_SIGN.show_on(p, health.hp - before)
+		# Task 87: the health the needle gave, green over his head (the HUD's).
+		Events.heal_sign_requested.emit(p, health.hp - before)
 	_heal_to = -1.0
 
 

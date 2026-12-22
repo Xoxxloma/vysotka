@@ -203,5 +203,5 @@ signal boss_plan_changed(percent: float)
 ## Engineering §1.3: the Brigade's count to its overheat under the HUD's plan (§8яц.1) - `of` marks, `lit` of
 ## them white; hidden unless `shown`. The HUD draws it.
 signal overheat_marks_requested(of: int, lit: int, shown: bool)
-## Engineering §1.3: a heal in the fight shown over the hero (task 87: a green «+N»). The HUD puts it there.
+## Engineering §1.3: a heal in the fight shown over the hero (a green «+N»). The HUD puts it there.
 signal heal_sign_requested(hero: Node3D, amount: float)

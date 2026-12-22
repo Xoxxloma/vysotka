@@ -10,6 +10,7 @@ const SOURCE := &"test_heal_sign87"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HEAL_SIGN := preload("res://ui/heal_sign.gd")
+const HUD_SIGNS := preload("res://ui/hud_signs.gd")
 ## The revive's scene pinned short (test_revive80's): the needle at 1.05 s.
 const SCENE: Dictionary[StringName, float] = {
 	&"revive/fall_sec": 0.6, &"revive/shot_sec": 0.9, &"revive/rise_sec": 0.6,
@@ -41,6 +42,8 @@ func _run(steps: Dictionary) -> void:
 	add_node(arena)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
+	# The HUD's signs put the number over him (Events.heal_sign_requested).
+	add_node(HUD_SIGNS.new())
 	var waves := WaveDirector.new()
 	add_node(waves)
 	_director = RunDirector.new()

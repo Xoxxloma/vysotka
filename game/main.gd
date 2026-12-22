@@ -14,6 +14,7 @@ const RANGE_ACTION := &"range_toggle"
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
+const HUD_SIGNS := preload("res://ui/hud_signs.gd")
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -40,6 +41,10 @@ func _ready() -> void:
 	overlay = RunOverlay.new()
 	overlay.name = "RunOverlay"
 	add_child(overlay)
+	# What the world asks the HUD to show (the Brigade's overheat marks, a heal's «+N»).
+	var signs: Node = HUD_SIGNS.new()
+	signs.name = "HudSigns"
+	add_child(signs)
 	var pause := PauseOverlay.new()
 	pause.name = "PauseOverlay"
 	add_child(pause)

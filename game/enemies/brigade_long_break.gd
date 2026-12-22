@@ -51,7 +51,6 @@ const LINES := "BOSS2_OVERHEAT_%d"
 ## Steam's hiss as it begins, iron's clank as it ends (sounds there are).
 const START_SOUND := &"press_hiss"
 const END_SOUND := &"metal_knock"
-const MARKS := preload("res://ui/overheat_marks.gd")
 
 ## Its Brigade (its parent).
 var brigade: Brigade
@@ -70,7 +69,6 @@ var hero_in: float = 0.0
 var first_blow: Array[float] = []
 var _since: float = 0.0
 var _blown: bool = false
-var _marks: Control
 
 
 static func tuned(key: StringName) -> float:
@@ -182,11 +180,7 @@ func _show() -> void:
 		var look := worker.visual.get_node_or_null(^"Look") as BrigadeLook if worker.visual != null else null
 		if look != null:
 			look.set_heat(0.0 if active and not sag else heat, sag)
-	if not is_instance_valid(_marks):
-		var hud := get_tree().get_first_node_in_group(Groups.GAME_HUD) as GameHud
-		_marks = MARKS.attach(hud) if hud != null else null
-	if is_instance_valid(_marks):
-		_marks.call(&"show_count", sure, sure if active else mini(done, sure), brigade.is_active())
+	Events.overheat_marks_requested.emit(sure, sure if active else mini(done, sure), brigade.is_active())
 
 
 func _on_bar_hit(hit: HitInfo) -> void:

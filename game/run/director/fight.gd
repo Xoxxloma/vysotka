@@ -6,7 +6,6 @@
 ## the director's. No class_name: preload("res://run/director/fight.gd").
 extends RefCounted
 
-const HEAL_SIGN := preload("res://ui/heal_sign.gd")
 ## Chance in a room from the run's seed too (ARCHITECTURE): the hero's crits (Crit), laid
 ## at each room's start; the own draws of an enemy that takes a seed, as it comes.
 const STREAM_CRIT := 8000
@@ -157,7 +156,7 @@ func _utilizer_scrap(hit: HitInfo) -> void:
 ## warden's creeps count; a phantom of psychosis is not a resident and does not.
 ## Every MetaPerks.feed_every()-th heals MetaPerks.feed_heal() (no higher than
 ## the most), with the flash of healing (Events.player_healed) and its green «+N»
-## over the hero (task 87, ui/heal_sign.gd; none when he was full).
+## over the hero (task 87, the HUD's HealSign; none when he was full).
 func _feed(enemy: Node3D) -> void:
 	if d.run == null or d.state == RunDirector.State.BASEMENT or d.state == RunDirector.State.IDLE:
 		return
@@ -174,7 +173,7 @@ func _feed(enemy: Node3D) -> void:
 	d._heal(MetaPerks.feed_heal())
 	d.run.feed_healed += health.hp - before
 	# Task 87 (the author: «можно просто зелененьким +6»): the health it gave over his head.
-	HEAL_SIGN.show_on(d._player, health.hp - before)
+	Events.heal_sign_requested.emit(d._player, health.hp - before)
 
 
 ## The enemies down this run that «Подпитка» counts (§8м.5).
