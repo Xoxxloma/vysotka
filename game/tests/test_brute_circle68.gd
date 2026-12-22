@@ -57,8 +57,9 @@ func _until(condition: Callable, limit: float) -> float:
 
 
 func test_its_windup_is_0_65_s_above_the_floor_of_blows_by_area() -> bool:
-	check_near(Tuning.default_of(&"brute/telegraph"), WINDUP, "task 68.6: the circle's windup 0.65 s by default")
-	check(Tuning.default_of(&"brute/telegraph") >= AREA_FLOOR, "§7а.2: no blow by area winds up under 0.5 s")
+	# The brute's own table: no brute of this file may have registered the key yet.
+	check_near(Brute.TUNING[&"brute/telegraph"], WINDUP, "task 68.6: the circle's windup 0.65 s by default")
+	check(Brute.TUNING[&"brute/telegraph"] >= AREA_FLOOR, "§7а.2: no blow by area winds up under 0.5 s")
 	return true
 
 

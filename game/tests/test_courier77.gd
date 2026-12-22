@@ -49,7 +49,8 @@ func _courier(at: Vector3) -> Courier:
 
 
 func test_the_numbers() -> bool:
-	var hero := Tuning.default_of(&"player/speed")
+	# The hero's run as the game has it (its owner's table: no player here registers the key).
+	var hero := Player.TUNING_DEFAULTS[&"player/speed"]
 	check(Courier.TUNING[&"courier/speed"] <= hero, "77.2 his circle no faster than the hero's run: %s <= %s" % [Courier.TUNING[&"courier/speed"], hero])
 	check(Courier.TUNING[&"courier/speed"] >= hero * 0.85, "77.2 only a little slower: %s" % Courier.TUNING[&"courier/speed"])
 	check_near(Courier.TUNING[&"courier/raid_speed"], 13.0, "his raid's run as before")
