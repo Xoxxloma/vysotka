@@ -123,7 +123,7 @@ python tools\summarize_runs.py <папка с логами> --out summary.md
 | Выстрелы, осечки, сбои, холостые щелчки | 2, режимы | `rooms[].shots`, `misfires`, `glitches`, `glitches_by_tier`, `clicks`, `spins`; что было под курком — `clicks_under_hammer`, `spins_under_hammer` |
 | Средний и пиковый психоз за комнату | 3 | `rooms[].psychosis_avg`, `psychosis_peak` |
 | Как часто берут комнату отдыха | 3 | `events[]` с `type: door` — `choice`, здоровье и психоз в момент выбора |
-| На каком по счёту модуле за уровень ставят | 4 | `events[]` с `type: module` — `action`, `number_on_level`, `offers` |
+| На каком по счёту модуле за уровень ставят | 4 | `events[]` с `type: module` — `action`, `number_on_level` |
 | В какой комнате и от чего погиб | общий | `events[]` с `type: death` — `level`, `room`, `killer`; итог забега — `result.outcome` |
 
 Режим, подсматривание и барабан вкл / выкл каждого забега — в `header` (`drum_mode`, `peek`, `drum_enabled`), метка игрока — `header.player_label`, ручки, отличные от правил, — `header.tuning_changed`. Забег, прерванный сменой сессии, кончается `result.outcome: restart`.

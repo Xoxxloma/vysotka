@@ -517,3 +517,26 @@
 - **4.4e запущен:**
   - мёртвые `_offers`/`_screen_module` выбора модуля и колонки `offers`/`screen_sec` (всегда 0) — убрать;
   - имя `round2` — понятное или общий помощник.
+- **4.4b — f044aaac … 90251058.** Хозяева полей:
+  - `room_info`/`room_waves` — rooms;
+  - волны крыши — bosses;
+  - `_talk` — talks;
+  - `_trophy_told` — doors;
+  - `_house` → `RunContext.house`, `_enemy_scenes` → `RunContext.enemy_scenes`;
+  - `calm` → `Hero.set_calm()`.
+  - `d._` по частям почти 0.
+  - `crowded` сбрасывается в публичном `stop()`; `start()` зовёт `_forget()`.
+- **4.4e — 73e94125.** Мёртвое состояние экрана модуля и колонки `offers`/`screen_sec` убраны; `round2` → `RunLog.to_hundredths`. PLAYTEST.md поправлен.
+- **ЭТАП 4 ЗАКРЫТ.**
+- **Разрезка больших файлов и длинных функций** (бриф .logs/lead/brief_111_split.md), шесть агентов:
+  - `perk_shop_screen`;
+  - `run_log`;
+  - `brigade`;
+  - `place_look` + `chamber_fx`;
+  - `_start_tier_room` + `place_rooms` + `room_templates._made`;
+  - построители интерфейса.
+  
+  Причина: на 22.12 в игре 11 файлов больше 700 строк и около 60 функций больше 60, в том числе `perk_shop._build_ui` на 247 строк и `_start_tier_room` на 155. Слепое ревью это увидит.
+- **В хвостовой проход:**
+  - `playtest_export._round` → `RunLog.to_hundredths`;
+  - `test_shelter_calm` зависит от порядка (после `golden111`, `host27`, `house_memory`, `roof_fight`, `run_context`) — QA этапа 6.
