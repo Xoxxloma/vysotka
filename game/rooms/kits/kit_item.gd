@@ -24,25 +24,24 @@ const FOOTPRINT_SLACK := 1.3
 @export_range(0.0, 1.0) var alt_chance: float = 0.0
 @export var yaw_jitter: float = 0.0
 @export var shift: float = 0.0
-## Task 13 (rules §8д.1): in its assembly's swapped variant (Kit.VARIANT_SWAP)
+## Rules §8д.1: in its assembly's swapped variant (Kit.VARIANT_SWAP)
 ## it is `swap` instead - a thing of the same kind - of `swap_size` (ZERO: its
 ## own size).
 @export var swap: String = ""
 @export var swap_size: Vector3 = Vector3.ZERO
 ## A piece of a thing drawn of boxes (a scaffold's poles, a duct's sheets): the
-## thing is counted once, by its piece that is no `part` (R-61).
+## thing is counted once, by its piece that is no `part`.
 @export var part: bool = false
 ## Its stand-in rolled up (a carpet, §8д.26): a cylinder lying along x, `size.x`
 ## long and `size.y` across.
 @export var roll: bool = false
-## Task 13 (the critic on the sheet): its model's colours times this - a cloth
-## of its own (the bundles' ochre, green, grey-blue: never a signal's hue).
+## Its model's colours times this - a cloth of its own (the bundles' ochre, green, grey-blue: never a signal's hue).
 @export var tint: Color = Color.WHITE
 ## Its stand-in turning about its own middle round z, degrees a second (a
 ## fan's blades in their grille); 0 still.
 @export var spin: float = 0.0
-## Task 13 (the critic: the people's bundles the colour of the rubbish): its
-## model in a cloth of its own instead of its colours - CLOTH_* a check of a
+## Its model in a cloth of its own instead of its colours (the people's bundles
+## never the colour of the rubbish) - CLOTH_* a check of a
 ## blanket or a kerchief in one of three muted palettes, or the rubbish's
 ## polyethylene, black or grey. 0 its own. Never a signal's hue.
 @export var cloth: int = CLOTH_NONE
@@ -77,10 +76,10 @@ var _spun: Node3D
 ## A stand-in that glows (a lens, a lamp): its colour times this; a flat
 ## picture glows by its own colours times `color` and this; 0 none.
 @export var glow: float = 0.0
-## Task 27, §4: a machine's screen - its paint dark, its amber in a map of its
+## A machine's screen - its paint dark, its amber in a map of its
 ## own (T2Materials.screen), not the box's colour glowing.
 @export var screen: bool = false
-## Task 27, §4: a pane of glass (the checkpoint's guard booth): its colour seen
+## A pane of glass (the checkpoint's guard booth): its colour seen
 ## through, GLASS_ALPHA of it, glossy.
 @export var glass: bool = false
 const GLASS_ALPHA := 0.3
@@ -91,7 +90,7 @@ const GLASS_ALPHA := 0.3
 @export var light_reach: float = LIGHT_REACH
 ## Its model's colours lifted as every prop's are (PropLight.lift: from above
 ## they read apart from the floor); false: its own texture as it is (the
-## shelter's half car, task 16: the author wants its grey-blue and rust).
+## shelter's half car: its grey-blue and rust).
 @export var lifted: bool = true
 ## The colour of its stand-in (no model, no picture): grey, or what a plain
 ## thing of its own is (a stage's boards, a cloth); never a colour of the
@@ -99,23 +98,23 @@ const GLASS_ALPHA := 0.3
 @export var color: Color = COLOR_BOX
 
 static var _flats: Dictionary[String, Texture2D] = {}
-## Task 71 S11 (tier3.md §4: the institution's own screens cold white, the
-## Housekeeper's amber): its model's amber screens cold - the copy of its picture
+## tier3.md §4 (the institution's own screens cold white, the Housekeeper's
+## amber): its model's amber screens cold - the copy of its picture
 ## beside it, "<picture>_cold.<ext>" (game/art/props only, assets/ untouched); a
 ## model with no copy as it is.
 @export var cold: bool = false
 const COLD_SUFFIX := "_cold"
 static var _colds: Dictionary = {}
-## Task 74 (tier3.md §4: the institution's screens, the memory bank's crystals
-## cold white; the coolant's liquid since 77.6b `liquid`, amber): its model's light parts glow - the emission
+## tier3.md §4 (the institution's screens, the memory bank's crystals cold white;
+## the coolant's liquid is `liquid`, amber): its model's light parts glow - the emission
 ## map "<picture>_glow.jpg" beside its picture (game/art/props only), cold white
 ## times this; 0 none. One material per picture, made once and kept (§7).
 @export var glow_map: float = 0.0
 const GLOW_SUFFIX := "_glow.jpg"
 const COLOR_GLOW := Color(0.92, 0.94, 0.95)
 static var _glows: Dictionary = {}
-## Task 77.6 (the author: the coolant's «жидкость внутри не видна ... водопроводные трубы»):
-## its model's light parts glass tubes of a liquid glowing amber (77.6b, CoolantLook.LIQUID), bubbles
+## The coolant's liquid seen through: its model's light parts glass tubes of a liquid
+## glowing amber (CoolantLook.LIQUID), bubbles
 ## rising in it (art/coolant_look.gd), this strong; 0 none. For a model whose liquid is only painted.
 @export var liquid: float = 0.0
 const COOLANT := preload("res://art/coolant_look.gd")

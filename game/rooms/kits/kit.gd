@@ -8,8 +8,7 @@ const DIR := "res://rooms/kits"
 
 @export var block: Vector2 = Vector2.ZERO
 @export var break_class: StringName = &"bearing"
-## The spill of small things round the group (the critic after 52a780d: at
-## 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
+## The spill of small things round the group (at 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
 ## the floor's (PlaceLook.DECALS: newspapers, folders, debris, puddle), this wide,
 ## a little before the group.
 @export var spill: String = ""
@@ -18,9 +17,9 @@ const DIR := "res://rooms/kits"
 ## order (its debris the machines' shavings, no paper or puddles). RoomLook.dress sets it and clears it after.
 static var spill_swaps: Dictionary = {}
 
-## Task 13 (rules §8д.1-2): an assembly - a kit the generator sets whole into a
-## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit of
-## task 5 has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
+## Rules §8д.1-2: an assembly - a kit the generator sets whole into a
+## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit
+## that is no assembly has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
 ## props' scale), whether it stands only flush with a wall (its back, -z,
 ## against it), whether it hides the hero whole (a cover: its block stops the
 ## rivets), whether it is a little scene the world tells of itself, the places
@@ -37,7 +36,7 @@ static var spill_swaps: Dictionary = {}
 @export var story: bool = false
 @export var only_in: Array[StringName] = []
 @export var lamps: PackedVector3Array = PackedVector3Array()
-## Rules §8н.11 (task 19): set only after breakthrough N (MetaStore.breakthroughs();
+## Rules §8н.11: set only after breakthrough N (MetaStore.breakthroughs();
 ## docs/story.md, «Высотка меняется вместе с правдой»); 0: from the start.
 @export var after_breakthrough: int = 0
 

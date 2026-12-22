@@ -1,6 +1,6 @@
 ## The shift's big plan board over the Brigade's arena (tier2.md §6): the plan board's model MODEL_SCALE of
 ## its file, «ПЛАН N %» standing still in its panel, hung by two cables beside the north door so it covers the
-## wall, never the floor. Brigade tells it the plan, «ДОСРОЧНО» and the plan failed (Brigade._plan_board).
+## wall, never the floor. Brigade tells it the plan, «ДОСРОЧНО» and the plan failed (its PlanBoards).
 class_name ShiftBoard
 extends LedBoard
 
