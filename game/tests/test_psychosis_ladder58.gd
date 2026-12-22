@@ -80,7 +80,7 @@ func test_the_knobs_are_the_rules() -> bool:
 		&"ladder/psych_cards": 1.05,
 	}
 	for key: StringName in knobs:
-		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, Psychosis.DEFAULTS.get(key, -1.0))), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
+		check_near(Tuning.default_of(key) if Tuning.has_key(key) else float(LADDER.TUNING.get(key, LedBoard.TUNING.get(key, Psychosis.DEFAULTS.get(key, -1.0)))), knobs[key], "§8яу.36-45 `%s`" % key, 0.0001)
 	# §8яу.41: the mark 70 gone - its phantoms' knobs, «Мания» and «Инерция» at 60.
 	for gone: StringName in [&"psychosis/phantoms_70_min", &"psychosis/phantoms_70_max", &"psychosis/phantom_shooter"]:
 		check(not PsychosisLoop.TUNING.has(gone), "§8яу.41 no `%s`" % gone)
@@ -301,9 +301,9 @@ func test_the_false_zones() -> bool:
 func test_the_noise_on_the_boards() -> bool:
 	_stage()
 	var line := "ВЫХОДЫ ЗАКРЫТЫ"
-	var stuttered := LADDER.stutter(line)
+	var stuttered := LedBoard.stutter(line)
 	check(stuttered != line and stuttered.length() > line.length(), "§8яу.37 a line stutters: %s" % stuttered)
-	check_eq(LADDER.stutter(line), stuttered, "the same line, the same stutter (no chance)")
+	check_eq(LedBoard.stutter(line), stuttered, "the same line, the same stutter (no chance)")
 	var board := LedBoard.new()
 	board.length = 2.0
 	add_node(board)

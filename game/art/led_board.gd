@@ -69,6 +69,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"led/react_cooldown": 8.0,
 	&"led/leak_chance": 0.06,
 	&"led/reactions": 1.0,
+	## §8яу.37 «Шум» (the psychosis ladder's): every this-th change of a board's line a line of LED_PSY_*, this long.
+	&"ladder/noise_every": 3.0,
+	&"ladder/noise_sec": 1.5,
 }
 ## A room's boards (run_director tells them the hero came in).
 const GROUP := &"led_boards"
@@ -103,8 +106,8 @@ const APART := 3.0
 const SECOND_WALL := 1.8
 
 const STATIC := preload("res://art/static_look.gd")
-## Rules §8яу.37: «Шум» of the psychosis ladder.
-const LADDER := preload("res://drum/psychosis_ladder.gd")
+## Rules §8яу.37: a stutter doubles a word's first syllable, up to its first of these.
+const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
 const BOARD_CODE := """
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
@@ -559,6 +562,51 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
+## §8яу.37 «Шум»: the boards' noise is on - the psychosis ladder at its step or past it.
+static func noise_on() -> bool:
+	return PsychosisLive.ladder_step() >= Psychosis.NOISE
+
+
+## §8яу.37: `text` stuttering once - a word of it said twice, or its first syllable
+## («ВЫ-ВЫХОДЫ»), the same for the same text (no chance).
+static func stutter(text: String) -> String:
+	var words := text.split(" ", false)
+	if words.is_empty():
+		return text
+	var pick := absi(hash(text)) % words.size()
+	for shift: int in words.size():
+		if words[(pick + shift) % words.size()].length() >= 3:
+			pick = (pick + shift) % words.size()
+			break
+	var word := words[pick]
+	var syllable := _first_syllable(word)
+	@warning_ignore("integer_division")
+	if (absi(hash(text)) / 7) % 2 == 0 and not syllable.is_empty() and syllable.length() < word.length():
+		words[pick] = syllable + "-" + word
+	else:
+		words[pick] = word + " " + word
+	return " ".join(words)
+
+
+static func _first_syllable(word: String) -> String:
+	for index: int in word.length():
+		if VOWELS.contains(word.substr(index, 1).to_upper()):
+			return word.substr(0, index + 1)
+	return ""
+
+
+## §8яу.37: the `index`-th false line of the boards of the set `board_set` (T1, T2,
+## ROOF; the bosses' and the stairs' those of their tier): LED_PSY_<SET>_N in turn.
+static func noise_line(board_set: StringName, index: int) -> String:
+	var tier := &"T2" if [&"T2", &"BOSS2"].has(board_set) else (&"ROOF" if board_set == &"ROOF" else &"T1")
+	var keys := numbered("LED_PSY_%s_%%d" % tier)
+	if keys.is_empty():
+		keys = numbered("LED_PSY_T1_%d")
+	if keys.is_empty():
+		return Strings.of(&"LED_PSY_T1_1")
+	return Strings.of(keys[posmod(index, keys.size())])
+
+
 ## `text` as a row-major mask of lit dots: [Image (columns x ROWS, R8), columns].
 static func message_image(text: String) -> Array:
 	var count := text.length()
@@ -630,20 +678,20 @@ func _leak() -> String:
 
 
 ## §8яу.37 «Шум» (psychosis 20+, the ladder's): each line stutters once
-## (PsychosisLadder.stutter); every `ladder/noise_every`-th a false line of
+## (stutter()); every `ladder/noise_every`-th a false line of
 ## LED_PSY_* stands in for `ladder/noise_sec` s, the true one back after it.
 func _noisy(text: String) -> String:
 	_noise_left = 0.0
-	if not LADDER.noise_on():
+	if not noise_on():
 		return text
 	_noise_changes += 1
-	var true_line := LADDER.stutter(text)
-	if _noise_changes % maxi(roundi(LADDER.tuned(&"ladder/noise_every")), 1) != 0:
+	var true_line := stutter(text)
+	if _noise_changes % maxi(roundi(tuned(&"ladder/noise_every")), 1) != 0:
 		return true_line
 	_noise_true = true_line
-	_noise_left = maxf(LADDER.tuned(&"ladder/noise_sec"), 0.0)
+	_noise_left = maxf(tuned(&"ladder/noise_sec"), 0.0)
 	_noise_lines += 1
-	return LADDER.noise_line(notice_set, _noise_lines - 1)
+	return noise_line(notice_set, _noise_lines - 1)
 
 
 ## §8яу.37: true while a false line stands in.

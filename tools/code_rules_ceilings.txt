@@ -176,7 +176,7 @@ gd-warning | game/drum/module_levels.gd | 2
 gd-warning | game/drum/module_lines.gd | 8
 gd-warning | game/drum/module_throws.gd | 15
 gd-warning | game/drum/psychosis.gd | 1
-gd-warning | game/drum/psychosis_ladder.gd | 6
+gd-warning | game/drum/psychosis_ladder.gd | 4
 gd-warning | game/drum/reach_casts.gd | 2
 gd-warning | game/drum/shooter_effects.gd | 4
 gd-warning | game/drum/slowtime.gd | 2
@@ -1063,7 +1063,6 @@ layer-frame | game/ui/game_hud.gd | 8
 layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
-layer-up | game/art/led_board.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
 layer-up | game/art/place_look.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
@@ -1459,7 +1458,6 @@ private | game/ui/perk_shop_screen.gd | 1
 static-state | game/combat/crit.gd | 3
 static-state | game/drum/hot_billet_look.gd | 1
 static-state | game/drum/psychosis.gd | 1
-static-state | game/drum/psychosis_ladder.gd | 1
 static-state | game/drum/shooter_effects.gd | 1
 static-state | game/enemies/bell_trio.gd | 2
 static-state | game/enemies/boss.gd | 1

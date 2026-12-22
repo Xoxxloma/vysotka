@@ -1,6 +1,7 @@
 ## Rules §8яу.36-47: the psychosis ladder - 20 «Шум», 40 «Двоение», 60 «Подмена», 80 «Ложь», piling
 ## up, only in the drum's loop; a boss himself takes «Злые» only. The look's contract: the group
-## Groups.PSYCHOSIS_LADDER, step(), step_changed, swap_started, LIE_GROUP zones. No class_name: preload.
+## Groups.PSYCHOSIS_LADDER, step(), step_changed, swap_started, LIE_GROUP zones; its step for the world in
+## PsychosisLive.ladder_step() (the boards' «Шум»: LedBoard). No class_name: preload.
 extends Node
 
 ## The step now changed (0-4).
@@ -12,9 +13,6 @@ const LIE_GROUP := &"lie_zones"
 const CAPTIONS: Array[StringName] = [&"PSY_STEP_NOISE", &"PSY_STEP_DOUBLE", &"PSY_STEP_SWAP", &"PSY_STEP_LIE"]
 const TABLE_KEYS: Array[StringName] = [&"PSY_TABLE_NOISE", &"PSY_TABLE_DOUBLE", &"PSY_TABLE_SWAP", &"PSY_TABLE_LIE"]
 const TUNING: Dictionary[StringName, float] = {
-	## §8яу.37: every this-th change of a board's line a line of LED_PSY_*, this long.
-	&"ladder/noise_every": 3.0,
-	&"ladder/noise_sec": 1.5,
 	## §8яу.38-40: the enemies' walk, damage, pauses after an attack.
 	&"ladder/haste": 1.15,
 	&"ladder/angry": 1.15,
@@ -49,11 +47,6 @@ const LIE_RETRY := 0.5
 const LIE_TRIES := 10
 const LIE_REACH := 3.0
 const LIE_ZONE := preload("res://drum/lie_zone.gd")
-const VOWELS := "АЕЁИОУЫЭЮЯAEIOUY"
-
-## The step of the ladder in the tree now (its node sets it; 0 with none): the boards'
-## noise and the run's log read it.
-static var _now: int = 0
 
 var _controller: DrumController
 var _loop: PsychosisLoop
@@ -80,9 +73,9 @@ static func register() -> void:
 		tuned(key)
 
 
-## The step now in the tree (0 with no ladder or out of the loop).
+## The step now in the tree (0 with no ladder or out of the loop): PsychosisLive's, set by the ladder's node.
 static func now() -> int:
-	return _now
+	return PsychosisLive.ladder_step()
 
 
 static func of(tree: SceneTree) -> Node:
@@ -95,38 +88,6 @@ static func is_boss(node: Node) -> bool:
 	return node is Enemy and (node as Enemy).is_boss_body()
 
 
-## §8яу.37 «Шум»: the boards' noise is on.
-static func noise_on() -> bool:
-	return _now >= Psychosis.NOISE
-
-
-## §8яу.37: `text` stuttering once - a word of it said twice, or its first syllable
-## («ВЫ-ВЫХОДЫ»), the same for the same text (no chance).
-static func stutter(text: String) -> String:
-	var words := text.split(" ", false)
-	if words.is_empty():
-		return text
-	var pick := absi(hash(text)) % words.size()
-	for shift in words.size():
-		if words[(pick + shift) % words.size()].length() >= 3:
-			pick = (pick + shift) % words.size()
-			break
-	var word := words[pick]
-	var syllable := _first_syllable(word)
-	if (absi(hash(text)) / 7) % 2 == 0 and not syllable.is_empty() and syllable.length() < word.length():
-		words[pick] = syllable + "-" + word
-	else:
-		words[pick] = word + " " + word
-	return " ".join(words)
-
-
-static func _first_syllable(word: String) -> String:
-	for index in word.length():
-		if VOWELS.contains(word.substr(index, 1).to_upper()):
-			return word.substr(0, index + 1)
-	return ""
-
-
 ## §8яу.44: the pause's table of the steps - its title, a line a step (PSY_TABLE_*:
 ## the step's mark with «Порог» in it; "\n" parts what it shows from what the
 ## enemies do) and its note.
@@ -137,18 +98,6 @@ static func table_lines() -> Array[String]:
 		out.append(line % roundi(Psychosis.threshold(step)) if line.contains("%d") else line)
 	out.append(Strings.of(&"PSY_TABLE_NOTE"))
 	return out
-
-
-## §8яу.37: the `index`-th false line of the boards of the set `set_name` (LedBoard's
-## T1, T2, ROOF; the bosses' and the stairs' those of their tier): LED_PSY_<SET>_N in turn.
-static func noise_line(set_name: StringName, index: int) -> String:
-	var tier := &"T2" if [&"T2", &"BOSS2"].has(set_name) else (&"ROOF" if set_name == &"ROOF" else &"T1")
-	var keys := LedBoard.numbered("LED_PSY_%s_%%d" % tier)
-	if keys.is_empty():
-		keys = LedBoard.numbered("LED_PSY_T1_%d")
-	if keys.is_empty():
-		return Strings.of(&"LED_PSY_T1_1")
-	return Strings.of(keys[posmod(index, keys.size())])
 
 
 func _ready() -> void:
@@ -171,7 +120,7 @@ func setup(controller: DrumController, loop: PsychosisLoop) -> void:
 
 
 func _exit_tree() -> void:
-	_now = 0
+	PsychosisLive.set_ladder_step(0)
 	Tuning.remove_modifiers(MODIFIERS)
 
 
@@ -211,7 +160,7 @@ func _loop_on() -> bool:
 func _change(now: int, heard: bool) -> void:
 	var was := _step
 	_step = now
-	_now = now
+	PsychosisLive.set_ladder_step(now)
 	_apply_steps()
 	if now >= Psychosis.LIE and was < Psychosis.LIE:
 		_lie_wait = tuned(&"ladder/lie_every")

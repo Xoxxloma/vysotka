@@ -10,6 +10,9 @@ const GROUP := &"psychosis_loop"
 ## meta's registry filled as it loads. Here, in a script with no dependencies: Psychosis is loaded through
 ## ModuleDb with the meta, so a static of its own set from the meta's static init would be reset after it.
 static var _threshold_shift: Callable
+## The psychosis ladder's step now (§8яу.36: 0-4; 0 with no ladder or out of the drum's loop): the ladder
+## (drum/psychosis_ladder.gd) sets it, the boards' «Шум» and the run's log read it.
+static var _ladder_step: int = 0
 
 
 ## The screen's glitch level now: 0, 1 (light), 2 (strong) - Psychosis' level of the run's psychosis.
@@ -54,6 +57,16 @@ static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
 static func shown_total_in(tree: SceneTree) -> float:
 	var live := _in(tree)
 	return live.shown_total() if live != null else 0.0
+
+
+## The psychosis ladder's step now (0-4).
+static func ladder_step() -> int:
+	return _ladder_step
+
+
+## The ladder's node tells its step (0 as it leaves the tree).
+static func set_ladder_step(step: int) -> void:
+	_ladder_step = step
 
 
 ## Registers «Порог»'s source (MetaPerks as it loads).
