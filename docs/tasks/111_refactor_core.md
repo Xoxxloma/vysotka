@@ -346,3 +346,13 @@
 - **Решение lead:** около 80 вызовов `Callable` со строковым аргументом (`add.call(&"…")`, `has.call(&"…")`) разрешены §3.1. Классом их не заменять: правило `call` считает их ошибочно — его чинит срез инструментов (t111_tools, плюс режим `-Alone`).
 - **Для частей директора и 4.4:** когда `run_director`/`run_log` начнут передавать `ctx.hero`, параметры `TeacherTasks.setup`, `MetaTrail.setup`, `FightMetrics.attach` → `Hero`.
 - **Автор 22.12 освободил память — пул на полную.** Запущены: 7.A (`boss.gd` по ответственности), 7.B (рёбра actors, `crit`, `Decree.in_water`, `Hero.is_calm`, `enemy_sfx`, `ChamberMark`), 7.C (полоса и слово → `art/`, опасности 7.1 без подвала), 6.A (тесты без `docs/`, `register()` перед `default_of`). Бриф этапа 7 — .logs/lead/brief_111_stage7.md. Подвал → `run/shelter/` — после части директора C.
+- **Этап 5, run B — 5f16d417.** Постановления, пасхалки, `waves/`, `art_test`.
+  - `call` 37 → 6, `has-method` 21 → 6.
+  - `RoomWaves.spawn_at` добавлен.
+  - Мёртвая ветка «отряда клерка» в `night_shift` удалена.
+- **`crowd_room`** — два дубля статики (`OfficeForce`, `TierForce`), отдан части директора A.
+- **Хвосты → этап 7:**
+  - `wave_director` (4 `has_method` + 4 `call`): спавнер держит `Enemy` и заглушку `stub_enemy.gd`, которая `Node3D` — нужна общая база;
+  - `capital` `SWINGS` → виртуальный метод в `enemy.gd`;
+  - `settings` (`attach` курсора), `boss_room`/`typist_gate` → директор (рёбра вверх).
+- **ЭТАП 5 ПО ПАПКАМ ЗАКРЫТ.** Остаток — хвосты этапа 7 и директор (этап 4).
