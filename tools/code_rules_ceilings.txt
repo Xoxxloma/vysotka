@@ -3205,7 +3205,6 @@ test-skip | game/tests/test_support.gd | 1
 test-skip | game/tests/test_t2_fixes30.gd | 2
 test-skip | game/tests/test_t2_rooms24.gd | 1
 test-skip | game/tests/test_task4_models.gd | 3
-tier-compare | game/art/hologram.gd | 6
 tier-compare | game/audio/audio_buses.gd | 2
 tier-compare | game/drum/module_levels.gd | 2
 tier-compare | game/run/archive.gd | 1

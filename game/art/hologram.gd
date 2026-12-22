@@ -983,18 +983,18 @@ static func _ring(inner: float, outer: float) -> TorusMesh:
 
 
 func _process(delta: float) -> void:
-	var level := _level()
-	_tick_phase(delta, level)
-	_tick_slogan(delta, level)
-	_tick_glitch(delta, level)
-	_tick_head(delta, level)
+	var glitch := _level()
+	_tick_phase(delta, glitch)
+	_tick_slogan(delta, glitch)
+	_tick_glitch(delta, glitch)
+	_tick_head(delta, glitch)
 	_tick_shake(delta)
 
 
 ## §8д.15: the presenter, a ripple, the glasses, a ripple - its slogan another at
 ## each ripple. 40+: the round stops on the presenter.
-func _tick_phase(delta: float, level: int) -> void:
-	if level >= 1:
+func _tick_phase(delta: float, glitch: int) -> void:
+	if glitch >= 1:
 		if phase != Phase.PRESENTER:
 			# His clip as it was: a new one blending in, then paused, would hold
 			# the old pose half drawn.
@@ -1046,11 +1046,11 @@ func is_rippling() -> bool:
 	return phase == Phase.RIPPLE_OUT or phase == Phase.RIPPLE_IN
 
 
-func _tick_slogan(_delta: float, level: int) -> void:
+func _tick_slogan(_delta: float, glitch: int) -> void:
 	var shown: String = Strings.of(_slogans[_slogan_at])
 	var torn := false
 	# 70+: torn on its glitch, the same signs while it lasts.
-	if level >= 2 and _glitch_left > 0.0:
+	if glitch >= 2 and _glitch_left > 0.0:
 		if _torn_of != _slogan_at:
 			_torn = glitched(shown, _rng)
 			_torn_of = _slogan_at
@@ -1088,11 +1088,11 @@ static func glitched(text: String, rng: RandomNumberGenerator) -> String:
 	return out
 
 
-func _tick_glitch(delta: float, level: int) -> void:
-	var every := GLITCH_EVERY_HIGH if level >= 2 else GLITCH_EVERY
+func _tick_glitch(delta: float, glitch: int) -> void:
+	var every := GLITCH_EVERY_HIGH if glitch >= 2 else GLITCH_EVERY
 	# §8д.18: at 70+ its glitch of static every 1-2 s from the change on, not after the calm wait.
-	if level != _glitch_level:
-		_glitch_level = level
+	if glitch != _glitch_level:
+		_glitch_level = glitch
 		_glitch_wait = minf(_glitch_wait, _rng.randf_range(every.x, every.y))
 	if _glitch_left > 0.0:
 		_glitch_left -= delta
@@ -1102,7 +1102,7 @@ func _tick_glitch(delta: float, level: int) -> void:
 			_glitch_wait = _rng.randf_range(every.x, every.y)
 			_glitch_left = GLITCH_SEC
 	var on := _glitch_left > 0.0
-	var glitched := on and level >= 2
+	var glitched := on and glitch >= 2
 	var torn := on or is_rippling()
 	var flickers := 1.0 if Tuning.f(FLICKER_KEY, 1.0) >= 0.5 else 0.0
 	for made in materials:
@@ -1122,9 +1122,9 @@ func _tick_shake(delta: float) -> void:
 
 
 ## 40+: frozen, his head turned to the hero (in the room), back when it ends.
-func _tick_head(delta: float, level: int) -> void:
+func _tick_head(delta: float, glitch: int) -> void:
 	if animation_player != null:
-		var freeze := level >= 1
+		var freeze := glitch >= 1
 		if freeze != _frozen:
 			_frozen = freeze
 			animation_player.speed_scale = 0.0 if freeze else 1.0
@@ -1133,7 +1133,7 @@ func _tick_head(delta: float, level: int) -> void:
 	# R-67: his drawn face to the hero - the turn his clip gives his head taken
 	# away (HeadTurn aims the face itself), coming in over HEAD_TURN_SEC.
 	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
-	var on := level >= 1 and hero != null
+	var on := glitch >= 1 and hero != null
 	if hero != null:
 		_turner.target = hero.global_position + Vector3(0.0, 1.5, 0.0)
 	_turner.weight = move_toward(_turner.weight, 1.0 if on else 0.0, delta / HEAD_TURN_SEC)
