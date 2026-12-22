@@ -238,3 +238,8 @@
   - `test_kadrovik75` 3w — дорожке F.
 - **Для этапа 5 (run):** около 35 одинаковых `PlayerStub` в тестах → `HeroStub`; `AimStub` в `test_easter83`; `Resident.hero: Node3D`.
 - Этап 5 запущен ещё на `rooms/`, `combat+pickups+env+camera+audio`, `ui/`.
+- Этап 5, `story/` и др. — 47562083. Этап 5, `rooms/` — 75e6f660: `call` 9 → 5, `has-method` 7 → 5.
+- **Хвосты этапа 5 → этап 7:**
+  - `basement_ally` (`AllyFigure`) и `resident` (пять пикапов без общей базы) — 7.1, перенос в `run/shelter/` или контракт в core;
+  - `palace_floor` `set(&"_repath_left")` → публичный `Enemy.repath_now()`.
+- **`control_enabled` в `Hero`** делает агент `story` (5 story). После него переведутся `basement_talk`, `weapon_base`, пикапы, `director/fight`.
