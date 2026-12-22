@@ -1,10 +1,5 @@
-## Rules §8ян.8 (task 33.10, the author after the Brigade: «камни, которые
-## падают с потолка, должны исчезать достаточно быстро; пятна кипятка должны
-## быть больше; черпак в руке сделать больше — касается только черпака»): the
-## cleaner's collapse chunk lies 2 s, then crumbles to dust in 0.3 s (no body,
-## no block); the cook's boiling puddles 1.5 m, their steam as thick; her ladle
-## x boss/cook/ladle_scale 1.5 and not she nor her other tools; the visible
-## ladle never reaches past its blows' telegraphs.
+## Rules §8ян.8: the cleaner's collapse chunk lies 2 s, then crumbles to dust; the cook's boiling puddles 1.5 m with as thick steam;
+## her ladle scaled by boss/cook/ladle_scale (not she nor her other tools) and never past its blows' telegraphs.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -146,7 +141,7 @@ func test_a_chunk_crumbles_after_2_s() -> bool:
 
 
 ## The cook's boiling water leaves puddles of 1.5 m, their steam spread over
-## them and as thick a square metre as over the old 1.0 m ones (§7а.12: thrown,
+## them and as thick a square metre as over 1.0 m ones (§7а.12: thrown,
 ## they fall `boil_warn` after her throw).
 func test_the_boiling_puddles_are_1_5_m() -> bool:
 	var boss: Boss = await _begin()
@@ -167,8 +162,7 @@ func test_the_boiling_puddles_are_1_5_m() -> bool:
 	return true
 
 
-## Her ladle 1.5 times as long as at ladle_scale 1, held at its handle's end as
-## ever; she, her mop and her keys as they were.
+## Her ladle ladle_scale times as long as at 1, held at its handle's end; she, her mop and her keys unscaled.
 func test_the_ladle_x1_5_and_not_she() -> bool:
 	_knob(&"boss/cook/ladle_scale", 1.0)
 	var plain: Boss = await _begin()
@@ -204,12 +198,8 @@ func test_the_ladle_x1_5_and_not_she() -> bool:
 	return true
 
 
-## The visible ladle never past its blows (§8ян.8: the blows reach as far as
-## the new ladle): its farthest point through the series and the blow from
-## above inside the series' arc's reach (ladle_range + her body, grown to it:
-## 1.9) and the circle's far edge (her body + twice slam_radius). (The blow
-## from above lands as the ladle comes down - before it, the old ladle's too:
-## the lead's to judge, not this size's.)
+## The visible ladle never past its blows (§8ян.8: the blows reach as far as the ladle): its farthest point through the series and
+## the blow from above inside the arc's reach (ladle_range + her body) and the circle's far edge (her body + twice slam_radius).
 func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 	var boss: Boss = await _begin()
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)
@@ -245,12 +235,8 @@ func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 	return true
 
 
-## 33.10b (the lead on 33.10's finding: the blow from above landed while the
-## ladle was still up - 4.1 m off its circle, the clip bringing it down at her
-## right): her windup plays her clip from the ladle's rise to its touch of the
-## floor (BossLook.SLAM_CLIP) in its 0.5 s, held through the stuck window, her
-## model turned meanwhile - at the blow's hit the ladle lies on the floor in its
-## circle; in the windup it was up; the model back as the window ends.
+## Her slam windup plays her clip from the ladle's rise to its touch of the floor (BossLook.SLAM_CLIP), held through the stuck window,
+## her model turned meanwhile - at the hit the ladle lies on the floor in its circle; the model back as the window ends.
 func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 	var boss: Boss = await _begin()
 	var hero := AT + Vector3(0.0, 0.0, boss.body_radius + 1.2)

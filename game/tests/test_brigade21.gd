@@ -1,10 +1,5 @@
-## Rules §8у (task 21, idea 5), slice A: the Brigade - five workers (the brute
-## at 0.8 in steel, the foreman in the middle at 1.0, red visors), one bar
-## «Бригада» t2boss/hp 3600 for all (§8у.14); §8у.13: one action of the hero's takes from
-## it once, the most of those it touched (one kind and tag in one physics frame;
-## a throw's or a ram's within 0.25 s; a body twice opens a new action); the
-## workers never down; the chain between them strikes only taut and moving, the
-## dash goes through; the HUD's bar; tier 2's boss room with t2boss/brigade 1.
+## Rules §8у, §8у.13, §8у.14: the Brigade - five workers, one bar t2boss/hp for all, one hero's action takes from it once (the most it touched);
+## the workers never down; the chain strikes only taut and moving, the dash goes through; the HUD's bar; tier 2's boss room.
 extends TestCase
 
 const SOURCE := &"test_brigade21"
@@ -29,8 +24,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The Brigade out of its break (slice B: a break takes ×1.25) - gathering a
-## line: a hit on it worth its own.
+## The Brigade out of its break (a break takes more) - gathering a line: a hit on it worth its own.
 func _brigade() -> Brigade:
 	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
 	brigade.next_override = Brigade.Form.LINE
@@ -73,8 +67,7 @@ func test_five_on_one_bar_the_foreman_in_the_middle() -> bool:
 	check(foreman != null and foreman.foreman and brigade.workers.find(foreman) == Brigade.FOREMAN_AT, "§8у.1 the foreman the middle one of the chain")
 	if foreman != null:
 		var worker := brigade.workers[0]
-		# Task 28, §3 (the author's table on their models): the worker 2.4 m,
-		# radius 0.6, the foreman 2.6 m, radius 0.75 - the bigger.
+		# The foreman bigger than a worker.
 		check(foreman.body_radius > worker.body_radius, "the foreman bigger")
 		check_near(worker.body_radius, BrigadeWorker.WORKER_BODY.y, "§3 the worker's radius 0.6")
 		check_near(foreman.body_radius, BrigadeWorker.FOREMAN_BODY.y, "§3 the foreman's 0.75")
@@ -170,10 +163,7 @@ func test_the_chain_strikes_only_taut_and_moving_the_dash_goes_through() -> bool
 	return true
 
 
-## Task 64.13 (the author: «попробуй ослабь цепь бригады да»; the critic in 63.4: 80-96 % of
-## the chain's damage in series of 2-4 bites in 0.3-0.8 s): the Brigade's chain - two of its
-## pieces on the hero at once - bites him once in t2boss/chain_rehit 0.8 s, then again.
-## Red on the old code: each piece bit every 0.5 s, 4 bites in that time.
+## The Brigade's chain - two of its pieces on the hero at once - bites him once in t2boss/chain_rehit, then again.
 func test_the_chain_bites_the_hero_once_in_0_8_s() -> bool:
 	# Tuning registers a key at its first read (Tuning.f), and a chain reads this one only at a second bite of the
 	# same Brigade: read it here, or default_of() is 0 unless an earlier test of the process bit twice (red by order).
@@ -307,7 +297,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	# here); §8у.14 by the hall's ways in, not nearer the hero than
 	# wave/entry_min_distance.
 	var before := _waves.alive_count()
-	# (31.8b: every t2boss/extras_every-th break - each one here: the letting in itself.)
+	# Every t2boss/extras_every-th break lets in - each one here.
 	Tuning.add_modifier(SOURCE, &"t2boss/extras_every", Tuning.Op.SET, 1.0)
 	found.phase = 2
 	found.call(&"_begin_break", 1.0)
@@ -324,7 +314,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 			nearest = minf(nearest, Vector2(at.x - enemy.global_position.x, at.z - enemy.global_position.z).length())
 		check(nearest < 2.5, "§8у.14 come in by a way in (%.1f m from the nearest)" % nearest)
 		check(Vector2(enemy.global_position.x - hero.global_position.x, enemy.global_position.z - hero.global_position.z).length() >= Tuning.f(&"wave/entry_min_distance", WaveDirector.TUNING_DEFAULTS[&"wave/entry_min_distance"]) - 0.5, "§8у.14 not next to the hero")
-	# §8у.14: t2boss/extras_max 3 - with two standing a break lets in one, with three none.
+	# §8у.14: t2boss/extras_max - with two standing a break lets in one, with three none.
 	found.call(&"_begin_break", 1.0)
 	check(await _until_alive(before + 3, 6.0), "§8у.14 one more: three")
 	found.call(&"_begin_break", 1.0)

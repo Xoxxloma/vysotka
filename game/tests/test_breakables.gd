@@ -1,11 +1,6 @@
-## Task 5 §3 (rules §2а), the things that break, slice (а): the hero's blows. A
-## small thing breaks at any blow; a cover takes `break/cover_hits` (3) heavy
-## ones - the third of a series, the strike out of a dash - and none of the rest
-## of a series; the hero's dash breaks the small things he runs through. Broken:
-## out of the way (Arena.break_obstacle), its look sunk (or the broken model),
-## 3-6 pieces of debris gone after `break/debris_sec`, never more than
-## `break/debris_max`, a decal of splinters, Events.thing_broken; a bearing
-## obstacle never breaks.
+## Rules §2а: the hero's blows break things - a small thing at any blow, a cover at `break/cover_hits` heavy ones, his dash through small things;
+## broken: out of the way, its look sunk or swapped, debris capped by `break/debris_max` and gone after `break/debris_sec`,
+## a splinter decal, Events.thing_broken; a bearing obstacle never breaks.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -218,7 +213,7 @@ func test_the_fists_strike_the_things_in_their_arc() -> bool:
 	await physics_frames(5)
 	var fists := player.get_node(^"WeaponMount/Fists") as Fists
 	var table := _thing(0)
-	# The arc of the fists (rules §8м, 4ceb311: Fists._strike takes its arc).
+	# The arc of the fists (§8м: Fists._strike takes its arc).
 	var arc: float = Fists.TUNING[&"fists/arc_deg"]
 	fists.call(&"_strike", Vector3.FORWARD, 10.0, 0.0, &"", arc)
 	check_eq(table.hits_left(), 3, "a punch of a series: the cover stands")
@@ -267,7 +262,7 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	broken.set_meta(&"prop", "stool_broken")
 	check_eq(Breakable.prop_of(broken), "", "already broken: nothing to swap")
 	broken.free()
-	# (Out of the tree, freed here: QA's --verbose of chunk 2 on 4fa7801 found them leaked.)
+	# Out of the tree, freed here, or they leak.
 	var bare := Node3D.new()
 	check_eq(Breakable.prop_of(bare), "", "saying nothing: nothing to swap")
 	bare.free()
@@ -284,10 +279,8 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	return true
 
 
-## The lead after 5051c7d: the dust was square grey plates. It is soft round
-## clouds now - a radial picture fading to nothing at its edge - 4 to 8 of them,
-## light grey and see-through, gone within 1 s; small dark chips fly besides the
-## debris and are no debris (no cap, no count).
+## The dust is soft round clouds - a radial picture fading at its edge - 4 to 8, light grey and see-through, gone within 1 s;
+## small dark chips fly besides the debris and are no debris (no cap, no count).
 func test_the_dust_is_soft_round_clouds_and_dark_chips_fly() -> bool:
 	_begin()
 	await physics_frames(2)

@@ -1,10 +1,6 @@
-## Task 5 §3 (rules §2а), the things that break, slice (б): what else breaks
-## them. An enemy knocked into a cover breaks it
-## instead of the wall's blow (§2.15 is a bearing thing's only). The brute's
-## charge breaks through covers, small things and hazards unstunned, its path
-## and its piston's strip a full zone with a white front to their timer (Q-18),
-## a hazard on its path lit with a ring. A hazard takes 3 heavy blows and goes
-## off with its own blow. A module of the drum breaks the small things.
+## Rules §2а, §2.15: what else breaks things - an enemy knocked into a cover instead of the wall's blow; the brute's charge through covers,
+## small things and hazards (its strip a full zone with a white front, a hazard on its path ringed); a hazard takes 3 heavy blows
+## and goes off; a drum module breaks small things.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -102,7 +98,7 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	_begin(PackedVector2Array([Vector2(0.3, 1.0)]))
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
-	# Task 60.1: within brute/charge_max 11 m of it.
+	# Within brute/charge_max of it.
 	player.teleport(Vector3(0.0, 0.0, -2.0))
 	await physics_frames(3)
 	var brute := BRUTE_SCENE.instantiate() as Brute
@@ -127,7 +123,7 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 			barrel = target
 	check(barrel != null and brute.hazards_on_path().has(barrel), "§2а.8 the barrel on its path")
 	await physics_frames(2)
-	# Q-18 and §2а.8: a full zone, the white front of its timer, the ring round the barrel.
+	# §2а.8: a full zone, the white front of its timer, the ring round the barrel.
 	var colours := _colours(brute.telegraph)
 	check(colours.any(func(c: Color) -> bool: return c.r > 0.95 and c.g > 0.95 and c.b > 0.95), "Q-18 the white front of its timer")
 	check(colours.any(func(c: Color) -> bool: return absf(c.a - Telegraph.fill_alpha()) < 0.006 and c.g < 0.5), "Q-18 the path a full zone: its fill 0.3")

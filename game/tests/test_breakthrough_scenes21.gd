@@ -1,8 +1,5 @@
-## Rules §8х.2 with §8х.10 (task 21, idea 7), slice B: the sets of the
-## breakthroughs 2-4 - «Дело» (JobScene), «Кузов» (VanScene), «Время»
-## (TimeScene): 12-15 s each, one line at most (theirs), no red; the car's
-## headlights in «Перед делом», «Кузов» and «Время», none in «Дело»; «Дело»'s
-## violet spark, his fall, the two leaning to him; «Время»'s day, night, day.
+## Rules §8х.2, §8х.10: the breakthroughs 2-4 «Дело», «Кузов», «Время» - 12-15 s each, one line at most, no red; the car's headlights
+## in all but «Дело»; «Дело»'s spark, his fall, the two leaning to him; «Время»'s day, night, day.
 extends TestCase
 
 
@@ -64,7 +61,7 @@ func _reds(scene: Node) -> Array[String]:
 	return out
 
 
-## The house's signals in `scene` (as QA's cutscene19 reads them): a board, the
+## The house's signals in `scene` (as test_qa_cutscene19 reads them): a board, the
 ## eye, a poster, a hologram.
 func _signals(scene: Node) -> Array[String]:
 	var out: Array[String] = []

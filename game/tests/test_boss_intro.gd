@@ -1,10 +1,5 @@
-## Rules §8о.4 (task 20; the critic's review): the Trio's entrance. The first
-## meeting: her heads round once - the cook, the cleaner, the concierge, each its
-## line (the first of five till the author picks) - and a fourth click back to the
-## cook; she stands and nothing hurts her, the hero still; E on, held E 1 s the
-## fight. The meetings after: a head's one line (82c55c8), by itself in 2.5 s, the
-## fight with that head. boss/intro
-## 0: the fight at once.
+## Rules §8о.4: the Trio's entrance - the first meeting rounds her heads once (a line each) and back to the cook, nothing hurts her,
+## held E 1 s starts the fight; the meetings after: one head's line, the fight with that head by itself in 2.5 s; boss/intro 0: at once.
 extends TestCase
 
 const SOURCE := &"test_boss_intro"
@@ -71,7 +66,7 @@ func test_the_first_meeting_the_three_heads_round() -> bool:
 			heads.append(intro.head)
 			keys.append(intro.line_key())
 	check_eq(heads, [&"cook", &"cleaner", &"warden"] as Array[StringName], "§8о.4 cook, cleaner, warden")
-	# The author's 7а (was §8о.4's first line each): a line of its own five each, at random.
+	# §7а: each head a line of its own five, at random.
 	check_eq(keys.size(), 3, "7а a line each head")
 	for at in mini(keys.size(), heads.size()):
 		check(Dialogues.boss_lines(heads[at]).has(keys[at]), "7а %s: one of its five: %s" % [heads[at], keys[at]])
@@ -111,7 +106,7 @@ func test_the_meetings_after_the_cook_s_one_line() -> bool:
 		check(false, "control: the entrance")
 		return true
 	check(not intro.full, "§8о.4 met before: the short one")
-	# The author (82c55c8): a head at random, a line of its; the fight begins with it.
+	# A head at random, a line of its; the fight begins with it.
 	check(String(intro.line_key()).begins_with("BOSS_INTRO_%s_" % String(intro.head).to_upper()), "§8о.4 a line of the head's: %s, %s" % [intro.head, intro.line_key()])
 	var spoke := intro.head
 	# Game time (--fixed-fps runs faster than the wall).

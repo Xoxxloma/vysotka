@@ -1,13 +1,6 @@
-## Rules §7а.12 (task 44.3, the author: «все её атаки — это склейка одиночных, а у
-## бригады это выглядит как монолитная»; «кипяток прямо вокруг неё не даёт
-## подойти... нужно расплёскивать по карте»): the Triple-Faced's combos - each
-## combo's blows in their order, no pause inside longer than `boss/combo_gap`, one
-## window at its end; §8яц.6 (task 59): no walk of the cook's after it - her next combo within combo_gap;
-## a combo begins where she stands, «near» only within reach and a step; task 78.7: no
-## single blow (her waves of combos and doubles, test_trio_waves78 - here a wave of one
-## combo pinned, the window at its end); her change cuts a combo off; the
-## boiling water thrown under the hero and along his way, 6 s, no more than 8, none
-## after her change; «round» throws no keys with 4 of her creeps out.
+## Rules §7а.12, §8яц.6: the Triple-Faced's combos - blows in order, no pause over `boss/combo_gap`, one window at the end,
+## no walk or single blow between combos; a combo begins where she stands; her change cuts a combo off;
+## the boiling water thrown along the hero's way; «round» throws no keys with 4 of her creeps out.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -26,7 +19,7 @@ func _begin() -> Boss:
 	# Her turn long enough for a few combos (the change by its timer elsewhere).
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 1000.0)
 	Tuning.add_modifier(SOURCE, &"boss/switch_sec_2", Tuning.Op.SET, 1000.0)
-	# Task 78.7: a wave of one combo (its window at its end, as each combo's before the waves).
+	# A wave of one combo, its window at its end.
 	for phase in [1, 2, 3]:
 		Tuning.add_modifier(SOURCE, StringName("boss/wave_min_%d" % phase), Tuning.Op.SET, 1.0)
 		Tuning.add_modifier(SOURCE, StringName("boss/wave_max_%d" % phase), Tuning.Op.SET, 1.0)
@@ -254,8 +247,7 @@ func test_the_second_keys_turned_30_degrees_to_his_way() -> bool:
 	return true
 
 
-## Task 78.7: no single blow of hers between combos in any phase (`boss/single_chance`
-## gone: its pause was a window inside her wave) - each blow begins within a combo.
+## No single blow of hers between combos in any phase - each blow begins within a combo.
 func test_no_single_blow_in_any_phase() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
@@ -332,9 +324,8 @@ func _hold(seconds: float, at: Vector3) -> void:
 		_player.health.heal(1000.0)
 
 
-## §7а.12 (23b5abb3, the lead: check_first 5 -> 1): her check may come at her first
-## move after her change (her pause boss/recover) - her first combo the round or the
-## check at random, her shield in phase 1 (at 5 s her round took the check's time).
+## §7а.12: her check may come at her first move after her change (her pause boss/recover) - her first combo
+## the round or the check at random, her shield in phase 1.
 func test_her_check_may_come_at_her_first_move() -> bool:
 	var boss := _begin()
 	await physics_frames(2)
