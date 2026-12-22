@@ -78,10 +78,6 @@ const BLAST_WALL_GAP := 0.03
 const SPAWN_MARK_COLOR := Color(Palette.DANGER, 0.5)
 const SPAWN_START_SCALE := 0.05
 const SPAWN_MARK_MARGIN := 0.25
-## Coming in by a way in (enter_from()): how far it walks in, and how high a
-## vent is that it drops from.
-const ENTRY_WALK := 1.2
-const ENTRY_VENT_HEIGHT := 2.0
 ## Clearance added to the body radius when a wider route grid is requested.
 const NAV_MARGIN := 0.05
 ## Every enemy's body stands on the floor of the room (Player.FLOOR_Y): nothing
@@ -116,10 +112,6 @@ const RESCUE_LIFT := 0.05
 const RESCUE_AGAIN_FRAMES := 60
 const RESCUE_AGAIN_NEAR := 0.3
 const UNSTACK_DISTANCE := 0.005
-## A spread round a way in that enter_from() keeps (across the way, not into the wall).
-const ENTRY_SPREAD_MAX := 1.5
-## Plan 26: a body coming in by a way clears the wall by this at least.
-const ENTRY_CLEAR := 0.05
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
 ## Rules §8ял.1 (sight_spot): the points round the hero tried on each ring, how
 ## often they are looked for again, how many of the nearest are measured by
@@ -409,9 +401,9 @@ func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 
 
 ## Instead of spawn_in() (rules §8, A4): the enemy comes in by the way `entry`
-## (Arena.entry_points()): it stands at its `at` and walks ENTRY_WALK along its
+## (Arena.entry_points()): it stands at its `at` and walks EntryPoint.WALK along its
 ## `inward` for `seconds`, no actions and no damage taken, with no mark on the
-## floor; from a vent it drops from ENTRY_VENT_HEIGHT.
+## floor; from a vent it drops from EntryPoint.VENT_HEIGHT.
 func enter_from(entry: Dictionary, seconds: float) -> void:
 	if health == null or seconds <= 0.0:
 		return
@@ -419,22 +411,22 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
 	# Plan 26 (the night bot: a loader pressed 7 cm into the wall as it came in):
 	# the way's spot is EntryPoint.DEPTH off the wall - a wider body starts as far
-	# in as its own radius and ENTRY_CLEAR.
-	var deeper := body_radius + ENTRY_CLEAR - EntryPoint.DEPTH
+	# in as its own radius and EntryPoint.CLEAR.
+	var deeper := body_radius + EntryPoint.CLEAR - EntryPoint.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
 		at += Enemy.flat(inward).normalized() * deeper
 	# The spread the spawner gave round the way is kept, across the way only (Q-12).
 	var spread := flat(global_position) - flat(at)
 	var into := flat(inward).normalized()
 	spread -= into * spread.dot(into)
-	if spread.length() > ENTRY_SPREAD_MAX:
+	if spread.length() > EntryPoint.SPREAD_MAX:
 		spread = Vector3.ZERO
 	global_position = Vector3(at.x + spread.x, FLOOR_Y, at.z + spread.z)
 	_spawn_total = seconds
 	_spawn_left = seconds
 	health.invulnerable = true
-	_entry_velocity = flat(inward).normalized() * (ENTRY_WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
-	_entry_drop = ENTRY_VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
+	_entry_velocity = flat(inward).normalized() * (EntryPoint.WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
+	_entry_drop = EntryPoint.VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
 	_entering = true
 	face(inward)
 	_show_spawn_progress()
@@ -1037,12 +1029,14 @@ func _world_hit(from: Vector3, to: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
+## Flat.of's and Flat.distance's old names: their readers move to Flat in stage 2's sweep, which
+## removes these two.
 static func flat(point: Vector3) -> Vector3:
-	return Vector3(point.x, 0.0, point.z)
+	return Flat.of(point)
 
 
 static func flat_distance(a: Vector3, b: Vector3) -> float:
-	return Vector2(a.x - b.x, a.z - b.z).length()
+	return Flat.distance(a, b)
 
 
 # --- for subclasses ---------------------------------------------------------

@@ -141,7 +141,7 @@ func _physics_process(delta: float) -> void:
 
 ## True when `world` is in its circle.
 func covers(world: Vector3) -> bool:
-	return Enemy.flat(world - global_position).length() <= RADIUS
+	return Flat.of(world - global_position).length() <= RADIUS
 
 
 ## Only over open floor (tier4.md §1.0 «Где падает»): CLEAR from its spot's edge

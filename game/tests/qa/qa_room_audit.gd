@@ -11,8 +11,8 @@
 ##     the hero;
 ##   - rules 8я-и (after the night bot's seeds 5, 9 (corridor_l) and 102 (3.1), 7 Dec): every
 ##     way in walked by the widest body of the waves (a brute's, a loader's, the Brigade's
-##     worker's): from its start (its radius and ENTRY_CLEAR off the wall) along the walk in
-##     (Enemy.enter_from: ENTRY_WALK) and on along that line to LINE_REACH from the wall free
+##     worker's): from its start (its radius and EntryPoint.CLEAR off the wall) along the walk in
+##     (Enemy.enter_from: EntryPoint.WALK) and on along that line to LINE_REACH from the wall free
 ##     for its body in the layout, the walk's end free of WORLD bodies, and from there its nav
 ##     finds a way to the hero (an empty way leaves it standing; the next one in presses it);
 ##   - points(): any points (a choice's things) free of WORLD bodies.
@@ -253,8 +253,8 @@ static func _walk_in(out: Array[Dictionary], space: PhysicsDirectSpaceState3D, a
 
 ## The widest coming-in body's radius and its walk in, read once from the game's scenes and
 ## scripts: {radius (grown by brute/scale), elite (and by elite/brute_scale), scene (as in the
-## scenes), margin (Enemy.NAV_MARGIN), clear (ENTRY_CLEAR), depth (EntryPoint.DEPTH), length
-## (ENTRY_WALK)}.
+## scenes), margin (Enemy.NAV_MARGIN), clear (EntryPoint.CLEAR), depth (EntryPoint.DEPTH), length
+## (EntryPoint.WALK)}.
 static func _walk_numbers() -> Dictionary:
 	if not _walk.is_empty():
 		return _walk
@@ -287,9 +287,9 @@ static func _walk_numbers() -> Dictionary:
 		"elite": scene_radius * grow * elite_grow,
 		"scene": scene_radius,
 		"margin": float(enemy.get("NAV_MARGIN", 0.05)),
-		"clear": float(enemy.get("ENTRY_CLEAR", 0.05)),
+		"clear": float(entry.get("CLEAR", 0.05)),
 		"depth": float(entry.get("DEPTH", 0.7)),
-		"length": float(enemy.get("ENTRY_WALK", 1.2)),
+		"length": float(entry.get("WALK", 1.2)),
 	}
 	return _walk
 

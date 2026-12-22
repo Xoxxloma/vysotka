@@ -33,6 +33,13 @@ const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
 const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
 ## The enemy appears this far in front of the wall.
 const DEPTH := 0.7
+## Coming in by it (Enemy.enter_from): how far an enemy walks in, how high a vent is that it
+## drops from, the spread round the way it keeps (across the way, not into the wall), and how
+## far a wider body clears the wall at least (plan 26) - the rooms lay their ways by them too.
+const WALK := 1.2
+const VENT_HEIGHT := 2.0
+const SPREAD_MAX := 1.5
+const CLEAR := 0.05
 ## Task 13 (§8д.8, Q-30): on a mass of the ducts, cut at vent/mass_height, an
 ## opening stays under its cut - a vent's grate and frame this far under it, a
 ## breach's broken top this far.

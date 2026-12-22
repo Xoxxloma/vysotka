@@ -230,7 +230,7 @@ func test_a_wide_body_comes_in_clear_of_the_wall() -> bool:
 	await _physics(1)
 	check(loader.body_radius > EntryPoint.DEPTH, "control: a loader wider than the way's depth: %.2f" % loader.body_radius)
 	loader.enter_from({"at": Vector3(WEST + EntryPoint.DEPTH, 0.0, 0.0), "inward": Vector3.RIGHT}, 1.0)
-	check(_in_from_wall(loader) >= loader.body_radius + Enemy.ENTRY_CLEAR - 0.01, "it starts clear of the wall: %.2f m in" % _in_from_wall(loader))
+	check(_in_from_wall(loader) >= loader.body_radius + EntryPoint.CLEAR - 0.01, "it starts clear of the wall: %.2f m in" % _in_from_wall(loader))
 	await _physics(70)
 	check_eq(loader.wall_rescues, 0, "never put back")
 	return true

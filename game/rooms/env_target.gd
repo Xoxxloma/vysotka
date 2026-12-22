@@ -367,7 +367,7 @@ func _explode(blame_kind: StringName, blame_source: Node) -> void:
 	var radius := tuned(&"env/barrel_radius")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, radius):
 		var owner := box.get_parent() as Node3D
-		var away := Enemy.flat(owner.global_position - here)
+		var away := Flat.of(owner.global_position - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD
 		if owner is Player:
 			(owner as Player).apply_knockback(direction * tuned(&"env/barrel_knockback"))
@@ -409,10 +409,10 @@ func _tick_jet(delta: float) -> void:
 ## ([starts, ends]): its two sides and its far end, JET_EDGE wide, their outer
 ## sides on the zone's border (the zone `_blow` hurts in); none across its middle.
 func jet_edges() -> Array[PackedVector3Array]:
-	var along := Enemy.flat(global_basis.z).normalized()
+	var along := Flat.of(global_basis.z).normalized()
 	var side := Vector3(-along.z, 0.0, along.x)
-	var start := Enemy.flat(global_position) + along * 0.2
-	var end := Enemy.flat(global_position) + along * (tuned(&"env/pipe_jet_length") - JET_EDGE * 0.5)
+	var start := Flat.of(global_position) + along * 0.2
+	var end := Flat.of(global_position) + along * (tuned(&"env/pipe_jet_length") - JET_EDGE * 0.5)
 	var off := side * (JET_WIDTH - JET_EDGE) * 0.5
 	var starts := PackedVector3Array([start - off, start + off, end - side * JET_WIDTH * 0.5])
 	var ends := PackedVector3Array([end - off + along * JET_EDGE * 0.5, end + off + along * JET_EDGE * 0.5, end + side * JET_WIDTH * 0.5])
@@ -426,14 +426,14 @@ func steam() -> SteamJet:
 
 ## One tick of the jet on everyone in it.
 func _blow() -> void:
-	var along := Enemy.flat(global_basis.z).normalized()
-	var start := Enemy.flat(global_position)
+	var along := Flat.of(global_basis.z).normalized()
+	var start := Flat.of(global_position)
 	var length := tuned(&"env/pipe_jet_length")
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX | Layers.ENEMY_HURTBOX, length + 1.0):
 		var owner := box.get_parent() as Node3D
 		if owner is Player or (owner is Enemy and not (owner as Enemy).is_active()):
 			continue
-		var offset := Enemy.flat(owner.global_position) - start
+		var offset := Flat.of(owner.global_position) - start
 		var ahead := offset.dot(along)
 		if ahead < 0.0 or ahead > length or absf(offset.dot(Vector3(-along.z, 0.0, along.x))) > JET_WIDTH * 0.5:
 			continue

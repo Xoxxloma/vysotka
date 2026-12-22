@@ -386,7 +386,7 @@ func _keeps_ways(group: Array[int]) -> bool:
 	if not is_instance_valid(arena) or group.is_empty():
 		return true
 	var radius: float = _floor_walkers().back()
-	var start := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
+	var start := maxf(EntryPoint.DEPTH, radius + EntryPoint.CLEAR)
 	var frame := Engine.get_physics_frames()
 	if frame != _ways_frame:
 		_ways_frame = frame

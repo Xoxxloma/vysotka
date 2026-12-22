@@ -2509,16 +2509,14 @@ layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/pickups/upgrade_pickup.gd | 1
 layer-up | game/player/player_revive.gd | 3
 layer-up | game/player/tumbler.gd | 1
-layer-up | game/rooms/barrel_blast.gd | 3
+layer-up | game/rooms/barrel_blast.gd | 2
 layer-up | game/rooms/basement_ally.gd | 2
 layer-up | game/rooms/basement_talk.gd | 3
 layer-up | game/rooms/conveyor.gd | 1
 layer-up | game/rooms/door.gd | 2
 layer-up | game/rooms/door_stencil.gd | 1
-layer-up | game/rooms/entry_points.gd | 1
 layer-up | game/rooms/env_target.gd | 2
 layer-up | game/rooms/machine_press.gd | 5
-layer-up | game/rooms/palace/chandelier.gd | 1
 layer-up | game/rooms/palace/palace_floor.gd | 4
 layer-up | game/rooms/palace/stage_trap.gd | 2
 layer-up | game/rooms/resident.gd | 4

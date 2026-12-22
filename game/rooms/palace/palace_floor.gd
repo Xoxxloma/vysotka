@@ -64,7 +64,7 @@ static func refresh(arena: Arena, rect: Rect2) -> void:
 static func set_out_of_circle(node: Node, centre: Vector3, radius: float) -> void:
 	var arena := arena_of(node)
 	for body in _bodies(node):
-		var away := Enemy.flat(body.global_position - centre)
+		var away := Flat.of(body.global_position - centre)
 		var room := radius + _radius_of(body) + SET_OUT
 		if away.length() >= room - SET_OUT:
 			continue

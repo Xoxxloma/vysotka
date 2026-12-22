@@ -109,7 +109,7 @@ static func _generated(id: StringName) -> bool:
 ## What stands in the walk's lane of the way in at `at` for the widest body: each
 ## thing's kind and rect (the room's walls, its holes too).
 func _in_the_way(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
-	var start := at + inward * maxf(EntryPoint.DEPTH, EntryPoints.WIDE_BODY + Enemy.ENTRY_CLEAR)
+	var start := at + inward * maxf(EntryPoint.DEPTH, EntryPoints.WIDE_BODY + EntryPoint.CLEAR)
 	var end := at + inward * EntryPoints.LINE_REACH
 	var lane := Rect2(start, Vector2.ZERO).expand(end).grow(EntryPoints.WIDE_BODY)
 	var found: Array[String] = []

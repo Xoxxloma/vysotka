@@ -23,7 +23,7 @@ const CHUTE_SHARE := 0.3
 const CLEAR_RADIUS := 0.5
 ## Rules §8яи (plan 26, the lead; QA's seed 5, room 1.11: a brute stood at the end of its way
 ## in with no way on, the next in by the same way pressed it into the wall - 50
-## put-backs in 9 s): the way in's walk (from EntryPoint.DEPTH, Enemy.ENTRY_WALK
+## put-backs in 9 s): the way in's walk (from EntryPoint.DEPTH, EntryPoint.WALK
 ## on) is clear for the widest body of the waves as it is in the game - grown
 ## (§8ж.4: the brute 0.65 x brute/scale 1.2; QA: the scene's 0.65 was too
 ## narrow; an elite's wider still goes by the best there is, WaveDirector) - its
@@ -181,7 +181,7 @@ static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
 
 ## Plan 26: the way in at `at` (its wall's point, `inward` into the room) -
 ## its walk clear for WIDE_BODY: from where such a body starts (its radius and
-## Enemy.ENTRY_CLEAR off the wall, EntryPoint.DEPTH at least) past the walk's
+## EntryPoint.CLEAR off the wall, EntryPoint.DEPTH at least) past the walk's
 ## end to LINE_REACH.
 static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> bool:
 	return clear_reach(layout, at, inward, radius) >= line_end() - 0.001
@@ -192,7 +192,7 @@ static func walk_clear(layout: RoomLayout, at: Vector2, inward: Vector2, radius:
 ## not even its start is.
 static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius: float = WIDE_BODY) -> float:
 	var end := line_end()
-	var along := maxf(EntryPoint.DEPTH, radius + Enemy.ENTRY_CLEAR)
+	var along := maxf(EntryPoint.DEPTH, radius + EntryPoint.CLEAR)
 	var reach := 0.0
 	while along <= end + 0.001:
 		if not layout.is_free(at + inward * along, radius):
@@ -204,9 +204,9 @@ static func clear_reach(layout: RoomLayout, at: Vector2, inward: Vector2, radius
 
 ## Plan 26, §8яи: where a way in's line ends for the check (m off the wall).
 static func line_end() -> float:
-	return maxf(EntryPoint.DEPTH + Enemy.ENTRY_WALK, LINE_REACH)
+	return maxf(EntryPoint.DEPTH + EntryPoint.WALK, LINE_REACH)
 
 
 ## Plan 26: where the walk of the way in at `at` ends.
 static func walk_end(at: Vector2, inward: Vector2) -> Vector2:
-	return at + inward * (EntryPoint.DEPTH + Enemy.ENTRY_WALK)
+	return at + inward * (EntryPoint.DEPTH + EntryPoint.WALK)

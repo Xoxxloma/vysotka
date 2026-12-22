@@ -309,7 +309,7 @@ static func _lay_remains(holder: Node3D, radius: float, size: Vector3, world: Wo
 			var query := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, 0.3, 0.0), from + way * (reach + 0.4) + Vector3(0.0, 0.3, 0.0), Layers.WORLD)
 			var hit := world.direct_space_state.intersect_ray(query)
 			if hit.has("position"):
-				reach = Enemy.flat((hit["position"] as Vector3) - from).length() - 0.4
+				reach = Flat.of((hit["position"] as Vector3) - from).length() - 0.4
 		if reach < size.x * 0.5:
 			continue
 		var sheet := BoxMesh.new()
