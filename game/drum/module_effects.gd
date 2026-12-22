@@ -291,7 +291,7 @@ func _physics_process(delta: float) -> void:
 
 ## Whose modules these are: the hero (the Hero contract: his aim, flight, teleport,
 ## casing) with a Health child.
-func setup(controller: DrumController, player: Node3D) -> void:
+func setup(controller: DrumController, player: Hero) -> void:
 	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
 		_controller.module_cast.disconnect(cast)
 	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
@@ -299,7 +299,7 @@ func setup(controller: DrumController, player: Node3D) -> void:
 	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
 		_controller.injected.disconnect(_on_skip_locked)
 	_controller = controller
-	_player = player as Hero
+	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)

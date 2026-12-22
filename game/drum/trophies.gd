@@ -172,10 +172,10 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whose trophies these are: the drum, its effects and the hero.
-func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
+func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> void:
 	_controller = controller
 	_effects = effects
-	_player = player as Hero
+	_player = player
 	_strike = player.get_node_or_null(^"WeaponMount/Strike") as Strike if player != null else null
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:

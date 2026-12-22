@@ -109,7 +109,7 @@ const LORE_TITLE_KEY := "LORE_%s_TITLE"
 const LORE_TEXT_KEY := "LORE_%s_TEXT"
 
 var _director: RunDirector
-var _player: Node3D
+var _player: Hero
 var _controller: DrumController
 var _health: Health
 ## The tasks counted this run (fixed at the shelter's door, RunDirector.lay_meta).
@@ -292,7 +292,7 @@ func _physics_process(delta: float) -> void:
 ## Whose run: the director (the tier, the upgrades taken) and the hero.
 func setup(director: RunDirector, player: Node3D) -> void:
 	_director = director
-	_player = player
+	_player = player as Hero
 	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
 		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
@@ -420,8 +420,8 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	_hazard_ids[enemy.get_instance_id()] = true
 	if _hazard_ids.size() >= HAZARDS_NEEDED:
 		_done(DRILL_HAZARDS)
-	if _has(SHPARGALKA) and _player.has_method(&"give_dash_charges"):
-		_player.call(&"give_dash_charges", roundi(tuned(&"perk/teacher/shpargalka_charges")))
+	if _has(SHPARGALKA):
+		_player.give_dash_charges(roundi(tuned(&"perk/teacher/shpargalka_charges")))
 
 
 func _on_room_started(info: Dictionary) -> void:

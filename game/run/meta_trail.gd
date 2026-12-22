@@ -125,7 +125,7 @@ class Strip:
 		return _material.albedo_color.a
 
 
-var _player: Node3D
+var _player: Hero
 var _strips: Array[Strip] = []
 ## The strip of the dash on now, null with none.
 var _growing: Strip
@@ -150,7 +150,7 @@ func _physics_process(delta: float) -> void:
 
 ## The hero whose dashes lay the strips.
 func setup(player: Node3D) -> void:
-	_player = player
+	_player = player as Hero
 
 
 ## A run or a room begins: no strips, no one immune.
@@ -191,7 +191,7 @@ func advance(delta: float) -> void:
 		return
 	_clock += delta
 	if _growing != null:
-		if is_instance_valid(_player) and _player.has_method(&"is_dashing") and not _player.call(&"is_dashing"):
+		if is_instance_valid(_player) and not _player.is_dashing():
 			# The dash ended without its signal (a stun, a hit, a pit): laid where he is.
 			_lay()
 		elif is_instance_valid(_player):

@@ -64,7 +64,7 @@ func _build(real_hero: bool, real_enemies: bool = false, tiers: int = 2) -> void
 	_director.setup(_arena, _player, _waves, scenes)
 	if real_hero:
 		var holder := add_node(Node.new())
-		_drum = Stage.add_drum(holder, _player).drum
+		_drum = Stage.add_drum(holder, _player as Hero).drum
 		_director.bind_drum(_drum)
 	_log = RunLog.new()
 	_log.directory = LOG_DIR

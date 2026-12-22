@@ -21,14 +21,13 @@
 class_name StyleCards
 extends RefCounted
 
-const TABLES: Array[GDScript] = [
-	preload("res://run/cards/heavy.gd"),
-	preload("res://run/cards/agile.gd"),
-	preload("res://run/cards/shooter.gd"),
-	preload("res://run/cards/neutral.gd"),
-	preload("res://run/cards/crossings.gd"),
-	preload("res://run/cards/psych.gd"),
-]
+const HEAVY := preload("res://run/cards/heavy.gd")
+const AGILE := preload("res://run/cards/agile.gd")
+const SHOOTER := preload("res://run/cards/shooter.gd")
+const NEUTRAL := preload("res://run/cards/neutral.gd")
+const CROSSINGS := preload("res://run/cards/crossings.gd")
+const PSYCH := preload("res://run/cards/psych.gd")
+const TABLES: Array[GDScript] = [HEAVY, AGILE, SHOOTER, NEUTRAL, CROSSINGS, PSYCH]
 
 static var _rows: Dictionary = {}
 static var _tables: Dictionary = {}
@@ -126,20 +125,55 @@ static func is_rung(id: StringName) -> bool:
 static func line(id: StringName) -> String:
 	if not has(id):
 		return ""
-	var written := str(_tables[id].call(&"line", id))
+	var written := _table_line(_tables[id], id)
 	return written if not written.is_empty() else str(row(id).get("text", ""))
+
+
+## `table`'s line() for `id` (each table's static functions, typed).
+static func _table_line(table: GDScript, id: StringName) -> String:
+	match table:
+		HEAVY:
+			return HEAVY.line(id)
+		AGILE:
+			return AGILE.line(id)
+		SHOOTER:
+			return SHOOTER.line(id)
+		NEUTRAL:
+			return NEUTRAL.line(id)
+		CROSSINGS:
+			return CROSSINGS.line(id)
+		PSYCH:
+			return PSYCH.line(id)
+	return ""
 
 
 ## Its tables' modifiers for `taken` (id -> times).
 static func apply(taken: Dictionary, add: Callable) -> void:
-	for table: GDScript in TABLES:
-		table.call(&"apply", taken, add)
+	HEAVY.apply(taken, add)
+	AGILE.apply(taken, add)
+	SHOOTER.apply(taken, add)
+	NEUTRAL.apply(taken, add)
+	CROSSINGS.apply(taken, add)
+	PSYCH.apply(taken, add)
 
 
 ## Card `id` taken in `run`: its table's on_take, when it has one.
 static func on_take(run: RunState, id: StringName) -> void:
-	if has(id):
-		_tables[id].call(&"on_take", run, id)
+	if not has(id):
+		return
+	match _tables[id]:
+		HEAVY:
+			HEAVY.on_take(run, id)
+		AGILE:
+			AGILE.on_take(run, id)
+		SHOOTER:
+			SHOOTER.on_take(run, id)
+		NEUTRAL:
+			NEUTRAL.on_take(run, id)
+		CROSSINGS:
+			CROSSINGS.on_take(run, id)
+		PSYCH:
+			PSYCH.on_take(run, id)
 
 
 ## A knob of the tables: its default (has_knob first).

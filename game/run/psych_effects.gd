@@ -77,7 +77,7 @@ const MANIA_TAG := &"mania"
 const FISTS := &"fists/damage_scale"
 const TAKEN := &"player/damage_taken_scale"
 
-var _player: Node3D
+var _player: Hero
 var _effects: ModuleEffects
 var _drum: DrumController
 var _clock: float = 0.0
@@ -103,7 +103,7 @@ static func register() -> void:
 
 
 ## The hero, the drum's effects, the drum.
-func setup(player: Node3D, effects: ModuleEffects, drum: DrumController) -> void:
+func setup(player: Hero, effects: ModuleEffects, drum: DrumController) -> void:
 	_player = player
 	_effects = effects
 	_drum = drum
@@ -221,10 +221,10 @@ func _on_breakdown() -> void:
 		var from := ModuleEffects._flat(_player.global_position)
 		for enemy in _effects.targets():
 			var away := ModuleEffects._flat(enemy.global_position) - from
-			if away.length() > tuned(&"straitjacket/radius") or not enemy.has_method(&"strike_push"):
+			if away.length() > tuned(&"straitjacket/radius") or enemy is not Enemy:
 				continue
 			var way := away.normalized() if away.length() > 0.05 else Vector3.FORWARD
-			enemy.call(&"strike_push", way * tuned(&"straitjacket/speed"), _player)
+			(enemy as Enemy).strike_push(way * tuned(&"straitjacket/speed"), _player)
 
 
 func _comedown() -> void:
@@ -269,7 +269,7 @@ func _on_dashed() -> void:
 ## (FightMetrics' «passed through»: Trophies.dash_touches) takes mania/dash_damage,
 ## once a dash.
 func _mania_strike() -> void:
-	if not is_instance_valid(_player) or not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+	if not is_instance_valid(_player) or not _player.is_dashing():
 		_mania_struck.clear()
 		return
 	if not mania_on() or not is_instance_valid(_effects):

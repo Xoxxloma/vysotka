@@ -144,12 +144,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roles/kamikaze_every": 3.0,
 	&"roles/kamikaze_count": 1.0,
 }
-## The places of the paths while the room templates say none (rules §8а.7).
-const FALLBACK_POOL: Dictionary[StringName, Array] = {
-	Tiers.STAIRS: [&"corridor_t", &"gallery_v2", &"corridor_l"],
-	Tiers.VENT: [&"corridor_l"],
-	Tiers.FLATS: [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
-}
 ## Orders tried before the example of the rules is taken as it is.
 const TRIES := 400
 
@@ -708,19 +702,9 @@ static func _shuffled(items: Array, rng: RandomNumberGenerator) -> void:
 
 # --- the places --------------------------------------------------------------------
 
-## The places of `path` on `tier` (RoomTemplates.tier_pool when there is one).
+## The places of `path` on `tier` (RoomTemplates.tier_pool).
 static func pool(path: StringName, tier: int = 1) -> Array[StringName]:
-	var out: Array[StringName] = []
-	var templates := load("res://rooms/room_templates.gd") as GDScript
-	if templates != null:
-		for method: Dictionary in templates.get_script_method_list():
-			if method.get("name", "") == "tier_pool":
-				for id: Variant in templates.call(&"tier_pool", path, tier):
-					out.append(StringName(str(id)))
-				return out
-	for id: StringName in FALLBACK_POOL.get(path, []):
-		out.append(id)
-	return out
+	return RoomTemplates.tier_pool(path, tier)
 
 
 ## The places of `path` not had yet: each plain and mirrored version is one (§8а.8).
@@ -787,13 +771,7 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 
 ## The place `path` gives first on `tier` (RoomTemplates.tier_first); &"" for none.
 static func first_place(path: StringName, tier: int = 1) -> StringName:
-	var templates := load("res://rooms/room_templates.gd") as GDScript
-	if templates == null:
-		return &""
-	for method: Dictionary in templates.get_script_method_list():
-		if method.get("name", "") == "tier_first":
-			return StringName(str(templates.call(&"tier_first", path, tier)))
-	return &""
+	return RoomTemplates.tier_first(path, tier)
 
 
 # --- the waves ---------------------------------------------------------------------

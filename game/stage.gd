@@ -29,7 +29,7 @@ class DrumRig:
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
 	## Rules §8яо.4-5 (task 34): the run's dash upgrades (dash_upgrades.gd).
-	var dash_ups: Node3D
+	var dash_ups: DASH_UPGRADES
 	var shooter: ShooterEffects
 
 
@@ -57,7 +57,7 @@ static func camera_bounds(room: Rect2) -> Rect2:
 ## and the psychosis scale are the interface's: RunOverlay.bind_drum(). The hero's
 ## strong strike reads the drum's psychosis through the Callable given here, and its
 ## break is said beside him from here (the strike names neither the drum nor the interface).
-static func add_drum(parent: Node, player: Node3D) -> DrumRig:
+static func add_drum(parent: Node, player: Hero) -> DrumRig:
 	var rig := DrumRig.new()
 	rig.drum = DrumController.new()
 	rig.drum.name = "DrumController"

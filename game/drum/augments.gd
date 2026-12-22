@@ -123,10 +123,10 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whose augments these are: the drum, its effects (the wave) and the hero.
-func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
+func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> void:
 	_controller = controller
 	_effects = effects
-	_player = player as Hero
+	_player = player
 	var levels := LEVELS.new()
 	add_child(levels)
 	levels.setup(controller, effects, player)

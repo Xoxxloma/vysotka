@@ -78,6 +78,7 @@ const LEVELED: Dictionary[StringName, Array] = {
 }
 ## The share a unit over the floor reads as a whole percent within this.
 const WHOLE := 0.02
+const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 
 ## The card's line by its knobs at its level (the catalog's word for word: at power
@@ -105,12 +106,12 @@ static func line(id: StringName) -> String:
 ## §8яу.45 (task 58; the scriptwriter's 67.4): with the psychosis ladder on its cards'
 ## numbers × `ladder/psych_cards` (PsychEffects.card_scale) - their lines say them so.
 static func ladder() -> float:
-	return float((load("res://run/psych_effects.gd") as GDScript).call(&"card_scale"))
+	return PSYCH_EFFECTS.card_scale()
 
 
 ## Task 81.3: «Препарат Н-7»'s own cap (PsychEffects' psy/held_max) - its card says it.
 static func held_max() -> float:
-	return float((load("res://run/psych_effects.gd") as GDScript).call(&"tuned", &"psy/held_max"))
+	return PSYCH_EFFECTS.tuned(&"psy/held_max")
 
 
 ## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by

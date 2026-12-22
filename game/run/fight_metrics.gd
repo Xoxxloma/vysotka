@@ -92,7 +92,7 @@ const ROLE_FUSED := &"fused"
 ## Game seconds since the run began.
 var clock: float = 0.0
 
-var _player: Node3D
+var _player: Hero
 var _first_use: Dictionary = {}
 var _room: Dictionary = {}
 var _streak_first: float = -1.0
@@ -107,7 +107,7 @@ var _waiting_samples: Array[int] = []
 var _flow_left: float = 0.0
 ## Enemy instance id -> when it was first seen on its feet (this room).
 var _seen_at: Dictionary[int, float] = {}
-var _alive_healers: Dictionary[int, Object] = {}
+var _alive_healers: Dictionary[int, Support] = {}
 var _shooter_state: Dictionary[int, int] = {}
 ## Creep instance id -> how many times it had turned hard when last seen.
 var _poise_counts: Dictionary[int, int] = {}
@@ -127,7 +127,7 @@ var _dash_passed: Dictionary[int, bool] = {}
 
 
 func attach(player: Node3D) -> void:
-	_player = player
+	_player = player as Hero
 	for connection in _connections():
 		var bus_signal: Signal = connection[0]
 		if not bus_signal.is_connected(connection[1]):
@@ -224,7 +224,7 @@ func tick(delta: float, fighting: bool) -> void:
 	if not fighting:
 		return
 	for enemy in enemies:
-		if enemy.role == ROLE_SHOOTER and enemy.has_method(&"is_aiming") and enemy.call(&"is_aiming"):
+		if enemy.role == ROLE_SHOOTER and enemy is Shooter and (enemy as Shooter).is_aiming():
 			var shooters: Dictionary = _room["shooters"]
 			shooters["aimed_sec"] += delta
 			if _covered_from(enemy):
@@ -235,7 +235,7 @@ func tick(delta: float, fighting: bool) -> void:
 		_flow_samples.append(enemies.size())
 		var waiting := 0
 		for enemy in enemies:
-			if enemy.has_method(&"is_waiting_for_token") and enemy.call(&"is_waiting_for_token"):
+			if enemy is Creep and (enemy as Creep).is_waiting_for_token():
 				waiting += 1
 		_waiting_samples.append(waiting)
 	if clock - _last_action_at >= IDLE_AFTER_SEC and not _enemy_within(enemies, IDLE_RADIUS):
@@ -255,11 +255,11 @@ func room_record() -> Dictionary:
 	out["idle_sec"] = _round(out["idle_sec"])
 	var healers: Dictionary = out["healers"]
 	for id: int in _alive_healers:
-		var healer: Object = _alive_healers[id]
+		var healer: Variant = _alive_healers[id]
 		if is_instance_valid(healer):
 			healers["lived_sec"] += clock - _seen_at.get(id, clock)
-			healers["healed"] += float(healer.get(&"healed_total"))
-			healers["held_sec"] += float(healer.get(&"held_sec"))
+			healers["healed"] += (healer as Support).healed_total
+			healers["held_sec"] += (healer as Support).held_sec
 	healers["lived_sec"] = _round(healers["lived_sec"])
 	healers["healed"] = _round(healers["healed"])
 	healers["held_sec"] = _round(healers["held_sec"])
@@ -407,7 +407,7 @@ func _on_player_crit(_enemy: Node3D, _hit: HitInfo) -> void:
 ## §8яф.17 (task 56): while he dashes, each enemy his body touches - once a dash -
 ## is one passed through (the critic's model: 0.3 a dash of the author's).
 func _count_dash_through(enemies: Array[Enemy]) -> void:
-	if not is_instance_valid(_player) or not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+	if not is_instance_valid(_player) or not _player.is_dashing():
 		_dash_passed.clear()
 		return
 	var reach := Tuning.f(&"trophy/coupling/reach", Trophies.TUNING[&"trophy/coupling/reach"])
@@ -433,8 +433,8 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if _alive_healers.has(id):
 		var healers: Dictionary = _room["healers"]
 		healers["lived_sec"] += clock - _seen_at.get(id, clock)
-		healers["healed"] += float(enemy.get(&"healed_total"))
-		healers["held_sec"] += float(enemy.get(&"held_sec"))
+		healers["healed"] += (enemy as Support).healed_total
+		healers["held_sec"] += (enemy as Support).held_sec
 		_alive_healers.erase(id)
 
 
@@ -451,10 +451,10 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		_room["brutes"]["friendly_hits"][brute_attack(hit.tag)] += 1
 	if not _by_hero(hit):
 		return
-	if victim.role == ROLE_CREEP and victim.get(&"last_hit_found_poised") == true:
+	if victim.role == ROLE_CREEP and victim is Creep and (victim as Creep).last_hit_found_poised:
 		_room["creeps"]["hits_while_poised"] += 1
 	if victim.role == ROLE_BRUTE:
-		var state: int = victim.get(&"state")
+		var state: int = (victim as Brute).state if victim is Brute else -1
 		if state == Brute.State.TELEGRAPH or state == Brute.State.PISTON or state == Brute.State.CHARGE_WINDUP:
 			_room["brutes"]["hits_in_windup"] += 1
 		elif state == Brute.State.JAMMED:
@@ -485,9 +485,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 
 func _on_swung() -> void:
-	var fists := _player.get_node_or_null(FISTS_PATH) if is_instance_valid(_player) else null
+	var fists := _player.get_node_or_null(FISTS_PATH) as Fists if is_instance_valid(_player) else null
 	# The strike out of a dash swings too: it is counted when it lands (player_dash_struck).
-	if fists != null and fists.has_method(&"is_dash_striking") and fists.call(&"is_dash_striking"):
+	if fists != null and fists.is_dash_striking():
 		return
 	_act("punch")
 
@@ -632,7 +632,8 @@ func _see(enemy: Enemy) -> void:
 		match enemy.role:
 			ROLE_SUPPORT:
 				_room["healers"]["seen"] += 1
-				_alive_healers[id] = enemy
+				if enemy is Support:
+					_alive_healers[id] = enemy
 			ROLE_BRUTE:
 				_room["brutes"]["seen"] += 1
 			ROLE_SHOOTER:
@@ -642,12 +643,12 @@ func _see(enemy: Enemy) -> void:
 				(_room["fused"] as Array).append(_fused_entry[id])
 	if enemy is Brute:
 		_see_charge(enemy as Brute)
-	if enemy.role == ROLE_CREEP:
-		var count: int = enemy.get(&"poise_count")
+	if enemy.role == ROLE_CREEP and enemy is Creep:
+		var count := (enemy as Creep).poise_count
 		_room["creeps"]["poised"] += maxi(count - _poise_counts.get(id, 0), 0)
 		_poise_counts[id] = count
-	if enemy.role == ROLE_SHOOTER:
-		var state: int = enemy.get(&"state")
+	if enemy.role == ROLE_SHOOTER and enemy is Shooter:
+		var state: int = (enemy as Shooter).state
 		if state == Shooter.State.BURST and _shooter_state.get(id, -1) != Shooter.State.BURST:
 			_room["shooters"]["bursts"] += 1
 			if _covered_from(enemy):
@@ -694,8 +695,8 @@ static func _median(sorted: Array) -> float:
 
 ## Task 33.6: a fused's moves nearer the fight so far (33.2), 0 for none.
 static func _moves_of(fused: Object) -> int:
-	var regroup: Variant = fused.get(&"regroup") if is_instance_valid(fused) else null
-	return int((regroup as Object).get(&"moves")) if regroup is Object else 0
+	var body: Fused = fused as Fused if is_instance_valid(fused) else null
+	return body.regroup.moves if body != null and body.regroup != null else 0
 
 
 static func _round(value: float) -> float:

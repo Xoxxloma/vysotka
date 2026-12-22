@@ -122,7 +122,7 @@ class Strip:
 		return false
 
 
-var _player: Node3D
+var _player: Hero
 var _effects: ModuleEffects
 var _strips: Array[Strip] = []
 var _growing: Strip
@@ -145,7 +145,7 @@ static func landing_on() -> bool:
 
 
 ## The hero whose dashes these are; the drum's effects that strike for him.
-func setup(player: Node3D, effects: ModuleEffects) -> void:
+func setup(player: Hero, effects: ModuleEffects) -> void:
 	_player = player
 	_effects = effects
 
@@ -194,7 +194,7 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	if _growing != null:
-		if is_instance_valid(_player) and _player.has_method(&"is_dashing") and not _player.call(&"is_dashing"):
+		if is_instance_valid(_player) and not _player.is_dashing():
 			_lay()
 		elif is_instance_valid(_player):
 			_growing.stretch(_player.global_position)
@@ -318,7 +318,7 @@ func _ram_through() -> void:
 	var share := tuned(&"tupolin/hit")
 	if share <= 0.0 or not is_instance_valid(_player) or not is_instance_valid(_effects):
 		return
-	if not _player.has_method(&"is_dashing") or not _player.call(&"is_dashing"):
+	if not _player.is_dashing():
 		return
 	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", Fists.TUNING[&"fists/damage_scale"])
 	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)

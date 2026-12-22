@@ -36,9 +36,9 @@ const SOURCE := &"style_effects"
 const BUCKSHOT_TAG := &"buckshot"
 const BURSTS := preload("res://art/burst_looks.gd")
 
-var _player: Node3D
+var _player: Hero
 var _effects: ModuleEffects
-var _drum: Node
+var _drum: DrumController
 var _clock: float = 0.0
 ## A dash began since the last blow; «Выпад» may come again from then.
 var _dashed: bool = false
@@ -56,7 +56,7 @@ static func tuned(key: StringName) -> float:
 
 
 ## The hero, the drum's effects that strike for him, the drum.
-func setup(player: Node3D, effects: ModuleEffects, drum: Node) -> void:
+func setup(player: Hero, effects: ModuleEffects, drum: DrumController) -> void:
 	_player = player
 	_effects = effects
 	_drum = drum
@@ -114,8 +114,8 @@ func _on_dashed() -> void:
 
 func _on_crit(_enemy: Node3D, _hit: HitInfo) -> void:
 	var seconds := tuned(&"style/spark")
-	if seconds > 0.0 and is_instance_valid(_drum) and _drum.has_method(&"cut_cooldown"):
-		_drum.call(&"cut_cooldown", seconds)
+	if seconds > 0.0 and is_instance_valid(_drum):
+		_drum.cut_cooldown(seconds)
 
 
 func _on_drum_fired(result: Dictionary) -> void:

@@ -48,6 +48,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/double_count": 2.0,
 }
 const POWERED: Dictionary[StringName, int] = {}
+const SHOOTER := preload("res://run/cards/shooter.gd")
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
 ## The card's line by its knobs ("": the row's text - StyleCards.line).
@@ -55,15 +58,14 @@ static func line(id: StringName) -> String:
 	if id == &"dash_ram":
 		# Task 66: the strong strike's push as it is (the loop's solo blow 17, Strike.push).
 		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
-	if id == &"double_count" and load("res://drum/drum_wheel.gd").call(&"is_on"):
+	if id == &"double_count" and WHEEL.is_on():
 		# Task 67: under the wheel its own deed - the click's.
-		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % preload("res://run/cards/shooter.gd").times_word(Upgrades.tuned(&"upgrade/double_count"))
+		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % SHOOTER.times_word(Upgrades.tuned(&"upgrade/double_count"))
 	if id == &"buckshot":
 		# Task 67: the strong strike's blow as it is now (the loop's solo one, the fists' scale in it).
-		var effects := load("res://run/style_effects.gd") as GDScript
 		return "Выстрел бьёт и всех в %s м вокруг: %d урона, отброс %d м/с. Если враг ближе %s м." % [
-			Strings.decimal(effects.call(&"tuned", &"style/buckshot_radius")), roundi(effects.call(&"buckshot_damage")),
-			roundi(Strike.push()), Strings.decimal(effects.call(&"tuned", &"style/buckshot_near"))]
+			Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_radius")), roundi(STYLE_EFFECTS.buckshot_damage()),
+			roundi(Strike.push()), Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_near"))]
 	return ""
 
 
