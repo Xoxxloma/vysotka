@@ -1,35 +1,12 @@
-## The cleaner's general cleaning (rules §7а.4, task 25's §8яд.7, task 59's §8яц.7):
-## her runs across the room at `boss/cleaner/charge_speed` through the hero and the
-## creeps (each hit once, pushed off her path), no further than `charge_reach`.
-## - A wall, a column or a chunk met ahead - a crash: in phases 2-3 one run again
-##   after her first (`charge_rewindup`), else stunned `charge_stun` (the window).
-## - Her reach out short of a wall - a slip to a stop; §8яц.7 (the author: «не более
-##   4-5 раз, иначе это будет бесконечно»): no window - she turns to him and runs
-##   again (`turn_windup`, its red strip as the first run's), in every phase.
-## - No more than `charge_turns` runs a cleaning, the first counted; after the last
-##   she stands stunned as after a crash.
-## - Task 68.4 (the author 16.12: «разгоны тоже её медленные и предсказуемые»): mid-run
-##   she bends her way to the hero, `charge_steer` °/s at most, while he is ahead of her
-##   and this run has not reached him - a last moment's step aside no longer always clear.
-## - Task 79.3 (the author on task-78: «уборщица одновременно кидает камни с потолка и
-##   бежит и эти два перка не стыкуются»; then «на траектории ее бега чтобы камни не
-##   падали»): her collapse may fall while she runs, never on her way. A chunk that
-##   begins to fall in a run's windup or the run (off_way) lands off her way - its
-##   strip from her along her aim to its end and from her to the hero ahead (she
-##   bends to him), her body, the chunk's lying footprint and WAY_MARGIN wide - set
-##   out across her aim to the strip's nearer edge, or the other; neither free, it
-##   does not fall. A shadow already on that strip as a run's windup begins goes out
-##   with no fall (clear_way).
-## The record (§7а.11, her combos' tally «cleaning»): cleanings, runs, crashes, ended
-## by the limit, the hero's health lost to her turns. Moved out of boss.gd (its
-## size, engineering §2); the Boss calls it. No class_name:
-## preload("res://enemies/boss_runs.gd").
+## The cleaner's general cleaning (§7а.4, §8яд.7, §8яц.7): runs across the room at `boss/cleaner/charge_speed`
+## through the hero and the creeps (each hit once, pushed off), no further than `charge_reach`; at most
+## `charge_turns` runs. Tallied as «cleaning» (§7а.11). The Boss calls it; preload it.
 extends RefCounted
 
 const ROW := "cleaning"
 ## Her body on a run's way: the bodies she passes through.
 const THROUGH := Layers.ENEMY_BODY | Layers.PLAYER_BODY
-## Task 79.3: a chunk lands this far clear of her way at least (m), past her body and its footprint.
+## A chunk lands this far clear of her way at least (m), past her body and its footprint.
 const WAY_MARGIN := 0.3
 
 var b: Boss
@@ -67,8 +44,8 @@ func windup_sec() -> float:
 	return b._windup_knob(&"boss/cleaner/charge_windup")
 
 
-## Where her run would end: the first wall, column or chunk along her aim - no
-## further than `boss/cleaner/charge_reach` (task 25, section 7).
+## Where her run would end: the first wall, column or chunk along her aim - no further than
+## `boss/cleaner/charge_reach` (§8яд.7).
 func end_point() -> Vector3:
 	var reach := minf(Boss.CHARGE_REACH, b.tune(&"boss/cleaner/charge_reach"))
 	var from := Flat.of(b.global_position) + Vector3(0.0, 0.5, 0.0)
@@ -93,9 +70,9 @@ func start() -> void:
 
 
 func tick(delta: float) -> void:
-	# Task 25, section 7: no further than the reach - its last stretch a slip, her
-	# speed falling evenly to a stop at its end (v = v0 * sqrt(left / slide)).
-	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5, task 60.4.
+	# §8яд.7: no further than the reach - its last stretch a slip, her speed falling evenly to a stop at its
+	# end (v = v0 * sqrt(left / slide)).
+	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5
 	var left := b.tune(&"boss/cleaner/charge_reach") - Flat.of(b.global_position).distance_to(_from)
 	var slide := speed * Boss.SLIP_SLIDE_SEC * 0.5
 	if left < slide:
@@ -118,8 +95,8 @@ func tick(delta: float) -> void:
 		_crash()
 
 
-## 68.4: her aim turned towards the hero by `charge_steer` °/s at most - only while he is
-## ahead of her (past him she runs on) and this run has not reached him.
+## Mid-run she bends her way towards the hero, `charge_steer` °/s at most, so a last moment's step aside is not
+## always clear - only while he is ahead of her (past him she runs on) and this run has not reached him.
 func _steer(delta: float) -> void:
 	if _reached or not b.has_live_target():
 		return
@@ -144,13 +121,14 @@ func _strike_on(here: Vector3) -> void:
 			b.combos.note(ROW, "turn_hero_damage", blow.amount)
 
 
-## Task 79.3: her run's windup or the run now (her way kept clear of her chunks).
+## Her run's windup or the run now (her way kept clear of her chunks).
 func on_way() -> bool:
 	return b.state == Boss.State.CHARGE or (b.state == Boss.State.WINDUP and b.attack == Boss.CHARGE)
 
 
-## Task 79.3: where a chunk of `radius` beginning to fall at `spot` lands - `spot`, or
-## off her way while she runs (see the top); Vector3.INF: it does not fall.
+## Where a chunk of `radius` beginning to fall at `spot` lands: `spot`, or, while she runs, off her way - the strip
+## along her aim to its end and to the hero ahead, her body, the chunk's footprint and WAY_MARGIN wide - set out
+## across her aim to the nearer edge, or the other; Vector3.INF: neither free, it does not fall.
 func off_way(spot: Vector3, radius: float) -> Vector3:
 	if not on_way():
 		return spot
@@ -169,7 +147,7 @@ func off_way(spot: Vector3, radius: float) -> Vector3:
 	return Vector3.INF
 
 
-## Task 79.3: her chunks still in shadow on her way as a run's windup begins go out, no fall.
+## Her chunks still in shadow on her way as a run's windup begins go out, no fall.
 func clear_way() -> void:
 	var lines := _way_lines()
 	for node in b.get_tree().get_nodes_in_group(BossChunk.GROUP):
@@ -178,8 +156,8 @@ func clear_way() -> void:
 			chunk.call_off()
 
 
-## Her way now as pairs of points (from, to): along her aim to its end; to the hero
-## ahead of her and a body past him (she bends to him on her run, 68.4).
+## Her way now as pairs of points (from, to): along her aim to its end; to the hero ahead of her and a body past
+## him (she bends to him on her run).
 func _way_lines() -> PackedVector3Array:
 	var here := Flat.of(b.global_position)
 	var out := PackedVector3Array([here, end_point()])
@@ -221,8 +199,8 @@ func cut() -> void:
 		b.collision_mask |= THROUGH
 
 
-## Task 25, section 7: her run's reach ended short of a wall - she slipped to a
-## stop; §8яц.7: she turns to him and runs again, or her last run is over.
+## Her run's reach ended short of a wall: she slipped to a stop (§8яд.7). No window: she turns to him and runs again
+## (`turn_windup`, its red strip as the first run's) in every phase (§8яц.7), or her last run is over.
 func _slip() -> void:
 	b.stop()
 	b.collision_mask |= THROUGH
@@ -235,8 +213,8 @@ func _slip() -> void:
 	_stunned(false)
 
 
-## She hits a wall, a column or a chunk: in phases 2-3 she charges once more after
-## her first crash (within her runs), then she is stunned (§7а.4: the window).
+## She hits a wall, a column or a chunk: in phases 2-3 she charges once more after her first crash
+## (`charge_rewindup`, within her runs), then she is stunned `charge_stun` (§7а.4: the window).
 func _crash() -> void:
 	b.stop()
 	b.collision_mask |= THROUGH
@@ -260,9 +238,9 @@ func _run_again(seconds: float, way: Vector3, turn: bool) -> void:
 	b._windup(Boss.CHARGE)
 
 
-## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). Task 78.7:
-## `crashed` - stunned always (mid-wave the wave goes on after it); her last run with
-## no crash - stunned only at a wave's end (or alone), mid-wave the next step straight on.
+## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). `crashed` - stunned always (mid-wave the
+## wave goes on after it); her last run with no crash - stunned only at a wave's end (or alone), mid-wave the
+## next step straight on.
 func _stunned(crashed: bool) -> void:
 	charges_left = 0
 	b.attack = &""

@@ -1,22 +1,6 @@
-## Rules §8яц.6 (task 59, the author: «у легких атак кажется не хватает какого то
-## заключительного удара или наскока на гг / тяжелая атака сильно предсказуема и она
-## одна»; «П1 и П2 можно брать», the yank: «да можно добавить»; the critic's package
-## П1, `.logs/critic/t59/trio59.md`): the cook finishes what she began.
-## - Her ladle's series ends by where the hero is: within the blow from above and a
-##   step of the series - that blow (its step taken over its windup); within
-##   `boss/cook/lunge_len` - «Выпад»; further - the fan of knives.
-## - «Выпад», her own lunge: a red strip `lunge_width` wide from her to him, no longer
-##   than lunge_len, filling over `lunge_windup` and following him; at its end the way
-##   is taken and she flies along it at `lunge_speed` to its end - a wall, a column or
-##   an edge stop her, she never falls; `lunge_damage` and `lunge_push` to whoever is
-##   on it (his dash passes, §1); then she stands open `lunge_open`, not stunned - the
-##   window of the combo it ends (BossCombos.after).
-## - After the blow from above her ladle comes out of the floor: `yank_at` into her
-##   window a red arc of `yank_arc` on `yank_range` before her (where the ladle is
-##   stuck, she does not turn) for `yank_windup`, then `yank_damage` and `yank_push`
-##   to the one standing in it; open to the window's end.
-## Each counted in her combos' tally (§7а.11, run_log_bosses). The Boss calls it; no
-## class_name: preload("res://enemies/boss_cook.gd").
+## The cook finishes what she began (§8яц.6): her ladle's series ends by where the hero is, with her own lunge
+## «Выпад», and her ladle is torn out of the floor after the blow from above. Each counted in her combos' tally
+## (§7а.11, run_log_bosses). The Boss calls it; preload it.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -24,20 +8,20 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/lunge_windup": 0.5,
 	&"boss/cook/lunge_width": 1.2,
 	&"boss/cook/lunge_speed": 28.0,
-	&"boss/cook/lunge_damage": 10.0,  # Task 85.3: x0.8 (was 12.0)
+	&"boss/cook/lunge_damage": 10.0,
 	&"boss/cook/lunge_push": 8.0,
 	&"boss/cook/lunge_open": 1.2,
 	&"boss/cook/yank_at": 0.6,
 	&"boss/cook/yank_windup": 0.3,
 	&"boss/cook/yank_arc": 120.0,
 	&"boss/cook/yank_range": 2.2,
-	&"boss/cook/yank_damage": 5.0,  # Task 85.3: x0.8 (was 6.0)
+	&"boss/cook/yank_damage": 5.0,
 	&"boss/cook/yank_push": 6.0,
 }
 const LUNGE_TAG := &"lunge"
 const YANK_TAG := &"yank"
-## Their sounds (task 59, from the files there are: audio/enemy_sfx.gd): «Выпад» a
-## whoosh as she flies, a body's ram on whom she hits; the ladle torn out of the floor.
+## Their sounds (audio/enemy_sfx.gd): «Выпад» a whoosh as she flies, a body's ram on whom she hits; the ladle torn
+## out of the floor.
 const LUNGE_SOUND := &"cook_lunge"
 const LUNGE_HIT_SOUND := &"cook_lunge_hit"
 const YANK_SOUND := &"cook_yank"
@@ -71,7 +55,9 @@ func _init(host: Boss) -> void:
 
 # --- the series' end ------------------------------------------------------------
 
-## The blow that ends her ladle's series by where the hero is (§8яц.6).
+## The blow that ends her ladle's series by where the hero is (§8яц.6): within the blow from above and a step of
+## the series - that blow (its step taken over its windup); within `boss/cook/lunge_len` - «Выпад»; further - the
+## fan of knives.
 func series_end() -> StringName:
 	var distance := b.distance_to_target()
 	var end := Boss.KNIVES
@@ -114,7 +100,8 @@ func lunge_end(here: Vector3) -> Vector3:
 	return stop if (stop - here).dot(b._aim) > 0.0 else here
 
 
-## Its windup: the strip follows him, its fill grows to the blow.
+## Its windup: a red strip `lunge_width` wide from her to him, no longer than lunge_len, following him, its fill
+## growing over `lunge_windup` to the blow.
 func draw_lunge() -> void:
 	if b.has_live_target():
 		b._aim = b.direction_to_target()
@@ -124,7 +111,8 @@ func draw_lunge() -> void:
 	b.telegraph.show_path(here, end, here.lerp(end, b._windup_share()), b.tune(&"boss/cook/lunge_width"))
 
 
-## The lunge now, along the way its windup ended on.
+## The lunge now, along the way its windup ended on, at `lunge_speed`: a wall, a column or an edge stops her, she
+## never falls; `lunge_damage` and `lunge_push` to whoever is on it (his dash passes, §1).
 func start_lunge() -> void:
 	_from = Flat.of(b.global_position)
 	_length = _from.distance_to(lunge_end(_from))
@@ -166,7 +154,7 @@ func _strike_on(here: Vector3) -> void:
 			b.combos.note(LUNGE_ROW, "hero_damage", blow.amount)
 
 
-## Down at the lunge's end: open lunge_open (a combo's window or its next step).
+## Down at the lunge's end: open lunge_open, not stunned (the window of the combo it ends, BossCombos.after).
 func _land() -> void:
 	b.stop()
 	body_back()
@@ -181,14 +169,16 @@ func body_back() -> void:
 	b.collision_layer |= Layers.ENEMY_BODY
 
 
-## «Выпад»'s speed now (§7а.5, task 60.4: phase 3 ×boss/phase_3_pace).
+## «Выпад»'s speed now (§7а.5: phase 3 ×boss/phase_3_pace).
 func lunge_speed() -> float:
 	return b.tune(&"boss/cook/lunge_speed") * b.combos.phase_pace(b)
 
 
 # --- the ladle's yank -----------------------------------------------------------
 
-## The blow from above has landed: her yank comes yank_at into her window.
+## The blow from above has landed: her yank comes yank_at into her window - a red arc of `yank_arc` on
+## `yank_range` before her (where the ladle is stuck) for `yank_windup`, then `yank_damage` and `yank_push` to
+## the one in it; open to the window's end.
 func arm_yank() -> void:
 	_yank_in = b.tune(&"boss/cook/yank_at")
 	_yank_left = -1.0

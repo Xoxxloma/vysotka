@@ -1,8 +1,6 @@
-## A knife of the Triple-Faced's cook (rules §7а.4: a fan of 7, 18 m/s): it
-## flies as a rivet does - stopped by walls and by the hero, through enemies on
-## their feet - and hurts as a knife (HitInfo tag KNIFE_TAG). It looks like one
-## of the three knives of boss_knives (each cut out of the model's one mesh, the
-## blade ahead, flat), taken in turn; a rivet's head while there is no model.
+## A knife of the Triple-Faced's cook (§7а.4: a fan of 7, 18 m/s): flies as a rivet does - stopped by walls and
+## the hero, through standing enemies - and hurts as a knife (KNIFE_TAG). Looks like one of the model's three
+## knives in turn; a rivet's head without the model.
 class_name BossKnife
 extends Rivet
 
@@ -35,9 +33,7 @@ func _ready() -> void:
 	add_child(knife)
 
 
-## Her fall ends her fight (the tier's exit is written then): her knives still
-## in the air go with her - one thrown before it hurt him after (QA Q-26's
-## knives from her front reach him more often than those from behind her did).
+## Her fall ends her fight: her knives still in the air go with her, so none thrown before hurts him after.
 func _on_boss_fell(boss: Node3D) -> void:
 	if boss == source:
 		queue_free()
@@ -194,7 +190,7 @@ static func _knife_of(triangles: PackedInt32Array, verts: PackedVector3Array, no
 	return mesh
 
 
-## Task 47.7 (No. 94): a knife's hit, not a rivet's.
+## A knife's hit, not a rivet's.
 func _hit_sound() -> StringName:
 	return &"knife_hit"
 

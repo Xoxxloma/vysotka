@@ -1,24 +1,6 @@
-## The concierge's walk and her answer at close range. Rules §7а.3 (task 7): she keeps
-## `boss/concierge/keep_min`-`keep_max` off the hero; under her shield she stands (its
-## tick). §8яш.2 (task 64.11, the author: «в форме вахтерши не имеет ближней атаки и
-## просто стоит и получает урон»; his pick «А и Б», the lead's numbers):
-## - А «Не положено!»: the hero within `rebuff_near` of her for `rebuff_hold` on end,
-##   her keys in her hand - a red circle of `rebuff_near` round her filling over
-##   `rebuff_windup_<phase>` (0.7 / 0.6 / 0.5), then the bunch of keys swung round:
-##   `rebuff_damage` and a push of `rebuff_push` away from her (towards her creeps).
-## - Б «Свисток в упор», from phase `blast_phase`: the hero within `blast_near` who struck
-##   her `blast_hits` times in the last `blast_hits_sec` - a red cone of `blast_arc` and
-##   `blast_range` the way he was as it began, `blast_windup`, then her whistle: no
-##   damage, a push of `blast_push` and the hero stunned `blast_stun` (his dash's
-##   i-frames pass it, as any blow).
-## Either from her pause only (no blow of hers winding up, not in her change, not under
-## her shield); one at a time, `close_every` from one's blow to the next windup; when
-## both may come, the other than the last. No faster windups in phase 3 (the lead's
-## numbers: 0.5 is the floor of §7а.2). Each in her combos' tally (§7а.11): count,
-## hits, the hero's damage. Task 68.3 (the author 16.12: «ты её можешь дико пушить… она
-## свистит, ближний бой редко, и ты просто стоишь её бьёшь»): `rebuff_hold` 0.5 s (was 1),
-## `close_every` 2.5 s (was 4), Б from phase 1 (was 2). The Boss calls tick() every tick
-## and walk() in her pause; no class_name: preload("res://enemies/boss_concierge.gd").
+## The concierge's walk and her close-range answers. She keeps `boss/concierge/keep_min`-`keep_max` off the hero
+## (§7а.3) and stands under her shield; from her pause she answers a hero close by with А or Б (§8яш.2), one at a
+## time, `close_every` apart, the other than the last when both may (windups no faster than §7а.2's floor).
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -28,7 +10,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/rebuff_windup_1": 0.7,
 	&"boss/concierge/rebuff_windup_2": 0.6,
 	&"boss/concierge/rebuff_windup_3": 0.5,
-	&"boss/concierge/rebuff_damage": 12.0,  # Task 85.3: x0.8 (was 15.0)
+	&"boss/concierge/rebuff_damage": 12.0,
 	&"boss/concierge/rebuff_push": 10.0,
 	&"boss/concierge/blast_phase": 1.0,
 	&"boss/concierge/blast_near": 3.0,
@@ -75,7 +57,8 @@ func answering() -> bool:
 	return _move != &""
 
 
-## Every tick of hers (Boss._tick): her clock, the windup running, the next answer.
+## Every tick of hers (Boss._tick): her clock, the windup running, the next answer (each in her combos' tally,
+## §7а.11).
 func tick(delta: float) -> void:
 	_time += delta
 	_listen()
@@ -185,7 +168,8 @@ func _strike() -> void:
 	b._state_left = maxf(b._state_left, b.tune(&"boss/combo_gap"))
 
 
-## А: the keys round her - whoever is in the circle.
+## А «Не положено!»: the hero within `rebuff_near` for `rebuff_hold` on end - a red circle filling over
+## `rebuff_windup_<phase>`, then the keys swung round: `rebuff_damage` and a push of `rebuff_push` away from her.
 func _rebuff() -> void:
 	var here := Flat.of(b.global_position)
 	Events.sfx.emit(REBUFF_SOUND, b.global_position)
@@ -198,7 +182,9 @@ func _rebuff() -> void:
 			b.combos.note(String(REBUFF), "hero_damage", blow.amount)
 
 
-## Б: the whistle point-blank - the hero in the cone is thrown back and stunned.
+## Б «Свисток в упор», from phase `blast_phase`: the hero within `blast_near` who struck her `blast_hits` times in
+## `blast_hits_sec` - a red cone (`blast_arc`, `blast_range`), `blast_windup`, then her whistle: no damage, a push
+## of `blast_push` and a stun of `blast_stun` (a dash's i-frames pass it).
 func _blast() -> void:
 	Events.sfx.emit(BLAST_SOUND, b.global_position)
 	var hero := b.target as Player

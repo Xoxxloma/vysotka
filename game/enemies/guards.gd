@@ -1,10 +1,6 @@
-## What guards an enemy in the drum's loop (rules §8в.13-14, task 10): the
-## brute's armour (BruteArmor) and an elite's shield (EliteShield).
-##
-## A guard is a node under its enemy (Enemy.add_guard) with guard_hit(hit) ->
-## bool, asked by the enemy's Health.pre_hit: it may change the amount; false
-## takes the hit whole (no damage, no push). Broken, it says so with
-## Events.guard_broken(enemy, ARMOR or SHIELD, cause).
+## What guards an enemy in the drum's loop (§8в.13-14): the brute's armour and an elite's shield. A guard is a node
+## under its enemy (Enemy.add_guard) whose guard_hit(hit) -> bool, asked by Health.pre_hit, may change the amount;
+## false takes the hit whole. Broken, it emits Events.guard_broken(enemy, ARMOR or SHIELD, cause).
 class_name Guards
 extends RefCounted
 
@@ -17,8 +13,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"elite/shield_arc_deg": 120.0,
 	## An enemy knocked into it this fast breaks it (as the concierge's, §7а.4).
 	&"elite/shield_break_speed": 6.0,
-	## §8яд.5 (task 25, section 5): the blows of the fists on the armour that
-	## break it - a swing counts once; a strong strike counts this many.
+	## §8яд.5: the blows of the fists on the armour that break it - a swing counts once; a strong strike counts
+	## this many.
 	&"brute/armor_hits": 10.0,
 	&"brute/armor_strike_hits": 3.0,
 	## Its plates crack (and spark) at these counts.
@@ -32,9 +28,8 @@ const ARMOR := &"armor"
 const SHIELD := &"shield"
 ## A shot of the drum touched it (a module's damage, push or stun; a screen's discharge).
 const CAUSE_SHOT := &"shot"
-## Task 65 (the lead 16.12): a blow of the fists that breaks it as a shot (HitInfo.as_shot:
-## the solo strike §8ящ.3, «Пробой») - the fight as a shot's, no shot for the teacher's
-## lessons and the record.
+## A blow of the fists that breaks it as a shot does (HitInfo.as_shot: the solo strike §8ящ.3, «Пробой») - a
+## shot's in the fight, not a shot for the teacher's lessons and the record.
 const CAUSE_AS_SHOT := &"as_shot"
 ## Knocked by the hero into a hazard, an edge or a pit (the armour).
 const CAUSE_HAZARD := &"hazard"
@@ -44,17 +39,16 @@ const CAUSE_FISTS := &"fists"
 const CAUSE_BEHIND := &"behind"
 ## An enemy knocked into it (the shield).
 const CAUSE_KNOCKED := &"knocked"
-## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike,
-## «Туполин»'s blow on its way (dash_upgrades.gd TUPOLIN_TAG; §8яс.11, the lead: a fist's).
+## The hits of the fists: the punches, the finisher, the strike out of a dash, the strong strike, «Туполин»'s blow
+## on its way (dash_upgrades.gd TUPOLIN_TAG; a fist's, §8яс.11).
 const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG, &"tupolin"]
 
 
-## The eye pass of task 10 (the lead): a blow of the fists a guard took says so
-## above the enemy - «БРОНЯ», «ЩИТ» - in steel white (no signal colour), as
-## «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
+## A blow of the fists a guard took says so above the enemy - «БРОНЯ», «ЩИТ» - in steel white (no signal
+## colour), as «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
 const ARMOR_WORD := &"WORD_ARMOR"
 const SHIELD_WORD := &"WORD_SHIELD"
-## Rules §8в.16г: the first time a run, with what breaks it.
+## §8в.16г: the first time a run, with what breaks it.
 const ARMOR_FIRST := &"WORD_ARMOR_FIRST"
 const SHIELD_FIRST := &"WORD_SHIELD_FIRST"
 const WORD_SEC := 0.6
@@ -91,7 +85,7 @@ static func word_for(guard: StringName) -> String:
 
 ## The word over `host` (made once, under it; shown for WORD_SEC by the caller).
 static func make_word(host: Node3D, text: String) -> Label3D:
-	# It slides along the screen's edge rather than leave it (the lead, task 12).
+	# It slides along the screen's edge rather than leave it.
 	var label := ScreenWord.new()
 	label.name = "GuardWord"
 	label.text = text
@@ -109,9 +103,8 @@ static func make_word(host: Node3D, text: String) -> Label3D:
 	return label
 
 
-## How high a word stands over `host`: WORD_HEIGHT, or over the top of its
-## health bar (§8яд, EnemyHealthBar) when that is higher - the brute's bar
-## stood where its «БРОНЯ» did (frames of task 25).
+## How high a word stands over `host`: WORD_HEIGHT, or over the top of its health bar (§8яд, EnemyHealthBar)
+## when that is higher, so the brute's bar does not cover its «БРОНЯ».
 static func word_height(host: Node3D) -> float:
 	var enemy := host as Enemy
 	if enemy == null or not EnemyHealthBar.wants_bar(enemy):
@@ -132,8 +125,7 @@ static func shield_drawn(rng: RandomNumberGenerator) -> bool:
 	return rng.randf() < tuned(&"elite/shield_share")
 
 
-## A shot of the drum (game-developer2: KIND_DRUM, and not a passive augment's
-## own effect - «Кинетик»'s wave is no shot).
+## A shot of the drum (KIND_DRUM, and not a passive augment's own effect - «Кинетик»'s wave is no shot).
 static func is_shot(hit: HitInfo) -> bool:
 	return is_drum_shot(hit) or hit.as_shot
 
@@ -143,8 +135,8 @@ static func is_drum_shot(hit: HitInfo) -> bool:
 	return hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)
 
 
-## The cause a guard broken by `hit` (is_shot) gives: CAUSE_SHOT for the drum's,
-## CAUSE_AS_SHOT for a blow taken as one (task 65).
+## The cause a guard broken by `hit` (is_shot) gives: CAUSE_SHOT for the drum's, CAUSE_AS_SHOT for a blow taken
+## as one.
 static func shot_cause(hit: HitInfo) -> StringName:
 	return CAUSE_SHOT if is_drum_shot(hit) else CAUSE_AS_SHOT
 

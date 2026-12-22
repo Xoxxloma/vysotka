@@ -1,15 +1,6 @@
-## A chunk of plaster off the ceiling in the Triple-Faced's collapse (rules
-## §7а.4, the cleaner): first, for `shadow_sec`, the red telegraph of where it
-## falls (§7а.2: an outline and its growing fill - it is about to strike) and
-## the dust off the ceiling, then it falls - `damage` on the hero within `radius` (never
-## an enemy, §7.4) - and lies
-## for `block_sec` as an obstacle: bodies,
-## routes and her charge stop at it (RoomLayout.blocks). The debris of task 5's
-## props, no signal colour; the dust grey. §8ян.8 (task 33.10, the author:
-## «камни, которые падают с потолка, должны исчезать достаточно быстро»):
-## `block_sec` 2 s (boss/cleaner/collapse_block), then it crumbles to dust in
-## CRUMBLE_SEC - no body, no block, out of its group at once; the node goes
-## when its dust has settled.
+## A chunk of plaster off the ceiling in the cleaner's collapse (§7а.4): its red telegraph for `shadow_sec` (§7а.2),
+## then it falls - `damage` on the hero within `radius`, never an enemy (§7.4) - and blocks bodies, routes and her
+## charge for `block_sec`, then crumbles to dust quickly (§8ян.8). Debris props, no signal colour.
 class_name BossChunk
 extends Node3D
 
@@ -18,9 +9,8 @@ const TAG := &"chunk"
 const FLOOR_Y := 0.03
 const FALL_FROM := 3.2
 const FALL_SEC := 0.15
-## The debris of task 5 it is: a heap for a small one, a bigger heap or a slab
-## for a big one (from BIG_FROM m of radius); it lies as a block of its footprint,
-## its height growing with it.
+## The debris props it is: a heap for a small one, a bigger heap or a slab for a big one (from BIG_FROM m of
+## radius); it lies as a block of its footprint, its height growing with it.
 const SMALL_MODELS: Array[String] = ["rubble_pile"]
 const BIG_MODELS: Array[String] = ["building_pile", "slab_collapsed"]
 const BIG_FROM := 1.1
@@ -29,17 +19,17 @@ const HEIGHT_PER_RADIUS := 0.5
 const COLOR_DUST := Color(0.7, 0.68, 0.64, 0.5)
 const COLOR_STAND_IN := Color(0.62, 0.6, 0.56)
 const SHAKE := 0.15
-## §8ян.8: it sinks and shrinks to dust this long once its time is up.
+## §8ян.8: it sinks and shrinks to dust this long once its time is up; the node goes when its dust settles.
 const CRUMBLE_SEC := 0.3
 ## Her telegraph's outline (Boss.RING_WIDTH).
 const RING_WIDTH := 0.2
-## Rules §8в.16: a body under it as it lands is set out of its footprint - the
-## widest body looked for (her 0.85 m), the ways tried, the gap to the stone.
+## §8в.16: a body under it as it lands is set out of its footprint - the widest body looked for (her 0.85 m),
+## the ways tried, the gap to the stone.
 const SET_OUT_REACH := 0.9
 const SET_OUT_WAYS := 16
 const SET_OUT_GAP := 0.05
-## QA's seed 86: no way out free at the square's edge (chunks lying round) - the
-## ways looked for this much further out, step by step, before the nearest one.
+## Chunks lying round can leave no way out free at the square's edge: the ways looked for this much further
+## out, step by step, before the nearest one.
 const SET_OUT_FURTHER: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
 enum Phase { SHADOW, FALLING, LYING, CRUMBLING, GONE_OFF }
@@ -92,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	match _phase:
 		Phase.SHADOW:
 			_telegraph.show_circle(at, radius, clampf(_time / maxf(shadow_sec, 0.01), 0.0, 1.0))
-			# It falls in the last FALL_SEC of its telegraph (the author: quicker).
+			# It falls in the last FALL_SEC of its telegraph, so it reads as quick.
 			if _time >= maxf(shadow_sec - FALL_SEC, 0.0):
 				_phase = Phase.FALLING
 				_time = 0.0
@@ -130,7 +120,7 @@ func in_shadow() -> bool:
 	return _phase == Phase.SHADOW
 
 
-## Task 79.3: its shadow out, no fall (her run's way, BossRuns.clear_way); none past its shadow.
+## Its shadow out, no fall (her run's way, BossRuns.clear_way); none past its shadow.
 func call_off() -> void:
 	if _phase == Phase.SHADOW:
 		_phase = Phase.GONE_OFF
@@ -139,7 +129,7 @@ func call_off() -> void:
 
 
 func _land() -> void:
-	Events.sfx.emit(&"chunk_land", global_position)  # Task 47.7, No. 99.
+	Events.sfx.emit(&"chunk_land", global_position)
 	_phase = Phase.LYING
 	_time = 0.0
 	_piece.position.y = 0.0
@@ -158,7 +148,7 @@ func _land() -> void:
 ## §8ян.8: its time up - no body, no block, out of the chunks; dust off it as
 ## it sinks (CRUMBLE_SEC).
 func _crumble() -> void:
-	Events.sfx.emit(&"chunk_crumble", global_position)  # Task 47.7, No. 100.
+	Events.sfx.emit(&"chunk_crumble", global_position)
 	_phase = Phase.CRUMBLING
 	_time = 0.0
 	remove_from_group(GROUP)
@@ -179,7 +169,7 @@ func is_crumbling() -> bool:
 	return _phase == Phase.CRUMBLING
 
 
-## `damage` on the hero within `radius` (never an enemy, rules §7.4).
+## `damage` on the hero within `radius` (never an enemy, §7.4).
 func _strike() -> void:
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
@@ -198,10 +188,8 @@ func _strike() -> void:
 		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.FORWARD, 0.0, TAG))
 
 
-## Rules §8в.16 (the author: the hero stuck in the stone): whoever stands where
-## it lands - the hero under an aimed one, a creep, she; never a rooted one - is set out of its
-## footprint first, at the nearest free place along one of SET_OUT_WAYS, not
-## shut in the block it becomes.
+## §8в.16: whoever stands where it lands - the hero under an aimed one, a creep, she; never a rooted one - is set
+## out of its footprint first, at the nearest free place along one of SET_OUT_WAYS, not shut in the block.
 func _set_out() -> void:
 	var half := _side() * 0.5
 	var shape := BoxShape3D.new()
@@ -218,8 +206,7 @@ func _set_out() -> void:
 		var found := result.get("collider") as CharacterBody3D
 		if found != null and not bodies.has(found):
 			bodies.append(found)
-	# QA's seed 86: his body off PLAYER_BODY (a dash's end held by a body near, a
-	# flight) is under it all the same - the hero found by his place, not his layer.
+	# His body can be off PLAYER_BODY (a dash's end, a flight) and still under it: the hero found by his place.
 	var hero := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
 	if hero != null and not bodies.has(hero):
 		bodies.append(hero)
@@ -236,11 +223,10 @@ func _set_out() -> void:
 		body.velocity = Vector3.ZERO
 
 
-## The nearest place out of the square of half-side `reach` round its spot from
-## `offset` (both from its centre): of SET_OUT_WAYS directions, the shortest way
-## to a place free for a circle of `radius` - in the room and clear of the walls,
-## columns and the chunks lying; none free at the square's edge, further out
-## (SET_OUT_FURTHER, QA's seed 86); the shortest of all when none is free at all.
+## The nearest place out of the square of half-side `reach` round its spot from `offset` (both from its centre):
+## of SET_OUT_WAYS directions, the shortest way to a place free for a circle of `radius` - in the room, clear of
+## walls, columns and lying chunks; none free at the edge, further out (SET_OUT_FURTHER); the shortest of all
+## when none is free at all.
 func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3D, space: PhysicsDirectSpaceState3D) -> Vector2:
 	var first := _ways(offset, reach)
 	var found := _free_way(first, radius, body, space)
@@ -250,9 +236,8 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 		found = _free_way(_ways(offset, reach + further), radius, body, space)
 		if found.is_finite():
 			return found
-	# QA's seed 6 (boss_lobby, abdfe88): none free even further (a corner, the
-	# family's things, chunks lying) - she was set into a thing. The nav's open
-	# cell for the body's radius nearest a way out, out of this square.
+	# None free even further (a corner, things, chunks lying) would set her into a thing: the nav's open cell
+	# for the body's radius nearest a way out, out of this square.
 	found = _nav_way(first, reach, radius)
 	return found if found.is_finite() else first[0]
 
@@ -362,8 +347,7 @@ func _height() -> float:
 	return clampf(radius * HEIGHT_PER_RADIUS, 0.25, 0.8)
 
 
-## The debris of task 5 (a heap, a slab), turned at random; a grey box while
-## there is none.
+## The debris (a heap, a slab), turned at random; a grey box while there is none.
 func _make_piece() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Piece"

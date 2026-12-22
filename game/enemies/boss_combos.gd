@@ -1,40 +1,15 @@
-## Rules §7а.12 (task 44.3, the author: «все её атаки — это склейка одиночных, а у
-## бригады это выглядит как монолитная»): the Triple-Faced fights in combos - two
-## or three of her blows in a row, `boss/combo_gap` from one's end to the next's
-## windup (`_late` in phases 2-3), no pause of a blow inside. No walk to reach before
-## a blow: a combo begins where she stands, «near» only when the hero is within its
-## first blow's reach and a step of `boss/combo_step` (taken over that windup).
-## §8яц.6 (task 59): no walk of the cook's after her window - the hero within
-## `boss/cook/near` gets «Под руку», within `boss/cook/lunge_len` the same begun with
-## «Выпад», further «Подача»; her series ends by where he is (boss_cook.gd). Which
-## combo - at random of those the distance allows, never the same twice running.
-## Task 78.7 (§7а.13; the author: «волнами атак... 1 одинарная две двойные 1
-## одинарная 3 двойные - пауза», «делай везде какой то ренж например 3-4-5 минимум но
-## n*2 макс»): her face strikes in waves - its steps one after another, `combo_gap`
-## between them, no window; one window at the wave's end, `boss/combo_window` open
-## (not stunned) - or the stun of a run (a crash, or the last run with no crash) or
-## of a broken shield where the wave ends in one. A wave's steps, drawn by the seed
-## as it begins: `boss/wave_min_<phase>` to `boss/wave_max_<phase>` of them; a step a
-## single (one of her combos) or a double (BossDoubles: a blow of her body and a
-## throw at once); after a single always a double, after a double a single by
-## `boss/wave_single_<phase>` (a wave begins as after a double). Where no double may
-## come after a single (the concierge's keys in her crowd) the wave ends there, its
-## window then. A stun mid-wave
-## (a crash, the shield broken) is the hero's, and the wave goes on after it. Her
-## change cuts a wave off (its window the change's stun). Each combo's record
-## (§7а.11): started, played to its end, the hero's health lost in it; the waves:
-## how many, their steps, their doubles. The Boss asks next() in her pause, after()
-## at a blow's end. No class_name: preload("res://enemies/boss_combos.gd").
+## The Triple-Faced fights in combos (§7а.12): two or three of her blows in a row, `boss/combo_gap` apart, struck
+## where she stands; her combos come in waves with one window at the wave's end (§7а.13). The Boss asks next() in
+## her pause, after() at a blow's end. Preload it.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/combo_gap": 0.4,
 	&"boss/combo_gap_late": 0.25,
-	## Task 78.7: only at a wave's end (was 2 s after each combo).
+	## Only at a wave's end.
 	&"boss/combo_window": 3.0,
 	&"boss/combo_step": 1.5,
-	## Task 78.7: a wave's steps by the phase, from min to max (the author's «n*2 макс»:
-	## each max a step under 2n, so a wave fits in her face's turn).
+	## A wave's steps by the phase, from min to max: each max a step under 2n, so a wave fits in her face's turn.
 	&"boss/wave_min_1": 3.0,
 	&"boss/wave_max_1": 5.0,
 	&"boss/wave_min_2": 4.0,
@@ -53,8 +28,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/keys_second_angle": 30.0,
 	## 0: her own moves off from her start (Boss.own_moves; a test's pin before she comes).
 	&"boss/own_moves": 1.0,
-	## Task 60.4 (the author: «может ей скорости добавить в последней трети в разбегах
-	## и атаках как у бригады»): phase 3 her tempo this many times (phase_pace).
+	## §7а.5: phase 3 her tempo this many times (phase_pace), as the Brigade's last third.
 	&"boss/phase_3_pace": 1.15,
 }
 ## Steps of a combo past her own blows: the knives again in phases 2-3 only; the
@@ -67,8 +41,8 @@ const KEYS_SECOND := &"keys_second"
 const WHISTLE_IF := &"whistle_if"
 ## §8яц.6: «Выпад» first when the hero is over `boss/cook/near` off her.
 const LUNGE_IF := &"lunge_if"
-## Task 78.7: the concierge's keys of a double - in a wave her pause between keys does
-## not hold them (her crowd does); out still - she waits for them.
+## The concierge's keys of a double: in a wave her pause between keys does not hold them (her crowd does); out
+## still, she waits for them.
 const KEYS_NOW := &"keys_now"
 ## §7а.12's table: each persona's combos - its name (the record's, the window's),
 ## «near» (the hero within its first melee blow's reach and a step; with «lunge»
@@ -92,7 +66,7 @@ const COMBOS: Dictionary[StringName, Array] = {
 }
 ## While the keys are out (or her shield stands) she looks again this soon.
 const LOOK_AGAIN := 0.1
-## Task 78.7: a wave's steps.
+## A wave's steps.
 const SINGLE := &"single"
 const DOUBLE := &"double"
 const WAVES := "waves"
@@ -104,8 +78,7 @@ var step: int = 0
 var last_name: StringName = &""
 ## Waiting for her shield's fate (the «check» combo's end).
 var shield_wait: bool = false
-## Task 78.7: the wave - its steps as drawn, the steps still to come, the kind of the
-## last step begun (&"" none this wave).
+## The wave: its steps as drawn, the steps still to come, the kind of the last step begun (&"" none this wave).
 var wave_plan: Array[StringName] = []
 var wave: Array[StringName] = []
 var last_kind: StringName = &""
@@ -114,7 +87,8 @@ var played: Array[StringName] = []
 ## No double may come where one is due after a single (and her keys are not out): the wave ends short.
 var _short: bool = false
 var doubles := DOUBLES_RUN.new()
-## §7а.11: name -> {started, finished, hero_damage}; WAVES -> {count, steps, doubles}.
+## §7а.11: name -> {started, finished, hero_damage} (the hero's health lost in it); WAVES -> {count, steps,
+## doubles}.
 var tally: Dictionary = {}
 var _hero_hp: float = -1.0
 
@@ -203,10 +177,9 @@ func slam_hold(boss: Boss) -> float:
 	return boss.tune(&"boss/combo_window") if wave.is_empty() and not _more(boss, step + 1) else gap(boss)
 
 
-## Rules §7а.5 (task 60.4, as the Brigade's phase 3, ×1.15): her tempo now - in
-## phase 3 `boss/phase_3_pace`, else 1. Her walk, the cleaner's runs and the cook's
-## «Выпад» go this many times faster, the windups of all three faces (the ladle's
-## yank too) as many times shorter; her windows, glitches and changes keep theirs.
+## §7а.5: her tempo now - in phase 3 `boss/phase_3_pace`, else 1. Her walk, the cleaner's runs and the cook's
+## «Выпад» go this many times faster, the windups of all three faces (the ladle's yank too) as many times
+## shorter; her windows, glitches and changes keep theirs.
 func phase_pace(boss: Boss) -> float:
 	return maxf(boss.tune(&"boss/phase_3_pace"), 0.01) if boss.phase >= 3 else 1.0
 
@@ -243,7 +216,11 @@ func _open(boss: Boss, name: StringName, blow: StringName) -> float:
 	return open
 
 
-## Task 78.7: a new wave - its steps by the seed (see the top).
+## A new wave, drawn by the seed: `boss/wave_min_<phase>` to `boss/wave_max_<phase>` steps, each a single (one of
+## her combos) or a double (BossDoubles); after a single always a double, after a double a single by
+## `boss/wave_single_<phase>` (a wave begins as after a double). Where no double may come after a single (the
+## concierge's keys in her crowd) the wave ends there. A stun mid-wave (a crash, the shield broken) is the hero's
+## and the wave goes on after it; her change cuts it off.
 func _draw_wave(boss: Boss) -> void:
 	var phase := clampi(boss.phase, 1, 3)
 	var low := maxi(roundi(boss.tune(StringName("boss/wave_min_%d" % phase))), 1)
@@ -351,7 +328,9 @@ func _more(boss: Boss, from: int = -1) -> bool:
 	return false
 
 
-## A combo the distance allows (see the top), not the last one when another may.
+## A combo the distance allows, at random, not the last one when another may. No walk to reach: «near» only when
+## the hero is within its first blow's reach and a step of `boss/combo_step`. The cook (§8яц.6): within
+## `boss/cook/near` «Под руку», within `boss/cook/lunge_len` the same begun with «Выпад», further «Подача».
 func _pick(boss: Boss) -> Dictionary:
 	var distance := boss.distance_to_target()
 	var fit: Array[Dictionary] = []

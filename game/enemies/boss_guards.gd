@@ -1,15 +1,6 @@
-## Rules §8яц.8 (task 59, the critic's package П2; the author: «П1 и П2 — можно брать
-## да»): in the window of the concierge's «round» (`boss/combo_window`; task 78.7: the
-## window at her wave's end, whatever step ended it, never her broken shield's stun) her
-## `boss/concierge/guards` creeps nearest to her - the whistle's, never her shield's
-## wave - go to stand between her and the hero: on the line from her to him
-## `boss/concierge/guard_from` off her, one each side of it SIDE off. Standing there
-## they strike him within their reach as any creep, with their own windup; out of
-## it they walk back to their places (Enemy.walk_off). The window over, her change
-## or her fall - their own minds again. Fewer creeps - as many as there are; none -
-## the window as ever. The record (§7а.11): windows with guards, the hero's blows on
-## her in them (her combos' tally). The Boss calls tick(); no class_name:
-## preload("res://enemies/boss_guards.gd").
+## The concierge's guards (§8яц.8): in her «round» window (`boss/combo_window`, at her wave's end) her nearest
+## `boss/concierge/guards` creeps stand between her and the hero and strike him within reach, else walk back;
+## the window over, her change or fall frees them. Record: §7а.11. The Boss calls tick(); preload it.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -33,7 +24,7 @@ func _init(host: Boss) -> void:
 
 
 func _on_window(attack: StringName, seconds: float) -> void:
-	# Task 78.7: her window is her wave's, whatever step ended it - never her broken shield's stun.
+	# Her window is her wave's, whatever step ended it - never her broken shield's stun.
 	if attack == Boss.CHECK or b.persona != Boss.CONCIERGE:
 		return
 	release()

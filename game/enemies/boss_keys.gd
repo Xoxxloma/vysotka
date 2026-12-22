@@ -1,14 +1,6 @@
-## The bunch of keys the Triple-Faced's concierge throws like a boomerang (rules
-## §7а.4): out along her aim up to `reach` (or to a wall) and back to her hand;
-## `damage` on the hero once on the way out and once on the way back (dodge it
-## twice). The model of boss_keys, spinning.
-##
-## Task 47 (§7: each enemy's blow its red telegraph; the lead on the author's
-## fight - 39 % of her damage the keys' way back, unseen, 2 s with no mark while
-## her next windup ran): in flight a live thin red line from them to where they
-## go - the turn out, her hand back (where she stands now) - thinner and paler
-## than her windup's strip, read as «летит»; gone with them. Seen from above:
-## bigger than in her hand, a short red trail (danger's red, the enemy's).
+## The concierge's bunch of keys thrown like a boomerang (§7а.4): out along her aim to `reach` or a wall and back
+## to her hand, `damage` once each way. In flight a thin red line to where they go (§7: every enemy blow has its
+## telegraph) - otherwise the way back is unseen - and a short red trail; bigger than in her hand, to read from above.
 class_name BossKeysThrow
 extends Node3D
 
@@ -17,8 +9,7 @@ const TAG := &"keys"
 const HEIGHT := 1.2
 const HIT_RADIUS := 0.6
 const SPIN := 14.0
-## Task 47: the flight's line - her windup's strip is 0.9 m at Telegraph.ALPHA_ZONE
-## (an outline and fill); this a solid thin line (Telegraph.LINE_MAX_WIDTH), paler.
+## The flight's line: solid and thin (Telegraph.LINE_MAX_WIDTH), paler than her windup's strip.
 const LINE_WIDTH := 0.2
 const LINE_ALPHA := 0.38
 ## The keys in flight this many times their size in her hand (0.45 m: specks from above).
@@ -38,14 +29,13 @@ var _travelled: float = 0.0
 var _hit_out: bool = false
 var _hit_back: bool = false
 var _spinner: Node3D
-## Task 47: where the flight's line ends now (flat; the turn out, her hand back) -
-## Vector3.INF before the first step.
+## Where the flight's line ends now (flat; the turn out, her hand back); Vector3.INF before the first step.
 var line_end: Vector3 = Vector3.INF
 var _line: Telegraph
 var _start: Vector3
 ## Where they turn: `reach` along the aim or the first wall (found at the first step).
 var _turn: Vector3 = Vector3.INF
-## One look for every throw's trail (engineering §7: no material made in a fight).
+## One look for every throw's trail (engineering §11.1: no material made in a fight).
 static var _trail_look: StandardMaterial3D
 
 
@@ -85,7 +75,7 @@ func _ready() -> void:
 		mesh.mesh = ring
 		mesh.scale = Vector3.ONE * FLIGHT_SIZE
 		_spinner.add_child(mesh)
-	# Task 47: the line on the floor, cut to her room as her own telegraph is; their trail.
+	# The line on the floor, cut to her room as her own telegraph is; their trail.
 	_line = Telegraph.new()
 	_line.name = "FlightLine"
 	var boss := source as Boss if is_instance_valid(source) else null
@@ -124,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	_strike()
 
 
-## Task 47: the line from the keys to where they go - the turn out, her hand back.
+## The line from the keys to where they go - the turn out, her hand back.
 func _draw_line() -> void:
 	if _turn == Vector3.INF:
 		var far := _start + aim * reach
@@ -137,9 +127,8 @@ func _draw_line() -> void:
 	_line.show_line(Vector3(global_position.x, 0.0, global_position.z), line_end, LINE_WIDTH, LINE_ALPHA)
 
 
-## Task 47: soft red puffs left where the keys were, the drum's smoke puffs (ChamberFx).
-## Their material's kind the boil's steam's: WaterPuddle.warm draws it once a game
-## (a window, the first throw: cold 267 ms a frame, warmed no long frame) - keep them one.
+## Soft red puffs left where the keys were (ChamberFx's smoke puffs). Same material kind as the boil's steam, which
+## WaterPuddle.warm draws once a game (cold, the first throw cost a 267 ms frame) - keep them one kind.
 func _trail() -> CPUParticles3D:
 	if _trail_look == null:
 		_trail_look = ChamberFx._soft_smoke()
@@ -166,7 +155,7 @@ func _trail() -> CPUParticles3D:
 	return trail
 
 
-## The flight's line (task 47; tests).
+## The flight's line (tests).
 func line() -> Telegraph:
 	return _line
 
@@ -189,7 +178,7 @@ func _strike() -> void:
 			continue
 		var flying := aim if _out else -aim
 		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_MELEE, source if is_instance_valid(source) else self, flying, 0.0, TAG))
-		Events.sfx.emit(&"keys_hit", hurtbox.global_position)  # Task 47.7, No. 107.
+		Events.sfx.emit(&"keys_hit", hurtbox.global_position)
 		if _out:
 			_hit_out = true
 		else:

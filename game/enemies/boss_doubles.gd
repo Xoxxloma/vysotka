@@ -1,23 +1,6 @@
-## Task 78.7 (the author on the Kadrovik's waves: «придумать еще пару связок двойных и
-## после этого замешать 1 одинарная две двойные 1 одинарная 3 двойные - пауза»; the
-## critic's package, item 4): the Triple-Faced's doubles - a blow of her body and a
-## throw at once, two of each face's own blows joined, no new blow but the joining:
-## - the cook: «ковш + ножи» - the blow from above, the fan of knives thrown with her
-##   free hand as it lands (their lines red over its windup); «выпад + кипяток» -
-##   «Выпад», the boiling water thrown as its windup begins to where he dodges it: each
-##   side of its strip and beyond him on it (their own red circles, `boil_warn`);
-## - the cleaner: «разгон + обвал за спиной» - her run, the collapse as its windup
-##   begins, its aimed chunks behind the hero on her line (`boss/cleaner/collapse_behind`
-##   past him, across it): no way back; task 79.3 - none lands on her way (BossRuns.off_way:
-##   set out to its sides), she runs clear of them; «швабра + обвал» -
-##   the sweep, the collapse as its windup begins (its chunks aimed at him as ever);
-## - the concierge: «ключи + свисток» - the keys, the whistle as they fly (only when
-##   her whistle may come); «две связки ключей крест-накрест» - two bunches at once,
-##   one at him, one `keys_second_angle` off it to the side he goes (red lines both).
-## BossCombos picks a double for a wave's double step (pick), begins it (begin); the
-## Boss calls on_windup(), draw() in a windup, on_strike(), clear_look() off a windup.
-## The second throw's lines are drawn by a telegraph of its own (the Boss's draws the
-## blow's). No class_name: preload("res://enemies/boss_doubles.gd").
+## The Triple-Faced's doubles: a blow of her body and a throw at once, two of a face's own blows joined (DOUBLES).
+## BossCombos picks one for a wave's double step and begins it; the Boss calls on_windup(), draw(), on_strike(),
+## clear_look(). The throw's lines have their own telegraph. Preload it.
 extends RefCounted
 
 ## When the throw goes: as the blow's windup begins (it has its own warning), or as
@@ -27,9 +10,14 @@ const AT_STRIKE := &"strike"
 ## The throws (the Boss's blows but two): the collapse behind him; the second keys.
 const COLLAPSE_BEHIND := &"collapse_behind"
 const KEYS_CROSS := &"keys_cross"
-## Each face's doubles: name (the tally's, the window's), the blow («blows», as a
-## combo's), the throw with it («with», «at»), «near» (the sweep's reach and a step),
-## «lunge» (within `boss/cook/lunge_len`), «keys» / «whistle» (when they may come).
+## Each face's doubles: name (the tally's, the window's), the blow («blows», as a combo's), the throw with it
+## («with», «at»), «near» (the sweep's reach and a step), «lunge» (within `boss/cook/lunge_len`), «keys» / «whistle»
+## (when they may come). The cook: «ковш + ножи» - the knife fan as the blow from above lands; «выпад + кипяток» -
+## boiling water each side of «Выпад»'s strip and past him as its windup begins. The cleaner: «разгон + обвал за
+## спиной» - the collapse behind him on her line (`boss/cleaner/collapse_behind`), off her own way (BossRuns.off_way),
+## so he cannot step back; «швабра + обвал» - the sweep with the collapse aimed at him. The concierge: «ключи +
+## свисток» - the whistle as the keys fly; «две связки ключей крест-накрест» - a second bunch `keys_second_angle` off
+## to the side he goes.
 const DOUBLES: Dictionary[StringName, Array] = {
 	&"cook": [
 		{"name": &"ladle_knives", "double": true, "blows": [&"slam"], "with": &"knives", "at": AT_STRIKE},

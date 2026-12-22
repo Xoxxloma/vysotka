@@ -1,17 +1,6 @@
-## Rules §8яп.5, task 35.6 (the author: «гранаты, которые бросают крипы, — это
-## просто красные круги без анимаций; нужно сделать красиво, как со взрывом
-## смертника»): the shooter's fire bottle seen. In flight its rag burning and a
-## smoke trail behind it; as it breaks (BottleBurst: the glass's shards, a short
-## glare) a warm flash on the floor, burning fuel splashed out over its circle,
-## burning glass flung, a scorch left on the floor; over its puddle the fire
-## (FireLook). Its fire the danger's red-orange - never «Керогаз»'s white-yellow
-## (the hero's, §8яд.5в). Task 51.6 (the author on build task-50: «огонь от бомбы
-## дальнобойника крайне кривой и нереалистичный»): no fireball rising over it (a
-## ball floating up off the floor, a second ball inside BottleBurst's) - a bottle
-## of fuel splashes: the fuel runs out from where it broke and flares up
-## (FireLook's first moment), drops of it fly out and land inside the circle. Its
-## sound: Events.bottle_broke (the glass's ring, the fire's whoosh). Nothing of the
-## gameplay: the circle, the blow and the puddle's ticks as they were.
+## The shooter's fire bottle seen (§8яп.5): in flight its burning rag and a smoke trail; as it breaks a warm
+## flash, burning fuel splashed over its circle, burning glass, a scorch; over its puddle the fire (FireLook). The
+## danger's red-orange, never «Керогаз»'s white-yellow (§8яд.5в). No gameplay here.
 extends RefCounted
 
 ## The flash as it breaks: warm, short, smaller than the kamikaze's.
@@ -34,16 +23,12 @@ const SCORCH_AFTER := 4.0
 const SPARKS := 26
 const SPARK_SPEED := 4.5
 const SPARK_LIFE := 0.7
-## Its puddle's fire (task 51.6).
+## Its puddle's fire.
 const FIRE_LOOK := preload("res://enemies/fire_look.gd")
 
-## Task 35.6 in a window (engineering §7; the bench of 10 Dec: each throw 18 ms of
-## CPU, a landing 22-62 ms - none before it): a StandardMaterial3D's shader goes
-## with the last material of its kind and compiles again with the next, and its
-## trail's and its puddle's went with each bottle. One material of each kind its
-## look makes - its trail, its landing, its puddle - kept for the whole game, made
-## once at the shooter's warm-up build under the floor (warm, EnemyWarmup: the
-## room's build, not its fight); its textures made there too.
+## One material of each kind its look makes (trail, landing, puddle), kept for the whole game and made once at
+## the shooter's warm-up build under the floor (warm, EnemyWarmup): a StandardMaterial3D's shader goes with the
+## last material of its kind and recompiles with the next - 22-62 ms a landing (engineering §11.1).
 static var _kept: Array[Material] = []
 ## The warm-up's puddle: its radius (m).
 const WARM_RADIUS := 1.0

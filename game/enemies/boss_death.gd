@@ -1,23 +1,6 @@
-## Task 54 (the author, 14 Dec 2026: «сейчас трехликая убегает - давай сделаем что она
-## просто умирает на месте, добавим ей анимацию смерти и все»; rules §7а.9): the Trio's
-## death where her last blow found her - out of boss.gd, which holds it (Boss._death).
-## Before, the finale's glitch over, she was dragged across the room to its rubbish
-## chute and sank into it.
-##
-## Now: through the finale's glitch (boss/fall_glitch, as it was) she turns her face
-## to the hero - she falls on her back, away from him; where a wall, a column or a pit
-## is behind her - or the hero, in the way round it - to the nearest heading with
-## free floor (HEADINGS). The glitch over,
-## her death's clip (BossLook.play_death; the stand-in's capsule goes over onto its
-## back) in boss/death_sec; her eyes dark, no word over her. Down: Boss.fell and
-## Events.boss_fell as ever, her health to nought, and her figure stays lying in the
-## room as her body (leave_body: under the arena's Geometry - it goes with the room, as
-## a puddle of fire does), she herself gone as every dead enemy. Nothing of hers pushes
-## or hurts from her last blow on (Boss._begin_fall: her blows and chunks off, her wet
-## zones and boiling water dried, her body's shape off; her creeps gone with it -
-## dismiss_creeps). Her hips on the floor: the shake and the thud of it (LAND_SOUND).
-## Her trophy (§8щ.1) lies by her body, not in it: trophy_spot.
-## No class_name: preload("res://enemies/boss_death.gd").
+## The Trio's death where her last blow found her (§7а.9; Boss._death): through the finale's glitch she turns to
+## fall on her back away from the hero onto free floor, plays her death clip, and her figure stays in the room as
+## her body; nothing of hers hurts from her last blow on. Her trophy lies by her body (§8щ.1). Preload it.
 extends RefCounted
 
 ## Her body in the room (and CharacterVisual.CORPSES_GROUP, as every corpse).
@@ -57,20 +40,18 @@ const HERO_UNDER := 3.0
 ## the shake of it (her collapse's is 0.45, her crash's 0.35).
 const LANDS_AT := 0.62
 const LAND_SHAKE := 0.2
-## The thud of her body on the floor, at that moment (task 54's tail, the lead; no
-## sound of the chute she no longer goes down). EnemySfx's id: the files of a heavy
-## body slammed into concrete (wall_slam), at a boss's level.
+## The thud of her body on the floor as her hips land: EnemySfx's heavy body slammed into concrete (wall_slam), at
+## a boss's level.
 const LAND_SOUND := &"trio_body_fall"
-## Task 100: her last words - each head's lines, and where the save keeps the one it said last.
+## Her last words: each head's lines, and where the save keeps the one it said last.
 const FALL_LINES := 4
 const SAVE_WHO := &"boss"
 const FALL_LAST := "fall_last_"
-## Her line's width for them, px of its font (t100's frames: 49 signs in one line were 14 m, past the
-## frame's edge with her by a side wall; in two lines 9.5 m), the lines growing up off her title.
+## Her line's width for them, px of its font: one long line ran past the frame by a side wall, so it wraps; the
+## lines grow up off her title.
 const FALL_LINE_WIDTH := 1000.0
-## Task 109 (the scriptwriter's t98 §1.4, the author's «да»): her room's boards answer her death as
-## the Brigade's answers its fall («ПЛАН СОРВАН», Brigade.FALL_TEXT): this line still on them, their
-## light flashing this long (the Brigade's PLAN_DONE_FLASH) - as her hips hit the floor, with the thud.
+## Her room's boards answer her death as the Brigade's answer its fall (Brigade.FALL_TEXT): this line still on
+## them, their light flashing this long (the Brigade's PLAN_DONE_FLASH) as her hips hit the floor.
 const BOARD_TEXT := &"LED_BOSS1_DOWN"
 const BOARD_FLASH := 1.2
 
@@ -90,7 +71,8 @@ func _init(host: Boss) -> void:
 	b = host
 
 
-## Her last blow: her creeps gone, the heading of her fall chosen.
+## Her last blow: her creeps gone, the heading of her fall chosen (HEADINGS: where a wall, a column, a pit or the
+## hero is behind her, the nearest heading with free floor).
 func begin() -> void:
 	dismiss_creeps()
 	_from = b.facing
@@ -135,11 +117,9 @@ func _free_front(wish: Vector3) -> Vector3:
 	return best
 
 
-## Task 54's tail (the lead): with her last blow her creeps hurt no more - her
-## whistle's and her check's, the phantoms come with them, the ones going out at her
-## change. Gone the way they went when she was down (the director's _drop_strays:
-## freed - no death of theirs, so no kill of the hero's in the run's record, no
-## body); stilled first: a creep ticked later in this very tick lands no blow.
+## With her last blow her creeps hurt no more - her whistle's and her check's, the phantoms with them, those going
+## out at her change. Freed as when she is down (the director's _drop_strays: no death, so no kill in the run's
+## record, no body); stilled first, so a creep ticked later this tick lands no blow.
 func dismiss_creeps() -> void:
 	for node in b.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if node == b or not node.has_meta(Boss.TENANT_META) or node.is_queued_for_deletion():
@@ -148,11 +128,9 @@ func dismiss_creeps() -> void:
 		node.queue_free()
 
 
-## Task 100 (the author: «фразы трехликой ок»; the scriptwriter's t98, variant A): her last words at
-## her last blow - the head in front as the finale's drum stops (head_at_stop) says one of its
-## FALL_LINES (BOSS_FALL_<HEAD>_<N>, HEADS' names) at random, never the one that head
-## said at her last death ([talks] boss/fall_last_<head>, as the entrance's short one keeps its);
-## over her for boss/fall_line_sec - the glitch and her fall, she is gone with it.
+## Her last words at her last blow: the head in front as the finale's drum stops (head_at_stop) says one of its
+## FALL_LINES (BOSS_FALL_<HEAD>_<N>) at random, never the one it said at her last death ([talks]
+## boss/fall_last_<head>); over her for boss/fall_line_sec - the glitch and her fall.
 func last_words() -> void:
 	var head := head_at_stop()
 	var key := FALL_LAST + String(head)
@@ -196,7 +174,8 @@ func turn(share: float) -> void:
 	b.face(Vector3(sin(now), 0.0, cos(now)))
 
 
-## The glitch over: a tick of her fall. True once she lies.
+## The glitch over: a tick of her fall - her death clip (BossLook.play_death) in boss/death_sec, her eyes dark, no
+## word over her; her hips' landing shakes and thuds (LAND_SOUND). True once she lies.
 func tick(delta: float) -> bool:
 	if down:
 		return true
@@ -217,8 +196,8 @@ func tick(delta: float) -> bool:
 	return down
 
 
-## Task 109: every board of her room - its notices (LED_BOSS1_*: «ПОСТОРОННЕМУ ЯВИТЬСЯ НА ВАХТУ»
-## over her body before) stopped, BOARD_TEXT still on it till the room goes, its light flashing.
+## Every board of her room: its notices (LED_BOSS1_*) stopped, BOARD_TEXT still on it till the room goes, its
+## light flashing.
 func boards_answer() -> void:
 	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA)
 	if arena == null:

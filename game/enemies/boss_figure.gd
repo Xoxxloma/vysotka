@@ -1,10 +1,6 @@
-## The Trio's figure (rules §7а.6, the author's design; task 46 T4 - out of boss.gd):
-## her head-drum of three faces turned to the active one and its eyes lit, the tools
-## in her hand, at her belt and on her back, the change's and the finale's animation,
-## her lines over her, her voice, the sparks; the stand-in's parts without the model.
-## The look of the model itself is BossLook (art/boss_look.gd). Boss holds it
-## (Boss._figure); the rest of its state is the boss's. No class_name:
-## preload("res://enemies/boss_figure.gd").
+## The Trio's figure (§7а.6): her three-faced head-drum turned to the active face, its eyes lit, her tools, the
+## change's and the finale's animation, her lines, voice and sparks; the stand-in's parts without the model. The
+## model's look is BossLook; Boss holds this (Boss._figure). Preload it.
 extends RefCounted
 
 var b: Boss
@@ -16,8 +12,7 @@ var _head_to: float = 0.0
 
 func _init(host: Boss) -> void:
 	b = host
-	# Task 47.7 (QA's list Nos. 104, 105, 110): the cleaner's charge into a wall or
-	# slipping, the concierge's shield broken - where she stands.
+	# The cleaner's charge into a wall or slipping, the concierge's shield broken - where she stands.
 	b.crashed.connect(func() -> void: Events.sfx.emit(&"cleaner_wall_crash", b.global_position))
 	b.slipped.connect(func() -> void: Events.sfx.emit(&"cleaner_slip", b.global_position))
 	b.shield_broken.connect(func(_cause: StringName) -> void: Events.sfx.emit(&"shield_break", b.global_position))
@@ -317,8 +312,8 @@ func _anim_k() -> float:
 	return b._glitch_len / Boss.ANIM_SEC
 
 
-## Plays her clip `clip` over `seconds` on the model; «Выпад»'s windup draws its
-## own clip back over the windup (task 59, BossLook.play_lunge_draw).
+## Plays her clip `clip` over `seconds` on the model; «Выпад»'s windup draws its own clip back over the windup
+## (BossLook.play_lunge_draw).
 func _clip(clip: String, seconds: float) -> void:
 	if b.look != null:
 		if clip == Boss.CLIPS[Boss.LUNGE] and b.state == Boss.State.WINDUP and b.look.play_lunge_draw(b._windup_len):
@@ -326,7 +321,7 @@ func _clip(clip: String, seconds: float) -> void:
 		b.look.play_action(clip, seconds)
 
 
-## Task 59: «Выпад»'s flight on the model - its clip to its blow in `seconds`.
+## «Выпад»'s flight on the model - its clip to its blow in `seconds`.
 func lunge(seconds: float) -> void:
 	if b.look != null and not b.look.play_lunge(seconds):
 		b.look.play_action(Boss.CLIPS[Boss.LUNGE], seconds + 0.3)
@@ -504,7 +499,7 @@ func _cue(index: int, sound: StringName) -> void:
 		b.look.noise_burst()
 
 
-## Says `text` over her head for LINE_SEC (§7а.6); `seconds` past 0, for them (task 100: her last words).
+## Says `text` over her head for LINE_SEC (§7а.6); `seconds` past 0, for them (her last words).
 func say(text: String, seconds: float = -1.0) -> void:
 	if b._line == null or text.is_empty():
 		return
@@ -524,9 +519,8 @@ func _tick_line(delta: float) -> void:
 		b._line.visible = false
 
 
-## The sound of her persona now (§7а.2).
-## Task 47.7 (QA's list Nos. 86, 88-90, 93, 95, 98, 101, 106, 108, 109): her
-## blow's own sound where she stands and, `say`, her persona's voice on it.
+## The sound of her persona now (§7а.2): her blow's own sound where she stands and, `say`, her persona's voice on
+## it.
 func _voice(blow: StringName = &"", say: bool = true) -> void:
 	if BLOW_SOUNDS.has(blow):
 		Events.sfx.emit(BLOW_SOUNDS[blow], b.global_position)
@@ -537,7 +531,7 @@ func _voice(blow: StringName = &"", say: bool = true) -> void:
 	Events.sfx.emit(StringName("boss_voice_%s" % b.persona), b.global_position)
 
 
-## Task 47.7: her blows' sounds (EnemySfx; the lead's names).
+## Her blows' sounds (EnemySfx).
 const BLOW_SOUNDS: Dictionary[StringName, StringName] = {
 	Boss.LADLE: &"cook_ladle", Boss.SLAM: &"cook_ladle_slam", Boss.BOIL: &"cook_boil_throw",
 	Boss.KNIVES: &"cook_knives_throw", Boss.MOP: &"cleaner_mop_swing", Boss.COLLAPSE: &"ceiling_crack",
@@ -546,8 +540,8 @@ const BLOW_SOUNDS: Dictionary[StringName, StringName] = {
 }
 
 
-## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7); `file`, a
-## recorded one of hers with it (task 47.7: the persona's change, the chute).
+## A sound of the room's AudioDirector (stand-ins of sfx_synth, §7а.7); `file`, a recorded one of hers with it
+## (the persona's change, the chute).
 func _sound(sound: StringName, file: StringName = &"") -> void:
 	if file != &"":
 		Events.sfx.emit(file, b.global_position)
@@ -561,7 +555,7 @@ func _sound(sound: StringName, file: StringName = &"") -> void:
 		(b._audio as AudioDirector).play(sound)
 
 
-## The glitch's white sparks on her body alone (§7а.3; task 57, were violet).
+## The glitch's white sparks on her body alone (§7а.3).
 func _sparks_on(on: bool) -> void:
 	if b._sparks == null:
 		b._sparks = CPUParticles3D.new()
