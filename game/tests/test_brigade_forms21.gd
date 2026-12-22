@@ -52,7 +52,7 @@ func _ring_squeeze(moved: Callable) -> float:
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	var box := _hero_box(_hero.position)
 	brigade.next_override = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	var before := box.health.hp
 	check(await _until(brigade, func() -> bool: return brigade.running), "control: the ring gathered")
@@ -88,20 +88,20 @@ func test_the_phases_by_the_bar_and_their_order() -> bool:
 	await physics_frames(2)
 	var got: Array[int] = []
 	for i in 4:
-		got.append(int(brigade.call(&"_next_form")))
+		got.append(int(brigade.next_form()))
 	check_eq(got, [Brigade.Form.LINE, Brigade.Form.RING, Brigade.Form.LINE, Brigade.Form.RING], "§8у.6 phase 1: line, ring")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE))
 	check_eq(brigade.phase, 2, "control: phase 2")
 	got.clear()
 	for i in 5:
-		got.append(int(brigade.call(&"_next_form")))
+		got.append(int(brigade.next_form()))
 	# §8у.15: the pendulum and the scissors from phase 2 too.
 	check_eq(got, [Brigade.Form.PENDULUM, Brigade.Form.LINE, Brigade.Form.SCISSORS, Brigade.Form.RING, Brigade.Form.STAR], "§8у.6 phase 2: the star too (§8у.15: the pendulum, the scissors)")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
 	check_eq(brigade.phase, 3, "control: phase 3")
 	var last := -1
 	for i in 30:
-		var next := int(brigade.call(&"_next_form"))
+		var next := int(brigade.next_form())
 		check(next != last, "§8у.6 phase 3: never the same twice")
 		brigade.set(&"_last", next)
 		last = next
@@ -128,7 +128,7 @@ func test_a_break_its_length_by_the_phase_and_x1_25() -> bool:
 func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 1.0))
 	brigade.next_override = Brigade.Form.LINE
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.form, Brigade.Form.LINE, "control: the line")
 	check_eq(brigade.chains.size(), 4, "§8у.2 the line: neighbours")
@@ -148,14 +148,14 @@ func test_the_line_across_the_long_way_at_the_hero_two_passes() -> bool:
 func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	brigade.next_override = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.chains.size(), 5, "§8у.2 the ring closed: five pieces")
 	var middle: Vector3 = brigade.get(&"_middle")
 	check(Vector2(middle.x, middle.z).distance_to(Vector2(1.0, 0.5)) < 0.01, "round the hero")
 	# §8ял.8: from its farthest place on the walls (the 22 x 16 arena round it).
 	var room := brigade.arena().grow(-(BrigadeWorker.FOREMAN_BODY.y + Brigade.PLACE_ROOM) - 0.3)
-	var places: Array[Vector3] = brigade.call(&"_places")
+	var places: Array[Vector3] = brigade.form_places()
 	var on_walls := 0
 	for place in places:
 		on_walls += 0 if room.has_point(Vector2(place.x, place.z)) else 1
@@ -173,7 +173,7 @@ func test_the_ring_round_the_hero_from_the_walls_to_2_m() -> bool:
 func test_the_star_in_the_middle_radius_5_60_a_second_the_foreman_x1_5() -> bool:
 	var brigade := _brigade(Vector3(4.0, 0.0, 3.0))
 	brigade.next_override = Brigade.Form.STAR
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 	check_eq(brigade.chains.size(), 4, "§8у.2 the star: four spokes")
 	for chain in brigade.chains:

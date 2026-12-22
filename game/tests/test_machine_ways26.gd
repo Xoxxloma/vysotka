@@ -102,32 +102,32 @@ func _door_cut(layout: RoomLayout, index: int) -> String:
 
 
 func _solid(nav: RoomNav, layout: RoomLayout, belts: bool) -> void:
-	var size := nav._grid.region.size
+	var size := nav.grid().region.size
 	for y in size.y:
 		for x in size.x:
 			var cell := Vector2i(x, y)
-			var at := nav._cell_centre(cell)
+			var at := nav.cell_centre(cell)
 			for press in layout.presses:
 				if press.grow(HERO).has_point(at):
-					nav._grid.set_point_solid(cell, true)
+					nav.grid().set_point_solid(cell, true)
 			if belts:
 				for belt: Dictionary in layout.belts:
 					if (belt["rect"] as Rect2).grow(HERO).has_point(at):
-						nav._grid.set_point_solid(cell, true)
+						nav.grid().set_point_solid(cell, true)
 
 
 ## A* over `nav`'s grid, its cells' centres; [] when none.
 func _path(nav: RoomNav, from: Vector2, to: Vector2) -> PackedVector2Array:
-	var start := nav._nearest_open_cell(nav._to_cell(from))
+	var start := nav.nearest_open_cell(nav.to_cell(from))
 	if start.x < 0:
 		return PackedVector2Array()
-	var goal := nav._to_cell(to)
-	if nav._grid.is_point_solid(goal):
+	var goal := nav.to_cell(to)
+	if nav.grid().is_point_solid(goal):
 		# The floor before the door closed: the nearest open cell to it, if near.
-		goal = nav._nearest_open_cell(goal)
-		if goal.x < 0 or nav._cell_centre(goal).distance_to(to) > 0.75:
+		goal = nav.nearest_open_cell(goal)
+		if goal.x < 0 or nav.cell_centre(goal).distance_to(to) > 0.75:
 			return PackedVector2Array()
-	return nav._grid.get_point_path(start, goal)
+	return nav.grid().get_point_path(start, goal)
 
 
 ## How far `path` runs inside `rect`, sampled every 5 cm.

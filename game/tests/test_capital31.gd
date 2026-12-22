@@ -377,8 +377,8 @@ func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 	var under: Rect2 = sections[line[0]]
 	hero.teleport(arena.to_global(Vector3(under.get_center().x, 0.0, under.get_center().y)))
 	await physics_frames(3)
-	decree.call(&"_warn_group", line)
-	decree.call(&"_fall_group", line)
+	decree.call(&"warn_group", line)
+	decree.call(&"fall_group", line)
 	await physics_frames(30)
 	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall with a line down under him")
 	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS), "§8ям.6 set out on the floor beside it: %s" % hero.global_position)
@@ -646,8 +646,8 @@ func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[S
 		var next: Array[int] = decree.call(&"next_group")
 		if next.is_empty():
 			break
-		decree.call(&"_warn_group", next)
-		decree.call(&"_fall_group", next)
+		decree.call(&"warn_group", next)
+		decree.call(&"fall_group", next)
 		tally["falls"] = int(tally["falls"]) + 1
 		tally["sections"] = int(tally["sections"]) + next.size()
 		for n in navs.size():

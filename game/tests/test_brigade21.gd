@@ -29,7 +29,7 @@ func _brigade() -> Brigade:
 	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
 	brigade.next_override = Brigade.Form.LINE
 	add_node(brigade)
-	brigade.call(&"_begin", Brigade.Form.LINE)
+	brigade.begin_form(Brigade.Form.LINE)
 	return brigade
 
 

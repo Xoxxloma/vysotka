@@ -92,7 +92,7 @@ func test_the_captions_over_the_foreman() -> bool:
 	var said: Array[String] = []
 	brigade.line_said.connect(func(text: String) -> void: said.append(text))
 	await physics_frames(2)
-	brigade.call(&"_begin", Brigade.Form.RING)
+	brigade.begin_form(Brigade.Form.RING)
 	var ring := LedBoard.numbered("BOSS2_FORM_RING_%d").map(func(key: StringName) -> String: return Strings.of(key))
 	check(not said.is_empty() and ring.has(said.back()), "§8у.13 a formation's line: %s" % [said])
 	check(brigade.line_text() == said.back(), "shown over the foreman")
@@ -117,7 +117,7 @@ func test_the_fall_the_chain_bursts_they_go_down_plan_failed() -> bool:
 	var fell: Array[bool] = []
 	brigade.fell.connect(func() -> void: fell.append(true))
 	await physics_frames(2)
-	brigade.call(&"_begin", Brigade.Form.LINE)
+	brigade.begin_form(Brigade.Form.LINE)
 	brigade.workers[0].health.apply_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE))
 	check(brigade.is_falling(), "§8у.8 its fall")
 	check_eq(brigade.line_text(), Strings.of(Brigade.FALL_LINE), "the foreman's last line")

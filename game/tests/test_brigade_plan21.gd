@@ -30,7 +30,7 @@ func test_a_hit_on_the_hero_plus_10_every_150_taken_minus_5() -> bool:
 	brigade.plan = 50.0
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_CONTACT))
 	check_near(brigade.plan, 60.0, "§8у.13 a hit on the hero: +10 %", 0.1)
-	brigade.call(&"_begin", Brigade.Form.LINE)
+	brigade.begin_form(Brigade.Form.LINE)
 	brigade.workers[0].health.apply_hit(HitInfo.make(150.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"a"))
 	check_near(brigade.plan, 55.0, "§8у.13 150 taken: -5 %", 0.1)
 	brigade.workers[1].health.apply_hit(HitInfo.make(300.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"b"))
@@ -110,7 +110,7 @@ func test_one_stunned_slows_two_tear_the_formation_once() -> bool:
 	var brigade := _brigade()
 	brigade.next_override = Brigade.Form.RING
 	await physics_frames(2)
-	brigade.call(&"_begin", Brigade.Form.RING)
+	brigade.begin_form(Brigade.Form.RING)
 	var torn: Array[bool] = []
 	brigade.formation_torn.connect(func() -> void: torn.append(true))
 	var before := brigade.pace()

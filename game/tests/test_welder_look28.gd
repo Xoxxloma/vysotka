@@ -58,7 +58,7 @@ func test_its_model_size_clips_and_torch() -> bool:
 		return true
 	check(is_equal_approx(look.height, 1.85), "§3 its height 1.85 m")
 	for clip_name: String in [WelderLook.RUN_CLIP, WelderLook.AIM_CLIP, WelderLook.IDLE_CLIP, WelderLook.HURT_CLIP, WelderLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s on its skeleton" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s on its skeleton" % clip_name)
 	var rate := welder.tune(&"welder/speed") / look.natural_run_speed
 	check(rate >= 0.8 and rate <= 1.4, "§8яд.6 its run at x%.2f of run_fast's pace" % rate)
 	check(welder.visual.get_node_or_null(^"Torch") == null and welder.visual.get_node_or_null(^"Tank") == null, "no primitives on its model")
@@ -85,7 +85,7 @@ func test_it_aims_with_its_torch_and_beams_from_it() -> bool:
 		waited += 1
 	check(welder.is_warning(), "control: it draws its line")
 	await frames(2)
-	check_eq(look.current_action(), look._named(WelderLook.AIM_CLIP), "the line: its torch held out")
+	check_eq(look.current_action(), look.library_clip(WelderLook.AIM_CLIP), "the line: its torch held out")
 	waited = 0
 	while not welder.is_beaming() and waited < 120:
 		await physics_frames(1)

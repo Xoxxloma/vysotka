@@ -68,7 +68,7 @@ func _until(what: Callable, most: float = 12.0) -> bool:
 ## `brigade` into `form` now (its break cut).
 func _start(brigade: Brigade, form: Brigade.Form) -> void:
 	brigade.next_override = form
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	await physics_frames(2)
 
 
@@ -101,7 +101,7 @@ func test_the_pendulum_at_the_wall_swings_150_three_passes() -> bool:
 	var biting_hub := false
 	var tip_most := 0.0
 	while brigade.form == Brigade.Form.PENDULUM and Engine.get_physics_frames() - started < 600:
-		var places: Array[Vector3] = brigade.call(&"_places")
+		var places: Array[Vector3] = brigade.form_places()
 		tip_most = maxf(tip_most, _flat(places[PENDULUM.ROD[3]]).distance_to(_flat(pivot)))
 		var swing := float(shape.get(&"swing"))
 		least = minf(least, swing)
@@ -192,7 +192,7 @@ func test_the_scissors_cross_over_the_hero_and_shut_90_to_10() -> bool:
 	check_eq(brigade.chains.size(), 4, "§8у.15 four pieces")
 	for chain in brigade.chains:
 		check(chain.a == brigade.foreman() and is_equal_approx(chain.length, 6.0), "§8у.15 from the foreman, 6 m")
-	var places: Array[Vector3] = brigade.call(&"_places")
+	var places: Array[Vector3] = brigade.form_places()
 	check(_flat(places[Brigade.FOREMAN_AT]).distance_to(Vector2(1.0, 0.5)) < 0.01, "§8у.15 the foreman in the cross's middle over the hero")
 	check_near(_between(places), 90.0, "§8у.15 crosswise: 90° apart", 0.5)
 	var telegraph := shape.get_node(^"Telegraph") as MeshInstance3D
@@ -203,7 +203,7 @@ func test_the_scissors_cross_over_the_hero_and_shut_90_to_10() -> bool:
 	var last: Array[Vector3] = []
 	var biting := false
 	while brigade.form == Brigade.Form.SCISSORS and Engine.get_physics_frames() - started < 300:
-		last = brigade.call(&"_places")
+		last = brigade.form_places()
 		biting = biting or brigade.chains.any(func(c: BrigadeChain) -> bool: return c.is_biting())
 		await physics_frames(1)
 	var took := float(Engine.get_physics_frames() - started) / float(Engine.physics_ticks_per_second)
@@ -213,7 +213,7 @@ func test_the_scissors_cross_over_the_hero_and_shut_90_to_10() -> bool:
 	# A new turn each time.
 	var turns: Array[float] = []
 	for i in 6:
-		brigade.call(&"_begin", Brigade.Form.SCISSORS)
+		brigade.begin_form(Brigade.Form.SCISSORS)
 		turns.append(float(shape.get(&"turn")))
 	for i in range(1, turns.size()):
 		var apart := absf(wrapf(turns[i] - turns[i - 1], -PI * 0.5, PI * 0.5))
@@ -255,19 +255,19 @@ func test_phase_2_on_the_pendulum_and_the_scissors() -> bool:
 	await physics_frames(2)
 	var got: Array[int] = []
 	for i in 4:
-		got.append(int(brigade.call(&"_next_form")))
+		got.append(int(brigade.next_form()))
 	check(not got.has(Brigade.Form.PENDULUM) and not got.has(Brigade.Form.SCISSORS), "§8у.15 phase 1 without them: %s" % [got])
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE))
 	check_eq(brigade.phase, 2, "control: phase 2")
 	got.clear()
 	for i in 5:
-		got.append(int(brigade.call(&"_next_form")))
+		got.append(int(brigade.next_form()))
 	check_eq(got, [Brigade.Form.PENDULUM, Brigade.Form.LINE, Brigade.Form.SCISSORS, Brigade.Form.RING, Brigade.Form.STAR], "§8у.15 phase 2: pendulum, line, scissors, ring, star")
 	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 0.38, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"other"))
 	check_eq(brigade.phase, 3, "control: phase 3")
 	var seen := {}
 	for i in 60:
-		var next := int(brigade.call(&"_next_form"))
+		var next := int(brigade.next_form())
 		seen[next] = true
 		brigade.set(&"_last", next)
 	check(seen.has(Brigade.Form.PENDULUM) and seen.has(Brigade.Form.SCISSORS) and seen.size() == 5, "§8у.15 phase 3: all five at random: %s" % [seen.keys()])

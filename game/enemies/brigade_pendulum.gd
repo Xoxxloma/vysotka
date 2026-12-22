@@ -111,7 +111,7 @@ func advance(step: float) -> bool:
 		_share -= 1.0
 		_way = -_way
 	swing = -_way * half() * cos(PI * _share)
-	var spots := brigade._places()
+	var spots := brigade.form_places()
 	var gap := Brigade.tuned(&"t2boss/line_gap")
 	for slot in range(1, ROD.size()):
 		var chain := brigade.chains[slot] if slot < brigade.chains.size() else null

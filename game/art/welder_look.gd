@@ -53,21 +53,22 @@ func _take_model(scene: Node3D) -> void:
 			library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(RUN_CLIP):
-		walk_animation = _named(RUN_CLIP)
-		run_animation = _named(RUN_CLIP)
+		walk_animation = library_clip(RUN_CLIP)
+		run_animation = library_clip(RUN_CLIP)
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
-		idle_animation = _named(IDLE_CLIP)
+		idle_animation = library_clip(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
-		death_animation = _named(DEATH_CLIP)
+		death_animation = library_clip(DEATH_CLIP)
 		# From its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	_light_torch()
 	_apply_movement(true)
 
 
-func _named(clip_name: String) -> String:
+## The clip `clip_name` by its full name in the look's library (as the player knows it).
+func library_clip(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
@@ -95,7 +96,7 @@ func _clip(clip_name: String) -> Animation:
 func _pace_of(clip_name: String) -> float:
 	var key := "pace|" + clip_name
 	if not _made.has(key):
-		var clip := animation_player.get_animation(_named(clip_name))
+		var clip := animation_player.get_animation(library_clip(clip_name))
 		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
 	return float(_made[key])
 
@@ -159,16 +160,16 @@ func _mode_of(welder: Welder) -> Mode:
 func _enter() -> void:
 	match mode:
 		Mode.AIM:
-			play_action(_named(AIM_CLIP), AIM_SEC, 0.0, AIM_SEC, INF)
+			play_action(library_clip(AIM_CLIP), AIM_SEC, 0.0, AIM_SEC, INF)
 		Mode.STUN:
 			if not sway.begin():
-				play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
+				play_action(library_clip(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
 		Mode.STAND:
-			play_action(_named(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
+			play_action(library_clip(HURT_CLIP), HURT_SEC, 0.0, _length(HURT_CLIP) * HURT_BY, INF)
 		_:
 			end_action()
 
 
 func _length(clip_name: String) -> float:
-	var full := _named(clip_name)
+	var full := library_clip(clip_name)
 	return animation_player.get_animation(full).length if animation_player.has_animation(full) else 0.0

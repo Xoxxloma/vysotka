@@ -96,12 +96,12 @@ func test_the_brigade_s_remembered_formation_first_with_its_board() -> bool:
 	add_node(board)
 	var brigade := _brigade()
 	brigade.remembered = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	check(await _until(func() -> bool: return brigade.form != Brigade.Form.BREAK), "control: a formation")
 	check_eq(brigade.form, Brigade.Form.RING, "§8ц.2 the remembered one first (not the line)")
 	check_eq(board.shown, Strings.of(Brigade.EXPERIENCE_TEXT), "§8ц.2 «ОПЫТ УЧТЁН» on the wall's board")
 	check_eq(brigade.remembered, Brigade.Form.BREAK, "once")
-	check_eq(brigade.call(&"_next_form"), Brigade.Form.LINE, "the order goes on after it: the line")
+	check_eq(brigade.next_form(), Brigade.Form.LINE, "the order goes on after it: the line")
 	return true
 
 
@@ -110,7 +110,7 @@ func test_the_formation_that_hurt_most_kept() -> bool:
 	HouseMemory.wipe()
 	var brigade := _brigade(Vector3(1.0, 0.0, 0.5))
 	brigade.next_override = Brigade.Form.RING
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	check(await _until(func() -> bool: return brigade.form == Brigade.Form.RING), "control: the ring")
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_CONTACT))
 	Events.player_hit.emit(HitInfo.make(15.0, HitInfo.KIND_CONTACT))
@@ -153,7 +153,7 @@ func test_one_boss_answer_the_one_the_last_run_reached_last_in_order() -> bool:
 func test_the_foreman_says_the_remembered_formation_s_line() -> bool:
 	var brigade := _brigade()
 	brigade.remembered = Brigade.Form.LINE
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	check(await _until(func() -> bool: return brigade.form != Brigade.Form.BREAK), "control: a formation")
 	var said := brigade.line_text()
 	var remember: Array[String] = []

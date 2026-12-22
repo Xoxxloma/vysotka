@@ -279,7 +279,7 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	_director.run.path = Tiers.FLATS
 	_director.start_room()
 	await physics_frames(2)
-	var flats: Array[WaveDef] = _waves.get(&"_waves")
+	var flats: Array[WaveDef] = _wave_defs()
 	check(not flats.is_empty() and flats.all(func(wave: WaveDef) -> bool: return not wave.ambush), "on the flats no ambush")
 	_director.run.path = Tiers.VENT
 	_director.run.tier_used.clear()
@@ -290,12 +290,12 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 			_director.run.tier_used[TierPlan.room_key(template, false)] = true
 	_director.start_room()
 	await physics_frames(2)
-	var vents: Array[WaveDef] = _waves.get(&"_waves")
+	var vents: Array[WaveDef] = _wave_defs()
 	check(not vents.is_empty() and vents.all(func(wave: WaveDef) -> bool: return wave.ambush), "§8а.6 in the vents every wave an ambush")
 	var hero := _player.global_position
 	var far_enough := Tuning.f(&"wave/entry_min_distance", 4.0)
 	_waves.set(&"_ambush", true)
-	var ways: Array[Dictionary] = _waves.call(&"_ways_in")
+	var ways: Array[Dictionary] = _waves.ways_in()
 	check(ways.size() >= 3, "control: the shaft-box has ways in: %d" % ways.size())
 	var last := -1.0
 	for way in ways:
@@ -383,3 +383,11 @@ func _record(run_seed: int) -> String:
 		node.queue_free()
 	await physics_frames(2)
 	return "|".join(parts)
+
+
+## The room's waves as the wave director holds them (WaveDirector.wave_def, wave_count).
+func _wave_defs() -> Array[WaveDef]:
+	var out: Array[WaveDef] = []
+	for index in _waves.wave_count:
+		out.append(_waves.wave_def(index))
+	return out

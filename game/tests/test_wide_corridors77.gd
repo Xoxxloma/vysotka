@@ -114,10 +114,10 @@ func test_as_often_as_the_l_corridor_and_its_knob() -> bool:
 
 ## True when the nav of `layout` goes from `from` to the hero's way in.
 static func _reaches(nav: RoomNav, layout: RoomLayout, from: Vector2) -> bool:
-	var cell := nav._nearest_open_cell(nav._to_cell(from))
+	var cell := nav.nearest_open_cell(nav.to_cell(from))
 	if cell.x < 0:
 		return false
-	var start := nav._cell_centre(cell)
+	var start := nav.cell_centre(cell)
 	return not nav.find_path(Vector3(start.x, 0.0, start.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty()
 
 

@@ -88,7 +88,7 @@ func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 	check(thin.is_empty(), "two ways in at least: %s" % thin)
 	check(bad.is_empty(), "every generated way in walks on for the widest body: %d\n%s" % [bad.size(), "\n".join(bad)])
 	check(no_clear.is_empty(), "a way in clear for the wide in every room but the known ones: %s" % [no_clear])
-	# The ones the wide never take (WaveDirector._wide_ways): told, no fault.
+	# The ones the wide never take (WaveDirector.ways_clear_for): told, no fault.
 	for line in hand:
 		print("      the wide go by another: " + line)
 	return true
@@ -149,8 +149,8 @@ func _shift(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
 ## From `end` that body's nav goes on to the hero's way in: an open cell within
 ## half a metre of it (the nav's 0.5 m grid), a route from there.
 static func _goes_on(nav: RoomNav, layout: RoomLayout, end: Vector2) -> bool:
-	var cell := nav._nearest_open_cell(nav._to_cell(end))
-	if cell.x < 0 or nav._cell_centre(cell).distance_to(end) > 0.5:
+	var cell := nav.nearest_open_cell(nav.to_cell(end))
+	if cell.x < 0 or nav.cell_centre(cell).distance_to(end) > 0.5:
 		return false
-	var from := nav._cell_centre(cell)
+	var from := nav.cell_centre(cell)
 	return not nav.find_path(Vector3(from.x, 0.0, from.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty()

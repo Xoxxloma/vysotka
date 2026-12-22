@@ -59,7 +59,7 @@ func test_its_model_size_clips_forks_and_beacon() -> bool:
 		return true
 	check(absf(look.height * loader.body_size - 2.1) < 0.01, "§3 its height 2.1 m grown")
 	for clip_name: String in [LoaderLook.RUN_CLIP, LoaderLook.WALL_CLIP, LoaderLook.SKID_CLIP, LoaderLook.DIZZY_CLIP, LoaderLook.POSE_CLIP, LoaderLook.JAB_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s" % clip_name)
 	var rate := loader.tune(&"loader/speed") / look.natural_run_speed
 	var window := sqrt(1.8 / 2.1)
 	# (planted_pace within 5 % of the measured clip: the window's edges as loose.)
@@ -81,7 +81,7 @@ func test_its_model_size_clips_forks_and_beacon() -> bool:
 		probes.append(probe)
 	await physics_frames(30)
 	await frames(2)
-	check(look.animation_player.current_animation == look._named(LoaderLook.RUN_CLIP), "control: it runs")
+	check(look.animation_player.current_animation == look.library_clip(LoaderLook.RUN_CLIP), "control: it runs")
 	var front := (look.model.global_basis * Vector3.BACK).normalized()
 	for probe in probes:
 		var tine := (probe.global_basis * Vector3.BACK).normalized()

@@ -305,6 +305,12 @@ static func power() -> float:
 	return _power
 
 
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
 ## A run's start: each shared static drawn once, nearly unseen, for WARM_FRAMES
 ## frames under `parent` (a canvas layer's child and a sprite at `at`), so its
 ## shader is made before a fight needs it.

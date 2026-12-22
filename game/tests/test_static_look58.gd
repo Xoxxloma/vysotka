@@ -116,7 +116,7 @@ func test_the_run_s_start_makes_its_shaders() -> bool:
 	var holder := Node3D.new()
 	add_node(holder)
 	var pictures: Array[Texture2D] = [load(OVERCLOCK.EDGE_PICTURE) as Texture2D]
-	(load("res://art/static_look.gd") as GDScript).set(&"_warmed", false)
+	STATIC.reset_warm()
 	STATIC.warm(holder, Vector3(0.0, -6.0, 0.0), pictures)
 	var warm := holder.get_node_or_null(STATIC.NAME_WARM)
 	check(warm != null, "engineering.md §7: the statics drawn once at the start")

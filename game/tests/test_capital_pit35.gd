@@ -112,12 +112,12 @@ func test_neighbours_fallen_one_hole() -> bool:
 	var b: int = pair[1]
 	var side: int = pair[2]
 	var group_a: Array[int] = [a]
-	decree.call(&"_fall_group", group_a)
+	decree.call(&"fall_group", group_a)
 	await physics_frames(2)
 	var alone: Variant = _open_sides(decree, a)
 	var rods_before := _rods_at(decree, a, side, 0.8)
 	var group_b: Array[int] = [b]
-	decree.call(&"_fall_group", group_b)
+	decree.call(&"fall_group", group_b)
 	await physics_frames(2)
 	var place := String(decree.layout.id)
 	check(alone is Vector4 and (alone as Vector4) == Vector4.ZERO, "35.5 %s: a section fallen alone keeps its four edges (%s)" % [place, str(alone)])
@@ -156,7 +156,7 @@ func test_a_fall_on_tier_two_torn_over_the_painted_lines() -> bool:
 		return true
 	var edges_before := decree.arena.find_children("PitEdge*", "Node3D", true, false).size()
 	var group: Array[int] = [index]
-	decree.call(&"_fall_group", group)
+	decree.call(&"fall_group", group)
 	await physics_frames(2)
 	var pit := decree.arena.find_child("CapitalPit%d" % index, true, false)
 	var well := pit.get_node_or_null(^"Well") as MeshInstance3D if pit != null else null

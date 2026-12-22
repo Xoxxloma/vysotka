@@ -68,7 +68,7 @@ func test_its_model_size_clips_lights_and_dish() -> bool:
 		return true
 	check(is_equal_approx(look.height, 2.36), "§3 its height 2.36 m with its antennas")
 	for clip_name: String in [FixerLook.RUN_CLIP, FixerLook.SET_CLIP, FixerLook.IDLE_CLIP, FixerLook.HURT_CLIP, FixerLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s" % clip_name)
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s" % clip_name)
 	var rate := fixer.tune(&"fixer/speed") / look.natural_run_speed
 	var window := sqrt(1.8 / 1.85)
 	check(rate >= 0.8 * window / 1.05 and rate <= 1.4 * window * 1.05, "§8як.14 its run at x%.2f (its height's window)" % rate)
@@ -101,5 +101,5 @@ func test_it_sets_its_zone_at_its_console() -> bool:
 		waited += 1
 	check(fixer.is_setting(), "control: it sets its zone")
 	await frames(2)
-	check_eq(look.current_action(), look._named(FixerLook.SET_CLIP), "setting: its console (working_device)")
+	check_eq(look.current_action(), look.library_clip(FixerLook.SET_CLIP), "setting: its console (working_device)")
 	return true

@@ -127,7 +127,7 @@ func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 	await start_main(47502, {&"wave/spawn_telegraph": 0.0, &"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0})
 	no_hit_stop()
 	# The game's once, anew for this test (the tests share one process).
-	WaterPuddle._warmed = false
+	WaterPuddle.reset_warm()
 	var seen: Array[Array] = []
 	var on_added := func(node: Node) -> void:
 		if String(node.name) == "WaterWarmup":

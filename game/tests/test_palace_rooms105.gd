@@ -133,7 +133,7 @@ func test_the_wide_come_by_two_ways() -> bool:
 		var layout := _with_footlights(_made(mirrored))
 		var least := 1000
 		for radius in radii:
-			least = mini(least, HEAVIES._wide_ways(layout, radius))
+			least = mini(least, HEAVIES.wide_ways_count(layout, radius))
 		check(least >= 2, "§8яи %s: %d ways hold the widest heavy (want 2)" % [_label(mirrored), least])
 	return true
 

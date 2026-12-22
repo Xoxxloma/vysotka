@@ -487,6 +487,10 @@ func time_left() -> float:
 	return _left
 
 
+## Its seconds left (time_left) out now: in a break, the next formation on its next step.
+func end_break() -> void: _left = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	bar.tick(delta)
@@ -508,10 +512,10 @@ func _physics_process(delta: float) -> void:
 		Form.BREAK:
 			_left -= delta
 			if _left <= 0.0:
-				var next := _next_form()
+				var next := next_form()
 				if next_override == Form.BREAK:
 					series.drawn(next)
-				_begin(next)
+				begin_form(next)
 		_:
 			if not running:
 				_gather(delta)
@@ -525,7 +529,7 @@ func _physics_process(delta: float) -> void:
 
 ## §8у.6: the next formation - phase 1 line, ring; phase 2 line, ring, star; phase
 ## 3 at random, never the last one.
-func _next_form() -> Form:
+func next_form() -> Form:
 	if next_override != Form.BREAK:
 		return next_override
 	# §8ц.2: the house remembers - the formation that hurt most first, the
@@ -550,7 +554,8 @@ func _next_form() -> Form:
 	return next
 
 
-func _begin(next: Form) -> void:
+## Its formation `next` begun now: gathering to its places, its warning (as its break's end brings it).
+func begin_form(next: Form) -> void:
 	form = next
 	_last = next
 	running = false
@@ -596,7 +601,7 @@ func _formation_over(torn: bool = false) -> void:
 	var seconds := overheat.after(Series.tuned(&"t2boss/torn_sec") if torn else _break_sec())
 	var next := series.next_now(overheat.active or torn)
 	if next != Form.BREAK:
-		_begin(next as Form)
+		begin_form(next as Form)
 		return
 	begin_break(seconds)
 	if not overheat.active and not torn:
@@ -635,7 +640,7 @@ func begin_break(seconds: float) -> void:
 func _gather(delta: float) -> void:
 	_gather_left -= delta
 	_warn_left -= delta
-	var places := _places()
+	var places := form_places()
 	_goals = places.duplicate()
 	var near := true
 	var gained := false
@@ -713,7 +718,7 @@ func _run(delta: float) -> void:
 			_middle = open_floor.open_point(open_floor.clamped(_middle.move_toward(hero_flat(), tuned(&"t2boss/star_walk") * step), STAR_RADIUS))
 			# A spoke drawn in by a wall or a thing: as long as its places apart (or its
 			# span, never stretched past it) - taut, it bites.
-			var spots := _places()
+			var spots := form_places()
 			for chain in chains:
 				chain.length = clampf(maxf(flat(spots[FOREMAN_AT]).distance_to(flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
@@ -726,13 +731,13 @@ func _run(delta: float) -> void:
 				return
 			_drive(shapes[form].drive())
 	if form == Form.RING:
-		ring.lengths(_places())
+		ring.lengths(form_places())
 
 
 ## Each to its place at `speed` - §8у.14: one behind it more than CATCH_FROM
 ## hurries, up to ×(1 + CATCH_MOST): the formation holds by a wall.
 func _drive(speed: float) -> void:
-	var places := _places()
+	var places := form_places()
 	# §8у.14: a place never leaps (a ray of the ring past a thing's corner):
 	# its worker's goal goes to it no faster than PLACE_SLEW.
 	if _goals.size() != places.size():
@@ -748,7 +753,7 @@ func _drive(speed: float) -> void:
 
 
 ## Each one's place in the formation now, on the open floor (§8у.14).
-func _places() -> Array[Vector3]:
+func form_places() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	match form:
 		Form.LINE:

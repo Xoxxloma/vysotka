@@ -65,7 +65,7 @@ func test_a_broken_cover_is_in_nobody_s_way_and_is_told_once() -> bool:
 	check_eq(through.size(), 1, "§3 the route goes straight over it: %s" % through)
 	var wide_through := wide.find_path(Vector3(0.0, 0.0, -3.0), Vector3(0.0, 0.0, 2.0))
 	check_eq(wide_through.size(), 1, "§3 so does a brute's wider route: %s" % wide_through)
-	check(not wide._grid.is_point_solid(wide._to_cell(WALL.get_center())), "the wider nav's cells are open too")
+	check(not wide.grid().is_point_solid(wide.to_cell(WALL.get_center())), "the wider nav's cells are open too")
 	_arena.break_obstacle(0)
 	check_eq(_broken, [[0, RoomLayout.BREAK_COVER]], "§3 told once, with its class")
 	check(not _arena.layout.is_broken(1), "the other one stays whole")

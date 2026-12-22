@@ -544,14 +544,14 @@ func _on_room_started(info: Dictionary) -> void:
 func _close_room() -> void:
 	if room_now.is_empty():
 		return
-	_rooms.append(_room_record(true))
+	_rooms.append(room_record(true))
 	_profile.close_room()
 	_room.close()
 	room_now = {}
 
 
 ## The room in progress in the shape of the file, with its parts' numbers.
-func _room_record(finished: bool) -> Dictionary:
+func room_record(finished: bool) -> Dictionary:
 	return _room.record(finished).merged(metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
 
 
@@ -560,7 +560,7 @@ func _room_records() -> Array[Dictionary]:
 	var rooms: Array[Dictionary] = []
 	rooms.append_array(_rooms)
 	if not room_now.is_empty():
-		rooms.append(_room_record(false))
+		rooms.append(room_record(false))
 	return rooms
 
 

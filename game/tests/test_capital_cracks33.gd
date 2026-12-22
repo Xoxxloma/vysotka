@@ -116,7 +116,7 @@ func test_the_guard_puts_nobody_off_a_cracked_section() -> bool:
 		var on_unstuck := func(enemy: Node, _info: Dictionary) -> void: unstuck.append(enemy.get_instance_id())
 		Events.enemy_unstuck.connect(on_unstuck)
 		var cracked: Array[int] = [k]
-		decree.call(&"_warn_group", cracked)
+		decree.call(&"warn_group", cracked)
 		var marked := decree.layout.has_method(&"on_crack") and bool(decree.layout.call(&"on_crack", rect.get_center()))
 		var fell := false
 		for frame in roundi((decree.knob(&"decree/capital_warn") + 0.5) * 60.0):

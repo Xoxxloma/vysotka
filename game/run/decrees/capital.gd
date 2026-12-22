@@ -152,7 +152,7 @@ func tick(delta: float) -> void:
 		_show_warning(delta)
 		_walk_off()
 		if warn_left <= 0.0:
-			_fall_group(cracked.duplicate())
+			fall_group(cracked.duplicate())
 		return
 	if fallen.count(true) >= falls_due:
 		return
@@ -167,7 +167,7 @@ func tick(delta: float) -> void:
 	if (by_first or by_clock or by_kills) and _since_fall + warn >= gap:
 		var next := _seek_group()
 		if not next.is_empty():
-			_warn_group(next)
+			warn_group(next)
 
 
 func cleared() -> void:
@@ -349,7 +349,7 @@ func _seek_group() -> Array[int]:
 ## their way, Arena.announce_entry) or one still walking in by it. With `group`
 ## down too, each such way's line keeps its reach for the room's widest body
 ## (§8яи: EntryPoints.clear_reach's steps). The director reckons its ways anew
-## after each fall (WaveDirector._way_reach by the floor's state).
+## after each fall (WaveDirector.way_reach by the floor's state).
 func _keeps_ways(group: Array[int]) -> bool:
 	if not is_instance_valid(arena) or group.is_empty():
 		return true
@@ -492,12 +492,12 @@ func _widest_body() -> float:
 
 func _warn(index: int) -> void:
 	var group: Array[int] = [index]
-	_warn_group(group)
+	warn_group(group)
 
 
 ## §8ям.6: `group`'s sections cracked under one crack - each its cracks
 ## and dust, one outline round them all (a line: one rect), one tremble.
-func _warn_group(group: Array[int]) -> void:
+func warn_group(group: Array[int]) -> void:
 	cracked = group.duplicate()
 	warned = group[0]
 	warn_left = knob(&"decree/capital_warn")
@@ -634,13 +634,13 @@ func _clear_warning() -> void:
 
 func _fall(index: int) -> void:
 	var group: Array[int] = [index]
-	_fall_group(group)
+	fall_group(group)
 
 
 ## §8ям.6: `group`'s sections down at once - one fall of the fight
 ## (its period drawn anew, the kills' share counted), each its pit; `quiet`: the
 ## room's start (decree/capital_start) - no dust, no shake, no fall counted.
-func _fall_group(group: Array[int], quiet: bool = false) -> void:
+func fall_group(group: Array[int], quiet: bool = false) -> void:
 	# Whoever is still on it falls with it, its walk off or not.
 	_end_walks()
 	for index in cracked:
@@ -736,7 +736,7 @@ func _collapse_at_start() -> void:
 		if picked < 0:
 			break
 		var group: Array[int] = [picked]
-		_fall_group(group, true)
+		fall_group(group, true)
 		fallen_at_start.append(picked)
 
 

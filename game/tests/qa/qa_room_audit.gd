@@ -412,7 +412,7 @@ static func _reaches(nav: Object, from: Vector3, to: Vector3) -> bool:
 static func _along_belt(arena: Node3D, layout: Object, from: Vector3, to: Vector3) -> Rect2:
 	var belts: Array = layout.get(&"belts")
 	var nav: Object = _nav_off_machines(layout, false)
-	var grid: AStarGrid2D = nav.get(&"_grid")
+	var grid: AStarGrid2D = nav.call(&"grid")
 	if belts.is_empty() or grid == null:
 		return Rect2()
 	var region := grid.region
@@ -423,8 +423,8 @@ static func _along_belt(arena: Node3D, layout: Object, from: Vector3, to: Vector
 			for belt: Dictionary in belts:
 				if (belt["rect"] as Rect2).has_point(centre):
 					grid.set_point_weight_scale(cell, BELT_DEAR)
-	var start: Vector2i = nav.call(&"_nearest_open_cell", nav.call(&"_to_cell", _flat(arena.to_local(from))))
-	var goal: Vector2i = nav.call(&"_nearest_open_cell", nav.call(&"_to_cell", _flat(arena.to_local(to))))
+	var start: Vector2i = nav.call(&"nearest_open_cell", nav.call(&"to_cell", _flat(arena.to_local(from))))
+	var goal: Vector2i = nav.call(&"nearest_open_cell", nav.call(&"to_cell", _flat(arena.to_local(to))))
 	if start.x < 0 or goal.x < 0:
 		return Rect2()
 	var cells := grid.get_point_path(start, goal)

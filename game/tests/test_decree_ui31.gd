@@ -201,7 +201,7 @@ func test_in_the_game() -> bool:
 	check(overlay.decree_hud != null, "the overlay's decree plate")
 	check(String(overlay.decree_hud.call(&"plate_text")).contains(Decree.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
 	var run_log: RunLog = _scene.get(&"run_log")
-	var record: Dictionary = run_log.call(&"_room_record", false)
+	var record: Dictionary = run_log.room_record(false)
 	check_eq(record.get("decree", "-"), "crowding", "§8ям.5 the record's decree")
 	check_eq((record.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "its counters")
 	# QA's find on 3181178: the playtest file's room keeps them (tools/decree_report.py).
@@ -215,7 +215,7 @@ func test_in_the_game() -> bool:
 	_all_six()
 	_director.start_room()
 	await physics_frames(3)
-	var plain: Dictionary = run_log.call(&"_room_record", false)
+	var plain: Dictionary = run_log.room_record(false)
 	check_eq(plain.get("decree", "-"), "", "a room with none: \"\"")
 	check_eq(plain.get("decree_stats", {"x": 1}), {}, "no counters")
 	return true

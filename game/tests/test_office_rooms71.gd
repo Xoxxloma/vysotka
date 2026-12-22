@@ -114,14 +114,14 @@ func test_the_wide_come_by_two_ways_the_t_corridor_by_three() -> bool:
 				var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), seed)
 				var least := 1000
 				for radius in radii:
-					least = mini(least, HEAVIES._wide_ways(layout, radius))
+					least = mini(least, HEAVIES.wide_ways_count(layout, radius))
 				var want := 3 if RoomTemplates.form_of(id) == PlaceRooms.CORRIDOR_T else 2
 				if least < want:
 					for at in layout.entry_points:
 						print("      %s: way %s reach %.2f of %.2f (r %.2f)" % [id, at, EntryPoints.clear_reach(layout, at, layout.inward_normal(at), radii.max()), EntryPoints.line_end(), radii.max()])
 				check(least >= want, "§8яи %s%s seed %d: %d ways hold the widest heavy (want %d)" % [id, " mirrored" if mirrored else "", seed, least, want])
 				if id == RoomTemplates.T3_CHIEF_ROOM:
-					var chief := HEAVIES._wide_ways(layout, CHIEF_RADIUS)
+					var chief := HEAVIES.wide_ways_count(layout, CHIEF_RADIUS)
 					check(chief >= 2, "S8 %s%s: the chief (r %.2f) comes by %d ways (want 2)" % [id, " mirrored" if mirrored else "", CHIEF_RADIUS, chief])
 	return true
 

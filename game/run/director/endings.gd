@@ -142,7 +142,7 @@ func on_player_died(hit: HitInfo) -> void:
 	if d.state == RunDirector.State.DEAD or d.state == RunDirector.State.VICTORY or d.run == null:
 		return
 	killer = _killer_name(hit)
-	killer_kind = _kind_of_killer(hit)
+	killer_kind = kind_of_killer(hit)
 	ctx.waves.stop()
 	close_run(false)
 	d.set_state(RunDirector.State.DEAD)
@@ -157,7 +157,7 @@ func on_player_died(hit: HitInfo) -> void:
 ## 1), else the enemy's role (creep, brute, shooter...); "" with nobody to blame,
 ## and for an enemy of tier 3 and on that is not the Kadrovik's (no set: the entry
 ## goes on down the order).
-func _kind_of_killer(hit: HitInfo) -> String:
+func kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
 	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):

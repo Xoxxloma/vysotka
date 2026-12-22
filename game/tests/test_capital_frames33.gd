@@ -96,7 +96,7 @@ func test_a_floor_with_no_line_left_costs_no_frame() -> bool:
 			var line: Array[int] = decree.call(&"next_group")
 			if line.is_empty():
 				break
-			decree.call(&"_fall_group", line)
+			decree.call(&"fall_group", line)
 			downs += 1
 		var fallen: Array = decree.get(&"fallen")
 		check(fallen.count(true) < sections.size(), "control: %s - %d of %d down, no line left" % [place, fallen.count(true), sections.size()])
@@ -133,7 +133,7 @@ func test_the_next_fall_the_same_line_within_the_frame() -> bool:
 			print("NOTE 33.11 %s fall %d: worst %.2f ms, %.1f ms to find" % [place, falls + 1, took[0], took[1]])
 			if got.is_empty():
 				break
-			decree.call(&"_fall_group", (got as Array).duplicate())
+			decree.call(&"fall_group", (got as Array).duplicate())
 			falls += 1
 		check(falls >= 2, "control: %s - %d falls watched" % [place, falls])
 		_close()
@@ -211,20 +211,20 @@ func test_cracks_keep_their_shaders_past_a_fall() -> bool:
 	check(first.size() >= 2, "control: %s - a line to crack (%d)" % [place, first.size()])
 	if first.is_empty():
 		return true
-	decree.call(&"_warn_group", first)
+	decree.call(&"warn_group", first)
 	var crack_material: Material = ((decree.get(&"_cracks") as Array)[0] as MeshInstance3D).material_override
 	var dust_material: Material = ((decree.get(&"_dusts") as Array)[0] as CPUParticles3D).mesh.surface_get_material(0)
 	var kept: WeakRef = weakref(crack_material)
 	crack_material = null
 	await physics_frames(2)
-	decree.call(&"_fall_group", first)
+	decree.call(&"fall_group", first)
 	await physics_frames(4)
 	var second: Array[int] = decree.call(&"next_group")
 	check(second.size() >= 2, "control: %s - a next line (%d)" % [place, second.size()])
 	if second.is_empty():
 		return true
 	var from := Time.get_ticks_usec()
-	decree.call(&"_warn_group", second)
+	decree.call(&"warn_group", second)
 	var ms := float(Time.get_ticks_usec() - from) / 1000.0
 	print("NOTE 33.11e %s: the next line (%d sections) warned in %.2f ms (%s)" % [place, second.size(), ms, DisplayServer.get_name()])
 	check(kept.get_ref() != null, "33.11e %s: a line's cracks' material kept past its fall (its shader not compiled anew at the next line)" % place)

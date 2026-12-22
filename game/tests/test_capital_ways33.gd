@@ -1,7 +1,7 @@
 ## Task 33.11b (the lead after dev1's bot on build task-33, 0c305169, seed 691527,
 ## 1.10 capital_flat_mirrored, «Капремонт» on a horde: a fall mid-fight took the
 ## north way's line from the wide ones, a brute was sent by it - «2 of 3 ways hold»):
-## - the director reckons its ways anew after a fall (WaveDirector._way_reach by the
+## - the director reckons its ways anew after a fall (WaveDirector.way_reach by the
 ##   floor's state): a wide one is never sent by a way whose line a fall has cut
 ##   while another of the room's holds (§8яи);
 ## - «Капремонт» never cracks a line of sections onto the line of a way in use now
@@ -122,7 +122,7 @@ func test_after_a_fall_no_wide_one_by_a_way_it_cut() -> bool:
 			var plain: Array[bool] = [false, false, false, false]
 			waves.call(&"_send_through_ways_in", brutes, plain, plain, waves.wave_index)
 			var cut: Array[int] = [found[1]]
-			decree.call(&"_fall_group", cut)
+			decree.call(&"fall_group", cut)
 			var before: int = (waves.get(&"_pending") as Array).size()
 			waves.call(&"_send_through_ways_in", brutes, plain, plain, waves.wave_index)
 			var sent: Array = (waves.get(&"_pending") as Array).slice(before)

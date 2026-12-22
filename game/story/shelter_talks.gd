@@ -21,7 +21,7 @@ const GENERAL := &"general"
 ## A scene of the three said at entry (entry()'s cond).
 const SCENE := &"scene"
 const AFTERS: Array[StringName] = [&"after1", &"after2", &"after3", &"after4"]
-## What killed him (the save's killer, RunDirector._kind_of_killer); the Kadrovik
+## What killed him (the save's killer, the run's endings part: kind_of_killer); the Kadrovik
 ## his own, no fallback to the works' («цеха» are tier 2's).
 const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "kadrovik", "breakdown", "fall"]
 ## The conditions' order: each level's rank alike.

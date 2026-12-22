@@ -91,7 +91,7 @@ func regroup() -> bool:
 	_ring_for = 0.0
 	follow = Brigade.Form.BREAK
 	foreman_throws = false
-	brigade._begin(Brigade.Form.SCISSORS if brigade.phase >= 2 else Brigade.Form.RING)
+	brigade.begin_form(Brigade.Form.SCISSORS if brigade.phase >= 2 else Brigade.Form.RING)
 	return true
 
 

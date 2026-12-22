@@ -121,15 +121,15 @@ func _clear() -> void:
 func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 	await _build()
 	await _enter(Tiers.FIGHT)
-	var waves: Array[WaveDef] = _waves.get(&"_waves")
+	var waves: Array[WaveDef] = _wave_defs()
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.4)), "§8в.15 by default a fight: 20 s, 40 % alive")
 	await _enter(Tiers.HORDE)
-	waves = _waves.get(&"_waves")
+	waves = _wave_defs()
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 20.0) and is_equal_approx(wave.next_share, 0.5)), "§8в.15 the horde: 20 s, its half")
 	Tuning.add_modifier(SOURCE, &"tier/wave_next_share", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"tier/wave_timeout", Tuning.Op.SET, 45.0)
 	await _enter(Tiers.FIGHT)
-	waves = _waves.get(&"_waves")
+	waves = _wave_defs()
 	check(not waves.is_empty() and waves.all(func(wave: WaveDef) -> bool: return is_equal_approx(wave.timeout, 45.0) and wave.next_share < 0.0), "at the old 1 and 45: 45 s, the whole wave")
 	return true
 
@@ -145,7 +145,7 @@ func test_the_late_specials_come_in_the_last_wave() -> bool:
 			break
 	_director.start_room()
 	await physics_frames(3)
-	var waves: Array[WaveDef] = _waves.get(&"_waves")
+	var waves: Array[WaveDef] = _wave_defs()
 	var names := func(wave: WaveDef) -> Array:
 		return wave.expand().map(func(scene: PackedScene) -> String: return scene.resource_path.get_file())
 	var last: Array = names.call(waves[-1])
@@ -593,3 +593,11 @@ func test_a_death_says_its_room_type_and_wave() -> bool:
 	check_eq(death.get("tier_type", ""), "fight", "its type")
 	check(int(death.get("wave", 0)) >= 1, "its wave: %s" % death.get("wave"))
 	return true
+
+
+## The room's waves as the wave director holds them (WaveDirector.wave_def, wave_count).
+func _wave_defs() -> Array[WaveDef]:
+	var out: Array[WaveDef] = []
+	for index in _waves.wave_count:
+		out.append(_waves.wave_def(index))
+	return out

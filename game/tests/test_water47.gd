@@ -58,7 +58,7 @@ func test_the_flood_the_same_water() -> bool:
 ## The water and the steam drawn once a game under the floor at a fighting room's build (a material kind's first
 ## draw costs 30-190 ms, get_rid() is not enough) - the shared materials themselves, gone after; once.
 func test_water_and_steam_warmed_once_drawn() -> bool:
-	WaterPuddle._warmed = false
+	WaterPuddle.reset_warm()
 	var parent := Node3D.new()
 	add_node(parent)
 	WaterPuddle.warm(parent, Vector3(1.0, 0.0, 2.0))

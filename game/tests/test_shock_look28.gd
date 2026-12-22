@@ -68,13 +68,13 @@ func test_its_model_and_clips() -> bool:
 		return true
 	check(is_equal_approx(look.height, 1.85), "§3 its height 1.85 m: %.2f" % look.height)
 	for clip_name: String in [ShockLook.RUN_CLIP, ShockLook.JAB_CLIP, ShockLook.FALL_CLIP, ShockLook.IDLE_CLIP, ShockLook.HURT_CLIP, ShockLook.DEATH_CLIP]:
-		check(look.animation_player.has_animation(look._named(clip_name)), "its clip %s on its skeleton" % clip_name)
-	check_eq(look.run_animation, look._named(ShockLook.RUN_CLIP), "it runs on running_lean")
+		check(look.animation_player.has_animation(look.library_clip(clip_name)), "its clip %s on its skeleton" % clip_name)
+	check_eq(look.run_animation, look.library_clip(ShockLook.RUN_CLIP), "it runs on running_lean")
 	check(look.natural_run_speed > 3.0, "its run's own speed: %.2f m/s" % look.natural_run_speed)
 	check(look.jab_blow > 0.0, "the jab's blow found: %.2f s" % look.jab_blow)
 	check(look.fall_down > 0.0, "the fall's lowest found: %.2f s" % look.fall_down)
 	# Its blow struck with the piston: the right hand furthest out at the blow.
-	var jab := look.animation_player.get_animation(look._named(ShockLook.JAB_CLIP))
+	var jab := look.animation_player.get_animation(look.library_clip(ShockLook.JAB_CLIP))
 	check(look._reach(jab, ShockLook.HANDS[1]) > look._reach(jab, ShockLook.HANDS[0]), "the jab struck by its right hand (the piston)")
 	return true
 
@@ -93,7 +93,7 @@ func test_the_creep_s_states_play_its_actions() -> bool:
 		waited += 1
 	check(shock.state == Creep.State.WINDUP, "control: it winds up near the hero")
 	await frames(2)
-	check_eq(look.current_action(), look._named(ShockLook.JAB_CLIP), "the windup: its jab drawn back")
+	check_eq(look.current_action(), look.library_clip(ShockLook.JAB_CLIP), "the windup: its jab drawn back")
 	shock.stun(1.0)
 	await frames(3)
 	check(look.sway.swaying and look.current_action() == "", "81.5: a stun alone - it stands and sways")
@@ -101,7 +101,7 @@ func test_the_creep_s_states_play_its_actions() -> bool:
 	shock.apply_knockback(Vector3(8.0, 0.0, 0.0))
 	shock.stun(1.0)
 	await frames(3)
-	check_eq(look.current_action(), look._named(ShockLook.FALL_CLIP), "knocked down: falls")
+	check_eq(look.current_action(), look.library_clip(ShockLook.FALL_CLIP), "knocked down: falls")
 	return true
 
 

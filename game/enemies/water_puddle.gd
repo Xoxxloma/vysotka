@@ -150,6 +150,12 @@ func _process(delta: float) -> void:
 	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
 
 
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
 ## A material kind's first draw costs 30-190 ms (engineering §11.1): the water and the steam's puffs (the
 ## concierge's key trail is the same kind) drawn once a game under `parent` at `at`, below the floor, during a
 ## room's build, so the Trio's first puddle makes no long frame.

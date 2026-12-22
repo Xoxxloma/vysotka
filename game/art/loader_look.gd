@@ -95,16 +95,16 @@ func _take_model(scene: Node3D) -> void:
 			library.add_animation(clip_name, clip)
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(RUN_CLIP):
-		walk_animation = _named(RUN_CLIP)
-		run_animation = _named(RUN_CLIP)
+		walk_animation = library_clip(RUN_CLIP)
+		run_animation = library_clip(RUN_CLIP)
 		var enemy := host as Enemy
 		var grown := enemy.grown_scale() if enemy != null else 1.0
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale * grown
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
-		idle_animation = _named(IDLE_CLIP)
+		idle_animation = library_clip(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
-		death_animation = _named(DEATH_CLIP)
+		death_animation = library_clip(DEATH_CLIP)
 		# Task 30.5: from its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	if library.has_animation(JAB_CLIP):
@@ -114,7 +114,8 @@ func _take_model(scene: Node3D) -> void:
 	_apply_movement(true)
 
 
-func _named(clip_name: String) -> String:
+## The clip `clip_name` by its full name in the look's library (as the player knows it).
+func library_clip(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
@@ -151,7 +152,7 @@ func _clip(clip_name: String) -> Animation:
 func _pace_of(clip_name: String) -> float:
 	var key := "pace|" + clip_name
 	if not _made.has(key):
-		var clip := animation_player.get_animation(_named(clip_name))
+		var clip := animation_player.get_animation(library_clip(clip_name))
 		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
 	return float(_made[key])
 
@@ -338,42 +339,42 @@ func _mode_of(loader: Loader) -> Mode:
 func _enter(loader: Loader) -> void:
 	_dizzy_in = -1.0
 	_in_mode = 0.0
-	idle_animation = _named(IDLE_CLIP)
+	idle_animation = library_clip(IDLE_CLIP)
 	if fork_hold != null:
 		fork_hold.lean = 0.0
 		fork_hold.lift = CARRY_LIFT
 		fork_hold.tilt = 0.0
 	match mode:
 		Mode.AIM, Mode.RAM:
-			play_action(_named(POSE_CLIP), POSE_SEC, 0.0, 0.0, INF)
+			play_action(library_clip(POSE_CLIP), POSE_SEC, 0.0, 0.0, INF)
 			if fork_hold != null:
 				fork_hold.lean = AIM_LEAN if mode == Mode.AIM else RAM_LEAN
 				fork_hold.lift = 0.0
 		Mode.RECOVER:
-			play_action(_named(SKID_CLIP), RECOVER_SEC, 0.0, -1.0, INF)
+			play_action(library_clip(SKID_CLIP), RECOVER_SEC, 0.0, -1.0, INF)
 			if fork_hold != null:
 				fork_hold.lift = 0.0
 		Mode.STUN:
 			# Dizzy while it lasts (its idle), after its stop: into a wall the
 			# wall's, its ram run out the open floor's.
-			idle_animation = _named(DIZZY_CLIP)
+			idle_animation = library_clip(DIZZY_CLIP)
 			if fork_hold != null:
 				fork_hold.lift = 0.0
 			var stop := WALL_CLIP if loader.is_open() else SKID_CLIP
 			var seconds := WALL_SEC if loader.is_open() else minf(loader.tune(&"loader/skid"), 1.0)
-			if animation_player.has_animation(_named(stop)):
-				play_action(_named(stop), seconds, 0.0, -1.0, INF)
+			if animation_player.has_animation(library_clip(stop)):
+				play_action(library_clip(stop), seconds, 0.0, -1.0, INF)
 				_dizzy_in = seconds
 			else:
 				end_action()
 		Mode.THRUST:
 			if jab_blow > 0.0:
-				play_action(_named(JAB_CLIP), loader.tune(&"loader/thrust_windup"), 0.0, jab_blow * 0.85, INF)
+				play_action(library_clip(JAB_CLIP), loader.tune(&"loader/thrust_windup"), 0.0, jab_blow * 0.85, INF)
 		Mode.STRUCK:
 			if jab_blow > 0.0:
-				play_action(_named(JAB_CLIP), loader.tune(&"loader/thrust_recovery"), jab_blow * 0.85, -1.0, INF)
+				play_action(library_clip(JAB_CLIP), loader.tune(&"loader/thrust_recovery"), jab_blow * 0.85, -1.0, INF)
 		Mode.LIFT, Mode.TOSS:
-			play_action(_named(POSE_CLIP), POSE_SEC, 0.0, 0.0, INF)
+			play_action(library_clip(POSE_CLIP), POSE_SEC, 0.0, 0.0, INF)
 		_:
 			end_action()
 

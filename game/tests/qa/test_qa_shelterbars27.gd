@@ -37,8 +37,7 @@ func _kinds() -> Array[PackedScene]:
 func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
 	await start_main(27801, IN)
 	check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
-	var kept: Dictionary = EnemyWarmup._warmed.duplicate()
-	EnemyWarmup._warmed.clear()
+	var kept := EnemyWarmup.forget()
 	var made := EnemyWarmup.warm(director, _kinds(), player.global_position)
 	check(made >= 3, "control: the warm-up built %d kinds in the shelter" % made)
 	var warm_seen := 0
@@ -48,7 +47,7 @@ func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
 		var seen := _bars_seen()
 		check(seen.is_empty(), "§8 the shelter, frame %d of the warm-up: no health bar - %s" % [f + 1, seen])
 	check(warm_seen >= 1, "control: warmed ones there in a frame: %d" % warm_seen)
-	EnemyWarmup._warmed.merge(kept, true)
+	EnemyWarmup.remember(kept)
 	await finish()
 	return true
 
@@ -74,13 +73,12 @@ func test_no_health_bar_in_the_shelter_after_a_death() -> bool:
 		return true
 	await reload(restarts[0], IN)
 	check(bool(director.call(&"in_basement")), "control: after the death the shelter")
-	var kept: Dictionary = EnemyWarmup._warmed.duplicate()
-	EnemyWarmup._warmed.clear()
+	var kept := EnemyWarmup.forget()
 	EnemyWarmup.warm(director, _kinds(), player.global_position)
 	for f in WATCH:
 		var seen := _bars_seen()
 		check(seen.is_empty(), "§8 the shelter after a death, frame %d: no health bar - %s" % [f, seen])
 		await frames(1)
-	EnemyWarmup._warmed.merge(kept, true)
+	EnemyWarmup.remember(kept)
 	await finish()
 	return true

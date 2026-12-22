@@ -84,6 +84,22 @@ static func is_warmed(packed: PackedScene) -> bool:
 	return packed != null and _warmed.has(packed.resource_path)
 
 
+## Forgets the scenes warmed (by path; all of them with none given), so the next warm-up builds them again;
+## the set it held before, for remember() (a test of the warm-up shares one process with the tests before it).
+static func forget(paths: Array[String] = []) -> Dictionary[String, bool]:
+	var held := _warmed.duplicate()
+	if paths.is_empty():
+		_warmed.clear()
+	for path in paths:
+		_warmed.erase(path)
+	return held
+
+
+## The scenes of `held` (forget()'s) warmed again, on top of what is warmed now.
+static func remember(held: Dictionary[String, bool]) -> void:
+	_warmed.merge(held, true)
+
+
 static func _leave_groups(node: Node) -> void:
 	var all: Array[Node] = [node]
 	all.append_array(node.find_children("*", "", true, false))

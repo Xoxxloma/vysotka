@@ -8,8 +8,8 @@ const KINDS: Array[String] = ["res://enemies/creep.tscn", "res://enemies/shooter
 
 func test_warmed_one_a_frame_only_while_he_stands() -> bool:
 	var scenes: Array[PackedScene] = []
+	EnemyWarmup.forget(KINDS)
 	for path in KINDS:
-		EnemyWarmup._warmed.erase(path)
 		scenes.append(load(path) as PackedScene)
 	var parent := Node3D.new()
 	add_node(parent)
@@ -34,8 +34,8 @@ func test_warmed_one_a_frame_only_while_he_stands() -> bool:
 
 func test_none_once_the_place_is_left() -> bool:
 	var scenes: Array[PackedScene] = []
+	EnemyWarmup.forget(KINDS)
 	for path in KINDS:
-		EnemyWarmup._warmed.erase(path)
 		scenes.append(load(path) as PackedScene)
 	var parent := Node3D.new()
 	add_node(parent)

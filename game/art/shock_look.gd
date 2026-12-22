@@ -65,14 +65,14 @@ func _take_model(scene: Node3D) -> void:
 			fall_down = float(made[1])
 	animation_player.add_animation_library(LIBRARY, library)
 	if library.has_animation(RUN_CLIP):
-		walk_animation = _named(RUN_CLIP)
-		run_animation = _named(RUN_CLIP)
+		walk_animation = library_clip(RUN_CLIP)
+		run_animation = library_clip(RUN_CLIP)
 		natural_walk_speed = _pace_of(RUN_CLIP) * model_scale
 		natural_run_speed = natural_walk_speed
 	if library.has_animation(IDLE_CLIP):
-		idle_animation = _named(IDLE_CLIP)
+		idle_animation = library_clip(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
-		death_animation = _named(DEATH_CLIP)
+		death_animation = library_clip(DEATH_CLIP)
 		# From its fall to lying in t2/death_sec (the tier 1 creep's).
 		fit_death(DEATH_CLIP)
 	_hold_yellow()
@@ -86,7 +86,8 @@ func _exit_tree() -> void:
 		Tuning.value_changed.disconnect(_on_tuning)
 
 
-func _named(clip_name: String) -> String:
+## The clip `clip_name` by its full name in the look's library (as the player knows it).
+func library_clip(clip_name: String) -> String:
 	return "%s/%s" % [LIBRARY, clip_name]
 
 
@@ -137,7 +138,7 @@ func _clip(clip_name: String) -> Array:
 func _pace_of(clip_name: String) -> float:
 	var key := "pace|" + clip_name
 	if not _made.has(key):
-		var clip := animation_player.get_animation(_named(clip_name))
+		var clip := animation_player.get_animation(library_clip(clip_name))
 		_made[key] = MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model))
 	return float(_made[key])
 
@@ -220,8 +221,8 @@ func _mode_of(creep: Creep) -> Mode:
 
 
 func _enter(creep: Creep) -> void:
-	var jab := _named(JAB_CLIP)
-	var fall := _named(FALL_CLIP)
+	var jab := library_clip(JAB_CLIP)
+	var fall := library_clip(FALL_CLIP)
 	var drawn := jab_blow * WINDUP_SHARE
 	match mode:
 		Mode.WINDUP:

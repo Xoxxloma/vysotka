@@ -332,6 +332,12 @@ func _set_ring(alpha: float) -> void:
 		(part as GeometryInstance3D).transparency = 1.0 - clampf(alpha, 0.0, 1.0)
 
 
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
 ## Engineering §11.1: the billet's materials - its hot steel, its trail, its ring and the ring's ink, half
 ## seen as they are in flight - drawn once a game under the floor at `at` under `parent` (a fighting room's
 ## build: RunDirector's warm-up), so the first billet makes no long frame.

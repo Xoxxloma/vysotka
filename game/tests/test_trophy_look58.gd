@@ -288,8 +288,8 @@ func test_warm_draws_the_chain_and_the_billet_once_under_the_floor() -> bool:
 	var holder := Node3D.new()
 	add_node(holder)
 	# The once-a-game flag reset for the test (a run before may have warmed them).
-	(CHAIN as GDScript).set(&"_warmed", false)
-	(load("res://drum/hot_billet.gd") as GDScript).set(&"_warmed", false)
+	CHAIN.reset_warm()
+	HotBillet.reset_warm()
 	CHAIN.warm(holder, Vector3.ZERO)
 	HotBillet.warm(holder, Vector3.ZERO)
 	var chain_warm := holder.find_child("ChainWarmup", false, false) as Node3D

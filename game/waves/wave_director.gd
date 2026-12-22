@@ -151,6 +151,13 @@ func start(
 		_begin_clear_beat()
 
 
+## Its room and hero without a start: the ways in reckoned (ways_in, ways_clear_for) with no wave sent.
+func set_room(arena: Arena, target: Node3D = null) -> void:
+	_arena = arena
+	if target != null:
+		_target = target
+
+
 ## Removes living enemies and forgets the room (restart, next room), its crowded mark too. Emits nothing.
 func stop() -> void:
 	_forget()
@@ -461,7 +468,7 @@ var _ambush: bool = false
 var _ambush_ways: int = 0
 
 
-func _ways_in() -> Array[Dictionary]:
+func ways_in() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if _arena == null:
 		return out
@@ -523,11 +530,11 @@ func _ways_in() -> Array[Dictionary]:
 ## (EntryPoints.clear_reach to its line's end); with none such, the one clear
 ## the farthest - the best there is (the net of ducts: none clear 4 m; an
 ## elite brute's 0.9 m where only the brute's 0.78 has a way).
-func _wide_ways(ways: Array[Dictionary], radius: float = EntryPoints.WIDE_BODY) -> Array[Dictionary]:
+func ways_clear_for(ways: Array[Dictionary], radius: float = EntryPoints.WIDE_BODY) -> Array[Dictionary]:
 	var reaches: Array[float] = []
 	var best := 0.0
 	for way in ways:
-		var reach := _way_reach(way, radius)
+		var reach := way_reach(way, radius)
 		reaches.append(reach)
 		best = maxf(best, reach)
 	var full := EntryPoints.line_end() - 0.001
@@ -544,7 +551,7 @@ func _wide_ways(ways: Array[Dictionary], radius: float = EntryPoints.WIDE_BODY) 
 
 ## How far the line of the way in `way` (an entry of Arena.entry_points()) is
 ## clear for a body of `radius`; kept for the room's layout.
-func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float:
+func way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float:
 	if _arena == null or _arena.layout == null:
 		return 0.0
 	if _reach_layout != _arena.layout:
@@ -571,12 +578,12 @@ func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float
 
 
 ## The room's ways in, all (Arena.entry_points(), each with its "index").
-## Rules §8ям.7: the open ways (_ways_in) of `kinds`; none of them open
+## Rules §8ям.7: the open ways (ways_in) of `kinds`; none of them open
 ## (all too near the hero) - the room's farthest of those kinds; the room has
-## none of them - _ways_in() as ever.
+## none of them - ways_in() as ever.
 func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
 	var open: Array[Dictionary] = []
-	for way in _ways_in():
+	for way in ways_in():
 		if kinds.has(StringName(way.get("kind", &""))):
 			open.append(way)
 	if not open.is_empty():
@@ -592,7 +599,7 @@ func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
 			farthest_distance = distance
 			farthest = way
 	if farthest.is_empty():
-		return _ways_in()
+		return ways_in()
 	return [farthest] as Array[Dictionary]
 
 
@@ -630,7 +637,7 @@ func body_width(scene: PackedScene, elite: bool = false) -> float:
 
 
 ## True when `scene`'s enemy comes as wide as EntryPoints.WIDE_FROM or wider.
-func _is_wide(scene: PackedScene, elite: bool = false) -> bool:
+func is_wide(scene: PackedScene, elite: bool = false) -> bool:
 	return body_width(scene, elite) >= EntryPoints.WIDE_FROM
 
 
@@ -650,7 +657,7 @@ func _busy_ways() -> Dictionary:
 func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool], member_of: int, kinds: Array[StringName] = [], one_way: bool = false) -> bool:
 	if scenes.is_empty():
 		return true
-	var ways := _ways_in() if kinds.is_empty() else _ways_of_kinds(kinds)
+	var ways := ways_in() if kinds.is_empty() else _ways_of_kinds(kinds)
 	if one_way and ways.size() > 1:
 		ways = [ways[0]] as Array[Dictionary]
 	if ways.is_empty():
@@ -672,14 +679,14 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 			next_way += 1
 		var width := body_width(scenes[i], elites[i])
 		if width >= EntryPoints.WIDE_FROM:
-			var wide_ways := _wide_ways(ways, width)
+			var wide_ways := ways_clear_for(ways, width)
 			# None of the ways open now holds it while one of the room's does (that
 			# one too near the hero, or past ways_at_once): by that one - §8яи over
 			# the distance: a wide one never goes by a way that does not hold while another holds.
 			var full := EntryPoints.line_end() - 0.001
-			if _way_reach(wide_ways[0], width) < full:
-				var room_ways := _wide_ways(_all_ways(), width)
-				if not room_ways.is_empty() and _way_reach(room_ways[0], width) >= full:
+			if way_reach(wide_ways[0], width) < full:
+				var room_ways := ways_clear_for(_all_ways(), width)
+				if not room_ways.is_empty() and way_reach(room_ways[0], width) >= full:
 					wide_ways = room_ways
 			if not wide_ways.has(way):
 				way = wide_ways[next_wide % wide_ways.size()]

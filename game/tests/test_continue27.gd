@@ -38,10 +38,10 @@ func test_a_warm_up_build_carries_no_bar() -> bool:
 	var scenes: Array[PackedScene] = []
 	for path in ["res://enemies/creep.tscn", "res://enemies/brute.tscn", "res://enemies/shooter.tscn"]:
 		scenes.append(load(path) as PackedScene)
-	var warmed: Dictionary = (EnemyWarmup as GDScript).get(&"_warmed")
-	var kept := warmed.duplicate()
+	var paths: Array[String] = []
 	for packed in scenes:
-		warmed.erase(packed.resource_path)
+		paths.append(packed.resource_path)
+	var kept := EnemyWarmup.forget(paths)
 	var built := EnemyWarmup.warm(_director, scenes, _player.global_position)
 	check_eq(built, 3, "control: three warm-up builds")
 	var seen := 0
@@ -58,8 +58,8 @@ func test_a_warm_up_build_carries_no_bar() -> bool:
 			check(not (bar as Node3D).is_visible_in_tree(), "§8 no bar shown in the shelter: %s" % bar.get_parent().name)
 	check(seen > 0, "control: the builds seen")
 	check_eq(bars, 0, "§8 no bar on a warm-up's build")
-	warmed.clear()
-	warmed.merge(kept)
+	EnemyWarmup.forget()
+	EnemyWarmup.remember(kept)
 	# Control: an enemy of a room gets its bar.
 	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
 	creep.setup(_player, null)

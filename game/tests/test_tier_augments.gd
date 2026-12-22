@@ -389,7 +389,7 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	await _enter(Tiers.FIGHT)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
 	var raw: Dictionary = log.room_now
-	var record: Dictionary = log.call(&"_room_record", false)
+	var record: Dictionary = log.room_record(false)
 	check_eq(int(record.get("passive_misfires", -1)), 1, "§8б.24 the room's record has `passive_misfires`")
 	check_eq(int(raw.get("passive_misfires", -1)), 1, "§8б.24 a passive misfire")
 	check_eq(RunLog.misfire_reason({"outcome": Drum.OUT_MISFIRE, "module": passive, "chamber": 1, "misfire_reason": "passive"}), "passive", "the reason «passive»")

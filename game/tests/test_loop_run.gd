@@ -190,7 +190,7 @@ func test_the_loop_s_record() -> bool:
 	await physics_frames(2)
 	for i in 70:
 		log.advance(0.25)
-	var record: Dictionary = log.call(&"_room_record", false)
+	var record: Dictionary = log.room_record(false)
 	check_eq(int(record.get("swings_hit", -1)), 2, "§8в.17 swings that hit (a swing of three is one, a miss none)")
 	check_eq(int(record.get("loop_shots", -1)), 2, "§8в.17 the shots: two modules, not the misfire")
 	check_eq(int(record.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked shots")

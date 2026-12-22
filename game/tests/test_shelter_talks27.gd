@@ -278,18 +278,18 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 		if node is Kadrovik:
 			kadr = node as Kadrovik
 	check(kadr != null, "control: the Kadrovik came")
-	var endings: Variant = director.ctx.endings
+	var endings := director.ctx.endings
 	if kadr != null:
-		check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_MELEE, kadr)), "kadrovik", "his own blow")
+		check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, kadr)), "kadrovik", "his own blow")
 	# Out of the tree: only its being his kind of attack counts.
 	var stamp := KADR_STAMP.new() as Node3D
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.TAG)), "kadrovik", "his stamp that outlived him (its source itself)")
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.REFUSAL_TAG)), "kadrovik", "its «ОТКАЗАНО»")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.TAG)), "kadrovik", "his stamp that outlived him (its source itself)")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.REFUSAL_TAG)), "kadrovik", "its «ОТКАЗАНО»")
 	stamp.free()
 	var clerk := _an_enemy("res://enemies/department.tscn")
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_MELEE, clerk)), "kadrovik", "the lead: a clerk of his call in his hall")
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "kadrovik", "a sheet whose thrower is gone")
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG)), "fall", "a pit is a pit")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, clerk)), "kadrovik", "the lead: a clerk of his call in his hall")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "kadrovik", "a sheet whose thrower is gone")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG)), "fall", "a pit is a pit")
 	# The whole way: his clerk kills the hero, the three come with their set of him.
 	Events.player_died.emit(HitInfo.make(999.0, HitInfo.KIND_MELEE, clerk))
 	await physics_frames(2)
@@ -311,15 +311,15 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 func test_the_works_are_tier_2_s_only() -> bool:
 	var director := await _director_at(2, false)
 	check_eq(director.tier_number(), 2, "control: tier 2")
-	var endings: Variant = director.ctx.endings
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "works", "tier 2's enemy: «цеха»")
+	var endings := director.ctx.endings
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "works", "tier 2's enemy: «цеха»")
 	return true
 
 
 func test_no_works_above_tier_2() -> bool:
 	var director := await _director_at(3, false)
 	check(director.tier_number() == 3 and director.room_type() != Tiers.BOSS, "control: tier 3, not his hall: %s" % director.room_type())
-	var endings: Variant = director.ctx.endings
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "", "task 100: tier 3's enemy - no set of his death")
-	check_eq(endings.call(&"_kind_of_killer", HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "", "a shot whose shooter is gone, out of his hall: nobody")
+	var endings := director.ctx.endings
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "", "task 100: tier 3's enemy - no set of his death")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "", "a shot whose shooter is gone, out of his hall: nobody")
 	return true

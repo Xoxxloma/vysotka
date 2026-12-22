@@ -102,7 +102,7 @@ func advance(step: float) -> bool:
 		_held += step
 		return _held >= HOLD
 	shut = minf(shut + step / maxf(tuned(&"t2boss/scissors_close"), 0.05), 1.0)
-	var spots := brigade._places()
+	var spots := brigade.form_places()
 	for chain in brigade.chains:
 		var at := brigade.workers.find(chain.b)
 		if at >= 0:

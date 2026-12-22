@@ -43,7 +43,7 @@ func _to_it(run_seed: int) -> Brigade:
 ## `form` next and now (its break cut); true once it gathers.
 func _force(brigade: Brigade, form: Brigade.Form) -> bool:
 	brigade.next_override = form
-	brigade.set(&"_left", 0.0)
+	brigade.end_break()
 	var until := clock.now + 6.0
 	while clock.now < until and not (brigade.form == form and not brigade.running):
 		await physics_frames(1)

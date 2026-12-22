@@ -229,6 +229,12 @@ static func _cuff_mesh(radius: float) -> MeshInstance3D:
 	return cuff
 
 
+## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
+## one process with the tests before it).
+static func reset_warm() -> void:
+	_warmed = false
+
+
 ## Engineering §11: the chain's shader drawn once a game, under the floor at `at` under `parent` (a fighting
 ## room's build: RunDirector's warm-up) - the first dash through an enemy no long frame.
 static func warm(parent: Node, at: Vector3) -> void:

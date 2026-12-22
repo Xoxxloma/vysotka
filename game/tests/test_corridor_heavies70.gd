@@ -60,7 +60,7 @@ func _knob(key: StringName, value: float) -> void:
 
 ## The ways in of `layout` that hold a body of `radius` (§8яи: its line clear to the
 ## line's end, and from the walk's end that body's nav goes on to the hero's way in).
-static func _wide_ways(layout: RoomLayout, radius: float) -> int:
+static func wide_ways_count(layout: RoomLayout, radius: float) -> int:
 	var nav := RoomNav.new(layout, radius + Enemy.NAV_MARGIN)
 	var count := 0
 	for index in layout.entry_points.size():
@@ -69,10 +69,10 @@ static func _wide_ways(layout: RoomLayout, radius: float) -> int:
 		if EntryPoints.clear_reach(layout, at, inward, radius) < EntryPoints.line_end() - 0.001:
 			continue
 		var end := EntryPoints.walk_end(at, inward)
-		var cell := nav._nearest_open_cell(nav._to_cell(end))
+		var cell := nav.nearest_open_cell(nav.to_cell(end))
 		if cell.x < 0:
 			continue
-		var from := nav._cell_centre(cell)
+		var from := nav.cell_centre(cell)
 		if not nav.find_path(Vector3(from.x, 0.0, from.y), Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)).is_empty():
 			count += 1
 	return count
@@ -105,7 +105,7 @@ func test_every_fighting_place_holds_the_wide_by_two_ways() -> bool:
 				rooms += 1
 				var least := 1000
 				for radius in radii:
-					least = mini(least, _wide_ways(layout, radius))
+					least = mini(least, wide_ways_count(layout, radius))
 				var want := 3 if T_CORRIDORS.has(id) else 2
 				if least < want:
 					thin.append("%s%s seed %d: %d of %d ways hold the widest heavy (want %d)" % [id, " (mirrored)" if mirrored else "", seed, least, layout.entry_points.size(), want])

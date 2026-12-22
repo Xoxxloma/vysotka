@@ -149,7 +149,7 @@ func begin_room() -> void:
 	_strike_pending = 0.0
 
 
-## The room's counters for its record (RunLog._room_record): R1-R7, rounded.
+## The room's counters for its record (RunLog.room_record): R1-R7, rounded.
 func room_record() -> Dictionary:
 	var out := _room.duplicate(true)
 	var sec: Dictionary = out["sec"]
