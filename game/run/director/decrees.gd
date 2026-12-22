@@ -1,9 +1,11 @@
 ## The decrees (rules §8ям, task 31): which a room has, its start and end, F1's force.
-## RunDirector's part (task 32 T2): its state stays on the director till the next pass, hence `d.`.
+## RunDirector's part (task 32 T2): it holds the room's decree.
 extends Node
 
 var d: RunDirector
 var ctx: RunContext
+## Rules §8ям: the decree of the room in progress (null none).
+var decree: Decree
 
 
 func _init(director: RunDirector) -> void:
@@ -21,7 +23,7 @@ func decree_id() -> StringName:
 ## §8ям.4: the decree of the tier's room `slot` of `type` - F1's
 ## (`decree/force`, in any fighting room) or the plan's (`decree/enabled`);
 ## &"" none, or its script not there yet.
-func _decree_for(slot: Dictionary, type: StringName) -> StringName:
+func decree_for(slot: Dictionary, type: StringName) -> StringName:
 	if not Tiers.FIGHTING.has(type):
 		return &""
 	var forced := Decree.forced()
@@ -40,24 +42,32 @@ func start_decree(id: StringName) -> Decree:
 	if d.state != RunDirector.State.FIGHT or ctx.arena == null or d.run == null:
 		return null
 	end_decree()
-	d._decree = Decree.make(id)
-	if d._decree == null:
+	if make_decree(id) == null:
 		return null
-	d._decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
-	d._decree.layout = ctx.arena.layout
-	ctx.arena.get_node(^"Geometry").add_child(d._decree)
+	decree.layout = ctx.arena.layout
+	ctx.arena.get_node(^"Geometry").add_child(decree)
 	d._room_info["decree"] = id
-	_start_decree()
-	return d._decree
+	begin_decree()
+	return decree
 
 
-func _start_decree() -> void:
-	if not is_instance_valid(d._decree) or d._decree.is_begun() or not d._decree.is_inside_tree():
+## `id`'s decree made the room's and set up (the room before's ended already); not in the tree yet, not begun.
+## Null for &"" or an id with no script.
+func make_decree(id: StringName) -> Decree:
+	decree = Decree.make(id) if id != &"" else null
+	if decree != null:
+		decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
+	return decree
+
+
+## The room's decree begins once its room is built (in the tree): its line on the boards, decree_started.
+func begin_decree() -> void:
+	if not is_instance_valid(decree) or decree.is_begun() or not decree.is_inside_tree():
 		return
-	d._decree.start()
+	decree.start()
 	# §8ям.3: the Housekeeper's line on the room's boards, first in their queue.
-	_announce_decree(d._decree.id)
-	d.decree_started.emit(d._decree.id)
+	_announce_decree(decree.id)
+	d.decree_started.emit(decree.id)
 
 
 ## §8ям.3: one of `id`'s board lines (DECREE_<ID>_BOARD_<N>, by the room's
@@ -90,10 +100,10 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 
 ## The room's decree ended and gone (the next room, the stairs, the run's end).
 func end_decree() -> void:
-	if d._decree == null:
+	if decree == null:
 		return
-	var was := d._decree
-	d._decree = null
+	var was := decree
+	decree = null
 	if not is_instance_valid(was):
 		return
 	var told := was.is_begun()
@@ -108,12 +118,12 @@ func end_decree() -> void:
 
 ## A decree that held the room (Decree.holds_clear) let it go: the room clears now.
 func decree_released() -> void:
-	if d.state == RunDirector.State.FIGHT and is_instance_valid(d._decree) and not d._decree.holds_clear():
+	if d.state == RunDirector.State.FIGHT and is_instance_valid(decree) and not decree.holds_clear():
 		d.end_room()
 
 
 ## §8ям.4: F1's `decree/force` turned to a decree - in the fight under way at once.
-func _on_decree_knob(key: StringName, _value: float) -> void:
+func on_decree_knob(key: StringName, _value: float) -> void:
 	if key != &"decree/force" or d.state != RunDirector.State.FIGHT or d.run == null or d.run.tier == null:
 		return
 	var forced := Decree.forced()

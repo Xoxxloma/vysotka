@@ -185,10 +185,10 @@ func end_room() -> void:
 		return
 	# Rules §8ям (task 31): a decree that holds the room lets it go itself
 	# (decree_released); the others hear the fight is over.
-	if is_instance_valid(d._decree) and d._decree.is_begun():
-		if d._decree.holds_clear():
+	if is_instance_valid(ctx.decrees.decree) and ctx.decrees.decree.is_begun():
+		if ctx.decrees.decree.holds_clear():
 			return
-		d._decree.cleared()
+		ctx.decrees.decree.cleared()
 	d.set_state(RunDirector.State.CLEARED)
 	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
 	ctx.endings.mark_run(d._rooms_before_tier + d.run.room)
@@ -255,13 +255,10 @@ func _start_tier_room() -> void:
 	# Rules §8ям (task 31): the room's decree (the plan's, or F1's), its own
 	# places (Капремонт, Уплотнение) before the path's.
 	ctx.decrees.end_decree()
-	var decree_id := ctx.decrees._decree_for(slot, type)
+	var decree_id := ctx.decrees.decree_for(slot, type)
 	var decree_places: Array[StringName] = ChiefRoom.places() if ChiefRoom.is_chief(slot) else ([] as Array[StringName])  # S8: his wide rooms.
-	if decree_id != &"":
-		d._decree = Decree.make(decree_id)
-	if d._decree != null:
-		d._decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
-		decree_places = d._decree.templates(d.run.path, d.run.tier.number)
+	if ctx.decrees.make_decree(decree_id) != null:
+		decree_places = ctx.decrees.decree.templates(d.run.path, d.run.tier.number)
 	var met_before := true
 	if Tiers.FIGHTING.has(type):
 		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
@@ -315,12 +312,12 @@ func _start_tier_room() -> void:
 	# Every zone of the room before goes with it.
 	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
-	if d._decree != null:
-		d._decree.layout = layout
-		d._decree.shape(layout)
+	if ctx.decrees.decree != null:
+		ctx.decrees.decree.layout = layout
+		ctx.decrees.decree.shape(layout)
 	ctx.arena.build(layout)
-	if d._decree != null:
-		ctx.arena.get_node(^"Geometry").add_child(d._decree)
+	if ctx.decrees.decree != null:
+		ctx.arena.get_node(^"Geometry").add_child(ctx.decrees.decree)
 	ctx.doors.announce_intruder()
 	# §8ц.4: the house's summary as the run's first room begins.
 	if d.run.room == 1 and not d._house_told:
@@ -355,7 +352,7 @@ func _start_tier_room() -> void:
 	elif type == Tiers.BOSS:
 		d._room_waves = ctx.bosses._boss_waves()
 	elif Tiers.FIGHTING.has(type):
-		d._room_waves = tier_waves(type, second, rng, roles, d._decree.wave_density() if d._decree != null else 1.0)
+		d._room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
 		# §8ш.3: the snitch's report - a wave more here, the last one again.
 		if d.run.extra_waves > 0 and not d._room_waves.is_empty():
 			d._room_waves.append((d._room_waves[-1] as Array).duplicate(true))
@@ -399,7 +396,7 @@ func _start_tier_room() -> void:
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
 		"ordinal": fighting_ordinal(), "soft": 1 if soft else 0,
 		# Rules §8ям (task 31): its decree's id, &"" none.
-		"decree": decree_id if d._decree != null else &"",
+		"decree": decree_id if ctx.decrees.decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
 		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),
@@ -425,7 +422,7 @@ func _start_tier_room() -> void:
 			# §8т.2: the fused there from the first wave, at their spots.
 			_place_fused(layout)
 			# §8ям: the decree, its room built and its first wave on the way.
-			ctx.decrees._start_decree()
+			ctx.decrees.begin_decree()
 			# §8ф.3: the roof's core and its antennas, in the room's count.
 			if roof:
 				ctx.bosses._start_roof_fight(true)
@@ -733,8 +730,8 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
 	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).
-	if d._decree != null:
-		rows = d._decree.compose(rows, d.run.level)
+	if ctx.decrees.decree != null:
+		rows = ctx.decrees.decree.compose(rows, d.run.level)
 	# §8ян.9 (33.13): wave/count_scale of each wave, off its mass, by the room's own draw.
 	var thin := RandomNumberGenerator.new()
 	thin.seed = hash([d.run.run_seed, d.run.level, d.run.room, &"count_scale"])
@@ -765,7 +762,7 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	# §8яв.2б.1: the fixers and the fused in shock-workers' places, the share after.
 	rows = Workforce.compose_mix(rows, int(roles.get("ordinal", 1)), d.run.met_roles, assigned, fixers, int(roles.get("fused", 0)))
 	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers; task 105.4 tier 4's (TierForce).
-	rows = TierForce.compose(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), ctx.arena.layout if ctx.arena != null else null, d._decree != null)
+	rows = TierForce.compose(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), ctx.arena.layout if ctx.arena != null else null, ctx.decrees.decree != null)
 	_crowd = TierForce.crowd_room
 	for role: StringName in Workforce.roles_of(rows):
 		if Roles.of_tier(2).has(role):

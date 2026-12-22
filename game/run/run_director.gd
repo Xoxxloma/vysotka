@@ -241,8 +241,6 @@ var elapsed: float = 0.0
 var _enemy_scenes: Dictionary[StringName, PackedScene] = {}
 var _killer: String = ""
 var _room_info: Dictionary = {}
-## Rules §8ям (task 31): the decree of the room in progress (null none).
-var _decree: Decree
 ## Rules §8ю.4: the door's dark (made at the first with `room/fade` over 0).
 var _fade: RoomFade
 ## Task 27, §8: the covered start waits for the shelter's warm-up (every kind
@@ -425,7 +423,7 @@ func _ready() -> void:
 	Tiers.register()
 	# Rules §8ям.4 (task 31): the decrees' knobs; F1's force in the room under way.
 	Decree.register()
-	Tuning.value_changed.connect(_on_decree_knob)
+	Tuning.value_changed.connect(ctx.decrees.on_decree_knob)
 	ResidentEvents.register()
 	# Rules §8ц (task 21, idea 8): the house's memory counts the runs.
 	HouseMemory.register()
@@ -465,8 +463,8 @@ func _physics_process(delta: float) -> void:
 	if state == State.FIGHT:
 		elapsed += delta
 		# §8ям: the decree of the fight.
-		if is_instance_valid(_decree) and _decree.is_begun():
-			_decree.tick(delta)
+		if is_instance_valid(ctx.decrees.decree) and ctx.decrees.decree.is_begun():
+			ctx.decrees.decree.tick(delta)
 		if ctx.drum != null:
 			_psychosis_peak = maxf(_psychosis_peak, ctx.drum.psychosis_total())
 	ctx.fight.update_drum()
@@ -1022,7 +1020,7 @@ func _start_tier_room() -> void:
 
 ## The decree of the room in progress, null for none.
 func decree() -> Decree:
-	return _decree if is_instance_valid(_decree) and not _decree.is_queued_for_deletion() else null
+	return ctx.decrees.decree if is_instance_valid(ctx.decrees.decree) and not ctx.decrees.decree.is_queued_for_deletion() else null
 
 
 func decree_id() -> StringName:
@@ -1039,10 +1037,6 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 
 func decree_released() -> void:
 	ctx.decrees.decree_released()
-
-
-func _on_decree_knob(key: StringName, _value: float) -> void:
-	ctx.decrees._on_decree_knob(key, _value)
 
 
 ## Rules §8у.13 (task 21): «Стартовый выбор» (the engineer's, tier 3) acts and
