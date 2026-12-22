@@ -118,7 +118,7 @@ func test_live_creeps_in_the_way_stay_where_they_stand() -> bool:
 	var last := creeps[creeps.size() - 1].global_position
 	await physics_frames(2)
 	for i in creeps.size():
-		var moved := Enemy.flat_distance(creeps[i].global_position, before[i])
+		var moved := Flat.distance(creeps[i].global_position, before[i])
 		check(moved < 0.15, "§8г.9 creep %d not shoved by the dash: %.2f m" % [i + 1, moved])
 	check(not player.body_blocked_at(at), "out of the last one: %s" % at.snappedf(0.01))
 	check(at.z < last.z - 0.7 and at.z > last.z - 1.0, "§8г.9 just past it, ahead: z %.2f, the creep at %.2f" % [at.z, last.z])
@@ -162,7 +162,7 @@ func test_a_creep_got_into_him_as_the_dash_ends() -> bool:
 		await physics_frames(1)
 	check(put[0].is_finite(), "control: the creep came into him as the dash ended")
 	check(not player.body_blocked_at(player.global_position), "§8г.9 out of the creep: %s" % player.global_position.snappedf(0.01))
-	check(Enemy.flat_distance(creep.global_position, put[0]) < 0.15, "§8г.9 the creep not shoved: %.2f m" % Enemy.flat_distance(creep.global_position, put[0]))
+	check(Flat.distance(creep.global_position, put[0]) < 0.15, "§8г.9 the creep not shoved: %.2f m" % Flat.distance(creep.global_position, put[0]))
 	check(player.collision_layer & Layers.PLAYER_BODY != 0, "his body back in the enemies' sight")
 	Tuning.remove_modifiers(&"test")
 	return true
@@ -191,7 +191,7 @@ func test_with_nothing_free_ahead_he_stands_on_the_nearest_free_point() -> bool:
 	check(await _dash(player, Vector3.FORWARD), "the dash ran")
 	var at := player.global_position
 	check(not player.body_blocked_at(at), "§8г.9 not inside the creep or the wall: %s" % at.snappedf(0.01))
-	var off := Enemy.flat_distance(at, creep.global_position)
+	var off := Flat.distance(at, creep.global_position)
 	check(off > 0.7 and off < 1.0, "§8г.9 the nearest free point round him: %.2f m off" % off)
 	check(at.z > -0.25 + 0.35, "this side of the wall, not through it: z %.2f" % at.z)
 	return true
@@ -211,7 +211,7 @@ func test_the_step_out_never_goes_through_a_wall() -> bool:
 	var at := player.global_position
 	check(not player.body_blocked_at(at), "§8г.9 out of the creep: %s" % at.snappedf(0.01))
 	check(at.z > -0.5, "§8г.9 this side of the wall, not past it: z %.2f" % at.z)
-	check(Enemy.flat_distance(at, creep.global_position) < 1.0, "the nearest free point round him")
+	check(Flat.distance(at, creep.global_position) < 1.0, "the nearest free point round him")
 	return true
 
 
@@ -273,7 +273,7 @@ func test_a_hundred_dashes_in_a_crowd_never_stick() -> bool:
 	var left := arena.find_children("DashCheckCrowd*", "", true, false)
 	check_eq(left.size(), 0, "the crowd is gone")
 	check(not Tuning.has_modifiers(&"player/dash_cooldown"), "the dash recharges as before")
-	check(Enemy.flat_distance(player.global_position, home) < 0.01, "he is back where he stood")
+	check(Flat.distance(player.global_position, home) < 0.01, "he is back where he stood")
 	return true
 
 

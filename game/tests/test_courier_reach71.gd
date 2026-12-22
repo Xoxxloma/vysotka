@@ -54,7 +54,7 @@ func _first_strike(layout: RoomLayout, hero_at: Vector2) -> float:
 	var waited := 0.0
 	var struck := -1.0
 	while waited < WITHIN:
-		var look := Enemy.flat(courier.global_position) - Enemy.flat(player.global_position)
+		var look := Flat.of(courier.global_position) - Flat.of(player.global_position)
 		if look.length() > 0.05:
 			player.set_aim_override(look.normalized())
 		await physics_frames(1)
@@ -117,13 +117,13 @@ func test_cut_off_he_is_put_at_a_way_in_and_comes() -> bool:
 	var put := _put
 	var waited := 0.0
 	while waited < 16.0 and courier.raids_hit == 0:
-		var look := Enemy.flat(courier.global_position) - Enemy.flat(player.global_position)
+		var look := Flat.of(courier.global_position) - Flat.of(player.global_position)
 		if look.length() > 0.05:
 			player.set_aim_override(look.normalized())
 		await physics_frames(1)
 		waited += STEP
 		if put.is_empty():
-			check(Enemy.flat(courier.global_position).distance_to(Vector3(6.0, 0.0, 0.0)) < 2.0, "in his pocket till put out (%.1f s)" % waited)
+			check(Flat.of(courier.global_position).distance_to(Vector3(6.0, 0.0, 0.0)) < 2.0, "in his pocket till put out (%.1f s)" % waited)
 	check_eq(put.size(), 1, "put at a way in once")
 	if not put.is_empty():
 		check_eq(String(put[0].get("why", "")), "stall", "the soak's line says why")

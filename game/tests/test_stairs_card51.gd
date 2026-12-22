@@ -100,7 +100,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	var way := _director.basement_exit()
 	check(way != null, "control: the way up")
 	if way != null:
-		var apart := Enemy.flat(cards[0].global_position).distance_to(Enemy.flat(way.global_position))
+		var apart := Flat.of(cards[0].global_position).distance_to(Flat.of(way.global_position))
 		check(apart > UpgradePickup.REACH + 2.0, "the card %.1f m off the way up: E at one is not E at the other" % apart)
 	check(_arena.layout.is_free(Vector2(cards[0].position.x, cards[0].position.z), 0.3), "the card on the free floor: %s" % cards[0].position)
 	var before := _director.taken_upgrades().size()

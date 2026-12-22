@@ -195,7 +195,7 @@ func _enter(next: State) -> void:
 		State.CHARGE:
 			bounces_done = 0
 			_hero_struck_id = 0
-			_new_leg(flat(global_position), _charge_direction)
+			_new_leg(Flat.of(global_position), _charge_direction)
 			if look != null and look.has_method(&"ram"):
 				look.call(&"ram")
 	if was == State.CHARGE and next != State.CHARGE:
@@ -219,7 +219,7 @@ func _aim() -> void:
 func _draw_charge() -> void:
 	var width := _charge_half_width() * 2.0
 	if state == State.CHARGE:
-		var here := flat(global_position)
+		var here := Flat.of(global_position)
 		telegraph.show_path(here, _leg_from + _charge_direction * _leg_length, here, width)
 		if _stub_left > 0.0 and _stub.size() == 2:
 			_stub_telegraph.show_path(_stub[0], _stub[1], _stub[1], width)
@@ -238,7 +238,7 @@ func _draw_charge() -> void:
 ## One tick of the roll: a hazard takes it; the hero on the way is struck (never
 ## an enemy, rules §7.4); at the leg's end (or a wall met sooner) it bounces or stands.
 func _ram(delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_charge_last_at)
 	_charge_travelled += moved
 	_leg_done += moved
@@ -299,7 +299,7 @@ func _leg_end(here: Vector3) -> void:
 
 
 func _strike_hero() -> bool:
-	for found in player_hurtboxes_near(flat(global_position), _charge_half_width()):
+	for found in player_hurtboxes_near(Flat.of(global_position), _charge_half_width()):
 		var id := found.get_instance_id()
 		if _charge_struck.has(id) or _hero_struck_id == id:
 			continue
@@ -386,7 +386,7 @@ func leg_from(from: Vector3, direction: Vector3) -> Dictionary:
 	query.transform.origin += direction * limit * share[1]
 	query.motion = Vector3.ZERO
 	var info := space.get_rest_info(query)
-	var normal := flat(info.get("normal", Vector3.ZERO))
+	var normal := Flat.of(info.get("normal", Vector3.ZERO))
 	out.normal = normal.normalized() if normal.length_squared() > 0.0001 else -direction
 	var body := instance_from_id(int(info.get("collider_id", 0))) as CollisionObject3D if info.has("collider_id") else null
 	out.bounces = body != null and body.collision_layer & Layers.WORLD != 0 and _face_length(body, out.normal) >= tune(&"nomen/bounce_from")
@@ -412,10 +412,10 @@ static func _face_length(body: CollisionObject3D, normal: Vector3) -> float:
 
 ## The way out of a bounce: the angle out the angle in (flat).
 static func reflect(direction: Vector3, normal: Vector3) -> Vector3:
-	var n := flat(normal).normalized()
+	var n := Flat.of(normal).normalized()
 	if n.length_squared() < 0.0001:
 		return -direction
-	return flat(direction - 2.0 * direction.dot(n) * n).normalized()
+	return Flat.of(direction - 2.0 * direction.dot(n) * n).normalized()
 
 
 ## The ram's push: thrown nomen/knock on his friction.
@@ -430,7 +430,7 @@ func _charge_half_width() -> float:
 
 
 func _fork_hurtboxes() -> Array[Hurtbox]:
-	return player_hurtboxes_near(flat(global_position), _charge_half_width())
+	return player_hurtboxes_near(Flat.of(global_position), _charge_half_width())
 
 
 ## The chair turned round: the brute's slam's blow, thrown nomen/spin_knock.

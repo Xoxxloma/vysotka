@@ -95,9 +95,9 @@ func test_its_seal_flies_0_3_s_then_the_mark() -> bool:
 		await physics_frames(1)
 		flown += TICK
 		if inspector.is_seal_flying():
-			nearest = minf(nearest, Enemy.flat_distance(inspector.seal_position(), _player.global_position))
+			nearest = minf(nearest, Flat.distance(inspector.seal_position(), _player.global_position))
 	check_near(flown, 0.3, "§8ял.3 0.3 s in the air", 2.5 * TICK)
-	check(Enemy.flat_distance(from, _player.global_position) > 4.0 and nearest < 1.0, "it flies at him")
+	check(Flat.distance(from, _player.global_position) > 4.0 and nearest < 1.0, "it flies at him")
 	check(Inspector.is_marked(_player) and inspector.stamps == 1, "§8ял.3 the mark as it lands")
 	return true
 
@@ -138,7 +138,7 @@ func test_over_his_head_the_seal_and_its_ring() -> bool:
 	check_near(mark.share_left(), 0.5, "§8ял.3 its ring the seconds left: half at 2.5 s", 0.03)
 	var half := _ring_vertices(ring)
 	check(whole > 0 and half > 0 and half < whole * 0.7, "the ring half gone: %d of %d" % [half, whole])
-	check(Enemy.flat_distance(mark.global_position, _player.global_position) < 0.01, "it follows him")
+	check(Flat.distance(mark.global_position, _player.global_position) < 0.01, "it follows him")
 	return true
 
 
@@ -192,7 +192,7 @@ func test_a_mark_every_4_s_from_5_to_6_m() -> bool:
 			seen = inspector.stamps
 			landed.append(clock)
 		if clock > 3.0:
-			var away := Enemy.flat_distance(inspector.global_position, _player.global_position)
+			var away := Flat.distance(inspector.global_position, _player.global_position)
 			low = minf(low, away)
 			high = maxf(high, away)
 	check(landed.size() >= 2, "control: its marks: %d" % landed.size())
@@ -229,7 +229,7 @@ func test_its_stamp_blow_close_up() -> bool:
 	await physics_frames(1)
 	check_near(hp - _player.health.hp, 15.0, "§8ял.3 15", 0.01)
 	await physics_frames(20)
-	var pushed := Enemy.flat_distance(_player.global_position, inspector.global_position)
+	var pushed := Flat.distance(_player.global_position, inspector.global_position)
 	check(pushed > 1.6 + 0.5, "§8ял.3 a push: %.2f m off now" % pushed)
 	_player.teleport(Vector3(0.0, 0.0, 0.0))
 	var since := 21.0 * TICK

@@ -378,7 +378,7 @@ static func boosts(hit: HitInfo, hero: Node3D) -> bool:
 	var enemy := hit.source as Enemy
 	if enemy == null or not is_instance_valid(enemy) or hero == null:
 		return false
-	return _boostable(enemy) and Enemy.flat_distance(enemy.global_position, hero.global_position) <= tuned(&"inspector/near")
+	return _boostable(enemy) and Flat.distance(enemy.global_position, hero.global_position) <= tuned(&"inspector/near")
 
 
 static func _boostable(enemy: Enemy) -> bool:
@@ -395,7 +395,7 @@ static func boosted(enemy: Enemy) -> bool:
 		return false
 	if (enemy is Support and (enemy as Support).has_aura()) or not _boostable(enemy) or enemy.health == null or enemy.health.is_dead():
 		return false
-	return Enemy.flat_distance(enemy.global_position, mark.hero.global_position) <= tuned(&"inspector/near")
+	return Flat.distance(enemy.global_position, mark.hero.global_position) <= tuned(&"inspector/near")
 
 
 ## The pulse of the boosted (one for all: they pulse together) - AuraLook's rim
@@ -458,7 +458,7 @@ func _tick(delta: float) -> void:
 	var sees := _sees_from(global_position)
 	if press_for_sight(sees, true, delta) and not sees:
 		var spot := sight_spot(tune(&"inspector/keep_min"), tune(&"inspector/keep_max"), _sees_from, delta)
-		walk_to(spot if spot != Vector3.INF else flat(target.global_position), speed, delta)
+		walk_to(spot if spot != Vector3.INF else Flat.of(target.global_position), speed, delta)
 		_face_the_way()
 		return
 	# §8яз (the night bot's seed 50): the healer's rule its _tick had lost - the
@@ -469,7 +469,7 @@ func _tick(delta: float) -> void:
 		face(direction_to_target())
 		return
 	var spot := cover_point()
-	if flat_distance(spot, global_position) > ARRIVED:
+	if Flat.distance(spot, global_position) > ARRIVED:
 		walk_to(spot, speed, delta)
 		_face_the_way()
 	else:
@@ -480,7 +480,7 @@ func _tick(delta: float) -> void:
 ## True when its stamp, from `spot`, sees the hero: within inspector/reach, no
 ## world body between.
 func _sees_from(spot: Vector3) -> bool:
-	if not has_live_target() or flat_distance(spot, target.global_position) > tune(&"inspector/reach"):
+	if not has_live_target() or Flat.distance(spot, target.global_position) > tune(&"inspector/reach"):
 		return false
 	return _world_hit(spot, target.global_position).is_empty()
 
@@ -529,7 +529,7 @@ func _launch_seal() -> void:
 		_seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_seal.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_seal)
-	_seal_from = flat(global_position) + direction_to_target() * SEAL_HAND_OUT + SEAL_HAND * _grown_height()
+	_seal_from = Flat.of(global_position) + direction_to_target() * SEAL_HAND_OUT + SEAL_HAND * _grown_height()
 	_seal_t = 0.0
 	_seal.global_position = _seal_from
 	_seal.visible = true
@@ -543,7 +543,7 @@ func _fly_seal(delta: float) -> void:
 		return
 	var before := _seal.global_position
 	_seal_t = minf(_seal_t + delta / maxf(tune(&"inspector/seal_flight"), 0.01), 1.0)
-	var to := flat(target.global_position) + Vector3(0.0, SEAL_CHEST, 0.0)
+	var to := Flat.of(target.global_position) + Vector3(0.0, SEAL_CHEST, 0.0)
 	var at := _seal_from.lerp(to, _seal_t) + Vector3(0.0, SEAL_ARC * 4.0 * _seal_t * (1.0 - _seal_t), 0.0)
 	_seal.global_position = at
 	_seal.rotation = Vector3(0.0, 0.0, 0.0)

@@ -77,11 +77,11 @@ func test_the_ram_runs_into_the_hero_30_and_6_m_the_ram_over_unstunned() -> bool
 	var loader := _loader(Vector3(0.0, 0.0, 5.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
 	var hp := _player.health.hp
-	var stood := Enemy.flat(_player.global_position)
+	var stood := Flat.of(_player.global_position)
 	check(await _until(func() -> bool: return loader.rams_hit > 0, 3.0), "§8яв.1 the ram runs into him")
 	check_near(hp - _player.health.hp, 30.0, "§8яв.1 30", 0.01)
 	await seconds(1.2)
-	var slid := Enemy.flat(_player.global_position).distance_to(stood)
+	var slid := Flat.of(_player.global_position).distance_to(stood)
 	check(slid > 5.0 and slid < 7.0, "§8яв.1 thrown 6 m: %.2f" % slid)
 	check(loader.rams_crashed == 0 and loader.rams_skidded == 0, "the ram over on him")
 	check(not loader.is_open(), "the lead's 2: unstunned, not open")
@@ -152,14 +152,14 @@ func test_a_dash_cancels_the_throw() -> bool:
 	_begin(Vector3(0.0, 0.0, -2.0))
 	var loader := _loader(Vector3(0.0, 0.0, 5.0))
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE_WINDUP, 3.0), "control: it aims")
-	var stood := Enemy.flat(_player.global_position)
+	var stood := Flat.of(_player.global_position)
 	check(await _until(func() -> bool: return loader.rams_hit > 0, 3.0), "control: run into")
-	var thrown := Enemy.flat(_player.velocity)
+	var thrown := Flat.of(_player.velocity)
 	check(thrown.length() > 20.0, "control: thrown fast: %.1f" % thrown.length())
 	var across := thrown.normalized().cross(Vector3.UP)
 	_player.dash_toward(across)
 	await seconds(1.2)
-	var along := (Enemy.flat(_player.global_position) - stood).dot(thrown.normalized())
+	var along := (Flat.of(_player.global_position) - stood).dot(thrown.normalized())
 	check(along < 3.0, "§8яв.3а a dash cancels the 6 m: %.2f along it" % along)
 	return true
 
@@ -298,7 +298,7 @@ func test_its_body_beside_the_forks_strikes_an_elite_s_as_a_plain_one_s_angry_to
 	var reach := ((_player.hurtbox.get_child(0) as CollisionShape3D).shape as CapsuleShape3D).radius
 	var inner := loader.body_radius + Loader.FORK_BODY_MARGIN
 	var ahead := loader.charge_direction()
-	_player.teleport(Enemy.flat(loader.global_position) + ahead.cross(Vector3.UP) * (inner + 0.1) - ahead * (reach + 0.05))
+	_player.teleport(Flat.of(loader.global_position) + ahead.cross(Vector3.UP) * (inner + 0.1) - ahead * (reach + 0.05))
 	var hp := _player.health.hp
 	check(await _until(func() -> bool: return loader.state == Brute.State.CHARGE, 1.0), "control: it rams")
 	check(await _until(func() -> bool: return _player.health.hp < hp or loader.state != Brute.State.CHARGE, 1.0), "control: struck or its ram over")

@@ -286,7 +286,7 @@ func _enter(next: State) -> void:
 				_state_left = tune(&"loader/recover") * rest_scale()
 				_charge_cooldown_left = tune(&"loader/cooldown")
 		State.GRAB_WINDUP:
-			_lift_from = flat(global_position)
+			_lift_from = Flat.of(global_position)
 			_toss_at = Vector3.INF
 		State.JAMMED:
 			thrusts += 1
@@ -296,14 +296,14 @@ func _enter(next: State) -> void:
 func _aim() -> void:
 	_charge_direction = direction_to_target()
 	face(_charge_direction)
-	_charge_from = flat(global_position)
+	_charge_from = Flat.of(global_position)
 	_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"loader/ram_length"))
 
 
 ## One tick of the ram: a hazard met takes it, a wall head on stuns it, the hero
 ## in reach is struck (the ram over), its whole length run - a skid, stunned.
 func _ram(delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_charge_last_at)
 	_charge_travelled += moved
 	_charge_last_at = here
@@ -358,7 +358,7 @@ func _strike_hero() -> bool:
 ## it, as fast as his friction stops in loader/knock_m.
 func _ram_hit(at: Vector3) -> HitInfo:
 	var right := _charge_direction.cross(Vector3.UP)
-	var side := (flat(at) - flat(global_position)).dot(right)
+	var side := (Flat.of(at) - Flat.of(global_position)).dot(right)
 	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(tune(&"loader/damage"), HitInfo.KIND_AREA, self, direction, knock_speed(), RAM_TAG)
@@ -374,7 +374,7 @@ func knock_speed() -> float:
 ## and its forks' box ahead to their tips (loader/fork_reach, loader/fork_half_width
 ## times its body's scale), not round its back as the brute's charge.
 func _fork_hurtboxes() -> Array[Hurtbox]:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var out := player_hurtboxes_near(here, body_radius + FORK_BODY_MARGIN)
 	var reach := tune(&"loader/fork_reach") * body_size
 	var box := BoxShape3D.new()
@@ -401,7 +401,7 @@ func _charge_half_width() -> float:
 ## Rules §8як.15: the lift's rectangle before it (loader/lift_length x
 ## loader/lift_width, no growth), for its telegraph.
 func grab_outline() -> PackedVector3Array:
-	var from := flat(global_position)
+	var from := Flat.of(global_position)
 	var side := _grab_direction.cross(Vector3.UP) * tune(&"loader/lift_width") * 0.5
 	var to := from + _grab_direction * tune(&"loader/lift_length")
 	return PackedVector3Array([from - side, from + side, to + side, to - side])
@@ -409,7 +409,7 @@ func grab_outline() -> PackedVector3Array:
 
 ## True when `point` is in the lift's rectangle along `along`.
 func in_grab_reach(point: Vector3, along: Vector3) -> bool:
-	var offset := flat(point) - flat(global_position)
+	var offset := Flat.of(point) - Flat.of(global_position)
 	var ahead := Vector3(along.x, 0.0, along.z).normalized()
 	if ahead.length_squared() < 0.0001:
 		return false
@@ -451,7 +451,7 @@ func _throw_down() -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
 	Events.sfx.emit(&"loader_drop", hero.global_position)  # Task 47.7, No. 41.
-	var at := flat(_toss_point())
+	var at := Flat.of(_toss_point())
 	hero.release_seized(at)
 	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
 	hero.stun(tune(&"loader/lift_stun"))
@@ -473,12 +473,12 @@ func _charge_hit(at: Vector3) -> HitInfo:
 ## there, stunned as against a wall. True when one did.
 func _hazard_met() -> bool:
 	# As far as the ram sets them off (Breakables.charge_through): met before that.
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var reach := body_radius + CHARGE_REACH + EnvTarget.REACH
 	for target in EnvTargets.targets(get_tree().root):
 		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
 			continue
-		if not target.is_ready() or flat(target.global_position).distance_to(here) > reach:
+		if not target.is_ready() or Flat.of(target.global_position).distance_to(here) > reach:
 			continue
 		if target.take(self, HitInfo.KIND_AREA, null):
 			hazards_met += 1

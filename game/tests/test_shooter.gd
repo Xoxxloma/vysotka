@@ -109,12 +109,12 @@ func test_it_keeps_seven_to_eleven_metres() -> bool:
 	var near := _shooter(HERO + Vector3(0.0, 0.0, -3.0))
 	var far := _shooter(HERO + Vector3(10.0, 0.0, -12.0))
 	await seconds(0.3)
-	check(Enemy.flat_distance(near.global_position, HERO) > 3.5, "§7 nearer than 5 m: it backs away")
-	check(Enemy.flat_distance(far.global_position, HERO) < Vector2(10.0, 12.0).length() - 0.5, "farther than 11 m: it comes closer")
+	check(Flat.distance(near.global_position, HERO) > 3.5, "§7 nearer than 5 m: it backs away")
+	check(Flat.distance(far.global_position, HERO) < Vector2(10.0, 12.0).length() - 0.5, "farther than 11 m: it comes closer")
 	await seconds(1.4)
-	var near_distance := Enemy.flat_distance(near.global_position, HERO)
+	var near_distance := Flat.distance(near.global_position, HERO)
 	check(near_distance >= 6.5 and near_distance <= 8.0, "backed away to about 7 m: %.2f" % near_distance)
-	var far_distance := Enemy.flat_distance(far.global_position, HERO)
+	var far_distance := Flat.distance(far.global_position, HERO)
 	check(far_distance <= 11.0, "came within 11 m: %.2f" % far_distance)
 	_end()
 	return true
@@ -238,7 +238,7 @@ func test_it_goes_round_an_obstacle_to_see_the_player() -> bool:
 		_hold_player()
 		aimed = shooter.state == Shooter.State.AIM
 	check(aimed, "§7 it came out and aims within 6 s (%.1f s)" % clock)
-	var distance := Enemy.flat_distance(shooter.global_position, HERO)
+	var distance := Flat.distance(shooter.global_position, HERO)
 	check(distance >= 6.5 and distance <= 11.2, "within its band: %.2f m" % distance)
 	check(shooter.line_is_clear(shooter.muzzle_towards_target(), _player.global_position), "with a clear line")
 	_end()
@@ -293,8 +293,8 @@ func test_it_reloads_behind_a_creep() -> bool:
 		_hold_player()
 	check_near(shooter.reload_left(), 1.5, "§7 a reload of 1.5 s", 0.05)
 	await seconds(1.3)
-	var to_shooter := Enemy.flat(shooter.global_position) - HERO
-	var to_cover := Enemy.flat(cover.global_position) - HERO
+	var to_shooter := Flat.of(shooter.global_position) - HERO
+	var to_cover := Flat.of(cover.global_position) - HERO
 	check(to_shooter.normalized().dot(to_cover.normalized()) > 0.95, "§7 it hides behind the creep: the creep is between")
 	check(to_shooter.length() > to_cover.length(), "behind, not in front")
 	_end()

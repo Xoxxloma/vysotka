@@ -182,8 +182,8 @@ func warned() -> float:
 func spot_of(member: Enemy) -> Vector3:
 	var leader := _leader()
 	if leader == null or not _slots.has(member.get_instance_id()):
-		return Enemy.flat(member.global_position)
-	var knot := Enemy.flat(leader.global_position) - _slot(leader)
+		return Flat.of(member.global_position)
+	var knot := Flat.of(leader.global_position) - _slot(leader)
 	if member == leader:
 		knot = _goal(leader, knot)
 	return _on_floor(member, knot + _slot(member))
@@ -271,9 +271,9 @@ func _goal(leader: Enemy, knot: Vector3) -> Vector3:
 	if not leader.has_live_target():
 		return knot
 	for member in voices():
-		if member != leader and Enemy.flat_distance(member.global_position, knot + _slot(member)) > GATHER_M:
+		if member != leader and Flat.distance(member.global_position, knot + _slot(member)) > GATHER_M:
 			return knot
-	var hero := Enemy.flat(leader.target.global_position)
+	var hero := Flat.of(leader.target.global_position)
 	var stand := knob(&"bell/stand")
 	var away := knot - hero
 	var far := away.length()
@@ -296,7 +296,7 @@ func _on_floor(member: Enemy, spot: Vector3) -> Vector3:
 static func _middle(singers: Array[Enemy]) -> Vector3:
 	var sum := Vector3.ZERO
 	for member in singers:
-		sum += Enemy.flat(member.global_position)
+		sum += Flat.of(member.global_position)
 	return sum / float(singers.size())
 
 
@@ -315,7 +315,7 @@ func _heal(delta: float, frame: int) -> void:
 		var other: Enemy = node
 		if other.health == null or other.health.is_dead() or not other.is_active():
 			continue
-		if Enemy.flat_distance(other.global_position, centre) > reach:
+		if Flat.distance(other.global_position, centre) > reach:
 			continue
 		covered.append(other)
 		_healed[other.get_instance_id()] = frame
@@ -332,7 +332,7 @@ func _forte(singers: Array[Enemy]) -> void:
 	var peak := peak_radius()
 	var inner := peak - knob(&"bell/forte_band")
 	for found in source.player_hurtboxes_near(centre, peak):
-		if Enemy.flat_distance(found.global_position, centre) < inner:
+		if Flat.distance(found.global_position, centre) < inner:
 			continue
 		found.take_hit(_hit(source, &"bell/forte_damage", TAG_FORTE, found.global_position))
 	_sing(singers, true)
@@ -348,7 +348,7 @@ func _piano(singers: Array[Enemy]) -> void:
 
 
 func _hit(source: Enemy, key: StringName, tag: StringName, at: Vector3) -> HitInfo:
-	var away := Enemy.flat(at) - centre
+	var away := Flat.of(at) - centre
 	var way := away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO
 	return HitInfo.make(source.tune(key), HitInfo.KIND_AREA, source, way, 0.0, tag)
 

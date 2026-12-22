@@ -226,7 +226,7 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	check(kadr != null, "the Kadrovik came")
 	if kadr != null:
 		var desk := _arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
-		check_near(Enemy.flat_distance(kadr.global_position, desk), 0.0, "at his desk in the middle", 0.3)
+		check_near(Flat.distance(kadr.global_position, desk), 0.0, "at his desk in the middle", 0.3)
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
 	check_eq(_director.board_set(), LedBoard.BOSS3, "his boards")
 	await _clear_room()

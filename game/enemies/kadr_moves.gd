@@ -128,11 +128,11 @@ func run(step: StringName, left: float = INF) -> float:
 		&"visa_across":
 			return _visa(true)
 		&"sheets":
-			_fan([k.flat(k.global_position)])
+			_fan([Flat.of(k.global_position)])
 			return k.quick(&"kadr/sheet_warn")
 		&"sheets_cross":
 			var side := k.facing.cross(Vector3.UP).normalized() * CORNER
-			_fan([k.flat(k.global_position) - side, k.flat(k.global_position) + side])
+			_fan([Flat.of(k.global_position) - side, Flat.of(k.global_position) + side])
 			return k.quick(&"kadr/sheet_warn")
 		&"sign":
 			_begin_sign()
@@ -186,7 +186,7 @@ func _after(seconds: float, action: Callable) -> void:
 
 
 func _hero_spot() -> Vector3:
-	return k.flat(k.target.global_position) if k.has_live_target() else k.desk_front()
+	return Flat.of(k.target.global_position) if k.has_live_target() else k.desk_front()
 
 
 ## Where the hero will be in `seconds`: his run ahead, x kadr/stamp_lead, kadr/stamp_lead_max at most.
@@ -205,7 +205,7 @@ func _hero_way() -> Vector3:
 	var run := Vector3(body.velocity.x, 0.0, body.velocity.z) if body != null else Vector3.ZERO
 	if run.length() > 0.5:
 		return run.normalized()
-	var way := _hero_spot() - k.flat(k.global_position)
+	var way := _hero_spot() - Flat.of(k.global_position)
 	return way.normalized() if way.length() > 0.01 else k.facing
 
 
@@ -308,7 +308,7 @@ func _visa(across: bool) -> float:
 	var step := k.tune(&"kadr/visa_step")
 	var gap := k.quick(&"kadr/visa_gap")
 	var hero := _hero_spot()
-	var way := hero - k.flat(k.global_position)
+	var way := hero - Flat.of(k.global_position)
 	way = way.normalized() if way.length() > 0.01 else k.facing
 	var spots: Array[Vector3] = []
 	if across:
@@ -379,7 +379,7 @@ func _tick_sign(delta: float) -> void:
 	if sign_stage == Sign.WINDOW:
 		return
 	if hero != null and is_instance_valid(hero):
-		_sign_mark.show_line(k.desk_front() + Vector3(0.0, Telegraph.FLOOR_Y, 0.0), k.flat(hero.global_position) + Vector3(0.0, Telegraph.FLOOR_Y, 0.0), 0.5, Telegraph.ALPHA_ZONE)
+		_sign_mark.show_line(k.desk_front() + Vector3(0.0, Telegraph.FLOOR_Y, 0.0), Flat.of(hero.global_position) + Vector3(0.0, Telegraph.FLOOR_Y, 0.0), 0.5, Telegraph.ALPHA_ZONE)
 	sign_left -= delta
 	match sign_stage:
 		Sign.WINDUP:
@@ -403,14 +403,14 @@ func _pull(delta: float) -> void:
 		return
 	if hero.is_seized():
 		return
-	var offset := k.desk_front() - k.flat(hero.global_position)
+	var offset := k.desk_front() - Flat.of(hero.global_position)
 	var step := minf(k.tune(&"kadr/sign_speed") * delta, offset.length())
 	if step > 0.001:
 		hero.move_and_collide(offset.normalized() * step)
 
 
 func _at_desk() -> bool:
-	return k.has_live_target() and k.flat_distance(k.target.global_position, k.desk_front()) <= 0.35
+	return k.has_live_target() and Flat.distance(k.target.global_position, k.desk_front()) <= 0.35
 
 
 ## The pull over: at the desk - the window and the stamp on him at its end; broke
@@ -499,7 +499,7 @@ func _resolution(along_z: bool, crossed: bool = false) -> void:
 
 func _archive_back() -> void:
 	var hero := _hero_spot()
-	var way := hero - k.flat(k.global_position)
+	var way := hero - Flat.of(k.global_position)
 	way = way.normalized() if way.length() > 0.01 else k.facing
 	var side := way.cross(Vector3.UP).normalized()
 	var count := maxi(roundi(k.tune(&"kadr/archive_back")), 1)
@@ -545,7 +545,7 @@ func _circular(delay: float, gapped: bool = false) -> void:
 	var send := func() -> void:
 		if not k.is_inside_tree():
 			return
-		var ring: Node3D = CIRCULAR.new().setup(k, k.flat(k.global_position), k.hall(), k.body_radius + 0.6, k.fast(&"kadr/ring_speed"),
+		var ring: Node3D = CIRCULAR.new().setup(k, Flat.of(k.global_position), k.hall(), k.body_radius + 0.6, k.fast(&"kadr/ring_speed"),
 			k.tune(&"kadr/ring_width"), k.quick(&"kadr/ring_warn"), k.tune(&"kadr/ring_damage"), k.tune(&"kadr/ring_knock"), gaps)
 		ring.set(&"hero", k.target)
 		ring.set(&"paper_material", _paper)

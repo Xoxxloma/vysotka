@@ -279,15 +279,15 @@ func _pre_hit(hit: HitInfo) -> bool:
 
 ## «Стриж»: it rams to `to` at `speed` along its red lane; the hero struck once for `damage`.
 func ram_to(to: Vector3, speed: float, damage: float) -> void:
-	_ram_to = Enemy.flat(to)
+	_ram_to = Flat.of(to)
 	_ram_speed = speed
 	_ram_damage = damage
 	_enter(State.RAM)
-	telegraph.show_polygon(Telegraph.strip(Enemy.flat(global_position), _ram_to, CopyCasts.STRIP_WIDTH))
+	telegraph.show_polygon(Telegraph.strip(Flat.of(global_position), _ram_to, CopyCasts.STRIP_WIDTH))
 
 
 func _ram(delta: float) -> void:
-	var left := _ram_to - Enemy.flat(global_position)
+	var left := _ram_to - Flat.of(global_position)
 	if left.length() <= _ram_speed * delta or left.length() < 0.2:
 		telegraph.clear()
 		_enter(State.RECOVERY)
@@ -333,7 +333,7 @@ func _unmask_lie() -> void:
 	var nearest: HostAntenna = null
 	if host != null:
 		for antenna in host.standing():
-			if nearest == null or flat_distance(antenna.global_position, global_position) < flat_distance(nearest.global_position, global_position):
+			if nearest == null or Flat.distance(antenna.global_position, global_position) < Flat.distance(nearest.global_position, global_position):
 				nearest = antenna
 	if nearest != null:
 		ChamberFx.jagged(get_parent(), nearest.global_position + RoofAntenna.LIGHT_AT, global_position + Vector3(0.0, Drum.MARK_HEIGHT, 0.0), Palette.GLITCH, 0.4)
@@ -430,7 +430,7 @@ func _strike_blow() -> void:
 	var numbers := blow_numbers(_blow)
 	var half := _half_arc()
 	for found in player_hurtboxes_near(global_position, hero(&"fists/range")):
-		var offset := flat(found.global_position) - flat(global_position)
+		var offset := Flat.of(found.global_position) - Flat.of(global_position)
 		if offset.length() > 0.05 and _attack_direction.angle_to(offset) > half:
 			continue
 		# «Ярость»: its blows harder a while (the hero's rage scale).

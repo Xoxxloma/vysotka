@@ -346,7 +346,7 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	var hp := _player.health.hp
 	_player.set_casing(1)
 	var hits := _count_hero_hits()
-	var hero_was := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
+	var hero_was := Flat.of(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
 	var thrown := await _throw(Vector3(-3.0, 0.0, -4.0), Vector3.RIGHT)
 	await seconds(0.3)
 	check_eq(_took, [EnvTarget.KIND_BARREL] as Array[StringName], "§2.17 the thrown one sets it off")
@@ -355,9 +355,9 @@ func test_a_creep_thrown_into_the_barrel_blows_it_up_once() -> bool:
 	check_near(far.health.hp, far.health.max_hp, "not to one 4 m off", 0.01)
 	check_near(hp - _player.health.hp, 0.0, "§2.17 (task 44) not to the hero within 3 m", 0.01)
 	_hero_unhit(hits, "the barrel", 1)
-	var hero_now := Enemy.flat(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
+	var hero_now := Flat.of(_player.global_position - Vector3(BARREL.x, 0.0, BARREL.y)).length()
 	check(hero_now > hero_was + 0.3, "§2.17 (task 44) its blast pushes him away as ever: %.2f m off it, %.2f before" % [hero_now, hero_was])
-	var pushed := Enemy.flat(near.global_position - Vector3(BARREL.x, 0.0, BARREL.y))
+	var pushed := Flat.of(near.global_position - Vector3(BARREL.x, 0.0, BARREL.y))
 	check(pushed.length() > 2.4, "§2.17 pushed away from it: %.2f m" % pushed.length())
 	check(not barrel.is_ready(), "§2.17 the barrel is gone")
 	_took.clear()
@@ -492,9 +492,9 @@ func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 	await physics_frames(2)
 	check(pipe.is_hissing() and mark.visible, "§2.19 its zone shows on the floor in the warning")
 	var length := EnvTarget.tuned(&"env/pipe_jet_length")
-	var along := Enemy.flat(pipe.global_basis.z).normalized()
+	var along := Flat.of(pipe.global_basis.z).normalized()
 	var side := Vector3(-along.z, 0.0, along.x)
-	var start := Enemy.flat(pipe.global_position)
+	var start := Flat.of(pipe.global_position)
 	var middle := start + along * length * 0.5
 	# Just inside its border, halfway along: on either side the edge is there.
 	var borders: Array[Vector3] = [
@@ -517,7 +517,7 @@ func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 			for k in borders.size():
 				on_border[k] = on_border[k] or Geometry2D.point_is_inside_triangle(Vector2(borders[k].x, borders[k].z), a, b, c)
 		for point in points:
-			var offset := Enemy.flat(point) - start
+			var offset := Flat.of(point) - start
 			widest = maxf(widest, absf(offset.dot(side)))
 			furthest = maxf(furthest, offset.dot(along))
 	var edge := (2.0 * length + EnvTarget.JET_WIDTH) * EnvTarget.JET_EDGE

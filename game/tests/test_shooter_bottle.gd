@@ -209,7 +209,7 @@ func test_it_keeps_behind_a_cover_and_falls_back_when_the_hero_comes() -> bool:
 		_player.global_position = HERO
 	var spot := shooter.cover()
 	check(spot != Vector3.INF, "control: it found a cover")
-	check(Shooter.flat_distance(shooter.global_position, Vector3(0.0, 0.0, -1.8)) < 0.6, "§7 it stands behind the block, seen from the hero: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, Vector3(0.0, 0.0, -1.8)) < 0.6, "§7 it stands behind the block, seen from the hero: %s" % shooter.global_position)
 	check(not shooter.line_is_clear(HERO + Vector3(0.0, 1.0, 0.0), shooter.global_position + Vector3(0.0, 1.0, 0.0)), "the block is between them")
 	# The hero comes round the block, 3 m from it: it falls back to the other cover.
 	_player.global_position = Vector3(1.5, 0.0, -3.0)
@@ -219,9 +219,9 @@ func test_it_keeps_behind_a_cover_and_falls_back_when_the_hero_comes() -> bool:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.global_position = Vector3(1.5, 0.0, -3.0)
-	var away := Shooter.flat_distance(shooter.global_position, _player.global_position)
+	var away := Flat.distance(shooter.global_position, _player.global_position)
 	check(away >= 5.0, "§7 nearer than 5 m, it falls back: %.1f m" % away)
-	check(shooter.cover() != Vector3.INF and Shooter.flat_distance(shooter.cover(), Vector3(-7.8, 0.0, -3.0)) < 0.5, "to the next cover, behind the other block: %s" % shooter.cover())
+	check(shooter.cover() != Vector3.INF and Flat.distance(shooter.cover(), Vector3(-7.8, 0.0, -3.0)) < 0.5, "to the next cover, behind the other block: %s" % shooter.cover())
 	_end()
 	return true
 

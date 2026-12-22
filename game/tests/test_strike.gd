@@ -115,7 +115,7 @@ func test_the_windup_then_the_blow_over_the_arc() -> bool:
 	Input.action_press(&"move_right")
 	await seconds(0.2)
 	check_eq(front.health.hp, front.health.max_hp, "§8в.1 nothing lands in the windup")
-	check(Enemy.flat(_player.global_position).distance_to(Enemy.flat(start)) < 0.05, "§8в.1 the hero stands in the windup")
+	check(Flat.of(_player.global_position).distance_to(Flat.of(start)) < 0.05, "§8в.1 the hero stands in the windup")
 	Input.action_release(&"move_right")
 	await seconds(0.1)
 	check(not _strike.is_winding_up(), "the windup is over")
@@ -125,7 +125,7 @@ func test_the_windup_then_the_blow_over_the_arc() -> bool:
 	check_eq(side.health.hp, side.health.max_hp, "80° off: outside the arc")
 	check_eq(far.health.hp, far.health.max_hp, "3.4 m: out of reach")
 	await seconds(0.6)
-	var flown := Enemy.flat(front.global_position).distance_to(Vector3(0.0, 0.0, -1.5))
+	var flown := Flat.of(front.global_position).distance_to(Vector3(0.0, 0.0, -1.5))
 	check(flown > 3.9 and flown < 5.4, "§8ящ 17 m/s: about 4.8 m at the friction 30 (%.2f m)" % flown)
 	_end()
 	return true

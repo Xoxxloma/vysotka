@@ -84,7 +84,7 @@ func is_shown() -> bool:
 
 ## True when a blow from `from` (a world point) comes within the arc in front.
 func covers(from: Vector3) -> bool:
-	var to := Enemy.flat(from - _enemy.global_position)
+	var to := Flat.of(from - _enemy.global_position)
 	if to.length_squared() < 0.0001:
 		return true
 	return rad_to_deg(_enemy.facing.angle_to(to.normalized())) <= Guards.tuned(&"elite/shield_arc_deg") * 0.5
@@ -188,7 +188,7 @@ func _from(hit: HitInfo) -> Vector3:
 
 ## Another enemy knocked into it faster than `elite/shield_break_speed`.
 func _knocked_into() -> bool:
-	var here := Enemy.flat(_enemy.global_position)
+	var here := Flat.of(_enemy.global_position)
 	var speed := Guards.tuned(&"elite/shield_break_speed")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
@@ -197,7 +197,7 @@ func _knocked_into() -> bool:
 		var push := other.knockback_velocity()
 		if push.length() < speed:
 			continue
-		var to_it := here - Enemy.flat(other.global_position)
+		var to_it := here - Flat.of(other.global_position)
 		if to_it.length() <= _enemy.body_radius + other.body_radius + KNOCK_REACH and push.dot(to_it) > 0.0:
 			return true
 	return false

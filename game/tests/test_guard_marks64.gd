@@ -60,7 +60,7 @@ func test_the_cape_rides_the_back() -> bool:
 		var spine := _bone_at(skeleton, "mixamorig_Spine2")
 		var off := _middle(cape) - spine
 		check(off.length() < NEAR, "task 64.6 facing %s: close to the chest (%.2f m)" % [way, off.length()])
-		check(Enemy.flat(off).dot(enemy.facing) < -0.05, "task 64.6 facing %s: behind the back (%s)" % [way, off])
+		check(Flat.of(off).dot(enemy.facing) < -0.05, "task 64.6 facing %s: behind the back (%s)" % [way, off])
 	return true
 
 

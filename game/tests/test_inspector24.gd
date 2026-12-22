@@ -211,7 +211,7 @@ func test_it_keeps_5_to_6_m_and_heals_nobody() -> bool:
 	hurt.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA))
 	var hp := hurt.health.hp
 	await seconds(2.5)
-	var away := Enemy.flat(inspector.global_position).distance_to(Enemy.flat(_player.global_position))
+	var away := Flat.of(inspector.global_position).distance_to(Flat.of(_player.global_position))
 	check(away > 4.8 and away < 6.5, "§8ял.3 it keeps 5-6 m: %.2f" % away)
 	check_near(hurt.health.hp, hp, "§8яв.1 it heals nobody", 0.01)
 	check(not inspector.has_aura(), "no aura (§8як.18: the tier-1 healer's)")

@@ -197,7 +197,7 @@ func begin_folders() -> void:
 
 ## Where the hero will be in `seconds`, `lead` of his move (flat).
 func _ahead(seconds: float, lead: float) -> Vector3:
-	var here := ChiefOfDepartment.flat(c.target.global_position) if c.has_live_target() else ChiefOfDepartment.flat(c.global_position)
+	var here := Flat.of(c.target.global_position) if c.has_live_target() else Flat.of(c.global_position)
 	var body := c.target as CharacterBody3D
 	if body != null and c.has_live_target():
 		here += Vector3(body.velocity.x, 0.0, body.velocity.z) * seconds * clampf(lead, 0.0, 1.5)
@@ -206,7 +206,7 @@ func _ahead(seconds: float, lead: float) -> Vector3:
 
 ## The fan's aim: where the hero will be when a folder reaches him.
 func _fan_aim() -> Vector3:
-	var origin := ChiefOfDepartment.flat(c.global_position)
+	var origin := Flat.of(c.global_position)
 	var flight := c.distance_to_target() / maxf(c.tune(&"chief/folder_speed"), 1.0)
 	var way := _ahead(_left + flight, c.tune(&"chief/folder_lead")) - origin
 	return way.normalized() if way.length() > 0.05 else c.direction_to_target()
@@ -217,7 +217,7 @@ func _aim_fan(index: int) -> void:
 	var count := maxi(roundi(c.tune(&"chief/folder_count")), 1)
 	var arc := deg_to_rad(c.tune(&"chief/folder_arc"))
 	var step := arc / maxf(float(count - 1), 1.0)
-	var origin := ChiefOfDepartment.flat(c.global_position)
+	var origin := Flat.of(c.global_position)
 	var aim := _fan_aim()
 	c.face(aim)
 	var starts := PackedVector3Array()
@@ -271,7 +271,7 @@ func begin_reprimand() -> void:
 
 
 func _aim() -> void:
-	_from = ChiefOfDepartment.flat(c.global_position)
+	_from = Flat.of(c.global_position)
 	_direction = c.direction_to_target()
 	c.face(_direction)
 	var to_him := c.distance_to_target() - c.body_radius - Player.BODY_RADIUS - SHORT_OF_HIM
@@ -300,7 +300,7 @@ func _dash() -> void:
 
 func _fly(delta: float) -> void:
 	_flown += delta
-	var travelled := ChiefOfDepartment.flat(c.global_position).distance_to(_from)
+	var travelled := Flat.of(c.global_position).distance_to(_from)
 	var left := _length - travelled
 	if left <= 0.05 or _flown >= c.tune(&"chief/reprimand_sec") * 1.5:
 		_land()
@@ -394,7 +394,7 @@ func _land_stack(drop: Dictionary) -> void:
 	if c.get_parent() != null:
 		DustCloud.puff(at, c.get_parent())
 	for box in c.player_hurtboxes_near(at + Vector3(0.0, 0.5, 0.0), c.tune(&"chief/stack_radius")):
-		var away := ChiefOfDepartment.flat(box.global_position) - at
+		var away := Flat.of(box.global_position) - at
 		var hit := HitInfo.make(c.tune(&"chief/stack_damage"), HitInfo.KIND_AREA, c, away.normalized() if away.length() > 0.05 else Vector3.BACK, 2.0, STACK_TAG)
 		if box.health != null and box.health.invulnerable:
 			box.health.note_dodged(hit)

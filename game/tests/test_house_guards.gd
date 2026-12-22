@@ -116,7 +116,7 @@ func test_lunge_steady_half_and_never_knocked() -> bool:
 	_effects.cast(&"lunge")
 	await seconds(1.0)
 	check_near(_lost(steady), full * 0.5, "§8ц.3 steady: x0.5", 0.5)
-	check(Enemy.flat_distance(steady.global_position, at) < 0.3, "never knocked")
+	check(Flat.distance(steady.global_position, at) < 0.3, "never knocked")
 	return true
 
 

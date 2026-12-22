@@ -325,8 +325,8 @@ func test_hot_shop_a_phantom_the_hero_killed_throws_a_billet_at_the_nearest_real
 	if billets.is_empty():
 		return true
 	var billet := billets[0]
-	check(Enemy.flat_distance(billet.at, target.global_position) < 0.01, "§8яф.18 at the nearest real enemy (a nearer phantom is none): %s" % billet.at)
-	check(Enemy.flat_distance(billet.from, Vector3(10.0, 0.0, 0.0)) < 0.01, "from where the phantom fell")
+	check(Flat.distance(billet.at, target.global_position) < 0.01, "§8яф.18 at the nearest real enemy (a nearer phantom is none): %s" % billet.at)
+	check(Flat.distance(billet.from, Vector3(10.0, 0.0, 0.0)) < 0.01, "from where the phantom fell")
 	check_eq(thrown, [billet] as Array[HotBillet], "for its look: the throw's word (Trophies.billet_thrown)")
 	check(billet.find_children("*", "Telegraph", true, false).is_empty() and billet.find_child("Telegraph", true, false) == null, "§8яф.18 the hero's billet: no red circle on the floor")
 	var bar := billet.find_child("Bar", true, false) as MeshInstance3D

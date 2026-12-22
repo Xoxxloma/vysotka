@@ -124,14 +124,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_hit_left = maxf(_hit_left - delta, 0.0)
 	_hold_left = maxf(_hold_left - delta, 0.0)
-	var here := Enemy.flat(global_position)
+	var here := Flat.of(global_position)
 	var target := _nearest(here)
 	var way := Vector3.ZERO
 	# Near what it keeps by (the target in reach, the hero's ring): a wall may hold it.
 	var near := false
 	var face := Vector3.ZERO
 	if target != null:
-		var centre := Enemy.flat(target.global_position)
+		var centre := Flat.of(target.global_position)
 		var to := centre - here
 		var body: Variant = target.get(&"body_radius")
 		var reach := BODY + (float(body) if body != null else 0.4) + REACH
@@ -142,7 +142,7 @@ func _physics_process(delta: float) -> void:
 		way = way_to_place(here, centre, centre + target_side(centre, place) * ring, ring)
 		face = to if near else way
 	elif is_instance_valid(hero):
-		var centre := Enemy.flat(hero.global_position)
+		var centre := Flat.of(hero.global_position)
 		near = centre.distance_to(here) <= KEEP_BY + 1.0
 		way = way_to_place(here, centre, centre + Trophies.place_side(place) * KEEP_BY, KEEP_BY)
 		face = way
@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 func target_side(centre: Vector3, index: int) -> Vector3:
 	var to_hero := Vector3.BACK
 	if is_instance_valid(hero):
-		var off := Enemy.flat(hero.global_position) - centre
+		var off := Flat.of(hero.global_position) - centre
 		if off.length() > 0.05:
 			to_hero = off.normalized()
 	var step := (360.0 - HERO_GAP_DEG) / float(Trophies.RESIDENT_PLACES)
@@ -199,7 +199,7 @@ func _nearest(here: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_distance := INF
 	for enemy in effects.targets():
-		var distance := Enemy.flat(enemy.global_position).distance_to(here)
+		var distance := Flat.of(enemy.global_position).distance_to(here)
 		if distance < best_distance:
 			best_distance = distance
 			best = enemy

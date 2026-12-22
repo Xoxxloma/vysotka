@@ -102,7 +102,7 @@ func _keep_off_her(far: float) -> void:
 		_dodged = false
 	elif not _dodged:
 		_dodged = true
-		var away := Enemy.flat(player.global_position - _b.global_position).normalized()
+		var away := Flat.of(player.global_position - _b.global_position).normalized()
 		var behind := open_spot_near(_b.global_position - away * 4.5, 1.5)
 		if behind.is_finite():
 			place_player(behind)

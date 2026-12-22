@@ -339,16 +339,16 @@ func test_the_three_walk_in_a_knot_and_stand_off_him() -> bool:
 		for singer in singers:
 			fastest = maxf(fastest, singer.move_velocity.length())
 	var trio := singers[0].trio
-	var off := Enemy.flat_distance(trio.centre, hero.global_position)
+	var off := Flat.distance(trio.centre, hero.global_position)
 	check(off >= STAND - 0.3 and off <= STAND + BellTrio.STAND_SLACK + 0.3, "they stand 4.5 m off him: %.2f" % off)
 	for singer in singers:
-		check(Enemy.flat_distance(singer.global_position, trio.centre) < 1.3, "in a knot: %.2f m from its middle" % Enemy.flat_distance(singer.global_position, trio.centre))
+		check(Flat.distance(singer.global_position, trio.centre) < 1.3, "in a knot: %.2f m from its middle" % Flat.distance(singer.global_position, trio.centre))
 	check(fastest <= 2.5 + 0.05, "slowly: 2.5 m/s at most (%.2f)" % fastest)
 	# He comes closer - they stay where they are (they do not run).
 	var was := trio.centre
 	hero.global_position = Vector3(0.0, 0.0, trio.centre.z - 2.0)
 	await seconds(1.0)
-	check(Enemy.flat_distance(trio.centre, was) < 0.3, "he came in: they stay")
+	check(Flat.distance(trio.centre, was) < 0.3, "he came in: they stay")
 	return true
 
 

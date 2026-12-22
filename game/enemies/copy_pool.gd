@@ -36,7 +36,7 @@ func _ready() -> void:
 	_next = tick
 	var reach := 0.0
 	for point in outline:
-		reach = maxf(reach, Enemy.flat_distance(point, _centre))
+		reach = maxf(reach, Flat.distance(point, _centre))
 	ChamberFx.flames(self, _centre, maxf(reach * 0.7, 0.5), seconds)
 
 

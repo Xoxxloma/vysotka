@@ -108,7 +108,7 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 	check(creep.get_node_or_null(^"SpawnMark") == null, "no mark on the floor")
 	await seconds(0.75)
 	check(creep.is_active() and not creep.is_entering(), "after 0.7 s it acts")
-	var walked := Enemy.flat(creep.global_position - start).dot(entry["inward"] as Vector3)
+	var walked := Flat.of(creep.global_position - start).dot(entry["inward"] as Vector3)
 	check(walked > 0.8, "it walked in: %.2f m" % walked)
 	if not vent.is_empty():
 		var dropper := CREEP_SCENE.instantiate() as Enemy

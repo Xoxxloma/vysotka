@@ -61,7 +61,7 @@ func _hold(boss: Boss, seconds: float, away: float) -> void:
 	while waited < seconds:
 		await physics_frames(1)
 		waited += FRAME
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+		_player.global_position = Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		_player.health.heal(1000.0)
 
 
@@ -83,7 +83,7 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 	while t < seconds:
 		await physics_frames(1)
 		t += FRAME
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+		_player.global_position = Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		_player.health.heal(1000.0)
 		var busy := boss.state == Boss.State.WINDUP or boss.state == Boss.State.CHARGE or boss.state == Boss.State.LUNGE
 		if busy and free_since >= 0.0:
@@ -258,11 +258,11 @@ func test_the_cook_s_doubles_throw_with_the_blow() -> bool:
 	check(await _till_windup(boss, Boss.LUNGE, 5.0), "control: «Выпад»")
 	var drops: Array = _player.get_tree().get_nodes_in_group(Boss.BOILING.DROP_GROUP)
 	check(drops.size() >= 2, "78.7 «выпад + кипяток»: thrown as its windup begins: %d" % drops.size())
-	var hero := Enemy.flat(_player.global_position)
+	var hero := Flat.of(_player.global_position)
 	var way := boss.direction_to_target()
 	var sides := 0
 	for drop: Node in drops:
-		var off := Enemy.flat(drop.get(&"spot") as Vector3) - hero
+		var off := Flat.of(drop.get(&"spot") as Vector3) - hero
 		if absf(off.dot(way.cross(Vector3.UP))) > boss.tune(&"boss/cook/lunge_width") * 0.5:
 			sides += 1
 	check(sides >= 2, "78.7 to where he dodges: off her strip each side (%d)" % sides)
@@ -283,7 +283,7 @@ func test_the_cleaner_s_doubles_bring_the_collapse() -> bool:
 	await _force(boss, &"charge_collapse", 3.0)
 	check(await _till_windup(boss, Boss.CHARGE, 3.0), "control: her run")
 	check(not boss._falls.is_empty(), "78.7 «разгон + обвал»: the collapse with her run")
-	var hero := Enemy.flat(_player.global_position)
+	var hero := Flat.of(_player.global_position)
 	var way := boss.direction_to_target()
 	var behind := 0
 	var spots: Array[Vector3] = []
@@ -292,7 +292,7 @@ func test_the_cleaner_s_doubles_bring_the_collapse() -> bool:
 			spots.append(fall["at"])
 	# The first may have begun to fall already: its chunk.
 	for chunk: Node in _player.get_tree().get_nodes_in_group(BossChunk.GROUP):
-		spots.append(Enemy.flat((chunk as BossChunk).at))
+		spots.append(Flat.of((chunk as BossChunk).at))
 	for at in spots:
 		if at != Vector3.ZERO and (at - hero).dot(way) > 1.0 and absf((at - hero).dot(way.cross(Vector3.UP))) < 4.0:
 			behind += 1

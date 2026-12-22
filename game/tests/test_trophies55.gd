@@ -304,7 +304,7 @@ func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_
 	var puddle := puddles[0]
 	check(puddle.burns_enemies_only(), "it burns the enemies, not the hero")
 	check_near(puddle.radius, 1.5, "§8яф.13 1.5 m")
-	check(Enemy.flat_distance(puddle.centre, struck.global_position) < 0.01, "§8яф.13 under the enemy the crit hit, not round the hero: %s" % puddle.centre)
+	check(Flat.distance(puddle.centre, struck.global_position) < 0.01, "§8яф.13 under the enemy the crit hit, not round the hero: %s" % puddle.centre)
 	check(puddle.find_child("Steam", true, false) != null, "with steam (not red)")
 	check_eq(_sounds.count(&"thermo_splash"), 1, "its splash, once")
 	# The hero steps into it: never burnt.
@@ -598,7 +598,7 @@ func test_coupling_one_alone_shares_nothing_and_its_time_runs_out() -> bool:
 	_hero_hit(first, 100.0)
 	check(_took(far, &"coupling").is_empty() and _took(first, &"coupling").is_empty(), "§8яф.14 one coupled: nobody to share with")
 	# A second dash, through the other: no pause of the trophy's - two coupled now.
-	far.global_position = Enemy.flat(_player.global_position) + Vector3(0.0, 0.0, -1.6)
+	far.global_position = Flat.of(_player.global_position) + Vector3(0.0, 0.0, -1.6)
 	await seconds(0.5)
 	await _dash()
 	check_eq(_trophies.coupled().size(), 2, "§8яф.13 the next dash couples at once: no pause")
@@ -612,7 +612,7 @@ func test_coupling_one_alone_shares_nothing_and_its_time_runs_out() -> bool:
 	check(_took(first, &"coupling").is_empty(), "and takes no share")
 	# A dash through one coupled already: its 4 s again.
 	check(_trophies.coupled_left(far) < 1.5, "control: the other's time well on its way (%.2f s left)" % _trophies.coupled_left(far))
-	_player.global_position = Enemy.flat(far.global_position) + Vector3(0.0, 0.0, 1.6)
+	_player.global_position = Flat.of(far.global_position) + Vector3(0.0, 0.0, 1.6)
 	await seconds(0.5)
 	await _dash()
 	check(_trophies.coupled_left(far) > 3.5, "§8яф.13 a new dash through it: 4 s again (%.2f)" % _trophies.coupled_left(far))

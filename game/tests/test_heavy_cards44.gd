@@ -135,7 +135,7 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (30, §8ящ.3)", 0.01)
 	check_near(_lost(behind), blow * Upgrades.powered(&"upgrade/hammer"), "«Молот»: 2 m behind him its share of it", 0.01)
 	check_eq(_lost(far), 0.0, "past 3 m: none")
-	check(Enemy.flat(behind.global_position).distance_to(Enemy.flat(spot)) < 0.05, "no push")
+	check(Flat.of(behind.global_position).distance_to(Flat.of(spot)) < 0.05, "no push")
 	return true
 
 

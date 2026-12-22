@@ -25,8 +25,8 @@ func tick(hero: Node3D, enemies: Array, most: int, gap: float, step: float, spee
 		var enemy := node as Enemy if is_instance_valid(node) else null
 		if enemy != null and _alive(enemy) and enemy.is_active():
 			live.append(enemy)
-	var from := Enemy.flat(hero.global_position)
-	live.sort_custom(func(a: Enemy, b: Enemy) -> bool: return Enemy.flat_distance(a.global_position, from) < Enemy.flat_distance(b.global_position, from))
+	var from := Flat.of(hero.global_position)
+	live.sort_custom(func(a: Enemy, b: Enemy) -> bool: return Flat.distance(a.global_position, from) < Flat.distance(b.global_position, from))
 	var wanted := live.slice(0, maxi(most, 0))
 	# Untyped: a freed one in a typed parameter is an error of its own.
 	_acting = _acting.filter(func(enemy: Variant) -> bool: return is_instance_valid(enemy) and live.has(enemy))
@@ -56,8 +56,8 @@ func _wait(enemy: Enemy, from: Vector3, ranks: Dictionary, gap: float, step: flo
 	var off := (at.x - from.x) * side
 	var goal := Vector3(from.x + side * keep if off > keep else at.x, at.y, from.z + LANES[rank % LANES.size()])
 	enemy.walk_off(goal, speed)
-	if Enemy.flat_distance(goal, at) <= AT_PLACE:
-		enemy.face(Enemy.flat(from - at))
+	if Flat.distance(goal, at) <= AT_PLACE:
+		enemy.face(Flat.of(from - at))
 
 
 ## Every enemy let go of the line (the corridor over).

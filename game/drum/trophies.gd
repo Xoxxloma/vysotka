@@ -424,7 +424,7 @@ func alone() -> bool:
 	var enemies := _effects.targets()
 	var away := tune(&"trophy/smoke_break/away")
 	for enemy in enemies:
-		if Enemy.flat_distance(enemy.global_position, _player.global_position) < away:
+		if Flat.distance(enemy.global_position, _player.global_position) < away:
 			return false
 	return not enemies.is_empty()
 
@@ -571,7 +571,7 @@ func _sync_crit() -> void:
 func _on_player_crit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(enemy) or not has(THERMO_LOOP):
 		return
-	_splash(Enemy.flat(enemy.global_position), hit.amount)
+	_splash(Flat.of(enemy.global_position), hit.amount)
 
 
 ## Boiling water at `at`: a puddle giving, over its whole time, `share` of the blow
@@ -615,7 +615,7 @@ func _ram_sweep() -> Dictionary:
 func _on_sweeping(aim: Vector3) -> void:
 	if not is_instance_valid(_player):
 		return
-	var centre := Enemy.flat(_player.global_position)
+	var centre := Flat.of(_player.global_position)
 	var reach := tune(&"trophy/ram/reach")
 	var arc := tune(&"trophy/ram/arc_deg")
 	_room().add_child(WetFloor.new().setup(centre, aim, reach, arc, tune(&"trophy/ram/wet_sec"), tune(&"trophy/ram/wet_friction")))
@@ -634,7 +634,7 @@ static func dash_touches(hero: Node3D, enemy: Node3D, reach: float) -> bool:
 	if not is_instance_valid(hero) or not is_instance_valid(enemy):
 		return false
 	var body := (enemy as Enemy).body_radius if enemy is Enemy else Player.BODY_RADIUS
-	return Enemy.flat_distance(hero.global_position, enemy.global_position) <= body + Player.BODY_RADIUS + reach
+	return Flat.distance(hero.global_position, enemy.global_position) <= body + Player.BODY_RADIUS + reach
 
 
 ## The enemies coupled now (alive, in the room), the oldest first.
@@ -698,7 +698,7 @@ func _couple_touched() -> void:
 		if _touched.has(id) or not dash_touches(_player, enemy, reach):
 			continue
 		if _touched.is_empty():
-			Events.sfx.emit(&"coupling_shot", Enemy.flat(_player.global_position))
+			Events.sfx.emit(&"coupling_shot", Flat.of(_player.global_position))
 		_touched[id] = true
 		var sec := maxf(tune(&"trophy/coupling/sec"), 0.0)
 		var known := false
@@ -798,7 +798,7 @@ func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 		if _desync.mark(enemy, sec):
 			Events.trophy_worked.emit(DESYNC, PROC, 1.0)
 			# Task 58: its glitch's sound, the robot's stutter (several at once merge: SfxPlayer).
-			Events.sfx.emit(&"desync_hit", Enemy.flat(enemy.global_position))
+			Events.sfx.emit(&"desync_hit", Flat.of(enemy.global_position))
 			desynced_one.emit(enemy, sec)
 
 
@@ -827,13 +827,13 @@ func _throw_billet(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	if not is_instance_valid(_player) or hit.source != _player or not is_instance_valid(_effects):
 		return
-	var from := Enemy.flat(enemy.global_position)
+	var from := Flat.of(enemy.global_position)
 	var best := tune(&"trophy/hot_shop/reach")
 	var target: Node3D = null
 	for other in _effects.targets():
 		if other == enemy or Phantom.is_phantom(other):
 			continue
-		var distance := Enemy.flat_distance(other.global_position, from)
+		var distance := Flat.distance(other.global_position, from)
 		if distance <= best:
 			best = distance
 			target = other
@@ -900,7 +900,7 @@ func _call_residents(called: float = 1.0) -> void:
 		# its target and round the hero).
 		resident.place = place
 		# His side, his other side, then round him: no two called in a row on one spot.
-		var at := Enemy.flat(_player.global_position) + place_side(place, side) * RESIDENT_SIDE
+		var at := Flat.of(_player.global_position) + place_side(place, side) * RESIDENT_SIDE
 		_room().add_child(resident)
 		resident.global_position = at
 

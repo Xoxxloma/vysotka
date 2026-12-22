@@ -130,7 +130,7 @@ func test_the_lunge_and_the_yank_sound_their_own() -> bool:
 	await physics_frames(int(boss.tune(&"boss/cook/lunge_open") / FRAME) + 10)
 	_heard.clear()
 	boss.global_position = Vector3(0.0, 0.0, -2.0)
-	var front := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
+	var front := Flat.of(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = front
 	boss.perform(Boss.SLAM)
 	waited = 0.0

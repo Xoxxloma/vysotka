@@ -87,15 +87,15 @@ func pick() -> Vector3:
 	var best_distance := INF
 	for local in spots(arena.layout):
 		var at := arena.to_global(Vector3(local.x, 0.0, local.y))
-		var distance := Enemy.flat_distance(at, hero)
+		var distance := Flat.distance(at, hero)
 		if distance < keep or distance >= best_distance:
 			continue
-		if Enemy.flat_distance(at, _fused.global_position) < LINE_STEP:
+		if Flat.distance(at, _fused.global_position) < LINE_STEP:
 			continue
 		var held := false
 		var taken := false
 		for other in others:
-			var apart := Enemy.flat_distance(other.global_position, at)
+			var apart := Flat.distance(other.global_position, at)
 			if apart < other.body_radius + _fused.body_radius + BODY_GAP:
 				taken = true
 				break
@@ -202,7 +202,7 @@ func _taken(at: Vector3) -> bool:
 		var other := node as Enemy
 		if other == null or other == _fused or other.health == null or other.health.is_dead():
 			continue
-		if Enemy.flat_distance(other.global_position, at) < other.body_radius + _fused.body_radius + BODY_GAP:
+		if Flat.distance(other.global_position, at) < other.body_radius + _fused.body_radius + BODY_GAP:
 			return true
 	return false
 

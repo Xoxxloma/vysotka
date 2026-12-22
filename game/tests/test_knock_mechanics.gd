@@ -112,7 +112,7 @@ func test_a_knocked_body_stuns_a_brigade_worker() -> bool:
 	var creep := _creep(worker.global_position + Vector3(-2.0, 0.0, 0.0))
 	await physics_frames(2)
 	check(not worker.is_stunned(), "control: not stunned")
-	_strike(creep, Enemy.flat(worker.global_position - creep.global_position))
+	_strike(creep, Flat.of(worker.global_position - creep.global_position))
 	for i in 40:
 		await physics_frames(1)
 		if worker.is_stunned():

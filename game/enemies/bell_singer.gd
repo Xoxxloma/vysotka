@@ -111,7 +111,7 @@ func _tick(delta: float) -> void:
 		return
 	var spot := trio.spot_of(self)
 	var near := BellTrio.FOLLOW_M if trio.walking() and trio.leader() != self else BellTrio.ARRIVED
-	if flat_distance(spot, global_position) > near:
+	if Flat.distance(spot, global_position) > near:
 		walk_to(spot, tune(&"bell/speed") * pace(), delta)
 		_face_the_way()
 	else:

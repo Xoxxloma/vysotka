@@ -128,7 +128,7 @@ func _enter(next: State) -> void:
 			stop()
 			_aim = direction_to_target()
 			face(_aim)
-			_cone = _cone_outline(flat(global_position), _aim)
+			_cone = _cone_outline(Flat.of(global_position), _aim)
 			_state_left = tune(&"trumpet/warn")
 			_draw_cone()
 			var look := _look()
@@ -148,7 +148,7 @@ func _move(delta: float) -> void:
 		_enter(State.WARN)
 		return
 	var goal := _goal(delta)
-	if goal == Vector3.INF or flat_distance(goal, global_position) <= AT_SPOT:
+	if goal == Vector3.INF or Flat.distance(goal, global_position) <= AT_SPOT:
 		stop()
 		face(direction_to_target())
 		return
@@ -186,12 +186,12 @@ func _sees_from(point: Vector3) -> bool:
 func _blast() -> void:
 	_blasts_left -= 1
 	blasts += 1
-	var origin := flat(global_position)
+	var origin := Flat.of(global_position)
 	var half := deg_to_rad(tune(&"trumpet/cone_deg")) * 0.5
 	var push := tune(&"trumpet/push")
 	var hit_hero := false
 	for found in player_hurtboxes_near(origin, tune(&"trumpet/cone_m") + HERO_MARGIN):
-		var offset := flat(found.global_position) - origin
+		var offset := Flat.of(found.global_position) - origin
 		var away := offset.normalized() if offset.length() > 0.05 else _aim
 		if _aim.angle_to(away) > half:
 			continue
@@ -221,7 +221,7 @@ func _cone_outline(origin: Vector3, aim: Vector3) -> PackedVector3Array:
 		var hit: Variant = _world_hit(origin, origin + direction * reach).get("position")
 		if hit is Vector3:
 			var wall: Vector3 = hit
-			length = maxf(flat_distance(wall, origin) - BLAST_WALL_GAP, 0.0)
+			length = maxf(Flat.distance(wall, origin) - BLAST_WALL_GAP, 0.0)
 		out.append(origin + direction * length)
 	return out
 

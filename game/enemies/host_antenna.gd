@@ -71,9 +71,9 @@ func _rams() -> void:
 		var copy: HostCopy = node
 		if copy.knockback_velocity().length() < speed:
 			continue
-		if flat_distance(copy.global_position, global_position) > body_radius + copy.body_radius + RAM_MARGIN:
+		if Flat.distance(copy.global_position, global_position) > body_radius + copy.body_radius + RAM_MARGIN:
 			continue
-		var at_it := Enemy.flat(global_position - copy.global_position).normalized()
+		var at_it := Flat.of(global_position - copy.global_position).normalized()
 		if copy.knockback_velocity().normalized().dot(at_it) < RAM_AIM:
 			continue
 		copy.clear_knockback()

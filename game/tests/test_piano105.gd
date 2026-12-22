@@ -90,7 +90,7 @@ func _source(at: Vector3) -> Node3D:
 
 
 func _punch(piano: Enemy, from: Node3D) -> HitInfo:
-	return HitInfo.make(10.0, HitInfo.KIND_MELEE, from, Enemy.flat(piano.global_position - from.global_position).normalized(), 4.0)
+	return HitInfo.make(10.0, HitInfo.KIND_MELEE, from, Flat.of(piano.global_position - from.global_position).normalized(), 4.0)
 
 
 func test_its_numbers_are_the_plans() -> bool:
@@ -140,7 +140,7 @@ func test_its_bite_hits_the_hero_never_an_enemy_before_it() -> bool:
 	await _until(func() -> bool: return piano.call(&"is_biting"), 1.0)
 	check(piano.call(&"is_biting"), "control: the hero in its half-circle - the lid opens")
 	check(piano.telegraph.visible, "its half-circle red on the floor")
-	var from := Enemy.flat(piano.global_position)
+	var from := Flat.of(piano.global_position)
 	var hero_hp := _player.health.hp
 	var before_hp := before.health.hp
 	var waited := await _until(func() -> bool: return int(piano.get(&"bites")) > 0, 2.0)
@@ -148,7 +148,7 @@ func test_its_bite_hits_the_hero_never_an_enemy_before_it() -> bool:
 	check_near(waited, windup, "it bites 0.8 s of red and its lunge after it began", 3.0 * FRAME)
 	check(_player.health.hp < hero_hp, "the hero bitten")
 	check_near(before.health.hp, before_hp, "an enemy in its half-circle not bitten (the author: no friendly fire)")
-	var lunged := Enemy.flat_distance(piano.global_position, from)
+	var lunged := Flat.distance(piano.global_position, from)
 	check(lunged > 1.6 and lunged <= PLAN[&"piano/lunge_m"] + 0.1, "it threw itself ~2 m: %.2f" % lunged)
 	return true
 

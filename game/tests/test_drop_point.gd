@@ -38,7 +38,7 @@ func _hit(tag: StringName) -> HitInfo:
 func _check_reachable(arena: Arena, point: Vector3, from: Vector3, label: String) -> void:
 	check(not arena.drop_at(point) and not EnvTargets.hatch_at(arena, point), "%s: not over the hole (%s)" % [label, point.snappedf(0.01)])
 	check(arena.nav.is_walkable_line(point, point), "%s: walkable" % label)
-	check(Enemy.flat_distance(point, from) < 3.0, "%s: by the rim, not far (%.2f m)" % [label, Enemy.flat_distance(point, from)])
+	check(Flat.distance(point, from) < 3.0, "%s: by the rim, not far (%.2f m)" % [label, Flat.distance(point, from)])
 
 
 func test_a_reward_over_a_hole_lies_by_its_rim() -> bool:

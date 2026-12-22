@@ -101,7 +101,7 @@ func test_the_slam_spares_every_enemy_in_the_circle() -> bool:
 	await seconds(TELEGRAPH + 0.4)
 	check(_hits_on(creep).is_empty() and _hits_on(other_brute).is_empty(), "task 110: the enemies in the circle are untouched")
 	check_near(creep.health.hp, CREEP_HP, "the creep's health whole", 0.001)
-	check(Enemy.flat_distance(creep.global_position, creep_from) < 0.2, "and it is not pushed")
+	check(Flat.distance(creep.global_position, creep_from) < 0.2, "and it is not pushed")
 	check(_player.health.hp < _player.health.max_hp, "control: the player was hit")
 	_end()
 	return true

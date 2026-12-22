@@ -120,7 +120,7 @@ func draw(boss: Boss) -> void:
 				ends.append(start + direction * KNIFE_LINE)
 			look.show_lines(starts, ends, KNIFE_LINE_WIDTH, Telegraph.ALPHA_ZONE)
 		KEYS_CROSS:
-			var here := Enemy.flat(boss.global_position)
+			var here := Flat.of(boss.global_position)
 			look.show_line(here, here + _way * boss.tune(&"boss/concierge/keys_reach"), KEYS_LINE_WIDTH, Telegraph.ALPHA_ZONE)
 
 
@@ -180,7 +180,7 @@ func _dodge_spots(boss: Boss) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if not boss.has_live_target():
 		return out
-	var hero := Enemy.flat(boss.target.global_position)
+	var hero := Flat.of(boss.target.global_position)
 	var way := boss.direction_to_target()
 	var side := way.cross(Vector3.UP)
 	var radius := boss.tune(&"boss/cook/boil_puddle_radius")
@@ -197,7 +197,7 @@ func _behind(boss: Boss) -> void:
 		return
 	var way := boss.direction_to_target()
 	var side := way.cross(Vector3.UP)
-	var past := Enemy.flat(boss.target.global_position) + way * boss.tune(&"boss/cleaner/collapse_behind")
+	var past := Flat.of(boss.target.global_position) + way * boss.tune(&"boss/cleaner/collapse_behind")
 	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var k := 0
 	for fall: Dictionary in boss._falls:

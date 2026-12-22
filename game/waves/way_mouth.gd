@@ -17,7 +17,7 @@ static func spot(way: Dictionary, radius: float) -> Vector3:
 	var inward: Vector3 = way.get("inward", Vector3.ZERO)
 	var deeper := radius + EntryPoint.CLEAR - EntryPoint.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
-		at += Enemy.flat(inward).normalized() * deeper
+		at += Flat.of(inward).normalized() * deeper
 	return at
 
 
@@ -28,6 +28,6 @@ static func taken(tree: SceneTree, way: Dictionary, radius: float) -> bool:
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead() or enemy.collision_layer == 0:
 			continue
-		if Enemy.flat_distance(enemy.global_position, at) < maxf(radius, enemy.body_radius):
+		if Flat.distance(enemy.global_position, at) < maxf(radius, enemy.body_radius):
 			return true
 	return false

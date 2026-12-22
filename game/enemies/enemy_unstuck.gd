@@ -34,15 +34,15 @@ func _init(host: Enemy) -> void:
 ## moved UNSTACK_STEP across the floor first, the way its id points (each its own
 ## way): the physics then parts them across the floor, not along their axis.
 func _unstack() -> void:
-	var here := Enemy.flat(e.global_position)
+	var here := Flat.of(e.global_position)
 	var stacked := false
-	if is_instance_valid(e.target) and Enemy.flat_distance(e.target.global_position, here) < Enemy.UNSTACK_DISTANCE:
+	if is_instance_valid(e.target) and Flat.distance(e.target.global_position, here) < Enemy.UNSTACK_DISTANCE:
 		stacked = true
 	if not stacked:
 		for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
 			if node == e or node is not Enemy:
 				continue
-			if Enemy.flat_distance((node as Enemy).global_position, here) < Enemy.UNSTACK_DISTANCE:
+			if Flat.distance((node as Enemy).global_position, here) < Enemy.UNSTACK_DISTANCE:
 				stacked = true
 				break
 	if stacked:
@@ -253,7 +253,7 @@ func _inside_somebody() -> bool:
 		if node == e or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if other._blocks() and Enemy.flat_distance(other.global_position, e.global_position) < e.body_radius + other.body_radius + Enemy.STEER_GAP:
+		if other._blocks() and Flat.distance(other.global_position, e.global_position) < e.body_radius + other.body_radius + Enemy.STEER_GAP:
 			return true
 	return false
 
@@ -386,7 +386,7 @@ func _separation() -> Vector3:
 		var other: Enemy = node
 		if not other._blocks():
 			continue
-		var away := Enemy.flat(e.global_position) - Enemy.flat(other.global_position)
+		var away := Flat.of(e.global_position) - Flat.of(other.global_position)
 		var distance := away.length()
 		if distance >= radius:
 			continue

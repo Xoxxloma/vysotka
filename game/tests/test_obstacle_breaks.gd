@@ -108,7 +108,7 @@ func test_its_cover_broken_the_shooter_goes_to_the_next_one() -> bool:
 		player.global_position = HERO
 		player.health.heal(1000.0)
 		if shooter.cover() != Vector3.INF:
-			nearest = minf(nearest, Shooter.flat_distance(shooter.global_position, shooter.cover()))
+			nearest = minf(nearest, Flat.distance(shooter.global_position, shooter.cover()))
 	var next := shooter.cover()
 	check(next != Vector3.INF and next.x < OTHER.position.x and absf(next.z - OTHER.get_center().y) < 2.0, "§3 its cover broken, it goes behind the other block: %s" % next)
 	check(nearest < 0.6, "§3 and gets there: %.2f m at the nearest" % nearest)

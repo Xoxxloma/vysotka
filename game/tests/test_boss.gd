@@ -237,7 +237,7 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	boss.global_position = AT
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
-	var centre := Enemy.flat(boss.global_position)
+	var centre := Flat.of(boss.global_position)
 	for direction: Vector3 in boss._knife_directions():
 		var start := boss.knife_start(direction) - centre
 		check(start.dot(direction) >= boss.body_radius + Boss.KNIFE_FRONT - 0.01 and start.dot(boss._aim) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
@@ -692,7 +692,7 @@ func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 		waited += 1.0 / 60.0
 	check_eq(fell[0], 1, "§7а.9 down, told once")
 	check(not is_instance_valid(boss) or boss.health.is_dead(), "and gone")
-	check(Enemy.flat_distance(at, stood) < 0.1, "task 54 where she stood, no way to the chute: %.2f m" % Enemy.flat_distance(at, stood))
+	check(Flat.distance(at, stood) < 0.1, "task 54 where she stood, no way to the chute: %.2f m" % Flat.distance(at, stood))
 	_end()
 	return true
 

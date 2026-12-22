@@ -252,7 +252,7 @@ func _fire_beam() -> void:
 	Events.sfx.emit(&"core_beam_charge", global_position)  # Task 47.7, No. 125.
 	var beam := RoofBeam.new()
 	var centre := Vector3(global_position.x, 0.0, global_position.z)
-	var to_hero := Enemy.flat(target.global_position - centre) if has_live_target() else Vector3.BACK
+	var to_hero := Flat.of(target.global_position - centre) if has_live_target() else Vector3.BACK
 	if to_hero.length_squared() < 0.0001:
 		to_hero = Vector3.BACK
 	var arc := deg_to_rad(tune(&"roof/beam_arc"))
@@ -272,11 +272,11 @@ func _rebuild() -> void:
 	Events.sfx.emit(&"antenna_rise", global_position)  # Task 47.7, No. 130.
 	var spots := antenna_spots.duplicate()
 	var hero := target.global_position if has_live_target() else global_position
-	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Enemy.flat_distance(a, hero) > Enemy.flat_distance(b, hero))
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Flat.distance(a, hero) > Flat.distance(b, hero))
 	for index in mini(roundi(tune(&"roof/rebuild_count")), spots.size()):
 		# The wreck at its spot cleared away for it.
 		for antenna in antennas:
-			if is_instance_valid(antenna) and antenna.broken and Enemy.flat_distance(antenna.global_position, spots[index]) < 0.5:
+			if is_instance_valid(antenna) and antenna.broken and Flat.distance(antenna.global_position, spots[index]) < 0.5:
 				antenna.queue_free()
 		var risen: Variant = raise_antenna.call(spots[index], tune(&"roof/rebuild_share"))
 		if risen is RoofAntenna:

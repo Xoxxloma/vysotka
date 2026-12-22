@@ -291,7 +291,7 @@ func death_record() -> Dictionary:
 	var near := 0
 	if is_instance_valid(_player):
 		for enemy in _enemies_on_their_feet(true):
-			if Enemy.flat_distance(enemy.global_position, _player.global_position) <= DEATH_RADIUS:
+			if Flat.distance(enemy.global_position, _player.global_position) <= DEATH_RADIUS:
 				near += 1
 	var lost := 0.0
 	for loss in _losses:
@@ -673,7 +673,7 @@ func _enemy_within(enemies: Array[Enemy], radius: float) -> bool:
 	if not is_instance_valid(_player):
 		return false
 	for enemy in enemies:
-		if Enemy.flat_distance(enemy.global_position, _player.global_position) <= radius:
+		if Flat.distance(enemy.global_position, _player.global_position) <= radius:
 			return true
 	return false
 

@@ -74,7 +74,7 @@ func test_the_canisters_landing_seen_while_it_flies_and_its_pool_while_it_burns(
 	if _strike == null:
 		return true
 	check(_marks().is_empty(), "nothing thrown: no marks")
-	var landing := Enemy.flat(_effects.throw_point())
+	var landing := Flat.of(_effects.throw_point())
 	check(_controller.fire(), "control: F throws «Керогаз» at the cursor (§8ящ.2)")
 	await physics_frames(2)
 	check_eq(_fired.size(), 1, "control: «Керогаз» thrown")
@@ -106,7 +106,7 @@ func test_q_throws_at_once_its_landing_marked() -> bool:
 	var flying := _of(AIM_SHAPE.RING).filter(func(mark: Dictionary) -> bool: return bool(mark.get("point", false)))
 	check_eq(flying.size(), 1, "task 64.4 Q: its landing marked at once")
 	if not flying.is_empty():
-		check((flying[0]["at"] as Vector3).distance_to(Enemy.flat(_effects.throw_point())) < 0.05, "at the cursor's landing")
+		check((flying[0]["at"] as Vector3).distance_to(Flat.of(_effects.throw_point())) < 0.05, "at the cursor's landing")
 		check_near(float(flying[0]["radius"]), POOL_RADIUS, "the pool's circle", 0.01)
 	return true
 

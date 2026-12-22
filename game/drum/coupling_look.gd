@@ -127,7 +127,7 @@ func flare(to: Array[Node3D]) -> void:
 			continue
 		_surge[enemy.get_instance_id()] = SURGE_SEC
 		if is_instance_valid(_holder) and enemy.is_inside_tree():
-			ChamberFx.sparks_burst(_holder, Enemy.flat(_at(enemy)) + Vector3.UP * SPARK_HEIGHT, SPARKS, 3.2, 0.3)
+			ChamberFx.sparks_burst(_holder, Flat.of(_at(enemy)) + Vector3.UP * SPARK_HEIGHT, SPARKS, 3.2, 0.3)
 
 
 ## Nothing coupled: all gone.
@@ -186,8 +186,8 @@ func _place() -> void:
 		var link := _links[index]
 		if not is_instance_valid(link) or index + 1 >= ends.size() or ends[index] == null or ends[index + 1] == null:
 			continue
-		var from := Enemy.flat(_at(ends[index])) + Vector3.UP * LINK_HEIGHT
-		var to := Enemy.flat(_at(ends[index + 1])) + Vector3.UP * LINK_HEIGHT
+		var from := Flat.of(_at(ends[index])) + Vector3.UP * LINK_HEIGHT
+		var to := Flat.of(_at(ends[index + 1])) + Vector3.UP * LINK_HEIGHT
 		var length := maxf(from.distance_to(to), 0.05)
 		var way := to - from if from.distance_to(to) > 0.05 else Vector3.FORWARD
 		link.global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).scaled_local(Vector3(1.0, 1.0, length)), (from + to) * 0.5)
@@ -198,7 +198,7 @@ func _place() -> void:
 		var cuff: MeshInstance3D = _cuffs.get(_ids[index])
 		if enemy == null or not is_instance_valid(cuff):
 			continue
-		var at := Enemy.flat(_at(enemy))
+		var at := Flat.of(_at(enemy))
 		cuff.global_position = Vector3(at.x, CUFF_Y, at.z)
 		cuff.set_instance_shader_parameter(&"left", float(_lefts.get(_ids[index], 1.0)))
 		cuff.set_instance_shader_parameter(&"surge", surge_of(enemy))

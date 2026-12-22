@@ -88,8 +88,8 @@ func test_her_strip_lies_0_6_s_at_least_and_she_runs_along_it() -> bool:
 	check(await _until(func() -> bool: return ballerina.state == Ballerina.State.AIM, 6.0), "she aims")
 	var from := ballerina.strip_from()
 	var way := ballerina.strip_way()
-	check(way.dot((Enemy.flat(_player.global_position) - from).normalized()) > 0.99, "the strip at the hero")
-	check(ballerina.strip_length() > from.distance_to(Enemy.flat(_player.global_position)), "on past him")
+	check(way.dot((Flat.of(_player.global_position) - from).normalized()) > 0.99, "the strip at the hero")
+	check(ballerina.strip_length() > from.distance_to(Flat.of(_player.global_position)), "on past him")
 	var shown := 0.0
 	var moved := false
 	while ballerina.state == Ballerina.State.AIM and shown < 3.0:
@@ -102,7 +102,7 @@ func test_her_strip_lies_0_6_s_at_least_and_she_runs_along_it() -> bool:
 	check_eq(ballerina.state, Ballerina.State.RUN, "then the run")
 	var off_line := 0.0
 	while ballerina.state == Ballerina.State.RUN:
-		var offset := Enemy.flat(ballerina.global_position) - from
+		var offset := Flat.of(ballerina.global_position) - from
 		off_line = maxf(off_line, absf(offset.dot(way.cross(Vector3.UP))))
 		await physics_frames(1)
 	check(off_line < 0.1, "her run along the strip (off it %.2f m)" % off_line)

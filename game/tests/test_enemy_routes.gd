@@ -101,7 +101,7 @@ func _stander(scene: PackedScene, at: Vector3) -> Enemy:
 
 
 func _stayed(enemy: Enemy, post: Vector3) -> bool:
-	return Enemy.flat_distance(enemy.global_position, post) <= STANDER_SLACK
+	return Flat.distance(enemy.global_position, post) <= STANDER_SLACK
 
 
 func _wait_until(condition: Callable, max_frames: int) -> bool:
@@ -191,7 +191,7 @@ func test_moved_goal_keeps_the_route_while_its_last_turn_leads_to_it() -> bool:
 	goal.position = Vector3(12.0, 0.0, -7.0)
 	await physics_frames(2)
 	check_eq(nav.ticks.size(), 2, "a goal the route no longer leads to is searched for at once")
-	check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 3.2, 900), "and the enemy gets to it")
+	check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 3.2, 900), "and the enemy gets to it")
 	return true
 
 
@@ -207,8 +207,8 @@ func test_goal_that_comes_into_the_open_is_walked_to_straight() -> bool:
 	goal.position = Vector3(-12.0, 0.0, 6.0)
 	await physics_frames(3)
 	check_eq(nav.ticks.size(), 1, "no search is needed for a goal in plain view")
-	var straight := Enemy.flat(goal.global_position - walker.global_position).normalized()
-	check(Enemy.flat(walker.velocity).normalized().dot(straight) > 0.99, "the enemy turns straight to it")
+	var straight := Flat.of(goal.global_position - walker.global_position).normalized()
+	check(Flat.of(walker.velocity).normalized().dot(straight) > 0.99, "the enemy turns straight to it")
 	return true
 
 
@@ -219,7 +219,7 @@ func test_route_end_follows_the_goal() -> bool:
 	var walker := _spawn(BRUTE_SCENE, Vector3(-10.0, 0.0, -5.0), goal, nav)
 	await physics_frames(SETTLE_FRAMES)
 	goal.position = Vector3(16.0, 0.0, 8.0)
-	check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 3.2, 900), "the enemy arrives where the goal went, not where it was")
+	check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 3.2, 900), "the enemy arrives where the goal went, not where it was")
 	return true
 
 
@@ -233,7 +233,7 @@ func test_walker_goes_round_a_stander_on_its_way() -> bool:
 		var walker := _spawn(scene, Vector3(0.0, 0.0, 6.0), goal)
 		var kind := walker.name
 		# 18 m at a brute's 2.8 m/s is 6.5 s; a body that pushes against the stander never arrives.
-		check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 3.2, 540), "%s: the walker gets past the stander to its goal" % kind)
+		check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 3.2, 540), "%s: the walker gets past the stander to its goal" % kind)
 		check(_stayed(stander, Vector3(0.0, 0.0, -2.0)), "%s: the stander was not moved from its post" % kind)
 		check(walker.collision_mask & Layers.ENEMY_BODY != 0, "%s: the walker went round, not through" % kind)
 	return true
@@ -248,7 +248,7 @@ func test_walker_takes_the_other_side_when_a_wall_is_on_one() -> bool:
 		var goal := _make_goal(Vector3(0.0, 0.0, -12.0))
 		var stander := _stander(CREEP_SCENE, Vector3(0.0, 0.0, -2.0))
 		var walker := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, 6.0), goal)
-		check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 2.2, 480), "wall on side %d: the walker finds the free side" % int(side))
+		check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 2.2, 480), "wall on side %d: the walker finds the free side" % int(side))
 		check(_stayed(stander, Vector3(0.0, 0.0, -2.0)), "wall on side %d: the stander keeps its post" % int(side))
 		# The first run's stander stood where the second's stands: one of the two
 		# flew up and out of the way (Q-12). Each run in a room of its own.
@@ -267,7 +267,7 @@ func test_walker_squeezes_through_when_there_is_no_way_round() -> bool:
 	var walker := _spawn(CREEP_SCENE, Vector3(0.0, 0.0, 6.0), goal)
 	await physics_frames(100)
 	check(walker.global_position.z > -2.0, "control: after 1.7 s the walker is still held up by the stander, at z = %.1f" % walker.global_position.z)
-	check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 2.2, 480), "then it squeezes through and gets to its goal")
+	check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 2.2, 480), "then it squeezes through and gets to its goal")
 	check(_stayed(stander, Vector3(0.0, 0.0, -2.0)), "the stander was not moved")
 	check(walker.collision_mask & Layers.ENEMY_BODY != 0, "past the stander the walker's body is solid for enemies again")
 	check(walker.collision_mask & Layers.WORLD != 0, "and it never stopped being stopped by walls")
@@ -284,7 +284,7 @@ func test_brute_gets_out_of_a_pocket_between_a_pillar_and_a_stander() -> bool:
 	var stander := _stander(CREEP_SCENE, Vector3(5.0, 0.0, 3.0))
 	var walker := _spawn(BRUTE_SCENE, Vector3(5.0, 0.0, 5.0), goal, nav)
 	# 23 m at 2.8 m/s is 8 s.
-	check(await _wait_until(func() -> bool: return Enemy.flat_distance(walker.global_position, goal.global_position) < 3.2, 840), "the brute gets out and to its goal, it is at %s" % walker.global_position)
+	check(await _wait_until(func() -> bool: return Flat.distance(walker.global_position, goal.global_position) < 3.2, 840), "the brute gets out and to its goal, it is at %s" % walker.global_position)
 	check(_stayed(stander, Vector3(5.0, 0.0, 3.0)), "the stander was not moved")
 	return true
 

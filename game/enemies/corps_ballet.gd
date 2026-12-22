@@ -132,11 +132,11 @@ func _on_hit_taken(hit: HitInfo) -> void:
 
 ## Where its windup aims the lunge: `corps/lead` of the way the hero goes till the middle of it.
 func _windup_direction() -> Vector3:
-	var here := flat(target.global_position)
+	var here := Flat.of(target.global_position)
 	var body := target as CharacterBody3D
 	if body != null:
 		var going := Vector3(body.velocity.x, 0.0, body.velocity.z)
 		var ahead := maxf(windup_left(), 0.0) + tune(&"creep/lunge_duration") * 0.5
 		here += going * ahead * clampf(tune(&"corps/lead"), 0.0, 1.5)
-	var way := here - flat(global_position)
+	var way := here - Flat.of(global_position)
 	return way.normalized() if way.length() > 0.05 else direction_to_target()

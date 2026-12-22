@@ -151,7 +151,7 @@ func blow() -> void:
 
 func _blast() -> void:
 	telegraph.clear()
-	var centre := flat(global_position)
+	var centre := Flat.of(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
 	BlastFx.play(self, centre, radius)
 	for found in player_hurtboxes_near(centre, radius):
@@ -161,7 +161,7 @@ func _blast() -> void:
 
 
 func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
-	var away := flat(at) - centre
+	var away := Flat.of(at) - centre
 	var direction := away.normalized() if away.length() > 0.05 else facing
 	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), BLAST_TAG)
 
@@ -170,9 +170,9 @@ func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
 ## walls (33.12a), laid anew as it is carried.
 func _draw_fuse() -> void:
 	var total := maxf(tune(&"kamikaze/fuse"), 0.001)
-	var centre := flat(global_position)
+	var centre := Flat.of(global_position)
 	var radius := tune(&"kamikaze/blast_radius")
-	if not _outline_at.is_finite() or flat_distance(centre, _outline_at) > OUTLINE_MOVE:
+	if not _outline_at.is_finite() or Flat.distance(centre, _outline_at) > OUTLINE_MOVE:
 		_outline = blast_outline(centre, radius)
 		_outline_at = centre
 	telegraph.show_blast(centre, _outline, radius, clampf(1.0 - _fuse_left / total, 0.0, 1.0))

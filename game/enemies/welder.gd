@@ -207,19 +207,19 @@ func beam_end() -> Vector3:
 	var to := from + _aim_direction * tune(&"welder/reach")
 	var hit := _world_hit(from, to)
 	var at: Variant = hit.get("position")
-	return flat(at as Vector3) if at is Vector3 else flat(to)
+	return Flat.of(at as Vector3) if at is Vector3 else Flat.of(to)
 
 
 ## True when `point` (flat) lies within welder/width of the beam's axis now.
 func in_beam(point: Vector3) -> bool:
-	var from := flat(muzzle())
+	var from := Flat.of(muzzle())
 	var to := beam_end()
 	var along := to - from
 	var length := along.length()
 	if length < 0.001:
 		return false
-	var t := clampf((flat(point) - from).dot(along / length), 0.0, length)
-	return flat(point).distance_to(from + along / length * t) <= tune(&"welder/width")
+	var t := clampf((Flat.of(point) - from).dot(along / length), 0.0, length)
+	return Flat.of(point).distance_to(from + along / length * t) <= tune(&"welder/width")
 
 
 func _tick(delta: float) -> void:
@@ -303,7 +303,7 @@ func _state_sounds() -> Dictionary[State, StringName]:
 
 func _draw_line() -> void:
 	var pulse := 0.5 + 0.5 * cos(TAU * _warn_clock / WARN_PULSE)
-	telegraph.show_line(flat(muzzle()), beam_end(), WARN_WIDTH, lerpf(WARN_ALPHA.x, WARN_ALPHA.y, pulse))
+	telegraph.show_line(Flat.of(muzzle()), beam_end(), WARN_WIDTH, lerpf(WARN_ALPHA.x, WARN_ALPHA.y, pulse))
 
 
 ## The warning line's width now (tests, QA).
@@ -319,7 +319,7 @@ func _burn(delta: float) -> void:
 	_sizzle_in -= delta
 	while _tick_clock >= BEAM_TICK - 0.00001:
 		_tick_clock -= BEAM_TICK
-		var from := flat(muzzle())
+		var from := Flat.of(muzzle())
 		var to := beam_end()
 		var middle := (from + to) * 0.5
 		var reach := from.distance_to(to) * 0.5 + tune(&"welder/width") + 1.0

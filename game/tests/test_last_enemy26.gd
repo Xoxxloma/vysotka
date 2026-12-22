@@ -96,11 +96,11 @@ func test_the_last_of_each_ranged_role_stands_and_attacks() -> bool:
 		while waited < limit:
 			await physics_frames(1)
 			waited += 1.0 / 60.0
-			most = maxf(most, Enemy.flat(enemy.global_position).distance_to(Enemy.flat(start)))
+			most = maxf(most, Flat.of(enemy.global_position).distance_to(Flat.of(start)))
 			attacked = attacked or _attacked(enemy)
 		if role == &"support":
 			# §8яз (task 42): the last healer comes up to the hero (as an enraged one).
-			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the last healer comes up to the hero: %.2f m" % near)
 		else:
 			check(most <= STOOD, "§8яз the last %s stands: it went %.2f m from where it began (at most %.1f)" % [role, most, STOOD])
@@ -127,20 +127,20 @@ func test_with_a_creep_in_the_room_each_keeps_its_distance() -> bool:
 		await physics_frames(3)
 		check(not enemy.is_last_in_room(), "§8яз control: a creep is company for the %s" % role)
 		await seconds(1.5)
-		var away := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+		var away := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 		check(away > float(ROLES[role][1]) + 1.0, "§8яз control: with company the %s backs away (%.2f m from the hero)" % [role, away])
 		# The creep dies: it is the last now and stands where it is.
 		creep.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_AREA))
 		await physics_frames(3)
-		var at := Enemy.flat(enemy.global_position)
+		var at := Flat.of(enemy.global_position)
 		await seconds(1.0)
 		if role == &"support":
 			# §8яз (task 42): the creep dead, the healer comes up to the hero.
 			await seconds(1.5)
-			var near := Enemy.flat(enemy.global_position).distance_to(Enemy.flat(_player.global_position))
+			var near := Flat.of(enemy.global_position).distance_to(Flat.of(_player.global_position))
 			check(near <= Support.CLOSE_UP + 0.2, "§8яз (task 42) the creep dead, the healer comes up to the hero: %.2f m" % near)
 		else:
-			check(Enemy.flat(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Enemy.flat(enemy.global_position).distance_to(at)])
+			check(Flat.of(enemy.global_position).distance_to(at) <= STOOD, "§8яз the creep dead, the %s stands (%.2f m)" % [role, Flat.of(enemy.global_position).distance_to(at)])
 		_arena.queue_free()
 		_player.queue_free()
 		enemy.queue_free()

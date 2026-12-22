@@ -79,7 +79,7 @@ func test_his_pinball_bounces_then_his_window() -> bool:
 	check(await _until(func() -> bool: return chief.state == Brute.State.CHARGE, 8.0), "his pinball comes")
 	var fastest := 0.0
 	while chief.state == Brute.State.CHARGE:
-		fastest = maxf(fastest, Enemy.flat(chief.velocity).length())
+		fastest = maxf(fastest, Flat.of(chief.velocity).length())
 		await physics_frames(1)
 	check(fastest >= 24.0, "75.3: he flies (%.1f m/s)" % fastest)
 	check(chief.bounces_done >= 1, "73.4: off the walls: %d bounces" % chief.bounces_done)

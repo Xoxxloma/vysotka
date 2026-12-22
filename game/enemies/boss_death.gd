@@ -94,7 +94,7 @@ func begin() -> void:
 	_from = b.facing
 	var wish := _from
 	if b.has_live_target():
-		var to := Boss.flat(b.target.global_position - b.global_position)
+		var to := Flat.of(b.target.global_position - b.global_position)
 		if to.length() > 0.2:
 			wish = to.normalized()
 	front = _free_front(wish)
@@ -281,7 +281,7 @@ func trophy_spot(spot_of: Callable) -> Vector3:
 		var spot: Vector3 = spot_of.call(b.global_position + front * aim.y + side * aim.x)
 		var clear := off_body(spot)
 		if hero != Vector3.INF:
-			clear = minf(clear, Boss.flat_distance(spot, hero) - HERO_CLEAR + TROPHY_CLEAR)
+			clear = minf(clear, Flat.distance(spot, hero) - HERO_CLEAR + TROPHY_CLEAR)
 		if clear >= TROPHY_CLEAR:
 			return spot
 		if clear > clearest:
@@ -296,8 +296,8 @@ func trophy_spot(spot_of: Callable) -> Vector3:
 func off_body(point: Vector3, way: Vector3 = Vector3.ZERO) -> float:
 	if way == Vector3.ZERO:
 		way = front
-	var at := Boss.flat(b.global_position)
-	var flat := Boss.flat(point)
+	var at := Flat.of(b.global_position)
+	var flat := Flat.of(point)
 	var side := way.cross(Vector3.UP)
 	var spine := Geometry3D.get_closest_point_to_segment(flat, at + way * BODY_FRONT, at - way * BODY_BACK)
 	var arms := Geometry3D.get_closest_point_to_segment(flat, at - way * ARMS_BACK - side * ARMS_OUT, at - way * ARMS_BACK + side * ARMS_OUT)

@@ -107,7 +107,7 @@ func test_the_knobs_of_the_rules() -> bool:
 func _series_end(boss: Boss, away: float) -> StringName:
 	boss.become(Boss.COOK)
 	boss.own_moves = false
-	var ahead := func() -> Vector3: return Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+	var ahead := func() -> Vector3: return Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 	_player.global_position = ahead.call()
 	boss.perform(Boss.LADLE)
 	var waited := 0.0
@@ -136,7 +136,7 @@ func test_the_series_ends_by_where_he_is() -> bool:
 ## «Выпад» alone with the hero `away` m before her (+X), held through its windup:
 ## [its windup's seconds, the strip seen red each frame of it, her way flown (m)].
 func _lunge(boss: Boss, away: float, hold_after: bool) -> Array:
-	var hero := Enemy.flat(boss.global_position) + Vector3(away, 0.0, 0.0)
+	var hero := Flat.of(boss.global_position) + Vector3(away, 0.0, 0.0)
 	_player.global_position = hero
 	boss.perform(Boss.LUNGE)
 	var windup := 0.0
@@ -146,7 +146,7 @@ func _lunge(boss: Boss, away: float, hold_after: bool) -> Array:
 		windup += FRAME
 		# Her first tick of it after this frame's start: drawn from the second frame on.
 		red = red and (boss.telegraph.visible or boss.state != Boss.State.WINDUP or windup <= FRAME * 1.5)
-	var from := Enemy.flat(boss.global_position)
+	var from := Flat.of(boss.global_position)
 	var flown := 0.0
 	var waited := 0.0
 	while boss.state == Boss.State.LUNGE and waited < 1.0:
@@ -154,7 +154,7 @@ func _lunge(boss: Boss, away: float, hold_after: bool) -> Array:
 		waited += FRAME
 		if hold_after:
 			_player.global_position = hero
-		flown = maxf(flown, Enemy.flat(boss.global_position).distance_to(from))
+		flown = maxf(flown, Flat.of(boss.global_position).distance_to(from))
 	return [windup, red, flown]
 
 
@@ -184,7 +184,7 @@ func test_the_lunge_a_red_strip_7_m_at_most_12_and_open_after() -> bool:
 	await _hold(1.5, _player.global_position)
 	boss.global_position = Vector3(5.0, 0.0, -3.0)
 	got = await _lunge(boss, 6.7, true)
-	check(Enemy.flat(boss.global_position).x <= 12.0 - boss.body_radius + 0.1, "§8яц.6 a wall stops her: x %.2f" % boss.global_position.x)
+	check(Flat.of(boss.global_position).x <= 12.0 - boss.body_radius + 0.1, "§8яц.6 a wall stops her: x %.2f" % boss.global_position.x)
 	return true
 
 
@@ -218,16 +218,16 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 	var t := [0.0]
 	boss.window_opened.connect(func(attack: StringName, open: float) -> void: (out["windows"] as Array).append({"t": t[0], "attack": attack, "seconds": open}))
 	var last_left := 0.0
-	var was := Enemy.flat(boss.global_position)
+	var was := Flat.of(boss.global_position)
 	while t[0] < seconds:
-		var hero := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+		var hero := Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		await _hold(FRAME, hero)
 		t[0] += FRAME
 		var left := boss.windup_left()
 		if left > last_left + 0.01:
 			(out["windups"] as Array).append({"t": t[0], "attack": boss.attack, "combo": boss.combos.combo.get("name", &"")})
 		last_left = left
-		var now := Enemy.flat(boss.global_position)
+		var now := Flat.of(boss.global_position)
 		if boss.state == Boss.State.RECOVERY or boss.state == Boss.State.IDLE:
 			out["drift"] = maxf(float(out["drift"]), now.distance_to(was))
 		was = now
@@ -259,7 +259,7 @@ func test_no_walk_after_her_window_and_under_hand_begins_with_the_lunge() -> boo
 ## its red arc showed (s into her window), when it hit].
 func _yank(boss: Boss, where: Vector2) -> Array:
 	boss.global_position = Vector3(0.0, 0.0, -2.0)
-	var front := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
+	var front := Flat.of(boss.global_position) + Vector3(0.0, 0.0, boss.body_radius + 1.2)
 	_player.global_position = front
 	_taken.erase(COOK.YANK_TAG)
 	boss.perform(Boss.SLAM)
@@ -269,7 +269,7 @@ func _yank(boss: Boss, where: Vector2) -> Array:
 		waited += FRAME
 	var aim: Vector3 = boss._aim
 	var side := aim.cross(Vector3.UP)
-	var spot := Enemy.flat(boss.global_position) + aim * where.x + side * where.y
+	var spot := Flat.of(boss.global_position) + aim * where.x + side * where.y
 	var shown := -1.0
 	var hit := -1.0
 	var t := 0.0
@@ -427,10 +427,10 @@ func test_her_two_nearest_creeps_stand_between_her_and_him() -> bool:
 	var guards: Array = boss._guards.guards
 	check(guards.size() == 2 and guards.has(near) and guards.has(next), "§8яц.8 her two nearest creeps (her shield's wave not): %s" % [guards])
 	await _hold(1.4, hero)
-	var here := Enemy.flat(boss.global_position)
-	var way := (Enemy.flat(hero) - here).normalized()
+	var here := Flat.of(boss.global_position)
+	var way := (Flat.of(hero) - here).normalized()
 	for guard: Enemy in [near, next]:
-		var off := Enemy.flat(guard.global_position) - here
+		var off := Flat.of(guard.global_position) - here
 		var along := off.dot(way)
 		var aside := absf(off.dot(way.cross(Vector3.UP)))
 		check(absf(along - boss.tune(&"boss/concierge/guard_from")) < 0.5 and absf(aside - Boss.GUARDS.SIDE) < 0.5, "§8яц.8 on her line to him 1.5 m off her, 0.8 to a side: %.2f along, %.2f aside" % [along, aside])
@@ -438,7 +438,7 @@ func test_her_two_nearest_creeps_stand_between_her_and_him() -> bool:
 	check(not far.is_walking_off(), "§8яц.8 the third does not go")
 	# He comes within a guard's reach: it strikes as any creep.
 	var struck := false
-	var spot := Enemy.flat(near.global_position) + way * 1.0
+	var spot := Flat.of(near.global_position) + way * 1.0
 	var waited := 0.0
 	while waited < 0.5 and not struck:
 		await _hold(FRAME, spot)

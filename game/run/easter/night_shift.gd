@@ -332,7 +332,7 @@ func _wake_seen() -> void:
 	for enemy: Node3D in _asleep.keys():
 		if not is_instance_valid(enemy) or _dead(enemy):
 			continue
-		if Enemy.flat_distance(enemy.global_position, hero.global_position) > reach:
+		if Flat.distance(enemy.global_position, hero.global_position) > reach:
 			continue
 		if enemy.has_method(&"has_clear_line") and not bool(enemy.call(&"has_clear_line", hero.global_position)):
 			continue
@@ -345,7 +345,7 @@ func _on_enemy_died(_hit: HitInfo, fallen: Node3D) -> void:
 		return
 	var reach := tuned(&"night/alarm")
 	for enemy: Node3D in _asleep.keys():
-		if is_instance_valid(enemy) and enemy != fallen and Enemy.flat_distance(enemy.global_position, fallen.global_position) <= reach:
+		if is_instance_valid(enemy) and enemy != fallen and Flat.distance(enemy.global_position, fallen.global_position) <= reach:
 			_wake(enemy)
 
 

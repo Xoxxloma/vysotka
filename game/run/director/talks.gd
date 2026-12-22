@@ -456,7 +456,7 @@ func _drop_reality_note() -> void:
 	var at := d._player.global_position if is_instance_valid(d._player) else d._arena.global_position
 	if d._resident != null and is_instance_valid(d._resident):
 		var thing := d._resident.global_position
-		var toward := Enemy.flat(at - thing)
+		var toward := Flat.of(at - thing)
 		at = thing + (toward.normalized() * NOTE_BY_THING if toward.length() > 0.1 else Vector3(0.0, 0.0, NOTE_BY_THING))
 	if d._arena.nav != null:
 		var open := d._arena.nav.nearest_open(Vector2(at.x, at.z))

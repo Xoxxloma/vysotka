@@ -123,7 +123,7 @@ func test_brute_behind_a_wall_walks_round_instead_of_slamming() -> bool:
 	# Eight seconds, as in the QA report.
 	for tick in 480:
 		await physics_frames(1)
-		moved = maxf(moved, Enemy.flat_distance(brute.global_position, start))
+		moved = maxf(moved, Flat.distance(brute.global_position, start))
 		var telegraphing := brute.state == Brute.State.TELEGRAPH
 		if telegraphing and not was_telegraphing and _wall_is_between(brute.global_position, target.global_position):
 			blind_telegraphs += 1
@@ -186,7 +186,7 @@ func test_blast_outline_is_the_circle_cut_by_walls() -> bool:
 	check_eq(open.size(), Enemy.BLAST_SEGMENTS, "one point per traced direction")
 	var round := true
 	for point in open:
-		round = round and absf(Enemy.flat_distance(point, centre) - 3.0) < 0.001
+		round = round and absf(Flat.distance(point, centre) - 3.0) < 0.001
 	check(round, "with nothing in the way the outline is the circle")
 
 	_make_block(Rect2(3.0, 6.0, 4.0, 0.5))
@@ -197,7 +197,7 @@ func test_blast_outline_is_the_circle_cut_by_walls() -> bool:
 	for point in cut:
 		if point.z > 6.0 and absf(point.x - centre.x) < 1.9:
 			beyond += 1
-		if absf(Enemy.flat_distance(point, centre) - 3.0) < 0.001:
+		if absf(Flat.distance(point, centre) - 3.0) < 0.001:
 			whole += 1
 	check_eq(beyond, 0, "no point of the outline lies behind the wall")
 	check(whole > Enemy.BLAST_SEGMENTS / 2, "the rest of the circle is untouched, %d points" % whole)

@@ -172,7 +172,7 @@ func test_he_stands_his_opening() -> bool:
 	check(String(chief.lines[0]).begins_with("CHIEF_INTRO_"), "his opening: %s" % [chief.lines])
 	var at := chief.global_position
 	await seconds(3.0)
-	check(Enemy.flat_distance(at, chief.global_position) < 0.05 and chief.state != Brute.State.CHARGE_WINDUP, "he stands chief/intro_sec 3.5 s")
+	check(Flat.distance(at, chief.global_position) < 0.05 and chief.state != Brute.State.CHARGE_WINDUP, "he stands chief/intro_sec 3.5 s")
 	return true
 
 

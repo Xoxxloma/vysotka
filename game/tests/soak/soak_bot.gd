@@ -977,14 +977,14 @@ func _see_brigade(brigade: Brigade) -> void:
 		if not is_instance_valid(chain) or not chain.is_biting():
 			continue
 		var ends := chain.ends()
-		var along := Enemy.flat(ends[1] - ends[0])
+		var along := Flat.of(ends[1] - ends[0])
 		if along.length() < 0.05:
 			continue
 		var way := along.normalized()
 		var side := Vector3(-way.z, 0.0, way.x)
 		var wide := BrigadeChain.REACH + CHAIN_MARGIN
-		var a := Enemy.flat(ends[0]) - way * wide
-		var b := Enemy.flat(ends[1]) + way * wide
+		var a := Flat.of(ends[0]) - way * wide
+		var b := Flat.of(ends[1]) + way * wide
 		_strips.append(PackedVector2Array([
 			Vector2(a.x + side.x * wide, a.z + side.z * wide), Vector2(b.x + side.x * wide, b.z + side.z * wide),
 			Vector2(b.x - side.x * wide, b.z - side.z * wide), Vector2(a.x - side.x * wide, a.z - side.z * wide),

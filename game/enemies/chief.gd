@@ -381,7 +381,7 @@ func _begin_step(step: StringName) -> bool:
 ## along `along` - thrown behind him; none - his hands close on air. True when caught.
 func reprimand_seize(along: Vector3) -> bool:
 	_grab_direction = along
-	_lift_from = flat(global_position)
+	_lift_from = Flat.of(global_position)
 	_toss_at = Vector3.INF
 	if _seize():
 		_enter(State.GRAB_HOLD)
@@ -469,7 +469,7 @@ func _call() -> void:
 	# No room's director (a test): they stand up round him.
 	for i in scenes.size():
 		var angle := TAU * float(i) / float(scenes.size())
-		var at := flat(global_position) + Vector3(cos(angle), 0.0, sin(angle)) * CALL_RING
+		var at := Flat.of(global_position) + Vector3(cos(angle), 0.0, sin(angle)) * CALL_RING
 		if nav != null:
 			var open := nav.nearest_open(Vector2(at.x, at.z))
 			at = Vector3(open.x, 0.0, open.y)

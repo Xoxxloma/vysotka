@@ -73,8 +73,8 @@ static func reach(said: Dictionary) -> float:
 static func plan(copy: HostCopy, said: Dictionary) -> Dictionary:
 	var kind := class_of(said)
 	var module: StringName = said.get("module", ModuleDb.NONE)
-	var here := Enemy.flat(copy.global_position)
-	var hero := Enemy.flat(copy.target.global_position) if copy.has_live_target() else here + Vector3.BACK
+	var here := Flat.of(copy.global_position)
+	var hero := Flat.of(copy.target.global_position) if copy.has_live_target() else here + Vector3.BACK
 	var dir := hero - here
 	dir = dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD
 	var out := {"class": kind, "module": module, "warn": Host.tuned(&"host/copy_warn"), "outline": PackedVector3Array(), "at": here, "dir": dir}

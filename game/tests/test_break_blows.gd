@@ -206,7 +206,7 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 		var origin := target.global_position + target.global_basis.z * 1.0 + Vector3.UP
 		if target == barrel:
 			origin = target.global_position + Vector3(0.0, 1.0, 1.0)
-		var aim := Enemy.flat(target.global_position - origin).normalized()
+		var aim := Flat.of(target.global_position - origin).normalized()
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), false)
 		check(not target.strike(false), "%s: a light blow" % target.kind)
 		check_eq(target.hits_left(), 3, "%s: a light blow does not count" % target.kind)

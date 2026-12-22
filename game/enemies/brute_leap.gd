@@ -85,7 +85,7 @@ func tick(delta: float) -> void:
 
 ## The strip turned at the hero from where it stands; the jump's length to him.
 func _aim() -> void:
-	_from = Brute.flat(b.global_position)
+	_from = Flat.of(b.global_position)
 	_direction = b.direction_to_target()
 	b.face(_direction)
 	var to_him := b.distance_to_target() - b.body_radius - Player.BODY_RADIUS - SHORT_OF_HIM
@@ -115,14 +115,14 @@ func _jump() -> void:
 
 func _fly(delta: float) -> void:
 	_flown += delta
-	var travelled := Brute.flat(b.global_position).distance_to(_from)
+	var travelled := Flat.of(b.global_position).distance_to(_from)
 	var left := _length - travelled
 	if left <= 0.05 or _flown >= tune(&"brute/leap_sec") * 1.5:
 		_land()
 		return
 	var speed := _length / maxf(tune(&"brute/leap_sec"), 0.05)
 	b.move_velocity = _direction * minf(speed, left / delta if delta > 0.0 else speed)
-	b.telegraph.show_path(Brute.flat(b.global_position), end_point(), Brute.flat(b.global_position), tune(&"brute/leap_width"))
+	b.telegraph.show_path(Flat.of(b.global_position), end_point(), Flat.of(b.global_position), tune(&"brute/leap_width"))
 
 
 ## Down: its hand on everyone in the strip, then it stands open.
@@ -133,7 +133,7 @@ func _land() -> void:
 	var polygon := PackedVector2Array()
 	for point in outline:
 		polygon.append(Vector2(point.x, point.z))
-	var here := Brute.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var reach := here.distance_to(end_point()) + tune(&"brute/leap_width")
 	for found in b.player_hurtboxes_near(here, reach):
 		if Geometry2D.is_point_in_polygon(Vector2(found.global_position.x, found.global_position.z), polygon):
@@ -145,7 +145,7 @@ func _land() -> void:
 
 ## The strip from where it landed to its hand's reach.
 func _outline() -> PackedVector3Array:
-	var here := Brute.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var side := _direction.cross(Vector3.UP) * tune(&"brute/leap_width") * 0.5
 	var to := end_point()
 	var back := here - _direction * b.body_radius

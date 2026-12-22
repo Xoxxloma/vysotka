@@ -70,7 +70,7 @@ func test_a_plain_run_catches_him() -> bool:
 		# Its first ticks carry the raid's run out (the run's last step).
 		if this_circle > 3:
 			circling += FRAME
-			fastest = maxf(fastest, Enemy.flat(courier.velocity).length())
+			fastest = maxf(fastest, Flat.of(courier.velocity).length())
 	check(circling > 1.0, "control: he circled %.1f s" % circling)
 	check(fastest <= Tuning.f(&"player/speed", 7.0) + 0.05, "his circle at %.2f m/s, the hero runs %.1f" % [fastest, Tuning.f(&"player/speed", 7.0)])
 	return true

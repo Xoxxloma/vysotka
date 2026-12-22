@@ -73,7 +73,7 @@ func test_its_red_lasts_the_run_out_in_every_section() -> bool:
 	await physics_frames(2)
 	for section in 4:
 		kadr.section = section
-		var stamp: Node3D = kadr.moves.call(&"stamp_at", Enemy.flat(_player.global_position))
+		var stamp: Node3D = kadr.moves.call(&"stamp_at", Flat.of(_player.global_position))
 		check(float(stamp.get(&"warn")) >= ESCAPE - 0.001, "section %d: its red %.3f s, the run out %.3f s" % [section, float(stamp.get(&"warn")), ESCAPE])
 		await physics_frames(1)
 		var outline := stamp.get_node(^"Outline") as Node3D
@@ -95,7 +95,7 @@ func test_the_hero_under_it_runs_out_with_no_dash() -> bool:
 			_player.velocity = Vector3.ZERO
 			await physics_frames(2)
 			var hp := _player.health.hp
-			var stamp: Node3D = kadr.moves.call(&"stamp_at", Enemy.flat(_player.global_position))
+			var stamp: Node3D = kadr.moves.call(&"stamp_at", Flat.of(_player.global_position))
 			var waited := 0.0
 			while is_instance_valid(stamp) and bool(stamp.call(&"is_warning")):
 				if waited >= look - 0.0001:

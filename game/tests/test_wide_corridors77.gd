@@ -227,7 +227,7 @@ func test_in_the_real_scene_the_waves_reach_the_hero_and_it_clears() -> bool:
 				var key := enemy.get_instance_id()
 				if not came.has(key):
 					came[key] = clock
-				var distance := Enemy.flat_distance(enemy.global_position, hero.global_position)
+				var distance := Flat.distance(enemy.global_position, hero.global_position)
 				if distance < FIGHT_NEAR and not near.has(key):
 					near[key] = clock
 				var drop := distance < KILL_NEAR or (near.has(key) and clock - float(near[key]) >= FIGHT_SEC)

@@ -133,10 +133,10 @@ func test_it_hops_back_after_its_own_lunge_only() -> bool:
 		frames += 1
 	landed = dancer.global_position if dancer.state == Creep.State.RECOVERY else landed
 	check_near(float(frames) / 60.0, HOP_SEC, "0.3 s: %d frames" % frames, 0.04)
-	var hopped := Enemy.flat_distance(landed, from)
+	var hopped := Flat.distance(landed, from)
 	check_near(hopped, HOP_M, "2.5 m back: %.2f" % hopped, 0.35)
 	var target := dancer.target.global_position
-	check(Enemy.flat_distance(landed, target) > Enemy.flat_distance(from, target), "away from the hero")
+	check(Flat.distance(landed, target) > Flat.distance(from, target), "away from the hero")
 	check(not dancer.is_hopping(), "the hop over")
 	# A stun (a punch late, a heavy one) out of a chase: no lunge of its own, no hop.
 	var hops := dancer.hops

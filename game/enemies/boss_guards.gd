@@ -37,17 +37,17 @@ func _on_window(attack: StringName, seconds: float) -> void:
 	if attack == Boss.CHECK or b.persona != Boss.CONCIERGE:
 		return
 	release()
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var mine: Array[Enemy] = b._my_creeps().filter(func(creep: Enemy) -> bool:
 		return not creep.has_meta(Boss.SHIELD_META))
 	mine.sort_custom(func(one: Enemy, other: Enemy) -> bool:
-		return Enemy.flat(one.global_position).distance_to(here) < Enemy.flat(other.global_position).distance_to(here))
+		return Flat.of(one.global_position).distance_to(here) < Flat.of(other.global_position).distance_to(here))
 	mine.resize(mini(mine.size(), maxi(roundi(b.tune(&"boss/concierge/guards")), 0)))
 	# Each to the place on its own side of her line (places(): the first to the side
 	# of way x UP, the second to the other): their ways do not cross before her.
 	var side := b.direction_to_target().cross(Vector3.UP)
 	mine.sort_custom(func(one: Enemy, other: Enemy) -> bool:
-		return (Enemy.flat(one.global_position) - here).dot(side) > (Enemy.flat(other.global_position) - here).dot(side))
+		return (Flat.of(one.global_position) - here).dot(side) > (Flat.of(other.global_position) - here).dot(side))
 	guards = mine
 	_left = seconds
 	if guards.is_empty():
@@ -82,7 +82,7 @@ func tick(delta: float) -> void:
 ## Their places now: on her line to him guard_from off her, SIDE to each side of it
 ## by turns (a third and on further out).
 func places() -> Array[Vector3]:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var way := b.direction_to_target()
 	var side := way.cross(Vector3.UP).normalized()
 	var middle := here + way * b.tune(&"boss/concierge/guard_from")

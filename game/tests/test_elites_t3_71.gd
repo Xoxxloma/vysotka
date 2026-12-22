@@ -119,9 +119,9 @@ func test_an_elite_shredder_pulls_harder() -> bool:
 	shredder.pull_started.connect(func() -> void: started[0] = true)
 	check(await _until(func() -> bool: return shredder.is_pulling(), 2.0), "he pulls")
 	check(started[0], "the look hears the pull begin")
-	var from := Enemy.flat_distance(_player.global_position, shredder.global_position)
+	var from := Flat.distance(_player.global_position, shredder.global_position)
 	await seconds(0.5)
-	var drawn := from - Enemy.flat_distance(_player.global_position, shredder.global_position)
+	var drawn := from - Flat.distance(_player.global_position, shredder.global_position)
 	check(drawn > 4.5 * 0.5 * 1.2, "faster than a plain one's 4.5 m/s: %.2f m in 0.5 s" % drawn)
 	return true
 

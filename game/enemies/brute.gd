@@ -260,7 +260,7 @@ func piston_direction() -> Vector3:
 
 ## True when `point` (flat) lies in the piston's strip.
 func in_piston_strip(point: Vector3) -> bool:
-	var offset := flat(point) - _piston_from
+	var offset := Flat.of(point) - _piston_from
 	var along := offset.dot(_piston_direction)
 	var across := absf(offset.dot(_piston_direction.cross(Vector3.UP)))
 	return along >= 0.0 and along <= tune(&"brute/piston_length") and across <= _zone(&"brute/piston_width") * 0.5
@@ -313,7 +313,7 @@ func held() -> Player:
 ## The zone before its hands the grab catches in (flat world points, in order
 ## round it): as long as `brute/grab_range`, GRAB_ZONE_WIDTH wide.
 func grab_outline() -> PackedVector3Array:
-	var from := flat(global_position)
+	var from := Flat.of(global_position)
 	var side := _grab_direction.cross(Vector3.UP) * GRAB_ZONE_WIDTH * body_size * 0.5
 	var to := from + _grab_direction * _zone(&"brute/grab_range")
 	return PackedVector3Array([from - side, from + side, to + side, to - side])
@@ -322,7 +322,7 @@ func grab_outline() -> PackedVector3Array:
 ## True when `point` is within `brute/grab_range` of it and within GRAB_CONE_DEG
 ## in front of it along `along`.
 func in_grab_reach(point: Vector3, along: Vector3) -> bool:
-	var offset := flat(point) - flat(global_position)
+	var offset := Flat.of(point) - Flat.of(global_position)
 	if offset.length() > _zone(&"brute/grab_range"):
 		return false
 	if offset.length_squared() < 0.0001:
@@ -392,7 +392,7 @@ func _physics_process(delta: float) -> void:
 	_rest_after = maxf(_rest_after - delta, 0.0)
 	super._physics_process(delta)
 	# Task 47.7 (No. 34): heard far off by its steps (the loader rolls).
-	_walked += flat(velocity).length() * delta if role == &"brute" else 0.0
+	_walked += Flat.of(velocity).length() * delta if role == &"brute" else 0.0
 	if _walked >= STEP_EVERY:
 		_walked = 0.0
 		Events.sfx.emit(&"brute_step", global_position)
@@ -493,7 +493,7 @@ func _enter(next: State) -> void:
 			stop()
 			separation_enabled = false
 			face(direction_to_target())
-			_slam_centre = flat(global_position)
+			_slam_centre = Flat.of(global_position)
 			_slam_outline = blast_outline(_slam_centre, _zone(&"brute/slam_radius"))
 			_state_total = tune(&"brute/telegraph")
 			_state_left = _state_total
@@ -507,7 +507,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			_piston_direction = direction_to_target()
 			face(_piston_direction)
-			_piston_from = flat(global_position)
+			_piston_from = Flat.of(global_position)
 			_state_total = tune(&"brute/piston_windup")
 			_state_left = _state_total
 			_draw_strip()
@@ -523,7 +523,7 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			_charge_direction = direction_to_target()
 			face(_charge_direction)
-			_charge_from = flat(global_position)
+			_charge_from = Flat.of(global_position)
 			_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
 			_charge_cooldown_left = tune(&"brute/charge_cooldown")
 			_state_total = tune(&"brute/charge_windup")
@@ -550,7 +550,7 @@ func _enter(next: State) -> void:
 			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
 			_start_run()
 			_charge_struck.clear()
-			_charge_last_at = flat(global_position)
+			_charge_last_at = Flat.of(global_position)
 			face(_charge_direction)
 			move_velocity = _charge_direction * tune(&"brute/charge_speed")
 			_draw_charge()
@@ -603,7 +603,7 @@ func _grabbable_in_front() -> bool:
 	var hero := target as Player
 	if hero == null or tune(&"brute/grab_windup") < 0.0 or hero.is_seized():
 		return false
-	var offset := flat(hero.global_position) - flat(global_position)
+	var offset := Flat.of(hero.global_position) - Flat.of(global_position)
 	return offset.length_squared() < 0.0001 or rad_to_deg(facing.angle_to(offset)) <= GRAB_CONE_DEG * 0.5
 
 
@@ -612,7 +612,7 @@ func _grabbable_in_front() -> bool:
 func _aim_charge() -> void:
 	_charge_direction = direction_to_target()
 	face(_charge_direction)
-	_charge_from = flat(global_position)
+	_charge_from = Flat.of(global_position)
 	_charge_reach = _free_run(_charge_from, _charge_direction, tune(&"brute/charge_length"))
 
 
@@ -659,7 +659,7 @@ func _carry() -> void:
 	var total := maxf(_state_total, 0.001)
 	var done := clampf(1.0 - _state_left / total, 0.0, 1.0)
 	var height := GRAB_LIFT * body_size * (done / GRAB_LIFT_SHARE if done < GRAB_LIFT_SHARE else (1.0 - done) / (1.0 - GRAB_LIFT_SHARE))
-	var at := flat(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
+	var at := Flat.of(global_position) + _grab_direction * (body_radius + GRAB_HOLD_OUT * body_size)
 	_held.carry_to(Vector3(at.x, maxf(height, 0.0), at.z))
 
 
@@ -670,7 +670,7 @@ func _throw_down() -> void:
 		return
 	Events.sfx.emit(&"brute_throw_down", hero.global_position)  # Task 47.7, No. 31.
 	# Where he was held down (by the clip's hands or the code's lift).
-	var at := flat(hero.global_position)
+	var at := Flat.of(hero.global_position)
 	hero.release_seized(at)
 	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
 	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
@@ -682,7 +682,7 @@ func _throw_down() -> void:
 func _let_go() -> void:
 	var hero := _release_hold()
 	if hero != null and is_instance_valid(hero) and hero.is_seized():
-		hero.release_seized(flat(hero.global_position))
+		hero.release_seized(Flat.of(hero.global_position))
 
 
 ## The small zone before its hands, filling as the windup runs out.
@@ -746,7 +746,7 @@ func _may_charge(distance: float) -> bool:
 	if not charge_line_clear(target.global_position):
 		return false
 	var way := minf(distance, length)
-	return _free_run(flat(global_position), direction_to_target(), way) >= way - body_radius
+	return _free_run(Flat.of(global_position), direction_to_target(), way) >= way - body_radius
 
 
 ## A clear line for a charge: what breaks is no wall to it (rules §2а.4).
@@ -788,9 +788,9 @@ func _draw_charge() -> void:
 	# Rules §2а.8: a hazard on the path is lit with it (a ring round it).
 	var rings: Array = []
 	for hazard in hazards_on_path():
-		rings.append([flat(hazard.global_position), HAZARD_RING])
+		rings.append([Flat.of(hazard.global_position), HAZARD_RING])
 	if state == State.CHARGE:
-		var here := flat(global_position)
+		var here := Flat.of(global_position)
 		telegraph.show_path(here, to, here, _charge_half_width() * 2.0, rings)
 		return
 	var done := 1.0 if _state_total <= 0.0 else clampf(1.0 - _state_left / _state_total, 0.0, 1.0)
@@ -805,13 +805,13 @@ func hazards_on_path() -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	if not is_inside_tree():
 		return out
-	var from := flat(_charge_from)
+	var from := Flat.of(_charge_from)
 	var length := maxf(_charge_reach, 0.0)
 	var reach := _charge_half_width() + HAZARD_MARGIN
 	for target in EnvTargets.targets(get_tree().root):
 		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
 			continue
-		var offset := flat(target.global_position) - from
+		var offset := Flat.of(target.global_position) - from
 		var ahead := offset.dot(_charge_direction)
 		if ahead < -reach or ahead > length + reach:
 			continue
@@ -823,7 +823,7 @@ func hazards_on_path() -> Array[EnvTarget]:
 ## One tick of the run: a wall met on the last step ends it stunned; whoever is
 ## in reach now is struck; the whole length run ends it.
 func _run(delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_charge_last_at)
 	_charge_last_at = here
 	_charge_travelled += moved
@@ -861,7 +861,7 @@ func _start_run() -> void:
 func _stalled(moved: float, delta: float) -> bool:
 	_stall_time += delta
 	_stall_moved += moved
-	_stall_meant += flat(move_velocity).length() * delta
+	_stall_meant += Flat.of(move_velocity).length() * delta
 	if _stall_time < STALL_SEC:
 		return false
 	var stalled := _stall_meant > 0.0 and _stall_moved < STALL_SHARE * _stall_meant
@@ -879,7 +879,7 @@ func _wall_met() -> Vector3:
 		var body := collision.get_collider() as CollisionObject3D
 		if body == null or body.collision_layer & (Layers.WORLD | Layers.RAIL) == 0:
 			continue
-		var normal := flat(collision.get_normal())
+		var normal := Flat.of(collision.get_normal())
 		if normal.length_squared() < 0.25:
 			continue
 		if normal.normalized().dot(_charge_direction) <= -0.5:
@@ -905,7 +905,7 @@ func _crash(at: Vector3) -> void:
 
 ## The hero within reach of the brute's body, once a charge (enemies never: rules §7.4).
 func _strike_around() -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	for found in player_hurtboxes_near(here, _charge_half_width()):
 		var id := found.get_instance_id()
 		if _charge_struck.has(id):
@@ -919,7 +919,7 @@ func _strike_around() -> void:
 func _charge_hit(at: Vector3) -> HitInfo:
 	Events.sfx.emit(&"brute_charge_hit", at)  # Task 47.7, No. 28.
 	var right := _charge_direction.cross(Vector3.UP)
-	var side := (flat(at) - flat(global_position)).dot(right)
+	var side := (Flat.of(at) - Flat.of(global_position)).dot(right)
 	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(
@@ -936,6 +936,6 @@ func _piston_hit() -> HitInfo:
 ## The slam's blow on whoever stands at `at`: `brute/damage`, pushed away from
 ## the centre at `brute/knockback`.
 func _slam_hit(at: Vector3) -> HitInfo:
-	var outward := flat(at) - _slam_centre
+	var outward := Flat.of(at) - _slam_centre
 	var direction := outward.normalized() if outward.length_squared() > 0.0001 else facing
 	return HitInfo.make(tune(&"brute/damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/knockback"))

@@ -69,11 +69,11 @@ func test_a_push_in_his_chew_s_windup_moves_him_not() -> bool:
 	check(await _until(func() -> bool: return shredder.state == Shredder.State.CHEW_WINDUP, 4.0), "control: the pull, then the chew's windup")
 	var at := shredder.global_position
 	var hp := _player.health.hp
-	var away := Enemy.flat(shredder.global_position - _player.global_position).normalized()
+	var away := Flat.of(shredder.global_position - _player.global_position).normalized()
 	# A finisher's push from the front (12 m/s): 2.4 m on a body free to go.
 	shredder.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, away, 12.0))
 	await physics_frames(10)
-	check(Enemy.flat_distance(shredder.global_position, at) < 0.05, "planted: not pushed (%.2f m)" % Enemy.flat_distance(shredder.global_position, at))
+	check(Flat.distance(shredder.global_position, at) < 0.05, "planted: not pushed (%.2f m)" % Flat.distance(shredder.global_position, at))
 	await seconds(0.6)
 	check_eq(shredder.chews_hit, 1, "the chew lands")
 	check_near(hp - _player.health.hp, CHEW, "the chew 28", 0.01)
@@ -90,7 +90,7 @@ func test_out_of_his_pull_a_push_moves_him_as_ever() -> bool:
 	var at := shredder.global_position
 	shredder.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3(1.0, 0.0, 0.0), 12.0))
 	await physics_frames(20)
-	check(Enemy.flat_distance(shredder.global_position, at) > 1.0, "pushed: %.2f m" % Enemy.flat_distance(shredder.global_position, at))
+	check(Flat.distance(shredder.global_position, at) > 1.0, "pushed: %.2f m" % Flat.distance(shredder.global_position, at))
 	return true
 
 
@@ -115,7 +115,7 @@ func test_the_hero_who_fights_him_takes_his_chews() -> bool:
 			Input.action_press(&"punch")
 		else:
 			Input.action_release(&"punch")
-		_player.set_aim_override(Enemy.flat(shredder.global_position - _player.global_position))
+		_player.set_aim_override(Flat.of(shredder.global_position - _player.global_position))
 		await physics_frames(1)
 		if shredder.state != was:
 			windups += 1 if shredder.state == Shredder.State.CHEW_WINDUP else 0

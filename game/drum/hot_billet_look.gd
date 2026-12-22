@@ -193,7 +193,7 @@ static func corpse_model_of(enemy: Node3D) -> Node3D:
 		var corpse := place.get_child(index) as Node3D
 		if corpse == null or not corpse.is_in_group(CharacterVisual.CORPSES_GROUP) or corpse.get_child_count() == 0:
 			continue
-		if Enemy.flat_distance(corpse.global_position, enemy.global_position) < CORPSE_NEAR:
+		if Flat.distance(corpse.global_position, enemy.global_position) < CORPSE_NEAR:
 			return corpse.get_child(0) as Node3D
 		return null
 	return null

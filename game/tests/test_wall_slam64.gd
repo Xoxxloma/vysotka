@@ -162,7 +162,7 @@ func test_a_body_flown_into_another_hits_both() -> bool:
 	await seconds(0.5)
 	check(hit.knockback_velocity().length() < 0.01, "§8яш.1 the one hit is not pushed on")
 	# The flier's body leans on it as its push fades (no knock of its own): under a metre.
-	check(Enemy.flat_distance(hit.global_position, from) < 1.0, "§8яш.1 nor carried off: %.2f m" % Enemy.flat_distance(hit.global_position, from))
+	check(Flat.distance(hit.global_position, from) < 1.0, "§8яш.1 nor carried off: %.2f m" % Flat.distance(hit.global_position, from))
 	check(hit.is_stunned(), "§8яш.1 stunned at 0.5 s")
 	await seconds(0.7)
 	check(not hit.is_stunned() and not flier.is_stunned(), "§8яш.1 for 1 s")
@@ -282,7 +282,7 @@ func test_a_bump_raises_large_dust() -> bool:
 	check_eq(clouds.size(), 1, "§8яш.1 a puff of dust where they met")
 	if clouds.size() == 1:
 		_check_large_dust(clouds[0] as DustCloud)
-	check(get_tree_nodes(LOOK.CRACK_GROUP).all(func(node: Node) -> bool: return Enemy.flat_distance((node as Node3D).global_position, flier.global_position) > 3.0), "no wall, no mark")
+	check(get_tree_nodes(LOOK.CRACK_GROUP).all(func(node: Node) -> bool: return Flat.distance((node as Node3D).global_position, flier.global_position) > 3.0), "no wall, no mark")
 	return true
 
 

@@ -118,7 +118,7 @@ func test_each_role_comes_back_after_it_dies() -> bool:
 	check_eq(_roles(scene), PackedStringArray(["creep", "brute", "support"]), "then it comes back")
 	var again: Enemy = (scene.call(&"get_enemies") as Array)[0]
 	check(again != creep, "a new creep")
-	check(Enemy.flat_distance(again.global_position, spawn) < 1.0, "on its spawn point")
+	check(Flat.distance(again.global_position, spawn) < 1.0, "on its spawn point")
 	_close()
 	return true
 
@@ -139,6 +139,6 @@ func test_a_dead_player_stands_up_at_the_entrance() -> bool:
 	check(not player.health.is_dead(), "then stands up")
 	check_near(player.health.hp, player.health.max_hp, "with full health")
 	check(player.has_control(), "and control")
-	check(Enemy.flat_distance(player.global_position, arena.get_player_spawn()) < 0.5, "at the entrance")
+	check(Flat.distance(player.global_position, arena.get_player_spawn()) < 0.5, "at the entrance")
 	_close()
 	return true

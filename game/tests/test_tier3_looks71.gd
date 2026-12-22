@@ -285,7 +285,7 @@ func test_the_shredder_draws_papers_in_and_chews() -> bool:
 	var papers := tree.get_nodes_in_group(ShredderLook.PAPER_GROUP)
 	check(papers.size() >= 4, "71 pulling: sheets of paper in the air round him: %d" % papers.size())
 	var slot := look.slot_point()
-	check(slot.y > 0.8 and Enemy.flat_distance(slot, shredder.global_position) < 0.6, "control: the slot on his chest %s" % slot)
+	check(slot.y > 0.8 and Flat.distance(slot, shredder.global_position) < 0.6, "control: the slot on his chest %s" % slot)
 	var sheet := papers[0] as Node3D
 	var before := sheet.global_position.distance_to(slot)
 	await physics_frames(10)

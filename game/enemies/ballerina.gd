@@ -175,7 +175,7 @@ func _enter(next: State) -> void:
 			pirouettes += 1
 			separation_enabled = false
 			stop()
-			_from = flat(global_position)
+			_from = Flat.of(global_position)
 			_way = direction_to_target()
 			_length = _free_run(_from, _way, tune(&"ballerina/run_m"))
 			_aim_left = tune(&"ballerina/aim")
@@ -187,7 +187,7 @@ func _enter(next: State) -> void:
 		State.RUN:
 			# Through bodies, the hero's and her own: she cuts them, they do not stop her.
 			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
-			_last_at = flat(global_position)
+			_last_at = Flat.of(global_position)
 			_stall_left = STALL_SEC
 			move_velocity = _way * tune(&"ballerina/run_speed")
 			_look_call(&"strike", _length / maxf(tune(&"ballerina/run_speed"), 0.01))
@@ -199,8 +199,8 @@ func _approach(delta: float) -> void:
 	if _sway_left > 0.0:
 		stop()
 		return
-	var hero := flat(target.global_position)
-	var offset := flat(global_position) - hero
+	var hero := Flat.of(target.global_position)
+	var offset := Flat.of(global_position) - hero
 	var distance := offset.length()
 	var sees := has_clear_line(target.global_position)
 	if _gap_left <= 0.0 and sees and distance <= tune(&"ballerina/run_m") - AIM_SPARE \
@@ -244,7 +244,7 @@ func _ring_point(hero: Vector3, offset: Vector3, delta: float) -> Vector3:
 ## One tick of the pirouette: whoever is on the strip by her is cut; a wall met lays her
 ## down; the strip run out - a wall at its end lays her down, the open floor sways her.
 func _run(delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_last_at)
 	_last_at = here
 	_cut_around(here)
@@ -293,7 +293,7 @@ func _wall_hit() -> bool:
 		var body := collision.get_collider() as CollisionObject3D
 		if body == null or body.collision_layer & (Layers.WORLD | Layers.RAIL) == 0:
 			continue
-		var normal := flat(collision.get_normal())
+		var normal := Flat.of(collision.get_normal())
 		if normal.length_squared() > 0.25 and normal.normalized().dot(_way) <= -0.5:
 			return true
 	return false
@@ -341,7 +341,7 @@ func _draw() -> void:
 	var to := _from + _way * maxf(_length, 0.05)
 	var width := tune(&"ballerina/width")
 	if state == State.RUN:
-		var here := flat(global_position)
+		var here := Flat.of(global_position)
 		telegraph.show_path(here, to, here, width)
 		return
 	var total := maxf(tune(&"ballerina/aim"), 0.001)

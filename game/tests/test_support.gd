@@ -179,11 +179,11 @@ func test_it_keeps_to_the_middle_of_the_crowd() -> bool:
 	var support := _support(Vector3(6.0, 0.0, 2.0), target)
 	await seconds(2.5)
 	var middle := Vector3(0.0, 0.0, -3.0)
-	check(Enemy.flat(support.global_position).distance_to(middle) < Support.ARRIVED + 0.3, "§8як.18 in the crowd's middle: %.2f m off it" % Enemy.flat(support.global_position).distance_to(middle))
+	check(Flat.of(support.global_position).distance_to(middle) < Support.ARRIVED + 0.3, "§8як.18 in the crowd's middle: %.2f m off it" % Flat.of(support.global_position).distance_to(middle))
 	target.position = Vector3(0.0, 0.0, -1.5)
 	var stood := support.global_position
 	await seconds(1.0)
-	check(Enemy.flat(support.global_position).distance_to(Enemy.flat(stood)) < 0.3, "the hero by it: it stays (never runs)")
+	check(Flat.of(support.global_position).distance_to(Flat.of(stood)) < 0.3, "the hero by it: it stays (never runs)")
 	return true
 
 
@@ -234,9 +234,9 @@ func test_alone_it_comes_up_to_the_hero() -> bool:
 		check(healer.distance_to_target() <= Support.CLOSE_UP + 0.2, "§8яз alone, it comes up to the hero within 2 s: %.2f m" % healer.distance_to_target())
 		check(healer.distance_to_target() >= Support.CLOSE_UP - 0.6, "and stops short of him: %.2f m" % healer.distance_to_target())
 		check(healer.facing.dot(healer.direction_to_target()) > 0.9, "facing him")
-	var at := Enemy.flat(support.global_position)
+	var at := Flat.of(support.global_position)
 	await seconds(1.0)
-	check(Enemy.flat(support.global_position).distance_to(at) < 0.3, "there it stays")
+	check(Flat.of(support.global_position).distance_to(at) < 0.3, "there it stays")
 	return true
 
 

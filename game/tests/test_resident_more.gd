@@ -236,7 +236,7 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(_director.choose_event(&"opt_1"), "touched")
 	# §8ч.6 (game-developer2): the note from reality at once, by the thing.
 	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
-	check(real.size() == 1 and Enemy.flat((real[0] as Node3D).global_position).distance_to(Enemy.flat(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
+	check(real.size() == 1 and Flat.of((real[0] as Node3D).global_position).distance_to(Flat.of(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
 	var boards := (_scene.get(&"arena") as Arena).find_children("*", "LedBoard", true, false)
 	for board in boards:
 		check((board as LedBoard).leaking, "§8ш.7 the board's line cut: the leak at once")

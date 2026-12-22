@@ -71,13 +71,13 @@ func windup_sec() -> float:
 ## further than `boss/cleaner/charge_reach` (task 25, section 7).
 func end_point() -> Vector3:
 	var reach := minf(Boss.CHARGE_REACH, b.tune(&"boss/cleaner/charge_reach"))
-	var from := Enemy.flat(b.global_position) + Vector3(0.0, 0.5, 0.0)
+	var from := Flat.of(b.global_position) + Vector3(0.0, 0.5, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + b._aim * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
 	query.exclude = [b.get_rid()]
 	var found := b.get_world_3d().direct_space_state.intersect_ray(query)
 	if found.is_empty():
-		return Enemy.flat(from + b._aim * reach)
-	return Enemy.flat(found["position"] as Vector3) - b._aim * b.body_radius
+		return Flat.of(from + b._aim * reach)
+	return Flat.of(found["position"] as Vector3) - b._aim * b.body_radius
 
 
 ## A run now, along her aim.
@@ -87,7 +87,7 @@ func start() -> void:
 	_reached = false
 	_time = 0.0
 	_clip_left = 0.0
-	_from = Enemy.flat(b.global_position)
+	_from = Flat.of(b.global_position)
 	b.collision_mask &= ~THROUGH
 	b._enter(Boss.State.CHARGE, b.tune(&"boss/cleaner/charge_max_sec"))
 
@@ -96,7 +96,7 @@ func tick(delta: float) -> void:
 	# Task 25, section 7: no further than the reach - its last stretch a slip, her
 	# speed falling evenly to a stop at its end (v = v0 * sqrt(left / slide)).
 	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5, task 60.4.
-	var left := b.tune(&"boss/cleaner/charge_reach") - Enemy.flat(b.global_position).distance_to(_from)
+	var left := b.tune(&"boss/cleaner/charge_reach") - Flat.of(b.global_position).distance_to(_from)
 	var slide := speed * Boss.SLIP_SLIDE_SEC * 0.5
 	if left < slide:
 		speed *= sqrt(maxf(left, 0.0) / maxf(slide, 0.01))
@@ -110,7 +110,7 @@ func tick(delta: float) -> void:
 	if _clip_left <= 0.0:
 		_clip_left = Boss.CHARGE_CLIP_SEC
 		b._figure._clip(Boss.CLIPS[Boss.CHARGE], Boss.CHARGE_CLIP_SEC)
-	_strike_on(Enemy.flat(b.global_position))
+	_strike_on(Flat.of(b.global_position))
 	_time += delta
 	# A crash is a wall, a column or a chunk met ahead in this run, not what a
 	# step before it touched.
@@ -123,7 +123,7 @@ func tick(delta: float) -> void:
 func _steer(delta: float) -> void:
 	if _reached or not b.has_live_target():
 		return
-	var to := Enemy.flat(b.target.global_position) - Enemy.flat(b.global_position)
+	var to := Flat.of(b.target.global_position) - Flat.of(b.global_position)
 	if to.length() < 0.05 or to.normalized().dot(b._aim) <= 0.0:
 		return
 	var most := deg_to_rad(b.tune(&"boss/cleaner/charge_steer")) * delta
@@ -181,10 +181,10 @@ func clear_way() -> void:
 ## Her way now as pairs of points (from, to): along her aim to its end; to the hero
 ## ahead of her and a body past him (she bends to him on her run, 68.4).
 func _way_lines() -> PackedVector3Array:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var out := PackedVector3Array([here, end_point()])
 	if b.has_live_target():
-		var to := Enemy.flat(b.target.global_position) - here
+		var to := Flat.of(b.target.global_position) - here
 		if to.length() > 0.05 and to.normalized().dot(b._aim) > 0.0:
 			out.append_array([here, here + to + to.normalized() * b.body_radius * 2.0])
 	return out
@@ -201,7 +201,7 @@ static func _on_lines(at: Vector3, half: float, lines: PackedVector3Array) -> bo
 		var a := lines[k]
 		var ab := lines[k + 1] - a
 		var t := clampf((at - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		if Enemy.flat(at).distance_to(Enemy.flat(a + ab * t)) < half:
+		if Flat.of(at).distance_to(Flat.of(a + ab * t)) < half:
 			return true
 	return false
 

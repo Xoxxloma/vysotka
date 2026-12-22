@@ -132,7 +132,7 @@ func test_its_blast_warm_with_its_parts_and_sound() -> bool:
 	var stops := [0]
 	var on_stop := func(_seconds: float) -> void: stops[0] += 1
 	Events.hit_stop_requested.connect(on_stop)
-	var centre := Kamikaze.flat(kamikaze.global_position)
+	var centre := Flat.of(kamikaze.global_position)
 	kamikaze.light()
 	kamikaze.blow()
 	await physics_frames(1)

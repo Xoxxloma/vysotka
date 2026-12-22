@@ -96,7 +96,7 @@ func test_the_jumper_leaps_with_an_aim_that_follows_then_freezes() -> bool:
 	_player.global_position = landing + Vector3(1.0, 0.0, 0.0)
 	await seconds(0.3)
 	check(jumper.is_stuck(), "§7 landed: stuck")
-	check(Enemy.flat(jumper.global_position).distance_to(landing) < 0.3, "where the aim froze")
+	check(Flat.of(jumper.global_position).distance_to(landing) < 0.3, "where the aim froze")
 	check_near(_damage_taken(), 15.0, "§7 15 to the hero in the circle of 2 m")
 	check(not AttackTokens.holds(_player, AttackTokens.LEAP, jumper), "the token back")
 	await seconds(1.1)
@@ -142,7 +142,7 @@ func test_the_kamikaze_blows_within_its_radius() -> bool:
 	await seconds(1.0)
 	check(is_instance_valid(kamikaze) and kamikaze.is_lit(), "1.0 s: still burning")
 	if is_instance_valid(kamikaze):
-		check(Enemy.flat(kamikaze.global_position).distance_to(Enemy.flat(lit_at)) < 0.15, "§8в.15 lit, it stands (its ring readable)")
+		check(Flat.of(kamikaze.global_position).distance_to(Flat.of(lit_at)) < 0.15, "§8в.15 lit, it stands (its ring readable)")
 	await seconds(0.3)
 	check(not is_instance_valid(kamikaze) or kamikaze.health.is_dead(), "§7 1.2 s: the blast, it is gone")
 	check_near(_damage_taken(), 30.0, "§7 30 to the hero")
@@ -195,7 +195,7 @@ func test_lit_from_afar_it_stands() -> bool:
 	var lit_at := kamikaze.global_position
 	await seconds(0.8)
 	check(kamikaze.is_lit(), "lit by the blow")
-	check(Enemy.flat(kamikaze.global_position).distance_to(Enemy.flat(lit_at)) < 0.15, "lit, it stands")
+	check(Flat.of(kamikaze.global_position).distance_to(Flat.of(lit_at)) < 0.15, "lit, it stands")
 	await seconds(0.6)
 	_end()
 	return true

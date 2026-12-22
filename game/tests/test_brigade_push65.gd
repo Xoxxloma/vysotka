@@ -66,7 +66,7 @@ func test_a_worker_struck_toward_a_wall_is_pushed_and_never_slams() -> bool:
 	worker.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.LEFT, PUSH, Strike.TAG))
 	check_near(worker.knockback_velocity().length(), PUSH * SHARE, "§8у.13 the strike pushes a worker: 0.35 of 17 = 5.95 m/s", 0.05)
 	await seconds(0.6)
-	check(Enemy.flat(worker.global_position).distance_to(Enemy.flat(start)) > 0.3, "§8у.13 it moved: %.2f m" % Enemy.flat(worker.global_position).distance_to(Enemy.flat(start)))
+	check(Flat.of(worker.global_position).distance_to(Flat.of(start)) > 0.3, "§8у.13 it moved: %.2f m" % Flat.of(worker.global_position).distance_to(Flat.of(start)))
 	check(_slammed.is_empty(), "§8яш.1 a worker takes no wall's blow: %s" % [_slammed])
 	check(tree.get_nodes_in_group(&"slam_cracks").is_empty(), "§8яш.1 no crack of a wall's blow on the floor")
 	check(not worker.is_stunned(), "§8у.13 a strong blow only pushes it: no stun")
@@ -93,7 +93,7 @@ func test_its_chain_holds_a_worker_short_of_tearing() -> bool:
 		for chain: BrigadeChain in brigade.chains:
 			if chain.a == worker or chain.b == worker:
 				longest = maxf(longest, chain.span() / chain.length)
-	check(Enemy.flat(worker.global_position).distance_to(Enemy.flat(start)) > 0.8, "control: the push took it off its place: %.2f m" % Enemy.flat(worker.global_position).distance_to(Enemy.flat(start)))
+	check(Flat.of(worker.global_position).distance_to(Flat.of(start)) > 0.8, "control: the push took it off its place: %.2f m" % Flat.of(worker.global_position).distance_to(Flat.of(start)))
 	check(longest < BrigadeChain.TORN_SHARE, "§8у.13, §8у.14 its chain held it short of tearing: %.2f of its length" % longest)
 	check(longest > 1.1, "control: the chain drawn near its hold: %.2f" % longest)
 	return true

@@ -73,7 +73,7 @@ func test_alone_he_grows_out_nearer_the_fight() -> bool:
 	var creep := _enemy(CREEP_SCENE, Vector3(12.0, 0.0, -8.0), null)
 	var fused := _enemy(FUSED_SCENE, Vector3(-13.0, 0.0, -8.0), _player) as Fused
 	var was := fused.global_position
-	check(Enemy.flat_distance(was, creep.global_position) > fused.aura_radius(), "control: the creep out of his aura")
+	check(Flat.distance(was, creep.global_position) > fused.aura_radius(), "control: the creep out of his aura")
 	await seconds(3.5)
 	check_eq(fused.regroup.moves, 0, "33.2 his aura empty 3.5 s: he stays")
 	await seconds(0.75)
@@ -90,10 +90,10 @@ func test_alone_he_grows_out_nearer_the_fight() -> bool:
 	var now := fused.global_position
 	check(now.distance_to(was) > 1.0, "33.2 he moved: %s -> %s" % [was.snappedf(0.1), now.snappedf(0.1)])
 	check(_on_a_wall(now), "33.2 by a wall (the room has no machine): %s" % now.snappedf(0.1))
-	check(Enemy.flat_distance(now, creep.global_position) <= fused.aura_radius(), "33.2 his aura holds the creep from there: %.1f m" % Enemy.flat_distance(now, creep.global_position))
-	check(Enemy.flat_distance(now, _player.global_position) >= 5.0 - 0.01, "33.2 no nearer the hero than 5 m: %.1f" % Enemy.flat_distance(now, _player.global_position))
-	check(Enemy.flat_distance(now, _player.global_position) < Enemy.flat_distance(was, _player.global_position), "33.2 nearer the hero than before")
-	check(Enemy.flat_distance(now, creep.global_position) >= creep.body_radius + fused.body_radius, "33.2 not on the creep")
+	check(Flat.distance(now, creep.global_position) <= fused.aura_radius(), "33.2 his aura holds the creep from there: %.1f m" % Flat.distance(now, creep.global_position))
+	check(Flat.distance(now, _player.global_position) >= 5.0 - 0.01, "33.2 no nearer the hero than 5 m: %.1f" % Flat.distance(now, _player.global_position))
+	check(Flat.distance(now, _player.global_position) < Flat.distance(was, _player.global_position), "33.2 nearer the hero than before")
+	check(Flat.distance(now, creep.global_position) >= creep.body_radius + fused.body_radius, "33.2 not on the creep")
 	check(_flashes >= 2, "33.2 a flash as he went and as he came: %d" % _flashes)
 	await physics_frames(2)
 	check(fused.aura_members.has(creep), "33.2 his aura holds the creep")
@@ -109,7 +109,7 @@ func test_once_in_eight_seconds_and_five_metres_off_the_hero() -> bool:
 	await seconds(5.25)
 	check_eq(fused.regroup.moves, 1, "control: the first move")
 	var first := fused.global_position
-	check(Enemy.flat_distance(first, _player.global_position) >= 5.0 - 0.01, "33.2 5 m off the hero at least, the creep at his side: %.1f" % Enemy.flat_distance(first, _player.global_position))
+	check(Flat.distance(first, _player.global_position) >= 5.0 - 0.01, "33.2 5 m off the hero at least, the creep at his side: %.1f" % Flat.distance(first, _player.global_position))
 	# Alone again at once: the creep gone far off.
 	creep.global_position = Vector3(-12.0, 0.0, 8.0)
 	await seconds(5.0)

@@ -83,7 +83,7 @@ func test_it_walks_almost_as_a_creep() -> bool:
 	await physics_frames(5)
 	var from := brute.global_position
 	await seconds(1.0)
-	check_near(Enemy.flat_distance(brute.global_position, from), 6.0, "task 4: 6 m in a second", 0.4)
+	check_near(Flat.distance(brute.global_position, from), 6.0, "task 4: 6 m in a second", 0.4)
 	_end()
 	return true
 
@@ -97,7 +97,7 @@ func test_up_close_in_front_it_grabs_lifts_and_throws_him_down_for_a_quarter() -
 	var zone := brute.grab_outline()
 	var reach := 0.0
 	for point in zone:
-		reach = maxf(reach, Enemy.flat_distance(point, brute.global_position))
+		reach = maxf(reach, Flat.distance(point, brute.global_position))
 	check(reach < 2.0 * brute.body_size, "a small one (grown with it, §8ж.4): %.2f m" % reach)
 	var left := brute.grab_left()
 	check(left > 0.6 and left <= 0.7, "the windup of 0.7 s: %.2f to go" % left)

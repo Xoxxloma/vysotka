@@ -170,7 +170,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	var nearest := INF
 	for door in _arena.get_doors():
 		if door.is_open():
-			nearest = minf(nearest, Enemy.flat(door.get_entry_point()).distance_to(Enemy.flat(pickup.global_position)))
+			nearest = minf(nearest, Flat.of(door.get_entry_point()).distance_to(Flat.of(pickup.global_position)))
 	check(nearest >= 1.5 and nearest <= 3.7, "§8ч.6 2-3 m from the door out: %.2f m" % nearest)
 	check(pickup.is_title_visible() and pickup.light_energy() > 1.5, "§8ч.6 as it falls: «ЗАПИСКА» over it, the flash")
 	await seconds(2.1)

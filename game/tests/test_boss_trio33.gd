@@ -94,7 +94,7 @@ static func _length(tool: Node3D) -> float:
 
 ## The ladle's point farthest from her middle on the floor, now.
 static func _far(boss: Boss, tool: Node3D) -> Vector3:
-	var here := Enemy.flat(boss.global_position)
+	var here := Flat.of(boss.global_position)
 	var best := here
 	for corner in _corners(tool):
 		var flat := Vector3(corner.x, 0.0, corner.z)
@@ -233,7 +233,7 @@ func test_the_ladle_s_end_inside_its_telegraphs() -> bool:
 		_player.global_position = hero
 		_player.health.heal(1000.0)
 		var far := _far(boss, tool)
-		farthest = maxf(farthest, far.distance_to(Enemy.flat(boss.global_position)))
+		farthest = maxf(farthest, far.distance_to(Flat.of(boss.global_position)))
 		if at_slam == Vector3.INF and float(_taken.get(Boss.SLAM_TAG, 0.0)) > slammed:
 			at_slam = far
 			slammed = float(_taken[Boss.SLAM_TAG])

@@ -70,7 +70,7 @@ func _watch(boss: Boss, seconds: float, away: float) -> Dictionary:
 	var on_window := func(attack: StringName, open: float) -> void:
 		(out["windows"] as Array).append({"t": t[0], "attack": attack, "seconds": open})
 	boss.window_opened.connect(on_window)
-	var hero := Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+	var hero := Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 	var last_left := 0.0
 	var free_since := 0.0
 	while t[0] < seconds:
@@ -265,7 +265,7 @@ func test_no_single_blow_in_any_phase() -> bool:
 		# Out of her blow (a cut mid-series would leave its blow running with no combo).
 		var waited := 0.0
 		while waited < 6.0 and boss.state != Boss.State.RECOVERY and boss.state != Boss.State.IDLE:
-			await _hold(FRAME, Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, 2.5))
+			await _hold(FRAME, Flat.of(boss.global_position) + Vector3(0.0, 0.0, 2.5))
 			waited += FRAME
 		boss.combos.cut(boss)
 		var seen := await _watch(boss, 8.0, 2.5)
@@ -311,14 +311,14 @@ func test_the_boiling_water_under_him_and_along_his_way() -> bool:
 	check(spots.size() >= 3 and spots.size() <= 4, "§7а.12 3-4 puddles: %d" % spots.size())
 	if spots.is_empty():
 		return true
-	check(Enemy.flat(spots[0]).distance_to(Enemy.flat(hero)) < 0.01, "§7а.12 the first under him")
+	check(Flat.of(spots[0]).distance_to(Flat.of(hero)) < 0.01, "§7а.12 the first under him")
 	for k in range(1, spots.size()):
-		var along := Enemy.flat(spots[k]) - Enemy.flat(hero)
+		var along := Flat.of(spots[k]) - Flat.of(hero)
 		check(along.x > 0.5 and absf(along.z) < 0.01, "§7а.12 the rest on his way (+X): %s" % along)
 	_player.velocity = Vector3.ZERO
 	spots = Boss.BOILING.spots(boss, rng)
 	for k in range(1, spots.size()):
-		check_near(Enemy.flat(spots[k]).distance_to(Enemy.flat(hero)), boss.tune(&"boss/cook/boil_ring"), "§7а.12 he stands: round him at 2.5 m", 0.01)
+		check_near(Flat.of(spots[k]).distance_to(Flat.of(hero)), boss.tune(&"boss/cook/boil_ring"), "§7а.12 he stands: round him at 2.5 m", 0.01)
 	return true
 
 

@@ -123,7 +123,7 @@ func test_without_a_token_it_circles_to_the_back_and_feints_harmlessly() -> bool
 		for creep in creeps:
 			if creep.state != Creep.State.CIRCLE:
 				continue
-			var offset := Enemy.flat(creep.global_position - hero.global_position)
+			var offset := Flat.of(creep.global_position - hero.global_position)
 			distances.append(offset.length())
 			fronts.append(offset.normalized().dot(Vector3.FORWARD))
 	distances.sort()

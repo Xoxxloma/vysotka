@@ -104,7 +104,7 @@ func begin(seconds: float) -> void:
 	if place == null:
 		return
 	for node in place.get_children():
-		if node.is_in_group(CharacterVisual.CORPSES_GROUP) and node is Node3D and Enemy.flat_distance((node as Node3D).global_position, k.global_position) < CORPSE_NEAR:
+		if node.is_in_group(CharacterVisual.CORPSES_GROUP) and node is Node3D and Flat.distance((node as Node3D).global_position, k.global_position) < CORPSE_NEAR:
 			node.queue_free()
 
 

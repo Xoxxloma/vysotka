@@ -91,7 +91,7 @@ func _on_stunned(seconds: float) -> void:
 func _hold(boss: Boss, away: float, seconds: float) -> float:
 	var waited := 0.0
 	while waited < seconds:
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+		_player.global_position = Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		_player.velocity = Vector3.ZERO
 		_player.health.heal(1000.0)
 		await physics_frames(1)
@@ -105,7 +105,7 @@ func _hold(boss: Boss, away: float, seconds: float) -> float:
 func _until_struck(boss: Boss, away: float, most: float = 2.0) -> float:
 	var waited := 0.0
 	while boss._concierge.answering() and waited < most:
-		_player.global_position = Enemy.flat(boss.global_position) + Vector3(0.0, 0.0, away)
+		_player.global_position = Flat.of(boss.global_position) + Vector3(0.0, 0.0, away)
 		await physics_frames(1)
 		waited += FRAME
 	return waited
@@ -223,7 +223,7 @@ func test_the_whistle_point_blank() -> bool:
 	if _stuns.size() == 1:
 		check_near(float(_stuns[0][0]), BLAST_STUN, "§8яш.2 for 0.5 s", 0.001)
 		var velocity: Vector3 = _stuns[0][1]
-		check(Enemy.flat(velocity).length() >= BLAST_PUSH - 0.5 and velocity.normalized().dot(Vector3.BACK) > 0.9, "§8яш.2 thrown back at 12 m/s: %s" % velocity)
+		check(Flat.of(velocity).length() >= BLAST_PUSH - 0.5 and velocity.normalized().dot(Vector3.BACK) > 0.9, "§8яш.2 thrown back at 12 m/s: %s" % velocity)
 	check_eq(int(boss.combos.tally.get("blast", {}).get("count", 0)), 1, "§8яш.2 in her tally")
 	return true
 

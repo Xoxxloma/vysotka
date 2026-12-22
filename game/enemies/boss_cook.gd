@@ -110,7 +110,7 @@ func lunge_end(here: Vector3) -> Vector3:
 	var found := b.get_world_3d().direct_space_state.intersect_ray(query)
 	if found.is_empty():
 		return here + b._aim * reach
-	var stop := Enemy.flat(found["position"] as Vector3) - b._aim * b.body_radius
+	var stop := Flat.of(found["position"] as Vector3) - b._aim * b.body_radius
 	return stop if (stop - here).dot(b._aim) > 0.0 else here
 
 
@@ -119,14 +119,14 @@ func draw_lunge() -> void:
 	if b.has_live_target():
 		b._aim = b.direction_to_target()
 		b.face(b._aim)
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var end := lunge_end(here)
 	b.telegraph.show_path(here, end, here.lerp(end, b._windup_share()), b.tune(&"boss/cook/lunge_width"))
 
 
 ## The lunge now, along the way its windup ended on.
 func start_lunge() -> void:
-	_from = Enemy.flat(b.global_position)
+	_from = Flat.of(b.global_position)
 	_length = _from.distance_to(lunge_end(_from))
 	_time = 0.0
 	_hit.clear()
@@ -140,7 +140,7 @@ func start_lunge() -> void:
 
 
 func tick_lunge(delta: float) -> void:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	_strike_on(here)
 	_time += delta
 	var left := _length - here.distance_to(_from)
@@ -231,16 +231,16 @@ func tick_yank(delta: float) -> void:
 
 func _yank_outline() -> PackedVector3Array:
 	var half := deg_to_rad(b.tune(&"boss/cook/yank_arc") * 0.5)
-	return Telegraph.sweep_outline(Enemy.flat(b.global_position), b._aim, b.tune(&"boss/cook/yank_range") + b.body_radius, half, 0.0)
+	return Telegraph.sweep_outline(Flat.of(b.global_position), b._aim, b.tune(&"boss/cook/yank_range") + b.body_radius, half, 0.0)
 
 
 func _yank_hit() -> void:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var half := deg_to_rad(b.tune(&"boss/cook/yank_arc") * 0.5)
 	Events.sfx.emit(YANK_SOUND, b.global_position)
 	b.combos.note(YANK_ROW, "count")
 	for found in b.player_hurtboxes_near(here, b.tune(&"boss/cook/yank_range") + b.body_radius):
-		var to := Enemy.flat(found.global_position) - here
+		var to := Flat.of(found.global_position) - here
 		if to.length_squared() > 0.0001 and absf(b._aim.angle_to(to.normalized())) > half:
 			continue
 		var blow := HitInfo.make(b.tune(&"boss/cook/yank_damage"), HitInfo.KIND_MELEE, b, to.normalized() if to.length() > 0.01 else b._aim, b.tune(&"boss/cook/yank_push"), YANK_TAG)

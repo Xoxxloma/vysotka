@@ -290,7 +290,7 @@ func _look_at_enemies(enemies: Array[Enemy]) -> void:
 		_states[id] = state
 		var attack := try_of(enemy, state)
 		if not attack.is_empty():
-			_tried(attack, Enemy.flat_distance(enemy.global_position, l._player.global_position) if is_instance_valid(l._player) else -1.0)
+			_tried(attack, Flat.distance(enemy.global_position, l._player.global_position) if is_instance_valid(l._player) else -1.0)
 
 
 ## `dist`: the enemy's way to the hero as it began (m; -1 unknown): an attempt from afar is
@@ -556,7 +556,7 @@ func _hit_in(hit: HitInfo, attack: String, raw: float, to_hp: float, to_armor: f
 	if not is_instance_valid(l._player):
 		return
 	var at := l._player.global_position
-	var striker := Enemy.flat_distance(hit.source.global_position, at) if is_instance_valid(hit.source) and hit.source is Node3D and hit.source.is_inside_tree() else -1.0
+	var striker := Flat.distance(hit.source.global_position, at) if is_instance_valid(hit.source) and hit.source is Node3D and hit.source.is_inside_tree() else -1.0
 	var windup := int(is_instance_valid(_strike) and _strike.is_winding_up())
 	_row("hit_in", [l._clock, _code(attack), raw, to_hp, to_armor, by, l._health.hp if is_instance_valid(l._health) else 0.0,
 		_nearest(l._metrics._enemies_on_their_feet()), _within(at, 4.0), striker, windup])
@@ -637,14 +637,14 @@ func _nearest(enemies: Array[Enemy]) -> float:
 	if not is_instance_valid(l._player):
 		return best
 	for enemy in enemies:
-		best = minf(best, Enemy.flat_distance(enemy.global_position, l._player.global_position))
+		best = minf(best, Flat.distance(enemy.global_position, l._player.global_position))
 	return best if best < INF else -1.0
 
 
 func _within(at: Vector3, radius: float) -> int:
 	var count := 0
 	for enemy in l._metrics._enemies_on_their_feet():
-		if Enemy.flat_distance(enemy.global_position, at) <= radius:
+		if Flat.distance(enemy.global_position, at) <= radius:
 			count += 1
 	return count
 

@@ -430,7 +430,7 @@ func _in_use(entry: EntryPoint) -> bool:
 	var at: Vector3 = entry.as_entry()["at"]
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
-		if enemy != null and enemy.is_entering() and Enemy.flat_distance(enemy.global_position, at) <= EntryPoints.line_end() + 0.5:
+		if enemy != null and enemy.is_entering() and Flat.distance(enemy.global_position, at) <= EntryPoints.line_end() + 0.5:
 			return true
 	return false
 

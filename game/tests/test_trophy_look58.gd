@@ -125,7 +125,7 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	check(chain.call(&"cuff_of", far) == null, "the one not coupled: none")
 	if cuff != null:
 		await physics_frames(2)
-		check(Enemy.flat_distance(cuff.global_position, first.global_position) < 0.05 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
+		check(Flat.distance(cuff.global_position, first.global_position) < 0.05 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
 		var left := float(cuff.get_instance_shader_parameter(&"left"))
 		check(left > 0.6 and left <= 1.0, "its ring drawn over its time left - most of the 4 s: %.2f" % left)
 		_trophies.advance(2.0)
@@ -144,8 +144,8 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	check(chain.call(&"cuff_of", second) != null, "a cuff on the second too")
 	if links.size() == 1:
 		var link := links[0] as MeshInstance3D
-		var middle := (Enemy.flat(first.global_position) + Enemy.flat(second.global_position)) * 0.5
-		check(Enemy.flat_distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
+		var middle := (Flat.of(first.global_position) + Flat.of(second.global_position)) * 0.5
+		check(Flat.distance(link.global_position, middle) < 0.05, "the link between them: %s, their middle %s" % [link.global_position, middle])
 		# The author on the sheet: «цепь очень большая - ее уменьшить бы процентов на 25-30» (0.9 m, 0.42 m before).
 		check(link.global_position.y > 0.55 and link.global_position.y < 0.75, "low, about 0.65 m: %.2f m" % link.global_position.y)
 		var wide := float((link.material_override as ShaderMaterial).get_shader_parameter(&"width"))
@@ -216,7 +216,7 @@ func test_hot_shop_the_billet_reads_as_his_white_hot_a_white_ring_sparks_trailin
 	var ring := billet.find_child("Ring", true, false) as Node3D
 	check(ring != null, "task 58: a ring on the floor where it lands")
 	if ring != null:
-		check(Enemy.flat_distance(ring.global_position, target.global_position) < 0.05 and ring.global_position.y < 0.2, "at its spot, on the floor: %s" % ring.global_position)
+		check(Flat.distance(ring.global_position, target.global_position) < 0.05 and ring.global_position.y < 0.2, "at its spot, on the floor: %s" % ring.global_position)
 		for part in ring.get_children():
 			var mesh := part as MeshInstance3D
 			var torus := mesh.mesh as TorusMesh if mesh != null else null

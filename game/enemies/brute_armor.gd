@@ -219,10 +219,10 @@ func covers(hit: HitInfo) -> bool:
 		return true
 	var from := Vector3.ZERO
 	if is_instance_valid(hit.source) and hit.source is Node3D:
-		from = Enemy.flat((hit.source as Node3D).global_position - _brute.global_position)
+		from = Flat.of((hit.source as Node3D).global_position - _brute.global_position)
 	if from.length_squared() < 0.0001:
-		from = -Enemy.flat(hit.direction)
-	var facing := Enemy.flat(_brute.facing)
+		from = -Flat.of(hit.direction)
+	var facing := Flat.of(_brute.facing)
 	if from.length_squared() < 0.0001 or facing.length_squared() < 0.0001:
 		return true
 	var half := deg_to_rad(clampf(Guards.tuned(&"loader/armor_arc_deg"), 0.0, 360.0)) * 0.5
@@ -552,7 +552,7 @@ func _knocked_into_hazard() -> bool:
 		return false
 	# The edge's body holds a walker at its line (Arena: the pit's rail): the
 	# point is looked for EDGE_REACH past the body, so a body against it touches.
-	var ahead := _brute.global_position + Enemy.flat(push).normalized() * (_brute.body_radius + EDGE_REACH)
+	var ahead := _brute.global_position + Flat.of(push).normalized() * (_brute.body_radius + EDGE_REACH)
 	return arena.drop_at(ahead)
 
 
@@ -747,7 +747,7 @@ func _fly_off() -> void:
 		plate.reparent(root, false)
 		plate.global_transform = at
 		plate.visible = true
-		var out := Enemy.flat(at.origin - centre)
+		var out := Flat.of(at.origin - centre)
 		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
 		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": size})
 	_plates.clear()

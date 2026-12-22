@@ -231,7 +231,7 @@ func _pull(delta: float) -> void:
 	var hero := target as Player
 	if hero == null:
 		return
-	var offset := flat(global_position) - flat(hero.global_position)
+	var offset := Flat.of(global_position) - Flat.of(hero.global_position)
 	if offset.length() > tune(&"shredder/reach") + 0.05:
 		# A dash out of it (§8ях.8): the pull is over, no chew.
 		_enter(State.REST)
@@ -253,7 +253,7 @@ func _chew() -> void:
 	Events.sfx.emit(&"brute_slam", global_position)
 	var half := deg_to_rad(tune(&"shredder/chew_arc")) * 0.5
 	for found in player_hurtboxes_near(global_position, tune(&"shredder/chew_reach") + 0.4):
-		var offset := flat(found.global_position) - flat(global_position)
+		var offset := Flat.of(found.global_position) - Flat.of(global_position)
 		if offset.length() > 0.05 and _chew_direction.angle_to(offset.normalized()) > half:
 			continue
 		var friction := Tuning.f(&"player/friction", HERO_FRICTION)
@@ -270,7 +270,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	if hit.kind != HitInfo.KIND_MELEE and hit.kind != HitInfo.KIND_DRUM:
 		return
 	var from: Vector3 = hit.source.global_position if hit.source is Node3D and is_instance_valid(hit.source) else global_position - hit.direction
-	var offset := flat(from) - flat(global_position)
+	var offset := Flat.of(from) - Flat.of(global_position)
 	if offset.length() < 0.05:
 		return
 	if rad_to_deg(facing.angle_to(offset.normalized())) <= tune(&"shredder/front_deg") * 0.5:
@@ -288,7 +288,7 @@ func _interrupt() -> void:
 func _draw_ring() -> void:
 	var total := tune(&"shredder/pull_windup") if state == State.PULL_WINDUP else tune(&"shredder/pull_sec")
 	var done := 1.0 - clampf(_state_left / maxf(total, 0.001), 0.0, 1.0)
-	var centre := flat(global_position)
+	var centre := Flat.of(global_position)
 	telegraph.show_blast(centre, blast_outline(centre, tune(&"shredder/reach")), tune(&"shredder/reach"), done)
 
 

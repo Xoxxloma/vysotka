@@ -85,7 +85,7 @@ static func _double(name: StringName) -> Dictionary:
 ## Her body and a chunk's lying square (BossChunk: radius x FOOTPRINT) meet.
 static func _touches(boss: Boss, chunk: BossChunk) -> bool:
 	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
-	var d := Enemy.flat(boss.global_position) - Enemy.flat(chunk.at)
+	var d := Flat.of(boss.global_position) - Flat.of(chunk.at)
 	var nearest := Vector2(clampf(d.x, -half, half), clampf(d.z, -half, half))
 	return Vector2(d.x, d.z).distance_to(nearest) < boss.body_radius
 

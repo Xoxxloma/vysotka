@@ -72,7 +72,7 @@ func test_he_raids_only_from_behind_strikes_once_runs_on() -> bool:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		if courier.state == Courier.State.WARN and was != Courier.State.WARN:
-			var offset := Enemy.flat(courier.global_position) - Enemy.flat(_player.global_position)
+			var offset := Flat.of(courier.global_position) - Flat.of(_player.global_position)
 			angles.append(rad_to_deg(Vector3(0.0, 0.0, -1.0).angle_to(offset.normalized())))
 		was = courier.state
 	check(angles.size() >= 1, "he raids")

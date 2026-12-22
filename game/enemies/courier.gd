@@ -171,8 +171,8 @@ func _enter(next: State) -> void:
 			_patience_left = tune(&"courier/patience")
 			_stall_best = INF
 			separation_enabled = false
-			_from = flat(global_position)
-			var hero := flat(target.global_position)
+			_from = Flat.of(global_position)
+			var hero := Flat.of(target.global_position)
 			var to_hero := hero - _from
 			_way = to_hero.normalized() if to_hero.length() > 0.05 else facing
 			_length = to_hero.length() + tune(&"courier/through")
@@ -190,8 +190,8 @@ func _enter(next: State) -> void:
 ## Round the hero at his ring, towards his back, never standing; a raid from
 ## there - or, his patience out, from any side, going at him till he can.
 func _circle(delta: float) -> void:
-	var hero := flat(target.global_position)
-	var offset := flat(global_position) - hero
+	var hero := Flat.of(target.global_position)
+	var offset := Flat.of(global_position) - hero
 	_patience_left -= delta
 	_turn_held -= delta
 	var restless := _patience_left <= 0.0
@@ -281,14 +281,14 @@ func _hero_facing() -> Vector3:
 		aim.y = 0.0
 		if aim.length() > 0.05:
 			return aim.normalized()
-	var to_me := flat(global_position) - flat(target.global_position)
+	var to_me := Flat.of(global_position) - Flat.of(target.global_position)
 	return -to_me.normalized() if to_me.length() > 0.05 else Vector3.FORWARD
 
 
 ## The run along the fixed line: the hero in reach once; a wall met fast lays him
 ## down; the line run out - back to his circle.
 func _raid(_delta: float) -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	_run = here.distance_to(_from)
 	if not _struck:
 		for found in player_hurtboxes_near(here, body_radius + CASE_REACH + 0.4):
@@ -327,7 +327,7 @@ func _wall_hit() -> bool:
 		var body := collision.get_collider() as CollisionObject3D
 		if body == null or body.collision_layer & (Layers.WORLD | Layers.RAIL) == 0:
 			continue
-		var normal := flat(collision.get_normal())
+		var normal := Flat.of(collision.get_normal())
 		if normal.length_squared() > 0.25 and normal.normalized().dot(_way) <= -0.5:
 			return true
 	return false
@@ -335,7 +335,7 @@ func _wall_hit() -> bool:
 
 func _draw() -> void:
 	var to := _from + _way * _length
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	telegraph.show_path(here, to, here, LINE_WIDTH)
 
 

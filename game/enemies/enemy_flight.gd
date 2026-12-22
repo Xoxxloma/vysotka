@@ -38,7 +38,7 @@ func _check_wall_slam(pushed: Vector3) -> void:
 		var wall := collision.get_collider() as CollisionObject3D
 		if wall == null or wall.collision_layer & Layers.WORLD == 0:
 			continue
-		var normal := Enemy.flat(collision.get_normal())
+		var normal := Flat.of(collision.get_normal())
 		if normal.length_squared() < 0.25:
 			continue
 		normal = normal.normalized()
@@ -91,7 +91,7 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 		var other := node as Enemy
 		if other == null or other == e or not _bumpable(other):
 			continue
-		var to := Enemy.flat(other.global_position - e.global_position)
+		var to := Flat.of(other.global_position - e.global_position)
 		if to.length() < 0.001 or to.length() > e.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
 			continue
 		var speed := (pushed - other.knockback_velocity()).dot(to.normalized())
@@ -112,9 +112,9 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 			shield.break_now(Guards.CAUSE_KNOCKED)
 	# The blows at the physics frame's end: what reads a body knocked into it in its own
 	# tick (a Brigade's worker, «Чапаев») still finds the flier alive and flying.
-	_blow.call_deferred(e, slam_amount(fastest), Enemy.flat(e.global_position - first.global_position).normalized(), BUMP_TAG)
+	_blow.call_deferred(e, slam_amount(fastest), Flat.of(e.global_position - first.global_position).normalized(), BUMP_TAG)
 	for index in struck.size():
-		_blow.call_deferred(struck[index], slam_amount(speeds[index]), Enemy.flat(struck[index].global_position - e.global_position).normalized(), BUMPED_TAG)
+		_blow.call_deferred(struck[index], slam_amount(speeds[index]), Flat.of(struck[index].global_position - e.global_position).normalized(), BUMPED_TAG)
 	return true
 
 

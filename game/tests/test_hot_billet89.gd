@@ -165,10 +165,10 @@ func test_the_phantom_killed_throws_it_out_of_its_hand() -> bool:
 	# In its hand till it lets go: near the body, over the floor.
 	var bar := billet.find_child("Bar", true, false) as Node3D
 	var held := bar.global_position
-	check(Enemy.flat_distance(held, stood) < 1.2 and held.y > 0.6, "in its hand: %s" % held)
+	check(Flat.distance(held, stood) < 1.2 and held.y > 0.6, "in its hand: %s" % held)
 	await seconds(0.7)
 	check(billet.is_landed(), "§8яф.18 landed in its 0.6 s, the throw in them")
-	check(Enemy.flat_distance(bar.global_position, aim) < 0.05, "at its target")
+	check(Flat.distance(bar.global_position, aim) < 0.05, "at its target")
 	if is_instance_valid(player):
 		check(not String(player.current_animation).ends_with(LOOK.THROW), "the throw done, its death played on (%s)" % player.current_animation)
 	return true

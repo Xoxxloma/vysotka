@@ -198,7 +198,7 @@ func _hold_on_chain() -> void:
 		var other: Node3D = chain.b if chain.a == self else (chain.a if chain.b == self else null)
 		if other == null or not is_instance_valid(other):
 			continue
-		if chain.span() >= chain.length * most and Enemy.flat(global_position - other.global_position).dot(push) > 0.0:
+		if chain.span() >= chain.length * most and Flat.of(global_position - other.global_position).dot(push) > 0.0:
 			clear_knockback()
 			return
 

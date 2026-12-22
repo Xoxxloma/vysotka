@@ -196,7 +196,7 @@ func aim_direction() -> Vector3:
 
 ## Where the rivets leave.
 func muzzle() -> Vector3:
-	return flat(global_position) + _aim_direction * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
+	return Flat.of(global_position) + _aim_direction * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
 
 
 ## Where the aim line ends: the first wall along it.
@@ -204,7 +204,7 @@ func line_end() -> Vector3:
 	var from := muzzle()
 	var hit := _world_hit(from, from + _aim_direction * LINE_REACH)
 	var at: Variant = hit.get("position")
-	return flat(at as Vector3) if at is Vector3 else flat(from + _aim_direction * LINE_REACH)
+	return Flat.of(at as Vector3) if at is Vector3 else Flat.of(from + _aim_direction * LINE_REACH)
 
 
 ## True while it winds up the bottle (its short line on the floor).
@@ -226,10 +226,10 @@ func windup_left() -> float:
 ## Where the bottle would land now: where the target will be in
 ## `shooter/bottle_lead`, inside the room.
 func bottle_target() -> Vector3:
-	var at := flat(target.global_position) if has_live_target() else flat(global_position)
+	var at := Flat.of(target.global_position) if has_live_target() else Flat.of(global_position)
 	var moving: Variant = target.get(&"velocity") if has_live_target() else null
 	if moving is Vector3:
-		at += flat(moving as Vector3) * tune(&"shooter/bottle_lead")
+		at += Flat.of(moving as Vector3) * tune(&"shooter/bottle_lead")
 	var room := _room_rect()
 	if room.has_area():
 		var inner := room.grow(-0.5)
@@ -275,7 +275,7 @@ func _tick(delta: float) -> void:
 		State.WINDUP:
 			stop()
 			_bottle_at = bottle_target()
-			var toward := flat(_bottle_at) - flat(global_position)
+			var toward := Flat.of(_bottle_at) - Flat.of(global_position)
 			if toward.length_squared() > 0.0001:
 				_aim_direction = toward.normalized()
 				face(_aim_direction)
@@ -381,7 +381,7 @@ func _move(delta: float) -> bool:
 	if is_last_in_room():
 		_fleeing = false
 		_approaching = false
-		var stand := flat(global_position)
+		var stand := Flat.of(global_position)
 		if not clear and not _bottle_next:
 			stand = _pressed_goal(delta) if pressing else _stepping_out()
 		_walk(stand, delta)
@@ -404,17 +404,17 @@ func _move(delta: float) -> bool:
 		_approaching = false
 		_walk(_pressed_goal(delta), delta)
 		return false
-	var goal := flat(global_position)
+	var goal := Flat.of(global_position)
 	if _fleeing:
 		goal = _fall_back()
 		# Task 48.3 (the sweep of corridor_t): backed against a wall, its way back no
 		# way (the floor nearest it under CORNERED off) - it stands and shoots, never
 		# «falls back» on the spot for good.
-		if nav != null and flat(global_position).distance_to(_open_near(goal)) < CORNERED:
+		if nav != null and Flat.of(global_position).distance_to(_open_near(goal)) < CORNERED:
 			_fleeing = false
-			goal = flat(global_position)
+			goal = Flat.of(global_position)
 	elif _approaching:
-		goal = flat(target.global_position)
+		goal = Flat.of(target.global_position)
 	elif _bottle_next:
 		var spot := _keep_cover()
 		if spot != Vector3.INF:
@@ -461,7 +461,7 @@ func _on_obstacle_broken(_index: int, _break_class: StringName) -> void:
 ## (Enemy.sight_spot), else the target itself (its route goes round the cover).
 func _pressed_goal(delta: float) -> Vector3:
 	var spot := sight_spot(tune(&"shooter/keep_min"), tune(&"shooter/keep_max"), _gun_sees_from, delta)
-	return spot if spot != Vector3.INF else flat(target.global_position)
+	return spot if spot != Vector3.INF else Flat.of(target.global_position)
 
 
 ## The shot tokens are all another's (their attacks go on): its turn's wait.
@@ -480,10 +480,10 @@ func _may_shoot() -> bool:
 func _hide(delta: float) -> void:
 	var clear := line_is_clear(muzzle_towards_target(), target.global_position)
 	if press_for_sight(clear, not _bottle_next and not _turn_taken(), delta):
-		_walk(_pressed_goal(delta) if not clear else flat(global_position), delta)
+		_walk(_pressed_goal(delta) if not clear else Flat.of(global_position), delta)
 		return
 	if is_last_in_room():
-		_walk(flat(global_position), delta)
+		_walk(Flat.of(global_position), delta)
 		return
 	if distance_to_target() < tune(&"shooter/flee_range"):
 		_walk(_fall_back(), delta)
@@ -503,8 +503,8 @@ func _keep_cover() -> Vector3:
 ## The target too near: to another cover farther from it, COVER_APART from the
 ## one it keeps and not past the target; straight back when there is none.
 func _fall_back() -> Vector3:
-	var here := flat(global_position)
-	if _cover_in <= 0.0 or _cover == Vector3.INF or flat_distance(_cover, target.global_position) < tune(&"shooter/flee_range"):
+	var here := Flat.of(global_position)
+	if _cover_in <= 0.0 or _cover == Vector3.INF or Flat.distance(_cover, target.global_position) < tune(&"shooter/flee_range"):
 		_cover_in = COVER_EVERY
 		var left := _cover if _cover != Vector3.INF else here
 		_cover = _cover_spot(left)
@@ -523,8 +523,8 @@ func _cover_spot(left: Vector3) -> Vector3:
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena == null or arena.layout == null or not has_live_target():
 		return Vector3.INF
-	var here := flat(global_position)
-	var from := flat(target.global_position)
+	var here := Flat.of(global_position)
+	var from := Flat.of(target.global_position)
 	var keep_min := tune(&"shooter/keep_min")
 	var keep_max := tune(&"shooter/keep_max")
 	var best := Vector3.INF
@@ -534,7 +534,7 @@ func _cover_spot(left: Vector3) -> Vector3:
 		if arena.layout.is_broken(index):
 			continue
 		var rect := arena.layout.obstacles[index]
-		var centre := flat(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
+		var centre := Flat.of(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
 		var away := centre - from
 		if away.length_squared() < 0.0001:
 			continue
@@ -562,7 +562,7 @@ func _cover_spot(left: Vector3) -> Vector3:
 
 
 func _walk(goal: Vector3, delta: float) -> void:
-	if flat_distance(goal, global_position) > SETTLE:
+	if Flat.distance(goal, global_position) > SETTLE:
 		walk_to(goal, tune(&"shooter/speed") * pace(), delta)
 	else:
 		stop()
@@ -574,7 +574,7 @@ func _walk(goal: Vector3, delta: float) -> void:
 
 ## The muzzle as it would be turned to the target now.
 func muzzle_towards_target() -> Vector3:
-	return flat(global_position) + direction_to_target() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
+	return Flat.of(global_position) + direction_to_target() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
 
 
 ## Where to stand to see the target: on the ring round it at the shooter's
@@ -582,8 +582,8 @@ func muzzle_towards_target() -> Vector3:
 ## the nearest spot to the shooter that is walkable and has a clear line; the
 ## target itself when there is none (it walks round the obstacle in the way).
 func _side_step() -> Vector3:
-	var here := flat(global_position)
-	var from := flat(target.global_position)
+	var here := Flat.of(global_position)
+	var from := Flat.of(target.global_position)
 	var bearing := here - from
 	if bearing.length_squared() < 0.0001:
 		return from
@@ -606,40 +606,40 @@ func _side_step() -> Vector3:
 
 ## True when the gun, held towards the target from `spot`, has a clear line to it.
 func _gun_sees_from(spot: Vector3) -> bool:
-	var from := flat(target.global_position)
-	var towards := from - flat(spot)
+	var from := Flat.of(target.global_position)
+	var towards := from - Flat.of(spot)
 	if towards.length_squared() < 0.0001:
 		return true
-	var gun := flat(spot) + towards.normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
+	var gun := Flat.of(spot) + towards.normalized() * MUZZLE_OUT + Vector3(0.0, MUZZLE_HEIGHT, 0.0)
 	return line_is_clear(gun, target.global_position)
 
 
 ## HIDE_BEHIND past the creep nearest to the shooter (within HIDE_REACH) on the
 ## line from the target, kept within the band; where it stands when no creep is near.
 func _hiding_spot() -> Vector3:
-	var from := flat(target.global_position)
+	var from := Flat.of(target.global_position)
 	var best: Enemy = null
 	var best_distance := HIDE_REACH
 	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var creep := node as Creep
 		if creep == null or not creep.is_active():
 			continue
-		var distance := flat_distance(creep.global_position, global_position)
+		var distance := Flat.distance(creep.global_position, global_position)
 		if distance < best_distance:
 			best_distance = distance
 			best = creep
 	if best == null:
-		return flat(global_position)
-	var away := flat(best.global_position) - from
+		return Flat.of(global_position)
+	var away := Flat.of(best.global_position) - from
 	if away.length_squared() < 0.0001:
-		return flat(global_position)
+		return Flat.of(global_position)
 	var reach := clampf(away.length() + HIDE_BEHIND, tune(&"shooter/keep_min"), tune(&"shooter/keep_max"))
 	return from + away.normalized() * reach
 
 
 ## The short aim line of the bottle: from the hand towards where it will land.
 func _draw_bottle_line() -> void:
-	var from := flat(global_position) + _aim_direction * MUZZLE_OUT
+	var from := Flat.of(global_position) + _aim_direction * MUZZLE_OUT
 	telegraph.show_line(from, from + _aim_direction * BOTTLE_LINE, LINE_WIDTH, Telegraph.ALPHA_STRONG)
 
 
@@ -654,7 +654,7 @@ func _throw_bottle() -> FireBottle:
 	var at := bottle_target()
 	var radius := tune(&"shooter/bottle_radius")
 	var bottle := FireBottle.new().setup(
-		self, flat(global_position) + _aim_direction * MUZZLE_OUT + Vector3(0.0, HAND_HEIGHT, 0.0), at,
+		self, Flat.of(global_position) + _aim_direction * MUZZLE_OUT + Vector3(0.0, HAND_HEIGHT, 0.0), at,
 		blast_outline(at, radius), radius, tune(&"shooter/bottle_flight"), _room_rect(), FirePuddle.room_of(self)
 	)
 	var parent := get_parent()
@@ -674,7 +674,7 @@ func _room_rect() -> Rect2:
 
 func _draw_line() -> void:
 	var alpha := Telegraph.ALPHA_STRONG if state == State.BURST else Telegraph.ALPHA_ZONE
-	telegraph.show_line(flat(muzzle()), line_end(), LINE_WIDTH, alpha)
+	telegraph.show_line(Flat.of(muzzle()), line_end(), LINE_WIDTH, alpha)
 
 
 ## One rivet along the line as it points now, and the flash at the muzzle.

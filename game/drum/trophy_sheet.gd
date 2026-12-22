@@ -46,11 +46,11 @@ func setup(p_hero: Node3D, p_target: Node3D, p_damage: float, index: int, count:
 	wait = maxf(p_wait, 0.0)
 	var side := Vector3.RIGHT
 	if is_instance_valid(p_hero) and is_instance_valid(p_target):
-		var way := Enemy.flat(p_target.global_position) - Enemy.flat(p_hero.global_position)
+		var way := Flat.of(p_target.global_position) - Flat.of(p_hero.global_position)
 		if way.length() > 0.01:
 			side = way.normalized().cross(Vector3.UP)
 	var spread := (float(index) - float(maxi(count, 1) - 1) * 0.5) * FAN
-	_from = (Enemy.flat(p_hero.global_position) if is_instance_valid(p_hero) else Vector3.ZERO) + side * spread + Vector3.UP * FROM_HEIGHT
+	_from = (Flat.of(p_hero.global_position) if is_instance_valid(p_hero) else Vector3.ZERO) + side * spread + Vector3.UP * FROM_HEIGHT
 	_to = _target_point()
 	return self
 
@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 ## Where it flies now: its enemy's chest, or where it was last.
 func _target_point() -> Vector3:
 	if TrophyDesync.alive_of(target.get_instance_id() if is_instance_valid(target) else 0) != null:
-		return Enemy.flat(target.global_position) + Vector3.UP * AT_HEIGHT
+		return Flat.of(target.global_position) + Vector3.UP * AT_HEIGHT
 	return _to
 
 
@@ -91,7 +91,7 @@ func _land() -> void:
 	landed = true
 	var enemy := TrophyDesync.alive_of(target.get_instance_id()) if is_instance_valid(target) else null
 	if enemy != null and damage > 0.0:
-		var way := Enemy.flat(enemy.global_position) - Enemy.flat(_from)
+		var way := Flat.of(enemy.global_position) - Flat.of(_from)
 		struck = Trophies.blow(hero if is_instance_valid(hero) else null, enemy, damage * Trophies.fist_scale(), way.normalized() if way.length() > 0.01 else Vector3.FORWARD, 0.0, Trophies.PERSONAL_FILE)
 	if is_inside_tree() and get_parent() != null:
 		ChamberFx.sparks_burst(get_parent(), global_position, 6, 2.0, 0.25)

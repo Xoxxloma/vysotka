@@ -84,8 +84,8 @@ func _tick(delta: float) -> void:
 	if _period_left <= 0.0 and zone == null:
 		_set_zone()
 	# §8яз: the last enemy of the room keeps no distance; it stands, its zones on.
-	var spot := flat(global_position) if is_last_in_room() else _keep_spot()
-	if flat_distance(spot, global_position) > ARRIVED:
+	var spot := Flat.of(global_position) if is_last_in_room() else _keep_spot()
+	if Flat.distance(spot, global_position) > ARRIVED:
 		walk_to(spot, tune(&"fixer/speed") * pace(), delta)
 	else:
 		stop()
@@ -118,8 +118,8 @@ func _on_hit_taken(hit: HitInfo) -> void:
 ## Where it wants to stand: away from the hero along the line it stands on,
 ## keep_min..keep_max from him, inside the room.
 func _keep_spot() -> Vector3:
-	var hero := flat(target.global_position)
-	var offset := flat(global_position) - hero
+	var hero := Flat.of(target.global_position)
+	var offset := Flat.of(global_position) - hero
 	if offset.length() < 0.01:
 		offset = -direction_to_target()
 	var near := tune(&"fixer/keep_min") + ARRIVED

@@ -329,8 +329,8 @@ func _circle(delta: float) -> void:
 	if AttackTokens.available(target, AttackTokens.MELEE):
 		_enter(State.CHASE)
 		return
-	var hero := flat(target.global_position)
-	var offset := flat(global_position) - hero
+	var hero := Flat.of(target.global_position)
+	var offset := Flat.of(global_position) - hero
 	var radius := lerpf(AttackTokens.tune(&"ai/circle_min"), AttackTokens.tune(&"ai/circle_max"), _ring_share)
 	_feint_in -= delta
 	if _feint_in <= 0.0 and offset.length() <= radius + 0.5:
@@ -343,7 +343,7 @@ func _circle(delta: float) -> void:
 	var turn := wrapf(wanted - at, -PI, PI)
 	var step := clampf(turn, -CIRCLE_STEP, CIRCLE_STEP)
 	var goal := _ring_spot(hero, radius, at + step)
-	if flat_distance(goal, global_position) > 0.2:
+	if Flat.distance(goal, global_position) > 0.2:
 		walk_to(goal, tune(&"creep/speed") * pace() * CIRCLE_PACE, delta)
 	else:
 		stop()
@@ -365,7 +365,7 @@ func _ring_spot(hero: Vector3, radius: float, angle: float) -> Vector3:
 			return spot
 		if walkable_fallback == Vector3.INF:
 			walkable_fallback = spot
-	return walkable_fallback if walkable_fallback != Vector3.INF else flat(global_position)
+	return walkable_fallback if walkable_fallback != Vector3.INF else Flat.of(global_position)
 
 
 ## True when nothing of the world stands between the camera and a creep at `spot`.
@@ -394,7 +394,7 @@ func _hero_facing() -> Vector3:
 		aim.y = 0.0
 		if aim.length() > 0.05:
 			return aim.normalized()
-	var to_me := flat(global_position) - flat(target.global_position)
+	var to_me := Flat.of(global_position) - Flat.of(target.global_position)
 	return -to_me.normalized() if to_me.length() > 0.05 else Vector3.FORWARD
 
 
@@ -404,7 +404,7 @@ func _strike() -> void:
 	for found in player_hurtboxes_near(global_position, tune(&"creep/hit_range")):
 		if _struck.has(found):
 			continue
-		var offset := flat(found.global_position) - flat(global_position)
+		var offset := Flat.of(found.global_position) - Flat.of(global_position)
 		if offset.length() > 0.05 and _attack_direction.angle_to(offset) > half_arc:
 			continue
 		var centre := Vector2(found.global_position.x, found.global_position.z)

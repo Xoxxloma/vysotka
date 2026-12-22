@@ -110,7 +110,7 @@ func _offer_rewards() -> void:
 ## Where the things of a choice stand: in a row across, ahead of the hero
 ## towards the middle of the room, each on free floor (else where he stands).
 func _reward_spots(count: int) -> Array[Vector3]:
-	var here := Enemy.flat(d._player.global_position)
+	var here := Flat.of(d._player.global_position)
 	var ahead := -here
 	ahead.y = 0.0
 	ahead = ahead.normalized() if ahead.length() > 0.5 else Vector3.FORWARD

@@ -40,7 +40,7 @@ func radius() -> float:
 ## True when `point` (flat) is within reach of a body at `from` looking along `along`, and
 ## within its half-circle.
 func in_reach(point: Vector3, from: Vector3, along: Vector3) -> bool:
-	var offset := Enemy.flat(point) - Enemy.flat(from)
+	var offset := Flat.of(point) - Flat.of(from)
 	if offset.length() > radius():
 		return false
 	if offset.length_squared() < 0.0001:
@@ -57,7 +57,7 @@ func may() -> bool:
 
 ## The windup begins: the zone fixed where it stands, along its front.
 func begin() -> void:
-	centre = Enemy.flat(b.global_position)
+	centre = Flat.of(b.global_position)
 	direction = b.facing
 	outline = sector(centre, direction)
 
@@ -73,7 +73,7 @@ func sector(from: Vector3, along: Vector3) -> PackedVector3Array:
 		var length := reach
 		var hit: Variant = b._world_hit(from, from + way * reach).get("position")
 		if hit is Vector3:
-			length = maxf(Enemy.flat_distance(hit, from) - Enemy.BLAST_WALL_GAP, 0.0)
+			length = maxf(Flat.distance(hit, from) - Enemy.BLAST_WALL_GAP, 0.0)
 		out.append(from + way * length)
 	return out
 
@@ -116,6 +116,6 @@ func clear() -> void:
 
 ## The bite on whoever stands at `at`: pushed away from its middle.
 func _hit(at: Vector3) -> HitInfo:
-	var away := Enemy.flat(at) - centre
+	var away := Flat.of(at) - centre
 	var way := away.normalized() if away.length_squared() > 0.0001 else direction
 	return HitInfo.make(tune(&"piano/bite_damage"), HitInfo.KIND_AREA, b, way, tune(&"piano/bite_knockback"), TAG)

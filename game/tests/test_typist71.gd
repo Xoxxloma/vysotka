@@ -181,7 +181,7 @@ func test_the_ribbon_3_s_she_stands_and_shoots_not() -> bool:
 	_company()
 	var typist := _typist(HERO + Vector3(0.0, 0.0, -7.0))
 	check(await _until(func() -> bool: return typist.is_changing_ribbon(), 4.5), "control: the ribbon")
-	var at := Enemy.flat(typist.global_position)
+	var at := Flat.of(typist.global_position)
 	# The hero walks up to her (nearer than her 4 m): she does not back off.
 	var close := at + Vector3(0.0, 0.0, 2.0)
 	var made := _letters_made
@@ -191,7 +191,7 @@ func test_the_ribbon_3_s_she_stands_and_shoots_not() -> bool:
 		await physics_frames(1)
 		_hold_player(close)
 		stood += 1.0 / 60.0
-		moved = maxf(moved, Enemy.flat(typist.global_position).distance_to(at))
+		moved = maxf(moved, Flat.of(typist.global_position).distance_to(at))
 	check_near(stood, 3.0, "§8ях.5 the ribbon 3 s", 0.06)
 	check(moved < 0.05, "§8ях.5 she stands where she is: %.3f m" % moved)
 	check_eq(_letters_made, made, "no letter in the pause")
@@ -199,7 +199,7 @@ func test_the_ribbon_3_s_she_stands_and_shoots_not() -> bool:
 	# The window over: she backs off from him as ever.
 	await seconds(0.5)
 	_hold_player(close)
-	check(Enemy.flat(typist.global_position).distance_to(at) > 0.3, "after the ribbon she backs off (he is within 4 m)")
+	check(Flat.of(typist.global_position).distance_to(at) > 0.3, "after the ribbon she backs off (he is within 4 m)")
 	return true
 
 
@@ -211,8 +211,8 @@ func test_she_keeps_6_to_9_metres() -> bool:
 	# No shots in the way of the walk: a second's wait for the first.
 	await seconds(1.3)
 	_hold_player()
-	var near_distance := Enemy.flat_distance(near.global_position, HERO)
-	var far_distance := Enemy.flat_distance(far.global_position, HERO)
+	var near_distance := Flat.distance(near.global_position, HERO)
+	var far_distance := Flat.distance(far.global_position, HERO)
 	check(near_distance >= 5.5 and near_distance <= 7.5, "§8ях.5 nearer than 4 m: she backs off to about 6 m: %.2f" % near_distance)
 	check(far_distance <= 9.2, "§8ях.5 farther than 9 m: she comes within 9: %.2f" % far_distance)
 	return true

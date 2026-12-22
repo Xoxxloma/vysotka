@@ -119,14 +119,14 @@ func _rams() -> void:
 		if other.knockback_velocity().length() < speed:
 			_rammed.erase(id)
 			continue
-		if _rammed.has(id) or flat_distance(other.global_position, global_position) > body_radius + other.body_radius + RAM_MARGIN:
+		if _rammed.has(id) or Flat.distance(other.global_position, global_position) > body_radius + other.body_radius + RAM_MARGIN:
 			continue
-		var at_it := Enemy.flat(global_position - other.global_position).normalized()
+		var at_it := Flat.of(global_position - other.global_position).normalized()
 		if other.knockback_velocity().normalized().dot(at_it) < RAM_AIM:
 			continue
 		_rammed[id] = true
 		# The hero's doing: he flung it (a blow, a wave, a ram of his).
-		hurtbox.take_hit(HitInfo.make(tune(&"roof/antenna_ram"), HitInfo.KIND_THROW, target, Enemy.flat(global_position - other.global_position).normalized(), 0.0, RAM_TAG))
+		hurtbox.take_hit(HitInfo.make(tune(&"roof/antenna_ram"), HitInfo.KIND_THROW, target, Flat.of(global_position - other.global_position).normalized(), 0.0, RAM_TAG))
 		other.clear_knockback()
 		other.stun(tune(&"enemy/wall_slam_stun"))
 
@@ -140,7 +140,7 @@ func _die(hit: HitInfo) -> void:
 	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.set_deferred(&"monitorable", false)
-	var away := Enemy.flat(hit.direction) if hit != null and hit.direction != Vector3.ZERO else Vector3.FORWARD
+	var away := Flat.of(hit.direction) if hit != null and hit.direction != Vector3.ZERO else Vector3.FORWARD
 	_fall_axis = Vector3.UP.cross(away.normalized() if away.length_squared() > 0.0001 else Vector3.FORWARD).normalized()
 	_fall_age = 0.0
 	if _light != null:

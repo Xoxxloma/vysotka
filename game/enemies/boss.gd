@@ -590,8 +590,8 @@ func squeezes() -> bool: return false
 func weapon_point() -> Vector3:
 	var tool: Node3D = _tools.get(persona)
 	if tool == null or not tool.is_inside_tree():
-		return flat(global_position)
-	return flat(tool.global_position)
+		return Flat.of(global_position)
+	return Flat.of(tool.global_position)
 
 
 ## The glitch of a change in the phase now, seconds.
@@ -970,7 +970,7 @@ func rng() -> RandomNumberGenerator:
 ## The way to where the hero will be in `seconds` (his walk now), flat.
 func lead_aim(seconds: float) -> Vector3:
 	var ahead := target.global_position + ((target as CharacterBody3D).velocity * seconds if target is CharacterBody3D else Vector3.ZERO)
-	var to := flat(ahead) - flat(global_position)
+	var to := Flat.of(ahead) - Flat.of(global_position)
 	return to.normalized() if to.length() > 0.1 else direction_to_target()
 
 
@@ -1045,7 +1045,7 @@ func _windup(blow: StringName) -> void:
 
 func _draw_windup() -> void:
 	combos.doubles.draw(self)
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	match attack:
 		LADLE:
 			telegraph.show_polygon(_ladle_outline(), Telegraph.ALPHA_ZONE)
@@ -1175,27 +1175,27 @@ func _tick_step(delta: float) -> void:
 ## The arc of a blow of the ladle before her.
 func _ladle_outline() -> PackedVector3Array:
 	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
-	return Telegraph.sweep_outline(flat(global_position), _aim, tune(&"boss/cook/ladle_range") + body_radius, half, 0.0)
+	return Telegraph.sweep_outline(Flat.of(global_position), _aim, tune(&"boss/cook/ladle_range") + body_radius, half, 0.0)
 
 
 func _ladle_hit() -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var half := deg_to_rad(tune(&"boss/cook/ladle_arc") * 0.5)
 	for found in player_hurtboxes_near(here, tune(&"boss/cook/ladle_range") + body_radius):
-		var to := flat(found.global_position) - here
+		var to := Flat.of(found.global_position) - here
 		if to.length_squared() < 0.0001 or absf(_aim.angle_to(to.normalized())) <= half:
 			found.take_hit(HitInfo.make(tune(&"boss/cook/ladle_damage"), HitInfo.KIND_MELEE, self, to.normalized(), 0.0, LADLE_TAG))
 
 
 ## The circle the blow from above lands in, before her.
 func _slam_centre() -> Vector3:
-	return flat(global_position) + _aim * (body_radius + tune(&"boss/cook/slam_radius"))
+	return Flat.of(global_position) + _aim * (body_radius + tune(&"boss/cook/slam_radius"))
 
 
 func _slam_hit() -> void:
 	var centre := _slam_centre()
 	for found in player_hurtboxes_near(centre, tune(&"boss/cook/slam_radius")):
-		var to := flat(found.global_position) - centre
+		var to := Flat.of(found.global_position) - centre
 		found.take_hit(HitInfo.make(tune(&"boss/cook/slam_damage"), HitInfo.KIND_MELEE, self, to.normalized() if to.length() > 0.01 else _aim, 0.0, SLAM_TAG))
 
 
@@ -1212,7 +1212,7 @@ func _knife_directions() -> Array[Vector3]:
 ## Where on the floor the knife thrown along `direction` starts (QA Q-26): in
 ## front of her, KNIFE_FRONT beyond her body, on its own line of the fan.
 func knife_start(direction: Vector3) -> Vector3:
-	return flat(global_position) + direction * (body_radius + KNIFE_FRONT)
+	return Flat.of(global_position) + direction * (body_radius + KNIFE_FRONT)
 
 
 func _throw_knives() -> void:
@@ -1231,10 +1231,10 @@ func _throw_knives() -> void:
 ## The mop's sweep round her: the hero in it (§7а.4; never her creeps, §7.4) pushed off;
 ## then 2-3 wet zones round her, till her change.
 func _sweep() -> void:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var radius := tune(&"boss/cleaner/sweep_radius") + body_radius
 	for found in player_hurtboxes_near(here, radius):
-		var away := (flat(found.global_position) - here)
+		var away := (Flat.of(found.global_position) - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else facing
 		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), MOP_TAG))
 	var room := Rivet.room_of(self)
@@ -1252,7 +1252,7 @@ func _sweep() -> void:
 func _spots_round(count: int, near: float, far: float, size: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var start := _rng.randf() * TAU
 	for tries in 24:
 		if out.size() >= count:
@@ -1410,7 +1410,7 @@ func _tick_falls(delta: float) -> void:
 			continue
 		_falls.erase(fall)
 		# 79.3: off her way while she runs (BossRuns.off_way; INF - it does not fall).
-		var at: Vector3 = _runs.off_way(flat(target.global_position) if bool(fall["aimed"]) and has_live_target() else fall["at"], float(fall["radius"]))
+		var at: Vector3 = _runs.off_way(Flat.of(target.global_position) if bool(fall["aimed"]) and has_live_target() else fall["at"], float(fall["radius"]))
 		if at == Vector3.INF:
 			continue
 		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), float(fall["damage"]), float(fall["radius"]), tune(&"boss/cleaner/collapse_block"))
@@ -1429,7 +1429,7 @@ func _hit_ahead() -> bool:
 
 ## Off her path, to the side the point is on, and on ahead.
 func _off_path(point: Vector3) -> Vector3:
-	var to := flat(point) - flat(global_position)
+	var to := Flat.of(point) - Flat.of(global_position)
 	var side := to - _aim * to.dot(_aim)
 	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
 
@@ -1586,7 +1586,7 @@ func _tick_shield() -> void:
 	if _shield_wave().is_empty():
 		_break_shield(&"wave")
 		return
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == self:
@@ -1594,7 +1594,7 @@ func _tick_shield() -> void:
 		var push := other._knockback
 		if push.length() < tune(&"boss/concierge/break_speed"):
 			continue
-		var to_her := here - flat(other.global_position)
+		var to_her := here - Flat.of(other.global_position)
 		if to_her.length() <= body_radius + other.body_radius + 0.3 and push.dot(to_her) > 0.0:
 			_break_shield(&"thrown")
 			return
@@ -1650,14 +1650,14 @@ func _send_away() -> void:
 	for creep in _my_creeps():
 		creep.set_meta(LEAVING_META, true)
 		creep.target = null
-		var door := flat(creep.global_position)
+		var door := Flat.of(creep.global_position)
 		var best := INF
 		for entry in doors:
 			var at: Vector3 = entry.get("at", Vector3.ZERO)
-			var distance := flat(at).distance_to(flat(creep.global_position))
+			var distance := Flat.of(at).distance_to(Flat.of(creep.global_position))
 			if distance < best:
 				best = distance
-				door = flat(at)
+				door = Flat.of(at)
 		_leaving.append({"creep": creep, "door": door, "left": tune(&"boss/concierge/leave_sec")})
 
 
@@ -1674,7 +1674,7 @@ func _tick_leaving(delta: float) -> void:
 			continue
 		going["left"] = float(going["left"]) - delta
 		var door: Vector3 = going["door"]
-		var distance := flat(creep.global_position).distance_to(door)
+		var distance := Flat.of(creep.global_position).distance_to(door)
 		if float(going["left"]) <= 0.0 or distance <= LEAVE_AT:
 			_leaving.erase(going)
 			creep.queue_free()

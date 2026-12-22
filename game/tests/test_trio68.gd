@@ -97,7 +97,7 @@ func _ways(boss: Boss, place: Callable) -> Array[Vector3]:
 	var ways: Array[Vector3] = [boss._aim]
 	var waited := 0.0
 	while boss.state == Boss.State.CHARGE and waited < 3.0:
-		var hero: Variant = place.call(Enemy.flat(boss.global_position))
+		var hero: Variant = place.call(Flat.of(boss.global_position))
 		await _frame(hero)
 		waited += FRAME
 		if boss.state == Boss.State.CHARGE:
@@ -164,7 +164,7 @@ func test_her_run_quicker() -> bool:
 			waited += FRAME
 		await _frame()
 		await _frame()
-		check_near(Enemy.flat(boss.velocity).length(), 18.0, "68.4 phase %d: 18 m/s" % phase, 0.3)
+		check_near(Flat.of(boss.velocity).length(), 18.0, "68.4 phase %d: 18 m/s" % phase, 0.3)
 		await _end(boss)
 	return true
 

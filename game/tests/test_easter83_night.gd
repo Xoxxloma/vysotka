@@ -173,9 +173,9 @@ func test_one_blow_kills_an_enemy() -> bool:
 	_hit_enemy(first)
 	check((first.get_node(^"Health") as Health).is_dead(), "§8яяа.7 one blow of 1 kills")
 	var woken := enemies.filter(func(enemy: Node3D) -> bool:
-		return enemy != first and Enemy.flat_distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm") and not night.call(&"is_asleep", enemy))
+		return enemy != first and Flat.distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm") and not night.call(&"is_asleep", enemy))
 	var near := enemies.filter(func(enemy: Node3D) -> bool:
-		return enemy != first and Enemy.flat_distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm"))
+		return enemy != first and Flat.distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm"))
 	check_eq(woken.size(), near.size(), "its fall wakes the ones near")
 	for enemy in enemies.slice(1):
 		_hit_enemy(enemy)
@@ -213,7 +213,7 @@ func test_one_hit_restarts_the_room() -> bool:
 	check_eq(int(night.get(&"deaths")), 1, "a try's death")
 	check_near(_health().hp, entry, "§8яяа.7 his health of the way in")
 	check(not _health().is_dead(), "he stands")
-	check(Enemy.flat_distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "§8яяа.7 back at the way in")
+	check(Flat.distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "§8яяа.7 back at the way in")
 	var after: Array[Node3D] = night.call(&"alive")
 	check_eq(after.size(), before.size(), "§8яяа.7 the same enemies again, the killed too")
 	for index in mini(after.size(), before.size()):
@@ -374,7 +374,7 @@ func test_no_dash_line_over_the_restart() -> bool:
 		await physics_frames(1)
 		check(not line.visible, "frame %d: no line over the restart" % frame)
 	check_eq(int(night.get(&"deaths")), 1, "control: a try's death")
-	check(Enemy.flat_distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "control: at the way in")
+	check(Flat.distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "control: at the way in")
 	return true
 
 

@@ -90,13 +90,13 @@ func test_at_4_5_m_the_leap_and_its_hand() -> bool:
 		await physics_frames(1)
 		began += FRAME
 	check_near(began, 0.6, "its windup 0.6 s", 0.05)
-	var from := Enemy.flat(brute.global_position)
+	var from := Flat.of(brute.global_position)
 	var flew := 0.0
 	while brute.state == Brute.State.LEAP and flew < 1.0:
 		await physics_frames(1)
 		flew += FRAME
 	check(flew <= 0.4, "a quick jump: %.2f s" % flew)
-	var jump := Enemy.flat_distance(brute.global_position, from)
+	var jump := Flat.distance(brute.global_position, from)
 	check(jump > 2.0 and jump <= 4.05, "a jump short of him, 4 m at most: %.2f m" % jump)
 	var struck := _tagged(LEAP.TAG)
 	check_eq(struck.size(), 1, "its hand struck him once")
@@ -167,7 +167,7 @@ func test_head_on_at_2_4_m_it_steps_in_and_grabs() -> bool:
 	var brute := _brute(Vector3.ZERO)
 	brute.face(Vector3.FORWARD)
 	check(await _no_slam_until(brute, Brute.State.GRAB_WINDUP, 1.0), "task 60.12: head on at 2.4 m the grab, not the slam (state %d)" % brute.state)
-	check(Enemy.flat_distance(brute.global_position, _player.global_position) <= 1.6 * 1.2 + 0.05, "it stepped in to its hands' reach")
+	check(Flat.distance(brute.global_position, _player.global_position) <= 1.6 * 1.2 + 0.05, "it stepped in to its hands' reach")
 	return true
 
 

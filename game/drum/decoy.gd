@@ -110,7 +110,7 @@ func _take() -> void:
 		var enemy := node as Enemy
 		if enemy == null or enemy.target != _hero or ignores(enemy) or enemy.health == null or enemy.health.is_dead():
 			continue
-		if Enemy.flat_distance(enemy.global_position, global_position) > reach:
+		if Flat.distance(enemy.global_position, global_position) > reach:
 			continue
 		enemy.target = self
 		AttackTokens.release(enemy)

@@ -185,7 +185,7 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 					came[key] = clock
 					var way := _way_of(_director._arena.to_local(enemy.global_position))
 					ways[way] = int(ways.get(way, 0)) + 1
-				if not reached.has(key) and Enemy.flat_distance(enemy.global_position, hero.global_position) < REACHED:
+				if not reached.has(key) and Flat.distance(enemy.global_position, hero.global_position) < REACHED:
 					reached[key] = clock
 				if reached.has(key) and clock - float(reached[key]) >= FIGHT_SEC:
 					var hit := HitInfo.new()

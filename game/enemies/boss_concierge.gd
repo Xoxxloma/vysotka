@@ -158,7 +158,7 @@ func _begin(move: StringName) -> void:
 
 
 func _draw() -> void:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	var share := clampf(1.0 - _left / maxf(_windup, 0.01), 0.0, 1.0)
 	if _move == REBUFF:
 		b.telegraph.show_circle(here, b.tune(&"boss/concierge/rebuff_near"), share)
@@ -168,7 +168,7 @@ func _draw() -> void:
 
 func _cone() -> PackedVector3Array:
 	var half := deg_to_rad(b.tune(&"boss/concierge/blast_arc") * 0.5)
-	return Telegraph.sweep_outline(Enemy.flat(b.global_position), _aim, b.tune(&"boss/concierge/blast_range"), half, 0.0)
+	return Telegraph.sweep_outline(Flat.of(b.global_position), _aim, b.tune(&"boss/concierge/blast_range"), half, 0.0)
 
 
 func _strike() -> void:
@@ -187,10 +187,10 @@ func _strike() -> void:
 
 ## А: the keys round her - whoever is in the circle.
 func _rebuff() -> void:
-	var here := Enemy.flat(b.global_position)
+	var here := Flat.of(b.global_position)
 	Events.sfx.emit(REBUFF_SOUND, b.global_position)
 	for found in b.player_hurtboxes_near(here, b.tune(&"boss/concierge/rebuff_near")):
-		var away := Enemy.flat(found.global_position) - here
+		var away := Flat.of(found.global_position) - here
 		var way := away.normalized() if away.length() > 0.01 else b.direction_to_target()
 		var blow := HitInfo.make(b.tune(&"boss/concierge/rebuff_damage"), HitInfo.KIND_MELEE, b, way, b.tune(&"boss/concierge/rebuff_push"), REBUFF_TAG)
 		if found.take_hit(blow):
@@ -204,7 +204,7 @@ func _blast() -> void:
 	var hero := b.target as Player
 	if hero == null or hero.health.is_dead() or hero.is_dash_invulnerable():
 		return
-	var to := Enemy.flat(hero.global_position) - Enemy.flat(b.global_position)
+	var to := Flat.of(hero.global_position) - Flat.of(b.global_position)
 	if to.length() > b.tune(&"boss/concierge/blast_range") + Player.BODY_RADIUS:
 		return
 	if to.length() > 0.01 and absf(_aim.angle_to(to.normalized())) > deg_to_rad(b.tune(&"boss/concierge/blast_arc") * 0.5):

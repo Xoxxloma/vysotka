@@ -72,9 +72,9 @@ func _charge(boss: Boss, hero: Vector3, seconds: float) -> Array:
 		var now := boss.state == Boss.State.CHARGE
 		if now and not charging:
 			runs += 1
-			from = Enemy.flat(boss.global_position)
+			from = Flat.of(boss.global_position)
 		if now or charging:
-			longest = maxf(longest, Enemy.flat(boss.global_position).distance_to(from))
+			longest = maxf(longest, Flat.of(boss.global_position).distance_to(from))
 		charging = now
 	return [runs, longest, slips[0], crashes[0]]
 
@@ -88,7 +88,7 @@ func test_the_cleaner_s_run_ends_at_8_m_in_a_slip_then_she_turns() -> bool:
 	boss.window_opened.connect(func(blow: StringName, seconds: float) -> void: windows.append([blow, seconds]))
 	check_near(boss.tune(&"boss/cleaner/charge_reach"), 8.0, "§8яд.7 a run no further than 8 m")
 	boss._aim = Vector3(1.0, 0.0, 0.0)
-	var line := Enemy.flat(boss.global_position).distance_to(boss._runs.end_point())
+	var line := Flat.of(boss.global_position).distance_to(boss._runs.end_point())
 	check_near(line, 8.0, "§8яд.7 her run's line on the floor 8 m long", 0.05)
 	var got: Array = await _charge(boss, hero, 4.0)
 	check_eq(got[0], 1, "phase 1: one run")
@@ -146,7 +146,7 @@ func test_phases_2_3_keep_the_run_again_after_a_crash() -> bool:
 ## far she went (m), her x at the end]; the hero held at `hero`, at
 ## `aside` after the first blow.
 func _series(boss: Boss, hero: Vector3, aside: Vector3) -> Array:
-	var from := Enemy.flat(boss.global_position)
+	var from := Flat.of(boss.global_position)
 	boss.perform(Boss.LADLE)
 	var blows: int = boss._combo_left
 	var waited := 0.0
@@ -159,7 +159,7 @@ func _series(boss: Boss, hero: Vector3, aside: Vector3) -> Array:
 			first_done = true
 		_player.global_position = aside if first_done else hero
 		_player.health.heal(1000.0)
-	var at := Enemy.flat(boss.global_position)
+	var at := Flat.of(boss.global_position)
 	return [blows, waited, at.distance_to(from), at.x]
 
 
@@ -190,7 +190,7 @@ func test_the_ladle_s_step_never_into_the_hero() -> bool:
 	_player.global_position = hero
 	boss.become(Boss.COOK)
 	var got: Array = await _series(boss, hero, hero)
-	var gap := Enemy.flat(boss.global_position).distance_to(Enemy.flat(hero)) - boss.body_radius - Player.BODY_RADIUS
+	var gap := Flat.of(boss.global_position).distance_to(Flat.of(hero)) - boss.body_radius - Player.BODY_RADIUS
 	check(gap >= Boss.LADLE_STEP_GAP - 0.05, "§8яд.7 never a step into him: %.2f m between their bodies" % gap)
 	check(float(_taken.get(Boss.LADLE_TAG, 0.0)) >= boss.tune(&"boss/cook/ladle_damage") * int(got[0]), "her blows still reach him: %s" % [_taken])
 	_end()

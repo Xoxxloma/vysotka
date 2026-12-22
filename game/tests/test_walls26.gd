@@ -278,7 +278,7 @@ func test_a_fused_pressed_after_standing_free_keeps_its_place() -> bool:
 	fused.global_position = pressed
 	await _physics(40)
 	check_eq(fused.wall_rescues, 0, "the guard never put it back")
-	check(Enemy.flat_distance(fused.global_position, pressed) < 0.3, "at its place still: %s" % fused.global_position)
+	check(Flat.distance(fused.global_position, pressed) < 0.3, "at its place still: %s" % fused.global_position)
 	return true
 
 
@@ -295,9 +295,9 @@ func test_a_body_pressed_into_a_fused_moves_not_it() -> bool:
 	var creep := _enemy(CREEP_SCENE, spot + Vector3(0.3, 0.0, 0.0))
 	var loader := _enemy(LOADER_SCENE, spot + Vector3(-0.2, 0.0, 0.4))
 	await _physics(40)
-	check(Enemy.flat_distance(fused.global_position, spot) < 0.01, "the fused at its spot: %.3f m off" % Enemy.flat_distance(fused.global_position, spot))
-	check(Enemy.flat_distance(creep.global_position, spot) > fused.body_radius + creep.body_radius - 0.1, "the creep out of it: %.2f m apart" % Enemy.flat_distance(creep.global_position, spot))
-	check(Enemy.flat_distance(loader.global_position, spot) > fused.body_radius + loader.body_radius - 0.1, "the loader out of it: %.2f m apart" % Enemy.flat_distance(loader.global_position, spot))
+	check(Flat.distance(fused.global_position, spot) < 0.01, "the fused at its spot: %.3f m off" % Flat.distance(fused.global_position, spot))
+	check(Flat.distance(creep.global_position, spot) > fused.body_radius + creep.body_radius - 0.1, "the creep out of it: %.2f m apart" % Flat.distance(creep.global_position, spot))
+	check(Flat.distance(loader.global_position, spot) > fused.body_radius + loader.body_radius - 0.1, "the loader out of it: %.2f m apart" % Flat.distance(loader.global_position, spot))
 	return true
 
 
@@ -317,7 +317,7 @@ func test_a_body_pressed_in_a_little_goes_out_a_little() -> bool:
 		enemy._wall_check = Enemy.WALL_CHECK_FRAMES
 		rescued = enemy._out_of_walls() or rescued
 	check(rescued, "put out by the guard")
-	var moved := Enemy.flat_distance(enemy.global_position, pressed)
+	var moved := Flat.distance(enemy.global_position, pressed)
 	check(moved <= 0.15, "the least way: %.3f m" % moved)
 	check(_in_from_wall(enemy) >= enemy.body_radius - 0.005, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
 	return true
@@ -338,7 +338,7 @@ func test_pressed_again_on_the_spot_goes_further() -> bool:
 		for look in 2:
 			enemy._wall_check = Enemy.WALL_CHECK_FRAMES
 			enemy._out_of_walls()
-		moves.append(Enemy.flat_distance(enemy.global_position, pressed))
+		moves.append(Flat.distance(enemy.global_position, pressed))
 		await _physics(5)
 	check(moves[0] <= 0.15, "the first time the least way: %.3f m" % moves[0])
 	check(moves[1] >= RoomNav.CELL * 0.5, "back on its spot, the nav's cell: %.3f m" % moves[1])
@@ -362,5 +362,5 @@ func test_a_neighbour_pressed_in_does_not_put_it_into_the_wall() -> bool:
 		await _physics(1)
 		deepest = maxf(deepest, at_wall.body_radius - _in_from_wall(at_wall))
 	check(deepest <= Enemy.WALL_PRESS, "no deeper than %.2f into the wall: %.3f m" % [Enemy.WALL_PRESS, deepest])
-	check(Enemy.flat_distance(neighbour.global_position, at_wall.global_position) > 0.5, "control: they part (%.2f m)" % Enemy.flat_distance(neighbour.global_position, at_wall.global_position))
+	check(Flat.distance(neighbour.global_position, at_wall.global_position) > 0.5, "control: they part (%.2f m)" % Flat.distance(neighbour.global_position, at_wall.global_position))
 	return true

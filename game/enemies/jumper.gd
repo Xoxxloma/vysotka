@@ -92,7 +92,7 @@ func is_stuck() -> bool:
 
 ## Where its leap lands (the aim's centre); its place out of a leap.
 func aim_point() -> Vector3:
-	return _aim if state == State.LEAP else flat(global_position)
+	return _aim if state == State.LEAP else Flat.of(global_position)
 
 
 ## True while the aim follows the hero; false once it froze.
@@ -172,8 +172,8 @@ func _enter(next: State) -> void:
 			# Task 47.7 (Nos. 44-45): the spring's launch and the whistle down from above.
 			Events.sfx.emit(&"jumper_leap", global_position)
 			Events.sfx.emit(&"jumper_fall", global_position)
-			_leap_from = flat(global_position)
-			_aim = flat(target.global_position)
+			_leap_from = Flat.of(global_position)
+			_aim = Flat.of(target.global_position)
 			_leap_total = maxf(tune(&"jumper/aim_follow") + tune(&"jumper/aim_lock"), 0.05)
 			_state_left = _leap_total
 			# Over the others in the air: only the walls hold it.
@@ -190,14 +190,14 @@ func _enter(next: State) -> void:
 
 ## Hops about the ring round the hero; leaps with a token when its cooldown is out.
 func _roam(delta: float) -> void:
-	var hero := flat(target.global_position)
+	var hero := Flat.of(target.global_position)
 	var distance := distance_to_target()
 	if _cooldown_left <= 0.0 and distance <= tune(&"jumper/keep_max") + 1.0 and has_clear_line(target.global_position) \
 			and AttackTokens.take(target, AttackTokens.LEAP, self):
 		_enter(State.LEAP)
 		return
 	_hop_left -= delta
-	if _hop_left <= 0.0 or _roam_goal == Vector3.INF or flat_distance(_roam_goal, global_position) < 0.4:
+	if _hop_left <= 0.0 or _roam_goal == Vector3.INF or Flat.distance(_roam_goal, global_position) < 0.4:
 		_hop_left = HOP_SEC
 		_roam_goal = _ring_spot(hero)
 	walk_to(_roam_goal, tune(&"jumper/speed") * pace(), delta)
@@ -207,7 +207,7 @@ func _roam(delta: float) -> void:
 ## A spot of the ring `jumper/keep_min`-`jumper/keep_max` round the hero, a
 ## hop round from where it is (chaotic: its own clock picks the size and the side).
 func _ring_spot(hero: Vector3) -> Vector3:
-	var offset := flat(global_position) - hero
+	var offset := Flat.of(global_position) - hero
 	var at := atan2(offset.z, offset.x) if offset.length() > 0.05 else 0.0
 	var wobble := fposmod(_clock * 0.618034 + float(get_instance_id() % 97) * 0.1, 1.0)
 	if wobble < 0.3:
@@ -215,7 +215,7 @@ func _ring_spot(hero: Vector3) -> Vector3:
 	var radius := lerpf(tune(&"jumper/keep_min"), tune(&"jumper/keep_max"), fposmod(wobble * 1.7, 1.0))
 	var spot := hero + Vector3(cos(at + _side * HOP_TURN * wobble), 0.0, sin(at + _side * HOP_TURN * wobble)) * radius
 	if nav != null and not nav.is_walkable_line(spot, spot):
-		return hero + offset.normalized() * radius if offset.length() > 0.05 else flat(global_position)
+		return hero + offset.normalized() * radius if offset.length() > 0.05 else Flat.of(global_position)
 	return spot
 
 
@@ -224,12 +224,12 @@ func _ring_spot(hero: Vector3) -> Vector3:
 func _fly(delta: float) -> void:
 	_state_left -= delta
 	if is_instance_valid(target) and _leap_total - _state_left <= tune(&"jumper/aim_follow"):
-		var wanted := flat(target.global_position)
+		var wanted := Flat.of(target.global_position)
 		if nav == null or nav.is_walkable_line(wanted, wanted):
 			_aim = wanted
 	var done := clampf(1.0 - _state_left / _leap_total, 0.0, 1.0)
 	var there := _leap_from.lerp(_aim, done)
-	var step := there - flat(global_position)
+	var step := there - Flat.of(global_position)
 	velocity = step / maxf(get_physics_process_delta_time(), 0.0001)  # §8яо.2: this tick's real time (its leap's clock the world's)
 	move_and_slide()
 	_keep_on_floor()
@@ -250,12 +250,12 @@ func _land() -> void:
 	Events.sfx.emit(&"jumper_land", global_position)  # Task 47.7, No. 46.
 	velocity = Vector3.ZERO
 	_restore_body()
-	var at := flat(global_position)
+	var at := Flat.of(global_position)
 	var hurts := has_live_target()
 	for found in player_hurtboxes_near(at, tune(&"jumper/aim_radius")):
 		if not hurts:
 			break
-		var hit := HitInfo.make(tune(&"jumper/damage"), HitInfo.KIND_AREA, self, (flat(found.global_position) - at).normalized(), 0.0)
+		var hit := HitInfo.make(tune(&"jumper/damage"), HitInfo.KIND_AREA, self, (Flat.of(found.global_position) - at).normalized(), 0.0)
 		if found.health != null and found.health.invulnerable:
 			found.health.note_dodged(hit)
 			continue

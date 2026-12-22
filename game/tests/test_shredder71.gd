@@ -68,10 +68,10 @@ func test_the_pull_draws_him_in_then_the_chew() -> bool:
 	_begin(Vector3(0.0, 0.0, -4.0))
 	var shredder := _shredder(Vector3.ZERO)
 	check(await _until(func() -> bool: return shredder.is_pulling(), 2.0), "he pulls")
-	var from := Enemy.flat_distance(_player.global_position, shredder.global_position)
+	var from := Flat.distance(_player.global_position, shredder.global_position)
 	var hp := _player.health.hp
 	await seconds(1.0)
-	var now := Enemy.flat_distance(_player.global_position, shredder.global_position)
+	var now := Flat.distance(_player.global_position, shredder.global_position)
 	check(from - now > 2.0, "drawn in: %.2f -> %.2f m" % [from, now])
 	check(await _until(func() -> bool: return shredder.state == Shredder.State.CHEW_WINDUP, 1.5), "2 s, then the chew's windup")
 	await seconds(0.6)

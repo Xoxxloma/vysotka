@@ -69,7 +69,7 @@ func slow_round(player: Node3D) -> void:
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
-		if Enemy.flat_distance(enemy.global_position, player.global_position) <= radius + enemy.body_radius:
+		if Flat.distance(enemy.global_position, player.global_position) <= radius + enemy.body_radius:
 			enemy.slow(SLOW_HOLD, 1.0 - share)
 
 

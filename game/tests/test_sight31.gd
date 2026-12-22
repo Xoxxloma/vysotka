@@ -74,11 +74,11 @@ func _sees(enemy: Enemy) -> bool:
 
 
 func _route_length(enemy: Enemy) -> float:
-	var here := Enemy.flat(enemy.global_position)
+	var here := Flat.of(enemy.global_position)
 	var length := 0.0
-	for point in _arena.nav.find_path(here, Enemy.flat(_player.global_position)):
-		length += here.distance_to(Enemy.flat(point))
-		here = Enemy.flat(point)
+	for point in _arena.nav.find_path(here, Flat.of(_player.global_position)):
+		length += here.distance_to(Flat.of(point))
+		here = Flat.of(point)
 	return length
 
 
@@ -116,11 +116,11 @@ func _behind(role: StringName, machine: Rect2) -> void:
 	var blind_still := 0.0
 	var most_still := 0.0
 	var clock := 0.0
-	var was := Enemy.flat(enemy.global_position)
+	var was := Flat.of(enemy.global_position)
 	while clock < 3.0:
 		await physics_frames(1)
 		clock += TICK
-		var here := Enemy.flat(enemy.global_position)
+		var here := Flat.of(enemy.global_position)
 		var sees := _sees(enemy)
 		if sees and saw_at < 0.0:
 			saw_at = clock

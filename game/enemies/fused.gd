@@ -266,12 +266,12 @@ func _take_knocked() -> void:
 		return
 	_knocked_in[body.get_instance_id()] = true
 	# §8яш.1 (task 64.10): the wall's blow by the speed it came at him.
-	var speed := body.knockback_velocity().dot(flat(global_position - body.global_position).normalized())
+	var speed := body.knockback_velocity().dot(Flat.of(global_position - body.global_position).normalized())
 	var amount: float = body._flight.slam_amount(speed) * maxf(tune(&"fused/throw_scale"), 0.0)
 	var source := body.pushed_by()
-	var hit := PlayerDamage.hit(amount, HitInfo.KIND_THROW, source, flat(global_position - body.global_position).normalized(), 0.0, THROW_TAG) if source != null else HitInfo.make(amount, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0, THROW_TAG)
+	var hit := PlayerDamage.hit(amount, HitInfo.KIND_THROW, source, Flat.of(global_position - body.global_position).normalized(), 0.0, THROW_TAG) if source != null else HitInfo.make(amount, HitInfo.KIND_THROW, null, Vector3.ZERO, 0.0, THROW_TAG)
 	hurtbox.take_hit(hit)
-	body.call(&"_slam_into_wall", flat(body.global_position - global_position).normalized())
+	body.call(&"_slam_into_wall", Flat.of(body.global_position - global_position).normalized())
 
 
 ## §8т.7: an enemy thrown into him hits him `fused/throw_scale` times - the

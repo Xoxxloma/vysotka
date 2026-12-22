@@ -225,8 +225,8 @@ func test_its_blow_hurts_the_enemies_in_its_circle_not_the_hero_and_sets_them_ou
 	check_near(_player.health.hp, hero_hp, "the hero in its circle not hurt (task 44)", 0.01)
 	check_near(outside.health.hp, outside.health.max_hp, "outside its circle nobody")
 	var centre := chandelier.global_position
-	check(Enemy.flat(_player.global_position - centre).length() >= CHANDELIER.RADIUS + Player.BODY_RADIUS - 0.05, "the hero set out of its circle")
-	check(Enemy.flat(brute.global_position - centre).length() >= CHANDELIER.RADIUS + brute.body_radius - 0.05, "the brute set out too")
+	check(Flat.of(_player.global_position - centre).length() >= CHANDELIER.RADIUS + Player.BODY_RADIUS - 0.05, "the hero set out of its circle")
+	check(Flat.of(brute.global_position - centre).length() >= CHANDELIER.RADIUS + brute.body_radius - 0.05, "the brute set out too")
 	return true
 
 
@@ -273,7 +273,7 @@ func test_fallen_it_is_a_cover_and_a_switchboard_on_the_floor() -> bool:
 	var round := nav.find_path(Vector3(-5.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0))
 	check(round.size() > 1, "the nav goes round it now")
 	for point in round:
-		check(Enemy.flat(point).length() > CHANDELIER.RADIUS, "no turn of the way inside it")
+		check(Flat.of(point).length() > CHANDELIER.RADIUS, "no turn of the way inside it")
 	var shock := chandelier.call(&"shock") as EnvTarget
 	check(shock != null and shock.is_ready(), "a switchboard on the floor, ready")
 	var creep := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, 0.0))

@@ -88,7 +88,7 @@ static func _least_apart(residents: Array[WatchResident]) -> float:
 	var least := INF
 	for a in residents.size():
 		for b in range(a + 1, residents.size()):
-			least = minf(least, Enemy.flat(residents[a].global_position).distance_to(Enemy.flat(residents[b].global_position)))
+			least = minf(least, Flat.of(residents[a].global_position).distance_to(Flat.of(residents[b].global_position)))
 	return least
 
 
@@ -110,11 +110,11 @@ func test_six_residents_stand_round_their_target_each_on_its_place() -> bool:
 	residents = _trophies.residents()
 	check_eq(residents.size(), 6, "control: all six still standing")
 	check(_least_apart(residents) >= APART, "no two of the six in one figure: the nearest two %.2f m apart (at least %.1f)" % [_least_apart(residents), APART])
-	var centre := Enemy.flat(creep.global_position)
+	var centre := Flat.of(creep.global_position)
 	var reach := WatchResident.BODY + creep.body_radius + WatchResident.REACH
-	var to_hero := (Enemy.flat(_player.global_position) - centre).normalized()
+	var to_hero := (Flat.of(_player.global_position) - centre).normalized()
 	for resident in residents:
-		var off := Enemy.flat(resident.global_position) - centre
+		var off := Flat.of(resident.global_position) - centre
 		check(off.length() <= reach + 0.05, "place %d inside its blow's reach of the target: %.2f of %.2f m" % [resident.place, off.length(), reach])
 		check(off.length() >= WatchResident.BODY, "place %d not inside the target: %.2f m" % [resident.place, off.length()])
 		check(rad_to_deg(off.angle_to(to_hero)) >= WatchResident.HERO_GAP_DEG * 0.5 - 8.0, "place %d leaves the hero's side free: %.0f degrees off it" % [resident.place, rad_to_deg(off.angle_to(to_hero))])
@@ -137,11 +137,11 @@ func test_the_first_two_flank_the_hero_s_side() -> bool:
 	await seconds(2.0)
 	var residents := _trophies.residents()
 	check_eq(residents.size(), 2, "control: two residents")
-	var centre := Enemy.flat(creep.global_position)
-	var to_hero := (Enemy.flat(_player.global_position) - centre).normalized()
+	var centre := Flat.of(creep.global_position)
+	var to_hero := (Flat.of(_player.global_position) - centre).normalized()
 	var sides: Array[float] = []
 	for resident in residents:
-		var off := Enemy.flat(resident.global_position) - centre
+		var off := Flat.of(resident.global_position) - centre
 		var turn := rad_to_deg(to_hero.signed_angle_to(off, Vector3.UP))
 		sides.append(signf(turn))
 		check(absf(turn) > 30.0 and absf(turn) < 100.0, "at the hero's flank, not in front of him nor behind the target: %.0f degrees" % turn)
@@ -163,9 +163,9 @@ func test_with_no_enemy_each_keeps_its_place_round_the_hero() -> bool:
 	var residents := _trophies.residents()
 	check_eq(residents.size(), 6, "control: six residents with nobody to fight")
 	check(_least_apart(residents) >= APART, "no heap by the hero: the nearest two %.2f m apart (at least %.1f)" % [_least_apart(residents), APART])
-	var hero := Enemy.flat(_player.global_position)
+	var hero := Flat.of(_player.global_position)
 	for resident in residents:
-		var far := Enemy.flat(resident.global_position).distance_to(hero)
+		var far := Flat.of(resident.global_position).distance_to(hero)
 		check(far >= 1.0 and far <= WatchResident.KEEP_BY + 0.5, "place %d by the hero, not in him: %.2f m" % [resident.place, far])
 		check(resident.velocity.length() < 0.1, "place %d stands still on its place" % resident.place)
 	return true

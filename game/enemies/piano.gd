@@ -193,7 +193,7 @@ func _chase(delta: float) -> void:
 
 ## Its front turned towards `direction` by `piano/turn_deg` a second at most.
 func turn_to(direction: Vector3, delta: float) -> void:
-	var to := flat(direction)
+	var to := Flat.of(direction)
 	if to.length_squared() < 0.0001:
 		return
 	var angle := facing.signed_angle_to(to.normalized(), Vector3.UP)

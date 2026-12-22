@@ -236,7 +236,7 @@ func _free_point(player: Player, arena: Arena, centre: Vector3, radius: float, r
 
 func _near_crowd(point: Vector3, reach: float) -> bool:
 	for body in _crowd:
-		if Enemy.flat_distance(body.global_position, point) < reach:
+		if Flat.distance(body.global_position, point) < reach:
 			return true
 	return false
 

@@ -37,7 +37,7 @@ func _lead_route_to(here: Vector3, goal: Vector3) -> bool:
 		e._path_index = 0
 		e._path_goal = goal
 		return true
-	if e._path_index >= last or not e.nav.is_walkable_line(Enemy.flat(e._path[last - 1]), goal):
+	if e._path_index >= last or not e.nav.is_walkable_line(Flat.of(e._path[last - 1]), goal):
 		return false
 	e._path[last] = goal
 	e._path_goal = goal
@@ -112,8 +112,8 @@ func sight_spot(near: float, far: float, sees_from: Callable, delta: float) -> V
 func _find_sight(near: float, far: float, sees_from: Callable) -> Vector3:
 	if not e.has_live_target():
 		return Vector3.INF
-	var hero := Enemy.flat(e.target.global_position)
-	var here := Enemy.flat(e.global_position)
+	var hero := Flat.of(e.target.global_position)
+	var here := Flat.of(e.global_position)
 	var bearing := here - hero
 	bearing = bearing.normalized() if bearing.length_squared() > 0.0001 else Vector3.BACK
 	var room := e.room_nav.bounds().grow(-Enemy.SIGHT_ROOM_MARGIN) if e.room_nav != null else Rect2()
@@ -143,8 +143,8 @@ func _find_sight(near: float, far: float, sees_from: Callable) -> Vector3:
 		var length := 0.0
 		var at := here
 		for point in route:
-			length += at.distance_to(Enemy.flat(point))
-			at = Enemy.flat(point)
+			length += at.distance_to(Flat.of(point))
+			at = Flat.of(point)
 		if length < best_length:
 			best_length = length
 			best = spot

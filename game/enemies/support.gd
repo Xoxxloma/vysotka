@@ -139,12 +139,12 @@ func crowd_middle() -> Vector3:
 			continue
 		if other is Support:
 			if (other as Support).has_aura():
-				healers.append(flat(other.global_position))
+				healers.append(Flat.of(other.global_position))
 			continue
 		if other._takes_space():
-			crowd.append(flat(other.global_position))
+			crowd.append(Flat.of(other.global_position))
 	if crowd.is_empty():
-		return flat(global_position)
+		return Flat.of(global_position)
 	var own := _own_share(crowd, healers)
 	var spot := _mean(own if not own.is_empty() else crowd)
 	if room_nav != null:
@@ -168,7 +168,7 @@ func _body_round(spot: Vector3) -> float:
 		if other.health == null or other.health.is_dead() or not other._takes_space():
 			continue
 		var round := body_radius + other.body_radius + STEER_GAP
-		if flat_distance(other.global_position, spot) < round:
+		if Flat.distance(other.global_position, spot) < round:
 			most = maxf(most, round)
 	return most
 
@@ -177,7 +177,7 @@ func _body_round(spot: Vector3) -> float:
 func _own_share(crowd: Array[Vector3], healers: Array[Vector3]) -> Array[Vector3]:
 	if healers.is_empty():
 		return crowd
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var out: Array[Vector3] = []
 	for at in crowd:
 		var mine := true
@@ -200,14 +200,14 @@ static func _mean(points: Array[Vector3]) -> Vector3:
 ## Where it wants to stand: behind its shield as the hero sees it, 6-9 m from
 ## the hero, inside the room.
 func cover_point() -> Vector3:
-	var hero := flat(target.global_position)
-	var spot := flat(global_position)
+	var hero := Flat.of(target.global_position)
+	var spot := Flat.of(global_position)
 	var shield := shield_of()
 	if shield != null:
-		var away := flat(shield.global_position) - hero
+		var away := Flat.of(shield.global_position) - hero
 		if away.length() < 0.1:
-			away = flat(global_position) - hero
-		spot = flat(shield.global_position) + away.normalized() * BEHIND
+			away = Flat.of(global_position) - hero
+		spot = Flat.of(shield.global_position) + away.normalized() * BEHIND
 	var offset := spot - hero
 	if offset.length() < 0.01:
 		offset = -direction_to_target()
@@ -234,11 +234,11 @@ func shield_of() -> Enemy:
 		var other: Enemy = node
 		if (other.role != BRUTE and other.role != CREEP) or not other._takes_space():
 			continue
-		var distance := flat_distance(other.global_position, global_position)
+		var distance := Flat.distance(other.global_position, global_position)
 		if other.role == BRUTE:
-			if nearest_brute == null or distance < flat_distance(nearest_brute.global_position, global_position):
+			if nearest_brute == null or distance < Flat.distance(nearest_brute.global_position, global_position):
 				nearest_brute = other
-		elif nearest_other == null or distance < flat_distance(nearest_other.global_position, global_position):
+		elif nearest_other == null or distance < Flat.distance(nearest_other.global_position, global_position):
 			nearest_other = other
 	return nearest_brute if nearest_brute != null else nearest_other
 
@@ -258,7 +258,7 @@ func _tick(delta: float) -> void:
 			face(direction_to_target())
 		return
 	var spot := crowd_middle()
-	if flat_distance(spot, global_position) > ARRIVED + _body_round(spot):
+	if Flat.distance(spot, global_position) > ARRIVED + _body_round(spot):
 		walk_to(spot, speed, delta)
 		_face_the_way()
 	else:
@@ -296,7 +296,7 @@ static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: 
 		var other: Enemy = node
 		if other.health == null or other.health.is_dead() or not other._takes_space():
 			continue
-		if Enemy.flat_distance(other.global_position, owner.global_position) > reach:
+		if Flat.distance(other.global_position, owner.global_position) > reach:
 			continue
 		other.touch_aura(rage, rate)
 		members.append(other)
@@ -314,7 +314,7 @@ static func pop_aura(owner: Enemy, members: Array[Enemy], reach: float) -> Array
 	for other in members:
 		if is_instance_valid(other) and other.health != null and not other.health.is_dead():
 			other.clear_aura()
-			other.freeze(stun, Enemy.flat(other.global_position) - Enemy.flat(owner.global_position))
+			other.freeze(stun, Flat.of(other.global_position) - Flat.of(owner.global_position))
 			popped.append(other)
 	members.clear()
 	if owner.get_parent() != null:

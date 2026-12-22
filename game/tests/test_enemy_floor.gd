@@ -53,7 +53,7 @@ func _check_parted(enemies: Array[Enemy], label: String) -> void:
 			"%s: %s inside the room: %s" % [label, enemy.name, enemy.global_position])
 	for a in enemies.size():
 		for b in range(a + 1, enemies.size()):
-			var apart := Enemy.flat_distance(enemies[a].global_position, enemies[b].global_position)
+			var apart := Flat.distance(enemies[a].global_position, enemies[b].global_position)
 			check(apart > 0.3, "%s: %s and %s parted across the floor: %.2f m" % [label, enemies[a].name, enemies[b].name, apart])
 
 

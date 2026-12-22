@@ -81,7 +81,7 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	if host == null:
 		return true
 	var stage := arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
-	check(Enemy.flat_distance(host.global_position, stage) < 0.3, "§8яе.1 on his stage: %s" % host.global_position)
+	check(Flat.distance(host.global_position, stage) < 0.3, "§8яе.1 on his stage: %s" % host.global_position)
 	var hud := (_scene.get(&"overlay") as RunOverlay).hud
 	check(hud.is_boss_bar_shown(), "§8яе.2 his bar")
 	check_eq(hud.get_boss_marks(), PackedFloat32Array([0.75, 0.5, 0.25]), "§8яе.2 marked in four")

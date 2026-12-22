@@ -47,7 +47,7 @@ static func spots(boss: Boss, rng: RandomNumberGenerator) -> Array[Vector3]:
 		return out
 	var wanted := rng.randi_range(roundi(boss.tune(&"boss/cook/boil_puddles_min")), roundi(boss.tune(&"boss/cook/boil_puddles_max")))
 	var radius := boss.tune(&"boss/cook/boil_puddle_radius")
-	var hero := Enemy.flat(boss.target.global_position)
+	var hero := Flat.of(boss.target.global_position)
 	var way := Vector3.ZERO
 	if boss.target is CharacterBody3D:
 		var moving := (boss.target as CharacterBody3D).velocity
@@ -154,7 +154,7 @@ class BoilDrop extends Node3D:
 		var radius := boss.tune(&"boss/cook/boil_puddle_radius")
 		var damage := boss.tune(&"boss/cook/boil_damage")
 		for found in boss.player_hurtboxes_near(spot, radius):
-			var to := Enemy.flat(found.global_position) - spot
+			var to := Flat.of(found.global_position) - spot
 			found.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, boss, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 0.0, Boss.BOIL_TAG))
 		var hers := mine(boss)
 		for i in maxi(hers.size() + 1 - roundi(boss.tune(&"boss/cook/boil_puddle_cap")), 0):

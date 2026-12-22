@@ -420,10 +420,10 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 	# in as its own radius and EntryPoint.CLEAR.
 	var deeper := body_radius + EntryPoint.CLEAR - EntryPoint.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
-		at += Enemy.flat(inward).normalized() * deeper
+		at += Flat.of(inward).normalized() * deeper
 	# The spread the spawner gave round the way is kept, across the way only (Q-12).
-	var spread := flat(global_position) - flat(at)
-	var into := flat(inward).normalized()
+	var spread := Flat.of(global_position) - Flat.of(at)
+	var into := Flat.of(inward).normalized()
 	spread -= into * spread.dot(into)
 	if spread.length() > EntryPoint.SPREAD_MAX:
 		spread = Vector3.ZERO
@@ -431,7 +431,7 @@ func enter_from(entry: Dictionary, seconds: float) -> void:
 	_spawn_total = seconds
 	_spawn_left = seconds
 	health.invulnerable = true
-	_entry_velocity = flat(inward).normalized() * (EntryPoint.WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
+	_entry_velocity = Flat.of(inward).normalized() * (EntryPoint.WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
 	_entry_drop = EntryPoint.VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
 	_entering = true
 	face(inward)
@@ -742,12 +742,12 @@ func is_knocked() -> bool:
 static func knocked_into(target: Node3D, target_radius: float, reach: float) -> Enemy:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return null
-	var here := flat(target.global_position)
+	var here := Flat.of(target.global_position)
 	for node in target.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Enemy
 		if other == null or other == target or not other.is_knocked():
 			continue
-		var to_it := here - flat(other.global_position)
+		var to_it := here - Flat.of(other.global_position)
 		if to_it.length() <= target_radius + other.body_radius + reach and other.knockback_velocity().dot(to_it) > 0.0:
 			return other
 	return null
@@ -830,12 +830,12 @@ func has_live_target() -> bool:
 
 
 func distance_to_target() -> float:
-	return flat_distance(global_position, target.global_position)
+	return Flat.distance(global_position, target.global_position)
 
 
 ## Flat unit vector towards the target; `facing` when they share a position.
 func direction_to_target() -> Vector3:
-	var offset := flat(target.global_position) - flat(global_position)
+	var offset := Flat.of(target.global_position) - Flat.of(global_position)
 	if offset.length_squared() < 0.0001:
 		return facing
 	return offset.normalized()
@@ -846,8 +846,8 @@ func direction_to_target() -> Vector3:
 ## REPATH_SEC) and when the goal moved; a goal that moved but can still be
 ## walked to from the last turn of the route only changes the route's end.
 func walk_to(goal: Vector3, speed: float, delta: float) -> void:
-	var here := flat(global_position)
-	var flat_goal := flat(goal)
+	var here := Flat.of(global_position)
+	var flat_goal := Flat.of(goal)
 	_repath_left -= delta
 	var due := _repath_left <= 0.0
 	var goal_moved := _path_goal.distance_to(flat_goal) > REPATH_DISTANCE
@@ -859,12 +859,12 @@ func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	elif (due or goal_moved) and STEERING._take_search(here.distance_to(flat_goal)):
 		_steering._set_route(nav.find_path(here, flat_goal), here, flat_goal)
 	var reach := maxf(WAYPOINT_RADIUS, speed * delta)
-	while _path_index < _path.size() and here.distance_to(flat(_path[_path_index])) <= reach:
+	while _path_index < _path.size() and here.distance_to(Flat.of(_path[_path_index])) <= reach:
 		_path_index += 1
 	if _path_index >= _path.size():
 		move_velocity = Vector3.ZERO
 		return
-	var along := (flat(_path[_path_index]) - here).normalized()
+	var along := (Flat.of(_path[_path_index]) - here).normalized()
 	move_velocity = _steered(along, speed, delta) * speed
 
 
@@ -876,7 +876,7 @@ func stop() -> void:
 ## that stands still is in the way: the body heads for a point beside it and
 ## goes back to the route once it is past.
 func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
-	var here := flat(global_position)
+	var here := Flat.of(global_position)
 	var moved := here.distance_to(_steer_was_at)
 	_steer_was_at = here
 	var right := Vector3(-along.z, 0.0, along.x)
@@ -903,7 +903,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 			continue
 		if not other._blocks():
 			continue
-		if flat(other.velocity).length() > STEER_SLOW_SPEED:
+		if Flat.of(other.velocity).length() > STEER_SLOW_SPEED:
 			continue
 		blocker_to = to
 		blocker_room = room
@@ -931,7 +931,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 		else:
 			# Head-on: a side that is the same every time for this enemy.
 			_steer_side = 1.0 if get_instance_id() % 2 == 0 else -1.0
-	if _path_index < _path.size() and flat(_path[_path_index]).distance_to(here + blocker_to) < blocker_room:
+	if _path_index < _path.size() and Flat.of(_path[_path_index]).distance_to(here + blocker_to) < blocker_room:
 		# The next turn of the route is where the other one stands: it cannot be
 		# reached. The route is looked at again as often as near a goal, and
 		# from the other side of that body it no longer has this turn.
@@ -968,7 +968,7 @@ func _steered(along: Vector3, speed: float, delta: float) -> Vector3:
 
 
 func face(direction: Vector3) -> void:
-	var flat_direction := flat(direction)
+	var flat_direction := Flat.of(direction)
 	if flat_direction.length_squared() < 0.0001:
 		return
 	facing = flat_direction.normalized()
@@ -1008,7 +1008,7 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 		if collider is not Hurtbox:
 			continue
 		var found: Hurtbox = collider
-		if out.has(found) or flat_distance(found.global_position, centre) > radius:
+		if out.has(found) or Flat.distance(found.global_position, centre) > radius:
 			continue
 		if _world_hit(centre, found.global_position).is_empty():
 			out.append(found)
@@ -1021,7 +1021,7 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 ## (player_hurtboxes_near()), so drawing this outline shows the real damage zone.
 func blast_outline(centre: Vector3, radius: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	var from := flat(centre)
+	var from := Flat.of(centre)
 	for i in BLAST_SEGMENTS:
 		var angle := TAU * float(i) / BLAST_SEGMENTS
 		var direction := Vector3(cos(angle), 0.0, sin(angle))
@@ -1030,7 +1030,7 @@ func blast_outline(centre: Vector3, radius: float) -> PackedVector3Array:
 		var hit_point: Variant = hit.get("position")
 		if hit_point is Vector3:
 			var wall: Vector3 = hit_point
-			reach = maxf(flat_distance(wall, from) - BLAST_WALL_GAP, 0.0)
+			reach = maxf(Flat.distance(wall, from) - BLAST_WALL_GAP, 0.0)
 		out.append(from + direction * reach)
 	return out
 
@@ -1042,16 +1042,6 @@ func _world_hit(from: Vector3, to: Vector3) -> Dictionary:
 		Vector3(from.x, EYE_HEIGHT, from.z), Vector3(to.x, EYE_HEIGHT, to.z), Layers.WORLD
 	)
 	return get_world_3d().direct_space_state.intersect_ray(query)
-
-
-## Flat.of's and Flat.distance's old names: their readers move to Flat in stage 2's sweep, which
-## removes these two.
-static func flat(point: Vector3) -> Vector3:
-	return Flat.of(point)
-
-
-static func flat_distance(a: Vector3, b: Vector3) -> float:
-	return Flat.distance(a, b)
 
 
 # --- for subclasses ---------------------------------------------------------

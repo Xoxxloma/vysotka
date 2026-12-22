@@ -95,7 +95,7 @@ func test_the_cleaner_runs_faster_in_phase_3() -> bool:
 		boss.perform(Boss.CHARGE)
 		check(await _until(func() -> bool: return boss.state == Boss.State.CHARGE, 2.0), "control: phase %d, her run" % phase)
 		await physics_frames(4)
-		speeds.append(Enemy.flat(boss.velocity).length())
+		speeds.append(Flat.of(boss.velocity).length())
 		boss.queue_free()
 		await physics_frames(2)
 	check_near(speeds[0], 18.0, "control: phase 2 at charge_speed 18 (68.4; was 15)", 0.3)
@@ -114,7 +114,7 @@ func test_the_cook_s_lunge_faster_in_phase_3() -> bool:
 		var fastest := 0.0
 		while boss.state == Boss.State.LUNGE:
 			await physics_frames(1)
-			fastest = maxf(fastest, Enemy.flat(boss.velocity).length())
+			fastest = maxf(fastest, Flat.of(boss.velocity).length())
 		speeds.append(fastest)
 		boss.queue_free()
 		await physics_frames(2)
@@ -129,9 +129,9 @@ func test_her_walk_faster_in_phase_3() -> bool:
 		var boss := await _begin(Vector3(-12.0, 0.0, 0.0), Vector3(12.0, 0.0, 0.0))
 		boss.phase = phase
 		boss.become(Boss.CONCIERGE)
-		await _until(func() -> bool: return Enemy.flat(boss.velocity).length() > 1.0, 2.0)
+		await _until(func() -> bool: return Flat.of(boss.velocity).length() > 1.0, 2.0)
 		await physics_frames(10)
-		speeds.append(Enemy.flat(boss.velocity).length())
+		speeds.append(Flat.of(boss.velocity).length())
 		boss.queue_free()
 		await physics_frames(2)
 	check(speeds[0] > 1.0, "control: phase 2, the concierge walks to him: %.2f m/s" % speeds[0])

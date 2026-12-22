@@ -54,7 +54,7 @@ func test_lone_healers_come_up_and_die_to_his_fists() -> bool:
 	check(waves.get_enemies().all(func(e: Node3D) -> bool: return e is Support), "control: nobody but the healers alive")
 	var far := 0.0
 	for healer in healers:
-		far = maxf(far, Enemy.flat_distance(healer.global_position, player.global_position))
+		far = maxf(far, Flat.distance(healer.global_position, player.global_position))
 	check(far > 5.0, "control: they came in far from him: %.1f m" % far)
 	check(healers.all(func(h: Support) -> bool: return not h.has_company()), "control: no company")
 	# §8яз (task 42): up to him within COME_SEC, CLOSE_UP off, facing him.

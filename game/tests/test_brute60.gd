@@ -133,11 +133,11 @@ func test_the_run_and_its_cooldown_from_the_end() -> bool:
 	_begin(Vector3(0.0, 0.0, -1.0))
 	var brute := _enemy(BRUTE_SCENE, Vector3(0.0, 0.0, 8.0), _player) as Brute
 	check(await _until(func() -> bool: return brute.state == Brute.State.CHARGE, 1.5), "control: it runs")
-	var from := Enemy.flat(brute.global_position)
+	var from := Flat.of(brute.global_position)
 	await physics_frames(6)
-	check_near(Enemy.flat(brute.velocity).length(), 14.0, "task 60.1: 14 m/s", 0.3)
+	check_near(Flat.of(brute.velocity).length(), 14.0, "task 60.1: 14 m/s", 0.3)
 	check(await _until(func() -> bool: return brute.state != Brute.State.CHARGE, 1.5), "control: its run over")
-	check_near(Enemy.flat_distance(brute.global_position, from), 10.0, "10 m on the open floor", 0.5)
+	check_near(Flat.distance(brute.global_position, from), 10.0, "10 m on the open floor", 0.5)
 	check_near(brute.charge_cooldown_left(), 2.5, "its next 2.5 s from the run's end", 0.05)
 	return true
 
@@ -154,7 +154,7 @@ func test_a_rest_between_its_attacks() -> bool:
 	while brute.state != Brute.State.LEAP_WINDUP and waited < 3.0:
 		await physics_frames(1)
 		waited += FRAME
-		_player.teleport(Enemy.flat(brute.global_position) + Vector3(0.0, 0.0, -4.5))
+		_player.teleport(Flat.of(brute.global_position) + Vector3(0.0, 0.0, -4.5))
 	check_near(waited, 1.5, "task 60.1: the next attack after 1.5 s", 0.1)
 	return true
 

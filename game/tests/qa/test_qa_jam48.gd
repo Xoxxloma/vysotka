@@ -199,7 +199,7 @@ func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 		waited += 0.1
 		for healer in healers:
 			if is_instance_valid(healer) and is_instance_valid(shooter):
-				deepest = maxf(deepest, healer.body_radius + shooter.body_radius - Enemy.flat_distance(healer.global_position, shooter.global_position))
+				deepest = maxf(deepest, healer.body_radius + shooter.body_radius - Flat.distance(healer.global_position, shooter.global_position))
 	Events.shooter_burst.disconnect(count)
 	var out := is_instance_valid(shooter) and shooter.distance_to_target() <= from - 2.0
 	check(deepest < PRESSED, "§8яз.1 the healers stand at its edge, never walk into it: pressed %.2f m" % deepest)
@@ -298,7 +298,7 @@ func test_a_shooter_with_a_wall_behind_stands_and_shoots() -> bool:
 	var wall_cell := arena.nav.nearest_open(Vector2(0.0, -10.3))
 	var at := arena.to_global(Vector3(wall_cell.x, 0.0, wall_cell.y))
 	var hit := tree.root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0.0, 0.8, 0.0), at + Vector3(0.0, 0.8, -WALL_BEHIND - 0.4), Layers.WORLD))
-	check(not hit.is_empty() and Enemy.flat_distance(hit["position"], at) <= WALL_BEHIND + 0.4, "control: a wall behind it within %.1f m" % (WALL_BEHIND + 0.4))
+	check(not hit.is_empty() and Flat.distance(hit["position"], at) <= WALL_BEHIND + 0.4, "control: a wall behind it within %.1f m" % (WALL_BEHIND + 0.4))
 	place_player(at + Vector3(0.0, 0.0, 4.4))
 	var shooter := spawn(&"shooter", at, true)
 	var company := arena.nav.nearest_open(Vector2(-12.0, -6.0))

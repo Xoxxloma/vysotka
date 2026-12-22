@@ -125,9 +125,9 @@ func _scan(delta: float) -> void:
 		_end_scan()
 		return
 	_scan_left -= delta
-	face(flat(_scanned.global_position) - flat(global_position))
-	var from := flat(global_position)
-	var to := flat(_scanned.global_position)
+	face(Flat.of(_scanned.global_position) - Flat.of(global_position))
+	var from := Flat.of(global_position)
+	var to := Flat.of(_scanned.global_position)
 	_line.show_path(from, to, from.lerp(to, clampf(1.0 - _scan_left / maxf(tune(&"copier/scan"), 0.001), 0.0, 1.0)), LINE_WIDTH)
 	if _scan_left > 0.0:
 		return
@@ -173,7 +173,7 @@ func _pick() -> Enemy:
 		alive += 1
 		if other == self or not _copyable(other):
 			continue
-		var distance := flat_distance(other.global_position, global_position)
+		var distance := Flat.distance(other.global_position, global_position)
 		if distance <= best_distance:
 			best_distance = distance
 			best = other
@@ -230,9 +230,9 @@ func make_copy(original: Enemy) -> Enemy:
 
 ## A walkable spot beside `original` for a body of `radius`.
 func _beside(original: Enemy, radius: float) -> Vector3:
-	var away := flat(original.global_position) - flat(global_position)
+	var away := Flat.of(original.global_position) - Flat.of(global_position)
 	var side := away.cross(Vector3.UP).normalized() if away.length() > 0.05 else Vector3.RIGHT
-	var at := flat(original.global_position) + side * (original.body_radius + radius + BESIDE)
+	var at := Flat.of(original.global_position) + side * (original.body_radius + radius + BESIDE)
 	if original.room_nav != null:
 		var open := original.room_nav.nearest_open(Vector2(at.x, at.z))
 		at = Vector3(open.x, 0.0, open.y)

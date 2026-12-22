@@ -98,12 +98,12 @@ func test_the_slam_and_the_piston_grow_with_it() -> bool:
 	var size := brute.body_size
 	check_near(size, 1.2, "control: the brute's size")
 	check_near(brute.call(&"_zone", &"brute/slam_radius"), Brute.TUNING[&"brute/slam_radius"] * size, "§8ж.4 the slam's radius grown")
-	brute.set(&"_piston_from", Brute.flat(brute.global_position))
+	brute.set(&"_piston_from", Flat.of(brute.global_position))
 	brute.set(&"_piston_direction", Vector3.FORWARD)
 	var strip := brute.piston_outline()
 	check_near(strip[0].distance_to(strip[1]), Brute.TUNING[&"brute/piston_width"] * size, "§8ж.4 the piston's strip as wide grown")
 	check_near(strip[1].distance_to(strip[2]), Brute.TUNING[&"brute/piston_length"], "its run as long: a reach, not the body")
-	var side := Brute.flat(brute.global_position) + Vector3.RIGHT * (Brute.TUNING[&"brute/piston_width"] * size * 0.5 - 0.05) + Vector3.FORWARD * 2.0
+	var side := Flat.of(brute.global_position) + Vector3.RIGHT * (Brute.TUNING[&"brute/piston_width"] * size * 0.5 - 0.05) + Vector3.FORWARD * 2.0
 	check(brute.in_piston_strip(side), "the hero at the grown strip's edge is in it")
 	Tuning.add_modifier(SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
 	var plain := _enemy(BRUTE_SCENE, false) as Brute
@@ -163,4 +163,4 @@ func test_the_elite_brute_passes_the_doors_and_the_ways_between_assemblies() -> 
 ## A route of `nav` from `from` ends within ENTRY_SNAP of `to`.
 static func _reaches(nav: RoomNav, from: Vector3, to: Vector3) -> bool:
 	var path := nav.find_path(from, to)
-	return not path.is_empty() and Brute.flat(path[-1]).distance_to(Brute.flat(to)) <= ENTRY_SNAP
+	return not path.is_empty() and Flat.of(path[-1]).distance_to(Flat.of(to)) <= ENTRY_SNAP

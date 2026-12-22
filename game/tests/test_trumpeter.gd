@@ -100,7 +100,7 @@ func test_an_enemy_in_the_cone_is_not_moved_nor_hurt() -> bool:
 	await seconds(1.0)
 	check_eq(trumpeter.hero_hits, 1, "control: the hero in the cone hit")
 	check(_player.global_position.z < hero_from.z - 0.5, "the hero pushed away from him")
-	check_near(Enemy.flat_distance(creep.global_position, from), 0.0, "the enemy not moved", 0.05)
+	check_near(Flat.distance(creep.global_position, from), 0.0, "the enemy not moved", 0.05)
 	check_near(creep.health.hp, hp, "the enemy not hurt", 0.01)
 	return true
 
@@ -132,7 +132,7 @@ func test_he_stands_at_a_wall_with_a_hazard_on_his_line() -> bool:
 	_creep(Vector3(-8.0, 0.0, -4.5))
 	var trumpeter := _trumpeter(Vector3(6.0, 0.0, 4.5))
 	check(await _until(func() -> bool:
-		return trumpeter.spot() != Vector3.INF and Enemy.flat_distance(trumpeter.global_position, trumpeter.spot()) < 0.5, 6.0), "he walks to his place")
+		return trumpeter.spot() != Vector3.INF and Flat.distance(trumpeter.global_position, trumpeter.spot()) < 0.5, 6.0), "he walks to his place")
 	var at := Vector2(trumpeter.global_position.x, trumpeter.global_position.z)
 	var half := _arena.layout.size * 0.5
 	var to_wall := minf(half.x - absf(at.x), half.y - absf(at.y))

@@ -111,7 +111,7 @@ func test_flung_into_a_live_section_out_into_a_dead_one_only_stunned() -> bool:
 	check(not is_instance_valid(at_live) or at_live.health.is_dead(), "out at the live section")
 	check(is_instance_valid(at_dead) and not at_dead.health.is_dead(), "at a dead one alive")
 	check(is_instance_valid(at_dead) and at_dead.health.hp < at_dead.health.max_hp, "a wall's blow (§2.15) there")
-	check(Enemy.flat(at_dead.global_position).z > -4.0, "the wall held it (it did not go over)")
+	check(Flat.of(at_dead.global_position).z > -4.0, "the wall held it (it did not go over)")
 	var shock := lights.call(&"panel", live[0]) as EnvTarget
 	check(shock != null and not shock.is_ready(), "the live section dark for env/recharge")
 	return true
@@ -322,7 +322,7 @@ func test_the_enemies_are_not_stuck_by_the_floor_changing() -> bool:
 			var creep := creeps[index]
 			if not is_instance_valid(creep) or creep.health.is_dead():
 				continue
-			if Enemy.flat(creep.global_position - _player.global_position).length() < 2.0:
+			if Flat.of(creep.global_position - _player.global_position).length() < 2.0:
 				reached += 1
 				still[index] = 0.0
 				continue

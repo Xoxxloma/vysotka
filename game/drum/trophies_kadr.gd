@@ -138,7 +138,7 @@ func _on_dodged(hit: HitInfo) -> void:
 		return
 	if foe.get_node_or_null(^"Hurtbox") is not Hurtbox or _answered.has(foe.get_instance_id()):
 		return
-	if Enemy.flat_distance(foe.global_position, _player.global_position) > tune(&"trophy/sign/reach"):
+	if Flat.distance(foe.global_position, _player.global_position) > tune(&"trophy/sign/reach"):
 		return
 	_answered[foe.get_instance_id()] = true
 	_answers.append({"id": foe.get_instance_id(), "crit": Trophies.crit_roll()})
@@ -152,12 +152,12 @@ func _answer(foe: Node3D, crit: float) -> void:
 	var amount := tune(&"trophy/sign/blow") * Tuning.f(&"fists/finisher_damage", Fists.TUNING[&"fists/finisher_damage"]) * Trophies.fist_scale() * crit
 	if Trophies.boss_body(foe):
 		amount *= maxf(tune(&"trophy/sign/boss"), 0.0)
-	var way := Enemy.flat(foe.global_position) - Enemy.flat(_player.global_position)
+	var way := Flat.of(foe.global_position) - Flat.of(_player.global_position)
 	if not Trophies.blow(_player, foe, amount, way.normalized() if way.length() > 0.01 else Vector3.FORWARD, 0.0, Trophies.FLOURISH, crit):
 		return
 	if foe.has_method(&"stun") and TrophyDesync.alive_of(foe.get_instance_id()) != null:
 		foe.call(&"stun", tune(&"trophy/sign/stun"))
-	Events.sfx.emit(&"trophy_sign", Enemy.flat(foe.global_position))
+	Events.sfx.emit(&"trophy_sign", Flat.of(foe.global_position))
 	Events.trophy_worked.emit(Trophies.FLOURISH, Trophies.PROC, 1.0)
 
 
@@ -176,7 +176,7 @@ func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var amount := maxf(tune(&"trophy/stamp/share"), 0.0) * hit.amount / scale
 	var size := maxf(tune(&"trophy/stamp/size"), 0.1)
-	var plate: Node3D = PLATE.new().setup(_player, Enemy.flat(enemy.global_position), Vector2(size, size), tune(&"trophy/stamp/delay"), amount, tune(&"trophy/stamp/stun"))
+	var plate: Node3D = PLATE.new().setup(_player, Flat.of(enemy.global_position), Vector2(size, size), tune(&"trophy/stamp/delay"), amount, tune(&"trophy/stamp/stun"))
 	_t._room().add_child(plate)
 	Events.trophy_worked.emit(Trophies.RUBBER_STAMP, Trophies.PROC, 1.0)
 
@@ -282,14 +282,14 @@ func _hear_breakdown() -> void:
 func _throw_file() -> void:
 	if _sheets <= 0 or not has(Trophies.PERSONAL_FILE) or not is_instance_valid(_player) or not is_instance_valid(_effects):
 		return
-	var at := Enemy.flat(_player.global_position)
+	var at := Flat.of(_player.global_position)
 	var near: Array[Node3D] = []
 	for enemy in _effects.targets():
-		if Enemy.flat_distance(enemy.global_position, at) <= CASE_REACH:
+		if Flat.distance(enemy.global_position, at) <= CASE_REACH:
 			near.append(enemy)
 	if near.is_empty():
 		return
-	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return Enemy.flat_distance(a.global_position, at) < Enemy.flat_distance(b.global_position, at))
+	near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return Flat.distance(a.global_position, at) < Flat.distance(b.global_position, at))
 	var damage := maxf(tune(&"trophy/case/damage"), 0.0)
 	for index in _sheets:
 		var sheet: Node3D = SHEET.new().setup(_player, near[index % near.size()], damage, index, _sheets, CASE_STAGGER * index)

@@ -33,7 +33,7 @@ func _room(mirrored: bool) -> void:
 
 ## How deep `a` and `b` press into each other (their bodies' sum less their distance).
 static func _press(a: Enemy, b: Enemy) -> float:
-	return a.body_radius + b.body_radius - Enemy.flat_distance(a.global_position, b.global_position)
+	return a.body_radius + b.body_radius - Flat.distance(a.global_position, b.global_position)
 
 
 func test_healers_never_pin_the_last_one_in_a_corner() -> bool:

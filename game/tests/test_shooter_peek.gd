@@ -70,13 +70,13 @@ func test_it_waits_behind_the_row_steps_out_to_aim_and_hides_to_reload() -> bool
 	var ready := shooter.tune(&"shooter/first_shot") - shooter.tune(&"shooter/aim")
 	await _until(shooter, func(_s: Shooter) -> bool: return false, ready - 0.2)
 	check_eq(shooter.state, Shooter.State.MOVE, "control: not aiming before its first shot")
-	check(Shooter.flat_distance(shooter.global_position, BEHIND) < 0.6, "§7 it waits behind its cover: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, BEHIND) < 0.6, "§7 it waits behind its cover: %s" % shooter.global_position)
 	check(_hidden(shooter), "§7 the row hides it from the hero")
 	# Then it steps out onto the hero's line and aims, without pacing.
 	var out := await _until(shooter, func(s: Shooter) -> bool: return s.state == Shooter.State.AIM, 4.0)
 	check(out < 2.0, "§7 it steps out and aims in under 2 s: %.2f s" % out)
 	check(not _hidden(shooter), "§7 it aims in the open, the hero sees it")
-	check(Shooter.flat_distance(shooter.global_position, BEHIND) > 1.0, "§7 out from behind the row: %s" % shooter.global_position)
+	check(Flat.distance(shooter.global_position, BEHIND) > 1.0, "§7 out from behind the row: %s" % shooter.global_position)
 	# The burst over, the reload takes it back behind the row.
 	await _until(shooter, func(s: Shooter) -> bool: return s.state == Shooter.State.RELOAD, 4.0)
 	check_eq(shooter.state, Shooter.State.RELOAD, "control: it reloads")
