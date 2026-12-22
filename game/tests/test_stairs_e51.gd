@@ -120,6 +120,9 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	check(_overlay().rest_hint_text() != "", "the rest's hint away from the card and the way up")
 	await _press_e()
 	check(_overlay().swap_screen.is_open(), "§8л.13 E elsewhere on the stairs: «Перемена»'s list as before")
+	# Shut from an idle frame, as a key shuts it: lifted inside a physics tick, the pause
+	# re-adds each awake body to the space's list (a «p_elem->_root» ERROR each).
+	await frames(1)
 	_overlay().swap_screen.close()
 	await physics_frames(3)
 	check(not _rest_screens_open() and not tree.paused, "control: its list shut, nothing swapped")

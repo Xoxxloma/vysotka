@@ -16,6 +16,10 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_specials"
 
 var _player: Player
+## The enemies' parent, the test's own: a kamikaze's wreck (KamikazeBlast.parts, RigidBody3D) goes
+## into its parent with no arena and is freed with it. Under the root it fell on awake into
+## the next files (21 «p_elem->_root» ERRORs after test_stairs_e51's unpause, K1 chunk 22).
+var _room: Node3D
 var _taken: Array[HitInfo] = []
 
 
@@ -26,6 +30,7 @@ func _begin(hero_at: Vector3 = Vector3.ZERO) -> void:
 	_player = PLAYER_SCENE.instantiate() as Player
 	_player.position = hero_at
 	add_node(_player)
+	_room = add_node(Node3D.new()) as Node3D
 	_taken = []
 	_player.health.damaged.connect(func(hit: HitInfo) -> void: _taken.append(hit))
 
@@ -39,7 +44,7 @@ func _enemy(scene: PackedScene, at: Vector3, target: Node3D = null) -> Enemy:
 	var enemy := scene.instantiate() as Enemy
 	enemy.setup(target, null)
 	enemy.position = at
-	add_node(enemy)
+	_room.add_child(enemy)
 	return enemy
 
 
