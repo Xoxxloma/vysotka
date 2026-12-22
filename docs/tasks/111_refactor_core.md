@@ -215,3 +215,10 @@
 Правило lead: при каждом изменении цели автора пересматривать весь оставшийся план, а не только текущий этап.
 - 3.4 готово: 9d7d2fa4, 9091e608. `enemy_base.tscn`, тест устройства 36 сцен, правило `enemy-scene`.
 - 2.6/2.2в готово: ed5519bb (тег удара), dd68103e (общая замена `Flat`, 158 файлов, делегаты удалены). `enemy.gd`: 0 layer-frame, 0 layer-up, потолок 779. 2.3б (часть 1) запущен на свободных папках: rooms, combat, pickups, ui, camera, env, audio. Всем дорожкам `-Jobs 2`: на машине было 7 прогонов.
+- 2.8б готово: 901c993a, 61dbebbc, eb23b338. Тексты карт, модулей и мета-перков на этапах 0–4 — байт в байт. `CardStage` — модель (shared), `CardLevels extends CardStage`. `CardMarks` с `class_name`.
+- **Решения lead:**
+  1. Наследование `CardLevels extends CardStage` оставить: это расширение (engineering §0.2), API прежний.
+  2. `meta_perks._decimal` → `Strings.decimal(v, 0.01)` отличается только при ручке F1 с третьим знаком — принять, это не баланс.
+- **Этап 5:**
+  - `Styles.STEP_KEY` и `Styles.step()` оставлены дверью: зовут `pause_build_screen`, `tier_rewards`, `upgrades`, 13 тестов. Перевести на `CardMarks` и удалить дверь;
+  - `drum.gd:344` `load().call("cap")` → модель `CardStage`.
