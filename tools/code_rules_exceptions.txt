@@ -2,8 +2,6 @@
 # Only the lead adds a line; a line goes when its violation is gone. «max N» - it may not grow (--lower lowers it).
 # The owner a role of .claude/agents/, until a date YYYY-MM-DD.
 
-file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines of code
-file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 895; 895 lines of code
 file | game/tests/qa/test_qa_colors.gd | game-qa-setup | 2027-01-31 | max 1145; 1145 lines of code
 file | game/tests/qa/test_qa_meta18.gd | game-qa-setup | 2027-01-31 | max 853; 853 lines of code
 file | game/tests/qa/test_qa_perks17.gd | game-qa-setup | 2027-01-31 | max 709; 709 lines of code
@@ -17,7 +15,6 @@ func | game/art/enemy_portraits.gd::_render | game-developer-3 | 2027-01-31 | ma
 func | game/art/fixer_look.gd::_dress_pack | game-developer-3 | 2027-01-31 | max 77; line 99, 77 lines of code
 func | game/art/flats_look.gd::_flat | game-developer-3 | 2027-01-31 | max 79; line 233, 79 lines of code
 func | game/art/holo_people.gd::_pose | game-developer-3 | 2027-01-31 | max 75; line 92, 75 lines of code
-func | game/art/hologram.gd::_build_product | game-developer-3 | 2027-01-31 | max 71; line 762, 71 lines of code
 func | game/art/light_poster.gd::_build | game-developer-3 | 2027-01-31 | max 73; line 126, 73 lines of code
 func | game/art/obstacle_look.gd::_mains | game-developer-3 | 2027-01-31 | max 64; line 429, 64 lines of code
 func | game/art/obstacle_look.gd::dress | game-developer-3 | 2027-01-31 | max 84; line 133, 84 lines of code
