@@ -142,3 +142,8 @@ func is_dash_invulnerable() -> bool:
 ## True while his input is obeyed.
 func has_control() -> bool:
 	return control_enabled
+
+
+## The walk the player asks for now: flat, at most 1 long; zero while his input is not obeyed. Doors read it.
+func get_move_input() -> Vector3:
+	return Vector3.ZERO

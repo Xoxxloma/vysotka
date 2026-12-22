@@ -4,6 +4,8 @@
 extends Node3D
 
 const NAME := "DoorStencil"
+## §8ям.2: the decrees' names and signs (the room's, below the run).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const GLOW_NAME := "DoorGlow"
 ## The paint lit of itself (unshaded: no light whitens it) this much over the ochre -
 ## a little past 1, glowing; the doorway's edge (its width, m, and its glow), the light at the
@@ -67,11 +69,11 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 		letters.rotation.x = -PI * 0.5
 		add_child(letters)
 	for index in decrees.size():
-		var texture := Decree.icon(decrees[index])
+		var texture := DECREE_LOOK.icon(decrees[index])
 		if texture == null:
 			continue
 		var at := Vector3(aside + size * 0.5 + DECREE_GAP + DECREE_SIZE * 0.5, LIFT, FROM_WALL + DECREE_SIZE * 0.5 + float(index) * (DECREE_SIZE + DECREE_GAP))
-		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, Decree.AMBER)
+		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
 	visible = true
 
 

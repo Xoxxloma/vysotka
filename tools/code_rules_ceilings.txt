@@ -1071,8 +1071,6 @@ layer-up | game/autoload/settings.gd | 1
 layer-up | game/env/breakable.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/tumbler.gd | 1
-layer-up | game/rooms/door.gd | 2
-layer-up | game/rooms/door_stencil.gd | 1
 layer-up | game/run/director/bosses.gd | 3
 layer-up | game/run/director/events.gd | 1
 layer-up | game/run/easter/night_look.gd | 1

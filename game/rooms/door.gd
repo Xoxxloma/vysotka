@@ -9,6 +9,8 @@ signal entered(kind: StringName)
 
 ## Every door of the room is in this group.
 const GROUP := &"doors"
+## §8ям.2: the decrees' names and signs (the room's, below the run).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const KIND_NEXT := &"next"
 const KIND_FIGHT := &"fight"
 const KIND_REST := &"rest"
@@ -189,7 +191,7 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 		var word := Tiers.title_of(type) if Tiers.TITLES.has(type) else String(type)
 		var decree: StringName = decrees[index] if index < decrees.size() else &""
 		if decree != &"":
-			word += " (%s)" % Decree.name_of(decree)
+			word += " (%s)" % DECREE_LOOK.name_of(decree)
 		words.append(word)
 	_scout_text = SCOUT_SEPARATOR.join(words)
 	_show()
@@ -200,7 +202,7 @@ func set_scout(types: Array, decrees: Array = []) -> void:
 func set_decrees(ids: Array) -> void:
 	_decree_ids.clear()
 	for id: StringName in ids:
-		if Decree.icon(id) != null:
+		if DECREE_LOOK.icon(id) != null:
 			_decree_ids.append(id)
 	if is_inside_tree():
 		_show()
@@ -449,7 +451,7 @@ func _player_pushes_in() -> bool:
 	var into := -global_basis.z
 	var edge := cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE
 	for body: Node3D in _trigger.get_overlapping_bodies():
-		var player := body as Player
+		var player := body as Hero
 		if player == null:
 			continue
 		var wanted := player.get_move_input()

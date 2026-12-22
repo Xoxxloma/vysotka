@@ -41,16 +41,13 @@ const SCRIPT_PATH := "res://run/decrees/%s.gd"
 ## §8ям.3: keys of the strings table: the plate's name and
 ## one-line rule, the boards' lines as the hero comes in (N from 1 while the
 ## table has it).
-const NAME_KEY := "DECREE_%s_NAME"
 const RULE_KEY := "DECREE_%s_RULE"
 const BOARD_KEY := "DECREE_%s_BOARD_%d"
 ## The most board lines looked for.
 const BOARD_MAX := 9
-## §8ям.2-3: the Housekeeper's amber - the signs, the plate, the mark; never red.
-const AMBER := NeonLook.AMBER
-## §8ям.2: the signs (tools/art/decree_icons.py: white lines, tinted AMBER) -
-## <id>.png for the door, <id>_small.png (a thicker line) for the HUD.
-const ICON_PATH := "res://art/ui/decrees/%s%s.png"
+## §8ям.2-3: its name, its sign and the Housekeeper's amber - the room's, below the run (the doors paint them).
+const SIGNS := preload("res://rooms/decree_look.gd")
+const AMBER := SIGNS.AMBER
 const GROUP := &"decrees"
 ## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
 const HUD_GROUP := &"decree_hud"
@@ -195,22 +192,22 @@ static func make(decree: StringName) -> Decree:
 	return made
 
 
-## The part of the strings' keys: CAPITAL, CROWDING and so on.
+## The part of the strings' keys: CAPITAL, CROWDING and so on (SIGNS').
 static func key_part(decree: StringName) -> String:
-	return String(decree).to_upper()
+	return SIGNS.key_part(decree)
 
 
 static func name_key(decree: StringName) -> StringName:
-	return StringName(NAME_KEY % key_part(decree))
+	return SIGNS.name_key(decree)
 
 
 static func rule_key(decree: StringName) -> StringName:
 	return StringName(RULE_KEY % key_part(decree))
 
 
-## The plate's name of `decree` (§8ям.3).
+## The plate's name of `decree` (§8ям.3; SIGNS').
 static func name_of(decree: StringName) -> String:
-	return Strings.of(name_key(decree))
+	return SIGNS.name_of(decree)
 
 
 ## The plate's one-line rule of `decree`.
@@ -224,11 +221,10 @@ static func board_keys(decree: StringName) -> Array[StringName]:
 	return numbered_keys(StringName(BOARD_KEY.replace("%s", key_part(decree))))
 
 
-## §8ям.2: the sign of `decree` (white, to be tinted AMBER); `small` the HUD's.
+## §8ям.2: the sign of `decree` (white, to be tinted AMBER); `small` the HUD's (SIGNS').
 ## Null with none.
 static func icon(decree: StringName, small: bool = false) -> Texture2D:
-	var path := ICON_PATH % [String(decree), "_small" if small else ""]
-	return load(path) as Texture2D if decree != &"" and ResourceLoader.exists(path) else null
+	return SIGNS.icon(decree, small)
 
 
 ## §8ям.3: one of the boards' lines of `decree` by `rng`; "" with none.
