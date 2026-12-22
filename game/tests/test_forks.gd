@@ -1,9 +1,5 @@
-## Task 6, the forks of the tier (rules §8а.5): every room of the pool has three
-## door places on its far wall, 3.5 m apart at least; a door opened as one of the
-## ways up (Door.KIND_STAIRS / KIND_VENT / KIND_FLATS, game-developer's paths)
-## opens dark with its hint over it, and its look draws the part of the building
-## beyond it - a flight of stairs, a torn vent, a flat's door ajar; walking in
-## tells its way.
+## Rules §8а.5: the tier's forks - three door places on every room's far wall, 3.5 m apart at least; a
+## door opened as a way up (stairs, vent, flats) shows its hint and draws the building beyond it.
 extends TestCase
 
 const HINTS: Dictionary[StringName, String] = {
@@ -55,6 +51,6 @@ func test_a_door_of_a_way_up_opens_dark_with_its_hint_and_its_part_of_the_buildi
 		var look := door.get_node_or_null(NodePath(DoorLook.NAME))
 		if RoomLook.available() and look != null:
 			var way := look.get_node_or_null(NodePath("Way_%s" % String(kinds[i]).capitalize())) as Node3D
-			# §8б.19 (47.4): a doorway cut through the wall shows its way beyond it.
+			# §8б.19: a doorway cut through the wall shows its way beyond it.
 			check((way != null and way.visible) or (door.through and (look as DoorLook).shows_beyond()), "§8а.5 %s: its part of the building" % kinds[i])
 	return true

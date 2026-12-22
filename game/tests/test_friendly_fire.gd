@@ -1,7 +1,5 @@
-## Task 110 (rules §7.4, the author: «убрать френдли файер у крипов — не один раз писал!!»;
-## 22.12: «пусть не будет френдли файера вообще у врагов»): an enemy's blow hurts and
-## pushes no enemy - the brute's slam spares every enemy in its circle, the hero in it
-## is hit as ever. Numbers are the rules', not the code's.
+## Rules §7.4: no friendly fire among enemies - an enemy's blow hurts and pushes no enemy (the brute's
+## slam spares every enemy in its circle), the hero in it is hit as ever. Numbers are the rules'.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -85,10 +83,9 @@ func _slamming_brute(at: Vector3, player_at: Vector3) -> Brute:
 	return _enemy(BRUTE_SCENE, at, _player) as Brute
 
 
-## Task 110, 60.2: the slam spares every enemy in the circle - unhurt, not pushed;
-## the hero in it is hit as ever.
+## Rules §7.4: the slam spares every enemy in the circle - unhurt, not pushed; the hero in it is hit.
 func test_the_slam_spares_every_enemy_in_the_circle() -> bool:
-	# The measures of this test are the scene's brute's (task 14, §8ж.4 grows it with its zones).
+	# The measures of this test are the scene's brute's (§8ж.4 grows it with its zones).
 	Tuning.add_modifier(SLAM_SOURCE, &"brute/scale", Tuning.Op.SET, 1.0)
 	_begin()
 	var centre := Vector3(0.0, 0.0, 3.0)

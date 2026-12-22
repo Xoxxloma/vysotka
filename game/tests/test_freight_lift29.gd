@@ -1,17 +1,6 @@
-## Task 29, §2 (the author): the freight lift through a shaft on tiers 1-2 - a
-## warning (the lamp lit and blinking, a light growing, the hum), then the pass
-## up or down (the clang, the thud as its floor goes by the room's), the cabin
-## hidden again; every `lift/period_min`..`max` s. No body: nothing is stopped
-## by it. Over `lift/cut_from` it dissolves (lift_cut.gdshader). Not in the
-## ventilation, not in the furnace, not in the shaft room - its cabin hangs
-## still in its shaft (the lead). Off in the tests unless pinned (TestCase).
-## §3: its load - 1 to 3 of its tier's ready props on its platform, each a model
-## and cut; empty at times; on tier 2 at times a still meat proxy, its cable up
-## the shaft. The lead after 339a377: the warning reads - the lamp's halo, the
-## light a band on the well's walls. §4: at psychosis 70+ now and then (once a
-## room) a thing of the real world rides in it - the empty car seat, the drip
-## stand, or warm headlights out of an empty cabin; reality's warm palette, no
-## violet, no glow.
+## The freight lift in its shaft on tiers 1-2: warning, pass, hidden cabin, no body, dissolving over
+## `lift/cut_from`, still in the ventilation, furnace and shaft room; its loads, and at high psychosis
+## a thing of the real world in warm light (story's «Кузов», «Крыша»). Off in tests unless pinned.
 extends TestCase
 
 
@@ -232,9 +221,7 @@ func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
 		check(figure.cable != null and not figure.cable.visible, "not its cable down to the floor")
 	if cable != null:
 		check(cable.get_aabb().end.y > 5.0, "the cable going up: %.1f m" % cable.get_aabb().end.y)
-	# The lead after task 33's full check: the figure, its port's bits and its cable
-	# dissolve over the cut as the rest of the cabin (the figure its toon's own cut,
-	# its ink line's too).
+	# The figure, its port's bits and its cable dissolve over the cut as the rest of the cabin.
 	var uncut: Array[String] = []
 	for node in load.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
@@ -265,8 +252,8 @@ func _cut_at(material: Material, from: float) -> bool:
 	return ink == null or is_equal_approx(float(ink.get_shader_parameter(&"cut_from")), from)
 
 
-## The lead after task 33's full check: the lift's draws by its room - the same
-## room the same loads pass by pass, never the clock's; another dress seed, others.
+## The lift's draws follow its room: the same room the same loads pass by pass, never the clock's;
+## another dress seed, others.
 func test_its_draws_by_the_room() -> bool:
 	var first: Array = []
 	for attempt in 2:

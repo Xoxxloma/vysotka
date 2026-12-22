@@ -1,13 +1,6 @@
-## Rules §8ян.3, task 33.2 (the author's playtest of build task-31d: «хилеры, которые
-## статичные: если в течение n времени в их радиусе никого нет — они
-## телепортируются ближе к драке»; the lead's numbers) - FusedRegroup: his aura
-## empty `fused/regroup_sec` 4 s, he sinks into the floor and grows out by a wall
-## or a machine where his aura holds an enemy, the spot nearest the hero but never
-## nearer than `fused/regroup_hero_min` 5 m, once in `fused/regroup_every` 8 s;
-## under way not hit, no aura; a flash as he goes and as he comes. TestCase pins
-## it off (fused/regroup_sec 0): he stays.
-## Task 33.6 (the critic, the lead): the run's log keeps each room's fused - where
-## he stood, the second he died, his moves.
+## Rules §8ян.3 - FusedRegroup: his aura empty `fused/regroup_sec`, he sinks and grows out by a wall or
+## machine where his aura holds an enemy, nearest the hero but not within `fused/regroup_hero_min`, once in
+## `fused/regroup_every`; untouchable under way. TestCase pins it off. The run log keeps each room's fused.
 extends TestCase
 
 const SOURCE := &"test_fused_regroup33"
@@ -138,8 +131,8 @@ func test_pinned_off_he_stays() -> bool:
 	return true
 
 
-## Task 33.6: the room's record - each fused where he stood (x, z), the second he
-## died in, his moves; -1 for one alive.
+## The run log's room record: each fused where he stood (x, z), the second he died in, his moves;
+## -1 for one alive.
 func test_the_log_keeps_the_fused() -> bool:
 	await _room(Vector3(10.0, 0.0, 4.0))
 	var metrics := FightMetrics.new()

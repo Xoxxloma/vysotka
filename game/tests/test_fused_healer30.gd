@@ -1,15 +1,6 @@
-## Rules §8як.9 since the author's question 41 (8 December: «может вообще
-## переработаем его в хилера? тогда он будет статичным (можно всю механику рельсов
-## убрать), аое будет огромный и нужно будет в первую очередь уничтожать их»;
-## cadf11f): the fused is the workshops' healer - he stands (no rail, no ride, no
-## rail drawn); his aura the healer's (§8як.18: 4 % of the most a second, +25 %
-## rage, a thin pulsing red ring) but fused/aura_radius 13.5 m (§8ял.7: ×1.5 of
-## the 9 m of cadf11f, the author); auras never stack
-## (his with his, his with a healer's); target number one, fused/hp 100; his
-## death pops it (the rage off at once, those in it frozen support/death_stun
-## 0.5 s, the ring's burst); his close blow stays (fused/strike 1; 0 none);
-## after the room's last wave his machine stalls and the aura goes out.
-## (Was test_fused_rail27: the rail, its ride and its drawing.)
+## Rules §8як.9, §8як.18, §8ял.7: the fused is the workshops' healer - he stands (no rail), his aura heals
+## and enrages in fused/aura_radius, auras never stack, his death pops it (support/death_stun), his close
+## blow stays (fused/strike), and after the room's last wave his machine stalls and the aura goes out.
 extends TestCase
 
 const SOURCE := &"test_fused_healer30"
@@ -87,8 +78,7 @@ func test_no_rail_drawn() -> bool:
 	return true
 
 
-## §8ял.7: 4 % of the most a second and the rage within 13.5 m (13 m off
-## in it, past the old 9 m); nothing at 15 m.
+## §8ял.7: 4 % of the most a second and the rage within the aura (13 m in it); nothing at 15 m.
 func test_his_aura_thirteen_and_a_half_metres() -> bool:
 	_begin()
 	var target := _target(Vector3(0.0, 0.0, 30.0))

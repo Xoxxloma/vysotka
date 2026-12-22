@@ -1,14 +1,6 @@
-## Rules §8э (task 21, idea 13; D-070): every screen by the gamepad alone - the
-## pad's events only (InputEventJoypadButton): the focus on the first element as
-## it opens, its frame seen, the D-pad reaches each, A presses, B goes back, LB/RB
-## the tabs; the mouse over a button never steals the focus from the stick; the
-## keys' lines by the device of the last input ({accept} {back} {choose}
-## {tab_left} {tab_right} {scrap} and the actions'). Slice A: the screens out of
-## a run - the flash warning, the menu, the settings (the tabs, a slider, a
-## rebinding), the end screen's keys, the credits' skip. Slice B: the run's - the
-## cards (A, X the extra answer), the install screen (B leaves, X scraps), the
-## carried modules' tabs (LB/RB), the shop before the climb (A), the chamber's
-## choice (B back), their keys' lines by the device.
+## Rules §8э: every screen by the gamepad alone - focus on the first element, its frame seen, the D-pad
+## reaches each, A presses, B goes back, LB/RB the tabs, the mouse never steals focus, key lines by the
+## last device; the screens out of a run and the run's own (cards, install, modules, shop, chambers).
 extends TestCase
 
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")

@@ -14,8 +14,8 @@ func _pad(button: JoyButton) -> void:
 		await frames(1)
 
 
-## Rules §8н.3 (task 19): Продолжить · Настройки · Выйти в меню, the focus on
-## the first; A presses it, B goes back to the game.
+## Rules §8н.3: Продолжить · Настройки · Выйти в меню, the focus on the first; A presses it, B goes back
+## to the game.
 func test_the_pause_menu_on_the_gamepad() -> bool:
 	var overlay := PauseOverlay.new()
 	overlay.leaves = false

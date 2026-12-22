@@ -1,9 +1,5 @@
-## Rules §8т.8 (task 21, the author, 6 December): the fixer's zone jams the drum.
-## While the hero stands in its field (after its warning): no recharge - neither
-## by the time nor by the fists; a shot a misfire (the strike uncharged, the
-## charge spent, «ОСЕЧКА · помехи»); out of
-## the field the recharge goes on where it stood; the warning jams nothing; only
-## the fixer touches the drum. Seen: the drum's circle grey, «ПОМЕХИ» in it.
+## Rules §8т.8: the fixer's zone jams the drum - in its field (after the warning) no recharge and a
+## shot misfires; out of it the recharge goes on where it stood; the warning jams nothing.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -125,11 +121,8 @@ func test_the_drum_grey_with_its_word_in_the_field() -> bool:
 	return true
 
 
-## Rules §8яд.7 (the critic's check of tier 2): in the field the shot ahead is
-## said a misfire - the mark over him grey and crossed, the fist dark, the
-## cursor dim with a grey hollow dot (the charge would go for nothing); an
-## overclocked one under the hammer grey too (§8яу.6: no violet, nothing fires).
-## Out of it as before.
+## Rules §8яд.7, §8яу.6: in the field the shot ahead reads as a misfire - the mark grey and crossed,
+## the fist dark, the cursor dim; an overclocked one under the hammer grey too. Out of it as before.
 func test_the_misfire_ahead_shown_in_the_field() -> bool:
 	_stage()
 	var device := Settings.last_device
