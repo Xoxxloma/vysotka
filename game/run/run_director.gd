@@ -895,11 +895,6 @@ func start_room(room: int = 0) -> void:
 	ctx.rooms._start_tier_room()
 
 
-## The old name of start_room() - the tests' till slice 4.6 moves them to it.
-func _start_tier_room() -> void:
-	start_room()
-
-
 # --- the decrees (rules §8ям, task 31) ------------------------------------------
 
 ## The decree of the room in progress, null for none.
