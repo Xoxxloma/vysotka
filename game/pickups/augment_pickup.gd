@@ -1,17 +1,6 @@
-## The container of an augmentation (rules §8б.7, task 8): the first two elites
-## of a tier drop it where they die (in front of the shaft's edge when they went
-## down it, as a module does, §8.9). A box glowing the hero's teal - the
-## augmentation goes into his drum - with «АУГМЕНТАЦИЯ» above it and the key's
-## hint near it; `interact` within REACH emits `taken`. The RunDirector answers:
-## in a fight «Аугментация — после боя», in a cleared room the choice of three.
-## Gone when the player leaves the room.
-## Rules §8щ.1 (task 21, idea 11): `trophy` - a boss's trophy where it fell (the
-## run going on): «ТРОФЕЙ»; the RunDirector offers its three.
-## Task 35.8, slice 1 (FindLook): its look «Кассета» - a steel cylinder, its core
-## the colour of the card its hologram shows (teal an active one, dim white a
-## passive one), a teal ring of light under it; a trophy's «Ящик» - a heavy case,
-## its lock, ring and light amber (the author's file, art-bible §2's exception), its
-## hologram its tier's trophies.
+## An augmentation's container dropped by a tier's first two elites (§8б.7), or a boss's trophy (§8щ.1):
+## the «Кассета» or «Ящик» look (FindLook) with its title and key hint; `interact` within REACH emits `taken`,
+## the RunDirector answers. Gone when the player leaves the room.
 class_name AugmentPickup
 extends Node3D
 
@@ -76,8 +65,8 @@ func _physics_process(delta: float) -> void:
 		taken.emit(self)
 
 
-## The hero's teal; a trophy's amber (task 35.8: its case's lock and ring; its
-## cards keep the trophy's cold white, §8щ.4).
+## The hero's teal; a trophy's amber (its case's lock and ring; its cards keep the trophy's cold white,
+## §8щ.4).
 func _color() -> Color:
 	return FindLook.AMBER if trophy else COLOR
 

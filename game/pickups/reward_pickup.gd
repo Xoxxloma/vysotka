@@ -1,8 +1,5 @@
-## A reward of the tier lying in a room (rules §8а.9): a thing of a choice - the
-## room puts two (three on the stairs) out, taking one takes the others away.
-## A pale block with the reward's name and number above it; near it the key's
-## hint; `interact` within REACH emits `taken`. The RunDirector applies it.
-## No signal colour: a reward is the world's, not the hero's or an enemy's.
+## A reward of the tier lying in a room (§8а.9): one of a choice, taking one takes the others away;
+## `interact` within REACH emits `taken`, the RunDirector applies it. No signal colour: a thing of the world.
 class_name RewardPickup
 extends Node3D
 
@@ -21,12 +18,10 @@ const COLOR := Color(0.95, 0.9, 0.78)
 ## Set before it enters the tree.
 var reward: StringName = &""
 var amount: float = 0.0
-## Task 49.P3: its title's key (`%d` its amount) in place of its reward's - the
-## stash's medkit («Аптечка +50»).
+## Its title's key (`%d` its amount) in place of its reward's: the stash's medkit («Аптечка +50»).
 var title_key: StringName = &""
-## Task 49.P3 (the author on the stash: «сделай такую же модель, как у карты»): an
-## upgrade's look (FindLook's ration, its ring and light, UpgradePickup's turn, title
-## and hint) in place of the pale block, its hologram card its amount («+50»).
+## The stash's look: an upgrade's (FindLook's ration, its ring and light, UpgradePickup's turn, title and hint)
+## in place of the pale block, its hologram card its amount («+50»).
 var parcel: bool = false
 
 var _block: MeshInstance3D
@@ -76,14 +71,14 @@ func _physics_process(delta: float) -> void:
 	if near:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
-		Events.sfx.emit(&"scrap_pick", Vector3.INF)  # Task 47.7b, No. 16.
+		Events.sfx.emit(&"scrap_pick", Vector3.INF)
 		taken.emit(self)
 
 
 ## What it says above it: the reward and its number.
 func title() -> String:
 	if title_key != &"":
-		# Task 83.2: a title with no number («Настоящее желание») as it is.
+		# A title with no number («Настоящее желание») as it is.
 		var text := Strings.of(title_key)
 		return text % roundi(amount) if text.contains("%") else text
 	return TierRewards.title(reward, amount)

@@ -1,19 +1,6 @@
-## Task 35.8, slice 1 (tasks/35-neighbours.md «Находки на полу»; the lead's plan of
-## 10 Dec): the look of the finds on the floor - one model a kind, what it holds shown
-## by its hologram card (FindHolo):
-## - «Паёк», an upgrade (UpgradePickup): a state parcel in wrapping paper and string;
-##   its card amber, going through the posters of the upgrades the run may still draw;
-## - «Кассета», an augmentation (AugmentPickup): a steel cylinder, its core glowing;
-##   its card the augmentations' (the run's pool and the passive ones), the core the
-##   card's colour - teal an active one, dim white a passive one (the author's);
-## - «Ящик», a boss's trophy (AugmentPickup.trophy): a heavy case, its lock amber; its
-##   card its tier's trophies.
-## Seen from above (the file's «Видно сверху»): a soft ring of light on the floor under
-## each - amber under the ration and the case (art-bible §2's exception, the lead), the
-## hero's teal under the cassette - and a small light lighting the floor.
-## Nothing of the game: the pickups' reach, titles, hints, groups and signals as before.
-## Engineering §7: its materials made once and kept (warm, the fighting room's build:
-## a cassette falls in a fight), its pictures loaded off the main thread (FindHolo).
+## The look of the finds on the floor, one model a kind with a hologram card (FindHolo) of what it holds:
+## «Паёк» (an upgrade), «Кассета» (an augmentation), «Ящик» (a boss's trophy), each with a ring of light under it.
+## Materials made once and warmed with the fighting room's build (§11.1); nothing of the game's rules here.
 class_name FindLook
 extends RefCounted
 
@@ -95,8 +82,7 @@ static func build(parent: Node3D, kind: Kind, shows: Array[String], tints: Array
 	return holder
 
 
-## The model of `kind` alone, standing on the floor round its middle, SIZES long
-## (the neighbours' stalls, game-developer2's 35.7); null without its art.
+## The model of `kind` alone, standing on the floor round its middle, SIZES long; null without its art.
 static func model(kind: Kind) -> Node3D:
 	var name: String = MODELS[kind]
 	var scene := ObstacleLook.scene_of(name)
@@ -223,8 +209,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 		holder.add_child(shown)
 	frame_texture()
 	dummy.free()
-	# A trophy's name on its card (FindHolo's caption): its letters drawn once at
-	# its size (the first case's frame 10-12 ms, its glyphs made then).
+	# A trophy's name on its card: its letters drawn once at its size, so the first case's frame makes no glyphs.
 	var letters := Label3D.new()
 	letters.font_size = HOLO.TEXT_SIZE
 	letters.pixel_size = HOLO.TEXT_PIXEL

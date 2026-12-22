@@ -1,10 +1,5 @@
-## Rules §8ч.1 (task 21, idea 9): a note lying in a cleared room by its wall - a
-## small sheet of paper on the floor, a warm light over it; near it «E —
-## подобрать»; `interact` within REACH emits `taken` (RunDirector: the archive,
-## the plaque «Записка: <title>»). No signal colour: a thing of the world.
-## Rules §8ч.6 (the critic's play review): seen as it falls - one flash of its
-## warm light (FLASH, down to LIGHT in FLASH_SEC) and «ЗАПИСКА» over it for
-## TITLE_SEC; its steady light LIGHT_REACH round (on light tiles too).
+## A note lying in a cleared room by its wall (§8ч.1): a sheet on the floor under a warm light, flashing as
+## it falls with «ЗАПИСКА» over it a while (§8ч.6); `interact` within REACH emits `taken`. No signal colour.
 class_name NotePickup
 extends Node3D
 
@@ -94,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	if near:
 		_hint.text = _hint_text()
 	if near and Input.is_action_just_pressed(&"interact"):
-		Events.sfx.emit(&"note_pick", Vector3.INF)  # Task 47.7b, No. 17.
+		Events.sfx.emit(&"note_pick", Vector3.INF)
 		taken.emit(self)
 
 

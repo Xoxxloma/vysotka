@@ -1,13 +1,6 @@
-## An upgrade lying in a cleared room (rules §8б.13, task 8): after every second
-## cleared fighting room, at the free point nearest the room's centre. «Паёк»
-## (FindLook; a steel ring on its edge till task 35.8) with «УЛУЧШЕНИЕ» above it;
-## near it the key's hint;
-## `interact` within REACH emits `taken`. The RunDirector opens the choice of
-## three. Gone when the player leaves the room.
-## No signal colour: an upgrade is cold steel, not the hero's, not an enemy's.
-## Task 35.8, slice 1: its look «Паёк» (FindLook) - a state parcel turning slowly, a
-## soft amber ring of light under it, over it an amber hologram going through the
-## posters of the upgrades the run may still draw.
+## An upgrade lying in a cleared room after every second cleared fighting room (§8б.13): the «Паёк» look
+## (FindLook) with «УЛУЧШЕНИЕ» above it; `interact` within REACH emits `taken`, the RunDirector opens the choice.
+## Gone when the player leaves the room; no signal colour.
 class_name UpgradePickup
 extends Node3D
 
