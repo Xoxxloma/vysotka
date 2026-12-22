@@ -9,22 +9,22 @@ const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
-## Task 68.2: the tier's wave - the ramp, the ambush, the full elite.
+## The tier's wave: the ramp, the ambush, the full elite.
 const TIER_WAVE := preload("res://run/tier_wave.gd")
-## Task 78.2-78.3: the house grows with the stage of the opening.
+## The house grows with the stage of the opening.
 const HOUSE_STAGE := preload("res://run/house_stage.gd")
-## Task 58: «Сцепка»'s look, warmed with the room (engineering §7).
+## «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
-## Task 77.6c: tier 3's «Пневмопочта» rooms take the post's things.
+## Tier 3's «Пневмопочта» rooms take the post's things.
 const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
 ## The boss's room's kind (_hall_of); NONE any other room's.
 enum Hall { NONE, BOSS, ROOF, KADROVIK, BRIGADE, STAND_IN }
 
 var d: RunDirector
 var ctx: RunContext
-## Task 62.3: the rest's refill made the hero's armour fuller (the rest's caption says it).
+## The rest's refill made the hero's armour fuller (the rest's caption says it).
 var _armor_filled: bool = false
-## §13.11 (task 76.2): the room's waves were composed as a crowded one of tier 3
+## §13.11: the room's waves were composed as a crowded one of tier 3
 ## (TierComposer.crowded: the typists' or the dense room) - its music's and TypistGate's cap (WaveDirector.crowded).
 var _crowd: bool = false
 ## The room in progress as room_started told it (RunDirector.room_info(), the run's log): its type, place,
@@ -96,17 +96,16 @@ func _rest_room() -> bool:
 
 
 func enter_room(fight: bool) -> void:
-	# Rules §8м.2 with task 59.6 (the author: «наверное надо восстанавливать только
-	# в комнатах отдыха»): «Броня» full as a rest starts (the tier's, the one before
-	# the boss; the stairs, _start_stairs) - no more in a fight, an event, the boss's.
+	# §8м.2: «Броня» full as a rest starts (the tier's, the one before the boss; the stairs,
+	# _start_stairs) - no more in a fight, an event, the boss's.
 	if _rest_room():
 		_refill_armor_told()
 	if fight:
-		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
+		# §8н.6: the kinds of enemy built once, before the fight.
 		warm_enemies.call_deferred()
 	# §8н.6: what the loader's threads have finished, held (PropPreload).
 	PropPreload.collect()
-	# Task 78.3: the house's growth by the stage - laid before the room's enemies come.
+	# The house's growth by the stage - laid before the room's enemies come.
 	HOUSE_STAGE.enter(d.run.level, fighting_ordinal())
 	_start_tier_room()
 
@@ -118,15 +117,15 @@ func warm_enemies() -> void:
 	if not d.is_inside_tree() or ctx.hero == null or not ctx.hero.is_inside_tree():
 		return
 	EnemyWarmup.warm(d, warm_scenes(), ctx.hero.global_position)
-	# Task 35.8 (engineering §7): the finds' materials and models, once a game.
+	# The finds' materials and models, once a game (engineering §7).
 	FindLook.warm(d, ctx.hero.global_position)
-	# Task 47: the water and the steam (the keys' trail the same kind), once a game.
+	# The water and the steam (the keys' trail the same kind), once a game.
 	WaterPuddle.warm(d, ctx.hero.global_position)
-	# Task 58: the trophies' «Сцепка» chain, «Горячий цех» billet, «Таран-привод»'s wet floor, once a game.
+	# The trophies' «Сцепка» chain, «Горячий цех» billet, «Таран-привод»'s wet floor, once a game.
 	COUPLING_LOOK.warm(d, ctx.hero.global_position)
 	HotBillet.warm(d, ctx.hero.global_position)
 	WetFloor.warm(d, ctx.hero.global_position)
-	# Task 101: the Kadrovik's trophies' plate and sheets, once a game.
+	# The Kadrovik's trophies' plate and sheets, once a game.
 	Trophies.warm(d, ctx.hero.global_position)
 
 
@@ -169,7 +168,7 @@ func _make_waves(rows: Array, rules: Array = []) -> Array[WaveDef]:
 	return waves
 
 
-## Rules §8с.13 (the critic's play-review): the rest's caption says what it
+## §8с.13: the rest's caption says what it
 ## did - «ОТДЫХ: здоровье +N, психоз −N», a part of none left out, «ОТДЫХ» alone
 ## when it did nothing.
 func _rest_caption(healed: float, taken: float) -> void:
@@ -183,14 +182,14 @@ func _rest_caption(healed: float, taken: float) -> void:
 	elif psychosis > 0:
 		text = Strings.of(CAPTION_REST) % psychosis
 	Events.caption_requested.emit(text, Events.CAPTION_INFO)
-	# Task 62.3: «БРОНЯ ПОЛНАЯ» after it when the rest filled the hero's armour.
+	# «БРОНЯ ПОЛНАЯ» after it when the rest filled the hero's armour.
 	if _armor_filled:
 		_armor_filled = false
 		var armor := Strings.of(CAPTION_ARMOR)
 		d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, Events.CAPTION_INFO))
 
 
-## Task 62.3 (§8яц.9): the hero's armour full at a rest and on the stairs; whether it
+## §8яц.9: the hero's armour full at a rest and on the stairs; whether it
 ## grew is kept for the rest's caption.
 func _refill_armor_told() -> void:
 	var hero := ctx.hero
@@ -210,7 +209,7 @@ func heal_told(amount: float) -> float:
 func end_room() -> void:
 	if d.state != RunDirector.State.FIGHT:
 		return
-	# Rules §8ям (task 31): a decree that holds the room lets it go itself
+	# §8ям: a decree that holds the room lets it go itself
 	# (decree_released); the others hear the fight is over.
 	if is_instance_valid(ctx.decrees.decree) and ctx.decrees.decree.is_begun():
 		if ctx.decrees.decree.holds_clear():
@@ -235,7 +234,7 @@ func end_room() -> void:
 		ctx.rewards.tier_room_rewards()
 	else:
 		ctx.rewards.offer_rewards()
-	# Rules §8ч (task 21): the fused switched off here - their card; a note.
+	# §8ч: the fused switched off here - their card; a note.
 	_open_fused_cards()
 	ctx.talks.maybe_drop_note()
 	d.open_doors()
@@ -252,7 +251,7 @@ func heal(amount: float) -> void:
 		Events.player_healed.emit(health.hp - before)
 
 
-## Rules §8б.19 (47.4): the room in progress comes before a fork whose doors are
+## §8б.19: the room in progress comes before a fork whose doors are
 ## spread over its walls - the tier's forks take turns (RoomTemplates.DOOR_SPREAD),
 ## the first of them by the run's seed and the tier.
 func fork_spread() -> bool:
@@ -302,7 +301,7 @@ func _clear_room_before() -> void:
 	ctx.rewards.new_room()
 
 
-## Rules §8ям (task 31): the room's decree (the plan's, or F1's) made, the room before's ended; its id, &"" none.
+## §8ям: the room's decree (the plan's, or F1's) made, the room before's ended; its id, &"" none.
 func _start_decree(slot: Dictionary, type: StringName) -> StringName:
 	ctx.decrees.end_decree()
 	var decree_id := ctx.decrees.decree_for(slot, type)
@@ -310,8 +309,8 @@ func _start_decree(slot: Dictionary, type: StringName) -> StringName:
 	return decree_id
 
 
-## Rules §8ям: the places the room is picked from - the decree's own (Капремонт, Уплотнение) before the
-## path's; S8: the chief's wide rooms; none (the path's pool) else.
+## §8ям: the places the room is picked from - the decree's own (Капремонт, Уплотнение) before the
+## path's; the chief's wide rooms (§8ях); none (the path's pool) else.
 func _decree_places(slot: Dictionary) -> Array[StringName]:
 	if ctx.decrees.decree != null:
 		return ctx.decrees.decree.templates(d.run.path, d.run.tier.number)
@@ -323,22 +322,22 @@ func _decree_places(slot: Dictionary) -> Array[StringName]:
 func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, decree_places: Array[StringName]) -> Dictionary:
 	var pick := {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 	if Tiers.FIGHTING.has(type):
-		# Rules §8с.13 (the lead after f3c37c7): a room with no machines (the sewing
-		# hall) only on an even fighting place - the odd ones keep their machines.
+		# §8с.13: a room with no machines (the sewing hall) only on an even fighting
+		# place - the odd ones keep their machines.
 		var machines := not def.base and Workshops.machine_room(fighting_ordinal())
 		var drawn := TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
 		if String(drawn["template"]) != "":
 			pick = drawn
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
-	elif type == Tiers.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
+	elif type == Tiers.EVENT:  # §8яп.2: its own small room, no fight's place.
 		pick["template"] = ctx.events.event_room()
 	elif type == Tiers.BOSS and not def.base:
 		pick["template"] = _upper_boss_template()
 	elif type == Tiers.BOSS:
 		pick["template"] = _template_const(&"TIER_BOSS", RoomTemplates.TIER_REST)
 	else:
-		# Rules §8с.4: tier 2's rests are the rest room set as the workshops; task 71
-		# S11: tier 3's as the institution (RoomTemplates.tier_prefix: "" on tier 1).
+		# §8с.4: tier 2's rests are the rest room set as the workshops, tier 3's as the
+		# institution (RoomTemplates.tier_prefix: "" on tier 1).
 		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(_template_const(&"TIER_REST", RoomTemplates.TIER_REST)))
 	return pick
 
@@ -353,11 +352,11 @@ func _meet_boss() -> bool:
 	return met_before
 
 
-## The room's layout from its place: task 13 (§8д.3-4, R-68) its assemblies by the run's picks and the
-## room's seed, its ways on, the post's things, its neon by the run's path and seed (§8д.12).
+## The room's layout from its place: its assemblies by the run's picks and the room's seed (§8д.3-4),
+## its ways on, the post's things, its neon by the run's path and seed (§8д.12).
 func _lay_out(slot: Dictionary, pick: Dictionary, def: TierDef) -> RoomLayout:
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], d.run.assembly_picks, hash([d.run.run_seed, d.run.level, d.run.room, &"assemblies"]), fork_spread())
-	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1 (39.5): a second way on only before a fork.
+	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1: a second way on only before a fork.
 	# Tier 3's «Пневмопочта» alone (TierDef.postal): tier 4's «Изнанка» walks the same t2_* forms without the post.
 	if def.postal: POSTAL_ROOMS.lay(layout)
 	layout.path = d.run.path
@@ -367,19 +366,19 @@ func _lay_out(slot: Dictionary, pick: Dictionary, def: TierDef) -> RoomLayout:
 
 ## Rules §8с.5, §8с.12: tier 2's machines - a belt or a press in every second
 ## fighting room of the tier, in place of old hazards.
-## Rules §8т.4 (task 21, idea 4): tier 2's roles of the room - which, how many
+## §8т.4: tier 2's roles of the room - which, how many
 ## fixers, where its fused stand (by its machines; three red sources at most). {} on tier 1, off a fight.
 func _room_roles(slot: Dictionary, type: StringName, layout: RoomLayout, def: TierDef) -> Dictionary:
 	if def.base or not Tiers.FIGHTING.has(type):
 		return {}
 	var ordinal := fighting_ordinal()
 	# §8с.13: the sure pair from the second machine room on, till one is laid.
-	# Task 77.6 (the author on tier 3: «станки убрать»): tier 2 alone lays machines (TierDef.machines) -
-	# tier 3's «Пневмопочта» rooms (tier 2's forms, t2_*) as its own (t3_*, Workshops.lay).
+	# Tier 2 alone lays machines (TierDef.machines): tier 3's «Пневмопочта» rooms (tier 2's
+	# forms, t2_*) lay as its own (t3_*, Workshops.lay).
 	var laid := Workshops.lay(layout, ordinal, hash([d.run.run_seed, d.run.level, d.run.room, &"machines"]), ordinal >= 3 and not d.run.pair_laid) if def.machines else {}
 	if laid.get("pair", false):
 		d.run.pair_laid = true
-	# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, 105.4 tier 4's «Изнанка» tier 3's.
+	# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, tier 4's «Изнанка» tier 3's.
 	if d.run.path == Tiers.VENT and not def.vent_roles:
 		return {}
 	var roles := workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
@@ -453,7 +452,7 @@ func _table_waves(slot: Dictionary, type: StringName, rng: RandomNumberGenerator
 			if d.run.extra_waves > 0 and not room_waves.is_empty():
 				room_waves.append((room_waves[-1] as Array).duplicate(true))
 				d.run.extra_waves -= 1
-				# §8яв.1 (the critic): its copy keeps one inspector a room.
+				# §8яв.1: its copy keeps one inspector a room.
 				if not def.base: Workforce.one_inspector(room_waves)
 			# Rules §8а.2: the next wave of the horde comes at half of the one before;
 			# §8в.15: the others at `tier/wave_next_share` of it killed.
@@ -492,7 +491,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 		"layout": layout.id,
 		"waves": wave_count,
 		"type": type,
-		# Rules §8а.8 (R-36): only the place is borrowed from a neighbour's pool; the enemies, rewards, scrap go by the chosen path.
+		# §8а.8: only the place is borrowed from a neighbour's pool; the enemies, rewards, scrap go by the chosen path.
 		"path": d.run.path,
 		"place_path": pick["path"],
 		"template": pick["template"],
@@ -502,7 +501,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 		"second_half": second,
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
 		"ordinal": fighting_ordinal(), "soft": 1 if soft else 0,
-		# Rules §8ям (task 31): its decree's id, &"" none.
+		# §8ям: its decree's id, &"" none.
 		"decree": decree_id if ctx.decrees.decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
@@ -536,7 +535,7 @@ func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], hall: Hall, met_bef
 			ctx.bosses.start_roof_fight(true)
 	if hall == Hall.BOSS or hall == Hall.KADROVIK:
 		ctx.bosses.seed_boss()
-		# Rules §8о.4 (task 20): her entrance before the fight - the full one at the
+		# §8о.4: her entrance before the fight - the full one at the
 		# first meeting (or with boss/intro_full), the cook's one line after; none in the Kadrovik's hall.
 		if d.tuned(&"boss/intro") >= 0.5 and hall != Hall.KADROVIK:
 			ctx.bosses.start_boss_intro(not met_before or d.tuned(&"boss/intro_full") >= 0.5)
@@ -555,7 +554,7 @@ func _begin_quiet(type: StringName, layout: RoomLayout) -> void:
 		_tier_rest()
 
 
-## Rules §8яэ.3 (task 71, «Сверхурочные»): the cleared room fights again - its
+## §8яэ.3 («Сверхурочные»): the cleared room fights again - its
 ## doors shut, every wave of its table (room_waves) once more by the room's
 ## rules; cleared again, it pays its reward again (end_room).
 func restart_waves() -> void:
@@ -565,7 +564,7 @@ func restart_waves() -> void:
 	var waves := _make_waves(room_waves, TierPlan.wave_rules(type, room_waves.size()))
 	for wave in waves:
 		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
-		# Q-42: as the room's own waves came - by its ways in (a fighting room's).
+		# As the room's own waves came - by its ways in (a fighting room's).
 		_enter_by(wave, type, type != Tiers.BOSS)
 	for door in ctx.arena.get_doors():
 		door.close()
@@ -573,10 +572,9 @@ func restart_waves() -> void:
 	ctx.waves.start(waves, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
 
 
-## How a tier room's `wave` comes in (its first time and «Сверхурочные»'s again,
-## Q-42): by the room's ways in with `from_world` (§8д A4), else its marks;
-## rules §8а.6: in the vents out of ambush, nearer the hero; R-105 the tier's
-## ambush rooms of the 1-2 nearest ways.
+## How a tier room's `wave` comes in (its first time and «Сверхурочные»'s again): by the
+## room's ways in with `from_world` (§8д A4), else its marks; §8а.6: in the vents out of
+## ambush, nearer the hero; the tier's ambush rooms of the 1-2 nearest ways.
 func _enter_by(wave: WaveDef, type: StringName, from_world: bool) -> void:
 	wave.from_world = from_world
 	wave.ambush = d.run.path == Tiers.VENT or TIER_WAVE.is_ambush(type)
@@ -589,7 +587,7 @@ func _brigade_on() -> bool:
 	return d.run != null and Tiers.def(d.run.level).boss == TierDef.BRIGADE and d.tuned(&"t2boss/brigade") >= 0.5
 
 
-## Rules §8яэ.4 (task 72): tier 3's boss's room is the Kadrovik's hall (TierDef.boss); never the roof.
+## §8яэ.4: tier 3's boss's room is the Kadrovik's hall (TierDef.boss); never the roof.
 func kadrovik_hall() -> bool:
 	return d.run != null and d.run.tier != null and Tiers.def(d.run.level).boss == TierDef.KADROVIK
 
@@ -604,12 +602,11 @@ func _upper_boss_template() -> StringName:
 		return OfficeRooms.BOSS_HALL_ID
 	if _brigade_on():
 		return AssemblyHall.ID
-	# 105.4: tier 4's stand-in in the palace.
+	# Tier 4's stand-in in the palace.
 	return RoomTemplates.T4_BOSS if Tiers.def(d.run.level).boss == TierDef.T4_STUB else RoomTemplates.TIER2_BOSS
 
 
-## A constant of RoomTemplates by name (the boss's arena and the rest room of
-## game-developer2), `fallback` while it is not there.
+## A constant of RoomTemplates by name (the boss's arena, the rest room), `fallback` while it is not there.
 static func _template_const(name: StringName, fallback: StringName) -> StringName:
 	var templates := load("res://rooms/room_templates.gd") as GDScript
 	var constants := templates.get_script_constant_map() if templates != null else {}
@@ -635,11 +632,11 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 		d.run.punch_tier = 0.0
 		ctx.rewards.apply_reward_modifiers()
 	ctx.doors.draw_tier_paths(tier)
-	# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
+	# §8ям.1: the tier's decrees with its plan and first path.
 	d.run.tier.lay_decrees(d.run.run_seed, d.run.path)
 	ctx.doors.fork_edits = {}
 	Tiers.apply_numbers(tier)
-	# Rules §8яа.5 (task 22): the tier's floor - raised to as it begins.
+	# §8яа.5: the tier's floor - raised to as it begins.
 	if ctx.drum != null:
 		ctx.drum.raise_floor_to(PsychosisLoop.tuned(StringName("psychosis/floor_t%d" % clampi(tier, 1, 5))))
 	if at_boss:
@@ -649,15 +646,15 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	_start_stairs()
 
 
-## Task 51.7: the stairs' card - on the open floor before the turnstiles' gate, on
+## The stairs' card - on the open floor before the turnstiles' gate, on
 ## the hero's way from the way in, out of E's reach of the way up.
 const STAIRS_CARD := Vector2(1.5, 1.2)
 
 
 ## Rules §8с.2: the stairs between the tiers (Stairway) - room 0 of tier 2, no
 ## fight; a rest as the one in the middle of the tier (§8м: «Перестановка»,
-## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12) and, task 79.8, the
-## rest's tier/rest_heal (the doctor's «Отдых» +10/+20/+30); the way up shut,
+## «Перемена»; psychosis -½) healing t2/stair_heal (§8с.12) and the rest's
+## tier/rest_heal (the doctor's «Отдых»); the way up shut,
 ## E at it (BasementExit, as the shelter's) - to tier 2's room 1.
 func _start_stairs() -> void:
 	ctx.decrees.end_decree()
@@ -700,10 +697,10 @@ func _start_stairs() -> void:
 	# As the middle rest (§8с.2): psychosis to the floor.
 	var taken := ctx.drum.relieve_rest() if ctx.drum != null else 0.0
 	_rest_caption(heal_told(Tiers.knob("stair_heal", d.run.level) + TierPlan.tuned(&"tier/rest_heal")), taken)
-	# §8с.14 (task 51.7): the card after a boss, the choice of three, lies on the stairs.
+	# §8с.14: the card after a boss, the choice of three, lies on the stairs.
 	if d.rewards_on():
 		ctx.rewards.lay_upgrades(1, STAIRS_CARD)
-	# Task 67: the leading style's rung after the run's first boss.
+	# The leading style's rung after the run's first boss.
 	if d.rewards_on():
 		ctx.rewards.grant_stairs_rung()
 	# The way up, shut: E at it.
@@ -743,7 +740,7 @@ func off_machines(at: Vector3) -> Vector3:
 	return at
 
 
-## Rules §8т.4 (task 21, idea 4) with §8яв.2-2в (task 24): tier 2's roles of a
+## §8т.4 with §8яв.2-2в: tier 2's roles of a
 ## fighting room of `type` (not the vents'), as it begins - {type, ordinal,
 ## assigned, fixers, fused, fused_spots, second_half}. The guarantee's roles first
 ## (Workforce.assign: the run's unmet ones this room must bring, by the
@@ -757,7 +754,7 @@ func workshop_roles(type: StringName, layout: RoomLayout, _rng: RandomNumberGene
 	return mix_roles(type, layout, ordinal, left, assigned, not machine_spots.is_empty(), second_half)
 
 
-## Rules §8яв.2б.1 (task 30.12) with §8як.9 (the fused the
+## §8яв.2б.1 with §8як.9 (the fused the
 ## workshops' healer): the fixers and the fused of a fighting room of tier 2 -
 ## the met fused in every room, one (in the second half t2/fused_late 2), at a
 ## machine's spot (Workshops.fused_spots) or else at a wall (Workforce.wall_spots,
@@ -803,16 +800,15 @@ func mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, as
 ## (Decree.wave_density), times tier 2's late one; its compose() last (§8ям.12а).
 func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	_crowd = false
-	# §8ях (task 71, S8): the chief's room - his one wave, no decree's.
+	# §8ях: the chief's room - his one wave, no decree's.
 	if ChiefRoom.is_chief(d.run.tier.rooms[d.run.room - 1]):
 		return ChiefRoom.waves()
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == Tiers.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
-	# Rules §8в.15 (R-52): 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
+	# §8в.15: 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
-	# Rules §8ж.3 (task 14): the brute from the first fight on.
-	# Task 68.2: the ramp (tier 2's late step with it off), the full elite, the ambush.
-	# Task 78.2: wave/count_scale above 1 (the house's growth, HOUSE_STAGE) - more in creeps' places; below 1 the cut at the end.
+	# §8ж.3: the brute from the first fight on; the ramp (tier 2's late step with it off), the full elite, the ambush.
+	# wave/count_scale above 1 (the house's growth, HOUSE_STAGE) - more in creeps' places; below 1 the cut at the end.
 	var scale := HOUSE_STAGE.count_scale(d.run.level, fighting_ordinal())
 	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(d.run.tier, fighting_ordinal(), late_density()) * density * maxf(scale, 1.0))
 	if TIER_WAVE.is_ambush(type):
@@ -822,7 +818,7 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	# workshops none - §8яв.2б.1's mix (the inspector one a wave by its rule, Workforce.compose_mix).
 	if not workers:
 		rows = TierPlan.role_shares(rows, fighting_ordinal(), second, d.run.rng(RunDirector.STREAM_TIER + 14))
-	# Rules §8ят: tier 1's soft room - the brute's, the jumper's and the kamikaze's places creeps (the count as it was).
+	# §8ят: tier 1's soft room - the brute's, the jumper's and the kamikaze's places creeps (the count the same).
 	if TierPlan.SOFT_START.covers(d.run.level, fighting_ordinal()):
 		rows = TierPlan.SOFT_START.creeps_only(rows)
 	if workers:
@@ -830,13 +826,13 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).
 	if ctx.decrees.decree != null:
 		rows = ctx.decrees.decree.compose(rows, d.run.level)
-	# §8ян.9 (33.13): wave/count_scale of each wave, off its mass, by the room's own draw.
+	# §8ян.9: wave/count_scale of each wave, off its mass, by the room's own draw.
 	var thin := RandomNumberGenerator.new()
 	thin.seed = hash([d.run.run_seed, d.run.level, d.run.room, &"count_scale"])
 	return WAVE_THINNING.apply(rows, scale, thin)
 
 
-## §8ял.6 (the author after task 30: «врагов бы ещё чуть больше в конце»): the
+## §8ял.6: the
 ## waves of a fighting room of tier 2 after the tier's first rest (the middle
 ## one: room 0's stairs are no room of the plan) t2/late_density times larger
 ## (TierPlan.waves_of); 1 elsewhere - tier 1, before that rest.
@@ -859,7 +855,7 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	var fixers := int(roles.get("fixers", 0))
 	# §8яв.2б.1: the fixers and the fused in shock-workers' places, the share after.
 	rows = Workforce.compose_mix(rows, int(roles.get("ordinal", 1)), d.run.met_roles, assigned, fixers, int(roles.get("fused", 0)))
-	# §8ях.3 (task 71, S10): tier 3's roles - but «Пневмопочта», its tier 2's workers; task 105.4 tier 4's (TierForce).
+	# §8ях.3: tier 3's roles - but «Пневмопочта», its tier 2's workers; tier 4's (TierForce).
 	var composer := TierForce.compose_room(rows, d.run.level, d.run.path, int(roles.get("ordinal", 1)), bool(roles.get("second_half", false)), ctx.arena.layout if ctx.arena != null else null, ctx.decrees.decree != null)
 	_crowd = composer != null and composer.crowded
 	for role: StringName in Workforce.roles_of(rows):
@@ -870,7 +866,7 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 	return rows
 
 
-## §13.11 (tasks 52, 76.2): the room's music in its info - `music` its tier's fight
+## §13.11: the room's music in its info - `music` its tier's fight
 ## track (tier 3: the room's own, MusicVariants.enter), `music_at` the second its
 ## fight begins it at (MusicEntry; -1 a boss's, the chief's, a room with no fight),
 ## `crowd` a crowded room of tier 3 (its waves composed as the typists' or the dense
@@ -886,8 +882,8 @@ func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fig
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its
 ## middle - in the room's count from its first wave (WaveDirector.adopt).
 func _place_fused(layout: RoomLayout) -> void:
-	# §8ях.3 (task 73.2): the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Учреждение») has no
-	# enemies of tiers 1-2, nor tier 4 (105.4).
+	# §8ях.3: the fused stand by tier 2's machines (TierDef.machines) - tier 3 («Учреждение») has no
+	# enemies of tiers 1-2, nor tier 4.
 	if not Tiers.def(d.run.level).machines or layout.fused_spots.is_empty() or not ctx.enemy_scenes.has(Roles.FUSED):
 		return
 	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
