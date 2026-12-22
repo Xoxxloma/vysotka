@@ -299,7 +299,7 @@ func test_the_author_s_old_save() -> bool:
 	check(Upgrades.LEVELS.rungs_open(), "§8яь.5-6 stage 2: the styles' rungs")
 	check_eq(MetaStore.count("runs"), 1, "§8яь.5 the run counted from this version on")
 	check_eq(TeacherTasks.swap_bonus(), 1, "§8яу.63 the page 2 test done (the old «Перемена»): +1 swap")
-	check_eq(int(director._purchases_part.swaps_left()), 2, "§8яу.62-63 two swaps a run on this save (1 + 1)")
+	check_eq(int(director.ctx.purchases.swaps_left()), 2, "§8яу.62-63 two swaps a run on this save (1 + 1)")
 	var said := ""
 	for row: Dictionary in TeacherTasks.tasks():
 		if StringName(row.get("id", &"")) == TeacherTasks.TEST_BOSS70:
@@ -313,7 +313,7 @@ func test_the_author_s_old_save() -> bool:
 	var ids: Array[StringName] = [&"tsiatim", &"nobrakes"]
 	var higher := 0
 	var rolls := 0
-	var rewards: Object = director.get(&"_rewards_part")
+	var rewards: Object = director.ctx.rewards
 	for n in 500:
 		director.set(&"_upgrades_drawn", n)
 		rewards.call(&"roll_levels", ids)

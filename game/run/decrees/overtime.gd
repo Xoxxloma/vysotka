@@ -85,4 +85,4 @@ func take() -> void:
 	if is_instance_valid(_hint):
 		_hint.queue_free()
 	tell_event(Strings.of(TAKEN_KEY))
-	(director.get(&"_rooms_part") as Object).call(&"restart_waves")
+	(director.ctx.rooms as Object).call(&"restart_waves")

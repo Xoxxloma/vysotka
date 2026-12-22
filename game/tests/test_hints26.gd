@@ -162,7 +162,7 @@ func test_the_fight_meets_all_six() -> bool:
 	Tuning.add_modifier(SOURCE, &"brute/speed", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"brute/damage", Tuning.Op.SET, 0.0)
 	var brute := BRUTE_SCENE.instantiate() as Brute
-	brute.setup(_player, (_director.get(&"_arena") as Arena).nav)
+	brute.setup(_player, (_director.ctx.arena as Arena).nav)
 	brute.position = Vector3(0.0, 0.0, -4.0)
 	add_node(brute)
 	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.call(&"armor")])

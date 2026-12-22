@@ -64,7 +64,7 @@ func test_one_swap_a_run_on_a_rest() -> bool:
 	check(not director.swap_open(), "67.2 nothing taken - nothing to give up")
 	director.run.upgrades[Upgrades.KAREPIN] = 1
 	director.run.upgrades[&"keen_eye"] = 2
-	check_eq(director._purchases_part.swaps_left(), 1, "67.2 rest/swap_per_run 1 - no card, no perk needed")
+	check_eq(director.ctx.purchases.swaps_left(), 1, "67.2 rest/swap_per_run 1 - no card, no perk needed")
 	check(director.swap_open(), "open on a rest")
 	check(director.swap_upgrade(&"keen_eye"), "«Глазомер» given up")
 	check(not director.run.upgrades.has(&"keen_eye"), "67.2 given up whole - both its levels")
@@ -75,7 +75,7 @@ func test_one_swap_a_run_on_a_rest() -> bool:
 		check(director.take_upgrade(offered[0]), "one taken")
 		check_eq(int(director.run.upgrades.get(offered[0], 0)), 1, "67.2 a level under the one given up (2 -> 1)")
 	await physics_frames(2)
-	check_eq(director._purchases_part.swaps_left(), 0, "the run's one spent")
+	check_eq(director.ctx.purchases.swaps_left(), 0, "the run's one spent")
 	check(not director.swap_open(), "67.2 no swap left - none open, a card to give up or not")
 	var events := _swap_events()
 	check_eq(events.size(), 1, "the record's swap")
@@ -167,7 +167,7 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	if not cards.is_empty():
 		_director.take_upgrade(cards[0])
 	await physics_frames(2)
-	check_eq(_director._purchases_part.swaps_left(), 1, "67.2 his own - the run's rest swap untouched")
+	check_eq(_director.ctx.purchases.swaps_left(), 1, "67.2 his own - the run's rest swap untouched")
 	check(not _director.swap_open(), "once")
 	var events := _swap_events()
 	check(events.size() == 1 and str(events[0].get("where", "")) == "moonshiner", "the record: where - the moonshiner")

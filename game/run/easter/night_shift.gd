@@ -125,7 +125,7 @@ func begin(easter_part: RefCounted) -> void:
 	plan = plan_of(hash([d.run.run_seed, d.run.level, &"night"]))
 	look = LOOK.new()
 	add_child(look)
-	look.call(&"setup", d._arena, tries())
+	look.call(&"setup", d.ctx.arena, tries())
 	_spawn_all()
 	_entered_ms = Time.get_ticks_msec()
 	d._set_state(RunDirector.State.FIGHT)
@@ -175,7 +175,7 @@ func is_asleep(enemy: Node3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if stopped:
 		return
-	if d == null or not is_instance_valid(d._arena) or d._arena.layout == null or d._arena.layout.id != ROOM.ID:
+	if d == null or not is_instance_valid(d.ctx.arena) or d.ctx.arena.layout == null or d.ctx.arena.layout.id != ROOM.ID:
 		# The room left some other way (a new run): nothing of it stays.
 		stop()
 		queue_free()
@@ -210,7 +210,7 @@ func _exit_tree() -> void:
 func _hero_hit(hit: HitInfo) -> bool:
 	if _restarting:
 		return false
-	if stopped or (hit.source != null and hit.source == d._player):
+	if stopped or (hit.source != null and hit.source == d.ctx.hero):
 		return not _hero_pre_hit.is_valid() or bool(_hero_pre_hit.call(hit))
 	hit.non_lethal = false
 	hit.amount = _health.hp + _health.armor + 1.0
@@ -219,7 +219,7 @@ func _hero_hit(hit: HitInfo) -> bool:
 
 ## A blow that landed and left him standing (true damage, a non-lethal one): a death too.
 func _on_hero_damaged(hit: HitInfo) -> void:
-	if stopped or _restarting or _health.hp <= 0.0 or (hit.source != null and hit.source == d._player):
+	if stopped or _restarting or _health.hp <= 0.0 or (hit.source != null and hit.source == d.ctx.hero):
 		return
 	part.call(&"_caught", hit)
 
@@ -240,9 +240,9 @@ func _restart() -> void:
 		return
 	_clear_enemies()
 	AttackTokens.clear()
-	var hero := d._player
+	var hero := d.ctx.hero
 	if is_instance_valid(hero):
-		var spawn := d._arena.get_player_spawn()
+		var spawn := d.ctx.arena.get_player_spawn()
 		if hero.has_method(&"teleport"):
 			hero.call(&"teleport", spawn)
 		else:
@@ -288,10 +288,10 @@ func _spawn(entry: Dictionary) -> Node3D:
 		return null
 	enemy.set_meta(WaveDirector.SCENE_META, scene)
 	if enemy.has_method(&"setup"):
-		enemy.call(&"setup", null, d._arena.nav)
+		enemy.call(&"setup", null, d.ctx.arena.nav)
 	var at: Vector2 = entry["at"]
-	var world := d._arena.to_global(Vector3(at.x, 0.0, at.y))
-	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	var world := d.ctx.arena.to_global(Vector3(at.x, 0.0, at.y))
+	var parent: Node = d.ctx.waves.spawn_parent if d.ctx.waves.spawn_parent != null else d.ctx.waves
 	enemy.position = (parent as Node3D).to_local(world) if parent is Node3D else world
 	parent.add_child(enemy)
 	if enemy.has_method(&"face"):
@@ -303,7 +303,7 @@ func _spawn(entry: Dictionary) -> Node3D:
 		health.hp = ONE_HIT_HP
 		health.changed.emit(health.hp, health.max_hp)
 		health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
-	d._waves.adopt(enemy)
+	d.ctx.waves.adopt(enemy)
 	return enemy
 
 
@@ -325,7 +325,7 @@ func _clear_enemies() -> void:
 
 ## The asleep ones that see the hero within `night/notice` wake.
 func _wake_seen() -> void:
-	var hero := d._player
+	var hero := d.ctx.hero
 	if not is_instance_valid(hero):
 		return
 	var reach := tuned(&"night/notice")
@@ -361,7 +361,7 @@ func _wake(enemy: Node3D) -> void:
 		if not _asleep.has(one):
 			continue
 		_asleep.erase(one)
-		one.set(&"target", d._player)
+		one.set(&"target", d.ctx.hero)
 
 
 func _dead(enemy: Node3D) -> bool:

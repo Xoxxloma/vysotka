@@ -3,10 +3,12 @@
 extends Node
 
 var d: RunDirector
+var ctx: RunContext
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	name = "F1Part"
 
 
@@ -26,11 +28,11 @@ func _start_host() -> void:
 	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
 	var layout := RoomTemplates.make(StudioRoom.ID, false, d.run.assembly_picks, hash([d.run.run_seed, &"studio"]))
-	d._arena.build(layout)
-	if d._player.has_method(&"teleport"):
-		d._player.call(&"teleport", d._arena.get_player_spawn())
+	ctx.arena.build(layout)
+	if ctx.hero.has_method(&"teleport"):
+		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
-		d._player.global_position = d._arena.get_player_spawn()
+		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	for role: StringName in [Host.ROLE, HostCopy.ROLE]:
 		if not d._enemy_scenes.has(role):
 			d._enemy_scenes[role] = load(Host.SCENE if role == Host.ROLE else HostCopy.SCENE) as PackedScene
@@ -44,14 +46,14 @@ func _start_host() -> void:
 	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
 	d._set_state(RunDirector.State.FIGHT)
 	d.room_started.emit(d._room_info.duplicate())
-	d._waves.start([wave] as Array[WaveDef], d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
+	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
 	d._update_drum()
 
 
 ## The Host on his stage (the wave director stood him at the studio's spawn).
 func _on_host_spawned(host: Host) -> void:
 	d._host = host
-	host.global_position = d._arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
+	host.global_position = ctx.arena.to_global(Vector3(StudioRoom.HOST.x, 0.0, StudioRoom.HOST.y))
 	host.face(Vector3.BACK)
 	host.call_copies = d._host_call_copies
 	host.copy_drum = _host_copy_drum
@@ -59,14 +61,14 @@ func _on_host_spawned(host: Host) -> void:
 		host.fell.connect(d._on_host_fell)
 	# §8яе.5: his three broadcast antennas - his, not the room's count.
 	var scene := load(HostAntenna.SCENE_HOST) as PackedScene
-	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
 	for spot in StudioRoom.ANTENNAS:
 		var antenna := scene.instantiate() as HostAntenna if scene != null else null
 		if antenna == null:
 			continue
-		var at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		var at := ctx.arena.to_global(Vector3(spot.x, 0.0, spot.y))
 		antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
-		antenna.setup(d._player, d._arena.nav)
+		antenna.setup(ctx.hero, ctx.arena.nav)
 		parent.add_child(antenna)
 		host.add_antenna(antenna)
 
@@ -86,16 +88,16 @@ func _host_call_copies(strengths: Array[float]) -> Array:
 	var scene: PackedScene = d._enemy_scenes.get(HostCopy.ROLE)
 	if scene == null or d.state != RunDirector.State.FIGHT:
 		return out
-	var parent: Node = d._waves.spawn_parent if d._waves.spawn_parent != null else d._waves
+	var parent: Node = ctx.waves.spawn_parent if ctx.waves.spawn_parent != null else ctx.waves
 	for index in strengths.size():
 		var copy := scene.instantiate() as HostCopy
 		copy.strength = strengths[index]
 		var spot := StudioRoom.COPY_SPOTS[index % StudioRoom.COPY_SPOTS.size()]
-		var at := d._arena.to_global(Vector3(spot.x, 0.0, spot.y))
+		var at := ctx.arena.to_global(Vector3(spot.x, 0.0, spot.y))
 		copy.position = (parent as Node3D).to_local(at) if parent is Node3D else at
-		copy.setup(d._player, d._arena.nav)
+		copy.setup(ctx.hero, ctx.arena.nav)
 		parent.add_child(copy)
-		d._waves.adopt(copy)
+		ctx.waves.adopt(copy)
 		out.append(copy)
 	return out
 
@@ -136,7 +138,7 @@ func _author_start() -> bool:
 	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
 		# The author's level of the boss alone: the run starts in her room, as the
 		# tier's last; no screen before the climb. Every new run starts there again.
-		d.run.room = d._rooms_part._boss_room()
+		d.run.room = ctx.rooms._boss_room()
 		d.lay_meta()
 		d._start_room(true)
 		return true
@@ -156,7 +158,7 @@ func start_tour(tier: int, lap: int) -> void:
 	d.run.tier_used = {}
 	if d.run.punch_tier > 0.0:
 		d.run.punch_tier = 0.0
-		d._rewards_part._apply_reward_modifiers()
+		ctx.rewards._apply_reward_modifiers()
 	d._draw_tier_paths(tier)
 	Tiers.apply_numbers(tier)
 	d.run.room = 1

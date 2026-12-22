@@ -360,7 +360,7 @@ func _refresh_carried() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	# §8ф.9: on the roof the core's waves counted, no «из»; §8яяа.5: the Corridor's one endless wave none.
-	var shown := 0 if _director != null and not _director.room_info().get(RunDirector.DoorsPart.EasterPart.WAVE_LINE, true) else total
+	var shown := 0 if _director != null and not _director.room_info().get(RunContext.DoorsPart.EasterPart.WAVE_LINE, true) else total
 	hud.set_wave(index, -1 if _director != null and _director.on_roof() else shown)
 
 

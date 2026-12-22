@@ -66,7 +66,7 @@ func _build() -> void:
 ## at the card does (the director's state CHOOSE).
 func _open(ids: Array[StringName]) -> void:
 	_director._upgrade_offer = ids
-	_director._rewards_part.roll_levels(ids)
+	_director.ctx.rewards.roll_levels(ids)
 	_director._set_state(RunDirector.State.CHOOSE)
 
 
@@ -275,12 +275,12 @@ func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	await _build()
 	var plan := _director.run.tier
 	_director.run.room = 1
-	check(not _director._rewards_part.risky_room(), "control: a plain room")
+	check(not _director.ctx.rewards.risky_room(), "control: a plain room")
 	_director.run.upgrades[Upgrades.KAREPIN] = 1
 	_open([Upgrades.KAREPIN, Upgrades.SERUM] as Array[StringName])
 	check_eq([Upgrades.offered_level(Upgrades.KAREPIN), Upgrades.offered_level(Upgrades.SERUM)], [2, 1], "a plain room: a level up, a new one at 1")
 	plan.rooms[0]["decree"] = &"test"
-	check(_director._rewards_part.risky_room(), "a decree's room: a risk")
+	check(_director.ctx.rewards.risky_room(), "a decree's room: a risk")
 	_open([Upgrades.KAREPIN, Upgrades.SERUM] as Array[StringName])
 	check_eq([Upgrades.offered_level(Upgrades.KAREPIN), Upgrades.offered_level(Upgrades.SERUM)], [3, 2], "a risky room: +2 a held one, a new one at 2")
 	check(_director.take_upgrade(Upgrades.SERUM), "taken")
@@ -325,10 +325,10 @@ func test_the_director_gives_the_rung_on_the_stairs() -> bool:
 	for id: StringName in [&"keen_eye", &"opening", &"reflex"]:
 		_director.run.upgrades[id] = 1
 		Styles.take(_director.run, id)
-	_director._rewards_part.grant_stairs_rung()
+	_director.ctx.rewards.grant_stairs_rung()
 	check(not _director.run.upgrades.has(&"second_wind"), "before a boss: none")
 	_director.run.bosses_won = 1
-	_director._rewards_part.grant_stairs_rung()
+	_director.ctx.rewards.grant_stairs_rung()
 	check_eq(_director.run.upgrades.get(&"second_wind", 0), 1, "after the first boss: «Болевая точка»")
 	check_eq(rungs, [[Styles.AGILE, &"second_wind"]], "director.style_rung said it")
 	check_near(Tuning.f(&"crit/mult", 2.0), 3.0, "on its knob: crit ×3 (the author's one variable)")

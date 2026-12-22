@@ -141,7 +141,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 		if tier >= 2:
 			# Control: the same room plain has its fused standing.
 			await _room(seed, tier, 0.0, true)
-			var fused := (_director.get(&"_arena") as Arena).layout.fused_spots.size()
+			var fused := (_director.ctx.arena as Arena).layout.fused_spots.size()
 			check(fused >= 1, "control: tier 2's plain room has its fused: %d" % fused)
 			_drop_scene()
 			Tuning.remove_modifiers(SOURCE)
@@ -152,7 +152,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 		if decree == null:
 			_drop_scene()
 			continue
-		var waves := _director.get(&"_waves") as WaveDirector
+		var waves := _director.ctx.waves as WaveDirector
 		# Each enemy's kind as it comes (the dead are freed): those in the room now
 		# (a tier-2 room's fused stand from its start), then the waves'.
 		var came: Array[String] = []

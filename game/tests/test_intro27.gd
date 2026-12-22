@@ -62,7 +62,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	await frames(3)
 	check(not tree.paused, "§3 the game on")
 	check(director.in_basement(), "§1 it ends in the shelter")
-	var arena := director.get(&"_arena") as Node3D
+	var arena := director.ctx.arena as Node3D
 	check(arena != null and arena.visible, "the world back")
 	var overlay := scene.get(&"overlay") as CanvasLayer
 	check(overlay != null and overlay.visible, "the interface back")

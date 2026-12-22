@@ -314,7 +314,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	check(await _until_alive(before + Brigade.BREAK_EXTRAS, 6.0), "§8у.13 a break of phase 2: two let in (WaveDirector.send_in): %d" % _waves.alive_count())
 	var ways := _arena.entry_points()
 	check_eq(ways.size(), AssemblyHall.WAYS.size(), "§8у.14 the hall's ways in")
-	var hero := _director.get(&"_player") as Node3D
+	var hero := _director.ctx.hero as Node3D
 	for enemy in _waves.get_enemies():
 		if enemy is Brigade:
 			continue

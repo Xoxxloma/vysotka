@@ -96,7 +96,7 @@ func test_tier_2_s_ways_and_the_boss_s_door_have_their_own() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.new()
 	director.run.level = 2
-	var doors_part: Object = director.get(&"_doors_part")
+	var doors_part: Object = director.ctx.doors
 	check_eq(doors_part.call(&"sign_of", Door.KIND_STAIRS), Door.SIGN_WORKSHOP, "§8б.19 tier 2's stairs: the workshop")
 	check_eq(doors_part.call(&"sign_of", Door.KIND_FLATS), Door.SIGN_STORE, "the flats: the store")
 	check_eq(doors_part.call(&"sign_of", Door.KIND_VENT), Door.KIND_VENT, "the cable tunnel: the vent's")

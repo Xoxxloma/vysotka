@@ -362,7 +362,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 func _on_room_started(info: Dictionary) -> void:
 	# §8яяа: none in an easter (the Corridor's drum silent); a card up goes back to the queue's front, whole,
 	# and comes again in its exit room.
-	_in_easter = info.has("easter") and StringName(info.get("type", &"")) != RunDirector.DoorsPart.EasterPart.EXIT
+	_in_easter = info.has("easter") and StringName(info.get("type", &"")) != RunContext.DoorsPart.EasterPart.EXIT
 	if _in_easter and current != &"":
 		queue.push_front(current)
 		_hide()

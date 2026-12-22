@@ -29,7 +29,7 @@ func test_it_holds_its_neighbours() -> bool:
 ## no cycle of references.
 func test_a_part_holding_it_lets_it_go() -> bool:
 	var director := RunDirector.new()
-	var part := RunDirector.DecreesPart.new(director)
+	var part := RunContext.DecreesPart.new(director)
 	var ctx := RunContext.new()
 	ctx.decrees = part
 	part.set_meta(&"ctx", ctx)

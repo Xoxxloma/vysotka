@@ -30,10 +30,12 @@ const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
 const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var d: RunDirector
+var ctx: RunContext
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	name = "RewardsPart"
 	# Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
 	Events.tier_room_started.connect(func(info: Dictionary) -> void: Styles.at_boss_room(d.run, info))
@@ -58,9 +60,9 @@ func _grant_rung(rung: StringName) -> void:
 ## Task 62.3: a card overclocked the module of `chamber` as it was taken (-1 none) -
 ## «ПЕРЕПРОШИТ: «…»» in the static's kind, after the card's own caption (SHOW_SEC on).
 func caption_overclocked(chamber: int) -> void:
-	if chamber < 0 or not is_instance_valid(d._drum):
+	if chamber < 0 or not is_instance_valid(ctx.drum):
 		return
-	var def := ModuleDb.get_def(d._drum.drum.module_at(chamber))
+	var def := ModuleDb.get_def(ctx.drum.drum.module_at(chamber))
 	var text := Strings.of(CAPTION_OVERCLOCKED) % (def.title if def != null else "")
 	d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
 
@@ -87,7 +89,7 @@ func _offer_rewards() -> void:
 		if type == Tiers.SKIRMISH and TierRewards.skirmish_pays(rng):
 			_give(TierRewards.SCRAP, tier_scrap(TierRewards.amount(TierRewards.SCRAP, path)))
 		return
-	var psychosis := d._drum.psychosis_total() if d._drum != null else 0.0
+	var psychosis := ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, d.run.punch, d.run.drum_cut, _drum_base_cooldown()), count, rng)
 	var spots := _reward_spots(kinds.size())
 	var amounts: Array[float] = []
@@ -98,8 +100,8 @@ func _offer_rewards() -> void:
 		pickup.amount = TierRewards.amount(kinds[index], path)
 		if kinds[index] == TierRewards.SCRAP:
 			pickup.amount = tier_scrap(pickup.amount)
-		pickup.position = d._arena.to_local(spots[index])
-		d._arena.add_child(pickup)
+		pickup.position = ctx.arena.to_local(spots[index])
+		ctx.arena.add_child(pickup)
 		pickup.taken.connect(d._on_reward_taken)
 		d._rewards.append(pickup)
 		amounts.append(pickup.amount)
@@ -110,7 +112,7 @@ func _offer_rewards() -> void:
 ## Where the things of a choice stand: in a row across, ahead of the hero
 ## towards the middle of the room, each on free floor (else where he stands).
 func _reward_spots(count: int) -> Array[Vector3]:
-	var here := Flat.of(d._player.global_position)
+	var here := Flat.of(ctx.hero.global_position)
 	var ahead := -here
 	ahead.y = 0.0
 	ahead = ahead.normalized() if ahead.length() > 0.5 else Vector3.FORWARD
@@ -122,7 +124,7 @@ func _reward_spots(count: int) -> Array[Vector3]:
 		for reach: float in [REWARD_AHEAD, REWARD_AHEAD * 0.5, 0.0]:
 			var tried := here + ahead * reach + side
 			# §8с.12: no thing of a choice on a belt or a press's plate.
-			if d._arena.layout == null or d._arena.layout.is_free(Vector2(tried.x, tried.z), 0.6) and not d._arena.layout.on_machine(Vector2(tried.x, tried.z), RunDirector.MACHINE_CLEAR):
+			if ctx.arena.layout == null or ctx.arena.layout.is_free(Vector2(tried.x, tried.z), 0.6) and not ctx.arena.layout.on_machine(Vector2(tried.x, tried.z), RunDirector.MACHINE_CLEAR):
 				spot = tried
 				break
 		out.append(spot)
@@ -157,7 +159,7 @@ func _give(kind: StringName, value: float) -> void:
 			# §8ш.6: the tier's fists give way: the cap is one for both.
 			d.run.punch_tier = minf(d.run.punch_tier, maxf(TierRewards.punch_cap() - d.run.punch, 0.0))
 		TierRewards.PSYCHOSIS:
-			given = d._drum.relieve(value) if d._drum != null else 0.0
+			given = ctx.drum.relieve(value) if ctx.drum != null else 0.0
 		TierRewards.DRUM:
 			var before_cut := d.run.drum_cut
 			d.run.drum_cut = TierRewards.drum_cut_after(d.run.drum_cut, value, _drum_base_cooldown())
@@ -214,7 +216,7 @@ func _tier_room_rewards() -> void:
 	d.run.fighting_cleared += 1
 	var scrap := roundi(tier_scrap(TierRewards.scrap_for(type)))
 	# Rules §8в.12: in the loop with §8б x1.5 / x2 by psychosis as the room is cleared.
-	var scale := d._drum.scrap_scale() if d._drum != null else 1.0
+	var scale := ctx.drum.scrap_scale() if ctx.drum != null else 1.0
 	if scrap > 0 and scale > 1.0 + 0.0001:
 		_give_scaled_scrap(scrap, scale)
 	elif scrap > 0:
@@ -284,10 +286,10 @@ func taken_text() -> String:
 ## The augmentations in the drum of the rewards (§8б.22), in chamber order:
 ## «Импульс Гарина» · «Кинетик» (пассивная); empty without the rewards' drum.
 func augments_text() -> String:
-	if d._drum == null or not d._drum.rewards():
+	if ctx.drum == null or not ctx.drum.rewards():
 		return ""
 	var names := PackedStringArray()
-	for id in d._drum.drum.module_ids():
+	for id in ctx.drum.drum.module_ids():
 		var def := ModuleDb.get_def(id)
 		if def == null:
 			continue
@@ -309,7 +311,7 @@ func take_upgrade(id: StringName) -> bool:
 	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
 	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
-	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum) if is_instance_valid(d._drum) else -1
+	var overclocked := Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum) if is_instance_valid(ctx.drum) else -1
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 	d._upgrade_offer.clear()
@@ -335,7 +337,7 @@ func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 		var pickup := UpgradePickup.new()
 		pickup.name = "Upgrade%d" % index
 		pickup.position = Vector3(at.x, 0.0, at.y)
-		d._arena.add_child(pickup)
+		ctx.arena.add_child(pickup)
 		pickup.taken.connect(d._on_upgrade_pickup_taken)
 		d._upgrade_pickups.append(pickup)
 
@@ -346,7 +348,7 @@ func _lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 ## point north of it was hidden behind it); without one, the free point of the nav
 ## nearest it.
 func upgrade_spot(aim: Vector2) -> Vector2:
-	var layout := d._arena.layout
+	var layout := ctx.arena.layout
 	if layout == null:
 		return aim
 	var best := Vector2.INF
@@ -363,7 +365,7 @@ func upgrade_spot(aim: Vector2) -> Vector2:
 				best = point
 	if best != Vector2.INF:
 		return best
-	return d._arena.nav.nearest_open(aim) if d._arena.nav != null else aim
+	return ctx.arena.nav.nearest_open(aim) if ctx.arena.nav != null else aim
 
 
 ## True when nothing stands between `point` and the camera: free floor every
@@ -419,8 +421,8 @@ func _elite_drop(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var pickup := AugmentPickup.new()
 	pickup.name = "Augment%d" % d._augment_pickups.size()
-	pickup.position = d._arena.to_local(d._drop_point(enemy.global_position, hit))
-	d._arena.add_child(pickup)
+	pickup.position = ctx.arena.to_local(d._drop_point(enemy.global_position, hit))
+	ctx.arena.add_child(pickup)
 	pickup.taken.connect(d._on_augment_pickup_taken)
 	d._augment_pickups.append(pickup)
 
@@ -480,7 +482,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 		Upgrades.offer_levels(levels)
 		return
 	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + d._upgrades_drawn + d._rerolls_used * 7)
-	var risk := risky_room() or [Tiers.STAIRWAY, RunDirector.DoorsPart.EasterPart.EXIT].has(d.room_type())
+	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
@@ -495,15 +497,15 @@ func roll_levels(ids: Array[StringName]) -> void:
 ## The circle's screen shows these (RunOverlay._open_chambers).
 func augment_chambers(id: StringName) -> Array[int]:
 	var out: Array[int] = []
-	if d._drum == null:
+	if ctx.drum == null:
 		return out
 	if d._augment_swap:
 		for chamber in d._augment_chambers_held():
-			if d._drum.drum.can_exchange(chamber, id):
+			if ctx.drum.drum.can_exchange(chamber, id):
 				out.append(chamber)
 		return out
-	for chamber in d._drum.drum.chamber_count():
-		if d._drum.can_install(chamber, id):
+	for chamber in ctx.drum.drum.chamber_count():
+		if ctx.drum.can_install(chamber, id):
 			out.append(chamber)
 	return out
 
@@ -522,7 +524,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	var offered := d._augment_offer.duplicate()
 	# §8яу.2: an overclocked card goes into the chamber overclocked.
 	var hot := d._augment_overclocked.has(id)
-	var replaced := d._drum.exchange(chamber, id, hot) if d._augment_swap else d._drum.install(chamber, id, hot)
+	var replaced := ctx.drum.exchange(chamber, id, hot) if d._augment_swap else ctx.drum.install(chamber, id, hot)
 	Styles.take(d.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not d._augment_swap:
@@ -540,7 +542,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 ## chamber (-1). False, nothing changed, when its slot may not take it.
 func _take_trophy(id: StringName) -> bool:
 	var offered := d._augment_offer.duplicate()
-	if d._drum == null or d._drum.take_trophy(id) < 0:
+	if ctx.drum == null or ctx.drum.take_trophy(id) < 0:
 		return false
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), Events.CAPTION_INFO)
@@ -551,7 +553,7 @@ func _take_trophy(id: StringName) -> bool:
 
 ## Task 67.3б: `id` of the choice open now is a held augment's next level («ур. N+1»).
 func is_raise(id: StringName) -> bool:
-	return d._drum != null and LEVELS.is_raise(d._drum.drum, d._augment_swap, id)
+	return ctx.drum != null and LEVELS.is_raise(ctx.drum.drum, d._augment_swap, id)
 
 
 ## Task 67.3б: a held augment one level up (Drum.raise_level, its ceiling
@@ -560,10 +562,10 @@ func is_raise(id: StringName) -> bool:
 ## it may not go up.
 func _raise_augment(id: StringName) -> bool:
 	var offered := d._augment_offer.duplicate()
-	if not d._drum.drum.raise_level(id, LEVELS.cap(id)):
+	if not ctx.drum.drum.raise_level(id, LEVELS.cap(id)):
 		return false
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), d._drum.drum.level_of(id)], Events.CAPTION_INFO)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), ctx.drum.drum.level_of(id)], Events.CAPTION_INFO)
 	Events.drum_changed.emit()
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
@@ -605,14 +607,14 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	if d.state == RunDirector.State.FIGHT:
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), Events.CAPTION_INFO)
 		return
-	if d.state != RunDirector.State.CLEARED or d._drum == null:
+	if d.state != RunDirector.State.CLEARED or ctx.drum == null:
 		return
 	# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
 	# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
 	if pickup.trophy:
 		var trophies: Array[StringName] = []
 		for id in ModuleDb.trophies_of_tier(d.run.level):
-			if d._drum.drum.can_take_trophy(id):
+			if ctx.drum.drum.can_take_trophy(id):
 				trophies.append(id)
 		if trophies.is_empty():
 			d._augment_pickups.erase(pickup)
@@ -628,7 +630,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(d._drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
+	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + d._augments_drawn), 3,
 		d._run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
 	d._augments_drawn += 1
 	count_augment_taken()

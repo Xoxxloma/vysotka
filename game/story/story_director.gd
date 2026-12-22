@@ -139,7 +139,7 @@ func _on_core_fell(_info: Dictionary) -> void:
 
 ## §8х.4: the choice due - its two ways open on the roof.
 func _open_choice() -> void:
-	roof_choice.begin(_director.get(&"_player") as Node3D, _director.get(&"_arena") as Node3D, _director.roof_spots())
+	roof_choice.begin(_director.ctx.hero as Node3D, _director.ctx.arena as Node3D, _director.roof_spots())
 
 
 ## §8х.5-6: a way taken (the ending saved) - the run won with it (finish_roof):
@@ -411,7 +411,7 @@ func _hide_world() -> void:
 			if (light as Node3D).visible:
 				_hidden_lights.append(light)
 			(light as Node3D).visible = false
-	var arena := _director.get(&"_arena") as Node3D
+	var arena := _director.ctx.arena as Node3D
 	if arena != null:
 		arena.visible = false
 
@@ -422,7 +422,7 @@ func _show_world() -> void:
 		if is_instance_valid(light):
 			(light as Node3D).visible = true
 	_hidden_lights.clear()
-	var arena := _director.get(&"_arena") as Node3D if _director != null else null
+	var arena := _director.ctx.arena as Node3D if _director != null else null
 	if arena != null:
 		arena.visible = true
 

@@ -141,7 +141,7 @@ func _heavy_corridor(mirrored: bool) -> bool:
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	var layout: RoomLayout = _director._arena.layout
+	var layout: RoomLayout = _director.ctx.arena.layout
 	var want := "corridor_t_mirrored" if mirrored else "corridor_t"
 	check(String(layout.id) == want, "control: %s: %s" % [want, layout.id])
 	check(_director.decree() != null and _director.decree().id == Decree.HEAVY, "control: «Тяжёлое решение»")
@@ -152,8 +152,8 @@ func _heavy_corridor(mirrored: bool) -> bool:
 func _way_of(at: Vector3) -> int:
 	var best := -1
 	var best_distance := INF
-	for index in _director._arena.layout.entry_points.size():
-		var distance := Vector2(at.x, at.z).distance_to(_director._arena.layout.entry_points[index])
+	for index in _director.ctx.arena.layout.entry_points.size():
+		var distance := Vector2(at.x, at.z).distance_to(_director.ctx.arena.layout.entry_points[index])
 		if distance < best_distance:
 			best_distance = distance
 			best = index
@@ -166,9 +166,9 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 		if not await _heavy_corridor(mirrored):
 			_drop_scene()
 			continue
-		var hero: Node3D = _director._player
+		var hero: Node3D = _director.ctx.hero
 		(hero.get_node(^"Health") as Health).invulnerable = true
-		var waves: WaveDirector = _director._waves
+		var waves: WaveDirector = _director.ctx.waves
 		var ways := {}
 		var came := {}
 		var reached := {}
@@ -176,14 +176,14 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 		var clock := 0.0
 		var step := 0.25
 		while clock < 150.0 and (waves.is_running() or clock < 2.0):
-			hero.call(&"teleport", _director._arena.to_global(HERO_AT))
+			hero.call(&"teleport", _director.ctx.arena.to_global(HERO_AT))
 			await seconds(step)
 			clock += step
 			for enemy: Node3D in waves.get_enemies():
 				var key := enemy.get_instance_id()
 				if not came.has(key):
 					came[key] = clock
-					var way := _way_of(_director._arena.to_local(enemy.global_position))
+					var way := _way_of(_director.ctx.arena.to_local(enemy.global_position))
 					ways[way] = int(ways.get(way, 0)) + 1
 				if not reached.has(key) and Flat.distance(enemy.global_position, hero.global_position) < REACHED:
 					reached[key] = clock
@@ -195,7 +195,7 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 				elif not reached.has(key) and clock - float(came[key]) > REACH_SEC:
 					late += 1
 					reached[key] = INF
-					var at := _director._arena.to_local(enemy.global_position)
+					var at := _director.ctx.arena.to_local(enemy.global_position)
 					print("      %s: a heavy still at (%.1f, %.1f) %.0f s after it came" % [label, at.x, at.z, REACH_SEC])
 		print("      %s: heavies %d by the ways %s, %.0f s" % [label, came.size(), ways, clock])
 		check(came.size() >= 8, "control %s: the horde's heavies came: %d" % [label, came.size()])

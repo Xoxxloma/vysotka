@@ -71,7 +71,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	var chamber: int = director.call(&"_impulse_chamber")
 	director.install_carried(other, 0)
 	check(not director.is_start_pick(), "chosen")
-	var drum: DrumController = director.get(&"_drum")
+	var drum: DrumController = director.ctx.drum
 	check_eq(drum.drum.module_at(chamber), other, "§8у.13 the starting chamber the player's pick in place of «Импульс»")
 	check(director.state != RunDirector.State.INSTALL, "and out of the shelter")
 	check(not director.start_pick_due(), "once a run")
@@ -83,7 +83,7 @@ func test_start_pick_scrap_or_esc_keeps_impulse() -> bool:
 	MetaStore.set_steps(&"start_pick", 1)
 	var director := _director_in_the_shelter()
 	await physics_frames(3)
-	var drum: DrumController = director.get(&"_drum")
+	var drum: DrumController = director.ctx.drum
 	var before := drum.drum.module_ids()
 	director.call(&"_on_door_entered", &"next")
 	check(director.is_start_pick(), "control: the choice")

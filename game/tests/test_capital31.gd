@@ -106,7 +106,7 @@ func test_its_rooms_and_their_sections() -> bool:
 		if decree == null:
 			_close()
 			continue
-		var layout := _director.get(&"_arena").layout as RoomLayout
+		var layout := _director.ctx.arena.layout as RoomLayout
 		var ids: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
 		var place := StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED))
 		check(ids.has(place), "§8ям.6 tier %d: one of its own rooms (%s)" % [tier, layout.id])
@@ -146,7 +146,7 @@ func test_a_fall_its_warning_its_pit() -> bool:
 	if decree == null:
 		return true
 	_player().health.invulnerable = true
-	var arena := _director.get(&"_arena") as Arena
+	var arena := _director.ctx.arena as Arena
 	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "§8ям.6 a section warned by the clock")
 	var index := int(decree.get(&"warned"))
 	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
@@ -179,8 +179,8 @@ func test_the_enemies_walk_off_one_stunned_falls() -> bool:
 		check(false, "control: the decree")
 		return true
 	_player().health.invulnerable = true
-	var arena := _director.get(&"_arena") as Arena
-	var waves := _director.get(&"_waves") as WaveDirector
+	var arena := _director.ctx.arena as Arena
+	var waves := _director.ctx.waves as WaveDirector
 	check(await _until(func() -> bool: return waves.get_enemies().size() >= 2, 6.0), "control: two enemies in")
 	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
 	var index := int(decree.get(&"warned"))
@@ -230,8 +230,8 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 		check(false, "control: the decree")
 		return true
 	_player().health.invulnerable = true
-	var arena := _director.get(&"_arena") as Arena
-	var waves := _director.get(&"_waves") as WaveDirector
+	var arena := _director.ctx.arena as Arena
+	var waves := _director.ctx.waves as WaveDirector
 	# Two melee ones (a ranged one aiming as the floor cracks stays by the rule).
 	check(await _until(func() -> bool: return _melee(waves).size() >= 2, 6.0), "control: two melee enemies in")
 	var melee := _melee(waves)
@@ -303,7 +303,7 @@ func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 		check(false, "control: the decree")
 		return true
 	_player().health.invulnerable = true
-	var layout := (_director.get(&"_arena") as Arena).layout
+	var layout := (_director.ctx.arena as Arena).layout
 	var sections: Array = decree.get(&"sections")
 	var can_fall: Array = decree.get(&"can_fall")
 	var start: Array = decree.get(&"fallen_at_start")
@@ -316,7 +316,7 @@ func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 	check_eq(int(decree.counters.get("sections", -1.0)), 0, "§8ям.5 the start's sections no fall of the fight")
 	check_eq(int(decree.counters.get("fell", -1.0)), 0, "§8ям.6 nobody down them at the start")
 	# The first fall of the fight: decree/capital_first after the first wave is in.
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	check(await _until(func() -> bool: return not waves.get_enemies().is_empty(), 6.0), "control: the first wave in")
 	var waited := 0.0
 	while (decree.get(&"cracked") as Array).is_empty() and waited < 6.0:
@@ -362,7 +362,7 @@ func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 		return true
 	var hero := _player()
 	hero.health.invulnerable = true
-	var arena := _director.get(&"_arena") as Arena
+	var arena := _director.ctx.arena as Arena
 	var sections: Array = decree.get(&"sections")
 	var falls := [0]
 	Events.player_fell.connect(func(_from: Vector3) -> void: falls[0] = int(falls[0]) + 1)
@@ -460,7 +460,7 @@ func test_on_it_set_out_walking_held_a_dash_carried_in() -> bool:
 		return true
 	var hero := _player()
 	hero.health.invulnerable = true
-	var arena := _director.get(&"_arena") as Arena
+	var arena := _director.ctx.arena as Arena
 	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
 	var index := int(decree.get(&"warned"))
 	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
@@ -611,8 +611,8 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 ## falls by its own order one by one, every reached spot reached still - each
 ## miss into `cut`, the counts into `tally`.
 func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[String], tally: Dictionary) -> void:
-	var arena := _director.get(&"_arena") as Arena
-	var waves := _director.get(&"_waves") as WaveDirector
+	var arena := _director.ctx.arena as Arena
+	var waves := _director.ctx.waves as WaveDirector
 	var layout := arena.layout
 	var widest := 0.0
 	for index in waves.wave_count:

@@ -9,11 +9,13 @@ const START_COVER_MAX_SEC := 6.0
 const EasterPart := preload("res://run/director/easter.gd")
 
 var d: RunDirector
+var ctx: RunContext
 var easter: EasterPart
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	easter = EasterPart.new(director)
 	name = "DoorsPart"
 
@@ -62,7 +64,7 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 
 ## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
 func _open_doors() -> void:
-	var doors := d._arena.get_doors()
+	var doors := ctx.arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
 	var boss := false
@@ -72,7 +74,7 @@ func _open_doors() -> void:
 		# §8с.1: tier 2's, its stand-in's.
 		labels = [boss_sign(d.run.level)]
 	elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
-		kinds = fork_paths(doors.size(), d._talks_part._house_path_due())
+		kinds = fork_paths(doors.size(), ctx.talks._house_path_due())
 		labels = []
 		d._fork_edits = {}
 		if d.rewards_on():
@@ -82,7 +84,7 @@ func _open_doors() -> void:
 		for path in kinds:
 			labels.append(TierPlan.hint_8b(d._fork_edits[path], d.run.level) if d._fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
 	if doors.size() < kinds.size():
-		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [d._arena.layout.id, doors.size(), kinds.size()])
+		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [ctx.arena.layout.id, doors.size(), kinds.size()])
 		return
 	for index in kinds.size():
 		var door := doors[index]
@@ -96,7 +98,7 @@ func _open_doors() -> void:
 		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
 	if kinds.size() >= 2:
-		d._talks_part._close_favourite(doors, kinds)
+		ctx.talks._close_favourite(doors, kinds)
 	d.doors_opened.emit(kinds)
 
 
@@ -117,7 +119,7 @@ func sign_of(kind: StringName) -> StringName:
 
 ## The door of `kind` that let nobody through open again, its words kept.
 func _reopen_door(kind: StringName) -> void:
-	for door in d._arena.get_doors():
+	for door in ctx.arena.get_doors():
 		if door.kind == kind and not door.is_open() and not door.is_locked():
 			door.open(kind, door.get_label(), sign_of(kind))
 			return
@@ -141,11 +143,11 @@ func _on_door_entered(kind: StringName) -> void:
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
 	if d.state == RunDirector.State.BASEMENT and d.start_pick_due():
-		d._talks_part._offer_start_pick(kind)
+		ctx.talks._offer_start_pick(kind)
 		return
 	if d.state == RunDirector.State.BASEMENT and d.hall_due():
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
-		d._talks_part._drop_allies()
+		ctx.talks._drop_allies()
 		d.lay_meta()
 		_through_dark(d._start_hall)
 		return
@@ -154,13 +156,13 @@ func _on_door_entered(kind: StringName) -> void:
 		# climb is said, as «Начать» said it on the screen; the three stay behind.
 		if d._climb_bought.is_empty() and not MetaPerks.is_on():
 			d.climb_bought.emit(&"none", 0, MetaStore.scrap())
-		d._talks_part._drop_allies()
+		ctx.talks._drop_allies()
 		# Rules §8л.1: what was bought in the shelter acts from its door on.
 		d.lay_meta()
 	Events.door_taken.emit(kind)
 	d._drop_pickups()
 	d._drop_rewards()
-	d._rewards_part._drop_upgrades()
+	ctx.rewards._drop_upgrades()
 	if d.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
@@ -170,7 +172,7 @@ func _on_door_entered(kind: StringName) -> void:
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
 	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
 	if stop.x > 0:
-		_through_dark(d._f1_part.start_tour.bind(stop.x, stop.y))
+		_through_dark(ctx.f1.start_tour.bind(stop.x, stop.y))
 		return
 	if Tiers.PATHS.has(kind):
 		d.run.path = kind
@@ -253,7 +255,7 @@ func _announce_intruder() -> void:
 	var notices := board_set()
 	var attempt := MetaStore.story_returns() + 1 if d.run.tier != null and d.run.room == 1 else 0
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if d._arena.is_ancestor_of(board) and board is LedBoard:
+		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).use_set(notices)
 			(board as LedBoard).intruder(d.run.level, d.run.room, attempt)
 
@@ -298,7 +300,7 @@ func _draw_tier_paths(tier: int) -> void:
 ## The doors the hero leaves the room by (its «дальше», a fork's), as _open_doors
 ## opens them.
 func _exit_doors() -> Array[Door]:
-	var doors := d._arena.get_doors()
+	var doors := ctx.arena.get_doors()
 	var out: Array[Door] = []
 	if doors.is_empty():
 		return out

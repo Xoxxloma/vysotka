@@ -1,9 +1,9 @@
 ## The run director's endings (task 46 T4 - out of run_director.gd): a run left mid-way
 ## for the menu (§8н.3), the mark of a run under way and its recovery after a crash
 ## (the save), the run closed - its summary, the meta's numbers, the end state - and
-## the hero's death with who killed him. RunDirector holds it (RunDirector._endings_part);
+## the hero's death with who killed him. RunDirector holds it (RunContext.endings);
 ## the state is the director's. No class_name: preload("res://run/director/endings.gd").
-extends RefCounted
+extends Node
 
 ## Task 100: the tags of the Kadrovik's own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a
 ## ring; one that outlived him carries itself as its source (kadr_stamp.gd and the rest).
@@ -13,10 +13,13 @@ const KADR_TAGS: Array[StringName] = [
 ]
 
 var d: RunDirector
+var ctx: RunContext
 
 
 func _init(host: RunDirector) -> void:
 	d = host
+	ctx = d.ctx
+	name = "EndingsPart"
 
 
 ## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a
@@ -38,12 +41,12 @@ func quit_run() -> bool:
 	if not is_mid_run():
 		return false
 	d._killer = ""
-	if d._waves != null:
-		d._waves.stop()
+	if ctx.waves != null:
+		ctx.waves.stop()
 	_close_run(false)
 	d._set_state(RunDirector.State.DEAD)
 	d.run_quit.emit(d.summary())
-	d._rewards_part._clear_reward_modifiers()
+	ctx.rewards._clear_reward_modifiers()
 	Upgrades.clear()
 	MetaPerks.clear()
 	return true
@@ -94,7 +97,7 @@ func _close_run(victory: bool) -> void:
 		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
 			d._keep_brigade(brigade)
 	d._rooms_done = d._rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
-	d._psychosis_at_end = d._drum.psychosis_total() if d._drum != null else 0.0
+	d._psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	d._psychosis_peak = maxf(d._psychosis_peak, d._psychosis_at_end)
 	MetaStore.add_story_return()
 	# Rules §8о.2 (the critic's review): what the run was, for the lines that must
@@ -119,7 +122,7 @@ func _on_player_died(hit: HitInfo) -> void:
 		return
 	d._killer = _killer_name(hit)
 	d._killer_kind = _kind_of_killer(hit)
-	d._waves.stop()
+	ctx.waves.stop()
 	_close_run(false)
 	d._set_state(RunDirector.State.DEAD)
 	d.run_ended.emit(d.summary())

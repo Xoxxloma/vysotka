@@ -248,7 +248,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	drum.drum.hammer = 0
 	check(drum.drum.module_at(0) == &"wave" and not drum.drum.is_overclocked_chamber(0), "control: the plain «Импульс Гарина» under the hammer")
 	# E by a card of the room; «Перепрошивка» put among its three (the draw is the dice's, not this test's).
-	var part: Object = director.get(&"_rewards_part")
+	var part: Object = director.ctx.rewards
 	if (director.call(&"get_upgrade_pickups") as Array).is_empty():
 		part.call(&"_lay_upgrades", 1)
 		await physics_frames(2)

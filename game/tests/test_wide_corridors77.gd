@@ -192,7 +192,7 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	var id := String(_director._arena.layout.id)
+	var id := String(_director.ctx.arena.layout.id)
 	check_eq(id, String(template), "control: tier %d's room" % tier)
 	return id == String(template)
 
@@ -207,20 +207,20 @@ func test_in_the_real_scene_the_waves_reach_the_hero_and_it_clears() -> bool:
 		if not await _into(place[0], place[1], place[2]):
 			_drop_scene()
 			continue
-		var layout: RoomLayout = _director._arena.layout
+		var layout: RoomLayout = _director.ctx.arena.layout
 		check_eq(layout.doors.size(), 3, "%s: three doors out" % label)
-		var hero: Node3D = _director._player
+		var hero: Node3D = _director.ctx.hero
 		(hero.get_node(^"Health") as Health).invulnerable = true
 		_unstuck = 0
 		Events.enemy_unstuck.connect(_on_unstuck)
-		var waves: WaveDirector = _director._waves
+		var waves: WaveDirector = _director.ctx.waves
 		var came := {}
 		var near := {}
 		var stuck: Array[String] = []
 		var clock := 0.0
 		var step := 0.25
 		while clock < 240.0 and (waves.is_running() or clock < 2.0):
-			hero.call(&"teleport", _director._arena.to_global(HERO_AT))
+			hero.call(&"teleport", _director.ctx.arena.to_global(HERO_AT))
 			await seconds(step)
 			clock += step
 			for enemy: Node3D in waves.get_enemies():
@@ -232,7 +232,7 @@ func test_in_the_real_scene_the_waves_reach_the_hero_and_it_clears() -> bool:
 					near[key] = clock
 				var drop := distance < KILL_NEAR or (near.has(key) and clock - float(near[key]) >= FIGHT_SEC)
 				if not near.has(key) and clock - float(came[key]) > REACH_SEC:
-					var at := _director._arena.to_local(enemy.global_position)
+					var at := _director.ctx.arena.to_local(enemy.global_position)
 					stuck.append("(%.1f, %.1f)" % [at.x, at.z])
 					drop = true
 				if drop:

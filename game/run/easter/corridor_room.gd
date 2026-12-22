@@ -106,26 +106,26 @@ func _ready() -> void:
 func begin(easter_part: RefCounted) -> void:
 	part = easter_part
 	d = part.get(&"d") as RunDirector
-	hero = d._player
+	hero = d.ctx.hero
 	name = "Corridor"
 	register()
 	# Its one wave never ends (the music's): no «волна 1/1» in the room line.
-	part.call(&"build_room", PLACE.make(), NAME_KEY, {RunDirector.DoorsPart.EasterPart.WAVE_LINE: false})
+	part.call(&"build_room", PLACE.make(), NAME_KEY, {RunContext.DoorsPart.EasterPart.WAVE_LINE: false})
 	for key: StringName in OFF:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, OFF[key])
 	_rng.seed = hash([d.run.run_seed, d.run.level, &"corridor"])
-	for door in d._arena.get_doors():
+	for door in d.ctx.arena.get_doors():
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
 	view = VIEW.new()
 	view.name = "SideView"
 	add_child(view)
-	view.call(&"setup", hero, PLACE.SIZE, d._arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
+	view.call(&"setup", hero, PLACE.SIZE, d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
 	var wave_rng := RandomNumberGenerator.new()
 	wave_rng.seed = _rng.seed
-	d._waves.start([WaveDef.new()] as Array[WaveDef], d._arena, hero, wave_rng)
-	d._waves.clear_gate = func() -> bool: return false
+	d.ctx.waves.start([WaveDef.new()] as Array[WaveDef], d.ctx.arena, hero, wave_rng)
+	d.ctx.waves.clear_gate = func() -> bool: return false
 	_running = true
 	_side = 1.0
 	_spawned = 0
@@ -142,9 +142,9 @@ func stop() -> void:
 		return
 	_running = false
 	Tuning.remove_modifiers(SOURCE)
-	if is_instance_valid(d) and is_instance_valid(d._waves):
-		queue.release(d._waves.get_enemies())
-		d._waves.stop()
+	if is_instance_valid(d) and is_instance_valid(d.ctx.waves):
+		queue.release(d.ctx.waves.get_enemies())
+		d.ctx.waves.stop()
 	var player := hero as Player
 	if is_instance_valid(player):
 		player.clear_aim_override()
@@ -180,9 +180,9 @@ func _physics_process(delta: float) -> void:
 	_spawn_left -= delta
 	if _spawn_left <= 0.0:
 		_spawn_left = maxf(tuned(&"corridor/spawn_gap"), 0.05)
-		if d._waves.alive_count() < roundi(tuned(&"corridor/alive")):
+		if d.ctx.waves.alive_count() < roundi(tuned(&"corridor/alive")):
 			_spawn(1 if _rng.randf() < tuned(&"corridor/ahead_share") else -1, tuned(&"corridor/spawn_off"))
-	queue.tick(hero, d._waves.get_enemies(), roundi(tuned(&"corridor/attackers")),
+	queue.tick(hero, d.ctx.waves.get_enemies(), roundi(tuned(&"corridor/attackers")),
 		tuned(&"corridor/wait_gap"), tuned(&"corridor/wait_step"), tuned(&"corridor/wait_speed"))
 	if _local_x() >= PLACE.finish_x(tuned(&"corridor/finish")):
 		part.call(&"finish", true)
@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 
 ## His depth on the line: whatever moved him (a push, a body, his walk) - along it alone.
 func _hold_line() -> void:
-	var line := d._arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z
+	var line := d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z
 	if absf(hero.global_position.z - line) > 0.0001:
 		hero.global_position.z = line
 	var body := hero as CharacterBody3D
@@ -220,7 +220,7 @@ func _aim() -> void:
 
 
 func _local_x() -> float:
-	return d._arena.to_local(hero.global_position).x
+	return d.ctx.arena.to_local(hero.global_position).x
 
 
 ## One enemy stands up `off` m ahead (`way` +1) or behind (-1) of the hero, within the
@@ -238,7 +238,7 @@ func _spawn(way: int, off: float) -> void:
 		var scene: PackedScene = d._enemy_scenes.get(Roles.BRUTE if brute else Roles.CREEP)
 		if scene == null:
 			return
-		var at := d._arena.to_global(Vector3(x, 0.0, PLACE.LINE_Z + _rng.randf_range(-SPREAD_Z, SPREAD_Z)))
-		if d._waves.spawn_at(scene, at) != null:
+		var at := d.ctx.arena.to_global(Vector3(x, 0.0, PLACE.LINE_Z + _rng.randf_range(-SPREAD_Z, SPREAD_Z)))
+		if d.ctx.waves.spawn_at(scene, at) != null:
 			_spawned += 1
 		return

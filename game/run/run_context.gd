@@ -5,6 +5,19 @@
 class_name RunContext
 extends RefCounted
 
+## The parts' scripts (no class_name).
+const RoomsPart := preload("res://run/director/rooms.gd")
+const BossesPart := preload("res://run/director/bosses.gd")
+const F1Part := preload("res://run/director/f1.gd")
+const DoorsPart := preload("res://run/director/doors.gd")
+const RewardsPart := preload("res://run/director/rewards.gd")
+const PurchasesPart := preload("res://run/director/purchases.gd")
+const DecreesPart := preload("res://run/director/decrees.gd")
+const TalksPart := preload("res://run/director/talks.gd")
+const EventsPart := preload("res://run/director/events.gd")
+const FightPart := preload("res://run/director/fight.gd")
+const EndingsPart := preload("res://run/director/endings.gd")
+
 ## The room of the run (RunDirector.setup); it is rebuilt in place room by room.
 var arena: Arena
 ## The hero's body (RunDirector.setup). Node3D while tests hand in bodies that are not a Hero; it narrows to Hero
@@ -15,14 +28,14 @@ var waves: WaveDirector
 var drum: DrumController
 
 ## The director's parts, by the types it makes them of.
-var rooms: RunDirector.RoomsPart
-var bosses: RunDirector.BossesPart
-var f1: RunDirector.F1Part
-var doors: RunDirector.DoorsPart
-var rewards: RunDirector.RewardsPart
-var purchases: RunDirector.PurchasesPart
-var decrees: RunDirector.DecreesPart
-var talks: RunDirector.TalksPart
-var events: RunDirector.EventsPart
-var fight: RunDirector.FIGHT
-var endings: RunDirector.ENDINGS
+var rooms: RoomsPart
+var bosses: BossesPart
+var f1: F1Part
+var doors: DoorsPart
+var rewards: RewardsPart
+var purchases: PurchasesPart
+var decrees: DecreesPart
+var talks: TalksPart
+var events: EventsPart
+var fight: FightPart
+var endings: EndingsPart

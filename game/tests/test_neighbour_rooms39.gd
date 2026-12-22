@@ -171,7 +171,7 @@ func test_the_way_on_as_the_way_in() -> bool:
 	var director := _scene.get(&"director") as RunDirector
 	for tier: int in [1, 2]:
 		if tier == 2:
-			(director.get(&"_f1_part") as Node).call(&"start_tour", 2, 1)
+			(director.ctx.f1 as Node).call(&"start_tour", 2, 1)
 			await physics_frames(4)
 		var arena := _scene.get(&"arena") as Arena
 		check_eq(arena.layout.id, EventRoom.room_of(tier, director.room_info().get("event", &"")), "control: tier %d, his own room" % tier)

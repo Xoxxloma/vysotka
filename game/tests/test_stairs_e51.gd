@@ -148,7 +148,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 	director.basement_talk().exit_asked.emit()
 	await physics_frames(5)
 	check(Tiers.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
-	var waves := director.get(&"_waves") as WaveDirector
+	var waves := director.ctx.waves as WaveDirector
 	var player: Node3D = _scene.get(&"player")
 	var guard := 0
 	while director.state == RunDirector.State.FIGHT and guard < 3600:

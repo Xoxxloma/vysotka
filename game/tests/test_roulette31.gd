@@ -60,7 +60,7 @@ func _fight() -> RunDirector:
 
 
 func _controller() -> DrumController:
-	return _director.get(&"_drum") as DrumController
+	return _director.ctx.drum as DrumController
 
 
 ## A shot of the loop now: the drum made ready first.

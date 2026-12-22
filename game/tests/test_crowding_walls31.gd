@@ -174,7 +174,7 @@ func _run(tier: int, seed: int) -> void:
 func _watch(name: String, inside: Array[String], crushed: Array) -> void:
 	var arena := _scene.get(&"arena") as Arena
 	var player := _scene.get(&"player") as Player
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	var decree := _director.decree()
 	player.health.invulnerable = true
 	player.teleport(arena.to_global(Vector3(-2.0, 0.0, -arena.layout.size.y * 0.5 + 1.6)))

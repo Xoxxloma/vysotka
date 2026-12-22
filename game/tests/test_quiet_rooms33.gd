@@ -68,7 +68,7 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 			seen[type] = true
 		if tier == 2:
 			await _end_with_a_fused(fight, left_on)
-			(_director.get(&"_rooms_part") as Object).call(&"_start_stairs")
+			(_director.ctx.rooms as Object).call(&"_start_stairs")
 			await _look("2·0 stairs")
 			seen[&"stairs"] = true
 		_close()
@@ -97,7 +97,7 @@ func _end_with_a_fused(room: int, left_on: Array) -> void:
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	var arena := _scene.get(&"arena") as Arena
 	var fused := FUSED_SCENE.instantiate() as Fused
 	fused.position = arena.to_global(Vector3(0.0, 0.0, -arena.layout.size.y * 0.5 + 2.0))

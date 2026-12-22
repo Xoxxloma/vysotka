@@ -79,15 +79,15 @@ func _into(tier: int, template: StringName, path: StringName, mirrored: bool) ->
 	_director.run.room = room
 	_director.call(&"_start_tier_room")
 	await physics_frames(3)
-	var layout: RoomLayout = _director._arena.layout
+	var layout: RoomLayout = _director.ctx.arena.layout
 	var label := "%s%s" % [template, " (mirrored)" if mirrored else ""]
 	check_eq(String(layout.id), String(template) + ("_mirrored" if mirrored else ""), "control: %s's room" % label)
-	return _director._arena != null
+	return _director.ctx.arena != null
 
 
 ## Every enemy in the room falls: nobody stands in the way of a dash.
 func _clear_enemies() -> void:
-	for enemy: Node3D in _director._waves.get_enemies():
+	for enemy: Node3D in _director.ctx.waves.get_enemies():
 		var health := enemy.get_node_or_null(^"Health") as Health
 		if health != null and not health.is_dead():
 			var hit := HitInfo.new()
@@ -100,7 +100,7 @@ func _clear_enemies() -> void:
 ## of once it ended ("" none), or "no dash".
 func _dash(hero: Player, from: Vector2, direction: Vector2) -> String:
 	_clear_enemies()
-	hero.teleport(_director._arena.to_global(Vector3(from.x, 0.0, from.y)))
+	hero.teleport(_director.ctx.arena.to_global(Vector3(from.x, 0.0, from.y)))
 	hero.reset_physics_interpolation()
 	var started := false
 	for i in TICKS:
@@ -118,7 +118,7 @@ func _dash(hero: Player, from: Vector2, direction: Vector2) -> String:
 	var inside := hero._body_part.blocking_body(hero.global_position)
 	if inside == null:
 		return ""
-	var at := _director._arena.to_local(hero.global_position)
+	var at := _director.ctx.arena.to_local(hero.global_position)
 	return "%s at (%.2f, %.2f)" % [inside.name, at.x, at.z]
 
 
@@ -145,9 +145,9 @@ func test_a_dash_at_the_wall_through_a_prop_never_leaves_him_inside() -> bool:
 			if not await _into(place[0], place[1], place[2], mirrored):
 				_drop_scene()
 				continue
-			var hero: Player = _director._player
+			var hero: Player = _director.ctx.hero
 			(hero.get_node(^"Health") as Health).invulnerable = true
-			var layout: RoomLayout = _director._arena.layout
+			var layout: RoomLayout = _director.ctx.arena.layout
 			var props := _at_walls(layout)
 			check(props.size() >= 2, "control %s: props against the walls: %d" % [label, props.size()])
 			var dashes := 0
@@ -160,7 +160,7 @@ func test_a_dash_at_the_wall_through_a_prop_never_leaves_him_inside() -> bool:
 				while x < rect.end.x:
 					var from := Vector2(x, wall_z + inward.y * DASH_FROM)
 					x += ACROSS_STEP
-					if hero._body_part.body_blocked_at(_director._arena.to_global(Vector3(from.x, 0.0, from.y))):
+					if hero._body_part.body_blocked_at(_director.ctx.arena.to_global(Vector3(from.x, 0.0, from.y))):
 						continue
 					var found := await _dash(hero, from, -inward)
 					if found == "no dash":

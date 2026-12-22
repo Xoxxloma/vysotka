@@ -183,7 +183,7 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 		var arena := Arena.new()
 		arena.layout = layout
 		add_node(arena)
-		_director.set(&"_arena", arena)
+		_director.ctx.arena = arena
 		var spot := _director.upgrade_spot(Vector2.ZERO)
 		var edge: float = row[1]
 		check(layout.is_free(spot, 0.45) and spot.y > edge and spot.y < edge + 1.5 and absf(spot.x) < 0.01, "%s over the centre: south of it, by it - %s" % [row[0], spot])
@@ -195,11 +195,11 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	var l_arena := Arena.new()
 	l_arena.layout = corner
 	add_node(l_arena)
-	_director.set(&"_arena", l_arena)
+	_director.ctx.arena = l_arena
 	var hidden_spot := _director.upgrade_spot(Vector2.ZERO)
 	check(corner.is_free(hidden_spot, 0.45) and RunDirector._seen(corner, hidden_spot) and hidden_spot.length() <= RunDirector.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
 	check(not RunDirector._seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
-	_director.set(&"_arena", _arena)
+	_director.ctx.arena = _arena
 	return true
 
 

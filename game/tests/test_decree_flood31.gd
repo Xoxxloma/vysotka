@@ -63,7 +63,7 @@ func _flood_room(seed: int = 31400) -> Decree:
 
 
 func _waves() -> WaveDirector:
-	return _director.get(&"_waves") as WaveDirector
+	return _director.ctx.waves as WaveDirector
 
 
 func _player() -> Player:

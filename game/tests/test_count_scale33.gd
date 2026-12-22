@@ -95,7 +95,7 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 		_director.call(&"_start_tier_room")
 		await physics_frames(2)
 		out.append((_director.get(&"_room_waves") as Array).duplicate(true))
-		(_director.get(&"_waves") as WaveDirector).stop()
+		(_director.ctx.waves as WaveDirector).stop()
 	_close()
 	return out
 

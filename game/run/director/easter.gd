@@ -63,6 +63,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 
 var d: RunDirector
+var ctx: RunContext
 ## &"" outside; ZONE in the easter; EXIT in the exit room.
 var active: StringName = &""
 ## The easter under way (EasterRooms' id).
@@ -78,6 +79,7 @@ var _run: RunState
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	RULES.register()
 	FIELD.register()
 	for key: StringName in TUNING:
@@ -194,8 +196,8 @@ func enter(easter: StringName) -> void:
 	Events.door_taken.emit(KIND_DOOR)
 	d._drop_pickups()
 	d._drop_rewards()
-	d._rewards_part._drop_upgrades()
-	d._rewards_part._drop_augments()
+	ctx.rewards._drop_upgrades()
+	ctx.rewards._drop_augments()
 	d._end_decree()
 	d.run.room += 1
 	var health := d._player_health()
@@ -207,7 +209,7 @@ func enter(easter: StringName) -> void:
 	_leaving = false
 	active = type_of(easter)
 	_log({"step": "enter", "easter": String(easter), "hp": RunLog._round(_entry_hp)})
-	d._doors_part._through_dark(_start_room)
+	ctx.doors._through_dark(_start_room)
 
 
 ## The easter's room: the Zone the part's own; another its script's (begin(part)); a
@@ -222,7 +224,7 @@ func _start_room() -> void:
 		_start_exit(false)
 		return
 	field = (load(path) as GDScript).new()
-	d._arena.add_child(field)
+	ctx.arena.add_child(field)
 	field.call(&"begin", self)
 	d._update_drum()
 
@@ -241,7 +243,7 @@ func finish(won: bool) -> void:
 	_leaving = true
 	if is_instance_valid(field):
 		field.call(&"stop")
-	d._doors_part._through_dark(_start_exit.bind(won))
+	ctx.doors._through_dark(_start_exit.bind(won))
 
 
 func _start_zone() -> void:
@@ -249,9 +251,9 @@ func _start_zone() -> void:
 	var layout := ROOM.make_zone(seed)
 	_build(layout, ZONE, ZONE_NAME)
 	field = FIELD.new()
-	d._arena.add_child(field)
-	field.call(&"setup", layout, seed, d._player)
-	for door in d._arena.get_doors():
+	ctx.arena.add_child(field)
+	field.call(&"setup", layout, seed, ctx.hero)
+	for door in ctx.arena.get_doors():
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
@@ -289,14 +291,14 @@ func _start_exit(won: bool) -> void:
 		field.queue_free()
 	field = null
 	d._drop_rewards()
-	d._rewards_part._drop_upgrades()
+	ctx.rewards._drop_upgrades()
 	_build(ROOM.make_room(), EXIT, ROOM_NAME)
 	if won:
 		_lay_rewards()
-	for door in d._arena.get_doors():
+	for door in ctx.arena.get_doors():
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
-		door.open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT), d._doors_part.sign_of(Door.KIND_NEXT))
+		door.open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT), ctx.doors.sign_of(Door.KIND_NEXT))
 	d.doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
 	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": RunLog._round(seconds), "hp": RunLog._round(health.hp if health != null else 0.0)})
@@ -316,14 +318,14 @@ func _restore_entry_hp(health: Health) -> void:
 ## A room of the easter built, the hero in it, its info told; no fight, no heal.
 func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dictionary = {}) -> void:
 	active = type
-	d._talks_part._drop_allies()
+	ctx.talks._drop_allies()
 	d._drop_pickups()
-	d._arena.build(layout)
+	ctx.arena.build(layout)
 	d._announce_intruder()
-	if d._player.has_method(&"teleport"):
-		d._player.call(&"teleport", d._arena.get_player_spawn())
+	if ctx.hero.has_method(&"teleport"):
+		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
-		d._player.global_position = d._arena.get_player_spawn()
+		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	d._room_waves = []
 	d._room_info = {
 		"level": d.run.level, "room": d.run.room, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
@@ -344,7 +346,7 @@ func _lay_rewards() -> void:
 	var card := UpgradePickup.new()
 	card.name = "EasterCard"
 	card.position = Vector3(ROOM.REWARDS[0].x, 0.0, ROOM.REWARDS[0].y)
-	d._arena.add_child(card)
+	ctx.arena.add_child(card)
 	card.taken.connect(_on_card)
 	d._upgrade_pickups.append(card)
 	var scrap := RewardPickup.new()
@@ -361,7 +363,7 @@ func _lay_rewards() -> void:
 	wish.title_key = WISH_KEY
 	wish.position = Vector3(ROOM.REWARDS[2].x, 0.0, ROOM.REWARDS[2].y)
 	for pickup: RewardPickup in [scrap, wish]:
-		d._arena.add_child(pickup)
+		ctx.arena.add_child(pickup)
 		pickup.taken.connect(_on_reward)
 		d._rewards.append(pickup)
 
@@ -372,7 +374,7 @@ func _on_card(pickup: UpgradePickup) -> void:
 		return
 	d._drop_rewards()
 	_log({"step": "reward", "easter": String(id), "reward": String(CARD)})
-	d._rewards_part._on_upgrade_pickup_taken(pickup)
+	ctx.rewards._on_upgrade_pickup_taken(pickup)
 
 
 ## The scrap or the wish: the others gone, it given.
@@ -381,7 +383,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 		return
 	var kind := pickup.reward
 	var amount := pickup.amount
-	d._rewards_part._drop_upgrades()
+	ctx.rewards._drop_upgrades()
 	d._drop_rewards()
 	if kind == WISH:
 		_grant_wish()
@@ -392,7 +394,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 
 ## «Настоящее желание» opened: one more life this run («Вторая попытка»'s, player_revive.gd).
 func _grant_wish() -> void:
-	var revive: Variant = d._player.get(&"revive")
+	var revive: Variant = ctx.hero.get(&"revive")
 	if revive is Object and (revive as Object).has_method(&"give"):
 		(revive as Object).call(&"give", int((revive as Object).get(&"lives")) + 1)
 	Events.caption_requested.emit(Strings.of(WISH_OPEN_KEY), Events.CAPTION_INFO)

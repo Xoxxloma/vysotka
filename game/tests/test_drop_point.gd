@@ -27,7 +27,7 @@ func _arena() -> Arena:
 
 func _director(arena: Arena) -> RunDirector:
 	var director := RunDirector.new()
-	director.set(&"_arena", arena)
+	director.ctx.arena = arena
 	return director
 
 
@@ -66,7 +66,7 @@ func test_the_containers_of_an_elite_knocked_into_a_pit() -> bool:
 	var director := _director(arena)
 	var drum := DrumController.new()
 	add_node(drum)
-	director.set(&"_drum", drum)
+	director.ctx.drum = drum
 	var elite := Node3D.new()
 	add_node(elite)
 	elite.global_position = Vector3(-5.2, 0.0, 1.0)

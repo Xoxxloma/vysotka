@@ -94,7 +94,7 @@ func _run(tier: int, seed: int) -> void:
 ## The room's enemies gone; from each free spot FROM_WALL off a wall (every
 ## STEP along it) and off each way in, a dash straight at it: where he ends.
 func _dash_at_the_walls(name: String, out: Array[String], dashes: Array) -> void:
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	waves.stop()
 	var arena := _scene.get(&"arena") as Arena
 	var player := _scene.get(&"player") as Player

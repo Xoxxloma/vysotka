@@ -41,7 +41,7 @@ func _main() -> void:
 
 ## Note `note` laid at the hero's feet by the director (as a cleared room lays one).
 func _lay(note: int, offset: Vector3 = Vector3.ZERO) -> NotePickup:
-	_director.get(&"_talks_part").call(&"_lay_note", note, _player.global_position + offset)
+	_director.ctx.talks.call(&"_lay_note", note, _player.global_position + offset)
 	await physics_frames(1)
 	var notes: Array[Node] = tree.get_nodes_in_group(Groups.NOTE_PICKUPS)
 	return notes[-1] as NotePickup if not notes.is_empty() else null

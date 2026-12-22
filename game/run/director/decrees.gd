@@ -3,10 +3,12 @@
 extends Node
 
 var d: RunDirector
+var ctx: RunContext
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	name = "DecreesPart"
 
 
@@ -35,15 +37,15 @@ func _decree_for(slot: Dictionary, type: StringName) -> StringName:
 ## (F1's force; a test's own start). Its places and shape() are the room's
 ## already. The decree, null outside a fight or with no script for `id`.
 func start_decree(id: StringName) -> Decree:
-	if d.state != RunDirector.State.FIGHT or d._arena == null or d.run == null:
+	if d.state != RunDirector.State.FIGHT or ctx.arena == null or d.run == null:
 		return null
 	_end_decree()
 	d._decree = Decree.make(id)
 	if d._decree == null:
 		return null
-	d._decree.setup(d, d._arena, d._player, d._waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
-	d._decree.layout = d._arena.layout
-	d._arena.get_node(^"Geometry").add_child(d._decree)
+	d._decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
+	d._decree.layout = ctx.arena.layout
+	ctx.arena.get_node(^"Geometry").add_child(d._decree)
 	d._room_info["decree"] = id
 	_start_decree()
 	return d._decree
@@ -64,10 +66,10 @@ func _announce_decree(id: StringName) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([d.run.run_seed, d.run.level, d.run.room, &"decree_board"]) if d.run != null else 0
 	var line := Decree.board_line(id, rng)
-	if line.is_empty() or d._arena == null:
+	if line.is_empty() or ctx.arena == null:
 		return
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if board is LedBoard and d._arena.is_ancestor_of(board):
+		if board is LedBoard and ctx.arena.is_ancestor_of(board):
 			(board as LedBoard).react(line)
 
 

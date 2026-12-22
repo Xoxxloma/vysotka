@@ -342,7 +342,7 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 		var before := [health.max_hp, health.max_armor, drum.psychosis_accumulated(), float(_director.run.scrap)]
 		_captions.clear()
 		var info := {"scrap": 0, "psychosis": 0.0}
-		_director._events_part._notebook_gift(info)
+		_director.ctx.events._notebook_gift(info)
 		var gift := StringName(info.get("gift", ""))
 		if seen.has(gift):
 			continue
@@ -360,7 +360,7 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	var armor := health.armor
 	var most := health.max_hp
 	health.hp = most - 50.0
-	_director._rewards_part._apply_reward_modifiers()
+	_director.ctx.rewards._apply_reward_modifiers()
 	check_near(health.armor, armor, "79.1 the armour kept through the rewards anew")
 	check_near(health.max_hp, most, "79.1 the health's most kept")
 	# Task 79.8 (as 9401bb8b's serum): no dip and back - no heal of the run's +health.

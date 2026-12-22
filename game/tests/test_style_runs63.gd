@@ -317,7 +317,7 @@ func test_a_style_run_buys_the_preset() -> bool:
 		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
 		# Task 80.2 (the author: «на счет того чтобы в средней давать вторую жизнь - окей»).
 		check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "80.2 «Вторая попытка» 1 acts, tier 2's one row")
-		check_eq((_director._player as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
+		check_eq((_director.ctx.hero as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
 		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")
 		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
 		check_eq(_director._run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
@@ -336,7 +336,7 @@ func test_any_style_buys_the_save() -> bool:
 	_director.begin(6310)
 	await physics_frames(2)
 	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
-	_director._talks_part._start_basement()
+	_director.ctx.talks._start_basement()
 	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
 	Settings.set_run_style(&"")
 	_director.begin(6311)

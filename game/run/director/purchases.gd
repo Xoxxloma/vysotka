@@ -24,6 +24,7 @@ const WHERE_REST := "rest"
 const WHERE_MOONSHINER := "moonshiner"
 
 var d: RunDirector
+var ctx: RunContext
 ## The module's pickup, by path (RunDirector.PICKUP_PATH: a preload closed a load cycle).
 var _pickup_scene: PackedScene = load(RunDirector.PICKUP_PATH) as PackedScene
 ## Task 67.2: the moonshiner's swap open in this room of this tier ("" none); the
@@ -39,6 +40,7 @@ var _swaps_all := 0
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	name = "PurchasesPart"
 	d.upgrade_taken.connect(_on_upgrade_taken)
 
@@ -80,8 +82,8 @@ func lay_meta() -> void:
 	if first:
 		Upgrades.LEVELS.begin_run(d.run, META_PRESETS.stages_for(d.run))
 		# Task 80: «Вторая попытка»'s extra lives for the run (player_revive.gd).
-		if d._player is Player:
-			(d._player as Player).revive.give(MetaPerks.lives())
+		if ctx.hero is Player:
+			(ctx.hero as Player).revive.give(MetaPerks.lives())
 	# Rules §8ы.5 (task 21): the run's mark - out of the shelter, a run on now.
 	d._mark_run(d._rooms_before_tier)
 	if first:
@@ -120,9 +122,9 @@ func grant_upgrade(id: StringName) -> void:
 	d.run.upgrades[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)))
 	Upgrades.apply(d.run.upgrades)
 	# §8яд (task 25): the serum is its +25 to player/max_hp alone (the hero heals by the gain).
-	if is_instance_valid(d._drum):
+	if is_instance_valid(ctx.drum):
 		# «Перепрошивка»; §8яц.4 the first psych card with no source; task 62.3 its caption.
-		d._rewards_part.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, d._drum.drum))
+		ctx.rewards.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(d.run, id, ctx.drum.drum))
 	if d._teacher != null:
 		d._teacher.on_upgrade_taken(id)
 
@@ -173,14 +175,14 @@ func _give_debug_start() -> void:
 ## One augmentation of the debug start into the first empty chamber that takes it
 ## (a card of a container's three, drawn as the elite's is); NONE when none is left.
 func _debug_augment(rng: RandomNumberGenerator) -> StringName:
-	var drum := d._drum.drum
+	var drum := ctx.drum.drum
 	var ids := Augments.draw_offer(drum, rng, 3, d._run_pool, Styles.leading(d.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(d.run), false)
 	if ids.is_empty():
 		return ModuleDb.NONE
 	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
 	for chamber in drum.chamber_count():
-		if drum.is_empty_chamber(chamber) and d._drum.can_install(chamber, id):
-			d._drum.install(chamber, id)
+		if drum.is_empty_chamber(chamber) and ctx.drum.can_install(chamber, id):
+			ctx.drum.install(chamber, id)
 			Styles.take(d.run, id)
 			return id
 	return ModuleDb.NONE
@@ -199,7 +201,7 @@ func reroll_upgrades() -> bool:
 		return false
 	d._rerolls_used += 1
 	d._upgrade_offer = ids
-	d._rewards_part.roll_levels(ids)
+	ctx.rewards.roll_levels(ids)
 	d.upgrades_rerolled.emit(before, ids.duplicate(), d.rerolls_left())
 	d.upgrade_offered.emit(ids.duplicate())
 	return true
@@ -305,16 +307,16 @@ func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 ## the boss), the room open, with the purchase acting - the drum's chambers may
 ## trade places, as many times as the player likes.
 func reorder_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or d._drum == null:
+	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or ctx.drum == null:
 		return false
 	# §8ш.3: the off-shift's, free in his room, the perk or not.
 	if not d._reorder_free and (not d.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
 		return false
-	if not d._drum.is_enabled():
+	if not ctx.drum.is_enabled():
 		return false
 	var movable := 0
-	for chamber in d._drum.drum.chamber_count():
-		if d._drum.drum.can_reorder(chamber):
+	for chamber in ctx.drum.drum.chamber_count():
+		if ctx.drum.drum.can_reorder(chamber):
 			movable += 1
 	return movable >= 2
 
@@ -324,9 +326,9 @@ func reorder_open() -> bool:
 func reorder_chambers(a: int, b: int) -> bool:
 	if not reorder_open():
 		return false
-	var held_a := d._drum.drum.module_at(a)
-	var held_b := d._drum.drum.module_at(b)
-	if not d._drum.swap_chambers(a, b):
+	var held_a := ctx.drum.drum.module_at(a)
+	var held_b := ctx.drum.drum.module_at(b)
+	if not ctx.drum.swap_chambers(a, b):
 		return false
 	d.chambers_reordered.emit(a, b, held_a, held_b)
 	return true
@@ -337,11 +339,11 @@ func reorder_chambers(a: int, b: int) -> bool:
 ## -1 when it stayed.
 func reorder_done() -> int:
 	d._reorder_free = false
-	if d._drum == null:
+	if ctx.drum == null:
 		return -1
-	var left := d._drum.settle_hammer()
+	var left := ctx.drum.settle_hammer()
 	if left >= 0:
-		d.hammer_settled.emit(left, d._drum.drum.hammer)
+		d.hammer_settled.emit(left, ctx.drum.drum.hammer)
 	return left
 
 
@@ -381,7 +383,7 @@ func buy_hp() -> bool:
 	var before := MetaStore.scrap()
 	MetaStore.add_scrap(-price)
 	d.run.max_hp += TierRewards.tuned(&"meta/hp_bonus")
-	d._rewards_part._apply_reward_modifiers()
+	ctx.rewards._apply_reward_modifiers()
 	d._climb_bought.append(RunDirector.CLIMB_HP)
 	d.climb_bought.emit(RunDirector.CLIMB_HP, price, before)
 	_after_purchase()
@@ -419,7 +421,7 @@ func _buyable(key: StringName) -> bool:
 ## climb; in the basement its places say what is left (§8з.3), the door is open.
 func _after_purchase() -> void:
 	if d.in_basement():
-		d._talks_part._refresh_offers()
+		ctx.talks._refresh_offers()
 		return
 	if _buyable(&"meta/module_price") and d.has_drum() or _buyable(&"meta/hp_price"):
 		_offer_climb()
@@ -452,7 +454,7 @@ func offered_module() -> StringName:
 ## Puts the module on offer into `chamber` (0..5): install_carried of the first carried one
 ## (the gate's bot answers so). False outside State.INSTALL.
 func install(chamber: int) -> bool:
-	if d.state != RunDirector.State.INSTALL or d._drum == null:
+	if d.state != RunDirector.State.INSTALL or ctx.drum == null:
 		return false
 	return not d.run.carried.is_empty() and install_carried(d.run.carried[0], chamber)
 
@@ -484,8 +486,8 @@ func carried_modules() -> Array[StringName]:
 ## NONE when none is left.
 func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) -> StringName:
 	var taken: Array[StringName] = exclude.duplicate()
-	if d._drum != null:
-		taken.append_array(d._drum.drum.module_ids())
+	if ctx.drum != null:
+		taken.append_array(ctx.drum.drum.module_ids())
 	for lying in get_pickups():
 		taken.append(lying.module_id)
 	taken.append_array(d.run.carried)
@@ -501,12 +503,12 @@ func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) ->
 ## for another module and a chamber the drum does not take it in.
 func install_carried(module_id: StringName, chamber: int) -> bool:
 	if d._start_pick_open:
-		return d._talks_part._take_start_pick(module_id)
-	if d.state != RunDirector.State.INSTALL or d._drum == null or not d.run.carried.has(module_id):
+		return ctx.talks._take_start_pick(module_id)
+	if d.state != RunDirector.State.INSTALL or ctx.drum == null or not d.run.carried.has(module_id):
 		return false
-	if not d._drum.can_install(chamber, module_id):
+	if not ctx.drum.can_install(chamber, module_id):
 		return false
-	d._drum.install(chamber, module_id)
+	ctx.drum.install(chamber, module_id)
 	# Out of the hands before anyone hears of it: the corner reads them on the event.
 	d.run.carried.erase(module_id)
 	Events.module_resolved.emit(module_id, ACTION_INSTALL, chamber)
@@ -517,7 +519,7 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 ## Puts the module on offer in nowhere: scrap, +reward/module_scrap.
 func scrap_carried() -> bool:
 	if d._start_pick_open:
-		return d._talks_part._take_start_pick(&"")
+		return ctx.talks._take_start_pick(&"")
 	if d.state != RunDirector.State.INSTALL or d.run.carried.is_empty():
 		return false
 	_scrap_carried_rest()
@@ -586,7 +588,7 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 		if d._loot_rng.randf() >= d._tuned(&"loot/module_chance"):
 			return
 		var taken: Array[StringName] = []
-		taken.append_array(d._drum.drum.module_ids())
+		taken.append_array(ctx.drum.drum.module_ids())
 		for lying in get_pickups():
 			taken.append(lying.module_id)
 		var role: Variant = enemy.get(&"role")
@@ -595,8 +597,8 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	var pickup: ModulePickup = _pickup_scene.instantiate()
 	pickup.module_id = id
-	pickup.position = d._arena.to_local(_drop_point(enemy.global_position, hit))
-	d._arena.add_child(pickup)
+	pickup.position = ctx.arena.to_local(_drop_point(enemy.global_position, hit))
+	ctx.arena.add_child(pickup)
 	pickup.picked.connect(d._on_picked)
 	d._pickups.append(pickup)
 	Events.module_dropped.emit(pickup)
@@ -608,20 +610,20 @@ func _roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 ## chute hatch, or anywhere no foot reaches, at the nearest walkable point by
 ## the rim - a reward over a hole could be taken by nobody.
 func _drop_point(at: Vector3, hit: HitInfo) -> Vector3:
-	var shaft := d._arena.get_shaft()
+	var shaft := ctx.arena.get_shaft()
 	var fell := hit != null and hit.tag == Enemy.SHAFT_TAG
 	if shaft.has_area() and (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
 		var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
 		return Vector3(x, 0.0, shaft.end.y + RIM_GAP)
 	var here := Vector3(at.x, 0.0, at.z)
-	if d._arena.nav == null:
+	if ctx.arena.nav == null:
 		return here
-	var over_hole := d._arena.drop_at(here) or EnvTargets.hatch_at(d._arena, here)
-	if over_hole or not d._arena.nav.is_walkable_line(here, here):
-		var open := d._arena.nav.nearest_open(Vector2(at.x, at.z))
-		return d._rooms_part.off_machines(Vector3(open.x, 0.0, open.y))
+	var over_hole := ctx.arena.drop_at(here) or EnvTargets.hatch_at(ctx.arena, here)
+	if over_hole or not ctx.arena.nav.is_walkable_line(here, here):
+		var open := ctx.arena.nav.nearest_open(Vector2(at.x, at.z))
+		return ctx.rooms.off_machines(Vector3(open.x, 0.0, open.y))
 	# Rules §8с.12: an elite's container, a module, never on a belt or a press.
-	return d._rooms_part.off_machines(here)
+	return ctx.rooms.off_machines(here)
 
 
 func _on_picked(pickup: ModulePickup) -> void:
@@ -646,7 +648,7 @@ func _end_install() -> void:
 		# The module bought in the basement is answered: back in it (§8з.3).
 		d.get_tree().paused = false
 		d._set_state(RunDirector.State.BASEMENT)
-		d._talks_part._refresh_offers()
+		ctx.talks._refresh_offers()
 		return
 	if d._state_before_install == RunDirector.State.PREPARE:
 		# The module bought before the climb is answered: the screen again with a
@@ -672,7 +674,7 @@ func _drop_pickups() -> void:
 		Events.module_resolved.emit(pickup.module_id, ACTION_LEAVE, -1)
 		pickup.queue_free()
 	d._pickups.clear()
-	if d._arena != null and d.is_inside_tree():
+	if ctx.arena != null and d.is_inside_tree():
 		for note in d.get_tree().get_nodes_in_group(Groups.NOTE_PICKUPS):
-			if d._arena.is_ancestor_of(note):
+			if ctx.arena.is_ancestor_of(note):
 				note.queue_free()

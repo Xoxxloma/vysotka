@@ -58,7 +58,7 @@ func _in_the_room(event: StringName) -> Resident:
 	for tier in [1, 2]:
 		var stops: Array = NeighbourTour.STOPS[tier]
 		if stops.has(event):
-			(_director.get(&"_f1_part") as Node).call(&"start_tour", tier, 1)
+			(_director.ctx.f1 as Node).call(&"start_tour", tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(event) + 1
 			_director.call(&"_start_tier_room")

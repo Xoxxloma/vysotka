@@ -116,7 +116,7 @@ func test_the_door_takes_the_preset() -> bool:
 	check_eq(MetaPerks.steps_acting(&"health"), int(META_PRESETS.runs_15().get(&"health", 0)), "the save's «Здоровье» 5 does not act")
 	check_eq(MetaPerks.steps_acting(&"dash_charge"), 0, "the save's «Второй заряд рывка» does not act")
 	check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "«Вторая попытка» 1 acts")
-	check_eq((_director._player as Player).revive.lives, 1, "the hero leaves with one life")
+	check_eq((_director.ctx.hero as Player).revive.lives, 1, "the hero leaves with one life")
 	check_eq([_director.run.unlock_stage, _director.run.house_stage], [CARDS_STAGE, HOUSE_STAGE], "§8яс.24а stages: the cards' 3, the house's 2")
 	check_eq(Upgrades.LEVELS.stage(), CARDS_STAGE, "the run's cards at stage 3")
 	check_eq(Upgrades.LEVELS.house_stage(), HOUSE_STAGE, "the house at stage 2")
@@ -131,7 +131,7 @@ func test_the_door_takes_the_preset() -> bool:
 		if int(file.get_value(MetaStore.STEPS_SECTION, key, 0)) > 0:
 			file_steps[StringName(key)] = int(file.get_value(MetaStore.STEPS_SECTION, key, 0))
 	check_eq(file_steps, SAVE_STEPS, "the save's file keeps its purchases")
-	_director._talks_part._start_basement()
+	_director.ctx.talks._start_basement()
 	check(not MetaStore.preset_on(), "the shelter shows and sells the save's")
 	check_eq(MetaStore.all_steps(), SAVE_STEPS, "the save's purchases in the shelter")
 	return true

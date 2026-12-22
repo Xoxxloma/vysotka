@@ -19,10 +19,12 @@ const NOTE_FROM_DOOR := 2.5
 const NOTE_BY_THING := 0.8
 
 var d: RunDirector
+var ctx: RunContext
 
 
 func _init(director: RunDirector) -> void:
 	d = director
+	ctx = d.ctx
 	name = "TalksPart"
 
 
@@ -37,7 +39,7 @@ func _tell_house() -> void:
 	if not d._house_plate_seen:
 		d._house_plate_left = RunDirector.HOUSE_SUMMARY_SEC
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if d._arena.is_ancestor_of(board) and board is LedBoard:
+		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			var queue: Array[String] = (board as LedBoard).queue
 			for index in range(lines.size() - 1, -1, -1):
 				queue.push_front(lines[index])
@@ -141,7 +143,7 @@ func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 		doors[index].lock(path, HouseMemory.closed_sign(path, d.run.level))
 	var line := Strings.of(HouseMemory.path_line(path, d.run.level))
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if d._arena.is_ancestor_of(board) and board is LedBoard:
+		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).queue.push_front(line)
 
 
@@ -153,32 +155,32 @@ func _close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 func _start_basement() -> void:
 	# §8яс.24: the shelter sells and shows the save's purchases, never a preset's.
 	MetaStore.lay_preset(null, {})
-	if d._waves != null:
-		d._waves.stop()
+	if ctx.waves != null:
+		ctx.waves.stop()
 	d.get_tree().paused = false
 	d.run.room = 0
-	d._arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
+	ctx.arena.build(RoomTemplates.make(RoomTemplates.BASEMENT))
 	# Plan 26, А7: the enemies' kinds warmed here while the hero stands, not in
 	# the first fight room's build; task 27, §8: under a covered start, one a frame in the dark.
 	d._cover_waits_warm = d._fade != null and d._fade.is_covering()
 	d._warm_in_shelter.call_deferred()
-	if d._player.has_method(&"teleport"):
+	if ctx.hero.has_method(&"teleport"):
 		# Rules §8н.8 (task 20; the author, 82c55c8): with the story he comes to in
 		# the doctor's chair - every return and the first start; before it as before.
-		if d.story_on() and d._player.has_method(&"sit"):
-			d._player.call(&"teleport", d._arena.to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y)))
-			d._player.call(&"sit", d._arena.to_global(Vector3(Basement.HERO_SEAT.x, 0.0, Basement.HERO_SEAT.y)))
+		if d.story_on() and ctx.hero.has_method(&"sit"):
+			ctx.hero.call(&"teleport", ctx.arena.to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y)))
+			ctx.hero.call(&"sit", ctx.arena.to_global(Vector3(Basement.HERO_SEAT.x, 0.0, Basement.HERO_SEAT.y)))
 		else:
-			d._player.call(&"teleport", d._arena.get_player_spawn())
+			ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
-		d._player.global_position = d._arena.get_player_spawn()
+		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	d._room_info = {
 		"type": Tiers.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
 		"path": d.run.path, "fight": false, "waves": 0,
 	}
 	d._set_state(RunDirector.State.BASEMENT)
-	for door in d._arena.get_doors():
+	for door in ctx.arena.get_doors():
 		# §8к.5: the way up, shut - no walk into it takes the hero; E does
 		# (BasementTalk). Over it nothing (§8з.1), not even the door's sign.
 		door.kind = Door.KIND_NEXT
@@ -194,22 +196,22 @@ func _start_basement() -> void:
 ## (task 64.1, the author: «дверь после убежища ЗАКРЫТА очень долго» - it waited
 ## the board's line, ~14 s).
 func _start_hall() -> void:
-	if d._waves != null:
-		d._waves.stop()
+	if ctx.waves != null:
+		ctx.waves.stop()
 	d.get_tree().paused = false
 	d.run.room = 0
-	d._arena.build(RoomTemplates.make(RoomTemplates.LOBBY))
-	if d._player.has_method(&"teleport"):
-		d._player.call(&"teleport", d._arena.get_player_spawn())
+	ctx.arena.build(RoomTemplates.make(RoomTemplates.LOBBY))
+	if ctx.hero.has_method(&"teleport"):
+		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
-		d._player.global_position = d._arena.get_player_spawn()
+		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	d._room_info = {
 		"type": Tiers.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
 		"tier_rooms": d.run.tier.size() if d.run.tier != null else 0, "template": RoomTemplates.LOBBY,
 		"mirrored": false, "path": d.run.path, "fight": false, "waves": 0,
 	}
 	d._set_state(RunDirector.State.HALL)
-	for door in d._arena.get_doors():
+	for door in ctx.arena.get_doors():
 		door.kind = Door.KIND_NEXT
 		door.close()
 		if not door.entered.is_connected(d._on_door_entered):
@@ -220,9 +222,9 @@ func _start_hall() -> void:
 
 ## Rules §8н.7, 15б: the hall's board (HallBoard); null outside the hall.
 func hall_board() -> HallBoard:
-	if d.state != RunDirector.State.HALL or d._arena == null:
+	if d.state != RunDirector.State.HALL or ctx.arena == null:
 		return null
-	for node in d._arena.find_children("HallBoard", "", true, false):
+	for node in ctx.arena.find_children("HallBoard", "", true, false):
 		if node is HallBoard and not node.is_queued_for_deletion():
 			return node as HallBoard
 	return null
@@ -231,7 +233,7 @@ func hall_board() -> HallBoard:
 func _open_hall() -> void:
 	if d.state != RunDirector.State.HALL:
 		return
-	for door in d._arena.get_doors():
+	for door in ctx.arena.get_doors():
 		door.open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT))
 
 
@@ -269,14 +271,14 @@ func _place_allies() -> void:
 	if d.three_in_shelter():
 		for place: Array in Basement.ALLIES:
 			var ally := BasementAlly.make(place[0], place[1], place[2], place[3])
-			d._arena.add_child(ally)
+			ctx.arena.add_child(ally)
 			d._allies.append(ally)
 	d._talk = BasementTalk.new()
 	d._talk.name = "BasementTalk"
-	d._arena.add_child(d._talk)
+	ctx.arena.add_child(d._talk)
 	# §8к.5: the way out by E, at the basement's one door.
 	var way_out: BasementExit = null
-	var doors := d._arena.get_doors()
+	var doors := ctx.arena.get_doors()
 	if not doors.is_empty():
 		way_out = BasementExit.make(doors[0])
 		doors[0].add_child(way_out)
@@ -348,7 +350,7 @@ func _on_buy_asked(ally: BasementAlly) -> void:
 		d.ally_screen_asked.emit(ally.who)
 		return
 	if ally.who == BasementAlly.ENGINEER:
-		if d._purchases_part._can_buy(&"meta/module_price") and d.has_drum():
+		if ctx.purchases._can_buy(&"meta/module_price") and d.has_drum():
 			d._talk.end_talk()
 			d.buy_module()
 	elif ally.who == BasementAlly.DOCTOR:
@@ -385,7 +387,7 @@ func _drop_allies() -> void:
 ## first; none the drum holds already.
 func start_pick_pool() -> Array[StringName]:
 	var out: Array[StringName] = [RunDirector.IMPULSE]
-	var held: Array[StringName] = d._drum.drum.module_ids() if d._drum != null else ([] as Array[StringName])
+	var held: Array[StringName] = ctx.drum.drum.module_ids() if ctx.drum != null else ([] as Array[StringName])
 	for id in MetaPerks.augment_pool():
 		if not out.has(id) and not held.has(id):
 			out.append(id)
@@ -409,8 +411,8 @@ func _take_start_pick(module_id: StringName) -> bool:
 	d._start_pick_open = false
 	if module_id != &"" and module_id != RunDirector.IMPULSE and start_pick_pool().has(module_id):
 		var chamber := _impulse_chamber()
-		if chamber >= 0 and d._drum.drum.replace_start(chamber, module_id):
-			d._drum.psychosis.fit(d._drum.drum.module_ids())
+		if chamber >= 0 and ctx.drum.drum.replace_start(chamber, module_id):
+			ctx.drum.psychosis.fit(ctx.drum.drum.module_ids())
 			Events.drum_changed.emit()
 	d._set_state(RunDirector.State.BASEMENT)
 	d._on_door_entered(d._start_pick_door)
@@ -419,8 +421,8 @@ func _take_start_pick(module_id: StringName) -> bool:
 
 func _impulse_chamber() -> int:
 	var first := -1
-	for chamber in d._drum.drum.chamber_count():
-		if d._drum.drum.module_at(chamber) == RunDirector.IMPULSE:
+	for chamber in ctx.drum.drum.chamber_count():
+		if ctx.drum.drum.module_at(chamber) == RunDirector.IMPULSE:
 			return chamber
 		if first < 0:
 			first = chamber
@@ -432,34 +434,34 @@ func _impulse_chamber() -> int:
 ## come here); which: Archive.next_note - the tier's, the real ones after
 ## breakthrough 2 by psychosis (§8ч.6). Where: on the way out (_note_spot).
 func _maybe_drop_note() -> void:
-	if d._arena == null or d._arena.layout == null or d.run == null or d._notes_dropped >= RunDirector.NOTES_MAX:
+	if ctx.arena == null or ctx.arena.layout == null or d.run == null or d._notes_dropped >= RunDirector.NOTES_MAX:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([d.run.run_seed, &"note", d.run.level, d.run.room])
 	if rng.randf() >= d._tuned(&"notes/chance"):
 		return
-	var psychosis := d._drum.psychosis.total(d._drum.drum.module_ids()) if d._drum != null else 0.0
+	var psychosis := ctx.drum.psychosis.total(ctx.drum.drum.module_ids()) if ctx.drum != null else 0.0
 	var note := Archive.next_note(d.run.level, rng, false, psychosis)
 	if note <= 0:
 		return
-	_lay_note(note, d._arena.to_global(_note_spot(rng)))
+	_lay_note(note, ctx.arena.to_global(_note_spot(rng)))
 	d._notes_dropped += 1
 
 
 ## Rules §8ш.3 with §8ч.6: the stray thing touched - a note from reality at
 ## once, on the floor by the thing (toward the hero), whatever the run's notes.
 func _drop_reality_note() -> void:
-	if d._arena == null or d.run == null:
+	if ctx.arena == null or d.run == null:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([d.run.run_seed, &"reality_note", d.run.level, d.run.room])
-	var at := d._player.global_position if is_instance_valid(d._player) else d._arena.global_position
+	var at := ctx.hero.global_position if is_instance_valid(ctx.hero) else ctx.arena.global_position
 	if d._resident != null and is_instance_valid(d._resident):
 		var thing := d._resident.global_position
 		var toward := Flat.of(at - thing)
 		at = thing + (toward.normalized() * NOTE_BY_THING if toward.length() > 0.1 else Vector3(0.0, 0.0, NOTE_BY_THING))
-	if d._arena.nav != null:
-		var open := d._arena.nav.nearest_open(Vector2(at.x, at.z))
+	if ctx.arena.nav != null:
+		var open := ctx.arena.nav.nearest_open(Vector2(at.x, at.z))
 		at = Vector3(open.x, 0.0, open.y)
 	_lay_note(Archive.real_note(rng), Vector3(at.x, 0.0, at.z))
 
@@ -469,7 +471,7 @@ func _lay_note(note: int, at: Vector3) -> void:
 	var pickup := NotePickup.new()
 	pickup.name = "Note"
 	pickup.note = note
-	d._arena.add_child(pickup)
+	ctx.arena.add_child(pickup)
 	pickup.global_position = at
 	pickup.taken.connect(d._on_note_taken)
 	d.note_dropped.emit(note)
@@ -479,11 +481,11 @@ func _lay_note(note: int, at: Vector3) -> void:
 ## from the door the hero leaves by (one of a fork's), on free floor; failing
 ## that, by a wall (NOTE_FROM_WALL in), the room's middle at the last.
 func _note_spot(rng: RandomNumberGenerator) -> Vector3:
-	var layout := d._arena.layout
-	var doors := d._doors_part._exit_doors()
+	var layout := ctx.arena.layout
+	var doors := ctx.doors._exit_doors()
 	if not doors.is_empty():
 		var door := doors[rng.randi_range(0, doors.size() - 1)]
-		var mouth := d._arena.to_local(door.get_entry_point())
+		var mouth := ctx.arena.to_local(door.get_entry_point())
 		var inward := Vector2(-mouth.x, -mouth.z)
 		inward = inward.normalized() if inward.length() > 0.1 else Vector2.DOWN
 		var across := Vector2(-inward.y, inward.x)

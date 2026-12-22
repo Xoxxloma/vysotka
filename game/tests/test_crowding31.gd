@@ -111,7 +111,7 @@ func test_in_a_run_the_tenants_come() -> bool:
 	check_eq(layout.id, &"small_kitchen", "§8ям.7 the small room of the flats")
 	var due := int(decree.get(&"due"))
 	check(due >= 2 and due <= 3, "§8ям.7 2-3 to move in: %d" % due)
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	# The first wave down: the second comes, the first tenant with it.
 	await _kill_wave(waves, 0)
 	var waited := 0
@@ -148,7 +148,7 @@ func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
 	if decree == null:
 		return true
 	var due := int(decree.get(&"due"))
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	var table := 0
 	for index in waves.wave_count:
 		table += waves.wave_def(index).enemy_count()
@@ -193,7 +193,7 @@ func test_the_crush_all_at_once_by_one_door() -> bool:
 	if decree == null:
 		return true
 	var due := int(decree.get(&"due"))
-	var waves := _director.get(&"_waves") as WaveDirector
+	var waves := _director.ctx.waves as WaveDirector
 	await _kill_wave(waves, 0)
 	var waited := 0
 	while int(decree.get(&"sent")) < due and waited < 120:

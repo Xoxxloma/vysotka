@@ -130,11 +130,11 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 		want.append(_text(ResidentEvents.MOONSHINE, "TALK_%d" % (k + 1)))
 	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2"))
 	check_eq(await _opening(), want, "lap 1: his meeting talk whatever his save's mark, then his deal")
-	(_director.get(&"_f1_part") as Node).call(&"start_tour", 2, 1)
+	(_director.ctx.f1 as Node).call(&"start_tour", 2, 1)
 	await physics_frames(4)
 	var foreman := await _opening()
 	check(not foreman.is_empty() and foreman[0] == _text(ResidentEvents.FOREMAN, "TALK_1"), "lap 1, tier 2: the foreman's talk: %s" % [foreman])
-	(_director.get(&"_f1_part") as Node).call(&"start_tour", 1, 2)
+	(_director.ctx.f1 as Node).call(&"start_tour", 1, 2)
 	await physics_frames(4)
 	check_eq(StringName(_director.room_info().get("event", &"")), ResidentEvents.MOONSHINE, "control: lap 2's first room")
 	var greets: Array[String] = []
@@ -171,7 +171,7 @@ func test_on_the_tour_no_death_no_breakdown() -> bool:
 
 func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	await _run(1.0, 3775)
-	(_director.get(&"_f1_part") as Node).call(&"start_tour", 2, 1)
+	(_director.ctx.f1 as Node).call(&"start_tour", 2, 1)
 	await physics_frames(4)
 	check_eq(StringName(_director.room_info().get("event", &"")), ResidentEvents.FOREMAN, "control: the foreman's room")
 	var offered: Array[StringName] = []
