@@ -119,7 +119,7 @@ static func _group_of(key: String) -> String:
 
 
 ## 1: the table holds characters.md's lines - every group's keys there, as many as the
-## draft's lines, none empty or [TODO] (their words the author's, edited in the table). The Trio's entry:
+## draft's lines, none empty or [TODO]. The Trio's entry:
 ## BOSS_INTRO_<HEAD>_1..5.
 func test_the_table_holds_the_lines() -> bool:
 	for who: String in WHO:
