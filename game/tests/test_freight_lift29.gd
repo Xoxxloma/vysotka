@@ -15,15 +15,12 @@
 extends TestCase
 
 
-## The drum's psychosis as the lift reads it (DrumController's group).
-class FakeDrum extends Node:
+## The run's psychosis as the lift reads it (the live psychosis' group).
+class FakeLive extends PsychosisLive:
 	var total: float = 0.0
 
-	func psychosis_total() -> float:
+	func shown_total() -> float:
 		return total
-
-	func psychosis_shown() -> bool:
-		return true
 
 const SOURCE := &"test_freight_lift29"
 const PERIOD := 0.3
@@ -306,15 +303,15 @@ func test_the_warning_reads() -> bool:
 	return true
 
 
-func _drum(total: float) -> void:
-	var drum := FakeDrum.new()
-	drum.total = total
-	drum.add_to_group(Groups.DRUM_CONTROLLER)
-	add_node(drum)
+func _psychosis(total: float) -> void:
+	var live := FakeLive.new()
+	live.total = total
+	live.add_to_group(PsychosisLive.GROUP)
+	add_node(live)
 
 
 func test_a_thing_of_the_real_world_at_psychosis_70() -> bool:
-	_drum(80.0)
+	_psychosis(80.0)
 	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0, &"lift/empty_chance": 0.0})
 	check(lift != null, "control: the lift")
 	if lift == null:
@@ -343,7 +340,7 @@ func test_a_thing_of_the_real_world_at_psychosis_70() -> bool:
 
 
 func test_none_under_psychosis_70() -> bool:
-	_drum(60.0)
+	_psychosis(60.0)
 	var lift: FreightLift = await _warned(&"t2_lathe_hall", {&"lift/reality_chance": 1.0})
 	check(lift != null and not lift.reality, "§4 psychosis 60: none")
 	return true

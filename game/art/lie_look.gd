@@ -16,6 +16,7 @@
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
+const FALSE_ZONE := preload("res://core/false_zone.gd")
 ## The game's false zones (psychosis_ladder.gd, game-developer).
 const GROUP := &"lie_zones"
 const CONTOUR_NAME := "LieContour"
@@ -148,10 +149,10 @@ static func contour_of(zone: Node3D) -> MeshInstance3D:
 ## `zone`'s edge on the floor, world points round it: its `outline` when it has
 ## one (3 points or more), else a circle of its `radius`.
 static func shape_of(zone: Node3D) -> PackedVector3Array:
-	var outline: Variant = zone.get(&"outline")
-	if outline is PackedVector3Array and (outline as PackedVector3Array).size() >= 3:
-		return outline
-	var radius := float(zone.get(&"radius")) if zone.get(&"radius") != null else 0.0
+	var false_zone := zone as FALSE_ZONE
+	if false_zone != null and false_zone.outline.size() >= 3:
+		return false_zone.outline
+	var radius := false_zone.radius if false_zone != null else 0.0
 	var out := PackedVector3Array()
 	if radius <= 0.0 or not zone.is_inside_tree():
 		return out
@@ -216,14 +217,12 @@ static func _out_of(a: Vector3, b: Vector3, turn: float) -> Vector3:
 
 
 ## The contour fades over the zone's last FADE_SEC: its `life` less its `age`
-## (seconds it has stood; none - `life` is what is left).
+## (seconds it has stood); not a false zone - no fade.
 static func _fade(zone: Node3D, contour: MeshInstance3D) -> void:
-	var life: Variant = zone.get(&"life")
-	var age: Variant = zone.get(&"age")
+	var false_zone := zone as FALSE_ZONE
 	var fade := 1.0
-	if life is float or life is int:
-		var left := float(life) - (float(age) if age is float or age is int else 0.0)
-		fade = clampf(left / FADE_SEC, 0.0, 1.0)
+	if false_zone != null:
+		fade = clampf((false_zone.life - false_zone.age) / FADE_SEC, 0.0, 1.0)
 	contour.set_instance_shader_parameter(&"fade", fade)
 
 

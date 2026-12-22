@@ -27,6 +27,11 @@ func phantom_scenes() -> Array[PackedScene]:
 	return []
 
 
+## The run's psychosis as the HUD shows it: its total, 0 while its scale is hidden.
+func shown_total() -> float:
+	return 0.0
+
+
 ## The screen's glitch level of the live psychosis in `tree`; 0 with none.
 static func glitch_level_in(tree: SceneTree) -> int:
 	var live := _in(tree)
@@ -43,6 +48,12 @@ static func breaking(tree: SceneTree) -> bool:
 static func phantoms_now(tree: SceneTree) -> Array[PackedScene]:
 	var live := _in(tree)
 	return live.phantom_scenes() if live != null else ([] as Array[PackedScene])
+
+
+## The run's psychosis as the HUD shows it in `tree`; 0 with no live psychosis.
+static func shown_total_in(tree: SceneTree) -> float:
+	var live := _in(tree)
+	return live.shown_total() if live != null else 0.0
 
 
 ## Registers «Порог»'s source (MetaPerks as it loads).

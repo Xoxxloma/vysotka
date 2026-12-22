@@ -719,14 +719,9 @@ static func _glow_quad(size: Vector2, colour: Color, radial: bool) -> MeshInstan
 	return mesh
 
 
-## The psychosis now (the drum's, as the HUD shows it; 0 while it is hidden).
+## The psychosis now (the run's, as the HUD shows it; 0 while it is hidden).
 func psychosis() -> float:
-	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) if is_inside_tree() else null
-	if drum == null or not drum.has_method(&"psychosis_total"):
-		return 0.0
-	if drum.has_method(&"psychosis_shown") and not bool(drum.call(&"psychosis_shown")):
-		return 0.0
-	return float(drum.call(&"psychosis_total"))
+	return PsychosisLive.shown_total_in(get_tree()) if is_inside_tree() else 0.0
 
 
 ## Task 29, §4: a thing of the real world this pass - at `lift/reality_from` and

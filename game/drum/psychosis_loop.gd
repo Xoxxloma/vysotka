@@ -306,6 +306,11 @@ func _show_breakdown(on: bool) -> void:
 	_frame.visible = on and knob <= 0.0
 
 
+## Its drum's psychosis while its scale is shown (DrumController.psychosis_shown), else 0.
+func shown_total() -> float:
+	return _controller.psychosis_total() if is_instance_valid(_controller) and _controller.psychosis_shown() else 0.0
+
+
 ## The screen's glitch level now (Psychosis.level_of; 0 out of the loop).
 func glitch_level() -> int:
 	return Psychosis.level_of(_controller.psychosis_total()) if is_on() else 0

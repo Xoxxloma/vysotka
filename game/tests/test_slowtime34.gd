@@ -397,7 +397,7 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 		check_near(float(material.get_shader_parameter(&"amount")), 1.0, "faded in", 0.01)
 	var marked := int((node.call(&"shown") as Dictionary).get("marked", 0))
 	check(marked > 0, "§8яо.2 his toon marks his pixels: %d materials" % marked)
-	check(SLOWTIME.marking_shader().code.contains("stencil_mode write, compare_always, %d;" % HeroLook.MASK_REF), "his marking toon writes the mark")
+	check(ArtToon.marking_shader(HeroLook.MASK_REF).code.contains("stencil_mode write, compare_always, %d;" % HeroLook.MASK_REF), "his marking toon writes the mark")
 	check(AudioBuses.slowtime_muffled(), "§8яо.2 the sound muffled")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
@@ -407,7 +407,7 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 	for mesh_node in _player.find_children("*", "MeshInstance3D", true, false):
 		var mesh := mesh_node as MeshInstance3D
 		for surface in mesh.mesh.get_surface_count() if mesh.mesh != null else 0:
-			check(mesh.get_active_material(surface) == null or (mesh.get_active_material(surface) as ShaderMaterial) == null or (mesh.get_active_material(surface) as ShaderMaterial).shader != SLOWTIME.marking_shader(), "his toon back: %s" % mesh.name)
+			check(mesh.get_active_material(surface) == null or (mesh.get_active_material(surface) as ShaderMaterial) == null or (mesh.get_active_material(surface) as ShaderMaterial).shader != ArtToon.marking_shader(HeroLook.MASK_REF), "his toon back: %s" % mesh.name)
 	return true
 
 

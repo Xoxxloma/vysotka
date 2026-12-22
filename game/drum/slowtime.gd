@@ -54,7 +54,6 @@ const META_BODY := &"slowtime_body"
 ## The world's particle systems listed at most before the freed ones are dropped.
 const PARTICLES_PRUNE := 256
 
-static var _hero_shader: Shader = null
 static var _quad_shader: Shader = null
 
 var _hero: Node3D
@@ -100,17 +99,6 @@ static func _node_for(hero: Node3D) -> SELF:
 	var made := SELF.new(hero)
 	home.add_child(made)
 	return made
-
-
-## The shader of the hero's toon that also marks his pixels in the stencil
-## (ArtToon's, one line more): made once.
-static func marking_shader() -> Shader:
-	if _hero_shader == null:
-		var code := ArtToon.TOON_SHADER.code
-		var mode := "render_mode cull_disabled, specular_disabled;"
-		_hero_shader = Shader.new()
-		_hero_shader.code = code.replace(mode, mode + "\nstencil_mode write, compare_always, %d;" % HeroLook.MASK_REF) if code.contains(mode) else code
-	return _hero_shader
 
 
 ## Task 35: the grey's shader, made once (a new one a shot compiled anew).
@@ -323,7 +311,7 @@ func _mark_hero(on: bool) -> void:
 			var toon := mesh.get_active_material(surface) as ShaderMaterial
 			if toon != null and toon.shader == ArtToon.TOON_SHADER and not _swapped.has(toon):
 				_swapped[toon] = toon.shader
-				toon.shader = marking_shader()
+				toon.shader = ArtToon.marking_shader(HeroLook.MASK_REF)
 
 
 ## The grey: a quad over the whole screen under the camera.

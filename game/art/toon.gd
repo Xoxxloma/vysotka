@@ -65,6 +65,20 @@ const MAP_SIGNAL_GLOW := 0.25
 static var _made: Array[WeakRef] = []
 ## The list's size at its last sweep of the gone ones.
 static var _swept_at: int = 16
+## The marking toons made, by their stencil reference (marking_shader).
+static var _marking_shaders: Dictionary[int, Shader] = {}
+
+
+## The toon that also writes `mask_ref` into the stencil (a figure's own mask): one shader a mask, made once -
+## a second copy would compile anew in a fight (engineering §11).
+static func marking_shader(mask_ref: int) -> Shader:
+	if not _marking_shaders.has(mask_ref):
+		var code := TOON_SHADER.code
+		var render := "render_mode cull_disabled, specular_disabled;"
+		var shader := Shader.new()
+		shader.code = code.replace(render, render + "\nstencil_mode write, compare_always, %d;" % mask_ref) if code.contains(render) else code
+		_marking_shaders[mask_ref] = shader
+	return _marking_shaders[mask_ref]
 
 
 ## Puts `to_mode` on every mesh under `root` (the node itself included).

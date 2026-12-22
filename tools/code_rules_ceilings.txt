@@ -1,8 +1,6 @@
 # docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | path | max»: the count in a file may
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
-call | game/art/freight_lift.gd | 2
-call | game/art/revive_moment_look.gd | 1
 call | game/art_test/art_toon.gd | 2
 call | game/art_test/palace_hazards_view.gd | 1
 call | game/audio/hero_world_sounds.gd | 1
@@ -1168,7 +1166,7 @@ gd-warning | game/art/fixer_look.gd | 1
 gd-warning | game/art/flats_look.gd | 8
 gd-warning | game/art/floor_well.gd | 1
 gd-warning | game/art/foundry_motion.gd | 1
-gd-warning | game/art/freight_lift.gd | 15
+gd-warning | game/art/freight_lift.gd | 13
 gd-warning | game/art/healer_look.gd | 3
 gd-warning | game/art/held_things.gd | 3
 gd-warning | game/art/hero_look.gd | 14
@@ -1182,7 +1180,7 @@ gd-warning | game/art/inspector_look.gd | 5
 gd-warning | game/art/kamikaze_look.gd | 1
 gd-warning | game/art/led_board.gd | 22
 gd-warning | game/art/legs_from_run.gd | 1
-gd-warning | game/art/lie_look.gd | 3
+gd-warning | game/art/lie_look.gd | 1
 gd-warning | game/art/light_poster.gd | 4
 gd-warning | game/art/loader_look.gd | 1
 gd-warning | game/art/meat_proxies.gd | 31
@@ -2124,7 +2122,6 @@ gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
 has-method | game/allies/ally_figure.gd | 1
-has-method | game/art/freight_lift.gd | 2
 has-method | game/audio/hero_world_sounds.gd | 1
 has-method | game/drum/psychosis_ladder.gd | 1
 has-method | game/enemies/ballerina.gd | 2

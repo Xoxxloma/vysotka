@@ -18,8 +18,6 @@ extends Node
 
 const REVIVE := preload("res://player/player_revive.gd")
 const NODE_NAME := "ReviveMoment"
-## «Четвёртое измерение»'s node: its hero's marking toon shared (one shader, one compile).
-const SLOWTIME_PATH := "res://drum/slowtime.gd"
 
 const TUNING: Dictionary[StringName, float] = {
 	## How grey the world goes (0 none, 1 all grey).
@@ -230,7 +228,8 @@ func _mark_hero(on: bool) -> void:
 	if hero == null or _marking:
 		return
 	_marking = true
-	var marking := (load(SLOWTIME_PATH) as GDScript).call(&"marking_shader") as Shader
+	# The hero's marking toon «Четвёртое измерение» uses too (one shader, one compile).
+	var marking := ArtToon.marking_shader(HeroLook.MASK_REF)
 	if marking == null:
 		return
 	for node in hero.find_children("*", "MeshInstance3D", true, false):

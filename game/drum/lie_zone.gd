@@ -5,19 +5,21 @@
 ## noise's contour, the dark under it - game-developer-3's watcher of the group)
 ## tells it from a real one. PsychosisLadder lays it.
 ## No class_name: preload("res://drum/lie_zone.gd").
-extends Node3D
+extends "res://core/false_zone.gd"
 
 const GROUP := &"lie_zones"
-
-## Its radius on the floor, m, and how long it stands, s.
-var radius: float = 1.5
-var life: float = 0.9
-## Seconds it has stood.
-var age: float = 0.0
+## Its radius on the floor, m, and how long it stands, s, until setup() says.
+const RADIUS := 1.5
+const LIFE := 0.9
 ## The room's rectangle on XZ it is cut to (Telegraph.clip_rect); no area: none.
 var clip_rect: Rect2 = Rect2()
 
 var _telegraph: Telegraph
+
+
+func _init() -> void:
+	radius = RADIUS
+	life = LIFE
 
 
 func setup(at: Vector3, p_radius: float, p_life: float, clip: Rect2 = Rect2()) -> Node3D:

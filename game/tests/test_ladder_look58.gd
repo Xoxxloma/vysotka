@@ -182,15 +182,17 @@ func test_a_false_zone_of_a_shape_and_one_without_yet() -> bool:
 
 
 class RadiusZone:
-	extends Node3D
-	var radius: float = 0.0
-	var life: float = 3.0
+	extends "res://core/false_zone.gd"
+
+	func _init() -> void:
+		life = 3.0
 
 
 class OutlineZone:
-	extends Node3D
-	var outline: PackedVector3Array = PackedVector3Array()
-	var life: float = 3.0
+	extends "res://core/false_zone.gd"
+
+	func _init() -> void:
+		life = 3.0
 
 
 func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
