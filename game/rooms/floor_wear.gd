@@ -1,24 +1,17 @@
-## The author (11 Dec, the polish backlog: «пол — в основном ровная плитка»; «да,
-## можно чуть больше изменить», tier 1 only): the open floor of tier 1's tiled
-## places (PlaceRooms.IDS on SURFACE_TILES - the kitchen, the hall, the gallery,
-## the three corridors) worn through - patches of parquet, linoleum and ripped
-## tiles' concrete (PlaceLook's torn pieces), two of them near the room's middle,
-## and litter between. §8г.3 holds: no patch under an island or a thing (the
-## open floor only, layout.is_free), nor at a doorway, a way in or a hazard;
-## over a hole PlaceLook cuts it (its cells). Data of the layout, by the room's
-## seed (RoomTemplates.make): the same room the same floor. Not a class
-## (tools/code_rules_classes.txt): RoomTemplates.FLOOR_WEAR.
+## The open floor of tier 1's tiled places worn through - patches of parquet, linoleum and bare concrete, two
+## near the middle, litter between - by the room's seed. §8г.3: no patch under a thing, at a doorway, a way in
+## or a hazard. Not a class: RoomTemplates.FLOOR_WEAR.
 extends RefCounted
 
 const SURFACES: Array[String] = ["concrete", "linoleum", "parquet"]
-## The parquet's picture is a neutral dark grey: PlaceLook's cold lift made it
-## slate, the dark patch §8г.3 took away - warmed to worn wood ("lift" of a patch).
+## The parquet's picture is a neutral dark grey: PlaceLook's cold lift made it slate - warmed to worn wood
+## ("lift" of a patch).
 const PARQUET_LIFT := Color(2.3, 1.9, 1.5)
 ## A patch for this many square metres of the room's floor; no fewer, no more.
 const AREA_PER_PATCH := 30.0
 const PATCHES_MIN := 3
 const PATCHES_MAX := 9
-## Of them near the room's middle (the author's «особенно в центре»).
+## Of them near the room's middle.
 const MIDDLE_PATCHES := 2
 const PATCH_SIZE_MIN := Vector2(1.3, 1.1)
 const PATCH_SIZE_MAX := Vector2(2.8, 2.2)

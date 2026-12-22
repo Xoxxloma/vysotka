@@ -1,13 +1,6 @@
-## A kit of things (task 5 §1): a little story - its main thing, two to four
-## helpers and the small things round them - as a scene of its own
-## (game/rooms/kits/<name>.tscn), used again and again with variations: dress()
-## by a seed leaves some things out, swaps some for another version, turns and
-## shifts them a little (KitItem).
-##
-## Its `block` (x by z, metres, centred on the root, the kit facing +Z: its back
-## against a wall at -z) is the obstacle a room makes of it (PlaceRooms._kits):
-## the body that stops bodies and rivets, broken as `break_class` says.
-## Vector2.ZERO: no obstacle - it only dresses a floor or a wall.
+## A kit of things - a main thing, helpers and small things round them - as a scene of its own
+## (game/rooms/kits/<name>.tscn), dressed by a seed with variations (KitItem). Its `block` (x by z, facing +Z,
+## back to a wall at -z) is the obstacle a room makes of it; Vector2.ZERO: it only dresses a floor or a wall.
 class_name Kit
 extends Node3D
 
@@ -21,10 +14,8 @@ const DIR := "res://rooms/kits"
 ## a little before the group.
 @export var spill: String = ""
 @export var spill_size: float = 2.0
-## Task 31.9b (rules §8ял.9): the spills of the room being dressed - a spill's
-## kind -> the one laid ("" none): tier 2's floor in order (its debris the
-## machines' shavings, no paper or puddles). RoomLook.dress sets it for a room
-## and clears it after.
+## §8ял.9: the spills of the room being dressed - a spill's kind -> the one laid ("" none): tier 2's floor in
+## order (its debris the machines' shavings, no paper or puddles). RoomLook.dress sets it and clears it after.
 static var spill_swaps: Dictionary = {}
 
 ## Task 13 (rules §8д.1-2): an assembly - a kit the generator sets whole into a
@@ -53,10 +44,9 @@ static var spill_swaps: Dictionary = {}
 const SIZE_SMALL := &"small"
 const SIZE_MEDIUM := &"medium"
 const SIZE_LARGE := &"large"
-## Its variants (§8д.1: «зеркало, поворот, замена пропа того же рода»): as it
-## stands; mirrored left-right; its things swapped for others of their kind
-## (KitItem.swap) - and one in the middle of a room turned round as well. A kit
-## by a wall with nothing to swap has the first two.
+## Its variants (§8д.1): as it stands; mirrored left-right; its things swapped for others of their kind
+## (KitItem.swap) - and one in the middle of a room turned round as well. A kit by a wall with nothing to
+## swap has the first two.
 const VARIANT_PLAIN := 0
 const VARIANT_MIRROR := 1
 const VARIANT_SWAP := 2
@@ -66,8 +56,8 @@ const MIRROR := Basis(Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0
 ## The variant it is dressed as.
 var variant: int = VARIANT_PLAIN
 
-## The soft dark of the floor under a group (task 5: the things stand on the
-## floor, not float over it): this far past its block, this dark at its middle.
+## The soft dark of the floor under a group (the things stand on the floor, not float over it): this far
+## past its block, this dark at its middle.
 const CONTACT_MARGIN := 0.45
 const CONTACT_ALPHA := 0.55
 
@@ -87,7 +77,7 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 		add_child(_contact(block + Vector2(CONTACT_MARGIN, CONTACT_MARGIN) * 2.0))
 	if spill != "":
 		var front := _varied(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, block.y * 0.3))).origin
-		# (Its turn drawn whatever is laid: the things' draws after it as they were.)
+		# Its turn drawn whatever is laid, so the things' draws after it keep their order.
 		var turn := rng.randf_range(0.0, 360.0)
 		var spill_now := String(spill_swaps.get(spill, spill))
 		if spill_now != "":
@@ -103,8 +93,8 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 	return placed
 
 
-## How many variants it has (VARIANT_*): three when it has a thing to swap or
-## stands in the middle (turned round), else two; an old kit of task 5 one.
+## How many variants it has (VARIANT_*): three when it has a thing to swap or stands in the middle (turned
+## round), else two; a kit that is no assembly one.
 func variants() -> int:
 	if theme == &"":
 		return 1
@@ -163,10 +153,9 @@ static func _contact(size: Vector2) -> MeshInstance3D:
 	return contact
 
 
-## The kit `name` as a new node, dressed by `seed` as `variant`, its props
-## `scale` times as large (rules §8г.1, PropScale): a kit on the floor grows
-## whole - its block with it - but its litter; on a wall its things grow where
-## they hang. Null when there is no such kit.
+## The kit `name` as a new node, dressed by `seed` as `variant`, its props `scale` times as large (§8г.1,
+## PropScale): a kit on the floor grows whole - its block with it - but its litter; on a wall its things grow
+## where they hang. Null when there is no such kit.
 static func make(name: String, seed: int, scale: float = 1.0, variant_now: int = VARIANT_PLAIN) -> Kit:
 	var scene := scene_of(name)
 	if scene == null:

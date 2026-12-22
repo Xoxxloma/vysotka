@@ -1,24 +1,6 @@
-## A doorway in the far wall of a room, with its sign in front of it. Closed
-## while the room is fought; open(kind, label) lights it up and the player leaves
-## by walking into it: `entered(kind)` is emitted once.
-##
-## Rules §8б.19 (task 47.4, the author: «подписи стремные… без белого шрифта»;
-## «мне нравится трафарет на полу»): its sign is painted on the floor before it
-## (DoorStencil: the way's pictogram and word, the decrees beside them); what the
-## way gives is its line, shown while the hero is at the door (HINT_NEAR of its
-## entry point), in the interface's muted ochre (Palette.UI_HEAD) - no white sign over a door.
-## The line stands SIGN_OUT in front of the doorway, SIGN_HEIGHT up, wrapped to
-## SIGN_WIDTH, in the door's colour. Above the door, or on it, it went under the
-## room line of the interface: the camera keeps the far wall at the top edge of
-## the screen once the player walks up to the doors.
-##
-## Walking past is not walking in: the player must stand in the doorway and push
-## into the wall (his move input points into the door) for PUSH_SEC without a
-## break. Somebody who runs along the wall and brushes the doorway stays in the
-## room, and so does one who slides along it on a diagonal key.
-##
-## The node stands on the inner face of the wall and its +Z points into the room
-## (Arena places it from RoomLayout.doors).
+## A doorway in the far wall of a room (§8б.19): closed while the room is fought; open(kind, label) paints its
+## sign on the floor (DoorStencil) and shows its ochre line near it; the player leaves by pushing into it for
+## PUSH_SEC (walking past is not walking in): `entered(kind)` once. +Z points into the room.
 class_name Door
 extends Node3D
 
@@ -30,10 +12,8 @@ const GROUP := &"doors"
 const KIND_NEXT := &"next"
 const KIND_FIGHT := &"fight"
 const KIND_REST := &"rest"
-## Task 6, the forks of the tier (rules §8а.5): the ways up by the building -
-## the stairs, the ventilation, the flats (game-developer's TierPlan names the
-## paths the same). Such a doorway opens dark: what is beyond it is drawn as a
-## part of the building (DoorLook), the hint over it.
+## The forks of the tier (§8а.5): the ways up by the building. Such a doorway opens dark: what is beyond is
+## drawn as a part of the building (DoorLook), the hint over it.
 const KIND_STAIRS := &"stairs"
 const KIND_VENT := &"vent"
 const KIND_FLATS := &"flats"
@@ -45,9 +25,8 @@ const HEIGHT := 2.6
 const DEPTH := 1.2
 ## How long the player has to push into the doorway to go through it.
 const PUSH_SEC := 0.15
-## The move input counts as pushing into the door within this many degrees of
-## straight into the wall, the edge included (rules, section 8.3). A keyboard
-## diagonal (45 degrees) is running along the wall, not into it.
+## The move input counts as pushing into the door within this many degrees of straight into the wall, the
+## edge included (§8.3): a keyboard diagonal (45 degrees) runs along the wall.
 const PUSH_DEG := 30.0
 ## Rounding slack of the edge: a push of exactly PUSH_DEG counts.
 const PUSH_EDGE := 0.000001
@@ -67,15 +46,12 @@ const SIGN_PIXEL := 0.008
 ## and smaller.
 const SIGN_LONG_WIDTH := 10.0
 const SIGN_LONG_FONT_SIZE := 36
-## Rules §10.9: no sign under the room line at the top of the screen. The line
-## (GameHud) ends at about this share of the screen's height; a sign whose top
-## comes within SIGN_FADE_PX of it fades out, and is gone when it reaches it (the
-## hero far south of the doors, the camera following him: the signs scroll up).
+## §10.9: no sign under the room line at the top of the screen. The line (GameHud) ends at about this share
+## of the screen's height; a sign whose top comes within SIGN_FADE_PX of it fades out, gone at the line.
 const ROOM_LINE_SHARE := 0.065
 const SIGN_FADE_PX := 24.0
-## §8яп.2 (35.3): a room's own signs - the layout's meta, per door in order:
-## [its spot (x, up, out of the doorway), its width (m), its font size]
-## (EventRoom: the small room's two signs apart, off the resident's name).
+## §8яп.2: a room's own signs - the layout's meta, per door in order: [its spot (x, up, out of the doorway),
+## its width (m), its font size] (EventRoom: the small room's two signs apart, off the resident's name).
 const SIGNS_META := &"door_signs"
 
 ## This door's sign: where, how wide, how large (a room's own: SIGNS_META).
@@ -85,10 +61,9 @@ var sign_font: int = SIGN_FONT_SIZE
 ## The no-break space a dash on a sign keeps to its word with.
 const NBSP := "\u00a0"
 const COLOR_FRAME := Color(0.3, 0.32, 0.4)
-## Rules §8л (task 17, the teacher's «Разведка путей»): under a fork's hint the
-## rooms of its way in order, «стычка · бой · элитка» - smaller, in the ochre of
-## our own (the teacher's scouting), the camera's up from the sign. Wrapped to
-## about a doorway's spacing: the lines of a fork's three never run into each other.
+## §8л («Разведка путей»): under a fork's hint the rooms of its way in order, «стычка · бой · элитка» -
+## smaller, in ochre, the camera's up from the sign; wrapped to about a doorway's spacing so a fork's three
+## lines never run into each other.
 const SCOUT_FONT_SIZE := 44
 const SCOUT_WIDTH := 3.4
 const SCOUT_GAP := 0.08
@@ -98,9 +73,8 @@ const COLOR_SCOUT := Palette.ALLY
 ## hint's foot and between two of them, m.
 const DECREE_SIZE := 0.62
 const DECREE_GAP := 0.1
-## The interface's muted ochre (Palette.UI_HEAD, rules §8н.3, §8б.19: no white; gold
-## is the three's in the basement and the elite's): the line says where a door leads;
-## the rest is told by green, never by a signal colour.
+## The interface's muted ochre (Palette.UI_HEAD, §8н.3, §8б.19): the line says where a door leads; the rest
+## is told by green, never by a signal colour.
 const COLORS: Dictionary[StringName, Color] = {
 	KIND_NEXT: Palette.UI_HEAD,
 	KIND_FIGHT: Palette.UI_HEAD,
@@ -125,12 +99,12 @@ var kind: StringName = &""
 ## §8б.19: the pictogram painted before it (open()'s `sign`, else its kind).
 var _sign: StringName = &""
 var _stencil: STENCIL
-## Rules §8б.19 (47.4): its doorway is cut through the wall (Arena, before it is
-## built) - its frame a frame round the opening, what is beyond shown when open (DoorLook).
+## §8б.19: its doorway is cut through the wall (Arena, before it is built) - its frame round the opening,
+## what is beyond shown when open (DoorLook).
 var through: bool = false
 
 var _open: bool = false
-## Rules §8ц.7 (task 21): shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
+## §8ц.7: shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
 var _locked: bool = false
 var _pushed: float = 0.0
 ## A push on it shut heard already (_rattle).
@@ -143,8 +117,8 @@ var _text: String = ""
 ## §8л: the scouting's line under a fork's hint; "" for none.
 var _scout: Label3D
 var _scout_text: String = ""
-## Rules §8ям.2 (task 31): the decrees of the way behind it - their signs under
-## its hint, the Housekeeper's amber, side by side (set_decrees).
+## §8ям.2: the decrees of the way behind it - their signs under its hint, the Housekeeper's amber, side by
+## side (set_decrees).
 var _decree_ids: Array[StringName] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
@@ -189,8 +163,7 @@ func close() -> void:
 	_show()
 
 
-## Rules §8ц.7 (task 21, the house remembers): shut, its sign `label` shown
-## grey - the way of `p_kind` closed for maintenance.
+## §8ц.7: shut, its sign `label` shown grey - the way of `p_kind` closed for maintenance.
 func lock(p_kind: StringName, label: String) -> void:
 	open(p_kind, label)
 	_open = false
@@ -299,8 +272,7 @@ func _show() -> void:
 	_paint()
 	if _open or _locked:
 		_fade_under_room_line()
-	# Deferred: a door may be opened from inside a physics callback. A shut one
-	# (§8ц.7) hears the hero push it (47.7b, No. 69).
+	# Deferred: a door may be opened from inside a physics callback. A shut one (§8ц.7) hears the hero push it.
 	_trigger.set_deferred(&"monitoring", _open or _locked)
 
 
@@ -461,8 +433,7 @@ func _physics_process(delta: float) -> void:
 		entered.emit(kind)
 
 
-## Task 47.7b (No. 69): the hero pushing a door shut for maintenance - it rattles,
-## once a push.
+## The hero pushing a door shut for maintenance: it rattles, once a push.
 func _rattle() -> void:
 	var pushing := _player_pushes_in()
 	if pushing and not _rattled:

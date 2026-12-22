@@ -1,17 +1,6 @@
-## Task 27, §4 (docs/levels/tier2.md: «Здание: ... высокие окна») and task 31.9c
-## (the lead before the author's playtest: «визуальный баг - двери выхода
-## рисуются поверх окон»; a window 1.5 m from a door's middle stood 0.3-0.7 m
-## into its steel frame and transom): the tall windows of a tier-2 room's far
-## wall (Workshops.windows; PlaceLook's decor "windows", "tall") -
-## - WINDOWS_MAX at most, WINDOW_APART apart, where no door nor way in stands
-##   (WINDOW_PIER of blind wall between its drawn frame and a window's drawn
-##   trim: a door's bay is blind, room for a pilaster), no wall thing nor the
-##   shop's name (WINDOW_FROM_THING), no thing or hole against the wall;
-## - on a classic hall's double far wall (ClassicHall.raised) in its bays
-##   (ClassicHall.bays: between the engaged columns' places) - the free ones;
-##   the row over them (ClassicHall.upper_windows) in every bay, over the doors
-##   too, is the classic hall's own (ClassicHall.dress_walls).
-## (No class_name: Workshops' FAR_WINDOWS.)
+## The tall windows of a tier-2 room's far wall (docs/levels/tier2.md §4; Workshops.windows): WINDOWS_MAX at
+## most, WINDOW_APART apart, where no door, way in, wall thing or the shop's name stands (WINDOW_PIER of blind
+## wall from a door's frame); a classic hall's free bays. No class_name: Workshops' FAR_WINDOWS.
 extends RefCounted
 
 const WINDOWS_MAX := 5
@@ -55,8 +44,8 @@ static func _blocked(layout: RoomLayout) -> Array[Vector2]:
 		if door.y < near:
 			var reach := Door.WIDTH * 0.5 + DoorLook.SHOP_FRAME + WINDOW_PIER + own_half
 			blocked.append(Vector2(door.x - reach, door.x + reach))
-	# (dev3 on 30.7: the lathe hall's vent way in stood on its west window.) A way
-	# in's own width (EntryPoint.SIZES) and its frame, the pier, the window's half.
+	# A way in's own width (EntryPoint.SIZES) and its frame, the pier, the window's half: a vent way in
+	# drawn over a window otherwise.
 	for index in layout.entry_points.size():
 		var point := layout.entry_points[index]
 		if point.y < near:

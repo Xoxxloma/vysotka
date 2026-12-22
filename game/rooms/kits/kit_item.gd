@@ -1,15 +1,6 @@
-## A thing of a kit (task 5 §1): the model `game/art/props/<prop>/model.glb`
-## brought to `size` when it is there, otherwise a grey box of `size` - so a
-## prop the lead is still making stands in its place by name and turns into its
-## model as its file comes. A flat thing on a wall (`flat`) is the picture
-## `game/art/props/<prop>/flat.png` on a plane of `size` x and y, otherwise a
-## grey board.
-##
-## Its kit dresses it by a seed: it is there with `chance`, it is `alt` instead
-## with `alt_chance` (a broken or another version), it turns up to `yaw_jitter`
-## degrees and shifts up to `shift` metres. A thing that breaks (break_class
-## `small` or `cover`, task 5 §3) is in the group &"breakable" with the meta
-## &"break_class": game-developer's Breakables breaks it by the box of its meshes.
+## A thing of a kit: the model `game/art/props/<prop>/model.glb` brought to `size`, else a grey box (a flat
+## wall thing: `flat.png` on a plane, else a grey board). Its kit dresses it by a seed (`chance`, `alt`, jitter);
+## a breakable one is in the group &"breakable" with &"break_class" for Breakables.
 class_name KitItem
 extends Node3D
 
@@ -146,12 +137,12 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 	rotation.y += deg_to_rad(rng.randf_range(-yaw_jitter, yaw_jitter))
 	position += Vector3(rng.randf_range(-shift, shift), 0.0, rng.randf_range(-shift, shift))
 	var drawn := _flat(name_now) if flat else _solid(name_now)
-	# Which prop it is (game-developer's Breakables looks for "<prop>_broken").
+	# Which prop it is (Breakables looks for "<prop>_broken").
 	drawn.set_meta(&"prop", name_now)
 	set_meta(&"prop", name_now)
 	add_child(drawn)
-	# Task 30.8: the foundry's pouring robot on its cut model moves (its phase
-	# read off the kit's dice, not thrown: the rest of the kit dressed as ever).
+	# The foundry's pouring robot on its cut model moves (its phase read off the kit's dice, not thrown: the
+	# rest of the kit dressed as ever).
 	if name_now == FoundryMotion.ROBOT:
 		FoundryMotion.robot(self, drawn, float(posmod(rng.state, 1000)) / 1000.0)
 	if spin != 0.0:
@@ -343,8 +334,8 @@ func _flat(name_now: String) -> Node3D:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	material.roughness = 0.9
 	if glow > 0.0:
-		# A picture that shines by itself (the shelter's heater, its coils: task
-		# 16): each of its colours as bright as it is, times `color`.
+		# A picture that shines by itself (the shelter's heater, its coils): each of its colours as bright as it
+		# is, times `color`.
 		material.emission_enabled = true
 		material.emission_texture = picture
 		material.emission = color

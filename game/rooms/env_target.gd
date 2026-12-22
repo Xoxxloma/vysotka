@@ -1,29 +1,6 @@
-## A hazard of a room to throw enemies into (task 3, rules §2.16-19, D-040),
-## all but the chute hatch (EnvTargets builds that as a pit). An enemy thrown
-## into one, or knocked into one faster than `shaft/min_speed`, sets it off:
-## - a switchboard on a wall: the enemy is out (a shock), the enemies within
-##   `env/panel_stun_radius` are stunned `env/panel_stun`, and the hero's decoy
-##   within `env/panel_hero_reach` takes `env/panel_hero_damage`; then it rests
-##   `env/recharge`;
-## - a steam pipe on a wall: the enemy takes `env/pipe_damage` and is stunned
-##   `env/pipe_stun`; then it rests `env/recharge`. Besides, every
-##   `env/pipe_period` it hisses `env/pipe_hiss` (a red strip on the floor) and
-##   blows a jet of steam `env/pipe_jet_length` along the floor for
-##   `env/pipe_jet_sec`, `env/pipe_jet_damage` every JET_TICK to everyone in it;
-## - a barrel standing on the floor: it explodes, `env/barrel_damage` and a push
-##   of `env/barrel_knockback` away from it to everyone within
-##   `env/barrel_radius`; it is gone.
-## Never the brute (rules §2.17). Harmless to walk past, in nobody's way. Task 44
-## (§2.17, the author: «убрать урон от окружения по ГГ»): none of them hurts the
-## hero - the barrel's blast pushes him away as ever (no hit: no i-frames, no
-## flash, no casing spent); a fall (§2.13) is no hazard of these.
-##
-## It reads as the shaft does (§2.19): the shaft's white and black edge round
-## it, and an idle effect while it works — the panel sparks, the pipe steams,
-## the barrel's fuse glows; spent, the panel and the pipe go quiet.
-##
-## A kill it makes is a hit of the kind and the source of whatever sent the
-## enemy flying, tagged with the hazard (TAGS); then Events.env_took(enemy, what).
+## A room hazard to throw enemies into (§2.16-19, §2а): the switchboard shocks, the steam pipe burns and jets,
+## the barrel blows up; an enemy thrown in faster than `shaft/min_speed` sets it off, never the brute (§2.17),
+## never hurting the hero (§2.17). Heavy blows break it (§2а). A kill is tagged (TAGS), Events.env_took.
 class_name EnvTarget
 extends Node3D
 
@@ -34,10 +11,10 @@ const KIND_HATCH := &"hatch"
 const KIND_BARREL := &"barrel"
 ## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
 const KIND_EDGE := &"edge"
-## Rules §8с.5 (task 21): the workshops' press (MachinePress, its own node).
+## §8с.5: the workshops' press (MachinePress, its own node).
 const KIND_PRESS := &"press"
-## Task 105.3 (tier4.md §1.0): tier 4's machines over the floor, their own nodes
-## (rooms/palace/): the chandelier's fall, the fly batten's.
+## Tier 4's machines over the floor (tier4.md §1.0), their own nodes (rooms/palace/): the chandelier's fall,
+## the fly batten's.
 const KIND_CHANDELIER := &"chandelier"
 const KIND_BATTEN := &"batten"
 ## The tag of a hit a hazard deals, by the hazard.
@@ -57,9 +34,8 @@ const BARREL_REACH := 0.5
 ## The jet of the pipe: how wide, how often it hurts.
 const JET_WIDTH := 1.1
 const JET_TICK := 0.5
-## The jet's zone on the floor is told by its red edge alone (the critic's review
-## of the run 1: a red strip read as an interface), and only in the warning
-## before the jet (task 5); the jet itself is steam (SteamJet), the world's white-grey.
+## The jet's zone on the floor is told by its red edge alone (a red strip reads as an interface), and only in
+## the warning before the jet; the jet itself is steam (SteamJet), the world's white-grey.
 const JET_EDGE := 0.08
 ## The colour of the grey stand-ins and of the effects: no signal colour (§10.8).
 const COLOR_BODY := Color(0.46, 0.48, 0.52)
@@ -68,8 +44,7 @@ const COLOR_STEAM := Color(0.92, 0.94, 0.96)
 ## The edge round it: bars this wide, standing this far off the wall.
 const EDGE_BAR := 0.09
 const EDGE_DEPTH := 0.03
-## A barrel's edge lies on the floor round it, this wide (the barrel is a barrel
-## of the junk no more: only a hazard wears its look, task 3).
+## A barrel's edge lies on the floor round it, this wide.
 const BARREL_EDGE := 1.1
 const SPARKS := 5
 const SPARK_SEC := 0.07
@@ -78,11 +53,11 @@ const PUFF_SEC := 1.4
 const PUFF_RISE := 1.2
 const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
-## Task 51.6: how a barrel's blast looks and what it leaves (barrel_blast.gd).
+## How a barrel's blast looks and what it leaves (barrel_blast.gd).
 const BLAST := preload("res://rooms/barrel_blast.gd")
-## Task 71 S11: tier 3's looks of the same hazards (office_hazards.gd).
+## Tier 3's looks of the same hazards (office_hazards.gd).
 const OFFICE_HAZARDS := preload("res://rooms/office_hazards.gd")
-## Task 105.3: tier 4's (palace_hazards.gd).
+## Tier 4's (palace_hazards.gd).
 const PALACE_HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
 
 var kind: StringName = KIND_PANEL
@@ -92,10 +67,9 @@ var model_override: String = ""
 ## and the way into the room.
 var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
-## Task 105.3 (tier4.md §1.0): a panel that is a part of a thing of tier 4 - a
-## live section of the footlights, a fallen chandelier: no body of its own (its
-## host draws it and its sparks, is_ready() tells it when), a body touches it
-## within `reach` of the segment `span` long along its wall (0: of its point).
+## A panel that is a part of a thing of tier 4 (tier4.md §1.0) - a live section of the footlights, a fallen
+## chandelier: no body of its own (its host draws it, is_ready() tells it when), a body touches it within
+## `reach` of the segment `span` long along its wall (0: of its point).
 var bare: bool = false
 var reach: float = REACH
 var span: float = 0.0
@@ -103,7 +77,7 @@ static var _bare_flash: SphereMesh
 
 var _size: Vector3 = Vector3.ONE
 var _lift: float = 0.0
-## Rules §8г.1: how much it grew as a prop (PropScale) - its body and its reach.
+## §8г.1: how much it grew as a prop (PropScale) - its body and its reach.
 var _scale: float = 1.0
 var _spent_left: float = 0.0
 var _gone: bool = false
@@ -114,7 +88,7 @@ var _jet_clock: float = 0.0
 var _jet_next: float = 0.0
 var _jet_mark: Telegraph
 var _steam: SteamJet
-## Task 5 (rules §2а): heavy blows left before it breaks and goes off; -1 not counted yet.
+## §2а: heavy blows left before it breaks and goes off; -1 not counted yet.
 var _hits_left: int = -1
 var _burst: MeshInstance3D
 var _body: Node3D
@@ -157,7 +131,7 @@ func _ready() -> void:
 	else:
 		_build()
 	if kind == KIND_BARREL:
-		# Engineering §7: its blast's materials made as the room is built, not in the fight.
+		# Engineering §11: its blast's materials made as the room is built, not in the fight.
 		BLAST.warm(self)
 
 
@@ -219,9 +193,8 @@ func spent_left() -> float:
 	return _spent_left
 
 
-## Task 5 (rules §2а): a hazard breaks as a cover does - `break/cover_hits`
-## heavy blows, an enemy thrown into it, the brute's charge - and goes off: the
-## barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
+## §2а: a hazard breaks as a cover does - `break/cover_hits` heavy blows, an enemy thrown into it, the brute's
+## charge - and goes off: the barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
 ## (§2.16). A hatch and an edge never break. True while it can.
 func is_breakable() -> bool:
 	return (kind == KIND_PANEL or kind == KIND_PIPE or kind == KIND_BARREL) and is_ready()
@@ -245,10 +218,8 @@ func strike(heavy: bool, cause: StringName = &"hit") -> bool:
 	return true
 
 
-## Broken: it goes off with its own blow, as when an enemy is thrown into it,
-## on everyone in its reach - whoever broke it too (rules §2а.10: the brute
-## charging into a panel takes its shock, the hero who punched a barrel open
-## its blast).
+## Broken: it goes off with its own blow, as when an enemy is thrown into it, on everyone in its reach -
+## whoever broke it too (§2а.10).
 func go_off(cause: StringName) -> void:
 	if not is_breakable():
 		return
@@ -291,7 +262,7 @@ func touches(enemy: Enemy) -> bool:
 	var at := Vector2(enemy.global_position.x, enemy.global_position.z)
 	var place := Vector2(global_position.x, global_position.z)
 	if span > 0.0:
-		# Task 105.3: along its segment (a section of the footlights).
+		# Along its segment (a section of the footlights).
 		var along := Vector2(global_basis.x.x, global_basis.x.z).normalized() * span * 0.5
 		place = Geometry2D.get_closest_point_to_segment(at, place - along, place + along)
 	var near := (BARREL_REACH if kind == KIND_BARREL else reach) * _scale
@@ -335,7 +306,7 @@ func take(enemy: Enemy, blame_kind: StringName, blame_source: Node) -> bool:
 
 ## The shock round the panel: neighbours stunned, the player right by it hurt.
 func _shock(taken: Enemy) -> void:
-	Events.sfx.emit(&"panel_shock", global_position)  # Task 47.7b, No. 59.
+	Events.sfx.emit(&"panel_shock", global_position)
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
@@ -351,14 +322,13 @@ func _shock(taken: Enemy) -> void:
 
 ## The barrel blows: everyone within reach hurt and pushed away; it is gone.
 func _explode(blame_kind: StringName, blame_source: Node) -> void:
-	Events.sfx.emit(&"barrel_blast", global_position)  # Task 47.7b, No. 62.
+	Events.sfx.emit(&"barrel_blast", global_position)
 	_gone = true
 	_body.visible = false
 	if _edge != null:
 		_edge.visible = false
-	# Task 51.6 (the author: «после взрыва красная точка над ним остаётся»): nothing
-	# of it stays in the air - its fuse's glow out now, the red beacon that stood on
-	# it (NeonLook's, the room's look's own node) gone with it; then its blast.
+	# Nothing of it stays in the air: its fuse's glow out now, the red beacon on it (NeonLook's, the room's
+	# look's own node) gone with it; then its blast.
 	for spark in _sparks:
 		spark.visible = false
 	NeonLook.drop_beacons(self, global_position)
@@ -387,7 +357,7 @@ func _tick_jet(delta: float) -> void:
 	if _jet_clock >= period:
 		_jet_clock -= period
 		_jet_next = hiss
-		Events.sfx.emit(&"pipe_hiss", global_position)  # Task 47.7b, No. 60: the warning.
+		Events.sfx.emit(&"pipe_hiss", global_position)  # The warning.
 	if _jet_clock >= hiss and _jet_clock - delta < hiss:
 		Events.sfx.emit(&"pipe_jet", global_position)  # No. 61: the jet.
 	if _jet_clock < hiss:
@@ -396,8 +366,8 @@ func _tick_jet(delta: float) -> void:
 		_blow()
 		_jet_next += JET_TICK
 	if _jet_mark != null:
-		# Task 5 (rules §10.8, D-042): the edge only in the warning before the jet;
-		# during the jet the steam alone (the author took the edge for a debug frame).
+		# §10.8: the edge only in the warning before the jet; during the jet the steam alone (an edge then
+		# reads as a debug frame).
 		if is_hissing():
 			var edges := jet_edges()
 			_jet_mark.show_lines(edges[0], edges[1], JET_EDGE, Telegraph.ALPHA_STRONG)
@@ -479,7 +449,7 @@ func _build() -> void:
 	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
 	if model_override != "":
 		model_name = _office_size(model_override)
-	# Rules §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
+	# §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
 	_scale = PropScale.of_model(model_name)
 	_size *= _scale
 	_body = _model(model_name, _size)
@@ -487,8 +457,8 @@ func _build() -> void:
 		_body = _stand_in(model_name)
 	_body.position = Vector3(0.0, _lift, 0.0 if kind == KIND_BARREL else _size.z * 0.5)
 	add_child(_body)
-	# Task 4: a hazard reads as a thing (it sparks, it hisses, its fuse glows),
-	# no striped frame round it; without its model the grey stand-in keeps one.
+	# A hazard reads as a thing (it sparks, it hisses, its fuse glows), no striped frame round it; without
+	# its model the grey stand-in keeps one.
 	if _body.name == "Stand-in":
 		var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
 		_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
@@ -574,9 +544,8 @@ static func _model(model_name: String, size: Vector3) -> Node3D:
 	return holder
 
 
-## Task 71 S11: tier 3's look `model` (a server cabinet, a cooler, a pile of
-## paper: office_hazards.gd) its own body and height - task 105.3 tier 4's
-## too (palace_hazards.gd); `model` back.
+## Tier 3's look `model` (a server cabinet, a cooler, a pile of paper: office_hazards.gd) or tier 4's
+## (palace_hazards.gd): its own body and height; `model` back.
 func _office_size(model: String) -> String:
 	var office := OFFICE_HAZARDS.look_of(model)
 	if office.is_empty():
@@ -595,15 +564,15 @@ func _stand_in(model: String) -> Node3D:
 	return office if office != null else _box(_size)
 
 
-## Task 105.3: a bare one - no model, no sparks (its host's); its flash only.
+## A bare one - no model, no sparks (its host's); its flash only.
 func _build_bare() -> void:
 	_size = Vector3(maxf(span, 0.2), 0.4, 0.2)
 	_lift = 0.0
 	_body = Node3D.new()
 	_body.name = "Bare"
 	add_child(_body)
-	# Made in the fight (a chandelier falls): its flash's mesh and material made
-	# once, kept for the game (engineering §7).
+	# Made in the fight (a chandelier falls): its flash's mesh and material made once, kept for the game
+	# (engineering §11).
 	if _bare_flash == null:
 		var flash := _glow(COLOR_SPARK)
 		flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

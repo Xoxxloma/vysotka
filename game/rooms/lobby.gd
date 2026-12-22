@@ -1,13 +1,6 @@
-## Rules §8н.7 (task 19): the hall - the entrance hall of the stairwell between
-## the shelter and the tier's first room, in a new game's first run only. No
-## fight: no enemies, hazards, ways in, waves or rewards. About 10 x 8 m of the
-## tier's own kits and models, nothing new: the mailboxes on the west wall,
-## crates in its north-west corner, coats by the south-west one; a bench along
-## the east wall, the rubbish chute in the north-east corner. Its way on, a door
-## as a fight room's, in the middle of the north wall; over it the Housekeeper's
-## LED board (HallBoard, PlaceLook), his eye beside it; the pipes and the cables
-## along the walls. The hero comes in at the south. Between things and walls
-## flush (under 0.5 m) or a way (1.6 m and more): the soak bot's.
+## §8н.7: the hall - the stairwell's entrance between the shelter and the tier's first room, in a new game's
+## first run only. No fight; about 10 x 8 m of the tier's own kits, the way on in the north wall under the
+## Housekeeper's LED board. Things flush with walls (under 0.5 m) or 1.6 m off, for the soak bot.
 class_name Lobby
 extends RefCounted
 

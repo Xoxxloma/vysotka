@@ -1,14 +1,6 @@
-## The surroundings to throw enemies into (task 2, A2.2; task 3; rules §2.16-19):
-## `env/count_min`–`env/count_max` of a switchboard, a chute hatch and a steam
-## pipe at the walls of a fight room and a barrel out on its floor, none twice
-## but the gas cylinders a room asks for (RoomLayout.gas); `env/count_max` 0:
-## none. What each does: EnvTarget. place() lays them into a
-## RoomLayout by the room's own seed — the same ones in every run — clear of the
-## doors, the shaft, the obstacles, the spawn points and each other; build()
-## makes them in an Arena: EnvTarget nodes for the panel and the pipe, and for a
-## hatch a pit of `env/hatch_size` in the floor at the wall with a light rim and
-## a body on the `rail` layer, as the shaft has (nobody walks in; a thrown or
-## flung enemy falls: Enemy asks hatch_at()).
+## The surroundings to throw enemies into (§2.16-19): `env/count_min`–`env/count_max` switchboards, chute
+## hatches, steam pipes and barrels, plus a room's gas cylinders. place() lays them into a RoomLayout by the
+## room's seed; build() makes them in an Arena (EnvTarget nodes; a hatch is a pit Enemy asks hatch_at() of).
 class_name EnvTargets
 extends RefCounted
 
@@ -43,33 +35,26 @@ const CORNER := 2.0
 ## spawn points, and between the objects.
 const FROM_DOOR := 3.0
 const FROM_SHAFT := 1.5
-## Plan 26 (R-55, the lead): a hole's gap to a wall or a thing is a touch or this at least.
+## A hole's gap to a wall or a thing is a touch or this at least: a narrower pocket traps bodies.
 const POCKET_WAY := 1.6
 const FROM_OBSTACLE := 1.2
 const FROM_PLAYER := 5.0
 const FROM_SPAWN := 2.0
 const BETWEEN := 4.0
-## A barrel stands out in the room (rules §2.16: not only at the walls): this
-## far from the walls, off the open middle, on a grid of this step.
+## A barrel stands out in the room (§2.16: not only at the walls): this far from the walls, off the open
+## middle, on a grid of this step.
 const BARREL_FROM_WALL := 2.0
 const BARREL_FROM_MIDDLE := 3.0
 const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
-## Task 4: the rim of broken floor round a drop: slabs this long, wide and high.
+## The rim of broken floor round a drop: slabs this long, wide and high.
 const RIM_STEP := 0.55
 const RIM_WIDTH := 0.22
 const RIM_HEIGHT := 0.06
 const COLOR_RIM := Color(0.3, 0.31, 0.34)
-## Task 27, §6 (the author's bugs/2_hatch.png: a black square in the floor at
-## the wall, the model's lid askew and smaller than the hole - «a broken
-## model»): the chute's hatch of Godot's geometry, open - it takes every thrown
-## enemy: a steel frame flush with the floor over the hole's edge (HATCH_FRAME
-## in, HATCH_FRAME_OUT out: no black round it), the hole's depth a well dark
-## grey to black (HATCH_DEPTH: the art cuts the floor round it, ShaftLook; a
-## black sheet in the frame's opening without), steel rungs down its wall
-## side, the lid flipped open lying beside it on its hinges (hatch_lid; stood
-## up against the wall when nothing beside is free). Task 4: the kitchen's gas,
-## the cylinder.
+## The chute's hatch of Godot's geometry, open - it takes every thrown enemy: a steel frame flush with the
+## floor over the hole's edge (HATCH_FRAME in, HATCH_FRAME_OUT out: no black round it), a well dark grey to
+## black (HATCH_DEPTH), steel rungs down its wall side, the lid flipped open beside it (hatch_lid).
 const HATCH_FRAME := 0.1
 const HATCH_FRAME_OUT := 0.05
 const HATCH_FRAME_HIGH := 0.025
@@ -156,7 +141,7 @@ static func place(layout: RoomLayout) -> void:
 			break
 
 
-## Task 31.9b: tier 2's floor in order, the clean openings' edge.
+## Tier 2's floor in order, the clean openings' edge.
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 const PIT_EDGE := preload("res://art/pit_edge.gd")
 
@@ -164,22 +149,17 @@ const PIT_EDGE := preload("res://art/pit_edge.gd")
 ## Builds the objects of `arena`'s layout under its geometry.
 static func build(arena: Arena, geometry: Node3D) -> void:
 	var layout := arena.layout
-	# Task 71 S11: on a place of tier 3 its surroundings wear the institution's
-	# look (office_hazards.gd) - the same rules; task 105.3 on tier 4's the
-	# palace's (palace_hazards.gd).
+	# On a place of tier 3 its surroundings wear the institution's look (office_hazards.gd), on tier 4 the
+	# palace's (palace_hazards.gd) - the same rules.
 	var office := Offices.on(layout)
 	var palace: bool = EnvTarget.PALACE_HAZARDS.on(layout)
 	for at in layout.panels:
 		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)), office, palace))
 	for at in layout.pipes:
 		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)), office, palace))
-	# Task 31.9b (rules §8ял.9): tier 2's drops clean openings - the lift's steel
-	# edge on their sides that face the room, no broken rim (the workshops'), the
-	# gallery's edge too since 31.9c (the author: no sky, no city - a service
-	# trench); tier 1's and the ventilation's as they were, but the gallery's
-	# fallen edge (31.9c): its broken rim over the floor below, no black sheet.
-	# tier4.md §1.0: the palace whole - its pits clean openings too (the orchestra
-	# pit), but a gallery's fallen edge.
+	# §8ял.9: tier 2's drops are clean openings - the lift's steel edge on their sides that face the room, no
+	# broken rim; the gallery's edge there a service trench. Tier 1's and the ventilation's keep the broken
+	# rim, the gallery's fallen edge over the floor below with no black sheet. Tier 4 (tier4.md §1.0) as tier 2.
 	var workshop: bool = WORKSHOP_FLOOR.on(layout)
 	for index in layout.drops.size():
 		var rect := layout.drops[index]
@@ -196,7 +176,7 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
 		var barrel := EnvTarget.new().setup(EnvTarget.KIND_BARREL, at, facing)
 		if layout.gas.has(at):
-			# The kitchen's gas cylinder (task 4): the model of the cylinder, taller.
+			# The kitchen's gas cylinder: the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
 		geometry.add_child(_office(barrel, office, palace))
 		if palace and barrel.model_override == EnvTarget.PALACE_HAZARDS.CRATE:
@@ -207,8 +187,8 @@ static func build(arena: Arena, geometry: Node3D) -> void:
 		if palace:
 			EnvTarget.PALACE_HAZARDS.dress_hatch(hatch, layout.hatches[index], inward, layout)
 		geometry.add_child(hatch)
-	# Rules §8с.5 (task 21): the workshops' machines (Workshops) - the belts, the
-	# presses on their own timers, each from its own moment of the period.
+	# §8с.5: the workshops' machines (Workshops) - the belts, the presses on their own timers, each from its
+	# own moment of the period.
 	for belt: Dictionary in layout.belts:
 		geometry.add_child(Conveyor.new().setup(belt["rect"], belt["along"]))
 	for press in layout.presses:
@@ -351,10 +331,9 @@ static func _hatch_rect(at: Vector2, inward: Vector2, size: float) -> Rect2:
 	return Rect2(centre - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
-## Inside the room, off the shaft, the obstacles and every spawn point; no
-## pocket by it (plan 26: a wall or a thing across from it stands against it
-## or a way off it - POCKET_WAY; a corner's nook too; corner to corner, or with
-## a mass between them, is none).
+## Inside the room, off the shaft, the obstacles and every spawn point; no pocket by it (a wall or a thing
+## across from it stands against it or POCKET_WAY off it; a corner's nook too; corner to corner, or with a
+## mass between them, is none).
 static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
 	if not layout.bounds().grow(0.001).encloses(rect):
 		return false
@@ -437,8 +416,7 @@ static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
 	return frame
 
 
-## Task 31.9c: `rect`, a drop of `layout`, under its fallen edge (the gallery's
-## near side, its «fallen_edge» decor).
+## `rect`, a drop of `layout`, under its fallen edge (the gallery's near side, its «fallen_edge» decor).
 static func fallen_edge(layout: RoomLayout, rect: Rect2) -> bool:
 	for item: Dictionary in layout.decor:
 		if String(item.get("kind", "")) == "fallen_edge" and item.has("edge") and (item["edge"] as Rect2).grow(0.05).encloses(rect):
@@ -446,9 +424,8 @@ static func fallen_edge(layout: RoomLayout, rect: Rect2) -> bool:
 	return false
 
 
-## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer
-## over it; its broken rim when `broken_rim`, the black sheet of its void when
-## `void_sheet` (31.9c: none over a floor below).
+## A drop of the room (the gallery's edge, a pit): a body on the `rail` layer over it; its broken rim when
+## `broken_rim`, the black sheet of its void when `void_sheet` (none over a floor below).
 static func _drop(rect: Rect2, index: int, broken_rim: bool = true, void_sheet: bool = true) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
@@ -478,8 +455,8 @@ static func _drop(rect: Rect2, index: int, broken_rim: bool = true, void_sheet: 
 		body.add_child(void_mesh)
 	else:
 		void_mesh.free()
-	# Task 4: no striped frame - the broken floor's rim round the void (tier 2's
-	# clean openings their steel edge instead, built by build()).
+	# No striped frame: the broken floor's rim round the void (tier 2's clean openings their steel edge
+	# instead, built by build()).
 	if broken_rim:
 		body.add_child(_rim(rect, floor_y))
 	return body
@@ -514,10 +491,9 @@ static func _rim(rect: Rect2, floor_y: float) -> Node3D:
 	return rim
 
 
-## The chute's hatch at `rect` (task 27, §6, the constants' note): its body on
-## the rail layer that keeps walkers out (the rule of the shaft), its frame,
-## its well, its rungs on the wall's side (`inward` points away from the wall)
-## and its lid lying at `lid` (hatch_lid; Rect2(): stood up against the wall).
+## The chute's hatch at `rect` (see HATCH_FRAME): its body on the rail layer that keeps walkers out (the rule
+## of the shaft), its frame, its well, its rungs on the wall's side (`inward` points away from the wall) and
+## its lid lying at `lid` (hatch_lid; Rect2(): stood up against the wall).
 static func _hatch(rect: Rect2, index: int, inward: Vector2, lid: Rect2 = Rect2()) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
@@ -561,9 +537,8 @@ static func _hatch(rect: Rect2, index: int, inward: Vector2, lid: Rect2 = Rect2(
 	return body
 
 
-## Where the lid of the hatch `rect` lies open (task 27, §6): flipped over its
-## edge across the wall, beside it along the wall - on the side towards the
-## room's middle first, the other when that one is not free (_lid_free);
+## Where the lid of the hatch `rect` lies open: flipped over its edge across the wall, beside it along the
+## wall - on the side towards the room's middle first, the other when that one is not free (_lid_free);
 ## Rect2() when neither is (it stands up against the wall).
 static func hatch_lid(layout: RoomLayout, rect: Rect2, inward: Vector2) -> Rect2:
 	var along := Vector2(absf(inward.y), absf(inward.x))

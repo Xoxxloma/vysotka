@@ -1,7 +1,6 @@
-## A patch laid on the room's floor that changes how a push slides over it (rules §8яб.5:
-## «Таран-привод»'s wet floor, WetFloor). A body asks friction_at() where it stands; the patch
-## answers by covers() and its `friction`. In the world's layer: enemies ask it without
-## naming the drum's trophies (docs/engineering.md §1.2).
+## A patch on the room's floor that changes how a push slides over it (§8яб.5: «Таран-привод»'s wet floor).
+## A body asks friction_at() where it stands. In the world's layer, so enemies ask it without naming the
+## drum's trophies (docs/engineering.md §1.2).
 class_name FloorPatch
 extends Node3D
 

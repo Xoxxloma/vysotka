@@ -1,18 +1,6 @@
-## Rules §8б.19 (task 47.4, the author on doors_47_4.jpg: «мне нравится трафарет на
-## полу»): a door's sign painted through a stencil on the floor before its doorway -
-## the way's pictogram (game/art/ui/door_stencils, tools/art/door_stencils.py), its
-## word under it, the decrees of the way beside it (the Housekeeper's amber, as on
-## his boards, §8ям.2); worn ochre paint, no white and no colour of a signal. Read
-## from the game's camera far off; what the way gives stands in the door's line when
-## the hero is at it (Door). Under the Door, in its
-## frame (+Z into the room): the pictogram FROM_WALL off the wall, its top to the
-## door; beside the doorway's middle - the flat's leaf (DoorLook's way of a door with
-## no doorway cut) swings over its left side.
-## Task 49.P4 (the author: «сейчас двери не сильно видно; предлагаю подсвечивать жёлтым или
-## чтобы значки моргали»; of two on the frames his pick «подсветка»): an open door's sign lit -
-## its pictogram and word in the interface's ochre (Palette.UI_HEAD) LIT over itself, unshaded
-## (no light whitens it), glowing; its doorway's edge glowing and a warm light at it. Never the
-## gold of the three (Palette.ALLY). A shut door's sign (§8ц.7) as ever, worn paint, unlit.
+## §8б.19: a door's sign painted through a stencil on the floor before its doorway - the way's pictogram, its
+## word, the way's decrees beside it (§8ям.2). Worn ochre paint (Palette.UI_HEAD), lit and glowing while the
+## door is open; a shut door's sign (§8ц.7) stays worn and unlit. Never white, gold or a signal colour.
 extends Node3D
 
 const NAME := "DoorStencil"
@@ -63,7 +51,7 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 	icon = p_icon
 	word = p_word
 	var middle := Vector3(aside, LIFT, FROM_WALL + size * 0.5)
-	# 49.P4: an open door's lit; a shut one's (crossed) worn paint as ever.
+	# An open door's sign is lit; a shut one's (crossed) stays worn paint.
 	var lit := not crossed
 	_quad("Icon", p_icon, size, middle, null, PAINT, lit)
 	if lit:

@@ -1,9 +1,6 @@
-## A way into the room from the world (rules §8, A4): a door of a communal flat
-## or the front door, a ventilation grate high on the wall, a chute hatch at
-## the floor. announce() lights its opening for a while — a red glow, the
-## colour of the spawn mark, since an enemy is coming — and sounds there
-## (Events.entry_announced). Built by EntryPoints; Arena.entry_points() lists
-## them for the waves. It only draws: the enemy comes out by Enemy.enter_from().
+## A way into the room from the world (§8, A4): a flat's door, the front door, a vent grate, a chute hatch or
+## a breach. announce() lights its opening red for a while (an enemy is coming) and sounds there. It only
+## draws: EntryPoints builds it, the enemy comes out by Enemy.enter_from().
 class_name EntryPoint
 extends Node3D
 
@@ -12,8 +9,8 @@ const KIND_DOOR := &"door"
 const KIND_VENT := &"vent"
 const KIND_CHUTE := &"chute"
 const KIND_FRONT := &"front"
-## Task 4: a breach in the wall into the room next door (the kitchen's): a hole
-## with broken edges and rubble at its foot, the dark of the next room in it.
+## A breach in the wall into the room next door (the kitchen's): a hole with broken edges and rubble at its
+## foot, the dark of the next room in it.
 const KIND_BREACH := &"breach"
 ## Sizes of the openings (width, height) and how high each sits.
 const SIZES: Dictionary[StringName, Vector2] = {
@@ -33,22 +30,21 @@ const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
 const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
 ## The enemy appears this far in front of the wall.
 const DEPTH := 0.7
-## Coming in by it (Enemy.enter_from): how far an enemy walks in, how high a vent is that it
-## drops from, the spread round the way it keeps (across the way, not into the wall), and how
-## far a wider body clears the wall at least (plan 26) - the rooms lay their ways by them too.
+## Coming in by it (Enemy.enter_from): how far an enemy walks in, how high a vent is that it drops from, the
+## spread round the way it keeps (across the way, not into the wall), and how far a wider body clears the
+## wall at least - the rooms lay their ways by them too.
 const WALK := 1.2
 const VENT_HEIGHT := 2.0
 const SPREAD_MAX := 1.5
 const CLEAR := 0.05
-## Task 13 (§8д.8, Q-30): on a mass of the ducts, cut at vent/mass_height, an
-## opening stays under its cut - a vent's grate and frame this far under it, a
-## breach's broken top this far.
+## §8д.8: on a mass of the ducts, cut at vent/mass_height, an opening stays under its cut - a vent's grate and
+## frame this far under it, a breach's broken top this far.
 const GRATE_UNDER_CUT := 0.15
 const BREACH_UNDER_CUT := 0.4
 const COLOR_FRAME := Color(0.3, 0.32, 0.36)
 const COLOR_BODY := Color(0.2, 0.21, 0.24)
 const COLOR_GLOW := Color(Palette.DANGER, 0.75)
-## Task 31.9: the ways in a workshop's door stands in; two leaves from this wide.
+## The ways in a workshop's door stands in; two leaves from this wide.
 const SHOP_KINDS: Array[StringName] = [KIND_DOOR, KIND_FRONT, KIND_BREACH]
 const SHOP_TWO_FROM := 1.8
 const SHOP_FRAME := 0.12
@@ -60,11 +56,9 @@ var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
 ## How high its wall goes: INF a room's wall, a mass's cut (§8д.8).
 var top: float = INF
-## Task 31.9 (rules 8yal.9: tier 2's doors new, «не как на первом этаже»): in a
-## room of tier 2 (EntryPoints.build: ClassicHall.door_text) a door's, a front
-## door's or a breach's way in is a workshop's door - a steel frame, painted
-## leaves (DoorLook.shop_leaves: one, two for a wide one); no worn iron, no
-## broken hole with its rubble. Its size and way unchanged.
+## §8ял.9: in a room of tier 2 (EntryPoints.build: ClassicHall.door_text) a door's, a front door's or a
+## breach's way in is a workshop's door - a steel frame, painted leaves (DoorLook.shop_leaves); its size and
+## way unchanged.
 var shop: bool = false
 
 var _lit_left: float = 0.0
@@ -138,12 +132,12 @@ func _build() -> void:
 	var size: Vector2 = SIZES[kind]
 	var lift: float = LIFTS[kind]
 	if top < INF:
-		# On a mass of the ducts (Q-30): under its cut, not hanging over it.
+		# On a mass of the ducts: under its cut, not hanging over it.
 		if kind == KIND_BREACH:
 			size.y = minf(size.y, top - BREACH_UNDER_CUT)
 		else:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
-	# §8яр.1 (39.5): its look for QA, as a neighbour's room's way on has it (DoorLook).
+	# §8яр.1: its look in the tree, as a neighbour's room's way on has it (DoorLook).
 	if kind == KIND_DOOR:
 		set_meta(DoorLook.LOOK_META, "shop" if shop else MODELS[kind])
 		set_meta(DoorLook.SIZE_META, size)
@@ -250,8 +244,7 @@ func _opening(size: Vector2, lift: float) -> void:
 		frame.add_child(piece)
 
 
-## Task 31.9: a workshop's door in the opening - its painted leaves, a steel
-## frame round them (DoorLook's colours).
+## A workshop's door in the opening - its painted leaves, a steel frame round them (DoorLook's colours).
 func _shop_opening(size: Vector2) -> void:
 	var leaves := DoorLook.shop_leaves(size.x, size.y, 2 if size.x >= SHOP_TWO_FROM else 1)
 	leaves.name = "Leaf"

@@ -1,11 +1,6 @@
-## Task 13 (rules §8д.1-6, D-048): the catalog of assemblies - kits
-## (game/rooms/kits/<name>.tscn) the generator sets whole into the places of a
-## room by the room's themes (§8д.5). 27 by the rules' table: per theme its
-## small, medium and large ones, nine of them little scenes the world tells of
-## itself. Each one's record is on its scene (Kit: theme, size_class, at_wall,
-## cover, story, only_in, lamps); its things are the props of the tier, those
-## still to come from Meshy (§8д.9) grey boxes of their size till their files
-## come (KitItem).
+## The catalog of assemblies (§8д.1-6): kits (game/rooms/kits/<name>.tscn) the generator sets whole into the
+## places of a room by its themes (§8д.5). Each one's record is on its scene (Kit); props still to come are
+## grey boxes of their size (KitItem). dress() picks and places them.
 class_name Assemblies
 extends RefCounted
 
@@ -27,23 +22,20 @@ const NAMES: Array[String] = [
 	"junk_crates", "junk_tyres", "junk_wrecks",
 ]
 
-## A side of a place closer than this to a wall or a thing touches it (§8г.2:
-## closer than this two things touch; R-55).
+## A side of a place closer than this to a wall or a thing touches it (§8г.2).
 const TOUCH := 0.5
 ## Or a full way between them (§8г.2).
 const WAY := 2.5
-## Plan 26 (QA's trace of the night bot's seed 6): a hole's (a drop's, a hatch's,
-## the shaft's) touch is closer - a gap over this lets a body flung over the
+## A hole's (a drop's, a hatch's, the shaft's) touch is closer - a gap over this lets a body flung over the
 ## hole's edge in, and the edge's body presses it into the thing.
 const HOLE_TOUCH := 0.3
-## Plan 26: sides overlapping by more than this face each other (facing_gap).
+## Sides overlapping by more than this face each other (facing_gap).
 const FACING_SPAN := 0.01
-## R-75: covers that break whole (Kit.break_class cover) in a fighting room at
-## least - assemblies, and where its places hold too few the template's junk
-## (layout.spare_junk) makes them up.
+## Covers that break whole (Kit.break_class cover) in a fighting room at least - assemblies, and where its
+## places hold too few the template's junk (layout.spare_junk) makes them up.
 const MIN_BREAKING := 2
-## §8д.4 (R-67): a cover hides the hero just behind it (this far) from a
-## shooter this far off its other side, both on floor this free round.
+## §8д.4: a cover hides the hero just behind it (this far) from a shooter this far off its other side, both
+## on floor this free round.
 const HIDE_BEHIND := 0.6
 const HIDE_SHOOTER := 6.0
 const HIDE_FREE := 0.4
@@ -55,17 +47,15 @@ const FUTURE: Array[String] = [
 	"vent_damper", "vent_lair", "vent_guides_camp", "tech_valves", "tech_cabinets", "tech_pump_room",
 	"junk_crates", "junk_wrecks",
 ]
-## Rules §8с.4 (task 21): the workshops' assemblies - tier 2's places alone
-## take them (their themes are no tier 1 place's): the machines' row, the
-## charging, the take-apart, the board of honour, the boiler room, the store.
-## Out of NAMES (the 27 of §8д.6's table); catalog() is both.
+## §8с.4: the workshops' assemblies - tier 2's places alone take them: the machines' row, the charging, the
+## take-apart, the board of honour, the boiler room, the store. Out of NAMES (§8д.6's table); catalog() is both.
 const MACHINES := &"machines"
 const CHARGING := &"charging"
 const SCRAPYARD := &"scrapyard"
 const HONOR := &"honor"
 const BOILER := &"boiler"
 const STORE := &"store"
-## Rules §8яв.6а (task 24): tier 2's rests in the middle of it - the locker room.
+## §8яв.6а: tier 2's rests in the middle of it - the locker room.
 const LOCKERS := &"lockers"
 const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
 const T2_NAMES: Array[String] = [
@@ -79,7 +69,7 @@ const T2_FUTURE: Array[String] = [
 	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
 	"scrap_pile", "scrap_bay", "scrap_yard",
 ]
-## The inward normal of a place by the north wall (R-68: «стена в кадре»).
+## The inward normal of a place by the north wall («стена в кадре»).
 const NORTH := Vector2(0.0, 1.0)
 ## The obstacles' kind of an assembly (as a kit's: ObstacleLook draws it).
 const PREFIX := "kit:"
@@ -111,8 +101,8 @@ static func info(name: String) -> Dictionary:
 	return _info[name]
 
 
-## Rules §8н.11: the assembly of `record` may be set now - its
-## after_breakthrough no more than the breakthroughs so far.
+## §8н.11: the assembly of `record` may be set now - its after_breakthrough no more than the breakthroughs
+## so far.
 static func available(record: Dictionary) -> bool:
 	return int(record.get("after_breakthrough", 0)) <= MetaStore.breakthroughs()
 
@@ -124,7 +114,7 @@ static func footprint(name: String) -> Rect2:
 	return Rect2(-block * 0.5, block)
 
 
-## Every assembly: the 27 of §8д.6 and the workshops' (§8с.4).
+## Every assembly: §8д.6's table and the workshops' (§8с.4).
 static func catalog() -> Array[String]:
 	var out: Array[String] = NAMES.duplicate()
 	out.append_array(T2_NAMES)
@@ -147,21 +137,15 @@ static func of_theme(theme: StringName, size: StringName = &"") -> Array[String]
 
 
 
-## Rules §8д.3-4 with R-67 and R-68: the room `layout` of the template `id`
-## (plain or mirrored) set with its assemblies - one into each of its places
-## (layout.places: {rect, size, wall}) by `seed` and the run's `picks` (what
-## is set is recorded into them). An assembly of the place's size, of the
-## room's themes or its passport's "also", only_in kept, one "at the wall"
-## only at a wall, one with its story on the wall in frame only at the north
-## one; none twice in a room, none where it stood in this place of the
-## template (its mirrored twin) this run but where nothing else fits (R-74).
-## Of those the ones the run has not set yet, then the ones set once, then the
-## least set in a variant not seen; a cover in every fighting room but the net
-## of ducts (its masses are its cover, R-67); one of the room's own theme, two
-## covers that break whole in a fighting room, the template's junk making up
-## (R-75). Each is an obstacle (PREFIX + name, its spot and yaw), a medium or a
-## large one an island of its theme; layout.assemblies says {name, variant,
-## place, rect, theme, yaw, obstacle}.
+## §8д.3-4: the room `layout` of the template `id` (plain or mirrored) set with its assemblies - one into each
+## of its places (layout.places: {rect, size, wall}) by `seed` and the run's `picks` (what is set is recorded
+## into them). An assembly of the place's size, of the room's themes or its passport's "also", only_in kept,
+## one "at the wall" only at a wall, one with its story on the wall in frame only at the north one; none
+## twice in a room, none where it stood in this place of the template this run but where nothing else fits.
+## Of those the least set first; a cover in every fighting room but the net of ducts (its masses are its
+## cover), one of the room's own theme, MIN_BREAKING covers that break, the template's junk making up. Each
+## is an obstacle (PREFIX + name, its spot and yaw), a medium or a large one an island of its theme;
+## layout.assemblies says {name, variant, place, rect, theme, yaw, obstacle}.
 static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed: int) -> void:
 	layout.assemblies = [] as Array[Dictionary]
 	if layout.places.is_empty():
@@ -178,18 +162,16 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var name := _choose(layout, base, index, picks, chosen, taken, Callable(), rng)
 		chosen.append(name)
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
-	# (Rules §8с.4: a place of tier 2 by its form.)
+	# §8с.4: a place of tier 2 by its form.
 	var fight := RoomTemplates.is_fight_id(base)
 	var is_cover := func(name: String) -> bool: return bool(info(name)["cover"])
 	var own: StringName = layout.themes[0] if not layout.themes.is_empty() else &""
 	var is_own := func(name: String) -> bool: return info(name)["theme"] == own
 	var breaks := func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER
 	var is_future := func(name: String) -> bool: return Assemblies.is_future(name)
-	# What the room must hold, in turn: a cover in every fighting room but the
-	# net of ducts (its masses are its cover, R-67, §8д.4); one of its own theme
-	# (its first: the kitchen's stoves, R-75); a group of the future (the art
-	# bible's three layers of time - the islands' holo TV and immersion chair
-	# went with them); two covers that break whole in a fighting room (R-75).
+	# What the room must hold, in turn: a cover in every fighting room but the net of ducts (its masses are its
+	# cover, §8д.4); one of its own theme (its first: the kitchen's stoves); a group of the future (the art
+	# bible's three layers of time); MIN_BREAKING covers that break whole in a fighting room.
 	var musts: Array = []
 	if fight and RoomTemplates.form_of(base) != PlaceRooms.VENT_DUCTS:
 		# (Only in a place it can hide the hero in: not one shut in a corner.)
@@ -251,9 +233,8 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		_make_up_with_junk(layout)
 
 
-## R-75: a fighting room whose assemblies (and things) hold fewer than
-## MIN_BREAKING covers that break gets the template's junk (layout.spare_junk,
-## {at, yaw}) one by one, each keeping the ways (a touch or 2.5 m), till it has.
+## A fighting room whose assemblies (and things) hold fewer than MIN_BREAKING covers that break gets the
+## template's junk (layout.spare_junk, {at, yaw}) one by one, each keeping the ways (TOUCH or WAY), till it has.
 static func _make_up_with_junk(layout: RoomLayout) -> void:
 	var breaking := 0
 	for index in layout.obstacles.size():
@@ -298,9 +279,8 @@ static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, 
 		return
 	var order := range(layout.places.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return _area(layout.places[a]) > _area(layout.places[b]))
-	# First nowhere taking into a place what stood in it this run (the twin's,
-	# R-68); only when no place can, that one again (R-74) - unless `relax` is
-	# off (the template's junk makes the breakables up).
+	# First nowhere taking into a place what stood in it this run (the mirrored twin's); only when no place
+	# can, that one again - unless `relax` is off (the template's junk makes the breakables up).
 	for strict: bool in ([true, false] if relax else [true]):
 		for index: int in order:
 			if have >= count:
@@ -340,12 +320,9 @@ static func _ensure(layout: RoomLayout, base: StringName, picks: AssemblyPicks, 
 					spots[moved] = _spot(name_again, layout.places[moved], layout, again, rng) if name_again != "" else []
 
 
-## R-68 (task 27, §5: QA's run 13701, the mirrored kitchen - its kitchen_pots
-## chosen first into its 4th place, flat_coats so into its 5th; a must took the
-## 4th, kitchen_pots set nowhere, flat_coats twice): a pick a must took the
-## place of is free again - each place chosen while it stood elsewhere takes the
-## less set one that fits there now, when it meets every must the one there
-## holds (their counts stay). No draw of `rng` but for a place that changes.
+## A pick a must took the place of is free again: each place chosen while it stood elsewhere takes the less
+## set one that fits there now, when it meets every must the one there holds (their counts stay) - else a
+## must could leave one assembly set nowhere and another twice. No draw of `rng` but for a place that changes.
 static func _reoffer(layout: RoomLayout, base: StringName, picks: AssemblyPicks, chosen: Array[String], spots: Array, solids: Array[Rect2], rng: RandomNumberGenerator, musts: Array) -> void:
 	if picks == null:
 		return
@@ -378,10 +355,9 @@ static func _reoffer(layout: RoomLayout, base: StringName, picks: AssemblyPicks,
 		spots[index] = spot
 
 
-## §8д.4 (R-67, §8г.4): whether a cover standing in `rect` can hide the hero
-## from a shooter whole - from one of its sides, the hero just behind it (0.6
-## m) and a shooter 6 m off the other side both on free floor of the room
-## (`solids` and its walls keep 0.4 m off them); the rays between pass through it.
+## §8д.4, §8г.4: whether a cover standing in `rect` can hide the hero from a shooter whole - from one of its
+## sides, the hero HIDE_BEHIND behind it and a shooter HIDE_SHOOTER off the other side both on free floor of
+## the room (`solids` and its walls kept off); the rays between pass through it.
 static func hides(layout: RoomLayout, rect: Rect2, solids: Array[Rect2]) -> bool:
 	var room := layout.bounds()
 	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
@@ -395,8 +371,7 @@ static func hides(layout: RoomLayout, rect: Rect2, solids: Array[Rect2]) -> bool
 	return false
 
 
-## What an assembly keeps off (R-55, §8г.2): the room's things and its holes -
-## a hole counts as a body for a trap.
+## What an assembly keeps off (§8г.2): the room's things and its holes - a hole counts as a body for a trap.
 static func solids_of(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = layout.obstacles.duplicate()
 	out.append_array(layout.drops)
@@ -446,14 +421,11 @@ static func candidates(layout: RoomLayout, base: StringName, index: int, solids:
 	return out
 
 
-## R-68's order for place `index`: not in the room yet (`chosen`), not where it
-## stood in this place this run; then the run's unseen, its once set, the least
-## set in a variant not seen yet, the least set. Where only what stood there
-## fits (a place of one candidate: the red corner's and the gallery's large
-## ones, the pump room, the guides' camp), the twin takes it again - in a
-## variant the run has not seen when it has one (_variant; R-74) - not when
-## `strict`. Only ones `want` says yes to when it is given. "" when none may
-## stand there.
+## The order for place `index`: not in the room yet (`chosen`), not where it stood in this place this run;
+## then the run's unseen, its once set, the least set in a variant not seen yet, the least set. Where only
+## what stood there fits (a place of one candidate), the twin takes it again - in a variant the run has not
+## seen when it has one (_variant) - not when `strict`. Only ones `want` says yes to when it is given. ""
+## when none may stand there.
 static func _choose(layout: RoomLayout, base: StringName, index: int, picks: AssemblyPicks, chosen: Array, solids: Array[Rect2], want: Callable, rng: RandomNumberGenerator, strict: bool = false) -> String:
 	var stood: Array = picks.stood_in(base, index) if picks != null else []
 	var fitting := candidates(layout, base, index, solids).filter(func(name: String) -> bool:
@@ -512,12 +484,10 @@ static func _facing(inward: Vector2) -> float:
 	return 0.0
 
 
-## Rules §8д.3, R-68 п. 27: where in `place` `name` may stand - [[its spot,
-## its yaw], ...]. By a wall it faces into the room, its back on the wall; in
-## the middle along or across. A smaller one than its place lies flush to a
-## side of it on each axis (a corner of it), never in its middle; and every
-## gap it leaves to the room's walls and to `solids` is a touch (under TOUCH)
-## or a full way (WAY) - the place's slack never opens a trap (R-55, §8г.2).
+## §8д.3: where in `place` `name` may stand - [[its spot, its yaw], ...]. By a wall it faces into the room,
+## its back on the wall; in the middle along or across. A smaller one than its place lies flush to a corner
+## of it, never in its middle; every gap it leaves to the room's walls and to `solids` is a touch (under
+## TOUCH) or a full way (WAY) - the place's slack never opens a trap (§8г.2).
 static func spots(name: String, place: Dictionary, layout: RoomLayout, solids: Array[Rect2]) -> Array:
 	var rect: Rect2 = place["rect"]
 	var foot := footprint(name).size
@@ -571,9 +541,8 @@ static func keeps_the_ways(rect: Rect2, layout: RoomLayout, solids: Array[Rect2]
 	return true
 
 
-## Plan 26 (R-55, the lead): how far apart `a` and `b` stand face to face -
-## their sides across from each other over more than FACING_SPAN; INF when
-## they meet corner to corner only (no pocket: a body slips out either way).
+## How far apart `a` and `b` stand face to face - their sides across from each other over more than
+## FACING_SPAN; INF when they meet corner to corner only (no pocket: a body slips out either way).
 static func facing_gap(a: Rect2, b: Rect2) -> float:
 	for axis in 2:
 		var across := 1 - axis
@@ -633,8 +602,7 @@ static func shielded(rect: Rect2, solid: Rect2, others: Array[Rect2]) -> bool:
 			if covers and in_gap:
 				return true
 		else:
-			# (Two things touching leave no floor between: an empty rect, and Rect2
-			# errors on a negative size - meat_proxies.gd's calls found it.)
+			# Two things touching leave no floor between: an empty rect, and Rect2 errors on a negative size.
 			var inner := between.grow(-0.01)
 			if inner.size.x > 0.0 and inner.size.y > 0.0 and other.intersects(inner):
 				return true
