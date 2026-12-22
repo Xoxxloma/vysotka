@@ -1,27 +1,13 @@
-## Runs the waves of one room: spawns enemies at the room's spawn points, moves
-## to the next wave when the current one is dead or timed out, and reports the
-## room as cleared after a short beat.
-##
-## Two knobs for the author's tries: `wave/count_scale` multiplies the enemies of
-## every entry of a wave (rounded up; the elites stay as many as they were) - 0.85
-## since §8ян.9, read by the tiers' rooms too (WaveThinning: each wave's whole, its
-## mass only, by the room's draw; a tier's enemies are entries of one, which the
-## rounding up here keeps); and `wave/next_at_alive_share` (0: off) brings the
-## next wave once no more than that share of the current one is alive, not
-## sooner than `wave/spawn_telegraph` after it appeared. The last wave waits
-## for everybody, as without the knob; the timeout stays.
-##
-## All randomness comes from the RandomNumberGenerator passed to start(), so one
-## seed always gives the same spawn points and order.
-## The room's waves of RoomWaves (core): what its own enemies ask of them, typed.
+## Runs the waves of one room (RoomWaves, typed): spawns them at its spawn points or through its ways in, brings
+## the next when the current one is dead, thinned or timed out, and reports the room cleared after a beat.
+## All randomness comes from the RNG passed to start(): one seed, the same spawn points and order.
 class_name WaveDirector
 extends RoomWaves
 
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed. Emitted once per start().
 signal cleared
-## An enemy of a wave (an extra too) is in the room, coming in (task 14: the run
-## log's first brute, rules §8ж.6).
+## An enemy of a wave (an extra too) is in the room, coming in (the run log's first brute, rules §8ж.6).
 signal enemy_spawned(enemy: Node3D)
 
 
@@ -34,15 +20,16 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/clear_beat": 0.8,
 	&"wave/min_spawn_distance": 5.0,
 	&"wave/spawn_spread": 1.2,
-	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were.
+	## Enemies of every entry of a wave times this, rounded up; the elites stay as they were (§8ян.9). The tiers'
+	## rooms read it too (WaveThinning); the rounding up keeps a tier's entries of one.
 	&"wave/count_scale": 0.85,
 	## 0: off. Above 0: the next wave comes once no more than this share of the
-	## current wave is alive (0.5: half of it is dead).
+	## current wave is alive (0.5: half of it is dead), not sooner than `wave/spawn_telegraph`; the last waits for all.
 	&"wave/next_at_alive_share": 0.0,
-	## Task 2 (rules §8): the third wave of the stream comes at no more than 3 of the
+	## Rules §8: the third wave of the stream comes at no more than 3 of the
 	## second alive; with a shooter among them it waits no longer than this.
 	&"wave/shooter_grace": 3.0,
-	## Task 2 (rules §8): an enemy coming in from the world is announced at its way
+	## Rules §8: an enemy coming in from the world is announced at its way
 	## in this long before it steps out, never at a way in nearer to the target than
 	## wave/entry_min_distance.
 	&"wave/entry_warning": 1.0,
@@ -58,11 +45,10 @@ const REASON_SHARE := &"share"
 ## Free space an enemy needs around its spawn position.
 const ENEMY_RADIUS := 0.5
 const SPREAD_TRIES := 8
-## On every enemy it spawns: the PackedScene it was made from (SCENE_META, RoomWaves').
 ## Enemies sent through one way in come this far apart.
 const ENTRY_STAGGER := 0.4
 const WAY_MOUTH := preload("res://waves/way_mouth.gd")
-## Task 73.2в: tier 3's typists alive at once (TYPIST_GATE.most).
+## Tier 3's typists alive at once (TYPIST_GATE.most).
 const TYPIST_GATE := preload("res://waves/typist_gate.gd")
 const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
@@ -71,7 +57,7 @@ const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
 
-## Rules §8в.12 (game-developer2): the psychosis' phantoms of a wave, as it
+## Rules §8в.12: the psychosis' phantoms of a wave, as it
 ## begins - scenes that come with it, counted in its size and share.
 var extras: Callable
 
@@ -85,7 +71,7 @@ var last_start_reason: StringName = &""
 var _state: State = State.IDLE
 var _waves: Array[WaveDef] = []
 var _arena: Arena
-## Plan 26, §8яи: the ways' clear reaches of `_reach_layout` (by index, radius and its
+## §8яи: the ways' clear reaches of `_reach_layout` (by index, radius and its
 ## floor's pits and cracks: «Капремонт»'s falls - m), the scenes' body widths (path -> m).
 var _reach_layout: RoomLayout
 var _reaches: Dictionary[String, float] = {}
@@ -105,19 +91,19 @@ var _beat_left: float = 0.0
 ## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
 ## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
-## §8ян.2, 33.1: the room's enemies out of its count but still in it - the switched-off
+## §8ян.2: the room's enemies out of its count but still in it - the switched-off
 ## fused (§8т.7): children of this director, they outlived their room (the fused in
 ## the rest) - stop() frees them.
 var _out_of_count: Array[Node3D] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
-## Rules §8ям.7 (task 31.12b, QA on 4fa7801): a decree's say over the room's
+## Rules §8ям.7: a decree's say over the room's
 ## clear - `clear_gate.call() -> bool`, false keeps the room fighting with its
 ## last wave down (the crowding's tenants still to come: sent after the clear
 ## they never came in). Those sent come out of the ways meanwhile, as any;
 ## stop() forgets it.
 var clear_gate: Callable = Callable()
-## Rules §8ям.9 (task 31.14): a decree's own spawn points (the flood's by its
+## Rules §8ям.9: a decree's own spawn points (the flood's by its
 ## islands) for the waves that do not come in by the ways (from_world false);
 ## empty - the room's. stop() forgets them.
 var spawn_points: Array[Vector3] = []
@@ -146,7 +132,7 @@ func start(
 	_arena = arena
 	_target = target
 	_rng = rng
-	# §8ц.3: the guard's own draws by the room's seed (its other draws as they were).
+	# §8ц.3: the guard's and the armour's own draws by the room's seed, so its other draws do not shift.
 	_guard_rng.seed = hash([rng.seed, &"house_guard"])
 	_armor_rng.seed = hash([rng.seed, &"brute_armor"])
 	wave_count = _waves.size()
@@ -171,8 +157,7 @@ func stop() -> void:
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
-	# §8ян.2, 33.1 (the author's playtest of task-31d, seed 409562: a fused in the rest before
-	# the Brigade): the ones out of the count, still standing, go with their room too.
+	# §8ян.2: the ones out of the count, still standing, go with their room too (else a fused one stands in the rest).
 	for enemy in _out_of_count:
 		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
 			enemy.queue_free()
@@ -204,7 +189,7 @@ func advance(delta: float) -> void:
 			_drop_freed_enemies()
 			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
-			# Rules §8т.7 (task 21): the last wave down, the ones left that hold the
+			# Rules §8т.7: the last wave down, the ones left that hold the
 			# room only while it fights (the fused) switch off - out of the count.
 			if is_last and _pending.is_empty():
 				_power_off_the_rest()
@@ -226,21 +211,21 @@ func advance(delta: float) -> void:
 				Events.room_cleared.emit()
 
 
-## Rules §8ш.3 (task 21): the elites still to come with no shield (the snitch's;
+## Rules §8ш.3: the elites still to come with no shield (the snitch's;
 ## RunDirector sets it at a room's start).
 var bare_elites: int = 0
 ## The room is a crowded one (TierComposer.crowded: tier 3's typists' or dense room; RunDirector sets it
 ## at a room's start) - TypistGate's room cap.
 var crowded: bool = false
-## Rules §8ц.3 (task 21): the house's guard (a module, &"" none) on
+## Rules §8ц.3: the house's guard (a module, &"" none) on
 ## house/guard_share of the creeps, shooters and shock-workers that come.
 var house_guard: StringName = &""
 var _guard_rng := RandomNumberGenerator.new()
-## §8ям.12б (31.17b): the brutes' and loaders' armour drawn on its own (the room's other draws as they were).
+## §8ям.12б: the brutes' and loaders' armour drawn on its own, so the room's other draws do not shift.
 var _armor_rng := RandomNumberGenerator.new()
 
 
-## Rules §8т.2 (task 21): an enemy made by someone else (the fused the room's
+## Rules §8т.2: an enemy made by someone else (the fused the room's
 ## generator put) taken into the count - the room waits for it as for its own.
 func adopt(enemy: Node3D) -> void:
 	if enemy == null or _alive.has(enemy):
@@ -249,21 +234,21 @@ func adopt(enemy: Node3D) -> void:
 	enemy_spawned.emit(enemy)
 
 
-## Rules §8яу.40 (task 58, «Без передышки»): `scene` stands up at `at` (as a
+## Rules §8яу.40 («Без передышки»): `scene` stands up at `at` (as a
 ## wave's under its mark) and the room waits for it - only while the room fights
 ## (not in its clear beat). The enemy, or null.
 func spawn_at(scene: PackedScene, at: Vector3) -> Node3D:
 	return _spawn_enemy(scene, at, false) if _state == State.FIGHTING and _arena != null else null
 
 
-## Rules §8у.13 (the Brigade's breaks, game-developer2): `scenes` sent in now
+## Rules §8у.13 (the Brigade's breaks): `scenes` sent in now
 ## through the room's ways in, as a wave from the world comes - counted
 ## (alive_count), no wave of their own.
-## Rules §8ям.7 (31.12b, 65c1800): `kinds` (EntryPoint.KIND_*) - only by the
+## Rules §8ям.7: `kinds` (EntryPoint.KIND_*) - only by the
 ## room's ways of those kinds while it has any (the crowding's tenants by its
-## doors); none - by any. `one_way` (31.12d, the crowding's crush): all by one
+## doors); none - by any. `one_way` (the crowding's crush): all by one
 ## of them, one after another. The ways' indices it used (none when placed).
-## §8яэ.5 (task 71, «Внеплановая проверка»): `elite` - which of them come elite (none by default).
+## §8яэ.5 («Внеплановая проверка»): `elite` - which of them come elite (none by default).
 func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way: bool = false, elite: Array[bool] = []) -> Array[int]:
 	var used: Array[int] = []
 	if scenes.is_empty() or _arena == null:
@@ -307,7 +292,7 @@ func _clear_open() -> bool:
 	return not clear_gate.is_valid() or bool(clear_gate.call())
 
 
-## Rules §8ф.7 (task 21): the enemies on their way in, not out of their way yet
+## Rules §8ф.7: the enemies on their way in, not out of their way yet
 ## (the roof's count of the alive).
 func pending_count() -> int:
 	return _pending.size()
@@ -327,7 +312,7 @@ func get_enemies() -> Array[Node3D]:
 func wave_alive_count() -> int:
 	var count := 0
 	for enemy in _wave_members:
-		# A freed one cannot even be looked for in a typed array (Q-10).
+		# A freed one cannot even be looked for in a typed array.
 		if is_instance_valid(enemy) and _alive.has(enemy):
 			count += 1
 	for pending in _pending:
@@ -383,10 +368,10 @@ func _begin_wave(index: int, reason: StringName) -> void:
 ## is on, the wave has been here `wave/spawn_telegraph`, and no more than that
 ## share of what it brought is alive.
 ##
-## A wave may carry its own rule (task 2): a share of its own, or "no more than
+## A wave may carry its own rule: a share of its own, or "no more than
 ## next_alive_max alive; with one of a scene in next_without among them, after
-## `wave/shooter_grace` more at the latest" (the shooters are killed last, and the
-## third wave waited for an empty room: the author's demo, 30 Nov).
+## `wave/shooter_grace` more at the latest" (the shooters are killed last, so the
+## third wave would wait for an empty room).
 func _thinned_enough() -> bool:
 	if _wave_size <= 0 or _wave_time < _tuned(&"wave/spawn_telegraph"):
 		return false
@@ -466,7 +451,7 @@ func _spawn_wave(wave: WaveDef) -> void:
 ## still letting some in first, and new ones only up to that many in use.
 ## The wave being sent is an ambush (WaveDef.ambush): the nearest ways first.
 var _ambush: bool = false
-## R-105: of the nearest ways that many only (WaveDef.ambush_ways); 0 all.
+## Of the nearest ways that many only (WaveDef.ambush_ways); 0 all.
 var _ambush_ways: int = 0
 
 
@@ -527,9 +512,8 @@ func _ways_in() -> Array[Dictionary]:
 	return kept
 
 
-## Plan 26, §8яи (the lead; QA's seeds 5, 9, 102, 137: a brute or a loader stood
-## where its way in's line met a pillar or a tank, the next one in pressing it
-## into it): of `ways`, the ones whose line is clear for a body of `radius`
+## §8яи (a wide body stuck where its way in's line met a pillar or a tank, the
+## next one in pressing it): of `ways`, the ones whose line is clear for a body of `radius`
 ## (EntryPoints.clear_reach to its line's end); with none such, the one clear
 ## the farthest - the best there is (the net of ducts: none clear 4 m; an
 ## elite brute's 0.9 m where only the brute's 0.78 has a way).
@@ -581,7 +565,7 @@ func _way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float
 
 
 ## The room's ways in, all (Arena.entry_points(), each with its "index").
-## Rules §8ям.7 (31.12b): the open ways (_ways_in) of `kinds`; none of them open
+## Rules §8ям.7: the open ways (_ways_in) of `kinds`; none of them open
 ## (all too near the hero) - the room's farthest of those kinds; the room has
 ## none of them - _ways_in() as ever.
 func _ways_of_kinds(kinds: Array[StringName]) -> Array[Dictionary]:
@@ -618,7 +602,7 @@ func _all_ways() -> Array[Dictionary]:
 	return out
 
 
-## §8яи (461a3de; QA: a brute grows in the game, §8ж.4): the radius of `scene`'s
+## §8яи (a brute grows in the game, §8ж.4): the radius of `scene`'s
 ## enemy as it comes - its scene's body_radius times its growth (Enemy.grown_scale,
 ## an elite's with it) - one instance made per kind, never in the tree; 0 for
 ## no enemy. Kept per scene and elite.
@@ -685,8 +669,7 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 			var wide_ways := _wide_ways(ways, width)
 			# None of the ways open now holds it while one of the room's does (that
 			# one too near the hero, or past ways_at_once): by that one - §8яи over
-			# the distance (the lead: the director never sends a wide one by a way
-			# that does not hold while another holds).
+			# the distance: a wide one never goes by a way that does not hold while another holds.
 			var full := EntryPoints.line_end() - 0.001
 			if _way_reach(wide_ways[0], width) < full:
 				var room_ways := _wide_ways(_all_ways(), width)
@@ -778,7 +761,7 @@ func _step_in(scene: PackedScene, elite: bool, way: Dictionary) -> void:
 		_wave_members.append(enemy)
 
 
-## 31.12e: true while a body stands on the spot `pending` steps out at by its way
+## True while a body stands on the spot `pending` steps out at by its way
 ## (WAY_MOUTH: on top of one held up in the way's mouth), WAY_MOUTH.WAIT_MAX at most.
 func _mouth_waits(pending: Dictionary) -> bool:
 	if not is_inside_tree() or not WAY_MOUTH.taken(get_tree(), pending["way"], _body_width(pending["scene"], pending["elite"])):
@@ -803,10 +786,9 @@ static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
 
 
 ## Enemies of a wave that come later: each when its time in the wave is up -
-## SPAWNS_PER_TICK of them a tick at most (the lead after dev1's find on build
-## task-35, seed 31, tier 2's horde: three bodies built in one frame, 28-39 ms);
+## SPAWNS_PER_TICK of them a tick at most (three bodies built in one frame cost 28-39 ms);
 ## the rest whose time came, the next ticks in the same order (the queue's end
-## first), its RNG drawn as before.
+## first), its RNG drawn in the same order.
 func _spawn_pending() -> void:
 	var spawned := 0
 	var typists_most := TYPIST_GATE.most(self, crowded) if not _pending.is_empty() else 0
@@ -920,15 +902,15 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	if elite and enemy.has_method(&"make_elite"):
 		enemy.call(&"make_elite")
 		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
-		# only there: the room's draws are as they were elsewhere).
+		# only there, so the room's draws elsewhere do not shift).
 		var shielded := enemy is Enemy and Guards.shield_drawn(_rng)
-		# Rules §8ш.3 (task 21): the snitch's word - the next elite with none.
+		# Rules §8ш.3: the snitch's word - the next elite with none.
 		if bare_elites > 0:
 			bare_elites -= 1
 			shielded = false
 		if shielded:
 			EliteShield.give(enemy as Enemy)
-	# §8ц.3: the house's guard, drawn on its own (the room's draws as they were).
+	# §8ц.3: the house's guard, drawn on its own (the room's draws do not shift).
 	var role: Variant = enemy.get(&"role")
 	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseMemory.tuned(&"house/guard_share"):
 		HouseGuard.put(enemy as Node3D, house_guard)

@@ -1,18 +1,6 @@
-## Task 105.3: tier 4's hazards in one test hall, with the game's camera, light
-## and hero - till the tier's rooms come (105.4, 105.11): the four shared ones in
-## the palace's look (a gilt panel on the west wall, a cooling grille on the east
-## one, the dumbwaiter's hatch on the north one, a crate of fireworks on the
-## floor), three chandeliers (two over open floor, one by the east wall that
-## only lights), the footlights at the north-east with their two live sections,
-## a fly batten across the middle, two traps of the stage and a lift. A few
-## creeps stand in their way. Not a part of the game: nothing leads here, the
-## export leaves art_test/* out.
-##
-## Keys: Space pause, 1-6 the camera on a hazard (and its turn now: 1 the
-## chandeliers fall, 2 the footlights, 3 the batten falls, 4 the traps open, 5
-## the shared four, 6 the whole hall), Esc quit. Command line (after `--`):
-## shots=<folder> saves a frame of each hazard in each of its states into the
-## folder and quits (run with --audio-driver Dummy).
+## Tier 4's hazards in one test hall with the game's camera, light, hero and a few creeps: the four shared ones in
+## the palace's look, three chandeliers, the footlights, a fly batten, two stage traps and a lift.
+## Not a part of the game: nothing leads here, the export leaves art_test/* out.
 extends Node3D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -42,6 +30,8 @@ var _caption: Label
 var _shots_dir: String = ""
 
 
+## Command line (after `--`): shots=<folder> saves a frame of each hazard in each of its states into the folder
+## and quits (run with --audio-driver Dummy).
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for argument in OS.get_cmdline_user_args():
@@ -115,6 +105,8 @@ func _look_at(index: int) -> void:
 	_rig.snap_to_target()
 
 
+## Keys: Space pause, 1-6 the camera on a hazard and its turn now (1 the chandeliers fall, 2 the footlights, 3 the
+## batten falls, 4 the traps open, 5 the shared four, 6 the whole hall), Esc quit.
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:

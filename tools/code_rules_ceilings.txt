@@ -22,11 +22,6 @@ call | game/waves/wave_director.gd | 4
 comment-history | game/art/enemy_health_bar.gd | 2
 comment-history | game/art/loader_look.gd | 5
 comment-history | game/art/screen_word.gd | 1
-comment-history | game/art_test/art_actor.gd | 1
-comment-history | game/art_test/art_crowd.gd | 1
-comment-history | game/art_test/art_test.gd | 4
-comment-history | game/art_test/boss_view.gd | 6
-comment-history | game/art_test/palace_hazards_view.gd | 1
 comment-history | game/rooms/basement_ally.gd | 4
 comment-history | game/rooms/basement_talk.gd | 25
 comment-history | game/rooms/kits/kit.gd | 4
@@ -120,11 +115,6 @@ comment-history | game/tests/test_wide_corridors77.gd | 2
 comment-history | game/ui/chamber_icon.gd | 5
 comment-history | game/ui/pause_build_screen.gd | 22
 comment-history | game/ui/psychosis_bar.gd | 11
-comment-history | game/waves/typist_gate.gd | 2
-comment-history | game/waves/wave_def.gd | 5
-comment-history | game/waves/wave_director.gd | 23
-comment-history | game/waves/wave_entry.gd | 3
-comment-history | game/waves/way_mouth.gd | 1
 gd-warning | game/allies/ally_figure.gd | 2
 gd-warning | game/allies/ally_lamp.gd | 11
 gd-warning | game/art/ally_look.gd | 9

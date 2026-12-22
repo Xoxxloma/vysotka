@@ -1,13 +1,6 @@
-## Task 73.2в (the author on task 73.2б's table: «30 машинисток в орде это очень
-## много - невозможно будет увернуться»; the lead's 73.2в): on tier 3 a typist
-## does not come into the room while `t3/typist_alive_max` 6 typists live there
-## (`t3/typist_alive_room` 10 in the typists' room and under «Аврал»). Her place
-## waits in the queue and she comes as soon as fewer live - she is neither lost
-## nor another role. The ones let go and not in yet count as alive (no
-## overshoot). The waves overlap (the next comes as the last thins), so a cap on
-## a wave's count alone let 13-14 live at once (73.2б's bot).
-##
-## WaveDirector calls it; no class_name: preload("res://waves/typist_gate.gd").
+## Tier 3's typist cap: a typist waits in the queue while `t3/typist_alive_max` typists live in the room
+## (`t3/typist_alive_room` in the typists' room and under «Аврал»); she comes once fewer live, the ones let go
+## count as alive. The waves overlap, so a cap per wave is not enough. WaveDirector preloads it (no class_name).
 extends RefCounted
 
 const SCENE_PATH := "res://enemies/typist.tscn"

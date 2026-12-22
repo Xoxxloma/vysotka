@@ -1,10 +1,6 @@
-## The props of the workers' tier in the art test. A prop is the model
-## `assets/props/tier1_workers/<name>/model.glb` when it is there, brought to the
-## height it should have; otherwise a grey box of its size. Each has a caption
-## (name, triangles, budget).
-##
-## make() builds one; place() lines them all up along the walls (the old arena);
-## the gutted flat stands them by its own table (art_flat.gd).
+## The props of the workers' tier in the art test: `assets/props/tier1_workers/<name>/model.glb` brought to its
+## height, or a grey box of its size, with a caption (name, triangles, budget). make() builds one; place() lines
+## them up along the walls; the gutted flat stands them by its own table (art_flat.gd).
 extends RefCounted
 
 const ArtGlb := preload("res://art_test/art_glb.gd")

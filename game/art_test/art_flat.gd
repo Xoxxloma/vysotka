@@ -1,24 +1,6 @@
-## The gutted communal flat of the workers' tier (art bible, "Где что стоит";
-## the concept assets/props/tier1_workers/_rooms/room_gutted_flat_1.png): a
-## flat whose partitions were knocked down into one hall the size of a fight
-## room. The kitchen is its far left corner; the stubs of the walls stand about
-## with their rebar sticking out; a dark window to the city on the right.
-##
-## Walls are a modular kit of boxes in two tones (the texture probe
-## _decals/wall_corridor_1.png: dark oil paint below, whitewash above), the floor
-## is tiles. Light: a cold white neon tube over the kitchen and one over the
-## middle, cold light through the window, dull amber of the screens and the
-## indicators, one small red lamp (the eye of the house's terminal).
-## The tube over the kitchen is the ceiling lamp of the table; the second, on
-## the far wall, is plain geometry, for the middle of the hall to be lit.
-##
-## Where every prop stands is the table PROPS: move a row to move a prop.
-##
-## The variant with a hole (art bible, "Комната — арена для толпы": the middle
-## of a room need not be the middle of the fight): the floor has fallen in in
-## the middle of the hall, a pit of about 6 x 4 m onto the dark floor below,
-## its edge broken concrete and rebar, rubble beside it. Nobody walks into it;
-## the fight goes round it.
+## The gutted communal flat of the workers' tier (art bible, "Где что стоит"): partitions knocked down into one
+## hall the size of a fight room, the kitchen in the far left corner, wall stubs with rebar, a window to the city.
+## Every prop stands by the table PROPS; the variant with a hole has a fallen floor the fight goes round.
 extends RefCounted
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -40,7 +22,8 @@ const ART_FOLDER := "assets/props/tier1_workers"
 const WINDOW := {"from": -5.6, "to": -0.6, "sill": 0.9, "top": 2.55}
 const TILE := 0.6
 const TILES_PER_TEXTURE := 8
-## The hole of the variant: its rectangle on the floor (x, z); its edge is
+## The hole of the variant (art bible, "Комната — арена для толпы": the middle of a room need not be the middle
+## of the fight): its rectangle on the floor (x, z); its edge is
 ## broken up by slabs that hang over it and by the rubble round it.
 const HOLE := Rect2(-3.2, -2.4, 6.0, 4.0)
 const HOLE_DEPTH := 2.8

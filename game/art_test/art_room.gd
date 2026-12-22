@@ -1,9 +1,6 @@
-## The arena of the workers' tier for the art test, by the art bible (sections
-## 1-2): a modular kit of plain boxes (no Meshy): slabs of wet dark stone, walls
-## with a plinth, pilasters and a cornice, two columns; cold grey-blue light,
-## fog, heavy shadows; red only in three small lamps. The floor is lighter than
-## the characters by a tone. The near (south) wall is low, as in the prototype,
-## so the camera sees over it.
+## The plain arena of the workers' tier for the art test (art bible, sections 1-2): a kit of boxes - wet dark stone
+## slabs, walls with plinth, pilasters and cornice, two columns; cold grey-blue light, fog, heavy shadows, red only
+## in three small lamps. The floor is a tone lighter than the characters.
 extends RefCounted
 
 const WALL_HEIGHT := 3.0

@@ -1,11 +1,6 @@
-## Task 31.12e (dev3's bot on build task-31b, seed 31: a shock-worker in the far
-## wall of «Уплотнение»'s small shop at its vent; tier 2's eight seeds with the
-## decree in every room, three more): one coming in by a way held up in its mouth
-## (a body before it) had the next one by that way step out on top of it
-## WaveDirector.ENTRY_STAGGER later - the two pushed apart, the first back into
-## the wall. The next one at a way waits while a body's middle stands within a
-## radius of the spot it steps out at (on top of it: the queue's ordinary 0.7 m
-## of the walk is no wait), WAIT_MAX at most.
+## A way's mouth: the next one in by a way waits, WAIT_MAX at most, while a body stands on the spot it steps
+## out at - else it steps out on top of one held up in the mouth and the push-apart shoves that one into the
+## wall. Only a body on the spot holds it: the queue's ordinary 0.7 m of the walk is no wait.
 extends RefCounted
 
 const WAIT_MAX := 2.0

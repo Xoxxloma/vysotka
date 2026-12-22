@@ -1,29 +1,6 @@
-## The art test (docs/tasks/01_test_room.md): a room of the workers' tier with
-## the hero and the brute of the art folder, seen through the camera of the
-## prototype. The room is the gutted communal flat (art_flat.gd, the author's
-## measure of how much junk, wear and light a room has), the same flat with its
-## floor fallen in in the middle (room=gutted_flat_hole) or the first plain
-## arena (room=arena). A crowd of enemies (art_crowd.gd: creeps with blades and
-## brutes) shows the room as a fight fills it. Not a part of the game: nothing
-## leads here from the main scene and the export leaves art_test/* out. Start
-## it with tools\art_test.ps1.
-##
-## The hero walks with WASD (Shift: slowly), the brute walks up to him and
-## stops. Keys: O the next way to pick the characters out (HIGHLIGHTS; spot
-## first, the author's choice for now), C a crowd of enemies on and off, P a
-## blow of the hero's that throws a creep back (the one in focus, or else the
-## nearest), Y the camera turned by 45 degrees about the vertical (the angle of
-## the concepts) and back, G a glitch on every monitor, L the captions, Z the
-## close-up (the same camera with a narrow lens: a crop of the game's frame),
-## 1 / 2 the hero's animations, 3 / 4 the brute's, 0 both back to walking, H the help.
-## Command line (after `--`): room=gutted_flat|gutted_flat_hole|arena,
-## crowd=N (the crowd on, N enemies), yaw=45, bench (frame times measured for
-## a few seconds, printed, then the game quits; shadows=off and anim=off to
-## find the cost of shadows and of animation), pair (the two side by side, the brute in focus;
-## pair_at=x,z puts the hero there, on a puddle say),
-## zoom, highlight=outline|spot|focus|none (outline=off is none), labels=off,
-## help=off, hud=off (only the name of the highlight stays on the screen),
-## ssr=off and ssao=off (to see what the effects do).
+## The art test: a room of the workers' tier (the gutted flat, with a hole, or the plain arena) with the hero, the
+## brute and a crowd of the art folder, through the game's camera; keys in HELP, the command line at
+## _apply_arguments(). Not a part of the game: nothing leads here, the export leaves art_test/* out (tools\art_test.ps1).
 extends Node3D
 
 const ArtGlb := preload("res://art_test/art_glb.gd")
@@ -42,7 +19,7 @@ const ROOM_FLAT := &"gutted_flat"
 const ROOM_FLAT_HOLE := &"gutted_flat_hole"
 const ROOM_ARENA := &"arena"
 const ROOMS: Array[StringName] = [ROOM_FLAT, ROOM_FLAT_HOLE, ROOM_ARENA]
-## A fight holds 6-10 enemies of different types (the author): 6 creeps and 2 brutes.
+## A fight holds 6-10 enemies of different types: 6 creeps and 2 brutes.
 const CROWD_DEFAULT := 8
 ## The turn of the camera about the vertical that Y puts on and off.
 const YAW_DEG := 45.0
@@ -61,8 +38,7 @@ const ENEMY_OUTLINE := Color(1.0, 0.13, 0.08)
 ## (dull, unlike the bright red of an attack telegraph).
 const HERO_SPOT := Color(0.24, 0.62, 0.6)
 const ENEMY_SPOT := Color(0.42, 0.05, 0.04)
-## The hero's spot is bigger and denser than an enemy's (the author, after the
-## comparison of the highlights).
+## The hero's spot is bigger and denser than an enemy's.
 const HERO_SPOT_RADIUS := 0.7
 const HERO_SPOT_STRENGTH := 0.6
 ## The ways to pick the characters out, in the order O goes through them:
@@ -421,6 +397,10 @@ func counter_text() -> String:
 	return _counter.text
 
 
+## Command line (after `--`): room=gutted_flat|gutted_flat_hole|arena, crowd=N, yaw=45, bench (frame times
+## measured, printed, then quit; shadows=off, anim=off to find their cost), pair (the two side by side, the brute
+## in focus; pair_at=x,z puts the hero there), zoom, highlight=outline|spot|focus|none (outline=off is none),
+## labels=off, help=off, hud=off (only the name of the highlight stays), ssr=off, ssao=off.
 func _apply_arguments() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if arguments.has("pair"):

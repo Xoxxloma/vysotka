@@ -1,26 +1,6 @@
-## A crowd of enemies for the art test: a fight holds 6-10 enemies of different
-## types (the author), and a room is judged with them in it. Two models so far:
-## three of four are creeps with blades (the first stylized enemy, at the
-## height of its file), one of four a brute at 2.3 m; each walks with its own
-## phase and pace so they do not step in time.
-##
-## A creep far from its place sprints (Lean_Forward_Sprint) and near it sneaks
-## (Sneaky_Walk, also its stance). A creep that stands by the hero strikes him
-## now and then (Double_Combo_Attack or Thrust_Slash): each on a clock of its
-## own, so the blows come one after another, and no more than
-## ATTACKERS_AT_ONCE strike at a time (the rest wait their turn, as the
-## enemies of a brawler take turns to attack). A blow of the
-## hero's (ArtActor.knock_back) throws one back; it gets up and comes again.
-##
-## They walk up to the hero and stand round him 1.5-3 m away: the places round
-## him (two rings, a third for a big crowd) are shared out, each takes the free
-## one nearest to it and keeps it; a place in an obstacle, over the hole or
-## behind a stub is no place. On the way: a push away from each other and from
-## the obstacles (circles and rectangles on the floor); walls and props stop
-## them by their bodies. A push alone leaves some stuck in the pockets between
-## props, so the crowd shares one coarse field of distances to the hero (cells
-## of 0.5 m) and follows it round what stands in the way; with nothing in
-## between they walk straight.
+## A crowd of enemies for the art test, so a room is judged with a fight in it: creeps with blades and a brute
+## in BRUTE_EVERY, each with its own phase and pace. They take places in rings round the hero, walk round the
+## props by a shared field of distances, and the creeps by him strike in turn; a blow throws one back.
 extends Node3D
 
 const ArtActor := preload("res://art_test/art_actor.gd")
@@ -44,7 +24,8 @@ const SPRINT_FROM := 4.0
 const SPRINT_UNTIL := 2.5
 const BRUTE_SPEED := 2.4
 ## A creep standing this close to the hero strikes: the first blow after
-## ATTACK_FIRST seconds (from .. to), then a pause of ATTACK_EVERY after each.
+## ATTACK_FIRST seconds (from .. to), then a pause of ATTACK_EVERY after each; no more than
+## ATTACKERS_AT_ONCE at a time, as a brawler's enemies take turns.
 const ATTACK_REACH := 2.4
 const ATTACK_FIRST := Vector2(0.3, 3.0)
 const ATTACK_EVERY := Vector2(1.5, 4.0)
@@ -78,7 +59,7 @@ const PLACES_PER_RING := 100
 const RING_COST := 1.2
 const BRUTE_UNUSABLE: PackedStringArray = ["Elbow_Strike"]
 ## The field: its cells, how close to an obstacle or a wall a cell is shut, how
-## often at most it follows the hero.
+## often at most it follows the hero. A push alone leaves some stuck in the pockets between props.
 const CELL := 0.5
 const CELL_CLEARANCE := 0.35
 const FIELD_EVERY_SEC := 0.2

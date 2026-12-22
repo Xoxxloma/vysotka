@@ -1,11 +1,6 @@
-## The toon look of the characters in the art test: ArtToon (game/art/toon.gd,
-## what the game uses) plus what only the art test has: the key T that goes
-## through the three modes, the caption of the mode in the bottom right
-## corner, and toon=off|bands|ink on the command line (after `--`) for the mode
-## at the start; INK by default, as in the game.
-##
-## attach(root) is ArtToon.attach() and, on the first call, hangs a small
-## switcher in the scene that listens for T.
+## The toon look of the characters in the art test: the game's ArtToon (game/art/toon.gd) plus the key T through
+## its three modes, the mode's caption in the bottom right corner and toon=off|bands|ink on the command line (after
+## `--`; INK by default, as in the game). attach() hangs one switcher per scene that listens for T.
 extends RefCounted
 
 ## Names on the command line and captions on the screen, in the order of ArtToon.Mode.
