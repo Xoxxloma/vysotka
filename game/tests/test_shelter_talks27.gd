@@ -1,12 +1,6 @@
-## Task 27 §2-3 (ShelterTalks): what the three say as the hero comes back - the
-## lead's order of the conditions (a breakthrough > the first meeting > a record
-## > a streak at one place > what killed him > the psychosis > how far he went >
-## nothing special); §8як.1: one of them, a set of his whole in its order, never
-## the set said last, another speaker when there is one; the talks («Поговорить») - the meeting first, after a breakthrough
-## its talk, then the open ones in order, none again till all open are heard;
-## the scenes of the three once each; the run's facts kept in the save
-## (MetaStore.note_run_end: record, streak, reach_best); F1's pose() and reset.
-## Its own lines (Dialogues.use_data): the scriptwriter's live in the file.
+## ShelterTalks, §8як.1: the conditions' order (breakthrough > first meeting > record > streak > killer >
+## psychosis > reach > nothing special); one speaker's set whole, never the set said last; the talks - meeting
+## first, then the open ones in turn; scenes once; run facts in the save; F1's pose() and reset. Own lines.
 extends TestCase
 
 const DATA := {
@@ -45,7 +39,7 @@ const DATA := {
 }
 
 
-## Task 100: the director's rooms the kills are judged in.
+## The director's rooms the kills are judged in.
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KADR_STAMP := preload("res://enemies/kadr_stamp.gd")
 const SOURCE := &"test_shelter_talks27"
@@ -209,7 +203,7 @@ func test_talks_meeting_then_after_then_open_ones_round_again() -> bool:
 	check_eq((c1[1]["answers"] as Array).size(), 2, "§2 the hero's two answers after line 2")
 	check_eq(c1[1]["answers"][0]["reply"], &"T_C1_3B", "the first one's reply")
 	check(ShelterTalks.answers_on(), "F1 «Рыжий отвечает» on by default")
-	# The scriptwriter's way: the meeting a conv of its own ("meet") - first, once, never in the round.
+	# The meeting a conv of its own ("meet") - first, once, never in the round.
 	var data := DATA.duplicate(true)
 	(data["engineer"] as Dictionary)["conv"] = [{"id": "meet", "lines": ["E_MEET_1"]}, {"id": "c1", "lines": ["E_C1_1"]}]
 	Dialogues.use_data(data)
@@ -242,7 +236,7 @@ func test_the_run_s_facts_in_the_save() -> bool:
 	return true
 
 
-## Task 100: a run begun on tier `tier` (at its boss's room with `boss`) through the director.
+## A run begun on tier `tier` (at its boss's room with `boss`) through the director.
 func _director_at(tier: int, boss: bool) -> RunDirector:
 	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", float(tier)],
 			[&"run/start_at_boss", 1.0 if boss else 0.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0]]:
@@ -272,10 +266,8 @@ func _an_enemy(scene: String = "") -> Enemy:
 	return enemy
 
 
-## Task 100 (the author: «фразы тройки Б лучше … пока сойдет»; the scriptwriter's t98 §2.4; the lead:
-## his called clerks count as his, as the Brigade's men do): a death by the Kadrovik - his own blow,
-## an attack of his that outlived him (its source itself), his clerks' in his hall, a sheet whose
-## thrower is gone - is "kadrovik"; the three answer it with their set death_kadrovik_1, never the
+## A death by the Kadrovik - his own blow, an attack of his that outlived him, his called clerks' in his hall,
+## a sheet whose thrower is gone - is "kadrovik"; the three answer with their set death_kadrovik_1, never the
 ## works' («цеха», tier 2's). Red on the old code: every enemy of tier 2 and on gave "works".
 func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	var director := await _director_at(3, true)
@@ -303,7 +295,7 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	await physics_frames(2)
 	var conditions := ShelterTalks.conditions(ShelterTalks.facts())
 	check(conditions.has(&"death_kadrovik") and not conditions.has(&"death_works"), "task 100: death_kadrovik, no works': %s" % [conditions])
-	# Their set in the file: each of the three has death_kadrovik_1, the set Б of t98 (its lines 3-4).
+	# Their set in the file: each of the three has death_kadrovik_1.
 	Dialogues.reload()
 	for who: StringName in ShelterTalks.WHO:
 		var sets := ShelterTalks.entry_sets(who, &"death_kadrovik", {"end": "death", "killer": "kadrovik"})
@@ -314,8 +306,8 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	return true
 
 
-## Task 100 (the lead): «цеха» are tier 2's - an enemy's death there "works"; on tier 3 and on, out of
-## his hall, none (no set: the entry goes on down the order). Red on the old code: tier 3 gave "works".
+## «Цеха» are tier 2's - an enemy's death there "works"; on tier 3 and on, out of his hall, none (no set:
+## the entry goes on down the order). Red on the old code: tier 3 gave "works".
 func test_the_works_are_tier_2_s_only() -> bool:
 	var director := await _director_at(2, false)
 	check_eq(director.tier_number(), 2, "control: tier 2")

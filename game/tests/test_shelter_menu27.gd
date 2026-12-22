@@ -1,11 +1,6 @@
-## Task 27 §2-3, slice 3: by one of the three a menu of two - «Поговорить» and
-## his action (the teacher's «Тетрадь») - E picks the one marked, the arrows or
-## the d-pad turn it, a click picks either (AllyMenu). «Поговорить»: his next
-## talk (ShelterTalks.next_conv: the meeting first, then the open ones in turn).
-## A line with the hero's answers waits for one (F1 «Рыжий отвечает» on): a
-## button each in the window, E the one marked, a click either; his line next,
-## the ally's reply (if any) in place of the line after. Off: no answers.
-## Its own lines (Dialogues.use_data): the scriptwriter's live in the file.
+## By one of the three a menu of two (AllyMenu): «Поговорить» (his next talk, ShelterTalks.next_conv) and his
+## action; E, arrows, d-pad and clicks pick. A line with the hero's answers (F1 «Рыжий отвечает» on) waits for
+## one, the ally's reply next; off - no answers. Its own lines (Dialogues.use_data).
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -96,7 +91,7 @@ func test_the_menu_talk_and_the_hero_s_answers() -> bool:
 	await _to_the_choice(talk)
 	talk.end_talk()
 	await physics_frames(3)
-	# Again: his next talk (§2: not the choice at once now) - with the hero's answers.
+	# Again: his next talk (not the choice at once now) - with the hero's answers.
 	menu.choose(BasementTalk.MENU_TALK)
 	check_eq(talk.lines().size(), 4, "§2 «Поговорить» again: his next talk (c1)")
 	await _to_the_choice(talk)
@@ -169,10 +164,8 @@ func test_answers_off_and_the_action() -> bool:
 	return true
 
 
-## Task 27 §2 (the author: «расширить окно»): the teacher's longest old lore lines
-## (TALK_TEACHER_LORE_2, _3, _5, _6: 172-193 signs) whole in the window - every
-## line of the label seen - with his answers' row under them, the window on the
-## screen, at its bottom, in its middle.
+## The teacher's longest lore lines (TALK_TEACHER_LORE_2, _3, _5, _6: 172-193 signs) whole in the window -
+## every line of the label seen - with his answers' row under them, the window at the screen's bottom middle.
 func test_the_longest_lines_fit_the_window() -> bool:
 	var data := DATA.duplicate(true)
 	(data["teacher"] as Dictionary)["conv"] = [{"id": "meet", "lines": ["T_MEET_1"]}, {"id": "long", "lines": [

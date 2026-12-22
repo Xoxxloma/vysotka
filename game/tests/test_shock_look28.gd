@@ -1,11 +1,6 @@
-## Task 28, §5: the shock worker on its own model (ShockLook): the model loaded at
-## 1.85 m; its clips borrowed onto its skeleton - running_lean for its run (dev1's
-## frames), lead_jab_long for its blow struck with its right hand (the
-## piston; mirrored if the clip's is the left), the loader's «stunned» for a stun
-## held at its lowest, the hero's idle_fight, hurt_body, death_knee; the creep's
-## states drive its actions. Rules §8як.14: its pack painted pure yellow (hue
-## 0.155-0.175) and its toon keeping that yellow whole by shock/yellow_hold
-## (1 by default; 0 the plain toon), no other material holding it.
+## The shock worker on its own model (ShockLook): 1.85 m; borrowed clips - running_lean, lead_jab_long struck
+## with the right hand (the piston), the loader's «stunned», the hero's idle/hurt/death - driven by the creep's
+## states. §8як.14: its pack pure yellow, its toon holding it by shock/yellow_hold, no other material holding it.
 extends TestCase
 
 const SOURCE := &"test_shock_look28"

@@ -1,11 +1,6 @@
-## The shooter (rules §7, D-039, after the critic): it keeps 7-11 m, backs away
-## from 5 m to 7, aims only with a clear line (it steps aside to see the
-## player), a red aim line 0.8 s that follows the player, then 6 rivets 0.15 s
-## apart at 14 m/s, 5 each, the line still following but turning no faster than
-## 35° a second; a rivet stops at the first body or wall, the one the player
-## holds is a living shield, the dash goes through. Then it reloads 1.5 s and
-## hides behind a creep. The first burst 2 s after the spawn mark. Numbers are
-## the rules', not the code's.
+## The shooter (§7, D-039): keeps 7-11 m, backs off from 5 m, aims only with a clear line, a red aim line 0.8 s
+## then 6 rivets (0.15 s, 14 m/s, 5 each) turning ≤35°/s; a rivet stops at the first body or wall, a held enemy
+## is a shield, the dash goes through; reloads 1.5 s, hides behind a creep; first burst 2 s. Numbers the rules'.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

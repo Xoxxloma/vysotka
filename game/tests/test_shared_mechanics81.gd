@@ -1,5 +1,4 @@
-## Task 81.3 (design «Общие механики: отброс, оглушение, замедление»; the critic's
-## .logs/critic/t81/mechanics.md, the author's «окей» 19 Dec): slow is the third shared
+## The shared mechanics (design «Общие механики: отброс, оглушение, замедление»): slow is the third shared
 ## mechanic, and the style cards pay for the three in their own currency.
 ## - A slow: its walk, its windup and its blow at its share alike - a creep's windup and
 ##   lunge last longer, never shorter (the dodge's window only grows); the stun laid on
@@ -12,8 +11,8 @@
 ## - «Дальнобой»: those a drum's shot hit slowed 30 / 35 / 40 % for 2 / 2 / 2.5 s; a fist or
 ##   a passive's blow not.
 ## - «Препарат Н-7»: a blow on a dazed one +2 / 3 / 4 % a unit over cobalt, never over +60 %;
-##   the break of the critic's - «Неваляшка» + «Н-7» + «Без тормозов» at a high psychosis:
-##   both caps hold, a punch on a slowed one at most ×1.6 × 1.6.
+##   the break - «Неваляшка» + «Н-7» + «Без тормозов» at a high psychosis: both caps hold, a punch on a
+##   slowed one at most ×1.6 × 1.6.
 ## - The cards' lines at their levels (power 1.5, the game's).
 ## («Торсион» - test_torsion51; «Пятилетка» - test_augments; «Амплитуда» - test_psych50;
 ## «Встречный» - test_dead_cards67.)
@@ -266,7 +265,7 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 	check_near(_fist(creep)[0], 10.0, "a calm one: the blow as it is", 0.001)
 	creep.stun(1.0)
 	check_near(_fist(creep)[0], 10.0 * (1.0 + minf(10.0 * rate, 0.6)), "81.3 a stunned one: more by it", 0.001)
-	# The critic's break: «Неваляшка» + «Н-7» + «Без тормозов» at level 3, a high psychosis.
+	# The break: «Неваляшка» + «Н-7» + «Без тормозов» at level 3, a high psychosis.
 	Upgrades.apply({&"tumbler": 3, Upgrades.N7: 3, Upgrades.NOBRAKES: 3})
 	_rig.drum.add_psychosis(80.0)
 	var near := _creep(Vector3(0.0, 0.0, -2.5))

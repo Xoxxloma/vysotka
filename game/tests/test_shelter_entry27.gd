@@ -1,9 +1,6 @@
-## Task 27 §2-3, slice 2: as the hero comes back to the shelter (the story on,
-## the three there) one of them speaks a set of his (§8як.1, aac730d) - each line over its head and
-## as the subtitle with his portrait (TalkPanel.show_bark), one after another
-## (BasementTalk.bark_seconds each), then quiet; E with no one in reach shows
-## the next; a talk ends them. Without the story no entry lines.
-## Its own lines (Dialogues.use_data): the scriptwriter's live in the file.
+## §8як.1: as the hero comes back to the shelter (story on, the three there) one of them speaks a set of his -
+## each line over his head and as a subtitle with his portrait, one after another, then quiet; E with no one in
+## reach shows the next; a talk ends them; no story, no entry lines. Its own lines (Dialogues.use_data).
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

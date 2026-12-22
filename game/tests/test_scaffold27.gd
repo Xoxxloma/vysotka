@@ -1,7 +1,6 @@
-## Task 27, §7: the gallery's scaffolds are Soviet tubular ones (ScaffoldLook) - a
-## span of 2.5 x 1.2 m at least, two lifts of decking, a ladder, a net over the top,
-## a repair's corner beside; the obstacle's rect is their collision whole (no way
-## under the lower lift).
+## The gallery's scaffolds are Soviet tubular ones (ScaffoldLook): a span of 2.5 x 1.2 m at least, two lifts
+## of decking, a ladder, a net over the top, a repair's corner beside; the obstacle's rect is their whole
+## collision (no way under the lower lift).
 extends TestCase
 
 
@@ -38,7 +37,7 @@ func test_a_scaffold_is_built_whole_and_its_rect_is_solid() -> bool:
 	check(one.get_node_or_null(^"Net") != null, "§7 the net over the top")
 	var paints := one.find_children("Paint*", "MeshInstance3D", false, false)
 	check(paints.size() >= 5, "§7 paint spilt round it")
-	# The critic: small ragged spots of dirty white, not clean white rounds.
+	# Small ragged spots of dirty white, not clean white rounds.
 	for paint: MeshInstance3D in paints:
 		var colour := (paint.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color
 		check(colour.v <= 0.8 and colour.s >= 0.04, "§7 %s dirty white, not white: %s" % [paint.name, colour])
@@ -53,7 +52,7 @@ func test_a_scaffold_is_built_whole_and_its_rect_is_solid() -> bool:
 		for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 			top = maxf(top, point.y)
 	check(top >= ScaffoldLook.DECKS[1] + ScaffoldLook.RAIL_TOP - 0.05, "§7 two lifts with their guard rails: %.2f m" % top)
-	# §7: no way under the lower lift - the rect's middle under the deck is solid.
+	# No way under the lower lift - the rect's middle under the deck is solid.
 	var space := arena.get_world_3d().direct_space_state
 	for index in arena.layout.obstacles.size():
 		if arena.layout.obstacle_kind(index) != PlaceRooms.SCAFFOLD:

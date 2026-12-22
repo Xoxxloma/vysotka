@@ -1,8 +1,6 @@
-## Task 79.7 (the critic's numbers of the author's run 190102): with «Сыворотка»
-## taken, every later card re-laid the upgrades - player/max_hp fell to the base and
-## came back, and the hero, who follows it (Player._apply_max_hp: a higher maximum
-## heals by the gain), was healed by the serum's +75 at each card: 457 health over
-## tiers 2-3. Now a card taken changes the hero's health only by what it gives.
+## With «Сыворотка» taken, a later card must not re-lay the upgrades so that player/max_hp falls and comes back
+## and the hero (Player._apply_max_hp heals by a gain) is healed by the serum again: a card taken changes the
+## hero's health only by what it gives.
 extends TestCase
 
 const KEY := &"player/max_hp"

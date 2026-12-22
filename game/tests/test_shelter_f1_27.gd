@@ -1,7 +1,5 @@
-## Task 27 §3, slice 4: F1 «Разговоры» - every condition of the three's entry
-## lines to pick (TalkCondition), «в убежище с условием» poses it (the last
-## run's facts: it ranks first) and a return if none, then a new run (into the
-## shelter); «сбросить услышанное» forgets what they said; «Рыжий отвечает
+## F1 «Разговоры»: every condition of the three's entry lines to pick (TalkCondition), «в убежище с условием»
+## poses it and a new run goes into the shelter; «сбросить услышанное» forgets what they said; «Рыжий отвечает
 ## (1 да, 0 нет)» - talk/hero_answers among «ГЛАВНОЕ».
 extends TestCase
 

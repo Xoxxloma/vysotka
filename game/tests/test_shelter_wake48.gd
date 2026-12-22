@@ -1,11 +1,6 @@
-## The author on build task-48 (seed 548821, «Продолжить» with his save): «я
-## очнулся в убежище, и почему я не могу двигаться?» - «пока ничего не купил у
-## медика, я не мог двигаться». He comes to in the doctor's chair, in the doctor's
-## reach (§8н.8): the E that turned the entry lines (task 27 §2) opened the doctor's
-## talk, whose world pause holds him (§8н.14) till Esc or the shop; after a death the
-## E that shut the summary plate (§8яж.4) did the same. Now, seated, nobody is in
-## his reach (BasementTalk._free) - E turns the entry lines - and the plate's E is
-## the plate's alone (BasementTalk._plate_takes_e); E talks once he is up.
+## He comes to in the doctor's chair, in the doctor's reach (§8н.8): seated, nobody is in his reach
+## (BasementTalk._free) so E turns the entry lines instead of opening the doctor's talk (whose pause, §8н.14,
+## held him); the summary plate's E (§8яж.4) is the plate's alone; E talks once he is up.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -27,7 +22,7 @@ func cleanup() -> void:
 	super()
 
 
-## main.tscn with the three in the shelter (R-88: scrap from before - a return).
+## main.tscn with the three in the shelter (scrap from before - a return).
 func _main() -> RunDirector:
 	MetaStore.add_scrap(30)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 4801)
@@ -39,7 +34,7 @@ func _main() -> RunDirector:
 	return director
 
 
-## A death in room 1, the violet noise, the scene again as a restart reloads it.
+## A death in room 1, the noise, the scene again as a restart reloads it.
 func _after_a_death() -> RunDirector:
 	var director := await _main()
 	director.ctx.talks.on_exit_asked()
@@ -99,7 +94,7 @@ func test_after_a_continue_he_walks_at_once() -> bool:
 	return true
 
 
-## The author's way: E while the three's entry lines run, he still in the chair.
+## E while the three's entry lines run, he still in the chair.
 func test_seated_e_turns_the_entry_lines_not_the_doctor_s_talk() -> bool:
 	var director := await _main()
 	var talk := director.basement_talk()

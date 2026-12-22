@@ -1,10 +1,6 @@
-## QA's find of 11 Dec (the lead's guard): a preload of a scene that leads back to its
-## script - RunDirector's enemies (creep.tscn -> enemy.gd -> ... -> run_director.gd),
-## its pickup, the arena's door - is an empty placeholder (path "", 0 nodes) for the
-## whole process when that scene loads first: the creeps silently never come. The
-## game's tree is checked by tools/scene_cycles.py in step 2b-code-rules of check.ps1
-## (the graph: preloads, class_names, ext_resources); a planted tree proves the tool
-## still finds such a cycle.
+## A preload of a scene that leads back to its script (creep.tscn -> enemy.gd -> ... -> run_director.gd) is an
+## empty placeholder for the whole process when that scene loads first: the creeps silently never come.
+## tools/scene_cycles.py checks the game in step 2b-code-rules; a planted tree proves it still finds a cycle.
 extends TestCase
 
 const DIR := "user://test_scene_cycles47"

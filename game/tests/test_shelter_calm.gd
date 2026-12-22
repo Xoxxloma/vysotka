@@ -1,11 +1,6 @@
-## The hero calm in the shelter (rules §8к.7, R-84, task 16): no fight there -
-## a punch, the strike's key and a dash do nothing (Player.calm; the drum's keys
-## are off out of a fight already); he walks on his calm clips (the lead's
-## Mixamo picks, in place) at hero/shelter_speed, the speed his calm walk's
-## planted foot goes back at (his feet do not slide), stands on his calm stance;
-## no teal spot under him, no aim arrow, no outline (§8к.10). Out by E at the
-## door (§8к.5), in room 1, all as before: his fight's walk and stance,
-## player/speed, the spot, the outline, the punch and the dash.
+## §8к.7, §8к.10: the hero calm in the shelter - punch, strike key and dash do nothing (Player.calm); he walks
+## his calm clips at hero/shelter_speed without foot slide, no teal spot, aim arrow or outline. Out by E at the
+## door (§8к.5), in room 1 all as before: fight walk and stance, player/speed, spot, outline, punch, dash.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -69,8 +64,8 @@ func _arrow_shown() -> bool:
 	return arrow != null and arrow.visible
 
 
-## R-84: in the shelter the punch, the strike's key and the dash do nothing; in
-## room 1 the punch swings and the dash goes again.
+## In the shelter the punch, the strike's key and the dash do nothing; in room 1 the punch swings and the
+## dash goes again.
 func test_no_fight_in_the_shelter() -> bool:
 	await _start()
 	check(_director.in_basement() and _player.calm, "control: in the shelter, calm")
@@ -131,9 +126,8 @@ func _toons() -> Array[ShaderMaterial]:
 	return found
 
 
-## §8к.10 (the author): no outline on him in the shelter - no ink line round him
-## or along his inner edges, no teal silhouette; his key the figures' (the
-## allies'), live on the knob; in room 1 all of it back.
+## §8к.10: no outline on him in the shelter - no ink line round him or along his inner edges, no teal
+## silhouette; his key the figures' (the allies'), live on the knob; in room 1 all of it back.
 func test_no_outline_on_him_in_the_shelter() -> bool:
 	await _start()
 	if _look == null or not _look.has_model():
@@ -161,8 +155,8 @@ func test_no_outline_on_him_in_the_shelter() -> bool:
 	toons = _toons()
 	check(not toons.is_empty(), "control: he wears the toon there")
 	for toon in toons:
-		# §8яд.5г (the author: «контур только по силуэту»): his mask, then a teal line
-		# off it - no ink line, no ink on his inner edges.
+		# §8яд.5г: an outline by the silhouette only - his mask, then a teal line off it; no ink line,
+		# no ink on his inner edges.
 		check(toon.next_pass == HeroLook.silhouette_passes(), "§8яд.5г his silhouette line round him")
 		check_near(float(toon.get_shader_parameter(&"ink_rim")), 0.0, "§8яд.5г no ink on his inner edges", 0.001)
 		check_near(float(toon.get_shader_parameter(&"ink_lines")), 0.0, "nor the paint's strokes", 0.001)
@@ -172,10 +166,9 @@ func test_no_outline_on_him_in_the_shelter() -> bool:
 	return true
 
 
-## §8к.7: his calm walk and stance at hero/shelter_speed, his feet on the floor
-## (the clip played at the knob over its own speed, its planted foot's); §8к.10
-## (the author): twice as fast as the 0.87 of §8к.7 at least; in room 1 his walk
-## and stance as before at player/speed.
+## §8к.7: his calm walk and stance at hero/shelter_speed, his feet on the floor (the clip played at the knob
+## over its own speed, its planted foot's); §8к.10: twice as fast as the 0.87 of §8к.7 at least; in room 1 his
+## walk and stance as before at player/speed.
 func test_calm_walk_and_stance_in_the_shelter() -> bool:
 	await _start()
 	if _look == null or not _look.has_model():

@@ -1,11 +1,6 @@
-## Rules §8яс.11-12 (task 44.5, step 2; docs/catalog.md, the lead's answers): the
-## shooter's cards and chambers by their lines - «Накал Корчатова» the modules' blows +15 %,
-## «Дальнобой» their metres +15 %, «Барабанная дробь» −5 % a shot up to 3, reset after
-## 8 s, «Отдача» a push of 8 m/s within 2 m, «Периметр» −40 % while the nearest enemy
-## is past 4 m, «Конденсатор» a second charge filling by its own recharge, «Пулемётная
-## лента» the roulette with no Q, the recharge ×0.8 and a shot's psychosis ×0.4,
-## «Дублёр» every 4th module again at half 0.5 s on, «Рикошет» a module's kill on
-## the nearest within 5 m at half, once; their cards as the catalog at power 1.5 and 1.
+## §8яс.11-12: the shooter's cards and chambers by their lines - «Накал Корчатова», «Дальнобой», «Барабанная
+## дробь», «Отдача», «Периметр», «Конденсатор», «Пулемётная лента», «Дублёр», «Рикошет» - and their cards as the
+## catalog at power 1.5 and 1.
 extends TestCase
 
 const SOURCE := &"test_shooter44"
@@ -240,9 +235,8 @@ func test_cover_while_they_are_far() -> bool:
 	return true
 
 
-## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the
-## drum is ready - «больше залп, темп тот же». Task 67: so from its level 2 (at 1 it
-## fills twice as long - test_card_levels67).
+## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the drum is ready -
+## «больше залп, темп тот же»; so from its level 2 (at 1 it fills twice as long - test_card_levels67).
 func test_clip_a_second_charge() -> bool:
 	_stage()
 	_dummy(Vector3(0.0, 0.0, -3.0))
@@ -265,8 +259,8 @@ func test_clip_a_second_charge() -> bool:
 	return true
 
 
-## «Конденсатор»'s mark (the lead): «×2» in the drum widget's corner while the spare is
-## ready, the widget's words' colour; none once it is spent.
+## «Конденсатор»'s mark: «×2» in the drum widget's corner while the spare is ready, the widget's words'
+## colour; none once it is spent.
 func test_clip_mark_on_the_widget() -> bool:
 	_stage()
 	_dummy(Vector3(0.0, 0.0, -3.0))
@@ -290,9 +284,8 @@ func test_clip_mark_on_the_widget() -> bool:
 	return true
 
 
-## «Пулемётная лента» (§8яу.15, task 50): the drum a roulette (its «?») for the
-## strike and Q alike - the firing chambers, the overclocked ones in it, never a
-## passive one; the recharge ×0.9 (with «Рулетка» the two multiply).
+## «Пулемётная лента» (§8яу.15): the drum a roulette (its «?») for the strike and Q alike - the firing
+## chambers, the overclocked ones in it, never a passive one; the recharge ×0.9 (with «Рулетка» they multiply).
 func test_belt_the_roulette() -> bool:
 	_loop_stage(&"kinetic")
 	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
@@ -322,8 +315,8 @@ func test_belt_the_roulette() -> bool:
 	return true
 
 
-## «Дублёр»: every 4th module fired cast again at half, 0.5 s on; misfires, the
-## cursed one and a trophy not counted (the lead).
+## «Дублёр»: every 4th module fired cast again at half, 0.5 s on; misfires, the cursed one and a trophy
+## not counted.
 func test_doubler_every_fourth() -> bool:
 	_loop_stage(ShooterEffects.DOUBLER)
 	_dummy(Vector3(0.0, 0.0, -3.0))
@@ -401,8 +394,8 @@ func test_the_most_of_the_style() -> bool:
 	return true
 
 
-## Engineering §7.3: the new tick's cost - with no card next to nothing, with every
-## card and chamber and twelve enemies well under a frame's share (600 ticks).
+## Engineering §11.4: the new tick's cost - with no card next to nothing, with every card and chamber and
+## twelve enemies well under a frame's share (600 ticks).
 func test_its_tick_is_cheap() -> bool:
 	_loop_stage(ShooterEffects.DOUBLER)
 	for index in 12:
