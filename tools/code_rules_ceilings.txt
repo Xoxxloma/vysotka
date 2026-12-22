@@ -39,7 +39,7 @@ comment-history | game/run/run_log_choices.gd | 14
 comment-history | game/run/run_log_ladder.gd | 1
 comment-history | game/run/run_log_profile.gd | 12
 comment-history | game/tests/qa/qa_room_audit.gd | 5
-comment-history | game/tests/soak/soak_bot.gd | 27
+comment-history | game/tests/soak/soak_bot.gd | 7
 comment-history | game/tests/soak/soak_styles.gd | 4
 comment-history | game/tests/test_capital31.gd | 9
 comment-history | game/tests/test_capital_cracks33.gd | 1
@@ -401,7 +401,7 @@ gd-warning | game/tests/qa/test_qa_brutegrab12.gd | 19
 gd-warning | game/tests/qa/test_qa_chambers23.gd | 17
 gd-warning | game/tests/qa/test_qa_chaos.gd | 5
 gd-warning | game/tests/qa/test_qa_charge.gd | 9
-gd-warning | game/tests/qa/test_qa_colors.gd | 59
+gd-warning | game/tests/qa/test_qa_colors.gd | 16
 gd-warning | game/tests/qa/test_qa_columns27.gd | 2
 gd-warning | game/tests/qa/test_qa_controls.gd | 13
 gd-warning | game/tests/qa/test_qa_cost.gd | 1
@@ -474,7 +474,7 @@ gd-warning | game/tests/qa/test_qa_loop10.gd | 25
 gd-warning | game/tests/qa/test_qa_lore21.gd | 4
 gd-warning | game/tests/qa/test_qa_mania60.gd | 12
 gd-warning | game/tests/qa/test_qa_menu47.gd | 12
-gd-warning | game/tests/qa/test_qa_meta18.gd | 63
+gd-warning | game/tests/qa/test_qa_meta18.gd | 35
 gd-warning | game/tests/qa/test_qa_meta18_ui.gd | 23
 gd-warning | game/tests/qa/test_qa_meta_runs36.gd | 4
 gd-warning | game/tests/qa/test_qa_metrics.gd | 8
@@ -494,7 +494,7 @@ gd-warning | game/tests/qa/test_qa_passives.gd | 18
 gd-warning | game/tests/qa/test_qa_paths8.gd | 20
 gd-warning | game/tests/qa/test_qa_pause19.gd | 14
 gd-warning | game/tests/qa/test_qa_pause47.gd | 12
-gd-warning | game/tests/qa/test_qa_perks17.gd | 58
+gd-warning | game/tests/qa/test_qa_perks17.gd | 10
 gd-warning | game/tests/qa/test_qa_place10.gd | 5
 gd-warning | game/tests/qa/test_qa_place12.gd | 4
 gd-warning | game/tests/qa/test_qa_play25.gd | 27
@@ -522,7 +522,7 @@ gd-warning | game/tests/qa/test_qa_saves21.gd | 8
 gd-warning | game/tests/qa/test_qa_scaffold27.gd | 13
 gd-warning | game/tests/qa/test_qa_settings19.gd | 26
 gd-warning | game/tests/qa/test_qa_shaft.gd | 6
-gd-warning | game/tests/qa/test_qa_shelter16.gd | 69
+gd-warning | game/tests/qa/test_qa_shelter16.gd | 9
 gd-warning | game/tests/qa/test_qa_shelterbars27.gd | 3
 gd-warning | game/tests/qa/test_qa_shooter.gd | 1
 gd-warning | game/tests/qa/test_qa_shot_feel.gd | 20
@@ -557,7 +557,7 @@ gd-warning | game/tests/qa/test_qa_tier3_71.gd | 18
 gd-warning | game/tests/qa/test_qa_tier_ui.gd | 6
 gd-warning | game/tests/qa/test_qa_tokens.gd | 1
 gd-warning | game/tests/qa/test_qa_tour39.gd | 16
-gd-warning | game/tests/qa/test_qa_trio15.gd | 87
+gd-warning | game/tests/qa/test_qa_trio15.gd | 50
 gd-warning | game/tests/qa/test_qa_trio33.gd | 5
 gd-warning | game/tests/qa/test_qa_trio59.gd | 50
 gd-warning | game/tests/qa/test_qa_trio60.gd | 13
@@ -580,7 +580,6 @@ gd-warning | game/tests/qa/test_qa_wheel70.gd | 8
 gd-warning | game/tests/qa/test_qa_widget8.gd | 9
 gd-warning | game/tests/qa/test_qa_workers31.gd | 4
 gd-warning | game/tests/qa/test_qa_workshops21.gd | 17
-gd-warning | game/tests/soak/soak_bot.gd | 8
 gd-warning | game/tests/soak/soak_styles.gd | 6
 gd-warning | game/tests/stubs/stub_seeded_boss.gd | 6
 gd-warning | game/tests/test_agile_crits44.gd | 1
@@ -871,7 +870,7 @@ gd-warning | game/tests/test_room_mounts.gd | 14
 gd-warning | game/tests/test_room_passports.gd | 6
 gd-warning | game/tests/test_roulette31.gd | 24
 gd-warning | game/tests/test_run_director.gd | 22
-gd-warning | game/tests/test_run_log.gd | 12
+gd-warning | game/tests/test_run_log.gd | 4
 gd-warning | game/tests/test_run_log_profile63.gd | 44
 gd-warning | game/tests/test_run_stats26.gd | 18
 gd-warning | game/tests/test_run_summary36.gd | 20
@@ -978,7 +977,7 @@ gd-warning | game/tests/test_wall_slam64.gd | 4
 gd-warning | game/tests/test_walls26.gd | 7
 gd-warning | game/tests/test_water47.gd | 4
 gd-warning | game/tests/test_wave_entry_shaders.gd | 4
-gd-warning | game/tests/test_waves.gd | 10
+gd-warning | game/tests/test_waves.gd | 2
 gd-warning | game/tests/test_welder24.gd | 1
 gd-warning | game/tests/test_welder31.gd | 1
 gd-warning | game/tests/test_wheel66.gd | 13
@@ -1086,7 +1085,7 @@ layer-up | game/run/shelter/basement_talk.gd | 3
 layer-up | game/run/shelter/resident.gd | 1
 layer-up | game/waves/typist_gate.gd | 1
 layer-up | game/waves/wave_director.gd | 1
-legacy-pins | game/tests/legacy_pins.txt | 713
+legacy-pins | game/tests/legacy_pins.txt | 720
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8
 look | game/combat/crit.gd | 1
@@ -1306,7 +1305,6 @@ private | game/tests/qa/test_qa_jam48.gd | 3
 private | game/tests/qa/test_qa_keys47.gd | 1
 private | game/tests/qa/test_qa_lines48.gd | 2
 private | game/tests/qa/test_qa_log.gd | 3
-private | game/tests/qa/test_qa_meta18.gd | 2
 private | game/tests/qa/test_qa_mixamo12.gd | 1
 private | game/tests/qa/test_qa_music47.gd | 1
 private | game/tests/qa/test_qa_pluses48.gd | 1
@@ -1320,7 +1318,6 @@ private | game/tests/qa/test_qa_teacher17.gd | 4
 private | game/tests/qa/test_qa_tour39.gd | 1
 private | game/tests/qa/test_qa_trio15.gd | 2
 private | game/tests/qa/test_qa_waves10.gd | 1
-private | game/tests/soak/soak_bot.gd | 1
 private | game/tests/test_agile_crits44.gd | 1
 private | game/tests/test_ally_figure.gd | 5
 private | game/tests/test_anim25.gd | 7
@@ -1495,7 +1492,6 @@ static-state | game/run/upgrades.gd | 5
 test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/test_menu19.gd | 1
 test-skip | game/tests/qa/test_qa_boss.gd | 1
-test-skip | game/tests/qa/test_qa_colors.gd | 2
 test-skip | game/tests/qa/test_qa_count33.gd | 2
 test-skip | game/tests/qa/test_qa_dash34.gd | 1
 test-skip | game/tests/qa/test_qa_decoy34.gd | 1
@@ -1507,7 +1503,6 @@ test-skip | game/tests/qa/test_qa_decree_roulette31.gd | 1
 test-skip | game/tests/qa/test_qa_decree_signs31.gd | 1
 test-skip | game/tests/qa/test_qa_floor13.gd | 1
 test-skip | game/tests/qa/test_qa_holo27.gd | 1
-test-skip | game/tests/qa/test_qa_meta18.gd | 1
 test-skip | game/tests/qa/test_qa_numbers.gd | 1
 test-skip | game/tests/qa/test_qa_passives.gd | 1
 test-skip | game/tests/qa/test_qa_poster13.gd | 3
@@ -1547,3 +1542,26 @@ tier-compare | game/run/run_log_choices.gd | 1
 tier-compare | game/run/upgrades.gd | 3
 tier-compare | game/ui/card_level.gd | 2
 tier-compare | game/ui/perk_shop_screen.gd | 1
+comment-history | game/tests/soak/soak_bot_choice.gd | 1
+comment-history | game/tests/soak/soak_bot_fight.gd | 13
+comment-history | game/tests/soak/soak_bot_walk.gd | 6
+gd-warning | game/tests/qa/qa_colors.gd | 35
+gd-warning | game/tests/qa/qa_meta.gd | 6
+gd-warning | game/tests/qa/qa_perks.gd | 9
+gd-warning | game/tests/qa/qa_shelter.gd | 4
+gd-warning | game/tests/qa/qa_trio.gd | 4
+gd-warning | game/tests/qa/test_qa_colors_rooms.gd | 8
+gd-warning | game/tests/qa/test_qa_meta18_armour.gd | 20
+gd-warning | game/tests/qa/test_qa_perks17_shop.gd | 38
+gd-warning | game/tests/qa/test_qa_shelter16_people.gd | 56
+gd-warning | game/tests/qa/test_qa_trio15_talk.gd | 33
+gd-warning | game/tests/run_log_case.gd | 2
+gd-warning | game/tests/soak/soak_bot_audit.gd | 2
+gd-warning | game/tests/soak/soak_bot_fight.gd | 4
+gd-warning | game/tests/soak/soak_bot_walk.gd | 1
+gd-warning | game/tests/test_run_log_fight.gd | 7
+gd-warning | game/tests/test_waves_entries.gd | 8
+private | game/tests/qa/test_qa_meta18_armour.gd | 2
+private | game/tests/soak/soak_bot_fight.gd | 1
+test-skip | game/tests/qa/test_qa_colors_rooms.gd | 2
+test-skip | game/tests/qa/test_qa_meta18_armour.gd | 1
