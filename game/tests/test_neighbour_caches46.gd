@@ -1,9 +1,6 @@
-## Polish backlog 30 (task 46; QA's measure: the test run's statics +110 MB, the
-## game 150-300 MB of pictures for the session after the first neighbour's room):
-## the neighbours' caches held what they made strongly - NeighbourLook's lifted
-## paints (and with them their toons and mipmapped pictures), its clips, HeldThings'
-## dimmed paints of the goods. Now each is held weakly: it goes with the room that
-## wears it, and a neighbour met again makes his anew. The look the same.
+## The neighbours' caches hold what they make weakly (NeighbourLook's lifted paints, its clips, HeldThings' dimmed
+## goods): it goes with the room that wears it (held strongly, it kept 150-300 MB for the session), and a neighbour
+## met again makes his anew. The look the same.
 extends TestCase
 
 const SOURCE := &"test_neighbour_caches46"

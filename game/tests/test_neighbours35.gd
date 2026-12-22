@@ -1,17 +1,13 @@
-## Task 35.7 (tasks/35-neighbours.md, the author's picks; slice 1): each resident of
-## an event room on his own model (ResidentEvents.MODELS - the neighbours'
-## art/characters/<name>), standing on his clip of our Mixamo library, in his own
-## picture lifted lighter than the enemies and warm - the toon keeping its hues
-## as the trio's (the lead: «не враг» by the tone; the concepts' warm colours); the
-## queue three - the woman and, silent, the man and the old man in line by her on
-## free floor off the doorways, facing their goods.
+## Each resident of an event room on his own model (ResidentEvents.MODELS), standing on his Mixamo clip, his picture
+## lifted lighter than the enemies and warm (no enemy by the tone); the queue three in line by her on free floor off
+## the doorways, facing their goods.
 extends TestCase
 
 const SOURCE := &"test_neighbours35"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
 const HELD_THINGS := preload("res://art/held_things.gd")
-## Each event's neighbour (the author's picks; the fixer off shift his enemy's model: slice 4).
+## Each event's neighbour (the fixer off shift on his enemy's model).
 const OWN: Dictionary[StringName, String] = {
 	&"moonshine": "moonshiner", &"queue": "queue_woman", &"snitch": "snitch", &"radio": "radio_ham",
 	&"granny": "granny", &"foreman": "foreman", &"storekeeper": "storekeeper", &"red_corner": "lecturer",
@@ -120,8 +116,8 @@ func test_the_queue_three_in_line_by_their_goods() -> bool:
 	return true
 
 
-## Slice 2: what each holds (NeighbourLook.HOLDS: the jug, the string bag, the
-## case, the can, the set, the cat; task 38.9 took the small ones, 59.3 the spanner) -
+## What each holds (NeighbourLook.HOLDS: the jug, the string bag, the
+## case, the can, the set, the cat) -
 ## by his hand's palm, his way; their paints no signal (no red, teal, violet, no
 ## ochre of ours).
 func test_each_holds_his_things_by_his_hand() -> bool:
@@ -159,7 +155,7 @@ func test_each_holds_his_things_by_his_hand() -> bool:
 	return true
 
 
-## Slice 2: the granny's cat in her arms - its breath and its tail by code (its
+## The granny's cat in her arms - its breath and its tail by code (its
 ## body's height and its tail bone turning from frame to frame).
 func test_the_granny_s_cat_breathes_its_tail_swings() -> bool:
 	var who := await _in_the_event(&"granny", 1)
@@ -187,7 +183,7 @@ func test_the_granny_s_cat_breathes_its_tail_swings() -> bool:
 	return true
 
 
-## Slice 3: the things they stand by their own props (the author's picks) - the
+## The things they stand by their own props - the
 ## moonshine's still (his barrel beyond it), the radio ham's mast, the foreman's
 ## tribune, the red corner's stand - the epoch's overlays bolted on each.
 const NEW_THINGS: Dictionary[StringName, String] = {
@@ -220,11 +216,10 @@ func test_their_things_their_own_props_with_overlays() -> bool:
 
 
 
-## Slice 4: the fixer off shift - seated on a crate fitted under his hips, his pack
+## The fixer off shift - seated on a crate fitted under his hips, his pack
 ## cut off his back and stood on the floor beside him, his visor and lamp out (no
-## emission), his picture off shift (task 38.9: no kefir by him). And the snitch standing
-## (slice 1 had him on the doctor's seated look_side, his legs out in the air),
-## looking round (task 40.8: on idle_look_around; his head turned aside by a modifier before).
+## emission), his picture off shift, nothing by him. And the snitch standing, his
+## legs not out in the air, looking round (idle_look_around).
 func test_the_fixer_off_shift_seated_his_pack_beside_him() -> bool:
 	var who := await _in_the_event(&"off_shift", 2)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
@@ -278,13 +273,13 @@ func test_the_snitch_stands_looking_aside() -> bool:
 	var foot: Vector3 = bone_at.call("mixamorig_LeftFoot")
 	check(hips.y > 0.75, "35.7 the snitch standing: his hips %.2f m up (not seated)" % hips.y)
 	# A seated clip's legs stood out 0.5 m and more; his look round stands wide, his
-	# hips over one foot (40.8: 0.35 m read).
+	# hips over one foot (0.35 m read).
 	check(Vector2(foot.x - hips.x, foot.z - hips.z).length() < 0.45, "35.7 his feet under him, not out before him (%.2f m)" % Vector2(foot.x - hips.x, foot.z - hips.z).length())
 	check_eq(look.current_animation(), "neighbour/idle_look_around", "40.8 he looks round (idle_look_around)")
 	return true
 
 
-## With dev1's finds (35.8, FindLook): the queue stands by stacks of rations (they
+## With the finds (FindLook): the queue stands by stacks of rations (they
 ## queue for the upgrades), the storekeeper by rows of cassettes on a steel shelf -
 ## the finds' own models, no light, ring or hologram of theirs; their paints dimmed
 ## on the goods alone (the finds on the floor keep theirs).
@@ -318,11 +313,9 @@ static func _first_paint(root: Node3D) -> StandardMaterial3D:
 	return null
 
 
-## Task 38.9 (the author 10 Dec: «крупные в меши, мелкие наверное вообще убрать»):
-## the snitch, the storekeeper and the lecturer hold nothing - no thing by them,
-## no clip that holds the air (task 40.8: each on his own stand - STANDS); the
-## small kinds no more (HeldThings.make null). Task 59.3 (the author: «для
-## передовика проще убрать ключ из руки»): the foreman too, the spanner no more.
+## The snitch, the storekeeper, the lecturer and the foreman hold nothing - no thing
+## by them, no clip that holds the air (each on his own stand - STANDS); the small
+## kinds no more (HeldThings.make null), nor the spanner.
 func test_the_small_things_gone_their_hands_empty() -> bool:
 	for kind: StringName in [&"notebook", &"pencil", &"ledger", &"keys", &"pointer", &"charter", &"kefir", &"spanner"]:
 		var thing := HELD_THINGS.make(kind)
@@ -345,11 +338,10 @@ func test_the_small_things_gone_their_hands_empty() -> bool:
 	return true
 
 
-## Task 38.9: a big thing on its own model when its glb is in the game (the lead's
-## Meshy pass; here a prop's glb stood in for the jug's) - fitted to its longest
-## side, hung by its top at the palm, no primitives; without a glb its primitives.
-## And no glb of the lead's left out: a source in assets/props/held/<model>/ needs
-## its copy in the game.
+## A big thing on its own model when its glb is in the game (here a prop's glb
+## stood in for the jug's) - fitted to its longest side, hung by its top at the
+## palm, no primitives; without a glb its primitives. And no held model left out:
+## a source in assets/props/held/<model>/ needs its copy in the game.
 func test_a_big_thing_takes_its_model_when_there() -> bool:
 	var fits := HELD_THINGS.FITS
 	check_eq(fits.keys().map(func(kind: StringName) -> String: return String(kind)), ["jug", "string_bag", "case", "can", "set"], "38.9 the big ones, each with a model (FITS)")
@@ -389,11 +381,10 @@ func test_a_big_thing_takes_its_model_when_there() -> bool:
 	return true
 
 
-## Task 38.9 (the lead's models, 870ab88b; the string bag's the author's pick by the
-## A/B frames): the jug, the string bag, the case, the milk can and the set on
-## their models (59.3: the spanner gone) - each its longest side the primitive's,
-## hung by its top (the set held by its middle), no point of its
-## picture red, teal or violet past QA's specks. In the tambour each in his hand on
+## The jug, the string bag, the case, the milk can and the set on their models -
+## each its longest side the primitive's, hung by its top (the set held by its
+## middle), no point of its picture red, teal or violet past a few specks. In the
+## tambour each in his hand on
 ## the primitives' toon, its ink round it (the neighbours' warm toon drew them white,
 ## no edge, from the top camera).
 func test_the_big_ones_on_the_lead_s_models() -> bool:
@@ -438,7 +429,7 @@ func test_the_big_ones_on_the_lead_s_models() -> bool:
 		check(points > 0, "control: %s's picture read" % kind)
 		for name: String in signals:
 			check(float(signals[name]) <= points * 0.0005, "38.9 %s's picture no %s: %d of %d points" % [kind, name, signals[name], points])
-	# The radio ham's set on his table, a prop of his room (40.12: test_radio_set40).
+	# The radio ham's set on his table, a prop of his room (test_radio_set40).
 	for pair: Array in [[&"moonshine", "jug"], [&"queue", "string_bag"]]:
 		var who := await _in_the_event(pair[0], 1)
 		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null

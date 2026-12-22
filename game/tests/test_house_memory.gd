@@ -1,11 +1,6 @@
-## Rules §8ц with the critic's §8ц.7 (task 21, idea 8, slice A; the author's task
-## 9): the house remembers. Its window - the last house/window runs' counters
-## (the forks' paths by tier, the chosen modules' shots, never «Импульс»), the
-## last fights' flags; wiped by F1. A path at 60 %+ of its tier's choices (2 at
-## least) answered: shut «НА ПРОФИЛАКТИКЕ» at the first fork it is offered at;
-## a module at 40 %+ of the shots and 10. No more than house/max_answers, none
-## without data or with the house off; the summary over room 1 and first on its
-## boards; the record has them.
+## Rules §8ц, §8ц.7: the house remembers its last house/window runs (paths by tier, the chosen modules' shots); a path
+## at 60 %+ of its tier's choices is shut «НА ПРОФИЛАКТИКЕ» at its first fork, a module at 40 %+ answered; no more than
+## house/max_answers, none without data or with the house off; the summary over room 1, the record has them.
 extends TestCase
 
 const SOURCE := &"test_house_memory"

@@ -1,12 +1,6 @@
-## Rules §8ян.2, task 33.1 (the author's playtest of build task-31d, seed 409562: «словил баг,
-## что хилер появился в комнате отдыха» - room 9, the rest before the Brigade, a
-## fused killed there at his full health). The room before (8, the horde) had its
-## fused: when only he was left, its last wave down, he switched off (§8т.7,
-## WaveDirector._power_off_the_rest) - out of the count, so the room's end never
-## freed him (stop() frees the counted), and he stood on in the rooms after. In the
-## rest, the event and the stairs no enemy ever: on tiers 1 and 2, each room with
-## no fight started after a fighting room that ended with a fused switched off -
-## no enemy standing as it begins, nor two seconds on.
+## Rules §8ян.2: in the rest, the event and the stairs no enemy ever, on tiers 1 and 2 - even after a fighting room that
+## ended with a fused switched off (§8т.7: out of the count, the room's end never freed him and he stood on) no enemy
+## stands as the room begins, nor two seconds on.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -92,7 +86,7 @@ func _run(tier: int, seed: int) -> void:
 
 ## Fighting room `room` with a fused of its own (as RoomsPart._place_fused puts
 ## him: the director's child, in the count); the rest killed as they come till
-## the room clears - he switched off then, still standing (the playtest's room 8).
+## the room clears - he switched off then, still standing.
 func _end_with_a_fused(room: int, left_on: Array) -> void:
 	_director.run.room = room
 	_director.start_room()

@@ -1,16 +1,11 @@
-## Task 31.14 (rules §8ям.9): «Затопление». Water over the floor but 3-5 dry
-## islands (~2.5 m, clear of things and pits, apart); in the water the run of
-## the hero and of the enemies ×`decree/flood_slow` 0.8; his dashes come back
-## at `decree/flood_water_recharge` 0.25 of their pace there, and an island
-## filled them all at once (31.14b) till task 51 (test_flood51: no more); «Разрядник»
-## hits every enemy in the water as well; part of the waves come in by the
-## islands; the record keeps his share of time on the islands, his dashes and
-## the charges the islands gave back. Off as it ends.
+## Rules §8ям.9 «Затопление»: water over the floor but 3-5 dry islands; in it the run of the hero and the
+## enemies ×`decree/flood_slow`, his dashes back at `decree/flood_water_recharge` of their pace (an island fills
+## none at once); «Разрядник» hits every enemy in the water; waves come by the islands; the record keeps it.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const FLOOD := preload("res://run/decrees/flood.gd")
-## QA's audit: a body at a point by the arena's own physics (as the bot's ENEMYCHECK).
+## The room audit: a body at a point by the arena's own physics.
 const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
 const SOURCE := &"test_decree_flood31"
 const HARMLESS := {
@@ -122,9 +117,7 @@ func test_the_islands_in_every_room() -> bool:
 	return true
 
 
-## 31.14c (the bot on build task-31c, seed 32: a shock-worker and an inspector
-## of the waves by the islands inside a lathe of t2_lathe_hall): every spawn
-## point by an island in every room of tier 2, plain and mirrored, on three
+## Every spawn point by an island in every room of tier 2, plain and mirrored, on three
 ## draws each, stands clear of every body by a loader's 0.65 m (the arena's own
 ## physics), not over a pit.
 func test_the_spawn_points_by_the_islands_stand_free() -> bool:
@@ -192,9 +185,8 @@ func test_the_water_slows_the_run() -> bool:
 	return true
 
 
-## 31.14b (rules §8ям.9, the author on question 45: «на свой вкус»): in the
-## water a charge comes back at ×0.25 of its pace; the room over, at the usual pace
-## again. Task 51: an island fills none at once (test_flood51).
+## Rules §8ям.9: in the water a charge comes back at ×0.25 of its pace; the room over, at the usual pace
+## again. An island fills none at once (test_flood51).
 func test_the_water_recharges_at_a_quarter() -> bool:
 	_knob(&"player/dash_charges", 2.0)
 	var decree := await _flood_room()

@@ -1,19 +1,13 @@
-## Task 77.6c (docs/tasks/77_playtest_task76.md; the author on tier 3: «станки убрать с лвл 2
-## и вот как раз что то почтовое добавить», on the four concepts: «можешь делать все 4»):
-## tier 3's «Пневмопочта» rooms (tier 2's forms t2_cable_tunnel, t2_vent_box, t2_tech_floor)
-## hold the post's things in place of some workshop kits by the walls - the capsules' rack in
-## the tunnel and on the technical floor, the sorter in the ducts' chamber, the parcel cart in
-## the tunnel and on the technical floor, the parcel locker on the technical floor - and the
-## reception (t3_reception) a parcel locker by the kiosk (.logs/game-developer-3/t77/postal_props.md).
-## Tier 2's rooms keep theirs. Each is a cover that breaks (the tier's furniture, 73.3), keeps the
-## ways (R-55: a touch or 2.5 m), and a wall unit shows the camera its face, never its back.
+## Tier 3's «Пневмопочта» rooms (tier 2's forms t2_cable_tunnel, t2_vent_box, t2_tech_floor) and its reception hold
+## the post's things in place of some workshop kits by the walls; tier 2's rooms keep theirs. Each is a cover that
+## breaks, keeps the ways (a touch or 2.5 m), and a wall unit shows the camera its face, never its back.
 extends TestCase
 
 const SOURCE := &"test_postal_rooms77"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const POSTAL := ["bureau_capsules", "bureau_sorter", "bureau_cart", "bureau_locker"]
 const WALL_UNITS := ["bureau_capsules", "bureau_sorter", "bureau_locker"]
-## What each room of the path holds on tier 3 (postal_props.md).
+## What each room of the path holds on tier 3.
 const WANTED: Dictionary = {
 	&"t2_cable_tunnel": ["bureau_capsules", "bureau_cart"],
 	&"t2_vent_box": ["bureau_sorter"],
@@ -86,7 +80,7 @@ func _start(id: StringName, mirrored: bool) -> RoomLayout:
 	return null
 
 
-## R-55 (Assemblies): obstacle `index` of `layout` a touch or a full way off every other
+## As Assemblies keeps the ways: obstacle `index` of `layout` a touch or a full way off every other
 ## solid and wall.
 static func _keeps_ways(layout: RoomLayout, index: int) -> bool:
 	var solids := Assemblies.solids_of(layout)

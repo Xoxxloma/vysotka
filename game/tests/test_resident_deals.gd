@@ -1,13 +1,6 @@
-## Rules §8ш.3 with the critic's §8ш.6 (task 21, idea 10, slice B): the deals
-## with a choice or a mark - each gives exactly its own. The queue: 40 of the
-## run's scrap for a random upgrade (grey with less) - task 47.2: its card shown
-## after it is paid. The snitch: 20 for the
-## next elite with no shield; or +30 and a wave more in the next fighting room.
-## The radio's wave: 20 health for a choice of 2 passive augmentations. The
-## granny: 25 health for a choice of 3 upgrades. The storekeeper: an
-## augmentation of the drum for one of 3 new (into its chamber, no scrap). The
-## off-shift: the chambers reordered free; the fists +10 % to the tier's end for
-## 20 health, within the cap of +30 % (grey at it).
+## Rules §8ш.3, §8ш.6: the deals with a choice or a mark - each gives exactly its own (the queue's random upgrade shown
+## after it is paid, the snitch's bare elite or wave more, the radio's and the granny's choices, the storekeeper's
+## augmentation, the off-shift's free reorder or +10 % fists to the tier's end within its cap).
 extends TestCase
 
 const SOURCE := &"test_resident_deals"
@@ -90,8 +83,7 @@ func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
 	return true
 
 
-## Task 47.2 (§8ш.3, the author: «случайное улучшение как и было, просто ПОКАЗАТЬ
-## ПОСЛЕ что выпало»): no card before the payment - the row as it was; paid, the
+## §8ш.3: no card before the payment - the row as it was; paid, the
 ## card that came into the run shown on the screen till closed (E, A, Esc).
 func test_queue_shows_the_card_it_gave() -> bool:
 	await _deals(ResidentEvents.QUEUE, 2611)

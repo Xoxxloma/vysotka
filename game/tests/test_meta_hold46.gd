@@ -1,9 +1,6 @@
-## Polish backlog 29 (task 46; dev3's measure, the lead): every kill read the meta
-## file from the disk (Archive.open_for, «Подпитка»; «Шлейф» on each dash), 1.5-8 ms;
-## a room's clear read it up to 12 ms. Now MetaStore keeps its reads while a holder
-## stands (the director in a fight and its cleared room): one read till a write of
-## MetaStore's, a new file, the holder's end. With no holder every read is the
-## disk's - a test that writes the file itself sees it.
+## MetaStore keeps its reads while a holder stands (the director in a fight and its cleared room): one disk read till
+## its own write, a new file or the holder's end, so a kill no longer reads the file. With no holder every read is
+## the disk's - a test that writes the file itself sees it.
 extends TestCase
 
 const META := "user://test_meta_hold46.cfg"
@@ -42,7 +39,7 @@ func test_held_one_read_till_a_write_none_without_a_holder() -> bool:
 	check_eq(MetaStore.scrap(), 0, "another file: its own")
 	MetaStore.path = META
 	check_eq(MetaStore.scrap(), 8, "and back")
-	# QA's warning: a test deletes the file past MetaStore while one holds it.
+	# A test may delete the file past MetaStore while one holds it.
 	DirAccess.remove_absolute(META)
 	check_eq(MetaStore.scrap(), 0, "29: held, the file deleted past MetaStore - seen (the mark on the disk)")
 	MetaStore.add_scrap(10)

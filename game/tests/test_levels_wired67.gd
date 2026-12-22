@@ -1,12 +1,6 @@
-## Task 67 (the lead's brief of 16.12, item 1): the levels' data reach the screens in the
-## real scene (game-developer-3's contract, ui/card_level.gd: "level", "level_from",
-## "level_cap", "level_top", "line_from").
-## - «Перемена» on a rest: the exchange's rows wear the held level; the card given up at 3,
-##   the choice in its place brings its new cards at 2 («новая, сразу ур. 2», ●●○ - design
-##   §8яу.62: a level under the one given up); one given up at 1 - new cards at 1.
-## - The moonshiner's exchange (§8яу.64): the same.
-## - An augmentations' choice: a held module «ур. N+1» from N, a new one «новая».
-## - «Утилизатор» level 3 (levels.csv «+1 лома»): its kill pays the run 1 scrap.
+## The levels' data (ui/card_level.gd) reach the screens in the real scene: «Перемена» and the moonshiner's exchange
+## bring new cards a level under the one given up (§8яу.62, §8яу.64), an augmentations' choice says «ур. N+1» or
+## «новая», «Утилизатор» level 3 pays the run 1 scrap a kill.
 extends TestCase
 
 const SOURCE := &"test_levels_wired67"

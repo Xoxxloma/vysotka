@@ -1,14 +1,6 @@
-## Rules §8яп.2, task 35.3 (the author: «комната, которая с жителем, — нужно сделать
-## её маленькой, типа тамбура»): a resident's event in a room of its own on either
-## tier (EventRoom: tier 1 an entrance hall, tier 2 a workshop's checkpoint), about
-## 6.5 x 5 m - the way in a door in the south wall, two ways on (a fork's two
-## places), the resident by his thing at his own spot off the hero's, the walls
-## dressed, no hazard; the hero gets to each door and to talking reach of him
-## (Resident.TALK_REACH 1.9 m) over free floor. In a run the event room is this
-## one, its resident at his spot, its way on open, the camera nearer (the lead:
-## room/event_camera_fit), its two signs apart; a fighting room's camera as ever.
-## §8яр.1 (task 39.6): each neighbour's own room of EventRoom.IDS too - the doors,
-## the hero's ways to them and to him as here; the rest in test_neighbour_rooms39.
+## Rules §8яп.2, §8яр.1: a resident's event in a small room of its own on either tier (EventRoom), a south door in,
+## two ways on, the resident at his own spot, no hazard, the hero reaching each door and him; in a run the camera
+## nearer (room/event_camera_fit). Each neighbour's own room too; the rest in test_neighbour_rooms39.
 extends TestCase
 
 const SOURCE := &"test_event_room35"
@@ -82,10 +74,8 @@ func test_the_two_rooms() -> bool:
 	return true
 
 
-## The lead on the final frames: past its south-east wall an orange figure - the
-## room's ad hologram (PosterLook.hologram_spot), its presenter over the walls'
-## cut, seen by the nearer camera. None in the event room, whatever its chance;
-## a flat's room has its spot (the control).
+## No room's ad hologram (PosterLook.hologram_spot) in the event room, whatever its chance: its presenter
+## would stand over the walls' cut, seen by the nearer camera. A flat's room has its spot (the control).
 func test_no_hologram_in_it() -> bool:
 	_knob(Hologram.CHANCE_KEY, 1.0)
 	for id: StringName in EventRoom.IDS:
@@ -138,7 +128,7 @@ func test_a_run_s_event_room_is_it() -> bool:
 				check(at.distance_to(spot) < 0.05, "tier %d: at his spot: %s" % [tier, at])
 			# Its way on open (a fork's room both; another one, as every room's, one).
 			check(arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "tier %d: its way on open" % tier)
-			# The lead on its first frames: the camera nearer, the room filling the frame.
+			# The camera nearer, the room filling the frame.
 			var rig := _scene.get(&"camera_rig") as CameraRig
 			check_near(rig.near, Tuning.f(&"room/event_camera_fit", EventRoom.TUNING[&"room/event_camera_fit"]), "§8яп.2 tier %d: the camera at room/event_camera_fit of its distance" % tier)
 			# Its two signs apart side by side (each narrow), off the resident's name.

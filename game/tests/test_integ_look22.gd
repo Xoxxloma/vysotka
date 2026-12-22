@@ -1,11 +1,6 @@
-## The lead's integration look after task 22: (1) while a talk's window is open
-## in a room (a resident, the Brigadier's, the Housekeeper's, the Trio's
-## entrance) the bottom HUD - health, dash, drum, psychosis with its ampoules'
-## row, the controls hint - is hidden, all back as it shuts; the shelter keeps
-## §8к.8 (the drum by the engineer's and the doctor's talks). (2) A speaker with
-## no portrait: no hero's frame either, the name and the line the window's whole
-## width. (3) The psychosis block on a dark translucent backing (its caption, the
-## thresholds, the bar, the floor, the ampoules' row), no colour of its own.
+## (1) A talk's window in a room hides the bottom HUD, all back as it shuts (the shelter keeps its drum, §8к.8);
+## (2) a speaker with no portrait: no hero's frame either, the line the window's whole width; (3) the psychosis
+## block on a dark translucent backing, no colour of its own.
 extends TestCase
 
 const SOURCE := &"test_integ_look22"
@@ -126,9 +121,8 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var ally_frame := panel.find_child("AllyFrame", true, false) as Control
 	var hero_frame := panel.find_child("HeroFrame", true, false) as Control
 	var column := panel.find_child("Text", true, false) as Control
-	# The neighbours' portraits (the author 10 Dec, 407cb2ac): his on the left, the hero's
-	# dimmed on the right; a speaker with none (the stray thing) the plate alone - (2),
-	# test_neighbour_portraits.
+	# The neighbours' portraits: his on the left, the hero's dimmed on the right; a speaker
+	# with none (the stray thing) the plate alone - (2), test_neighbour_portraits.
 	check(ally_frame.visible and String(panel.portraits()["ally"]).contains("/moonshiner/"), "his portrait on the left: %s" % panel.portraits()["ally"])
 	check(hero_frame.visible and not bool(panel.portraits()["hero_bright"]), "the hero's on the right, dimmed")
 	check(column.get_global_rect().size.x > 0.0, "control: the text column")
@@ -148,9 +142,9 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
-	# Between the physics ticks, as the game's input comes (task 38): its unpause
-	# inside a tick let the step run with the paused tick's flush skipped - a
-	# second add of each awake body («p_elem->_root»).
+	# Between the physics ticks, as the game's input comes: its unpause inside a tick let
+	# the step run with the paused tick's flush skipped - a second add of each awake body
+	# («p_elem->_root»).
 	await frames(1)
 	screen.get_viewport().push_input(cancel)
 	for wait in 12:

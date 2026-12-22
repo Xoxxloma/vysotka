@@ -1,10 +1,6 @@
-## Rules §8ям.12а (the author, 9 Dec: «добавить ещё одну комнату — тяжёлое
-## решение, все враги громилы, на оба уровня»): «Тяжёлое решение» (heavy,
-## decree/force 6 - §8яп.1: «Очередь» gone -, tier 1 on). The same room of the same seed plain and with
-## the decree: each wave as max(2, round(N / decree/heavy_weight 3)) heavies of
-## its tier - tier 1's brutes, tier 2's loaders - as many elite as the wave's
-## elite; in the room every enemy that comes is one of them, no fused stands on
-## tier 2; the room clears; its record keeps the heavies.
+## Rules §8ям.12а «Тяжёлое решение» (decree/force 6, tier 1 on): each wave as max(2, round(N / decree/heavy_weight))
+## heavies of its tier (tier 1's brutes, tier 2's loaders), as many elite as the wave's; every enemy that comes
+## is one of them, no fused stands on tier 2; the room clears; its record keeps the heavies.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")

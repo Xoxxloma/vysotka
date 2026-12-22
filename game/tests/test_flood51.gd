@@ -1,15 +1,6 @@
-## Task 51.4 (rules §8ям.9; the author on build task-50: «в уровне где пол в воде
-## рывки вроде бы восстанавливались просто так» - his record of seed 965097, tier 2's
-## room 2, t2_lathe_hall, kept `dashes` 0 of the 5 he made). That very room, the
-## flood the plan's own (no F1's force): the decree acts on the hero - his run
-## ×`decree/flood_slow`, his dashes ×`decree/flood_water_recharge` 0.25 - and counts
-## his dashes, the run's record reading the same numbers; the water stands past the
-## fight (his state no longer left as the fight's last frame had it, his dashes
-## after it counted - red before task 51: the tick stopped with the fight). The
-## lead's rule: an island fills no dash at once - the usual pace there.
-## Task 51.5 (the author: «в комнатах соседей почему-то звук бега как по воде, так
-## же по движущимся лентам на заводе»): the water's loop goes with the flood's room
-## (red before: on the run's arena it lapped on in every room after it).
+## Rules §8ям.9 in the plan's own flood room (t2_lathe_hall): the decree slows the hero's run and dashes and counts
+## his dashes as the record does; the water stands past the fight (red before: its tick stopped with the fight), an
+## island fills no dash at once; the water's loop goes with the flood's room (red before: it lapped on after it).
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -44,8 +35,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The author's run on tier 2, its room 2 in the lathe hall (every other place of
-## the tier had), the decree the plan's.
+## A run on tier 2 whose room 2 is the lathe hall (the tier's other places used up), its flood the plan's.
 func _the_author_s_room() -> Decree:
 	for key: StringName in HARMLESS:
 		_knob(key, HARMLESS[key])

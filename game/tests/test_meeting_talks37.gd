@@ -1,10 +1,5 @@
-## Task 37.1 (docs/tasks/37_lines.md, revision 2; the author 10 Dec, 38.10 and 38.15):
-## a neighbour's meeting talk once of all the runs (the save's [talks], heard only
-## once its last line is passed), a greeting at every meeting after - never the
-## same twice running; F1 «сбросить услышанное» brings the talk back. Each line by
-## its speaker - the hero's on his teal plate, skipped with his answers off; the
-## queue three by their plates, «Крайний» over the old man. The stray thing's room
-## a board line of its own as it is entered. TestCase pins event/meeting_talks 0
+## A neighbour's meeting talk once of all the runs, a greeting at every meeting after (never the same twice running);
+## F1 «сбросить услышанное» brings it back; each line on its speaker's plate. TestCase pins event/meeting_talks 0
 ## (the greeting at once): these tests name it.
 extends TestCase
 
