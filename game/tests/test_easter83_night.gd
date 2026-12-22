@@ -26,10 +26,13 @@ var _player: Player
 var _waves: WaveDirector
 var _log: RunLog
 var _died: int = 0
+var _music: MusicDirector
 
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
+	if is_instance_valid(_music):
+		_music.free()
 	if Events.player_died.is_connected(_on_died):
 		Events.player_died.disconnect(_on_died)
 	Tiers.clear_numbers()
@@ -340,6 +343,24 @@ func test_the_pixels_in_this_room_alone() -> bool:
 		(doors[0] as Door).entered.emit((doors[0] as Door).kind)
 		await physics_frames(4)
 	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "none in the tier's next room")
+	return true
+
+
+## §8яяа.7.6: the room's music tier 3's heavy one, a crowded room's (MusicVariants.of_room: the industrial,
+## its file there, the variants on) - from the room's start, the fight on.
+func test_the_music_a_crowded_rooms() -> bool:
+	_build()
+	_knob(&"music/variants", 1.0)
+	_music = MusicDirector.ensure(tree)
+	await physics_frames(1)
+	var night := await _enter(83410)
+	if night == null:
+		check(false, "control: the room")
+		return true
+	var crowded := MusicVariants.of_room(true, &"")
+	if MusicDirector.is_there(MusicVariants.TIER_3[MusicVariants.INDUSTRIAL]):
+		check_eq(crowded, MusicVariants.TIER_3[MusicVariants.INDUSTRIAL], "control: the industrial's file there, the knob on")
+	check_eq(_music.wanted_track(), crowded, "§8яяа.7.6 the Night shift plays the crowded rooms' track")
 	return true
 
 

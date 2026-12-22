@@ -98,7 +98,8 @@ func begin(easter_part: EASTER) -> void:
 	part = easter_part
 	d = part.d
 	name = "NightShift"
-	part.build_room(ROOM.make(), PLACE_KEY)
+	# §8яяа.7.6: tier 3's industrial, a crowded room's (its info's `crowd`, MusicVariants.of_room).
+	part.build_room(ROOM.make(), PLACE_KEY, {"crowd": true})
 	_health = d.ctx.fight.player_health()
 	if _health != null:
 		_entry_hp = _health.hp
@@ -112,8 +113,7 @@ func begin(easter_part: EASTER) -> void:
 	_spawn_all()
 	_entered_ms = Time.get_ticks_msec()
 	d.set_state(RunDirector.State.FIGHT)
-	# Tier 3's industrial (MusicVariants: a crowded room's), the fight's music on.
-	MusicDirector.mark_room(&"crowd", true)
+	# The fight's music on.
 	Events.wave_started.emit(0, 1)
 	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
 

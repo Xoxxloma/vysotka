@@ -1135,7 +1135,6 @@ layer-up | game/run/director/events.gd | 1
 layer-up | game/run/director/rooms.gd | 2
 layer-up | game/run/director/talks.gd | 1
 layer-up | game/run/easter/night_look.gd | 2
-layer-up | game/run/easter/night_shift.gd | 1
 layer-up | game/run/neighbour_talks.gd | 1
 layer-up | game/run/run_director.gd | 5
 layer-up | game/run/run_state.gd | 1
