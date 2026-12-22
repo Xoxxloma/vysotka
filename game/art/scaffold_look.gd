@@ -109,50 +109,11 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	for i in bays + 1:
 		xs.append(lerpf(left + EDGE, right - EDGE, float(i) / bays))
 	var parts := Parts.new()
-	var made := 0
-	# The standards on base plates, the plates on sole boards.
-	for z: float in [front, back]:
-		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, 0.02, z), Vector3(xs[-1] - xs[0] + 0.3, 0.04, 0.22), timber, "SoleBoard")
-		for x in xs:
-			made += _box(parts, Vector3(x, 0.046, z), Vector3(0.16, 0.012, 0.16), coupler, "BasePlate")
-			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, TOP, z), TUBE, tube, "Standard")
-	# Each lift: transoms across at every standard, ledgers along both sides at the
-	# deck, the boards, the toe boards, the guard rails (mid, top) round it but the
-	# ladder's end.
+	var made := _standards(parts, xs, front, back, tube, coupler, timber)
 	for deck in DECKS:
-		for x in xs:
-			made += _tube(parts, Vector3(x, deck - 0.05, front), Vector3(x, deck - 0.05, back), TUBE, tube, "Transom")
-			for z: float in [front, back]:
-				made += _box(parts, Vector3(x, deck - 0.05, z), COUPLER, coupler, "Coupler")
-		for z: float in [front, back]:
-			made += _tube(parts, Vector3(xs[0] - 0.05, deck - 0.05, z), Vector3(xs[-1] + 0.05, deck - 0.05, z), TUBE, tube, "Ledger")
-			for rail: float in [RAIL_MID, RAIL_TOP]:
-				made += _tube(parts, Vector3(xs[0] - 0.05, deck + rail, z), Vector3(xs[-1] + 0.05, deck + rail, z), TUBE, tube, "GuardRail")
-				for x in xs:
-					made += _box(parts, Vector3(x, deck + rail, z), COUPLER * 0.8, coupler, "Coupler")
-			made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, deck + BOARD_THICK + TOE_BOARD * 0.5, z + (0.03 if z < 0.0 else -0.03)), Vector3(xs[-1] - xs[0], TOE_BOARD, 0.025), timber, "ToeBoard")
-		# The far end's rails (the ladder's end open).
-		for rail: float in [RAIL_MID, RAIL_TOP]:
-			made += _tube(parts, Vector3(xs[-1], deck + rail, front), Vector3(xs[-1], deck + rail, back), TUBE, tube, "EndRail")
-		var boards := maxi(2, floori((back - front) / (BOARD_WIDTH + BOARD_GAP)))
-		var span := back - front
-		for b in boards:
-			var z := front + span * (float(b) + 0.5) / boards
-			var shade: Material = shades[rng.randi_range(0, shades.size() - 1)]
-			made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5 + rng.randf_range(-0.04, 0.04), deck + BOARD_THICK * 0.5, z),
-				Vector3(xs[-1] - xs[0] + 0.18, BOARD_THICK, span / boards - BOARD_GAP), shade, "Board")
-	# The diagonal braces: every bay on both long sides, from a foot to the next
-	# standard's top lift, the way changing bay by bay.
-	for z: float in [front - 0.04, back + 0.04]:
-		for i in bays:
-			var low := Vector3(xs[i], 0.15, z)
-			var high := Vector3(xs[i + 1], DECKS[1] - 0.1, z)
-			if i % 2 == 1:
-				low = Vector3(xs[i + 1], 0.15, z)
-				high = Vector3(xs[i], DECKS[1] - 0.1, z)
-			made += _tube(parts, low, high, TUBE * 0.85, tube, "Brace")
-			made += _box(parts, low, COUPLER * 0.8, coupler, "Coupler")
-			made += _box(parts, high, COUPLER * 0.8, coupler, "Coupler")
+		made += _lift(parts, deck, xs, front, back, tube, coupler, timber)
+		made += _boards(parts, deck, xs, front, back, shades, rng)
+	made += _braces(parts, xs, front, back, tube, coupler)
 	made += _ladder(parts, xs[0], front, back, tube)
 	parts.commit(root)
 	# §8як.11: its two decks hide the floor as a column does - what is behind them shows through
@@ -162,6 +123,68 @@ static func build(holder: Node3D, rect: Rect2, index: int) -> int:
 	if corner > 0.0:
 		made += _repair(root, right, run * 0.5, front, back, rng)
 	made += _paint(root, left, run * 0.5, depth * 0.5, rng)
+	return made
+
+
+## The standards at `xs` on the front and the back on base plates, the plates on sole boards.
+static func _standards(parts: Parts, xs: Array[float], front: float, back: float, tube: Material, coupler: Material, timber: Material) -> int:
+	var made := 0
+	for z: float in [front, back]:
+		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, 0.02, z), Vector3(xs[-1] - xs[0] + 0.3, 0.04, 0.22), timber, "SoleBoard")
+		for x in xs:
+			made += _box(parts, Vector3(x, 0.046, z), Vector3(0.16, 0.012, 0.16), coupler, "BasePlate")
+			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, TOP, z), TUBE, tube, "Standard")
+	return made
+
+
+## The lift at `deck`: transoms across at every standard, ledgers along both sides at the deck, the toe
+## boards, the guard rails (mid, top) round it but the ladder's end.
+static func _lift(parts: Parts, deck: float, xs: Array[float], front: float, back: float, tube: Material, coupler: Material, timber: Material) -> int:
+	var made := 0
+	for x in xs:
+		made += _tube(parts, Vector3(x, deck - 0.05, front), Vector3(x, deck - 0.05, back), TUBE, tube, "Transom")
+		for z: float in [front, back]:
+			made += _box(parts, Vector3(x, deck - 0.05, z), COUPLER, coupler, "Coupler")
+	for z: float in [front, back]:
+		made += _tube(parts, Vector3(xs[0] - 0.05, deck - 0.05, z), Vector3(xs[-1] + 0.05, deck - 0.05, z), TUBE, tube, "Ledger")
+		for rail: float in [RAIL_MID, RAIL_TOP]:
+			made += _tube(parts, Vector3(xs[0] - 0.05, deck + rail, z), Vector3(xs[-1] + 0.05, deck + rail, z), TUBE, tube, "GuardRail")
+			for x in xs:
+				made += _box(parts, Vector3(x, deck + rail, z), COUPLER * 0.8, coupler, "Coupler")
+		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, deck + BOARD_THICK + TOE_BOARD * 0.5, z + (0.03 if z < 0.0 else -0.03)), Vector3(xs[-1] - xs[0], TOE_BOARD, 0.025), timber, "ToeBoard")
+	# The far end's rails (the ladder's end open).
+	for rail: float in [RAIL_MID, RAIL_TOP]:
+		made += _tube(parts, Vector3(xs[-1], deck + rail, front), Vector3(xs[-1], deck + rail, back), TUBE, tube, "EndRail")
+	return made
+
+
+## The boards of the deck at `deck`, each of one of `shades`, a little off along the run.
+static func _boards(parts: Parts, deck: float, xs: Array[float], front: float, back: float, shades: Array[Material], rng: RandomNumberGenerator) -> int:
+	var made := 0
+	var boards := maxi(2, floori((back - front) / (BOARD_WIDTH + BOARD_GAP)))
+	var span := back - front
+	for b in boards:
+		var z := front + span * (float(b) + 0.5) / boards
+		var shade: Material = shades[rng.randi_range(0, shades.size() - 1)]
+		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5 + rng.randf_range(-0.04, 0.04), deck + BOARD_THICK * 0.5, z),
+			Vector3(xs[-1] - xs[0] + 0.18, BOARD_THICK, span / boards - BOARD_GAP), shade, "Board")
+	return made
+
+
+## The diagonal braces: every bay on both long sides, from a foot to the next standard's top lift, the
+## way changing bay by bay.
+static func _braces(parts: Parts, xs: Array[float], front: float, back: float, tube: Material, coupler: Material) -> int:
+	var made := 0
+	for z: float in [front - 0.04, back + 0.04]:
+		for i in xs.size() - 1:
+			var low := Vector3(xs[i], 0.15, z)
+			var high := Vector3(xs[i + 1], DECKS[1] - 0.1, z)
+			if i % 2 == 1:
+				low = Vector3(xs[i + 1], 0.15, z)
+				high = Vector3(xs[i], DECKS[1] - 0.1, z)
+			made += _tube(parts, low, high, TUBE * 0.85, tube, "Brace")
+			made += _box(parts, low, COUPLER * 0.8, coupler, "Coupler")
+			made += _box(parts, high, COUPLER * 0.8, coupler, "Coupler")
 	return made
 
 
