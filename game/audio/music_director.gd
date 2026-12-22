@@ -4,7 +4,7 @@
 class_name MusicDirector
 extends Node
 
-const DIR := "res://audio/music/%s.mp3"
+const DIR := MusicVariants.DIR
 const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
 const FIGHT := &"tier1_fight"
@@ -55,8 +55,6 @@ var _ids: Array[StringName] = all_tracks()
 var _duck_hold: float = 0.0
 var _duck: float = 0.0
 static var _one: MusicDirector
-## Tracks taken as having no file though it is there (tests); the game never fills it.
-static var missing: Array[StringName] = []
 
 
 static func tuned(key: StringName) -> float:
@@ -208,9 +206,9 @@ static func level_db(id: StringName) -> float:
 	return tuned(kind) - float(own[id]) if own.has(id) else 0.0
 
 
-## `id`'s file is there (and `id` not among `missing`).
+## `id`'s file is there (MusicVariants.is_there: the run's pick of a track asks it too).
 static func is_there(id: StringName) -> bool:
-	return not missing.has(id) and ResourceLoader.exists(DIR % id)
+	return MusicVariants.is_there(id)
 
 
 ## `id`'s place `real` seconds on - the player's own when it sounds, else

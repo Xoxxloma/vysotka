@@ -34,7 +34,7 @@ func cleanup() -> void:
 	Tiers.clear_numbers()
 	MusicVariants.forget()
 	MusicEntry.forget()
-	MusicDirector.missing.clear()
+	MusicVariants.missing.clear()
 
 
 ## The test's own director; the game's one stands still meanwhile (it hears the
@@ -178,7 +178,7 @@ func test_tier_3_s_plain_rooms_one_track_by_the_seed() -> bool:
 
 ## tier3_fight_clockwork's file not there - every plain room tier3_fight.
 func test_no_clockwork_file_plays_tier3_fight() -> bool:
-	MusicDirector.missing.append(CLOCKWORK)
+	MusicVariants.missing.append(CLOCKWORK)
 	for seed in range(1, 21):
 		var run := _run(seed, 3)
 		check_eq(MusicVariants.enter(run, false), PLAIN, "§13.11 (76.5) no file, seed %d: tier3_fight" % seed)

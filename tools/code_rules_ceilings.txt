@@ -1078,7 +1078,6 @@ layer-up | game/rooms/door_stencil.gd | 1
 layer-up | game/rooms/room_mounts.gd | 2
 layer-up | game/run/director/bosses.gd | 3
 layer-up | game/run/director/events.gd | 1
-layer-up | game/run/director/rooms.gd | 2
 layer-up | game/run/easter/night_look.gd | 1
 layer-up | game/run/neighbour_talks.gd | 1
 layer-up | game/run/run_director.gd | 4

@@ -23,10 +23,19 @@ const CLOCKWORK := 2
 const BY_ROOM := 3
 ## Its own stream of the run's seed (RunState.rng's are by the room: this one is the tier's).
 const STREAM := 5201
+## Every track's file (MusicDirector plays them from it): a variant with no file is never picked.
+const DIR := "res://audio/music/%s.mp3"
 
 ## This launch's memory: the kind picked last, and the last one of each tier (1, 2; tier 3 is no part of it).
 static var _last: int = -1
 static var _last_of: Dictionary[int, int] = {}
+## Tracks taken as having no file though it is there (tests); the game never fills it.
+static var missing: Array[StringName] = []
+
+
+## `id`'s file is there (and `id` not among `missing`).
+static func is_there(id: StringName) -> bool:
+	return not missing.has(id) and ResourceLoader.exists(DIR % id)
 
 
 static func is_on() -> bool:
@@ -64,7 +73,7 @@ static func kinds(level: int, avoid: Array[int] = []) -> Array[int]:
 	var tracks := of_tier(level)
 	var out: Array[int] = []
 	for kind in tracks.size():
-		if not avoid.has(kind) and MusicDirector.is_there(tracks[kind]):
+		if not avoid.has(kind) and is_there(tracks[kind]):
 			out.append(kind)
 	return out
 
@@ -130,9 +139,9 @@ static func crowded(office_crowd: bool, decree: StringName) -> bool:
 ## (tier3_fight_clockwork, the knob on, its file there; anything else tier3_fight).
 static func of_room(crowd: bool, plain: StringName = TIER_3[BASE]) -> StringName:
 	var on := crowd and is_on() and Tuning.f(&"music/t3_crowd_industrial", TUNING[&"music/t3_crowd_industrial"]) >= 0.5
-	if on and MusicDirector.is_there(TIER_3[INDUSTRIAL]):
+	if on and is_there(TIER_3[INDUSTRIAL]):
 		return TIER_3[INDUSTRIAL]
-	var clockwork := plain == TIER_3[CLOCKWORK] and is_on() and MusicDirector.is_there(plain)
+	var clockwork := plain == TIER_3[CLOCKWORK] and is_on() and is_there(plain)
 	return TIER_3[CLOCKWORK] if clockwork else TIER_3[BASE]
 
 
@@ -147,7 +156,7 @@ static func track(info: Dictionary, base: StringName) -> StringName:
 	if id == &"" or id == base or not is_on():
 		return base
 	var tracks := of_tier(int(info.get("level", 1)))
-	return id if tracks[BASE] == base and tracks.has(id) and MusicDirector.is_there(id) else base
+	return id if tracks[BASE] == base and tracks.has(id) and is_there(id) else base
 
 
 ## The launch's memory cleared (a test's).
