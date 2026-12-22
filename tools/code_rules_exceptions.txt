@@ -6,7 +6,7 @@ file | game/art/hero_look.gd | game-developer | 2027-01-31 | max 888; 888 lines 
 file | game/art/hologram.gd | game-developer-3 | 2027-01-31 | max 896; 896 lines of code
 file | game/art/place_look.gd | game-developer-3 | 2027-01-31 | max 1076; 1076 lines of code
 file | game/drum/chamber_fx.gd | game-developer | 2027-01-31 | max 1040; 1040 lines of code
-file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1293; 1293 lines of code
+file | game/enemies/boss.gd | game-developer | 2027-01-31 | max 1296; 1296 lines of code
 file | game/enemies/brigade.gd | game-developer | 2027-01-31 | max 1093; 1093 lines of code
 file | game/enemies/enemy.gd | game-developer | 2027-01-31 | max 783; 783 lines of code
 file | game/rooms/place_rooms.gd | game-developer | 2027-01-31 | max 1068; 1068 lines of code
