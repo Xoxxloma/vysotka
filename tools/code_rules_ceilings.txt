@@ -2744,10 +2744,6 @@ private | game/rooms/wide_corridors.gd | 10
 private | game/rooms/workshop_rooms.gd | 39
 private | game/rooms/workshops.gd | 4
 private | game/rooms/zone_room.gd | 7
-private | game/run/cards/heavy.gd | 5
-private | game/run/cards/neutral.gd | 1
-private | game/run/cards/psych.gd | 3
-private | game/run/cards/shooter.gd | 7
 private | game/run/decrees/appointment.gd | 1
 private | game/run/decrees/audit.gd | 2
 private | game/run/decrees/capital.gd | 4

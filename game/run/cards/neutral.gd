@@ -30,7 +30,7 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"scavenger":
-			return "Весь лом за забег +%d%%." % Upgrades._percent(Upgrades.powered(&"upgrade/scavenger"))
+			return "Весь лом за забег +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/scavenger"))
 	return ""
 
 

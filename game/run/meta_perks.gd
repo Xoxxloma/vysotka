@@ -485,7 +485,7 @@ static func line(id: StringName, step: int) -> String:
 		&"profit":
 			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
 			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
-			return "лом за психоз ×%s и ×%s" % [_decimal(forty), _decimal(seventy)]
+			return "лом за психоз ×%s и ×%s" % [Strings.decimal(forty, 0.01), Strings.decimal(seventy, 0.01)]
 		&"feed":
 			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
 		&"fists":
@@ -493,7 +493,7 @@ static func line(id: StringName, step: int) -> String:
 		&"drive":
 			return "скорость бега +%d %%" % roundi(tuned(StringName("meta/drive/speed_%d" % at)) * 100.0)
 		&"cock":
-			return "перезарядка барабана −%s с" % _decimal(tuned(StringName("meta/cock/cut_%d" % at)))
+			return "перезарядка барабана −%s с" % Strings.decimal(tuned(StringName("meta/cock/cut_%d" % at)), 0.01)
 		&"mod_arson", &"mod_casing", &"mod_chain", &"mod_decoy", &"mod_white_noise":
 			return "модуль в выборе аугментаций"
 		&"aim":
@@ -518,13 +518,13 @@ static func line(id: StringName, step: int) -> String:
 		&"servo":
 			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
 		&"pneumo":
-			return "сильный удар: пауза −%s с, урон +%d %%" % [_decimal(tuned(&"meta/pneumo/pause")), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
+			return "сильный удар: пауза −%s с, урон +%d %%" % [Strings.decimal(tuned(&"meta/pneumo/pause"), 0.01), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
 		&"reorder":
 			return "на отдыхе переставить каморы барабана"
 		&"series":
 			return "третий удар серии — дугой %d°" % roundi(tuned(&"meta/series/arc"))
 		&"trail":
-			return "рывок оставляет шлейф: враги в нём замедлены на %s с" % _decimal(tuned(&"meta/trail/sec"))
+			return "рывок оставляет шлейф: враги в нём замедлены на %s с" % Strings.decimal(tuned(&"meta/trail/sec"), 0.01)
 		&"notebook":
 			return "страница заданий %d — три задания" % at
 		&"scouting":
@@ -578,9 +578,9 @@ static func _psych_line(id: StringName, at: int) -> String:
 			# One line of the shop's column (test_perk_shop): what it gives and that it needs the other.
 			return "только со «Второй попыткой»: встать с %d %%" % roundi(revive_share(at) * 100.0)
 		&"booster":
-			return "урон кулаков +%s %% за %s психоза выше кобальта" % [_decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0), _units(roundi(tuned(&"meta/booster/units")))]
+			return "урон кулаков +%s %% за %s психоза выше кобальта" % [Strings.decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0, 0.01), _units(roundi(tuned(&"meta/booster/units")))]
 		&"clock":
-			return "скорость атаки +%s %% за %s психоза выше кобальта" % [_decimal(tuned(&"meta/clock/speed") * 100.0), _units(roundi(tuned(&"meta/clock/units")))]
+			return "скорость атаки +%s %% за %s психоза выше кобальта" % [Strings.decimal(tuned(&"meta/clock/speed") * 100.0, 0.01), _units(roundi(tuned(&"meta/clock/units")))]
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 		&"blat":
@@ -789,11 +789,3 @@ static func augment_pool() -> Array[StringName]:
 ## What a run starts with, for the playtest's record (§8л.9): id -> steps.
 static func bought_now() -> Dictionary[StringName, int]:
 	return MetaStore.all_steps()
-
-
-## 0.6 -> "0,6"; 2.0 -> "2" (the catalog writes a decimal comma).
-static func _decimal(value: float) -> String:
-	if is_equal_approx(value, roundf(value)):
-		return str(roundi(value))
-	var text := ("%.2f" % value).rstrip("0")
-	return text.replace(".", ",")

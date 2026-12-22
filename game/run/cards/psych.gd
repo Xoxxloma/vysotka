@@ -88,17 +88,17 @@ static func line(id: StringName) -> String:
 			return "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per") * ladder(), 1)
 		&"comedown":
 			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
-				Upgrades._percent(Upgrades.powered(&"upgrade/comedown_fists") * ladder()), Upgrades._percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken")) * ladder()),
-				_seconds(Upgrades.leveled(&"comedown/sec", &"comedown"))]
+				Strings.percent(Upgrades.powered(&"upgrade/comedown_fists") * ladder()), Strings.percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken")) * ladder()),
+				Strings.decimal(Upgrades.leveled(&"comedown/sec", &"comedown"), 0.1)]
 		&"haze":
 			return "Враг, ударивший героя, оглушён на %s с. При психозе от %d, не чаще раза в %s с." % [
-				_seconds(Upgrades.powered(&"upgrade/haze_stun") * ladder()), roundi(Upgrades.leveled(&"haze/from", &"haze")), _seconds(Upgrades.leveled(&"haze/every", &"haze"))]
+				Strings.decimal(Upgrades.powered(&"upgrade/haze_stun") * ladder(), 0.1), roundi(Upgrades.leveled(&"haze/from", &"haze")), Strings.decimal(Upgrades.leveled(&"haze/every", &"haze"), 0.1)]
 		&"numb":
-			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per") * ladder(), 4), Upgrades._percent(Upgrades.leveled(&"numb/max", &"numb"))]
+			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per") * ladder(), 4), Strings.percent(Upgrades.leveled(&"numb/max", &"numb"))]
 		&"on_demand":
-			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand") * ladder()), _seconds(Upgrades.leveled(&"on_demand/every", &"on_demand"))]
+			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand") * ladder()), Strings.decimal(Upgrades.leveled(&"on_demand/every", &"on_demand"), 0.1)]
 		&"resonance":
-			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % _seconds(Upgrades.tuned(&"psy/rung"))
+			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % Strings.decimal(Upgrades.tuned(&"psy/rung"), 0.1)
 	return ""
 
 
@@ -132,10 +132,6 @@ static func units_word(units: int) -> String:
 	if units % 10 >= 2 and units % 10 <= 4 and (units % 100 < 12 or units % 100 > 14):
 		return "каждые %d единицы" % units
 	return "каждые %d единиц" % units
-
-
-static func _seconds(value: float) -> String:
-	return str(snappedf(value, 0.1)).trim_suffix(".0").replace(".", ",")
 
 
 ## Its cards' knobs for PsychEffects (Upgrades.apply's `add`): the rates a unit over

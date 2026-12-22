@@ -381,49 +381,49 @@ static func _line(id: StringName) -> String:
 			# §8яд (task 25, section 6): one rule - +25 to the maximum, those 25 full at once.
 			return "Максимум здоровья +%d. Столько же лечит сразу." % roundi(powered(&"upgrade/serum_hp"))
 		KAREPIN:
-			return "Урон кулака и сильного удара +%d%%." % _percent(powered(&"upgrade/karepin"))
+			return "Урон кулака и сильного удара +%d%%." % Strings.percent(powered(&"upgrade/karepin"))
 		SERVO:
 			return "Кулак достаёт на %s м вместо %s." % [Strings.decimal(powered(&"upgrade/servo_range")), Strings.decimal(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
 		SYNAPSE:
 			var charges := roundi(leveled(&"upgrade/synapse"))
 			var cut := 1.0 - leveled(&"upgrade/synapse_cooldown")
-			return "+%d %s рывка.%s" % [charges, "заряд" if charges == 1 else "заряда", " Перезарядка рывка −%d%%." % _percent(cut) if cut > EPS else ""]
+			return "+%d %s рывка.%s" % [charges, "заряд" if charges == 1 else "заряда", " Перезарядка рывка −%d%%." % Strings.percent(cut) if cut > EPS else ""]
 		REFLEX:
-			return "Кулак бьёт на %d%% чаще." % _percent(powered(&"upgrade/reflex") - 1.0)
+			return "Кулак бьёт на %d%% чаще." % Strings.percent(powered(&"upgrade/reflex") - 1.0)
 		THRUST:
-			return "Скорость бега +%d%%." % _percent(powered(&"upgrade/thrust") - 1.0)
+			return "Скорость бега +%d%%." % Strings.percent(powered(&"upgrade/thrust") - 1.0)
 		TUPOLIN:
 			var longer := powered(&"upgrade/tupolin") - 1.0
-			return "Рывок на %d%% длиннее и бьёт всех на пути: %d%% урона кулака." % [_percent(longer), _percent(powered(&"upgrade/tupolin_hit"))]
+			return "Рывок на %d%% длиннее и бьёт всех на пути: %d%% урона кулака." % [Strings.percent(longer), Strings.percent(powered(&"upgrade/tupolin_hit"))]
 		WINDUP:
-			return "Пауза после третьего удара серии короче на %d%%." % _percent(1.0 - powered(&"upgrade/windup_recovery"))
+			return "Пауза после третьего удара серии короче на %d%%." % Strings.percent(1.0 - powered(&"upgrade/windup_recovery"))
 		HYDRAULICS:
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
 			var farther := pow(powered(&"upgrade/hydraulics"), 2.0)
 			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % Strings.decimal(snappedf(farther, 0.1))
 		TSIATIM:
-			return "Перезарядка барабана −%d%%." % _percent(1.0 - powered(&"upgrade/tsiatim"))
+			return "Перезарядка барабана −%d%%." % Strings.percent(1.0 - powered(&"upgrade/tsiatim"))
 		RECUPERATOR:
 			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % Strings.decimal(powered(&"upgrade/recuperator"))
 		DAMPER:
-			return "Входящий урон −%d%%." % _percent(1.0 - powered(&"upgrade/damper"))
+			return "Входящий урон −%d%%." % Strings.percent(1.0 - powered(&"upgrade/damper"))
 		NANOREM:
 			return "Ниже %d%% здоровья лечит %s в секунду, до %d за комнату. После удара — пауза %s с." % [
 				roundi(leveled(&"upgrade/nanorem_below") * 100.0), Strings.decimal(powered(&"upgrade/nanorem_rate")),
 				roundi(leveled(&"upgrade/nanorem_room_cap")), Strings.decimal(tuned(&"upgrade/nanorem_pause")),
 			]
 		N7:
-			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1), _percent(PSYCH_CARDS.held_max())]
+			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [PSYCH_CARDS.per_units(powered(&"upgrade/n7_per") * PSYCH_CARDS.ladder(), 1), Strings.percent(PSYCH_CARDS.held_max())]
 		NOBRAKES:
 			return "Чем выше психоз, тем сильнее кулак: +%s." % PSYCH_CARDS.per_units(powered(&"upgrade/nobrakes_per") * PSYCH_CARDS.ladder(), 4)
 		CHRONOTRAIL:
 			var slow := leveled(&"chronotrail/slow", CHRONOTRAIL)
 			return "Рывок оставляет след на %s с: враги в нём получают %d урона в секунду%s." % [
 				Strings.decimal(leveled(&"chronotrail/sec", CHRONOTRAIL)), roundi(leveled(&"chronotrail/dps", CHRONOTRAIL) * DashUps.power_share()),
-				" и замедлены на %d%%" % _percent(slow) if slow > EPS else ""]
+				" и замедлены на %d%%" % Strings.percent(slow) if slow > EPS else ""]
 		HARD_LANDING:
 			var share := leveled(&"hard_landing/share", HARD_LANDING) * DashUps.power_share()
-			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % _percent(share))
+			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % Strings.percent(share))
 			var stun := leveled(&"hard_landing/stun", HARD_LANDING)
 			return "В конце рывка удар вокруг на %s м: %s урона кулака и отброс.%s" % [
 				Strings.decimal(leveled(&"hard_landing/radius", HARD_LANDING)), part, " Пол трескается: оглушение %s с." % Strings.decimal(stun) if stun > EPS else ""]
@@ -764,10 +764,3 @@ static func list_text(taken: Dictionary) -> String:
 		if int(taken.get(perk, 0)) > 0:
 			parts.append("«%s»" % TeacherTasks.perk_title(perk))
 	return " · ".join(parts)
-
-
-## A share as whole percent: 0.225 -> 23 (snapped first: a float's last bit never
-## turns a half down).
-static func _percent(share: float) -> int:
-	return roundi(snappedf(share * 100.0, 0.001))
-

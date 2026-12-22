@@ -88,16 +88,16 @@ const POWERED: Dictionary[StringName, int] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"torsion":
-			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Strings.decimal(Upgrades.leveled(&"upgrade/torsion_sec")), Upgrades._percent(Upgrades.powered(&"upgrade/torsion")),
+			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Strings.decimal(Upgrades.leveled(&"upgrade/torsion_sec")), Strings.percent(Upgrades.powered(&"upgrade/torsion")),
 				Strings.decimal(snappedf(Upgrades.powered(&"upgrade/torsion_stunned"), 0.01))]
 		&"hammer":
-			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Strings.decimal(Upgrades.leveled(&"upgrade/hammer_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/hammer"))]
+			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Strings.decimal(Upgrades.leveled(&"upgrade/hammer_radius")), Strings.percent(Upgrades.powered(&"upgrade/hammer"))]
 		&"payback":
 			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows"))
-			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Upgrades._percent(Upgrades.powered(&"upgrade/payback"))]
+			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Strings.percent(Upgrades.powered(&"upgrade/payback"))]
 		&"tumbler":
-			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_still")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")),
-				Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_radius")), Upgrades._percent(Upgrades.powered(&"upgrade/tumbler_slow"))]
+			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_still")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")),
+				Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_radius")), Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow"))]
 		&"heavy_hand":
 			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
 			return "Третий удар серии бьёт %s и отбрасывает, как сильный удар: %d м/с." % ["вдвое" if twice else "×%s" % Strings.decimal(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]

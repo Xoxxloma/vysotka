@@ -95,31 +95,31 @@ const LEVELED: Dictionary[StringName, Array] = {
 static func line(id: StringName) -> String:
 	match id:
 		&"caliber":
-			return "Урон выстрелов барабана +%d%%." % Upgrades._percent(Upgrades.powered(&"upgrade/caliber"))
+			return "Урон выстрелов барабана +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/caliber"))
 		&"clip":
 			var charges := roundi(Upgrades.leveled(&"clip/charges", &"clip"))
 			var slow := Upgrades.leveled(&"clip/spare_rate", &"clip") < 1.0 - Upgrades.EPS
 			return "+%d %s барабана: %s выстрела подряд.%s" % [charges, "заряд" if charges == 1 else "заряда",
 				"два" if charges <= 1 else "три", " Запасной копится вдвое дольше." if slow else ""]
 		&"long_range":
-			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Upgrades._percent(Upgrades.powered(&"upgrade/long_range")),
-				Upgrades._percent(Upgrades.powered(&"upgrade/long_range_slow")), Strings.decimal(Upgrades.leveled(&"long_range/slow_sec", &"long_range"))]
+			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Strings.percent(Upgrades.powered(&"upgrade/long_range")),
+				Strings.percent(Upgrades.powered(&"upgrade/long_range_slow")), Strings.decimal(Upgrades.leveled(&"long_range/slow_sec", &"long_range"))]
 		&"bolt":
 			return "Каждый выстрел подряд — перезарядка −%d%%, до %d раз. %s с без выстрела — сброс." % [
-				Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/bolt")), roundi(Upgrades.leveled(&"bolt/stacks", &"bolt")),
+				Strings.percent(1.0 - Upgrades.powered(&"upgrade/bolt")), roundi(Upgrades.leveled(&"bolt/stacks", &"bolt")),
 				Strings.decimal(Upgrades.leveled(&"bolt/reset_sec", &"bolt"))]
 		&"recoil":
 			return "Выстрел отталкивает всех в %s м от героя." % Strings.decimal(Upgrades.leveled(&"recoil/radius", &"recoil"))
 		&"cover":
 			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
-				Strings.decimal(Upgrades.leveled(&"cover/distance", &"cover")), Upgrades._percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
+				Strings.decimal(Upgrades.leveled(&"cover/distance", &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
 		&"belt":
 			# Task 67: under the wheel (the author's default) the roulette on F stands - its clicks instead.
 			if WHEEL.is_on():
 				return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
-					Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload")),
+					Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")),
 					times_word(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))]
-			return "Перезарядка барабана −%d%%. Каждый выстрел — случайной стреляющей каморой." % Upgrades._percent(1.0 - Upgrades.tuned(&"belt/reload"))
+			return "Перезарядка барабана −%d%%. Каждый выстрел — случайной стреляющей каморой." % Strings.percent(1.0 - Upgrades.tuned(&"belt/reload"))
 	return ""
 
 

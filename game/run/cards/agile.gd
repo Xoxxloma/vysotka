@@ -53,16 +53,11 @@ static func line(id: StringName) -> String:
 		&"opening":
 			var blows := roundi(Upgrades.leveled(&"upgrade/opening_blows"))
 			var every := Tuning.base(&"style/lunge_every", 2.0) * maxf(Upgrades.leveled(&"upgrade/opening_every"), 0.0)
-			return "%s после рывка — крит, не чаще раза в %s с." % ["Первый удар" if blows <= 1 else "Первые %d удара" % blows, _seconds(every)]
+			return "%s после рывка — крит, не чаще раза в %s с." % ["Первый удар" if blows <= 1 else "Первые %d удара" % blows, Strings.decimal(every, 0.1)]
 		&"dodge":
 			var held := roundi(Upgrades.leveled(&"upgrade/dodge_blows"))
 			return "%s по оглушённому или замедленному врагу — крит." % ["Первый удар" if held <= 1 else "Первые %d удара" % held]
 	return ""
-
-
-## Seconds as the cards write them: «2», «0,8».
-static func _seconds(value: float) -> String:
-	return str(snappedf(value, 0.1)).trim_suffix(".0").replace(".", ",")
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
