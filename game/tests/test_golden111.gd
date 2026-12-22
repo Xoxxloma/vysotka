@@ -423,7 +423,7 @@ static func _wave_text(wave: Array) -> String:
 ## the chief, PalaceForce).
 static func _role_tiers() -> Dictionary:
 	var by_tier: Dictionary[int, Array] = {
-		1: [LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SUPPORT, LevelTable.SHOOTER, LevelTable.JUMPER, LevelTable.KAMIKAZE],
+		1: [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE],
 		2: Tiers.NEW_ROLES,
 		3: OfficeForce.ROLES + [ChiefRoom.ROLE],
 		4: PalaceForce.ROLES,

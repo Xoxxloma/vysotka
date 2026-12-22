@@ -54,7 +54,7 @@ static func stand_in(rows: Array, level: int, path: StringName, layout: RoomLayo
 static func heavy(level: int, layout: RoomLayout = null) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
 		return OfficeForce.NOMENKLATURA if OfficeForce.open_floor(layout) else OfficeForce.DEPARTMENT
-	return Tiers.LOADER if level >= 2 else LevelTable.BRUTE
+	return Tiers.LOADER if level >= 2 else Roles.BRUTE
 
 
 ## The mass of `level` (Уплотнение's tenants): tier 1's creep, tiers 2-3 the
@@ -62,4 +62,4 @@ static func heavy(level: int, layout: RoomLayout = null) -> StringName:
 static func mass(level: int) -> StringName:
 	if level >= 4 and not Tiers.is_roof(level):
 		return PalaceForce.CORPS if PalaceForce.LIVE.has(PalaceForce.CORPS) else OfficeForce.DEPARTMENT
-	return Tiers.SHOCK if level >= 2 else LevelTable.CREEP
+	return Tiers.SHOCK if level >= 2 else Roles.CREEP

@@ -138,10 +138,10 @@ func test_a_soft_room_s_waves_creeps_and_shooters() -> bool:
 			var rows: Array = room["rows"]
 			var tag := "seed %d room %d (%s)" % [seed, room["ordinal"], room["type"]]
 			if int(room["ordinal"]) > 3:
-				late_brutes += _count(rows, [LevelTable.BRUTE] as Array[StringName])
+				late_brutes += _count(rows, [Roles.BRUTE] as Array[StringName])
 				continue
 			soft_rooms += 1
-			healers += _count(rows, [LevelTable.SUPPORT] as Array[StringName])
+			healers += _count(rows, [Roles.SUPPORT] as Array[StringName])
 			if not MILD.has(room["type"]):
 				wrong.append("%s: its type" % tag)
 			if _count(rows, SOFT.HARD) > 0:
@@ -204,12 +204,12 @@ func _build() -> void:
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {
-		LevelTable.CREEP: StubEnemy.make_scene(LevelTable.CREEP, "Крип"),
-		LevelTable.BRUTE: StubEnemy.make_scene(LevelTable.BRUTE, "Громила"),
-		LevelTable.SUPPORT: StubEnemy.make_scene(LevelTable.SUPPORT, "Поддержка"),
-		LevelTable.SHOOTER: StubEnemy.make_scene(LevelTable.SHOOTER, "Стрелок"),
-		LevelTable.JUMPER: StubEnemy.make_scene(LevelTable.JUMPER, "Прыгун"),
-		LevelTable.KAMIKAZE: StubEnemy.make_scene(LevelTable.KAMIKAZE, "Камикадзе"),
+		Roles.CREEP: StubEnemy.make_scene(Roles.CREEP, "Крип"),
+		Roles.BRUTE: StubEnemy.make_scene(Roles.BRUTE, "Громила"),
+		Roles.SUPPORT: StubEnemy.make_scene(Roles.SUPPORT, "Поддержка"),
+		Roles.SHOOTER: StubEnemy.make_scene(Roles.SHOOTER, "Стрелок"),
+		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
+		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
 		RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая"),
 	}
 	_director.setup(_arena, _player, _waves, scenes)

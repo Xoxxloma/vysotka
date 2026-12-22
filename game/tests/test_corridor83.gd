@@ -68,7 +68,7 @@ func _build(real_hero: bool, real_enemies: bool = false, tiers: int = 2) -> void
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {RunDirector.BOSS: StubEnemy.make_scene(RunDirector.BOSS, "Трёхликая")}
-	var roles: Array[StringName] = [&"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.SHOCK, Tiers.FIXER, Tiers.FUSED]
+	var roles: Array[StringName] = [&"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.SHOCK, Tiers.FIXER, Tiers.FUSED]
 	if not real_enemies:
 		roles.append_array([&"creep", &"brute"] as Array[StringName])
 	for role: StringName in roles:

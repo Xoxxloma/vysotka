@@ -51,15 +51,15 @@ func test_tier_1_has_twice_the_brutes_the_waves_as_many() -> bool:
 			for path: StringName in [TierPlan.FLATS, TierPlan.STAIRS]:
 				for tier: int in [1, 2]:
 					Tuning.remove_modifiers(SOURCE)
-					var now := TierPlan.waves_of(type, second_half, true, path, LevelTable.CREEP, [], tier)
+					var now := TierPlan.waves_of(type, second_half, true, path, Roles.CREEP, [], tier)
 					_knob(&"roles/brute_share", 1.0)
-					var before := TierPlan.waves_of(type, second_half, true, path, LevelTable.CREEP, [], tier)
+					var before := TierPlan.waves_of(type, second_half, true, path, Roles.CREEP, [], tier)
 					var label := "%s %s %s tier %d" % [type, "2nd half" if second_half else "1st half", path, tier]
-					var brutes := _count(before, LevelTable.BRUTE)
+					var brutes := _count(before, Roles.BRUTE)
 					if brutes == 0:
 						continue
 					rooms += 1
-					check_eq(_count(now, LevelTable.BRUTE), brutes * 2 if tier == 1 else brutes, "§8ям.12б %s: the brutes" % label)
+					check_eq(_count(now, Roles.BRUTE), brutes * 2 if tier == 1 else brutes, "§8ям.12б %s: the brutes" % label)
 					check_eq(_total(now), _total(before), "%s: as many enemies" % label)
 					check_eq(now.size(), before.size(), "%s: as many waves" % label)
 	check(rooms >= 8, "control: rooms with brutes %d" % rooms)

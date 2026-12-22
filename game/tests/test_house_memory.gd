@@ -149,7 +149,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 	var director := RunDirector.new()
 	add_node(director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, player, waves, scenes)
 	# Find the path the first fork offers on this seed and make it the favourite.
@@ -227,7 +227,7 @@ func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
 	var director := RunDirector.new()
 	add_node(director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, player, waves, scenes)
 	director.begin(2803)

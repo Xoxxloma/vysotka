@@ -168,7 +168,7 @@ func test_his_fall_clears_his_hall_and_nothing_of_his_reaches_the_roof() -> bool
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SUPPORT, LevelTable.SHOOTER, LevelTable.JUMPER, LevelTable.KAMIKAZE,
+	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
 			Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)

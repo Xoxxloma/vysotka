@@ -14,7 +14,7 @@
 ## rooms.
 ##
 ## The code (game-developer's e124de1): Jumper (is_leaping, is_stuck, aim_point,
-## aim_follows), Kamikaze (is_lit, fuse_left), TierPlan.late_specials, LevelTable.
+## aim_follows), Kamikaze (is_lit, fuse_left), TierPlan.late_specials, Roles.
 ## Until the code holds `jumper/hp`, PENDING.
 extends "res://tests/qa/qa_base.gd"
 
@@ -261,9 +261,9 @@ func test_the_late_specials_draw() -> bool:
 		sizes[drawn.size()] = true
 		for role: StringName in drawn:
 			kinds[role] = true
-		check(drawn.count(LevelTable.KAMIKAZE) <= 1, "§7 never two kamikazes in a wave: %s" % [drawn])
+		check(drawn.count(Roles.KAMIKAZE) <= 1, "§7 never two kamikazes in a wave: %s" % [drawn])
 	check(sizes.keys().all(func(n: int) -> bool: return n == 1 or n == 2) and sizes.size() == 2, "§8c.15 (R-52) 1 or 2 a room: %s" % [sizes.keys()])
-	check(kinds.has(LevelTable.KAMIKAZE) and kinds.has(LevelTable.JUMPER) and kinds.size() == 2, "§8c.15 each a kamikaze or a jumper: %s" % [kinds.keys()])
+	check(kinds.has(Roles.KAMIKAZE) and kinds.has(Roles.JUMPER) and kinds.size() == 2, "§8c.15 each a kamikaze or a jumper: %s" % [kinds.keys()])
 	for row: Array in [[TierPlan.FIGHT, false], [TierPlan.HORDE, false], [TierPlan.SKIRMISH, true], [TierPlan.ELITE, true]]:
 		check((TierPlan.late_specials(row[0], row[1], rng) as Array).is_empty(), "§8c.15 none in a %s %s" % [row[0], "past the middle" if row[1] else "before the middle"])
 	await finish()

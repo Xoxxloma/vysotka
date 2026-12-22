@@ -176,7 +176,6 @@ KitItem
 Layers
 LedBoard
 LegsFromRun
-LevelTable
 LightPoster
 Loader
 LoaderLook
@@ -239,6 +238,7 @@ ResidentTalk
 RestChoiceScreen
 RewardPickup
 Rivet
+Roles
 RoofAntenna
 RoofBeam
 RoofChoice

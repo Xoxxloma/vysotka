@@ -23,7 +23,7 @@ func _player(at: Vector3) -> Player:
 
 func test_every_room_of_the_run_has_two_door_places_in_its_far_wall() -> bool:
 	var ids: Array[StringName] = RoomTemplates.FIGHT_IDS.duplicate()
-	ids.append(LevelTable.REST_TEMPLATE)
+	ids.append(RoomTemplates.TIER_REST)
 	for id in ids:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
@@ -64,7 +64,7 @@ func test_arena_builds_closed_doors_looking_into_the_room() -> bool:
 		check(door.global_basis.z.is_equal_approx(Vector3.BACK), "door %d of a north wall looks south, into the room" % index)
 		check(door.get_entry_point().z > place.y, "its entry point is inside the room")
 		check_eq(door.get_label(), "", "a closed door has no sign")
-	var side := _arena(LevelTable.REST_TEMPLATE)
+	var side := _arena(RoomTemplates.TIER_REST)
 	var inward := side.get_doors()[0].global_basis.z
 	check(inward.is_equal_approx(Vector3.LEFT), "a door of the east wall looks west, got %s" % inward)
 	arena.build(RoomTemplates.make(&"block"))

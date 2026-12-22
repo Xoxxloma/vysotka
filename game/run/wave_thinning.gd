@@ -10,7 +10,7 @@
 ## would keep every one of them.
 extends RefCounted
 
-const MASS: Array[StringName] = [LevelTable.CREEP, Tiers.SHOCK]
+const MASS: Array[StringName] = [Roles.CREEP, Tiers.SHOCK]
 
 
 ## `rows` (the room's waves, lists of {role, elite}) with `scale` of each wave

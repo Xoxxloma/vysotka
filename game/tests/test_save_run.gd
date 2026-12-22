@@ -47,7 +47,7 @@ func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	var director := RunDirector.new()
 	add_node(director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	director.setup(arena, player, waves, scenes)
 	check(MetaStore.run_in_progress().is_empty(), "control: no mark before the run")

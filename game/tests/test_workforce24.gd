@@ -42,16 +42,16 @@ func _count(rows: Array, role: StringName) -> int:
 
 
 func test_the_swap_no_tier_1_enemy_and_0_75_a_creep_slot() -> bool:
-	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, LevelTable.SUPPORT, [LevelTable.JUMPER, LevelTable.KAMIKAZE], 2)
+	var rows := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, Roles.SUPPORT, [Roles.JUMPER, Roles.KAMIKAZE], 2)
 	# §8як.17: the healer comes by its share (role_shares) - one put in its place here.
-	(rows[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
-	var creeps := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP).size()
+	(rows[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
+	var creeps := (rows[0] as Array).filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.CREEP).size()
 	Workforce.swap(rows)
 	for role in _roles(rows):
 		check(not Workforce.TIER1.has(role), "§8яв.2 no tier 1's role: %s" % role)
 	check_eq(_count([rows[0]], Tiers.SHOCK), roundi(float(creeps) * 0.75), "§8яв.3а a creep slot 0.75 shock-worker (of %d)" % creeps)
 	check(_count(rows, Tiers.LOADER) > 0 and _count(rows, Tiers.WELDER) > 0 and _count(rows, Tiers.INSPECTOR) > 0, "§8яв.2 the brute's, the shooter's, the healer's: %s" % [_roles(rows)])
-	var elite_healer := [[{"role": LevelTable.SUPPORT, "elite": true}]]
+	var elite_healer := [[{"role": Roles.SUPPORT, "elite": true}]]
 	Workforce.swap(elite_healer)
 	check_eq((elite_healer[0] as Array)[0]["role"], Tiers.SHOCK, "§8яв.2 the inspector never an elite")
 	return true
@@ -72,9 +72,9 @@ func test_one_new_a_room_and_the_assigned_in_the_second_wave() -> bool:
 	# second wave, t2/inspector_fights 0); one a wave (the lead; one a room before).
 	var fight := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.STAIRS, Tiers.SHOCK, [], 2)
 	var all_met := {Tiers.SHOCK: true, Tiers.WELDER: true, Tiers.LOADER: true, Tiers.FIXER: true, Tiers.FUSED: true, Tiers.INSPECTOR: true}
-	(fight[1] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
-	(fight[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
-	(fight[2] as Array).append({"role": LevelTable.SUPPORT, "elite": false})
+	(fight[1] as Array).append({"role": Roles.SUPPORT, "elite": false})
+	(fight[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
+	(fight[2] as Array).append({"role": Roles.SUPPORT, "elite": false})
 	Workforce.compose(fight, TierPlan.FIGHT, 3, all_met, [] as Array[StringName])
 	check_eq(_count([fight[1]], Tiers.INSPECTOR), 1, "§8як.17 the healer's share an inspector")
 	check_eq(_count([fight[2]], Tiers.INSPECTOR), 1, "§8як.17 one inspector a wave (two healers' places: one)")

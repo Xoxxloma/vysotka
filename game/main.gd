@@ -3,8 +3,7 @@
 ## the drum, the interface and the run log; the rules live in those systems,
 ## not here. The install screen lives in RunOverlay, the settings file in Tuning.
 ##
-## Command line (after `--`): seed=123456 starts that run; level=2 starts it on
-## the second level (the knob `run/start_level`).
+## Command line (after `--`): seed=123456 starts that run.
 ## F6 (`range_toggle`) leaves the run for the shooting range (range.tscn); F6
 ## there comes back to a new run. The build for people (Tuning.public_build)
 ## has neither the F1 panel nor the host's keys.
@@ -99,9 +98,6 @@ func _ready() -> void:
 	# Rules §8яж (A6): the end screens' results are the log's sum.
 	director.stats_source = run_log.end_stats
 
-	var start_level := _user_argument("level", 0)
-	if start_level > 0:
-		Tuning.set_value(&"run/start_level", float(start_level))
 	var run_seed := _take_seed()
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)

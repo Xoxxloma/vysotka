@@ -566,8 +566,6 @@ func _begin_run() -> void:
 		"unlock_stage": Upgrades.LEVELS.stage(),  # Task 67: the stage of the cards' levels opened (0-4).
 		"house_stage": Upgrades.LEVELS.house_stage(),  # Task 80.4: the house's growth, by the wins alone (0-4).
 		"drum_enabled": _drum != null and _drum.is_enabled(),
-		# The waves set: the playtest record sorts runs by it.
-		"waves_set": roundi(_tuned(&"level/waves_set", -1.0)),
 		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
 		"house": _director.call(&"house_answers") if _director != null and _director.has_method(&"house_answers") else [],
 		"tuning_changed": changed,
@@ -613,7 +611,7 @@ func _on_room_started(info: Dictionary) -> void:
 		_drops_on_level = 0
 		_drop_numbers.clear()
 	_level = level
-	# Rules §8с.9: a tier's rooms say their tier (run/structure 0's level 2 is tier 1's).
+	# Rules §8с.9: a tier's rooms say their tier; a room with no type is counted as tier 1's.
 	var tier: int = level if info.has("type") else 1
 	if tier != _tier_now:
 		_tier_sec[str(_tier_now)] = _round(_clock - _tier_from)

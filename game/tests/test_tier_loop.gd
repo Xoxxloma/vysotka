@@ -79,10 +79,10 @@ func test_the_next_wave_at_the_share_killed() -> bool:
 ## comes by his share.
 func test_no_healer_in_the_fights_second_wave() -> bool:
 	Tuning.remove_modifiers(SOURCE)
-	var late := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(late[1]).has(LevelTable.SUPPORT), "§8як.17 the second half: none in the second wave")
-	var early := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.FLATS, LevelTable.CREEP)
-	check(not _roles(early[1]).has(LevelTable.SUPPORT), "the first half: none")
+	var late := TierPlan.waves_of(TierPlan.FIGHT, true, true, TierPlan.FLATS, Roles.CREEP)
+	check(not _roles(late[1]).has(Roles.SUPPORT), "§8як.17 the second half: none in the second wave")
+	var early := TierPlan.waves_of(TierPlan.FIGHT, false, true, TierPlan.FLATS, Roles.CREEP)
+	check(not _roles(early[1]).has(Roles.SUPPORT), "the first half: none")
 	return true
 
 

@@ -360,8 +360,8 @@ func _build() -> void:
 	_waves = add_node(WaveDirector.new()) as WaveDirector
 	_director = add_node(RunDirector.new()) as RunDirector
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	var roles: Array[StringName] = [LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SUPPORT, LevelTable.SHOOTER, LevelTable.JUMPER,
-		LevelTable.KAMIKAZE, Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED, ChiefRoom.ROLE]
+	var roles: Array[StringName] = [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER,
+		Roles.KAMIKAZE, Tiers.SHOCK, Tiers.LOADER, Tiers.WELDER, Tiers.INSPECTOR, Tiers.FIXER, Tiers.FUSED, ChiefRoom.ROLE]
 	roles.append_array(OfficeForce.ROLES)
 	for role: StringName in roles:
 		scenes[role] = StubEnemy.make_scene(role, String(role))

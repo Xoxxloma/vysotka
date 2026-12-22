@@ -71,36 +71,27 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 	return out
 
 
-## One door further; two, to a rest and to a fight, in front of the choice room.
-## In a tier (rules §8а.5): at a fork the ways of the building, a hint over each.
+## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
 func _open_doors() -> void:
 	var doors := d._arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
 	var boss := false
-	if d.run.tier != null:
-		if d.run.tier.type_of(d.run.room + 1) == TierPlan.BOSS:
-			boss = true
-			# Rules §8а.12: the sign over the door to the boss, her three lines;
-			# §8с.1: tier 2's, its stand-in's.
-			labels = [boss_sign(d.run.level)]
-		elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
-			kinds = fork_paths(doors.size(), d._talks_part._house_path_due())
-			labels = []
-			d._fork_edits = {}
-			if d.rewards_on():
-				# Rules §8б.19: what each path does to the run after the fork first,
-				# then the hints - each promises only that.
-				d._fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunDirector.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
-			for path in kinds:
-				labels.append(TierPlan.hint_8b(d._fork_edits[path], d.run.level) if d._fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
-	elif LevelTable.is_choice_room(d.run.room + 1) and d.has_drum() and doors.size() >= 2:
-		var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
-		kinds = [Door.KIND_REST, Door.KIND_FIGHT]
-		var heal := roundi(d._tuned(&"rest/heal"))
-		# Task 79.8: no «здоровье +0» - the psychosis alone when the rest heals nothing.
-		var rest := Strings.of(RunDirector.LABEL_REST) % [heal, roundi(relief)] if heal > 0 else Strings.of(RunDirector.LABEL_REST_PLAIN) % roundi(relief)
-		labels = [rest, Strings.of(RunDirector.LABEL_FIGHT)]
+	if d.run.tier.type_of(d.run.room + 1) == TierPlan.BOSS:
+		boss = true
+		# Rules §8а.12: the sign over the door to the boss, her three lines;
+		# §8с.1: tier 2's, its stand-in's.
+		labels = [boss_sign(d.run.level)]
+	elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
+		kinds = fork_paths(doors.size(), d._talks_part._house_path_due())
+		labels = []
+		d._fork_edits = {}
+		if d.rewards_on():
+			# Rules §8б.19: what each path does to the run after the fork first,
+			# then the hints - each promises only that.
+			d._fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunDirector.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+		for path in kinds:
+			labels.append(TierPlan.hint_8b(d._fork_edits[path], d.run.level) if d._fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [d._arena.layout.id, doors.size(), kinds.size()])
 		return
@@ -115,7 +106,7 @@ func _open_doors() -> void:
 	if kinds.size() == 1 and not boss:
 		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
-	if d.run.tier != null and kinds.size() >= 2:
+	if kinds.size() >= 2:
 		d._talks_part._close_favourite(doors, kinds)
 	d.doors_opened.emit(kinds)
 
@@ -184,47 +175,36 @@ func _on_door_entered(kind: StringName) -> void:
 	d._drop_pickups()
 	d._drop_rewards()
 	d._rewards_part._drop_upgrades()
-	if d.run.tier != null:
-		if d.room_type() == TierPlan.BOSS:
-			# Rules §8с.1: out of the boss's room of a tier the run goes on from -
-			# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
-			d._rooms_before_tier += d.run.room
-			_through_dark(d._enter_tier.bind(d.run.level + 1))
-			return
-		# Task 49.P3: the stairs' way up into the stash first; its door on to room 1.
-		if stash.due():
-			_through_dark(stash.start)
-			return
-		# The neighbours' tour: its tier's last resident behind - the next tier's first.
-		var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
-		if stop.x > 0:
-			_through_dark(d._f1_part.start_tour.bind(stop.x, stop.y))
-			return
-		if TierPlan.PATHS.has(kind):
-			d.run.path = kind
-			Events.path_chosen.emit(kind)
-			if d._fork_edits.has(kind):
-				# Rules §8б.18: the path changes the run up to the next fork.
-				var before: Array[Dictionary] = d.run.tier.rooms.duplicate(true)
-				d.run.tier.apply_edit(d._fork_edits[kind])
-				d.path_edited.emit(kind, TierPlan.edit_text(d._fork_edits[kind], before))
-			# Rules §8ям.1: the path's decrees as many as before - none in the vents,
-			# never two in a row.
-			d.run.tier.fix_decrees(d.run.room, d.run.run_seed, kind)
-		d._fork_edits = {}
-		d.run.room += 1
-		_through_dark(d._start_room.bind(true))
+	if d.room_type() == TierPlan.BOSS:
+		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
+		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
+		d._rooms_before_tier += d.run.room
+		_through_dark(d._enter_tier.bind(d.run.level + 1))
 		return
+	# Task 49.P3: the stairs' way up into the stash first; its door on to room 1.
+	if stash.due():
+		_through_dark(stash.start)
+		return
+	# The neighbours' tour: its tier's last resident behind - the next tier's first.
+	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
+	if stop.x > 0:
+		_through_dark(d._f1_part.start_tour.bind(stop.x, stop.y))
+		return
+	if TierPlan.PATHS.has(kind):
+		d.run.path = kind
+		Events.path_chosen.emit(kind)
+		if d._fork_edits.has(kind):
+			# Rules §8б.18: the path changes the run up to the next fork.
+			var before: Array[Dictionary] = d.run.tier.rooms.duplicate(true)
+			d.run.tier.apply_edit(d._fork_edits[kind])
+			d.path_edited.emit(kind, TierPlan.edit_text(d._fork_edits[kind], before))
+		# Rules §8ям.1: the path's decrees as many as before - none in the vents,
+		# never two in a row.
+		d.run.tier.fix_decrees(d.run.room, d.run.run_seed, kind)
+	d._fork_edits = {}
 	d.run.room += 1
-	if d.run.room > LevelTable.room_count():
-		d.run.room = 1
-		d.run.level += 1
-		d.run.install_used = false
-		d._heal(d._tuned(&"level/heal"))
-		# The install mark of the drum widget.
-		Events.drum_changed.emit()
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	_through_dark(d._start_room.bind(kind != Door.KIND_REST))
+	_through_dark(d._start_room.bind(true))
 
 
 ## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); at
@@ -297,8 +277,8 @@ func _announce_intruder() -> void:
 
 
 ## Rules §8р.1: the notices' set of the room in progress - the stairs between
-## the tiers (room 0 of tier 2), the boss's room by its tier, a tier's rooms (the
-## old levels of §8: tier 1's).
+## the tiers (room 0 of tier 2), the boss's room by its tier, a tier's rooms (tier 1's
+## with no run).
 func board_set() -> StringName:
 	if d.run == null or d.run.tier == null:
 		return LedBoard.T1

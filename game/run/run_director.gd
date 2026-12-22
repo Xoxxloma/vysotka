@@ -1,14 +1,6 @@
-## Drives one run (rules, section 8): two levels of six rooms. A room is its
-## waves, then +`room/heal`, then the doors in the far wall open and the player
-## leaves by himself; after the third room there are two doors, to a rest and to
-## a fight. After the sixth room of the first level comes the second level
-## (+`level/heal`, the install of the level is free again); after the sixth room
-## of the second one the run is won. Death ends it.
-##
-## An elite that dies may drop a drum module. Picking it up pauses the game for
-## the install screen: the interface listens to install_offered() and answers
-## with install(), scrap() or leave(). One install per level; after it a module
-## that is picked up goes to scrap.
+## Drives one run (rules §8а, §8с): the tiers from the first room to the boss (TierPlan), up the
+## stairs to the next tier, the roof last. A room is its waves, then +`room/heal`, then the doors in
+## the far wall open and the player leaves by himself; death ends the run, the last boss's fall wins it.
 ##
 ## It owns no visuals. The scene that composes the game (main.gd) creates the
 ## arena, the player and the wave director and hands them over with setup(), and
@@ -140,7 +132,7 @@ const DEFAULT_SCENE_PATHS: Dictionary[StringName, String] = {
 	CREEP: "res://enemies/creep.tscn", BRUTE: "res://enemies/brute.tscn",
 	SUPPORT: "res://enemies/support.tscn", SHOOTER: "res://enemies/shooter.tscn",
 	# Rules §8в.15 (task 10) the late specials, §8т (task 21) the workshops' roles, §8яв.1 (task 24) tier 2's three.
-	LevelTable.JUMPER: "res://enemies/jumper.tscn", LevelTable.KAMIKAZE: "res://enemies/kamikaze.tscn",
+	Roles.JUMPER: "res://enemies/jumper.tscn", Roles.KAMIKAZE: "res://enemies/kamikaze.tscn",
 	Tiers.FIXER: "res://enemies/fixer.tscn", Tiers.FUSED: "res://enemies/fused.tscn", Tiers.SHOCK: "res://enemies/shock.tscn",
 	Tiers.LOADER: "res://enemies/loader.tscn", Tiers.WELDER: "res://enemies/welder.tscn", Tiers.INSPECTOR: "res://enemies/inspector.tscn",
 	# §8ях (task 71): tier 3's - «Отдел», the Nomenklatura man, the chief, the typist, the copier, the courier.
@@ -207,14 +199,11 @@ const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 ## its wall, its floor free this wide round it.
 const NOTES_MAX := 2
 const TUNING: Dictionary[StringName, float] = {
-	## Health given back when a fight room is cleared, on entering the second level, in a rest room.
+	## Health given back when a fight room is cleared, in a rest room.
 	&"room/heal": 0.0,
-	&"level/heal": 25.0,
 	&"rest/heal": 0.0,  # Task 79.8: 0 (was 30).
 	## The chance that a dead elite drops a module: §8.10, 0 since §3а (Q-15).
 	&"loot/module_chance": 0.0,
-	## The level a run starts on: 1 or 2.
-	&"run/start_level": 1.0,
 	## Rules §8з.3 (task 15): 1, a run of the tier begins in the basement (its door
 	## to the tier's first room, the purchases before the climb at its bench and
 	## seat); 0, as before: the screen «Перед подъёмом» (meta/shop) or the first room.
@@ -269,15 +258,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roof/intro": 1.0,
 }
 ## Keys other scripts own the defaults of.
-const ELITES_KEY := &"level/elites"
-const RELIEF_KEY := &"rest/psychosis_relief"
 const LABEL_NEXT := &"RUN_LABEL_NEXT"
-const LABEL_FIGHT := &"RUN_LABEL_FIGHT"
-## Rules §8.4 (D-038): the rest door says it heals (`rest/heal`) and how much
-## psychosis it takes (`rest/psychosis_relief`).
-const LABEL_REST := &"RUN_LABEL_REST"
-## Task 79.8: the rest door when the rest heals nothing (rest/heal 0) - psychosis only.
-const LABEL_REST_PLAIN := &"RUN_LABEL_REST_PLAIN"
 const CAPTION_KIND := &"info"
 
 
@@ -429,7 +410,7 @@ var _roof_live: bool = false
 var _start_pick_open: bool = false
 var _start_picked: bool = false
 var _start_pick_door: StringName = &""
-## The waves of the room in progress as LevelTable.room() made them: each a list of {role, elite}. Empty in a rest room.
+## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var _room_waves: Array = []
 var _loot_rng: RandomNumberGenerator
 ## Modules lying in the room.
@@ -610,8 +591,8 @@ func bind_drum(controller: DrumController) -> void:
 		_teacher.bind_drum(controller)
 
 
-## Starts a new run in the first room of `start_level` (0: the level of `run/start_level`).
-func begin(run_seed: int, start_level: int = 0) -> void:
+## Starts a new run: the tier's plan by the seed, its first room (or the basement before it).
+func begin(run_seed: int) -> void:
 	_doors_part._cover_start()
 	_events_part._drop_resident()
 	run = RunState.start(run_seed)
@@ -661,18 +642,15 @@ func begin(run_seed: int, start_level: int = 0) -> void:
 		_teacher.reset()
 	if _trail != null:
 		_trail.reset()
-	var level := start_level if start_level > 0 else roundi(_tuned(&"run/start_level"))
-	run.level = clampi(level, 1, LevelTable.level_count())
-	if is_tier():
-		# Task 6: one tier from the first room to the boss; its first rooms on a
-		# path of the seed's choosing, till the first fork.
-		run.level = 1
-		run.tier = TierPlan.build(run_seed)
-		var first := RandomNumberGenerator.new()
-		first.seed = hash([run_seed, &"path"])
-		run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
-		# Rules §8ям.1 (task 31): the tier's decrees with its plan and first path.
-		run.tier.lay_decrees(run_seed, run.path)
+	# Rules §8а: one tier from the first room to the boss; its first rooms on a
+	# path of the seed's choosing, till the first fork.
+	run.level = 1
+	run.tier = TierPlan.build(run_seed)
+	var first := RandomNumberGenerator.new()
+	first.seed = hash([run_seed, &"path"])
+	run.path = TierPlan.PATHS[first.randi_range(0, TierPlan.PATHS.size() - 1)]
+	# Rules §8ям.1: the tier's decrees with its plan and first path.
+	run.tier.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
 	_killer = ""
 	_killer_kind = ""
@@ -874,11 +852,6 @@ func _price(key: StringName) -> int:
 	return maxi(roundi(TierRewards.tuned(key)), 0)
 
 
-## True when the run is the tier of task 6 (`run/structure` 1, rules §8а).
-func is_tier() -> bool:
-	return roundi(TierPlan.tuned(&"run/structure")) == 1
-
-
 ## True when the rewards of rules §8б hold for this run (task 8): a tier and
 ## `run/rewards` 1.
 func rewards_on() -> bool:
@@ -888,7 +861,7 @@ func rewards_on() -> bool:
 
 
 ## The type of the room in progress in a tier (TierPlan.*; the stairs between the tiers
-## Tiers.STAIRWAY, the stash after them Tiers.STASH, an easter's rooms §8яяа); empty on the old levels.
+## Tiers.STAIRWAY, the stash after them Tiers.STASH, an easter's rooms §8яяа); empty with no run.
 func room_type() -> StringName:
 	if run == null or run.tier == null:
 		return &""
@@ -902,8 +875,7 @@ func on_stairs() -> bool:
 	return run != null and run.tier != null and run.room == 0 and run.level >= 2 and _room_info.get("type", &"") == Tiers.STAIRWAY
 
 
-## Rules §8с.1: the tier the run is on (1, 2); 0 outside a tier (run/structure 0,
-## whose level 2 is a level of tier 1).
+## Rules §8с.1: the tier the run is on; 0 with no run.
 func tier_number() -> int:
 	return run.level if run != null and run.tier != null else 0
 
@@ -969,7 +941,7 @@ func _summary() -> Dictionary:
 		"host": _host_arena,
 		"level": run.level,
 		"room": run.room,
-		"rooms": run.tier.size() if run.tier != null else LevelTable.room_count(),
+		"rooms": run.tier.size() if run.tier != null else 0,
 		"seed": run.run_seed,
 		"killer": _killer,
 		"time_sec": elapsed,
@@ -1058,10 +1030,6 @@ func _warm_in_shelter() -> void:
 	EnemyWarmup.warm_idle(self, _rooms_part._warm_scenes(), _player,
 		func() -> bool: return body == null or body.velocity.length() < 0.1,
 		func() -> bool: return in_basement())
-
-
-func _make_waves(rows: Array, rules: Array = [], scaled: bool = true) -> Array[WaveDef]:
-	return _rooms_part._make_waves(rows, rules, scaled)
 
 
 func _on_room_cleared() -> void:

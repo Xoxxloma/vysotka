@@ -44,15 +44,15 @@ func test_the_knob() -> bool:
 ## and elite as they were - the more are creeps.
 func test_every_wave_a_fifth_larger_the_more_creeps() -> bool:
 	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
-		var plain := TierPlan.waves_of(type, true, true, TierPlan.FLATS, LevelTable.SHOOTER, [], 2)
-		var late := TierPlan.waves_of(type, true, true, TierPlan.FLATS, LevelTable.SHOOTER, [], 2, 1.2)
+		var plain := TierPlan.waves_of(type, true, true, TierPlan.FLATS, Roles.SHOOTER, [], 2)
+		var late := TierPlan.waves_of(type, true, true, TierPlan.FLATS, Roles.SHOOTER, [], 2, 1.2)
 		check_eq(late.size(), plain.size(), "%s: as many waves" % type)
 		for index in plain.size():
 			var was: Array = plain[index]
 			var now: Array = late[index]
 			check_eq(now.size(), roundi(was.size() * 1.2), "§8ял.6 %s wave %d: %d -> ×1.2" % [type, index + 1, was.size()])
 			var others := func(wave: Array) -> int:
-				return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] != LevelTable.CREEP or enemy.get("elite", false)).size()
+				return wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] != Roles.CREEP or enemy.get("elite", false)).size()
 			check_eq(others.call(now), others.call(was), "%s wave %d: the others as they were" % [type, index + 1])
 	return true
 

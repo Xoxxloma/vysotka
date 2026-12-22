@@ -124,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 `Enemy` (`enemy.gd`) — база, группа `enemies`.
 
 - `setup(target, nav)` до `add_child`; `spawn_in(duration)` или `enter_from(...)` сразу после; `is_active()`.
-- `role` (или `const ROLE`), `display_name`; сцена по роли — `RunDirector.DEFAULT_SCENES`.
+- `role` (или `const ROLE`), `display_name`; сцена по роли — `RunDirector.DEFAULT_SCENES`. Имена ролей яруса 1 — `Roles` (`run/roles.gd`, начало реестра ролей, срез 3.1 задания 111).
 - `make_elite()` до `add_child`: размер ×1.2, здоровье ×2, урон ×1.3, ярче красный, объявление «ЭЛИТА» (золота нет с D-043). `give_shield`, `add_guard` / `guard_of` — стражи (`BruteArmor`, `EliteShield`, `Guards`).
 - `apply_knockback`, `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`; захват: `can_be_grabbed`, `grab`, `release`, `throw_along`, `is_held`, `is_thrown`.
 - Шахта и провалы: враг сам проверяет `Arena.shaft_at` / `Arena.drop_at`; брошенный падает при любом пересечении, отброшенный — на скорости от `shaft/min_speed`.
@@ -210,7 +210,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 |---|---|
 | `check.ps1 [-Filter] [-SmokeFrames]` | гейт (выше) |
 | `build.ps1 [-Commit <sha>] [-Out windows] [-SkipCheck] [-SmokeFrames] [-Slice] [-AllowTodo] [-Public] [-Mac]` | сборка под Windows; `-Commit` собирает в отдельном рабочем дереве, `-Out` — папка в `build\`; `-Public`/`-Mac` — сборка для людей (признак `public`: без F1 и клавиш хоста, баланс из `game/public/tuning.cfg` внутри pck, папка пользователя `Vysotka`) в `build\<Out>-public\`: zip для Windows и универсальный ad-hoc .app для Mac, в каждом «Как запустить.txt» |
-| `play.ps1 [-Seed N] [-Playground]` | запуск в окне; начать с яруса 2 или крыши — ручка `run/start_tier` (`-Level` при `run/structure` 1 не действует) |
+| `play.ps1 [-Seed N] [-Playground]` | запуск в окне; начать с яруса 2 или крыши — ручка `run/start_tier` |
 | `art_test.ps1` | сцена проверки арта |
 | `soak_many.ps1` / `.gd` | бот на многих сидах |
 | `bench.ps1` / `.gd` | замер кадра |

@@ -16,16 +16,16 @@ static func apply(rows: Array, tier: int) -> Array:
 		return rows
 	var share := maxf(Tuning.f(&"roles/brute_share", TUNING[&"roles/brute_share"]), 0.0)
 	for wave: Array in rows:
-		var brutes: Array = wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.BRUTE and not enemy.get("elite", false))
+		var brutes: Array = wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.BRUTE and not enemy.get("elite", false))
 		if brutes.is_empty():
 			continue
 		var more := roundi(float(brutes.size()) * share) - brutes.size()
 		for index in range(wave.size() - 1, -1, -1):
 			var enemy: Dictionary = wave[index]
-			if more > 0 and enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false):
-				wave[index] = {"role": LevelTable.BRUTE, "elite": false}
+			if more > 0 and enemy["role"] == Roles.CREEP and not enemy.get("elite", false):
+				wave[index] = {"role": Roles.BRUTE, "elite": false}
 				more -= 1
-			elif more < 0 and enemy["role"] == LevelTable.BRUTE and not enemy.get("elite", false):
-				wave[index] = {"role": LevelTable.CREEP, "elite": false}
+			elif more < 0 and enemy["role"] == Roles.BRUTE and not enemy.get("elite", false):
+				wave[index] = {"role": Roles.CREEP, "elite": false}
 				more += 1
 	return rows

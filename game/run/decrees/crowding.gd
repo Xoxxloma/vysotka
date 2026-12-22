@@ -127,7 +127,7 @@ func _move_in_all() -> void:
 
 ## The tier's ordinary role's scene; null with none (or no waves).
 func _tenant_scene() -> PackedScene:
-	var role := TierForce.mass(director.run.level) if is_instance_valid(director) and director.run != null else LevelTable.CREEP
+	var role := TierForce.mass(director.run.level) if is_instance_valid(director) and director.run != null else Roles.CREEP
 	var scenes: Dictionary = director.get(&"_enemy_scenes") if is_instance_valid(director) else {}
 	return (scenes.get(role) as PackedScene) if is_instance_valid(waves) else null
 

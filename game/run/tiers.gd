@@ -1,9 +1,8 @@
 ## Rules §8с (task 21, idea 3, D-060): a run through the tiers. The tier of
-## task 6 (TierPlan, run/structure 1) is tier 1; after the Trio's fall - when the
+## task 6 (TierPlan) is tier 1; after the Trio's fall - when the
 ## run goes on (RunDirector.is_last_boss) - the stairs (room 0 of tier 2, a rest)
 ## and tier 2 «Цеха», its boss's stand-in the last room. Its knobs, its names,
-## its numbers (t2/*: Tuning modifiers while a room of tier 2 goes on, never
-## under run/structure 0 - its level 2 is a level of tier 1).
+## its numbers (t2/*: Tuning modifiers while a room of tier 2 goes on).
 class_name Tiers
 extends RefCounted
 

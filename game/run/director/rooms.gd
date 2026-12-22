@@ -41,16 +41,12 @@ func _boss_room() -> int:
 	return d.run.tier.size()
 
 
-## Elites of this level the player has not killed yet (the install screen shows
-## the number): the ones alive in the room now, the ones of its waves that have
-## not come yet, and the ones of the rooms of this level still ahead. The room
-## behind the two doors counts only once the player has gone into it. A dead
-## elite, also one that has just dropped its module, is not counted.
+## Elites of the tier the player has not killed yet (the module screen's number): alive in the room
+## now, and one in every elite room ahead. A dead elite, one that has just dropped its module too, is
+## not counted.
 func elites_ahead() -> int:
-	if d.run == null:
+	if d.run == null or d.run.tier == null:
 		return 0
-	if d.run.tier != null:
-		return _tier_elites_ahead()
 	var count := 0
 	for enemy in d._waves.get_enemies():
 		if not is_instance_valid(enemy):
@@ -59,26 +55,14 @@ func elites_ahead() -> int:
 		var health := enemy.get_node_or_null(^"Health") as Health
 		if elite is bool and elite and (health == null or not health.is_dead()):
 			count += 1
-	# The waves of this room that are still to come; none once the waves are stopped.
-	if d._waves.wave_index >= 0:
-		for index in range(d._waves.wave_index + 1, d._room_waves.size()):
-			for enemy: Dictionary in d._room_waves[index]:
-				if enemy.get("elite", false):
-					count += 1
-	var elites := roundi(Tuning.f(RunDirector.ELITES_KEY, LevelTable.DEFAULTS[RunDirector.ELITES_KEY]))
-	for slot in LevelTable.elite_slots(d.run.level, elites):
-		var room: int = slot["room"]
-		# Ahead and not behind the doors of a choice the player has not made yet.
-		if room > d.run.room and not LevelTable.is_choice_room(room):
+	for room in range(d.run.room + 1, d.run.tier.size() + 1):
+		if d.run.tier.type_of(room) == TierPlan.ELITE:
 			count += 1
 	return count
 
 
-## The room starting now is a rest: the tier's rest or the one before the boss; on
-## the old levels (no tier) one entered not to fight (`fight` false, its rest door).
-func _rest_room(fight: bool) -> bool:
-	if d.run == null or d.run.tier == null:
-		return not fight
+## The room starting now is a rest: the tier's rest or the one before the boss.
+func _rest_room() -> bool:
 	return [TierPlan.REST, TierPlan.REST_BOSS].has(d.room_type())
 
 
@@ -86,55 +70,16 @@ func _start_room(fight: bool) -> void:
 	# Rules §8м.2 with task 59.6 (the author: «наверное надо восстанавливать только
 	# в комнатах отдыха»): «Броня» full as a rest starts (the tier's, the one before
 	# the boss; the stairs, _start_stairs) - no more in a fight, an event, the boss's.
-	if _rest_room(fight):
+	if _rest_room():
 		_refill_armor_told()
 	if fight:
 		# Rules §8н.6 (task 19): the kinds of enemy built once, before the fight.
 		d._warm_enemies.call_deferred()
 	# §8н.6: what the loader's threads have finished, held (PropPreload).
 	PropPreload.collect()
-	if d.run.tier != null:
-		# Task 78.3: the house's growth by the stage - laid before the room's enemies come.
-		HOUSE_STAGE.enter(d.run.level, _fighting_ordinal())
-		_start_tier_room()
-		return
-	var elites := roundi(Tuning.f(RunDirector.ELITES_KEY, LevelTable.DEFAULTS[RunDirector.ELITES_KEY]))
-	var row := LevelTable.room(d.run.level, d.run.room, fight, elites)
-	var layout := RoomTemplates.make(row["template"], row["mirrored"])
-	d._arena.build(layout)
-	d._announce_intruder()
-	if d._player.has_method(&"teleport"):
-		# The player's own hard cut: clears velocity, dash and interpolation.
-		d._player.call(&"teleport", d._arena.get_player_spawn())
-	else:
-		d._player.global_position = d._arena.get_player_spawn()
-	d._room_waves = row["waves"]
-	var waves := _make_waves(d._room_waves, row.get("wave_rules", []), row.get("scaled", true))
-	for wave in waves:
-		wave.from_world = row.get("from_world", false)
-	var is_fight: bool = row["kind"] == LevelTable.FIGHT
-	d._room_info = {
-		"level": d.run.level,
-		"room": d.run.room,
-		"rooms": LevelTable.room_count(),
-		"levels": LevelTable.level_count(),
-		"fight": is_fight,
-		"kind": row["kind"],
-		"choice": row["choice"],
-		"layout": layout.id,
-		"waves": waves.size(),
-	}
-	d._loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
-	if is_fight:
-		d._set_state(RunDirector.State.FIGHT)
-		d.room_started.emit(d._room_info.duplicate())
-		d._waves.start(waves, d._arena, d._player, d.run.rng(RunDirector.STREAM_SPAWNS))
-	else:
-		d._waves.stop()
-		d._set_state(RunDirector.State.CLEARED)
-		d.room_started.emit(d._room_info.duplicate())
-		_rest()
-	d._update_drum()
+	# Task 78.3: the house's growth by the stage - laid before the room's enemies come.
+	HOUSE_STAGE.enter(d.run.level, _fighting_ordinal())
+	_start_tier_room()
 
 
 ## Rules §8н.6: one of each kind of the run's enemies (the boss has her own
@@ -168,10 +113,10 @@ func _warm_scenes() -> Array[PackedScene]:
 	return scenes
 
 
-## One WaveDef per wave of the level table; a wave there is a list of {role,
-## elite} (and in the task 2 set `delay`, `apart`), `rules` says for each wave
-## when the next one comes, `scaled` false keeps `wave/count_scale` out.
-func _make_waves(rows: Array, rules: Array = [], scaled: bool = true) -> Array[WaveDef]:
+## One WaveDef per wave of the room's rows; a row is a list of {role, elite} (`delay`, `apart`
+## where given), `rules` says for each wave when the next one comes. `wave/count_scale` stays out:
+## a tier's rows are counted already (TierPlan).
+func _make_waves(rows: Array, rules: Array = []) -> Array[WaveDef]:
 	var waves: Array[WaveDef] = []
 	for index in rows.size():
 		var wave := WaveDef.new()
@@ -183,7 +128,7 @@ func _make_waves(rows: Array, rules: Array = [], scaled: bool = true) -> Array[W
 				continue
 			wave.add(
 				scene, 1, 1 if enemy.get("elite", false) else 0,
-				scaled and not LevelTable.UNSCALED_ROLES.has(role), enemy.get("delay", 0.0), enemy.get("apart", false)
+				false, enemy.get("delay", 0.0), enemy.get("apart", false)
 			)
 		var rule: Dictionary = rules[index] if index < rules.size() else {}
 		wave.next_share = rule.get("next_share", -1.0)
@@ -233,14 +178,6 @@ func _heal_told(amount: float) -> float:
 	return maxf((health.hp if health != null else 0.0) - before, 0.0)
 
 
-## A rest room: accumulated psychosis goes down, nobody is there, the door is open.
-func _rest() -> void:
-	d.run.rests_taken += 1
-	var taken := d._drum.relieve_rest() if d._drum != null else 0.0
-	_rest_caption(_heal_told(d._tuned(&"rest/heal")), taken)
-	d._open_doors()
-
-
 func _on_room_cleared() -> void:
 	if d.state != RunDirector.State.FIGHT:
 		return
@@ -254,32 +191,24 @@ func _on_room_cleared() -> void:
 	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
 	d._mark_run(d._rooms_before_tier + d.run.room)
 	_heal(d._tuned(&"room/heal"))
-	if d.run.tier != null:
-		# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
-		if d.room_type() == TierPlan.BOSS:
-			d._win_tier()
-			return
-		# §8ш.3: the foreman's competition won.
-		if d.room_type() == TierPlan.EVENT:
-			if d._foreman_fight:
-				d._events_part._foreman_prize()
-			else:
-				d._open_doors()
-			return
-		if d.rewards_on():
-			d._rewards_part._tier_room_rewards()
+	# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
+	if d.room_type() == TierPlan.BOSS:
+		d._win_tier()
+		return
+	# §8ш.3: the foreman's competition won.
+	if d.room_type() == TierPlan.EVENT:
+		if d._foreman_fight:
+			d._events_part._foreman_prize()
 		else:
-			d._rewards_part._offer_rewards()
-		# Rules §8ч (task 21): the fused switched off here - their card; a note.
-		_open_fused_cards()
-		d._talks_part._maybe_drop_note()
-		d._open_doors()
+			d._open_doors()
 		return
-	if d.run.level >= LevelTable.level_count() and d.run.room >= LevelTable.room_count():
-		d._close_run(true)
-		d._set_state(RunDirector.State.VICTORY)
-		d.run_ended.emit(d.summary())
-		return
+	if d.rewards_on():
+		d._rewards_part._tier_room_rewards()
+	else:
+		d._rewards_part._offer_rewards()
+	# Rules §8ч (task 21): the fused switched off here - their card; a note.
+	_open_fused_cards()
+	d._talks_part._maybe_drop_note()
 	d._open_doors()
 
 
@@ -319,7 +248,7 @@ func _start_tier_room() -> void:
 	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := d.run.rng(RunDirector.STREAM_TIER)
-	var pick := {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": d.run.path}
+	var pick := {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 	# Rules §8ям (task 31): the room's decree (the plan's, or F1's), its own
 	# places (Капремонт, Уплотнение) before the path's.
 	d._end_decree()
@@ -336,14 +265,14 @@ func _start_tier_room() -> void:
 		# hall) only on an even fighting place - the odd ones keep their machines.
 		var machines := d.run.level >= 2 and TierPlan.FIGHTING.has(type) and Workshops.machine_room(_fighting_ordinal())
 		pick = TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
-		if String(pick["template"]) == "": pick = {"template": LevelTable.REST_TEMPLATE, "mirrored": false, "path": d.run.path}
+		if String(pick["template"]) == "": pick = {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == TierPlan.EVENT:  # §8яп.2 (35.3): its own small room, no fight's place (§8ш.3 was the skirmish's).
 		pick["template"] = d._events_part._event_room()
 	elif type == TierPlan.BOSS and d.run.level >= 2:
 		pick["template"] = _upper_boss_template()
 	elif type == TierPlan.BOSS:
-		pick["template"] = _template_const(&"TIER_BOSS", LevelTable.REST_TEMPLATE)
+		pick["template"] = _template_const(&"TIER_BOSS", RoomTemplates.TIER_REST)
 		# Rules §8о.4: the first meeting read before this room marks her met.
 		met_before = MetaStore.boss_met()
 		# Rules §8а.12: met once, her lines stand on the install screen from then on.
@@ -351,7 +280,7 @@ func _start_tier_room() -> void:
 		# Rules §7а.11: the fights with her counted (the record: the attempt she fell on).
 		MetaStore.add_boss_attempt()
 	else:
-		pick["template"] = _template_const(&"TIER_REST", LevelTable.REST_TEMPLATE)
+		pick["template"] = _template_const(&"TIER_REST", RoomTemplates.TIER_REST)
 		# Rules §8с.4: tier 2's rests are the rest room set as the workshops; task 71
 		# S11: tier 3's as the institution (RoomTemplates.tier_prefix: "" on tier 1).
 		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(pick["template"]))
@@ -437,7 +366,7 @@ func _start_tier_room() -> void:
 		rules = TierPlan.wave_rules(type, d._room_waves.size())
 	else:
 		d._room_waves = []
-	var waves := _make_waves(d._room_waves, rules, false)
+	var waves := _make_waves(d._room_waves, rules)
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
 		if TierPlan.FIGHTING.has(type) or stand_in or roof:
@@ -453,7 +382,7 @@ func _start_tier_room() -> void:
 		"rooms": d.run.tier.size(),
 		"levels": maxi(d.run.level, d.last_tier()),
 		"fight": is_fight,
-		"kind": LevelTable.FIGHT if is_fight else LevelTable.REST,
+		"kind": TierPlan.FIGHT if is_fight else TierPlan.REST,
 		"choice": false,
 		"layout": layout.id,
 		"waves": waves.size(),
@@ -525,7 +454,7 @@ func restart_waves() -> void:
 	if d.state != RunDirector.State.CLEARED or d._room_waves.is_empty() or d.run == null or d.run.tier == null:
 		return
 	var type := d.room_type()
-	var waves := _make_waves(d._room_waves, TierPlan.wave_rules(type, d._room_waves.size()), false)
+	var waves := _make_waves(d._room_waves, TierPlan.wave_rules(type, d._room_waves.size()))
 	for wave in waves:
 		wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
 		# Q-42: as the room's own waves came - by its ways in (a fighting room's).
@@ -647,7 +576,7 @@ func _start_stairs() -> void:
 	d._room_waves = []
 	d._room_info = {
 		"level": d.run.level, "room": 0, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
-		"fight": false, "kind": LevelTable.REST, "choice": false, "layout": layout.id, "waves": 0,
+		"fight": false, "kind": TierPlan.REST, "choice": false, "layout": layout.id, "waves": 0,
 		"type": Tiers.STAIRWAY, "path": d.run.path, "place_path": d.run.path,
 		"template": RoomTemplates.STAIRWAY, "mirrored": false,
 		"tier_room": 0, "tier_rooms": d.run.tier.size(), "second_half": false,
@@ -938,19 +867,3 @@ func _open_fused_cards() -> void:
 		if node is Fused and not (node as Fused).powered:
 			Archive.open_card(Fused.ROLE)
 			return
-
-
-## Elites of the tier not killed yet: alive in the room, and one in every elite room ahead.
-func _tier_elites_ahead() -> int:
-	var count := 0
-	for enemy in d._waves.get_enemies():
-		if not is_instance_valid(enemy):
-			continue
-		var elite: Variant = enemy.get(&"is_elite")
-		var health := enemy.get_node_or_null(^"Health") as Health
-		if elite is bool and elite and (health == null or not health.is_dead()):
-			count += 1
-	for room in range(d.run.room + 1, d.run.tier.size() + 1):
-		if d.run.tier.type_of(room) == TierPlan.ELITE:
-			count += 1
-	return count

@@ -63,7 +63,7 @@ func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
 	_director = RunDirector.new()
 	add_node(_director)
 	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [&"creep", &"brute", &"support", &"shooter", LevelTable.JUMPER, LevelTable.KAMIKAZE, Tiers.SHOCK, Tiers.FIXER]:
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Tiers.SHOCK, Tiers.FIXER]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, _player, _waves, scenes)
 	if logged:

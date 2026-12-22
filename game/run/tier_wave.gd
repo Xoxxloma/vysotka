@@ -85,15 +85,15 @@ static func ambush(rows: Array, tier: int) -> Array:
 	for row: Array in rows:
 		wave.append_array(row)
 	var more := {
-		LevelTable.SHOOTER: maxi(roundi(tuned(&"tier/ambush_shooters")), 0),
-		LevelTable.BRUTE: maxi(roundi(tuned(&"tier/ambush_heavies")), 0),
+		Roles.SHOOTER: maxi(roundi(tuned(&"tier/ambush_shooters")), 0),
+		Roles.BRUTE: maxi(roundi(tuned(&"tier/ambush_heavies")), 0),
 	}
 	for role: StringName in more:
 		for index in range(wave.size() - 1, -1, -1):
 			if int(more[role]) <= 0:
 				break
 			var enemy: Dictionary = wave[index]
-			if enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false):
+			if enemy["role"] == Roles.CREEP and not enemy.get("elite", false):
 				wave[index] = {"role": role, "elite": false}
 				more[role] = int(more[role]) - 1
 	return BruteShare.apply([wave], tier)

@@ -22,7 +22,7 @@ const TUNING: Dictionary[StringName, float] = {
 const SOURCE := &"soft_start"
 const FALL := &"hero/fall_damage"
 ## The roles a soft room has none of: their places creeps.
-const HARD: Array[StringName] = [LevelTable.BRUTE, LevelTable.JUMPER, LevelTable.KAMIKAZE]
+const HARD: Array[StringName] = [Roles.BRUTE, Roles.JUMPER, Roles.KAMIKAZE]
 ## §8ят.6: the fighting room of tier 1 whose entry health the run's result keeps.
 const WATCHED := 4
 
@@ -63,7 +63,7 @@ static func creeps_only(rows: Array) -> Array:
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
 			if HARD.has(enemy["role"]) and not enemy.get("elite", false):
-				enemy["role"] = LevelTable.CREEP
+				enemy["role"] = Roles.CREEP
 	return rows
 
 

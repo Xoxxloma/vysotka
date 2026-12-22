@@ -82,8 +82,8 @@ func _on_the_roof(seed: int) -> void:
 		B: StubEnemy.make_scene(B, "Громила"),
 		S: StubEnemy.make_scene(S, "Поддержка"),
 		T: StubEnemy.make_scene(T, "Стрелок"),
-		LevelTable.JUMPER: StubEnemy.make_scene(LevelTable.JUMPER, "Прыгун"),
-		LevelTable.KAMIKAZE: StubEnemy.make_scene(LevelTable.KAMIKAZE, "Камикадзе"),
+		Roles.JUMPER: StubEnemy.make_scene(Roles.JUMPER, "Прыгун"),
+		Roles.KAMIKAZE: StubEnemy.make_scene(Roles.KAMIKAZE, "Камикадзе"),
 		Tiers.SHOCK: StubEnemy.make_scene(Tiers.SHOCK, "Стахановец"),
 		# §8яв.2 (task 24): tier 2's workers in its waves - stubs too.
 		Tiers.LOADER: StubEnemy.make_scene(Tiers.LOADER, "Погрузчик"),

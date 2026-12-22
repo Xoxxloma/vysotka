@@ -101,15 +101,15 @@ func test_the_ambush_is_one_wave_with_a_heavy() -> bool:
 	_on()
 	for path: StringName in [TierPlan.STAIRS, TierPlan.VENT, TierPlan.FLATS]:
 		for tier in [1, 2]:
-			var plain := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, path, LevelTable.CREEP, [], tier)
-			var shooters := _count(plain, LevelTable.SHOOTER)
+			var plain := TierPlan.waves_of(TierPlan.SKIRMISH, false, true, path, Roles.CREEP, [], tier)
+			var shooters := _count(plain, Roles.SHOOTER)
 			var size := _size(plain)
 			var rows := TIER_WAVE.ambush(plain, tier)
 			check_eq(rows.size(), 1, "%s tier %d: one wave" % [path, tier])
 			check_eq(_size(rows), size, "%s tier %d: the count as it was (%d)" % [path, tier, size])
-			check_eq(_count(rows, LevelTable.SHOOTER), shooters + 1, "%s tier %d: a shooter more" % [path, tier])
+			check_eq(_count(rows, Roles.SHOOTER), shooters + 1, "%s tier %d: a shooter more" % [path, tier])
 			var brutes := roundi(Tuning.f(&"roles/brute_share", BruteShare.TUNING[&"roles/brute_share"])) if tier == 1 else 1
-			check_eq(_count(rows, LevelTable.BRUTE), brutes, "%s tier %d: the brutes" % [path, tier])
+			check_eq(_count(rows, Roles.BRUTE), brutes, "%s tier %d: the brutes" % [path, tier])
 	return true
 
 
@@ -204,7 +204,7 @@ func test_the_ambush_comes_out_of_the_nearest_ways_only() -> bool:
 			by_distance.append([distance, index])
 	by_distance.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	check(by_distance.size() >= 3, "control: %d ways in far enough" % by_distance.size())
-	var scene := StubEnemy.make_scene(LevelTable.CREEP, "Крип")
+	var scene := StubEnemy.make_scene(Roles.CREEP, "Крип")
 	for doors in [2, 1, 0]:
 		_knob(&"tier/ambush_doors", float(doors))
 		var wave := WaveDef.new().add(scene, 15, 0, false)

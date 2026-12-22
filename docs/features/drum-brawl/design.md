@@ -562,7 +562,7 @@
 
 ## 8а. Ярус задания 6 (D-043)
 
-`[АВТОР]` Задание 6 (`tasks/06_lvl_and_boss.md`), 1 декабря 2026. Забег теперь — ярус от первой комнаты до босса. Прежние «два уровня по шесть комнат» §8 остаются под ручкой `run/structure` = 0. По умолчанию `run/structure` = 1 — ярус.
+`[АВТОР]` Задание 6 (`tasks/06_lvl_and_boss.md`), 1 декабря 2026. Забег теперь — ярус от первой комнаты до босса. Прежние «два уровня по шесть комнат» §8 остаются под ручкой `run/structure` = 0. По умолчанию `run/structure` = 1 — ярус. **Задание 111 (22.12): «два уровня» §8 удалены из кода — `LevelTable`, `level/waves_set`, `level/rooms`, `level/elites`, `shooter/per_wave`, `shooter/from_room`, `run/start_level`, `level/heal`; §8 — история. Имена ролей — `Roles` (`run/roles.gd`).**
 
 `[АВТОР]` Задание 8: при `run/rewards` = 1 (по умолчанию) награды, модули и подсказки путей этого раздела (п. 5–6, 9–11, 13) заменяет §8б; покупку модуля п. 14а уточняет §8б.17.
 
@@ -4272,7 +4272,7 @@
 | `psychosis/glitch_mid` / `psychosis/glitch_high` | 40 / 70 | — |
 | `psychosis/bonus_max` | 0 (§8д.21: в петле бонуса нет; 0.5 — прежние пресеты, §5.4) | 0–1.0 |
 | `rest/psychosis_relief` | 25 | 10–50 |
-| `level/elites` | 3 | 1–5 |
+| `level/elites` | удалена (задание 111, «два уровня» §8) | — |
 | `loot/module_chance` | 0.6 | 0.3–1.0 |
 | `drum/start_modules` | 3 | 1–5 |
 | `drum/peek` | 0 | 0 / 1 |
@@ -4288,8 +4288,8 @@
 | `drum/cooldown_scale` | 0.75 (задание 33.8, §8ян.7: перезарядка барабана в петле × ручка; было 1) |
 | `player/dash_speed`, `player/dash_duration`, `player/dash_cooldown`, `player/hurt_invuln` | 22, 0.16, 0.6, 0 |
 | `player/casing_invuln` | 0.6 |
-| `room/heal`, `level/heal`, `rest/heal` | 0, 25, 0 (79.8; было 30) |
-| `run/start_level` | 1 |
+| `room/heal`, `rest/heal` | 0, 0 (79.8; было 30); `level/heal` удалена (задание 111) |
+| `run/start_level` | удалена (задание 111) |
 | `fists/damage`, `fists/finisher_damage` | 10, 15 |
 | `fists/range`, `fists/arc_deg` | 2.2, 110 |
 | `fists/interval`, `fists/combo_window`, `fists/finisher_recovery` | 0.28, 0.6, 0.45 |
@@ -4336,7 +4336,7 @@
 | `enemy/friendly_fire` (задание 110) | 0 |
 | `elite/hp_scale`, `elite/size_scale` | 2, 1.15 |
 | `wave/timeout`, `wave/spawn_telegraph` | 45, 0.7 |
-| `level/waves_set`, `level/rooms`, `room/scale`, `wave/entry_warning`, `wave/shooter_grace` | 1, 6, 1, 1, 3 |
+| `room/scale`, `wave/entry_warning`, `wave/shooter_grace` | 1, 1, 3 (`level/waves_set`, `level/rooms` удалены, задание 111) |
 | `mod/wave_radius`, `mod/wave_damage`, `mod/wave_knockback` | 4.5, 30, 14 |
 | `mod/ram_distance`, `mod/ram_duration`, `mod/ram_width`, `mod/ram_damage`, `mod/ram_knockback` | 7, 0.27, 1.6, 30, 10 |
 | `mod/uppercut_arc_deg`, `mod/uppercut_range`, `mod/uppercut_damage`, `mod/uppercut_stun` | 120, 3, 15, 1 |

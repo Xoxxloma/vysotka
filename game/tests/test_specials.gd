@@ -221,22 +221,22 @@ func test_the_late_specials_of_the_tier() -> bool:
 	check(TierPlan.late_specials(TierPlan.SKIRMISH, true, rng).is_empty(), "a skirmish: none")
 	check(TierPlan.late_specials(TierPlan.ELITE, true, rng).is_empty(), "an elite room: none")
 	var counts := {1: 0, 2: 0}
-	var roles := {LevelTable.JUMPER: 0, LevelTable.KAMIKAZE: 0}
+	var roles := {Roles.JUMPER: 0, Roles.KAMIKAZE: 0}
 	var two_kamikazes := 0
 	for i in 400:
 		var specials := TierPlan.late_specials(TierPlan.FIGHT if i % 2 == 0 else TierPlan.HORDE, true, rng)
 		counts[specials.size()] = int(counts.get(specials.size(), 0)) + 1
 		for role in specials:
 			roles[role] += 1
-		if specials.count(LevelTable.KAMIKAZE) > 1:
+		if specials.count(Roles.KAMIKAZE) > 1:
 			two_kamikazes += 1
 	check(counts.keys().all(func(n: int) -> bool: return n == 1 or n == 2) and counts[1] > 100 and counts[2] > 100, "R-52 1-2 a room: %s" % [counts])
-	check(roles[LevelTable.JUMPER] > 100 and roles[LevelTable.KAMIKAZE] > 100, "both: %s" % [roles])
+	check(roles[Roles.JUMPER] > 100 and roles[Roles.KAMIKAZE] > 100, "both: %s" % [roles])
 	check_eq(two_kamikazes, 0, "§7 never two kamikazes in a wave")
-	var specials: Array[StringName] = [LevelTable.KAMIKAZE, LevelTable.JUMPER]
-	var waves := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.FLATS, LevelTable.CREEP, specials)
+	var specials: Array[StringName] = [Roles.KAMIKAZE, Roles.JUMPER]
+	var waves := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.FLATS, Roles.CREEP, specials)
 	var last: Array = waves[-1]
-	check(last.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.KAMIKAZE) and last.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.JUMPER), "in the last wave")
-	check(not (waves[0] as Array).any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.JUMPER), "not the first")
+	check(last.any(func(e: Dictionary) -> bool: return e["role"] == Roles.KAMIKAZE) and last.any(func(e: Dictionary) -> bool: return e["role"] == Roles.JUMPER), "in the last wave")
+	check(not (waves[0] as Array).any(func(e: Dictionary) -> bool: return e["role"] == Roles.JUMPER), "not the first")
 	Tuning.remove_modifiers(SOURCE)
 	return true

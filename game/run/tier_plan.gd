@@ -855,7 +855,7 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			# Rules §8в.15: a healer in the second wave from the middle of the tier
 			# on - R-78 took it out of the tier (the knob's default 0).
 			if second_half and tuned(&"tier/fight_healer") >= 0.5:
-				(rows[1] as Array).push_front({"role": LevelTable.SUPPORT, "elite": false})
+				(rows[1] as Array).push_front({"role": Roles.SUPPORT, "elite": false})
 		HORDE:
 			# §8як.17: its third wave's healer a creep - the healer comes by its share.
 			rows = [_wave(10, 0, 0, 0), _wave(8, 2, 0, 0), _wave(9, 0, 1, 0), _wave(10, 0, 1, 0)]
@@ -871,7 +871,7 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 			(rows[-1] as Array).push_front({"role": role, "elite": false})
 	var scale := creep_scale(path, tier)
 	for wave: Array in rows:
-		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
+		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.CREEP and not enemy.get("elite", false))
 		var wanted := maxi(floori(float(creeps.size()) * scale + 0.5), 1) if not creeps.is_empty() else 0
 		if wanted > 0 and not is_equal_approx(density, 1.0):
 			var others := wave.size() - creeps.size()
@@ -879,7 +879,7 @@ static func waves_of(type: StringName, second_half: bool, _brute_ok: bool, path:
 		while creeps.size() > wanted:
 			wave.erase(creeps.pop_back())
 		while creeps.size() < wanted:
-			var creep := {"role": LevelTable.CREEP, "elite": false}
+			var creep := {"role": Roles.CREEP, "elite": false}
 			wave.append(creep)
 			creeps.append(creep)
 	return BruteShare.apply(rows, tier)
@@ -928,7 +928,7 @@ static func role_shares(rows: Array, ordinal: int, second_half: bool, rng: Rando
 			if share < 1.0 and rng.randf() >= share and not (last and put == 0):
 				continue
 			for i in rng.randi_range(1, most):
-				if _in_creep_place(rows[index], LevelTable.SUPPORT):
+				if _in_creep_place(rows[index], Roles.SUPPORT):
 					put += 1
 	if healer_only:
 		return rows
@@ -936,17 +936,17 @@ static func role_shares(rows: Array, ordinal: int, second_half: bool, rng: Rando
 		var count := rng.randi_range(1, maxi(roundi(tuned(&"roles/jumper_max")), 1))
 		for i in count:
 			var at := 1 + i if rows.size() > 1 else 0
-			_in_creep_place(rows[mini(at, rows.size() - 1)], LevelTable.JUMPER)
+			_in_creep_place(rows[mini(at, rows.size() - 1)], Roles.JUMPER)
 	if kamikaze_room(ordinal, second_half):
 		for i in maxi(roundi(tuned(&"roles/kamikaze_count")), 0):
-			_in_creep_place(rows[-1], LevelTable.KAMIKAZE)
+			_in_creep_place(rows[-1], Roles.KAMIKAZE)
 	return rows
 
 
 ## `role` in the place of a creep of `wave` (not an elite); none left: not put.
 static func _in_creep_place(wave: Array, role: StringName) -> bool:
 	for enemy: Dictionary in wave:
-		if enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false):
+		if enemy["role"] == Roles.CREEP and not enemy.get("elite", false):
 			enemy["role"] = role
 			return true
 	return false
@@ -962,9 +962,9 @@ static func late_specials(type: StringName, second_half: bool, rng: RandomNumber
 		return out
 	var count := rng.randi_range(1, 2)
 	for i in count:
-		var role := LevelTable.KAMIKAZE if rng.randf() < 0.5 else LevelTable.JUMPER
-		if role == LevelTable.KAMIKAZE and out.has(LevelTable.KAMIKAZE):
-			role = LevelTable.JUMPER
+		var role := Roles.KAMIKAZE if rng.randf() < 0.5 else Roles.JUMPER
+		if role == Roles.KAMIKAZE and out.has(Roles.KAMIKAZE):
+			role = Roles.JUMPER
 		out.append(role)
 	return out
 
@@ -1004,9 +1004,9 @@ static func creep_scale(path: StringName, tier: int = 1) -> float:
 ## too in the second half; on tier 2 a fixer or a shock-worker too (§8т.5: never
 ## the fused).
 static func elite_role(second_half: bool, rng: RandomNumberGenerator, tier: int = 1) -> StringName:
-	var roles: Array[StringName] = [LevelTable.CREEP, LevelTable.SHOOTER, LevelTable.SUPPORT]
+	var roles: Array[StringName] = [Roles.CREEP, Roles.SHOOTER, Roles.SUPPORT]
 	if second_half:
-		roles.append(LevelTable.BRUTE)
+		roles.append(Roles.BRUTE)
 	if tier >= 2:
 		roles.append_array([Tiers.FIXER, Tiers.SHOCK])
 	return roles[rng.randi_range(0, roles.size() - 1)]
@@ -1015,11 +1015,11 @@ static func elite_role(second_half: bool, rng: RandomNumberGenerator, tier: int 
 static func _wave(creeps: int, shooters: int, brutes: int, healers: int) -> Array:
 	var wave: Array = []
 	for i in brutes:
-		wave.append({"role": LevelTable.BRUTE, "elite": false})
+		wave.append({"role": Roles.BRUTE, "elite": false})
 	for i in healers:
-		wave.append({"role": LevelTable.SUPPORT, "elite": false})
+		wave.append({"role": Roles.SUPPORT, "elite": false})
 	for i in shooters:
-		wave.append({"role": LevelTable.SHOOTER, "elite": false})
+		wave.append({"role": Roles.SHOOTER, "elite": false})
 	for i in creeps:
-		wave.append({"role": LevelTable.CREEP, "elite": false})
+		wave.append({"role": Roles.CREEP, "elite": false})
 	return wave

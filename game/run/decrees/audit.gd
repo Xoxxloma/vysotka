@@ -55,7 +55,7 @@ func auditor_role() -> StringName:
 	for role in _roles:
 		if scenes.has(role) and (level < 3 or _tier3_elite(role, room)):
 			return role
-	var heavy := LevelTable.BRUTE
+	var heavy := Roles.BRUTE
 	if level >= 3:
 		heavy = OfficeForce.NOMENKLATURA if OfficeForce.open_floor(room) else OfficeForce.TYPIST
 	elif level >= 2:

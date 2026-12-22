@@ -14,7 +14,7 @@ var scrap: int = 0
 var install_used: bool = false
 ## Rest rooms the player chose.
 var rests_taken: int = 0
-## Task 6 (rules §8а, `run/structure` 1): the tier, the path the player is on,
+## Rules §8а: the tier, the path the player is on,
 ## the places used (TierPlan.room_key -> true: none repeats in a run).
 var tier: TierPlan
 var path: StringName = &""

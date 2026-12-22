@@ -89,18 +89,18 @@ func test_the_sixth_heavy_from_tier_1() -> bool:
 	check_eq(Decree.ORDER.find(Decree.HEAVY), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
 	check(Decree.opens_on(Decree.HEAVY, 1) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
-	check_eq(HEAVY.heavy_of(1), LevelTable.BRUTE, "§8ям.12а tier 1's heavy the brute")
+	check_eq(HEAVY.heavy_of(1), Roles.BRUTE, "§8ям.12а tier 1's heavy the brute")
 	check_eq(HEAVY.heavy_of(2), Tiers.LOADER, "§8ям.12а tier 2's the loader")
 	for pair: Array in [[1, 2], [4, 2], [6, 2], [7, 2], [8, 3], [12, 4], [20, 7]]:
 		check_eq(HEAVY.heavies_for(pair[0], 3.0), pair[1], "§8ям.12а a wave of %d: %d heavies" % pair)
 	# A wave's elite a heavy elite (the ordinary fighting rooms' tables have
 	# none - TierPlan's elite is the elite rooms', no decree's - so by hand).
 	var decree := Decree.make(Decree.HEAVY)
-	var wave: Array = [{"role": LevelTable.BRUTE, "elite": true}]
+	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
 	for n in 8:
-		wave.append({"role": LevelTable.CREEP, "elite": false})
+		wave.append({"role": Roles.CREEP, "elite": false})
 	for tier: int in [1, 2]:
-		var rows: Array = decree.compose([wave, [{"role": LevelTable.CREEP, "elite": true}], []], tier)
+		var rows: Array = decree.compose([wave, [{"role": Roles.CREEP, "elite": true}], []], tier)
 		check_eq(rows.size(), 3, "§8ям.12а tier %d: the waves kept" % tier)
 		check_eq((rows[0] as Array).size(), 3, "§8ям.12а tier %d: 9 enemies, 3 heavies" % tier)
 		check_eq(_elites(rows[0]), 1, "§8ям.12а tier %d: its elite a heavy elite" % tier)

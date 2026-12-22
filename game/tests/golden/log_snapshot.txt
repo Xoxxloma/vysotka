@@ -17,7 +17,6 @@ log header settings. shake int
 log header started_at String
 log header tuning_changed Array
 log header unlock_stage int
-log header waves_set int
 log result level int
 log result outcome String
 log result room int

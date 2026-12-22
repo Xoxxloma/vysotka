@@ -1,7 +1,6 @@
-## The signs of the doors (rules §8.4, D-038; the lead's frame of D-037): the
-## rest door says it heals and how much psychosis it takes, and no sign goes
-## under the room line of the interface at the top of the screen, even when the
-## player stands at the doors and the camera is as far north as it goes.
+## The signs of the doors (the lead's frame of D-037): no sign goes under the room line of the
+## interface at the top of the screen, even when the player stands at the doors and the camera is
+## as far north as it goes; two signs side by side do not overlap.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -15,17 +14,6 @@ const SOURCE := &"test_door_signs"
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
-
-
-func test_the_rest_door_says_it_heals() -> bool:
-	var heal := Tuning.f(&"rest/heal", RunDirector.TUNING[&"rest/heal"])
-	var relief := Tuning.f(RunDirector.RELIEF_KEY, Psychosis.DEFAULTS[RunDirector.RELIEF_KEY])
-	check_eq(Strings.of(RunDirector.LABEL_REST) % [30, roundi(relief)], "ОТДЫХ: здоровье +30, психоз −25", "§8.4 the rest door's sign")
-	# Task 79.8: rest/heal 0 - its sign says the psychosis alone, never «здоровье +0».
-	check_near(heal, 0.0, "79.8 rest/heal 0")
-	check_eq(Strings.of(RunDirector.LABEL_REST_PLAIN) % roundi(relief), "ОТДЫХ: психоз −25", "79.8 the rest door's sign with no heal")
-	check_eq(Strings.of(RunDirector.LABEL_FIGHT), "БОЙ", "§8.4 the fight door's")
-	return true
 
 
 func test_no_sign_goes_under_the_room_line() -> bool:
@@ -53,8 +41,9 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 		rig.set_bounds(Stage.camera_bounds(arena.get_view_bounds()))
 		var doors := arena.get_doors()
 		if doors.size() >= 2:
-			doors[0].open(Door.KIND_REST, Strings.of(RunDirector.LABEL_REST) % [30, 25])
-			doors[1].open(Door.KIND_FIGHT, Strings.of(RunDirector.LABEL_FIGHT))
+			# Two long signs side by side, as a fork's are.
+			doors[0].open(Door.KIND_REST, "ОТДЫХ: здоровье +30, психоз −25")
+			doors[1].open(Door.KIND_FIGHT, "БОЙ")
 		else:
 			doors[0].open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT))
 		for door in doors:

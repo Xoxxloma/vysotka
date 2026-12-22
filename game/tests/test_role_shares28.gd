@@ -70,7 +70,7 @@ func _tier(seed: int, tier: int) -> Array:
 
 func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 	var rooms := 0
-	var with := {LevelTable.SUPPORT: 0, LevelTable.JUMPER: 0, LevelTable.KAMIKAZE: 0}
+	var with := {Roles.SUPPORT: 0, Roles.JUMPER: 0, Roles.KAMIKAZE: 0}
 	var wrong: Array[String] = []
 	var most := roundi(TierPlan.tuned(&"roles/healer_per_wave"))
 	# Fighting room's number -> [rooms, with a healer, a jumper, a kamikaze, healers, jumpers].
@@ -82,22 +82,22 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 			var ordinal: int = room["ordinal"]
 			var second: bool = room["second"]
 			var tag := "seed %d room %d (%s%s)" % [seed, ordinal, room["type"], ", 2nd half" if second else ""]
-			var healers := _count(rows, LevelTable.SUPPORT)
+			var healers := _count(rows, Roles.SUPPORT)
 			var row: Array = by.get(ordinal, [0, 0, 0, 0, 0, 0])
 			row[0] += 1
 			row[1] += 1 if healers > 0 else 0
-			row[2] += 1 if _count(rows, LevelTable.JUMPER) > 0 else 0
-			row[3] += 1 if _count(rows, LevelTable.KAMIKAZE) > 0 else 0
+			row[2] += 1 if _count(rows, Roles.JUMPER) > 0 else 0
+			row[3] += 1 if _count(rows, Roles.KAMIKAZE) > 0 else 0
 			row[4] += healers
-			row[5] += _count(rows, LevelTable.JUMPER)
+			row[5] += _count(rows, Roles.JUMPER)
 			by[ordinal] = row
 			if TierPlan.healer_room(ordinal, second):
-				with[LevelTable.SUPPORT] += 1
-				if healers < 1 and _count(rows, LevelTable.CREEP) > 0:
+				with[Roles.SUPPORT] += 1
+				if healers < 1 and _count(rows, Roles.CREEP) > 0:
 					wrong.append("%s: a healer's room without its healer" % tag)
 				for wave: Array in rows:
-					var here := wave.filter(func(e: Dictionary) -> bool: return e["role"] == LevelTable.SUPPORT and not e.get("elite", false)).size()
-					var creeps := wave.filter(func(e: Dictionary) -> bool: return e["role"] == LevelTable.CREEP).size()
+					var here := wave.filter(func(e: Dictionary) -> bool: return e["role"] == Roles.SUPPORT and not e.get("elite", false)).size()
+					var creeps := wave.filter(func(e: Dictionary) -> bool: return e["role"] == Roles.CREEP).size()
 					if here > most or (here == 0 and creeps > 0 and TierPlan.tuned(&"roles/healer_waves") >= 1.0):
 						wrong.append("%s: a wave with %d healers" % [tag, here])
 			elif healers > 0:
@@ -105,16 +105,16 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 			# R-52 (§8в.15): a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
 			if second and (room["type"] == TierPlan.FIGHT or room["type"] == TierPlan.HORDE):
 				continue
-			var jumpers := _count(rows, LevelTable.JUMPER)
+			var jumpers := _count(rows, Roles.JUMPER)
 			if TierPlan.jumper_room(ordinal):
-				with[LevelTable.JUMPER] += 1
+				with[Roles.JUMPER] += 1
 				if jumpers < 1 or jumpers > roundi(TierPlan.tuned(&"roles/jumper_max")):
 					wrong.append("%s: %d jumpers" % [tag, jumpers])
 			elif jumpers > 0:
 				wrong.append("%s: %d jumpers out of their share" % [tag, jumpers])
-			var kamikazes := _count(rows, LevelTable.KAMIKAZE)
+			var kamikazes := _count(rows, Roles.KAMIKAZE)
 			if TierPlan.kamikaze_room(ordinal, second):
-				with[LevelTable.KAMIKAZE] += 1
+				with[Roles.KAMIKAZE] += 1
 				if kamikazes != roundi(TierPlan.tuned(&"roles/kamikaze_count")):
 					wrong.append("%s: %d kamikazes" % [tag, kamikazes])
 			elif kamikazes > 0:
@@ -125,8 +125,8 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 	for ordinal: int in ordinals:
 		var row: Array = by[ordinal]
 		print("ROLE SHARES tier 1 room %d: %d rooms - healer in %.0f %% (%.1f a room), jumper %.0f %% (%.1f), kamikaze %.0f %%" % [ordinal, row[0], 100.0 * row[1] / row[0], float(row[4]) / row[0], 100.0 * row[2] / row[0], float(row[5]) / row[0], 100.0 * row[3] / row[0]])
-	print("ROLE SHARES tier 1, %d runs, %d fighting rooms: healer %.0f %%, jumper %.0f %%, kamikaze %.0f %%" % [SEEDS, rooms, 100.0 * with[LevelTable.SUPPORT] / rooms, 100.0 * with[LevelTable.JUMPER] / rooms, 100.0 * with[LevelTable.KAMIKAZE] / rooms])
-	check(with[LevelTable.SUPPORT] > rooms / 4 and with[LevelTable.JUMPER] > rooms / 4 and with[LevelTable.KAMIKAZE] > 0, "the rare roles met now: %s of %d" % [with, rooms])
+	print("ROLE SHARES tier 1, %d runs, %d fighting rooms: healer %.0f %%, jumper %.0f %%, kamikaze %.0f %%" % [SEEDS, rooms, 100.0 * with[Roles.SUPPORT] / rooms, 100.0 * with[Roles.JUMPER] / rooms, 100.0 * with[Roles.KAMIKAZE] / rooms])
+	check(with[Roles.SUPPORT] > rooms / 4 and with[Roles.JUMPER] > rooms / 4 and with[Roles.KAMIKAZE] > 0, "the rare roles met now: %s of %d" % [with, rooms])
 	return true
 
 
@@ -136,14 +136,14 @@ func test_the_density_as_it_was() -> bool:
 	for type: StringName in [TierPlan.SKIRMISH, TierPlan.FIGHT, TierPlan.HORDE, TierPlan.ELITE]:
 		for ordinal in range(1, 10):
 			for second: bool in [false, true]:
-				var rows := TierPlan.waves_of(type, second, true, TierPlan.STAIRS, LevelTable.CREEP, [], 1)
+				var rows := TierPlan.waves_of(type, second, true, TierPlan.STAIRS, Roles.CREEP, [], 1)
 				var before := _total(rows)
-				var creeps := _count(rows, LevelTable.CREEP)
+				var creeps := _count(rows, Roles.CREEP)
 				TierPlan.role_shares(rows, ordinal, second, rng)
 				check_eq(_total(rows), before, "§8як.17 %s room %d: the density as it was" % [type, ordinal])
-				check(_count(rows, LevelTable.CREEP) <= creeps, "in the creeps' places")
-	var horde := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, LevelTable.CREEP, [], 1)
-	check_eq(_count(horde, LevelTable.SUPPORT), 0, "§8як.17 the horde's table without its healer (it comes by its share)")
+				check(_count(rows, Roles.CREEP) <= creeps, "in the creeps' places")
+	var horde := TierPlan.waves_of(TierPlan.HORDE, true, true, TierPlan.STAIRS, Roles.CREEP, [], 1)
+	check_eq(_count(horde, Roles.SUPPORT), 0, "§8як.17 the horde's table without its healer (it comes by its share)")
 	return true
 
 
@@ -159,10 +159,10 @@ func test_the_healer_s_variants() -> bool:
 			if not TierPlan.healer_room(room["ordinal"], room["second"]):
 				continue
 			var rows: Array = room["rows"]
-			per_room.append(_count(rows, LevelTable.SUPPORT))
+			per_room.append(_count(rows, Roles.SUPPORT))
 			for wave: Array in rows:
 				waves[0] += 1
-				waves[1] += 1 if wave.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.SUPPORT and not e.get("elite", false)) else 0
+				waves[1] += 1 if wave.any(func(e: Dictionary) -> bool: return e["role"] == Roles.SUPPORT and not e.get("elite", false)) else 0
 	var mean := 0.0
 	for n in per_room:
 		mean += n
@@ -178,8 +178,8 @@ func test_the_healer_s_variants() -> bool:
 		for room: Dictionary in _tier(seed, 1):
 			if TierPlan.healer_room(room["ordinal"], room["second"]):
 				for wave: Array in room["rows"]:
-					var creeps := wave.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.CREEP)
-					if creeps and not wave.any(func(e: Dictionary) -> bool: return e["role"] == LevelTable.SUPPORT and not e.get("elite", false)):
+					var creeps := wave.any(func(e: Dictionary) -> bool: return e["role"] == Roles.CREEP)
+					if creeps and not wave.any(func(e: Dictionary) -> bool: return e["role"] == Roles.SUPPORT and not e.get("elite", false)):
 						empty += 1
 	Tuning.remove_modifiers(&"test_role_shares28")
 	check_eq(empty, 0, "healer_waves 1: every wave its healer")

@@ -55,12 +55,12 @@ const FILLERS: Array[StringName] = [Tiers.WELDER, Tiers.LOADER]
 const LATE_ELITES: Array[StringName] = [Tiers.WELDER, Tiers.LOADER]
 ## Tier 1's roles and what they are on tier 2.
 const SWAPS: Dictionary[StringName, StringName] = {
-	LevelTable.CREEP: Tiers.SHOCK, LevelTable.BRUTE: Tiers.LOADER, LevelTable.SHOOTER: Tiers.WELDER,
-	LevelTable.SUPPORT: Tiers.INSPECTOR, LevelTable.JUMPER: Tiers.SHOCK, LevelTable.KAMIKAZE: Tiers.SHOCK,
+	Roles.CREEP: Tiers.SHOCK, Roles.BRUTE: Tiers.LOADER, Roles.SHOOTER: Tiers.WELDER,
+	Roles.SUPPORT: Tiers.INSPECTOR, Roles.JUMPER: Tiers.SHOCK, Roles.KAMIKAZE: Tiers.SHOCK,
 }
 ## The roles that are tier 1's (none of them on tier 2 but the vents').
 const TIER1: Array[StringName] = [
-	LevelTable.CREEP, LevelTable.BRUTE, LevelTable.SHOOTER, LevelTable.SUPPORT, LevelTable.JUMPER, LevelTable.KAMIKAZE,
+	Roles.CREEP, Roles.BRUTE, Roles.SHOOTER, Roles.SUPPORT, Roles.JUMPER, Roles.KAMIKAZE,
 ]
 ## The six of tier 2.
 const ALL: Array[StringName] = [Tiers.SHOCK, Tiers.WELDER, Tiers.LOADER, Tiers.FIXER, Tiers.FUSED, Tiers.INSPECTOR]
@@ -151,7 +151,7 @@ static func elite_role(second_half: bool, met: Dictionary, rng: RandomNumberGene
 static func swap(rows: Array) -> Array:
 	var per_slot := maxf(Tiers.tuned(&"t2/shock_per_slot"), 0.0)
 	for wave: Array in rows:
-		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == LevelTable.CREEP and not enemy.get("elite", false))
+		var creeps := wave.filter(func(enemy: Dictionary) -> bool: return enemy["role"] == Roles.CREEP and not enemy.get("elite", false))
 		var keep := maxi(roundi(float(creeps.size()) * per_slot), 1) if not creeps.is_empty() else 0
 		while creeps.size() > keep:
 			wave.erase(creeps.pop_back())
