@@ -1,12 +1,6 @@
-## Acceptance, rules 8g.22 (R-65, ff7682c): a hit on the Triple-Faced flashes only a
-## white rim along the edge of her silhouette, not her whole body - under a run of
-## blows her persona's colours and her tool stay seen. The other enemies' flash as
-## before (a white cover over the body).
-##
-## The code (game-developer): BossLook.flash() puts a ShaderMaterial of RIM_SHADER
-## (rim_flash()). Until the code holds `const RIM_SHADER :=`, PENDING. The headless
-## renderer draws nothing: the rim is read off its shader - white, its strength by the
-## angle between the view and the surface (a Fresnel), none on her own materials.
+## Acceptance, rules §8g.22: a hit on the Triple-Faced flashes only a white rim along her silhouette's edge (her
+## colours and tool stay seen), the other enemies a white cover. PENDING until `const RIM_SHADER :=` is in; headless
+## draws nothing, so the rim is read off its shader: white, a Fresnel by the view's angle, none on her own materials.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")

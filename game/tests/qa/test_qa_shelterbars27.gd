@@ -1,16 +1,6 @@
-## Acceptance, task 27 section 8 (the author: on «Продолжить» some health bars showed in the
-## shelter for a moment; game-developer-3: they were the warm-up's - EnemyWarmup builds each kind
-## under the floor - one a frame, each with its bar): the shelter has no enemies, so no health
-## bar in it, not for a frame. By the task:
-##   - in the shelter with the warm-up at work: no warmed enemy carries a bar, none of the bars'
-##     group (EnemyHealthBar.GROUP) is seen, frame by frame;
-##   - after a death in a fight with bars up: from the death to the shelter and on, none seen.
-## Headless the shelter's own warm-up (warm_idle) does not run (RunDirector._warm_in_shelter):
-## the test warms with EnemyWarmup.warm, which does, on the kinds already warmed cleared for it
-## (and given back). PENDING till `func is_warmup` (game-developer-3's mark of a warmed one).
-## Not here: «Продолжить» from the menu (boot.tscn's scene change, MainMenu.press_continue) and the
-## shelter after the boss's fall - the warm-up there is the same EnemyWarmup in the same shelter;
-## the frames of «Продолжить» in a window are game-developer-3's bench.
+## Acceptance: the shelter has no enemies, so no health bar in it, not for a frame - not on the warm-up's enemies
+## (EnemyWarmup builds each kind under the floor with its bar), not after a death in a fight. Headless the shelter's
+## warm_idle does not run: the test warms with EnemyWarmup.warm. PENDING till `func is_warmup`.
 extends "res://tests/qa/qa_base.gd"
 
 ## The shelter's run (as test_qa_shelter16): the basement first, no damage.

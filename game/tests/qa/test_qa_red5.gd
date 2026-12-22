@@ -1,9 +1,6 @@
-## Acceptance, rules 10.8 as task 5 changed it (D-042, d6b9675): the zones of the
-## enemies' attacks are a contour and a fill of 30 % (`telegraph/fill_alpha`), so
-## the floor, the enemies and the hero show under them; the red edge of the pipe's
-## jet only in the warning before the jet, during the jet only steam.
-## The code (ef2f220): a zone is a Telegraph mesh, its fill and contour told apart by the
-## alphas of their vertex colours.
+## Acceptance, rules §10.8: an enemy's attack zone is a contour and a 30 % fill (`telegraph/fill_alpha`), so the
+## floor, the enemies and the hero show under it; the pipe's red edge only in the warning before its jet, steam during it.
+## A zone is a Telegraph mesh: its fill and contour told apart by the alphas of their vertex colours.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -22,12 +19,9 @@ static func alphas_of(owner: Node) -> Array[float]:
 	return out
 
 
-## The zones of the enemies' attacks over their windups: the strongest fill (an
-## alpha under 0.4) and the strongest contour (0.4 and over). The circle and the
-## grab of the brute and the creep's lunge, the strip of its «Наскок» (task 60.9, «Громила задания
-## 60.9» p. 3: a red strip; it took the place of its piston strip, gone with its piston) and the path
-## of its charge (Q-18 fixed in fd9bfc4: they were drawn at 0.6 of a zone): a fill of
-## 30 % and a contour over it. The timer's white front is a clock, not a signal.
+## The zones of the enemies' attacks over their windups: the strongest fill (an alpha under 0.4) and the strongest
+## contour (0.4 and over). The brute's circle and grab, the creep's lunge, its «Наскок» strip and its charge's path:
+## a 30 % fill and a contour over it. The timer's white front is a clock, not a signal.
 func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 	# [name, role, distance, knobs, the windup's state name, the fill wanted]
 	var rows: Array[Array] = [
@@ -46,8 +40,8 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 		await stage()
 		place_player(HERO)
 		var enemy := spawn(row[1], HERO + Vector3(row[2], 0.0, 0.0), true)
-		# §7 «Громила задания 60.9» p. 1 with 60.12: its circle only with the hero at its back or side (head on it
-		# grabs) - the brute of the circle stands with its back to him; the others face him.
+		# The brute's circle only with the hero at its back or side (head on it grabs) - the circle's brute stands
+		# with its back to him; the others face him.
 		enemy.call(&"face", Vector3.RIGHT if row[4] == "TELEGRAPH" else Vector3.LEFT)
 		var wanted := int(Brute.State.get(row[4], -1)) if row[1] == &"brute" else int(Creep.State.get(row[4], -1))
 		var until := clock.now + 4.0
@@ -73,7 +67,7 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 
 
 ## The pipe's red edge on the floor shows while it hisses, not while it jets. The jet's start by the pipe's
-## is_jetting() (by the hero's health before task 44, e2adc21b: the jet hurts him no more).
+## is_jetting(): the jet does not hurt the hero.
 func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
 	var target: EnvTarget = null
 	for run_seed in range(3810, 3850):

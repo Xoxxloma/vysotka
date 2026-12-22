@@ -1,7 +1,5 @@
-## Acceptance, rules section 2.12-2.14: the lift shaft.
-## The grey room of the fights (qa_base.open_room(), the first room of the run before the tier): the shaft
-## is x 7.5..10.5 (7.35..10.35 after the gaps by the pits, plan 26), z -7..-4,
-## against the far (north) wall; a block stands at x 5..7, z -2.5..-0.5.
+## Acceptance, rules §2.12-2.14: the lift shaft. The grey room of the fights (qa_base.open_room()): the shaft about
+## x 7.35..10.35, z -7..-4 at the far (north) wall; a block at x 5..7, z -2.5..-0.5.
 extends "res://tests/qa/qa_base.gd"
 
 const START_PSYCHOSIS := 9.0
@@ -16,9 +14,8 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await stage()
 	await open_room()
 	var shaft := arena.get_shaft()
-	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and
-	# more of the pit either side (the shaft may move a little along the wall: game-developer2's
-	# gaps by the pits, plan 26 - x 7.5 then 7.35).
+	# What the test leans on: its south rim at z -4 and the line x 9 across it with a metre and more of the pit
+	# either side (the shaft may move a little along the wall).
 	check(is_equal_approx(shaft.end.y, RIM_Z) and shaft.position.x <= RIM_X - 1.0 and shaft.end.x >= RIM_X + 1.0, "control: the grey room has its shaft where the test leans on it (rim z %.1f, x %.1f inside): %s" % [RIM_Z, RIM_X, shaft])
 
 
@@ -59,8 +56,8 @@ func test_shaft_is_3_by_3_m_at_the_far_wall_black_with_a_white_and_black_rim() -
 	return true
 
 
-## Rules 2.13 with task 41 (df33de95, 90557e69): walking, the rim holds him; the dash and the ram carry him over
-## the pit and, each ending over it here, drop him at its end - never left standing in the shaft.
+## Rules 2.13: walking, the rim holds him; the dash and the ram carry him over the pit and, each ending over it here,
+## drop him at its end - never left standing in the shaft.
 func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	await _setup(1402)
 	spawn(&"creep", Vector3(-9.0, 0.0, 5.0))
@@ -80,8 +77,8 @@ func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	check_eq(over, 0, "§2.13 walking: the rim holds the hero")
 	check(player.global_position.z > RIM_Z, "§2.13 the hero stops at the rim: z %.2f" % player.global_position.z)
 	# Dashing into it: 3.5 m from z -1 ends over the shaft - he falls (test_qa_fall, test_qa_fall41), never left
-	# standing in it. Task 41 (df33de95): the dash carries him over the pit and the fall comes at its end, so
-	# only the frames out of the dash count.
+	# standing in it. The dash carries him over the pit and the fall comes at its end, so only the frames out of the
+	# dash count.
 	place_player(Vector3(RIM_X, 0.0, -1.0))
 	aim(Vector3.FORWARD)
 	await game_seconds(0.7)
@@ -94,8 +91,7 @@ func test_hero_never_stands_in_the_shaft_walking_dashing_or_ramming() -> bool:
 	release(&"move_up")
 	check_eq(over, 0, "§2.13 dashing: out of the dash he never stands in the shaft")
 	check_eq(int(hero_falls[0]), 1, "§2.13 (task 41) the dash ends over the shaft: he falls")
-	# Ramming into it: 7 m from z 1 end over the shaft (z -6 of its -7..-4) - carried as a dash (the lead's
-	# [РЕШЕНИЕ], task 41), he falls at its end.
+	# Ramming into it: 7 m from z 1 end over the shaft (z -6 of its -7..-4) - carried as a dash, he falls at its end.
 	place_player(Vector3(RIM_X, 0.0, 1.0))
 	aim(Vector3.FORWARD)
 	await physics_frames(2)
@@ -185,10 +181,8 @@ func test_a_push_under_6_mps_never_drops_an_enemy() -> bool:
 
 
 func test_a_push_of_7_mps_at_the_rim_does_not_drop() -> bool:
-	# Rules 2.14 (question R-2 of the first pass, decided): what counts is the
-	# speed when the enemy's centre crosses the edge. A creep whose body touches
-	# the rim (centre 0.45 m from the edge) pushed at 7 m/s is down to 4.9 m/s by
-	# then and stays.
+	# Rules 2.14: what counts is the speed when the enemy's centre crosses the edge. A creep whose body touches the
+	# rim (centre 0.45 m from the edge) pushed at 7 m/s is down to 4.9 m/s by then and stays.
 	await _setup(1409, {&"fists/knockback": 7.0})
 	place_player(Vector3(RIM_X, 0.0, -1.95))
 	aim(Vector3.FORWARD)

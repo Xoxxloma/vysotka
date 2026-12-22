@@ -1,15 +1,6 @@
-## Acceptance, rules 8sh with the critic's 8sh.6 (task 21, idea 10, D-067; game-developer's
-## a8f959e, bc279b5, 921e3df): the residents' event rooms.
-## 1: an event room in place of a skirmish, not in the first 3 rooms, one a tier (tier/event_rooms
-##    1; TestCase 0).
-## 3: a deal's price never kills - a health price leaves at least 1.
-## 3: the stray thing only after breakthrough 2.
-## 6: the queue a fixed 40 of the run's scrap - with less, its row grey (not taken).
-## Mutations (the lead): an event room before room 4 or two on a tier; a health price taking the
-## hero below 1; the stray thing offered before breakthrough 2; the queue's row not grey under 40.
-## The code by name: TierPlan.build(seed, tier) (rooms' type &"event"), ResidentEvents.pool(tier,
-## met, breakthroughs), RunDirector.next_event, resident(), event_rows() ({id, text, on}),
-## choose_event(id).
+## Acceptance, rules §8ш: the residents' event rooms - one a tier, from room 4 (§8ш.1, §8ш.6); a deal's health
+## price leaves at least 1 (§8ш.3); the stray thing only after breakthrough 2 (§8ш.3); the queue's fixed 40 scrap,
+## its row grey under it (§8ш.6).
 extends "res://tests/qa/qa_base.gd"
 
 const EVENT_FROM := 4
@@ -22,8 +13,7 @@ const TIER := {
 }
 
 
-## 1: the plans of 200 seeds on each tier - at most one event room, never before room 4; some
-## plans have one (M1).
+## 1: the plans of 200 seeds on each tier - at most one event room, never before room 4; some plans have one.
 func test_an_event_room_from_room_4_one_a_tier() -> bool:
 	knob(&"tier/event_rooms", 1.0)
 	var problems: Array[String] = []
@@ -36,7 +26,7 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 			for index in rooms.size():
 				if StringName((rooms[index] as Dictionary).get("type", &"")) == &"event":
 					events.append(index + 1)
-			# §8ш.7 (the critic's play-review): exactly one in every plan, from room 4.
+			# §8ш.7: exactly one in every plan, from room 4.
 			if events.size() != 1 or events[0] < EVENT_FROM:
 				if problems.size() < 6:
 					problems.append("tier %d seed %d: events at rooms %s" % [tier, 9000 + run_seed, events])
@@ -48,7 +38,7 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 	return true
 
 
-## 3: the stray thing in the pool only from breakthrough 2 on, on either tier (M3).
+## 3: the stray thing in the pool only from breakthrough 2 on, on either tier.
 func test_the_stray_thing_only_after_breakthrough_2() -> bool:
 	for tier in [1, 2]:
 		for breakthroughs in 5:
@@ -87,7 +77,7 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 	return false
 
 
-## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed (M2).
+## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed.
 func test_a_health_price_never_kills() -> bool:
 	check(await _to_the_event(21951, &"granny"), "control: the granny's event room")
 	if director.call(&"resident") == null:
@@ -106,7 +96,7 @@ func test_a_health_price_never_kills() -> bool:
 	return true
 
 
-## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on (M4).
+## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on.
 func test_the_queue_s_row_grey_under_40() -> bool:
 	check(await _to_the_event(21952, &"queue"), "control: the queue's event room")
 	if director.call(&"resident") == null:

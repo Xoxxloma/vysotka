@@ -1,41 +1,6 @@
-## Acceptance, rules 8к (task 16, D-053; tasks/16_shelter.md): the shelter - the basement
-## made the crew's den. What it changes of §8з and §8и; the rest of those stands
-## (test_qa_basement15, test_qa_trio15).
-## 3: wider - about 14 x 10 m; every corner someone's place, the middle not empty: the
-##    engineer's bench in a corner, the teacher's desk and cabinet (at the right wall) in
-##    another, the half car at the north wall with the seats before it; the power cables
-##    on the floor from the car to the bench and the teacher's cabinet, through the
-##    middle; the way out a heavy door in the north wall.
-## 5: out by E only: by the door (~1.6 m) the hint «E — выйти», from afar none; walking
-##    into it lets nobody out; E by it - the tier's room 1.
-## 6: the three without an outline - neither black nor ochre, far, near or talking; each
-##    in a warm light of his own (~2700 K, not the signal's amber) from a lamp seen in the
-##    frame: the teacher's desk lamp, the engineer's work lamp over his bench, the doctor's
-##    lamp over the seats. The green at the desk is gone, the cold lamp on the right wall
-##    stays (the lead, ea745d4; test_qa_basement15).
-## 7: the hero calm in the shelter - his own walk and stance (Mixamo, the lead's picks in
-##    assets/characters/hero/anims/mixamo/README.md «Герой в убежище»), the walk's speed
-##    hero/shelter_speed, the feet not sliding; no teal spot under him. In room 1 the
-##    fight's clips, speed and spot as before. R-84: no fight in the shelter - the punch,
-##    the strong strike, the dash and the drum's keys do nothing; walking, E and Esc work.
-## 8: no game HUD in the shelter: no health, dash, drum, psychosis or controls hint; the
-##    room's line «Убежище». In a talk with the engineer or the doctor the drum and the
-##    psychosis scale show, after it hide again; with the teacher nothing (the lead's
-##    yes to QA's reading); the health stays hidden in every talk. Room 1 as before.
-## 10 (the author, 5 December; the lead's fa232e5 dropped the car's tyres - the car comes
-##    anew): the hero without his outline in the shelter - no teal on his body, no ink
-##    line round it (the lead to game-developer: «как у союзников», §8к.6), his key not
-##    darker than theirs; in room 1 his outline as before. The teacher's cabinet a big
-##    bookcase by his desk (touching it or within 0.3 m), not north of his board,
-##    bigger than it was, facing the room and the game's camera.
-##
-## The code, as its authors named it (their letters, 4 December): game-developer2's room
-## and door (the hint «E — выйти» in the code; the door's kind Door.KIND_NEXT before E,
-## shut, get_entry_point() its way out; one BasementTalk hint at a time) and HUD
-## («Убежище»; GameHud's corners Resources, Drum, ControlsHint hidden); game-developer's
-## lamps (knob light/ally_lamp; AllyFigure.lamp(), a Light3D "Pool" on the floor and
-## "Glow" on the figures), the calm hero (Player.calm: no dash, no weapon, the spot
-## hidden) and his clips (knob hero/shelter_speed). Each part PENDING until its marker.
+## Acceptance, rules §8к: the shelter - the basement made the crew's den (what it changes of §8з and §8и; the rest in
+## test_qa_basement15, test_qa_trio15): the room (3), the door by E (5), the three in warm light, no outline (6),
+## the calm hero with no fight (7), no game HUD (8), the hero without outline and the teacher's bookcase (10).
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -50,57 +15,46 @@ const SPEED_KEY := "hero/shelter_speed"
 ## §8к.9: the ways to the door and to the three's talk points, and a gap that is no trap.
 const PASSAGE := 1.6
 const FLUSH := 0.5
-## The doctor's zone the author keeps as it is (§8к.9): its own pairs not measured.
+## The doctor's zone is kept as it is (§8к.9): its own pairs not measured.
 const DOCTORS: Array[String] = ["kit:basement_clinic", "kit:basement_seat", "kit:basement_trolley"]
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## §8к.5 (as §8и.3): the door's reach.
 const REACH := 1.6
-## The hero's clips in the shelter: the lead's picks (README «Герой в убежище»).
+## The hero's clips in the shelter (README «Герой в убежище»).
 const CALM_WALKS: Array[String] = ["walk_calm", "walk_unarmed", "walk_sad"]
-## §8л.4-5: game-developer2's screens of the three (their marker): no drum and psychosis in
-## a talk.
+## §8л.4-5: the three's screens (their marker): no drum and psychosis in a talk.
 const PERK_SCREEN := "res://ui/perk_shop_screen.gd"
 const SCREENS_8L := "§8л.5"
-## §8к.10: the cabinet as it was drawn (1e5ddb4, QA's probe): 1.28 m wide, 2.1 m high,
-## 0.54 m deep. «Крупнее ... в рост человека с запасом и шире прежнего» - my reading: no
-## lower than it was and 2 m at least, a tenth wider at least.
+## §8к.10: the cabinet as it was drawn: 1.28 m wide, 2.1 m high, 0.54 m deep. «Крупнее ... в рост человека с
+## запасом и шире прежнего» read as no lower than it was and 2 m at least, a tenth wider at least.
 const CABINET_WAS := Vector3(1.28, 2.1, 0.54)
 const WIDER := 1.1
 const TALLER_THAN_A_MAN := 2.0
-## The lead: touching the teacher's desk or within 0.3 m of it.
+## Touching the teacher's desk or within 0.3 m of it.
 const BY_THE_DESK := 0.3
 ## Its front to the game's camera: within 75 degrees.
 const FACING_CAMERA := 0.26
-## §8к.10 (the author, 5 December: «минимум вдвое» faster; the lead's d8b5c42): the hero's
-## shelter walk at least 1.75 m/s on a brisk Mixamo walk - Male Hurried Walk or Walking
-## Forwards (game-developer picks; the jog no: a walk, no fight stance) - at its own pace:
-## my reading, its clip played 0.8-1.25 of its speed (the calm walk at 1.75 was x2), the
-## lead's yes (5 December: a faster knob is another clip, not a wider window). The move's
-## name is its file's (MIXAMO_FILES; the lead's longer strides walk_hurried_long and
-## walk_hurried_long_quick too), its clip «mixamo/<move>»: the marker and the clip at once.
-## §8яд.6 (e4c2e97): the new shelter clip, Mixamo «Jog Forward» (game-developer-3) - jog_forward.
+## §8к.10: the hero's shelter walk at least 1.75 m/s on a brisk Mixamo walk (no jog, no fight stance) at its own
+## pace. The move's name is its file's (MIXAMO_FILES, the long strides walk_hurried_long and walk_hurried_long_quick
+## too), its clip «mixamo/<move>». §8яд.6: the new shelter clip, Mixamo «Jog Forward» - jog_forward.
 const BRISK_WALKS: Array[String] = ["walk_hurried", "walk_forward", "jog_forward"]
 const SHELTER_SPEED_LEAST := 1.75
-## §8яд.6 (e4c2e97, it was §8к.10's 0.8-1.25): the clip at the shelter's speed x0.8-1.4 - its own
-## natural pace (x0.52 slow motion and x1.72 fuss the bad ends).
+## §8яд.6: the clip at the shelter's speed x0.8-1.4 - its own natural pace (x0.52 slow motion and x1.72 fuss the
+## bad ends).
 const CLIP_PACE := Vector2(0.8, 1.4)
 ## The shelter clips with a flight (both feet off the floor a moment): their slide by the planted foot.
 const FLIGHT_GAITS: Array[String] = ["jog"]
 const RUN_PACE := Vector2(0.5, 1.0)
-## §8к.9-10 (the author: «зону врача не трогать»): her place as accepted on 9dc5327 - the
-## car's seat with the drip, the cart with the monitor and the rack; she by her seat, her
-## talk point. Kept within 0.1 m.
+## §8к.9-10: the doctor's zone is not touched - the car's seat with the drip, the cart with the monitor and the
+## rack; she by her seat, her talk point. Kept within 0.1 m.
 const DOCTORS_KITS := {"kit:basement_seat": Vector2(-0.6, -0.95), "kit:basement_trolley": Vector2(1.6, -1.05)}
 const DOCTOR_AT := Vector2(-2.2, -0.85)
 const DOCTOR_TALK := Vector2(-1.9, 0.15)
 const KEPT := 0.1
-## game-developer names the stance from idle_breathing.fbx «idle_calm».
+## The stance from idle_breathing.fbx is named «idle_calm».
 const CALM_STANDS: Array[String] = ["idle_breathing", "idle_weight_shift", "idle_look_around", "idle_calm"]
-## The planted foot's way against the body's while walking: above this the feet slide.
-## QA's probe on the hero's walk at 2.1 m/s: 0.18 as it is, 0.30 with the clip 43 % too
-## fast, 0.39 with it 40 % too slow (docs/qa/acceptance.md, §8к). By the stiller foot
-## (5 December, _slide): the calm walk 0.14 as it is, 0.40 at x1.43, 0.42 at x0.60;
-## walk_hurried_long_quick at 1.75 (x1.16) 0.13.
+## The planted foot's way against the body's while walking: above this the feet slide. Measured by the stiller foot
+## (_slide): the calm walk 0.14 as it is, 0.40 at x1.43, 0.42 at x0.60; walk_hurried_long_quick at 1.75 0.13.
 const SLIDE_MOST := 0.25
 ## The kits by what they are: the basement's own names or §8к.4's ready and new ones.
 const KITS := {
@@ -310,8 +264,8 @@ func _open_spot(from_three: float, from_door: float) -> Vector3:
 	return best
 
 
-## E by the door - true when the tier's room 1 came within 3 s. Till game-developer2's
-## door (ROOM in the code) through the open doorway, as before §8к.
+## E by the door - true when the tier's room 1 came within 3 s. Without the door's marker (ROOM) through the open
+## doorway.
 func _out_by_door() -> bool:
 	var door := _door()
 	if door == null:
@@ -333,8 +287,8 @@ func _out_by_door() -> bool:
 ## the right wall; every corner someone's - a thing within 2 m of each corner, the
 ## engineer's bench within 3 m of one, the teacher's desk or cabinet within 3 m of
 ## another; the middle not empty - a thing or a cable within 2 m of it; the cables from
-## the car to the bench and the cabinet (my reading of «тянутся ... к верстаку, шкафу
-## учителя»: a cable within 1 m of each; the heater waits for its model).
+## the car to the bench and the cabinet (read as «тянутся ... к верстаку, шкафу учителя»: a cable within 1 m of
+## each; the heater waits for its model).
 func test_the_shelter_wider_every_corner_someones() -> bool:
 	await start_main(16101, IN)
 	await physics_frames(5)
@@ -478,10 +432,8 @@ func _walks_into(layout: RoomLayout, a: Rect2, b: Rect2) -> bool:
 ## each of the three's talk points (ending within 1 m of it: the last step may be
 ## narrower); no trap - between a thing and the wall it stands by, and between two
 ## things, flush (under 0.5 m) or a way (1.6 m or more), unless the floor between lies in
-## a third thing - a seated one's place (his figure and chair, game-developer2: the
-## teacher sits between his board and desk) is one - or the hero cannot walk into it (a
-## pocket shut all round: QA's dry run, 4 December); the doctor's zone's own pairs not
-## measured (the author keeps it).
+## a third thing - a seated one's place (his figure and chair: the teacher sits between his board and desk) is
+## one - or the hero cannot walk into it (a pocket shut all round); the doctor's zone's own pairs not measured.
 func test_the_zones_dense_the_ways_kept() -> bool:
 	await start_main(16108, IN)
 	await physics_frames(10)
@@ -776,7 +728,7 @@ func test_each_in_a_warm_light_of_his_own() -> bool:
 	return true
 
 
-# --- 7: the calm hero, R-84 -----------------------------------------------------------------
+# --- 7: the calm hero, no fight ----------------------------------------------------------------
 
 func _look() -> HeroLook:
 	for node in player.find_children("*", "", true, false):
@@ -865,9 +817,8 @@ func _feet() -> Array:
 ## The planted foot's way against the body's over `frames` frames of steady walking: the
 ## stiller foot in the world each frame - a walk keeps one foot on the floor, the other
 ## swings faster than the body - moves this share of the body's way meanwhile (0: it
-## stands as it should; 1: it slides with him). -1 without bones. Not «the lower foot»: in
-## a brisk walk the planted heel lifts 3.5-4 cm at the end of its step while the landing
-## foot, lower, still flies forward at 3-5 m/s (game-developer's probe, 5 December); the
+## stands as it should; 1: it slides with him). -1 without bones. Not «the lower foot»: in a brisk walk the planted
+## heel lifts 3.5-4 cm at the end of its step while the landing foot, lower, still flies forward at 3-5 m/s; the
 ## lower foot read 0.60-0.70 on walk_hurried and the long strides, the stiller 0.10-0.16.
 func _slide(frames: int) -> Array:
 	var reads: Array = []
@@ -886,15 +837,11 @@ func _slide(frames: int) -> Array:
 	return [foot_way / body_way if body_way > 0.05 else -1.0, _planted_slide(reads)]
 
 
-## §8яд.6 (game-developer2's probe on the slowed run): a run has its flight - both feet in the air
-## flying with the body - so «the stiller foot» reads 0.48-0.65 though nothing slides. The way of
-## each foot only while it is on the floor (within PLANTED_RISE of its own lowest point over the
-## window) against the body's way over the same frames; -1 with none.
-## 2 cm (it was 4): the «Foot» bone is the ankle - in a 4 cm band it caught the foot's roll (the
-## heel up, the toes still) and the low swing at take-off and landing, and the window's phase
-## decided: the jog 0.23-0.31 at 4 cm round the 0.25 limit, 0.13-0.15 at 2 cm at every phase
-## (game-developer-3's probe of the bare clip by MixamoClip.pose_at, 7 December; the fight's run
-## 0.20-0.26 -> 0.09-0.12; only run_sad slides at 2 cm too, 0.21-0.26).
+## §8яд.6: a run has its flight - both feet in the air flying with the body - so «the stiller foot» reads
+## 0.48-0.65 though nothing slides. The way of each foot only while it is on the floor (within PLANTED_RISE of its
+## own lowest point over the window) against the body's way over the same frames; -1 with none.
+## 2 cm: the «Foot» bone is the ankle - a 4 cm band caught the foot's roll and the low swing at take-off and
+## landing, and the window's phase decided (the jog 0.23-0.31 at 4 cm, 0.13-0.15 at 2 cm at every phase).
 const PLANTED_RISE := 0.02
 
 
@@ -948,13 +895,11 @@ static func _one_of(clip: String, names: Array[String]) -> bool:
 	return false
 
 
-## 7: in the shelter the hero walks at hero/shelter_speed (within 5 %) on a calm walk and
-## stands in a calm stance (the lead's picks), the planted foot not sliding (under
-## SLIDE_MOST of the body's way), no spot or teal light on him; in room 1 the fight's
-## speed (player/speed), other clips, his mark underfoot again (§8яд.5г: his ring and the
-## aim's arrow, no soft spot; no teal mark on the floor in the shelter). §8к.10 (the author: at least twice as
-## fast): hero/shelter_speed 1.75 or more, on a brisk Mixamo walk (BRISK_WALKS) played near
-## its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
+## 7: in the shelter the hero walks at hero/shelter_speed (within 5 %) on a calm walk and stands in a calm stance,
+## the planted foot not sliding (under SLIDE_MOST of the body's way), no spot or teal light on him; in room 1 the
+## fight's speed (player/speed), other clips, his mark underfoot again (§8яд.5г: his ring and the aim's arrow; no
+## teal mark on the floor in the shelter). §8к.10: hero/shelter_speed 1.75 or more, on a brisk Mixamo walk
+## (BRISK_WALKS) played near its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
 func test_the_hero_calm_in_the_shelter() -> bool:
 	await start_main(16105, IN)
 	await physics_frames(10)
@@ -963,9 +908,8 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	check(calm_speed > 0.5 and calm_speed < Tuning.f(&"player/speed", 7.0), "§8к.7 hero/shelter_speed a walk's, slower than the fight's: %.2f" % calm_speed)
 	check(calm_speed >= SHELTER_SPEED_LEAST - 0.001, "§8к.10 hero/shelter_speed at least %.2f: %.2f" % [SHELTER_SPEED_LEAST, calm_speed])
 	var walks: Array[String] = BRISK_WALKS
-	# §8яд.6 (the author: «ещё на 50 %», 1.75 -> 2.6): a true walk at x1.7 of its pace looks
-	# fussy - over HeroLook.CALM_WALK_MAX_RATE the shelter plays the jog or the fight's run
-	# slowed to the knob (game-developer2): its clip the look's run_animation, x0.5-1.0.
+	# §8яд.6: a true walk at x1.7 of its pace looks fussy - over HeroLook.CALM_WALK_MAX_RATE the shelter plays the
+	# jog or the fight's run slowed to the knob: its clip the look's run_animation, x0.5-1.0.
 	var run_clip := ""
 	if _look() != null and _look().get(&"run_animation") != null:
 		run_clip = String(_look().get(&"run_animation"))
@@ -981,9 +925,8 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 		else:
 			check(shelter[4] >= CLIP_PACE.x and shelter[4] <= CLIP_PACE.y, "§8яд.6 the shelter clip near its own pace (x%.2f-%.2f): played x%.2f" % [CLIP_PACE.x, CLIP_PACE.y, shelter[4]])
 		check(_one_of(shelter[2], CALM_STANDS), "§8к.7 a calm stance (%s): %s" % [CALM_STANDS, shelter[2]])
-		# A walk: the stiller foot; a gait with a flight - the slowed run (8ya-d.6), the jog (e4c2e97,
-		# game-developer-3's find: the stiller foot read 0.27 in its flight, planted 0.21) - each
-		# foot only while on the floor.
+		# A walk: the stiller foot; a gait with a flight - the slowed run (8ya-d.6), the jog (the stiller foot reads
+		# high in its flight) - each foot only while on the floor.
 		var running := (run_clip != "" and String(shelter[1]).contains(run_clip)) or _one_of(shelter[1], FLIGHT_GAITS)
 		var slid: float = shelter[5] if running else shelter[3]
 		# The measures said each run (alone or in a long set: the window's phase must not decide).
@@ -1000,7 +943,7 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 		var same_run := run_clip != "" and String(shelter[1]).contains(run_clip)
 		check((fight[1] != shelter[1] or (same_run and float(fight[4]) > float(shelter[4]) + 0.1)) and not _one_of(fight[1], CALM_WALKS) and not _one_of(fight[1], BRISK_WALKS), "§8к.7 in room 1 the fight's moving clip: %s x%.2f (the shelter's %s x%.2f)" % [fight[1], float(fight[4]), shelter[1], float(shelter[4])])
 		check(fight[2] != shelter[2] and not _one_of(fight[2], CALM_STANDS), "§8к.7 in room 1 the fight's stance: %s (the shelter's %s)" % [fight[2], shelter[2]])
-	# §8яд.5г (task 25, the hero's look A; it was his soft spot): his ring with its arrow.
+	# §8яд.5г: his ring with its arrow.
 	var marks := _hero_marks()
 	check(marks.has("floor mark " + HeroLook.RING_NAME), "§8яд.5г in room 1 his ring underfoot again: %s" % [marks])
 	check(marks.has("floor mark FloorArrow"), "§8яд.5г in room 1 his aim's arrow at the ring: %s" % [marks])
@@ -1009,10 +952,9 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 	return true
 
 
-## R-84: in the shelter the punch, the strong strike (the grab's button), the dash and the
-## drum's keys (F, Q, R) do nothing - no swing, no windup, no dash, no drum's signal, the
-## hero where he stood; walking works (test_the_hero_calm_in_the_shelter). Control: in
-## room 1 the punch swings and the dash dashes.
+## §8к.7: in the shelter the punch, the strong strike (the grab's button), the dash and the drum's keys (F, Q, R) do
+## nothing - no swing, no windup, no dash, no drum's signal, the hero where he stood; walking works
+## (test_the_hero_calm_in_the_shelter). Control: in room 1 the punch swings and the dash dashes.
 func test_no_fight_in_the_shelter() -> bool:
 	await start_main(16106, IN)
 	await physics_frames(10)
@@ -1127,9 +1069,8 @@ func _screen_texts(text: String) -> PackedStringArray:
 ## 8: in the shelter none of the HUD (health, dash, drum, psychosis, controls), its line
 ## «Убежище» and no «Ярус»; by an ally the same; talking to the engineer or the doctor the
 ## drum and the psychosis scale show, the rest not, after the talk all hidden; talking to
-## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1». §8л.4-5
-## (9730ca5, game-developer2's screens): the talk's line «E — улучшения · лом N» in place of
-## the one-run buys - no drum and no psychosis in any talk.
+## the teacher nothing; room 1 - all of it, its line «Ярус 1 · комната 1». §8л.4-5: the talk's line
+## «E — улучшения · лом N» in place of the one-run buys - no drum and no psychosis in any talk.
 func test_no_game_hud_in_the_shelter() -> bool:
 	var screens := FileAccess.file_exists(PERK_SCREEN) and FileAccess.get_file_as_string(PERK_SCREEN).contains(SCREENS_8L)
 	await start_main(16107, IN)
@@ -1253,12 +1194,10 @@ static func _keys(toons: Array[ShaderMaterial]) -> Array[float]:
 	return out
 
 
-## 10: in the shelter no outline on the hero - no teal on his body, no ink line round it or
-## on its edges (the lead: «как у союзников»; game-developer: his silhouette through the
-## crowd and his toon's ink off while calm) - standing, walking, by each of the three and
-## talking, by the door; his figure's key not darker than theirs (the same light/figure_key,
-## live from F1); in room 1 his outline - his teal silhouette, and (§8яд.5г, it was his
-## ink) a thin teal line along his silhouette only, no ink.
+## 10: in the shelter no outline on the hero - no teal on his body, no ink line round it or on its edges (§8к.6, as
+## the allies) - standing, walking, by each of the three and talking, by the door; his figure's key not darker than
+## theirs (the same light/figure_key, live from F1); in room 1 his teal silhouette and (§8яд.5г) a thin teal line
+## along his silhouette only, no ink.
 func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	await start_main(16109, IN)
 	await physics_frames(10)
@@ -1313,19 +1252,17 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 	await physics_frames(10)
 	var back := _hero_outline()
 	check(_drawn_as(back, "teal"), "§8к.10 room 1: his teal silhouette as before: %s" % [back])
-	# §8яд.5г (task 25, the hero's look A; it was his ink): a thin teal line along his
-	# silhouette only - no ink line round him, no ink on his inner edges.
+	# §8яд.5г: a thin teal line along his silhouette only - no ink line round him, no ink on his inner edges.
 	check(_drawn_as(back, "teal line_color"), "§8яд.5г room 1: his teal line along the silhouette: %s" % [back])
 	check(not _drawn_as(back, "next_pass") and not _drawn_as(back, "ink_rim"), "§8яд.5г room 1: no ink on him: %s" % [back])
 	await finish()
 	return true
 
 
-## 10: the teacher's cabinet a big bookcase by his desk, not behind him: drawn touching the
-## desk or within 0.3 m of it (the lead), its middle not north of his board's, at the right
-## wall (§8к.3); bigger than it was - no lower, 2 m at least, a tenth wider; its front to
-## the room and to the game's camera (within 75 degrees), in the game's frame with the hero
-## at the teacher's talk point. The cable to its new place: test_the_shelter_wider_every_corner_someones.
+## 10: the teacher's cabinet a big bookcase by his desk, not behind him: drawn touching the desk or within 0.3 m of
+## it, its middle not north of his board's, at the right wall (§8к.3); bigger than it was - no lower, 2 m at least,
+## a tenth wider; its front to the room and to the game's camera (within 75 degrees), in the game's frame with the
+## hero at the teacher's talk point. The cable to its new place: test_the_shelter_wider_every_corner_someones.
 func test_the_teachers_bookcase_by_his_desk() -> bool:
 	await start_main(16110, IN)
 	await physics_frames(10)
@@ -1368,9 +1305,8 @@ func test_the_teachers_bookcase_by_his_desk() -> bool:
 	return true
 
 
-## 9-10 (the author: «зону врача не трогать»; the car anew around it): the doctor's place
-## where it was accepted (9dc5327) - the seat's and the cart's kits, she by her seat, her
-## talk point - within 0.1 m. The ways to her and the door 1.6 m wide past the new car:
+## 9-10: the doctor's zone is not touched - her place as accepted: the seat's and the cart's kits, she by her seat,
+## her talk point - within 0.1 m. The ways to her and the door 1.6 m wide past the car:
 ## test_the_zones_dense_the_ways_kept.
 func test_the_doctors_place_kept() -> bool:
 	await start_main(16111, IN)

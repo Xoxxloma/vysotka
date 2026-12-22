@@ -1,26 +1,13 @@
-## Acceptance, rules 8b.13, 15-17, 22 (task 8, D-044; e054673, a30e1df): the rewards
-## of the rooms. 17: scrap for a cleared fighting room - a skirmish 5, a fight 10, a
-## horde 15, an elite room 20 (`reward/scrap_*`); no «scrap or nothing», no choice of
-## 8a.9; healing only by a rest (`tier/rest_heal` 20) and the serum. 13: after every
-## second cleared fighting room an upgrade at the free point of navigation nearest the
-## room's centre; E - three cards, the game standing still; not taken - gone with the
-## room. 21: Space does nothing on the screen. 22: the pause lists the upgrades taken.
-## 15-16: the director's part of the upgrades - «Рекуператор» -0.3 s for a swing that
-## touched anyone, never ready sooner than 4 s after the shot; «Нанорем» 5 kills in
-## 3 s heal 10; «Сыворотка» 50/100 -> 100/125 (R-44); «Без тормозов» +15 at once.
-##
-## The code (game-developer's slice 8.1, part B): RunDirector room_type(),
-## get_upgrade_pickups(), offered_upgrades(), taken_upgrades(), state CHOOSE,
-## run.scrap, run.upgrades; UpgradePickup (taken); the overlay's cards
-## (CardChoiceScreen); PauseOverlay.get_taken_text(). Read by name at run time;
-## until the code holds `reward/scrap_skirmish`, PENDING.
+## Acceptance, rules §8b.13, 15-17, 22: the rooms' rewards - scrap by the cleared room's type (17), an upgrade after
+## every second fighting room near its centre, three cards on E with the game still (13), the pause lists them (22);
+## the director's upgrades (15-16). PENDING until the code holds `reward/scrap_skirmish`.
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("rewards8")
 ## Rules 8b.17.
 const SCRAP := {&"skirmish": 5, &"fight": 10, &"horde": 15, &"elite": 20}
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## Task 79.8 (the author: «слишком много хиляем … в комнатах отдыха»): 0 - only the doctor's «Отдых» heals there (25 before, 20 before task 32 T1).
+## Rest rooms heal nothing by themselves: only the doctor's «Отдых» heals there.
 const REST_HEAL := 0.0
 const QUIET := {
 	&"run/rewards": 1.0,
@@ -96,8 +83,7 @@ func _free(local: Vector2) -> bool:
 	return arena.layout.is_free(local, WALKER)
 
 
-## Rules 8b.13 (665c2e8): seen by the camera - 2.5 m of free floor south of it (the
-## camera looks from the south, +z).
+## Rules 8b.13: seen by the camera - 2.5 m of free floor south of it (the camera looks from the south, +z).
 const SEEN := 2.5
 
 
@@ -165,8 +151,8 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 				var at := Vector2(local.x, local.z)
 				check(_free(at), "§8b.13 %s: the upgrade lies on a free point (no obstacle, shaft, hatch): %s" % [room_label(), at])
 				check(_seen(at), "§8b.13 (665c2e8) %s: 2.5 m of free floor south of the upgrade - the camera sees it: %s" % [room_label(), at])
-				# One upgrade: the seen free point nearest the centre (two: 1.6 m to either
-				# side, R-42); the slack is the search grid and the floor's clearance.
+				# One upgrade: the seen free point nearest the centre (two: 1.6 m to either side); the slack is
+				# the search grid and the floor's clearance.
 				var nearest := _nearest_free_from_centre()
 				var slack := 1.0 + (1.6 if pickups.size() > 1 else 0.0)
 				check(at.length() <= nearest + slack, "§8b.13 %s (%s): the free point nearest the centre is %.2f m off, the upgrade %.2f m" % [room_label(), arena.layout.id, nearest, at.length()])
@@ -228,15 +214,14 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	return true
 
 
-## 16 with task 25 §6: the serum - 50/100 to 75/125 (+25 to the max, those 25 full; R-44's
-## 100/125 before); «Без тормозов» - §8яу.18 (task 50): no psychosis at once any more (it was +15).
-## Every other upgrade at its «Раз»: the choice offers just these two.
+## 16: the serum - 50/100 to 75/125 (+25 to the max, those 25 full); «Без тормозов» - §8яу.18: no psychosis at
+## once. Every other upgrade at its top level: the choice offers just these two.
 func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	_use_test_meta()
 	await start_main(8402, QUIET)
 	no_hit_stop()
 	var all_but := _with_task_34(ALL_BUT_SERUM_AND_NOBRAKES)
-	# Task 67 (game-developer): the copies' «Раз» gone - every one but the two at its top level 3.
+	# Every one but the two at its top level 3.
 	for id: StringName in all_but:
 		director.run.upgrades[id] = 3
 	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
@@ -261,8 +246,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 				var max_before := player.health.max_hp
 				await _pick(&"serum")
 				check_near(player.health.max_hp, max_before + 25.0, "§8b.16 the serum: the max +25")
-				# Task 25 §6 (the author): one rule - +25 to the max, those 25 full at once; no second
-				# heal of 25 (it was R-44's 50/100 -> 100/125).
+				# One rule: +25 to the max, those 25 full at once; no second heal.
 				check_near(player.health.hp, 75.0, "§8яд §6 the serum: 50/100 -> 75/125")
 			else:
 				var psychosis := drum.psychosis_accumulated()
@@ -303,8 +287,8 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 	return enemy
 
 
-## Rules 8yao.4-5 (task 34): «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's
-## upgrades (Upgrades.ALL) hold them.
+## Rules 8yao.4-5: «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's upgrades
+## (Upgrades.ALL) hold them.
 const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
 
 

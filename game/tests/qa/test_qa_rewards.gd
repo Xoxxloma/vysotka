@@ -1,17 +1,6 @@
-## Acceptance, rules 8a.9 «Награды» (D-043; after the critic 2cd3ec4; R-35 for the
-## paths). After a skirmish - scrap or nothing, half and half; on the flats' path a
-## reward to choose after a skirmish too; after a fight and the horde a choice of two
-## (three on the stairs): the items appear in the room, one taken - the others go;
-## an elite gives no reward but its module; a rest heals. Scrap is never in a
-## choice; «-psychosis» only from 30 psychosis; caps for a run: the drum's cooldown
-## not under 4 s, the fists not over +30 %. Heal +30, scrap +10, max health +15,
-## fists +10 %, psychosis -20, drum cooldown -10 %; the items of a choice always
-## different. Paths: scrap x1.5 on the stairs, the numbers x0.7 in the vents.
-##
-## The code (game-developer's names, slice 2): TierRewards (choice_size,
-## skirmish_pays, candidates, draw, amount), RewardPickup (group reward_pickups,
-## reward, amount, taken), Events.reward_taken(kind, amount). Read by name at run
-## time; until the code holds `reward/heal`, PENDING.
+## Acceptance, rules §8a.9 «Награды»: scrap or nothing after a skirmish, a choice of two (three on the stairs) after
+## a fight and the horde, one taken - the others go; scrap never in a choice, «-psychosis» from 30 psychosis, caps
+## for a run (drum cooldown >= 4 s, fists <= +30 %); the paths' factors (§8a.6). PENDING until `reward/heal` is in.
 extends "res://tests/qa/qa_base.gd"
 
 const HEAL := &"heal"

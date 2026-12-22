@@ -1,30 +1,10 @@
-## Acceptance, rules 8н.4 (task 19, D-056; 1d44c76, e0adc9d, 81f96e9 R-86; the author's
-## tasks/19_menu.md 2): the settings.
-## - In user://settings.cfg - not tuning.cfg, not meta.cfg; applied at once; kept.
-##   What changes the game's numbers lies on the knobs as a modifier source `settings`:
-##   the base and F1 untouched, nothing into tuning.cfg.
-## - Sound: 0-100 % on Master, Music, SFX (Hero, Enemies, World), Ambience, UI - in
-##   decibels, 0 % silence; UI Master's child (e0adc9d): the effects at 0 leave it.
-## - Screen: window / fullscreen / borderless; the resolution; vsync; frames 30 / 60 /
-##   120 / none.
-## - Controls: the keyboard with the mouse and the gamepad for every player's action; F1-F6
-##   and the host's keys not rebound; a key taken by another action - they swap; reset to
-##   the defaults; the hints show the key bound.
-## - Accessibility: the shake 0-100 % (its amplitude times it); the neon's flicker off
-##   (the lit posters, the LED boards, the hologram steady); the screen's glitches full /
-##   weak (x0.5 in rate and strength, R-86) / off; the hit-stop off.
-## - Language: a list of «Русский» alone.
-##
-## The code (game-developer2, his names of 5 December): the autoload Settings (path,
-## reload(), SOURCE, set_volume(bus, percent), set_window_mode(), set_resolution(),
-## set_vsync(), set_fps_cap(), set_locale(), REBINDABLE, event_of(action, gamepad),
-## key_name(action, gamepad), rebind(action, event), reset_controls(), set_shake(),
-## set_flicker(), set_glitches(GLITCH_FULL | GLITCH_WEAK | GLITCH_OFF), set_hit_stop()).
-## By name only: PENDING till `func set_volume(` is in the code.
+## Acceptance, rules §8н.4: the settings in user://settings.cfg, applied at once and kept, the game's numbers through
+## the knobs' source `settings` (base, F1 and tuning.cfg untouched) - sound, screen, controls, accessibility,
+## language. By name only: PENDING till `func set_volume(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
-## Rules 8н.4, 15б (c8c625e): the player's actions rebound - the movement (WASD; the left
+## Rules 8н.4, 15б: the player's actions rebound - the movement (WASD; the left
 ## stick not), the punch, the strong strike and the shot (grab: RMB, RT), the dash, the
 ## chamber's turn (drum_click: Q, LB), interact. The pause, the aim (the mouse, the right
 ## stick) and the loop's idle drum_fire, drum_spin not in the settings.
@@ -299,9 +279,8 @@ static func _same(a: Variant, b: Variant) -> bool:
 	return false
 
 
-## Accessibility on the knobs, the source `settings` (the base untouched): the shake
-## times its percent; the glitches weak x0.5, off 0 (R-86); the hit-stop off; the flicker
-## off.
+## Accessibility on the knobs, the source `settings` (the base untouched): the shake times its percent; the glitches
+## weak x0.5, off 0; the hit-stop off; the flicker off.
 func test_accessibility_on_the_knobs() -> bool:
 	var settings := _s()
 	_own_file()
@@ -425,7 +404,7 @@ func test_the_record_s_header_has_the_accessibility() -> bool:
 	log.flush()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(log.file_path()))
 	var header: Dictionary = (data as Dictionary).get("header", {}) if data is Dictionary else {}
-	# game-developer2's names: header.settings {shake, glitches, flicker, hit_stop}, input_device.
+	# header.settings {shake, glitches, flicker, hit_stop}, input_device.
 	var said: Dictionary = header.get("settings", {}) if header.get("settings") is Dictionary else {}
 	check_near(float(said.get("shake", -1.0)), 40.0, "§8н.15б the record's header: the shake 40", 0.01)
 	check_eq(String(said.get("glitches", "")), "weak", "§8н.15б the record's header: the glitches weak")

@@ -1,25 +1,14 @@
-## Acceptance, rules 3a «Ощущение выстрела» (cf008ce; code 0d5d4fd, names from
-## game-developer), on the game's drum (the loop, §8д.21): the drum on the hero's forearm
-## (DrumArm) turns one chamber in 0.12 s at every F (Q in the loop spins to a random one,
-## §8яу.12); the circle on the screen (the
-## HUD's drum widget) turns the same - the chamber under the hammer always at the top;
-## sounds: a click (a turn, Q) and a shot each its own; a shot - a hit-stop of 0.06 s and
-## a camera shake. (The spin and the misfire of an empty chamber were the old presets'.)
-## §8яу.1 (task 50): no cursed chamber - no glitch's sound,
-## its flash and warp gone with it (the discharge's look is slice 2's: §8яу.18-19); six
-## chambers on the arm and the circle.
-## §8к.11 (the author by the build task-16b, 5 December; the lead's b4a0fdc): the drum on
-## the arm a bracelet, not a glowing disc wider than the shoulder - everywhere, the fight's
-## rooms and the shelter.
+## Acceptance, rules 3a «Ощущение выстрела» on the loop's drum (§8д.21): the forearm's drum turns a chamber in 0.12 s
+## at every F (Q spins, §8яу.12), the HUD's circle the same; a click and a shot each its own sound; a shot - a 0.06 s
+## hit-stop and a shake; no cursed chamber (§8яу.1); the drum on the arm a bracelet everywhere (§8к.11).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0}
-## The drum as it was (1 December to b4a0fdc): its body 28 cm across, 22 cm long; its
-## chambers 8 cm, centred on its rim - 36 cm across with them. The rule: «примерно вдвое
-## меньше в поперечнике и втрое короче ... каморы мельче, по ободу». My reading: across
-## 0.4-0.6 of it, as long 0.25-0.45 of it, with its chambers no more than 0.6 of 36 cm, the
-## chambers at most three quarters of theirs and on the rim.
+## The drum as it was drawn: its body 28 cm across, 22 cm long; its chambers 8 cm, centred on its rim - 36 cm across
+## with them. The rule: «примерно вдвое меньше в поперечнике и втрое короче ... каморы мельче, по ободу». Read as:
+## across 0.4-0.6 of it, as long 0.25-0.45 of it, with its chambers no more than 0.6 of 36 cm, the chambers at most
+## three quarters of theirs and on the rim.
 const WAS_ACROSS := 0.28
 const WAS_LONG := 0.22
 const WAS_CHAMBER := 0.08
@@ -201,8 +190,8 @@ static func drum_drawn(arm: DrumArm) -> Dictionary:
 			near = minf(near, along)
 			away = maxf(away, along)
 		out["whole"] = maxf(float(out["whole"]), far * 2.0)
-		# The chambers rebuilt for another count lose their names (the old ones freed at the
-		# frame's end: «@MeshInstance3D@1247», QA's run in the shelter) - all but its Body.
+		# The chambers rebuilt for another count lose their names (the old ones freed at the frame's end:
+		# «@MeshInstance3D@1247») - all but its Body.
 		if String(mesh.name) != "Body":
 			var middle := to_holder * mesh.get_aabb().get_center() - centre
 			(out["chambers"] as Array).append([away - near, (middle - axis * middle.dot(axis)).length()])

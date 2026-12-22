@@ -1,12 +1,6 @@
-## Acceptance, rules 8g.22 (task 12, 987bd8a; the author's clips a5f1d67): each creep
-## takes one run of seven as it comes (six of Mixamo - limping, fast, staggering,
-## hunched, heavy, pressing - and the old Lean_Forward_Sprint), its own phase and its
-## clip's pace +-10 % - the crowd does not march in step. [РЕШЕНИЕ] The run is only a
-## look: a creep's speed over the floor (rules 7: 6.6 m/s) is the same.
-##
-## The code (game-developer2): CreepLook.RUNS, the look's run_name, run_pace,
-## anim_phase, run_animation. Until the code holds `const RUN_LIBRARY := "creep_runs"`,
-## PENDING.
+## Acceptance, rules §8g.22: each creep takes one run of seven, its own phase and pace +-10 % - the crowd does not
+## march in step; the run is only a look, the speed over the floor the same (rules 7: 6.6 m/s).
+## PENDING until the code holds `const RUN_LIBRARY := "creep_runs"`.
 extends "res://tests/qa/qa_base.gd"
 
 const CROWD := 14

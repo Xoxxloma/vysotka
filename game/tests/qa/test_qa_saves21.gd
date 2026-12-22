@@ -1,14 +1,6 @@
-## Acceptance, rules 8y with 8y.5a (task 21, idea 12, D-069; game-developer's 01e9f7a, 0054ae6,
-## ccbc17f, 58131e7, f88235a): the save files that never lose the progress.
-## 1: a write - `.tmp`, the main to `.bak`, the `.tmp` the main; one copy.
-## 2: a broken main - its `.bak` read (and written back as the main); no main - a new game, even
-##    with a `.bak` there (5a); a `.tmp` left beside a good main - ignored.
-## 3: a file of version 1 read with every key; version 2 on the next write.
-## 5a (the critic): two renames failed in a row never take the copy away - with no main a write
-##    leaves the `.bak`; the next read gives the data of the copy.
-## Mutation (the lead): the `.bak` deleted by a write when the main is missing.
-## SaveFile on files of the test's own in user:// (its APPDATA the gate's); its rename's stand-in
-## SaveFile._rename for a held file.
+## Acceptance, rules §8ы with §8ы.5a: the save files never lose the progress - a write through `.tmp` and `.bak` (1),
+## a broken main reads its `.bak`, no main is a new game (2, 5a), version 1 read with every key (3), two failed
+## renames never take the copy (5a). SaveFile on the test's own files in user://; SaveFile._rename stands in.
 extends "res://tests/qa/qa_base.gd"
 
 
@@ -51,8 +43,8 @@ func test_the_copy_reads_when_the_main_is_broken() -> bool:
 	check_eq(_read_scrap(), 20, "§8ы.1 the main the last write")
 	var copy := ConfigFile.new()
 	check(copy.load(_path() + ".bak") == OK and int(copy.get_value("meta", "scrap", -1)) == 10, "§8ы.1 the copy the write before")
-	# The main broken: empty, no version (§8ы.2; a garbled one logs the parser's ERROR, which the
-	# gate counts against the step).
+	# The main broken: empty, no version (§8ы.2; a garbled one logs the parser's ERROR, which the gate counts against
+	# the step).
 	var broken := FileAccess.open(_path(), FileAccess.WRITE)
 	broken.close()
 	(SaveFile as Script).call(&"reset")
@@ -96,7 +88,7 @@ func test_version_1_read_with_every_key() -> bool:
 	(SaveFile as Script).call(&"write", read, _path())
 	var after := ConfigFile.new()
 	after.load(_path())
-	# The game's version (2 in §8ы.3; 3 since 8ya-g.4's recount of the breakthroughs, 5fef78b).
+	# The game's version (§8ы.3, raised by §8яг.4's recount of the breakthroughs).
 	check_eq(int(after.get_value("save", "version", 1)), SaveFile.VERSION, "§8ы.3, §8яг.4 the game's version (%d) on the next write" % SaveFile.VERSION)
 	check(SaveFile.VERSION >= 2, "control: the version 2 or later: %d" % SaveFile.VERSION)
 	check_eq(int(after.get_value("story", "returns", -1)), 3, "§8ы.3 the keys kept through it")
@@ -104,8 +96,8 @@ func test_version_1_read_with_every_key() -> bool:
 	return true
 
 
-## 5a (the critic): the main's rename held twice in a row - the copy stays (with no main a
-## write never takes it away), the next read gives the copy's data.
+## 5a: the main's rename held twice in a row - the copy stays (with no main a write never takes it away), the
+## next read gives the copy's data.
 func test_two_held_renames_never_take_the_copy() -> bool:
 	_clean()
 	_write(10)
