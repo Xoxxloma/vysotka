@@ -128,7 +128,6 @@ const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
 const OFFER_HP := &"RUN_OFFER_HP"
-const OFFER_BUY := &"RUN_OFFER_BUY"
 ## Rules §8а.10, §8б.17: the modules an elite of the tier drops and «Перед подъёмом» sells - the active pool (§8яо: «Манекен» too).
 const TIER_MODULES: Array[StringName] = ModuleDb.AUGMENT_ACTIVES
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
@@ -228,7 +227,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Keys other scripts own the defaults of.
 const LABEL_NEXT := &"RUN_LABEL_NEXT"
-const CAPTION_KIND := &"info"
 
 
 ## Task 32 T2: the director's steps by theme, res://run/director/*.gd (no

@@ -132,7 +132,7 @@ func begin(easter_part: RefCounted) -> void:
 	# Tier 3's industrial (MusicVariants: a crowded room's), the fight's music on.
 	MusicDirector.mark_room(&"crowd", true)
 	Events.wave_started.emit(0, 1)
-	Events.caption_requested.emit(Strings.of(HINT_KEY), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
 
 
 ## The room over (the part's finish): its enemies gone, no more deaths of its.
@@ -254,7 +254,7 @@ func _restart() -> void:
 	_spawn_all()
 	_restarting = false
 	look.call(&"set_try", deaths + 1)
-	Events.caption_requested_for.emit(Strings.of(TRY_KEY) % [deaths + 1, tries()], RunDirector.CAPTION_KIND, TRY_CAPTION_SEC)
+	Events.caption_requested_for.emit(Strings.of(TRY_KEY) % [deaths + 1, tries()], Events.CAPTION_INFO, TRY_CAPTION_SEC)
 
 
 ## A dash or a throw cut short by the restart draws no teal line from the death's place

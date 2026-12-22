@@ -132,7 +132,7 @@ func begin(easter_part: RefCounted) -> void:
 	for index in roundi(tuned(&"corridor/first")):
 		_spawn(1, tuned(&"corridor/spawn_off") * (0.6 + 0.25 * index))
 	_spawn_left = tuned(&"corridor/spawn_gap")
-	Events.caption_requested.emit(Strings.of(HINT_KEY), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
 
 
 ## The Corridor over (won, died or left): its enemies gone, the dash, the charge and

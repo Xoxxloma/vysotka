@@ -265,7 +265,7 @@ func offer_text(gamepad: bool = false) -> String:
 	if _offer_open and _offer_screen:
 		return OFFER_SCREEN % [key, _offer]
 	if _offer_open:
-		return Strings.of(RunDirector.OFFER_BUY) % [key, _offer]
+		return Strings.of(Events.OFFER_BUY) % [key, _offer]
 	return _offer
 
 

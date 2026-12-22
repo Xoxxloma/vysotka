@@ -248,7 +248,7 @@ func test_the_purchases_in_a_talk() -> bool:
 	check(doctor != null and engineer != null, "control: both who sell")
 	if doctor == null or engineer == null:
 		return true
-	check_eq(doctor.offer_text(), Strings.of(RunDirector.OFFER_BUY) % ["E", Strings.of(RunDirector.OFFER_HP) % [25, 40]], "§8в.16в its line: «E — купить здоровье +25 · 40 лома»")
+	check_eq(doctor.offer_text(), Strings.of(Events.OFFER_BUY) % ["E", Strings.of(RunDirector.OFFER_HP) % [25, 40]], "§8в.16в its line: «E — купить здоровье +25 · 40 лома»")
 	check_eq(doctor.offer_text(), "E — купить здоровье +25 · 40 лома", "as the rules say it")
 	check_eq(engineer.offer_text(), "E — купить модуль · 60 лома", "the module for 60")
 	await _go_to(doctor)

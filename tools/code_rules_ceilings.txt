@@ -2394,7 +2394,6 @@ layer-up | game/art/led_board.gd | 1
 layer-up | game/art/lie_look.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
 layer-up | game/art/place_look.gd | 1
-layer-up | game/art/roof_look.gd | 1
 layer-up | game/art/room_look.gd | 2
 layer-up | game/audio/audio_buses.gd | 1
 layer-up | game/audio/sfx_player.gd | 1
@@ -2412,7 +2411,7 @@ layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/player_revive.gd | 2
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/rooms/barrel_blast.gd | 2
-layer-up | game/rooms/basement_ally.gd | 2
+layer-up | game/rooms/basement_ally.gd | 1
 layer-up | game/rooms/basement_talk.gd | 3
 layer-up | game/rooms/conveyor.gd | 1
 layer-up | game/rooms/door.gd | 2

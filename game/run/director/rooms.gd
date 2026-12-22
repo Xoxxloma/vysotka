@@ -153,12 +153,12 @@ func _rest_caption(healed: float, taken: float) -> void:
 		text = Strings.of(CAPTION_REST_HEAL) % health
 	elif psychosis > 0:
 		text = Strings.of(CAPTION_REST) % psychosis
-	Events.caption_requested.emit(text, RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(text, Events.CAPTION_INFO)
 	# Task 62.3: «БРОНЯ ПОЛНАЯ» after it when the rest filled the hero's armour.
 	if _armor_filled:
 		_armor_filled = false
 		var armor := Strings.of(CAPTION_ARMOR)
-		d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, RunDirector.CAPTION_KIND))
+		d.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, Events.CAPTION_INFO))
 
 
 ## Task 62.3 (§8яц.9): the hero's armour full at a rest and on the stairs; whether it

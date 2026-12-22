@@ -329,7 +329,7 @@ func _on_room_started(info: Dictionary) -> void:
 	# their name alone - «Ярус 2 · Цеха · лестница».
 	# A rest's caption ends with its room (the lead, the roof's frames): the
 	# stairs' «ОТДЫХ: ...» is not carried over the door.
-	if _left_rest and hud.shot_caption.shown_kind() == RunDirector.CAPTION_KIND:
+	if _left_rest and hud.shot_caption.shown_kind() == Events.CAPTION_INFO:
 		hud.shot_caption.clear()
 	_left_rest = not info.get("fight", true)
 	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""

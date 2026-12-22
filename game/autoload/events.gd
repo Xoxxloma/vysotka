@@ -141,6 +141,10 @@ signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 signal caption_requested(text: String, kind: StringName)
 ## How long such a line stays unless told (section 10.5): ShotCaption shows it so long, the run waits it out.
 const CAPTION_SEC := 1.0
+## The kind of the run's plain lines (a reward's, a room's, the house's hints): white (ShotCaption).
+const CAPTION_INFO := &"info"
+## The key of a basement ally's line of its purchase on its panel, «<key> — купить <what>» (§8в.16в).
+const OFFER_BUY := &"RUN_OFFER_BUY"
 ## The same for `seconds` (rules §8б.3: «КАМОРА ВСКРЫТА» for 1.5 s).
 signal caption_requested_for(text: String, kind: StringName, seconds: float)
 ## Rules §8ш.3 (task 47.2): a card given with no choice, shown till the player

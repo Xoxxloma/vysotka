@@ -51,7 +51,7 @@ func _grant_rung(rung: StringName) -> void:
 		return
 	d.run.upgrades[rung] = 1
 	Upgrades.apply(d.run.upgrades)
-	Events.caption_requested.emit(Strings.of(CAPTION_RUNG) % StyleCards.title(rung), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_RUNG) % StyleCards.title(rung), Events.CAPTION_INFO)
 	d.style_rung.emit(StyleCards.style_of(rung), rung)
 
 
@@ -164,7 +164,7 @@ func _give(kind: StringName, value: float) -> void:
 			given = d.run.drum_cut - before_cut
 	_apply_reward_modifiers()
 	var text := Strings.of(CAPTION_SCRAP) % roundi(given) if kind == TierRewards.SCRAP else Strings.of(CAPTION_REWARD) % TierRewards.title(kind, value)
-	Events.caption_requested.emit(text, RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(text, Events.CAPTION_INFO)
 	Events.reward_taken.emit(kind, given)
 
 
@@ -239,7 +239,7 @@ func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	d._add_scrap(amount)
 	# §8яу.10: two places for ×1,25 (1,5 and 2 as they were).
 	var times := ("%.2f" % scale).rstrip("0").trim_suffix(".").replace(".", ",")
-	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [times, amount], Events.CAPTION_INFO)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
@@ -317,7 +317,7 @@ func take_upgrade(id: StringName) -> bool:
 		d._upgrade_pickups.erase(d._choosing)
 		d._choosing.queue_free()
 	d._choosing = null
-	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(id), Events.CAPTION_INFO)
 	caption_overclocked(overclocked)
 	d.upgrade_taken.emit(id, offered)
 	d.get_tree().paused = false
@@ -528,7 +528,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if replaced != ModuleDb.NONE and not d._augment_swap:
 		d._add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT) % (def.title if def != null else String(id)), Events.CAPTION_INFO)
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, chamber, replaced)
 	return true
@@ -543,7 +543,7 @@ func _take_trophy(id: StringName) -> bool:
 	if d._drum == null or d._drum.take_trophy(id) < 0:
 		return false
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_TROPHY) % (def.title if def != null else String(id)), Events.CAPTION_INFO)
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
 	return true
@@ -563,7 +563,7 @@ func _raise_augment(id: StringName) -> bool:
 	if not d._drum.drum.raise_level(id, LEVELS.cap(id)):
 		return false
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), d._drum.drum.level_of(id)], RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), d._drum.drum.level_of(id)], Events.CAPTION_INFO)
 	Events.drum_changed.emit()
 	_end_augment_choice()
 	d.augment_taken.emit(id, offered, -1, ModuleDb.NONE)
@@ -579,7 +579,7 @@ func scrap_augments() -> bool:
 	var offered := d._augment_offer.duplicate()
 	var scrap := roundi(TierRewards.tuned(&"reward/module_scrap"))
 	d._add_scrap(scrap)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_SCRAP) % scrap, Events.CAPTION_INFO)
 	_end_augment_choice()
 	d.augment_taken.emit(&"", offered, -1, ModuleDb.NONE)
 	return true
@@ -603,7 +603,7 @@ func _on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	if not d._augment_pickups.has(pickup):
 		return
 	if d.state == RunDirector.State.FIGHT:
-		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AUGMENT_AFTER_FIGHT), Events.CAPTION_INFO)
 		return
 	if d.state != RunDirector.State.CLEARED or d._drum == null:
 		return

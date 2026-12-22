@@ -255,7 +255,7 @@ func _start_zone() -> void:
 		if not door.entered.is_connected(d._on_door_entered):
 			door.entered.connect(d._on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
-	Events.caption_requested.emit(Strings.of(HINT_KEY), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
 	d._update_drum()
 
 
@@ -300,7 +300,7 @@ func _start_exit(won: bool) -> void:
 	d.doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
 	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": RunLog._round(seconds), "hp": RunLog._round(health.hp if health != null else 0.0)})
-	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), Events.CAPTION_INFO)
 	d._update_drum()
 
 
@@ -395,7 +395,7 @@ func _grant_wish() -> void:
 	var revive: Variant = d._player.get(&"revive")
 	if revive is Object and (revive as Object).has_method(&"give"):
 		(revive as Object).call(&"give", int((revive as Object).get(&"lives")) + 1)
-	Events.caption_requested.emit(Strings.of(WISH_OPEN_KEY), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(WISH_OPEN_KEY), Events.CAPTION_INFO)
 	Events.reward_taken.emit(WISH, 1.0)
 
 

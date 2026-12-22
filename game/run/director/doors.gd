@@ -143,7 +143,7 @@ func _on_door_entered(kind: StringName) -> void:
 	# once; pushed into again, it lets the hero go.
 	if d.state == RunDirector.State.CLEARED and d.trophy_pickup() != null and not d._trophy_told:
 		d._trophy_told = true
-		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
 		_reopen_door(kind)
 		return
 	# §8яяа.1 (task 83): the easter's door, the Zone's way out - the easter's part's.

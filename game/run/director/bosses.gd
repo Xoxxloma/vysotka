@@ -431,7 +431,7 @@ func _win_tier() -> void:
 	_drop_strays()
 	if not last and d.room_type() == Tiers.BOSS:
 		d._set_state(RunDirector.State.CLEARED)
-		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), Events.CAPTION_INFO)
 		# Rules §8щ.1: the run goes on - the boss's trophy.
 		_drop_trophy()
 		d._open_doors()

@@ -140,7 +140,7 @@ func _give_head_start() -> void:
 		grant_upgrade(ids[0])
 		d._head_start.append(ids[0])
 	if not d._head_start.is_empty():
-		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(d._head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(d._head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), Events.CAPTION_INFO)
 		d.head_start_given.emit(d._head_start.duplicate())
 
 
@@ -167,7 +167,7 @@ func _give_debug_start() -> void:
 			var def := ModuleDb.get_def(id)
 			given.append("«%s»" % (def.title if def != null else String(id)))
 	if not given.is_empty():
-		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), Events.CAPTION_INFO)
 
 
 ## One augmentation of the debug start into the first empty chamber that takes it
@@ -632,7 +632,7 @@ func _on_picked(pickup: ModulePickup) -> void:
 	# Rules §8а.11: put in at once, in a cleared room only (in a fight the
 	# screen's pause would be a free breather); till then it lies and glows.
 	if d.state != RunDirector.State.CLEARED:
-		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), RunDirector.CAPTION_KIND)
+		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_AFTER_FIGHT), Events.CAPTION_INFO)
 		return
 	d._offered = pickup
 	d.run.carried = [pickup.module_id] as Array[StringName]

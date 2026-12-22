@@ -407,7 +407,7 @@ func _notebook_gift(info: Dictionary) -> void:
 		&"scrap":
 			d._add_scrap(roundi(amount))
 			info["scrap"] = int(info["scrap"]) + roundi(amount)
-	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), RunDirector.CAPTION_KIND)
+	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), Events.CAPTION_INFO)
 
 
 ## §8ш.3: the stray thing touched - a note from reality (game-developer2's §8ч;
