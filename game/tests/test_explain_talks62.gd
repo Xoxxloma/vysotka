@@ -1,12 +1,6 @@
-## Task 62.3 (the author, 15 Dec 2026: «кажется всю эту механику должны рассказывать в
-## убежище»; on the drafts: «объяснение один раз но если нужно - можно наверное их
-## спросить отдельной репликой»): the three's explanations (how_*) are talks said
-## once - `"once": true`: never in the round again, their mark kept as the round begins
-## anew; «Напомни» in the menu once one was heard - his question, the hero's answers
-## (one a talk heard, «Ничего.») shown with «Рыжий отвечает» off too, the talk picked
-## said again with no answers in it. A reply of an explanation comes between its
-## line and the next ("insert"), the next kept. The file: how_* right after the
-## meeting, each once; the entry lines in 86 signs.
+## The three's explanations (how_*) are talks said once: never in the round again, their mark kept; «Напомни»
+## in the menu once one was heard - the hero's answers, the talk picked said again. A reply of an explanation
+## comes between its line and the next. The file: how_* right after the meeting, each once; entry lines ≤86 signs.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -151,7 +145,7 @@ func test_remind_in_the_shelter_and_the_reply_between() -> bool:
 	return true
 
 
-## The scriptwriter's file (task 62.2, the author's «да фразы лучше»).
+## The explanations in the talks file.
 func test_the_file_s_explanations() -> bool:
 	Dialogues.reload()
 	var hows := {

@@ -1,9 +1,6 @@
-## Rules §8в.16г, the eye's pass before the playtest (game-developer, 819f32d):
-## the blindness 0.85 dark with the hero showing through; the fists' halo of
-## 0.35 m flaring as the drum is charged, the steel's lighter; the screen's
-## stripes at 70+ half as thick and the glitches halved in the boss's room;
-## the line of a shot off the boss's name. (Phase 3 after the first turn of
-## phase 2: test_boss.)
+## Rules §8в.16г, the eye's pass: the blindness dark with the hero showing through; the fists' halo flaring as
+## the drum is charged, the steel's lighter; the screen's stripes at 70+ thinner and the glitches halved in the
+## boss's room; the line of a shot off the boss's name. (Phase 3 after phase 2's first turn: test_boss.)
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

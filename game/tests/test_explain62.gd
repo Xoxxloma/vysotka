@@ -1,16 +1,6 @@
-## Task 62.3 (the author, 15 Dec 2026: «у нас отсутствую пояснения и некоторые важные
-## подписи / допустим у нас нет разогнанных имплантов и я пикаю карточку с эффектом
-## импланта - она сразу разгоняет имплант (но нигде это не указано) / что такое дно
-## нигде не рассказывается»; the drafts of the scriptwriter, .logs/scriptwriter/t62):
-## - the card that overclocks as it is taken says it before: «сразу перепрошьёт «…»»
-##   («Перепрошивка» always, «перепрошивать нечего» with no plain module; the style's
-##   first card with no source in the drum), nothing changed by saying; taken -
-##   «ПЕРЕПРОШИТ: «…»» after the card's caption;
-## - the floor is «кобальт в крови» to the player: its rise by a tier «КОБАЛЬТ В КРОВИ: N»,
-##   the prick's and the breakdown's «… · кобальт +N», at its cap «… · кобальт на пределе»;
-##   the breakdown says as it begins that the drum is silent;
-## - six more first meetings (FirstHints): an overclocked module, the floor over 0, a
-##   breakdown, a step of the ladder, a style's rung, a blow on the hero's armour.
+## Explanations: a card that overclocks as it is taken says so before and after («сразу перепрошьёт «…»»,
+## «ПЕРЕПРОШИТ: «…»»); the floor of psychosis is «кобальт в крови» to the player in every caption; six more
+## first meetings (FirstHints).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -173,7 +163,7 @@ func test_the_cobalt_s_captions() -> bool:
 
 func _hints() -> FirstHints:
 	_stage()
-	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)  # Task 58's ladder (TestCase pins it off).
+	Tuning.add_modifier(SOURCE, &"psychosis/ladder", Tuning.Op.SET, 1.0)  # The ladder (TestCase pins it off).
 	var arena := Arena.new()
 	add_node(arena)
 	var waves := WaveDirector.new()
@@ -197,7 +187,7 @@ func _seen_within(id: StringName, seconds_max: float) -> bool:
 
 func test_six_more_first_meetings() -> bool:
 	var hints := _hints()
-	# The six of plan 26 seen (test_hints26's): the queue here the six of task 62.3 alone.
+	# The older first hints seen (test_hints26's): the queue here the six new ones alone.
 	for id: StringName in [FirstHints.DRUM_FULL, FirstHints.MISFIRE, FirstHints.AIM_CHAMBER, FirstHints.ARMORED_BRUTE, FirstHints.AMPOULE, FirstHints.REST_ROOM]:
 		MetaStore.set_hint_seen(id)
 	await frames(2)
@@ -230,8 +220,8 @@ func test_six_more_first_meetings() -> bool:
 	return true
 
 
-## The drafts' §5: the floor of psychosis is «кобальт» in every word the player reads
-## (the tier «Дно» is a place: its name stays).
+## The floor of psychosis is «кобальт» in every word the player reads (the tier «Дно» is a place: its name
+## stays).
 func test_the_floor_is_cobalt_to_the_player() -> bool:
 	for key: StringName in [&"PSY_FLOOR", &"PSY_AMPOULE_USED", &"PSY_BREAKDOWN_FLOOR", &"PSY_AT_FLOOR", &"PSY_REST_FLOOR",
 			&"HINT_AMPOULE", &"FIRST_AMPOULE", &"FIRST_REST_ROOM", &"STATS_PSYCHOSIS_FLOOR", &"PSY_FLOOR_RAISED", &"FIRST_FLOOR"]:
@@ -239,14 +229,14 @@ func test_the_floor_is_cobalt_to_the_player() -> bool:
 		check(words.contains("кобальт"), "%s says cobalt: %s" % [key, words])
 		for old: String in [" дно", "дна", "дне ", "дном"]:
 			check(not (" " + words + " ").contains(old), "%s: no «дно»: %s" % [key, words])
-	# Task 67.4: the psychosis' cards' one formula - «+3% за каждые 4 над кобальтом».
+	# The psychosis' cards' one formula - «+3% за каждые 4 над кобальтом».
 	for id: StringName in [&"sweep", &"numb", &"nobrakes", &"n7", &"tremor"]:
 		var line := Upgrades.line(id)
 		check(line.contains("над кобальтом") and not line.contains("дном"), "«%s»: %s" % [Upgrades.title_of(id), line])
 	check(not Upgrades.line(&"resonance").contains("дно"), "«Резонанс»: %s" % Upgrades.line(&"resonance"))
 	for id: StringName in [&"booster", &"clock", &"stabilizer"]:
 		check(not MetaPerks.line(id, 1).contains("дно") and MetaPerks.line(id, 1).contains("кобальт"), "the shop's «%s»: %s" % [id, MetaPerks.line(id, 1)])
-	# The fixed lines (the drafts' §1.3): no misfire on an empty chamber; the test at 60.
+	# The fixed lines: no misfire on an empty chamber; the test at 60.
 	check(not Strings.of(&"FIRST_MISFIRE").contains("пустая"), "FIRST_MISFIRE: an empty chamber is skipped, no misfire")
 	check(Strings.of(&"TASK_NOTE_TEST_BOSS70").contains("шестидесяти"), "the teacher's test at 60 (task 58)")
 	return true

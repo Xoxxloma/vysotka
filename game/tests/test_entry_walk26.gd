@@ -1,10 +1,6 @@
-## Rules §8яи, the author's plan 26 (the lead; QA's seed 5, room 1.11: a brute stood at the
-## end of its way in with no way on, the next one in pressed it into the wall):
-## every way in of every fighting form of both tiers, both ways round, dressed
-## on SEEDS of the assemblies - its walk clear for the widest body of the waves
-## (EntryPoints.WIDE_BODY), the walk's end an open cell of that body's nav, and
-## from there the nav reaches the hero's way in. The generated ways in hold it
-## by their rule (EntryPoints.walk_clear); the hand-laid ones are looked at the same.
+## Rules §8яи: every way in of every fighting form of both tiers, dressed on SEEDS of the assemblies - its
+## walk clear for the widest body of the waves (EntryPoints.WIDE_BODY), the walk's end an open cell of that
+## body's nav, and from there the nav reaches the hero's way in (a body stuck there blocks the next one in).
 extends TestCase
 
 const SEEDS: Array[int] = [0, 1, 2]
@@ -23,8 +19,8 @@ const WAVE_SCENES: Array[String] = [
 
 
 func test_the_rule_holds_the_widest_wave_body() -> bool:
-	# As they come in the game: grown (§8ж.4, Enemy.grown_scale; QA: a brute's
-	# scene says 0.65, it comes 0.78) - WaveDirector._body_width.
+	# As they come in the game: grown (§8ж.4, Enemy.grown_scale - wider than the scene says) -
+	# WaveDirector._body_width.
 	var director := WaveDirector.new()
 	var widest := 0.0
 	var who := ""

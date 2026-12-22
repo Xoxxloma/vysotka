@@ -64,7 +64,7 @@ func test_tuning_keys_are_registered_on_ready() -> bool:
 
 func test_numbers_come_from_the_rules() -> bool:
 	_setup()
-	# The Numbers table of the rules; the hit-stops of §8г.15 (task 12: 60 and 100 ms).
+	# The Numbers table of the rules; the hit-stops of §8г.15.
 	var expected: Dictionary[StringName, float] = {
 		&"feel/punch_stop": 0.06, &"feel/punch_shake": 0.15,
 		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
@@ -153,20 +153,18 @@ func _blows(count: int, every: int) -> Array[int]:
 	return [stops, _shakes.size() - shakes]
 
 
-## Task 51.3b (the author on build task-50: the welder's beam «ещё и замедляет» - a
-## freeze at each of its ticks; the lead's rule): a blow on the hero is felt no more
-## often than once in feel/player_hit_gap 0.6 s of the wall's clock; 0 - every blow.
-## Red before: ten blows 0.1 s apart froze time ten times.
+## A blow on the hero is felt no more often than once in feel/player_hit_gap of the wall's clock; 0 - every
+## blow (a welder's beam would freeze time at each of its ticks).
 func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
 	_setup()
 	check(Tuning.has_key(&"feel/player_hit_gap"), "51.3b feel/player_hit_gap registered (F1)")
 	check_near(Tuning.default_of(&"feel/player_hit_gap"), 0.6, "0.6 s by default")
-	# Ten blows 0.1 s apart (a second of the beam): the freezes of 0 s and 0.6 s.
+	# Ten blows 0.1 s apart (a second of the beam): the freezes at 0 s and one gap later.
 	var beam := await _blows(10, 6)
 	check_eq(beam, [2, 2] as Array[int], "51.3b ten blows 0.1 s apart: a freeze and a shake a window of 0.6 s - two in the second, not ten")
 	await frames(60)
 	check(not _feel.is_hit_stopped(), "control: time runs")
-	# Two blows a second apart: each felt, as before.
+	# Two blows a second apart: each felt.
 	var apart := await _blows(2, 60)
 	check_eq(apart, [2, 2] as Array[int], "51.3b two blows 1 s apart: both felt")
 	# The window is the wall's: it runs out inside a slowed second too (the freeze does not stretch it).
@@ -179,7 +177,7 @@ func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
 	Events.player_hit.emit(_hit(HitInfo.KIND_AREA))
 	check_eq(_shakes.size() - was, 1, "51.3b 0.67 s of the wall's clock at time x0.05: the window over")
 	await frames(60)
-	# The knob at 0: every blow, as before task 51.
+	# The knob at 0: every blow.
 	Tuning.add_modifier(&"test_feel", &"feel/player_hit_gap", Tuning.Op.SET, 0.0)
 	var every := await _blows(10, 12)
 	Tuning.remove_modifiers(&"test_feel")

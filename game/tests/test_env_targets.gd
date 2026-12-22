@@ -1,12 +1,6 @@
-## Task 2, step 2 and task 3, C (rules §2.16-19, D-040): 2-4 hazards a room, spread
-## over it, each taking an enemy flung into it: a
-## switchboard (out, the neighbours within 2 m stunned 1.5 s, the hero right by
-## it hurt 10), a steam pipe (30 and a stun of 1.5 s; a jet of steam every 6 s,
-## 1 s of hiss then 1.5 s of 10 every 0.5 s along 3 m, the hero too), a barrel
-## out on the floor (40 and a push of 10 m/s to everyone within 3 m, the hero
-## too; once) and a chute hatch (a fall, as the shaft); the panel and the pipe
-## then rest 5 s; the brute is too heavy for all of them. Numbers are the
-## rules', not the code's.
+## Hazards (rules §2.16-19, D-040): 2-4 a room, spread over it, each taking an enemy flung into it - the
+## switchboard, the steam pipe, the barrel, the chute hatch; the panel and the pipe then rest; the brute is
+## too heavy for all of them. Numbers are the rules', not the code's.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -216,8 +210,7 @@ func test_a_creep_thrown_into_the_panel_is_out_and_the_panel_rests() -> bool:
 	return true
 
 
-## Task 44 (§2.17, the author: «убрать урон от окружения по ГГ»): the hero right
-## by it (0.8 m) not hurt - no hit at all (no i-frames, no casing spent).
+## §2.17: the hero right by it (0.8 m) not hurt - no hit at all (no i-frames, no casing spent).
 func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
@@ -259,7 +252,7 @@ func test_the_panel_shocks_its_neighbours_not_the_hero_right_by_it() -> bool:
 	return true
 
 
-## Task 44: counts the hits on the hero from now (Events.player_hit) - [count, its call].
+## Counts the hits on the hero from now (Events.player_hit) - [count, its call].
 func _count_hero_hits() -> Array:
 	var seen := [0]
 	var on_hit := func(_hit: HitInfo) -> void: seen[0] = int(seen[0]) + 1
@@ -267,8 +260,7 @@ func _count_hero_hits() -> Array:
 	return [seen, on_hit]
 
 
-## Task 44 (§2.17): no hit on the hero since `hits` began; `casing` his casing's
-## charges he had (none spent on it).
+## §2.17: no hit on the hero since `hits` began; `casing` his casing's charges he had (none spent on it).
 func _hero_unhit(hits: Array, what: String, casing: int = 0) -> void:
 	Events.player_hit.disconnect(hits[1] as Callable)
 	check_eq(int((hits[0] as Array)[0]), 0, "§2.17 (task 44) %s: no hit on the hero at all" % what)
@@ -454,11 +446,8 @@ func test_the_hatch_is_a_wall_to_walkers_and_a_fall_to_the_thrown() -> bool:
 	return true
 
 
-## The critic's review of the run 1: the pipe's jet read as an interface (a red
-## strip with white balls along it). The jet is steam now - translucent, its
-## noise running, white-grey; red is only the edge of its zone on the floor, on
-## the border of the zone it hurts in, nothing across the middle, and only in the
-## warning before the jet (task 5: the author took it for a debug frame).
+## The pipe's jet is steam, never read as an interface: translucent, its noise running, white-grey; red only
+## the edge of its zone on the floor, nothing across the middle, and only in the warning before the jet.
 func test_the_pipe_s_jet_is_steam_with_a_red_edge_on_the_floor() -> bool:
 	_begin()
 	await physics_frames(2)
