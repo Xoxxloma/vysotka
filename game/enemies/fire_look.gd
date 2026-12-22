@@ -247,8 +247,8 @@ func _rise_embers() -> void:
 	embers.gravity = Vector3(0.0, 0.6, 0.0)
 	embers.scale_amount_min = 0.6
 	embers.scale_amount_max = 1.2
-	embers.mesh = ChamberFx._soft_puff(0.09)
-	var material := ChamberFx._soft_smoke()
+	embers.mesh = ChamberFx.soft_puff(0.09)
+	var material := ChamberFx.soft_smoke()
 	material.render_priority = SMOKE_PRIORITY
 	embers.material_override = material
 	embers.color = Color.WHITE
@@ -288,8 +288,8 @@ func _rise_smoke() -> void:
 	grow.add_point(Vector2(0.0, 0.45))
 	grow.add_point(Vector2(1.0, 1.6))
 	smoke.scale_amount_curve = grow
-	smoke.mesh = ChamberFx._soft_puff(0.9 * clampf(radius / REFERENCE_RADIUS, 0.7, 1.4))
-	var material := ChamberFx._soft_smoke()
+	smoke.mesh = ChamberFx.soft_puff(0.9 * clampf(radius / REFERENCE_RADIUS, 0.7, 1.4))
+	var material := ChamberFx.soft_smoke()
 	material.render_priority = SMOKE_PRIORITY
 	smoke.material_override = material
 	smoke.color = Color.WHITE

@@ -82,8 +82,8 @@ static func trail(glass: Node3D) -> void:
 	grow.add_point(Vector2(0.0, 0.4))
 	grow.add_point(Vector2(1.0, 1.6))
 	smoke.scale_amount_curve = grow
-	smoke.mesh = ChamberFx._soft_puff(0.22)
-	smoke.material_override = ChamberFx._soft_smoke()
+	smoke.mesh = ChamberFx.soft_puff(0.22)
+	smoke.material_override = ChamberFx.soft_smoke()
 	smoke.color = Color.WHITE
 	smoke.color_ramp = ChamberFx._fading(ChamberFx.FIRE_SMOKE)
 	smoke.position = Vector3(0.0, 0.2, 0.0)
@@ -218,8 +218,8 @@ static func splash(parent: Node, floor_at: Vector3, radius: float) -> CPUParticl
 	shrink.add_point(Vector2(0.0, 1.0))
 	shrink.add_point(Vector2(1.0, 0.45))
 	drops.scale_amount_curve = shrink
-	drops.mesh = ChamberFx._soft_puff(SPLASH_DROP)
-	var material := ChamberFx._soft_smoke()
+	drops.mesh = ChamberFx.soft_puff(SPLASH_DROP)
+	var material := ChamberFx.soft_smoke()
 	material.render_priority = FIRE_LOOK.SMOKE_PRIORITY
 	drops.material_override = material
 	drops.color = Color.WHITE

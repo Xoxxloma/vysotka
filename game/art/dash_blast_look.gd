@@ -200,7 +200,7 @@ static func _dust(holder: Node3D, node_name: String, color: Color, amount: int, 
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 1.5))
 	puffs.scale_amount_curve = grow
-	puffs.mesh = ChamberFx._soft_puff(maxf(size, 0.05))
+	puffs.mesh = ChamberFx.soft_puff(maxf(size, 0.05))
 	puffs.material_override = dust_material()
 	puffs.color = color
 	puffs.color_ramp = ChamberFx._fading(color)

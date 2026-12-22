@@ -287,7 +287,7 @@ func _add_steam() -> void:
 	grow.add_point(Vector2(1.0, 1.8))
 	_steam.scale_amount_curve = grow
 	if _steam_mesh == null:
-		_steam_mesh = ChamberFx._soft_puff(0.4)
+		_steam_mesh = ChamberFx.soft_puff(0.4)
 		_steam_paint = ChamberFx._soft_particles()
 		_steam_fade = ChamberFx._fading(STEAM_COLOR)
 	_steam.mesh = _steam_mesh

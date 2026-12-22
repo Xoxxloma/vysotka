@@ -462,8 +462,8 @@ static func splash(parent: Node, at: Vector3, aim: Vector3, reach: float) -> CPU
 	grow.add_point(Vector2(0.0, 0.6))
 	grow.add_point(Vector2(1.0, 1.5))
 	mist.scale_amount_curve = grow
-	mist.mesh = _soft_puff(0.9)
-	mist.material_override = _soft_smoke()
+	mist.mesh = soft_puff(0.9)
+	mist.material_override = soft_smoke()
 	mist.color = Color.WHITE
 	mist.color_ramp = _fading(MIST)
 	holder.add_child(mist)
@@ -555,10 +555,10 @@ static func flames(parent: Node, at: Vector3, radius: float, seconds: float) -> 
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 1.8))
 	smoke.scale_amount_curve = grow
-	smoke.mesh = _soft_puff(1.1)
+	smoke.mesh = soft_puff(1.1)
 	# Its own grey, not the room's light: lit, it read as a black blob over the
 	# pool (the room's lamps light little 1-3 m up).
-	smoke.material_override = _soft_smoke()
+	smoke.material_override = soft_smoke()
 	smoke.color = Color.WHITE
 	smoke.color_ramp = _fading(FIRE_SMOKE)
 	smoke.position.y = 1.0
@@ -607,9 +607,9 @@ static func canister_burst(parent: Node, at: Vector3) -> Node3D:
 	puff.initial_velocity_min = 0.6
 	puff.initial_velocity_max = 1.2
 	puff.gravity = Vector3(0.0, 0.3, 0.0)
-	puff.mesh = _soft_puff(0.8)
+	puff.mesh = soft_puff(0.8)
 	# Its own grey (lit, a puff over the pool read black, as the smoke did).
-	puff.material_override = _soft_smoke()
+	puff.material_override = soft_smoke()
 	puff.color = Color.WHITE
 	puff.color_ramp = _fading(FIRE_SMOKE)
 	holder.add_child(puff)
@@ -785,7 +785,7 @@ static func _puff(radius: float) -> SphereMesh:
 ## Soft smoke of its own grey (§8яд.5в «Керогаз», «Таран»'s mist): as
 ## _soft_particles (its scale kept), unshaded - lit, a puff 1-3 m up read dark
 ## in a room whose lamps light little up there.
-static func _soft_smoke() -> StandardMaterial3D:
+static func soft_smoke() -> StandardMaterial3D:
 	var material := _soft_particles()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return material
@@ -887,7 +887,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 		grow.add_point(Vector2(0.0, 0.5))
 		grow.add_point(Vector2(1.0, 1.6))
 		puffs.scale_amount_curve = grow
-		puffs.mesh = _soft_puff(float(layer[1]) * 2.8)
+		puffs.mesh = soft_puff(float(layer[1]) * 2.8)
 		puffs.material_override = _soft_particles()
 		puffs.color = DUST_GREY
 		puffs.color_ramp = _fading(DUST_GREY)
@@ -915,7 +915,7 @@ static func dust_ring(parent: Node, at: Vector3, reach: float) -> Node3D:
 	spread.add_point(Vector2(0.0, 0.8))
 	spread.add_point(Vector2(1.0, 2.2))
 	haze.scale_amount_curve = spread
-	haze.mesh = _soft_puff(1.4)
+	haze.mesh = soft_puff(1.4)
 	haze.material_override = _soft_particles()
 	haze.color = DUST_HAZE
 	haze.color_ramp = _fading(DUST_HAZE)
@@ -1061,7 +1061,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 2.4))
 	column.scale_amount_curve = grow
-	column.mesh = _soft_puff(1.0)
+	column.mesh = soft_puff(1.0)
 	column.material_override = _soft_particles()
 	column.color = SMOKE_DARK
 	column.color_ramp = _fading(SMOKE_DARK)
@@ -1091,7 +1091,7 @@ static func smoke_column(parent: Node, at: Vector3) -> Node3D:
 	spread.add_point(Vector2(0.0, 1.0))
 	spread.add_point(Vector2(1.0, 3.0))
 	cap.scale_amount_curve = spread
-	cap.mesh = _soft_puff(1.1)
+	cap.mesh = soft_puff(1.1)
 	cap.material_override = _soft_particles()
 	cap.color = SMOKE_DARK
 	cap.color_ramp = _fading(SMOKE_DARK)
@@ -1219,7 +1219,7 @@ static func _line(image: Image, from: Vector2, to: Vector2, width: float, color:
 
 
 ## A soft puff of dust or smoke `size` m across: a quad turned to the camera.
-static func _soft_puff(size: float) -> QuadMesh:
+static func soft_puff(size: float) -> QuadMesh:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
 	return quad

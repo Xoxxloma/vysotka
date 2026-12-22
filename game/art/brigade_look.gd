@@ -270,7 +270,7 @@ func _make_steam(steam_name: StringName, amount: int, life: float) -> CPUParticl
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 1.9))
 	steam.scale_amount_curve = grow
-	steam.mesh = ChamberFx._soft_puff(1.0)
+	steam.mesh = ChamberFx.soft_puff(1.0)
 	steam.material_override = _steam_paint()
 	steam.color = STEAM
 	steam.color_ramp = _steam_fade()
@@ -283,7 +283,7 @@ func _make_steam(steam_name: StringName, amount: int, life: float) -> CPUParticl
 ## not as the first formation ends in the fight).
 static func _steam_paint() -> StandardMaterial3D:
 	if _steam_material == null:
-		_steam_material = ChamberFx._soft_smoke()
+		_steam_material = ChamberFx.soft_smoke()
 		_steam_material.albedo_texture = _steam_puff()
 	return _steam_material
 

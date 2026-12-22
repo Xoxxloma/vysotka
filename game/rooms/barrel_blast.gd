@@ -242,9 +242,9 @@ static func _smoke(parent: Node, at: Vector3) -> Node3D:
 	grow.add_point(Vector2(0.0, 0.5))
 	grow.add_point(Vector2(1.0, 2.2))
 	column.scale_amount_curve = grow
-	column.mesh = ChamberFx._soft_puff(1.0)
+	column.mesh = ChamberFx.soft_puff(1.0)
 	# Its own dark, unshaded: lit, a puff a few metres up reads black or is lost.
-	column.material_override = ChamberFx._soft_smoke()
+	column.material_override = ChamberFx.soft_smoke()
 	column.color = Color.WHITE
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(SMOKE, 0.0))

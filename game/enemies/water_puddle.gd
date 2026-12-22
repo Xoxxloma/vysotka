@@ -171,11 +171,11 @@ static func warm(parent: Node, at: Vector3) -> void:
 	disc.material_override = water_of(&"boil")
 	holder.add_child(disc)
 	if _steam_look == null:
-		_steam_look = ChamberFx._soft_smoke()
+		_steam_look = ChamberFx.soft_smoke()
 	# Drawn as particles are (their own way to the card), all at once.
 	var puffs := CPUParticles3D.new()
 	puffs.name = "Steam"
-	puffs.mesh = ChamberFx._soft_puff(0.05)
+	puffs.mesh = ChamberFx.soft_puff(0.05)
 	puffs.material_override = _steam_look
 	puffs.amount = 2
 	puffs.explosiveness = 1.0
@@ -287,10 +287,10 @@ func _hurtboxes_in() -> Array[Hurtbox]:
 func _steam() -> CPUParticles3D:
 	# The drum's soft puffs turned to the camera, one material for all.
 	if _steam_look == null:
-		_steam_look = ChamberFx._soft_smoke()
+		_steam_look = ChamberFx.soft_smoke()
 	var steam := CPUParticles3D.new()
 	steam.name = "Steam"
-	steam.mesh = ChamberFx._soft_puff(0.42)
+	steam.mesh = ChamberFx.soft_puff(0.42)
 	steam.material_override = _steam_look
 	steam.angle_max = 180.0
 	steam.angular_velocity_min = -40.0

@@ -131,13 +131,13 @@ func _draw_line() -> void:
 ## WaterPuddle.warm draws once a game (cold, the first throw cost a 267 ms frame) - keep them one kind.
 func _trail() -> CPUParticles3D:
 	if _trail_look == null:
-		_trail_look = ChamberFx._soft_smoke()
+		_trail_look = ChamberFx.soft_smoke()
 	var trail := CPUParticles3D.new()
 	trail.name = "Trail"
 	trail.local_coords = false
 	trail.amount = 14
 	trail.lifetime = TRAIL_SEC
-	trail.mesh = ChamberFx._soft_puff(0.55)
+	trail.mesh = ChamberFx.soft_puff(0.55)
 	trail.material_override = _trail_look
 	trail.gravity = Vector3.ZERO
 	trail.initial_velocity_min = 0.0

@@ -1258,10 +1258,9 @@ look | game/run/decrees/overtime.gd | 1
 look | game/run/easter/corridor_view.gd | 3
 look | game/run/meta_trail.gd | 2
 object-field | game/run/director/events.gd | 1
-private | game/art/brigade_look.gd | 2
-private | game/art/brute_look.gd | 3
+private | game/art/brute_look.gd | 2
 private | game/art/burst_looks.gd | 20
-private | game/art/dash_blast_look.gd | 7
+private | game/art/dash_blast_look.gd | 6
 private | game/art/door_look.gd | 42
 private | game/art/enemy_portraits.gd | 1
 private | game/art/foundry_motion.gd | 11
@@ -1296,9 +1295,8 @@ private | game/drum/trophy_sheet.gd | 1
 private | game/drum/trophy_stamp.gd | 2
 private | game/drum/wet_floor.gd | 1
 private | game/enemies/bell_trio.gd | 2
-private | game/enemies/boss_keys.gd | 2
 private | game/enemies/bottle_burst.gd | 1
-private | game/enemies/bottle_look.gd | 8
+private | game/enemies/bottle_look.gd | 4
 private | game/enemies/brigade_long_break.gd | 1
 private | game/enemies/brigade_pendulum.gd | 10
 private | game/enemies/brigade_scissors.gd | 7
@@ -1315,13 +1313,11 @@ private | game/enemies/enemy.gd | 30
 private | game/enemies/enemy_flight.gd | 29
 private | game/enemies/enemy_steering.gd | 19
 private | game/enemies/enemy_unstuck.gd | 26
-private | game/enemies/fire_look.gd | 4
 private | game/enemies/fused.gd | 3
 private | game/enemies/fused_regroup.gd | 3
 private | game/enemies/piano.gd | 1
 private | game/enemies/piano_bite.gd | 1
 private | game/enemies/support.gd | 4
-private | game/enemies/water_puddle.gd | 4
 private | game/env/breakables.gd | 1
 private | game/player/player.gd | 14
 private | game/player/player_aim.gd | 11
@@ -1329,7 +1325,7 @@ private | game/player/player_body.gd | 10
 private | game/player/player_launch.gd | 37
 private | game/player/player_revive.gd | 5
 private | game/rooms/assembly_hall.gd | 3
-private | game/rooms/barrel_blast.gd | 6
+private | game/rooms/barrel_blast.gd | 4
 private | game/rooms/basement.gd | 3
 private | game/rooms/capital_rooms.gd | 2
 private | game/rooms/corridor_template.gd | 1
