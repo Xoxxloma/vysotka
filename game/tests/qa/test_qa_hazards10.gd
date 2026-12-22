@@ -1,11 +1,6 @@
-## Acceptance, rules 8c.3 (task 10; 58b3cbc, df8b51d R-46): an enemy knocked back
-## faster than 6 m/s (the shaft's threshold, 2.14) that touches a switchboard, a
-## pipe, a barrel or a gas cylinder sets it off as a thrown one does (2.17) - by
-## any push, not the hero's only, with the grab or without, at any preset. Slower:
-## nothing. The switchboard by a knocked creep is test_qa_env's already.
-##
-## The code (game-developer's slice 10.1). Until the code holds `strike/windup`,
-## PENDING.
+## Acceptance, rules 8c.3: an enemy knocked back faster than 6 m/s (the shaft's threshold, 2.14) that touches a
+## switchboard, a pipe, a barrel or a gas cylinder sets it off as a thrown one does (2.17) - by any push, with the
+## grab or without, at any preset; slower - nothing. The switchboard by a knocked creep is test_qa_env's.
 extends "res://tests/qa/qa_base.gd"
 
 const TOUGH := {
@@ -174,7 +169,7 @@ func _try(kind: StringName, gas: bool, rows: Array) -> void:
 
 
 ## The pipe: 30 and a stun, from 6 m/s by anything - the strike (16), a finisher
-## with the grab on (12, R-46), a push of nobody's (12); 4 m/s nothing.
+## with the grab on (12), a push of nobody's (12); 4 m/s nothing.
 func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
 	await _try(EnvTarget.KIND_PIPE, false, [
 		["strike", 16.0, {}, true],

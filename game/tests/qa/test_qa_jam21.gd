@@ -1,15 +1,6 @@
-## Acceptance, rules 8t.8 (the author's own rule, the lead's 5eee5d8; game-developer's 63154bd): the
-## fixer's field jams the drum.
-## 8: the hero in a fixer's field (after its 0.5 s warning) - no recharge, neither by the time nor
-##    by the fists; a shot a misfire, its charge spent (an overclocked active one too: no shot, no
-##    psychosis - the lead's R-91, task 50); out of the field the recharge goes on where it stood.
-##    The warning jams nothing.
-## Mutations (the lead): the drum recharging in the field; a shot in the field firing; the jam in
-## the warning (before the field).
-## The loop's drum (task-10.cfg's: preset 7, the rewards), the zone the game's own (FixerZone.make,
-## its warning, its field) at the hero. The code by name: DrumController (cooldown_left, is_ready,
-## advance, is_jammed), Drum (hammer, chamber_info, overclock), FixerZone
-## (make, is_warning, is_field), psychosis_accumulated.
+## Acceptance, rules 8t.8: the fixer's field jams the drum - in it (after its 0.5 s warning) no recharge by
+## the time or the fists, a shot a misfire with its charge spent (an overclocked chamber too: no psychosis); out
+## of it the recharge goes on where it stood; the warning jams nothing. The zone is the game's (FixerZone.make).
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
@@ -138,8 +129,8 @@ func _out_of_zone() -> Vector3:
 	return _ahead(ZONE_RADIUS + 1.0, 180.0)
 
 
-## 8: the warning jams nothing (M3); in the field the recharge stands - by the time (M1) and by
-## the fists (M1); out of it it goes on where it stood.
+## 8: the warning jams nothing; in the field the recharge stands - by the time and by the fists; out of it
+## it goes on where it stood.
 func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	await _setup(22301)
 	var bag := await _enemy(&"creep", _ahead(1.5))
@@ -154,15 +145,15 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	var t0 := clock.now
 	var on := await _until_field(zone)
 	check(on, "control: the zone's field on, the hero in it")
-	# The warning (0.5 s, a frame of it gone before t0): the time recharges as ever (M3).
+	# The warning (0.5 s, a frame of it gone before t0): the time recharges as ever.
 	var recharged := left - float(drum.cooldown_left())
 	check_near(recharged, ZONE_WARN, "§8т.8 (M3) the warning jams nothing: %.2f s of its 0.5 recharged (%.2f s watched)" % [recharged, clock.now - t0], 3.0 * TICK)
 	check(bool(drum.call(&"is_jammed")), "control: in the field the drum is jammed")
-	# The field: 2 s of time take nothing (M1).
+	# The field: 2 s of time take nothing.
 	left = float(drum.cooldown_left())
 	await game_seconds(2.0)
 	check_near(float(drum.cooldown_left()), left, "§8т.8 (M1) in the field the time recharges nothing", 0.001)
-	# A swing that hit, in the field: nothing (M1, the fists).
+	# A swing that hit, in the field: nothing (the fists).
 	bag.global_position = _ahead(1.5)
 	bag.clear_knockback()
 	aim(Vector3.RIGHT)
@@ -185,8 +176,8 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	return true
 
 
-## 8: a charged shot (F, §8ящ - task 65) in the field - a misfire: no module fired (the wave's 25
-## nowhere), the charge spent, the hammer on (M2); no blow of the fist with it.
+## 8: a charged shot (F, §8ящ) in the field - a misfire: no module fired (the wave's 25 nowhere), the charge
+## spent, the hammer on; no blow of the fist with it.
 func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	await _setup(22302)
 	var bag := await _enemy(&"creep", _ahead(1.5))
@@ -221,9 +212,8 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	return true
 
 
-## 8 with §8яу.4 and the lead's R-91 (task 50): an overclocked active chamber in the field - a misfire
-## too: no shot, so no +10 of psychosis; the charge spent. Out of the field the same chamber's shot
-## gives its +10 (the control).
+## 8 with §8яу.4: an overclocked active chamber in the field - a misfire too: no shot, so no +10 of
+## psychosis; the charge spent. Out of the field the same chamber's shot gives its +10 (the control).
 func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bool:
 	await _setup(22303)
 	drum.install(1, &"chain", true)

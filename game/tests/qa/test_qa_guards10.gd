@@ -1,34 +1,17 @@
-## Acceptance, rules 8c.13-14 (task 10, D-045; 58b3cbc, 3ab9ddb, df8b51d R-46):
-## the enemies to be broken through, in the drum's loop (preset 7) only.
-## With rules 8ya-d.5 and the critic's 8ya-d.5b (task 25 §5, game-developer-3's 6e7806a): 10
-## counted blows of the fists break the armour too (a swing once on each it struck, the strong
-## strike 3), the plates crack at 5 and 8; the loader's armour in front only (180°).
-## 13: the brute's armour - the fists (punches and the strong strike) deal him x0.25
-##     (`brute/armor_fist_scale`); a shot of the drum that touched him breaks it
-##     (damage, stun or push; «Панцирь» on the hero does not), and so does a hazard
-##     the hero knocked him into while he goes faster than 1.5 m/s (a switchboard, a
-##     pipe, a barrel, a cylinder, an edge or a pit - though it does not hurt him);
-##     a wall does not; broken, never back; plates on him that fly off.
-## 14: a shield in front of `elite/shield_share` 0.5 of the elites - 120 deg: the
-##     fists from there deal nothing and push nothing; a shot of the drum, a blow
-##     from outside the arc or an enemy knocked into her faster than 6 m/s breaks it.
-##
-## The code (game-developer's slice 10.1, 2bc0cc4): Guards, BruteArmor (Brute.armor(),
-## is_intact(), plates()), EliteShield (Enemy.guard_of, is_intact(), is_shown()),
-## EliteShield.give(), face(), Events.guard_broken(enemy, guard, cause). Until the
-## code holds `brute/armor_fist_scale`, PENDING.
+## Acceptance, rules §8c.13-14, §8яд.5, §8яд.5б: the enemies to be broken through, in the drum's loop (preset 7).
+## The brute's armour takes the fists x0.25 (`brute/armor_fist_scale`) till a shot, a hazard or 10 counted fist
+## blows break it; the elite's shield (`elite/shield_share`) holds 120 deg in front; the loader's armour in front only.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 2.0)
-## The loop without the tier: the guards are the loop's (R-46).
+## The loop without the tier: the guards are the loop's.
 const LOOP := {
 	&"env/count_max": 0.0,
 	&"brute/hp": 5000.0, &"brute/damage": 0.0, &"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0,
 	&"creep/hp": 5000.0, &"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 }
 const ARMOR_SCALE := 0.25
-## Rules 8g.7 (R-63, 2be45aa: the concept the author passed): five plates - the chest,
-## the belly, both shoulders, the left forearm (Mixamo's bones).
+## Rules 8g.7: five plates - the chest, the belly, both shoulders, the left forearm (Mixamo's bones).
 const PLATE_BONES: Array[String] = ["mixamorig_Spine2", "mixamorig_Spine1", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftForeArm"]
 const PLATES_MIN := 5
 const PLATES_MAX := 5
@@ -101,12 +84,8 @@ static func _seen(nodes: Array) -> Array:
 	return nodes.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).is_visible_in_tree())
 
 
-## How the armour shows while it holds. Rules 8g.8 (task 12, game-developer2's
-## d902c29; 8c.13 had steel plates on him): the stand-in plates hidden till the plates'
-## models (8g.7), a metal sheen marks the armoured brute. Rules 8g.7 once the models are
-## on his bones (the models 90c1e0e): steel
-## plates on the bones of his chest, shoulders and left forearm (the right is the
-## piston), no sheen any more.
+## How the armour shows while it holds (rules 8g.7): steel plates on the bones of his chest, shoulders and
+## left forearm (the right is the piston), no metal sheen.
 func _check_marked(armor: Node) -> void:
 	var plates: Array = armor.call(&"plates")
 	var bones: Dictionary = {}
@@ -142,9 +121,8 @@ func _armor(brute: Node) -> Node:
 	return brute.call(&"armor") if brute.has_method(&"armor") else null
 
 
-## Puts the hammer on the chamber of `module` (the loop's drum of step 3: the wave, the lunge,
-## the stun, the chain, the arson, the casing), then charges it (Q fires a random chamber since
-## §8яу.12, task 50: it no longer steps).
+## Puts the hammer on the chamber of `module` (the loop's drum of step 3: the wave, the lunge, the stun, the
+## chain, the arson, the casing), then charges it (Q fires a random chamber, §8яу.12: it no longer steps).
 func _to_module(module: StringName) -> bool:
 	for chamber in drum.drum.chamber_count():
 		if drum.drum.module_at(chamber) == module:
@@ -192,10 +170,10 @@ func test_the_armour_takes_the_fists_to_a_quarter_till_a_shot_breaks_it() -> boo
 	await tap(&"grab")
 	await game_seconds(0.5)
 	check_near(hp - hp_of(brute), 30.0 * ARMOR_SCALE, "§8c.13, §8ящ.3 the strong strike 30 x 0.25 = 7.5 on the armour", 0.001)
-	# Task 25 §5 (8ya-d.5, game-developer-3's 6e7806a): 10 counted fist blows break it, the strong
-	# strike counts 3 - a punch and a strike are 4 of 10: not yet.
+	# §8яд.5: 10 counted fist blows break it, the strong strike counts 3 - a punch and a strike are 4 of 10:
+	# not yet.
 	check(bool(armor.call(&"is_intact")), "§8c.13, §8яд.5 a punch and a strike (4 counted of 10) do not break it yet")
-	# Into a wall (nobody's push, 6 m/s): the slam, the armour holds (df8b51d).
+	# Into a wall (nobody's push, 6 m/s): the slam, the armour holds.
 	var wall_at := Vector3(-3.0, 0.0, -6.0)
 	var walls := player.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(HERO + Vector3.UP, HERO + Vector3.UP + Vector3.FORWARD * 30.0, Layers.WORLD)
@@ -232,10 +210,9 @@ func _hits(armor: Node) -> int:
 	return int(armor.call(&"hits"))
 
 
-## §8яд.5 (task 25 §5, game-developer-3's 6e7806a): 10 counted blows of the fists break the
-## brute's armour (CAUSE_FISTS) - a punch 1, the strong strike 3 (§8ящ.3: with `strike/solo_guard`
-## 0 - at 1 it breaks the armour at once, as a shot); x0.25 each, the 10th too, whole after; its
-## cracks at 5 and 8 (and they spark); its bar's cells the blows it still holds. Real presses.
+## §8яд.5: 10 counted blows of the fists break the brute's armour (CAUSE_FISTS) - a punch 1, the strong
+## strike 3 (§8ящ.3: with `strike/solo_guard` 0 - at 1 it breaks the armour at once, as a shot); x0.25 each,
+## the 10th too, whole after; its cracks at 5 and 8 (and they spark); its bar's cells the blows it still holds.
 func test_ten_blows_of_the_fists_break_the_armour() -> bool:
 	await _setup(10311, {&"strike/solo_guard": 0.0})
 	var brute := await _enemy(&"brute", _ahead(1.7))
@@ -301,9 +278,8 @@ func test_a_swing_counts_once_on_each_brute() -> bool:
 	return true
 
 
-## §8яд.5б (the critic): the loader's armour in front only - a punch from its front cut x0.25
-## and counted; from behind whole and not counted. The loader without a target (it does not
-## turn to the hero), turned by hand.
+## §8яд.5б: the loader's armour in front only - a punch from its front cut x0.25 and counted; from behind
+## whole and not counted. The loader without a target (it does not turn to the hero), turned by hand.
 func test_the_loader_s_armour_in_front_only() -> bool:
 	await _setup(10313)
 	var loader := (load(LOADER_SCENE) as PackedScene).instantiate() as Enemy
@@ -349,13 +325,13 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		var shots := fired.size()
 		var plates_on: Array = armor.call(&"plates") if armor != null else []
 		var model_before := _model_of(brute)
-		# §8ящ (task 65): F fires the chamber under the hammer, «Помеха» at the cursor at once.
+		# §8ящ: F fires the chamber under the hammer, «Помеха» at the cursor at once.
 		await tap(&"drum_fire")
 		await game_seconds(0.6)
 		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired by F" % module)
 		if module == &"wave":
-			# Rules 8g.7 (R-63): the plates leave his bones and fly as debris; he stays in
-			# his own model; the debris gone in 3-4 s.
+			# Rules 8g.7: the plates leave his bones and fly as debris; he stays in his own model; the
+			# debris gone in 3-4 s.
 			check(not plates_on.is_empty(), "control: plates on him before the shot")
 			var flown := plates_on.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not brute.is_ancestor_of(p) and (p as Node3D).is_visible_in_tree())
 			check_eq(flown.size(), plates_on.size(), "§8g.7 every plate off his bones, flying, seen")
@@ -398,10 +374,9 @@ func _room_with_panel() -> EnvTarget:
 	return null
 
 
-## 13 (58b3cbc): knocked by the hero into a switchboard while he goes faster than
-## 1.5 m/s - broken by the hazard, though it does not hurt him; the first punch
-## (0.75 m/s) does not; nobody's push (6 m/s on him) does not. The strike with `strike/solo_guard`
-## 0 (§8ящ.3): at 1 its blow breaks the armour itself, as a shot, before the board.
+## 13: knocked by the hero into a switchboard while he goes faster than 1.5 m/s - broken by the hazard,
+## though it does not hurt him; the first punch (0.75 m/s) does not; nobody's push (6 m/s on him) does not.
+## The strike with `strike/solo_guard` 0 (§8ящ.3): at 1 its blow breaks the armour itself, as a shot.
 func test_a_hazard_the_hero_knocked_him_into_breaks_the_armour() -> bool:
 	for row: Array in [["punch", false], ["push", false], ["strike", true]]:
 		var target := await _room_with_panel()
@@ -495,7 +470,7 @@ func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
 			check(await _to_module(&"wave"), "control: the wave under the hammer")
 			place_player(HERO)
 			aim(Vector3.RIGHT)
-			await tap(&"drum_fire")  # §8ящ (task 65): F shoots
+			await tap(&"drum_fire")  # §8ящ: F shoots
 			await game_seconds(0.6)
 		else:
 			var creep := await _enemy(&"creep", elite.global_position + Vector3.LEFT * (elite.body_radius + 0.4 + 0.9))
@@ -510,7 +485,7 @@ func test_a_shot_or_a_creep_knocked_into_her_breaks_the_shield() -> bool:
 	return true
 
 
-## 14, R-46: `elite/shield_share` of the elites the waves bring are shielded - 0.5 of
+## 14: `elite/shield_share` of the elites the waves bring are shielded - 0.5 of
 ## 160 (binomially), none at 0, all at 1.
 func test_half_the_elites_come_shielded() -> bool:
 	var scene: PackedScene = ROLE_SCENES[&"creep"]
@@ -571,8 +546,8 @@ func _open_spot(clear: float) -> Vector3:
 ## shot, role brute} and in the tier's counts guards.armor.shot.
 func test_the_record_says_what_broke_the_armour() -> bool:
 	await _setup(10306, {&"run/rewards": 1.0})
-	# The narrow rooms of the vent (game-developer2's vent_ducts, chambers of 6 x 6)
-	# have no 3.5 m round a spot: the brute stands within what is clear.
+	# The narrow rooms of the vent (chambers of 6 x 6) have no 3.5 m round a spot: the brute stands
+	# within what is clear.
 	var spot := Vector3.INF
 	var clear := 0.0
 	for room: float in [4.5, 3.5, 2.5, 2.0]:
@@ -591,7 +566,7 @@ func test_the_record_says_what_broke_the_armour() -> bool:
 	var brute := await _enemy(&"brute", spot + Vector3.RIGHT * minf(3.5, clear - 0.6))
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
-	# §8ящ (task 65): the shot is F; RMB's strike breaks it as a shot under a cause of its own.
+	# §8ящ: the shot is F; RMB's strike breaks it as a shot under a cause of its own.
 	await tap(&"drum_fire")
 	await game_seconds(0.6)
 	var armor := _armor(brute)

@@ -1,14 +1,6 @@
-## Acceptance, rules 8яз (task 48.3, the author on build task-48, run 548821: «9 раунд 1 яруса слева
-## вверху ОПЯТЬ застряли враги, в 10 раз уже»; game-developer's 33363ce7, the rules 0159e3ed):
-## 1. A healer by the crowd's middle stands at the edge of the one on it and never walks into it.
-## 2. A jam of bodies: an enemy that wants to go and for 1.5 s runs into enemies' bodies, 4 m and more
-##    from the hero, passes through them; its body back once it is out. The crowd round the hero keeps
-##    its bodies as before; the boss takes no part.
-## 3. A shooter backing off with nowhere to go (a wall nearer than 1 m behind it) stands and shoots.
-## The author's room: run 548821, tier 1, room 9 - corridor_t, either mirror, its own wave, built by
-## the director: cleared, and no enemy for 6 s neither coming nearer, nor in the crowd round him, nor attacking.
-## The code by name: RunDirector run (tier rooms, tier_used, room), _start_room(); Enemy body_radius,
-## distance_to_target(), state; Shooter; Events.shooter_burst; Layers.ENEMY_BODY.
+## Acceptance, rules 8яз: a healer stands at the edge of the crowd it keeps by; an enemy jammed 1.5 s in enemies'
+## bodies 4 m and more from the hero passes through them; a shooter with a wall behind stands and shoots. And the
+## reported room (run 548821, tier 1, room 9, corridor_t) cleared with no enemy stuck for 6 s.
 extends "res://tests/qa/qa_base.gd"
 
 const AUTHOR_SEED := 548821
@@ -62,14 +54,14 @@ func _knock_out(enemy: Enemy) -> void:
 	enemy.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE, player, Vector3.ZERO, 0.0, &"qa48"))
 
 
-## The author's room 9 of his run in `mirrored`, built by the director, its plan's own wave.
+## The reported room 9 of run 548821 in `mirrored`, built by the director, its plan's own wave.
 func _author_s_room(mirrored: bool) -> String:
 	code_defaults = true
 	await start_main(AUTHOR_SEED, ROOM_KNOBS.merged({&"player/max_hp": 100000.0}, true))
 	no_hit_stop()
 	await physics_frames(3)
 	var run := director.run
-	# Every place of the stairs spent but his: corridor_t in his mirror (the pool grew since 33363ce7).
+	# Every place of the stairs spent but this one: corridor_t in its mirror (the pool may grow).
 	var used := {}
 	for template: StringName in TierPlan.pool(Tiers.STAIRS):
 		for each: bool in [false, true]:
@@ -145,7 +137,7 @@ func _fight_it_out() -> Array:
 	return [director.state == RunDirector.State.CLEARED, stalls, t]
 
 
-## The author's room, its mirror first (his 548821 had it): cleared, no stall.
+## The reported room, its mirror first (the run had it): cleared, no stall.
 func test_the_author_s_room_9_mirrored() -> bool:
 	var label := await _author_s_room(true)
 	print("NOTE §8яз the author's room: %s" % label)
@@ -169,7 +161,7 @@ func test_the_author_s_room_9_plain() -> bool:
 	return true
 
 
-## §8яз.1: two healers and the wave's last fighter (a shooter) in the stem's corner of the author's room:
+## §8яз.1: two healers and the wave's last fighter (a shooter) in the stem's corner of the reported room:
 ## the healers stand at its edge and never walk into it; it gets out of the corner (or shoots).
 func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 	await _author_s_room(true)

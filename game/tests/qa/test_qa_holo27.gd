@@ -1,11 +1,6 @@
-## Acceptance, rules 8як.12 (the author: «ещё 5–7 реклам»; game-developer-3's dc726a3): the holograms'
-## ads. By the rule:
-##   - six ads: «ГОРИЗОНТ» and the author's five - ОБЕРЕГ, СВЕТЛАЯ ПАМЯТЬ, ХЛЕБ-СОЛЬ, ПОКОЙ, ПУТЁВКА;
-##   - a slogan two lines at most, each of 14 letters at most; each slogan its host's gesture;
-##   - a hologram takes its ad by the room's seed; two holograms of one room - two ads;
-##   - its brand shown (under the product, which turns where «Горизонт»'s glasses do).
-## The amber and no red of §8д.15-19: test_qa_colors (the ad hologram in a room wears no signal).
-## PENDING till `class_name HoloAds` is in the code.
+## Acceptance, rules §8як.12: the holograms' ads - six ads, a slogan two lines of 14 letters at most with its
+## host's gesture, an ad by the room's seed (two holograms of a room - two ads), its brand under the product.
+## The amber and no red of §8д.15-19: test_qa_colors.
 extends "res://tests/qa/qa_base.gd"
 
 const ADS := "res://art/holo_ads.gd"
@@ -40,7 +35,7 @@ static func _letters(line: String) -> int:
 	return count
 
 
-## The six ads, the author's five brands among them; every slogan two lines of 14 letters at most,
+## The six ads, the five new brands among them; every slogan two lines of 14 letters at most,
 ## each with a gesture.
 func test_six_ads_their_slogans_and_gestures() -> bool:
 	var ids: Array = _ads().call(&"ids")
@@ -108,8 +103,8 @@ func test_two_holograms_of_a_room_two_ads() -> bool:
 
 
 const PRODUCT_SCALE := 1.4
-## The slogan dark while the product is seen: the product's phase (3-4 s, as it was) and its ripple
-## (0.5 s) - 3.5-4.5 s (the lead's rule after 1a01a76).
+## The slogan dark while the product is seen: the product's phase (3-4 s) and its ripple (0.5 s) -
+## 3.5-4.5 s.
 const SLOGAN_OFF := Vector2(3.5, 4.5)
 
 
@@ -156,7 +151,7 @@ func _watch(room: StringName, holograms: Array[Node], watched: Dictionary[String
 	for holo in holograms:
 		runs[holo] = []
 		# The product's node is the hologram's `glasses` (Projection/Product), its Tilt scaled; «Горизонт»'s
-		# product is its glasses as they were (no x1.4 - game-developer-3).
+		# product is its glasses unscaled (no x1.4).
 		if _kind(holo) == "horizon":
 			continue
 		var product := holo.get(&"glasses") as Node3D

@@ -3,8 +3,8 @@
 ## buttons went with the drum's presets (§8д.21: the loop is the only drum).
 extends "res://tests/qa/qa_base.gd"
 
-## The pause menu (PauseOverlay), read by name: rules 8н.3 (task 19) take its session
-## line, its restarts and the game's quit to the panel F1 - its methods of §9 go.
+## The pause menu (PauseOverlay), read by name: rules 8н.3 take its session line, its restarts and the
+## game's quit to the panel F1 - its methods of §9 go.
 var pause: Node
 var panel: DebugHud
 var _quits: int = 0
@@ -15,8 +15,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	_bind()
 
 
-## Rules 8н.3 (task 19): the pause Resume · Settings · ToMenu, the host's tools in F1
-## (game-developer2's pause.to_menu()).
+## Rules 8н.3: the pause Resume · Settings · ToMenu, the host's tools in F1 (pause.to_menu()).
 func _new_pause() -> bool:
 	return pause != null and pause.has_method(&"to_menu")
 
@@ -106,16 +105,14 @@ func test_leaving_the_game_asks_first_and_q_closes_nothing() -> bool:
 	return true
 
 
-## Rules 8н.3 (task 19): the pause Продолжить · Настройки · Выйти в меню; Q and Backspace
-## in it neither ask nor leave; leaving the game is the panel F1's «Выйти из игры»
-## (QuitGame: the host's tool, it leaves at once - game-developer2; the player leaves
-## from the main menu).
+## Rules 8н.3: the pause Продолжить · Настройки · Выйти в меню; Q and Backspace in it neither ask nor leave;
+## leaving the game is the panel F1's «Выйти из игры» (QuitGame: the host's tool, it leaves at once; the
+## player leaves from the main menu).
 func _leaving_from_the_panel() -> void:
 	await press_key(KEY_ESCAPE)
 	check(_paused() and tree.paused, "§9 Esc pauses")
 	var names: Array = (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
-	# Task 47.3 (eb61d786): «Прокачка» and «Управление» between them. §8яч.6 (task 62.3, cd8864f8): «Как это
-	# работает» after «Управление».
+	# §8н.3: «Прокачка» and «Управление» between them; §8яч.6: «Как это работает» after «Управление».
 	check_eq(names, ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"], "§8н.3 (47.3), §8яч.6 the pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню")
 	await press_key(KEY_Q)
 	await press_key(KEY_BACKSPACE)

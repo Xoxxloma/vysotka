@@ -1,7 +1,6 @@
-## Acceptance, second pass, rules 11: the camera shake goes out (the hit-stop is test_qa_feel.gd;
-## look and sound are for a human). On the game's drum, the loop with the rewards' drum (§8в, §8б).
-## The interface of rules 10 here went with the old drum, the old run and its end screen (task 111):
-## the loop's widget and captions are test_qa_loop10's and the wheel's, the tier's lines test_qa_tier_ui's.
+## Acceptance, rules 11: the camera shake goes out (the hit-stop is test_qa_feel.gd). On the game's drum,
+## the loop with the rewards' drum (§8в, §8б). The loop's widget is test_qa_loop10's, the tier's lines
+## test_qa_tier_ui's.
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-8.0, 0.0, 5.0)

@@ -1,12 +1,6 @@
-## Acceptance, task 27 section 6 (the author's bugs/2_hatch.png: a black square in the floor by a
-## wall, the lid askew and smaller than the hole - a broken model; game-developer2's hatch of Godot's
-## geometry): every hatch of tiers 1 and 2, every room plain and mirrored. By the task:
-##   - the frame covers the hole's edge - no black round it (its outside past the hole's rect);
-##   - the black only inside the frame (the pit within the hole);
-##   - open: the depth seen (a well under the floor), rungs as steps;
-##   - the lid thrown back lies by it on the floor, on its hinges (or, with no free floor, stands
-##     by the wall - game-developer2).
-## PENDING till `func hatch_lid(` (game-developer2's EnvTargets.hatch_lid).
+## Acceptance: every hatch of tiers 1 and 2, every room plain and mirrored - the frame covers the hole's edge
+## (no black round it), the black only inside the frame, open: a well under the floor with rungs, the lid thrown
+## back on its hinges by it on the floor (or, with no free floor, standing by the wall).
 extends "res://tests/qa/qa_base.gd"
 
 ## The frame's outside this far past the hole's rect at least (covers its edge).
@@ -57,14 +51,14 @@ static func _gap(a: Rect2, b: Rect2) -> float:
 	return sqrt(dx * dx + dy * dy)
 
 
-## Task 27 §6: each hatch as built - its frame over the hole's edge, its black inside, its depth and
-## rungs, its lid by it on the floor on hinges.
+## Each hatch as built - its frame over the hole's edge, its black inside, its depth and rungs, its lid by it
+## on the floor on hinges.
 func test_every_hatch_framed_open_its_lid_by_it() -> bool:
 	await start_main(27601)
 	var seen := 0
 	for id in _rooms():
-		# Plain and mirrored, on SEEDS (task 27 §6: «на всех сидах»; the lid's place by the room's
-		# free floor, its things laid by the seed).
+		# Plain and mirrored, on SEEDS (the lid's place by the room's free floor, its things laid by the
+		# seed).
 		for variant: Array in [[false, 1], [false, 2], [false, 3], [true, 1], [true, 2], [true, 3]]:
 			var mirrored: bool = variant[0]
 			var layout := RoomTemplates.make(id, mirrored, null, int(variant[1]))

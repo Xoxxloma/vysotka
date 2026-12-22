@@ -1,30 +1,13 @@
-## Acceptance, rules 8d.15-18 and 22 (task 13, D-048; R-67, R-68, R-70;
-## game-developer's hologram): the warden's hologram of tier 1, built as the game
-## builds it and left to live in a room. Its places in the rooms (R-70, holo/chance,
-## where it may be; the author's «да» on the ad in the rooms, 5 December): test_qa_poster13.
-## 15-16 (R-68): the six slogans in two lines - 14 letters a line at most; their letters
-##     0.35 m at least; (R-71, a93dea9, the lead keeping the rest of R-68) the slogan
-##     standing in the figure's plane under it, over the projector, its face to the
-##     camera, volumetric, in the figure's shader, a cone of light from the projector
-##     up, cold white (before R-71's code: lying on the floor before the projector); the
-##     figure 1.4 times
-##     the hero's height; 40-60 % see-through; a short glitch every 5-10 s; the slogan
-##     changes every 6-8 s; no collision. holo/chance 0.6.
-## 18, 22 (R-67): 40+ - his body still, his head on the hero (within 25° after 0.5 s
-##     while the hero is within ±60° of his face) - on the drawn skeleton; 70+ and the
-##     break (100) - a glitch of static (task 57; was violet) every 1-2 s, some letters of the slogan turned to
-##     signs of the glitch; under 40 nothing of it, under 70 no static.
-## The gestures' round of 4-6 s waits for the author's figure (a stand-in's clip now).
-## The code (game-developer): Hologram (res://art/hologram.gd; slogan Label3D,
-## material, skeleton, is_glitching()), PsychosisLoop's level by the drum's psychosis.
-## Reached by load(): no class of it in HEAD till his commit. Till his line, PENDING.
+## Acceptance, rules 8d.15-18 and 22: the warden's hologram of tier 1 (the «ГОРИЗОНТ» ad), built as the game
+## builds it and left to live in a room - its slogans, look, ad cycle, glitches and the head on the hero at 40+.
+## Its places in the rooms (holo/chance): test_qa_poster13.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HOLO := "res://art/hologram.gd"
-## R-71 (a93dea9): the slogan in the figure's plane - game-developer's code of it has this.
+## The slogan in the figure's plane: the hologram that draws it so has this method.
 const R71 := &"slogan_text"
-## Rules 8d.15 (R-72, 402e07f and f73d7ee): the hologram an ad of the VR glasses
+## Rules 8d.15: the hologram an ad of the VR glasses
 ## «ГОРИЗОНТ», amber; its slogans change with its phase - the presenter 4-6 s, a ripple
 ## 0.5 s, the glasses 3-4 s, a ripple 0.5 s - so every 3.5-6.5 s.
 const SLOGANS_AD: Array[String] = [
@@ -66,7 +49,7 @@ func _make_at(holo_seed: int, at: Vector3) -> Node3D:
 	return holo
 
 
-## What its slogan's layers draw (R-71: a text mesh each, in its plane).
+## What its slogan's layers draw (a text mesh each, in its plane).
 static func _drawn(holo: Node3D) -> PackedStringArray:
 	var out := PackedStringArray()
 	var slogan: Variant = holo.get(&"slogan")
@@ -91,9 +74,8 @@ func _setup(run_seed: int, psychosis: float) -> Node3D:
 	return await _make()
 
 
-## Rules 8d.16 as R-71 (a93dea9) has it: the slogan stands in the figure's plane, its
-## letters volumetric. Till game-developer's code of it (its slogan read by
-## slogan_text()), the slogan lies on the floor (R-68) and is read as before.
+## Rules 8d.16: the slogan stands in the figure's plane, its letters volumetric; a hologram without
+## slogan_text() lays it on the floor and is read the old way.
 static func _r71(holo: Node3D) -> bool:
 	return holo.has_method(R71)
 
@@ -111,7 +93,7 @@ func _slogan_colour(holo: Node3D) -> Color:
 	return (holo.get(&"slogan") as Label3D).modulate
 
 
-## Its materials: the figure's and (R-71) its slogan's layers'.
+## Its materials: the figure's and its slogan's layers'.
 static func _materials_of(holo: Node3D) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	if holo.get(&"material") is ShaderMaterial:
@@ -160,7 +142,7 @@ static func _gaps(times: Array) -> Array[float]:
 	return out
 
 
-## 15-16 (R-68): its slogans, their letters and where they lie; its figure; see-through;
+## 15-16: its slogans, their letters and where they lie; its figure; see-through;
 ## no collision; holo/chance 0.6.
 func test_its_look_its_slogans_and_no_body() -> bool:
 	var holo := await _setup(13501, 0.0)
@@ -176,7 +158,7 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 	if _r71(holo):
 		_check_slogan_r71(holo)
 	else:
-		# Its letters, lying on the floor before the projector (R-68, before R-71).
+		# Its letters, lying on the floor before the projector.
 		var slogan := holo.get(&"slogan") as Label3D
 		check(slogan != null, "control: its slogan")
 		if slogan != null:
@@ -222,19 +204,16 @@ static func _drawn_box(node: Node) -> AABB:
 	return box
 
 
-## R-71: the slogan stands in the figure's plane under it, over the projector, its face
-## to the camera; its letters volumetric, of the figure's shader; a cone of light from
-## the projector's lens up, no teal. R-73 (4da1104): its panel leaned back to the camera
-## 30-35°, its letters 0.5 m and 14 px at least from the game's camera.
+## 8d.16: the slogan stands in the figure's plane under it, over the projector, its face to the camera; its
+## letters volumetric, of the figure's shader; a cone of light from the projector's lens up, no teal; its panel
+## leaned back to the camera 30-35°, its letters 0.5 m and 14 px at least from the game's camera.
 func _check_slogan_r71(holo: Node3D) -> void:
 	var slogan := holo.get(&"slogan") as Node3D
 	check(slogan != null, "control: its slogan")
 	if slogan == null:
 		return
-	# R-73: its panel leaned back to the camera 30-35° (a standing one reads half as tall
-	# from the camera at 55°), its face to the camera on the floor's plane.
-	# R-73 comes with the ad (game-developer: one step with R-72): till then R-71's
-	# standing slogan and its letters of 0.35 m.
+	# Its panel leaned back to the camera 30-35° (a standing one reads half as tall from the camera at 55°),
+	# its face to the camera on the floor's plane.
 	var face := slogan.global_basis.z.normalized()
 	var flat_face := Vector3(face.x, 0.0, face.z).normalized()
 	check(flat_face.dot(Vector3.BACK) >= 0.95, "§8d.16 (R-71, R-73) its slogan faces the camera: its face %s" % face)
@@ -277,7 +256,7 @@ func _check_slogan_r71(holo: Node3D) -> void:
 	check(not depths.is_empty() and shaders_ok, "§8d.16 (R-71) its letters in the hologram's shader, the figure's")
 	var letter := float(holo.call(&"slogan_letter"))
 	check(letter >= 0.5 - 0.001, "§8d.16 (R-73) its letters 0.5 m at least: %.3f" % letter)
-	# R-73: 14 px a letter at least from the game's camera (at 1080 lines): a letter's
+	# 14 px a letter at least from the game's camera (at 1080 lines): a letter's
 	# height along the panel's up, its ends put on the screen.
 	var camera := tree.root.get_camera_3d()
 	if camera != null:
@@ -325,7 +304,7 @@ static func _bones_height(skeleton: Skeleton3D) -> float:
 
 ## 16, 18: under 40 - its slogan every 6-8 s, one of the six, another each time; a
 ## short glitch every 5-10 s, never the static; its head stays.
-## 15 (R-72, the author: «он рябит, потом появляются очки, потом снова он»): the cycle -
+## 15: the cycle -
 ## the presenter 4-6 s, a ripple 0.5 s, the glasses 3-4 s, a ripple 0.5 s, the presenter
 ## again; the presenter shown in his phase and the glasses not, the glasses in theirs and
 ## he not; the glasses about 1.5 m, turning slowly, under the figure's own shader. At
@@ -508,7 +487,7 @@ static func _most_turned(a: Array[Quaternion], b: Array[Quaternion]) -> float:
 	return most
 
 
-## 18, 22 (R-67): 40+ - his body still, his head on the hero within 25° after 0.5 s
+## 18, 22: 40+ - his body still, his head on the hero within 25° after 0.5 s
 ## while he is within ±60° of the face; no static under 70.
 func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 	var holo := await _setup(13503, 0.0)
@@ -527,10 +506,8 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 	before = _body_pose(holo)
 	await game_seconds(1.0)
 	check(_most_turned(before, _body_pose(holo)) <= 0.5, "§8d.18 (R-67) at 40+ his body still: %.1f°" % _most_turned(before, _body_pose(holo)))
-	# His head on the hero: turned on its neck as the hero stands aside of his face; his
-	# face then within 25° of the hero. 6ba771f added the turn to the clip's own head
-	# (a fighter's stance holds it 37° aside): the face missed by that. The face is a
-	# NOTE till game-developer's aim of the drawn face (his line in hologram.gd).
+	# His head on the hero: turned on its neck as the hero stands aside of his face; his face then within
+	# 25° of the hero (the turn is added to the clip's own head, which a fighter's stance holds 37° aside).
 	place_player(arena.to_global(AT + Vector3.BACK * 4.0))
 	await game_seconds(0.6)
 	var straight: float = await _head_on_neck(holo)
@@ -583,10 +560,9 @@ func test_at_70_and_100_it_glitches_to_static_every_1_to_2_s_its_slogan_torn() -
 	return true
 
 
-## 18 under §8н.6 (dc5d2e8: a slogan's mesh made once and shared by the holograms that
-## show it; the frames' fixes change no rule): a glitch tears its own hologram's slogan
-## only - one beside it on the same slogan, out of its own glitch, shows it whole; and
-## each draws what it shows (its layers' text).
+## 18 under §8н.6 (a slogan's mesh shared by the holograms that show it): a glitch tears its own hologram's
+## slogan only - one beside it on the same slogan, out of its own glitch, shows it whole; and each draws what
+## it shows (its layers' text).
 func test_a_torn_slogan_tears_its_own_hologram_only() -> bool:
 	var first := await _setup(13504, 75.0)
 	var plain := _slogan_text(first)
