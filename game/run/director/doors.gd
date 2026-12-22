@@ -1,11 +1,12 @@
-## Forks and doors: the doors of a cleared room and where each leads, a fork's paths, the door's dark (room/fade), the boards as the hero comes in.
-## RunDirector's part (task 32 T2): it holds the fork's edits, the door's dark, the rooms of the tiers before.
+## Forks and doors: the doors of a cleared room and where each leads, a fork's paths, the door's dark
+## (room/fade), the boards as the hero comes in. RunDirector's part: it holds the fork's edits, the door's
+## dark, the rooms of the tiers before.
 extends Node
 
-## Task 27, §8: a covered start lifts over this, and holds at most that long.
+## A covered start (cover_start) lifts over this, and holds at most that long.
 const START_COVER_LIFT := 0.4
 const START_COVER_MAX_SEC := 6.0
-## Task 83 (rules §8яяа): the easter rooms - their door, the Zone, the exit room.
+## Rules §8яяа: the easter rooms - their door, the Zone, the exit room.
 const EasterPart := preload("res://run/director/easter.gd")
 
 var d: RunDirector
@@ -99,9 +100,9 @@ func open_doors() -> void:
 		if not door.entered.is_connected(on_door_entered):
 			door.entered.connect(on_door_entered)
 		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
-		# Rules §8ям.2 (task 31): the decrees of the way behind it, on its sign.
+		# Rules §8ям.2: the decrees of the way behind it, on its sign.
 		door.set_decrees(d.door_decrees(kinds[index]))
-	# §8яяа.1 (task 83): one way on - the easter's door may show in the second place.
+	# §8яяа.1: one way on - the easter's door may show in the second place.
 	if kinds.size() == 1 and not boss:
 		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
@@ -111,13 +112,13 @@ func open_doors() -> void:
 
 
 ## The sign over the door to tier `tier`'s boss (TierDef.boss_sign): the Trio's three lines (§8а.12),
-## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's (105.4); the roof's as tier 2's.
+## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's; the roof's as tier 2's.
 static func boss_sign(tier: int) -> String:
 	var key := Tiers.def(tier).boss_sign
 	return Strings.of(key) if key != &"" else TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
 
 
-## Rules §8б.19 (47.4): the pictogram painted before a door of `kind` - tier 2's
+## Rules §8б.19: the pictogram painted before a door of `kind` - tier 2's
 ## ways their own (the workshop, the store; the cable tunnel the vent's) from tier 2 on, else its kind.
 func sign_of(kind: StringName) -> StringName:
 	if d.run != null and not Tiers.def(d.run.level).base:
@@ -144,14 +145,14 @@ func on_door_entered(kind: StringName) -> void:
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
 	if fade != null and fade.coming:
 		return
-	# Rules §8щ.1 (the lead): the boss's trophy still lying - the door says so,
+	# Rules §8щ.1: the boss's trophy still lying - the door says so,
 	# once; pushed into again, it lets the hero go.
 	if d.state == RunDirector.State.CLEARED and d.trophy_pickup() != null and not _trophy_told:
 		_trophy_told = true
 		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
 		_reopen_door(kind)
 		return
-	# §8яяа.1 (task 83): the easter's door, the Zone's way out - the easter's part's.
+	# §8яяа.1: the easter's door, the Zone's way out - the easter's part's.
 	if easter.on_door(kind):
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
@@ -204,8 +205,8 @@ func on_door_entered(kind: StringName) -> void:
 	through_dark(d.enter_room.bind(true))
 
 
-## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); at
-## the end of this frame with 0, as before.
+## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); with 0
+## at the end of this frame.
 func through_dark(then: Callable) -> void:
 	var dark := d.tuned(&"room/fade")
 	if dark <= 0.0 and fade == null:
@@ -223,10 +224,9 @@ func fade_node() -> RoomFade:
 	return fade
 
 
-## Task 27, §8 («Продолжить» froze the picture 4 s, the scene's build): a run's
-## start in the full dark - the scene built, its first frames drawn, the shelter's
-## enemies warmed, the props' loads done (PropPreload) - lifted once all is ready
-## (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
+## A run's start in the full dark, so the scene's build does not freeze the picture: the scene built,
+## its first frames drawn, the shelter's enemies warmed, the props' loads done (PropPreload) - lifted
+## once all is ready (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
 ## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
 func cover_start() -> void:
 	if DisplayServer.get_name() == "headless" or d.tuned(&"room/fade") <= 0.0 or d.tuned(&"room/start_cover") < 0.5:
@@ -242,8 +242,8 @@ func _start_ready() -> bool:
 
 
 ## The ways out of a fork with `places` door places: all three paths when there
-## are three places, else two of them - drawn by the room's seed. R-57 (rules
-## §8г.20): the vents only while their own places last the stretch after it.
+## are three places, else two of them - drawn by the room's seed. Rules §8г.20:
+## the vents only while their own places last the stretch after it.
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	var paths: Array[StringName] = Tiers.PATHS.duplicate()
 	if d.run != null and d.run.tier != null and not d.run.tier.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
@@ -263,9 +263,9 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	return paths
 
 
-## Rules §8е.2 (task 13б): the hero came into the room - its LED boards say so
-## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>»; §8р.2 (task
-## 21) in room 1 of a tier «ПОСТОРОННИЙ · ПОПЫТКА №<story/returns + 1>»; §8р.1
+## Rules §8е.2: the hero came into the room - its LED boards say so
+## first: «ЗАФИКСИРОВАН ПОСТОРОННИЙ · ЭТАЖ <level> · КОМНАТА <room>»; §8р.2
+## in room 1 of a tier «ПОСТОРОННИЙ · ПОПЫТКА №<story/returns + 1>»; §8р.1
 ## their notices the place's (board_set()).
 func announce_intruder() -> void:
 	if not d.is_inside_tree():
@@ -280,7 +280,7 @@ func announce_intruder() -> void:
 
 ## Rules §8р.1: the notices' set of the room in progress (TierDef.board_*) - the stairs between
 ## the tiers (room 0 from tier 2 on), the boss's room, a tier's rooms (tier 1's with no run). §8яэ.1-4
-## tier 3's (the Kadrovik's BOSS3), 105.4 tier 4's (its stub's «заглушка» on every line: the critic's §8.7),
+## tier 3's (the Kadrovik's BOSS3), tier 4's (its stub's, «заглушка» on every line),
 ## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
 	if d.run == null or d.run.tier == null:
@@ -295,7 +295,7 @@ func board_set() -> StringName:
 
 ## The tier's first path drawn by the seed. Rules §8яв.2г: tier 2's first
 ## stretch the workshop or the store, never the vents; the vents at its fork's
-## door with t2/vent_offer, drawn now (with R-57's places) - the guarantee of
+## door with t2/vent_offer, drawn now (with §8г.20's places) - the guarantee of
 ## §8яв.2в counts by it (run.vent_offer).
 func draw_tier_paths(tier: int) -> void:
 	var first := RandomNumberGenerator.new()
@@ -304,8 +304,8 @@ func draw_tier_paths(tier: int) -> void:
 	d.run.vent_offer = false
 	if Tiers.def(tier).base:
 		return
-	# Tier 2 and the roof (the lead, the critic's note: the roof is its own fight,
-	# never the vents' 0.7 creeps) - the workshop or the store.
+	# Tier 2 and the roof: the workshop or the store - the roof is its own fight,
+	# never the vents' creeps.
 	var stretch: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
 	d.run.path = stretch[first.randi_range(0, stretch.size() - 1)]
 	var offer := RandomNumberGenerator.new()
