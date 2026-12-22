@@ -17,6 +17,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const OFFER := preload("res://tests/qa/qa_offer.gd")
+## docs/catalog.md's «Стили».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 ## A run with its rewards (the drum's loop as the game comes), no harm;
 ## an upgrade after every fighting room (reward/upgrade_every 1: three choices in three rooms).
@@ -65,16 +67,8 @@ func test_the_marks_are_the_catalog_s() -> bool:
 	await _start(44501)
 	knob(&"upgrade/styles_step", 2.0)
 	var titles := _titles()
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var start := text.find("\n## Стили")
-	check(start >= 0, "control: the catalog's «Стили»")
-	var end := text.find("\n## ", start + 5)
-	var section := text.substr(start, end - start if end > start else -1)
 	var named: Dictionary = {}
-	for line: String in section.split("\n"):
-		if not line.begins_with("- **"):
-			continue
-		var head := line.substr(4, line.find(":") - 4).strip_edges()
+	for head: String in CATALOG.STYLES:
 		var style := &""
 		var listed := false
 		for name: String in CATALOG_STYLES:
@@ -84,7 +78,7 @@ func test_the_marks_are_the_catalog_s() -> bool:
 		for none: String in CATALOG_NONE:
 			listed = listed or head.begins_with(none)
 		check(listed, "control: a list of the catalog's «Стили»: %s" % head)
-		for title in _quoted(line):
+		for title: String in CATALOG.STYLES[head]:
 			check(titles.has(title), "§8яс.1 «%s» of the catalog is a card of the game" % title)
 			check(not named.has(title), "§8яс.1 «%s» in one list of the catalog only" % title)
 			named[title] = style
@@ -112,19 +106,6 @@ func _titles() -> Dictionary:
 		out[String(row["title"])] = StringName(row["id"])
 	for id: StringName in TeacherTasks.PERKS:
 		out[String(TeacherTasks.perk_title(id))] = id
-	return out
-
-
-## The «…» names of `line`.
-static func _quoted(line: String) -> Array[String]:
-	var out: Array[String] = []
-	var at := line.find("«")
-	while at >= 0:
-		var close := line.find("»", at)
-		if close < 0:
-			break
-		out.append(line.substr(at + 1, close - at - 1))
-		at = line.find("«", close)
 	return out
 
 

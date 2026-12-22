@@ -7,6 +7,8 @@
 extends TestCase
 
 const SOURCE := &"test_styles_step2"
+## docs/catalog.md's «Улучшения», «Ступени стилей», «Пересечения».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 
 func cleanup() -> void:
@@ -125,32 +127,15 @@ func test_step_one_as_before() -> bool:
 	return true
 
 
-## docs/catalog.md's table `section`: the name -> its cells after it.
-static func _table(section: String) -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var out := {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## " + section
-		elif inside and line.begins_with("| «"):
-			var cells := line.split("|")
-			var rest: Array[String] = []
-			for index in range(2, cells.size() - 1):
-				rest.append(cells[index].strip_edges())
-			out[cells[1].strip_edges().trim_prefix("«").trim_suffix("»")] = rest
-	return out
-
-
 ## §8яс.11 (the catalog, the critic's patch): each step-2 card's line in the game
 ## (power 1.5) word for word; task 67 at each of its levels (the catalog's «Ур. 1»,
 ## «Ур. 2», «Ур. 3»); the rungs' and the crossings' theirs.
 func test_the_new_cards_as_the_catalog() -> bool:
 	_step(2)
 	Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, 1.5)
-	var upgrades := _table("Улучшения")
-	var rungs := _table("Ступени стилей")
-	var crossings := _table("Пересечения")
+	var upgrades := CATALOG.UPGRADES
+	var rungs := CATALOG.RUNGS
+	var crossings := CATALOG.CROSSINGS
 	check(upgrades.size() >= Upgrades.pool().size(), "control: the catalog's upgrades read (%d)" % upgrades.size())
 	for id in StyleCards.all_ids():
 		var title := Upgrades.title_of(id)

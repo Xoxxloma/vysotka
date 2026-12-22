@@ -14,6 +14,8 @@ const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
 const SHOOTER_CARDS := preload("res://run/cards/shooter.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## docs/catalog.md's «Улучшения» and «Ступени стилей».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
@@ -368,8 +370,8 @@ func test_ricochet_once() -> bool:
 
 ## The cards' lines as docs/catalog.md's, word for word: «в игре» at 1.5, «сила 1» at 1.
 func test_the_cards_as_the_catalog() -> bool:
-	var upgrades := _table("Улучшения")
-	var rungs := _table("Ступени стилей")
+	var upgrades := CATALOG.UPGRADES
+	var rungs := CATALOG.RUNGS
 	for power: float in [1.5, 1.0]:
 		Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, power)
 		for id: StringName in [&"caliber", &"clip", &"long_range", &"bolt", &"recoil", &"cover"]:
@@ -397,22 +399,6 @@ func test_the_most_of_the_style() -> bool:
 	var taken := Tuning.f(&"player/damage_taken_scale", 1.0) / plain
 	check(taken >= 0.34, "§8яс.15 covered with two dampers: ×%.2f, no less than −66 %%" % taken)
 	return true
-
-
-static func _table(section: String) -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var out := {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## " + section
-		elif inside and line.begins_with("| «"):
-			var cells := line.split("|")
-			var rest: Array[String] = []
-			for index in range(2, cells.size() - 1):
-				rest.append(cells[index].strip_edges())
-			out[cells[1].strip_edges().trim_prefix("«").trim_suffix("»")] = rest
-	return out
 
 
 ## Engineering §7.3: the new tick's cost - with no card next to nothing, with every

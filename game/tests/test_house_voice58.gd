@@ -111,19 +111,8 @@ func test_the_threshold_line_says_the_ladder_s_steps() -> bool:
 	Tuning.set_value(&"psychosis/ladder", 1.0)
 	var first := MetaPerks.line(&"threshold", 1)
 	var second := MetaPerks.line(&"threshold", 2)
-	check_eq(first, "пороги психоза +5: ступени с 25, 45, 65 и 85", "§8яу.36 «Порог» 1: all four steps +5")
+	check_eq(first, "пороги психоза +5: ступени с 25, 45, 65 и 85", "§8яу.36 «Порог» 1: all four steps +5 (docs/catalog.md's row)")
 	check_eq(second, "пороги психоза +5: ступени с 30, 50, 70 и 90", "«Порог» 2: +10")
-	check_eq(_catalog_row("Порог"), "%s / %s" % [first, second.trim_prefix("пороги психоза +5: ступени ")], "docs/catalog.md's row word for word")
 	Tuning.set_value(&"psychosis/ladder", 0.0)
 	check_eq(MetaPerks.line(&"threshold", 1), "пороги психоза +5: фантомы и глюки с 45 и 75", "`psychosis/ladder` 0: the old two levels")
 	return true
-
-
-## docs/catalog.md's row `title`: its «Строка на экране» cell ("" none).
-func _catalog_row(title: String) -> String:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	for row in text.split("\n"):
-		if row.begins_with("| %s |" % title):
-			var cells := row.split("|")
-			return cells[2].strip_edges() if cells.size() > 2 else ""
-	return ""

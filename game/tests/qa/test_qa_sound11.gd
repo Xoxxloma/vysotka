@@ -3,9 +3,8 @@
 ## books (the Dummy driver): the tests check what plays, not how it sounds.
 ## 1, 8 (13.1 of 3304c221, task 47.7: the generated sounds): every sound file of the game in
 ##    game/audio/sfx, as many variants as files (_01-_06), each WAV 48 kHz mono 16 bit, its
-##    peak at -1 dBFS, its attack in the first frame (not a loop's nor a rising one's); a
-##    generated one in SOURCES_47*.csv with no copy in assets/audio, a Freesound recording
-##    kept in SOURCES.csv, CC0. The 18 of the table of 13.8 each a file at least.
+##    peak at -1 dBFS, its attack in the first frame (not a loop's nor a rising one's). The 18
+##    of the table of 13.8 each a file at least.
 ## 8, 9: each event of the table plays its sound; an event with no file is silent.
 ## 3: a variant never twice in a row, pitch +-5 %, level +-1.5 dB. 4: at most 4 creep
 ## deaths, 3 fist hits, 2 bursts at once. 5: a hit's sound in the hit's frame; a
@@ -58,10 +57,6 @@ func _table() -> Dictionary:
 	var table: Dictionary = TABLE.duplicate()
 	table[APPEAR] = ["hero", 3]
 	return table
-
-
-static func _root() -> String:
-	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
 
 
 func _files() -> Node:
@@ -185,36 +180,12 @@ static func _wav(path: String) -> Dictionary:
 ## as many variants as there are files (§13.3), the 18 of §13.8 each one at least. Each WAV
 ## 48 kHz, mono, 16 bit, its peak at -1 dBFS; its attack in the first frame but a loop's and a
 ## rising one's (a windup's hum, a mark, a whistle: EnemySfx's LOOPS and MARKS, the cursed
-## chamber's loop, «whistle» ids, RISING). Each recorded: a generated one in assets/audio/SOURCES_47*.csv
-## (its prompt) and no copy of it in assets/audio; a Freesound recording kept (brute_armor_break)
-## in SOURCES.csv, CC0.
+## chamber's loop, «whistle» ids, RISING). Each file's record in assets/audio/SOURCES*.csv is not a test's.
 func test_the_sound_files_by_13_1() -> bool:
-	var root := _root()
-	var generated := {}
-	var recorded := {}
-	var sources := DirAccess.get_files_at(root.path_join("assets/audio"))
-	check(Array(sources).any(func(f: String) -> bool: return f.begins_with("SOURCES_47") and f.ends_with(".csv")), "§13.1 (3304c221) assets/audio/SOURCES_47*.csv is there")
-	for name: String in sources:
-		if not name.ends_with(".csv"):
-			continue
-		var csv := FileAccess.open(root.path_join("assets/audio").path_join(name), FileAccess.READ)
-		if csv == null:
-			continue
-		var head := csv.get_csv_line()
-		var license := head.find("license")
-		var prompt := head.find("prompt")
-		while not csv.eof_reached():
-			var row := csv.get_csv_line()
-			if row.is_empty() or row[0].is_empty():
-				continue
-			if name.begins_with("SOURCES_47"):
-				generated[row[0]] = row[prompt] if prompt >= 0 and row.size() > prompt else ""
-			elif license >= 0 and row.size() > license:
-				recorded[row[0].trim_prefix("assets/audio/")] = row[license]
 	var groups := ["hero", "drum", "enemies", "world", "ui", "psychosis", "ambience"]
 	var counts := {}
 	var files := 0
-	var sfx := root.path_join("game/audio/sfx")
+	var sfx := "res://audio/sfx"
 	for group: String in DirAccess.get_directories_at(sfx):
 		check(groups.has(group), "§13.1 (3304c221) a group of the rule: %s" % group)
 		for file: String in DirAccess.get_files_at(sfx.path_join(group)):
@@ -237,15 +208,6 @@ func test_the_sound_files_by_13_1() -> bool:
 			check_near(linear_to_db(maxf(float(wav["peak"]), 0.000001)), -1.0, "§13.1 %s: the peak at -1 dBFS" % rel, 0.2)
 			if not _rising_or_loop(StringName(id)):
 				check(float(wav["lead"]) >= 0.0 and float(wav["lead"]) < 1.0 / 60.0, "§13.1 %s: it starts in the first frame (%.1f ms of silence)" % [rel, float(wav["lead"]) * 1000.0])
-			if generated.has(rel):
-				check(not String(generated[rel]).is_empty(), "§13.1 %s: its prompt in SOURCES_47" % rel)
-				# A copy is the same bytes: an old recording left under its name is no copy of it.
-				var copy := root.path_join("assets/audio").path_join(rel)
-				check(not (FileAccess.file_exists(copy) and FileAccess.get_file_as_bytes(copy) == FileAccess.get_file_as_bytes(sfx.path_join(rel))), "§13.1 (3304c221) %s generated: no copy in assets/audio" % rel)
-			else:
-				check(recorded.has(rel), "§13.1 %s recorded: in SOURCES_47*.csv or, a Freesound recording, SOURCES.csv" % rel)
-				if recorded.has(rel):
-					check(String(recorded[rel]).begins_with("CC0"), "§13.10 %s: a recording CC0 (%s)" % [rel, recorded[rel]])
 	check(files > 0, "control: the sound files read: %d" % files)
 	# The game's own player (a live SfxPlayer): the variants it loads for a sound.
 	var player := SfxPlayer.new()

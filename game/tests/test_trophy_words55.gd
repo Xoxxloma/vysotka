@@ -9,6 +9,8 @@
 ## to their numbers (task 67.4).
 extends TestCase
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## docs/catalog.md's trophies.
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 const LINES: Dictionary[StringName, String] = {
 	&"thermo_loop": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней.",
@@ -156,12 +158,4 @@ func cleanup() -> void:
 
 ## The effect of «`title`» in docs/catalog.md's trophies' tables ("" none).
 static func catalog_line(title: String) -> String:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var inside := false
-	for row in text.split("\n"):
-		if row.begins_with("## "):
-			inside = row.strip_edges() == "## Элитные аугментации — трофеи боссов"
-			continue
-		if inside and row.begins_with("| «%s» |" % title):
-			return row.split("|")[4].strip_edges()
-	return ""
+	return CATALOG.TROPHIES[title][2] as String if CATALOG.TROPHIES.has(title) else ""

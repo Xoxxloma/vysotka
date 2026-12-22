@@ -384,10 +384,8 @@ func test_a_big_thing_takes_its_model_when_there() -> bool:
 			surfaces += 1
 			toons += 1 if mesh.get_active_material(surface) is ShaderMaterial else 0
 	check(surfaces > 0 and (toons == surfaces or ArtToon.mode == ArtToon.Mode.OFF), "38.9 its toons on (%d of %d surfaces)" % [toons, surfaces])
-	var assets := ProjectSettings.globalize_path("res://").path_join("../assets/props/held").simplify_path()
 	for kind: StringName in fits:
-		if FileAccess.file_exists(assets.path_join(String(fits[kind][0])).path_join("model.glb")):
-			check(ResourceLoader.exists(HELD_THINGS.MODEL_PATH % fits[kind][0]), "38.9 %s's glb in assets: its copy in the game" % kind)
+		check(ResourceLoader.exists(HELD_THINGS.MODEL_PATH % fits[kind][0]), "38.9 %s's glb in the game" % kind)
 	return true
 
 

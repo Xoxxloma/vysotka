@@ -519,21 +519,12 @@ func test_the_three_in_the_basement_at_their_places() -> bool:
 	return true
 
 
-## 2: 4-5 work clips each (Mixamo; their list in assets/characters/<who>/anims/mixamo/
-## README.md), a clip 1-2 rounds, the next another one - never the same twice running;
+## 2: 4-5 work clips each (Mixamo), a clip 1-2 rounds, the next another one - never the same twice running;
 ## the next at random among the allowed (300 picks: all come up); the blend ~0.3 s. The
 ## teacher between his hands on the desk and under its edge only by writing <-> look_side
 ## (§8и.2, the lead, acad83f).
 func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 	if not _ready_for("rules 8i.2: the work clips"):
-		return true
-	var missing: Array[String] = []
-	for who in WHO:
-		var readme := ProjectSettings.globalize_path("res://").path_join("../assets/characters/%s/anims/mixamo/README.md" % who)
-		if not FileAccess.file_exists(readme):
-			missing.append(String(who))
-	if not missing.is_empty():
-		pending("rules 8i.2: the work clips - awaits the Mixamo clips of %s (assets/characters/<who>/anims/mixamo/README.md)" % ", ".join(missing))
 		return true
 	await _open(16002)
 	var places := _places()

@@ -24,6 +24,8 @@ const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
 const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+## docs/catalog.md's trophies.
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -112,15 +114,7 @@ func test_the_twelve_by_the_catalog() -> bool:
 
 ## The effect of «`title`» in docs/catalog.md's trophies' tables ("" none).
 static func _catalog_line(title: String) -> String:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var inside := false
-	for row in text.split("\n"):
-		if row.begins_with("## "):
-			inside = row.strip_edges() == "## Элитные аугментации — трофеи боссов"
-			continue
-		if inside and row.begins_with("| «%s» |" % title):
-			return row.split("|")[4].strip_edges()
-	return ""
+	return CATALOG.TROPHIES[title][2] as String if CATALOG.TROPHIES.has(title) else ""
 
 
 func test_a_trophy_takes_no_chamber_and_misfires_nothing() -> bool:

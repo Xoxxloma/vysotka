@@ -10,7 +10,20 @@
 ## at 1600 x 900.
 extends TestCase
 
-const TASK := "../docs/tasks/53_posters.md"
+## The task's table «Плакаты» (docs/tasks/53_posters.md): the card's id -> its name.
+const TABLE: Dictionary[StringName, String] = {
+	&"hammer": "Молот", &"payback": "Ответка", &"tumbler": "Неваляшка", &"heavy_hand": "Тяжёлая рука",
+	&"torsion": "Торсион", &"keen_eye": "Глазомер", &"opening": "Выпад", &"dodge": "Уклон",
+	&"second_wind": "Болевая точка", &"caliber": "Накал Корчатова", &"clip": "Конденсатор", &"long_range": "Дальнобой",
+	&"bolt": "Барабанная дробь", &"recoil": "Отдача", &"cover": "Периметр", &"belt": "Пулемётная лента",
+	&"overload": "Перепрошивка", &"sweep": "Амплитуда", &"comedown": "Аварийный режим", &"haze": "Под напряжением",
+	&"numb": "Нейроблок", &"on_demand": "Замыкание", &"resonance": "Резонанс", &"scavenger": "Старьёвщик",
+	&"request": "Заявка", &"refine": "Модернизация", &"dash_ram": "Наскок", &"armored": "Вездеход", &"spark": "Искра",
+	&"execute": "Добивание", &"buckshot": "Картечь", &"breach": "Пробой", &"berserk": "Инерция",
+	&"straitjacket": "Центрифуга", &"tremor": "Тремор", &"mania": "Вечный двигатель", &"overheat": "Шунт",
+	&"double_count": "Больше хрома", &"otlichnik": "Отличник", &"konspekt": "Конспект",
+	&"shpargalka": "Техника безопасности", &"dezhurny": "Разминка", &"peremena": "Перемена",
+}
 const SCREEN := Vector2i(1600, 900)
 ## The pause's director: its run and what it has taken.
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
@@ -53,18 +66,6 @@ func cleanup() -> void:
 	super.cleanup()
 
 
-## The task's table «Плакаты»: the card's id -> its name.
-static func _table() -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(TASK).simplify_path())
-	var row := RegEx.create_from_string("^\\| `(\\w+)` \\| «(.+?)» \\|")
-	var out := {}
-	for line in text.split("\n"):
-		var found := row.search(line)
-		if found != null:
-			out[StringName(found.get_string(1))] = found.get_string(2)
-	return out
-
-
 ## Every card a run's choice may show: the old upgrades, the styles' tables, the teacher's perks.
 static func _catalog() -> Array[StringName]:
 	var out: Array[StringName] = Upgrades.ALL.duplicate()
@@ -102,7 +103,7 @@ static func _line_width(label: Label) -> float:
 ## The table's 43 are the game's cards under the table's names - the four new
 ## names among them, their ids as they were.
 func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
-	var table := _table()
+	var table := TABLE
 	check_eq(table.size(), 43, "task 53: the table's cards")
 	for id: StringName in table:
 		# Task 67.2: «Перемена» no card - a rest's action (run/rest_swaps.gd).
@@ -129,7 +130,7 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 ## file read, 2:3, the build's size, its band plain cream with no red (the name and
 ## the slogan read on it).
 func test_every_card_has_its_poster() -> bool:
-	var table := _table()
+	var table := TABLE
 	for id: StringName in table:
 		var poster := CardChoiceScreen.poster_of(id)
 		check(poster != null, "task 53: %s's poster (art/ui/posters/%s.jpg)" % [id, id])
@@ -245,7 +246,7 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
 	var all: Array[StringName] = []
-	for id: StringName in _table():
+	for id: StringName in TABLE:
 		all.append(id)
 	for start in range(0, all.size(), 3):
 		var ids: Array[StringName] = all.slice(start, mini(start + 3, all.size()))

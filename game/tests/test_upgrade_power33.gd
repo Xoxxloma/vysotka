@@ -17,6 +17,8 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const COOLDOWN := 6.0
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## docs/catalog.md's «Улучшения».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 var _bases: Dictionary = {}
 
@@ -119,15 +121,9 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 
 ## docs/catalog.md's table «Улучшения»: the name -> its effect.
 static func _catalog() -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
 	var out: Dictionary = {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## Улучшения"
-		elif inside and line.begins_with("| «"):
-			var cells := line.split("|")
-			out[cells[1].strip_edges().trim_prefix("«").trim_suffix("»")] = cells[2].strip_edges()
+	for name: String in CATALOG.UPGRADES:
+		out[name] = CATALOG.UPGRADES[name][0]
 	return out
 
 

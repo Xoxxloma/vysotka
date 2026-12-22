@@ -2,7 +2,7 @@
 ## the three's lines by the situation.
 ## 1: the lines of characters.md in the table of strings, keys TALK_<WHO>_<GROUP>_<N> (MEET,
 ##    HOUSE, TRIES, SHELTER, SHOP, RETURN, AFTER1) - the author edits them in the table: their
-##    words against characters.md a NOTE, their count and presence checked.
+##    count and presence checked.
 ## 2: a talk opens by seniority - the meeting (once, the whole group in a row), «after the
 ##    first breakthrough» (once), «the return» (the first talk with him after a return:
 ##    random, not the same twice in a row) and then the next of the round house / tries /
@@ -20,12 +20,13 @@
 extends "res://tests/qa/qa_base.gd"
 
 const META := "res://core/save/meta_store.gd"
-const CHARACTERS := "../docs/characters.md"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
-## characters.md's headings by group, each character's own words for them.
-const HEADINGS := {
-	"MEET": ["Знакомство"], "HOUSE": ["О доме"], "TRIES": ["О попытках"], "SHELTER": ["Убежище и вылазки"],
-	"SHOP": ["Задания и покупки", "Покупки", "Лечение и покупки"], "RETURN": ["Возвращение"], "AFTER1": ["После первого прорыва"],
+## docs/characters.md's lines of each of the three by group (its bold headings «Знакомство», «О доме», «О попытках»,
+## «Убежище и вылазки», «…покупки», «Возвращение», «После первого прорыва»): how many.
+const DRAFT := {
+	"TEACHER": {"MEET": 3, "HOUSE": 4, "TRIES": 4, "SHELTER": 3, "SHOP": 3, "RETURN": 3, "AFTER1": 1},
+	"ENGINEER": {"MEET": 2, "HOUSE": 4, "TRIES": 4, "SHELTER": 3, "SHOP": 3, "RETURN": 3, "AFTER1": 1},
+	"DOCTOR": {"MEET": 3, "HOUSE": 3, "TRIES": 3, "SHELTER": 2, "SHOP": 3, "RETURN": 3, "AFTER1": 1},
 }
 const ROUND: Array[String] = ["HOUSE", "TRIES", "SHELTER"]
 const SCHOOL: Array[String] = ["урок", "упражнени", "контрольн", "отметк", "сдач", "домашн"]
@@ -36,38 +37,6 @@ const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 
 func _meta() -> GDScript:
 	return load(META) as GDScript
-
-
-## characters.md: {"TEACHER": {"MEET": [lines…], …}, …} - its «- » lines under the bold
-## heading of each group, in each character's section.
-static func characters_md() -> Dictionary:
-	var out := {}
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(CHARACTERS))
-	var section := ""
-	var group := ""
-	for raw in text.split("\n"):
-		var line := raw.strip_edges()
-		if line.begins_with("## "):
-			section = {"## Учитель": "TEACHER", "## Инженер": "ENGINEER", "## Врач": "DOCTOR"}.get(line.split(" —")[0], "")
-			group = ""
-			continue
-		if section.is_empty():
-			continue
-		if line.begins_with("**") and line.count("**") >= 2:
-			var heading := line.split("**")[1].strip_edges()
-			group = ""
-			for key: String in HEADINGS:
-				for word: String in HEADINGS[key]:
-					if heading.begins_with(word):
-						group = key
-			continue
-		if not group.is_empty() and line.begins_with("- "):
-			if not out.has(section):
-				out[section] = {}
-			if not (out[section] as Dictionary).has(group):
-				out[section][group] = []
-			(out[section][group] as Array).append(line.substr(2).strip_edges())
-	return out
 
 
 ## A key's words as the screen shows them (the table of strings).
@@ -166,25 +135,20 @@ static func _group_of(key: String) -> String:
 
 
 ## 1: the table holds characters.md's lines - every group's keys there, as many as the
-## draft's lines, none empty or [TODO]; the words against the draft a NOTE (the author edits
-## the table). The Trio's entry: BOSS_INTRO_<HEAD>_1..5.
+## draft's lines, none empty or [TODO] (their words the author's, edited in the table). The Trio's entry:
+## BOSS_INTRO_<HEAD>_1..5.
 func test_the_table_holds_the_lines() -> bool:
-	var draft := characters_md()
-	check(draft.size() == 3, "control: characters.md's three read: %s" % [draft.keys()])
 	for who: String in WHO:
-		var groups: Dictionary = draft.get(who, {})
-		for group: String in HEADINGS:
-			var lines: Array = groups.get(group, [])
-			check(not lines.is_empty(), "control: characters.md - %s %s" % [who, group])
-			for n in lines.size():
+		var groups: Dictionary = DRAFT[who]
+		for group: String in groups:
+			var count := groups[group] as int
+			for n in count:
 				var key := "TALK_%s_%s_%d" % [who, group, n + 1]
 				var said := words(key)
 				check(not said.is_empty() and said != key and not said.contains("[TODO]"), "§8о.1 %s in the table: «%s»" % [key, said])
-				if said != String(lines[n]):
-					print("NOTE §8о.1 %s differs from characters.md: «%s» / «%s»" % [key, said, lines[n]])
-			var extra := "TALK_%s_%s_%d" % [who, group, lines.size() + 1]
+			var extra := "TALK_%s_%s_%d" % [who, group, count + 1]
 			var more := words(extra)
-			check(more == extra or more.is_empty() or more.contains("[TODO]"), "§8о.1 %s: no more lines than the draft's %d: «%s»" % [extra, lines.size(), more])
+			check(more == extra or more.is_empty() or more.contains("[TODO]"), "§8о.1 %s: no more lines than the draft's %d: «%s»" % [extra, count, more])
 	for head: String in ["COOK", "CLEANER", "WARDEN"]:
 		for n in 5:
 			var key := "BOSS_INTRO_%s_%d" % [head, n + 1]
@@ -251,8 +215,9 @@ func test_after_the_first_breakthrough_once() -> bool:
 ## 2 (e8a5d30): the shop's line over its list - at its opening one of the group's lines
 ## «at the opening», after a purchase the one «after» in its place.
 func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
-	var draft := characters_md()
-	var engineer: Array = draft["ENGINEER"]["SHOP"]
+	var engineer: Array[String] = []
+	for n in DRAFT["ENGINEER"]["SHOP"] as int:
+		engineer.append(words("TALK_ENGINEER_SHOP_%d" % (n + 1)))
 	var after := String(engineer.filter(func(l: String) -> bool: return l.begins_with("Подкрутил"))[0])
 	var opening := engineer.filter(func(l: String) -> bool: return l != after)
 	_meta_with(1, {"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0}, 500)

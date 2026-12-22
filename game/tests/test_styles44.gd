@@ -8,6 +8,8 @@ extends TestCase
 
 const SOURCE := &"test_styles44"
 const SEEDS := 60
+## docs/catalog.md's «Стили».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 
 func cleanup() -> void:
@@ -56,51 +58,26 @@ func test_the_leading_style_by_its_rule() -> bool:
 ## the crossings) - the game's at upgrade/styles_step 2.
 func test_the_marks_are_the_catalog_s() -> bool:
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var start := text.find("## Стили")
-	check(start >= 0, "control: the catalog's «Стили»")
-	if start < 0:
-		return true
-	var end := text.find("\n## ", start + 4)
-	var section := text.substr(start, (end - start) if end > 0 else -1)
 	var titles := _titles()
-	var wanted := {Styles.HEAVY: "**Тяжеловес:**", Styles.AGILE: "**Проныра:**", Styles.SHOOTER: "**Стрелок:**", Styles.PSYCH: "**Любитель хрома:**", &"": "**Нейтральные, без метки:**"}
-	var psychosis := "**Психоз, без метки:**"
+	var wanted := {"Тяжеловес": Styles.HEAVY, "Проныра": Styles.AGILE, "Стрелок": Styles.SHOOTER, "Любитель хрома": Styles.PSYCH, "Нейтральные, без метки": &""}
 	var seen := 0
-	for line: String in section.split("\n"):
-		var style: Variant = null
-		for key: StringName in wanted:
-			if line.contains(wanted[key]):
-				style = key
-		if line.contains(psychosis):
-			style = &""
-		if style == null:
-			continue
-		for title: String in _quoted(line):
+	for head: String in CATALOG.STYLES:
+		check(wanted.has(head), "control: a list of the catalog's «Стили»: %s" % head)
+		for title: String in CATALOG.STYLES[head]:
 			check(titles.has(title), "control: «%s» is a card" % title)
-			if titles.has(title):
-				check_eq(Styles.style_of(titles[title]), style, "§8яс.1 «%s» (%s) as the catalog marks it" % [title, titles[title]])
+			if titles.has(title) and wanted.has(head):
+				check_eq(Styles.style_of(titles[title]), wanted[head], "§8яс.1 «%s» (%s) as the catalog marks it" % [title, titles[title]])
 				seen += 1
 	check_eq(seen, titles.size(), "every card in the catalog's section, the game no more")
 	# §8яс.11: the rungs and the crossings in their lines, as StyleCards has them.
-	var rungs: Array[String] = []
-	var crossings: Array[String] = []
-	for line: String in section.split("
-"):
-		if line.begins_with("- Ступени"):
-			rungs = _quoted(line)
-			rungs.erase("Ступени стилей")  # The section's name, not a card's.
-		elif line.begins_with("- Пересечения"):
-			crossings = _quoted(line)
-			crossings.erase("Пересечения")
 	var want_rungs: Array[String] = []
 	for style: StringName in Styles.ORDER:
 		want_rungs.append(StyleCards.title(StyleCards.rung_of(style)))
-	check_eq(rungs, want_rungs, "§8яс.11 the rungs, the styles' order")
+	check_eq(CATALOG.STYLE_RUNGS, want_rungs, "§8яс.11 the rungs, the styles' order")
 	var want_crossings: Array[String] = []
 	for id in StyleCards.crossings():
 		want_crossings.append(StyleCards.title(id))
-	check_eq(crossings, want_crossings, "§8яс.11 the crossings")
+	check_eq(CATALOG.STYLE_CROSSINGS, want_crossings, "§8яс.11 the crossings")
 	return true
 
 
@@ -115,19 +92,6 @@ func _titles() -> Dictionary:
 		out[String(row["title"])] = row["id"]
 	for id: StringName in TeacherTasks.PERKS:
 		out[TeacherTasks.perk_title(id)] = id
-	return out
-
-
-## The «…» quoted in `line`.
-static func _quoted(line: String) -> Array[String]:
-	var out: Array[String] = []
-	var at := line.find("«")
-	while at >= 0:
-		var close := line.find("»", at)
-		if close < 0:
-			break
-		out.append(line.substr(at + 1, close - at - 1))
-		at = line.find("«", close)
 	return out
 
 

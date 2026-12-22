@@ -1163,7 +1163,7 @@ gd-warning | game/tests/qa/test_qa_archive21.gd | 2
 gd-warning | game/tests/qa/test_qa_assemblies13.gd | 32
 gd-warning | game/tests/qa/test_qa_assemblyroom13.gd | 50
 gd-warning | game/tests/qa/test_qa_aug_drum.gd | 38
-gd-warning | game/tests/qa/test_qa_augments.gd | 37
+gd-warning | game/tests/qa/test_qa_augments.gd | 35
 gd-warning | game/tests/qa/test_qa_aura28.gd | 15
 gd-warning | game/tests/qa/test_qa_bars25.gd | 34
 gd-warning | game/tests/qa/test_qa_basement15.gd | 16
@@ -1318,7 +1318,7 @@ gd-warning | game/tests/qa/test_qa_sight31.gd | 3
 gd-warning | game/tests/qa/test_qa_signs.gd | 4
 gd-warning | game/tests/qa/test_qa_slowtime34.gd | 4
 gd-warning | game/tests/qa/test_qa_soft44.gd | 7
-gd-warning | game/tests/qa/test_qa_sound11.gd | 38
+gd-warning | game/tests/qa/test_qa_sound11.gd | 36
 gd-warning | game/tests/qa/test_qa_specials10.gd | 36
 gd-warning | game/tests/qa/test_qa_stairs51.gd | 10
 gd-warning | game/tests/qa/test_qa_stash49.gd | 14
@@ -1334,7 +1334,7 @@ gd-warning | game/tests/qa/test_qa_styles44.gd | 19
 gd-warning | game/tests/qa/test_qa_summary48.gd | 6
 gd-warning | game/tests/qa/test_qa_swaps67.gd | 22
 gd-warning | game/tests/qa/test_qa_swing12.gd | 11
-gd-warning | game/tests/qa/test_qa_talk20.gd | 18
+gd-warning | game/tests/qa/test_qa_talk20.gd | 17
 gd-warning | game/tests/qa/test_qa_talks27.gd | 34
 gd-warning | game/tests/qa/test_qa_task64.gd | 4
 gd-warning | game/tests/qa/test_qa_teacher17.gd | 33
@@ -1595,7 +1595,7 @@ gd-warning | game/tests/test_neighbour_rooms39.gd | 9
 gd-warning | game/tests/test_neighbour_rooms40.gd | 1
 gd-warning | game/tests/test_neighbour_stance39.gd | 7
 gd-warning | game/tests/test_neighbour_tour37.gd | 13
-gd-warning | game/tests/test_neighbours35.gd | 17
+gd-warning | game/tests/test_neighbours35.gd | 16
 gd-warning | game/tests/test_neon.gd | 4
 gd-warning | game/tests/test_neon_look.gd | 5
 gd-warning | game/tests/test_nomenklatura71.gd | 1
@@ -1681,7 +1681,7 @@ gd-warning | game/tests/test_shelter_talks27.gd | 30
 gd-warning | game/tests/test_shelter_wake48.gd | 6
 gd-warning | game/tests/test_shift_board51.gd | 2
 gd-warning | game/tests/test_shock_look28.gd | 3
-gd-warning | game/tests/test_shooter44.gd | 9
+gd-warning | game/tests/test_shooter44.gd | 8
 gd-warning | game/tests/test_shooter_run26.gd | 12
 gd-warning | game/tests/test_shooter_waves.gd | 3
 gd-warning | game/tests/test_shredder71.gd | 1
@@ -1700,7 +1700,7 @@ gd-warning | game/tests/test_strike.gd | 4
 gd-warning | game/tests/test_strike_split65.gd | 1
 gd-warning | game/tests/test_stun_mark81.gd | 3
 gd-warning | game/tests/test_style_runs63.gd | 18
-gd-warning | game/tests/test_styles44.gd | 6
+gd-warning | game/tests/test_styles44.gd | 5
 gd-warning | game/tests/test_styles_step2.gd | 2
 gd-warning | game/tests/test_support.gd | 3
 gd-warning | game/tests/test_swift65.gd | 4
@@ -1724,7 +1724,7 @@ gd-warning | game/tests/test_tier3_run71.gd | 6
 gd-warning | game/tests/test_tier4_run105.gd | 4
 gd-warning | game/tests/test_tier_augments.gd | 22
 gd-warning | game/tests/test_tier_log.gd | 75
-gd-warning | game/tests/test_tier_loop.gd | 14
+gd-warning | game/tests/test_tier_loop.gd | 8
 gd-warning | game/tests/test_tier_modules.gd | 1
 gd-warning | game/tests/test_tier_paths8.gd | 18
 gd-warning | game/tests/test_tier_plan.gd | 31
@@ -2493,26 +2493,9 @@ static-state | game/run/run_summary.gd | 1
 static-state | game/run/tier_force.gd | 1
 static-state | game/run/upgrades.gd | 5
 test-reads | game/tests/qa/qa_base.gd | 10
-test-reads | game/tests/qa/test_qa_augments.gd | 1
-test-reads | game/tests/qa/test_qa_sound11.gd | 1
-test-reads | game/tests/qa/test_qa_styles44.gd | 1
-test-reads | game/tests/qa/test_qa_talk20.gd | 1
-test-reads | game/tests/qa/test_qa_trio15.gd | 1
-test-reads | game/tests/qa/test_qa_upgrades.gd | 2
-test-reads | game/tests/test_house_voice58.gd | 1
-test-reads | game/tests/test_intro49.gd | 1
 test-reads | game/tests/test_menu19.gd | 1
-test-reads | game/tests/test_neighbours35.gd | 1
-test-reads | game/tests/test_posters53.gd | 1
 test-reads | game/tests/test_scene_cycles47.gd | 1
-test-reads | game/tests/test_shooter44.gd | 1
-test-reads | game/tests/test_styles44.gd | 1
-test-reads | game/tests/test_styles_step2.gd | 1
 test-reads | game/tests/test_tier_log.gd | 1
-test-reads | game/tests/test_tier_loop.gd | 1
-test-reads | game/tests/test_trophies21.gd | 1
-test-reads | game/tests/test_trophy_words55.gd | 1
-test-reads | game/tests/test_upgrade_power33.gd | 1
 test-skip | game/tests/qa/test_qa_boss.gd | 1
 test-skip | game/tests/qa/test_qa_colors.gd | 2
 test-skip | game/tests/qa/test_qa_count33.gd | 2
@@ -2535,7 +2518,6 @@ test-skip | game/tests/qa/test_qa_scaffold27.gd | 1
 test-skip | game/tests/qa/test_qa_slowtime34.gd | 1
 test-skip | game/tests/qa/test_qa_thorns34.gd | 1
 test-skip | game/tests/qa/test_qa_tour39.gd | 1
-test-skip | game/tests/qa/test_qa_trio15.gd | 1
 test-skip | game/tests/qa/test_qa_trio33.gd | 1
 test-skip | game/tests/qa/test_qa_widget8.gd | 1
 test-skip | game/tests/test_assembly_generator.gd | 1

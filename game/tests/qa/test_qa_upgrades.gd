@@ -19,6 +19,9 @@
 ## PENDING.
 extends "res://tests/qa/qa_base.gd"
 
+## docs/catalog.md's «Улучшения» and its paragraph «Карты шага 2».
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
+
 ## The column «Раз» of rules 8b.16 (0: no limit); §8яс (on both steps): «Сыворотка» 2 (no limit before),
 ## «Разгон» 2 (1 before); §8яу.18 (task 50): «Без тормозов» 2 (1 before).
 const TIMES := {
@@ -89,43 +92,11 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
-## The catalog's table «Улучшения»: «Name» -> its effect line.
+## The catalog's table «Улучшения»: «Name» -> its effect line (at the power 1).
 static func catalog_upgrades() -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
 	var out: Dictionary = {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## Улучшения"
-			continue
-		if not inside or not line.begins_with("| «"):
-			continue
-		var cells := line.split("|")
-		out[cells[1].strip_edges().trim_prefix("«").trim_suffix("»")] = cells[2].strip_edges()
-	return out
-
-
-## The catalog's cards of step 2 of the styles (§8яс.11): the «…» of the first sentence of its paragraph «Карты
-## шага 2» in «Улучшения» (the next names the old cards changed on both steps).
-static func catalog_step2() -> Array[String]:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
-	var out: Array[String] = []
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == "## Улучшения"
-			continue
-		if not inside or not line.begins_with("Карты шага 2"):
-			continue
-		var stop := line.find(". ")
-		var sentence := line.substr(0, stop) if stop > 0 else line
-		var at := sentence.find("«")
-		while at >= 0:
-			var close := sentence.find("»", at)
-			if close < 0:
-				break
-			out.append(sentence.substr(at + 1, close - at - 1))
-			at = sentence.find("«", close)
+	for name: String in CATALOG.UPGRADES:
+		out[name] = CATALOG.UPGRADES[name][0]
 	return out
 
 
@@ -142,7 +113,7 @@ static func plain(line: String) -> String:
 func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	await _setup(8340)
 	var whole := catalog_upgrades()
-	var step2 := catalog_step2()
+	var step2 := CATALOG.STEP2
 	check(not step2.is_empty(), "control: the catalog's paragraph «Карты шага 2»: %s" % [step2])
 	var catalog := whole.duplicate()
 	for title in step2:

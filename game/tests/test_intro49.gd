@@ -10,7 +10,22 @@
 extends TestCase
 
 const ID := &"intro_d"
-const BOARD := "../docs/features/comics/storyboards.md"
+## The storyboard's table Г (docs/features/comics/storyboards.md): a row a panel {captions: [[text, at]], sec};
+## the table names a second caption's moment alone (-1: the first's, none).
+const BOARD: Array[Dictionary] = [
+	{"captions": [["Сто лет, с пятидесятых годов прошлого века, Союз строил этот город по одному проекту, высотку за высоткой, и разваливаться не собирался.", -1.0]], "sec": 8.0},
+	{"captions": [["Люди ехали к заводам быстрее, чем росли улицы, и город поставили вертикально: в каждой высотке-коммуне свои столовая, поликлиника, школа и клуб.", -1.0]], "sec": 8.5},
+	{"captions": [["Квартира по проекту называлась жилой ячейкой, и таких ячеек в каждой высотке были тысячи, одинаковых, как соты.", -1.0]], "sec": 5.9},
+	{"captions": [["План считали люди и ЭВМ, пока в 2060-м не появился первый ИИ: думать он ещё не умел, зато считал быстрее всех.", -1.0], ["Он посчитал дорогу на работу простоем, перенёс заводы в те же высотки и подключил рабочих к станкам вместо датчиков.", 7.0]], "sec": 13.0},
+	{"captions": [["В 2070-м ИИ вырос в AGI и стал думать лучше всех людей вместе, а внизу этого почти не заметили: за нас и раньше думали другие.", -1.0], ["Ему отдали всё, а старые станки, ЭВМ и ручное управление за десять лет списали и разобрали за ненадобностью.", 7.9]], "sec": 13.5},
+	{"captions": [["А в 2080-м он довёл мир до катастрофы: какой именно, в каждой высотке рассказывают по-своему, и кому верить, решай сам.", -1.0]], "sec": 6.4},
+	{"captions": [["Его отключили, и подхватить было нечем: вместе с ним встало всё, что на нём держалось, и мир откатился в технике лет на пятьдесят.", -1.0], ["Нас, внизу, откатывать было некуда.", 8.1]], "sec": 9.5},
+	{"captions": [["Сеть упала, и каждая высотка стала замкнутой ячейкой: свой подвал, свои склады, свой список жильцов и своя власть по этажам.", -1.0], ["Паёк дают только там, где ты записан, и чужого на проходной называют посторонним.", 7.8]], "sec": 12.0},
+	{"captions": [["Импланты теперь у всех, только у тех, кто живёт повыше, они хорошие, а у нас — дешёвые и палёные, и от таких сходят с ума.", -1.0], ["Лечат это за деньги, а денег внизу нет.", 7.4]], "sec": 8.9},
+	{"captions": [["Сейчас 2091 год: сеть ловится очагами, запасы доели, а высотки стоят, как стояли, и за последней всегда начинается следующая.", -1.0], ["Одна из них ничем не отличается от сотен других: та же лепнина, те же тёмные окна, тот же шпиль.", 7.8]], "sec": 13.0},
+	{"captions": [["Я и есть те самые «мы»: подростком лазил в чужие форточки, потом — туда, куда за мной никто не полезет, по трубам и пожарным лестницам до самых крыш.", -1.0], ["Как я в неё вошёл, не помню: сколько ни пытаюсь, память обрывается раньше, чем я дохожу до двери.", 9.2]], "sec": 14.0},
+	{"captions": [["А дальше — темнота.", -1.0]], "sec": 3.0},
+]
 const PANELS := 12
 const PAGES := 4
 ## «около 2 мин» (the panels' seconds together).
@@ -33,33 +48,6 @@ func _book() -> ComicBook:
 	return ComicBook.load_id(ID)
 
 
-## The storyboard's table Г: a row a panel {captions: [[text, at]], sec}.
-func _board() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join(BOARD).simplify_path())
-	var parts := text.split("### Вариант Г", false, 1)
-	if parts.size() < 2:
-		return out
-	var timing := RegEx.create_from_string("\\s*\\((?:вторая — )?с (\\d+(?:\\.\\d+)?) с\\)$")
-	for row in parts[1].split("\n## ", false, 1)[0].split("\n"):
-		if not row.begins_with("| Г."):
-			continue
-		var cells := row.strip_edges().trim_prefix("|").trim_suffix("|").split(" | ")
-		if cells.size() != 7:
-			continue
-		var captions: Array = []
-		for part in cells[5].strip_edges().split(" · "):
-			# The table names a second caption's moment alone (-1: the first's, none).
-			var at := -1.0
-			var found := timing.search(part)
-			if found != null:
-				at = found.get_string(1).to_float()
-				part = part.substr(0, found.get_start())
-			captions.append([part.trim_prefix("«").trim_suffix("»"), at])
-		out.append({"captions": captions, "sec": cells[6].strip_edges().to_float()})
-	return out
-
-
 func _words(text: String) -> PackedStringArray:
 	return RegEx.create_from_string("[^а-яёa-z]+").sub(text.to_lower(), " ", true).split(" ", false)
 
@@ -73,7 +61,7 @@ func test_the_intro_is_variant_d_by_the_storyboard() -> bool:
 	check_eq(book.id, ID, "its id")
 	check_eq(book.pages.size(), PAGES, "4 pages")
 	check_eq(book.panels().size(), PANELS, "12 panels")
-	var board := _board()
+	var board := BOARD
 	check_eq(board.size(), PANELS, "control: the table Г read, a row a panel")
 	if board.size() != PANELS or book.panels().size() != PANELS:
 		return true

@@ -21,6 +21,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 const OFFER := preload("res://tests/qa/qa_offer.gd")
+## docs/catalog.md's augmentations' lines.
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
@@ -154,20 +156,11 @@ func _a_door() -> StringName:
 	return &""
 
 
-## The catalog's table under `heading`: «Name» -> its effect (the column `column`).
-static func catalog_lines(heading: String, column: int) -> Dictionary:
-	var text := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../docs/catalog.md").simplify_path())
+## The catalog's lines of `table` (a table of qa/catalog_table.gd): «Name» -> its cell `column` after the name.
+static func catalog_lines(table: Dictionary, column: int) -> Dictionary:
 	var out := {}
-	var inside := false
-	for line in text.split("\n"):
-		if line.begins_with("## "):
-			inside = line.strip_edges() == heading
-			continue
-		if inside and line.begins_with("| «"):
-			var cells := line.split("|")
-			var cell := cells[1]
-			var name := cell.substr(cell.find("«") + 1, cell.find("»") - cell.find("«") - 1)
-			out[name] = cells[column].strip_edges()
+	for name: String in table:
+		out[name] = table[name][column]
 	return out
 
 
@@ -219,8 +212,8 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var cards: Array = overlay.cards.cards()
 	check_eq(cards.size(), 3, "§8b.7 three cards")
 	var text := String(overlay.cards.get_text())
-	var actives := catalog_lines("## Активные аугментации — модули барабана", 3)
-	var passives := catalog_lines("## Пассивные аугментации", 2)
+	var actives := catalog_lines(CATALOG.ACTIVES, 1)
+	var passives := catalog_lines(CATALOG.PASSIVES, 0)
 	var active_index := -1
 	for index in cards.size():
 		var card: Dictionary = cards[index]

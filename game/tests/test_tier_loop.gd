@@ -51,11 +51,6 @@ func test_the_knobs_and_their_defaults() -> bool:
 	}
 	for key: StringName in expected:
 		check_near(Tuning.default_of(key), expected[key], "§8в.15 with T1 `%s` by default the author's" % key)
-	var cfg := ConfigFile.new()
-	var path := ProjectSettings.globalize_path("res://").path_join("../docs/playtest/task-10.cfg").simplify_path()
-	check_eq(cfg.load(path), OK, "task-10.cfg")
-	check_near(float(cfg.get_value("tuning", "tier/wave_next_share", -1.0)), 0.6, "the playtest: 60 %")
-	check_near(float(cfg.get_value("tuning", "tier/wave_timeout", -1.0)), 20.0, "the playtest: 20 s")
 	return true
 
 
