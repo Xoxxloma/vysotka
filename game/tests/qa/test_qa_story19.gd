@@ -258,15 +258,13 @@ func _walk_on() -> bool:
 ## [from, to] (s after the end), asked: s, back: true when the shelter and its summary came}.
 func _back_to_the_shelter(knobs: Dictionary, ended: float) -> Dictionary:
 	var noise := _noise()
-	var out := {"noise": [-1.0, -1.0], "asked": -1.0, "back": false, "end_screen": false}
+	var out := {"noise": [-1.0, -1.0], "asked": -1.0, "back": false}
 	while clock.now - ended < 10.0 and restarts.is_empty():
 		await physics_frames(1)
 		if noise != null and is_instance_valid(noise) and bool(noise.call(&"is_playing")):
 			if float(out["noise"][0]) < 0.0:
 				out["noise"][0] = clock.now - ended
 			out["noise"][1] = clock.now - ended
-		if overlay.get(&"end_screen") != null and bool(overlay.end_screen.call(&"is_open")):
-			out["end_screen"] = true
 	if restarts.is_empty():
 		return out
 	out["asked"] = clock.now - ended
@@ -288,7 +286,7 @@ func _kill_the_hero() -> void:
 	await physics_frames(2)
 
 
-## 8, R-85, 15б: the death - violet noise about 1.5 s, no end screen, no «погибли»; the
+## 8, R-85, 15б: the death - violet noise about 1.5 s (the game has no end screen), no «погибли»; the
 ## shelter, the hero at its start; the summary of the cleared rooms and the psychosis at
 ## the end; not shut by input in its first second, never by moving; E shuts it after;
 ## a return counted - the three there.
@@ -315,7 +313,6 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	print("NOTE §8н.8 the death: the noise %.2f-%.2f s, the shelter asked at %.2f s" % [noise_span[0], noise_span[1], got["asked"]])
 	check(float(noise_span[0]) >= 0.0 and float(noise_span[1]) - float(noise_span[0]) >= 1.2 and float(noise_span[1]) - float(noise_span[0]) <= 2.0, "§8н.8 the violet noise about 1.5 s: %.2f s" % (float(noise_span[1]) - float(noise_span[0])))
 	check(float(got["asked"]) >= float(noise_span[1]), "§8н.8 the shelter after the noise")
-	check(not bool(got["end_screen"]), "§8н.8 no end screen")
 	check(bool(got["back"]), "§8н.8 back in the shelter, the summary over it")
 	await _the_hero_wakes_in_the_doctor_s_chair("after the death", false)
 	var plate := _plate()

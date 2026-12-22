@@ -10,7 +10,7 @@
 ## 3: the game's start and a new run open in the basement; the hero walks; its door leads
 ##    to the tier's room 1. «Перед подъёмом»'s buys (§8в.16в: a module 60, health 40, two
 ##    a run) move into it: a module at the engineer's bench, health at the doctor's seat,
-##    a hint «E» by each. The end screen stays; its new run leads to the basement.
+##    a hint «E» by each. A new run (after a death: §8н.8, no end screen) opens in the basement.
 ##
 ## The code (game-developer2): run/basement (TierPlan), RoomTemplates.BASEMENT,
 ## RunDirector.State.BASEMENT and in_basement(), room_info() type basement room 0;
@@ -224,29 +224,26 @@ func _stand_by(stall: Node3D, off: float = 0.8) -> void:
 	await physics_frames(3)
 
 
-## 3: the end screen stays; its new run opens in the basement.
-func test_a_new_run_from_the_end_screen_opens_in_the_basement() -> bool:
+## 3 with §8н.8: a death's new run opens in the basement - no end screen any more (§8н.8: the
+## noise, then the shelter; the old EndScreen of §8з.3 is gone).
+func test_a_new_run_after_a_death_opens_in_the_basement() -> bool:
 	await start_main(15005, IN)
 	await physics_frames(5)
 	check(await _go_up(), "control: up into room 1")
 	await physics_frames(5)
 	player.health.apply_hit(HitInfo.make(player.health.hp + 100.0, HitInfo.KIND_MELEE))
-	await game_seconds(3.0)
-	var end := int(RunDirector.State.DEAD)
-	check_eq(int(director.state), end, "control: the end screen (§8з.3: it stays)")
-	# The restart the end screen asks for: caught (it would reload the tree's scene), then
-	# played by reload() with this run's knobs - as main.restart() does with the run's.
-	catch_restarts()
-	await game_seconds(1.0)
-	await press_key(KEY_ENTER)
-	await physics_frames(3)
-	check_eq(restarts.size(), 1, "§8з.3 the end screen's Enter asks for a new run")
+	# The restart the death asks for: caught (it would reload the tree's scene), then played
+	# by reload() with this run's knobs - as main.restart() does with the run's.
+	var until := clock.now + 10.0
+	while clock.now < until and restarts.is_empty():
+		await physics_frames(1)
+	check_eq(restarts.size(), 1, "§8н.8 the death asks for a new run")
 	if restarts.is_empty():
 		await finish()
 		return true
 	await reload(restarts[0], IN)
 	await physics_frames(10)
-	check(_in_basement(), "§8з.3 the end screen's new run opens in the basement")
+	check(_in_basement(), "§8з.3 the death's new run opens in the basement")
 	check_eq(int(director.run.room), 0, "§8з.3 no room of the tier yet")
 	await finish()
 	return true

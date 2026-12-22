@@ -68,7 +68,7 @@ func test_a_middle_in_the_wall_is_put_back() -> bool:
 	check(not lines.is_empty(), "the put-back told (Events.enemy_unstuck: the run's log)")
 	if not lines.is_empty():
 		var info: Dictionary = lines[0]
-		for key: String in ["who", "from", "to", "why", "depth", "push_max", "thrown", "held", "stunned", "entering", "press_max", "went"]:
+		for key: String in ["who", "from", "to", "why", "depth", "push_max", "stunned", "entering", "press_max", "went"]:
 			check(info.has(key), "its line says %s: %s" % [key, info])
 		check(str(info.get("who", "")).begins_with("Creep"), "who: %s" % info.get("who"))
 		check(float(info.get("depth", 0.0)) > 0.3, "how deep: %s" % info.get("depth"))

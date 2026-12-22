@@ -7,12 +7,14 @@ extends TestCase
 
 func cleanup() -> void:
 	super.cleanup()
-	for key: StringName in TierPlan.TUNING:
-		Tuning.set_value(key, TierPlan.TUNING[key])
+	_defaults()
 
 
+## TierPlan's knobs at their defaults - each read first (TierPlan.tuned registers it), so a knob no
+## code has read yet is not left waiting for its key.
 func _defaults() -> void:
 	for key: StringName in TierPlan.TUNING:
+		TierPlan.tuned(key)
 		Tuning.set_value(key, TierPlan.TUNING[key])
 
 

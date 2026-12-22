@@ -1848,7 +1848,7 @@ gd-warning | game/tests/qa/test_qa_specials10.gd | 36
 gd-warning | game/tests/qa/test_qa_stairs51.gd | 10
 gd-warning | game/tests/qa/test_qa_stash49.gd | 14
 gd-warning | game/tests/qa/test_qa_step2_44.gd | 9
-gd-warning | game/tests/qa/test_qa_story19.gd | 42
+gd-warning | game/tests/qa/test_qa_story19.gd | 39
 gd-warning | game/tests/qa/test_qa_stream.gd | 15
 gd-warning | game/tests/qa/test_qa_strike10.gd | 23
 gd-warning | game/tests/qa/test_qa_strike25.gd | 8

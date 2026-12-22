@@ -34,6 +34,8 @@ func cleanup() -> void:
 		_scene.free()
 	_scene = null
 	Tuning.remove_modifiers(SOURCE)
+	# The run's gains (§8б) live as TierRewards' modifiers till the next run begins: none here.
+	Tuning.remove_modifiers(TierRewards.SOURCE)
 	Tiers.clear_numbers()
 	if _breakthroughs >= 0:
 		MetaStore.set_breakthroughs(_breakthroughs)

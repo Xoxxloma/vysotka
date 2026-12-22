@@ -305,6 +305,7 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	glitches = main.get(&"glitches")
 	arena = main.get(&"arena")
 	overlay = main.get(&"overlay")
+	catch_restarts()
 	_listen()
 	await physics_frames(2)
 
@@ -353,6 +354,8 @@ func finish() -> void:
 		main.queue_free()
 	main = null
 	await frames(2)
+	# §8н.8: a death's summary waits for the next scene in a static - not the next test's.
+	StoryDirector.pending_summary = {}
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
 	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
 	code_defaults = false
@@ -802,9 +805,17 @@ func code_holds(text: String) -> bool:
 
 func catch_restarts() -> void:
 	restarts = []
+	_hold_restarts()
+
+
+## A run's end asks for a new run (§8н.8: the death noise, then the shelter): main.restart()
+## reloads the tree's current scene, which in a test is not main - so every start keeps the
+## request in `restarts` instead (a test plays it with reload()).
+func _hold_restarts() -> void:
 	if director.restart_requested.is_connected(main.restart):
 		director.restart_requested.disconnect(main.restart)
-	director.restart_requested.connect(_on_restart_requested)
+	if not director.restart_requested.is_connected(_on_restart_requested):
+		director.restart_requested.connect(_on_restart_requested)
 
 
 func _on_restart_requested(run_seed: int) -> void:

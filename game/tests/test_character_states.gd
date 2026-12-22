@@ -226,7 +226,8 @@ func test_the_brute_hunches_runs_leaning_and_sags_at_the_wall() -> bool:
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	var look := _look(brute) as BruteLook
 	check(await _wait(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 30), "the charge is wound up")
-	await seconds(0.75)  # Task 60.1: past its aim's 0.7 s.
+	# §7 (79.2): its windup brute/charge_windup 0.7 s, the aim held after brute/charge_aim_track 0.4.
+	await seconds(0.5)
 	check_eq(look.mode, BruteLook.Mode.CHARGE_WINDUP, "the look hunches")
 	check(look.pose.x < 0.85 and look.pose.y > 0.35, "low and leaning in: %s" % look.pose)
 	var first := look.pose.x

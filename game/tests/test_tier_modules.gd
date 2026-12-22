@@ -395,6 +395,11 @@ var _bought: Array = []
 var _rooms_started: int = 0
 
 
+## The hero's health by the player's own default: the stub hero never registers the key, and a read
+## with another fallback would register it for every later file of the process.
+const MAX_HP := Player.TUNING_DEFAULTS[&"player/max_hp"]
+
+
 func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 	await _build_shop(30)
 	check_eq(_director.state, RunDirector.State.PREPARE, "§8а.14а before the first room: the screen")
@@ -403,10 +408,10 @@ func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 	check_eq(_waves.get_enemies().size(), 0, "no fight yet")
 	check(not _director.buy_module(), "a module for 40: the scrap is short")
 	check_eq(MetaStore.scrap(), 30, "nothing taken")
-	var max_before := Tuning.f(&"player/max_hp", 0.0)
+	var max_before := Tuning.f(&"player/max_hp", MAX_HP)
 	check(_director.buy_hp(), "+25 health for 25")
 	check_eq(MetaStore.scrap(), 5, "§8а.14а 25 taken from the meta file")
-	check_eq(Tuning.f(&"player/max_hp", 0.0) - max_before, 25.0, "+25 to the hero's health for the run")
+	check_eq(Tuning.f(&"player/max_hp", MAX_HP) - max_before, 25.0, "+25 to the hero's health for the run")
 	check_eq(_bought, [[&"hp", 25, 30]], "climb_bought(hp, 25, 30)")
 	check_eq(_director.state, RunDirector.State.FIGHT, "the climb begins: room 1")
 	check(not tree.paused, "the game goes on")
@@ -415,7 +420,7 @@ func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 	check_eq(MetaStore.scrap(), 105, "nothing more taken")
 	_director.begin(6009)
 	await physics_frames(2)
-	check(Tuning.f(&"player/max_hp", 0.0) == max_before, "a new run: the health of the last one gone")
+	check(Tuning.f(&"player/max_hp", MAX_HP) == max_before, "a new run: the health of the last one gone")
 	check_eq(_director.state, RunDirector.State.PREPARE, "and its own screen")
 	check(_director.skip_shop(), "nothing bought")
 	check_eq(MetaStore.scrap(), 105, "no scrap spent")

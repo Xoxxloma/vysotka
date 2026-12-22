@@ -83,6 +83,9 @@ func _route_length(enemy: Enemy) -> float:
 
 
 func test_the_knob() -> bool:
+	# A knob is registered by its first read (the steering's AttackTokens.tune): read here, so the test
+	# does not lean on the test before it.
+	AttackTokens.tune(&"ai/no_sight_sec")
 	check(Tuning.has_key(&"ai/no_sight_sec"), "`ai/no_sight_sec` registered")
 	check_near(AttackTokens.TUNING[&"ai/no_sight_sec"], 1.0, "§8ял.1 1 s")
 	return true

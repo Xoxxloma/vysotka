@@ -1,7 +1,8 @@
 ## Rules §8д.20-21 (task 13): the drum's loop is the code's default - the game with
 ## no config (the author's frames, the editor) names its controls as his build:
-## «ПКМ — сильный удар» (RT), «F — выстрел» (RB; §8ящ, task 65), «Q — случайный выстрел» (LB; §8яу.12, the
-## author's name, task 50); no grab, no R, no «ЗАХВАТ» bar, no «осечка N %». No pins here: the code's defaults.
+## «ПКМ — сильный удар» (RT), «F — выстрел» (RB; §8ящ, task 65); the wheel is the default (§8яс.14), so Q (LB)
+## says no «случайный выстрел» (test_levels_ui67 has the wheel's Q); no grab, no R, no «ЗАХВАТ» bar, no
+## «осечка N %». No pins here: the code's defaults.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -23,7 +24,7 @@ func test_the_pause_names_the_loop_s_controls() -> bool:
 		var fire := "RB" if gamepad else "F"
 		check(text.contains("%s — сильный удар" % button) and not text.contains("%s — сильный удар / выстрел" % button), "§8д.20, §8ящ the pause: %s — сильный удар, no shot on it\n%s" % [button, text])
 		check(text.contains("%s — выстрел" % fire), "§8ящ.2 the pause: %s — выстрел" % fire)
-		check(text.contains("%s — случайный выстрел" % turn), "§8д.20 the pause: %s — случайный выстрел" % turn)
+		check(not text.contains("%s — случайный выстрел" % turn), "§8яс.14 the pause under the wheel: no %s — случайный выстрел" % turn)
 		check(not text.contains("захват"), "no grab in the pause")
 		check(not text.contains("выстрел барабана") and not text.contains("прокрутка"), "no old F's words, no R in the loop")
 	return true
@@ -42,7 +43,7 @@ func test_the_hud_of_the_game_names_the_loop_s_controls() -> bool:
 		return true
 	var text := hud.get_controls_text()
 	check(text.contains("ПКМ — сильный удар") and not text.contains("ПКМ — сильный удар / выстрел"), "§8д.20, §8ящ the HUD: ПКМ — сильный удар\n%s" % text)
-	check(text.contains("Q — случайный выстрел"), "§8д.20 the HUD: Q — случайный выстрел")
+	check(not text.contains("случайный выстрел"), "§8яс.14 the HUD under the wheel: no Q — случайный выстрел")
 	check(not text.contains("захват") and text.contains("F — выстрел"), "no grab; §8ящ.2 F — выстрел")
 	var widget := main.find_child("DrumWidget", true, false) as DrumWidget
 	check(widget != null, "control: the drum's widget")

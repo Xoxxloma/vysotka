@@ -183,6 +183,9 @@ func test_the_core_s_fall_drops_the_roof_counts_the_pass_and_wins_the_run() -> b
 			break
 	check(not others.is_empty(), "control: enemies on the roof")
 	var kills := _director.run.kills
+	# §8х.1: an ending chosen - the story's next pass brings nothing and holds no roof, so the roof's
+	# time wins the run (a breakthrough's scene holds it: test_passes21, test_qa_cutscene19).
+	MetaStore.set_ending(MetaStore.ENDING_WAKE)
 	core.hurtbox.take_hit(HitInfo.make(99999.0, HitInfo.KIND_DRUM, _player))
 	await physics_frames(2)
 	check_eq(_fell.size(), 1, "§8ф.4 core_fell")

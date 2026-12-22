@@ -215,6 +215,9 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check_eq(_arena.layout.id, RoofRoom.ID, "built")
 	check_eq(_director.board_set(), LedBoard.ROOF, "§8ф.3 the spire's notices: ROOF")
 	check(_arena.get_doors().is_empty(), "no way out of it")
+	# §8х.1: an ending chosen - the story's next pass brings nothing and holds no roof, so the roof's
+	# time wins the run (a breakthrough's scene holds it: test_passes21, test_qa_cutscene19).
+	MetaStore.set_ending(MetaStore.ENDING_WAKE)
 	await _clear_room()
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.VICTORY, "§8ф the roof won: the run won")

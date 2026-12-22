@@ -68,6 +68,52 @@ func _off_her() -> Vector3:
 	return open if open.is_finite() else want
 
 
+## Rules §7а.14 («на траектории ее бега чтобы камни не падали»): a piece that
+## begins to fall in her run's windup or her run lands off her way - her strip along her aim and from
+## her to the hero ahead of her; the aimed ones beside the hero there.
+func _on_her_way() -> bool:
+	var boss := _b as Boss
+	return boss.state == Boss.State.CHARGE or (boss.state == Boss.State.WINDUP and boss.attack == Boss.CHARGE)
+
+
+var _dodged := false
+
+
+## A piece aimed at the hero (§7a.4: within 1.2 m of him) - or, begun on her way while he stands on it
+## (§7а.14), set beside him across her strip: to its edge and +0.6 / +1.2 m further, the strip her body,
+## the piece's lying half-diagonal and 0.3 m to each side.
+func _at_the_hero(chunk: Node3D) -> bool:
+	var off := flat_distance(chunk.global_position, player.global_position)
+	if off < 1.2:
+		return true
+	var piece := chunk as BossChunk
+	if piece == null or not _on_her_way():
+		return false
+	var half := _b.body_radius + piece.radius * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0) + 0.3
+	return off < 1.2 + half + 1.2
+
+
+## The hero kept out of her path (§7а.14): as her run's windup begins
+## (aimed at him) he stands 4.5 m behind her, off her way, so her collapse's aimed pieces come at him
+## as §7a.4 has them; between her collapses back to open floor 5 m off her once he is within 3 m of
+## her body or past `far`.
+func _keep_off_her(far: float) -> void:
+	if not _on_her_way():
+		_dodged = false
+	elif not _dodged:
+		_dodged = true
+		var away := Enemy.flat(player.global_position - _b.global_position).normalized()
+		var behind := open_spot_near(_b.global_position - away * 4.5, 1.5)
+		if behind.is_finite():
+			place_player(behind)
+		return
+	if not _group(&"boss_chunks").is_empty():
+		return
+	var off := flat_distance(player.global_position, _b.global_position)
+	if off > far or off < 3.0:
+		place_player(_off_her())
+
+
 func _group(name: StringName) -> Array[Node]:
 	return tree.get_nodes_in_group(name).filter(func(n: Node) -> bool: return main.is_ancestor_of(n))
 
@@ -172,11 +218,10 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	var since := -1.0
 	var batch := 0
 	var near := 0
-	var until := clock.now + 45.0
+	var until := clock.now + 60.0
 	while clock.now < until and waves_of_pieces.size() < 2:
 		await physics_frames(1)
-		if flat_distance(player.global_position, _b.global_position) > 8.0:
-			place_player(_off_her())
+		_keep_off_her(8.0)
 		var chunks := _group(&"boss_chunks")
 		for chunk in chunks:
 			var id := chunk.get_instance_id()
@@ -186,7 +231,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 				batch += 1
 				batch_sizes.append([float(chunk.get(&"radius")), float(chunk.get(&"damage"))])
 				since = clock.now
-				if flat_distance((chunk as Node3D).global_position, player.global_position) < 1.2:
+				if _at_the_hero(chunk as Node3D):
 					near += 1
 			var fall: Array = falls[id]
 			if float(fall[0]) < 0.0 and chunk.get_node_or_null(^"Piece") != null:
@@ -210,7 +255,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	check(not lifetimes.is_empty(), "control: the fallen pieces were seen go")
 	for i in waves_of_pieces.size():
 		check(waves_of_pieces[i] >= 6 and waves_of_pieces[i] <= 10, "§7a.4 a collapse drops 6-10 pieces: %d" % waves_of_pieces[i])
-		check(aimed[i] >= 3, "§7a.4 3 of them at the hero (within 1.2 m of him): %d" % aimed[i])
+		check(aimed[i] >= 3, "§7a.4 3 of them at the hero (within 1.2 m of him; §7а.14 beside him off her way): %d" % aimed[i])
 	var block := _block()
 	for life in lifetimes:
 		check(life >= block - 0.1 and life <= block + 0.6 + 0.2, "§7a.4/§8ян.8 a fallen piece lies %.0f s (with its 0.6 s of shadow): %.2f" % [block, life])
@@ -297,8 +342,7 @@ func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 	var until := clock.now + 70.0
 	while clock.now < until and collapses < 3:
 		await physics_frames(1)
-		if flat_distance(player.global_position, _b.global_position) > 9.0:
-			place_player(_off_her())
+		_keep_off_her(9.0)
 		for chunk in _group(&"boss_chunks"):
 			var id := chunk.get_instance_id()
 			if not seen.has(id):
