@@ -113,9 +113,6 @@ func _wall_clock() -> float:
 
 func _stage(with_folder: bool = true) -> void:
 	# The game's drum, the loop (§8в): its numbers laid anew at the controller's setup.
-	# The cards' stage read as the shelter reads it before any run: a key first read in the middle of
-	# the header's own build is not this file's subject.
-	Upgrades.LEVELS.stage()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
 	RunLog.player_label = ""

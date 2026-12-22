@@ -176,6 +176,9 @@ func test_the_card_and_its_knobs() -> bool:
 	check(StyleCards.has(&"torsion") and not StyleCards.has(&"second_swing"), "§8яс.11а «Торсион» in «Довесок»'s place")
 	check_eq([StyleCards.title(&"torsion"), StyleCards.style_of(&"torsion")], ["Торсион", Styles.HEAVY], "the heavyweight's")
 	check(Upgrades.LEVELS.has_levels(&"torsion"), "task 67: it has levels")
+	# F1 lists the cards' knobs as the run director registers them at its start (Upgrades.register);
+	# this file's process may have had no director before it.
+	Upgrades.register()
 	check_near(Tuning.default_of(&"upgrade/torsion"), 0.4, "task 67: `upgrade/torsion` 0,4 (+60 % in the game)")
 	check_near(Tuning.default_of(&"upgrade/torsion_sec"), SEC, "`upgrade/torsion_sec` 4")
 	check_near(Tuning.default_of(&"strike/torsion"), 0.0, "`strike/torsion` 0: off without the card")

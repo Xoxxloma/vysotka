@@ -533,6 +533,7 @@ func _begin_run() -> void:
 	_events.append_array(_early_events)
 	_early_events.clear()
 	_result = {}
+	_header = {}  # A key first read while the new one is built waits for it (below).
 	_level = 0
 	_tier_now = 1
 	_tier_from = 0.0
@@ -550,9 +551,6 @@ func _begin_run() -> void:
 	_stamp = "%04d%02d%02d_%02d%02d%02d" % [
 		now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
 	]
-	var changed: Array[Dictionary] = []
-	for entry in Tuning.changed_values():
-		changed.append(_tuning_entry(entry["key"], entry["value"], entry["default"]))
 	_header = {
 		"format_version": FORMAT_VERSION,
 		"started_at": "%04d-%02d-%02dT%02d:%02d:%02d" % [
@@ -567,7 +565,7 @@ func _begin_run() -> void:
 		"drum_enabled": _drum != null and _drum.is_enabled(),
 		# Rules §8ц.5 (task 21): the house's answers to the run (kind:what).
 		"house": _director.call(&"house_answers") if _director != null and _director.has_method(&"house_answers") else [],
-		"tuning_changed": changed,
+		"tuning_changed": [],  # Below, after the header's own reads.
 		# Rules §8н.15б (task 19): the player's accessibility settings (their
 		# modifiers are not in tuning_changed) and the device last touched.
 		"settings": {
@@ -578,6 +576,10 @@ func _begin_run() -> void:
 		},
 		"input_device": Settings.last_device,
 	}
+	# A knob first read by the header's own reads (the cards' stage, the house's answers) with a
+	# value loaded before is a setting from the start as well.
+	_header["tuning_changed"] = Tuning.changed_values().map(
+		func(entry: Dictionary) -> Dictionary: return _tuning_entry(entry["key"], entry["value"], entry["default"]))
 	_path = _make_path()
 
 
@@ -1631,7 +1633,7 @@ func _on_base_changed(key: StringName, value: float) -> void:
 ## appears) may bring a value loaded from tuning.cfg: it was the setting from the
 ## start, so it joins the header.
 func _on_key_registered(key: StringName) -> void:
-	if not _started or _finished:
+	if not _started or _finished or not _header.has("tuning_changed"):
 		return
 	var value := Tuning.base(key, 0.0)
 	var default := Tuning.default_of(key)
