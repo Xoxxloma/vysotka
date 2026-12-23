@@ -7,6 +7,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital_cracks33"
 
 var _scene: Node
@@ -49,6 +50,8 @@ func _capital(tier: int) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	for index in _director.plan().size():
 		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1

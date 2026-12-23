@@ -9,6 +9,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
 ## A decree's name, sign and amber (§8ям.2-3).
@@ -55,6 +56,8 @@ func _run(seed: int = 31800) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 
 
 func test_the_six_signs_amber_no_red() -> bool:

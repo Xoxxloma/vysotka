@@ -36,6 +36,8 @@ func _build(scrap: int = 0) -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
+	# §8н.9: the three are in the shelter after the first return - a save with one.
+	MetaStore.add_story_return()
 	if scrap > 0:
 		MetaStore.add_scrap(scrap)
 	for key: StringName in TierPlan.TUNING:
@@ -64,6 +66,8 @@ func _build(scrap: int = 0) -> void:
 	_director.climb_bought.connect(func(what: StringName, price: int, before: int) -> void: _bought.append([what, price, before]))
 	_director.begin(9090)
 	await physics_frames(3)
+	# §8н.8: he comes to seated in the doctor's chair; his first move gets him up (Player.stand) - the stub's by hand.
+	_player.seated = false
 
 
 func _ally(who: StringName) -> BasementAlly:
@@ -108,7 +112,8 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	check_eq(_director.run.room, 0, "no room of the tier yet")
 	check_eq(_director.room_info().type, Tiers.BASEMENT, "room_info: the basement")
 	check_eq(_arena.layout.id, RoomTemplates.BASEMENT, "its template")
-	check(_player.global_position.distance_to(_arena.get_player_spawn()) < 0.1, "the hero at its spawn")
+	var stand := _arena.to_global(Vector3(Basement.HERO_STAND.x, 0.0, Basement.HERO_STAND.y))
+	check(_player.global_position.distance_to(stand) < 0.1, "§8н.8 the hero comes to by the doctor's chair")
 	await physics_frames(60)
 	check(_waves.get_enemies().is_empty(), "no enemy in a second")
 	check_eq(_director.state, RunDirector.State.BASEMENT, "still there: nothing brings a fight")
@@ -121,7 +126,7 @@ func test_a_run_begins_in_the_basement_without_a_fight() -> bool:
 	var whos: Array[StringName] = []
 	for ally in _director.get_allies():
 		whos.append(ally.who)
-	check_eq(whos, [BasementAlly.ENGINEER, BasementAlly.DOCTOR, BasementAlly.TEACHER] as Array[StringName], "§8и.1 the three in it from the first run")
+	check_eq(whos, [BasementAlly.ENGINEER, BasementAlly.DOCTOR, BasementAlly.TEACHER] as Array[StringName], "§8и.1, §8н.9 the three in it (after the first return)")
 	check(_director.basement_talk() != null, "the talk to them")
 	check(tree.get_nodes_in_group(&"basement_stalls").is_empty(), "§8и.5 no places of purchase of their own")
 	return true

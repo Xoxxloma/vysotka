@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_wide_corridor_trap78"
 const HARMLESS := {&"player/max_hp": 100000.0, &"wave/spawn_telegraph": 0.0, &"decree/force": 0.0}
 ## [tier, the place, its path].
@@ -56,6 +57,8 @@ func _into(tier: int, template: StringName, path: StringName, mirrored: bool) ->
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	_director.run.path = path
 	for any_path: StringName in Tiers.PATHS:
 		for other in TierPlan.pool(any_path, tier):

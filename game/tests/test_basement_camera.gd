@@ -40,6 +40,8 @@ func test_nearer_in_the_basement_and_far_again_out_of_it() -> bool:
 	add_node(scene)
 	await frames(5)
 	var director: RunDirector = scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
 	var rig: CameraRig = scene.get(&"camera_rig")
 	var player: Player = scene.get(&"player")
 	var arena: Arena = scene.get(&"arena")
@@ -59,6 +61,8 @@ func test_nearer_in_the_basement_and_far_again_out_of_it() -> bool:
 	await physics_frames(2)
 	Input.action_release(&"interact")
 	await RunSteps.room_built(director)
+	# §8н.7: a new game's first run goes through the hall (its camera the shelter's) into room 1.
+	await RunSteps.through_the_hall(director)
 	check_eq(director.run.room, 1, "control: up into room 1")
 	check(not rig.close, "out of the basement the fight's distance again")
 	return true

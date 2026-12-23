@@ -6,6 +6,7 @@ extends TestCase
 const SOURCE := &"test_house_memory"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _scene: Node
@@ -268,6 +269,8 @@ func test_the_summary_at_the_shelter_s_door() -> bool:
 	var director: RunDirector = _scene.get(&"director")
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check_eq(director.state, RunDirector.State.BASEMENT, "control: the shelter")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
 	check_eq(overlay.hud.house_text(), "", "away from the door: no plate")
 	var way := director.basement_talk().exit() if director.basement_talk() != null else null
 	if way == null:

@@ -30,6 +30,8 @@ func _start() -> void:
 	add_node(scene)
 	await frames(5)
 	_director = scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	_player = scene.get(&"player")
 	_arena = scene.get(&"arena")
 	_look = _player.get_node_or_null(^"Look") as HeroLook
@@ -49,6 +51,8 @@ func _up() -> void:
 	await physics_frames(2)
 	await _tap(&"interact")
 	await RunSteps.room_built(_director)
+	# §8н.7: a new game's first run goes through the hall into room 1.
+	await RunSteps.through_the_hall(_director)
 
 
 func _spot_shown() -> bool:
@@ -183,6 +187,10 @@ func test_calm_walk_and_stance_in_the_shelter() -> bool:
 	check(player_anim.has_animation(calm_walk) and player_anim.has_animation(calm_stance), "the lead's calm clips on him")
 	check_eq(_look.walk_clip(), calm_walk, "§8яд.6 at 2.6 m/s his calm jog")
 	check_eq(_look.stance_clip(), calm_stance, "and his calm stance")
+	# §8н.8: he comes to seated in the doctor's chair; his first move gets him up.
+	Input.action_press(&"move_down")
+	await physics_frames(3)
+	Input.action_release(&"move_down")
 	await physics_frames(10)
 	check_eq(String(player_anim.current_animation), calm_stance, "standing: the calm stance plays")
 	check_near(float(Player.TUNING_DEFAULTS[&"hero/shelter_speed"]), 2.6, "§8яд.6 the author's +50 %: 2.6 m/s", 0.001)

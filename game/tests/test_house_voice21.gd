@@ -207,7 +207,7 @@ func _build() -> void:
 
 func test_the_house_answers_each_event_first_on_the_room_s_boards() -> bool:
 	Tuning.set_value(&"led/reactions", 1.0)
-	_build()
+	await _build()
 	await physics_frames(3)
 	var voice := _director.house_voice()
 	check(voice != null, "§8р.2 the director's voice")
@@ -250,7 +250,7 @@ func test_the_house_answers_each_event_first_on_the_room_s_boards() -> bool:
 
 func test_reactions_0_the_house_silent() -> bool:
 	check_eq(LedBoard.tuned(&"led/reactions"), 0.0, "control: pinned() keeps led/reactions 0")
-	_build()
+	await _build()
 	await physics_frames(3)
 	var board := LedBoard.new()
 	_arena.add_child(board)
@@ -262,7 +262,7 @@ func test_reactions_0_the_house_silent() -> bool:
 
 
 func test_the_place_s_set_and_the_attempt_in_room_1() -> bool:
-	_build()
+	await _build()
 	await physics_frames(3)
 	var board := LedBoard.new()
 	_arena.add_child(board)

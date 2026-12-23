@@ -80,7 +80,8 @@ func test_knob_0_no_button() -> bool:
 	var menu := add_node(MainMenu.new()) as MainMenu
 	await frames(1)
 	check(not menu.unlock_button().visible, "86 0: no «Открыть всё»")
-	check_eq(_names(menu), ["NewGame", "Settings", "Quit"], "the column as it was")
+	# The column as it was: §8н.2 and §8як.10's «Вступление» (the comics on by default).
+	check_eq(_names(menu), ["NewGame", "Intro", "Settings", "Quit"], "the column as it was")
 	menu.press_unlock_all()
 	check(MetaStore.all_steps().is_empty() and MetaStore.tier_reached() == 1, "and nothing opened by it")
 	check(not menu.unlock_note_shown(), "no note")
@@ -99,7 +100,7 @@ func test_knob_1_after_a_new_game_opens_everything() -> bool:
 	var button := menu.unlock_button()
 	check(button.visible and button.is_visible_in_tree(), "86 1: «Открыть всё» in the menu")
 	check_eq(button.text, "Открыть всё", "its words from the table")
-	check_eq(_names(menu), ["NewGame", "Settings", "Quit"], "the column as it was (the button in its corner)")
+	check_eq(_names(menu), ["NewGame", "Intro", "Settings", "Quit"], "the column as it was (the button in its corner)")
 	check(not menu.unlock_note_shown(), "no note before the press")
 	button.pressed.emit()
 	_check_all_open(0)

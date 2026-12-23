@@ -10,6 +10,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
@@ -165,6 +166,8 @@ func _run(tier: int, seed: int) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 
 
 ## The hero by the far wall, untouchable; every half second each enemy's middle

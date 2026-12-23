@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_integ_look22"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
@@ -98,6 +99,8 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
 	for index in _director.plan().size():
 		if _director.plan().type_of(index + 1) == Tiers.EVENT:

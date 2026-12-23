@@ -64,6 +64,8 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)

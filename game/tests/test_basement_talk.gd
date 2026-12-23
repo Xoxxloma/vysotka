@@ -83,6 +83,8 @@ func test_the_panel_of_a_talk() -> bool:
 func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
+	# §8н.9: the three are in the shelter after the first return - a save with one.
+	MetaStore.add_story_return()
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)

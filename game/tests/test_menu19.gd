@@ -307,7 +307,8 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 	var played: Array[int] = [0]
 	menu.play_requested.connect(func() -> void: played[0] += 1)
 	var names := menu.buttons().map(func(button: Button) -> String: return String(button.name))
-	check_eq(names, ["NewGame", "Settings", "Quit"], "§8н.2 no save: no «Продолжить»")
+	# §8як.10: the intro's replay «Вступление» in the column (the comics on by default).
+	check_eq(names, ["NewGame", "Intro", "Settings", "Quit"], "§8н.2 no save: no «Продолжить»; §8як.10 «Вступление»")
 	check_eq(menu.buttons()[0].text, "Новая игра", "from the table")
 	check(menu.buttons()[0].has_focus(), "the gamepad's focus on the first")
 	menu.press_new_game()
@@ -315,7 +316,7 @@ func test_the_main_menu_continue_by_the_save_new_game_asks() -> bool:
 	MetaStore.add_scrap(40)
 	menu.show_menu()
 	names = menu.buttons().map(func(button: Button) -> String: return String(button.name))
-	check_eq(names, ["Continue", "NewGame", "Settings", "Quit"], "§8н.2 a save: «Продолжить» first")
+	check_eq(names, ["Continue", "NewGame", "Intro", "Settings", "Quit"], "§8н.2 a save: «Продолжить» first")
 	check_eq((menu.buttons()[0]).text, "Продолжить", "its text")
 	menu.press_new_game()
 	check(menu.is_confirming(), "§8н.2 «Новая игра» with a save asks")

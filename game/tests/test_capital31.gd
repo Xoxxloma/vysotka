@@ -12,6 +12,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital31"
 const CAPITAL := preload("res://run/decrees/capital.gd")
 
@@ -53,6 +54,8 @@ func _run(tier: int = 1, seed: int = 31110) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 
 
 ## Into the tier's first fighting room: its decree (null without one).

@@ -12,6 +12,7 @@ const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const SLOWTIME := preload("res://drum/slowtime.gd")
 const BLAST := preload("res://enemies/kamikaze_blast.gd")
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
 ## The world's share in the slow and how near a measure of it must come.
 const SHARE := 0.05
@@ -415,6 +416,8 @@ func test_the_capital_s_crack() -> bool:
 	await physics_frames(4)
 	var director: RunDirector = _scene.get(&"director")
 	var decree: Decree = null
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
 	for room in director.plan().size():
 		if Decree.fits(director.plan().type_of(room + 1)):
 			director.run.room = room + 1

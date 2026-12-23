@@ -36,6 +36,8 @@ func _main(intro: bool, fast_board: bool = true) -> RunDirector:
 	_restarts = []
 	director.restart_requested.disconnect(_scene.restart)
 	director.restart_requested.connect(func(run_seed: int) -> void: _restarts.append(run_seed))
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(director)
 	return director
 
 
@@ -257,6 +259,9 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 ## game's interface gone, the fight standing; held E 1 s skips it), the counter
 ## 1, back to the shelter; the hero's own toon untouched by his figure in it.
 func test_the_first_pass_the_scene_before_the_job() -> bool:
+	# The engine's scene (Cutscene, §8н.10-12) plays with the comics off (story/comics 0): it is under test here;
+	# its comic «Перед делом» is test_comics26's.
+	Tuning.add_modifier(SOURCE, &"story/comics", Tuning.Op.SET, 0.0)
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1908)

@@ -8,6 +8,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
 ## A decree's name, sign and amber (§8ям.2-3).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
@@ -53,6 +54,8 @@ func _run(ids: Array[StringName], seed: int = 31010) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	_director.decree_started.connect(func(id: StringName) -> void: _started.append(id))
 	_director.decree_ended.connect(func(id: StringName) -> void: _ended.append(id))
 	_director.room_started.connect(func(info: RoomInfo) -> void: _infos.append(info))

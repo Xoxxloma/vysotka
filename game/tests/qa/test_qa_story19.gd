@@ -92,6 +92,8 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	_fresh_meta()
 	await start_main(19201, NEW_GAME)
 	await physics_frames(5)
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await past_the_intro()
 	check(_in_basement(), "control: the run opens in the shelter")
 	check(not bool(_meta().call(&"has_returned")), "control: a new game - no return")
 	# §8н.8: the first start too - in the doctor's chair, the same in the empty basement.
@@ -132,6 +134,8 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	_fresh_meta()
 	await start_main(19202, NEW_GAME)
 	await physics_frames(5)
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await past_the_intro()
 	check(await _out_of_the_shelter(), "control: out of the shelter's door")
 	check(_in_hall(), "§8н.7 the shelter's door leads into the hall (state %s)" % RunDirector.State.find_key(director.state))
 	check_eq(arena.layout.id, StringName((RoomTemplates as Script).get_script_constant_map().get("LOBBY", &"lobby")), "§8н.7 the hall's template")

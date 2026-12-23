@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HEAVY := preload("res://run/decrees/heavy.gd")
 const SOURCE := &"test_decree_heavy31"
 const HARMLESS := {
@@ -53,6 +54,8 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
 	for index in range(1, _director.plan().size()):
 		if (room == 0 or last) and Decree.fits(_director.plan().type_of(index + 1)):

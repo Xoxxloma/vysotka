@@ -1,6 +1,7 @@
-## A run's steps as the game takes them, through the director's public API (docs/engineering.md §8.3): out of
-## the basement into the tier's first room (rules §8з.3), the next room built after a door (§8ю.4, the door's
-## dark). For the tests on the game's defaults (§8.2). No class_name (as loop_drum.gd):
+## A run's steps as the game takes them, through the director's public API (docs/engineering.md §8.3): past a new
+## game's intro comic (rules §8н.7, §8як.10), out of the basement into the tier's first room (§8з.3), through the
+## hall on a new game's first run (§8н.7), the next room built after a door (§8ю.4, the door's dark). For the tests
+## on the game's defaults (§8.2). No class_name (as loop_drum.gd):
 ## `const RunSteps := preload("res://tests/stubs/run_steps.gd")`.
 extends RefCounted
 
@@ -8,14 +9,71 @@ extends RefCounted
 const DARK_LIMIT := 3.0
 ## The build's own deferred calls after the room is in.
 const SETTLE_FRAMES := 3
+## The longest hold of E on a comic, in frames: its skip is Cutscene.HOLD_SEC held.
+const SKIP_FRAMES := 600
 
 
 ## Rules §8з.3: a run begins in the basement (`run/basement` 1) and E at its way up takes the hero into the
-## tier's first room (the purchases laid at the shelter's door, §8л.1). Nothing when the run is not there.
+## tier's first room (the purchases laid at the shelter's door, §8л.1); on a new game's first run (`story/intro`
+## 1, no return yet) the intro comic first and the hall between (§8н.7). Nothing when the run is not there.
 static func out_of_basement(director: RunDirector) -> void:
+	await past_the_intro(director)
 	if not director.in_basement() or director.basement_talk() == null:
 		return
 	director.basement_talk().exit_asked.emit()
+	await room_built(director)
+	await through_the_hall(director)
+
+
+## Rules §8н.7, §8як.10: a new game's first run plays the intro comic over the shelter (the comics on, the tree
+## paused under it); skipped as the player skips it. Nothing when none plays.
+static func past_the_intro(director: RunDirector) -> void:
+	var tree := director.get_tree()
+	var story := StoryDirector.of(tree)
+	if story == null:
+		return
+	# The intro starts deferred after the shelter is built.
+	await tree.process_frame
+	if story.comic == null:
+		return
+	await past_the_comic(tree)
+	# The world and the interface back once it is gone (StoryDirector.play_intro).
+	var left := SKIP_FRAMES
+	while is_instance_valid(story) and story.comic != null and left > 0:
+		await tree.process_frame
+		left -= 1
+
+
+## The comic playing now (StoryDirector's) skipped as the player skips it (§8н.10, §8як.10): E held till the skip
+## takes, then let go; then its end, dark. Nothing when none plays.
+static func past_the_comic(tree: SceneTree) -> void:
+	var story := StoryDirector.of(tree)
+	if story == null or story.comic == null or not story.comic.is_running():
+		return
+	var comic := story.comic
+	Input.action_press(&"interact")
+	var left := SKIP_FRAMES
+	while is_instance_valid(comic) and comic.is_running() and not comic.skipped and left > 0:
+		await tree.process_frame
+		left -= 1
+	Input.action_release(&"interact")
+	left = SKIP_FRAMES
+	while is_instance_valid(comic) and comic.is_running() and left > 0:
+		await tree.process_frame
+		left -= 1
+	for i: int in SETTLE_FRAMES:
+		await tree.physics_frame
+
+
+## Rules §8н.7: on a new game's first run the hall stands between the shelter and room 1; its way on, open at
+## once, entered as a fight room's door, then room 1 built. Nothing outside the hall.
+static func through_the_hall(director: RunDirector) -> void:
+	if not is_instance_valid(director) or director.state != RunDirector.State.HALL:
+		return
+	for door: Door in director.ctx.arena.get_doors():
+		if door.is_open():
+			door.entered.emit(door.kind)
+			break
 	await room_built(director)
 
 

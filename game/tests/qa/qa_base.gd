@@ -644,6 +644,12 @@ func out_of_basement() -> void:
 	await RunSteps.out_of_basement(director)
 
 
+## Rules §8н.7, §8як.10: a new game's intro comic over the shelter skipped as the player skips it (E held);
+## nothing when none plays.
+func past_the_intro() -> void:
+	await RunSteps.past_the_intro(director)
+
+
 ## True when a caption of `kind` was shown whose text starts with `head`. The
 ## head word is the rule («ОСЕЧКА», «СБОЙ», a module's name); what follows it
 ## («ОСЕЧКА · пусто») is detail the suites do not pin.

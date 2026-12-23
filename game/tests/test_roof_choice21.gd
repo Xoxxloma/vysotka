@@ -156,6 +156,8 @@ func test_down_the_hatch_the_dark_the_shelter_the_ending() -> bool:
 	await seconds(RoofChoice.HOLD_SEC + RoofChoice.FLOOD_SEC + 0.4)
 	Input.action_release(&"interact")
 	await physics_frames(3)
+	# The comic «Остаться» first (docs/features/comics/storyboards.md, 6; the comics on), skipped as the player does.
+	await RunSteps.past_the_comic(tree)
 	check_eq(MetaStore.ending(), MetaStore.ENDING_STAY, "§8х.6 the ending saved: stay")
 	check(not _ended.is_empty() and _director.roof_end() == RoofChoice.STAY, "§8х.6 the run won by the choice")
 	check(story.noise.rect.visible and is_equal_approx(float(story.noise.material.get_shader_parameter(&"amount")), 0.0), "§8х.6 the dark, no noise of static (no death)")

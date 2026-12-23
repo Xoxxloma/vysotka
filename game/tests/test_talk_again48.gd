@@ -55,6 +55,8 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
@@ -325,11 +327,15 @@ func _esc() -> void:
 
 func test_a_talk_of_the_three_left_before_its_end_opens_again() -> bool:
 	_knob(&"run/basement", 1.0)
+	# §8н.9: the three are in the shelter after the first return - a save with one.
+	MetaStore.add_story_return()
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 4804)
 	_scene = MAIN_SCENE.instantiate()
 	add_node(_scene)
 	await frames(5)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	check(_director.in_basement(), "control: the basement")
 	var teacher: BasementAlly = null
 	for ally in _director.get_allies():

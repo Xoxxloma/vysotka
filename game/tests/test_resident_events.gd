@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_resident_events"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -46,6 +47,8 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
+	await RunSteps.past_the_intro(_director)
 	var room := 0
 	for index in _director.plan().size():
 		if _director.plan().type_of(index + 1) == Tiers.EVENT:
