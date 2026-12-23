@@ -1441,8 +1441,6 @@ static-state | game/run/run_log_profile.gd | 1
 static-state | game/run/run_summary.gd | 1
 static-state | game/run/shelter/shelter_talks.gd | 2
 static-state | game/run/upgrades.gd | 5
-sublayer-up | game/art/pit_edge.gd | 1
-sublayer-up | game/rooms/postal_rooms.gd | 1
 sublayer-up | game/run/card_levels.gd | 1
 sublayer-up | game/run/dash_upgrades.gd | 1
 sublayer-up | game/run/meta_perks.gd | 1
