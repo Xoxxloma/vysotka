@@ -1,7 +1,13 @@
 ## The hero's extra lives (§8л.17 «Возрождение»): at 0 health with one left Health.before_death starts a
 ## short scene - fall, the repair kit's shot (health back), rise with a no-damage wave - invulnerable and out
-## of control; the killing blow first freezes the world. Player holds it (revive); no class_name.
+## of control; the killing blow first freezes the world. Player holds it (revive); it sees him as a Hero and
+## tells him the scene's start and end by its signals (engineering §14, П1). No class_name.
 extends RefCounted
+
+## The scene began: his i-frames of the killing blow are dropped (no blink in it), the scene's own hold him.
+signal scene_started
+## The scene is over: `seconds` invulnerable, blinking.
+signal scene_ended(seconds: float)
 
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 
@@ -35,7 +41,7 @@ const HIT_STOP := preload("res://core/hit_stop.gd")
 ## Close to the hero than this, an enemy is thrown along his aim.
 const POINT_BLANK := 0.2
 
-var p: Player
+var _body: Hero
 ## The extra lives left this run.
 var lives: int = 0
 ## Scenes started so far (his look tells a new one by it).
@@ -51,8 +57,8 @@ var _waved: bool = false
 var _freeze: Tween
 
 
-func _init(host: Player) -> void:
-	p = host
+func _init(body: Hero) -> void:
+	_body = body
 	for key: StringName in TUNING:
 		tuned(key)
 
@@ -68,8 +74,8 @@ func give(count: int, share_now: Callable) -> void:
 	lives = maxi(count, 0)
 	_share = share_now
 	Events.lives_changed.emit(lives)
-	if lives > 0 and p.is_inside_tree():
-		DASH_BLAST.warm(p.get_parent(), p.global_position)
+	if lives > 0 and _body.is_inside_tree():
+		DASH_BLAST.warm(_body.get_parent(), _body.global_position)
 
 
 ## Health.before_death (every blow that may kill him, a fall's too): true - the scene starts (the blow
@@ -81,19 +87,17 @@ func before_death(hit: HitInfo) -> bool:
 	if lives <= 0:
 		return false
 	lives -= 1
-	var health := p.health
+	var health := _body.health
 	var back: float = _share.call()
 	_heal_to = maxf(health.max_hp * back, Health.NON_LETHAL_FLOOR)
-	health.hp = maxf(health.hp, Health.NON_LETHAL_FLOOR)
-	health.changed.emit(health.hp, health.max_hp)
+	health.restore_to(0.0, Health.NON_LETHAL_FLOOR)
 	_playing = true
 	_elapsed = 0.0
 	_waved = false
 	scenes += 1
-	p.velocity = Vector3.ZERO
+	_body.velocity = Vector3.ZERO
 	# No blink in the scene (the killing blow's i-frames): it blinks after it.
-	p._hurt_invuln_left = 0.0
-	p._refresh_invulnerability()
+	scene_started.emit()
 	_freeze_start()
 	Events.lives_changed.emit(lives)
 	Events.player_revived.emit(hit, _heal_to, lives)
@@ -115,8 +119,7 @@ func tick(delta: float) -> void:
 		_wave()
 	if _elapsed >= length():
 		_playing = false
-		p.invulnerable_for(tuned(&"revive/invuln"))
-		p._refresh_invulnerability()
+		scene_ended.emit(tuned(&"revive/invuln"))
 
 
 ## The scene is on: invulnerable, out of control, unpushable.
@@ -173,16 +176,16 @@ func is_freezing() -> bool:
 func _freeze_start() -> void:
 	_freeze_end()
 	var total := seconds(&"revive/freeze_sec") + seconds(&"revive/slow_sec")
-	if total <= 0.0 or not p.is_inside_tree():
+	if total <= 0.0 or not _body.is_inside_tree():
 		return
 	Engine.time_scale = time_scale_at(0.0)
-	_freeze = p.get_tree().create_tween()
+	_freeze = _body.get_tree().create_tween()
 	_freeze.set_ignore_time_scale(true)
 	_freeze.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_freeze.tween_method(_set_pace, 0.0, total, total)
 	_freeze.tween_callback(_freeze_done)
-	if not p.tree_exiting.is_connected(_freeze_end):
-		p.tree_exiting.connect(_freeze_end)
+	if not _body.tree_exiting.is_connected(_freeze_end):
+		_body.tree_exiting.connect(_freeze_end)
 
 
 func _set_pace(t: float) -> void:
@@ -206,30 +209,30 @@ func _freeze_end() -> void:
 
 
 func _needle() -> void:
-	var health := p.health
+	var health := _body.health
 	if not health.is_dead():
 		var before := health.hp
 		health.heal(maxf(_heal_to - health.hp, 0.0))
 		# The health the needle gave, green over his head (the HUD's).
-		Events.heal_sign_requested.emit(p, health.hp - before)
+		Events.heal_sign_requested.emit(_body, health.hp - before)
 	_heal_to = -1.0
 
 
 ## Every enemy within `revive/wave_radius` thrown away from him, no damage.
 func _wave() -> void:
 	Events.sfx.emit(&"kinetic_wave", Vector3.INF)
-	if not p.is_inside_tree():
+	if not _body.is_inside_tree():
 		return
-	var centre := Player._flat(p.global_position)
+	var centre := Flat.of(_body.global_position)
 	var radius := maxf(tuned(&"revive/wave_radius"), 0.0)
 	var push := maxf(tuned(&"revive/wave_push"), 0.0)
-	for node in p.get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _body.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var enemy := node as Actor
 		if enemy == null or not enemy.is_inside_tree() or enemy.health.is_dead():
 			continue
-		var offset := Player._flat(enemy.global_position) - centre
+		var offset := Flat.of(enemy.global_position) - centre
 		if offset.length() > radius:
 			continue
-		var away := p.get_aim_direction() if offset.length() < POINT_BLANK else offset.normalized()
+		var away := _body.get_aim_direction() if offset.length() < POINT_BLANK else offset.normalized()
 		enemy.apply_knockback(away * push)
-	DASH_BLAST.kinetic(p.get_parent(), centre, radius)
+	DASH_BLAST.kinetic(_body.get_parent(), centre, radius)

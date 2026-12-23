@@ -1,5 +1,5 @@
 ## «Неваляшка» (§8яс.11, card run/cards/heavy.gd): standing still `player/tumbler_still` s with
-## `player/tumbler` on, the hero is unpushable (Strike.UNPUSHABLE; BREAK_TAGS still break his windup), takes
+## `player/tumbler` on, the hero is unpushable (Actor.unpushable; BREAK_TAGS still break his windup), takes
 ## `player/tumbler_taken` of damage and slows enemies round him. Its knobs are its own; the card lays them by its
 ## level (as «Торсион»'s on Strike). Under Player as «Tumbler»; no class_name.
 extends Node
@@ -80,12 +80,12 @@ func _stand(now: bool) -> void:
 	if now == _standing:
 		return
 	_standing = now
-	var player := get_parent()
+	var player := get_parent() as Actor
 	if now:
 		Tuning.add_modifier(SOURCE, &"player/damage_taken_scale", Tuning.Op.MUL, tuned(&"player/tumbler_taken"))
 		if player != null:
-			player.set_meta(Strike.UNPUSHABLE, true)
+			player.unpushable = true
 	else:
 		Tuning.remove_modifiers(SOURCE)
-		if player != null and player.has_meta(Strike.UNPUSHABLE):
-			player.remove_meta(Strike.UNPUSHABLE)
+		if player != null:
+			player.unpushable = false

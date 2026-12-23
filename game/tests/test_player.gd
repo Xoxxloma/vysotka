@@ -257,14 +257,14 @@ func test_dash_cooldown_and_buffer() -> bool:
 
 
 func test_ray_to_floor() -> bool:
-	var straight := Player.ray_to_floor(Vector3(2.0, 10.0, -3.0), Vector3.DOWN)
+	var straight := Player.AIM.ray_to_floor(Vector3(2.0, 10.0, -3.0), Vector3.DOWN)
 	check(straight.is_equal_approx(Vector3(2.0, 0.0, -3.0)), "straight down hits under the origin")
-	var slanted := Player.ray_to_floor(Vector3(0.0, 10.0, 10.0), Vector3(0.0, -1.0, -1.0).normalized())
+	var slanted := Player.AIM.ray_to_floor(Vector3(0.0, 10.0, 10.0), Vector3(0.0, -1.0, -1.0).normalized())
 	check(slanted.is_equal_approx(Vector3.ZERO), "45 degree ray lands 10 m ahead")
-	var raised := Player.ray_to_floor(Vector3(1.0, 5.0, 0.0), Vector3(1.0, -1.0, 0.0).normalized(), 2.0)
+	var raised := Player.AIM.ray_to_floor(Vector3(1.0, 5.0, 0.0), Vector3(1.0, -1.0, 0.0).normalized(), 2.0)
 	check(raised.is_equal_approx(Vector3(4.0, 2.0, 0.0)), "custom floor height")
-	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.RIGHT).is_finite(), "parallel ray misses")
-	check(not Player.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.UP).is_finite(), "ray pointing away misses")
+	check(not Player.AIM.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.RIGHT).is_finite(), "parallel ray misses")
+	check(not Player.AIM.ray_to_floor(Vector3(0.0, 5.0, 0.0), Vector3.UP).is_finite(), "ray pointing away misses")
 	return true
 
 
@@ -291,7 +291,7 @@ func test_aim_follows_the_camera_ray() -> bool:
 	player.global_position = Vector3(1.0, 0.0, 2.0)
 	await physics_frames(3)
 	var mouse := tree.root.get_mouse_position()
-	var expected := Player.ray_to_floor(
+	var expected := Player.AIM.ray_to_floor(
 		camera.project_ray_origin(mouse), camera.project_ray_normal(mouse)
 	)
 	check(expected.is_finite(), "the camera ray hits the floor")
@@ -457,8 +457,8 @@ func test_aim_plane_height_is_tunable() -> bool:
 	var mouse := tree.root.get_mouse_position()
 	var origin := camera.project_ray_origin(mouse)
 	var normal := camera.project_ray_normal(mouse)
-	var raised := Player.ray_to_floor(origin, normal, 1.0)
-	var on_floor := Player.ray_to_floor(origin, normal, 0.0)
+	var raised := Player.AIM.ray_to_floor(origin, normal, 1.0)
+	var on_floor := Player.AIM.ray_to_floor(origin, normal, 0.0)
 	check(raised.is_finite() and on_floor.is_finite(), "the camera ray hits both planes")
 	check(Vector2(raised.x, raised.z).distance_to(Vector2(on_floor.x, on_floor.z)) > 0.3, "the two planes give different points under a tilted camera")
 	var aim_point := player.get_aim_point()
@@ -615,7 +615,7 @@ func test_aim_override_replaces_the_mouse() -> bool:
 	check(player.get_aim_direction().is_equal_approx(expected), "the mouse no longer changes it")
 	check((-player.weapon_mount.global_basis.z).is_equal_approx(expected), "the weapon mount follows the override")
 	var point := player.get_aim_point()
-	check(point.is_equal_approx(player.global_position + expected * Player.AIM_OVERRIDE_REACH), "the aim point is 5 m ahead")
+	check(point.is_equal_approx(player.global_position + expected * Player.AIM.OVERRIDE_REACH), "the aim point is 5 m ahead")
 
 	player.clear_aim_override()
 	await physics_frames(3)

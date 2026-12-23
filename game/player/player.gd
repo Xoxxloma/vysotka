@@ -7,24 +7,19 @@ extends Hero
 ## teleport() moved the body: whoever depends on where the player stands lets go.
 signal teleported
 
-## His aim (player/player_aim.gd), his body among the others (player_body.gd),
-## carried by a module (player_launch.gd).
+## His aim (player/player_aim.gd), his body among the others (player_body.gd), his extra lives
+## (player_revive.gd): parts that see him as a Hero (engineering §14, П1).
 const AIM := preload("res://player/player_aim.gd")
 const BODY := preload("res://player/player_body.gd")
-const LAUNCH := preload("res://player/player_launch.gd")
 const REVIVE := preload("res://player/player_revive.gd")
 ## A push this strong (m/s) is heard - knocked back.
 const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
-## The cursor closer than this to the player keeps the previous aim direction.
-const MIN_AIM_DISTANCE := 0.05
-## How far ahead the aim point sits when the aim comes from set_aim_override().
-const AIM_OVERRIDE_REACH := 5.0
 ## White flash right after a hit, then blinking for the rest of the hurt i-frames.
 const HURT_FLASH_SEC := 0.1
 const HURT_BLINK_HZ := 10.0
-## The right stick aims from this deflection on.
-const AIM_STICK_MIN := 0.3
+## The right stick aims from this deflection on (player_aim.gd).
+const AIM_STICK_MIN := AIM.STICK_MIN
 
 ## The one place where the defaults of the player's Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
@@ -64,34 +59,17 @@ const PUSH_MARGIN := 0.5
 ## Out of the dash and the push, his body this deep over the edge (wedged
 ## between a pit and a wall, or left there by a dash): the edge puts him back.
 const OVER_EDGE := 0.1
-## Rules §8г.9: a dash that ended inside an enemy or a prop puts him on the
-## nearest free point ahead along it, this far at most, else on the nearest
-## free point round him, this far at most; tried every STEP_OUT_STEP metres,
-## round him at STEP_OUT_ANGLES directions.
-const STEP_OUT_AHEAD := 3.0
-const STEP_OUT_AROUND := 3.0
-const STEP_OUT_STEP := 0.1
-const STEP_OUT_ANGLES := 16
-## None within STEP_OUT_AROUND (§8г.9: «в ближайшую вообще»; a dash through a deep
-## place by a wall can end that far from free floor): on farther rings, every STEP_OUT_FAR_STEP metres to STEP_OUT_FAR, at STEP_OUT_FAR_ANGLES.
-const STEP_OUT_FAR := 8.0
-const STEP_OUT_FAR_STEP := 0.25
-const STEP_OUT_FAR_ANGLES := 32
-## The body of that check is thinner than his by this: touching a wall or an
-## enemy is not being inside it.
-const STEP_OUT_SLACK := 0.03
-## A wall or the rail of a pit between him and a free point: not that one. The
-## height the line runs at.
-const STEP_OUT_RAY_Y := 0.5
+## Rules §8г.9: the farthest a dash ended inside a body puts him ahead along it; the height of the line
+## to a free point (player_body.gd).
+const STEP_OUT_AHEAD := BODY.STEP_OUT_AHEAD
+const STEP_OUT_RAY_Y := BODY.STEP_OUT_RAY_Y
 ## The tick his body comes back to the enemies' sight after a dash it may be
 ## inside one yet (a creep ran into him while it was off): he steps out again and the body stays off a tick more, so the
 ## physics has his new place first. At most this many ticks, then the physics
 ## parts them as it does.
 const LAYER_RETRIES := 3
-## §8ял.4: the dash passes every prop but a wall or a column (SOLID_KINDS), never
-## the rail of a pit or the roof's edge (layers, not obstacles: §2.13).
-## The obstacle kinds that are walls and columns (RoomLayout.obstacle_kind).
-const SOLID_KINDS: Array[StringName] = [&"pillar", &"wall", &"duct", &"duct_wall"]
+## §8ял.4: the obstacle kinds the dash never passes - walls and columns (player_body.gd).
+const SOLID_KINDS: Array[StringName] = BODY.SOLID_KINDS
 
 ## Rules §8к.7: in the shelter he is calm - no fight: no dash, no
 ## blow, no grab, no strike (WeaponBase.owner_in_control()); the drum's keys are
@@ -139,12 +117,11 @@ var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
 ## Charges of the casing module: each absorbs one hit whole.
 var _casing: int = 0
-## launch(): a flight the player does not steer.
 var _aim: AIM = AIM.new(self)
 var _body_part: BODY = BODY.new(self)
-var _launch: LAUNCH = LAUNCH.new(self)
 ## The extra lives (player_revive.gd; Health.before_death).
 var revive: REVIVE = REVIVE.new(self)
+## launch(): a flight the player does not steer.
 var _launching: bool = false
 var _launch_direction: Vector3 = Vector3.FORWARD
 var _launch_speed: float = 0.0
@@ -160,8 +137,6 @@ var _lunge_velocity: Vector3 = Vector3.ZERO
 var _dash_ended_at: float = -INF
 var _body_layer: int = 0
 var _body_mask: int = 0
-## The gamepad was touched last: the aim follows the sticks, not the mouse.
-var _gamepad: bool = false
 var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
 
@@ -195,12 +170,15 @@ func _ready() -> void:
 	health.reset()
 	health.pre_hit = _before_hit
 	health.before_death = revive.before_death
+	revive.scene_started.connect(_on_revive_started)
+	revive.scene_ended.connect(invulnerable_for)
 	_dash_max_charges = _max_dash_charges()
 	_dash_charges = _dash_max_charges
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	Tuning.value_changed.connect(_on_tuning_changed)
-	_aim._apply_aim_to_nodes()
+	_aim.turns_with([weapon_mount, _aim_pivot] as Array[Node3D])
+	_aim.apply()
 
 
 func _process(_delta: float) -> void:
@@ -220,23 +198,23 @@ func _physics_process(delta: float) -> void:
 	_tick_hurt_invulnerability(delta)
 	_tick_dash_charges(delta)
 	# A dash ended (its lunge, a flight, a hold next): its props solid again.
-	_body_part._sync_through()
+	_body_part.sync_through(_dashing)
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
-	_aim._update_aim()
+	_update_aim()
 	if _held_by != null and _still_held():
 		return
 	# Left over a pit by whatever moved him since: he falls before the
 	# edge's body comes back into his mask and pushes him off it.
 	_check_fall()
 	if _launching:
-		_launch._launch_step(delta)
+		_launch_step(delta)
 		_check_fall()
 		return
-	if _lunge_left > 0.0:
+	if is_lunging():
 		# The lunge of a strike is his own step: the edge holds it (rules §2.13).
 		collision_mask = _body_mask
-		_launch._lunge_step(delta)
+		_lunge_step(delta)
 		_check_fall()
 		return
 	var input_direction := _read_move_input()
@@ -250,8 +228,8 @@ func _physics_process(delta: float) -> void:
 		_dash_pressed_at = -INF
 	if not _dashing and _can_start_dash():
 		_start_dash(input_direction)
-	collision_mask = _body_part._step_mask()
-	_body_part._sync_through()
+	collision_mask = BODY.step_mask(_body_mask, _dashing, _is_pushed())
+	_body_part.sync_through(_dashing)
 	if _dashing:
 		_dash_step(delta)
 	else:
@@ -263,7 +241,7 @@ func _physics_process(delta: float) -> void:
 func _end_dash_layer() -> void:
 	if not _launching and _layer_retries < LAYER_RETRIES and _body_part.body_blocked_at(global_position):
 		_layer_retries += 1
-		_body_part._step_out(_dash_direction)
+		_body_part.step_out(_dash_direction)
 	else:
 		_dash_layer_ending = false
 		_layer_retries = 0
@@ -292,16 +270,9 @@ func _still_held() -> bool:
 	return true
 
 
-## Which device aims: the last one touched.
+## Which device aims: the last one touched (player_aim.gd).
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		_gamepad = false
-	elif event is InputEventJoypadButton:
-		_gamepad = true
-	elif event is InputEventJoypadMotion:
-		var motion: InputEventJoypadMotion = event
-		if absf(motion.axis_value) >= AIM_STICK_MIN:
-			_gamepad = true
+	_aim.read_device(event)
 
 
 ## Seized by `by` (a brute's grab) for `seconds` at most: no control
@@ -366,7 +337,7 @@ func _check_fall() -> void:
 		# the edge sets him on the free floor nearest him - his side of it (not
 		# back over the shaft); none, back to where he stood clear of it if its
 		# floor is there still (Arena.safe_back).
-		var out := _body_part._nearest_free_round(_flat(global_position), arena)
+		var out := _body_part.nearest_free_round(_flat(global_position), arena)
 		if out.is_finite():
 			_safe_point = out
 		else:
@@ -484,7 +455,7 @@ func time_since_dash_end() -> float:
 
 ## True while the gamepad aims (it was touched last); false while the mouse does.
 func is_gamepad_mode() -> bool:
-	return _gamepad
+	return _aim.is_gamepad()
 
 
 ## The walk the player asks for now: flat, at most 1 long. Zero while his input is
@@ -503,7 +474,7 @@ func has_control() -> bool:
 ## the revive's scene (§8л.17).
 func apply_knockback(impulse: Vector3) -> void:
 	# Dead, he lies where he fell: no blast moves him on.
-	if _dashing or _launching or health.is_dead() or has_meta(Strike.UNPUSHABLE) or revive.is_playing():
+	if _dashing or _launching or health.is_dead() or unpushable or revive.is_playing():
 		return
 	velocity += Vector3(impulse.x, 0.0, impulse.z)
 	if Vector2(impulse.x, impulse.z).length() >= KNOCKED_SOUND:
@@ -555,7 +526,7 @@ func teleport(to: Vector3) -> void:
 			look.end_action()
 			look.position = Vector3.ZERO
 	_finish_dash_state()
-	_launch._finish_launch_state()
+	_finish_launch_state()
 	_launch_invuln_ending = false
 	_launch_invulnerable = false
 	_dash_invuln_ending = false
@@ -565,19 +536,6 @@ func teleport(to: Vector3) -> void:
 	_dash_pressed_at = -INF
 	reset_physics_interpolation()
 	teleported.emit()
-
-
-## Where a ray meets the horizontal plane y = floor_y. Returns Vector3.INF (check with
-## is_finite()) when the ray is parallel to the plane or points away from it.
-static func ray_to_floor(origin: Vector3, direction: Vector3, floor_y: float = 0.0) -> Vector3:
-	if absf(direction.y) < 0.00001:
-		return Vector3.INF
-	var distance := (floor_y - origin.y) / direction.y
-	if distance < 0.0:
-		return Vector3.INF
-	var point := origin + direction * distance
-	point.y = floor_y
-	return point
 
 
 func _tuned(key: StringName) -> float:
@@ -669,7 +627,7 @@ func _start_dash(input_direction: Vector3) -> void:
 	var duration := _tuned(&"player/dash_duration")
 	if duration <= 0.0:
 		return
-	_dash_direction = _aim._aim_direction
+	_dash_direction = _aim.get_aim_direction()
 	if not input_direction.is_zero_approx():
 		_dash_direction = input_direction.normalized()
 	_dashing = true
@@ -703,7 +661,7 @@ func _end_dash() -> void:
 	_dash_ended_at = _clock
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
-	_body_part._step_out(_dash_direction)
+	_body_part.step_out(_dash_direction)
 	Events.player_dash_ended.emit()
 
 
@@ -732,6 +690,81 @@ func _finish_dash_state() -> void:
 
 
 # --- flight ---------------------------------------------------------------------
+
+## A flight of `distance` metres in `duration` seconds along `direction` that the
+## player does not steer and nothing hurts (a module carries him, §8б, §8яб). The body passes through enemies
+## and stops at `world` and at the `rail` of the shaft; after it the player stands.
+## `over_pits` (the ram: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
+## passes the rail as a dash - ended over a pit he falls, past it he was carried.
+func launch(direction: Vector3, distance: float, duration: float, over_pits: bool = false) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
+		return
+	_finish_dash_state()
+	_dash_invuln_ending = false
+	_dash_invulnerable = false
+	_dash_pressed_at = -INF
+	_launching = true
+	_launch_direction = along.normalized()
+	_launch_speed = distance / duration
+	_launch_left = duration
+	_launch_invulnerable = true
+	_launch_invuln_ending = false
+	collision_layer = 0
+	collision_mask = Layers.WORLD | Layers.EDGE | (0 if over_pits else Layers.RAIL)
+	_refresh_invulnerability()
+
+
+func is_launching() -> bool:
+	return _launching
+
+
+## A short push of `distance` metres in `duration` seconds along `direction`
+## that the player does not steer: the lunge of a strike. Unlike launch() the
+## body keeps its layers (an enemy or a wall stops it) and nothing makes the
+## player invulnerable. It is his own step: the edge of a pit holds it (§2.13).
+func lunge(direction: Vector3, distance: float, duration: float) -> void:
+	var along := _flat(direction)
+	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0 or _launching:
+		return
+	_lunge_velocity = along.normalized() * distance / duration
+	_lunge_left = duration
+
+
+func is_lunging() -> bool:
+	return _lunge_left > 0.0
+
+
+func _launch_step(delta: float) -> void:
+	# The last tick is shortened, so the flight covers its distance at any physics rate.
+	var step := minf(_launch_left, delta)
+	velocity = _launch_direction * _launch_speed * (step / delta)
+	move_and_slide()
+	_launch_left = maxf(_launch_left - step, 0.0)
+	if _launch_left <= 0.00001:
+		_finish_launch_state()
+		_launch_invuln_ending = _launch_invulnerable
+
+
+func _lunge_step(delta: float) -> void:
+	# The last tick is shortened, so the lunge covers its distance at any physics rate.
+	var step := minf(_lunge_left, delta)
+	velocity = _lunge_velocity * (step / delta)
+	move_and_slide()
+	_lunge_left = maxf(_lunge_left - step, 0.0)
+	if _lunge_left <= 0.00001:
+		_lunge_left = 0.0
+		velocity = Vector3.ZERO
+
+
+func _finish_launch_state() -> void:
+	if not _launching:
+		return
+	_launching = false
+	_launch_left = 0.0
+	collision_layer = _body_layer
+	collision_mask = _body_mask
+	velocity = Vector3.ZERO
 
 
 # --- health and i-frames --------------------------------------------------------
@@ -776,7 +809,13 @@ func _start_hurt_invulnerability(key: StringName = &"player/hurt_invuln") -> voi
 	_refresh_invulnerability()
 
 
-## Invulnerable for `seconds` at least, blinking as after a hit (a revive).
+## The revive's scene began (player_revive.gd): the killing blow's i-frames dropped - no blink in it.
+func _on_revive_started() -> void:
+	_hurt_invuln_left = 0.0
+	_refresh_invulnerability()
+
+
+## Invulnerable for `seconds` at least, blinking as after a hit (a revive's end).
 func invulnerable_for(seconds: float) -> void:
 	_hurt_invuln_left = maxf(_hurt_invuln_left, seconds)
 	_refresh_invulnerability()
@@ -839,6 +878,10 @@ func _before_hit(hit: HitInfo) -> bool:
 
 # --- aim --------------------------------------------------------------------------
 
+## The aim now (player_aim.gd): his control and the height of the floor his cursor's ray is cut at.
+func _update_aim() -> void:
+	_aim.update(_in_control(), FLOOR_Y + _tuned(&"player/aim_plane_height"))
+
 
 # --- signals ----------------------------------------------------------------------
 
@@ -876,14 +919,17 @@ func get_aim_direction() -> Vector3:
 	return _aim.get_aim_direction()
 
 
-## Cursor position projected onto the floor (player_aim.gd).
+## Cursor position projected onto the floor (player_aim.gd). The cursor ray is cut at the height
+## `player/aim_plane_height`. Before the first camera ray it is one metre ahead.
 func get_aim_point() -> Vector3:
 	return _aim.get_aim_point()
 
 
-## Aims along `direction` (flattened, normalized), the mouse ignored till cleared (player_aim.gd).
+## Aims along `direction` (flattened, normalized), the mouse ignored till cleared (player_aim.gd); a zero
+## direction clears it.
 func set_aim_override(direction: Vector3) -> void:
-	_aim.set_aim_override(direction)
+	if _aim.set_aim_override(direction):
+		_update_aim()
 
 
 func clear_aim_override() -> void:
@@ -916,22 +962,13 @@ func blocking_body(at: Vector3) -> Node:
 
 ## The bodies of the obstacles of `arena` his body passes now.
 func _passable(arena: Arena, dashing: bool) -> Array[CollisionObject3D]:
-	return _body_part._passable(arena, dashing)
+	return _body_part.passable(arena, dashing)
 
 
 ## Rules §8г.9, §8ял.4: he stands inside an enemy or a prop (a dash ended in it, «Перемотка» back
 ## to where a dash had him) - he steps out of it (player_body.gd).
 func step_out(along: Vector3) -> void:
-	_body_part._step_out(along)
-
-
-## A flight of `distance` metres in `duration` seconds along `direction` (player_launch.gd).
-func launch(direction: Vector3, distance: float, duration: float, over_pits: bool = false) -> void:
-	_launch.launch(direction, distance, duration, over_pits)
-
-
-func is_launching() -> bool:
-	return _launch.is_launching()
+	_body_part.step_out(along)
 
 
 ## Calm in the shelter (`calm`, §8к.7).
@@ -941,12 +978,3 @@ func is_calm() -> bool:
 
 func set_calm(on: bool) -> void:
 	calm = on
-
-
-## A short push of `distance` metres in `duration` seconds along `direction` (player_launch.gd).
-func lunge(direction: Vector3, distance: float, duration: float) -> void:
-	_launch.lunge(direction, distance, duration)
-
-
-func is_lunging() -> bool:
-	return _launch.is_lunging()

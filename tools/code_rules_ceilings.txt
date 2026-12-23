@@ -532,7 +532,6 @@ foreign-emit | game/enemies/boss_runs.gd | 2 | game-developer | step 1
 foreign-emit | game/enemies/brigade_plan.gd | 2 | game-developer | step 1
 foreign-emit | game/enemies/brigade_ring.gd | 1 | game-developer | step 1
 foreign-emit | game/enemies/brigade_throws.gd | 1 | game-developer | step 1
-foreign-emit | game/player/player_revive.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/machine_press.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/palace/palace_floor.gd | 1 | game-developer | step 1
 foreign-emit | game/run/director/bosses.gd | 4 | game-developer | step 1
@@ -1762,7 +1761,6 @@ health-write | game/enemies/brigade_worker.gd | 1 | game-developer | step 1
 health-write | game/enemies/dummy.gd | 1 | game-developer | step 1
 health-write | game/enemies/enemy.gd | 1 | game-developer | step 1
 health-write | game/player/player.gd | 1 | game-developer | step 1
-health-write | game/player/player_revive.gd | 1 | game-developer | step 1
 layer-frame | game/audio/audio_director.gd | 2 | game-developer | step 5
 layer-frame | game/drum/drum_controller.gd | 2 | game-developer | step 2
 layer-frame | game/enemies/enemy_flight.gd | 3 | game-developer | step 1
@@ -2112,10 +2110,6 @@ part-host | game/enemies/kadr_fall.gd | 2 | game-developer | step 1
 part-host | game/enemies/kadr_moves.gd | 2 | game-developer | step 1
 part-host | game/enemies/kadr_wave.gd | 2 | game-developer | step 1
 part-host | game/enemies/roof_beam.gd | 2 | game-developer | step 1
-part-host | game/player/player_aim.gd | 2 | game-developer | step 1
-part-host | game/player/player_body.gd | 2 | game-developer | step 1
-part-host | game/player/player_launch.gd | 2 | game-developer | step 1
-part-host | game/player/player_revive.gd | 2 | game-developer | step 1
 part-host | game/rooms/palace/palace_hazards.gd | 1 | game-developer | step 4
 part-host | game/run/chief_room.gd | 1 | game-developer | step 3
 part-host | game/run/director/bosses.gd | 1 | game-developer | step 3
@@ -2201,11 +2195,6 @@ private | game/enemies/piano_bite.gd | 1 | game-developer | step 1
 private | game/enemies/support.gd | 4 | game-developer | step 1
 private | game/env/breakables.gd | 1 | game-developer | step 4
 private | game/env/dust_cloud_look.gd | 1 | game-developer | step 4
-private | game/player/player.gd | 14 | game-developer | step 1
-private | game/player/player_aim.gd | 11 | game-developer | step 1
-private | game/player/player_body.gd | 10 | game-developer | step 1
-private | game/player/player_launch.gd | 37 | game-developer | step 1
-private | game/player/player_revive.gd | 5 | game-developer | step 1
 private | game/rooms/barrel_blast.gd | 4 | game-developer | step 4
 private | game/rooms/env_targets.gd | 1 | game-developer | step 4
 private | game/rooms/kits/kit.gd | 1 | game-developer | step 4
@@ -2390,7 +2379,7 @@ pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
 pub-size | game/enemies/boss_base.gd | 35 | game-developer | step 1
 pub-size | game/enemies/brigade.gd | 54 | game-developer | step 1
 pub-size | game/enemies/enemy.gd | 71 | game-developer | step 1
-pub-size | game/player/player.gd | 51 | game-developer | step 1
+pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 48 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 35 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 49 | game-developer | step 3
@@ -2421,7 +2410,6 @@ pub-surface | game/enemies/kadrovik.gd | 4 | game-developer | step 1
 pub-surface | game/enemies/welder.gd | 2 | game-developer | step 1
 pub-surface | game/env/breakables.gd | 4 | game-developer | step 4
 pub-surface | game/pickups/find_look.gd | 3 | game-developer | step 2
-pub-surface | game/player/player.gd | 4 | game-developer | step 1
 pub-surface | game/run/run_context.gd | 1 | game-developer | step 3
 pub-surface | game/run/run_log.gd | 16 | game-developer | step 3
 pub-surface | game/run/shelter/basement_ally.gd | 4 | game-developer | step 3
@@ -2527,8 +2515,6 @@ string-access | game/enemies/shooter.gd | 1 | game-developer | step 1
 string-access | game/enemies/trumpeter.gd | 1 | game-developer | step 1
 string-access | game/enemies/welder.gd | 1 | game-developer | step 1
 string-access | game/env/breakable.gd | 3 | game-developer | step 4
-string-access | game/player/player.gd | 1 | game-developer | step 1
-string-access | game/player/tumbler.gd | 3 | game-developer | step 1
 string-access | game/rooms/arena.gd | 1 | game-developer | step 4
 string-access | game/rooms/entry_point.gd | 2 | game-developer | step 4
 string-access | game/rooms/event_room.gd | 2 | game-developer | step 4

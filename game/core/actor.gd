@@ -27,6 +27,9 @@ var hurtbox: Hurtbox
 var is_elite: bool = false
 ## §8ц.3: the module the house guards it against (HouseGuard.put, enemies/house_guard.gd); &"" with none.
 var house_guard: StringName = &""
+## «Неваляшка» (§8яс.11, player/tumbler.gd): no push moves it and no blow but the heavy ones (Strike.BREAK_TAGS)
+## breaks its windup off; who set it takes it back.
+var unpushable: bool = false
 ## A copier's copy (§8ях.7, Copier): the share of its original's health and blows; 0 - no copy.
 var copy_share: float = 0.0
 ## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.

@@ -47,9 +47,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/berserk": 0.0,
 	&"strike/berserk_from": 60.0,
 }
-## «Неваляшка» (player/tumbler.gd): the hero's meta while he stands - no push
-## moves him (Player.apply_knockback), none breaks the windup off (BREAK_TAGS' do).
-const UNPUSHABLE := &"unpushable"
 ## The tag of its hits (HitInfo.tag).
 const TAG := HitInfo.TAG_STRIKE
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
@@ -319,7 +316,7 @@ func _on_owner_damaged(hit: HitInfo) -> void:
 	# «Неваляшка» (§8яс.11): standing, no push moves him and none breaks it off; the heavy blows of
 	# BREAK_TAGS still do.
 	var tagged := BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[RoomLayout.HAZARD_BARREL]
-	if not tagged and is_instance_valid(aimer) and aimer.has_meta(UNPUSHABLE):
+	if not tagged and is_instance_valid(aimer) and aimer.unpushable:
 		return
 	_break_off(BREAK_HIT)
 
