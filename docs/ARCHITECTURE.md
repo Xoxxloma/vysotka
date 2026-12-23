@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `-Filter` — подстроки имён тестов через запятую; шаги бота при нём не идут.
 - Гейт краснеет на строках `ERROR:`, `SCRIPT ERROR`, `FAIL`, `BROKEN` в логе, на ненулевом коде выхода, на таймауте шага и если прогон кончился раньше времени. `push_warning()` гейт не валит; ошибку пиши через `push_error()`.
 - Каждый прогон ставит свою `APPDATA` в `.logs\check-<pid>\appdata` (user:// не общий с игрой автора) и чистит папки `check-*` старше часа. Логи шагов — там же.
-- **Полная проверка** накапливает память одного процесса тестов (~780 тестов); её тесты гоняются **частями** (`.claude/roles/_common.md`).
+- **Полная проверка** накапливает память одного процесса тестов; её тесты гоняются **частями** (`.claude/roles/_common.md`).
 - Godot: `.tools\godot\Godot_v4.7.2-stable_win64_console.exe` (или `GODOT_BIN`). Проект Godot — `game\`, это `res://`.
 
 ## Правила работы в общем дереве
@@ -93,9 +93,9 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Автозагрузки
 
-- **`Events`** — шина сигналов между системами, которые не знают друг о друге (около 60): бой (`enemy_hit`, `enemy_died`, `player_hit`, `player_died`, `wall_slammed`, `throw_hit`, `enemy_fell`, `env_took`, `guard_broken`, `strike_*`), комнаты и волны (`wave_started`, `room_cleared`, `tier_room_started`, `path_chosen`, `door_taken`, `elite_spawned`), боссы (`boss_fell`, `roof_core_fell`), барабан (`drum_fired`, `drum_spun`, `drum_changed`, `psychosis_changed`, `psychosis_drained`, `module_*`), мета (`meta_changed`, `meta_bought`, `meta_reset`, `teacher_task_done`), сочность (`hit_stop_requested`, `camera_shake_requested`, `caption_requested`, `armor_changed`). Новые сигналы добавляет ведущий.
+- **`Events`** — шина сигналов между системами, которые не знают друг о друге: бой (`enemy_hit`, `enemy_died`, `player_hit`, `player_died`, `wall_slammed`, `throw_hit`, `enemy_fell`, `env_took`, `guard_broken`, `strike_*`), комнаты и волны (`wave_started`, `room_cleared`, `tier_room_started`, `path_chosen`, `door_taken`, `elite_spawned`), боссы (`boss_fell`, `roof_core_fell`), барабан (`drum_fired`, `drum_spun`, `drum_changed`, `psychosis_changed`, `psychosis_drained`, `module_*`), мета (`meta_changed`, `meta_bought`, `meta_reset`, `teacher_task_done`), сочность (`hit_stop_requested`, `camera_shake_requested`, `caption_requested`, `armor_changed`). Новые сигналы добавляет ведущий.
 - **`Tuning`** — настраиваемые числа: `Tuning.f(&"fists/damage", 10.0)`, читать в месте использования, не кэшировать.
-  - Дефолт ключа живёт в одном месте — словарь `const TUNING` / `TUNING_OWN` скрипта-владельца (таких скриптов ~46); каждый скрипт в `_ready()` один раз читает свои ключи. F1 (`DebugHud`) показывает и меняет все.
+  - Дефолт ключа живёт в одном месте — словарь `const TUNING` / `TUNING_OWN` скрипта-владельца; каждый скрипт в `_ready()` один раз читает свои ключи. F1 (`DebugHud`) показывает и меняет все.
   - `add_modifier(source, key, op, value)`, `remove_modifiers(source)`, `remove_modifiers_with_prefix` — временные изменения. `set_value` для ключа, который ещё никто не читал, не регистрирует его: значение ждёт первого `f()`; `default_of()` до первого чтения — 0.
   - `load_config`, `save_config(path, exclude)`, `reset_config`, `reset_all(keep)`, `changed_values()`; сигналы `registered`, `value_changed`, `base_changed`. Файл `tuning.cfg` — рядом с exe или в `.logs\` из исходников (`storage_dir()`), без окна не читается.
 - **`Settings`** — `user://settings.cfg`: громкость, окно, тряска, мерцание, сбои, полоски здоровья, язык, переназначение клавиш (`rebind`, `REBINDABLE`), подсказки по устройству (`hint`, `is_gamepad`). Числа игры меняет только модификаторами `Tuning` с источником `&"settings"`.
@@ -166,10 +166,10 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Комнаты (`game/rooms/`)
 
-- **`RoomLayout`** — данные комнаты: размер, препятствия, `player_spawn`, `enemy_spawns`, `entry_points`, шахта, двери; опасности (`hatches`, `panels`, `pipes`, `barrels`, `drops`, `belts`, `presses`, `fused_spots`), `hero_walls`, острова, темы, места, сборки, крепления — всего около 50 полей. Шахта не всегда у дальней стены.
+- **`RoomLayout`** — данные комнаты: размер, препятствия, `player_spawn`, `enemy_spawns`, `entry_points`, шахта, двери; опасности (`hatches`, `panels`, `pipes`, `barrels`, `drops`, `belts`, `presses`, `fused_spots`), `hero_walls`, острова, темы, места, сборки, крепления. Шахта не всегда у дальней стены.
 - **`RoomTemplates.make(id, mirrored, picks, seed)`** раздаёт по id: `Basement`, `Lobby`, `Stairway`, `RoofRoom`, `AssemblyHall` (Бригада); `t2_*` → `Workshops.make` (формы яруса 1 и `WorkshopRooms`: `shop_hall`, `cable_tunnel`, `lathe_hall`, `foundry`, `shaft_room`, `sewing_hall`, `dormitory`); `CorridorTemplate`; `PlaceRooms` (кухни, холл, галерея, коридоры, `vent_ducts`, `vent_box`, `tech_floor`, `boss_lobby`); остальное — ранние шаблоны. Пулы — `TIER_POOL`, `TIER2_POOL` по путям.
 - **`Arena`** — `build(layout)`, `nav`, `shaft_at`, `over_pit`, `drop_at`, `get_doors`, `entry_points`, `break_obstacle`, `get_view_bounds`.
-- **Убранство:** `kits/` (`Kit`, `KitItem`, `Assemblies` — около 130 сборок), `RoomMounts`, `AssemblyPicks`, `PropScale`; фон за стенами — `FlatsLook`.
+- **Убранство:** `kits/` (`Kit`, `KitItem`, `Assemblies`), `RoomMounts`, `AssemblyPicks`, `PropScale`; фон за стенами — `FlatsLook`.
 - **Опасности:** `EnvTarget` / `EnvTargets` (щиток, труба, люк, бочка, край, пресс), `MachinePress` и `Conveyor` (ярус 2, `t2/press_*`, `t2/belt_speed`), `Breakable` / `Breakables` (`game/env/`), шахта, провалы.
 - `Door` — проём с подписью и зона входа; срабатывает толчком к стене (0.15 с), `Input` сама не читает.
 - Подвал как комната — `Basement` (геометрия, места троих); убежище — в `game/run/shelter/`.
