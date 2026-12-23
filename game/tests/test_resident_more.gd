@@ -82,7 +82,7 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 
 
 func _row(choice: StringName) -> Dictionary:
-	for row in _director.event_rows():
+	for row in _director.services.events.event_rows():
 		if StringName(row["id"]) == choice:
 			return row
 	return {}
@@ -99,7 +99,7 @@ func test_the_choices_sizes_are_said_as_they_are() -> bool:
 	_director.start_room()
 	await physics_frames(2)
 	check(String(_row(&"opt_1").get("text", "")).contains("из 3"), "the storekeeper's: %s" % _row(&"opt_1").get("text"))
-	for row in _director.event_rows():
+	for row in _director.services.events.event_rows():
 		check(not String(row["text"]).contains("%"), "no sign left: %s" % row["text"])
 	return true
 
@@ -111,7 +111,7 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 		return true
 	check(String(_row(&"opt_1").get("text", "")).contains("40"), "§8ш.3 +40 scrap said")
 	var scrap := _director.run.scrap
-	check(_director.choose_event(&"opt_1"), "the competition")
+	check(_director.services.events.choose_event(&"opt_1"), "the competition")
 	var talk := _resident_talk()
 	if talk != null:
 		talk.end()
@@ -226,7 +226,7 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	await physics_frames(3)
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§8ш.7 «E — осмотреть»: %s" % (hint.text if hint != null else "none"))
-	check(_director.choose_event(&"opt_1"), "touched")
+	check(_director.services.events.choose_event(&"opt_1"), "touched")
 	# §8ч.6: the note from reality at once, by the thing.
 	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check(real.size() == 1 and Flat.of((real[0] as Node3D).global_position).distance_to(Flat.of(thing.global_position)) < 2.0, "§8ш.3 with §8ч.6 a note from reality at once, by the thing")
@@ -260,7 +260,7 @@ func test_the_jacket_as_before_psychosis_10_said() -> bool:
 	var text := String(_row(&"opt_1").get("text", ""))
 	check(text.begins_with("Коснуться") and text.contains("+10"), "79.1 the jacket's row as before: %s" % text)
 	var psychosis := drum.psychosis_accumulated()
-	check(_director.choose_event(&"opt_1"), "touched")
+	check(_director.services.events.choose_event(&"opt_1"), "touched")
 	check_near(drum.psychosis_accumulated() - psychosis, 10.0, "§8ш.3 the jacket: psychosis +10", 0.01)
 	return true
 
@@ -277,7 +277,7 @@ func test_the_drip_health_for_psychosis_both_said() -> bool:
 	var hp := health.hp
 	var drum := _scene.get(&"drum") as DrumController
 	var psychosis := drum.psychosis_accumulated()
-	check(_director.choose_event(&"opt_1"), "plugged in")
+	check(_director.services.events.choose_event(&"opt_1"), "plugged in")
 	check_near(health.hp - hp, heal, "79.1 the drip: health +%d" % roundi(heal), 0.01)
 	check_near(drum.psychosis_accumulated() - psychosis, price, "79.1 the drip: psychosis +%d" % roundi(price), 0.01)
 	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
@@ -297,7 +297,7 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	var health := (_scene.get(&"player") as Node).get(&"health") as Health
 	var most := health.max_hp
 	var armor := health.max_armor
-	check(_director.choose_event(&"opt_1"), "opened")
+	check(_director.services.events.choose_event(&"opt_1"), "opened")
 	check_eq(given.size(), 1, "control: the record")
 	var gift := given[0].gift if not given.is_empty() else &""
 	check(ResidentEvents.NOTEBOOK_GIFTS.has(gift), "79.1 one of the four: %s" % gift)

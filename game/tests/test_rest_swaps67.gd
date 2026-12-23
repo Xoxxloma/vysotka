@@ -132,7 +132,7 @@ func _moonshiner(seed: int) -> Resident:
 
 
 func _row_ids() -> Array:
-	return _director.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"]))
+	return _director.services.events.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"]))
 
 
 func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
@@ -152,7 +152,7 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	var offered := [false]
 	var on_offer := func() -> void: offered[0] = true
 	_director.swap_offered.connect(on_offer)
-	check(_director.choose_event(&"opt_2"), "the swap chosen")
+	check(_director.services.events.choose_event(&"opt_2"), "the swap chosen")
 	_director.swap_offered.disconnect(on_offer)
 	check(offered[0], "67.2 his swap offered (the overlay's list)")
 	check(_director.swap_open(), "open in his room, no rest")

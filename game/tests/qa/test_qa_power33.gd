@@ -182,7 +182,7 @@ func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
 	check(director.resident() != null, "control: the off-shift's resident there")
 	director.run.punch = 0.3
 	var row: Dictionary = {}
-	for each: Dictionary in director.event_rows():
+	for each: Dictionary in director.services.events.event_rows():
 		if StringName(each["id"]) == &"opt_2":
 			row = each
 	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("10"),

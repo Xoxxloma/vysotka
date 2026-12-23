@@ -13,6 +13,8 @@
 ## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact(), is_word_shown()); Events.guard_broken.
 extends "res://tests/qa/qa_base.gd"
 
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+
 const EVENT_ROOM := {
 	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0,
 	&"run/rewards": 1.0, &"player/max_hp": 100000.0,
@@ -87,14 +89,14 @@ func _to_the_competition() -> bool:
 	await tap(&"interact")
 	await physics_frames(2)
 	for step in 40:
-		if overlay.event_choice.is_open() or _resident_talk() == null:
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open() or _resident_talk() == null:
 			break
 		await physics_frames(6)
-		if overlay.event_choice.is_open():
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 			break
 		await tap(&"interact")
 		await physics_frames(2)
-	if not overlay.event_choice.is_open() or not overlay.event_choice.choose(&"opt_1"):
+	if not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open() or not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"):
 		return false
 	for step in 60:
 		if _resident_talk() == null or director.state == RunDirector.State.FIGHT:

@@ -3,6 +3,8 @@
 ## up, and the hero has control within CONTROL_SEC; the exchange rings only chambers holding an augmentation.
 extends "res://tests/qa/qa_base.gd"
 
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+
 const UNPAUSE_FRAMES := 5
 const CONTROL_SEC := 5.0
 const MOVED_MIN := 0.5
@@ -317,27 +319,27 @@ func _deal(id: StringName) -> bool:
 	aim_at(who.global_position)
 	await game_seconds(0.2)
 	for press in 30:
-		if overlay.event_choice.is_open():
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 			break
 		await press_key(KEY_E)
 		if not tree.paused:
 			await game_seconds(0.2)
-	check(overlay.event_choice.is_open(), "control: E by the resident and through his lines - the deals up")
-	if not overlay.event_choice.is_open():
+	check((overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open(), "control: E by the resident and through his lines - the deals up")
+	if not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 		return false
-	var button := overlay.event_choice.row(id)
+	var button := (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).row(id)
 	check(button != null and not button.disabled, "control: the row «%s» there and on" % id)
 	if button == null or button.disabled:
 		return false
 	for step in 6:
-		if overlay.event_choice.get_viewport().gui_get_focus_owner() == button:
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).get_viewport().gui_get_focus_owner() == button:
 			break
 		await press_key(KEY_S)
-	check(overlay.event_choice.get_viewport().gui_get_focus_owner() == button, "control: S down to the row «%s»" % id)
+	check((overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).get_viewport().gui_get_focus_owner() == button, "control: S down to the row «%s»" % id)
 	await press_key(KEY_E)
 	await frames(2)
-	check(not overlay.event_choice.is_open(), "control: the row «%s» taken by E" % id)
-	return not overlay.event_choice.is_open()
+	check(not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open(), "control: the row «%s» taken by E" % id)
+	return not (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open()
 
 
 ## The rule after the last key of a choice: the tree running and no screen up within
@@ -408,8 +410,9 @@ func _reorder() -> ChamberReorderScreen:
 ## The screens of a choice still up (their names).
 func _screens_up() -> PackedStringArray:
 	var out := PackedStringArray()
-	if overlay.event_choice != null and overlay.event_choice.is_open():
-		out.append(overlay.event_choice.name)
+	var deals := overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen
+	if deals != null and deals.is_open():
+		out.append(deals.name)
 	if (overlay.screen(&"cards") as CardChoiceScreen) != null and (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 		out.append((overlay.screen(&"cards") as CardChoiceScreen).name)
 	if (overlay.screen(&"chamber") as ChamberChoiceScreen) != null and (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():

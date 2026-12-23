@@ -24,13 +24,11 @@ static var session_started_msec: int = 0
 var hud: GameHud
 ## §8ям.3: the decree's plate and its mark by the wave counter (made by bind()).
 var decree_hud: Control
-## The note's window (NoteReader).
-var note_reader: CanvasLayer
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
-## A note picked up is read at once (its window).
-const NOTE_READER := preload("res://ui/note_reader.gd")
 ## The registry of the screens the run's offers open (П11).
 const SCREENS := preload("res://ui/screens.gd")
+## §8л.5: the kind of the screen of one of the three (closed with its talk).
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 var install_screen: InstallScreen
 ## §8а.11: the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
@@ -44,16 +42,12 @@ var _muted: Array[Node3D] = []
 ## Rules §8и.3: the panel of a talk in the basement.
 var talk_panel: TalkPanel
 var ally_menu: AllyMenu
-## §8л.5: the screen of permanent purchases of the one of the three the hero talks to - over the talk's panel,
-## the game paused under it.
-var perk_shop: PerkShopScreen
 ## Rules §8л.12: a task of the teacher's done - its banner for 2 s.
 var task_banner: TaskBanner
 ## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
 var swap_screen: UpgradeSwapScreen
 ## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
 var rest_choice: RestChoiceScreen
-var event_choice: EventChoiceScreen
 ## The registry's screens (ui/screens.gd) by their offer's kind, made as the overlay is.
 var _screens: Dictionary[StringName, OfferScreen] = {}
 ## The rest room's hint while «Перемена» or «Перестановка» is open
@@ -122,15 +116,8 @@ func _add_talk() -> void:
 	talk_panel.visibility_changed.connect(func() -> void: hud.set_talk_open(talk_panel.visible))
 
 
-## §8л.5: the shelter's shop, over the talk's panel; the teacher's task banner.
+## Rules §8л.12: the teacher's task banner.
 func _add_shop() -> void:
-	perk_shop = PerkShopScreen.new()
-	perk_shop.name = "PerkShopScreen"
-	add_child(perk_shop)
-	perk_shop.buy_asked.connect(_on_perk_buy_asked)
-	perk_shop.reset_confirmed.connect(_on_perk_reset)
-	perk_shop.archive_read.connect(_on_archive_read)
-	Events.meta_changed.connect(_on_meta_changed)
 	task_banner = TaskBanner.new()
 	add_child(task_banner)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
@@ -188,8 +175,7 @@ func _on_offer_due(offer: Offer) -> void:
 		offer.take()
 
 
-## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom, their screens over the room;
-## §8ш.2: a resident's deals.
+## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom, their screens over the room.
 func _add_rest_screens() -> void:
 	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
@@ -205,9 +191,6 @@ func _add_rest_screens() -> void:
 	rest_choice = RestChoiceScreen.new()
 	add_child(rest_choice)
 	rest_choice.chosen.connect(_on_rest_chosen)
-	# §8ш.2: a resident's deals.
-	event_choice = EventChoiceScreen.new()
-	add_child(event_choice)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -218,15 +201,10 @@ func bind(director: RunDirector) -> void:
 	install_screen.bind(director)
 	module_choice.bind(director)
 	before_climb.bind(director)
-	director.event_offered.connect(_on_event_offered)
 	director.offer_due.connect(_on_offer_due)
-	event_choice.chosen.connect(func(id: StringName) -> void:
-		if is_instance_valid(_director):
-			_director.choose_event(id))
 	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
 	director.bark_changed.connect(_on_bark_changed)
-	director.ally_screen_asked.connect(open_ally_screen)
 	director.doors_opened.connect(_on_doors_opened)
 	# Rules §8ц.8: the house's summary on its own plate.
 	director.house_plate.connect(hud.show_house)
@@ -236,11 +214,6 @@ func bind(director: RunDirector) -> void:
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
-	# A note picked up can be read at once.
-	if note_reader == null:
-		note_reader = NOTE_READER.new()
-		add_child(note_reader)
-	director.note_picked.connect(note_reader.open)
 	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # the moonshiner's swap
 	var player := get_tree().get_first_node_in_group(Groups.PLAYER)
 	if player != null:
@@ -435,11 +408,12 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 	if ally == null or not is_instance_valid(ally):
 		talk_panel.close()
 		hud.set_shelter_drum(false)
-		perk_shop.close()
+		(screen(ALLY_OFFER.KIND) as PerkShopScreen).close()
 		return
 	hud.set_shelter_drum(ally.sells() and not ally.offers_screen())
-	# §8н.14: the dialogue window shows the talk's lines, then the purchase.
-	talk_panel.open_talk(_director.basement_talk(), ally, _director.talk_offer(ally), ally.is_offer_open())
+	# §8н.14: the dialogue window shows the talk's lines, then the purchase (its line, the key of the device in it).
+	var talk := _director.basement_talk()
+	talk_panel.open_talk(talk, ally, talk.offer_text(ally) if talk != null else ally.offer_text(), ally.is_offer_open())
 
 
 ## An entry line of the three as the subtitle with the speaker's portrait (TalkPanel.show_bark); {} closes it -
@@ -452,61 +426,6 @@ func _on_bark_changed(who: StringName, text: StringName) -> void:
 			talk_panel.close()
 		return
 	talk_panel.show_bark(who, BasementAlly.title_of(who), tr(text))
-
-
-## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.
-func open_ally_screen(who: StringName) -> void:
-	perk_shop.open(ally_page(who))
-
-
-## What `who`'s screen shows (PerkShopScreen.open): his rows, the scrap; the
-## engineer's reset (§8л.6: MetaPerks.spent(), all but the notebook); the
-## teacher's tasks and the pages of lore open (§8л.12).
-static func ally_page(who: StringName) -> Dictionary:
-	var page := {
-		"who": who, "title": BasementAlly.title_of(who), "scrap": MetaPerks.scrap(),
-		"rows": MetaPerks.rows(who),
-	}
-	if who == BasementAlly.ENGINEER:
-		page["reset"] = MetaPerks.spent()
-	if who == BasementAlly.TEACHER:
-		page["tasks"] = TeacherTasks.tasks()
-		var pages: Array[Dictionary] = []
-		for lore: Dictionary in TeacherTasks.lore():
-			if lore.get("open", false):
-				pages.append(lore)
-		page["pages"] = pages
-		# Rules §8ч.3: the notebook's «Записки» and «Картотека» (Archive's).
-		page["notes"] = Archive.notes_page()
-		page["notes_total"] = Archive.notes_total()
-		page["cards"] = Archive.cards_page()
-		page["cards_total"] = Archive.CARDS.size()
-	return page
-
-
-func _on_perk_buy_asked(id: StringName) -> void:
-	MetaPerks.buy(id)
-	_on_meta_changed()
-
-
-func _on_perk_reset() -> void:
-	MetaPerks.reset()
-	_on_meta_changed()
-
-
-## Rules §8ч.3: a note or a card shown in the notebook - read (Archive: its dot
-## and one of the teacher's «новое N» gone, Events.meta_changed).
-func _on_archive_read(kind: StringName, id: String) -> void:
-	if kind == PerkShopScreen.TAB_NOTES:
-		Archive.read_note(int(id))
-	elif kind == PerkShopScreen.TAB_CARDS:
-		Archive.read_card(StringName(id))
-
-
-## A purchase, the reset or F1's actions: the screen shows them at once.
-func _on_meta_changed() -> void:
-	if perk_shop.is_open():
-		perk_shop.refresh(ally_page(perk_shop.who()))
 
 
 ## §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the director offers either and no screen or pause
@@ -539,7 +458,7 @@ func _refresh_cover() -> void:
 	if under != _hint_under:
 		_hint_under = under
 		hud.set_controls_hint_visible(not _hint_under and _rooms_entered <= HINT_ROOMS)
-	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or _cover_up() or event_choice.is_open()
+	var covered := swap_screen.is_open() or rest_choice.is_open() or _cover_up()
 	if covered == _covered:
 		return
 	_covered = covered
@@ -572,11 +491,6 @@ func open_rest() -> bool:
 	if shuffle:
 		return open_reorder()
 	return false
-
-
-## Rules §8ш.2: a resident's deals - the choice over the paused room.
-func _on_event_offered(title: String, rows: Array[Dictionary]) -> void:
-	event_choice.open(title, rows)
 
 
 ## Rules §8м.3: the drum's circle asked of the run (its offer opens the registry's screen).

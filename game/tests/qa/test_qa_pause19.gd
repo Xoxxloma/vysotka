@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 ## The run opens in the shelter (rules 8з, as test_qa_basement15 starts it).
 const SHELTER := {&"run/basement": 1.0}
 const QUESTION := "Выйти? Забег засчитается как смерть"
@@ -177,7 +178,7 @@ func _open_shop(who: StringName) -> bool:
 		return false
 	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
-	var shop: PerkShopScreen = overlay.perk_shop
+	var shop := overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen
 	# §8н.14 (as test_qa_perks17): the talk opened, through its lines to the choice, then E - eight E's
 	# in a row no longer reach it (the talks' sets of §8як.1 are longer).
 	await tap(&"interact")
@@ -193,7 +194,7 @@ func _open_shop(who: StringName) -> bool:
 func test_esc_closes_what_is_open_first() -> bool:
 	await _setup(19106, SHELTER)
 	var opened: bool = await _open_shop(&"engineer")
-	var shop: PerkShopScreen = overlay.perk_shop
+	var shop := overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen
 	check(opened and shop != null, "control: the engineer's screen of purchases open")
 	if opened and shop != null:
 		await press_key(KEY_ESCAPE)

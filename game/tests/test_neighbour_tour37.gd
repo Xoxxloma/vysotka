@@ -156,7 +156,7 @@ func test_on_the_tour_no_death_no_breakdown() -> bool:
 	check_near(drum.psychosis_total(), NeighbourTour.PSYCHOSIS_TOP, "the tour: psychosis 99 at most", 0.001)
 	check(not PsychosisLoop.breaking(tree), "the tour: no breakdown")
 	# The moonshine's deal at 99: +15 psychosis - none past 99, no breakdown.
-	check(_director.choose_event(&"opt_1"), "control: the moonshine's deal taken")
+	check(_director.services.events.choose_event(&"opt_1"), "control: the moonshine's deal taken")
 	await physics_frames(3)
 	check_near(drum.psychosis_total(), NeighbourTour.PSYCHOSIS_TOP, "the tour's deal: psychosis 99 at most", 0.001)
 	check(not PsychosisLoop.breaking(tree), "the tour's deal: no breakdown")
@@ -174,7 +174,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var scrap := _director.run.scrap
 	await _opening()
-	check(_director.choose_event(&"opt_1"), "control: the competition taken")
+	check(_director.services.events.choose_event(&"opt_1"), "control: the competition taken")
 	var talk := _resident_talk()
 	if talk != null:
 		talk.end()

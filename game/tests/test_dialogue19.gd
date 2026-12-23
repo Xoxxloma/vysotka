@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const META := "user://test_dialogue19_meta.cfg"
 ## Rules §8о.1: how many lines docs/characters.md gives each group;
 ## §8п: the lore, after2-4 and the lines of recognition at the round's
@@ -166,8 +167,8 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	check(panel.keys_text().contains("Esc — уйти"), "«Esc — уйти»")
 	await _tap(&"interact")
 	await frames(2)
-	check(overlay.perk_shop.is_open(), "§8н.14 E: his screen of purchases")
-	overlay.perk_shop.close()
+	check((overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).is_open(), "§8н.14 E: his screen of purchases")
+	(overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close()
 	await frames(2)
 	check(talk.talking_ally() == engineer and talk.at_choice(), "§8н.14 after it the choice again")
 	await _cancel()

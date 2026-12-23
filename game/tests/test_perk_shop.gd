@@ -4,6 +4,9 @@
 extends TestCase
 
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+
 ## §8л.5: the screen holds the input the frame it shuts (core/modal_hold.gd).
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
 ## The pause's «Прокачка»: it lists the tasks under way.
@@ -26,12 +29,12 @@ func _row(id: String, bought: int, steps: int, price: int, state: StringName, ti
 
 func _doctor() -> Dictionary:
 	return {"who": PerkShopScreen.DOCTOR, "title": "Врач", "scrap": 145, "rows": [
-		_row("health", 1, 5, 55, PerkShopScreen.STATE_BUY),
-		_row("rest", 2, 3, 200, PerkShopScreen.STATE_SHORT),
-		_row("guard", 3, 3, 0, PerkShopScreen.STATE_DONE),
-		_row("purge", 0, 1, 270, PerkShopScreen.STATE_LOCKED, 2),
-		_row("second_wind", 0, 2, 410, PerkShopScreen.STATE_LOCKED, 3),
-		_row("second_module", 0, 1, 2040, PerkShopScreen.STATE_LOCKED, 4),
+		_row("health", 1, 5, 55, KIT.STATE_BUY),
+		_row("rest", 2, 3, 200, KIT.STATE_SHORT),
+		_row("guard", 3, 3, 0, KIT.STATE_DONE),
+		_row("purge", 0, 1, 270, KIT.STATE_LOCKED, 2),
+		_row("second_wind", 0, 2, 410, KIT.STATE_LOCKED, 3),
+		_row("second_module", 0, 1, 2040, KIT.STATE_LOCKED, 4),
 	]}
 
 
@@ -53,7 +56,7 @@ func test_the_rows_and_their_words() -> bool:
 	var screen := _screen()
 	await frames(1)
 	check(not screen.is_open(), "shut at first")
-	screen.open(_doctor())
+	screen.show_offer(ALLY_OFFER.new(_doctor()))
 	await frames(1)
 	check(screen.is_open() and tree.paused, "§8л.5 open, the game paused")
 	check_eq(screen.who(), PerkShopScreen.DOCTOR, "his screen")
@@ -75,7 +78,7 @@ func test_the_rows_and_their_words() -> bool:
 	check(screen.row(&"purge").find_parent("RowBox_purge").find_child("Lock", true, false) != null, "§8л.3 a lock on it")
 	check(screen.reset_button() == null, "no reset at the doctor's")
 	# The notebook: «следующие страницы — скоро».
-	check_eq(PerkShopScreen.state_text({"state": PerkShopScreen.STATE_SOON}), "следующие страницы — скоро", "§8л.12 the notebook's pages 3-5")
+	check_eq(PerkShopScreen.state_text({"state": KIT.STATE_SOON}), "следующие страницы — скоро", "§8л.12 the notebook's pages 3-5")
 	screen.close()
 	check(not screen.is_open() and not tree.paused, "shut: the game goes on")
 	return true
@@ -85,13 +88,14 @@ func test_a_player_buys_by_the_keys() -> bool:
 	var screen := _screen()
 	await frames(1)
 	var asked: Array[StringName] = []
-	screen.buy_asked.connect(func(id: StringName) -> void: asked.append(id))
+	var offer := ALLY_OFFER.new(_doctor())
+	offer.buy_asked.connect(func(id: StringName) -> void: asked.append(id))
 	var shut := [0]
 	var held := [false]
-	screen.closed.connect(func() -> void:
+	offer.closed.connect(func() -> void:
 		shut[0] += 1
 		held[0] = MODAL_HOLD.holds(tree))
-	screen.open(_doctor())
+	screen.show_offer(offer)
 	await frames(2)
 	check(screen.row(&"health").has_focus(), "the focus on the first row to buy")
 	await _key(KEY_SPACE)
@@ -124,10 +128,11 @@ func test_the_reset_asked_first() -> bool:
 	var screen := _screen()
 	await frames(1)
 	var reset := [0]
-	screen.reset_confirmed.connect(func() -> void: reset[0] += 1)
 	var page := {"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 10, "reset": 230,
-		"rows": [_row("fists", 1, 3, 95, PerkShopScreen.STATE_SHORT)]}
-	screen.open(page)
+		"rows": [_row("fists", 1, 3, 95, KIT.STATE_SHORT)]}
+	var offer := ALLY_OFFER.new(page)
+	offer.reset_asked.connect(func() -> void: reset[0] += 1)
+	screen.show_offer(offer)
 	await frames(1)
 	var button := screen.reset_button()
 	check(button != null and button.text == "Сбросить всё — вернуть 230 лома", "§8л.6 the reset's line: %s" % (button.text if button != null else "none"))
@@ -151,16 +156,16 @@ func test_the_reset_asked_first() -> bool:
 func test_the_teachers_tasks_and_pages() -> bool:
 	var screen := _screen()
 	await frames(1)
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0,
-		"rows": [_row("notebook", 2, 5, 0, PerkShopScreen.STATE_SOON)],
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0,
+		"rows": [_row("notebook", 2, 5, 0, KIT.STATE_SOON)],
 		"tasks": [
-			{"id": &"armor", "kind": "урок", "text": "Пробей броню громилы выстрелом барабана", "perk": "Отличник", "state": PerkShopScreen.TASK_DONE},
-			{"id": &"vent", "kind": "упражнение", "text": "Пройди вентиляцию без урона", "perk": "Разминка", "state": PerkShopScreen.TASK_QUEUED},
+			{"id": &"armor", "kind": "урок", "text": "Пробей броню громилы выстрелом барабана", "perk": "Отличник", "state": KIT.TASK_DONE},
+			{"id": &"vent", "kind": "упражнение", "text": "Пройди вентиляцию без урона", "perk": "Разминка", "state": KIT.TASK_QUEUED},
 		],
-		"pages": [{"id": &"armor", "title": "Страница 1", "text": "Текст страницы."}]})
+		"pages": [{"id": &"armor", "title": "Страница 1", "text": "Текст страницы."}]}))
 	await frames(1)
 	check_eq(String(screen.row_info(&"notebook").get("state_text", "")), "следующие страницы — скоро", "§8л.12 the notebook")
-	check_eq(screen.task_info(&"armor"), {"text": "Пробей броню громилы выстрелом барабана", "state": PerkShopScreen.TASK_DONE}, "§8л.12 a task done, its words (§8о.3: no «урок» shown)")
+	check_eq(screen.task_info(&"armor"), {"text": "Пробей броню громилы выстрелом барабана", "state": KIT.TASK_DONE}, "§8л.12 a task done, its words (§8о.3: no «урок» shown)")
 	check_eq(String(screen.task_info(&"vent").get("state", "")), "queued", "one waiting its turn")
 	check(screen.get_text().contains("выполнено · перк «Отличник»"), "§8л.12 what it opened")
 	check(screen.page_button(&"armor") != null, "§8л.12 its page of lore")
@@ -188,7 +193,7 @@ func test_it_fits_the_screen() -> bool:
 			MetaPerks.open_tier(2)
 			MetaPerks.add_scrap(5000)
 		for who: StringName in counts:
-			screen.open(RunOverlay.ally_page(who))
+			screen.show_offer(ALLY_OFFER.of(who))
 			await frames(3)
 			var rows := screen.find_children("RowBox_*", "", true, false)
 			check_eq(rows.size(), int(counts[who]), "§8м.1 %s's rows" % who)
@@ -196,7 +201,7 @@ func test_it_fits_the_screen() -> bool:
 			var size := panel.get_global_rect().size
 			check(size.x <= 1600.0 and size.y <= 900.0, "§8м.1 %s's panel fits 1600 x 900 (tier %d): %s" % [who, tier, size])
 			for box: Control in rows:
-				check(box.size.y <= PerkShopScreen.ROW_HEIGHT + 1.0, "§8м.1 «%s» a line (tier %d): %.0f px" % [box.name, tier, box.size.y])
+				check(box.size.y <= KIT.ROW_HEIGHT + 1.0, "§8м.1 «%s» a line (tier %d): %.0f px" % [box.name, tier, box.size.y])
 			for node in panel.find_children("*", "Label", true, false):
 				var label := node as Label
 				if label.is_visible_in_tree() and not label.text.is_empty():
@@ -224,8 +229,9 @@ func test_the_cross_walks_all_seventeen() -> bool:
 	var screen := _screen()
 	await frames(1)
 	var asked: Array[StringName] = []
-	screen.buy_asked.connect(func(id: StringName) -> void: asked.append(id))
-	screen.open(RunOverlay.ally_page(PerkShopScreen.ENGINEER))
+	var offer := ALLY_OFFER.of(PerkShopScreen.ENGINEER)
+	offer.buy_asked.connect(func(id: StringName) -> void: asked.append(id))
+	screen.show_offer(offer)
 	await frames(2)
 	var ids: Array = MetaPerks.ROWS[PerkShopScreen.ENGINEER]
 	check(screen.row(ids[0]).has_focus(), "the first row to buy in focus: «Кулаки»")
@@ -254,8 +260,16 @@ func _teacher_page(notes: int, cards: int) -> Dictionary:
 	for i in cards:
 		open.append({"id": "role%d" % i, "title": "Карточка %d" % i, "text": "Текст карточки %d." % i, "read": true})
 	return {"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0,
-		"rows": [_row("notebook", 2, 5, 0, PerkShopScreen.STATE_SOON)], "tasks": [], "pages": [],
+		"rows": [_row("notebook", 2, 5, 0, KIT.STATE_SOON)], "tasks": [], "pages": [],
 		"notes": found, "notes_total": 24, "cards": open, "cards_total": 15}
+
+
+## The teacher's offer of `page`: what it is told read goes into `read` ([tab, id] each).
+func _teacher_offer(page: Dictionary, read: Array) -> ALLY_OFFER:
+	var offer := ALLY_OFFER.new(page)
+	offer.note_read.connect(func(note: int) -> void: read.append([KIT.TAB_NOTES, str(note)]))
+	offer.card_read.connect(func(role: StringName) -> void: read.append([KIT.TAB_CARDS, String(role)]))
+	return offer
 
 
 func _shift_tab() -> void:
@@ -278,20 +292,19 @@ func test_the_notebook_s_tabs() -> bool:
 	var screen := _screen()
 	await frames(1)
 	var read: Array = []
-	screen.archive_read.connect(func(kind: StringName, id: String) -> void: read.append([kind, id]))
-	screen.open(_teacher_page(3, 2))
+	screen.show_offer(_teacher_offer(_teacher_page(3, 2), read))
 	await frames(2)
-	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 it opens on «Задания»")
+	check_eq(screen.tab(), KIT.TAB_TASKS, "§8ч.3 it opens on «Задания»")
 	var strip := screen.find_child("Tabs", true, false) as Control
 	check(strip != null and strip.is_visible_in_tree(), "§8ч.3 the tabs' strip")
 	for title: String in ["Задания", "Записки", "Картотека"]:
 		check(screen.get_text().contains(title), "§8ч.3 the tab «%s»" % title)
-	check(screen.tab_has_new(PerkShopScreen.TAB_NOTES), "§8ч.3 a dot on «Записки»: one unread")
-	check(not screen.tab_has_new(PerkShopScreen.TAB_CARDS), "none on «Картотека»: all read")
+	check(screen.tab_has_new(KIT.TAB_NOTES), "§8ч.3 a dot on «Записки»: one unread")
+	check(not screen.tab_has_new(KIT.TAB_CARDS), "none on «Картотека»: all read")
 	check(screen.row(&"notebook").is_visible_in_tree(), "«Задания»: his purchases")
 	check(screen.get_text().contains("Shift+Tab / Tab — вкладки"), "§8э.3 the keys: the tabs' (ui_tab_left / _right): %s" % screen.get_text())
 	await _key(KEY_TAB)
-	check_eq(screen.tab(), PerkShopScreen.TAB_NOTES, "§8ч.3 Tab: «Записки»")
+	check_eq(screen.tab(), KIT.TAB_NOTES, "§8ч.3 Tab: «Записки»")
 	check(not screen.row(&"notebook").is_visible_in_tree(), "the purchases hidden")
 	check_eq(screen.archive_ids(), PackedStringArray(["1", "2", "3"]), "the notes found")
 	check(screen.get_text().contains("найдено 3 из 24"), "the count over the list: %s" % screen.get_text())
@@ -299,8 +312,8 @@ func test_the_notebook_s_tabs() -> bool:
 	check_eq(screen.archive_text(), "Записка 2\nТекст записки 2.", "§8ч.3 its text on the right")
 	await frames(1)
 	check(not screen.is_unread("2"), "§8ч.3 shown - read: its dot gone")
-	check(not screen.tab_has_new(PerkShopScreen.TAB_NOTES), "and its tab's")
-	check_eq(read, [[PerkShopScreen.TAB_NOTES, "2"]], "the owner told, once")
+	check(not screen.tab_has_new(KIT.TAB_NOTES), "and its tab's")
+	check_eq(read, [[KIT.TAB_NOTES, "2"]], "the owner told, once")
 	check(screen.get_text().contains("Shift+Tab / Tab — вкладки") and not screen.get_text().contains("купить"), "an archive's keys: %s" % screen.get_text())
 	await _key(KEY_S)
 	check(screen.archive_button("3").has_focus() and screen.archive_text().begins_with("Записка 3"), "S: the next, its text")
@@ -309,29 +322,29 @@ func test_the_notebook_s_tabs() -> bool:
 	await _key(KEY_W)
 	check(screen.archive_button("1").has_focus(), "W: up to the first")
 	await _shift_tab()
-	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 Shift+Tab: back to «Задания»")
+	check_eq(screen.tab(), KIT.TAB_TASKS, "§8ч.3 Shift+Tab: back to «Задания»")
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
-	check_eq(screen.tab(), PerkShopScreen.TAB_CARDS, "§8ч.3 LB from «Задания»: round to «Картотека»")
+	check_eq(screen.tab(), KIT.TAB_CARDS, "§8ч.3 LB from «Задания»: round to «Картотека»")
 	check_eq(screen.archive_ids(), PackedStringArray(["role0", "role1"]), "the cards open")
 	check(screen.get_text().contains("LB / RB — вкладки"), "a gamepad's keys: %s" % screen.get_text())
 	check(screen.get_text().contains(Strings.of(&"ARCHIVE_CARDS_COUNT") % [2, 15]), "the cards' count (the scriptwriter's words): %s" % screen.get_text())
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "§8ч.3 RB from «Картотека»: round to «Задания»")
+	check_eq(screen.tab(), KIT.TAB_TASKS, "§8ч.3 RB from «Картотека»: round to «Задания»")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
-	check_eq(screen.tab(), PerkShopScreen.TAB_NOTES, "RB: «Записки»")
+	check_eq(screen.tab(), KIT.TAB_NOTES, "RB: «Записки»")
 	await _key(KEY_ESCAPE)
 	check(not screen.is_open() and not tree.paused, "§8ч.3 Esc shuts it from a tab")
 	await physics_frames(3)
-	screen.open(_doctor())
+	screen.show_offer(ALLY_OFFER.new(_doctor()))
 	await frames(1)
 	check(not strip.is_visible_in_tree(), "the doctor's screen: no tabs")
 	await _key(KEY_TAB)
-	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "Tab: no tab of his")
+	check_eq(screen.tab(), KIT.TAB_TASKS, "Tab: no tab of his")
 	screen.close()
-	screen.open(_teacher_page(0, 1))
+	screen.show_offer(ALLY_OFFER.new(_teacher_page(0, 1)))
 	await frames(1)
-	check_eq(screen.tab(), PerkShopScreen.TAB_TASKS, "the teacher's again: «Задания» first")
-	check(screen.show_tab(PerkShopScreen.TAB_NOTES), "«Записки»")
+	check_eq(screen.tab(), KIT.TAB_TASKS, "the teacher's again: «Задания» first")
+	check(screen.show_tab(KIT.TAB_NOTES), "«Записки»")
 	check(screen.get_text().contains("Записок пока нет"), "none found: its words: %s" % screen.get_text())
 	screen.close()
 	return true
@@ -347,10 +360,10 @@ func test_the_archive_fits_the_screen() -> bool:
 		Archive.open_card(role)
 	var screen := _screen()
 	await frames(1)
-	screen.open(RunOverlay.ally_page(PerkShopScreen.TEACHER))
+	screen.show_offer(ALLY_OFFER.of(PerkShopScreen.TEACHER))
 	await frames(2)
 	var panel := screen.find_child("Panel", true, false) as Control
-	var counts := {PerkShopScreen.TAB_NOTES: 24, PerkShopScreen.TAB_CARDS: Archive.CARDS.size()}
+	var counts := {KIT.TAB_NOTES: 24, KIT.TAB_CARDS: Archive.CARDS.size()}
 	check_eq(Archive.CARDS.size(), 18, "§8яв.3 the cards with the loader's, the welder's and the inspector's")
 	for tab_id: StringName in counts:
 		check(screen.show_tab(tab_id), "the tab %s" % tab_id)
@@ -380,8 +393,8 @@ func test_the_archive_fits_the_screen() -> bool:
 
 ## None of the screens' colours is teal, red or violet (CLAUDE.md: the signals).
 func test_no_signal_colours() -> bool:
-	for colour: Color in [PerkShopScreen.COLOR_OURS, PerkShopScreen.COLOR_SCRAP, PerkShopScreen.COLOR_LOCKED,
-			PerkShopScreen.COLOR_DONE, Door.COLOR_SCOUT]:
+	for colour: Color in [KIT.COLOR_OURS, PerkShopScreen.COLOR_SCRAP, KIT.COLOR_LOCKED,
+			KIT.COLOR_DONE, Door.COLOR_SCOUT]:
 		var hue := colour.h
 		var red := (hue < 0.03 or hue > 0.95) and colour.s > 0.5
 		var teal := hue >= KEEP_OUT_TEAL.x and hue <= KEEP_OUT_TEAL.y and colour.s >= 0.35

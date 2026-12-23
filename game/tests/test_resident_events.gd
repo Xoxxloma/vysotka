@@ -6,6 +6,7 @@ extends TestCase
 const SOURCE := &"test_resident_events"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -196,7 +197,7 @@ func test_moonshine_heals_40_and_adds_15_psychosis() -> bool:
 	await _talk(who)
 	var talk := _resident_talk()
 	check(talk != null and talk.is_waiting(), "§8ш.2 his lines over: the deals")
-	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var screen := ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	check(screen.is_open(), "the deals' screen")
 	check_eq(screen.row_ids(), [&"opt_1", ResidentEvents.LEAVE] as Array[StringName], "§8ш.2 «Уйти» the last")
 	check(screen.choose(&"opt_1"), "drink")
@@ -215,7 +216,7 @@ func test_radio_tunes_minus_20_psychosis_for_10_health_never_killing() -> bool:
 	health.apply_hit(HitInfo.make(health.hp - 5.0, HitInfo.KIND_AREA))
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "tune")
+	check(((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"), "tune")
 	await physics_frames(2)
 	check_near(psychosis - _drum().psychosis_accumulated(), 20.0, "§8ш.6 psychosis −20", 0.01)
 	check(health.hp >= 1.0 and not health.is_dead(), "§8ш.3 the price never kills: %.1f" % health.hp)
@@ -229,7 +230,7 @@ func test_red_corner_minus_30_psychosis_and_a_fifth_of_the_run_s_scrap() -> bool
 	_drum().add_psychosis(40.0, false)
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	check((_scene.get(&"overlay") as RunOverlay).event_choice.choose(&"opt_1"), "read the rules")
+	check(((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(&"opt_1"), "read the rules")
 	await physics_frames(2)
 	check_near(psychosis - _drum().psychosis_accumulated(), 30.0, "§8ш.3 psychosis −30", 0.01)
 	check_eq(_director.run.scrap, 40, "§8ш.3 the run's scrap −20 %%: 50 - 10")
@@ -241,7 +242,7 @@ func test_leave_takes_nothing_and_the_record_has_it() -> bool:
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	var hp := health.hp
 	await _talk(who)
-	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var screen := ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	# Esc / B: «Уйти».
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
@@ -264,12 +265,13 @@ func test_the_choice_by_a_gamepad_grey_rows_skipped() -> bool:
 	var screen := EventChoiceScreen.new()
 	add_node(screen)
 	await physics_frames(1)
-	screen.open("Тест", [
+	var offer := EVENT_OFFER.new("Тест", [
 		{"id": &"opt_1", "text": "первый", "on": true},
 		{"id": &"opt_2", "text": "серый", "on": false},
 	] as Array[Dictionary])
 	var chosen: Array[StringName] = []
-	screen.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	offer.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	check(screen.show_offer(offer), "the deals' offer shown")
 	check(not screen.choose(&"opt_2"), "§8ш.6 a grey row not chosen")
 	check(screen.row(&"opt_1").has_focus(), "the first row focused")
 	await physics_frames(2)

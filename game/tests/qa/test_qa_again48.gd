@@ -11,12 +11,13 @@
 ## Real keys: E (interact), Esc (a key event), the deals' screen by its own keys.
 ## The code by name: RunDirector next_event, resident(), basement_talk(), StoryDirector resident_talk(),
 ## talking_ally(); Resident "Hint"/"Name" (Label3D), can_talk(); ResidentTalk lines, line(),
-## is_running(), is_typing(); RunOverlay event_choice (EventChoiceScreen is_open(), choose(id)).
+## is_running(), is_typing(); RunOverlay's deals' screen (EventChoiceScreen is_open(), choose(id)).
 extends "res://tests/qa/qa_base.gd"
 
 const EVENT_ROOM := {&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0}
 ## The snitch's second deal: scrap now (a gift to count), a wave more in the next fight.
 const GIFT := &"opt_2"
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 
 func _done() -> void:
@@ -27,7 +28,7 @@ func _done() -> void:
 
 
 func _screen() -> EventChoiceScreen:
-	return overlay.event_choice
+	return (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 
 
 ## A run of tier `tier` in its event room with `event` (through the director, 8ш).
@@ -190,7 +191,7 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 			await physics_frames(3)
 		check(not _screen().is_open(), "§8ш.8 no deals after his deal (%d)" % (again + 1))
 		check_eq(director.run.scrap - scrap, gift, "§8ш.8 the gift never twice (%d)" % (again + 1))
-	check(not director.choose_event(GIFT), "§8ш.8 his deal never twice")
+	check(not director.services.events.choose_event(GIFT), "§8ш.8 his deal never twice")
 	var gifts := _resident_choices().filter(func(choice: String) -> bool: return choice == String(GIFT))
 	check_eq(gifts.size(), 1, "§8ш.4 the record: his deal once")
 	await _done()

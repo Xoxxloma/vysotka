@@ -88,7 +88,7 @@ func test_a_health_price_never_kills() -> bool:
 	await physics_frames(3)
 	check_near(player.health.hp, 10.0, "control: the hero down to 10", 0.5)
 	var dead_before := player.health.is_dead()
-	check(director.choose_event(&"opt_1"), "control: the granny's help chosen")
+	check(director.services.events.choose_event(&"opt_1"), "control: the granny's help chosen")
 	await physics_frames(5)
 	check(not dead_before and not player.health.is_dead(), "§8ш.3 (M2) the price never kills")
 	check_near(player.health.hp, 1.0, "§8ш.3 (M2) 25 off 10 leaves 1, not less", 0.01)
@@ -103,16 +103,16 @@ func test_the_queue_s_row_grey_under_40() -> bool:
 		await finish()
 		return true
 	director.run.scrap = QUEUE_PRICE - 1
-	var rows: Array = director.event_rows()
+	var rows: Array = director.services.events.event_rows()
 	check(not rows.is_empty(), "control: the queue's rows")
 	if not rows.is_empty():
 		check(not bool((rows[0] as Dictionary).get("on", true)), "§8ш.6 (M4) 39 of the run's scrap: the queue's row grey")
 		var scrap := int(director.run.scrap)
-		director.choose_event(&"opt_1")
+		director.services.events.choose_event(&"opt_1")
 		await physics_frames(3)
 		check_eq(int(director.run.scrap), scrap, "§8ш.6 a grey row takes nothing")
 	director.run.scrap = QUEUE_PRICE
-	rows = director.event_rows()
+	rows = director.services.events.event_rows()
 	if not rows.is_empty():
 		check(bool((rows[0] as Dictionary).get("on", false)), "§8ш.6 with 40 the queue's row on")
 	await finish()

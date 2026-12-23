@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_archive21"
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -164,7 +165,9 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	var banner := TaskBanner.new()
 	add_node(banner)
 	var picked: Array[int] = []
-	_director.note_picked.connect(func(note: int) -> void: picked.append(note))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.kind == NOTE_OFFER.KIND:
+			picked.append((offer as NOTE_OFFER).note))
 	_player.global_position = pickup.global_position
 	await physics_frames(2)
 	Input.action_press(&"interact")
@@ -173,7 +176,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	await physics_frames(2)
 	check(Archive.notes_found().has(dropped[0]), "§8ч.1 picked up: in the archive")
 	check(not is_instance_valid(pickup) or pickup.is_queued_for_deletion(), "gone from the floor")
-	check_eq(picked, [dropped[0]] as Array[int], "48.6 note_picked: its window opens at once")
+	check_eq(picked, [dropped[0]] as Array[int], "48.6 the note's offer: its window opens at once")
 	check(not banner.text().contains(Archive.note_title(dropped[0])), "48.6 no plate «Записка: <title>» besides it: «%s»" % banner.text())
 	check(Archive.unread() >= 1, "§8ч.3 new in the notebook")
 	# On through the rooms (notes/chance 1): the second note, then no more.

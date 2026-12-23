@@ -2,6 +2,8 @@
 ## and the six pages of lore (LORE_<TASK>_TITLE and _TEXT), open for a task done.
 extends TestCase
 
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+
 
 func test_every_task_has_its_note_and_its_page() -> bool:
 	var lore := TeacherTasks.lore()
@@ -24,7 +26,7 @@ func test_the_note_over_the_task_in_his_notebook() -> bool:
 	check(not tasks.is_empty() and str(tasks[0].get("note", "")) == TeacherTasks.note_of(tasks[0]["id"]), "tasks() carries the note")
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
 	await frames(1)
-	screen.open(RunOverlay.ally_page(BasementAlly.TEACHER))
+	screen.show_offer(ALLY_OFFER.of(BasementAlly.TEACHER))
 	await frames(3)
 	var id: StringName = TeacherTasks.LESSON_ARMOR
 	var row := screen.find_child("Task_%s" % id, true, false) as Control
@@ -50,7 +52,7 @@ func test_a_task_done_opens_its_page() -> bool:
 	MetaStore.add_task_done(TeacherTasks.DRILL_VENT)
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
 	await frames(1)
-	screen.open(RunOverlay.ally_page(BasementAlly.TEACHER))
+	screen.show_offer(ALLY_OFFER.of(BasementAlly.TEACHER))
 	await frames(2)
 	var id: StringName = TeacherTasks.DRILL_VENT
 	check(screen.page_button(id) != null, "its page in the notebook")

@@ -9,6 +9,7 @@ const SOURCE := &"test_chamber_swaps30"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -87,8 +88,8 @@ func _held_augments() -> Array:
 ## The event's row `choice` chosen on its screen, as the player does.
 func _choose_on_event_screen(choice: StringName) -> void:
 	_director.services.events.offer_event()
-	check(_overlay().event_choice.is_open(), "the event's screen")
-	check(_overlay().event_choice.choose(choice), "its row %s" % choice)
+	check((_overlay().screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open(), "the event's screen")
+	check((_overlay().screen(EVENT_OFFER.KIND) as EventChoiceScreen).choose(choice), "its row %s" % choice)
 
 
 ## The card of `id` chosen: the circle open. Its chambers (the ringed ones).

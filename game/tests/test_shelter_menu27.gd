@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const SOURCE := &"test_shelter_menu27"
 const DATA := {
 	"teacher": {
@@ -147,8 +148,8 @@ func test_answers_off_and_the_action() -> bool:
 	await _tap(&"interact")
 	await frames(2)
 	check(talk.talking_ally() == teacher and talk.at_choice(), "§2 his action: at the talk's choice")
-	check(overlay.perk_shop.is_open(), "§2 «Тетрадь»: his screen")
-	overlay.perk_shop.close()
+	check((overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).is_open(), "§2 «Тетрадь»: his screen")
+	(overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close()
 	await frames(2)
 	talk.end_talk()
 	await physics_frames(3)
@@ -159,8 +160,8 @@ func test_answers_off_and_the_action() -> bool:
 	(overlay.ally_menu.find_child("Act", true, false) as Button).pressed.emit()
 	await frames(2)
 	check_eq(picked, [BasementTalk.MENU_ACT] as Array[StringName], "§2 a click on the action: chosen act")
-	check(overlay.perk_shop.is_open(), "his screen again")
-	overlay.perk_shop.close()
+	check((overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).is_open(), "his screen again")
+	(overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close()
 	return true
 
 

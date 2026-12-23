@@ -1,7 +1,9 @@
 ## Acceptance, rules §8ш.3: the queue shows what fell - the deal as it was («Купить место в очереди (−40 лома:
 ## случайное улучшение)», no card before paying); paid, the card of the upgrade the run got, «Забрать» alone, the
-## game paused till E, A, Esc or a click. Read through RunOverlay.event_choice (EventChoiceScreen).
+## game paused till E, A, Esc or a click. Read through the overlay's deals' screen (EventChoiceScreen).
 extends "res://tests/qa/qa_base.gd"
+
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 const TIER := {
 	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0,
@@ -58,12 +60,12 @@ func _open_deals() -> bool:
 	aim_at(who.global_position)
 	await game_seconds(0.2)
 	for press in 30:
-		if overlay.event_choice.is_open():
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 			break
 		await press_key(KEY_E)
 		if not tree.paused:
 			await game_seconds(0.2)
-	return overlay.event_choice.is_open()
+	return (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open()
 
 
 func _on_closed() -> void:
@@ -84,7 +86,7 @@ func test_the_queue_shows_the_card_that_fell_after_paying() -> bool:
 	if director.resident() == null:
 		await finish()
 		return true
-	var screen := overlay.event_choice
+	var screen := (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	if not screen.card_closed.is_connected(_on_closed):
 		screen.card_closed.connect(_on_closed)
 	_closed = 0
@@ -132,7 +134,7 @@ func test_the_queue_shows_the_card_that_fell_after_paying() -> bool:
 	for closer: String in ["Esc", "A", "click"]:
 		if shown_card.is_empty():
 			break
-		Events.card_shown.emit(title, shown_card)
+		screen.show_card(title, shown_card)
 		await frames(3)
 		check(screen.shown_card() != null and tree.paused, "control: the card up again (for %s)" % closer)
 		match closer:

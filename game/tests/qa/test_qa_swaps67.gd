@@ -10,6 +10,8 @@
 ##     gives +1 swap (2 a run), «Допуск» acts, the stage is 2 (no new keys, tier 3 - the Trio and the Brigade won), the file keeps all it held.
 extends "res://tests/qa/qa_base.gd"
 
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+
 const LOOP := {
 	&"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
@@ -209,11 +211,11 @@ func _talk_to(who: Node3D) -> bool:
 	place_player(who.global_position + (player.global_position - who.global_position).normalized() * 1.2)
 	await physics_frames(3)
 	for press in 15:
-		if overlay.event_choice.is_open():
+		if (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open():
 			return true
 		await tap(&"interact")
 		await game_seconds(0.2)
-	return overlay.event_choice.is_open()
+	return (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen).is_open()
 
 
 func test_the_moonshiner_swaps_for_one_whole() -> bool:
@@ -226,10 +228,10 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	_hold({&"karepin": 2})
 	var health := player.health
 	health.apply_hit(HitInfo.make(health.max_hp * 0.5, HitInfo.KIND_AREA))
-	check_eq(director.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"])), [&"opt_1"], "§8яу.64 hurt (50 %%): his drink as before")
+	check_eq(director.services.events.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"])), [&"opt_1"], "§8яу.64 hurt (50 %%): his drink as before")
 	health.heal(health.max_hp)
 	check(await _talk_to(who), "control: E by him - his deals")
-	var texts := " | ".join(visible_texts(overlay.event_choice))
+	var texts := " | ".join(visible_texts((overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)))
 	check(texts.contains("Обменять улучшение"), "§8яу.64 whole: «Обменять улучшение» in place of «Выпить»: %s" % texts)
 	check(not texts.contains("Выпить"), "§8яу.64 no drink offered when whole: %s" % texts)
 	await press_key(KEY_ENTER)

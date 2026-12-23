@@ -6,6 +6,8 @@ extends TestCase
 const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 ## The posters' table: the card's id -> its name.
 const TABLE: Dictionary[StringName, String] = {
 	&"hammer": "Молот", &"payback": "Ответка", &"tumbler": "Неваляшка", &"heavy_hand": "Тяжёлая рука",
@@ -360,13 +362,13 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
 	await frames(1)
 	var tasks: Array[Dictionary] = []
-	for state: StringName in [PerkShopScreen.TASK_ACTIVE, PerkShopScreen.TASK_DONE]:
+	for state: StringName in [KIT.TASK_ACTIVE, KIT.TASK_DONE]:
 		tasks.append({"id": StringName("long_%s" % state), "kind": "упражнение", "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": RENAMED[LONG], "state": state})
 		tasks.append({"id": StringName("short_%s" % state), "kind": "урок", "text": "Пробей броню громилы выстрелом барабана", "perk": "Отличник", "state": state})
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": tasks, "pages": []})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": tasks, "pages": []}))
 	await frames(3)
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
-	for state: StringName in [PerkShopScreen.TASK_ACTIVE, PerkShopScreen.TASK_DONE]:
+	for state: StringName in [KIT.TASK_ACTIVE, KIT.TASK_DONE]:
 		var long_row := screen.find_child("Task_long_%s" % state, true, false) as Control
 		var short_row := screen.find_child("Task_short_%s" % state, true, false) as Control
 		check(long_row != null and short_row != null, "control: the notebook's rows (%s)" % state)
@@ -374,9 +376,9 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 			continue
 		var note := long_row.find_child("Note", true, false) as Label
 		check(note.text.contains("перк «Техника безопасности»"), "the notebook (%s): «%s»" % [state, note.text])
-		check(note.get_line_count() <= (1 if state == PerkShopScreen.TASK_ACTIVE else 2), "task 53: the notebook (%s): «%s» in %d line(s) (%.0f px of %.0f)" % [state, note.text, note.get_line_count(), _line_width(note), note.size.x])
+		check(note.get_line_count() <= (1 if state == KIT.TASK_ACTIVE else 2), "task 53: the notebook (%s): «%s» in %d line(s) (%.0f px of %.0f)" % [state, note.text, note.get_line_count(), _line_width(note), note.size.x])
 		check(_widest_word(note) <= note.size.x, "the notebook (%s): no word of the note broken: %.0f in %.0f" % [state, _widest_word(note), note.size.x])
-		if state == PerkShopScreen.TASK_ACTIVE:
+		if state == KIT.TASK_ACTIVE:
 			check(is_equal_approx(long_row.size.y, short_row.size.y), "the active row no taller than a short perk's: %.0f, %.0f" % [long_row.size.y, short_row.size.y])
 		check(view.encloses(long_row.get_global_rect()), "the row on the screen: %s" % long_row.get_global_rect())
 	screen.close()

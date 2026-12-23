@@ -1,12 +1,12 @@
 ## A picked-up note read at once: its title and text on the pause's plate with the world paused; E, Esc or
-## A close it after LOCK_SEC and mark it read (Archive.read_note). No key reaches the game while open, and
+## A close it after LOCK_SEC (its offer closed: the run marks it read). No key reaches the game while open, and
 ## the world resumes HOLD_FRAMES after, so the closing E is no longer «just pressed» for whoever polls it.
-extends CanvasLayer
-
-signal closed
+## The screen of the run's note offer (ui/screens.gd); its plate on its own canvas layer, over the pause's.
+extends OfferScreen
 
 ## The pause's inks and plates (§8н.3).
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const LAYER := 85
 const LOCK_SEC := 0.3
 ## Frames the tree stays paused after it closes (the closing key's press is spent).
@@ -17,6 +17,8 @@ const CLOSE_KEY := &"STATS_CLOSE"
 ## Its keys: E, Esc (and the pause's Start), A.
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"pause", &"ui_cancel", &"ui_accept", &"confirm"]
 
+## The plate's own canvas layer (LAYER) and its dim.
+var _layer: CanvasLayer
 var _dim: ColorRect
 var _panel: PanelContainer
 var _title: Label
@@ -26,14 +28,21 @@ var _note: int = -1
 var _age: float = 0.0
 var _frozen_before: bool = false
 ## Frames left before the tree goes on after closing (-1: not closing).
-var _hold: int = -1
+var _resume_in: int = -1
+## The note's offer shown (null while shut).
+var _offer: NOTE_OFFER
 
 
 func _ready() -> void:
-	layer = LAYER
 	name = "NoteReader"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_dim = UiStyle.screen_dim(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	_layer = CanvasLayer.new()
+	_layer.name = "Layer"
+	_layer.layer = LAYER
+	add_child(_layer)
+	_dim = UiStyle.screen_dim(_layer)
 	_dim.visible = false
 	var centre := UiStyle.screen_centre(_dim)
 	_panel = PanelContainer.new()
@@ -71,24 +80,34 @@ func _ready() -> void:
 	column.add_child(_hint)
 
 
-## Note `note` open: its title and text, the world paused.
-func open(note: int) -> void:
-	if not is_inside_tree():
-		return
+## The note offer's note open: its title and text, the world paused; another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var picked := offer as NOTE_OFFER
+	if picked == null or not is_inside_tree():
+		return false
+	_offer = picked
+	var note := picked.note
 	_note = note
 	_title.text = Strings.of(TITLE_KEY) % Archive.note_title(note)
 	_text.text = Archive.note_text(note)
 	_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
 	_age = 0.0
-	if _hold < 0:
+	if _resume_in < 0:
 		_frozen_before = get_tree().paused
-	_hold = -1
+	_resume_in = -1
 	_dim.visible = true
+	visible = true
 	get_tree().paused = true
+	return true
 
 
 func is_open() -> bool:
 	return _dim.visible
+
+
+## The HUD under it stays as it is: the plate's own dim is over it (RunOverlay's cover counts it not).
+func covers() -> bool:
+	return false
 
 
 ## The note shown (-1 none).
@@ -101,24 +120,28 @@ func get_text() -> String:
 	return "%s\n%s" % [_title.text, _text.text] if is_open() else ""
 
 
-## Shut: the note read; the world goes on HOLD_FRAMES later.
+## Shut: its offer closed (the note read); the world goes on HOLD_FRAMES later.
 func close() -> void:
 	if not is_open():
 		return
 	_dim.visible = false
-	Archive.read_note(_note)
-	_hold = HOLD_FRAMES
-	closed.emit()
+	visible = false
+	_resume_in = HOLD_FRAMES
+	_shut_hold()
+	var offer := _offer
+	_offer = null
+	if offer != null:
+		offer.close()
 
 
 func _process(delta: float) -> void:
 	if is_open():
 		_age += delta
 		return
-	if _hold < 0:
+	if _resume_in < 0:
 		return
-	_hold -= 1
-	if _hold < 0:
+	_resume_in -= 1
+	if _resume_in < 0:
 		get_tree().paused = _frozen_before
 
 
@@ -139,5 +162,5 @@ func _input(event: InputEvent) -> void:
 
 func _exit_tree() -> void:
 	# Freed while open or holding (a scene change): the next scene is not left frozen.
-	if is_open() or _hold >= 0:
+	if is_open() or _resume_in >= 0:
 		get_tree().paused = _frozen_before

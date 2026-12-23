@@ -8,6 +8,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -145,7 +146,7 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 			Input.action_release(&"interact")
 			await physics_frames(1)
 		await physics_frames(10)
-	var screen := overlay.event_choice
+	var screen := (overlay.screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	check(screen.is_open(), "control: the deals")
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"

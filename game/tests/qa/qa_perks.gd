@@ -3,6 +3,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const PERKS_PATH := "res://run/meta_perks.gd"
 const DATA := "§8л-data"
 ## MetaPerks.apply(): the meta's effects laid again by the steps now (the door's director.lay_meta() lays
@@ -112,7 +113,7 @@ func _door() -> Door:
 
 
 func _screen() -> Node:
-	return overlay.get(&"perk_shop") if overlay != null else null
+	return overlay.screen(ALLY_OFFER.KIND) if overlay != null else null
 
 
 func _panel() -> Node:

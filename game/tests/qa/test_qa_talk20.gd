@@ -3,6 +3,7 @@
 ## PENDING until `static func talk_value(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
 ## docs/characters.md's lines of each of the three by group (its bold headings «Знакомство», «О доме», «О попытках»,
 ## «Убежище и вылазки», «…покупки», «Возвращение», «После первого прорыва»): how many.
@@ -210,7 +211,7 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	var shop: PerkShopScreen = overlay.perk_shop
+	var shop := overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen
 	check(shop != null and shop.is_open(), "control: the engineer's screen")
 	if shop != null and shop.is_open():
 		var said := shop.said_text()
@@ -240,7 +241,7 @@ func test_no_school_words_for_the_teacher_s_tasks() -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	var shop: PerkShopScreen = overlay.perk_shop
+	var shop := overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen
 	if shop != null and shop.is_open():
 		shop.buy(&"notebook")
 		await frames(3)

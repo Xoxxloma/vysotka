@@ -9,15 +9,16 @@ signal house_plate(lines: Array[String], low: bool)
 ## Rules §8и.3: the talk's ally and a bark of the three (the director's talk_changed, bark_changed).
 signal talk_changed(ally: BasementAlly)
 signal bark_changed(who: StringName, text: StringName)
-## Rules §8л.5: E at one of the three - their screen (the director's ally_screen_asked).
-signal ally_screen_asked(who: StringName)
 ## Rules §8у.13: the start's pick offered (the director's module_choice_offered).
 signal module_choice_offered(module_ids: Array[StringName])
-## Rules §8ч: a note laid, a note picked up (the director's note_dropped, note_picked).
+## Rules §8ч: a note laid (the director's note_dropped).
 signal note_dropped(note: int)
-signal note_picked(note: int)
+## A choice offered (П11: the director's offer_due) - the screen of one of the three (§8л.5), a note picked up (§8ч.1).
+signal offer_due(offer: Offer)
 
 const TalksPort := preload("res://run/director/talks_port.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const LIVE := TalksPort.LIVE
 
 ## Rules §8и.5: the line of a purchase on the talk's panel - the
@@ -64,11 +65,14 @@ var notes_dropped: int = 0
 var cover_waits_warm: bool = false
 ## Rules §8и.3: the talk in the basement (the stairs' way up: the talk with nobody).
 var _talk: BasementTalk
+## §8л.5: the screen of one of the three up now (its offer, null while none): the meta changed, its page anew.
+var _ally_offer: ALLY_OFFER
 
 
 func _init(p_port: TalksPort) -> void:
 	port = p_port
 	name = "TalksPart"
+	Events.meta_changed.connect(_on_meta_changed)
 
 
 ## A new run: no notes left, the house not told, its plate not seen, the start's pick not made.
@@ -362,7 +366,7 @@ func _on_buy_asked(ally: BasementAlly) -> void:
 		return
 	if MetaPerks.is_on():
 		# Rules §8л.5: the screen of the three; the talk goes on.
-		ally_screen_asked.emit(ally.who)
+		_offer_ally(ally.who)
 		return
 	if ally.who == BasementAlly.ENGINEER:
 		if port.can_buy(&"meta/module_price") and port.has_drum():
@@ -560,14 +564,54 @@ func _note_spot(rng: RandomNumberGenerator) -> Vector3:
 	return Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 
 
-## A note picked up: in the archive (unread), and read at once in its window
-## (RunOverlay's NoteReader on note_picked: «Записка: <title>», its text).
+## A note picked up: in the archive (unread), and read at once in its window (its offer, offer_due: «Записка:
+## <title>», its text) - read once the window shuts. Taken by nobody (no interface) it stays unread.
 func _on_note_taken(pickup: NotePickup) -> void:
 	if not is_instance_valid(pickup):
 		return
 	Archive.find_note(pickup.note)
-	note_picked.emit(pickup.note)
+	var offer := NOTE_OFFER.new(pickup.note)
+	offer_due.emit(offer)
+	if offer.taken():
+		var note := pickup.note
+		offer.closed.connect(func() -> void: Archive.read_note(note))
+	else:
+		offer.after_sent()
 	pickup.queue_free()
+
+
+## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases (its offer): a row bought, the reset, an
+## archive's item read by its asks, its page anew after each (and after any change of the meta, _on_meta_changed).
+func _offer_ally(who: StringName) -> void:
+	var offer := ALLY_OFFER.of(who)
+	offer.buy_asked.connect(_on_perk_buy)
+	offer.reset_asked.connect(_on_perk_reset)
+	offer.note_read.connect(Archive.read_note)
+	offer.card_read.connect(Archive.read_card)
+	offer.closed.connect(_on_ally_shut)
+	_ally_offer = offer
+	offer_due.emit(offer)
+	offer.after_sent()
+
+
+func _on_perk_buy(id: StringName) -> void:
+	MetaPerks.buy(id)
+	_on_meta_changed()
+
+
+func _on_perk_reset() -> void:
+	MetaPerks.reset()
+	_on_meta_changed()
+
+
+func _on_ally_shut() -> void:
+	_ally_offer = null
+
+
+## A purchase, the reset, an archive's item read or F1's actions: the screen of the three up shows them at once.
+func _on_meta_changed() -> void:
+	if _ally_offer != null and not _ally_offer.answered():
+		_ally_offer.repage()
 
 
 ## The kinds warmed in the shelter, one a frame while the hero stands there (EnemyWarmup.warm_idle, its

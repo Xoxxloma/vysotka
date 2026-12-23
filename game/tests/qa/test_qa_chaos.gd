@@ -16,7 +16,6 @@ const PRESS_CHANCE: Dictionary[StringName, float] = {
 	&"drum_click": 0.03, &"drum_spin": 0.03, &"interact": 0.08,
 }
 const MAX_REPORTED := 12
-const NOTE_READER := preload("res://ui/note_reader.gd")
 ## The overlay's registry of the screens the run's offers open (each named by its offer's kind).
 const SCREENS := preload("res://ui/screens.gd")
 ## Rules 8ч.1: a note's window takes no closing key before 0.3 s.
@@ -150,11 +149,8 @@ func _shut_window() -> bool:
 ## Which window stands over the room (RunOverlay's, or the pause menu); &"something" when none of them.
 func _window_up() -> StringName:
 	var open: Dictionary[StringName, bool] = {
-		&"note": (overlay.note_reader as NOTE_READER).is_open(),
-		&"resident's deals": overlay.event_choice.is_open(),
 		&"rest's choice": overlay.rest_choice.is_open(),
 		&"swap": overlay.swap_screen.is_open(),
-		&"shop of the three": overlay.perk_shop.is_open(),
 		&"pause menu": PauseOverlay.is_menu_open(tree),
 	}
 	for kind: StringName in SCREENS.TABLE:

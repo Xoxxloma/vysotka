@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const REORDER := "class_name ChamberReorderScreen"
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
@@ -36,7 +37,7 @@ func _gone() -> void:
 # --- 1: the screens ------------------------------------------------------------------------
 
 func _shop() -> PerkShopScreen:
-	return overlay.perk_shop if overlay != null else null
+	return overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen if overlay != null else null
 
 
 func _places() -> Dictionary:

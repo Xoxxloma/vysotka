@@ -3,6 +3,9 @@
 ## core's card its model rendered (EnemyPortraits). Headless nothing is rendered.
 extends TestCase
 
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+
 ## The concepts' height at most (tools/art/enemy_cards.py: brought down, never up).
 const CONCEPT_HEIGHT := 640
 const NO_CONCEPT: Array[StringName] = [&"house_core"]
@@ -89,10 +92,10 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 		{"id": "house_core", "title": "Ядро", "text": "Текст.", "read": true, "met": true},
 	]
 	var notes: Array[Dictionary] = [{"id": "1", "title": "Записка 1", "text": "Текст записки.", "read": true}]
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18}))
 	await frames(1)
-	screen.show_tab(PerkShopScreen.TAB_CARDS)
+	screen.show_tab(KIT.TAB_CARDS)
 	await frames(1)
 	check(screen.get_text().contains(Strings.of(&"ARCHIVE_CARDS_COUNT") % [2, 18]), "§9 the count the met ones': %s" % screen.get_text())
 	screen.archive_button("hero").grab_focus()
@@ -113,7 +116,7 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	screen.archive_button("creep").grab_focus()
 	await frames(1)
 	check(screen.archive_text().begins_with(Strings.of(Archive.UNKNOWN_TITLE)), "«%s», no text: %s" % [Strings.of(Archive.UNKNOWN_TITLE), screen.archive_text()])
-	check_eq(screen.picture_rim(), PerkShopScreen.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
+	check_eq(screen.picture_rim(), KIT.PICTURE_EDGE, "§9 an unmet card's plate its plain rim")
 	screen.close()
 	# The elite's plate rimmed gold once met (its mark in the game).
 	var elite := add_node(PerkShopScreen.new()) as PerkShopScreen
@@ -121,10 +124,10 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 		{"id": "elite", "title": "Элита", "text": "Текст.", "read": true, "met": true},
 		{"id": "brute", "title": Strings.of(Archive.UNKNOWN_TITLE), "text": "", "read": true, "met": false},
 	]
-	elite.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": [], "notes_total": 24, "cards": elites, "cards_total": 18})
+	elite.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": [], "notes_total": 24, "cards": elites, "cards_total": 18}))
 	await frames(1)
-	elite.show_tab(PerkShopScreen.TAB_CARDS)
+	elite.show_tab(KIT.TAB_CARDS)
 	await frames(1)
 	elite.archive_button("elite").grab_focus()
 	await frames(1)
@@ -134,11 +137,11 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	check_eq(EnemyPortraits.SCALE_OF.get(&"elite", &""), &"brute", "§9 the elite drawn at the brute's scale (bigger)")
 	elite.close()
 	screen = add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
-		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.TEACHER, "title": "Учитель", "scrap": 0, "rows": [], "tasks": [], "pages": [],
+		"notes": notes, "notes_total": 24, "cards": cards, "cards_total": 18}))
 	await frames(1)
 	picture = screen.find_child("ItemPicture", true, false) as Control
-	screen.show_tab(PerkShopScreen.TAB_NOTES)
+	screen.show_tab(KIT.TAB_NOTES)
 	await frames(1)
 	screen.archive_button("1").grab_focus()
 	await frames(1)

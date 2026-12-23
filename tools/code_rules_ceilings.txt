@@ -144,7 +144,7 @@ boundary-type | game/ui/fight_cursor.gd | 1 | game-developer-3 | step 5
 boundary-type | game/ui/heal_sign.gd | 2 | game-developer-3 | step 5
 boundary-type | game/ui/hero_caption.gd | 2 | game-developer-3 | step 5
 boundary-type | game/ui/perk_shop_screen.gd | 2 | game-developer-3 | step 5
-boundary-type | game/ui/run_overlay.gd | 2 | game-developer-3 | step 5
+boundary-type | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
 boundary-type | game/ui/talk_panel.gd | 1 | game-developer-3 | step 5
 boundary-type | game/ui/trophy_slots.gd | 1 | game-developer-3 | step 5
 boundary-type | game/waves/wave_director.gd | 7 | game-developer | step 2
@@ -300,7 +300,6 @@ foreign-emit | game/enemies/brigade_ring.gd | 1 | game-developer | step 1
 foreign-emit | game/enemies/brigade_throws.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/machine_press.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/palace/palace_floor.gd | 1 | game-developer | step 1
-foreign-emit | game/ui/event_choice_screen.gd | 1 | game-developer-3 | step 1
 foreign-id | game/art/aura_look.gd | 5 | game-developer-3 | step 1
 foreign-id | game/art/brigade_look.gd | 3 | game-developer-3 | step 1
 foreign-id | game/art/department_look.gd | 1 | game-developer-3 | step 1
@@ -682,7 +681,7 @@ gd-warning | game/run/director/events.gd | 2 | game-developer | step 3
 gd-warning | game/run/director/purchases.gd | 6 | game-developer | step 3
 gd-warning | game/run/director/rewards.gd | 5 | game-developer | step 3
 gd-warning | game/run/director/rooms.gd | 21 | game-developer | step 3
-gd-warning | game/run/director/talks.gd | 9 | game-developer | step 3
+gd-warning | game/run/director/talks.gd | 8 | game-developer | step 3
 gd-warning | game/run/easter/corridor_queue.gd | 2 | game-developer | step 3
 gd-warning | game/run/easter/corridor_view.gd | 1 | game-developer | step 3
 gd-warning | game/run/easter/easter_rooms.gd | 5 | game-developer | step 3
@@ -1393,7 +1392,6 @@ gd-warning | game/ui/decree_hud.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/drum_widget.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/edge_noise.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/end_screen.gd | 7 | game-developer-3 | step 5
-gd-warning | game/ui/event_choice_screen.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/fight_cursor.gd | 11 | game-developer-3 | step 5
 gd-warning | game/ui/first_hints.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/flash_warning.gd | 3 | game-developer-3 | step 5
@@ -1414,7 +1412,7 @@ gd-warning | game/ui/psychosis_arc.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/psychosis_bar.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/rest_choice_screen.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/run_cards.gd | 16 | game-developer-3 | step 5
-gd-warning | game/ui/run_overlay.gd | 8 | game-developer-3 | step 5
+gd-warning | game/ui/run_overlay.gd | 6 | game-developer-3 | step 5
 gd-warning | game/ui/run_stats_view.gd | 29 | game-developer-3 | step 5
 gd-warning | game/ui/settings_screen.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/talk_panel.gd | 3 | game-developer-3 | step 5
@@ -1455,10 +1453,10 @@ layer-frame | game/env/breakables.gd | 2 | game-developer | step 4
 layer-frame | game/player/player.gd | 3 | game-developer | step 1
 layer-frame | game/rooms/door.gd | 1 | game-developer | step 4
 layer-frame | game/rooms/env_target.gd | 4 | game-developer | step 4
-layer-frame | game/run/run_director.gd | 17 | game-developer | step 3
+layer-frame | game/run/run_director.gd | 16 | game-developer | step 3
 layer-frame | game/story/story_director.gd | 12 | game-developer-3 | step 5
 layer-frame | game/ui/game_hud.gd | 8 | game-developer-3 | step 5
-layer-frame | game/ui/run_overlay.gd | 15 | game-developer-3 | step 5
+layer-frame | game/ui/run_overlay.gd | 13 | game-developer-3 | step 5
 layer-frame | game/waves/wave_director.gd | 2 | game-developer | step 2
 legacy-knobs | drum/cooldown_scale | 1 | game-qa-setup | step 6
 legacy-knobs | drum/wheel | 1 | game-qa-setup | step 6
@@ -1955,7 +1953,7 @@ pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 47 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 148 | game-developer | step 3
+pub-size | game/run/run_director.gd | 138 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3
@@ -1963,7 +1961,7 @@ pub-size | game/run/upgrades.gd | 32 | game-developer | step 3
 pub-size | game/ui/debug_hud.gd | 32 | game-developer-3 | step 5
 pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5
 pub-size | game/ui/game_hud.gd | 48 | game-developer-3 | step 5
-pub-size | game/ui/perk_shop_screen.gd | 42 | game-developer-3 | step 5
+pub-size | game/ui/perk_shop_screen.gd | 37 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2

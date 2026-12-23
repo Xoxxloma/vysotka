@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
@@ -179,13 +180,13 @@ func test_nothing_seen_through_a_screen() -> bool:
 	for node in under:
 		check_eq(node.modulate.a, 1.0, "control: %s seen" % node.name)
 	var opens: Dictionary[String, Callable] = {
-		"the shop": func() -> void: overlay.perk_shop.open({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []}),
+		"the shop": func() -> void: (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).show_offer(ALLY_OFFER.new({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []})),
 		"the circle": func() -> void: _circle(overlay).show_offer(REORDER_OFFER.new(_drum(), func(_a: int, _b: int) -> bool: return false)),
 		"the choice of two": func() -> void: overlay.rest_choice.open(),
 		"«Перемена»'s list": func() -> void: overlay.swap_screen.open([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary]),
 	}
 	var shuts: Dictionary[String, Callable] = {
-		"the shop": overlay.perk_shop.close, "the circle": _circle(overlay).close,
+		"the shop": (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close, "the circle": _circle(overlay).close,
 		"the choice of two": overlay.rest_choice.close, "«Перемена»'s list": overlay.swap_screen.close,
 	}
 	for what: String in opens:

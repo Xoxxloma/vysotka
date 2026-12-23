@@ -3,6 +3,9 @@
 ## stick too.
 extends TestCase
 
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
+const KIT := preload("res://ui/perk_shop_kit.gd")
+
 
 var _size_was: Vector2i = Vector2i.ZERO
 
@@ -62,7 +65,7 @@ func _ally(who: StringName) -> PerkShopScreen:
 	MetaStore.set_steps(&"notebook", 2)
 	MetaStore.add_task_done(TeacherTasks.LESSON_CURSED)
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open(RunOverlay.ally_page(who))
+	screen.show_offer(ALLY_OFFER.of(who))
 	return screen
 
 
@@ -134,9 +137,9 @@ func test_a_list_taller_than_the_screen_scrolls() -> bool:
 	var rows: Array = []
 	for index in 30:
 		rows.append({"id": StringName("row_%d" % index), "title": "Строка %d" % index, "line": "эффект ступени",
-			"bought": 0, "steps": 1, "price": 10, "state": PerkShopScreen.STATE_BUY, "tier": 0, "kind": &"power"})
+			"bought": 0, "steps": 1, "price": 10, "state": KIT.STATE_BUY, "tier": 0, "kind": &"power"})
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
-	screen.open({"who": PerkShopScreen.DOCTOR, "title": "Врач", "scrap": 999, "rows": rows})
+	screen.show_offer(ALLY_OFFER.new({"who": PerkShopScreen.DOCTOR, "title": "Врач", "scrap": 999, "rows": rows}))
 	await frames(3)
 	check_eq(screen.get_viewport().get_visible_rect().size, Vector2(1600.0, 900.0), "control: the screen 1600 x 900")
 	check(screen.list_scrolls(), "thirty rows: the list scrolls")

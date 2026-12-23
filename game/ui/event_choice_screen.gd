@@ -1,11 +1,10 @@
 ## A resident's deals (§8ш.2): 2-3 rows, «Уйти» last, grey rows not chosen; the tree paused as
 ## RestChoiceScreen. A card a deal gives is shown after it (§8ш.3, show_card) with one row «Забрать».
 ## Keys: W/S, arrows, stick between rows; E, Enter, A or a click chooses; Esc, B or Start - «Уйти».
+## The screen of the run's deals' offer (ui/screens.gd): a row chosen is the offer's choice; the card its second step.
 class_name EventChoiceScreen
-extends Control
+extends OfferScreen
 
-## The row `id` chosen (LEAVE too); the screen is shut by then.
-signal chosen(id: StringName)
 ## The card shown (show_card) closed; the screen is shut by then.
 signal card_closed
 
@@ -19,6 +18,7 @@ const TAKE_KEY := &"EVENT_CARD_TAKE"
 const WIDTH := 900.0
 const ROW_HEIGHT := 46.0
 const COLOR_OFF := Color(0.5, 0.5, 0.52)
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _frozen_before: bool = false
 var _gamepad: bool = false
@@ -29,14 +29,14 @@ var _keys: Label
 var _card_slot: CenterContainer
 ## True while a card given is shown (show_card), not the deals.
 var _showing: bool = false
+## The deals' offer shown (null while shut or on a card).
+var _offer: EVENT_OFFER
 
 
 func _ready() -> void:
 	if name.is_empty() or name.begins_with("@"):
 		name = "EventChoiceScreen"
 	add_to_group(GROUP)
-	# §8ш.3: a card a deal gave, shown after it.
-	Events.card_shown.connect(show_card)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
@@ -59,7 +59,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		var focus := get_viewport().gui_get_focus_owner() as Button
 		if focus != null and _list.is_ancestor_of(focus) and not focus.disabled:
-			focus.pressed.emit()
+			choose(StringName(String(focus.name).trim_prefix("Row_")))
 		return
 	# The cross, the stick, the arrows: row to row, past the grey ones.
 	if event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"ui_up"):
@@ -77,28 +77,28 @@ func _input(event: InputEvent) -> void:
 		_step(-1 if key.physical_keycode == KEY_W else 1)
 
 
-## Opens with `title` (the resident's name) and `rows`: [{id, text, on}] in
-## order, «Уйти» added last.
-func open(title: String, rows: Array[Dictionary]) -> void:
+## Shows the deals' offer: its title (the resident's name) and its rows in order, «Уйти» last; another kind is not
+## this screen's.
+func show_offer(offer: Offer) -> bool:
+	var deals := offer as EVENT_OFFER
+	if deals == null:
+		return false
 	if not visible:
 		_frozen_before = get_tree().paused
-	_title.text = title
+	_offer = deals
+	_title.text = deals.title
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
 	_showing = false
 	_clear_card()
-	for each: Dictionary in rows:
-		_list.add_child(_row(StringName(each["id"]), String(each["text"]), bool(each.get("on", true))))
-	_list.add_child(_row(ResidentEvents.LEAVE, Strings.of(ResidentEvents.LEAVE_KEY), true))
+	for i in deals.ids.size():
+		_list.add_child(_row(deals.ids[i], deals.lines[i], deals.open[i]))
 	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	_focus_first()
-
-
-func is_open() -> bool:
-	return visible
+	return true
 
 
 ## The button of row `id`: "Row_<id>".
@@ -112,6 +112,7 @@ func show_card(title: String, card: Dictionary) -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
 	_showing = true
+	_offer = null
 	_title.text = title
 	for child in _list.get_children():
 		_list.remove_child(child)
@@ -151,7 +152,8 @@ func row_ids() -> Array[StringName]:
 	return out
 
 
-## Chooses row `id`: chosen(), the screen shut. False when shut, no such row or grey.
+## Chooses row `id`: the screen shut, the offer's choice; a card the deal gave shown after it. False when shut, no
+## such row or grey.
 func choose(id: StringName) -> bool:
 	if visible and _showing:
 		# A card given: any choice, Esc too, closes it.
@@ -162,8 +164,13 @@ func choose(id: StringName) -> bool:
 	var button := row(id)
 	if not visible or button == null or button.disabled:
 		return false
+	var offer := _offer
+	_offer = null
 	_hide()
-	chosen.emit(id)
+	if offer != null:
+		offer.choose(id)
+		if not offer.card.is_empty():
+			show_card(offer.title, offer.card)
 	return true
 
 
@@ -187,6 +194,7 @@ func _hide() -> void:
 	visible = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
+	_shut_hold()
 
 
 func _row(id: StringName, text: String, on: bool) -> Button:

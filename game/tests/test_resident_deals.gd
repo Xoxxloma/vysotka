@@ -7,6 +7,7 @@ const SOURCE := &"test_resident_deals"
 const MAIN_SCENE := preload("res://main.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -52,7 +53,7 @@ func _deals(event: StringName, seed: int) -> Resident:
 
 
 func _row(choice: StringName) -> Dictionary:
-	for row in _director.event_rows():
+	for row in _director.services.events.event_rows():
 		if StringName(row["id"]) == choice:
 			return row
 	return {}
@@ -70,12 +71,12 @@ func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
 	await _deals(ResidentEvents.QUEUE, 2601)
 	_director.run.scrap = 30
 	check(not bool(_row(&"opt_1").get("on", true)), "§8ш.6 30 of 40: grey")
-	check(not _director.choose_event(&"opt_1"), "not taken")
+	check(not _director.services.events.choose_event(&"opt_1"), "not taken")
 	_director.run.scrap = 50
 	var taken := 0
 	for id in _director.run.upgrades:
 		taken += int(_director.run.upgrades[id])
-	check(_director.choose_event(&"opt_1"), "bought")
+	check(_director.services.events.choose_event(&"opt_1"), "bought")
 	check_eq(_director.run.scrap, 10, "§8ш.6 the fixed 40")
 	var now := 0
 	for id in _director.run.upgrades:
@@ -88,19 +89,21 @@ func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
 ## card that came into the run shown on the screen till closed (E, A, Esc).
 func test_queue_shows_the_card_it_gave() -> bool:
 	await _deals(ResidentEvents.QUEUE, 2611)
-	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
+	var screen := ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 	var row := _row(&"opt_1")
 	check(not row.has("card") and String(row.get("text", "")).contains("случайное улучшение"), "§8ш.3 before it is paid the row as it was, no card: %s" % row.get("text", ""))
 	# The deals open on a screen of the test's own (the overlay's would leave the event).
 	var deals := EventChoiceScreen.new()
 	add_node(deals)
-	deals.open("Очередь", _director.event_rows())
+	deals.show_offer(EVENT_OFFER.new("Очередь", _director.services.events.event_rows()))
 	check(deals.shown_card() == null, "47.2 no card before the payment")
 	deals.queue_free()
 	tree.paused = false
 	_director.run.scrap = 50
 	var before := _director.run.upgrades.duplicate()
-	check(_director.choose_event(&"opt_1"), "bought")
+	# Bought on the overlay's screen of his deals' offer.
+	_director.services.events.offer_event()
+	check(screen.choose(&"opt_1"), "bought")
 	var given := &""
 	for id: StringName in _director.run.upgrades:
 		if int(_director.run.upgrades[id]) > int(before.get(id, 0)):
@@ -118,7 +121,7 @@ func test_queue_shows_the_card_it_gave() -> bool:
 func test_snitch_paid_the_next_elite_has_no_shield() -> bool:
 	await _deals(ResidentEvents.SNITCH, 2602)
 	_director.run.scrap = 25
-	check(_director.choose_event(&"opt_1"), "paid")
+	check(_director.services.events.choose_event(&"opt_1"), "paid")
 	check_eq(_director.run.scrap, 5, "§8ш.3 -20")
 	check_eq(_director.run.bare_elites, 1, "the next elite's shield off")
 	# A wave of the loop with the shield drawn for every elite: the first comes bare.
@@ -143,7 +146,7 @@ func test_snitch_paid_the_next_elite_has_no_shield() -> bool:
 func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
 	await _deals(ResidentEvents.SNITCH, 2603)
 	_director.run.scrap = 0
-	check(_director.choose_event(&"opt_2"), "told on")
+	check(_director.services.events.choose_event(&"opt_2"), "told on")
 	check_eq(_director.run.scrap, 30, "§8ш.3 +30")
 	check_eq(_director.run.extra_waves, 1, "a wave more due")
 	# A fighting room after it (or, with none, the first of the tier).
@@ -170,7 +173,7 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 	var offered: Array[StringName] = []
 	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var hp := _health().hp
-	check(_director.choose_event(&"opt_2"), "catch the wave")
+	check(_director.services.events.choose_event(&"opt_2"), "catch the wave")
 	check_near(hp - _health().hp, 20.0, "§8ш.6 20 health", 0.01)
 	check_eq(offered.size(), 2, "§8ш.6 a choice of 2")
 	for id in offered:
@@ -188,7 +191,7 @@ func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 	var offered: Array[StringName] = []
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var hp := _health().hp
-	check(_director.choose_event(&"opt_1"), "the cat down")
+	check(_director.services.events.choose_event(&"opt_1"), "the cat down")
 	check_near(hp - _health().hp, 25.0, "§8ш.6 25 health", 0.01)
 	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
 	if not offered.is_empty():
@@ -206,7 +209,7 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	var offered: Array[StringName] = []
 	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var scrap := _director.run.scrap
-	check(_director.choose_event(&"opt_1"), "exchange")
+	check(_director.services.events.choose_event(&"opt_1"), "exchange")
 	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
 	if not offered.is_empty():
 		var chambers := _director.augment_chambers(offered[0])
@@ -223,7 +226,7 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	await _deals(ResidentEvents.OFF_SHIFT, 2607)
 	check(not _director.is_rest_room(), "control: no rest room")
-	check(_director.choose_event(&"opt_1"), "reorder")
+	check(_director.services.events.choose_event(&"opt_1"), "reorder")
 	check(_director.reorder_open(), "§8ш.3 the chambers' reorder open, free")
 	var screen := (_scene.get(&"overlay") as RunOverlay).screen(REORDER_OFFER.KIND) as ChamberReorderScreen
 	check(screen.is_open(), "its screen")
@@ -237,7 +240,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	var hp := _health().hp
 	var row := _row(&"opt_2")
 	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("5"), "§8ш.6 +5 %% left of the cap: %s" % row.get("text"))
-	check(_director.choose_event(&"opt_2"), "the fists")
+	check(_director.services.events.choose_event(&"opt_2"), "the fists")
 	check_near(hp - _health().hp, 20.0, "§8ш.3 20 health", 0.01)
 	check_near(_director.run.punch_tier, 0.05, "§8ш.6 within the cap")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "the fists at +30 %%", 0.001)

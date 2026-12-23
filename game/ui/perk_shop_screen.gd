@@ -1,18 +1,11 @@
 ## The shelter screen of one of the three (§8л.5): the doctor's and the engineer's permanent upgrades, the teacher's
 ## notebook (§8л.12; tabs «Задания», «Записки», «Картотека», §8ч.3). Tree paused while open; Esc closes it and the
 ## talk goes on. All rows fit 1280 × 720 unscrolled (§8м.1, §8яу.21); no red or teal: nothing here is a danger or the hero.
+## The screen of the run's offer of one of the three (ui/screens.gd): it asks by the offer (a row bought - E, Enter, A
+## or a click on a row with a step to sell; the reset; an archive's item shown for the first time) and shows the
+## page the offer gives anew; Esc shuts it and closes the offer, the talk goes on.
 class_name PerkShopScreen
-extends Control
-
-## E (Enter, A, a click) on a row with a step to sell («купить», «мало лома»).
-signal buy_asked(id: StringName)
-## The reset confirmed (the engineer's, §8л.6).
-signal reset_confirmed
-## The screen closed (Esc): the talk goes on.
-signal closed
-## §8ч.3: a note or a card shown for the first time - `kind` TAB_NOTES / TAB_CARDS,
-## `id` its page's "id" (the owner marks it read: Archive.read_note / read_card).
-signal archive_read(kind: StringName, id: String)
+extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
@@ -22,18 +15,8 @@ const GROUP := &"perk_shop"
 const DOCTOR := &"doctor"
 const ENGINEER := &"engineer"
 const TEACHER := &"teacher"
-## A row's state, as the owner gives it (MetaPerks.rows): the kit's words, named on the screen for its callers.
-const STATE_BUY := KIT.STATE_BUY
-const STATE_SHORT := KIT.STATE_SHORT
-const STATE_DONE := KIT.STATE_DONE
-const STATE_LOCKED := KIT.STATE_LOCKED
-const STATE_SOON := KIT.STATE_SOON
 ## The rows Enter asks the owner to buy (it decides by the scrap it has now).
-const SELLING: Array[StringName] = [STATE_BUY, STATE_SHORT]
-## A task's state on the teacher's screen (the kit's).
-const TASK_ACTIVE := KIT.TASK_ACTIVE
-const TASK_DONE := KIT.TASK_DONE
-const TASK_QUEUED := KIT.TASK_QUEUED
+const SELLING: Array[StringName] = [KIT.STATE_BUY, KIT.STATE_SHORT]
 
 const TEXT_BUY := &"SHOP_TEXT_BUY"
 const TEXT_SHORT := &"SHOP_TEXT_SHORT"
@@ -53,48 +36,32 @@ const KEYS := &"SHOP_KEYS"
 const KEYS_TEACHER := &"SHOP_KEYS_TEACHER"
 const KEYS_RESET := &"SHOP_KEYS_RESET"
 const KEYS_PAGE := &"SHOP_KEYS_PAGE"
-## §8ч.3: the notebook's tabs (the kit's), the archive's keys.
-const TAB_TASKS := KIT.TAB_TASKS
-const TAB_NOTES := KIT.TAB_NOTES
-const TAB_CARDS := KIT.TAB_CARDS
-const TABS: Array[StringName] = KIT.TABS
+## §8ч.3: the archive's keys.
 const KEYS_ARCHIVE := &"ARCHIVE_KEYS"
-## A card's plate's plain rim (an elite met: red).
-const PICTURE_EDGE := KIT.PICTURE_EDGE
 ## The teacher's panel at least this high (its tallest tab: all 24 notes, the
 ## longest of them) - its tabs change, its head stays.
 const TEACHER_HEIGHT := 760.0
-## Our own (§8и.6): the name, the focus, the steps bought.
-const COLOR_OURS := KIT.COLOR_OURS
 ## The world's technology (art bible §2.7), dim: the scrap.
 const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
-const COLOR_LOCKED := KIT.COLOR_LOCKED
-const COLOR_DONE := KIT.COLOR_DONE
 
-## One width for the three (the kit's).
-const WIDTH := KIT.WIDTH
-const PADDING := KIT.PADDING
 ## The panel within the screen, this much off its top and foot; a taller list scrolls (the focus followed, the
 ## wheel, the right stick STICK_SCROLL px a second).
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
-const ROW_HEIGHT := KIT.ROW_HEIGHT
-const ROW_GAP := KIT.ROW_GAP
+## A row's words this far in from its edges (the kit's) - RestChoiceScreen's reading of it till it reads the kit.
+const ROW_MARGIN := KIT.ROW_MARGIN
 ## Between the head, its rule, the list and the keys.
 const BLOCK_GAP := 4
 ## The ally's name over his rows.
 const NAME_FONT := UiStyle.FONT_HEADING + 8
-## A row's words this far in from its edges: the inset of its button (the kit's).
-const ROW_MARGIN := KIT.ROW_MARGIN
 ## The parts: a row's line, the teacher's notebook and tabs, the archive's tab, the reset's question.
 const ROW := preload("res://ui/perk_shop_row.gd")
 const NOTEBOOK := preload("res://ui/perk_shop_notebook.gd")
 const TABS_STRIP := preload("res://ui/perk_shop_tabs.gd")
 const ARCHIVE := preload("res://ui/perk_shop_archive.gd")
 const QUESTION := preload("res://ui/perk_shop_question.gd")
-## §8л.5: the Esc that shut it is no key of the talk under it (BasementTalk reads Esc by polling).
-const MODAL_HOLD := preload("res://core/modal_hold.gd")
+const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 
 var _who: StringName = &""
 var _page: Dictionary = {}
@@ -103,7 +70,8 @@ var _rows: Dictionary[StringName, Dictionary] = {}
 var _focusables: Array[Control] = []
 var _frozen_before: bool = false
 var _gamepad: bool = false
-var _hold: MODAL_HOLD
+## The offer shown (null while shut): its page, its asks.
+var _offer: ALLY_OFFER
 var _reading_id: StringName = &""
 
 var _panel: PanelContainer
@@ -130,14 +98,9 @@ var _reading_title: Label
 var _reading_text: Label
 var _keys: Label
 ## §8ч.3: the tab shown, the tabs' strip, the archive's tab.
-var _tab: StringName = TAB_TASKS
+var _tab: StringName = KIT.TAB_TASKS
 var _tabs: TABS_STRIP
 var _archive: ARCHIVE
-
-
-func _init() -> void:
-	_hold = MODAL_HOLD.new(is_visible)
-	add_child(_hold, false, Node.INTERNAL_MODE_BACK)
 
 
 func _ready() -> void:
@@ -193,24 +156,44 @@ func _input(event: InputEvent) -> void:
 		_step_focus(1)
 
 
-## Shows the screen of `page`:
+## Shows the page of the offer of one of the three (its kind this screen's) and asks by it; another kind is not this
+## screen's.
+func show_offer(offer: Offer) -> bool:
+	var ally := offer as ALLY_OFFER
+	if ally == null:
+		return false
+	if _offer != null and _offer.paged.is_connected(_on_paged):
+		_offer.paged.disconnect(_on_paged)
+	_offer = ally
+	ally.paged.connect(_on_paged)
+	_open(ally.page)
+	return true
+
+
+## The offer's page given anew (a purchase, the reset, F1's): the rows anew.
+func _on_paged() -> void:
+	if _offer != null:
+		refresh(_offer.page)
+
+
+## Shows the screen of `page` (ALLY_OFFER's page):
 ##   "who": DOCTOR / ENGINEER / TEACHER, "title": the ally's name ("Врач"),
 ##   "scrap": the player's scrap,
 ##   "rows": MetaPerks.rows(who) - [{"id", "title", "line" (the next step's
 ##     effect; the last one's when all is bought), "bought", "steps", "price" (the
-##     next step's), "state" (STATE_*), "tier" (the tier a locked row waits for:
+##     next step's), "state" (KIT.STATE_*), "tier" (the tier a locked row waits for:
 ##     2, 3, 4), "note" (optional: the state's words instead of the usual)}],
 ##   "reset": the scrap the reset returns (the engineer's; absent or -1: no reset),
 ##   "tasks": TeacherTasks.tasks() - [{"id", "kind" («урок»), "text", "note" (the
 ##     teacher's observation over it, "" for none), "perk" (its name, "" for
-##     none), "state" (TASK_*)}],
+##     none), "state" (KIT.TASK_*)}],
 ##   "pages": the pages of lore open - [{"id", "title", "text"}] (the teacher's).
 ## The tree is paused while it is open.
-func open(page: Dictionary) -> void:
+func _open(page: Dictionary) -> void:
 	if not visible:
 		_frozen_before = get_tree().paused
 	# §8ч.3: the notebook opens on «Задания».
-	_tab = TAB_TASKS
+	_tab = KIT.TAB_TASKS
 	_gamepad = Settings.is_gamepad()
 	_fill(page)
 	# §8о.2: his line of «задания и покупки», another each time it opens.
@@ -264,12 +247,12 @@ func close() -> void:
 	_reading.visible = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
-	_hold.shut()
-	closed.emit()
-
-
-func is_open() -> bool:
-	return visible
+	_shut_hold()
+	var offer := _offer
+	_offer = null
+	if offer != null:
+		offer.paged.disconnect(_on_paged)
+		offer.close()
 
 
 # --- the notebook's tabs (§8ч.3) ------------------------------------------------
@@ -293,7 +276,7 @@ func tab() -> StringName:
 ## Shows the notebook's tab `tab`: the focus on its first unread (else its
 ## first); false when not the teacher's, not a tab, or a page or the question open.
 func show_tab(tab_id: StringName) -> bool:
-	if not visible or _who != TEACHER or not TABS.has(tab_id) or _reading.visible or is_asking_reset():
+	if not visible or _who != TEACHER or not KIT.TABS.has(tab_id) or _reading.visible or is_asking_reset():
 		return false
 	_tab = tab_id
 	_apply_tab()
@@ -304,8 +287,8 @@ func show_tab(tab_id: StringName) -> bool:
 
 ## The next tab (`step` 1) or the one before (-1), round.
 func step_tab(step: int) -> void:
-	var at := TABS.find(_tab)
-	show_tab(TABS[posmod(at + step, TABS.size())])
+	var at := KIT.TABS.find(_tab)
+	show_tab(KIT.TABS[posmod(at + step, KIT.TABS.size())])
 
 
 ## The archive's item `id` of the tab shown (Note_<id> / Card_<id>), null if none.
@@ -343,7 +326,7 @@ func who() -> StringName:
 	return _who
 
 
-## Buys the row `id` as Enter on it would: buy_asked() for a row that has a step
+## Buys the row `id` as Enter on it would: the offer's buy() for a row that has a step
 ## to sell - «купить» or «мало лома» (the scrap may have come since the rows were
 ## given: F1, a test; the owner's MetaPerks.buy decides). A locked row, one all
 ## bought and the notebook's «скоро» ask nothing.
@@ -353,7 +336,8 @@ func buy(id: StringName) -> bool:
 	if not SELLING.has(_rows[id].get("state", &"")):
 		return false
 	_bought = true
-	buy_asked.emit(id)
+	if _offer != null:
+		_offer.buy(id)
 	return true
 
 
@@ -420,7 +404,8 @@ func confirm_reset() -> bool:
 	if not is_asking_reset():
 		return false
 	cancel_reset()
-	reset_confirmed.emit()
+	if _offer != null:
+		_offer.reset()
 	return true
 
 
@@ -440,7 +425,7 @@ func cancel_reset() -> void:
 func task_info(id: StringName) -> Dictionary:
 	for task: Dictionary in _page.get("tasks", []):
 		if task.get("id", &"") == id:
-			return {"text": KIT.task_line(task), "state": task.get("state", TASK_ACTIVE)}
+			return {"text": KIT.task_line(task), "state": task.get("state", KIT.TASK_ACTIVE)}
 	return {}
 
 
@@ -491,15 +476,15 @@ static func state_text(info: Dictionary) -> String:
 	if info.has("note") and not str(info["note"]).is_empty():
 		return str(info["note"])
 	match info.get("state", &""):
-		STATE_BUY:
+		KIT.STATE_BUY:
 			return Strings.of(TEXT_BUY)
-		STATE_SHORT:
+		KIT.STATE_SHORT:
 			return Strings.of(TEXT_SHORT)
-		STATE_DONE:
+		KIT.STATE_DONE:
 			return Strings.of(TEXT_DONE)
-		STATE_SOON:
+		KIT.STATE_SOON:
 			return Strings.of(TEXT_NOTEBOOK_SOON)
-		STATE_LOCKED:
+		KIT.STATE_LOCKED:
 			# A row of the tier right after the run's first (TierDef.base) waits for that tier's boss to fall.
 			var tier := int(info.get("tier", 2))
 			return Strings.of(TEXT_LOCKED_BOSS) if Tiers.def(tier - 1).base else Strings.of(TEXT_LOCKED_TIER) % tier
@@ -553,7 +538,7 @@ func _fill(page: Dictionary) -> void:
 		var pages: Array = page.get("pages", [])
 		_focusables.append_array(_notebook.fill(tasks, pages))
 	else:
-		_tab = TAB_TASKS
+		_tab = KIT.TAB_TASKS
 	_apply_tab()
 
 
@@ -562,8 +547,8 @@ func _row_button(id: StringName) -> Button:
 	var button := Button.new()
 	button.name = "Row_%s" % id
 	button.focus_mode = Control.FOCUS_ALL
-	button.custom_minimum_size.y = ROW_HEIGHT
-	UiStyle.row_button(button, COLOR_OURS)
+	button.custom_minimum_size.y = KIT.ROW_HEIGHT
+	UiStyle.row_button(button, KIT.COLOR_OURS)
 	button.pressed.connect(buy.bind(id))
 	# §8э.2: the mouse takes the focus, never from the stick.
 	UiFocus.hover(button)
@@ -574,7 +559,7 @@ func _row_button(id: StringName) -> Button:
 ## an archive's its list and text; the strip the teacher's only.
 func _apply_tab() -> void:
 	var teacher := _who == TEACHER
-	var tasks := not teacher or _tab == TAB_TASKS
+	var tasks := not teacher or _tab == KIT.TAB_TASKS
 	_tabs.visible = teacher and not _reading.visible
 	_list.visible = tasks
 	_notebook.visible = teacher and tasks
@@ -640,7 +625,17 @@ func is_shown_silhouette() -> bool:
 ## the focus's change).
 func _on_item_read(id: String) -> void:
 	_tabs.refresh(_page, _tab, _who == TEACHER)
-	archive_read.emit.call_deferred(_tab, id)
+	_tell_read.call_deferred(_offer, _tab, id)
+
+
+## §8ч.3: the offer told of the note or the card of the tab `tab_id` read (its page's "id").
+func _tell_read(offer: ALLY_OFFER, tab_id: StringName, id: String) -> void:
+	if offer == null:
+		return
+	if tab_id == KIT.TAB_NOTES:
+		offer.read_note(int(id))
+	elif tab_id == KIT.TAB_CARDS:
+		offer.read_card(StringName(id))
 
 
 # --- focus ----------------------------------------------------------------------
@@ -652,7 +647,7 @@ func _focus_first() -> void:
 		return
 	for control in _focusables:
 		var id := StringName(control.name.trim_prefix("Row_"))
-		if control.name.begins_with("Row_") and _rows.has(id) and _rows[id].get("state", &"") == STATE_BUY:
+		if control.name.begins_with("Row_") and _rows.has(id) and _rows[id].get("state", &"") == KIT.STATE_BUY:
 			control.grab_focus()
 			return
 	if not _focusables.is_empty():
@@ -700,7 +695,7 @@ func _refresh_keys() -> void:
 		_keys.text = UiFocus.keys_for(KEYS_PAGE, _gamepad)
 	elif _question.visible:
 		_keys.text = UiFocus.keys_for(KEYS_RESET, _gamepad)
-	elif _who == TEACHER and _tab != TAB_TASKS:
+	elif _who == TEACHER and _tab != KIT.TAB_TASKS:
 		_keys.text = UiFocus.keys_for(KEYS_ARCHIVE, _gamepad)
 	elif _who == TEACHER:
 		_keys.text = UiFocus.keys_for(KEYS_TEACHER, _gamepad)
@@ -732,10 +727,10 @@ func _build_frame() -> VBoxContainer:
 	var centre := UiStyle.modal_centre(self)
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
-	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(COLOR_OURS, 0.55)))
-	_panel.custom_minimum_size.x = WIDTH
+	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(KIT.COLOR_OURS, 0.55)))
+	_panel.custom_minimum_size.x = KIT.WIDTH
 	centre.add_child(_panel)
-	var margin := UiStyle.margin(PADDING)
+	var margin := UiStyle.margin(KIT.PADDING)
 	_panel.add_child(margin)
 	var column := VBoxContainer.new()
 	column.name = "Column"
@@ -752,7 +747,7 @@ func _build_head(column: VBoxContainer) -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_theme_constant_override(&"separation", 18)
 	column.add_child(head)
-	_name = UiStyle.label("", NAME_FONT, COLOR_OURS)
+	_name = UiStyle.label("", NAME_FONT, KIT.COLOR_OURS)
 	_name.name = "Name"
 	head.add_child(_name)
 	_subtitle = UiStyle.label("", UiStyle.FONT_HEADING, UiStyle.COLOR_TEXT_DIM)
@@ -766,7 +761,7 @@ func _build_head(column: VBoxContainer) -> void:
 	head.add_child(_scrap)
 	var rule := ColorRect.new()
 	rule.name = "Rule"
-	rule.color = Color(COLOR_OURS, 0.35)
+	rule.color = Color(KIT.COLOR_OURS, 0.35)
 	rule.custom_minimum_size.y = 2.0
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(rule)
@@ -799,10 +794,10 @@ func _build_list(column: VBoxContainer) -> void:
 	_list = VBoxContainer.new()
 	_list.name = "Rows"
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_list.add_theme_constant_override(&"separation", ROW_GAP)
+	_list.add_theme_constant_override(&"separation", KIT.ROW_GAP)
 	_main.add_child(_list)
 	_reset = KIT.flat_button("Reset", "", UiStyle.FONT_BODY)
-	_reset.custom_minimum_size.y = ROW_HEIGHT + 4.0
+	_reset.custom_minimum_size.y = KIT.ROW_HEIGHT + 4.0
 	_reset.pressed.connect(ask_reset)
 	_reset.visible = false
 	_main.add_child(_reset)
@@ -822,10 +817,10 @@ func _build_reading() -> void:
 	_reading.add_theme_constant_override(&"separation", 14)
 	_reading.visible = false
 	_body.add_child(_reading)
-	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
+	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, KIT.COLOR_OURS)
 	_reading_title.name = "PageTitle"
 	_reading.add_child(_reading_title)
-	_reading_text = KIT.wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, WIDTH - PADDING * 2.0 - 40.0)
+	_reading_text = KIT.wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, KIT.WIDTH - KIT.PADDING * 2.0 - 40.0)
 	_reading_text.name = "PageText"
 	_reading.add_child(_reading_text)
 

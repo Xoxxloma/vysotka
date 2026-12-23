@@ -45,22 +45,16 @@ signal path_edited(path: StringName, change: String)
 signal talk_changed(ally: BasementAlly)
 ## The shelter's entry line said now: who says it and its text's key; `who` &"" - over.
 signal bark_changed(who: StringName, text: StringName)
-## Rules §8л.5: E in a talk opens the screen of `who` (BasementAlly.*).
-signal ally_screen_asked(who: StringName)
 ## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the record.
 signal meta_laid(laid: MetaExit)
 ## Rules §8ф.4: the Housekeeper's core fell - the pass counted (MetaStore.passes: `passes`), the roof's enemies down;
 ## the breakthroughs, the light's and the hatch's spots (roof_spots()). The run is won roof/fall_sec later unless
 ## hold_roof() was called (§8х); Events.roof_core_fell the same.
 signal core_fell(passes: int, breakthroughs: int, light: Vector3, hatch: Vector3)
-## Rules §8ч.1: a note left in a cleared room / picked up.
+## Rules §8ч.1: a note left in a cleared room.
 signal note_dropped(note: int)
-signal note_picked(note: int)
 ## Rules §8щ.1: the boss down and the run going on - its trophy lies.
 signal trophy_dropped(pickup: AugmentPickup)
-## Rules §8ш.2: a resident's deals to choose (the overlay's EventChoiceScreen; choose_event): his name,
-## [{id, text, on}] («Уйти» added).
-signal event_offered(title: String, rows: Array[Dictionary])
 ## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
 ## cost and gave.
 signal event_done(deal: EventDeal)
@@ -292,15 +286,14 @@ func _pass_on_word() -> void:
 	s.purchases.module_choice_offered.connect(module_choice_offered.emit)
 	s.purchases.offer_due.connect(offer_due.emit)
 	s.events.stage_due.connect(stage_due.emit)
-	s.events.event_offered.connect(event_offered.emit)
+	s.events.offer_due.connect(offer_due.emit)
 	s.events.event_done.connect(event_done.emit)
 	s.talks.house_plate.connect(house_plate.emit)
 	s.talks.talk_changed.connect(talk_changed.emit)
 	s.talks.bark_changed.connect(bark_changed.emit)
-	s.talks.ally_screen_asked.connect(ally_screen_asked.emit)
 	s.talks.module_choice_offered.connect(module_choice_offered.emit)
 	s.talks.note_dropped.connect(note_dropped.emit)
-	s.talks.note_picked.connect(note_picked.emit)
+	s.talks.offer_due.connect(offer_due.emit)
 	s.bosses.stage_due.connect(stage_due.emit)
 	s.bosses.core_fell.connect(core_fell.emit)
 	s.bosses.trophy_dropped.connect(trophy_dropped.emit)
@@ -517,12 +510,6 @@ func basement_exit() -> BasementExit:
 func talking_ally() -> BasementAlly:
 	var talk := basement_talk()
 	return talk.talking_ally() if talk != null else null
-
-
-## The line of `ally`'s purchase on the talk's panel, the key of the device in it.
-func talk_offer(ally: BasementAlly) -> String:
-	var talk := basement_talk()
-	return talk.offer_text(ally) if talk != null else ally.offer_text()
 
 
 # --- the lasting purchases (rules §8л) ---------------------------------------------
@@ -968,14 +955,6 @@ func roof_spots() -> Dictionary:
 ## The room's resident (null with none).
 func resident() -> Resident:
 	return services.events.resident if services.events.resident != null and is_instance_valid(services.events.resident) else null
-
-
-func event_rows() -> Array[Dictionary]:
-	return services.events.event_rows()
-
-
-func choose_event(choice: StringName) -> bool:
-	return services.events.choose_event(choice)
 
 
 ## A boss's entrance playing now (§8о.4, §8у.7, §8ф.5: its call taken by the stage and still playing).

@@ -4,9 +4,10 @@
 extends TestCase
 
 const SOURCE := &"test_talk_again48"
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
-const NoteReader := preload("res://ui/note_reader.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -86,7 +87,7 @@ func _tap(action: StringName) -> void:
 
 
 func _screen() -> EventChoiceScreen:
-	return (_scene.get(&"overlay") as RunOverlay).event_choice
+	return ((_scene.get(&"overlay") as RunOverlay).screen(EVENT_OFFER.KIND) as EventChoiceScreen)
 
 
 ## E by him, then E through his lines till his deals' screen opens (true) or the
@@ -202,7 +203,7 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	var said := await _again()
 	check(not said.is_empty() and said != Strings.of(&"EVENT_MOONSHINE_LINE_2"), "§48.8 his short line, not his deal: %s" % said)
 	check_near(health.hp - hp, 40.0, "§48.8 the drink given once", 0.01)
-	check(not _director.choose_event(&"opt_1"), "§48.8 his deal never twice")
+	check(not _director.services.events.choose_event(&"opt_1"), "§48.8 his deal never twice")
 	said = await _again()
 	check(not said.is_empty(), "§48.8 and again")
 	var log: RunLog = _scene.get(&"run_log")
@@ -246,7 +247,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		check(_resident_talk() == null, "§48.8 E by the note: the note, no talk")
 		# §8ч.1: the note opens at once, the world still; E shuts it after its
 		# first moment - and that E opens no talk either.
-		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader as NoteReader
+		var reader := (_scene.get(&"overlay") as RunOverlay).screen(NOTE_OFFER.KIND)
 		check(reader != null and reader.is_open(), "control: the note open (48.6)")
 		await seconds(0.4)
 		await _event(&"interact")

@@ -106,7 +106,7 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	Upgrades.apply(_director.run.upgrades)
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	health.heal(health.max_hp)
-	check(_director.choose_event(&"opt_2"), "his exchange chosen")
+	check(_director.services.events.choose_event(&"opt_2"), "his exchange chosen")
 	await physics_frames(2)
 	var overlay := _overlay()
 	check(overlay.swap_screen.is_open(), "his list open")

@@ -4,11 +4,11 @@
 ## neighbour, tells by its own signals. No class_name: preload("res://run/director/events.gd").
 extends Node
 
-## The director's signals of the same names (it passes them on): his talk due on the stage (§8ш.2), his deals to
-## choose (§8ш.2), a deal done (§8ш.4).
+## The director's signals of the same names (it passes them on): his talk due on the stage (§8ш.2), a deal done
+## (§8ш.4); a choice offered (П11: the director's offer_due - his deals, §8ш.2).
 signal stage_due(cue: STAGE_CUE)
-signal event_offered(title: String, rows: Array[Dictionary])
 signal event_done(deal: EventDeal)
+signal offer_due(offer: Offer)
 
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
@@ -19,6 +19,7 @@ const STRAY_AFTER_SEC := 0.5
 const STAGE_CUE := preload("res://core/stage_cue.gd")
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const EventsPort := preload("res://run/director/events_port.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var port: EventsPort
 ## Rules §8ш: the room's resident, his talk (the last call for it on the stage), his event, the stray thing's
@@ -29,6 +30,10 @@ var event_id: StringName = &""
 var event_stray: StringName = &""
 ## §8ш.3: the foreman's competition on in his room.
 var foreman_fight: bool = false
+## His deals' offer sent last (its card the queue's deal gives, §8ш.3, set as it is answered); null before.
+var _deals: EVENT_OFFER
+## True while a row of it chosen is being done.
+var _answering: bool = false
 ## §8яц.3: the foreman's «Норма» on his man this competition (its record).
 const FOREMAN_NORM := preload("res://run/foreman_norm.gd")
 var _norm: RefCounted
@@ -344,8 +349,7 @@ func _do_event(choice: StringName, deal: EventDeal) -> void:
 			if not ids.is_empty():
 				port.grant_upgrade(ids[0])
 				deal.upgrade = ids[0]
-				# §8ш.3: the card drawn shown till closed, so the player sees what came.
-				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(port.live.run, ids[0]), port.live.run))
+				_give_card(ids[0])
 		[ResidentEvents.SNITCH, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), deal)
 			port.live.run.bare_elites += 1
@@ -390,6 +394,15 @@ func _do_event(choice: StringName, deal: EventDeal) -> void:
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
 			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), deal)
 			_event_pay_scrap(roundi(float(port.live.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), deal)
+
+
+## §8ш.3: the card of upgrade `id` a deal gave, shown till closed so the player sees what came - the second step of
+## his deals' offer being answered (Events.card_shown: its sound).
+func _give_card(id: StringName) -> void:
+	var card := Styles.marked(Upgrades.card(port.live.run, id), port.live.run)
+	if _answering:
+		_deals.card = card
+	Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), card)
 
 
 ## The stray thing's own deal - the drip health for psychosis, the notebook its
@@ -554,6 +567,17 @@ func _event_psychosis(amount: float, deal: EventDeal) -> void:
 		deal.psychosis -= port.drum().relieve(-amount)
 
 
-## The deals of the event: event_offered (the overlay opens the choice).
+## The deals of the event offered (П11: offer_due): a row chosen on its screen is choose_event's. Taken by nobody (no
+## interface) it closes and nothing is chosen: his deals stay open (choose_event).
 func offer_event() -> void:
-	event_offered.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), event_rows())
+	_deals = EVENT_OFFER.new(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), event_rows())
+	_deals.chosen.connect(_on_deal_chosen)
+	offer_due.emit(_deals)
+	_deals.after_sent()
+
+
+## A row of his deals' offer chosen: choose_event's, the card it gives on the offer.
+func _on_deal_chosen(choice: StringName) -> void:
+	_answering = true
+	choose_event(choice)
+	_answering = false

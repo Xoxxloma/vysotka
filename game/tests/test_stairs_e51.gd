@@ -4,10 +4,10 @@
 extends TestCase
 
 const SOURCE := &"test_stairs_e51"
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SoakStyles := preload("res://tests/soak/soak_styles.gd")
-const NoteReader := preload("res://ui/note_reader.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 
 var _scene: Node
@@ -175,8 +175,8 @@ func test_the_bot_shuts_a_note_s_window() -> bool:
 	MetaPerks.open_tier(2)
 	await _run(5185)
 	check(not SoakStyles.shut_note(tree, 0), "control: no window - nothing to shut")
-	var reader := _overlay().note_reader as NoteReader
-	reader.open(1)
+	var reader := _overlay().screen(NOTE_OFFER.KIND)
+	reader.show_offer(NOTE_OFFER.new(1))
 	await frames(2)
 	check(reader.is_open() and tree.paused, "control: a note's window open, the game stands")
 	var frame := 0
