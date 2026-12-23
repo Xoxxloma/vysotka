@@ -100,21 +100,12 @@ const STAGE_CUE := preload("res://core/stage_cue.gd")
 ## Rules §8л.12-13: the teacher's notebook in a run.
 const TEACHER_RUN := preload("res://run/teacher_run.gd")
 
-## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
-## enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd -> module_db.gd -> styles.gd), and a
-## preload on such a cycle is an empty scene if the enemy's loads first.
-const PICKUP_PATH := "res://pickups/module_pickup.tscn"
 static var _default_scenes: Dictionary[StringName, PackedScene] = {}
-## The two things before the climb (rules §8а.14а), by the knob of their price.
-const CLIMB_MODULE := &"module"
-const CLIMB_HP := &"hp"
-const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
+## The two things before the climb (rules §8а.14а), by the knob of their price - the purchases' (director/purchases.gd).
+const CLIMB_MODULE := RunContext.PurchasesPart.CLIMB_MODULE
+const CLIMB_HP := RunContext.PurchasesPart.CLIMB_HP
+const CLIMB_THINGS := RunContext.PurchasesPart.CLIMB_THINGS
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
-const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
-## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
-## a grid of this step, with this much free floor south of it (the camera's side), m.
-const UPGRADE_SEARCH := 8.0
-const UPGRADE_SEEN := 2.5
 ## The tier boss's role; with no boss scene the last room is an elite brute with its retinue.
 const BOSS := &"boss"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
@@ -125,10 +116,6 @@ const BRIGADIER_WAVE := 2
 const START_PICK := &"start_pick"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := RunContext.RoomsPart.MACHINE_CLEAR
-## Rules §8а.11: E on a module before the room is cleared.
-const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
-## Rules §8б.7: E by a container while the room still fights.
-const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
 const CAPTION_TROPHY_LEFT := RunContext.DoorsPart.CAPTION_TROPHY_LEFT
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
@@ -243,9 +230,12 @@ func _init() -> void:
 	_make_room_course()
 
 	# what the run gives and sells,
-	ctx.rewards = RunContext.RewardsPart.new(self)
-	ctx.purchases = RunContext.PurchasesPart.new(self)
-	ctx.events = RunContext.EventsPart.new(self)
+	ctx.rewards = RunContext.RewardsPart.new(RunContext.RewardsPort.new())
+	ctx.purchases = RunContext.PurchasesPart.new(RunContext.PurchasesPort.new())
+	ctx.events = RunContext.EventsPart.new(RunContext.EventsPort.new())
+	_wire_rewards(ctx.rewards.port)
+	_wire_purchases(ctx.purchases.port)
+	_wire_events(ctx.events.port)
 
 	# the shelter and its talks, F1's starts, the bosses and the roof (each on its port),
 	ctx.talks = RunContext.TalksPart.new(_talks_port())
@@ -599,6 +589,56 @@ func talk_offer(ally: BasementAlly) -> String:
 
 # --- the lasting purchases (rules §8л) ---------------------------------------------
 # §8л-run
+
+## The purchases' port (§14 П1: the director's answers and the neighbours' asks) and what they tell: the director's
+## signals of theirs passed on, the run's mark as it leaves the shelter, a swap's card raised first of all who hear of
+## a card taken.
+func _wire_purchases(port: RunContext.PurchasesPort) -> void:
+	port.live = self
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_drum = func() -> DrumController: return ctx.drum
+	port.on_plan = plan
+	port.on_to_state = set_state
+	port.on_enter_room = enter_room
+	port.on_tuned = tuned
+	port.on_price = price
+	port.on_has_drum = has_drum
+	port.on_rewards_on = rewards_on
+	port.on_rerolls_left = rerolls_left
+	port.on_climb_purchases_left = climb_purchases_left
+	port.on_in_basement = in_basement
+	port.on_is_rest_room = is_rest_room
+	port.on_teacher = teacher
+	port.on_player_health = ctx.fight.player_health
+	port.on_refill_armor = ctx.fight.refill_armor
+	port.on_off_machines = ctx.rooms.off_machines
+	port.on_refresh_offers = func() -> void: ctx.talks.refresh_offers()
+	port.on_start_pick_open = func() -> bool: return ctx.talks.start_pick_open
+	port.on_take_start_pick = func(module_id: StringName) -> bool: return ctx.talks.take_start_pick(module_id)
+	port.on_offered_upgrades = ctx.rewards.offered_upgrades
+	port.on_offer_upgrades = ctx.rewards.offer_upgrades
+	port.on_roll_levels = ctx.rewards.roll_levels
+	port.on_open_upgrade_choice = ctx.rewards.open_upgrade_choice
+	port.on_caption_overclocked = ctx.rewards.caption_overclocked
+	port.on_apply_reward_modifiers = ctx.rewards.apply_reward_modifiers
+	var purchases := ctx.purchases
+	purchases.before_climb_offered.connect(before_climb_offered.emit)
+	purchases.bought.connect(climb_bought.emit)
+	purchases.meta_laid.connect(meta_laid.emit)
+	purchases.head_start_given.connect(head_start_given.emit)
+	purchases.upgrades_rerolled.connect(upgrades_rerolled.emit)
+	purchases.upgrade_offered.connect(upgrade_offered.emit)
+	purchases.upgrade_swapped.connect(upgrade_swapped.emit)
+	purchases.swap_offered.connect(swap_offered.emit)
+	purchases.chambers_reordered.connect(chambers_reordered.emit)
+	purchases.hammer_settled.connect(hammer_settled.emit)
+	purchases.chamber_offered.connect(chamber_offered.emit)
+	purchases.module_choice_offered.connect(module_choice_offered.emit)
+	# Rules §8ы.5: out of the shelter, the run's mark - the rooms of the tiers before this one.
+	purchases.left_shelter.connect(func() -> void: ctx.endings.mark_run(ctx.doors.rooms_before_tier))
+	upgrade_taken.connect(purchases.on_upgrade_taken)
+
 
 func lay_meta() -> void:
 	ctx.purchases.lay_meta()
@@ -1165,15 +1205,54 @@ func roof_spots() -> Dictionary:
 
 # --- the residents' events (rules §8ш) ---------------------------------------
 
+## The events' port (§14 П1: the director's answers and the neighbours' asks) and the director's signals of theirs
+## passed on.
+func _wire_events(port: RunContext.EventsPort) -> void:
+	port.live = self
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_drum = func() -> DrumController: return ctx.drum
+	port.on_plan = plan
+	port.on_waves = func() -> WaveDirector: return ctx.waves
+	port.on_enemy_scene = func(role: StringName) -> PackedScene: return ctx.enemy_scenes.get(role)
+	port.on_to_state = set_state
+	port.on_room_type = room_type
+	port.on_open_doors = open_doors
+	port.on_take_next_event = func() -> StringName:
+		var forced := next_event
+		next_event = &""
+		return forced
+	port.on_told_room = ctx.rooms.info
+	port.on_add_scrap = add_scrap
+	port.on_heal_told = ctx.rooms.heal_told
+	port.on_player_health = ctx.fight.player_health
+	port.on_refill_armor = ctx.fight.refill_armor
+	port.on_update_drum = ctx.fight.update_drum
+	port.on_add_psychosis_flat = ctx.fight.add_psychosis_flat
+	port.on_drop_reality_note = func() -> void: ctx.talks.drop_reality_note()
+	port.on_grant_upgrade = grant_upgrade
+	port.on_swap_choices = swap_choices
+	port.on_next_upgrade_draw = ctx.rewards.next_upgrade_draw
+	port.on_next_augment_draw = ctx.rewards.next_augment_draw
+	port.on_roll_levels = ctx.rewards.roll_levels
+	port.on_open_upgrade_choice = ctx.rewards.open_upgrade_choice
+	port.on_open_augment_choice = ctx.rewards.open_augment_choice
+	port.on_overclock_chance = ctx.rewards.overclock_chance
+	port.on_apply_reward_modifiers = ctx.rewards.apply_reward_modifiers
+	port.on_run_perks = func() -> Array[StringName]: return ctx.purchases.run_perks
+	port.on_run_pool = func() -> Array[StringName]: return ctx.purchases.run_pool
+	port.on_open_moonshine_swap = ctx.purchases.open_moonshine_swap
+	port.on_set_free_reorder = ctx.purchases.set_free_reorder
+	var events := ctx.events
+	events.stage_due.connect(stage_due.emit)
+	events.event_offered.connect(event_offered.emit)
+	events.event_done.connect(event_done.emit)
+	events.reorder_offered.connect(reorder_offered.emit)
+
 
 ## The room's resident (null with none).
 func resident() -> Resident:
 	return ctx.events.resident if ctx.events.resident != null and is_instance_valid(ctx.events.resident) else null
-
-
-## The resident's talk going on (its call taken by the stage and still playing).
-func talk_running() -> bool:
-	return ctx.events.talk_running()
 
 
 func event_rows() -> Array[Dictionary]:
@@ -1196,6 +1275,37 @@ func get_rewards() -> Array[RewardPickup]:
 
 
 # --- the rewards of rules §8б ------------------------------------------------------
+
+## The rewards' port (§14 П1: the director's answers and the neighbours' asks) and the director's signals of theirs
+## passed on.
+func _wire_rewards(port: RunContext.RewardsPort) -> void:
+	port.live = self
+	port.machine_clear = MACHINE_CLEAR
+	port.easter_exit = RunContext.DoorsPart.EasterPart.EXIT
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_drum = func() -> DrumController: return ctx.drum
+	port.on_plan = plan
+	port.on_to_state = set_state
+	port.on_room_type = room_type
+	port.on_has_drum = has_drum
+	port.on_teacher = teacher
+	port.on_add_scrap = add_scrap
+	port.on_heal = ctx.rooms.heal
+	port.on_player_health = ctx.fight.player_health
+	port.on_run_perks = func() -> Array[StringName]: return ctx.purchases.run_perks
+	port.on_run_pool = func() -> Array[StringName]: return ctx.purchases.run_pool
+	port.on_rerolls_used = func() -> int: return ctx.purchases.rerolls_used
+	port.on_drop_point = ctx.purchases.drop_point
+	port.on_chambers_held = ctx.events.augment_chambers_held
+	var rewards := ctx.rewards
+	rewards.style_rung.connect(style_rung.emit)
+	rewards.rewards_offered.connect(rewards_offered.emit)
+	rewards.upgrade_offered.connect(upgrade_offered.emit)
+	rewards.upgrade_taken.connect(upgrade_taken.emit)
+	rewards.augment_offered.connect(augment_offered.emit)
+	rewards.augments_left.connect(augments_left.emit)
+	rewards.augment_taken.connect(augment_taken.emit)
 
 
 func tier_scrap(value: float) -> float:

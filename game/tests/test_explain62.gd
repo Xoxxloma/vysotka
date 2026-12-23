@@ -116,7 +116,7 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	check_eq(_overclocked(drum), [due] as Array[int], "the one the card named")
 	await seconds(Events.CAPTION_SEC + 0.2)
 	check(_captions.has(Strings.of(&"RUN_CAPTION_OVERCLOCKED") % _name(drum, due)), "«ПЕРЕПРОШИТ: «…»» after: %s" % [_captions])
-	check(_captions.find(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(&"n7")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
+	check(_captions.find(Strings.of(RunContext.RewardsPart.CAPTION_UPGRADE) % Upgrades.title_of(&"n7")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
 	# A source now: the style's next card says nothing; «Перепрошивка» names the next plain one.
 	var next := Upgrades.PSYCH_CARDS.overload_target(drum)
 	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"nobrakes"), _director.run, drum)

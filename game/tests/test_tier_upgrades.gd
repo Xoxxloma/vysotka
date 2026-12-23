@@ -165,8 +165,8 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 		return true
 	var at := Vector2(pickups[0].position.x, pickups[0].position.z)
 	check(_arena.layout.is_free(at, 0.45), "on free floor: %s" % at)
-	check(RunContext.RewardsPart.seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunDirector.UPGRADE_SEEN)
-	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunDirector.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
+	check(RunContext.RewardsPart.seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunContext.RewardsPart.UPGRADE_SEEN)
+	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunContext.RewardsPart.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
 	# A partition across the centre: south of it, by it; an island over the centre:
 	# south of it too.
 	# A thin wall 1 m south of the centre hides the centre itself: south of it too.
@@ -192,7 +192,7 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	add_node(l_arena)
 	_director.ctx.arena = l_arena
 	var hidden_spot := _director.upgrade_spot(Vector2.ZERO)
-	check(corner.is_free(hidden_spot, 0.45) and RunContext.RewardsPart.seen(corner, hidden_spot) and hidden_spot.length() <= RunDirector.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
+	check(corner.is_free(hidden_spot, 0.45) and RunContext.RewardsPart.seen(corner, hidden_spot) and hidden_spot.length() <= RunContext.RewardsPart.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
 	check(not RunContext.RewardsPart.seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
 	_director.ctx.arena = _arena
 	return true
