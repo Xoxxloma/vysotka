@@ -16,6 +16,12 @@ const LOW := 10.0
 const LONG := 50.0
 
 
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
+
+
 ## `staged`: the waves stopped (the room stays in its fight - a stopped room never clears); else its waves killed
 ## and the room cleared, its doors open.
 func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:

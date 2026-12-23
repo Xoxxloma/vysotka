@@ -38,6 +38,11 @@ const RECORD_PATHS: Array[String] = ["workshop", "cable", "store"]
 var _ended: Array = []
 
 
+## §8яю.2: the house's stage s grows every enemy's health x(1 + `stage/hp_step` x s) (beyond tier 1's first rooms).
+static func _house_growth() -> float:
+	return 1.0 + Tuning.f(&"stage/hp_step", 0.1) * float(preload("res://run/house_stage.gd").stage())
+
+
 func _fresh_meta(tier_reached: int) -> void:
 	MetaStore.path = qa_meta_path("tier2_21")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
@@ -278,6 +283,8 @@ func test_tier_2_s_numbers_on_tier_2_only() -> bool:
 		var before := float(hp_1.get(role, 0.0))
 		check(before > 0.0, "control: %s's health on tier 1: %.1f" % [role, before])
 		if before > 0.0:
+			# Tier 1's room 1 takes none of the house's growth (§8яю.2), tier 2's all of it.
+			wanted *= _house_growth()
 			check_near(float(hp_2.get(role, 0.0)) / before, wanted, "§8с.12 %s's health on tier 2 x%.2f: %.1f of %.1f" % [role, wanted, float(hp_2.get(role, 0.0)), before], 0.005)
 	check(hit_1 > 0.0, "control: a creep's hit on tier 1: %.1f" % hit_1)
 	if hit_1 > 0.0:

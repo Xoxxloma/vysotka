@@ -24,6 +24,12 @@ const INK_SLACK := 0.03
 var _root_size := Vector2i.ZERO
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
+
+
 func _fresh_meta() -> void:
 	MetaStore.path = qa_meta_path("summary48")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))

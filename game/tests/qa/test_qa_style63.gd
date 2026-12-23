@@ -25,6 +25,12 @@ const STREAMS: Array[String] = ["fist", "swing", "dash", "strike", "hit_in", "sh
 var _dir := ""
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
+
+
 func _settings(style: StringName) -> void:
 	Settings.path = SETTINGS_PATH
 	Settings.reload()

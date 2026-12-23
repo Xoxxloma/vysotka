@@ -25,6 +25,12 @@ const TASK_50: Array[StringName] = [&"rail", &"harpoon", &"white_noise", &"vent"
 const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]
 
 
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+func pinned() -> Dictionary:
+	return {&"upgrade/styles_step": 1.0}
+
+
 static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	out.append_array(ModuleDb.augment_actives())

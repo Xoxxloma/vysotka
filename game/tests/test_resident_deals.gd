@@ -13,6 +13,14 @@ var _scene: Node
 var _director: RunDirector
 
 
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+func pinned() -> Dictionary:
+	return {&"upgrade/power": 1.0, &"upgrade/styles_step": 1.0}
+
+
 func cleanup() -> void:
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:

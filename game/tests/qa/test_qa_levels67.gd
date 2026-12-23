@@ -22,6 +22,14 @@ const CRIT_MAX := 0.6
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 
 
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/styles_step": 1.0}).merged({&"meta/unlock_stage": 4.0})
+
+
 func _meta(name: String, counts: Dictionary = {}) -> void:
 	MetaStore.path = qa_meta_path(name)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))

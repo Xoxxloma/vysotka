@@ -19,6 +19,12 @@ const COOLDOWN := 1.0
 const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0}
 
 
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
+
+
 ## The scenes of the grey room (open_room): its open floor round HERO, its block (test_qa_fists).
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, STRIKE.merged(knobs, true))

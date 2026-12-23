@@ -33,8 +33,12 @@ var _ready_times: Array[float] = []
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0}
+	return {&"psychosis/ladder": 0.0, &"upgrade/styles_step": 1.0, &"meta/unlock_stage": 4.0}
 
 
 ## The fists (the two knobs pinned to the rules' numbers, qa_base.RULES checks their defaults): «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -

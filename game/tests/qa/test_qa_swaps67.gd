@@ -23,6 +23,12 @@ const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const START_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
+
+
 func _meta(name: String) -> void:
 	MetaStore.path = qa_meta_path(name)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))

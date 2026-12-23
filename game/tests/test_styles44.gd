@@ -11,6 +11,14 @@ const SEEDS := 60
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яс.6: the choice as before the styles (`upgrade/styles` 0; the game's 1) - the file turns them on itself
+## where it tests them.
+func pinned() -> Dictionary:
+	return {&"upgrade/styles_step": 1.0, &"upgrade/styles": 0.0}
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	super()
@@ -28,7 +36,7 @@ func _rng(seed_value: int) -> RandomNumberGenerator:
 
 func test_the_knob_and_its_pin() -> bool:
 	check_near(Styles.TUNING[Styles.KEY], 1.0, "§8яс.6 upgrade/styles 1 by default")
-	check(not Styles.on(), "§8яс.6 the tests pin it 0")
+	check(not Styles.on(), "§8яс.6 this file pins it 0 (its pinned())")
 	return true
 
 

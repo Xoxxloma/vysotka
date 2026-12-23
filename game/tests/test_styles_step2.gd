@@ -12,8 +12,14 @@ const CATALOG := preload("res://tests/qa/catalog_table.gd")
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
 ## Вариант без вертушки (§8в п.48, `drum/wheel` 0): строки «Пулемётной ленты» и «Больше хрома» каталога
 ## (§8яс.11) - о барабане без вертушки.
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0, &"drum/wheel": 0.0}
+	return {&"psychosis/ladder": 0.0, &"drum/wheel": 0.0, &"upgrade/power": 1.0, &"upgrade/styles_step": 1.0, &"meta/unlock_stage": 4.0}
 
 
 func cleanup() -> void:
@@ -41,7 +47,7 @@ func _run(ids: Array[StringName]) -> RunState:
 
 func test_the_knob_and_its_pin() -> bool:
 	check_near(CardMarks.TUNING[CardMarks.STEP_KEY], 2.0, "§8яс.14 step 2 by default (the author's since task-85)")
-	check_eq(CardMarks.step(), 1, "§8яс.14 the tests pin step 1")
+	check_eq(CardMarks.step(), 1, "§8яс.14 this file pins step 1 (its pinned())")
 	_step(2)
 	check_eq(CardMarks.step(), 2, "control: step 2 by the knob")
 	return true

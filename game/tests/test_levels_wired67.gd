@@ -15,6 +15,12 @@ var _scene: Node
 var _director: RunDirector
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
+
+
 func cleanup() -> void:
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:

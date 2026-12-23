@@ -18,8 +18,10 @@ var _run := RunState.new()
 
 
 ## §8яо.4-5's numbers are at the game's power 1.5 (LEGACY_PINS' 1 is the catalog's); test_at_power_1 turns it.
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {CardMarks.POWER: 1.5}
+	return {CardMarks.POWER: 1.5, &"meta/unlock_stage": 4.0}
 
 
 func cleanup() -> void:

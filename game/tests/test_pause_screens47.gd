@@ -19,8 +19,10 @@ var _size_was := Vector2i.ZERO
 
 ## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
 ## (§8яу.12) - под вертушкой Q молчит (п.52).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
+	return {&"drum/wheel": 0.0, &"meta/unlock_stage": 4.0}
 
 
 func pin() -> void:

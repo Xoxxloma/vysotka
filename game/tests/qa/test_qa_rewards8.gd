@@ -22,6 +22,16 @@ const ALL_BUT_SERUM_AND_NOBRAKES := {
 }
 
 
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0}).merged({&"meta/unlock_stage": 4.0})
+
+
 func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	MetaStore.path = META_PATH

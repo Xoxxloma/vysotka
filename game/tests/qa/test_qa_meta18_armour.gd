@@ -16,6 +16,12 @@ const FISTS_3 := 0.20
 const KAREPIN := 0.15
 const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0, &"meta/perks": 1.0}
 
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
+
+
 ## The record of the room now (RunLog).
 func _room_record() -> Dictionary:
 	var rooms: Array = (main.get(&"run_log") as RunLog).snapshot()["rooms"]

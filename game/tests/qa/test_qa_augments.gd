@@ -32,8 +32,10 @@ const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_
 
 ## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
 ## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
 func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
+	return super().merged({&"drum/wheel": 0.0}).merged({&"upgrade/styles_step": 1.0})
 
 
 static func global_script(name: StringName) -> Script:

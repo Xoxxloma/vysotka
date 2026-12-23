@@ -23,6 +23,14 @@ const CREEP_RADIUS := 0.4
 const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0})
+
+
 ## §8ян.7: the loop's recharge `base` x `drum/cooldown_scale` (the floors of §8б.15 count from the base, the
 ## scale goes over them).
 static func _loop(base: float) -> float:

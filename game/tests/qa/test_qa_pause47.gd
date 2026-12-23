@@ -21,6 +21,12 @@ const NO_DECREE := {&"decree/enabled": 0.0}
 var pause: PauseOverlay
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return super().merged({&"meta/unlock_stage": 4.0})
+
+
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, NO_DECREE.merged(knobs, true))
 	no_hit_stop()

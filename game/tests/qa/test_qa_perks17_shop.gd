@@ -53,6 +53,12 @@ const DAMPER := 0.85
 const SPEED := 7.0
 const DASH := 3.5
 const SHELTER_WALK := 1.75
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
+
+
 ## The prices of `id`'s steps as the rules now have them (8ya-a.7: «Стабилизатор» 2 with the ampoule).
 func _prices(id: StringName) -> Array:
 	var prices: Array = PRICES[id]

@@ -63,6 +63,11 @@ var spawned: Array[Node3D] = []
 var spawned_rows: Array[Dictionary] = []
 
 
+## §8яю.2: the house's stage s grows every enemy's health x(1 + `stage/hp_step` x s) (beyond tier 1's first rooms).
+static func _house_growth() -> float:
+	return 1.0 + Tuning.f(&"stage/hp_step", 0.1) * float(preload("res://run/house_stage.gd").stage())
+
+
 func _start(run_seed: int, knobs: Dictionary, save: String) -> void:
 	MetaStore.path = qa_meta_path(save)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
@@ -645,7 +650,7 @@ func test_rush_sends_each_wave_twice_at_half_health() -> bool:
 	check(odd.is_empty(), "§8яэ.3 each wave twice: every role an even count %s" % [counts])
 	check(not depts.is_empty(), "control: «Отдел» in the room")
 	for hp in depts:
-		check_near(hp, DEPT_HP * T3_ENEMY_HP * RUSH_HP, "§8яэ.3 «Аврал» halves the health: «Отдел» 62 x t3/enemy_hp 1.55 (§8ях.2, task 94) -> 48.05", 0.5)
+		check_near(hp, DEPT_HP * T3_ENEMY_HP * RUSH_HP * _house_growth(), "§8яэ.3 (x the house's stage, §8яю.2) «Аврал» halves the health: «Отдел» 62 x t3/enemy_hp 1.55 (§8ях.2, task 94) -> 48.05", 0.5)
 	await _done()
 	return true
 

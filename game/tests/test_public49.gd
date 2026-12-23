@@ -20,6 +20,12 @@ var _bases_was: Dictionary = {}
 var _config_was: String = ""
 
 
+## The public build: the tests' base under the build's balance file another than its step 2 (`upgrade/styles_step` 1),
+## so the file's step is seen taken.
+func pinned() -> Dictionary:
+	return {&"upgrade/styles_step": 1.0}
+
+
 func cleanup() -> void:
 	Tuning.public_build = false
 	_free_scene()

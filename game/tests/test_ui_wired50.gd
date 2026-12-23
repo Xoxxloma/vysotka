@@ -35,6 +35,12 @@ var _controller: DrumController
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
+
+
 func pin() -> void:
 	super.pin()
 	_size_was = tree.root.size

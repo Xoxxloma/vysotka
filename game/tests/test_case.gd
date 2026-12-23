@@ -70,14 +70,9 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ##
 ## Each pin turns off what the old files did not know; a test of that system names its own value, and a
 ## file that needs a knob not listed here names it in its pinned(). The pins:
-## no growth by stage (stage/hp_step 0; stage/count_step 0; stage/overlap_step 0); §8у tier 2's stand-in boss
-## (t2boss/brigade 0); §8ш.1 no event rooms (tier/event_rooms 0); the catalog's upgrade numbers (upgrade/power 1); no
-## styles (upgrade/styles 0); styles' step 1 (§8яс.14, upgrade/styles_step 1); every card level open
-## (meta/unlock_stage 4).
+## §8у tier 2's stand-in boss (t2boss/brigade 0); §8ш.1 no event rooms (tier/event_rooms 0).
 const LEGACY_PINS := {
-	&"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0, &"t2boss/brigade": 0.0,
-	&"tier/event_rooms": 0.0, &"upgrade/power": 1.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0,
-	&"meta/unlock_stage": 4.0,
+	&"t2boss/brigade": 0.0, &"tier/event_rooms": 0.0,
 }
 const LEGACY_LIST := "res://tests/legacy_pins.txt"
 

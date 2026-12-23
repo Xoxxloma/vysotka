@@ -137,10 +137,12 @@ func test_the_serum_exactly_plus_25() -> bool:
 	check_near(_player.health.hp, 150.0, "control: 150/200", 0.01)
 	Upgrades.apply({&"serum": 1})
 	await physics_frames(2)
-	check_near(_player.health.max_hp, 225.0, "§8яд the maximum +25", 0.01)
-	check_near(_player.health.hp, 175.0, "§8яд 150/200 -> 175/225: the 25 full, no second heal", 0.01)
+	# §8ян.7: the serum's +25 at power 1, a whole number x `upgrade/power` in the game.
+	var gain := roundi(25.0 * Tuning.f(CardMarks.POWER, CardMarks.TUNING[CardMarks.POWER]))
+	check_near(_player.health.max_hp, 200.0 + gain, "§8яд the maximum +25 x the power", 0.01)
+	check_near(_player.health.hp, 150.0 + gain, "§8яд 150/200 -> +gain/+gain: the gain full, no second heal", 0.01)
 	check(not StyleCards.has_knob(&"upgrade/serum_heal"), "its second heal gone")
-	check_eq(Upgrades.line(&"serum"), "Максимум здоровья +25. Столько же лечит сразу.", "§8яд its card (the author's words)")
+	check_eq(Upgrades.line(&"serum"), "Максимум здоровья +%d. Столько же лечит сразу." % gain, "§8яд its card (the author's words, by the knob)")
 	Upgrades.apply({})
 	Tuning.set_value(&"player/max_hp", base)
 	return true

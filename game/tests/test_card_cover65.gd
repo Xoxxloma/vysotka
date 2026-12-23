@@ -13,6 +13,12 @@ const ARMORED := &"armored"
 const OPENING: Array[StringName] = [&"karepin", &"hydraulics", &"reflex", &"tupolin"]
 
 
+## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
+## crossings at stage 4, every one open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Upgrades.clear()

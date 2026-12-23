@@ -24,6 +24,12 @@ const STARTERS: Array[StringName] = [&"wave", &"chain", &"stim"]
 const DRAWS := 12000
 
 
+## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
+## (§8яс.10: step 2 has no caps, its own cards and augments).
+func pinned() -> Dictionary:
+	return {&"upgrade/styles_step": 1.0}
+
+
 func _rng(seed_value: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

@@ -25,6 +25,12 @@ const TRAIL_SLOW := 0.5
 const TRAIL_IMMUNE := 2.0
 const TRAIL_LIFE := 1.0
 const TRAIL_WIDTH := 1.2
+## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
+## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
+func pinned() -> Dictionary:
+	return super().merged({&"upgrade/power": 1.0})
+
+
 func _price(id: StringName, step: int) -> int:
 	return int(_perks().call(&"price_of", id, step))
 
