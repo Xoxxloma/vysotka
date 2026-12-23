@@ -2220,7 +2220,6 @@ tick-reach | game/art/swap_look.gd | 8 | game-developer-3 | step 5
 tick-reach | game/audio/audio_director.gd | 1 | game-developer | step 5
 tick-reach | game/audio/music_director.gd | 4 | game-developer | step 5
 tick-reach | game/audio/sfx_player.gd | 1 | game-developer | step 5
-tick-reach | game/combat/weapon_base.gd | 1 | game-developer | step 5
 tick-reach | game/drum/augments.gd | 3 | game-developer | step 5
 tick-reach | game/drum/decoy.gd | 1 | game-developer | step 5
 tick-reach | game/drum/drum_arm.gd | 1 | game-developer | step 5
@@ -2245,17 +2244,6 @@ tick-reach | game/enemies/kadr_seal.gd | 1 | game-developer | step 5
 tick-reach | game/enemies/shock.gd | 1 | game-developer | step 5
 tick-reach | game/enemies/support.gd | 1 | game-developer | step 5
 tick-reach | game/env/breakables.gd | 2 | game-developer | step 5
-tick-reach | game/pickups/augment_pickup.gd | 1 | game-developer | step 5
-tick-reach | game/pickups/module_pickup.gd | 1 | game-developer | step 5
-tick-reach | game/pickups/note_pickup.gd | 1 | game-developer | step 5
-tick-reach | game/pickups/reward_pickup.gd | 1 | game-developer | step 5
-tick-reach | game/pickups/upgrade_pickup.gd | 1 | game-developer | step 5
-tick-reach | game/player/player.gd | 6 | game-developer | step 5
-tick-reach | game/player/tumbler.gd | 1 | game-developer | step 5
-tick-reach | game/rooms/door.gd | 1 | game-developer | step 5
-tick-reach | game/rooms/machine_press.gd | 1 | game-developer | step 5
-tick-reach | game/rooms/palace/chandelier.gd | 2 | game-developer | step 5
-tick-reach | game/rooms/palace/stage_trap.gd | 2 | game-developer | step 5
 tick-reach | game/run/dash_upgrades.gd | 1 | game-developer | step 5
 tick-reach | game/run/easter/night_shift.gd | 2 | game-developer | step 5
 tick-reach | game/run/easter/zone_field.gd | 1 | game-developer | step 5

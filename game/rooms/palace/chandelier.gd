@@ -39,6 +39,8 @@ var _arena: ArenaFrame
 var _blocked: RoomLayout
 var _rect: Rect2 = Rect2()
 var _held: Dictionary = {}
+## The room's chandeliers (GROUP), walked each tick (engineering §11.2).
+var _chandeliers: GroupList
 static var _falls: int = 0
 
 
@@ -77,6 +79,7 @@ static func most_lying() -> int:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_chandeliers = GroupList.new(get_tree(), GROUP)
 	name = "Chandelier%d" % get_index()
 	if order < 0:
 		order = get_index()
@@ -146,7 +149,7 @@ func may_fall() -> bool:
 func _my_turn() -> bool:
 	var begun := 0
 	var mine := true
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in _chandeliers.nodes():
 		if node == self or not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
 		var other := node as SELF
@@ -228,7 +231,7 @@ func footprint() -> Rect2:
 ## t4/chandelier_max: the oldest lying beyond it goes dark.
 func _too_many() -> void:
 	var lying: Array[SELF] = []
-	for node in get_tree().get_nodes_in_group(GROUP):
+	for node in _chandeliers.nodes():
 		if not is_instance_valid(node):
 			continue
 		var other := node as SELF

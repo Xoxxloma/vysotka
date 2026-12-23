@@ -126,6 +126,8 @@ var _decree_ids: Array[StringName] = []
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
 var _trigger: Area3D
+## The hero, for the sign (engineering §11.2: no search of the tree in a tick); made at the first read.
+var _heroes: GroupList
 
 
 func _ready() -> void:
@@ -382,7 +384,11 @@ func _process(_delta: float) -> void:
 
 ## §8б.19: 1 with the hero within HINT_NEAR of the entry point, 0 past HINT_FADE more.
 func _near() -> float:
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
+	if not is_inside_tree():
+		return 0.0
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	var hero := _heroes.first() as Node3D
 	if hero == null:
 		return 0.0
 	var away := get_entry_point() - hero.global_position

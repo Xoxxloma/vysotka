@@ -143,6 +143,12 @@ var _dim_material: StandardMaterial3D
 @onready var weapon_mount: Node3D = $WeaponMount
 @onready var _aim_pivot: Node3D = $AimPivot
 @onready var _body: MeshInstance3D = $Body
+## His scene's weapons and look, taken once (engineering §11.2: no search of the tree in a tick); null: none.
+@onready var strike: Strike = get_node_or_null(^"WeaponMount/Strike") as Strike
+@onready var fists: Fists = get_node_or_null(^"WeaponMount/Fists") as Fists
+@onready var _look: CharacterVisual = get_node_or_null(^"Look") as CharacterVisual
+## The room's arena, made at the first fall check.
+var _arenas: GroupList
 
 
 func _ready() -> void:
@@ -262,7 +268,8 @@ func _end_move_i_frames() -> void:
 
 ## Held: the holder moves the body (true, he stands still); let go when it is gone or dead (false).
 func _still_held() -> bool:
-	var holder_health := _held_by.get_node_or_null(^"Health") as Health if is_instance_valid(_held_by) else null
+	# A holder is a body (Actor: the brute, a stand-in) - its Health child is its health.
+	var holder_health: Health = (_held_by as Actor).health if is_instance_valid(_held_by) and _held_by is Actor else null
 	if not is_instance_valid(_held_by) or (holder_health != null and holder_health.is_dead()):
 		release_seized(_flat(global_position))
 		return false
@@ -324,7 +331,9 @@ func _is_pushed() -> bool:
 ## Over a pit, he falls - once nothing carries him; clear of them all
 ## and on open floor (§2.13: not in a thing a dash goes through), the place is safe.
 func _check_fall() -> void:
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	var arena := _arenas.first() as Arena
 	if arena == null:
 		return
 	if arena.over_pit(global_position):
@@ -508,12 +517,11 @@ func stand() -> void:
 	if not _seated:
 		return
 	_seated = false
-	var look := get_node_or_null(^"Look") as CharacterVisual
-	if look == null:
+	if _look == null:
 		return
-	look.end_action()
+	_look.end_action()
 	var tween := create_tween()
-	tween.tween_property(look, ^"position", Vector3.ZERO, STAND_SEC)
+	tween.tween_property(_look, ^"position", Vector3.ZERO, STAND_SEC)
 
 
 func teleport(to: Vector3) -> void:
@@ -521,10 +529,9 @@ func teleport(to: Vector3) -> void:
 	# Out of the chair at once (§8н.8): his look over his body again.
 	if _seated:
 		_seated = false
-		var look := get_node_or_null(^"Look") as CharacterVisual
-		if look != null:
-			look.end_action()
-			look.position = Vector3.ZERO
+		if _look != null:
+			_look.end_action()
+			_look.position = Vector3.ZERO
 	_finish_dash_state()
 	_finish_launch_state()
 	_launch_invuln_ending = false
@@ -582,7 +589,6 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 
 ## The Strike under the WeaponMount winds up (rules §8в.1): he stands.
 func _striking() -> bool:
-	var strike := weapon_mount.get_node_or_null(^"Strike") as Strike if weapon_mount != null else null
 	return strike != null and strike.is_winding_up()
 
 
@@ -618,7 +624,6 @@ func _can_start_dash() -> bool:
 ## The pause after the finisher of a series (rules 2.4a): no dash. A press in it
 ## stays buffered and may fire as the pause ends.
 func _finisher_locked() -> bool:
-	var fists := weapon_mount.get_node_or_null(^"Fists") as Fists if weapon_mount != null else null
 	return fists != null and fists.finisher_lock_left() > 0.0
 
 

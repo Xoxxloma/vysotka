@@ -22,10 +22,13 @@ var _block: MeshInstance3D
 var _letter: Label3D
 var _title: Label3D
 var _hint: Label3D
+## The hero, for the hint (engineering §11.2: no search of the tree in a tick).
+var _heroes: GroupList
 
 
 func _ready() -> void:
 	add_to_group(Groups.MODULE_PICKUPS)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	var color := ModuleDb.color_of(module_id)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -76,7 +79,7 @@ func title() -> String:
 
 ## What the hint says now: the key, or the button of the gamepad the player is using.
 func hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Hero
+	var player := _heroes.first() as Hero
 	if player != null and player.is_gamepad_mode():
 		return HINT_TEXT_GAMEPAD
 	return HINT_TEXT

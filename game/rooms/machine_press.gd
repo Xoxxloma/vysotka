@@ -62,6 +62,8 @@ var _held: Dictionary[int, bool] = {}
 ## Seconds since the last blow (the head's fall and rise).
 var _since_blow: float = 99.0
 var _hissed: bool = false
+## The room's enemies, walked each tick of the lit outline (engineering §11.2).
+var _enemies: GroupList
 var _lamp: MeshInstance3D
 var _lamp_material: StandardMaterial3D
 var _lamp_light: OmniLight3D
@@ -94,6 +96,7 @@ static func damage() -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	name = "Press%d" % get_index()
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	_build()
@@ -168,7 +171,7 @@ func _physics_process(delta: float) -> void:
 ## §8с.12: an enemy knocked into the zone while the outline is lit lies there
 ## till the blow (stunned to it).
 func _hold_the_thrown() -> void:
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _enemies.nodes():
 		var enemy := node as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue

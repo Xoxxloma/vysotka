@@ -34,6 +34,9 @@ var _pit: Node3D
 var _cover: Node3D
 var _leaves: Array[Node3D] = []
 var _since_change: float = 99.0
+## Who may stand on it (engineering §11.2: no search of the tree in a tick); made at the first read.
+var _heroes: GroupList
+var _enemies: GroupList
 
 
 func setup(p_rect: Rect2, p_lift: bool = false, phase: float = 0.0) -> Node3D:
@@ -102,7 +105,10 @@ func covers(world: Vector3) -> bool:
 ## Somebody stands on it (the hero or an enemy, alive or lying - not one
 ## flying over it: a thrown or pushed body), so it does not open.
 func occupied() -> bool:
-	for node in get_tree().get_nodes_in_group(Groups.PLAYER) + get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _heroes.nodes() + _enemies.nodes():
 		var body := node as Node3D
 		if body == null or not is_instance_valid(body) or body.is_queued_for_deletion():
 			continue

@@ -83,15 +83,11 @@ func owner_is_dashing() -> bool:
 	return is_instance_valid(aimer) and aimer.is_dashing()
 
 
-## True when the owner has a Health child and it is dead.
+## True when the owner has a Health child and it is dead (the Actor's `health`: that child, §11.2).
 func owner_is_dead() -> bool:
 	if not is_instance_valid(aimer):
 		return false
-	var node := aimer.get_node_or_null(^"Health")
-	if node is Health:
-		var owner_health: Health = node
-		return owner_health.is_dead()
-	return false
+	return is_instance_valid(aimer.health) and aimer.health.is_dead()
 
 
 ## False when the owner is dead, stunned, in a flight it does not steer, calm (the shelter, §8к.7) or its

@@ -27,6 +27,8 @@ const SLOW_HOLD := 0.25
 var still_for: float = 0.0
 var _standing: bool = false
 var _slow_wait: float = 0.0
+## The enemies, walked each slow tick (engineering §11.2); made at the first round, of its hero's tree.
+var _enemies: GroupList
 
 
 func _ready() -> void:
@@ -68,7 +70,9 @@ func slow_round(player: Node3D) -> void:
 	var radius := tuned(&"player/tumbler_radius")
 	if share <= 0.0 or not player.is_inside_tree():
 		return
-	for node in player.get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(player.get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		var enemy := node as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue

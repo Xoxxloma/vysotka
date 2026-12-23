@@ -29,10 +29,13 @@ var _block: MeshInstance3D
 var _spin: Node3D
 var _title: Label3D
 var _hint: Label3D
+## The hero, for the hint (engineering §11.2: no search of the tree in a tick).
+var _heroes: GroupList
 
 
 func _ready() -> void:
 	add_to_group(Groups.REWARD_PICKUPS)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	if parcel:
 		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
 		var tints: Array[Color] = [FindLook.AMBER]
@@ -85,7 +88,7 @@ func is_hint_visible() -> bool:
 
 
 func _hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Hero
+	var player := _heroes.first() as Hero
 	if player != null and player.is_gamepad_mode():
 		return HINT_TEXT_GAMEPAD
 	return HINT_TEXT
