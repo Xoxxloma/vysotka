@@ -333,13 +333,7 @@ func _ready() -> void:
 	Events.player_died.connect(_on_player_died)
 	services.fight.listen()
 	Events.boss_fell.connect(services.bosses.on_boss_fell)
-	Events.roof_core_fell.connect(_on_roof_core_fell)
 	Events.meta_changed.connect(_on_meta_changed)
-
-
-## Rules §8ч.2: the core's card at its fall.
-func _on_roof_core_fell(_info: Dictionary) -> void:
-	Archive.open_card(&"house_core")
 
 
 func _exit_tree() -> void:
@@ -958,16 +952,12 @@ func is_start_pick() -> bool:
 
 
 func roof_board() -> LedBoard:
-	return services.bosses.roof_board()
-
-
-func roof_alive() -> int:
-	return services.bosses.roof_alive()
+	return services.bosses.room_board()
 
 
 ## The roof's core (null off the roof or before its fight).
 func house_core() -> HouseCore:
-	return services.bosses.house_core()
+	return services.bosses.boss_body() as HouseCore
 
 
 ## §8х: the core's fall does not end the run by itself - the choice or the scene on the roof does, with finish_roof.

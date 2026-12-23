@@ -304,19 +304,11 @@ func _link_shelter() -> void:
 	f1_port.on_draw_tier_paths = doors.draw_tier_paths
 
 
-## The bosses and the roof: the scene's things one by one (the boss's room's port takes some whole), the live run's
-## knobs, the rewards' scrap, cases and trophy, the doors told of it, the drum's state.
+## The bosses and the roof: the run's scene, the rewards' scrap, cases and trophy, the doors told of it, the drum's
+## state.
 func _link_bosses() -> void:
 	var port := bosses.port
-	port.on_arena = scene.arena
-	port.on_hero = scene.hero
-	port.on_waves = scene.waves
-	port.on_drum = scene.drum
-	port.on_house = scene.house
-	port.on_plan = scene.plan
-	port.on_scenes = scene.on_enemy_scenes
-	port.on_warm = scene.warm
-	port.on_tuned = port.live.tuned
+	port.scene = scene
 	port.on_open_doors = doors.open_doors
 	port.on_upgrade_spot = rewards.upgrade_spot
 	port.on_augment_pickups = rewards.get_augment_pickups

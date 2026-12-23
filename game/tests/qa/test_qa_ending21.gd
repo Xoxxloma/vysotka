@@ -119,7 +119,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 		story.connect(&"scene_started", func(id: Variant) -> void: _started.append(StringName(id)))
 	# Its fall told by the game's event (the core itself is freed after it).
 	var fell := [false]
-	var on_fell := func(_info: Dictionary) -> void: fell[0] = true
+	var on_fell := func(_fall: RoofFall) -> void: fell[0] = true
 	Events.roof_core_fell.connect(on_fell)
 	for antenna: Node in core.call(&"standing"):
 		kill(antenna)

@@ -108,7 +108,7 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 	if core == null:
 		return false
 	var fell := [false]
-	var on_fell := func(_info: Dictionary) -> void: fell[0] = true
+	var on_fell := func(_fall: RoofFall) -> void: fell[0] = true
 	Events.roof_core_fell.connect(on_fell)
 	for antenna: Node in core.call(&"standing"):
 		kill(antenna)

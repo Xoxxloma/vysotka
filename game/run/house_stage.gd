@@ -31,11 +31,11 @@ static func stage() -> int:
 
 
 ## The share of the growth fighting room `ordinal` (from 1; 0 a rest, a boss, the
-## stairs) of tier `level` takes: tier 1's first `stage/ramp_rooms` (k − 1) / that, the rest 1 -
-## the first room an introduction, no jump at the soft start's end nor at a tier's door.
+## stairs) of tier `level` takes: the run's first tier's (TierDef.base) first `stage/ramp_rooms` (k − 1) / that,
+## the rest 1 - the first room an introduction, no jump at the soft start's end nor at a tier's door.
 static func share(level: int, ordinal: int) -> float:
 	var rooms := roundi(tuned(&"stage/ramp_rooms"))
-	if level != 1 or ordinal <= 0 or rooms <= 0 or ordinal > rooms:
+	if ordinal <= 0 or rooms <= 0 or ordinal > rooms or not Tiers.def(level).base:
 		return 1.0
 	return float(ordinal - 1) / float(rooms)
 

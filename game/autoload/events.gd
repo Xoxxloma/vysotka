@@ -62,8 +62,8 @@ signal boss_fell(boss: Actor)
 ## &"phase_2", &"phase_3" or &"fall", `scrap` the payout (tier 2's t2/scrap in it).
 signal boss_scrap(at: StringName, scrap: int)
 ## Rules §8ф.4: the Housekeeper's core fell on the roof - as
-## RunDirector.core_fell: {passes, breakthroughs, light, hatch}.
-signal roof_core_fell(info: Dictionary)
+## RunDirector.core_fell as a class (RoofFall: the passes, the breakthroughs, the light, the hatch).
+signal roof_core_fell(fall: RoofFall)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)

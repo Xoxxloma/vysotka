@@ -1,27 +1,18 @@
-## What the tiers' bosses and the roof reach of the run (docs/engineering.md §14 П1): the live run, the scene's things
-## (asked as they are: setup() and bind_drum() lay them after the director is made), the director's answers and the
-## neighbours' calls - the boss's scrap paid, the trophy laid and taken, the doors told of it, the drum's state. The
-## run's assembly (services.gd) fills it as it makes the service; the service names no director and no neighbour. The
-## boss's room's own port (BossRoom.BossPort) the service fills from this one.
+## What the tiers' bosses and the roof reach of the run (docs/engineering.md §14 П1): the live run, its scene, the
+## director's answers and the neighbours' calls - the boss's scrap paid, the trophy laid and taken, the doors told of
+## it, the drum's state. The run's assembly (services.gd) fills it as it makes the service; the service names no
+## director and no neighbour. The boss's room's own port (BossRoom.BossPort) the service fills from this one.
 ## No class_name: preload("res://run/director/bosses_port.gd").
 extends RefCounted
 
 const LIVE := preload("res://run/run_live.gd")
+const SCENE := preload("res://run/director/scene_port.gd")
 
-## The live run (its state and RunState).
+## The live run (its state, RunState, its knobs) and its scene (the room, the hero, the waves, the drum, the plan, the
+## house, the enemies' scenes; the boss's room's port takes some whole).
 var live: LIVE
-## The calls below, each the call of the same name: the scene's things,
-var on_arena: Callable
-var on_hero: Callable
-var on_waves: Callable
-var on_drum: Callable
-var on_house: Callable
-var on_plan: Callable
-## the run's enemies' scenes by role (the boss's room's port takes them whole: on_scenes.call()),
-var on_scenes: Callable
-var on_warm: Callable
-## the director's answers,
-var on_tuned: Callable
+var scene: SCENE
+## The calls below, each the call of the same name: the director's answers,
 var on_on_roof: Callable
 var on_is_last_boss: Callable
 var on_open_doors: Callable
@@ -36,49 +27,9 @@ var on_trophy_dropped: Callable
 var on_update_drum: Callable
 
 
-## The room of the run.
-func arena() -> Arena:
-	return on_arena.call()
-
-
-## The hero.
-func hero() -> Hero:
-	return on_hero.call()
-
-
-func waves() -> WaveDirector:
-	return on_waves.call()
-
-
-## The run's drum; null with none.
-func drum() -> DrumController:
-	return on_drum.call()
-
-
-## Rules §8ц: the house's memory; null with none.
-func house() -> HouseMemory:
-	return on_house.call()
-
-
-## Rules §8а: the plan of the tier under way; null with no run.
-func plan() -> TierPlan:
-	return on_plan.call()
-
-
-## `role`'s scene of the run; null with none.
-func scene(role: StringName) -> PackedScene:
-	var by_role: Dictionary[StringName, PackedScene] = on_scenes.call()
-	return by_role.get(role)
-
-
 ## The run's state set (the director's set_state).
 func to_state(state: LIVE.State) -> void:
 	live.set_state(state)
-
-
-## The director's knob `key` (its TUNING's default).
-func tuned(key: StringName) -> float:
-	return on_tuned.call(key)
 
 
 ## The type of the room in progress (TierPlan.*).

@@ -12,6 +12,8 @@ const B := &"brute"
 const S := &"support"
 const T := &"shooter"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+## The roof's boss's room (§8ф): its core's calls and the roof's count.
+const ROOF_ROOM := preload("res://run/bosses/roof_room.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -19,7 +21,7 @@ var _arena: Arena
 var _player: CharacterBody3D
 var _ended: Array[RunSummary] = []
 var _fell: Array[Dictionary] = []
-var _event: Array[Dictionary] = []
+var _event: Array[RoofFall] = []
 var _scene: Node
 
 
@@ -99,8 +101,19 @@ func _on_the_roof(seed: int) -> void:
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: the roof's fight")
 
 
-func _on_event(info: Dictionary) -> void:
-	_event.append(info)
+func _on_event(fall: RoofFall) -> void:
+	_event.append(fall)
+
+
+## §8ф.7: the roof's enemies alive - its waves', those on their way in too; the core and its antennas not counted.
+func _alive() -> int:
+	return _waves.pending_count() + _waves.get_enemies().filter(func(enemy: Node3D) -> bool:
+		return is_instance_valid(enemy) and not (enemy is HouseCore or enemy is RoofAntenna)).size()
+
+
+## The roof's boss's room in progress (its rules: the core's calls, the roof's count).
+func _roof() -> ROOF_ROOM:
+	return _director.services.bosses.room() as ROOF_ROOM
 
 
 func _roof_parts() -> Array[Node3D]:
@@ -134,7 +147,7 @@ func test_the_core_calls_one_wave_at_a_time_twelve_at_most() -> bool:
 	_knob(&"roof/wave_sec", 0.5)
 	_knob(&"roof/beam_sec", 999.0)
 	await _on_the_roof(2302)
-	var first := _director.roof_alive()
+	var first := _alive()
 	check(first > 0 and first <= 12, "§8ф.7 the first wave, its way in counted: %d" % first)
 	var most := first
 	var core := _director.house_core()
@@ -142,7 +155,7 @@ func test_the_core_calls_one_wave_at_a_time_twelve_at_most() -> bool:
 		check_eq(core.waves_called, 0, "the roof full: the core calls nobody yet")
 	for step in 120:
 		await physics_frames(6)
-		most = maxi(most, _director.roof_alive())
+		most = maxi(most, _alive())
 		if core.waves_called >= 1:
 			break
 		# The roof's enemies down as they come: room for the core's next wave.
@@ -153,8 +166,8 @@ func test_the_core_calls_one_wave_at_a_time_twelve_at_most() -> bool:
 	check(most <= 12, "§8ф.7 never past 12 alive: %d" % most)
 	check(core.waves_called >= 1, "the room made: the core called a wave: %d" % core.waves_called)
 	# The roof full: a call sends nobody.
-	Tuning.add_modifier(SOURCE, &"roof/alive_max", Tuning.Op.SET, float(_director.roof_alive()))
-	check_eq(int(_director.services.bosses.roof_call_wave()), 0, "§8ф.7 the roof full: the next wave waits")
+	Tuning.add_modifier(SOURCE, &"roof/alive_max", Tuning.Op.SET, float(_alive()))
+	check_eq(_roof().call_wave(), 0, "§8ф.7 the roof full: the next wave waits")
 	return true
 
 

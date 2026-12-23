@@ -87,6 +87,16 @@ func killer_kind(_hit: HitInfo, _its_tier: bool, _here: bool) -> String:
 	return ""
 
 
+## Its boss's body while it stands (the roof's core); null none it keeps.
+func boss_body() -> Actor:
+	return null
+
+
+## Its own board (the roof's spire's); null none.
+func board() -> LedBoard:
+	return null
+
+
 ## Its trophy waits till this body is gone (null - laid at once).
 func trophy_waits_for() -> Node:
 	return null

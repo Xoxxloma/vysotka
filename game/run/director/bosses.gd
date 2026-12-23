@@ -1,7 +1,7 @@
 ## The tiers' bosses and the roof: the boss's room (BossRoom, by the level's BossDef) made and its hooks called, the
-## boss's scrap, the tier won, the trophy; the roof's core and the horde it calls; the entrances called for on the
-## stage (StageCue). A service of the run (docs/engineering.md §14 П1, П6): its state its own, the roof's waves too;
-## it sees its port (BossesPort), names no director and no neighbour, and tells the run by its signals.
+## boss's scrap, the tier won, the trophy; the run's end held after the last boss's fall (§8х); the entrances called
+## for on the stage (StageCue). A service of the run (docs/engineering.md §14 П1, П6): its state its own; it sees its
+## port (BossesPort), names no director and no neighbour, and tells the run by its signals.
 ## No class_name: preload("res://run/director/bosses.gd").
 extends Node
 
@@ -25,20 +25,11 @@ var port: BossesPort
 var _paid_phase: int = 1
 ## Rules §8о.4, §8у.7, §8ф.5: the last entrance called for (its show the stage's).
 var _entrance: STAGE_CUE
-## Rules §8ф: the roof's core.
-var _core: HouseCore
-## §8ф.5: the roof's fight begun (the core and the antennas counted).
-var _roof_live: bool = false
-## §8х: the run's end held after the core's fall (the director's hold_roof) and how the roof ended (finish_roof).
+## §8х: the run's end held after the last boss's fall (the director's hold_roof) and how the roof ended (finish_roof).
 var roof_held: bool = false
 var _roof_end: StringName = &""
-## Rules §8ф: the horde's waves the roof's core calls in turn (roof_waves) and the next of them;
-## §8ф.5: the room's waves waiting for its entrance's end.
-var _roof_rows: Array = []
-var _roof_wave: int = 0
-var _roof_waves_due: Array[WaveDef] = []
-## The roof's fight under way: a timer or an entrance of an older one finds a newer ticket and does nothing.
-var _roof_ticket: int = 0
+## The boss's room under way: the timer of an older fall finds a newer ticket and does nothing.
+var _end_ticket: int = 0
 ## The boss's room in progress (its BossDef's rules); null outside a boss's room.
 var _room: BossRoom
 
@@ -52,8 +43,12 @@ func _init(p_port: BossesPort) -> void:
 ## another room (`boss` false).
 func open_room(boss: bool) -> BossRoom:
 	_room = BossRoom.make(Tiers.def(port.live.run.level).boss, _port()) if boss else null
-	if _room != null and not port.waves().enemy_spawned.is_connected(_on_spawned):
-		port.waves().enemy_spawned.connect(_on_spawned)
+	if _room != null:
+		roof_held = false
+		_roof_end = &""
+		_end_ticket += 1
+	if _room != null and not port.scene.waves().enemy_spawned.is_connected(_on_spawned):
+		port.scene.waves().enemy_spawned.connect(_on_spawned)
 	return _room
 
 
@@ -72,13 +67,13 @@ func room() -> BossRoom:
 func _port() -> BossRoom.BossPort:
 	var room_port := BossRoom.BossPort.new()
 	room_port.run = port.live.run
-	room_port.arena = port.arena()
-	room_port.waves = port.waves()
-	room_port.hero = port.hero()
-	room_port.house = port.house()
-	room_port.enemy_scenes = port.on_scenes.call()
-	room_port.on_warm = port.on_warm
-	room_port.on_tuned = port.on_tuned
+	room_port.arena = port.scene.arena()
+	room_port.waves = port.scene.waves()
+	room_port.hero = port.scene.hero()
+	room_port.house = port.scene.house()
+	room_port.enemy_scenes = port.scene.enemy_scenes
+	room_port.on_warm = port.scene.warm
+	room_port.on_tuned = port.live.tuned
 	room_port.on_entrance = _call_entrance
 	room_port.on_seed_bodies = seed_bodies
 	room_port.on_watch_scrap = _watch_scrap
@@ -86,9 +81,11 @@ func _port() -> BossRoom.BossPort:
 	room_port.on_floor_spot = _floor_spot
 	room_port.on_house_answer = house_answer
 	room_port.on_extras = extras
-	room_port.on_roof_waves = roof_waves
-	room_port.on_roof_fight = start_roof_fight
-	room_port.on_roof_intro = start_roof_intro
+	room_port.on_raise_floor = _raise_floor
+	room_port.on_update_drum = port.update_drum
+	room_port.on_fighting = _fighting
+	room_port.on_clear = port.to_state.bind(LIVE.State.CLEARED)
+	room_port.on_core_down = _core_down
 	return room_port
 
 
@@ -111,101 +108,16 @@ func on_run_closed() -> void:
 ## §8у.14: the room's enemies besides its boss's body - alive (under their mark too) or still to come in (everyone
 ## of the waves but the boss itself).
 func extras() -> int:
-	var count := port.waves().pending_count()
-	for enemy in port.waves().get_enemies():
+	var count := port.scene.waves().pending_count()
+	for enemy in port.scene.waves().get_enemies():
 		if is_instance_valid(enemy) and not (enemy is Actor and (enemy as Actor).has_trait(Traits.BOSS_BODY)):
 			count += 1
 	return count
 
 
-## Rules §8ф: the roof's fight - the horde's waves of tier 2 (its second half,
-## the path's creeps, the workshops' shock-workers and a fixer, as §8ф.3 has the
-## core call them).
-func roof_waves(rng: RandomNumberGenerator) -> Array:
-	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, port.live.run.path, Workforce.elite_role(true, {Roles.WELDER: true, Roles.LOADER: true, Roles.FIXER: true}, rng), [], 2)
-	# §8яв.2: tier 2's workers, a fixer in the second wave.
-	rows = Workforce.swap(rows)
-	if rows.size() >= 2:
-		(rows[1] as Array).append({"role": Roles.FIXER, "elite": false})
-	# §8ф.7: a wave no bigger than the roof holds (roof/alive_max).
-	var most := roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"]))
-	for wave: Array in rows:
-		if wave.size() > most:
-			wave.resize(most)
-	_roof_rows = rows
-	_roof_wave = 1
-	return rows
-
-
-## Rules §8ф.3: the core at its kit's front, facing the roof,
-## and its three antennas - all in the room's count (the drum works between the
-## waves); it calls the waves and raises the antennas again through the director.
-## Not `live` (§8ф.5): the entrance first, `due` the room's waves its end starts.
-func start_roof_fight(live: bool, due: Array[WaveDef] = []) -> void:
-	_roof_waves_due = due
-	# Rules §8яа.5: the roof's floor (the stage past the last tier).
-	if port.drum() != null:
-		port.drum().raise_floor_to(PsychosisLoop.tuned(&"psychosis/floor_roof"))
-	roof_held = false
-	_roof_end = &""
-	_roof_live = live
-	_roof_ticket += 1
-	var arena := port.arena()
-	var waves := port.waves()
-	var parent: Node = waves.spawn_parent if waves.spawn_parent != null else waves
-	var scene := load(HouseCore.SCENE) as PackedScene
-	_core = scene.instantiate() as HouseCore if scene != null else null
-	if _core == null:
-		return
-	var at := arena.to_global(Vector3(RoofRoom.CORE_FRONT.x, 0.0, RoofRoom.CORE_FRONT.y))
-	_core.position = (parent as Node3D).to_local(at) if parent is Node3D else at
-	_core.setup(port.hero(), arena.nav)
-	parent.add_child(_core)
-	_core.face(Vector3.BACK)
-	_core.call_wave = roof_call_wave
-	_core.raise_antenna = raise_antenna
-	_core.fell.connect(on_core_fell)
-	_core.held = not live
-	if live:
-		waves.adopt(_core)
-	for spot in RoofRoom.ANTENNAS:
-		var spot_at := arena.to_global(Vector3(spot.x, 0.0, spot.y))
-		_core.antenna_spots.append(spot_at)
-		_core.add_antenna(raise_antenna(spot_at, 1.0))
-
-
-## §8ф.3: an antenna at `at` (world, on the floor) with `share` of its health,
-## in the room's count.
-func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
-	var scene := load(RoofAntenna.SCENE) as PackedScene
-	var antenna := scene.instantiate() as RoofAntenna if scene != null else null
-	if antenna == null:
-		return null
-	var waves := port.waves()
-	var parent: Node = waves.spawn_parent if waves.spawn_parent != null else waves
-	antenna.hp_share = share
-	antenna.position = (parent as Node3D).to_local(at) if parent is Node3D else at
-	antenna.setup(port.hero(), port.arena().nav)
-	parent.add_child(antenna)
-	if _roof_live:
-		waves.adopt(antenna)
-	return antenna
-
-
-## Rules §8ф.5: the roof's entrance over the core held - the spire's board, the Housekeeper's line; the fight
-## from its end (at once with no stage to play it).
-func start_roof_intro() -> void:
-	var cue := STAGE_CUE.new(STAGE_CUE.ROOF)
-	cue.actor = _core
-	cue.board = roof_board()
-	var ticket := _roof_ticket
-	cue.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
-	_call_entrance(cue)
-
-
 ## An entrance called for (§8о.4, §8у.7, §8ф.5): the hero its, up to the stage; nobody took it - it passed.
 func _call_entrance(cue: STAGE_CUE) -> void:
-	cue.hero = port.hero()
+	cue.hero = port.scene.hero()
 	_entrance = cue
 	stage_due.emit(cue)
 	if not cue.taken():
@@ -217,112 +129,46 @@ func entrance_running() -> bool:
 	return _entrance != null and _entrance.is_running()
 
 
-## §8ф.5: the entrance over - the roof's first wave, the core and its antennas
-## into the room's count, the core let go, the board back to its notices.
-func _begin_roof_fight(ticket: int) -> void:
-	if ticket != _roof_ticket or port.live.state != LIVE.State.FIGHT or not port.on_roof() or _roof_live:
-		return
-	_roof_live = true
-	var waves := port.waves()
-	waves.start(_roof_waves_due, port.arena(), port.hero(), port.live.run.rng(RunState.STREAM_SPAWNS))
-	_roof_waves_due = []
-	if house_core() != null:
-		waves.adopt(_core)
-		_core.held = false
-		for antenna in _core.standing():
-			waves.adopt(antenna)
-	var board := roof_board()
-	if board != null:
-		board.still = false
-	port.update_drum()
+## The boss's body of the room in progress while it stands (the roof's core); null none.
+func boss_body() -> Actor:
+	return _room.boss_body() if _room != null else null
 
 
-## The roof's core (null off the roof or before its fight).
-func house_core() -> HouseCore:
-	return _core if _core != null and is_instance_valid(_core) else null
+## The board of the room in progress (the roof's spire's); null none.
+func room_board() -> LedBoard:
+	return _room.board() if _room != null else null
 
 
-## §8ф.3: the spire's board on the roof; null elsewhere.
-func roof_board() -> LedBoard:
-	var arena := port.arena()
-	if arena == null or arena.layout == null or arena.layout.id != RoofRoom.ID:
-		return null
-	return RoofLook.board_of(arena)
+## §8яа.5: the psychosis floor raised for the boss's room (the roof's).
+func _raise_floor(psychosis: float) -> void:
+	if port.scene.drum() != null:
+		port.scene.drum().raise_floor_to(psychosis)
 
 
-## §8ф.7: the core's call - the next wave of the roof's horde, whole, through
-## the ways in; none (0) while it would bring the roof's enemies past
-## roof/alive_max (the core asks again soon). The enemies sent.
-func roof_call_wave() -> int:
-	if _roof_rows.is_empty() or port.live.state != LIVE.State.FIGHT:
-		return 0
-	var rows: Array = _roof_rows[_roof_wave % _roof_rows.size()]
-	var scenes: Array[PackedScene] = []
-	for enemy: Dictionary in rows:
-		var role: StringName = enemy["role"]
-		var scene := port.scene(role)
-		if scene != null:
-			scenes.append(scene)
-	if scenes.is_empty() or roof_alive() + scenes.size() > roundi(Tuning.f(&"roof/alive_max", HouseCore.TUNING[&"roof/alive_max"])):
-		return 0
-	port.waves().send_in(scenes)
-	_roof_wave += 1
-	# §8ф.9: «Крыша · волна N» - the first wave 1, each call one more.
-	Events.wave_started.emit(house_core().waves_called + 1 if house_core() != null else _roof_wave, -1)
-	return scenes.size()
+## The run fights in a boss's room now.
+func _fighting() -> bool:
+	return port.live.state == LIVE.State.FIGHT and port.room_type() == Tiers.BOSS
 
 
-## §8ф.7: the roof's enemies alive (its waves', those on their way in too), the
-## core and its antennas not counted.
-func roof_alive() -> int:
-	var count := port.waves().pending_count()
-	for enemy in port.waves().get_enemies():
-		if is_instance_valid(enemy) and not (enemy is HouseCore or enemy is RoofAntenna):
-			count += 1
-	return count
-
-
-## Rules §8ф.4 with §8х.10: the core fell - every enemy of the roof drops (no
-## kill of the hero's, no scrap), the beams and the zones gone, the waves
-## stopped; the pass counted; core_fell (and Events.roof_core_fell); the run
-## won roof/fall_sec later unless held (hold_roof).
-func on_core_fell(core: HouseCore) -> void:
-	if port.live.state != LIVE.State.FIGHT or not port.on_roof():
-		return
-	port.to_state(LIVE.State.CLEARED)
-	var waves := port.waves()
-	for enemy in waves.get_enemies():
-		if enemy == core or not is_instance_valid(enemy):
-			continue
-		var health := enemy.get_node_or_null(^"Health") as Health
-		if health != null and not health.is_dead():
-			var drop := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, HouseCore.FALL_TAG)
-			drop.true_damage = true
-			health.apply_hit(drop)
-	for beam in get_tree().get_nodes_in_group(RoofBeam.GROUP):
-		(beam as RoofBeam).cancel()
-	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
-		(zone as FixerZone).cancel()
-	waves.stop()
-	port.update_drum()
-	# §8ф.4: the city goes dark from the spire, the board types «ПОРЯДОК…» and goes out.
-	RoofLook.go_dark(port.arena(), port.tuned(&"roof/fall_sec"))
-	var passes := MetaStore.add_pass()
+## Rules §8ф.4 with §8х.10: the room's last boss down (the roof's core, its room cleared) - the pass counted, the tier
+## noted won; core_fell (and Events.roof_core_fell) with the roof's two places; the run won roof/fall_sec later unless
+## held (hold_roof).
+func _core_down(light: Vector3, hatch: Vector3) -> void:
+	var fall := RoofFall.new()
+	fall.passes = MetaStore.add_pass()
 	Upgrades.LEVELS.note_win(port.live.run.level, true)
-	var spots := roof_spots()
-	var info := {
-		"passes": passes, "breakthroughs": MetaStore.breakthroughs(),
-		"light": spots.get("light", Vector3.ZERO), "hatch": spots.get("hatch", Vector3.ZERO),
-	}
+	fall.breakthroughs = MetaStore.breakthroughs()
+	fall.light = light
+	fall.hatch = hatch
 	roof_held = false
-	_roof_ticket += 1
-	var ticket := _roof_ticket
-	core_fell.emit(passes, info["breakthroughs"], info["light"], info["hatch"])
-	Events.roof_core_fell.emit(info.duplicate())
+	_end_ticket += 1
+	var ticket := _end_ticket
+	core_fell.emit(fall.passes, fall.breakthroughs, fall.light, fall.hatch)
+	Events.roof_core_fell.emit(fall)
 	if roof_held:
 		return
-	get_tree().create_timer(maxf(port.tuned(&"roof/fall_sec"), 0.0), false).timeout.connect(func() -> void:
-		if ticket == _roof_ticket and not roof_held and port.live.state == LIVE.State.CLEARED and port.on_roof():
+	get_tree().create_timer(maxf(port.live.tuned(&"roof/fall_sec"), 0.0), false).timeout.connect(func() -> void:
+		if ticket == _end_ticket and not roof_held and port.live.state == LIVE.State.CLEARED and port.on_roof():
 			win_tier())
 
 
@@ -331,7 +177,7 @@ func finish_roof(end: StringName) -> void:
 	if not port.on_roof() or port.live.state != LIVE.State.CLEARED:
 		return
 	_roof_end = end
-	_roof_ticket += 1
+	_end_ticket += 1
 	win_tier()
 
 
@@ -342,7 +188,7 @@ func roof_end() -> StringName:
 
 ## §8х.10: the roof's two places (RoofRoom.spots): {light, hatch}; {} off the roof.
 func roof_spots() -> Dictionary:
-	var arena := port.arena()
+	var arena := port.scene.arena()
 	if arena == null or arena.layout == null or arena.layout.id != RoofRoom.ID:
 		return {}
 	return RoofRoom.spots(arena)
@@ -351,7 +197,7 @@ func roof_spots() -> Dictionary:
 ## The boss's room's bodies that take a seed (Boss.seed_with and the like) seeded by the run's stream of the
 ## bosses' choices: the same seed, the same fight.
 func seed_bodies() -> void:
-	for enemy in port.waves().get_enemies():
+	for enemy in port.scene.waves().get_enemies():
 		if is_instance_valid(enemy) and enemy.has_method(&"seed_with"):
 			enemy.call(&"seed_with", port.live.run.rng(BossRoom.STREAM_BOSS).randi())
 
@@ -360,13 +206,13 @@ func seed_bodies() -> void:
 func on_boss_fell(boss: Actor) -> void:
 	if _room != null:
 		_room.after_fall(boss)
-	if port.live.run != null and port.plan() != null and port.room_type() == Tiers.BOSS and port.live.state == LIVE.State.FIGHT:
+	if port.live.run != null and port.scene.plan() != null and port.room_type() == Tiers.BOSS and port.live.state == LIVE.State.FIGHT:
 		win_tier()
 
 
 ## The free floor nearest `at` a find may lie on (the world; upgrade_spot's).
 func _floor_spot(at: Vector3) -> Vector3:
-	var arena := port.arena()
+	var arena := port.scene.arena()
 	var local := arena.to_local(at)
 	var spot := port.upgrade_spot(Vector2(local.x, local.z))
 	return arena.to_global(Vector3(spot.x, 0.0, spot.y))
@@ -391,7 +237,7 @@ func _on_boss_phase(phase: int) -> void:
 ## he dies: «Старьёвщик» on it (_add_scrap), no psychosis multiplier and so no
 ## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
 func _pay_scrap(at: StringName) -> void:
-	if port.live.run == null or port.plan() == null or port.room_type() != Tiers.BOSS:
+	if port.live.run == null or port.scene.plan() == null or port.room_type() != Tiers.BOSS:
 		return
 	var scrap := roundi(port.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
 	if scrap <= 0:
@@ -405,7 +251,7 @@ func _pay_scrap(at: StringName) -> void:
 ## doors - up the stairs to the next tier (_on_door_entered).
 func win_tier() -> void:
 	var last := port.is_last_boss()
-	var drum := port.drum()
+	var drum := port.scene.drum()
 	var run := port.live.run
 	# Rules §8в.12 (§8с.7: at the run's last boss only): the boss dead, the loop's
 	# accumulated psychosis is 0 - when the run goes on, it goes on with it.
@@ -419,7 +265,7 @@ func win_tier() -> void:
 		# The win kept (the opening of the cards' levels), the run's bosses counted.
 		Upgrades.LEVELS.note_win(run.level)
 		run.bosses_won += 1
-	port.waves().stop()
+	port.scene.waves().stop()
 	_drop_strays()
 	if not last and port.room_type() == Tiers.BOSS:
 		port.to_state(LIVE.State.CLEARED)
@@ -448,27 +294,27 @@ func _drop_strays() -> void:
 ## its trophies (BossDef.trophies) into its boss's slot of the drum, no chamber chosen (§8яф.2).
 func _drop_trophy() -> void:
 	port.trophy_dropped()
-	if port.tuned(&"trophy/drop") < 0.5 or not port.has_drum() or not port.rewards_on() or _room == null:
+	if port.live.tuned(&"trophy/drop") < 0.5 or not port.has_drum() or not port.rewards_on() or _room == null:
 		return
 	if _room.def.trophies.is_empty():
 		return
 	var waits := _room.trophy_waits_for()
 	if waits != null:
-		waits.tree_exited.connect(_lay_trophy_after.bind(port.arena(), _room.trophy_spot()), CONNECT_ONE_SHOT)
+		waits.tree_exited.connect(_lay_trophy_after.bind(port.scene.arena(), _room.trophy_spot()), CONNECT_ONE_SHOT)
 		return
 	_lay_trophy(_room.trophy_spot())
 
 
 ## The body the trophy waited for gone: the trophy at `spot` - while the hero is still in the boss's room.
 func _lay_trophy_after(arena: Node3D, spot: Vector3) -> void:
-	if not is_instance_valid(arena) or arena != port.arena() or port.room_type() != Tiers.BOSS or port.live.state != LIVE.State.CLEARED:
+	if not is_instance_valid(arena) or arena != port.scene.arena() or port.room_type() != Tiers.BOSS or port.live.state != LIVE.State.CLEARED:
 		return
 	_lay_trophy(spot)
 
 
 ## The trophy's case on free floor by `fell`.
 func _lay_trophy(fell: Vector3) -> void:
-	var arena := port.arena()
+	var arena := port.scene.arena()
 	var local := arena.to_local(fell)
 	var spot := port.upgrade_spot(Vector2(local.x, local.z))
 	var pickup := AugmentPickup.new()

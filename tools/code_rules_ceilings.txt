@@ -599,6 +599,7 @@ foreign-id | game/rooms/room_layout.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/room_templates.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/wide_corridors.gd | 2 | game-developer | step 4
 foreign-id | game/run/archive.gd | 32 | game-developer | step 3
+foreign-id | game/run/bosses/roof_room.gd | 14 | game-developer-3 | step 3
 foreign-id | game/run/bosses/brigade_room.gd | 4 | game-developer-3 | step 3
 foreign-id | game/run/bosses/trio_room.gd | 3 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
@@ -612,7 +613,6 @@ foreign-id | game/run/decrees/crowding.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/flood.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/heavy.gd | 2 | game-developer | step 3
 foreign-id | game/run/decrees/silence.gd | 3 | game-developer | step 3
-foreign-id | game/run/director/bosses.gd | 15 | game-developer | step 3
 foreign-id | game/run/director/events.gd | 2 | game-developer | step 3
 foreign-id | game/run/director/f1.gd | 10 | game-developer | step 3
 foreign-id | game/run/director/fight.gd | 5 | game-developer | step 3
@@ -2522,7 +2522,6 @@ tick-reach | game/ui/spare_mark.gd | 1 | game-developer-3 | step 5
 tick-reach | game/waves/wave_director.gd | 1 | game-developer | step 5
 tier-compare | game/audio/audio_director.gd | 2 | game-developer | step 5
 tier-compare | game/drum/module_levels.gd | 2 | game-developer | step 2
-tier-compare | game/run/house_stage.gd | 1 | game-developer | step 3
 tier-compare | game/run/run_log_choices.gd | 1 | game-developer | step 3
 tier-compare | game/run/upgrades.gd | 3 | game-developer | step 3
 tier-compare | game/ui/card_level.gd | 2 | game-developer-3 | step 5

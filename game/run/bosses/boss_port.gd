@@ -24,9 +24,11 @@ var on_pay_scrap: Callable
 var on_floor_spot: Callable
 var on_house_answer: Callable
 var on_extras: Callable
-var on_roof_waves: Callable
-var on_roof_fight: Callable
-var on_roof_intro: Callable
+var on_raise_floor: Callable
+var on_update_drum: Callable
+var on_fighting: Callable
+var on_clear: Callable
+var on_core_down: Callable
 
 
 ## `role`'s scene, loaded from `path` once (RunContext.warm_scene); null none.
@@ -74,15 +76,27 @@ func extras() -> int:
 	return on_extras.call()
 
 
-## The roof's fight (§8ф), the director's still: its horde's rows; the core and its antennas (`live`: in the room's
-## count now, else held for the entrance with `due` the room's waves); its entrance.
-func roof_waves(rng: RandomNumberGenerator) -> Array:
-	return on_roof_waves.call(rng)
+## §8яа.5: the psychosis floor raised to `psychosis` (the roof's: the stage past the last tier); no drum, nothing.
+func raise_floor(psychosis: float) -> void:
+	on_raise_floor.call(psychosis)
 
 
-func roof_fight(live: bool, due: Array[WaveDef]) -> void:
-	on_roof_fight.call(live, due)
+## The drum told the room's state changed.
+func update_drum() -> void:
+	on_update_drum.call()
 
 
-func roof_intro() -> void:
-	on_roof_intro.call()
+## The run fights in a boss's room now.
+func fighting() -> bool:
+	return on_fighting.call()
+
+
+## The room's fight over: the room cleared, no win yet (its boss's fall ends it later: core_down).
+func clear() -> void:
+	on_clear.call()
+
+
+## §8ф.4, §8х.10: the room's last boss down - its pass counted, the run told (the roof's two places `light`, `hatch`),
+## the run won after roof/fall_sec unless held.
+func core_down(light: Vector3, hatch: Vector3) -> void:
+	on_core_down.call(light, hatch)
