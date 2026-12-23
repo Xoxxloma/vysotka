@@ -31,7 +31,7 @@ const GRID := 0.5
 ## reach this share of its diagonal from its middle.
 const REACH := 0.6
 ## The room's own bodies: the litter keeps off these alone.
-const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, RoomTemplates.PILLAR, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL, PlaceRooms.MAINS, PlaceRooms.SCAFFOLD]
+const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, RoomTemplates.PILLAR, PlaceKit.DUCT, PlaceKit.DUCT_WALL, PlaceKit.MAINS, PlaceKit.SCAFFOLD]
 
 
 ## Wears `layout`'s floor when it is a tiled place of tier 1, `id` (its template:

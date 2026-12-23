@@ -1,5 +1,6 @@
 ## The kit a place of PlaceRooms is laid with: its obstacles' kinds and the sizes of its places, how its things,
 ## kits, places, ways in and hazards go in, the solid of a net of ducts, a fork's third door.
+class_name PlaceKit
 extends RefCounted
 
 const WALL := &"wall"
@@ -7,7 +8,7 @@ const WALL := &"wall"
 ## and a row of the heating mains on their supports.
 const DUCT := &"duct"
 const MAINS := &"mains"
-## The net of ducts: the steel between two ducts (PlaceRooms._carve), drawn
+## The net of ducts: the steel between two ducts (PlaceKit.carve), drawn
 ## cut low (ObstacleLook._duct_wall) so the ducts show from the camera.
 const DUCT_WALL := &"duct_wall"
 ## A wall kit on a duct wall's side instead of a room's 3 m wall: lowered so
@@ -31,7 +32,7 @@ const KIT_PREFIX := "kit:"
 const ISLAND_SEATS := &"seats"
 ## The things of an island stand this close (§8г.4: tight).
 const ISLAND_GAP := 0.1
-## §8д.3: the sizes of the places (_places) and the walls they stand against - the normal into the room from it.
+## §8д.3: the sizes of the places (add_places) and the walls they stand against - the normal into the room from it.
 const SMALL := Kit.SIZE_SMALL
 const MEDIUM := Kit.SIZE_MEDIUM
 const LARGE := Kit.SIZE_LARGE
@@ -44,9 +45,11 @@ const AT_EAST := Vector2(-1.0, 0.0)
 const DOOR_HALF := 1.4
 const DOOR_FRONT := 2.0
 const DOOR_CORNER := 2.0
+## A fight room's open lift shaft at its far wall (RoomTemplates' forms, the places, the small rooms).
+const SHAFT_SIZE := Vector2(3.0, 3.0)
 
 
-static func _base(size: Vector2, spawn: Vector2, spawns: Array[Vector2]) -> RoomLayout:
+static func blank(size: Vector2, spawn: Vector2, spawns: Array[Vector2]) -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.size = size
 	layout.player_spawn = spawn
@@ -55,7 +58,7 @@ static func _base(size: Vector2, spawn: Vector2, spawns: Array[Vector2]) -> Room
 
 
 ## Obstacles with their kinds and the yaw (degrees) their things are turned by.
-static func _things(layout: RoomLayout, things: Array) -> void:
+static func add_things(layout: RoomLayout, things: Array) -> void:
 	var rects: Array[Rect2] = []
 	var kinds: Array[StringName] = []
 	var yaws: Array[float] = []
@@ -69,10 +72,10 @@ static func _things(layout: RoomLayout, things: Array) -> void:
 	layout.obstacle_yaws = yaws
 
 
-## Kits that are obstacles (Kit, game/rooms/kits), after _things: [kit name, centre, yaw (degrees: the kit's
+## Kits that are obstacles (Kit, game/rooms/kits), after add_things: [kit name, centre, yaw (degrees: the kit's
 ## front turned from +Z, south; 180 faces north, -90 east, 90 west), break class (optional: the kit's own)].
 ## Its obstacle is the kit's block turned by the yaw to the nearest quarter.
-static func _kits(layout: RoomLayout, kits: Array) -> void:
+static func add_kits(layout: RoomLayout, kits: Array) -> void:
 	while layout.obstacle_kinds.size() < layout.obstacles.size():
 		layout.obstacle_kinds.append(&"junk")
 	while layout.obstacle_yaws.size() < layout.obstacles.size():
@@ -98,8 +101,8 @@ static func _kits(layout: RoomLayout, kits: Array) -> void:
 ## Each row {from, along, out, kits: [[name, yaw], ...]}: its kits one after
 ## another from `from` along `along` (an axis), their backs on the line through
 ## `from`, their depth out along `out` (the other axis, away from that line).
-static func _island(layout: RoomLayout, theme: StringName, rows: Array, with: PackedInt32Array = PackedInt32Array()) -> void:
-	_pad(layout)
+static func add_island(layout: RoomLayout, theme: StringName, rows: Array, with: PackedInt32Array = PackedInt32Array()) -> void:
+	pad(layout)
 	var members := with.duplicate()
 	for row: Dictionary in rows:
 		var from: Vector2 = row["from"]
@@ -131,13 +134,13 @@ static func _island(layout: RoomLayout, theme: StringName, rows: Array, with: Pa
 ## §8д.3: the places of the room's assemblies, which Assemblies.dress sets: [rect, size (SMALL / MEDIUM / LARGE),
 ## the wall it stands against (AT_*; none: in the middle)]. Each keeps the ways round it (a touch or 2.5 m to a
 ## wall, a thing, a hole), off the doors, the ways in, the hazards and the shaft; a smaller one lies flush to it.
-static func _places(layout: RoomLayout, places: Array) -> void:
+static func add_places(layout: RoomLayout, places: Array) -> void:
 	for place: Array in places:
 		layout.places.append({"rect": place[0], "size": place[1], "wall": place[2] if place.size() > 2 else Vector2.ZERO})
 
 
 ## The obstacles' lists as long as the obstacles (their scales 0: not said yet).
-static func _pad(layout: RoomLayout) -> void:
+static func pad(layout: RoomLayout) -> void:
 	while layout.obstacle_kinds.size() < layout.obstacles.size():
 		layout.obstacle_kinds.append(&"junk")
 	while layout.obstacle_yaws.size() < layout.obstacles.size():
@@ -148,8 +151,8 @@ static func _pad(layout: RoomLayout) -> void:
 		layout.obstacle_scales.append(0.0)
 
 
-## More obstacles after _kits: [rect, kind, yaw], bearing.
-static func _things_more(layout: RoomLayout, things: Array) -> void:
+## More obstacles after add_kits: [rect, kind, yaw], bearing.
+static func add_things_more(layout: RoomLayout, things: Array) -> void:
 	for thing: Array in things:
 		layout.obstacles.append(thing[0])
 		layout.obstacle_kinds.append(thing[1])
@@ -160,7 +163,7 @@ static func _things_more(layout: RoomLayout, things: Array) -> void:
 
 ## Kits that are no obstacles (the things of a wall, the small things on a floor) into the decor:
 ## [kit name, at, yaw, lift (optional)].
-static func _dress(layout: RoomLayout, kits: Array) -> void:
+static func add_decor(layout: RoomLayout, kits: Array) -> void:
 	for kit: Array in kits:
 		var kit_name: String = kit[0]
 		var yaw: float = kit[2]
@@ -172,7 +175,7 @@ static func _dress(layout: RoomLayout, kits: Array) -> void:
 
 
 ## The ways in from the world: [point on a wall, EntryPoint kind].
-static func _ways(layout: RoomLayout, ways: Array) -> void:
+static func set_ways(layout: RoomLayout, ways: Array) -> void:
 	layout.entry_points = PackedVector2Array()
 	layout.entry_kinds = []
 	for way: Array in ways:
@@ -182,7 +185,7 @@ static func _ways(layout: RoomLayout, ways: Array) -> void:
 
 ## The hazards as many as `env/count_max` lets, in this order (0: none, as for
 ## every room): [kind, point or Rect2].
-static func _hazards(layout: RoomLayout, hazards: Array) -> void:
+static func set_hazards(layout: RoomLayout, hazards: Array) -> void:
 	layout.hatches = []
 	layout.panels = PackedVector2Array()
 	layout.pipes = PackedVector2Array()
@@ -207,7 +210,7 @@ static func _hazards(layout: RoomLayout, hazards: Array) -> void:
 ## of `floors` covers, cut into rectangles - the rows of the grid of their
 ## edges, a row's spans joined with the same spans of the row above. The same
 ## rectangles in the same order every time.
-static func _carve(room: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
+static func carve(room: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
 	var xs: Array[float] = [room.position.x, room.end.x]
 	var ys: Array[float] = [room.position.y, room.end.y]
 	for way in floors:
@@ -226,11 +229,11 @@ static func _carve(room: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
 		var spans: Array[Vector2] = []
 		var i := 0
 		while i < xs.size() - 1:
-			if _covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
+			if covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
 				i += 1
 				continue
 			var start := xs[i]
-			while i < xs.size() - 1 and not _covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
+			while i < xs.size() - 1 and not covered(Vector2((xs[i] + xs[i + 1]) * 0.5, middle_y), floors):
 				i += 1
 			spans.append(Vector2(start, xs[i]))
 		var next: Dictionary = {}
@@ -250,7 +253,7 @@ static func _carve(room: Rect2, floors: Array[Rect2]) -> Array[Rect2]:
 	return out
 
 
-static func _covered(point: Vector2, floors: Array[Rect2]) -> bool:
+static func covered(point: Vector2, floors: Array[Rect2]) -> bool:
 	for way in floors:
 		if way.has_point(point):
 			return true
@@ -260,7 +263,7 @@ static func _covered(point: Vector2, floors: Array[Rect2]) -> bool:
 ## §8а.5: the door places of a room of the tier's pool - its two of RoomTemplates and a third where a doorway
 ## fits: on the same wall first, the spot nearest its middle that keeps clear of the shaft, of the things by the
 ## wall, of the ways in and the hazards on it and DOOR_STEP from the other doors; on a side wall when the far one is full.
-static func _three_doors(layout: RoomLayout) -> PackedVector2Array:
+static func three_doors(layout: RoomLayout) -> PackedVector2Array:
 	var doors := layout.doors.duplicate()
 	if doors.is_empty():
 		return doors
@@ -280,7 +283,7 @@ static func _three_doors(layout: RoomLayout) -> PackedVector2Array:
 		while offset <= reach:
 			for side: float in [1.0, -1.0]:
 				var at := wall_point + along * offset * side
-				if best == Vector2.INF and _door_fits(layout, at, normal, doors):
+				if best == Vector2.INF and door_fits(layout, at, normal, doors):
 					best = at
 			offset += 0.5
 		if best != Vector2.INF:
@@ -289,7 +292,7 @@ static func _three_doors(layout: RoomLayout) -> PackedVector2Array:
 	return doors
 
 
-static func _door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: PackedVector2Array) -> bool:
+static func door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: PackedVector2Array) -> bool:
 	for other in doors:
 		if other.distance_to(at) < RoomTemplates.DOOR_STEP:
 			return false
@@ -314,3 +317,135 @@ static func _door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: 
 		if point.distance_to(at) < DOOR_HALF + 1.0:
 			return false
 	return true
+
+## Two places in the wall far from the entrance: its middle, and one beside it
+## on the side the shaft is not on.
+static func door_places(layout: RoomLayout) -> PackedVector2Array:
+	var half := layout.size * 0.5
+	if absf(layout.player_spawn.x) > absf(layout.player_spawn.y):
+		# The entrance is at a side wall: the far wall is the opposite side.
+		var x := -signf(layout.player_spawn.x) * half.x
+		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -RoomTemplates.DOOR_STEP)])
+	var z := -signf(layout.player_spawn.y) * half.y
+	var side := -1.0
+	if layout.has_shaft() and layout.shaft.get_center().x < 0.0:
+		side = 1.0
+	return PackedVector2Array([Vector2(0.0, z), Vector2(side * RoomTemplates.DOOR_STEP, z)])
+
+
+## A form flipped left-right: its id, obstacles, spawns, shaft, doors, gas, drops, places and spare junk.
+static func mirror_form(layout: RoomLayout) -> void:
+	layout.id = StringName(String(layout.id) + "_mirrored")
+	var flipped: Array[Rect2] = []
+	for rect in layout.obstacles:
+		flipped.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
+	layout.obstacles = flipped
+	# The kinds follow their obstacles: the order of the list is kept.
+	layout.player_spawn.x = -layout.player_spawn.x
+	var spawns := PackedVector2Array()
+	for point in layout.enemy_spawns:
+		spawns.append(Vector2(-point.x, point.y))
+	layout.enemy_spawns = spawns
+	if layout.has_shaft():
+		layout.shaft = Rect2(-layout.shaft.end.x, layout.shaft.position.y, layout.shaft.size.x, layout.shaft.size.y)
+	var doors := PackedVector2Array()
+	for point in layout.doors:
+		doors.append(Vector2(-point.x, point.y))
+	layout.doors = doors
+	var gas := PackedVector2Array()
+	for point in layout.gas:
+		gas.append(Vector2(-point.x, point.y))
+	layout.gas = gas
+	var drops: Array[Rect2] = []
+	for rect in layout.drops:
+		drops.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
+	layout.drops = drops
+	# The places of its assemblies, their walls with them (§8д.3).
+	var places: Array[Dictionary] = []
+	for place in layout.places:
+		var copy := place.duplicate()
+		var rect: Rect2 = place["rect"]
+		copy["rect"] = Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
+		var wall: Vector2 = place.get("wall", Vector2.ZERO)
+		copy["wall"] = Vector2(-wall.x, wall.y)
+		places.append(copy)
+	layout.places = places
+	var junk: Array[Dictionary] = []
+	for spare in layout.spare_junk:
+		var spare_yaw: float = spare.get("yaw", 0.0)
+		junk.append({"at": Vector2(-(spare["at"] as Vector2).x, (spare["at"] as Vector2).y), "yaw": -spare_yaw})
+	layout.spare_junk = junk
+
+## A place flipped left-right: mirror_form(), and what a place lays besides (yaws, hazards, ways in, patches,
+## decals, decor).
+static func mirror(layout: RoomLayout) -> void:
+	mirror_form(layout)
+	var yaws: Array[float] = []
+	for yaw in layout.obstacle_yaws:
+		yaws.append(-yaw)
+	layout.obstacle_yaws = yaws
+	var hatches: Array[Rect2] = []
+	for rect in layout.hatches:
+		hatches.append(_flip_rect(rect))
+	layout.hatches = hatches
+	layout.panels = _flipped(layout.panels)
+	layout.pipes = _flipped(layout.pipes)
+	layout.barrels = _flipped(layout.barrels)
+	layout.entry_points = _flipped(layout.entry_points)
+	var patches: Array[Dictionary] = []
+	for patch in layout.floor_patches:
+		var copy := patch.duplicate()
+		copy["rect"] = _flip_rect(patch["rect"] as Rect2)
+		patches.append(copy)
+	layout.floor_patches = patches
+	var decals: Array[Dictionary] = []
+	for decal in layout.decals:
+		var copy := decal.duplicate()
+		copy["at"] = Vector2(-(decal["at"] as Vector2).x, (decal["at"] as Vector2).y)
+		var decal_yaw: float = decal.get("yaw", 0.0)
+		copy["yaw"] = -decal_yaw
+		decals.append(copy)
+	layout.decals = decals
+	var decor: Array[Dictionary] = []
+	for item in layout.decor:
+		var copy := item.duplicate()
+		for key: String in ["at", "from_point", "to_point"]:
+			if copy.has(key):
+				copy[key] = Vector2(-(copy[key] as Vector2).x, (copy[key] as Vector2).y)
+		if item.get("kind") == "railing" or item.get("kind") == "fallen_edge":
+			var from_x: float = item["from"]
+			var to_x: float = item["to"]
+			copy["from"] = -to_x
+			copy["to"] = -from_x
+			if item.has("edge"): copy["edge"] = _flip_rect(item["edge"] as Rect2)
+		elif item.get("kind") == "aisle_line":
+			# A walkway's ends are points.
+			copy["from"] = Vector2(-(item["from"] as Vector2).x, (item["from"] as Vector2).y)
+			copy["to"] = Vector2(-(item["to"] as Vector2).x, (item["to"] as Vector2).y)
+		elif item.get("kind") == "windows":
+			copy["wall"] = "west" if item["wall"] == "east" else ("east" if item["wall"] == "west" else item["wall"])
+		if copy.has("yaw"):
+			var turned: float = copy["yaw"]
+			copy["yaw"] = -turned
+		if copy.has("edge"):
+			copy["edge"] = _flip_rect(item["edge"] as Rect2)
+		if copy.has("rect"):
+			copy["rect"] = _flip_rect(item["rect"] as Rect2)
+		if copy.has("skip"):
+			var skip: Array[Rect2] = []
+			for rect: Rect2 in item["skip"]:
+				skip.append(_flip_rect(rect))
+			copy["skip"] = skip
+		decor.append(copy)
+	layout.decor = decor
+
+
+static func _flip_rect(rect: Rect2) -> Rect2:
+	return Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
+
+
+static func _flipped(points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for point in points:
+		out.append(Vector2(-point.x, point.y))
+	return out

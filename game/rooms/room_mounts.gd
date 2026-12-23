@@ -11,7 +11,7 @@ const WEST := &"west"
 ## A run shorter than this hangs nothing.
 const MIN_WIDTH := 1.2
 ## Clear of a doorway and its frame, a way in, a hazard on the wall.
-const DOOR_CLEAR := PlaceRooms.DOOR_HALF + 0.2
+const DOOR_CLEAR := PlaceKit.DOOR_HALF + 0.2
 const WAY_CLEAR := 1.0
 const HAZARD_CLEAR := 0.8
 ## A point this near a wall's line is on it; a body this near stands against it.
@@ -23,7 +23,7 @@ const DEPTH_STRIP := 0.5
 ## The wall kits that are no neon: they keep their piece of the wall.
 const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical", "wall_pipes_run", "wall_shelf_high"]
 ## The bodies a wall is hidden behind where they stand against it.
-const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]
+const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceKit.DUCT, PlaceKit.DUCT_WALL]
 ## A sign hangs this high (NeonLook.SIGN_HEIGHT): a ray of the camera coming
 ## down to it is hit only by what stands higher. Anything this high against a
 ## wall hides it (a scaffold, a fridge on the barricade's tables).
@@ -129,7 +129,7 @@ static func _lines(layout: RoomLayout) -> Array[Dictionary]:
 		var kind := layout.obstacle_kind(index)
 		var rect := layout.obstacles[index]
 		var top := 0.0
-		if kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL:
+		if kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL:
 			top = ObstacleLook.mass_height()
 		elif kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) < ObstacleLook.ROOF_FROM:
 			top = ArenaFrame.WALL_HEIGHT
@@ -348,15 +348,15 @@ static func height_of(layout: RoomLayout, index: int) -> float:
 	var scale := layout.obstacle_scale(index)
 	if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
 		return ObstacleLook.PILLAR_HEIGHT
-	if kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL:
+	if kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL:
 		return ObstacleLook.mass_height()
-	if kind == PlaceRooms.MAINS:
+	if kind == PlaceKit.MAINS:
 		return MAINS_TOP
-	if kind == PlaceRooms.SCAFFOLD:
+	if kind == PlaceKit.SCAFFOLD:
 		return ScaffoldLook.TOP
 	var text := String(kind)
-	if text.begins_with(PlaceRooms.KIT_PREFIX):
-		return _top_of(text.trim_prefix(PlaceRooms.KIT_PREFIX)) * scale
+	if text.begins_with(PlaceKit.KIT_PREFIX):
+		return _top_of(text.trim_prefix(PlaceKit.KIT_PREFIX)) * scale
 	if text.begins_with(ObstacleLook.THINGS_PREFIX):
 		var top := 0.0
 		for name in text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(","):

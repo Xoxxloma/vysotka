@@ -102,12 +102,12 @@ static func make(mirrored: bool = false) -> RoomLayout:
 	# Its floor bare concrete, its light a cold dusk (RoomLook.BASEMENT_THEME).
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.themes.assign([&"basement"])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array([DOOR])
 	# §8к.5: the blast door instead of a flat's leaves.
 	layout.exit_look = RoomLayout.EXIT_BLAST
 	# The pipes and the cables along the walls, the door's place clear.
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"wall_pipes", Vector2(-4.6, -4.98), 0.0],
 		[&"wall_cables", Vector2(0.6, -4.98), 0.0],
 		[&"wall_pipes", Vector2(-6.98, 1.2), 90.0],
@@ -130,5 +130,5 @@ static func make(mirrored: bool = false) -> RoomLayout:
 		{"at": Vector2(3.4, -2.9), "size": 1.4, "kind": "debris", "yaw": 30.0},
 	] as Array[Dictionary]
 	if mirrored:
-		RoomTemplates._mirror(layout)
+		PlaceKit.mirror_form(layout)
 	return layout

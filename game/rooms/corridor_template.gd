@@ -40,7 +40,7 @@ const ENEMY_SPAWNS: Array[Vector2] = [
 	Vector2(-4.0, -19.0), Vector2(0.0, -11.0), Vector2(4.0, -13.0), Vector2(-3.0, -2.0), Vector2(3.0, 8.0),
 ]
 ## The way out: two door places in the hall's far wall, as every room has
-## (RoomTemplates._door_places: the middle, and 3.5 m off it away from the shaft).
+## (PlaceKit.door_places: the middle, and 3.5 m off it away from the shaft).
 const DOORS: Array[Vector2] = [Vector2(0.0, -21.0), Vector2(-3.5, -21.0)]
 ## The ways in: doors of the flats on the corridor's faces and on the hall's side
 ## walls, a chute in the corridor. [point on the wall, kind].
@@ -114,7 +114,7 @@ static func _lay_hazards(layout: RoomLayout) -> void:
 
 ## RoomTemplates' mirror, and the ways in and the hazards laid here with it.
 static func _mirror(layout: RoomLayout) -> void:
-	RoomTemplates._mirror(layout)
+	PlaceKit.mirror_form(layout)
 	var hatches: Array[Rect2] = []
 	for rect in layout.hatches:
 		hatches.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))

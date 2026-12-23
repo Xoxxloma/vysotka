@@ -42,7 +42,7 @@ const MAINS_SADDLE := 0.35
 const MAINS_FLANGE_EVERY := 3.0
 ## A wall this thick at least is a block of the flats (FlatsLook in a cut).
 const ROOF_FROM := 3.0
-## Rules §8д.8: the masses of the ducts (PlaceRooms.DUCT_WALL steel, PlaceRooms.DUCT concrete) cut this high
+## Rules §8д.8: the masses of the ducts (PlaceKit.DUCT_WALL steel, PlaceKit.DUCT concrete) cut this high
 ## (`vent/mass_height`), a concrete slab on the cut (a dark cut read as a hole), not see-through. The height keeps
 ## one standing close behind a mass, on the far side from the camera, seen from his waist and his crown
 ## wherever the camera's bounds hold its focus.
@@ -150,10 +150,10 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 	if String(kind).begins_with(KIT_PREFIX):
 		_hide_box(body)
 		return _kit_obstacle(holder, layout, index)
-	if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceRooms.SCAFFOLD:
+	if String(kind).begins_with(THINGS_PREFIX) or kind == PlaceKit.SCAFFOLD:
 		# The obstacle is a thing of the place (or the scaffolding), no plinth.
 		_hide_box(body)
-		if kind == PlaceRooms.SCAFFOLD:
+		if kind == PlaceKit.SCAFFOLD:
 			return ScaffoldLook.build(holder, rect, index)
 		# §8г.1: grown as its rect, its height too.
 		return _things(holder, rect, String(kind).trim_prefix(THINGS_PREFIX).split(","), layout.obstacle_yaw(index), layout.obstacle_height * layout.obstacle_scale(index), index)
@@ -162,11 +162,11 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 		# tier 2's classic order its bays kept.
 		_hide_box(body)
 		return FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(RoomTemplates.T2_PREFIX), ClassicHall.on(layout), FlatsLook.OFFICE if Offices.on(layout) else FlatsLook.SALON if Palace.on(layout) else &"")
-	if kind == PlaceRooms.MAINS:
+	if kind == PlaceKit.MAINS:
 		# The mains of the heating on their supports (the technical floor).
 		_hide_box(body)
 		return _mains(holder, rect)
-	if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
+	if kind == PlaceKit.DUCT_WALL or kind == PlaceKit.DUCT:
 		# The ducts' masses (§8д.8): the steel between two ducts, a concrete
 		# duct of a chamber - cut low, the slab of the concrete on top.
 		return _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))

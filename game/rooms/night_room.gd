@@ -59,17 +59,17 @@ const KITS: Array = [
 
 ## The Night shift's office.
 static func make() -> RoomLayout:
-	var layout := PlaceRooms._base(SIZE, SPAWN, places())
+	var layout := PlaceKit.blank(SIZE, SPAWN, places())
 	layout.id = ID
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		[Rect2(-3.6, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(2.4, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array()
-	PlaceRooms._ways(layout, [[Vector2(0.0, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.floor_patches = [{
 		"rect": layout.bounds(), "surface": Offices.FLOOR_DEFAULT, "whole": true, "lift": Offices.FLOOR_LIFT,

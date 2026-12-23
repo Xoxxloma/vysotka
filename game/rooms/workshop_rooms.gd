@@ -57,24 +57,24 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	elif SHAFTS.has(id):
 		layout.shaft = SHAFTS[id]
 	else:
-		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
-	layout.doors = RoomTemplates._door_places(layout)
-	layout.doors = PlaceRooms._three_doors(layout)
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
+	layout.doors = PlaceKit.door_places(layout)
+	layout.doors = PlaceKit.three_doors(layout)
 	if mirrored:
-		PlaceRooms._mirror(layout)
+		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
 	return layout
 
 
 static func _shop_hall() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 14.0), Vector2(0.0, 5.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 14.0), Vector2(0.0, 5.6), [
 		Vector2(-10.0, -5.6), Vector2(-1.0, -5.4), Vector2(5.5, -5.2),
 		Vector2(1.5, 0.0), Vector2(-9.5, 5.6), Vector2(9.0, 5.0),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceKit.add_things(layout, [])
 	# The two rows of machines across the hall: their aisles 2.8 m between the
 	# rows and 3.8 m between the machines of a row, the ways round them 3.4 m+.
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"shop_machine_row", Vector2(-6.5, -2.4), 0.0],
 		[&"shop_machine_row", Vector2(1.5, -2.4), 0.0],
 		[&"shop_machine_row", Vector2(-2.5, 2.2), 180.0],
@@ -83,7 +83,7 @@ static func _shop_hall() -> RoomLayout:
 		[&"scrap_pile", Vector2(-8.5, 2.2), 0.0],
 		[&"scrap_pile", Vector2(11.35, -0.3), 90.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-1.75, -6.98), 0.0],
 		[&"electrical", Vector2(5.0, -6.98), 0.0],
 		[&"wall_cables", Vector2(-7.5, -6.98), 0.0],
@@ -95,7 +95,7 @@ static func _shop_hall() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(12.0, -2.8)],
 		[EnvTarget.KIND_PIPE, Vector2(-12.0, -4.6)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-9.5, -7.0), EntryPoint.KIND_VENT],
 		[Vector2(-12.0, 4.6), EntryPoint.KIND_BREACH],
 		[Vector2(12.0, 4.6), EntryPoint.KIND_DOOR],
@@ -122,12 +122,12 @@ static func _shop_hall() -> RoomLayout:
 
 
 static func _cable_tunnel() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(34.0, 9.0), Vector2(-15.5, 0.0), [
+	var layout := PlaceKit.blank(Vector2(34.0, 9.0), Vector2(-15.5, 0.0), [
 		Vector2(-4.0, -1.5), Vector2(3.0, 2.0), Vector2(8.0, 1.5),
 		Vector2(12.0, -0.5), Vector2(-8.0, 1.5), Vector2(15.0, 2.5),
 	] as Array[Vector2])
 	# The frame's columns flush with the walls in turn: the niches between them.
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# (Three pairs against both walls; the west ones a full way off the scrap, the east north one
 		# against the shaft's edge.)
 		[Rect2(-14.2, -4.5, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
@@ -138,13 +138,13 @@ static func _cable_tunnel() -> RoomLayout:
 		[Rect2(6.55, 3.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# In the niches: the boiler's valves north, a charging post south; covers that break in the open.
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"boiler_valves", Vector2(-6.5, -4.0), 0.0],
 		[&"charge_post", Vector2(-2.5, 4.0), 180.0],
 		[&"store_crates", Vector2(4.0, 0.0), 0.0],
 		[&"scrap_pile", Vector2(-11.5, 0.0), 0.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"wall_cables", Vector2(-14.0, -4.48), 0.0],
 		[&"wall_cables", Vector2(4.0, -4.48), 0.0],
 		[&"upravdom_eye", Vector2(16.98, 2.4), 90.0],
@@ -154,7 +154,7 @@ static func _cable_tunnel() -> RoomLayout:
 		[EnvTarget.KIND_PIPE, Vector2(6.0, -4.5)],
 		[EnvTarget.KIND_PANEL, Vector2(-13.0, 4.5)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		# The ambush's holes in the walls, along the tunnel.
 		[Vector2(-0.5, -4.5), EntryPoint.KIND_VENT],
 		[Vector2(5.0, 4.5), EntryPoint.KIND_VENT],
@@ -193,7 +193,7 @@ const LATHE_STUBS: Array[float] = [-2.7, 1.5, 3.1, 4.7]
 
 static func _lathe_hall() -> RoomLayout:
 	# (The north-east enemies' mark at x 8.8 keeps 1.2 m off where a north column stood near the shaft.)
-	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(-3.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 18.0), Vector2(-3.0, 7.6), [
 		Vector2(-6.0, -7.6), Vector2(8.8, -7.0), Vector2(-6.5, 1.2),
 		Vector2(6.5, 1.2), Vector2(-8.0, 6.8), Vector2(8.0, 6.8),
 	] as Array[Vector2])
@@ -203,7 +203,7 @@ static func _lathe_hall() -> RoomLayout:
 	for z: float in LATHE_COLUMNS:
 		columns.append([Rect2(-10.6, z, 1.2, 1.2), RoomTemplates.PILLAR, 0.0])
 		columns.append([Rect2(9.4, z, 1.2, 1.2), RoomTemplates.PILLAR, 0.0])
-	PlaceRooms._things(layout, columns)
+	PlaceKit.add_things(layout, columns)
 	var kits: Array = [
 		[&"assembly_line", Vector2(0.0, -4.2), 90.0],
 		[&"assembly_line", Vector2(0.0, 3.0), 90.0],
@@ -230,8 +230,8 @@ static func _lathe_hall() -> RoomLayout:
 	kits.append([&"workbench", Vector2(4.4, 8.6), 180.0])
 	kits.append([&"hand_cart", Vector2(6.05, 8.375), 180.0])
 	kits.append([&"parts_pallet", Vector2(-6.4, 8.35), 0.0])
-	PlaceRooms._kits(layout, kits)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, kits)
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-2.5, -8.98), 0.0],
 		[&"electrical", Vector2(-6.5, -8.98), 0.0],
 		[&"wall_cables", Vector2(1.5, -8.98), 0.0],
@@ -242,7 +242,7 @@ static func _lathe_hall() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(12.0, -4.55)],
 		[EnvTarget.KIND_PIPE, Vector2(-12.0, 1.15)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-12.0, -4.55), EntryPoint.KIND_BREACH],
 		[Vector2(-9.0, -9.0), EntryPoint.KIND_VENT],
 		[Vector2(12.0, 7.4), EntryPoint.KIND_DOOR],
@@ -270,18 +270,18 @@ static func _lathe_hall() -> RoomLayout:
 ## the ladle on its hoist, the cupola against the far wall, the moulds along the west wall, the oil barrels,
 ## the slag; the press is laid as the workshops' machines are (Workshops.lay).
 static func _foundry() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-8.0, -7.6), Vector2(5.6, -7.0), Vector2(-8.6, 0.5),
 		Vector2(8.5, 0.0), Vector2(-6.5, 6.0), Vector2(6.0, 6.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# The hall's columns: a grid of two pairs either side of the pit.
 		[Rect2(-7.20, -3.70, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(6.00, -3.70, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-7.20, 2.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(6.00, 2.50, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"cupola", Vector2(10.8, -7.8), 0.0],
 		[&"mould_row", Vector2(-11.45, -4.0), -90.0],
 		[&"mould_row", Vector2(-11.45, 1.7), -90.0],
@@ -302,7 +302,7 @@ static func _foundry() -> RoomLayout:
 		[&"ingot_pallet", Vector2(11.45, 4.75), 0.0],
 		[&"foundry_tools", Vector2(-11.75, -1.15), -90.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-3.5, -8.98), 0.0],
 		[&"electrical", Vector2(-8.5, -8.98), 0.0],
 		[&"wall_pipes", Vector2(11.95, -2.0), 90.0],
@@ -316,7 +316,7 @@ static func _foundry() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(12.0, -3.5)],
 		[EnvTarget.KIND_PIPE, Vector2(-12.0, 6.0)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-5.5, -9.0), EntryPoint.KIND_VENT],
 		[Vector2(7.2, -9.0), EntryPoint.KIND_VENT],
 		[Vector2(12.0, 7.0), EntryPoint.KIND_DOOR],
@@ -345,24 +345,24 @@ static func _foundry() -> RoomLayout:
 ## the cage hanging in it, the winches at the far wall, the cable trunks on the side walls; the fight
 ## round the shaft.
 static func _shaft_room() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(20.0, 16.0), Vector2(0.0, 6.6), [
+	var layout := PlaceKit.blank(Vector2(20.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-6.0, -4.5), Vector2(6.0, -4.5), Vector2(-7.0, 1.5),
 		Vector2(7.0, 1.5), Vector2(-5.0, 5.5), Vector2(5.0, 5.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# The hall's columns: a grid of two pairs round the shaft.
 		[Rect2(-6.10, -3.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(4.90, -3.30, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-6.10, 2.10, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(4.90, 2.10, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"winch", Vector2(-6.0, -7.4), 0.0],
 		[&"winch", Vector2(6.0, -7.4), 0.0],
 		[&"cable_trunks", Vector2(-9.65, 2.0), -90.0],
 		[&"cable_trunks", Vector2(9.65, -2.0), 90.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-2.5, -7.98), 0.0],
 		[&"electrical", Vector2(9.98, 4.5), 90.0],
 		[&"wall_cables", Vector2(-9.98, -4.5), -90.0],
@@ -374,7 +374,7 @@ static func _shaft_room() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(10.0, -4.5)],
 		[EnvTarget.KIND_PIPE, Vector2(-10.0, -1.2)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-10.0, 0.4), EntryPoint.KIND_BREACH],
 		[Vector2(3.0, -8.0), EntryPoint.KIND_VENT],
 		[Vector2(10.0, 4.5), EntryPoint.KIND_DOOR],
@@ -400,11 +400,11 @@ static func _shaft_room() -> RoomLayout:
 ## corridor a welder at its end holds); racks at the far wall, cutting table and cloth at the near one;
 ## the shaft flush with the east wall and the rows. No hazards of its own (Workshops.lay leaves it).
 static func _sewing_hall() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-6.75, -2.3), Vector2(0.0, -2.3), Vector2(-6.75, 1.5),
 		Vector2(6.75, 1.5), Vector2(-1.5, -6.5), Vector2(6.5, -6.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# The hall's columns: a pair against its side walls by the far one (free ones would stand in the
 		# ways across the rows; a second pair finds no full way between the rows and the tables).
 		[Rect2(-12.00, -7.95, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
@@ -429,8 +429,8 @@ static func _sewing_hall() -> RoomLayout:
 		[&"scrap_basket", Vector2(-7.25, 8.65), 180.0],
 		[&"scrap_basket", Vector2(9.85, 8.65), 180.0],
 	])
-	PlaceRooms._kits(layout, kits)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, kits)
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-6.0, -8.98), 0.0],
 		[&"wall_cables", Vector2(1.5, -8.98), 0.0],
 		[&"electrical", Vector2(-11.98, -6.5), -90.0],
@@ -439,7 +439,7 @@ static func _sewing_hall() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(-12.0, 5.5)],
 		[EnvTarget.KIND_PIPE, Vector2(12.0, 5.5)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-12.0, -2.3), EntryPoint.KIND_BREACH],
 		[Vector2(-12.0, 1.5), EntryPoint.KIND_VENT],
 		[Vector2(12.0, 1.5), EntryPoint.KIND_DOOR],
@@ -463,11 +463,11 @@ static func _sewing_hall() -> RoomLayout:
 ## at the far wall, the lockers, the helmets' shelf and the batteries' rack at
 ## the near one; its middle open.
 static func _dormitory() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(22.0, 16.0), Vector2(0.0, 6.6), [
+	var layout := PlaceKit.blank(Vector2(22.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-5.0, -4.0), Vector2(5.0, -3.0), Vector2(-6.0, 2.0),
 		Vector2(6.0, 2.0), Vector2(-3.0, 5.0), Vector2(4.0, 5.0),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceKit.add_things(layout, [])
 	var kits: Array = []
 	for z: float in [-6.7, -1.6, 3.5]:
 		# The workers' bunk beds (basement_bed's block; tier 1's own kept).
@@ -480,8 +480,8 @@ static func _dormitory() -> RoomLayout:
 		[&"helmet_shelf", Vector2(-10.2, 7.75), 180.0],
 		[&"battery_rack", Vector2(10.2, 7.7), 180.0],
 	])
-	PlaceRooms._kits(layout, kits)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, kits)
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-1.8, -7.98), 0.0],
 		[&"wall_cables", Vector2(1.5, -7.98), 0.0],
 	])
@@ -489,7 +489,7 @@ static func _dormitory() -> RoomLayout:
 		[EnvTarget.KIND_PANEL, Vector2(11.0, 6.1)],
 		[EnvTarget.KIND_PIPE, Vector2(-11.0, 6.1)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-11.0, -4.15), EntryPoint.KIND_BREACH],
 		[Vector2(-11.0, 0.95), EntryPoint.KIND_VENT],
 		[Vector2(11.0, 0.95), EntryPoint.KIND_DOOR],
@@ -514,6 +514,6 @@ static func _cold_lamps(layout: RoomLayout, spots: Array[Vector2]) -> void:
 		layout.decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": 5.5, "angle": 58.0, "color": "cold"})
 
 
-## The hazards as PlaceRooms._hazards lays them (env/count_max of them).
+## The hazards as PlaceKit.set_hazards lays them (env/count_max of them).
 static func _hazards(layout: RoomLayout, hazards: Array) -> void:
-	PlaceRooms._hazards(layout, hazards)
+	PlaceKit.set_hazards(layout, hazards)

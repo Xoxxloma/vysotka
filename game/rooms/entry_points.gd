@@ -90,7 +90,7 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 static func top_at(layout: RoomLayout, at: Vector2) -> float:
 	for index in layout.obstacles.size():
 		var kind := layout.obstacle_kind(index)
-		if (kind == PlaceRooms.DUCT or kind == PlaceRooms.DUCT_WALL) and layout.obstacles[index].grow(RoomLayout.EDGE_EPS).has_point(at):
+		if (kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL) and layout.obstacles[index].grow(RoomLayout.EDGE_EPS).has_point(at):
 			return ObstacleLook.mass_height()
 	return INF
 

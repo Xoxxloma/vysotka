@@ -152,8 +152,8 @@ static func of_model(name: String) -> float:
 ## An obstacle of `kind` ("kit:<name>", "props:<model>[,...]"; others 1).
 static func of_obstacle(kind: StringName) -> float:
 	var text := String(kind)
-	if text.begins_with(PlaceRooms.KIT_PREFIX):
-		return of_kit(text.trim_prefix(PlaceRooms.KIT_PREFIX))
+	if text.begins_with(PlaceKit.KIT_PREFIX):
+		return of_kit(text.trim_prefix(PlaceKit.KIT_PREFIX))
 	if text.begins_with(ObstacleLook.THINGS_PREFIX):
 		var names := text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(",")
 		return of_model(names[0]) if not names.is_empty() else 1.0

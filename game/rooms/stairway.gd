@@ -53,9 +53,9 @@ static func make() -> RoomLayout:
 	layout.enemy_spawns = PackedVector2Array()
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array([DOOR])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", EYE, 0.0],
 		[&"honor_empty", HONOR, 0.0],
 		# The shop's stand (tier2.md §7), its posters lit by goosenecks.

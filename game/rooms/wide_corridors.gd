@@ -83,10 +83,10 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	var layout := _cable() if id == CABLE else _wide()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -SIZE.y * 0.5), PlaceRooms.SHAFT_SIZE)
+	layout.shaft = Rect2(Vector2(SHAFT_X[id], -SIZE.y * 0.5), PlaceKit.SHAFT_SIZE)
 	layout.doors = PackedVector2Array(DOORS)
 	if mirrored:
-		PlaceRooms._mirror(layout)
+		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
 	return layout
 
@@ -100,7 +100,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 ## a small one in the near east corner; the junk that makes up the covers that break flush
 ## with two columns.
 static func _frame() -> RoomLayout:
-	var layout := PlaceRooms._base(SIZE, Vector2(-15.0, 2.0), [
+	var layout := PlaceKit.blank(SIZE, Vector2(-15.0, 2.0), [
 		Vector2(-9.0, 2.8), Vector2(-1.5, -2.5), Vector2(3.5, 2.0),
 		Vector2(14.0, -1.5), Vector2(13.5, 1.5), Vector2(9.0, 3.0),
 	] as Array[Vector2])
@@ -108,24 +108,24 @@ static func _frame() -> RoomLayout:
 	for x: float in COLUMNS:
 		things.append([Rect2(x, -SIZE.y * 0.5, COLUMN, COLUMN), RoomTemplates.PILLAR, 0.0])
 		things.append([Rect2(x, SIZE.y * 0.5 - COLUMN, COLUMN, COLUMN), RoomTemplates.PILLAR, 0.0])
-	things.append([Rect2(COLUMNS[1] + COLUMN, -SIZE.y * 0.5, SHAFT_X[WIDE] - 0.2 - COLUMNS[1] - COLUMN, 1.0), PlaceRooms.MAINS, 0.0])
-	PlaceRooms._things(layout, things)
-	PlaceRooms._places(layout, [
-		[Rect2(-11.0, -5.0, 6.0, 3.12), PlaceRooms.LARGE, PlaceRooms.AT_NORTH],
-		[Rect2(8.0, -1.45, 3.6, 2.9), PlaceRooms.MEDIUM],
-		[Rect2(-7.0, 3.0, 2.0, 2.0), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
-		[Rect2(15.0, 3.0, 2.0, 2.0), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
+	things.append([Rect2(COLUMNS[1] + COLUMN, -SIZE.y * 0.5, SHAFT_X[WIDE] - 0.2 - COLUMNS[1] - COLUMN, 1.0), PlaceKit.MAINS, 0.0])
+	PlaceKit.add_things(layout, things)
+	PlaceKit.add_places(layout, [
+		[Rect2(-11.0, -5.0, 6.0, 3.12), PlaceKit.LARGE, PlaceKit.AT_NORTH],
+		[Rect2(8.0, -1.45, 3.6, 2.9), PlaceKit.MEDIUM],
+		[Rect2(-7.0, 3.0, 2.0, 2.0), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
+		[Rect2(15.0, 3.0, 2.0, 2.0), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
 	])
 	layout.spare_junk.assign([
 		{"at": Vector2(6.8, 4.58), "yaw": 180.0},
 		{"at": Vector2(-13.0, 4.58), "yaw": 180.0},
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PIPE, Vector2(-17.0, -2.5)],
 		[EnvTarget.KIND_PANEL, Vector2(17.0, -2.5)],
 		[EnvTarget.KIND_BARREL, Vector2(12.5, 2.8)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-14.6, -5.0), EntryPoint.KIND_VENT],
 		[Vector2(-9.0, 5.0), EntryPoint.KIND_FRONT],
 		[Vector2(3.0, 5.0), EntryPoint.KIND_FRONT],
@@ -140,8 +140,8 @@ static func _frame() -> RoomLayout:
 ## and the switchboard on the walls; dim, as a basement.
 static func _wide() -> RoomLayout:
 	var layout := _frame()
-	PlaceRooms._things_more(layout, [[Rect2(-2.8, -0.6, 2.8, 1.2), PlaceRooms.DUCT, 0.0]])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_things_more(layout, [[Rect2(-2.8, -0.6, 2.8, 1.2), PlaceKit.DUCT, 0.0]])
+	PlaceKit.add_decor(layout, [
 		[&"wall_pipes", Vector2(-16.0, -4.98), 0.0],
 		[&"upravdom_eye", Vector2(-8.0, -4.98), 0.0],
 		[&"electrical", Vector2(16.98, 3.0), 90.0],
@@ -160,8 +160,8 @@ static func _wide() -> RoomLayout:
 ## switchboards on the walls.
 static func _cable() -> RoomLayout:
 	var layout := _frame()
-	PlaceRooms._kits(layout, [[&"boiler_unit", Vector2(-0.6, 0.3), 0.0]])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, [[&"boiler_unit", Vector2(-0.6, 0.3), 0.0]])
+	PlaceKit.add_decor(layout, [
 		[&"wall_cables", Vector2(-16.0, -4.98), 0.0],
 		[&"wall_cables", Vector2(-8.0, -4.98), 0.0],
 		[&"electrical", Vector2(-16.98, 0.5), -90.0],

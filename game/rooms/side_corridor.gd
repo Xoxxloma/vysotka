@@ -35,7 +35,7 @@ const DECALS: Array[Dictionary] = [
 static func make() -> RoomLayout:
 	var half := SIZE * 0.5
 	var spawns: Array[Vector2] = [Vector2(-8.0, LINE_Z), Vector2(8.0, LINE_Z)]
-	var layout := PlaceRooms._base(SIZE, Vector2(SPAWN_X, LINE_Z), spawns)
+	var layout := PlaceKit.blank(SIZE, Vector2(SPAWN_X, LINE_Z), spawns)
 	layout.id = ID
 	layout.calm_floor = true
 	layout.themes.assign([])
@@ -43,7 +43,7 @@ static func make() -> RoomLayout:
 	var ways: Array = [[Vector2(-half.x, LINE_Z), EntryPoint.KIND_DOOR]]
 	for x in FLATS:
 		ways.append([Vector2(x, -half.y), EntryPoint.KIND_DOOR])
-	PlaceRooms._ways(layout, ways)
+	PlaceKit.set_ways(layout, ways)
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.floor_patches = [{"rect": Rect2(-half.x, -half.y, SIZE.x, SIZE.y), "surface": "linoleum"}] as Array[Dictionary]
 	layout.neon = false
@@ -54,7 +54,7 @@ static func make() -> RoomLayout:
 		walls.append([StringName(kit[0]), Vector2(float(kit[1]), -half.y + 0.02), 0.0])
 	for x in PIPES:
 		walls.append([&"wall_pipes_run", Vector2(x + 2.4, -half.y + 0.02), 0.0])
-	PlaceRooms._dress(layout, walls)
+	PlaceKit.add_decor(layout, walls)
 	var lamp_x := -half.x + LAMP_STEP * 0.5
 	while lamp_x < half.x:
 		layout.decor.append({"kind": "lamp", "at": Vector2(lamp_x, LINE_Z), "height": 2.8, "energy": 4.0, "angle": 60.0, "color": "warm", "shade": true})

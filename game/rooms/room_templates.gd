@@ -21,7 +21,6 @@ const FIGHT_IDS: Array[StringName] = [
 	&"small_kitchen", &"small_landing", &"small_shop",
 	&"wide_corridor", &"cable_corridor",
 ]
-const SHAFT_SIZE := Vector2(3.0, 3.0)
 ## Two door places stand this far apart; the first is the middle of the far wall.
 const DOOR_STEP := 3.5
 ## Where the west edge of the shaft is in each fight room (world X); it always touches the far wall.
@@ -81,7 +80,7 @@ const ROOF := RoofRoom.ID
 ## set as the workshops; the Brigade's own is AssemblyHall (§8у).
 const TIER2_BOSS := &"t2_pillar_hall"
 const TIER_REST := &"hall"
-## The rest room's assemblies are the flats' and the common ones (§8д.5), in its places (PlaceRooms._places'
+## The rest room's assemblies are the flats' and the common ones (§8д.5), in its places (PlaceKit.add_places'
 ## rows): a medium one by the far wall, one by the near wall, a small one by each.
 const REST_THEMES: Array[StringName] = [Assemblies.FLATS, Assemblies.COMMON]
 const REST_EYE := Vector2(3.0, -4.98)
@@ -241,10 +240,10 @@ static func _made(id: StringName, mirrored: bool) -> RoomLayout:
 		push_error("unknown room template `%s`" % id)
 		return make(&"open", mirrored)
 	if SHAFT_X.has(id):
-		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), SHAFT_SIZE)
-	layout.doors = _door_places(layout)
+		layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
+	layout.doors = PlaceKit.door_places(layout)
 	if mirrored:
-		_mirror(layout)
+		PlaceKit.mirror_form(layout)
 	# The surroundings to throw into, by the room's own seed (rules §2.16).
 	EnvTargets.place(layout)
 	# The ways in from the world (rules §8), clear of the surroundings.
@@ -398,60 +397,3 @@ static func _room(
 	layout.player_spawn = player_spawn
 	layout.enemy_spawns = PackedVector2Array(enemy_spawns)
 	return layout
-
-
-## Two places in the wall far from the entrance: its middle, and one beside it
-## on the side the shaft is not on.
-static func _door_places(layout: RoomLayout) -> PackedVector2Array:
-	var half := layout.size * 0.5
-	if absf(layout.player_spawn.x) > absf(layout.player_spawn.y):
-		# The entrance is at a side wall: the far wall is the opposite side.
-		var x := -signf(layout.player_spawn.x) * half.x
-		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -DOOR_STEP)])
-	var z := -signf(layout.player_spawn.y) * half.y
-	var side := -1.0
-	if layout.has_shaft() and layout.shaft.get_center().x < 0.0:
-		side = 1.0
-	return PackedVector2Array([Vector2(0.0, z), Vector2(side * DOOR_STEP, z)])
-
-
-static func _mirror(layout: RoomLayout) -> void:
-	layout.id = StringName(String(layout.id) + "_mirrored")
-	var flipped: Array[Rect2] = []
-	for rect in layout.obstacles:
-		flipped.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
-	layout.obstacles = flipped
-	# The kinds follow their obstacles: the order of the list is kept.
-	layout.player_spawn.x = -layout.player_spawn.x
-	var spawns := PackedVector2Array()
-	for point in layout.enemy_spawns:
-		spawns.append(Vector2(-point.x, point.y))
-	layout.enemy_spawns = spawns
-	if layout.has_shaft():
-		layout.shaft = Rect2(-layout.shaft.end.x, layout.shaft.position.y, layout.shaft.size.x, layout.shaft.size.y)
-	var doors := PackedVector2Array()
-	for point in layout.doors:
-		doors.append(Vector2(-point.x, point.y))
-	layout.doors = doors
-	var gas := PackedVector2Array()
-	for point in layout.gas:
-		gas.append(Vector2(-point.x, point.y))
-	layout.gas = gas
-	var drops: Array[Rect2] = []
-	for rect in layout.drops:
-		drops.append(Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y))
-	layout.drops = drops
-	# The places of its assemblies, their walls with them (§8д.3).
-	var places: Array[Dictionary] = []
-	for place in layout.places:
-		var copy := place.duplicate()
-		var rect: Rect2 = place["rect"]
-		copy["rect"] = Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
-		var wall: Vector2 = place.get("wall", Vector2.ZERO)
-		copy["wall"] = Vector2(-wall.x, wall.y)
-		places.append(copy)
-	layout.places = places
-	var junk: Array[Dictionary] = []
-	for spare in layout.spare_junk:
-		junk.append({"at": Vector2(-(spare["at"] as Vector2).x, (spare["at"] as Vector2).y), "yaw": -float(spare.get("yaw", 0.0))})
-	layout.spare_junk = junk

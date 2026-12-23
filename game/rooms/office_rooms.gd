@@ -46,11 +46,11 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _dept_hall()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
-	layout.doors = RoomTemplates._door_places(layout)
-	layout.doors = PlaceRooms._three_doors(layout)
+	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
+	layout.doors = PlaceKit.door_places(layout)
+	layout.doors = PlaceKit.three_doors(layout)
 	if mirrored:
-		PlaceRooms._mirror(layout)
+		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
 	return layout
 
@@ -77,15 +77,15 @@ static func soften(layout: RoomLayout) -> void:
 ## of the side doors' axis (cover), 2 m off the side walls; two columns by the near wall, a glass partition
 ## flush with each side wall (covers that break).
 static func _dept_hall() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(26.0, 18.0), Vector2(0.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(26.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-6.0, -6.5), Vector2(4.5, -5.0), Vector2(-6.0, 2.0),
 		Vector2(6.0, 2.0), Vector2(-9.5, -1.8), Vector2(9.5, -1.8),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		[Rect2(-7.2, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(6.0, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"office_cabin", Vector2(0.0, -1.0), 0.0],
 		[&"office_desk_triple", Vector2(-9.5, -4.0), 0.0],
 		[&"office_desk_triple", Vector2(9.5, 0.4), 0.0],
@@ -98,19 +98,19 @@ static func _dept_hall() -> RoomLayout:
 		[&"bureau_neural", Vector2(-7.15, -8.275), 0.0],
 		[&"bureau_neural", Vector2(5.75, -8.275), 0.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-8.0, -8.98), 0.0],
 		[&"wall_portraits", Vector2(-12.98, 6.6), -90.0],
 		[&"loudspeaker", Vector2(12.98, -4.6), 90.0],
 		[&"bureau_screens", Vector2(-12.98, -5.0), -90.0],
 		[&"bureau_wreck", Vector2(-9.5, 7.8), 30.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-13.0, 3.2)],
 		[EnvTarget.KIND_PIPE, Vector2(13.0, 3.2)],
 		[EnvTarget.KIND_BARREL, Vector2(-5.5, -6.8)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-13.0, -1.8), EntryPoint.KIND_DOOR],
 		[Vector2(13.0, -1.8), EntryPoint.KIND_DOOR],
 		[Vector2(-13.0, 7.2), EntryPoint.KIND_DOOR],
@@ -130,11 +130,11 @@ static func _dept_hall() -> RoomLayout:
 ## east and west), the outer ones broken by a cross aisle (the ways in from the side walls); the reading room's
 ## north and south shelves along it, 1.8 m off the inner columns, its south corners open.
 static func _archive() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(28.0, 18.0), Vector2(0.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(28.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-7.65, -3.0), Vector2(7.65, 2.0), Vector2(-11.35, 3.0),
 		Vector2(11.35, -3.0), Vector2(-3.0, 0.0), Vector2(3.0, -7.4),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceKit.add_things(layout, [])
 	var kits: Array = [
 		[&"office_shelf", Vector2(-1.15, -5.4), 0.0],
 		[&"office_shelf", Vector2(1.15, 4.7), 180.0],
@@ -154,19 +154,19 @@ static func _archive() -> RoomLayout:
 	# (a way of 2.5 m to the next).
 	kits.append([&"bureau_stamp", Vector2(11.325, -8.2), 0.0])
 	kits.append([&"bureau_disposer", Vector2(13.325, 3.05), 90.0])
-	PlaceRooms._kits(layout, kits)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, kits)
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-9.0, -8.98), 0.0],
 		[&"loudspeaker", Vector2(-13.98, 7.4 - 1.6), -90.0],
 		[&"bureau_dock", Vector2(13.98, 6.2), 90.0],
 		[&"bureau_wreck", Vector2(3.5, 7.2), -25.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-10.6, -9.0)],
 		[EnvTarget.KIND_PIPE, Vector2(9.0, 9.0)],
 		[EnvTarget.KIND_BARREL, Vector2(11.2, 7.3)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-14.0, 0.0), EntryPoint.KIND_DOOR],
 		[Vector2(14.0, 0.0), EntryPoint.KIND_DOOR],
 		[Vector2(-7.65, -9.0), EntryPoint.KIND_VENT],
@@ -186,11 +186,11 @@ static func _archive() -> RoomLayout:
 ## the visitors' benches south (a full way to it), a glass partition flush with each side wall by the near one;
 ## no nomenklatura here (§8ях.3).
 static func _reception() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-2.0, -5.5), Vector2(2.5, -6.0), Vector2(-10.5, -2.0),
 		Vector2(10.5, -2.0), Vector2(-10.0, 3.0), Vector2(9.5, 3.5),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [])
+	PlaceKit.add_things(layout, [])
 	var kits: Array = []
 	for side: float in [-1.0, 1.0]:
 		for x: float in [2.1, 6.1]:
@@ -204,20 +204,20 @@ static func _reception() -> RoomLayout:
 	# The parcel locker by the west wall flush with the visitors' glass (north of it), as the kiosk by the east one
 	# (by the kiosk itself it left 0.55 m to the glass - a trap gap).
 	kits.append([&"bureau_locker", Vector2(-11.65, 4.125), -90.0])
-	PlaceRooms._kits(layout, kits)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_kits(layout, kits)
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
 		[&"wall_portraits", Vector2(-11.98, -5.6), -90.0],
 		[&"loudspeaker", Vector2(11.98, 3.0), 90.0],
 		[&"bureau_screens", Vector2(-5.5, -7.98), 0.0],
 		[&"bureau_dock", Vector2(-11.98, 1.5), -90.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.4)],
 		[EnvTarget.KIND_PIPE, Vector2(12.0, 1.6)],
 		[EnvTarget.KIND_BARREL, Vector2(-6.0, 5.6)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-12.0, -3.6), EntryPoint.KIND_DOOR],
 		[Vector2(12.0, -3.6), EntryPoint.KIND_DOOR],
 		[Vector2(-12.0, 6.6), EntryPoint.KIND_DOOR],
@@ -237,17 +237,17 @@ static func _reception() -> RoomLayout:
 ## walls (a pair by the bar's south, a pair in the near corners), two waiting benches by the near wall (covers
 ## that break). East of it the open floor (PINBALL_FLOOR: the chief's pinball off the walls and the table).
 static func _meeting_hall() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-6.0, -4.2), Vector2(5.0, -6.8), Vector2(-9.0, 1.0),
 		Vector2(7.0, 1.0), Vector2(-2.5, 5.0), Vector2(5.0, 5.0),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		[Rect2(-12.0, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(10.8, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-12.0, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(10.8, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		# The table's bar flush with the far wall, no leg: two sections west of the second door place (-3.5, its
 		# doorway Door.WIDTH) and clear of the vent's mouth - a third would stand on the easter's doorway.
 		[&"office_table", Vector2(-8.8, -6.9), 0.0],
@@ -257,17 +257,17 @@ static func _meeting_hall() -> RoomLayout:
 		# The coolant in the north-east corner, off the pinball's floor.
 		[&"bureau_coolant", Vector2(11.25, -7.05), 0.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
 		[&"wall_portraits", Vector2(-11.98, 3.0), -90.0],
 		[&"loudspeaker", Vector2(11.98, -6.0), 90.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.0)],
 		[EnvTarget.KIND_PIPE, Vector2(12.0, 4.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-9.5, 6.0)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-12.0, 1.0), EntryPoint.KIND_DOOR],
 		[Vector2(12.0, 1.0), EntryPoint.KIND_DOOR],
 		[Vector2(-12.0, 4.5), EntryPoint.KIND_DOOR],
@@ -281,32 +281,32 @@ static func _meeting_hall() -> RoomLayout:
 ## its filing cabinets, the floor before it open (his stamps, his line, his archive); a column flush with each
 ## side wall north and south, the waiting benches by the near wall.
 static func _boss_hall() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
+	var layout := PlaceKit.blank(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [
 		Vector2(-8.0, -6.0), Vector2(8.0, -6.0), Vector2(-9.0, 3.0),
 		Vector2(9.0, 3.0), Vector2(-5.0, 6.0), Vector2(5.0, 6.0),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		[Rect2(-12.0, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(10.8, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-12.0, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(10.8, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	PlaceRooms._kits(layout, [
+	PlaceKit.add_kits(layout, [
 		[&"office_cabinets", Vector2(-4.0, -8.7), 0.0],
 		[&"office_cabinets", Vector2(4.0, -8.7), 0.0],
 		[&"office_bench", Vector2(-6.0, 8.7), 180.0],
 		[&"office_bench", Vector2(6.0, 8.7), 180.0],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-8.0, -8.98), 0.0],
 		[&"wall_portraits", Vector2(-11.98, 0.0), -90.0],
 		[&"loudspeaker", Vector2(11.98, -2.0), 90.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-12.0, -7.0)],
 		[EnvTarget.KIND_PIPE, Vector2(12.0, 6.5)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-12.0, 1.5), EntryPoint.KIND_DOOR],
 		[Vector2(12.0, 1.5), EntryPoint.KIND_DOOR],
 		[Vector2(-12.0, 6.5), EntryPoint.KIND_DOOR],

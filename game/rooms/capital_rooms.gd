@@ -95,11 +95,11 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	var kits: Array = []
 	for kit: Array in room["kits"]:
 		kits.append([kit[0], _flipped(kit[1], flip), float(kit[2]) * flip])
-	PlaceRooms._kits(layout, kits)
+	PlaceKit.add_kits(layout, kits)
 	var ways: Array = []
 	for way: Array in room["ways"]:
 		ways.append([_flipped(way[0], flip), way[1]])
-	PlaceRooms._ways(layout, ways)
+	PlaceKit.set_ways(layout, ways)
 	layout.doors = PackedVector2Array([_flipped(room["door"], flip)])
 	layout.themes.assign([])
 	return layout

@@ -59,10 +59,10 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	var layout := _auditorium()
 	layout.id = form
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X, -SIZE.y * 0.5), PlaceRooms.SHAFT_SIZE)
+	layout.shaft = Rect2(Vector2(SHAFT_X, -SIZE.y * 0.5), PlaceKit.SHAFT_SIZE)
 	layout.doors = PackedVector2Array(DOORS)
 	if mirrored:
-		PlaceRooms._mirror(layout)
+		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
 	layout.mounts = RoomMounts.of(layout)
 	return layout
@@ -77,21 +77,21 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 ## with a wall, or leave a narrow way (1.8-2.2 m) or a full way (2.5 m and more) - never a trap-sized gap.
 ## 1.1: the stage, the parapets, the columns; the pits; the ways in, the Housekeeper.
 static func _auditorium() -> RoomLayout:
-	var layout := PlaceRooms._base(SIZE, SPAWN, [
+	var layout := PlaceKit.blank(SIZE, SPAWN, [
 		Vector2(-5.5, -3.5), Vector2(5.5, -3.5), Vector2(-11.0, 1.75),
 		Vector2(11.0, 1.75), Vector2(-3.0, 3.5), Vector2(3.0, 3.5),
 	] as Array[Vector2])
 	var things: Array = [[STAGE_RECT, STAGE, 0.0]]
 	for at in COLUMNS:
 		things.append([Rect2(at, Vector2(COLUMN, COLUMN)), RoomTemplates.PILLAR, 0.0])
-	PlaceRooms._things(layout, things)
+	PlaceKit.add_things(layout, things)
 	_parapets(layout)
 	layout.drops.assign(PITS)
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-13.98, -8.0), -90.0],
 		[&"loudspeaker", Vector2(13.98, 8.0), 90.0],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		# The prompter's door in the west wing by the stage.
 		[Vector2(-11.5, -10.0), EntryPoint.KIND_DOOR],
 		# The benoir's doors between the boxes.
@@ -110,7 +110,7 @@ static func _auditorium() -> RoomLayout:
 ## The boxes' parapets on both side walls: per section two kits end to end, each
 ## PARAPET_SECTION / 2 long, its face to the hall; bearing (the ballerina crashes).
 static func _parapets(layout: RoomLayout) -> void:
-	PlaceRooms._pad(layout)
+	PlaceKit.pad(layout)
 	var block := Kit.block_of(String(PARAPET_KIT))
 	var scale := PARAPET_SECTION * 0.5 / block.x
 	var deep := block.y * scale
@@ -120,7 +120,7 @@ static func _parapets(layout: RoomLayout) -> void:
 				var z := run.x + PARAPET_SECTION * 0.5 * piece
 				var x := -SIZE.x * 0.5 if side < 0.0 else SIZE.x * 0.5 - deep
 				layout.obstacles.append(Rect2(x, z, deep, PARAPET_SECTION * 0.5))
-				layout.obstacle_kinds.append(StringName(PlaceRooms.KIT_PREFIX + String(PARAPET_KIT)))
+				layout.obstacle_kinds.append(StringName(PlaceKit.KIT_PREFIX + String(PARAPET_KIT)))
 				layout.obstacle_yaws.append(90.0 * side)
 				layout.obstacle_breaks.append(RoomLayout.BREAK_BEARING)
 				layout.obstacle_scales.append(scale)
@@ -209,7 +209,7 @@ static func audience(layout: RoomLayout) -> Array[Dictionary]:
 ## inward (into the room)} - west then east, north to south.
 static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var kind := StringName(PlaceRooms.KIT_PREFIX + String(PARAPET_KIT))
+	var kind := StringName(PlaceKit.KIT_PREFIX + String(PARAPET_KIT))
 	var sections: Array[Rect2] = []
 	for index in layout.obstacles.size():
 		if layout.obstacle_kind(index) != kind:

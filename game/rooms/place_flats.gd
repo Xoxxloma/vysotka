@@ -1,5 +1,5 @@
 ## The flats' places of tier 1 (the communal kitchen, the red corner, the gallery) and the boss's arena (§7а.2).
-extends "res://rooms/place_kit.gd"
+extends PlaceKit
 
 
 ## The communal kitchen of six families. At night the madmen from the floors
@@ -9,11 +9,11 @@ extends "res://rooms/place_kit.gd"
 ## the sinks at the far wall, the tables pushed askew; two gas cylinders by
 ## the walls.
 static func kitchen() -> RoomLayout:
-	var layout := _base(Vector2(26.0, 18.0), Vector2(2.0, 7.5), [
+	var layout := blank(Vector2(26.0, 18.0), Vector2(2.0, 7.5), [
 		Vector2(-6.0, -6.5), Vector2(4.0, -7.0), Vector2(9.0, -2.0),
 		Vector2(-8.0, 2.0), Vector2(8.0, 4.5), Vector2(-1.0, 4.0),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# Columns of the house's frame in the open part: two bearing covers (§2a.7), a pair about the axis.
 		[Rect2(5.4, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-6.6, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
@@ -21,14 +21,14 @@ static func kitchen() -> RoomLayout:
 	# §8д.3-4: the islands are assemblies. One large place north of the middle (the 3 m way to the doors out
 	# before it, the open middle beside it), a medium one by the east wall, one in the south-west corner where
 	# the barricade was; two small ones by the near wall.
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(-2.8, -6.0, 5.6, 4.0), LARGE],
 		[Rect2(10.1, -5.2, 2.9, 4.0), MEDIUM, AT_EAST],
 		[Rect2(-13.0, 4.9, 2.9, 4.1), MEDIUM, AT_WEST],
 		[Rect2(-6.0, 7.1, 2.0, 1.9), SMALL, AT_SOUTH],
 		[Rect2(7.8, 7.1, 2.0, 1.9), SMALL, AT_SOUTH],
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		# Its walls: shelves and a clock; pipes along the east wall by the pipe.
 		[&"wall_kitchen", Vector2(-3.9, -8.98), 0.0],
 		[&"wall_kitchen", Vector2(-12.98, -1.7), -90.0],
@@ -40,13 +40,13 @@ static func kitchen() -> RoomLayout:
 		[&"upravdom_eye", Vector2(1.75, -8.98), 0.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(3.9, -4.3)])
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-12.5, -1.8)],
 		[EnvTarget.KIND_BARREL, Vector2(3.9, -4.3)],
 		[EnvTarget.KIND_PANEL, Vector2(9.5, -9.0)],
 		[EnvTarget.KIND_PIPE, Vector2(13.0, 1.5)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-13.0, -5.2), EntryPoint.KIND_DOOR],
 		[Vector2(13.0, -7.5), EntryPoint.KIND_DOOR],
 		[Vector2(-5.0, -9.0), EntryPoint.KIND_VENT],
@@ -99,12 +99,12 @@ static func _kitchen_look(layout: RoomLayout) -> void:
 ## the old building, thick and thin, stand where its frame needs them; the east
 ## wall has its windows.
 static func hall() -> RoomLayout:
-	var layout := _base(Vector2(28.0, 20.0), Vector2(-6.0, 8.0), [
+	var layout := blank(Vector2(28.0, 20.0), Vector2(-6.0, 8.0), [
 		Vector2(-6.0, -7.5), Vector2(2.5, -7.0), Vector2(11.5, -1.5),
 		Vector2(-2.0, 4.5), Vector2(10.0, 7.0), Vector2(-9.5, 1.5),
 	] as Array[Vector2])
 	# The columns of the hall (bearing): each a full way of 2.5 m off the next thing (§8г.2).
-	_things(layout, [
+	add_things(layout, [
 		# Two pairs about the hall's axis: the north one against the rows of chairs (§8г.2: a touch), both a full
 		# way and more off the large place.
 		[Rect2(-5.0, -6.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
@@ -112,13 +112,13 @@ static func hall() -> RoomLayout:
 		[Rect2(-6.2, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
 		[Rect2(4.8, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
 	])
-	_kits(layout, [
+	add_kits(layout, [
 		# The stage of the assembly hall against the west wall.
 		[&"stage", Vector2(-12.7, -3.5), -90.0],
 	])
 	# The rows of seats before the stage, facing it (three rows, the short side over 2.5 m). The stage and
 	# the rows are the template's, no island of the generator's (§8д.5).
-	_island(layout, ISLAND_SEATS, [
+	add_island(layout, ISLAND_SEATS, [
 		{"from": Vector2(-8.8, -6.0), "along": Vector2(1.0, 0.0), "out": Vector2(0.0, 1.0), "kits": [
 			[&"chair_row", 90.0], [&"chair_row", 90.0], [&"chair_row", 90.0],
 		]},
@@ -126,13 +126,13 @@ static func hall() -> RoomLayout:
 	layout.islands.clear()
 	# §8д.3-4: the islands are assemblies. A large place east of the open middle where the chandelier came
 	# down, a medium one in the south-west corner; small ones by the near wall and by the stage.
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(4.3, -2.3, 5.6, 4.0), LARGE],
 		[Rect2(-14.0, 5.9, 2.9, 4.1), MEDIUM, AT_WEST],
 		[Rect2(1.0, 8.1, 2.0, 1.9), SMALL, AT_SOUTH],
 		[Rect2(-14.0, -0.5, 1.9, 2.0), SMALL, AT_WEST],
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		[&"wall_portraits", Vector2(6.6, -9.98), 0.0],
 		[&"wall_stand", Vector2(-6.0, -9.98), 0.0],
 		[&"electrical", Vector2(-8.0, -9.98), 0.0],
@@ -145,12 +145,12 @@ static func hall() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(6.0, -8.6), "height": 2.7, "energy": 5.0, "angle": 50.0},
 		{"kind": "lamp", "at": Vector2(-7.6, -3.5), "height": 2.7, "energy": 5.0, "angle": 50.0},
 	] as Array[Dictionary])
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-8.0, -10.0)],
 		[EnvTarget.KIND_PIPE, Vector2(14.0, 3.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-4.0, -7.0)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-14.0, 4.0), EntryPoint.KIND_DOOR],
 		[Vector2(-11.0, -10.0), EntryPoint.KIND_VENT],
 		[Vector2(14.0, 6.0), EntryPoint.KIND_DOOR],
@@ -184,11 +184,11 @@ static func _hall_look(layout: RoomLayout) -> void:
 ## wall; its near side a strip fallen through to the floor below (§8ял.9: no sky, no city - tier 1 a broken
 ## edge fenced off with boards and a tape, tier 2 a clean service trench).
 static func gallery() -> RoomLayout:
-	var layout := _base(Vector2(36.0, 16.0), Vector2(0.0, 4.5), [
+	var layout := blank(Vector2(36.0, 16.0), Vector2(0.0, 4.5), [
 		Vector2(-10.5, -3.5), Vector2(-4.0, -4.5), Vector2(4.0, -3.5),
 		Vector2(16.0, -2.5), Vector2(14.0, 2.5), Vector2(-15.0, 2.0),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# The scaffolding's two posts out in the open part: bearing covers; Soviet tubular ones (ScaffoldLook.span:
 		# 2.5 x 1.2 at least), the ladder's room and their repair's corner beside, one rect each round the same middles.
 		[Rect2(-6.95, -2.65, 3.9, 1.5), SCAFFOLD, 0.0],
@@ -197,13 +197,13 @@ static func gallery() -> RoomLayout:
 	# §8д.3-4: the islands of the works are assemblies. A large place in the west corner where the long
 	# scaffolding stood, a medium one by the far wall east of the doors (clear of the vent, a full way off the
 	# shaft); small ones by the side walls between their ways in.
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(-18.0, -8.0, 5.6, 4.0), LARGE],
 		[Rect2(5.0, -8.0, 4.5, 2.9), MEDIUM, AT_NORTH],
 		[Rect2(-18.0, 0.0, 1.9, 2.0), SMALL, AT_WEST],
 		[Rect2(16.1, -1.5, 1.9, 2.0), SMALL, AT_EAST],
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		[&"edge_debris", Vector2(-12.0, 5.2), 180.0],
 		[&"edge_debris", Vector2(3.0, 5.3), 180.0],
 		[&"edge_debris", Vector2(14.0, 5.2), 180.0],
@@ -220,10 +220,10 @@ static func gallery() -> RoomLayout:
 	layout.drops = [
 		Rect2(-18.0, 6.0, 36.0, 2.0), Rect2(-6.5, 3.0, 3.0, 3.0), Rect2(8.5, 3.5, 2.0, 2.5),
 	] as Array[Rect2]
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-7.0, -8.0)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-18.0, -3.0), EntryPoint.KIND_DOOR],
 		[Vector2(18.0, -3.5), EntryPoint.KIND_DOOR],
 		[Vector2(10.2, -8.0), EntryPoint.KIND_VENT],
@@ -258,10 +258,10 @@ static func gallery() -> RoomLayout:
 ## round her. The floor gave way by the west wall (a drop, as the shaft of §2); the frame's columns round the
 ## middle take her charge; the switchboard is only the landing's (she touches nothing of the arena).
 static func boss_lobby() -> RoomLayout:
-	var layout := _base(Vector2(26.0, 20.0), Vector2(0.0, 8.5), [
+	var layout := blank(Vector2(26.0, 20.0), Vector2(0.0, 8.5), [
 		Vector2(0.0, -3.5), Vector2(-6.0, -5.5), Vector2(6.0, -5.5),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# The columns of the frame round the middle: bearing (her charge crashes into them).
 		[Rect2(-6.6, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
@@ -269,7 +269,7 @@ static func boss_lobby() -> RoomLayout:
 		# The fourth of the frame - a grid of two pairs (corner to corner with the floor that gave way).
 		[Rect2(-6.6, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	_kits(layout, [
+	add_kits(layout, [
 		# The families' stoves along the walls; one with the holo TV: the future.
 		[&"family_corner", Vector2(-10.2, -9.65), 0.0],
 		[&"family_corner", Vector2(-6.4, -9.65), 0.0],
@@ -291,12 +291,12 @@ static func boss_lobby() -> RoomLayout:
 	layout.gas = PackedVector2Array([Vector2(-12.4, -7.6), Vector2(12.4, -7.6)])
 	# Where the floor gave way by the west wall - a hazard of the hero's.
 	layout.drops = [Rect2(-10.0, 0.6, 3.2, 2.8)] as Array[Rect2]
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-12.4, -7.6)],
 		[EnvTarget.KIND_BARREL, Vector2(12.4, -7.6)],
 	])
 	layout.hatches = [Rect2(5.0, -10.0, 2.4, 1.4)] as Array[Rect2]
-	_ways(layout, [
+	set_ways(layout, [
 		# The doors of the flats on both sides: the tenants.
 		[Vector2(-13.0, -4.0), EntryPoint.KIND_DOOR],
 		[Vector2(-13.0, 4.0), EntryPoint.KIND_DOOR],
@@ -320,7 +320,7 @@ static func _boss_lobby_look(layout: RoomLayout) -> void:
 		{"at": Vector2(5.0, -7.6), "size": 2.0, "kind": "debris", "yaw": 0.0},
 		{"at": Vector2(2.2, -7.4), "size": 1.4, "kind": "newspapers", "yaw": 40.0},
 	] as Array[Dictionary]
-	_dress(layout, [
+	add_decor(layout, [
 		[&"upravdom_eye", Vector2(-1.75, -9.98), 0.0],
 		[&"wall_kitchen", Vector2(-8.3, -9.98), 0.0],
 		[&"electrical", Vector2(12.98, 0.0), 90.0],

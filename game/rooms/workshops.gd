@@ -143,7 +143,7 @@ static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
 		if not MeatProxies._fits(layout, rect, out_way, runs, clear_ways):
 			continue
 		# Its front (+Z) turned out of the wall (a kit's yaw turns by minus).
-		PlaceRooms._kits(layout, [[SAND_BOX, at, -rad_to_deg(atan2(out_way.x, out_way.y))]])
+		PlaceKit.add_kits(layout, [[SAND_BOX, at, -rad_to_deg(atan2(out_way.x, out_way.y))]])
 		return true
 	return false
 
@@ -274,7 +274,7 @@ static func oil(layout: RoomLayout) -> void:
 	rng.seed = hash([String(layout.id), &"oil"])
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if not kind.begins_with(PlaceRooms.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+		if not kind.begins_with(PlaceKit.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
 			continue
 		var rect := layout.obstacles[index]
 		var size := rng.randf_range(OIL_SIZE.x, OIL_SIZE.y)
@@ -344,7 +344,7 @@ const ZONED: Array[String] = ["assembly_line", "cupola"]
 
 static func hatch_zones(layout: RoomLayout) -> void:
 	for index in layout.obstacles.size():
-		var kind := String(layout.obstacle_kind(index)).trim_prefix(PlaceRooms.KIT_PREFIX)
+		var kind := String(layout.obstacle_kind(index)).trim_prefix(PlaceKit.KIT_PREFIX)
 		if not ZONED.has(kind):
 			continue
 		var rect := layout.obstacles[index]
@@ -377,7 +377,7 @@ static func floor_cables(layout: RoomLayout) -> void:
 	var machines: Array[Rect2] = []
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if kind.begins_with(PlaceRooms.KIT_PREFIX) and NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+		if kind.begins_with(PlaceKit.KIT_PREFIX) and NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
 			machines.append(layout.obstacles[index])
 	for index in layout.obstacles.size():
 		if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
@@ -442,7 +442,7 @@ static func stencil(layout: RoomLayout, shop: int) -> void:
 	var seed := hash(String(layout.id))
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if not kind.begins_with(PlaceRooms.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+		if not kind.begins_with(PlaceKit.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
 			continue
 		var rect := layout.obstacles[index]
 		# Before its south side, else its north one, else a side (a row of
@@ -527,7 +527,7 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 		if (place["rect"] as Rect2).grow(LINE_CLEAR).has_point(at):
 			return false
 	for door in layout.doors:
-		if door.distance_to(at) < PlaceRooms.DOOR_FRONT + 0.5:
+		if door.distance_to(at) < PlaceKit.DOOR_FRONT + 0.5:
 			return false
 	return true
 

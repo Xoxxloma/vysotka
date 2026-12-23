@@ -124,13 +124,13 @@ static func _things(layout: RoomLayout) -> void:
 			if posmod(roundi(float(first[2]) / 90.0), 2) == 1:
 				block = Vector2(block.y, block.x)
 			layout.obstacles[index] = Rect2(first[1] - block * 0.5, block)
-			layout.obstacle_kinds[index] = StringName(PlaceRooms.KIT_PREFIX + String(first[0]))
+			layout.obstacle_kinds[index] = StringName(PlaceKit.KIT_PREFIX + String(first[0]))
 			layout.obstacle_yaws[index] = float(first[2])
 			layout.obstacle_breaks[index] = Kit.break_class_of(String(first[0]))
 			if index < layout.obstacle_scales.size():
 				layout.obstacle_scales[index] = 1.0
 			kits.append_array(row)
-	PlaceRooms._kits(layout, kits)
+	PlaceKit.add_kits(layout, kits)
 
 
 ## A form's places each a row of FILL (at a wall) or FILL_MIDDLE: of the rows that fit,
@@ -152,7 +152,7 @@ static func fill_places(layout: RoomLayout, seed: int) -> void:
 		rows = rows.filter(func(row: Array) -> bool: return float(row[1]) >= longest * FULL)
 		if not rows.is_empty():
 			kits.append_array(rows[absi(hash([seed, index])) % rows.size()][0])
-	PlaceRooms._kits(layout, kits)
+	PlaceKit.add_kits(layout, kits)
 	layout.places = [] as Array[Dictionary]
 
 

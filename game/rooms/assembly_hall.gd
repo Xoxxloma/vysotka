@@ -54,8 +54,8 @@ static func make() -> RoomLayout:
 	layout.player_spawn = SPAWN
 	layout.enemy_spawns = PackedVector2Array([BOSS_AT])
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, KITS)
-	PlaceRooms._ways(layout, WAYS)
+	PlaceKit.add_kits(layout, KITS)
+	PlaceKit.set_ways(layout, WAYS)
 	layout.doors = PackedVector2Array([DOOR])
 	# The factory's concrete, as the lathe hall's.
 	layout.surface = RoomLayout.SURFACE_FACTORY
@@ -70,7 +70,7 @@ static func make() -> RoomLayout:
 	for line: Array in Workshops.aisle_lines(layout):
 		layout.decor.append({"kind": "aisle_line", "from": line[0], "to": line[1], "yellow": true})
 	layout.decor.append({"kind": "wainscot"})
-	PlaceRooms._dress(layout, [[&"loudspeaker", LOUDSPEAKER, -90.0]])
+	PlaceKit.add_decor(layout, [[&"loudspeaker", LOUDSPEAKER, -90.0]])
 	Workshops.overhead(layout)
 	# The classic hall's tall windows of the night city on its far wall.
 	if ClassicHall.on(layout):

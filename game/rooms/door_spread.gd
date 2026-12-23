@@ -34,10 +34,10 @@ static func side_places(layout: RoomLayout) -> PackedVector2Array:
 		var wall := -normal * half
 		var along := -far
 		var length := absf(half.dot(along.abs()))
-		var offset := length - PlaceRooms.DOOR_CORNER
+		var offset := length - PlaceKit.DOOR_CORNER
 		while offset >= 0.0:
 			var at := wall + along * offset
-			if PlaceRooms._door_fits(layout, at, normal, taken) and not traps(layout, at, normal):
+			if PlaceKit.door_fits(layout, at, normal, taken) and not traps(layout, at, normal):
 				out.append(at)
 				taken.append(at)
 				break
@@ -46,10 +46,10 @@ static func side_places(layout: RoomLayout) -> PackedVector2Array:
 
 
 ## True when a body or a hole of `layout` stands nearer TRAP to the front of a door
-## at `at` facing `normal` (its doorway's width, PlaceRooms.DOOR_FRONT deep).
+## at `at` facing `normal` (its doorway's width, PlaceKit.DOOR_FRONT deep).
 static func traps(layout: RoomLayout, at: Vector2, normal: Vector2) -> bool:
 	var along := Vector2(normal.y, -normal.x).abs()
-	var front := Rect2(at - along * PlaceRooms.DOOR_HALF, Vector2.ZERO).expand(at + along * PlaceRooms.DOOR_HALF + normal * PlaceRooms.DOOR_FRONT).expand(at - along * PlaceRooms.DOOR_HALF + normal * PlaceRooms.DOOR_FRONT)
+	var front := Rect2(at - along * PlaceKit.DOOR_HALF, Vector2.ZERO).expand(at + along * PlaceKit.DOOR_HALF + normal * PlaceKit.DOOR_FRONT).expand(at - along * PlaceKit.DOOR_HALF + normal * PlaceKit.DOOR_FRONT)
 	var bodies: Array[Rect2] = []
 	bodies.append_array(layout.obstacles)
 	bodies.append_array(layout.drops)

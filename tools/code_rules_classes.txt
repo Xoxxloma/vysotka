@@ -223,6 +223,7 @@ Palette
 PauseOverlay
 PerkShopScreen
 Phantom
+PlaceKit
 PlaceLook
 PlaceRooms
 PlanScreen

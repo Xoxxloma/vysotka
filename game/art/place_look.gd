@@ -780,7 +780,7 @@ static func _under_the_cut(kit: Node3D) -> void:
 
 
 ## Art bible 2.7: the walls' amber never lights the floor. A kit hung lower than
-## on a room's wall (on a duct's cut, PlaceRooms.on_duct_cut()) keeps each of its
+## on a room's wall (on a duct's cut, PlaceKit.on_duct_cut()) keeps each of its
 ## lights' reach KIT_FLOOR_CLEAR above the floor.
 static func _lights_off_floor(kit: Node3D) -> void:
 	for node in kit.find_children("*", "OmniLight3D", true, false):

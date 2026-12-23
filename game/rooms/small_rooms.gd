@@ -37,7 +37,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": PlaceRooms.STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [PlaceRooms.WALL, RoomTemplates.PILLAR],
+		"obstacles": [PlaceKit.WALL, RoomTemplates.PILLAR],
 		"kits": ["electrical", "upravdom_eye", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
@@ -84,22 +84,22 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _kitchen()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceRooms.SHAFT_SIZE)
-	layout.doors = RoomTemplates._door_places(layout)
-	layout.doors = PlaceRooms._three_doors(layout)
+	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
+	layout.doors = PlaceKit.door_places(layout)
+	layout.doors = PlaceKit.three_doors(layout)
 	if mirrored:
-		PlaceRooms._mirror(layout)
+		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
 	return layout
 
 
 ## The kitchen, 20 x 14 (the big one's 26 x 18: 280 m² of 468).
 static func _kitchen() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(20.0, 14.0), Vector2(1.5, 5.0), [
+	var layout := PlaceKit.blank(Vector2(20.0, 14.0), Vector2(1.5, 5.0), [
 		Vector2(-2.4, -5.4), Vector2(5.0, -5.2), Vector2(5.8, -2.4),
 		Vector2(-7.2, 1.2), Vector2(6.2, 3.2), Vector2(-2.0, 2.6),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# Two columns of the house's frame in the open part: bearing covers.
 		[Rect2(4.4, 0.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(-5.6, 0.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
@@ -107,24 +107,24 @@ static func _kitchen() -> RoomLayout:
 	# The tables' island north of the middle (3.4 m of way to the doors out
 	# before it), the stoves by the east wall, the barricade's corner by the west
 	# one, a small one by the near wall.
-	PlaceRooms._places(layout, [
-		[Rect2(-2.6, -3.6, 5.2, 3.2), PlaceRooms.LARGE],
-		[Rect2(7.1, -4.4, 2.9, 3.4), PlaceRooms.MEDIUM, PlaceRooms.AT_EAST],
-		[Rect2(-10.0, 2.6, 2.9, 3.6), PlaceRooms.MEDIUM, PlaceRooms.AT_WEST],
-		[Rect2(5.4, 5.1, 2.0, 1.9), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
+	PlaceKit.add_places(layout, [
+		[Rect2(-2.6, -3.6, 5.2, 3.2), PlaceKit.LARGE],
+		[Rect2(7.1, -4.4, 2.9, 3.4), PlaceKit.MEDIUM, PlaceKit.AT_EAST],
+		[Rect2(-10.0, 2.6, 2.9, 3.6), PlaceKit.MEDIUM, PlaceKit.AT_WEST],
+		[Rect2(5.4, 5.1, 2.0, 1.9), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"wall_kitchen", Vector2(-9.98, -4.2), -90.0],
 		[&"wall_pipes", Vector2(9.95, 1.6), 90.0],
 		[&"upravdom_eye", Vector2(1.75, -6.98), 0.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-8.6, -1.4)])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-8.6, -1.4)],
 		[EnvTarget.KIND_PANEL, Vector2(-10.0, 0.6)],
 		[EnvTarget.KIND_PIPE, Vector2(10.0, 2.0)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-10.0, -2.8), EntryPoint.KIND_DOOR],
 		[Vector2(10.0, 4.6), EntryPoint.KIND_DOOR],
 		[Vector2(-3.6, -7.0), EntryPoint.KIND_VENT],
@@ -154,36 +154,36 @@ static func _kitchen() -> RoomLayout:
 ## The landing, 26 x 15 (the stairs' rooms are long ones): the lift's hall of a stairwell; a half-wall
 ## of the old stairs across its middle, the ways past its ends narrow.
 static func _landing() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(26.0, 15.0), Vector2(-1.5, 5.6), [
+	var layout := PlaceKit.blank(Vector2(26.0, 15.0), Vector2(-1.5, 5.6), [
 		Vector2(-8.0, -5.2), Vector2(2.4, -4.6), Vector2(5.2, -3.0),
 		Vector2(-10.0, 0.8), Vector2(9.0, 3.6), Vector2(2.0, 2.2),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# The old stairwell's half-wall across the middle: a cover, the narrow ways at its ends.
-		[Rect2(-4.0, -1.8, 7.0, 0.6), PlaceRooms.WALL, 0.0],
+		[Rect2(-4.0, -1.8, 7.0, 0.6), PlaceKit.WALL, 0.0],
 		# Two columns of the frame, a pair about the room's axis.
 		[Rect2(-6.6, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# The tenants' junk by the walls: a medium place by the west wall, one by
 	# the east wall, small ones by the near wall.
-	PlaceRooms._places(layout, [
-		[Rect2(-13.0, 1.6, 2.9, 3.6), PlaceRooms.MEDIUM, PlaceRooms.AT_WEST],
-		[Rect2(10.1, -2.6, 2.9, 3.4), PlaceRooms.MEDIUM, PlaceRooms.AT_EAST],
-		[Rect2(-7.4, 5.6, 2.0, 1.9), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
-		[Rect2(3.6, 5.6, 2.0, 1.9), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
+	PlaceKit.add_places(layout, [
+		[Rect2(-13.0, 1.6, 2.9, 3.6), PlaceKit.MEDIUM, PlaceKit.AT_WEST],
+		[Rect2(10.1, -2.6, 2.9, 3.4), PlaceKit.MEDIUM, PlaceKit.AT_EAST],
+		[Rect2(-7.4, 5.6, 2.0, 1.9), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
+		[Rect2(3.6, 5.6, 2.0, 1.9), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"wall_stand", Vector2(-12.98, -3.8), -90.0],
 		[&"wall_pipes", Vector2(12.95, 2.6), 90.0],
 		[&"electrical", Vector2(-10.6, -7.48), 0.0],
 		[&"upravdom_eye", Vector2(-1.75, -7.48), 0.0],
 	])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(5.6, -5.0)],
 		[EnvTarget.KIND_PANEL, Vector2(13.0, -3.4)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-13.0, -1.0), EntryPoint.KIND_DOOR],
 		[Vector2(13.0, 4.6), EntryPoint.KIND_DOOR],
 		[Vector2(-7.2, -7.5), EntryPoint.KIND_VENT],
@@ -214,35 +214,35 @@ static func _landing() -> RoomLayout:
 ## front door in the near one, the vent in the far one - each walked 4 m in
 ## clear for the widest body.
 static func _shop() -> RoomLayout:
-	var layout := PlaceRooms._base(Vector2(20.0, 12.0), Vector2(1.5, 4.0), [
+	var layout := PlaceKit.blank(Vector2(20.0, 12.0), Vector2(1.5, 4.0), [
 		Vector2(-2.4, -4.4), Vector2(4.6, -4.4), Vector2(5.8, -1.8),
 		Vector2(-7.0, 1.0), Vector2(7.6, 1.4), Vector2(-3.6, 2.6),
 	] as Array[Vector2])
-	PlaceRooms._things(layout, [
+	PlaceKit.add_things(layout, [
 		# Two columns of the frame, a pair about the room's axis.
 		[Rect2(-5.6, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(4.4, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
 	# The bench's island north of the middle, the machines' places by the east
 	# wall, in the south-west corner and by the near wall.
-	PlaceRooms._places(layout, [
-		[Rect2(-2.6, -2.9, 5.2, 3.2), PlaceRooms.LARGE],
-		[Rect2(7.1, -3.5, 2.9, 3.4), PlaceRooms.MEDIUM, PlaceRooms.AT_EAST],
-		[Rect2(-10.0, 2.6, 2.9, 3.4), PlaceRooms.MEDIUM, PlaceRooms.AT_WEST],
-		[Rect2(5.4, 4.1, 2.0, 1.9), PlaceRooms.SMALL, PlaceRooms.AT_SOUTH],
+	PlaceKit.add_places(layout, [
+		[Rect2(-2.6, -2.9, 5.2, 3.2), PlaceKit.LARGE],
+		[Rect2(7.1, -3.5, 2.9, 3.4), PlaceKit.MEDIUM, PlaceKit.AT_EAST],
+		[Rect2(-10.0, 2.6, 2.9, 3.4), PlaceKit.MEDIUM, PlaceKit.AT_WEST],
+		[Rect2(5.4, 4.1, 2.0, 1.9), PlaceKit.SMALL, PlaceKit.AT_SOUTH],
 	])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"wall_stand", Vector2(-9.98, -4.2), -90.0],
 		[&"wall_pipes", Vector2(9.95, 0.4), 90.0],
 		[&"upravdom_eye", Vector2(1.75, -5.98), 0.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-8.6, -0.4)])
-	PlaceRooms._hazards(layout, [
+	PlaceKit.set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-8.6, -0.4)],
 		[EnvTarget.KIND_PANEL, Vector2(-10.0, 1.2)],
 		[EnvTarget.KIND_PIPE, Vector2(10.0, 0.6)],
 	])
-	PlaceRooms._ways(layout, [
+	PlaceKit.set_ways(layout, [
 		[Vector2(-10.0, -1.8), EntryPoint.KIND_DOOR],
 		[Vector2(10.0, 2.6), EntryPoint.KIND_DOOR],
 		[Vector2(-3.6, -6.0), EntryPoint.KIND_VENT],

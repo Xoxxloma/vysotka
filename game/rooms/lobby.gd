@@ -29,9 +29,9 @@ static func make() -> RoomLayout:
 	layout.enemy_spawns = PackedVector2Array()
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array([DOOR])
-	PlaceRooms._dress(layout, [
+	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", EYE, 0.0],
 		[&"wall_cables", Vector2(-3.2, -3.98), 0.0],
 		[&"wall_pipes", Vector2(-4.98, 1.4), 90.0],

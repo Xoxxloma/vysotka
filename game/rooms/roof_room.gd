@@ -67,12 +67,12 @@ static func make() -> RoomLayout:
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.floor_tint = FLOOR_TINT
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, KITS)
+	PlaceKit.add_kits(layout, KITS)
 	layout.drops = GAPS.duplicate()
 	layout.hero_walls = []
 	for gap in GAPS:
 		layout.hero_walls.append(gap.grow(WALL_OVER))
-	PlaceRooms._ways(layout, WAYS)
+	PlaceKit.set_ways(layout, WAYS)
 	layout.doors = PackedVector2Array()
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [

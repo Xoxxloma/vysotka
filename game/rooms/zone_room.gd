@@ -43,13 +43,13 @@ const ROOM_KITS: Array = [
 
 ## The Zone of `seed`: its way out's place drawn by it.
 static func make_zone(seed: int) -> RoomLayout:
-	var layout := PlaceRooms._base(ZONE_SIZE, ZONE_SPAWN, [Vector2(0.0, -6.0)] as Array[Vector2])
+	var layout := PlaceKit.blank(ZONE_SIZE, ZONE_SPAWN, [Vector2(0.0, -6.0)] as Array[Vector2])
 	layout.id = ZONE_ID
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, ZONE_KITS)
+	PlaceKit.add_kits(layout, ZONE_KITS)
 	layout.doors = PackedVector2Array([Vector2(exit_x(seed), -ZONE_SIZE.y * 0.5)])
-	PlaceRooms._ways(layout, [[Vector2(0.0, ZONE_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, ZONE_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.surface = RoomLayout.SURFACE_FACTORY
 	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.haze = 1.0
@@ -80,13 +80,13 @@ static func exit_x(seed: int) -> float:
 
 ## The exit room: bare, wet, its way on in the north wall.
 static func make_room() -> RoomLayout:
-	var layout := PlaceRooms._base(ROOM_SIZE, ROOM_SPAWN, [Vector2(0.0, -2.0)] as Array[Vector2])
+	var layout := PlaceKit.blank(ROOM_SIZE, ROOM_SPAWN, [Vector2(0.0, -2.0)] as Array[Vector2])
 	layout.id = ROOM_ID
 	layout.calm_floor = true
 	layout.themes.assign([])
-	PlaceRooms._kits(layout, ROOM_KITS)
+	PlaceKit.add_kits(layout, ROOM_KITS)
 	layout.doors = PackedVector2Array([Vector2(0.0, -ROOM_SIZE.y * 0.5)])
-	PlaceRooms._ways(layout, [[Vector2(0.0, ROOM_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, ROOM_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.neon = false

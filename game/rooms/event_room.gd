@@ -146,18 +146,18 @@ static func make(id: StringName) -> RoomLayout:
 	if NEIGHBOUR_ROOMS.ROOMS.has(id):
 		return _own(id)
 	var shop := id == CHECKPOINT
-	var layout := PlaceRooms._base(SIZE, SPAWN, [ENEMY_SPAWN] as Array[Vector2])
+	var layout := PlaceKit.blank(SIZE, SPAWN, [ENEMY_SPAWN] as Array[Vector2])
 	layout.id = id
 	layout.calm_floor = true
 	layout.themes.assign([])
 	layout.set_meta(RESIDENT_META, RESIDENT)
 	layout.set_meta(Door.SIGNS_META, SIGNS)
-	PlaceRooms._kits(layout, SHOP_KITS if shop else HALL_KITS)
+	PlaceKit.add_kits(layout, SHOP_KITS if shop else HALL_KITS)
 	layout.doors = PackedVector2Array(DOORS)
-	PlaceRooms._dress(layout, SHOP_WALLS if shop else HALL_WALLS)
+	PlaceKit.add_decor(layout, SHOP_WALLS if shop else HALL_WALLS)
 	# The hero's way in: a door in the south wall east of him (over his spot the
 	# door's leaf hid his legs from the camera).
-	PlaceRooms._ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.decor.append(_lamp(Vector2(0.0, -0.4), "cold"))
 	if shop:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
@@ -177,7 +177,7 @@ static func make(id: StringName) -> RoomLayout:
 static func _own(id: StringName) -> RoomLayout:
 	var room: Dictionary = NEIGHBOUR_ROOMS.ROOMS[id]
 	var shop := String(id).begins_with(RoomTemplates.T2_PREFIX)
-	var layout := PlaceRooms._base(SIZE, SPAWN, [room.get("enemy", ENEMY_SPAWN)] as Array[Vector2])
+	var layout := PlaceKit.blank(SIZE, SPAWN, [room.get("enemy", ENEMY_SPAWN)] as Array[Vector2])
 	layout.id = id
 	layout.calm_floor = true
 	layout.themes.assign([])
@@ -189,12 +189,12 @@ static func _own(id: StringName) -> RoomLayout:
 	for key: StringName in room.get("meta", {}):
 		layout.set_meta(key, room["meta"][key])
 	layout.set_meta(Door.SIGNS_META, OWN_SIGNS)
-	PlaceRooms._kits(layout, room.get("kits", []))
+	PlaceKit.add_kits(layout, room.get("kits", []))
 	var own := PackedInt32Array()
 	for index in layout.obstacles.size():
 		own.append(index)
 	layout.set_meta(OWN_META, own)
-	PlaceRooms._kits(layout, room.get("furniture", []))
+	PlaceKit.add_kits(layout, room.get("furniture", []))
 	# His thing and the one beside it: where the room puts them, a body under each.
 	for pair: Array in [["thing", THING_META, THING_YAW_META], ["beside", BESIDE_META, BESIDE_YAW_META]]:
 		if room.has(pair[0]):
@@ -207,10 +207,10 @@ static func _own(id: StringName) -> RoomLayout:
 	layout.doors = PackedVector2Array([EXIT, DOORS[1]])
 	# Its way on drawn as its way in (DoorLook._dress_entrance).
 	layout.exit_look = RoomLayout.EXIT_ENTRANCE
-	PlaceRooms._dress(layout, room.get("walls", []))
+	PlaceKit.add_decor(layout, room.get("walls", []))
 	for words: Array in room.get("stencils", []):
 		layout.decor.append({"kind": "stencil", "text": Strings.of(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
-	PlaceRooms._ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
 	layout.decor.append(_lamp(room.get("lamp", Vector2(-1.3, -0.8)), room.get("light", "cold")))
 	layout.floor_patches = [] as Array[Dictionary]
 	if shop:
@@ -230,4 +230,4 @@ static func _own(id: StringName) -> RoomLayout:
 static func _body(layout: RoomLayout, at: Vector2, yaw: float, foot: Vector2) -> void:
 	if posmod(roundi(yaw / 90.0), 2) == 1:
 		foot = Vector2(foot.y, foot.x)
-	PlaceRooms._things_more(layout, [[Rect2(at - foot * 0.5, foot), StringName(PlaceRooms.KIT_PREFIX + THING_BODY), 0.0]])
+	PlaceKit.add_things_more(layout, [[Rect2(at - foot * 0.5, foot), StringName(PlaceKit.KIT_PREFIX + THING_BODY), 0.0]])

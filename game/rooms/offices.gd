@@ -71,8 +71,8 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 3.0, "energy": 4.5, "angle": 62.0, "color": LAMP_COLOR})
 	for index in layout.obstacles.size():
 		var obstacle := String(layout.obstacle_kind(index))
-		if obstacle.begins_with(PlaceRooms.KIT_PREFIX) and JUNK_SWAPS.has(obstacle.trim_prefix(PlaceRooms.KIT_PREFIX)):
-			layout.obstacle_kinds[index] = StringName(PlaceRooms.KIT_PREFIX + JUNK_SWAPS[obstacle.trim_prefix(PlaceRooms.KIT_PREFIX)])
+		if obstacle.begins_with(PlaceKit.KIT_PREFIX) and JUNK_SWAPS.has(obstacle.trim_prefix(PlaceKit.KIT_PREFIX)):
+			layout.obstacle_kinds[index] = StringName(PlaceKit.KIT_PREFIX + JUNK_SWAPS[obstacle.trim_prefix(PlaceKit.KIT_PREFIX)])
 	var decals: Array[Dictionary] = []
 	for decal: Dictionary in layout.decals:
 		if DECALS.has(String(decal.get("kind", ""))):
@@ -91,7 +91,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.decor.append({"kind": "wainscot"})
 
 
-## A tier 1 form's places (its assemblies' rects, PlaceRooms._places): each the
+## A tier 1 form's places (its assemblies' rects, PlaceKit.add_places): each the
 ## first kit of FILL (FILL_MIDDLE for a place off the walls) that fits it, flush
 ## with its wall and facing out of it; the places then none (no assemblies here).
 static func fill_places(layout: RoomLayout, _seed: int) -> void:
@@ -117,5 +117,5 @@ static func fill_places(layout: RoomLayout, _seed: int) -> void:
 				at.y = rect.end.y - block.y * 0.5
 			kits.append([StringName(name), at, yaw])
 			break
-	PlaceRooms._kits(layout, kits)
+	PlaceKit.add_kits(layout, kits)
 	layout.places = [] as Array[Dictionary]

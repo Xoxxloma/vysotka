@@ -1,5 +1,5 @@
 ## The corridors of the stairs' way (PlaceRooms.CORRIDORS): the L, the corridor with a kitchen, the T crossing.
-extends "res://rooms/place_kit.gd"
+extends PlaceKit
 
 
 ## An L-shaped corridor of the flats: from the hero's way in it runs north and
@@ -7,11 +7,11 @@ extends "res://rooms/place_kit.gd"
 ## ceiling slab came down at the turn: the way is narrow there, and what comes
 ## round the corner is not seen until it is there.
 static func corridor_l() -> RoomLayout:
-	var layout := _base(Vector2(30.0, 24.0), Vector2(-10.0, 10.5), [
+	var layout := blank(Vector2(30.0, 24.0), Vector2(-10.0, 10.5), [
 		Vector2(-12.0, -9.0), Vector2(0.0, -8.5), Vector2(7.5, -8.0),
 		Vector2(13.5, -7.5), Vector2(-11.0, 5.0), Vector2(-8.5, 0.5),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# The block of the flats the corridor goes round.
 		[Rect2(-7.0, -5.0, 22.0, 17.0), WALL, 0.0],
 		# Two columns against the block south of its door (§8яи): two bearing covers in the open part, the way past
@@ -21,12 +21,12 @@ static func corridor_l() -> RoomLayout:
 	])
 	# The collapse against the west wall at the turn: the slab that came down,
 	# the corridor's own (the way narrow there), no island of the generator's.
-	_kits(layout, [
+	add_kits(layout, [
 		[&"collapse", Vector2(-15.0 + Kit.block_of("collapse").x * 0.5, -4.86 + Kit.block_of("collapse").y * 0.5), 0.0],
 	])
 	# §8д.3-4: the island is an assembly - a medium place against the far wall east of the doors out, a full way
 	# off the shaft; a small one by the west wall between the collapse and the way in.
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(1.6, -12.0, 4.9, 2.9), MEDIUM, AT_NORTH],
 		[Rect2(-15.0, 3.0, 1.9, 2.0), SMALL, AT_WEST],
 		# (The corridor's own - the chute, the mail - by the far wall against the shaft's edge.)
@@ -38,7 +38,7 @@ static func corridor_l() -> RoomLayout:
 		{"at": Vector2(-3.96, -5.52), "yaw": 180.0},
 		{"at": Vector2(13.54, -5.52), "yaw": 180.0},
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		# What the tenants dropped as they fled round the corner.
 		[&"fled", Vector2(-12.6, 0.4), -60.0],
 		# The things at the flats' doors (north of the door, the columns south of it); pipes and wires along the walls.
@@ -59,12 +59,12 @@ static func corridor_l() -> RoomLayout:
 		# A stand on the block.
 		{"kind": "kit", "kit": "wall_stand", "at": Vector2(-7.02, -1.5), "yaw": 90.0},
 	] as Array[Dictionary])
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-10.0, -12.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-11.0, 2.5)],
 		[EnvTarget.KIND_PIPE, Vector2(15.0, -9.5)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-15.0, 6.0), EntryPoint.KIND_DOOR],
 		[Vector2(-7.0, 2.5), EntryPoint.KIND_DOOR],
 		[Vector2(-6.5, -12.0), EntryPoint.KIND_VENT],
@@ -87,11 +87,11 @@ static func corridor_l() -> RoomLayout:
 ## tenants fell back from the corridor into the kitchen; there is room to fall
 ## back, from the narrow to the open and back again.
 static func corridor_kitchen() -> RoomLayout:
-	var layout := _base(Vector2(30.0, 20.0), Vector2(-12.0, 7.5), [
+	var layout := blank(Vector2(30.0, 20.0), Vector2(-12.0, 7.5), [
 		Vector2(-12.0, -7.0), Vector2(-12.0, 0.0), Vector2(0.0, -5.5),
 		Vector2(9.0, 6.5), Vector2(12.0, 0.0), Vector2(-3.0, 5.5),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# The wall between the corridor and the kitchen, two doorways in it.
 		[Rect2(-9.0, -10.0, 1.0, 3.5), WALL, 0.0],
 		[Rect2(-9.0, -3.0, 1.0, 5.5), WALL, 0.0],
@@ -99,7 +99,7 @@ static func corridor_kitchen() -> RoomLayout:
 	])
 	# §8д.3-4: the islands are assemblies - a medium place against the far wall where the families' stoves stood,
 	# between the gas and the pipe; a small one by the near wall in the south-east corner, clear of the chute.
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(-1.0, -10.0, 4.9, 2.9), MEDIUM, AT_NORTH],
 		[Rect2(10.5, 8.1, 2.0, 1.9), SMALL, AT_SOUTH],
 	])
@@ -110,12 +110,12 @@ static func corridor_kitchen() -> RoomLayout:
 		{"at": Vector2(3.04, 9.48), "yaw": 180.0},
 	])
 	# The kitchen's columns out in the open: two bearing covers (§2a.7).
-	_things_more(layout, [
+	add_things_more(layout, [
 		# (A pair about the room's axis z = 0.)
 		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 		[Rect2(5.4, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		# In the corridor: coat racks and shoes, the things at a flat's door.
 		[&"hangers", Vector2(-14.6, 0.8), -90.0],
 		[&"hangers", Vector2(-14.6, 6.2), -90.0],
@@ -126,12 +126,12 @@ static func corridor_kitchen() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-14.98, -4.0), -90.0],
 	])
 	layout.gas = PackedVector2Array([Vector2(-2.2, -9.5)])
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_BARREL, Vector2(-2.2, -9.5)],
 		[EnvTarget.KIND_PANEL, Vector2(-15.0, -1.5)],
 		[EnvTarget.KIND_PIPE, Vector2(6.5, -10.0)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-15.0, -6.0), EntryPoint.KIND_DOOR],
 		[Vector2(-15.0, 3.5), EntryPoint.KIND_DOOR],
 		[Vector2(-5.0, -10.0), EntryPoint.KIND_VENT],
@@ -162,11 +162,11 @@ static func corridor_kitchen() -> RoomLayout:
 ## stairs is open - nobody walks in, a push sends one down - and the enemies come
 ## from the corridors and from the stairs above and below.
 static func corridor_t() -> RoomLayout:
-	var layout := _base(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
+	var layout := blank(Vector2(30.0, 22.0), Vector2(0.0, 9.0), [
 		Vector2(-7.0, -5.5), Vector2(-3.0, -7.5), Vector2(4.0, -6.5),
 		Vector2(0.0, 3.0), Vector2(0.5, -2.0), Vector2(13.5, -5.0),
 	] as Array[Vector2])
-	_things(layout, [
+	add_things(layout, [
 		# The blocks of the flats on both sides of the corridor of the way in. §8г.2: the stem 4 m wide - a narrow
 		# way, and the fight's 3 m past the columns at the crossing.
 		[Rect2(-15.0, -3.8, 13.0, 14.8), WALL, 0.0],
@@ -179,7 +179,7 @@ static func corridor_t() -> RoomLayout:
 	# §8д.3-4: the islands of junk by the far wall either side of the doors out are assemblies, a column before
 	# each - a medium place each: the west one against the shaft's edge and clear of the third door's place at
 	# x -3.5 (§8а.5), the east one clear of the vent and a full way off the stairwell (the way by the pit stays 3 m).
-	_places(layout, [
+	add_places(layout, [
 		[Rect2(-9.9, -11.0, 4.6, 2.9), MEDIUM, AT_NORTH],
 		[Rect2(5.0, -11.0, 3.5, 2.9), MEDIUM, AT_NORTH],
 	])
@@ -187,7 +187,7 @@ static func corridor_t() -> RoomLayout:
 	layout.spare_junk.assign([
 		{"at": Vector2(-13.96, -4.32), "yaw": 180.0},
 	])
-	_dress(layout, [
+	add_decor(layout, [
 		# The things at the flats' doors; the switchboard on the corner.
 		[&"threshold", Vector2(1.6, 4.3), 90.0],
 		[&"threshold", Vector2(-14.6, -9.4), -90.0],
@@ -214,11 +214,11 @@ static func corridor_t() -> RoomLayout:
 	# The well of the stairs: a drop at the east end of the far corridor, against the wall - a pocket
 	# 0.5 m off it trapped a shock-worker pressed into the wall.
 	layout.drops = [Rect2(11.0, -11.0, 4.0, 3.5)] as Array[Rect2]
-	_hazards(layout, [
+	set_hazards(layout, [
 		[EnvTarget.KIND_PANEL, Vector2(-2.0, 5.0)],
 		[EnvTarget.KIND_BARREL, Vector2(-8.5, -7.0)],
 	])
-	_ways(layout, [
+	set_ways(layout, [
 		[Vector2(-15.0, -6.25), EntryPoint.KIND_DOOR],  # §8яи: y -7.5 met the shaft
 		[Vector2(15.0, -5.5), EntryPoint.KIND_DOOR],
 		[Vector2(9.75, -11.0), EntryPoint.KIND_VENT],  # x 9 met the junk's place
