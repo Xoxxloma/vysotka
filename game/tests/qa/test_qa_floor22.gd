@@ -207,7 +207,7 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	await physics_frames(2)
 	check_eq(fired.size(), shots, "§8яу.9 Q does nothing in the breakdown")
 	# The recharge stands: a long one begun, the time and a punch that hits take nothing off it.
-	drum.call(&"_start_cooldown", 6.0)
+	drum.start_cooldown(6.0)
 	var left := float(drum.cooldown_left())
 	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
 	bag.clear_knockback()
@@ -261,8 +261,7 @@ func test_the_fused_takes_double_only_from_the_strong_strike_s_knock() -> bool:
 	creep.global_position = _centre + Vector3(1.3, 0.0, 0.0)
 	creep.clear_knockback()
 	# The strike uncharged (the drum recharging): the strong strike's own blow.
-	if drum.has_method(&"_start_cooldown"):
-		drum.call(&"_start_cooldown", 60.0)
+	drum.start_cooldown(60.0)
 	place_player(_centre)
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

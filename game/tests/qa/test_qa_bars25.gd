@@ -145,7 +145,7 @@ func _charge() -> void:
 
 ## The drum out of charge for a while (the strike the fists' only).
 func _uncharge() -> void:
-	drum.call(&"_start_cooldown", 60.0)
+	drum.start_cooldown(60.0)
 	await physics_frames(2)
 
 

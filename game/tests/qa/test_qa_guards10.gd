@@ -138,7 +138,7 @@ func _to_module(module: StringName) -> bool:
 func _uncharge() -> void:
 	if not drum.is_ready():
 		return
-	drum.call(&"_start_cooldown", 600.0)
+	drum.start_cooldown(600.0)
 	await physics_frames(1)
 
 

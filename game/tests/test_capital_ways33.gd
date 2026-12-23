@@ -119,16 +119,13 @@ func test_after_a_fall_no_wide_one_by_a_way_it_cut() -> bool:
 			var place := String(decree.layout.id)
 			# A wave of brutes before the fall (as in a fight): the ways reckoned for them now.
 			var brutes: Array[PackedScene] = [BRUTE, BRUTE, BRUTE, BRUTE]
-			var plain: Array[bool] = [false, false, false, false]
-			waves.call(&"_send_through_ways_in", brutes, plain, plain, waves.wave_index)
+			waves.send_in(brutes)
 			var cut: Array[int] = [found[1]]
 			decree.call(&"fall_group", cut)
-			var before: int = (waves.get(&"_pending") as Array).size()
-			waves.call(&"_send_through_ways_in", brutes, plain, plain, waves.wave_index)
-			var sent: Array = (waves.get(&"_pending") as Array).slice(before)
-			check(sent.size() == 4, "control: %s - four brutes sent by ways" % place)
-			for pending: Dictionary in sent:
-				check(int(pending["way"]["index"]) != found[0], "33.11b %s: no brute by way %d, its line cut by the fall (another holds)" % [place, found[0]])
+			var before := waves.pending_count()
+			var ways := waves.send_in(brutes)
+			check(waves.pending_count() - before == 4 and not ways.is_empty(), "control: %s - four brutes sent by ways" % place)
+			check(not ways.has(found[0]), "33.11b %s: no brute by way %d, its line cut by the fall (another holds): %s" % [place, found[0], ways])
 			rooms += 1
 			_close()
 			break

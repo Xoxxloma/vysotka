@@ -230,7 +230,7 @@ func loop_shot() -> Dictionary:
 		if result["outcome"] == Drum.OUT_MODULE:
 			wheel.shots += 1
 	result["via"] = VIA_F
-	_start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
+	start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
 	var module: StringName = result["module"]
 	out["module"] = module
 	if result["outcome"] == Drum.OUT_MODULE:
@@ -306,7 +306,7 @@ func spin_shot() -> bool:
 		var share := setup_share(result)
 		if result["outcome"] == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
 			share = clampf(_tune(&"drum/q_misfire_cost"), 0.0, 1.0)
-		_start_cooldown(_tune(&"drum/cooldown") * share)
+		start_cooldown(_tune(&"drum/cooldown") * share)
 		_resolve_shot(result)
 	Events.drum_spun.emit()
 	skip_locked.emit(_tune(&"drum/skip_lock"))
@@ -332,7 +332,7 @@ func wheel_q() -> bool:
 		return false
 	if not can_act() or is_jammed() or not _wheel_settled() or WHEEL.firing(drum).size() < 2:
 		return _deny()
-	_start_cooldown(_tune(&"drum/cooldown"))
+	start_cooldown(_tune(&"drum/cooldown"))
 	_wheel_click(wheel.click(drum, _rng, true))
 	return true
 
@@ -821,7 +821,7 @@ func _jam_misfire(via: StringName) -> Dictionary:
 	result["outcome"] = Drum.OUT_MISFIRE
 	result["misfire_reason"] = Drum.REASON_JAMMED
 	result["via"] = via
-	_start_cooldown(_tune(&"drum/cooldown"))
+	start_cooldown(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(shot_caption(result), Drum.OUT_MISFIRE)
 	Events.drum_changed.emit()
@@ -851,7 +851,9 @@ func _deny() -> bool:
 	return false
 
 
-func _start_cooldown(seconds: float) -> void:
+## The charge spent: a recharge of `seconds` begins (a shot's, Q's, a jam's misfire's - `drum/cooldown` times
+## its share). The drum stays uncharged until advance() or the fists (cut_cooldown) run it down.
+func start_cooldown(seconds: float) -> void:
 	_cooldown_total = maxf(seconds, 0.0)
 	_cooldown_left = _cooldown_total
 

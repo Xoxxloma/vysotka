@@ -294,7 +294,12 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	check(not vents.is_empty() and vents.all(func(wave: WaveDef) -> bool: return wave.ambush), "§8а.6 in the vents every wave an ambush")
 	var hero := _player.global_position
 	var far_enough := Tuning.f(&"wave/entry_min_distance", 4.0)
-	_waves.set(&"_ambush", true)
+	# The ways in as the vents' wave is sent (an ambush's order lives while its wave comes).
+	var until := 300
+	while _waves.wave_index < 0 and until > 0:
+		await physics_frames(1)
+		until -= 1
+	check(_waves.wave_index >= 0, "control: the vents' first wave sent")
 	var ways: Array[Dictionary] = _waves.ways_in()
 	check(ways.size() >= 3, "control: the shaft-box has ways in: %d" % ways.size())
 	var last := -1.0

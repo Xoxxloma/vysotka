@@ -157,9 +157,8 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 			await physics_frames(2)
 			# Rules 8ya-b.7: a charged strike plays its chamber's clip (cast_*); the strike's own clip is the
 			# uncharged one's - the drum recharging.
-			if drum.has_method(&"_start_cooldown"):
-				drum.call(&"_start_cooldown", 60.0)
-				await physics_frames(1)
+			drum.start_cooldown(60.0)
+			await physics_frames(1)
 			await tap(&"grab")
 			await game_seconds(0.6)
 		else:
