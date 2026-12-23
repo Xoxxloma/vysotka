@@ -35,8 +35,8 @@ func _gone() -> void:
 
 # --- 1: the screens ------------------------------------------------------------------------
 
-func _shop() -> Node:
-	return overlay.get(&"perk_shop") if overlay != null else null
+func _shop() -> PerkShopScreen:
+	return overlay.perk_shop if overlay != null else null
 
 
 func _places() -> Dictionary:
@@ -64,7 +64,7 @@ func _open_shop(who: StringName) -> bool:
 	await tap(&"interact")
 	await frames(3)
 	var screen := _shop()
-	return screen != null and bool(screen.call(&"is_open"))
+	return screen != null and screen.is_open()
 
 
 func _focused_row(screen: Node) -> String:
@@ -75,8 +75,8 @@ func _focused_row(screen: Node) -> String:
 
 
 ## The rows the focus passes going down from the first by `step` (a key or the cross).
-func _walk_down(screen: Node, ids: Array[StringName], step: Callable) -> Array[String]:
-	var first: Control = screen.call(&"row", ids[0])
+func _walk_down(screen: PerkShopScreen, ids: Array[StringName], step: Callable) -> Array[String]:
+	var first: Control = screen.row(ids[0])
 	first.grab_focus()
 	await frames(1)
 	var seen: Array[String] = [_focused_row(screen)]
@@ -98,12 +98,12 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 	MetaStore.reach_tier(2)
 	await start_main(18201, {&"run/basement": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "control: in the shelter")
+	check(director.in_basement(), "control: in the shelter")
 	for who: StringName in [&"engineer", &"doctor"]:
 		var ids: Array[StringName] = META18.ENGINEER_ROWS if who == &"engineer" else META18.DOCTOR_ROWS
 		check(await _open_shop(who), "control: the %s's screen" % who)
 		var screen := _shop()
-		if screen == null or not bool(screen.call(&"is_open")):
+		if screen == null or not screen.is_open():
 			continue
 		var panel := screen.find_child("Panel", true, false) as Control
 		check(panel != null, "control: the screen's Panel")
@@ -120,7 +120,7 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 		var frame := panel.get_global_rect().grow(0.5)
 		var open: Array[String] = []
 		for id: StringName in ids:
-			var row: Control = screen.call(&"row", id)
+			var row: Control = screen.row(id)
 			check(row != null and row.is_visible_in_tree(), "§8м.1 the %s's «%s» shown" % [who, id])
 			if row == null:
 				continue
@@ -139,7 +139,7 @@ func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 		var by_cross := await _walk_down(screen, ids, func() -> void: await press_pad(JOY_BUTTON_DPAD_DOWN))
 		check_eq(by_cross, open, "§8м.1 the %s's rows by the gamepad's cross" % who)
 		if who == &"engineer":
-			var armor: Control = screen.call(&"row", &"armor")
+			var armor: Control = screen.row(&"armor")
 			armor.grab_focus()
 			await frames(1)
 			await press_key(KEY_ENTER)
@@ -165,23 +165,23 @@ func test_the_armour_s_bar() -> bool:
 	await start_main(18210, META18.CALM)
 	await stage()
 	await physics_frames(3)
-	var hud: Node = overlay.get(&"hud")
-	var bar: ProgressBar = hud.call(&"get_armor_bar")
+	var hud: GameHud = overlay.hud
+	var bar: ProgressBar = hud.get_armor_bar()
 	check(bar != null and not bar.is_visible_in_tree(), "§8м.2 no armour bought: no bar")
 	await finish()
 	_fresh(0, {&"armor": 1})
 	await start_main(18211, META18.CALM)
 	await stage()
 	await physics_frames(3)
-	hud = overlay.get(&"hud")
-	bar = hud.call(&"get_armor_bar")
-	var health: ProgressBar = hud.call(&"get_health_bar")
+	hud = overlay.hud
+	bar = hud.get_armor_bar()
+	var health: ProgressBar = hud.get_health_bar()
 	check(bar != null and bar.is_visible_in_tree(), "§8м.2 «Броня» bought: its bar shown")
 	if bar == null or health == null:
 		await finish()
 		_gone()
 		return true
-	check_eq(String(hud.call(&"get_armor_text")), "8", "§8м.2 with §8яц.5 its number «8»")
+	check_eq(hud.get_armor_text(), "8", "§8м.2 with §8яц.5 its number «8»")
 	var fill := bar.get_theme_stylebox(&"fill") as StyleBoxFlat
 	# §8як.8: the armour steel - a light cold grey, no signal colour (#c9d2de).
 	check(fill != null and fill.bg_color.s <= 0.2 and fill.bg_color.v >= 0.6, "§8як.8 the armour steel, a light grey, no colour: %s" % (str(fill.bg_color) if fill != null else "no fill"))
@@ -189,10 +189,10 @@ func test_the_armour_s_bar() -> bool:
 	# value, share, grey and number as before.
 	player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
-	check_eq(String(hud.call(&"get_armor_text")), "3", "§8м.2 5 off: «3»")
+	check_eq(hud.get_armor_text(), "3", "§8м.2 5 off: «3»")
 	player.hurtbox.take_hit(HitInfo.make(0.8, HitInfo.KIND_MELEE, null, Vector3.FORWARD))
 	await physics_frames(2)
-	check_eq(String(hud.call(&"get_armor_text")), "3", "§8м.2 2.2 left: «3», up as the health's")
+	check_eq(hud.get_armor_text(), "3", "§8м.2 2.2 left: «3», up as the health's")
 	await finish()
 	_gone()
 	return true
@@ -201,11 +201,11 @@ func test_the_armour_s_bar() -> bool:
 # --- 3: «Перестановка» ---------------------------------------------------------------------
 
 func _hint() -> String:
-	return String(overlay.call(&"rest_hint_text"))
+	return overlay.rest_hint_text()
 
 
-func _reorder() -> Node:
-	return overlay.screen(REORDER_OFFER.KIND)
+func _reorder() -> ChamberReorderScreen:
+	return overlay.screen(REORDER_OFFER.KIND) as ChamberReorderScreen
 
 
 func _events(type: String) -> Array[Dictionary]:
@@ -219,7 +219,7 @@ func _events(type: String) -> Array[Dictionary]:
 ## Walks on room by room (fights cleared) till a room of `type`; false when none came.
 func _walk_to(type: String, most: int = 30) -> bool:
 	for step in most:
-		if String(director.call(&"room_type")) == type:
+		if String(director.room_type()) == type:
 			return true
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(120.0)
@@ -228,7 +228,7 @@ func _walk_to(type: String, most: int = 30) -> bool:
 		if door == null or not await walk_through(door.kind, 3.0):
 			return false
 		await physics_frames(5)
-	return String(director.call(&"room_type")) == type
+	return String(director.room_type()) == type
 
 
 func _next_door() -> Door:
@@ -281,9 +281,9 @@ func test_reorder_in_a_rest() -> bool:
 	check_eq(_hint(), HINT_BOTH, "§8м.3 with «Перемена» too: «%s»" % HINT_BOTH)
 	await tap(&"interact")
 	await frames(3)
-	var choice: Node = overlay.get(&"rest_choice")
-	check(choice != null and bool(choice.call(&"is_open")), "§8м.3 E with both: the choice")
-	if choice != null and bool(choice.call(&"is_open")):
+	var choice: RestChoiceScreen = overlay.rest_choice
+	check(choice != null and choice.is_open(), "§8м.3 E with both: the choice")
+	if choice != null and choice.is_open():
 		var swap := choice.find_child("Row_swap", true, false) as Button
 		var reorder := choice.find_child("Row_reorder", true, false) as Button
 		check(swap != null and swap.text.contains("Обменять улучшение"), "§8м.3 «Обменять улучшение»")
@@ -294,8 +294,8 @@ func test_reorder_in_a_rest() -> bool:
 			await press_key(KEY_ENTER)
 			await frames(3)
 	var screen := _reorder()
-	check(screen != null and bool(screen.call(&"is_open")), "§8м.3 «Переставить каморы»: the drum's screen")
-	if screen == null or not bool(screen.call(&"is_open")):
+	check(screen != null and screen.is_open(), "§8м.3 «Переставить каморы»: the drum's screen")
+	if screen == null or not screen.is_open():
 		await finish()
 		_gone()
 		return true
@@ -319,7 +319,7 @@ func test_reorder_in_a_rest() -> bool:
 	# The hammer's and a loaded one, by their keys.
 	await press_key(_key(hammer))
 	await frames(2)
-	check_eq(int(screen.call(&"picked")), hammer, "§8м.3 a chamber picked by its key")
+	check_eq(screen.picked(), hammer, "§8м.3 a chamber picked by its key")
 	await press_key(_key(loaded))
 	await frames(2)
 	check_eq(model.module_at(hammer), held[loaded], "§8м.3 the two swapped: «%s» under the hammer now" % held[loaded])
@@ -343,7 +343,7 @@ func test_reorder_in_a_rest() -> bool:
 	var next := _next_loaded(hammer)
 	await press_key(KEY_ESCAPE)
 	await frames(3)
-	check(not bool(screen.call(&"is_open")), "§8м.3 Esc closes it")
+	check(not screen.is_open(), "§8м.3 Esc closes it")
 	check(not tree.paused, "§8м.3 the game goes on")
 	check_eq(model.hammer, next, "§8м.3 an empty one under the hammer: on to the next loaded, chamber %d" % (next + 1))
 	check_eq(drum.is_ready(), ready, "§8м.3 free: the drum as ready as it was")

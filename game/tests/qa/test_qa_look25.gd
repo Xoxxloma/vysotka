@@ -18,7 +18,7 @@ const IN_THE_SHELTER := {&"run/basement": 1.0}
 
 var _centre := Vector3.ZERO
 var _size_before := -1
-var _cursor: Node = null
+var _cursor: FightCursor = null
 
 
 ## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
@@ -108,8 +108,8 @@ func _charge() -> void:
 func _cursor_now() -> Dictionary:
 	if _cursor == null or not is_instance_valid(_cursor):
 		return {}
-	var shown: Dictionary = _cursor.get(&"shown")
-	return shown if not shown.is_empty() else _cursor.call(&"state_now")
+	var shown: Dictionary = _cursor.shown
+	return shown if not shown.is_empty() else _cursor.state_now()
 
 
 ## True while the dot goes by the chamber's type (chamber/mark_colors 0), not 8ya-d.1's family.
@@ -231,19 +231,19 @@ func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
 	# A pause.
 	tree.paused = true
 	await physics_frames(2)
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.ARROW, "§11 a pause: the arrow")
-	_not_red(_cursor.call(&"state_now"), "a pause")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.ARROW, "§11 a pause: the arrow")
+	_not_red(_cursor.state_now(), "a pause")
 	tree.paused = false
 	await physics_frames(2)
 	# The gamepad.
 	Settings.last_device = &"gamepad"
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.NONE, "§11 on the gamepad: no cursor")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.NONE, "§11 on the gamepad: no cursor")
 	keyboard_device()
 	# The sizes: small < medium < large, live.
 	var scales: Array[float] = []
 	for size: int in [Settings.CURSOR_SMALL, Settings.CURSOR_MEDIUM, Settings.CURSOR_LARGE]:
 		Settings.set_cursor_size(size)
-		scales.append(float((_cursor.call(&"state_now") as Dictionary).get("scale", 0.0)))
+		scales.append(float(_cursor.state_now().get("scale", 0.0)))
 	check(scales[0] < scales[1] and scales[1] < scales[2], "§8яд.5г small, medium, large: %s" % [scales])
 	await _teardown()
 	# The shelter: the hero calm - the arrow.
@@ -258,8 +258,8 @@ func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
 	# No hero (a menu): the arrow.
 	_cursor = FightCursor.attach(tree)
 	await physics_frames(2)
-	check(tree.get_first_node_in_group(&"player") == null, "control: no hero in the tree")
-	check_eq((_cursor.call(&"state_now") as Dictionary).get("kind"), FightCursor.Kind.ARROW, "§11 no hero (a menu): the arrow")
+	check(tree.get_first_node_in_group(Groups.PLAYER) == null, "control: no hero in the tree")
+	check_eq(_cursor.state_now().get("kind"), FightCursor.Kind.ARROW, "§11 no hero (a menu): the arrow")
 	_cursor.queue_free()
 	_cursor = null
 	return true
@@ -426,13 +426,13 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	await _charge()
 	var before := _cursor_now()
 	check(bool(before.get("glow", false)) and _family(drum.drum.shot_chamber()) == &"teal", "control: «Импульс» next, charged - bright: %s" % [before])
-	var zone := (FixerZone as Script).call(&"make", _centre) as Node3D
+	var zone := FixerZone.make(_centre)
 	arena.add_child(zone)
 	var until := clock.now + 3.0
-	while is_instance_valid(zone) and not bool(zone.call(&"is_field")) and clock.now < until:
+	while is_instance_valid(zone) and not zone.is_field() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(3)
-	check(bool(drum.call(&"is_jammed")), "control: in the fixer's field the drum is jammed")
+	check(drum.is_jammed(), "control: in the fixer's field the drum is jammed")
 	var jammed := _cursor_now()
 	var ring: Color = jammed.get("ring", Color())
 	var dot: Variant = jammed.get("dot")
@@ -440,9 +440,9 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	check(_hue_family(ring) == &"teal" and ring.v < (before.get("ring", Color()) as Color).v - 0.1, "§8яд.7 in the field: the ring dim %s (charged %s)" % [ring, before.get("ring")])
 	check(dot is Color and _hue_family(dot) == &"grey" and bool(jammed.get("hollow", false)), "§8яд.7 in the field: the dot grey and hollow - %s, hollow %s" % [dot, jammed.get("hollow")])
 	_not_red(jammed, "the fixer's field")
-	zone.call(&"cancel")
+	zone.cancel()
 	await physics_frames(5)
-	check(not bool(drum.call(&"is_jammed")), "control: the field gone")
+	check(not drum.is_jammed(), "control: the field gone")
 	check(bool(_cursor_now().get("glow", false)), "§8яд.7 out of the field: bright again")
 	# A run's end asks for the scene again: caught (story19's way).
 	catch_restarts()
@@ -455,7 +455,7 @@ func test_the_jam_as_a_misfire_and_none_over_a_film() -> bool:
 	while story != null and not story.in_film() and clock.now < until:
 		await physics_frames(1)
 	check(story != null and story.in_film(), "control: the death's noise is a film")
-	var film: Dictionary = _cursor.call(&"state_now")
+	var film: Dictionary = _cursor.state_now()
 	check_eq(film.get("kind"), FightCursor.Kind.NONE, "§8яд.7 over a film: no cursor")
 	check(not bool(film.get("system", true)), "§8яд.7 over a film: not the system's either")
 	await _teardown()

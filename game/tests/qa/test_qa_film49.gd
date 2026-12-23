@@ -39,7 +39,7 @@ func _strings() -> Dictionary:
 
 
 func _comic() -> ComicPlayer:
-	for node in tree.get_nodes_in_group(&"comics"):
+	for node in tree.get_nodes_in_group(ComicPlayer.GROUP):
 		if node is ComicPlayer and (node as ComicPlayer).is_running():
 			return node
 	return null
@@ -351,7 +351,7 @@ func test_the_prologue_a_film_cut_on_the_dark_track() -> bool:
 		_check_the_words_look(film)
 		_check_the_words(comic.book, shots, _strings())
 		await game_seconds(3.0)
-		check(_comic() == null and bool(director.call(&"in_basement")), "§8як.10 the film over: the basement")
+		check(_comic() == null and director.in_basement(), "§8як.10 the film over: the basement")
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""

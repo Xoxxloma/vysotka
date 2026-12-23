@@ -45,8 +45,8 @@ func _ring(kadr: Kadrovik, at: Vector3) -> Array[int]:
 	place_player(at)
 	await physics_frames(3)
 	var before: Array[Node] = tree.get_nodes_in_group(FallingChunk.GROUP)
-	kadr.moves.call(&"cancel")
-	kadr.moves.call(&"run", &"archive_ring", 15.0)
+	kadr.moves.cancel()
+	kadr.moves.run(&"archive_ring", 15.0)
 	var piles: Array[FallingChunk] = []
 	var until := clock.now + WARN + 0.3
 	while clock.now < until:

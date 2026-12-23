@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const AuraPluses := preload("res://art/aura_pluses.gd")
 const RADIUS := 5.0
 const PICK := 92
 const DENSITY := 92.0 / (PI * 25.0)
@@ -43,7 +44,7 @@ static func _pluses_of(enemy: Node) -> MultiMeshInstance3D:
 static func _points(pluses: MultiMeshInstance3D, drawn: bool = true) -> Array[Vector2]:
 	if pluses == null:
 		return [] as Array[Vector2]
-	var out: Array[Vector2] = pluses.call(&"points", drawn)
+	var out: Array[Vector2] = (pluses as AuraPluses).points(drawn)
 	return out
 
 

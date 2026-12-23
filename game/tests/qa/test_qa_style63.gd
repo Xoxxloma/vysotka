@@ -101,7 +101,7 @@ func _choices(style: StringName, wanted: int) -> Array[StringName]:
 			break
 		await clear_room(120.0)
 		await physics_frames(5)
-		for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+		for pickup: Node3D in director.get_upgrade_pickups():
 			if choices >= wanted or not is_instance_valid(pickup) or not await _open(pickup):
 				continue
 			var cards: Array[Dictionary] = overlay.cards.cards()

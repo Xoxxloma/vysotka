@@ -128,10 +128,7 @@ func test_the_floor_lighter_than_the_hero_in_every_room() -> bool:
 		# The arena's middle where the fight is: the room's middle and under each centre
 		# lamp (RoomLook.lamp_spots); a quarter of the room to each side.
 		var spots: Array[Vector2] = [Vector2.ZERO]
-		var look := load("res://art/room_look.gd") as GDScript
-		if look.has_method(&"lamp_spots"):
-			for at: Vector2 in look.call(&"lamp_spots", layout):
-				spots.append(at)
+		spots.append_array(RoomLook.lamp_spots(layout))
 		var quarter := layout.size.x * 0.25
 		spots.append_array([Vector2(-quarter, 0.0), Vector2(quarter, 0.0)])
 		var in_room := 0

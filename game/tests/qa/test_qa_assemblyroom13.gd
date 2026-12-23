@@ -1,9 +1,8 @@
 ## Acceptance, rules 8d.3-5, 8, 22-27 in the rooms (D-048): the assemblies as the game puts them in the places of
 ## the rooms, in real walks of the tier, every room met plain or mirrored - themes, fit, order of choice over a run,
-## islands, 2.5 m-or-flush ways, a cover from a shooter. Reached by load() and get(); PENDING till the code.
+## islands, 2.5 m-or-flush ways, a cover from a shooter. The catalogue through Assemblies, the room through RoomLayout.
 extends "res://tests/qa/qa_base.gd"
 
-const CATALOG := "res://rooms/kits/assemblies.gd"
 const TIER := {
 	&"creep/damage": 0.0, &"player/max_hp": 100000.0, &"shooter/rivet_damage": 0.0,
 	&"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
@@ -21,7 +20,7 @@ var _met: Array[Dictionary] = []
 
 
 func _info(name: String) -> Dictionary:
-	return (load(CATALOG) as GDScript).call(&"info", name)
+	return Assemblies.info(name)
 
 
 static func _size_rank(size: Variant) -> int:
@@ -78,16 +77,16 @@ func _walk() -> void:
 		no_hit_stop()
 		for room in 16:
 			await physics_frames(3)
-			var info: RoomInfo = director.call(&"room_info")
+			var info: RoomInfo = director.room_info()
 			var layout := arena.layout
-			var assemblies: Variant = layout.get(&"assemblies")
+			var assemblies: Array[Dictionary] = layout.assemblies
 			_met.append({
 				"run": run_seed, "template": StringName(info.template), "mirrored": bool(info.mirrored), "decree": info.decree,
 				"type": info.type, "layout": layout,
-				"assemblies": (assemblies as Array).duplicate(true) if assemblies is Array else [],
-				"places": (layout.get(&"places") as Array).duplicate(true) if layout.get(&"places") is Array else [],
+				"assemblies": assemblies.duplicate(true),
+				"places": layout.places.duplicate(true),
 				"plinths": arena.find_children("Plinth*", "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size(),
-				"cover": _covers(layout, (assemblies as Array) if assemblies is Array else []),
+				"cover": _covers(layout, assemblies),
 			})
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
@@ -211,15 +210,14 @@ func finish_if_open() -> void:
 ## catalogue's candidates() against the room's things but this one (and the junk piles
 ## set after the assemblies), its holes and shaft.
 func _fitting(row: Dictionary, a: Dictionary) -> Array:
-	var catalog := load(CATALOG) as GDScript
 	var layout: RoomLayout = row["layout"]
-	var all: Array = catalog.call(&"solids_of", layout)
+	var all: Array[Rect2] = Assemblies.solids_of(layout)
 	var solids: Array[Rect2] = []
 	for i in all.size():
 		if i < layout.obstacles.size() and (i == int(a.get("obstacle", -1)) or String(layout.obstacle_kind(i)) == "kit:junk"):
 			continue
 		solids.append(all[i])
-	return catalog.call(&"candidates", layout, row["template"], int(a.get("place", -1)), solids)
+	return Assemblies.candidates(layout, StringName(row["template"]), int(a.get("place", -1)), solids)
 
 
 ## What of the room's musts `name` meets: "cover", "first theme", "future" (Assemblies.FUTURE: its things of 2146,
@@ -231,7 +229,7 @@ func _needs_met(name: String, themes: Array) -> Array[String]:
 		out.append("cover")
 	if not themes.is_empty() and StringName(info.get("theme", &"")) == StringName(themes[0]):
 		out.append("first theme")
-	var future: Array = (load(CATALOG) as GDScript).get_script_constant_map().get("FUTURE", [])
+	var future: Array[String] = Assemblies.FUTURE
 	if future.has(name):
 		out.append("future")
 	if BREAKABLE.has(name):
@@ -268,7 +266,7 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				# Who else could have stood there: the room's themes and also, no bigger than
 				# the place, its walls' marks kept, its only_in, not in the room already.
 				var could: Array[String] = []
-				for other: String in (load(CATALOG) as GDScript).get_script_constant_map().get("NAMES", []):
+				for other: String in Assemblies.NAMES:
 					var info := _info(other)
 					if not (themes.has(StringName(info.get("theme", &""))) or also.has(other)):
 						continue

@@ -11,7 +11,7 @@ func _path() -> String:
 func _clean() -> void:
 	for suffix: String in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_path() + suffix))
-	(SaveFile as Script).call(&"reset")
+	SaveFile.reset()
 
 
 func _config(value: int) -> ConfigFile:
@@ -21,11 +21,11 @@ func _config(value: int) -> ConfigFile:
 
 
 func _write(value: int) -> Error:
-	return (SaveFile as Script).call(&"write", _config(value), _path())
+	return SaveFile.write(_config(value), _path())
 
 
 func _read_scrap() -> int:
-	var config: ConfigFile = (SaveFile as Script).call(&"read", _path())
+	var config: ConfigFile = SaveFile.read(_path())
 	return int(config.get_value("meta", "scrap", -1))
 
 
@@ -47,14 +47,14 @@ func test_the_copy_reads_when_the_main_is_broken() -> bool:
 	# the step).
 	var broken := FileAccess.open(_path(), FileAccess.WRITE)
 	broken.close()
-	(SaveFile as Script).call(&"reset")
+	SaveFile.reset()
 	check_eq(_read_scrap(), 10, "§8ы.2 a broken main: the copy's data")
 	var back := ConfigFile.new()
 	check(back.load(_path()) == OK and int(back.get_value("meta", "scrap", -1)) == 10, "§8ы.5а the copy written back as the main at once")
 	# A .tmp left beside a good main: ignored.
 	var stray := _config(99)
 	stray.save(_path() + ".tmp")
-	(SaveFile as Script).call(&"reset")
+	SaveFile.reset()
 	check_eq(_read_scrap(), 10, "§8ы.6 a .tmp left beside a good main is ignored")
 	_clean()
 	return true
@@ -66,7 +66,7 @@ func test_no_main_is_a_new_game_even_with_a_copy() -> bool:
 	_write(10)
 	_write(20)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_path()))
-	(SaveFile as Script).call(&"reset")
+	SaveFile.reset()
 	check(_there(_path() + ".bak"), "control: the copy there")
 	check_eq(_read_scrap(), -1, "§8ы.5а no main, no .tmp: a new game, the copy not read")
 	_clean()
@@ -81,11 +81,11 @@ func test_version_1_read_with_every_key() -> bool:
 	old.set_value("story", "returns", 3)
 	old.set_value("perks", "health", 2)
 	old.save(_path())
-	var read: ConfigFile = (SaveFile as Script).call(&"read", _path())
+	var read: ConfigFile = SaveFile.read(_path())
 	check_eq(int(read.get_value("meta", "scrap", -1)), 77, "§8ы.3 version 1: meta/scrap as it was")
 	check_eq(int(read.get_value("story", "returns", -1)), 3, "§8ы.3 version 1: story/returns as it was")
 	check_eq(int(read.get_value("perks", "health", -1)), 2, "§8ы.3 version 1: perks/health as it was")
-	(SaveFile as Script).call(&"write", read, _path())
+	SaveFile.write(read, _path())
 	var after := ConfigFile.new()
 	after.load(_path())
 	# The game's version (§8ы.3, raised by §8яг.4's recount of the breakthroughs).
@@ -107,7 +107,7 @@ func test_two_held_renames_never_take_the_copy() -> bool:
 	check(not _there(_path()) and _there(_path() + ".bak") and _there(_path() + ".tmp"), "control: no main, its copy and the .tmp")
 	check(_write(40) != OK, "control: the second held rename fails")
 	check(_there(_path() + ".bak"), "§8ы.5а (M) with no main a write leaves the copy")
-	(SaveFile as Script).call(&"reset")
+	SaveFile.reset()
 	check_eq(_read_scrap(), 20, "§8ы.5а the next read: the copy's data (the main's before the first held write)")
 	_clean()
 	return true

@@ -14,12 +14,12 @@ const WHITE_SAT := 0.1
 const WHITE_VALUE := 0.75
 
 
-func _boss(run_seed: int, ahead: float) -> Enemy:
+func _boss(run_seed: int, ahead: float) -> Boss:
 	await start_main(run_seed, CALM)
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
@@ -80,9 +80,9 @@ func _drops() -> Array[Array]:
 ## flood's water with no signal and no white; her cleaner's wet zones the same water.
 func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
 	var boss := await _boss(47501, 4.0)
-	boss.call(&"become", Boss.COOK)
+	boss.become(Boss.COOK)
 	await physics_frames(2)
-	boss.call(&"perform", Boss.BOIL)
+	boss.perform(Boss.BOIL)
 	var red_at := -1.0
 	var shown := false
 	var puddles: Array[WaterPuddle] = []
@@ -104,10 +104,10 @@ func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
 	for puddle in puddles:
 		_check_puddle(puddle, "boiling")
 	# Her cleaner: the mop's sweep lays her wet zones.
-	boss.call(&"become", Boss.CLEANER)
+	boss.become(Boss.CLEANER)
 	await physics_frames(2)
 	var before := WaterPuddle.all(boss).size()
-	boss.call(&"perform", Boss.MOP)
+	boss.perform(Boss.MOP)
 	var wet: Array[WaterPuddle] = []
 	until = clock.now + 5.0
 	while wet.is_empty() and clock.now < until:

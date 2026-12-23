@@ -241,18 +241,17 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	drum.drum.hammer = 0
 	check(drum.drum.module_at(0) == &"wave" and not drum.drum.is_overclocked_chamber(0), "control: the plain «Импульс Гарина» under the hammer")
 	# E by a card of the room; «Перепрошивка» put among its three (the draw is the dice's, not this test's).
-	var part: Object = director.services.rewards
-	if (director.call(&"get_upgrade_pickups") as Array).is_empty():
-		part.call(&"lay_upgrades", 1)
+	if director.get_upgrade_pickups().is_empty():
+		director.services.rewards.lay_upgrades(1)
 		await physics_frames(2)
-	var card := (director.call(&"get_upgrade_pickups") as Array)[0] as Node3D
+	var card := director.get_upgrade_pickups()[0] as Node3D
 	place_player(card.global_position + Vector3(0.6, 0.0, 0.0))
 	await physics_frames(2)
 	await tap(&"interact")
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CHOOSE, "control: a choice open")
 	director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
-	check(bool(director.call(&"take_upgrade", &"overload")), "control: «Перепрошивка» taken out of the choice")
+	check(director.take_upgrade(&"overload"), "control: «Перепрошивка» taken out of the choice")
 	await physics_frames(3)
 	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
 	# Its shot in the next room's fight: a creep 3 m off takes the wave's 25 x1.5; +10 of psychosis.

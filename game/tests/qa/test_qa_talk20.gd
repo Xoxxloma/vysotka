@@ -3,7 +3,6 @@
 ## PENDING until `static func talk_value(` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://core/save/meta_store.gd"
 const WHO: Array[String] = ["TEACHER", "ENGINEER", "DOCTOR"]
 ## docs/characters.md's lines of each of the three by group (its bold headings «Знакомство», «О доме», «О попытках»,
 ## «Убежище и вылазки», «…покупки», «Возвращение», «После первого прорыва»): how many.
@@ -19,10 +18,6 @@ const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0}
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 
 
-func _meta() -> GDScript:
-	return load(META) as GDScript
-
-
 ## A key's words as the screen shows them (the table of strings).
 static func words(key: String) -> String:
 	return ui_text(StringName(key))
@@ -33,7 +28,7 @@ func _meta_with(returns: int, last_run: Dictionary = {"end": "death", "rooms": 2
 	MetaStore.path = qa_meta_path("talk20")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	for i in returns:
-		_meta().call(&"add_story_return")
+		MetaStore.add_story_return()
 	if scrap > 0:
 		MetaStore.add_scrap(scrap)
 	var config := ConfigFile.new()
@@ -45,7 +40,7 @@ func _meta_with(returns: int, last_run: Dictionary = {"end": "death", "rooms": 2
 
 ## One more return (as a run's end counts it) with the last run's facts.
 func _another_return(last_run: Dictionary) -> void:
-	_meta().call(&"add_story_return")
+	MetaStore.add_story_return()
 	var config := ConfigFile.new()
 	config.load(MetaStore.file())
 	for key: String in last_run:
@@ -59,8 +54,8 @@ func _done() -> void:
 	MetaStore.path = ""
 
 
-func _talk() -> Node:
-	return tree.get_first_node_in_group(&"basement_talk")
+func _talk() -> BasementTalk:
+	return tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
 
 
 func _place(who: StringName) -> Node:
@@ -84,9 +79,9 @@ func _lines_of_a_talk(who: StringName) -> Array[String]:
 	await game_seconds(0.3)
 	for i in 20:
 		var talk := _talk()
-		if talk == null or bool(talk.call(&"at_choice")):
+		if talk == null or talk.at_choice():
 			break
-		var line: Variant = talk.call(&"line")
+		var line: Variant = talk.line()
 		if line is Dictionary and not String((line as Dictionary).get("text", "")).is_empty():
 			var key := String((line as Dictionary)["text"])
 			if out.is_empty() or out[out.size() - 1] != key:
@@ -180,7 +175,7 @@ func test_after_the_first_breakthrough_once() -> bool:
 	await physics_frames(5)
 	await _lines_of_a_talk(&"doctor")
 	await finish()
-	_meta().call(&"set_breakthroughs", 1)
+	MetaStore.set_breakthroughs(1)
 	_another_return({"end": "victory", "rooms": 6, "rooms_before": 3, "scrap": 40})
 	await start_main(20142, SHELTER)
 	await physics_frames(5)
@@ -215,19 +210,19 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	var shop: Node = overlay.get(&"perk_shop")
-	check(shop != null and bool(shop.call(&"is_open")), "control: the engineer's screen")
-	if shop != null and bool(shop.call(&"is_open")):
-		var said := String(shop.call(&"said_text"))
+	var shop: PerkShopScreen = overlay.perk_shop
+	check(shop != null and shop.is_open(), "control: the engineer's screen")
+	if shop != null and shop.is_open():
+		var said := shop.said_text()
 		check(opening.has(said), "§8о.2 the engineer's screen opens with one of his «at the opening» lines: «%s»" % said)
 		check(" ".join(visible_texts(shop)).contains(said), "§8о.2 the line over the list on the screen")
 		var bought := false
 		for row: Variant in ["armor", "fists", "drive", "cock"]:
-			if not bought and bool(shop.call(&"buy", StringName(row))):
+			if not bought and shop.buy(StringName(row)):
 				bought = true
 		check(bought, "control: a purchase made")
 		await frames(3)
-		check_eq(String(shop.call(&"said_text")), after, "§8о.2 (e8a5d30) after a purchase the line «after» in its place")
+		check_eq(shop.said_text(), after, "§8о.2 (e8a5d30) after a purchase the line «after» in its place")
 	await _done()
 	return true
 
@@ -245,9 +240,9 @@ func test_no_school_words_for_the_teacher_s_tasks() -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	var shop: Node = overlay.get(&"perk_shop")
-	if shop != null and bool(shop.call(&"is_open")):
-		shop.call(&"buy", &"notebook")
+	var shop: PerkShopScreen = overlay.perk_shop
+	if shop != null and shop.is_open():
+		shop.buy(&"notebook")
 		await frames(3)
 		var shown := " ".join(visible_texts(shop)).to_lower()
 		for word in SCHOOL:

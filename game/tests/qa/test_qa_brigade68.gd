@@ -18,7 +18,7 @@ const OUT := 3.0
 
 
 func _brigade() -> Brigade:
-	for node in tree.get_nodes_in_group(&"brigades"):
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
 			return node as Brigade
 	return null

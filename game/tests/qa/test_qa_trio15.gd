@@ -283,23 +283,23 @@ func test_each_at_work_on_four_or_five_clips_never_twice_running() -> bool:
 ## next_clips; the others any other) - the next at random among the allowed.
 func _picks_at_random(who: StringName, place: Node) -> void:
 	# The look that draws them (AllyLook: _next_clip, next_clips), under its place.
-	var look: Node = place if place.has_method(&"_next_clip") else null
+	var look := place as AllyLook
 	if look == null:
 		for node in place.find_children("*", "", true, false):
-			if node.has_method(&"_next_clip"):
+			if node is AllyLook:
 				look = node
 				break
-	if look == null or not look.has_method(&"current_clip"):
+	if look == null:
 		check(false, "control: the %s's look with _next_clip" % who)
 		return
-	var clips: PackedStringArray = look.call(&"work_clips")
-	var graph: Dictionary = look.get(&"next_clips") if look.get(&"next_clips") is Dictionary else {}
+	var clips: PackedStringArray = look.work_clips()
+	var graph: Dictionary = look.next_clips
 	var followed := {}
 	var came := {}
-	var before := String(look.call(&"current_clip"))
+	var before := look.current_clip()
 	for i in 300:
 		look.call(&"_next_clip")
-		var now := String(look.call(&"current_clip"))
+		var now := look.current_clip()
 		came[now] = true
 		if not followed.has(before):
 			followed[before] = {}

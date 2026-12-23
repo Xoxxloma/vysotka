@@ -29,15 +29,15 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 	var titles: Dictionary = global_script(&"Tiers").get_script_constant_map().get("TITLES", {})
 	await start_main(6701, QUIET)
 	no_hit_stop()
-	var hud: Node = overlay.hud
+	var hud: GameHud = overlay.hud
 	var forks_seen := 0
 	for room in 12:
 		await physics_frames(3)
 		# §8с.2: past her the stairs up to the next tier - the walk is tier 1's.
 		if director.on_stairs():
 			break
-		var info: RoomInfo = director.call(&"room_info")
-		var text := String(hud.call(&"get_room_text"))
+		var info: RoomInfo = director.room_info()
+		var text := hud.get_room_text()
 		var mark := "%d/%d" % [int(info.tier_room), int(info.tier_rooms)]
 		check(text.contains(mark), "§8a.16 %s: the line names the room of all (%s): «%s»" % [room_label(), mark, text])
 		var next: StringName = info.next_type
@@ -50,7 +50,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 			await clear_room(90.0)
 		await physics_frames(5)
 		# §8a.18: no corner - the modules go in at once.
-		check((hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 no corner of modules carried")
+		check(hud.get_carried().is_empty(), "§8a.18 no corner of modules carried")
 		# A fork: two or three ways, each with its hint in the rules' words.
 		var hints := _fork_hints()
 		if hints.size() >= 2:
@@ -72,9 +72,9 @@ func _fork_hints() -> Array[String]:
 	for key: String in ["KIND_STAIRS", "KIND_VENT", "KIND_FLATS"]:
 		if not names.has(key):
 			continue
-		var door: Node = door_of(names[key])
-		if door != null and door.has_method(&"get_label"):
-			out.append(String(door.call(&"get_label")))
+		var door: Door = door_of(names[key])
+		if door != null:
+			out.append(door.get_label())
 	return out
 
 

@@ -23,8 +23,8 @@ func _remember(records: Array) -> void:
 	MetaStore.set_house_value("runs", records)
 
 
-func _answers(tiers: int = 2, brigade: bool = true) -> Array:
-	return (HouseMemory as Script).call(&"answers", tiers, brigade)
+func _answers(tiers: int = 2) -> Array:
+	return HouseMemory.answers(tiers, TierDef.boss_within(HouseMemory.last_boss(), tiers))
 
 
 static func _kinds(answers: Array) -> Array[String]:
@@ -118,7 +118,7 @@ func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 		if paths.size() >= 2 and vent != null:
 			fork_seen = true
 			for door in paths:
-				var locked := bool(door.call(&"is_locked")) if door.has_method(&"is_locked") else false
+				var locked := door.is_locked()
 				if door == vent:
 					check(locked, "§8ц.7 the vent (answered) shut at the first fork it is at")
 				else:

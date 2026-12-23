@@ -9,7 +9,7 @@ const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
 ## The library's clips of the old change and finale (whole-body clips, replaced by the glitch).
 const OLD_CLIPS: Array[String] = ["head_hold_in_pain", "electrocution_reaction", "angry_ground_stomp", "zombie_scream"]
 
-var _b: Enemy
+var _b: Boss
 var _clips: Array = []
 
 
@@ -46,7 +46,7 @@ func _old_clips_since(from: float) -> Array:
 ## The strongest glitch noise (Palette.GLITCH) on her body now (0: none).
 func _noise(look: BossLook) -> float:
 	var strongest := 0.0
-	for mesh: Node in look.call(&"body_meshes"):
+	for mesh: Node in look.body_meshes():
 		var overlay := (mesh as GeometryInstance3D).material_overlay as ShaderMaterial
 		if overlay == null:
 			continue
@@ -62,9 +62,9 @@ func _noise(look: BossLook) -> float:
 ## a tool was in noise), old (the library clips started in it)}.
 func _watch(look: BossLook, limit: float) -> Dictionary:
 	var until := clock.now + limit
-	while clock.now < until and not bool(_b.call(&"is_glitching")):
+	while clock.now < until and not _b.is_glitching():
 		await physics_frames(1)
-	if not bool(_b.call(&"is_glitching")):
+	if not _b.is_glitching():
 		return {"span": -1.0}
 	var from := clock.now
 	var stutter_end := -1.0
@@ -83,11 +83,11 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 	var clips: Dictionary = {}
 	var noise_in := 0.0
 	var tools_noisy: Array[float] = []
-	while clock.now < from + 3.0 and bool(_b.call(&"is_glitching")):
+	while clock.now < from + 3.0 and _b.is_glitching():
 		await physics_frames(1)
 		var t := clock.now - from
-		if bool(look.call(&"is_stuttering")):
-			var pose: Array = look.call(&"stuck_pose")
+		if look.is_stuttering():
+			var pose: Array = look.stuck_pose()
 			if pose.size() >= 2:
 				clips[String(pose[0])] = true
 				var anim := _player_of(look)
@@ -101,12 +101,12 @@ func _watch(look: BossLook, limit: float) -> Dictionary:
 		elif stutter_end < 0.0 and not seconds.is_empty():
 			stutter_end = t
 		noise_in = maxf(noise_in, _noise(look))
-		if not (look.call(&"noisy_tools") as Array).is_empty():
+		if not look.noisy_tools().is_empty():
 			tools_noisy.append(t)
 	var span := clock.now - from
 	await physics_frames(6)
 	# After it, while no next switch has begun (-1: one has).
-	var after := _noise(look) if not bool(_b.call(&"is_glitching")) else -1.0
+	var after := _noise(look) if not _b.is_glitching() else -1.0
 	return {
 		"span": span, "stutter_end": stutter_end, "seconds": seconds, "drawn": drawn, "stuck_clip": stuck_clip, "clips": clips.keys(),
 		"noise_in": noise_in, "noise_after": after, "tools_noisy": tools_noisy,
@@ -244,7 +244,7 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 		var seen := await _watch(look, until - clock.now)
 		if float(seen["span"]) < 0.0:
 			break
-		if int(_b.get(&"phase")) == 2 and absf(float(seen["span"]) - 1.5) < 3.0 * TICK:
+		if _b.phase == 2 and absf(float(seen["span"]) - 1.5) < 3.0 * TICK:
 			inside = seen
 	check(not inside.is_empty(), "control: a switch inside phase 2")
 	if not inside.is_empty():
@@ -252,9 +252,9 @@ func test_the_change_is_a_glitch_in_every_phase() -> bool:
 	# Phase 3 (under 35 % in phase 2's second turn), then its next switch.
 	_b.hurtbox.take_hit(HitInfo.make(_b.health.hp - _b.health.max_hp * 0.30, HitInfo.KIND_MELEE, player))
 	until = clock.now + 4.0
-	while clock.now < until and int(_b.get(&"phase")) != 3:
+	while clock.now < until and _b.phase != 3:
 		await physics_frames(1)
-	while bool(_b.call(&"is_glitching")):
+	while _b.is_glitching():
 		await physics_frames(1)
 	var third := await _watch(look, 14.0)
 	_check_glitch(third, 0.9, "phase 3")
@@ -314,7 +314,7 @@ func test_her_fall_is_the_glitch_too() -> bool:
 		await physics_frames(1)
 		if not is_instance_valid(look):
 			break
-		var now_stuck := bool(look.call(&"is_stuttering"))
+		var now_stuck := look.is_stuttering()
 		stuck = stuck or now_stuck
 		if stuck and not now_stuck and released < 0.0:
 			released = clock.now

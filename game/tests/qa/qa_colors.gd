@@ -702,7 +702,7 @@ func owner_of(node: Node) -> StringName:
 			return &"danger"
 		# The same mark's chip in the HUD (§8яв.1 with 3а: «a red frame round the health bar and
 		# «+25 %» by it while it lasts» - a danger), while the HUD shows it.
-		if String(walker.name) == "Defect" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker) and overlay.hud.has_method(&"is_defect_shown") and bool(overlay.hud.call(&"is_defect_shown")):
+		if String(walker.name) == "Defect" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker) and overlay.hud.is_defect_shown():
 			return &"danger"
 		# The fixer's zone of interference (§8яв, п. 3а: its red outline where the hero stood - the
 		# fixer's telegraph), beside the enemies in the wave.
@@ -751,9 +751,9 @@ func owner_of(node: Node) -> StringName:
 		if overlay != null:
 			var hud := overlay.hud
 			# §8яу.6: an overclocked chamber of the widget - its module's teal and the overclock's edge.
-			if hud.drum_widget.has_method(&"is_overclocked") and is_instance_valid(drum):
+			if is_instance_valid(drum):
 				for chamber in drum.drum.chamber_count():
-					if walker == hud.drum_widget.chamber_node(chamber) and bool(hud.drum_widget.call(&"is_overclocked", chamber)):
+					if walker == hud.drum_widget.chamber_node(chamber) and hud.drum_widget.is_overclocked(chamber):
 						return &"drum_overclock"
 			if walker == hud.drum_widget:
 				return &"drum"

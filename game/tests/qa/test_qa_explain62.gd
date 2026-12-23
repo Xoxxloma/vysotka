@@ -3,6 +3,8 @@
 ## by dialogues.json through ShelterTalks, the save a QA file of its own; the menu in the real shelter.
 extends "res://tests/qa/qa_base.gd"
 
+const HelpView := preload("res://ui/help_view.gd")
+
 ## §8яч.6: the sections' order, by the words of each title. The 16th, «редкость» in §8яч.6, is the cards' levels
 ## (§8яь.1: the rarity gone, its place the levels).
 const SECTIONS: Array[Array] = [
@@ -59,18 +61,18 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 		await click(help)
 		await frames(3)
 	check(pause.is_help_open(), "§8яч.6 a click opens «Как это работает»")
-	var view := pause.help_screen().find_child("HelpView", true, false)
+	var view := pause.help_screen().find_child("HelpView", true, false) as HelpView
 	check(view != null, "control: the sections' view")
 	if view != null:
 		_check_sections(view, "the pause")
-		var first := String(view.call(&"text"))
+		var first := view.text()
 		var titles := view.find_child("Titles", true, false)
 		var cobalt := titles.get_child(8) as Button if titles != null and titles.get_child_count() > 8 else null
 		check(not first.is_empty(), "§8яч.6 the first section's text on the right")
 		if cobalt != null:
 			await click(cobalt)
 			await frames(2)
-			var said := String(view.call(&"text"))
+			var said := view.text()
 			check(not said.is_empty() and said != first, "§8яч.6 «Кобальт в крови» picked: its own text")
 			check(said.to_lower().contains("кобальт"), "§8яч.1 its text speaks of cobalt: «%s»" % said.left(80))
 	await press_key(KEY_ESCAPE)
@@ -83,14 +85,14 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 	if settings != null:
 		await click(settings)
 		await frames(3)
-	var screen := main.find_child("SettingsScreen", true, false)
-	check(screen != null and bool(screen.get(&"visible")), "control: the settings open from the pause")
+	var screen := main.find_child("SettingsScreen", true, false) as SettingsScreen
+	check(screen != null and screen.visible, "control: the settings open from the pause")
 	if screen != null:
-		var tab: Button = screen.call(&"tab", &"help")
+		var tab: Button = screen.tab(&"help")
 		check(tab != null and tab.text.to_lower().contains("как это работает"), "§8яч.6 the settings' tab «Как это работает»: «%s»" % (tab.text if tab != null else "none"))
 		var tabs: Array[Button] = []
 		for id: StringName in [&"audio", &"screen", &"controls", &"access", &"language", &"help"]:
-			tabs.append(screen.call(&"tab", id))
+			tabs.append(screen.tab(id))
 		check(tab != null and tabs.find(tab) == 5, "§8яч.6 it is the sixth tab")
 		if tab != null:
 			await click(tab)
@@ -176,7 +178,7 @@ func test_remind_the_heard_ones() -> bool:
 	# The shelter's menu: «Напомни» there for the teacher.
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
 	await start_main(62302, {&"run/basement": 1.0, &"meta/perks": 1.0})
-	var teacher: Node3D = null
+	var teacher: BasementAlly = null
 	for wait in 120:
 		await physics_frames(1)
 		for ally in director.get_allies():
@@ -186,7 +188,7 @@ func test_remind_the_heard_ones() -> bool:
 			break
 	check(teacher != null, "control: the teacher in the shelter (%d of the three there)" % director.get_allies().size())
 	if teacher != null:
-		player.call(&"teleport", teacher.call(&"talk_from") + Vector3(0.0, 0.0, 0.3))
+		player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		await frames(1)
 		var items: Array = overlay.ally_menu.shown().get("items", [])

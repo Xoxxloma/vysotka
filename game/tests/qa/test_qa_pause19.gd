@@ -11,7 +11,7 @@ const QUESTION := "Выйти? Забег засчитается как смер
 const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Настройки", "Выйти в меню"]
 
-var pause: Node
+var pause: PauseOverlay
 var _asked_menu: int = 0
 
 
@@ -19,10 +19,10 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	_asked_menu = 0
 	await start_main(run_seed, knobs)
 	no_hit_stop()
-	pause = main.get_node(^"PauseOverlay")
-	pause.set(&"leaves", false)
-	if not pause.is_connected(&"menu_requested", _on_menu):
-		pause.connect(&"menu_requested", _on_menu)
+	pause = main.get_node(^"PauseOverlay") as PauseOverlay
+	pause.leaves = false
+	if not pause.menu_requested.is_connected(_on_menu):
+		pause.menu_requested.connect(_on_menu)
 
 
 func _on_menu() -> void:
@@ -30,16 +30,16 @@ func _on_menu() -> void:
 
 
 func _paused() -> bool:
-	return bool(pause.call(&"is_paused"))
+	return pause.is_paused()
 
 
 ## A talk with one of the three open (the director's talking_ally()).
 func _talking() -> bool:
-	return director.has_method(&"talking_ally") and director.call(&"talking_ally") != null
+	return director.talking_ally() != null
 
 
 func _names() -> Array:
-	return (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
+	return pause.buttons().map(func(button: Node) -> String: return String(button.name))
 
 
 ## The five, their words, in a run and in the shelter; Продолжить lets the game run.
@@ -47,7 +47,7 @@ func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 	for shelter: bool in [false, true]:
 		var where := "the shelter" if shelter else "a run"
 		await _setup(19101, SHELTER if shelter else {})
-		check_eq(bool(director.call(&"in_basement")) if director.has_method(&"in_basement") else false, shelter, "control: in %s" % where)
+		check_eq(director.in_basement(), shelter, "control: in %s" % where)
 		await press_key(KEY_ESCAPE)
 		check(_paused() and tree.paused, "§8н.3 %s: Esc pauses" % where)
 		check_eq(_names(), BUTTONS, "§8н.3 (47.3) %s: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню" % where)
@@ -85,25 +85,25 @@ func test_the_settings_from_the_pause() -> bool:
 func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
 	await _setup(19103, SHELTER)
 	await press_key(KEY_ESCAPE)
-	pause.call(&"to_menu")
+	pause.to_menu()
 	await frames(3)
-	check(not bool(pause.call(&"is_asking")), "§8н.3 from the shelter: no question")
+	check(not pause.is_asking(), "§8н.3 from the shelter: no question")
 	check_eq(_asked_menu, 1, "§8н.3 from the shelter: to the menu at once")
 	await finish()
 	await _setup(19104)
 	await press_key(KEY_ESCAPE)
-	pause.call(&"to_menu")
+	pause.to_menu()
 	await frames(3)
-	check(bool(pause.call(&"is_asking")), "§8н.3 mid-run «Выйти в меню» asks first")
-	check_eq(String(pause.call(&"question_text")), QUESTION, "§8н.3 the question's words (from the table of strings)")
+	check(pause.is_asking(), "§8н.3 mid-run «Выйти в меню» asks first")
+	check_eq(pause.question_text(), QUESTION, "§8н.3 the question's words (from the table of strings)")
 	check(" ".join(visible_texts(pause)).contains(QUESTION), "§8н.3 «%s» on the screen" % QUESTION)
 	check_eq(_asked_menu, 0, "§8н.3 nothing left before the answer")
-	pause.call(&"cancel_to_menu")
+	pause.cancel_to_menu()
 	await frames(3)
-	check(_paused() and not bool(pause.call(&"is_asking")) and _asked_menu == 0, "§8н.3 «Нет» - back to the pause, still in the run")
-	pause.call(&"to_menu")
+	check(_paused() and not pause.is_asking() and _asked_menu == 0, "§8н.3 «Нет» - back to the pause, still in the run")
+	pause.to_menu()
 	await frames(3)
-	pause.call(&"confirm_to_menu")
+	pause.confirm_to_menu()
 	await frames(3)
 	check_eq(_asked_menu, 1, "§8н.3 «Да» - to the menu")
 	await finish()
@@ -119,16 +119,16 @@ func test_leaving_mid_run_counts_as_a_death() -> bool:
 	await _setup(19105, {})
 	var log := main.get(&"run_log") as RunLog
 	log.directory = OS.get_user_data_dir().path_join("qa_logs_pause19_%d" % OS.get_process_id())
-	drum.call(&"set_psychosis_total", 45.0)
+	drum.set_psychosis_total(45.0)
 	director.run.scrap += 7
 	var scrap_before := MetaStore.scrap()
 	var returns_before := _returns()
 	await press_key(KEY_ESCAPE)
-	pause.call(&"to_menu")
+	pause.to_menu()
 	await frames(2)
-	pause.call(&"confirm_to_menu")
+	pause.confirm_to_menu()
 	await frames(2)
-	director.call(&"quit_run")
+	director.quit_run()
 	await frames(3)
 	log.flush()
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(log.file_path()))
@@ -139,11 +139,11 @@ func test_leaving_mid_run_counts_as_a_death() -> bool:
 	# The summary's plate (StoryDirector.plate, a SummaryPlate) not up, nor
 	# the death's noise; no «лом +» shown. The pause's own question («…как смерть») stays
 	# on the screen here (the test keeps the scene): the words of death read outside it.
-	var story: Object = StoryDirector.of(tree)
-	var plate: Object = story.get(&"plate") if story != null else null
-	var noise: Object = story.get(&"noise") if story != null else null
-	check(plate == null or not bool(plate.call(&"is_open")), "§8н.3 (R-87) no summary after leaving")
-	check(noise == null or not bool(noise.call(&"is_playing")), "§8н.3 no death's noise after leaving")
+	var story := StoryDirector.of(tree)
+	var plate: SummaryPlate = story.plate if story != null else null
+	var noise: DeathNoise = story.noise if story != null else null
+	check(plate == null or not plate.is_open(), "§8н.3 (R-87) no summary after leaving")
+	check(noise == null or not noise.is_playing(), "§8н.3 no death's noise after leaving")
 	var shown := PackedStringArray()
 	for child in main.get_children():
 		if child != pause:
@@ -177,7 +177,7 @@ func _open_shop(who: StringName) -> bool:
 		return false
 	place_player(TRIO.ask_place(place, &"talk_from"))
 	await physics_frames(5)
-	var shop: Node = overlay.get(&"perk_shop")
+	var shop: PerkShopScreen = overlay.perk_shop
 	# §8н.14 (as test_qa_perks17): the talk opened, through its lines to the choice, then E - eight E's
 	# in a row no longer reach it (the talks' sets of §8як.1 are longer).
 	await tap(&"interact")
@@ -185,7 +185,7 @@ func _open_shop(who: StringName) -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	return shop != null and bool(shop.call(&"is_open"))
+	return shop != null and shop.is_open()
 
 
 ## Esc first closes what is open - the engineer's screen of purchases in the shelter; the
@@ -193,12 +193,12 @@ func _open_shop(who: StringName) -> bool:
 func test_esc_closes_what_is_open_first() -> bool:
 	await _setup(19106, SHELTER)
 	var opened: bool = await _open_shop(&"engineer")
-	var shop: Node = overlay.get(&"perk_shop")
+	var shop: PerkShopScreen = overlay.perk_shop
 	check(opened and shop != null, "control: the engineer's screen of purchases open")
 	if opened and shop != null:
 		await press_key(KEY_ESCAPE)
 		await frames(2)
-		check(not bool(shop.call(&"is_open")), "§8н.3 Esc closes the screen of purchases")
+		check(not shop.is_open(), "§8н.3 Esc closes the screen of purchases")
 		check(not _paused(), "§8н.3 Esc closed the screen - no pause over it")
 		# The talk under the screen (§8и.3; the dialogue's window, 8н.14) is open too: the
 		# next Esc closes it, no pause; the pause when nothing is open.

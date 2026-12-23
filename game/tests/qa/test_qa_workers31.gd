@@ -30,7 +30,7 @@ func test_the_welder_rests_2_s_between_beams() -> bool:
 	var rest := REST
 	var tag := "§8ял.2"
 	await _start(31201)
-	var welder := _enemy(WELDER, HERO + Vector3(0.0, 0.0, -5.0))
+	var welder := _enemy(WELDER, HERO + Vector3(0.0, 0.0, -5.0)) as Welder
 	var warned: Array[float] = []
 	var beamed: Array[float] = []
 	var ended: Array[float] = []
@@ -39,8 +39,8 @@ func test_the_welder_rests_2_s_between_beams() -> bool:
 	var until := clock.now + 20.0
 	while clock.now < until and ended.size() < 3 and is_instance_valid(welder):
 		await physics_frames(1)
-		var warning := bool(welder.call(&"is_warning"))
-		var beaming := bool(welder.call(&"is_beaming"))
+		var warning := welder.is_warning()
+		var beaming := welder.is_beaming()
 		if warning and not was_warning:
 			warned.append(clock.now)
 		if beaming and not was_beaming:

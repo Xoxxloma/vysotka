@@ -33,8 +33,8 @@ func _strings() -> Dictionary:
 
 
 func _comic() -> Node:
-	for node in tree.get_nodes_in_group(&"comics"):
-		if node.has_method(&"is_running") and bool(node.call(&"is_running")):
+	for node in tree.get_nodes_in_group(ComicPlayer.GROUP):
+		if node is ComicPlayer and (node as ComicPlayer).is_running():
 			return node
 	return null
 
@@ -90,14 +90,14 @@ func test_a_new_game_plays_the_intro_then_the_basement() -> bool:
 	await physics_frames(5)
 	var comic := _comic()
 	check(comic != null, "§3 «Новая игра»: the intro's comic plays")
-	check(bool(director.call(&"in_basement")), "§1 under it the hero already in the basement")
+	check(director.in_basement(), "§1 under it the hero already in the basement")
 	if comic != null:
 		hold(&"interact")
 		await game_seconds(HOLD)
 		release(&"interact")
 		await game_seconds(0.5)
 		check(_comic() == null, "§1 holding E skips the comic")
-		check(bool(director.call(&"in_basement")), "§1 after the comic - the basement")
+		check(director.in_basement(), "§1 after the comic - the basement")
 	await finish()
 	await start_main(27702, NEW_GAME)
 	await physics_frames(5)

@@ -49,7 +49,7 @@ func _spawn_path(path: String, at: Vector3, chase: bool) -> Enemy:
 
 func _zones() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for node in tree.get_nodes_in_group(&"fixer_zones"):
+	for node in tree.get_nodes_in_group(FixerZone.GROUP):
 		if node is Node3D and not node.is_queued_for_deletion():
 			out.append(node)
 	return out
@@ -83,22 +83,22 @@ func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	await physics_frames(3)
 	var free_speed := await _walk_speed(here + Vector3(-4.0, 0.0, 4.0), Vector3.RIGHT)
 	place_player(here)
-	var zone: Node3D = null
+	var zone: FixerZone = null
 	var until := clock.now + 6.0
 	while zone == null and clock.now < until:
 		await physics_frames(1)
 		var zones := _zones()
 		if not zones.is_empty():
-			zone = zones[0]
+			zone = zones[0] as FixerZone
 	check(zone != null, "control: the fixer set a zone")
 	if zone == null:
 		await finish()
 		return true
 	var lit_at := clock.now
-	while bool(zone.call(&"is_warning")) and clock.now < lit_at + 2.0:
+	while zone.is_warning() and clock.now < lit_at + 2.0:
 		await physics_frames(1)
 	check_near(clock.now - lit_at, ZONE_WARN, "§8т.7 the zone lit 0.5 s before its field", 2.0 * TICK)
-	check(bool(zone.call(&"is_field")), "control: the zone's field on")
+	check(zone.is_field(), "control: the zone's field on")
 	var field_at := clock.now
 	var middle := Vector3(zone.global_position.x, 0.0, zone.global_position.z)
 	var inside := await _walk_speed(middle + Vector3(-1.5, 0.0, 0.0), Vector3.BACK)
@@ -127,9 +127,9 @@ func test_the_fixer_s_zone_slows_inside_its_3_m_only() -> bool:
 	check_near(flat_distance(player.global_position, from), DASH, "§8т.1 the dash in the field not slowed", 0.5)
 	# The field ends after 5 s.
 	until = field_at + ZONE_SEC + 0.5
-	while is_instance_valid(zone) and bool(zone.call(&"is_field")) and clock.now < until:
+	while is_instance_valid(zone) and zone.is_field() and clock.now < until:
 		await physics_frames(1)
-	check(not is_instance_valid(zone) or not bool(zone.call(&"is_field")), "§8т.1 the field over after 5 s")
+	check(not is_instance_valid(zone) or not zone.is_field(), "§8т.1 the field over after 5 s")
 	check_near(clock.now - field_at, ZONE_SEC, "§8т.1 the field 5 s", 0.1)
 	check(_zones().size() <= 1, "§8т.1 one zone a fixer: %d" % _zones().size())
 	await finish()
@@ -143,14 +143,14 @@ func test_a_punch_breaks_the_fixer_s_zone() -> bool:
 	await stage()
 	var here := player.global_position
 	var fixer := _spawn_path(FIXER, here + Vector3(7.0, 0.0, 0.0), true)
-	var zone: Node3D = null
+	var zone: FixerZone = null
 	var until := clock.now + 6.0
 	while zone == null and clock.now < until:
 		await physics_frames(1)
 		var zones := _zones()
 		if not zones.is_empty():
-			zone = zones[0]
-	check(zone != null and bool(zone.call(&"is_warning")), "control: the zone lit")
+			zone = zones[0] as FixerZone
+	check(zone != null and zone.is_warning(), "control: the zone lit")
 	if zone == null or not is_instance_valid(fixer):
 		await finish()
 		return true
@@ -158,7 +158,7 @@ func test_a_punch_breaks_the_fixer_s_zone() -> bool:
 	aim_at(fixer.global_position)
 	await tap(&"punch")
 	await game_seconds(ZONE_WARN + 0.2)
-	check(not is_instance_valid(zone) or not bool(zone.call(&"is_field")), "§8т.1 a punch while it sets the zone breaks it: no field")
+	check(not is_instance_valid(zone) or not zone.is_field(), "§8т.1 a punch while it sets the zone breaks it: no field")
 	await finish()
 	return true
 
@@ -172,7 +172,7 @@ func test_the_fused_stands_and_strikes_its_sector() -> bool:
 	# The grey room (open_room): the scene measured on its floor, its block and its shaft.
 	await open_room()
 	var here := player.global_position
-	var fused := _spawn_path(FUSED, here + Vector3(0.0, 0.0, -2.0), true)
+	var fused := _spawn_path(FUSED, here + Vector3(0.0, 0.0, -2.0), true) as Fused
 	await physics_frames(3)
 	var hp_rule := FUSED_HP_HEALER
 	check_near((fused.get_node(^"Health") as Health).max_hp, hp_rule, "§8т.7, §8як.9 (cadf11f) the fused's health %.0f" % hp_rule, 0.5)
@@ -187,7 +187,7 @@ func test_the_fused_stands_and_strikes_its_sector() -> bool:
 	while clock.now < until:
 		await physics_frames(1)
 		place_player(here)
-		var now := bool(fused.call(&"is_winding_up"))
+		var now := fused.is_winding_up()
 		if now and not winding:
 			wound_at = clock.now
 		if winding and not now:
@@ -392,14 +392,14 @@ func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
 		creep.health.apply_hit(HitInfo.make(creep.health.max_hp * 0.5, HitInfo.KIND_AREA))
 	await physics_frames(3)
 	var tag := "§8ял.7 13.5 m" if aura > FUSED_AURA else "§8як.9 9 m"
-	check(bool(inside.call(&"in_aura")), "%s: a creep %.1f m off in his aura (past the healer's 5)" % [tag, aura - 1.0])
-	check(not bool(outside.call(&"in_aura")), "%s: a creep %.1f m off not in it" % [tag, aura + 1.5])
+	check(inside.in_aura(), "%s: a creep %.1f m off in his aura (past the healer's 5)" % [tag, aura - 1.0])
+	check(not outside.in_aura(), "%s: a creep %.1f m off not in it" % [tag, aura + 1.5])
 	var before := [inside.health.hp, outside.health.hp]
 	await game_seconds(2.0)
 	check_near(inside.health.hp - float(before[0]), 200.0 * HEAL_SHARE * 2.0, "§8як.9 inside healed ~4 %% of its maximum a second (2 s)", 1.5)
 	check_near(outside.health.hp - float(before[1]), 0.0, "§8як.9 outside not healed", 0.001)
-	var pace_in := float(inside.call(&"pace"))
-	var pace_plain := float(plain.call(&"pace"))
+	var pace_in := inside.pace()
+	var pace_plain := plain.pace()
 	check(pace_plain > 0.0 and absf(pace_in / pace_plain - (1.0 + RAGE)) <= 0.02, "§8як.9 enraged as by the healer: +25 %%: %.3f against %.3f" % [pace_in, pace_plain])
 	# A healer by him and a second fused: the creep in all three healed and enraged as in one.
 	var healer_by := spawn(&"support", inside.global_position + Vector3(1.0, 0.0, 2.0))
@@ -410,21 +410,20 @@ func test_the_fused_heals_in_his_aura_as_the_healer() -> bool:
 	var again := inside.health.hp
 	await game_seconds(2.0)
 	check_near(inside.health.hp - again, 200.0 * HEAL_SHARE * 2.0, "§8як.9 in his, a second fused's and a healer's aura healed as in one", 1.5)
-	check(absf(float(inside.call(&"pace")) / pace_plain - (1.0 + RAGE)) <= 0.02, "§8як.9 auras never add up: the rage +25 %% still: %.3f" % float(inside.call(&"pace")))
+	check(absf(inside.pace() / pace_plain - (1.0 + RAGE)) <= 0.02, "§8як.9 auras never add up: the rage +25 %% still: %.3f" % inside.pace())
 	healer_by.queue_free()
 	second_fused.queue_free()
 	await physics_frames(3)
 	# His death: the rage off at once, the ones in it frozen 0.5 s.
-	check(bool(inside.call(&"in_aura")), "control: still in his aura")
+	check(inside.in_aura(), "control: still in his aura")
 	kill(fused)
 	await physics_frames(1)
-	check(not bool(inside.call(&"in_aura")), "§8як.9 his death: the rage drops at once")
-	var frozen_by := &"is_frozen" if inside.has_method(&"is_frozen") else &"is_stunned"
+	check(not inside.in_aura(), "§8як.9 his death: the rage drops at once")
 	var from := clock.now
 	var frozen := false
 	var frozen_to := -1.0
 	while clock.now < from + 1.5:
-		var now := is_instance_valid(inside) and bool(inside.call(frozen_by))
+		var now := is_instance_valid(inside) and inside.is_frozen()
 		frozen = frozen or now
 		if frozen and not now:
 			frozen_to = clock.now
@@ -533,7 +532,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 						kill(enemy)
 				await physics_frames(1)
 			var presses := 0
-			for node in tree.get_nodes_in_group(&"machine_presses"):
+			for node in tree.get_nodes_in_group(MachinePress.GROUP):
 				if main.is_ancestor_of(node):
 					presses += 1
 			var tag := "seed %d room %d (%s%s)" % [run_seed, number, type, ", vents" if vents else ""]
@@ -727,7 +726,7 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool
 
 ## E at the stairs' way up: true in tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

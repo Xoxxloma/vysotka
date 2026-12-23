@@ -268,7 +268,7 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 	var first_fork: int = director.plan().forks()[0] if not director.plan().forks().is_empty() else built.size()
 	for step in 16:
 		await physics_frames(3)
-		if director.call(&"room_type") == &"boss":
+		if director.room_type() == &"boss":
 			break
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(120.0)
@@ -277,11 +277,11 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 		for path: StringName in PATHS:
 			var door := door_of(kind_of[path]) if kind_of[path] != &"" else null
 			if door != null:
-				labels[path] = String(door.call(&"get_label"))
+				labels[path] = door.get_label()
 		if labels.size() >= 2:
 			forks += 1
 			var at: int = director.run.room
-			check(not String(overlay.hud.call(&"get_room_text")).contains("дальше"), "§8b.19 (665c2e8) %s, before a fork: no «дальше»" % room_label())
+			check(not overlay.hud.get_room_text().contains("дальше"), "§8b.19 (665c2e8) %s, before a fork: no «дальше»" % room_label())
 			if forks == 1:
 				check_eq(types_of(director.plan().rooms).slice(0, at), built.slice(0, mini(at, built.size())), "§8b.19 the first run as the builder made it")
 			var before: Array = director.plan().rooms.duplicate(true)

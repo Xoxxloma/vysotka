@@ -32,16 +32,16 @@ func _on_window(attack: StringName, seconds: float) -> void:
 
 
 ## Her room; she in, the cook, hunting him.
-func _to_her(run_seed: int) -> Enemy:
+func _to_her(run_seed: int) -> Boss:
 	await start_main(run_seed, AT_HER)
 	no_hit_stop()
-	var boss: Enemy = null
+	var boss: Boss = null
 	var until := clock.now + 6.0
 	while boss == null and clock.now < until:
 		await physics_frames(1)
 		for enemy in waves.get_enemies():
 			if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed") and (enemy as Enemy).is_active():
-				boss = enemy
+				boss = enemy as Boss
 	if boss != null:
 		_windows = []
 		boss.connect(&"window_opened", _on_window)
@@ -110,7 +110,7 @@ func test_the_cook_s_lunge_a_red_strip_then_open_1_2_s_after_he_steps_aside() ->
 				current["box"] = tele.mesh.get_aabb()
 				current["aim"] = flat(player.global_position) - flat(boss.global_position)
 			# At its end he steps aside: a move key across her aim.
-			if float(boss.call(&"windup_left")) <= 0.12 and stepping == &"":
+			if boss.windup_left() <= 0.12 and stepping == &"":
 				var aim: Vector3 = (flat(player.global_position) - flat(boss.global_position)).normalized()
 				var across := aim.cross(Vector3.UP)
 				stepping = move_action(across if player.global_position.dot(across) < 0.0 else -across)
@@ -169,8 +169,8 @@ func _check_lunges(lunges: Array[Dictionary], opened: Dictionary) -> void:
 
 ## In her window after «Выпад» (opened at `at`, `seconds` long): he walks up on a move key, aims and punches.
 ## {seconds, stunned, landed (his damage on her in it), first_windup (s from `at` to her next windup)}.
-func _in_her_window(boss: Enemy, at: float, seconds: float, windup: int) -> Dictionary:
-	var out := {"seconds": seconds, "stunned": bool(boss.call(&"is_stunned")), "landed": 0.0, "first_windup": INF}
+func _in_her_window(boss: Boss, at: float, seconds: float, windup: int) -> Dictionary:
+	var out := {"seconds": seconds, "stunned": boss.is_stunned(), "landed": 0.0, "first_windup": INF}
 	var hits_from := enemy_hits.size()
 	var key := move_action(flat(boss.global_position) - flat(player.global_position))
 	hold(key)
@@ -210,9 +210,9 @@ func test_the_cleaner_runs_4_times_at_most_then_stands_stunned_2_s() -> bool:
 	# The cleaner by the early switch at 75 % (the next in turn); boss/switch_sec_1 1000 keeps her.
 	boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * 0.74, HitInfo.KIND_MELEE, player))
 	var until := clock.now + 4.0
-	while clock.now < until and (boss.get(&"persona") != &"cleaner" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and (boss.persona != &"cleaner" or boss.is_glitching()):
 		await physics_frames(1)
-	check_eq(boss.get(&"persona"), &"cleaner", "control: the cleaner")
+	check_eq(boss.persona, &"cleaner", "control: the cleaner")
 	var windup := _state(boss, "WINDUP")
 	var charge := _state(boss, "CHARGE")
 	var middle := flat(arena.global_position)
@@ -242,9 +242,9 @@ func test_the_cleaner_runs_4_times_at_most_then_stands_stunned_2_s() -> bool:
 		if not current.is_empty() and state == windup and was == windup and attack == Boss.CHARGE:
 			var tele := boss.get(&"telegraph") as MeshInstance3D
 			current["red"] = bool(current["red"]) and tele != null and tele.visible
-		if not current.is_empty() and stun_from < 0.0 and bool(boss.call(&"is_stunned")):
+		if not current.is_empty() and stun_from < 0.0 and boss.is_stunned():
 			stun_from = clock.now
-		if stun_from >= 0.0 and not bool(boss.call(&"is_stunned")):
+		if stun_from >= 0.0 and not boss.is_stunned():
 			current["stun"] = clock.now - stun_from
 			current["crashes"] = crashes[0] - int(current["crashes"])
 			cleanings.append(current)

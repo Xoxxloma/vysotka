@@ -3,8 +3,6 @@
 ## The class is loaded by its path; PENDING until `class_name ShelterTalks` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const TALKS := "res://run/shelter/shelter_talks.gd"
-const META := "res://core/save/meta_store.gd"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## The order of the conditions by kind (the first kind wins); each kind's names.
 const ORDER: Array = [
@@ -36,10 +34,6 @@ const TALKS_EACH := Vector2i(6, 8)
 const SCENES := Vector2i(2, 3)
 
 
-func _talks() -> GDScript:
-	return load(TALKS) as GDScript
-
-
 static func _kind_of(condition: String) -> int:
 	for i in ORDER.size():
 		if (ORDER[i] as Array).has(condition):
@@ -59,7 +53,7 @@ func _meta_done() -> void:
 
 ## The conditions of a run that holds one of every kind come in the rules' order.
 func test_the_conditions_come_by_priority() -> bool:
-	var got: Array = _talks().call(&"conditions", ALL_AT_ONCE)
+	var got: Array = ShelterTalks.conditions(ALL_AT_ONCE)
 	var names: Array[String] = []
 	for c: Variant in got:
 		names.append(String(c))
@@ -78,7 +72,7 @@ func test_the_conditions_come_by_priority() -> bool:
 ## §8як.2: a death by the Kadrovik - its own condition, in the deaths' row; no fall back to the works'
 ## (the Brigade's way); each of the three has its set death_kadrovik_1.
 func test_a_death_by_the_kadrovik_its_own_condition() -> bool:
-	var got: Array = _talks().call(&"conditions", {"end": "death", "killer": "kadrovik"})
+	var got: Array = ShelterTalks.conditions({"end": "death", "killer": "kadrovik"})
 	var names: Array[String] = []
 	for c: Variant in got:
 		names.append(String(c))
@@ -102,10 +96,10 @@ func test_one_or_two_speak_by_the_run_s_condition() -> bool:
 	var scenes_met := 0
 	for kind: Array in ORDER:
 		for condition: String in kind:
-			_talks().call(&"pose", StringName(condition))
-			var top: Array = _talks().call(&"conditions", _talks().call(&"facts"))
+			ShelterTalks.pose(StringName(condition))
+			var top: Array = ShelterTalks.conditions(ShelterTalks.facts())
 			check(not top.is_empty() and String(top[0]) == condition, "§3 F1's %s: the run's first condition %s" % [condition, top])
-			var said: Array = _talks().call(&"entry")
+			var said: Array = ShelterTalks.entry()
 			# The three among themselves - 2-3 scenes as one comes in (in place of a general or a how-far line,
 			# each once): all three may speak there.
 			if said.any(func(line: Dictionary) -> bool: return String(line.get("cond", "")) == SCENE):
@@ -157,8 +151,8 @@ func test_a_return_s_line_never_twice_in_a_row() -> bool:
 	for condition: String in ["general", "death_brute", "reach_t1", "first", "record"]:
 		var last := ""
 		for i in 6:
-			_talks().call(&"pose", StringName(condition))
-			var said: Array = _talks().call(&"entry")
+			ShelterTalks.pose(StringName(condition))
+			var said: Array = ShelterTalks.entry()
 			# A set is its speaker's (each of the three has a general_1): the pair who:id.
 			var id := "%s:%s" % [(said[0] as Dictionary).get("who", ""), (said[0] as Dictionary).get("set", "")] if not said.is_empty() else ""
 			if not last.is_empty():
@@ -174,10 +168,10 @@ func test_a_return_s_line_never_twice_in_a_row() -> bool:
 ## comes after all the talks seen, and nothing new after it.
 func test_a_talk_not_again_till_all_heard() -> bool:
 	_meta_fresh("talks27_round")
-	for who in WHO:
+	for who: StringName in WHO:
 		var ids: Array[String] = []
 		for i in ROUND:
-			var talk: Dictionary = _talks().call(&"next_conv", who)
+			var talk: Dictionary = ShelterTalks.next_conv(who)
 			if talk.is_empty():
 				break
 			ids.append(String(talk.get("id", str(talk.get("lines", talk)))))
@@ -301,7 +295,6 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 ## for scrap (when scrap [0, 0]).
 func test_a_set_said_only_when_its_when_holds() -> bool:
 	_meta_fresh("talks27_when")
-	var meta := load(META) as GDScript
 	var barred := {}
 	var conds := {}
 	for who in WHO:
@@ -324,10 +317,10 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 	var said := {}
 	for cond: String in conds:
 		for i in 6:
-			_talks().call(&"pose", StringName(cond))
-			meta.call(&"set_last_run_fact", "end", "victory")
-			meta.call(&"set_last_run_fact", "scrap", 30)
-			for line: Dictionary in _talks().call(&"entry"):
+			ShelterTalks.pose(StringName(cond))
+			MetaStore.set_last_run_fact("end", "victory")
+			MetaStore.set_last_run_fact("scrap", 30)
+			for line: Dictionary in ShelterTalks.entry():
 				said["%s:%s" % [line.get("who", ""), line.get("set", "")]] = true
 	check(not said.is_empty(), "control: sets said after the victories: %s" % [said.keys()])
 	for id: String in barred:
@@ -342,7 +335,7 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	_meta_fresh("talks27_f1")
 	await start_main(27301, {&"run/basement": 1.0})
-	var panel: Node = main.get(&"hud")
+	var panel := main.get(&"hud") as DebugHud
 	var consts: Dictionary = (panel.get_script() as Script).get_script_constant_map()
 	var listed: Array[String] = []
 	for pair: Variant in consts.get("TALK_CONDITIONS", []):
@@ -352,16 +345,16 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 			check(listed.has(condition), "§3 F1 offers the condition %s: %s" % [condition, listed])
 	check(str(consts.get("MAIN_KEYS", [])).contains("talk/hero_answers"), "§3 F1 «Рыжий отвечает: да / нет» - the knob talk/hero_answers")
 	var restarts: Array[int] = []
-	panel.set(&"shelter_restart", func() -> void: restarts.append(1))
+	panel.shelter_restart = func() -> void: restarts.append(1)
 	for condition: String in ["death_brute", "after3", "psy_break", "reach_t2", "death_brigade"]:
-		panel.call(&"enter_shelter_with", StringName(condition))
-		var top: Array = _talks().call(&"conditions", _talks().call(&"facts"))
+		panel.enter_shelter_with(StringName(condition))
+		var top: Array = ShelterTalks.conditions(ShelterTalks.facts())
 		check(not top.is_empty() and String(top[0]) == condition, "§3 F1 «%s»: the return's first condition: %s" % [condition, top])
 	check(restarts.size() == 5, "§3 F1's «в убежище с условием» goes to the shelter each time: %d" % restarts.size())
 	# «сбросить услышанное»: what was heard empty after it.
-	_talks().call(&"pose", &"general")
-	_talks().call(&"entry")
-	panel.call(&"set_panel_open", true)
+	ShelterTalks.pose(&"general")
+	ShelterTalks.entry()
+	panel.set_panel_open(true)
 	await frames(2)
 	var reset: Button = null
 	for node: Node in panel.find_children("*", "Button", true, false):
@@ -373,7 +366,7 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 		var after := ConfigFile.new()
 		after.load(MetaStore.file())
 		check(not after.has_section("talks") or after.get_section_keys("talks").is_empty(), "§3 F1's reset empties what was heard")
-	panel.call(&"set_panel_open", false)
+	panel.set_panel_open(false)
 	await finish()
 	_meta_done()
 	return true
@@ -382,13 +375,13 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 ## What is heard is in the save (MetaStore [talks]) and a reset empties it.
 func test_what_is_heard_is_saved_and_reset() -> bool:
 	_meta_fresh("talks27_save")
-	_talks().call(&"pose", &"general")
-	_talks().call(&"entry")
-	_talks().call(&"next_conv", WHO[0])
+	ShelterTalks.pose(&"general")
+	ShelterTalks.entry()
+	ShelterTalks.next_conv(WHO[0])
 	var config := ConfigFile.new()
 	check(config.load(MetaStore.file()) == OK, "control: the save written")
 	check(config.has_section("talks") and not config.get_section_keys("talks").is_empty(), "§3 what was heard is in the save's [talks]")
-	(load(META) as GDScript).call(&"reset_talks")
+	MetaStore.reset_talks()
 	var after := ConfigFile.new()
 	after.load(MetaStore.file())
 	check(not after.has_section("talks") or after.get_section_keys("talks").is_empty(), "§3 F1's reset empties what was heard")

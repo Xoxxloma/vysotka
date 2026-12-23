@@ -4,7 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
+const NeighbourLook := preload("res://art/neighbour_look.gd")
 const KNOBS := {&"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
 
 
@@ -14,16 +14,15 @@ func test_the_neighbours_warm_and_lighter_than_the_enemies() -> bool:
 	await start_main(35701, KNOBS)
 	no_hit_stop()
 	await stage()
-	var reader: Object = COLORS.new()
+	var reader: COLORS = COLORS.new()
 	var creep := spawn(&"creep", player.global_position + Vector3.RIGHT * 3.0)
 	await physics_frames(10)
 	var creep_reads := _reads(reader, COLORS.look_of(creep))
 	check(not creep_reads.is_empty(), "control: the creep's toon read")
 	var creep_light := _light(creep_reads)
 	var lights: Array[float] = []
-	var look_script := load(NEIGHBOUR_LOOK) as GDScript
 	for model: String in _models():
-		var look: CharacterVisual = look_script.call(&"make", model)
+		var look: CharacterVisual = NeighbourLook.make(model)
 		look.position = player.global_position + Vector3.LEFT * 3.0
 		arena.add_child(look)
 		var until := clock.now + 3.0
@@ -75,7 +74,7 @@ static func _models() -> Array[String]:
 
 
 ## toon_read() of every toon on `look`'s meshes - its material override and its surfaces'.
-static func _reads(reader: Object, look: Node) -> Array[Dictionary]:
+static func _reads(reader: COLORS, look: Node) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if look == null:
 		return out
@@ -93,7 +92,7 @@ static func _reads(reader: Object, look: Node) -> Array[Dictionary]:
 			var texture := toon.get_shader_parameter(&"albedo_texture") as Texture2D
 			var tint: Color = COLORS.shader_value(toon, &"albedo_color")
 			if texture != null and bool(COLORS.shader_value(toon, &"use_texture")):
-				var read: Dictionary = reader.call(&"toon_read", toon, texture, tint)
+				var read: Dictionary = reader.toon_read(toon, texture, tint)
 				if not read.is_empty():
 					out.append(read)
 			else:
