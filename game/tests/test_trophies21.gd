@@ -252,9 +252,9 @@ func test_her_four_then_her_slot_no_chamber() -> bool:
 		return true
 	check_eq(_offers[0], ModuleDb.trophy_ids(&"trio"), "§8яф.19 her four, all of them offered")
 	check_eq((_offers[0] as Array).size(), 4, "§8яф.19 (the author: «все четыре») four in the choice")
-	check(_director.augment_chambers(&"watch_code").is_empty(), "§8яф.2 no chamber to choose for a trophy")
+	check(_director.services.rewards.augment_chambers(&"watch_code").is_empty(), "§8яф.2 no chamber to choose for a trophy")
 	var cards_before := _director.run.cards_taken.size()
-	check(_director.take_augment(&"watch_code", -1), "§8яф.2 taken with no chamber")
+	check(_director.services.rewards.take_augment(&"watch_code", -1), "§8яф.2 taken with no chamber")
 	check_eq(_drum.trophy_slots(), [&"watch_code", &"", &"", &""] as Array[StringName], "§8яф.2 in the Trio's slot - tier 1's, the first")
 	check_eq(_drum.drum.module_ids(), held, "the drum of six does not hold it: its chambers as they were")
 	check_eq(_director.run.cards_taken.size(), cards_before, "§8яф.5 no card of a style: it counts to none")
@@ -287,7 +287,7 @@ func test_the_brigade_s_trophy_on_tier_2() -> bool:
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
 	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8яф.19 the Brigade's four: %s" % [_offers])
-	check(_director.scrap_augments(), "«В ЛОМ» as for an augmentation")
+	check(_director.services.rewards.scrap_augments(), "«В ЛОМ» as for an augmentation")
 	check_eq(_drum.trophy_slots(), [&"", &"", &"", &""] as Array[StringName], "scrapped: no slot taken")
 	return true
 
@@ -302,7 +302,7 @@ func test_the_brigade_s_trophy_in_the_second_slot_beside_the_trio_s() -> bool:
 		return true
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
-	check(_director.take_augment(&"smoke_break", -1), "§8яф.2 the Brigade's taken")
+	check(_director.services.rewards.take_augment(&"smoke_break", -1), "§8яф.2 the Brigade's taken")
 	check_eq(_drum.trophy_slots(), [&"thermo_loop", &"smoke_break", &"", &""] as Array[StringName], "§8яф.2 tier 2's boss: the second slot, the Trio's kept")
 	return true
 

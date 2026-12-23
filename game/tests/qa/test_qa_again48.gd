@@ -237,9 +237,9 @@ func test_the_foreman_quiet_while_his_man_fights() -> bool:
 	while clock.now < until and director.state == RunDirector.State.FIGHT:
 		await physics_frames(1)
 	if director.state == RunDirector.State.CHOOSE:
-		var offered: Array = director.offered_upgrades()
+		var offered: Array = director.services.rewards.offered_upgrades()
 		if not offered.is_empty():
-			director.take_upgrade(offered[0])
+			director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
 	place_player(who.global_position + Vector3(0.0, 0.0, 1.4))

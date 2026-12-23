@@ -153,7 +153,7 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check(_director.get_augment_pickups().is_empty(), "59.2 §8ш.3 no augmentation off the foreman's man: %d" % _director.get_augment_pickups().size())
 	check_eq(_director.run.augments_taken, augments, "59.2 no elite's augmentation counted")
 	if not offered.is_empty():
-		_director.take_upgrade(offered[0])
+		_director.services.rewards.take_upgrade(offered[0])
 	await physics_frames(2)
 	var open := false
 	for door in (_scene.get(&"arena") as Arena).get_doors():

@@ -251,7 +251,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CHOOSE, "control: a choice open")
 	director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
-	check(director.take_upgrade(&"overload"), "control: «Перепрошивка» taken out of the choice")
+	check(director.services.rewards.take_upgrade(&"overload"), "control: «Перепрошивка» taken out of the choice")
 	await physics_frames(3)
 	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
 	# Its shot in the next room's fight: a creep 3 m off takes the wave's 25 x1.5; +10 of psychosis.

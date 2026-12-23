@@ -69,7 +69,7 @@ func _open(pickup: Node3D) -> bool:
 
 ## Picks the card of `id` (or the first) with its number key; the id picked.
 func _pick(id: StringName = &"") -> StringName:
-	var offered: Array = director.offered_upgrades()
+	var offered: Array = director.services.rewards.offered_upgrades()
 	var index := maxi(offered.find(id), 0) if id != &"" else 0
 	var chosen: StringName = offered[index] if index < offered.size() else &""
 	await press_key([KEY_1, KEY_2, KEY_3, KEY_4][mini(index, 3)])
@@ -166,7 +166,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					if not await _open(pickup):
 						failures.append("§8b.13 %s: E by the upgrade opened no choice" % room_label())
 						continue
-					var offered: Array = director.offered_upgrades()
+					var offered: Array = director.services.rewards.offered_upgrades()
 					var distinct: Dictionary = {}
 					for id in offered:
 						distinct[id] = true
@@ -241,7 +241,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 		for pickup: Node3D in _pickups():
 			if not await _open(pickup):
 				continue
-			var offered: Array = director.offered_upgrades()
+			var offered: Array = director.services.rewards.offered_upgrades()
 			var sorted := offered.map(func(id: StringName) -> String: return String(id))
 			sorted.sort()
 			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")

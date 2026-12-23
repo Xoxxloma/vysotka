@@ -58,7 +58,7 @@ func _take(id: StringName) -> bool:
 	_director.services.rewards.offer_upgrades(ids)
 	_director.services.rewards.roll_levels(ids)
 	_director.set_state(RunDirector.State.CHOOSE)
-	return _director.take_upgrade(id)
+	return _director.services.rewards.take_upgrade(id)
 
 
 func test_a_new_card_is_offered_taken_and_levelled_by_its_row() -> bool:

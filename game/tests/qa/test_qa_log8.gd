@@ -79,7 +79,7 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 			if director.state != RunDirector.State.CHOOSE:
 				failures.append("control: E by the upgrade opened no choice in %s" % room_label())
 				continue
-			var offered: Array = director.offered_upgrades()
+			var offered: Array = director.services.rewards.offered_upgrades()
 			var pick: StringName = offered[0]
 			for id in PREFER:
 				if offered.has(id):

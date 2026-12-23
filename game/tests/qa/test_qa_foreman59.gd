@@ -244,9 +244,9 @@ func _check_the_prize(scrap: int, augments: int) -> void:
 	check_eq(director.run.scrap - scrap, SCRAP, "§8ш.3 +40 scrap")
 	check(director.get_augment_pickups().is_empty(), "§8яц.9 no augmentation off his man: %d on the floor" % director.get_augment_pickups().size())
 	check_eq(director.run.augments_taken, augments, "§8яц.9 no elite's augmentation counted")
-	var offered: Array = director.offered_upgrades()
+	var offered: Array = director.services.rewards.offered_upgrades()
 	if not offered.is_empty():
-		director.take_upgrade(offered[0])
+		director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
 	check(director.get_augment_pickups().is_empty(), "§8яц.9 none after the choice either")

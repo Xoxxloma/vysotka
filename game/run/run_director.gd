@@ -978,16 +978,10 @@ func get_upgrade_pickups() -> Array[UpgradePickup]:
 	return services.rewards.get_upgrade_pickups()
 
 
-func offered_upgrades() -> Array[StringName]: return services.rewards.offered_upgrades()
-
-
 func taken_upgrades() -> Dictionary[StringName, int]: return services.rewards.taken_upgrades()
 
 
 func taken_text() -> String: return services.rewards.taken_text()
-
-
-func take_upgrade(id: StringName) -> bool: return services.rewards.take_upgrade(id)
 
 
 func upgrade_spot(aim: Vector2) -> Vector2: return services.rewards.upgrade_spot(aim)
@@ -1009,29 +1003,9 @@ func get_augment_pickups() -> Array[AugmentPickup]:
 	return services.rewards.get_augment_pickups()
 
 
-func offered_augments() -> Array[StringName]:
-	return services.rewards.offered_augments()
-
-
 ## Rules §8яу.5-6: the augmentations on offer drawn overclocked (their cards violet).
 func offered_overclocked() -> Array[StringName]:
 	return services.rewards.offered_overclocked()
-
-
-func augment_chambers(id: StringName) -> Array[int]:
-	return services.rewards.augment_chambers(id)
-
-
-func take_augment(id: StringName, chamber: int) -> bool:
-	return services.rewards.take_augment(id, chamber)
-
-
-func scrap_augments() -> bool:
-	return services.rewards.scrap_augments()
-
-
-func leave_augments() -> bool:
-	return services.rewards.leave_augments()
 
 
 # --- the endings -------------------------------------------------------------------

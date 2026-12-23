@@ -178,7 +178,7 @@ func test_storekeeper_no_scrap_and_esc_declines() -> bool:
 	if not cards.is_open():
 		return true
 	check(not cards.extra_button().visible, "no «В ЛОМ» under the exchange's cards")
-	check(not _director.scrap_augments(), "no scrap for it by the director either")
+	check(not _director.services.rewards.scrap_augments(), "no scrap for it by the director either")
 	check(cards.get_text().contains(UiFocus.keys(&"CARD_KEYS_LEAVE").strip_edges()), "the keys' line says Esc declines: %s" % cards.get_text())
 	# A card, the circle, Esc: back to the cards (as ever); Esc again: declined.
 	var shown := cards.cards()
@@ -293,7 +293,7 @@ func _radio(full: bool) -> void:
 	var id := offered[offered.size() - 1]
 	var allowed := _card(id)
 	check(not allowed.is_empty(), "%s: a chamber" % label)
-	check_eq(allowed, _director.augment_chambers(id), "%s: the circle's chambers the director's" % label)
+	check_eq(allowed, _director.services.rewards.augment_chambers(id), "%s: the circle's chambers the director's" % label)
 	if not allowed.is_empty():
 		(_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[allowed.size() - 1])
 		check_eq(_drum().drum.module_at(allowed[allowed.size() - 1]), id, "%s: in" % label)
@@ -326,7 +326,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	var new := offered.filter(func(id: StringName) -> bool: return not _drum().drum.module_ids().has(id))
 	var pick: StringName = new[0] if not new.is_empty() else offered[0]
 	var allowed := _card(pick)
-	check_eq(allowed, _director.augment_chambers(pick), "the circle's chambers the director's")
+	check_eq(allowed, _director.services.rewards.augment_chambers(pick), "the circle's chambers the director's")
 	check(not allowed.is_empty(), "any chamber of the drum: %s" % [allowed])
 	var scrap := _director.run.scrap
 	if not allowed.is_empty():

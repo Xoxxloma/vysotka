@@ -317,7 +317,7 @@ func test_the_card_a_level_higher() -> bool:
 		return true
 	cards[0].taken.emit(cards[0])
 	await physics_frames(1)
-	var offered := _director.offered_upgrades()
+	var offered := _director.services.rewards.offered_upgrades()
 	check_eq(offered.size(), 3, "its choice of three")
 	check(_director.get_rewards().is_empty(), "the scrap and the wish gone")
 	for id in offered:

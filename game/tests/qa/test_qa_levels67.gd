@@ -81,7 +81,7 @@ func _open_card() -> Array:
 	await physics_frames(3)
 	if director.state != RunDirector.State.CHOOSE:
 		return []
-	return director.offered_upgrades()
+	return director.services.rewards.offered_upgrades()
 
 
 ## The key of card `id` on the choice's screen (its place there); the card taken.

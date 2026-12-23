@@ -230,7 +230,7 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	if not ids.is_empty():
 		check((overlay.screen(&"cards") as CardChoiceScreen).get_text().contains("«%s»" % Upgrades.title_of(ids[0])), "its name in «ёлочки»")
 	var absent := StyleCards.offered_ids(1).filter(func(id: StringName) -> bool: return not ids.has(id))
-	check(absent.is_empty() or not _director.take_upgrade(absent[0]), "one not on offer: no")
+	check(absent.is_empty() or not _director.services.rewards.take_upgrade(absent[0]), "one not on offer: no")
 	var cards: Array[CardChoiceScreen] = [(overlay.screen(&"cards") as CardChoiceScreen)]
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_2
@@ -389,13 +389,13 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	var most := _player.health.max_hp
 	_director.services.rewards.offer_upgrades([&"serum", &"nobrakes", &"nanorem"] as Array[StringName])
 	_director.set_state(RunDirector.State.CHOOSE)
-	check(_director.take_upgrade(&"serum"), "the serum")
+	check(_director.services.rewards.take_upgrade(&"serum"), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
 	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
 	_director.services.rewards.offer_upgrades([&"nobrakes"] as Array[StringName])
 	_director.set_state(RunDirector.State.CHOOSE)
-	check(_director.take_upgrade(&"nobrakes"), "«Без тормозов»")
+	check(_director.services.rewards.take_upgrade(&"nobrakes"), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
 	return true
 
@@ -523,7 +523,7 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	pickup.taken.emit(pickup)
 	await physics_frames(1)
 	check_eq(_director.run.augments_taken, 1, "opened: one of two taken")
-	_director.scrap_augments()
+	_director.services.rewards.scrap_augments()
 	_director.run.augments_taken = 2
 	_director.run.fighting_cleared = 2
 	await _enter(Tiers.ELITE)
@@ -538,8 +538,8 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	if both.size() == 2:
 		check(both[0].position.distance_to(both[1].position) > 2.0 * UpgradePickup.REACH - 0.5, "apart")
 		await _take_pickup(0)
-		var first: Array[StringName] = _director.offered_upgrades()
-		_director.take_upgrade(first[0])
+		var first: Array[StringName] = _director.services.rewards.offered_upgrades()
+		_director.services.rewards.take_upgrade(first[0])
 		await _take_pickup(0)
 		check_eq(_director.state, RunDirector.State.CHOOSE, "the second: a choice of its own")
 		check_eq(_offers.size(), 2, "two choices")
@@ -643,7 +643,7 @@ func test_a_card_taken_at_its_offered_level() -> bool:
 	Upgrades.offer_levels(_director.run, {&"karepin": 2})
 	_director.services.rewards.offer_upgrades([&"karepin"] as Array[StringName])
 	_director.set_state(RunDirector.State.CHOOSE)
-	check(_director.take_upgrade(&"karepin"), "control: «Карепин» taken")
+	check(_director.services.rewards.take_upgrade(&"karepin"), "control: «Карепин» taken")
 	check_eq(_director.run.upgrades.get(&"karepin"), 2, "task 67 taken at «ур. 2»")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.3, "its level 2's +0.3 (power 1)", 0.001)
 	check(not _director.has_method(&"refine_choices"), "no «Модернизация» on the taken cards")

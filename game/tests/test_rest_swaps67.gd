@@ -63,10 +63,10 @@ func test_one_swap_a_run_on_a_rest() -> bool:
 	check(director.swap_upgrade(&"keen_eye"), "«Глазомер» given up")
 	check(not director.run.upgrades.has(&"keen_eye"), "67.2 given up whole - both its levels")
 	check_eq(director.state, RunDirector.State.CHOOSE, "a choice of three in its place")
-	var offered := director.offered_upgrades()
+	var offered := director.services.rewards.offered_upgrades()
 	check(not offered.is_empty() and not offered.has(&"keen_eye"), "not the one given up: %s" % [offered])
 	if not offered.is_empty():
-		check(director.take_upgrade(offered[0]), "one taken")
+		check(director.services.rewards.take_upgrade(offered[0]), "one taken")
 		check_eq(int(director.run.upgrades.get(offered[0], 0)), 1, "67.2 a level under the one given up (2 -> 1)")
 	await physics_frames(2)
 	check_eq(director.services.purchases.swaps_left(), 0, "the run's one spent")
@@ -84,9 +84,9 @@ func test_the_level_after_a_swap() -> bool:
 	var director := await _stairs(6722)
 	director.run.upgrades[&"karepin"] = 3
 	check(director.swap_upgrade(&"karepin"), "a card at 3 given up")
-	var offered := director.offered_upgrades()
+	var offered := director.services.rewards.offered_upgrades()
 	if not offered.is_empty():
-		director.take_upgrade(offered[0])
+		director.services.rewards.take_upgrade(offered[0])
 		check_eq(int(director.run.upgrades.get(offered[0], 0)), mini(2, Upgrades.LEVELS.cap(offered[0])), "67.2 the new one at 2 (no more than it has)")
 	return true
 
@@ -157,9 +157,9 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	check(offered[0], "67.2 his swap offered (the overlay's list)")
 	check(_director.swap_open(), "open in his room, no rest")
 	check(_director.swap_upgrade(&"karepin"), "a card given up")
-	var cards := _director.offered_upgrades()
+	var cards := _director.services.rewards.offered_upgrades()
 	if not cards.is_empty():
-		_director.take_upgrade(cards[0])
+		_director.services.rewards.take_upgrade(cards[0])
 	await physics_frames(2)
 	check_eq(_director.services.purchases.swaps_left(), 1, "67.2 his own - the run's rest swap untouched")
 	check(not _director.swap_open(), "once")

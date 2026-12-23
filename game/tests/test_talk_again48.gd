@@ -301,7 +301,7 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 			break
 	check_eq(_director.state, RunDirector.State.CHOOSE, "control: won, the choice")
 	if not offered.is_empty():
-		_director.take_upgrade(offered[0])
+		_director.services.rewards.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
 	var player: Player = _scene.get(&"player")

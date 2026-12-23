@@ -556,9 +556,9 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 		return true
 	pickups[0].taken.emit(pickups[0])
 	await physics_frames(1)
-	var offered := _director.offered_upgrades()
+	var offered := _director.services.rewards.offered_upgrades()
 	OS.delay_msec(200)
-	_director.take_upgrade(offered[0])
+	_director.services.rewards.take_upgrade(offered[0])
 	await physics_frames(1)
 	var room := _director.run.room
 	var choices: Array = _log.snapshot()["tier"].get("choices", [])

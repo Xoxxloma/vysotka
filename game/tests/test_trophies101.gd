@@ -360,6 +360,6 @@ func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot()
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
 	check(not offers.is_empty() and offers[0] == ModuleDb.trophy_ids(&"kadrovik"), "§8яф.22 his four offered: %s" % [offers])
-	check(director.take_augment(&"personal_file", -1), "taken, no chamber")
+	check(director.services.rewards.take_augment(&"personal_file", -1), "taken, no chamber")
 	check_eq(drum.trophy_slots(), [&"", &"", &"personal_file", &""] as Array[StringName], "§8яф.22 in the third slot")
 	return true

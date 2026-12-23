@@ -154,7 +154,7 @@ func _an_offer() -> Array:
 		await tap(&"interact")
 		await physics_frames(3)
 		if director.state == RunDirector.State.CHOOSE:
-			return director.offered_upgrades()
+			return director.services.rewards.offered_upgrades()
 	return []
 
 

@@ -188,8 +188,8 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 		check(ModuleDb.passive_ids().has(id), "§8ш.6 passive: %s" % id)
 	check_near(_drum().psychosis_accumulated(), 0.0, "no psychosis", 0.01)
 	if not offered.is_empty():
-		var chambers := _director.augment_chambers(offered[0])
-		check(not chambers.is_empty() and _director.take_augment(offered[0], chambers[0]), "taken")
+		var chambers := _director.services.rewards.augment_chambers(offered[0])
+		check(not chambers.is_empty() and _director.services.rewards.take_augment(offered[0], chambers[0]), "taken")
 	tree.paused = false
 	return true
 
@@ -203,7 +203,7 @@ func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 	check_near(hp - _health().hp, 25.0, "§8ш.6 25 health", 0.01)
 	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
 	if not offered.is_empty():
-		check(_director.take_upgrade(offered[0]), "taken")
+		check(_director.services.rewards.take_upgrade(offered[0]), "taken")
 		check_eq(int(_director.run.upgrades.get(offered[0], 0)), 1, "the upgrade")
 	tree.paused = false
 	return true
@@ -220,11 +220,11 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	check(_director.services.events.choose_event(&"opt_1"), "exchange")
 	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")
 	if not offered.is_empty():
-		var chambers := _director.augment_chambers(offered[0])
+		var chambers := _director.services.rewards.augment_chambers(offered[0])
 		for chamber in chambers:
 			check(held.has(chamber), "§8ш.3 only into a chamber holding one: %d" % chamber)
 		if not chambers.is_empty():
-			check(_director.take_augment(offered[0], chambers[0]), "taken")
+			check(_director.services.rewards.take_augment(offered[0], chambers[0]), "taken")
 			check_eq(_drum().drum.module_at(chambers[0]), offered[0], "the new one in")
 	check_eq(_director.run.scrap, scrap, "§8ш.3 no scrap for the old one: given up")
 	tree.paused = false

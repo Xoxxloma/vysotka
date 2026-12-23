@@ -190,7 +190,7 @@ call | game/tests/qa/test_qa_shelter16_people.gd | 6 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_shot_feel.gd | 7 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_slowtime34.gd | 1 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_sound11.gd | 20 | game-qa-setup | step 6
-call | game/tests/qa/test_qa_stairs51.gd | 14 | game-qa-setup | step 6
+call | game/tests/qa/test_qa_stairs51.gd | 13 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_story19.gd | 35 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_strike_split_a2.gd | 9 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_teacher17.gd | 24 | game-qa-setup | step 6
@@ -1953,7 +1953,7 @@ pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 47 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 138 | game-developer | step 3
+pub-size | game/run/run_director.gd | 131 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3

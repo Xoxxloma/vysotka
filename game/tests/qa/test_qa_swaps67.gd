@@ -170,7 +170,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
 	check(not director.run.upgrades.has(given), "§8яу.62 the card given up whole (its 3 levels)")
-	var offered: Array = director.offered_upgrades()
+	var offered: Array = director.services.rewards.offered_upgrades()
 	check(offered.size() == 3 and not offered.has(given), "§8яу.62 three in its place, not it: %s" % [offered])
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
@@ -245,7 +245,7 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	check(overlay.swap_screen.is_open(), "§8яу.64 his swap: the list of the cards held")
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
-	var offered: Array = director.offered_upgrades()
+	var offered: Array = director.services.rewards.offered_upgrades()
 	check(offered.size() == 3 and not offered.has(&"karepin"), "§8яу.64 three in place of «Карепин»: %s" % [offered])
 	for id: StringName in offered:
 		if int(Upgrades.card(director.run if director != null else null, id).get("level", -1)) >= 0:

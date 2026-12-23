@@ -191,7 +191,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	check_eq(offered.size(), Upgrades.choice_size(), "the prize's cards")
 	check(_director.run.scrap >= scrap + roundi(ResidentEvents.tuned(&"event/foreman/scrap")), "the prize's +scrap: %d from %d" % [_director.run.scrap, scrap])
 	if not offered.is_empty():
-		_director.take_upgrade(offered[0])
+		_director.services.rewards.take_upgrade(offered[0])
 	await physics_frames(2)
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	check(not doors.is_empty() and doors[0].is_open(), "«Дальше» open after the prize")

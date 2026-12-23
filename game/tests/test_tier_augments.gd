@@ -138,7 +138,7 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_director.state, RunDirector.State.CHOOSE, "§8б.7 E in the cleared room: the choice")
 	check(tree.paused, "the game stands still")
 	check_eq(_director.run.augments_taken, 1, "§8б.7 one of the tier's spent")
-	var ids: Array[StringName] = _director.offered_augments()
+	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	check_eq(ids.size(), 3, "§8б.8 three")
 	var actives := 0
 	var passives := 0
@@ -149,10 +149,10 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 		passives += 1 if ModuleDb.is_passive(id) else 0
 	check(actives >= 1 and passives >= 1, "§8б.8 an active and a passive one at least: %s" % [ids])
 	# Only into an empty chamber while there is one.
-	var allowed := _director.augment_chambers(ids[0])
+	var allowed := _director.services.rewards.augment_chambers(ids[0])
 	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones only")
-	check(not _director.take_augment(ids[0], 0), "not over the wave")
-	check(_director.take_augment(ids[0], 3), "into chamber 4")
+	check(not _director.services.rewards.take_augment(ids[0], 0), "not over the wave")
+	check(_director.services.rewards.take_augment(ids[0], 3), "into chamber 4")
 	check_eq(_drum.drum.module_at(3), ids[0], "§8б.9 it is there at once")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room goes on")
 	check(not tree.paused, "the game goes on")
@@ -173,10 +173,10 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	await _kill()
 	var scrap := _director.run.scrap
 	await _open()
-	var ids: Array[StringName] = _director.offered_augments()
-	var allowed := _director.augment_chambers(ids[0])
+	var ids: Array[StringName] = _director.services.rewards.offered_augments()
+	var allowed := _director.services.rewards.augment_chambers(ids[0])
 	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 any (§8яу.1: six, no cursed one)")
-	check(_director.take_augment(ids[0], 2), "into chamber 3, over the stun")
+	check(_director.services.rewards.take_augment(ids[0], 2), "into chamber 3, over the stun")
 	check_eq(_director.run.scrap - scrap, roundi(TierRewards.tuned(&"reward/module_scrap")), "§8б.9 the replaced one: scrap +5")
 	if not _taken.is_empty():
 		check_eq(_taken[0][3], &"stun", "it was the stun")
@@ -187,7 +187,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	scrap = _director.run.scrap
 	var before := _drum.drum.module_ids()
 	await _open()
-	check(_director.scrap_augments(), "«В ЛОМ»")
+	check(_director.services.rewards.scrap_augments(), "«В ЛОМ»")
 	check_eq(_director.run.scrap - scrap, roundi(TierRewards.tuned(&"reward/module_scrap")), "§8б.9 +5 for all three")
 	check_eq(_drum.drum.module_ids(), before, "nothing put in")
 	check_eq(_director.run.augments_taken, 2, "§8б.7 «В ЛОМ» spends one too")
@@ -204,14 +204,14 @@ func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
-	var ids: Array[StringName] = _director.offered_augments()
+	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	var hot: Array[StringName] = _director.offered_overclocked()
 	# Task 64.5 (§8яу.4а): a passive card never - every firing one.
 	var drawn := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id) and not ModuleDb.is_passive(id))
 	check_eq(hot.size(), drawn.size(), "§8яу.5 at chance 1 every firing card overclocked: %s / %s" % [hot, ids])
 	check(hot.all(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)), "§8яу.4а no passive card overclocked: %s" % [hot])
 	if not hot.is_empty():
-		check(_director.take_augment(hot[0], 1), "control: taken into chamber 2")
+		check(_director.services.rewards.take_augment(hot[0], 1), "control: taken into chamber 2")
 		check(_drum.drum.is_overclocked(hot[0]), "§8яу.2 it is there overclocked")
 	check(_director.offered_overclocked().is_empty(), "the choice over: none on offer")
 	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 0.0)
@@ -220,10 +220,10 @@ func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
 	await _kill()
 	await _open()
 	check(_director.offered_overclocked().is_empty(), "§8яу.5 at chance 0 none")
-	ids = _director.offered_augments()
+	ids = _director.services.rewards.offered_augments()
 	var plain := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id))
 	if not plain.is_empty():
-		check(_director.take_augment(plain[0], 2), "control: taken into chamber 3")
+		check(_director.services.rewards.take_augment(plain[0], 2), "control: taken into chamber 3")
 		check(not _drum.drum.is_overclocked(plain[0]), "§8яу.2 a plain one plain")
 	return true
 
@@ -360,12 +360,12 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
-	var ids: Array[StringName] = _director.offered_augments()
+	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	var passive := ids[0]
 	for id in ids:
 		if ModuleDb.is_passive(id):
 			passive = id
-	_director.take_augment(passive, 1)
+	_director.services.rewards.take_augment(passive, 1)
 	var choices: Array = log.tier_snapshot()["choices"]
 	var item: Dictionary = choices.back() if not choices.is_empty() else {}
 	check_eq(item.get("kind"), "augment", "§8б.24 an augmentation's choice")
@@ -384,7 +384,7 @@ func test_the_log_and_the_pause_of_the_augmentations() -> bool:
 	await _enter(Tiers.ELITE)
 	await _kill()
 	await _open()
-	_director.scrap_augments()
+	_director.services.rewards.scrap_augments()
 	choices = log.tier_snapshot()["choices"]
 	check_eq((choices.back() as Dictionary).get("taken"), "scrap", "§8б.24 «В ЛОМ»: scrap")
 	# The drum's events of a room: a passive misfire.

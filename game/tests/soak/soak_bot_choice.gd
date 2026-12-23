@@ -12,17 +12,17 @@ var _augments_taken: int = 0
 ## Rules §8б.13: the choice of an upgrade - the first card; §8б.7-9: an augmentation - the first card into its
 ## first chamber (§8яф.2: a trophy into its slot, no chamber). Both by the run's style, if any.
 func _take_cards(director: RunDirector) -> void:
-	var offered := SOAK_STYLES.by_style(director.offered_upgrades(), _style)
+	var offered := SOAK_STYLES.by_style(director.services.rewards.offered_upgrades(), _style)
 	if not offered.is_empty():
-		director.take_upgrade(offered[0])
+		director.services.rewards.take_upgrade(offered[0])
 		_upgrades_taken += 1
-	var augments := SOAK_STYLES.by_style(director.offered_augments(), _style)
+	var augments := SOAK_STYLES.by_style(director.services.rewards.offered_augments(), _style)
 	if not augments.is_empty():
-		var chambers := director.augment_chambers(augments[0])
-		if (chambers.is_empty() and not ModuleDb.is_trophy(augments[0])) or not director.take_augment(augments[0], chambers[0] if not chambers.is_empty() else -1):
+		var chambers := director.services.rewards.augment_chambers(augments[0])
+		if (chambers.is_empty() and not ModuleDb.is_trophy(augments[0])) or not director.services.rewards.take_augment(augments[0], chambers[0] if not chambers.is_empty() else -1):
 			# The storekeeper's exchange has no «В ЛОМ» (task 30.1): declined.
-			if not director.scrap_augments():
-				director.leave_augments()
+			if not director.services.rewards.scrap_augments():
+				director.services.rewards.leave_augments()
 		_augments_taken += 1
 
 

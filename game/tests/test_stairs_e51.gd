@@ -73,9 +73,9 @@ func _card_then_the_way_up(director: RunDirector, what: String) -> void:
 		await _press_e()
 		check(not _rest_screens_open(), "%s: E at the card opens no rest's screen" % what)
 		check_eq(director.state, RunDirector.State.CHOOSE, "%s: E at the card - its choice of three" % what)
-		var offered := director.offered_upgrades()
+		var offered := director.services.rewards.offered_upgrades()
 		if not offered.is_empty():
-			check(director.take_upgrade(offered[0]), "%s: a card taken" % what)
+			check(director.services.rewards.take_upgrade(offered[0]), "%s: a card taken" % what)
 		await physics_frames(2)
 	check_eq(director.state, RunDirector.State.CLEARED, "%s: back on the stairs" % what)
 	var way := director.basement_exit()

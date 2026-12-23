@@ -114,7 +114,7 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	_listen()
 	_director.state = RunDirector.State.CHOOSE
 	_director.services.rewards.offer_upgrades([&"n7"] as Array[StringName])
-	check(_director.take_upgrade(&"n7"), "control: «Препарат Н-7» taken")
+	check(_director.services.rewards.take_upgrade(&"n7"), "control: «Препарат Н-7» taken")
 	check_eq(_overclocked(drum), [due] as Array[int], "the one the card named")
 	await seconds(Events.CAPTION_SEC + 0.2)
 	check(_captions.has(Strings.of(&"RUN_CAPTION_OVERCLOCKED") % _name(drum, due)), "«ПЕРЕПРОШИТ: «…»» after: %s" % [_captions])

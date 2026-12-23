@@ -126,7 +126,7 @@ func _open_the_card() -> Array:
 	await physics_frames(3)
 	if director.state != RunDirector.State.CHOOSE:
 		return []
-	return director.call(&"offered_upgrades")
+	return director.services.rewards.offered_upgrades()
 
 
 ## The checks of an open choice on the stairs: three different cards, each with a rarity not under

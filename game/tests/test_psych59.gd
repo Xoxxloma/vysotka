@@ -39,7 +39,7 @@ func _start(seed: int) -> DrumController:
 func _take(id: StringName) -> bool:
 	_director.state = RunDirector.State.CHOOSE
 	_director.services.rewards.offer_upgrades([id] as Array[StringName])
-	return _director.take_upgrade(id)
+	return _director.services.rewards.take_upgrade(id)
 
 
 func _overclocked(drum: Drum) -> Array[int]:
