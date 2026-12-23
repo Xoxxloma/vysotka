@@ -6,6 +6,8 @@ extends Node3D
 
 signal talk_asked
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"residents"
 ## The hero this near: the hint and E (as the shelter's allies, ≤ 1.9 m).
 const TALK_REACH := 1.9
@@ -330,9 +332,9 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 
 
 ## §8ш.6: a swing of the hero's at him - no harm; he flinches and steps back.

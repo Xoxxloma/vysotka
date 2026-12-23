@@ -1073,8 +1073,6 @@ layer-up | game/run/director/events.gd | 1
 layer-up | game/run/easter/night_look.gd | 1
 layer-up | game/run/run_director.gd | 4
 layer-up | game/run/run_state.gd | 1
-layer-up | game/run/shelter/basement_talk.gd | 3
-layer-up | game/run/shelter/resident.gd | 1
 layer-up | game/waves/wave_director.gd | 1
 legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
@@ -1433,7 +1431,6 @@ private | game/tests/test_workshop_enemies.gd | 2
 private | game/ui/chamber_mark.gd | 8
 private | game/ui/drum_dial_look.gd | 20
 private | game/ui/pause_build_screen.gd | 2
-private | game/ui/perk_shop_screen.gd | 1
 static-state | game/combat/crit.gd | 3
 static-state | game/drum/hot_billet_look.gd | 1
 static-state | game/drum/psychosis.gd | 1

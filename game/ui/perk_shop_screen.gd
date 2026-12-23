@@ -14,6 +14,8 @@ signal closed
 ## `id` its page's "id" (the owner marks it read: Archive.read_note / read_card).
 signal archive_read(kind: StringName, id: String)
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"perk_shop"
 const DOCTOR := &"doctor"
 const ENGINEER := &"engineer"
@@ -95,6 +97,8 @@ const NOTEBOOK := preload("res://ui/perk_shop_notebook.gd")
 const TABS_STRIP := preload("res://ui/perk_shop_tabs.gd")
 const ARCHIVE := preload("res://ui/perk_shop_archive.gd")
 const QUESTION := preload("res://ui/perk_shop_question.gd")
+## §8л.5: the Esc that shut it is no key of the talk under it (BasementTalk reads Esc by polling).
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 
 var _who: StringName = &""
 var _page: Dictionary = {}
@@ -103,7 +107,7 @@ var _rows: Dictionary[StringName, Dictionary] = {}
 var _focusables: Array[Control] = []
 var _frozen_before: bool = false
 var _gamepad: bool = false
-var _closed_frame: int = -100
+var _hold: MODAL_HOLD
 var _reading_id: StringName = &""
 
 var _panel: PanelContainer
@@ -135,6 +139,11 @@ var _tabs: TABS_STRIP
 var _archive: ARCHIVE
 
 
+func _init() -> void:
+	_hold = MODAL_HOLD.new(is_visible)
+	add_child(_hold, false, Node.INTERNAL_MODE_BACK)
+
+
 func _ready() -> void:
 	if name.is_empty() or name.begins_with("@"):
 		name = "PerkShopScreen"
@@ -157,9 +166,9 @@ func _on_device_changed(gamepad: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_refresh_keys()
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -259,7 +268,7 @@ func close() -> void:
 	_reading.visible = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
-	_closed_frame = Engine.get_physics_frames()
+	_hold.shut()
 	closed.emit()
 
 
@@ -336,17 +345,6 @@ func archive_text() -> String:
 ## Whose screen it is: DOCTOR, ENGINEER or TEACHER; empty before the first open.
 func who() -> StringName:
 	return _who
-
-
-## True while a screen in `tree` is open, or one closed on this physics frame or
-## the one before: the key that closed it is no key of the talk under it
-## (BasementTalk reads Esc by polling).
-static func holds_input(tree: SceneTree) -> bool:
-	for node in tree.get_nodes_in_group(GROUP):
-		var screen := node as PerkShopScreen
-		if screen != null and (screen.visible or Engine.get_physics_frames() - screen._closed_frame <= 1):
-			return true
-	return false
 
 
 ## Buys the row `id` as Enter on it would: buy_asked() for a row that has a step

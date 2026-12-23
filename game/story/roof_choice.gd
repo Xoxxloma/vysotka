@@ -8,6 +8,8 @@ signal decided(end: StringName)
 ## The first touch of E at a way lit its path.
 signal path_lit(end: StringName)
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## Where the soak bot (and a test) finds it.
 const GROUP := &"roof_choices"
 const WAKE := &"wake"
@@ -107,9 +109,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_show_hint()
 
 

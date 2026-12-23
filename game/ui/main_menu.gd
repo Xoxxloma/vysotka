@@ -9,6 +9,8 @@ signal play_requested
 signal settings_requested
 signal quit_requested
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"main_menu"
 const TITLE_SIZE := 120
 ## The name's top and the buttons' column (base 1600 x 900): the key art's city between them.
@@ -60,9 +62,9 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_shown():
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
 	if is_confirming() and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
 		get_viewport().set_input_as_handled()

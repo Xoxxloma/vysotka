@@ -4,6 +4,8 @@
 class_name TalkPanel
 extends Control
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"talk_panel"
 ## Long lore lines (~200 signs) fit whole: the text column 896 px wide (1360: 756).
 const WIDTH := 1500.0
@@ -55,9 +57,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 
 
 func _process(_delta: float) -> void:

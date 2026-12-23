@@ -9,6 +9,8 @@ signal chosen(id: StringName)
 ## Shut without a swap.
 signal closed
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"upgrade_swap"
 const TITLE := &"SWAP_TITLE"
 const SUBTITLE := &"SWAP_SUBTITLE"
@@ -45,9 +47,9 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()

@@ -7,6 +7,12 @@ extends Control
 ## An item picked here (a click, choose()): &"talk", &"remind" or &"act".
 signal chosen(what: StringName)
 
+## §8яд.7, §8н.8: the story on the screen - a film, the summary plate.
+const STORY_LIVE := preload("res://core/story_live.gd")
+## §8л.5: a modal window's key is no key of what is under it.
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"ally_menu"
 const BOTTOM := 140.0
 const WIDTH := 340.0
@@ -28,17 +34,15 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 
 
 func _process(_delta: float) -> void:
 	var talk := _talk()
 	var ally := talk.menu_ally() if talk != null else null
-	var director := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
-	var film := director != null and director.in_film()
-	visible = ally != null and not film and not PerkShopScreen.holds_input(get_tree())
+	visible = ally != null and not STORY_LIVE.film_in(get_tree()) and not MODAL_HOLD.holds(get_tree())
 	if not visible:
 		return
 	_title.text = ally.title()

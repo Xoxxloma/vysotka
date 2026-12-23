@@ -1,8 +1,9 @@
 ## Rules §8н.7-12, §8х: the story's run ends - a death's static and the shelter with
 ## the summary, a victory's breakthrough scene (a comic with story/comics 1), the roof's
-## choice, the wake and the credits. RunDirector makes it (setup).
+## choice, the wake and the credits. RunDirector makes it (setup). The story's live state the shelter and the
+## interface read is core/story_live.gd's.
 class_name StoryDirector
-extends Node
+extends "res://core/story_live.gd"
 
 ## A scene of the story is played: `scene_id`. The slice's end: the menu next.
 signal scene_started(scene_id: StringName)
@@ -93,6 +94,11 @@ func in_film() -> bool:
 	if noise != null and noise.is_playing():
 		return true
 	return credits != null and is_instance_valid(credits) and credits.is_running()
+
+
+## §8н.8: the summary plate is open.
+func plate_open() -> bool:
+	return plate != null and plate.is_open()
 
 
 ## Rules §8х.1, §8яг.1: what the next pass brings - a breakthrough's scene (1:

@@ -6,6 +6,8 @@ extends CanvasLayer
 
 signal closed
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"settings_screen"
 const AUDIO := &"audio"
 const SCREEN := &"screen"
@@ -89,9 +91,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if _warning != null and _warning.is_open():
 		return
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_refresh_keys()
 	if is_listening():
 		_listen_input(event)

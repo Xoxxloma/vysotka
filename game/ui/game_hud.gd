@@ -25,7 +25,7 @@ const DEFECT_BORDER := 3
 const HINT_LINE := 72
 ## The controls hint (§9): the fight on the first line, the drum on the second; drum keys only with a drum,
 ## Q and R only in the revolver mode. §8н.15б: each "{action}" the key it has now (Settings.hint), a
-## gamepad's once the last device touched is one (device_of()).
+## gamepad's once the last device touched is one (core/input_device.gd).
 const HINT_FIGHT := &"HINT_FIGHT"
 ## §8в.6, §9 (the drum's loop): no R; §8ящ: F fires, Q a random shot, E takes an upgrade or an augment.
 const HINT_LOOP := &"HINT_LOOP"
@@ -35,12 +35,6 @@ const HINT_LOOP_WHEEL_Q := &"HINT_LOOP_WHEEL_Q"
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const HINT_PAUSE := &"HINT_PAUSE"
 const HINT_SEPARATOR := "  ·  "
-## What device_of() says of an input event.
-const DEVICE_NONE := -1
-const DEVICE_KEYBOARD := 0
-const DEVICE_GAMEPAD := 1
-## A stick moved less than this is no touch of the gamepad (drift).
-const STICK_TOUCH := 0.5
 ## The room line (§10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a rest room says so instead of a wave.
 const ROOM_TEXT := &"HUD_ROOM"
 ## §8с.8: a tier with a name - «Ярус 2 · Цеха · комната 3/9».
@@ -490,19 +484,6 @@ static func loop_hint_key() -> StringName:
 	if not WHEEL.is_on():
 		return HINT_LOOP
 	return HINT_LOOP_WHEEL_Q if WHEEL.q_clicks() else HINT_LOOP_WHEEL
-
-
-## Which device an input event comes from: DEVICE_GAMEPAD for a button or a
-## stick pushed past STICK_TOUCH, DEVICE_KEYBOARD for a key or the mouse,
-## DEVICE_NONE for anything else (a stick resting, a touch of the screen).
-static func device_of(event: InputEvent) -> int:
-	if event is InputEventJoypadButton:
-		return DEVICE_GAMEPAD
-	if event is InputEventJoypadMotion:
-		return DEVICE_GAMEPAD if absf((event as InputEventJoypadMotion).axis_value) >= STICK_TOUCH else DEVICE_NONE
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
-		return DEVICE_KEYBOARD
-	return DEVICE_NONE
 
 
 func _refresh_controls() -> void:

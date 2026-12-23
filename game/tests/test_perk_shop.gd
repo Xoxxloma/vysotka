@@ -3,6 +3,8 @@
 ## no signal colours; the task banner, tasks in the pause, a teacher's perk card, scouting, «Перемена»'s list.
 extends TestCase
 
+## §8л.5: the screen holds the input the frame it shuts (core/modal_hold.gd).
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
 const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
 
@@ -85,7 +87,7 @@ func test_a_player_buys_by_the_keys() -> bool:
 	var held := [false]
 	screen.closed.connect(func() -> void:
 		shut[0] += 1
-		held[0] = PerkShopScreen.holds_input(tree))
+		held[0] = MODAL_HOLD.holds(tree))
 	screen.open(_doctor())
 	await frames(2)
 	check(screen.row(&"health").has_focus(), "the focus on the first row to buy")
@@ -111,7 +113,7 @@ func test_a_player_buys_by_the_keys() -> bool:
 	check(not screen.is_open() and shut[0] == 1, "§8л.5 Esc shuts it")
 	check(held[0], "the Esc that shut it is no key of the talk under it")
 	await physics_frames(3)
-	check(not PerkShopScreen.holds_input(tree), "the next frames are the talk's again")
+	check(not MODAL_HOLD.holds(tree), "the next frames are the talk's again")
 	return true
 
 

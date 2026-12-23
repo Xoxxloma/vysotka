@@ -7,6 +7,8 @@ extends CanvasLayer
 ## The way to the main menu was taken (after quit_run() mid-run).
 signal menu_requested
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## The pause menu is in this group: other screens ask it whether it is open.
 const GROUP := &"pause_menu"
 ## «Прокачка» and «Управление».
@@ -150,9 +152,9 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_refresh_text()
 
 

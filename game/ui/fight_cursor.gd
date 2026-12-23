@@ -6,6 +6,8 @@ extends CanvasLayer
 
 enum Kind { NONE, ARROW, RETICLE }
 
+## §8яд.7, §8н.8: the story on the screen - a film, the summary plate.
+const STORY_LIVE := preload("res://core/story_live.gd")
 const NODE_NAME := "FightCursor"
 const LAYER := 120
 ## Settings.CURSOR_SMALL, _MEDIUM, _LARGE: its scale (medium at the base 1600x900).
@@ -89,8 +91,7 @@ func state_now() -> Dictionary:
 	if Settings.last_device == &"gamepad":
 		return state
 	# §8яд.7: the story's films - nothing over them, not the system's either.
-	var story := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
-	if story != null and story.in_film():
+	if STORY_LIVE.film_in(get_tree()):
 		return state
 	# §8яд.7: a drop-down list (an embedded window) draws over every layer: the system's.
 	if not get_tree().root.get_embedded_subwindows().is_empty():

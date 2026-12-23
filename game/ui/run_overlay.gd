@@ -4,6 +4,8 @@
 class_name RunOverlay
 extends CanvasLayer
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const SESSION_LINE := "%s · %s"
 const NO_LABEL := "без метки"
 ## The controls hint stays on the screen through this many rooms of a run.
@@ -289,10 +291,10 @@ static func session_text() -> String:
 
 ## The last device touched: the hint names its keys or buttons.
 func _input(event: InputEvent) -> void:
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE:
-		hud.set_gamepad(device == GameHud.DEVICE_GAMEPAD)
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE:
+		hud.set_gamepad(device == INPUT_DEVICE.DEVICE_GAMEPAD)
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		if talk_panel.is_shown() and _director != null:
 			# The key in the purchase's line: the device's.
 			_on_talk_changed.call_deferred(_director.talking_ally())

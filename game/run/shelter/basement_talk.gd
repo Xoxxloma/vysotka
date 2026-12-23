@@ -13,6 +13,10 @@ signal buy_asked(ally: BasementAlly)
 ## §8к.5: E at the way out - up to the tier's first room.
 signal exit_asked
 
+## §8яд.7, §8н.8: the story on the screen - a film, the summary plate.
+const STORY_LIVE := preload("res://core/story_live.gd")
+## §8л.5: a modal window's key is no key of what is under it.
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const GROUP := &"basement_talk"
 ## §8и.3: near as a place of purchase was, ~1.6 m; the talk ends past ~2.5 m.
 const REACH := 1.6
@@ -332,8 +336,7 @@ func end_entry() -> void:
 
 func _tick_entry(delta: float) -> void:
 	if _entry_wait >= 0.0:
-		var director := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
-		if director != null and director.in_film():
+		if STORY_LIVE.film_in(get_tree()):
 			return
 		_entry_wait -= delta
 		if _entry_wait < 0.0:
@@ -424,8 +427,7 @@ func is_exit_hinted() -> bool:
 ## 48.1, with _free). True while the plate is open and till its E is let go - the
 ## plate reads E in _process, after or before this tick by the frame rate.
 func _plate_takes_e() -> bool:
-	var story := get_tree().get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector
-	if story != null and story.plate != null and story.plate.is_open():
+	if STORY_LIVE.plate_open_in(get_tree()):
 		_plate_e = true
 	elif _plate_e and not Input.is_action_pressed(&"interact"):
 		_plate_e = false
@@ -556,7 +558,7 @@ func _distance(player: Node3D, ally: BasementAlly) -> float:
 
 ## Esc or B now - unless it closed an ally's screen (§8л.5: the talk goes on).
 func _cancel_pressed() -> bool:
-	if PerkShopScreen.holds_input(get_tree()):
+	if MODAL_HOLD.holds(get_tree()):
 		return false
 	return Input.is_action_just_pressed(&"pause") or Input.is_action_just_pressed(&"ui_cancel")
 

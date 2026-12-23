@@ -9,6 +9,8 @@ signal chosen(id: StringName)
 ## The card shown (show_card) closed; the screen is shut by then.
 signal card_closed
 
+## §8э.3: the device of an input event (the keys' line follows it).
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"event_choice"
 const KEYS := &"EVENT_KEYS"
 ## The row that closes a card given.
@@ -43,9 +45,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	# §8ш.7: the device is tracked while shut too, so the keys' line is right as it opens.
-	var device := GameHud.device_of(event)
-	if device != GameHud.DEVICE_NONE and (device == GameHud.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == GameHud.DEVICE_GAMEPAD
+	var device := INPUT_DEVICE.device_of(event)
+	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
+		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if not visible:
 		return
