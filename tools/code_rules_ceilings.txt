@@ -538,7 +538,7 @@ foreign-emit | game/rooms/palace/palace_floor.gd | 1 | game-developer | step 1
 foreign-emit | game/run/director/bosses.gd | 4 | game-developer | step 1
 foreign-emit | game/run/director/decrees.gd | 2 | game-developer | step 1
 foreign-emit | game/run/director/doors.gd | 3 | game-developer | step 1
-foreign-emit | game/run/director/easter.gd | 4 | game-developer | step 1
+foreign-emit | game/run/director/easter.gd | 2 | game-developer | step 1
 foreign-emit | game/run/director/endings.gd | 2 | game-developer | step 1
 foreign-emit | game/run/director/events.gd | 5 | game-developer | step 1
 foreign-emit | game/run/director/f1.gd | 2 | game-developer | step 1
@@ -1760,12 +1760,10 @@ has-method | game/tests/test_tier_upgrades.gd | 1 | game-developer | step 6
 has-method | game/ui/psychosis_bar.gd | 1 | game-developer-3 | step 5
 health-write | game/enemies/brigade.gd | 2 | game-developer | step 1
 health-write | game/enemies/brigade_worker.gd | 1 | game-developer | step 1
-health-write | game/enemies/copier.gd | 1 | game-developer | step 1
 health-write | game/enemies/dummy.gd | 1 | game-developer | step 1
 health-write | game/enemies/enemy.gd | 1 | game-developer | step 1
 health-write | game/player/player.gd | 1 | game-developer | step 1
 health-write | game/player/player_revive.gd | 1 | game-developer | step 1
-health-write | game/run/director/easter.gd | 2 | game-developer | step 1
 health-write | game/run/easter/night_shift.gd | 3 | game-developer | step 1
 health-write | game/run/foreman_norm.gd | 1 | game-developer | step 1
 layer-frame | game/audio/audio_director.gd | 2 | game-developer | step 5

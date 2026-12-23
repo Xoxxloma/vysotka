@@ -249,8 +249,7 @@ func _caught(hit: HitInfo) -> bool:
 		return true
 	var health := ctx.fight.player_health()
 	if health != null:
-		health.hp = maxf(_entry_hp, Health.NON_LETHAL_FLOOR)
-		health.changed.emit(health.hp, health.max_hp)
+		_bring_to(health, maxf(_entry_hp, Health.NON_LETHAL_FLOOR))
 	finish(false)
 	return true
 
@@ -288,8 +287,16 @@ func _start_exit(won: bool) -> void:
 func _restore_entry_hp(health: Health) -> void:
 	if health.is_dead():
 		return
-	health.hp = clampf(_entry_hp, minf(Health.NON_LETHAL_FLOOR, health.max_hp), health.max_hp)
-	health.changed.emit(health.hp, health.max_hp)
+	_bring_to(health, clampf(_entry_hp, minf(Health.NON_LETHAL_FLOOR, health.max_hp), health.max_hp))
+
+
+## The hero's health set to `value` by Health's own ways: healed up to it or drained
+## down to it (`changed` told by Health).
+static func _bring_to(health: Health, value: float) -> void:
+	if value > health.hp:
+		health.heal(value - health.hp)
+	elif value < health.hp:
+		health.drain(health.hp - value)
 
 
 ## A room of the easter built, the hero in it, its info told; no fight, no heal.

@@ -201,7 +201,7 @@ func make_copy(original: Enemy) -> Enemy:
 	copy.position = _beside(original, copy.body_radius)
 	original.get_parent().add_child(copy)
 	copy.health.set_max_hp(copy.health.max_hp * share, false)
-	copy.health.hp = copy.health.max_hp
+	copy.health.restore_to(1.0)
 	copy.spawn_in(RoomWaves.spawn_mark())
 	CopyStamp.put(copy)
 	var waves := RoomWaves.running(get_tree())

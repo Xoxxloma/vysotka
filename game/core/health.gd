@@ -16,7 +16,19 @@ signal armor_changed(armor: float, max_armor: float)
 ## What a `non_lethal` hit leaves.
 const NON_LETHAL_FLOOR := 1.0
 
-var hp: float = 0.0
+## Hit points, always in [0, max_hp]. A write from outside goes through the setter:
+## it clamps and tells `changed` when the value moved - and never kills or raises
+## (that is apply_hit's and restore_to's). Inside, the methods write `_hp` and tell
+## `changed` themselves. Only Health emits `changed`.
+var hp: float:
+	get:
+		return _hp
+	set(value):
+		var next := clampf(value, 0.0, max_hp)
+		if is_equal_approx(next, _hp):
+			return
+		_hp = next
+		changed.emit(_hp, max_hp)
 ## Points of armour over hp (rules §8м.2; the hero's «Броня», 0 for every other
 ## actor): a hit that lands takes them first - after pre_hit, true damage too -
 ## and the rest goes into hp. Healing never fills it: refill_armor() does.
@@ -33,6 +45,7 @@ var pre_hit: Callable = Callable()
 ## has given hp back: the hero's extra lives) and `died` does not come.
 var before_death: Callable = Callable()
 
+var _hp: float = 0.0
 var _dead: bool = false
 
 
@@ -47,8 +60,8 @@ func is_dead() -> bool:
 ## Restores full hp and armour and clears the dead flag.
 func reset() -> void:
 	_dead = false
-	hp = max_hp
-	changed.emit(hp, max_hp)
+	_hp = max_hp
+	changed.emit(_hp, max_hp)
 	refill_armor()
 
 
@@ -70,20 +83,20 @@ func apply_hit(hit: HitInfo) -> bool:
 		if (passed is bool and not passed) or hit.amount <= 0.0:
 			return false
 	hit.armor_taken = minf(maxf(armor, 0.0), hit.amount)
-	var left := hp - (hit.amount - hit.armor_taken)
+	var left := _hp - (hit.amount - hit.armor_taken)
 	if hit.non_lethal or never_dies:
-		left = maxf(left, minf(hp, NON_LETHAL_FLOOR))
-		if left >= hp and hit.armor_taken <= 0.0:
+		left = maxf(left, minf(_hp, NON_LETHAL_FLOOR))
+		if left >= _hp and hit.armor_taken <= 0.0:
 			return false
 	if hit.armor_taken > 0.0:
 		armor -= hit.armor_taken
 		armor_changed.emit(armor, max_armor)
-	hp = maxf(left, 0.0)
-	changed.emit(hp, max_hp)
+	_hp = maxf(left, 0.0)
+	changed.emit(_hp, max_hp)
 	damaged.emit(hit)
-	if hp <= 0.0 and before_death.is_valid() and before_death.call(hit) and hp > 0.0:
+	if _hp <= 0.0 and before_death.is_valid() and before_death.call(hit) and _hp > 0.0:
 		return true
-	if hp <= 0.0:
+	if _hp <= 0.0:
 		_dead = true
 		died.emit(hit)
 	return true
@@ -98,9 +111,9 @@ func set_max_hp(value: float, heal_gain: bool = true) -> void:
 	var gain := new_max - max_hp
 	max_hp = new_max
 	if gain > 0.0 and heal_gain and not _dead:
-		hp += gain
-	hp = minf(hp, max_hp)
-	changed.emit(hp, max_hp)
+		_hp += gain
+	_hp = minf(_hp, max_hp)
+	changed.emit(_hp, max_hp)
 
 
 ## A blow that would have landed but for the i-frames, from an attacker that
@@ -114,8 +127,28 @@ func note_dodged(hit: HitInfo) -> void:
 func heal(amount: float) -> void:
 	if _dead or amount <= 0.0:
 		return
-	hp = minf(hp + amount, max_hp)
-	changed.emit(hp, max_hp)
+	_hp = minf(_hp + amount, max_hp)
+	changed.emit(_hp, max_hp)
+
+
+## Up again with `share` of the most (never under `least` hp, never over the most):
+## the dead flag cleared, `changed` told. A second wind, a copy at full health.
+func restore_to(share: float, least: float = 0.0) -> void:
+	_dead = false
+	_hp = clampf(maxf(max_hp * share, least), 0.0, max_hp)
+	changed.emit(_hp, max_hp)
+
+
+## Takes `amount` hp without a blow: no armour, no `damaged`, never `died` - it
+## leaves at least NON_LETHAL_FLOOR (or what there is, if less). Emits `changed`.
+func drain(amount: float) -> void:
+	if _dead or amount <= 0.0:
+		return
+	var left := maxf(_hp - amount, minf(_hp, NON_LETHAL_FLOOR))
+	if left >= _hp:
+		return
+	_hp = left
+	changed.emit(_hp, max_hp)
 
 
 ## Changes the armour's maximum; the armour is cut to it, never filled (it fills

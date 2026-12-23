@@ -83,6 +83,61 @@ func test_set_max_hp_heals_gain_and_clamps_loss() -> bool:
 	return true
 
 
+# П7: hp stays in its bounds and every change is told by Health itself.
+func test_a_write_to_hp_stays_in_bounds_and_is_told() -> bool:
+	var health := _make_health(10.0)
+	var told: Array[float] = []
+	health.changed.connect(func(hp: float, _max: float) -> void: told.append(hp))
+	health.hp = 4.0
+	check_near(health.hp, 4.0, "a write inside the bounds lands")
+	health.hp = 50.0
+	check_near(health.hp, 10.0, "over the most: the most")
+	health.hp = -3.0
+	check_near(health.hp, 0.0, "under nothing: nothing")
+	check(not health.is_dead(), "a write never kills")
+	health.hp = 0.0
+	check_eq(told, [4.0, 10.0, 0.0] as Array[float], "each move told once, a write that moves nothing - not")
+	return true
+
+
+func test_restore_to_raises_with_its_share() -> bool:
+	var health := _make_health(10.0)
+	health.apply_hit(HitInfo.make(99.0, HitInfo.KIND_MELEE))
+	var told := [0]
+	health.changed.connect(func(_hp: float, _max: float) -> void: told[0] += 1)
+	health.restore_to(0.3)
+	check(not health.is_dead(), "up again")
+	check_near(health.hp, 3.0, "with its share of the most")
+	check_eq(told[0], 1, "told once")
+	health.restore_to(0.0, Health.NON_LETHAL_FLOOR)
+	check_near(health.hp, Health.NON_LETHAL_FLOOR, "never under its least")
+	health.restore_to(2.0)
+	check_near(health.hp, 10.0, "never over the most")
+	check(health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE)), "a raised actor takes hits again")
+	return true
+
+
+func test_drain_takes_hp_without_a_blow_and_never_kills() -> bool:
+	var health := _make_health(10.0)
+	health.max_armor = 5.0
+	health.refill_armor()
+	var blows := [0]
+	health.damaged.connect(func(_hit: HitInfo) -> void: blows[0] += 1)
+	health.died.connect(func(_hit: HitInfo) -> void: blows[0] += 100)
+	var told := [0]
+	health.changed.connect(func(_hp: float, _max: float) -> void: told[0] += 1)
+	health.drain(4.0)
+	check_near(health.hp, 6.0, "drained by its amount")
+	check_near(health.armor, 5.0, "the armour is not touched")
+	health.drain(99.0)
+	check_near(health.hp, Health.NON_LETHAL_FLOOR, "never under the floor")
+	health.drain(1.0)
+	check_eq(told[0], 2, "told by each drain that moved hp")
+	check(not health.is_dead(), "never kills")
+	check_eq(blows[0], 0, "no blow, no death told")
+	return true
+
+
 func test_hurtbox_forwards_to_health() -> bool:
 	var health := _make_health(4.0)
 	var hurtbox := Hurtbox.new()
