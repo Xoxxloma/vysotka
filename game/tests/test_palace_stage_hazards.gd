@@ -38,6 +38,7 @@ func _on_fell(_enemy: Node3D, _at: Vector3) -> void:
 func _stage() -> Arena:
 	var layout := RoomLayout.new()
 	layout.id = &"t4_presidium"
+	layout.dress = TierDef.PALACE_DRESS
 	layout.size = Vector2(24.0, 16.0)
 	layout.player_spawn = Vector2(0.0, 6.5)
 	_arena = Arena.new()

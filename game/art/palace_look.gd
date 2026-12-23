@@ -5,7 +5,6 @@
 extends TierDress
 
 const CHANDELIER_LOOK := preload("res://rooms/palace/chandelier_look.gd")
-const AUDITORIUM := preload("res://art/auditorium_look.gd")
 ## tier4.md §1.0: burgundy - the first window (hue 0.94-0.955, saturation 0.40-0.55,
 ## brightness up to 0.30): wine with a chill, far from the red of danger (0.005).
 const SILK_HUE := 0.947
@@ -89,18 +88,13 @@ static func gilt() -> StandardMaterial3D:
 ## The palace's light in `look` (RoomLook.dress, after the house's lamps): the centre
 ## lamps their light alone, cold white (a chandelier's wide light over the hall), their
 ## bulbs out, a chandelier's spot in each of their places; sconces on its walls.
-static func relight(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
+static func relight(look: Node3D, layout: RoomLayout) -> void:
 	for node in look.get_children():
 		if node.name.begins_with("CentreBulb"):
 			look.remove_child(node)
 			node.queue_free()
 		elif node.name.begins_with("CentreLamp"):
 			(node as Light3D).light_color = COLOR_COLD
-	if PalaceRooms.is_auditorium(layout):
-		var auditorium := AUDITORIUM.new()
-		auditorium.name = "AuditoriumLook"
-		look.add_child(auditorium)
-		auditorium.build(layout, geometry)
 	if not Palace.DRESS.on_form(layout):
 		return
 	var index := 0
@@ -201,8 +195,8 @@ func cut_lamp(_own: Color) -> Color:
 	return PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR]
 
 
-func light(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
-	relight(look, geometry, layout)
+func light(look: Node3D, _geometry: Node3D, layout: RoomLayout) -> void:
+	relight(look, layout)
 
 
 func dress_exit_door(door: Door) -> bool:

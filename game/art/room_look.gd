@@ -240,9 +240,21 @@ static func _dress(arena: ArenaFrame, doors: Array[Door]) -> void:
 			VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
 	_dress_things(geometry, look, layout)
 	_outside(look, layout)
-	# The light of the place's tier over the house's (the palace's chandeliers, tier4.md §1.0).
+	# The light of the place's tier over the house's (the palace's chandeliers, tier4.md §1.0); the room's own look
+	# over it (RoomLayout.look: the auditorium's stage and hall, tier4.md §1.1).
 	TierDress.of(layout).light(look, geometry, layout)
+	_own_look(look, geometry, layout)
 	_dress_doors(doors, layout)
+
+
+## The room's own look (RoomLayout.look, an OwnLook by path) under `look`, named by its file (AuditoriumLook).
+static func _own_look(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
+	if layout.look.is_empty():
+		return
+	var own := (load(layout.look) as GDScript).new() as OwnLook
+	own.name = layout.look.get_file().get_basename().to_pascal_case()
+	look.add_child(own)
+	own.build(layout, geometry)
 
 
 ## Rules §8ф.2: the roof - no walls, tubes, lamps or the house's mass round it: its parapet, the city and

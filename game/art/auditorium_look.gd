@@ -1,7 +1,7 @@
 ## The auditorium's look (docs/levels/tier4.md §1.1; its layout PalaceRooms): the stage, the burgundy curtain
 ## with the programme's hologram lit by the footlights, the boxes opened in the side walls with the holographic
-## spectators. Built by PalaceLook.relight (build); no class_name: preload("res://art/auditorium_look.gd").
-extends Node3D
+## spectators. The auditorium's own look (RoomLayout.look): RoomLook builds it (build); no class_name.
+extends OwnLook
 
 ## tier4.md §1.0, the first window: hue 0.94-0.955, saturation 0.40-0.55, brightness
 ## up to 0.30 - the velvet darker than the walls' silk.

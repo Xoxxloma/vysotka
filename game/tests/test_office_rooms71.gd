@@ -275,6 +275,7 @@ func _throw(at: Vector3, direction: Vector3) -> Enemy:
 func _env_room() -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.id = &"t3_env_room"
+	layout.dress = TierDef.OFFICE_DRESS
 	layout.size = Vector2(20.0, 20.0)
 	layout.player_spawn = Vector2(0.0, 8.0)
 	layout.panels = PackedVector2Array([Vector2(-10.0, 0.0)])
@@ -324,6 +325,7 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 func test_tier_one_and_two_keep_their_hazards() -> bool:
 	var layout := _env_room()
 	layout.id = &"env_room"
+	layout.dress = ""
 	_begin(layout)
 	await physics_frames(2)
 	for target in EnvTargets.targets(_arena):

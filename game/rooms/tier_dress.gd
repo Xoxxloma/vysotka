@@ -9,14 +9,9 @@ extends RefCounted
 static var _made: Dictionary[String, TierDress] = {}
 
 
-## The dress of `layout`'s place (TierDef.dress_of_place: its tier's by its id; the base without one).
+## The dress of `layout`'s place (RoomLayout.dress: its tier's, set by the rooms' registry; the base without one).
 static func of(layout: RoomLayout) -> TierDress:
-	return of_place(layout.id if layout != null else &"")
-
-
-## The dress of the place `id`.
-static func of_place(id: StringName) -> TierDress:
-	var path := TierDef.dress_of_place(id)
+	var path := layout.dress if layout != null else ""
 	if not _made.has(path):
 		_made[path] = TierDress.new() if path.is_empty() else (load(path) as GDScript).new() as TierDress
 	return _made[path]
