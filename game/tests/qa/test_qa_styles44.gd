@@ -114,10 +114,10 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 	for step in 14:
 		if choices >= 3:
 			break
-		rooms.append("%s %s" % [room_label(), director.call(&"room_type")])
+		rooms.append("%s %s" % [room_label(), director.room_type()])
 		await clear_room(120.0)
 		await physics_frames(5)
-		for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+		for pickup: Node3D in director.get_upgrade_pickups():
 			if choices >= 3 or not is_instance_valid(pickup):
 				continue
 			seen += 1

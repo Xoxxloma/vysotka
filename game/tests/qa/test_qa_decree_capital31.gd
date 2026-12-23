@@ -228,7 +228,7 @@ func _nearest_open(open: Dictionary, cell: Vector2i) -> Vector2i:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -438,7 +438,7 @@ func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 	no_hit_stop()
 	await physics_frames(3)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == &"capital" or tree.paused:
+		if director.decree_id() == &"capital" or tree.paused:
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -448,8 +448,8 @@ func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 				kind = k
 		if kind == &"" or not await walk_through(kind):
 			break
-	var capital: Object = director.call(&"decree")
-	check(capital != null and StringName(director.call(&"decree_id")) == &"capital", "control: the capital in a fighting room (room %d)" % int(director.run.room))
+	var capital: Object = director.decree()
+	check(capital != null and director.decree_id() == &"capital", "control: the capital in a fighting room (room %d)" % int(director.run.room))
 	if capital == null:
 		await finish()
 		return true
@@ -674,7 +674,7 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 	if not Events.player_fell.is_connected(_on_hero_fell):
 		Events.player_fell.connect(_on_hero_fell)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == id:
+		if director.decree_id() == id:
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -685,8 +685,8 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
-	check_eq(StringName(director.call(&"decree_id")), id, "control: %s in a fighting room (room %d)" % [id, int(director.run.room)])
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), id, "control: %s in a fighting room (room %d)" % [id, int(director.run.room)])
+	var decree: Object = director.decree()
 	if decree == null:
 		return null
 	# The keeper on a section that never falls (by a door): a corner's falls first, and its death would clear

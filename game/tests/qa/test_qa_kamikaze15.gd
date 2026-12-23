@@ -31,11 +31,11 @@ func _kamikaze(at: Vector3, chase: bool) -> Enemy:
 	return enemy
 
 
-static func _look_of(enemy: Node) -> Node3D:
+static func _look_of(enemy: Node) -> KamikazeLook:
 	for node in enemy.find_children("*", "Node3D", true, false):
 		var script := node.get_script() as Script
 		if script != null and script.resource_path == LOOK:
-			return node
+			return node as KamikazeLook
 	return null
 
 
@@ -80,7 +80,7 @@ func test_drawn_with_the_bomb_on_its_belly_the_detonator_in_hand() -> bool:
 	var to_hero := player.global_position - kamikaze.global_position
 	to_hero.y = 0.0
 	var front := to_hero.normalized()
-	var bomb: Vector3 = look.call(&"bomb_at")
+	var bomb: Vector3 = look.bomb_at()
 	check(belly != Vector3.INF and bomb.distance_to(belly) <= 0.45, "the bomb on its belly: %.2f m from it" % bomb.distance_to(belly))
 	check((bomb - belly).dot(front) >= -0.02, "the bomb on its front, not its back")
 	var lights: Array = look.get(&"lights")
@@ -107,7 +107,7 @@ func test_the_look_follows_its_fuse() -> bool:
 		return true
 	var modes: Dictionary = (load(LOOK) as GDScript).get_script_constant_map().get("Mode", {})
 	check_eq(int(look.get(&"mode")), int(modes.get("MOVE", -1)), "walking, unlit, at first")
-	var calm := float(look.call(&"blink_period"))
+	var calm := look.blink_period()
 	var lit_seen := false
 	var quicker := false
 	var until := clock.now + 6.0
@@ -115,10 +115,10 @@ func test_the_look_follows_its_fuse() -> bool:
 		await physics_frames(1)
 		if not is_instance_valid(kamikaze) or not is_instance_valid(look):
 			break
-		if bool(kamikaze.call(&"is_lit")):
+		if (kamikaze as Kamikaze).is_lit():
 			if int(look.get(&"mode")) == int(modes.get("LIT", -2)):
 				lit_seen = true
-				quicker = quicker or float(look.call(&"blink_period")) < calm * 0.5
+				quicker = quicker or look.blink_period() < calm * 0.5
 	check(lit_seen, "lit as the hero comes within 2.5 m (mode LIT)")
 	check(quicker, "its lights blink quicker while it burns: %.2f s calm" % calm)
 	await game_seconds(2.0)

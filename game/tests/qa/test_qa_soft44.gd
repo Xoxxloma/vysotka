@@ -56,7 +56,7 @@ func test_the_first_three_fighting_rooms_are_soft() -> bool:
 		await physics_frames(5)
 		var fighting := 0
 		for step in 14:
-			var type: StringName = director.call(&"room_type")
+			var type: StringName = director.room_type()
 			if Tiers.FIGHTING.has(type):
 				fighting += 1
 				if fighting > SOFT:
@@ -64,7 +64,7 @@ func test_the_first_three_fighting_rooms_are_soft() -> bool:
 					break
 				var seen := {}
 				check(MILD.has(type), "§8ят.2 seed %d, %s (fight %d): a skirmish or a fight, not %s" % [run_seed, room_label(), fighting, type])
-				check_eq(StringName(director.call(&"decree_id")), &"", "§8ят.2 seed %d, %s: no decree" % [run_seed, room_label()])
+				check_eq(director.decree_id(), &"", "§8ят.2 seed %d, %s: no decree" % [run_seed, room_label()])
 				await _clear_watching(seen)
 				for role: StringName in HARD:
 					check(not seen.has(String(role)), "§8ят.2 seed %d, %s: no %s came (%s)" % [run_seed, room_label(), role, seen.keys()])
@@ -125,7 +125,7 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 			check(await _up_the_stairs(), "control: up the stairs into tier 2's room 1")
 		await stage()
 		await physics_frames(2)
-		check(Tiers.FIGHTING.has(StringName(director.call(&"room_type"))), "control: %s - a fighting room (%s)" % [row[3], room_label()])
+		check(Tiers.FIGHTING.has(director.room_type()), "control: %s - a fighting room (%s)" % [row[3], room_label()])
 		check_near(Tuning.f(&"hero/fall_damage", -1.0), float(row[2]), "§8ят.2 %s: hero/fall_damage %.0f" % [row[3], float(row[2])], 0.001)
 		var taken := await _fall_in_the_shaft()
 		if taken >= 0.0:
@@ -136,7 +136,7 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 
 ## Tier 2's run begins on its stairs (room 0): E at the exit (as test_qa_decree_capital31) - into its room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

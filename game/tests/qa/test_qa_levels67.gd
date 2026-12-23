@@ -63,7 +63,7 @@ func _hold(levels: Dictionary) -> void:
 
 ## E by the room's card: its choice open - the ids offered ([] when none lies or it did not open).
 func _open_card() -> Array:
-	var cards: Array = director.call(&"get_upgrade_pickups")
+	var cards: Array = director.get_upgrade_pickups()
 	if cards.is_empty():
 		return []
 	var card := cards[0] as Node3D
@@ -73,7 +73,7 @@ func _open_card() -> Array:
 	await physics_frames(3)
 	if director.state != RunDirector.State.CHOOSE:
 		return []
-	return director.call(&"offered_upgrades")
+	return director.offered_upgrades()
 
 
 ## The key of card `id` on the choice's screen (its place there); the card taken.
@@ -211,7 +211,7 @@ func _trio_to_the_stairs(run_seed: int, meta: Dictionary) -> Array:
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check(not open.is_empty() and await walk_through((open[0] as Door).kind), "control: out by her door")
 	await physics_frames(5)
-	check(bool(director.call(&"on_stairs")), "control: the stairs after her: %s" % room_label())
+	check(director.on_stairs(), "control: the stairs after her: %s" % room_label())
 	return rungs
 
 
@@ -296,7 +296,7 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 
 ## E at the stairs' way up: true once in tier's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -344,7 +344,7 @@ func test_a_risky_room_brings_a_level_more() -> bool:
 	var plain_seen := 0
 	var risky_seen := 0
 	for room in 6:
-		var risky: bool = StringName(director.call(&"decree_id")) != &""
+		var risky: bool = director.decree_id() != &""
 		await clear_room()
 		var offered := await _open_card()
 		if not offered.is_empty():

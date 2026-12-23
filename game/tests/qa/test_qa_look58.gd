@@ -5,6 +5,8 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const STATIC := preload("res://art/static_look.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const DesyncLook := preload("res://drum/desync_look.gd")
+const ChainLook := preload("res://drum/coupling_look.gd")
 const PSY := {
 }
 ## §8яу.4: an overclocked shot's psychosis.
@@ -48,8 +50,8 @@ func _trophies() -> Trophies:
 
 
 ## A colour reader over the live scene (test_qa_colors' samples).
-func _reader() -> Object:
-	var reader: Object = COLORS.new()
+func _reader() -> COLORS:
+	var reader: COLORS = COLORS.new()
 	reader.set(&"main", main)
 	reader.set(&"overlay", overlay)
 	reader.set(&"player", player)
@@ -60,7 +62,7 @@ func _reader() -> Object:
 ## Every visible colour of the scene of the violet hue (test_qa_colors.signal_of): "<path> <source> <colour>".
 func _violet() -> PackedStringArray:
 	var out := PackedStringArray()
-	var found: Array = _reader().call(&"samples", main)
+	var found: Array = _reader().samples(main)
 	for sample: Dictionary in found:
 		if COLORS.signal_of(sample["color"]) == COLORS.VIOLET:
 			out.append("%s %s %s" % [sample["path"], sample["source"], sample["color"]])
@@ -70,7 +72,7 @@ func _violet() -> PackedStringArray:
 ## The signals the scene's samples under `under` wear.
 func _signals_under(under: Node) -> Array[StringName]:
 	var out: Array[StringName] = []
-	var found: Array = _reader().call(&"samples", main)
+	var found: Array = _reader().samples(main)
 	for sample: Dictionary in found:
 		var node: Node = sample["node"]
 		if node == null or not is_instance_valid(under) or not (node == under or under.is_ancestor_of(node)):
@@ -153,32 +155,32 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 		var edge := mark.get_node_or_null(^"Overclock") as Sprite3D
 		check(edge != null and edge.is_visible_in_tree() and edge.material_override == STATIC.picture_material(edge.texture), "task 57: the mark's edge in the world's static (a white contour, a dark rim)")
 	# The shot: +10, the creep it hit out of step - in static for 6 s.
-	var bar: Control = overlay.hud.psychosis_bar
+	var bar: PsychosisBar = overlay.hud.psychosis_bar
 	check_near(await _overclocked_shot(way), SHOT_PSY, "§8яу.4 the overclocked shot: +10 of psychosis", 0.01)
-	var desync := main.find_child("DesyncLook", true, false)
+	var desync := main.find_child("DesyncLook", true, false) as DesyncLook
 	check(desync != null, "control: «Рассинхрон»'s look in the game")
 	var trophies := _trophies()
 	check(trophies != null and trophies.desynced().has(creep), "control: §8яф.18 the creep the overclocked shot hit out of step")
 	if desync != null:
 		await physics_frames(2)
-		var shells: Array = desync.call(&"shells_of", creep)
-		check(not shells.is_empty() and (desync.call(&"marked") as Array).has(creep), "§8яф.18, task 57: the one out of step wears the static over its body")
+		var shells: Array = desync.shells_of(creep)
+		check(not shells.is_empty() and desync.marked().has(creep), "§8яф.18, task 57: the one out of step wears the static over its body")
 		for shell: MeshInstance3D in shells:
 			check(shell.is_visible_in_tree() and shell.material_override == STATIC.desync_material(), "§8яф.18: its %s the static's" % shell.name)
 		# The shot's blow landed in the strike's 0.6 s: about 5 s of the 6 on here.
 		await game_seconds(DESYNC_SEC - 1.4)
-		check((desync.call(&"marked") as Array).has(creep), "§8яф.18 the static on it while it is out of step (about 5 s of 6)")
+		check(desync.marked().has(creep), "§8яф.18 the static on it while it is out of step (about 5 s of 6)")
 		await game_seconds(1.5)
-		check(not (desync.call(&"marked") as Array).has(creep) and (desync.call(&"shells_of", creep) as Array).is_empty(), "§8яф.18 6 s on: in step again, no static")
+		check(not desync.marked().has(creep) and desync.shells_of(creep).is_empty(), "§8яф.18 6 s on: in step again, no static")
 	# The psychosis' arc: static at any height, its grain harsher at 75 than at 10.
-	check(STATIC.wears(bar) and bar.call(&"fill_color") == STATIC.KEY, "task 57: the psychosis' arc static")
+	check(STATIC.wears(bar) and bar.fill_color() == STATIC.KEY, "task 57: the psychosis' arc static")
 	var calm := float(STATIC.ui_material().get_shader_parameter(&"power"))
 	drum.add_psychosis(65.0)
 	await physics_frames(3)
 	check_near(drum.psychosis_total(), 75.0, "control: psychosis 75", 0.5)
 	var harsh := float(STATIC.ui_material().get_shader_parameter(&"power"))
 	check(harsh > calm + 0.2, "art bible §2: the grain harsher with psychosis - at 75 %.2f, at 10 %.2f" % [harsh, calm])
-	check(STATIC.wears(bar) and bar.call(&"fill_color") == STATIC.KEY, "task 57: the arc static at 75 too")
+	check(STATIC.wears(bar) and bar.fill_color() == STATIC.KEY, "task 57: the arc static at 75 too")
 	# A phantom: its body in static, its red outline an enemy's over it.
 	var phantom := await _phantom(_centre - way * 3.0, 100000.0)
 	var ghost := phantom.get_node_or_null(^"Phantom") as Phantom
@@ -221,15 +223,15 @@ func test_coupling_one_alone_is_seen_two_a_link_between() -> bool:
 	await game_seconds(0.4)
 	var trophies := _trophies()
 	check(trophies != null and trophies.coupled() == ([first] as Array[Node3D]), "control: §8яф.14 his dash through it coupled it")
-	var chain := trophies.find_child("ChainLook", false, false) if trophies != null else null
+	var chain: ChainLook = trophies.find_child("ChainLook", false, false) as ChainLook if trophies != null else null
 	check(chain != null, "control: «Сцепка»'s look")
 	if chain == null:
 		await _done()
 		return true
 	await physics_frames(2)
-	var cuff := chain.call(&"cuff_of", first) as MeshInstance3D
+	var cuff := chain.cuff_of(first)
 	check(cuff != null and cuff.is_visible_in_tree(), "§8яф.14 (batch 58): one coupled alone is seen - a cuff of links under it")
-	check((chain.call(&"links") as Array).is_empty(), "§8яф.14 one alone: no link")
+	check(chain.links().is_empty(), "§8яф.14 one alone: no link")
 	if cuff != null:
 		check(flat_distance(cuff.global_position, first.global_position) < 0.1 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
 		var camera := main.get_viewport().get_camera_3d()
@@ -244,7 +246,7 @@ func test_coupling_one_alone_is_seen_two_a_link_between() -> bool:
 	check_eq(widget_state(slot), &"held", "§8яф.17 the slot held while it works (no trophy has a pause)")
 	await game_seconds(COUPLED_SEC)
 	check(trophies.coupled().is_empty(), "control: §8яф.14 4 s on: uncoupled")
-	check(chain.call(&"cuff_of", first) == null, "4 s on: no cuff")
+	check(chain.cuff_of(first) == null, "4 s on: no cuff")
 	# Two: a dash through both - a link between them.
 	var second := await _enemy(&"creep", _centre + way * 2.4)
 	first.global_position = _centre + way * 1.4
@@ -256,7 +258,7 @@ func test_coupling_one_alone_is_seen_two_a_link_between() -> bool:
 	await game_seconds(0.4)
 	check_eq(trophies.coupled().size(), 2, "control: §8яф.14 a dash through two couples both")
 	await physics_frames(2)
-	var links: Array = chain.call(&"links")
+	var links: Array = chain.links()
 	check_eq(links.size(), 1, "§8яф.14 a link between the two")
 	if links.size() == 1:
 		var link := links[0] as MeshInstance3D
@@ -264,7 +266,7 @@ func test_coupling_one_alone_is_seen_two_a_link_between() -> bool:
 		check(link.is_visible_in_tree() and flat_distance(link.global_position, middle) < 0.1, "the link between them: %s, their middle %s" % [link.global_position, middle])
 		var material := link.material_override as ShaderMaterial
 		check(material != null and is_equal_approx(float(material.get_shader_parameter(&"width")), LINK_WIDTH), "§8яф.14 (batch 58, c381c2b2): its links 0.30 m across: %s" % [material.get_shader_parameter(&"width") if material != null else null])
-	check(chain.call(&"cuff_of", first) != null and chain.call(&"cuff_of", second) != null, "a cuff under each")
+	check(chain.cuff_of(first) != null and chain.cuff_of(second) != null, "a cuff under each")
 	check_eq(widget_state(slot), &"held", "§8яф.17 the slot held")
 	await _done()
 	return true

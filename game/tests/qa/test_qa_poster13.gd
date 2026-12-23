@@ -6,7 +6,6 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const LIT_SCRIPT := "res://art/light_poster.gd"
 const HOLO_SCRIPT := "res://art/hologram.gd"
-const KITS := "res://art/neon_kits.gd"
 const SEEDS: Array[int] = [0, 1, 2, 3]
 const PAPER_MOST := 2
 ## Red on a poster's picture a dull brick - value and saturation 0.56 at most over the poster's red pixels on a
@@ -73,7 +72,7 @@ func _posters() -> Dictionary:
 			out["holo"].append(node)
 		elif String(node.name).begins_with("PaperPoster"):
 			out["paper"].append(node)
-		elif node.is_in_group(&"led_boards"):
+		elif node.is_in_group(LedBoard.GROUP):
 			out["boards"].append(node)
 	return out
 
@@ -95,7 +94,7 @@ static func _box(node: Node) -> AABB:
 
 
 func _house(layout: RoomLayout) -> bool:
-	return StringName((load(KITS) as GDScript).call(&"rule_of", layout)) == StringName((load(KITS) as GDScript).get_script_constant_map().get("RULE_HOUSE", &"house")) and layout.id != RoomTemplates.TIER_BOSS
+	return NeonKits.rule_of(layout) == NeonKits.RULE_HOUSE and layout.id != RoomTemplates.TIER_BOSS
 
 
 ## 6в: room by room (the fighting rooms, the rest and the boss's arena, plain and
@@ -467,11 +466,11 @@ func test_psychosis_40_ripples_the_lit_poster() -> bool:
 		if poster == null:
 			await finish()
 			continue
-		drum.call(&"set_psychosis_total", total)
+		drum.set_psychosis_total(total)
 		var glitched := 0
 		for t in 900:
 			await physics_frames(1)
-			if is_instance_valid(poster) and bool(poster.call(&"is_glitched")):
+			if is_instance_valid(poster) and (poster as LightPoster).is_glitched():
 				glitched += 1
 		if total < 40.0:
 			check_eq(glitched, 0, "§8е.6в psychosis %.0f: no static on the lit poster" % total)

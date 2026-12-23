@@ -11,7 +11,7 @@ const FIGHT := {
 }
 ## boss/concierge/check_first as the game has it; her turn of 20 s leaves «Проверка» room after «Обход».
 
-var _b: Enemy
+var _b: Boss
 ## What happened, kept apart from the record.
 var turns: Array = []
 var phases: Array[int] = [1]
@@ -28,13 +28,6 @@ var window_hits := 0
 var window_damage := 0.0
 var turn_damage := 0.0
 var boss_down := false
-
-
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
 
 
 func _on_turn(who: StringName, damage: float) -> void:
@@ -103,9 +96,8 @@ func _her_creeps(shield_only: bool) -> Array[Enemy]:
 
 
 func test_the_record_of_the_fight_is_what_happened() -> bool:
-	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	meta.set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 	await start_main(7201, FIGHT)
 	no_hit_stop()
 	var run_log := main.get(&"run_log") as RunLog
@@ -113,17 +105,17 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	while clock.now < until and _b == null:
 		await physics_frames(1)
 		for enemy in waves.get_enemies():
-			if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed"):
-				_b = enemy as Enemy
+			if is_instance_valid(enemy) and enemy is Boss:
+				_b = enemy as Boss
 	check(_b != null, "control: the run starts in her room")
 	if _b == null:
-		meta.set(&"path", "")
+		MetaStore.path = ""
 		await finish()
 		return true
 	for hook: Array in [[&"turn_ended", _on_turn], [&"phase_changed", _on_phase], [&"shield_raised", _on_raised], [&"shield_broken", _on_broken], [&"window_opened", _on_window], [&"change_hastened", _on_hastened]]:
 		_b.connect(hook[0], hook[1])
 	Events.boss_fell.connect(_on_fell)
-	check_eq(int(meta.call(&"boss_attempts")), 1, "§7a.11 her room entered once: attempt 1 in the meta file")
+	check_eq(int(MetaStore.boss_attempts()), 1, "§7a.11 her room entered once: attempt 1 in the meta file")
 	var stunned_in_2 := false
 	var brought_to_30 := false
 	var next_strike := clock.now + 1.5
@@ -144,17 +136,17 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 			if not wave.is_empty() and wave.all(func(c: Enemy) -> bool: return c.is_active()):
 				for creep in wave:
 					kill(creep)
-		if clock.now >= next_strike and not bool(_b.call(&"is_glitching")):
+		if clock.now >= next_strike and not bool(_b.is_glitching()):
 			next_strike = clock.now + 1.5
 			_strike(15.0)
 		var phase := phases[-1]
-		if phase == 2 and not stunned_in_2 and not bool(_b.call(&"is_glitching")):
+		if phase == 2 and not stunned_in_2 and not bool(_b.is_glitching()):
 			stunned_in_2 = true
 			_b.stun(2.0)
-		if phase == 2 and stunned_in_2 and hastened > 0 and not brought_to_30 and not bool(_b.call(&"is_glitching")):
+		if phase == 2 and stunned_in_2 and hastened > 0 and not brought_to_30 and not bool(_b.is_glitching()):
 			brought_to_30 = true
 			_strike(maxf(_b.health.hp - _b.health.max_hp * 0.30, 0.0))
-		if phase == 3 and turns.size() >= 6 and not bool(_b.call(&"is_glitching")):
+		if phase == 3 and turns.size() >= 6 and not bool(_b.is_glitching()):
 			_strike(_b.health.hp + 10.0)
 	var wait := clock.now + 6.0
 	while clock.now < wait and not boss_down:
@@ -204,20 +196,20 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	check_eq(int(boss.get("won_on_attempt", 0)), 1, "§7a.11 she fell on attempt 1")
 	Events.boss_fell.disconnect(_on_fell)
 	await finish()
-	meta.set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	return true
 
 
 ## The boss of the run, once she has stepped in and can be struck (5 s at most);
 ## null when she is not in the room.
-func _her() -> Enemy:
+func _her() -> Boss:
 	var until := clock.now + 5.0
 	while clock.now < until:
 		await physics_frames(1)
 		for enemy in waves.get_enemies():
-			if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed") and (enemy as Enemy).is_active():
-				return enemy as Enemy
+			if is_instance_valid(enemy) and enemy is Boss and (enemy as Boss).is_active():
+				return enemy as Boss
 	return null
 
 
@@ -225,14 +217,13 @@ func _her() -> Enemy:
 ## names its attempt, and the win names the one she fell on. Attempt 1 the hero dies,
 ## the next run (in her room again) is attempt 2 and fells her.
 func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
-	var meta := global_script(&"MetaStore")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	meta.set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 	await start_main(7202, FIGHT)
 	no_hit_stop()
 	var first := await _her()
 	check(first != null, "control: run 1 starts in her room")
-	check_eq(int(meta.call(&"boss_attempts")), 1, "§7a.11 her room entered: attempt 1 in the meta file")
+	check_eq(int(MetaStore.boss_attempts()), 1, "§7a.11 her room entered: attempt 1 in the meta file")
 	# The hero dies in her room.
 	var dead := int((RunDirector.State as Dictionary).get("DEAD", -1))
 	var hero_health := player.get_node(^"Health") as Health
@@ -252,16 +243,16 @@ func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
 	var second := await _her()
 	check(second != null, "control: run 2 starts in her room again")
 	if second == null:
-		meta.set(&"path", "")
+		MetaStore.path = ""
 		await finish()
 		return true
-	check_eq(int(meta.call(&"boss_attempts")), 2, "§7a.11 the death counted: attempt 2 in the meta file")
+	check_eq(int(MetaStore.boss_attempts()), 2, "§7a.11 the death counted: attempt 2 in the meta file")
 	var run_log := main.get(&"run_log") as RunLog
 	check_eq(int(run_log.tier_snapshot()["boss"].get("attempt", 0)), 2, "§7a.11 run 2's record: attempt 2")
 	boss_down = false
 	Events.boss_fell.connect(_on_fell)
 	until = clock.now + 5.0
-	while clock.now < until and bool(second.call(&"is_glitching")):
+	while clock.now < until and bool(second.is_glitching()):
 		await physics_frames(1)
 	second.hurtbox.take_hit(HitInfo.make(second.health.hp + 10.0, HitInfo.KIND_MELEE, player))
 	until = clock.now + 6.0
@@ -271,9 +262,9 @@ func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
 	var won: Dictionary = run_log.tier_snapshot().get("boss", {})
 	check_eq(int(won.get("attempt", 0)), 2, "§7a.11 run 2's record after the win: attempt 2")
 	check_eq(int(won.get("won_on_attempt", 0)), 2, "§7a.11 she fell on attempt 2")
-	check_eq(int(meta.call(&"boss_attempts")), 2, "§7a.11 the win adds no attempt")
+	check_eq(int(MetaStore.boss_attempts()), 2, "§7a.11 the win adds no attempt")
 	Events.boss_fell.disconnect(_on_fell)
 	await finish()
-	meta.set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	return true

@@ -11,15 +11,15 @@ const MODULE_PRICE := 60
 const HP_PRICE := 40
 const HP_GAIN := 25.0
 const BUYS := 2
-func _panel() -> Node:
-	for node in tree.get_nodes_in_group(&"talk_panel"):
+func _panel() -> TalkPanel:
+	for node in tree.get_nodes_in_group(TalkPanel.GROUP):
 		if main.is_ancestor_of(node):
-			return node
+			return node as TalkPanel
 	return null
 
 
-func _talking() -> Variant:
-	return director.call(&"talking_ally")
+func _talking() -> BasementAlly:
+	return director.talking_ally()
 
 
 ## The visible «… — поговорить» hints in the scene.
@@ -181,23 +181,16 @@ func _talk_to() -> void:
 func _use_test_meta(scrap: int) -> void:
 	var path := qa_meta_path("trio15")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	_meta().set(&"path", path)
+	MetaStore.path = path
 	if scrap > 0:
-		_meta().call(&"add_scrap", scrap)
+		MetaStore.add_scrap(scrap)
 
 
 func _drop_test_meta() -> void:
-	var path: String = _meta().get(&"path")
-	_meta().set(&"path", "")
+	var path: String = MetaStore.path
+	MetaStore.path = ""
 	if not path.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-
-
-func _meta() -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == &"MetaStore":
-			return load(entry["path"])
-	return null
 
 
 # --- 1-2: the three at their places --------------------------------------------------------
@@ -279,10 +272,10 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 			check(hips0 != Vector3.INF and hips1 != Vector3.INF and hips0.distance_to(hips1) <= 0.06, "§8и.3 the %s does not get up: his hips %.2f m off" % [who, hips0.distance_to(hips1) if hips0 != Vector3.INF and hips1 != Vector3.INF else -1.0])
 		check(_hints().is_empty(), "§8и.3 no hint while talking")
 		var panel := _panel()
-		check(panel != null and bool(panel.call(&"is_shown")), "§8и.3 the panel below")
+		check(panel != null and bool(panel.is_shown()), "§8и.3 the panel below")
 		if panel != null:
-			check_eq(String(panel.call(&"name_text")), NAMES[who], "§8и.4 the panel's name")
-			check(not String(panel.call(&"line_text")).strip_edges().is_empty(), "§8и.4 the %s's line: %s" % [who, panel.call(&"line_text")])
+			check_eq(String(panel.name_text()), NAMES[who], "§8и.4 the panel's name")
+			check(not String(panel.line_text()).strip_edges().is_empty(), "§8и.4 the %s's line: %s" % [who, panel.line_text()])
 		# The hero stands on his own.
 		check(not player.control_enabled, "§8и.3 the hero stands while they talk")
 		await game_seconds(1.0)
@@ -292,7 +285,7 @@ func test_E_stops_the_work_and_turns_them_to_the_hero() -> bool:
 		await game_seconds(BLEND + 0.4)
 		check(not bool(ask_place(place, &"is_talking")) and _talking() == null, "§8и.3 Esc ends the talk with the %s" % who)
 		check(work_clips.has(String(ask_place(place, &"current_clip"))), "§8и.3 the %s back at work: %s" % [who, ask_place(place, &"current_clip")])
-		check(panel == null or not bool(panel.call(&"is_shown")), "§8и.3 the panel gone")
+		check(panel == null or not bool(panel.is_shown()), "§8и.3 the panel gone")
 		check(player.control_enabled, "§8и.3 the hero his own again")
 	await finish()
 	return true
@@ -355,13 +348,13 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		await game_seconds(BLEND + 0.2)
 		check(bool(ask_place(teacher, &"is_talking")), "control: talking to the teacher")
 		var panel := _panel()
-		check(panel != null and String(panel.call(&"offer_text")).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.call(&"offer_text") if panel != null else ""))
+		check(panel != null and String(panel.offer_text()).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.offer_text() if panel != null else ""))
 		# §8н.14: E steps the talk's lines (a line two presses, the hero's answer one); at its end (the choice)
 		# E ends the talk.
 		var steps := 0
 		while steps < 24:
-			var dialogue := tree.get_first_node_in_group(&"basement_talk")
-			if dialogue == null or not dialogue.has_method(&"at_choice") or bool(dialogue.call(&"at_choice")):
+			var dialogue := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
+			if dialogue == null or dialogue.at_choice():
 				break
 			await tap(&"interact")
 			await game_seconds(0.15)
@@ -384,7 +377,7 @@ func _end_talk() -> void:
 
 func _offer() -> String:
 	var panel := _panel()
-	return String(panel.call(&"offer_text")) if panel != null else ""
+	return String(panel.offer_text()) if panel != null else ""
 
 
 ## 5: the doctor's health and the engineer's module in talking - their line on the panel, E buys and the
@@ -414,7 +407,7 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	await tap(&"interact")
 	await physics_frames(5)
 	check_near(player.health.max_hp - most, HP_GAIN, "§8и.5 +25 health from the doctor", 0.01)
-	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE, "§8и.5 40 scrap for it", 0.01)
+	check_near(float(MetaStore.scrap()), 200.0 - HP_PRICE, "§8и.5 40 scrap for it", 0.01)
 	check(bool(ask_place(doctor, &"is_talking")), "§8и.5 (R-83) the talk goes on after the buy")
 	check(_offer().contains("куплено"), "§8и.5 the line «куплено»: %s" % _offer())
 	most = player.health.max_hp
@@ -431,10 +424,10 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	await tap(&"interact")
 	await physics_frames(5)
 	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8и.5 the module's install screen")
-	check_near(float(_meta().call(&"scrap")), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
+	check_near(float(MetaStore.scrap()), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
 	check(_talking() == null and not bool(ask_place(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
-	var id: StringName = director.call(&"offered_module")
-	check(bool(director.call(&"install_carried", id, 1)), "control: installed")
+	var id: StringName = director.offered_module()
+	check(bool(director.install_carried(id, 1)), "control: installed")
 	await physics_frames(5)
 	check(_in_basement(), "§8и.5 back in the basement after it")
 	await finish()
@@ -447,13 +440,13 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	await tap(&"interact")
 	await physics_frames(5)
 	await _end_talk()
-	var left := float(_meta().call(&"scrap"))
+	var left := float(MetaStore.scrap())
 	check(await _stand_by(places[&"engineer"]), "control: by the engineer")
 	await _talk_to()
 	check(_offer().contains("покупок больше нет"), "§8и.5 the engineer «покупок больше нет»: %s" % _offer())
 	await tap(&"interact")
 	await physics_frames(5)
-	check(_in_basement() and is_equal_approx(float(_meta().call(&"scrap")), left), "§8и.5 the buys a run kept: no second")
+	check(_in_basement() and is_equal_approx(float(MetaStore.scrap()), left), "§8и.5 the buys a run kept: no second")
 	check(_talking() == null, "§8и.5 (4f51ebb) «покупок больше нет»: E ends the talk")
 	await finish()
 	# Short of scrap: «мало лома», nothing.
@@ -471,7 +464,7 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 		await _end_talk()
 	check_near(player.health.max_hp, most, "§8и.5 30 scrap buys no health of 40", 0.01)
 	check(_in_basement(), "§8и.5 nor a module of 60")
-	check_near(float(_meta().call(&"scrap")), 30.0, "§8и.5 nothing spent", 0.01)
+	check_near(float(MetaStore.scrap()), 30.0, "§8и.5 nothing spent", 0.01)
 	await finish()
 	_drop_test_meta()
 	return true

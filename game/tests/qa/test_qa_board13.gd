@@ -53,8 +53,8 @@ static func _material_of(board: Node) -> ShaderMaterial:
 
 
 static func _glitching(board: Node) -> bool:
-	if board.has_method(&"is_glitching"):
-		return bool(board.call(&"is_glitching"))
+	if board is LedBoard:
+		return (board as LedBoard).is_glitching()
 	var material := _material_of(board)
 	return material != null and float(material.get_shader_parameter(&"glitch")) > 0.5
 
@@ -308,7 +308,7 @@ func test_psychosis_40_breaks_the_line() -> bool:
 		await start_main(13405, {&"creep/damage": 0.0, &"player/max_hp": 100000.0})
 		await stage()
 		await _build(&"corridor_t", false)
-		drum.call(&"set_psychosis_total", total)
+		drum.set_psychosis_total(total)
 		var boards := _boards()
 		check(not boards.is_empty(), "control: corridor_t has boards")
 		await game_seconds(1.0)

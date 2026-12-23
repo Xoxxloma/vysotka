@@ -24,12 +24,12 @@ func test_a_theme_a_flat_and_a_stove_at_most_once() -> bool:
 	var two_stoves: Array[String] = []
 	var stoves_seen := 0
 	var flats_seen := 0
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		var themes: Array[StringName] = TIER_1 if tier == 1 else TIER_2
 		for n in SEEDS:
 			var holder := Node3D.new()
 			tree.root.add_child(holder)
-			(FlatsLook as Script).call(&"build", holder, BLOCK, ROOM, 22500 + n, tier == 2)
+			FlatsLook.build(holder, BLOCK, ROOM, 22500 + n, tier == 2)
 			await frames(1)
 			var per_flat := {}
 			for child in holder.get_children():

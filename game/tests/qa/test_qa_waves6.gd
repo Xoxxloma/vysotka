@@ -78,8 +78,8 @@ static func _with_share(want: Dictionary, share: float) -> Dictionary:
 
 
 ## The waves of `type` by the code (its brute_ok given as true, read or not).
-static func _waves_of(tier: Script, type: StringName, second_half: bool, path: StringName) -> Array:
-	return tier.call(&"waves_of", type, second_half, true, path, C)
+static func _waves_of(_tier: Script, type: StringName, second_half: bool, path: StringName) -> Array:
+	return TierPlan.waves_of(type, second_half, true, path, C)
 
 
 ## [type, second_half, brute_ok] -> the waves the rules give, without a path.
@@ -144,7 +144,7 @@ func test_the_waves_by_type_and_the_paths_numbers() -> bool:
 		return true
 	for row in TABLE:
 		for path: StringName in paths:
-			var waves: Array = tier.call(&"waves_of", row[0], row[1], row[2], path, C)
+			var waves: Array = TierPlan.waves_of(StringName(row[0]), bool(row[1]), bool(row[2]), path, C)
 			var wanted: Array = row[3]
 			check_eq(waves.size(), wanted.size(), "§8a.4 a %s has %d waves" % [row[0], wanted.size()])
 			for i in mini(waves.size(), wanted.size()):
@@ -173,15 +173,15 @@ func test_a_room_s_creeps_follow_the_chosen_path_a_borrowed_one_too() -> bool:
 ## A run of `run_seed` with no harm. Its stairs' places spent from the start (the pools grew past what
 ## a walk spends) - a room of the stairs borrows its place from the flats; the doors take the stairs first
 ## (next_door).
-func _start_spent(run_seed: int, tier: Script) -> void:
+func _start_spent(run_seed: int, _tier: Script) -> void:
 	await start_main(run_seed, {
 		&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	})
 	no_hit_stop()
-	for template: StringName in tier.call(&"pool", &"stairs"):
+	for template: StringName in TierPlan.pool(&"stairs"):
 		for mirrored: bool in [false, true]:
-			director.run.tier_used[tier.call(&"room_key", template, mirrored)] = true
+			director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
 
 
 ## One tier walked; every fighting room's creeps against the chosen path's waves.
@@ -222,7 +222,7 @@ func _walk(run_seed: int) -> int:
 		brutes[0] = 0
 		elite_brutes[0] = 0
 		await physics_frames(3)
-		var info: RoomInfo = director.call(&"room_info")
+		var info: RoomInfo = director.room_info()
 		var type: StringName = info.type
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
@@ -252,7 +252,7 @@ func _walk(run_seed: int) -> int:
 				if not second:
 					check_eq(elite_brutes[0], 0, "§8ж.3 seed %d, %s: no elite brute in the first half" % [run_seed, room_label()])
 			# Borrowed: its template is not of the chosen path's pool.
-			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.template)
+			var borrowed := not TierPlan.pool(chosen).has(info.template)
 			if borrowed:
 				borrowed_seen += 1
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.

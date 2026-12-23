@@ -23,12 +23,12 @@ func _on_phase(phase: int) -> void:
 	_phases.append(phase)
 
 
-func _setup(run_seed: int, knobs: Dictionary) -> Enemy:
+func _setup(run_seed: int, knobs: Dictionary) -> Boss:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(6.0, 0.0, 0.0)
 	waves.add_child(boss)
@@ -41,25 +41,25 @@ func _setup(run_seed: int, knobs: Dictionary) -> Enemy:
 	return boss
 
 
-func _states(boss: Enemy) -> Dictionary:
+func _states(boss: Boss) -> Dictionary:
 	return boss.get_script().get_script_constant_map().get("State", {})
 
 
-func _calm(boss: Enemy) -> void:
+func _calm(boss: Boss) -> void:
 	var until := clock.now + 4.0
-	while clock.now < until and bool(boss.call(&"is_glitching")):
+	while clock.now < until and boss.is_glitching():
 		await physics_frames(1)
 	await game_seconds(0.2)
 
 
 ## The windup of `blow` as `who` now, s: from its start to its blow (her state out of WINDUP).
-func _windup(boss: Enemy, who: StringName, blow: StringName) -> float:
+func _windup(boss: Boss, who: StringName, blow: StringName) -> float:
 	await _calm(boss)
 	place_player(HERO)
-	boss.call(&"become", who)
+	boss.become(who)
 	await physics_frames(1)
 	var windup := int(_states(boss).get("WINDUP", -99))
-	boss.call(&"perform", blow)
+	boss.perform(blow)
 	var began := clock.now
 	var until := clock.now + 2.0
 	while clock.now < until and int(boss.get(&"state")) == windup and StringName(boss.get(&"attack")) == blow:
@@ -71,13 +71,13 @@ func _windup(boss: Enemy, who: StringName, blow: StringName) -> float:
 
 
 ## The cleaner's general cleaning now: her top speed in its first run, m/s.
-func _run(boss: Enemy) -> float:
+func _run(boss: Boss) -> float:
 	await _calm(boss)
 	boss.global_position = HERO + Vector3(8.0, 0.0, 0.0)
 	place_player(HERO)
-	boss.call(&"become", &"cleaner")
+	boss.become(&"cleaner")
 	await physics_frames(1)
-	boss.call(&"perform", &"charge")
+	boss.perform(&"charge")
 	var charging := int(_states(boss).get("CHARGE", -99))
 	var until := clock.now + 3.0
 	while clock.now < until and int(boss.get(&"state")) != charging:
@@ -91,7 +91,7 @@ func _run(boss: Enemy) -> float:
 	return fastest
 
 
-func _measure(boss: Enemy, phase: int) -> void:
+func _measure(boss: Boss, phase: int) -> void:
 	check_eq(int(boss.get(&"phase")), phase, "control: phase %d" % phase)
 	for row: Array in BLOWS:
 		var want: float = float(row[2]) if phase == 1 else float(row[3])

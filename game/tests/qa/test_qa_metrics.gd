@@ -234,7 +234,7 @@ func test_the_roles() -> bool:
 	await game_seconds(1.0)
 	# Rules 8як.18: the healer heals by an aura - the metric is a hero's hit on the healer while its aura
 	# holds someone (healers/hits_in_aura).
-	check(int(healer.call(&"aura_count")) > 0, "control: the healer's aura holds the wounded one")
+	check(healer.aura_count() > 0, "control: the healer's aura holds the wounded one")
 	place_player(healer.global_position + Vector3(-1.4, 0.0, 0.0))
 	aim(Vector3.RIGHT)
 	await physics_frames(2)

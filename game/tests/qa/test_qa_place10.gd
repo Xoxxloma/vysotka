@@ -99,10 +99,11 @@ func _white_doors() -> Array:
 		var look := door.get_node_or_null(^"Look")
 		if look == null:
 			continue
-		if door.through and look.has_method(&"shows_beyond"):
+		var door_look := look as DoorLook
+		if door.through and door_look != null:
 			_beyond_seen += 1
-			if not bool(look.call(&"shows_beyond")) or bool(look.call(&"is_dark")):
-				out.append("%s through the wall (beyond %s, dark %s)" % [door.kind, look.call(&"shows_beyond"), look.call(&"is_dark")])
+			if not door_look.shows_beyond() or door_look.is_dark():
+				out.append("%s through the wall (beyond %s, dark %s)" % [door.kind, door_look.shows_beyond(), door_look.is_dark()])
 			continue
 		if Door.PATHS.has(door.kind):
 			continue
@@ -110,8 +111,8 @@ func _white_doors() -> Array:
 		var lum := 1.0
 		if dark != null and dark.mesh is QuadMesh and (dark.mesh as QuadMesh).material is StandardMaterial3D:
 			lum = ((dark.mesh as QuadMesh).material as StandardMaterial3D).albedo_color.get_luminance()
-		if not bool(look.call(&"is_dark")) or dark == null or not dark.is_visible_in_tree() or lum >= 0.1:
-			out.append("%s (dark %s, luminance %.2f)" % [door.kind, look.call(&"is_dark"), lum])
+		if not door_look.is_dark() or dark == null or not dark.is_visible_in_tree() or lum >= 0.1:
+			out.append("%s (dark %s, luminance %.2f)" % [door.kind, door_look.is_dark(), lum])
 	return out
 
 
@@ -137,13 +138,13 @@ func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool
 				await clear_room(120.0)
 			await physics_frames(5)
 			rooms += 1
-			var label := "%s %s" % [room_label(), (director.call(&"room_info") as RoomInfo).layout]
+			var label := "%s %s" % [room_label(), (director.room_info() as RoomInfo).layout]
 			holes += arena.layout.hatches.size() + arena.layout.drops.size() + (1 if arena.layout.has_shaft() else 0)
 			doors += arena.get_doors().filter(func(d: Door) -> bool: return d.is_open()).size()
 			check_eq(_covered(), [], "§8c.16v room %s: no covering over a hole of the floor" % label)
 			check_eq(_over_doors(), [], "§8c.16v room %s: no thing of a wall over an open doorway" % label)
 			check_eq(_white_doors(), [], "§8c.16v, §8б.19 (47.4) room %s: an open doorway shows its way beyond, a door with none cut stands dark" % label)
-			if (director.call(&"room_info") as RoomInfo).type == &"rest_boss":
+			if (director.room_info() as RoomInfo).type == &"rest_boss":
 				break
 			var kind := _a_door()
 			if kind == &"" or not await walk_through(kind):

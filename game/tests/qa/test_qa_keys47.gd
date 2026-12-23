@@ -11,12 +11,12 @@ const CALM := {
 }
 
 
-func _boss(run_seed: int, ahead: float) -> Enemy:
+func _boss(run_seed: int, ahead: float) -> Boss:
 	await start_main(run_seed, CALM)
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
@@ -45,7 +45,7 @@ func _thrown() -> Array[Node]:
 ## stands now (she moved), gone with them; thin and pale; the keys x1.8, a red trail, no shadow.
 func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 	var boss := await _boss(47801, 5.0)
-	boss.call(&"become", Boss.CONCIERGE)
+	boss.become(Boss.CONCIERGE)
 	await physics_frames(3)
 	var tool := boss.find_child("Tool_Keys", true, false) as Node3D
 	var in_hand := _size(tool) if tool != null else 0.0
@@ -53,18 +53,18 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 	# Thin and pale: a line, not a zone.
 	check(BossKeysThrow.LINE_WIDTH <= Telegraph.LINE_MAX_WIDTH and BossKeysThrow.LINE_WIDTH < 0.9, "47 the flight's line thin: %.2f m (her windup's strip 0.9, a line at most %.2f)" % [BossKeysThrow.LINE_WIDTH, Telegraph.LINE_MAX_WIDTH])
 	check(BossKeysThrow.LINE_ALPHA < Telegraph.ALPHA_ZONE, "47 the flight's line paler than a zone: %.2f under %.2f" % [BossKeysThrow.LINE_ALPHA, Telegraph.ALPHA_ZONE])
-	boss.call(&"perform", Boss.KEYS)
-	var keys: Node3D = null
+	boss.perform(Boss.KEYS)
+	var keys: BossKeysThrow = null
 	var until := clock.now + 3.0
 	while clock.now < until and keys == null:
 		await physics_frames(1)
 		var thrown := _thrown()
-		keys = thrown[0] as Node3D if not thrown.is_empty() else null
+		keys = thrown[0] as BossKeysThrow if not thrown.is_empty() else null
 	check(keys != null, "control: her keys thrown")
 	if keys == null:
 		await finish()
 		return true
-	var line: Telegraph = keys.call(&"line")
+	var line: Telegraph = keys.line()
 	check(line != null and line.is_visible_in_tree(), "47 the flight's line from its first frame")
 	if line != null:
 		check(line.mesh != null and line.mesh.get_surface_count() > 0, "47 the line drawn from its first frame")
@@ -82,10 +82,9 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 	while is_instance_valid(keys) and keys.is_inside_tree() and not keys.is_queued_for_deletion() and clock.now < until + 6.0:
 		var at := flat(keys.global_position)
 		var gone := at.distance_to(start)
-		var end: Vector3 = keys.get(&"line_end")
-		# Their way: out or back (BossKeysThrow's own; by the distance if it is not there).
-		var leg: Variant = keys.get(&"_out")
-		var now_out: bool = bool(leg) if leg != null else not (gone + 0.05 < farthest)
+		var end: Vector3 = keys.line_end
+		# Their way: out or back (BossKeysThrow's own).
+		var now_out := keys.going_out()
 		if out and not now_out:
 			out = false
 			turn_end = end

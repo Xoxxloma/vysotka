@@ -24,7 +24,7 @@ func _real_share(psychosis: float, seed: int) -> float:
 	rng.seed = seed
 	var real := 0
 	for i in DRAWS:
-		if REAL.has(int((Archive as Script).call(&"next_note", 1, rng, false, psychosis))):
+		if REAL.has(Archive.next_note(1, rng, false, psychosis)):
 			real += 1
 	return float(real) / float(DRAWS)
 

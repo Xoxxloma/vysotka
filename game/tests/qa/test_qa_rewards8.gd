@@ -22,20 +22,13 @@ const ALL_BUT_SERUM_AND_NOBRAKES := {
 }
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
 func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	global_script(&"MetaStore").set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 
 
 func _drop_test_meta() -> void:
-	global_script(&"MetaStore").set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
@@ -44,7 +37,7 @@ func _state(name: String) -> int:
 
 
 func _pickups() -> Array:
-	return director.call(&"get_upgrade_pickups")
+	return director.get_upgrade_pickups()
 
 
 func _a_door() -> StringName:
@@ -66,7 +59,7 @@ func _open(pickup: Node3D) -> bool:
 
 ## Picks the card of `id` (or the first) with its number key; the id picked.
 func _pick(id: StringName = &"") -> StringName:
-	var offered: Array = director.call(&"offered_upgrades")
+	var offered: Array = director.offered_upgrades()
 	var index := maxi(offered.find(id), 0) if id != &"" else 0
 	var chosen: StringName = offered[index] if index < offered.size() else &""
 	await press_key([KEY_1, KEY_2, KEY_3, KEY_4][mini(index, 3)])
@@ -130,13 +123,13 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	var rests := 0
 	for room in 14:
 		await physics_frames(3)
-		var type: StringName = director.call(&"room_type")
+		var type: StringName = director.room_type()
 		if type == &"boss":
 			break
 		if FIGHTING.has(type):
 			var scrap: int = director.run.scrap
 			var heals := healed.size()
-			var extra := 0 if bool(director.call(&"augment_due")) or type != &"elite" else 1
+			var extra := 0 if director.augment_due() or type != &"elite" else 1
 			await clear_room(120.0)
 			await physics_frames(5)
 			cleared += 1
@@ -163,7 +156,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					if not await _open(pickup):
 						failures.append("§8b.13 %s: E by the upgrade opened no choice" % room_label())
 						continue
-					var offered: Array = director.call(&"offered_upgrades")
+					var offered: Array = director.offered_upgrades()
 					var distinct: Dictionary = {}
 					for id in offered:
 						distinct[id] = true
@@ -177,14 +170,14 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					# §8яь.3: a choice in a decree's room (a risky one) brings its card a level more.
 					taken[id] = int(taken.get(id, 0)) + (2 if director.room_info().decree != &"" else 1)
 					check(director.state == _state("CLEARED") and not tree.paused, "§8b.13 a card taken - the game goes on")
-					check_eq(director.call(&"taken_upgrades"), taken, "§8b.14 the run holds what was taken, stacked")
+					check_eq(director.taken_upgrades(), taken, "§8b.14 the run holds what was taken, stacked")
 		elif type == &"rest":
 			rests += 1
 		var kind := _a_door()
 		if kind == &"":
 			break
 		# Before a rest the hero is hurt, so its heal shows.
-		var next_is_rest := String((director.call(&"room_info") as RoomInfo).next_type) == "rest"
+		var next_is_rest := String((director.room_info() as RoomInfo).next_type) == "rest"
 		if next_is_rest:
 			player.health.hp = player.health.max_hp - 50.0
 		var heals_before := healed.size()
@@ -201,11 +194,11 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	check(cleared >= 6, "control: the walk cleared the fighting rooms of the tier: %d" % cleared)
 	check(rests >= 1, "control: the walk passed a rest")
 	# 22: the pause names what was taken.
-	var pause := main.get_node(^"PauseOverlay")
+	var pause := main.get_node(^"PauseOverlay") as PauseOverlay
 	await press_key(KEY_ESCAPE)
 	await frames(3)
 	check(PauseOverlay.is_menu_open(tree), "control: the pause menu is open")
-	var text := String(pause.call(&"get_taken_text"))
+	var text := pause.get_taken_text()
 	for id: StringName in taken:
 		var title := ui_text(Upgrades.title_of(id))
 		var named := "«%s»" % title + (" ×%d" % taken[id] if int(taken[id]) > 1 else "")
@@ -225,11 +218,11 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	# Every one but the two at its top level 3.
 	for id: StringName in all_but:
 		director.run.upgrades[id] = 3
-	global_script(&"Upgrades").call(&"apply", director.run.upgrades)
+	Upgrades.apply(director.run.upgrades)
 	var choices := 0
 	for room in 8:
 		await physics_frames(3)
-		if not FIGHTING.has(director.call(&"room_type")):
+		if not FIGHTING.has(director.room_type()):
 			if _a_door() == &"" or not await walk_through(_a_door()):
 				break
 			continue
@@ -238,7 +231,7 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 		for pickup: Node3D in _pickups():
 			if not await _open(pickup):
 				continue
-			var offered: Array = director.call(&"offered_upgrades")
+			var offered: Array = director.offered_upgrades()
 			var sorted := offered.map(func(id: StringName) -> String: return String(id))
 			sorted.sort()
 			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")

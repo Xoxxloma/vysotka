@@ -22,7 +22,7 @@ const AT_BRIGADE := {
 
 
 ## The Trio in her arena (as test_qa_boss_concierge), turned to the concierge for good.
-func _concierge(run_seed: int) -> Enemy:
+func _concierge(run_seed: int) -> Boss:
 	# Her check of documents off (as test_qa_boss_concierge's NO_CHECK): under her shield she never answers (§8яш.2).
 	await start_main(run_seed, CALM.merged({&"boss/switch_sec_1": 1.0, &"boss/concierge/check_first": 1000.0, &"boss/concierge/check_every": 1000.0}, true))
 	no_hit_stop()
@@ -32,17 +32,17 @@ func _concierge(run_seed: int) -> Enemy:
 	var middle := arena.get_bounds().get_center()
 	var hero_at := Vector3(middle.x - 3.0, 0.0, middle.y)
 	place_player(hero_at)
-	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = hero_at + Vector3(7.0, 0.0, 0.0)
 	waves.add_child(boss)
 	waves.track(boss)
 	var until := clock.now + 6.0
-	while clock.now < until and boss.get(&"persona") != &"cleaner":
+	while clock.now < until and boss.persona != &"cleaner":
 		await physics_frames(1)
 	knob(&"boss/switch_sec_1", 1000.0)
 	until = clock.now + 6.0
-	while clock.now < until and (boss.get(&"persona") != &"concierge" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and (boss.persona != &"concierge" or boss.is_glitching()):
 		await physics_frames(1)
 	return boss
 
@@ -98,7 +98,7 @@ func test_64_11_her_keys_answer_1_s_close() -> bool:
 
 
 func _brigade() -> Node:
-	for node in tree.get_nodes_in_group(&"brigades"):
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
 			return node
 	return null

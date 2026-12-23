@@ -66,7 +66,7 @@ func _perks() -> Script:
 
 
 func _buy(id: StringName) -> bool:
-	return bool(_perks().call(&"buy", id))
+	return MetaPerks.buy(id)
 
 
 static func _cost(id: StringName, count: int) -> int:
@@ -93,7 +93,7 @@ func _gone() -> void:
 
 ## The meta laid again by the steps now, as the shelter's door lays it.
 func _lay() -> void:
-	_perks().call(&"apply")
+	MetaPerks.apply()
 	await physics_frames(2)
 
 
@@ -180,15 +180,15 @@ func _placed(scene: PackedScene, at: Vector3) -> Enemy:
 # --- the armour ----------------------------------------------------------------------------
 
 func _armor() -> float:
-	return float(player.call(&"armor"))
+	return player.armor()
 
 
 func _max_armor() -> float:
-	return float(player.call(&"max_armor"))
+	return player.max_armor()
 
 
 func _refill() -> void:
-	player.call(&"refill_armor")
+	player.refill_armor()
 	await physics_frames(1)
 
 
@@ -205,8 +205,8 @@ static func _armor_total(steps: int) -> float:
 	return sum
 
 
-func _strike_node() -> Node:
+func _strike_node() -> Strike:
 	for node in player.find_children("*", "", true, false):
-		if node.has_method(&"is_winding_up"):
-			return node
+		if node is Strike:
+			return node as Strike
 	return null

@@ -49,7 +49,7 @@ func _a_door() -> StringName:
 
 ## Up the stairs (E at the way up) to tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -112,9 +112,9 @@ func test_the_belt_carries_the_hero_and_an_enemy() -> bool:
 	if belts.is_empty():
 		await _done()
 		return true
-	var belt := belts[0]
-	var way: Vector3 = belt.call(&"direction")
-	var length := float(belt.call(&"length"))
+	var belt := belts[0] as Conveyor
+	var way := belt.direction()
+	var length := belt.length()
 	# Upstream of its middle, a third of its length to ride.
 	var start := _middle_of(belt) - way * length * 0.3
 	place_player(start)
@@ -150,9 +150,9 @@ func test_the_dash_over_the_belt_as_over_the_floor() -> bool:
 	if belts.is_empty():
 		await _done()
 		return true
-	var belt := belts[0]
-	var way: Vector3 = belt.call(&"direction")
-	var length := float(belt.call(&"length"))
+	var belt := belts[0] as Conveyor
+	var way := belt.direction()
+	var length := belt.length()
 	# Against its way from near its end, along it from near its start: the whole dash on it.
 	var against := await _dash_from(_middle_of(belt) + way * (length * 0.5 - 0.6), -way)
 	var along := await _dash_from(_middle_of(belt) - way * (length * 0.5 - 0.6), way)
@@ -201,7 +201,7 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	if presses.is_empty():
 		await _done()
 		return true
-	var press := presses[0]
+	var press := presses[0] as MachinePress
 	var rect: Rect2 = press.get(&"rect")
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	# The hero and a brute in its zone, a creep outside it.
@@ -217,12 +217,12 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	var strikes := int(press.get(&"strikes"))
 	var hero_hp := player.health.hp
 	var outside_hp := (outside.get_node(^"Health") as Health).hp
-	var armor: Node = brute.call(&"armor") if brute.has_method(&"armor") else null
-	var armoured := armor != null and bool(armor.call(&"is_intact"))
+	var armor: BruteArmor = (brute as Brute).armor() if brute is Brute else null
+	var armoured := armor != null and armor.is_intact()
 	var until := clock.now + PERIOD * 2.0 + 0.5
 	while clock.now < until:
 		await physics_frames(1)
-		var lit := bool(press.call(&"is_warning"))
+		var lit := press.is_warning()
 		if lit and not was_lit:
 			lit_from.append(clock.now)
 		was_lit = lit
@@ -249,7 +249,7 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 	check(not is_instance_valid(brute) or (brute.get_node(^"Health") as Health).hp < (brute.get_node(^"Health") as Health).max_hp, "§8с.5 the press hits the enemies in its zone too")
 	check(armoured, "control: the brute's armour intact before the blow")
 	if armoured and is_instance_valid(armor):
-		check(not bool(armor.call(&"is_intact")), "§8с.12 the press breaks the brute's armour")
+		check(not armor.is_intact(), "§8с.12 the press breaks the brute's armour")
 	await _done()
 	return true
 
@@ -264,7 +264,7 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	if presses.is_empty():
 		await _done()
 		return true
-	var press := presses[0]
+	var press := presses[0] as MachinePress
 	var rect: Rect2 = press.get(&"rect")
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	# The way in: from the side of the zone with more free floor (east or west).
@@ -287,11 +287,11 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	for punch in 6:
 		await tap(&"punch")
 		await game_seconds(0.25)
-		if not is_instance_valid(creep) or bool(press.call(&"covers", creep.global_position)):
+		if not is_instance_valid(creep) or press.covers(creep.global_position):
 			knocked_in = is_instance_valid(creep)
 			break
 	check(knocked_in, "control: the creep knocked into the zone, the outline dark: %.2f s after the blow" % (clock.now - blow_0))
-	check(not bool(press.call(&"is_warning")) or not knocked_in, "control: knocked in before the outline lit")
+	check(not press.is_warning() or not knocked_in, "control: knocked in before the outline lit")
 	until = blow_0 + PERIOD + 0.5
 	while int(press.get(&"strikes")) == strikes and clock.now < until:
 		await physics_frames(1)
@@ -312,22 +312,22 @@ func test_nothing_lies_on_a_machine() -> bool:
 		return true
 	for key: StringName in knobs:
 		knob(key, knobs[key])
-	var belt := belts[0]
+	var belt := belts[0] as Conveyor
 	var rect: Rect2 = belt.get(&"rect")
 	var on_belt := _middle_of(belt)
-	place_player(on_belt + (belt.call(&"direction") as Vector3).cross(Vector3.UP) * 3.0)
-	var before := (director.call(&"get_pickups") as Array).size()
+	place_player(on_belt + belt.direction().cross(Vector3.UP) * 3.0)
+	var before := director.get_pickups().size()
 	# An elite: its drop (a module, §8а) where it dies.
 	var creep := spawn(&"creep", on_belt, false, true)
 	await physics_frames(2)
 	kill(creep)
 	await physics_frames(10)
-	var pickups: Array = director.call(&"get_pickups")
+	var pickups: Array = director.get_pickups()
 	check(pickups.size() > before, "control: a module dropped (loot/module_chance 1): %d" % pickups.size())
 	for i in range(before, pickups.size()):
 		var at := _flat((pickups[i] as Node3D).global_position)
 		check(not rect.grow(0.1).has_point(at), "§8с.12 a module dropped on the belt lies off it: %s, belt %s" % [at, rect])
-	var spot: Vector2 = director.call(&"upgrade_spot", rect.get_center())
+	var spot: Vector2 = director.upgrade_spot(rect.get_center())
 	check(not rect.grow(0.1).has_point(spot), "§8с.12 an upgrade aimed at the belt's middle lies off it: %s, belt %s" % [spot, rect])
 	await _done()
 	return true
@@ -365,7 +365,7 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 						pairs += 1
 						paired = true
 						var along: Vector2 = belt.get(&"along")
-						var end := b.get_center() + along * float(belt.call(&"length")) * 0.5
+						var end := b.get_center() + along * (belt as Conveyor).length() * 0.5
 						# §8с.13: the plate centred on the belt's end - 1 m over the belt, 1 m past it.
 						check(p.get_center().distance_to(end) <= 0.15, "§8с.13 seed %d room %d: the press's plate centred on the belt's end: plate %s, the end %s" % [run_seed, int(director.run.room), p.get_center(), end])
 			if FIGHTS.has(type) and (not belts.is_empty() or not presses.is_empty()):

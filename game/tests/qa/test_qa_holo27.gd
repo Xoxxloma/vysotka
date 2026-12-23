@@ -3,14 +3,9 @@
 ## The amber and no red of §8д.15-19: test_qa_colors.
 extends "res://tests/qa/qa_base.gd"
 
-const ADS := "res://art/holo_ads.gd"
 const BRANDS: Array[String] = ["ОБЕРЕГ", "СВЕТЛАЯ ПАМЯТЬ", "ХЛЕБ-СОЛЬ", "ПОКОЙ", "ПУТЁВКА"]
 const LETTERS_MAX := 14
 const LINES_MAX := 2
-
-
-func _ads() -> GDScript:
-	return load(ADS) as GDScript
 
 
 ## Whether `holo` shows `text` - a Label3D's or a TextMesh's (the brand under the product is a
@@ -38,17 +33,17 @@ static func _letters(line: String) -> int:
 ## The six ads, the five new brands among them; every slogan two lines of 14 letters at most,
 ## each with a gesture.
 func test_six_ads_their_slogans_and_gestures() -> bool:
-	var ids: Array = _ads().call(&"ids")
+	var ids: Array = HoloAds.ids()
 	check(ids.size() == 6, "§8як.12 six ads: %s" % [ids])
 	check(ids.has("horizon"), "§8як.12 «Горизонт» among them: %s" % [ids])
 	var brands: Array[String] = []
 	for id: Variant in ids:
-		var ad: Dictionary = _ads().call(&"of", String(id))
+		var ad: Dictionary = HoloAds.of(String(id))
 		var brand := ui_text(StringName(ad.get("brand", ""))) if ad.has("brand") else ""
 		if not brand.is_empty():
 			brands.append(brand.to_upper())
-		var slogans: Array = _ads().call(&"slogan_keys", String(id))
-		var gestures: Array = _ads().call(&"gestures", String(id))
+		var slogans: Array = HoloAds.slogan_keys(String(id))
+		var gestures: Array = HoloAds.gestures(String(id))
 		check(not slogans.is_empty(), "§8як.12 %s has its slogans" % id)
 		check(gestures.size() == slogans.size(), "§8як.12 %s: a gesture for each slogan: %d of %d" % [id, gestures.size(), slogans.size()])
 		for key: Variant in slogans:
@@ -86,7 +81,7 @@ func test_two_holograms_of_a_room_two_ads() -> bool:
 					ads.append(ad)
 					seen_ads[ad] = true
 					# Its brand shown (a label under the product).
-					var brand := ui_text(StringName((_ads().call(&"of", ad) as Dictionary).get("brand", "")))
+					var brand := ui_text(StringName(HoloAds.of(ad).get("brand", "")))
 					if not brand.is_empty():
 						check(_shows(holo, brand), "§8як.12 %s: the hologram of «%s» shows its brand" % [id, brand])
 				if holograms.size() >= 2:
@@ -164,7 +159,7 @@ func _watch(room: StringName, holograms: Array[Node], watched: Dictionary[String
 			if not is_instance_valid(holo) or wrong.has(holo):
 				continue
 			var slogan := holo.get(&"slogan") as Node3D
-			var says := bool(holo.call(&"phase_shows_slogan"))
+			var says := (holo as Hologram).phase_shows_slogan()
 			var phase := int(holo.get(&"phase"))
 			var seen := slogan != null and slogan.visible
 			if seen != says:

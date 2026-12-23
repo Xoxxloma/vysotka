@@ -15,20 +15,13 @@ const QUIET := {
 const PREFER: Array[StringName] = [&"karepin", &"reflex"]
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
 func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	global_script(&"MetaStore").set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 
 
 func _drop_test_meta() -> void:
-	global_script(&"MetaStore").set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
@@ -66,12 +59,12 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 	var forks := 0
 	for step in 16:
 		await physics_frames(3)
-		if director.call(&"room_type") == &"boss":
+		if director.room_type() == &"boss":
 			break
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(120.0)
 			await physics_frames(5)
-		for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+		for pickup: Node3D in director.get_upgrade_pickups():
 			place_player(pickup.global_position + Vector3(0.6, 0.0, 0.0))
 			await physics_frames(2)
 			var opened_at := Time.get_ticks_usec()
@@ -80,7 +73,7 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 			if director.state != RunDirector.State.CHOOSE:
 				failures.append("control: E by the upgrade opened no choice in %s" % room_label())
 				continue
-			var offered: Array = director.call(&"offered_upgrades")
+			var offered: Array = director.offered_upgrades()
 			var pick: StringName = offered[0]
 			for id in PREFER:
 				if offered.has(id):
@@ -122,7 +115,7 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 				check_eq(String(fork.get("taken", "")), String(kind), "§8b.24 the path taken")
 				var changed := types_of(director.plan().rooms) != before
 				check_eq(String(fork.get("change", "")) != "", changed, "§8b.18/24 the fork after room %d: a change written exactly when the run changed («%s»)" % [at, fork.get("change", "")])
-	check(director.call(&"room_type") == &"boss", "control: the walk reached the boss's room")
+	check(director.room_type() == &"boss", "control: the walk reached the boss's room")
 	check(choices >= 3 and forks >= 2, "control: %d choices, %d forks" % [choices, forks])
 	var karepin := int(taken.get(&"karepin", 0))
 	var reflex := int(taken.get(&"reflex", 0))
@@ -167,15 +160,15 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 		})
 		no_hit_stop()
 		if thrust > 0:
-			global_script(&"Upgrades").call(&"apply", {&"thrust": thrust})
+			Upgrades.apply({&"thrust": thrust})
 			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * (1.0 + 0.25 / 1.5), "control: «Тяга» ур. 2 (task 67) - the hero 8.17 m/s", 0.01)
-		var boss: Enemy = null
+		var boss: Boss = null
 		var until := clock.now + 6.0
 		while boss == null and clock.now < until:
 			await physics_frames(1)
 			for enemy in waves.get_enemies():
-				if is_instance_valid(enemy) and enemy.has_signal(&"persona_changed") and (enemy as Enemy).is_active():
-					boss = enemy
+				if is_instance_valid(enemy) and enemy is Boss and (enemy as Boss).is_active():
+					boss = enemy as Boss
 		check(boss != null, "control: she is in her room")
 		if boss == null:
 			await finish()
@@ -185,7 +178,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * share, HitInfo.KIND_MELEE, player))
 			until = clock.now + 4.0
 			await physics_frames(2)
-			while clock.now < until and bool(boss.call(&"is_glitching")):
+			while clock.now < until and boss.is_glitching():
 				await physics_frames(1)
 		check_eq(boss.get(&"persona"), &"concierge", "control: the concierge by the two early switches")
 		var top := 0.0
@@ -196,11 +189,11 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			if flat_distance(player.global_position, boss.global_position) < 9.0:
 				_off_from(boss, 12.0)
 			var pace := Vector2(boss.velocity.x, boss.velocity.z).length()
-			if pace > 0.1 and not bool(boss.call(&"is_glitching")):
+			if pace > 0.1 and not boss.is_glitching():
 				walked += 1
 				top = maxf(top, pace)
 		speeds.append(top)
-		global_script(&"Upgrades").call(&"clear")
+		Upgrades.clear()
 		await finish()
 		_drop_test_meta()
 	check(speeds[0] > 1.0, "control: she walked after the hero: %.2f m/s" % speeds[0])

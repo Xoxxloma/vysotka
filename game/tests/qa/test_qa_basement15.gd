@@ -15,28 +15,17 @@ const HP_GAIN := 25.0
 const BUYS := 2
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
-func _meta() -> Script:
-	return global_script(&"MetaStore")
-
-
 func _use_test_meta(scrap: int) -> void:
 	var path := qa_meta_path("basement15")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	_meta().set(&"path", path)
+	MetaStore.path = path
 	if scrap > 0:
-		_meta().call(&"add_scrap", scrap)
+		MetaStore.add_scrap(scrap)
 
 
 func _drop_test_meta() -> void:
-	var path: String = _meta().get(&"path")
-	_meta().set(&"path", "")
+	var path: String = MetaStore.path
+	MetaStore.path = ""
 	if not path.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
@@ -54,7 +43,7 @@ static func _kit_at(layout: RoomLayout, kit: String) -> Variant:
 
 
 func _in_basement() -> bool:
-	return bool(director.call(&"in_basement"))
+	return director.in_basement()
 
 
 ## 1-2: the template - no fight in it; one door, in the north wall, nothing
@@ -121,7 +110,7 @@ func test_the_basement_by_the_concept() -> bool:
 			continue
 		var name := String(node.name).to_lower()
 		check(not name.contains("upravdom_eye"), "§8з.2 no eye of the Housekeeper: %s" % node.name)
-		check(not node.is_in_group(&"led_boards"), "§8з.2 no board: %s" % node.name)
+		check(not node.is_in_group(LedBoard.GROUP), "§8з.2 no board: %s" % node.name)
 		check(not name.begins_with("lightposter") and not name.begins_with("paperposter"), "§8з.2 no poster: %s" % node.name)
 		var script := node.get_script() as Script
 		check(script == null or script.resource_path != "res://art/hologram.gd", "§8з.2 no hologram: %s" % node.name)
@@ -136,7 +125,7 @@ func test_the_run_opens_in_the_basement_its_door_up() -> bool:
 	await start_main(15002, IN)
 	await physics_frames(5)
 	check(_in_basement(), "§8з.3 the run opens in the basement")
-	var info: RoomInfo = director.call(&"room_info")
+	var info: RoomInfo = director.room_info()
 	check_eq(StringName(info.type), BASEMENT, "§8з.3 room_info: the basement")
 	check_eq(int(director.run.room), 0, "§8з.3 no room of the tier yet")
 	await game_seconds(5.0)
@@ -235,9 +224,9 @@ func _camera_distance() -> float:
 
 func _snap() -> void:
 	await physics_frames(2)
-	var rig: Variant = main.get(&"camera_rig")
-	if rig is Object and (rig as Object).has_method(&"snap_to_target"):
-		(rig as Object).call(&"snap_to_target")
+	var rig := main.get(&"camera_rig") as CameraRig
+	if rig != null:
+		rig.snap_to_target()
 	await physics_frames(2)
 
 

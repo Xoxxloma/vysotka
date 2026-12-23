@@ -79,7 +79,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 		await physics_frames(1)
 	kill(elite)
 	await physics_frames(3)
-	var boxes: Array = director.call(&"get_augment_pickups")
+	var boxes: Array = director.get_augment_pickups()
 	check_eq(boxes.size(), 1, "control: the elite's container")
 	await clear_room(120.0)
 	await physics_frames(5)
@@ -121,10 +121,10 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 ## A floor spot of the room 3 m and more from the stairs' way up and from every card.
 func _rest_spot() -> Vector3:
 	var away: Array[Vector3] = []
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit != null:
 		away.append(exit.global_position)
-	for card: Node3D in director.call(&"get_upgrade_pickups"):
+	for card: Node3D in director.get_upgrade_pickups():
 		away.append(card.global_position)
 	var half: Vector2 = arena.layout.size * 0.5
 	var best := Vector3.INF
@@ -148,7 +148,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	await start_main(67312, LOOP.merged({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true))
 	no_hit_stop()
 	await physics_frames(5)
-	check(bool(director.call(&"on_stairs")) and director.is_rest_room(), "control: the stairs, a rest room")
+	check(director.on_stairs() and director.is_rest_room(), "control: the stairs, a rest room")
 	var given := &"keen_eye"
 	_hold({given: 3})
 	var spot := _rest_spot()
@@ -162,7 +162,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
 	check(not director.run.upgrades.has(given), "§8яу.62 the card given up whole (its 3 levels)")
-	var offered: Array = director.call(&"offered_upgrades")
+	var offered: Array = director.offered_upgrades()
 	check(offered.size() == 3 and not offered.has(given), "§8яу.62 three in its place, not it: %s" % [offered])
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
@@ -237,7 +237,7 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	check(overlay.swap_screen.is_open(), "§8яу.64 his swap: the list of the cards held")
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
-	var offered: Array = director.call(&"offered_upgrades")
+	var offered: Array = director.offered_upgrades()
 	check(offered.size() == 3 and not offered.has(&"karepin"), "§8яу.64 three in place of «Карепин»: %s" % [offered])
 	for id: StringName in offered:
 		if int(Upgrades.card(director.run if director != null else null, id).get("level", -1)) >= 0:
@@ -312,12 +312,12 @@ func test_the_author_s_old_save() -> bool:
 	var ids: Array[StringName] = [&"tsiatim", &"nobrakes"]
 	var higher := 0
 	var rolls := 0
-	var rewards: Object = director.services.rewards
+	var rewards := director.services.rewards
 	# Each roll its own draw: the room's draws counted from 0, one more after each roll.
-	rewards.call(&"new_room")
+	rewards.new_room()
 	for _n in 500:
-		rewards.call(&"roll_levels", ids)
-		rewards.call(&"next_upgrade_draw")
+		rewards.roll_levels(ids)
+		rewards.next_upgrade_draw()
 		for id in ids:
 			rolls += 1
 			if Upgrades.offered_level(director.run, id) > 1:

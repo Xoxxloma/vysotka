@@ -288,8 +288,7 @@ func _owners_scene(models: float) -> void:
 	# §8яу.6: an overclocked chamber marked on the widget (its edge drawn by the widget itself).
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	await frames(2)
-	if widget.has_method(&"is_overclocked"):
-		check(bool(widget.call(&"is_overclocked", 2)), "§8яу.6 the widget marks the overclocked chamber (3)")
+	check(widget.is_overclocked(2), "§8яу.6 the widget marks the overclocked chamber (3)")
 	_scan("an overclocked chamber")
 	drum.advance(20.0)
 	drum.drum.hammer = 2

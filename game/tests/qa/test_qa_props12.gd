@@ -38,7 +38,7 @@ func _template_obstacles(layout: RoomLayout) -> Array[int]:
 
 
 func _footprint(name: String) -> Rect2:
-	return (load(CATALOG) as GDScript).call(&"footprint", name)
+	return Assemblies.footprint(name)
 
 
 func _layouts(knobs: Dictionary) -> Dictionary:

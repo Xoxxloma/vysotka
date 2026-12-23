@@ -103,8 +103,8 @@ func test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit() -> boo
 
 ## The first overheat (`first`, its row) after its series' N formations (the regroups not counted), N in phase
 ## 1's range, 4 s; the marks `marks_before` the phase's least, two lit while the 3rd formation ran; white; the line.
-func _check_first(brigade: Node, first: Array, marks_before: Vector2i) -> void:
-	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
+func _check_first(brigade: Brigade, first: Array, marks_before: Vector2i) -> void:
+	var lengths: Array = brigade.overheat.record()["lengths"]
 	var counted := _formations_before(float(first[0][0])) - int(first[0][3])
 	check(not lengths.is_empty() and counted == int(lengths[0]), "78.6 phase 1: the overheat after its series' N formations, regroups not counted: %d, N %s" % [counted, lengths])
 	check(counted >= AFTER_1 and counted <= MOST_1, "78.6 phase 1's series 3-6: %d" % counted)
@@ -116,8 +116,8 @@ func _check_first(brigade: Node, first: Array, marks_before: Vector2i) -> void:
 
 ## The second overheat (`both`, the two rows) its own N formations after the first; between them only
 ## the gather's breaks (a torn one's window aside).
-func _check_second(brigade: Node, both: Array) -> void:
-	var lengths: Array = (brigade.get(&"overheat") as Node).call(&"record")["lengths"]
+func _check_second(brigade: Brigade, both: Array) -> void:
+	var lengths: Array = brigade.overheat.record()["lengths"]
 	var second := _formations_before(float(both[1][0])) - _formations_before(float(both[0][0])) - (int(both[1][3]) - int(both[0][3]))
 	check(lengths.size() >= 2 and second == int(lengths[1]), "78.6 the count from nought: the next overheat its own N formations later: %d, N %s" % [second, lengths])
 	for row: Array in _breaks():
@@ -205,7 +205,7 @@ func _on_overheat(seconds: float) -> void:
 	var series: Node = brigade.get(&"series") if brigade != null else null
 	_seen.append([clock.now, "overheat", seconds, int(series.get(&"regrouped")) if series != null else 0])
 	if brigade != null:
-		print("NOTE §8яц.1 an overheat at %.2f s: phase %d, hurry %.2f, need %d" % [clock.now, int(brigade.get(&"phase")), float(brigade.get(&"hurry")), int(brigade.get(&"overheat").call(&"need"))])
+		print("NOTE §8яц.1 an overheat at %.2f s: phase %d, hurry %.2f, need %d" % [clock.now, brigade.phase, brigade.hurry, brigade.overheat.need()])
 
 
 func _on_line(text: String) -> void:
@@ -272,20 +272,20 @@ func _marks() -> Vector2i:
 	return Vector2i(marks.get_child_count(), lit)
 
 
-func _brigade() -> Node:
-	for node in tree.get_nodes_in_group(&"brigades"):
+func _brigade() -> Brigade:
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
-			return node
+			return node as Brigade
 	return null
 
 
 ## The Brigade's hall of tier 2, the Brigade in and held; null without it (as test_qa_brigade31).
-func _to_it(run_seed: int) -> Node:
+func _to_it(run_seed: int) -> Brigade:
 	MetaStore.reach_tier(2)
 	await start_main(run_seed, AT_IT)
 	no_hit_stop()
 	player.health.invulnerable = true
-	var brigade: Node = null
+	var brigade: Brigade = null
 	var until := clock.now + 6.0
 	while brigade == null and clock.now < until:
 		await physics_frames(1)

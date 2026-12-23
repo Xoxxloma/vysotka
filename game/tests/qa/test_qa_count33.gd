@@ -153,7 +153,7 @@ func _start(run_seed: int, tier: int, scale: float) -> void:
 
 
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
