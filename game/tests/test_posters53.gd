@@ -3,6 +3,7 @@
 ## «Уклон»), the long one whole on its card, in the notebook, on the run's end, «Прокачка», «Перемена» at 1600 x 900.
 extends TestCase
 
+const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 ## The posters' table: the card's id -> its name.
@@ -139,7 +140,7 @@ func test_every_card_has_its_poster() -> bool:
 		image = image.duplicate() as Image
 		if image.is_compressed():
 			image.decompress()
-		var from := int(image.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND) + 3)
+		var from := int(image.get_height() * (1.0 - CARD_POSTER.BAND) + 3)
 		var lums: Array[float] = []
 		var red := 0
 		for y in range(from, image.get_height() - 2, 6):
@@ -206,12 +207,12 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		check(view.encloses(button.get_global_rect()), "%s: its card on the screen: %s" % [kind, button.get_global_rect()])
 		var title := poster.find_child("Title", true, false) as Label
 		check(title != null and title.text == "«%s»" % card["title"], "%s: its name in the band" % kind)
-		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CardChoiceScreen.POSTER_BAND)), Vector2(poster.size.x, poster.size.y * CardChoiceScreen.POSTER_BAND))
+		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CARD_POSTER.BAND)), Vector2(poster.size.x, poster.size.y * CARD_POSTER.BAND))
 		for label_name: String in ["Title", "Slogan"]:
 			var label := poster.find_child(label_name, true, false) as Label
 			if label != null and label.visible:
 				check(band.grow(1.0).encloses(label.get_global_rect()), "%s: its %s inside the band: %s in %s" % [kind, label_name, label.get_global_rect(), band])
-				check(_line_width(label) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width" % [kind, label_name])
+				check(_line_width(label) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "%s: its %s in the band's width" % [kind, label_name])
 		var under := poster.get_global_rect().end.y - 0.5
 		var line := button.find_child("Line", true, false) as Label
 		check(line != null and line.text == CardChoiceScreen.typeset(String(card["line"])), "%s: its line of effect" % kind)
@@ -257,8 +258,8 @@ func test_the_43_fit_three_by_three_at_1600_by_900() -> bool:
 				if label == null or not label.visible:
 					continue
 				var px := label.get_theme_font_size(&"font_size")
-				check(_line_width(label) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [ids[index], label_name, _line_width(label), px])
-				check(px >= (CardChoiceScreen.POSTER_NAME_MIN if label_name == "Title" else CardChoiceScreen.POSTER_NAME_MIN - 2), "%s: its %s no smaller than the least: %d" % [ids[index], label_name, px])
+				check(_line_width(label) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "%s: its %s in the band's width: %.0f px at %d" % [ids[index], label_name, _line_width(label), px])
+				check(px >= (CARD_POSTER.NAME_MIN if label_name == "Title" else CARD_POSTER.NAME_MIN - 2), "%s: its %s no smaller than the least: %d" % [ids[index], label_name, px])
 			var line := button.find_child("Line", true, false) as Label
 			check(line != null and button.get_global_rect().grow(0.5).encloses(line.get_global_rect()), "%s: its line of effect inside its card" % ids[index])
 		var keys := screen.find_child("Keys", true, false) as Control
@@ -280,16 +281,16 @@ func test_a_band_reads_with_no_slogan() -> bool:
 	add_node(holder)
 	var row := HBoxContainer.new()
 	holder.add_child(row)
-	var bare := CardChoiceScreen._poster(texture, "«%s»" % RENAMED[LONG], "")
-	var said := CardChoiceScreen._poster(texture, "«%s»" % RENAMED[LONG], "Сначала каска, потом подвиг")
+	var bare := CARD_POSTER.poster(texture, "«%s»" % RENAMED[LONG], "")
+	var said := CARD_POSTER.poster(texture, "«%s»" % RENAMED[LONG], "Сначала каска, потом подвиг")
 	row.add_child(bare)
 	row.add_child(said)
 	await frames(3)
 	for poster: TextureRect in [bare, said]:
-		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CardChoiceScreen.POSTER_BAND)), Vector2(poster.size.x, poster.size.y * CardChoiceScreen.POSTER_BAND))
+		var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CARD_POSTER.BAND)), Vector2(poster.size.x, poster.size.y * CARD_POSTER.BAND))
 		var title := poster.find_child("Title", true, false) as Label
 		var slogan := poster.find_child("Slogan", true, false) as Label
-		check_eq(poster.size, CardChoiceScreen.POSTER_SIZE, "the poster its size with %s" % ("a slogan" if poster == said else "no slogan"))
+		check_eq(poster.size, CARD_POSTER.SIZE, "the poster its size with %s" % ("a slogan" if poster == said else "no slogan"))
 		check(band.grow(1.0).encloses(title.get_global_rect()), "the name inside the band: %s in %s" % [title.get_global_rect(), band])
 		if poster == bare:
 			check(not slogan.is_visible_in_tree(), "no slogan: no line of it")
@@ -311,7 +312,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 	check(title != null and title.text == "«Техника безопасности»", "the name on its card")
 	if title != null:
 		var px := title.get_theme_font_size(&"font_size")
-		check(px >= CardChoiceScreen.POSTER_NAME_MIN and _line_width(title) <= poster.size.x - CardChoiceScreen.POSTER_PAD * 2.0 + 0.5, "task 53: «Техника безопасности» one line of the band: %.0f px wide at %d" % [_line_width(title), px])
+		check(px >= CARD_POSTER.NAME_MIN and _line_width(title) <= poster.size.x - CARD_POSTER.PAD * 2.0 + 0.5, "task 53: «Техника безопасности» one line of the band: %.0f px wide at %d" % [_line_width(title), px])
 	screen.queue_free()
 	# The run's end (SummaryPlate: RunCards).
 	var plate := SummaryPlate.new()

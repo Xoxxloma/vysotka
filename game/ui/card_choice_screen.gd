@@ -26,11 +26,8 @@ const CARD_MARGIN_BOTTOM := 28.0
 const EMBLEM_SIZE := 200.0
 ## An augmentation's icon in its frame, a share of the frame.
 const ICON_SHARE := 0.56
-## The posters: their size on a card (2:3, small enough for the level row under it), their band's share (the
-## tool's BAND), a poster card's size, the band's inks (a dark brown on the cream: no red) and type sizes;
-## the name's size down to POSTER_NAME_MIN to fit.
-const POSTER_SIZE := Vector2(240.0, 360.0)
-const POSTER_BAND := 0.16
+## The posters (their size, band, inks and type: CARD_POSTER), a poster card's size.
+const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
 ## The effect's line under a poster: in this many lines, its font down to FONT_SMALL less LINE_SHRINK; a
 ## line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller when that is enough.
@@ -39,12 +36,6 @@ const LINE_SHRINK := 3
 const POSTER_LINES_SHORT := 3
 ## The overclock's note («сразу перепрошьёт «…»») a line, down to FONT_SMALL less this.
 const NOTE_SHRINK := 4
-const POSTER_INK := Color(0.17, 0.12, 0.08)
-const POSTER_INK_SOFT := Color(0.33, 0.24, 0.15)
-const POSTER_NAME_FONT := 21
-const POSTER_NAME_MIN := 15
-const POSTER_SLOGAN_FONT := 16
-const POSTER_PAD := 10.0
 const SLOGAN_KEY := "UPGRADE_%s_SLOGAN"
 const NAME_WIDTH := 172.0
 ## A trophy's gear (§8щ.4): its name inside the inner ring (0.7 of the frame's
@@ -283,62 +274,6 @@ func card_poster(index: int) -> TextureRect:
 	return button.find_child("Poster", true, false) as TextureRect if button != null else null
 
 
-## A poster with `title` and `slogan` set in its cream band.
-static func _poster(texture: Texture2D, title_text: String, slogan_text: String) -> TextureRect:
-	var art := TextureRect.new()
-	art.name = "Poster"
-	art.texture = texture
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.custom_minimum_size = POSTER_SIZE
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var band := VBoxContainer.new()
-	band.name = "Band"
-	band.anchor_left = 0.0
-	band.anchor_right = 1.0
-	band.anchor_top = 1.0 - POSTER_BAND
-	band.anchor_bottom = 1.0
-	band.offset_left = POSTER_PAD
-	band.offset_right = -POSTER_PAD
-	band.alignment = BoxContainer.ALIGNMENT_CENTER
-	band.add_theme_constant_override(&"separation", 0)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.add_child(band)
-	var title := UiStyle.label(title_text, POSTER_NAME_FONT, POSTER_INK)
-	title.name = "Title"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override(&"font", HudDial.plate_font(true, false))
-	title.add_theme_constant_override(&"outline_size", 0)
-	_fit_line(title, POSTER_SIZE.x - POSTER_PAD * 2.0, POSTER_NAME_FONT, POSTER_NAME_MIN)
-	band.add_child(title)
-	var slogan := UiStyle.label(slogan_text, POSTER_SLOGAN_FONT, POSTER_INK_SOFT)
-	slogan.name = "Slogan"
-	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	slogan.add_theme_constant_override(&"outline_size", 0)
-	slogan.visible = not slogan_text.is_empty()
-	_fit_line(slogan, POSTER_SIZE.x - POSTER_PAD * 2.0, POSTER_SLOGAN_FONT, POSTER_NAME_MIN - 2)
-	band.add_child(slogan)
-	return art
-
-
-## One line in `width`: its font smaller down to `least` while it is wider.
-static func _fit_line(label: Label, width: float, most: int, least: int) -> void:
-	var font := label.get_theme_font(&"font")
-	var px := most
-	while px > least and font != null and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		px -= 1
-	label.add_theme_font_size_override(&"font_size", px)
-
-
-## Wrapped in `width`: its font smaller down to `least` while it takes more than `lines` lines.
-static func _fit_lines(label: Label, width: float, lines: int, most: int, least: int) -> void:
-	var font := label.get_theme_font(&"font")
-	var px := most
-	while px > least and font != null and font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, width, px).y > font.get_height(px) * lines + 0.5:
-		px -= 1
-	label.add_theme_font_size_override(&"font_size", px)
-
-
 ## Under a poster (its name on it) the line smaller, in POSTER_LINES lines, so the keys' line stays over the
 ## HUD's hints; in POSTER_LINES_SHORT a pixel smaller when that is enough; `noted` (the overclock's note under
 ## it, a line of its own) a line fewer.
@@ -356,10 +291,10 @@ static func _fit_poster_line(line: Label, noted: bool, extra: int = 0) -> void:
 		line.add_theme_font_size_override(&"font_size", px)
 		return
 	if noted:
-		_fit_lines(line, wide, POSTER_LINES_SHORT - 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+		CARD_POSTER.fit_lines(line, wide, POSTER_LINES_SHORT - 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
 		return
 	var short := _fits_in(line.text, font, wide, UiStyle.FONT_SMALL - 1, POSTER_LINES_SHORT + 1) and not _fits_in(line.text, font, wide, UiStyle.FONT_SMALL, POSTER_LINES_SHORT + 1)
-	_fit_lines(line, wide, POSTER_LINES_SHORT if short else POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - (1 if short else LINE_SHRINK))
+	CARD_POSTER.fit_lines(line, wide, POSTER_LINES_SHORT if short else POSTER_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - (1 if short else LINE_SHRINK))
 
 
 ## True when `text` in `font` at `px` wraps in `width` to fewer than `lines` lines.
@@ -482,7 +417,7 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 	if has_poster:
 		_fit_poster_line(line, bool(card.get("note_overclock", false)), level_lines)
 	else:
-		_fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
+		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
 
 
@@ -499,7 +434,7 @@ static func _card_note(column: VBoxContainer, card: Dictionary, kind: StringName
 	var note := _card_label("Note", note_text, UiStyle.FONT_SMALL, note_color)
 	note.visible = not note_text.is_empty()
 	if card.get("note_overclock", false):
-		_fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
+		CARD_POSTER.fit_lines(note, CARD_SIZE.x - 40.0, 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
 	column.add_child(note)
 
 
@@ -584,7 +519,7 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 	if poster != null:
 		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
-		holder.add_child(_poster(poster, TITLE_FORMAT % str(card.get("title", "")), slogan_of(id)))
+		holder.add_child(CARD_POSTER.poster(poster, TITLE_FORMAT % str(card.get("title", "")), slogan_of(id)))
 	else:
 		var frame := CardFrame.new()
 		frame.name = "Frame"

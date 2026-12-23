@@ -55,6 +55,8 @@ const SLOT_EMPTY_LINE_KEY := &"BUILD_SLOT_EMPTY_LINE"
 const SLOT_LOCKED_LINE_KEY := &"BUILD_SLOT_LOCKED_LINE"
 const TROPHY_NOTE_KEY := &"CARD_TROPHY_PASSIVE"
 const TROPHY := preload("res://ui/trophy_slots.gd")
+## An upgrade's poster and the fitting of a card's lines (shared with the choice of cards).
+const CARD_POSTER := preload("res://ui/card_poster.gd")
 ## A slot: its socket, its cell's width, its name's smallest letters; the gap
 ## between the drum and the slots.
 const SLOT_ICON := 48.0
@@ -415,7 +417,7 @@ func _small_card(item: Dictionary) -> Button:
 	if poster != null:
 		var top := AtlasTexture.new()
 		top.atlas = poster
-		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND))
+		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CARD_POSTER.BAND))
 		var art := TextureRect.new()
 		art.name = "Art"
 		art.texture = top
@@ -598,7 +600,7 @@ func _detail_frame(holder: CenterContainer, kind: StringName) -> CardFrame:
 func _detail_line(card: Dictionary) -> void:
 	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, KIT.PAPER)
 	line.name = "Line"
-	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
+	CARD_POSTER.fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
 
 
@@ -658,7 +660,7 @@ func _show_detail(index: int) -> void:
 	var holder := _detail_holder()
 	var poster: Texture2D = item["poster"]
 	if poster != null:
-		holder.add_child(CardChoiceScreen._poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
+		holder.add_child(CARD_POSTER.poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
 	else:
 		var frame := _detail_frame(holder, card["kind"])
 		frame.overclocked = bool(card.get("overclocked", false))

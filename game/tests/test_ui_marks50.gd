@@ -3,6 +3,7 @@
 ## contour on the chamber's edge and the card, with a shape of its own besides the colour (art bible §2.6).
 extends TestCase
 
+const CARD_POSTER := preload("res://ui/card_poster.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const QaColors := preload("res://tests/qa/qa_colors.gd")
@@ -70,8 +71,8 @@ func test_the_marks_wear_no_signal() -> bool:
 func test_three_marks_fit_by_the_name_on_a_card() -> bool:
 	var pips := add_node(_pips(1, 2, 2)) as Control
 	var room := pips.get_combined_minimum_size()
-	check(room.x <= CardChoiceScreen.POSTER_SIZE.x * 0.5, "three fit in half the poster's width: %.0f px of %.0f" % [room.x, CardChoiceScreen.POSTER_SIZE.x])
-	check(room.y <= CardChoiceScreen.POSTER_SIZE.y * CardChoiceScreen.POSTER_BAND, "and a line's height: %.0f px" % room.y)
+	check(room.x <= CARD_POSTER.SIZE.x * 0.5, "three fit in half the poster's width: %.0f px of %.0f" % [room.x, CARD_POSTER.SIZE.x])
+	check(room.y <= CARD_POSTER.SIZE.y * CARD_POSTER.BAND, "and a line's height: %.0f px" % room.y)
 	check(room.x <= CardChoiceScreen.NAME_WIDTH, "and in a frame card's name's width: %.0f px of %.0f" % [room.x, CardChoiceScreen.NAME_WIDTH])
 	return true
 

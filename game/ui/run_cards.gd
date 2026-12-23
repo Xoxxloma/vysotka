@@ -3,6 +3,8 @@
 ## trophy slots on the heading's line (§8яф.6). Display only: no focus, no mouse.
 extends VBoxContainer
 
+const CARD_POSTER := preload("res://ui/card_poster.gd")
+
 ## The pause's inks and plates (§8н.3).
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const TROPHY := preload("res://ui/trophy_slots.gd")
@@ -248,7 +250,7 @@ static func card_view(id: StringName, times: int) -> Control:
 	if poster != null:
 		var top := AtlasTexture.new()
 		top.atlas = poster
-		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CardChoiceScreen.POSTER_BAND))
+		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CARD_POSTER.BAND))
 		var art := TextureRect.new()
 		art.name = "Art"
 		art.texture = top

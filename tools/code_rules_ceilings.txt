@@ -1893,7 +1893,6 @@ private | game/tests/test_overlays_t2.gd | 6 | game-developer | step 6
 private | game/tests/test_palace_art105.gd | 2 | game-developer | step 6
 private | game/tests/test_palace_rooms105.gd | 1 | game-developer | step 6
 private | game/tests/test_passes21.gd | 1 | game-developer | step 6
-private | game/tests/test_posters53.gd | 2 | game-developer | step 6
 private | game/tests/test_prop_preload.gd | 2 | game-developer | step 6
 private | game/tests/test_prop_scale.gd | 5 | game-developer | step 6
 private | game/tests/test_psych50.gd | 2 | game-developer | step 6
@@ -1941,7 +1940,6 @@ private | game/tests/test_wide_corridor_trap78.gd | 2 | game-developer | step 6
 private | game/tests/test_workshop_enemies.gd | 2 | game-developer | step 6
 private | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
 private | game/ui/drum_dial_look.gd | 20 | game-developer-3 | step 5
-private | game/ui/pause_build_screen.gd | 2 | game-developer-3 | step 5
 pub-size | game/autoload/events.gd | 75 | game-developer | step 1
 pub-size | game/autoload/settings.gd | 60 | game-developer | step 1
 pub-size | game/core/save/meta_store.gd | 59 | game-developer | step 1
