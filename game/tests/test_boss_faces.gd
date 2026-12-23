@@ -107,7 +107,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	_player.global_position = near
 	boss.perform(Boss.MOP)
 	await _run(boss.tune(&"boss/cleaner/sweep_windup") + 0.05, false)
-	check_near(float(_taken.get(Boss.MOP_TAG, 0.0)), boss.tune(&"boss/cleaner/sweep_damage"), "§7а.4 the sweep: 22", 0.01)
+	check_near(float(_taken.get(HitInfo.TAG_MOP, 0.0)), boss.tune(&"boss/cleaner/sweep_damage"), "§7а.4 the sweep: 22", 0.01)
 	var wet := WaterPuddle.all(boss).filter(func(puddle: WaterPuddle) -> bool: return puddle.is_wet())
 	check(wet.size() >= 2 and wet.size() <= 3, "§7а.4 2-3 wet zones after it: %d" % wet.size())
 	if not wet.is_empty():
