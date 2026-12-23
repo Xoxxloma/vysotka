@@ -128,7 +128,7 @@ STEP = re.compile(r"^step [1-6]$")
 # The plan's step that brings a row to 0 (docs/tasks/112_target_plan.md §4): by the rule when the plan names it,
 # else by the file's layer (tools/layers.txt), the shared layer by its folder; tests - step 6.
 RULE_STEP = {"health-write": 1, "foreign-emit": 1, "extends-chain": 1, "init-super": 1, "tuning-flag": 3, "cycle-files": 4,
-             "tick-search": 5, "legacy-pins": 6, "legacy-knobs": 6, "test-default-literal": 6, "test-only-api": 6}
+             "legacy-pins": 6, "legacy-knobs": 6, "test-default-literal": 6, "test-only-api": 6}
 LAYER_STEP = {"core": 1, "actors": 1, "systems": 2, "run": 3, "world": 4, "present": 5, "app": 5}
 SHARED_STEP = {"drum": 2, "waves": 2, "run": 3, "rooms": 4, "enemies": 1, "combat": 1, "player": 1}
 # The test runner and its base: they compile before the autoloads and reach them by name (§3.1).

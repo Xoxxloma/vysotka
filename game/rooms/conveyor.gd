@@ -137,11 +137,9 @@ func _carry(body: CharacterBody3D, step: Vector3) -> void:
 		return
 	if body is Hero and (body as Hero).is_dashing():
 		return
-	var enemy := body as Actor
-	if enemy != null and body is not Hero and (enemy.health == null or enemy.health.is_dead()):
-		return
-	var health := body.get_node_or_null(^"Health") as Health
-	if health != null and health.is_dead():
+	# Nobody dead, nor an enemy not set up yet (no health): the body's own `health` field (§11.2: no search).
+	var actor := body as Actor
+	if actor != null and (actor.health.is_dead() if actor.health != null else body is not Hero):
 		return
 	body.move_and_collide(step)
 

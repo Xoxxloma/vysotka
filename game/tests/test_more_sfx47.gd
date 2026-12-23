@@ -48,19 +48,24 @@ func _layout(id: StringName, surface: StringName = RoomLayout.SURFACE_TILES, pat
 	return layout
 
 
+## The step's sound at `here` on `layout`, the scene's decrees and puddles as the hero's sounds keep them.
+func _step_on(layout: RoomLayout, here: Vector3) -> StringName:
+	return HERO_WORLD.step_of(layout, here, tree.get_nodes_in_group(Decree.GROUP), tree.get_nodes_in_group(WaterPuddle.GROUP))
+
+
 func test_the_steps_by_the_floor_of_the_place() -> bool:
 	var here := Vector3(0.0, 0.0, 0.0)
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS), here, tree.root), &"step_wood", "47.7b No. 3: the flats' parquet")
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS), here, tree.root), &"step_concrete", "No. 1: the stairs' concrete")
-	check_eq(HERO_WORLD.step_of(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT), here, tree.root), &"step_metal", "No. 2: a duct's tin")
-	check_eq(HERO_WORLD.step_of(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here, tree.root), &"step_grate", "No. 4: the workshops' grating")
-	check_eq(HERO_WORLD.step_of(_layout(RoofRoom.ID), here, tree.root), &"step_grate", "and the roof's")
-	check_eq(HERO_WORLD.step_of(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here, tree.root), &"step_concrete", "the basement's concrete")
+	check_eq(_step_on(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.FLATS), here), &"step_wood", "47.7b No. 3: the flats' parquet")
+	check_eq(_step_on(_layout(&"kitchen_v2", RoomLayout.SURFACE_TILES, Tiers.STAIRS), here), &"step_concrete", "No. 1: the stairs' concrete")
+	check_eq(_step_on(_layout(&"vent_ducts", RoomLayout.SURFACE_DUCT, Tiers.VENT), here), &"step_metal", "No. 2: a duct's tin")
+	check_eq(_step_on(_layout(&"t2_lathe_hall", RoomLayout.SURFACE_FACTORY), here), &"step_grate", "No. 4: the workshops' grating")
+	check_eq(_step_on(_layout(RoofRoom.ID), here), &"step_grate", "and the roof's")
+	check_eq(_step_on(_layout(Basement.ID, RoomLayout.SURFACE_CONCRETE), here), &"step_concrete", "the basement's concrete")
 	# A flood's water under him (any decree that says so).
 	var water := WetDecree.new()
 	water.add_to_group(Decree.GROUP)
 	add_node(water)
-	check_eq(HERO_WORLD.step_of(_layout(&"kitchen_v2"), here, tree.root), &"step_water", "No. 5: in the water")
+	check_eq(_step_on(_layout(&"kitchen_v2"), here), &"step_water", "No. 5: in the water")
 	return true
 
 
@@ -125,8 +130,8 @@ func test_a_belt_s_carry_is_no_step() -> bool:
 		for id in ids:
 			all += files.play_count(id)
 		return all
-	check(HERO_WORLD.on_belt(audio, hero.global_position), "control: he stands on the belt")
-	check(not HERO_WORLD.on_belt(audio, Vector3(0.0, 0.0, 5.0)), "control: the floor beside it is no belt")
+	check(HERO_WORLD.on_belt(tree.get_nodes_in_group(Conveyor.GROUP), hero.global_position), "control: he stands on the belt")
+	check(not HERO_WORLD.on_belt(tree.get_nodes_in_group(Conveyor.GROUP), Vector3(0.0, 0.0, 5.0)), "control: the floor beside it is no belt")
 	var before: int = count.call()
 	# Standing, carried 4 m/s for 5 m: no stride of his.
 	hero.velocity = Vector3.ZERO

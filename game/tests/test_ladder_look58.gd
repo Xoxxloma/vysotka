@@ -113,7 +113,7 @@ func test_a_false_zone_gets_the_static_contour_outside_its_red() -> bool:
 	add_node(look)
 	var zone := RadiusZone.new()
 	zone.radius = 1.5
-	zone.add_to_group(LIE_LOOK.GROUP)
+	zone.add_to_group(Groups.LIE_ZONES)
 	add_node(zone)
 	zone.global_position = Vector3(2.0, 0.0, -1.0)
 	await frames(2)
@@ -148,7 +148,7 @@ func test_a_false_zone_of_a_shape_and_one_without_yet() -> bool:
 	var look: Node = LIE_LOOK.new()
 	add_node(look)
 	var zone := OutlineZone.new()
-	zone.add_to_group(LIE_LOOK.GROUP)
+	zone.add_to_group(Groups.LIE_ZONES)
 	add_node(zone)
 	await frames(2)
 	check(zone.get_node_or_null(LIE_LOOK.CONTOUR_NAME) == null, "no shape yet: no contour yet")

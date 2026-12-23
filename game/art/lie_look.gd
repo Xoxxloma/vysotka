@@ -1,12 +1,10 @@
 ## The false zone's contour (rules §8яу.40, «Ложь»): round a false red zone's rim a band of the glitch's
 ## running static between two thin white lines on a dark backing; still white dashes with the screen's glitches
-## off (§8н.15б). A watcher giving every node of GROUP its contour; no class_name: preload("res://art/lie_look.gd").
+## off (§8н.15б). A watcher giving every node of Groups.LIE_ZONES its contour; no class_name: preload("res://art/lie_look.gd").
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
 const FALSE_ZONE := preload("res://core/false_zone.gd")
-## The game's false zones (psychosis_ladder.gd).
-const GROUP := &"lie_zones"
 const CONTOUR_NAME := "LieContour"
 ## The band round the zone's edge, m out from it: the dark backing from BACK_IN
 ## to BACK_OUT; the static from STRIPE_IN to STRIPE_OUT (outside the red rim,
@@ -65,7 +63,7 @@ void fragment() {
 static var _material: ShaderMaterial
 static var _warmed: bool = false
 
-## The zones (GROUP, kept: engineering §11.2) and the contour each was given (its instance id -> contour).
+## The zones (Groups.LIE_ZONES, kept: engineering §11.2) and the contour each was given (its instance id -> contour).
 var _zones: GroupList
 var _contours: Dictionary[int, MeshInstance3D] = {}
 
@@ -96,7 +94,7 @@ static func still() -> bool:
 
 func _ready() -> void:
 	name = "LieLook"
-	_zones = GroupList.new(get_tree(), GROUP, FALSE_ZONE)
+	_zones = GroupList.new(get_tree(), Groups.LIE_ZONES, FALSE_ZONE)
 
 
 func _process(_delta: float) -> void:
@@ -233,10 +231,11 @@ static func _fade(zone: Node3D, contour: MeshInstance3D) -> void:
 	contour.set_instance_shader_parameter(&"fade", fade)
 
 
-## Once a ladder stands (a run's start), the material warmed before the camera.
+## Once a ladder stands (a run's start), the material warmed before the camera. Each frame till then: the group's
+## count, not a search (engineering §11.2).
 func _warm_by_camera() -> void:
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if camera == null or get_tree().get_first_node_in_group(Groups.PSYCHOSIS_LADDER) == null:
+	if camera == null or get_tree().get_node_count_in_group(Groups.PSYCHOSIS_LADDER) == 0:
 		return
 	warm(self, camera.global_position - camera.global_basis.z * 4.0)
 

@@ -1,6 +1,6 @@
 ## Rules §8яу.36-47: the psychosis ladder - 20 «Шум», 40 «Двоение», 60 «Подмена», 80 «Ложь», piling
 ## up, only in the drum's loop; a boss himself takes «Злые» only. The look's contract: the group
-## Groups.PSYCHOSIS_LADDER, step(), step_changed, swap_started, LIE_GROUP zones; its step for the world in
+## Groups.PSYCHOSIS_LADDER, step(), step_changed, swap_started, Groups.LIE_ZONES zones; its step for the world in
 ## PsychosisLive.ladder_step() (the boards' «Шум»: LedBoard). No class_name: preload.
 extends Node
 
@@ -9,7 +9,6 @@ signal step_changed(step: int, previous: int)
 ## «Подмена» comes into `room` (the arena): as the step is reached and with each wave on it.
 signal swap_started(room: Node)
 
-const LIE_GROUP := &"lie_zones"
 const CAPTIONS: Array[StringName] = [&"PSY_STEP_NOISE", &"PSY_STEP_DOUBLE", &"PSY_STEP_SWAP", &"PSY_STEP_LIE"]
 const TABLE_KEYS: Array[StringName] = [&"PSY_TABLE_NOISE", &"PSY_TABLE_DOUBLE", &"PSY_TABLE_SWAP", &"PSY_TABLE_LIE"]
 const TUNING: Dictionary[StringName, float] = {
@@ -306,7 +305,7 @@ func _apart(at: Vector3, radius: float, real: Array[Rect2]) -> bool:
 
 
 func _clear_lies() -> void:
-	for zone in get_tree().get_nodes_in_group(LIE_GROUP) if is_inside_tree() else []:
+	for zone in get_tree().get_nodes_in_group(Groups.LIE_ZONES) if is_inside_tree() else []:
 		zone.queue_free()
 
 
@@ -315,7 +314,7 @@ func _on_dashed() -> void:
 	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
 	if hero == null:
 		return
-	for zone in get_tree().get_nodes_in_group(LIE_GROUP):
+	for zone in get_tree().get_nodes_in_group(Groups.LIE_ZONES):
 		if not zone.is_queued_for_deletion() and zone is LIE_ZONE and (zone as LIE_ZONE).covers(hero.global_position):
 			lie_dashes += 1
 			return

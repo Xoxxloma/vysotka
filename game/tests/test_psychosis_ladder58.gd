@@ -263,12 +263,12 @@ func test_the_false_zones() -> bool:
 	var creep := _creep(Vector3(12.0, 0.0, 0.0))
 	_at(70.0)
 	_ladder.call(&"_tick_lies", 7.0)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "under 80: none")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "under 80: none")
 	_at(85.0)
 	_ladder.call(&"_tick_lies", 5.9)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 not before its 6 s")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "§8яу.40 not before its 6 s")
 	_ladder.call(&"_tick_lies", 0.2)
-	var zones := _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP)
+	var zones := _player.get_tree().get_nodes_in_group(Groups.LIE_ZONES)
 	check_eq(zones.size(), 1, "§8яу.40 a false zone every 6 s")
 	var zone := zones[0] as Node3D if not zones.is_empty() else null
 	check(zone != null and zone.global_position.distance_to(_player.global_position) <= 3.01, "by the hero")
@@ -291,11 +291,11 @@ func test_the_false_zones() -> bool:
 		check(gap >= 3.0 - 0.15, "§8яу.40 3 m off it: %.2f" % gap)
 	real.visible = false
 	# A boss's room: none.
-	for node in _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP):
+	for node in _player.get_tree().get_nodes_in_group(Groups.LIE_ZONES):
 		node.free()
 	Events.tier_room_started.emit(Contracts.room({"type": Tiers.BOSS}))
 	_ladder.call(&"_tick_lies", 7.0)
-	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 none in a boss's room")
+	check(_player.get_tree().get_nodes_in_group(Groups.LIE_ZONES).is_empty(), "§8яу.40 none in a boss's room")
 	return true
 
 

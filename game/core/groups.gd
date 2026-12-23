@@ -30,6 +30,8 @@ const RUN_OVERLAY := &"run_overlay"
 const WAVE_DIRECTORS := &"wave_directors"
 ## The psychosis ladder (§8яу): its looks over the room and the HUD's bar find it here.
 const PSYCHOSIS_LADDER := &"psychosis_ladder"
+## The ladder's false zones (§8яу.40, LieZone, any FalseZone): LieLook draws their contour, the ladder counts them.
+const LIE_ZONES := &"lie_zones"
 ## The room's things broken by blows (KitItem; Breakables reads their break_class).
 const BREAKABLE := &"breakable"
 ## The hall's goal boards (HallBoard): the Brigade's wall board is never one of them.

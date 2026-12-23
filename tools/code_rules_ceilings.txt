@@ -2455,7 +2455,6 @@ test-skip | game/tests/test_support.gd | 1 | game-developer | step 6
 test-skip | game/tests/test_t2_fixes30.gd | 2 | game-developer | step 6
 test-skip | game/tests/test_t2_rooms24.gd | 1 | game-developer | step 6
 test-skip | game/tests/test_task4_models.gd | 3 | game-developer | step 6
-tick-search | game/audio/audio_director.gd | 1 | game-developer | step 5
 tier-compare | game/audio/audio_director.gd | 2 | game-developer | step 5
 tier-compare | game/drum/module_levels.gd | 2 | game-developer | step 2
 tier-compare | game/run/house_stage.gd | 1 | game-developer | step 3

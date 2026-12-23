@@ -24,13 +24,21 @@ var _psychosis: float = 0.0
 var _room: int = 0
 ## The psychosis breaking down - as last seen (§8яу.1).
 var _breaking: bool = false
-## The room (Groups.ARENA, kept: engineering §11.2).
+## The room, the hero, the belts, the decrees, the puddles (their groups kept: engineering §11.2).
 var _arenas: GroupList
+var _heroes: GroupList
+var _belts: GroupList
+var _decrees: GroupList
+var _puddles: GroupList
 
 
 func _ready() -> void:
 	name = "HeroWorldSounds"
 	_arenas = GroupList.new(get_tree(), Groups.ARENA, Arena)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
+	_belts = GroupList.new(get_tree(), Conveyor.GROUP, Conveyor)
+	_decrees = GroupList.new(get_tree(), Decree.GROUP, Decree)
+	_puddles = GroupList.new(get_tree(), WaterPuddle.GROUP, WaterPuddle)
 	Events.player_healed.connect(_play_flat.bind(&"hero_heal").unbind(1))
 	Events.player_fell.connect(_play_flat.bind(&"hero_fall").unbind(1))
 	Events.player_seized.connect(_play_flat.bind(&"hero_seized").unbind(1))
@@ -132,7 +140,7 @@ func _on_thing_broken(thing: Node3D, break_class: StringName, _cause: StringName
 
 ## The same for a room's obstacle (its kind its name), at its middle.
 func _on_obstacle_broken(index: int, break_class: StringName) -> void:
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena if is_inside_tree() else null
+	var arena := _arenas.first() as Arena if is_inside_tree() else null
 	if arena == null or arena.layout == null or index >= arena.layout.obstacles.size():
 		return
 	var middle := arena.layout.obstacles[index].get_center()
@@ -147,7 +155,7 @@ func _on_door_taken(kind: StringName) -> void:
 ## A step a stride the hero walks - its sound by the place's floor, the water's where the flood or a wet spot
 ## holds him. On a belt only his own walk counts (his speed, not the belt's carry: standing on it is no walk).
 func _step(layout: RoomLayout, delta: float = 0.0) -> void:
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
+	var hero := _heroes.first() as Node3D
 	if hero == null or not hero.is_inside_tree():
 		_last_at = Vector3.INF
 		return
@@ -158,13 +166,13 @@ func _step(layout: RoomLayout, delta: float = 0.0) -> void:
 	var moved := Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
 	_last_at = at
 	var body := hero as CharacterBody3D
-	if body != null and on_belt(self, at):
+	if body != null and on_belt(_belts.nodes(), at):
 		moved = minf(moved, Vector2(body.velocity.x, body.velocity.z).length() * delta)
 	_walked += moved
 	if _walked < stride_of(Vector2(body.velocity.x, body.velocity.z).length() if body != null else INF):
 		return
 	_walked = 0.0
-	files.play(step_of(layout, at, self))
+	files.play(step_of(layout, at, _decrees.nodes(), _puddles.nodes()))
 
 
 ## The stride at `speed` (m/s): the walk's at the shelter's pace and under,
@@ -180,21 +188,23 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## True where a belt of the room carries what stands at `at` (Conveyor.carries_at).
-static func on_belt(near: Node, at: Vector3) -> bool:
-	for belt in near.get_tree().get_nodes_in_group(Conveyor.GROUP):
+## True where one of `belts` (Conveyor.GROUP's members) carries what stands at `at` (Conveyor.carries_at).
+static func on_belt(belts: Array[Node], at: Vector3) -> bool:
+	for belt: Node in belts:
 		if belt is Conveyor and (belt as Conveyor).carries_at(at):
 			return true
 	return false
 
 
-## The step's sound on the floor of `layout` at `at`.
-static func step_of(layout: RoomLayout, at: Vector3, near: Node) -> StringName:
-	for decree in near.get_tree().get_nodes_in_group(Decree.GROUP):
+## The step's sound on the floor of `layout` at `at`: the water's in a decree's water or a wet puddle
+## (`decrees`, `puddles`: Decree.GROUP's and WaterPuddle.GROUP's members).
+static func step_of(layout: RoomLayout, at: Vector3, decrees: Array[Node], puddles: Array[Node]) -> StringName:
+	for decree: Node in decrees:
 		if decree is Decree and (decree as Decree).in_water(at):
 			return &"step_water"
-	for puddle in WaterPuddle.all(near):
-		if puddle.is_wet() and puddle.holds(at):
+	for node: Node in puddles:
+		var puddle := node as WaterPuddle
+		if puddle != null and not puddle.is_queued_for_deletion() and puddle.is_wet() and puddle.holds(at):
 			return &"step_water"
 	if layout == null:
 		return &"step_concrete"

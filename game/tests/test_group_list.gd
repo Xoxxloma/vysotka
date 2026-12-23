@@ -1,6 +1,6 @@
 ## Engineering §11.2: no search of the tree in a tick - a reader keeps a group in a GroupList, which answers the
 ## same nodes in the same order as the tree's search at that moment: joined before the tree, joining in their
-## _ready, leaving the tree or the group, moved in it.
+## _ready or later, leaving the tree or the group, moved in it.
 extends TestCase
 
 const HERO_STUB := preload("res://tests/stubs/hero_stub.gd")
@@ -62,4 +62,27 @@ func test_a_member_joining_or_leaving_inside_a_tick() -> bool:
 	creep.queue_free()
 	await physics_frames(1)
 	_same(enemies, Groups.ENEMIES, "gone at the tick's end")
+	return true
+
+
+## A node already in the tree joining later than its _ready (a decree started in the room): seen at the next read,
+## and one joining as another leaves.
+func test_a_member_joining_after_its_ready() -> bool:
+	var decrees := GroupList.new(tree, Decree.GROUP, Decree)
+	var room := add_node(Node3D.new())
+	var first := Node.new()
+	var second := Node.new()
+	room.add_child(first)
+	room.add_child(second)
+	_same(decrees, Decree.GROUP, "none yet")
+	second.add_to_group(Decree.GROUP)
+	_same(decrees, Decree.GROUP, "one joined in the tree")
+	first.add_to_group(Decree.GROUP)
+	_same(decrees, Decree.GROUP, "another before it in the tree's order")
+	check_eq(decrees.nodes().size(), 2, "control: both")
+	second.remove_from_group(Decree.GROUP)
+	var third := Node.new()
+	room.add_child(third)
+	third.add_to_group(Decree.GROUP)
+	_same(decrees, Decree.GROUP, "one out and one in: the same count, other members")
 	return true

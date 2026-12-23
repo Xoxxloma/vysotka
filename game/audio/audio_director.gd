@@ -65,8 +65,14 @@ var _booked: Array[bool] = []
 ## The recorded sounds.
 var files: SfxPlayer
 var _strike: Strike
+## The hero whose Strike was looked for (its instance id; 0: none yet): looked for once a hero.
+var _strike_of: int = 0
 var _drum: DrumController
 var _effects: ModuleEffects
+## The hero, the drum's controller, the module effects: their groups kept (engineering §11.2).
+var _heroes: GroupList
+var _drums: GroupList
+var _effects_list: GroupList
 
 ## The knobs of psychosis on the buses (F1, §13.6): the reverb's wet level and how far
 ## its room floats, the chorus's wet level and its detune (ms of the voices'
@@ -92,6 +98,9 @@ var _strike_on_armour: int = 0
 
 
 func _ready() -> void:
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
+	_drums = GroupList.new(get_tree(), Groups.DRUM_CONTROLLER, DrumController)
+	_effects_list = GroupList.new(get_tree(), ModuleEffects.GROUP, ModuleEffects)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
@@ -384,7 +393,7 @@ func _on_struck(hits: int, _kills: int) -> void:
 ## one - the ratchet's click (SfxSynth drum_skip: SfxPlayer has no hammer's click).
 func _on_drum_spun() -> void:
 	play(&"drum_spin")
-	var drum := _drum if is_instance_valid(_drum) else (get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if is_inside_tree() else null)
+	var drum := _drum if is_instance_valid(_drum) else (_drums.first() as DrumController if is_inside_tree() else null)
 	if drum == null or drum.last_spin.get("via", &"") != DrumController.VIA_Q:
 		return
 	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
@@ -471,22 +480,25 @@ func _on_entry_announced(at: Vector3, _kind: StringName) -> void:
 	files.play(&"entry_knock", at)
 
 
-## The hero's Strike and the drum's controller, found once they are there.
+## The hero's Strike and the drum's controller, found once they are there (the Strike once a hero: his scene's).
 func _bind_hero_and_drum() -> void:
 	if not is_inside_tree():
 		return
 	if not is_instance_valid(_strike):
-		var hero := get_tree().get_first_node_in_group(&"player")
-		_strike = hero.get_node_or_null(^"WeaponMount/Strike") as Strike if hero != null else null
-		if _strike != null and not _strike.struck.is_connected(_on_struck):
-			_strike.struck.connect(_on_struck)
+		var hero := _heroes.first()
+		var hero_id := hero.get_instance_id() if hero != null else 0
+		if hero_id != _strike_of:
+			_strike_of = hero_id
+			_strike = hero.get_node_or_null(^"WeaponMount/Strike") as Strike if hero != null else null
+			if _strike != null and not _strike.struck.is_connected(_on_struck):
+				_strike.struck.connect(_on_struck)
 	if not is_instance_valid(_drum):
-		_drum = get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
+		_drum = _drums.first() as DrumController
 		if _drum != null and not _drum.charged.is_connected(_on_charged):
 			_drum.charged.connect(_on_charged)
 			_drum.wheel_clicked.connect(_on_wheel_clicked)
 	if not is_instance_valid(_effects):
-		_effects = get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
+		_effects = _effects_list.first() as ModuleEffects
 		if _effects != null:
 			# §8яб.3 (§8яу.18-19): a screen's discharge - the cursed shot's sound.
 			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))

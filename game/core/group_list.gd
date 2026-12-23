@@ -1,8 +1,9 @@
 ## A group's members for one that walks them every frame (engineering §11.2: no search of the tree in a tick).
-## The group is read from the tree once and again only after the tree said it changed: a node entering the tree
-## in the group or of `kind` (a member joining in its own _ready), a member leaving the tree or the group. So the
-## same nodes in the same order (the tree's) as SceneTree.get_nodes_in_group at that moment. Not seen: a node
-## already in the tree joining the group after its _ready - such a node joins before it enters the tree.
+## The group is read from the tree once and again only after it changed: a node entering the tree in the group or
+## of `kind` (a member joining in its own _ready), a member leaving the tree or the group, the group's count other
+## than the list's (a node joining later, in the tree). So the same nodes in the same order (the tree's) as
+## SceneTree.get_nodes_in_group at that moment. Not seen: a member moved among its siblings (move_child) - the
+## old order till the next re-read.
 class_name GroupList
 extends RefCounted
 
@@ -24,6 +25,9 @@ func _init(tree: SceneTree, group: StringName, kind: Variant = null) -> void:
 
 ## The members now, in the tree's order (the list itself: read, not changed).
 func nodes() -> Array[Node]:
+	# The group's count is the tree's own number (no search): one joined after its _ready changes it.
+	if not _stale and _tree.get_node_count_in_group(_group) != _nodes.size():
+		_stale = true
 	if not _stale:
 		for node: Node in _nodes:
 			if not node.is_in_group(_group):

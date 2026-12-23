@@ -1,9 +1,8 @@
 ## Rules §8яу.40: a false zone of «Ложь» - an enemy's red circle (Telegraph) filling over `life` s
-## with no blow behind it: no hurt, no sound, no source. In PsychosisLadder.LIE_GROUP, so the
+## with no blow behind it: no hurt, no sound, no source. In Groups.LIE_ZONES, so the
 ## glitch look tells it from a real one. PsychosisLadder lays it. No class_name: preload.
 extends "res://core/false_zone.gd"
 
-const GROUP := &"lie_zones"
 ## Its radius on the floor, m, and how long it stands, s, until setup() says.
 const RADIUS := 1.5
 const LIFE := 0.9
@@ -28,7 +27,7 @@ func setup(at: Vector3, p_radius: float, p_life: float, clip: Rect2 = Rect2()) -
 
 func _ready() -> void:
 	name = "LieZone"
-	add_to_group(GROUP)
+	add_to_group(Groups.LIE_ZONES)
 	top_level = true
 	_telegraph = Telegraph.new()
 	_telegraph.name = "Telegraph"
