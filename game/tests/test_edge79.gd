@@ -86,9 +86,19 @@ func test_a_creep_pushed_as_hard_still_falls() -> bool:
 	return true
 
 
-func test_the_bosses_bodies_hold_the_edge() -> bool:
-	var flight: GDScript = load("res://enemies/enemy_flight.gd")
-	var roles: Array = flight.get_script_constant_map().get("BOSS_ROLES", [])
-	for role: StringName in [&"boss", &"brigade_worker", &"chief"]:
-		check(roles.has(role), "79.5: %s's body holds the shaft's edge" % role)
+## 79.5: the bosses' bodies hold the edge as the chief does - by what they are (Traits.STANDS_FIRM), not by name:
+## a creep given that trait and pushed as hard as the one above stays on the floor.
+func test_a_body_that_stands_firm_holds_the_edge() -> bool:
+	var player := _begin()
+	var creep := CREEP_SCENE.instantiate() as Enemy
+	creep.traits.append(Traits.STANDS_FIRM)
+	creep.setup(null, null)
+	creep.position = Vector3(0.0, 0.0, -6.0)
+	add_node(creep)
+	var id := creep.get_instance_id()
+	await physics_frames(3)
+	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 12.0))
+	await seconds(0.5)
+	check(not _fell.has(id), "79.5: a body that stands firm does not go down the shaft")
+	check(is_instance_valid(creep) and not _arena.shaft_at(creep.global_position), "79.5: it stands on the floor at the edge")
 	return true

@@ -586,14 +586,14 @@ func daze_stretch() -> int:
 ## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
 func pace() -> float:
 	var raged := 1.0 + _aura_rage if in_aura() else 1.0
-	return raged * floor_pace * (1.0 if is_boss_body() else Tuning.f(&"enemy/haste_scale", BASE_TUNING[&"enemy/haste_scale"]))
+	return raged * floor_pace * (1.0 if has_trait(Traits.BOSS_BODY) else Tuning.f(&"enemy/haste_scale", BASE_TUNING[&"enemy/haste_scale"]))
 
 
 ## Multiplier of the pause after an attack: less than 1 in a healer's aura
 ## (§8як.18: its attacks ×(1 + support/aura_rage) as often - the pauses between
 ## them, never a windup: the telegraphs read as ever); «Без передышки» (§8яу.40).
 func rest_scale() -> float:
-	return (1.0 if is_boss_body() else Tuning.f(&"enemy/rest_scale", BASE_TUNING[&"enemy/rest_scale"])) / (1.0 + _aura_rage if in_aura() else 1.0)
+	return (1.0 if has_trait(Traits.BOSS_BODY) else Tuning.f(&"enemy/rest_scale", BASE_TUNING[&"enemy/rest_scale"])) / (1.0 + _aura_rage if in_aura() else 1.0)
 
 
 # --- a healer's aura (rules §8як.18) -------------------------------------------

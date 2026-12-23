@@ -9,10 +9,6 @@ extends RefCounted
 const BUMP_TAG := &"bump"
 const BUMPED_TAG := &"bumped"
 const WALL_LOOK := preload("res://art/wall_slam_look.gd")
-## The bosses' bodies (Enemy.is_boss_body's): the Trio, the Brigade's workers, the Host, the roof's core - by
-## role, no class of theirs here (Enemy preloads this); for the wall's blow and the bump also tier 3's chief
-## (no stun-lock at the walls).
-const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade_worker", &"host", &"house_core", &"chief"]
 
 var e: Enemy
 
@@ -26,8 +22,8 @@ func _init(host: Enemy) -> void:
 ## along it. §8яш.1: no wall - another enemy flown into as fast (bump()).
 func _check_wall_slam(pushed: Vector3) -> void:
 	# §8яш.1: the bosses' bodies take no wall's blow (the Brigade's workers would take it from every
-	# machine they are struck into).
-	if BOSS_ROLES.has(e.role):
+	# machine they are struck into), nor tier 3's chief (Traits.STANDS_FIRM).
+	if e.has_trait(Traits.STANDS_FIRM):
 		return
 	var threshold := e.tune(&"enemy/wall_slam_speed") * e.push_scale()
 	if threshold <= 0.0 or pushed.length() < threshold or e.health == null or e.health.is_dead():
@@ -79,7 +75,7 @@ func _slam_into_wall(normal: Vector3, at: Vector3 = Vector3.INF) -> void:
 ## on (no chain). Not into or out of a boss's body, and not into what no push moves (the fused, the antennas:
 ## their own rules, §8яа.8, §8яс).
 func bump(pushed: Vector3, threshold: float) -> bool:
-	if BOSS_ROLES.has(e.role):
+	if e.has_trait(Traits.STANDS_FIRM):
 		return false
 	var struck: Array[Enemy] = []
 	var speeds: Array[float] = []
@@ -116,7 +112,7 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 
 func _bumpable(other: Enemy) -> bool:
 	return other.health != null and not other.health.is_dead() and other.blocks_way() \
-		and other.push_scale() > 0.0 and not BOSS_ROLES.has(other.role)
+		and other.push_scale() > 0.0 and not other.has_trait(Traits.STANDS_FIRM)
 
 
 ## A slam's blow on `body`: `amount` of the push's kind and source (`e`'s), its
@@ -177,10 +173,10 @@ func _env_take() -> bool:
 
 
 ## A push carries the body over the edge of the shaft (a hatch, a drop) and into a hazard: `shaft/min_speed`
-## or harder. Never a boss's body or the chief's (BOSS_ROLES): at the edge they stand against its rail; the
-## blow that pushed them hurts as ever.
+## or harder. Never one that stands firm (Traits.STANDS_FIRM: a boss's body, the chief): at the edge it stands
+## against its rail; the blow that pushed it hurts as ever.
 func flung() -> bool:
-	return e._knockback.length() >= e.tune(&"shaft/min_speed") and not BOSS_ROLES.has(e.role)
+	return e._knockback.length() >= e.tune(&"shaft/min_speed") and not e.has_trait(Traits.STANDS_FIRM)
 
 
 func _over_shaft() -> bool:

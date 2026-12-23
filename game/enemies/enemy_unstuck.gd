@@ -93,7 +93,7 @@ func _out_of_walls() -> bool:
 		return false
 	e._wall_check = 0
 	# (One rooted too - the fused, grown into its machine, never moves, §8т.2.)
-	if e.nav == null or e.is_fixed_body() or e.rooted:
+	if e.nav == null or e.has_trait(Traits.FIXED_BODY) or e.rooted:
 		return false
 	var layout := e.nav.layout()
 	var at := Vector2(e.global_position.x, e.global_position.z)

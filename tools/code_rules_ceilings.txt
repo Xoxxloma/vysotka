@@ -609,7 +609,6 @@ foreign-id | game/enemies/corps_ballet.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/creep.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/department.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/enemy.gd | 1 | game-developer | step 1
-foreign-id | game/enemies/enemy_flight.gd | 5 | game-developer | step 1
 foreign-id | game/enemies/fire_bottle.gd | 2 | game-developer | step 1
 foreign-id | game/enemies/fire_puddle.gd | 4 | game-developer | step 1
 foreign-id | game/enemies/fused.gd | 2 | game-developer | step 1
