@@ -4,7 +4,7 @@
 class_name BruteLook
 extends CharacterVisual
 
-enum Mode { MOVE, SLAM_WINDUP, SLAM, PISTON_WINDUP, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP, CIRCLE }
+enum Mode { MOVE, SLAM_WINDUP, SLAM, LEAP_LEAN, JAMMED, STUN, CHARGE_WINDUP, CHARGE, LEAP, CIRCLE }
 
 ## A pose: x = squash (height scale), y = lean forward (radians), z = push forward (metres).
 const NEUTRAL := Vector3(1.0, 0.0, 0.0)
@@ -197,9 +197,10 @@ func _mode_of(brute: Brute) -> Mode:
 			return Mode.SLAM_WINDUP
 		Brute.State.RECOVERY:
 			return Mode.SLAM
-		Brute.State.PISTON, Brute.State.LEAP_WINDUP:
-			# «Наскок» winds up as the piston (leaning back, its arm hissing).
-			return Mode.PISTON_WINDUP
+		Brute.State.LEAP_WINDUP:
+			# «Наскок» with no clip of its own winds up as the piston did (leaning back, its arm hissing); the
+			# brute strikes no piston (Brute.State.PISTON is the loader's, LoaderLook).
+			return Mode.LEAP_LEAN
 		Brute.State.JAMMED:
 			return Mode.JAMMED
 		Brute.State.CHARGE_WINDUP:
@@ -221,7 +222,7 @@ func _pose(brute: Brute, delta: float) -> void:
 				pose = RISE.lerp(SLAMMED, (_mode_time - RISE_SEC) / SLAM_SEC)
 			else:
 				pose = SLAMMED.lerp(NEUTRAL, ease(clampf((_mode_time - RISE_SEC - SLAM_SEC) / BACK_SEC, 0.0, 1.0), 0.5))
-		Mode.PISTON_WINDUP:
+		Mode.LEAP_LEAN:
 			pose = _held(LEAN_BACK)
 		Mode.JAMMED:
 			if _mode_time < THRUST_SEC:
@@ -253,7 +254,7 @@ func holding_windup() -> bool:
 	if mode == Mode.LEAP:
 		# «Наскок»'s windup: its piston hisses as the piston's did.
 		return _leap_state == int(Brute.State.LEAP_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
-	return (mode == Mode.PISTON_WINDUP or mode == Mode.CHARGE_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
+	return (mode == Mode.LEAP_LEAN or mode == Mode.CHARGE_WINDUP) and _mode_time >= WINDUP_TO_POSE * 0.5
 
 
 ## The piston's steam: soft puffs from its end, rising and thinning (ChamberFx's
