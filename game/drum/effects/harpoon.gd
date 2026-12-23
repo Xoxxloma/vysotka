@@ -21,7 +21,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
 	&"module/harpoon/hooks": 1.0,
 }
-## A brute and its kin (the loader) come at this share of the pull's speed.
+## One the pulls move at half (Traits.HALF_PULL: a brute and its kin) comes at this share of the pull's speed.
 const HEAVY_PULL := 0.5
 ## A pull that never gets there (a body stuck on a wall's corner) ends after its way's time and this.
 const PULL_SLACK := 1.0
@@ -155,7 +155,7 @@ class Pull:
 
 	func _speed() -> float:
 		var speed := Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"])
-		return speed * HEAVY_PULL if enemy is Brute else speed
+		return speed * HEAVY_PULL if enemy.has_trait(Traits.HALF_PULL) else speed
 
 	## Before him: its stun, and the splash on those round it.
 	func _arrive() -> void:

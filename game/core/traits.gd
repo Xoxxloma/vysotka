@@ -17,8 +17,8 @@ const DAZE_PROOF := &"daze_proof"
 ## No wall's blow, no bump into others, never flung over the shaft's edge (§2.15, §8яш.1; EnemyFlight): the bosses'
 ## bodies and tier 3's chief.
 const STANDS_FIRM := &"stands_firm"
-## The drum's pulls never move it - a core's draw, the harpoon's pull (§8яб.2; module_throws.drawn): the Trio, the
-## Brigade's workers, the fused, the roof's core and its antennas.
+## The drum's pulls never move it - a core's draw, the harpoon's pull (§8яб.2; drum/effects/heartburst.gd,
+## harpoon.gd): the Trio, the Brigade's workers, the fused, the roof's core and its antennas.
 const NO_PULL := &"no_pull"
 ## A decoy never turns it to itself (Decoy.ignores): the Trio, the Brigade's workers, the Host, the roof's core and
 ## its antennas.
@@ -45,9 +45,12 @@ const METAL := &"metal"
 const HEAVY := &"heavy_body"
 ## Stands where it stands: a push never moves it (the fused, the roof's core and antennas).
 const ROOTED := &"rooted"
+## The drum's pulls move it at half their speed - a core's draw, the harpoon's pull (§8яб.2, §8яу.32): the brute and
+## its kin.
+const HALF_PULL := &"half_pull"
 
 ## Every trait above, once (the contract's test checks a body's traits against it).
 const ALL: Array[StringName] = [
 	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, MARK_PROOF, HITS_HEAVY,
-	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED,
+	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED, HALF_PULL,
 ]

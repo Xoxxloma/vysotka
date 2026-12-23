@@ -560,7 +560,6 @@ foreign-id | game/core/stage_cue.gd | 4 | game-developer | step 1
 foreign-id | game/drum/augments.gd | 15 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
-foreign-id | game/drum/effects/harpoon.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
 foreign-id | game/drum/module_effects.gd | 15 | game-developer | step 2
