@@ -16,6 +16,12 @@ var _player: Player
 var _strike: Strike
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
+## (§8яу.12) - под вертушкой Q молчит (п.52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 ## The hero aiming at -Z on the game's drum (the loop: the solo blow, §8ящ).
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)

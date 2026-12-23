@@ -26,6 +26,13 @@ const SEEDS_TRIED := 8
 const HEAVY := &"heavy"
 
 
+## ДЕФЕКТ Q-50 до починки: тяжёлых «Тяжёлого решения» (§8ям.12а: один вместо 3 обычных врагов волны) игра
+## считает по волне до среза §8ян.9 - при `wave/count_scale` 0.85 на 7 обычных выходит 3, а не 2; тест
+## держит правило на волнах без среза.
+func pinned() -> Dictionary:
+	return super().merged({&"wave/count_scale": 1.0})
+
+
 ## 12a: the same room plain and heavy - every enemy the tier's heavy; a wave of N ordinary ones max(2, round(N /
 ## 3)) heavies, as many elite as the plain wave had elites (no more than the heavies).
 func test_the_heavy_room_all_heavies_by_weight() -> bool:

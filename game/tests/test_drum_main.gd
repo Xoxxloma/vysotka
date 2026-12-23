@@ -23,8 +23,10 @@ var _denied: int = 0
 
 ## The casing's numbers are of a hero of 100 health, not the default.
 ## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
+## (§8яу.12) - под вертушкой Q молчит (п.52).
 func pinned() -> Dictionary:
-	return OLD_HERO.merged(KNOBS)
+	return OLD_HERO.merged(KNOBS).merged({&"drum/wheel": 0.0})
 
 
 func _reset_knobs() -> void:

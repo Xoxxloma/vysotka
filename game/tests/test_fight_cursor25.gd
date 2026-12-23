@@ -14,6 +14,12 @@ var _size: int = Settings.CURSOR_MEDIUM
 var _device: StringName = &"keyboard"
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	tree.paused = false
 	Settings.set_cursor_size(_size)

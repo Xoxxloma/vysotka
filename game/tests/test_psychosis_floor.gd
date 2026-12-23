@@ -13,6 +13,12 @@ var _loop: PsychosisLoop
 var _scene: Node
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	# The main scene out first: a knob put back under it would restart its run.
 	if _scene != null and is_instance_valid(_scene):

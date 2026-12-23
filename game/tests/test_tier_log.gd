@@ -343,6 +343,11 @@ func test_the_record_of_task_14() -> bool:
 	# §8як.17: the record of the tables alone (the rare roles' shares off here).
 	for key: StringName in [&"roles/healer_from", &"roles/jumper_from", &"roles/kamikaze_every"]:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 99.0)
+	# §8ж.1 the tables as written: no «Волна яруса» (the ambush, the ramp), no cut of §8ян.9 (±2 % on seeds only).
+	for key: StringName in [&"tier/ambush", &"tier/elite_full"]:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 0.0)
+	for key: StringName in [&"tier/ramp_from", &"tier/ramp_to", &"wave/count_scale"]:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 1.0)
 	var health := _player.health
 	await _enter(Tiers.SKIRMISH, Tiers.FLATS)
 	var skirmish_room := _director.run.room

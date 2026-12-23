@@ -57,6 +57,12 @@ var _fired: Array[ShotResult] = []
 var _stops: Array[float] = []
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
+## (п.52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	for action: StringName in [&"punch", &"dash", &"grab"]:
 		Input.action_release(action)

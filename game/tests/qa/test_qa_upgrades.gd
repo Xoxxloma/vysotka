@@ -388,7 +388,8 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 			drum.advance(drum.cooldown_left() + 0.001)
 		await tap(&"drum_fire")
 		await physics_frames(1)
-		check_near(drum.cooldown_total(), float(row[1]), String(row[2]), 0.001)
+		# §8ян.7: x the loop's `drum/cooldown_scale`.
+		check_near(drum.cooldown_total(), float(row[1]) * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), String(row[2]), 0.001)
 	# «Демпфер»: a blow of 8 lands as 6.8; twice 5.78.
 	for row: Array in [[{}, 8.0], [{&"damper": 1}, 6.8], [{&"damper": 2}, 8.0 * DAMPER_2]]:
 		_apply(row[0])

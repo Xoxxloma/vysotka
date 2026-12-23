@@ -18,6 +18,11 @@ const KNOBS := {
 const SEEDS: Array[int] = [31601, 31602]
 
 
+## §8ял.6 is the late step of a tier with no ramp (§8ж.1 «Нарастание»: both ends 1 - the step as before).
+func pinned() -> Dictionary:
+	return super().merged({&"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0})
+
+
 func test_tier_2_s_late_rooms_have_more_enemies() -> bool:
 	MetaStore.reach_tier(2)
 	var problems: Array[String] = []

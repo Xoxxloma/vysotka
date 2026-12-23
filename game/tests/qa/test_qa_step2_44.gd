@@ -127,7 +127,8 @@ func test_no_caps_at_step_2_and_step_1_as_before() -> bool:
 		var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 		await physics_frames(3)
 		var recharge := await _shot_recharge()
-		var floor_want := 5.5 if step == 1 else BASE * TSIATIM_2_AT_1
+		# §8ян.7: the loop's scale over the floor and the cards alike.
+		var floor_want := (5.5 if step == 1 else BASE * TSIATIM_2_AT_1) * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
 		check_near(recharge, floor_want, "§8яс.10/14 step %d: «Циатим» ур. 2 against the floor 5.5 s: %.2f" % [step, floor_want], 0.01)
 		kill(creep)
 		await finish()

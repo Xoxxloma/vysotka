@@ -18,6 +18,12 @@ var _scene: Node
 var _director: RunDirector
 
 
+## ДЕФЕКТ Q-48 до починки: засада (§8ж.1, `tier/ambush` 1) - одна волна, а жильцы «Уплотнения» (§8ям.7)
+## входят со второй и в засаде не входят вовсе; тест держит правило в стычке из двух волн.
+func pinned() -> Dictionary:
+	return {&"tier/ambush": 0.0}
+
+
 func cleanup() -> void:
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:

@@ -14,6 +14,7 @@ const B := &"brute"
 const S := &"support"
 const T := &"shooter"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const TIER_WAVE := preload("res://run/tier_wave.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -164,8 +165,11 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			var key := TierPlan.room_key(info.template, info.mirrored)
 			check(not used.has(key), "§8а.8 room %d is no room seen before: %s" % [room, key])
 			used[key] = true
-			# Rules §8ж.1 (task 14): the elite room's third wave in the second half only.
-			var waves := {Tiers.SKIRMISH: 2, Tiers.FIGHT: 3, Tiers.HORDE: 4, Tiers.ELITE: 3 if plan.rooms[room - 1]["second_half"] else 2}
+			# Rules §8ж.1 (task 14): the elite room's third wave in the second half only - in either half with
+			# «Полная элитка» (`tier/elite_full` 1); «Засада вместо стычки» (`tier/ambush` 1): the skirmish one wave.
+			var ambush := TIER_WAVE.tuned(&"tier/ambush") >= 0.5
+			var elite_third: bool = plan.rooms[room - 1]["second_half"] or TIER_WAVE.tuned(&"tier/elite_full") >= 0.5
+			var waves := {Tiers.SKIRMISH: 1 if ambush else 2, Tiers.FIGHT: 3, Tiers.HORDE: 4, Tiers.ELITE: 3 if elite_third else 2}
 			check_eq(info.waves, waves[type], "§8ж.1 room %d, %s: its waves" % [room, type])
 			# §8ям.6-7: «Капремонт» and «Уплотнение» take rooms of their own; the rest the pool of their place.
 			if info.decree == &"":
@@ -293,6 +297,9 @@ func test_a_run_can_start_at_the_boss() -> bool:
 ## the hero nearest first; on the other paths a random order.
 func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	_build()
+	# §8а.6 is the vents' own ambush (every way in, the nearest first); room 1 here is a skirmish, which
+	# «Засада вместо стычки» (§8ж.1) makes an ambush of `tier/ambush_doors` ways - its own rule (R-111).
+	Tuning.add_modifier(SOURCE, &"tier/ambush", Tuning.Op.SET, 0.0)
 	_director.begin(4242)
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)

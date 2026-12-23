@@ -20,6 +20,12 @@ var _fired: Array[ShotResult] = []
 var _broken: Array = []
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
+## (п.52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	super.cleanup()
 	Input.action_release(&"grab")
@@ -129,7 +135,7 @@ func test_f_fires_and_q_as_ever() -> bool:
 	if _fired.size() == 1:
 		check_eq(_fired[0].via, DrumController.VIA_F, "through F")
 		check_eq(_fired[0].module, hammer, "the chamber under the hammer")
-	check_near(_controller.cooldown_left(), COOLDOWN, "the drum recharges", 0.1)
+	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "the drum recharges (x the loop's scale, §8ян.7)", 0.1)
 	check(not _strike.is_winding_up() and _strike.blows == 0, "no strike with it")
 	var denied: Array[int] = [0]
 	var on_denied := func() -> void: denied[0] += 1

@@ -19,6 +19,12 @@ var _strike: Strike
 var _fired: Array[ShotResult] = []
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
+## (п.52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	if Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.disconnect(_on_fired)

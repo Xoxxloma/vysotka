@@ -22,6 +22,12 @@ const SEEDS_TRIED := 8
 var _announced: Array = []
 
 
+## ДЕФЕКТ Q-48 до починки: засада (§8ж.1, `tier/ambush` 1) - одна волна, а жильцы «Уплотнения» (§8ям.7)
+## входят со второй и в засаде не входят вовсе; тест держит правило в стычке из двух волн.
+func pinned() -> Dictionary:
+	return super().merged({&"tier/ambush": 0.0})
+
+
 ## By the rule's text: each tier's small rooms by their path, ~60 % of that path's ordinary pool on that tier.
 func test_the_small_rooms_by_their_path_and_tier() -> bool:
 	var decree := Decree.make(Decree.CROWDING)

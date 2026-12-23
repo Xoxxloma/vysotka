@@ -7,6 +7,11 @@ const SOURCE := &"test_late_density31"
 const SEEDS := 60
 
 
+## §8ял.6 is the late step of a tier with no ramp (§8ж.1 «Нарастание»: both ends 1 - the step as before).
+func pinned() -> Dictionary:
+	return {&"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0}
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()

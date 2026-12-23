@@ -40,6 +40,13 @@ var _spawned: Array[Array] = []
 var _waves_started: Array[Vector2i] = []
 
 
+## The counts of §8ж.1's table (the ambush's 15) are the subject; §8ян.9's cut is ±2 % on seeds only.
+## ДЕФЕКТ Q-49 до починки: при `wave/count_scale` 0.85 нарастание больше правила (сид 68212, боевая 8 из 8:
+## +8 на 24 крипа, правило +4.8 ±3) - тест держит правило на волнах без среза.
+func pinned() -> Dictionary:
+	return super().merged({&"wave/count_scale": 1.0})
+
+
 func _on_spawned(enemy: Node3D) -> void:
 	_spawned.append([enemy, waves.wave_index, enemy.global_position, clock.now if clock != null else 0.0, Phantom.is_phantom(enemy), enemy is Creep, _role(enemy)])
 

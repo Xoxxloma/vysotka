@@ -15,6 +15,12 @@ const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup
 var _size_was := Vector2i.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
+## (§8яу.12) - под вертушкой Q молчит (п.52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func pin() -> void:
 	super.pin()
 	_size_was = tree.root.size

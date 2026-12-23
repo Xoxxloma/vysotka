@@ -23,6 +23,12 @@ const DRAIN_SEC := 1.0
 var _centre := Vector3.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
 	no_hit_stop()

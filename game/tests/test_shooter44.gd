@@ -27,8 +27,10 @@ var _run := RunState.new()
 var _bases: Dictionary = {}
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
+## (п.52).
 func pinned() -> Dictionary:
-	return OLD_HERO
+	return OLD_HERO.merged({&"drum/wheel": 0.0})
 
 
 func cleanup() -> void:
@@ -257,10 +259,12 @@ func test_clip_a_second_charge() -> bool:
 	check(not _controller.is_ready(), "then the recharge")
 	_shooter.advance(5.0)
 	check_eq(_shooter.spare(), 0, "the spare stands while the drum recharges")
-	_controller.advance(10.0)
-	check(_controller.is_ready(), "control: the drum ready after its 10 s")
-	_shooter.advance(9.9)
-	check_eq(_shooter.spare(), 0, "the spare after the drum, its own 10 s")
+	# The shot's recharge: the file's 10 s x the loop's `drum/cooldown_scale` (§8ян.7).
+	var shot := 10.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	_controller.advance(shot)
+	check(_controller.is_ready(), "control: the drum ready after its recharge")
+	_shooter.advance(shot - 0.1)
+	check_eq(_shooter.spare(), 0, "the spare after the drum, its own recharge")
 	_shooter.advance(0.2)
 	check_eq(_shooter.spare(), 1, "full again: the tempo one shot a recharge")
 	return true

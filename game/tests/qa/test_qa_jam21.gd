@@ -19,6 +19,12 @@ const WINDUP := 0.25
 var _centre := Vector3.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
 	no_hit_stop()
@@ -138,7 +144,7 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	await _q()
-	check(not drum.is_ready() and float(drum.cooldown_left()) > BASE - 0.5, "control: the recharge begun: %.2f s left" % float(drum.cooldown_left()))
+	check(not drum.is_ready() and float(drum.cooldown_left()) > BASE * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.5, "control: the recharge begun: %.2f s left" % float(drum.cooldown_left()))
 	var zone := await _zone_here()
 	check(bool(zone.call(&"is_warning")), "control: the zone lit (its warning)")
 	var left := float(drum.cooldown_left())

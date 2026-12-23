@@ -16,6 +16,12 @@ const SPIN_PAD := "LB — случайный выстрел"
 var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
+## (§8яу.12) - под вертушкой Q молчит (п.52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 ## 21: the defaults of the code, and the game with no config is in the loop.
 func test_the_drums_loop_is_the_codes_default() -> bool:
 	code_defaults = true

@@ -14,6 +14,12 @@ const LOOP := {
 var _centre := Vector3.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _open_spot(clear: float) -> Vector3:
 	var shape := CylinderShape3D.new()
 	shape.radius = clear

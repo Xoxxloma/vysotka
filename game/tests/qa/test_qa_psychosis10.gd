@@ -22,8 +22,10 @@ static func global_script(name: StringName) -> Script:
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0}
+	return {&"psychosis/ladder": 0.0, &"drum/wheel": 0.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:

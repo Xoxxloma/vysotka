@@ -350,7 +350,9 @@ func _knob(key: StringName, value: float) -> void:
 func test_wave_knobs_are_neutral_by_default() -> bool:
 	_setup(Vector3(0.0, 0.0, 4.5))
 	Tuning.remove_modifiers(KNOB_SOURCE)
-	check_near(_tuned(&"wave/count_scale"), 1.0, "count_scale is 1 by default")
+	# §8ян.9: the game cuts the waves by `wave/count_scale` 0.85 (test_count_scale_*); neutral, it is 1.
+	_knob(&"wave/count_scale", 1.0)
+	check_near(_tuned(&"wave/count_scale"), 1.0, "control: count_scale at its neutral 1")
 	check_near(_tuned(&"wave/next_at_alive_share"), 0.0, "next_at_alive_share is off by default")
 	var waves: Array[WaveDef] = [_wave(_stub_scene(&"a"), 4), _wave(_stub_scene(&"b"), 2)]
 	_director.start(waves, _arena, _target, _rng(1))

@@ -140,7 +140,7 @@ func test_the_wheel_clicks_f_fires_the_current() -> bool:
 	if fired.size() > shots:
 		check_eq(int(fired[-1].chamber), at, "50 F fires the chamber under the hammer (%d)" % at)
 	check_eq(_hammer(), at, "50 the hammer stays after the shot")
-	check_near(float(drum.cooldown_left()), COOLDOWN - 0.1, "50 F's recharge the loop's shot's 6 s", 0.1)
+	check_near(float(drum.cooldown_left()), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.1, "50 F's recharge the loop's shot's 6 s x its scale (§8ян.7)", 0.1)
 	# F again as soon as it is ready - before the next click (12 s at least): the same chamber.
 	while not drum.is_ready() and clock.now < stand_from + LOW - 0.5:
 		await physics_frames(1)

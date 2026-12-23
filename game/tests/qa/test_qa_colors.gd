@@ -3,6 +3,12 @@
 ## grey-blue and lighter than the characters. The colours given (materials, vertex, UI), not what the eye sees.
 extends "res://tests/qa/qa_colors.gd"
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 ## toon_read() of every toon material on the character's model.
 func toon_reads(character: Node) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

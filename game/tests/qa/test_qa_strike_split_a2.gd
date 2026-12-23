@@ -11,6 +11,12 @@ const DASH := 3.5
 const AMPOULE_FLOOR := 5.0
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
+## (п.52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _module_shots(from: int) -> Array[ShotResult]:
 	var out: Array[ShotResult] = []
 	for i in range(from, fired.size()):

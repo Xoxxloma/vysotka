@@ -36,6 +36,12 @@ const MOVED: Array[StringName] = [&"drum/misfire_per_strong", &"psychosis/gain_s
 var _bases_was: Dictionary = {}
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	for key: StringName in _bases_was:
 		var was: Variant = _bases_was[key]

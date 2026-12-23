@@ -256,9 +256,11 @@ func test_a_setup_s_recharge_is_half() -> bool:
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	await physics_frames(2)
 	_fire(1)
-	check_near(_controller.cooldown_left(), 3.0, "§8яб.7а after a setup («Помеха»): half the cooldown", 0.05)
+	# §8ян.7: the loop's 6 s x `drum/cooldown_scale`.
+	var whole := 6.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	check_near(_controller.cooldown_left(), whole * 0.5, "§8яб.7а after a setup («Помеха»): half the cooldown", 0.05)
 	_fire(0)
-	check_near(_controller.cooldown_left(), 6.0, "after the wave: the whole", 0.05)
+	check_near(_controller.cooldown_left(), whole, "after the wave: the whole", 0.05)
 	check(is_instance_valid(creep), "control")
 	return true
 

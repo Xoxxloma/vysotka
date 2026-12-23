@@ -3,6 +3,12 @@
 extends "res://tests/run_log_case.gd"
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 ## Presses an input action as the player does. Pressed right after a physics
 ## tick, it is seen on the next one; pressed from wherever the runner resumed the
 ## test, it may fall between ticks and never be seen as "just pressed".

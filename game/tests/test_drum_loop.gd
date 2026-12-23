@@ -22,6 +22,17 @@ var _captions: Array[String] = []
 var _modules: Array[StringName] = []
 
 
+## A shot's recharge: COOLDOWN x the loop's scale (§8ян.7).
+static func _shot() -> float:
+	return COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+
+
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return {&"drum/wheel": 0.0}
+
+
 func cleanup() -> void:
 	super.cleanup()
 	if Events.drum_fired.is_connected(_on_fired):
@@ -105,7 +116,7 @@ func test_f_fires_the_chamber_under_the_hammer_when_charged() -> bool:
 	var shot := _controller.loop_shot()
 	check_eq(shot, {"charged": true, "outcome": DrumController.LOOP_SHOT, "module": &"wave"}, "§8в.6, §8ящ.2 charged: the wave fires")
 	check_eq(_modules, [&"wave"] as Array[StringName], "the module goes out")
-	check_near(_controller.cooldown_left(), COOLDOWN, "the cooldown begins: 6 s", 0.001)
+	check_near(_controller.cooldown_left(), _shot(), "the cooldown begins: 6 s x the scale", 0.001)
 	var empty := _controller.loop_shot()
 	check_eq(empty, {"charged": false, "outcome": DrumController.LOOP_EMPTY, "module": ModuleDb.NONE}, "uncharged: nothing")
 	check_eq(_fired.size(), 1, "the drum not touched uncharged")
@@ -127,14 +138,17 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 	check_near(_controller.charge_by_fists(3), 0.4, "§8в.5 a swing, not an enemy: 0.4 s", 0.0001)
 	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
 	fists.swing_resolved.emit(2, 0)
-	check_near(_controller.cooldown_left(), COOLDOWN - 0.8, "the fists' swing charges it (DrumLoop)", 0.001)
+	check_near(_controller.cooldown_left(), _shot() - 0.8, "the fists' swing charges it (DrumLoop)", 0.001)
 	fists.swing_resolved.emit(0, 0)
-	check_near(_controller.cooldown_left(), COOLDOWN - 0.8, "a miss does not", 0.001)
-	for i in 10:
+	check_near(_controller.cooldown_left(), _shot() - 0.8, "a miss does not", 0.001)
+	# Down to about 1.2 s by the fists' 0.4 s a swing: far under the 4 s floor.
+	var swings := roundi((_shot() - 0.8 - 1.2) / 0.4)
+	for i in swings:
 		_controller.charge_by_fists(1)
-	check_near(_controller.cooldown_left(), 1.2, "§8в.5 no 4 s floor for the fists", 0.001)
+	var left := _shot() - 0.8 - 0.4 * swings
+	check_near(_controller.cooldown_left(), left, "§8в.5 no 4 s floor for the fists", 0.001)
 	_controller.cut_cooldown(0.3)
-	check_near(_controller.cooldown_left(), 0.9, "§8в.5 nor for «Рекуператор»", 0.001)
+	check_near(_controller.cooldown_left(), left - 0.3, "§8в.5 nor for «Рекуператор»", 0.001)
 	for i in 3:
 		_controller.charge_by_fists(1)
 	check(_controller.is_ready(), "charged by the fists")
@@ -149,7 +163,7 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	var shot := _controller.loop_shot()
 	check_eq(shot, {"charged": false, "outcome": DrumController.LOOP_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
 	check(_captions.has("ОСЕЧКА · «Кинетик»"), "«ОСЕЧКА · «Кинетик»»")
-	check_near(_controller.cooldown_left(), COOLDOWN, "§8в.8 the charge spent: the cooldown again", 0.001)
+	check_near(_controller.cooldown_left(), _shot(), "§8в.8 the charge spent: the cooldown again", 0.001)
 	check_eq(_controller.drum.shot_chamber(), 0, "the drum turned on, round to the wave (§8яу.1: no cursed one)")
 	check_eq(_modules.size(), 1, "nothing fired")
 	return true
@@ -177,7 +191,7 @@ func test_q_spins_and_fires_a_chamber_drawn_at_random() -> bool:
 	else:
 		check_eq(outcome, Drum.OUT_MODULE, "§8яу.12 an active one: its shot")
 	check_eq(_controller.drum.hammer, (int(shot.chamber) + 1) % 3 if int(shot.chamber) < 2 else 0, "§8яу.12 the hammer past the one drawn")
-	check_near(_controller.cooldown_left(), COOLDOWN, "§8яу.12 the charge spent, as by the strike", 0.001)
+	check_near(_controller.cooldown_left(), _shot(), "§8яу.12 the charge spent, as by the strike", 0.001)
 	check_eq(spins[0], 1, "§8яу.12 the drum spun")
 	check_eq(locks, [0.35] as Array[float], "§8яу.12 the hero held drum/skip_lock 0.35 s")
 	check(not _controller.dry_click(), "§8яу.12 Q only charged")
@@ -245,9 +259,9 @@ func test_the_ratchet_halves_q_s_misfire() -> bool:
 		Tuning.remove_modifiers(SOURCE)
 		_stage([&"kinetic"])
 		_controller.install(2, &"chain")
-	check_near(float(costs.get("0:misfire", -1.0)), COOLDOWN, "§8яу.16 without it a misfire through Q: the whole charge", 0.001)
-	check_near(float(costs.get("1:misfire", -1.0)), COOLDOWN * 0.5, "§8яу.16 with «Храповик»: half", 0.001)
-	check_near(float(costs.get("1:chain", -1.0)), COOLDOWN, "§8яу.16 a shot through Q the whole one still", 0.001)
+	check_near(float(costs.get("0:misfire", -1.0)), _shot(), "§8яу.16 without it a misfire through Q: the whole charge", 0.001)
+	check_near(float(costs.get("1:misfire", -1.0)), _shot() * 0.5, "§8яу.16 with «Храповик»: half", 0.001)
+	check_near(float(costs.get("1:chain", -1.0)), _shot(), "§8яу.16 a shot through Q the whole one still", 0.001)
 	return true
 
 

@@ -164,7 +164,7 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 	_stage([&"chain"])
 	_controller.loop_shot()
 	check_eq(_controller.drum.hammer, 0, "§8яу.50 the hammer stays after the shot")
-	check_near(_controller.cooldown_left(), COOLDOWN, "F's recharge: the shot's 6 s", 0.001)
+	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge: the shot's 6 s x the loop's scale", 0.001)
 	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "uncharged: nothing")
 	for i in 15:
 		_controller.charge_by_fists(1)
@@ -238,7 +238,7 @@ func test_q_nothing_or_the_click_under_its_knob() -> bool:
 	_run(3.0)
 	check(_controller.dry_click(), "§8яу.52 `drum/wheel_q_click` 1: Q clicks")
 	check_eq(_controller.drum.hammer, 1, "the hammer on the next firing one")
-	check_near(_controller.cooldown_left(), COOLDOWN, "F's recharge its price", 0.001)
+	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge its price (x the loop's scale)", 0.001)
 	check_near(_controller.wheel.left, _controller.wheel.total, "a new wait", 0.0001)
 	check(_controller.wheel.total >= LOW and _controller.wheel.total <= HIGH, "in 12-18")
 	var clicks := _real_clicks()

@@ -481,7 +481,8 @@ func test_the_power_on_the_recuperator_and_the_nanorem() -> bool:
 	await _build(fists)
 	_director.run.upgrades[&"recuperator"] = 1
 	await _enter(Tiers.FIGHT)
-	var cooldown := Tuning.f(&"drum/cooldown", 6.0)
+	# §8ян.7: the loop's recharge `drum/cooldown` x `drum/cooldown_scale`.
+	var cooldown := Tuning.f(&"drum/cooldown", 6.0) * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
 	await _await_enemies(1)
 	check(_drum.fire(), "control: a shot")
 	fists.swing_resolved.emit(1, 0)

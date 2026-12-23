@@ -91,7 +91,7 @@ func test_the_belt_clicks_twice_as_often() -> bool:
 	await tap(&"drum_fire")
 	await game_seconds(0.1)
 	check_eq(fired.size(), shots + 1, "§8яу.50 F fires under the wheel")
-	check_near(float(drum.cooldown_left()), BELT_COOLDOWN - 0.1, "catalog «Лента»: F's recharge −10 %% (6 -> 5.4 s)", 0.1)
+	check_near(float(drum.cooldown_left()), BELT_COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.1, "catalog «Лента»: F's recharge −10 %% (6 -> 5.4 s, x the loop's scale)", 0.1)
 	await _done()
 	return true
 

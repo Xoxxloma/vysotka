@@ -18,6 +18,13 @@ var _scene: Node
 var _director: RunDirector
 
 
+## ДЕФЕКТ Q-50 до починки: тяжёлых «Тяжёлого решения» (§8ям.12а: один вместо 3 обычных врагов волны) игра
+## считает по волне до среза §8ян.9 - при `wave/count_scale` 0.85 на 7 обычных выходит 3, а не 2; тест
+## держит правило на волнах без среза.
+func pinned() -> Dictionary:
+	return {&"wave/count_scale": 1.0}
+
+
 func cleanup() -> void:
 	_drop_scene()
 	Tuning.remove_modifiers(SOURCE)

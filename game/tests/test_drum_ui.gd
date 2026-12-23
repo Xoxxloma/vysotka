@@ -15,8 +15,10 @@ const KNOBS: Dictionary[StringName, float] = {
 
 
 ## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 func pinned() -> Dictionary:
-	return KNOBS
+	return KNOBS.merged({&"drum/wheel": 0.0})
 
 
 ## The chambers of these tests: the wave in 1, the chain in 3, the stim in 5.

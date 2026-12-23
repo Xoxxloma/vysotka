@@ -9,8 +9,10 @@ const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): строки «Пулемётной ленты» и «Больше хрома» каталога
+## (§8яс.11) - о барабане без вертушки.
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0}
+	return {&"psychosis/ladder": 0.0, &"drum/wheel": 0.0}
 
 
 func cleanup() -> void:

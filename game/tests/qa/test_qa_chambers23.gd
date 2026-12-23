@@ -30,6 +30,12 @@ const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 var _centre := Vector3.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _setup(run_seed: int, knobs: Dictionary, clear: float = 4.0) -> void:
 	await start_main(run_seed, knobs)
 	no_hit_stop()
@@ -245,7 +251,9 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 	var _bag := await _enemy(&"creep", _centre + Vector3(1.5, 0.0, 0.0))
 	drum.install(1, &"stun")
 	await physics_frames(2)
-	for row: Array in [[&"wave", BASE], [&"stun", BASE * SETUP_SHARE]]:
+	# §8ян.7: the loop's recharge x `drum/cooldown_scale`.
+	var whole := BASE * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+	for row: Array in [[&"wave", whole], [&"stun", whole * SETUP_SHARE]]:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await physics_frames(2)

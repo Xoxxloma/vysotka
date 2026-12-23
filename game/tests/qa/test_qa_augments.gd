@@ -30,6 +30,12 @@ const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 static func global_script(name: StringName) -> Script:
 	for entry in ProjectSettings.get_global_class_list():
 		if entry["class"] == name:

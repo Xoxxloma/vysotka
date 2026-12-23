@@ -33,6 +33,12 @@ const LOOP := {
 var _centre := Vector3.ZERO
 
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 ## The table of 13.8 the game must hold now: with the reappearing click of 8g.14 once
 ## the code has it.
 func _table() -> Dictionary:

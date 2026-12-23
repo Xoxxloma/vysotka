@@ -87,7 +87,7 @@ func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
 	Input.action_release(&"drum_fire")
 	Events.drum_fired.disconnect(_on_fired)
 	check_eq(_fired.size(), 1, "F fires the drum")
-	check_near(drum.cooldown_total(), 4.0, "with the cooldown set in the panel")
+	check_near(drum.cooldown_total(), 4.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "with the cooldown set in the panel (x the loop's scale, §8ян.7)")
 	check(overlay.hud.shot_caption.is_showing(), "and the shot is written on the screen")
 	_close()
 	return true

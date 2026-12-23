@@ -23,6 +23,12 @@ const CREEP_RADIUS := 0.4
 const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
+## §8ян.7: the loop's recharge `base` x `drum/cooldown_scale` (the floors of §8б.15 count from the base, the
+## scale goes over them).
+static func _loop(base: float) -> float:
+	return base * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+
+
 func _enemy(role: StringName, at: Vector3) -> Enemy:
 	var enemy := spawn(role, at)
 	var until := clock.now + 1.5
@@ -122,26 +128,26 @@ func test_vzvod_outside_tsiatim_s_floor() -> bool:
 	knob(&"reward/drum_cooldown_min", FLOOR_MIN)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	check_near(await _cooldown(), BASE_COOLDOWN, "control: a shot's cooldown 6 s", 0.001)
+	check_near(await _cooldown(), _loop(BASE_COOLDOWN), "control: a shot's cooldown 6 s", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), BASE_COOLDOWN * FLOOR_SHARE, "control: no «Взвод», «Циатим» twice 4.51 held at the floor 5 s", 0.001)
+	check_near(await _cooldown(), _loop(BASE_COOLDOWN * FLOOR_SHARE), "control: no «Взвод», «Циатим» twice 4.51 held at the floor 5 s", 0.001)
 	_clear()
 	await _bought(&"cock")
-	check_near(await _cooldown(), BASE_COOLDOWN - 0.6, "§8л «Взвод» 1: 5.4 s", 0.001)
+	check_near(await _cooldown(), _loop(BASE_COOLDOWN - 0.6), "§8л «Взвод» 1: 5.4 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), (BASE_COOLDOWN - 0.6) * TSIATIM, "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.867 = 4.68 s (not 4.6)", 0.001)
+	check_near(await _cooldown(), _loop((BASE_COOLDOWN - 0.6) * TSIATIM), "§8л.1 «Взвод» 1 and «Циатим» 1: 5.4 x 0.867 = 4.68 s (not 4.6)", 0.001)
 	_clear()
 	await _bought(&"cock")
-	check_near(await _cooldown(), BASE_COOLDOWN - 0.9, "§8л «Взвод» 2: 5.1 s", 0.001)
+	check_near(await _cooldown(), _loop(BASE_COOLDOWN - 0.9), "§8л «Взвод» 2: 5.1 s", 0.001)
 	await _bought(&"cock")
 	var base := BASE_COOLDOWN - 1.2
-	check_near(await _cooldown(), base, "§8л «Взвод» 3: 4.8 s", 0.001)
+	check_near(await _cooldown(), _loop(base), "§8л «Взвод» 3: 4.8 s", 0.001)
 	_apply({&"tsiatim": 1})
-	check_near(await _cooldown(), base * TSIATIM, "§8л.1 «Взвод» 3 and «Циатим» 1: 4.16 s, past the floor's 6 x 5/6 = 5", 0.001)
+	check_near(await _cooldown(), _loop(base * TSIATIM), "§8л.1 «Взвод» 3 and «Циатим» 1: 4.16 s, past the floor's 6 x 5/6 = 5", 0.001)
 	_apply({&"tsiatim": 2})
-	check_near(await _cooldown(), base * FLOOR_SHARE, "§8л.1 «Взвод» 3 and «Циатим» twice: 3.61 held at 5/6 of 4.8 = 4.0 s", 0.001)
+	check_near(await _cooldown(), _loop(base * FLOOR_SHARE), "§8л.1 «Взвод» 3 and «Циатим» twice: 3.61 held at 5/6 of 4.8 = 4.0 s", 0.001)
 	_clear()
-	check_near(await _cooldown(), base, "§8л.1 the upgrades off, the purchase stays: 4.8 s", 0.001)
+	check_near(await _cooldown(), _loop(base), "§8л.1 the upgrades off, the purchase stays: 4.8 s", 0.001)
 	kill(creep)
 	await finish()
 	_gone()

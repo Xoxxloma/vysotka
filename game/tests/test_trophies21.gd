@@ -515,7 +515,7 @@ func test_counter_plan_no_top_a_shot_spends_a_hundred_two_free_shots_at_240() ->
 	check_near(shots[0], shots[2] * 2.0, "§8яф.13 the first plan's shot twice as strong", 0.01)
 	check_near(shots[1], shots[2] * 2.0, "§8яф.17 240 %%: the second free shot in a row, twice as strong too", 0.01)
 	check_near(_trophies.plan(), 40.0, "the third is a plain one: the plan under 100 stays")
-	check(_controller.cooldown_left() > 5.0, "and costs its cooldown")
+	check(_controller.cooldown_left() > 6.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 1.0, "and costs its cooldown (6 s x the loop's scale)")
 	return true
 
 

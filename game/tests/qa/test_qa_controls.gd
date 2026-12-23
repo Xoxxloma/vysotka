@@ -38,6 +38,12 @@ const NAMES: Dictionary[StringName, Dictionary] = {
 
 # --- the events of the devices -----------------------------------------------------
 
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
+## (§8яу.12) - под вертушкой Q молчит (п.52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 func _event(spec: Array, pressed: bool) -> InputEvent:
 	match spec[0]:
 		"key":

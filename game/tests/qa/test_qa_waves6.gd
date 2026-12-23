@@ -27,6 +27,15 @@ const TABLE_ROLES: Array[StringName] = [C, S, B, H]
 const SHARE_ROLES: Array[StringName] = [H, &"jumper", &"kamikaze"]
 
 
+## The subject is §8ж.1's table as written: no «Волна яруса» (the ambush, the full elite room, the ramp -
+## test_qa_wave68), no cut of §8ян.9 (test_qa_count33: ±2 % on seeds only, no count a room).
+func pinned() -> Dictionary:
+	return super().merged({
+		&"tier/ambush": 0.0, &"tier/elite_full": 0.0,
+		&"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0, &"wave/count_scale": 1.0,
+	})
+
+
 ## TABLE_14 as the code holds it: with the shares the horde's third wave 9c + B.
 func _table_14() -> Array[Array]:
 	var out: Array[Array] = []

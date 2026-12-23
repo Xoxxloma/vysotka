@@ -27,6 +27,18 @@ const WAVE_DAMAGE := 25.0
 var _centre := Vector3.ZERO
 
 
+## A shot's recharge in the loop: BASE x `drum/cooldown_scale` (§8ян.7; the floors of §8б.15 count from the base,
+## the scale goes over them).
+static func _whole(base: float = BASE) -> float:
+	return base * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
+
+
+## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
+## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
+func pinned() -> Dictionary:
+	return super().merged({&"drum/wheel": 0.0})
+
+
 static func global_script(name: StringName) -> Script:
 	for entry in ProjectSettings.get_global_class_list():
 		if entry["class"] == name:
@@ -182,7 +194,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	var by_wave := hits_on(side).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM and h["tag"] == &"wave")
 	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 25: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(not drum.is_ready(), "§8c.6 the drum recharges")
-	check_near(float(drum.cooldown_left()), BASE - (clock.now - pressed), "§8c.5 the recharge 6 s", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()), _whole() - (clock.now - pressed), "§8c.5 the recharge 6 s", 3.0 * TICK)
 	check_eq(_hammer(), 0, "§8c.7 on to the next loaded one: the wave again (the empties skipped)")
 	# RMB: the strong strike alone.
 	await _reset(bag, _ahead(1.5))
@@ -218,7 +230,7 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 	# No swings: ready 6 s after.
 	while not drum.is_ready() and clock.now - shot_at < 8.0:
 		await physics_frames(1)
-	check_near(clock.now - shot_at, BASE, "§8c.5/§8c.9 with no swings the drum is ready in 6 s", 3.0 * TICK)
+	check_near(clock.now - shot_at, _whole(), "§8c.5/§8c.9 with no swings the drum is ready in 6 s", 3.0 * TICK)
 	# The recharge again, then the swings one by one.
 	await _q()
 	for i in three.size():
@@ -253,6 +265,9 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 		enemy.clear_knockback()
 	place_player(_ahead(-3.5))
 	aim(Vector3.RIGHT)
+	# The loop's 6 s x 0.75 (§8ян.7) is nearly over by now: a recharge again, for the dash's swing to charge.
+	if float(drum.cooldown_left()) < 2.0:
+		drum.start_cooldown(_whole())
 	await physics_frames(2)
 	from = enemy_hits.size()
 	var left := float(drum.cooldown_left())
@@ -288,7 +303,7 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	var shot_at := await _q()
-	check_near(float(drum.cooldown_left()) + (clock.now - shot_at), FLOOR_RAISED, "§8b.15/§8c.5 two «Циатим»: 6 x 0.75 = 4.51, floored at the floor 5.0", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()) + (clock.now - shot_at), _whole(FLOOR_RAISED), "§8b.15/§8c.5 two «Циатим»: 6 x 0.75 = 4.51, floored at the floor 5.0", 3.0 * TICK)
 	await _reset(bag, _ahead(1.5))
 	var taken := await _taken_by(func() -> void:
 		await tap(&"punch")
@@ -333,7 +348,7 @@ func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	check(said, "§8c.8 «ОСЕЧКА · «Кинетик»»: %s" % [captions.slice(heard)])
 	check_eq(_hammer(), 0, "§8c.8 the hammer on: the wave")
 	check(not drum.is_ready(), "§8c.8 the charge is spent")
-	check_near(float(drum.cooldown_left()) + (clock.now - at), BASE, "§8c.8 the recharge 6 s again", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()) + (clock.now - at), _whole(), "§8c.8 the recharge 6 s again", 3.0 * TICK)
 	await finish()
 	return true
 
@@ -411,7 +426,7 @@ func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 		check_eq(fired[shots].module, &"wave", "§8яу.12 the wave")
 		check_eq(fired[shots].via, &"q", "§8яу.33 its record says Q")
 	check(_strike_hits(bag, from).is_empty(), "§8яу.12 no strong blow with Q's shot")
-	check_near(float(drum.cooldown_left()) + (clock.now - pressed), BASE, "§8яу.12 Q spends the charge: the recharge 6 s", 3.0 * TICK)
+	check_near(float(drum.cooldown_left()) + (clock.now - pressed), _whole(), "§8яу.12 Q spends the charge: the recharge 6 s", 3.0 * TICK)
 	check_near(stood, SKIP_LOCK, "§8яу.12 the pause 0.35 s (drum/skip_lock)", 3.0 * TICK)
 	# Q while it recharges: nothing, no pause.
 	shots = fired.size()
@@ -462,7 +477,7 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 		seen[chamber] = int(seen.get(chamber, 0)) + 1
 		past = past and _hammer() == (chamber + 1) % 3
 		if chamber == 1:
-			passive_whole = passive_whole and is_equal_approx(float(drum.cooldown_left()), BASE)
+			passive_whole = passive_whole and is_equal_approx(float(drum.cooldown_left()), _whole())
 		await game_seconds(SKIP_LOCK + 0.05)
 	check(seen.has(0) and seen.has(1) and seen.has(2) and seen.size() == 3, "§8яу.12 Q draws among the loaded chambers: %s" % [seen])
 	check(past, "§8яу.12 after Q the hammer stands past the drawn chamber")
@@ -479,11 +494,11 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 			break
 		var left := float(drum.cooldown_left())
 		if int(fired[shots].chamber) == 1:
-			half = is_equal_approx(left, BASE * 0.5)
+			half = is_equal_approx(left, _whole() * 0.5)
 			if not half:
 				failures.append("§8яу.16 «Храповик»: a misfire through Q costs half the charge (3 s): %.2f" % left)
 				break
-		elif is_equal_approx(left, BASE):
+		elif is_equal_approx(left, _whole()):
 			whole = true
 		await game_seconds(SKIP_LOCK + 0.05)
 		if half and whole:
