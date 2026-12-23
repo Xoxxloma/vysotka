@@ -11,58 +11,19 @@
 # tools/code_rules.py counts the edges up (rule sublayer-up); a script of these layers no row matches - an ERROR.
 # Layers without a section (core, shared, present, app) have no sublayers yet.
 
-# 2 world: the room's kit -> layouts -> things of a room -> the place's look -> the assembler
+# 2 world: the room's kit -> layouts -> things of a room -> the place's look -> the assembler. A row per folder and
+# sublayer: the named files of the folder, then its rest by a pattern (rooms/* layouts, env/* pieces, art/* dress).
 [world] kit layouts pieces dress build
 art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
-rooms/arena_frame.gd | kit
-art/room_kit.gd | kit
-art/prop_models.gd | kit
-art/duct_surfaces.gd | kit
-rooms/door.gd | kit
-rooms/door_stencil.gd | kit
-rooms/prop_scale.gd | kit
-rooms/env_knobs.gd | kit
-rooms/kits/kit_item.gd | kit
-rooms/kits/kit.gd | kit
-art/t2_materials.gd | kit
-rooms/place_kit.gd | kit
-rooms/decree_look.gd | kit
-rooms/wall_holes.gd | kit
-art/neon_kits.gd | kit
-art/floor_well.gd | kit
-rooms/palace/palace_stand_ins.gd | kit
 rooms/arena.gd | build
-art/door_look.gd | pieces
-art/door_beyond.gd | pieces
-rooms/entry_point.gd | pieces
-rooms/env_target.gd | pieces
-rooms/env_targets.gd | pieces
-rooms/office_hazards.gd | pieces
+rooms/arena_frame.gd rooms/door.gd rooms/door_stencil.gd rooms/prop_scale.gd rooms/env_knobs.gd rooms/place_kit.gd rooms/decree_look.gd rooms/wall_holes.gd rooms/kits/kit_item.gd rooms/kits/kit.gd rooms/palace/palace_stand_ins.gd | kit
 rooms/palace/palace_dress.gd | layouts
-rooms/palace/* | pieces
-rooms/barrel_blast.gd | pieces
-rooms/conveyor.gd | pieces
-rooms/machine_press.gd | pieces
-rooms/floor_patch.gd | pieces
-rooms/hall_board.gd | pieces
-env/* | pieces
-art/led_board.gd | pieces
-art/shift_board.gd | pieces
-art/hologram.gd | pieces
-art/holo_*.gd | pieces
-art/light_poster.gd | pieces
-art/plan_screen.gd | pieces
-art/freight_lift.gd | pieces
-art/scaffold_look.gd | pieces
-art/capital_pit.gd | pieces
-art/pit_edge.gd | pieces
-art/collapse_fence.gd | pieces
-art/shaft_look.gd | pieces
-art/overlays.gd | pieces
-art/meat_proxy_look.gd | pieces
-rooms/studio_look.gd | pieces
-art/meat_proxies.gd | layouts
+rooms/entry_point.gd rooms/env_target.gd rooms/env_targets.gd rooms/office_hazards.gd rooms/barrel_blast.gd rooms/conveyor.gd rooms/machine_press.gd rooms/floor_patch.gd rooms/hall_board.gd rooms/studio_look.gd rooms/palace/* | pieces
 rooms/* | layouts
+env/* | pieces
+art/room_kit.gd art/prop_models.gd art/duct_surfaces.gd art/t2_materials.gd art/neon_kits.gd art/floor_well.gd | kit
+art/meat_proxies.gd | layouts
+art/door_look.gd art/door_beyond.gd art/led_board.gd art/shift_board.gd art/hologram.gd art/holo_*.gd art/light_poster.gd art/plan_screen.gd art/freight_lift.gd art/scaffold_look.gd art/capital_pit.gd art/pit_edge.gd art/collapse_fence.gd art/shaft_look.gd art/overlays.gd art/meat_proxy_look.gd | pieces
 art/* | dress
 
 # 3 actors: the look's kit -> the blow -> the hero -> the enemy's base -> the enemies and allies -> the bosses
