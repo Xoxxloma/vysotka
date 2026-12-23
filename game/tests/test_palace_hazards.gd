@@ -27,9 +27,10 @@ func _on_took(_enemy: Node3D, what: StringName) -> void:
 
 
 ## A hall of tier 4, 24 x 16, a thing (2 x 2) at (8, -4); the hero at the south.
-func _hall(id: StringName = &"t4_hall", hazards: bool = false) -> Arena:
+func _hall(id: StringName = &"t4_hall", hazards: bool = false, dress: String = TierDef.PALACE_DRESS) -> Arena:
 	var layout := RoomLayout.new()
 	layout.id = id
+	layout.dress = dress
 	layout.size = Vector2(24.0, 16.0)
 	layout.obstacles = [Rect2(7.0, -5.0, 2.0, 2.0)] as Array[Rect2]
 	layout.player_spawn = Vector2(0.0, 6.5)
@@ -130,7 +131,7 @@ func test_the_stage_s_hatch_is_the_prompter_s() -> bool:
 
 
 func test_below_tier_four_the_hazards_keep_their_own_look() -> bool:
-	_hall(&"room_kitchen", true)
+	_hall(&"room_kitchen", true, "")
 	await physics_frames(2)
 	check_eq(_target(RoomLayout.HAZARD_PANEL).model_override, "", "tier 1's panel its own")
 	check(_arena.get_node_or_null(^"Geometry/Hatch0/Lid") != null, "tier 1's hatch its lid")
