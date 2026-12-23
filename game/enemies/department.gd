@@ -29,6 +29,7 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

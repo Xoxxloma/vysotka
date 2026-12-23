@@ -149,6 +149,7 @@ var steps: Array[StringName] = []
 
 
 func _init() -> void:
+	super()
 	role = ROLE_C
 	traits.append_array(TRAITS)
 

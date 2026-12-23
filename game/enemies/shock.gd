@@ -33,6 +33,7 @@ var _shown_growth: float = -1.0
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

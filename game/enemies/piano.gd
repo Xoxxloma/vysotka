@@ -64,6 +64,7 @@ var _piano_tuning: Dictionary[StringName, float] = {}
 
 
 func _init() -> void:
+	super()  # the brute's traits (heavy blows): a parent's _init runs only when called
 	role = ROLE
 
 

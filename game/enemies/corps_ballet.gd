@@ -35,6 +35,7 @@ var _hop_left: float = 0.0
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

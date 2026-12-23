@@ -44,6 +44,7 @@ var bursts: int = 0
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

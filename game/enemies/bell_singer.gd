@@ -31,6 +31,7 @@ var trio: BellTrio
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

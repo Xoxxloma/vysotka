@@ -76,6 +76,7 @@ var _hero_struck_id: int = 0
 
 
 func _init() -> void:
+	super()
 	role = ROLE_N
 	# The loader's traits but the metal: its body is no machine.
 	traits.erase(Traits.METAL)

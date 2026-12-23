@@ -35,6 +35,7 @@ var _line: Telegraph
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 

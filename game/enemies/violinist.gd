@@ -53,6 +53,7 @@ var _aim_clock: float = 0.0
 
 
 func _init() -> void:
+	super()
 	role = ROLE
 
 
