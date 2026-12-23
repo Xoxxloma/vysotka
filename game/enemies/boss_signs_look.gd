@@ -35,9 +35,9 @@ static func armband() -> MeshInstance3D:
 	ring.inner_radius = 0.36
 	ring.outer_radius = 0.46
 	var amber := StandardMaterial3D.new()
-	amber.albedo_color = Boss.COLOR_AMBER
+	amber.albedo_color = EliteShield.AMBER
 	amber.emission_enabled = true
-	amber.emission = Boss.COLOR_AMBER
+	amber.emission = EliteShield.AMBER
 	amber.emission_energy_multiplier = 1.5
 	ring.material = amber
 	var band := MeshInstance3D.new()
@@ -56,7 +56,7 @@ static func shield_dome(radius: float) -> MeshInstance3D:
 	var amber := StandardMaterial3D.new()
 	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	amber.albedo_color = Color(Boss.COLOR_AMBER, Boss.SHIELD_ALPHA)
+	amber.albedo_color = Color(EliteShield.AMBER, EliteShield.ALPHA)
 	amber.cull_mode = BaseMaterial3D.CULL_DISABLED
 	dome.material = amber
 	var shield := MeshInstance3D.new()
@@ -72,5 +72,5 @@ static func keys_glow() -> StandardMaterial3D:
 	var amber := StandardMaterial3D.new()
 	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	amber.albedo_color = Color(Boss.COLOR_AMBER, 0.6)
+	amber.albedo_color = Color(EliteShield.AMBER, 0.6)
 	return amber

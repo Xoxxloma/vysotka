@@ -224,7 +224,7 @@ func _wave() -> void:
 	var radius := maxf(tuned(&"revive/wave_radius"), 0.0)
 	var push := maxf(tuned(&"revive/wave_push"), 0.0)
 	for node in p.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var enemy := node as Enemy
+		var enemy := node as Actor
 		if enemy == null or not enemy.is_inside_tree() or enemy.health.is_dead():
 			continue
 		var offset := Player._flat(enemy.global_position) - centre

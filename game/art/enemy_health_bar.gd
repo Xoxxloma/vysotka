@@ -142,7 +142,7 @@ static func of(target: Node) -> EnemyHealthBar:
 
 ## Every enemy has one but the bosses (their big bar is the HUD's).
 static func wants_bar(target: Enemy) -> bool:
-	return not BOSS_ROLES.has(target.role) and not (target is Boss)
+	return not BOSS_ROLES.has(target.role) and target.has_head_bar()
 
 
 ## The length's kind of `target` (section 10).
@@ -322,16 +322,14 @@ func _span(mesh: MeshInstance3D, from: float, to: float) -> void:
 
 
 func _glowing_phantom() -> bool:
-	var phantom := enemy.get_node_or_null(^"Phantom") as Phantom
-	return phantom != null and phantom.is_glowing()
+	return enemy.bar_glitch.is_valid() and enemy.bar_glitch.call() == true
 
 
-## The armour's row (BruteArmor), its cells left to right.
+## The armour's row (Enemy.armor_row), its cells left to right.
 func _build_armor() -> void:
-	var armor := _armor()
-	if armor == null or not armor.is_intact():
+	var count := enemy.armor_row().y
+	if count <= 0:
 		return
-	var count := armor.hits_to_break()
 	var thick := tuned(&"bars/thick")
 	var cell := (_length - CELL_GAP_X * float(count - 1)) / float(count)
 	var y := thick * 0.5 + BORDER + CELL_GAP_Y + CELL_THICK * 0.5
@@ -345,17 +343,13 @@ func _build_armor() -> void:
 	_cells_lit = count
 
 
-func _armor() -> BruteArmor:
-	return (enemy as Brute).armor() if enemy is Brute else null
-
-
 ## The cells as the armour's count stands: one going out flashes white, then
 ## goes dark; broken - all of them, then the row is gone.
 func _follow_armor(delta: float) -> void:
 	if _cells.is_empty():
 		return
-	var armor := _armor()
-	var lit := armor.cells_left() if armor != null else 0
+	var row := enemy.armor_row()
+	var lit := row.x
 	var hold := tuned(&"bars/trail_hold")
 	if lit < _cells_lit:
 		for i in range(lit, _cells_lit):
@@ -369,7 +363,7 @@ func _follow_armor(delta: float) -> void:
 			_cell_materials[i].albedo_color = color
 		flashing = flashing or _cell_flash[i] > 0.0
 	# Broken: the row goes once its flash is over.
-	if (armor == null or not armor.is_intact()) and not flashing:
+	if row.y <= 0 and not flashing:
 		for quad in _cells:
 			quad.queue_free()
 		_cells.clear()

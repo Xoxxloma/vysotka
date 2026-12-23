@@ -192,7 +192,7 @@ func _over_shaft() -> bool:
 
 ## Down the lift shaft (or a chute hatch, `tag` of it): a lethal hit of the
 ## kind that sent the enemy flying.
-func _fall(tag: StringName = Enemy.SHAFT_TAG, what: StringName = &"") -> void:
+func _fall(tag: StringName = HitInfo.TAG_SHAFT, what: StringName = &"") -> void:
 	if e._fallen or e.health.is_dead():
 		return
 	e._fallen = true

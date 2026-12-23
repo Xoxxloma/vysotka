@@ -57,9 +57,9 @@ const BOIL_TAG := &"boil"
 const LADLE_TAG := &"ladle"
 const SLAM_TAG := &"slam"
 const BOIL_PUDDLE_TAG := &"boil_puddle"
-const MOP_TAG := &"mop"
 const WET_TAG := &"wet"
-const CHARGE_TAG := &"charge"
+## Her charge's tag (HitInfo.TAG_CHARGE; the sound of its hit reads it here).
+const CHARGE_TAG := HitInfo.TAG_CHARGE
 const TENANT_META := &"tenant"
 const COMBO_RUN := preload("res://enemies/boss_combos.gd")
 const BOILING := preload("res://enemies/boss_boil.gd")
@@ -316,15 +316,12 @@ const FACE_OUT := 0.3
 const PLACE_HAND := Vector3(0.6, 1.25, -0.45)
 const MOP_LENGTH := 1.8
 ## The keys thrown at the lock fly there and back in this long.
-## The concierge: her pause after a blow of hers; the amber of the
-## Housekeeper's light (art bible §2.7) on her shield, her keys and her wave;
-## how close to a door a leaving creep goes out; how soon she looks again for a
+## The concierge: her pause after a blow of hers (the amber on her shield, her keys and her wave -
+## EliteShield.AMBER); how close to a door a leaving creep goes out; how soon she looks again for a
 ## blow when there is none.
 const KEYS_RECOVER := 0.5
-const COLOR_AMBER := Color(1.0, 0.55, 0.15)
 ## Her lines: plain white, no signal colour.
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
-const SHIELD_ALPHA := 0.22
 const LEAVE_AT := 0.8
 const LOOK_AGAIN_SEC := 0.25
 ## Her check's wait counted down to its first pick (check_first = her pause) within a frame's float.
@@ -486,6 +483,18 @@ func stops_thrown() -> bool:
 
 ## §8яу.42: a boss's own body - the ladder's «Злые» only (Enemy.is_boss_body).
 func is_boss_body() -> bool: return true
+
+
+## §8яд: no bar over her head - her big bar is the HUD's.
+func has_head_bar() -> bool: return false
+
+
+## §8ял.3: the inspector's mark does not make her blow harder.
+func takes_mark_boost() -> bool: return false
+
+
+## §8г.22: her blows are heavy.
+func hits_heavy() -> bool: return true
 
 
 ## Never put back out of walls (EnemyUnstuck): it stands where the room set it.

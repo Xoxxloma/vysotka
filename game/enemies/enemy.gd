@@ -113,8 +113,8 @@ const SIGHT_ANGLES := 24
 const SIGHT_EVERY := 0.5
 const SIGHT_ROUTES := 4
 const SIGHT_ROOM_MARGIN := 0.6
-## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft.
-const SHAFT_TAG := &"shaft"
+## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft (HitInfo.TAG_SHAFT).
+const SHAFT_TAG := HitInfo.TAG_SHAFT
 ## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
 const WALL_TAG := &"wall"
 ## Kinds of the player's blows: a wall slam they cause is the player's damage too.
@@ -164,13 +164,14 @@ const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 var role: StringName = &""
 ## §8як.18: an aura's touch lasts this long (a healer touches every tick).
 const AURA_HOLD := 0.15
-## Set by make_elite() before the enemy enters the tree.
-var is_elite: bool = false
 ## False for one that keeps no other enemy company (is_last_in_room, §8яз): the
 ## supports set it (the healer, the inspector), and a phantom on its enemy.
 var keeps_company: bool = true
 ## What guards it (rules §8в.13-14, add_guard): the guard_hit of the brute's armour, of an elite's shield.
 var guards: Array[Callable] = []
+## §8яд.5б: its bar over the head in the glitch's colour now - the part that makes it a phantom lays it (Phantom):
+## func() -> bool; none - red.
+var bar_glitch: Callable
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
@@ -585,6 +586,10 @@ func is_slowed() -> bool:
 	return daze.slowed()
 
 
+func daze_stretch() -> int:
+	return daze.count
+
+
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura
 ## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
 func pace() -> float:
@@ -649,6 +654,31 @@ func _tick_aura(delta: float) -> void:
 	_aura_left = maxf(_aura_left - delta, 0.0)
 	if health != null and not health.is_dead():
 		health.heal(health.max_hp * _aura_heal * delta)
+
+
+## §8яд: a bar over its head (EnemyHealthBar); false: its big bar is the HUD's (the Trio).
+func has_head_bar() -> bool: return true
+
+
+## §8яд.5: the armour's row over its bar (BruteArmor: the brute's) - Vector2i(the cells lit, the cells); ZERO: none,
+## or broken.
+func armor_row() -> Vector2i: return Vector2i.ZERO
+
+
+## §8ял.3: the inspector's mark makes its blow on the hero harder; false - a boss's body that is not (the Trio, the
+## Brigade's workers, the roof's core).
+func takes_mark_boost() -> bool: return true
+
+
+## §8як.11: its red silhouette through a column; §8як.13: its red line round it, as the hero's teal one.
+func dress_model(model: Node3D) -> void:
+	SeeThrough.add_body_copies(model)
+	EnemyLine.apply(model)
+
+
+## §8як.13: the dead are no danger - no red line (its look drops the silhouette's copies itself).
+func undress_model(model: Node3D) -> void:
+	EnemyLine.drop(model)
 
 
 ## A boss's own body (§8яу.42: the Trio, the Brigade's workers, the Host, the roof's core):
@@ -1132,7 +1162,7 @@ func sight_spot(near: float, far: float, sees_from: Callable, delta: float) -> V
 
 
 ## Down the lift shaft (or a chute hatch, `tag` of it): its death (enemy_flight.gd).
-func _fall(tag: StringName = SHAFT_TAG, what: StringName = &"") -> void:
+func _fall(tag: StringName = HitInfo.TAG_SHAFT, what: StringName = &"") -> void:
 	_flight._fall(tag, what)
 
 

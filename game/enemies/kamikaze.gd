@@ -17,11 +17,9 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"kamikaze/blast_damage"]
-## The tag of the blast's hits (HitInfo.tag).
-const BLAST_TAG := &"kamikaze_blast"
 const BLAST_SHAKE := 0.6
 ## The falls that take the blast with them (a pit, not a crowd).
-const FALL_TAGS: Array[StringName] = [Enemy.SHAFT_TAG, &"env_hatch", &"env_edge"]
+const FALL_TAGS: Array[StringName] = [HitInfo.TAG_SHAFT, &"env_hatch", &"env_edge"]
 ## The blast's look and sound; its ring's outline laid anew once it is carried this far (m).
 const BlastFx := preload("res://enemies/kamikaze_blast.gd")
 const OUTLINE_MOVE := 0.1
@@ -118,7 +116,7 @@ func _on_hit_taken(_hit: HitInfo) -> void:
 ## Dead: down a pit for nothing; otherwise the blast at once (§7: killed lit, it blows).
 func _die(hit: HitInfo) -> void:
 	telegraph.clear()
-	if not _blown and not FALL_TAGS.has(hit.tag) and hit.tag != BLAST_TAG:
+	if not _blown and not FALL_TAGS.has(hit.tag) and hit.tag != HitInfo.TAG_BLAST:
 		_blast()
 	_blown = true
 	queue_free()
@@ -132,7 +130,7 @@ func blow() -> void:
 	_blown = true
 	_fuse_left = 0.0
 	# It is gone with its blast, a kill of whoever lit it last (the hero's hits are its last kind).
-	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, BLAST_TAG)
+	var hit := HitInfo.make(health.hp + health.max_hp, _last_kind, _last_source, Vector3.ZERO, 0.0, HitInfo.TAG_BLAST)
 	hit.true_damage = true
 	health.invulnerable = false
 	health.apply_hit(hit)
@@ -152,7 +150,7 @@ func _blast() -> void:
 func _blast_hit(at: Vector3, centre: Vector3) -> HitInfo:
 	var away := Flat.of(at) - centre
 	var direction := away.normalized() if away.length() > 0.05 else facing
-	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), BLAST_TAG)
+	return HitInfo.make(tune(&"kamikaze/blast_damage"), HitInfo.KIND_AREA, self, direction, tune(&"kamikaze/blast_knockback"), HitInfo.TAG_BLAST)
 
 
 ## The ring round it grows with the fuse - where its blast reaches, cut by the walls, laid anew as it is

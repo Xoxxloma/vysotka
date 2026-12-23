@@ -68,7 +68,7 @@ func test_a_light_hit_is_a_layer_a_heavy_one_the_whole_body() -> bool:
 	await frames(1)
 	check_eq(look.current_action(), blow, "§8г.22 a light hit does not break his blow")
 	# A heavy one does, with the whole body: the legs' layer off.
-	player.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.BACK, 12.0, Kamikaze.BLAST_TAG))
+	player.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.BACK, 12.0, HitInfo.TAG_BLAST))
 	await frames(4)
 	check_eq(look.current_action(), "mixamo/hurt_large", "§8г.22 a blast: the heavy hurt")
 	check(look.legs().weight < 1.0, "§8г.22 with the whole body: no legs' layer under it")
@@ -118,7 +118,7 @@ func test_a_step_while_he_lies_gets_him_up() -> bool:
 	check(player.seize(holder, 0.05), "control: seized")
 	await seconds(CharacterVisual.BLEND_SEC + 0.05)
 	player.release_seized(Vector3.ZERO)
-	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, HitInfo.TAG_GRAB))
 	await frames(2)
 	check_eq(look.current_action(), "mixamo/grab_fall", "control: slammed, down")
 	Input.action_press(&"move_right")
@@ -224,7 +224,7 @@ func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
 		check(not look.animation_player.is_playing() and look.current_action() == clip, "a hit while held: the pose stays")
 		if slammed:
 			player.release_seized(Vector3.ZERO)
-			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, Brute.GRAB_TAG))
+			player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_AREA, null, Vector3.LEFT, 0.0, HitInfo.TAG_GRAB))
 			await frames(2)
 			check_eq(look.current_action(), clip, "§8г.22 the slam: the fall plays on")
 			check(look.animation_player.current_animation_position >= held - 0.01, "from the held frame: %.2f" % look.animation_player.current_animation_position)

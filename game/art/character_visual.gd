@@ -60,6 +60,11 @@ enum SpotKind { ENEMY, HERO, NONE }
 @export var mirror_mesh: NodePath = NodePath()
 ## How much of the copied look shows over the model.
 const MIRROR_ALPHA := 0.7
+## The rims' order over a body (add_rim), under a hit's flash: §8ял.3 the inspector's mark «БРАК» (the enemy near
+## the hero hits harder - its red pulse, faster than the aura's), then §8як.18 a healer's aura (its red rim,
+## pulsing with the ring), then the capsule's mirror.
+const RIM_MARK := 0
+const RIM_AURA := 1
 ## Rules §8г.15: an enemy hit jerks back - its model, not its body - even with no knockback.
 ## The Flinch node between the look and the model moves (the model keeps its own transform
 ## for a subclass's poses).
@@ -150,6 +155,9 @@ var ground_lift: float = 0.0
 ## The lift of each clip measured (idle, walk, run -> metres).
 var ground_lifts: Dictionary = {}
 static var _lifts: Dictionary = {}
+## The rules' rims (add_rim): order -> rule, and the orders sorted.
+static var _rims: Dictionary[int, Callable] = {}
+static var _rim_orders: Array = []
 ## The spot's pictures by colour and glow (_spot_texture), shared by every body.
 static var _spot_textures: Dictionary = {}
 const GROUND_LIFT_SPEED := 0.5
@@ -171,8 +179,8 @@ func _ready() -> void:
 	# The capsule stays as it was, with no spot: the spot would tint its foot.
 	if has_model():
 		spot_color = SPOT_COLOR_HERO if spot_kind == SpotKind.HERO else SPOT_COLOR_ENEMY
-		# Enemy.is_elite is set before the enemy enters the tree.
-		if spot_kind == SpotKind.ENEMY and host is Enemy and (host as Enemy).is_elite:
+		# Actor.is_elite is set before the enemy enters the tree.
+		if spot_kind == SpotKind.ENEMY and host is Actor and (host as Actor).is_elite:
 			spot_color = SPOT_COLOR_ELITE
 			spot_radius *= ELITE_SPOT_SCALE
 			spot_strength = maxf(spot_strength, ELITE_SPOT_STRENGTH)
@@ -194,7 +202,7 @@ func _process(delta: float) -> void:
 	_tick_flinch(delta)
 	# §8як.18: its host frozen (Enemy.freeze) - its pose held as it is, nothing driven nor
 	# ended; on again where it stood.
-	if host is Enemy and (host as Enemy).is_frozen():
+	if host is Actor and (host as Actor).is_frozen():
 		if animation_player.is_playing():
 			animation_player.pause()
 			_paused_by_freeze = true
@@ -670,11 +678,9 @@ func _take_model(scene: Node3D) -> void:
 	_drawn = box
 	_fit_culling(box)
 	ArtToon.attach(model)
-	# §8як.11: an enemy behind a column - its red silhouette through it.
-	if host is Enemy:
-		SeeThrough.add_body_copies(model)
-		# §8як.13: an enemy's red line round its silhouette, as the hero's teal one.
-		EnemyLine.apply(model)
+	# What its body puts on the model (an enemy's red line and silhouette, Enemy.dress_model).
+	if host is Actor:
+		(host as Actor).dress_model(model)
 	if _flash_shared == null:
 		_flash_shared = StandardMaterial3D.new()
 		_flash_shared.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -754,11 +760,12 @@ func _on_died(hit: HitInfo) -> void:
 	# §8як.11: the dead are no danger - no red silhouette through a column.
 	if has_model():
 		SeeThrough.drop_body_copies(model)
-		# §8як.13: nor its red line.
-		EnemyLine.drop(model)
+		# Nor what its body put on (Actor.undress_model).
+		if host is Actor:
+			(host as Actor).undress_model(model)
 	if not has_model() or death_animation.is_empty() or not animation_player.has_animation(death_animation):
 		return
-	if hit != null and hit.tag == Enemy.SHAFT_TAG:
+	if hit != null and hit.tag == HitInfo.TAG_SHAFT:
 		return
 	var place := host.get_parent() if host != null else null
 	if place == null:
@@ -812,13 +819,9 @@ func flash_color(color: Color, seconds: float) -> void:
 func _wanted_overlay() -> Material:
 	if _flash_left > 0.0:
 		return _flash_now if _flash_now != null else _flash_material
-	# §8ял.3: the mark «БРАК» on the hero and this enemy near him - it hits
-	# harder: its red pulse, faster than the aura's rim (who hits harder is seen).
-	if host is Enemy and Inspector.boosted(host as Enemy):
-		return Inspector.boost_glow()
-	# §8як.18: in a healer's aura - its red rim, pulsing with the ring (AuraLook).
-	if host is Enemy and (host as Enemy).in_aura():
-		return AuraLook.glow()
+	var rim := _rim_of(host)
+	if rim != null:
+		return rim
 	if _mirror == null or _mirror.material_override == null:
 		return null
 	var source := _mirror.material_override
@@ -833,6 +836,24 @@ func _wanted_overlay() -> Material:
 		copy.albedo_color = Color(colour, MIRROR_ALPHA)
 		_mirrored[source] = copy
 	return _mirrored[source]
+
+
+## §1.2: the rims the kinds' rules lay over a figure, by RIM_* order - `rule` func(host: CharacterBody3D) ->
+## Material, null: none of its. Each rule adds its own as its script loads; the same order again replaces it.
+static func add_rim(order: int, rule: Callable) -> void:
+	_rims[order] = rule
+	_rim_orders = _rims.keys()
+	_rim_orders.sort()
+
+
+## The rim over `body` now: the first rule by order that gives one; null - none.
+static func _rim_of(body: CharacterBody3D) -> Material:
+	for order: int in _rim_orders:
+		var rule: Callable = _rims[order]
+		var rim: Material = rule.call(body) if rule.is_valid() else null
+		if rim != null:
+			return rim
+	return null
 
 
 func _set_overlay(material: Material) -> void:

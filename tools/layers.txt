@@ -69,6 +69,9 @@ art/tuned_light.gd | shared
 art/aura_pluses.gd | shared
 art/lie_look.gd | shared
 art/held_things.gd | shared
+# the characters' look kit: allies, neighbours, the tenant, the hero's silhouette, the meat proxies; its host's say
+# comes by Actor's hooks (docs/engineering.md §1.2)
+art/character_visual.gd | shared
 
 # 2 world: a room, its geometry, doors, hazards, breakables and its look
 art/classic_hall.gd | world

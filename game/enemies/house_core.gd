@@ -138,6 +138,10 @@ func stops_thrown() -> bool:
 func is_boss_body() -> bool: return true
 
 
+## §8ял.3: the inspector's mark does not make its blow harder.
+func takes_mark_boost() -> bool: return false
+
+
 ## Never put back out of walls (EnemyUnstuck): it stands where the room set it.
 func is_fixed_body() -> bool: return true
 

@@ -15,6 +15,8 @@ signal machine_blow
 
 var health: Health
 var hurtbox: Hurtbox
+## An elite (§7, Enemy.make_elite): its look's spot redder and wider (CharacterVisual); the hero never is.
+var is_elite: bool = false
 
 
 ## False while it is no part of the fight yet or any more (an enemy under its spawn mark, dying).
@@ -65,6 +67,43 @@ func clear_knockback() -> void:
 
 ## Its route looked for again now (the room's floor changed under it).
 func repath_now() -> void:
+	pass
+
+
+## Slowed: its walk, windup and blow at `scale` of their pace for `seconds` (Enemy.slow; «Неваляшка», §8яс.11).
+func slow(_seconds: float, _scale: float) -> void:
+	pass
+
+
+## True while a slow holds it (slow()).
+func is_slowed() -> bool:
+	return false
+
+
+## The number of its stretch of being dazed (stunned or slowed, Enemy.daze): a new one each time it is dazed again
+## (Crit's «Уклон» counts its sure blows per stretch).
+func daze_stretch() -> int:
+	return 0
+
+
+## Frozen by its healer's popped aura (§8як.18, Enemy.freeze): its look holds its pose.
+func is_frozen() -> bool:
+	return false
+
+
+## Rules §8г.22: its blows are heavy - the hero takes them with his whole body (HitInfo.from_heavy).
+func hits_heavy() -> bool:
+	return false
+
+
+## Its look took `model` (CharacterVisual): what the body puts on it - an enemy's red line and its silhouette
+## through a column (§8як.11, §8як.13).
+func dress_model(_model: Node3D) -> void:
+	pass
+
+
+## It died and its look leaves `model` as a corpse: what dress_model put on comes off (no danger any more).
+func undress_model(_model: Node3D) -> void:
 	pass
 
 

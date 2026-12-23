@@ -364,7 +364,7 @@ static func boosts(hit: HitInfo, hero: Node3D) -> bool:
 
 
 static func _boostable(enemy: Enemy) -> bool:
-	return not (Phantom.is_phantom(enemy) or enemy is Boss or enemy is BrigadeWorker or enemy is HouseCore)
+	return not Phantom.is_phantom(enemy) and enemy.takes_mark_boost()
 
 
 ## §8ял.3: true while a mark is on the hero and `enemy`'s blow on him would be
@@ -378,6 +378,15 @@ static func boosted(enemy: Enemy) -> bool:
 	if (enemy is Support and (enemy as Support).has_aura()) or not _boostable(enemy) or enemy.health == null or enemy.health.is_dead():
 		return false
 	return Flat.distance(enemy.global_position, mark.hero.global_position) <= tuned(&"inspector/near")
+
+
+## §8ял.3: the boosted pulse red over their look (CharacterVisual's rims): registered as this loads.
+static func _static_init() -> void:
+	CharacterVisual.add_rim(CharacterVisual.RIM_MARK, _boost_rim)
+
+
+static func _boost_rim(body: CharacterBody3D) -> Material:
+	return boost_glow() if body is Enemy and boosted(body as Enemy) else null
 
 
 ## The pulse of the boosted (one for all: they pulse together) - AuraLook's rim

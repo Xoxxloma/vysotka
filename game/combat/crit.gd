@@ -25,7 +25,7 @@ const NUMBER_GROUP := &"crit_numbers"
 
 ## Draws from the run's seed (STREAM_CRIT, laid per room by seed_with): one seed, one row of crits.
 static var _rng := RandomNumberGenerator.new()
-## «Уклон» on a dazed enemy: its stretch (Enemy.daze.count) and the sure blows left in it.
+## «Уклон» on a dazed enemy: its stretch (Actor.daze_stretch) and the sure blows left in it.
 const HELD_STRETCH := &"crit_held_stretch"
 const HELD_LEFT := &"crit_held_left"
 ## The agile's and the crossings' say on a blow of the run now (StyleEffects.crit_marks sets itself; empty none):
@@ -44,7 +44,7 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 		return
 	_hear()
 	var sure := style.is_valid() and bool(style.call(hit))
-	var target := hurtbox.get_parent() as Enemy if hurtbox != null else null
+	var target := hurtbox.get_parent() as Actor if hurtbox != null else null
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
 		sure = true
 	if dazed(target):
@@ -67,18 +67,18 @@ static func rolls(share: float) -> bool:
 
 
 ## `target` stunned or slowed: the shared mechanics' payers read it.
-static func dazed(target: Enemy) -> bool:
+static func dazed(target: Actor) -> bool:
 	return target != null and (target.is_stunned() or target.is_slowed())
 
 
 ## «Уклон»: a sure crit on dazed `target` - one of its stretch's first `crit/held_blows`
 ## blows (spends it).
-static func held_due(target: Enemy) -> bool:
+static func held_due(target: Actor) -> bool:
 	var most := roundi(tuned(&"crit/held_blows"))
 	if most <= 0:
 		return false
-	if int(target.get_meta(HELD_STRETCH, -1)) != target.daze.count:
-		target.set_meta(HELD_STRETCH, target.daze.count)
+	if int(target.get_meta(HELD_STRETCH, -1)) != target.daze_stretch():
+		target.set_meta(HELD_STRETCH, target.daze_stretch())
 		target.set_meta(HELD_LEFT, most)
 	var left := int(target.get_meta(HELD_LEFT, 0))
 	target.set_meta(HELD_LEFT, maxi(left - 1, 0))

@@ -92,14 +92,13 @@ const GRAB_LIFT_SHARE := 0.7
 const HELD_DEPTH := 0.2
 const HELD_CHEST := 0.9
 const HELD_CLEAR := 0.1
-## The tag of the grab's blow: the run log names it brute_grab.
-const GRAB_TAG := &"grab"
 const GRAB_SHAKE := 0.5
 const SLAM_SHAKE := 0.6
 const PISTON_SHAKE := 0.45
 const CHARGE_SHAKE := 0.55
 const PISTON_TAG := &"piston"
-const CHARGE_TAG := &"charge"
+## Its charge's tag (HitInfo.TAG_CHARGE; the run log names it here).
+const CHARGE_TAG := HitInfo.TAG_CHARGE
 const TIMER_EPSILON := 0.00001
 ## Whoever's centre comes this close to the charging brute's body is run into:
 ## the hero's body radius (the strip on the floor is as wide).
@@ -173,6 +172,19 @@ func wears_armor() -> bool:
 ## Its armour (rules §8в.13); null outside the drum's loop.
 func armor() -> BruteArmor:
 	return guard_of(BruteArmor) as BruteArmor
+
+
+## §8яд.5: its armour's cells over its bar while it holds.
+func armor_row() -> Vector2i:
+	var plates := armor()
+	if plates == null or not plates.is_intact():
+		return Vector2i.ZERO
+	return Vector2i(plates.cells_left(), plates.hits_to_break())
+
+
+## §8г.22: its blows are heavy (the loader's too).
+func hits_heavy() -> bool:
+	return true
 
 
 ## Centre of the slam being telegraphed.
@@ -661,7 +673,7 @@ func _throw_down() -> void:
 	var at := Flat.of(hero.global_position)
 	hero.release_seized(at)
 	var amount := hero.health.max_hp * tune(&"brute/grab_damage_frac")
-	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, GRAB_TAG))
+	hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_AREA, self, _grab_direction, 0.0, HitInfo.TAG_GRAB))
 	DustCloud.puff(at, get_parent())
 	Events.camera_shake_requested.emit(GRAB_SHAKE)
 
@@ -907,7 +919,7 @@ func _charge_hit(at: Vector3) -> HitInfo:
 	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(
-		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), CHARGE_TAG
+		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), HitInfo.TAG_CHARGE
 	)
 
 

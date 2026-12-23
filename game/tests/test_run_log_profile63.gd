@@ -276,7 +276,7 @@ func test_the_attempts_by_state() -> bool:
 ## The Trio's attempt is named by the blow she winds up, as attack_of names its hit - the mop tried and the
 ## mop landed are one row of attempts/hits. Red on the old code: «boss_windup» for each.
 func test_the_trio_s_attempts_named_as_her_hits() -> bool:
-	for row: Array in [[Boss.MOP, "WINDUP", Boss.MOP_TAG], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
+	for row: Array in [[Boss.MOP, "WINDUP", HitInfo.TAG_MOP], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
 			[Boss.SLAM, "WINDUP", Boss.SLAM_TAG], [Boss.BOIL, "WINDUP", Boss.BOIL_TAG],
 			[Boss.CHARGE, "CHARGE", Boss.CHARGE_TAG], [Boss.LUNGE, "LUNGE", &"lunge"],
 			[Boss.KNIVES, "WINDUP", &"knife"], [Boss.COLLAPSE, "WINDUP", &"chunk"]]:

@@ -563,7 +563,7 @@ func _cast_impact(move: StringName, clip: Animation) -> float:
 static func is_heavy(hit: HitInfo) -> bool:
 	if hit == null:
 		return false
-	if hit.source is Brute or hit.source is Boss or hit.tag == Kamikaze.BLAST_TAG:
+	if hit.from_heavy() or hit.tag == HitInfo.TAG_BLAST:
 		return true
 	return hit.knockback >= HEAVY_KNOCKBACK
 
@@ -574,7 +574,7 @@ func _on_damaged(hit: HitInfo) -> void:
 	super._on_damaged(hit)
 	if _dead or not has_model() or (host != null and host.get_node_or_null(^"Health") != null and (host.get_node(^"Health") as Health).is_dead()):
 		return
-	if hit != null and hit.tag == Brute.GRAB_TAG and _hanging:
+	if hit != null and hit.tag == HitInfo.TAG_GRAB and _hanging:
 		# The slam: down from the frame he hung in to the floor, lying, then up.
 		_hanging = false
 		_holder = null

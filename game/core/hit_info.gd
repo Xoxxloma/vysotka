@@ -18,6 +18,15 @@ const TAG_STRIKE := &"strike"
 ## out of a dash, as heavy as the strong strike (§8г.15).
 const TAG_FINISHER := &"finisher"
 const TAG_DASH_STRIKE := &"dash_strike"
+## A fall down the lift shaft (Enemy._fall): no corpse, no killer.
+const TAG_SHAFT := &"shaft"
+## The enemies' blows the hero's body and his strike read by their tag (§1.2: the tag, not the enemy's class): the
+## concierge's mop sweep and a charge - hers and the brute's (both break his windup, Strike.BREAK_TAGS); a grab's
+## slam (the brute's, the loader's: he falls from the hold, HeroLook); the kamikaze's blast (a heavy hit, §8г.22).
+const TAG_MOP := &"mop"
+const TAG_CHARGE := &"charge"
+const TAG_GRAB := &"grab"
+const TAG_BLAST := &"kamikaze_blast"
 
 var amount: float = 0.0
 var kind: StringName = KIND_MELEE
@@ -63,3 +72,9 @@ static func make(
 	hit.knockback = p_knockback
 	hit.tag = p_tag
 	return hit
+
+
+## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Actor.hits_heavy) - the hero takes it with his whole
+## body. False once its source is gone.
+func from_heavy() -> bool:
+	return source is Actor and (source as Actor).hits_heavy()

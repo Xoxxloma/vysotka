@@ -271,7 +271,7 @@ func test_the_lift_onto_its_forks_by_its_numbers() -> bool:
 	if landed != Vector3.INF:
 		check(thrown.dot(facing) < 0.0, "§8як.15 thrown over it, back: %s against its facing %s" % [thrown, facing])
 		check(absf(thrown.length() - LIFT_TOSS) <= 0.6, "§8як.15 thrown 5 m behind it: %.2f" % thrown.length())
-	check(hit != null and absf(hit.amount - LIFT_DAMAGE * _taken()) <= 0.5 and hit.tag == Brute.GRAB_TAG, "§8як.15 the lift's 20 x damage_taken_scale (the grab's tag): %s" % (str([hit.amount, hit.tag]) if hit != null else "none"))
+	check(hit != null and absf(hit.amount - LIFT_DAMAGE * _taken()) <= 0.5 and hit.tag == HitInfo.TAG_GRAB, "§8як.15 the lift's 20 x damage_taken_scale (the grab's tag): %s" % (str([hit.amount, hit.tag]) if hit != null else "none"))
 	check(stunned_from >= 0.0 and stunned_to >= 0.0 and absf(stunned_to - stunned_from - LIFT_STUN) <= SLACK, "§8як.15 the hero stunned 0.4 s: %.2f" % (stunned_to - stunned_from))
 	check(recovery_at >= 0.0 and recovery_end >= 0.0 and absf(recovery_end - recovery_at - LIFT_RECOVERY) <= SLACK + 0.05, "§8як.15 then 1.2 s of recovery: %.2f" % (recovery_end - recovery_at))
 	check(faced > 0 and back_turned == faced, "§8як.15 its back to the hero through its recovery: %d of %d frames" % [back_turned, faced])

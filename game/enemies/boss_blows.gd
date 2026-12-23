@@ -280,7 +280,7 @@ func _sweep() -> void:
 	for found in player_hurtboxes_near(here, radius):
 		var away := (Flat.of(found.global_position) - here)
 		var direction := away.normalized() if away.length_squared() > 0.0001 else facing
-		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), Boss.MOP_TAG))
+		found.take_hit(HitInfo.make(tune(&"boss/cleaner/sweep_damage"), HitInfo.KIND_AREA, self, direction, tune(&"boss/cleaner/sweep_push"), HitInfo.TAG_MOP))
 	var room := Rivet.room_of(self)
 	var count := _rng.randi_range(roundi(tune(&"boss/cleaner/wet_min")), roundi(tune(&"boss/cleaner/wet_max")))
 	_dry_oldest(roundi(tune(&"boss/cleaner/wet_cap")) - count)

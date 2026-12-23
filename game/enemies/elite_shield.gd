@@ -17,6 +17,10 @@ const KNOCK_REACH := 0.3
 const FADE_SEC := 0.3
 ## A fist on the band: it flashes this opaque for Guards.FLASH_SEC.
 const CLANK_ALPHA := 0.6
+## The shields' amber (the Housekeeper's light, art bible §2.7) and how see-through a shield is: the band here,
+## the concierge's dome and her signs (boss_signs_look.gd).
+const AMBER := Color(1.0, 0.55, 0.15)
+const ALPHA := 0.22
 
 var _enemy: Enemy
 var _intact: bool = true
@@ -55,7 +59,7 @@ func _ready() -> void:
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.albedo_color = Color(Boss.COLOR_AMBER, Boss.SHIELD_ALPHA)
+	_material.albedo_color = Color(AMBER, ALPHA)
 	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_band = MeshInstance3D.new()
 	_band.name = "Band"
@@ -152,11 +156,11 @@ func _process(delta: float) -> void:
 	if _clank_left > 0.0 and _intact:
 		_clank_left = maxf(_clank_left - delta, 0.0)
 		if _clank_left <= 0.0:
-			_material.albedo_color.a = Boss.SHIELD_ALPHA
+			_material.albedo_color.a = ALPHA
 	if _fade_left <= 0.0:
 		return
 	_fade_left = maxf(_fade_left - delta, 0.0)
-	_material.albedo_color.a = Boss.SHIELD_ALPHA * _fade_left / FADE_SEC
+	_material.albedo_color.a = ALPHA * _fade_left / FADE_SEC
 	if _fade_left <= 0.0:
 		_band.visible = false
 
@@ -166,7 +170,7 @@ func _stand_again() -> void:
 	_intact = true
 	_fade_left = 0.0
 	_regrow_left = -1.0
-	_material.albedo_color.a = Boss.SHIELD_ALPHA
+	_material.albedo_color.a = ALPHA
 	_band.visible = true
 
 

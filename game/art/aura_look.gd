@@ -91,6 +91,15 @@ static func period() -> float:
 	return Tuning.f(&"support/aura_pulse", Support.TUNING[&"support/aura_pulse"])
 
 
+## §8як.18: an enemy in an aura rims red over its look (CharacterVisual's rims): registered as this loads.
+static func _static_init() -> void:
+	CharacterVisual.add_rim(CharacterVisual.RIM_AURA, _aura_rim)
+
+
+static func _aura_rim(body: CharacterBody3D) -> Material:
+	return glow() if body is Enemy and (body as Enemy).in_aura() else null
+
+
 ## The rim of the enemies in an aura (one for all: they pulse together).
 static func glow() -> ShaderMaterial:
 	if _glow == null:

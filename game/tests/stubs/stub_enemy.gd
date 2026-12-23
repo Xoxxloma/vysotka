@@ -9,7 +9,6 @@ extends Actor
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
-var is_elite: bool = false
 
 
 func _init() -> void:

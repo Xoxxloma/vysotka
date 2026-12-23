@@ -66,10 +66,13 @@ player/player.gd player/player_*.gd | hero | module Player
 enemies/boss.gd enemies/boss_*.gd art/boss_look.gd | bosses | module Boss
 # the worker (enemies/brigade_worker.gd) is an enemy of its own, not a part
 enemies/brigade.gd enemies/brigade_[!w]*.gd art/brigade_*.gd | bosses | module Brigade
-art/character_visual.gd | kit
+# tier 3's boss the Kadrovik at his desk and his parts
+enemies/kadrovik.gd enemies/kadr_*.gd | bosses | module Kadrovik
 art/skin_shell.gd | kit
 art/punch_marks.gd | kit
 combat/* | combat
+# the look of a wall's blow and of a body flown into another (EnemyFlight, the dash's blasts)
+art/wall_slam_look.gd | combat
 player/* | hero
 art/hero_look.gd | hero
 art/dash_vanish.gd | hero
@@ -77,15 +80,26 @@ art/revive_look.gd | hero
 art/revive_moment_look.gd | hero
 art/hero_* | hero
 art/fists_* | hero
+# the dash's blasts («Кинетик», «Жёсткая посадка»)
+art/dash_blast_look.gd | hero
+# the card index's pictures: any kind built from its scene, out of its groups as the warm-up's
+art/enemy_portraits.gd | kinds
 enemies/enemy_*.gd | enemy
 art/enemy_*.gd | enemy
 art/stun_sway.gd | enemy
 enemies/attack_tokens.gd | enemy
 enemies/guards.gd | enemy
 enemies/elite_shield.gd | enemy
+# a guard's word (Guards)
+art/screen_word.gd | enemy
+# the house's guard a coming enemy wears (§8ц.3) and its mark on the body
+enemies/house_guard.gd | enemy
+art/house_guard_mark.gd | enemy
 enemies/brigade_worker.gd | bosses
 enemies/house_core.gd | bosses
 enemies/roof_*.gd | bosses
+# tier 3's Host and his studio: his antennas, the hero's copies and their drum and casts
+enemies/host.gd enemies/host_*.gd enemies/copy_drum.gd enemies/copy_casts.gd | bosses
 * | kinds
 
 # 4 systems: the drum's and psychosis's frame -> the modules' effects -> augments -> trophies -> waves -> pickups

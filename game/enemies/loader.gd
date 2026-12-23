@@ -72,7 +72,7 @@ const FORK_BODY_MARGIN := 0.1
 ## The ram's dust under it, a puff every this many seconds.
 const DUST_EVERY := 0.12
 ## The lift: the hero's highest over it (metres); its throw's tag the brute's
-## grab's (GRAB_TAG).
+## grab's (HitInfo.TAG_GRAB).
 const TOSS_HIGH := 2.6
 ## The tag of its ram (the run log: loader_ram).
 const RAM_TAG := &"ram"
@@ -418,7 +418,7 @@ func _throw_down() -> void:
 	Events.sfx.emit(&"loader_drop", hero.global_position)
 	var at := Flat.of(_toss_point())
 	hero.release_seized(at)
-	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, GRAB_TAG))
+	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, HitInfo.TAG_GRAB))
 	hero.stun(tune(&"loader/lift_stun"))
 	lifts += 1
 	DustCloud.puff(at, get_parent())

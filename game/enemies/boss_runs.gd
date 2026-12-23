@@ -116,7 +116,7 @@ func _strike_on(here: Vector3) -> void:
 		if _hit.has(id):
 			continue
 		_hit[id] = true
-		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), Boss.CHARGE_TAG)
+		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), HitInfo.TAG_CHARGE)
 		if found.take_hit(blow) and _turning:
 			b.combos.note(ROW, "turn_hero_damage", blow.amount)
 

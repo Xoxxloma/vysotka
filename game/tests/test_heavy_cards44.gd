@@ -175,7 +175,7 @@ func test_tumbler_stands_still() -> bool:
 	check(_strike.try_strike(), "a strike's windup")
 	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 8.0))
 	check(_strike.is_winding_up(), "a push of 8 m/s breaks it off no more")
-	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0, Boss.MOP_TAG))
+	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, null, Vector3.RIGHT, 0.0, HitInfo.TAG_MOP))
 	check(not _strike.is_winding_up(), "the mop still does (BREAK_TAGS)")
 	Input.action_press(&"move_right")
 	await physics_frames(2)
