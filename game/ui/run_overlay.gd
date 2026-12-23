@@ -185,6 +185,14 @@ func _screen_up() -> bool:
 	return false
 
 
+## True while a screen of the registry that covers what lies under it is up (OfferScreen.covers).
+func _cover_up() -> bool:
+	for each: OfferScreen in _screens.values():
+		if each.is_open() and each.covers():
+			return true
+	return false
+
+
 ## П11: the run asks the player - the registry's screen of its kind shows it and takes it; else it passes by.
 func _on_offer_due(offer: Offer) -> void:
 	var shown := screen(offer.kind)
@@ -658,7 +666,7 @@ func _refresh_cover() -> void:
 	if cards.is_open() != _hint_under_cards:
 		_hint_under_cards = cards.is_open()
 		hud.set_controls_hint_visible(not _hint_under_cards and _rooms_entered <= HINT_ROOMS)
-	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or _screen_up() or event_choice.is_open()
+	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or _cover_up() or event_choice.is_open()
 	if covered == _covered:
 		return
 	_covered = covered

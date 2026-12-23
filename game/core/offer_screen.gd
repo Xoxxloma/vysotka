@@ -25,6 +25,11 @@ func is_open() -> bool:
 	return visible
 
 
+## True when, while it is up, what lies under it (the HUD, the talk's panel, the task's banner) is not seen.
+func covers() -> bool:
+	return true
+
+
 ## The screen shut now: its hold keeps the next frame too.
 func _shut_hold() -> void:
 	_hold.shut()
