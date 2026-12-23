@@ -3,6 +3,7 @@
 ## the way out; 2-4 hazards, 3-6 covers, a narrow way, 3 or more ways in, and
 ## enemies let in by no more than 2 ways at once, so it is no mincer.
 extends TestCase
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 const ID := CorridorTemplate.ID
 ## The corridor's run: from the near wall to the hall.
@@ -195,15 +196,6 @@ func _most_ways_at_once(id: StringName, hero_at: Vector3) -> int:
 	return most
 
 
+## The spawner's contract is an Actor's (WaveDirector._spawn_enemy): the tests' stand-in enemy.
 static func _stub_scene() -> PackedScene:
-	var root := Node3D.new()
-	root.name = "Stub"
-	var health := Health.new()
-	health.name = "Health"
-	health.max_hp = 1.0
-	root.add_child(health)
-	health.owner = root
-	var scene := PackedScene.new()
-	scene.pack(root)
-	root.free()
-	return scene
+	return StubEnemy.make_scene()

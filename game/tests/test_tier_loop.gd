@@ -4,20 +4,12 @@
 extends TestCase
 
 const SOURCE := &"test_tier_loop"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 
+## The spawner's contract is an Actor's (WaveDirector._spawn_enemy): the tests' stand-in enemy.
 func _stub_scene() -> PackedScene:
-	var root := Node3D.new()
-	root.name = "Stub"
-	var health := Health.new()
-	health.name = "Health"
-	health.max_hp = 10.0
-	root.add_child(health)
-	health.owner = root
-	var scene := PackedScene.new()
-	scene.pack(root)
-	root.free()
-	return scene
+	return StubEnemy.make_scene()
 
 
 func _director() -> Array:
