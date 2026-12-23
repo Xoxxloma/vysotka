@@ -13,14 +13,10 @@ var _log_dir: String = ""
 
 ## What the run director is to the log (test_run_log's, the few signals it needs).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal state_changed(state: int)
-
-	var run: RunState
 
 	func summary() -> Dictionary:
 		return {"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed, "killer": "creep", "time_sec": 5.0, "kills": 0, "scrap": 0, "rest_taken": 0}

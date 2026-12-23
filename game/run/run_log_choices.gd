@@ -182,8 +182,8 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 	if l.tier_record.is_empty():
 		return
 	var item := _choice_item("augment", ids)
-	var hot: Variant = l.director_node.call(&"offered_overclocked") if l.director_node != null and l.director_node.has_method(&"offered_overclocked") else []
-	item["overclocked"] = (hot as Array).map(func(id: Variant) -> String: return String(id))
+	var hot: Array[StringName] = l.director_node.offered_overclocked() if l.director_node != null else ([] as Array[StringName])
+	item["overclocked"] = hot.map(func(id: StringName) -> String: return String(id))
 	# The level each card brings (N+1 for one the drum holds, 1 a new one).
 	var drum: Drum = l.drum_controller.drum if is_instance_valid(l.drum_controller) else null
 	item["levels"] = ids.map(func(id: StringName) -> int: return MODULE_LEVELS.offered_level(drum, id) if not ModuleDb.is_trophy(id) else 0)
@@ -254,8 +254,8 @@ func _fists_factors() -> Dictionary:
 
 
 func _run_fists_factors() -> Dictionary:
-	var taken: Variant = l.director_node.call(&"taken_upgrades") if is_instance_valid(l.director_node) and l.director_node.has_method(&"taken_upgrades") else {}
-	return Upgrades.fists_factors(taken if taken is Dictionary else {})
+	var taken: Dictionary[StringName, int] = l.director_node.taken_upgrades() if is_instance_valid(l.director_node) else ({} as Dictionary[StringName, int])
+	return Upgrades.fists_factors(taken)
 
 
 ## §8м.8: all the fists' factors at the boss's door - damage
@@ -443,8 +443,6 @@ func _on_module_resolved(module_id: StringName, action: StringName, chamber: int
 		"chamber": chamber + 1 if chamber >= 0 else 0,
 		"number_on_level": _drop_numbers.get(module_id, 0),
 	}
-	if RunLog.DECISIONS.has(action) and is_instance_valid(l.director_node) and l.director_node.has_method(&"elites_ahead"):
-		var ahead: Variant = l.director_node.call(&"elites_ahead")
-		if ahead is int:
-			fields["elites_ahead"] = ahead
+	if RunLog.DECISIONS.has(action) and is_instance_valid(l.director_node):
+		fields["elites_ahead"] = l.director_node.elites_ahead()
 	l.add_event("module", fields)

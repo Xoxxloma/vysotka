@@ -260,7 +260,7 @@ func _bind() -> void:
 
 ## R1: what the hero holds as the room begins.
 func _held() -> Dictionary:
-	var run := l.director_node.get(&"run") as RunState if is_instance_valid(l.director_node) else null
+	var run := l.director_node.run if is_instance_valid(l.director_node) else null
 	var upgrades := {}
 	if run != null:
 		# Each card's level (a rung, a crossing, a perk 1).

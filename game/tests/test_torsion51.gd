@@ -24,14 +24,11 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 ## What the run director is to the log (the record's test).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal state_changed(state: int)
 
-	var run: RunState
 	var info: Dictionary = {}
 
 	func enter() -> void:

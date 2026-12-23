@@ -175,9 +175,9 @@ func _on_boss_scrap(at: StringName, scrap: int) -> void:
 
 ## Rules §8ф: the roof's core (the director's), its fall into the tier's "roof".
 func _find_core() -> void:
-	if l.tier_record.is_empty() or l.director_node == null or not l.director_node.has_method(&"house_core"):
+	if l.tier_record.is_empty() or l.director_node == null:
 		return
-	var core: Variant = l.director_node.call(&"house_core")
+	var core := l.director_node.house_core()
 	if core is HouseCore:
 		_core = core
 		_core.fell.connect(_on_core_down)

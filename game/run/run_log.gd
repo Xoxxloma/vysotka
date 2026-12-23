@@ -16,6 +16,7 @@ const DRUM := preload("res://run/run_log_drum.gd")  # the drum's shots in it,
 const TIER := preload("res://run/run_log_tier.gd")  # the tier's own counts,
 const STATS := preload("res://run/run_log_stats.gd")  # the run's results.
 const HUNDREDTHS := preload("res://core/hundredths.gd")
+const RunLive := preload("res://run/run_live.gd")
 const FILE_NAME := "run_%s_seed%d%s.json"
 const BUILD_FOLDER := "logs"
 const SOURCE_FOLDER := "runs"
@@ -105,7 +106,7 @@ var directory: String = "":
 var wall_clock: Callable = Callable()
 
 ## The public fields below are the parts' reads (run_log_*.gd); RunLog alone sets them.
-var director_node: Node
+var director_node: RunLive
 ## Its parts - the record of the tiers' bosses, of the tier's choices.
 var _bosses: BOSSES = BOSSES.new(self)
 var _choices: CHOICES = CHOICES.new(self)
@@ -119,7 +120,7 @@ var drum_controller: DrumController
 var hero_health: Health
 var player_node: Node3D
 var waves_node: Node
-var _effects: Node
+var _effects: ModuleEffects
 
 var _started: bool = false
 var _finished: bool = false
@@ -197,13 +198,12 @@ func advance(delta: float) -> void:
 	_drum.tick(delta)
 
 
-## Whose run is logged. `director` is the RunDirector (its signals room_started,
-## run_ended, restart_requested and state_changed are used, and
-## `run`, room_info(), summary(), elites_ahead() when they are there). `drum`,
-## `player`, `waves` (its last_start_reason) and `effects` (is_raging()) may be
-## null. Call it once, before or after the run begins: a room in progress is
+## Whose run is logged. `director` is the live run (RunLive: the RunDirector, a test's stand-in) - its signals
+## room_started, run_ended, restart_requested and the parts' ones (those a stand-in has), its `run` and what it
+## answers (room_info(), summary(), elites_ahead()...). `drum`, `player`, `waves` (its last_start_reason) and
+## `effects` (is_raging()) may be null. Call it once, before or after the run begins: a room in progress is
 ## picked up.
-func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = null, effects: Node = null) -> void:
+func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node = null, effects: ModuleEffects = null) -> void:
 	director_node = director
 	drum_controller = drum
 	player_node = player
@@ -248,9 +248,9 @@ func setup(director: Node, drum: DrumController, player: Node3D, waves: Node = n
 	Events.strike_refused.connect(_room.on_strike_refused)
 	Tuning.base_changed.connect(_on_base_changed)
 	Tuning.registered.connect(_on_key_registered)
-	if director != null and director.get(&"run") != null and director.has_method(&"room_info"):
-		var info: Variant = director.call(&"room_info")
-		if info is Dictionary and not (info as Dictionary).is_empty():
+	if director != null and director.run != null:
+		var info := director.room_info()
+		if not info.is_empty():
 			_on_room_started(info)
 
 
@@ -344,12 +344,12 @@ func snapshot() -> Dictionary:
 
 ## §8яе.8: the Host's record ({} off his arena).
 func host_record() -> Dictionary:
-	if not is_instance_valid(director_node) or not director_node.has_method(&"in_host_arena") or not bool(director_node.call(&"in_host_arena")):
+	if not is_instance_valid(director_node) or not director_node.in_host_arena():
 		return {}
-	var host: Variant = director_node.call(&"host")
-	if host == null or not is_instance_valid(host):
+	var host := director_node.host()
+	if host == null or not is_instance_valid(host) or not host is Host:
 		return {}
-	return (host.get(&"record") as Dictionary).duplicate(true)
+	return (host as Host).record.duplicate(true)
 
 
 ## The tier so far (rules §8а): its time, forks,
@@ -357,8 +357,8 @@ func host_record() -> Dictionary:
 func tier_snapshot() -> Dictionary:
 	var tier := tier_record.duplicate(true)
 	tier["time_sec"] = HUNDREDTHS.of(clock_sec)
-	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
-	tier["scrap_run"] = int(run.get(&"scrap")) if run != null else 0
+	var run := director_node.run if is_instance_valid(director_node) else null
+	tier["scrap_run"] = run.scrap if run != null else 0
 	tier["scrap_meta"] = MetaStore.scrap()
 	# Rules §8ж.6: what «Нанорем» gave back in the tier.
 	tier["nanorem_healed"] = HUNDREDTHS.of(run_healed(&"nanorem_healed"))
@@ -440,9 +440,9 @@ func _begin_run() -> void:
 	_entered_by = &""
 	_last_attack = ""
 	_stats.begin_run()
-	var run: Variant = director_node.get(&"run") if director_node != null else null
-	if run is RunState:
-		run_seed = (run as RunState).run_seed
+	var run := director_node.run if director_node != null else null
+	if run != null:
+		run_seed = run.run_seed
 	var now := Time.get_datetime_dict_from_system()
 	_stamp = "%04d%02d%02d_%02d%02d%02d" % [
 		now["year"], now["month"], now["day"], now["hour"], now["minute"], now["second"],
@@ -455,12 +455,12 @@ func _begin_run() -> void:
 		# Fixed now: the label typed for the next player must not relabel this run.
 		"player_label": player_label,
 		"seed": run_seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # The meta it starts with.
-		"run_style": String((run as RunState).style_only) if run is RunState else "",  # §8яс.21: a run of one style, "" any.
+		"run_style": String(run.style_only) if run != null else "",  # §8яс.21: a run of one style, "" any.
 		"unlock_stage": Upgrades.LEVELS.stage(),  # The stage of the cards' levels opened (0-4).
 		"house_stage": Upgrades.LEVELS.house_stage(),  # The house's growth, by the wins alone (0-4).
 		"drum_enabled": drum_controller != null and drum_controller.is_enabled(),
 		# Rules §8ц.5: the house's answers to the run (kind:what).
-		"house": director_node.call(&"house_answers") if director_node != null and director_node.has_method(&"house_answers") else [],
+		"house": director_node.house_answers() if director_node != null else [],
 		"tuning_changed": [],  # Below, after the header's own reads.
 		# Rules §8н.15б: the player's accessibility settings (their
 		# modifiers are not in tuning_changed) and the device last touched.
@@ -562,8 +562,8 @@ func _on_decree_started(id: StringName) -> void:
 	if room_now.is_empty():
 		return
 	room_now["decree"] = String(id)
-	var decree: Variant = director_node.call(&"decree") if director_node != null and director_node.has_method(&"decree") else null
-	room_now["decree_stats"] = (decree as Decree).counters if decree is Decree else {}
+	var decree := director_node.decree() as Decree if director_node != null else null
+	room_now["decree_stats"] = decree.counters if decree != null else {}
 
 
 func _on_run_ended(summary: Dictionary) -> void:
@@ -571,8 +571,8 @@ func _on_run_ended(summary: Dictionary) -> void:
 		return
 	var victory: bool = summary.get("victory", false)
 	# §8ф, §8х: how the roof ended (finish_roof's; "" by the time).
-	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null and director_node.has_method(&"roof_end"):
-		tier_record["roof"]["end"] = String(director_node.call(&"roof_end"))
+	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null:
+		tier_record["roof"]["end"] = String(director_node.roof_end())
 	if victory and not tier_record.is_empty() and hero_health != null:
 		# Rules §8в.17: the hero's health as he leaves the tier.
 		tier_record["hp_exit"] = HUNDREDTHS.of(hero_health.hp)
@@ -616,10 +616,8 @@ func _finish(outcome: String) -> void:
 	if not _started or _finished:
 		return
 	var summary := {}
-	if is_instance_valid(director_node) and director_node.get(&"run") != null and director_node.has_method(&"summary"):
-		var given: Variant = director_node.call(&"summary")
-		if given is Dictionary:
-			summary = given
+	if is_instance_valid(director_node) and director_node.run != null:
+		summary = director_node.summary()
 	_end(outcome, summary)
 
 
@@ -640,7 +638,7 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	tier_sec[str(tier_now)] = HUNDREDTHS.of(clock_sec - _tier_from)
 	_result["tier_sec"] = tier_sec
 	# Rules §8яс.7: the cards of each style, the leading one at the first boss and at the end.
-	_result["styles"] = Styles.summary(director_node.get(&"run") as RunState) if is_instance_valid(director_node) else {}
+	_result["styles"] = Styles.summary(director_node.run) if is_instance_valid(director_node) else {}
 	for key: String in ["kills", "scrap", "rest_taken", "hp_fight4"]:  # §8ят.6: hp_fight4 the health entering tier 1's 4th fight.
 		if summary.has(key):
 			_result[key] = summary[key]
@@ -755,10 +753,10 @@ func hp_now() -> float:
 ## What «Нанорем» or «Подпитка» has given back in the run so far: RunState's `field`, nanorem_healed (§8ж.5) or
 ## feed_healed (§8м.5).
 func run_healed(field: StringName) -> float:
-	var run: Variant = director_node.get(&"run") if is_instance_valid(director_node) else null
-	if not (run is Object):
+	var run := director_node.run if is_instance_valid(director_node) else null
+	if run == null:
 		return 0.0
-	var healed: Variant = (run as Object).get(field)
+	var healed: Variant = run.get(field)
 	return float(healed) if healed is float else 0.0
 
 
@@ -865,12 +863,12 @@ func _on_module_dropped(pickup: Node3D) -> void:
 ## purchase before the climb that comes before it.
 func open_tier() -> Dictionary:
 	if tier_record.is_empty():
-		tier_record = _new_tier()
+		tier_record = new_tier()
 	return tier_record
 
 
 ## The tier's record, empty: its sections are its parts' - the choices', the tier's own counts', the bosses'.
-func _new_tier() -> Dictionary:
+func new_tier() -> Dictionary:
 	return _choices.tier_section().merged(_tier.section()).merged(_bosses.tier_section())
 
 
@@ -931,16 +929,16 @@ func useless_now(module: StringName) -> bool:
 		STIM:
 			return is_instance_valid(hero_health) and hero_health.hp >= hero_health.max_hp - 0.001
 		CASING:
-			if not is_instance_valid(player_node) or not player_node.has_method(&"get_casing"):
+			var hero := player_node as Hero if is_instance_valid(player_node) else null
+			if hero == null:
 				return false
 			var full := Tuning.f(&"mod/casing_hits", ModuleEffects.TUNING[&"mod/casing_hits"])
-			var charges: Variant = player_node.call(&"get_casing")
-			return charges is int and charges >= roundi(full)
+			return hero.get_casing() >= roundi(full)
 	return false
 
 
 func _raging() -> bool:
-	return is_instance_valid(_effects) and _effects.has_method(&"is_raging") and _effects.call(&"is_raging")
+	return is_instance_valid(_effects) and _effects.is_raging()
 
 
 func wall_now() -> float:

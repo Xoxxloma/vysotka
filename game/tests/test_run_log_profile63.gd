@@ -16,14 +16,10 @@ var _others: Array[Node] = []
 
 ## What the run director is to the log (test_run_summary36's few signals).
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
-	signal state_changed(state: int)
-
-	var run: RunState
 
 	func enter(room: int) -> void:
 		run.room = room

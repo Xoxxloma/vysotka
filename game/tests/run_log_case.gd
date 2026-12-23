@@ -22,15 +22,13 @@ var _wall: float = 1000.0
 var _sources: Array[Enemy] = []
 
 
-## What the run director is to the log.
+## What the run director is to the log: the live run (RunLive), its run and room_started there.
 class DirectorStub:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	signal room_started(info: Dictionary)
 	signal run_ended(summary: Dictionary)
 	signal restart_requested(run_seed: int)
 
-	var run: RunState
 	## What elites_ahead() answers.
 	var elites: int = 0
 	var info: Dictionary = {}
@@ -84,11 +82,21 @@ class WavesStub:
 	var last_start_reason: StringName = &""
 
 
-## The module effects as the log reads them: whether the rage acts.
+## The module effects as the log reads them: whether the rage acts. No effects of their own (their _ready,
+## tick and exit do nothing).
 class EffectsStub:
-	extends Node
+	extends ModuleEffects
 
 	var raging: bool = false
+
+	func _ready() -> void:
+		pass
+
+	func _physics_process(_delta: float) -> void:
+		pass
+
+	func _exit_tree() -> void:
+		pass
 
 	func is_raging() -> bool:
 		return raging

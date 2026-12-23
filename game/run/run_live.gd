@@ -1,6 +1,8 @@
-## The live run as the run's parts see it (engineering §1.1, §1.2): its state, its RunState and the signals they
-## listen to. RunDirector extends it; a decree, the house's voice and the teacher's tasks keep this, not the director.
-## No class_name: preload("res://run/run_live.gd").
+## The live run as the run's parts see it (engineering §1.1, §1.2): its state, its RunState, the signals they
+## listen to and what the run's log reads of it. RunDirector extends it; a decree, the house's voice, the teacher's
+## tasks and the log keep this, not the director. A stand-in director (a test's) extends it too: what it does not
+## answer, the defaults here say - no room, no summary, no roof, no Host. No class_name:
+## preload("res://run/run_live.gd").
 extends Node
 
 ## The heir emits the signals (RunDirector).
@@ -32,4 +34,60 @@ var run: RunState
 ## Rules §8л.10: the active augmentations this run may draw, fixed at the shelter's door (the heir's
 ## purchases); empty - none fixed, all of them (the finds' cards, FindLook).
 func run_augment_pool() -> Array[StringName]:
+	return []
+
+
+# --- what the run's log reads (RunLog); the heir answers --------------------------------------------------------
+
+## The room in progress as room_started told it; empty before the first.
+func room_info() -> Dictionary:
+	return {}
+
+
+## What the end screens show (the run's numbers); empty - none.
+func summary() -> Dictionary:
+	return {}
+
+
+## The elites still ahead on the tier (§8ш.3).
+func elites_ahead() -> int:
+	return 0
+
+
+## Rules §8ц.5: the house's answers to the run (kind:what).
+func house_answers() -> Array[String]:
+	return []
+
+
+## §8ям: the decree of the room in progress (a Decree), null for none.
+func decree() -> Node:
+	return null
+
+
+## §8ф, §8х: how the roof ended; "" when it did not.
+func roof_end() -> StringName:
+	return &""
+
+
+## The roof's core (a HouseCore), null off the roof.
+func house_core() -> Node3D:
+	return null
+
+
+## §8яе: the Host's arena now, and the Host (a Host; null outside it or before he stands).
+func in_host_arena() -> bool:
+	return false
+
+
+func host() -> Node3D:
+	return null
+
+
+## The upgrades the run has taken (id -> level).
+func taken_upgrades() -> Dictionary[StringName, int]:
+	return {}
+
+
+## Rules §8яу.5-6: the augmentations on offer drawn overclocked.
+func offered_overclocked() -> Array[StringName]:
 	return []

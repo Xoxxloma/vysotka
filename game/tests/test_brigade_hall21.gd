@@ -74,7 +74,7 @@ func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 
 func test_the_run_s_record_of_its_fight() -> bool:
 	var record := RunLog.new()
-	var tier: Dictionary = record.call(&"_new_tier")
+	var tier := record.new_tier()
 	check(tier.has("boss2"), "§8у.11 a record of the Brigade's fight")
 	if tier.has("boss2"):
 		for key in ["fight_sec", "phase_sec", "phase_reached", "plan_peak", "rushes", "hero_damage", "torn", "won"]:
