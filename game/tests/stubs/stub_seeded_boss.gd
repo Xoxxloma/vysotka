@@ -29,9 +29,9 @@ func seed_with(value: int) -> void:
 
 ## A packed scene of the stand-in, for RunDirector.setup's role &"boss".
 static func make_boss_scene() -> PackedScene:
-	var node: Node3D = new()
-	node.set(&"role", &"boss")
-	node.set(&"display_name", "Трёхликая")
+	var node: Actor = new()
+	node.role = &"boss"
+	node.display_name = "Трёхликая"
 	var packed := PackedScene.new()
 	packed.pack(node)
 	node.free()

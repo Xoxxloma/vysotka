@@ -3,6 +3,7 @@
 ## 0.5 s), sparing the shooter and its own (§7.4); it keeps behind covers, falling back when the hero is in 5 m.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -104,7 +105,7 @@ func test_the_bottle_winds_up_0_6_s_with_a_short_line_then_flies_1_s() -> bool:
 
 func test_the_bottle_leads_a_moving_target_by_0_5_s() -> bool:
 	_begin()
-	var runner := CharacterBody3D.new()
+	var runner := HeroStub.new()
 	runner.position = Vector3(-4.0, 0.0, 6.0)
 	add_node(runner)
 	var shooter := _shooter(Vector3(0.0, 0.0, -3.0), runner)

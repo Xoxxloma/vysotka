@@ -3,6 +3,7 @@
 ## in by the fist's (headless: the players keep their books).
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 func cleanup() -> void:
 	Tuning.set_value(&"audio/merge_sec", SfxPlayer.TUNING[&"audio/merge_sec"])
@@ -56,7 +57,7 @@ func test_an_enemy_s_id_at_once_merges_into_one() -> bool:
 
 
 func test_no_windup_or_step_far_from_the_hero() -> bool:
-	var hero := Node3D.new()
+	var hero := HeroStub.new()
 	hero.add_to_group(&"player")
 	add_node(hero)
 	var files := _files()

@@ -3,6 +3,7 @@
 ## doorways cut through the walls' look, an open door showing its way beyond.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const BEYOND := preload("res://art/door_beyond.gd")
 const STENCIL := preload("res://rooms/door_stencil.gd")
 const SOURCE := &"test_door_signs47"
@@ -21,7 +22,7 @@ func _arena(id: StringName) -> Arena:
 
 
 func _hero() -> Node3D:
-	var hero := Node3D.new()
+	var hero := HeroStub.new()
 	hero.add_to_group(&"player")
 	add_node(hero)
 	return hero

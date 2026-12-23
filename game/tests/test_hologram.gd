@@ -2,8 +2,9 @@
 ## degrees half a second on, the hero within 60 degrees of its front); below 40 its face is its clip's.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 var _holo: Hologram
-var _hero: Node3D
+var _hero: Hero
 ## The face's miss on the last drawn frame (degrees); -1: none drawn yet.
 var _off: float = -1.0
 
@@ -25,7 +26,7 @@ func test_at_40_its_face_turns_to_the_hero() -> bool:
 	_holo = Hologram.new()
 	_holo.seed = 3
 	add_node(_holo)
-	_hero = Node3D.new()
+	_hero = HeroStub.new()
 	_hero.add_to_group(&"player")
 	add_node(_hero)
 	await frames(3)

@@ -3,6 +3,7 @@
 ## Files not there yet stand in by the fist's.
 extends TestCase
 
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const MORE := preload("res://audio/more_sfx.gd")
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const SOURCE := &"test_more_sfx47"
@@ -65,7 +66,7 @@ func test_the_steps_by_the_floor_of_the_place() -> bool:
 ## A step a stride - 1.6 m at a run, 0.9 m at the shelter's walk.
 func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	var audio := _director()
-	var hero := CharacterBody3D.new()
+	var hero := HeroStub.new()
 	hero.add_to_group(&"player")
 	add_node(hero)
 	await frames(2)
@@ -110,7 +111,7 @@ func test_a_belt_s_carry_is_no_step() -> bool:
 	add_node(room)
 	var belt := Conveyor.new().setup(Rect2(-20.0, -1.0, 40.0, 2.0), Vector2.RIGHT)
 	room.add_child(belt)
-	var hero := CharacterBody3D.new()
+	var hero := HeroStub.new()
 	hero.add_to_group(&"player")
 	add_node(hero)
 	hero.global_position = Vector3(-15.0, 0.0, 0.0)
