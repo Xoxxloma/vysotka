@@ -5,6 +5,13 @@
 class_name ModuleEffect
 extends RefCounted
 
+## A thing its shot threw came down at `at` (`kind`: the effect's own word for it), and its shot's delayed blast went
+## off at `at` (§8яб.2, §8яб.4): its host relays both as its own facts, never reading `kind`.
+@warning_ignore("unused_signal")
+signal landed(kind: StringName, at: Vector3)
+@warning_ignore("unused_signal")
+signal blasted(at: Vector3)
+
 
 ## A directed shot's shape on the floor from the hero along `aim` (drum/aim_shape.gd draws it, its metres the cast's).
 class Form:
@@ -98,3 +105,25 @@ func advance(_delta: float) -> void:
 ## The hero died or his effects left the tree: what it keeps on him ends.
 func stop() -> void:
 	pass
+
+
+## It watches from the room's start (its host makes every module's effect as it is set up and hands each its shot):
+## what it needs before its first shot (a history to go back to) it keeps from here.
+func watch(_shot: Shot) -> void:
+	pass
+
+
+## What it does on the hero still lasts (a rage on him; the run's log asks).
+func is_on() -> bool:
+	return false
+
+
+## A room is entered: what its shots left in the last one goes (a fire still burning, a history to go back to).
+func new_room() -> void:
+	pass
+
+
+## Its marks on the floor after its shots now, in aim_shape.gd's terms (draw_marks): a thrown thing's landing while
+## it flies, a pool's rim while it burns, a moment's echo; none: empty.
+func marks() -> Array[Dictionary]:
+	return []
