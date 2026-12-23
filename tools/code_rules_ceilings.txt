@@ -48,7 +48,6 @@ boundary-type | game/drum/module_levels.gd | 2 | game-developer | step 2
 boundary-type | game/drum/module_throws.gd | 1 | game-developer | step 2
 boundary-type | game/drum/next_shot.gd | 2 | game-developer | step 2
 boundary-type | game/drum/psychosis_ladder.gd | 1 | game-developer | step 2
-boundary-type | game/drum/reach_casts.gd | 3 | game-developer | step 2
 boundary-type | game/drum/shooter_effects.gd | 2 | game-developer | step 2
 boundary-type | game/drum/slowtime.gd | 5 | game-developer | step 2
 boundary-type | game/drum/thorns_look.gd | 1 | game-developer | step 2
@@ -558,13 +557,13 @@ foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
 foreign-id | game/core/stage_cue.gd | 4 | game-developer | step 1
-foreign-id | game/drum/aim_shape.gd | 2 | game-developer | step 2
 foreign-id | game/drum/augments.gd | 15 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
+foreign-id | game/drum/effects/harpoon.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
-foreign-id | game/drum/module_effects.gd | 33 | game-developer | step 2
+foreign-id | game/drum/module_effects.gd | 27 | game-developer | step 2
 foreign-id | game/drum/module_fire.gd | 3 | game-developer | step 2
 foreign-id | game/drum/module_flights.gd | 3 | game-developer | step 2
 foreign-id | game/drum/module_levels.gd | 30 | game-developer | step 2
@@ -572,7 +571,6 @@ foreign-id | game/drum/module_lines.gd | 37 | game-developer | step 2
 foreign-id | game/drum/module_throws.gd | 3 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
-foreign-id | game/drum/reach_casts.gd | 5 | game-developer | step 2
 foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
 foreign-id | game/drum/trophies.gd | 13 | game-developer | step 2
 foreign-id | game/drum/watch_resident.gd | 1 | game-developer | step 2
@@ -798,7 +796,6 @@ gd-warning | game/drum/module_lines.gd | 8 | game-developer | step 2
 gd-warning | game/drum/module_throws.gd | 15 | game-developer | step 2
 gd-warning | game/drum/psychosis.gd | 1 | game-developer | step 2
 gd-warning | game/drum/psychosis_ladder.gd | 4 | game-developer | step 2
-gd-warning | game/drum/reach_casts.gd | 2 | game-developer | step 2
 gd-warning | game/drum/shooter_effects.gd | 4 | game-developer | step 2
 gd-warning | game/drum/slowtime.gd | 2 | game-developer | step 2
 gd-warning | game/drum/trophies.gd | 13 | game-developer | step 2
@@ -1794,7 +1791,7 @@ look | game/drum/decoy.gd | 1 | game-developer | step 2
 look | game/drum/drum_arm.gd | 5 | game-developer | step 2
 look | game/drum/drum_loop.gd | 6 | game-developer | step 2
 look | game/drum/hot_billet.gd | 4 | game-developer | step 2
-look | game/drum/module_effects.gd | 10 | game-developer | step 2
+look | game/drum/module_effects.gd | 5 | game-developer | step 2
 look | game/drum/module_fire.gd | 3 | game-developer | step 2
 look | game/drum/module_throws.gd | 4 | game-developer | step 2
 look | game/drum/reach_fx.gd | 9 | game-developer | step 2
@@ -1919,17 +1916,16 @@ module-cycle | game/core/hit_info.gd | 1 | game-developer | step 1
 module-cycle | game/core/hurtbox.gd | 2 | game-developer | step 1
 module-cycle | game/core/save/meta_store.gd | 1 | game-developer | step 1
 module-cycle | game/core/save/save_file.gd | 1 | game-developer | step 1
-module-cycle | game/drum/aim_shape.gd | 2 | game-developer | step 2
+module-cycle | game/drum/aim_shape.gd | 1 | game-developer | step 2
 module-cycle | game/drum/drum_controller.gd | 1 | game-developer | step 2
 module-cycle | game/drum/hot_billet.gd | 1 | game-developer | step 2
-module-cycle | game/drum/module_effects.gd | 7 | game-developer | step 2
+module-cycle | game/drum/module_effects.gd | 6 | game-developer | step 2
 module-cycle | game/drum/module_fire.gd | 1 | game-developer | step 2
 module-cycle | game/drum/module_flights.gd | 1 | game-developer | step 2
-module-cycle | game/drum/module_levels.gd | 3 | game-developer | step 2
+module-cycle | game/drum/module_levels.gd | 2 | game-developer | step 2
 module-cycle | game/drum/module_throws.gd | 2 | game-developer | step 2
 module-cycle | game/drum/psychosis_ladder.gd | 2 | game-developer | step 2
 module-cycle | game/drum/psychosis_loop.gd | 2 | game-developer | step 2
-module-cycle | game/drum/reach_casts.gd | 2 | game-developer | step 2
 module-cycle | game/drum/screen_discharge.gd | 1 | game-developer | step 2
 module-cycle | game/drum/shooter_effects.gd | 1 | game-developer | step 2
 module-cycle | game/drum/trophies.gd | 2 | game-developer | step 2
@@ -2041,7 +2037,6 @@ part-host | game/drum/module_levels.gd | 2 | game-developer | step 2
 part-host | game/drum/module_throws.gd | 2 | game-developer | step 2
 part-host | game/drum/psychosis_ladder.gd | 2 | game-developer | step 2
 part-host | game/drum/psychosis_loop.gd | 2 | game-developer | step 2
-part-host | game/drum/reach_casts.gd | 8 | game-developer | step 2
 part-host | game/drum/screen_discharge.gd | 1 | game-developer | step 2
 part-host | game/drum/shooter_effects.gd | 2 | game-developer | step 2
 part-host | game/drum/trophies_kadr.gd | 2 | game-developer | step 2
@@ -2119,7 +2114,7 @@ private | game/art/poster_look.gd | 6 | game-developer-3 | step 4
 private | game/art/radio_ham_look.gd | 2 | game-developer-3 | step 1
 private | game/art/stun_mark.gd | 1 | game-developer-3 | step 1
 private | game/art/tuned_light.gd | 1 | game-developer-3 | step 5
-private | game/drum/aim_shape.gd | 17 | game-developer | step 2
+private | game/drum/aim_shape.gd | 8 | game-developer | step 2
 private | game/drum/chamber_fx.gd | 1 | game-developer | step 2
 private | game/drum/decoy.gd | 3 | game-developer | step 2
 private | game/drum/desync_look.gd | 1 | game-developer | step 2
@@ -2131,7 +2126,6 @@ private | game/drum/module_fire.gd | 14 | game-developer | step 2
 private | game/drum/module_flights.gd | 74 | game-developer | step 2
 private | game/drum/module_throws.gd | 71 | game-developer | step 2
 private | game/drum/rail_look.gd | 2 | game-developer | step 2
-private | game/drum/reach_casts.gd | 41 | game-developer | step 2
 private | game/drum/reach_fx.gd | 1 | game-developer | step 2
 private | game/drum/screen_discharge.gd | 5 | game-developer | step 2
 private | game/drum/trophies.gd | 1 | game-developer | step 2
@@ -2366,7 +2360,7 @@ pub-size | game/ui/pause_overlay.gd | 36 | game-developer-3 | step 5
 pub-size | game/ui/perk_shop_screen.gd | 47 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
-pub-surface | game/drum/module_effects.gd | 7 | game-developer | step 2
+pub-surface | game/drum/module_effects.gd | 6 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
 pub-surface | game/enemies/brigade.gd | 6 | game-developer | step 1
 pub-surface | game/enemies/brute.gd | 1 | game-developer | step 1

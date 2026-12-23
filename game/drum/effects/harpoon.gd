@@ -1,0 +1,188 @@
+## «Гарпун» (rules §8яу.32): a hook along the aim, stopped by a wall; the first `module/harpoon/hooks` enemies on the
+## line are bitten and pulled to the hero (a brute and its kin at HEAVY_PULL; a pit on the way and it falls), stunned
+## there and splash those round them. One no pull moves (Traits.NO_PULL) takes the damage and
+## `module/harpoon/held_stun` s. Overclocked (§8яу.3): its metres ×overclock/area, its stun ×overclock/duration. Its
+## look: harpoon_look.gd; its aim: the strip to the wall.
+extends ModuleEffect
+
+const HARPOON_LOOK := preload("res://drum/harpoon_look.gd")
+const OVERCLOCK := preload("res://drum/overclock.gd")
+const TUNING: Dictionary[StringName, float] = {
+	&"module/harpoon/reach": 14.0,
+	&"module/harpoon/width": 1.0,
+	&"module/harpoon/damage": 30.0,
+	&"module/harpoon/pull_speed": 24.0,
+	&"module/harpoon/stop": 1.5,
+	&"module/harpoon/stun": 1.5,
+	&"module/harpoon/splash": 15.0,
+	&"module/harpoon/splash_radius": 2.0,
+	&"module/harpoon/splash_push": 10.0,
+	&"module/harpoon/held_stun": 0.5,
+	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
+	&"module/harpoon/hooks": 1.0,
+}
+## A brute and its kin (the loader) come at this share of the pull's speed.
+const HEAVY_PULL := 0.5
+## A pull that never gets there (a body stuck on a wall's corner) ends after its way's time and this.
+const PULL_SLACK := 1.0
+## Within this of its stop the pull is over.
+const ARRIVED := 0.1
+## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shots' own - AudioDirector.SHOT_SOUNDS).
+const PULL_SOUND := &"harpoon_pull"
+
+
+func _init() -> void:
+	tuning = TUNING
+
+
+func cast(shot: Shot) -> void:
+	var from := shot.from()
+	var aim := shot.toward_aim_point()
+	var reach := hook_reach(shot, from, aim, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"]))
+	var hooked := hooked_all(shot, from, aim, reach, shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]), hooks())
+	if hooked.is_empty():
+		_hook(shot, from, from + aim * reach, null, true)
+	for index in hooked.size():
+		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0)
+
+
+func aim_form(shot: Shot) -> Form:
+	var from := shot.from()
+	var way := shot.toward_aim_point()
+	return Form.strip(way, hook_reach(shot, from, way, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"])),
+		shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]))
+
+
+## How far along `aim` from `from` the hook flies: its reach, or the first wall.
+static func hook_reach(shot: Shot, from: Vector3, aim: Vector3, reach: float) -> float:
+	var up := Vector3(0.0, Shot.LINE_HEIGHT, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from + up, from + aim * reach + up, Layers.WORLD)
+	var hit := shot.hero.get_world_3d().direct_space_state.intersect_ray(query)
+	return reach if hit.is_empty() else Shot.flat(hit["position"] as Vector3).distance_to(from)
+
+
+## The first `count` enemies on the hook's line, nearest along it first.
+static func hooked_all(shot: Shot, from: Vector3, aim: Vector3, reach: float, width: float, count: int) -> Array[Actor]:
+	var on_line: Array = []
+	for enemy in shot.targets():
+		if Shot.off_line(from, aim, reach, enemy) > width * 0.5:
+			continue
+		on_line.append([(Shot.flat(enemy.global_position) - from).dot(aim), enemy])
+	on_line.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
+	var out: Array[Actor] = []
+	for entry: Array in on_line.slice(0, maxi(count, 1)):
+		out.append(entry[1])
+	return out
+
+
+## The hooks the shot throws (`module/harpoon/hooks`, its level's): 1 at least.
+static func hooks() -> int:
+	return maxi(roundi(Tuning.f(&"module/harpoon/hooks", TUNING[&"module/harpoon/hooks"])), 1)
+
+
+## One hook from `from` to `point` (`enemy` on it, null a miss): its look and its pull; `loud` - the pull's sound (one
+## a shot).
+static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud: bool) -> void:
+	var pull := Pull.new()
+	pull.name = "HarpoonPull"
+	pull.shot = shot
+	pull.enemy = enemy
+	pull.loud = loud
+	pull.stun = Tuning.f(&"module/harpoon/stun", TUNING[&"module/harpoon/stun"]) * (OVERCLOCK.scale(&"overclock/duration", shot.id) if shot.overclocked else 1.0)
+	pull.splash_radius = shot.tune(&"module/harpoon/splash_radius", TUNING[&"module/harpoon/splash_radius"])
+	pull.wait = HARPOON_LOOK.flight_sec(from, point)
+	pull.look = HARPOON_LOOK.fire(shot.hero, point + Vector3(0.0, shot.hero.global_position.y, 0.0), shot.stage)
+	shot.stage.add_child(pull)
+
+
+## The hook's flight, its bite and the pull to the hero (one shot's; frees itself).
+class Pull:
+	extends Node
+	var shot: Shot
+	var enemy: Actor
+	var look: HARPOON_LOOK
+	var stun := 0.0
+	var splash_radius := 0.0
+	var wait := 0.0
+	## Its pull's sound (the shot's first hook; a second one quiet).
+	var loud := true
+	var _pulling := false
+	var _left := 0.0
+
+	func _physics_process(delta: float) -> void:
+		if not is_instance_valid(shot.stage) or not is_instance_valid(shot.hero):
+			_end()
+			return
+		if not _pulling:
+			wait -= delta
+			if wait <= 0.0:
+				_bite()
+			return
+		_left -= delta
+		if not _alive() or _left <= 0.0:
+			_end()
+			return
+		var hero := shot.from()
+		var at := Shot.flat(enemy.global_position)
+		var stop := Tuning.f(&"module/harpoon/stop", TUNING[&"module/harpoon/stop"])
+		var goal := hero + (at - hero).normalized() * stop
+		if at.distance_to(hero) <= stop + ARRIVED or at.distance_to(goal) <= ARRIVED:
+			_arrive()
+			return
+		(enemy as Enemy).pull((goal - at).normalized() * _speed())
+
+	## The hook got there: a bite (its damage), then the pull - or, for one no pull moves, a short stun and the hook
+	## let go. Nobody hooked: it comes back.
+	func _bite() -> void:
+		if not _alive():
+			_end()
+			return
+		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]), 0.0)
+		if is_instance_valid(look):
+			look.attach(enemy)
+		if not _alive():
+			_end()
+			return
+		if enemy.has_trait(Traits.NO_PULL) or enemy is not Enemy:
+			shot.stun(enemy, Tuning.f(&"module/harpoon/held_stun", TUNING[&"module/harpoon/held_stun"]))
+			_end()
+			return
+		_pulling = true
+		if loud:
+			Events.sfx.emit(PULL_SOUND, Vector3.INF)
+		var way := Shot.flat(enemy.global_position).distance_to(shot.from())
+		_left = way / maxf(_speed(), 0.1) + PULL_SLACK
+
+	func _speed() -> float:
+		var speed := Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"])
+		return speed * HEAVY_PULL if enemy is Brute else speed
+
+	## Before him: its stun, and the splash on those round it.
+	func _arrive() -> void:
+		enemy.clear_knockback()
+		shot.stun(enemy, stun)
+		var at := Shot.flat(enemy.global_position)
+		for other in shot.targets():
+			if other == enemy:
+				continue
+			var off := Shot.flat(other.global_position) - at
+			if off.length() <= splash_radius + Shot.body_of(other):
+				var away := off.normalized() if off.length() > 0.01 else (at - shot.from()).normalized()
+				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), Tuning.f(&"module/harpoon/splash_push", TUNING[&"module/harpoon/splash_push"]), away)
+		_end()
+
+	## A hit of the shot's scale (its overclock, «Накал»'s) as the cast's.
+	func _struck(who: Actor, amount: float, push: float, direction: Vector3 = Vector3.ZERO) -> void:
+		var way := direction if direction != Vector3.ZERO else (shot.from() - Shot.flat(who.global_position)).normalized()
+		shot.strike(who, amount, way, push)
+
+	func _alive() -> bool:
+		if not is_instance_valid(enemy) or not enemy.is_inside_tree():
+			return false
+		var health := enemy.get_node_or_null(^"Health") as Health
+		return health != null and not health.is_dead()
+
+	func _end() -> void:
+		if is_instance_valid(look):
+			look.release()
+		queue_free()

@@ -1,0 +1,206 @@
+## The port of one module's shot (docs/engineering.md §14 П5): what a module's effect (ModuleEffect) is given to do
+## its work - the hero, his aim, the shot's scales, the enemies it may strike, its blow and its stun, its knobs, the
+## floor's marks. Built by the hero's effects (ModuleEffects) as the module is cast, kept by the effect while its
+## shot lives on (a hook in flight, a pool burning). Names nothing of the effects that build it.
+class_name Shot
+extends RefCounted
+
+## Closer than this a target has no usable direction.
+const POINT_BLANK := 0.05
+## A line over the floor is looked over for walls at this height.
+const LINE_HEIGHT := 1.0
+## The marks on the floor (floor_traces_look.gd).
+const TRACES := preload("res://drum/floor_traces_look.gd")
+
+## The module cast (ModuleDb id): its blows' tag.
+var id: StringName = &""
+## The hero who fires it, and his health.
+var hero: Hero
+var health: Health
+## The node its looks and its own nodes go under (the hero's effects).
+var stage: Node
+## Its damage ×this: §8щ.3 «Встречный план», §8яу.3 an overclocked chamber's, its level's - capped (module_levels.gd).
+var scale: float = 1.0
+## §8яу.3: its metres ×this (overclock/area) when overclocked.
+var reach: float = 1.0
+## §8яу.3: its chamber was overclocked (not one always overclocked): its time knobs ×overclock/duration.
+var overclocked: bool = false
+## §8яс.11 «Дальнобой»: its metres ×this (module/reach_scale); «Накал Корчатова»: its blows ×damage
+## (module/damage_scale) - both read as it is cast.
+var far: float = 1.0
+var damage: float = 1.0
+## The knobs in metres (a reach, a range, a radius, a width; no angle) - the ones `far` and `reach` lengthen.
+var metres: Dictionary[StringName, bool] = {}
+## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
+var traces: TRACES
+## Rules §8яб.6-7а: where a throw lands now (the effects' throws); its psychosis added (the drum's controller);
+## §8яб.3: a white discharge over the screen of `damage` tagged by it.
+var _aim_point: Callable
+var _psychosis: Callable
+var _discharge: Callable
+
+
+## Everything a shot needs from its maker at once.
+func _init(p_id: StringName = &"", p_hero: Hero = null, p_stage: Node = null) -> void:
+	id = p_id
+	hero = p_hero
+	stage = p_stage
+	health = p_hero.get_node_or_null(^"Health") as Health if p_hero != null else null
+
+
+## The host's services a shot calls on: the aim point, psychosis, the screen's discharge.
+func serve(point_of: Callable, psychosis_of: Callable, discharge_of: Callable) -> void:
+	_aim_point = point_of
+	_psychosis = psychosis_of
+	_discharge = discharge_of
+
+
+## The hero is there and alive: a shot of a dead or freed one does nothing more.
+func is_live() -> bool:
+	return is_instance_valid(stage) and is_instance_valid(hero) and hero.is_inside_tree() and health != null and not health.is_dead()
+
+
+## The hero's place on the floor (flat).
+func from() -> Vector3:
+	return flat(hero.global_position)
+
+
+## The hero's aim: flat, unit, never zero.
+func aim() -> Vector3:
+	return flat_aim(hero)
+
+
+## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws).
+func aim_point() -> Vector3:
+	return _aim_point.call()
+
+
+## The way to aim_point() from the hero (the strong strike's aim, §8яб.7а): flat, unit; his aim when it is under him.
+func toward_aim_point() -> Vector3:
+	var to := flat(aim_point()) - from()
+	return to.normalized() if to.length() > POINT_BLANK else aim()
+
+
+## The knob `key` (its default `default`) for this shot: a metres' one ×far ×reach.
+func tune(key: StringName, default: float) -> float:
+	return Tuning.f(key, default) * (far if metres.has(key) else 1.0) * (reach if metres.has(key) else 1.0)
+
+
+## The enemies it may strike now (alive, past their spawn).
+func targets() -> Array[Actor]:
+	return live_targets(stage.get_tree())
+
+
+## Rules §8яб.3: the enemies the camera's frame shows (their bodies' middle in its frustum); with no camera, all.
+func on_screen() -> Array[Actor]:
+	var camera := stage.get_viewport().get_camera_3d() if stage.is_inside_tree() else null
+	var out: Array[Actor] = []
+	for enemy in targets():
+		if camera == null or camera.is_position_in_frustum(enemy.global_position + Vector3(0.0, LINE_HEIGHT, 0.0)):
+			out.append(enemy)
+	return out
+
+
+## One blow of the shot on `enemy`: `amount` ×scale ×damage, by the hero, tagged by its module. True when it went
+## through.
+func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -> bool:
+	return land_blow(hero, enemy, amount * (scale * damage), direction, knockback, id)
+
+
+## `enemy` stunned for `seconds` (not one the house guards against it).
+func stun(enemy: Actor, seconds: float) -> void:
+	stun_body(enemy, seconds)
+
+
+## Its psychosis `amount` added to the hero's (scaled as the drum scales it).
+func add_psychosis(amount: float) -> void:
+	_psychosis.call(amount)
+
+
+## Rules §8яб.3: every enemy on screen struck by a white discharge of the glitch, `amount` each, tagged by it.
+func discharge(amount: float) -> void:
+	_discharge.call(amount, id)
+
+
+## The room's arena (its pits); null outside one.
+func arena() -> Arena:
+	if not is_instance_valid(stage) or not stage.is_inside_tree():
+		return null
+	return stage.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+
+
+static func flat(point: Vector3) -> Vector3:
+	return Vector3(point.x, 0.0, point.z)
+
+
+## `hero`'s aim: flat, unit, never zero (his facing when he aims nowhere).
+static func flat_aim(p_hero: Hero) -> Vector3:
+	var at := flat(p_hero.get_aim_direction())
+	if at.length_squared() > 0.0001:
+		return at.normalized()
+	var forward := flat(-p_hero.global_basis.z)
+	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+## Live enemies past their spawn mark, each with a Hurtbox.
+static func live_targets(tree: SceneTree) -> Array[Actor]:
+	var out: Array[Actor] = []
+	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
+		var enemy := node as Actor
+		if enemy == null or enemy.is_queued_for_deletion():
+			continue
+		var body_health := enemy.get_node_or_null(^"Health") as Health
+		if body_health == null or body_health.is_dead() or enemy.get_node_or_null(^"Hurtbox") is not Hurtbox:
+			continue
+		if enemy is Enemy and not enemy.is_active():
+			continue
+		out.append(enemy)
+	return out
+
+
+## One blow of module `tag` by `p_hero` on `enemy`, `amount` all its scales taken: the house's guard against the
+## module answers as the module's row says (§8ц.3: ModuleDef.guard), then the hero's damage (PlayerDamage). True
+## when damage went through.
+static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
+	if hurtbox == null:
+		return false
+	if HouseGuard.against(enemy, tag):
+		var def := ModuleDb.get_def(tag)
+		match def.guard if def != null else &"":
+			ModuleDef.GUARD_STOP:
+				return false
+			ModuleDef.GUARD_HALF_STILL:
+				amount *= HouseGuard.HALF
+				knockback = 0.0
+			ModuleDef.GUARD_HALF:
+				amount *= HouseGuard.HALF
+	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, p_hero, direction, knockback, tag))
+
+
+## `enemy` stunned for `seconds`: an enemy alive whose guard does not keep stuns off (§8ц.3: ModuleDef.guard_stun -
+## screened implants, grounded).
+static func stun_body(enemy: Actor, seconds: float) -> void:
+	var body_health := enemy.get_node_or_null(^"Health") as Health if enemy != null else null
+	if body_health == null or body_health.is_dead() or enemy is not Enemy:
+		return
+	var def := ModuleDb.get_def(enemy.house_guard) if enemy.house_guard != &"" else null
+	if def != null and def.guard_stun:
+		return
+	enemy.stun(seconds)
+
+
+## How far off the line from `from` along `aim` (`length` long) `enemy`'s body is, its radius taken off: INF behind
+## the start or past the line's end.
+static func off_line(from_point: Vector3, aim_way: Vector3, length: float, enemy: Actor) -> float:
+	var body := body_of(enemy)
+	var to := flat(enemy.global_position) - from_point
+	var along := to.dot(aim_way)
+	if along < -body or along > length + body:
+		return INF
+	return maxf((to - aim_way * along).length() - body, 0.0)
+
+
+## A body's radius: an enemy's own, else the hero's.
+static func body_of(enemy: Actor) -> float:
+	return (enemy as Enemy).body_radius if enemy is Enemy else Hero.BODY_RADIUS

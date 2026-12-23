@@ -1,5 +1,5 @@
 ## The table of drum modules and the loot rule. Adding a module is adding a row
-## to ROWS (and its effect to ModuleEffects, a preset's numbers to PRESET_TUNING).
+## to ROWS or PRESET_ROWS - its effect's script by path ("effect", drum/effects/), a preset's numbers to PRESET_TUNING.
 ## Rules: docs/features/drum-brawl/design.md, sections 3.1, 4 and 8.10.
 class_name ModuleDb
 extends RefCounted
@@ -68,12 +68,12 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"chain", "title": "Разрядник", "category": ELEMENTAL,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_STOP, "guard_stun": true,
 		"text": "Бьёт ближайшего врага и перескакивает на следующего ближайшего.",
 	},
 	{
 		"id": &"arson", "title": "Керогаз", "category": ELEMENTAL,
-		"strong": false, "handmade": true,
+		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP,
 		"text": "Огненная зона перед героем; героя не жжёт.",
 	},
 	{
@@ -88,7 +88,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"heartburst", "title": "Синтез Корчатова", "short": "Синтез", "category": MAD,
-		"strong": true, "handmade": true,
+		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF,
 		"text": "Огромный взрыв вокруг героя; добавляет психоз.",
 	},
 	{
@@ -108,12 +108,12 @@ const ROWS: Array[Dictionary] = [
 const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"lunge", "title": "Стриж", "category": IMPACT,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL,
 		"text": "Герой пролетает 9 м по прицелу, неуязвим; полоса за ним взрывается — 30 каждому, в конце взрыв 30 в 2,5 м.",
 	},
 	{
 		"id": &"stun", "title": "Помеха", "category": ELEMENTAL,
-		"strong": true, "handmade": false,
+		"strong": true, "handmade": false, "effect": "res://drum/effects/stun.gd", "guard_stun": true,
 		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 	},
 	# Rules §8яо.1: the hero's grey projection at the aim (Decoy).
@@ -128,15 +128,15 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": true, "handmade": false,
 		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 	},
-	# Rules §8яу.32: the long-range two (drum/reach_casts.gd), amber - the technics' (reach_fx.gd).
+	# Rules §8яу.32: the long-range two (drum/effects/), amber - the technics' (reach_fx.gd).
 	{
 		"id": &"rail", "title": "Гиперболоид", "short": "Гиперболоид", "category": IMPACT,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd",
 		"text": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
 	},
 	{
 		"id": &"harpoon", "title": "Гарпун", "short": "Гарпун", "category": IMPACT,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd",
 		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 	},
 	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (ModuleEffects.discharge_screen).
@@ -303,6 +303,14 @@ static func ids() -> Array[StringName]:
 	return out
 
 
+## Every module that fires (ROWS, then PRESET_ROWS): the ones with an effect.
+static func module_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row in ROWS + PRESET_ROWS:
+		out.append(row["id"])
+	return out
+
+
 static func has(id: StringName) -> bool:
 	for row in ROWS + PRESET_ROWS + PASSIVE_ROWS + TROPHY_ROWS:
 		if row["id"] == id:
@@ -443,6 +451,9 @@ static func _from_row(row: Dictionary) -> ModuleDef:
 	def.text = row["text"]
 	def.passive = false
 	def.short = row.get("short", row["title"])
+	def.effect = row.get("effect", "")
+	def.guard = row.get("guard", &"")
+	def.guard_stun = row.get("guard_stun", false)
 	return def
 
 

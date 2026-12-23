@@ -8,6 +8,8 @@ const LANE_PUFF_STEP := 1.5
 const LANE_PUFF_SPEED := 7.0
 ## The lane's white on the floor: at full white 2 m of it read as a slab.
 const LANE_ALPHA := 0.4
+## The floor's marks (the lanes' Trace).
+const TRACES := preload("res://drum/floor_traces_look.gd")
 ## His landing's blast: the dull wave of «Кинетик», a light shake.
 const LANDING_SOUND := &"kinetic_wave"
 const LANDING_SHAKE := 0.3
@@ -19,7 +21,7 @@ var _ram_from: Vector3 = Vector3.ZERO
 var _ram_direction: Vector3 = Vector3.FORWARD
 ## Instance ids of the enemies this flight has already hit.
 var _ram_struck: Array[int] = []
-var _ram_trace: ModuleEffects.Trace
+var _ram_trace: TRACES.Trace
 var _lunge_left: float = 0.0
 var _lunge_start: Vector3 = Vector3.ZERO
 var _lunge_direction: Vector3 = Vector3.FORWARD
@@ -28,7 +30,7 @@ var _lunge_from: Vector3 = Vector3.ZERO
 var _lunge_puff: Vector3 = Vector3.ZERO
 ## Instance ids of the enemies this lane has already blown up.
 var _lunge_struck: Array[int] = []
-var _lunge_trace: ModuleEffects.Trace
+var _lunge_trace: TRACES.Trace
 
 
 func _init(host: ModuleEffects) -> void:
@@ -162,7 +164,7 @@ func _arrive() -> void:
 	fx._lunge_flying = false
 	if is_instance_valid(_lunge_trace):
 		_lunge_trace.begin(_lunge_trace.mesh, Color(ChamberFx.FLASH_WHITE, LANE_ALPHA), ModuleEffects.TRACE_SEC)
-		fx._traces.append(_lunge_trace)
+		fx._keep_trace(_lunge_trace)
 	_lunge_trace = null
 	if not fx._player_alive():
 		fx._cast_scale = 1.0
@@ -215,7 +217,7 @@ func _advance_ram(delta: float) -> void:
 	if is_instance_valid(_ram_trace):
 		# The lane stays for a moment after the flight, then fades like any trace.
 		_ram_trace.begin(_ram_trace.mesh, Color(Palette.HERO, ModuleEffects.TRACE_ALPHA), ModuleEffects.TRACE_SEC)
-		fx._traces.append(_ram_trace)
+		fx._keep_trace(_ram_trace)
 	_ram_trace = null
 
 

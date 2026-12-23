@@ -126,7 +126,12 @@ static func is_module_tag(tag: StringName) -> bool:
 
 ## «Дальнобой»: a module's knob `key` in metres times module/reach_scale; any other 1.
 static func reach_of(key: StringName) -> float:
-	return maxf(tuned(REACH_KEY), 0.0) if REACH_KEYS.has(key) else 1.0
+	return reach_scale() if REACH_KEYS.has(key) else 1.0
+
+
+## «Дальнобой»: the modules' metres (REACH_KEYS) ×this now (module/reach_scale).
+static func reach_scale() -> float:
+	return maxf(tuned(REACH_KEY), 0.0)
 
 
 func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:

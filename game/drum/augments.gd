@@ -20,6 +20,8 @@ const WHISPER := &"whisper"
 const VENT_SOURCE := &"aug_vent"
 ## §8яо.3: the sign of its answer, laid under the hero's effects.
 const THORNS_LOOK := preload("res://drum/thorns_look.gd")
+## §8яу.32: the long-range two's look, warmed as the drum comes to hold either.
+const RAIL_LOOK := preload("res://drum/rail_look.gd")
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 
@@ -510,7 +512,7 @@ func _warm_thorns() -> void:
 		_thorns_look.warm(_player)
 	_thorns_held = held
 	if (has(&"rail") or has(&"harpoon")) and is_instance_valid(_effects) and _effects.is_inside_tree():
-		ModuleEffects.REACH_CASTS.RAIL_LOOK.warm(_effects)
+		RAIL_LOOK.warm(_effects)
 	if has(KINETIC) and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		DASH_BLAST.warm(_effects, _player.global_position)
 	if has(WHISPER) and tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):

@@ -73,7 +73,7 @@ func test_the_two_in_the_tables() -> bool:
 	var knobs := {&"module/rail/length": 18.0, &"module/rail/width": 1.2, &"module/rail/damage": 40.0,
 		&"module/harpoon/reach": 14.0, &"module/harpoon/damage": 30.0, &"module/harpoon/pull_speed": 24.0,
 		&"module/harpoon/stun": 1.5, &"module/harpoon/splash": 15.0, &"module/harpoon/splash_radius": 2.0}
-	ModuleEffects.REACH_CASTS.register()
+	ModuleEffect.register_all()
 	for key: StringName in knobs:
 		check_near(Tuning.default_of(key), knobs[key], "§8яу.32 `%s`" % key)
 	return true

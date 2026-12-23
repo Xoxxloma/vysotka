@@ -1,5 +1,5 @@
 ## One drum module. Pure data: what it is called and how it weighs on the drum.
-## What the module does lives in ModuleEffects; rules are in
+## What the module does lives in its effect's script (`effect`, a ModuleEffect); rules are in
 ## docs/features/drum-brawl/design.md, section 4.
 class_name ModuleDef
 extends RefCounted
@@ -8,6 +8,11 @@ extends RefCounted
 const LETTERS := 3
 ## A mark's letters for no module.
 const NO_LETTERS := "—"
+## §8ц.3: what the house's guard against a module does to its blow (`guard`): none of these - nothing; STOP - no blow;
+## HALF - half its damage; HALF_STILL - half and no push.
+const GUARD_STOP := &"stop"
+const GUARD_HALF := &"half"
+const GUARD_HALF_STILL := &"half_still"
 
 var id: StringName
 ## Name shown to the player.
@@ -25,6 +30,13 @@ var text: String
 var passive: bool
 ## The name on the drum widget's chamber (rules §8б.20); the title when none.
 var short: String
+## Its effect: a script from ModuleEffect, by path (docs/engineering.md §14 П5); "" - a module still done by
+## ModuleEffects itself until it has a file of its own.
+var effect: String = ""
+## §8ц.3: what the house's guard against it does to its blow (GUARD_*; &"" nothing), and whether a body guarded
+## against it is never stunned by the drum.
+var guard: StringName = &""
+var guard_stun: bool = false
 
 
 ## Its letters on a mark: the short name's first LETTERS, else the title's, upper case.

@@ -9,6 +9,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const TRACES := preload("res://drum/floor_traces_look.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -562,7 +563,7 @@ func test_the_lunge_s_trail_and_landing_white() -> bool:
 	for frame in 60:
 		await physics_frames(1)
 		for node in _effects.find_children("*", "MeshInstance3D", true, false):
-			var trace := node as ModuleEffects.Trace
+			var trace := node as TRACES.Trace
 			if trace == null:
 				continue
 			var trail := trace.mesh is BoxMesh

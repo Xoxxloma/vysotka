@@ -1,0 +1,100 @@
+## A drum module's effect (docs/engineering.md §14 П5): what its shot does, in a file of its own - its row in ModuleDb
+## names the script by path ("effect"). The hero's effects (ModuleEffects) make one for the hero as his first shot of
+## it goes off, build a Shot each cast and call cast(); its aim on the floor is aim_form(). Its own state (a hook in
+## flight, a lane being swept) it keeps itself, its time moved by advance().
+class_name ModuleEffect
+extends RefCounted
+
+
+## A directed shot's shape on the floor from the hero along `aim` (drum/aim_shape.gd draws it, its metres the cast's).
+class Form:
+	extends RefCounted
+
+	## A strip `length` long, `width` wide, a circle of `ring` m at its far end (0: none); a cone `reach` m, `half`
+	## (rad) each side of the aim.
+	const STRIP := &"strip"
+	const CONE := &"cone"
+
+	var kind: StringName = STRIP
+	var aim: Vector3 = Vector3.FORWARD
+	var length: float = 0.0
+	var width: float = 0.0
+	var ring: float = 0.0
+	var reach: float = 0.0
+	var half: float = 0.0
+
+	static func strip(p_aim: Vector3, p_length: float, p_width: float, p_ring: float = 0.0) -> Form:
+		var form := Form.new()
+		form.kind = STRIP
+		form.aim = p_aim
+		form.length = p_length
+		form.width = p_width
+		form.ring = p_ring
+		return form
+
+	static func cone(p_aim: Vector3, p_reach: float, p_half: float) -> Form:
+		var form := Form.new()
+		form.kind = CONE
+		form.aim = p_aim
+		form.reach = p_reach
+		form.half = p_half
+		return form
+
+
+## The module it is the effect of (ModuleDb id).
+var id: StringName = &""
+## Its knobs and their defaults (its TUNING, set as it is made); none of its own: empty.
+var tuning: Dictionary[StringName, float] = {}
+
+
+## The effect of module `module_id` by its row's script, made anew; null when its row names none.
+static func of(module_id: StringName) -> ModuleEffect:
+	var def := ModuleDb.get_def(module_id)
+	if def == null or def.effect.is_empty():
+		return null
+	var script := load(def.effect) as GDScript
+	var effect := script.new() as ModuleEffect if script != null else null
+	if effect == null:
+		push_error("ModuleEffect: `%s` names no effect at %s" % [module_id, def.effect])
+		return null
+	effect.id = module_id
+	return effect
+
+
+## Every knob of every module's effect read once (F1 lists them from the start), in the registry's order.
+static func register_all() -> void:
+	for module_id in ModuleDb.module_ids():
+		var effect := of(module_id)
+		if effect == null:
+			continue
+		for key: StringName in effect.tuning:
+			Tuning.f(key, effect.tuning[key])
+
+
+## The default of knob `key` where a module's effect keeps it; NAN where none does.
+static func default_of(key: StringName) -> float:
+	for module_id in ModuleDb.module_ids():
+		var effect := of(module_id)
+		if effect != null and effect.tuning.has(key):
+			return effect.tuning[key]
+	return NAN
+
+
+## The shot goes off now (the hero alive).
+func cast(_shot: Shot) -> void:
+	push_error("ModuleEffect: `%s` does nothing" % id)
+
+
+## Its aim on the floor for `shot` (its metres as a cast would read them); null - no shape of its own.
+func aim_form(_shot: Shot) -> Form:
+	return null
+
+
+## One step of game time (the hero's effects', paused with them): its shots still at work go on.
+func advance(_delta: float) -> void:
+	pass
+
+
+## The hero died or his effects left the tree: what it keeps on him ends.
+func stop() -> void:
+	pass

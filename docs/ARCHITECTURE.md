@@ -178,14 +178,15 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 В коде «модуль», в тексте для игрока — «камора». Модели без узлов и без времени, тестируются напрямую:
 
-- `ModuleDb` / `ModuleDef` — 26 камор (обычные, пассивные) и шесть трофеев боссов (§8яф: все пассивные, стоят в отсеках вне камор): `get_def`, `ids`, `is_passive`, `is_trophy`, `trophy_slot`, `slot_boss`, `loot_for`; у `ModuleDef` — `passive`, `short`.
+- `ModuleDb` / `ModuleDef` — 26 камор (обычные, пассивные) и шесть трофеев боссов (§8яф: все пассивные, стоят в отсеках вне камор): `get_def`, `ids`, `is_passive`, `is_trophy`, `trophy_slot`, `slot_boss`, `loot_for`, `module_ids`; у `ModuleDef` — `passive`, `short`, `effect` (скрипт эффекта путём), `guard`/`guard_stun` (ответ охраны дома, §8ц.3).
 - `Drum` — шесть камор (каморы — модуль или `Drum.EMPTY`): `setup_chambers`, `setup_augments`, `fire_chamber`, `fire_at`, `step` (поворот без выстрела, помехи наладчика), `install`, `swap_chambers`, `settle_hammer`, `forecast_shown`; четыре отсека трофеев вне камор и вне `module_ids()` — `trophy_slots`, `has_trophy`, `take_trophy` (отсек своего босса, замены нет). Исходы: `module`, `misfire`.
 - `Psychosis` — `setup`, `fit`, `total`, `add`, `add_glitch`, `relieve`, `to_floor`, `raise_floor_to` (дно, §8яа), `damage_scale`, `tier`.
 
 Узлы:
 
 - `DrumController` — барабан и психоз в бою, единственная модель — **петля** (§8в): кулаки заряжают, F стреляет каморой под курком, Q — случайной заряженной; `fire`, `dry_click`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
-- `ModuleEffects` — действия камор (§8яб): броски, прицел по двум ПКМ, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
+- `ModuleEffects` — действия камор (§8яб): строит порт `Shot` и зовёт эффект модуля; броски, прицел, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
+- `ModuleEffect` (`drum/module_effect.gd`) — эффект модуля, файл на модуль в `drum/effects/`, строка `ModuleDb` называет его путём: `cast(shot)`, `aim_form(shot)` (форма прицела), `advance`, `stop`; `Shot` (`drum/shot.gd`) — порт выстрела: герой, прицел, масштабы, цели, удар и оглушение, ручки, следы на полу (`drum/floor_traces_look.gd`). Модули без своего файла пока идут через `drum/effects/legacy_effect.gd` (П5).
 - `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (шесть пассивных трофеев из отсеков, §8яф и §8яф.12–17: мах сильного удара через `Strike.sweep_of`, лужа от крита по `Events.player_crit`, сцепка врагов рывком, жильцы, план, возврат «Перекура»; для вида сцепки — `coupled()`, `coupled_left(enemy)`, сигналы `coupled_one(enemy, seconds)` и `shared(from, to, each)`, для полоски здоровья — `owed()`; четвёртые трофеи §8яф.18: «Рассинхрон» — книга `TrophyDesync`, для вида `desynced()`, `desynced_left(enemy)`, сигнал `desynced_one(enemy, seconds)`; «Горячий цех» — заготовка героя `HotBillet` (группа `hot_billets`, без красного круга), сигнал `billet_thrown(billet)`; лужа «Термоконтура» делит урон тика на всех в ней — `WaterPuddle.divided()`; запись — `Events.trophy_worked`: `proc`, `healed`, `lost`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
 ## Сюжет (`game/story/`)

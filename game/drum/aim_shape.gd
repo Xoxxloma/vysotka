@@ -3,16 +3,14 @@
 ## field. The bosses' trophies have no aim (§8яф.4). No class_name: preload("res://drum/aim_shape.gd").
 extends Node3D
 
-const REACH_CASTS := preload("res://drum/reach_casts.gd")
-const OVERCLOCK := preload("res://drum/overclock.gd")
 ## The aim's node, a child of ModuleEffects moved by its throws' part (module_throws.gd).
 const NODE_NAME := "AimShape"
 ## The second node, the marks after a shot (draw_marks): a thrown thing's landing circle while it flies (its point
 ## the hero's teal), the canister's pool's rim while it burns, a moment's echo of an aimed shot's shape.
 const MARKS_NAME := "AimMarks"
-## The kinds of a shape (shape()["kind"]).
-const STRIP := &"strip"
-const CONE := &"cone"
+## The kinds of a shape (shape()["kind"]): a module effect's forms (ModuleEffect.Form), the lines.
+const STRIP := ModuleEffect.Form.STRIP
+const CONE := ModuleEffect.Form.CONE
 const LINES := &"lines"
 ## A circle {at, radius (0: none), point (the target's mark at its middle),
 ## fill (its faint fill; true unless false)}; any mark's `alpha` fades it.
@@ -128,38 +126,27 @@ func is_shown() -> bool:
 	return not _shape.is_empty()
 
 
-## The shape of `id`'s shot from the hero now by his aim - its metres read as the cast
-## reads them, a reflashed (`overclocked`) one's with the cast's reach (overclock/area;
-## one overclocked always has none: ModuleEffects.cast).
+## The shape of `id`'s shot from the hero now by his aim - its effect's form (ModuleEffect.aim_form), its metres
+## read as the cast reads them, a reflashed (`overclocked`) one's with the cast's reach (overclock/area; one
+## overclocked always has none: ModuleEffects.cast).
 func measure(id: StringName, overclocked: bool) -> Dictionary:
 	var reflashed := overclocked and not ModuleDb.always_overclocked(id)
-	var before := fx._cast_reach
-	fx._cast_reach = OVERCLOCK.scale(&"overclock/area", id) if reflashed else 1.0
-	var out := _measure(id, ModuleEffects._flat(fx._player.global_position))
-	fx._cast_reach = before
+	var out := _shape_of(fx._aim_form(id, reflashed), ModuleEffects._flat(fx._player.global_position))
 	out["module"] = id
 	out["overclocked"] = reflashed
 	return out
 
 
-func _measure(id: StringName, from: Vector3) -> Dictionary:
-	match id:
-		REACH_CASTS.RAIL:
-			return {"kind": STRIP, "from": from, "aim": REACH_CASTS.aim_of(fx),
-				"length": REACH_CASTS.tuned(fx, &"module/rail/length"), "width": REACH_CASTS.tuned(fx, &"module/rail/width")}
-		REACH_CASTS.HARPOON:
-			var way := REACH_CASTS.aim_of(fx)
-			return {"kind": STRIP, "from": from, "aim": way,
-				"length": REACH_CASTS.hook_reach(fx, from, way, REACH_CASTS.tuned(fx, &"module/harpoon/reach")),
-				"width": REACH_CASTS.tuned(fx, &"module/harpoon/width")}
-		&"lunge":  # The lane he flies, its width, and his landing's blast at its end.
-			var run := fx._flights.lunge_run(from, fx._aim())
-			return {"kind": STRIP, "from": from, "aim": run["direction"], "length": float(run["distance"]),
-				"width": fx._preset_tune(&"module/lunge/width"), "ring": fx._preset_tune(&"module/lunge/splash_radius")}
-		&"stun":
-			return {"kind": CONE, "from": from, "aim": fx._aim(), "reach": fx._preset_tune(&"module/stun/range"),
-				"half": deg_to_rad(fx._preset_tune(&"module/stun/cone_deg")) * 0.5}
-	return {}
+## `form` as drawn from `from`: {kind, from, aim} and its metres; {} for none.
+static func _shape_of(form: ModuleEffect.Form, from: Vector3) -> Dictionary:
+	if form == null:
+		return {}
+	if form.kind == CONE:
+		return {"kind": CONE, "from": from, "aim": form.aim, "reach": form.reach, "half": form.half}
+	var out := {"kind": STRIP, "from": from, "aim": form.aim, "length": form.length, "width": form.width}
+	if form.ring > 0.0:
+		out["ring"] = form.ring
+	return out
 
 
 ## The directed chamber whose shape is due now; ModuleDb.NONE: none. §8ящ: the strong strike

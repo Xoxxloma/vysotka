@@ -1,6 +1,7 @@
-## Performs the drum modules (rules §4, §3а): takes DrumController.module_cast and does it to the hero
-## and the enemies. Damage goes only through PlayerDamage.hit() and Hurtbox.take_hit(), so psychosis
-## scales it and the victim applies its own knockback; time moves only through advance(), so pause stops it.
+## Performs the drum modules (rules §4, §3а): takes DrumController.module_cast, builds the module's Shot and calls its
+## effect (ModuleEffect, the script its ModuleDb row names). Damage goes only through PlayerDamage.hit() and
+## Hurtbox.take_hit(), so psychosis scales it and the victim applies its own knockback; time moves only through
+## advance(), so pause stops it.
 class_name ModuleEffects
 extends Node
 
@@ -46,12 +47,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/synth_knockback": 16.0,
 	&"mod/canister_flight": 0.5,
 	&"mod/canister_radius": 2.0,
+	## §8яу.19: «Белый шум»'s discharge on each enemy on screen.
+	&"mod/white_noise_damage": 15.0,
 }
 
 ## The hero's own radius.
 const PLAYER_RADIUS := 0.4
 ## The lunge's line is looked over for walls at this height and for pits in steps of this.
-const LINE_HEIGHT := 1.0
+const LINE_HEIGHT := Shot.LINE_HEIGHT
 const PIT_STEP := 0.25
 ## The lunge stops this short of a wall or a pit.
 const PIT_MARGIN := 0.5
@@ -62,11 +65,14 @@ const ROLE_BRUTE := &"brute"
 const RAGE_SOURCE := &"rage"
 const RAGE_KEY := &"fists/damage_scale"
 ## Closer than this a target has no usable direction.
-const POINT_BLANK := 0.05
+const POINT_BLANK := Shot.POINT_BLANK
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
-const REACH_CASTS := preload("res://drum/reach_casts.gd")  # §8яу.32: «Гиперболоид», «Гарпун»
+## The effect of a module whose row names no script yet.
+const LEGACY := preload("res://drum/effects/legacy_effect.gd")
+## The floor's marks of the shots.
+const TRACES := preload("res://drum/floor_traces_look.gd")
 ## Rules §8яб: what is thrown; the modules thrown at the aim; the height a body is seen on screen
 ## by; a throw lands this short of a wall on its way; a group round the nearest
 ## in the stick's cone is this wide; the arc's top this high over the floor.
@@ -105,58 +111,15 @@ const RAM_GRACE_SEC := 0.05
 ## Rules §8яб.8: a screen discharge's bolts stay this long.
 const DISCHARGE_BOLT_SEC := 0.3
 
-## Floor traces: seconds on screen, height above the floor, thickness.
-const TRACE_SEC := 0.35
-const CHAIN_TRACE_SEC := 0.15
-const TRACE_HEIGHT := 0.06
-const RING_WIDTH := 0.25
-const BOLT_HEIGHT := 1.0
-const BOLT_WIDTH := 0.14
-const SELF_RING_RADIUS := 1.1
-const SECTOR_SEGMENTS := 12
-const TRACE_ALPHA := 0.75
+## Floor traces (floor_traces_look.gd): seconds on screen, height above the floor, a bolt's height, their alpha.
+const TRACE_SEC := TRACES.TRACE_SEC
+const CHAIN_TRACE_SEC := TRACES.CHAIN_TRACE_SEC
+const TRACE_HEIGHT := TRACES.TRACE_HEIGHT
+const BOLT_HEIGHT := TRACES.BOLT_HEIGHT
+const SELF_RING_RADIUS := TRACES.SELF_RING_RADIUS
+const TRACE_ALPHA := TRACES.TRACE_ALPHA
 const ZONE_ALPHA := 0.45
 const ZONE_FADE_SEC := 0.3
-
-
-## A flat mark that fades and is removed by ModuleEffects.advance().
-class Trace:
-	extends MeshInstance3D
-
-	## Rings start at this share of their size and open up; 1 keeps the size.
-	var grow_from: float = 1.0
-	## The scale at full size (a ring is a flattened torus).
-	var base_scale: Vector3 = Vector3.ONE
-	var _life: float = 0.0
-	var _left: float = 0.0
-	var _alpha: float = 1.0
-	var _material: StandardMaterial3D
-
-	func begin(p_mesh: Mesh, color: Color, seconds: float) -> void:
-		mesh = p_mesh
-		_material = StandardMaterial3D.new()
-		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_material.albedo_color = color
-		material_override = _material
-		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # Appears in place: interpolation would smear it from the origin.
-		_alpha = color.a
-		_life = maxf(seconds, 0.001)
-		_left = _life
-
-	## True when the trace is over.
-	func advance(delta: float) -> bool:
-		_left -= delta
-		if _left <= 0.0:
-			return true
-		var done := 1.0 - _left / _life
-		_material.albedo_color.a = _alpha * (1.0 - done)
-		if grow_from < 1.0:
-			var size := lerpf(grow_from, 1.0, minf(done * 2.5, 1.0))
-			scale = base_scale * Vector3(size, 1.0, size)
-		return false
 
 
 ## The burning strip of the arson module. ModuleEffects moves its time.
@@ -200,6 +163,9 @@ var _flights: FLIGHTS = FLIGHTS.new(self)
 var _fire: FIRE = FIRE.new(self)
 var _player: Hero
 var _health: Health
+## The modules' effects of this hero, made as each is first cast.
+var _effects: Dictionary[StringName, ModuleEffect] = {}
+var _trace_look: TRACES = TRACES.new(self)
 
 ## Game seconds, moved by advance().
 var _clock: float = 0.0
@@ -223,9 +189,6 @@ var _rage_left: float = 0.0
 
 var _ram_flying: bool = false
 
-var _traces: Array[Trace] = []
-
-
 var _lunge_flying: bool = false
 
 
@@ -235,13 +198,15 @@ func _ready() -> void:
 		_tune(key)
 	for key: StringName in ModuleDb.PRESET_TUNING:
 		_preset_tune(key)
-	REACH_CASTS.register()
+	ModuleEffect.register_all()
 	OVERCLOCK.register()
 	Events.player_died.connect(_on_player_died)
 
 
 func _exit_tree() -> void:
 	_end_rage()
+	for effect: ModuleEffect in _effects.values():
+		effect.stop()
 
 
 func _physics_process(delta: float) -> void:
@@ -291,14 +256,55 @@ func cast(id: StringName) -> void:
 
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
-	if REACH_CASTS.cast(self, id): return
+	_effect(id).cast(_shot(id))
+
+
+## The effect of module `id` for this hero: its row's script, made once; a module with none yet - LEGACY.
+func _effect(id: StringName) -> ModuleEffect:
+	if not _effects.has(id):
+		var effect := ModuleEffect.of(id)
+		_effects[id] = effect if effect != null else LEGACY.new(id, _cast_legacy, _form_legacy)
+	return _effects[id]
+
+
+## The shot of `id` now: its scales as cast (_cast_scale, _cast_reach, the overclock), the hero, the floor's marks.
+func _shot(id: StringName) -> Shot:
+	var shot := Shot.new(id, _player, self)
+	shot.scale = _cast_scale
+	shot.reach = _cast_reach
+	shot.overclocked = _cast_overclocked
+	shot.far = ShooterEffects.reach_scale()
+	shot.damage = ShooterEffects.damage_scale(id)
+	shot.metres = ShooterEffects.REACH_KEYS
+	shot.traces = _trace_look
+	shot.serve(throw_point, _add_psychosis, discharge_screen)
+	return shot
+
+
+## The aim on the floor of `id`'s shot now (aim_shape.gd), a reflashed one's (`reflashed`) with the cast's reach.
+func _aim_form(id: StringName, reflashed: bool) -> ModuleEffect.Form:
+	var before := _cast_reach
+	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if reflashed else 1.0
+	var form := _effect(id).aim_form(_shot(id))
+	_cast_reach = before
+	return form
+
+
+## The modules with no effect of their own yet (LEGACY): their aim - the lunge's lane and its landing's blast.
+func _form_legacy(id: StringName) -> ModuleEffect.Form:
+	if id != &"lunge":
+		return null
+	var run := _flights.lunge_run(_flat(_player.global_position), _aim())
+	return ModuleEffect.Form.strip(run["direction"] as Vector3, run["distance"] as float, _preset_tune(&"module/lunge/width"), _preset_tune(&"module/lunge/splash_radius"))
+
+
+## The modules with no effect of their own yet (LEGACY): their shot.
+func _cast_legacy(id: StringName) -> void:
 	match id:
 		&"wave":
 			_preset_wave()
 		&"lunge":
 			_flights._lunge()
-		&"stun":
-			_stun_cone()
 		&"chain":
 			var count := roundi(_preset_tune(&"module/chain/targets"))
 			_chain_with(
@@ -331,6 +337,8 @@ func _cast_module(id: StringName) -> void:
 			_rage()
 		&"rewind":
 			_rewind()
+		&"white_noise":  # §8яу.19: a white discharge of the glitch on every enemy on screen, no push.
+			discharge_screen(_tune(&"mod/white_noise_damage"), id)
 		_:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
 
@@ -370,13 +378,9 @@ func advance(delta: float) -> void:
 	_fire._advance_afterburn(delta)
 	_throws_part._advance_throws(delta)
 	_throws_part._advance_cores(delta)
-	for i in range(_traces.size() - 1, -1, -1):
-		var trace := _traces[i]
-		if not is_instance_valid(trace):
-			_traces.remove_at(i)
-		elif trace.advance(delta):
-			_traces.remove_at(i)
-			trace.queue_free()
+	for effect: ModuleEffect in _effects.values():
+		effect.advance(delta)
+	_trace_look.advance(delta)
 
 
 ## Forgets where the player has been: call when a room is entered, so a rewind
@@ -447,30 +451,6 @@ func _preset_wave() -> void:
 	# flash, the air bent, the floor's dust, chips, cracks.
 	_ring(centre, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
 	ChamberFx.impulse(self, centre, radius)
-
-
-## The stun: everyone in the cone along the aim is stunned and their attack begun
-## is dropped (the brute's windup, charge and grab too), with a little damage.
-func _stun_cone() -> void:
-	var centre := _flat(_player.global_position)
-	var aim := _aim()
-	var reach := _preset_tune(&"module/stun/range")
-	var half := deg_to_rad(_preset_tune(&"module/stun/cone_deg")) * 0.5
-	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - centre
-		var distance := offset.length()
-		if distance > reach:
-			continue
-		var towards := aim
-		if distance >= POINT_BLANK:
-			towards = offset / distance
-			if aim.angle_to(towards) > half:
-				continue
-		_strike(enemy, _preset_tune(&"module/stun/damage"), towards, 0.0, &"stun")
-		_stun(enemy, _preset_tune(&"module/stun/seconds"))
-	# Rules §8яб.8 with §8яд.5в: broken white arcs of interference running out
-	# along the cone, static over it (no teal).
-	ChamberFx.radio_arcs(self, centre, aim, reach, half)
 
 
 ## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
@@ -606,19 +586,10 @@ func _player_alive() -> bool:
 	return is_instance_valid(_player) and _player.is_inside_tree() and _health != null and not _health.is_dead()
 
 
-## Live enemies past their spawn mark, each with a Hurtbox.
+## Live enemies past their spawn mark, each with a Hurtbox (Shot.live_targets).
 func _targets() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var enemy := node as Node3D
-		if enemy == null or enemy.is_queued_for_deletion():
-			continue
-		var health := enemy.get_node_or_null(^"Health") as Health
-		if health == null or health.is_dead() or enemy.get_node_or_null(^"Hurtbox") is not Hurtbox:
-			continue
-		if enemy is Enemy and not (enemy as Enemy).is_active():
-			continue
-		out.append(enemy)
+	out.assign(Shot.live_targets(get_tree()))
 	return out
 
 
@@ -642,33 +613,14 @@ func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, 
 	return _strike(enemy, amount, direction, knockback, tag)
 
 
-## One hit of the module `tag`. True when damage went through.
+## One hit of the module `tag` (Shot.land_blow): ×the cast's scale, §8яс.11 «Накал Корчатова», the shop's; the
+## house's guard (§8ц.3). True when damage went through.
 func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
-	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
-	if hurtbox == null:
-		return false
-	amount *= _cast_scale * ShooterEffects.damage_scale(tag)  # §8яс.11: «Накал Корчатова», the shop's
-	# Rules §8ц.3: the house's guard against this module.
-	if HouseGuard.against(enemy, tag):
-		match tag:
-			&"chain", &"arson":
-				return false
-			&"lunge":
-				amount *= HouseGuard.HALF
-				knockback = 0.0
-			&"heartburst":
-				amount *= HouseGuard.HALF
-	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, _player, direction, knockback, tag))
+	return Shot.land_blow(_player, enemy as Actor, amount * (_cast_scale * ShooterEffects.damage_scale(tag)), direction, knockback, tag)
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:
-	var health := enemy.get_node_or_null(^"Health") as Health
-	if health == null or health.is_dead() or enemy is not Enemy:
-		return
-	# Rules §8ц.3: screened implants - the stun's never; grounded - the chain's never.
-	if HouseGuard.against(enemy, &"stun") or HouseGuard.against(enemy, &"chain"):
-		return
-	(enemy as Enemy).stun(seconds)
+	Shot.stun_body(enemy as Actor, seconds)
 
 
 func _add_psychosis(amount: float) -> void:
@@ -678,11 +630,7 @@ func _add_psychosis(amount: float) -> void:
 
 ## Flat, normalized, never zero.
 func _aim() -> Vector3:
-	var flat := _flat(_player.get_aim_direction())
-	if flat.length_squared() > 0.0001:
-		return flat.normalized()
-	var forward := _flat(-_player.global_basis.z)
-	return forward.normalized() if forward.length_squared() > 0.0001 else Vector3.FORWARD
+	return Shot.flat_aim(_player)
 
 
 func _tune(key: StringName) -> float:
@@ -695,91 +643,59 @@ func _reach(key: StringName) -> float:
 
 
 static func _flat(point: Vector3) -> Vector3:
-	return Vector3(point.x, 0.0, point.z)
+	return Shot.flat(point)
 
 
-# --- traces --------------------------------------------------------------------
+# --- traces (floor_traces_look.gd) ---------------------------------------------
 
-func _add_trace(mesh: Mesh, color: Color, seconds: float, at: Transform3D, timed: bool = true) -> Trace:
-	var trace := Trace.new()
-	trace.name = "Trace"
-	trace.begin(mesh, Color(color, TRACE_ALPHA), seconds)
-	add_child(trace)
-	trace.global_transform = at
-	if timed:
-		_traces.append(trace)
-	return trace
+func _add_trace(mesh: Mesh, color: Color, seconds: float, at: Transform3D, timed: bool = true) -> TRACES.Trace:
+	return _trace_look.add(mesh, color, seconds, at, timed)
+
+
+## `trace` (begun anew) fades and goes as the timed ones do.
+func _keep_trace(trace: TRACES.Trace) -> void:
+	_trace_look.keep(trace)
 
 
 ## A ring on the floor; `grow_from` below 1 makes it open up from that share.
 func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> void:
-	var torus := TorusMesh.new()
-	torus.outer_radius = maxf(radius, RING_WIDTH)
-	torus.inner_radius = maxf(radius - RING_WIDTH, 0.01)
-	torus.rings = 48
-	torus.ring_segments = 4
-	var trace := _add_trace(torus, color, seconds, Transform3D(Basis.IDENTITY, centre + Vector3(0.0, TRACE_HEIGHT, 0.0)))
-	# A torus is a tube: flattened, it is a ring painted on the floor.
-	trace.base_scale = Vector3(1.0, 0.1, 1.0)
-	trace.grow_from = grow_from
-	trace.scale = trace.base_scale * Vector3(grow_from, 1.0, grow_from)
+	_trace_look.ring(centre, radius, color, seconds, grow_from)
 
 
 ## The mark of a module that acts on the player himself: in his teal, whatever
 ## the module (art bible, section 2).
 func _self_ring(_id: StringName) -> void:
-	_ring(_flat(_player.global_position), SELF_RING_RADIUS, Palette.HERO, TRACE_SEC, 0.2)
+	_trace_look.self_ring(_flat(_player.global_position))
 
 
 ## A lane on the floor from `from` to `to`. `seconds` 0: the caller times it.
-func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: float) -> Trace:
-	var box := BoxMesh.new()
-	box.size = Vector3(1.0, 0.04, 1.0)
-	var trace := _add_trace(box, color, maxf(seconds, 0.001), Transform3D.IDENTITY, seconds > 0.0)
-	_place_strip(trace, from, to, width)
-	return trace
+func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: float) -> TRACES.Trace:
+	return _trace_look.strip(from, to, width, color, seconds, _lane_way())
 
 
-func _place_strip(trace: Trace, from: Vector3, to: Vector3, width: float) -> void:
-	var along := to - from
-	var length := maxf(along.length(), 0.05)
-	var direction := along.normalized() if along.length() >= POINT_BLANK else _flights._ram_direction
-	var basis := Basis.looking_at(direction, Vector3.UP).scaled_local(Vector3(width, 1.0, length))
-	trace.global_transform = Transform3D(basis, (from + to) * 0.5 + Vector3(0.0, TRACE_HEIGHT, 0.0))
+func _place_strip(trace: TRACES.Trace, from: Vector3, to: Vector3, width: float) -> void:
+	_trace_look.place_strip(trace, from, to, width, _lane_way())
+
+
+## A lane's way while its two ends are one point: the ram's (the lunge's lane too, as it always was).
+func _lane_way() -> Vector3:
+	return _flights._ram_direction
 
 
 ## A straight bolt between two points at chest height.
 func _bolt(from: Vector3, to: Vector3, color: Color) -> void:
-	var along := to - from
-	if along.length() < POINT_BLANK:
-		return
-	var box := BoxMesh.new()
-	box.size = Vector3(BOLT_WIDTH, BOLT_WIDTH, along.length())
-	var at := Transform3D(
-		Basis.looking_at(along.normalized(), Vector3.UP), (from + to) * 0.5 + Vector3(0.0, BOLT_HEIGHT, 0.0)
-	)
-	_add_trace(box, color, CHAIN_TRACE_SEC, at)
+	_trace_look.bolt(from, to, color)
 
 
 ## A filled arc on the floor before `aim`.
 func _sector(centre: Vector3, aim: Vector3, reach: float, half_arc: float, color: Color) -> void:
-	var fan := ImmediateMesh.new()
-	fan.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous := Vector3.FORWARD.rotated(Vector3.UP, -half_arc) * reach
-	for i in range(1, SECTOR_SEGMENTS + 1):
-		var angle := lerpf(-half_arc, half_arc, float(i) / SECTOR_SEGMENTS)
-		var next := Vector3.FORWARD.rotated(Vector3.UP, angle) * reach
-		fan.surface_add_vertex(Vector3.ZERO)
-		fan.surface_add_vertex(previous)
-		fan.surface_add_vertex(next)
-		previous = next
-	fan.surface_end()
-	var at := Transform3D(Basis.looking_at(aim, Vector3.UP), centre + Vector3(0.0, TRACE_HEIGHT, 0.0))
-	_add_trace(fan, color, TRACE_SEC, at)
+	_trace_look.sector(centre, aim, reach, half_arc, color)
 
 
 func _on_player_died(_hit: HitInfo) -> void:
 	_end_rage()
+	for effect: ModuleEffect in _effects.values():
+		effect.stop()
 
 
 ## Rules §8яд section 2 with §8яд.5в: «Синтез»'s point and time from

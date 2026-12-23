@@ -5,7 +5,6 @@ extends Node
 
 const TOP := 3
 const SOURCE := &"module_levels"
-const REACH_CASTS := preload("res://drum/reach_casts.gd")
 ## The passive augments' knobs (their level 1; Augments lists them as its own).
 const AUGMENT_KNOBS := preload("res://drum/augment_knobs.gd")
 ## The opening's stage: the modules' ceiling by it (§8яу.58).
@@ -230,9 +229,12 @@ static func default_of(key: StringName) -> float:
 	if Tuning.has_key(key):
 		return Tuning.default_of(key)
 	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleDb.PRESET_TUNING, AUGMENT_KNOBS.TUNING,
-			WorldTime.TUNING, Decoy.TUNING, REACH_CASTS.TUNING, ShooterEffects.TUNING]:
+			WorldTime.TUNING, Decoy.TUNING, ShooterEffects.TUNING]:
 		if table.has(key):
 			return float(table[key])
+	var effects := ModuleEffect.default_of(key)  # a module's effect's own (drum/effects/)
+	if not is_nan(effects):
+		return effects
 	push_error("ModuleLevels: no default of `%s`" % key)
 	return 0.0
 

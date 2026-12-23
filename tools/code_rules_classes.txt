@@ -204,6 +204,7 @@ MixamoClip
 ModuleChoiceScreen
 ModuleDb
 ModuleDef
+ModuleEffect
 ModuleEffects
 ModulePickup
 MusicDirector
@@ -300,6 +301,7 @@ Shooter
 ShooterEffects
 ShooterLook
 ShootingRange
+Shot
 ShotCaption
 ShotResult
 Shredder
