@@ -241,6 +241,6 @@ func squeeze(middle_at: Vector3) -> void:
 		if not Geometry2D.is_point_in_polygon(at, pentagon) and not (fanned and at.distance_to(middle) <= Brigade.RING_TO):
 			continue
 		var away := Vector3(at.x - middle.x, 0.0, at.y - middle.y)
-		var hit := HitInfo.make(Brigade.tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, brigade, away.normalized() if away.length() > 0.01 else Vector3.BACK, Brigade.tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG)
+		var hit := HitInfo.make(Brigade.tuned(&"t2boss/chain_damage") * Enemy.damage_scale_of(null), HitInfo.KIND_CONTACT, brigade, away.normalized() if away.length() > 0.01 else Vector3.BACK, Brigade.tuned(&"t2boss/chain_knockback"), BrigadeChain.TAG).afar()
 		if HeroBite.bite(found, hit, brigade):  # once in t2boss/chain_rehit
 			brigade.squeezed.emit()

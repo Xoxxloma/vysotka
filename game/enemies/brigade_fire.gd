@@ -38,4 +38,4 @@ func burn() -> void:
 	for box in FirePuddle.victims(get_world_3d(), centre, radius, outline):
 		if box.collision_layer & Layers.PLAYER_HURTBOX == 0:
 			continue
-		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG))
+		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG).afar())

@@ -174,7 +174,7 @@ func _strike() -> void:
 		var away := Vector3(found.global_position.x - point.x, 0.0, found.global_position.z - point.z)
 		if away.length() > REACH:
 			continue
-		var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG)
+		var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG).afar()
 		var dodged := found.health != null and found.health.invulnerable
 		if HeroBite.bite(found, hit, source if is_instance_valid(source) else self):
 			_strike_left = STRIKE_EVERY

@@ -12,6 +12,11 @@ static var _kept_throws: Dictionary = {}
 
 const SCENE := "res://enemies/brigade_worker.tscn"
 const ROLE := &"brigade_worker"
+## Its body's traits (Actor.has_trait): a boss's own body, metal under a blow.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.NO_PULL, Traits.DECOY_PROOF,
+	Traits.TROPHY_BOSS, Traits.METAL, Traits.MARK_PROOF, Traits.FIXED_BODY,
+]
 ## Its body - height, radius (m): the worker's, the foreman's. Its look's model sized to them (BrigadeLook).
 const WORKER_BODY := Vector2(2.4, 0.6)
 const FOREMAN_BODY := Vector2(2.6, 0.75)
@@ -63,6 +68,7 @@ const HERO_ROOM := 0.2
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 	separation_enabled = false
 
 

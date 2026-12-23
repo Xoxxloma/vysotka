@@ -210,7 +210,7 @@ func _strike() -> bool:
 		if hurtbox == null:
 			continue
 		var away := Vector3(hurtbox.global_position.x - at.x, 0.0, hurtbox.global_position.z - at.z)
-		var hit := HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG)
+		var hit := HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG).afar()
 		if hurtbox.health != null and hurtbox.health.invulnerable:
 			hurtbox.health.note_dodged(hit)
 			continue
