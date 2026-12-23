@@ -54,7 +54,7 @@ const UNPUSHABLE := &"unpushable"
 const TAG := HitInfo.TAG_STRIKE
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
 ## (the press, the Trio's mop and charge, her falling chunks and keys -
-## boss_chunk.gd's and boss_keys.gd's TAG, scripts with no class name).
+## FallingChunk.TAG and BossKeysThrow.TAG, by value: those scripts sit above combat in the sublayers).
 const BREAK_TAGS: Array[StringName] = [MachinePress.TAG, HitInfo.TAG_MOP, HitInfo.TAG_CHARGE, &"chunk", &"keys"]
 ## Why a windup was broken off, why a press was refused (the record, §8яд.4).
 const BREAK_HIT := &"hit"
