@@ -170,7 +170,8 @@ static func _stage(role: StringName, host: Node) -> SubViewport:
 ## tree: its size); a figure looks along -Z, turned round to face the camera, lit as in a room.
 static func _figure(role: StringName) -> Node3D:
 	var body := (load(scene_path(role)) as PackedScene).instantiate() as Node3D
-	body.set_meta(EnemyWarmup.WARMUP_META, true)
+	if body is Actor:
+		(body as Actor).warmup = true
 	body.process_mode = Node.PROCESS_MODE_DISABLED
 	if role == ELITE and body is Enemy:
 		(body as Enemy).make_elite()

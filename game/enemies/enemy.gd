@@ -11,7 +11,6 @@ extends Actor
 # keys in _tuning(), react to hits in _on_hit_taken(), drop an attack in _interrupt(), change death in _die().
 # A subclass that overrides _ready() or _physics_process() must call super.
 
-const COPY_META := &"copy_share"  # On a copier's copy: the share of its original's health and blows (Copier).
 ## The body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
 ## The route and the sight's search (enemies/enemy_steering.gd).
@@ -768,7 +767,7 @@ func tune(key: StringName) -> float:
 	var own := _tuning()
 	var value := Tuning.f(key, own[key]) if own.has(key) else Tuning.f(key, BASE_TUNING[key])
 	var dealt := deals(key)
-	var share := float(get_meta(COPY_META)) if has_meta(COPY_META) and (dealt or COPY_SCALED.has(key)) else 1.0
+	var share := copy_share if copy_share > 0.0 and (dealt or COPY_SCALED.has(key)) else 1.0
 	return value * (damage_scale_of(self) if dealt else 1.0) * share
 
 

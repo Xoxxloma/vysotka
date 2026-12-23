@@ -7,7 +7,6 @@ extends RefCounted
 const WARM_FRAMES := 2
 ## The mark of a warm-up's build - no health bar on it (EnemyBars): the bar has no depth test
 ## and would show through the floor above it.
-const WARMUP_META := &"enemy_warmup"
 ## How deep under the floor (m) and how far apart.
 const DEPTH := 4.0
 const APART := 1.5
@@ -29,7 +28,7 @@ static func warm(parent: Node, scenes: Array[PackedScene], at: Vector3) -> int:
 		if node == null:
 			continue
 		node.name = "Warmup_%s" % packed.resource_path.get_file().get_basename()
-		node.set_meta(WARMUP_META, true)
+		_mark(node)
 		# Its own _ready runs, nothing after: no AI, no physics, no group.
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 		parent.add_child(node)
@@ -64,7 +63,7 @@ static func warm_idle(parent: Node, scenes: Array[PackedScene], body: Node3D, id
 		if node == null:
 			continue
 		node.name = "Warmup_%s" % packed.resource_path.get_file().get_basename()
-		node.set_meta(WARMUP_META, true)
+		_mark(node)
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 		parent.add_child(node)
 		_leave_groups(node)
@@ -76,7 +75,13 @@ static func warm_idle(parent: Node, scenes: Array[PackedScene], body: Node3D, id
 
 ## `node` is a warm-up's build (no bar, nothing over it).
 static func is_warmup(node: Node) -> bool:
-	return node != null and node.has_meta(WARMUP_META)
+	return node is Actor and (node as Actor).warmup
+
+
+## `node` marked a warm-up's build before its _ready (a body: Actor.warmup; the Brigade's frame asks nothing).
+static func _mark(node: Node) -> void:
+	if node is Actor:
+		(node as Actor).warmup = true
 
 
 ## True once `packed` was warmed in this run of the game.

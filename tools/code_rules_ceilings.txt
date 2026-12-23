@@ -2503,7 +2503,6 @@ static-state | game/ui/debug_hud.gd | 3 | game-developer-3 | step 5
 static-state | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
 static-state | game/ui/trophy_slots.gd | 1 | game-developer-3 | step 5
 string-access | game/art/enemy_line.gd | 2 | game-developer-3 | step 1
-string-access | game/art/enemy_portraits.gd | 1 | game-developer-3 | step 1
 string-access | game/art/meat_proxy_look.gd | 1 | game-developer-3 | step 4
 string-access | game/art/neighbour_look.gd | 2 | game-developer-3 | step 1
 string-access | game/art/obstacle_look.gd | 3 | game-developer-3 | step 4
@@ -2520,7 +2519,7 @@ string-access | game/enemies/boss.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_death.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_guards.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_tenants.gd | 7 | game-developer | step 1
-string-access | game/enemies/copier.gd | 3 | game-developer | step 1
+string-access | game/enemies/copier.gd | 1 | game-developer | step 1
 string-access | game/enemies/enemy.gd | 1 | game-developer | step 1
 string-access | game/enemies/piano_bite.gd | 1 | game-developer | step 1
 string-access | game/enemies/rivet.gd | 2 | game-developer | step 1
@@ -2543,7 +2542,7 @@ string-access | game/run/director/bosses.gd | 3 | game-developer | step 3
 string-access | game/run/director/easter.gd | 1 | game-developer | step 3
 string-access | game/run/director/endings.gd | 1 | game-developer | step 3
 string-access | game/run/director/events.gd | 2 | game-developer | step 3
-string-access | game/run/director/fight.gd | 3 | game-developer | step 3
+string-access | game/run/director/fight.gd | 2 | game-developer | step 3
 string-access | game/run/director/purchases.gd | 2 | game-developer | step 3
 string-access | game/run/director/rooms.gd | 2 | game-developer | step 3
 string-access | game/run/easter/night_shift.gd | 1 | game-developer | step 3

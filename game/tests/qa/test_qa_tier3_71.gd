@@ -76,7 +76,7 @@ func _start(run_seed: int, knobs: Dictionary, save: String) -> void:
 
 func _on_spawned(enemy: Node3D) -> void:
 	spawned.append(enemy)
-	spawned_rows.append({"role": _role(enemy), "t": clock.now if clock != null else 0.0, "copy": enemy.has_meta(Enemy.COPY_META),
+	spawned_rows.append({"role": _role(enemy), "t": clock.now if clock != null else 0.0, "copy": enemy is Actor and (enemy as Actor).copy_share > 0.0,
 		"inset": _inset(enemy.global_position)})
 
 

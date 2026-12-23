@@ -51,7 +51,7 @@ func test_the_blows_scale_by_the_elite_and_the_copy() -> bool:
 		var elite := _enemy(file)
 		elite.make_elite()
 		var copy := _enemy(file)
-		copy.set_meta(Enemy.COPY_META, SHARE)
+		copy.copy_share = SHARE
 		for key in _keys(plain.get_script() as Script):
 			if plain.deals(key):
 				var base := plain.tune(key)

@@ -27,6 +27,10 @@ var hurtbox: Hurtbox
 var is_elite: bool = false
 ## §8ц.3: the module the house guards it against (HouseGuard.put, enemies/house_guard.gd); &"" with none.
 var house_guard: StringName = &""
+## A copier's copy (§8ях.7, Copier): the share of its original's health and blows; 0 - no copy.
+var copy_share: float = 0.0
+## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.
+var warmup: bool = false
 
 
 ## True when `node` (a hit's source, perhaps freed) is a body the house guards against `module` (§8ц.3).

@@ -291,7 +291,7 @@ func _strike_hero() -> bool:
 
 ## §8ях.7: a copy's chair spins not while another chair rolls - one pinball's way in the room at once.
 func _copy_waits() -> bool:
-	if not has_meta(COPY_META):
+	if copy_share <= 0.0:
 		return false
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var other := node as Nomenklatura

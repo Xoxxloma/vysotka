@@ -365,7 +365,7 @@ func test_a_warm_up_s_boss_leaves_the_boss_s_bar_alone() -> bool:
 	var built: Array[Node3D] = []
 	for path: String in [Roles.of(Roles.CHIEF).scene, Kadrovik.SCENE, Host.SCENE]:
 		var node := (load(path) as PackedScene).instantiate() as Node3D
-		node.set_meta(EnemyWarmup.WARMUP_META, true)
+		(node as Actor).warmup = true
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 		add_node(node)
 		node.global_position = Vector3(float(built.size()) * EnemyWarmup.APART, -EnemyWarmup.DEPTH, 0.0)

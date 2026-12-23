@@ -86,7 +86,7 @@ func period_left() -> float:
 
 ## True for an enemy that is a copy.
 static func is_copy(enemy: Node) -> bool:
-	return enemy != null and enemy.has_meta(Enemy.COPY_META)
+	return enemy is Actor and (enemy as Actor).copy_share > 0.0
 
 
 func _tick(delta: float) -> void:
@@ -195,7 +195,7 @@ func make_copy(original: Enemy) -> Enemy:
 	if copy == null:
 		return null
 	var share := tune(&"copier/copy_share")
-	copy.set_meta(Enemy.COPY_META, share)
+	copy.copy_share = share
 	copy.set_meta(RoomWaves.SCENE_META, scene)
 	copy.setup(target, original.room_nav)
 	copy.position = _beside(original, copy.body_radius)

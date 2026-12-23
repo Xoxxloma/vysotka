@@ -141,7 +141,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 			ctx.rewards.add_bonus_upgrade()
 		return
 	# §8ях.7: a copier's copy gives no scrap and no finds.
-	if is_instance_valid(enemy) and enemy.has_meta(Enemy.COPY_META):
+	if is_instance_valid(enemy) and enemy is Actor and (enemy as Actor).copy_share > 0.0:
 		return
 	ctx.purchases.roll_loot(enemy, hit)
 

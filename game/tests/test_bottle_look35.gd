@@ -54,7 +54,7 @@ func test_its_materials_kept_from_the_warmup() -> bool:
 	await physics_frames(2)
 	# As EnemyWarmup builds it: marked, stopped, put under the floor after its _ready.
 	var shooter := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
-	shooter.set_meta(EnemyWarmup.WARMUP_META, true)
+	(shooter as Actor).warmup = true
 	shooter.process_mode = Node.PROCESS_MODE_DISABLED
 	arena.add_child(shooter)
 	shooter.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
@@ -78,7 +78,7 @@ func test_its_materials_kept_from_the_warmup() -> bool:
 	check_eq(look.kept().size(), kept.size(), "the kept outlive the warm-up")
 	# Once a game: a second warm-up keeps no more.
 	var again := (load("res://enemies/shooter.tscn") as PackedScene).instantiate() as Node3D
-	again.set_meta(EnemyWarmup.WARMUP_META, true)
+	(again as Actor).warmup = true
 	again.process_mode = Node.PROCESS_MODE_DISABLED
 	arena.add_child(again)
 	again.global_position = Vector3(0.0, -EnemyWarmup.DEPTH, 0.0)
