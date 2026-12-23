@@ -326,6 +326,7 @@ Tier3Look
 Tier4Look
 TierComposer
 TierDef
+TierDress
 TierForce
 TierPlan
 TierRewards

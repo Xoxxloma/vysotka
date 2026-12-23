@@ -31,6 +31,11 @@ const T4_POOLS: Dictionary = {
 	&"flats": [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
 }
 
+## The dresses of tier 2's, 3's and 4's places (TierDress: their floor, doors, hazards, light, background).
+const WORKS_DRESS := "res://art/works_look.gd"
+const OFFICE_DRESS := "res://art/office_look.gd"
+const PALACE_DRESS := "res://art/palace_look.gd"
+
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
 	1: {
@@ -45,7 +50,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": [&"vent_ducts", &"vent_box", &"tech_floor"],
 			&"flats": [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 		},
-		"first": {&"vent": &"vent_ducts"}, "prefix": "",
+		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "",
 	},
 	2: {
 		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
@@ -59,7 +64,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": T2_VENTS,
 			&"flats": [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 		},
-		"first": T2_FIRST, "prefix": "t2_",
+		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS,
 	},
 	3: {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK, "boss_sign": &"ROUTE_T3_BOSS",
@@ -74,7 +79,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": T2_VENTS,
 			&"flats": [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
 		},
-		"first": T2_FIRST, "prefix": "t3_",
+		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS,
 	},
 	4: {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB, "boss_sign": &"ROUTE_T4_BOSS",
@@ -87,7 +92,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"force": 4, "vent_force": 3, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
 		"boss_stage": Tiers.STAIRS,
 		"pools": T4_POOLS,
-		"first": T2_FIRST, "prefix": "t4_",
+		"first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS,
 	},
 }
 ## The roof's row (§8ф): tier 2's balance, paths' keys, sign and music (§13.11: a level past the tiers plays tier 2's
@@ -100,7 +105,7 @@ const ROOF: Dictionary = {
 	"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": 0, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 	"boss_stage": Tiers.STAIRS,
-	"pools": T4_POOLS, "first": T2_FIRST, "prefix": "t4_",
+	"pools": T4_POOLS, "first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS,
 }
 
 ## The level: a tier 1..Tiers.MOST, or the roof's (Tiers.roof_level).
@@ -160,6 +165,9 @@ var pools: Dictionary[StringName, Array] = {}
 var first: Dictionary[StringName, StringName] = {}
 ## The prefix of its places' ids (§8с.4 "t2_", "t3_", "t4_"; RoomTemplates.T*_PREFIX); "" tier 1.
 var prefix: String = ""
+## The script of its places' dress (TierDress: their floor, doors, hazards, light, background); "" the house's own.
+## A place is dressed by the tier its id is of (dress_of_place): tier 2's ducts on tier 4 as tier 2's.
+var dress: String = ""
 ## The tier whose composer (TierComposer: OfficeForce 3, PalaceForce 4) gives its fighting rooms their roles,
 ## on its paths but the vents and on the vents (§8ях.3: tier 3's «Пневмопочта» keeps tier 2's workers; tier 4's
 ## «Изнанка» the institution's residents); 0 - the rows as tier 1's tables and tier 2's workers made them.
@@ -213,7 +221,17 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	var firsts: Dictionary = row["first"]
 	out.first.assign(firsts)
 	out.prefix = row["prefix"]
+	out.dress = row["dress"]
 	return out
+
+
+## The dress of the place `id` (TierDress): of the tier whose places' prefix its id begins with, else tier 1's.
+static func dress_of_place(id: StringName) -> String:
+	for at: int in TABLE:
+		var prefix: String = TABLE[at]["prefix"]
+		if not prefix.is_empty() and String(id).begins_with(prefix):
+			return TABLE[at]["dress"]
+	return TABLE[1]["dress"]
 
 
 ## The tier whose composer gives out the roles of a fighting room on `path` (0: none).

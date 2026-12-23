@@ -1,7 +1,8 @@
 ## The look of tier 4's places (Palace.on; docs/levels/tier4.md §1.0): burgundy silk walls over a graphite dado,
 ## a muted gilt rail (saturation under 0.53: the three's gold untouched); relight: a chandelier's cold spot in each
-## centre lamp's place, no other round pool (§1.0). Layout: rooms/palace/palace_dress.gd. No class_name: preload.
-extends RefCounted
+## centre lamp's place, no other round pool (§1.0). Layout: rooms/palace/palace_dress.gd. The dress of tier 4's places
+## (TierDress: its walls, the flats' cut its salons, its doors, its hazards, its light). No class_name: TierDef.PALACE_DRESS.
+extends TierDress
 
 const CHANDELIER_LOOK := preload("res://rooms/palace/chandelier_look.gd")
 const AUDITORIUM := preload("res://art/auditorium_look.gd")
@@ -32,6 +33,12 @@ const SCONCE_HIGH := 2.0
 const SCONCE_OUT := 0.3
 const SCONCE_ENERGY := 1.6
 const SCONCE_RANGE := 1.85
+## tier4.md §1.0: the flats' cut its salons - its kits, its dark parquet, its silk walls, a cold white lamp.
+const CUT_THEME := &"salon"
+const CUT_KITS: Array = [["palace_sofa", "palace_holo_fireplace", "palace_display_case"], ["palace_console_table", "palace_banquette"]]
+const CUT_FLOOR := "palace_parquet"
+## Its hazards' looks (palace_hazards.gd).
+const HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
 
 static var _silk: StandardMaterial3D
 static var _dado: StandardMaterial3D
@@ -154,3 +161,72 @@ static func _sconce_fits(layout: RoomLayout, at: Vector2, offset: float, opening
 		if absf(window - offset) < ClassicPlan.WINDOW.x * 0.5 + SCONCE_CLEAR:
 			return false
 	return layout.shaft.grow(SCONCE_CLEAR).has_point(at) == false
+
+
+# --- its dress (TierDress) ---------------------------------------------------
+
+func hall_wall() -> StandardMaterial3D:
+	return silk()
+
+
+func hall_dado() -> StandardMaterial3D:
+	return dado()
+
+
+## Its frieze white marble (its walls silk), its rail gilt.
+func hall_frieze() -> StandardMaterial3D:
+	return ClassicHall.marble()
+
+
+func hall_rail() -> StandardMaterial3D:
+	return gilt()
+
+
+func cut_theme() -> StringName:
+	return CUT_THEME
+
+
+func cut_kits() -> Array:
+	return CUT_KITS
+
+
+func cut_floor() -> String:
+	return CUT_FLOOR
+
+
+## The cold white of the offices' lamps (Offices.LAMP_COLOR).
+func cut_lamp(_own: Color) -> Color:
+	return PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR]
+
+
+func light(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
+	relight(look, geometry, layout)
+
+
+func dress_exit_door(door: Door) -> bool:
+	return DoorLook.dress_palace(door)
+
+
+## No worn iron in it.
+func clean_ways_in() -> bool:
+	return true
+
+
+func hazard_model(kind: StringName) -> String:
+	return HAZARDS.model_of(kind)
+
+
+## The fireworks crate's stencil on its front.
+func dress_hazard(hazard: Node3D) -> void:
+	var target := hazard as EnvTarget
+	if target != null and target.model_override == HAZARDS.CRATE:
+		HAZARDS.stencil(target)
+
+
+func dress_hatch(hatch: Node3D, rect: Rect2, inward: Vector2, layout: RoomLayout) -> void:
+	HAZARDS.dress_hatch(hatch, rect, inward, layout)
+
+
+## As tier 2's (tier4.md §1.0).
+func clean_drops() -> bool:
+	return true

@@ -91,6 +91,8 @@ art/meat_proxies.gd | world
 art/obstacle_look.gd | world
 art/overlays.gd | world
 art/palace_look.gd | world
+art/works_look.gd | world
+art/office_look.gd | world
 art/auditorium_look.gd | world
 art/pit_edge.gd | world
 art/place_look.gd | world
