@@ -633,6 +633,28 @@ class ExtendsChainRule(unittest.TestCase):
         self.assertEqual(graph.extends_chains(tree), {})
 
 
+class InitSuperRule(unittest.TestCase):
+    """Godot 4.7 calls a parent's `_init` only through `super()`: an heir with its own `_init` loses what an
+    ancestor's `_init` sets (task 112: the loaders' heavy blow, the host antenna's traits)."""
+
+    def test_catches_an_own_init_without_super_over_an_ancestors_init(self):
+        tree = tree_of({
+            "enemies/a.gd": "class_name Alpha\nextends Node\nfunc _init() -> void:\n\tpass\n",
+            "enemies/b.gd": "class_name Beta\nextends Alpha\n",
+            "enemies/c.gd": "extends Beta\nfunc _init() -> void:\n\tname = &\"c\"\n",
+        })
+        self.assertEqual(graph.init_supers(tree), {"game/enemies/c.gd": [2]})
+
+    def test_lets_by_super_and_a_chain_with_no_init(self):
+        tree = tree_of({
+            "enemies/a.gd": "class_name Alpha\nextends Node\nfunc _init() -> void:\n\tpass\n",
+            "enemies/b.gd": "extends Alpha\nfunc _init() -> void:\n\tsuper()\n\tname = &\"b\"\n",
+            "enemies/d.gd": "class_name Delta\nextends Node\n",
+            "enemies/e.gd": "extends Delta\nfunc _init() -> void:\n\tpass\n",
+        })
+        self.assertEqual(graph.init_supers(tree), {})
+
+
 class CycleRules(unittest.TestCase):
     """§1.1: no cycle between modules (load() is an edge); the files in cycles of three and more."""
 

@@ -551,6 +551,42 @@ def test_only_api(tree, scene_methods=()):
                   if game_words[name] <= len(places) and name in test_words for where in places)
 
 
+INIT = re.compile(r"^func _init\(")
+
+
+def init_line(code):
+    """The 1-based line of `func _init(` in a script's code lines, else 0."""
+    return next((i for i, line in enumerate(code, 1) if INIT.match(line)), 0)
+
+
+def init_supers(tree):
+    """{heir: [line]} - an own `_init` with no `super(` while an ancestor has `_init`: Godot 4.7 calls the parent's
+    `_init` only through `super()`, so the heir silently loses what the parent sets there (task 112: the loaders'
+    heavy blow and the host antenna's traits were lost so)."""
+    out = {}
+    for n in tree.extends:
+        at = init_line(tree.code[n])
+        if not at:
+            continue
+        base, seen, parent_init = tree.extends[n][0], set(), False
+        while base and base not in seen:
+            seen.add(base)
+            if init_line(tree.code.get(base, [])):
+                parent_init = True
+                break
+            base = tree.extends.get(base, (None, False))[0]
+        if not parent_init:
+            continue
+        body = []
+        for line in tree.code[n][at:]:
+            if line and not line[0].isspace():
+                break
+            body.append(line)
+        if not any("super(" in line for line in body):
+            out[n] = [at]
+    return out
+
+
 def tree_rules(tree, sublayers, scene_methods=(), fast=False):
     """The ratchets {(rule, target): [lines or targets]} the whole tree decides (fast: the parts and the chains)."""
     out = {}
@@ -559,6 +595,8 @@ def tree_rules(tree, sublayers, scene_methods=(), fast=False):
         out[("part-host", n)] = where
     for n, where in extends_chains(tree).items():
         out[("extends-chain", n)] = where
+    for n, where in init_supers(tree).items():
+        out[("init-super", n)] = where
     if fast:
         return out
     mods, files = cycles_of(tree, sublayers)
