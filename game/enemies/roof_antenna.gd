@@ -6,7 +6,7 @@ extends Enemy
 
 const ROLE := &"antenna"
 ## Its traits (Traits): what the rules of the fight read of its body.
-const TRAITS: Array[StringName] = [Traits.NO_PULL, Traits.DECOY_PROOF, Traits.METAL]
+const TRAITS: Array[StringName] = [Traits.NO_PULL, Traits.DECOY_PROOF, Traits.METAL, Traits.FIXED_BODY]
 const SCENE := "res://enemies/roof_antenna.tscn"
 const KIT := "roof_antenna"
 ## A flung enemy strikes it this close (beyond the two bodies: the bodies keep

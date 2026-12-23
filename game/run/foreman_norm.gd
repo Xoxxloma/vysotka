@@ -30,7 +30,7 @@ func apply(enemy: Node) -> bool:
 		tuned(key)
 	rival.step_sec = tuned(&"event/foreman/step_sec")
 	rival.health.set_max_hp(rival.health.max_hp * tuned(&"event/foreman/hp_scale"), true)
-	rival.health.hp = rival.health.max_hp
+	rival.health.restore_to(1.0)
 	if tuned(&"event/foreman/shield") >= 0.5:
 		var shield := shield_of(rival)
 		if shield == null:

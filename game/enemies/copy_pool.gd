@@ -57,7 +57,7 @@ func _burn() -> void:
 	if box == null:
 		return
 	ticks += 1
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else null, Vector3.ZERO, 0.0, TAG))
+	box.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else null, Vector3.ZERO, 0.0, TAG).afar())
 
 
 func _covers(point: Vector3) -> bool:

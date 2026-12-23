@@ -26,6 +26,18 @@ const DECOY_PROOF := &"decoy_proof"
 ## A boss trophy's blow knows it as a boss (§8яф.22: «Росчерк» strikes it by half, «Штемпель»'s plate misses it;
 ## Trophies.boss_body): the Trio, the Brigade's workers, the Host, the roof's core, the Kadrovik.
 const TROPHY_BOSS := &"trophy_boss"
+## The inspector's mark does not make its blow on the hero harder (§8ял.3; Inspector): the Trio, the Brigade's
+## workers, the roof's core.
+const MARK_PROOF := &"mark_proof"
+## Its blows are heavy (§8г.22): the hero takes them with his whole body (HitInfo.from_heavy): the Trio, the brute
+## and its kin.
+const HITS_HEAVY := &"hits_heavy"
+## Never put back out of walls (EnemyUnstuck): it stands where the room set it - the Trio, the Brigade's workers, the
+## roof's core and antennas, the training dummy.
+const FIXED_BODY := &"fixed_body"
+## Jammed among enemies it never passes through them (EnemyUnstuck): its layers are its own (the Trio: the charge,
+## the finale).
+const NO_SQUEEZE := &"no_squeeze"
 ## Its body rings as metal under a blow (the loader, the welder, the inspector, the fixer, the Brigade's workers, the
 ## roof's core and antennas).
 const METAL := &"metal"
@@ -36,5 +48,6 @@ const ROOTED := &"rooted"
 
 ## Every trait above, once (the contract's test checks a body's traits against it).
 const ALL: Array[StringName] = [
-	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, METAL, HEAVY, ROOTED,
+	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, MARK_PROOF, HITS_HEAVY,
+	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED,
 ]

@@ -546,7 +546,6 @@ foreign-emit | game/run/director/purchases.gd | 14 | game-developer | step 1
 foreign-emit | game/run/director/rewards.gd | 10 | game-developer | step 1
 foreign-emit | game/run/director/rooms.gd | 3 | game-developer | step 1
 foreign-emit | game/run/director/talks.gd | 5 | game-developer | step 1
-foreign-emit | game/run/easter/night_shift.gd | 2 | game-developer | step 1
 foreign-emit | game/ui/event_choice_screen.gd | 1 | game-developer-3 | step 1
 foreign-id | game/art/aura_look.gd | 5 | game-developer-3 | step 1
 foreign-id | game/art/brigade_look.gd | 3 | game-developer-3 | step 1
@@ -1764,8 +1763,6 @@ health-write | game/enemies/dummy.gd | 1 | game-developer | step 1
 health-write | game/enemies/enemy.gd | 1 | game-developer | step 1
 health-write | game/player/player.gd | 1 | game-developer | step 1
 health-write | game/player/player_revive.gd | 1 | game-developer | step 1
-health-write | game/run/easter/night_shift.gd | 3 | game-developer | step 1
-health-write | game/run/foreman_norm.gd | 1 | game-developer | step 1
 layer-frame | game/audio/audio_director.gd | 2 | game-developer | step 5
 layer-frame | game/drum/drum_controller.gd | 2 | game-developer | step 2
 layer-frame | game/enemies/enemy_flight.gd | 3 | game-developer | step 1

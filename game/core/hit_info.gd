@@ -54,6 +54,9 @@ var strike_push: bool = false
 ## The boss's trophy whose blow this is when its tag does not say (§8яф.11: «Таран-привод»'s
 ## sweep is the strong strike's own); &"" none.
 var trophy: StringName = &""
+## A blow from a distance - a beam, a projectile, a zone on the floor - not one from close by: «Колючка» never
+## answers it (§8яо.3). Its maker says so (afar()).
+var from_afar: bool = false
 
 
 static func make(
@@ -72,6 +75,12 @@ static func make(
 	hit.knockback = p_knockback
 	hit.tag = p_tag
 	return hit
+
+
+## This hit marked a blow from a distance (from_afar); returns it, for the maker's one line.
+func afar() -> HitInfo:
+	from_afar = true
+	return self
 
 
 ## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Actor.hits_heavy) - the hero takes it with his whole

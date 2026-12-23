@@ -150,7 +150,7 @@ var steps: Array[StringName] = []
 
 func _init() -> void:
 	role = ROLE_C
-	traits.assign(TRAITS)
+	traits.append_array(TRAITS)
 
 
 func _ready() -> void:

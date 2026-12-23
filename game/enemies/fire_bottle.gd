@@ -130,7 +130,7 @@ func land() -> void:
 		return
 	var by: Node = source if is_instance_valid(source) else null
 	for box in FirePuddle.victims(get_world_3d(), landing, radius, outline):
-		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/bottle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, BOTTLE_TAG))
+		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/bottle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, BOTTLE_TAG).afar())
 	var puddle := FirePuddle.new().setup(by, landing, outline, radius, _room if is_instance_valid(_room) else null)
 	var parent := get_parent()
 	if parent != null:

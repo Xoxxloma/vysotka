@@ -249,7 +249,7 @@ func _caught(hit: HitInfo) -> bool:
 		return true
 	var health := ctx.fight.player_health()
 	if health != null:
-		_bring_to(health, maxf(_entry_hp, Health.NON_LETHAL_FLOOR))
+		bring_to(health, maxf(_entry_hp, Health.NON_LETHAL_FLOOR))
 	finish(false)
 	return true
 
@@ -287,12 +287,12 @@ func _start_exit(won: bool) -> void:
 func _restore_entry_hp(health: Health) -> void:
 	if health.is_dead():
 		return
-	_bring_to(health, clampf(_entry_hp, minf(Health.NON_LETHAL_FLOOR, health.max_hp), health.max_hp))
+	bring_to(health, clampf(_entry_hp, minf(Health.NON_LETHAL_FLOOR, health.max_hp), health.max_hp))
 
 
 ## The hero's health set to `value` by Health's own ways: healed up to it or drained
-## down to it (`changed` told by Health).
-static func _bring_to(health: Health, value: float) -> void:
+## down to it (`changed` told by Health). An easter's field too (the Night shift's tries).
+static func bring_to(health: Health, value: float) -> void:
 	if value > health.hp:
 		health.heal(value - health.hp)
 	elif value < health.hp:

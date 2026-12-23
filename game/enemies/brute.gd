@@ -152,6 +152,8 @@ var armored_roll: float = -1.0
 
 func _init() -> void:
 	role = &"brute"
+	# Its traits (Traits): its blows are heavy - its kin's too (the loader, the piano).
+	traits.append(Traits.HITS_HEAVY)
 
 
 func _ready() -> void:

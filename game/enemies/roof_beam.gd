@@ -191,7 +191,7 @@ func _strike(reach: float) -> void:
 			continue
 		var across := _dir(_angle + PI * 0.5 * signf(sweep))
 		# §8яу.42: read as it strikes - «Злые» come in its telegraph count (HouseCore.DEALT).
-		if box.take_hit(HitInfo.make(core.tune(&"roof/beam_damage"), HitInfo.KIND_AREA, core, across, 0.0, TAG)):
+		if box.take_hit(HitInfo.make(core.tune(&"roof/beam_damage"), HitInfo.KIND_AREA, core, across, 0.0, TAG).afar()):
 			struck.append(id)
 			Events.sfx.emit(&"beam_hit", box.global_position)
 

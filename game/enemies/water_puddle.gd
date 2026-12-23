@@ -262,9 +262,9 @@ func _physics_process(delta: float) -> void:
 		var to := Vector3(hurtbox.global_position.x - centre.x, 0.0, hurtbox.global_position.z - centre.z)
 		var away := to.normalized() if to.length() > 0.01 else Vector3.FORWARD
 		if burns_enemies_only():
-			hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_AREA, source, away, 0.0, _tag))
+			hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_AREA, source, away, 0.0, _tag).afar())
 		else:
-			hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away, 0.0, _tag))
+			hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away, 0.0, _tag).afar())
 		burnt = true
 	if burnt:
 		_next = _every

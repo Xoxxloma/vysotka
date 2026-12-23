@@ -135,7 +135,7 @@ func burn() -> void:
 		return
 	var by: Node = source if is_instance_valid(source) else null
 	for box in victims(get_world_3d(), centre, radius, outline):
-		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG))
+		box.take_hit(HitInfo.make(Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(by), HitInfo.KIND_AREA, by, Vector3.ZERO, 0.0, FIRE_TAG).afar())
 
 
 ## The hurtboxes a fire of `radius` at `centre` reaches: the player's (never an

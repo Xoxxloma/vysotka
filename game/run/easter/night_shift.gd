@@ -205,9 +205,8 @@ func _on_hero_damaged(hit: HitInfo) -> void:
 func _restore_hero() -> void:
 	if _health == null:
 		return
-	_health.hp = maxf(_entry_hp, Health.NON_LETHAL_FLOOR)
+	EASTER.bring_to(_health, maxf(_entry_hp, Health.NON_LETHAL_FLOOR))
 	_health.refill_armor()
-	_health.changed.emit(_health.hp, _health.max_hp)
 
 
 # --- the tries ---------------------------------------------------------------------
@@ -273,9 +272,7 @@ func _spawn(entry: Dictionary) -> Node3D:
 		foe.face(Vector3(sin(yaw), 0.0, cos(yaw)))
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health != null:
-		health.max_hp = ONE_HIT_HP
-		health.hp = ONE_HIT_HP
-		health.changed.emit(health.hp, health.max_hp)
+		health.set_max_hp(ONE_HIT_HP)
 		health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
 	d.ctx.waves.adopt(enemy)
 	return enemy

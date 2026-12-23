@@ -107,8 +107,8 @@ var hazards_met: int = 0
 
 func _init() -> void:
 	role = ROLE
-	# Its traits (Traits): its body rings as metal.
-	traits.assign([Traits.METAL])
+	# Its traits (Traits) over the brute's: its body rings as metal.
+	traits.append(Traits.METAL)
 
 
 func _ready() -> void:

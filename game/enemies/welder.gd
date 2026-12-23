@@ -310,7 +310,7 @@ func _burn(delta: float) -> void:
 		_hero_in_beam = false
 		for found in player_hurtboxes_near(middle, reach):
 			if in_beam(found.global_position):
-				found.take_hit(HitInfo.make(tune(&"welder/damage") * BEAM_TICK, HitInfo.KIND_AREA, self, _aim_direction, 0.0, BEAM_TAG))
+				found.take_hit(HitInfo.make(tune(&"welder/damage") * BEAM_TICK, HitInfo.KIND_AREA, self, _aim_direction, 0.0, BEAM_TAG).afar())
 				_hero_in_beam = true
 				_hit_sparks.global_position = _on_axis(found.global_position)
 				if _sizzle_in <= 0.0:

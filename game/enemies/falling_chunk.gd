@@ -186,7 +186,7 @@ func _strike() -> void:
 		if hurtbox == null:
 			continue
 		var away := Vector3(hurtbox.global_position.x - at.x, 0.0, hurtbox.global_position.z - at.z)
-		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.FORWARD, 0.0, TAG))
+		hurtbox.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, away.normalized() if away.length() > 0.01 else Vector3.FORWARD, 0.0, TAG).afar())
 
 
 ## §8в.16: whoever stands where it lands - the hero under an aimed one, a creep, she; never a rooted one - is set
