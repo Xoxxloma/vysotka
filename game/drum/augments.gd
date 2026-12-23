@@ -4,6 +4,7 @@
 class_name Augments
 extends Node
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## Its knobs - their defaults in drum/augment_knobs.gd (the levels and the cards' lines read them there below
 ## the augments); listed as the class's own (DebugHud.KNOB_TABLES, tuning.cfg).
 const KNOBS := preload("res://drum/augment_knobs.gd")
@@ -181,7 +182,8 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	rest.append_array(ups)
 	while out.size() < count and not rest.is_empty():
 		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
-	_shuffle(out, rng)
+	# The order of the cards: not always the active one first.
+	SHUFFLE.in_place(out, rng)
 	var rolled := OVERCLOCK.roll(out, overclock_chance, rng) if overclock_chance > 0.0 else ([] as Array[StringName])
 	for id in held:
 		rolled.erase(id)
@@ -190,15 +192,6 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 		_drop_neverov(out, rest, rng)
 	overclocked.append_array(rolled)
 	return out
-
-
-## The order of the cards: not always the active one first.
-static func _shuffle(out: Array[StringName], rng: RandomNumberGenerator) -> void:
-	for index in range(out.size() - 1, 0, -1):
-		var other := rng.randi_range(0, index)
-		var keep := out[index]
-		out[index] = out[other]
-		out[other] = keep
 
 
 ## §8яу.19: «Эффект Неверова» with nothing overclocked to open it - another passive of `rest` in its place, or none.

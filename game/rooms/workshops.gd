@@ -3,6 +3,7 @@
 class_name Workshops
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## The machines of tier 2's rooms (rooms/workshop_machines.gd): Workshops lays them in a fighting room.
 const MACHINES := preload("res://rooms/workshop_machines.gd")
 
@@ -584,7 +585,7 @@ static func fused_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 	var order: Array[int] = []
 	for index in range(0, runs.size(), 2):
 		order.append(index)
-	_shuffle(order, rng)
+	SHUFFLE.in_place(order, rng)
 	for index in order:
 		if out.size() >= count:
 			break
@@ -734,11 +735,3 @@ static func _fused_fits(layout: RoomLayout, at: Vector2) -> bool:
 		if point.distance_to(at) < FUSED_FROM_ENTRY:
 			return false
 	return true
-
-
-static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = items[i]
-		items[i] = items[j]
-		items[j] = keep

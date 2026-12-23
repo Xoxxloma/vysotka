@@ -4,6 +4,7 @@
 class_name EnvSpots
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const KINDS: Array[StringName] = [
 	RoomLayout.HAZARD_PANEL, RoomLayout.HAZARD_PIPE, RoomLayout.HAZARD_HATCH, RoomLayout.HAZARD_BARREL,
 ]
@@ -56,11 +57,11 @@ static func place(layout: RoomLayout) -> void:
 	if not layout.drops.is_empty():
 		count = clampi(maxi(count, layout.drops.size() + layout.barrels.size()), 0, high)
 	count = clampi(count - layout.barrels.size() - layout.drops.size(), 0, kinds.size())
-	_shuffle(kinds, rng)
+	SHUFFLE.in_place(kinds, rng)
 	var spots := _candidates(layout)
-	_shuffle(spots, rng)
+	SHUFFLE.in_place(spots, rng)
 	var floor_spots := _floor_candidates(layout)
-	_shuffle(floor_spots, rng)
+	SHUFFLE.in_place(floor_spots, rng)
 	var hatch := EnvKnobs.tuned(&"env/hatch_size")
 	for kind: StringName in kinds.slice(0, count):
 		if kind == RoomLayout.HAZARD_BARREL:
@@ -146,14 +147,6 @@ static func _floor_clear(layout: RoomLayout, at: Vector2) -> bool:
 		if spawn.distance_to(at) < FROM_SPAWN:
 			return false
 	return true
-
-
-static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = items[i]
-		items[i] = items[j]
-		items[j] = swap
 
 
 static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:

@@ -4,6 +4,7 @@
 class_name PosterLook
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## The early posters of the tier (game/art/props/posters/).
 const LIT: Array[String] = ["poster_worker_aug_1.png", "poster_tower_1.png", "poster_family_1.png"]
 const PAPER: Array[String] = ["poster_tower_torn_1.png", "poster_family_torn_1.png", "poster_tower_1.png", "poster_family_1.png", "poster_worker_aug_1.png"]
@@ -136,7 +137,7 @@ static func _lit(mounts: Array[Dictionary], rng: RandomNumberGenerator, eyes: Ro
 	# A north wall first: it faces the camera.
 	var north := fitting.filter(func(mount: Dictionary) -> bool: return StringName(mount["side"]) == RoomMounts.NORTH)
 	var others := fitting.filter(func(mount: Dictionary) -> bool: return StringName(mount["side"]) != RoomMounts.NORTH)
-	var found := _seen_spot(_by_middle(north, LIT_WIDTH) + _shuffled(others, rng), LIT_WIDTH, LightPoster.HEIGHT, rng, eyes, true)
+	var found := _seen_spot(_by_middle(north, LIT_WIDTH) + SHUFFLE.copied(others, rng), LIT_WIDTH, LightPoster.HEIGHT, rng, eyes, true)
 	if found.is_empty():
 		return null
 	var mount: Dictionary = found["mount"]
@@ -164,7 +165,7 @@ static func _paper(mounts: Array[Dictionary], rng: RandomNumberGenerator, scrap:
 			fitting.append(row)
 	var north := fitting.filter(func(mount: Dictionary) -> bool: return StringName(mount["side"]) == RoomMounts.NORTH)
 	var others := fitting.filter(func(mount: Dictionary) -> bool: return StringName(mount["side"]) != RoomMounts.NORTH)
-	var found := _seen_spot(_shuffled(north, rng) + _shuffled(others, rng), need, height, rng, eyes)
+	var found := _seen_spot(SHUFFLE.copied(north, rng) + SHUFFLE.copied(others, rng), need, height, rng, eyes)
 	if found.is_empty():
 		return null
 	var mount: Dictionary = found["mount"]
@@ -226,16 +227,6 @@ static func _nearest_middle(mount: Dictionary, width: float) -> Vector2:
 static func _by_middle(mounts: Array, width: float) -> Array:
 	var out := mounts.duplicate()
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _nearest_middle(a, width).length() < _nearest_middle(b, width).length())
-	return out
-
-
-static func _shuffled(rows: Array, rng: RandomNumberGenerator) -> Array:
-	var out := rows.duplicate()
-	for i in range(out.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = out[i]
-		out[i] = out[j]
-		out[j] = keep
 	return out
 
 

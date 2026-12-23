@@ -4,6 +4,7 @@
 class_name MeatProxies
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const KIND := &"meat_proxy"
 ## Its body: a square of a 0.30 radius's side (the arena's obstacle box).
 const SIZE := Vector2(0.6, 0.6)
@@ -67,10 +68,12 @@ static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
 		var point := layout.entry_points[index]
 		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
 			clear_ways.append(index)
-	var machines := _shuffled(_spots_of(layout, Workshops.fused_machines(layout)), rng)
+	var machines := _spots_of(layout, Workshops.fused_machines(layout))
+	SHUFFLE.in_place(machines, rng)
 	for spot in machines:
 		spot["machine"] = true
-	var walls := _shuffled(_wall_spots(layout), rng)
+	var walls := _wall_spots(layout)
+	SHUFFLE.in_place(walls, rng)
 	# The seated first, at machines (their own seed: the rest's draws kept).
 	var seated_left := 0
 	if Workshops.FACTORY_FORMS.has(form):
@@ -281,12 +284,3 @@ static func _add(layout: RoomLayout, rect: Rect2, out_way: Vector2) -> int:
 	# its -Z (CharacterVisual's), turned out, away from what it stands against.
 	layout.obstacle_yaws.append(-rad_to_deg(atan2(-out_way.x, -out_way.y)))
 	return index
-
-
-static func _shuffled(items: Array[Dictionary], rng: RandomNumberGenerator) -> Array[Dictionary]:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap := items[i]
-		items[i] = items[j]
-		items[j] = swap
-	return items

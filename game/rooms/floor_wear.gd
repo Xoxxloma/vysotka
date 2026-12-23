@@ -3,6 +3,7 @@
 ## or a hazard. Not a class: RoomTemplates.FLOOR_WEAR.
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const SURFACES: Array[String] = ["concrete", "linoleum", "parquet"]
 ## The parquet's picture is a neutral dark grey: PlaceLook's cold lift made it slate - warmed to worn wood
 ## ("lift" of a patch).
@@ -54,7 +55,7 @@ static func lay(layout: RoomLayout, id: StringName, seed: int) -> void:
 		if near.is_empty():
 			break
 		_patch(layout, near[rng.randi_range(0, mini(5, near.size() - 1))], rng, taken)
-	_shuffle(spots, rng)
+	SHUFFLE.in_place(spots, rng)
 	for at in spots:
 		if taken.size() >= wanted:
 			break
@@ -70,7 +71,7 @@ static func lay(layout: RoomLayout, id: StringName, seed: int) -> void:
 	var ground := _litter_spots(layout)
 	var draw := RandomNumberGenerator.new()
 	draw.seed = hash([layout.id, seed, &"litter"])
-	_shuffle(ground, draw)
+	SHUFFLE.in_place(ground, draw)
 	var laid: Array[Vector2] = []
 	for at in ground:
 		if laid.size() >= litter:
@@ -174,11 +175,3 @@ static func _litter_kinds(id: StringName) -> Array[String]:
 		if LITTER.has(String(kind)):
 			out.append(String(kind))
 	return out
-
-
-static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = items[i]
-		items[i] = items[j]
-		items[j] = keep

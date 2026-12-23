@@ -3,6 +3,7 @@
 ## seed, `night/tries` tries; all down - the win. The easter part's room script (look: night_look.gd).
 extends Node3D
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const ROOM := preload("res://rooms/night_room.gd")
 const LOOK := preload("res://run/easter/night_look.gd")
 const HUNDREDTHS := preload("res://core/hundredths.gd")
@@ -69,7 +70,7 @@ static func plan_of(seed: int) -> Array[Dictionary]:
 	var clerks := mini(maxi(count - couriers - typists, 0), ROOM.SQUADS.size() * 3)
 	var out: Array[Dictionary] = []
 	var wings: Array[int] = [0, 1, 2]
-	_shuffle(wings, rng)
+	SHUFFLE.in_place(wings, rng)
 	for wing in wings:
 		for at: Vector2 in ROOM.SQUADS[wing]:
 			if clerks <= 0:
@@ -77,20 +78,12 @@ static func plan_of(seed: int) -> Array[Dictionary]:
 			out.append({"role": Department.ROLE, "at": at, "yaw": rng.randf() * TAU})
 			clerks -= 1
 	var spots: Array[int] = [0, 1, 2]
-	_shuffle(spots, rng)
+	SHUFFLE.in_place(spots, rng)
 	for index in mini(typists, ROOM.TYPISTS.size()):
 		out.append({"role": Typist.ROLE, "at": ROOM.TYPISTS[spots[index]], "yaw": rng.randf() * TAU})
 	for index in mini(couriers, ROOM.COURIERS.size()):
 		out.append({"role": Courier.ROLE, "at": ROOM.COURIERS[index], "yaw": rng.randf() * TAU})
 	return out
-
-
-static func _shuffle(items: Array[int], rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap := items[i]
-		items[i] = items[j]
-		items[j] = swap
 
 
 ## The easter part's call: the room built, its look, its enemies asleep, the fight on.

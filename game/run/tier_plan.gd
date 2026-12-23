@@ -4,6 +4,7 @@
 class_name TierPlan
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const SOFT_START := preload("res://run/soft_start.gd")
 
 ## §8ш.1: no event room before this one.
@@ -499,7 +500,7 @@ func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, &"decrees", number])
 	var open := Decree.open_on(number)
-	_shuffled(open, rng)
+	SHUFFLE.in_place(open, rng)
 	var vents: Array[int] = segment(0) if first_path == Tiers.VENT else ([] as Array[int])
 	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng)
 	var wanted := mini(Decree.per_tier(number), open.size())
@@ -544,7 +545,7 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 	for id in Decree.open_on(number):
 		if not had.has(id) and not spare.has(id):
 			others.append(id)
-	_shuffled(others, rng)
+	SHUFFLE.in_place(others, rng)
 	spare.append_array(others)
 	var places := _early_first(decree_places(maxi(after, 0)).filter(func(index: int) -> bool: return not vents.has(index)), rng)
 	for index: int in places:
@@ -590,8 +591,8 @@ func _early_first(places: Array, rng: RandomNumberGenerator) -> Array:
 	var last: Array[int] = segment(points[-1]) if not points.is_empty() else ([] as Array[int])
 	var early := places.filter(func(index: int) -> bool: return not last.has(index))
 	var late := places.filter(func(index: int) -> bool: return last.has(index))
-	_shuffled(early, rng)
-	_shuffled(late, rng)
+	SHUFFLE.in_place(early, rng)
+	SHUFFLE.in_place(late, rng)
 	return early + late
 
 
@@ -683,14 +684,6 @@ func _walk_paths(run_seed: int, from: int, doors: Array[StringName], on: Array[S
 		for index in next.segment(fork):
 			walked.append(path)
 		next._walk_paths(run_seed, fork, taken, walked, edits, augments, out)
-
-
-static func _shuffled(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = items[i]
-		items[i] = items[j]
-		items[j] = keep
 
 
 # --- the places --------------------------------------------------------------------
