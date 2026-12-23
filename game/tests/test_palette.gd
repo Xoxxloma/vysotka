@@ -3,6 +3,7 @@
 ## grey-blue and lighter than every character by at least a tone.
 extends TestCase
 
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const STATIC := preload("res://art/static_look.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -167,7 +168,7 @@ func test_a_choice_rows_focus_is_the_interfaces_ochre_not_the_threes_gold() -> b
 	var swap := add_node(UpgradeSwapScreen.new()) as UpgradeSwapScreen
 	await frames(1)
 	deals.show_offer(EVENT_OFFER.new("Жилец", [{"id": &"opt_1", "text": "x"}] as Array[Dictionary]))
-	swap.open([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 1}] as Array[Dictionary])
+	swap.show_offer(SWAP_OFFER.new([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 1}] as Array[Dictionary]))
 	await frames(1)
 	var rows: Dictionary[String, Button] = {"a deal's row": deals.row(&"opt_1"), "a swap's row": swap.row(&"karepin")}
 	for what: String in rows:

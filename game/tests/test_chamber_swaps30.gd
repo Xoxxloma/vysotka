@@ -346,6 +346,6 @@ func test_off_shift_reorder_through_the_screens() -> bool:
 	check(reorder.is_open() and tree.paused, "the reorder's circle over the paused room")
 	reorder.close()
 	check(not reorder.is_open() and not tree.paused, "shut: the game goes on")
-	check(not _director.reorder_open(), "the free reorder spent")
+	check(not _director.services.purchases.reorder_open(), "the free reorder spent")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room as it was")
 	return true

@@ -11,6 +11,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 
 const LOOP := {
 	&"run/rewards": 1.0,
@@ -166,7 +167,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	check(overlay.rest_hint_text() != "", "§8яу.62 the hint «E — обменять улучшение» on a rest")
 	await tap(&"interact")
 	await physics_frames(3)
-	check(overlay.swap_screen.is_open(), "§8яу.62 E: the list of the cards held")
+	check(overlay.screen(SWAP_OFFER.KIND).is_open(), "§8яу.62 E: the list of the cards held")
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
 	check(not director.run.upgrades.has(given), "§8яу.62 the card given up whole (its 3 levels)")
@@ -190,7 +191,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	await physics_frames(3)
 	await tap(&"interact")
 	await physics_frames(3)
-	check(not overlay.swap_screen.is_open() and overlay.rest_hint_text() == "", "§8яу.62 `rest/swap_per_run` 1: no second swap, no hint")
+	check(not overlay.screen(SWAP_OFFER.KIND).is_open() and overlay.rest_hint_text() == "", "§8яу.62 `rest/swap_per_run` 1: no second swap, no hint")
 	await _done()
 	return true
 
@@ -242,7 +243,7 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	check(not texts.contains("Выпить"), "§8яу.64 no drink offered when whole: %s" % texts)
 	await press_key(KEY_ENTER)
 	await physics_frames(5)
-	check(overlay.swap_screen.is_open(), "§8яу.64 his swap: the list of the cards held")
+	check(overlay.screen(SWAP_OFFER.KIND).is_open(), "§8яу.64 his swap: the list of the cards held")
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
 	var offered: Array = director.services.rewards.offered_upgrades()

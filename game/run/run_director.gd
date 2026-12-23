@@ -13,17 +13,14 @@ signal run_ended(summary: RunSummary)
 ## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
 ## noise and no summary; the playtest record ends as "quit".
 signal run_quit(summary: RunSummary)
-## Rules §8а.11: a module picked up in a cleared room, or bought before the climb, the game stands still - which
-## chamber it goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
-signal module_choice_offered(module_ids: Array[StringName])
-## Rules §8а.14а: before the first room, the one spend of scrap. Answer with
-## buy_module(), buy_hp() or skip_shop().
-signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
 ## What was bought before the climb (&"module", &"hp" or &"none"), its price and
 ## the scrap there was (the playtest record).
 signal climb_bought(what: StringName, price: int, scrap_before: int)
 ## Rules §8а.9: the things of a choice laid in the room, and how much each gives (the playtest record).
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
+## Rules §8а.11, §8у.13: a module's install offered (offer_due), the modules on it - for the record (RunLog: the drum
+## as it was before it).
+signal module_choice_offered(module_ids: Array[StringName])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
@@ -64,8 +61,6 @@ signal head_start_given(ids: Array[StringName])
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
 ## «Перемена» (§8л.13): `id` given up at a rest or at the moonshiner's (`where`), at its `level`; swaps `left`.
 signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
-## The moonshiner's swap open - the overlay shows the upgrades to give up.
-signal swap_offered
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
 ## `held_a` was in `a`, `held_b` in `b` (a module or augment id, &"" for nothing).
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
@@ -273,14 +268,12 @@ func _pass_on_word() -> void:
 	s.rewards.augments_left.connect(augments_left.emit)
 	s.rewards.augment_taken.connect(augment_taken.emit)
 	s.rewards.offer_due.connect(offer_due.emit)
-	s.purchases.before_climb_offered.connect(before_climb_offered.emit)
 	s.purchases.bought.connect(climb_bought.emit)
 	s.purchases.meta_laid.connect(meta_laid.emit)
 	s.purchases.head_start_given.connect(head_start_given.emit)
 	s.purchases.upgrades_rerolled.connect(upgrades_rerolled.emit)
 	s.purchases.upgrade_offered.connect(upgrade_offered.emit)
 	s.purchases.upgrade_swapped.connect(upgrade_swapped.emit)
-	s.purchases.swap_offered.connect(swap_offered.emit)
 	s.purchases.chambers_reordered.connect(chambers_reordered.emit)
 	s.purchases.hammer_settled.connect(hammer_settled.emit)
 	s.purchases.module_choice_offered.connect(module_choice_offered.emit)
@@ -557,22 +550,12 @@ func is_rest_room() -> bool:
 	return services.doors.is_rest_room()
 
 
-func swap_open() -> bool: return services.purchases.swap_open()
+func rest_open() -> Array[StringName]:
+	return services.purchases.rest_open()
 
 
-func swap_choices() -> Array[StringName]: return services.purchases.swap_choices()
-
-
-func swap_upgrade(id: StringName) -> bool: return services.purchases.swap_upgrade(id)
-
-
-func reorder_open() -> bool:
-	return services.purchases.reorder_open()
-
-
-## §8м.3: E in a rest room (or the choice of two) asks for «Перестановка»'s circle - offered while open (offer_due).
-func offer_reorder() -> bool:
-	return services.purchases.offer_reorder()
+func ask_rest() -> bool:
+	return services.purchases.ask_rest()
 
 
 func scouted_rooms(path: StringName) -> Array[StringName]:
@@ -591,14 +574,7 @@ func _on_meta_changed() -> void:
 
 # --- before the climb (rules §8а.14а) -----------------------------------------------
 
-func buy_module() -> bool:
-	return services.purchases.buy_module()
-
-
-func buy_hp() -> bool:
-	return services.purchases.buy_hp()
-
-
+## «Начать» past the screen (the gate's bot, the bench): the climb begins.
 func skip_shop() -> bool:
 	return services.purchases.skip_shop()
 
@@ -606,11 +582,6 @@ func skip_shop() -> bool:
 ## Rules §8в.16в: purchases left before the climb this run (`meta/purchases`, each thing once).
 func climb_purchases_left() -> int:
 	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - services.purchases.climb_bought.size(), 0)
-
-
-## What this run bought before the climb, in order: &"module", &"hp".
-func climb_bought_items() -> Array[StringName]:
-	return services.purchases.climb_bought.duplicate()
 
 
 ## A price knob (TierRewards), whole and not below 0.
@@ -750,16 +721,13 @@ func elites_ahead() -> int:
 	return services.rooms.elites_ahead()
 
 
+## The install's answers past the screen (the gate's bot): the module on offer into `chamber`, or to scrap.
 func install(chamber: int) -> bool:
 	return services.purchases.install(chamber)
 
 
 func scrap() -> bool:
 	return services.purchases.scrap()
-
-
-func leave() -> bool:
-	return services.purchases.leave()
 
 
 # --- rooms -------------------------------------------------------------------------
@@ -861,10 +829,6 @@ func install_carried(module_id: StringName, chamber: int) -> bool:
 	return services.purchases.install_carried(module_id, chamber)
 
 
-func scrap_carried() -> bool:
-	return services.purchases.scrap_carried()
-
-
 ## Scrap to the run and to the meta (reward/scavenger's share added).
 func add_scrap(amount: int) -> void:
 	services.purchases.add_scrap(amount)
@@ -920,11 +884,6 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 ## Rules §8у.13: «Стартовый выбор» (the engineer's, tier 3) acts and the run's starting chamber is not chosen yet.
 func start_pick_due() -> bool:
 	return ctx.drum != null and not services.talks.start_picked and MetaPerks.steps_acting(START_PICK) > 0
-
-
-## True while the starting chamber's choice is open (ModuleChoiceScreen).
-func is_start_pick() -> bool:
-	return services.talks.start_pick_open
 
 
 ## The roof's core (null off the roof or before its fight).

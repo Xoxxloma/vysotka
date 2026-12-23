@@ -477,7 +477,7 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 		no_hit_stop()
 		await physics_frames(3)
 		check(director.state == _state("PREPARE"), "control: «Перед подъёмом» is open")
-		var bought: bool = director.call(&"buy_module")
+		var bought: bool = director.services.purchases.buy_module()
 		await physics_frames(3)
 		check(bought, "control: bought for 40 of 100")
 		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():

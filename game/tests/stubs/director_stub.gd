@@ -1,4 +1,4 @@
-## A RunDirector for the interface's tests (the pause, «Прокачка», the shop before the climb): no run
+## A RunDirector for the interface's tests (the pause, «Прокачка»): no run
 ## of its own (_ready, tick and exit do nothing), its answers to the screens are fields. A test puts
 ## it in the group itself. No class_name: preload("res://tests/stubs/director_stub.gd").
 extends RunDirector
@@ -9,8 +9,6 @@ var mid: bool = false
 var quits: int = 0
 ## Upgrades taken past the run's (a test with no RunState: `run = null`).
 var taken: Dictionary[StringName, int] = {}
-## The shop's answers asked, in order: &"buy_module", &"buy_hp", &"skip_shop".
-var asked: Array[StringName] = []
 
 
 ## The director's own _init lays its parts as its children (they go with it when it is freed).
@@ -52,21 +50,3 @@ func taken_upgrades() -> Dictionary[StringName, int]:
 	out.merge(taken)
 	return out
 
-
-func climb_bought_items() -> Array[StringName]:
-	return []
-
-
-func buy_module() -> bool:
-	asked.append(&"buy_module")
-	return true
-
-
-func buy_hp() -> bool:
-	asked.append(&"buy_hp")
-	return true
-
-
-func skip_shop() -> bool:
-	asked.append(&"skip_shop")
-	return true

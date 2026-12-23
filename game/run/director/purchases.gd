@@ -4,22 +4,21 @@
 ## No class_name: preload("res://run/director/purchases.gd").
 extends Node
 
-## The director's signals of the same names (it passes them on): the screen before the climb (§8а.14а) and what was
-## bought there (`bought`: the director's climb_bought), the purchases laid at the shelter's door (§8л.1, 9) and
-## «Фора»'s upgrades, «Переброс»'s cards, «Перемена»'s swap (§8л.13) and the moonshiner's, «Перестановка»'s chambers
-## and the hammer after it (§8м.3), a module's install screen (§8а.11); a choice offered (П11: the director's
-## offer_due - «Перестановка»'s circle, the chamber of the module bought before the climb, §8б.17).
+## The director's signals of the same names (it passes them on): what was bought before the climb (`bought`: the
+## director's climb_bought), the purchases laid at the shelter's door (§8л.1, 9) and «Фора»'s upgrades, «Переброс»'s
+## cards, «Перемена»'s swap (§8л.13), «Перестановка»'s chambers and the hammer after it (§8м.3); a choice offered (П11:
+## the director's offer_due - the screen before the climb, a module's install, «Перемена»'s list, the rest's choice of
+## two, «Перестановка»'s circle, the chamber of the module bought before the climb, §8б.17).
 signal offer_due(offer: Offer)
-signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
 signal bought(what: StringName, price: int, scrap_before: int)
 signal meta_laid(laid: MetaExit)
 signal head_start_given(ids: Array[StringName])
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
 signal upgrade_offered(ids: Array[StringName])
 signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
-signal swap_offered
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
 signal hammer_settled(left: int, now: int)
+## A module's install offered (offer_due), for the record: the director's of the same name.
 signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8ы.5: the run out of the shelter, a run on now (the director keeps its mark).
 signal left_shelter
@@ -27,9 +26,13 @@ signal left_shelter
 const PurchasesPort := preload("res://run/director/purchases_port.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
-const CLIMB_MODULE := &"module"
-const CLIMB_HP := &"hp"
+const CLIMB_MODULE := CLIMB_OFFER.MODULE
+const CLIMB_HP := CLIMB_OFFER.HP
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
@@ -92,6 +95,10 @@ var _swaps_all := 0
 var _loot_rng: RandomNumberGenerator
 ## §8ш.3: the off-shift's reorder open in his room (free, till its screen shuts).
 var _reorder_free: bool = false
+## The screen before the climb's offer and a module's install offer while they are open (null none): the run closes
+## them as their turn ends, whoever answered.
+var _climb_offer: CLIMB_OFFER
+var _install_offer: INSTALL_OFFER
 
 
 func _init(p_port: PurchasesPort) -> void:
@@ -116,18 +123,49 @@ func reseed_loot() -> void:
 
 
 ## §8ш.3: the off-shift's deal - the reorder open in his room, free, its circle offered at once (reorder_open,
-## offer_reorder; `on`); his room left - the free reorder gone with it (not `on`).
+## _offer_reorder; `on`); his room left - the free reorder gone with it (not `on`).
 func set_free_reorder(on: bool) -> void:
 	_reorder_free = on
 	if on:
-		offer_reorder()
+		_offer_reorder()
 
 
-## The screen before the climb (again, after a purchase that left one, §8в.16в).
+## The screen before the climb (again, after a purchase that left one, §8в.16в): its offer, the screen buys by it
+## (_buy_climb). Taken by nobody it passes by and the run waits before the climb (skip_shop answers it).
 func offer_climb() -> void:
 	port.to_state(PurchasesPort.LIVE.State.PREPARE)
 	get_tree().paused = true
-	before_climb_offered.emit(MetaStore.scrap(), port.price(&"meta/module_price"), port.price(&"meta/hp_price"))
+	_close_climb()
+	_climb_offer = CLIMB_OFFER.new(MetaStore.scrap(), port.price(&"meta/module_price"), port.price(&"meta/hp_price"),
+		climb_bought.duplicate(), roundi(TierRewards.tuned(&"meta/hp_bonus")),
+		maxi(roundi(TierRewards.tuned(&"meta/purchases")), 1), _buy_climb)
+	_send(_climb_offer)
+
+
+## The screen before the climb's purchase of `id` (CLIMB_OFFER: a thing, or the climb begun): true when done.
+func _buy_climb(id: StringName) -> bool:
+	match id:
+		CLIMB_MODULE:
+			return buy_module()
+		CLIMB_HP:
+			return buy_hp()
+		CLIMB_OFFER.START:
+			return skip_shop()
+	return false
+
+
+## The screen before the climb's turn over (a purchase answered, the climb begun): its offer closed.
+func _close_climb() -> void:
+	var offer := _climb_offer
+	_climb_offer = null
+	if offer != null:
+		offer.close()
+
+
+## `offer` sent up; taken by nobody, it passes by now.
+func _send(offer: Offer) -> void:
+	offer_due.emit(offer)
+	offer.after_sent()
 
 
 ## The shelter's door (§8л.1, 9): the purchases laid on the knobs, the run's
@@ -307,10 +345,71 @@ func swaps_left() -> int:
 
 
 ## The moonshiner, the hero's health full, swaps one instead of his
-## drink - open in this room till it is spent or left (swap_offered: its list).
+## drink - open in this room till it is spent or left; its list offered after the deal's frame (deferred: the deal's
+## screen shuts first).
 func open_moonshine_swap() -> void:
 	_moonshine_room = _room_mark()
-	swap_offered.emit()
+	_offer_swap.call_deferred()
+
+
+## «Перемена»'s list offered while swap_open(): the upgrades taken, a card each; the one chosen is given up
+## (swap_upgrade). Taken by nobody it passes by, nothing given up. True - a screen took it.
+func _offer_swap() -> bool:
+	if not swap_open():
+		return false
+	var cards: Array[Dictionary] = []
+	for id in swap_choices():
+		var card := Upgrades.card(port.live.run, id).duplicate()
+		var count: int = port.live.run.upgrades.get(id, 1)
+		card["count"] = count
+		cards.append(card)
+	if cards.is_empty():
+		return false
+	var offer := SWAP_OFFER.new(cards)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return false
+	offer.chosen.connect(swap_upgrade)
+	return true
+
+
+## What a rest room has open now (§8л.13, §8м.3): REST_OFFER.SWAP («Перемена»), REST_OFFER.REORDER («Перестановка»),
+## both, or none.
+func rest_open() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if swap_open():
+		out.append(REST_OFFER.SWAP)
+	if reorder_open():
+		out.append(REST_OFFER.REORDER)
+	return out
+
+
+## E in a rest room (§8л.13, §8м.3): «Перемена»'s list, the drum's circle, or with both the choice of the two. True -
+## a screen took it; false - none open, or taken by nobody.
+func ask_rest() -> bool:
+	var open := rest_open()
+	if open.size() > 1:
+		var offer := REST_OFFER.new()
+		offer_due.emit(offer)
+		if not offer.taken():
+			offer.after_sent()
+			return false
+		offer.chosen.connect(_on_rest_chosen)
+		return true
+	if open.has(REST_OFFER.SWAP):
+		return _offer_swap()
+	if open.has(REST_OFFER.REORDER):
+		return _offer_reorder()
+	return false
+
+
+## The rest's choice of two answered: the one chosen offered at once.
+func _on_rest_chosen(id: StringName) -> void:
+	if id == REST_OFFER.SWAP:
+		_offer_swap()
+	elif id == REST_OFFER.REORDER:
+		_offer_reorder()
 
 
 func _moonshine_open() -> bool:
@@ -401,7 +500,7 @@ func reorder_open() -> bool:
 ## trades the chambers by it (_trade_chambers) and its shutting settles the hammer (_settle_hammer). Taken by nobody
 ## (no interface) it passes by and nothing settles: the reorder stays open in the room as it was. True - a screen
 ## took it.
-func offer_reorder() -> bool:
+func _offer_reorder() -> bool:
 	if not reorder_open():
 		return false
 	var offer := REORDER_OFFER.new(port.drum().drum, _trade_chambers)
@@ -454,6 +553,7 @@ func buy_module() -> bool:
 	var id := tier_module(port.live.run.rng(RunState.STREAM_TIER + 3), exclude)
 	if id == ModuleDb.NONE:
 		return false
+	_close_climb()
 	MetaStore.add_scrap(-price)
 	climb_bought.append(CLIMB_MODULE)
 	bought.emit(CLIMB_MODULE, price, before)
@@ -520,6 +620,7 @@ func _after_purchase() -> void:
 
 
 func _after_shop() -> void:
+	_close_climb()
 	get_tree().paused = false
 	port.enter_room(true)
 
@@ -551,13 +652,6 @@ func install(chamber: int) -> bool:
 
 ## The module on offer is scrap (scrap_carried).
 func scrap() -> bool:
-	if port.live.state != PurchasesPort.LIVE.State.INSTALL:
-		return false
-	return scrap_carried()
-
-
-## A module of the tier is not carried (§8а.11): leaving it is its scrap.
-func leave() -> bool:
 	if port.live.state != PurchasesPort.LIVE.State.INSTALL:
 		return false
 	return scrap_carried()
@@ -630,7 +724,8 @@ func _scrap_carried_rest() -> void:
 	_end_install()
 
 
-## The screen of §8а.11 for run.carried (one module): the game stands still.
+## The screen of §8а.11 for run.carried (one module): the game stands still; its offer, the screen answers by it
+## (install_carried, scrap_carried). Taken by nobody it passes by and the run waits in INSTALL (install, scrap answer).
 ## `back_to`: the state the room goes on in after it.
 func offer_install(back_to: PurchasesPort.LIVE.State) -> void:
 	if port.live.run.carried.is_empty() or not port.has_drum():
@@ -645,7 +740,10 @@ func offer_install(back_to: PurchasesPort.LIVE.State) -> void:
 		# §8б.17: as an augmentation, into a chamber pointed at on the circle.
 		_offer_chamber(port.live.run.carried[0])
 		return
-	module_choice_offered.emit(port.live.run.carried.duplicate())
+	_install_offer = INSTALL_OFFER.new(port.live.run.carried.duplicate(), port.drum().drum, install_carried, scrap_carried)
+	_install_offer.house_guard = port.house_guard()
+	module_choice_offered.emit(_install_offer.modules.duplicate())
+	_send(_install_offer)
 
 
 ## Rules §8б.17: the circle for the carried module `id` - the chambers the drum takes it into, no way back (П11). Its
@@ -771,6 +869,10 @@ func on_picked(pickup: ModulePickup) -> void:
 
 
 func _end_install() -> void:
+	var offer := _install_offer
+	_install_offer = null
+	if offer != null:
+		offer.close()
 	_offered = null
 	if state_before_install == PurchasesPort.LIVE.State.BASEMENT:
 		# The module bought in the basement is answered: back in it (§8з.3).

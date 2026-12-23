@@ -1,8 +1,10 @@
 ## «Перед подъёмом» (§8а.14а): before a run's first room, spend the meta file's scrap on a starting module,
-## +health for the run, or nothing. Opens on the director's before_climb_offered and answers with
-## buy_module(), buy_hp() or skip_shop(); works on pause; keys 1-3.
+## +health for the run, or nothing. The screen of the run's climb offer (ui/screens.gd): it buys by the offer, shuts
+## as the run closes it; works on pause; keys 1-3. The HUD stays seen under it.
 class_name BeforeClimbScreen
-extends Control
+extends OfferScreen
+
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
 
 const TITLE := &"CLIMB_TITLE"
 const SCRAP_TEXT := &"CLIMB_SCRAP"
@@ -17,7 +19,8 @@ const KEYS_TEXT := &"CLIMB_KEYS"
 const KEYS_MANY_TEXT := &"CLIMB_KEYS_MANY"
 const BUTTON_SIZE := Vector2(560.0, 56.0)
 
-var _director: RunDirector
+## The offer shown (null while shut).
+var _offer: CLIMB_OFFER
 var _scrap: Label
 var _module: Button
 var _hp: Button
@@ -64,50 +67,46 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## The director: before_climb_offered opens the screen; buy_module, buy_hp, skip_shop answer it.
-func bind(director: RunDirector) -> void:
-	_director = director
-	if director == null:
-		return
-	director.before_climb_offered.connect(open)
-	# Answered past the screen (the gate's bot, a restart): it closes too.
-	director.state_changed.connect(_on_director_state_changed)
-
-
-## Shows the screen: `scrap` of the meta file, the two prices; what the run bought already
-## (`meta/purchases`, §8в.16в) stands greyed as bought.
-func open(scrap: int, module_price: int, hp_price: int) -> void:
+## Shows the climb offer: the meta file's scrap, the two prices; what the run bought already (`meta/purchases`,
+## §8в.16в) stands greyed as bought. Another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var climb := offer as CLIMB_OFFER
+	if climb == null:
+		return false
+	_offer = climb
+	climb.closed.connect(_on_offer_closed.bind(climb))
+	var scrap := climb.scrap
+	var module_price := climb.price_of(CLIMB_OFFER.MODULE)
+	var hp_price := climb.price_of(CLIMB_OFFER.HP)
+	var bought := climb.bought
 	_scrap.text = Strings.of(SCRAP_TEXT) % scrap
-	var bonus := roundi(TierRewards.tuned(&"meta/hp_bonus"))
-	var bought: Array[StringName] = []
-	if is_instance_valid(_director):
-		bought = _director.climb_bought_items()
-	_module.text = Strings.of(MODULE_TEXT) % module_price + _note(scrap < module_price, bought.has(&"module"))
-	_module.disabled = scrap < module_price or bought.has(&"module")
-	_hp.text = Strings.of(HP_TEXT) % [bonus, hp_price] + _note(scrap < hp_price, bought.has(&"hp"))
-	_hp.disabled = scrap < hp_price or bought.has(&"hp")
+	_module.text = Strings.of(MODULE_TEXT) % module_price + _note(scrap < module_price, bought.has(CLIMB_OFFER.MODULE))
+	_module.disabled = scrap < module_price or bought.has(CLIMB_OFFER.MODULE)
+	_hp.text = Strings.of(HP_TEXT) % [climb.hp_bonus, hp_price] + _note(scrap < hp_price, bought.has(CLIMB_OFFER.HP))
+	_hp.disabled = scrap < hp_price or bought.has(CLIMB_OFFER.HP)
 	_nothing.text = Strings.of(START_TEXT) if not bought.is_empty() else Strings.of(NOTHING_TEXT)
-	var purchases := maxi(roundi(TierRewards.tuned(&"meta/purchases")), 1)
-	_purchases = purchases
+	_purchases = climb.purchases
 	_redraw_keys()
 	visible = true
 	(_nothing if _module.disabled and _hp.disabled else (_module if not _module.disabled else _hp)).grab_focus()
+	return true
 
 
-func is_open() -> bool:
-	return visible
+## The HUD stays seen under it.
+func covers() -> bool:
+	return false
 
 
 func buy_module() -> bool:
-	return _may_answer(_module) and _answered(_director.buy_module())
+	return _may_answer(_module) and _offer.buy(CLIMB_OFFER.MODULE)
 
 
 func buy_hp() -> bool:
-	return _may_answer(_hp) and _answered(_director.buy_hp())
+	return _may_answer(_hp) and _offer.buy(CLIMB_OFFER.HP)
 
 
 func skip() -> bool:
-	return _may_answer(_nothing) and _answered(_director.skip_shop())
+	return _may_answer(_nothing) and _offer.buy(CLIMB_OFFER.START)
 
 
 func module_button() -> Button:
@@ -132,23 +131,19 @@ func get_text() -> String:
 	return "\n".join(parts)
 
 
-func _on_director_state_changed(_state: Variant) -> void:
-	if visible and is_instance_valid(_director) and _director.state != RunDirector.State.PREPARE:
+## The run closed `offer` (its turn over: another offer, the install, the climb; whoever answered): shut, unless a
+## newer one is shown.
+func _on_offer_closed(offer: CLIMB_OFFER) -> void:
+	if offer != _offer:
+		return
+	_offer = null
+	if visible:
 		visible = false
+		_shut_hold()
 
 
 func _may_answer(button: Button) -> bool:
-	return visible and not button.disabled and is_instance_valid(_director)
-
-
-## The director's `answer` taken: false when it refused.
-func _answered(answer: bool) -> bool:
-	if not answer:
-		return false
-	# A purchase with another left (§8в.16в): the director offered the screen again.
-	if _director.state != RunDirector.State.PREPARE:
-		visible = false
-	return true
+	return visible and not button.disabled and _offer != null
 
 
 func _note(short: bool, bought: bool) -> String:

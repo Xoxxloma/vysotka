@@ -1,30 +1,29 @@
 ## A rest room's choice of two (§8м.3): with «Перемена» (§8л.13) and «Перестановка» both open, E asks which.
-## The tree is paused while it is open; the owner opens the screen chosen.
+## The tree is paused while it is open. The screen of the run's rest offer (ui/screens.gd): the row chosen its answer
+## (the run offers that one next), shut - closed.
 class_name RestChoiceScreen
-extends Control
-
-## The row `id` chosen (SWAP, REORDER); the screen is shut by then.
-signal chosen(id: StringName)
-## Shut with nothing chosen.
-signal closed
+extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 const GROUP := &"rest_choice"
-const SWAP := &"swap"
-const REORDER := &"reorder"
 const TITLE := &"REST_TITLE"
 const ROWS: Array[Array] = [
-	[SWAP, &"REST_SWAP", &"REST_SWAP_LINE"],
-	[REORDER, &"REST_REORDER", &"REST_REORDER_LINE"],
+	[REST_OFFER.SWAP, &"REST_SWAP", &"REST_SWAP_LINE"],
+	[REST_OFFER.REORDER, &"REST_REORDER", &"REST_REORDER_LINE"],
 ]
 const KEYS := &"REST_KEYS"
 const WIDTH := 820.0
 const ROW_HEIGHT := 46.0
 ## The finds on the floor whose lit hint takes E (e_taken).
 const PICKUP_HINTS := preload("res://pickups/pickup_hints.gd")
+## The table of the shelter's shop: the rows' margin.
+const SHOP_KIT := preload("res://ui/perk_shop_kit.gd")
 
 
+## The offer shown (null while shut).
+var _offer: REST_OFFER
 var _frozen_before: bool = false
 var _gamepad: bool = false
 var _list: VBoxContainer
@@ -76,44 +75,54 @@ static func e_taken(tree: SceneTree) -> bool:
 	return PICKUP_HINTS.any_lit(tree)
 
 
-func open() -> void:
+## Shows the rest offer's two rows; another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var rest := offer as REST_OFFER
+	if rest == null:
+		return false
+	_offer = rest
 	if not visible:
 		_frozen_before = get_tree().paused
 	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	visible = true
 	get_tree().paused = true
 	(_list.get_child(0) as Control).grab_focus()
+	return true
 
 
+## Shut with nothing chosen: its offer closed.
 func close() -> void:
 	if not visible:
 		return
-	_hide()
-	closed.emit()
+	var offer := _hide()
+	if offer != null:
+		offer.close()
 
 
-func is_open() -> bool:
-	return visible
-
-
-## The button of row `id` (SWAP, REORDER): "Row_<id>".
+## The button of row `id` (REST_OFFER.SWAP, REST_OFFER.REORDER): "Row_<id>".
 func row(id: StringName) -> Button:
 	return _list.get_node_or_null(NodePath("Row_%s" % id)) as Button
 
 
-## Chooses row `id`: chosen(), the screen shut. False when shut or no such row.
+## Chooses row `id`: the screen shut, its offer answered. False when shut or no such row.
 func choose(id: StringName) -> bool:
 	if not visible or row(id) == null:
 		return false
-	_hide()
-	chosen.emit(id)
+	var offer := _hide()
+	if offer != null:
+		offer.choose(id)
 	return true
 
 
-func _hide() -> void:
+## Shut: the tree as it was; the offer it showed (null none).
+func _hide() -> REST_OFFER:
 	visible = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
+	_shut_hold()
+	var offer := _offer
+	_offer = null
+	return offer
 
 
 ## A row: its name the button's own text on the left, what it does dim on the right.
@@ -133,7 +142,7 @@ func _row(id: StringName, title: String, line: String) -> Button:
 	line_label.name = "Line"
 	line_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line_label.offset_right = -float(PerkShopScreen.ROW_MARGIN)
+	line_label.offset_right = -float(SHOP_KIT.ROW_MARGIN)
 	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.add_child(line_label)

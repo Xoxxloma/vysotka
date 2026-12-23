@@ -4,6 +4,7 @@
 extends TestCase
 
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
 
 
 func _overlay() -> RunOverlay:
@@ -65,11 +66,13 @@ func test_the_screen_before_the_climb_is_on_the_overlay() -> bool:
 	var overlay := _overlay()
 	var director := _director()
 	overlay.bind(director)
-	check(overlay.before_climb != null and not overlay.before_climb.visible, "there, closed")
-	director.before_climb_offered.emit(10, 40, 25)
-	check(overlay.before_climb.visible, "opens on the director's offer")
-	check(overlay.before_climb.module_button().disabled and overlay.before_climb.hp_button().disabled, "10 scrap: both grey")
-	check(not overlay.before_climb.nothing_button().disabled, "nothing is always open")
+	var screen := overlay.screen(CLIMB_OFFER.KIND) as BeforeClimbScreen
+	check(screen != null and not screen.visible, "there, closed")
+	var none := func(_id: StringName) -> bool: return false
+	director.offer_due.emit(CLIMB_OFFER.new(10, 40, 25, [] as Array[StringName], 25, 1, none))
+	check(screen.visible, "opens on the director's offer")
+	check(screen.module_button().disabled and screen.hp_button().disabled, "10 scrap: both grey")
+	check(not screen.nothing_button().disabled, "nothing is always open")
 	return true
 
 

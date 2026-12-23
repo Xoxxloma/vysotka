@@ -1,6 +1,6 @@
-## The tier's install screen (§8а.11, §8а.12): a picked or bought module goes into any chamber or to scrap
-## (+reward/module_scrap); the boss's three lines once she was met. Opens on module_choice_offered, answers
-## install_carried / scrap_carried. Keys 1-N a chamber, X scrap; Esc does nothing - the choice is made.
+## The tier's install screen (§8а.11, §8а.12; §8у.13 the start's pick): a picked or bought module goes into any chamber
+## or to scrap (+reward/module_scrap); the boss's three lines once she was met. The screen of the run's install offer
+## (ui/screens.gd), answered by it. Keys 1-N a chamber, X scrap; Esc does nothing - the choice is made.
 class_name ModuleChoiceScreen
 extends InstallScreen
 
@@ -58,26 +58,13 @@ func _input(event: InputEvent) -> void:
 	super._input(event)
 
 
-## The director: module_choice_offered opens the choice; install_carried and scrap_carried answer it.
-func bind(director: RunDirector) -> void:
-	_director = director
-	if director == null:
-		return
-	director.module_choice_offered.connect(open_choice)
-	# Answered past the screen (a bot, a restart): it closes too.
-	director.state_changed.connect(_on_choice_state_changed)
-
-
-func _on_choice_state_changed(_state: Variant) -> void:
-	if visible and is_instance_valid(_director) and _director.state != RunDirector.State.INSTALL:
-		close()
-
-
-## Shows the choice among `ids`, the first one chosen.
-func open_choice(ids: Array[StringName]) -> void:
-	_carried = ids.duplicate()
-	if _carried.is_empty():
-		return
+## Takes the install offer: the choice among its modules, the first one chosen.
+func show_offer(offer: Offer) -> bool:
+	var install := offer as INSTALL_OFFER
+	if install == null or install.modules.is_empty() or install.drum == null:
+		return false
+	_take(install)
+	_carried = install.modules.duplicate()
 	for child in _modules.get_children():
 		child.queue_free()
 	for index in _carried.size():
@@ -90,6 +77,7 @@ func open_choice(ids: Array[StringName]) -> void:
 	# One module a screen (§8а.11): no row to choose from.
 	_modules.visible = _carried.size() > 1
 	select(0)
+	return true
 
 
 ## Chooses the carried module `index` and shows it with the chambers.
@@ -103,7 +91,6 @@ func select(index: int) -> void:
 	_boss.visible = MetaStore.boss_met()
 	_redraw_keys()
 	_limit.text = Strings.of(CHOICE_LIMIT_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap"))
-	_elites.visible = false
 	for child_index in _modules.get_child_count():
 		var button := _modules.get_child(child_index) as Button
 		if button != null:
@@ -122,7 +109,7 @@ func selected() -> StringName:
 
 ## Puts the chosen module into `chamber`.
 func choose(chamber: int) -> bool:
-	if not can_choose(chamber) or not _has_director() or not _director.install_carried(selected(), chamber):
+	if not can_choose(chamber) or _offer == null or not _offer.install(selected(), chamber):
 		return false
 	_close_choice()
 	return true
@@ -132,20 +119,20 @@ func choose(chamber: int) -> bool:
 func scrap() -> void:
 	if not visible:
 		return
-	if _has_director():
-		_director.scrap_carried()
+	if _offer != null:
+		_offer.scrap()
 	_close_choice()
 
 
 ## Esc: the choice is to be made, the screen stays; §8у.13 «Стартовый выбор»: Esc keeps «Импульс Гарина».
 func leave() -> void:
-	if is_instance_valid(_director) and _director.is_start_pick():
+	if _offer != null and _offer.start_pick:
 		scrap()
 
 
 ## As many chamber buttons as the drum has (a preset's: 3 or 7), the rest hidden.
 func _fit_chambers() -> void:
-	var count := _controller.drum.chamber_count() if is_instance_valid(_controller) else Drum.MODULE_CHAMBERS
+	var count := _drum.chamber_count() if _drum != null else Drum.MODULE_CHAMBERS
 	while _chambers.size() < count:
 		var button := _button("", CHAMBER_SIZE)
 		button.name = "Chamber%d" % (_chambers.size() + 1)
@@ -192,7 +179,7 @@ func _dress() -> void:
 	_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_boss)
-	column.move_child(_boss, column.get_child_count() - 3)
+	column.move_child(_boss, column.get_child_count() - 2)
 	_scrap.text = Strings.of(SCRAP_ALL_TEXT)
 	_scrap.custom_minimum_size.x = 340.0
 	_leave.visible = false

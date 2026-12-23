@@ -32,6 +32,7 @@ var on_roll_levels: Callable
 var on_open_upgrade_choice: Callable
 var on_caption_overclocked: Callable
 var on_apply_reward_modifiers: Callable
+var on_house_guard: Callable
 
 
 ## The room of the run (rebuilt in place room by room).
@@ -166,3 +167,8 @@ func caption_overclocked(chamber: int) -> void:
 ## The run's lasting rewards on the knobs again.
 func apply_reward_modifiers() -> void:
 	on_apply_reward_modifiers.call()
+
+
+## §8ц.8: the module the house guards against this run (&"" none) - a module's install screen says it.
+func house_guard() -> StringName:
+	return on_house_guard.call()

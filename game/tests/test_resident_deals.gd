@@ -235,11 +235,11 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	await _deals(ResidentEvents.OFF_SHIFT, 2607)
 	check(not _director.is_rest_room(), "control: no rest room")
 	check(_director.services.events.choose_event(&"opt_1"), "reorder")
-	check(_director.reorder_open(), "§8ш.3 the chambers' reorder open, free")
+	check(_director.services.purchases.reorder_open(), "§8ш.3 the chambers' reorder open, free")
 	var screen := (_scene.get(&"overlay") as RunOverlay).screen(REORDER_OFFER.KIND) as ChamberReorderScreen
 	check(screen.is_open(), "its screen")
 	screen.close()
-	check(not _director.reorder_open(), "shut with its screen")
+	check(not _director.services.purchases.reorder_open(), "shut with its screen")
 	tree.paused = false
 	# The fists, near the cap: what is left of it.
 	_director.run.punch = 0.25

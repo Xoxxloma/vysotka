@@ -5,6 +5,7 @@ extends TestCase
 
 const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const KIT := preload("res://ui/perk_shop_kit.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
@@ -389,7 +390,7 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 		var card := Upgrades.card(null, id)
 		card["count"] = 1
 		cards.append(card)
-	swap.open(cards)
+	swap.show_offer(SWAP_OFFER.new(cards))
 	await frames(3)
 	var long_title := swap.row(LONG).get_child(0).get_child(0) as Label
 	var short_title := swap.row(&"karepin").get_child(0).get_child(0) as Label

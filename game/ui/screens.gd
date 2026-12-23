@@ -9,6 +9,10 @@ const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const NOTE_OFFER := preload("res://run/director/note_offer.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 const TABLE: Dictionary[StringName, String] = {
 	CARD_OFFER.KIND: "res://ui/card_choice_screen.gd",
@@ -17,4 +21,8 @@ const TABLE: Dictionary[StringName, String] = {
 	EVENT_OFFER.KIND: "res://ui/event_choice_screen.gd",
 	ALLY_OFFER.KIND: "res://ui/perk_shop_screen.gd",
 	NOTE_OFFER.KIND: "res://ui/note_reader.gd",
+	CLIMB_OFFER.KIND: "res://ui/before_climb_screen.gd",
+	INSTALL_OFFER.KIND: "res://ui/module_choice_screen.gd",
+	SWAP_OFFER.KIND: "res://ui/upgrade_swap_screen.gd",
+	REST_OFFER.KIND: "res://ui/rest_choice_screen.gd",
 }

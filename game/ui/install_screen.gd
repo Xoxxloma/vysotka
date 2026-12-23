@@ -1,8 +1,8 @@
-## The install screen (§8.11-§8.13): on the director's install_offered, with the game paused - the module,
-## the chambers as buttons, the level's limit, scrap / leave; each choice a call of the director. Keys are
-## read in _input, ahead of the pause menu.
+## The install screen (§8.11-§8.13), with the game paused - the module, the chambers as buttons, the level's limit,
+## scrap / leave; each choice an answer of the run's install offer (its drum, its guard), shut as the run closes it.
+## Keys are read in _input, ahead of the pause menu. The HUD stays seen under it.
 class_name InstallScreen
-extends Control
+extends OfferScreen
 
 const PANEL_WIDTH := 900.0
 const CHAMBER_SIZE := Vector2(270.0, 96.0)
@@ -18,8 +18,6 @@ const BASE_AFTER_TEXT := &"INSTALL_BASE_AFTER"
 const TAKEN_TEXT := &"INSTALL_TAKEN"
 ## The line of the rules (§8.11), with the installs made on the level.
 const LIMIT_TEXT := &"INSTALL_LIMIT"
-## Under the limit: how many elites (who may drop a module) the level still has.
-const ELITES_TEXT := &"INSTALL_ELITES"
 const SCRAP_TEXT := &"INSTALL_SCRAP"
 const LEAVE_TEXT := &"INSTALL_LEAVE"
 const KEYS_TEXT := &"INSTALL_KEYS"
@@ -28,9 +26,13 @@ const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]
 const SCRAP_KEY := KEY_X
 const LEAVE_ACTION := &"pause"
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 
-var _director: RunDirector
-var _controller: DrumController
+## The offer shown (null while shut), the drum its module goes into, the house's guard (§8ц.8).
+var _offer: INSTALL_OFFER
+var _drum: Drum
+var _house_guard: StringName = &""
 var _module: StringName = &""
 
 var _panel: PanelContainer
@@ -41,7 +43,6 @@ var _traits: Label
 ## Rules §8ц.8: the house's guard's grey line.
 var _guard: Label
 var _limit: Label
-var _elites: Label
 var _chambers: Array[Button] = []
 var _scrap: Button
 var _leave: Button
@@ -93,19 +94,34 @@ func _input(event: InputEvent) -> void:
 		scrap()
 
 
-## The director takes the answer: install(chamber), scrap(), leave(). With state_changed
-## and offered_module() the screen also closes when the offer ends without it (a restart,
-## somebody else answering the director).
-func bind(director: RunDirector) -> void:
-	_director = director
-	if director == null:
-		return
-	director.state_changed.connect(_on_director_state_changed)
+## Takes the install offer (its drum, its guard; the run closes it as the choice is made, whoever made it): its first
+## module shown. Another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var install := offer as INSTALL_OFFER
+	if install == null or install.modules.is_empty() or install.drum == null:
+		return false
+	_take(install)
+	open(install.modules[0])
+	return true
 
 
-## The drum the module goes into.
-func bind_drum(controller: DrumController) -> void:
-	_controller = controller
+## The offer and its drum held; its closing shuts the screen.
+func _take(offer: INSTALL_OFFER) -> void:
+	_offer = offer
+	_drum = offer.drum
+	_house_guard = offer.house_guard
+	offer.closed.connect(_on_offer_closed.bind(offer))
+
+
+## The run closed `offer` (the choice made, whoever made it): shut, unless a newer one is shown.
+func _on_offer_closed(offer: INSTALL_OFFER) -> void:
+	if offer == _offer:
+		close()
+
+
+## The HUD stays seen under it.
+func covers() -> bool:
+	return false
 
 
 ## Shows the screen for `module_id`.
@@ -127,11 +143,8 @@ func open(module_id: StringName) -> void:
 	var guard := guard_line(module_id)
 	_guard.visible = not guard.is_empty()
 	_guard.text = guard
-	# The director keeps no «used» install of its own (the dial shows it): the line says none.
+	# The run keeps no «used» install of its own (the dial shows it): the line says none.
 	_limit.text = Strings.of(LIMIT_TEXT) % 0
-	var ahead := elites_ahead()
-	_elites.visible = ahead >= 0
-	_elites.text = Strings.of(ELITES_TEXT) % maxi(ahead, 0)
 	visible = true
 	for chamber in _chambers.size():
 		var button := _chambers[chamber]
@@ -141,12 +154,11 @@ func open(module_id: StringName) -> void:
 
 
 func close() -> void:
-	visible = false
+	_offer = null
 	_module = &""
-
-
-func is_open() -> bool:
-	return visible
+	if visible:
+		visible = false
+		_shut_hold()
 
 
 ## The module on offer; empty when the screen is closed.
@@ -156,13 +168,13 @@ func offered() -> StringName:
 
 ## True when the offered module may go into `chamber` (0..5).
 func can_choose(chamber: int) -> bool:
-	return visible and is_instance_valid(_controller) and _controller.can_install(chamber, _module)
+	return visible and _drum != null and _drum.can_install(chamber, _module)
 
 
 ## Installs the offered module into `chamber` (0..5). False when the drum or the
-## director does not take it: the screen stays open.
+## run does not take it: the screen stays open.
 func choose(chamber: int) -> bool:
-	if not can_choose(chamber) or not _has_director() or not _director.install(chamber):
+	if not can_choose(chamber) or _offer == null or not _offer.install(_module, chamber):
 		return false
 	close()
 	return true
@@ -172,27 +184,23 @@ func choose(chamber: int) -> bool:
 func scrap() -> void:
 	if not visible:
 		return
-	if _has_director():
-		_director.scrap()
+	if _offer != null:
+		_offer.scrap()
 	close()
 
 
-## Closes the screen; the module stays on the floor.
+## Leaves it: a module of the tier is not carried (§8а.11) - leaving it is its scrap.
 func leave() -> void:
-	if not visible:
-		return
-	if _has_director():
-		_director.leave()
-	close()
+	scrap()
 
 
 ## What the button of `chamber` says: empty or whose place is taken, and the
 ## psychosis base the drum would have with the module there.
 func chamber_text(chamber: int) -> String:
-	if not is_instance_valid(_controller):
+	if _drum == null:
 		return Strings.of(EMPTY_TEXT) % (chamber + 1)
-	var current := _controller.drum.module_at(chamber)
-	if not _controller.can_install(chamber, _module):
+	var current := _drum.module_at(chamber)
+	if not _drum.can_install(chamber, _module):
 		var held := ModuleDb.get_def(current)
 		return Strings.of(TAKEN_TEXT) % [chamber + 1, held.title if held != null else tr(&"CHAMBER_EMPTY")]
 	var head := Strings.of(EMPTY_TEXT) % (chamber + 1)
@@ -205,11 +213,11 @@ func chamber_text(chamber: int) -> String:
 
 ## The psychosis base of the drum with the offered module in `chamber`.
 func base_after(chamber: int) -> float:
-	if not is_instance_valid(_controller):
+	if _drum == null:
 		return 0.0
 	var ids: Array[StringName] = []
 	for index in Drum.MODULE_CHAMBERS:
-		var id := _module if index == chamber else _controller.drum.module_at(index)
+		var id := _module if index == chamber else _drum.module_at(index)
 		if id != ModuleDb.NONE:
 			ids.append(id)
 	return Psychosis.base(ids)
@@ -247,12 +255,10 @@ func get_leave_button() -> Button:
 	return _leave
 
 
-## §8ц.8: the grey line of the house's guard when this run guards against
-## `module_id` (HOUSE_GUARD_CARD_<MODULE>, its share); "" none.
+## §8ц.8: the grey line of the house's guard when the offer's run guards against `module_id`; "" none (the rewards'
+## cards' formula).
 func guard_line(module_id: StringName) -> String:
-	if _director == null or _director.house_guard() != module_id:
-		return ""
-	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseGuard.tuned(HouseGuard.SHARE_KEY) * 100.0)
+	return REWARD_CARDS.guard_line(module_id, _house_guard)
 
 
 ## §8э.3: the keys' line by the device of the last input.
@@ -284,32 +290,11 @@ func _default_focus() -> Button:
 	for chamber in _chambers.size():
 		if not can_choose(chamber):
 			continue
-		if _controller.drum.module_at(chamber) == ModuleDb.NONE:
+		if _drum.module_at(chamber) == ModuleDb.NONE:
 			return _chambers[chamber]
 		if first == null:
 			first = _chambers[chamber]
 	return first if first != null else _leave
-
-
-func _on_director_state_changed(_state: Variant) -> void:
-	if not visible or not is_instance_valid(_director):
-		return
-	if _director.offered_module() == &"":
-		close()
-
-
-## How many elites the level still has ahead, as the director counts them
-## (elites_ahead()); -1 with no director, and the line is hidden.
-func elites_ahead() -> int:
-	return _director.elites_ahead() if is_instance_valid(_director) else -1
-
-
-## True with a director to answer; an error without one.
-func _has_director() -> bool:
-	if is_instance_valid(_director):
-		return true
-	push_error("InstallScreen: no director to answer")
-	return false
 
 
 func _build_ui() -> void:
@@ -327,8 +312,6 @@ func _build_ui() -> void:
 	_build_chambers(column)
 	_limit = _centred(column, "Limit", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
 	_limit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_elites = _centred(column, "ElitesAhead", "", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-	_elites.visible = false
 	_build_actions(column)
 	_keys_label = _centred(column, "Keys", keys_line(), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 

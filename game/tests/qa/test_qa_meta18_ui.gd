@@ -8,6 +8,7 @@ const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const REORDER := "class_name ChamberReorderScreen"
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 const ARMOR := "§8м-armor"
 var META_PATH: String = qa_meta_path("meta18ui")
 
@@ -282,7 +283,7 @@ func test_reorder_in_a_rest() -> bool:
 	check_eq(_hint(), HINT_BOTH, "§8м.3 with «Перемена» too: «%s»" % HINT_BOTH)
 	await tap(&"interact")
 	await frames(3)
-	var choice: RestChoiceScreen = overlay.rest_choice
+	var choice := overlay.screen(REST_OFFER.KIND) as RestChoiceScreen
 	check(choice != null and choice.is_open(), "§8м.3 E with both: the choice")
 	if choice != null and choice.is_open():
 		var swap := choice.find_child("Row_swap", true, false) as Button

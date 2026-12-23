@@ -8,6 +8,8 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const META := "user://test_tier_modules_meta.cfg"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -38,6 +40,13 @@ func cleanup() -> void:
 
 func _on_picked(id: StringName) -> void:
 	_picked.append(id)
+
+
+## `screen` shows the run's offers of its kind, as the overlay does (П11): it takes those it shows.
+func _show_on(screen: OfferScreen) -> void:
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if screen.show_offer(offer):
+			offer.take())
 
 
 func _on_offer(ids: Array[StringName]) -> void:
@@ -208,7 +217,7 @@ func test_not_outside_the_drum_and_scrap_pays_five() -> bool:
 	await physics_frames(1)
 	check(not _director.install_carried(id, _drum.drum.chamber_count()), "§8а.11 not into a chamber outside the drum")
 	var scrap_before := MetaStore.scrap()
-	check(_director.scrap_carried(), "to scrap")
+	check(_director.services.purchases.scrap_carried(), "to scrap")
 	check_eq(MetaStore.scrap() - scrap_before, 5, "§8а.11 +5 (reward/module_scrap), kept between launches")
 	check_eq(_director.run.scrap, 5, "and the run's")
 	check(_director.get_pickups().is_empty(), "the module is gone")
@@ -243,8 +252,7 @@ func test_the_screen_shows_the_boss_once_she_is_met() -> bool:
 	await _build()
 	var screen := ModuleChoiceScreen.new()
 	add_node(screen)
-	screen.bind(_director)
-	screen.bind_drum(_drum)
+	_show_on(screen)
 	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
@@ -301,10 +309,9 @@ func test_the_scrap_lasts_between_launches_and_a_new_run_carries_nothing() -> bo
 
 
 ## The old answers of the install screen (the gate's bot, a client of rules §8)
-## work on the tier's screen: install(chamber) puts the module in, scrap() and
-## leave() send it to scrap.
+## work on the tier's screen: install(chamber) puts the module in, scrap() sends it to scrap.
 func test_the_old_answers_work_on_the_screen() -> bool:
-	for answer: StringName in [&"install", &"scrap", &"leave"]:
+	for answer: StringName in [&"install", &"scrap"]:
 		await _build()
 		await _enter(Tiers.ELITE)
 		await _clear()
@@ -327,9 +334,6 @@ func test_the_old_answers_work_on_the_screen() -> bool:
 			&"scrap":
 				check(_director.scrap(), "scrap()")
 				check_eq(_director.run.scrap, 5, "+5")
-			&"leave":
-				check(_director.leave(), "leave(): not carried (§8а.11) - to scrap")
-				check_eq(_director.run.scrap, 5, "+5")
 		check(_director.get_pickups().is_empty() and _director.state == RunDirector.State.CLEARED, "%s: the screen over, the floor empty" % answer)
 	return true
 
@@ -348,8 +352,8 @@ func test_the_corner_stays_empty() -> bool:
 		pickups[0].picked.emit(pickups[0])
 		await frames(1)
 	check(overlay.hud.get_carried().is_empty(), "§8а.18 the corner empty with the screen open: %s" % [overlay.hud.get_carried()])
-	check(overlay.module_choice.visible, "the install screen instead")
-	_director.scrap_carried()
+	check(overlay.screen(INSTALL_OFFER.KIND).visible, "the install screen instead")
+	_director.scrap()
 	await frames(1)
 	check(overlay.hud.get_carried().is_empty(), "and after it")
 	return true
@@ -365,7 +369,10 @@ func _build_shop(scrap: int) -> void:
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	_climbs = []
 	_bought = []
-	_director.before_climb_offered.connect(func(have: int, module_price: int, hp_price: int) -> void: _climbs.append([have, module_price, hp_price]))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		var climb := offer as CLIMB_OFFER
+		if climb != null:
+			_climbs.append([climb.scrap, climb.price_of(CLIMB_OFFER.MODULE), climb.price_of(CLIMB_OFFER.HP)]))
 	_director.climb_bought.connect(func(what: StringName, price: int, before: int) -> void: _bought.append([what, price, before]))
 	_rooms_started = 0
 	_director.room_started.connect(func(_info: RoomInfo) -> void: _rooms_started += 1)
@@ -387,19 +394,19 @@ func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 	await _build_shop(30)
 	check_eq(_director.state, RunDirector.State.PREPARE, "§8а.14а before the first room: the screen")
 	check(tree.paused, "the game stands still")
-	check_eq(_climbs, [[30, 40, 25]], "before_climb_offered(the meta file's scrap, 40, 25)")
+	check_eq(_climbs, [[30, 40, 25]], "the climb's offer: the meta file's scrap, 40, 25")
 	check_eq(_waves.get_enemies().size(), 0, "no fight yet")
-	check(not _director.buy_module(), "a module for 40: the scrap is short")
+	check(not _director.services.purchases.buy_module(), "a module for 40: the scrap is short")
 	check_eq(MetaStore.scrap(), 30, "nothing taken")
 	var max_before := Tuning.f(&"player/max_hp", MAX_HP)
-	check(_director.buy_hp(), "+25 health for 25")
+	check(_director.services.purchases.buy_hp(), "+25 health for 25")
 	check_eq(MetaStore.scrap(), 5, "§8а.14а 25 taken from the meta file")
 	check_eq(Tuning.f(&"player/max_hp", MAX_HP) - max_before, 25.0, "+25 to the hero's health for the run")
 	check_eq(_bought, [[&"hp", 25, 30]], "climb_bought(hp, 25, 30)")
 	check_eq(_director.state, RunDirector.State.FIGHT, "the climb begins: room 1")
 	check(not tree.paused, "the game goes on")
 	MetaStore.add_scrap(100)
-	check(not _director.buy_hp() and not _director.buy_module() and not _director.skip_shop(), "§8а.14а one purchase a run, scrap or not")
+	check(not _director.services.purchases.buy_hp() and not _director.services.purchases.buy_module() and not _director.skip_shop(), "§8а.14а one purchase a run, scrap or not")
 	check_eq(MetaStore.scrap(), 105, "nothing more taken")
 	_director.begin(6009)
 	await physics_frames(2)
@@ -414,7 +421,7 @@ func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 
 func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
 	await _build_shop(50)
-	check(_director.buy_module(), "§8а.14а a module for 40")
+	check(_director.services.purchases.buy_module(), "§8а.14а a module for 40")
 	check_eq(MetaStore.scrap(), 10, "40 taken")
 	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen (§8а.11)")
 	check(tree.paused, "paused")
@@ -443,15 +450,15 @@ func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
 func test_two_purchases_before_the_climb() -> bool:
 	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
 	await _build_shop(100)
-	check(_director.buy_hp(), "+25 for 25")
+	check(_director.services.purchases.buy_hp(), "+25 for 25")
 	check_eq(_director.state, RunDirector.State.PREPARE, "§8в.16в another left: the screen again")
 	check(tree.paused, "still standing")
 	check_eq(_climbs.size(), 2, "offered again")
 	if _climbs.size() == 2:
 		check_eq(_climbs[1], [75, 40, 25], "with the scrap left")
 	check_eq(_director.climb_purchases_left(), 1, "one left")
-	check(not _director.buy_hp(), "the health once")
-	check(_director.buy_module(), "the module too")
+	check(not _director.services.purchases.buy_hp(), "the health once")
+	check(_director.services.purchases.buy_module(), "the module too")
 	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen")
 	var id: StringName = _offers[-1][0] if not _offers.is_empty() else ModuleDb.NONE
 	var chamber := -1
@@ -463,7 +470,7 @@ func test_two_purchases_before_the_climb() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "both bought: the climb begins")
 	check_eq(MetaStore.scrap(), 35, "100 - 25 - 40")
 	check_eq(_bought, [[&"hp", 25, 100], [&"module", 40, 75]], "climb_bought twice, no «none»")
-	check_eq(_director.climb_bought_items(), [&"hp", &"module"] as Array[StringName], "in order")
+	check_eq(_director.services.purchases.climb_bought, [&"hp", &"module"] as Array[StringName], "in order")
 	return true
 
 
@@ -472,14 +479,14 @@ func test_two_purchases_before_the_climb() -> bool:
 func test_the_screen_closes_when_nothing_more_can_be_bought() -> bool:
 	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
 	await _build_shop(30)
-	check(_director.buy_hp(), "+25 for 25")
+	check(_director.services.purchases.buy_hp(), "+25 for 25")
 	check_eq(_director.state, RunDirector.State.FIGHT, "5 left, the module 40: the climb at once")
 	MetaStore.add_scrap(-MetaStore.scrap() + 100)
 	_bought = []
 	_director.begin(6020)
 	await physics_frames(2)
 	check_eq(_director.climb_purchases_left(), 2, "a new run: both again")
-	check(_director.buy_module(), "the module")
+	check(_director.services.purchases.buy_module(), "the module")
 	var id: StringName = _offers[-1][0] if not _offers.is_empty() else ModuleDb.NONE
 	for index in _drum.drum.chamber_count():
 		if _drum.can_install(index, id):
@@ -496,7 +503,7 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	await _build()
 	var screen := BeforeClimbScreen.new()
 	add_node(screen)
-	screen.bind(_director)
+	_show_on(screen)
 	MetaStore.add_scrap(30)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
 	# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.

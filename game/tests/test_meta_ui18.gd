@@ -9,6 +9,8 @@ const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
 
 
@@ -141,20 +143,22 @@ func test_the_rest_rooms_choice_of_two() -> bool:
 	var screen := add_node(RestChoiceScreen.new()) as RestChoiceScreen
 	await frames(1)
 	var chosen: Array[StringName] = []
-	screen.chosen.connect(func(id: StringName) -> void: chosen.append(id))
-	screen.open()
+	var first := REST_OFFER.new()
+	first.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	screen.show_offer(first)
 	await frames(2)
 	check(screen.is_open() and tree.paused, "§8м.3 open, the game paused")
-	check(screen.row(RestChoiceScreen.SWAP).has_focus(), "«Обменять улучшение» first")
-	check(screen.row(RestChoiceScreen.REORDER) != null, "«Переставить каморы» second")
+	check(screen.row(REST_OFFER.SWAP).has_focus(), "«Обменять улучшение» first")
+	check(screen.row(REST_OFFER.REORDER) != null, "«Переставить каморы» second")
 	await _key(KEY_S)
-	check(screen.row(RestChoiceScreen.REORDER).has_focus(), "S: the second")
+	check(screen.row(REST_OFFER.REORDER).has_focus(), "S: the second")
 	await _key(KEY_ENTER)
-	check_eq(chosen, [RestChoiceScreen.REORDER] as Array[StringName], "Enter: «Переставить каморы»")
+	check_eq(chosen, [REST_OFFER.REORDER] as Array[StringName], "Enter: «Переставить каморы»")
 	check(not screen.is_open() and not tree.paused, "shut")
 	var shut := [0]
-	screen.closed.connect(func() -> void: shut[0] += 1)
-	screen.open()
+	var second := REST_OFFER.new()
+	second.closed.connect(func() -> void: shut[0] += 1)
+	screen.show_offer(second)
 	await frames(1)
 	await _key(KEY_ESCAPE)
 	check(not screen.is_open() and shut[0] == 1 and chosen.size() == 1, "Esc: nothing chosen")
@@ -182,12 +186,13 @@ func test_nothing_seen_through_a_screen() -> bool:
 	var opens: Dictionary[String, Callable] = {
 		"the shop": func() -> void: (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).show_offer(ALLY_OFFER.new({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []})),
 		"the circle": func() -> void: _circle(overlay).show_offer(REORDER_OFFER.new(_drum(), func(_a: int, _b: int) -> bool: return false)),
-		"the choice of two": func() -> void: overlay.rest_choice.open(),
-		"«Перемена»'s list": func() -> void: overlay.swap_screen.open([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary]),
+		"the choice of two": func() -> void: overlay.screen(REST_OFFER.KIND).show_offer(REST_OFFER.new()),
+		"«Перемена»'s list": func() -> void: overlay.screen(SWAP_OFFER.KIND).show_offer(SWAP_OFFER.new([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary])),
 	}
 	var shuts: Dictionary[String, Callable] = {
 		"the shop": (overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen).close, "the circle": _circle(overlay).close,
-		"the choice of two": overlay.rest_choice.close, "«Перемена»'s list": overlay.swap_screen.close,
+		"the choice of two": (overlay.screen(REST_OFFER.KIND) as RestChoiceScreen).close,
+		"«Перемена»'s list": (overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen).close,
 	}
 	for what: String in opens:
 		opens[what].call()

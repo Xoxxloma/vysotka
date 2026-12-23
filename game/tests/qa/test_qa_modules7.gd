@@ -124,7 +124,7 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 				installs += 1
 			else:
 				var before := float(_meta().call(&"scrap"))
-				check(bool(director.call(&"scrap_carried")), "§8a.11 or to scrap")
+				check(bool(director.services.purchases.scrap_carried()), "§8a.11 or to scrap")
 				await physics_frames(2)
 				check_near(float(_meta().call(&"scrap")) - before, 5.0, "§8a.11 +5 scrap, kept between launches")
 				scraps += 1
@@ -175,20 +175,20 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	await physics_frames(3)
 	check_eq(int(director.state), prepare, "§8a.14a the run opens on «Перед подъёмом»")
 	check(tree.paused, "§8a.14a the game waits on it")
-	check(not bool(director.call(&"buy_module")), "§8a.14a 30 scrap buys no module of 40")
+	check(not bool(director.services.purchases.buy_module()), "§8a.14a 30 scrap buys no module of 40")
 	var max_hp := player.health.max_hp
-	check(bool(director.call(&"buy_hp")), "§8a.14a 30 scrap buys +25 health")
+	check(bool(director.services.purchases.buy_hp()), "§8a.14a 30 scrap buys +25 health")
 	await physics_frames(3)
 	check_near(player.health.max_hp - max_hp, 25.0, "§8a.14a +25 health for the run")
 	check_near(float(_meta().call(&"scrap")), 5.0, "§8a.14a 25 scrap spent")
-	check(not bool(director.call(&"buy_hp")) and not bool(director.call(&"buy_module")), "§8a.14a one buy a run")
+	check(not bool(director.services.purchases.buy_hp()) and not bool(director.services.purchases.buy_module()), "§8a.14a one buy a run")
 	check(int(director.state) != prepare and not tree.paused, "§8a.14a then room 1")
 	await finish()
 	# Enough for a module: 40 - its install screen before room 1.
 	_use_test_meta(45)
 	await start_main(6903, QUIET.merged(BEFORE_THE_CLIMB, true))
 	await physics_frames(3)
-	check(bool(director.call(&"buy_module")), "§8a.14a 45 scrap buys a module")
+	check(bool(director.services.purchases.buy_module()), "§8a.14a 45 scrap buys a module")
 	await physics_frames(3)
 	check_eq(int(director.state), _state("INSTALL"), "§8a.14a its install screen opens before room 1")
 	check_near(float(_meta().call(&"scrap")), 5.0, "§8a.14a 40 scrap spent")

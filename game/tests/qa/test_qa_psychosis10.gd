@@ -618,7 +618,7 @@ func test_the_bought_module_is_never_overclocked() -> bool:
 	await start_main(10577, LOOP.merged(BEFORE_THE_CLIMB.merged({&"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}), true))
 	no_hit_stop()
 	await physics_frames(3)
-	check(bool(director.call(&"buy_module")), "control: a module bought before the climb")
+	check(bool(director.services.purchases.buy_module()), "control: a module bought before the climb")
 	await physics_frames(3)
 	if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 		await press_key(KEY_2)
@@ -644,7 +644,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 		no_hit_stop()
 		await physics_frames(3)
 		var scrap := int(store.call(&"scrap"))
-		check(bool(director.call(&"buy_module")), "control: a module bought")
+		check(bool(director.services.purchases.buy_module()), "control: a module bought")
 		await physics_frames(3)
 		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 			await press_key(KEY_2)
@@ -652,7 +652,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 		check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v the module for 60")
 		if purchases > 1.5:
 			# A purchase left and the scrap for it: a second module still not - each thing once.
-			check(not bool(director.call(&"buy_module")), "§8c.16v each thing once: no second module")
+			check(not bool(director.services.purchases.buy_module()), "§8c.16v each thing once: no second module")
 			await physics_frames(3)
 			if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 				await press_key(KEY_3)
@@ -660,7 +660,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 			check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v nothing spent on a second module")
 		# The bought health is an ADD on `player/max_hp`, which this suite SETs: the
 		# answer and the scrap spent show the purchase.
-		var second: bool = director.call(&"buy_hp")
+		var second: bool = director.services.purchases.buy_hp()
 		await physics_frames(3)
 		if purchases > 1.5:
 			check(second, "§8c.16v meta/purchases 2: the health too")

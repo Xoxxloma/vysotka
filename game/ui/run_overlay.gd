@@ -29,11 +29,6 @@ const DECREE_HUD := preload("res://ui/decree_hud.gd")
 const SCREENS := preload("res://ui/screens.gd")
 ## §8л.5: the kind of the screen of one of the three (closed with its talk).
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
-var install_screen: InstallScreen
-## §8а.11: the install screen of a module of the tier.
-var module_choice: ModuleChoiceScreen
-## §8а.14а: the screen before the climb.
-var before_climb: BeforeClimbScreen
 ## A screen of the registry that mutes the world is up (the cards, the circle; OfferScreen.mutes_world): the world's
 ## words hidden.
 var _choosing: bool = false
@@ -44,14 +39,9 @@ var talk_panel: TalkPanel
 var ally_menu: AllyMenu
 ## Rules §8л.12: a task of the teacher's done - its banner for 2 s.
 var task_banner: TaskBanner
-## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
-var swap_screen: UpgradeSwapScreen
-## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
-var rest_choice: RestChoiceScreen
 ## The registry's screens (ui/screens.gd) by their offer's kind, made as the overlay is.
 var _screens: Dictionary[StringName, OfferScreen] = {}
-## The rest room's hint while «Перемена» or «Перестановка» is open
-## (director.swap_open(), director.reorder_open()).
+## The rest room's hint while «Перемена» or «Перестановка» is open (director.rest_open()).
 var _rest_hint: Label
 ## A screen of the purchases or of the rest is up: what lies under it - the HUD, the talk's panel, the task's
 ## banner - is not seen through it.
@@ -80,7 +70,6 @@ func _ready() -> void:
 	hud.name = "GameHud"
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
-	_add_choice_screens()
 	_add_screens()
 	_add_talk()
 	_add_shop()
@@ -91,17 +80,6 @@ func _ready() -> void:
 	Events.module_resolved.connect(_on_module_resolved)
 	Events.module_picked.connect(_on_module_picked)
 	add_to_group(Groups.RUN_OVERLAY)
-
-
-## The screens of a choice: the install, the module, before the climb (the cards and the circle are the registry's).
-func _add_choice_screens() -> void:
-	install_screen = InstallScreen.new()
-	install_screen.name = "InstallScreen"
-	add_child(install_screen)
-	module_choice = ModuleChoiceScreen.new()
-	add_child(module_choice)
-	before_climb = BeforeClimbScreen.new()
-	add_child(before_climb)
 
 
 ## §8и.3: the panel of a talk in the basement; the menu of the one of the three in reach (over the talk's window).
@@ -175,7 +153,7 @@ func _on_offer_due(offer: Offer) -> void:
 		offer.take()
 
 
-## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom, their screens over the room.
+## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom (their screens the registry's).
 func _add_rest_screens() -> void:
 	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
@@ -185,12 +163,6 @@ func _add_rest_screens() -> void:
 	_rest_hint.offset_bottom = -REST_HINT_BOTTOM
 	_rest_hint.visible = false
 	add_child(_rest_hint)
-	swap_screen = UpgradeSwapScreen.new()
-	add_child(swap_screen)
-	swap_screen.chosen.connect(_on_swap_chosen)
-	rest_choice = RestChoiceScreen.new()
-	add_child(rest_choice)
-	rest_choice.chosen.connect(_on_rest_chosen)
 
 
 ## Call once, after the player is in the tree and before the director begins a run.
@@ -198,9 +170,6 @@ func bind(director: RunDirector) -> void:
 	_director = director
 	director.room_started.connect(_on_room_started)
 	director.run_ended.connect(_on_run_ended)
-	install_screen.bind(director)
-	module_choice.bind(director)
-	before_climb.bind(director)
 	director.offer_due.connect(_on_offer_due)
 	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
@@ -214,7 +183,6 @@ func bind(director: RunDirector) -> void:
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
-	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # the moonshiner's swap
 	var player := get_tree().get_first_node_in_group(Groups.PLAYER)
 	if player != null:
 		bind_player(player)
@@ -224,8 +192,6 @@ func bind(director: RunDirector) -> void:
 ## in the tree shakes the HUD (§8в.12, PsychosisLoop.hud_shaken).
 func bind_drum(controller: DrumController) -> void:
 	hud.bind_drum(controller)
-	install_screen.bind_drum(controller)
-	module_choice.bind_drum(controller)
 	var loop := PsychosisLoop.of(get_tree()) if is_inside_tree() else null
 	if loop != null and not loop.hud_shaken.is_connected(_on_hud_shaken):
 		loop.hud_shaken.connect(_on_hud_shaken)
@@ -261,10 +227,9 @@ func _process(_delta: float) -> void:
 		_mute_world(choosing)
 	_refresh_rest_hint()
 	if _rest_hint.visible and Input.is_action_just_pressed(&"interact"):
-		# Rules §8л.13, §8м.3: E in a rest room - «Перемена»'s list, the drum's
-		# circle, or which of the two. Read as the pickups and the talk read it
-		# (the action, not an event: a held key, the bot's press).
-		open_rest()
+		# Rules §8л.13, §8м.3: E in a rest room - the run offers «Перемена»'s list, the drum's circle, or which of the
+		# two. Read as the pickups and the talk read it (the action, not an event: a held key, the bot's press).
+		_director.ask_rest()
 	_refresh_cover()
 
 
@@ -431,10 +396,10 @@ func _on_bark_changed(who: StringName, text: StringName) -> void:
 ## §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the director offers either and no screen or pause
 ## is over the room; not where E belongs to something else (RestChoiceScreen.e_taken: the stairs' way up, a thing).
 func _refresh_rest_hint() -> void:
-	var swap := _director != null and _director.swap_open()
-	var shuffle := _director != null and _director.reorder_open()
-	var shown := (swap or shuffle) and not swap_screen.is_open() and not _screen_up() \
-		and not rest_choice.is_open() \
+	var open: Array[StringName] = _director.rest_open() if _director != null else ([] as Array[StringName])
+	var swap := open.has(RestChoiceScreen.REST_OFFER.SWAP)
+	var shuffle := open.has(RestChoiceScreen.REST_OFFER.REORDER)
+	var shown := (swap or shuffle) and not _screen_up() \
 		and not PauseOverlay.is_menu_open(get_tree()) \
 		and not RestChoiceScreen.e_taken(get_tree())
 	if shown:
@@ -458,7 +423,7 @@ func _refresh_cover() -> void:
 	if under != _hint_under:
 		_hint_under = under
 		hud.set_controls_hint_visible(not _hint_under and _rooms_entered <= HINT_ROOMS)
-	var covered := swap_screen.is_open() or rest_choice.is_open() or _cover_up()
+	var covered := _cover_up()
 	if covered == _covered:
 		return
 	_covered = covered
@@ -474,58 +439,6 @@ func is_covered() -> bool:
 ## The rest room's hint as shown ("" when it is not).
 func rest_hint_text() -> String:
 	return _rest_hint.text if _rest_hint.visible else ""
-
-
-## E in a rest room (§8л.13, §8м.3): «Перемена»'s list, the drum's circle, or
-## with both the choice of the two. False when neither is open.
-func open_rest() -> bool:
-	if _director == null:
-		return false
-	var swap := _director.swap_open()
-	var shuffle := _director.reorder_open()
-	if swap and shuffle:
-		rest_choice.open()
-		return true
-	if swap:
-		return open_swap()
-	if shuffle:
-		return open_reorder()
-	return false
-
-
-## Rules §8м.3: the drum's circle asked of the run (its offer opens the registry's screen).
-func open_reorder() -> bool:
-	return _director != null and _director.offer_reorder()
-
-
-func _on_rest_chosen(id: StringName) -> void:
-	if id == RestChoiceScreen.SWAP:
-		open_swap()
-	elif id == RestChoiceScreen.REORDER:
-		open_reorder()
-
-
-## Rules §8л.13: the list of the upgrades the run has taken, one to swap.
-func open_swap() -> bool:
-	if _director == null or not _director.swap_open():
-		return false
-	# The upgrades taken but «Перемена» itself (director.swap_choices), each with its count.
-	var taken: Dictionary = _director.taken_upgrades()
-	var shown: Array[Dictionary] = []
-	for id: StringName in _director.swap_choices():
-		var card := Upgrades.card(_director.run, id).duplicate()
-		card["count"] = int(taken.get(id, 1))
-		shown.append(card)
-	if shown.is_empty():
-		return false
-	swap_screen.open(shown)
-	return true
-
-
-## The one chosen goes; the director offers three of its kind (upgrade_offered).
-func _on_swap_chosen(id: StringName) -> void:
-	if _director != null:
-		_director.swap_upgrade(id)
 
 
 ## Rules §8л («Разведка путей»): under each way of a fork its rooms in order;

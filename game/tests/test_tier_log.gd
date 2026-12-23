@@ -247,7 +247,7 @@ func test_the_record_of_a_tier() -> bool:
 			OS.delay_msec(200)
 			_director.install_carried(id, chamber)
 		else:
-			_director.scrap_carried()
+			_director.services.purchases.scrap_carried()
 		await physics_frames(2)
 	# The boss: two blows as the cook, a change, one as the cleaner, her fall.
 	await _enter(Tiers.BOSS)
@@ -394,7 +394,7 @@ func test_the_record_of_task_14() -> bool:
 func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	await _build(50)
 	check_eq(_director.state, RunDirector.State.PREPARE, "control: the screen before the climb")
-	check(_director.buy_module(), "a module bought")
+	check(_director.services.purchases.buy_module(), "a module bought")
 	var id := _director.offered_module()
 	var chamber := -1
 	for index in _drum.drum.chamber_count():
@@ -418,8 +418,8 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	# Rules §8в.16в: two purchases - one record, "hp+module", the prices summed.
 	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
 	await _build(100)
-	check(_director.buy_hp(), "the health")
-	check(_director.buy_module(), "and the module")
+	check(_director.services.purchases.buy_hp(), "the health")
+	check(_director.services.purchases.buy_module(), "and the module")
 	id = _director.offered_module()
 	for index in _drum.drum.chamber_count():
 		if _drum.can_install(index, id):

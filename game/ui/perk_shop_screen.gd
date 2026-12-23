@@ -49,8 +49,6 @@ const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
-## A row's words this far in from its edges (the kit's) - RestChoiceScreen's reading of it till it reads the kit.
-const ROW_MARGIN := KIT.ROW_MARGIN
 ## Between the head, its rule, the list and the keys.
 const BLOCK_GAP := 4
 ## The ally's name over his rows.

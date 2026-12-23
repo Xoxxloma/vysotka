@@ -4,7 +4,8 @@
 extends TestCase
 
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
-const DirectorStub := preload("res://tests/stubs/director_stub.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 
 var _signals: Array[StringName] = []
 
@@ -239,7 +240,8 @@ func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 	var screen := ModuleChoiceScreen.new()
 	add_node(screen)
 	await frames(1)
-	screen.open_choice([&"chain", &"stun", &"arson"] as Array[StringName])
+	var none := func(_module: StringName, _chamber: int) -> bool: return false
+	screen.show_offer(INSTALL_OFFER.new([&"chain", &"stun", &"arson"] as Array[StringName], Drum.new(), none, func() -> void: pass))
 	await frames(1)
 	check_eq(screen.selected(), &"chain", "control: the first carried")
 	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
@@ -250,13 +252,14 @@ func test_the_carried_modules_tabs_by_lb_rb() -> bool:
 
 
 func test_the_shop_before_the_climb_by_the_gamepad() -> bool:
-	var answers := DirectorStub.new()
-	add_node(answers)
+	var asked: Array[StringName] = []
+	var buy := func(id: StringName) -> bool:
+		asked.append(id)
+		return true
 	var screen := BeforeClimbScreen.new()
 	add_node(screen)
-	screen.bind(answers)
 	await frames(1)
-	screen.open(1000, 100, 100)
+	screen.show_offer(CLIMB_OFFER.new(1000, 100, 100, [] as Array[StringName], 25, 1, buy))
 	await frames(1)
 	var first := _focus(screen)
 	check(first != null and screen.is_ancestor_of(first), "§8э.2 the first element focused")
@@ -265,5 +268,5 @@ func test_the_shop_before_the_climb_by_the_gamepad() -> bool:
 	check(walked.size() >= 3, "§8э.1 the D-pad reaches its three: %d" % walked.size())
 	screen.module_button().grab_focus()
 	await _pad(JOY_BUTTON_A)
-	check(answers.asked.has(&"buy_module"), "§8э.1 A buys: %s" % [answers.asked])
+	check(asked.has(CLIMB_OFFER.MODULE), "§8э.1 A buys: %s" % [asked])
 	return true

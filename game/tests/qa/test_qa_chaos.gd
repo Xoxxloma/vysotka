@@ -86,7 +86,8 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	return summary
 
 
-## The install screen's answer at random: a chamber (scrap when it is refused), scrap, or leave.
+## The install screen's answer at random: a chamber (scrap when it is refused), scrap, or leave (§8а.11: a module of
+## the tier is not carried - leaving it is its scrap).
 func _install_randomly(rng: RandomNumberGenerator) -> void:
 	match rng.randi_range(0, 2):
 		0:
@@ -95,7 +96,7 @@ func _install_randomly(rng: RandomNumberGenerator) -> void:
 		1:
 			director.scrap()
 		_:
-			director.leave()
+			director.scrap()
 
 
 ## The room helped along: in a fight most of what is alive is killed; a cleared room is left through an open door
@@ -149,8 +150,6 @@ func _shut_window() -> bool:
 ## Which window stands over the room (RunOverlay's, or the pause menu); &"something" when none of them.
 func _window_up() -> StringName:
 	var open: Dictionary[StringName, bool] = {
-		&"rest's choice": overlay.rest_choice.is_open(),
-		&"swap": overlay.swap_screen.is_open(),
 		&"pause menu": PauseOverlay.is_menu_open(tree),
 	}
 	for kind: StringName in SCREENS.TABLE:

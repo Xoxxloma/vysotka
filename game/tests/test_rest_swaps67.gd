@@ -3,6 +3,7 @@
 ## when the hero is all but whole (event/moonshine/swap_from). The record: a "swap" event.
 extends TestCase
 
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const SOURCE := &"test_rest_swaps67"
 const MAIN_SCENE := preload("res://main.tscn")
 const REST_SWAPS := preload("res://run/rest_swaps.gd")
@@ -55,12 +56,12 @@ func _swap_events() -> Array:
 func test_one_swap_a_run_on_a_rest() -> bool:
 	MetaStore.path = META
 	var director := await _stairs(6721)
-	check(not director.swap_open(), "67.2 nothing taken - nothing to give up")
+	check(not director.services.purchases.swap_open(), "67.2 nothing taken - nothing to give up")
 	director.run.upgrades[&"karepin"] = 1
 	director.run.upgrades[&"keen_eye"] = 2
 	check_eq(director.services.purchases.swaps_left(), 1, "67.2 rest/swap_per_run 1 - no card, no perk needed")
-	check(director.swap_open(), "open on a rest")
-	check(director.swap_upgrade(&"keen_eye"), "«Глазомер» given up")
+	check(director.services.purchases.swap_open(), "open on a rest")
+	check(director.services.purchases.swap_upgrade(&"keen_eye"), "«Глазомер» given up")
 	check(not director.run.upgrades.has(&"keen_eye"), "67.2 given up whole - both its levels")
 	check_eq(director.state, RunDirector.State.CHOOSE, "a choice of three in its place")
 	var offered := director.services.rewards.offered_upgrades()
@@ -70,7 +71,7 @@ func test_one_swap_a_run_on_a_rest() -> bool:
 		check_eq(int(director.run.upgrades.get(offered[0], 0)), 1, "67.2 a level under the one given up (2 -> 1)")
 	await physics_frames(2)
 	check_eq(director.services.purchases.swaps_left(), 0, "the run's one spent")
-	check(not director.swap_open(), "67.2 no swap left - none open, a card to give up or not")
+	check(not director.services.purchases.swap_open(), "67.2 no swap left - none open, a card to give up or not")
 	var events := _swap_events()
 	check_eq(events.size(), 1, "the record's swap")
 	if events.size() == 1:
@@ -83,7 +84,7 @@ func test_the_level_after_a_swap() -> bool:
 	MetaStore.path = META
 	var director := await _stairs(6722)
 	director.run.upgrades[&"karepin"] = 3
-	check(director.swap_upgrade(&"karepin"), "a card at 3 given up")
+	check(director.services.purchases.swap_upgrade(&"karepin"), "a card at 3 given up")
 	var offered := director.services.rewards.offered_upgrades()
 	if not offered.is_empty():
 		director.services.rewards.take_upgrade(offered[0])
@@ -150,19 +151,21 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	check_eq(_row_ids(), [&"opt_1"], "75 % - his drink as before")
 	health.heal(health.max_hp)
 	var offered := [false]
-	var on_offer := func() -> void: offered[0] = true
-	_director.swap_offered.connect(on_offer)
+	var on_offer := func(offer: Offer) -> void: offered[0] = offered[0] or offer.kind == SWAP_OFFER.KIND
+	_director.offer_due.connect(on_offer)
 	check(_director.services.events.choose_event(&"opt_2"), "the swap chosen")
-	_director.swap_offered.disconnect(on_offer)
+	await frames(1)
+	_director.offer_due.disconnect(on_offer)
 	check(offered[0], "67.2 his swap offered (the overlay's list)")
-	check(_director.swap_open(), "open in his room, no rest")
-	check(_director.swap_upgrade(&"karepin"), "a card given up")
+	check(_director.services.purchases.swap_open(), "open in his room, no rest")
+	var overlay := _scene.get(&"overlay") as RunOverlay
+	check((overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen).choose(&"karepin"), "a card given up")
 	var cards := _director.services.rewards.offered_upgrades()
 	if not cards.is_empty():
 		_director.services.rewards.take_upgrade(cards[0])
 	await physics_frames(2)
 	check_eq(_director.services.purchases.swaps_left(), 1, "67.2 his own - the run's rest swap untouched")
-	check(not _director.swap_open(), "once")
+	check(not _director.services.purchases.swap_open(), "once")
 	var events := _swap_events()
 	check(events.size() == 1 and str(events[0].get("where", "")) == "moonshiner", "the record: where - the moonshiner")
 	return true

@@ -56,7 +56,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	director.module_choice_offered.connect(func(ids: Array[StringName]) -> void: offered.append(ids))
 	check(director.start_pick_due(), "§8у.13 «Стартовый выбор» bought: due")
 	director.services.doors.on_door_entered(&"next")
-	check(director.is_start_pick() and director.state == RunDirector.State.INSTALL, "§8у.13 at the shelter's door: the choice")
+	check(director.services.talks.start_pick_open and director.state == RunDirector.State.INSTALL, "§8у.13 at the shelter's door: the choice")
 	check(not offered.is_empty(), "the module choice screen asked")
 	if offered.is_empty():
 		return true
@@ -69,7 +69,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	check(other != &"", "control: another module to pick")
 	var chamber: int = director.services.talks.impulse_chamber()
 	director.install_carried(other, 0)
-	check(not director.is_start_pick(), "chosen")
+	check(not director.services.talks.start_pick_open, "chosen")
 	var drum: DrumController = director.ctx.drum
 	check_eq(drum.drum.module_at(chamber), other, "§8у.13 the starting chamber the player's pick in place of «Импульс»")
 	check(director.state != RunDirector.State.INSTALL, "and out of the shelter")
@@ -85,9 +85,9 @@ func test_start_pick_scrap_or_esc_keeps_impulse() -> bool:
 	var drum: DrumController = director.ctx.drum
 	var before := drum.drum.module_ids()
 	director.services.doors.on_door_entered(&"next")
-	check(director.is_start_pick(), "control: the choice")
-	director.scrap_carried()
-	check(not director.is_start_pick(), "§8у.13 Esc / scrap: none chosen")
+	check(director.services.talks.start_pick_open, "control: the choice")
+	director.services.purchases.scrap_carried()
+	check(not director.services.talks.start_pick_open, "§8у.13 Esc / scrap: none chosen")
 	check_eq(drum.drum.module_ids(), before, "«Импульс Гарина» kept")
 	return true
 

@@ -160,7 +160,7 @@ call | game/run/run_log_bosses.gd | 1 | game-developer | step 3
 call | game/run/run_log_profile.gd | 5 | game-developer | step 3
 call | game/tests/qa/qa_base.gd | 2 | game-qa-setup | step 6
 call | game/tests/qa/qa_first_load_child.gd | 7 | game-qa-setup | step 6
-call | game/tests/qa/test_qa_augments.gd | 7 | game-qa-setup | step 6
+call | game/tests/qa/test_qa_augments.gd | 6 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss.gd | 12 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss_cleaner.gd | 5 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss_concierge.gd | 5 | game-qa-setup | step 6
@@ -179,11 +179,11 @@ call | game/tests/qa/test_qa_kadrovik72.gd | 1 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_loop10.gd | 7 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_meta18.gd | 17 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_meta18_armour.gd | 2 | game-qa-setup | step 6
-call | game/tests/qa/test_qa_modules7.gd | 23 | game-qa-setup | step 6
+call | game/tests/qa/test_qa_modules7.gd | 17 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_music47.gd | 8 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_perks17_shop.gd | 34 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_power33.gd | 6 | game-qa-setup | step 6
-call | game/tests/qa/test_qa_psychosis10.gd | 47 | game-qa-setup | step 6
+call | game/tests/qa/test_qa_psychosis10.gd | 43 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_red5.gd | 1 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_rewards.gd | 16 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_shelter16_people.gd | 6 | game-qa-setup | step 6
@@ -1444,7 +1444,7 @@ layer-frame | game/rooms/env_target.gd | 4 | game-developer | step 4
 layer-frame | game/run/run_director.gd | 16 | game-developer | step 3
 layer-frame | game/story/story_director.gd | 12 | game-developer-3 | step 5
 layer-frame | game/ui/game_hud.gd | 8 | game-developer-3 | step 5
-layer-frame | game/ui/run_overlay.gd | 13 | game-developer-3 | step 5
+layer-frame | game/ui/run_overlay.gd | 9 | game-developer-3 | step 5
 layer-frame | game/waves/wave_director.gd | 2 | game-developer | step 2
 legacy-knobs | drum/cooldown_scale | 1 | game-qa-setup | step 6
 legacy-knobs | drum/wheel | 1 | game-qa-setup | step 6
@@ -1937,10 +1937,10 @@ pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 47 | game-developer | step 3
 pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
-pub-size | game/run/director/purchases.gd | 47 | game-developer | step 3
+pub-size | game/run/director/purchases.gd | 45 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 131 | game-developer | step 3
+pub-size | game/run/run_director.gd | 120 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3

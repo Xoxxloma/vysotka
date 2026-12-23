@@ -1,13 +1,9 @@
 ## «Перемена» (§8л.13): in a rest room, the list of upgrades taken; the one chosen goes and the usual choice of three
 ## of its kind (§8б.14, CardChoiceScreen), a level lower, comes in its place. Once a rest, tree paused; Esc/B/Start
-## - no swap. Frame and heading in Palette.UI_HEAD. The owner opens it with open() and hears chosen() or closed().
+## - no swap. Frame and heading in Palette.UI_HEAD. The screen of the run's swap offer (ui/screens.gd): its cards, the
+## one chosen its answer, shut - closed.
 class_name UpgradeSwapScreen
-extends Control
-
-## The upgrade `id` to give up for a choice of three.
-signal chosen(id: StringName)
-## Shut without a swap.
-signal closed
+extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
@@ -23,7 +19,10 @@ const LEVEL := preload("res://ui/card_level.gd")
 ## The level's column by a row's name: the marks and «ур. N», the same width in every row.
 const LEVEL_WIDTH := 130.0
 const INK := Palette.UI_HEAD
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 
+## The offer shown (null while shut).
+var _offer: SWAP_OFFER
 var _ids: Array[StringName] = []
 var _rows: Array[Button] = []
 var _frozen_before: bool = false
@@ -71,12 +70,17 @@ func _input(event: InputEvent) -> void:
 			_rows[clampi(index + step, 0, _rows.size() - 1) if index >= 0 else 0].grab_focus()
 
 
-## Shows the upgrades taken: each {"id", "title", "line", "count"} (Upgrades.card; a bare count is read as
-## its level).
-func open(cards: Array[Dictionary]) -> void:
+## Shows the swap offer's upgrades: each {"id", "title", "line", "count"} (Upgrades.card; a bare count is read as
+## its level). Another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var swap := offer as SWAP_OFFER
+	if swap == null:
+		return false
+	_offer = swap
 	_title.text = Strings.of(TITLE)
 	_subtitle.text = Strings.of(SUBTITLE)
-	_fill(cards)
+	_fill(swap.cards)
+	return true
 
 
 func _fill(cards: Array[Dictionary]) -> void:
@@ -100,15 +104,13 @@ func _fill(cards: Array[Dictionary]) -> void:
 		_rows[0].grab_focus()
 
 
+## Shut with no swap: its offer closed.
 func close() -> void:
 	if not visible:
 		return
-	_hide()
-	closed.emit()
-
-
-func is_open() -> bool:
-	return visible
+	var offer := _hide()
+	if offer != null:
+		offer.close()
 
 
 ## The upgrades on the list, in order.
@@ -120,19 +122,25 @@ func row(id: StringName) -> Button:
 	return _list.get_node_or_null(NodePath("Row_%s" % id)) as Button
 
 
-## Gives up `id`: chosen(), the list shut (the owner opens the choice of three).
+## Gives up `id`: the list shut, its offer answered (the run opens the choice of three).
 func choose(id: StringName) -> bool:
 	if not visible or not _ids.has(id):
 		return false
-	_hide()
-	chosen.emit(id)
+	var offer := _hide()
+	if offer != null:
+		offer.choose(id)
 	return true
 
 
-func _hide() -> void:
+## Shut: the tree as it was; the offer it showed (null none).
+func _hide() -> SWAP_OFFER:
 	visible = false
 	get_tree().paused = _frozen_before
 	_frozen_before = false
+	_shut_hold()
+	var offer := _offer
+	_offer = null
+	return offer
 
 
 func _row(id: StringName, card: Dictionary) -> Button:

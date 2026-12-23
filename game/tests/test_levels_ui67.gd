@@ -2,6 +2,7 @@
 ## hints and its ring «до щелчка», the exchange's rows and the summary's «ОТКРЫТО».
 extends TestCase
 
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const PIPS := preload("res://ui/level_pips.gd")
@@ -153,7 +154,7 @@ func test_the_exchange_rows_wear_their_level() -> bool:
 		{"id": &"karepin", "title": "Карепин", "line": "урон удара +45%", "level": 2},
 		{"id": &"synapse", "title": "Синапс", "line": "+1 заряд рывка", "level": 1},
 	]
-	swap.open(cards)
+	swap.show_offer(SWAP_OFFER.new(cards))
 	await frames(1)
 	var row := swap.row(&"karepin")
 	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null

@@ -6,6 +6,7 @@ extends TestCase
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const KIT := preload("res://ui/perk_shop_kit.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 
 ## §8л.5: the screen holds the input the frame it shuts (core/modal_hold.gd).
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
@@ -454,9 +455,10 @@ func test_the_swap_list() -> bool:
 	var swap := add_node(UpgradeSwapScreen.new()) as UpgradeSwapScreen
 	await frames(1)
 	var gone: Array[StringName] = []
-	swap.chosen.connect(func(id: StringName) -> void: gone.append(id))
-	swap.open([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 2},
+	var first := SWAP_OFFER.new([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 2},
 		{"id": &"synapse", "title": "Синапс", "line": "y", "count": 1}] as Array[Dictionary])
+	first.chosen.connect(func(id: StringName) -> void: gone.append(id))
+	swap.show_offer(first)
 	await frames(1)
 	check(swap.is_open() and tree.paused, "§8л.13 the list, the game paused")
 	check_eq(swap.ids(), [&"karepin", &"synapse"] as Array[StringName], "the upgrades taken")
@@ -464,7 +466,9 @@ func test_the_swap_list() -> bool:
 	await _key(KEY_ENTER)
 	check_eq(gone, [&"synapse"] as Array[StringName], "S, Enter: that one goes")
 	check(not swap.is_open() and not tree.paused, "the list shut for the choice of three")
-	swap.open([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 1}] as Array[Dictionary])
+	var second := SWAP_OFFER.new([{"id": &"karepin", "title": "Карепин", "line": "x", "count": 1}] as Array[Dictionary])
+	second.chosen.connect(func(id: StringName) -> void: gone.append(id))
+	swap.show_offer(second)
 	await frames(1)
 	await _key(KEY_ESCAPE)
 	check(not swap.is_open() and gone.size() == 1, "Esc: no swap")

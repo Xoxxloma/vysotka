@@ -7,6 +7,7 @@ const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const SOURCE := &"test_levels_wired67"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
 const META := "user://test_levels_wired67_meta.cfg"
@@ -74,11 +75,12 @@ func test_a_swap_s_cards_come_a_level_under() -> bool:
 	_director.run.upgrades[&"karepin"] = 3
 	Upgrades.apply(_director.run.upgrades)
 	var overlay := _overlay()
-	check(overlay.open_swap(), "the exchange's list open")
-	var row := overlay.swap_screen.row(&"karepin")
+	check(_director.ask_rest(), "the exchange's list open")
+	var swap := overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen
+	var row := swap.row(&"karepin")
 	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
 	check(pips != null and PIPS.glyphs(pips.marks()) == "●●●", "the row: «Карепин» held at 3, ●●●")
-	overlay.swap_screen.choose(&"karepin")
+	swap.choose(&"karepin")
 	await physics_frames(2)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "the choice of three in its place")
 	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
@@ -115,8 +117,9 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	check(_director.services.events.choose_event(&"opt_2"), "his exchange chosen")
 	await physics_frames(2)
 	var overlay := _overlay()
-	check(overlay.swap_screen.is_open(), "his list open")
-	overlay.swap_screen.choose(&"karepin")
+	var swap := overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen
+	check(swap.is_open(), "his list open")
+	swap.choose(&"karepin")
 	await physics_frames(2)
 	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and not shown.is_empty(), "his choice of three")

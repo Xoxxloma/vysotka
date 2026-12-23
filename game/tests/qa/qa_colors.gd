@@ -764,8 +764,6 @@ func owner_of(node: Node) -> StringName:
 						return &"drum_overclock"
 			if walker == hud.drum_widget:
 				return &"drum"
-			if walker.get_parent() != null and String(walker.name).begins_with("Chamber") and overlay.install_screen.is_ancestor_of(walker):
-				return &"drum"
 			if walker == hud.psychosis_bar:
 				return &"psychosis"
 			# The flash and warp of a discharge (CursedFlash): the glitch's.

@@ -9,6 +9,8 @@ const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SoakStyles := preload("res://tests/soak/soak_styles.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 var _scene: Node
 
@@ -57,7 +59,8 @@ func _overlay() -> RunOverlay:
 
 func _rest_screens_open() -> bool:
 	var overlay := _overlay()
-	return overlay.swap_screen.is_open() or overlay.rest_choice.is_open() or overlay.screen(REORDER_OFFER.KIND).is_open()
+	return overlay.screen(SWAP_OFFER.KIND).is_open() or overlay.screen(REST_OFFER.KIND).is_open() \
+		or overlay.screen(REORDER_OFFER.KIND).is_open()
 
 
 ## The stairs: E at their card - its choice, one taken; E at their way up - the tier's room 1.
@@ -100,7 +103,7 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	MetaPerks.open_tier(2)
 	# The first run: plain.
 	var first := await _run(5181)
-	check(not first.swap_open() and not first.reorder_open(), "control: the first run has no rest's purchase")
+	check(first.rest_open().is_empty(), "control: the first run has no rest's purchase")
 	await _card_then_the_way_up(first, "run 1")
 	# The second, in the same tree: «Перемена» taken (the teacher's, earned by then), a card to give up.
 	_drop_scene()
@@ -111,18 +114,19 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	# «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
 	second.run.upgrades[&"karepin"] = 1
 	await physics_frames(3)
-	check(second.swap_open(), "control: «Перемена» open on the stairs (a rest room)")
+	check(second.rest_open().has(REST_OFFER.SWAP), "control: «Перемена» open on the stairs (a rest room)")
 	# Elsewhere on the stairs E is the rest's still: its hint, its screen.
 	check(_overlay().rest_hint_text() != "", "the rest's hint away from the card and the way up")
 	await _press_e()
-	check(_overlay().swap_screen.is_open(), "§8л.13 E elsewhere on the stairs: «Перемена»'s list as before")
+	var swap := _overlay().screen(SWAP_OFFER.KIND) as UpgradeSwapScreen
+	check(swap.is_open(), "§8л.13 E elsewhere on the stairs: «Перемена»'s list as before")
 	# Shut from an idle frame, as a key shuts it: lifted inside a physics tick, the pause
 	# re-adds each awake body to the space's list (a «p_elem->_root» ERROR each).
 	await frames(1)
-	_overlay().swap_screen.close()
+	swap.close()
 	await physics_frames(3)
 	check(not _rest_screens_open() and not tree.paused, "control: its list shut, nothing swapped")
-	check(second.swap_open(), "control: «Перемена» still open")
+	check(second.rest_open().has(REST_OFFER.SWAP), "control: «Перемена» still open")
 	await _card_then_the_way_up(second, "run 2 with «Перемена»")
 	return true
 

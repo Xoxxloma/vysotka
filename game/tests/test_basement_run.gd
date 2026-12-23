@@ -272,13 +272,13 @@ func test_the_purchases_in_a_talk() -> bool:
 	check_eq(_director.state, RunDirector.State.INSTALL, "its install screen")
 	check(not engineer.is_talking() and _director.talking_ally() == null, "R-83 the talk ended with it")
 	check(_director.in_basement(), "in the basement still")
-	check(_director.scrap_carried(), "control: put in nowhere")
+	check(_director.services.purchases.scrap_carried(), "control: put in nowhere")
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.BASEMENT, "§8з.3 back in the basement")
 	check(not tree.paused, "the game goes on")
 	check(_player.control_enabled, "the hero free")
 	check_eq(engineer.offer_text(), "Модуль — куплено", "spent too")
-	check_eq(_director.climb_bought_items(), [RunDirector.CLIMB_HP, RunDirector.CLIMB_MODULE] as Array[StringName], "two a run")
+	check_eq(_director.services.purchases.climb_bought, [RunDirector.CLIMB_HP, RunDirector.CLIMB_MODULE] as Array[StringName], "two a run")
 	return true
 
 
@@ -293,7 +293,7 @@ func test_short_of_scrap_nothing_sells() -> bool:
 	await _to_choice()
 	await _tap(&"interact")
 	check_eq(MetaStore.scrap(), 30, "nothing paid")
-	check(_director.climb_bought_items().is_empty(), "nothing bought")
+	check(_director.services.purchases.climb_bought.is_empty(), "nothing bought")
 	check(not doctor.is_talking(), "E ends it")
 	return true
 

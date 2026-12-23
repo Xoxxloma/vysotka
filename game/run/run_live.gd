@@ -147,6 +147,16 @@ func host() -> Actor:
 	return null
 
 
+## §8л.13, §8м.3: what a rest room has open now - «Перемена» (&"swap"), «Перестановка» (&"reorder"), both or none.
+func rest_open() -> Array[StringName]:
+	return []
+
+
+## E in a rest room: what is open there offered (offer_due); true - a screen took it.
+func ask_rest() -> bool:
+	return false
+
+
 ## The upgrades the run has taken (id -> level).
 func taken_upgrades() -> Dictionary[StringName, int]:
 	return {}

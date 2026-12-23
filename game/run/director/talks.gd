@@ -9,16 +9,18 @@ signal house_plate(lines: Array[String], low: bool)
 ## Rules §8и.3: the talk's ally and a bark of the three (the director's talk_changed, bark_changed).
 signal talk_changed(ally: BasementAlly)
 signal bark_changed(who: StringName, text: StringName)
-## Rules §8у.13: the start's pick offered (the director's module_choice_offered).
+## Rules §8у.13: the start's pick offered (offer_due), the same for the record (the director's module_choice_offered).
 signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8ч: a note laid (the director's note_dropped).
 signal note_dropped(note: int)
-## A choice offered (П11: the director's offer_due) - the screen of one of the three (§8л.5), a note picked up (§8ч.1).
+## A choice offered (П11: the director's offer_due) - the screen of one of the three (§8л.5), a note picked up (§8ч.1),
+## the start's pick (§8у.13).
 signal offer_due(offer: Offer)
 
 const TalksPort := preload("res://run/director/talks_port.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const NOTE_OFFER := preload("res://run/director/note_offer.gd")
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 const LIVE := TalksPort.LIVE
 
 ## Rules §8и.5: the line of a purchase on the talk's panel - the
@@ -59,6 +61,8 @@ var house_plate_seen: bool = false
 var start_pick_open: bool = false
 var start_picked: bool = false
 var start_pick_door: StringName = &""
+## Its offer while open (null none): closed as the choice is made, whoever made it.
+var _pick_offer: INSTALL_OFFER
 ## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
 var notes_dropped: int = 0
 ## The covered start waits for the shelter's warm-up (every kind in the dark, one a frame).
@@ -436,12 +440,21 @@ func _start_pick_pool() -> Array[StringName]:
 	return out
 
 
+## §8у.13: the start's pick offered at the shelter's door `door` - the module screen answers it (take_start_pick); taken
+## by nobody it passes by and the run waits in INSTALL (the director's install, scrap answer).
 func offer_start_pick(door: StringName) -> void:
 	start_picked = true
 	start_pick_open = true
 	start_pick_door = door
 	port.to_state(LIVE.State.INSTALL)
-	module_choice_offered.emit(_start_pick_pool())
+	_pick_offer = INSTALL_OFFER.new(_start_pick_pool(), port.drum().drum,
+		func(module_id: StringName, _chamber: int) -> bool: return take_start_pick(module_id),
+		func() -> void: take_start_pick(&""))
+	_pick_offer.start_pick = true
+	_pick_offer.house_guard = house_guard()
+	module_choice_offered.emit(_pick_offer.modules.duplicate())
+	offer_due.emit(_pick_offer)
+	_pick_offer.after_sent()
 
 
 ## The chosen module in place of «Импульс Гарина» (its chamber; the first module
@@ -451,6 +464,10 @@ func take_start_pick(module_id: StringName) -> bool:
 	if not start_pick_open:
 		return false
 	start_pick_open = false
+	var offer := _pick_offer
+	_pick_offer = null
+	if offer != null:
+		offer.close()
 	if module_id != &"" and module_id != IMPULSE and _start_pick_pool().has(module_id):
 		var chamber := impulse_chamber()
 		var drum := port.drum()
