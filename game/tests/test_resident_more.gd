@@ -221,8 +221,8 @@ func test_the_stray_thing_after_breakthrough_two() -> bool:
 	check(thing.get_node_or_null(^"ColdLight") != null, "§8ш.7 a faint cold light over it")
 	var line := (_scene.get(&"overlay") as RunOverlay).hud.get_room_text()
 	check(line.contains(Strings.of(&"ROOM_STRAY")) and not line.split(" · дальше")[0].contains(Strings.of(&"ROOM_EVENT")), "§8ш.7 the HUD «находка», no resident: %s" % line)
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
+	var player := _scene.get(&"player") as Player
+	player.teleport(thing.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§8ш.7 «E — осмотреть»: %s" % (hint.text if hint != null else "none"))

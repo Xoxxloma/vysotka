@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_fire_look51"
+const FireLook := preload("res://enemies/fire_look.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
 
@@ -61,7 +62,7 @@ func test_its_fire_lies_on_its_zone_and_stands_inside_it() -> bool:
 		var label := "the whole circle" if cut == INF else "a circle cut by a wall"
 		var puddle := _puddle(arena, at, outline, radius)
 		await physics_frames(2)
-		var fire := puddle.look()
+		var fire := puddle.look() as FireLook
 		check(fire != null, "%s: its look" % label)
 		if fire == null:
 			continue
@@ -75,7 +76,7 @@ func test_its_fire_lies_on_its_zone_and_stands_inside_it() -> bool:
 				zone = zone.expand(point)
 			check(absf(box.position.x - zone.position.x) < 0.02 and absf(box.position.z - zone.position.y) < 0.02 and absf(box.end.x - zone.end.x) < 0.02 and absf(box.end.z - zone.end.y) < 0.02, "%s: the fuel's shape the zone's own: %s over %s" % [label, box, zone])
 			check(box.position.y > 0.0 and box.end.y < 0.1, "%s: lying on the floor" % label)
-		var feet: PackedVector3Array = fire.call(&"tongue_feet")
+		var feet: PackedVector3Array = fire.tongue_feet()
 		check(feet.size() >= 10, "%s: tongues standing over it: %d" % [label, feet.size()])
 		var outside := 0
 		for foot in feet:
@@ -102,11 +103,11 @@ func test_its_colours_the_danger_s() -> bool:
 	var at := Vector3(2.0, 0.0, 1.0)
 	var puddle := _puddle(arena, at, _circle(at, 1.5), 1.5)
 	await physics_frames(2)
-	var fire := puddle.look()
+	var fire := puddle.look() as FireLook
 	if fire == null:
 		check(false, "control: its look")
 		return true
-	var materials: Array = fire.call(&"materials")
+	var materials: Array = fire.materials()
 	check_eq(materials.size(), 2, "control: the fuel's and the tongues' materials")
 	for material: ShaderMaterial in materials:
 		for key: StringName in [&"core_color", &"fire_color", &"edge_color"]:
@@ -138,16 +139,16 @@ func test_it_flares_burns_sinks_and_dies_out_after_its_time() -> bool:
 	var puddle := _puddle(arena, at, _circle(at, 1.5), 1.5)
 	var look := FirePuddle.FIRE_LOOK
 	await seconds(0.25)
-	var fire := puddle.look()
+	var fire := puddle.look() as FireLook
 	if fire == null:
 		check(false, "control: its look")
 		return true
-	check(float(fire.call(&"burning")) > 1.1, "a flare as the bottle breaks: %.2f" % float(fire.call(&"burning")))
+	check(float(fire.burning()) > 1.1, "a flare as the bottle breaks: %.2f" % float(fire.burning()))
 	await seconds(1.0)
-	check_near(float(fire.call(&"burning")), 1.0, "burning", 0.08)
+	check_near(float(fire.burning()), 1.0, "burning", 0.08)
 	# 2.6 s of its 3: sinking, and a puddle still.
 	await seconds(1.35)
-	var sunk := float(fire.call(&"burning"))
+	var sunk := float(fire.burning())
 	check(sunk < 0.9 and sunk >= look.LOW - 0.02, "over its last second it sinks: %.2f" % sunk)
 	check(puddle.is_in_group(FirePuddle.GROUP) and puddle.covers(at) and not puddle.is_out(), "and burns still: a puddle")
 	var hp := player.health.hp
@@ -156,10 +157,10 @@ func test_it_flares_burns_sinks_and_dies_out_after_its_time() -> bool:
 	check(player.health.hp < hp, "its last tick still hurts (hp %.0f -> %.0f)" % [hp, player.health.hp])
 	check(puddle.is_out() and not puddle.is_in_group(FirePuddle.GROUP), "its time over: no puddle any more")
 	check(not puddle.covers(at), "it covers nothing")
-	check(bool(fire.call(&"is_out")), "its look dying out")
+	check(bool(fire.is_out()), "its look dying out")
 	hp = player.health.hp
 	await seconds(look.OUT_SEC + 0.1)
-	check_near(float(fire.call(&"burning")), 0.0, "its tongues gone %.1f s after" % look.OUT_SEC, 0.02)
+	check_near(float(fire.burning()), 0.0, "its tongues gone %.1f s after" % look.OUT_SEC, 0.02)
 	check(is_instance_valid(fire) and is_instance_valid(puddle), "embers and smoke a moment more")
 	for name: String in ["Embers", "Smoke"]:
 		check(not (fire.get_node(NodePath(name)) as CPUParticles3D).emitting, "its %s rise no more" % name.to_lower())

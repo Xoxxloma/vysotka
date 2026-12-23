@@ -378,13 +378,13 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	var hp := _player.health.hp
 	var most := _player.health.max_hp
 	_director.services.rewards.offer_upgrades([&"serum", &"nobrakes", &"nanorem"] as Array[StringName])
-	_director.call(&"set_state", RunDirector.State.CHOOSE)
+	_director.set_state(RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"serum"), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
 	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
 	_director.services.rewards.offer_upgrades([&"nobrakes"] as Array[StringName])
-	_director.call(&"set_state", RunDirector.State.CHOOSE)
+	_director.set_state(RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"nobrakes"), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
 	return true
@@ -632,7 +632,7 @@ func test_a_card_taken_at_its_offered_level() -> bool:
 	var before := Tuning.f(&"fists/damage_scale", 1.0)
 	Upgrades.offer_levels(_director.run, {&"karepin": 2})
 	_director.services.rewards.offer_upgrades([&"karepin"] as Array[StringName])
-	_director.call(&"set_state", RunDirector.State.CHOOSE)
+	_director.set_state(RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"karepin"), "control: «Карепин» taken")
 	check_eq(_director.run.upgrades.get(&"karepin"), 2, "task 67 taken at «ур. 2»")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0) - before, 0.3, "its level 2's +0.3 (power 1)", 0.001)

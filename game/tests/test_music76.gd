@@ -52,7 +52,7 @@ func _music() -> MusicDirector:
 
 
 func _step(music: MusicDirector, seconds: float) -> void:
-	music.call(&"_process", seconds)
+	music._process(seconds)
 
 
 func _knob(key: StringName, value: float) -> void:

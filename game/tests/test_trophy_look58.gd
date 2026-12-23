@@ -76,8 +76,8 @@ func _dash() -> void:
 	await seconds(0.3)
 
 
-func _chain() -> Node:
-	return _trophies.find_child("ChainLook", false, false)
+func _chain() -> CHAIN:
+	return _trophies.find_child("ChainLook", false, false) as CHAIN
 
 
 func _links() -> Array[Node]:
@@ -106,9 +106,9 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	if chain == null:
 		return true
 	check(_links().is_empty(), "§8яф.14 one alone: no link")
-	var cuff := chain.call(&"cuff_of", first) as MeshInstance3D
+	var cuff := chain.cuff_of(first)
 	check(cuff != null and cuff.is_inside_tree(), "task 58: one alone is seen coupled all the same - a cuff of links round it")
-	check(chain.call(&"cuff_of", far) == null, "the one not coupled: none")
+	check(chain.cuff_of(far) == null, "the one not coupled: none")
 	if cuff != null:
 		await physics_frames(2)
 		check(Flat.distance(cuff.global_position, first.global_position) < 0.05 and cuff.global_position.y < 0.2, "the cuff on the floor under it: %s" % cuff.global_position)
@@ -127,7 +127,7 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	await physics_frames(2)
 	var links := _links()
 	check_eq(links.size(), 1, "§8яф.14 a link between the two")
-	check(chain.call(&"cuff_of", second) != null, "a cuff on the second too")
+	check(chain.cuff_of(second) != null, "a cuff on the second too")
 	if links.size() == 1:
 		var link := links[0] as MeshInstance3D
 		var middle := (Flat.of(first.global_position) + Flat.of(second.global_position)) * 0.5
@@ -140,7 +140,7 @@ func test_coupling_one_alone_wears_a_cuff_two_a_link_between_them() -> bool:
 	# The trophy gone: all gone.
 	Events.door_taken.emit(Door.KIND_NEXT)
 	await physics_frames(2)
-	check(_links().is_empty() and chain.call(&"cuff_of", first) == null and chain.call(&"cuff_of", second) == null, "a door: no link, no cuff")
+	check(_links().is_empty() and chain.cuff_of(first) == null and chain.cuff_of(second) == null, "a door: no link, no cuff")
 	return true
 
 
@@ -156,15 +156,15 @@ func test_coupling_a_share_flares_those_that_took_it_not_the_one_struck() -> boo
 	if chain == null:
 		check(false, "«Сцепка»'s look under the trophies")
 		return true
-	check_near(float(chain.call(&"surge_of", second)), 0.0, "control: no flare before a blow")
+	check_near(chain.surge_of(second), 0.0, "control: no flare before a blow")
 	first.hurtbox.take_hit(PlayerDamage.hit(100.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, &""))
-	check(float(chain.call(&"surge_of", second)) > 0.9 and float(chain.call(&"surge_of", third)) > 0.9, "§8яф.14 a flare on each a share landed on")
-	check_near(float(chain.call(&"surge_of", first)), 0.0, "not on the one struck: it took the blow itself")
+	check(chain.surge_of(second) > 0.9 and chain.surge_of(third) > 0.9, "§8яф.14 a flare on each a share landed on")
+	check_near(chain.surge_of(first), 0.0, "not on the one struck: it took the blow itself")
 	await physics_frames(2)
-	var cuff := chain.call(&"cuff_of", second) as MeshInstance3D
+	var cuff := chain.cuff_of(second)
 	check(cuff != null and float(cuff.get_instance_shader_parameter(&"surge")) > 0.3, "its cuff flares white")
 	await seconds(0.5)
-	check_near(float(chain.call(&"surge_of", second)), 0.0, "the flare is short", 0.01)
+	check_near(chain.surge_of(second), 0.0, "the flare is short", 0.01)
 	return true
 
 

@@ -9,6 +9,7 @@ extends TestCase
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital_cracks33"
+const CAPITAL := preload("res://run/decrees/capital.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -36,7 +37,7 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-func _capital(tier: int) -> Decree:
+func _capital(tier: int) -> CAPITAL:
 	_knob(&"decree/force", 1.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
@@ -58,7 +59,7 @@ func _capital(tier: int) -> Decree:
 			_director.start_room()
 			await physics_frames(3)
 			var decree := _director.decree()
-			return decree if decree != null and decree.id == Decree.CAPITAL else null
+			return decree as CAPITAL if decree != null and decree.id == Decree.CAPITAL else null
 	return null
 
 
@@ -119,8 +120,8 @@ func test_the_guard_puts_nobody_off_a_cracked_section() -> bool:
 		var on_unstuck := func(enemy: Node, _info: Dictionary) -> void: unstuck.append(enemy.get_instance_id())
 		Events.enemy_unstuck.connect(on_unstuck)
 		var cracked: Array[int] = [k]
-		decree.call(&"warn_group", cracked)
-		var marked := decree.layout.has_method(&"on_crack") and bool(decree.layout.call(&"on_crack", rect.get_center()))
+		decree.warn_group(cracked)
+		var marked := decree.layout.on_crack(rect.get_center())
 		var fell := false
 		for frame in roundi((decree.knob(&"decree/capital_warn") + 0.5) * 60.0):
 			await physics_frames(1)
@@ -132,6 +133,6 @@ func test_the_guard_puts_nobody_off_a_cracked_section() -> bool:
 		check(fell, "33.11c %s: it fell with the section" % place)
 		check(not unstuck.has(free_id), "33.11c %s: the free one walked off, not put off" % place)
 		check(marked, "33.11c %s: the cracked section on the layout's cracks" % place)
-		check(decree.layout.has_method(&"on_crack") and not bool(decree.layout.call(&"on_crack", rect.get_center())), "33.11c %s: fallen, no crack there" % place)
+		check(not decree.layout.on_crack(rect.get_center()), "33.11c %s: fallen, no crack there" % place)
 		_close()
 	return true

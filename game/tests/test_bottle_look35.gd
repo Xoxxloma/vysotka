@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_bottle_look35"
+const FireLook := preload("res://enemies/fire_look.gd")
 
 var _broke: Array[Vector3] = []
 
@@ -137,10 +138,10 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	var puddle := arena.find_child("FirePuddle", true, false) as FirePuddle
 	check(puddle != null, "control: its puddle")
 	if puddle != null:
-		var fire := puddle.look()
+		var fire := puddle.look() as FireLook
 		check(fire != null, "§8яп.5 fire over its puddle (FireLook)")
 		if fire != null:
-			check(not (fire.call(&"tongue_feet") as PackedVector3Array).is_empty(), "its tongues standing over it")
+			check(not (fire.tongue_feet() as PackedVector3Array).is_empty(), "its tongues standing over it")
 			var smoke := fire.get_node_or_null(^"Smoke") as CPUParticles3D
 			check(smoke != null and smoke.emitting, "and its smoke")
 			# §7а: a lying zone in its material - burning fuel; no red fill.

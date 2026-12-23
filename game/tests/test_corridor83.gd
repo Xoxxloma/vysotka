@@ -153,11 +153,11 @@ func test_the_hero_keeps_to_the_line() -> bool:
 	hero.global_position = Vector3(hero.global_position.x, 0.0, line + 1.0)
 	await physics_frames(2)
 	check_near(hero.global_position.z, line, "put off it - back on it", 0.01)
-	var room := _room()
-	room.call(&"turn", -1.0)
+	var room := _room() as ROOM
+	room.turn(-1.0)
 	await physics_frames(2)
 	check(hero.get_aim_direction().is_equal_approx(Vector3.LEFT), "§8яяа.3 his blows look left: %s" % hero.get_aim_direction())
-	room.call(&"turn", 1.0)
+	room.turn(1.0)
 	await physics_frames(2)
 	check(hero.get_aim_direction().is_equal_approx(Vector3.RIGHT), "and right: %s" % hero.get_aim_direction())
 	return true

@@ -48,14 +48,14 @@ func test_nearer_in_the_basement_and_far_again_out_of_it() -> bool:
 	check(director.in_basement(), "control: the run begins in the basement")
 	check(rig.close, "§8з the camera nearer there")
 	# The hero by the south wall: in the frame, not behind a wall.
-	player.call(&"teleport", Vector3(0.0, 0.0, arena.layout.size.y * 0.5 - 0.8))
+	player.teleport(Vector3(0.0, 0.0, arena.layout.size.y * 0.5 - 0.8))
 	await frames(30)
 	var camera := tree.root.get_camera_3d()
 	var on_screen := camera.unproject_position(player.global_position + Vector3(0.0, 1.0, 0.0))
 	var screen := tree.root.get_visible_rect()
 	check(screen.grow(-20.0).has_point(on_screen), "the hero by the south wall in the frame: %s in %s" % [on_screen, screen.size])
 	# §8к.5: out by E at its door.
-	player.call(&"teleport", director.basement_exit().exit_from())
+	player.teleport(director.basement_exit().exit_from())
 	await physics_frames(2)
 	Input.action_press(&"interact")
 	await physics_frames(2)

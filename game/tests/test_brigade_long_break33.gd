@@ -52,7 +52,7 @@ func _until(what: Callable, most: float) -> bool:
 func test_the_count_by_phase_and_rush() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 2.0))
 	brigade.held = true
-	var heat: Node = brigade.overheat
+	var heat := brigade.overheat
 	check(heat != null, "§8яц.1 the Brigade's overheat counter")
 	if heat == null:
 		return true
@@ -62,45 +62,45 @@ func test_the_count_by_phase_and_rush() -> bool:
 		var seen: Dictionary = {}
 		for value in 16:
 			brigade.seed_rng(3300 + value)
-			heat.set(&"drawn", 0)
-			heat.set(&"done", 0)
-			var n := int(heat.call(&"need"))
+			heat.drawn = 0
+			heat.done = 0
+			var n := int(heat.need())
 			seen[n] = true
 			check(n >= RANGES[phase - 1].x and n <= RANGES[phase - 1].y, "78.6 phase %d: N %d in %s" % [phase, n, RANGES[phase - 1]])
-			check_eq(int(heat.call(&"least")), RANGES[phase - 1].x, "78.6 the marks: the phase's least")
+			check_eq(int(heat.least()), RANGES[phase - 1].x, "78.6 the marks: the phase's least")
 			for index in n - 1:
-				check_near(float(heat.call(&"after", 0.3)), 0.3, "phase %d formation %d of %d: the gather's break" % [phase, index + 1, n])
-			check_near(float(heat.call(&"after", 0.3)), OVERHEAT, "78.6 phase %d: after the %d-th the overheat 4 s" % [phase, n])
-			check(bool(heat.get(&"active")), "its overheat on")
-			check_eq(int(heat.get(&"done")), 0, "§8яц.1 after it the count from nought")
-			heat.set(&"active", false)
+				check_near(float(heat.after(0.3)), 0.3, "phase %d formation %d of %d: the gather's break" % [phase, index + 1, n])
+			check_near(float(heat.after(0.3)), OVERHEAT, "78.6 phase %d: after the %d-th the overheat 4 s" % [phase, n])
+			check(bool(heat.active), "its overheat on")
+			check_eq(int(heat.done), 0, "§8яц.1 after it the count from nought")
+			heat.active = false
 		check(seen.size() >= 3, "78.4 phase %d: no count to read off - N of 16 seeds: %s" % [phase, seen.keys()])
 	# «Досрочно»: one more.
 	brigade.phase = 1
 	brigade.seed_rng(33)
-	heat.set(&"drawn", 0)
-	var plain := int(heat.call(&"need"))
+	heat.drawn = 0
+	var plain := int(heat.need())
 	brigade.hurry = Brigade.RUSH
-	check_eq(int(heat.call(&"need")), plain + 1, "§8яц.1 in «досрочно» +1")
+	check_eq(int(heat.need()), plain + 1, "§8яц.1 in «досрочно» +1")
 	for index in plain:
-		heat.call(&"after", 0.3)
-	check(not bool(heat.get(&"active")), "N formations in «досрочно»: no overheat yet")
+		heat.after(0.3)
+	check(not bool(heat.active), "N formations in «досрочно»: no overheat yet")
 	# «Досрочно» over with N done: the overheat after the formation now.
 	brigade.hurry = 1.0
-	heat.set(&"done", plain - 1)
-	check_near(float(heat.call(&"after", 0.3)), OVERHEAT, "§8яц.1 done not fewer than N: the overheat after the formation now")
-	heat.set(&"active", false)
+	heat.done = plain - 1
+	check_near(float(heat.after(0.3)), OVERHEAT, "§8яц.1 done not fewer than N: the overheat after the formation now")
+	heat.active = false
 	# The phase changed in the count: N drawn again by the new phase's range, the done kept.
 	brigade.phase = 1
-	heat.call(&"after", 0.3)
+	heat.after(0.3)
 	brigade.phase = 3
 	brigade.phase_changed.emit(3)
-	check_eq(int(heat.get(&"done")), 1, "the done kept as the phase changes")
-	var n3 := int(heat.call(&"need"))
+	check_eq(int(heat.done), 1, "the done kept as the phase changes")
+	var n3 := int(heat.need())
 	check(n3 >= RANGES[2].x and n3 <= RANGES[2].y, "78.6 the phase changed: phase 3's range: %d" % n3)
 	for index in n3 - 2:
-		check_near(float(heat.call(&"after", 0.15)), 0.15, "phase 3 now: formation %d of %d" % [index + 2, n3])
-	check_near(float(heat.call(&"after", 0.15)), OVERHEAT, "§8яц.1 the phase changed: phase 3's N with the one done before")
+		check_near(float(heat.after(0.15)), 0.15, "phase 3 now: formation %d of %d" % [index + 2, n3])
+	check_near(float(heat.after(0.15)), OVERHEAT, "§8яц.1 the phase changed: phase 3's N with the one done before")
 	brigade.queue_free()
 	return true
 
@@ -121,7 +121,7 @@ func test_the_overheat_in_a_fight() -> bool:
 	brigade.overheat_started.connect(func(seconds: float) -> void: began.append(seconds))
 	var thrown: Array[int] = []
 	brigade.threw.connect(func(_billet: BrigadeBillet) -> void: thrown.append(Engine.get_physics_frames()))
-	var drawn := int(brigade.overheat.call(&"need"))
+	var drawn := int(brigade.overheat.need())
 	check(await _until(func() -> bool: return not began.is_empty(), 60.0), "§8яц.1 an overheat in phase 2")
 	if began.is_empty():
 		brigade.queue_free()
@@ -145,7 +145,7 @@ func test_the_overheat_in_a_fight() -> bool:
 		for chain in brigade.chains:
 			biting = biting or chain.is_biting() or chain.moving
 		if look != null and look.has_model():
-			if not bool(brigade.overheat.call(&"waking")):
+			if not bool(brigade.overheat.waking()):
 				sagged = sagged or look.is_sagging()
 				steamed = steamed or look.heat() >= 0.99
 			elif brigade.time_left() < 0.4:
@@ -159,12 +159,12 @@ func test_the_overheat_in_a_fight() -> bool:
 	if look != null and look.has_model():
 		check(sagged and steamed, "§8яц.1 in it they sag in dense steam: sagged %s, steam %s" % [sagged, steamed])
 		check(woke, "§8яц.1 its last t2boss/overheat_wake 0.5 s: the steam cut, upright")
-	check(not bool(brigade.overheat.get(&"active")), "it ended with the next formation")
-	check_eq(int(brigade.overheat.get(&"done")), 0, "§8яц.1 the count from nought")
-	check(await _until(func() -> bool: return int(brigade.overheat.get(&"done")) == 1, 15.0), "control: the next formation counted")
+	check(not bool(brigade.overheat.active), "it ended with the next formation")
+	check_eq(int(brigade.overheat.done), 0, "§8яц.1 the count from nought")
+	check(await _until(func() -> bool: return int(brigade.overheat.done) == 1, 15.0), "control: the next formation counted")
 	if look != null and look.has_model():
 		check(look.heat() > 0.0 and look.heat() < 1.0 and not look.is_sagging(), "§8яц.1 one done: some steam, upright: %.2f" % look.heat())
-	var record: Dictionary = brigade.overheat.call(&"record")
+	var record: Dictionary = brigade.overheat.record()
 	check_eq(int(record.get("count", 0)), 1, "§8яц.1 its record: one overheat")
 	brigade.queue_free()
 	return true
@@ -176,14 +176,14 @@ func test_a_torn_formation_counts() -> bool:
 	brigade.next_override = Brigade.Form.LINE
 	check(await _until(func() -> bool: return brigade.form == Brigade.Form.LINE, 10.0), "control: a line")
 	await physics_frames(3)
-	var before := int(brigade.overheat.get(&"done"))
+	var before := int(brigade.overheat.done)
 	var torn := brigade.torn
 	brigade.workers[0].take_stun()
 	brigade.workers[1].take_stun()
 	await physics_frames(2)
 	check_eq(brigade.torn, torn + 1, "control: torn by two stunned")
-	check_eq(int(brigade.overheat.get(&"done")), before + 1, "§8яц.1 a torn formation counts as done")
-	if not bool(brigade.overheat.get(&"active")):
+	check_eq(int(brigade.overheat.done), before + 1, "§8яц.1 a torn formation counts as done")
+	if not bool(brigade.overheat.active):
 		check_near(brigade.time_left(), Tuning.f(&"t2boss/torn_sec", 0.0), "78.6 its short window t2boss/torn_sec", 3.0 * TICK)
 	brigade.queue_free()
 	return true

@@ -357,8 +357,8 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 	check(way != null, "the way up")
 	if way == null:
 		return true
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", way.exit_from())
+	var player := _scene.get(&"player") as Player
+	player.teleport(way.exit_from())
 	await physics_frames(3)
 	check(way.is_hint_visible(), "«E — выйти» by it")
 	Input.action_press(&"interact")

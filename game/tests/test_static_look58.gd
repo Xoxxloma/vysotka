@@ -162,7 +162,7 @@ func test_desync_an_enemy_out_of_sync_wears_the_static_while_it_is() -> bool:
 	near.health.max_hp = 5000.0
 	near.health.reset()
 	near.set_physics_process(false)
-	var look := DESYNC_LOOK.attach(holder, controller)
+	var look := DESYNC_LOOK.attach(holder, controller) as DESYNC_LOOK
 	await physics_frames(3)
 	check(controller.drum.overclock(&"wave"), "control: the wave overclocked")
 	controller.drum.hammer = 0
@@ -170,14 +170,14 @@ func test_desync_an_enemy_out_of_sync_wears_the_static_while_it_is() -> bool:
 	check(controller.spin_shot(), "control: the drum fired")
 	check(trophies.desynced().has(near), "control: the one it hit out of sync")
 	await frames(3)
-	check(look.call(&"marked").has(near), "§8яф.18: the one out of sync wears the glitch's static")
-	var shells: Array = look.call(&"shells_of", near)
+	check(look.marked().has(near), "§8яф.18: the one out of sync wears the glitch's static")
+	var shells: Array = look.shells_of(near)
 	check(not shells.is_empty(), "its shell over its body")
 	for shell: MeshInstance3D in shells:
 		check(shell.material_override == STATIC.desync_material() and shell.visible, "%s in the static's desync" % shell.name)
 	trophies.advance(6.0)
 	await frames(2)
-	check(not look.call(&"marked").has(near), "in sync again: the static gone")
+	check(not look.marked().has(near), "in sync again: the static gone")
 	for shell in shells:
 		check(not is_instance_valid(shell) or (shell as Node).is_queued_for_deletion(), "its shell gone")
 	return true

@@ -3,6 +3,7 @@
 extends TestCase
 
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const GuardMark := preload("res://art/house_guard_mark.gd")
 ## The cape's middle within this of the chest's bone, whatever the pose.
 const NEAR := 0.5
 
@@ -40,8 +41,8 @@ func test_the_cape_rides_the_back() -> bool:
 	check(look != null and look.has_model(), "control: the creep's model")
 	if look == null or not look.has_model():
 		return true
-	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false)
-	check(mark != null and bool(mark.call(&"is_on_bones")), "task 64.6 its mark on the bones")
+	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false) as GuardMark
+	check(mark != null and mark.is_on_bones(), "task 64.6 its mark on the bones")
 	var cape := enemy.find_child("Cape", true, false) as MeshInstance3D
 	check(cape != null, "§8ц.3 the asbestos cape")
 	if cape == null:
@@ -66,8 +67,10 @@ func test_the_helmet_on_the_head() -> bool:
 	if look == null or not look.has_model():
 		check(false, "control: the creep's model")
 		return true
-	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false)
-	var parts: Array = mark.call(&"parts") if mark != null else []
+	var mark := enemy.find_child(HouseGuard.MARK_NAME, true, false) as GuardMark
+	var parts: Array[Node3D] = []
+	if mark != null:
+		parts = mark.parts()
 	check_eq(parts.size(), 1, "control: the helmet")
 	if parts.is_empty():
 		return true

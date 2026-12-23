@@ -74,8 +74,8 @@ func _opening() -> Array[String]:
 	var who := _director.resident()
 	if who == null:
 		return []
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player := _scene.get(&"player") as Player
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	await physics_frames(10)
@@ -126,11 +126,11 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 		want.append(_text(ResidentEvents.MOONSHINE, "TALK_%d" % (k + 1)))
 	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2"))
 	check_eq(await _opening(), want, "lap 1: his meeting talk whatever his save's mark, then his deal")
-	(_director.services.f1 as Node).call(&"start_tour", 2, 1)
+	_director.services.f1.start_tour(2, 1)
 	await physics_frames(4)
 	var foreman := await _opening()
 	check(not foreman.is_empty() and foreman[0] == _text(ResidentEvents.FOREMAN, "TALK_1"), "lap 1, tier 2: the foreman's talk: %s" % [foreman])
-	(_director.services.f1 as Node).call(&"start_tour", 1, 2)
+	_director.services.f1.start_tour(1, 2)
 	await physics_frames(4)
 	check_eq(StringName(_director.room_info().event), ResidentEvents.MOONSHINE, "control: lap 2's first room")
 	var greets: Array[String] = []
@@ -167,7 +167,7 @@ func test_on_the_tour_no_death_no_breakdown() -> bool:
 
 func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	await _run(1.0, 3775)
-	(_director.services.f1 as Node).call(&"start_tour", 2, 1)
+	_director.services.f1.start_tour(2, 1)
 	await physics_frames(4)
 	check_eq(StringName(_director.room_info().event), ResidentEvents.FOREMAN, "control: the foreman's room")
 	var offered: Array[StringName] = []

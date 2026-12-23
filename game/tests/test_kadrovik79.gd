@@ -52,13 +52,13 @@ func test_the_crossed_gaps_wider_a_line_alone_as_before() -> bool:
 	await physics_frames(2)
 	kadr.section = 1
 	_clear()
-	kadr.moves.call(&"run", &"circular+resolution_cross")
+	kadr.moves.run(&"circular+resolution_cross")
 	var lines := tree.get_nodes_in_group(RESOLUTION.GROUP)
 	check_eq(lines.size(), 2, "control: two lines with the ring")
 	for line in lines:
 		check_near(float(line.get(&"gap")), 4.5, "79.6 each crossed line's gap 4.5 m")
 	_clear()
-	kadr.moves.call(&"run", &"resolution")
+	kadr.moves.run(&"resolution")
 	lines = tree.get_nodes_in_group(RESOLUTION.GROUP)
 	check(lines.size() == 1 and is_equal_approx(float(lines[0].get(&"gap")), 3.0), "a line alone keeps its 3 m gap")
 	return true
@@ -69,7 +69,7 @@ func test_no_stamp_in_the_crossed_gaps() -> bool:
 	await physics_frames(2)
 	kadr.section = 1
 	_clear()
-	kadr.moves.call(&"run", &"circular+resolution_cross")
+	kadr.moves.run(&"circular+resolution_cross")
 	var lines := tree.get_nodes_in_group(RESOLUTION.GROUP)
 	check_eq(lines.size(), 2, "control: the crossed two")
 	if lines.size() != 2:
@@ -87,7 +87,7 @@ func test_no_stamp_in_the_crossed_gaps() -> bool:
 	for step: StringName in [&"stamp", &"stamp_run", &"visa_across"]:
 		for node in tree.get_nodes_in_group(STAMP.GROUP):
 			node.free()
-		kadr.moves.call(&"run", step)
+		kadr.moves.run(step)
 		await seconds(1.0)
 		var stamps := tree.get_nodes_in_group(STAMP.GROUP)
 		check(not stamps.is_empty(), "control: %s laid its stamps" % step)
@@ -108,7 +108,7 @@ func test_stamps_elsewhere_as_before() -> bool:
 	await physics_frames(2)
 	kadr.section = 1
 	_clear()
-	kadr.moves.call(&"run", &"resolution+stamp_gap")
+	kadr.moves.run(&"resolution+stamp_gap")
 	var lines := tree.get_nodes_in_group(RESOLUTION.GROUP)
 	var stamps := tree.get_nodes_in_group(STAMP.GROUP)
 	if lines.size() == 1 and stamps.size() == 1:

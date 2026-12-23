@@ -9,6 +9,7 @@ const DIAL := preload("res://ui/drum_dial_look.gd")
 const RING := preload("res://ui/wheel_ring.gd")
 const UNLOCK := preload("res://ui/unlock_note.gd")
 const SOURCE := &"test_levels_ui67"
+const QaColors := preload("res://tests/qa/qa_colors.gd")
 
 
 ## A drum whose modules say their level (the core's by the name the UI asks).
@@ -85,8 +86,6 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 		elif controller.drum.module_at(chamber) == ModuleDb.NONE and empty < 0:
 			empty = chamber
 	check(loaded >= 0, "control: a loaded chamber")
-	if not controller.drum.has_method(&"level_at") and not controller.drum.has_method(&"module_level"):
-		check_eq(widget.chamber_level_text(loaded), "", "no levels in the drum yet: no notches")
 	var levels := LevelDrum.new()
 	levels.setup_chambers([&"wave", &"chain", ModuleDb.NONE] as Array[StringName])
 	levels.levels = {0: 2, 1: 3}
@@ -139,9 +138,8 @@ func test_the_wheel_ring_is_a_ratchet() -> bool:
 	check_eq(RING.lit_color(5.0, 0.0), RING.COLOR_LEFT, "steel while more than 2 s left")
 	var soon := RING.lit_color(1.5, 0.0)
 	check(soon.r > 0.99 and soon.g > 0.99 and soon.b > 0.99, "white its last 2 s")
-	var colours := load("res://tests/qa/test_qa_colors.gd") as GDScript
 	for color: Color in [RING.COLOR_LEFT, RING.COLOR_BACK]:
-		check_eq(colours.call(&"signal_of", color), &"", "no signal colour: %s" % color)
+		check_eq(QaColors.signal_of(color), &"", "no signal colour: %s" % color)
 	return true
 
 
@@ -158,8 +156,8 @@ func test_the_exchange_rows_wear_their_level() -> bool:
 	swap.open(cards)
 	await frames(1)
 	var row := swap.row(&"karepin")
-	var pips := row.find_child("Pips", true, false) if row != null else null
-	check(pips != null and PIPS.glyphs(pips.call(&"marks")) == "●●○", "«Карепин» ур. 2: ●●○")
+	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
+	check(pips != null and PIPS.glyphs(pips.marks()) == "●●○", "«Карепин» ур. 2: ●●○")
 	var word := row.find_child("Word", true, false) as Label if row != null else null
 	check(word != null and word.text == LEVEL.caption({"level": 2, "from": 2, "cap": 3, "top": 3}), "its words «ур. 2»")
 	check(not swap.find_child("Title", true, false).text.is_empty(), "the heading")

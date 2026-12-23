@@ -70,11 +70,11 @@ func _knob(key: StringName, value: float) -> void:
 
 func test_the_footlights_are_a_low_wall_with_two_live_sections() -> bool:
 	_stage()
-	var lights := FOOTLIGHTS.new().setup(Vector2(-6.0, -4.0), Vector2(6.0, -4.0), Vector2(0.0, 1.0)) as Node3D
+	var lights := FOOTLIGHTS.new().setup(Vector2(-6.0, -4.0), Vector2(6.0, -4.0), Vector2(0.0, 1.0)) as FOOTLIGHTS
 	_arena.add_child(lights)
 	await physics_frames(2)
-	check_eq(int(lights.call(&"sections")), 6, "tier4.md: 12 m in sections of 2 m")
-	check_eq((lights.call(&"live_sections") as PackedInt32Array).size(), 2, "only two of them live")
+	check_eq(int(lights.sections()), 6, "tier4.md: 12 m in sections of 2 m")
+	check_eq(lights.live_sections().size(), 2, "only two of them live")
 	check(not _arena.layout.is_free(Vector2(0.0, -4.0), 0.3), "a wall in the layout")
 	var way := _arena.nav.find_path(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, -7.0))
 	check(way.size() > 1, "the nav goes round it, not across")
@@ -85,12 +85,12 @@ func test_flung_into_a_live_section_out_into_a_dead_one_only_stunned() -> bool:
 	_stage()
 	# A wall's blow (§2.15) would kill a creep of 30: the slam itself is the point.
 	_knob(&"creep/hp", 500.0)
-	var lights := FOOTLIGHTS.new().setup(Vector2(-6.0, -4.0), Vector2(6.0, -4.0), Vector2(0.0, 1.0)) as Node3D
+	var lights := FOOTLIGHTS.new().setup(Vector2(-6.0, -4.0), Vector2(6.0, -4.0), Vector2(0.0, 1.0)) as FOOTLIGHTS
 	_arena.add_child(lights)
 	await physics_frames(2)
-	var live: PackedInt32Array = lights.call(&"live_sections")
+	var live: PackedInt32Array = lights.live_sections()
 	var dead := -1
-	for index in int(lights.call(&"sections")):
+	for index in int(lights.sections()):
 		if not live.has(index):
 			dead = index
 			break
@@ -107,7 +107,7 @@ func test_flung_into_a_live_section_out_into_a_dead_one_only_stunned() -> bool:
 	check(is_instance_valid(at_dead) and not at_dead.health.is_dead(), "at a dead one alive")
 	check(is_instance_valid(at_dead) and at_dead.health.hp < at_dead.health.max_hp, "a wall's blow (§2.15) there")
 	check(Flat.of(at_dead.global_position).z > -4.0, "the wall held it (it did not go over)")
-	var shock := lights.call(&"panel", live[0]) as EnvTarget
+	var shock := lights.panel(live[0]) as EnvTarget
 	check(shock != null and not shock.is_ready(), "the live section dark for env/recharge")
 	return true
 
@@ -116,7 +116,7 @@ func test_flung_into_a_live_section_out_into_a_dead_one_only_stunned() -> bool:
 
 func test_the_batten_warns_falls_lies_a_wall_and_goes_up() -> bool:
 	_stage()
-	var batten := BATTEN.new().setup(Vector2(0.0, -2.0), Vector2.RIGHT, 0.0) as Node3D
+	var batten := BATTEN.new().setup(Vector2(0.0, -2.0), Vector2.RIGHT, 0.0) as BATTEN
 	_arena.add_child(batten)
 	var on_strip := _enemy(Vector3(3.0, 0.0, -2.3))
 	var off_strip := _enemy(Vector3(3.0, 0.0, 0.5))
@@ -128,27 +128,27 @@ func test_the_batten_warns_falls_lies_a_wall_and_goes_up() -> bool:
 	var hp := on_strip.health.hp
 	batten.set(&"clock", BATTEN.period() - BATTEN.warn_sec() - 0.1)
 	await physics_frames(2)
-	check(not batten.call(&"is_warning"), "no strip yet")
+	check(not batten.is_warning(), "no strip yet")
 	await seconds(0.15)
-	check(batten.call(&"is_warning"), "tier4.md: the red strip 0.8 s before")
-	check_eq(int(batten.get(&"falls")), 0, "not before its warning")
+	check(batten.is_warning(), "tier4.md: the red strip 0.8 s before")
+	check_eq(batten.falls, 0, "not before its warning")
 	await seconds(BATTEN.warn_sec())
-	check_eq(int(batten.get(&"falls")), 1, "it falls on its timer")
+	check_eq(batten.falls, 1, "it falls on its timer")
 	check(not is_instance_valid(on_strip) or on_strip.health.is_dead() or on_strip.health.hp <= hp - 30.0 + 0.01, "30 to the enemy on the strip")
 	check_near(off_strip.health.hp, off_strip.health.max_hp, "off the strip nobody")
 	check_near(_player.health.hp, hero_hp, "the hero on the strip not hurt (task 44)", 0.01)
 	check(absf(_player.global_position.z + 2.0) >= BATTEN.WALL * 0.5 + Player.BODY_RADIUS - 0.05, "the hero set out of its wall")
-	check(batten.call(&"is_down"), "it lies")
+	check(batten.is_down(), "it lies")
 	check(not _arena.layout.is_free(Vector2(0.0, -2.0), 0.3), "a wall while it lies")
 	await seconds(BATTEN.down_sec() + 0.1)
-	check(not batten.call(&"is_down"), "t4/batten_down 1.5 s, then up")
+	check(not batten.is_down(), "t4/batten_down 1.5 s, then up")
 	check(_arena.layout.is_free(Vector2(0.0, -2.0), 0.3), "the floor free again")
 	return true
 
 
 func test_an_enemy_knocked_onto_the_strip_in_its_warning_lies_till_the_fall() -> bool:
 	_stage()
-	var batten := BATTEN.new().setup(Vector2(0.0, -2.0), Vector2.RIGHT, 0.0) as Node3D
+	var batten := BATTEN.new().setup(Vector2(0.0, -2.0), Vector2.RIGHT, 0.0) as BATTEN
 	_arena.add_child(batten)
 	var creep := _enemy(Vector3(0.0, 0.0, 1.2))
 	await physics_frames(2)
@@ -157,12 +157,12 @@ func test_an_enemy_knocked_onto_the_strip_in_its_warning_lies_till_the_fall() ->
 	var held := false
 	for frame in 30:
 		await physics_frames(1)
-		if batten.call(&"covers", creep.global_position) and creep.is_stunned():
+		if batten.covers(creep.global_position) and creep.is_stunned():
 			held = true
 			break
 	check(held, "tier4.md: it lies on the strip")
 	var max_hp := creep.health.max_hp
-	while int(batten.get(&"falls")) == 0:
+	while batten.falls == 0:
 		await physics_frames(1)
 	check(not is_instance_valid(creep) or creep.health.is_dead() or creep.health.hp < max_hp, "the fall finds it")
 	return true
@@ -172,19 +172,19 @@ func test_an_enemy_knocked_onto_the_strip_in_its_warning_lies_till_the_fall() ->
 
 func test_the_trap_s_cycle_and_its_pit() -> bool:
 	_stage()
-	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as Node3D
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP
 	_arena.add_child(trap)
 	await physics_frames(2)
 	trap.set(&"clock", TRAP.shut_sec() - 0.1)
 	await physics_frames(2)
-	check(not trap.call(&"is_warning"), "shut")
+	check(not trap.is_warning(), "shut")
 	check(_arena.layout.is_free(Vector2(0.0, -2.0), 0.3), "shut, it is floor")
 	await seconds(0.15)
-	check(trap.call(&"is_warning"), "tier4.md: its red edge after 6 s shut")
+	check(trap.is_warning(), "tier4.md: its red edge after 6 s shut")
 	await seconds(TRAP.warn_sec() * 0.5)
-	check(not trap.call(&"is_open"), "not before 0.6 s of its edge")
+	check(not trap.is_open(), "not before 0.6 s of its edge")
 	await seconds(TRAP.warn_sec() * 0.5 + 0.05)
-	check(trap.call(&"is_open"), "open")
+	check(trap.is_open(), "open")
 	check(not _arena.layout.is_free(Vector2(0.0, -2.0), 0.3), "open, nobody's way")
 	check(EnvTargets.hatch_at(_arena, Vector3(0.0, 0.0, -2.0)), "a pit as the hatch")
 	var creep := _enemy(Vector3(0.0, 0.0, 1.5))
@@ -193,20 +193,20 @@ func test_the_trap_s_cycle_and_its_pit() -> bool:
 	await seconds(0.5)
 	check_eq(_fell, 1, "tier4.md: a flung enemy falls")
 	await seconds(TRAP.open_sec())
-	check(not trap.call(&"is_open"), "open 3 s, then shut")
+	check(not trap.is_open(), "open 3 s, then shut")
 	check(_arena.layout.is_free(Vector2(0.0, -2.0), 0.3), "floor again")
 	return true
 
 
 func test_open_it_is_a_wall_to_the_hero() -> bool:
 	_stage()
-	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as Node3D
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP
 	_arena.add_child(trap)
 	await physics_frames(2)
 	trap.set(&"clock", TRAP.shut_sec() + 1.0)
 	trap.set(&"state", TRAP.State.WARNING)
 	await physics_frames(3)
-	check(trap.call(&"is_open"), "control: open")
+	check(trap.is_open(), "control: open")
 	_player.teleport(Vector3(0.0, 0.0, 0.5))
 	await physics_frames(3)
 	var health := _player.health.hp
@@ -217,32 +217,32 @@ func test_open_it_is_a_wall_to_the_hero() -> bool:
 	Input.action_release(&"dash")
 	await seconds(0.5)
 	Input.action_release(&"move_up")
-	check(not trap.call(&"covers", _player.global_position), "tier4.md: no walk, no dash takes the hero in")
+	check(not trap.covers(_player.global_position), "tier4.md: no walk, no dash takes the hero in")
 	check_near(_player.health.hp, health, "and no fall", 0.01)
 	return true
 
 
 func test_nobody_standing_on_it_or_it_holds_its_warning() -> bool:
 	_stage()
-	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as Node3D
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP
 	_arena.add_child(trap)
 	var creep := _enemy(Vector3(0.2, 0.0, -2.0))
 	await physics_frames(2)
 	creep.set_physics_process(false)
 	trap.set(&"clock", TRAP.shut_sec() - 0.05)
 	await seconds(TRAP.warn_sec() + 0.5)
-	check(trap.call(&"is_warning"), "tier4.md: an enemy on it - it does not open")
+	check(trap.is_warning(), "tier4.md: an enemy on it - it does not open")
 	check_eq(_fell, 0, "nobody fell")
 	creep.global_position = Vector3(4.0, 0.0, -2.0)
 	await physics_frames(3)
-	check(trap.call(&"is_open"), "off it, it opens")
+	check(trap.is_open(), "off it, it opens")
 	trap.set(&"clock", TRAP.open_sec())
 	await physics_frames(3)
-	check(not trap.call(&"is_open"), "control: shut again")
+	check(not trap.is_open(), "control: shut again")
 	_player.teleport(Vector3(0.0, 0.0, -2.0))
 	trap.set(&"clock", TRAP.shut_sec())
 	await seconds(TRAP.warn_sec() + 0.3)
-	check(trap.call(&"is_warning") and not trap.call(&"is_open"), "the hero on it - it does not open")
+	check(trap.is_warning() and not trap.is_open(), "the hero on it - it does not open")
 	return true
 
 
@@ -251,7 +251,7 @@ func test_nobody_standing_on_it_or_it_holds_its_warning() -> bool:
 ## a new t4/trap_shut before the next warning.
 func test_one_standing_on_it_holds_it_2_s_then_the_cycle_is_skipped() -> bool:
 	_stage()
-	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as Node3D
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP
 	_arena.add_child(trap)
 	var creep := _enemy(Vector3(0.2, 0.0, -2.0))
 	await physics_frames(2)
@@ -259,16 +259,16 @@ func test_one_standing_on_it_holds_it_2_s_then_the_cycle_is_skipped() -> bool:
 	check_near(TRAP.hold_sec(), 2.0, "t4/trap_hold 2 s")
 	trap.set(&"clock", TRAP.shut_sec() - 0.02)
 	await physics_frames(3)
-	check(trap.call(&"is_warning"), "control: its edge")
+	check(trap.is_warning(), "control: its edge")
 	await seconds(TRAP.warn_sec() + TRAP.hold_sec() - 0.3)
-	check(trap.call(&"is_warning"), "held up to 2 s past its warning")
+	check(trap.is_warning(), "held up to 2 s past its warning")
 	await seconds(0.5)
-	check(not trap.call(&"is_warning") and not trap.call(&"is_open"), "then skipped: shut, its edge out")
+	check(not trap.is_warning() and not trap.is_open(), "then skipped: shut, its edge out")
 	creep.global_position = Vector3(4.0, 0.0, -2.0)
 	await seconds(TRAP.shut_sec() - 0.5)
-	check(not trap.call(&"is_warning") and not trap.call(&"is_open"), "shut a whole new t4/trap_shut")
+	check(not trap.is_warning() and not trap.is_open(), "shut a whole new t4/trap_shut")
 	await seconds(0.6 + TRAP.warn_sec() + 0.1)
-	check(trap.call(&"is_open"), "the next cycle opens, nobody on it")
+	check(trap.is_open(), "the next cycle opens, nobody on it")
 	return true
 
 
@@ -285,13 +285,13 @@ func test_the_enemies_are_not_stuck_by_the_floor_changing() -> bool:
 	_knob(&"t4/batten_down", 1.0)
 	# The walkers' way, not their deaths, is measured here.
 	_knob(&"t4/batten_damage", 0.0)
-	var traps: Array[Node3D] = []
+	var traps: Array[TRAP] = []
 	# A row of traps wall to wall: the way over them is shut by turns, never round.
 	for index in 12:
-		var trap := TRAP.new().setup(Rect2(-12.0 + 2.0 * index, -1.0, 2.0, 2.0), false, 0.37 * index) as Node3D
+		var trap := TRAP.new().setup(Rect2(-12.0 + 2.0 * index, -1.0, 2.0, 2.0), false, 0.37 * index) as TRAP
 		_arena.add_child(trap)
 		traps.append(trap)
-	var batten := BATTEN.new().setup(Vector2(0.0, 3.0), Vector2.RIGHT, 0.5) as Node3D
+	var batten := BATTEN.new().setup(Vector2(0.0, 3.0), Vector2.RIGHT, 0.5) as BATTEN
 	_arena.add_child(batten)
 	_player.teleport(Vector3(0.0, 0.0, 6.0))
 	await physics_frames(2)
@@ -322,7 +322,7 @@ func test_the_enemies_are_not_stuck_by_the_floor_changing() -> bool:
 				still[index] = 0.0
 				continue
 			for trap in traps:
-				if trap.call(&"is_open") and trap.call(&"covers", creep.global_position):
+				if trap.is_open() and trap.covers(creep.global_position):
 					in_pit = true
 			if creep.global_position.distance_to(was[index]) < 0.05 and not creep.is_stunned():
 				still[index] += step

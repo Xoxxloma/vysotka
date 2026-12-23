@@ -11,7 +11,7 @@ const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
-const COLOURS := "res://tests/qa/test_qa_colors.gd"
+const QaColors := preload("res://tests/qa/qa_colors.gd")
 const SOURCE := &"test_ui_wired50"
 ## The words the screens show, laid in for the test so it does not wait on the table.
 const WORDS := {
@@ -57,7 +57,7 @@ func cleanup() -> void:
 
 
 func _signal(color: Color) -> StringName:
-	return (load(COLOURS) as GDScript).call(&"signal_of", color)
+	return QaColors.signal_of(color)
 
 
 ## The loop's drum (the wave in chamber 1) of a hero in a fight; `rows` [id,
@@ -140,7 +140,7 @@ func test_the_level_under_a_card_s_name() -> bool:
 			continue
 		var holder := column.get_child(level.get_index() - 1)
 		check(holder.find_child("Poster", true, false) != null, "%s: right under the poster (its name in its band)" % row[3])
-		check_eq(PIPS.glyphs(level.find_child("Pips", true, false).call(&"marks")), String(row[3]), "its marks")
+		check_eq(PIPS.glyphs((level.find_child("Pips", true, false) as PIPS).marks()), String(row[3]), "its marks")
 		check_eq((level.find_child("Word", true, false) as Label).text, String(row[4]), "its words")
 		var locked := level.find_child("Locked", true, false) as Label
 		check_eq(locked.text if locked.visible else "", String(row[5]), "%s: the ceiling's line" % row[3])
@@ -153,8 +153,8 @@ func test_the_level_under_a_card_s_name() -> bool:
 	augment["level"] = 2
 	augment["level_from"] = 1
 	var module := add_node(CardChoiceScreen.card_view(augment, 0)) as Button
-	var marks := module.find_child("Pips", true, false)
-	check(marks != null and PIPS.glyphs(marks.call(&"marks")) == "●●○", "an augmentation's level the same way")
+	var marks := module.find_child("Pips", true, false) as PIPS
+	check(marks != null and PIPS.glyphs(marks.marks()) == "●●○", "an augmentation's level the same way")
 	return true
 
 
@@ -254,14 +254,14 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	var director := DirectorStub.new()
 	director.run.upgrades = {&"karepin": 1, &"synapse": 2}
 	add_node(director)
-	var build := BUILD.new() as Control
+	var build := BUILD.new() as BUILD
 	add_node(build)
-	build.call(&"refresh", director, drum)
-	build.call(&"open")
+	build.refresh(director, drum)
+	build.open()
 	await frames(2)
-	var card := build.call(&"card_button", &"karepin") as Button
+	var card := build.card_button(&"karepin")
 	var marked := card.find_child("Level", true, false) as Control if card != null else null
-	check(marked != null and PIPS.glyphs(marked.find_child("Pips", true, false).call(&"marks")) == "●○○", "«Карепин» taken once: level 1, ●○○")
+	check(marked != null and PIPS.glyphs((marked.find_child("Pips", true, false) as PIPS).marks()) == "●○○", "«Карепин» taken once: level 1, ●○○")
 	if marked != null:
 		check(Rect2(Vector2.ZERO, marked.get_parent_control().size).encloses(Rect2(marked.position, marked.size)), "its marks on its art")
 	check(card != null and card.find_child("Times", true, false) == null, "no «×N»: the copies are levels now")

@@ -16,6 +16,7 @@ const CHOICES := 10
 const PERKS: Array[StringName] = [&"shpargalka", &"otlichnik", &"konspekt"]
 const SETTINGS_FILE := "user://test_style_runs63.cfg"
 const META_PRESETS := preload("res://run/meta_presets.gd")
+const RunStyleButton := preload("res://ui/run_style_button.gd")
 
 var _director: RunDirector
 
@@ -111,7 +112,7 @@ func test_the_choice_is_kept() -> bool:
 ## §8яс.17: the button cycles «любой» → the four → «любой», its words the player's
 ## names; mid-run another than the run's says «со следующего забега».
 func test_the_button_cycles_the_styles() -> bool:
-	var button: Button = (load("res://ui/run_style_button.gd") as GDScript).new()
+	var button := RunStyleButton.new()
 	add_node(button)
 	check_eq(button.text, "Стиль забега: любой", "§8яс.17 «любой» first")
 	var seen: Array[String] = []
@@ -120,11 +121,11 @@ func test_the_button_cycles_the_styles() -> bool:
 		seen.append(button.text)
 	check_eq(seen, ["Стиль забега: Тяжеловес", "Стиль забега: Проныра", "Стиль забега: Стрелок", "Стиль забега: Любитель хрома", "Стиль забега: любой"], "§8яс.17 each press the next, after the last «любой»")
 	button.emit_signal(&"pressed")
-	button.set(&"run", _run(Styles.SHOOTER))
-	button.call(&"refresh")
+	button.run = _run(Styles.SHOOTER)
+	button.refresh()
 	check_eq(button.text, "Стиль забега: Тяжеловес (со следующего забега)", "§8яс.17 mid-run in a shooter's run: from the next")
-	button.set(&"run", _run(Styles.HEAVY))
-	button.call(&"refresh")
+	button.run = _run(Styles.HEAVY)
+	button.refresh()
 	check_eq(button.text, "Стиль забега: Тяжеловес", "the run's own: no more words")
 	return true
 

@@ -52,9 +52,9 @@ func _overlay() -> RunOverlay:
 ## The shown card `index` of the open choice: its marks (●●○) and its words.
 func _level_of(index: int) -> Array:
 	var button := _overlay().cards.card_button(index)
-	var pips := button.find_child("Pips", true, false) if button != null else null
+	var pips: PIPS = button.find_child("Pips", true, false) as PIPS if button != null else null
 	var word := button.find_child("Word", true, false) as Label if button != null else null
-	return [PIPS.glyphs(pips.call(&"marks")) if pips != null else "", word.text if word != null else ""]
+	return [PIPS.glyphs(pips.marks()) if pips != null else "", word.text if word != null else ""]
 
 
 ## «Перемена» through the overlay: the rows, the pick, the choice's cards.
@@ -69,8 +69,8 @@ func test_a_swap_s_cards_come_a_level_under() -> bool:
 	var overlay := _overlay()
 	check(overlay.open_swap(), "the exchange's list open")
 	var row := overlay.swap_screen.row(&"karepin")
-	var pips := row.find_child("Pips", true, false) if row != null else null
-	check(pips != null and PIPS.glyphs(pips.call(&"marks")) == "●●●", "the row: «Карепин» held at 3, ●●●")
+	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
+	check(pips != null and PIPS.glyphs(pips.marks()) == "●●●", "the row: «Карепин» held at 3, ●●●")
 	overlay.swap_screen.choose(&"karepin")
 	await physics_frames(2)
 	check(overlay.cards.is_open(), "the choice of three in its place")

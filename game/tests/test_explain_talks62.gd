@@ -105,7 +105,7 @@ func test_remind_in_the_shelter_and_the_reply_between() -> bool:
 		if ally.who == &"teacher":
 			teacher = ally
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await frames(1)
 	var menu := overlay.ally_menu

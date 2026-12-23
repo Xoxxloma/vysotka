@@ -59,13 +59,13 @@ func _run(tier: int = 1, seed: int = 31110) -> void:
 
 
 ## Into the tier's first fighting room: its decree (null without one).
-func _fight() -> Decree:
+func _fight() -> CAPITAL:
 	for index in _director.plan().size():
 		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1
 			_director.start_room()
 			await physics_frames(3)
-			return _director.decree()
+			return _director.decree() as CAPITAL
 	return null
 
 
@@ -113,8 +113,8 @@ func test_its_rooms_and_their_sections() -> bool:
 		var ids: Array[StringName] = CapitalRooms.TIER_1 if tier == 1 else CapitalRooms.TIER_2
 		var place := StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED))
 		check(ids.has(place), "§8ям.6 tier %d: one of its own rooms (%s)" % [tier, layout.id])
-		var sections: Array[Rect2] = decree.get(&"sections")
-		var can_fall: Array[bool] = decree.get(&"can_fall")
+		var sections: Array[Rect2] = decree.sections
+		var can_fall: Array[bool] = decree.can_fall
 		check(sections.size() >= 12, "control: its sections (%d)" % sections.size())
 		var area := 0.0
 		for rect in sections:
@@ -130,7 +130,7 @@ func test_its_rooms_and_their_sections() -> bool:
 				check(not sections[index].grow(2.0).has_point(way), "§8ям.6 none falls within 2 m of a way in")
 			for obstacle in layout.obstacles:
 				check(not obstacle.intersects(sections[index]), "§8ям.6 none falls under a thing or a column")
-		var due := int(decree.get(&"falls_due"))
+		var due := int(decree.falls_due)
 		check(due >= 4, "control: falls due %d of %d (%d may)" % [due, sections.size(), can_fall.count(true)])
 		check(float(sections.size() - due) / float(sections.size()) >= Decree.knobs_of(Decree.CAPITAL)[&"decree/capital_keep"] - 0.05, "§8ям.6 ~40 %% of the floor kept: %d of %d" % [sections.size() - due, sections.size()])
 		check(float(sections.size() - due) / float(sections.size()) <= 0.5, "§8ям.6 down to ~40 %%, not far over: %d of %d kept" % [sections.size() - due, sections.size()])
@@ -150,16 +150,16 @@ func test_a_fall_its_warning_its_pit() -> bool:
 		return true
 	_player().health.invulnerable = true
 	var arena := _director.ctx.arena as Arena
-	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "§8ям.6 a section warned by the clock")
-	var index := int(decree.get(&"warned"))
-	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	check(await _until(func() -> bool: return int(decree.warned) >= 0, 4.0), "§8ям.6 a section warned by the clock")
+	var index := int(decree.warned)
+	var rect: Rect2 = decree.sections[index]
 	await physics_frames(2)
 	check(arena.layout.blocks.has(rect), "§8ям.6 warned, its floor off the enemies' ways")
 	check(arena.find_child("CapitalCracks", true, false) != null, "§8ям.6 its cracks")
 	var telegraph := arena.find_child("CapitalTelegraph", true, false) as Telegraph
 	check(telegraph != null and telegraph.visible, "§8ям.6 its red outline (a danger's telegraph)")
 	var frames := 2
-	while not (decree.get(&"fallen") as Array)[index] and frames < 120:
+	while not decree.fallen[index] and frames < 120:
 		await physics_frames(1)
 		frames += 1
 	check_near(float(frames) / 60.0, 0.6, "§8ям.6 it falls decree/capital_warn after its warning", 0.05)
@@ -185,9 +185,9 @@ func test_the_enemies_walk_off_one_stunned_falls() -> bool:
 	var arena := _director.ctx.arena as Arena
 	var waves := _director.ctx.waves as WaveDirector
 	check(await _until(func() -> bool: return waves.get_enemies().size() >= 2, 6.0), "control: two enemies in")
-	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
-	var index := int(decree.get(&"warned"))
-	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	check(await _until(func() -> bool: return int(decree.warned) >= 0, 4.0), "control: a section warned")
+	var index := int(decree.warned)
+	var rect: Rect2 = decree.sections[index]
 	var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 	var enemies := waves.get_enemies()
 	var walker := enemies[0] as Enemy
@@ -197,7 +197,7 @@ func test_the_enemies_walk_off_one_stunned_falls() -> bool:
 	stunned.stun(10.0)
 	var fell := [0]
 	Events.enemy_fell.connect(func(_e: Node3D, _at: Vector3) -> void: fell[0] = int(fell[0]) + 1)
-	await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 4.0)
+	await _until(func() -> bool: return decree.fallen[index], 4.0)
 	await physics_frames(2)
 	check(is_instance_valid(walker) and not walker.health.is_dead() and not rect.has_point(Vector2(arena.to_local(walker.global_position).x, arena.to_local(walker.global_position).z)), "§8ям.6 an enemy walks off the cracked section")
 	check(not is_instance_valid(stunned) or stunned.health.is_dead(), "§8ям.6 a stunned one on it falls with it")
@@ -240,10 +240,10 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 	var melee := _melee(waves)
 	if melee.size() < 2:
 		return true
-	check_eq(int(decree.get(&"warned")), -1, "control: no section cracked yet")
+	check_eq(int(decree.warned), -1, "control: no section cracked yet")
 	# Two sections that may fall, the farthest apart.
-	var sections: Array = decree.get(&"sections")
-	var can_fall: Array = decree.get(&"can_fall")
+	var sections: Array = decree.sections
+	var can_fall: Array = decree.can_fall
 	var pair := [-1, -1]
 	var apart := 0.0
 	for a in sections.size():
@@ -268,11 +268,11 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 		var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 		enemy.global_position = Vector3(middle.x, enemy.global_position.y, middle.z)
 		await physics_frames(2)
-		decree.call(&"_warn", index)
-		check_near(float(decree.get(&"warn_left")), 3.0, "control: its warning the default 3 s", 0.001)
-		await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 4.0)
+		decree.warn_group([index])
+		check_near(float(decree.warn_left), 3.0, "control: its warning the default 3 s", 0.001)
+		await _until(func() -> bool: return decree.fallen[index], 4.0)
 		await physics_frames(2)
-		check((decree.get(&"fallen") as Array)[index], "control: %s: the section fell" % step[2])
+		check(decree.fallen[index], "control: %s: the section fell" % step[2])
 		var alive := is_instance_valid(enemy) and not enemy.health.is_dead()
 		var local := arena.to_local(enemy.global_position) if is_instance_valid(enemy) else Vector3.ZERO
 		var off := rect.get_center().distance_to(Vector2(local.x, local.z))
@@ -281,7 +281,7 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 			return true
 	check_eq(int(fell[0]), 0, "§8ям.6 nobody fell")
 	check(hunter.target == _player(), "§8ям.6 its target kept through the walk off")
-	check(not hunter.has_method(&"is_walking_off") or not bool(hunter.call(&"is_walking_off")), "its walk off over once the section is down")
+	check(not hunter.is_walking_off(), "its walk off over once the section is down")
 	return true
 
 
@@ -307,38 +307,38 @@ func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 		return true
 	_player().health.invulnerable = true
 	var layout := (_director.ctx.arena as Arena).layout
-	var sections: Array = decree.get(&"sections")
-	var can_fall: Array = decree.get(&"can_fall")
-	var start: Array = decree.get(&"fallen_at_start")
+	var sections: Array = decree.sections
+	var can_fall: Array = decree.can_fall
+	var start: Array = decree.fallen_at_start
 	check_eq(start.size(), int(knobs[&"decree/capital_start"]), "§8ям.6 (31.11d) the room comes in with decree/capital_start sections down")
-	check_eq((decree.get(&"fallen") as Array).count(true), start.size(), "§8ям.6 only those down at the start")
+	check_eq(decree.fallen.count(true), start.size(), "§8ям.6 only those down at the start")
 	for index: int in start:
 		check(can_fall[index], "§8ям.6 one down at the start may fall (none by a door, a way in, a thing): %d" % index)
 		check(layout.drops.has(sections[index]), "§8ям.6 a pit from the first frame (the layout's drops): %d" % index)
-	check(bool(decree.call(&"_keeps_floor_joined", -1)), "§8ям.6 the floor joined with them down")
+	check(bool(decree.keeps_group_joined([])), "§8ям.6 the floor joined with them down")
 	check_eq(int(decree.counters.get("sections", -1.0)), 0, "§8ям.5 the start's sections no fall of the fight")
 	check_eq(int(decree.counters.get("fell", -1.0)), 0, "§8ям.6 nobody down them at the start")
 	# The first fall of the fight: decree/capital_first after the first wave is in.
 	var waves := _director.ctx.waves as WaveDirector
 	check(await _until(func() -> bool: return not waves.get_enemies().is_empty(), 6.0), "control: the first wave in")
 	var waited := 0.0
-	while (decree.get(&"cracked") as Array).is_empty() and waited < 6.0:
+	while decree.cracked.is_empty() and waited < 6.0:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 	check(waited <= first + 0.2, "§8ям.6 (31.11d) the first crack %.1f s after the first wave in (decree/capital_first %.1f, not the clock's 60): %.2f s" % [first, first, waited])
-	var pair: Array = (decree.get(&"cracked") as Array).duplicate()
+	var pair: Array = decree.cracked.duplicate()
 	check_eq(pair.size(), group, "§8ям.6 (31.11d) a fall takes decree/capital_group sections")
 	for k in range(1, pair.size()):
 		var a: Rect2 = sections[pair[k - 1]]
 		var b: Rect2 = sections[pair[k]]
 		var joint := a.grow(0.01).intersection(b.grow(0.01))
 		check(joint.has_area() and maxf(joint.size.x, joint.size.y) >= minf(minf(a.size.x, a.size.y), minf(b.size.x, b.size.y)) - 0.05, "§8ям.6 joined by a whole side, in a line: %s, %s" % [a, b])
-	check_near(float(decree.get(&"warn_left")), 3.0, "§8ям.6 all under one crack, its 3 s", 0.05)
+	check_near(float(decree.warn_left), 3.0, "§8ям.6 all under one crack, its 3 s", 0.05)
 	var frames := 0
-	while not (decree.get(&"cracked") as Array).is_empty() and frames < 240:
+	while not decree.cracked.is_empty() and frames < 240:
 		await physics_frames(1)
 		frames += 1
-	var fallen: Array = decree.get(&"fallen")
+	var fallen: Array = decree.fallen
 	for index: int in pair:
 		check(fallen[index], "§8ям.6 all down at once: %d" % index)
 	check_near(float(frames) / 60.0, 3.0, "§8ям.6 down 3 s after the crack", 0.1)
@@ -366,22 +366,22 @@ func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 	var hero := _player()
 	hero.health.invulnerable = true
 	var arena := _director.ctx.arena as Arena
-	var sections: Array = decree.get(&"sections")
+	var sections: Array = decree.sections
 	var falls := [0]
 	Events.player_fell.connect(func(_from: Vector3) -> void: falls[0] = int(falls[0]) + 1)
 	await physics_frames(60)
-	check(not (decree.get(&"fallen_at_start") as Array).is_empty(), "control: the start's sections down")
+	check(not decree.fallen_at_start.is_empty(), "control: the start's sections down")
 	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall as he comes in with the start's pits")
 	# On a line as it falls.
-	var line: Array[int] = decree.call(&"next_group")
+	var line: Array[int] = decree.next_group()
 	if line.is_empty():
 		check(false, "control: a line to fall")
 		return true
 	var under: Rect2 = sections[line[0]]
 	hero.teleport(arena.to_global(Vector3(under.get_center().x, 0.0, under.get_center().y)))
 	await physics_frames(3)
-	decree.call(&"warn_group", line)
-	decree.call(&"fall_group", line)
+	decree.warn_group(line)
+	decree.fall_group(line)
 	await physics_frames(30)
 	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall with a line down under him")
 	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS), "§8ям.6 set out on the floor beside it: %s" % hero.global_position)
@@ -396,7 +396,7 @@ func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 	var safe := hero.safe_point()
 	check(sections[a].has_point(Vector2(arena.to_local(safe).x, arena.to_local(safe).z)), "control: his safe point on the section")
 	hero.global_position = stale[1]
-	decree.call(&"_fall", a)
+	decree.fall_group([a])
 	await physics_frames(30)
 	check_eq(int(falls[0]), 0, "§8ям.6 (31.11e) no fall by the edge of a section down with his safe point on it")
 	check(not arena.over_pit(hero.global_position, Player.BODY_RADIUS - Player.OVER_EDGE), "§8ям.6 on the floor: %s" % hero.global_position)
@@ -428,10 +428,10 @@ func test_its_falls_never_drop_him_a_push_ending_over_one_does() -> bool:
 ## on the neighbour 0.2 m past their joint (his body over its edge)]; `fallen`
 ## true: a fallen one's - [index, a spot 1.5 m out on a standing neighbour, the
 ## way back to the pit] - [] none; last, the way out of it (room space).
-func _stale_safe_point_spot(decree: Decree, arena: Arena, fallen: bool = false) -> Array:
-	var sections: Array = decree.get(&"sections")
-	var down: Array = decree.get(&"fallen")
-	var can_fall: Array = decree.get(&"can_fall")
+func _stale_safe_point_spot(decree: CAPITAL, arena: Arena, fallen: bool = false) -> Array:
+	var sections: Array = decree.sections
+	var down: Array = decree.fallen
+	var can_fall: Array = decree.can_fall
 	for a in sections.size():
 		if bool(down[a]) != fallen or (not fallen and not can_fall[a]):
 			continue
@@ -443,7 +443,7 @@ func _stale_safe_point_spot(decree: Decree, arena: Arena, fallen: bool = false) 
 			var world := arena.to_global(Vector3(at.x, 0.0, at.y))
 			if arena.over_pit(world, 0.6) or not arena.layout.is_free(at, Player.BODY_RADIUS):
 				continue
-			if not fallen and not bool(decree.call(&"_keeps_floor_joined", a)):
+			if not fallen and not bool(decree.keeps_group_joined([a])):
 				continue
 			var back := arena.to_global(Vector3(-way.x, 0.0, -way.y)) - arena.to_global(Vector3.ZERO)
 			return [a, world, back.normalized(), way]
@@ -464,11 +464,11 @@ func test_on_it_set_out_walking_held_a_dash_carried_in() -> bool:
 	var hero := _player()
 	hero.health.invulnerable = true
 	var arena := _director.ctx.arena as Arena
-	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 4.0), "control: a section warned")
-	var index := int(decree.get(&"warned"))
-	var rect: Rect2 = (decree.get(&"sections") as Array)[index]
+	check(await _until(func() -> bool: return int(decree.warned) >= 0, 4.0), "control: a section warned")
+	var index := int(decree.warned)
+	var rect: Rect2 = decree.sections[index]
 	hero.teleport(arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y)))
-	await _until(func() -> bool: return (decree.get(&"fallen") as Array)[index], 3.0)
+	await _until(func() -> bool: return decree.fallen[index], 3.0)
 	await physics_frames(2)
 	var at := arena.to_local(hero.global_position)
 	check(not rect.has_point(Vector2(at.x, at.z)), "§8ям.6 the hero on it as it falls set out beside it: %s" % at)
@@ -521,20 +521,20 @@ func test_kills_bring_the_next_sooner_never_within_the_gap() -> bool:
 		return true
 	_player().health.invulnerable = true
 	await physics_frames(10)
-	check_eq(int(decree.get(&"warned")), -1, "control: no fall by the clock (60 s)")
+	check_eq(int(decree.warned), -1, "control: no fall by the clock (60 s)")
 	# The room's 1/N enemies down: the next warned (not before the gap from the room's start).
-	var due := int(decree.get(&"falls_due"))
+	var due := int(decree.falls_due)
 	var total := int(decree.get(&"_enemies_total"))
 	var need := ceili(float(total) / float(due))
 	for _k in need:
 		decree.call(&"_on_enemy_died", null, null)
-	check(await _until(func() -> bool: return int(decree.get(&"warned")) >= 0, 5.0), "§8ям.6 1/N of the room's enemies down (%d of %d): the next sooner" % [need, total])
-	await _until(func() -> bool: return (decree.get(&"fallen") as Array).has(true), 2.0)
+	check(await _until(func() -> bool: return int(decree.warned) >= 0, 5.0), "§8ям.6 1/N of the room's enemies down (%d of %d): the next sooner" % [need, total])
+	await _until(func() -> bool: return decree.fallen.has(true), 2.0)
 	# Another 1/N at once: not before the gap.
 	for _k in need:
 		decree.call(&"_on_enemy_died", null, null)
 	var frames := 0
-	while int(decree.get(&"warned")) < 0 and frames < 600:
+	while int(decree.warned) < 0 and frames < 600:
 		await physics_frames(1)
 		frames += 1
 	check(float(frames) / 60.0 + 0.6 >= 4.0 - 0.1, "§8ям.6 never within decree/capital_gap 4 s of the last: %.2f s" % (float(frames) / 60.0 + 0.6))
@@ -553,12 +553,12 @@ func test_the_floor_stays_joined_to_the_doors() -> bool:
 			check(false, "control: the decree")
 			continue
 		_player().health.invulnerable = true
-		var due := int(decree.get(&"falls_due"))
-		await _until(func() -> bool: return (decree.get(&"fallen") as Array).count(true) >= due or (int(decree.get(&"warned")) < 0 and int(decree.call(&"next_section")) < 0), 40.0)
-		var fallen: Array = decree.get(&"fallen")
+		var due := int(decree.falls_due)
+		await _until(func() -> bool: return decree.fallen.count(true) >= due or (int(decree.warned) < 0 and int(decree.next_section()) < 0), 40.0)
+		var fallen: Array = decree.fallen
 		check(fallen.count(true) >= 3, "control: tier %d: falls (%d of %d due)" % [tier, fallen.count(true), due])
 		# The floor left walkable from the doors (its things in the way, 31.11c).
-		check(bool(decree.call(&"_keeps_floor_joined", -1)), "§8ям.6 tier %d: the floor left joined to the doors (%d down)" % [tier, fallen.count(true)])
+		check(bool(decree.keeps_group_joined([])), "§8ям.6 tier %d: the floor left joined to the doors (%d down)" % [tier, fallen.count(true)])
 		_close()
 	return true
 
@@ -594,7 +594,7 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 				var template := StringName(_director.room_info().template)
 				seen[template] = true
 				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, template, " mirrored" if _director.room_info().mirrored else ""]
-				_walk_its_falls(decree, place, (CapitalRooms.TIER_1 + CapitalRooms.TIER_2).has(template), cut, tally)
+				_walk_its_falls(decree as CAPITAL, place, (CapitalRooms.TIER_1 + CapitalRooms.TIER_2).has(template), cut, tally)
 			_close()
 	print("test_capital31: %d falls (%d sections), %d down at the starts, %d cut, the widest body %.2f" % [tally["falls"], tally["sections"], tally["starts"], cut.size(), tally["widest"]])
 	for template: StringName in CapitalRooms.TIER_1 + CapitalRooms.TIER_2:
@@ -613,7 +613,7 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 ## its outer walls; a forced decree's corridors have theirs on inner ones); its
 ## falls by its own order one by one, every reached spot reached still - each
 ## miss into `cut`, the counts into `tally`.
-func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[String], tally: Dictionary) -> void:
+func _walk_its_falls(decree: CAPITAL, place: String, own_room: bool, cut: Array[String], tally: Dictionary) -> void:
 	var arena := _director.ctx.arena as Arena
 	var waves := _director.ctx.waves as WaveDirector
 	var layout := arena.layout
@@ -628,7 +628,7 @@ func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[S
 		navs.append(arena.nav.with_radius(widest + Enemy.NAV_MARGIN))
 	var from := layout.player_spawn
 	var spots: Array[Vector2] = []
-	for rect: Rect2 in decree.get(&"sections") as Array:
+	for rect: Rect2 in decree.sections as Array:
 		var quarter := rect.size * 0.25
 		for offset in [Vector2.ZERO, Vector2(-quarter.x, -quarter.y), Vector2(quarter.x, -quarter.y), Vector2(-quarter.x, quarter.y), Vector2(quarter.x, quarter.y)]:
 			spots.append(rect.get_center() + offset)
@@ -640,17 +640,17 @@ func _walk_its_falls(decree: Decree, place: String, own_room: bool, cut: Array[S
 		for spot in spots:
 			ok.append(layout.is_free(spot, nav.agent_radius) and _walks(nav, from, spot))
 		reached.append(ok)
-	tally["starts"] = int(tally["starts"]) + (decree.get(&"fallen_at_start") as Array).size()
+	tally["starts"] = int(tally["starts"]) + decree.fallen_at_start.size()
 	for n in navs.size() if own_room else 0:
 		for way in layout.entry_points:
 			if not _walks(navs[n], from, _way_end(layout, way)):
-				cut.append("%s: at the start (%s down): the way in %s cut off for a body of %.2f" % [place, decree.get(&"fallen_at_start"), way, navs[n].agent_radius])
-	for fall in int(decree.get(&"falls_due")):
-		var next: Array[int] = decree.call(&"next_group")
+				cut.append("%s: at the start (%s down): the way in %s cut off for a body of %.2f" % [place, decree.fallen_at_start, way, navs[n].agent_radius])
+	for fall in int(decree.falls_due):
+		var next: Array[int] = decree.next_group()
 		if next.is_empty():
 			break
-		decree.call(&"warn_group", next)
-		decree.call(&"fall_group", next)
+		decree.warn_group(next)
+		decree.fall_group(next)
 		tally["falls"] = int(tally["falls"]) + 1
 		tally["sections"] = int(tally["sections"]) + next.size()
 		for n in navs.size():

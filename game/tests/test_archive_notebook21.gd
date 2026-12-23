@@ -84,7 +84,7 @@ func test_the_teacher_s_line_and_his_notebook_in_the_shelter() -> bool:
 	check(teacher != null, "control: the teacher")
 	if teacher == null:
 		return true
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(teacher.is_hint_visible() and teacher.hint_text() == "E — поговорить · новое 2", "§8ч.6 his hint from afar: «E — поговорить · новое N»: %s" % teacher.hint_text())
 	await _tap(&"interact")

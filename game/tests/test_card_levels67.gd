@@ -10,6 +10,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const META := "user://test_card_levels67_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const PsychEffects := preload("res://run/psych_effects.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -145,7 +146,7 @@ func test_the_caps_hold() -> bool:
 	Upgrades.apply({&"nobrakes": 3, &"n7": 3, &"sweep": 3})
 	rig.drum.add_psychosis(60.0)
 	await physics_frames(2)
-	var now: PackedFloat64Array = holder.get_node(^"PsychEffects").call(&"numbers")
+	var now: PackedFloat64Array = (holder.get_node(^"PsychEffects") as PsychEffects).numbers()
 	check_near(now[0], 0.6, "«Без тормозов» ур. 3 at 60: +120 % held at psy/fists_max +60 %", 0.001)
 	check_near(now[6], 0.6, "81.3 «Препарат Н-7» ур. 3 at 60: +240 % held at psy/held_max +60 %", 0.001)
 	check_near(now[2], 1.5, "«Амплитуда» ур. 3 at 60: held at psy/reach_max +50 %", 0.001)

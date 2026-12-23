@@ -102,8 +102,8 @@ func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 		var kadr := _still(hero_at, layout)
 		await physics_frames(3)
 		var seat := kadr.global_position
-		kadr.moves.call(&"cancel")
-		kadr.moves.call(&"run", &"archive_ring", 15.0)
+		kadr.moves.cancel()
+		kadr.moves.run(&"archive_ring", 15.0)
 		var stacks := 0
 		var waited := 0.0
 		while waited < 1.5:
@@ -130,8 +130,8 @@ func test_ring_gaps_face_the_hall() -> bool:
 	var most := deg_to_rad(MOVES.FRONT_ARC) * 0.5 + 0.001
 	for i in 40:
 		kadr.section = i % 4
-		var gaps: Array[Vector2] = kadr.moves.call(&"ring_gaps")
-		check_eq(gaps.size(), int(kadr.moves.call(&"gap_count")), "section %d: its gaps (85.2)" % kadr.section)
+		var gaps: Array[Vector2] = kadr.moves.ring_gaps()
+		check_eq(gaps.size(), int(kadr.moves.gap_count()), "section %d: its gaps (85.2)" % kadr.section)
 		for gap in gaps:
 			check(absf(angle_difference(gap.x, front)) <= most, "a gap on the hall's side: %.0f deg off" % rad_to_deg(angle_difference(gap.x, front)))
 	return true
@@ -142,7 +142,7 @@ func test_ring_gaps_face_the_hall() -> bool:
 func _draws(kadr: Kadrovik, count: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for i in count:
-		out.append(kadr.wave.call(&"draw", &"single"))
+		out.append(kadr.wave.draw(&"single"))
 	return out
 
 
@@ -218,7 +218,7 @@ func test_a_series_of_rings() -> bool:
 		kadr.section = case[0]
 		var count := roundi(Tuning.f(case[1], 0.0))
 		check(count >= 2 and count <= 4, "2-4 rings (85.2: 2 before «Взыскания»): %d" % count)
-		var hold: float = kadr.moves.call(&"run", &"circular_burst")
+		var hold: float = kadr.moves.run(&"circular_burst")
 		check_eq(sent.size(), 1, "section %d: the first ring at once" % case[0])
 		# Each ring looked at as it comes (an early one may be gone past the walls by the last).
 		var gaps_of: Dictionary = {}
@@ -231,13 +231,13 @@ func test_a_series_of_rings() -> bool:
 			waited += FRAME
 		check_eq(sent.size(), count, "section %d: %d rings" % [case[0], count])
 		check_eq(gaps_of.size(), count, "each seen")
-		var want := int(kadr.moves.call(&"gap_count"))
+		var want := int(kadr.moves.gap_count())
 		check(gaps_of.values().all(func(n: int) -> bool: return n == want), "each with its gaps: %s" % [gaps_of.values()])
 		check(hold >= gap * float(count - 1), "the chain waits for the series: %.2f" % hold)
 	_free_all()
 	sent.clear()
 	kadr.section = 0
-	kadr.moves.call(&"run", &"circular_burst", 1.5)
+	kadr.moves.run(&"circular_burst", 1.5)
 	await _until(func() -> bool: return false, gap * 3.0 + 0.2)
 	check_eq(sent.size(), 2, "the wave near its end: two, no more")
 	return true
@@ -248,7 +248,7 @@ func test_a_ring_under_stamps() -> bool:
 	var kadr := _still()
 	await physics_frames(2)
 	_free_all()
-	var hold: float = kadr.moves.call(&"run", &"circular+stamp_run")
+	var hold: float = kadr.moves.run(&"circular+stamp_run")
 	check_eq(_rings().size(), 1, "the ring")
 	check_eq(tree.get_nodes_in_group(STAMP.GROUP).size(), 1, "and the first stamp at once")
 	var ring_hold := Tuning.f(&"kadr/ring_warn", 0.0) + Tuning.f(&"kadr/ring_hold", 0.0)
@@ -266,27 +266,27 @@ func test_the_band_is_what_hurts() -> bool:
 	await physics_frames(2)
 	_free_all()
 	kadr.section = 2
-	kadr.moves.call(&"run", &"circular")
-	var ring := _rings()[0] as Node3D
-	check((ring.call(&"sheet_spots") as PackedVector3Array).is_empty(), "no sheets in its red before it goes")
-	check(await _until(func() -> bool: return float(ring.call(&"reach")) >= 4.0, 2.0), "it went out")
-	var spots: PackedVector3Array = ring.call(&"sheet_spots")
-	var now := float(ring.call(&"reach"))
+	kadr.moves.run(&"circular")
+	var ring := _rings()[0] as CIRCULAR
+	check(ring.sheet_spots().is_empty(), "no sheets in its red before it goes")
+	check(await _until(func() -> bool: return ring.reach() >= 4.0, 2.0), "it went out")
+	var spots: PackedVector3Array = ring.sheet_spots()
+	var now := ring.reach()
 	check(spots.size() >= 8, "sheets on it: %d" % spots.size())
 	for spot in spots:
 		var off := Vector2(spot.x, spot.z)
 		check(absf(off.length() - now) < 0.01, "a sheet on the band: %.2f of %.2f" % [off.length(), now])
-		check(not bool(ring.call(&"in_gap", off.angle())), "no sheet in a gap")
+		check(not ring.in_gap(off.angle()), "no sheet in a gap")
 	# The hero standing (out of its gaps): struck as the band reaches him (a ring of «Анкета» with none).
 	_free_all()
 	kadr.section = 0
 	_knob(&"kadr/ring_gaps_early", 0.0)
 	var hp := _player.health.hp
 	var at := Vector2(_player.global_position.x, _player.global_position.z).length()
-	kadr.moves.call(&"run", &"circular")
-	ring = _rings()[0] as Node3D
+	kadr.moves.run(&"circular")
+	ring = _rings()[0] as CIRCULAR
 	check(await _until(func() -> bool: return _player.health.hp < hp, 3.0), "struck")
-	var reach := float(ring.call(&"reach"))
+	var reach := ring.reach()
 	var most := Tuning.f(&"kadr/ring_width", 0.0) * 0.5 + HERO_WIDTH * 0.5 + kadr.fast(&"kadr/ring_speed") * FRAME * 2.0
 	check(absf(reach - at) <= most, "struck as the band met his body: the band at %.2f, he at %.2f" % [reach, at])
 	return true
