@@ -115,7 +115,7 @@ func bump(pushed: Vector3, threshold: float) -> bool:
 
 
 func _bumpable(other: Enemy) -> bool:
-	return other.health != null and not other.health.is_dead() and other._blocks() \
+	return other.health != null and not other.health.is_dead() and other.blocks_way() \
 		and other.push_scale() > 0.0 and not BOSS_ROLES.has(other.role)
 
 

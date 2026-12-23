@@ -192,8 +192,9 @@ func _touched_a_body() -> bool:
 
 
 ## A walk that goes nowhere while enemies' bodies hold it, JAM_FAR or more from its target, passes through the
-## other enemies after JAM_SEC (Enemy's squeeze, ended in _steered once clear). The steering's own squeeze meets
-## only a body that stands still; walking bodies could pin one another in a corner for good.
+## other enemies after JAM_SEC (Enemy.begin_squeeze; ended once clear - by enemy_sidestep.gd as it walks, here
+## once it stops). The sidestep's own squeeze meets only a body that stands still; walking bodies could pin one
+## another in a corner for good.
 func _unjam(delta: float) -> void:
 	if not e.squeezes():
 		return  # Its bodies' layers are its own (the Trio: the charge, the finale).
@@ -201,11 +202,11 @@ func _unjam(delta: float) -> void:
 	var went := here.distance_to(_jam_was) if _jam_was.is_finite() else INF
 	_jam_was = here
 	var wants := e.move_velocity.length() * delta
-	if e._squeezing:
+	if e.is_squeezing():
 		_jammed = 0.0
 		# Stopped while it passes (its walk over): out of the squeeze once clear.
-		if wants < 0.0001 and not _inside_somebody():
-			_end_squeeze()
+		if wants < 0.0001 and not e.inside_a_blocker():
+			e.end_squeeze()
 		return
 	if wants < 0.0001 or went >= wants * Enemy.STEER_HEADWAY or not _held_by_enemies():
 		_jammed = 0.0
@@ -217,10 +218,8 @@ func _unjam(delta: float) -> void:
 	if _jammed < JAM_SEC:
 		return
 	_jammed = 0.0
-	e._squeezing = true
-	e.collision_layer &= ~Layers.ENEMY_BODY
-	e.collision_mask &= ~Layers.ENEMY_BODY
-	e._repath_left = 0.0
+	e.begin_squeeze()
+	e.repath_now()
 
 
 ## This frame's move met an enemy's body.
@@ -229,24 +228,6 @@ func _held_by_enemies() -> bool:
 		if e.get_slide_collision(index).get_collider() is Enemy:
 			return true
 	return false
-
-
-## An enemy's body (one that blocks) overlaps its own, as _steered asks.
-func _inside_somebody() -> bool:
-	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == e or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if other._blocks() and Flat.distance(other.global_position, e.global_position) < e.body_radius + other.body_radius + Enemy.STEER_GAP:
-			return true
-	return false
-
-
-func _end_squeeze() -> void:
-	e._squeezing = false
-	e.collision_layer |= Layers.ENEMY_BODY
-	e.collision_mask |= Layers.ENEMY_BODY
-	e._repath_left = 0.0
 
 
 ## The walls win: out of the walls and the things alone - its own recovery with only them in its mask (the
@@ -367,7 +348,7 @@ func _separation() -> Vector3:
 		if node == e or node is not Enemy:
 			continue
 		var other: Enemy = node
-		if not other._blocks():
+		if not other.blocks_way():
 			continue
 		var away := Flat.of(e.global_position) - Flat.of(other.global_position)
 		var distance := away.length()

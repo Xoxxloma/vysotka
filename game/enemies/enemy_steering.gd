@@ -1,6 +1,6 @@
 ## An enemy's way to its target: the route by the room's navigation and its repath, the search for a spot with a
-## clear line to the target and the press for it (steering round a body in the way stays Enemy._steered).
-## Enemy holds it (_steering). No class_name: preload("res://enemies/enemy_steering.gd").
+## clear line to the target and the press for it (steering round a body in the way: enemy_sidestep.gd). Enemy
+## holds it (_steering). No class_name: preload("res://enemies/enemy_steering.gd").
 extends RefCounted
 
 var e: Enemy

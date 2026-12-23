@@ -898,6 +898,17 @@ func end_squeeze() -> void:
 	_repath_left = 0.0
 
 
+## A body that blocks (blocks_way) still overlaps its own: a squeeze is not over yet.
+func inside_a_blocker() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		if node == self or node is not Enemy:
+			continue
+		var other: Enemy = node
+		if other.blocks_way() and Flat.distance(other.global_position, global_position) < body_radius + other.body_radius + STEER_GAP:
+			return true
+	return false
+
+
 func face(direction: Vector3) -> void:
 	var flat_direction := Flat.of(direction)
 	if flat_direction.length_squared() < 0.0001:
@@ -1042,11 +1053,6 @@ func _takes_space() -> bool:
 ## On the floor and in the way: neighbours keep their distance from it and walk round it.
 func blocks_way() -> bool:
 	return _takes_space()
-
-
-## blocks_way() by the name enemy_flight.gd and enemy_unstuck.gd still call.
-func _blocks() -> bool:
-	return blocks_way()
 
 
 func _finish_spawn() -> void:

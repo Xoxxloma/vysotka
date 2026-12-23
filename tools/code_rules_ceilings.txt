@@ -192,9 +192,9 @@ gd-warning | game/enemies/copier.gd | 1
 gd-warning | game/enemies/copy_casts.gd | 5
 gd-warning | game/enemies/copy_drum.gd | 2
 gd-warning | game/enemies/creep.gd | 1
-gd-warning | game/enemies/enemy.gd | 12
+gd-warning | game/enemies/enemy.gd | 10
 gd-warning | game/enemies/enemy_steering.gd | 3
-gd-warning | game/enemies/enemy_unstuck.gd | 6
+gd-warning | game/enemies/enemy_unstuck.gd | 4
 gd-warning | game/enemies/fire_bottle.gd | 1
 gd-warning | game/enemies/fire_look.gd | 3
 gd-warning | game/enemies/fire_puddle.gd | 1
@@ -1219,9 +1219,9 @@ private | game/enemies/copier.gd | 1
 private | game/enemies/copy_drum.gd | 1
 private | game/enemies/elite_shield.gd | 1
 private | game/enemies/enemy.gd | 28
-private | game/enemies/enemy_flight.gd | 29
+private | game/enemies/enemy_flight.gd | 28
 private | game/enemies/enemy_steering.gd | 19
-private | game/enemies/enemy_unstuck.gd | 26
+private | game/enemies/enemy_unstuck.gd | 19
 private | game/enemies/fused.gd | 3
 private | game/enemies/fused_regroup.gd | 3
 private | game/enemies/piano.gd | 1

@@ -30,7 +30,7 @@ func steered(along: Vector3, speed: float, delta: float) -> Vector3:
 	var moved := here.distance_to(_was_at)
 	_was_at = here
 	if e.is_squeezing():
-		if not _inside_somebody():
+		if not e.inside_a_blocker():
 			e.end_squeeze()
 		return along
 	var right := Vector3(-along.z, 0.0, along.x)
@@ -87,19 +87,6 @@ func _find_blocker(along: Vector3, right: Vector3) -> void:
 		_blocker_to = to
 		_blocker_room = room
 		_blocker_ahead = ahead
-
-
-## A body that blocks still overlaps its own while it squeezes through.
-func _inside_somebody() -> bool:
-	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == e or node is not Enemy:
-			continue
-		var other: Enemy = node
-		var to := other.global_position - e.global_position
-		to.y = 0.0
-		if to.length() < e.body_radius + other.body_radius + Enemy.STEER_GAP and other.blocks_way():
-			return true
-	return false
 
 
 ## No headway on its side for its patience: the other side; both tried STEER_TRIES times - it squeezes through.
