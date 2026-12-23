@@ -31,11 +31,26 @@ func holding() -> bool:
 	return up or _frame() - _shut_at <= 1
 
 
+## True when the window shut on this very frame (by its own count) - the key that shut it opens nothing new
+## (§8ш.8: the resident's talk); holding() keeps the next frame too.
+func shut_now() -> bool:
+	return _frame() == _shut_at
+
+
 ## True while a modal window in `tree` holds the input.
 static func holds(tree: SceneTree) -> bool:
 	for node in tree.get_nodes_in_group(GROUP):
 		var hold := node as SELF
 		if hold != null and hold.holding():
+			return true
+	return false
+
+
+## True when a modal window in `tree` shut on this very frame.
+static func shut_now_in(tree: SceneTree) -> bool:
+	for node in tree.get_nodes_in_group(GROUP):
+		var hold := node as SELF
+		if hold != null and hold.shut_now():
 			return true
 	return false
 
