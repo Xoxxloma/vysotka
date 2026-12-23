@@ -161,7 +161,7 @@ func test_the_core_s_fall_darkens_the_city_and_cuts_the_board() -> bool:
 ## The roof's entrance playing now (the stage's; null outside it).
 func _roof_intro() -> RoofIntro:
 	var shows := STAGE_SHOWS.of(tree)
-	return shows.roof_intro() if shows != null else null
+	return shows.entrance() as RoofIntro if shows != null else null
 
 
 ## The run's calls for the stage played (the entrances, the resident's talk).

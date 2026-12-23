@@ -173,7 +173,7 @@ func test_the_foreman_says_the_remembered_formation_s_line() -> bool:
 ## The Trio's entrance playing now (the stage's; null outside it).
 func _boss_intro() -> BossIntro:
 	var shows := STAGE_SHOWS.of(tree)
-	return shows.boss_intro() if shows != null else null
+	return shows.entrance() as BossIntro if shows != null else null
 
 
 ## The run's calls for the stage played (the entrances, the resident's talk).

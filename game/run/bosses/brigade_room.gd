@@ -67,7 +67,7 @@ func on_spawned(boss: Actor) -> void:
 	BRIGADE_SOUNDS.listen(brigade)  # Its sounds by its signals.
 	# §8у.7: its entrance as it comes in.
 	if port.tuned(&"boss2/intro") >= 0.5:
-		var cue := STAGE_CUE.new(STAGE_CUE.BRIGADE)
+		var cue := STAGE_CUE.entrance(def)
 		cue.actor = brigade
 		port.entrance(cue)
 

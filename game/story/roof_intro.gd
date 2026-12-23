@@ -2,9 +2,7 @@
 ## lights up and the Housekeeper says one line in amber (§8ц) while the core holds
 ## and the hero has no control; E finishes the line, E held skips.
 class_name RoofIntro
-extends Node
-
-signal finished(skipped: bool)
+extends BossEntrance
 
 const WHO := &"housekeeper"
 const MET_KEY := "met"
@@ -24,8 +22,6 @@ var board: LedBoard
 var first: bool = false
 var key: StringName = &""
 var skipped: bool = false
-var _player: Node
-var _running: bool = false
 var _age: float = 0.0
 var _typed: float = 0.0
 var _held_e: float = 0.0
@@ -41,6 +37,13 @@ static func met() -> bool:
 	return MetaStore.talk_value(WHO, MET_KEY) != 0
 
 
+## The run's call: its entrance over the core held (the call's body), the spire's board (the call's).
+func play(cue: STAGE_CUE) -> void:
+	var held: HouseCore = cue.actor
+	var spire: LedBoard = cue.board
+	start(held, spire, cue.hero)
+
+
 func start(p_core: HouseCore, p_board: LedBoard, player: Node) -> void:
 	core = p_core
 	board = p_board
@@ -54,10 +57,6 @@ func start(p_core: HouseCore, p_board: LedBoard, player: Node) -> void:
 	if board != null and is_instance_valid(board):
 		board.show_still(Strings.of(ENTRY))
 	_show()
-
-
-func is_running() -> bool:
-	return _running
 
 
 func seconds() -> float:
@@ -129,8 +128,3 @@ func _end(was_skipped: bool) -> void:
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 	finished.emit(was_skipped)
-
-
-func _hold_hero(hold: bool) -> void:
-	if is_instance_valid(_player) and _player is Hero:
-		(_player as Hero).control_enabled = not hold

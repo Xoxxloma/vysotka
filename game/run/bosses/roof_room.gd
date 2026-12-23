@@ -132,7 +132,7 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 ## Rules §8ф.5: the roof's entrance over the core held - the spire's board, the Housekeeper's line; the fight from its
 ## end (at once with no stage to play it).
 func _intro() -> void:
-	var cue := STAGE_CUE.new(STAGE_CUE.ROOF)
+	var cue := STAGE_CUE.entrance(def)
 	cue.actor = _core
 	cue.board = _board()
 	var ticket := _ticket

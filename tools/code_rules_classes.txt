@@ -31,6 +31,7 @@ BellTrio
 Boot
 Boss
 BossDef
+BossEntrance
 BossIntro
 BossKeysThrow
 BossKnife

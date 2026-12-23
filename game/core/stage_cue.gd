@@ -1,7 +1,10 @@
-## A call for a show on the stage (§8о.4, §8у.7, §8ф.5 the entrances, §8ш.2 a resident's talk): the run makes it,
-## sends it up (RunDirector.stage_due) and goes on by its signals; the story (StoryDirector) takes it and plays it.
-## Taken by nobody (no story in the scene) it passes at once (pass_by). No class_name: preload("res://core/stage_cue.gd").
+## A call for a show on the stage (a boss's entrance by its BossDef, §8о.4, §8у.7, §8ф.5; §8ш.2 a resident's talk):
+## the run makes it, sends it up (RunDirector.stage_due) and goes on by its signals; the story (StageShows) takes it and
+## plays it. Taken by nobody (no story in the scene, no entrance of its boss) it passes at once (pass_by). No
+## class_name: preload("res://core/stage_cue.gd").
 extends RefCounted
+
+const SELF := preload("res://core/stage_cue.gd")
 
 ## The show over: `skipped` - cut short (E held, its actor gone) or passed by unplayed. A talk's - each time it ends.
 signal finished(skipped: bool)
@@ -14,10 +17,8 @@ signal after_asked(text: String)
 signal end_asked
 signal dropped
 
-## What is called: the Trio's entrance (§8о.4), the Brigade's (§8у.7), the roof's (§8ф.5), a resident's talk (§8ш.2).
-const TRIO := &"trio"
-const BRIGADE := &"brigade"
-const ROOF := &"roof"
+## What is called: a boss's entrance (its BossDef's `intro`: entrance()), a resident's talk (§8ш.2).
+const ENTRANCE := &"entrance"
 const TALK := &"talk"
 ## How a talk opens: its lines in the title's voice, its entries each by its speaker, the short line after a deal.
 const SAY_LINES := &"lines"
@@ -26,12 +27,15 @@ const SAY_AGAIN := &"again"
 
 var kind: StringName
 var hero: Node3D
-## The Brigade, the roof's core (the Trio's entrance finds her among `waves`' enemies as she stands).
+## An entrance's boss: the stage plays the scene of its `intro` (BossDef; "" none - the call passes).
+var boss: BossDef
+## The boss's body its entrance holds, if the room has it at hand (else the entrance finds it among `waves`' enemies
+## as it stands); the room's board its entrance lights (null: the entrance's own or none).
 var actor: Node3D
 var waves: Node
-## The roof's spire board.
 var board: Node
-## The Trio's whole round of heads (§8о.4); the head the house remembers (§8ц.2, &"" none).
+## An entrance's whole show (the first meeting's, §8о.4); what the house remembers of the boss's last fight (§8ц.2,
+## &"" none).
 var full: bool = true
 var remembered: StringName = &""
 ## A talk: the resident's name, his portrait (&"" none), how it opens and what is said ({text, name, hero, heard,
@@ -48,6 +52,13 @@ var _running: Callable
 
 func _init(p_kind: StringName) -> void:
 	kind = p_kind
+
+
+## A call for `p_boss`'s entrance (its BossDef's `intro`).
+static func entrance(p_boss: BossDef) -> SELF:
+	var cue := SELF.new(ENTRANCE)
+	cue.boss = p_boss
+	return cue
 
 
 ## The stage plays it; `running` tells while it plays.

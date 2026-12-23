@@ -32,7 +32,7 @@ func on_begun(_took: bool) -> void:
 			port.watch_scrap(her)
 	if port.tuned(&"boss/intro") < 0.5:
 		return
-	var cue := STAGE_CUE.new(STAGE_CUE.TRIO)
+	var cue := STAGE_CUE.entrance(def)
 	cue.waves = port.waves
 	cue.full = not _met_before or port.tuned(&"boss/intro_full") >= 0.5
 	cue.remembered = StringName(port.house_answer(def.id, "head"))

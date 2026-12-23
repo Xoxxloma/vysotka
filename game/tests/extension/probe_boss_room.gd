@@ -1,6 +1,7 @@
 ## The extension probe's stand-in boss's room (test_extension_boss.gd): the rules of its room by BossRoom's hooks
-## alone - its boss alone at the arena's spawn point, the body kept as it comes in, its trophy a step before where
-## it stood. Its own file only: the director makes it by its BossDef's path.
+## alone - its boss alone at the arena's spawn point, the body kept as it comes in and its entrance called for (its
+## BossDef's, StageCue.entrance), its trophy a step before where it stood. Its own file only: the director makes it by
+## its BossDef's path.
 extends BossRoom
 
 ## Its trophy this far before its body (+z, toward the hall).
@@ -31,6 +32,10 @@ func on_spawned(actor: Actor) -> void:
 		body = actor
 		_stood_at = actor.global_position
 		actor.health.died.connect(func(_hit: HitInfo) -> void: called.append(&"fell"))
+		var cue := STAGE_CUE.entrance(def)
+		cue.actor = actor
+		cue.finished.connect(func(skipped: bool) -> void: called.append(&"entrance_skipped" if skipped else &"entrance_over"))
+		port.entrance(cue)
 
 
 func trophy_spot() -> Vector3:

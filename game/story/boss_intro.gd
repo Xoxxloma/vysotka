@@ -2,9 +2,7 @@
 ## round of three heads at the first meeting, a short line of one head after (her
 ## «помню» line once the house remembers); she stands and the hero waits meanwhile.
 class_name BossIntro
-extends Node
-
-signal finished(skipped: bool)
+extends BossEntrance
 
 const GROUP := &"boss_intros"
 const HOLD_SEC := 1.0
@@ -37,13 +35,9 @@ var head: StringName = &""
 var _persona: StringName = &""
 var step: int = 0
 var boss: Boss
-## The game's HUD hidden under the full one (StoryDirector's; null none).
-var hud: CanvasItem
 ## §8ц.2: the head the house remembers (&"" none).
 var _remembered: StringName = &""
-var _player: Node
 var _waves: WaveDirector
-var _running: bool = false
 var _started: bool = false
 var _key: StringName = &""
 var _typed: float = 0.0
@@ -63,6 +57,12 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
+## The run's call: her entrance over the fight just begun, she found among its waves as she stands (`hud` hidden
+## under the full one).
+func play(cue: STAGE_CUE) -> void:
+	start(cue.hero, cue.waves as WaveDirector, cue.full, cue.remembered)
+
+
 ## Starts it over the fight just begun: `full` the whole round of heads; `remembered` the head the house
 ## remembers (§8ц.2).
 func start(player: Node, waves: WaveDirector, p_full: bool, remembered: StringName = &"") -> void:
@@ -72,10 +72,6 @@ func start(player: Node, waves: WaveDirector, p_full: bool, remembered: StringNa
 	full = p_full
 	_running = true
 	_hold_hero(true)
-
-
-func is_running() -> bool:
-	return _running
 
 
 ## The key of the line in the window now (&"" between them).
@@ -292,11 +288,6 @@ func _show() -> void:
 		var who := COMMON if _key.is_empty() else StringName("boss_%s" % head)
 		var keys := Settings.hint(tr(NEXT_KEY), _gamepad) if full else ""
 		(panel as TalkPanel).show_speaker(who, tr(TITLE_KEYS.get(_persona, &"")), _text(), typed() if is_typing() else -1, keys, Palette.DANGER)
-
-
-func _hold_hero(hold: bool) -> void:
-	if is_instance_valid(_player) and _player is Hero:
-		(_player as Hero).control_enabled = not hold
 
 
 func _hide_hud(hide: bool) -> void:

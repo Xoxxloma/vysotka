@@ -201,10 +201,10 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	_knob(&"boss/intro", 1.0)
 	_build(3)
 	var cues: Array[StringName] = []
-	_director.stage_due.connect(func(cue: STAGE_CUE) -> void: cues.append(cue.kind))
+	_director.stage_due.connect(func(cue: STAGE_CUE) -> void: cues.append(cue.boss.id if cue.boss != null else cue.kind))
 	_director.begin(7105)
 	await physics_frames(3)
-	check(not cues.has(&"trio"), "no Trio's entrance: %s" % [cues])
+	check(not cues.has(TierDef.TRIO), "no Trio's entrance: %s" % [cues])
 	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	check_eq(_arena.layout.id, OfficeRooms.BOSS_HALL_ID, "his hall")
 	check(_arena.layout.size.x >= 24.0 and _arena.layout.size.y >= 18.0, "about 24 x 18")

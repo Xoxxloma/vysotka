@@ -540,7 +540,6 @@ foreign-id | game/audio/more_sfx.gd | 9 | game-developer | step 5
 foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
-foreign-id | game/core/stage_cue.gd | 4 | game-developer | step 1
 foreign-id | game/drum/augments.gd | 13 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
@@ -643,7 +642,6 @@ foreign-id | game/run/tier_wave.gd | 3 | game-developer | step 3
 foreign-id | game/run/tiers.gd | 3 | game-developer | step 3
 foreign-id | game/run/wave_thinning.gd | 2 | game-developer | step 3
 foreign-id | game/run/workforce.gd | 64 | game-developer | step 3
-foreign-id | game/story/stage_shows.gd | 2 | game-developer-3 | step 5
 foreign-id | game/text/dialogues.gd | 1 | game-developer | step 1
 foreign-id | game/ui/chamber_mark.gd | 2 | game-developer-3 | step 5
 foreign-id | game/ui/drum_widget.gd | 12 | game-developer-3 | step 5
