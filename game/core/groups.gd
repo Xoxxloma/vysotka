@@ -4,6 +4,8 @@
 class_name Groups
 extends RefCounted
 
+## The hero (player.tscn).
+const PLAYER := &"player"
 ## Every enemy (Enemy._ready).
 const ENEMIES := &"enemies"
 ## The room (Arena): enemies and the hero ask it where the shaft is.
@@ -28,5 +30,7 @@ const RUN_OVERLAY := &"run_overlay"
 const WAVE_DIRECTORS := &"wave_directors"
 ## The psychosis ladder (§8яу): its looks over the room and the HUD's bar find it here.
 const PSYCHOSIS_LADDER := &"psychosis_ladder"
+## The room's things broken by blows (KitItem; Breakables reads their break_class).
+const BREAKABLE := &"breakable"
 ## The hall's goal boards (HallBoard): the Brigade's wall board is never one of them.
 const HALL_BOARDS := &"hall_boards"
