@@ -828,7 +828,7 @@ func _before_hit(hit: HitInfo) -> bool:
 		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
 	# Rules §8ц.3: an armour-piercing one's blow goes through the casing.
-	if _casing > 0 and not HouseGuard.against(hit.source, &"casing"):
+	if _casing > 0 and not Actor.guarded_against(hit.source, &"casing"):
 		Events.hit_blocked.emit(hit, &"casing")
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability(&"player/casing_invuln")

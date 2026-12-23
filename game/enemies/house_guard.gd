@@ -4,7 +4,6 @@
 class_name HouseGuard
 extends RefCounted
 
-const META := &"house_guard"
 ## The roles a guard goes on.
 const ROLES: Array[StringName] = [&"creep", &"shooter", &"shock"]
 const MARK_NAME := "HouseGuardMark"
@@ -27,22 +26,23 @@ static func register() -> void:
 		tuned(key)
 
 
-## The guard of `node` (an enemy, a hit's source): the module, &"" with none.
+## The guard of `node` (an enemy, a hit's source; Actor.house_guard): the module, &"" with none.
 static func of(node: Variant) -> StringName:
-	if node == null or not is_instance_valid(node) or node is not Node:
+	if not is_instance_valid(node) or node is not Actor:
 		return &""
-	return StringName((node as Node).get_meta(META, &""))
+	return (node as Actor).house_guard
 
 
-## True when `node` is guarded against `module`.
+## True when `node` is guarded against `module` (Actor.guarded_against).
 static func against(node: Variant, module: StringName) -> bool:
-	return module != &"" and of(node) == module
+	return Actor.guarded_against(node, module)
 
 
-## The guard `module` put on `enemy` (before or after it enters the tree): the
-## meta, its mark and the ring.
+## The guard `module` put on `enemy` (before or after it enters the tree): Actor.house_guard, its mark and the
+## ring.
 static func put(enemy: Node3D, module: StringName) -> void:
-	enemy.set_meta(META, module)
+	if enemy is Actor:
+		(enemy as Actor).house_guard = module
 	var visual := (enemy as Enemy).visual if enemy is Enemy else null
 	var holder: Node3D = visual if visual != null else enemy
 	var mark := _mark(module)

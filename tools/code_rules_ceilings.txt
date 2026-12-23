@@ -202,7 +202,6 @@ gd-warning | game/enemies/guards.gd | 1
 gd-warning | game/enemies/host.gd | 2
 gd-warning | game/enemies/host_copy.gd | 3
 gd-warning | game/enemies/house_core.gd | 2
-gd-warning | game/enemies/house_guard.gd | 1
 gd-warning | game/enemies/inspector.gd | 1
 gd-warning | game/enemies/jumper.gd | 1
 gd-warning | game/enemies/kadr_circular.gd | 1
@@ -1054,7 +1053,7 @@ layer-frame | game/drum/drum_controller.gd | 4
 layer-frame | game/enemies/enemy_flight.gd | 3
 layer-frame | game/enemies/enemy_steering.gd | 1
 layer-frame | game/env/breakables.gd | 2
-layer-frame | game/player/player.gd | 4
+layer-frame | game/player/player.gd | 3
 layer-frame | game/rooms/door.gd | 1
 layer-frame | game/rooms/env_target.gd | 5
 layer-frame | game/run/run_director.gd | 17
@@ -1469,7 +1468,6 @@ sublayer-up | game/drum/drum_loop.gd | 1
 sublayer-up | game/drum/module_levels.gd | 1
 sublayer-up | game/env/breakable.gd | 2
 sublayer-up | game/env/breakables.gd | 1
-sublayer-up | game/player/player.gd | 1
 sublayer-up | game/rooms/assembly_hall.gd | 3
 sublayer-up | game/rooms/capital_rooms.gd | 1
 sublayer-up | game/rooms/columns.gd | 2

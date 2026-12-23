@@ -17,6 +17,13 @@ var health: Health
 var hurtbox: Hurtbox
 ## An elite (§7, Enemy.make_elite): its look's spot redder and wider (CharacterVisual); the hero never is.
 var is_elite: bool = false
+## §8ц.3: the module the house guards it against (HouseGuard.put, enemies/house_guard.gd); &"" with none.
+var house_guard: StringName = &""
+
+
+## True when `node` (a hit's source, perhaps freed) is a body the house guards against `module` (§8ц.3).
+static func guarded_against(node: Variant, module: StringName) -> bool:
+	return module != &"" and is_instance_valid(node) and node is Actor and (node as Actor).house_guard == module
 
 
 ## False while it is no part of the fight yet or any more (an enemy under its spawn mark, dying).
