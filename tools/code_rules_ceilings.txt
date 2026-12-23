@@ -1762,7 +1762,7 @@ layer-frame | game/enemies/enemy_steering.gd | 1 | game-developer | step 1
 layer-frame | game/env/breakables.gd | 2 | game-developer | step 4
 layer-frame | game/player/player.gd | 3 | game-developer | step 1
 layer-frame | game/rooms/door.gd | 1 | game-developer | step 4
-layer-frame | game/rooms/env_target.gd | 5 | game-developer | step 4
+layer-frame | game/rooms/env_target.gd | 4 | game-developer | step 4
 layer-frame | game/run/run_director.gd | 17 | game-developer | step 3
 layer-frame | game/story/story_director.gd | 12 | game-developer-3 | step 5
 layer-frame | game/ui/game_hud.gd | 8 | game-developer-3 | step 5
@@ -1916,7 +1916,6 @@ module-cycle | game/art/meat_proxy_look.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/neon_glow.gd | 1 | game-developer-3 | step 5
 module-cycle | game/art/neon_look.gd | 1 | game-developer-3 | step 5
 module-cycle | game/art/obstacle_look.gd | 4 | game-developer-3 | step 4
-module-cycle | game/art/overlays.gd | 6 | game-developer-3 | step 4
 module-cycle | game/art/palace_look.gd | 4 | game-developer-3 | step 4
 module-cycle | game/art/pit_edge.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/place_look.gd | 2 | game-developer-3 | step 4
@@ -1924,7 +1923,7 @@ module-cycle | game/art/place_windows.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/revive_look.gd | 4 | game-developer-3 | step 1
 module-cycle | game/art/revive_moment_look.gd | 3 | game-developer-3 | step 1
 module-cycle | game/art/room_look.gd | 3 | game-developer-3 | step 4
-module-cycle | game/art/shaft_look.gd | 2 | game-developer-3 | step 4
+module-cycle | game/art/shaft_look.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/typist_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/welder_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/workshop_finish.gd | 1 | game-developer-3 | step 4
@@ -1986,8 +1985,6 @@ module-cycle | game/enemies/shooter.gd | 2 | game-developer | step 1
 module-cycle | game/enemies/support.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/typist.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/welder.gd | 1 | game-developer | step 1
-module-cycle | game/env/breakable.gd | 1 | game-developer | step 4
-module-cycle | game/env/breakables.gd | 4 | game-developer | step 4
 module-cycle | game/pickups/find_holo.gd | 1 | game-developer | step 2
 module-cycle | game/pickups/find_look.gd | 1 | game-developer | step 2
 module-cycle | game/player/player.gd | 1 | game-developer | step 1
@@ -1996,19 +1993,13 @@ module-cycle | game/rooms/classic_plan.gd | 3 | game-developer | step 4
 module-cycle | game/rooms/conveyor.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/entry_point.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/env_spots.gd | 1 | game-developer | step 4
-module-cycle | game/rooms/env_target.gd | 2 | game-developer | step 4
-module-cycle | game/rooms/env_targets.gd | 8 | game-developer | step 4
 module-cycle | game/rooms/far_windows.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/kits/assemblies.gd | 1 | game-developer | step 4
-module-cycle | game/rooms/machine_press.gd | 4 | game-developer | step 4
 module-cycle | game/rooms/office_rooms.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/offices.gd | 4 | game-developer | step 4
 module-cycle | game/rooms/palace.gd | 3 | game-developer | step 4
-module-cycle | game/rooms/palace/chandelier.gd | 3 | game-developer | step 4
 module-cycle | game/rooms/palace/chandelier_look.gd | 1 | game-developer | step 4
-module-cycle | game/rooms/palace/footlights.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/palace/palace_dress.gd | 3 | game-developer | step 4
-module-cycle | game/rooms/palace/palace_hazards.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/palace_rooms.gd | 3 | game-developer | step 4
 module-cycle | game/rooms/room_forms.gd | 3 | game-developer | step 4
 module-cycle | game/rooms/room_mounts.gd | 1 | game-developer | step 4
@@ -2057,7 +2048,6 @@ module-cycle | game/ui/settings_screen.gd | 3 | game-developer-3 | step 5
 object-field | game/run/director/events.gd | 1 | game-developer | step 3
 part-host | game/art/brute_look.gd | 6 | game-developer-3 | step 1
 part-host | game/art/hero_look.gd | 2 | game-developer-3 | step 1
-part-host | game/art/overlays.gd | 1 | game-developer-3 | step 4
 part-host | game/art/welder_look.gd | 1 | game-developer-3 | step 1
 part-host | game/drum/module_fire.gd | 2 | game-developer | step 2
 part-host | game/drum/module_flights.gd | 2 | game-developer | step 2
@@ -2104,7 +2094,6 @@ part-host | game/enemies/kadr_fall.gd | 2 | game-developer | step 1
 part-host | game/enemies/kadr_moves.gd | 2 | game-developer | step 1
 part-host | game/enemies/kadr_wave.gd | 2 | game-developer | step 1
 part-host | game/enemies/roof_beam.gd | 2 | game-developer | step 1
-part-host | game/rooms/palace/palace_hazards.gd | 1 | game-developer | step 4
 part-host | game/run/chief_room.gd | 1 | game-developer | step 3
 part-host | game/run/director/bosses.gd | 1 | game-developer | step 3
 part-host | game/run/director/decrees.gd | 1 | game-developer | step 3
@@ -2402,7 +2391,6 @@ pub-surface | game/enemies/host.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/host_copy.gd | 3 | game-developer | step 1
 pub-surface | game/enemies/kadrovik.gd | 4 | game-developer | step 1
 pub-surface | game/enemies/welder.gd | 2 | game-developer | step 1
-pub-surface | game/env/breakables.gd | 4 | game-developer | step 4
 pub-surface | game/pickups/find_look.gd | 3 | game-developer | step 2
 pub-surface | game/run/run_context.gd | 1 | game-developer | step 3
 pub-surface | game/run/run_log.gd | 16 | game-developer | step 3

@@ -1,7 +1,8 @@
 ## «Студия»'s stage (§8яе.1) built in a room: the stage, stands of silent tenants, the cameras, the boards of the
-## Host's news and the audience's word (LedBoard). StudioRoom lays the room; Arena builds this on it.
+## Host's news and the audience's word (LedBoard). StudioRoom lays the room and this thing on it (RoomThings.STUDIO_STAGE,
+## its entry empty): its node is the stage's, the rest under it.
 class_name StudioLook
-extends RefCounted
+extends RoomThing
 
 ## The barrier's look: low, its glass over it.
 const RAMP_HEIGHT := 0.9
@@ -20,19 +21,20 @@ const COLOR_GLASS := Color(0.7, 0.8, 0.86, 0.18)
 const COLOR_STAND := Color(0.16, 0.15, 0.17)
 const COLOR_TENANT := Color(0.06, 0.06, 0.07)
 const COLOR_CAMERA := Color(0.22, 0.22, 0.25)
-## Its nodes (StudioLook.build), found by these names.
+## Its nodes, found by these names.
 const STAGE_NODE := "StudioLook"
 const NEWS_NODE := "StudioNews"
 const APPLAUSE_NODE := "StudioApplause"
 
 
-## The studio's own nodes (Arena.build, under its geometry): the stage's floor
-## and its ramp with the glass, the stands with their tenants, the cameras, the
-## boards. Built in the grey too (the tests see them).
-static func build(geometry: Node3D) -> void:
-	var stage := Node3D.new()
-	stage.name = STAGE_NODE
-	geometry.add_child(stage)
+func lay(_layout: RoomLayout, _entry: Dictionary) -> void:
+	name = STAGE_NODE
+
+
+## The studio's own nodes, in the room: the stage's floor and its ramp with the glass, the stands with their
+## tenants, the cameras, the boards. Built in the grey too (the tests see them).
+func _ready() -> void:
+	var stage := self
 	_box(stage, "Floor", Vector3(StudioRoom.STAGE.get_center().x, 0.15, StudioRoom.STAGE.get_center().y), Vector3(StudioRoom.STAGE.size.x, 0.3, StudioRoom.STAGE.size.y), COLOR_STAGE)
 	_box(stage, "Ramp", Vector3(StudioRoom.RAMP.get_center().x, RAMP_HEIGHT * 0.5, StudioRoom.RAMP.get_center().y), Vector3(StudioRoom.RAMP.size.x, RAMP_HEIGHT, StudioRoom.RAMP.size.y), COLOR_RAMP)
 	var glass := _box(stage, "Glass", Vector3(StudioRoom.RAMP.get_center().x, RAMP_HEIGHT + GLASS_HEIGHT * 0.5, StudioRoom.RAMP.get_center().y), Vector3(StudioRoom.RAMP.size.x, GLASS_HEIGHT, 0.04), COLOR_GLASS)
@@ -41,7 +43,7 @@ static func build(geometry: Node3D) -> void:
 		var rect := StudioRoom.STANDS[index]
 		var stand := Node3D.new()
 		stand.name = "Stand%d" % index
-		geometry.add_child(stand)
+		stage.add_child(stand)
 		# Two steps of the stand, the tenants in rows on them, facing the middle.
 		var inner := 1.0 if index == 0 else -1.0
 		for row in SILHOUETTE_ROWS:
@@ -58,7 +60,7 @@ static func build(geometry: Node3D) -> void:
 		var rect := StudioRoom.CAMERAS[index]
 		var camera := Node3D.new()
 		camera.name = "Camera%d" % index
-		geometry.add_child(camera)
+		stage.add_child(camera)
 		_box(camera, "Tripod", Vector3(rect.get_center().x, 0.7, rect.get_center().y), Vector3(0.25, 1.4, 0.25), COLOR_CAMERA)
 		_box(camera, "Body", Vector3(rect.get_center().x, 1.55, rect.get_center().y), Vector3(0.7, 0.45, 0.45), COLOR_CAMERA)
 	# The boards dark till the Host's news or the audience's word (none of the house's notices).
@@ -67,7 +69,7 @@ static func build(geometry: Node3D) -> void:
 		board.name = each[0]
 		board.position = each[1]
 		board.length = each[2]
-		geometry.add_child(board)
+		stage.add_child(board)
 		board.show_still("")
 
 

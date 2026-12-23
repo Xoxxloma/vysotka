@@ -1,8 +1,13 @@
 ## One thing of the room that breaks (rules §2а): a small or cover obstacle (`index` >= 0) or a kit's
 ## small thing (`index` -1). Broken, it swaps its model, throws debris and dust, leaves a decal and stops
-## blocking (Arena.break_obstacle); a soft cover (soften) counts any blow. Breakables makes them.
+## blocking (Arena.break_obstacle); a soft cover (soften) counts any blow. Breakables makes them and hears its signals.
 class_name Breakable
 extends Node3D
+
+## A blow that did not break a soft one: chips off it at `at` (its footprint `size`).
+signal chipped(at: Vector3, size: Vector2)
+## Broken: `pieces` of debris fly off at `at`, what stood in its look breaks with it.
+signal fell_apart(thing: Breakable, at: Vector3, size: Vector2, pieces: int)
 
 const GROUP := &"breakables"
 const SMALL := &"small"
@@ -43,27 +48,31 @@ var arena: ArenaFrame
 var soft: bool = false
 
 var _hits_left: int = 1
+## What a heavy blow counts for on a soft one.
+var _heavy: int = 1
 var _broken: bool = false
 var _decal: Decal
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: ArenaFrame) -> Breakable:
+## A thing of `p_class`; a cover takes `p_hits` heavy blows (Breakables: break/cover_hits).
+func setup(p_class: StringName, p_index: int, p_footprint: Rect2, p_look: Node3D, p_arena: ArenaFrame, p_hits: int = 1) -> Breakable:
 	break_class = p_class
 	index = p_index
 	footprint = p_footprint
 	look = p_look
 	arena = p_arena
-	_hits_left = cover_hits() if break_class == COVER else 1
+	_hits_left = maxi(p_hits, 1) if break_class == COVER else 1
 	_rng.seed = hash([break_class, index, footprint])
 	name = "Breakable%d" % index if index >= 0 else "BreakableItem"
 	return self
 
 
-## Soft from now on: `hits` blows of any kind (a heavy one counts more).
-func soften(hits: int) -> Breakable:
+## Soft from now on: `hits` blows of any kind, a heavy one counting `heavy`.
+func soften(hits: int, heavy: int = 1) -> Breakable:
 	soft = true
 	_hits_left = maxi(hits, 1)
+	_heavy = maxi(heavy, 1)
 	return self
 
 
@@ -71,10 +80,6 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	var centre := footprint.get_center()
 	global_position = Vector3(centre.x, 0.0, centre.y)
-
-
-static func cover_hits() -> int:
-	return maxi(roundi(Tuning.f(&"break/cover_hits", Breakables.TUNING[&"break/cover_hits"])), 1)
 
 
 func is_broken() -> bool:
@@ -112,13 +117,11 @@ func strike(heavy: bool, cause: StringName = CAUSE_HIT) -> bool:
 		return false
 	if break_class == COVER and not heavy and not soft:
 		return false
-	_hits_left -= Breakables.office_heavy() if soft and heavy else 1
+	_hits_left -= _heavy if soft and heavy else 1
 	if _hits_left > 0:
 		_shudder()
 		if soft:
-			var manager := get_parent() as Breakables
-			if manager != null:
-				manager.throw_chips(nearest(global_position), footprint.size)
+			chipped.emit(nearest(global_position), footprint.size)
 		return false
 	break_now(cause)
 	return true
@@ -133,12 +136,11 @@ func break_now(cause: StringName) -> void:
 	if index >= 0 and is_instance_valid(arena):
 		arena.break_obstacle(index)
 	_swap_look()
-	var manager := get_parent() as Breakables
 	var centre := footprint.get_center()
 	var at := Vector3(centre.x, 0.0, centre.y)
-	if manager != null:
-		manager.throw_debris(at, footprint.size, _rng.randi_range(5, 6) if break_class == COVER else _rng.randi_range(3, 4))
-		manager.settle_inside(self)
+	# Its debris drawn only when somebody throws it: the draws after stay the same.
+	if not fell_apart.get_connections().is_empty():
+		fell_apart.emit(self, at, footprint.size, _rng.randi_range(5, 6) if break_class == COVER else _rng.randi_range(3, 4))
 	DustCloud.puff(at, get_parent())
 	_lay_decal()
 	if break_class == COVER:

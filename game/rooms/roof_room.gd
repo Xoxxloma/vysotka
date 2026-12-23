@@ -48,7 +48,7 @@ const ENEMY_SPAWNS: Array[Vector2] = [
 	Vector2(-8.5, -6.8), Vector2(8.5, -6.8), Vector2(-4.0, -1.0), Vector2(4.0, -1.0),
 	Vector2(-9.0, 2.6), Vector2(9.5, 5.5),
 ]
-## The node of the light's gap (an empty Node3D in its middle).
+## The node of the light's gap (an empty node in its middle, its thing RoomThings.ROOF_LIGHT_GAP).
 const LIGHT_GAP_NODE := "RoofLightGap"
 ## The hatch's kit node (its lid the child "Lid").
 const HATCH_NODE := "Kit_roof_hatch"
@@ -80,15 +80,9 @@ static func make() -> RoomLayout:
 		{"at": Vector2(5.5, -1.5), "size": 1.4, "kind": "debris", "yaw": 70.0},
 		{"at": Vector2(-8.0, 6.0), "size": 1.6, "kind": "puddle", "yaw": 110.0},
 	] as Array[Dictionary]
+	# The light gap's marker (roof_light_gap.gd).
+	layout.add_thing(RoomThings.ROOF_LIGHT_GAP, {})
 	return layout
-
-
-## The roof's own nodes (Arena.build, under its geometry): the light gap's marker.
-static func build(geometry: Node3D) -> void:
-	var marker := Node3D.new()
-	marker.name = LIGHT_GAP_NODE
-	marker.position = Vector3(LIGHT_GAP.get_center().x, 0.0, LIGHT_GAP.get_center().y)
-	geometry.add_child(marker)
 
 
 ## The roof's two places (§8х.10), world points on its floor: `light` in front of the gap north-east

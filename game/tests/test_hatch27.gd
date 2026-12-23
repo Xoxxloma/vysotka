@@ -133,7 +133,7 @@ func test_with_the_art_the_floor_opens_round_every_hatch() -> bool:
 		check(around != null, "%s: the floor drawn round its holes" % id)
 		for index in layout.hatches.size():
 			var rect := layout.hatches[index]
-			var hatch := arena.get_node(NodePath("Geometry/" + EnvTargets.HATCH_NAME % index))
+			var hatch := arena.get_node(NodePath("Geometry/" + ArenaFrame.HATCH_NAME % index))
 			check(not (hatch.get_node(^"Pit") as MeshInstance3D).visible, "%s hatch %d: the black sheet gives way to the well" % [id, index])
 			if around != null:
 				for node in around.find_children("*", "MeshInstance3D", false, false):

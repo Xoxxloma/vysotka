@@ -43,14 +43,12 @@ const BURST_SEC := 0.35
 const MAX_VICTIMS := 32
 ## How a barrel's blast looks and what it leaves (barrel_blast.gd).
 const BLAST := preload("res://rooms/barrel_blast.gd")
-## Tier 3's looks of the same hazards (office_hazards.gd).
-const OFFICE_HAZARDS := preload("res://rooms/office_hazards.gd")
-## Tier 4's (palace_hazards.gd).
-const PALACE_HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
 
 var kind: StringName = RoomLayout.HAZARD_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
 var model_override: String = ""
+## The dress of the tier it stands in (EnvTargets gives it): its own model's body and stand-in; null - the house's.
+var dress: TierDress
 ## Its place: a point on the inner face of the wall (on the floor for a barrel),
 ## and the way into the room.
 var point: Vector2 = Vector2.ZERO
@@ -188,18 +186,18 @@ func is_breakable() -> bool:
 	return (kind == RoomLayout.HAZARD_PANEL or kind == RoomLayout.HAZARD_PIPE or kind == RoomLayout.HAZARD_BARREL) and is_ready()
 
 
-## Heavy blows left before it breaks; 0 when it cannot now.
-func hits_left() -> int:
+## Heavy blows left before it breaks, of `hits` that break it whole (Breakables: a cover's); 0 when it cannot now.
+func hits_left(hits: int) -> int:
 	if not is_breakable():
 		return 0
-	return _hits_left if _hits_left > 0 else Breakable.cover_hits()
+	return _hits_left if _hits_left > 0 else hits
 
 
-## A blow of the hero's: only a heavy one counts. True when it went off.
-func strike(heavy: bool, cause: StringName = &"hit") -> bool:
+## A blow of the hero's: only a heavy one counts, `hits` of them break it. True when it went off.
+func strike(heavy: bool, cause: StringName, hits: int) -> bool:
 	if not heavy or not is_breakable():
 		return false
-	_hits_left = hits_left() - 1
+	_hits_left = hits_left(hits) - 1
 	if _hits_left > 0:
 		return false
 	go_off(cause)
@@ -447,7 +445,7 @@ func _build_body() -> void:
 			_lift = 0.0
 	var model_name: String = {RoomLayout.HAZARD_PANEL: "electrical_panel", RoomLayout.HAZARD_PIPE: "pipe_cluster", RoomLayout.HAZARD_BARREL: "barrel"}[kind]
 	if model_override != "":
-		model_name = _office_size(model_override)
+		model_name = _own_size(model_override)
 	# §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
 	_scale = PropScale.of_model(model_name)
 	_size *= _scale
@@ -563,24 +561,20 @@ static func _model(model_name: String, size: Vector3) -> Node3D:
 	return holder
 
 
-## Tier 3's look `model` (a server cabinet, a cooler, a pile of paper: office_hazards.gd) or tier 4's
-## (palace_hazards.gd): its own body and height; `model` back.
-func _office_size(model: String) -> String:
-	var office := OFFICE_HAZARDS.look_of(model)
-	if office.is_empty():
-		office = PALACE_HAZARDS.look_of(model)
-	if not office.is_empty():
-		_size = office[0]
-		_lift = office[1]
+## The tier's own look `model` (tier 3's server cabinet, cooler, pile of paper; tier 4's): its own body and height;
+## `model` back.
+func _own_size(model: String) -> String:
+	var own := dress.hazard_look(model) if dress != null else []
+	if not own.is_empty():
+		_size = own[0]
+		_lift = own[1]
 	return model
 
 
-## The body of `model` with no file: tier 3's or 4's stand-in of its own, else grey.
+## The body of `model` with no file: the tier's stand-in of its own, else grey.
 func _stand_in(model: String) -> Node3D:
-	var office := OFFICE_HAZARDS.stand_in(model, _size)
-	if office == null:
-		office = PALACE_HAZARDS.stand_in(model, _size)
-	return office if office != null else _box(_size)
+	var own := dress.hazard_stand_in(model, _size) if dress != null else null
+	return own if own != null else _box(_size)
 
 
 ## A bare one - no model, no sparks (its host's); its flash only.

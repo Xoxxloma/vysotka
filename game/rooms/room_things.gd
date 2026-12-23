@@ -5,8 +5,21 @@
 class_name RoomThings
 extends RefCounted
 
+## Tier 4's auditorium (docs/levels/tier4.md §1.0): the footlights at the stage's edge, the chandeliers over the
+## middle.
+const FOOTLIGHTS := &"footlights"
+const CHANDELIER := &"chandelier"
+## The roof's gap into the light (§8х.10: its marker).
+const ROOF_LIGHT_GAP := &"roof_light_gap"
+## «Студия»'s stage, stands, cameras and boards (§8яе.1).
+const STUDIO_STAGE := &"studio_stage"
 ## kind -> its RoomThing's script.
-const TABLE: Dictionary[StringName, String] = {}
+const TABLE: Dictionary[StringName, String] = {
+	FOOTLIGHTS: "res://rooms/palace/footlights.gd",
+	CHANDELIER: "res://rooms/palace/chandelier.gd",
+	ROOF_LIGHT_GAP: "res://rooms/roof_light_gap.gd",
+	STUDIO_STAGE: "res://rooms/studio_look.gd",
+}
 
 ## Rows added at run time (RoomThings.add: a kind of a test's own), taken out by remove().
 static var _registered: Dictionary[StringName, String] = {}

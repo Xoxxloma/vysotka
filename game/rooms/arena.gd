@@ -102,19 +102,14 @@ func build(new_layout: RoomLayout) -> void:
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	# The switchboards, pipes and chute hatches of the room.
 	EnvTargets.build(self, _geometry)
-	# The ways in from the world (§8). Tier 2's are workshops' doors (its ducts' keep theirs); the palace's clean
-	# ones too (tier4.md §1.0: no worn iron in it).
-	EntryPoint.build_all(self, _geometry, RoomLook.enabled and (not ClassicPlan.door_text(layout, 0).is_empty() or Palace.on(layout)))
+	# The ways in from the world (§8). Tier 2's are workshops' doors (its ducts' keep theirs); a tier's dress may
+	# have them clean too (tier4.md §1.0: no worn iron in the palace).
+	EntryPoint.build_all(self, _geometry, RoomLook.enabled and (not ClassicPlan.door_text(layout, 0).is_empty() or TierDress.of(layout).clean_ways_in()))
 	# Tier 4's own rooms' hazards (the footlights, the chandeliers).
 	PalaceRooms.build(self, _geometry)
-	# The room's things that are nodes of their own, by kind (RoomLayout.things, RoomThings).
+	# The room's things that are nodes of their own, by kind (RoomLayout.things, RoomThings): the auditorium's
+	# footlights and chandeliers, the roof's gap, the studio's stage.
 	RoomThings.build(layout, _geometry)
-	# §8ф: the roof's own nodes.
-	if layout.id == RoofRoom.ID:
-		RoofRoom.build(_geometry)
-	# Rules §8яе.1: the studio's stage, stands, cameras and boards.
-	if layout.id == StudioRoom.ID:
-		StudioLook.build(_geometry)
 	# The look of the art bible over what was just built; grey without the art.
 	RoomLook.dress(self, get_doors())
 	# The things that break: over their looks.

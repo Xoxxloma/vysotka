@@ -1,6 +1,6 @@
 ## Tier 3's surroundings to throw into: tier 1's hazards (EnvTarget rules unchanged) with the institution's look -
 ## the switchboard a server cabinet, the steam pipe a water cooler (grey stand-in), the barrel a pile of paper.
-## EnvTargets.build gives each its model on a tier 3 place. No class_name: preload it.
+## The institution's dress (TierDress) gives each its model on a tier 3 place. No class_name: preload it.
 extends RefCounted
 
 const SERVER := "server_cabinet"

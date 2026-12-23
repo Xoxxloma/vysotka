@@ -1,10 +1,8 @@
 ## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Дворца»): the one place of the t4/* knobs, and the palace's
 ## look of tier 1's four shared hazards (EnvTarget rules unchanged) - models from art/props/palace_<name>/ or
-## stand-ins (palace_stand_ins.gd). EnvTargets.build gives each its model on a tier 4 place. No class_name: preload it.
+## stand-ins (palace_stand_ins.gd). The palace's dress (TierDress) gives each its model on a tier 4 place. No class_name: preload it.
 extends RefCounted
 
-## Tier 4's places: their layouts' ids begin with this (RoomTemplates' T3_PREFIX's fellow).
-const PREFIX := "t4_"
 ## The one place of the defaults of tier 4's hazards (tier4.md §1.0; F1).
 const TUNING: Dictionary[StringName, float] = {
 	## The chandelier: the first of a fight's starts to fall this long after the fight begins (its first wave),
@@ -58,11 +56,6 @@ const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
-
-
-## True on a place of tier 4.
-static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(PREFIX)
 
 
 ## The model `kind`'s hazard wears on tier 4; "" for its own.

@@ -21,6 +21,9 @@ const COLOR_RAIL_WHITE := Color(0.95, 0.95, 0.95)
 const COLOR_RAIL_BLACK := Color(0.03, 0.03, 0.03)
 ## The edge of the shaft: the length of one stripe (Arena's rail, EnvTargets' frames).
 const RAIL_STRIPE := 0.5
+## The chute hatches' nodes under the geometry, by their index in RoomLayout.hatches (EnvTargets builds them, the
+## look dresses them).
+const HATCH_NAME := "Hatch%d"
 
 @export var layout: RoomLayout
 

@@ -43,6 +43,8 @@ static func make() -> RoomLayout:
 	layout.doors = PackedVector2Array()
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [] as Array[Dictionary]
+	# The stage, the stands, the cameras, the boards (StudioLook).
+	layout.add_thing(RoomThings.STUDIO_STAGE, {})
 	return layout
 
 

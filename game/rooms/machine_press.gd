@@ -334,7 +334,7 @@ func _build_model(size: Vector2) -> bool:
 		_build_beacon(beacon_at.position * model.scale)
 	_move_head()
 	# Tier 2's overlays: its servo and module on its frame - the head and the ram have left the model node by now.
-	Overlays.dress_press(self, model)
+	Overlays.dress_press(self, rect, model)
 	return true
 
 

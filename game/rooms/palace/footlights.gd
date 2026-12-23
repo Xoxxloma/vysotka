@@ -1,7 +1,8 @@
 ## The footlights (docs/levels/tier4.md §1.0 «Рампа»): a low wall of lamps at the stage's edge in sections; an enemy
 ## knocked into it is stunned (§2.15). Only two sections are live switchboards (EnvTarget; never the brute, §2.17):
-## a whole row would win the hall with one push north. No class_name: preload it.
-extends Node3D
+## a whole row would win the hall with one push north. A room thing (RoomThings.FOOTLIGHTS): its entry {from, to, inward,
+## live}. No class_name: preload it.
+extends RoomThing
 
 const GROUP := &"palace_footlights"
 const SECTION := 2.0
@@ -40,6 +41,10 @@ func setup(p_from: Vector2, p_to: Vector2, p_inward: Vector2, p_live: PackedInt3
 	inward = p_inward.normalized() if p_inward.length_squared() > 0.0001 else Vector2(0.0, 1.0)
 	live = p_live
 	return self
+
+
+func lay(_layout: RoomLayout, entry: Dictionary) -> void:
+	setup(entry["from"], entry["to"], entry["inward"], entry["live"])
 
 
 ## Its length and its sections' count (each about SECTION long).

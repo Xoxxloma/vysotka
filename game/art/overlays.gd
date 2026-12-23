@@ -150,14 +150,14 @@ static func dress_thing(thing: Node3D, rows: Array, seed_value: int, most: int) 
 	return _dress_model(thing, thing, rows, rng, most)
 
 
-## The press on its model (MachinePress) - its servo (H4) and big module (H7) on its frame, never its head:
-## the frame is its model node once the head and the ram have left it. Always one or two.
-static func dress_press(press: MachinePress, frame: Node3D) -> int:
+## A press on its model - its servo (H4) and big module (H7) on its frame, never its head: `space` the press's node,
+## `rect` its plate (the seed), `frame` its model node once the head and the ram have left it. Always one or two.
+static func dress_press(space: Node3D, rect: Rect2, frame: Node3D) -> int:
 	if tuned(&"overlays/on") < 0.5:
 		return 0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(["press", press.rect])
-	return _dress_model(press, frame, PRESS, rng, 2)
+	rng.seed = hash(["press", rect])
+	return _dress_model(space, frame, PRESS, rng, 2)
 
 
 ## 1 to `most` overlays from `rows` on `model`'s meshes (in `space`), by `rng`.

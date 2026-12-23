@@ -190,7 +190,7 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 	check(barrel != null and pipe != null and panel != null, "control: a barrel, a pipe, a panel")
 	if barrel == null or pipe == null or panel == null:
 		return true
-	check_eq(barrel.hits_left(), 3, "§2а a hazard takes 3 heavy blows, as a cover")
+	check_eq(barrel.hits_left(Breakables.cover_hits()), 3, "§2а a hazard takes 3 heavy blows, as a cover")
 	var near_panel := _creep(panel.global_position + panel.global_basis.z * 1.5)
 	for i in 120:
 		await physics_frames(1)
@@ -204,11 +204,11 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 			origin = target.global_position + Vector3(0.0, 1.0, 1.0)
 		var aim := Flat.of(target.global_position - origin).normalized()
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), false)
-		check(not target.strike(false), "%s: a light blow" % target.kind)
-		check_eq(target.hits_left(), 3, "%s: a light blow does not count" % target.kind)
+		check(not target.strike(false, Breakable.CAUSE_HIT, Breakables.cover_hits()), "%s: a light blow" % target.kind)
+		check_eq(target.hits_left(Breakables.cover_hits()), 3, "%s: a light blow does not count" % target.kind)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
-		check_eq(target.hits_left(), 1, "%s: two heavy ones, one left" % target.kind)
+		check_eq(target.hits_left(Breakables.cover_hits()), 1, "%s: two heavy ones, one left" % target.kind)
 		Breakables.strike_arc(_arena, origin, aim, 1.5, deg_to_rad(60.0), true)
 	await physics_frames(2)
 	check(not barrel.is_breakable(), "§2а the barrel blew up (§2.18)")

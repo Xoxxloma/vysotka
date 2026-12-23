@@ -4,7 +4,6 @@
 class_name EnvTargets
 extends RefCounted
 
-const HATCH_NAME := "Hatch%d"
 ## The rim of broken floor round a drop: slabs this long, wide and high.
 const RIM_STEP := 0.55
 const RIM_WIDTH := 0.22
@@ -34,30 +33,27 @@ const COLOR_PIT := Color(0.02, 0.02, 0.025)
 const COLOR_LID := Color(0.58, 0.6, 0.63)
 
 
-## Tier 2's floor in order, the clean openings' edge.
-const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
+## The clean openings' edge.
 const PIT_EDGE := preload("res://art/pit_edge.gd")
 
 
 ## Builds the objects of `arena`'s layout under its geometry.
 static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	var layout := arena.layout
-	# On a place of tier 3 its surroundings wear the institution's look (office_hazards.gd), on tier 4 the
-	# palace's (palace_hazards.gd) - the same rules.
-	var office := Offices.on(layout)
-	var palace: bool = EnvTarget.PALACE_HAZARDS.on(layout)
+	# The tier's dress gives the same rules its own look: a kind's model, its own on a hazard and a hatch, clean drops.
+	var dress := TierDress.of(layout)
 	for at in layout.panels:
-		geometry.add_child(_office(EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, at, layout.inward_normal(at)), office, palace))
+		_add(geometry, EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, at, layout.inward_normal(at)), dress)
 	for at in layout.pipes:
-		geometry.add_child(_office(EnvTarget.new().setup(RoomLayout.HAZARD_PIPE, at, layout.inward_normal(at)), office, palace))
-	# §8ял.9: tier 2's drops are clean openings - the lift's steel edge on their sides that face the room, no
-	# broken rim; the gallery's edge there a service trench. Tier 1's and the ventilation's keep the broken
-	# rim, the gallery's fallen edge over the floor below with no black sheet. Tier 4 (tier4.md §1.0) as tier 2.
-	var workshop: bool = WORKSHOP_FLOOR.on(layout)
+		_add(geometry, EnvTarget.new().setup(RoomLayout.HAZARD_PIPE, at, layout.inward_normal(at)), dress)
+	# §8ял.9: a floor kept in order has clean openings - the lift's steel edge on their sides that face the room, no
+	# broken rim; the gallery's edge there a service trench. Elsewhere the broken rim, the gallery's fallen edge over
+	# the floor below with no black sheet - but where the dress has clean drops, an edge that has not fallen is clean.
+	var in_order := dress.floor_in_order(layout)
 	for index in layout.drops.size():
 		var rect := layout.drops[index]
-		var fallen := not workshop and fallen_edge(layout, rect)
-		var clean := workshop or (Palace.on(layout) and not fallen)
+		var fallen := not in_order and fallen_edge(layout, rect)
+		var clean := in_order or (dress.clean_drops() and not fallen)
 		geometry.add_child(_drop(rect, index, not clean, not clean and not fallen))
 		if clean or fallen:
 			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
@@ -71,14 +67,11 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 		if layout.gas.has(at):
 			# The kitchen's gas cylinder: the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
-		geometry.add_child(_office(barrel, office, palace))
-		if palace and barrel.model_override == EnvTarget.PALACE_HAZARDS.CRATE:
-			EnvTarget.PALACE_HAZARDS.stencil(barrel)
+		_add(geometry, barrel, dress)
 	for index in layout.hatches.size():
 		var inward := _wall_side(layout, layout.hatches[index])
 		var hatch := _hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward))
-		if palace:
-			EnvTarget.PALACE_HAZARDS.dress_hatch(hatch, layout.hatches[index], inward, layout)
+		dress.dress_hatch(hatch, layout.hatches[index], inward, layout)
 		geometry.add_child(hatch)
 	# §8с.5: the workshops' machines (Workshops) - the belts, the presses on their own timers, each from its
 	# own moment of the period.
@@ -90,14 +83,13 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 		geometry.add_child(MachinePress.new().setup(press, rng.randf_range(0.0, MachinePress.period() - MachinePress.warn_sec())))
 
 
-## `target` in tier 3's look when `office` (its kind's model there, office_hazards.gd),
-## in tier 4's when `palace` (palace_hazards.gd).
-static func _office(target: EnvTarget, office: bool, palace: bool = false) -> EnvTarget:
-	if office and target.model_override == "":
-		target.model_override = EnvTarget.OFFICE_HAZARDS.model_of(target.kind)
-	elif palace and target.model_override == "":
-		target.model_override = EnvTarget.PALACE_HAZARDS.model_of(target.kind)
-	return target
+## `target` under `geometry` in `dress`'s look: its kind's model there (unless its own is said), then its own on it.
+static func _add(geometry: Node3D, target: EnvTarget, dress: TierDress) -> void:
+	if target.model_override == "":
+		target.model_override = dress.hazard_model(target.kind)
+	target.dress = dress
+	geometry.add_child(target)
+	dress.dress_hazard(target)
 
 
 ## True when `world_point` is over a chute hatch of `arena`.
@@ -220,7 +212,7 @@ static func _rim(rect: Rect2, floor_y: float) -> Node3D:
 static func _hatch(rect: Rect2, index: int, inward: Vector2, lid: Rect2 = Rect2()) -> StaticBody3D:
 	var centre := rect.get_center()
 	var body := StaticBody3D.new()
-	body.name = HATCH_NAME % index
+	body.name = ArenaFrame.HATCH_NAME % index
 	body.collision_layer = Layers.RAIL
 	body.collision_mask = 0
 	body.position = Vector3(centre.x, ArenaFrame.WALL_HEIGHT * 0.5, centre.y)

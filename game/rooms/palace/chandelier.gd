@@ -1,7 +1,7 @@
 ## A crystal chandelier over a tier 4 hall (docs/levels/tier4.md §1.0 «Люстра»): falls in turn on a timer, only over
 ## open floor, warned by its blinking spot; the blow hurts all in the circle but the hero (the press's rule, §8с.12).
 ## Fallen, it is a cover and a bare switchboard (EnvTarget) till the fight ends. No class_name: preload it.
-extends Node3D
+extends RoomThing
 
 const GROUP := &"palace_chandeliers"
 const TAG := &"env_chandelier"
@@ -46,6 +46,11 @@ func setup(p_centre: Vector2, p_order: int = -1) -> Node3D:
 	centre = p_centre
 	order = p_order
 	return self
+
+
+## A room thing (RoomThings.CHANDELIER): its entry {at, order}.
+func lay(_layout: RoomLayout, entry: Dictionary) -> void:
+	setup(entry["at"], entry["order"])
 
 
 static func first() -> float:

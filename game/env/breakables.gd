@@ -113,7 +113,7 @@ static func strike_arc(node: Node, origin: Vector3, aim: Vector3, reach: float, 
 				continue
 			if to.length() > 0.05 and Vector3(aim.x, 0.0, aim.z).angle_to(to) > half_arc:
 				continue
-			if target.strike(true, Breakable.CAUSE_HIT):
+			if target.strike(true, Breakable.CAUSE_HIT, cover_hits()):
 				broken += 1
 	return broken
 
@@ -172,6 +172,11 @@ static func office_hits(footprint: Rect2) -> int:
 
 
 ## What a heavy blow counts for on a soft thing.
+## Heavy blows a cover takes - a hazard too (rules §2а).
+static func cover_hits() -> int:
+	return maxi(roundi(tuned(&"break/cover_hits")), 1)
+
+
 static func office_heavy() -> int:
 	return maxi(roundi(tuned(&"break/office_heavy")), 1)
 
@@ -230,10 +235,10 @@ func _lay() -> void:
 			if kind != Breakable.SMALL and kind != Breakable.COVER or layout.is_broken(index):
 				continue
 			var holder := look.get_node_or_null(NodePath("Obstacle%d" % index)) as Node3D if look != null else null
-			var thing := Breakable.new().setup(kind, index, layout.obstacles[index], holder, arena)
+			var thing := Breakable.new().setup(kind, index, layout.obstacles[index], holder, arena, cover_hits())
 			if soft and kind == Breakable.COVER:
-				thing.soften(office_hits(layout.obstacles[index]))
-			add_child(thing)
+				thing.soften(office_hits(layout.obstacles[index]), office_heavy())
+			_adopt(thing)
 	for item in arena.find_children("*", "", true, false):
 		if not item.is_in_group(&"breakable") or item is not Node3D:
 			continue
@@ -244,7 +249,7 @@ func _lay() -> void:
 			continue
 		var box := _flat_box(item as Node3D)
 		if box.has_area():
-			add_child(Breakable.new().setup(kind, -1, box, item as Node3D, arena))
+			_adopt(Breakable.new().setup(kind, -1, box, item as Node3D, arena, cover_hits()))
 
 
 ## The box of every mesh under `node`, flat, in the world.
@@ -265,8 +270,20 @@ static func _flat_box(node: Node3D) -> Rect2:
 	return box
 
 
+## `thing` under it, its chips and its breaking heard.
+func _adopt(thing: Breakable) -> void:
+	thing.chipped.connect(_throw_chips)
+	thing.fell_apart.connect(_on_fell_apart)
+	add_child(thing)
+
+
+func _on_fell_apart(thing: Breakable, at: Vector3, size: Vector2, pieces: int) -> void:
+	_throw_debris(at, size, pieces)
+	_settle_inside(thing)
+
+
 ## The small things that stood on (inside the look of) a thing that broke break with it.
-func settle_inside(broken: Breakable) -> void:
+func _settle_inside(broken: Breakable) -> void:
 	if not is_instance_valid(broken.look):
 		return
 	for thing in of(self):
@@ -275,7 +292,7 @@ func settle_inside(broken: Breakable) -> void:
 
 
 ## A blow that did not break a soft thing yet: a few chips off it at `at`.
-func throw_chips(at: Vector3, size: Vector2) -> void:
+func _throw_chips(at: Vector3, size: Vector2) -> void:
 	for i in _rng.randi_range(3, 5):
 		var side := _rng.randf_range(CHIP_SIZE.x, CHIP_SIZE.y)
 		var chip_box := BoxMesh.new()
@@ -312,7 +329,7 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 
 ## `count` pieces of debris out of a thing at `at` (flat) of `size` (flat).
-func throw_debris(at: Vector3, size: Vector2, count: int) -> void:
+func _throw_debris(at: Vector3, size: Vector2, count: int) -> void:
 	for i in count:
 		var side := _rng.randf_range(PIECE_SIZE.x, PIECE_SIZE.y)
 		var box := BoxMesh.new()

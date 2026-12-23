@@ -100,7 +100,7 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> bool:
 		around.add_child(mesh)
 	floor_mesh.visible = false
 	for index in layout.hatches.size():
-		var hatch := geometry.get_node_or_null(NodePath(EnvTargets.HATCH_NAME % index))
+		var hatch := geometry.get_node_or_null(NodePath(ArenaFrame.HATCH_NAME % index))
 		if hatch != null and hatch.get_node_or_null(^"Pit") is MeshInstance3D:
 			(hatch.get_node(^"Pit") as MeshInstance3D).visible = false
 	if not layout.has_shaft():
