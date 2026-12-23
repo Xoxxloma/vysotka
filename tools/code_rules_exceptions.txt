@@ -1,7 +1,8 @@
 # docs/engineering.md §4.4: the old violations of tools/code_rules.py - «rule | target | owner | until | note».
 # Only the lead adds a line; a line goes when its violation is gone. «max N» - it may not grow (--lower lowers it).
 # The owner a role of .claude/agents/, until «step N» of docs/tasks/112_target_plan.md §4 (or a date).
-# file/func: only the old tests over 1000/80 lines - the game's code has no exception (decision 6).
+# func: only the old tests over 80 lines - the game's code has no exception (decision 6). file over 1000 in the game's
+# code: only with «why: its one responsibility» in the note (the author 23.12), «max N» - it may not grow.
 
 func | game/tests/qa/test_qa_assemblies13.gd::test_each_variant_its_things_its_size_and_no_hazard | game-qa-setup | step 6 | max 81; line 176, 81 lines of code
 func | game/tests/qa/test_qa_augments.gd::test_a_container_opens_three_cards_then_the_circle | game-qa-setup | step 6 | max 96; line 166, 96 lines of code

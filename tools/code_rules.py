@@ -9,8 +9,11 @@ taken by the whole table (--scorecard): no row may grow.
 
 Sizes (decision 6 of task 112), lines of code (comments and blank lines not counted):
   a file over FILE_WARN (700) or a function over FUNC_WARN (60) - a WARN: the slice's report lists what the file does;
-  a file over FILE_MAX (1000) or a function over FUNC_MAX (80) - an ERROR, no exception (the old test functions over
-  it stay listed with their max until step 6 - they may only shrink).
+  a function over FUNC_MAX (80) - an ERROR, no exception (the old test functions over it stay listed with their max
+  until step 6 - they may only shrink);
+  a file over FILE_MAX (1000) - an ERROR unless the lead lists it as an exception with its reason, «why: …» in the
+  note (one responsibility, said in a line - the author 23.12: a big file of one logic is fine, a file grown without
+  an owner and a reason is not); listed, it may not grow past its «max N».
 Items - listed in tools/code_rules_exceptions.txt «rule | target | owner | until | note» (until: «step N» of the plan
 or a date): a WARN; not listed - an ERROR; past its «max N» - an ERROR; smaller - a NOTE to lower it.
   file, func    over FILE_MAX / FUNC_MAX (target path or path::function, path::Class.function inside) (§4.1);
@@ -833,15 +836,20 @@ def check_owner(kind, target, owner, until, known, today, errors, warnings, done
 
 
 def judge_items(items, listed, known, today, out, done=0):
-    """The items against tools/code_rules_exceptions.txt. A file or a function over FILE_MAX / FUNC_MAX has no
-    exception in the game's code (decision 6): listed or not, an ERROR; the old tests' ones may only shrink."""
+    """The items against tools/code_rules_exceptions.txt. A function over FUNC_MAX has no exception in the game's
+    code (decision 6): listed or not, an ERROR; the old tests' ones may only shrink. A file over FILE_MAX in the game's
+    code passes only listed with its reason («why: …» in the note, the author 23.12)."""
     errors, warnings, notes = out
     for (rule, target), (size, where) in sorted(items.items()):
         item = listed.get((rule, target))
-        hard = rule in ("file", "func") and not target.startswith("game/tests/")
-        if hard:
-            errors.append("RULE ERROR %s %s: %s - over %d/%d lines of code, no exception (docs/engineering.md s4)" % (
-                rule, target, where, FILE_MAX, FUNC_MAX))
+        game = not target.startswith("game/tests/")
+        if rule == "func" and game:
+            errors.append("RULE ERROR %s %s: %s - over %d lines of code, no exception (docs/engineering.md s4)" % (
+                rule, target, where, FUNC_MAX))
+        elif rule == "file" and game and (item is None or "why:" not in item["note"]):
+            errors.append("RULE ERROR %s %s: %s - over %d lines of code: split it by responsibility, or the lead lists it"
+                          " in %s with «why: its one responsibility» (docs/engineering.md s4)" % (
+                              rule, target, where, FILE_MAX, EXCEPTIONS))
         elif item is None:
             errors.append("RULE ERROR %s %s: %s - new (docs/engineering.md; the lead lists an old one)" % (rule, target, where))
         elif item["max"] is not None and size > item["max"]:

@@ -278,7 +278,8 @@ def tree_of(scripts):
 
 
 class SizeRule(unittest.TestCase):
-    """Decision 6: 700/60 a warning (the slice lists what the file does), 1000/80 an error with no exception."""
+    """Decision 6: 700/60 a warning (the slice lists what the file does); a function over 80 an error with no
+    exception; a file over 1000 an error unless listed with its reason (the author 23.12)."""
 
     def judge(self, items, listed=None):
         out = ([], [], [])
@@ -292,6 +293,24 @@ class SizeRule(unittest.TestCase):
         errors, _w, _n = self.judge({("func", target): (81, "81 lines")}, listed)
         self.assertEqual(len(errors), 1)
         self.assertIn("no exception", errors[0])
+
+    def test_a_game_file_over_1000_unlisted_is_an_error(self):
+        errors, _w, _n = self.judge({("file", "game/run/x.gd"): (1001, "1001 lines")})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("why:", errors[0])
+
+    def test_a_game_file_over_1000_listed_without_a_reason_is_an_error(self):
+        listed = {("file", "game/run/x.gd"): {"owner": "game-developer", "until": "step 6", "max": 1100, "note": "max 1100"}}
+        errors, _w, _n = self.judge({("file", "game/run/x.gd"): (1001, "1001 lines")}, listed)
+        self.assertEqual(len(errors), 1)
+
+    def test_a_game_file_over_1000_listed_with_its_reason_is_a_warning_until_it_grows(self):
+        listed = {("file", "game/run/x.gd"): {"owner": "game-developer", "until": "2027-06-01", "max": 1100,
+                                             "note": "max 1100 | why: one responsibility - the run's dispatcher"}}
+        errors, warnings, _n = self.judge({("file", "game/run/x.gd"): (1050, "1050 lines")}, listed)
+        self.assertEqual((errors, len(warnings)), ([], 1))
+        errors, _w, _n = self.judge({("file", "game/run/x.gd"): (1101, "1101 lines")}, listed)
+        self.assertEqual(len(errors), 1)
 
     def test_an_old_test_over_80_listed_is_a_warning_until_it_grows(self):
         target = "game/tests/test_x.gd::test_y"
