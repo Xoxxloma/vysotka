@@ -89,7 +89,7 @@ var _seek_lines: Array = []
 var _seek_at: int = 0
 var _seek_key: int = -1
 ## The lines tested for the fall state (line -> joined), and whether one joined line
-## waited for a way in use (_keeps_ways): another pass then, not none left.
+## waited for a way in use (keeps_ways): another pass then, not none left.
 var _seek_joined: Dictionary = {}
 var _seek_deferred: bool = false
 ## Lines looked at a frame at most, the tested ones too (a pass whose joined lines all
@@ -290,14 +290,14 @@ func next_section() -> int:
 ## one crack; the first by the order that has such a line keeping the floor
 ## joined, a shorter line only when no full one does; [] none.
 func next_group() -> Array[int]:
-	for line: Array[int] in _group_lines():
-		if _keeps_group_joined(line) and _keeps_ways(line):
+	for line: Array[int] in group_lines():
+		if keeps_group_joined(line) and keeps_ways(line):
 			return line
 	return []
 
 
 ## next_group()'s lines in its order, each once.
-func _group_lines() -> Array:
+func group_lines() -> Array:
 	var size := mini(_group_size(), falls_due - fallen.count(true))
 	var out: Array = []
 	for length in range(size, 0, -1):
@@ -316,7 +316,7 @@ func _seek_group() -> Array[int]:
 	var key := fallen.count(true)
 	if key != _seek_key:
 		_seek_key = key
-		_seek_lines = _group_lines()
+		_seek_lines = group_lines()
 		_seek_at = 0
 		_seek_joined.clear()
 		_seek_deferred = false
@@ -334,10 +334,10 @@ func _seek_group() -> Array[int]:
 		_seek_at += 1
 		if not _seek_joined.has(line):
 			tested += 1
-			_seek_joined[line] = _keeps_group_joined(line)
+			_seek_joined[line] = keeps_group_joined(line)
 		if not _seek_joined[line]:
 			continue
-		if not _keeps_ways(line):
+		if not keeps_ways(line):
 			_seek_deferred = true
 			continue
 		_seek_key = -1
@@ -350,10 +350,10 @@ func _seek_group() -> Array[int]:
 ## down too, each such way's line keeps its reach for the room's widest body
 ## (§8яи: EntryPoints.clear_reach's steps). The director reckons its ways anew
 ## after each fall (WaveDirector.way_reach by the floor's state).
-func _keeps_ways(group: Array[int]) -> bool:
+func keeps_ways(group: Array[int]) -> bool:
 	if not is_instance_valid(arena) or group.is_empty():
 		return true
-	var radius: float = _floor_walkers().back()
+	var radius := widest_walker()
 	var start := maxf(EntryPoints.DEPTH, radius + EntryPoints.CLEAR)
 	var frame := Engine.get_physics_frames()
 	if frame != _ways_frame:
@@ -361,7 +361,7 @@ func _keeps_ways(group: Array[int]) -> bool:
 		_ways_lines.clear()
 	var entries := EntryPoint.all_of(arena)
 	for index in entries.size():
-		if not _in_use(entries[index]):
+		if not way_in_use(entries[index]):
 			continue
 		if not _ways_lines.has(index):
 			_ways_lines[index] = _way_line(entries[index], radius)
@@ -390,7 +390,7 @@ func _way_line(entry: EntryPoint, radius: float) -> Array:
 
 
 ## A way in use - lit, or an enemy still walking in near its mouth.
-func _in_use(entry: EntryPoint) -> bool:
+func way_in_use(entry: EntryPoint) -> bool:
 	if entry.is_lit():
 		return true
 	if not is_instance_valid(waves):
@@ -432,12 +432,12 @@ func _lines_through(index: int, length: int) -> Array:
 	return lines
 
 
-## With `index` fallen too (-1: as it is): _keeps_group_joined([index]).
+## With `index` fallen too (-1: as it is): keeps_group_joined([index]).
 func _keeps_floor_joined(index: int) -> bool:
 	var group: Array[int] = []
 	if index >= 0:
 		group.append(index)
-	return _keeps_group_joined(group)
+	return keeps_group_joined(group)
 
 
 ## With `group` fallen too, every cell of the floor that a walker's body
@@ -445,7 +445,7 @@ func _keeps_floor_joined(index: int) -> bool:
 ## it reaches still, but those under the pits and by their edges. §8ям.6: the floor is
 ## joined by its walking, the things on it in its way (sections' shared sides alone
 ## would call a back corner behind a lathe joined).
-func _keeps_group_joined(group: Array[int]) -> bool:
+func keeps_group_joined(group: Array[int]) -> bool:
 	if not _floor.is_laid():
 		_floor.lay(layout, sections, _floor_walkers())
 	var down: Array[Rect2] = []
@@ -466,6 +466,12 @@ func _floor_walkers() -> Array[float]:
 	if widest > HERO_BODY + 0.01:
 		walkers.append(widest)
 	return walkers
+
+
+## The widest of the bodies the floor is walked by (_floor_walkers): the ways'
+## lines are kept for it (keeps_ways).
+func widest_walker() -> float:
+	return _floor_walkers()[-1]
 
 
 ## The widest body of the room's waves as they come in (WaveDirector's

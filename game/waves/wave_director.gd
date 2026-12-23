@@ -919,16 +919,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	else:
 		push_warning("WaveDirector: %s is neither an Actor nor the Brigade" % enemy.name)
 	if elite and actor != null:
-		actor.make_elite()
-		# Rules §8в.14: in the drum's loop a share of the elites come shielded (drawn
-		# only there, so the room's draws elsewhere do not shift).
-		var shielded := enemy is Enemy and Guards.shield_drawn(_rng)
-		# Rules §8ш.3: the snitch's word - the next elite with none.
-		if bare_elites > 0:
-			bare_elites -= 1
-			shielded = false
-		if shielded:
-			EliteShield.give(enemy as Enemy)
+		dress_elite(actor)
 	# §8ц.3: the house's guard, drawn on its own (the room's draws do not shift).
 	var role: Variant = enemy.get(&"role")
 	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseGuard.tuned(HouseGuard.SHARE_KEY):
@@ -949,6 +940,19 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	track(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy
+
+
+## `actor` an elite as the waves bring one (before add_child): made elite; rules §8в.14 - in the drum's loop a
+## share of the elites come shielded (drawn only there, so the room's draws elsewhere do not shift); rules §8ш.3 -
+## the snitch's word: the next elite with none.
+func dress_elite(actor: Actor) -> void:
+	actor.make_elite()
+	var shielded := actor is Enemy and Guards.shield_drawn(_rng)
+	if bare_elites > 0:
+		bare_elites -= 1
+		shielded = false
+	if shielded:
+		EliteShield.give(actor as Enemy)
 
 
 ## The wave waits for this enemy until it dies or leaves the tree; enemy_spawned is not sent (adopt() sends it).

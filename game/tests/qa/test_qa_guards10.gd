@@ -494,13 +494,12 @@ func test_half_the_elites_come_shielded() -> bool:
 		var shielded := 0
 		var shield_script := global_script(&"EliteShield")
 		for i in int(row[2]):
-			var enemy: Node = waves.call(&"_spawn_enemy", scene, _ahead(6.0, float(i % 12) * 30.0), true)
-			if enemy != null:
-				if enemy.call(&"guard_of", shield_script) != null:
-					shielded += 1
-				enemy.queue_free()
-			if i % 20 == 19:
-				await physics_frames(1)
+			# An elite as the waves bring one (WaveDirector.dress_elite, as its spawn does).
+			var enemy := scene.instantiate() as Actor
+			waves.dress_elite(enemy)
+			if enemy.call(&"guard_of", shield_script) != null:
+				shielded += 1
+			enemy.free()
 		var share := float(shielded) / float(row[2])
 		if row[0] == 7.0 and row[1] == 0.5:
 			# 3.3 sigma of 160 draws: +-0.13.

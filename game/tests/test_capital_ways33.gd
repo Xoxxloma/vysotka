@@ -13,6 +13,9 @@ const MAIN_SCENE := preload("res://main.tscn")
 const BRUTE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_capital_ways33"
 const SEEDS: Array[int] = [691527, 31, 7, 5]
+const CAPITAL := preload("res://run/decrees/capital.gd")
+## A way lit this long, again each frame while it must be lit: dark a few frames after.
+const LIT_SEC := 0.2
 
 var _scene: Node
 var _director: RunDirector
@@ -142,54 +145,51 @@ func test_no_crack_on_the_line_of_a_way_in_use() -> bool:
 			if found.is_empty():
 				_close()
 				continue
-			var place := String(decree.layout.id)
-			var entry: EntryPoint = EntryPoint.all_of(decree.arena)[found[0]]
-			var line := _line(decree.arena, entry)
+			var capital := decree as CAPITAL
+			var place := String(capital.layout.id)
+			var entry: EntryPoint = EntryPoint.all_of(capital.arena)[found[0]]
+			var line := _line(capital.arena, entry)
 			# The decree's own widest body (its waves'): what it keeps a way's line for.
-			var radius: float = (decree.call(&"_floor_walkers") as Array).back()
-			var clear := _reach(decree.layout, line, radius)
+			var radius := capital.widest_walker()
+			var clear := _reach(capital.layout, line, radius)
 			# Every line of sections that cuts it: not while it is lit, as ever unlit.
 			var cutting: Array = []
-			for group: Array in decree.call(&"_group_lines"):
+			for group: Array in capital.group_lines():
 				var down: Array[Rect2] = []
 				for k: int in group:
-					down.append((decree.get(&"sections") as Array)[k])
-				if _reach(decree.layout, line, radius, down) < clear - 0.001:
+					down.append(capital.sections[k])
+				if _reach(capital.layout, line, radius, down) < clear - 0.001:
 					cutting.append(group)
 			check(not cutting.is_empty(), "control: %s - lines of sections cut way %d" % [place, found[0]])
-			entry.announce(30.0)
+			entry.announce(LIT_SEC)
 			# Its own falls, quick, the way lit all along: no crack cuts its line.
 			_knob(&"decree/capital_period", 1.0)
 			_knob(&"decree/capital_gap", 0.5)
 			_knob(&"decree/capital_warn", 0.4)
 			for frame in 600:
 				await physics_frames(1)
-				entry.announce(30.0)
-				var cracked: Array = decree.get(&"cracked")
-				if cracked.is_empty():
+				entry.announce(LIT_SEC)
+				if capital.cracked.is_empty():
 					continue
 				var down: Array[Rect2] = []
-				for k: int in cracked:
-					down.append((decree.get(&"sections") as Array)[k])
-				var now := _reach(decree.layout, line, radius)
-				check(_reach(decree.layout, line, radius, down) >= now - 0.001, "33.11b %s: a crack on way %d's line while it is lit: %s" % [place, found[0], cracked])
-			check(decree.has_method(&"_keeps_ways"), "33.11b the decree keeps the ways in use")
-			if not decree.has_method(&"_keeps_ways"):
-				_close()
-				return true
+				for k: int in capital.cracked:
+					down.append(capital.sections[k])
+				var now := _reach(capital.layout, line, radius)
+				check(_reach(capital.layout, line, radius, down) >= now - 0.001, "33.11b %s: a crack on way %d's line while it is lit: %s" % [place, found[0], capital.cracked])
 			for group: Array in cutting:
-				check(not bool(decree.call(&"_keeps_ways", group as Array[int])), "33.11b %s: lit, way %d keeps its line from %s" % [place, found[0], group])
-			entry.set(&"_lit_left", 0.0)
-			var free := cutting.filter(func(group: Array) -> bool: return bool(decree.call(&"_keeps_group_joined", group as Array[int])))
+				check(not capital.keeps_ways(group as Array[int]), "33.11b %s: lit, way %d keeps its line from %s" % [place, found[0], group])
+			# Announced no more: the way goes dark.
+			var waited := 0
+			while entry.is_lit() and waited < 60:
+				await physics_frames(1)
+				waited += 1
+			check(not entry.is_lit(), "control: %s - way %d dark again" % [place, found[0]])
+			var free := cutting.filter(func(group: Array) -> bool: return capital.keeps_group_joined(group as Array[int]))
 			if not free.is_empty():
-				check(bool(decree.call(&"_keeps_ways", free[0] as Array[int])) or _in_use_by_walker(decree, entry), "33.11b %s: unlit, the line may fall" % place)
+				# One of the room's enemies still walking in by it keeps it in use.
+				check(capital.keeps_ways(free[0] as Array[int]) or capital.way_in_use(entry), "33.11b %s: unlit, the line may fall" % place)
 			rooms += 1
 			_close()
 			break
 	check(rooms >= 2, "control: a room on each tier with a way a fall can cut: %d" % rooms)
 	return true
-
-
-## One of the room's enemies still walking in by `entry` (in use as well).
-static func _in_use_by_walker(decree: Decree, entry: EntryPoint) -> bool:
-	return bool(decree.call(&"_in_use", entry))

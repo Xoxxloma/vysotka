@@ -142,7 +142,7 @@ func test_the_next_fall_the_same_line_within_the_frame() -> bool:
 
 
 ## Task 33.11d (the author on build task-34, seed 990099, room 3: «дичайшие просадки»):
-## «Капремонт» whose every joined line waits for a way in use (its _keeps_ways always
+## «Капремонт» whose every joined line waits for a way in use (its keeps_ways always
 ## no, counted) - 33.11b's pass walked all of them, each with its ways' reckoning,
 ## every frame; now SEEK_LOOKS lines a frame at most.
 class WaitingCapital:
@@ -150,7 +150,7 @@ class WaitingCapital:
 
 	var ways_asked: int = 0
 
-	func _keeps_ways(_group: Array[int]) -> bool:
+	func keeps_ways(_group: Array[int]) -> bool:
 		ways_asked += 1
 		return false
 
@@ -168,8 +168,9 @@ func test_lines_waiting_for_ways_looked_at_a_few_a_frame() -> bool:
 			continue
 		var place := String(decree.layout.id)
 		var joined := 0
-		for group: Array in decree.call(&"_group_lines"):
-			if bool(decree.call(&"_keeps_group_joined", group as Array[int])):
+		var waiting := decree as WaitingCapital
+		for group: Array in waiting.group_lines():
+			if waiting.keeps_group_joined(group as Array[int]):
 				joined += 1
 		check(joined > SEEK_LOOKS, "control: %s - %d joined lines waiting (more than %d)" % [place, joined, SEEK_LOOKS])
 		decree.set(&"_since_fall", 100.0)
