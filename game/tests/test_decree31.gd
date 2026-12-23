@@ -84,9 +84,6 @@ func _enter(room: int) -> void:
 
 func test_the_knobs_and_their_defaults() -> bool:
 	Decree.register()
-	check_eq(Tuning.default_of(&"decree/enabled"), 1.0, "§8ям.4 decree/enabled 1 by default")
-	check_eq(Tuning.default_of(&"decree/force"), 0.0, "decree/force 0")
-	check_eq(Tuning.default_of(&"decree/per_tier"), 2.0, "decree/per_tier 2")
 	check(Decree.enabled(), "§8ям.4 a test runs on the game's decrees (no pin)")
 	check_eq(Decree.forced(), &"", "no force")
 	return true

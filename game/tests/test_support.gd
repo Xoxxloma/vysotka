@@ -67,13 +67,14 @@ func test_numbers_come_from_the_rules() -> bool:
 	check_eq(support.display_name, "Хилер", "the name: the healer")
 	check_near(support.health.max_hp, 35.0, "35 hp: one series of fists (the lead)")
 	check(support.has_aura(), "§8як.18 the healer has the aura")
-	var expected: Dictionary[StringName, float] = {
-		&"support/hp": 35.0, &"support/speed": 4.9, &"support/aura_radius": 5.0, &"support/aura_heal": 0.04,
-		&"support/aura_rage": 0.25, &"support/aura_pulse": 1.2, &"support/death_stun": 0.5,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"support/hp", &"support/speed", &"support/aura_radius", &"support/aura_heal", &"support/aura_rage", &"support/death_stun"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+	# Not in design.md: their numbers stay here till the rules have them.
+	var unruled: Dictionary[StringName, float] = {&"support/aura_pulse": 1.2}
+	for key: StringName in unruled:
+		check_near(Tuning.default_of(key), unruled[key], "default of `%s` (not in the rules)" % key)
 	for gone: StringName in [&"support/beam_heal", &"support/beam_range", &"support/beam_cooldown"]:
 		check(not Support.TUNING.has(gone), "§8як.18 the beam is gone: `%s`" % gone)
 	return true

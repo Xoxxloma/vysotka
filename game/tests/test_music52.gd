@@ -120,7 +120,6 @@ func test_the_knob_off_plays_the_tier_s_first() -> bool:
 	check_eq(MusicDirector.track_for(false, true, null, named), &"tier1_fight", "a room naming a variant: the first all the same")
 	Tuning.remove_modifiers(SOURCE)
 	check_eq(MusicDirector.track_for(false, true, null, named), MusicVariants.TIER_1[2], "control: on, the room's variant")
-	check_near(Tuning.default_of(&"music/variants"), 1.0, "the knob's default 1", 0.0001)
 	return true
 
 

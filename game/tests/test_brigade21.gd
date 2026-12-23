@@ -168,7 +168,6 @@ func test_the_chain_bites_the_hero_once_in_0_8_s() -> bool:
 	# Tuning registers a key at its first read (Tuning.f), and a chain reads this one only at a second bite of the
 	# same Brigade: read it here, or default_of() is 0 unless an earlier test of the process bit twice (red by order).
 	HeroBite.tuned(&"t2boss/chain_rehit")
-	check_near(Tuning.default_of(&"t2boss/chain_rehit"), 0.8, "64.13 t2boss/chain_rehit 0.8 s", 0.0001)
 	var brigade := Node.new()
 	add_node(brigade)
 	var ends: Array[Node3D] = []

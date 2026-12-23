@@ -56,7 +56,6 @@ func test_the_knobs() -> bool:
 	TIER_WAVE.register()
 	for key: StringName in TIER_WAVE.TUNING:
 		check(Tuning.has_key(key), "`%s` registered" % key)
-		check_near(Tuning.default_of(key), TIER_WAVE.TUNING[key], "%s: its default in F1 its system's" % key)
 	check_near(TIER_WAVE.TUNING[&"tier/ramp_from"], 1.0, "68.2 the ramp from 1")
 	check_near(TIER_WAVE.TUNING[&"tier/ramp_to"], 1.2, "68.2 the ramp to 1.2")
 	check_near(TIER_WAVE.TUNING[&"tier/ambush_doors"], 2.0, "R-105 the ambush out of two ways in")

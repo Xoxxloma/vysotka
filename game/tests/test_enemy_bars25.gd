@@ -50,9 +50,6 @@ func _hit(enemy: Enemy, amount: float, kind: StringName = HitInfo.KIND_MELEE, ta
 func test_the_numbers_come_from_the_rules() -> bool:
 	for key: StringName in EnemyHealthBar.TUNING:
 		EnemyHealthBar.tuned(key)
-	check_near(Tuning.default_of(&"bars/dim"), 0.35, "§8яд.5б a full bar ~35 %")
-	check_near(Tuning.default_of(&"bars/trail_hold"), 0.4, "section 10: white, then 0.4 s")
-	check_near(Tuning.default_of(&"bars/hurt_sec"), 3.0, "§8яд.5а «после урона» 3 s")
 	check_eq(Settings.health_bars(), Settings.BARS_ALWAYS, "section 10: «всегда» by default")
 	check_eq(EnemyHealthBar.GROUP, &"enemy_health_bars", "the group QA's colour test reads")
 	return true

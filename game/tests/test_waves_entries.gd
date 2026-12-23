@@ -53,7 +53,6 @@ func test_the_third_waits_for_three_and_no_shooter() -> bool:
 ## wave/shooter_grace at most.
 func test_a_shooter_holds_the_third_no_longer_than_its_grace() -> bool:
 	_setup(Vector3(0.0, 0.0, 4.5))
-	check_near(Tuning.default_of(&"wave/shooter_grace"), 3.0, "wave/shooter_grace is 3 s")
 	var shooter := _stub_scene(&"shooter")
 	var second := WaveDef.new().add(_stub_scene(&"creep"), 5).add(shooter, 1)
 	second.next_alive_max = 3

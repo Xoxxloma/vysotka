@@ -84,14 +84,10 @@ func test_numbers_come_from_the_rules() -> bool:
 	for key: StringName in Fists.TUNING:
 		check(Tuning.has_key(key), "fists key `%s` is registered before the first punch" % key)
 	# Rules, section 2 and the Numbers table.
-	var expected: Dictionary[StringName, float] = {
-		&"fists/damage": 10.0, &"fists/range": 2.2, &"fists/arc_deg": 110.0,
-		&"fists/interval": 0.28, &"fists/knockback": 3.0, &"fists/damage_scale": 1.0,
-		&"fists/finisher_damage": 15.0, &"fists/finisher_knockback": 12.0,
-		&"fists/combo_window": 0.6, &"fists/finisher_recovery": 0.45,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"fists/damage", &"fists/range", &"fists/arc_deg", &"fists/interval", &"fists/knockback", &"fists/damage_scale", &"fists/finisher_damage", &"fists/finisher_knockback", &"fists/combo_window", &"fists/finisher_recovery"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
 
 
@@ -457,13 +453,10 @@ const DASH_SOURCE := &"test_fists_dash"
 func test_dash_strike_numbers_come_from_the_rules() -> bool:
 	_make_fists()
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"player/dash_strike": 1.0, &"player/dash_strike_window": 0.15,
-		&"player/dash_strike_lunge": 1.5, &"player/dash_strike_damage": 15.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"player/dash_strike", &"player/dash_strike_window", &"player/dash_strike_lunge", &"player/dash_strike_damage"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	return true
 
 
@@ -647,7 +640,6 @@ func test_after_the_finisher_no_dash_for_a_while() -> bool:
 	creep.position = Vector3(0.0, 0.0, -1.2)
 	add_node(creep)
 	await physics_frames(SETTLE_FRAMES)
-	check_near(Tuning.default_of(&"fists/finisher_lock"), 0.45, "fists/finisher_lock is 0.45 by the rules")
 	for step in 2:
 		check(await _until(func() -> bool: return fists.try_swing(), 60), "punch %d" % (step + 1))
 		check_near(fists.finisher_lock_left(), 0.0, "an ordinary punch starts no pause")

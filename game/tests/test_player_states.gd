@@ -175,7 +175,6 @@ func test_casing_absorbs_hits_whole_and_spends_charges() -> bool:
 	check_eq(player.get_casing(), 1, "one charge left")
 	# Rules §4: an absorbed hit gives 0.6 s of i-frames (player/casing_invuln), though
 	# a landed hit gives none (D-039): two blows of one moment cost one charge.
-	check_near(Tuning.default_of(&"player/hurt_invuln"), 0.0, "control: a landed hit gives no i-frames")
 	check(player.is_hurt_invulnerable(), "an absorbed hit starts the i-frames of the casing")
 	check_near(player.velocity.length(), 0.0, "and does not push", 0.001)
 	check(not player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_CONTACT)), "a second blow of the same tick finds the i-frames")

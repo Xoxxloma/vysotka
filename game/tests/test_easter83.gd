@@ -102,8 +102,6 @@ func test_the_knobs_and_the_chance() -> bool:
 	RULES.register()
 	for key: StringName in [&"easter/chance", &"easter/force", &"easter/only"]:
 		check(Tuning.has_key(key), "§8яяа.1 `%s` in F1" % key)
-	check_near(Tuning.default_of(&"easter/chance"), CHANCE, "§8яяа.1 the chance 0.15 a tier")
-	check_near(Tuning.default_of(&"easter/force"), 0.0, "force off by default")
 	_knob(&"easter/chance", CHANCE)
 	var drawn := 0
 	var runs := 4000

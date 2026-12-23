@@ -550,18 +550,10 @@ func test_numbers_come_from_the_rules() -> bool:
 	_spawn(CREEP_SCENE, Vector3(-4.0, 0.0, 0.0), null)
 	_spawn(BRUTE_SCENE, Vector3(4.0, 0.0, 0.0), null)
 	# Rules, section 7 and the Numbers table.
-	var expected: Dictionary[StringName, float] = {
-		&"creep/hp": 30.0, &"creep/speed": 6.6, &"creep/damage": 8.0,
-		&"creep/attack_range": 2.0, &"creep/windup": 0.4, &"creep/hit_range": 1.6,
-		&"creep/hit_arc_deg": 100.0, &"creep/recovery": 0.4, &"creep/stagger": 0.3,
-		&"brute/hp": 120.0, &"brute/speed": 6.0, &"brute/damage": 25.0,
-		&"brute/attack_range": 3.0, &"brute/telegraph": 0.65, &"brute/slam_radius": 3.2,
-		&"brute/recovery": 0.8, &"brute/knockback_scale": 0.25,
-		&"enemy/knockback_friction": 30.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"creep/hp", &"creep/speed", &"creep/damage", &"creep/attack_range", &"creep/windup", &"creep/hit_range", &"creep/hit_arc_deg", &"creep/recovery", &"creep/stagger", &"brute/hp", &"brute/speed", &"brute/damage", &"brute/attack_range", &"brute/telegraph", &"brute/slam_radius", &"brute/recovery", &"brute/knockback_scale", &"enemy/knockback_friction"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	return true
 
 
@@ -638,15 +630,10 @@ func test_circle_up_close_and_chase_from_afar() -> bool:
 func test_charge_numbers_come_from_the_rules() -> bool:
 	_begin()
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, null) as Brute
-	var expected: Dictionary[StringName, float] = {
-		# The charge's numbers (D-040).
-		&"brute/charge_min_range": 6.0, &"brute/charge_cooldown": 2.5, &"brute/charge_windup": 0.7,
-		&"brute/charge_speed": 14.0, &"brute/charge_length": 10.0, &"brute/charge_damage": 20.0,
-		&"brute/charge_knockback": 10.0, &"brute/charge_stun": 1.75,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"brute/charge_min_range", &"brute/charge_cooldown", &"brute/charge_windup", &"brute/charge_speed", &"brute/charge_length", &"brute/charge_damage", &"brute/charge_knockback", &"brute/charge_stun"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	brute.queue_free()
 	return true
 

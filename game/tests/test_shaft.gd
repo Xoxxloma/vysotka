@@ -179,7 +179,6 @@ func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	check(is_instance_valid(slow) and not slow.health.is_dead(), "pushed at 3 m/s, an enemy stays up")
 	check(not _arena.shaft_at(slow.global_position), "and out of the shaft")
 	check_eq(_fell.size(), 1, "nobody else fell")
-	check_near(Tuning.default_of(&"shaft/min_speed"), 6.0, "shaft/min_speed")
 	_end()
 	return true
 

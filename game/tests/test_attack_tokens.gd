@@ -45,12 +45,10 @@ func test_numbers_come_from_the_rules() -> bool:
 	var hero := _hero()
 	_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -8.0), hero)
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"ai/melee_tokens": 3.0, &"ai/shot_tokens": 2.0, &"ai/leap_tokens": 1.0, &"ai/circle_min": 3.0, &"ai/circle_max": 4.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"ai/melee_tokens", &"ai/shot_tokens", &"ai/leap_tokens", &"ai/circle_min", &"ai/circle_max"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	return true
 
 

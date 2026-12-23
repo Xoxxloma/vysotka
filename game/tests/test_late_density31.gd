@@ -32,7 +32,6 @@ func test_the_knob() -> bool:
 	Tiers.register()
 	check(Tuning.has_key(&"t2/late_density"), "`t2/late_density` registered")
 	check_near(Tiers.TUNING[&"t2/late_density"], 1.2, "§8ял.6 its default 1.2 (its system's knobs)")
-	check_near(Tuning.default_of(&"t2/late_density"), 1.2, "§8ял.6 its default 1.2 (F1)")
 	return true
 
 

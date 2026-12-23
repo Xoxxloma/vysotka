@@ -75,11 +75,11 @@ func _check_all_open(scrap: int) -> void:
 
 func test_knob_0_no_button() -> bool:
 	UNLOCK.shown()
-	check_near(Tuning.default_of(UNLOCK.KEY), 0.0, "86 meta/test_unlock_all 0 by default (the build for people)")
-	_knob(false)
+	# The game's own meta/test_unlock_all (no modifier of the test): the build for people has no button.
+	Tuning.remove_modifiers(SOURCE)
 	var menu := add_node(MainMenu.new()) as MainMenu
 	await frames(1)
-	check(not menu.unlock_button().visible, "86 0: no «Открыть всё»")
+	check(not menu.unlock_button().visible, "86 by default (the build for people): no «Открыть всё»")
 	# The column as it was: §8н.2 and §8як.10's «Вступление» (the comics on by default).
 	check_eq(_names(menu), ["NewGame", "Intro", "Settings", "Quit"], "the column as it was")
 	menu.press_unlock_all()

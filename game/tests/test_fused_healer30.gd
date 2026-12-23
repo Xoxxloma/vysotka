@@ -51,10 +51,10 @@ func test_numbers_and_no_rail() -> bool:
 	var fused := _fused(Vector3.ZERO, _target(Vector3(0.0, 0.0, 30.0)))
 	await physics_frames(1)
 	check_near(fused.health.max_hp, 100.0, "§8як.9 target number one: 100 health (was 140)")
-	var expected: Dictionary[StringName, float] = {&"fused/hp": 100.0, &"fused/aura_radius": 13.5, &"fused/strike": 1.0}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"fused/hp", &"fused/aura_radius", &"fused/strike"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	check(not Fused.TUNING.has(&"fused/rail_speed"), "§8як.9 no ride: fused/rail_speed gone")
 	for gone: String in ["rail_from", "rail_to", "riding"]:
 		check(not (gone in fused), "§8як.9 no rail: Fused.%s gone" % gone)

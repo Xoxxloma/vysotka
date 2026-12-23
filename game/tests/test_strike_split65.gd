@@ -10,9 +10,8 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_strike_split65"
 const COOLDOWN := 6.0
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
-const NUMBERS: Dictionary[StringName, float] = {
-	&"strike/solo_damage": 30.0, &"strike/solo_knockback": 17.0, &"strike/solo_cooldown": 1.0, &"strike/solo_guard": 1.0,
-}
+## §8ящ's knobs (their numbers: qa_base.RULES, test_qa_numbers checks them in the running game).
+const NUMBERS: Array[StringName] = [&"strike/solo_damage", &"strike/solo_knockback", &"strike/solo_cooldown", &"strike/solo_guard"]
 
 var _player: Player
 var _strike: Strike
@@ -83,7 +82,6 @@ func test_the_knobs_and_no_mode() -> bool:
 	await physics_frames(2)
 	for key: StringName in NUMBERS:
 		check(Tuning.has_key(key), "§8ящ `%s` in F1 from the start" % key)
-		check_near(Tuning.default_of(key), NUMBERS[key], "§8ящ default of `%s`" % key, 0.0001)
 	check(not Tuning.has_key(&"strike/mode") and not Tuning.has_key(&"strike/hold_sec"), "§8ящ the probe's switch and hold are gone")
 	return true
 

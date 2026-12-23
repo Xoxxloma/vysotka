@@ -96,7 +96,6 @@ func test_the_harpoon_at_3_hooks_the_first_two() -> bool:
 	second.global_position = Vector3(0.0, 0.0, -7.0)
 	third.global_position = Vector3(0.0, 0.0, -10.0)
 	_raise(&"harpoon", 3)
-	check_eq(LEVELS.default_of(&"module/harpoon/hooks"), 1.0, "control: one hook at level 1")
 	check_eq(Tuning.f(&"module/harpoon/hooks", 1.0), 2.0, "67 levels.csv: level 3 - two hooks")
 	await physics_frames(2)
 	var hit_before := [first.health.hp, second.health.hp, third.health.hp]

@@ -251,8 +251,6 @@ func test_her_fall_has_its_knob_and_its_clip() -> bool:
 		check(boss != null, "control: the Trio in her room")
 		await _done()
 		return true
-	check_near(Tuning.default_of(&"boss/death_sec"), 1.45, "task 54 `boss/death_sec` 1.45: her fall at the clip's own pace")
-	check_near(Tuning.default_of(&"boss/fall_glitch"), 1.5, "§7а.9 the finale's glitch as it was")
 	check(boss.look.animation_player.has_animation(BossLook.DEATH_CLIP), "task 54 her death's clip on her skeleton")
 	kill(boss)
 	await game_seconds(boss.tune(&"boss/fall_glitch") + 0.3)

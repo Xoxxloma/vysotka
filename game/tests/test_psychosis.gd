@@ -10,19 +10,12 @@ const START_KEY := &"psychosis/start_accumulated"
 
 
 func test_knob_defaults_are_the_rules_numbers() -> bool:
-	var rules: Dictionary[StringName, float] = {
-		# §8яа.1: no base of the modules - psychosis is the shots'.
-		&"psychosis/base_normal": 0.0,
-		&"psychosis/base_handmade": 0.0,
-		&"psychosis/glitch_mid": 40.0,
-		&"psychosis/glitch_high": 70.0,
-		&"psychosis/start_accumulated": 0.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var rules: Array[StringName] = [&"psychosis/base_normal", &"psychosis/base_handmade", &"psychosis/glitch_mid", &"psychosis/glitch_high", &"psychosis/start_accumulated"]
 	Psychosis.register_tuning()
 	for key: StringName in rules:
 		check(Psychosis.DEFAULTS.has(key), "`%s` is a psychosis knob" % key)
 		check(Tuning.has_key(key), "`%s` is registered in Tuning" % key)
-		check_near(Tuning.default_of(key), rules[key], "`%s` default" % key)
 	return true
 
 

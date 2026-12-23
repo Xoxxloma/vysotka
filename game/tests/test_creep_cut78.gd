@@ -114,7 +114,6 @@ func test_the_knobs() -> bool:
 	var creep := _creep(&"creep", 1.0)
 	await physics_frames(1)
 	check(Tuning.has_key(&"creep/cut_share"), "creep/cut_share registered")
-	check_near(Tuning.default_of(&"creep/cut_share"), SHARE, "78.1: the share 0.5 by default")
 	check(Tuning.has_key(&"creep/lit_fill"), "creep/lit_fill registered")
 	check(Tuning.default_of(&"creep/lit_fill") > PLAIN_FILL + 0.1, "the lit fill brighter than the plain zone's %.2f: %.2f" % [PLAIN_FILL, Tuning.default_of(&"creep/lit_fill")])
 	check(creep != null, "control: a creep")

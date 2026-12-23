@@ -76,7 +76,6 @@ func _stage(start_preset: float) -> void:
 func test_the_list() -> bool:
 	MetaPerks.register()
 	check(Tuning.has_key(KNOB), "§8яс.24а meta/start_preset in F1")
-	check_eq(int(Tuning.default_of(KNOB)), 0, "§8яс.24а meta/start_preset off by default")
 	var total := 0
 	var seen: Dictionary[StringName, int] = {}
 	var last_tier := 1

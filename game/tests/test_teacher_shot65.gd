@@ -102,7 +102,6 @@ func test_the_lesson_and_the_perk() -> bool:
 	check(TeacherTasks.perk_line(TeacherTasks.OTLICHNIK).contains("двоих") and TeacherTasks.perk_line(TeacherTasks.OTLICHNIK).contains("4 с"), "its line: two kills, once in 4 s - %s" % TeacherTasks.perk_line(TeacherTasks.OTLICHNIK))
 	# Its knob as the run director registers it at its start (TeacherTasks.register).
 	TeacherTasks.register()
-	check_near(Tuning.default_of(&"perk/teacher/otlichnik_every"), EVERY, "65 `perk/teacher/otlichnik_every` 4 s")
 	return true
 
 

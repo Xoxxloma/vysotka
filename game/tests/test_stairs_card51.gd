@@ -69,7 +69,8 @@ func _to_the_stairs(seed: int) -> void:
 func test_the_stairs_own_heal_is_0() -> bool:
 	_build()
 	await physics_frames(2)
-	check_near(Tuning.default_of(&"t2/stair_heal"), 0.0, "79.8 the stairs' own heal 0 (was 50): the doctor's «Отдых» alone")
+	# 79.8: its number (0, was 50) is qa_base.RULES's; the stairs healing nothing - test_qa_stairs51.
+	check(Tuning.has_key(&"t2/stair_heal"), "79.8 the stairs' own heal a knob of F1")
 	return true
 
 

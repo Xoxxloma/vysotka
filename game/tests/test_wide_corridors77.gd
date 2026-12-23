@@ -88,7 +88,6 @@ func _picks(path: StringName, tier: int) -> Dictionary:
 
 func test_as_often_as_the_l_corridor_and_its_knob() -> bool:
 	RoomTemplates.WideCorridors.tuned(WEIGHT)
-	check_eq(Tuning.default_of(WEIGHT), 1.0, "the weight's default: as any other place")
 	for place: Array in PLACES:
 		var counts := _picks(place[2], place[0])
 		var wide := int(counts.get(place[1], 0))

@@ -47,13 +47,14 @@ func _blow(enemy: Enemy, amount: float, tag: StringName = &"", from: Node = null
 
 func test_the_numbers_come_from_the_rules() -> bool:
 	Guards.register()
-	var expected: Dictionary[StringName, float] = {
-		&"brute/armor_hits": 10.0, &"brute/armor_strike_hits": 3.0,
-		&"brute/armor_crack_1": 5.0, &"brute/armor_crack_2": 8.0,
-		&"loader/armor_arc_deg": 180.0, &"brute/armor_fist_scale": 0.25,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"brute/armor_hits", &"brute/armor_fist_scale"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8яд.5 default of `%s`" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
+	# Not in design.md: their numbers stay here till the rules have them.
+	var unruled: Dictionary[StringName, float] = {&"brute/armor_strike_hits": 3.0, &"brute/armor_crack_1": 5.0, &"brute/armor_crack_2": 8.0, &"loader/armor_arc_deg": 180.0}
+	for key: StringName in unruled:
+		check_near(Tuning.default_of(key), unruled[key], "default of `%s` (not in the rules)" % key)
 	return true
 
 

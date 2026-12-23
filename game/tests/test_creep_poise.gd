@@ -73,12 +73,10 @@ func _until_windup(creep: Creep) -> bool:
 func test_numbers_come_from_the_rules() -> bool:
 	var creep := _creep()
 	await physics_frames(1)
-	var expected: Dictionary[StringName, float] = {
-		&"creep/poise_staggers": 2.0, &"creep/poise_window": 3.0, &"creep/poise_sec": 2.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"creep/poise_staggers", &"creep/poise_window", &"creep/poise_sec"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	check(not creep.is_poised(), "a creep starts soft")
 	return true
 

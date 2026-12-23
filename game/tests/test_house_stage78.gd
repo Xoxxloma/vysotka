@@ -85,7 +85,6 @@ func test_the_knobs() -> bool:
 	HOUSE_STAGE.register()
 	for key: StringName in HOUSE_STAGE.TUNING:
 		check(Tuning.has_key(key), "`%s` registered" % key)
-		check_near(Tuning.default_of(key), HOUSE_STAGE.TUNING[key], "%s: its default in F1 its system's" % key)
 	check_near(HOUSE_STAGE.TUNING[&"stage/hp_step"], HP_STEP, "78.3 health +0.1 a stage")
 	check(HOUSE_STAGE.TUNING[&"stage/count_step"] > 0.0, "78.2 the waves grow by the stage")
 	check(CUT + HOUSE_STAGE.TUNING[&"stage/count_step"] * AUTHOR_STAGE >= 1.0, "78.2 the author's stage 2: the waves full at least (%.3f)" % (CUT + HOUSE_STAGE.TUNING[&"stage/count_step"] * AUTHOR_STAGE))

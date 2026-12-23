@@ -96,19 +96,10 @@ func _traces() -> int:
 
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
-	var rules: Dictionary[StringName, float] = {
-		&"mod/ram_distance": 7.0, &"mod/ram_duration": 0.27, &"mod/ram_width": 1.6,
-		&"mod/ram_damage": 30.0, &"mod/ram_knockback": 10.0,
-		&"mod/uppercut_arc_deg": 120.0, &"mod/uppercut_range": 3.0, &"mod/uppercut_damage": 15.0,
-		&"mod/uppercut_stun": 1.0,
-		&"mod/chain_damage": 35.0, &"mod/arson_tick_sec": 0.25,
-		&"mod/stim_heal": 30.0, &"mod/casing_hits": 2.0,
-		&"mod/rage_sec": 5.0, &"mod/rage_scale": 2.0, &"mod/rage_psychosis": 6.0,
-		&"mod/rewind_sec": 3.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var rules: Array[StringName] = [&"mod/ram_distance", &"mod/ram_duration", &"mod/ram_width", &"mod/ram_damage", &"mod/ram_knockback", &"mod/uppercut_arc_deg", &"mod/uppercut_range", &"mod/uppercut_damage", &"mod/uppercut_stun", &"mod/chain_damage", &"mod/arson_tick_sec", &"mod/stim_heal", &"mod/casing_hits", &"mod/rage_sec", &"mod/rage_scale", &"mod/rage_psychosis", &"mod/rewind_sec"]
 	for key: StringName in rules:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), rules[key], "`%s` default" % key)
 	_finish()
 	return true
 

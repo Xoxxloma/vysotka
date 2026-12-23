@@ -35,11 +35,10 @@ func _roles(wave: Array) -> Array[StringName]:
 
 func test_the_knobs_and_their_defaults() -> bool:
 	TierPlan.register()
-	var expected: Dictionary[StringName, float] = {
-		&"tier/wave_next_share": 0.6, &"tier/wave_timeout": 20.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"tier/wave_next_share", &"tier/wave_timeout"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8в.15 with T1 `%s` by default the author's" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
 
 

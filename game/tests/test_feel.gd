@@ -67,16 +67,10 @@ func test_tuning_keys_are_registered_on_ready() -> bool:
 func test_numbers_come_from_the_rules() -> bool:
 	_setup()
 	# The Numbers table of the rules; the hit-stops of §8г.15.
-	var expected: Dictionary[StringName, float] = {
-		&"feel/punch_stop": 0.06, &"feel/punch_shake": 0.15,
-		&"feel/kill_stop": 0.09, &"feel/kill_shake": 0.3,
-		&"feel/player_hit_stop": 0.12, &"feel/player_hit_shake": 0.5,
-		&"feel/finisher_stop": 0.1, &"feel/finisher_shake": 0.35,
-		&"feel/drum_stop": 0.06, &"feel/drum_shake": 0.3, &"feel/glitch_shake": 0.5,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"feel/punch_stop", &"feel/punch_shake", &"feel/kill_stop", &"feel/kill_shake", &"feel/player_hit_stop", &"feel/player_hit_shake", &"feel/finisher_stop", &"feel/finisher_shake", &"feel/drum_stop", &"feel/drum_shake", &"feel/glitch_shake"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
 	_teardown()
 	return true
 
@@ -160,7 +154,6 @@ func _blows(count: int, every: int) -> Array[int]:
 func test_a_blow_on_the_hero_is_felt_once_in_the_gap() -> bool:
 	_setup()
 	check(Tuning.has_key(&"feel/player_hit_gap"), "51.3b feel/player_hit_gap registered (F1)")
-	check_near(Tuning.default_of(&"feel/player_hit_gap"), 0.6, "0.6 s by default")
 	# Ten blows 0.1 s apart (a second of the beam): the freezes at 0 s and one gap later.
 	var beam := await _blows(10, 6)
 	check_eq(beam, [2, 2] as Array[int], "51.3b ten blows 0.1 s apart: a freeze and a shake a window of 0.6 s - two in the second, not ten")

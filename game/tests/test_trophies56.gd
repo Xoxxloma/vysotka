@@ -180,8 +180,6 @@ func test_thermo_loop_two_puddles_over_one_another_give_each_its_own_portion() -
 
 func test_desync_an_overclocked_shot_puts_those_it_hit_out_of_sync_a_plain_one_does_not() -> bool:
 	_stage([&"desync"])
-	check_near(Tuning.default_of(&"trophy/desync/sec"), 6.0, "the rule: `trophy/desync/sec` 6")
-	check_near(Tuning.default_of(&"trophy/desync/amp"), 0.25, "the rule: `trophy/desync/amp` 0.25")
 	var near := _enemy(Vector3(2.0, 0.0, 0.0))
 	var far := _enemy(Vector3(12.0, 0.0, 0.0))
 	var seen: Array = []
@@ -291,8 +289,6 @@ func _billets() -> Array[HotBillet]:
 
 func test_hot_shop_a_phantom_the_hero_killed_throws_a_billet_at_the_nearest_real_enemy() -> bool:
 	_stage([&"hot_shop"])
-	for pair: Array in [[&"trophy/hot_shop/damage", 70.0], [&"trophy/hot_shop/radius", 2.0], [&"trophy/hot_shop/reach", 8.0], [&"trophy/hot_shop/push", 8.0], [&"trophy/hot_shop/flight", 0.6]]:
-		check_near(Tuning.default_of(pair[0]), pair[1], "the rule: `%s` %s" % [pair[0], pair[1]])
 	var phantom := _phantom(Vector3(10.0, 0.0, 0.0))
 	check(Phantom.is_phantom(phantom), "control: a phantom")
 	var target := _enemy(Vector3(10.0, 0.0, -5.0))

@@ -72,12 +72,10 @@ func _strike_now() -> void:
 func test_the_numbers_come_from_the_rules() -> bool:
 	_begin()
 	await physics_frames(2)
-	var expected: Dictionary[StringName, float] = {
-		&"strike/windup": 0.25, &"strike/range": 2.4, &"strike/arc_deg": 110.0, &"strike/brute_knockback_scale": 0.5,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"strike/windup", &"strike/range", &"strike/arc_deg", &"strike/brute_knockback_scale"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
-		check_near(Tuning.default_of(key), expected[key], "§8в.1-2 default of `%s`" % key)
 	_end()
 	return true
 

@@ -269,7 +269,6 @@ func test_each_formation_warns_its_own_seconds() -> bool:
 ## The star formed stands its warning's rest and t2boss/star_settle more before it turns - from its beginning to its run
 ## never under star_warn_min + star_settle; the knob at 0 - no wait.
 func test_the_star_stands_before_it_turns() -> bool:
-	check_near(Tuning.default_of(&"t2boss/star_settle"), 0.75, "64.9 t2boss/star_settle 0.75 s", 0.0001)
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
 	if brigade == null:
@@ -477,7 +476,6 @@ func test_the_billets_at_a_far_hero() -> bool:
 		check_near(hit.amount, Shooter.tuned(&"shooter/puddle_damage") * Enemy.damage_scale_of(null), "59.8 a burn shooter/puddle_damage", 0.01)
 	check(_hits.all(func(hit: HitInfo) -> bool: return hit.tag != BrigadeBillet.TAG), "59.8 broken, the bottle itself strikes no more")
 	# Its fire's time its own knob, t2boss/fire_sec, not the shooter's.
-	check_near(Tuning.default_of(&"t2boss/fire_sec"), 3.0, "79.4 t2boss/fire_sec 3 s")
 	check(not fire.is_out(), "79.4 still burning 1.6 s after it broke")
 	await seconds(3.0 - BrigadeBillet.LINGER_SEC - 1.1 + 0.15)
 	check(not is_instance_valid(fire) or fire.is_out(), "79.4 out after t2boss/fire_sec 3 s, not the shooter's %.0f" % Shooter.tuned(&"shooter/puddle_sec"))

@@ -99,7 +99,7 @@ func test_three_tiers_and_the_roof_by_default() -> bool:
 	# Read first: default_of is 0 for a key no one has read in the process yet.
 	Tiers.register()
 	# Tier 4 «Дворец» after it - run/tiers 4 by default (test_tier4_run105).
-	check(Tuning.default_of(&"run/tiers") >= 3.0, "§8яэ.1 tier 3 in the run by default (run/tiers %s)" % Tuning.default_of(&"run/tiers"))
+	check(Tiers.count() >= 3, "§8яэ.1 tier 3 in the run by default (%d tiers)" % Tiers.count())
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	check_eq(Tiers.count(), 3, "three tiers")

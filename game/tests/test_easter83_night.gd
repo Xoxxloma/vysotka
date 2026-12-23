@@ -117,10 +117,6 @@ func test_the_knobs_and_the_plan() -> bool:
 	NIGHT.register()
 	check_eq(RULES.of_tier(3), RULES.NIGHT, "§8яяа.7 the Night shift - tier 3's")
 	check(ResourceLoader.exists(RULES.room_of(RULES.NIGHT)), "its room's script")
-	check_near(Tuning.default_of(&"night/tries"), float(TRIES), "§8яяа.7 three tries")
-	check_near(Tuning.default_of(&"night/count_min"), float(COUNT_MIN), "§8яяа.7 8 enemies at least")
-	check_near(Tuning.default_of(&"night/count_max"), float(COUNT_MAX), "§8яяа.7 12 at most")
-	check_near(Tuning.default_of(&"night/pixel"), PIXEL, "§8яяа.7 the pixel a quarter of the resolution")
 	var layout := ROOM.make()
 	check_eq(layout.size, Vector2(26.0, 18.0), "§8яяа.7 about 26 x 18 m")
 	var counts: Dictionary[int, bool] = {}

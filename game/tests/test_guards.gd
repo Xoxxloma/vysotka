@@ -73,12 +73,10 @@ func _hit(enemy: Enemy, amount: float, kind: StringName, tag: StringName = &"", 
 
 func test_the_numbers_come_from_the_rules() -> bool:
 	Guards.register()
-	var expected: Dictionary[StringName, float] = {
-		&"brute/armor_fist_scale": 0.25, &"elite/shield_share": 0.5,
-		&"elite/shield_arc_deg": 120.0, &"elite/shield_break_speed": 6.0,
-	}
+	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
+	var expected: Array[StringName] = [&"brute/armor_fist_scale", &"elite/shield_share", &"elite/shield_arc_deg", &"elite/shield_break_speed"]
 	for key: StringName in expected:
-		check_near(Tuning.default_of(key), expected[key], "§8в.13-14 default of `%s`" % key)
+		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
 
 

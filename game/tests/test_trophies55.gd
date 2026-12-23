@@ -131,7 +131,6 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 	_stage([&"ram_drive"])
 	# §8ящ.3: the loop's strike is the solo blow, 30, the drum asked or not.
 	_controller.combat_active = false
-	check_near(Tuning.default_of(&"trophy/ram/far"), 0.5, "the rule: `trophy/ram/far` 0.5")
 	var near := _still(_creep(Vector3(0.0, 0.0, -1.8)))
 	var wide := _still(_creep(_off_aim(3.4, 62.0)))
 	var long := _still(_creep(Vector3(0.0, 0.0, -3.4)))
@@ -267,8 +266,6 @@ func _puddles() -> Array[WaterPuddle]:
 
 func test_thermo_loop_a_crit_leaves_a_puddle_under_the_enemy_burning_a_share_of_the_blow() -> bool:
 	_stage([&"thermo_loop"])
-	check_near(Tuning.default_of(&"trophy/thermo_loop/share"), 0.3, "the rule: `trophy/thermo_loop/share` 0.3")
-	check_near(Tuning.default_of(&"trophy/thermo_loop/radius"), 1.5, "the rule: `radius` 1.5")
 	var struck := _still(_creep(Vector3(3.0, 0.0, 0.0)))
 	var beside := _still(_creep(Vector3(3.8, 0.0, 0.5)))
 	var away := _still(_creep(Vector3(-3.0, 0.0, 0.0)))
@@ -342,7 +339,6 @@ func test_thermo_loop_the_puddle_is_of_the_blow_itself_once() -> bool:
 
 func test_thermo_loop_adds_five_per_cent_to_the_crit_s_chance_while_in_its_slot() -> bool:
 	_stage([])
-	check_near(Tuning.default_of(&"trophy/thermo_loop/crit"), 0.05, "the author's word: `trophy/thermo_loop/crit` 0.05")
 	check_near(Crit.tuned(&"crit/chance"), 0.0, "control: no chance of a crit with no card")
 	check(_controller.take_trophy(&"thermo_loop") == 0, "control: «Термоконтур» into its slot")
 	check_near(Crit.tuned(&"crit/chance"), 0.05, "the author, 14 Dec: its own crit chance, +5 %% - at once as it is taken")
@@ -387,7 +383,6 @@ func test_watch_code_s_residents_inherit_the_fists_the_modules_and_the_shot() ->
 	# Far from the wave (4.5 m), near enough for the residents to come.
 	var creep := _creep(Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
-	check_near(Tuning.default_of(&"trophy/watch_code/damage"), 5.0, "the rule (the lead, 14 Dec): a resident's blow 5")
 	check_near(await _first_blow(creep), 5.0, "§8яф.7 a resident's blow: 5", 0.01)
 	Upgrades.apply({&"karepin": 1})
 	var fist := Tuning.f(&"fists/damage_scale", 1.0)
@@ -428,7 +423,6 @@ func test_watch_code_all_it_inherits_is_twice_at_most() -> bool:
 	_knob(&"module/damage_scale", 2.0)
 	_knob(&"crit/chance", 1.0)
 	_knob(&"crit/chance_max", 1.0)  # A sure crit past the cap.
-	check_near(Tuning.default_of(&"trophy/watch_code/most"), 2.0, "the rule (the lead, the author's words of 14 Dec): the cap x2")
 	check_near(await _first_blow(creep), 10.0, "§8яф.8 x2 x2 and a crit x2 - x2 at most: 5 -> 10", 0.01)
 	check_near(Trophies.resident_scale(1.5, 1.0), 2.0, "a reflashed shot on top: still x2")
 	_knob(&"fists/damage_scale", 1.0)
@@ -507,8 +501,6 @@ func _dash() -> void:
 
 func test_coupling_a_dash_through_two_and_a_blow_on_one_gives_the_other_a_quarter() -> bool:
 	_stage([&"coupling"])
-	check_near(Tuning.default_of(&"trophy/coupling/share"), 0.25, "the rule: `trophy/coupling/share` 0.25")
-	check_near(Tuning.default_of(&"trophy/coupling/sec"), 4.0, "the rule: `trophy/coupling/sec` 4")
 	var first := _still(_creep(Vector3(0.0, 0.0, -1.6)))
 	var second := _still(_creep(Vector3(0.6, 0.0, -3.0)))
 	var aside := _still(_creep(Vector3(4.0, 0.0, -2.0)))
@@ -616,9 +608,6 @@ func _hurt(amount: float) -> void:
 
 func test_smoke_break_a_quarter_back_once_nobody_is_within_four_metres() -> bool:
 	_stage([&"smoke_break"])
-	check_near(Tuning.default_of(&"trophy/smoke_break/back"), 0.25, "the rule: `trophy/smoke_break/back` 0.25")
-	check_near(Tuning.default_of(&"trophy/smoke_break/window"), 4.0, "the rule: `window` 4")
-	check_near(Tuning.default_of(&"trophy/smoke_break/away"), 4.0, "the rule: `away` 4")
 	var health := _player.get_node(^"Health") as Health
 	var creep := _still(_creep(Vector3(2.0, 0.0, 0.0)))
 	await physics_frames(3)
