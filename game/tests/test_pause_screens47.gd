@@ -41,7 +41,7 @@ func _press(action: StringName) -> void:
 
 func _director(upgrades: Dictionary) -> DirectorStub:
 	var director := DirectorStub.new()
-	director.add_to_group(&"run_director")
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	for id: StringName in upgrades:
 		director.run.upgrades[id] = int(upgrades[id])
 		for i in int(upgrades[id]):

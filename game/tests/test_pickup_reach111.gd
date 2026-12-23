@@ -10,7 +10,7 @@ const MODULE_SCENE := preload("res://pickups/module_pickup.tscn")
 
 func _hero(at: Vector3) -> HeroStub:
 	var hero := HeroStub.new()
-	hero.add_to_group(&"player")
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	hero.global_position = at
 	return hero

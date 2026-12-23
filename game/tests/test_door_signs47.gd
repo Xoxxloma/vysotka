@@ -23,7 +23,7 @@ func _arena(id: StringName) -> Arena:
 
 func _hero() -> Node3D:
 	var hero := HeroStub.new()
-	hero.add_to_group(&"player")
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	return hero
 

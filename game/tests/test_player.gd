@@ -44,7 +44,7 @@ func _spawn_enemy(at: Vector3) -> TargetDummy:
 	var enemy := TargetDummy.new()
 	enemy.collision_layer = Layers.ENEMY_BODY
 	enemy.collision_mask = 0
-	enemy.add_to_group(&"enemies")
+	enemy.add_to_group(Groups.ENEMIES)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
 	capsule.height = 1.8
@@ -116,7 +116,7 @@ func _await_dash_end(player: Player) -> int:
 
 func test_scene_matches_the_actor_contract() -> bool:
 	var player := _spawn()
-	check(player.is_in_group(&"player"), "player is in the `player` group")
+	check(player.is_in_group(Groups.PLAYER), "player is in the `player` group")
 	check_eq(player.collision_layer, Layers.PLAYER_BODY, "body layer")
 	check_eq(player.collision_mask, Layers.WORLD | Layers.ENEMY_BODY | Layers.RAIL, "body mask")
 	check_eq(player.hurtbox.collision_layer, Layers.PLAYER_HURTBOX, "hurtbox layer")

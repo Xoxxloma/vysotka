@@ -15,7 +15,7 @@ class TargetStub:
 	var hurtbox: Hurtbox
 
 	func _init() -> void:
-		add_to_group(&"player")
+		add_to_group(Groups.PLAYER)
 		collision_layer = Layers.PLAYER_BODY
 		collision_mask = 0
 		add_child(_capsule())
@@ -126,7 +126,7 @@ func test_archetypes_follow_enemy_contract() -> bool:
 		var enemy := _spawn(scene, Vector3(x, 0.0, 0.0), target)
 		x += 5.0
 		var label := scene.resource_path.get_file()
-		check(enemy.is_in_group(&"enemies"), "%s: in group `enemies`" % label)
+		check(enemy.is_in_group(Groups.ENEMIES), "%s: in group `enemies`" % label)
 		check_eq(enemy.collision_layer, Layers.ENEMY_BODY, "%s: body layer" % label)
 		check_eq(enemy.hurtbox.collision_layer, Layers.ENEMY_HURTBOX, "%s: hurtbox layer" % label)
 		check_near(enemy.health.hp, expected_hp[scene], "%s: hp from Tuning" % label)

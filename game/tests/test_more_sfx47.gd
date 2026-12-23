@@ -68,7 +68,7 @@ func test_the_steps_by_the_floor_of_the_place() -> bool:
 func test_a_step_a_stride_by_the_hero_s_pace() -> bool:
 	var audio := _director()
 	var hero := HeroStub.new()
-	hero.add_to_group(&"player")
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	await frames(2)
 	var files := audio.files
@@ -113,7 +113,7 @@ func test_a_belt_s_carry_is_no_step() -> bool:
 	var belt := Conveyor.new().setup(Rect2(-20.0, -1.0, 40.0, 2.0), Vector2.RIGHT)
 	room.add_child(belt)
 	var hero := HeroStub.new()
-	hero.add_to_group(&"player")
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	hero.global_position = Vector3(-15.0, 0.0, 0.0)
 	await frames(2)

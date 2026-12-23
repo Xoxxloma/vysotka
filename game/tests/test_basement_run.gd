@@ -49,7 +49,7 @@ func _build(scrap: int = 0) -> void:
 	_arena = Arena.new()
 	add_node(_arena)
 	_player = HeroStub.new()
-	_player.add_to_group(&"player")
+	_player.add_to_group(Groups.PLAYER)
 	add_node(_player)
 	_waves = WaveDirector.new()
 	add_node(_waves)

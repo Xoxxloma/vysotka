@@ -28,7 +28,7 @@ class LadderDouble:
 	var _step: int = 0
 
 	func _init() -> void:
-		add_to_group(&"psychosis_ladder")
+		add_to_group(Groups.PSYCHOSIS_LADDER)
 
 	func step() -> int:
 		var at := 0

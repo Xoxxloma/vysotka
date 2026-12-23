@@ -32,7 +32,7 @@ class HeroStub:
 	var hurtbox: Hurtbox
 
 	func _init() -> void:
-		add_to_group(&"player")
+		add_to_group(Groups.PLAYER)
 		collision_layer = Layers.PLAYER_BODY
 		collision_mask = 0
 		health = Health.new()

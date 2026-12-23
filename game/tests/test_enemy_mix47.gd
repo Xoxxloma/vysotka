@@ -58,7 +58,7 @@ func test_an_enemy_s_id_at_once_merges_into_one() -> bool:
 
 func test_no_windup_or_step_far_from_the_hero() -> bool:
 	var hero := HeroStub.new()
-	hero.add_to_group(&"player")
+	hero.add_to_group(Groups.PLAYER)
 	add_node(hero)
 	var files := _files()
 	await frames(2)

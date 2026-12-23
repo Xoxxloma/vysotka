@@ -192,7 +192,7 @@ func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
 func _item(_at: Vector3) -> Node3D:
 	var item := Node3D.new()
 	item.name = "Cup"
-	item.add_to_group(&"breakable")
+	item.add_to_group(Groups.BREAKABLE)
 	item.set_meta(&"break_class", Breakable.SMALL)
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()

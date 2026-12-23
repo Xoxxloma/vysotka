@@ -27,7 +27,7 @@ func test_at_40_its_face_turns_to_the_hero() -> bool:
 	_holo.seed = 3
 	add_node(_holo)
 	_hero = HeroStub.new()
-	_hero.add_to_group(&"player")
+	_hero.add_to_group(Groups.PLAYER)
 	add_node(_hero)
 	await frames(3)
 	if _holo.skeleton == null:

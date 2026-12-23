@@ -18,7 +18,7 @@ func _make_dummy(at: Vector3, respawn: bool) -> Dummy:
 func test_dummy_follows_enemy_contract() -> bool:
 	var dummy := _make_dummy(Vector3.ZERO, false)
 	await physics_frames(SETTLE_FRAMES)
-	check(dummy.is_in_group(&"enemies"), "in group `enemies`")
+	check(dummy.is_in_group(Groups.ENEMIES), "in group `enemies`")
 	check_eq(dummy.collision_layer, Layers.ENEMY_BODY, "body layer")
 	check_eq(
 		dummy.collision_mask,

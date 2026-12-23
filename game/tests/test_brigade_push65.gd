@@ -62,7 +62,7 @@ func test_a_worker_struck_toward_a_wall_is_pushed_and_never_slams() -> bool:
 	await seconds(0.6)
 	check(Flat.of(worker.global_position).distance_to(Flat.of(start)) > 0.3, "§8у.13 it moved: %.2f m" % Flat.of(worker.global_position).distance_to(Flat.of(start)))
 	check(_slammed.is_empty(), "§8яш.1 a worker takes no wall's blow: %s" % [_slammed])
-	check(tree.get_nodes_in_group(&"slam_cracks").is_empty(), "§8яш.1 no crack of a wall's blow on the floor")
+	check(tree.get_nodes_in_group(preload("res://art/wall_slam_look.gd").CRACK_GROUP).is_empty(), "§8яш.1 no crack of a wall's blow on the floor")
 	check(not worker.is_stunned(), "§8у.13 a strong blow only pushes it: no stun")
 	check(bar - brigade.health.hp < 5.0, "§8яш.1 the bar takes the blow alone (1, ×1.25 in a break), no wall's 30-45: %.1f" % (bar - brigade.health.hp))
 	for chain: BrigadeChain in brigade.chains:

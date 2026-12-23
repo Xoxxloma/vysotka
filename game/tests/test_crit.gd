@@ -37,7 +37,7 @@ func _build() -> void:
 	var arena := Arena.new()
 	add_node(arena)
 	var player := HeroStub.new()
-	player.add_to_group(&"player")
+	player.add_to_group(Groups.PLAYER)
 	add_node(player)
 	var waves := WaveDirector.new()
 	add_node(waves)

@@ -31,7 +31,7 @@ func _main() -> void:
 	# The room's first wave in: enemies alive, the run's clock going.
 	for i in 900:
 		await physics_frames(1)
-		if i > 30 and not tree.get_nodes_in_group(&"enemies").is_empty():
+		if i > 30 and not tree.get_nodes_in_group(Groups.ENEMIES).is_empty():
 			break
 
 
@@ -76,7 +76,7 @@ func test_a_note_read_at_once_the_world_still() -> bool:
 	check(reader != null, "48.6 the overlay has the note's window")
 	if reader == null:
 		return true
-	var enemies: Array[Node] = tree.get_nodes_in_group(&"enemies")
+	var enemies: Array[Node] = tree.get_nodes_in_group(Groups.ENEMIES)
 	check(not enemies.is_empty(), "control: enemies alive in the room")
 	var note := TierDef.HOUSE_NOTES[2]
 	var pickup := await _lay(note)

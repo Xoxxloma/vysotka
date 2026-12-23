@@ -327,7 +327,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 	plate.queue_free()
 	# «Прокачка» (the pause's build screen).
 	var director := DirectorStub.new()
-	director.add_to_group(&"run_director")
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	for id: StringName in [LONG, &"dezhurny", &"double_count"]:
 		director.run.upgrades[id] = 1
 		director.run.cards_taken.append(id)

@@ -68,7 +68,7 @@ func test_arena_knows_where_the_shaft_is() -> bool:
 	check(not _arena.shaft_at(Vector3(0.0, 0.0, -6.9)), "just in front of it")
 	check(not _arena.shaft_at(Vector3(0.0, 0.0, 0.0)), "the middle of the room")
 	check_eq(_arena.get_shaft(), SHAFT, "get_shaft() gives the rectangle")
-	check(_arena.is_in_group(&"arena"), "enemies find the room by its group")
+	check(_arena.is_in_group(Groups.ARENA), "enemies find the room by its group")
 	var plain := Arena.new()
 	add_node(plain)
 	check(not plain.shaft_at(Vector3.ZERO), "a room without a shaft has none anywhere")

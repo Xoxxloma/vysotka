@@ -104,7 +104,7 @@ func _run(seed: int) -> void:
 	_arena = Arena.new()
 	add_node(_arena)
 	var stub := HeroStub.new()
-	stub.add_to_group(&"player")
+	stub.add_to_group(Groups.PLAYER)
 	_player = stub
 	add_node(stub)
 	_waves = WaveDirector.new()

@@ -390,7 +390,7 @@ const FakeDirector := preload("res://tests/stubs/director_stub.gd")
 func test_the_pause_three_buttons_and_the_question_mid_run() -> bool:
 	var director := add_node(FakeDirector.new()) as FakeDirector
 	director.mid = true
-	director.add_to_group(&"run_director")
+	director.add_to_group(Groups.RUN_DIRECTOR)
 	var pause := add_node(PauseOverlay.new()) as PauseOverlay
 	pause.leaves = false
 	var asked: Array[int] = [0]
