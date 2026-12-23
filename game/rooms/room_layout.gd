@@ -199,6 +199,11 @@ const ENTRY_SIZES: Dictionary[StringName, Vector2] = {
 ## each what its thing's RoomThing.lay() reads, in the room's own coordinates (mirrored with it). A new kind of thing
 ## is a row of RoomThings and its entries here, not a field of this model.
 @export var things: Dictionary[StringName, Array] = {}
+## The dress of the place's tier (TierDress): its script by path (TierDef.dress of the tier the place is of); "" the
+## house's own, tier 1's. The rooms' registry sets it, TierDress.of() reads it.
+@export var dress: String = ""
+## The room's own look over the place's (RoomLook): its script by path; "" none. Set by the rooms' registry.
+@export var look: String = ""
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
