@@ -95,14 +95,16 @@ def split_params(params):
 
 
 class Content:
-    """One piece of content for foreign-id: its kind, its name and the basename prefixes of its own files."""
+    """One piece of content for foreign-id: its kind, its name, the basename prefixes of its own files and the files
+    its registry's row names by path (game/...: a boss's room, intro and body's script; a role's script; a module's
+    effect; a decree's file) - its own whatever their names."""
 
-    def __init__(self, kind, name, prefixes):
-        self.kind, self.name, self.prefixes = kind, name, tuple(prefixes)
+    def __init__(self, kind, name, prefixes, paths=()):
+        self.kind, self.name, self.prefixes, self.paths = kind, name, tuple(prefixes), frozenset(paths)
 
     def owns(self, path):
         base = path.rsplit("/", 1)[-1]
-        return any(base.startswith(p) for p in self.prefixes)
+        return path in self.paths or any(base.startswith(p) for p in self.prefixes)
 
 
 class Catalog:
@@ -151,21 +153,56 @@ def module_prefixes(sublayers, stem):
     return (stem,)
 
 
-def content_catalog(texts, classes, sublayers, layers):
+RES_GD = re.compile(r'"res://([^"]+\.gd)"')
+RES_TSCN = re.compile(r'"(res://[^"]+\.tscn)"')
+
+
+def scene_script(text):
+    """The game path of a scene's root script (its first node without a parent: `script = ExtResource(id)`), or ""."""
+    ids = dict((m.group(2), m.group(1)) for m in re.finditer(
+        r'^\[ext_resource[^\]]*\bpath="res://([^"]+\.gd)"[^\]]*\bid="([^"]+)"', text, re.M))
+    root = re.search(r'^\[node (?![^\]]*\bparent=)[^\]]*\]\n((?:(?!\[).*\n?)*)', text, re.M)
+    script = re.search(r'^script = ExtResource\("([^"]+)"\)', root.group(1), re.M) if root else None
+    return "game/" + ids[script.group(1)] if script and script.group(1) in ids else ""
+
+
+def row_paths(row, scenes):
+    """The game paths a registry's row names: its scripts (`"res://x.gd"`) and its scenes' root scripts."""
+    out = {"game/" + p for p in RES_GD.findall(row)}
+    out |= {scene_script(scenes[s]) for s in RES_TSCN.findall(row) if s in scenes} - {""}
+    return out
+
+
+def boss_rows(text):
+    """TierDef.BOSSES' rows: {boss const: the row's text}."""
+    body = text.split("const BOSSES", 1)[1].split("\n}\n", 1)[0] if "const BOSSES" in text else ""
+    return dict(re.findall(r'^\t(\w+): \{\n(.*?)^\t\},?$', body, re.M | re.S))
+
+
+def content_catalog(texts, classes, sublayers, layers, scenes=None):
     """The content foreign-id counts: the roles of Roles.TABLE, the bosses (TierDef's boss ids, the classes of the
-    actors' sublayer «bosses»), the drum modules of ModuleDb, the decrees with a file of run/decrees/."""
+    actors' sublayer «bosses»), the drum modules of ModuleDb, the decrees with a file of run/decrees/. `scenes`: the
+    texts of the scenes the registries name, by res:// path (a row's scene owns its root script for its content)."""
     out = Catalog()
+    scenes = scenes or {}
     roles = texts.get(ROLES_FILE, "")
     consts = dict(re.findall(r'^const (\w+) := &"(\w+)"', roles, re.M))
-    for const, stem in re.findall(r'^\t(\w+): \["res://enemies/(\w+)\.tscn"', roles, re.M):
+    for const, stem, row in re.findall(r'^\t(\w+): (?=\["res://enemies/(\w+)\.tscn")(.*)$', roles, re.M):
         rid = consts.get(const)
         if rid is None:
             continue
         cls = [c for c, p in classes.items() if p == "game/enemies/%s.gd" % stem]
-        out.add(Content("role", rid, (stem, stem.split("_")[0] + "_")), [rid], ["Roles." + const], cls)
-    head = texts.get(TIERDEF_FILE, "").split("const TABLE", 1)[0]
+        out.add(Content("role", rid, (stem, stem.split("_")[0] + "_"), row_paths(row, scenes)), [rid],
+                ["Roles." + const], cls)
+    tierdef = texts.get(TIERDEF_FILE, "")
+    head = tierdef.split("const TABLE", 1)[0]
+    rows = boss_rows(tierdef)
+    row_of_script = {}
     for const, bid in re.findall(r'^const (\w+) := &"(\w+)"', head, re.M):
-        out.add(Content("boss", bid, (bid,)), [bid], ["TierDef." + const])
+        paths = row_paths(rows.get(const, ""), scenes)
+        for body in filter(None, (scene_script(scenes.get(s, "")) for s in RES_TSCN.findall(rows.get(const, "")))):
+            row_of_script[body] = paths  # the boss's class whose script is the body's: the row's files are its own
+        out.add(Content("boss", bid, (bid,), paths), [bid], ["TierDef." + const])
     actors = LAYER_NAMES.index("actors")
     if actors in sublayers and "bosses" in sublayers[actors][0]:
         rank = sublayers[actors][0].index("bosses")
@@ -179,12 +216,20 @@ def content_catalog(texts, classes, sublayers, layers):
             stem = src.rsplit("/", 1)[-1][:-3]
             if at[1] and at[1] != cls:
                 continue  # a part of a boss's module, not a boss
-            out.add(Content("boss", cls, module_prefixes(sublayers, stem)), [stem], (), [cls])
+            out.add(Content("boss", cls, module_prefixes(sublayers, stem), row_of_script.get(path, ())), [stem], (),
+                    [cls])
+    module_rows = [row.split("\n\t}", 1)[0] for row in re.split(r'(?="id": &")', texts.get(MODULES_FILE, ""))[1:]]
+    effects = defaultdict(set)
+    for row in module_rows:
+        mid = re.match(r'"id": &"(\w+)"', row).group(1)
+        effect = re.search(r'"effect": "res://([^"]+\.gd)"', row)
+        if effect:
+            effects[mid].add("game/" + effect.group(1))
     for mid in sorted(set(re.findall(r'"id": &"(\w+)"', texts.get(MODULES_FILE, "")))):
-        out.add(Content("module", mid, (mid,)), [mid])
+        out.add(Content("module", mid, (mid,), effects[mid]), [mid])
     for const, did in re.findall(r'^const (\w+) := &"(\w+)"', texts.get(DECREES_FILE, ""), re.M):
         if "game/run/decrees/%s.gd" % did in texts:
-            out.add(Content("decree", did, (did,)), [did], ["Decree." + const])
+            out.add(Content("decree", did, (did,), ["game/run/decrees/%s.gd" % did]), [did], ["Decree." + const])
     return out
 
 

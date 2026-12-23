@@ -45,7 +45,9 @@ Game code (game/ but tests/):
                    (§11.2; a call into another file is not followed);
   foreign-id       a content's name outside its files, its registry and its tier's data: a role's, a boss's, a
                    drum module's, a decree's literal; Roles.X / Decree.X / TierDef.<boss>; is/as/Name. of its
-                   class (FOREIGN_REGISTRIES);
+                   class (FOREIGN_REGISTRIES); its files: its basename prefixes and the files its registry's row
+                   names by path (BossDef's room, intro and body scene's root script, Roles.TABLE's script,
+                   ModuleDb's effect, the decree's file);
   part-host        a part names its host's class as the type of a field or a parameter (a part: a file that names
                    the host which names it back);
   pub-surface      a host's public function only its parts call (a private opened for a part);
@@ -668,6 +670,18 @@ def legacy_knobs(root):
     return out
 
 
+def registry_scenes(root, texts):
+    """The texts of the scenes foreign-id's registries name ({res:// path: text}): a row's scene's root script is
+    its content's own file."""
+    out = {}
+    for registry in FOREIGN_REGISTRIES:
+        for res in re.findall(r'"(res://[^"]+\.tscn)"', texts.get(registry, "")):
+            path = os.path.join(root, "game", res[len("res://"):])
+            if res not in out and os.path.exists(path):
+                out[res] = read(path)
+    return out
+
+
 def shared_meta(tree):
     """The meta keys of two game files and more (a key of one file is its own)."""
     files = defaultdict(set)
@@ -691,7 +705,8 @@ def scan(root, layers, sublayers=None, only=None):
     lines = {n: code_lines(texts[n]) for n in names}
     code = [n for n in names if not n.startswith("game/tests/")]
     tree = Tree(names, texts, lines)
-    world = World(shared_meta(tree), content_catalog(texts, tree.classes, sublayers, layers))
+    catalog = content_catalog(texts, tree.classes, sublayers, layers, registry_scenes(root, texts))
+    world = World(shared_meta(tree), catalog)
     mine = names if only is None else [n for n in names if n in only]
     for n in mine:
         size = sum(1 for item in lines[n] if is_code(item))

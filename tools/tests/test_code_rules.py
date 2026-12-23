@@ -614,6 +614,91 @@ class ForeignIdRule(unittest.TestCase):
                                     "game/drum/harpoon_effect.gd", world), [])
 
 
+class ForeignIdRegistryFiles(unittest.TestCase):
+    """The files a content's registry row names by path are its own (TierDef.BOSSES' room, intro and body scene's
+    script; Roles.TABLE's script; ModuleDb's effect), whatever their names; a file of the same name the row does not
+    name stays foreign."""
+
+    SCRIPTS = {
+        "run/tier_def.gd": "\n".join((
+            "class_name TierDef",
+            "const TRIO := &\"trio\"",
+            "const BOSSES: Dictionary[StringName, Dictionary] = {",
+            "\tTRIO: {",
+            "\t\t\"id\": TRIO, \"scene\": \"res://enemies/boss.tscn\",",
+            "\t\t\"room\": \"res://run/bosses/trio_room.gd\", \"intro\": \"res://story/boss_intro.gd\",",
+            "\t},",
+            "}",
+            "const TABLE := {}",
+        )),
+        "run/roles.gd": "\n".join((
+            "class_name Roles",
+            "const WELDER := &\"welder\"",
+            "const TABLE: Dictionary[StringName, Array] = {",
+            "\tWELDER: [\"res://enemies/welder.tscn\", \"res://enemies/arc_man.gd\", 2, 1],",
+            "}",
+        )),
+        "drum/module_db.gd": "class_name ModuleDb\nconst ROWS := [\n\t{\n\t\t\"id\": &\"harpoon\", "
+                             "\"effect\": \"res://drum/effects/hook.gd\",\n\t},\n\t{\n\t\t\"id\": &\"ram\",\n\t},\n]\n",
+        "enemies/boss.gd": "class_name Boss\nextends Node\n",
+    }
+    SCENE = "\n".join((
+        "[gd_scene load_steps=3 format=3]",
+        "[ext_resource type=\"Script\" path=\"res://core/health.gd\" id=\"2_health\"]",
+        "[ext_resource type=\"Script\" path=\"res://enemies/boss.gd\" id=\"1_script\"]",
+        "[node name=\"Boss\" type=\"CharacterBody3D\"]",
+        "script = ExtResource(\"1_script\")",
+        "[node name=\"Health\" type=\"Node\" parent=\".\"]",
+        "script = ExtResource(\"2_health\")",
+        "",
+    ))
+    LAYERS = [("enemies/*", graph.LAYER_NAMES.index("actors"))]
+    SUBLAYERS = "[actors] base bosses\nenemies/boss.gd | bosses\n"
+    USE = "func f(e: Node) -> void:\n\tif e is Boss: pass\n\tvar b := TierDef.TRIO\n\tvar r := Roles.WELDER\n"
+
+    def world(self):
+        texts = {"game/" + p: t for p, t in self.SCRIPTS.items()}
+        subs = graph.parse_sublayers(self.SUBLAYERS)[0]
+        catalog = graph.content_catalog(texts, tree_of(self.SCRIPTS).classes, subs, self.LAYERS,
+                                        {"res://enemies/boss.tscn": self.SCENE})
+        return code_rules.World(catalog=catalog)
+
+    def test_a_boss_rows_room_intro_and_body_are_the_bosses_own(self):
+        world = self.world()
+        # The room: her class and her id are its own; a role it calls is not.
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/run/bosses/trio_room.gd", world), [4])
+        # The intro: named by her row, though its name is neither «trio» nor «boss»'s prefix for the id.
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/story/boss_intro.gd", world), [4])
+        # The body's scene's root script: her id is its own; the scene's other scripts are not.
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/enemies/boss.gd", world), [4])
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/core/health.gd", world), [2, 3, 4])
+
+    def test_a_file_of_the_same_name_the_row_does_not_name_stays_foreign(self):
+        world = self.world()
+        # ui/trio_room.gd: the id's prefix still makes TierDef.TRIO its own (the old rule), her class is foreign.
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/ui/trio_room.gd", world), [2, 4])
+        self.assertEqual(rule_lines(self.USE, "foreign-id", "game/run/bosses/brigade_room.gd", world), [2, 3, 4])
+
+    def test_a_roles_script_and_a_modules_effect_are_their_own(self):
+        world = self.world()
+        text = "func f() -> void:\n\tvar r := &\"welder\"\n\tvar m := &\"harpoon\"\n\tvar n := &\"ram\"\n"
+        self.assertEqual(rule_lines(text, "foreign-id", "game/enemies/arc_man.gd", world), [3, 4])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/drum/effects/hook.gd", world), [2, 4])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/drum/effects/hook_look.gd", world), [2, 3, 4])
+
+    def test_the_scan_reads_the_rows_scenes_from_disk(self):
+        with Scratch() as root:
+            for path, text in self.SCRIPTS.items():
+                plant(root, "game/" + path, text)
+            plant(root, "game/enemies/boss.tscn", self.SCENE)
+            room = "extends Node\nfunc f(e: Node) -> void:\n\tif e is Boss: pass\n"
+            plant(root, "game/run/bosses/trio_room.gd", room)
+            plant(root, "game/ui/trio_room.gd", room)
+            ratchets = code_rules.scan(root, self.LAYERS, graph.parse_sublayers(self.SUBLAYERS)[0])[1]
+        self.assertEqual(ratchets.get(("foreign-id", "game/run/bosses/trio_room.gd"), []), [])
+        self.assertEqual(ratchets.get(("foreign-id", "game/ui/trio_room.gd"), []), [3])
+
+
 HOST = "class_name Host\nextends Node\nconst PART := preload(\"res://enemies/part.gd\")\nvar _part: PART = PART.new(self)\n"
 
 
