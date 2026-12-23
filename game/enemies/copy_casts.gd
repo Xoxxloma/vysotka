@@ -105,7 +105,7 @@ static func cast(copy: HostCopy, shot: Dictionary) -> bool:
 					copy.casing_left = roundi(number(&"module/casing/hits"))
 					ChamberFx.flash(parent, copy.global_position + Vector3.UP, ChamberFx.FLASH_WHITE, 2.0, 0.2)
 				&"stim":
-					var share := number(&"mod/stim_heal", 30.0) / maxf(Tuning.f(&"player/max_hp", 100.0), 1.0)
+					var share := number(&"mod/stim_heal", 30.0) / maxf(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), 1.0)
 					copy.health.heal(copy.health.max_hp * share)
 					ChamberFx.flash(parent, copy.global_position + Vector3.UP, ChamberFx.FLASH_WHITE, 2.0, 0.3)
 				&"rage":

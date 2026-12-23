@@ -152,15 +152,15 @@ func test_the_lasting_rewards_sit_on_the_knobs_with_their_caps() -> bool:
 	for i in 10:
 		_director.ctx.rewards.give(TierRewards.DRUM, 0.1)
 	check_near(Tuning.f(&"drum/cooldown", 10.0), maxf(4.0, base_cooldown * 0.0), "§8а.9 the drum's recharge never under 4 s", 0.001)
-	var max_hp := Tuning.f(&"player/max_hp", 100.0)
+	var max_hp := Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	_director.ctx.rewards.give(TierRewards.MAX_HP, 15.0)
-	check_near(Tuning.f(&"player/max_hp", 100.0), max_hp + 15.0, "+15 to the hero's health, on player/max_hp", 0.001)
+	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), max_hp + 15.0, "+15 to the hero's health, on player/max_hp", 0.001)
 	var candidates := TierRewards.candidates(0.0, _director.run.punch, _director.run.drum_cut, base_cooldown)
 	check(not candidates.has(TierRewards.PUNCH) and not candidates.has(TierRewards.DRUM), "at their caps they are offered no more: %s" % [candidates])
 	_director.begin(5151)
 	await physics_frames(2)
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), punch, "a new run: the fists as they were", 0.001)
-	check_near(Tuning.f(&"player/max_hp", 100.0), max_hp, "and the health", 0.001)
+	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), max_hp, "and the health", 0.001)
 	return true
 
 

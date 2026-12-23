@@ -129,7 +129,7 @@ func test_the_doctor_stabilizer_and_purge() -> bool:
 ## maximum, those 25 full at once, no second heal: 150/200 -> 175/225.
 func test_the_serum_exactly_plus_25() -> bool:
 	# Its base 200 (a SET modifier would stand over the serum's ADD).
-	var base := Tuning.base(&"player/max_hp", 100.0)
+	var base := Tuning.base(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	Tuning.set_value(&"player/max_hp", 200.0)
 	_stage()
 	await physics_frames(3)

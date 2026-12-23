@@ -209,10 +209,10 @@ func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
 func test_dash_ram_and_armored() -> bool:
 	_stage()
 	var charges := Tuning.f(&"player/dash_charges", 1.0)
-	var most := Tuning.f(&"player/max_hp", 100.0)
+	var most := Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	Upgrades.apply({&"dash_ram": 1, &"armored": 1})
 	check_near(Tuning.f(&"player/dash_charges", 1.0), charges + 1.0, "§8яс.11 «Вездеход»: +1 dash charge")
-	check_near(Tuning.f(&"player/max_hp", 100.0), most + 25.0, "§8яс.11 «Вездеход»: +25 health")
+	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), most + 25.0, "§8яс.11 «Вездеход»: +25 health")
 	_player.global_position = Vector3(-3.0, 0.0, 0.0)
 	await physics_frames(2)
 	await _dash()
@@ -230,7 +230,7 @@ func test_dash_ram_and_armored() -> bool:
 func test_spark_and_execute() -> bool:
 	_stage()
 	Upgrades.apply({&"spark": 1, &"execute": 1})
-	_rig.drum.call(&"_start_cooldown", 6.0)
+	_rig.drum.start_cooldown(6.0)
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	creep.stun(2.0)
 	await physics_frames(3)

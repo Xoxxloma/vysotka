@@ -27,7 +27,7 @@ class PlayerStub:
 	extends "res://tests/stubs/hero_stub.gd"
 
 	func _init() -> void:
-		super(Tuning.f(&"player/max_hp", 100.0))
+		super(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]))
 		health.hp = health.max_hp
 
 	func _ready() -> void:

@@ -182,7 +182,7 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	MetaStore.set_steps(&"profit", 1)
 	MetaStore.set_steps(&"fists", 3)
 	MetaPerks.apply()
-	check_near(Tuning.f(&"player/max_hp", 100.0), 130.0, "«Здоровье» 3: +30")
+	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), 130.0, "«Здоровье» 3: +30")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.84, "«Защита» 3: ×0.84")
 	check_near(Tuning.f(&"player/speed", 7.0), 7.0 * 1.12, "«Привод» 3: ×1.12")
 	check_near(Tuning.f(&"player/dash_speed", 17.5), 17.5 * 1.30, "«Длинный рывок» 2: ×1.30")
@@ -202,7 +202,7 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	check_near(Tuning.f(&"drum/cooldown", 10.0), base - 1.2, "«Взвод» 3: −1.2 s, outside the floor")
 	Tuning.set_value(&"meta/enabled", 0.0)
 	MetaPerks.apply()
-	check(not Tuning.has_modifiers(&"player/max_hp") or is_equal_approx(Tuning.f(&"player/max_hp", 100.0), Tuning.base(&"player/max_hp", 100.0)), "meta/enabled 0: nothing laid")
+	check(not Tuning.has_modifiers(&"player/max_hp") or is_equal_approx(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), Tuning.base(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])), "meta/enabled 0: nothing laid")
 	return true
 
 

@@ -152,7 +152,7 @@ func test_self_shots() -> bool:
 	var healer := _copy([&"stim"] as Array[StringName], 2.5)
 	healer.health.hp = healer.health.max_hp * 0.5
 	await _until_fired(healer)
-	var share := CopyCasts.number(&"mod/stim_heal", 30.0) / Tuning.f(&"player/max_hp", 100.0)
+	var share := CopyCasts.number(&"mod/stim_heal", 30.0) / Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	check_near(healer.health.hp, healer.health.max_hp * (0.5 + share), "§8яе.3 «Стимулятор»: the hero's share of its health", 1.0)
 	return true
 
