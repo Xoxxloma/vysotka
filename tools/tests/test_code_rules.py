@@ -492,6 +492,33 @@ class TickSearchRule(unittest.TestCase):
         ))
         self.assertEqual(rule_lines(text, "tick-search"), [])
 
+    def test_catches_a_search_in_what_the_tick_calls_through_the_file(self):
+        text = "\n".join((
+            "func _process(delta: float) -> void:",
+            "\t_step(delta)",
+            "func _step(delta: float) -> void:",
+            "\tvar hero := get_tree().get_first_node_in_group(Groups.PLAYER)",
+            "\tself._near()",
+            "func _near() -> void:",
+            "\tvar all := get_tree().get_nodes_in_group(Groups.ENEMIES)",
+            "func _ready() -> void:",
+            "\t_hud = get_node(^\"Hud\")",
+            "func _on_hit() -> void:",
+            "\tvar x := find_child(\"X\")",
+        ))
+        self.assertEqual(rule_lines(text, "tick-reach"), [4, 7])
+        self.assertEqual(rule_lines(text, "tick-search"), [])
+
+    def test_lets_by_another_object_s_function_of_the_same_name(self):
+        text = "\n".join((
+            "func _physics_process(delta: float) -> void:",
+            "\t_body._step(delta)",
+            "\tvar s := \"_step(\"",
+            "func _step(delta: float) -> void:",
+            "\tvar hero := get_tree().get_first_node_in_group(Groups.PLAYER)",
+        ))
+        self.assertEqual(rule_lines(text, "tick-reach"), [])
+
 
 class TestsRules(unittest.TestCase):
     """§3.1 in tests (but the runner), §8.4: a knob's default not pinned by its literal."""

@@ -41,6 +41,8 @@ Game code (game/ but tests/):
   foreign-emit     `x.signal.emit()` / `x.emit_signal(` of another object, but Events;
   tuning-flag      a Tuning modifier SET on a knob */on - a card's presence lives on RunState;
   tick-search      a tree search in _process/_physics_process; a group's literal instead of Groups.* (§11.2);
+  tick-reach       a tree search in a function _process/_physics_process call, through each other in the same file
+                   (§11.2; a call into another file is not followed);
   foreign-id       a content's name outside its files, its registry and its tier's data: a role's, a boss's, a
                    drum module's, a decree's literal; Roles.X / Decree.X / TierDef.<boss>; is/as/Name. of its
                    class (FOREIGN_REGISTRIES);
@@ -128,7 +130,7 @@ STEP = re.compile(r"^step [1-6]$")
 # The plan's step that brings a row to 0 (docs/tasks/112_target_plan.md §4): by the rule when the plan names it,
 # else by the file's layer (tools/layers.txt), the shared layer by its folder; tests - step 6.
 RULE_STEP = {"health-write": 1, "foreign-emit": 1, "extends-chain": 1, "init-super": 1, "tuning-flag": 3, "cycle-files": 4,
-             "legacy-pins": 6, "legacy-knobs": 6, "test-default-literal": 6, "test-only-api": 6}
+             "tick-reach": 5, "legacy-pins": 6, "legacy-knobs": 6, "test-default-literal": 6, "test-only-api": 6}
 LAYER_STEP = {"core": 1, "actors": 1, "systems": 2, "run": 3, "world": 4, "present": 5, "app": 5}
 SHARED_STEP = {"drum": 2, "waves": 2, "run": 3, "rooms": 4, "enemies": 1, "combat": 1, "player": 1}
 # The test runner and its base: they compile before the autoloads and reach them by name (§3.1).
@@ -219,6 +221,8 @@ FOREIGN_EMIT_SIGNAL = re.compile(r"((?:[A-Za-z_$][\w$]*(?:\(\))?)(?:\.[A-Za-z_]\
 FLAG_KNOB = re.compile(r"&\"[a-z0-9_]+(?:/[a-z0-9_]+)*/on\"")
 FLAG_SET = re.compile(r"\bOp\.SET\b")
 TICK_FUNCS = ("_process", "_physics_process")
+# A call of a function by its bare name or self.name (not x.name, not a string's).
+LOCAL_CALL = re.compile(r"(?<![\w.$&\"'])(?:self\.)?([A-Za-z_]\w*)\(")
 TREE_SEARCH = re.compile(r"\b(?:get_nodes_in_group|get_first_node_in_group|find_child|find_children|get_node|"
                          r"get_node_or_null)\(|(?<![\w\"])\$[A-Za-z_\"%]")
 GROUP_LITERAL = re.compile(r"\b(?:get_nodes_in_group|get_first_node_in_group|is_in_group|add_to_group|"
@@ -244,6 +248,23 @@ def enclosing(raw_lines, bare):
                 current, depth = "", -1
         out.append(current)
     return out
+
+
+def tick_reach(funcs, bare):
+    """The functions of a file its _process/_physics_process call, through each other (§11.2), but those two."""
+    defined = {f for f in funcs if f}
+    calls = defaultdict(set)
+    for name, text in zip(funcs, bare):
+        if name and "(" in text:
+            calls[name].update(n for n in LOCAL_CALL.findall(text) if n in defined and n != name)
+    seen = {t for t in TICK_FUNCS if t in defined}
+    todo = list(seen)
+    while todo:
+        for name in calls.get(todo.pop(), ()):
+            if name not in seen:
+                seen.add(name)
+                todo.append(name)
+    return seen - set(TICK_FUNCS)
 
 
 def default_literals(bare):
@@ -302,6 +323,7 @@ def file_rules(path, lines, world=None):
         return {k: v for k, v in out.items() if v}
     dicts = dict_names(bare)
     funcs = enclosing(raw, bare)
+    reached = tick_reach(funcs, bare)
     for lineno, (text, plain) in enumerate(zip(code, bare), 1):
         if not plain.strip():
             continue
@@ -326,6 +348,8 @@ def file_rules(path, lines, world=None):
             out["tuning-flag"].append(lineno)
         if funcs[lineno - 1] in TICK_FUNCS:
             out["tick-search"] += [lineno] * len(TREE_SEARCH.findall(plain))
+        elif funcs[lineno - 1] in reached:
+            out["tick-reach"] += [lineno] * len(TREE_SEARCH.findall(plain))
         if "group" in text:
             out["tick-search"] += [lineno] * len(GROUP_LITERAL.findall(text))
         m = SIGNAL_DECL.match(plain) if plain.startswith("signal") else None
@@ -1144,7 +1168,7 @@ def check_warnings(lists, logs, do_lower):
 
 COUNTED = ("call", "has-method", "private", "tier-compare", "object-field", "look", "static-state", "comment-history",
            "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up", "legacy-pins", "legacy-knobs",
-           "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search",
+           "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search", "tick-reach",
            "foreign-id", "part-host", "pub-surface", "pub-size", "extends-chain", "init-super", "module-cycle",
            "cycle-files", "test-only-api", "test-default-literal")
 
