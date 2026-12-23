@@ -5,6 +5,8 @@ class_name ChiefOfDepartment
 extends Nomenklatura
 
 const ROLE_C := &"chief"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [Traits.DAZE_PROOF, Traits.STANDS_FIRM]
 const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/hp": 1500.0,
 	&"chief/scale": 1.35,
@@ -148,6 +150,7 @@ var steps: Array[StringName] = []
 
 func _init() -> void:
 	role = ROLE_C
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:

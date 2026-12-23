@@ -8,6 +8,10 @@ signal fell(core: HouseCore)
 signal antennas_changed(standing: int)
 
 const ROLE := &"house_core"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.NO_PULL, Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.METAL,
+]
 const SCENE := "res://enemies/house_core.tscn"
 const TUNING: Dictionary[StringName, float] = {
 	&"roof/core_hp": 1200.0,
@@ -77,6 +81,7 @@ var _down: bool = false
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:

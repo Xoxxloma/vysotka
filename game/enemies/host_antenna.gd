@@ -16,6 +16,8 @@ var broken_by: String = ""
 
 func _init() -> void:
 	role = ROLE_HOST
+	# The roof antenna's traits but the metal: the Host's rings as no metal.
+	traits.erase(Traits.METAL)
 
 
 func _ready() -> void:

@@ -8,6 +8,8 @@ extends Enemy
 signal aura_popped(at: Vector3, members: Array[Enemy])
 
 const ROLE := &"fused"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [Traits.NO_PULL]
 const TUNING: Dictionary[StringName, float] = {
 	&"fused/hp": 100.0,
 	&"fused/reach": 3.0,
@@ -70,6 +72,7 @@ var regroup: REGROUP
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 ## The places along the room's walls he is tried at, unchecked: WALL_OFF in, WALL_STEP apart - both walls

@@ -1,24 +1,40 @@
 ## The traits of a body in a fight (docs/engineering.md §14 П10): what a system asks of a body - Actor.has_trait() -
-## instead of a list of roles or classes of its own. A body's traits come from its role's row or its script's
-## constant (Actor.traits). Only the names live here: a new trait is added by the work that needs it.
+## instead of a list of roles or classes of its own. Each rule reads a trait of its own, named by what it means to
+## that rule; a body declares its set (its role's row or its script's constant, Actor.traits), a new body sets them
+## itself. Only the names live here: a new trait is added by the work that needs it.
 class_name Traits
 extends RefCounted
 
-## A boss's own body (the Trio, the Brigade and its workers, the Host, the roof's core, the Kadrovik): no bar of its
-## own over it (the HUD's big one), a slow takes it for slowtime/boss_share only, a decoy never turns it, a core never
-## draws it, a boss trophy's blow knows it (§8яф.22).
+## A boss's own body (the Trio, the Brigade and its workers, the Host, the roof's core): the HUD's big bar is its
+## bar, none over its head (EnemyHealthBar); the psychosis ladder's «Злые» only (§8яу.42).
 const BOSS_BODY := &"boss_body"
-## No slow takes it besides a boss's body: the Kadrovik at his desk, tier 3's chief (EnemyDaze).
+## The world's slow takes it for slowtime/boss_share of its time only, and while one lives the whole slow is that
+## share (§64.8, 70.2; WorldTime): the Trio, the Brigade and its workers, the roof's core.
+const SLOWTIME_BOSS := &"slowtime_boss"
+## No slow of its own takes it (EnemyDaze; an elite resists by being one): the Trio, the Brigade's workers, the
+## Host, the roof's core, the Kadrovik at his desk, tier 3's chief.
 const DAZE_PROOF := &"daze_proof"
+## No wall's blow, no bump into others, never flung over the shaft's edge (§2.15, §8яш.1; EnemyFlight): the bosses'
+## bodies and tier 3's chief.
+const STANDS_FIRM := &"stands_firm"
+## The drum's pulls never move it - a core's draw, the harpoon's pull (§8яб.2; module_throws.drawn): the Trio, the
+## Brigade's workers, the fused, the roof's core and its antennas.
+const NO_PULL := &"no_pull"
+## A decoy never turns it to itself (Decoy.ignores): the Trio, the Brigade's workers, the Host, the roof's core and
+## its antennas.
+const DECOY_PROOF := &"decoy_proof"
+## A boss trophy's blow knows it as a boss (§8яф.22: «Росчерк» strikes it by half, «Штемпель»'s plate misses it;
+## Trophies.boss_body): the Trio, the Brigade's workers, the Host, the roof's core, the Kadrovik.
+const TROPHY_BOSS := &"trophy_boss"
 ## Its body rings as metal under a blow (the loader, the welder, the inspector, the fixer, the Brigade's workers, the
 ## roof's core and antennas).
 const METAL := &"metal"
 ## Heavy (rules §2.17): «Чапаев» does not knock it down, a room's hazard does not take it (Actor.stops_thrown).
 const HEAVY := &"heavy_body"
-## Stands where it stands: a push, a pull or a core's draw never moves it (the fused, the roof's core and antennas).
+## Stands where it stands: a push never moves it (the fused, the roof's core and antennas).
 const ROOTED := &"rooted"
-## The hero never throws it (drum/module_throws.gd).
-const NO_THROW := &"no_throw"
 
 ## Every trait above, once (the contract's test checks a body's traits against it).
-const ALL: Array[StringName] = [BOSS_BODY, DAZE_PROOF, METAL, HEAVY, ROOTED, NO_THROW]
+const ALL: Array[StringName] = [
+	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, METAL, HEAVY, ROOTED,
+]

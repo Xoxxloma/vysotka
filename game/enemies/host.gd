@@ -9,6 +9,10 @@ signal fell(host: Host)
 signal wave_called(index: int, copies: Array)
 
 const ROLE := &"host"
+## Its traits (Traits): what the rules of the fight read of its body.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.DECOY_PROOF, Traits.TROPHY_BOSS,
+]
 const SCENE := "res://enemies/host.tscn"
 const TUNING: Dictionary[StringName, float] = {
 	## His «РЕЙТИНГ» (his health); a copy killed takes this much off it.
@@ -83,6 +87,7 @@ var _age: float = 0.0
 
 func _init() -> void:
 	role = ROLE
+	traits.assign(TRAITS)
 
 
 func _ready() -> void:

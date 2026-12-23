@@ -11,7 +11,7 @@ class TraitBody:
 	extends Actor
 
 	func _init() -> void:
-		traits = [Traits.METAL, Traits.NO_THROW]
+		traits = [Traits.METAL, Traits.NO_PULL]
 
 
 ## A boss's row with every key (BossDef.KEYS).
@@ -28,8 +28,8 @@ static func _boss_row() -> Dictionary:
 func test_a_body_has_the_traits_it_was_given_and_no_other() -> bool:
 	var body := TraitBody.new()
 	check(body.has_trait(Traits.METAL), "metal: given")
-	check(body.has_trait(Traits.NO_THROW), "no throw: given")
-	for kind: StringName in [Traits.BOSS_BODY, Traits.DAZE_PROOF, Traits.HEAVY, Traits.ROOTED]:
+	check(body.has_trait(Traits.NO_PULL), "no pull: given")
+	for kind: StringName in Traits.ALL.filter(func(k: StringName) -> bool: return k != Traits.METAL and k != Traits.NO_PULL):
 		check(not body.has_trait(kind), "%s: not given" % kind)
 	body.free()
 	var plain := Actor.new()
