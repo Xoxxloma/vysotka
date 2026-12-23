@@ -7,8 +7,9 @@ extends RefCounted
 #   `strike/torsion_sec`); on a stunned one the blow × `strike/torsion_stunned`;
 # «Молот» - Strike's ring round the hero (`strike/hammer`, `strike/hammer_radius`);
 # «Ответка» - Fists' blows after a hit on the hero (`fists/payback`, `fists/payback_blows`);
-# «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`): while he stands the enemies
-#   near are slowed;
+# «Неваляшка» - the hero's Tumbler (player/tumbler.gd, `player/tumbler`, `player/tumbler_still`,
+#   `player/tumbler_taken`, `player/tumbler_radius`, `player/tumbler_slow`): while he stands the enemies near are
+#   slowed;
 # «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
 #   the strike out of a dash keeps its own).
 const ROWS: Array[Dictionary] = [
@@ -113,6 +114,10 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"fists/payback_blows", Tuning.Op.SET, Upgrades.leveled(&"upgrade/payback_blows"))
 	if times.call(&"tumbler") > 0:
 		add.call(&"player/tumbler", Tuning.Op.SET, 1.0)
+		add.call(&"player/tumbler_still", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_still"))
+		add.call(&"player/tumbler_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_taken"))
+		add.call(&"player/tumbler_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_radius"))
+		add.call(&"player/tumbler_slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_slow"))
 	if times.call(&"heavy_hand") > 0:
 		# The third punch as the strong strike pushes; its tag stays the fists' (a brute's
 		# armour counts it one blow, a shield takes it as a fist - neither broken by it).

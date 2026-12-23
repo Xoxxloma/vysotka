@@ -1065,7 +1065,6 @@ layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/player/tumbler.gd | 1
 layer-up | game/run/director/bosses.gd | 3
 layer-up | game/run/director/events.gd | 1
 layer-up | game/run/easter/night_look.gd | 1
@@ -1476,7 +1475,6 @@ sublayer-up | game/drum/module_levels.gd | 1
 sublayer-up | game/env/breakable.gd | 2
 sublayer-up | game/env/breakables.gd | 1
 sublayer-up | game/player/player.gd | 1
-sublayer-up | game/player/tumbler.gd | 1
 sublayer-up | game/rooms/assembly_hall.gd | 3
 sublayer-up | game/rooms/capital_rooms.gd | 1
 sublayer-up | game/rooms/columns.gd | 2

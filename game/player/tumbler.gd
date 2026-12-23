@@ -1,11 +1,19 @@
-## «Неваляшка» (§8яс.11, card run/cards/heavy.gd): standing still `upgrade/tumbler_still` s with
+## «Неваляшка» (§8яс.11, card run/cards/heavy.gd): standing still `player/tumbler_still` s with
 ## `player/tumbler` on, the hero is unpushable (Strike.UNPUSHABLE; BREAK_TAGS still break his windup), takes
-## `upgrade/tumbler_taken` of damage and slows enemies round him. Under Player as «Tumbler»; no class_name.
+## `player/tumbler_taken` of damage and slows enemies round him. Its knobs are its own; the card lays them by its
+## level (as «Торсион»'s on Strike). Under Player as «Tumbler»; no class_name.
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {
 	## 1: the card is taken (heavy.gd's apply), 0: none of this.
 	&"player/tumbler": 0.0,
+	## He stands once still this long, s.
+	&"player/tumbler_still": 0.5,
+	## The damage he takes while he stands times this (1: as ever).
+	&"player/tumbler_taken": 1.0,
+	## The enemies within this of him, m (beyond their bodies), slowed this share of their pace (0: none).
+	&"player/tumbler_radius": 3.0,
+	&"player/tumbler_slow": 0.0,
 }
 ## The modifiers of his stand are this source's.
 const SOURCE := &"tumbler"
@@ -22,7 +30,12 @@ var _slow_wait: float = 0.0
 
 
 func _ready() -> void:
-	Tuning.f(&"player/tumbler", TUNING[&"player/tumbler"])
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
 
 
 func _exit_tree() -> void:
@@ -38,25 +51,25 @@ func _physics_process(delta: float) -> void:
 	var player := get_parent() as Player
 	if player == null:
 		return
-	var on := Tuning.f(&"player/tumbler", TUNING[&"player/tumbler"]) >= 0.5
+	var on := tuned(&"player/tumbler") >= 0.5
 	var moving := player.is_dashing() or player.get_move_input().length() >= STILL_INPUT
 	still_for = 0.0 if moving or not on else still_for + delta
-	_stand(on and not player.health.is_dead() and still_for >= Upgrades.leveled(&"upgrade/tumbler_still"))
+	_stand(on and not player.health.is_dead() and still_for >= tuned(&"player/tumbler_still"))
 	_slow_wait -= delta
 	if _standing and _slow_wait <= 0.0:
 		_slow_wait = SLOW_TICK
 		slow_round(player)
 
 
-## The enemies within `upgrade/tumbler_radius` of `player` (beyond their bodies) slowed for SLOW_HOLD:
+## The enemies within `player/tumbler_radius` of `player` (beyond their bodies) slowed for SLOW_HOLD:
 ## walk, windup and blow (Enemy.slow: none on a boss or an elite).
 func slow_round(player: Node3D) -> void:
-	var share := clampf(Upgrades.powered(&"upgrade/tumbler_slow"), 0.0, 1.0)
-	var radius := Upgrades.leveled(&"upgrade/tumbler_radius")
+	var share := clampf(tuned(&"player/tumbler_slow"), 0.0, 1.0)
+	var radius := tuned(&"player/tumbler_radius")
 	if share <= 0.0 or not player.is_inside_tree():
 		return
 	for node in player.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		var enemy := node as Enemy
+		var enemy := node as Actor
 		if enemy == null or enemy.health == null or enemy.health.is_dead():
 			continue
 		if Flat.distance(enemy.global_position, player.global_position) <= radius + enemy.body_radius:
@@ -69,7 +82,7 @@ func _stand(now: bool) -> void:
 	_standing = now
 	var player := get_parent()
 	if now:
-		Tuning.add_modifier(SOURCE, &"player/damage_taken_scale", Tuning.Op.MUL, Upgrades.powered(&"upgrade/tumbler_taken"))
+		Tuning.add_modifier(SOURCE, &"player/damage_taken_scale", Tuning.Op.MUL, tuned(&"player/tumbler_taken"))
 		if player != null:
 			player.set_meta(Strike.UNPUSHABLE, true)
 	else:
