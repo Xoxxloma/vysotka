@@ -45,6 +45,9 @@ param(
     [int]$ChunkFiles = 40,
     [int]$ChunkSeconds = 300,
     [double]$MinFreeGB = 4,
+    # The machine's Godot processes at most (all runs of all sessions; the exported game is not counted): 14 cores,
+    # 20 threads; past about 12 at once the CPU stays at 100 % and every run slows (the lead, 23.12, task 112).
+    [int]$MaxMachineGodot = 12,
     # The memory watch's limits (task 111): one process tree of this run over $MaxProcGB GB is killed (OOM); with
     # under $KillFreeGB GB free on the machine the biggest of this run's is killed.
     [double]$MaxProcGB = 6,
@@ -325,6 +328,10 @@ function Invoke-Step {
     Complete-Step -Step $step -TimeoutSec $TimeoutSec -ScanLog $ScanLog -MustMatch $MustMatch
 }
 
+function Get-MachineGodot {
+    return @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Godot*' }).Count
+}
+
 function Get-FreeGB {
     return [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
 }
@@ -391,7 +398,8 @@ function Invoke-TestChunks {
         if ($queue.Count -gt 0 -and $running.Count -lt $Jobs -and
                 ($running.Count -eq 0 -or ((Get-Date) - $lastStart).TotalSeconds -ge 15)) {
             $free = Get-FreeGB
-            if ($free -ge $MinFreeGB) {
+            $machine = Get-MachineGodot
+            if ($free -ge $MinFreeGB -and $machine -lt $MaxMachineGodot) {
                 $chunk = $queue[0]
                 $queue.RemoveAt(0)
                 $env:APPDATA = Join-Path $logs ("appdata-" + $chunk.Name)
@@ -403,8 +411,8 @@ function Invoke-TestChunks {
                 Write-Host ("[run ] {0}: {1} files, ~{2:0} s, timeout {3} s; {4} GB free, {5} running, {6} waiting" -f
                     $chunk.Name, $chunk.Files.Count, $chunk.Seconds, $chunk.Timeout, $free, $running.Count, $queue.Count)
             } elseif (((Get-Date) - $lastWait).TotalSeconds -ge 60) {
-                Write-Host ("[wait] {0}: {1} GB free, {2} needed to start it ({3} of mine running)" -f
-                    $queue[0].Name, $free, $MinFreeGB, $running.Count)
+                Write-Host ("[wait] {0}: {1} GB free ({2} needed), {3} Godot on the machine ({4} at most), {5} of mine running" -f
+                    $queue[0].Name, $free, $MinFreeGB, $machine, $MaxMachineGodot, $running.Count)
                 $lastWait = Get-Date
             }
         }
