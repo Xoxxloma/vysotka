@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Слои кода
 
-Восемь слоёв снизу вверх: core → shared → world → actors → systems → run → present → app. Таблица и правило «зависимости только вниз» — `docs/engineering.md` §1; слой файла задаёт `tools/layers.txt`; рёбра вверх считает `tools/code_rules.py` (правило `layer-up`, потолки — `tools/code_rules_ceilings.txt`). Целевая схема модулей и их входов — план рефакторинга `.logs/review/plan_fable/plan.md` §2 (задание 111); этот документ переписывается по ходу этапов 2–4.
+Восемь слоёв снизу вверх: core → shared → world → actors → systems → run → present → app. Таблица и правило «зависимости только вниз» — `docs/engineering.md` §1; слой файла задаёт `tools/layers.txt`; рёбра вверх считает `tools/code_rules.py` (правило `layer-up`, потолки — `tools/code_rules_ceilings.txt`). Целевое устройство модулей, их точки расширения и паттерны — план задания 112 (`docs/tasks/112_target_plan.md` §2, §5) и каталог `docs/engineering.md` §14; этот документ переписывается по ходу шагов задания 112.
 
 ## Мир и единицы
 
