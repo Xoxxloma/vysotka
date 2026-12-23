@@ -1,6 +1,7 @@
 ## Rules §8ян.7, §8б.15: upgrade/power - each run upgrade's gain × it, on its knob and its card;
 ## drum/cooldown_scale - the loop's recharge × it, outside the cap. The caps grow with the power (the fists' ×,
-## the drum's floor ÷) for upgrades, tier rewards and «Наладчик в отгуле». TestCase pins both at 1.
+## the drum's floor ÷) for upgrades, tier rewards and «Наладчик в отгуле». pinned() lays both at 1 and puts back
+## what a test turns.
 extends TestCase
 
 const SOURCE := &"test_upgrade_power33"
@@ -17,8 +18,9 @@ var _bases: Dictionary = {}
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+## The catalog's numbers (upgrade/power 1) and recharge (drum/cooldown_scale 1) till a test turns them (§8ян.7).
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0}
+	return {&"psychosis/ladder": 0.0, POWER: 1.0, SCALE: 1.0}
 
 
 func cleanup() -> void:

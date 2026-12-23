@@ -1274,7 +1274,6 @@ private | game/tests/qa/test_qa_meta18_armour.gd | 2
 private | game/tests/qa/test_qa_mixamo12.gd | 1
 private | game/tests/qa/test_qa_music47.gd | 1
 private | game/tests/qa/test_qa_pluses48.gd | 1
-private | game/tests/qa/test_qa_preload19.gd | 6
 private | game/tests/qa/test_qa_punch12.gd | 4
 private | game/tests/qa/test_qa_saves21.gd | 1
 private | game/tests/qa/test_qa_shot_feel.gd | 2
@@ -1287,7 +1286,7 @@ private | game/tests/qa/test_qa_waves10.gd | 1
 private | game/tests/soak/soak_bot_fight.gd | 1
 private | game/tests/test_agile_crits44.gd | 1
 private | game/tests/test_ally_figure.gd | 5
-private | game/tests/test_anim25.gd | 7
+private | game/tests/test_anim25.gd | 3
 private | game/tests/test_art_test.gd | 1
 private | game/tests/test_assembly_rooms.gd | 2
 private | game/tests/test_attack_tokens.gd | 2
@@ -1355,7 +1354,6 @@ private | game/tests/test_loop_run.gd | 3
 private | game/tests/test_meeting_talks37.gd | 1
 private | game/tests/test_memory_caches32.gd | 2
 private | game/tests/test_menu19.gd | 4
-private | game/tests/test_meta_hold46.gd | 10
 private | game/tests/test_meta_perks.gd | 1
 private | game/tests/test_meta_presets36.gd | 1
 private | game/tests/test_more_sfx47.gd | 1

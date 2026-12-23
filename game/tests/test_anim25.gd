@@ -8,6 +8,9 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_anim25"
 ## The most a hand bends off its forearm's line in any of their clips (degrees).
 const WRIST_MOST := 80.0
+## A legs clip's pace measured here: moments over its length, and how near its lowest a foot stands (m).
+const PACE_SAMPLES := 60
+const FOOT_LOW := 0.03
 
 var _arena: Arena
 var _player: Player
@@ -35,6 +38,38 @@ func _room() -> void:
 
 # --- the hero's legs ------------------------------------------------------------------
 
+## His clip of `move` in the look's library (HeroLook.MIXAMO_LIBRARY).
+static func _clip_of(move: StringName) -> String:
+	return "%s/%s" % [HeroLook.MIXAMO_LIBRARY, move]
+
+
+## The pace (m/s, in his look's space) clip `clip_name`'s planted foot goes over the floor, any way: the median
+## speed of a foot standing within FOOT_LOW of its lowest at two moments next to each other. 0 with no such step.
+func _planted_speed(look: HeroLook, clip_name: String) -> float:
+	var clip := look.animation_player.get_animation(clip_name)
+	var to_look := look.model.transform * ArtModel.to_root(look.skeleton, look.model)
+	var step := clip.length / PACE_SAMPLES
+	var speeds: Array[float] = []
+	for side: String in ["Left", "Right"]:
+		var foot := look.skeleton.find_bone(MixamoClip.BONE_PREFIX + side + "Foot")
+		if foot < 0 or step <= 0.0:
+			continue
+		var track: Array[Vector3] = []
+		for i in PACE_SAMPLES + 1:
+			var pose := MixamoClip.pose_at(clip, look.skeleton, minf(i * step, clip.length))
+			track.append(to_look * (pose[foot] as Transform3D).origin)
+		var lowest := INF
+		for at: Vector3 in track:
+			lowest = minf(lowest, at.y)
+		for i in PACE_SAMPLES:
+			if track[i].y <= lowest + FOOT_LOW and track[i + 1].y <= lowest + FOOT_LOW:
+				speeds.append(Vector2(track[i + 1].x - track[i].x, track[i + 1].z - track[i].z).length() / step)
+	if speeds.is_empty():
+		return 0.0
+	speeds.sort()
+	return speeds[floori(speeds.size() / 2.0)]
+
+
 func test_the_legs_take_the_way_he_goes() -> bool:
 	check_eq(HeroLook.legs_move_for(1.0, 0.0, false), &"", "within 45° of his front: his walk")
 	check_eq(HeroLook.legs_move_for(0.75, 0.66, true), &"", "and his run")
@@ -50,12 +85,12 @@ func test_the_legs_take_the_way_he_goes() -> bool:
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
 	for move: StringName in HeroLook.LEGS_MOVES:
-		var name := look._clip_name(move)
+		var name := _clip_of(move)
 		check(look.animation_player.has_animation(name), "§8яд.8 the lead's clip on him: %s" % name)
 		if not look.animation_player.has_animation(name):
 			continue
 		check_eq(look.animation_player.get_animation(name).loop_mode, Animation.LOOP_LINEAR, "%s round" % move)
-		var own := look._legs_speed(name)
+		var own := _planted_speed(look, name)
 		check(own > 0.4 and own < 8.0, "%s: its own speed by its planted foot %.2f m/s" % [move, own])
 	return true
 
@@ -82,7 +117,7 @@ func test_punching_back_while_going_on_the_legs_go_backwards() -> bool:
 			clips[legs.clip.resource_name if legs.clip.resource_name != "" else str(legs.clip.get_instance_id())] = legs.clip
 			times.append(legs.time)
 	Input.action_release(&"move_right")
-	var backs := [look.animation_player.get_animation(look._clip_name(HeroLook.RUN_BACK)), look.animation_player.get_animation(look._clip_name(HeroLook.WALK_BACK))]
+	var backs := [look.animation_player.get_animation(_clip_of(HeroLook.RUN_BACK)), look.animation_player.get_animation(_clip_of(HeroLook.WALK_BACK))]
 	check(times.size() >= 5, "punching while going back (%d frames)" % times.size())
 	var on_back := not clips.is_empty()
 	for clip: Animation in clips.values():

@@ -18,6 +18,10 @@ func pinned() -> Dictionary:
 
 func cleanup() -> void:
 	super.cleanup()
+	# §8н.15б: the settings' defaults back, their modifiers off the knobs - not left for the next file.
+	if Settings.is_touched():
+		Settings.path = ""
+		Settings.reload()
 	tree.paused = false
 	Boot.menu_in_headless = false
 	Boot.leaves = true

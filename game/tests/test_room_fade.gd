@@ -1,6 +1,6 @@
 ## §8ю.4 (the rooms' transitions after §8н.6): a door taken, the screen goes dark (RoomFade, `room/fade` s), the next
 ## room built in the dark, the dark held over its first two frames, then lifted; meanwhile another door leads
-## nowhere; `room/fade` 0 (TestCase's pin) - the room at once, nothing made.
+## nowhere; `room/fade` 0 (pinned()) - the room at once, nothing made.
 extends TestCase
 
 const SOURCE := &"test_room_fade"
@@ -18,6 +18,11 @@ var _arena: Arena
 var _player: HeroStub
 ## Each tier room's start: the dark's alpha and whether it was on as it began.
 var _starts: Array[Dictionary] = []
+
+
+## No door's dark (room/fade 0) till a test turns it on; put back after each.
+func pinned() -> Dictionary:
+	return {&"room/fade": 0.0}
 
 
 func cleanup() -> void:
@@ -141,7 +146,7 @@ func test_the_next_room_is_built_in_the_dark_held_two_frames_then_lifted() -> bo
 
 
 func test_room_fade_0_builds_the_room_at_once_and_makes_no_dark() -> bool:
-	check_eq(Tuning.f(&"room/fade", 1.0), 0.0, "control: TestCase pins room/fade 0")
+	check_eq(Tuning.f(&"room/fade", 1.0), 0.0, "control: pinned room/fade 0")
 	var before := await _to_the_doors()
 	var doors := _open_doors()
 	if doors.is_empty():

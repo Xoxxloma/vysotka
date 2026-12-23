@@ -1,6 +1,6 @@
 ## Rules §8яо.4-5, the dash upgrades: «Хронослед» strip hurts who stands in it (with «Шлейф» it
 ## slows too), «Жёсткая посадка» a blow and push at the end, «Кинетик» both ends. §8яо's numbers
-## are at upgrade/power's default 1.5; TestCase pins it 1, so each test sets it.
+## are at upgrade/power's default 1.5: pinned() lays it over the old files' pin 1 and puts back what a test turns.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -13,6 +13,11 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 var _player: Player
 var _controller: DrumController
 var _rig: Stage.DrumRig
+
+
+## §8яо.4-5's numbers are at the game's power 1.5 (LEGACY_PINS' 1 is the catalog's); test_at_power_1 turns it.
+func pinned() -> Dictionary:
+	return {Upgrades.POWER: 1.5}
 
 
 func cleanup() -> void:
@@ -32,9 +37,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	body.add_child(shape)
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
-	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.set_value(Upgrades.POWER, 1.5)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO

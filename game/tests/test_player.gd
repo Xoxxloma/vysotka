@@ -666,7 +666,11 @@ func test_dash_iframes_cover_its_last_tick() -> bool:
 	return true
 
 
+## The owners' tables (the hero's, PlayerDamage's), not Tuning.default_of(): a knob's registered default is its
+## first reader's fallback (several files read player/max_hp with 100), so it hung on the files' order.
 func test_numbers_come_from_the_rules() -> bool:
+	# The game's health over this file's OLD_HERO pin (put back after the test).
+	Tuning.set_value(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
 	var player := _spawn()
 	# Rules, section 1 and the Numbers table.
 	var expected: Dictionary[StringName, float] = {
@@ -675,9 +679,14 @@ func test_numbers_come_from_the_rules() -> bool:
 		&"player/casing_invuln": 0.6,
 		&"player/dash_charges": 1.0, &"player/damage_scale": 1.0, &"player/damage_taken_scale": 1.0,
 	}
+	var owned: Dictionary[StringName, float] = Player.TUNING_DEFAULTS.duplicate()
+	owned[PlayerDamage.SCALE_KEY] = PlayerDamage.SCALE_DEFAULT
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` is registered by the player" % key)
-		check_near(Tuning.default_of(key), expected[key], "default of `%s`" % key)
+		var own: float = owned[key] if owned.has(key) else -1.0
+		check_near(own, expected[key], "the default of `%s` in its owner's table" % key)
+	check_near(player.health.max_hp, 120.0, "§1 a hero at the game's numbers: 120 health")
+	check_near(player.health.hp, 120.0, "and starts full")
 	for gone: StringName in [&"dash/damage", &"player/hurt_shockwave", &"player/shockwave_radius"]:
 		check(not Player.TUNING_DEFAULTS.has(gone), "the implant key `%s` is gone" % gone)
 	# 3.5 m in 0.2 s, as the rules say (§1.2, §8г.13).
