@@ -113,6 +113,16 @@ func hazard_model(_kind: StringName) -> String:
 	return ""
 
 
+## [size, lift] of a hazard's `model` of its own (hazard_model's); [] - none of its own.
+func hazard_look(_model: String) -> Array:
+	return []
+
+
+## The body of its own `model` with no file of its own (Godot's boxes) at `size`; null - none (a file, or not its own).
+func hazard_stand_in(_model: String, _size: Vector3) -> Node3D:
+	return null
+
+
 ## Its own on a hazard just made (`hazard`: the EnvTarget, its model_override set).
 func dress_hazard(_hazard: Node3D) -> void:
 	pass

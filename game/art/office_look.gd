@@ -29,3 +29,10 @@ func cut_lamp(_own: Color) -> Color:
 
 func hazard_model(kind: StringName) -> String:
 	return HAZARDS.model_of(kind)
+
+func hazard_look(model: String) -> Array:
+	return HAZARDS.look_of(model)
+
+
+func hazard_stand_in(model: String, size: Vector3) -> Node3D:
+	return HAZARDS.stand_in(model, size)
