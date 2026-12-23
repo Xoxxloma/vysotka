@@ -913,7 +913,6 @@ gd-warning | game/run/decrees/heavy.gd | 2 | game-developer | step 3
 gd-warning | game/run/decrees/jog.gd | 15 | game-developer | step 3
 gd-warning | game/run/decrees/roulette.gd | 3 | game-developer | step 3
 gd-warning | game/run/decrees/silence.gd | 2 | game-developer | step 3
-gd-warning | game/run/director/bosses.gd | 1 | game-developer | step 3
 gd-warning | game/run/director/decrees.gd | 2 | game-developer | step 3
 gd-warning | game/run/director/doors.gd | 7 | game-developer | step 3
 gd-warning | game/run/director/easter.gd | 5 | game-developer | step 3

@@ -27,8 +27,9 @@ func waves(_rng: RandomNumberGenerator) -> Array:
 func on_begun(_took: bool) -> void:
 	port.seed_bodies()
 	for enemy: Node3D in port.waves.get_enemies():
-		if is_instance_valid(enemy) and (enemy as Boss) != null:
-			port.watch_scrap(enemy)
+		var her := enemy as Boss if is_instance_valid(enemy) else null
+		if her != null:
+			port.watch_scrap(her)
 	if port.tuned(&"boss/intro") < 0.5:
 		return
 	var cue := STAGE_CUE.new(STAGE_CUE.TRIO)

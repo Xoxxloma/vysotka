@@ -27,7 +27,7 @@ const ROW := {
 
 ## The run's start straight at tier 2's boss with tier 3 after it (its trophy is laid only when the run goes on), the
 ## rewards' drum; no basement, story or shop in the way - modifiers of SOURCE, taken off after.
-const KNOBS := {
+const KNOBS: Dictionary[StringName, float] = {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"story/comics": 0.0, &"run/tiers": 3.0, &"run/start_tier": 2.0,
 	&"run/start_at_boss": 1.0, &"meta/shop": 0.0, &"wave/spawn_telegraph": 0.0, &"wave/clear_beat": 0.0,
 	&"room/fade": 0.0, &"lift/on": 0.0, &"trophy/drop": 1.0,
@@ -52,7 +52,7 @@ func test_a_new_boss_takes_its_room_by_its_def_and_falls() -> bool:
 	if boss == null:
 		return true
 	for key: StringName in KNOBS:
-		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, float(KNOBS[key]))
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
 	var before := Tiers.def(TIER).boss.id
 	TierDef.give_boss(TIER, boss)
 	check_eq(Tiers.def(TIER).boss, boss, "the tier given it by the tiers' own entry")

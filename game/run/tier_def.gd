@@ -233,7 +233,11 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.source = row["source"]
 	out.routes = row["routes"]
 	out.base = row["base"]
-	out.boss = _boss_registry[at] if _boss_registry.has(at) else boss_def(row["boss"])
+	if _boss_registry.has(at):
+		out.boss = _boss_registry[at]
+	else:
+		var boss_id: StringName = row["boss"]
+		out.boss = boss_def(boss_id)
 	out.board_stairs = row["board_stairs"]
 	out.board_rooms = row["board_rooms"]
 	var noise: Dictionary = row["board_noise"]
@@ -276,10 +280,10 @@ static func boss_def(id: StringName) -> BossDef:
 	return BossDef.from_row(BOSSES[id])
 
 
-## The extension point of a new boss (docs/engineering.md §14 П4): level `at` (Tiers.def's level) has `boss` in place
+## The extension point of a new boss (docs/engineering.md §14 П4): level `at` (Tiers.def's level) has `given` in place
 ## of its row's from now on; take_boss gives the row's back.
-static func give_boss(at: int, boss: BossDef) -> void:
-	_boss_registry[at] = boss
+static func give_boss(at: int, given: BossDef) -> void:
+	_boss_registry[at] = given
 
 
 static func take_boss(at: int) -> void:

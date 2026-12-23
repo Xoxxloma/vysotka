@@ -17,8 +17,9 @@ class TraitBody:
 ## A boss's row with every key (BossDef.KEYS).
 static func _boss_row() -> Dictionary:
 	return {
-		"id": &"probe_boss", "name_key": &"PROBE_BOSS", "scene": "res://tests/extension/probe_boss.tscn",
-		"room": "res://tests/extension/probe_boss_room.gd", "arena": &"probe_arena", "intro": "", "track": &"",
+		"id": &"probe_boss", "name_key": &"PROBE_BOSS", "role": &"probe_boss",
+		"scene": "res://tests/extension/probe_boss.tscn", "room": "res://tests/extension/probe_boss_room.gd",
+		"arena": &"probe_arena", "intro": "", "track": &"",
 		"board": &"PROBE", "sign_key": &"PROBE_SIGN", "trophies": [&"probe_trophy"],
 	}
 
@@ -75,6 +76,7 @@ func test_a_boss_row_with_every_key_is_a_boss_and_its_fields_are_the_row() -> bo
 	if boss == null:
 		return true
 	check_eq(boss.id, &"probe_boss", "id")
+	check_eq(boss.role, &"probe_boss", "its body's role")
 	check_eq(boss.scene, "res://tests/extension/probe_boss.tscn", "its body's scene by path")
 	check_eq(boss.room, "res://tests/extension/probe_boss_room.gd", "its room's rules by path")
 	check_eq(boss.arena, &"probe_arena", "arena")
