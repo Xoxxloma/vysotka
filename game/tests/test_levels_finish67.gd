@@ -120,9 +120,9 @@ func test_the_utilizer_at_3_pays_a_scrap() -> bool:
 	check_eq(_augments.tune(&"aug/utilizer/scrap"), 1.0, "67 levels.csv level 3: +1 scrap")
 	check_eq(_augments.tune(&"aug/utilizer/heal"), 10.0, "and its heal 10")
 	var creep := _creep(Vector3(0.0, 0.0, -3.0))
-	var shaft := HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0, Enemy.SHAFT_TAG)
+	var shaft := HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0, HitInfo.TAG_SHAFT)
 	check(Augments.utilizer_kill(shaft, _player), "the shaft took one the hero sent there")
-	check(not Augments.utilizer_kill(HitInfo.make(10.0, HitInfo.KIND_MELEE, creep, AHEAD, 0.0, Enemy.SHAFT_TAG), _player), "not one another sent")
+	check(not Augments.utilizer_kill(HitInfo.make(10.0, HitInfo.KIND_MELEE, creep, AHEAD, 0.0, HitInfo.TAG_SHAFT), _player), "not one another sent")
 	check(not Augments.utilizer_kill(HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0), _player), "not his fists alone")
 	return true
 

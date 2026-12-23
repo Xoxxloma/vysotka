@@ -418,7 +418,7 @@ static func _add_at(buckets: Array, edges: Array[float], value: float, delta: fl
 
 ## R2 / E1: a blow of the hero's or of his things on an enemy (a brute's on its own not).
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
-	if hit == null or hit.tag == RunLog.SHAFT_TAG or not _by_hero(hit):
+	if hit == null or hit.tag == HitInfo.TAG_SHAFT or not _by_hero(hit):
 		return
 	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
 	var victim := enemy as Enemy

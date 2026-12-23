@@ -275,7 +275,7 @@ func test_no_corpse_down_the_shaft() -> bool:
 	_begin()
 	var creep := _spawn(CREEP_SCENE, Vector3.ZERO, null) as Creep
 	await physics_frames(2)
-	creep.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG))
+	creep.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, HitInfo.TAG_SHAFT))
 	await physics_frames(2)
 	check(_world.get_node_or_null(^"Corpse") == null, "a fall down the shaft leaves nothing")
 	return true

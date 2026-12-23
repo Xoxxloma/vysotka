@@ -274,7 +274,7 @@ func test_the_attempts_by_state() -> bool:
 func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 	for row: Array in [[Boss.MOP, "WINDUP", HitInfo.TAG_MOP], [Boss.LADLE, "WINDUP", Boss.LADLE_TAG],
 			[Boss.SLAM, "WINDUP", Boss.SLAM_TAG], [Boss.BOIL, "WINDUP", Boss.BOIL_TAG],
-			[Boss.CHARGE, "CHARGE", Boss.CHARGE_TAG], [Boss.LUNGE, "LUNGE", &"lunge"],
+			[Boss.CHARGE, "CHARGE", HitInfo.TAG_CHARGE], [Boss.LUNGE, "LUNGE", &"lunge"],
 			[Boss.KNIVES, "WINDUP", &"knife"], [Boss.COLLAPSE, "WINDUP", &"chunk"]]:
 		var boss := _enemy(&"boss", 100.0, 100.0, Boss)
 		(boss as Boss).attack = row[0]

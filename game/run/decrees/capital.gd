@@ -698,7 +698,7 @@ func _pit(index: int, quiet: bool) -> void:
 		for node in waves.get_enemies():
 			var enemy := node as Enemy
 			if enemy != null and is_instance_valid(enemy) and _on(enemy.global_position, rect):
-				enemy._fall(Enemy.SHAFT_TAG)
+				enemy._fall(HitInfo.TAG_SHAFT)
 	layout.drops.append(rect)
 	_unblock(rect)
 	_refresh_nav(rect)

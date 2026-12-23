@@ -180,7 +180,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 			check(off < 1.0, "§7а.4 her model runs with her: %.2f m off" % off)
 	if head >= 0:
 		check(lowest_head > 1.6, "§7а.4 through the charge she stands: head at %.2f m" % lowest_head)
-	check_near(float(_taken.get(Boss.CHARGE_TAG, 0.0)), boss.tune(&"boss/cleaner/charge_damage"), "§7а.4 the charge through the hero: 25", 0.01)
+	check_near(float(_taken.get(HitInfo.TAG_CHARGE, 0.0)), boss.tune(&"boss/cleaner/charge_damage"), "§7а.4 the charge through the hero: 25", 0.01)
 	check(crashes[0] == 1 and charges == 1, "§7а.4 phase 1: one charge, then the crash: %d, %d" % [charges, crashes[0]])
 	check(boss.state == Boss.State.RECOVERY and absf(boss.state_left() - boss.tune(&"boss/cleaner/charge_stun")) < 0.2, "§7а.4 stunned 2 s after it")
 	await _run(2.5)

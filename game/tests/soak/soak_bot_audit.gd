@@ -66,7 +66,7 @@ func _on_struck(_hits: int, _kills: int) -> void:
 
 func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
 	_kills[hit.kind] = _kills.get(hit.kind, 0) + 1
-	if hit.tag == Enemy.SHAFT_TAG:
+	if hit.tag == HitInfo.TAG_SHAFT:
 		_shaft_kills += 1
 		_shaft_kills_total += 1
 	elif EnvTarget.is_env_tag(hit.tag):

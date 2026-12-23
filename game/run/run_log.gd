@@ -46,7 +46,7 @@ const ATTACKS: Array[String] = [
 	# Rules §8у.14: the Brigade's chain; §8ял.8: its billets; §8яц.9: their fire.
 	"brigade_chain", "brigade_billet", "brigade_fire", "other",
 ]
-const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", Brute.CHARGE_TAG: "charge", Rivet.TAG: "rivet"}
+const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", HitInfo.TAG_CHARGE: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm", &"house_core": "beam"}
 ## A rivet flies on after its shooter may have died: it is the shooter's all the
 ## same; so are its bottle and the fire of it (D-040).
@@ -62,7 +62,6 @@ const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 	# Rules §8с.13: the workshops' press.
 	&"press": "press_blow",
 }
-const SHAFT_TAG := &"shaft"
 ## Glitch tiers (rules, section 6): below 40, 40-69, 70 and above.
 ## The settings' screen glitches in the header (Settings.GLITCH_FULL, _WEAK, _OFF).
 const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
@@ -666,7 +665,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	var role := role_of(enemy)
 	var phantom := is_instance_valid(enemy) and Phantom.is_phantom(enemy)
 	var raging := hit.kind == HitInfo.KIND_MELEE and _raging()
-	_room.count_kill(_source(hit), role, phantom, hit.tag == SHAFT_TAG, raging)
+	_room.count_kill(_source(hit), role, phantom, hit.tag == HitInfo.TAG_SHAFT, raging)
 	if not tier_record.is_empty():
 		_bosses.on_enemy_died(enemy)
 	_tier.count_kill(role, phantom)
@@ -762,7 +761,7 @@ func run_healed(field: StringName) -> float:
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	# The fall down the shaft is the death, not damage the player dealt.
-	if room_now.is_empty() or hit.tag == SHAFT_TAG:
+	if room_now.is_empty() or hit.tag == HitInfo.TAG_SHAFT:
 		return
 	room_now["damage_dealt"][_source(hit)] += hit.amount
 	_drum.credit_hit(enemy, hit, hit.kind == HitInfo.KIND_MELEE and _raging())

@@ -270,7 +270,7 @@ func run_record() -> Dictionary:
 static func brute_attack(tag: StringName) -> String:
 	if tag == Brute.PISTON_TAG:
 		return "piston"
-	if tag == Brute.CHARGE_TAG:
+	if tag == HitInfo.TAG_CHARGE:
 		return "charge"
 	return "circle"
 
@@ -279,7 +279,7 @@ static func brute_attack(tag: StringName) -> String:
 static func kill_method(hit: HitInfo) -> String:
 	if hit == null:
 		return "other"
-	if hit.tag == Enemy.SHAFT_TAG:
+	if hit.tag == HitInfo.TAG_SHAFT:
 		return "shaft"
 	# §8яш.1: flown into another enemy (either of the two) - a slam too.
 	if hit.tag == Enemy.WALL_TAG or hit.tag == Enemy.FLIGHT.BUMP_TAG or hit.tag == Enemy.FLIGHT.BUMPED_TAG:

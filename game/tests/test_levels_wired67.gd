@@ -177,7 +177,7 @@ func test_the_utilizer_s_scrap_goes_to_the_run() -> bool:
 			return true
 		var before := _director.run.scrap
 		# The shaft's fall as the game deals it: the hero's blow sent it there, all its health.
-		var fall := HitInfo.make(foe.health.hp + 1000.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 0.0, Enemy.SHAFT_TAG)
+		var fall := HitInfo.make(foe.health.hp + 1000.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 0.0, HitInfo.TAG_SHAFT)
 		fall.true_damage = true
 		check(foe.hurtbox.take_hit(fall), "control: the fall lands")
 		await physics_frames(3)

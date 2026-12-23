@@ -50,7 +50,7 @@ func _blows(brute: Enemy, creep: Enemy) -> void:
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Brute.PISTON_TAG))
-	Events.player_hit.emit(HitInfo.make(30.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Brute.CHARGE_TAG))
+	Events.player_hit.emit(HitInfo.make(30.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, HitInfo.TAG_CHARGE))
 	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE]))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG))
 	Events.player_hit.emit(HitInfo.make(12.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, BrigadeChain.TAG))

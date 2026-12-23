@@ -53,7 +53,7 @@ func test_how_the_killing_blow_is_filed() -> bool:
 		"the finisher": [_by_hero(15.0, HitInfo.KIND_MELEE, Fists.FINISHER_TAG), "punch"],
 		"the strike out of a dash": [_by_hero(15.0, HitInfo.KIND_MELEE, Fists.DASH_STRIKE_TAG), "dash_strike"],
 		"a throw": [_by_hero(25.0, HitInfo.KIND_THROW), "throw"],
-		"a fall down the shaft, pushed by the brute": [HitInfo.make(99.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, Enemy.SHAFT_TAG), "shaft"],
+		"a fall down the shaft, pushed by the brute": [HitInfo.make(99.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, HitInfo.TAG_SHAFT), "shaft"],
 		"a slam into a wall": [_by_hero(15.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), "wall"],
 		"the brute's circle": [HitInfo.make(25.0, HitInfo.KIND_AREA, brute), "friendly_brute"],
 		"a rivet": [HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG), "friendly_shooter"],

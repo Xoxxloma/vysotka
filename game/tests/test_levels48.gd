@@ -73,14 +73,14 @@ func test_a_blow_on_the_hero_his_hurt_with_its_own() -> bool:
 	boss.position = Vector3(0.0, 0.0, 2.0)
 	await frames(2)
 	var files := audio.files
-	var hits := [[creep, &""], [brute, &""], [boss, Boss.CHARGE_TAG]]
+	var hits := [[creep, &""], [brute, &""], [boss, HitInfo.TAG_CHARGE]]
 	for each: Array in hits:
 		var hurts := files.play_count(&"hurt")
 		var charge := files.play_count(&"cleaner_charge_hit")
 		player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, each[0], Vector3.ZERO, 0.0, each[1]))
 		await frames(1)
 		check_eq(files.play_count(&"hurt"), hurts + 1, "48.2 %s's blow: his hurt" % (each[0] as Node).name)
-		if each[1] == Boss.CHARGE_TAG:
+		if each[1] == HitInfo.TAG_CHARGE:
 			check_eq(files.play_count(&"cleaner_charge_hit"), charge + 1, "the boss's charge: its own sound with it")
 	return true
 

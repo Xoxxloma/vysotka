@@ -97,8 +97,6 @@ const SLAM_SHAKE := 0.6
 const PISTON_SHAKE := 0.45
 const CHARGE_SHAKE := 0.55
 const PISTON_TAG := &"piston"
-## Its charge's tag (HitInfo.TAG_CHARGE; the run log names it here).
-const CHARGE_TAG := HitInfo.TAG_CHARGE
 const TIMER_EPSILON := 0.00001
 ## Whoever's centre comes this close to the charging brute's body is run into:
 ## the hero's body radius (the strip on the floor is as wide).

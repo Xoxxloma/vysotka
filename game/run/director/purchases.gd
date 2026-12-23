@@ -652,7 +652,7 @@ func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 ## the rim - a reward over a hole could be taken by nobody.
 func drop_point(at: Vector3, hit: HitInfo) -> Vector3:
 	var shaft := ctx.arena.get_shaft()
-	var fell := hit != null and hit.tag == Enemy.SHAFT_TAG
+	var fell := hit != null and hit.tag == HitInfo.TAG_SHAFT
 	if shaft.has_area() and (fell or shaft.grow(0.3).has_point(Vector2(at.x, at.z))):
 		var x := clampf(at.x, shaft.position.x + 0.5, shaft.end.x - 0.5)
 		return Vector3(x, 0.0, shaft.end.y + RIM_GAP)

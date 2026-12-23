@@ -206,7 +206,7 @@ func test_no_bend_once_she_reached_him() -> bool:
 	check(await _run_begun(boss, Vector3(-5.0, 0.0, 0.0)), "control: her run")
 	var struck := [-1]
 	var ways := await _ways(boss, func(her: Vector3) -> Variant:
-		var hit := _hits.any(func(row: Array) -> bool: return (row[1] as HitInfo).tag == Boss.CHARGE_TAG)
+		var hit := _hits.any(func(row: Array) -> bool: return (row[1] as HitInfo).tag == HitInfo.TAG_CHARGE)
 		if not hit:
 			return null
 		if struck[0] is int:

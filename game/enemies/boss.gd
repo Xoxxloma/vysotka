@@ -58,8 +58,6 @@ const LADLE_TAG := &"ladle"
 const SLAM_TAG := &"slam"
 const BOIL_PUDDLE_TAG := &"boil_puddle"
 const WET_TAG := &"wet"
-## Her charge's tag (HitInfo.TAG_CHARGE; the sound of its hit reads it here).
-const CHARGE_TAG := HitInfo.TAG_CHARGE
 const TENANT_META := &"tenant"
 const COMBO_RUN := preload("res://enemies/boss_combos.gd")
 const BOILING := preload("res://enemies/boss_boil.gd")

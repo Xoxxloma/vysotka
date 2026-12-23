@@ -181,7 +181,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(_player) or enemy == null:
 		return
 	_count_shot_kill(hit)
-	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
+	if hit.tag != HitInfo.TAG_SHAFT and not EnvTarget.is_env_tag(hit.tag):
 		return
 	if hit.source != _player or not [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind):
 		return

@@ -425,7 +425,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 static func utilizer_kill(hit: HitInfo, hero: Node) -> bool:
 	if hit == null or hero == null or hit.source != hero:
 		return false
-	if hit.tag != Enemy.SHAFT_TAG and not EnvTarget.is_env_tag(hit.tag):
+	if hit.tag != HitInfo.TAG_SHAFT and not EnvTarget.is_env_tag(hit.tag):
 		return false
 	return [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind)
 

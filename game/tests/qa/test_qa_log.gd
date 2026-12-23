@@ -73,7 +73,7 @@ func _events(log: Dictionary, type: String) -> Array[Dictionary]:
 func _sum_kind(kind: StringName) -> float:
 	var total := 0.0
 	for hit in enemy_hits:
-		if hit["kind"] == kind and hit["tag"] != Enemy.SHAFT_TAG:
+		if hit["kind"] == kind and hit["tag"] != HitInfo.TAG_SHAFT:
 			total += hit["amount"]
 	return total
 
@@ -81,7 +81,7 @@ func _sum_kind(kind: StringName) -> float:
 func _deaths_of(kind: StringName, shaft: bool = false) -> int:
 	var count := 0
 	for death in deaths:
-		if death["kind"] == kind and (not shaft or death["tag"] == Enemy.SHAFT_TAG):
+		if death["kind"] == kind and (not shaft or death["tag"] == HitInfo.TAG_SHAFT):
 			count += 1
 	return count
 

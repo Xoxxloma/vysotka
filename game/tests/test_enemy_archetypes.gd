@@ -714,7 +714,7 @@ func test_charge_strikes_everyone_in_the_way_once() -> bool:
 		check_near(hits[0].amount, 20.0, "brute/charge_damage")
 		check_near(hits[0].knockback, 10.0, "thrown at brute/charge_knockback")
 		check(hits[0].direction.dot(Vector3.FORWARD) > 0.5 and absf(hits[0].direction.x) > 0.5, "aside and on along the run: %s" % hits[0].direction)
-		check_eq(hits[0].tag, Brute.CHARGE_TAG, "tagged as the charge")
+		check_eq(hits[0].tag, HitInfo.TAG_CHARGE, "tagged as the charge")
 		check(hits[0].source == brute, "the brute's")
 	check_near(aside.health.hp, 30.0, "one 2.6 m beside the path is not touched")
 	return true

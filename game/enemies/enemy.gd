@@ -113,8 +113,6 @@ const SIGHT_ANGLES := 24
 const SIGHT_EVERY := 0.5
 const SIGHT_ROUTES := 4
 const SIGHT_ROOM_MARGIN := 0.6
-## HitInfo.tag of the hit that kills an enemy fallen down the lift shaft (HitInfo.TAG_SHAFT).
-const SHAFT_TAG := HitInfo.TAG_SHAFT
 ## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
 const WALL_TAG := &"wall"
 ## Kinds of the player's blows: a wall slam they cause is the player's damage too.

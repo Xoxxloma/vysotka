@@ -83,7 +83,7 @@ const PSYCHOSIS_TUNING: Dictionary[StringName, float] = {
 const REVERB_FLOAT_SEC := 4.0
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 ## The hero hit by a blow of these tags - its own sound (the cleaner's charge).
-const HIT_SOUNDS: Dictionary[StringName, StringName] = {Boss.CHARGE_TAG: &"cleaner_charge_hit"}
+const HIT_SOUNDS: Dictionary[StringName, StringName] = {HitInfo.TAG_CHARGE: &"cleaner_charge_hit"}
 ## The enemies whose body rings as metal under a blow.
 const METAL_ROLES: Array[StringName] = [&"loader", &"welder", &"inspector", &"fixer", &"brigade_worker", &"house_core", &"antenna"]
 ## §13.8: the strong strike's targets of this blow whose armour held - their steel rang; the strike's own
