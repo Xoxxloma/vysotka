@@ -34,6 +34,8 @@ const TITLES: Dictionary[StringName, StringName] = {
 }
 ## The most tiers a run goes through (run/tiers; tier 4 «Дворец» after the Kadrovik).
 const MOST := 4
+## Places added to a level's pools at run time (add_place: a test's own room), level -> ids; taken out by remove_place.
+static var _places_registered: Dictionary[int, Array] = {}
 ## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9): the creep
 ## and the courier - their health ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp.
 ## Not «Отдел» (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
@@ -303,4 +305,22 @@ static func def(level: int) -> TierDef:
 	if maxi(level, 1) > count():
 		out.music = TierDef.ROOF["music"]
 		out.boss = out.boss.with_track(TierDef.boss_def(TierDef.ROOF["boss"]).track)
+	for id: StringName in _places_registered.get(level, []):
+		for path: StringName in out.pools:
+			out.pools[path] = (out.pools[path] as Array) + [id]
 	return out
+
+
+## Adds the place `id` to every path's pool of level `level` for this run of the game (after the row's own: the
+## draw over them unchanged); remove_place() takes it out.
+static func add_place(level: int, id: StringName) -> void:
+	if not _places_registered.has(level):
+		_places_registered[level] = []
+	_places_registered[level].append(id)
+
+
+static func remove_place(level: int, id: StringName) -> void:
+	if _places_registered.has(level):
+		(_places_registered[level] as Array).erase(id)
+		if (_places_registered[level] as Array).is_empty():
+			_places_registered.erase(level)
