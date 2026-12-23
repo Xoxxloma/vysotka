@@ -105,6 +105,7 @@ DoorLook
 Drum
 DrumArm
 DrumController
+DrumLive
 DrumLoop
 DrumTurn
 DrumWidget

@@ -8,6 +8,8 @@ extends CanvasLayer
 signal quit_confirmed
 
 const PANEL_WIDTH := 330.0
+## The live run «выдать карту» reads (its RunState); no class_name.
+const RUN_LIVE := preload("res://run/run_live.gd")
 const SPIN_WIDTH := 100.0
 const LABEL_PLACEHOLDER := "метка игрока"
 const SAVE_TEXT := "Сохранить"
@@ -726,14 +728,14 @@ func _build_cards(column: VBoxContainer) -> void:
 ## F1 «выдать карту»: card `id` held a level higher by the run now (new at 1, never past its top), laid on the knobs
 ## as a choice's card is. False with no run (the range, the playground).
 func _give_card(id: StringName) -> bool:
-	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
-	if director == null or director.run == null:
+	var live := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RUN_LIVE
+	if live == null or live.run == null:
 		_note.text = NOTE_CARD_NO_RUN
 		return false
 	var top := Upgrades.TOP if Upgrades.LEVELS.has_levels(id) else 1
-	director.run.upgrades[id] = mini(director.run.card_level(id) + 1, top)
-	Upgrades.apply(director.run.upgrades)
-	_note.text = NOTE_CARD % [Upgrades.title_of(id), director.run.card_level(id)]
+	live.run.upgrades[id] = mini(live.run.card_level(id) + 1, top)
+	Upgrades.apply(live.run.upgrades)
+	_note.text = NOTE_CARD % [Upgrades.title_of(id), live.run.card_level(id)]
 	return true
 
 

@@ -38,9 +38,13 @@ const URGENT: Array[StringName] = [INSPECTOR]
 const TITLE_KEY := &"FIRST_HINT_TITLE"
 ## Rules §8ям.3: how long a decree's plate stays (ui/decree_hud.gd, no class_name).
 const DECREE_PLATE_SEC: float = preload("res://ui/decree_hud.gd").PLATE_SEC
+## The live run it reads (its state, its RunState); no class_name.
+const RUN_LIVE := preload("res://run/run_live.gd")
+## §8яяа: the easter's exit room's type (the run's easter part; no class_name).
+const EASTER_EXIT: StringName = preload("res://run/director/easter.gd").EXIT
 const LAYER := 55
-## The director's states a card shows in.
-const SHOW_STATES: Array[int] = [RunDirector.State.FIGHT, RunDirector.State.CLEARED]
+## The run's states a card shows in.
+const SHOW_STATES: Array[int] = [RUN_LIVE.State.FIGHT, RUN_LIVE.State.CLEARED]
 const SHOW_SEC := 6.0
 const FADE_SEC := 0.4
 ## Between two cards of the queue.
@@ -56,9 +60,9 @@ const TITLE_FONT := 13
 
 ## How long a card shows (SHOW_SEC; a test shortens it).
 var show_sec: float = SHOW_SEC
-## The run's nodes it looks at (main.gd's).
-var director: RunDirector
-var drum: DrumController
+## The run's nodes it looks at (main.gd's): the live run and the drum in the fight.
+var live: RUN_LIVE
+var drum: DrumLive
 var card: PanelContainer
 var title: Label
 var text: Label
@@ -69,26 +73,24 @@ var queue: Array[StringName] = []
 var _gap: float = 0.0
 var _poll: float = 0.0
 var _gamepad: bool = false
-## The house's plate up at the top (RunDirector.house_plate).
+## The house's plate up at the top (on_house_plate).
 var _plate_up: bool = false
 ## In an easter's room (not its exit room): no card.
 var _in_easter: bool = false
 ## §8ям.3: the seconds the decree's plate stays at the top (decree_hud.gd's PLATE_SEC) - no card meanwhile,
 ## so the hint never covers the decree's rule.
 var _decree_left: float = 0.0
-## RUN_IDS shown, by the run they were shown in (the director's RunState).
+## RUN_IDS shown, by the run they were shown in (the live run's RunState).
 var _run_seen: Dictionary[StringName, Object] = {}
 ## The stamps landed as the inspector's card came (its card goes with the next).
 var _stamps_at_show: int = -1
 
 
-func setup(p_director: RunDirector, p_drum: DrumController) -> FirstHints:
-	director = p_director
+## The live run and the drum it looks at. The run's word on the house's plate, a decree and a style's rung
+## comes to on_house_plate, on_decree_started and on_style_rung (main.gd wires the director's signals).
+func setup(p_live: RUN_LIVE, p_drum: DrumLive) -> FirstHints:
+	live = p_live
 	drum = p_drum
-	if director != null:
-		director.house_plate.connect(_on_house_plate)
-		director.decree_started.connect(_on_decree_started)
-		director.style_rung.connect(func(_style: StringName, _rung: StringName) -> void: notice(RUNG))
 	return self
 
 
@@ -135,7 +137,7 @@ static func seen(id: StringName) -> bool:
 ## True when `id` was shown: a RUN_IDS one in this run, the others in this save.
 func seen_now(id: StringName) -> bool:
 	if RUN_IDS.has(id):
-		var run: Object = director.run if director != null else null
+		var run: Object = live.run if live != null else null
 		return _run_seen.has(id) and _run_seen[id] == run
 	return seen(id)
 
@@ -224,7 +226,7 @@ func _notification(what: int) -> void:
 ## A card may come now: a fight or a room done, no story scene playing, no plate of the house's memory at
 ## the top (§8ц.8) - they would lie on each other.
 func _may_show() -> bool:
-	if _plate_up or _in_easter or _decree_left > 0.0 or (director != null and not SHOW_STATES.has(int(director.state))):
+	if _plate_up or _in_easter or _decree_left > 0.0 or (live != null and not SHOW_STATES.has(int(live.state))):
 		return false
 	return not _story_playing()
 
@@ -233,7 +235,7 @@ func _show(id: StringName) -> void:
 	current = id
 	left = minf(show_sec, SHOW_SEC_OF.get(id, show_sec))
 	if RUN_IDS.has(id):
-		_run_seen[id] = director.run if director != null else null
+		_run_seen[id] = live.run if live != null else null
 	else:
 		MetaStore.set_hint_seen(id)
 	_stamps_at_show = Inspector.stamps_landed
@@ -295,7 +297,7 @@ func _look() -> void:
 	# card waits for _may_show as every other).
 	if not seen_now(INSPECTOR) and Inspector.Mark.current != null and is_instance_valid(Inspector.Mark.current):
 		notice(INSPECTOR)
-	if director == null or director.state != RunDirector.State.FIGHT:
+	if live == null or live.state != RUN_LIVE.State.FIGHT:
 		return
 	if drum != null and is_instance_valid(drum) and drum.is_enabled() and drum.combat_active:
 		var ready := drum.is_ready()
@@ -324,7 +326,7 @@ func _look() -> void:
 func _look_psychosis() -> void:
 	if drum == null or not is_instance_valid(drum):
 		return
-	if Upgrades.PSYCH_CARDS.has_source(drum.drum):
+	if drum.drum.has_overclocked():
 		notice(OVERCLOCK)
 	if drum.psychosis_floor() > 0.001:
 		notice(FLOOR)
@@ -340,18 +342,24 @@ func _on_player_hit(hit: HitInfo) -> void:
 		notice(HERO_ARMOR)
 
 
-func _on_house_plate(lines: Array[String], low: bool) -> void:
+## The house's plate at the top (§8ц.8): `lines` up (none: gone), `low` one under the room's line.
+func on_house_plate(lines: Array[String], low: bool) -> void:
 	_plate_up = not lines.is_empty() and not low
 
 
 ## §8ям.3: a decree began - its plate first; a card up now goes back to the
 ## queue's front, whole, and comes again after the plate.
-func _on_decree_started(_id: StringName) -> void:
+func on_decree_started(_id: StringName) -> void:
 	_decree_left = DECREE_PLATE_SEC
 	if current != &"":
 		queue.push_front(current)
 		_hide()
 		_gap = 0.0
+
+
+## A style's rung reached: its first meeting (RUNG).
+func on_style_rung(_style: StringName, _rung: StringName) -> void:
+	notice(RUNG)
 
 
 func _on_drum_fired(result: ShotResult) -> void:
@@ -362,7 +370,7 @@ func _on_drum_fired(result: ShotResult) -> void:
 func _on_room_started(info: RoomInfo) -> void:
 	# §8яяа: none in an easter (the Corridor's drum silent); a card up goes back to the queue's front, whole,
 	# and comes again in its exit room.
-	_in_easter = info.easter != &"" and info.type != RunDirector.Services.DoorsPart.EasterPart.EXIT
+	_in_easter = info.easter != &"" and info.type != EASTER_EXIT
 	if _in_easter and current != &"":
 		queue.push_front(current)
 		_hide()

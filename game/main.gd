@@ -96,8 +96,11 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind(director)
 	overlay.bind_drum(drum)
-	# The first meeting's hints.
+	# The first meeting's hints: they read the live run and the drum; the director's word they wait out comes here.
 	var hints := FirstHints.new().setup(director, drum)
+	director.house_plate.connect(hints.on_house_plate)
+	director.decree_started.connect(hints.on_decree_started)
+	director.style_rung.connect(hints.on_style_rung)
 	add_child(hints)
 
 	var audio := AudioDirector.new()

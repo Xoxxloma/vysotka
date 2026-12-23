@@ -192,12 +192,7 @@ static func first_of_style(run: RunState, id: StringName) -> bool:
 
 ## A source of psychosis in `drum`: an overclocked augmentation in a chamber (§8яу.2-3).
 static func has_source(drum: Drum) -> bool:
-	if drum == null:
-		return false
-	for chamber in drum.chamber_count():
-		if drum.is_overclocked_chamber(chamber):
-			return true
-	return false
+	return drum != null and drum.has_overclocked()
 
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it

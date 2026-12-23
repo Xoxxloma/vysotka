@@ -19,7 +19,7 @@ static func family_color(id: StringName) -> Color:
 ## shot costs psychosis), jammed}; empty out of a fight of the loop. §8яд.7: in a fixer's field
 ## (controller.is_jammed()) the shot is a misfire whatever is under the hammer (§8т.8): crossed, never
 ## overclocked. §8ям.10: a roulette's chamber is unknown before the shot - {drawn: true}, no module.
-static func of(controller: DrumController) -> Dictionary:
+static func of(controller: DrumLive) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
 		return {}
 	if controller.is_drawn():
@@ -28,7 +28,7 @@ static func of(controller: DrumController) -> Dictionary:
 
 
 ## A shot of `chamber` (of()'s dictionary).
-static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
+static func of_chamber(controller: DrumLive, chamber: int) -> Dictionary:
 	var drum := controller.drum
 	var id := drum.module_at(chamber)
 	var passive := drum.is_passive_chamber(chamber)

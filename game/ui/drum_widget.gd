@@ -1,6 +1,6 @@
 ## The drum on the HUD (§10.1-10.3, §8як.8): chambers on a circle with icons and level notches, the recharge
 ## ring, the next shot's chance or name in the middle, the trophy slots (§8яф.2-6), the overclock's edge
-## (§8яу.6). Reads the DrumController given to bind(), redraws on Events.drum_changed; laid out from `size`.
+## (§8яу.6). Reads the DrumLive given to bind(), redraws on Events.drum_changed; laid out from `size`.
 class_name DrumWidget
 extends Control
 
@@ -112,7 +112,7 @@ const DIAL_TEXT := Color("#ebedf2")
 const DIAL_WORD := Color("#99a1ad")
 const DIAL_NAME := Color("#bfedea")
 
-var _controller: DrumController
+var _controller: DrumLive
 ## §8як.8: drawn as the HUD's dial's mock-up (GameHud sets it).
 var dial_look: bool = false
 var _chambers: Array[Panel] = []
@@ -123,7 +123,7 @@ var _mark: Label
 ## §8щ.3 («Встречный план»): the plan under the circle, the trophies' white
 ## (the dial's: under the slots' row, _draw_trophy_slots).
 var _plan: Label
-## §8яф.6: the four slots as read this frame (DrumController.trophy_slot), how long
+## §8яф.6: the four slots as read this frame (DrumLive.trophy_slot), how long
 ## each still flashes (s).
 var _slots: Array[Dictionary] = []
 var _slot_flash: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -222,7 +222,7 @@ func _process(delta: float) -> void:
 
 
 ## The controller whose drum is shown.
-func bind(controller: DrumController) -> void:
+func bind(controller: DrumLive) -> void:
 	_controller = controller
 	if controller != null and not controller.wheel_clicked.is_connected(_on_wheel_clicked):
 		controller.wheel_clicked.connect(_on_wheel_clicked)
@@ -289,7 +289,7 @@ func trophy_slots_shown() -> bool:
 	return dial_look and is_framed() and _radius > 0.0
 
 
-## What slot `index` says now (DrumController.trophy_slot's dictionary; {} none).
+## What slot `index` says now (DrumLive.trophy_slot's dictionary; {} none).
 func trophy_slot_info(index: int) -> Dictionary:
 	return _slots[index] if index >= 0 and index < _slots.size() else {}
 
@@ -819,7 +819,7 @@ func _turn_to_top(fired: int) -> void:
 func _on_drum_spun() -> void:
 	if not is_instance_valid(_controller):
 		return
-	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
+	if _controller.last_spin.get("via", &"") == DrumLive.VIA_Q and _last_fired >= 0:
 		# §8яу.12: Q's spin lands on the chamber that fired, then clicks on.
 		_turner.land(_last_fired, _top_now(), _shown_count())
 		_glow_at_land = true
@@ -838,7 +838,7 @@ func _on_drum_fired(result: ShotResult) -> void:
 	var chamber := result.chamber
 	if chamber < 0 or chamber >= _shown_count():
 		return
-	if result.via == DrumController.VIA_Q:
+	if result.via == DrumLive.VIA_Q:
 		# Q's: the spin (drum_spun, next) turns and lands on it, then it glows.
 		_last_fired = chamber
 		_shot_chamber = chamber

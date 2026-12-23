@@ -153,6 +153,14 @@ func is_overclocked_chamber(chamber: int) -> bool:
 	return is_overclocked(module_at(chamber))
 
 
+## Rules §8яу: some chamber of the drum holds an overclocked module.
+func has_overclocked() -> bool:
+	for chamber in chamber_count():
+		if is_overclocked_chamber(chamber):
+			return true
+	return false
+
+
 ## Rules §8яу.2: augment `id` of the drum overclocked from now (a trophy never,
 ## §8яу.5: no chamber holds one; §8яу.4а: a passive one never). False when
 ## the drum lacks it, it is passive or overclocked already.
@@ -402,7 +410,7 @@ func under_hammer() -> Dictionary:
 
 ## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber
 ## and a passive one, 0 for a module.
-func chamber_misfire_chance(chamber: int) -> float:
+func _chamber_misfire_chance(chamber: int) -> float:
 	if chamber_info(chamber)["content"] == HOLDS_MODULE:
 		return 1.0 if is_passive_chamber(chamber) else 0.0
 	return 1.0
@@ -413,7 +421,7 @@ func chamber_misfire_chance(chamber: int) -> float:
 func misfire_share() -> float:
 	var total := 0.0
 	for chamber in chamber_count():
-		total += chamber_misfire_chance(chamber)
+		total += _chamber_misfire_chance(chamber)
 	return total / chamber_count()
 
 
@@ -424,7 +432,7 @@ func misfire_share() -> float:
 func forecast_shown(visible: bool) -> Dictionary:
 	if not visible:
 		return {"exact": false, "chance": misfire_share(), "chamber": -1}
-	return {"exact": true, "chance": chamber_misfire_chance(hammer), "chamber": hammer}
+	return {"exact": true, "chance": _chamber_misfire_chance(hammer), "chamber": hammer}
 
 
 ## The chamber after `chamber`, over the skipped ones (is_skipped) (a drum of

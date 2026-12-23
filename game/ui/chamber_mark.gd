@@ -36,7 +36,7 @@ const STATIC := preload("res://art/static_look.gd")
 ## §8яу.6: the overclock's edge round the icon (its picture, its colour).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 
-var _controller: DrumController
+var _controller: DrumLive
 var _label: Label3D
 var _icon: Sprite3D
 var _edge: Sprite3D
@@ -54,7 +54,7 @@ var shown: Dictionary = {}
 
 
 ## The mark of `controller`'s drum over `hero`; made once a hero.
-static func attach(controller: DrumController, hero: Node3D) -> ChamberMark:
+static func attach(controller: DrumLive, hero: Node3D) -> ChamberMark:
 	if hero == null:
 		return null
 	var mark := hero.get_node_or_null(NODE_NAME) as ChamberMark
@@ -91,12 +91,12 @@ static func active_color(id: StringName) -> Color:
 ## crossed (a misfire ahead), letters, overclocked, edge (the static edge), icon, module, jammed}; empty out of
 ## a fight of the loop. A misfire ahead is said so ahead: grey, crossed. §8ям.10: a roulette's chamber
 ## unknown before the shot - a grey «?» (DRAWN_TEXT), the drawn one shown NAME_SEC as it fires.
-static func next_of(controller: DrumController) -> Dictionary:
+static func next_of(controller: DrumLive) -> Dictionary:
 	return _seen(NEXT_SHOT.of(controller))
 
 
 ## What a shot of `chamber` is (next_of's dictionary).
-static func of_chamber(controller: DrumController, chamber: int) -> Dictionary:
+static func of_chamber(controller: DrumLive, chamber: int) -> Dictionary:
 	return _seen(NEXT_SHOT.of_chamber(controller, chamber))
 
 
@@ -266,7 +266,7 @@ func _show_drawn() -> void:
 func _on_ampoule_refused(reason: StringName) -> void:
 	var hero := get_parent() as Node3D
 	if hero != null:
-		HeroCaption.say(hero, Strings.of(NO_AMPOULES_TEXT if reason == DrumController.AMPOULE_NONE else AT_FLOOR_TEXT))
+		HeroCaption.say(hero, Strings.of(NO_AMPOULES_TEXT if reason == DrumLive.AMPOULE_NONE else AT_FLOOR_TEXT))
 
 
 ## A rest's drain (§8яд, section 6): «Отдых: психоз до дна» beside him.

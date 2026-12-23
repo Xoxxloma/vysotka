@@ -88,7 +88,7 @@ var _room_label: Label
 var _house_plate: PanelContainer
 var _house_label: Label
 var _controls_label: Label
-var _controller: DrumController
+var _controller: DrumLive
 var _gamepad: bool = false
 var _room_text: String = ""
 var _wave_text: String = ""
@@ -296,7 +296,7 @@ func is_screen_shown() -> bool:
 
 
 ## The drum and the psychosis scale show this controller.
-func bind_drum(controller: DrumController) -> void:
+func bind_drum(controller: DrumLive) -> void:
 	_controller = controller
 	drum_widget.bind(controller)
 	psychosis_bar.bind(controller)

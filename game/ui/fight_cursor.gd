@@ -112,7 +112,7 @@ func state_now() -> Dictionary:
 		state["kind"] = Kind.ARROW
 		state["hot"] = hovered is BaseButton and not (hovered as BaseButton).disabled
 		return state
-	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
+	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumLive
 	var next := ChamberMark.next_of(drum)
 	# §8яд.7: bright as the fist glows - a misfire ahead (crossed) never.
 	var charged: bool = drum != null and not next.is_empty() and not next["crossed"] and drum.can_act()

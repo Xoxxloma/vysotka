@@ -2,7 +2,7 @@
 ## (signed with what a glitch does from there: "ток", "ярость"), the mark of the
 ## base (signed "база" under it) and what psychosis gives: "урон и защита +4.5 %".
 ## It listens to Events.psychosis_changed and reads the bonus from the
-## DrumController given to bind(). Everything is laid out from the control's `size`.
+## DrumLive given to bind(). Everything is laid out from the control's `size`.
 ## Rules: docs/features/drum-brawl/design.md, section 10.4. In the drum's loop
 ## (rules §8в.12, R-51): 40 «фантомы», 70 «больше фантомов», 100 «срыв», no
 ## bonus line (no bonus there).
@@ -77,7 +77,7 @@ const MARK_WIDTH := 3.0
 ## The caption takes this share of the width on the text line, the bonus the rest.
 const CAPTION_SHARE := 0.38
 
-var _controller: DrumController
+var _controller: DrumLive
 var _backing: ColorRect
 var _back: ColorRect
 var _fill: ColorRect
@@ -150,7 +150,7 @@ func _ready() -> void:
 
 
 ## The controller whose psychosis is shown.
-func bind(controller: DrumController) -> void:
+func bind(controller: DrumLive) -> void:
 	_controller = controller
 	if is_node_ready():
 		refresh()

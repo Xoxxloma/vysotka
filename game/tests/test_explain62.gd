@@ -173,6 +173,10 @@ func _hints() -> FirstHints:
 	_director.setup(arena, _player, waves)
 	_director.set(&"state", RunDirector.State.FIGHT)
 	var hints := add_node(FirstHints.new().setup(_director, _controller)) as FirstHints
+	# The director's word the hints wait out, wired as main.gd wires it.
+	_director.house_plate.connect(hints.on_house_plate)
+	_director.decree_started.connect(hints.on_decree_started)
+	_director.style_rung.connect(hints.on_style_rung)
 	hints.show_sec = 0.1
 	return hints
 

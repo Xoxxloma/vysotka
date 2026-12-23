@@ -24,9 +24,9 @@ const CLICK_FLASH_SEC := 0.3
 
 ## draw() of `controller`'s wheel (none, or the wheel not holding: nothing); `flash`
 ## 1..0 just after a click.
-static func draw_for(canvas: CanvasItem, controller: DrumController, center: Vector2, radius: float, flash: float = 0.0) -> void:
+static func draw_for(canvas: CanvasItem, controller: DrumLive, center: Vector2, radius: float, flash: float = 0.0) -> void:
 	if is_instance_valid(controller):
-		draw(canvas, center, radius, controller.wheel_share(), controller.wheel.left, flash)
+		draw(canvas, center, radius, controller.wheel_share(), controller.wheel_left(), flash)
 
 
 ## How many teeth are lit for `share` of the wait left (0..TEETH).
@@ -43,7 +43,7 @@ static func lit_color(left: float, time: float) -> Color:
 
 
 ## On `canvas` round `center` of a drum of `radius`: `share` of the wait left
-## (DrumController.wheel_share; < 0 draws nothing), `left` its seconds, `flash` 1..0
+## (DrumLive.wheel_share; < 0 draws nothing), `left` its seconds, `flash` 1..0
 ## after a click.
 static func draw(canvas: CanvasItem, center: Vector2, radius: float, share: float, left: float, flash: float = 0.0) -> void:
 	if share < 0.0 or radius <= 0.0:

@@ -1,5 +1,5 @@
 ## The bosses' trophy slots (§8яф.2-6) on the HUD drum, in the pause's «Прокачка» and on the run summary: square
-## sockets drawn from DrumController.trophy_slot - LOCKED, EMPTY, HELD, PLAN (filling by per cent or sheets, §8яф.22).
+## sockets drawn from DrumLive.trophy_slot - LOCKED, EMPTY, HELD, PLAN (filling by per cent or sheets, §8яф.22).
 ## Cold white and grey only: red, teal, static and gold are other signals.
 extends RefCounted
 
@@ -43,7 +43,7 @@ static var _textures: Dictionary = {}
 static var _box: StyleBoxFlat
 
 
-## What `info` (DrumController.trophy_slot) is drawn as: one of STATES.
+## What `info` (DrumLive.trophy_slot) is drawn as: one of STATES.
 static func state_of(info: Dictionary) -> StringName:
 	if bool(info.get("locked", true)):
 		return LOCKED
@@ -118,12 +118,12 @@ static func heading() -> String:
 static func into_summary(summary: RunSummary, tree: SceneTree) -> void:
 	if not summary.trophies.is_empty() or tree == null:
 		return
-	var controller := tree.get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
+	var controller := tree.get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumLive
 	if controller != null and controller.rewards():
-		summary.trophies = controller.trophy_slots()
+		summary.trophies = controller.drum.trophy_slots()
 
 
-## Slot `index` of a summary's "trophies" as DrumController.trophy_slot says one, at
+## Slot `index` of a summary's "trophies" as DrumLive.trophy_slot says one, at
 ## rest: its trophy, or empty, or closed (no boss of that tier yet); `ready` always 1 (§8яф.17).
 static func info_of(ids: Array, index: int) -> Dictionary:
 	var id := StringName(ids[index]) if index >= 0 and index < ids.size() else &""

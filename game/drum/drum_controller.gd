@@ -1,15 +1,13 @@
 ## Runs the drum in a fight: the Drum and Psychosis models, the cooldown and the keys `drum_fire` / `drum_click` /
 ## `drum_spin`; a fired module goes out as `module_cast` for ModuleEffects. Rules §3, §5, the loop §8в (§8д.21: the
-## only drum), the rewards §8б, the overclock §8яу (no cursed chamber); the wheel's probe: drum/drum_wheel.gd.
+## only drum), the rewards §8б, the overclock §8яу (no cursed chamber); the wheel's probe: drum/drum_wheel.gd. The
+## screens read it as its contract DrumLive (drum/drum_live.gd).
 class_name DrumController
-extends Node
+extends DrumLive
 
 ## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
 signal injected(seconds: float)
 signal ampoule_used
-## Rules §8яд: a press of the ampoule that pricked nothing - `reason` AMPOULE_AT_FLOOR (not spent) or
-## AMPOULE_NONE (none left).
-signal ampoule_refused(reason: StringName)
 ## A module fired. ModuleEffects performs it (casting_overclocked says how).
 signal module_cast(id: StringName)
 ## The loop's Q: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
@@ -18,10 +16,6 @@ signal skip_locked(seconds: float)
 signal started
 ## Rules §8в.5: the fists cut `seconds` off the loop's cooldown.
 signal charged(seconds: float)
-## The wheel's probe (`drum/wheel`): the hammer clicked on - DrumWheel.click's {from, to, module, stood,
-## shots, q}; `settled` true when it only left a chamber the wheel never stops on (no click: no sound,
-## no record).
-signal wheel_clicked(click: Dictionary)
 
 ## The wheel's probe (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
@@ -60,10 +54,6 @@ const TUNING: Dictionary[StringName, float] = {
 const LOOP_SHOT := &"shot"
 const LOOP_MISFIRE := &"misfire"
 const LOOP_EMPTY := &"empty"
-## Rules §8яу.33: which key fired a shot (its record's `via`). §8ящ: F's and Q's only, never the strong
-## strike.
-const VIA_Q := &"q"
-const VIA_F := &"f"
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
 const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
 ## `drum/cooldown_scale` is never under this.
@@ -79,24 +69,11 @@ const CAPTION_JAMMED := &"SHOT_JAMMED"
 const CAPTION_EMPTY := &"SHOT_EMPTY"
 ## Rules §8б.1: a passive augment's misfire names it in «».
 const CAPTION_PASSIVE := &"SHOT_PASSIVE"
-var drum: Drum = Drum.new()
 var psychosis: Psychosis = Psychosis.new()
 var wheel: WHEEL = WHEEL.new()
-## There are live enemies in the room (set by the run director). While false the
-## keys do nothing and the cooldown stands.
-var combat_active: bool = false:
-	set(value):
-		if combat_active == value:
-			return
-		combat_active = value
-		Events.drum_changed.emit()
 ## False: the keys are not read (the room is cleared, the hero is stunned or
 ## dead, a screen is open). Calls of fire(), dry_click() and spin() still work.
 var input_enabled: bool = true
-## What the last spin left under the hammer: {chamber, content, module}; Q's
-## spin (spin_shot) adds `via` VIA_Q. Set before Events.drum_spun goes out;
-## empty until the first spin of a run.
-var last_spin: Dictionary = {}
 ## Rules §8ям.10 («Русская рулетка»): while set, each shot's chamber is drawn by
 ## it - (drum: Drum, rng) -> the chamber - and the hammer put there just before
 ## the shot (F and Q alike); the next chamber is not known before (ChamberMark: «?»). Set and cleared by the
@@ -105,9 +82,6 @@ var draw: Callable = Callable()
 ## Rules §8яу.3: the module module_cast is casting now comes from an overclocked
 ## chamber (ModuleEffects scales it); false outside a cast.
 var casting_overclocked: bool = false
-## Rules §8яф.6: the trophies' say on a slot's info - (info: Dictionary) -> void, it fills the info's
-## plan, count and count_most (Trophies sets it as it takes the drum).
-var slot_say: Callable = Callable()
 
 var _rng: RandomNumberGenerator
 var _started: bool = false
@@ -116,9 +90,6 @@ var _rewards: bool = false
 ## Rules §8яа.3: the ampoules used this run, the hold of the action, its deaf time after a screen, a
 ## press let go since. §8яд: the ampoule pricks on a press - no hold.
 const AMPOULE_HOLD := 0.0
-## Why a press pricked nothing (ampoule_refused; the hero's caption says it).
-const AMPOULE_AT_FLOOR := &"at_floor"
-const AMPOULE_NONE := &"none"
 const AMPOULE_DEAF := 0.2
 ## «КОБАЛЬТ В КРОВИ: N» as a tier or the roof raises the floor stays this long.
 const FLOOR_CAPTION_SEC := 2.0
@@ -324,6 +295,11 @@ func wheel_share() -> float:
 	return wheel.share_left() if wheel_holds() else -1.0
 
 
+## The seconds of the wheel's wait still left (the ring's colour).
+func wheel_left() -> float:
+	return wheel.left
+
+
 ## Q under the wheel: nothing (no sound, no pause); with `drum/wheel_q_click` 1 the
 ## click now, F's recharge (`drum/cooldown`, as a shot's) its price - F ready, live
 ## enemies, no fixer's field, two firing chambers at least (else denied).
@@ -513,21 +489,6 @@ func trophy_slots() -> Array[StringName]:
 	return drum.trophy_slots()
 
 
-## Rules §8яф.6, §8яф.17: slot `index` for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
-## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready (1: no trophy has a pause
-## of its own now), plan (0 and up, no top, «Встречный план»'s; else -1), count and count_most (§8яф.22:
-## «Личное дело»'s sheets and the most it holds now; else -1)} - the last three said by the trophies
-## (slot_say). An index outside the slots: an empty locked one.
-func trophy_slot(index: int) -> Dictionary:
-	var slots := trophy_slots()
-	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
-	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
-	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0, "count": -1, "count_most": -1}
-	if slot_say.is_valid() and is_inside_tree():
-		slot_say.call(out)
-	return out
-
-
 ## §8яф.2: trophy `id` into its boss's slot (no chamber, nothing replaced). The slot, -1 when it may not.
 func take_trophy(id: StringName) -> int:
 	var slot := drum.take_trophy(id)
@@ -645,17 +606,6 @@ func cooldown_total() -> float:
 	return _cooldown_total
 
 
-## The widget shows the hammer (§8в.7, §8б.5): always, but under a roulette's draw
-## (§8ям.10: no chamber is under the hammer before the shot).
-func hammer_visible() -> bool:
-	return not is_drawn()
-
-
-## The misfire number for the widget: Drum.forecast_shown().
-func forecast() -> Dictionary:
-	return drum.forecast_shown(hammer_visible())
-
-
 ## Psychosis on the 0..100 scale; 0 with the drum switched off.
 func psychosis_total() -> float:
 	return psychosis.total(drum.module_ids()) if _psychosis_on() else 0.0
@@ -746,11 +696,6 @@ func ampoules_left() -> int:
 ## (at the floor it is not spent: the counter grey).
 func can_use_ampoule() -> bool:
 	return floor_on() and ampoules_left() > 0 and psychosis_total() > psychosis_floor() + 0.001
-
-
-## §8яд: the ring by the ampoule's row - full while one may be pricked now, empty otherwise.
-func ampoule_hold_share() -> float:
-	return 1.0 if can_use_ampoule() else 0.0
 
 
 ## §8яа.3: the prick - psychosis to the floor, the floor +`psychosis/ampoule_floor`

@@ -28,6 +28,11 @@ func cleanup() -> void:
 
 func _hints(director: RunDirector = null, drum: DrumController = null) -> FirstHints:
 	var hints := add_node(FirstHints.new().setup(director, drum)) as FirstHints
+	if director != null:
+		# The director's word the hints wait out, wired as main.gd wires it.
+		director.house_plate.connect(hints.on_house_plate)
+		director.decree_started.connect(hints.on_decree_started)
+		director.style_rung.connect(hints.on_style_rung)
 	return hints
 
 

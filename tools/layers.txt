@@ -16,6 +16,7 @@ drum/drum.gd | shared
 drum/psychosis.gd | shared
 drum/module_db.gd | shared
 drum/module_def.gd | shared
+drum/drum_live.gd | shared
 rooms/room_layout.gd | shared
 rooms/room_nav.gd | shared
 rooms/assembly_picks.gd | shared
