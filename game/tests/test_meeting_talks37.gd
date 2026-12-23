@@ -1,6 +1,6 @@
 ## A neighbour's meeting talk once of all the runs, a greeting at every meeting after (never the same twice running);
-## F1 «сбросить услышанное» brings it back; each line on its speaker's plate. TestCase pins event/meeting_talks 0
-## (the greeting at once): these tests name it.
+## F1 «сбросить услышанное» brings it back; each line on its speaker's plate. event/meeting_talks 0 is the greeting at
+## once; each test names its value.
 extends TestCase
 
 const SOURCE := &"test_meeting_talks37"
@@ -227,10 +227,11 @@ func test_the_stray_thing_s_board_line_as_entered() -> bool:
 	return true
 
 
-## TestCase's pin (event/meeting_talks 0): his greeting at once, the talk not heard.
+## The knob 0 (event/meeting_talks): his greeting at once, the talk not heard.
 func test_the_pin_greets_at_once() -> bool:
 	var who := await _in_the_event(ResidentEvents.FOREMAN, 3751)
 	Tuning.remove_modifiers(SOURCE)
+	_knob(&"event/meeting_talks", 0.0)
 	_knob(&"tier/event_rooms", 1.0)
 	_knob(&"run/tiers", 1.0)
 	var talk := await _open(who) if who != null else null

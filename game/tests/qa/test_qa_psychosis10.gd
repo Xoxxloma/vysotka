@@ -21,6 +21,11 @@ static func global_script(name: StringName) -> Script:
 	return null
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
 	no_hit_stop()

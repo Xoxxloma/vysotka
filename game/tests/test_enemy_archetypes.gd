@@ -45,6 +45,11 @@ class TargetStub:
 var _world: Node3D
 
 
+## Any melee hit staggers in the windup and the lunge (creep/cut_share 1): the windup's share is test_creep_cut78's.
+func pinned() -> Dictionary:
+	return {&"creep/cut_share": 1.0}
+
+
 func _begin() -> void:
 	Tuning.remove_modifiers(&"test")
 	_world = Node3D.new()

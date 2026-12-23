@@ -13,6 +13,11 @@ var _director: RunDirector
 var _controller: DrumController
 
 
+## The deals right after the greeting (event/meeting_talks 0): the meeting talk is test_meeting_talks37's.
+func pinned() -> Dictionary:
+	return {&"event/meeting_talks": 0.0}
+
+
 func cleanup() -> void:
 	if _scene != null and is_instance_valid(_scene):
 		if _scene.get_parent() != null:

@@ -11,6 +11,11 @@ var _director: RunDirector
 var _arena: Arena
 
 
+## The two plain levels with no ladder (psychosis/ladder 0); a test that needs the ladder sets 1, the pin gives the base back.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
@@ -90,7 +95,7 @@ func test_the_threshold_perk_moves_critical() -> bool:
 
 
 func test_no_ladder_critical_over_70() -> bool:
-	check_eq(Tuning.f(&"psychosis/ladder", 1.0), 0.0, "control: TestCase pins the ladder 0")
+	check_eq(Tuning.f(&"psychosis/ladder", 1.0), 0.0, "control: pinned() keeps the ladder 0")
 	var voice := _voice()
 	await physics_frames(3)
 	if voice == null:

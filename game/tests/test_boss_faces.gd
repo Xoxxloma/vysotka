@@ -6,6 +6,11 @@ extends "res://tests/boss_case.gd"
 ## The keys' flight line's half width and more - its end inside its drawn box.
 const LINE_GROW := 0.15
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 ## §7а.4, the cook: the ladle's series of 3-4 blows and the blow from
 ## above, the ladle stuck in the floor after (the window); the boiling water
 ## thrown under the hero (§7а.12: red circles first, its puddles burn 6 s); the
@@ -102,7 +107,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	_player.global_position = near
 	boss.perform(Boss.MOP)
 	await _run(boss.tune(&"boss/cleaner/sweep_windup") + 0.05, false)
-	check_near(float(_taken.get(HitInfo.TAG_MOP, 0.0)), boss.tune(&"boss/cleaner/sweep_damage"), "§7а.4 the sweep: 22", 0.01)
+	check_near(float(_taken.get(Boss.MOP_TAG, 0.0)), boss.tune(&"boss/cleaner/sweep_damage"), "§7а.4 the sweep: 22", 0.01)
 	var wet := WaterPuddle.all(boss).filter(func(puddle: WaterPuddle) -> bool: return puddle.is_wet())
 	check(wet.size() >= 2 and wet.size() <= 3, "§7а.4 2-3 wet zones after it: %d" % wet.size())
 	if not wet.is_empty():

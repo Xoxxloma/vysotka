@@ -22,6 +22,12 @@ var _event: Array[Dictionary] = []
 var _scene: Node
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+## The roof's fight from its first frame, no entrance (roof/intro 0): the entrance is test_roof_show's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0, &"roof/intro": 0.0}
+
+
 func cleanup() -> void:
 	# The real scene first, at once (as test_tiers').
 	if _scene != null and is_instance_valid(_scene):

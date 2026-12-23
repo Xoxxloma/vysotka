@@ -36,6 +36,11 @@ class TargetStub:
 		add_child(hurtbox)
 
 
+## Any punch cuts the windup (creep/cut_share 1): the poise counts the cuts, not the windup's share (test_creep_cut78).
+func pinned() -> Dictionary:
+	return {&"creep/cut_share": 1.0}
+
+
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	super.cleanup()

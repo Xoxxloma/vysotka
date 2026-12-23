@@ -13,6 +13,11 @@ var _boot: Node
 var _settings_path := ""
 
 
+## A tier's first track (music/variants 0): §13.11's tracks by the room; the three variants are test_music52's.
+func pinned() -> Dictionary:
+	return {&"music/variants": 0.0}
+
+
 func _music() -> MusicDirector:
 	return tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 

@@ -29,6 +29,11 @@ var _player: Player
 var _rig: Stage.DrumRig
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 func cleanup() -> void:
 	for action: StringName in [&"move_right"]:
 		Input.action_release(action)

@@ -1,6 +1,6 @@
 ## Rules §8ян.3 - FusedRegroup: his aura empty `fused/regroup_sec`, he sinks and grows out by a wall or
 ## machine where his aura holds an enemy, nearest the hero but not within `fused/regroup_hero_min`, once in
-## `fused/regroup_every`; untouchable under way. TestCase pins it off. The run log keeps each room's fused.
+## `fused/regroup_every`; untouchable under way. 0 - off. The run log keeps each room's fused.
 extends TestCase
 
 const SOURCE := &"test_fused_regroup33"
@@ -122,10 +122,11 @@ func test_he_stays_with_no_one_to_heal_and_by_its_knob() -> bool:
 
 
 func test_pinned_off_he_stays() -> bool:
+	_knob(&"fused/regroup_sec", 0.0)
 	await _room(Vector3(10.0, 0.0, 4.0))
 	_enemy(CREEP_SCENE, Vector3(12.0, 0.0, -8.0), null)
 	var fused := _enemy(FUSED_SCENE, Vector3(-13.0, 0.0, -8.0), _player) as Fused
-	check_near(fused.tune(&"fused/regroup_sec"), 0.0, "control: TestCase pins it off")
+	check_near(fused.tune(&"fused/regroup_sec"), 0.0, "control: the knob 0")
 	await seconds(6.0)
 	check_eq(fused.regroup.moves, 0, "33.2 fused/regroup_sec 0: he stays")
 	return true

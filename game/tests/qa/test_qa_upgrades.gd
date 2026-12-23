@@ -14,6 +14,11 @@ const TIMES := {
 }
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 ## TIMES as the rules now give it (§8yao.4-5's two once the game has them).
 func _times() -> Dictionary:
 	var out := _with_task_34(TIMES)

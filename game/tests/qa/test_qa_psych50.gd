@@ -28,6 +28,11 @@ const WAVE := 25.0
 const OVERCLOCK := 1.5
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 func _done() -> void:
 	Upgrades.clear()
 	await finish()

@@ -13,6 +13,11 @@ var _arena: Arena
 var _player: HeroStub
 
 
+## The house's reactions off unless a test turns them on (led/reactions 0): test_reactions_0 checks the silence.
+func pinned() -> Dictionary:
+	return {&"led/reactions": 0.0}
+
+
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
@@ -228,7 +233,7 @@ func test_the_house_answers_each_event_first_on_the_room_s_boards() -> bool:
 
 
 func test_reactions_0_the_house_silent() -> bool:
-	check_eq(LedBoard.tuned(&"led/reactions"), 0.0, "control: TestCase pins led/reactions 0")
+	check_eq(LedBoard.tuned(&"led/reactions"), 0.0, "control: pinned() keeps led/reactions 0")
 	_build()
 	await physics_frames(3)
 	var board := LedBoard.new()

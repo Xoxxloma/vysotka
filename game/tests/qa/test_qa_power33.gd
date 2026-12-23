@@ -32,6 +32,11 @@ const CREEP_RADIUS := 0.4
 var _ready_times: Array[float] = []
 
 
+## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
+func pinned() -> Dictionary:
+	return {&"psychosis/ladder": 0.0}
+
+
 ## The two knobs as the game has them (F1), and the fists: «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -
 ## the cap +30 % x 1.5 (§8ян.7's last point); «Без тормозов» (§8яу.18) +3 % in the game for each 4 of
 ## psychosis over the floor (upgrade/nobrakes_per 0.005 x 1.5): at 40 over it 10 x 1.3, at 0 nothing.
