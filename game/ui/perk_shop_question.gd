@@ -1,7 +1,13 @@
-## The engineer's reset asked first (PerkShopScreen, §8л.6), in place of the list: «Сбросить …?», what it keeps (all
+## The engineer's reset asked first (§8л.6), in place of the list: «Сбросить …?», what it keeps (all
 ## but the notebook) and its two answers.
 extends VBoxContainer
 
+## «Да»: reset.
+signal confirmed
+## «Нет»: back to the list.
+signal cancelled
+
+const KIT := preload("res://ui/perk_shop_kit.gd")
 const RESET_QUESTION := &"SHOP_RESET_QUESTION"
 const RESET_NOTE := &"SHOP_RESET_NOTE"
 const RESET_YES := &"SHOP_RESET_YES"
@@ -11,8 +17,7 @@ var _ask: Label
 var _yes: Button
 
 
-## `confirm` on «да», `cancel` on «нет».
-func _init(confirm: Callable, cancel: Callable) -> void:
+func _init() -> void:
 	name = "ResetQuestion"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", 18)
@@ -32,9 +37,9 @@ func _init(confirm: Callable, cancel: Callable) -> void:
 	answers.alignment = BoxContainer.ALIGNMENT_CENTER
 	answers.add_theme_constant_override(&"separation", 32)
 	add_child(answers)
-	_yes = _answer("Yes", RESET_YES, confirm)
+	_yes = _answer("Yes", RESET_YES, confirmed.emit)
 	answers.add_child(_yes)
-	answers.add_child(_answer("No", RESET_NO, cancel))
+	answers.add_child(_answer("No", RESET_NO, cancelled.emit))
 	add_child(_spacer(40.0))
 
 
@@ -48,7 +53,7 @@ func focus_yes() -> void:
 
 
 static func _answer(node_name: String, text: StringName, pick: Callable) -> Button:
-	var button := PerkShopScreen.flat_button(node_name, Strings.of(text), UiStyle.FONT_HEADING)
+	var button := KIT.flat_button(node_name, Strings.of(text), UiStyle.FONT_HEADING)
 	button.custom_minimum_size = Vector2(220.0, 56.0)
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.pressed.connect(pick)

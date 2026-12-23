@@ -1,8 +1,9 @@
-## A row of the shelter screen (PerkShopScreen, §8л.5, §8м.1): its name, its next step's effect, its steps, its price,
+## A row of the shelter screen (§8л.5, §8м.1): its name, its next step's effect, its steps, its price,
 ## its state - a line over the screen's button the size of the row (a container lays both on one rect, so the row is
 ## as tall as its tallest cell: an effect may take two lines).
 extends RefCounted
 
+const KIT := preload("res://ui/perk_shop_kit.gd")
 const MARKS := preload("res://ui/perk_shop_marks.gd")
 const PRICE_TEXT := &"SHOP_PRICE_TEXT"
 ## The space above and below a row's words, inside its height (§8л.15: none - the label's own leading).
@@ -14,14 +15,15 @@ const COLUMNS: Array[float] = [260.0, 560.0, 96.0, 104.0, 408.0]
 const COLUMN_GAP := 14
 
 
-## The row `id` of the owner's `info` (MetaPerks.rows) laid over `button`, the screen's own.
-static func build(id: StringName, info: Dictionary, button: Button) -> MarginContainer:
+## The row `id` of the owner's `info` (MetaPerks.rows) laid over `button`, the screen's own; `said` its state's
+## words as the screen writes them.
+static func build(id: StringName, info: Dictionary, button: Button, said: String) -> MarginContainer:
 	var box := UiStyle.margin(0)
 	box.name = "RowBox_%s" % id
 	box.add_child(button)
 	var inset := UiStyle.margin(ROW_INSET)
-	inset.add_theme_constant_override(&"margin_left", PerkShopScreen.ROW_MARGIN)
-	inset.add_theme_constant_override(&"margin_right", PerkShopScreen.ROW_MARGIN)
+	inset.add_theme_constant_override(&"margin_left", KIT.ROW_MARGIN)
+	inset.add_theme_constant_override(&"margin_right", KIT.ROW_MARGIN)
 	box.add_child(inset)
 	var line := HBoxContainer.new()
 	line.name = "Line"
@@ -29,19 +31,19 @@ static func build(id: StringName, info: Dictionary, button: Button) -> MarginCon
 	line.add_theme_constant_override(&"separation", COLUMN_GAP)
 	inset.add_child(line)
 	_add_cells(line, info)
-	_add_status(line, info)
+	_add_status(line, info, said)
 	return box
 
 
 ## Its name, its effect, its steps and its price.
 static func _add_cells(line: HBoxContainer, info: Dictionary) -> void:
 	var state: StringName = info.get("state", &"")
-	var locked := state == PerkShopScreen.STATE_LOCKED
-	var dim := PerkShopScreen.COLOR_LOCKED
-	var title := PerkShopScreen.cell(str(info.get("title", "")), UiStyle.FONT_SMALL, dim if locked else UiStyle.COLOR_TEXT, COLUMNS[0])
+	var locked := state == KIT.STATE_LOCKED
+	var dim := KIT.COLOR_LOCKED
+	var title := KIT.cell(str(info.get("title", "")), UiStyle.FONT_SMALL, dim if locked else UiStyle.COLOR_TEXT, COLUMNS[0])
 	title.name = "Title"
 	line.add_child(title)
-	var effect := PerkShopScreen.cell(CardChoiceScreen.typeset(str(info.get("line", ""))), UiStyle.FONT_SMALL, dim if locked else UiStyle.COLOR_TEXT_DIM, COLUMNS[1])
+	var effect := KIT.cell(CardChoiceScreen.typeset(str(info.get("line", ""))), UiStyle.FONT_SMALL, dim if locked else UiStyle.COLOR_TEXT_DIM, COLUMNS[1])
 	effect.name = "Effect"
 	line.add_child(effect)
 	var bought: int = info.get("bought", 0)
@@ -56,18 +58,18 @@ static func _add_cells(line: HBoxContainer, info: Dictionary) -> void:
 	line.add_child(pips)
 	var cost: int = info.get("price", 0)
 	var price_text := ""
-	if state != PerkShopScreen.STATE_DONE and state != PerkShopScreen.STATE_SOON and cost > 0:
+	if state != KIT.STATE_DONE and state != KIT.STATE_SOON and cost > 0:
 		price_text = Strings.of(PRICE_TEXT) % cost
-	var price := PerkShopScreen.cell(price_text, UiStyle.FONT_SMALL, dim if locked or state == PerkShopScreen.STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
+	var price := KIT.cell(price_text, UiStyle.FONT_SMALL, dim if locked or state == KIT.STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
 	price.name = "Price"
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(price)
 
 
-## Its state's words on the right, a padlock before them on a locked one.
-static func _add_status(line: HBoxContainer, info: Dictionary) -> void:
+## Its state's words `words` on the right, a padlock before them on a locked one.
+static func _add_status(line: HBoxContainer, info: Dictionary, words: String) -> void:
 	var state: StringName = info.get("state", &"")
-	var locked := state == PerkShopScreen.STATE_LOCKED
+	var locked := state == KIT.STATE_LOCKED
 	var status := HBoxContainer.new()
 	status.name = "Status"
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,7 +83,7 @@ static func _add_status(line: HBoxContainer, info: Dictionary) -> void:
 		lock.custom_minimum_size = Vector2(14.0, 18.0)
 		lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		status.add_child(lock)
-	var said := PerkShopScreen.cell(PerkShopScreen.state_text(info), UiStyle.FONT_SMALL, _state_color(state), COLUMNS[4] - (22.0 if locked else 0.0))
+	var said := KIT.cell(words, UiStyle.FONT_SMALL, _state_color(state), COLUMNS[4] - (22.0 if locked else 0.0))
 	said.name = "State"
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status.add_child(said)
@@ -89,8 +91,8 @@ static func _add_status(line: HBoxContainer, info: Dictionary) -> void:
 
 static func _state_color(state: StringName) -> Color:
 	match state:
-		PerkShopScreen.STATE_BUY:
-			return PerkShopScreen.COLOR_OURS
-		PerkShopScreen.STATE_LOCKED:
-			return PerkShopScreen.COLOR_LOCKED
+		KIT.STATE_BUY:
+			return KIT.COLOR_OURS
+		KIT.STATE_LOCKED:
+			return KIT.COLOR_LOCKED
 	return UiStyle.COLOR_TEXT_DIM

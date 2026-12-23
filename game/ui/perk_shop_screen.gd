@@ -16,23 +16,24 @@ signal archive_read(kind: StringName, id: String)
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
+## The parts' kit: the words of the data, the sizes, our colours, the widgets (the parts know it, not the screen).
+const KIT := preload("res://ui/perk_shop_kit.gd")
 const GROUP := &"perk_shop"
 const DOCTOR := &"doctor"
 const ENGINEER := &"engineer"
 const TEACHER := &"teacher"
-## A row's state, as the owner gives it (MetaPerks.rows).
-const STATE_BUY := &"buy"
-const STATE_SHORT := &"short"
-const STATE_DONE := &"done"
-const STATE_LOCKED := &"locked"
-## The notebook with its two pages bought: pages 3-5 later (§8л.12).
-const STATE_SOON := &"soon"
+## A row's state, as the owner gives it (MetaPerks.rows): the kit's words, named on the screen for its callers.
+const STATE_BUY := KIT.STATE_BUY
+const STATE_SHORT := KIT.STATE_SHORT
+const STATE_DONE := KIT.STATE_DONE
+const STATE_LOCKED := KIT.STATE_LOCKED
+const STATE_SOON := KIT.STATE_SOON
 ## The rows Enter asks the owner to buy (it decides by the scrap it has now).
 const SELLING: Array[StringName] = [STATE_BUY, STATE_SHORT]
-## A task's state on the teacher's screen.
-const TASK_ACTIVE := &"active"
-const TASK_DONE := &"done"
-const TASK_QUEUED := &"queued"
+## A task's state on the teacher's screen (the kit's).
+const TASK_ACTIVE := KIT.TASK_ACTIVE
+const TASK_DONE := KIT.TASK_DONE
+const TASK_QUEUED := KIT.TASK_QUEUED
 
 const TEXT_BUY := &"SHOP_TEXT_BUY"
 const TEXT_SHORT := &"SHOP_TEXT_SHORT"
@@ -52,45 +53,40 @@ const KEYS := &"SHOP_KEYS"
 const KEYS_TEACHER := &"SHOP_KEYS_TEACHER"
 const KEYS_RESET := &"SHOP_KEYS_RESET"
 const KEYS_PAGE := &"SHOP_KEYS_PAGE"
-## §8ч.3: the notebook's tabs, their titles, the archive's keys.
-const TAB_TASKS := &"tasks"
-const TAB_NOTES := &"notes"
-const TAB_CARDS := &"cards"
-const TABS: Array[StringName] = [TAB_TASKS, TAB_NOTES, TAB_CARDS]
-const TAB_TITLES: Dictionary[StringName, StringName] = {
-	TAB_TASKS: &"ARCHIVE_TAB_TASKS", TAB_NOTES: &"ARCHIVE_TAB_NOTES", TAB_CARDS: &"ARCHIVE_TAB_CARDS",
-}
+## §8ч.3: the notebook's tabs (the kit's), the archive's keys.
+const TAB_TASKS := KIT.TAB_TASKS
+const TAB_NOTES := KIT.TAB_NOTES
+const TAB_CARDS := KIT.TAB_CARDS
+const TABS: Array[StringName] = KIT.TABS
 const KEYS_ARCHIVE := &"ARCHIVE_KEYS"
-## An unread one's dot (the parts' MARKS.Dot); a card's plate's plain rim (an elite met: red).
-const DOT_RADIUS := 5.0
-const PICTURE_EDGE := Color(0.27, 0.31, 0.37)
+## A card's plate's plain rim (an elite met: red).
+const PICTURE_EDGE := KIT.PICTURE_EDGE
 ## The teacher's panel at least this high (its tallest tab: all 24 notes, the
 ## longest of them) - its tabs change, its head stays.
 const TEACHER_HEIGHT := 760.0
 ## Our own (§8и.6): the name, the focus, the steps bought.
-const COLOR_OURS := Palette.ALLY
+const COLOR_OURS := KIT.COLOR_OURS
 ## The world's technology (art bible §2.7), dim: the scrap.
 const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
-const COLOR_LOCKED := UiStyle.COLOR_LOCKED
-const COLOR_DONE := Palette.GREEN
+const COLOR_LOCKED := KIT.COLOR_LOCKED
+const COLOR_DONE := KIT.COLOR_DONE
 
-## One width for the three: the engineer's rows (§8м.1, §8л.15) fit a 900 px screen a line each, the lock's
-## «откроется после победы над Трёхликой» a line too.
-const WIDTH := 1560.0
-const PADDING := 16
+## One width for the three (the kit's).
+const WIDTH := KIT.WIDTH
+const PADDING := KIT.PADDING
 ## The panel within the screen, this much off its top and foot; a taller list scrolls (the focus followed, the
 ## wheel, the right stick STICK_SCROLL px a second).
 const SCREEN_MARGIN := 10.0
 const MIN_LIST := 120.0
 const STICK_SCROLL := 900.0
-const ROW_HEIGHT := 25.0
-const ROW_GAP := 1
+const ROW_HEIGHT := KIT.ROW_HEIGHT
+const ROW_GAP := KIT.ROW_GAP
 ## Between the head, its rule, the list and the keys.
 const BLOCK_GAP := 4
 ## The ally's name over his rows.
 const NAME_FONT := UiStyle.FONT_HEADING + 8
-## A row's words this far in from its edges: the inset of its button (UiStyle.row_button).
-const ROW_MARGIN := UiStyle.ROW_MARGIN
+## A row's words this far in from its edges: the inset of its button (the kit's).
+const ROW_MARGIN := KIT.ROW_MARGIN
 ## The parts: a row's line, the teacher's notebook and tabs, the archive's tab, the reset's question.
 const ROW := preload("res://ui/perk_shop_row.gd")
 const NOTEBOOK := preload("res://ui/perk_shop_notebook.gd")
@@ -541,12 +537,12 @@ func _fill(page: Dictionary) -> void:
 	_scrap.text = Strings.of(SCRAP_TEXT) % int(page.get("scrap", 0))
 	_rows.clear()
 	_focusables.clear()
-	clear_box(_list)
+	KIT.clear_box(_list)
 	for info: Dictionary in page.get("rows", []):
 		var id: StringName = info.get("id", &"")
 		_rows[id] = info.duplicate()
 		var button := _row_button(id)
-		_list.add_child(ROW.build(id, info, button))
+		_list.add_child(ROW.build(id, info, button, state_text(info)))
 		_focusables.append(button)
 	var refund := int(page.get("reset", -1))
 	_reset.visible = refund >= 0
@@ -561,7 +557,7 @@ func _fill(page: Dictionary) -> void:
 	if teacher:
 		var tasks: Array = page.get("tasks", [])
 		var pages: Array = page.get("pages", [])
-		_focusables.append_array(_notebook.fill(tasks, pages, open_page))
+		_focusables.append_array(_notebook.fill(tasks, pages))
 	else:
 		_tab = TAB_TASKS
 	_apply_tab()
@@ -724,11 +720,14 @@ func _build_ui() -> void:
 	var column := _build_frame()
 	_build_head(column)
 	# §8ч.3: the teacher's tabs - «Задания · Записки · Картотека», a click one too.
-	_tabs = TABS_STRIP.new(show_tab)
+	_tabs = TABS_STRIP.new()
+	_tabs.picked.connect(show_tab)
 	column.add_child(_tabs)
 	_build_list(column)
 	# The reset's question, in place of the list.
-	_question = QUESTION.new(confirm_reset, cancel_reset)
+	_question = QUESTION.new()
+	_question.confirmed.connect(confirm_reset)
+	_question.cancelled.connect(cancel_reset)
 	column.add_child(_question)
 	_build_reading()
 	_build_foot(column)
@@ -808,12 +807,13 @@ func _build_list(column: VBoxContainer) -> void:
 	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list.add_theme_constant_override(&"separation", ROW_GAP)
 	_main.add_child(_list)
-	_reset = flat_button("Reset", "", UiStyle.FONT_BODY)
+	_reset = KIT.flat_button("Reset", "", UiStyle.FONT_BODY)
 	_reset.custom_minimum_size.y = ROW_HEIGHT + 4.0
 	_reset.pressed.connect(ask_reset)
 	_reset.visible = false
 	_main.add_child(_reset)
-	_notebook = NOTEBOOK.new()
+	_notebook = NOTEBOOK.new(task_line)
+	_notebook.page_picked.connect(open_page)
 	_main.add_child(_notebook)
 	_archive = ARCHIVE.new(self)
 	_archive.item_read.connect(_on_item_read)
@@ -831,7 +831,7 @@ func _build_reading() -> void:
 	_reading_title = UiStyle.label("", UiStyle.FONT_HEADING, COLOR_OURS)
 	_reading_title.name = "PageTitle"
 	_reading.add_child(_reading_title)
-	_reading_text = wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, WIDTH - PADDING * 2.0 - 40.0)
+	_reading_text = KIT.wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, WIDTH - PADDING * 2.0 - 40.0)
 	_reading_text.name = "PageText"
 	_reading.add_child(_reading_text)
 
@@ -849,42 +849,6 @@ func _build_foot(column: VBoxContainer) -> void:
 	# Longer words wrap, never widen the panel.
 	_keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_keys)
-
-
-# --- the screen's widgets, its parts' too ----------------------------------------
-
-## A cell of a row: its words wrapped to its column, in the middle of the line.
-static func cell(text: String, font_size: int, color: Color, width: float) -> Label:
-	var label := wrapped(text, font_size, color, width)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.size_flags_vertical = Control.SIZE_FILL
-	return label
-
-
-static func wrapped(text: String, font_size: int, color: Color, width: float) -> Label:
-	var label := UiStyle.label(text, font_size, color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = width
-	return label
-
-
-## A button framed as a row: the focus and the mouse's hover take it (§8э.2).
-static func flat_button(button_name: String, text: String, font_size: int) -> Button:
-	var button := Button.new()
-	button.name = button_name
-	button.text = text
-	button.focus_mode = Control.FOCUS_ALL
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_size_override(&"font_size", font_size)
-	UiStyle.row_button(button, COLOR_OURS)
-	UiFocus.hover(button)
-	return button
-
-
-static func clear_box(box: Node) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
 
 
 ## Rules §8о.2: the ally's line over the list now ("" with none).

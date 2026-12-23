@@ -1,15 +1,16 @@
-## The notebook's archive tab (PerkShopScreen, §8ч.3): the count and the list of notes or cards in two columns on the
+## The notebook's archive tab (§8ч.3): the count and the list of notes or cards in two columns on the
 ## left (a dot on each unread), the title and text of the one in focus on the right, over a card's picture.
 extends HBoxContainer
 
 ## Item `id` shown for the first time: marked read in its page, its dot off.
 signal item_read(id: String)
 
+const KIT := preload("res://ui/perk_shop_kit.gd")
 const MARKS := preload("res://ui/perk_shop_marks.gd")
 ## An item's button: Note_<id>, Card_<id>.
-const ITEM_PREFIX: Dictionary[StringName, String] = {PerkShopScreen.TAB_NOTES: "Note", PerkShopScreen.TAB_CARDS: "Card"}
+const ITEM_PREFIX: Dictionary[StringName, String] = {KIT.TAB_NOTES: "Note", KIT.TAB_CARDS: "Card"}
 const COUNT_TEXT: Dictionary[StringName, StringName] = {
-	PerkShopScreen.TAB_NOTES: &"ARCHIVE_NOTES_COUNT", PerkShopScreen.TAB_CARDS: &"ARCHIVE_CARDS_COUNT",
+	KIT.TAB_NOTES: &"ARCHIVE_NOTES_COUNT", KIT.TAB_CARDS: &"ARCHIVE_CARDS_COUNT",
 }
 const NO_NOTES := &"ARCHIVE_NO_NOTES"
 ## The list: one column up to this many, two halves past it; an item
@@ -18,7 +19,7 @@ const COLUMN_ROWS := 12
 const ITEM_WIDTH := 300.0
 const COLUMN_GAP := 16
 const GAP := 40
-const TEXT_WIDTH := PerkShopScreen.WIDTH - PerkShopScreen.PADDING * 2.0 - ITEM_WIDTH * 2.0 - COLUMN_GAP - GAP
+const TEXT_WIDTH := KIT.WIDTH - KIT.PADDING * 2.0 - ITEM_WIDTH * 2.0 - COLUMN_GAP - GAP
 ## The card's picture - this big (3:4, the concepts' own), on this dark plate; a card not met yet its picture
 ## darkened to this (a silhouette, no detail).
 const PICTURE_SIZE := Vector2(240.0, 320.0)
@@ -30,8 +31,8 @@ var _kind: StringName = &""
 var _items: Array = []
 var _buttons: Array[Control] = []
 var _shown: String = ""
-## The node a card's render is made under (EnemyPortraits.request).
-var _host: Node
+## The node a card's render is made under (EnemyPortraits.request), the screen's.
+var _render_under: Node
 var _count: Label
 var _columns: HBoxContainer
 var _title: Label
@@ -41,8 +42,8 @@ var _plate: StyleBoxFlat
 var _portrait: TextureRect
 
 
-func _init(host: Node) -> void:
-	_host = host
+func _init(render_under: Node) -> void:
+	_render_under = render_under
 	name = "Archive"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", GAP)
@@ -69,10 +70,10 @@ func _init(host: Node) -> void:
 	text_side.add_theme_constant_override(&"separation", 12)
 	add_child(text_side)
 	_build_picture(text_side)
-	_title = UiStyle.label("", UiStyle.FONT_HEADING, PerkShopScreen.COLOR_OURS)
+	_title = UiStyle.label("", UiStyle.FONT_HEADING, KIT.COLOR_OURS)
 	_title.name = "ItemTitle"
 	text_side.add_child(_title)
-	_text = PerkShopScreen.wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, TEXT_WIDTH)
+	_text = KIT.wrapped("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT, TEXT_WIDTH)
 	_text.name = "ItemText"
 	text_side.add_child(_text)
 
@@ -86,7 +87,7 @@ func _build_picture(text_side: VBoxContainer) -> void:
 	_picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_plate = StyleBoxFlat.new()
 	_plate.bg_color = PICTURE_PLATE
-	_plate.border_color = PerkShopScreen.PICTURE_EDGE
+	_plate.border_color = KIT.PICTURE_EDGE
 	_plate.set_border_width_all(2)
 	_plate.set_corner_radius_all(8)
 	_picture.add_theme_stylebox_override(&"panel", _plate)
@@ -114,7 +115,7 @@ func fill(kind: StringName, items: Array, total: int) -> void:
 	var met := items.filter(func(item: Dictionary) -> bool: return item.get("met", true)).size()
 	_count.text = Strings.of(COUNT_TEXT[kind]) % [met, total]
 	if items.is_empty():
-		_columns.add_child(PerkShopScreen.wrapped(Strings.of(NO_NOTES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, ITEM_WIDTH * 2.0))
+		_columns.add_child(KIT.wrapped(Strings.of(NO_NOTES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, ITEM_WIDTH * 2.0))
 		return
 	var per_column := items.size() if items.size() <= COLUMN_ROWS else ceili(items.size() / 2.0)
 	var column: VBoxContainer = null
@@ -124,7 +125,7 @@ func fill(kind: StringName, items: Array, total: int) -> void:
 			@warning_ignore("integer_division")
 			column.name = "Column%d" % (index / per_column)
 			column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			column.add_theme_constant_override(&"separation", PerkShopScreen.ROW_GAP)
+			column.add_theme_constant_override(&"separation", KIT.ROW_GAP)
 			_columns.add_child(column)
 		var item: Dictionary = items[index]
 		var read: bool = item.get("read", false)
@@ -132,16 +133,16 @@ func fill(kind: StringName, items: Array, total: int) -> void:
 
 
 func _item_button(id: String, title: String, unread: bool) -> Button:
-	var item := PerkShopScreen.flat_button("%s_%s" % [ITEM_PREFIX[_kind], id], title, UiStyle.FONT_BODY)
-	item.custom_minimum_size = Vector2(ITEM_WIDTH, PerkShopScreen.ROW_HEIGHT)
+	var item := KIT.flat_button("%s_%s" % [ITEM_PREFIX[_kind], id], title, UiStyle.FONT_BODY)
+	item.custom_minimum_size = Vector2(ITEM_WIDTH, KIT.ROW_HEIGHT)
 	item.clip_text = true
 	var dot := MARKS.Dot.new()
 	dot.name = "Dot"
 	dot.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	dot.offset_left = -PerkShopScreen.ROW_MARGIN - PerkShopScreen.DOT_RADIUS * 2.0
-	dot.offset_right = -PerkShopScreen.ROW_MARGIN
-	dot.offset_top = -PerkShopScreen.DOT_RADIUS
-	dot.offset_bottom = PerkShopScreen.DOT_RADIUS
+	dot.offset_left = -KIT.ROW_MARGIN - KIT.DOT_RADIUS * 2.0
+	dot.offset_right = -KIT.ROW_MARGIN
+	dot.offset_top = -KIT.DOT_RADIUS
+	dot.offset_bottom = KIT.DOT_RADIUS
 	dot.visible = unread
 	item.add_child(dot)
 	item.focus_entered.connect(_show_item.bind(id))
@@ -151,7 +152,7 @@ func _item_button(id: String, title: String, unread: bool) -> Button:
 
 ## The list emptied, nothing shown.
 func clear() -> void:
-	PerkShopScreen.clear_box(_columns)
+	KIT.clear_box(_columns)
 	_buttons.clear()
 	_shown = ""
 
@@ -217,14 +218,14 @@ func _show_item(id: String) -> void:
 ## A card's picture (EnemyPortraits: its concept once met, else rendered the first time), a silhouette for one not
 ## met; no picture on the notes' tab.
 func _show_picture(id: String, met: bool) -> void:
-	_picture.visible = _kind == PerkShopScreen.TAB_CARDS
+	_picture.visible = _kind == KIT.TAB_CARDS
 	_portrait.texture = null
 	_portrait.modulate = Color.WHITE if met else SILHOUETTE
 	# The elite's plate rimmed red, once met (more red: gold is the allies', art bible §2).
-	_plate.border_color = Palette.DANGER if met and EnemyPortraits.red_rim(StringName(id)) else PerkShopScreen.PICTURE_EDGE
-	if _kind != PerkShopScreen.TAB_CARDS:
+	_plate.border_color = Palette.DANGER if met and EnemyPortraits.red_rim(StringName(id)) else KIT.PICTURE_EDGE
+	if _kind != KIT.TAB_CARDS:
 		return
 	var shown := func(picture: Texture2D) -> void:
 		if _shown == id and is_instance_valid(_portrait):
 			_portrait.texture = picture
-	EnemyPortraits.request(StringName(id), _host, shown, met)
+	EnemyPortraits.request(StringName(id), _render_under, shown, met)
