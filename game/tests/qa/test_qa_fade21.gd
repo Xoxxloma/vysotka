@@ -20,11 +20,9 @@ var _frame: int = 0
 
 
 func _dark() -> ColorRect:
-	var fade: Variant = director.call(&"room_fade") if director.has_method(&"room_fade") else null
-	if fade is Node and is_instance_valid(fade):
-		var dark: Variant = (fade as Node).get(&"dark")
-		if dark is ColorRect:
-			return dark
+	var fade := director.room_fade()
+	if fade != null and is_instance_valid(fade):
+		return fade.dark
 	return null
 
 

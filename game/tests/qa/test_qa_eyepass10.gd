@@ -130,11 +130,11 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(2, &"chain")
 	await physics_frames(2)
-	var loop := _of(&"DrumLoop")
-	check(loop != null and loop.has_method(&"halos"), "control: the fists' halo")
-	if loop != null and loop.has_method(&"halos"):
+	var loop := _of(&"DrumLoop") as DrumLoop
+	check(loop != null, "control: the fists' halo")
+	if loop != null:
 		var sizes: Array = []
-		for halo: Node in loop.call(&"halos"):
+		for halo: Node in loop.halos():
 			for mesh in ([halo] if halo is MeshInstance3D else halo.find_children("*", "MeshInstance3D", true, false)):
 				var inst := mesh as MeshInstance3D
 				if inst.mesh is QuadMesh:
@@ -149,9 +149,9 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 		check(not drum.is_ready(), "control: the drum recharges")
 		drum.advance(drum.cooldown_left() + 0.001)
 		await physics_frames(1)
-		check(bool(loop.call(&"is_flaring")), "§8c.16g a flash as the drum charges")
+		check(loop.is_flaring(), "§8c.16g a flash as the drum charges")
 		await game_seconds(0.4)
-		check(not bool(loop.call(&"is_flaring")), "§8c.16g the flash short (0.3 s)")
+		check(not loop.is_flaring(), "§8c.16g the flash short (0.3 s)")
 	var texts := visible_texts(overlay)
 	var hint := ""
 	for text in texts:
@@ -240,8 +240,8 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 	await _setup(10904)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	var loop := tree.get_first_node_in_group(&"psychosis_loop")
-	drum.call(&"set_psychosis_total", 75.0)
+	var loop := tree.get_first_node_in_group(PsychosisLive.GROUP) as PsychosisLoop
+	drum.set_psychosis_total(75.0)
 	var thickest := 0.0
 	var until := clock.now + 6.0
 	while clock.now < until:
@@ -252,14 +252,14 @@ func test_the_stripes_thinner_and_halved_at_the_boss() -> bool:
 				thickest = maxf(thickest, stripe.size.y)
 	check(thickest > 0.0, "control: stripes at 75")
 	check(thickest <= 13.0 + 0.01, "§8c.16g the stripes at 70+ half as thick: %.1f px at most 13" % thickest)
-	var alone := float(loop.call(&"strength"))
+	var alone := loop.strength()
 	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = _centre + Vector3.FORWARD * 6.0
 	waves.add_child(boss)
 	waves.track(boss)
 	await physics_frames(3)
-	check_near(float(loop.call(&"strength")), alone * 0.5, "§8c.16g at the boss the glitches x0.5", 0.001)
+	check_near(loop.strength(), alone * 0.5, "§8c.16g at the boss the glitches x0.5", 0.001)
 	await finish()
 	return true
 
@@ -274,7 +274,7 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	waves.add_child(boss)
 	waves.track(boss)
 	await physics_frames(5)
-	var caption := _of(&"ShotCaption")
+	var caption := _of(&"ShotCaption") as ShotCaption
 	check(caption != null, "control: the shot's line")
 	if caption == null:
 		await finish()
@@ -297,7 +297,7 @@ func test_the_shot_caption_keeps_off_her_name() -> bool:
 	await _ready_drum()
 	await tap(&"drum_fire")
 	await game_seconds(0.4)
-	var share := float(caption.call(&"height_share"))
+	var share := caption.height_share()
 	check(absf(share - name_share) >= 0.12 - 0.001, "§8c.16g the shot's line off her name: the line at %.2f, her name at %.2f" % [share, name_share])
 	check(share > name_share, "§8c.16g the line goes below her name (%.2f under %.2f)" % [share, name_share])
 	await finish()

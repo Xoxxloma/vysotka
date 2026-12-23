@@ -14,7 +14,8 @@ extends "res://tests/qa/qa_base.gd"
 ## §8яэ.4: kadr/ring_damage 16, kadr/ring_warn 0.5.
 const RING_DAMAGE := 16.0
 const RING_TAG := &"kadr_circular"
-const RING_GROUP := &"kadr_circulars"
+const KadrCircular := preload("res://enemies/kadr_circular.gd")
+const RING_GROUP := KadrCircular.GROUP
 ## §8ях.11а: chief/dizzy 1.2.
 const DIZZY_SEC := 1.2
 ## §2а.11 (73.3): break/office_hits 3, break/office_hits_big 5 from 4 m².
@@ -62,13 +63,13 @@ func _ring_hits_from(from: int) -> Array[float]:
 
 
 ## The next ring of his (it comes out of «Циркуляр», С7/С8); null none within `most` s.
-func _next_ring(kadr: Node3D, most: float, seen: Array) -> Node3D:
+func _next_ring(kadr: Node3D, most: float, seen: Array) -> KadrCircular:
 	var until := clock.now + most
 	while clock.now < until and is_instance_valid(kadr):
 		for node in tree.get_nodes_in_group(RING_GROUP):
 			if not seen.has(node.get_instance_id()):
 				seen.append(node.get_instance_id())
-				return node as Node3D
+				return node as KadrCircular
 		await physics_frames(1)
 	return null
 
@@ -100,7 +101,7 @@ func test_the_circular_strikes_who_stands_and_a_dash_goes_through() -> bool:
 	place_player(spot)
 	var from := player_hits.size()
 	var hp := player.health.hp
-	while is_instance_valid(ring) and float(ring.call(&"reach")) < flat_distance(ring.get(&"centre"), player.global_position) + 1.5:
+	while is_instance_valid(ring) and ring.reach() < flat_distance(ring.get(&"centre"), player.global_position) + 1.5:
 		await physics_frames(1)
 	var hits := _ring_hits_from(from)
 	var took := 0.0
@@ -125,8 +126,8 @@ func test_the_circular_strikes_who_stands_and_a_dash_goes_through() -> bool:
 		var done := false
 		while is_instance_valid(ring) and not done:
 			var centre: Vector3 = ring.get(&"centre")
-			var gap := flat_distance(centre, player.global_position) - float(ring.call(&"reach"))
-			if bool(ring.call(&"is_moving")) and gap < 1.0 and gap > 0.2:
+			var gap := flat_distance(centre, player.global_position) - ring.reach()
+			if ring.is_moving() and gap < 1.0 and gap > 0.2:
 				aim_at(centre)
 				await tap(&"dash")
 				dashed = true

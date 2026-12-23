@@ -171,7 +171,7 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 	keyboard_device()
 	await physics_frames(5)
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == &"capital":
+		if director.decree_id() == &"capital":
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -182,8 +182,8 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
-	check_eq(StringName(director.call(&"decree_id")), &"capital", "control: «Капремонт» in a fighting room (%s)" % room_label())
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), &"capital", "control: «Капремонт» in a fighting room (%s)" % room_label())
+	var decree := director.decree()
 	if decree == null:
 		return pits
 	var until := clock.now + 3.0
@@ -212,7 +212,7 @@ func _capital_pits(run_seed: int) -> Array[Rect2]:
 			place_player(stand)
 		await game_seconds(0.25)
 	await game_seconds(1.0)
-	decree.call(&"cleared")
+	decree.cleared()
 	await physics_frames(2)
 	var sections: Array = (decree.get(&"sections") as Array).duplicate()
 	var fallen: Array = (decree.get(&"fallen") as Array).duplicate()
@@ -280,7 +280,7 @@ func test_a_fall_after_a_dash_through_a_thing_puts_him_on_open_floor() -> bool:
 			await physics_frames(1)
 			if i == 2:
 				Input.action_release(&"dash")
-			var safe: Vector3 = player.call(&"safe_point")
+			var safe: Vector3 = player.safe_point()
 			if safe != Vector3.INF and player.blocking_body(safe) != null:
 				safe_inside += 1
 			if falls.size() > before and not player.is_dashing():

@@ -31,9 +31,9 @@ func _drawn_on(from: Vector3, to: Vector3) -> Array[String]:
 			continue
 		var tri := _tri(m.mesh)
 		var crossed := true
-		if tri != null and tri.has_method(&"intersect_segment"):
+		if tri != null:
 			var local := m.global_transform.affine_inverse()
-			var hit: Dictionary = tri.call(&"intersect_segment", local * from, local * to)
+			var hit: Dictionary = tri.intersect_segment(local * from, local * to)
 			crossed = not hit.is_empty()
 		if crossed:
 			out.append(String(arena.get_path_to(m)))
@@ -45,8 +45,8 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 	no_hit_stop()
 	await stage()
 	var camera := tree.root.get_camera_3d()
-	var rig := camera.get_parent() if camera != null else null
-	check(rig != null and rig.has_method(&"snap_to_target"), "control: the game's camera rig")
+	var rig: CameraRig = camera.get_parent() as CameraRig if camera != null else null
+	check(rig != null, "control: the game's camera rig")
 	var spots := 0
 	var masses := 0
 	var tops: Array[String] = []
@@ -63,7 +63,7 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 			arena.build(layout)
 			await physics_frames(2)
 			camera = tree.root.get_camera_3d()
-			rig = camera.get_parent()
+			rig = camera.get_parent() as CameraRig
 			for o: int in mine:
 				masses += 1
 				var rect := layout.obstacles[o]
@@ -78,7 +78,7 @@ func test_one_close_behind_a_mass_is_seen_from_his_waist() -> bool:
 					place_player(spot)
 					aim(Vector3.BACK)
 					await physics_frames(1)
-					rig.call(&"snap_to_target")
+					rig.snap_to_target()
 					var eye := camera.global_position
 					spots += 1
 					for height: float in [WAIST, CROWN]:

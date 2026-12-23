@@ -158,7 +158,7 @@ func test_vzvod_outside_tsiatim_s_floor() -> bool:
 
 func _pool() -> Array[String]:
 	var out: Array[String] = []
-	for id: Variant in _perks().call(&"augment_pool"):
+	for id: StringName in MetaPerks.augment_pool():
 		out.append(String(id))
 	out.sort()
 	return out
@@ -175,7 +175,7 @@ static func _names(ids: Array[StringName]) -> Array[String]:
 ## The run's pool, fixed at the exit from the shelter (director.run_augment_pool()).
 func _run_pool() -> Array[String]:
 	var out: Array[String] = []
-	for id: Variant in director.call(&"run_augment_pool"):
+	for id: StringName in director.run_augment_pool():
 		out.append(String(id))
 	out.sort()
 	return out
@@ -213,7 +213,7 @@ func test_bought_in_the_shelter_acts_this_run() -> bool:
 	_fresh(300)
 	await start_main(17035, SHELTER)
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
+	check(director.in_basement(), "control: the run opens in the shelter")
 	var base := Tuning.default_of(&"player/max_hp")
 	check(_buy(&"health") and _buy(&"mod_arson"), "control: «Здоровье» 1 and «Керогаз» bought in the shelter")
 	check(await _out(), "control: through the door to room 1")
@@ -234,10 +234,10 @@ func _out() -> bool:
 	await physics_frames(3)
 	await tap(&"interact")
 	var until := clock.now + 3.0
-	while bool(director.call(&"in_basement")) and clock.now < until:
+	while director.in_basement() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(3)
-	return not bool(director.call(&"in_basement")) and int(director.run.room) == 1
+	return not director.in_basement() and int(director.run.room) == 1
 
 
 # --- 3, 5, 6: buying and the reset ---------------------------------------------------------
@@ -248,7 +248,7 @@ func test_no_one_run_buys() -> bool:
 	_fresh(200)
 	await start_main(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "§8л.4 the run opens in the shelter, not «Перед подъёмом»")
+	check(director.in_basement(), "§8л.4 the run opens in the shelter, not «Перед подъёмом»")
 	var place: Node = _places().get(&"engineer")
 	if place != null:
 		place_player(TRIO.ask_place(place, &"talk_from"))
@@ -268,7 +268,7 @@ func test_no_one_run_buys() -> bool:
 		await game_seconds(0.5)
 		await to_the_choice()
 		check(_offer().begins_with("E — купить"), "§8л.4 meta/perks 0: the one-run buy as before: %s" % _offer())
-		check(_screen() == null or not bool(_screen().call(&"is_open")), "§8л.4 and no screen of purchases")
+		check(_screen() == null or not (_screen() as PerkShopScreen).is_open(), "§8л.4 and no screen of purchases")
 	await finish()
 	_gone()
 	return true

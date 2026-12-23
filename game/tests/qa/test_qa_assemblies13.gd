@@ -4,9 +4,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const CATALOG := "res://rooms/kits/assemblies.gd"
-const KIT := "res://rooms/kits/kit.gd"
-const PROP_SCALE := "res://rooms/prop_scale.gd"
 
 ## Rules 8d.6: name -> [theme, size, «к стене», «укрытие», «С»].
 const TABLE := {
@@ -77,27 +74,23 @@ const SLACK := 0.05
 var _textures: Dictionary = {}
 
 
-func _catalog() -> GDScript:
-	return load(CATALOG) as GDScript
-
-
 func _names() -> Array:
-	return _catalog().get_script_constant_map().get("NAMES", [])
+	return Assemblies.NAMES
 
 
 func _info(name: String) -> Dictionary:
-	return _catalog().call(&"info", name)
+	return Assemblies.info(name)
 
 
 func _footprint(name: String) -> Rect2:
-	return _catalog().call(&"footprint", name)
+	return Assemblies.footprint(name)
 
 
 ## Variant `variant` of `name` as the game builds it by `seed`, under `holder` at its
 ## origin.
 func _build(name: String, variant: int, holder: Node3D, seed: int = 13100) -> Kit:
-	var scale: float = (load(PROP_SCALE) as GDScript).call(&"of_kit", name)
-	var kit: Kit = (load(KIT) as GDScript).call(&"make", name, seed + variant, scale, variant)
+	var scale: float = PropScale.of_kit(name)
+	var kit: Kit = Kit.make(name, seed + variant, scale, variant)
 	if kit != null:
 		holder.add_child(kit)
 	return kit

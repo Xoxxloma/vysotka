@@ -11,7 +11,6 @@ const CALM := {
 const STEP_2 := {&"upgrade/styles_step": 2.0}
 ## The game's power and the loop's recharge (§8ян.7) for the maximal builds.
 const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"meta/perks": 1.0, &"meta/enabled": 1.0}
-const PERKS_PATH := "res://run/meta_perks.gd"
 var META_PATH: String = qa_meta_path("step2_44")
 const FIRST_BLOW := 10.0
 const CREEP_RADIUS := 0.4
@@ -57,7 +56,7 @@ func _fresh(steps: Dictionary = {}) -> void:
 	MetaStore.path = META_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	for id: StringName in steps:
-		load("res://core/save/meta_store.gd").call(&"set_steps", id, int(steps[id]))
+		MetaStore.set_steps(id, int(steps[id]))
 
 
 func _gone() -> void:
@@ -141,13 +140,13 @@ func test_no_caps_at_step_2_and_step_1_as_before() -> bool:
 func _an_offer() -> Array:
 	await clear_room(120.0)
 	await physics_frames(5)
-	for pickup: Node3D in director.call(&"get_upgrade_pickups"):
+	for pickup: Node3D in director.get_upgrade_pickups():
 		place_player(pickup.global_position + Vector3(0.6, 0.0, 0.0))
 		await physics_frames(2)
 		await tap(&"interact")
 		await physics_frames(3)
 		if director.state == RunDirector.State.CHOOSE:
-			return director.call(&"offered_upgrades")
+			return director.offered_upgrades()
 	return []
 
 
@@ -227,7 +226,7 @@ func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	_fresh({&"cock": 3, &"servo": 3})
 	await _start(44641, GAME.merged(STEP_2, true))
-	load(PERKS_PATH).call(&"apply")
+	MetaPerks.apply()
 	# «Рекуператор» ур. 2 - its 0.45 s at 1.5.
 	await _apply({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"recuperator": 2})
 	var keeper := await _enemy(&"creep", player.global_position - _inward() * 9.0)
@@ -293,7 +292,7 @@ func test_the_incoming_damage_in_each_style_not_under_minus_66() -> bool:
 	for row: Array in rows:
 		_fresh({&"guard": 3})
 		await _start(44651 + rows.find(row), GAME.merged(STEP_2, true))
-		load(PERKS_PATH).call(&"apply")
+		MetaPerks.apply()
 		await _apply(row[1])
 		var far := await _enemy(&"creep", player.global_position + _inward() * 6.0)
 		await game_seconds(0.8)

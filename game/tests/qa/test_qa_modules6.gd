@@ -15,24 +15,13 @@ const QUIET := {
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
-func _meta() -> Script:
-	return global_script(&"MetaStore")
-
-
 func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	_meta().set(&"path", META_PATH)
+	MetaStore.path = META_PATH
 
 
 func _drop_test_meta() -> void:
-	_meta().set(&"path", "")
+	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
@@ -43,7 +32,7 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 	rng.seed = 6501
 	var seen: Dictionary = {}
 	for i in 200:
-		var id: StringName = director.call(&"tier_module", rng)
+		var id: StringName = director.tier_module(rng)
 		seen[id] = true
 	var ids: Array = seen.keys()
 	ids.sort()
@@ -62,10 +51,9 @@ func test_an_elite_s_module_is_one_the_drum_does_not_hold() -> bool:
 ## 14: the scrap is kept between launches (its own file in the test).
 func test_the_scrap_is_kept_between_launches() -> bool:
 	_use_test_meta()
-	var meta := _meta()
-	var before := float(meta.call(&"scrap"))
-	meta.call(&"add_scrap", 15)
-	check_near(float(meta.call(&"scrap")), before + 15.0, "§8a.14 the scrap adds up")
+	var before := float(MetaStore.scrap())
+	MetaStore.add_scrap(15)
+	check_near(float(MetaStore.scrap()), before + 15.0, "§8a.14 the scrap adds up")
 	var config := ConfigFile.new()
 	check_eq(config.load(META_PATH), OK, "§8a.14 it is written to its file")
 	check_near(float(config.get_value("meta", "scrap", -1)), before + 15.0, "§8a.14 the file holds it ([meta] scrap)")

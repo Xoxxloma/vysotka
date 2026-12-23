@@ -7,6 +7,7 @@ const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
 ## A decree's name, sign and amber (§8ям.2-3).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
+const DecreeHud := preload("res://ui/decree_hud.gd")
 const PLATE_SEC := 3.0
 ## The bigger plate: 5 s, its sign 96 px, its name in the title's font, its rule in the heading's, centred at
 ## the top; the mark by the wave counter pulsing its first 2 s - the mark's own first 2 s, shown once the plate
@@ -38,11 +39,11 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.ORDER.find(&"crowding") + 1)}, true))
 	no_hit_stop()
 	await physics_frames(3)
-	var hud: Node = overlay.get(&"decree_hud")
+	var hud := overlay.decree_hud as DecreeHud
 	check(hud != null, "control: the overlay's decree plate")
 	# The first room the decree takes (an ordinary fighting one): its first wave - the decree begins with it.
 	for step in 5:
-		if StringName(director.call(&"decree_id")) != &"":
+		if director.decree_id() != &"":
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -54,16 +55,16 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 			break
 		await physics_frames(3)
 	var until := clock.now + 6.0
-	while (hud == null or String(hud.call(&"plate_text")).is_empty()) and clock.now < until:
+	while (hud == null or hud.plate_text().is_empty()) and clock.now < until:
 		await physics_frames(1)
 	var began := clock.now
-	check_eq(StringName(director.call(&"decree_id")), &"crowding", "control: «Уплотнение» in a fighting room (decree/force 2), room %d" % int(director.run.room))
+	check_eq(director.decree_id(), &"crowding", "control: «Уплотнение» in a fighting room (decree/force 2), room %d" % int(director.run.room))
 	var name := ui_text(&"DECREE_CROWDING_NAME")
 	var rule := ui_text(&"DECREE_CROWDING_RULE")
 	if hud != null:
-		var plate := String(hud.call(&"plate_text"))
+		var plate := hud.plate_text()
 		check(plate.contains(name) and plate.contains(rule), "§8ям.3 the plate: its name and rule: «%s»" % plate.replace("\n", " / "))
-		_no_signal(hud.call(&"plate") as Node, "the plate")
+		_no_signal(hud.plate(), "the plate")
 	# The boards' line.
 	var lines: Array[String] = []
 	for n in range(1, 6):
@@ -86,14 +87,14 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	var plate_sec := await _plate_33(hud, began)
 	await _wait_until(began + plate_sec + 0.3)
 	if hud != null:
-		check_eq(String(hud.call(&"plate_text")), "", "§8ям.3 the plate gone after %.0f s" % plate_sec)
+		check_eq(hud.plate_text(), "", "§8ям.3 the plate gone after %.0f s" % plate_sec)
 		check(director.state == RunDirector.State.FIGHT, "control: the fight still on")
-		check_eq(String(hud.call(&"mark_text")), name, "§8ям.3 its name by the wave counter while the fight goes on")
-		_no_signal(hud.call(&"mark") as Node, "the mark")
+		check_eq(hud.mark_text(), name, "§8ям.3 its name by the wave counter while the fight goes on")
+		_no_signal(hud.mark(), "the mark")
 	await clear_room()
 	await physics_frames(10)
 	if hud != null:
-		check_eq(String(hud.call(&"mark_text")), "", "§8ям.3 the room cleared: no mark")
+		check_eq(hud.mark_text(), "", "§8ям.3 the room cleared: no mark")
 	# 8yam.5: the room's record - the run's log and the playtest's.
 	var snapshot: Dictionary = (main.get(&"run_log") as RunLog).snapshot()
 	var logged: Array = snapshot.get("rooms", [])
@@ -122,24 +123,24 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 ## The plate's time: 8yam.3's 3 s; with the bigger plate in the game (the HUD's mark_pulsing()) 5 s - still up
 ## 3.5 s in (from `began`, the plate's coming), no pulse while it is up; once it has gone the mark pulsing
 ## (within 1 s), still at 1.5 s, not after 2.3 s.
-func _plate_33(hud: Node, began: float) -> float:
-	if hud == null or not hud.has_method(&"mark_pulsing"):
+func _plate_33(hud: DecreeHud, began: float) -> float:
+	if hud == null:
 		return PLATE_SEC
 	await physics_frames(10)
 	_check_plate_33(hud)
 	await _wait_until(began + PLATE_SEC + 0.5)
-	check(not String(hud.call(&"plate_text")).is_empty(), "33.9 the plate still up 3.5 s in (5 s now)")
-	check(not bool(hud.call(&"mark_pulsing")), "33.9 no pulse while the plate is up")
+	check(not hud.plate_text().is_empty(), "33.9 the plate still up 3.5 s in (5 s now)")
+	check(not hud.mark_pulsing(), "33.9 no pulse while the plate is up")
 	await _wait_until(began + PLATE_SEC_33)
 	var until := clock.now + 1.0
-	while not bool(hud.call(&"mark_pulsing")) and clock.now < until and not tree.paused:
+	while not hud.mark_pulsing() and clock.now < until and not tree.paused:
 		await physics_frames(1)
 	var from := clock.now
-	check(bool(hud.call(&"mark_pulsing")), "33.9 the mark pulsing as it comes after the plate (%.2f s in)" % (from - began))
+	check(hud.mark_pulsing(), "33.9 the mark pulsing as it comes after the plate (%.2f s in)" % (from - began))
 	await _wait_until(from + MARK_PULSE_SEC - 0.5)
-	check(bool(hud.call(&"mark_pulsing")), "33.9 the mark still pulsing 1.5 s into its showing")
+	check(hud.mark_pulsing(), "33.9 the mark still pulsing 1.5 s into its showing")
 	await _wait_until(from + MARK_PULSE_SEC + 0.3)
-	check(not bool(hud.call(&"mark_pulsing")), "33.9 the mark still after its first 2 s")
+	check(not hud.mark_pulsing(), "33.9 the mark still after its first 2 s")
 	return PLATE_SEC_33
 
 
@@ -152,8 +153,8 @@ func _wait_until(at: float) -> void:
 
 ## The bigger plate: its sign at least 96 px, its name in the title's font (UiStyle.FONT_TITLE) over its rule in the
 ## heading's (FONT_HEADING), its middle at the middle of the screen's width, in its top quarter.
-func _check_plate_33(hud: Node) -> void:
-	var plate := hud.call(&"plate") as Control
+func _check_plate_33(hud: DecreeHud) -> void:
+	var plate := hud.plate()
 	if plate == null:
 		check(false, "control: 33.9 the plate's node")
 		return
@@ -189,7 +190,7 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 	var next_room: Array = []
 	for step in 14:
 		await physics_frames(3)
-		var here := StringName(director.call(&"decree_id"))
+		var here := director.decree_id()
 		if here != &"":
 			met.append(here)
 		if not next_room.is_empty():
@@ -207,8 +208,8 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 		for door in arena.get_doors():
 			if door.is_open():
 				open.append(door)
-		for door in open:
-			var shown: Array = door.call(&"get_decrees")
+		for door: Door in open:
+			var shown: Array = door.get_decrees()
 			for id: StringName in shown:
 				var sign := door.find_child("Decree_%s" % id, true, false)
 				if sign == null:
@@ -224,9 +225,9 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 			if expecting and not expected.is_empty():
 				problems.append("before room %d: the door's signs %s not met behind it" % [int(director.run.room), expected])
 			forks += 1
-			for door in open:
-				var line := String(door.call(&"get_scout"))
-				var shown: Array = door.call(&"get_decrees")
+			for door: Door in open:
+				var line := door.get_scout()
+				var shown: Array = door.get_decrees()
 				if not line.is_empty():
 					scouted += 1
 					for id: StringName in shown:
@@ -239,7 +240,7 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 					take = door
 		if take == null:
 			break
-		var signs: Array = take.call(&"get_decrees")
+		var signs: Array = take.get_decrees()
 		if open.size() >= 2:
 			expected.assign(signs)
 			expecting = true

@@ -40,9 +40,9 @@ func _trophy_after_her(seconds: float) -> bool:
 		return false
 	kill(boss)
 	until = clock.now + seconds
-	while director.call(&"trophy_pickup") == null and clock.now < until:
+	while director.trophy_pickup() == null and clock.now < until:
 		await physics_frames(1)
-	return director.call(&"trophy_pickup") != null
+	return director.trophy_pickup() != null
 
 
 ## 1: two tiers - the Trio is not the last boss: her trophy lies there; one tier and no roof - she is
@@ -52,7 +52,7 @@ func test_a_trophy_only_while_the_run_goes_on() -> bool:
 	await start_main(21901, AT_BOSS.merged({&"run/tiers": 2.0}, true))
 	no_hit_stop()
 	catch_restarts()
-	check(not bool(director.call(&"is_last_boss")), "control: two tiers - the Trio not the last boss")
+	check(not director.is_last_boss(), "control: two tiers - the Trio not the last boss")
 	check(await _trophy_after_her(10.0), "§8щ.1 the run goes on: her trophy («ТРОФЕЙ») after her fall")
 	await finish()
 	_done()
@@ -61,7 +61,7 @@ func test_a_trophy_only_while_the_run_goes_on() -> bool:
 	await start_main(21902, AT_BOSS.merged({&"run/tiers": 1.0, &"run/roof": 0.0}, true))
 	no_hit_stop()
 	catch_restarts()
-	check(bool(director.call(&"is_last_boss")), "control: one tier - the Trio the run's last boss")
+	check(director.is_last_boss(), "control: one tier - the Trio the run's last boss")
 	check(not await _trophy_after_her(8.0), "§8щ.1, §8щ.5 (M) the run's last boss: no trophy")
 	await finish()
 	_done()

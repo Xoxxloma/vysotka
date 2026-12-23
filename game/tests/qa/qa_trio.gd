@@ -18,14 +18,14 @@ func _places() -> Dictionary:
 	return out
 
 
-## The figure of a place: the node with work_clips() (the place itself or a child).
+## The figure of a place: the node with work_clips() - an AllyFigure or an AllyLook (the place itself or a child).
 static func figure_of(place: Node) -> Node3D:
 	if place == null:
 		return null
-	if place.has_method(&"work_clips"):
+	if place is AllyFigure or place is AllyLook:
 		return place as Node3D
 	for node in place.find_children("*", "", true, false):
-		if node.has_method(&"work_clips"):
+		if node is AllyFigure or node is AllyLook:
 			return node as Node3D
 	return null
 
@@ -41,7 +41,7 @@ static func ask_place(place: Node, method: StringName, args: Array = []) -> Vari
 
 
 func _in_basement() -> bool:
-	return bool(director.call(&"in_basement"))
+	return director.in_basement()
 
 
 func _flat_local(point: Vector3) -> Vector2:

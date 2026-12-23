@@ -2,7 +2,6 @@
 ## damage, true damage, heals, a tier walked and the vents task (the shop's rows in test_qa_meta18).
 extends "res://tests/qa/qa_meta.gd"
 
-const TASKS_PATH := "res://run/teacher_tasks.gd"
 const VENT := "§8м-vent"
 const KAMIKAZE := preload("res://enemies/kamikaze.tscn")
 ## «Защита» at three (§8л), «Демпфер» (§8б.16).
@@ -31,7 +30,7 @@ func test_the_armour_s_steps_full_at_the_door() -> bool:
 	_fresh(2000)
 	await start_main(18001, SHELTER)
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
+	check(director.in_basement(), "control: the run opens in the shelter")
 	check_near(_max_armor(), 0.0, "§8м.2 nothing bought: no armour")
 	check(_buy(&"armor"), "control: «Броня» bought in the shelter")
 	check(await _out(), "control: through the door to room 1")
@@ -42,7 +41,7 @@ func test_the_armour_s_steps_full_at_the_door() -> bool:
 		await _refill()
 		check_near(_max_armor(), _armor_total(step), "§8м.2 «Броня» %d: %.0f" % [step, _armor_total(step)])
 	check(not _buy(&"armor"), "§8м.2 four steps, no fifth")
-	_perks().call(&"reset")
+	MetaPerks.reset()
 	await _lay()
 	check_near(_max_armor(), 0.0, "§8м the reset: no armour")
 	await finish()
@@ -70,10 +69,10 @@ func _out() -> bool:
 	await physics_frames(3)
 	await tap(&"interact")
 	var until := clock.now + 3.0
-	while bool(director.call(&"in_basement")) and clock.now < until:
+	while director.in_basement() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(3)
-	return not bool(director.call(&"in_basement")) and int(director.run.room) == 1
+	return not director.in_basement() and int(director.run.room) == 1
 
 
 ## 2 (the armour before the scales): a blow - «Заслон» and «Панцирь» take it whole, then «Защита» and «Демпфер»,
@@ -131,13 +130,13 @@ func test_the_order_of_damage() -> bool:
 ## A kamikaze 2 m from the hero blows.
 func _blast() -> void:
 	var at := player.global_position + Vector3.RIGHT * 2.0
-	var kamikaze := _placed(KAMIKAZE, at)
+	var kamikaze := _placed(KAMIKAZE, at) as Kamikaze
 	var until := clock.now + 1.5
 	while not kamikaze.is_active() and clock.now < until:
 		await physics_frames(1)
 	kamikaze.global_position = at
 	await physics_frames(1)
-	kamikaze.call(&"blow")
+	kamikaze.blow()
 	await physics_frames(2)
 
 
@@ -183,14 +182,14 @@ func test_a_blow_all_in_the_armour_is_a_blow() -> bool:
 	Input.action_press(&"grab")
 	await physics_frames(2)
 	Input.action_release(&"grab")
-	check(strike != null and bool(strike.call(&"is_winding_up")), "control: the strong strike winds up")
+	check(strike != null and strike.is_winding_up(), "control: the strong strike winds up")
 	var hits := player_hits.size()
 	var at := player.global_position
 	await _blow(5.0, source, Vector3.RIGHT, 6.0)
 	check_near(_armor(), _armor_total(2) - 5.0, "control: the blow of 5 all in the armour of 12")
 	check_near(player.health.hp, max_hp, "control: the health untouched")
 	check_eq(player_hits.size() - hits, 1, "§8м.2 Events.player_hit for a blow all in the armour")
-	check(strike != null and not bool(strike.call(&"is_winding_up")), "§8м.2 it breaks the strike's windup off (§8в.1)")
+	check(strike != null and not strike.is_winding_up(), "§8м.2 it breaks the strike's windup off (§8в.1)")
 	check(player.health.invulnerable, "§8м.2 the i-frames after it")
 	await _blow(5.0, source)
 	check_near(_armor(), _armor_total(2) - 5.0, "§8м.2 a second blow in the i-frames does nothing")
@@ -278,7 +277,7 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 	# §8яц.9: the armour restored in rest rooms only - as he left the room before.
 	var left := _max_armor()
 	for step in 30:
-		var type := String(director.call(&"room_type"))
+		var type := String(director.room_type())
 		types.append(type)
 		var full := step == 0 or type == "rest" or type == "rest_boss"
 		check_near(_armor(), _max_armor() if full else left, "§8м.2 with §8яц.9 room %s (%s): %s" % [room_label(), type, "full at its start (the shelter's door, a rest)" if full else "not refilled, as he left the room before"])
@@ -289,7 +288,7 @@ func test_a_tier_walked_the_armour_full_in_every_room_and_the_boss_s_door() -> b
 			await clear_room(120.0)
 			down += deaths.size() - before
 			await physics_frames(5)
-		check_eq(int(director.call(&"feed_kills")), down, "§8м.5 «Подпитка» counts through the rooms: %d down by %s" % [down, room_label()])
+		check_eq(director.feed_kills(), down, "§8м.5 «Подпитка» counts through the rooms: %d down by %s" % [down, room_label()])
 		var armor_before := _armor()
 		await _blow(5.0)
 		check_near(_armor(), maxf(armor_before - 5.0, 0.0), "control: the armour dented in %s" % room_label())
@@ -338,7 +337,7 @@ func test_the_vents_task_failed_by_the_armour() -> bool:
 	await start_main(18110, WALK)
 	no_hit_stop()
 	await physics_frames(3)
-	var active: Array = load(TASKS_PATH).call(&"active_ids")
+	var active: Array = TeacherTasks.active_ids()
 	check(active.has(&"drill_vent"), "control: the vents' task active: %s" % [active])
 	# Each segment of the vents walked: [dented in it, the task done when it ended]. The run
 	# may open on the vents' path (seed 18110 does): the first segment is judged too.
@@ -347,7 +346,7 @@ func test_the_vents_task_failed_by_the_armour() -> bool:
 	var dented := false
 	var paths := [Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS]
 	for step in 40:
-		var type := String(director.call(&"room_type"))
+		var type := String(director.room_type())
 		if type == "boss":
 			break
 		var fight := director.state == RunDirector.State.FIGHT

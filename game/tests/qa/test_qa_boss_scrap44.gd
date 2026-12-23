@@ -34,7 +34,7 @@ func _boss() -> Enemy:
 func _until_phase(boss: Enemy, phase: int, seconds: float) -> void:
 	var until := clock.now + seconds
 	while is_instance_valid(boss) and int(boss.get(&"phase")) < phase and clock.now < until:
-		drum.call(&"set_psychosis_total", PSYCHOSIS)
+		drum.set_psychosis_total(PSYCHOSIS)
 		for enemy in waves.get_enemies():
 			if enemy != boss and is_instance_valid(enemy) and (enemy as Enemy).is_active():
 				kill(enemy)
@@ -54,7 +54,7 @@ func test_her_phases_and_her_fall_pay_25_each() -> bool:
 		Events.boss_scrap.disconnect(_on_boss_scrap)
 		await finish()
 		return true
-	drum.call(&"set_psychosis_total", PSYCHOSIS)
+	drum.set_psychosis_total(PSYCHOSIS)
 	var scrap := int(director.run.scrap)
 	var said := captions.size()
 	# Phase 2: after phase 1's three turns.

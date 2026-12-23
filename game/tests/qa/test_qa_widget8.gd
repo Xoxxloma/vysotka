@@ -34,8 +34,8 @@ func _drop_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 
 
-func _widget() -> Node:
-	return overlay.hud.call(&"get_drum_widget") if overlay.hud.has_method(&"get_drum_widget") else overlay.hud.get(&"drum_widget")
+func _widget() -> DrumWidget:
+	return overlay.hud.drum_widget
 
 
 func _inward() -> Vector3:
@@ -52,12 +52,12 @@ func _shoot() -> void:
 
 
 ## The centre's line, as one line.
-func _next(widget: Node) -> String:
-	return String(widget.call(&"next_text")).replace("\n", " ")
+func _next(widget: DrumWidget) -> String:
+	return widget.next_text().replace("\n", " ")
 
 
 ## «дальше: «Имя»» naming `id`: the name in «» is the start of its title (its short name).
-func _names(widget: Node, id: StringName) -> bool:
+func _names(widget: DrumWidget, id: StringName) -> bool:
 	var text := _next(widget)
 	var title := ModuleDb.get_def(id).title
 	if not text.begins_with("дальше: «") or not text.ends_with("»"):
@@ -81,42 +81,36 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 		return true
 	# The start: the wave, five empty (§8яу.1: no seventh, cursed one).
 	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 six chambers")
-	check_eq(widget.call(&"frame_of", 0), CardKind.ACTIVE, "§8b.20 chamber 1, the wave: the active frame")
+	check_eq(widget.frame_of(0), CardKind.ACTIVE, "§8b.20 chamber 1, the wave: the active frame")
 	for chamber in range(1, 6):
-		check_eq(widget.call(&"frame_of", chamber), &"empty", "§8b.20 chamber %d: empty" % (chamber + 1))
-	check_eq(String(widget.call(&"chamber_text", 0)).to_lower(), ModuleDb.get_def(&"wave").title.left(3).to_lower(), "§8b.20 (fc37dc9) on the wave's chamber the first three letters of «%s»" % ModuleDb.get_def(&"wave").title)
-	var empty: Color = widget.call(&"chamber_color", 3)
+		check_eq(widget.frame_of(chamber), &"empty", "§8b.20 chamber %d: empty" % (chamber + 1))
+	check_eq(widget.chamber_text(0).to_lower(), ModuleDb.get_def(&"wave").title.left(3).to_lower(), "§8b.20 (fc37dc9) on the wave's chamber the first three letters of «%s»" % ModuleDb.get_def(&"wave").title)
+	var empty: Color = widget.chamber_color(3)
 	check(empty.s < 0.25, "§8b.20 an empty chamber is grey: saturation %.2f" % empty.s)
-	var loaded: Color = widget.call(&"chamber_color", 0)
+	var loaded: Color = widget.chamber_color(0)
 	check(loaded.h > 0.40 and loaded.h < 0.56, "§8b.20/§10.8 the wave's chamber is the hero's turquoise: hue %.2f" % loaded.h)
 	check(_names(widget, &"wave"), "§8b.20 the centre: «дальше: «Имя»» of the wave: «%s»" % _next(widget))
-	check_eq(int(widget.call(&"highlighted_chamber")), drum.drum.shot_chamber(), "§8b.20 the chamber under the hammer is the one ringed")
+	check_eq(widget.highlighted_chamber(), drum.drum.shot_chamber(), "§8b.20 the chamber under the hammer is the one ringed")
 	# A passive and an active in: the nut, three letters, «дальше: осечка».
 	drum.install(1, &"kinetic")
 	drum.install(2, &"lunge")
 	await physics_frames(2)
-	check_eq(widget.call(&"frame_of", 1), CardKind.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
-	check_eq(String(widget.call(&"chamber_text", 1)).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
+	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
+	check_eq(widget.chamber_text(1).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
 	await _shoot()
 	check_eq(_next(widget), "дальше: осечка", "§8b.20 the passive next: «дальше: осечка»")
-	check_eq(int(widget.call(&"highlighted_chamber")), 1, "§8b.20 the passive's chamber is ringed")
+	check_eq(widget.highlighted_chamber(), 1, "§8b.20 the passive's chamber is ringed")
 	await _shoot()
 	check(_names(widget, &"lunge"), "§8b.20 the lunge next: «дальше: «%s»»: «%s»" % [ModuleDb.get_def(&"lunge").title, _next(widget)])
 	await _shoot()
 	check(_names(widget, &"wave"), "§8яу.1 after the lunge the wave again (no cursed one, no «дальше: сбой»): «%s»" % _next(widget))
 	# §8яу.6: the lunge overclocked - its chamber wears the overclock's edge, the others not; the edge violet.
-	# PENDING till the widget says it (`is_overclocked`).
-	if not widget.has_method(&"is_overclocked"):
-		pending("§8яу.6 the overclock's edge on the widget: awaits DrumWidget.is_overclocked (game-developer-3)")
-		await finish()
-		_drop_test_meta()
-		return true
 	for chamber in 6:
-		check(not bool(widget.call(&"is_overclocked", chamber)), "control: chamber %d plain before" % (chamber + 1))
+		check(not widget.is_overclocked(chamber), "control: chamber %d plain before" % (chamber + 1))
 	check(drum.drum.overclock(&"lunge"), "control: «Стриж» overclocked")
 	await physics_frames(2)
-	check(bool(widget.call(&"is_overclocked", 2)), "§8яу.6 the overclocked chamber (3) wears the edge")
-	check(not bool(widget.call(&"is_overclocked", 1)) and not bool(widget.call(&"is_overclocked", 0)), "§8яу.6 the plain ones not")
+	check(widget.is_overclocked(2), "§8яу.6 the overclocked chamber (3) wears the edge")
+	check(not widget.is_overclocked(1) and not widget.is_overclocked(0), "§8яу.6 the plain ones not")
 	var edge: Variant = (load("res://ui/overclock_look.gd") as Script).get_script_constant_map().get("COLOR")
 	check(edge is Color and (edge as Color) == preload("res://art/static_look.gd").KEY, "§8яу.6, task 57: the edge static: %s" % [edge])
 	await finish()

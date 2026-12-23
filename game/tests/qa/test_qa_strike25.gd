@@ -19,10 +19,10 @@ func _setup(run_seed: int) -> void:
 	await physics_frames(2)
 
 
-func _strike_node() -> Node:
+func _strike_node() -> Strike:
 	for node in player.find_children("*", "", true, false):
-		if node.has_method(&"is_winding_up"):
-			return node
+		if node is Strike:
+			return node as Strike
 	return null
 
 
@@ -67,7 +67,7 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 	var on_blow := func(_hits: int, _kills: int) -> void: blows[0] += 1
 	strike.connect(&"struck", on_blow)
 	await tap(&"grab")
-	check(strike != null and bool(strike.call(&"is_winding_up")), "control: the windup began")
+	check(strike != null and strike.is_winding_up(), "control: the windup began")
 	await game_seconds(0.08)
 	# A dash along the aim, a short one: the bag stays within reach after it.
 	await tap(&"dash")
@@ -82,7 +82,7 @@ func test_a_dash_in_the_windup_the_strike_right_after_it() -> bool:
 			hit_in_dash = true
 		if not dashing and dash_end < 0.0:
 			dash_end = clock.now
-		if dash_end >= 0.0 and again < 0.0 and bool(strike.call(&"is_winding_up")):
+		if dash_end >= 0.0 and again < 0.0 and strike.is_winding_up():
 			again = clock.now
 		if again >= 0.0 and clock.now - again > WINDUP + 0.1:
 			break
@@ -110,9 +110,9 @@ func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await _reset(bag)
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.05)
-	check(float(strike.call(&"cooldown_left")) > COOLDOWN - 0.2, "control: the strike's pause began: %.2f s" % float(strike.call(&"cooldown_left")))
+	check(strike.cooldown_left() > COOLDOWN - 0.2, "control: the strike's pause began: %.2f s" % strike.cooldown_left())
 	# Too early (0.5 s left): refused, told; nothing when the pause ends.
-	while float(strike.call(&"cooldown_left")) > 0.5:
+	while strike.cooldown_left() > 0.5:
 		await physics_frames(1)
 	await _reset(bag)
 	var from := enemy_hits.size()
@@ -120,25 +120,25 @@ func test_the_buffer_0_2_s_and_a_press_too_early_told() -> bool:
 	await tap(&"grab")
 	check_eq(refused[0], told + 1, "§1 a press in the pause earlier than the buffer: refused and told (the dry click, the grey blink)")
 	await game_seconds(0.5 + WINDUP + 0.3)
-	check(_strike_hits(bag, from).is_empty() and not bool(strike.call(&"is_winding_up")), "§1 the too early press is not kept: no blow when the pause ends")
+	check(_strike_hits(bag, from).is_empty() and not strike.is_winding_up(), "§1 the too early press is not kept: no blow when the pause ends")
 	# A strike again, then a press with 0.15 s of the pause left (within the buffer).
 	await _reset(bag)
 	await tap(&"grab")
 	await game_seconds(WINDUP + 0.05)
-	while float(strike.call(&"cooldown_left")) > 0.15:
+	while strike.cooldown_left() > 0.15:
 		await physics_frames(1)
 	await _reset(bag)
 	from = enemy_hits.size()
 	told = refused[0]
 	var pressed := clock.now
-	var left := float(strike.call(&"cooldown_left"))
+	var left := strike.cooldown_left()
 	await tap(&"grab")
 	check_eq(refused[0], told, "§1 a press within the buffer is not refused")
 	var began := -1.0
 	var until := clock.now + 1.0
 	while clock.now < until and began < 0.0:
 		await physics_frames(1)
-		if bool(strike.call(&"is_winding_up")):
+		if strike.is_winding_up():
 			began = clock.now
 	check(began >= 0.0, "§1 the press within the buffer fires")
 	if began >= 0.0:

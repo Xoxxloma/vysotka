@@ -199,7 +199,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 	await physics_frames(5)
 	if int(director.run.room) == 0:
 		await _up_the_stairs()
-	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": StringName(director.call(&"decree_id")),
+	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": director.decree_id(),
 		"template": String(arena.layout.id), "small": [], "area": arena.layout.size.x * arena.layout.size.y, "due": -1,
 		"total": 0, "wave2": -1.0, "sends": [], "door_ways": false, "empty_waits": [], "cleared_at": -1.0, "moved_in": -1,
 		"arrivals": [], "burst": game_knob(&"decree/crowding_burst")}
@@ -209,10 +209,10 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 	for entry: Dictionary in arena.entry_points():
 		if StringName(entry.get("kind", &"")) == RoomLayout.ENTRY_DOOR:
 			out["door_ways"] = true
-	var decree: Object = director.call(&"decree")
+	var decree := director.decree()
 	if decree != null:
 		out["due"] = int(decree.get(&"due"))
-		out["small"] = Array(decree.call(&"templates", StringName(out["path"]), tier))
+		out["small"] = Array(decree.templates(StringName(out["path"]), tier))
 	var keeper: Variant = _a_keeper(run_seed) if keep else null
 	var keeper_id: int = (keeper as Node).get_instance_id() if keeper != null else 0
 	_announced.clear()
@@ -325,7 +325,7 @@ func _moved_in(decree: Object, crowded: bool) -> int:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

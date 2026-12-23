@@ -17,6 +17,9 @@
 ## checks hold the rule.
 extends "res://tests/qa/qa_base.gd"
 
+const DecreeHud := preload("res://ui/decree_hud.gd")
+const Overtime := preload("res://run/decrees/overtime.gd")
+
 ## §8яэ.3: decree/force 7-11.
 const FORCE: Dictionary[StringName, float] = {&"appointment": 7.0, &"audit": 8.0, &"silence": 9.0, &"rush": 10.0, &"overtime": 11.0}
 ## §8ях: tier 3's own people; the chief's clerks are «Отдел».
@@ -112,7 +115,7 @@ func _roles_from(from: int) -> Array[StringName]:
 
 ## E at the stairs' way up (room 0 of a tier): the next room.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		failures.append("no way up the stairs in %s" % room_label())
 		return false
@@ -196,7 +199,7 @@ func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
 	var until := clock.now + 8.0
 	while brigade == null and clock.now < until:
 		await physics_frames(1)
-		for node in tree.get_nodes_in_group(&"brigades"):
+		for node in tree.get_nodes_in_group(Brigade.GROUP):
 			if main.is_ancestor_of(node):
 				brigade = node
 	check(brigade != null, "control: the Brigade in tier 2's boss room (%s)" % room_label())
@@ -368,7 +371,7 @@ func test_the_chief_alone_in_the_meeting_hall_calls_two_at_60() -> bool:
 		return true
 	# His faster, aimed moves set the hall's barrels off near him now and then (a blast can take him past
 	# 60 % before the test's blow): the subject is his calls by his health - the room's hazards out.
-	for hazard in tree.get_nodes_in_group(&"env_targets"):
+	for hazard in tree.get_nodes_in_group(EnvTarget.GROUP):
 		hazard.queue_free()
 	# Down to 60 % and a little above: no call yet.
 	var health := chief.get_node(^"Health") as Health
@@ -599,16 +602,16 @@ func _far_spot() -> Vector3:
 ## The decree's mark on the HUD ("" hidden).
 func _hud_mark() -> String:
 	for node in tree.get_nodes_in_group(Decree.HUD_GROUP):
-		if main.is_ancestor_of(node) and node.has_method(&"mark_text"):
-			return String(node.call(&"mark_text"))
+		if main.is_ancestor_of(node) and node is DecreeHud:
+			return (node as DecreeHud).mark_text()
 	return ""
 
 
 ## The count on the decree's HUD mark («КОМИССИЯ n ИЗ 3»): n, 0 none.
 func _hud_count() -> int:
 	for node in tree.get_nodes_in_group(Decree.HUD_GROUP):
-		if main.is_ancestor_of(node) and node.has_method(&"mark_text"):
-			var text := String(node.call(&"mark_text"))
+		if main.is_ancestor_of(node) and node is DecreeHud:
+			var text := (node as DecreeHud).mark_text()
 			var found := RegEx.create_from_string("(\\d+)\\D+(\\d+)\\s*$").search(text)
 			if found != null:
 				return int(found.get_string(1))
@@ -660,7 +663,7 @@ func test_overtime_runs_the_waves_again_for_the_reward_again() -> bool:
 	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.3 the last wave down: the room cleared as usual")
 	check(_next_door() != &"", "§8яэ.3 its doors open")
 	check(first_scrap > 0, "control: the room's reward in scrap (%d)" % first_scrap)
-	var spot: Vector3 = decree.call(&"spot")
+	var spot: Vector3 = (decree as Overtime).spot()
 	# Far from the spot no prompt; E there does nothing.
 	place_player(spot + Vector3(4.0, 0.0, 0.0) if not player.body_blocked_at(spot + Vector3(4.0, 0.0, 0.0)) else spot + Vector3(-4.0, 0.0, 0.0))
 	await physics_frames(3)

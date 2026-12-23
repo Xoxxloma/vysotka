@@ -216,10 +216,12 @@ func test_through_the_brute_the_elite_the_boss_and_a_phantom() -> bool:
 				boss.global_position = at
 				body = boss
 			"phantom":
-				drum.call(&"set_psychosis_total", 45.0)
+				drum.set_psychosis_total(45.0)
 				await physics_frames(1)
-				var loop := tree.get_first_node_in_group(&"psychosis_loop")
-				var scenes: Array = loop.call(&"phantom_scenes") if loop != null else []
+				var loop := tree.get_first_node_in_group(PsychosisLive.GROUP) as PsychosisLive
+				var scenes: Array = []
+				if loop != null:
+					scenes = loop.phantom_scenes()
 				if not scenes.is_empty():
 					var phantom := (scenes[0] as PackedScene).instantiate() as Enemy
 					phantom.setup(null, arena.nav)
@@ -524,10 +526,9 @@ func test_100_random_dashes_in_a_crowd_none_stuck() -> bool:
 func test_the_f1_self_test_runs_100_dashes_and_reports_none_stuck() -> bool:
 	await _setup(12910)
 	var hud := main.find_child("DebugHud", true, false)
-	check(hud != null and hud.has_method(&"run_dash_check"), "§8g.10 the F1 panel has the self-test")
-	# The path built at run time, so the reference check does not flag it.
-	var checker: Object = (load("res://player/%s.gd" % "dash_check") as GDScript).new()
-	var report: Dictionary = await checker.call(&"run", player, 100)
+	check(hud is DebugHud, "§8g.10 the F1 panel has the self-test")
+	var checker := DashCheck.new()
+	var report: Dictionary = await checker.run(player, 100)
 	check_eq(int(report.get("dashes", -1)), 100, "§8g.10 the self-test makes 100 dashes")
 	check_eq(int(report.get("stuck", -1)), 0, "§8g.10 its report: none stuck: %s" % [report.get("cases", [])])
 	await finish()

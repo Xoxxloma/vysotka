@@ -136,7 +136,7 @@ func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 	if placed.is_empty():
 		await finish()
 		return true
-	var loader: Enemy = placed[0]
+	var loader: Loader = placed[0]
 	var from_hits := player_hits.size()
 	var piston_at := -1.0
 	var jammed_at := -1.0
@@ -159,7 +159,7 @@ func test_the_thrust_of_its_forks_by_its_numbers() -> bool:
 		if state != last:
 			if state == Brute.State.PISTON and piston_at < 0.0:
 				piston_at = clock.now
-				outline = loader.call(&"piston_outline")
+				outline = loader.piston_outline()
 				facing = loader.facing
 			elif state == Brute.State.JAMMED and piston_at >= 0.0 and jammed_at < 0.0:
 				jammed_at = clock.now
@@ -200,7 +200,7 @@ func test_the_lift_onto_its_forks_by_its_numbers() -> bool:
 	if placed.is_empty():
 		await finish()
 		return true
-	var loader: Enemy = placed[0]
+	var loader: Loader = placed[0]
 	var from_hits := player_hits.size()
 	var windup_at := -1.0
 	var hold_at := -1.0
@@ -245,7 +245,7 @@ func test_the_lift_onto_its_forks_by_its_numbers() -> bool:
 		if state != last:
 			if state == Brute.State.GRAB_WINDUP and windup_at < 0.0:
 				windup_at = clock.now
-				outline = loader.call(&"grab_outline")
+				outline = loader.grab_outline()
 				facing = loader.facing
 				loader_at = loader.global_position
 			elif state == Brute.State.GRAB_HOLD and windup_at >= 0.0 and hold_at < 0.0:

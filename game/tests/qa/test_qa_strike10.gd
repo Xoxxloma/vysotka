@@ -34,23 +34,12 @@ static func _ahead(distance: float, degrees: float) -> Vector3:
 	return HERO + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)) * distance
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
-## The player's weapon that has `method` (the strike: is_winding_up; the grab: is_holding).
-func _weapon(method: StringName) -> Node:
+## The player's strike (the weapon with is_winding_up).
+func _strike_node() -> Strike:
 	for node in player.find_children("*", "", true, false):
-		if node.has_method(method):
-			return node
+		if node is Strike:
+			return node as Strike
 	return null
-
-
-func _strike_node() -> Node:
-	return _weapon(&"is_winding_up")
 
 
 ## An enemy of `role` at `at`, waited till it has stepped in.
@@ -121,10 +110,10 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	var moved := 0.0
 	for tick in 60:
 		await physics_frames(1)
-		if began < 0.0 and bool(strike.call(&"is_winding_up")):
+		if began < 0.0 and strike.is_winding_up():
 			began = clock.now
 			stood_at = player.global_position
-		if began >= 0.0 and bool(strike.call(&"is_winding_up")):
+		if began >= 0.0 and strike.is_winding_up():
 			moved = maxf(moved, flat_distance(player.global_position, stood_at))
 		if not _strike_hits(bag).is_empty():
 			break
@@ -144,7 +133,7 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	await physics_frames(2)
 	var from := enemy_hits.size()
 	await tap(&"grab")
-	check(bool(strike.call(&"is_winding_up")), "control: the second windup began")
+	check(strike.is_winding_up(), "control: the second windup began")
 	await game_seconds(0.08)
 	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, bag))
 	await game_seconds(WINDUP + 0.2)
@@ -159,12 +148,12 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 	if Events.has_signal(&"strike_broken"):
 		Events.connect(&"strike_broken", func(_reason: Variant = null) -> void: broken[0] += 1, CONNECT_ONE_SHOT)
 	await tap(&"grab")
-	check(bool(strike.call(&"is_winding_up")), "control: the third windup began")
+	check(strike.is_winding_up(), "control: the third windup began")
 	await game_seconds(0.08)
 	player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, bag, Vector3.LEFT, 8.0))
 	await game_seconds(WINDUP + 0.2)
 	check(_strike_hits(bag, from).is_empty(), "§8яд.5б a blow that pushes the hero 8 m/s (6 and more) breaks the strike off: nothing lands")
-	check(not bool(strike.call(&"is_winding_up")), "§8c.1 the windup is over")
+	check(not strike.is_winding_up(), "§8c.1 the windup is over")
 	check_eq(broken[0], 1, "§8яд.1 its break told (Events.strike_broken)")
 	var said := false
 	for label in player.find_children("HeroCaption", "", true, false):
@@ -179,10 +168,9 @@ func test_the_windup_is_0_25_s_the_hero_stands_and_a_blow_breaks_it() -> bool:
 ## 1 with §8яс (on both steps of the styles): «Разгон» does not cut the strike's windup (its 0.25 s as without it;
 ## the finisher's pause it cuts: test_qa_upgrades); always offered.
 func test_razgon_leaves_the_windup_and_comes_with_the_strike() -> bool:
-	var up := global_script(&"Upgrades")
 	await _setup(10102, {&"creep/hp": 500.0})
-	check((up.call(&"candidates", {}) as Array).has(&"windup"), "§8яс with the strike «Разгон» is offered")
-	up.call(&"apply", {&"windup": 2})
+	check((Upgrades.candidates({}) as Array).has(&"windup"), "§8яс with the strike «Разгон» is offered")
+	Upgrades.apply({&"windup": 2})
 	await physics_frames(2)
 	var strike := _strike_node()
 	var bag := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -190,7 +178,7 @@ func test_razgon_leaves_the_windup_and_comes_with_the_strike() -> bool:
 	var began := -1.0
 	for tick in 40:
 		await physics_frames(1)
-		if began < 0.0 and bool(strike.call(&"is_winding_up")):
+		if began < 0.0 and strike.is_winding_up():
 			began = clock.now
 		if not _strike_hits(bag).is_empty():
 			break
@@ -200,7 +188,7 @@ func test_razgon_leaves_the_windup_and_comes_with_the_strike() -> bool:
 	check_eq(hits.size(), 1, "control: the blow lands")
 	if not hits.is_empty():
 		check_near(float(hits[0]["t"]) - began, WINDUP, "§8яс «Разгон» twice: the strike's windup 0.25 s as without it", 2.0 * TICK)
-	up.call(&"clear")
+	Upgrades.clear()
 	await finish()
 	return true
 
@@ -294,14 +282,13 @@ func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	await finish()
 	# «Гидравлика» (the catalog's ур. 1 at power 1: «отброшенный враг летит в 1,4 раза дальше»; the way goes as the
 	# speed's square): 17 x √1.4 ≈ 20.1 m/s.
-	var up := global_script(&"Upgrades")
 	await _setup(10107, {&"creep/hp": 500.0})
-	up.call(&"apply", {&"hydraulics": 1})
+	Upgrades.apply({&"hydraulics": 1})
 	await physics_frames(2)
 	var far := await _enemy(&"creep", _ahead(1.5, 0.0))
 	var far_speed := await _launch_speed(far)
 	check_near(far_speed, KNOCKBACK * sqrt(1.4) - 0.25, "§8c.1/§8яь catalog «Гидравлика» ур. 1: the strike's push 17 x √1.4 m/s (%.1f)" % far_speed, 0.6)
-	up.call(&"clear")
+	Upgrades.clear()
 	await finish()
 	return true
 
@@ -326,11 +313,11 @@ func test_the_next_strike_waits_1_s() -> bool:
 	while clock.now - blow < 2.0 and began < 0.0:
 		Input.action_press(&"grab")
 		await physics_frames(1)
-		if bool(strike.call(&"is_winding_up")):
+		if strike.is_winding_up():
 			began = clock.now
 		Input.action_release(&"grab")
 		await physics_frames(1)
-		if bool(strike.call(&"is_winding_up")) and began < 0.0:
+		if strike.is_winding_up() and began < 0.0:
 			began = clock.now
 	check(began >= 0.0, "control: a second strike began")
 	if began >= 0.0:
@@ -353,7 +340,7 @@ func test_the_boss_door_says_knock_her_creep_into_her() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(5)
-		var info: RoomInfo = director.call(&"room_info")
+		var info: RoomInfo = director.room_info()
 		if info.type == &"rest_boss":
 			var sign := _boss_sign()
 			check(sign.contains("Вахтёрша: крипы и щит — отбрось в неё крипа"), "§8c.4 the door to the boss: «Вахтёрша: крипы и щит — отбрось в неё крипа»: «%s»" % sign)
@@ -382,7 +369,7 @@ func _boss_sign() -> String:
 	for key: String in names:
 		if not key.begins_with("KIND_"):
 			continue
-		var door: Node = door_of(names[key])
-		if door != null and door.has_method(&"get_label") and String(door.call(&"get_label")).contains("БОСС"):
-			return String(door.call(&"get_label"))
+		var door: Door = door_of(names[key])
+		if door != null and door.get_label().contains("БОСС"):
+			return door.get_label()
 	return ""

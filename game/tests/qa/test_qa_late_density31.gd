@@ -112,7 +112,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 					kill(enemy)
 			await physics_frames(1)
 		var presses := 0
-		for node in tree.get_nodes_in_group(&"machine_presses"):
+		for node in tree.get_nodes_in_group(MachinePress.GROUP):
 			if main.is_ancestor_of(node):
 				presses += 1
 		(out["rooms"] as Array).append({
@@ -137,7 +137,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 
 ## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

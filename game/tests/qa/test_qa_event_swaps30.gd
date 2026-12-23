@@ -408,9 +408,14 @@ func _reorder() -> ChamberReorderScreen:
 ## The screens of a choice still up (their names).
 func _screens_up() -> PackedStringArray:
 	var out := PackedStringArray()
-	for screen: Control in [overlay.event_choice, overlay.cards, overlay.chambers, _reorder()]:
-		if screen != null and screen.call(&"is_open"):
-			out.append(screen.name)
+	if overlay.event_choice != null and overlay.event_choice.is_open():
+		out.append(overlay.event_choice.name)
+	if overlay.cards != null and overlay.cards.is_open():
+		out.append(overlay.cards.name)
+	if overlay.chambers != null and overlay.chambers.is_open():
+		out.append(overlay.chambers.name)
+	if _reorder() != null and _reorder().is_open():
+		out.append(_reorder().name)
 	return out
 
 

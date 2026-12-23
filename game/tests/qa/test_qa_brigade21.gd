@@ -13,20 +13,20 @@ const PLAN_CUT := 5.0
 const PLAN_CUT_EVERY := 150.0
 
 
-func _brigade() -> Node:
-	for node in tree.get_nodes_in_group(&"brigades"):
+func _brigade() -> Brigade:
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
-			return node
+			return node as Brigade
 	return null
 
 
 ## The Brigade's room of tier 2, the Brigade in; null without it.
-func _to_it(run_seed: int) -> Node:
+func _to_it(run_seed: int) -> Brigade:
 	MetaStore.reach_tier(2)
 	await start_main(run_seed, AT_IT)
 	no_hit_stop()
 	player.health.invulnerable = true
-	var brigade: Node = null
+	var brigade: Brigade = null
 	var until := clock.now + 6.0
 	while brigade == null and clock.now < until:
 		await physics_frames(1)
@@ -94,13 +94,13 @@ func test_only_the_drum_stuns_a_worker() -> bool:
 		await finish()
 		return true
 	var workers := _workers(brigade)
-	var a: Node = workers[0]
-	var b: Node = workers[1]
+	var a: BrigadeWorker = workers[0]
+	var b: BrigadeWorker = workers[1]
 	# A blow of the fists' (a strong one's kind), then the stun a blow would put on it.
 	(a.get(&"hurtbox") as Hurtbox).take_hit(_blow(10.0, HitInfo.KIND_MELEE, player))
-	a.call(&"stun", 1.5)
+	a.stun(1.5)
 	await physics_frames(2)
-	check(not bool(a.call(&"is_stunned")), "§8у.13 (M2) a strong blow does not stun a worker")
+	check(not a.is_stunned(), "§8у.13 (M2) a strong blow does not stun a worker")
 	# The drum's shot does - while a formation runs (a break has nothing to tear).
 	brigade.set(&"held", false)
 	var until := clock.now + 12.0
@@ -108,11 +108,11 @@ func test_only_the_drum_stuns_a_worker() -> bool:
 		await physics_frames(1)
 	check(bool(brigade.get(&"running")), "control: a formation runs: %d" % int(brigade.get(&"form")))
 	var torn := int(brigade.get(&"torn"))
-	for worker: Node in [a, b]:
+	for worker: BrigadeWorker in [a, b]:
 		(worker.get(&"hurtbox") as Hurtbox).take_hit(_blow(10.0, HitInfo.KIND_DRUM, player))
-		worker.call(&"stun", 1.5)
+		worker.stun(1.5)
 	await physics_frames(3)
-	check(bool(a.call(&"is_stunned")) and bool(b.call(&"is_stunned")), "§8у.13 a drum's shot stuns a worker")
+	check(a.is_stunned() and b.is_stunned(), "§8у.13 a drum's shot stuns a worker")
 	check(int(brigade.get(&"torn")) > torn, "§8у.5 two stunned at once tear the formation: %d" % int(brigade.get(&"torn")))
 	await finish()
 	return true
@@ -175,7 +175,7 @@ func test_the_plan_falls_by_5_a_150() -> bool:
 	if brigade == null:
 		await finish()
 		return true
-	brigade.call(&"add_plan", 30.0)
+	brigade.add_plan(30.0)
 	await physics_frames(1)
 	var plan := float(brigade.get(&"plan"))
 	var bar := _bar(brigade)

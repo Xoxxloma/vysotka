@@ -106,7 +106,7 @@ func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_to_tier_room_1() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return int(director.run.room) == 1
 	var nearest: Door = null
@@ -167,22 +167,22 @@ func test_the_basement_wears_no_signal() -> bool:
 	_fresh_scan()
 	await start_main(2703, {&"run/basement": 1.0})
 	await physics_frames(5)
-	check(bool(director.call(&"in_basement")), "control: the run opens in the basement")
+	check(director.in_basement(), "control: the run opens in the basement")
 	_scan("the basement")
 	# By each of the three - the hero at his talk point, the scene read again (§8к.6: no outline, their lamps
 	# and hint), and in the talk (its panel; §8к.8 the drum and the psychosis scale with the engineer and the
 	# doctor).
 	for group: StringName in [&"basement_allies", &"allies"]:
 		for place in tree.get_nodes_in_group(group):
-			if not main.is_ancestor_of(place) or place.get(&"who") == null or not place.has_method(&"talk_from"):
+			if not main.is_ancestor_of(place) or not (place is BasementAlly):
 				continue
-			player.teleport(place.call(&"talk_from"))
+			player.teleport((place as BasementAlly).talk_from())
 			await physics_frames(5)
 			_scan("the basement, by the %s" % place.get(&"who"))
 			# And talking to him: the panel up.
 			await tap(&"interact")
 			await physics_frames(20)
-			if director.has_method(&"talking_ally") and director.call(&"talking_ally") != null:
+			if director.talking_ally() != null:
 				_scan("the basement, talking to the %s" % place.get(&"who"))
 				await press_key(KEY_ESCAPE)
 				await physics_frames(20)
@@ -241,7 +241,7 @@ func test_the_brigade_wears_only_its_red() -> bool:
 	var until := clock.now + 6.0
 	while brigade == null and clock.now < until:
 		await physics_frames(1)
-		for node in tree.get_nodes_in_group(&"brigades"):
+		for node in tree.get_nodes_in_group(Brigade.GROUP):
 			if main.is_ancestor_of(node):
 				brigade = node
 	check(brigade != null, "control: the Brigade in its room")
