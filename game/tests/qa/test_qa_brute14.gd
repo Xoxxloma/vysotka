@@ -4,9 +4,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const B := &"brute"
-## Rules 8ж.4 with D-043.
-const PLAIN := 1.2
-const ELITE := 1.2 * 1.15
 ## His numbers at size 1 (rules §7): the body, the zones that grow.
 const RADIUS_1 := 0.65
 const ZONES_1 := {&"brute/slam_radius": 3.2, &"brute/attack_range": 3.0, &"brute/grab_range": 1.6}
@@ -53,12 +50,14 @@ func test_his_size_body_and_zones() -> bool:
 	await _start(14401)
 	var base := spawn(B, player.global_position + Vector3(6.0, 0.0, 0.0))
 	await physics_frames(3)
-	check_near(Tuning.default_of(&"brute/scale"), PLAIN, "§8ж.4 brute/scale 1.2 by default", 0.001)
-	check_near(Tuning.default_of(&"elite/brute_scale"), 1.15, "§8ж.4 elite/brute_scale 1.15 by default", 0.001)
+	# Rules 8ж.4 with D-043: the plain one x brute/scale, the elite x elite/brute_scale on top.
+	var plain := Tuning.default_of(&"brute/scale")
+	var elite := plain * Tuning.default_of(&"elite/brute_scale")
+	check(plain > 1.0, "control: the game's brute bigger than x1 (brute/scale %.2f)" % plain)
 	var hp_plain := float(base.health.max_hp)
 	await _finish()
 	var sizes := {}
-	for row: Array in [[1.0, false, 1.0], [PLAIN, false, PLAIN], [PLAIN, true, ELITE]]:
+	for row: Array in [[1.0, false, 1.0], [plain, false, plain], [plain, true, elite]]:
 		await _start(14402, {&"brute/scale": row[0]} if row[0] == 1.0 else {})
 		var brute := spawn(B, player.global_position + Vector3(6.0, 0.0, 0.0), false, row[1])
 		await physics_frames(3)
@@ -83,7 +82,7 @@ func test_his_size_body_and_zones() -> bool:
 	# The capsules: the plain one's x1.2 the x1 one's, the elite's x1.38.
 	var one: Array = sizes.get("a x1 brute", [0.0, 0.0])
 	for label: String in ["plain brute", "elite brute"]:
-		var want := PLAIN if label == "plain brute" else ELITE
+		var want := plain if label == "plain brute" else elite
 		var got: Array = sizes.get(label, [0.0, 0.0])
 		for i in 2:
 			if float(one[i]) > 0.0:
@@ -96,7 +95,7 @@ func test_his_size_body_and_zones() -> bool:
 ## as a x1 one's. (Its reach x1.2: by his zones, above.)
 func test_his_slam_hurts_the_same() -> bool:
 	var hurt := {}
-	for row: Array in [[1.0, "x1"], [PLAIN, "plain"]]:
+	for row: Array in [[1.0, "x1"], [0.0, "plain"]]:
 		var knobs := {&"brute/damage": 25.0, &"brute/leap_from": 99.0, &"brute/charge_min_range": 99.0}
 		if row[0] == 1.0:
 			knobs[&"brute/scale"] = 1.0
@@ -126,7 +125,8 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 	var elite := spawn(B, player.global_position + Vector3(6.0, 0.0, 0.0), false, true)
 	await physics_frames(3)
 	var radius := float(elite.get(&"body_radius")) + float(Enemy.NAV_MARGIN)
-	check(radius >= RADIUS_1 * ELITE, "control: the elite brute's radius %.2f" % radius)
+	var biggest := Tuning.default_of(&"brute/scale") * Tuning.default_of(&"elite/brute_scale")
+	check(radius >= RADIUS_1 * biggest, "control: the elite brute's radius %.2f" % radius)
 	kill(elite)
 	var rooms := 0
 	for id: StringName in RoomForms.FIGHT_IDS:

@@ -60,8 +60,6 @@ func test_the_zones_of_attacks_are_a_contour_and_a_30_percent_fill() -> bool:
 			await physics_frames(1)
 		check_near(fill, row[5], "§10.8 %s: its fill shows 30 %%" % row[0], 0.006)
 		check(contour > fill + 0.2, "§10.8 %s: and a contour over it (%.2f against %.2f)" % [row[0], contour, fill])
-		if row == rows[0]:
-			check_near(Tuning.default_of(&"telegraph/fill_alpha"), 0.3, "§10.8 telegraph/fill_alpha is 0.3")
 		await finish()
 	return true
 

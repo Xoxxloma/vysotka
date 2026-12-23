@@ -89,7 +89,6 @@ func _has_phase(phase: int) -> bool:
 func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
 	_b = await _setup(6801)
 	# §7a.1 as §8яу.11 has it: 2700.
-	check_near(Tuning.default_of(&"boss/hp"), 2700.0, "§8яу.11 boss/hp is 2700")
 	check_near(_b.health.max_hp, 2700.0, "§8яу.11 she has 2700")
 	check_eq(_b.get(&"persona"), &"cook", "§7a.5 the fight starts as the cook")
 	var started := clock.now
@@ -373,9 +372,6 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	_b = await _setup(6810, {&"boss/switch_sec_1": 1000.0, &"boss/cook/speed": 0.0}, 8.0)
 	# Q-26: a block stands behind her here (Obstacle1); the fan's edge knives were lost in it while they started
 	# behind her back.
-	for row: Array in [[&"boss/cook/knives_count", 7.0], [&"boss/cook/knives_fan", 70.0], [&"boss/cook/knives_speed", 18.0],
-			[&"boss/cook/knives_damage", 6.0], [&"boss/cook/knives_windup", 0.5]]:
-		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
 	var model := PropModels.scene_of("boss_knives") != null
 	# The knives of one throw come in one frame; each one's flight from two frames.
 	var first: Dictionary = {}

@@ -197,7 +197,6 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 		check_eq(String(entry.get("state", "")), "queued", "§8л.12 page 2 «%s» waits: three at most active" % row[2])
 		check_eq(StringName(entry.get("perk_id", &"")), row[3], "§8л.12 «%s» gives «%s»" % [row[2], row[3]])
 	check_eq(_strs(_tasks_script().call(&"active_ids")).size(), ACTIVE_MOST, "§8л.12 three active")
-	check_near(Tuning.default_of(&"notebook/active"), float(ACTIVE_MOST), "§8л.12 notebook/active 3")
 	await _end()
 	_gone()
 	return true

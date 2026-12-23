@@ -105,20 +105,20 @@ func _group(name: StringName) -> Array[Node]:
 func test_her_numbers_are_the_rules() -> bool:
 	await _cleaner(7001)
 	check_eq(_b.get(&"persona"), &"cleaner", "control: she is the cleaner (after the cook, by the switch at 75 %)")
-	for row: Array in [
-		[&"boss/cleaner/speed", 0.6], [&"boss/cleaner/sweep_windup", 0.75], [&"boss/cleaner/sweep_windup_late", 0.6],
-		[&"boss/cleaner/sweep_radius", 3.5], [&"boss/cleaner/sweep_damage", 18.0], [&"boss/cleaner/sweep_push", 12.0],
-		[&"boss/cleaner/sweep_recover", 0.6], [&"boss/cleaner/wet_min", 2.0], [&"boss/cleaner/wet_max", 3.0],
-		[&"boss/cleaner/wet_radius", 1.5], [&"boss/cleaner/wet_damage", 4.0], [&"boss/cleaner/wet_every", 0.5],
-		[&"boss/cleaner/wet_slow", 0.45], [&"boss/cleaner/wet_cap", 6.0], [&"boss/cleaner/collapse_windup", 0.9], [&"boss/cleaner/collapse_windup_late", 0.8],
-		[&"boss/cleaner/collapse_min", 6.0], [&"boss/cleaner/collapse_max", 10.0], [&"boss/cleaner/collapse_aimed", 3.0],
-		[&"boss/cleaner/collapse_shadow", 0.6], [&"boss/cleaner/collapse_damage", 12.0], [&"boss/cleaner/collapse_damage_big", 16.0],
-		[&"boss/cleaner/collapse_radius_min", 0.5], [&"boss/cleaner/collapse_big_radius_max", 1.5],
-		[&"boss/cleaner/collapse_big_min", 2.0], [&"boss/cleaner/collapse_big_max", 3.0],
-		[&"boss/cleaner/collapse_block", _block()], [&"boss/cleaner/charge_windup", 0.7], [&"boss/cleaner/charge_windup_late", 0.6],
-		[&"boss/cleaner/charge_speed", 18.0], [&"boss/cleaner/charge_damage", 20.0], [&"boss/cleaner/charge_stun", 2.0],
+	for key: StringName in [
+		&"boss/cleaner/speed", &"boss/cleaner/sweep_windup", &"boss/cleaner/sweep_windup_late",
+		&"boss/cleaner/sweep_radius", &"boss/cleaner/sweep_damage", &"boss/cleaner/sweep_push",
+		&"boss/cleaner/sweep_recover", &"boss/cleaner/wet_min", &"boss/cleaner/wet_max",
+		&"boss/cleaner/wet_radius", &"boss/cleaner/wet_damage", &"boss/cleaner/wet_every",
+		&"boss/cleaner/wet_slow", &"boss/cleaner/wet_cap", &"boss/cleaner/collapse_windup", &"boss/cleaner/collapse_windup_late",
+		&"boss/cleaner/collapse_min", &"boss/cleaner/collapse_max", &"boss/cleaner/collapse_aimed",
+		&"boss/cleaner/collapse_shadow", &"boss/cleaner/collapse_damage", &"boss/cleaner/collapse_damage_big",
+		&"boss/cleaner/collapse_radius_min", &"boss/cleaner/collapse_big_radius_max",
+		&"boss/cleaner/collapse_big_min", &"boss/cleaner/collapse_big_max",
+		&"boss/cleaner/collapse_block", &"boss/cleaner/charge_windup", &"boss/cleaner/charge_windup_late",
+		&"boss/cleaner/charge_speed", &"boss/cleaner/charge_damage", &"boss/cleaner/charge_stun",
 	]:
-		check_near(Tuning.default_of(row[0]), row[1], "§7a.3-4 %s is %s" % [row[0], row[1]])
+		check(Tuning.has_key(key), "§7a.3-4 `%s` registered (its number: qa_base.RULES)" % key)
 	await finish()
 	return true
 

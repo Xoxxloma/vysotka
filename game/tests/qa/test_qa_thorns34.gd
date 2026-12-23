@@ -3,7 +3,6 @@
 ## PENDING till the game has thorns/share.
 extends "res://tests/qa/qa_base.gd"
 
-const SHARE := 0.3
 const CALM := {
 	&"run/rewards": 1.0, &"player/max_hp": 100000.0,
 	&"brute/damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -21,8 +20,6 @@ func test_a_blow_from_close_takes_a_fifth_back() -> bool:
 	for armed: bool in [true, false]:
 		if not await _setup(34301, armed):
 			return true
-		if armed:
-			check_near(Tuning.default_of(&"thorns/share"), SHARE, "67.3б thorns/share 0.3 (level 1) in the game", 0.001)
 		var creep := await _enemy(&"creep", player.global_position + _inward() * 1.2, true)
 		var hits_from := player_hits.size()
 		var back_from := enemy_hits.size()
@@ -34,7 +31,7 @@ func test_a_blow_from_close_takes_a_fifth_back() -> bool:
 		var back := _back_on(creep, back_from)
 		check(taken > 0.0, "control: the creep hit the hero from close (%.1f)" % taken)
 		if armed:
-			check_near(back, taken * SHARE, "§8яо.3 «Колючка»: a fifth of the creep's %.1f back on it" % taken, 0.05)
+			check_near(back, taken * game_knob(&"thorns/share"), "§8яо.3 «Колючка»: a fifth of the creep's %.1f back on it" % taken, 0.05)
 		else:
 			check_eq(back, 0.0, "§8яо.3 without «Колючка» nothing back")
 		kill(creep)

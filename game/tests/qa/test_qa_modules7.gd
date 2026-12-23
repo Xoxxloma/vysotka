@@ -166,8 +166,6 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	shop[&"meta/shop"] = 1.0
 	await start_main(6902, shop)
 	await physics_frames(3)
-	check_near(Tuning.default_of(&"meta/module_price"), 40.0, "§8a.14a a module costs 40")
-	check_near(Tuning.default_of(&"meta/hp_price"), 25.0, "§8a.14a +25 health costs 25")
 	check_eq(int(director.state), prepare, "§8a.14a the run opens on «Перед подъёмом»")
 	check(tree.paused, "§8a.14a the game waits on it")
 	check(not bool(director.call(&"buy_module")), "§8a.14a 30 scrap buys no module of 40")

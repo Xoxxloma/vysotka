@@ -28,8 +28,8 @@ static func global_script(name: StringName) -> Script:
 func test_the_numbers_and_who_gives_what() -> bool:
 	var rewards := global_script(&"TierRewards")
 	await start_main(6401)
-	for row: Array in [[&"reward/heal", 30.0], [&"reward/scrap", 10.0], [&"reward/max_hp", 15.0], [&"reward/punch", 0.1], [&"reward/psychosis", 20.0], [&"reward/drum_cooldown", 0.1], [&"reward/module_scrap", 5.0], [&"path/stairs_scrap", 1.5], [&"path/vent_rewards", 0.7]]:
-		check_near(Tuning.default_of(row[0]), row[1], "§8a.9 %s is %s" % [row[0], row[1]])
+	for key: StringName in [&"reward/heal", &"reward/scrap", &"reward/max_hp", &"reward/punch", &"reward/psychosis", &"reward/drum_cooldown", &"reward/module_scrap", &"path/stairs_scrap", &"path/vent_rewards"]:
+		check(Tuning.has_key(key), "§8a.9 `%s` registered (its number: qa_base.RULES)" % key)
 	await finish()
 	var plan := global_script(&"TierPlan")
 	var plan_names: Dictionary = plan.get_script_constant_map() if plan != null else {}

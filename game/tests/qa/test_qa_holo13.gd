@@ -154,7 +154,6 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 		for line in text.split("\n"):
 			check(line.replace(" ", "").length() <= 14, "§8d.16 (R-68) a line of 14 letters at most: «%s»" % line)
 	script.call(&"chance")
-	check_near(Tuning.default_of(&"holo/chance"), 0.6, "§8d.17 holo/chance 0.6", 0.0001)
 	if _r71(holo):
 		_check_slogan_r71(holo)
 	else:

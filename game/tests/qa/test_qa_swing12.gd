@@ -37,8 +37,6 @@ func test_the_windup_is_the_swing_over_the_telegraph_its_blow_in_the_lunge() -> 
 	place_player(HERO)
 	var creep := spawn(&"creep", HERO + Vector3(2.2, 0.0, 0.0), true) as Creep
 	# The creep's knobs are known once a creep is in.
-	check_near(Tuning.default_of(&"creep/windup"), 0.4, "§7 the creep's telegraph as before: 0.4 s")
-	check_near(Tuning.default_of(&"creep/lunge_duration"), 0.2, "§7 the creep's lunge as before: 0.2 s")
 	var look := _look_of(creep)
 	check(look != null and look.has_model(), "control: the creep's model")
 	if look == null or not look.has_model():

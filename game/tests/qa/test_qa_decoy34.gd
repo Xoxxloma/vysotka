@@ -3,8 +3,6 @@
 ## under the hammer; read by the group decoys and an enemy's `target`. PENDING till the game has the chamber.
 extends "res://tests/qa/qa_base.gd"
 
-const SEC := 4.0
-const RADIUS := 8.0
 const DECOY := &"decoy"
 const KNOBS := {
 	&"env/count_max": 0.0,
@@ -18,8 +16,6 @@ func test_the_copy_is_placed_grey() -> bool:
 	var decoy := await _place(34101)
 	if decoy == null:
 		return true
-	check_near(Tuning.default_of(&"decoy/sec"), SEC, "§8яо.1 decoy/sec 4 in the game", 0.001)
-	check_near(Tuning.default_of(&"decoy/radius"), RADIUS, "§8яо.1 decoy/radius 8 in the game", 0.001)
 	var colours: Array = []
 	for mesh: Node in decoy.find_children("*", "MeshInstance3D", true, false):
 		var paint := (mesh as MeshInstance3D).material_override
@@ -42,33 +38,34 @@ func test_the_near_ones_pick_the_copy_for_4_s() -> bool:
 	if decoy == null:
 		return true
 	var at := decoy.global_position
+	var radius := game_knob(&"decoy/radius")
 	var away := (at - player.global_position) * Vector3(1, 0, 1)
 	away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
-	var near := await _enemy(&"creep", at + away.rotated(Vector3.UP, PI / 2.0) * 3.0)
-	var shooter := await _enemy(&"shooter", at + away.rotated(Vector3.UP, -PI / 2.0) * 5.0)
-	var far := await _enemy(&"creep", at + away * (RADIUS + 3.0))
+	var near := await _enemy(&"creep", at + away.rotated(Vector3.UP, PI / 2.0) * radius * 0.375)
+	var shooter := await _enemy(&"shooter", at + away.rotated(Vector3.UP, -PI / 2.0) * radius * 0.625)
+	var far := await _enemy(&"creep", at + away * (radius + 3.0))
 	var boss := await _boss(at + away.rotated(Vector3.UP, PI / 2.0) * -4.0)
 	await physics_frames(10)
-	check(flat_distance(far.global_position, at) > RADIUS, "control: the far creep past 8 m of the copy")
-	check(near.target == decoy, "§8яо.1 a creep 3 m from the copy picks it: %s" % [near.target])
-	check(shooter.target == decoy, "§8яо.1 a shooter 5 m from the copy aims at it: %s" % [shooter.target])
-	check(far.target == player, "§8яо.1 a creep past 8 m the hero: %s" % [far.target])
+	check(flat_distance(far.global_position, at) > radius, "control: the far creep past decoy/radius of the copy")
+	check(near.target == decoy, "§8яо.1 a creep 3/8 of decoy/radius from the copy picks it: %s" % [near.target])
+	check(shooter.target == decoy, "§8яо.1 a shooter 5/8 of decoy/radius from the copy aims at it: %s" % [shooter.target])
+	check(far.target == player, "§8яо.1 a creep past decoy/radius the hero: %s" % [far.target])
 	if boss != null:
 		check(boss.target == player, "§8яо.1 a boss never sees the copy: the hero (%s)" % [boss.target])
 		kill(boss)
 	var placed := clock.now
 	var struck_by_near := 0
 	var seen := player_hits.size()
-	while clock.now < placed + SEC - 0.3 and is_instance_valid(decoy):
+	while clock.now < placed + game_knob(&"decoy/sec") - 0.3 and is_instance_valid(decoy):
 		await physics_frames(1)
 		while seen < player_hits.size():
 			if player_hits[seen].source == near or player_hits[seen].source == shooter:
 				struck_by_near += 1
 			seen += 1
-	check(is_instance_valid(decoy) and decoy.is_inside_tree(), "§8яо.1 the copy holds the whole 4 s (no health)")
+	check(is_instance_valid(decoy) and decoy.is_inside_tree(), "§8яо.1 the copy holds the whole decoy/sec (no health)")
 	check_eq(struck_by_near, 0, "§8яо.1 the near ones strike the copy, not the hero, while it stands")
 	await game_seconds(0.3 + 0.4 + 0.3)
-	check(tree.get_nodes_in_group(&"decoys").is_empty(), "§8яо.1 4 s on it is gone")
+	check(tree.get_nodes_in_group(&"decoys").is_empty(), "§8яо.1 decoy/sec on it is gone")
 	check(near.target == player and shooter.target == player, "§8яо.1 then the near ones on the hero again: %s, %s" % [near.target, shooter.target])
 	await finish()
 	return true

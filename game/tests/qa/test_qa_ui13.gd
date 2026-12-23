@@ -21,7 +21,6 @@ func test_the_drums_loop_is_the_codes_default() -> bool:
 	code_defaults = true
 	await start_main(13001)
 	for row: Array in [[&"run/rewards", 1.0]]:
-		check_near(Tuning.default_of(row[0]), row[1], "§8d.21 %s %s by default" % row, 0.0001)
 		check_near(Tuning.f(row[0], -99.0), row[1], "§8d.21 %s %s in the game with no config" % row, 0.0001)
 	await finish()
 	return true

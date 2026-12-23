@@ -6,7 +6,6 @@ extends "res://tests/qa/qa_base.gd"
 const STAIRWAY := &"stairway"
 const STASH := &"stash"
 ## The stairs heal nothing: only the doctor's «Отдых» heals (none here).
-const STAIR_HEAL := 0.0
 const RUN := {
 	&"run/tiers": 2.0, &"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
@@ -154,7 +153,6 @@ func _check_the_three(offered: Array, note: String) -> void:
 ## a level higher); one taken - the record says `stairway`; E at the way up - tier 2's room 1 at once, no stash.
 func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool:
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
-	check_near(Tuning.default_of(&"t2/stair_heal"), STAIR_HEAL, "79.8 `t2/stair_heal` 0 (was 50)")
 	check(await _her_fall(), "control: the Trio fell")
 	_hurt_to(300.0)
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
@@ -163,7 +161,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	check(bool(director.call(&"on_stairs")) and _type() == STAIRWAY, "task 51.7 her door - the stairs: %s %s" % [room_label(), _type()])
 	check(int(director.run.level) == 2 and int(director.run.room) == 0, "task 51.7 the stairs before tier 2's room 1: %s" % room_label())
 	check(waves.get_enemies().is_empty() and director.state != RunDirector.State.FIGHT, "task 51.7 the stairs no fight")
-	check_near(player.health.hp, 300.0 + STAIR_HEAL, "79.8 the stairs heal nothing without the doctor's «Отдых»: 300 stays", 0.01)
+	check_near(player.health.hp, 300.0 + game_knob(&"t2/stair_heal"), "79.8 the stairs heal nothing without the doctor's «Отдых»: 300 stays", 0.01)
 	check((director.call(&"get_rewards") as Array).is_empty(), "task 51.7 no medkit on the stairs")
 	check_eq(_cards().size(), 1, "task 51.7 the card lies on the stairs: one")
 	if _cards().size() == 1:

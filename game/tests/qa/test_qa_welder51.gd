@@ -5,8 +5,6 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const WELDER := "res://enemies/welder.tscn"
 const BEAM_SEC := 2.0
-const PER_SEC := 16.0
-const GAP := 0.6
 ## The freeze of a blow on the hero (the Numbers table: feel/player_hit_stop 0.12 s).
 const STOP := 0.12
 ## 2 s of the wall's clock at the runner's 60 frames a second.
@@ -56,10 +54,9 @@ func test_in_the_welder_s_beam_four_freeze_frames_in_two_seconds_at_most() -> bo
 	if way == Vector3.ZERO:
 		await finish()
 		return true
-	check_near(Tuning.default_of(&"feel/player_hit_gap"), GAP, "task 51.3b `feel/player_hit_gap` 0.6 by default")
 	var feel: FeelDirector = main.get_node(^"FeelDirector")
 	var welder := await _enemy_of(WELDER, _centre + way * 5.0, true)
-	check_near(Tuning.default_of(&"welder/damage"), PER_SEC, "task 51.3 `welder/damage` 16 by default")
+	var per_sec := game_knob(&"welder/damage")
 	place_player(_centre)
 	check(await _wait_for_the_beam(8.0), "control: the welder's beam on the hero")
 	var from := player_hits.size() - 1
@@ -77,7 +74,7 @@ func test_in_the_welder_s_beam_four_freeze_frames_in_two_seconds_at_most() -> bo
 	var total := 0.0
 	for hit in blows:
 		total += hit.amount
-	check_near(total, PER_SEC * BEAM_SEC, "task 51.3 the welder's beam 16 a second: 32 over its 2 s (%d blows)" % blows.size(), PER_SEC * 0.1 + 0.01)
+	check_near(total, per_sec * BEAM_SEC, "task 51.3 the welder's beam welder/damage a second over its 2 s (%d blows)" % blows.size(), per_sec * 0.1 + 0.01)
 	check_near(hp - player.health.hp, total, "control: the hero lost what the beam dealt", 0.01)
 	# The knob at 0: a freeze at every blow - the measure sees the difference.
 	knob(&"feel/player_hit_gap", 0.0)

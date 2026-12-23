@@ -67,7 +67,6 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 			for weight: float in [1.0, 2.0]:
 				knob(&"decree/roulette_overclock_weight", weight)
 				_check_draws(weight)
-		check_near(Tuning.default_of(&"decree/roulette_overclock_weight"), 1.0, "§8яу.1 decree/roulette_overclock_weight 1", 0.0001)
 		unknob(&"decree/roulette_overclock_weight")
 	await finish()
 	return true

@@ -116,13 +116,13 @@ func _shoot() -> ShotResult:
 
 func test_the_knobs_of_the_passives() -> bool:
 	await _setup(8500, &"kinetic")
-	for row: Array in [[&"aug/kinetic/radius", 2.5], [&"aug/kinetic/damage", 10.0], [&"aug/kinetic/push", 10.0],
-			[&"aug/nozzle/sec", 2.0], [&"aug/nozzle/boost", 0.2], [&"aug/chapaev/min_speed", 6.0],
-			[&"aug/chapaev/damage", 20.0], [&"aug/chapaev/push", 8.0], [&"aug/chapaev/down", 1.0],
-			[&"aug/utilizer/heal", 5.0], [&"aug/neverov_break/blows", 3.0], [&"aug/neverov_break/scale", 2.0],
-			[&"aug/neverov_break/cooldown", 15.0],
-			[&"aug/counter/stun", 1.0], [&"aug/counter/pass", 1.0], [&"aug/five_year/cut", 0.5], [&"aug/five_year/most", 1.5]]:
-		check_near(Tuning.default_of(row[0]), float(row[1]), "§8b.11 %s is %s" % [row[0], row[1]])
+	for key: StringName in [&"aug/kinetic/radius", &"aug/kinetic/damage", &"aug/kinetic/push",
+			&"aug/nozzle/sec", &"aug/nozzle/boost", &"aug/chapaev/min_speed",
+			&"aug/chapaev/damage", &"aug/chapaev/push", &"aug/chapaev/down",
+			&"aug/utilizer/heal", &"aug/neverov_break/blows", &"aug/neverov_break/scale",
+			&"aug/neverov_break/cooldown",
+			&"aug/counter/stun", &"aug/counter/pass", &"aug/five_year/cut", &"aug/five_year/most"]:
+		check(Tuning.has_key(key), "§8b.11 `%s` registered (its number: qa_base.RULES)" % key)
 	await _done()
 	return true
 

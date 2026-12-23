@@ -54,9 +54,8 @@ func test_the_props_scale_is_1_3_by_default() -> bool:
 	# The knobs are known once a room of the flats is made (a category's on its first prop).
 	for id: StringName in ROOMS:
 		RoomTemplates.make(id, false)
-	check_near(Tuning.default_of(&"props/scale"), 1.3, "§8g.1 props/scale 1.3 by default", 0.0001)
 	for key: StringName in [&"props/scale_furniture", &"props/scale_appliance", &"props/scale_junk"]:
-		check_near(Tuning.default_of(key), 1.0, "§8g.1 %s 1 by default" % key, 0.0001)
+		check(Tuning.has_key(key), "§8g.1 `%s` registered (its number: qa_base.RULES)" % key)
 	await finish()
 	return true
 

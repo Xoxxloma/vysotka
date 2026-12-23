@@ -178,7 +178,6 @@ func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 		_apply(row[0])
 		check_near(await _first_blow(), float(row[1]), "§8b.15-16 %s" % row[2], 0.01)
 	_clear()
-	check_near(Tuning.default_of(&"upgrade/nobrakes_per"), 0.005, "§8яу.18 upgrade/nobrakes_per 0.005", 0.00001)
 	for row: Array in [[1, 40.0], [2, 40.0], [1, 20.0]]:
 		_apply({&"nobrakes": row[0]})
 		drum.call(&"set_psychosis_total", drum.psychosis_floor() + float(row[1]))

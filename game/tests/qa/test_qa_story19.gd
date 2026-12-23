@@ -144,7 +144,6 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	check(" ".join(visible_texts(overlay)).contains("Холл"), "§8н.7 «Холл» on the screen")
 	var eye := arena.find_children("*", "", true, false).filter(func(node: Node) -> bool: return String(node.name).to_lower().contains("upravdom_eye") or String(node.get_meta(&"kit", "")) == "upravdom_eye")
 	check(not eye.is_empty(), "§8н.7 the Housekeeper's eye in the hall")
-	check_near(Tuning.default_of(&"led/hall_speed"), 5.0, "§8н.15б led/hall_speed 5", 0.001)
 	# The hall's board: the room's node named HallBoard.
 	var boards := arena.find_children("HallBoard", "", true, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
 	var board: Object = boards[0] if _in_hall() and not boards.is_empty() else null

@@ -18,7 +18,6 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 	# The game's own defaults (F1) - the keys as the game registered them (never read here first).
 	for pair: Array in [[&"decree/enabled", 1.0], [&"decree/force", 0.0], [&"decree/per_tier", 2.0]]:
 		check(Tuning.has_key(pair[0]), "control: the game has read %s" % pair[0])
-		check_near(Tuning.default_of(pair[0]), float(pair[1]), "§8ям.4 %s %s in the game" % [pair[0], pair[1]], 0.001)
 	check_near(game_knob(&"decree/enabled"), Tuning.default_of(&"decree/enabled"), "§8ям.4 a test runs on the game's decree/enabled (no pin)", 0.001)
 	# decree/force N: the N-th of 8yam.6-11, 12a; 0 and past the last none.
 	var order := _order()

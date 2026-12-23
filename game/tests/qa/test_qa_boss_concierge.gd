@@ -107,21 +107,21 @@ func _wait_shield(limit: float) -> bool:
 func test_her_numbers_are_the_rules() -> bool:
 	await _concierge(7101)
 	check_eq(_b.get(&"persona"), &"concierge", "control: she is the concierge")
-	for row: Array in [
-		[&"boss/creeps_max", 8.0], [&"boss/concierge/speed", 0.8], [&"boss/concierge/keep_min", 6.0], [&"boss/concierge/keep_max", 8.0],
-		[&"boss/concierge/keys_windup", 0.7], [&"boss/concierge/keys_windup_late", 0.5], [&"boss/concierge/keys_reach", 9.0],
-		[&"boss/concierge/keys_damage", 8.0], [&"boss/concierge/keys_crowd", 4.0], [&"boss/concierge/keys_pause_crowd", 10.0],
-		[&"boss/concierge/keys_pause_min", 3.0], [&"boss/concierge/keys_pause_max", 4.0],
-		[&"boss/concierge/whistle_windup", 0.7], [&"boss/concierge/whistle_windup_late", 0.6],
-		[&"boss/concierge/whistle_min", 4.0], [&"boss/concierge/whistle_max", 5.0],
-		[&"boss/concierge/whistle_doors_min", 2.0], [&"boss/concierge/whistle_doors_max", 3.0],
-		[&"boss/concierge/whistle_every_min", 8.0], [&"boss/concierge/whistle_every_max", 10.0],
-		[&"boss/concierge/check_windup", 0.7], [&"boss/concierge/check_windup_late", 0.6],
-		[&"boss/concierge/check_min", 4.0], [&"boss/concierge/check_max", 6.0],
-		[&"boss/concierge/check_not_before_change", 5.0], [&"boss/concierge/check_stun", 2.0],
-		[&"boss/concierge/break_speed", 6.0], [&"boss/concierge/leave_sec", 2.0],
+	for key: StringName in [
+		&"boss/creeps_max", &"boss/concierge/speed", &"boss/concierge/keep_min", &"boss/concierge/keep_max",
+		&"boss/concierge/keys_windup", &"boss/concierge/keys_windup_late", &"boss/concierge/keys_reach",
+		&"boss/concierge/keys_damage", &"boss/concierge/keys_crowd", &"boss/concierge/keys_pause_crowd",
+		&"boss/concierge/keys_pause_min", &"boss/concierge/keys_pause_max",
+		&"boss/concierge/whistle_windup", &"boss/concierge/whistle_windup_late",
+		&"boss/concierge/whistle_min", &"boss/concierge/whistle_max",
+		&"boss/concierge/whistle_doors_min", &"boss/concierge/whistle_doors_max",
+		&"boss/concierge/whistle_every_min", &"boss/concierge/whistle_every_max",
+		&"boss/concierge/check_windup", &"boss/concierge/check_windup_late",
+		&"boss/concierge/check_min", &"boss/concierge/check_max",
+		&"boss/concierge/check_not_before_change", &"boss/concierge/check_stun",
+		&"boss/concierge/break_speed", &"boss/concierge/leave_sec",
 	]:
-		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
+		check(Tuning.has_key(key), "§7a.4 `%s` registered (its number: qa_base.RULES)" % key)
 	await finish()
 	return true
 

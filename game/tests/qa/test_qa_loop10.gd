@@ -400,7 +400,6 @@ func _q_and_stand() -> float:
 func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 	await _setup(10206)
 	var bag := await _enemy(&"creep", _ahead(1.5))
-	check_near(Tuning.default_of(&"drum/q_misfire_cost"), 0.5, "§8яу.16 drum/q_misfire_cost 0.5")
 	await _ready_drum()
 	# The wave alone: Q fires it.
 	var shots := fired.size()

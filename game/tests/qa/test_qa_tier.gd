@@ -47,7 +47,6 @@ static func estimate(types: Array[StringName]) -> float:
 func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 	# The knobs are known once a run's scene is in.
 	await start_main(6000)
-	check_near(Tuning.default_of(&"run/max_minutes"), 12.0, "§8a.3 run/max_minutes is 12")
 	await finish()
 	for run_seed in range(6001, 6041):
 		var plan := _plan(run_seed)

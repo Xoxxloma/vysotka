@@ -225,7 +225,6 @@ func _series(thing: Node3D) -> void:
 ## small thing breaks from one blow with no hit-stop; a load-bearing thing never.
 func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool:
 	var cover := await _room_with(5001, COVER)
-	check_near(Tuning.default_of(&"break/cover_hits"), 3.0, "§2a break/cover_hits is 3")
 	if _found(cover, "a cover"):
 		var side := _side_of(cover)
 		for i in 6:
@@ -413,8 +412,6 @@ func test_a_module_breaks_small_things() -> bool:
 ## 1: 3-6 debris a break, gone after 6 s; never more than break/debris_max at once.
 func test_debris_3_to_6_gone_after_6_s_and_never_over_the_cap() -> bool:
 	var small := await _room_with(5060, SMALL)
-	check_near(Tuning.default_of(&"break/debris_sec"), 6.0, "§2a.1 break/debris_sec is 6")
-	check_near(Tuning.default_of(&"break/debris_max"), 60.0, "§2a.1 break/debris_max is 60")
 	if not _found(small, "small things"):
 		await _done()
 		return true

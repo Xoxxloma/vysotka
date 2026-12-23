@@ -57,8 +57,6 @@ func test_the_grab_is_the_clip_in_the_times_of_rules_7() -> bool:
 	await physics_frames(2)
 	var brute := spawn(&"brute", HERO + Vector3(1.3, 0.0, 0.0), true) as Brute
 	brute.face(Vector3.LEFT)
-	for row: Array in [[&"brute/grab_windup", 0.7], [&"brute/grab_hold", 0.5], [&"brute/grab_damage_frac", 0.25], [&"brute/grab_range", 1.6]]:
-		check_near(Tuning.default_of(row[0]), row[1], "§7 D-041 %s as before: %s" % [row[0], row[1]])
 	var look := _look_of(brute)
 	check(look != null and look.has_model(), "control: the brute's model")
 	if look == null or not look.has_model():

@@ -80,11 +80,11 @@ func test_the_rows_by_when_they_are_sold() -> bool:
 		check_eq(int(row.get("price", -1)), int(def[2][0]), "§8м «%s»: the first step %d" % [def[0], def[2][0]])
 		if int(def[4]) == 2:
 			check_eq([row.get("state", &""), int(row.get("tier", 0))], [&"locked", 2], "§8м «%s»: «ярус 2»" % def[0])
+		# Each step's price: by buying it (test_the_seven_sold_and_given_back, the scrap taken).
 		for i in (def[2] as Array).size():
-			var key := StringName("meta/%s/price_%d" % [id, i + 1])
-			check_near(Tuning.default_of(key), float(def[2][i]), "§8м «%s» step %d: %d (%s)" % [def[0], i + 1, def[2][i], key])
+			check(Tuning.has_key(StringName("meta/%s/price_%d" % [id, i + 1])), "§8м «%s» step %d: its price a knob" % [def[0], i + 1])
 	for key: StringName in KNOBS_8M:
-		check_near(Tuning.default_of(key), float(KNOBS_8M[key]), "§8м the knob %s: %s" % [key, KNOBS_8M[key]])
+		check(Tuning.has_key(key), "§8м the knob %s registered (its number: qa_base.RULES)" % key)
 	_gone()
 	return true
 

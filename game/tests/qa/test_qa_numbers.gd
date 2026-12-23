@@ -34,6 +34,10 @@ const GONE_50: Array[StringName] = [
 ]
 ## Slice C's (the ampoule): PENDING till the code knows them.
 const LATER_22: Array[StringName] = [&"psychosis/ampoule_floor", &"psychosis/ampoule_sec"]
+## Scripts with no class name whose knobs the opening room never reads.
+const BRIGADE_FIRE := preload("res://enemies/brigade_fire.gd")
+const NIGHT_SHIFT := preload("res://run/easter/night_shift.gd")
+const NIGHT_LOOK := preload("res://run/easter/night_look.gd")
 
 
 func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
@@ -42,6 +46,7 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 	# The brute's and the support's numbers are read when one of them exists.
 	spawn(&"brute", Vector3(-6.0, 0.0, 3.0))
 	spawn(&"support", Vector3(6.0, 0.0, 3.0))
+	await _owners_read()
 	await physics_frames(2)
 	# Rules 8d.21: the bonus of psychosis 0 by default with the loop's defaults.
 	var rules := RULES.duplicate()
@@ -56,7 +61,9 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 			continue
 		var wanted: float = rules[key]
 		check_near(Tuning.default_of(key), wanted, "Numbers: the default of `%s`" % key, 0.0001)
-		check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
+		# A pin of the old world (LEGACY_PINS, start_main's legacy bases) lays its own base: the default is the game's still.
+		if not _pinned_was.has(key) and not _base_saved.has(key):
+			check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
 	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.9, by the tables their knobs come from.
 	var boss: Dictionary = (load("res://enemies/boss.gd") as GDScript).get_script_constant_map().get("TUNING", {})
 	check_near(float(boss.get(&"boss/hp", -1.0)), 2700.0, "§8яу.11 boss/hp 2700", 0.0001)
@@ -71,3 +78,28 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 	check_near(slide, 2.4, "§2.2 the finisher knockback is about 2.4 m", 0.05)
 	await finish()
 	return true
+
+
+## The owners the opening room has none of read their knobs once (a first read registers a knob with its default),
+## each by its public entry: the Trio's body (§7а) her own on entering the tree, the Brigade, its fire and its chain
+## (§8яв), the night shift (§8яяа), the slow (§8яо.2), the decoy (§8яо.1), the hall's board (§8н.15б), the wide
+## corridor (§8яв.4), the props' categories (§8г.1).
+func _owners_read() -> void:
+	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
+	boss.setup(null, arena.nav)
+	boss.position = Vector3(0.0, 0.0, -30.0)
+	waves.add_child(boss)
+	await physics_frames(1)
+	boss.queue_free()
+	Brigade.tuned(&"t2boss/star_settle")
+	BRIGADE_FIRE.tuned(&"t2boss/fire_sec")
+	HeroBite.tuned(&"t2boss/chain_rehit")
+	NIGHT_SHIFT.register()
+	NIGHT_LOOK.register()
+	for key: StringName in [&"slowtime/sec", &"slowtime/slow", &"slowtime/boss_share"]:
+		WorldTime.tuned(key)
+	for key: StringName in [&"decoy/sec", &"decoy/radius"]:
+		Decoy.tuned(key)
+	HallBoard.hang(arena, Vector2.ZERO).queue_free()
+	RoomTemplates.WideCorridors.tuned(&"tier/wide_corridor_weight")
+	PropScale.tuned(&"props/scale_furniture")

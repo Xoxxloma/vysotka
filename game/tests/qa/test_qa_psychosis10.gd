@@ -154,7 +154,6 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	drum.install(3, &"five_year", true)
 	await physics_frames(2)
 	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Кинетик» plain, «Пятилетка» too (§8яу.4а)")
-	check_near(Tuning.default_of(&"psychosis/overclock_shot"), 10.0, "§8яу.4 psychosis/overclock_shot 10", 0.0001)
 	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"], [2, 0.0, "«Кинетик»'s misfire, plain"], [3, 0.0, "«Пятилетка»'s misfire (asked overclocked, a passive one never is)"]]:
 		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))
 		bag.global_position = _centre + Vector3.RIGHT * 1.5

@@ -14,9 +14,6 @@ func test_an_elite_has_2x_health_1_3x_damage_and_is_1_2x_bigger() -> bool:
 	var elite := spawn(&"creep", HERO + Vector3(1.6, 0.0, 0.0), true, true)
 	await physics_frames(3)
 	# The knobs are known once an enemy is in.
-	check_near(Tuning.default_of(&"elite/hp_scale"), 2.0, "§7 the elite's health x2")
-	check_near(Tuning.default_of(&"elite/size_scale"), 1.2, "§7 (task 6) the elite x1.2 bigger")
-	check_near(Tuning.default_of(&"elite/damage_scale"), 1.3, "§7 (task 6) the elite's blows x1.3")
 	check_near(elite.health.max_hp, 2.0 * 40.0, "§7 an elite creep has twice the health (80 of 40)")
 	check_near(plain.health.max_hp, 40.0, "control: a plain creep has 40")
 	# Its blow: creep/damage x1.3.

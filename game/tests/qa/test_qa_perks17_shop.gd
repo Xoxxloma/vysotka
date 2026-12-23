@@ -143,7 +143,10 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 		var prices := _prices(id)
 		for i in prices.size():
 			var key := StringName("meta/%s/price_%d" % [id, i + 1])
-			check_near(Tuning.default_of(key), float(prices[i]), "§8л the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
+			# The rules' prices are qa_base.RULES's (test_qa_numbers); here those only catalog.md gives (R-n).
+			if RULES.has(key):
+				continue
+			check_near(Tuning.default_of(key), float(prices[i]), "§8л, catalog.md the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
 	_fresh(700)
 	await _setup(17040)
 	var scrap := MetaStore.scrap()

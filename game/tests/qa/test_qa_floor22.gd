@@ -152,7 +152,6 @@ func test_the_floor_never_over_60() -> bool:
 	await _setup(22205, {&"psychosis/ampoules": 3.0})
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
-	check_near(Tuning.default_of(&"psychosis/floor_max"), 60.0, "§8яу.8 (60.10) psychosis/floor_max 60", 0.0001)
 	await _psy(55.0, 100.0)
 	await game_seconds(BREAKDOWN_SEC + 0.7)
 	check_near(_floor(), 60.0, "§8яу.8 the breakdown from a floor of 55: 60, not 65", 0.001)
@@ -180,7 +179,6 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	await _setup(22207)
 	var bag := spawn(&"creep", _centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
-	check_near(Tuning.default_of(&"psychosis/break_silent"), 1.0, "§8яу.9 psychosis/break_silent 1", 0.0001)
 	# Charged, then the breakdown.
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)

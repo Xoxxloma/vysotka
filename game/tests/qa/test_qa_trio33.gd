@@ -23,8 +23,6 @@ func test_the_boiling_puddles_are_bigger() -> bool:
 		var boss := await _cook(33101, knobs, 4.0)
 		if boss == null:
 			return true
-		if radius == PUDDLE:
-			check_near(Tuning.default_of(&"boss/cook/boil_puddle_radius"), PUDDLE, "§8ян.8 boss/cook/boil_puddle_radius 1.5 in the game", 0.001)
 		boss.call(&"perform", Boss.BOIL)
 		var puddles: Array[WaterPuddle] = []
 		var until := clock.now + 4.0
