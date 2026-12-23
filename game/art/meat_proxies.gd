@@ -13,7 +13,7 @@ const BACK_GAP := 0.1
 ## Design §8г.2: a gap under FLUSH is "against"; else PASSAGE at least.
 const FLUSH := 0.5
 const PASSAGE := 2.5
-## Off the doors' fronts, the hero's spawn, the enemies' and the hazards (Workshops').
+## Off the doors' fronts, the hero's spawn, the enemies' and the hazards.
 const FROM_DOOR := 3.0
 const FROM_SPAWN := 2.5
 const FROM_ENEMY_SPAWN := 1.5
@@ -42,41 +42,39 @@ const SEATED_COUNT := Vector2i(1, 2)
 const SEATED_SIZE := Vector2(0.6, 1.0)
 
 
-## How many proxies a tier-2 room of form `form` takes (0: none).
-static func count_range(form: StringName) -> Vector2i:
-	if Workshops.FACTORY_FORMS.has(form):
-		return WORKSHOP_COUNT
-	if form == PlaceKit.TIER_REST:
-		return REST_COUNT
-	return Vector2i.ZERO
+## What a room tells its proxies (the workshops': Workshops.meat_shop): how many stand there, whether some sit at its
+## machines, the lines kept whole (the fused's runs, `rails` in pairs) and how far off them, the machines they sit at,
+## the floor décor's room (a stencil's height, a puddle's share of its size kept free).
+class Shop:
+	var count: Vector2i = Vector2i.ZERO
+	var seated: bool = false
+	var rails: PackedVector2Array = PackedVector2Array()
+	var rail_clear: float = 0.0
+	var machines: Array[Rect2] = []
+	var stencil_high: float = 0.0
+	var wet_free: float = 1.0
 
 
-## Lays `layout`'s proxies (a tier-2 room of form `form`, its room seed `seed`):
-## obstacles of KIND and their decor items (CABLE). Returns how many.
-static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
-	var wanted := count_range(form)
+## Lays `layout`'s proxies (its room seed `seed`, its room's `shop`): obstacles of KIND and their decor items
+## (CABLE). Returns how many.
+static func place(layout: RoomLayout, seed: int, shop: Shop) -> int:
+	var wanted := shop.count
 	if wanted.y <= 0:
 		return 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(["meat_proxies", String(layout.id), seed])
 	var count := rng.randi_range(wanted.x, wanted.y)
-	# The fused's lines as they are without the proxies: kept whole.
-	var rails := Workshops.fused_lines(layout)
 	# The ways in clear now: clear after too.
-	var clear_ways: Array[int] = []
-	for index in layout.entry_points.size():
-		var point := layout.entry_points[index]
-		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
-			clear_ways.append(index)
-	var machines := _spots_of(layout, Workshops.fused_machines(layout))
+	var clear_ways := clear_ways_of(layout)
+	var machines := _spots_of(layout, shop.machines)
 	SHUFFLE.in_place(machines, rng)
 	for spot in machines:
 		spot["machine"] = true
-	var walls := _wall_spots(layout)
+	var walls := wall_spots(layout)
 	SHUFFLE.in_place(walls, rng)
 	# The seated first, at machines (their own seed: the rest's draws kept).
 	var seated_left := 0
-	if Workshops.FACTORY_FORMS.has(form):
+	if shop.seated:
 		var seat_rng := RandomNumberGenerator.new()
 		seat_rng.seed = hash(["meat_seated", String(layout.id), seed])
 		seated_left = mini(seat_rng.randi_range(SEATED_COUNT.x, SEATED_COUNT.y), count)
@@ -86,10 +84,10 @@ static func place(layout: RoomLayout, form: StringName, seed: int) -> int:
 			break
 		var seated := seated_left > 0 and bool(spot.get("machine", false))
 		var rect := _rect_at(spot, seated)
-		if seated and not _fits(layout, rect, spot["out"], rails, clear_ways):
+		if seated and not fits(layout, rect, spot["out"], shop, clear_ways):
 			seated = false
 			rect = _rect_at(spot, false)
-		if not _fits(layout, rect, spot["out"], rails, clear_ways):
+		if not fits(layout, rect, spot["out"], shop, clear_ways):
 			continue
 		var index := _add(layout, rect, spot["out"])
 		var item := {"kind": CABLE, "obstacle": index,
@@ -151,8 +149,18 @@ static func _spots_of(layout: RoomLayout, rects: Array[Rect2]) -> Array[Dictiona
 	return out
 
 
-## The spots along `layout`'s walls (the room's bounds, facing in).
-static func _wall_spots(layout: RoomLayout) -> Array[Dictionary]:
+## The indices of `layout`'s ways in a body can walk in by now (EntryPoints.walk_clear): kept so by fits().
+static func clear_ways_of(layout: RoomLayout) -> Array[int]:
+	var out: Array[int] = []
+	for index in layout.entry_points.size():
+		var point := layout.entry_points[index]
+		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
+			out.append(index)
+	return out
+
+
+## The spots along `layout`'s walls (the room's bounds, facing in): {at, out, back} as _spots_of's.
+static func wall_spots(layout: RoomLayout) -> Array[Dictionary]:
 	var bounds := layout.bounds()
 	var off := BACK_GAP + SIZE.x * 0.5
 	var out: Array[Dictionary] = []
@@ -177,9 +185,8 @@ static func _along(from: Vector2, to: Vector2, out_way: Vector2, off: float) -> 
 
 ## A proxy may stand at `rect`: on free floor, against a wall or a thing and
 ## with a passage before it and to every side (§8г.2), off the doors' fronts, the
-## spawns, the hazards, the ways in still clear (`clear_ways`), the fused's
-## `rails` and the other proxies.
-static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: PackedVector2Array, clear_ways: Array[int]) -> bool:
+## spawns, the hazards, the ways in still clear (`clear_ways`), `shop`'s rails and floor décor, and the other proxies.
+static func fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, shop: Shop, clear_ways: Array[int]) -> bool:
 	var at := rect.get_center()
 	# Its half depth along its facing and half width (a seated one's longer).
 	var half := absf(rect.size.dot(out_way.abs())) * 0.5
@@ -209,7 +216,7 @@ static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: Pack
 		for point in list:
 			if point.distance_to(at) < FROM_HAZARD:
 				return false
-	if _on_floor_decor(layout, rect):
+	if _on_floor_decor(layout, rect, shop):
 		return false
 	for mount: Dictionary in layout.mounts:
 		var inward: Vector2 = mount.get("inward", Vector2.ZERO)
@@ -217,8 +224,9 @@ static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: Pack
 		var off: Vector2 = at - (mount.get("at", Vector2.ZERO) as Vector2)
 		if absf(off.dot(along)) < float(mount.get("width", 0.0)) * 0.5 + SIZE.x * 0.5 and off.dot(inward) < FROM_MOUNT:
 			return false
+	var rails := shop.rails
 	for index in range(0, rails.size() - 1, 2):
-		if Geometry2D.get_closest_point_to_segment(at, rails[index], rails[index + 1]).distance_to(at) < Workshops.FUSED_CLEAR + SIZE.x * 0.5:
+		if Geometry2D.get_closest_point_to_segment(at, rails[index], rails[index + 1]).distance_to(at) < shop.rail_clear + SIZE.x * 0.5:
 			return false
 	# The ways in clear as they were with it standing (§8яи).
 	layout.obstacles.append(rect)
@@ -232,17 +240,16 @@ static func _fits(layout: RoomLayout, rect: Rect2, out_way: Vector2, rails: Pack
 	return ways_kept
 
 
-## `rect` on the workshops' floor décor (Workshops.redress, laid before): a
-## machine's number before it, a puddle under a lamp, a hatched zone, a cable on
-## the floor - each kept on free floor as the workshops' own checks have it.
-static func _on_floor_decor(layout: RoomLayout, rect: Rect2) -> bool:
+## `rect` on the room's floor décor (laid before): a machine's number before it, a puddle under a lamp, a hatched
+## zone, a cable on the floor - each kept on free floor by `shop`'s room for them.
+static func _on_floor_decor(layout: RoomLayout, rect: Rect2, shop: Shop) -> bool:
 	for item: Dictionary in layout.decor:
 		match String(item.get("kind", "")):
 			"stencil":
-				if bool(item.get("floor", false)) and rect.grow(float(item.get("height", Workshops.NUMBER_HEIGHT))).has_point(item["at"]):
+				if bool(item.get("floor", false)) and rect.grow(float(item.get("height", shop.stencil_high))).has_point(item["at"]):
 					return true
 			"wet":
-				if rect.grow(float(item.get("size", 1.0)) * Workshops.WET_FREE).has_point(item["at"]):
+				if rect.grow(float(item.get("size", 1.0)) * shop.wet_free).has_point(item["at"]):
 					return true
 			"hatch_zone":
 				if rect.grow(0.02).intersects(item["rect"]):

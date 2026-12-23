@@ -1880,7 +1880,6 @@ module-cycle | game/art/holo_ads.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/holo_product_look.gd | 2 | game-developer-3 | step 4
 module-cycle | game/art/holo_projector_look.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/hologram.gd | 3 | game-developer-3 | step 4
-module-cycle | game/art/meat_proxies.gd | 2 | game-developer-3 | step 4
 module-cycle | game/art/meat_proxy_look.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/neon_glow.gd | 1 | game-developer-3 | step 5
 module-cycle | game/art/neon_look.gd | 1 | game-developer-3 | step 5
@@ -1952,7 +1951,6 @@ module-cycle | game/player/player.gd | 1 | game-developer | step 1
 module-cycle | game/rooms/conveyor.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/entry_point.gd | 1 | game-developer | step 4
 module-cycle | game/rooms/palace/chandelier_look.gd | 1 | game-developer | step 4
-module-cycle | game/rooms/workshops.gd | 1 | game-developer | step 4
 module-cycle | game/run/card_levels.gd | 3 | game-developer | step 3
 module-cycle | game/run/cards/agile.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/crossings.gd | 2 | game-developer | step 3
@@ -2115,7 +2113,6 @@ private | game/rooms/palace/palace_hazards.gd | 1 | game-developer | step 4
 private | game/rooms/palace/stage_trap.gd | 1 | game-developer | step 4
 private | game/rooms/postal_rooms.gd | 3 | game-developer | step 4
 private | game/rooms/wall_dress.gd | 9 | game-developer | step 4
-private | game/rooms/workshops.gd | 2 | game-developer | step 4
 private | game/rooms/zone_room.gd | 1 | game-developer | step 4
 private | game/run/decrees/capital.gd | 1 | game-developer | step 3
 private | game/run/easter/night_shift.gd | 1 | game-developer | step 3

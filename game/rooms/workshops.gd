@@ -103,7 +103,7 @@ static func dress(layout: RoomLayout, form: StringName, picks: AssemblyPicks, se
 	# after all the rest.
 	sand_box(layout, form, seed)
 	# The meat proxies - after the hazards, the assemblies and the mounts, by a seed of their own.
-	MeatProxies.place(layout, form, seed)
+	MeatProxies.place(layout, seed, meat_shop(layout, form))
 	# The floor in order (§8ял.9): no tier 1's dirt and rubble.
 	WORKSHOP_FLOOR.tidy(layout)
 
@@ -122,25 +122,45 @@ static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([SAND_BOX, String(layout.id), seed])
 	var block := Kit.block_of(SAND_BOX)
-	var runs := fused_lines(layout)
-	var clear_ways: Array[int] = []
-	for index in layout.entry_points.size():
-		var point := layout.entry_points[index]
-		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
-			clear_ways.append(index)
-	var spots := MeatProxies._wall_spots(layout)
+	var shop := meat_shop(layout, form)
+	var clear_ways := MeatProxies.clear_ways_of(layout)
+	var spots := MeatProxies.wall_spots(layout)
 	SHUFFLE.in_place(spots, rng)
 	for spot: Dictionary in spots:
 		var out_way: Vector2 = spot["out"]
 		var at: Vector2 = spot["back"] + out_way * (SAND_BOX_GAP + block.y * 0.5)
 		var box := Vector2(block.y, block.x) if absf(out_way.x) > 0.5 else block
 		var rect := Rect2(at - box * 0.5, box)
-		if not MeatProxies._fits(layout, rect, out_way, runs, clear_ways):
+		if not MeatProxies.fits(layout, rect, out_way, shop, clear_ways):
 			continue
 		# Its front (+Z) turned out of the wall (a kit's yaw turns by minus).
 		PlaceKit.add_kits(layout, [[SAND_BOX, at, -rad_to_deg(atan2(out_way.x, out_way.y))]])
 		return true
 	return false
+
+
+## How many meat proxies a tier-2 room of form `form` takes (tier2.md §5: a workshop's, the checkpoint's; 0 none).
+static func meat_count(form: StringName) -> Vector2i:
+	if FACTORY_FORMS.has(form):
+		return MeatProxies.WORKSHOP_COUNT
+	if form == PlaceKit.TIER_REST:
+		return MeatProxies.REST_COUNT
+	return Vector2i.ZERO
+
+
+## What workshop `layout` of form `form` tells its meat proxies: how many, seated at its machines in a workshop,
+## the fused's lines kept whole and its machines, its floor décor's room.
+static func meat_shop(layout: RoomLayout, form: StringName) -> MeatProxies.Shop:
+	var shop := MeatProxies.Shop.new()
+	shop.count = meat_count(form)
+	shop.seated = FACTORY_FORMS.has(form)
+	shop.rail_clear = FUSED_CLEAR
+	shop.stencil_high = NUMBER_HEIGHT
+	shop.wet_free = WET_FREE
+	if shop.count.y > 0 or shop.seated:
+		shop.rails = fused_lines(layout)
+		shop.machines = fused_machines(layout)
+	return shop
 
 
 ## Sets a form's `layout` as the workshops (§8с.4, §8с.12): its themes, the

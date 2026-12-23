@@ -36,7 +36,7 @@ func test_how_many_and_where() -> bool:
 	var workshops := 0
 	for id in _places():
 		var form := _form(id)
-		var wanted := MeatProxies.count_range(form)
+		var wanted := Workshops.meat_count(form)
 		for mirrored: bool in [false, true]:
 			for seed in SEEDS:
 				var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), seed)
@@ -53,7 +53,7 @@ func test_how_many_and_where() -> bool:
 
 func test_each_stands_out_of_every_way() -> bool:
 	for id in _places():
-		if MeatProxies.count_range(_form(id)).y == 0:
+		if Workshops.meat_count(_form(id)).y == 0:
 			continue
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), SEEDS[1])
@@ -153,7 +153,7 @@ func test_the_seated_at_machines() -> bool:
 	var seen := 0
 	for id in _places():
 		var form := _form(id)
-		if MeatProxies.count_range(form).y == 0:
+		if Workshops.meat_count(form).y == 0:
 			continue
 		for mirrored: bool in [false, true]:
 			for seed in SEEDS:
