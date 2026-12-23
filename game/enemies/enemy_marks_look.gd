@@ -1,16 +1,16 @@
 ## An enemy's marks (rules §7, §10.8): the red disc on the floor where it is about to appear, an elite's red body
-## and the augmentation's bar across its shoulders. Enemy builds them (MARKS_LOOK).
+## and the augmentation's bar across its shoulders. Its enemy builds them (MARKS_LOOK) and gives their colours.
 extends RefCounted
 
 
-## The mark of an enemy about to appear, `radius` wide: Enemy.SPAWN_MARK_COLOR, seen through a column.
-static func spawn_mark(radius: float) -> MeshInstance3D:
+## The mark of an enemy about to appear, `radius` wide, in `color` (the danger's red), seen through a column.
+static func spawn_mark(radius: float, color: Color) -> MeshInstance3D:
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius
 	disc.bottom_radius = radius
 	disc.height = 0.02
 	# One for all, kept (Telegraph.mark_material, engineering §11.1).
-	disc.material = Telegraph.mark_material(Enemy.SPAWN_MARK_COLOR)
+	disc.material = Telegraph.mark_material(color)
 	var mark := MeshInstance3D.new()
 	mark.name = "SpawnMark"
 	mark.mesh = disc
@@ -20,14 +20,14 @@ static func spawn_mark(radius: float) -> MeshInstance3D:
 	return mark
 
 
-## §7: an elite's body, its `base` reddened, glowing Enemy.ELITE_GLOW times as bright (no gold: art bible §2).
-static func elite_red(base: BaseMaterial3D) -> StandardMaterial3D:
+## §7: an elite's body, its `base` reddened, glowing `glow` times as bright (no gold: art bible §2).
+static func elite_red(base: BaseMaterial3D, glow: float) -> StandardMaterial3D:
 	var red := StandardMaterial3D.new()
 	red.albedo_color = base.albedo_color.lerp(Palette.DANGER, 0.5) if base != null else Palette.DANGER
 	red.roughness = 0.5
 	red.emission_enabled = true
 	red.emission = Palette.DANGER
-	red.emission_energy_multiplier = Enemy.ELITE_GLOW
+	red.emission_energy_multiplier = glow
 	return red
 
 

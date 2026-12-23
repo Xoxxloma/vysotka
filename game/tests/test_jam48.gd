@@ -87,9 +87,9 @@ func test_the_crowd_round_him_keeps_its_bodies() -> bool:
 		await game_seconds(0.1)
 		waited += 0.1
 		for creep in crowd:
-			if is_instance_valid(creep) and creep.distance_to_target() < Enemy.UNSTUCK.JAM_FAR and creep.collision_mask & Layers.ENEMY_BODY == 0:
+			if is_instance_valid(creep) and creep.distance_to_target() < Enemy.SIDESTEP.JAM_FAR and creep.collision_mask & Layers.ENEMY_BODY == 0:
 				passed += 1
-	check_eq(passed, 0, "48.3 the crowd round him (within %.0f m) never passes through its own" % Enemy.UNSTUCK.JAM_FAR)
+	check_eq(passed, 0, "48.3 the crowd round him (within %.0f m) never passes through its own" % Enemy.SIDESTEP.JAM_FAR)
 	await finish()
 	return true
 

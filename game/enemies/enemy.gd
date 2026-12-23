@@ -40,30 +40,8 @@ const REPATH_DISTANCE := 1.0
 ## allowed. Whoever did not get a turn keeps its old route and asks again next
 ## tick, so a wave that appears at once gets its routes over several ticks.
 const SEARCH_METRES_PER_TICK := 40.0
-## An enemy that stands in the way of a route (one that waits or winds up)
-## is walked round, not pushed against: the route grid knows
-## walls only. Others are looked for this far ahead of the two bodies touching...
-const STEER_AHEAD := 1.2
-## ...and passed with this much room to spare.
-const STEER_GAP := 0.15
-## How much of the step leads away from a body that is being walked round at arm's length.
-const STEER_OFF := 0.2
-## Less than this share of a full step made in a tick: no headway.
-const STEER_HEADWAY := 0.25
-## Nobody further ahead than this can be in the way, whatever the two radii are.
-const STEER_REACH := 4.0
-## Both sides tried this many times and still no way round (somebody stands in
-## a gap the body only just fits): the enemy squeezes through. Until it is clear of
-## other enemies its body neither stops at them nor shoves them. Never through
-## walls or the player.
-const STEER_TRIES := 2
-## Slower than this, another enemy counts as standing. Faster ones move out of
-## the way themselves and are left to separation.
-const STEER_SLOW_SPEED := 1.0
-## No headway for this long on the side chosen (a wall is there): try the other.
-## Every next try on the same errand lasts twice as long, so a tight spot is not
-## left half way round.
-const STEER_FLIP_SEC := 0.5
+## The room passing another body leaves (the sidestep's; its heirs read it here).
+const STEER_GAP := SIDESTEP.STEER_GAP
 const WAYPOINT_RADIUS := 0.15
 const MAX_ATTACK_TARGETS := 8
 ## Directions a blast is traced in to find where walls cut it (blast_outline()).
@@ -79,45 +57,14 @@ const NAV_MARGIN := 0.05
 ## Every enemy's body stands on the floor of the room (Player.FLOOR_Y): nothing
 ## lifts it (a drop from a vent is the look's, not the body's).
 const FLOOR_Y := 0.0
-## Two bodies with one centre are parted by the physics along their axis: straight up. One of them is first
-## moved this far across the floor, by its id.
-const UNSTACK_STEP := 0.02
 ## A body whose middle stands in a wall or a thing of the room is put back on its nav's nearest open point -
 ## looked at every WALL_CHECK_FRAMES physics frames, each enemy on a frame of its own.
 const WALL_CHECK_FRAMES := 6
-## A body pressed into the walls deeper than this (its own shape this much
-## narrower still meets them), two looks running, is put back too.
-const WALL_PRESS := 0.06
-## Its body this far over a pit (its middle short of it) as its push ends: off the edge first.
-const EDGE_WEDGE := 0.15
-## The frames of its past kept for a put-back's line (half a second).
-const WALL_HISTORY := 30
-## The guard's least way out - its steps, how far, the ways round, the gap past the touch
-## (EnemyUnstuck._free_near).
-const RESCUE_STEP := 0.02
-const RESCUE_REACH := 0.6
-const RESCUE_WAYS := 16
-const RESCUE_GAP := 0.02
-const RESCUE_LIFT := 0.05
-## Pressed again within RESCUE_AGAIN_FRAMES and RESCUE_AGAIN_NEAR of its last put-back: the nav's cell (the way
-## off its spot), not the least way - a body put out a little could stand back on its spot again and again.
-const RESCUE_AGAIN_FRAMES := 60
-const RESCUE_AGAIN_NEAR := 0.3
-const UNSTACK_DISTANCE := 0.005
 const BODY_MASK := Layers.WORLD | Layers.PLAYER_BODY | Layers.ENEMY_BODY | Layers.RAIL
-## §8ял.1 (sight_spot): the points round the hero tried on each ring, how
-## often they are looked for again, how many of the nearest are measured by
-## their routes, how far inside the room's walls they keep.
-const SIGHT_ANGLES := 24
-const SIGHT_EVERY := 0.5
-const SIGHT_ROUTES := 4
-const SIGHT_ROOM_MARGIN := 0.6
-## The tag of the blow of a wall an enemy was knocked into (rules §2.15).
-const WALL_TAG := &"wall"
-## Kinds of the player's blows: a wall slam they cause is the player's damage too.
-const PLAYER_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
-## A flung enemy strikes those whose body comes this close to its own (bump, «Чапаев»).
-const THROW_HIT_MARGIN := 0.25
+## The tag of the blow of a wall an enemy was knocked into (rules §2.15) and how close a flung one strikes
+## others (bump, «Чапаев»): the flight's, read here by others.
+const WALL_TAG := FLIGHT.WALL_TAG
+const THROW_HIT_MARGIN := FLIGHT.THROW_HIT_MARGIN
 ## The kind of the caption of an elite: ShotCaption writes it in the danger's red.
 const CAPTION_ELITE := &"elite"
 ## Keys every enemy uses. The only place their defaults live.
@@ -179,13 +126,11 @@ var room_nav: RoomNav
 ## Flat unit vector the enemy looks along.
 var facing: Vector3 = Vector3.FORWARD
 
-var _knockback: Vector3 = Vector3.ZERO
-## The frames to the next look at the walls; the times put back (tests, the log).
+## The frames to the next look at the walls (_out_of_walls); the times put back (tests, the log).
 var _wall_check: int = -1
-var wall_rescues: int = 0
-## It has stood on free floor - one the game set in a thing of its own (the Host on his stage) is never put
-## back.
-var _seen_free: bool = false
+var wall_rescues: int:
+	get:
+		return _unstuck.rescues()
 ## One that never moves - the fused, grown into its machine (§8т.2) - takes no step of its own: no unstacking,
 ## no move_and_slide (its push out of a body pressed into it would move it); the body pressed in goes out by its
 ## own move. Out of the wall guard too.
@@ -220,31 +165,21 @@ var _walk_off_speed: float = 0.0
 ## §8ям.9: the floor's say over its walk (the flood's water `decree/flood_slow`), set by a decree every tick, 1 as
 ## it ends.
 var floor_pace: float = 1.0
+## Its parts (docs/engineering.md §14 П1): each sees the body as an Actor; what else it needs, it is given.
 var _unstuck: UNSTUCK = UNSTUCK.new(self)
 var _steering: STEERING = STEERING.new(self)
-var _flight: FLIGHT = FLIGHT.new(self)
+var _flight: FLIGHT = FLIGHT.new(self, _knob_of, push_scale, _guard_on, _others.bind(true, true))
 var daze: DAZE = DAZE.new(self)
-var _sidestep: SIDESTEP = SIDESTEP.new(self)
+var _sidestep: SIDESTEP = SIDESTEP.new(self, _repath_soon)
 ## The kind and the source of the player's last hit: what a fall down the shaft is blamed on.
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
-var _fallen: bool = false
-## The push being taken has already slammed the enemy into a wall: one slam a push.
-## §8яа.8а: the last push the hero's strong strike's (is_knocked).
-var _strike_push: bool = false
-var _slam_spent: bool = false
-## The kind and the source of the hit that pushed the enemy last: its wall slam is theirs.
-var _push_kind: StringName = HitInfo.KIND_AREA
-var _push_source: Node
 var _arena: Node
 var _visual_scale: float = 1.0
 ## §8ж.4: the whole body is this many times its scene's - the model, the capsules of the body and of the
 ## hurtbox, body_radius and the route grid (and the zones of the brute's blows). Set entering the tree, by
 ## grown_scale(); health and damage never follow it.
 var body_size: float = 1.0
-
-## True while the body passes through other enemies (see STEER_TRIES).
-var _squeezing: bool = false
 
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
@@ -292,7 +227,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
-	_unstuck._remember_frame()
+	_unstuck.remember(_flight.velocity().length(), _stun_left > 0.0, _spawn_left > 0.0)
 	if _spawn_left > 0.0:
 		_tick_spawn(delta)
 		return
@@ -312,45 +247,43 @@ func _physics_process(delta: float) -> void:
 			face(move_velocity)
 	else:
 		_tick(delta)
-	var total := move_velocity * WorldTime.of(self) + _knockback  # §8яо.2: its step the world's, a push the hero's blow (x1)
+	var total := move_velocity * WorldTime.of(self) + _flight.velocity()  # §8яо.2: its step the world's, a push the hero's blow (x1)
 	if separation_enabled:
-		var apart := _unstuck._separation()
-		_unstuck._last_separation = apart.length()
-		total += apart * WorldTime.of(self)
+		total += _unstuck.separation(tune(&"enemy/separation_radius"), tune(&"enemy/separation_speed"), _others(true)) * WorldTime.of(self)
 	# The edge of the shaft holds whoever walks; a body knocked back hard goes over it.
 	var flung := _flight.flung()
 	if flung:
 		collision_mask &= ~Layers.RAIL
 	else:
 		if collision_mask & Layers.RAIL == 0:
-			_unstuck._off_the_edge()
+			_unstuck.off_the_edge(_room(), nav)
 		collision_mask |= Layers.RAIL
 	velocity = Vector3(total.x, 0.0, total.z)
-	var pushed := _knockback
+	var pushed := _flight.velocity()
 	if not rooted:
-		_unstuck._unstack()
+		_unstuck.unstack(_target_at(), _others(false))
 		move_and_slide()
 		# The walls win: out of a neighbour, never into a wall or a thing - out of those alone after its
 		# move, when pressed or pushed.
-		if _unstuck._last_separation > 0.0 or pushed != Vector3.ZERO or _unstuck._touched_a_body():
-			_unstuck._out_of_world()
-		_unstuck._unjam(delta)  # A walk held by enemies' bodies passes through them.
+		if _unstuck.pressed() > 0.0 or pushed != Vector3.ZERO or _unstuck.touched_a_body():
+			_unstuck.out_of_world()
+		if not has_trait(Traits.NO_SQUEEZE):  # A walk held by enemies' bodies passes through them (its layers are its own: the Trio).
+			_sidestep.unjam(delta, move_velocity.length() * delta, _held_by_enemies, has_live_target() and distance_to_target() < SIDESTEP.JAM_FAR, _others(true))
 	_keep_on_floor()
-	_unstuck._out_of_walls()
+	_out_of_walls()
 	# Flung into a switchboard or a pipe, it is out before it slams the wall (§2.17).
-	if flung and _flight._env_take():
+	if flung and _flight.env_take(_last_kind, _last_source):
 		return
-	if not _slam_spent:
-		_flight._check_wall_slam(pushed)
+	_flight.check_slam(pushed)
 	# §8яб.5: on a floor patch (the wet floor of «Таран-привод») a push slides farther (friction × the patch's).
-	var friction := tune(&"enemy/knockback_friction") * (FloorPatch.friction_at(get_tree(), global_position) if _knockback != Vector3.ZERO else 1.0)
-	_knockback = _knockback.move_toward(Vector3.ZERO, friction * delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: it fades in his time
-	if flung and _flight._over_shaft():
-		_flight._fall()
-	elif flung and _flight._over_hatch():
-		_flight._fall(EnvTarget.TAGS[RoomLayout.HAZARD_HATCH], RoomLayout.HAZARD_HATCH)
-	elif flung and _flight._over_drop():
-		_flight._fall(EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], RoomLayout.HAZARD_EDGE)
+	var friction := tune(&"enemy/knockback_friction") * (FloorPatch.friction_at(get_tree(), global_position) if _flight.velocity() != Vector3.ZERO else 1.0)
+	_flight.fade(friction * delta / maxf(WorldTime.of(self), 0.0001))  # §8яо.2: it fades in his time
+	if flung and _flight.over_shaft(_room()):
+		_fall()
+	elif flung and _flight.over_hatch(_room()):
+		_fall(EnvTarget.TAGS[RoomLayout.HAZARD_HATCH], RoomLayout.HAZARD_HATCH)
+	elif flung and _flight.over_drop(_room()):
+		_fall(EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], RoomLayout.HAZARD_EDGE)
 
 
 ## Under its spawn mark (or coming in by a way, walking in): the mark grows; at its end it rises.
@@ -358,11 +291,11 @@ func _tick_spawn(delta: float) -> void:
 	_spawn_left -= delta
 	if _entering and _entry_velocity != Vector3.ZERO:
 		velocity = _entry_velocity * WorldTime.of(self)
-		_unstuck._unstack()
+		_unstuck.unstack(_target_at(), _others(false))
 		move_and_slide()
 		# The walls win as it comes in too: pressed out of a neighbour, never into its wall.
-		if _unstuck._touched_a_body():
-			_unstuck._out_of_world()
+		if _unstuck.touched_a_body():
+			_unstuck.out_of_world()
 		_keep_on_floor()
 	if _spawn_left <= 0.0:
 		_finish_spawn()
@@ -428,7 +361,7 @@ func spawn_in(duration: float) -> void:
 	_spawn_left = duration
 	health.invulnerable = true
 	Events.enemy_spawning.emit(self, duration)
-	_spawn_mark = MARKS_LOOK.spawn_mark(body_radius + SPAWN_MARK_MARGIN)
+	_spawn_mark = MARKS_LOOK.spawn_mark(body_radius + SPAWN_MARK_MARGIN, SPAWN_MARK_COLOR)
 	add_child(_spawn_mark)
 	_show_spawn_progress()
 
@@ -648,18 +581,9 @@ func _tick_aura(delta: float) -> void:
 		health.heal(health.max_hp * _aura_heal * delta)
 
 
-## §8яд: a bar over its head (EnemyHealthBar); false: its big bar is the HUD's (the Trio).
-func has_head_bar() -> bool: return true
-
-
 ## §8яд.5: the armour's row over its bar (BruteArmor: the brute's) - Vector2i(the cells lit, the cells); ZERO: none,
 ## or broken.
 func armor_row() -> Vector2i: return Vector2i.ZERO
-
-
-## §8ял.3: the inspector's mark makes its blow on the hero harder; false - a boss's body that is not (the Trio, the
-## Brigade's workers, the roof's core).
-func takes_mark_boost() -> bool: return true
 
 
 ## §8як.11: its red silhouette through a column; §8як.13: its red line round it, as the hero's teal one.
@@ -673,15 +597,6 @@ func undress_model(model: Node3D) -> void:
 	EnemyLine.drop(model)
 
 
-## A boss's own body (§8яу.42: the Trio, the Brigade's workers, the Host, the roof's core):
-## the ladder's «Злые» only, no slow (EnemyDaze).
-func is_boss_body() -> bool: return false
-
-
-## Never put back out of walls (EnemyUnstuck): it stands where the room set it.
-func is_fixed_body() -> bool: return false
-
-
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
@@ -689,16 +604,14 @@ func is_fixed_body() -> bool: return false
 func apply_knockback(impulse: Vector3) -> void:
 	_push(impulse, push_scale())
 	# §8яа.8а: a push of no strike is no «отброшен».
-	_strike_push = false
+	_flight.unstrike()
 
 
 ## A push as the strong strike's, no damage (§8яу.20, «Центрифуга»: into enemies and
 ## hazards, «отброшен»), blamed on `source`.
 func strike_push(impulse: Vector3, source: Node) -> void:
 	_push(impulse, _strike_knockback_scale())
-	_strike_push = true
-	_push_kind = HitInfo.KIND_MELEE
-	_push_source = source
+	_flight.blame(HitInfo.KIND_MELEE, source, true)
 
 
 ## A push in m/s scaled by `scale` (apply_knockback; the strong strike's own, §8в.1).
@@ -706,19 +619,18 @@ func _push(impulse: Vector3, scale: float) -> void:
 	var push := Vector3(impulse.x, 0.0, impulse.z) * scale
 	if push.length_squared() < 0.0001:
 		return
-	_knockback += push
-	_slam_spent = false
+	_flight.add(push)
 
 
 func knockback_velocity() -> Vector3:
-	return _knockback
+	return _flight.velocity()
 
 
 ## §8яа.8, §8яа.8а: «отброшен» - flying from the hero's strong strike (HitInfo.TAG_STRIKE) faster than a wall's
 ## blow takes (`enemy/wall_slam_speed` times its push scale, §2.15); a series' blow, a shove, a blast - no. The
 ## fused's x2, the press's hold, the Brigade's stun.
 func is_knocked() -> bool:
-	return _strike_push and _knockback.length() >= tune(&"enemy/wall_slam_speed") * push_scale()
+	return _flight.knocked()
 
 
 ## §8яа.8: the enemy knocked (is_knocked) into `target` - within its body's and
@@ -740,20 +652,18 @@ static func knocked_into(target: Node3D, target_radius: float, reach: float) -> 
 ## Who sent the enemy flying with the last push that had a knockback («Чапаев»: the hero's pushes only); null
 ## when nobody did.
 func pushed_by() -> Node:
-	return _push_source if is_instance_valid(_push_source) else null
+	return _flight.pusher()
 
 
 ## §8яб.2 («Синтез»): drawn at `velocity` (m/s, flat) this tick - its push set to it, not added and not scaled
 ## (the drawing's own strength is the caller's); no wall's blow of a pull.
 func pull(velocity: Vector3) -> void:
-	_knockback = Vector3(velocity.x, 0.0, velocity.z)
-	_slam_spent = true
 	# A pull is no strike's push (is_knocked: none of its blows).
-	_strike_push = false
+	_flight.pull(Vector3(velocity.x, 0.0, velocity.z))
 
 
 func clear_knockback() -> void:
-	_knockback = Vector3.ZERO
+	_flight.clear()
 
 
 ## Reads one of this enemy's Tuning keys. An unknown key is a script error. A blow it
@@ -837,11 +747,11 @@ func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	var goal_moved := _path_goal.distance_to(flat_goal) > REPATH_DISTANCE
 	if nav == null:
 		if due or goal_moved:
-			_steering._set_route(PackedVector3Array([flat_goal]), here, flat_goal)
-	elif goal_moved and not due and _steering._lead_route_to(here, flat_goal):
+			_set_route(PackedVector3Array([flat_goal]), here, flat_goal)
+	elif goal_moved and not due and _lead_route_to(here, flat_goal):
 		pass
-	elif (due or goal_moved) and STEERING._take_search(here.distance_to(flat_goal)):
-		_steering._set_route(nav.find_path(here, flat_goal), here, flat_goal)
+	elif (due or goal_moved) and _take_search(here.distance_to(flat_goal)):
+		_set_route(nav.find_path(here, flat_goal), here, flat_goal)
 	var reach := maxf(WAYPOINT_RADIUS, speed * delta)
 	while _path_index < _path.size() and here.distance_to(Flat.of(_path[_path_index])) <= reach:
 		_path_index += 1
@@ -849,50 +759,95 @@ func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 		move_velocity = Vector3.ZERO
 		return
 	var along := (Flat.of(_path[_path_index]) - here).normalized()
-	move_velocity = _sidestep.steered(along, speed, delta) * speed
+	# Round a body that stands in the way, by the next turn of its route (enemy_sidestep.gd).
+	move_velocity = _sidestep.steered(along, speed, delta, _others(true), Flat.of(_path[_path_index])) * speed
 
 
 func stop() -> void:
 	move_velocity = Vector3.ZERO
 
 
-## The next turn of its route, flat; INF past its end (enemy_sidestep.gd: a turn where a body stands).
-func next_turn() -> Vector3:
-	return Flat.of(_path[_path_index]) if _path_index < _path.size() else Vector3.INF
+func _set_route(route: PackedVector3Array, here: Vector3, goal: Vector3) -> void:
+	_path = route
+	_path_index = 0
+	_path_goal = goal
+	_repath_left = clampf(here.distance_to(goal) * REPATH_SEC_PER_METRE, REPATH_SEC, REPATH_SEC_MAX)
 
 
-## Its route looked for again as soon as near a goal (REPATH_SEC): its next turn cannot be reached.
-func repath_soon() -> void:
+## The goal moved to `goal`. True when no search is needed to follow it: there
+## is a straight walk to it from the enemy itself (the route is now that walk),
+## or from the last turn of the route in hand (only its end changes).
+func _lead_route_to(here: Vector3, goal: Vector3) -> bool:
+	var last := _path.size() - 1
+	if last < 0 or _path_index > last:
+		return false
+	if nav.is_walkable_line(here, goal):
+		_path = PackedVector3Array([goal])
+		_path_index = 0
+		_path_goal = goal
+		return true
+	if _path_index >= last or not nav.is_walkable_line(Flat.of(_path[last - 1]), goal):
+		return false
+	_path[last] = goal
+	_path_goal = goal
+	return true
+
+
+## Asks for a route search over `distance` metres in this physics tick (see
+## SEARCH_METRES_PER_TICK). True: go ahead.
+static func _take_search(distance: float) -> bool:
+	var tick := Engine.get_physics_frames()
+	if tick != _search_tick:
+		_search_tick = tick
+		_search_metres = 0.0
+	elif _search_metres + distance > SEARCH_METRES_PER_TICK:
+		return false
+	_search_metres += distance
+	return true
+
+
+## Its route looked for again as soon as near a goal (REPATH_SEC): its next turn cannot be reached (the sidestep).
+func _repath_soon() -> void:
 	_repath_left = minf(_repath_left, REPATH_SEC)
 
 
-## True while the body passes through other enemies (STEER_TRIES).
-func is_squeezing() -> bool:
-	return _squeezing
-
-
-## It passes through other enemies from now: its body neither stops at them nor shoves them.
-func begin_squeeze() -> void:
-	_squeezing = true
-	collision_layer &= ~Layers.ENEMY_BODY
-	collision_mask &= ~Layers.ENEMY_BODY
-
-
-## Clear of the others: its body stops at them again, its route is looked at again.
-func end_squeeze() -> void:
-	_squeezing = false
-	collision_layer |= Layers.ENEMY_BODY
-	collision_mask |= Layers.ENEMY_BODY
-	_repath_left = 0.0
-
-
-## A body that blocks (blocks_way) still overlaps its own: a squeeze is not over yet.
-func inside_a_blocker() -> bool:
+## The room's other enemies as bodies (Groups.ENEMIES, in its order): all, or those in the way (blocks_way), and of
+## those with `pushable` the ones a push moves (its flight knocks it into them) - what its parts look round at.
+func _others(in_way: bool, pushable: bool = false) -> Array[Actor]:
+	var out: Array[Actor] = []
 	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == self or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if other.blocks_way() and Flat.distance(other.global_position, global_position) < body_radius + other.body_radius + STEER_GAP:
+		var other := node as Enemy
+		if other != null and other != self and (not in_way or other.blocks_way()) and (not pushable or other.push_scale() > 0.0):
+			out.append(other)
+	return out
+
+
+## An enemy's knob `key` as it reads it (tune): its flight's numbers, and those of one it flew into.
+func _knob_of(body: Actor, key: StringName) -> float:
+	return (body as Enemy).tune(key)
+
+
+## The guard of `script` on the enemy `body` (guard_of): an elite's shield its flight breaks.
+func _guard_on(body: Actor, script: Script) -> Node:
+	return (body as Enemy).guard_of(script)
+
+
+## Its target's place; INF with no target.
+func _target_at() -> Vector3:
+	return target.global_position if is_instance_valid(target) else Vector3.INF
+
+
+## The room's arena, looked for once and kept.
+func _room() -> Arena:
+	if not is_instance_valid(_arena):
+		_arena = get_tree().get_first_node_in_group(Groups.ARENA)
+	return _arena as Arena
+
+
+## This frame's move met an enemy's body.
+func _held_by_enemies() -> bool:
+	for index in get_slide_collision_count():
+		if get_slide_collision(index).get_collider() is Enemy:
 			return true
 	return false
 
@@ -1048,7 +1003,8 @@ func _finish_spawn() -> void:
 	_spawn_left = 0.0
 	health.invulnerable = false
 	# One come in by a way stood on the room's floor: pressed into a wall at once, it is put back.
-	_seen_free = _seen_free or _entering
+	if _entering:
+		_unstuck.stood_free()
 	_entering = false
 	_entry_velocity = Vector3.ZERO
 	velocity = Vector3.ZERO
@@ -1076,7 +1032,7 @@ const ELITE_GLOW := 2.5
 func _apply_elite() -> void:
 	health.set_max_hp(health.max_hp * tune(&"elite/hp_scale"))
 	_visual_scale = _elite_model_scale()
-	var red := MARKS_LOOK.elite_red(_normal_material as BaseMaterial3D)
+	var red := MARKS_LOOK.elite_red(_normal_material as BaseMaterial3D, ELITE_GLOW)
 	_normal_material = red
 	if flash_mesh != null:
 		flash_mesh.material_override = red
@@ -1090,7 +1046,7 @@ func _apply_elite() -> void:
 func _restore_body() -> void:
 	collision_layer = Layers.ENEMY_BODY
 	collision_mask = BODY_MASK
-	_squeezing = false
+	_sidestep.forget_squeeze()
 	velocity = Vector3.ZERO
 
 
@@ -1106,10 +1062,8 @@ func _on_damaged(hit: HitInfo) -> void:
 		_last_kind = hit.kind
 		_last_source = hit.source
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
-		_push_kind = hit.kind
-		_push_source = hit.source
 		# §8яа.8а: «отброшен» by the strong strike only.
-		_strike_push = hit.tag == HitInfo.TAG_STRIKE or hit.strike_push
+		_flight.blame(hit.kind, hit.source, hit.tag == HitInfo.TAG_STRIKE or hit.strike_push)
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
 	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else push_scale())
 	if flash_mesh != null:
@@ -1125,14 +1079,29 @@ func _on_died(hit: HitInfo) -> void:
 	_die(hit)
 
 
-## Its middle in a wall or a thing of the room - put back (enemy_unstuck.gd).
+## Its middle in a wall or a thing of the room - put back (enemy_unstuck.gd), looked at every WALL_CHECK_FRAMES
+## physics frames, each enemy on a frame of its own. Not the bosses, the roof's core and antennas, a dummy, the
+## Brigade's workers (Traits.FIXED_BODY), one rooted (moved by their own rules); never over a hole (it falls there).
+## True when put back.
 func _out_of_walls() -> bool:
-	return _unstuck._out_of_walls()
+	if _wall_check < 0:
+		_wall_check = get_instance_id() % WALL_CHECK_FRAMES
+	_wall_check += 1
+	if _wall_check < WALL_CHECK_FRAMES:
+		return false
+	_wall_check = 0
+	# (One rooted too - the fused, grown into its machine, never moves, §8т.2.)
+	if nav == null or has_trait(Traits.FIXED_BODY) or rooted:
+		return false
+	var room := _room()
+	if nav.layout() == null or _flight.over_shaft(room) or _flight.over_hatch(room) or _flight.over_drop(room):
+		return false
+	return _unstuck.out_of_walls(nav)
 
 
 ## True when no `world` body is between this enemy and `point` at eye height.
 func has_clear_line(point: Vector3) -> bool:
-	return _steering.has_clear_line(point)
+	return _world_hit(global_position, point).is_empty()
 
 
 ## Rules §8ял.1: it presses on for a spot it sees the hero from (enemy_steering.gd).
@@ -1152,19 +1121,19 @@ func is_pressing() -> bool:
 
 ## §8ял.1: the point it sees the hero from, `near` to `far` from him (enemy_steering.gd).
 func sight_spot(near: float, far: float, sees_from: Callable, delta: float) -> Vector3:
-	return _steering.sight_spot(near, far, sees_from, delta)
+	return _steering.sight_spot(near, far, sees_from, delta, target.global_position if has_live_target() else Vector3.INF, nav, room_nav)
 
 
-## Down the lift shaft (or a chute hatch, `tag` of it): its death (enemy_flight.gd).
+## Down the lift shaft (or a chute hatch, `tag` of it): its death, blamed on the player's last hit (enemy_flight.gd).
 func _fall(tag: StringName = HitInfo.TAG_SHAFT, what: StringName = &"") -> void:
-	_flight._fall(tag, what)
+	_flight.fall(_last_kind, _last_source, tag, what)
 
 
 ## The wall's blow by the speed into it and `enemy/wall_slam_stun` (enemy_flight.gd).
 func slam_into_wall(normal: Vector3) -> void:
-	_flight._slam_into_wall(normal)
+	_flight.slam_into_wall(normal)
 
 
 ## Ends a push where the enemy is, with no landing (enemy_flight.gd).
 func end_flight() -> void:
-	_flight.end_flight()
+	_flight.clear()

@@ -1,137 +1,158 @@
 ## An enemy's body kept out of what it must not stand in (rules 8я-и): parted from another body's very centre,
 ## kept off a pit's edge, put back out of a wall or a prop (its frames kept for the soak's UNSTUCK line), its
-## neighbours' separation. Enemy holds it (_unstuck). No class_name: preload("res://enemies/enemy_unstuck.gd").
+## neighbours' separation. A part of the enemy (docs/engineering.md §14 П1): it sees its body as an Actor, the room's
+## grid and the others come with the ask. No class_name: preload("res://enemies/enemy_unstuck.gd").
 extends RefCounted
 
-## A walk held this long by enemies' bodies (no way on) passes through them.
-const JAM_SEC := 1.5
-## ...when it is this far or farther from its target (the crowd round the hero keeps its bodies).
-const JAM_FAR := 4.0
+## Two bodies with one centre are parted by the physics along their axis: straight up. One of them is first
+## moved UNSTACK_STEP across the floor, by its id, when the two are nearer than UNSTACK_DISTANCE.
+const UNSTACK_STEP := 0.02
+const UNSTACK_DISTANCE := 0.005
+## A body pressed into the walls deeper than this (its own shape this much
+## narrower still meets them), two looks running, is put back too.
+const WALL_PRESS := 0.06
+## Its body this far over a pit (its middle short of it) as its push ends: off the edge first.
+const EDGE_WEDGE := 0.15
+## The frames of its past kept for a put-back's line (half a second).
+const WALL_HISTORY := 30
+## The guard's least way out - its steps, how far, the ways round, the gap past the touch (_free_near).
+const RESCUE_STEP := 0.02
+const RESCUE_REACH := 0.6
+const RESCUE_WAYS := 16
+const RESCUE_GAP := 0.02
+const RESCUE_LIFT := 0.05
+## Pressed again within RESCUE_AGAIN_FRAMES and RESCUE_AGAIN_NEAR of its last put-back: the nav's cell (the way
+## off its spot), not the least way - a body put out a little could stand back on its spot again and again.
+const RESCUE_AGAIN_FRAMES := 60
+const RESCUE_AGAIN_NEAR := 0.3
 
-var e: Enemy
+var _body: Actor
 var _pressed_looks: int = 0
 var _press_probe: Shape3D
+## Where its press probe stands on the body (its own shape's place).
+var _press_at: Transform3D
 ## Where and when (physics frame) the guard last put it back (RESCUE_AGAIN_*).
 var _rescued_from: Vector2 = Vector2.INF
 var _rescued_frame: int = -1000000
 var _told_set_in: bool = false
-## Its last WALL_HISTORY frames: [x, z, push, thrown, held, stunned, spawning, neighbours' press].
+## It has stood on free floor - one the game set in a thing of its own (the Host on his stage) is never put
+## back.
+var _seen_free: bool = false
+## The times it was put back (the log, tests).
+var _rescues: int = 0
+## Its last WALL_HISTORY frames: [x, z, push, stunned, spawning, neighbours' press].
 var _wall_history: Array[PackedFloat32Array] = []
 var _last_separation: float = 0.0
-## How long its walk has gone nowhere against an enemy's body, and where it stood.
-var _jammed: float = 0.0
-var _jam_was: Vector2 = Vector2.INF
 
 
-func _init(host: Enemy) -> void:
-	e = host
+func _init(body: Actor) -> void:
+	_body = body
 
 
-## A body with the very centre of another enemy's (or the target's) is
-## moved UNSTACK_STEP across the floor first, the way its id points (each its own
-## way): the physics then parts them across the floor, not along their axis.
-func _unstack() -> void:
-	var here := Flat.of(e.global_position)
+func rescues() -> int:
+	return _rescues
+
+
+## It stood on the room's floor (it came in by a way): pressed into a wall at once, it is put back.
+func stood_free() -> void:
+	_seen_free = true
+
+
+## How hard its neighbours pressed it at its last separation(), m/s.
+func pressed() -> float:
+	return _last_separation
+
+
+## A body with the very centre of another enemy's (of `others`) or of its target (at `target_at`; INF: none) is
+## moved UNSTACK_STEP across the floor first, the way its id points (each its own way): the physics then parts them
+## across the floor, not along their axis.
+func unstack(target_at: Vector3, others: Array[Actor]) -> void:
+	var here := Flat.of(_body.global_position)
 	var stacked := false
-	if is_instance_valid(e.target) and Flat.distance(e.target.global_position, here) < Enemy.UNSTACK_DISTANCE:
+	if target_at.is_finite() and Flat.distance(target_at, here) < UNSTACK_DISTANCE:
 		stacked = true
 	if not stacked:
-		for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
-			if node == e or node is not Enemy:
-				continue
-			if Flat.distance((node as Enemy).global_position, here) < Enemy.UNSTACK_DISTANCE:
+		for other in others:
+			if Flat.distance(other.global_position, here) < UNSTACK_DISTANCE:
 				stacked = true
 				break
 	if stacked:
 		# A step at a wall never into it - by its collisions with the walls and the edges only (the
 		# body it stands in is no stop: they part).
-		var mask := e.collision_mask
-		e.collision_mask = mask & (Layers.WORLD | Layers.RAIL)
-		e.move_and_collide(unstack_direction() * Enemy.UNSTACK_STEP)
-		e.collision_mask = mask
+		var mask := _body.collision_mask
+		_body.collision_mask = mask & (Layers.WORLD | Layers.RAIL)
+		_body.move_and_collide(_unstack_direction() * UNSTACK_STEP)
+		_body.collision_mask = mask
 
 
-## Its push spent while its body still lies part way over a pit (its middle short of it) - put back on its
-## nav's open floor before the edge's body comes back into its mask: that body's push out of its box goes any
+## Its push spent while its body still lies part way over a pit of `arena` (its middle short of it) - put back on
+## the open floor of `nav` before the edge's body comes back into its mask: that body's push out of its box goes any
 ## way, by a wall into the wall. As the hero is (Player._wedged).
-func _off_the_edge() -> void:
-	if not is_instance_valid(e._arena):
-		e._arena = e.get_tree().get_first_node_in_group(Groups.ARENA)
-	var arena := e._arena as Arena
-	if arena == null or e.nav == null or arena.over_pit(e.global_position):
+func off_the_edge(arena: Arena, nav: RoomNav) -> void:
+	if arena == null or nav == null or arena.over_pit(_body.global_position):
 		return
-	if not arena.over_pit(e.global_position, e.body_radius - Enemy.EDGE_WEDGE):
+	if not arena.over_pit(_body.global_position, _body.body_radius - EDGE_WEDGE):
 		return
-	var at := Vector2(e.global_position.x, e.global_position.z)
-	var open := e.nav.nearest_open(at)
+	var at := Vector2(_body.global_position.x, _body.global_position.z)
+	var open := nav.nearest_open(at)
 	if open.is_equal_approx(at):
 		return
-	var info := _unstuck_info(e.nav.layout(), at, open)
+	var info := _unstuck_info(nav.layout(), at, open)
 	info["why"] = "edge"
 	# How far its body lay over the pit's edge (its middle short of it).
 	var over := 0.0
-	for pit: Rect2 in Assemblies.holes_of(e.nav.layout()):
+	for pit: Rect2 in Assemblies.holes_of(nav.layout()):
 		var nearest := at.clamp(pit.position, pit.end)
-		over = maxf(over, e.body_radius - nearest.distance_to(at))
+		over = maxf(over, _body.body_radius - nearest.distance_to(at))
 	info["depth"] = snappedf(over, 0.01)
-	e.global_position = Vector3(open.x, e.global_position.y, open.y)
-	e.velocity = Vector3.ZERO
-	e.wall_rescues += 1
-	Events.enemy_unstuck.emit(e, info)
+	_body.global_position = Vector3(open.x, _body.global_position.y, open.y)
+	_body.velocity = Vector3.ZERO
+	_rescues += 1
+	Events.enemy_unstuck.emit(_body, info)
 
 
 ## Its middle in a wall or a thing of the room (the layout's geometry, no physics: RoomLayout.is_free at no
-## radius) - put back on its nav's nearest open point, its push gone. Not the bosses, the roof's core and
-## antennas, a dummy, the Brigade's workers, one rooted (moved by their own rules); never one that has not stood
-## on free floor yet (the game set it there, as the Host on his stage); never over a hole (it falls there, nor
-## off a cracked section: it walks off or falls). True when put back.
-func _out_of_walls() -> bool:
-	if e._wall_check < 0:
-		e._wall_check = e.get_instance_id() % Enemy.WALL_CHECK_FRAMES
-	e._wall_check += 1
-	if e._wall_check < Enemy.WALL_CHECK_FRAMES:
-		return false
-	e._wall_check = 0
-	# (One rooted too - the fused, grown into its machine, never moves, §8т.2.)
-	if e.nav == null or e.has_trait(Traits.FIXED_BODY) or e.rooted:
-		return false
-	var layout := e.nav.layout()
-	var at := Vector2(e.global_position.x, e.global_position.z)
-	if layout == null or e._flight._over_shaft() or e._flight._over_hatch() or e._flight._over_drop() or layout.on_crack(at):
+## radius) - put back on the nearest open point of `nav`, its push gone. Never one that has not stood on free floor
+## yet (the game set it there, as the Host on his stage); never off a cracked section (it walks off or falls). Its
+## host asks it of a body it may move, not over a hole. True when put back.
+func out_of_walls(nav: RoomNav) -> bool:
+	var layout := nav.layout()
+	var at := Vector2(_body.global_position.x, _body.global_position.z)
+	if layout.on_crack(at):
 		return false
 	if layout.is_free(at, 0.0):
 		# Its middle out of the walls: is its body pressed into them, two looks running?
-		var pressed := _pressed_into_walls()
-		e._seen_free = e._seen_free or not pressed
-		_pressed_looks = _pressed_looks + 1 if pressed else 0
-		if _pressed_looks < 2 or not e._seen_free:
+		var pressed_in := _pressed_into_walls()
+		_seen_free = _seen_free or not pressed_in
+		_pressed_looks = _pressed_looks + 1 if pressed_in else 0
+		if _pressed_looks < 2 or not _seen_free:
 			return false
-	elif not e._seen_free:
+	elif not _seen_free:
 		# Set there by the game itself (a stage, a dais), never on free floor yet: its place, told once.
 		if not _told_set_in:
 			_told_set_in = true
-			var info := _unstuck_info(layout, at, at)
-			info["why"] = "set_in"
-			Events.enemy_unstuck.emit(e, info)
+			var told := _unstuck_info(layout, at, at)
+			told["why"] = "set_in"
+			Events.enemy_unstuck.emit(_body, told)
 		return false
 	_pressed_looks = 0
 	# The least way out first; the nav's nearest open cell when none is near, or when it is back on the
 	# spot it was just put off (RESCUE_AGAIN_*).
 	var frame := Engine.get_physics_frames()
-	var again := frame - _rescued_frame <= Enemy.RESCUE_AGAIN_FRAMES and _rescued_from.is_finite() and _rescued_from.distance_to(at) < Enemy.RESCUE_AGAIN_NEAR
+	var again := frame - _rescued_frame <= RESCUE_AGAIN_FRAMES and _rescued_from.is_finite() and _rescued_from.distance_to(at) < RESCUE_AGAIN_NEAR
 	var open := Vector2.INF if again else _free_near(layout, at)
 	if not open.is_finite():
-		open = e.nav.nearest_open(at)
+		open = nav.nearest_open(at)
 	_rescued_from = at
 	_rescued_frame = frame
 	if open.is_equal_approx(at):
 		return false
 	var info := _unstuck_info(layout, at, open)
-	e.global_position = Vector3(open.x, e.global_position.y, open.y)
-	e.velocity = Vector3.ZERO
-	e._knockback = Vector3.ZERO
-	e.wall_rescues += 1
-	Events.enemy_unstuck.emit(e, info)
+	_body.global_position = Vector3(open.x, _body.global_position.y, open.y)
+	_body.velocity = Vector3.ZERO
+	_body.clear_knockback()
+	_rescues += 1
+	Events.enemy_unstuck.emit(_body, info)
 	return true
 
 
@@ -140,16 +161,16 @@ func _out_of_walls() -> bool:
 ## (a nav cell's step would put a body pressed in by centimetres half a metre off); INF when none is.
 func _free_near(layout: RoomLayout, at: Vector2) -> Vector2:
 	var own := _body_shape()
-	if own == null or not e.is_inside_tree():
+	if own == null or not _body.is_inside_tree():
 		return Vector2.INF
-	var space := e.get_world_3d().direct_space_state
+	var space := _body.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = own.shape
 	query.collision_mask = Layers.WORLD | Layers.RAIL
-	query.exclude = [e.get_rid()]
+	query.exclude = [_body.get_rid()]
 	# Its whole body, lifted off the floor it stands on (the floor is WORLD too).
-	var base := e.global_transform * own.transform
-	base.origin.y += Enemy.RESCUE_LIFT
+	var base := _body.global_transform * own.transform
+	base.origin.y += RESCUE_LIFT
 	query.transform = base
 	var ways: Array[Vector2] = []
 	var rest := space.get_rest_info(query)
@@ -158,93 +179,55 @@ func _free_near(layout: RoomLayout, at: Vector2) -> Vector2:
 		if Vector2(normal.x, normal.z).length() > 0.1:
 			ways.append(Vector2(normal.x, normal.z).normalized())
 	var around: Array[Vector2] = []
-	for k in Enemy.RESCUE_WAYS:
-		around.append(Vector2.from_angle(TAU * float(k) / float(Enemy.RESCUE_WAYS)))
+	for k in RESCUE_WAYS:
+		around.append(Vector2.from_angle(TAU * float(k) / float(RESCUE_WAYS)))
 	# Along the normal all the way out first, then each step round it.
 	for pass_ways: Array[Vector2] in [ways, around]:
-		var step := Enemy.RESCUE_STEP
-		while step <= Enemy.RESCUE_REACH + 0.001:
+		var step := RESCUE_STEP
+		while step <= RESCUE_REACH + 0.001:
 			for way in pass_ways:
-				var to := at + way * (step + Enemy.RESCUE_GAP)
-				if not layout.is_free(to, e.body_radius):
+				var to := at + way * (step + RESCUE_GAP)
+				if not layout.is_free(to, _body.body_radius):
 					continue
 				query.transform = Transform3D(base.basis, base.origin + Vector3(to.x - at.x, 0.0, to.y - at.y))
 				if space.intersect_shape(query, 1).is_empty():
 					return to
-			step += Enemy.RESCUE_STEP
+			step += RESCUE_STEP
 	return Vector2.INF
 
 
 ## Its body's own collision shape (the first CollisionShape3D child).
 func _body_shape() -> CollisionShape3D:
-	for child in e.get_children():
+	for child in _body.get_children():
 		if child is CollisionShape3D and (child as CollisionShape3D).shape != null:
 			return child
 	return null
 
 
 ## A body met in this frame's move (an enemy, the hero).
-func _touched_a_body() -> bool:
-	for index in e.get_slide_collision_count():
-		if e.get_slide_collision(index).get_collider() is CharacterBody3D:
-			return true
-	return false
-
-
-## A walk that goes nowhere while enemies' bodies hold it, JAM_FAR or more from its target, passes through the
-## other enemies after JAM_SEC (Enemy.begin_squeeze; ended once clear - by enemy_sidestep.gd as it walks, here
-## once it stops). The sidestep's own squeeze meets only a body that stands still; walking bodies could pin one
-## another in a corner for good.
-func _unjam(delta: float) -> void:
-	if e.has_trait(Traits.NO_SQUEEZE):
-		return  # Its bodies' layers are its own (the Trio: the charge, the finale).
-	var here := Vector2(e.global_position.x, e.global_position.z)
-	var went := here.distance_to(_jam_was) if _jam_was.is_finite() else INF
-	_jam_was = here
-	var wants := e.move_velocity.length() * delta
-	if e.is_squeezing():
-		_jammed = 0.0
-		# Stopped while it passes (its walk over): out of the squeeze once clear.
-		if wants < 0.0001 and not e.inside_a_blocker():
-			e.end_squeeze()
-		return
-	if wants < 0.0001 or went >= wants * Enemy.STEER_HEADWAY or not _held_by_enemies():
-		_jammed = 0.0
-		return
-	if e.has_live_target() and e.distance_to_target() < JAM_FAR:
-		_jammed = 0.0
-		return
-	_jammed += delta
-	if _jammed < JAM_SEC:
-		return
-	_jammed = 0.0
-	e.begin_squeeze()
-	e.repath_now()
-
-
-## This frame's move met an enemy's body.
-func _held_by_enemies() -> bool:
-	for index in e.get_slide_collision_count():
-		if e.get_slide_collision(index).get_collider() is Enemy:
+func touched_a_body() -> bool:
+	for index in _body.get_slide_collision_count():
+		if _body.get_slide_collision(index).get_collider() is CharacterBody3D:
 			return true
 	return false
 
 
 ## The walls win: out of the walls and the things alone - its own recovery with only them in its mask (the
 ## pits' edges too while it walks).
-func _out_of_world() -> void:
-	var mask := e.collision_mask
-	e.collision_mask = Layers.WORLD | (mask & Layers.RAIL)
-	e.move_and_collide(Vector3.ZERO)
-	e.collision_mask = mask
+func out_of_world() -> void:
+	var mask := _body.collision_mask
+	_body.collision_mask = Layers.WORLD | (mask & Layers.RAIL)
+	_body.move_and_collide(Vector3.ZERO)
+	_body.collision_mask = mask
 
 
-func _remember_frame() -> void:
+## This frame for the put-back's line: its push (m/s), stunned, under its spawn mark.
+func remember(push: float, stunned: bool, spawning: bool) -> void:
 	_wall_history.append(PackedFloat32Array([
-		e.global_position.x, e.global_position.z, e._knockback.length(), 1.0 if e._stun_left > 0.0 else 0.0,
-		1.0 if e._spawn_left > 0.0 else 0.0, _last_separation,
+		_body.global_position.x, _body.global_position.z, push, 1.0 if stunned else 0.0,
+		1.0 if spawning else 0.0, _last_separation,
 	]))
-	if _wall_history.size() > Enemy.WALL_HISTORY:
+	if _wall_history.size() > WALL_HISTORY:
 		_wall_history.pop_front()
 
 
@@ -264,14 +247,14 @@ func _unstuck_info(layout: RoomLayout, at: Vector2, open: Vector2) -> Dictionary
 	if not _wall_history.is_empty():
 		var first := _wall_history[0]
 		went = Vector2(first[0], first[1]).distance_to(at)
-	var script := e.get_script() as Script
+	var script := _body.get_script() as Script
 	var info := {
-		"who": "%s/%s" % [script.get_global_name() if script != null else e.get_class(), e.role],
-		"elite": e.is_elite,
+		"who": "%s/%s" % [script.get_global_name() if script != null else _body.get_class(), _body.role],
+		"elite": _body.is_elite,
 		"from": [snappedf(at.x, 0.01), snappedf(at.y, 0.01)],
 		"to": [snappedf(open.x, 0.01), snappedf(open.y, 0.01)],
 		"why": "middle" if not layout.is_free(at, 0.0) else "pressed",
-		"depth": snappedf(e.body_radius - _clearance(layout, at), 0.01),
+		"depth": snappedf(_body.body_radius - _clearance(layout, at), 0.01),
 		"push_max": snappedf(push, 0.1), "press_max": snappedf(press, 0.1),
 		"went": snappedf(went, 0.01),
 	}
@@ -297,11 +280,11 @@ static func _clearance(layout: RoomLayout, at: Vector2) -> float:
 ## Its body's shape WALL_PRESS narrower, where it stands, meets the walls (Layers.WORLD): it is pressed into
 ## them deeper than that.
 func _pressed_into_walls() -> bool:
-	if not e.is_inside_tree():
+	if not _body.is_inside_tree():
 		return false
 	if _press_probe == null:
 		var own: CollisionShape3D = null
-		for child in e.get_children():
+		for child in _body.get_children():
 			if child is CollisionShape3D:
 				own = child
 				break
@@ -310,52 +293,50 @@ func _pressed_into_walls() -> bool:
 		_press_probe = own.shape.duplicate()
 		if _press_probe is CapsuleShape3D:
 			var capsule := _press_probe as CapsuleShape3D
-			capsule.radius = maxf(capsule.radius - Enemy.WALL_PRESS, 0.05)
-			capsule.height = maxf(capsule.height - Enemy.WALL_PRESS * 2.0, capsule.radius * 2.0)
+			capsule.radius = maxf(capsule.radius - WALL_PRESS, 0.05)
+			capsule.height = maxf(capsule.height - WALL_PRESS * 2.0, capsule.radius * 2.0)
 		elif _press_probe is CylinderShape3D:
 			var cylinder := _press_probe as CylinderShape3D
-			cylinder.radius = maxf(cylinder.radius - Enemy.WALL_PRESS, 0.05)
-			cylinder.height = maxf(cylinder.height - Enemy.WALL_PRESS * 2.0, 0.1)
+			cylinder.radius = maxf(cylinder.radius - WALL_PRESS, 0.05)
+			cylinder.height = maxf(cylinder.height - WALL_PRESS * 2.0, 0.1)
 		elif _press_probe is SphereShape3D:
 			var sphere := _press_probe as SphereShape3D
-			sphere.radius = maxf(sphere.radius - Enemy.WALL_PRESS, 0.05)
+			sphere.radius = maxf(sphere.radius - WALL_PRESS, 0.05)
 		else:
 			return false
-		e.set_meta(&"press_shape_at", own.transform)
+		_press_at = own.transform
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _press_probe
-	query.transform = e.global_transform * (e.get_meta(&"press_shape_at") as Transform3D)
+	query.transform = _body.global_transform * _press_at
 	query.collision_mask = Layers.WORLD
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
-	query.exclude = [e.get_rid()]
-	return not e.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+	query.exclude = [_body.get_rid()]
+	return not _body.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## The way across the floor this enemy steps off a body at its very centre: fixed by its id.
-func unstack_direction() -> Vector3:
-	var angle := fposmod(float(e.get_instance_id() % 7919) * 2.39996, TAU)
+func _unstack_direction() -> Vector3:
+	var angle := fposmod(float(_body.get_instance_id() % 7919) * 2.39996, TAU)
 	return Vector3(cos(angle), 0.0, sin(angle))
 
 
-## Push away from enemies closer than `enemy/separation_radius`.
-func _separation() -> Vector3:
-	var radius := e.tune(&"enemy/separation_radius")
+## Push away from the bodies of `in_way` closer than `radius` (`enemy/separation_radius`), at most `speed`
+## (`enemy/separation_speed`).
+func separation(radius: float, speed: float, in_way: Array[Actor]) -> Vector3:
 	if radius <= 0.0:
+		_last_separation = 0.0
 		return Vector3.ZERO
 	var push := Vector3.ZERO
-	for node: Node in e.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node == e or node is not Enemy:
-			continue
-		var other: Enemy = node
-		if not other.blocks_way():
-			continue
-		var away := Flat.of(e.global_position) - Flat.of(other.global_position)
+	for other in in_way:
+		var away := Flat.of(_body.global_position) - Flat.of(other.global_position)
 		var distance := away.length()
 		if distance >= radius:
 			continue
 		if distance < 0.001:
 			# Same spot: split along X in a stable order instead of dividing by zero.
-			away = Vector3.RIGHT if e.get_instance_id() > other.get_instance_id() else Vector3.LEFT
+			away = Vector3.RIGHT if _body.get_instance_id() > other.get_instance_id() else Vector3.LEFT
 		push += away.normalized() * (1.0 - distance / radius)
-	return push.limit_length(1.0) * e.tune(&"enemy/separation_speed")
+	var apart := push.limit_length(1.0) * speed
+	_last_separation = apart.length()
+	return apart

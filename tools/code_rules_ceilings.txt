@@ -1945,9 +1945,7 @@ module-cycle | game/enemies/chief.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/chief_moves.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/copy_casts.gd | 2 | game-developer | step 1
 module-cycle | game/enemies/elite_shield.gd | 2 | game-developer | step 1
-module-cycle | game/enemies/enemy.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/enemy_flight.gd | 2 | game-developer | step 1
-module-cycle | game/enemies/enemy_marks_look.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/enemy_steering.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/fire_bottle.gd | 2 | game-developer | step 1
 module-cycle | game/enemies/fire_puddle.gd | 1 | game-developer | step 1
@@ -2062,10 +2060,6 @@ part-host | game/enemies/brute_leap.gd | 2 | game-developer | step 1
 part-host | game/enemies/chief_moves.gd | 2 | game-developer | step 1
 part-host | game/enemies/copy_casts.gd | 3 | game-developer | step 1
 part-host | game/enemies/enemy_daze.gd | 2 | game-developer | step 1
-part-host | game/enemies/enemy_flight.gd | 3 | game-developer | step 1
-part-host | game/enemies/enemy_sidestep.gd | 2 | game-developer | step 1
-part-host | game/enemies/enemy_steering.gd | 2 | game-developer | step 1
-part-host | game/enemies/enemy_unstuck.gd | 2 | game-developer | step 1
 part-host | game/enemies/fixer.gd | 1 | game-developer | step 1
 part-host | game/enemies/fused_regroup.gd | 2 | game-developer | step 1
 part-host | game/enemies/host.gd | 2 | game-developer | step 1
@@ -2147,10 +2141,6 @@ private | game/enemies/chief_moves.gd | 1 | game-developer | step 1
 private | game/enemies/copier.gd | 1 | game-developer | step 1
 private | game/enemies/copy_drum.gd | 1 | game-developer | step 1
 private | game/enemies/elite_shield.gd | 1 | game-developer | step 1
-private | game/enemies/enemy.gd | 28 | game-developer | step 1
-private | game/enemies/enemy_flight.gd | 28 | game-developer | step 1
-private | game/enemies/enemy_steering.gd | 19 | game-developer | step 1
-private | game/enemies/enemy_unstuck.gd | 19 | game-developer | step 1
 private | game/enemies/fused.gd | 3 | game-developer | step 1
 private | game/enemies/fused_regroup.gd | 3 | game-developer | step 1
 private | game/enemies/piano.gd | 1 | game-developer | step 1
@@ -2341,7 +2331,7 @@ pub-size | game/drum/drum_controller.gd | 65 | game-developer | step 2
 pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
 pub-size | game/enemies/boss.gd | 36 | game-developer | step 3
 pub-size | game/enemies/brigade.gd | 54 | game-developer | step 1
-pub-size | game/enemies/enemy.gd | 71 | game-developer | step 1
+pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 48 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 35 | game-developer | step 3
@@ -2365,7 +2355,6 @@ pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
 pub-surface | game/enemies/brigade.gd | 6 | game-developer | step 1
 pub-surface | game/enemies/brute.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/chief.gd | 2 | game-developer | step 1
-pub-surface | game/enemies/enemy.gd | 7 | game-developer | step 1
 pub-surface | game/enemies/host.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/host_copy.gd | 3 | game-developer | step 1
 pub-surface | game/enemies/kadrovik.gd | 4 | game-developer | step 1

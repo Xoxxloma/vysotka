@@ -1,4 +1,4 @@
-## Enemy bodies never stay in a wall: pressed past Enemy.WALL_PRESS or with the middle in one, a body is put back
+## Enemy bodies never stay in a wall: pressed past Enemy.UNSTUCK.WALL_PRESS or with the middle in one, a body is put back
 ## on its nav's nearest open point; _unstack never steps into a wall; a shock-worker grows only its look.
 extends TestCase
 
@@ -59,7 +59,7 @@ func test_a_middle_in_the_wall_is_put_back() -> bool:
 	enemy.global_position = Vector3(WEST - 0.6, 0.0, 0.0)
 	await _physics(30)
 	Events.enemy_unstuck.disconnect(on_line)
-	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "out of the wall: its middle %.2f m in from the face" % _in_from_wall(enemy))
+	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.UNSTUCK.WALL_PRESS, "out of the wall: its middle %.2f m in from the face" % _in_from_wall(enemy))
 	check(enemy.wall_rescues >= 1, "put back by the guard (%d)" % enemy.wall_rescues)
 	check(not lines.is_empty(), "the put-back told (Events.enemy_unstuck: the run's log)")
 	if not lines.is_empty():
@@ -79,7 +79,7 @@ func test_a_body_pressed_into_the_wall_is_put_back() -> bool:
 	await _physics(14)
 	enemy.global_position = Vector3(WEST + 0.2, 0.0, 0.0)
 	await _physics(40)
-	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "its body out of the wall: %.2f m in from the face" % _in_from_wall(enemy))
+	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.UNSTUCK.WALL_PRESS, "its body out of the wall: %.2f m in from the face" % _in_from_wall(enemy))
 	return true
 
 
@@ -97,12 +97,12 @@ func test_at_a_wall_under_a_pushing_neighbour() -> bool:
 	for frame in 120:
 		await _physics(1)
 		for enemy: Enemy in [one, two, three]:
-			var pressed := _in_from_wall(enemy) < enemy.body_radius - Enemy.WALL_PRESS - 0.02
+			var pressed := _in_from_wall(enemy) < enemy.body_radius - Enemy.UNSTUCK.WALL_PRESS - 0.02
 			running[enemy] = int(running.get(enemy, 0)) + 1 if pressed else 0
 			longest = maxi(longest, int(running[enemy]))
 	check(longest <= Enemy.WALL_CHECK_FRAMES * 2 + 2, "none left pressed into the wall: %d frames at most" % longest)
 	for enemy: Enemy in [one, two, three]:
-		check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "%s out of it at the end: %.2f" % [enemy.name, _in_from_wall(enemy)])
+		check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.UNSTUCK.WALL_PRESS, "%s out of it at the end: %.2f" % [enemy.name, _in_from_wall(enemy)])
 	return true
 
 
@@ -119,7 +119,7 @@ func test_a_shock_worker_grown_at_the_wall() -> bool:
 	await _physics(30)
 	check(shock.growth_share() >= 0.999, "control: grown to its cap")
 	check(shape != null and is_equal_approx(shape.radius, radius), "its body's shape not grown: %.2f" % radius)
-	check(_in_from_wall(shock) >= shock.body_radius - Enemy.WALL_PRESS, "not into the wall: %.2f m in" % _in_from_wall(shock))
+	check(_in_from_wall(shock) >= shock.body_radius - Enemy.UNSTUCK.WALL_PRESS, "not into the wall: %.2f m in" % _in_from_wall(shock))
 	return true
 
 
@@ -327,7 +327,7 @@ func test_pressed_again_on_the_spot_goes_further() -> bool:
 		await _physics(5)
 	check(moves[0] <= 0.15, "the first time the least way: %.3f m" % moves[0])
 	check(moves[1] >= RoomNav.CELL * 0.5, "back on its spot, the nav's cell: %.3f m" % moves[1])
-	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.WALL_PRESS, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
+	check(_in_from_wall(enemy) >= enemy.body_radius - Enemy.UNSTUCK.WALL_PRESS, "clear of the wall: %.3f m in" % _in_from_wall(enemy))
 	return true
 
 
@@ -344,6 +344,6 @@ func test_a_neighbour_pressed_in_does_not_put_it_into_the_wall() -> bool:
 	for frame in 10:
 		await _physics(1)
 		deepest = maxf(deepest, at_wall.body_radius - _in_from_wall(at_wall))
-	check(deepest <= Enemy.WALL_PRESS, "no deeper than %.2f into the wall: %.3f m" % [Enemy.WALL_PRESS, deepest])
+	check(deepest <= Enemy.UNSTUCK.WALL_PRESS, "no deeper than %.2f into the wall: %.3f m" % [Enemy.UNSTUCK.WALL_PRESS, deepest])
 	check(Flat.distance(neighbour.global_position, at_wall.global_position) > 0.5, "control: they part (%.2f m)" % Flat.distance(neighbour.global_position, at_wall.global_position))
 	return true
