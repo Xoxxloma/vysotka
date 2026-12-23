@@ -236,6 +236,7 @@ func _ready() -> void:
 	for key: StringName in ModuleDb.PRESET_TUNING:
 		_preset_tune(key)
 	REACH_CASTS.register()
+	OVERCLOCK.register()
 	Events.player_died.connect(_on_player_died)
 
 

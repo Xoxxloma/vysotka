@@ -6,6 +6,8 @@ extends Node
 const TOP := 3
 const SOURCE := &"module_levels"
 const REACH_CASTS := preload("res://drum/reach_casts.gd")
+## The passive augments' knobs (their level 1; Augments lists them as its own).
+const AUGMENT_KNOBS := preload("res://drum/augment_knobs.gd")
 ## The opening's stage: the modules' ceiling by it (§8яу.58).
 const STAGE := preload("res://run/card_stage.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
@@ -245,7 +247,7 @@ static func value_at(key: StringName, level: int, base: float) -> float:
 static func default_of(key: StringName) -> float:
 	if Tuning.has_key(key):
 		return Tuning.default_of(key)
-	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleDb.PRESET_TUNING, Augments.TUNING,
+	for table: Dictionary in [TUNING, ModuleEffects.TUNING, ModuleDb.PRESET_TUNING, AUGMENT_KNOBS.TUNING,
 			WorldTime.TUNING, Decoy.TUNING, REACH_CASTS.TUNING, ShooterEffects.TUNING]:
 		if table.has(key):
 			return float(table[key])

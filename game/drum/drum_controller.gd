@@ -23,8 +23,6 @@ signal charged(seconds: float)
 ## no record).
 signal wheel_clicked(click: Dictionary)
 
-## Rules §8яу.2-3: the overclock's numbers (drum/overclock.gd).
-const OVERCLOCK := preload("res://drum/overclock.gd")
 ## The wheel's probe (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
 ## The wheel's knobs listed among the drum's (DebugHud.KNOB_TABLES and tuning.cfg read the classes'
@@ -107,6 +105,9 @@ var draw: Callable = Callable()
 ## Rules §8яу.3: the module module_cast is casting now comes from an overclocked
 ## chamber (ModuleEffects scales it); false outside a cast.
 var casting_overclocked: bool = false
+## Rules §8яф.6: the trophies' say on a slot's info - (info: Dictionary) -> void, it fills the info's
+## plan, count and count_most (Trophies sets it as it takes the drum).
+var slot_say: Callable = Callable()
 
 var _rng: RandomNumberGenerator
 var _started: bool = false
@@ -139,7 +140,6 @@ func _ready() -> void:
 	for key: StringName in Drum.DEFAULTS:
 		_drum_tune(key)
 	Psychosis.register_tuning()
-	OVERCLOCK.register()
 	WHEEL.register()
 
 
@@ -513,9 +513,19 @@ func trophy_slots() -> Array[StringName]:
 	return drum.trophy_slots()
 
 
-## §8яф.6: slot `index` for the widget - {id, boss, locked, ready, plan} (Trophies.slot_info).
+## Rules §8яф.6, §8яф.17: slot `index` for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
+## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready (1: no trophy has a pause
+## of its own now), plan (0 and up, no top, «Встречный план»'s; else -1), count and count_most (§8яф.22:
+## «Личное дело»'s sheets and the most it holds now; else -1)} - the last three said by the trophies
+## (slot_say). An index outside the slots: an empty locked one.
 func trophy_slot(index: int) -> Dictionary:
-	return Trophies.slot_info(self, index)
+	var slots := trophy_slots()
+	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
+	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
+	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0, "count": -1, "count_most": -1}
+	if slot_say.is_valid() and is_inside_tree():
+		slot_say.call(out)
+	return out
 
 
 ## §8яф.2: trophy `id` into its boss's slot (no chamber, nothing replaced). The slot, -1 when it may not.

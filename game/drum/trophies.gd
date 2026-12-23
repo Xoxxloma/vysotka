@@ -113,6 +113,8 @@ const THERMO_TICK := 0.5
 const CRIT_SOURCE := "trophy_thermo:%d"
 ## «Сцепка»'s look: its links, cuffs and flares.
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
+## §8яф.18: the enemies out of sync wear the glitch's static (its look under the trophies).
+const DESYNC_LOOK := preload("res://drum/desync_look.gd")
 ## «Код вахты»: a resident comes this far from the hero - to his side, the next
 ## to his other side, the next ones round him (RESIDENT_PLACES places, by turn).
 const RESIDENT_SIDE := 1.2
@@ -181,6 +183,8 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	if controller != null:
 		controller.started.connect(_on_run_started)
 		controller.module_cast.connect(_on_module_cast)
+		controller.slot_say = _say_slot
+		DESYNC_LOOK.attach(self, controller)
 	if _strike != null:
 		_strike.sweep_of = _ram_sweep
 		_strike.sweeping.connect(_on_sweeping)
@@ -206,24 +210,16 @@ func tune(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Rules §8яф.6, §8яф.17: slot `index` of `controller`'s
-## drum for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
-## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready
-## (1: no trophy has a pause of its own now), plan (0 and up, no top, «Встречный
-## план»'s; else -1), count and count_most (§8яф.22: «Личное дело»'s sheets and the
-## most it holds now; else -1)}. An index outside the slots: an empty locked one.
-static func slot_info(controller: DrumController, index: int) -> Dictionary:
-	var slots: Array[StringName] = controller.trophy_slots() if is_instance_valid(controller) else ([] as Array[StringName])
-	var id: StringName = slots[index] if index >= 0 and index < slots.size() else ModuleDb.NONE
-	var boss := ModuleDb.slot_boss(index) if index >= 0 and index < slots.size() else &""
-	var out := {"id": id, "boss": boss, "locked": boss == &"", "ready": 1.0, "plan": -1.0, "count": -1, "count_most": -1}
-	var trophies := of(controller)
-	if trophies != null and id == COUNTER_PLAN:
-		out["plan"] = trophies.plan()
-	if trophies != null and id == PERSONAL_FILE:
-		out["count"] = trophies.sheets()
-		out["count_most"] = trophies.sheets_most()
-	return out
+## Rules §8яф.6, §8яф.22: the trophies' say on a slot of their drum (DrumController.trophy_slot's
+## hook slot_say): «Встречный план»'s plan, «Личное дело»'s sheets and the most it holds now.
+func _say_slot(info: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	if info["id"] == COUNTER_PLAN:
+		info["plan"] = plan()
+	if info["id"] == PERSONAL_FILE:
+		info["count"] = sheets()
+		info["count_most"] = sheets_most()
 
 
 ## §8яф.22 «Личное дело»: the sheets in the file now; the most it may hold now.

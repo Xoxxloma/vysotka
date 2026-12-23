@@ -1,7 +1,7 @@
 ## The drum's loop on the hero (rules §8в.5, §8в.10): fist swings that hit charge the drum (DrumController.charge_by_fists);
 ## the fists glow in the next chamber's family colour (§8яд.1; overclocked §8яу.6: the glitch's static), dim recharging, never
 ## for a passive or empty next (what is next - drum/next_shot.gd). Also says when the hero's mark is due (mark_due:
-## Stage puts ChamberMark over him) and puts the «Рассинхрон» look (desync_look.gd) beside itself.
+## Stage puts ChamberMark over him).
 class_name DrumLoop
 extends Node
 
@@ -44,8 +44,6 @@ const FLARE_SEC := 0.3
 const MODEL_WAIT_FRAMES := 30
 const FISTS_PATH := ^"WeaponMount/Fists"
 const STATIC := preload("res://art/static_look.gd")
-## «Рассинхрон» (§8яф.18): the enemies out of sync wear the glitch's static.
-const DESYNC_LOOK := preload("res://drum/desync_look.gd")
 ## What the next shot is and the families' colours (§8яд.1).
 const NEXT_SHOT := preload("res://drum/next_shot.gd")
 
@@ -62,7 +60,6 @@ var _waited: int = 0
 var _shown: int = -1
 var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 var _marked: bool = false
-var _desync_look: Node
 
 
 ## The loop of `controller` on `player`: his fists charge it and glow.
@@ -154,8 +151,6 @@ func _process(delta: float) -> void:
 	if not _marked and is_instance_valid(_player) and is_instance_valid(_controller) and _controller.is_enabled():
 		_marked = true
 		mark_due.emit(_controller, _player)
-	if _desync_look == null and is_instance_valid(_controller) and _controller.is_enabled():
-		_desync_look = DESYNC_LOOK.attach(self, _controller)
 
 
 ## What the fists show now (§8яд.1): CHARGED - the strike fires a module;

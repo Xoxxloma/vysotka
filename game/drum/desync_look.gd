@@ -1,6 +1,6 @@
 ## «Рассинхрон»'s look (rules §8яф.18): torn bands of static over an out-of-sync enemy's body in a steady white
 ## line (StaticLook.desync_material, a SkinShell of its meshes), fading over its last FADE_SEC; its red outline
-## and spot stay its own. Reads Trophies.of each frame; no class_name: preload("res://drum/desync_look.gd").
+## and spot stay its own. Under the trophies (they attach it), reads Trophies.of; no class_name: preload it.
 extends Node
 
 const SELF := preload("res://drum/desync_look.gd")
