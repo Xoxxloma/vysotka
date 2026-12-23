@@ -254,7 +254,7 @@ func wave_density() -> float:
 
 
 ## §8ям.12а: the room's waves (lists of {role, elite}) as the table made them on
-## `tier` (RunContext.RoomsPart.tier_waves, all of a fighting room's: the specials, the
+## `tier` (RunDirector.Services.RoomsPart.tier_waves, all of a fighting room's: the specials, the
 ## workshops' roles, the fixers) - its own in their place; as they are by default.
 func compose(rows: Array, _tier: int) -> Array:
 	return rows

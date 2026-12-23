@@ -765,7 +765,7 @@ static func first_place(path: StringName, tier: int = 1) -> StringName:
 ## creeps (tier/count_scale and path/*_enemies, half up, at least 1);
 ## `elite_role`: the role of a room's elite; `density`: each wave this many
 ## times larger, the more in creeps' places (§8ял.6: tier 2's late fighting
-## rooms, RunContext.RoomsPart.late_density).
+## rooms, RunDirector.Services.RoomsPart.late_density).
 ##
 ## | type     | wave 1    | wave 2      | wave 3           | wave 4    |
 ## | skirmish | 8 creeps  | 6 + shooter | -                | -         |
