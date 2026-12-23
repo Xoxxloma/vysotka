@@ -136,17 +136,17 @@ static func sconces(look: Node3D, layout: RoomLayout) -> int:
 			if not _sconce_fits(layout, at, offset, openings, windows.get(wall[0], [])):
 				continue
 			placed += PlaceLook.dress_kit(look, {"kit": SCONCE, "at": at, "yaw": -rad_to_deg(atan2(inward.x, inward.y))}, 9000 + placed)
-			var light := OmniLight3D.new()
-			light.name = "SconceLight%d" % placed
-			light.light_color = COLOR_COLD
-			light.light_energy = SCONCE_ENERGY
-			light.omni_range = SCONCE_RANGE
-			light.light_specular = 0.0
-			light.shadow_enabled = false
-			light.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
+			var lamp := OmniLight3D.new()
+			lamp.name = "SconceLight%d" % placed
+			lamp.light_color = COLOR_COLD
+			lamp.light_energy = SCONCE_ENERGY
+			lamp.omni_range = SCONCE_RANGE
+			lamp.light_specular = 0.0
+			lamp.shadow_enabled = false
+			lamp.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 			var spot := at + inward * SCONCE_OUT
-			light.position = Vector3(spot.x, SCONCE_HIGH, spot.y)
-			look.add_child(light)
+			lamp.position = Vector3(spot.x, SCONCE_HIGH, spot.y)
+			look.add_child(lamp)
 	return placed
 
 

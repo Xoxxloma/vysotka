@@ -228,8 +228,8 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 ## The dress of the place `id` (TierDress): of the tier whose places' prefix its id begins with, else tier 1's.
 static func dress_of_place(id: StringName) -> String:
 	for at: int in TABLE:
-		var prefix: String = TABLE[at]["prefix"]
-		if not prefix.is_empty() and String(id).begins_with(prefix):
+		var place_prefix: String = TABLE[at]["prefix"]
+		if not place_prefix.is_empty() and String(id).begins_with(place_prefix):
 			return TABLE[at]["dress"]
 	return TABLE[1]["dress"]
 
