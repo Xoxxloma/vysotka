@@ -105,8 +105,6 @@ func build(new_layout: RoomLayout) -> void:
 	# The ways in from the world (§8). Tier 2's are workshops' doors (its ducts' keep theirs); a tier's dress may
 	# have them clean too (tier4.md §1.0: no worn iron in the palace).
 	EntryPoint.build_all(self, _geometry, RoomLook.enabled and (not ClassicPlan.door_text(layout, 0).is_empty() or TierDress.of(layout).clean_ways_in()))
-	# Tier 4's own rooms' hazards (the footlights, the chandeliers).
-	PalaceRooms.build(self, _geometry)
 	# The room's things that are nodes of their own, by kind (RoomLayout.things, RoomThings): the auditorium's
 	# footlights and chandeliers, the roof's gap, the studio's stage.
 	RoomThings.build(layout, _geometry)

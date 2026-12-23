@@ -3,8 +3,8 @@
 ## scale (§8г.1); wall kits from the passport, none on a north wall, mirrored with the room.
 extends TestCase
 
-const DRESS := RoomTemplates.WALL_DRESS
-const WEAR := RoomTemplates.FLOOR_WEAR
+const DRESS := RoomTemplates.HOUSE_DRESS.WALL_DRESS
+const WEAR := RoomTemplates.HOUSE_DRESS.FLOOR_WEAR
 const SEEDS: Array[int] = [0, 7, 31]
 const SOURCE := &"test_tier1_dress"
 

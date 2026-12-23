@@ -73,7 +73,7 @@ func _free_all() -> void:
 ## His seat in t3_boss_hall: by the far wall (the hero's spawn by the near one), his body
 ## so close to it no hero goes round behind him, nothing of the room in it; he faces the hall.
 func test_he_sits_by_the_far_wall() -> bool:
-	var layout := Offices.make(OfficeRooms.BOSS_HALL_ID, false, null, 7504)
+	var layout := RoomTemplates.make(OfficeRooms.BOSS_HALL_ID, false, null, 7504)
 	var far := -layout.size.y * 0.5
 	var desk := OfficeRooms.BOSS_DESK
 	check(desk.y < far + 3.0, "by the far wall: %s (the wall at %.1f)" % [desk, far])
@@ -98,7 +98,7 @@ func test_he_sits_by_the_far_wall() -> bool:
 func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 	var desk := OfficeRooms.BOSS_DESK
 	for hero_at: Vector3 in [Vector3(desk.x, 0.0, desk.y + 1.8), Vector3(desk.x + 1.8, 0.0, desk.y - 0.4)]:
-		var layout := Offices.make(OfficeRooms.BOSS_HALL_ID, false, null, 7504)
+		var layout := RoomTemplates.make(OfficeRooms.BOSS_HALL_ID, false, null, 7504)
 		var kadr := _still(hero_at, layout)
 		await physics_frames(3)
 		var seat := kadr.global_position

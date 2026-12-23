@@ -17,7 +17,8 @@
 art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
 rooms/arena.gd | build
 rooms/arena_frame.gd rooms/door.gd rooms/door_stencil.gd rooms/prop_scale.gd rooms/env_knobs.gd rooms/place_kit.gd rooms/decree_look.gd rooms/wall_holes.gd rooms/kits/kit_item.gd rooms/kits/kit.gd rooms/palace/palace_stand_ins.gd | kit
-rooms/palace/palace_dress.gd | layouts
+rooms/palace.gd rooms/palace/palace_dress.gd | layouts | module Palace
+rooms/workshops.gd rooms/workshop_floor.gd rooms/workshop_machines.gd | layouts | module Workshops
 rooms/entry_point.gd rooms/env_target.gd rooms/env_targets.gd rooms/office_hazards.gd rooms/barrel_blast.gd rooms/conveyor.gd rooms/machine_press.gd rooms/floor_patch.gd rooms/hall_board.gd rooms/studio_look.gd rooms/palace/* | pieces
 rooms/* | layouts
 env/* | pieces

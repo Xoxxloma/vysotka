@@ -1,6 +1,6 @@
 ## Tier 4's own rooms (docs/levels/tier4.md §1.0, §1.1), laid as OfficeRooms lays tier 3's and set as the palace by
-## Palace.make (t4_<form>); the look's points (stage(), curtain(), audience(), boxes()) are read off here, mirrored
-## with the room, and build() sets the hazards' nodes (rooms/palace/).
+## Palace.dress (t4_<form>); the look's points (stage(), curtain(), audience(), boxes()) are read off here, mirrored
+## with the room; its hazards' nodes are its things (RoomThings: the footlights, the chandeliers).
 class_name PalaceRooms
 extends RefCounted
 
@@ -64,7 +64,11 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	if mirrored:
 		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
-	layout.mounts = RoomMounts.of(layout)
+	# Its hazards that are nodes of their own (RoomThings): the footlights, then the chandeliers in their order.
+	var lights := footlights(layout)
+	layout.add_thing(RoomThings.FOOTLIGHTS, {"from": lights[0], "to": lights[1], "inward": lights[2], "live": lights[3]})
+	for spot in chandeliers(layout):
+		layout.add_thing(RoomThings.CHANDELIER, {"at": spot["at"], "order": spot["order"]})
 	return layout
 
 
@@ -226,22 +230,6 @@ static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 	for rect in sections:
 		out.append({"rect": rect, "inward": Vector2(1.0 if rect.get_center().x < 0.0 else -1.0, 0.0)})
 	return out
-
-
-## --- the room's hazards' nodes ---------------------------------------------------
-
-## Sets the hazards of `arena`'s room under `geometry` when it is one of these: the footlights and the
-## chandeliers (rooms/palace/). Loaded, not preloaded: those scripts know the arena.
-static func build(arena: ArenaFrame, geometry: Node3D) -> void:
-	var layout := arena.layout
-	if not is_auditorium(layout):
-		return
-	var lights := footlights(layout)
-	var footlights_script := load("res://rooms/palace/footlights.gd") as GDScript
-	geometry.add_child(footlights_script.new().setup(lights[0], lights[1], lights[2], lights[3]))
-	var chandelier_script := load("res://rooms/palace/chandelier.gd") as GDScript
-	for spot in chandeliers(layout):
-		geometry.add_child(chandelier_script.new().setup(spot["at"], spot["order"]))
 
 
 ## The PASSPORT of the auditorium (PlaceRooms.PASSPORTS' form): what may be in it - its own, and what the

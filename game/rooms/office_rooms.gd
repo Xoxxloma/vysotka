@@ -1,5 +1,5 @@
 ## Tier 3's own forms (docs/levels/tier3.md §1), laid as WorkshopRooms lays the workshops' and set as the
-## institution by Offices.make (t3_<form>): the department's hall, the archive, the reception, the meeting hall.
+## institution by Offices.dress (t3_<form>): the department's hall, the archive, the reception, the meeting hall.
 ## Things stand flush with a wall, or leave a narrow way (NARROW) or a full way - never a trap-sized gap.
 class_name OfficeRooms
 extends RefCounted
@@ -14,8 +14,8 @@ const IDS: Array[StringName] = [DEPT_HALL, ARCHIVE, RECEPTION, MEETING_HALL]
 const BOSS_HALL := &"boss_hall"
 const BOSS_HALL_ID := &"t3_boss_hall"
 const BOSS_DESK := Vector2(0.0, -6.9)
-## The west edge of each one's shaft at the far wall (a full way off the east wall).
-const SHAFT_X: Dictionary[StringName, float] = {DEPT_HALL: 6.5, ARCHIVE: 6.5, RECEPTION: 6.5, MEETING_HALL: 6.5, BOSS_HALL: 6.5}
+## The west edge of every one's shaft at the far wall (a full way off the east wall).
+const SHAFT_X := 6.5
 ## The narrow way against «Отдел»'s threes, and the full way.
 const NARROW := Vector2(1.8, 2.2)
 const WAY := 2.5
@@ -46,7 +46,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 			layout = _dept_hall()
 	layout.id = id
 	layout.calm_floor = true
-	layout.shaft = Rect2(Vector2(SHAFT_X[id], -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
+	layout.shaft = Rect2(Vector2(SHAFT_X, -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
 	layout.doors = PlaceKit.door_places(layout)
 	layout.doors = PlaceKit.three_doors(layout)
 	if mirrored:
@@ -58,7 +58,7 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 ## True when the furniture of `layout` breaks in a fight: a tier 3 place but the Kadrovik's hall (his own fight).
 ## The chief's pinball breaks the tables by the walls (Breakables.charge_through) and bounces off the wall behind.
 static func furniture_breaks(layout: RoomLayout) -> bool:
-	if not Offices.on(layout):
+	if layout == null or TierDef.dress_of_place(layout.id) != TierDef.OFFICE_DRESS:
 		return false
 	return layout.id != BOSS_HALL_ID
 
@@ -173,6 +173,7 @@ static func _archive() -> RoomLayout:
 		[Vector2(-14.0, 7.4), RoomLayout.ENTRY_DOOR],
 	])
 	_lamps(layout, [Vector2(0.0, 0.0), Vector2(-7.65, -2.0), Vector2(7.65, 2.0), Vector2(-11.35, 0.0), Vector2(11.35, 0.0)], 4.0)
+	_floor(layout, "linoleum")
 	_marks(layout, [
 		["t3_tracks", Vector2(-11.5, 0.0), 2.2, 0.0],
 		["t3_tray", Vector2(-3.0, -7.6), 1.3, 0.0],
@@ -224,6 +225,7 @@ static func _reception() -> RoomLayout:
 		[Vector2(-9.5, -8.0), RoomLayout.ENTRY_VENT],
 	])
 	_lamps(layout, [Vector2(-5.2, -3.6), Vector2(5.2, -3.6), Vector2(-5.6, 4.0), Vector2(5.6, 4.0), Vector2(0.0, -2.0)])
+	_floor(layout, "concrete")
 	_marks(layout, [
 		["t3_zone", Vector2(-2.1, 1.4), 1.7, 0.0],
 		["t3_zone", Vector2(2.1, 1.4), 1.7, 0.0],
@@ -322,12 +324,18 @@ static func _marks(layout: RoomLayout, marks: Array) -> void:
 		layout.decals.append({"kind": mark[0], "at": mark[1], "size": float(mark[2]), "yaw": float(mark[3])})
 
 
-## tier3.md §4: the institution's light - even ceiling panels of cold neutral
-## white (Offices.LAMP_COLOR), softer than the workshops' lamps.
+## tier3.md §4: the institution's light - even ceiling panels, softer than the workshops' lamps; their cold
+## neutral white is the institution's dress's (Offices.redress).
 static func _lamps(layout: RoomLayout, spots: Array[Vector2], energy: float = 4.5) -> void:
 	for at in spots:
-		layout.decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": energy, "angle": 62.0, "color": Offices.LAMP_COLOR})
+		layout.decor.append({"kind": "lamp", "at": at, "height": 3.0, "energy": energy, "angle": 62.0})
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.neon = false
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [] as Array[Dictionary]
+
+
+## The room's own floor wall to wall (a PlaceLook surface): the institution's dress keeps it (Offices.redress),
+## a room without one gets the dress's parquet.
+static func _floor(layout: RoomLayout, surface: String) -> void:
+	layout.floor_patches = [{"rect": layout.bounds(), "surface": surface, "whole": true}] as Array[Dictionary]

@@ -41,7 +41,7 @@ func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for path: StringName in Tiers.def(3).pools:
 		for id: StringName in RoomTemplates.tier_pool(path, 3):
-			if String(id).begins_with(PlaceKit.T3_PREFIX):
+			if String(id).begins_with(RoomTemplates.tier_prefix(3)):
 				out.append(id)
 	return out
 
@@ -57,13 +57,13 @@ func test_the_pool_of_tier_three_is_its_own() -> bool:
 	for old: String in Offices.JUNK_SWAPS:
 		check(Kit.block_of(old) == Kit.block_of(Offices.JUNK_SWAPS[old]), "%s's place takes %s: the same block" % [old, Offices.JUNK_SWAPS[old]])
 	for form: StringName in OfficeRooms.IDS:
-		check(_places().has(StringName(PlaceKit.T3_PREFIX + String(form))), "the critic: %s is a place of tier 3" % form)
+		check(_places().has(StringName(RoomTemplates.tier_prefix(3) + String(form))), "the critic: %s is a place of tier 3" % form)
 	return true
 
 
 func test_every_place_of_tier_three_is_a_fight_room_of_the_institution() -> bool:
 	var ids := _places()
-	ids.append(StringName(PlaceKit.T3_PREFIX + String(PlaceKit.TIER_REST)))
+	ids.append(StringName(RoomTemplates.tier_prefix(3) + String(PlaceKit.TIER_REST)))
 	for id in ids:
 		var rest := PlaceKit.form_of(id) == PlaceKit.TIER_REST
 		for mirrored: bool in [false, true]:
@@ -149,7 +149,7 @@ static func _gaps(layout: RoomLayout) -> Array[float]:
 
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for form: StringName in OfficeRooms.IDS:
-		var id := StringName(PlaceKit.T3_PREFIX + String(form))
+		var id := StringName(RoomTemplates.tier_prefix(3) + String(form))
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var narrow := 0
@@ -209,7 +209,7 @@ func test_open_floor_for_the_pinball() -> bool:
 		var floor_rect: Rect2 = OfficeRooms.PINBALL_FLOOR[form]
 		check(floor_rect.size.x >= OfficeRooms.PINBALL.x and floor_rect.size.y >= OfficeRooms.PINBALL.y, "the critic %s: from 10 x 8 m: %s" % [form, floor_rect.size])
 		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(StringName(PlaceKit.T3_PREFIX + String(form)), mirrored)
+			var layout := RoomTemplates.make(StringName(RoomTemplates.tier_prefix(3) + String(form)), mirrored)
 			var rect := Rect2(-floor_rect.end.x, floor_rect.position.y, floor_rect.size.x, floor_rect.size.y) if mirrored else floor_rect
 			check(layout.bounds().encloses(rect), "%s: inside the room" % form)
 			check(not layout.shaft.intersects(rect), "%s: off the shaft" % form)

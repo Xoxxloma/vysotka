@@ -1,29 +1,31 @@
 ## Tier 4's places «t4_<form>» (docs/levels/tier4.md §1.0): a tier 1 form set as the palace
-## (palace/palace_dress.gd) or a room of its own (PalaceRooms); the palace's hazards and look find it by its id.
+## (palace/palace_dress.gd) or a room of its own (PalaceRooms); the palace's hazards and look find it by its tier's dress.
 class_name Palace
 extends RefCounted
 
 const DRESS := preload("res://rooms/palace/palace_dress.gd")
+## The fork's side doors (no class_name of their own).
+const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 
 
-## True when `layout` is a place of tier 4 (its mirrored copy too).
+## True when `layout` is a place of tier 4 (its mirrored copy too): its tier's dress the palace's.
 static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(PlaceKit.T4_PREFIX)
+	return layout != null and TierDef.dress_of_place(layout.id) == TierDef.PALACE_DRESS
 
 
-## Tier 4's place `id` (PlaceKit.T4_PREFIX + a tier 1 form or a room of its own) set as the
-## palace, its places filled by `seed`. (`picks` unused: no tier 1 assemblies here.)
-static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
-	var layout := RoomForms.make(PlaceKit.form_of(id), mirrored)
-	layout.id = StringName(PlaceKit.T4_PREFIX + String(layout.id))
+## Sets tier 4's place `layout` (its form `form` - a tier 1 form or a room of its own - laid, its id the place's:
+## RoomTemplates.make) as the palace, its places filled by `seed`. (`picks` and `fight` unused: no tier 1
+## assemblies here.)
+static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, seed: int, spread: bool, _fight: bool) -> void:
 	# A room of its own lays its own things and floor; its floor's picture and dado are the palace's.
-	var form := DRESS.on_form(layout)
-	if form:
+	var on_form := DRESS.on_form(layout)
+	if on_form:
 		DRESS.redress(layout)
 	else:
 		DRESS.redress_own(layout)
-	RoomForms.spread_doors(layout, spread)
-	if form:
+	# The palace's own rooms keep their own ways out (the auditorium: no door on its far wall, the stage).
+	if not PalaceRooms.IDS.has(form):
+		DOOR_SPREAD.spread_doors(layout, spread)
+	if on_form:
 		DRESS.fill_places(layout, seed)
 	layout.mounts = RoomMounts.of(layout)
-	return layout

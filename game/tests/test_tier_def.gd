@@ -67,7 +67,7 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			check(Strings.of(line) != String(line), "%s: the house's line %s" % [at, line])
 		check(Roles.of(def.auditor) != null and Roles.of(def.heavy) != null, at + ": its auditor and its heavy roles")
 		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.T4_STUB, TierDef.ROOF_BOSS].has(def.boss), at + ": its boss")
-		check(def.prefix == "" if def.base else [PlaceKit.T2_PREFIX, PlaceKit.T3_PREFIX, PlaceKit.T4_PREFIX].has(def.prefix), at + ": its places' prefix")
+		check(def.prefix == "" if def.base else ["t2_", "t3_", "t4_"].has(def.prefix), at + ": its places' prefix")
 		for path: StringName in Tiers.PATHS:
 			var pool: Array = def.pools.get(path, [])
 			var first: StringName = def.first.get(path, &"")

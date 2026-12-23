@@ -58,15 +58,9 @@ const DOOR_FRONT := 2.0
 const DOOR_CORNER := 2.0
 ## The rooms' ids every layout reads (the registry is RoomTemplates).
 const TIER_REST := &"hall"
-## Tier 2's places are «t2_<form>» (§8с.4): a form of tier 1's (or the workshops' own, WorkshopRooms) set as
-## the workshops (Workshops.make): their assemblies, floor, light, lines and haze.
+## Tier 2's places' prefix (TierDef.prefix's "t2_"), for the looks and pieces that still tell tier 2's places by
+## their id until they read the tier's dress (TierDress); a place's prefix is prefix_of().
 const T2_PREFIX := "t2_"
-## Tier 3's places are «t3_<form>» (docs/levels/tier3.md §1): a form of OfficeRooms' or of tier 1's set as
-## the institution (Offices.make).
-const T3_PREFIX := "t3_"
-## Tier 4's places are «t4_<form>»: a form of tier 1's set as the palace (Palace.make), beside its own
-## rooms (PalaceRooms).
-const T4_PREFIX := "t4_"
 ## The obstacle kinds of a room (RoomLayout.obstacle_kinds) beside the places' own.
 const PILLAR := &"pillar"
 const TABLE := &"table"
@@ -495,14 +489,22 @@ static func _flipped(points: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## The form a tiered place is made of (§8с.4): its id without T2_PREFIX, T3_PREFIX or T4_PREFIX;
-## `id` itself for any other.
-static func form_of(id: StringName) -> StringName:
+## The prefix of the tier whose place `id` is (TierDef.prefix, §8с.4: "t2_", "t3_", "t4_"); "" for a place of
+## tier 1 and a room of no tier.
+static func prefix_of(id: StringName) -> String:
 	var text := String(id)
-	for prefix: String in [T3_PREFIX, T4_PREFIX]:
-		if text.begins_with(prefix):
-			return StringName(text.trim_prefix(prefix))
-	return StringName(text.trim_prefix(T2_PREFIX)) if text.begins_with(T2_PREFIX) else id
+	for at: int in TierDef.TABLE:
+		var prefix: String = TierDef.TABLE[at]["prefix"]
+		if not prefix.is_empty() and text.begins_with(prefix):
+			return prefix
+	return ""
+
+
+## The form a tiered place is made of (§8с.4): its id without its tier's prefix (prefix_of); `id` itself for
+## any other.
+static func form_of(id: StringName) -> StringName:
+	var prefix := prefix_of(id)
+	return id if prefix.is_empty() else StringName(String(id).trim_prefix(prefix))
 
 
 ## The holes of `layout`'s floor no covering lies over: its chute hatches, its

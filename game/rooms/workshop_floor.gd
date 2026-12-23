@@ -23,7 +23,7 @@ static func on(layout: RoomLayout) -> bool:
 	return layout != null and String(layout.id).begins_with(PlaceKit.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(PlaceKit.form_of(layout.id))
 
 
-## `layout` (tier 2's, laid and dressed: Workshops.make) in order: the mess's
+## `layout` (tier 2's, laid and dressed: Workshops.dress) in order: the mess's
 ## decals out, the oil cut to OIL_MOST (the lamps' puddles kept), the rubble
 ## and junk as containers, the collapse a stack of crates.
 static func tidy(layout: RoomLayout) -> void:

@@ -1,6 +1,7 @@
-## The pool of hand-made room layouts. Pure data: adding a room is adding a
-## function here and its id to IDS. Every layout is validated by tests
-## (spawns free, every enemy spawn can reach the player spawn).
+## The registry of the rooms (§8а, §8с.4): the rooms of no place of the house by their ids (_own_rooms), and the
+## places - a form (RoomForms) dressed by its tier's family (_dressers(), by the tier's dress TierDef.dress; the tier
+## found once here, by the place's prefix TierDef.prefix). Every layout is validated by tests (spawns free, every
+## enemy spawn can reach the player spawn).
 ##
 ## A fight room has an open lift shaft of SHAFT_SIZE at its far (north) wall,
 ## clear of the enemy spawn points and of the middle of that wall, where the
@@ -24,10 +25,9 @@ const IDS: Array[StringName] = [
 ]
 ## The boss's arena and the room of rest of the tier (§8а).
 const TIER_BOSS := PlaceRooms.BOSS
-## Tier 1's places: the wall kits along the walls the camera sees, the tiled floor's patches and litter (make).
-const WALL_DRESS := preload("res://rooms/wall_dress.gd")
+## Tier 1's places' dress (the house's: its passport, assemblies, walls, floor) and the forks' spread (§8б.19).
+const HOUSE_DRESS := preload("res://rooms/house_dress.gd")
 const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
-const FLOOR_WEAR := preload("res://rooms/floor_wear.gd")
 ## The basement, where a run begins (§8з, Basement).
 const BASEMENT := Basement.ID
 ## The hall between the shelter and room 1 (§8н.7, Lobby).
@@ -58,7 +58,7 @@ static func tier_first(path: StringName, tier: int = 1) -> StringName:
 	return Tiers.def(tier).first.get(path, &"")
 
 
-## The prefix of `tier`'s places (TierDef.prefix: "" tier 1, T2_PREFIX, T3_PREFIX, T4_PREFIX).
+## The prefix of `tier`'s places (TierDef.prefix: "" tier 1, "t2_", "t3_", "t4_").
 static func tier_prefix(tier: int) -> String:
 	return Tiers.def(tier).prefix
 
@@ -76,51 +76,50 @@ static func can_mirror(id: StringName) -> bool:
 	return id != TIER_BOSS
 
 
-## A fresh layout for `id`; `mirrored` flips it left-right. With its themes (§8д.5, the place's passport),
-## its places set with assemblies by `seed` and the run's `picks` (§8д.3-4, Assemblies.dress; none: the
-## run's first room), and the mounts of its walls for the neon and the hologram (RoomMounts, §8д.12, §8д.17).
+## The rooms that are no place of the house (no passport, no assemblies, no mounts for the house's neon and
+## hologram): id -> its maker (mirrored) -> RoomLayout. The basement (§8з), the hall (§8н.7), the stairs between the
+## tiers (§8с.2), the roof (§8ф.2), the Brigade's assembly hall (§8у.9), the Host's studio (§8яе.1), a resident's
+## event room on either tier (§8яп.2).
+static func _own_rooms() -> Dictionary[StringName, Callable]:
+	var out: Dictionary[StringName, Callable] = {
+		Basement.ID: Basement.make,
+		Lobby.ID: func(_mirrored: bool) -> RoomLayout: return Lobby.make(),
+		Stairway.ID: func(_mirrored: bool) -> RoomLayout: return Stairway.make(),
+		RoofRoom.ID: func(_mirrored: bool) -> RoomLayout: return RoofRoom.make(),
+		AssemblyHall.ID: func(_mirrored: bool) -> RoomLayout: return AssemblyHall.make(),
+		StudioRoom.ID: func(_mirrored: bool) -> RoomLayout: return StudioRoom.make(),
+	}
+	for id: StringName in EventRoom.IDS:
+		out[id] = func(_mirrored: bool) -> RoomLayout: return EventRoom.make(id)
+	return out
+
+
+## The families that dress a form as their tier's place, by the tier's dress (TierDef.dress; "" - tier 1, the
+## house's): (layout, form, picks, seed, spread, fight) -> void.
+static func _dressers() -> Dictionary[String, Callable]:
+	return {
+		"": HOUSE_DRESS.dress,
+		TierDef.WORKS_DRESS: Workshops.dress,
+		TierDef.OFFICE_DRESS: Offices.dress,
+		TierDef.PALACE_DRESS: Palace.dress,
+	}
+
+
+## A fresh layout for `id`; `mirrored` flips it left-right. A place: its form (RoomForms) under the place's id, its
+## tier's dress and the form's own look (RoomLayout.dress, .look), dressed by its tier's family - its themes (§8д.5,
+## the place's passport), its places set with assemblies by `seed` and the run's `picks` (§8д.3-4; none: the run's
+## first room), its fork spread (`spread`, §8б.19), and the mounts of its walls (RoomMounts, §8д.12, §8д.17).
 static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = null, seed: int = 0, spread: bool = false) -> RoomLayout:
-	# The basement is no place of the house (§8з): no passport, no assemblies, no mounts for the house's
-	# neon and hologram.
-	if id == Basement.ID:
-		return Basement.make(mirrored)
-	# The hall, no place of the house either (§8н.7).
-	if id == Lobby.ID:
-		return Lobby.make()
-	# The stairs between the tiers, nor them (§8с.2).
-	if id == Stairway.ID:
-		return Stairway.make()
-	# The roof, nor it (§8ф.2).
-	if id == RoofRoom.ID:
-		return RoofRoom.make()
-	# The Brigade's assembly hall (§8у.9).
-	if id == AssemblyHall.ID:
-		return AssemblyHall.make()
-	# The Host's studio, nor it (§8яе.1).
-	if id == StudioRoom.ID:
-		return StudioRoom.make()
-	# A resident's event room on either tier, nor it (§8яп.2).
-	if EventRoom.IDS.has(id):
-		return EventRoom.make(id)
-	# Tier 4's own rooms' bare forms (Palace.make sets them as the palace).
-	if PalaceRooms.IDS.has(id):
-		return PalaceRooms.make(id, mirrored)
-	# A place of tier 2 - a form set as the workshops (§8с.4).
-	if String(id).begins_with(PlaceKit.T2_PREFIX):
-		return Workshops.make(id, mirrored, picks, seed, spread)
-	# A place of tier 3 - a form set as the institution.
-	if String(id).begins_with(PlaceKit.T3_PREFIX):
-		return Offices.make(id, mirrored, picks, seed, spread)
-	# A place of tier 4 - a form of tier 1's set as the palace.
-	if String(id).begins_with(PlaceKit.T4_PREFIX):
-		return Palace.make(id, mirrored, picks, seed, spread)
-	var layout := RoomForms.make(id, mirrored)
-	var passport := PlaceRooms.passport(id)
-	layout.themes.assign(passport.get("themes", []))
-	RoomForms.spread_doors(layout, spread)
-	Assemblies.dress(layout, layout.id, picks, seed)
-	# Tier 1's walls fuller, its tiled floor worn.
-	WALL_DRESS.dress(layout, id, seed)
-	FLOOR_WEAR.lay(layout, id, seed)
-	layout.mounts = RoomMounts.of(layout)
+	var own: Callable = _own_rooms().get(id, Callable())
+	if own.is_valid():
+		var room: RoomLayout = own.call(mirrored)
+		room.dress = TierDef.dress_of_place(id)
+		return room
+	var form := PlaceKit.form_of(id)
+	var layout := RoomForms.make(form, mirrored)
+	layout.id = StringName(PlaceKit.prefix_of(id) + String(layout.id))
+	layout.dress = TierDef.dress_of_place(id)
+	layout.look = RoomForms.look_of(form)
+	var dresser: Callable = _dressers()[layout.dress]
+	dresser.call(layout, form, picks, seed, spread, RoomForms.is_fight_id(form))
 	return layout

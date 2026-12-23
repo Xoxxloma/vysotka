@@ -44,7 +44,8 @@ const PAIR_ONE_IN := 3
 ## (a room with no room for it hands it on to the next one).
 static func lay(layout: RoomLayout, ordinal: int, room_seed: int, pair_due: bool = false) -> Dictionary:
 	var laid := {"belt": false, "press": false, "pair": false}
-	if not machine_room(ordinal) or Offices.on(layout):  # Tier 3 lays no machines.
+	# Tier 3 lays no machines (its places' dress the institution's).
+	if not machine_room(ordinal) or TierDef.dress_of_place(layout.id) == TierDef.OFFICE_DRESS:
 		return laid
 	# §8яв.4: the sewing hall has no hazards of its own.
 	if String(layout.id).contains(String(WorkshopRooms.SEWING_HALL)):

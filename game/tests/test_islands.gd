@@ -96,7 +96,7 @@ func test_no_patch_under_them() -> bool:
 		var under := []
 		for patch in layout.floor_patches:
 			var rect: Rect2 = patch["rect"]
-			var reach := rect.size.length() * RoomTemplates.FLOOR_WEAR.REACH
+			var reach := rect.size.length() * RoomTemplates.HOUSE_DRESS.FLOOR_WEAR.REACH
 			for island in layout.islands:
 				for member: int in island["members"]:
 					if layout.obstacles[member].grow(reach).has_point(rect.get_center()):

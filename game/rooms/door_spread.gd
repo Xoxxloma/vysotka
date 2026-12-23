@@ -9,6 +9,17 @@ const TRAP := 1.6
 const STEP := 0.5
 
 
+## A room's dress step (RoomTemplates' places): a room that may spread its fork learns its side places; `spread`,
+## its doors 1 and 2 go there - before its assemblies, its walls' dress and its mounts, which keep off the doors
+## it is built with.
+static func spread_doors(layout: RoomLayout, spread_it: bool) -> void:
+	if not takes_part(layout):
+		return
+	layout.side_doors = side_places(layout)
+	if spread_it:
+		spread(layout)
+
+
 ## True for a room whose fork may be spread: a flat's doors (no grate, no blast,
 ## no landing's), not the ventilation, two places at least.
 static func takes_part(layout: RoomLayout) -> bool:

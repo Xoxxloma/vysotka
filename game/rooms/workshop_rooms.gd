@@ -1,5 +1,5 @@
 ## The workshops' own forms (§8с.12, §8яв.4), laid as PlaceRooms lays its places and set as the workshops
-## by Workshops.make (t2_<form>): the shop hall, the cable tunnel, the lathe hall, the foundry, the shaft room,
+## by Workshops.dress (t2_<form>): the shop hall, the cable tunnel, the lathe hall, the foundry, the shaft room,
 ## the sewing hall, the dormitory. Things and walls flush (under 0.5 m) or a way (2.5 m and more) apart.
 class_name WorkshopRooms
 extends RefCounted

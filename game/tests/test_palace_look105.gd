@@ -26,7 +26,7 @@ func _places() -> Array[StringName]:
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.tier_pool(path, 4):
 			# The forms of tier 1's (a room of its own lays its own).
-			if String(id).begins_with(PlaceKit.T4_PREFIX) and RoomForms.FIGHT_IDS.has(PlaceKit.form_of(id)) and not out.has(id):
+			if String(id).begins_with(RoomTemplates.tier_prefix(4)) and RoomForms.FIGHT_IDS.has(PlaceKit.form_of(id)) and not out.has(id):
 				out.append(id)
 	return out
 

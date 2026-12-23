@@ -1,5 +1,5 @@
 ## The «Капремонт» decree's own rooms (§8ям.6), two a tier: tier 1 the entrance and the communal flat, tier 2
-## the shop and the bay (Workshops.make). Their floor is open for sections of decree/capital_cell; things flush
+## the shop and the bay (Workshops.dress). Their floor is open for sections of decree/capital_cell; things flush
 ## on the walls and columns by the walls, so a section under a thing, a column or by a door never falls.
 class_name CapitalRooms
 extends RefCounted

@@ -171,4 +171,4 @@ func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
 func _patches_open(layout: RoomLayout) -> bool:
 	return layout.floor_patches.all(func(patch: Dictionary) -> bool:
 		var rect: Rect2 = patch["rect"]
-		return layout.is_free(rect.get_center(), rect.size.length() * RoomTemplates.FLOOR_WEAR.REACH))
+		return layout.is_free(rect.get_center(), rect.size.length() * RoomTemplates.HOUSE_DRESS.FLOOR_WEAR.REACH))

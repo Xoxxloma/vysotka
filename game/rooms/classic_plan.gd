@@ -11,6 +11,10 @@ const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gal
 ## The ducts keep their grates (tier 1's creeps' way); the other rooms of tier 2 get the workshops'
 ## clean doors.
 const DUCTS: Array[StringName] = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
+## The tiers' dresses (TierDef.dress) whose every place is built so: tier 3's (tier3.md §4) and tier 4's (tier4.md
+## §1.0 «Здание», its silk, dado and rail the palace's), as the trimmed ones; their doors the workshops' (door_text).
+const DRESSES: Array[String] = [TierDef.OFFICE_DRESS, TierDef.PALACE_DRESS]
+const SHOP_DOORS: Array[String] = [TierDef.WORKS_DRESS, TierDef.OFFICE_DRESS]
 const PILASTER_EVERY := 3.0
 ## The windows: their glass's size and sill (on the dado's rail), the span of
 ## the city's picture one shows (its share of the picture's width).
@@ -28,9 +32,7 @@ static func on(layout: RoomLayout) -> bool:
 	if layout == null:
 		return false
 	var id := place_of(layout)
-	# Every place of tier 3 (tier3.md §4) and of tier 4 (tier4.md §1.0 «Здание», its silk, dado and rail
-	# the palace's) as the trimmed ones.
-	return HALLS.has(id) or TRIMMED.has(id) or Offices.on(layout) or Palace.on(layout)
+	return HALLS.has(id) or TRIMMED.has(id) or DRESSES.has(TierDef.dress_of_place(id))
 
 
 ## True when `layout`'s far wall is the double one: a hall of HALLS (b).
@@ -51,10 +53,12 @@ static func door_text(layout: RoomLayout, index: int) -> String:
 	if layout == null:
 		return ""
 	var id := place_of(layout)
-	if DUCTS.has(id) or not (String(id).begins_with(PlaceKit.T2_PREFIX) or id == AssemblyHall.ID or Offices.on(layout)):
+	# The Brigade's hall is of HALLS, as tier 2's.
+	var dress := TierDef.dress_of_place(id)
+	if DUCTS.has(id) or not (SHOP_DOORS.has(dress) or HALLS.has(id)):
 		return ""
 	# tier3.md §2: tier 3's doors the offices' numbers («КАБ. 301»).
-	if Offices.on(layout):
+	if dress == TierDef.OFFICE_DRESS:
 		return "КАБ. %d" % (300 + 10 * (absi(hash(String(id))) % 9) + index + 1)
 	for item: Dictionary in layout.decor:
 		var text: String = item.get("text", "")

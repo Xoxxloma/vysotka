@@ -1,17 +1,16 @@
 ## Tier 3's places «t3_<form>» (docs/levels/tier3.md §1, §2, §4): a form of OfficeRooms or of tier 1 set as the
-## institution - no machines or tier 1-2 assemblies, its own kits (FILL, JUNK_SWAPS, WALL_SWAPS), floors (FLOORS),
-## paper litter (DECALS), classic walls (ClassicHall) and even cold white light (LAMP_COLOR).
+## institution - no machines or tier 1-2 assemblies, its own kits (FILL, JUNK_SWAPS, WALL_SWAPS), floors, paper
+## litter (DECALS), classic walls (ClassicHall) and even cold white light (LAMP_COLOR).
 class_name Offices
 extends RefCounted
 
+## The far wall's windows (no class_name of their own) and the fork's side doors.
+const FAR_WINDOWS := preload("res://rooms/far_windows.gd")
+const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 ## PlaceLook.LAMP_COLORS' key of the institution's light.
 const LAMP_COLOR := "office"
-## The floors by form (PlaceLook's patches, wall to wall); a form not here gets parquet. No lighter than
-## the workshops' concrete (§8ях).
-const FLOORS: Dictionary[StringName, String] = {
-	OfficeRooms.ARCHIVE: "linoleum",
-	OfficeRooms.RECEPTION: "concrete",
-}
+## The floor wall to wall (PlaceLook's patches): the form's own whole floor (the archive's linoleum, the
+## reception's concrete), else parquet. No lighter than the workshops' concrete (§8ях).
 const FLOOR_DEFAULT := "parquet"
 const FLOOR_LIFT := Color(0.62, 0.6, 0.58)
 const FLOOR_TINT := Color(0.8, 0.8, 0.8)
@@ -29,23 +28,19 @@ const FILL: Array[String] = ["office_cartridges", "office_bench", "office_paper"
 const FILL_MIDDLE: Array[String] = ["office_desk_triple", "office_paper"]
 
 
-## True when `layout` is a place of tier 3 (its mirrored copy too).
+## True when `layout` is a place of tier 3 (its mirrored copy too): its tier's dress the institution's.
 static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(PlaceKit.T3_PREFIX)
+	return layout != null and TierDef.dress_of_place(layout.id) == TierDef.OFFICE_DRESS
 
 
-## Tier 3's place `id` (PlaceKit.T3_PREFIX + a form) set as the institution, its places filled by `seed`.
-## (`picks` unused: no tier 1-2 assemblies here.)
-static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
-	var form := PlaceKit.form_of(id)
-	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) or form == OfficeRooms.BOSS_HALL else RoomForms.make(form, mirrored)
-	layout.id = StringName(PlaceKit.T3_PREFIX + String(layout.id))
+## Sets tier 3's place `layout` (its form `form` laid, its id the place's: RoomTemplates.make) as the institution,
+## its places filled by `seed`. (`picks` and `fight` unused: no tier 1-2 assemblies here.)
+static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, seed: int, spread: bool, _fight: bool) -> void:
 	redress(layout, form)
-	RoomForms.spread_doors(layout, spread)
+	DOOR_SPREAD.spread_doors(layout, spread)
 	fill_places(layout, seed)
 	OfficeRooms.soften(layout)  # the institution's furniture breaks.
 	layout.mounts = RoomMounts.of(layout)
-	return layout
 
 
 ## Sets a form's `layout` as the institution (the header).
@@ -80,15 +75,24 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.decals = decals
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.floor_patches = [{
-		"rect": layout.bounds(), "surface": FLOORS.get(form, FLOOR_DEFAULT), "whole": true, "lift": FLOOR_LIFT,
+		"rect": layout.bounds(), "surface": _own_floor(layout), "whole": true, "lift": FLOOR_LIFT,
 	}] as Array[Dictionary]
 	layout.floor_tint = FLOOR_TINT
 	layout.haze = 0.0
 	layout.neon = false
 	layout.spare_junk = [] as Array[Dictionary]
 	if form != PlaceKit.TIER_REST:
-		Workshops.windows(layout)
+		FAR_WINDOWS.lay(layout)
 	layout.decor.append({"kind": "wainscot"})
+
+
+## The surface of the floor `layout`'s form laid wall to wall (OfficeRooms' own), else FLOOR_DEFAULT.
+static func _own_floor(layout: RoomLayout) -> String:
+	for patch: Dictionary in layout.floor_patches:
+		if patch.get("whole", false):
+			var surface: String = patch.get("surface", FLOOR_DEFAULT)
+			return surface
+	return FLOOR_DEFAULT
 
 
 ## A tier 1 form's places (its assemblies' rects, PlaceKit.add_places): each the

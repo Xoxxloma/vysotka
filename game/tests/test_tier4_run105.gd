@@ -198,13 +198,13 @@ func test_tier_4_places_and_texts() -> bool:
 		var pool := RoomTemplates.tier_pool(path, 4)
 		check(not pool.is_empty(), "%s: a pool" % path)
 		for id in pool:
-			check(String(id).begins_with(PlaceKit.T4_PREFIX), "%s: %s a palace's place" % [path, id])
+			check(String(id).begins_with(RoomTemplates.tier_prefix(4)), "%s: %s a palace's place" % [path, id])
 			var layout := RoomTemplates.make(id)
 			check_eq(layout.id, id, "%s made as tier 4's" % id)
 			check(Palace.on(layout) and RoomForms.is_fight_id(id), "%s a fight's place of the palace" % id)
 			check(not layout.neon, "%s: no house's neon" % id)
 	check_eq(RoomTemplates.tier_pool(Tiers.VENT, 4), RoomTemplates.tier_pool(Tiers.VENT, 3), "«Изнанка» the ducts")
-	check_eq(RoomTemplates.tier_prefix(4), PlaceKit.T4_PREFIX, "its prefix")
+	check_eq(RoomTemplates.tier_prefix(4), "t4_", "its prefix")
 	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 4), &"ROUTE_T4_THEATRE_8B", "«Театр»")
 	check_eq(TierPlan.route_key(&"ROUTE_VENT_NOTHING", 4), &"ROUTE_T4_BACKSTAGE_NOTHING", "«Изнанка»")
 	check_eq(TierPlan.route_key(&"ROUTE_FLATS_AUGMENT", 4), &"ROUTE_T4_PARADE_AUGMENT", "«Парадные»")
@@ -263,7 +263,7 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")
 	check_eq(_director.board_set(), &"T4_HALL", "tier 4's notices")
 	var id := String(_arena.layout.id)
-	check(id.begins_with(PlaceKit.T4_PREFIX) or (_director.run.path == Tiers.VENT and id.begins_with(PlaceKit.T2_PREFIX)), "a palace's place (or «Изнанка»'s ducts): %s" % id)
+	check(id.begins_with(RoomTemplates.tier_prefix(4)) or (_director.run.path == Tiers.VENT and id.begins_with(PlaceKit.T2_PREFIX)), "a palace's place (or «Изнанка»'s ducts): %s" % id)
 	check(_low_roles_in(_director.ctx.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.ctx.rooms.room_waves])
 	return true
 

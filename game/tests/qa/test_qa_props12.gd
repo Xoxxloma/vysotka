@@ -52,8 +52,8 @@ func _layouts(knobs: Dictionary) -> Dictionary:
 
 ## 1: at props/scale 1.3 every prop's footprint is 1.3 times the one at 1.0, each
 ## side; the walls, columns, ducts, doors, the room and the litter (decals, floor
-## patches) the same. The floor's wear of tier 1's tiled places (RoomTemplates.FLOOR_WEAR)
-## RoomTemplates.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
+## patches) the same. The floor's wear of tier 1's tiled places (RoomTemplates.HOUSE_DRESS.FLOOR_WEAR)
+## RoomTemplates.HOUSE_DRESS.FLOOR_WEAR) lies on the open floor, which moves as the props grow:
 ## its patches by its bounds at both scales - none grown (_check_patches).
 func test_the_props_grow_1_3_and_nothing_else() -> bool:
 	await start_main(12101)
@@ -84,7 +84,7 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 		var decals_a: Array = a.get(&"decals") if a.get(&"decals") != null else []
 		var decals_b: Array = b.get(&"decals") if b.get(&"decals") != null else []
 		check_eq(decals_b, decals_a, "§8g.1 %s: the stains (decals) keep their size" % id)
-		if RoomTemplates.FLOOR_WEAR.applies(a, id):
+		if RoomTemplates.HOUSE_DRESS.FLOOR_WEAR.applies(a, id):
 			worn += 1
 			sensitive = _check_patches(id, a, b) or sensitive
 		else:
@@ -110,7 +110,7 @@ func test_the_props_grow_1_3_and_nothing_else() -> bool:
 ## within its PATCH_SIZE_MAX and of a surface the place's passport names - none grown x1.3 with the props; true
 ## when a patch at 1.0 is over PATCH_SIZE_MAX / 1.3 on a side (a growth would show).
 func _check_patches(id: StringName, a: RoomLayout, b: RoomLayout) -> bool:
-	var wear: Script = RoomTemplates.FLOOR_WEAR
+	var wear: Script = RoomTemplates.HOUSE_DRESS.FLOOR_WEAR
 	var most: int = wear.PATCHES_MAX
 	var size_max: Vector2 = wear.PATCH_SIZE_MAX
 	var surfaces: Array = PlaceRooms.passport(id).get("patches", [])

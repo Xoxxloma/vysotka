@@ -25,7 +25,7 @@ static func _room() -> RoomLayout:
 func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 	for seed in 12:
 		var layout := _room()
-		Assemblies.dress(layout, ID, null, seed)
+		Assemblies.dress(layout, ID, null, seed, RoomForms.is_fight_id(ID))
 		check_eq(layout.assemblies.size(), layout.places.size(), "every place set")
 		var names: Array[StringName] = []
 		for row: Dictionary in layout.assemblies:
@@ -59,7 +59,7 @@ func test_the_runs_order() -> bool:
 	for seed in 9:
 		var layout := _room()
 		var before := picks.used.duplicate()
-		Assemblies.dress(layout, ID if seed % 2 == 0 else StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed)
+		Assemblies.dress(layout, ID if seed % 2 == 0 else StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed, RoomForms.is_fight_id(ID))
 		rooms += 1
 		for row: Dictionary in layout.assemblies:
 			var name: StringName = row["name"]
@@ -88,9 +88,9 @@ func test_the_twin_takes_another_into_each_place() -> bool:
 	for seed in 10:
 		var picks := AssemblyPicks.new()
 		var plain := _room()
-		Assemblies.dress(plain, ID, picks, seed)
+		Assemblies.dress(plain, ID, picks, seed, RoomForms.is_fight_id(ID))
 		var twin := _room()
-		Assemblies.dress(twin, StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed)
+		Assemblies.dress(twin, StringName(String(ID) + AssemblyPicks.MIRRORED), picks, seed, RoomForms.is_fight_id(ID))
 		for row: Dictionary in twin.assemblies:
 			var first := plain.assemblies.filter(func(r: Dictionary) -> bool: return r["place"] == row["place"])
 			if first.is_empty() or first[0]["name"] != row["name"]:

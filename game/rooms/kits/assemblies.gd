@@ -122,8 +122,9 @@ static func of_theme(theme: StringName, size: StringName = &"") -> Array[String]
 ## Of those the least set first; a cover in every fighting room but the net of ducts (its masses are its
 ## cover), one of the room's own theme, MIN_BREAKING covers that break, the template's junk making up. Each
 ## is an obstacle (PREFIX + name, its spot and yaw), a medium or a large one an island of its theme;
-## layout.assemblies says {name, variant, place, rect, theme, yaw, obstacle}.
-static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed: int) -> void:
+## layout.assemblies says {name, variant, place, rect, theme, yaw, obstacle}. `fight`: a room fights are held in
+## (RoomForms.is_fight_id of its form, §8с.4).
+static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed: int, fight: bool) -> void:
 	layout.assemblies = [] as Array[Dictionary]
 	if layout.places.is_empty():
 		return
@@ -139,8 +140,6 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		var name := _choose(layout, base, index, picks, chosen, taken, Callable(), rng)
 		chosen.append(name)
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
-	# §8с.4: a place of tier 2 by its form.
-	var fight := RoomForms.is_fight_id(base)
 	var musts := _musts(layout, base, fight, solids)
 	for turn in musts.size():
 		_ensure_must(layout, base, picks, chosen, spots, solids, rng, musts, turn)

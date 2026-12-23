@@ -6,6 +6,8 @@ extends RefCounted
 const SHUFFLE := preload("res://core/shuffle.gd")
 ## The machines of tier 2's rooms (rooms/workshop_machines.gd): Workshops lays them in a fighting room.
 const MACHINES := preload("res://rooms/workshop_machines.gd")
+## The fork's side doors (no class_name of their own).
+const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 
 
 ## The machines of tier 2's fighting room `ordinal` laid on `layout` (MACHINES.lay): {belt, press, pair}.
@@ -89,16 +91,13 @@ const LINE_STEP := 0.25
 const LINE_MIN := 1.5
 
 
-## Tier 2's place `id` (§8с.4, PlaceKit.T2_PREFIX + a form): the form (WorkshopRooms' own or tier
-## 1's) set as the workshops (redress), its places set with their assemblies by the run's `picks` and
-## `seed`, its mounts.
-static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
-	var form := PlaceKit.form_of(id)
-	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomForms.make(form, mirrored)
-	layout.id = StringName(PlaceKit.T2_PREFIX + String(layout.id))
+## Sets tier 2's place `layout` (§8с.4: its form `form` - WorkshopRooms' own or tier 1's - laid, its id the
+## place's: RoomTemplates.make) as the workshops (redress), its places set with their assemblies by the run's
+## `picks` and `seed` (`fight`: a fighting room's musts), its mounts.
+static func dress(layout: RoomLayout, form: StringName, picks: AssemblyPicks, seed: int, spread: bool, fight: bool) -> void:
 	redress(layout, form)
-	RoomForms.spread_doors(layout, spread)
-	Assemblies.dress(layout, layout.id, picks, seed)
+	DOOR_SPREAD.spread_doors(layout, spread)
+	Assemblies.dress(layout, layout.id, picks, seed, fight)
 	layout.mounts = RoomMounts.of(layout)
 	# A sand box against a wall - before the meat proxies (they would take the shaft room's last wall),
 	# after all the rest.
@@ -107,7 +106,6 @@ static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int
 	MeatProxies.place(layout, form, seed)
 	# The floor in order (§8ял.9): no tier 1's dirt and rubble.
 	WORKSHOP_FLOOR.tidy(layout)
-	return layout
 
 
 ## The sand box (tier2.md: one a workshop, by the walls): the kit's name; how far its back stands off the wall.
