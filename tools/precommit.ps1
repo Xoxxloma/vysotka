@@ -56,14 +56,34 @@ if ($scripts.Count -eq 0 -and $lists.Count -eq 0) {
     $fast = (Select-String -Path $rules -Pattern '--fast' -SimpleMatch -Quiet) -and $lists.Count -eq 0
     $mode = if ($fast) { "--fast" } else { "full" }
     $step = [Diagnostics.Stopwatch]::StartNew()
-    if ($fast) {
+    $snapshot = ""
+    if ($lists.Count -gt 0 -and -not $Paths) {
+        # A list changes every file's ceiling: the full run on the commit's own scripts and lists, not on the shared
+        # tree with another's unfinished work (the lead, 23.12, task 112). checkout-index of a temporary index.
+        $tree = if ($Commit) { $Commit } else { ((Invoke-Native "git" @("-C", $root, "write-tree")).Lines | Select-Object -Last 1) }
+        $snapshot = Join-Path $root (".logs\precommit-" + $PID)
+        Remove-Item -Recurse -Force $snapshot -ErrorAction SilentlyContinue
+        $index = "$snapshot.index"
+        $keep = $env:GIT_INDEX_FILE
+        $env:GIT_INDEX_FILE = $index
+        & git -C $root read-tree $tree 2>&1 | Out-Null
+        $want = @((Invoke-Native "git" @("-C", $root, "-c", "core.quotepath=off", "ls-files", "--", "game", "tools", "docs")).Lines |
+            Where-Object { $_ -match '^(tools/|docs/|game/.*\.(gd|tscn|tres|uid|txt|csv|json|cfg|godot)$)' })
+        $want | & git -C $root checkout-index --stdin "--prefix=$snapshot/" 2>&1 | Out-Null
+        if ($null -eq $keep) { Remove-Item Env:GIT_INDEX_FILE } else { $env:GIT_INDEX_FILE = $keep }
+        Remove-Item -Force $index -ErrorAction SilentlyContinue
+        $fast = $false
+        $mode = "full on the commit's tree"
+        $run = Invoke-Native "python" @((Join-Path $snapshot "tools\code_rules.py"), "--root", $snapshot)
+        Remove-Item -Recurse -Force $snapshot -ErrorAction SilentlyContinue
+    } elseif ($fast) {
         $run = Invoke-Native "python" @($rules, "--root", $root, "--fast", "--paths", ($scripts -join ","))
     } else {
         $run = Invoke-Native "python" @($rules, "--root", $root)
     }
     $last = @($run.Lines | Where-Object { $_ -match '^CODE RULES ' } | Select-Object -Last 1)
     $errors = @($run.Lines | Where-Object { $_ -match '^RULE ERROR ' })
-    if ($lists.Count -eq 0) {
+    if (-not $snapshot) {
         # Both runs read the whole shared tree (a class list, the graph): only the errors that name a file of the
         # commit are its own; another's unfinished work is named, not counted (the lead, 23.12, task 112).
         $mine = @($errors | Where-Object { $line = $_
