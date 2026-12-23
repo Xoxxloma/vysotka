@@ -55,20 +55,20 @@ func test_in_the_welder_s_beam_four_freeze_frames_in_two_seconds_at_most() -> bo
 		await finish()
 		return true
 	var feel: FeelDirector = main.get_node(^"FeelDirector")
-	var welder := await _enemy_of(WELDER, _centre + way * 5.0, true)
+	var welder := (await _enemy_of(WELDER, _centre + way * 5.0, true)) as Welder
 	var per_sec := game_knob(&"welder/damage")
 	place_player(_centre)
 	check(await _wait_for_the_beam(8.0), "control: the welder's beam on the hero")
 	var from := player_hits.size() - 1
 	var hp := player.health.hp + player_hits[from].amount
 	var seen: Array = await _two_seconds_in_the_beam(feel)
-	check(bool(welder.call(&"is_beaming")), "control: 2 s of the wall's clock later the same beam still burns (its 2 s stretched by the freezes)")
+	check(welder.is_beaming(), "control: 2 s of the wall's clock later the same beam still burns (its 2 s stretched by the freezes)")
 	check(int(seen[0]) >= 2 and int(seen[0]) <= 4, "task 51.3b in the welder's beam 2 s: the hero's freeze frames four at most (once in 0.6 s): %d" % int(seen[0]))
 	check(float(seen[1]) >= 2.0 - 4.0 * STOP - 0.1, "task 51.3b the beam does not slow the game: %.2f s of the game in 2 s of the clock (four freezes of 0.12 s at most)" % float(seen[1]))
 	check(int(seen[2]) >= 13, "task 51.3b the blows inside the window harm as ever: %d blows of the beam in the 2 s" % int(seen[2]))
 	# The whole beam: 16 a second over its 2 s.
 	var until := clock.now + 2.0
-	while bool(welder.call(&"is_beaming")) and clock.now < until:
+	while welder.is_beaming() and clock.now < until:
 		await physics_frames(1)
 	var blows := _beam_hits(from)
 	var total := 0.0

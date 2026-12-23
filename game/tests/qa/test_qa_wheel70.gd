@@ -59,8 +59,8 @@ func _done() -> void:
 
 
 func _skips() -> int:
-	var audio := main.get_node_or_null(^"AudioDirector")
-	return int(audio.call(&"play_count", &"drum_skip")) if audio != null else -1
+	var audio := main.get_node_or_null(^"AudioDirector") as AudioDirector
+	return audio.play_count(&"drum_skip") if audio != null else -1
 
 
 func _until_ready(most: float = 2.0) -> void:

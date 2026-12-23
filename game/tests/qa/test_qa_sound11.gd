@@ -47,13 +47,13 @@ func _table() -> Dictionary:
 	return table
 
 
-func _files() -> Node:
-	var audio := main.get_node_or_null(^"AudioDirector")
-	return audio.get(&"files") if audio != null else null
+func _files() -> SfxPlayer:
+	var audio := main.get_node_or_null(^"AudioDirector") as AudioDirector
+	return audio.files if audio != null else null
 
 
 func _count(id: String) -> int:
-	return int(_files().call(&"play_count", StringName(id)))
+	return _files().play_count(StringName(id))
 
 
 func _open_spot(clear: float) -> Vector3:
@@ -278,7 +278,7 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	await tap(&"punch")
 	await game_seconds(0.4)
 	check_eq(_count("charge_tick") - tick, 1, "§13.8 a swing that charged the drum: charge_tick")
-	check(float(_files().call(&"level", &"charge_tick")) < float(_files().call(&"level", &"fist_hit")), "§13.8 charge_tick quieter than the rest")
+	check(float(_files().level(&"charge_tick")) < float(_files().level(&"fist_hit")), "§13.8 charge_tick quieter than the rest")
 	var ready := _count("drum_ready")
 	drum.advance(drum.cooldown_left() + 0.001)
 	await physics_frames(3)
@@ -396,7 +396,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	kill(spawned)
 	await physics_frames(2)
 	check_eq(_count("creep_death") - deaths_now, 1, "§13.8 a creep's death: creep_death")
-	var last: Dictionary = _files().call(&"last_played")
+	var last: Dictionary = _files().last_played()
 	check(bool(last.get("positional", false)), "§13.7 a creep's death by position")
 	# §13.8: the shock-worker's death a creep's, creep_death.
 	var shock: Enemy = (load("res://enemies/shock.tscn") as PackedScene).instantiate()
@@ -442,7 +442,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 	await game_seconds(0.4)
 	check_eq(_count("brute_armor_hit") - armour_hit, 1, "§13.8 the fist on the armoured brute: brute_armor_hit")
 	check_eq(_count("fist_hit") - fist_hit, 0, "§13.8 not fist_hit on the armour")
-	check(bool((_files().call(&"last_played") as Dictionary).get("positional", false)), "§13.7 the brute's armour by position")
+	check(bool((_files().last_played() as Dictionary).get("positional", false)), "§13.7 the brute's armour by position")
 	var armour_break := _count("brute_armor_break")
 	await _ready_drum()
 	brute.global_position = _centre + Vector3.RIGHT * 3.0
@@ -461,7 +461,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 func test_the_variants() -> bool:
 	await _setup(11104)
 	var files := _files()
-	var level := float(files.call(&"level", &"fist_hit"))
+	var level := float(files.level(&"fist_hit"))
 	var level_db := linear_to_db(level) if level > 0.0 else 0.0
 	var previous := -1
 	var seen := {}
@@ -470,11 +470,11 @@ func test_the_variants() -> bool:
 	var guard := 0
 	while plays < 100 and guard < 5000:
 		guard += 1
-		if not bool(files.call(&"play", &"fist_hit")):
+		if not files.play(&"fist_hit"):
 			await physics_frames(2)
 			continue
 		plays += 1
-		var last: Dictionary = files.call(&"last_played")
+		var last: Dictionary = files.last_played()
 		var variant := int(last.get("variant", -1))
 		check(variant != previous, "§13.3 never the same variant twice in a row (%d)" % variant)
 		previous = variant
@@ -487,7 +487,7 @@ func test_the_variants() -> bool:
 		check(not bool(last.get("positional", true)), "§13.7 the hero's sound not by position")
 		await physics_frames(1)
 	# §13.1: as many variants as there are files.
-	var count := (files.call(&"streams_of", &"fist_hit") as Array).size()
+	var count := files.streams_of(&"fist_hit").size()
 	check(count >= 2, "control: fist_hit has variants: %d" % count)
 	check_eq(seen.size(), count, "§13.3 all %d variants of fist_hit come" % count)
 	check(pitches.size() > 10, "§13.3 the pitch spreads")
@@ -503,11 +503,12 @@ func test_the_limits() -> bool:
 	for row: Array in [[&"creep_death", 8, 4], [&"fist_hit", 6, 3], [&"shooter_burst", 5, 2]]:
 		var most := 0
 		for i in int(row[1]):
-			if POSITIONAL.has(String(row[0])):
-				files.call(&"play", row[0], _centre + Vector3.RIGHT * float(i))
+			var id: StringName = row[0]
+			if POSITIONAL.has(String(id)):
+				files.play(id, _centre + Vector3.RIGHT * float(i))
 			else:
-				files.call(&"play", row[0])
-			most = maxi(most, int(files.call(&"playing", row[0])))
+				files.play(id)
+			most = maxi(most, files.playing(id))
 			await physics_frames(2)
 		check(most <= int(row[2]), "§13.4 at most %d of %s at once: %d" % [row[2], row[0], most])
 		check_eq(most, int(row[2]), "§13.4 and %d do play together" % row[2])
@@ -542,7 +543,7 @@ func test_the_weight_the_hit_s_frame_and_the_duck() -> bool:
 	var duck_to := -1.0
 	for i in 60:
 		await physics_frames(1)
-		var ducking := bool(_files().call(&"is_ducking"))
+		var ducking := _files().is_ducking()
 		if ducking and duck_from < 0.0:
 			duck_from = clock.now
 		if duck_from > 0.0 and not ducking and duck_to < 0.0:
@@ -568,22 +569,21 @@ func test_the_buses_psychosis_and_the_synth_off() -> bool:
 	var ui_parent := &"Master"
 	for row: Array in [[&"Music", &"Master"], [&"SFX", &"Master"], [&"Ambience", &"Master"], [&"Hero", &"SFX"], [&"Enemies", &"SFX"], [&"World", &"SFX"], [&"UI", ui_parent]]:
 		check_eq(parent_of.get(row[0], &""), row[1], "§13.2 (§8н.4) the bus %s goes to %s" % row)
-	var buses := global_script(&"AudioBuses")
 	for row: Array in [[30.0, [false, false, false]], [45.0, [true, false, false]], [75.0, [true, true, false]]]:
-		drum.call(&"set_psychosis_total", float(row[0]))
+		drum.set_psychosis_total(float(row[0]))
 		await physics_frames(3)
-		check_eq(buses.call(&"psychosis_effects"), row[1], "§13.6 psychosis %.0f: [reverb, chorus, low pass]" % row[0])
-	drum.call(&"set_psychosis_total", 100.0)
+		check_eq(AudioBuses.psychosis_effects(), row[1], "§13.6 psychosis %.0f: [reverb, chorus, low pass]" % row[0])
+	drum.set_psychosis_total(100.0)
 	await physics_frames(3)
-	var fx: Array = buses.call(&"psychosis_effects")
+	var fx: Array = AudioBuses.psychosis_effects()
 	check(fx.size() == 3 and bool(fx[2]), "§13.6 the breakdown: the low pass (%s)" % [fx])
 	await game_seconds(5.5)
 	# §8яа.4: the breakdown leaves psychosis at its floor (+10).
 	var after := drum.psychosis_total()
 	var wanted := [after >= RULES[&"psychosis/glitch_mid"], after >= RULES[&"psychosis/glitch_high"], false]
-	check_eq(buses.call(&"psychosis_effects"), wanted, "§13.6 after the breakdown (psychosis %.0f): by psychosis again" % after)
-	var audio := main.get_node(^"AudioDirector")
-	check(not bool(audio.call(&"synth_on")), "§13.9 the synth off (audio/synth 0)")
+	check_eq(AudioBuses.psychosis_effects(), wanted, "§13.6 after the breakdown (psychosis %.0f): by psychosis again" % after)
+	var audio := main.get_node(^"AudioDirector") as AudioDirector
+	check(not audio.synth_on(), "§13.9 the synth off (audio/synth 0)")
 	await finish()
 	return true
 
@@ -618,10 +618,3 @@ func test_the_strong_strike_on_intact_armour() -> bool:
 	check_eq(_count("strike_uncharged") - int(before["strike_uncharged"]), 0, "§13.8 (47.7) the strong strike on intact armour: no strike_uncharged")
 	await finish()
 	return true
-
-
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null

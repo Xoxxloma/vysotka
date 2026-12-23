@@ -3,9 +3,6 @@
 ## the playtest's record. PENDING until the markers «§8л-tasks» and «§8л-run» are in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const PERKS := preload("res://tests/qa/test_qa_perks17.gd")
-const TASKS_PATH := "res://run/teacher_tasks.gd"
-const PERKS_PATH := "res://run/meta_perks.gd"
 const TASKS := "§8л-tasks"
 const RUN := "§8л-run"
 var META_PATH: String = qa_meta_path("teacher17")
@@ -35,21 +32,13 @@ const CALM := {
 var _done: Array[StringName] = []
 
 
-func _perks() -> Script:
-	return load(PERKS_PATH) as Script if ResourceLoader.exists(PERKS_PATH) else null
-
-
-func _tasks_script() -> Script:
-	return load(TASKS_PATH) as Script if ResourceLoader.exists(TASKS_PATH) else null
-
-
 func _fresh(scrap: int = 0, steps: Dictionary = {}) -> void:
 	MetaStore.path = META_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	if scrap > 0:
 		MetaStore.add_scrap(scrap)
 	for id: StringName in steps:
-		PERKS._store().call(&"set_steps", id, int(steps[id]))
+		MetaStore.set_steps(id, int(steps[id]))
 
 
 func _gone() -> void:
@@ -80,7 +69,7 @@ func _on_task_done(id: StringName, _text: String) -> void:
 ## The tasks of the bought pages: id -> {kind, text, perk_id, state, page}.
 func _tasks() -> Dictionary:
 	var out := {}
-	for entry: Dictionary in _tasks_script().call(&"tasks"):
+	for entry: Dictionary in TeacherTasks.tasks():
 		out[StringName(entry.get("id", &""))] = entry
 	return out
 
@@ -90,7 +79,7 @@ func _state(id: StringName) -> String:
 
 
 func _done_for_good() -> Array:
-	return PERKS._store().call(&"tasks_done")
+	return MetaStore.tasks_done()
 
 
 func _strs(ids: Variant) -> Array[String]:
@@ -153,7 +142,7 @@ func _take_an_overclocked_augment(run_seed: int) -> StringName:
 	await physics_frames(3)
 	await clear_room(120.0)
 	await physics_frames(5)
-	var boxes: Array = director.call(&"get_augment_pickups")
+	var boxes: Array = director.get_augment_pickups()
 	if boxes.is_empty():
 		return &""
 	var box: Node3D = boxes[0]
@@ -182,7 +171,7 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 	_fresh(200)
 	await _setup(17101)
 	check(_tasks().is_empty(), "§8л.12 no free page: no tasks before «Тетрадь»: %s" % [_tasks().keys()])
-	check(bool(_perks().call(&"buy", &"notebook")), "control: «Тетрадь» 1 bought")
+	check(MetaPerks.buy(&"notebook"), "control: «Тетрадь» 1 bought")
 	var tasks := _tasks()
 	for row: Array in PAGE_1:
 		var entry: Dictionary = tasks.get(row[0], {})
@@ -190,13 +179,13 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 		check_eq(String(entry.get("kind", "")), row[1], "§8л.12 «%s» a %s" % [row[2], row[1]])
 		check(String(entry.get("text", "")).contains(row[2]), "§8л.12 its text «%s»: %s" % [row[2], entry.get("text", "")])
 		check_eq(StringName(entry.get("perk_id", &"")), row[3], "§8л.12 «%s» gives «%s»" % [row[2], row[3]])
-	check(bool(_perks().call(&"buy", &"notebook")), "control: «Тетрадь» 2 bought")
+	check(MetaPerks.buy(&"notebook"), "control: «Тетрадь» 2 bought")
 	tasks = _tasks()
 	for row: Array in PAGE_2:
 		var entry: Dictionary = tasks.get(row[0], {})
 		check_eq(String(entry.get("state", "")), "queued", "§8л.12 page 2 «%s» waits: three at most active" % row[2])
 		check_eq(StringName(entry.get("perk_id", &"")), row[3], "§8л.12 «%s» gives «%s»" % [row[2], row[3]])
-	check_eq(_strs(_tasks_script().call(&"active_ids")).size(), ACTIVE_MOST, "§8л.12 three active")
+	check_eq(_strs(TeacherTasks.active_ids()).size(), ACTIVE_MOST, "§8л.12 three active")
 	await _end()
 	_gone()
 	return true
@@ -209,7 +198,7 @@ func test_the_notebook_s_pages_and_their_tasks() -> bool:
 func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	_fresh(200, {&"notebook": 2})
 	await _setup(17110)
-	var counted := _strs(director.call(&"teacher").call(&"counted"))
+	var counted := _strs(director.teacher().counted())
 	check_eq(counted, _strs([&"lesson_armor", &"lesson_cursed", &"lesson_psy40"]), "§8л.12 the run counts page 1's three")
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
@@ -232,7 +221,7 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check(not _shown(line), "§8л.12 the line for 2 s")
 	check_eq(_state(&"lesson_cursed"), "done", "§8л.12 its state")
 	check_eq(_state(&"drill_hazards"), "active", "§8л.12 page 2's first active in its place")
-	check(not _strs(director.call(&"run_teacher_perks")).has("konspekt"), "§8л.12 «Конспект» not in this run's pool")
+	check(not _strs(director.run_teacher_perks()).has("konspekt"), "§8л.12 «Конспект» not in this run's pool")
 	await game_seconds(0.5)
 	await _overclocked_shot(2)
 	check_eq(_done.count(&"lesson_cursed"), 1, "§8л.12 a task done once")
@@ -246,12 +235,12 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await _end()
 	# The next run: «Конспект» in the pool, a teacher's perk; no perk of the lesson of 40.
 	await _setup(17111)
-	var pool := _strs(director.call(&"run_teacher_perks"))
+	var pool := _strs(director.run_teacher_perks())
 	check(pool.has("konspekt"), "§8л.12 the next run's pool has «Конспект»: %s" % [pool])
 	check_eq(pool.size(), 1, "§8л.12 and only it: the lesson of 40 gives a page, no perk")
 	var card: Dictionary = Upgrades.card(director.run, &"konspekt")
 	check(bool(card.get("teacher", false)), "§8л.12 its card «перк учителя»: %s" % [card])
-	var offer: Array = PERKS._global(&"Upgrades").call(&"candidates", {}, director.call(&"run_teacher_perks"))
+	var offer: Array = Upgrades.candidates({}, director.run_teacher_perks())
 	check(offer.has(&"konspekt"), "§8л.12 the choice may offer it")
 	# §8яу.23 «Конспект» taken: after an overclocked shot those within 5 m slowed (by half, 3 s), one at 6 m not.
 	director.grant_upgrade(&"konspekt")
@@ -268,7 +257,7 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check(not far.is_slowed(), "§8яу.23 «Конспект»: 6 m off - not")
 	await _end()
 	await _setup(17112, {&"meta/enabled": 0.0})
-	check(_strs(director.call(&"run_teacher_perks")).is_empty(), "§8л.8 meta/enabled 0: no teacher's perks in the choice")
+	check(_strs(director.run_teacher_perks()).is_empty(), "§8л.8 meta/enabled 0: no teacher's perks in the choice")
 	await _end()
 	_gone()
 	return true
@@ -315,7 +304,7 @@ func test_dezhurny_and_otlichnik() -> bool:
 	await _setup(17130)
 	var source := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
-	director.call(&"grant_upgrade", &"dezhurny")
+	director.grant_upgrade(&"dezhurny")
 	await physics_frames(2)
 	var room_began := clock.now
 	var hp := player.health.hp
@@ -329,7 +318,7 @@ func test_dezhurny_and_otlichnik() -> bool:
 	await physics_frames(1)
 	check_near(hp - player.health.hp, 8.0, "§8л.13 «Дежурный»: after 10 s the whole 8", 0.01)
 	# «Отличник»: the shot that killed two.
-	director.call(&"grant_upgrade", &"otlichnik")
+	director.grant_upgrade(&"otlichnik")
 	var spent := [false]
 	var on_fired := func(_result: ShotResult) -> void: spent[0] = not drum.is_ready()
 	Events.drum_fired.connect(on_fired)
@@ -350,17 +339,17 @@ func test_dezhurny_and_otlichnik() -> bool:
 func test_reroll_and_head_start() -> bool:
 	_fresh()
 	await _setup(17140)
-	check_eq(int(director.call(&"rerolls_left")), 0, "control: no «Переброс» bought, none")
-	check(Array(director.call(&"head_start_ids")).is_empty(), "control: no «Фора», no upgrade given")
+	check_eq(director.rerolls_left(), 0, "control: no «Переброс» bought, none")
+	check(director.head_start_ids().is_empty(), "control: no «Фора», no upgrade given")
 	await _end()
 	for steps in [1, 2]:
 		_fresh(0, {&"reroll": steps, &"head_start": steps})
 		await _setup(17141 + steps)
-		check_eq(int(director.call(&"rerolls_left")), steps, "§8л «Переброс» %d: %d a run" % [steps, steps])
-		var given: Array = director.call(&"head_start_ids")
+		check_eq(director.rerolls_left(), steps, "§8л «Переброс» %d: %d a run" % [steps, steps])
+		var given: Array = director.head_start_ids()
 		check_eq(given.size(), steps, "§8л «Фора» %d: the run begins with %d: %s" % [steps, steps, given])
 		for id: Variant in given:
-			check(Dictionary(director.call(&"taken_upgrades")).has(id), "§8л «Фора»: «%s» taken" % id)
+			check(director.taken_upgrades().has(id), "§8л «Фора»: «%s» taken" % id)
 		var events: Array = (main.get(&"run_log") as RunLog).snapshot()["events"]
 		var logged := false
 		for event: Dictionary in events:
@@ -369,8 +358,8 @@ func test_reroll_and_head_start() -> bool:
 		await _end()
 	_fresh(0, {&"reroll": 1, &"head_start": 1})
 	await _setup(17145, {&"meta/enabled": 0.0})
-	check_eq(int(director.call(&"rerolls_left")), 0, "§8л.8 meta/enabled 0: no «Переброс»")
-	check(Array(director.call(&"head_start_ids")).is_empty(), "§8л.8 meta/enabled 0: no «Фора»")
+	check_eq(director.rerolls_left(), 0, "§8л.8 meta/enabled 0: no «Переброс»")
+	check(director.head_start_ids().is_empty(), "§8л.8 meta/enabled 0: no «Фора»")
 	await _end()
 	_gone()
 	return true

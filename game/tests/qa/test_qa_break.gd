@@ -3,7 +3,7 @@
 ## debris 3-6 (`break/debris_sec`, `break/debris_max`); the slam only on load-bearing (thrown enemies: §8д.21).
 extends "res://tests/qa/qa_base.gd"
 
-const GROUP := &"breakables"
+const GROUP := Breakable.GROUP
 const CLASS_FIELD := &"break_class"
 const DEBRIS_GROUP := &"debris"
 ## RoomLayout.BREAK_SMALL, BREAK_COVER and BREAK_BEARING as literals.
@@ -56,7 +56,7 @@ func _things(of_class: StringName) -> Array[Node3D]:
 
 
 static func is_broken(thing: Node) -> bool:
-	return bool(thing.call(&"is_broken")) if thing.has_method(&"is_broken") else false
+	return thing is Breakable and (thing as Breakable).is_broken()
 
 
 func _debris() -> int:
@@ -71,10 +71,8 @@ func _debris() -> int:
 func _bearing() -> Array[Array]:
 	var out: Array[Array] = []
 	var layout := arena.layout
-	if not layout.has_method(&"obstacle_break"):
-		return out
-	for index in layout.obstacles.size():
-		if layout.call(&"obstacle_break", index) == BEARING:
+	for index: int in layout.obstacles.size():
+		if layout.obstacle_break(index) == BEARING:
 			var rect := layout.obstacles[index]
 			out.append([index, Vector3(rect.get_center().x, 0.0, rect.get_center().y)])
 	return out
@@ -257,7 +255,7 @@ func test_a_cover_takes_3_heavy_blows_a_small_thing_one_a_bearing_none() -> bool
 	if bearing != null:
 		for i in 3:
 			await _series(bearing)
-		check(not bool(arena.layout.call(&"is_broken", int(bearing.get_meta(&"index")))), "§2a a load-bearing thing never breaks")
+		check(not arena.layout.is_broken(int(bearing.get_meta(&"index"))), "§2a a load-bearing thing never breaks")
 		# Its own break never said; a cover beside it may break from the same series (§2a: a cover
 		# takes 3 heavy blows).
 		var its := broken_log.filter(func(entry: Array) -> bool: return entry[0] == bearing)
@@ -489,7 +487,7 @@ func test_a_hazard_on_the_charge_path_is_lit() -> bool:
 		await physics_frames(1)
 	check_eq(brute.state, Brute.State.CHARGE_WINDUP, "control: the brute hunches for a charge past the hazard")
 	await physics_frames(3)
-	var on_path: Array = brute.call(&"hazards_on_path")
+	var on_path: Array = brute.hazards_on_path()
 	check(on_path.has(hazard), "§2a.8 the hazard 0.8 m off the path is on it: %s" % [on_path])
 	# Red, strong vertices round the hazard, 0.6-1.2 m off its middle.
 	var ring := 0

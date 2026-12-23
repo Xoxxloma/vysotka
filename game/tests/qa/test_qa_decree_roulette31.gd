@@ -16,7 +16,7 @@ var _keeper: Enemy
 
 
 func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
-	var roulette: Object = await _to_the_decree(&"roulette", 31001)
+	var roulette: Decree = await _to_the_decree(&"roulette", 31001)
 	if roulette == null:
 		await finish()
 		return true
@@ -79,7 +79,7 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 ## again. Read off ChamberMark.shown ({visible, text, sign, color, bright}); PENDING till it carries the sign.
 func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	# The mark over him is the drum's loop's (ChamberMark: «shown in a fight of the drum's loop only»).
-	var roulette: Object = await _to_the_decree(&"roulette", 31002, {})
+	var roulette: Decree = await _to_the_decree(&"roulette", 31002, {})
 	if roulette == null:
 		await finish()
 		return true
@@ -98,8 +98,8 @@ func test_the_roulette_s_sign_over_him_all_the_fight() -> bool:
 	var until_shown := clock.now + 2.0
 	while mark != null and not (director.state == RunDirector.State.FIGHT and bool(mark.shown.get("visible", false))) and clock.now < until_shown:
 		await physics_frames(1)
-	var drum_now: Object = director.ctx.drum
-	check(mark != null and bool(mark.shown.get("visible", false)), "control: the mark shown in the fight (combat %s, loop %s, alive %d)" % [drum_now.get(&"combat_active") if drum_now != null else "?", drum_now.call(&"is_enabled") if drum_now != null and drum_now.has_method(&"is_enabled") else "?", waves.alive_count()])
+	var drum_now := director.ctx.drum
+	check(mark != null and bool(mark.shown.get("visible", false)), "control: the mark shown in the fight (combat %s, loop %s, alive %d)" % [str(drum_now.combat_active) if drum_now != null else "?", str(drum_now.is_enabled()) if drum_now != null else "?", waves.alive_count()])
 	if mark == null or not mark.shown.has("sign"):
 		pending("33.9 the roulette's sign over him - awaits ChamberMark.shown's sign (game-developer-3)")
 		await finish()
@@ -173,7 +173,7 @@ func _check_draws(weight: float) -> void:
 
 ## Tier 2 with decree/force: up the stairs, to the first room `id` takes, the room quiet but its fight on (a
 ## creep standing in a far corner, the rest killed, no more waves); the decree, or null.
-func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Object:
+func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Decree:
 	MetaStore.reach_tier(2)
 	await start_main(run_seed, KNOBS.merged({&"decree/force": _force_of(id)}, true).merged(extra, true))
 	no_hit_stop()
@@ -184,7 +184,7 @@ func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Ob
 		await _up_the_stairs()
 	for step in 5:
 		_note("step %d" % step)
-		if StringName(director.call(&"decree_id")) == id or tree.paused:
+		if director.decree_id() == id or tree.paused:
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -196,8 +196,8 @@ func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Ob
 			break
 		await physics_frames(3)
 	_note("at the decree")
-	check_eq(StringName(director.call(&"decree_id")), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
+	var decree := director.decree()
 	if decree == null:
 		return null
 	var size: Vector2 = arena.layout.size
@@ -218,7 +218,7 @@ func _to_the_decree(id: StringName, run_seed: int, extra: Dictionary = {}) -> Ob
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -240,7 +240,7 @@ func _up_the_stairs() -> bool:
 
 ## Where the way to the decree is (the check's log): the room, its type, decree, the director's state, a pause.
 func _note(what: String) -> void:
-	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
+	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), String(director.room_type()) if director != null else "?", String(director.decree_id()) if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
 
 
 ## A shot in the drum's loop: F (§8ящ - the strong strike no longer shoots), the drum

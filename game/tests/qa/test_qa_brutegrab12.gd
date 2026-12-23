@@ -259,7 +259,7 @@ func test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up() -> bool:
 				if landed >= 0.0 and look.current_action().is_empty():
 					standing = clock.now
 			check(landed > 0.0, "control: the slam")
-			check(not player.health.is_dead() and not bool(look.call(&"is_dead_look")), "§8g.22 (R-65) the slam: he falls and does not die")
+			check(not player.health.is_dead() and not look.is_dead_look(), "§8g.22 (R-65) the slam: he falls and does not die")
 			if landed > 0.0 and standing > 0.0:
 				check_near(standing - landed, 0.15 + 0.4, "§8g.22 (R-65) lies 0.15 s, up in his stance in 0.4 s", 3.0 * TICK)
 			check(standing > 0.0, "§8g.22 (R-65) up in his stance after the slam")
@@ -312,7 +312,7 @@ func test_lying_after_the_slam_a_step_gets_him_up_a_dash_skips_it() -> bool:
 				slid += 1
 			if up_at < 0 and not still_lying:
 				up_at = t
-			if way == &"dash" and not player.is_dashing() and t > 4 and bool(look.call(&"is_rising")):
+			if way == &"dash" and not player.is_dashing() and t > 4 and look.is_rising():
 				rose_after_dash = true
 		if way != &"dash":
 			release(&"move_left")

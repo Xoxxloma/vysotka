@@ -5,6 +5,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const FLOOD := preload("res://run/decrees/flood.gd")
 const SLOW := 0.8
 const ISLAND := 2.5
 const KNOBS := {
@@ -16,18 +17,18 @@ const KNOBS := {
 ## The islands; the hero's run in the water x0.8 of his run on an island; no dash back in the water, back on an
 ## island; the record's counters.
 func test_the_flood_slows_and_holds_the_dashes() -> bool:
-	var flood: Object = await _to_the_flood(31901)
+	var flood: FLOOD = await _to_the_flood(31901)
 	if flood == null:
 		await finish()
 		return true
-	var islands: Array = flood.get(&"islands")
+	var islands: Array = flood.islands
 	await _quiet()
 	check(islands.size() >= 3 and islands.size() <= 5, "§8ям.9 3-5 islands: %d" % islands.size())
 	for rect: Rect2 in islands:
 		check(absf(rect.size.x - ISLAND) <= 0.3 and absf(rect.size.y - ISLAND) <= 0.3, "§8ям.9 an island ~2.5 x 2.5 m: %s" % rect.size)
 		var middle := arena.to_global(Vector3(rect.get_center().x, 0.0, rect.get_center().y))
 		check(not player.body_blocked_at(middle) and not arena.over_pit(middle, 0.5), "§8ям.9 an island on the free floor, stepped onto: %s" % rect)
-		check(not bool(flood.call(&"in_water", middle)), "§8ям.9 an island is dry: %s" % rect)
+		check(not flood.in_water(middle), "§8ям.9 an island is dry: %s" % rect)
 	# His run: across an island (from its edge) against the same in the water.
 	var island: Rect2 = islands[0]
 	var dry := await _run_speed(arena.to_global(Vector3(island.position.x + 0.2, 0.0, island.get_center().y)), Vector3.RIGHT)
@@ -54,7 +55,7 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 		release(&"move_right")
 		var after := player.get_dash_charges()
 		check(after < full, "control: the dash took a charge: %d -> %d" % [full, after])
-		if bool(flood.call(&"in_water", player.global_position)):
+		if flood.in_water(player.global_position):
 			if is_nan(rate):
 				await game_seconds(2.0)
 				check_eq(player.get_dash_charges(), after, "§8ям.9 in the water the dashes do not recharge (2 s)")
@@ -86,7 +87,7 @@ func test_the_flood_slows_and_holds_the_dashes() -> bool:
 			place_player(arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
 			await game_seconds(1.5)
 			check_eq(player.get_dash_charges(), player.get_max_dash_charges(), "§8ям.9 on an island the dashes recharge as usual")
-	var stats: Dictionary = flood.get(&"counters") if flood.get(&"counters") is Dictionary else {}
+	var stats: Dictionary = flood.counters
 	check(stats.has("island_share") and stats.has("dashes"), "§8ям.9 the record: the share on the islands and the dashes: %s" % [stats.keys()])
 	_no_signal_in_the_flood()
 	await finish()
@@ -132,11 +133,11 @@ func _no_signal_in_the_flood() -> void:
 ## One water for all: an enemy's pace in the water x0.8 of on an island; «Разрядник» strikes the ones in
 ## the water, not the one on an island.
 func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
-	var flood: Object = await _to_the_flood(31902)
+	var flood: FLOOD = await _to_the_flood(31902)
 	if flood == null:
 		await finish()
 		return true
-	var islands: Array = flood.get(&"islands")
+	var islands: Array = flood.islands
 	await _quiet()
 	var island: Rect2 = islands[0]
 	var on_island := spawn(&"creep", arena.to_global(Vector3(island.get_center().x, 0.0, island.get_center().y)))
@@ -148,8 +149,8 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 	var in_water := spawn(&"creep", wet_at)
 	var in_water_2 := spawn(&"creep", wet_at + Vector3(1.5, 0.0, 0.0))
 	await physics_frames(5)
-	var dry := float(on_island.call(&"pace"))
-	var wet := float(in_water.call(&"pace"))
+	var dry := on_island.pace()
+	var wet := in_water.pace()
 	check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.02, "§8ям.9 an enemy's run in the water x0.8 (one water for all): %.3f against %.3f" % [wet, dry])
 	var from := enemy_hits.size()
 	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 0}))
@@ -164,7 +165,7 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 
 
 ## Tier 2 with decree/force 4: up the stairs, to the first room the flood takes; the flood, or null.
-func _to_the_flood(run_seed: int) -> Object:
+func _to_the_flood(run_seed: int) -> FLOOD:
 	MetaStore.reach_tier(2)
 	await start_main(run_seed, KNOBS.merged({&"decree/force": _force_of(&"flood")}, true))
 	no_hit_stop()
@@ -173,7 +174,7 @@ func _to_the_flood(run_seed: int) -> Object:
 	if int(director.run.room) == 0:
 		await _up_the_stairs()
 	for step in 5:
-		if StringName(director.call(&"decree_id")) == &"flood":
+		if director.decree_id() == &"flood":
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -184,10 +185,10 @@ func _to_the_flood(run_seed: int) -> Object:
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)
-	check_eq(StringName(director.call(&"decree_id")), &"flood", "control: the flood in a fighting room of tier 2 (room %d)" % int(director.run.room))
-	var flood: Object = director.call(&"decree")
+	check_eq(director.decree_id(), &"flood", "control: the flood in a fighting room of tier 2 (room %d)" % int(director.run.room))
+	var flood := director.decree() as FLOOD
 	var until := clock.now + 6.0
-	while flood != null and (flood.get(&"islands") as Array).is_empty() and clock.now < until:
+	while flood != null and flood.islands.is_empty() and clock.now < until:
 		await physics_frames(1)
 	return flood
 
@@ -226,7 +227,7 @@ func _run_speed(at: Vector3, way: Vector3) -> float:
 
 ## A free point in the water with `clear` m of water to its east (no island, no body, no pit), the room's
 ## middle outwards; INF with none.
-func _water_point(flood: Object, islands: Array, clear: float) -> Vector3:
+func _water_point(flood: FLOOD, islands: Array, clear: float) -> Vector3:
 	var size: Vector2 = arena.layout.size
 	var x := -size.x / 2.0 + 1.0
 	while x <= size.x / 2.0 - 1.0 - clear:
@@ -236,7 +237,7 @@ func _water_point(flood: Object, islands: Array, clear: float) -> Vector3:
 			var step := 0.0
 			while ok and step <= clear:
 				var at := arena.to_global(Vector3(x + step, 0.0, z))
-				ok = bool(flood.call(&"in_water", at)) and not player.body_blocked_at(at) and not arena.over_pit(at, 0.6)
+				ok = flood.in_water(at) and not player.body_blocked_at(at) and not arena.over_pit(at, 0.6)
 				for rect: Rect2 in islands:
 					ok = ok and not rect.grow(0.6).has_point(Vector2(x + step, z))
 				step += 0.5
@@ -249,7 +250,7 @@ func _water_point(flood: Object, islands: Array, clear: float) -> Vector3:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

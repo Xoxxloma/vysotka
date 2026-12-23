@@ -50,7 +50,7 @@ func _concierge(run_seed: int, turn: float = 1000.0, knobs: Dictionary = {}) -> 
 		await physics_frames(1)
 	knob(&"boss/switch_sec_1", turn)
 	until = clock.now + 6.0
-	while clock.now < until and (boss.get(&"persona") != &"concierge" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and ((boss as Boss).persona != &"concierge" or (boss as Boss).is_glitching()):
 		await physics_frames(1)
 	raised = []
 	broken = []
@@ -300,7 +300,7 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 	# her crowd's 15 s, then let come (her next combo «Проверка», never «Обход» twice running).
 	await _concierge(7107, 1000.0, {&"boss/creeps_max": 6.0,
 		&"boss/concierge/check_first": NO_CHECK})
-	drum.call(&"set_psychosis_total", 75.0)
+	drum.set_psychosis_total(75.0)
 	var shield := _meta("SHIELD_META")
 	var seen: Dictionary = {}
 	var most := 0
@@ -314,7 +314,7 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 	while clock.now < until:
 		await physics_frames(1)
 		place_player(_hero_at)
-		drum.call(&"set_psychosis_total", 75.0)
+		drum.set_psychosis_total(75.0)
 		var all: Array[Enemy] = []
 		for enemy in tree.get_nodes_in_group(Groups.ENEMIES):
 			if enemy is Enemy and enemy != _b and main.is_ancestor_of(enemy) and not (enemy as Enemy).health.is_dead():
@@ -382,7 +382,7 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 	check(not hers.is_empty(), "control: her creeps are out")
 	(_b as Boss).turns.change_in(0.05)
 	var waited := clock.now + 3.0
-	while clock.now < waited and _b.get(&"persona") == &"concierge" and not bool(_b.call(&"is_glitching")):
+	while clock.now < waited and (_b as Boss).persona == &"concierge" and not (_b as Boss).is_glitching():
 		await physics_frames(1)
 	var switched := clock.now
 	await physics_frames(2)
@@ -394,7 +394,7 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 		if hers.all(func(c: Variant) -> bool: return not is_instance_valid(c) or not (c as Node).is_inside_tree()):
 			gone = clock.now - switched
 	check(gone >= 0.0 and gone <= 2.0 + 0.3, "§7a.5 her creeps leave by the doors in 2 s: %.2f s" % gone)
-	while bool(_b.call(&"is_glitching")) and clock.now - switched < 6.0:
+	while (_b as Boss).is_glitching() and clock.now - switched < 6.0:
 		await physics_frames(1)
 	await physics_frames(3)
 	check(not _b.is_stunned(), "§7a.5 the shield fallen at the switch stuns her not")

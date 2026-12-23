@@ -43,13 +43,6 @@ func pinned() -> Dictionary:
 	return super().merged({&"drum/wheel": 0.0}).merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0})
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
 	no_hit_stop()
@@ -142,10 +135,10 @@ func _strike_hits(enemy: Node3D, from: int = 0) -> Array[Dictionary]:
 	return out
 
 
-func _strike_node() -> Node:
+func _strike_node() -> Strike:
 	for node in player.find_children("*", "", true, false):
-		if node.has_method(&"is_winding_up"):
-			return node
+		if node is Strike:
+			return node as Strike
 	return null
 
 
@@ -300,9 +293,8 @@ func test_the_fists_charge_0_4_a_swing_that_hit() -> bool:
 ## make 4.51, over the game's 4 - §8яс); the fists go under it (one swing: 4.6); «Рекуператор» 0.3 more a swing
 ## (0.7).
 func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bool:
-	var up := global_script(&"Upgrades")
 	await _setup(10203, {&"reward/drum_cooldown_min": FLOOR_RAISED})
-	up.call(&"apply", {&"tsiatim": 2})
+	Upgrades.apply({&"tsiatim": 2})
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	drum.install(2, &"chain")
 	await physics_frames(2)
@@ -313,9 +305,9 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 		await tap(&"punch")
 		await game_seconds(0.2))
 	check_near(taken, CHARGE, "§8c.5 the fists go under the floor: 5.0 - 0.4 = 4.6", 2.0 * TICK)
-	up.call(&"clear")
+	Upgrades.clear()
 	# «Рекуператор» ур. 2 - its 0.3 s at power 1 (ур. 1 0.2 s).
-	up.call(&"apply", {&"recuperator": 2})
+	Upgrades.apply({&"recuperator": 2})
 	director.run.upgrades[&"recuperator"] = 2
 	await physics_frames(2)
 	await _q()
@@ -325,7 +317,7 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 		await game_seconds(0.2))
 	check(not drum.is_ready(), "control: the drum still recharging for «Рекуператор»")
 	check_near(taken, CHARGE + 0.3, "§8c.5 «Рекуператор»: 0.4 + 0.3 = 0.7 a swing, past the floor", 2.0 * TICK)
-	up.call(&"clear")
+	Upgrades.clear()
 	await finish()
 	return true
 
@@ -516,7 +508,6 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 ## §8яу.15: «Пулемётная лента» - Q (and the strike) draw among the firing chambers only: a
 ## passive never comes up, an overclocked one does; the recharge x0.9 (belt/reload).
 func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
-	var up := global_script(&"Upgrades")
 	await _setup(10209)
 	await _enemy(&"creep", _ahead(6.0))
 	drum.install(1, &"kinetic")
@@ -528,7 +519,7 @@ func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
 	var plain := float(drum.cooldown_total())
 	check(fired.size() > shots and plain > 0.0, "control: a Q before «Лента»: %.2f s" % plain)
 	director.run.upgrades[&"belt"] = 1
-	up.call(&"apply", director.run.upgrades)
+	Upgrades.apply(director.run.upgrades)
 	# The overclocked one's +10 a shot would bring a breakdown, and the drum silent in it (§8яу.9): not this test's.
 	knob(&"psychosis/overclock_shot", 0.0)
 	await game_seconds(1.0)
@@ -550,21 +541,21 @@ func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
 	check(seen.has(&"chain") and seen.has(&"wave"), "§8яу.15 «Лента»: the firing ones, the overclocked among them: %s" % [seen])
 	check_near(reload, plain * 0.9, "§8яу.15 «Лента»: the recharge x0.9 (%.2f of %.2f)" % [reload, plain], 0.01)
 	unknob(&"psychosis/overclock_shot")
-	up.call(&"clear")
+	Upgrades.clear()
 	await finish()
 	return true
 
 
 ## The fists' glow: its nodes, whether they show, and their colour.
 func _glow() -> Dictionary:
-	var loop: Node = null
+	var loop: DrumLoop = null
 	for node in main.find_children("*", "", true, false):
-		if node.has_method(&"glows") and node.has_method(&"shown"):
-			loop = node
+		if node is DrumLoop:
+			loop = node as DrumLoop
 			break
 	if loop == null:
 		return {"found": false}
-	var nodes: Array = loop.call(&"glows")
+	var nodes: Array = loop.glows()
 	var shown := false
 	var color := Color(0, 0, 0, 0)
 	var energy := 0.0

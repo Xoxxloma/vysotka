@@ -90,8 +90,8 @@ func _hammer() -> int:
 
 
 func _skips() -> int:
-	var audio := main.get_node_or_null(^"AudioDirector")
-	return int(audio.call(&"play_count", &"drum_skip")) if audio != null else -1
+	var audio := main.get_node_or_null(^"AudioDirector") as AudioDirector
+	return audio.play_count(&"drum_skip") if audio != null else -1
 
 
 ## Game seconds until F is charged (its recharge at most).

@@ -23,19 +23,15 @@ func _music() -> MusicDirector:
 	return tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 
 
-func _settings() -> Node:
-	return tree.root.get_node_or_null(^"Settings")
-
-
 ## The boot's menu up (test_qa_menu47's way: its own settings.cfg, the warning seen).
 func _start_boot() -> void:
 	MetaStore.path = qa_meta_path("music47")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	_settings_path = "user://qa_settings_music47_%d.cfg" % OS.get_process_id()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_settings_path))
-	_settings().set(&"path", _settings_path)
-	_settings().call(&"reload")
-	_settings().call(&"set_flash_seen", true)
+	Settings.path = _settings_path
+	Settings.reload()
+	Settings.set_flash_seen(true)
 	var node := (load(BOOT) as PackedScene).instantiate()
 	var script := node.get_script() as GDScript
 	script.set(&"menu_in_headless", true)
@@ -56,8 +52,8 @@ func _stop_boot() -> void:
 
 
 func _clean() -> void:
-	_settings().set(&"path", "")
-	_settings().call(&"reload")
+	Settings.path = ""
+	Settings.reload()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_settings_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
@@ -188,13 +184,13 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 	aim(Vector3.RIGHT)
 	var from := fired.size()
 	await tap(&"drum_fire")  # §8ящ: F shoots
-	var files: Node = main.get_node(^"AudioDirector").get(&"files")
+	var files := (main.get_node(^"AudioDirector") as AudioDirector).files
 	var ducked := false
 	var music_moved := 0.0
 	# The shot at once (§8ящ.2), its dip 0.15 s (§13.5).
 	for i in 60:
 		await frames(1)
-		if bool(files.call(&"is_ducking")):
+		if files.is_ducking():
 			ducked = true
 			music_moved = maxf(music_moved, absf(track.volume_db - full))
 		elif ducked:
@@ -227,11 +223,10 @@ func test_psychosis_the_slider_and_a_missing_track() -> bool:
 		AudioDirector.apply_psychosis(50.0, false, 0.0)
 		check(AudioServer.is_bus_effect_enabled(bus, 0), "§13.11, §13.6 psychosis 50: the Music bus's reverb on")
 		AudioDirector.apply_psychosis(0.0, false, 0.0)
-	var settings := _settings()
-	var before := int(settings.call(&"volume", AudioBuses.MUSIC))
-	settings.call(&"set_volume", AudioBuses.MUSIC, 0)
+	var before := Settings.volume(AudioBuses.MUSIC)
+	Settings.set_volume(AudioBuses.MUSIC, 0)
 	check(AudioServer.get_bus_volume_db(bus) <= -79.0 or AudioServer.is_bus_mute(bus), "§13.11 «Музыка» at 0: silence (%.1f dB)" % AudioServer.get_bus_volume_db(bus))
-	settings.call(&"set_volume", AudioBuses.MUSIC, before)
+	Settings.set_volume(AudioBuses.MUSIC, before)
 	if music != null:
 		music.call(&"_want", &"no_such_track_47", true)
 		await frames(2)

@@ -55,7 +55,7 @@ func test_the_knobs_and_the_fists() -> bool:
 	# Over the floor as the drum has it (0 asked: the old model's base of the modules stays over it).
 	for asked: float in [0.0, 40.0]:
 		_apply({&"nobrakes": 1})
-		drum.call(&"set_psychosis_total", drum.psychosis_floor() + asked)
+		drum.set_psychosis_total(drum.psychosis_floor() + asked)
 		await physics_frames(3)
 		var over := drum.psychosis_over_floor()
 		check_near(await _first_blow(), 10.0 * (1.0 + 0.03 / 4.0 * over), "§8яу.18 «Без тормозов» at %.0f over the floor: +3 %% each 4" % over, 0.02)
@@ -144,9 +144,9 @@ func test_the_caps_grow_with_the_power() -> bool:
 	check_near(await _first_blow(), 12.25, "§8ян.7 the fists' cap 0.15 x 1.5: two «Карепин» 12.25, not 11.5", 0.02)
 	_clear()
 	knob(&"reward/punch_max", 0.2)
-	check(_up().call(&"candidates", {&"karepin": 1}).has(&"karepin"), "§8б.14 x §8ян.7 one «Карепин» (+22.5 %) under the cap 0.2 x 1.5: the second offered")
+	check(Upgrades.candidates({&"karepin": 1}).has(&"karepin"), "§8б.14 x §8ян.7 one «Карепин» (+22.5 %) under the cap 0.2 x 1.5: the second offered")
 	unknob(&"reward/punch_max")
-	check(_up().call(&"candidates", {&"tsiatim": 1}).has(&"tsiatim"), "§8б.14 x §8ян.7 one «Циатим» (4.8 s) over the floor 6.6 / 1.5: the second offered")
+	check(Upgrades.candidates({&"tsiatim": 1}).has(&"tsiatim"), "§8б.14 x §8ян.7 one «Циатим» (4.8 s) over the floor 6.6 / 1.5: the second offered")
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{&"tsiatim": 1}, COOLDOWN * TSIATIM, "one «Циатим» 4.8 free over the floor 6.6 / 1.5 = 4.4 s (not held at 6.6)"],
@@ -213,19 +213,12 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> bool:
 	return true
 
 
-static func _up() -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == &"Upgrades":
-			return load(entry["path"])
-	return null
-
-
 func _apply(taken: Dictionary) -> void:
-	_up().call(&"apply", taken)
+	Upgrades.apply(taken)
 
 
 func _clear() -> void:
-	_up().call(&"clear")
+	Upgrades.clear()
 
 
 ## The psychosis the overclocked chamber `chamber` brings, fired by F (§8яу.4).

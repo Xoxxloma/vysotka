@@ -13,7 +13,7 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"boss/wave_min_1": 1.0, &"boss/wave_max_1": 1.0, &"boss/wave_single_1": 1.0}
 
-var _b: Enemy
+var _b: Boss
 var crashes: Array[float] = []
 
 
@@ -22,12 +22,12 @@ func _on_crashed() -> void:
 
 
 ## The boss, brought to the cleaner by the early switch of 75 %, the hero `away` m off.
-func _cleaner(run_seed: int, away: float = 2.5) -> Enemy:
+func _cleaner(run_seed: int, away: float = 2.5) -> Boss:
 	await start_main(run_seed, CALM)
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(away, 0.0, 0.0)
 	waves.add_child(boss)
@@ -37,7 +37,7 @@ func _cleaner(run_seed: int, away: float = 2.5) -> Enemy:
 		await physics_frames(1)
 	boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - boss.health.max_hp * 0.74, HitInfo.KIND_MELEE, player))
 	until = clock.now + 4.0
-	while clock.now < until and (boss.get(&"persona") != &"cleaner" or bool(boss.call(&"is_glitching"))):
+	while clock.now < until and (boss.get(&"persona") != &"cleaner" or boss.is_glitching()):
 		await physics_frames(1)
 	crashes = []
 	boss.connect(&"crashed", _on_crashed)
@@ -145,7 +145,7 @@ func test_a_turn_of_the_cleaner() -> bool:
 			var amount := snappedf(player_hits[hits_seen].amount, 0.01)
 			amounts[amount] = int(amounts.get(amount, 0)) + 1
 			hits_seen += 1
-		var zones := _group(&"water_puddles")
+		var zones := _group(WaterPuddle.GROUP)
 		check(zones.size() <= 6, "§7a.4 (cd11872) never more than 6 wet zones on the floor: %d" % zones.size())
 		for zone in zones:
 			if zone_ids.has(zone.get_instance_id()):
@@ -167,7 +167,7 @@ func test_a_turn_of_the_cleaner() -> bool:
 		check(step >= 2 and step <= 3, "§7a.4 a sweep leaves 2-3 wet zones: %s" % [zone_steps])
 	# §8яц.7: her runs turn back after a miss, so the hero put back by her seldom stands in a
 	# zone of seed 7002 by chance: after the watch he is put in the middle of one lying on the floor.
-	var lying := _group(&"water_puddles").filter(func(zone: Node) -> bool: return bool(zone.call(&"is_wet")))
+	var lying := _group(WaterPuddle.GROUP).filter(func(zone: Node) -> bool: return (zone as WaterPuddle).is_wet())
 	if not slowed and not lying.is_empty():
 		place_player(flat((lying[0] as Node3D).global_position))
 		for frame in 4:
@@ -175,12 +175,12 @@ func test_a_turn_of_the_cleaner() -> bool:
 			slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.45)
 	check(slowed, "§7a.4/68.4 in a wet zone the hero walks x0.45")
 	# The switch: by the threshold of 35 % (phase 3) - the wet zones go.
-	check(not _group(&"water_puddles").is_empty(), "control: wet zones lie before her switch")
+	check(not _group(WaterPuddle.GROUP).is_empty(), "control: wet zones lie before her switch")
 	_b.hurtbox.take_hit(HitInfo.make(_b.health.hp - _b.health.max_hp * 0.34, HitInfo.KIND_MELEE, player))
 	var gone_until := clock.now + 3.0
-	while clock.now < gone_until and not _group(&"water_puddles").is_empty():
+	while clock.now < gone_until and not _group(WaterPuddle.GROUP).is_empty():
 		await physics_frames(1)
-	check(_group(&"water_puddles").is_empty(), "§7a.5 at her switch the wet zones go")
+	check(_group(WaterPuddle.GROUP).is_empty(), "§7a.5 at her switch the wet zones go")
 	await finish()
 	return true
 
@@ -220,7 +220,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 			var fall: Array = falls[id]
 			if float(fall[0]) < 0.0 and chunk.get_node_or_null(^"Piece") != null:
 				fall[0] = clock.now - float(fall[2])
-			if float(fall[1]) < 0.0 and bool(chunk.call(&"is_lying")):
+			if float(fall[1]) < 0.0 and (chunk as FallingChunk).is_lying():
 				fall[1] = clock.now - float(fall[2])
 		for id: int in born.keys():
 			if not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id) and float(born[id]) > 0.0:
@@ -299,8 +299,8 @@ func _went(id: int, born: Dictionary, lifetimes: Array[float], falls: Dictionary
 	born[id] = -1.0
 	if not landed:
 		return 0
-	var piece := instance_from_id(id) as Node
-	return 1 if piece != null and piece.has_method(&"is_crumbling") and bool(piece.call(&"is_crumbling")) else 0
+	var piece := instance_from_id(id) as FallingChunk
+	return 1 if piece != null and piece.is_crumbling() else 0
 
 
 ## The obstacle's seconds by the rule the game plays: 8yan.8's 2 once its piece has is_crumbling(), 7a.4's 5.
@@ -331,7 +331,7 @@ func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 			if not seen.has(id):
 				seen[id] = false
 				since = clock.now
-			if not bool(seen[id]) and bool(chunk.call(&"is_lying")):
+			if not bool(seen[id]) and (chunk as FallingChunk).is_lying():
 				seen[id] = true
 				if flat_distance((chunk as Node3D).global_position, player.global_position) < 1.5:
 					landed_near += 1

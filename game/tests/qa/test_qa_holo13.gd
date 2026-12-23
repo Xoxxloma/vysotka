@@ -5,8 +5,6 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const HOLO := "res://art/hologram.gd"
-## The slogan in the figure's plane: the hologram that draws it so has this method.
-const R71 := &"slogan_text"
 ## Rules 8d.15: the hologram an ad of the VR glasses
 ## «ГОРИЗОНТ», amber; its slogans change with its phase - the presenter 4-6 s, a ripple
 ## 0.5 s, the glasses 3-4 s, a ripple 0.5 s - so every 3.5-6.5 s.
@@ -69,7 +67,7 @@ func _setup(run_seed: int, psychosis: float) -> Node3D:
 	await stage()
 	arena.build(RoomTemplates.make(&"pillar_hall_v2", false))
 	await physics_frames(2)
-	drum.call(&"set_psychosis_total", psychosis)
+	drum.set_psychosis_total(psychosis)
 	place_player(arena.to_global(AT + Vector3(0.0, 0.0, 4.0)))
 	return await _make()
 
@@ -77,19 +75,19 @@ func _setup(run_seed: int, psychosis: float) -> Node3D:
 ## Rules 8d.16: the slogan stands in the figure's plane, its letters volumetric; a hologram without
 ## slogan_text() lays it on the floor and is read the old way.
 static func _r71(holo: Node3D) -> bool:
-	return holo.has_method(R71)
+	return holo is Hologram
 
 
 ## The slogan shown now (a glitched one too) and its colour.
 func _slogan_text(holo: Node3D) -> String:
 	if _r71(holo):
-		return String(holo.call(&"slogan_text"))
+		return (holo as Hologram).slogan_text()
 	return (holo.get(&"slogan") as Label3D).text
 
 
 func _slogan_colour(holo: Node3D) -> Color:
 	if _r71(holo):
-		return holo.call(&"slogan_colour")
+		return (holo as Hologram).slogan_colour()
 	return (holo.get(&"slogan") as Label3D).modulate
 
 
@@ -115,7 +113,7 @@ func _watch(holo: Node3D, seconds: float) -> Dictionary:
 	var until := clock.now + seconds
 	while clock.now < until:
 		await physics_frames(1)
-		var glitching := bool(holo.call(&"is_glitching"))
+		var glitching := (holo as Hologram).is_glitching()
 		if glitching and not was_glitching:
 			(out["glitches"] as Array).append(clock.now)
 		was_glitching = glitching
@@ -153,7 +151,7 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 	for text: String in SLOGANS:
 		for line in text.split("\n"):
 			check(line.replace(" ", "").length() <= 14, "§8d.16 (R-68) a line of 14 letters at most: «%s»" % line)
-	script.call(&"chance")
+	Hologram.chance()
 	if _r71(holo):
 		_check_slogan_r71(holo)
 	else:
@@ -253,13 +251,13 @@ func _check_slogan_r71(holo: Node3D) -> void:
 		layers[d] = true
 	check(thick or layers.size() >= 2, "§8d.16 (R-71) its letters volumetric: depth %s, layers at %s" % [thick, layers.keys()])
 	check(not depths.is_empty() and shaders_ok, "§8d.16 (R-71) its letters in the hologram's shader, the figure's")
-	var letter := float(holo.call(&"slogan_letter"))
+	var letter := (holo as Hologram).slogan_letter()
 	check(letter >= 0.5 - 0.001, "§8d.16 (R-73) its letters 0.5 m at least: %.3f" % letter)
 	# 14 px a letter at least from the game's camera (at 1080 lines): a letter's
 	# height along the panel's up, its ends put on the screen.
 	var camera := tree.root.get_camera_3d()
 	if camera != null:
-		camera.get_parent().call(&"snap_to_target")
+		(camera.get_parent() as CameraRig).snap_to_target()
 		var base := box.get_center()
 		var top := base + slogan.global_basis.y.normalized() * letter
 		var pixels := camera.unproject_position(base).distance_to(camera.unproject_position(top)) * 1080.0 / maxf(camera.get_viewport().get_visible_rect().size.y, 1.0)
@@ -381,7 +379,7 @@ func test_the_ad_cycle_presenter_ripple_glasses() -> bool:
 			same = true
 	check(same, "§8d.15 (R-72) the glasses under the figure's shader")
 	# 40+: the cycle stops on the presenter.
-	drum.call(&"set_psychosis_total", 45.0)
+	drum.set_psychosis_total(45.0)
 	await physics_frames(3)
 	var off := 0
 	for t in 60 * 10:
@@ -498,7 +496,7 @@ func test_at_40_his_body_stills_and_his_head_follows_the_hero() -> bool:
 	# At the moment it reaches 40: the hero 45° aside already, his face on him 0.5 s later.
 	place_player(arena.to_global(AT + Vector3(sin(deg_to_rad(45.0)), 0.0, cos(deg_to_rad(45.0))) * 4.0))
 	await game_seconds(0.3)
-	drum.call(&"set_psychosis_total", 45.0)
+	drum.set_psychosis_total(45.0)
 	await game_seconds(0.5)
 	var onset: float = await _head_facing(holo)
 	var onset_line := "§8d.22 (R-67) at 40+ from its first moment: his face on the hero 45° aside within 25° after 0.5 s: %+.1f°" % onset
@@ -590,7 +588,7 @@ func test_a_torn_slogan_tears_its_own_hologram_only() -> bool:
 		var texts: Array[String] = [_slogan_text(first), _slogan_text(second)]
 		var torn: Array[bool] = [false, false]
 		for i in 2:
-			clean[i] = 0 if bool(pair[i].call(&"is_glitching")) else clean[i] + 1
+			clean[i] = 0 if (pair[i] as Hologram).is_glitching() else clean[i] + 1
 			if SLOGANS.has(texts[i]):
 				whole[i] = texts[i]
 			torn[i] = not texts[i].is_empty() and not SLOGANS.has(texts[i])

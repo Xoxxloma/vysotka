@@ -50,7 +50,7 @@ func _arm() -> DrumArm:
 	return null
 
 
-func _widget() -> Node:
+func _widget() -> DrumWidget:
 	return overlay.hud.drum_widget
 
 
@@ -79,8 +79,8 @@ func _top_chamber() -> int:
 	var widget := _widget()
 	var top := -1
 	var least := INF
-	for chamber in int(widget.call(&"chamber_count")):
-		var node: Variant = widget.call(&"chamber_node", chamber)
+	for chamber: int in widget.chamber_count():
+		var node: Variant = widget.chamber_node(chamber)
 		if node is Control and (node as Control).is_visible_in_tree():
 			var y := (node as Control).get_global_rect().get_center().y
 			if y < least:
@@ -95,7 +95,7 @@ func _turn_after(action: StringName) -> Dictionary:
 	var arm := _arm()
 	var widget := _widget()
 	var arm_from: float = arm.turned()
-	var circle_from: float = widget.call(&"turned")
+	var circle_from: float = widget.turned()
 	var record := await _press(action)
 	var began := clock.now - 2.0 * TICK
 	var arm_took := -1.0
@@ -104,10 +104,10 @@ func _turn_after(action: StringName) -> Dictionary:
 		await physics_frames(1)
 		if arm_took < 0.0 and not arm.is_turning():
 			arm_took = clock.now - began
-		if circle_took < 0.0 and not widget.call(&"is_turning"):
+		if circle_took < 0.0 and not widget.is_turning():
 			circle_took = clock.now - began
 	return {
-		"record": record, "arm": arm.turned() - arm_from, "circle": float(widget.call(&"turned")) - circle_from,
+		"record": record, "arm": arm.turned() - arm_from, "circle": widget.turned() - circle_from,
 		"arm_took": arm_took, "circle_took": circle_took,
 	}
 
@@ -120,11 +120,11 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 		await finish()
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
-	check_eq(int(_widget().call(&"chamber_count")), 6, "§3a and so has the circle")
+	check_eq(_widget().chamber_count(), 6, "§3a and so has the circle")
 	# §8б.5: the run's drum holds the wave alone and skips its empty chambers - filled as the rewards fill it, it
 	# turns one chamber a shot.
 	for id: StringName in [&"lunge", &"stun", &"chain", &"arson", &"casing"]:
-		for chamber in drum.drum.chamber_count():
+		for chamber: int in drum.drum.chamber_count():
 			if drum.drum.is_empty_chamber(chamber):
 				drum.install(chamber, id)
 				break
@@ -262,7 +262,7 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 		if where == "in the shelter":
 			await start_shelter(4911, SHELTER)
 			await physics_frames(10)
-			check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
+			check(director.in_basement(), "control: the run opens in the shelter")
 		else:
 			await _setup(4910)
 		var arm := await _arm_on_forearm()

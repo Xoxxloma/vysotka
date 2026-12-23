@@ -32,11 +32,11 @@ func pinned() -> Dictionary:
 
 
 func _price(id: StringName, step: int) -> int:
-	return int(_perks().call(&"price_of", id, step))
+	return MetaPerks.price_of(id, step)
 
 
 func _rows(who: StringName) -> Array:
-	return _perks().call(&"rows", who)
+	return MetaPerks.rows(who)
 
 
 func _row(who: StringName, id: StringName) -> Dictionary:
@@ -65,7 +65,7 @@ static func _strs(ids: Array) -> Array[String]:
 ## its title, kind, steps and prices; the knobs the rules name.
 func test_the_rows_by_when_they_are_sold() -> bool:
 	_fresh()
-	_perks().call(&"register")
+	MetaPerks.register()
 	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 10 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
 	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 25 rows by the catalog: at once (each style's damage after «Кулаки», the modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
 	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 x §8яу.28 the teacher's 7: «Допуск» at tier 2")
@@ -100,13 +100,13 @@ func test_the_rows_by_when_they_are_sold() -> bool:
 ## past the last; the engineer's reset gives back what was paid for them.
 func test_the_seven_sold_and_given_back() -> bool:
 	_fresh(10000)
-	_perks().call(&"register")
+	MetaPerks.register()
 	var paid := 0
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]
 		if int(def[4]) == 2:
 			check(not _buy(id), "§8м, §8яг.4 «%s» not sold before tier 2 is reached" % def[0])
-	_perks().call(&"open_tier", 2)
+	MetaPerks.open_tier(2)
 	for id: StringName in SEVEN:
 		var def: Array = SEVEN[id]
 		for i in (def[2] as Array).size():
@@ -117,7 +117,7 @@ func test_the_seven_sold_and_given_back() -> bool:
 		check(not _buy(id), "§8м «%s»: no step past the %d" % [def[0], (def[2] as Array).size()])
 		check_eq(MetaStore.steps(id), (def[2] as Array).size(), "§8м «%s» all bought" % def[0])
 	var before_reset := MetaStore.scrap()
-	var back := int(_perks().call(&"reset"))
+	var back := MetaPerks.reset()
 	check_eq(back, paid, "§8м the reset gives back what the seven cost: %d" % paid)
 	check_eq(MetaStore.scrap(), before_reset + paid, "§8м the scrap back")
 	for id: StringName in SEVEN:
@@ -131,7 +131,7 @@ func test_the_seven_sold_and_given_back() -> bool:
 ## 321; the screens' rows show it; the reset gives back what was paid, not today's prices.
 func test_the_price_scale() -> bool:
 	_fresh(5000)
-	_perks().call(&"register")
+	MetaPerks.register()
 	edit_base(&"meta/price_scale", 0.9)
 	check_eq(_price(&"armor", 1), 90, "§8м.6 0.9: «Броня» 1 100 -> 90")
 	check_eq(int(_row(&"engineer", &"armor").get("price", -1)), 90, "§8м.6 its row shows 90")
@@ -145,7 +145,7 @@ func test_the_price_scale() -> bool:
 	edit_base(&"meta/armor/price_3", 300.0)
 	check_eq(_price(&"armor", 3), 321, "§8м.6 the knob of the price times the scale: 300 x 1.07 = 321")
 	check_eq(int(_row(&"engineer", &"armor").get("price", -1)), 321, "§8м.6 its row shows 321")
-	var back := int(_perks().call(&"reset"))
+	var back := MetaPerks.reset()
 	check_eq(back, 90 + 126 + 36, "§8м.6 the reset gives back what was paid (252), whatever the scale is now")
 	await finish()
 	_gone()
@@ -215,7 +215,7 @@ func _strike_on(creep: Enemy) -> Dictionary:
 			Input.action_release(&"grab")
 		for hit: Dictionary in hits_on(creep, from):
 			if hit["tag"] == &"strike":
-				return {"damage": float(hit["amount"]), "push": float(hit["knockback"]), "pause": float(strike.call(&"cooldown_left"))}
+				return {"damage": float(hit["amount"]), "push": float(hit["knockback"]), "pause": strike.cooldown_left()}
 	Input.action_release(&"grab")
 	return {}
 
@@ -288,7 +288,7 @@ func _dash_strike_on(degrees: float) -> bool:
 ## 100° none; at 30° all.
 func test_series_180_for_the_third_only() -> bool:
 	_fresh(1000)
-	_perks().call(&"open_tier", 2)
+	MetaPerks.open_tier(2)
 	await _setup(18070, {&"player/dash_speed": 0.0, &"player/dash_strike_lunge": 0.0})
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 0.0), ARC, "control: the third punch's arc 110 before")
 	check_eq(await _series_on(70.0), [false, false, false] as Array[bool], "control: no «Серия» - a creep at 70° out of every punch")
@@ -318,7 +318,7 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	await _setup(18081)
 	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 20")
 	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 0.7, "control: «Пневмоудар» 2 laid")
-	_perks().call(&"reset")
+	MetaPerks.reset()
 	await _lay()
 	check_near(_max_armor(), 0.0, "§8м the reset: no armour")
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "§8м the reset: the interval 0.28")
@@ -350,14 +350,14 @@ func test_feed_every_15th_enemy() -> bool:
 	var source := await _enemy(&"creep", _ahead(4.0, 180.0))
 	await _blow(5.0, source)
 	check_near(_armor(), ARMOR_1 - 5.0, "control: the armour 3")
-	var counted := int(director.call(&"feed_kills"))
+	var counted := director.feed_kills()
 	var heals := healed.size()
 	for i in FEED_KILLS - 1:
 		await _down()
-	check_eq(int(director.call(&"feed_kills")) - counted, FEED_KILLS - 1, "control: 14 down counted")
+	check_eq(director.feed_kills() - counted, FEED_KILLS - 1, "control: 14 down counted")
 	check_eq(healed.size(), heals, "§8м.5 14 down: no heal")
 	await _down(Phantom.scene(false))
-	check_eq(int(director.call(&"feed_kills")) - counted, FEED_KILLS - 1, "§8м.5 a phantom of psychosis not counted (not a resident, f8c3991)")
+	check_eq(director.feed_kills() - counted, FEED_KILLS - 1, "§8м.5 a phantom of psychosis not counted (not a resident, f8c3991)")
 	check_eq(healed.size(), heals, "§8м.5 so no heal for it")
 	await _down()
 	check_eq(Array(healed.slice(heals)), [FEED_HEAL], "§8м.5 the 15th: +3 (Events.player_healed)")
@@ -393,13 +393,15 @@ func test_feed_every_15th_enemy() -> bool:
 
 # --- 2, 5, 8: a tier walked -----------------------------------------------------------------
 
-func _trail() -> Node:
-	return director.call(&"trail") as Node
+func _trail() -> MetaTrail:
+	return director.trail()
 
 
 func _strips() -> Array:
 	var trail := _trail()
-	return trail.call(&"strips") if trail != null else []
+	if trail == null:
+		return []
+	return trail.strips()
 
 
 ## A dash along +X from the centre; the game time it ended.
@@ -453,7 +455,7 @@ func test_the_trail_slows_by_half_for_1_5_s() -> bool:
 	await game_seconds(1.6 - (clock.now - ended))
 	check(not on_way.is_slowed(), "§8м.4 1.6 s after: free - the strip it stood on did not renew it (f8c3991)")
 	var trail := _trail()
-	var free_in := float(trail.call(&"free_in", on_way)) if trail != null else -1.0
+	var free_in := trail.free_in(on_way) if trail != null else -1.0
 	check(free_in > TRAIL_IMMUNE - 0.4 and free_in <= TRAIL_IMMUNE + 0.001, "§8м.4 2 s from the slow's end no new strip takes it: %.2f left" % free_in)
 	await game_seconds(0.4)
 	on_way.global_position = _ahead(1.75)

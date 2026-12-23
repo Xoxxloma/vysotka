@@ -84,10 +84,10 @@ func test_the_three_without_an_outline() -> bool:
 		check(drawn.is_empty(), "§8к.6 no outline on the %s within reach: %s" % [who, drawn])
 		await tap(&"interact")
 		await game_seconds(0.5)
-		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		check(director.talking_ally() != null, "control: talking to the %s" % who)
 		drawn = _outlines(figure)
 		check(drawn.is_empty(), "§8к.6 no outline on the %s talking: %s" % [who, drawn])
-		if director.call(&"talking_ally") != null:
+		if director.talking_ally() != null:
 			await press_key(KEY_ESCAPE)
 			await physics_frames(10)
 	await finish()
@@ -544,7 +544,7 @@ func test_no_game_hud_in_the_shelter() -> bool:
 		check_eq(_hud_parts(), none, "§8к.8 no game HUD by the %s" % who)
 		await tap(&"interact")
 		await game_seconds(0.5)
-		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		check(director.talking_ally() != null, "control: talking to the %s" % who)
 		var talking := none.duplicate()
 		if who != &"teacher" and not screens:
 			talking["drum"] = true
@@ -553,7 +553,7 @@ func test_no_game_hud_in_the_shelter() -> bool:
 		check_eq(_hud_parts(), talking, "§8к.8 talking to the %s: %s" % [who, shown])
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
-		check(director.call(&"talking_ally") == null, "control: the talk to the %s over" % who)
+		check(director.talking_ally() == null, "control: the talk to the %s over" % who)
 		check_eq(_hud_parts(), none, "§8к.8 after the talk to the %s hidden again" % who)
 	check(await _out_by_door(), "control: up into room 1")
 	await physics_frames(10)
@@ -678,9 +678,9 @@ func test_the_hero_without_his_outline_in_the_shelter() -> bool:
 		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero by the %s: %s" % [who, _hero_outline()])
 		await tap(&"interact")
 		await game_seconds(0.5)
-		check(director.call(&"talking_ally") != null, "control: talking to the %s" % who)
+		check(director.talking_ally() != null, "control: talking to the %s" % who)
 		check(_hero_outline().is_empty(), "§8к.10 no outline on the hero talking to the %s: %s" % [who, _hero_outline()])
-		if director.call(&"talking_ally") != null:
+		if director.talking_ally() != null:
 			await press_key(KEY_ESCAPE)
 			await physics_frames(10)
 	# His key as theirs, and live.

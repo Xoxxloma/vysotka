@@ -3,6 +3,7 @@
 ## sound muffled. Cast by the loop's F (§8ящ); measured at level 3's numbers (KNOBS). PENDING till the chamber is in.
 extends "res://tests/qa/qa_base.gd"
 
+const SLOWTIME := preload("res://drum/slowtime.gd")
 const SEC := 3.0
 const SLOW := 0.95
 ## With a boss slowtime/boss_share of slowtime/sec - here SEC 3 s pinned. The world's clock under the slow:
@@ -37,8 +38,8 @@ func test_an_enemy_x0_05_for_3_s_and_the_world_grey() -> bool:
 	await physics_frames(30)
 	var during := flat_distance(creep.global_position, from) / 0.5
 	check(absf(during / maxf(before, 0.01) - SHARE) <= 0.03, "§8яо.2 the creep x0.05 while it lasts (30 frames): %.3f of %.2f m/s" % [during, before])
-	var effect := tree.get_first_node_in_group(&"slowtime")
-	var shown: Dictionary = effect.call(&"shown") if effect != null and effect.has_method(&"shown") else {}
+	var effect := tree.get_first_node_in_group(SLOWTIME.GROUP) as SLOWTIME
+	var shown: Dictionary = effect.shown() if effect != null else {}
 	check(bool(shown.get("grey", false)), "§8яо.2 the world grey while it lasts: %s" % [shown])
 	check(bool(AudioBuses.slowtime_muffled()), "§8яо.2 the sound muffled while it lasts")
 	await game_seconds(SEC + 0.4 - (clock.now - cast_at))

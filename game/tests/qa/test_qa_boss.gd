@@ -10,7 +10,7 @@ const CALM := {&"player/max_hp": 100000.0, &"env/count_max": 0.0}
 ## [time, persona, reason] of every persona_changed; [time, phase] of phase_changed.
 var changes: Array = []
 var phases: Array = []
-var _b: Enemy
+var _b: Boss
 
 
 func _on_changed(persona: StringName, reason: StringName) -> void:
@@ -22,9 +22,9 @@ func _on_phase(phase: int) -> void:
 
 
 ## The boss `ahead` m to the hero's right, hunting him, counted as the room's enemy.
-func _boss(ahead: float = 6.0) -> Enemy:
+func _boss(ahead: float = 6.0) -> Boss:
 	# The path built at run time: the gate's reference check would flag a scene not in yet.
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)
@@ -40,7 +40,7 @@ func _boss(ahead: float = 6.0) -> Enemy:
 	return boss
 
 
-func _setup(run_seed: int, knobs: Dictionary = {}, ahead: float = 6.0) -> Enemy:
+func _setup(run_seed: int, knobs: Dictionary = {}, ahead: float = 6.0) -> Boss:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
@@ -48,10 +48,10 @@ func _setup(run_seed: int, knobs: Dictionary = {}, ahead: float = 6.0) -> Enemy:
 	return await _boss(ahead)
 
 
-func _down_to(boss: Enemy, fraction: float) -> void:
+func _down_to(boss: Boss, fraction: float) -> void:
 	# Not in a switch: a blow there takes x1.5.
 	var until := clock.now + 3.0
-	while clock.now < until and bool(boss.call(&"is_glitching")):
+	while clock.now < until and boss.is_glitching():
 		await physics_frames(1)
 	var wanted := boss.health.max_hp * fraction
 	if boss.health.hp > wanted:
@@ -70,12 +70,12 @@ func _next_change(count: int, limit: float) -> float:
 ## How long her next switch lasts (she glitches): s, or -1.
 func _glitch_span(limit: float = 3.0) -> float:
 	var until := clock.now + limit
-	while clock.now < until and not bool(_b.call(&"is_glitching")):
+	while clock.now < until and not _b.is_glitching():
 		await physics_frames(1)
-	if not bool(_b.call(&"is_glitching")):
+	if not _b.is_glitching():
 		return -1.0
 	var from := clock.now
-	while clock.now < until + 3.0 and bool(_b.call(&"is_glitching")):
+	while clock.now < until + 3.0 and _b.is_glitching():
 		await physics_frames(1)
 	return clock.now - from
 
@@ -117,9 +117,9 @@ func test_a_switch_lasts_1_75_s_in_phase_1_the_blows_on_her_x1_5() -> bool:
 	await finish()
 	_b = await _setup(6803, {&"boss/switch_sec_1": 2.0})
 	var until := clock.now + 4.0
-	while clock.now < until and not bool(_b.call(&"is_glitching")):
+	while clock.now < until and not _b.is_glitching():
 		await physics_frames(1)
-	check(bool(_b.call(&"is_glitching")), "control: she switches")
+	check(_b.is_glitching(), "control: she switches")
 	var hp := _b.health.hp
 	_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player))
 	await physics_frames(1)
@@ -134,9 +134,9 @@ func test_a_switch_lasts_1_75_s_in_phase_1_the_blows_on_her_x1_5() -> bool:
 ## her in its middle. span -1: no switch within `limit` s.
 func _watch_switch(limit: float) -> Dictionary:
 	var until := clock.now + limit
-	while clock.now < until and not bool(_b.call(&"is_glitching")):
+	while clock.now < until and not _b.is_glitching():
 		await physics_frames(1)
-	if not bool(_b.call(&"is_glitching")):
+	if not _b.is_glitching():
 		return {"span": -1.0}
 	var states: Dictionary = _b.get_script().get_script_constant_map().get("State", {})
 	var acting := [int(states.get("WINDUP", -1)), int(states.get("CHARGE", -1))]
@@ -153,7 +153,7 @@ func _watch_switch(limit: float) -> Dictionary:
 	var moved := 0.0
 	var acted := false
 	var taken := -1.0
-	while clock.now < from + 3.0 and bool(_b.call(&"is_glitching")):
+	while clock.now < from + 3.0 and _b.is_glitching():
 		if taken < 0.0 and clock.now - from >= 0.35:
 			var hp := _b.health.hp
 			_b.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE, player))
@@ -204,7 +204,7 @@ func test_the_switch_stuns_and_opens_her_for_1_75_1_5_and_0_9_s() -> bool:
 	while clock.now < until and not _has_phase(3):
 		await physics_frames(1)
 	check(_has_phase(3), "control: phase 3: %s" % [phases])
-	while bool(_b.call(&"is_glitching")):
+	while _b.is_glitching():
 		await physics_frames(1)
 	var third := await _watch_switch(14.0)
 	check_eq(int(third.get("phase", 0)), 3, "control: a switch of phase 3")
@@ -312,7 +312,7 @@ func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
 			while clock.now < until and not changes.any(func(c: Array) -> bool: return float(c[0]) > second_at + 3.0):
 				await physics_frames(1)
 			check(changes.any(func(c: Array) -> bool: return float(c[0]) > second_at + 3.0), "control: phase 2's first turn over")
-		while bool(_b.call(&"is_glitching")):
+		while _b.is_glitching():
 			await physics_frames(1)
 		var before := changes.size()
 		var hit_at := clock.now
@@ -351,7 +351,7 @@ func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
 	while clock.now < until and not _has_phase(2):
 		await physics_frames(1)
 	check(_has_phase(2), "control: phase 2")
-	while bool(_b.call(&"is_glitching")):
+	while _b.is_glitching():
 		await physics_frames(1)
 	await game_seconds(1.0)
 	left = (_b as Boss).turns.switch_left()
@@ -385,7 +385,7 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 		place_player(HERO)
 		await physics_frames(1)
 		frame += 1
-		for node in tree.get_nodes_in_group(&"boss_knives"):
+		for node in tree.get_nodes_in_group(BossKnife.KNIFE_GROUP):
 			if not main.is_ancestor_of(node):
 				continue
 			var knife := node as Node3D
@@ -448,7 +448,7 @@ func test_the_cooks_knives_start_before_her() -> bool:
 		place_player(HERO)
 		await physics_frames(1)
 		var front := Vector3(player.global_position.x - _b.global_position.x, 0.0, player.global_position.z - _b.global_position.z).normalized()
-		for node in tree.get_nodes_in_group(&"boss_knives"):
+		for node in tree.get_nodes_in_group(BossKnife.KNIFE_GROUP):
 			if not main.is_ancestor_of(node) or seen.has(node.get_instance_id()):
 				continue
 			seen[node.get_instance_id()] = true

@@ -39,7 +39,7 @@ func _done() -> void:
 
 
 func _type() -> StringName:
-	return director.call(&"room_type")
+	return director.room_type()
 
 
 func _hurt_to(hp: float) -> void:
@@ -48,11 +48,11 @@ func _hurt_to(hp: float) -> void:
 
 
 func _cards() -> Array:
-	return director.call(&"get_upgrade_pickups")
+	return director.get_upgrade_pickups()
 
 
 func _taken_count() -> int:
-	var taken: Dictionary = director.call(&"taken_upgrades")
+	var taken: Dictionary = director.taken_upgrades()
 	var count := 0
 	for id: StringName in taken:
 		count += int(taken[id])
@@ -95,7 +95,7 @@ func _her_fall() -> bool:
 
 ## E at the stairs' way up (standing in its doorway): true once the room after the stairs is built.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -109,10 +109,10 @@ func _up_the_stairs() -> bool:
 	await physics_frames(3)
 	await tap(&"interact")
 	var until := clock.now + 3.0
-	while bool(director.call(&"on_stairs")) and clock.now < until:
+	while director.on_stairs() and clock.now < until:
 		await physics_frames(1)
 	await room_built()
-	return not bool(director.call(&"on_stairs"))
+	return not director.on_stairs()
 
 
 ## E by the stairs' card: its choice open. The three offered; [] when it did not open.
@@ -159,14 +159,14 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check(not open.is_empty() and await walk_through((open[0] as Door).kind), "control: out of her room by her door")
 	await physics_frames(5)
-	check(bool(director.call(&"on_stairs")) and _type() == STAIRWAY, "task 51.7 her door - the stairs: %s %s" % [room_label(), _type()])
+	check(director.on_stairs() and _type() == STAIRWAY, "task 51.7 her door - the stairs: %s %s" % [room_label(), _type()])
 	check(int(director.run.level) == 2 and int(director.run.room) == 0, "task 51.7 the stairs before tier 2's room 1: %s" % room_label())
 	check(waves.get_enemies().is_empty() and director.state != RunDirector.State.FIGHT, "task 51.7 the stairs no fight")
 	check_near(player.health.hp, 300.0 + game_knob(&"t2/stair_heal"), "79.8 the stairs heal nothing without the doctor's «Отдых»: 300 stays", 0.01)
-	check((director.call(&"get_rewards") as Array).is_empty(), "task 51.7 no medkit on the stairs")
+	check(director.get_rewards().is_empty(), "task 51.7 no medkit on the stairs")
 	check_eq(_cards().size(), 1, "task 51.7 the card lies on the stairs: one")
 	if _cards().size() == 1:
-		var way_up: Node3D = director.call(&"basement_exit")
+		var way_up: Node3D = director.basement_exit()
 		var card := _cards()[0] as Node3D
 		check(way_up != null and flat_distance(card.global_position, way_up.global_position) > 2.0, "task 51.7 the card apart from the way up: E by one is not E at the other")
 	var before := _taken_count()
@@ -177,7 +177,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 		var first: StringName = offered[0]
 		await press_key(KEY_1)
 		await physics_frames(3)
-		check(director.state == RunDirector.State.CLEARED and not tree.paused and bool(director.call(&"on_stairs")), "task 51.7 one taken: back on the stairs")
+		check(director.state == RunDirector.State.CLEARED and not tree.paused and director.on_stairs(), "task 51.7 one taken: back on the stairs")
 		# _taken_count sums the levels - the stairs' card a level higher (+2, or +1 at its cap).
 		var gained := _taken_count() - before
 		check(gained == 1 or gained == 2, "task 51.7 one upgrade more in the run (task 67: +%d levels)" % gained)
@@ -191,7 +191,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	check(_type() != STASH, "task 51.7 no stash behind the way up: %s" % _type())
 	check(int(director.run.level) == 2 and int(director.run.room) == 1, "task 51.7 the way up - tier 2's room 1 at once: %s" % room_label())
 	check_eq(director.state, RunDirector.State.FIGHT, "task 51.7 room 1 a fight")
-	check((director.call(&"get_rewards") as Array).is_empty() and _cards().is_empty(), "task 51.7 no medkit and no card in room 1")
+	check(director.get_rewards().is_empty() and _cards().is_empty(), "task 51.7 no medkit and no card in room 1")
 	check_near(player.health.hp, hp, "task 51.7 no second +50 between the tiers", 0.01)
 	await _done()
 	return true
@@ -202,9 +202,9 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 func test_the_stairs_card_is_never_under_the_second_level() -> bool:
 	for run_seed: int in [51711, 51712, 51713]:
 		await _start(run_seed, {&"run/start_tier": 2.0})
-		check(bool(director.call(&"on_stairs")), "control: seed %d - on the stairs" % run_seed)
+		check(director.on_stairs(), "control: seed %d - on the stairs" % run_seed)
 		check_eq(_cards().size(), 1, "task 51.7 seed %d: the card on the stairs" % run_seed)
-		check((director.call(&"get_rewards") as Array).is_empty(), "task 51.7 seed %d: no medkit" % run_seed)
+		check(director.get_rewards().is_empty(), "task 51.7 seed %d: no medkit" % run_seed)
 		var offered := await _open_the_card()
 		check(not offered.is_empty(), "task 51.7 seed %d: E by the card - its choice" % run_seed)
 		if not offered.is_empty():

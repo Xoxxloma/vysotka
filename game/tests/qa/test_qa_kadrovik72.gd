@@ -466,7 +466,7 @@ func _next_door() -> StringName:
 
 ## E at the stairs' way up (room 0 of a tier): the next room.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		failures.append("no way up the stairs in %s" % room_label())
 		return false

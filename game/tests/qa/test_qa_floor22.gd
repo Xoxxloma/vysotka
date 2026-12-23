@@ -84,17 +84,17 @@ func _spawn_path(path: String, at: Vector3) -> Enemy:
 
 
 func _floor() -> float:
-	return float(drum.call(&"psychosis_floor"))
+	return drum.psychosis_floor()
 
 
 func _total() -> float:
-	return float(drum.call(&"psychosis_total"))
+	return drum.psychosis_total()
 
 
 ## Floor `level`, psychosis `total` (both through the drum, as the game moves them).
 func _psy(level: float, total: float) -> void:
-	drum.call(&"raise_floor_to", level)
-	drum.call(&"set_psychosis_total", total)
+	drum.raise_floor_to(level)
+	drum.set_psychosis_total(total)
 	await physics_frames(2)
 
 
@@ -113,15 +113,15 @@ func test_the_ampoule_to_the_floor_and_the_floor_plus_5() -> bool:
 	await _psy(10.0, 50.0)
 	check_near(_floor(), 10.0, "control: the floor 10", 0.001)
 	check_near(_total(), 50.0, "control: psychosis 50", 0.001)
-	var left := int(drum.call(&"ampoules_left"))
+	var left := drum.ampoules_left()
 	await _prick()
 	check_near(_floor(), 10.0 + AMPOULE_FLOOR, "§8яа.3 (a) the ampoule lifts the floor +5: 15", 0.001)
 	check_near(_total(), 10.0 + AMPOULE_FLOOR, "§8яа.3 psychosis to the floor (15)", 0.001)
-	check_eq(int(drum.call(&"ampoules_left")), left - 1, "§8яа.3 an ampoule spent")
+	check_eq(drum.ampoules_left(), left - 1, "§8яа.3 an ampoule spent")
 	# At the floor: not spent.
 	await game_seconds(0.4)
 	await _prick()
-	check_eq(int(drum.call(&"ampoules_left")), left - 1, "§8яа.3 with psychosis at the floor the ampoule is not spent")
+	check_eq(drum.ampoules_left(), left - 1, "§8яа.3 with psychosis at the floor the ampoule is not spent")
 	check_near(_floor(), 10.0 + AMPOULE_FLOOR, "§8яа.3 nor the floor lifted", 0.001)
 	await finish()
 	return true
@@ -133,7 +133,7 @@ func test_the_breakdown_to_the_floor_and_the_floor_plus_10() -> bool:
 	var _bag := spawn(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
 	await _psy(10.0, 60.0)
-	drum.call(&"set_psychosis_total", 100.0)
+	drum.set_psychosis_total(100.0)
 	var from := clock.now
 	await physics_frames(2)
 	await game_seconds(BREAKDOWN_SEC - 0.5)
@@ -164,7 +164,7 @@ func test_the_floor_never_over_60() -> bool:
 	await _prick()
 	check_near(_floor(), 60.0, "§8яу.8 the ampoule from a floor of 58: 60, not 63", 0.001)
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 80.0)
+	drum.set_psychosis_total(80.0)
 	await physics_frames(2)
 	await _prick()
 	check_near(_floor(), 60.0, "§8яу.8 from 60 the ampoule lifts it no more", 0.001)
@@ -182,10 +182,10 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	# Charged, then the breakdown.
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
-	drum.call(&"set_psychosis_total", 100.0)
+	drum.set_psychosis_total(100.0)
 	await physics_frames(3)
-	var loop := tree.get_first_node_in_group(&"psychosis_loop")
-	check(loop != null and bool(loop.call(&"is_breaking")), "control: the breakdown")
+	var loop := tree.get_first_node_in_group(PsychosisLive.GROUP) as PsychosisLive
+	check(loop != null and loop.is_breaking(), "control: the breakdown")
 	var shots := fired.size()
 	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
 	bag.clear_knockback()
@@ -212,10 +212,10 @@ func test_the_drum_silent_in_a_breakdown() -> bool:
 	place_player(_centre)
 	await tap(&"punch")
 	await game_seconds(1.0)
-	check(loop != null and bool(loop.call(&"is_breaking")), "control: still in the breakdown")
+	check(loop != null and loop.is_breaking(), "control: still in the breakdown")
 	check_near(float(drum.cooldown_left()), left, "§8яу.9 the charge does not grow in the breakdown (time nor fists)", 0.001)
 	# After it: the recharge runs again.
-	while loop != null and bool(loop.call(&"is_breaking")):
+	while loop != null and loop.is_breaking():
 		await physics_frames(1)
 	var after := float(drum.cooldown_left())
 	await game_seconds(1.0)
@@ -235,7 +235,7 @@ func test_a_phantom_killed_takes_none_and_the_knob_never_under_the_floor() -> bo
 	await physics_frames(4)
 	check_near(_total(), 30.0 - PHANTOM_KILL, "§8в (task 44) a phantom killed takes none: 30 stays 30", 0.001)
 	knob(&"psychosis/phantom_kill", PHANTOM_KILL_KNOB)
-	drum.call(&"set_psychosis_total", 21.0)
+	drum.set_psychosis_total(21.0)
 	await physics_frames(2)
 	var second := await _spawn_path(Phantom.SCENE_CREEP, _centre + Vector3(4.0, 0.0, 2.0))
 	kill(second)

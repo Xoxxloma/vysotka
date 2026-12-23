@@ -95,19 +95,19 @@ func _ready_drum() -> void:
 
 
 ## The fixer's zone (the game's own) at the hero's feet; true once its field is on.
-func _zone_here() -> Node3D:
-	var zone := (FixerZone as Script).call(&"make", _centre) as Node3D
+func _zone_here() -> FixerZone:
+	var zone := FixerZone.make(_centre)
 	arena.add_child(zone)
 	await physics_frames(1)
 	return zone
 
 
-func _until_field(zone: Node3D) -> bool:
+func _until_field(zone: FixerZone) -> bool:
 	var until := clock.now + ZONE_WARN + 1.0
-	while is_instance_valid(zone) and bool(zone.call(&"is_warning")) and clock.now < until:
+	while is_instance_valid(zone) and zone.is_warning() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(1)
-	return is_instance_valid(zone) and bool(zone.call(&"is_field"))
+	return is_instance_valid(zone) and zone.is_field()
 
 
 func _strike_hits(enemy: Node3D, from: int = 0) -> Array[Dictionary]:
@@ -146,7 +146,7 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	await _q()
 	check(not drum.is_ready() and float(drum.cooldown_left()) > BASE * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.5, "control: the recharge begun: %.2f s left" % float(drum.cooldown_left()))
 	var zone := await _zone_here()
-	check(bool(zone.call(&"is_warning")), "control: the zone lit (its warning)")
+	check(zone.is_warning(), "control: the zone lit (its warning)")
 	var left := float(drum.cooldown_left())
 	var t0 := clock.now
 	var on := await _until_field(zone)
@@ -154,7 +154,7 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	# The warning (0.5 s, a frame of it gone before t0): the time recharges as ever.
 	var recharged := left - float(drum.cooldown_left())
 	check_near(recharged, ZONE_WARN, "§8т.8 (M3) the warning jams nothing: %.2f s of its 0.5 recharged (%.2f s watched)" % [recharged, clock.now - t0], 3.0 * TICK)
-	check(bool(drum.call(&"is_jammed")), "control: in the field the drum is jammed")
+	check(drum.is_jammed(), "control: in the field the drum is jammed")
 	# The field: 2 s of time take nothing.
 	left = float(drum.cooldown_left())
 	await game_seconds(2.0)
@@ -173,7 +173,7 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	# Out of it: the recharge goes on where it stood.
 	place_player(_out_of_zone())
 	await physics_frames(2)
-	check(not bool(drum.call(&"is_jammed")), "control: out of the field")
+	check(not drum.is_jammed(), "control: out of the field")
 	left = float(drum.cooldown_left())
 	t0 = clock.now
 	await game_seconds(1.0)

@@ -23,7 +23,7 @@ func test_the_boiling_puddles_are_bigger() -> bool:
 		var boss := await _cook(33101, knobs, 4.0)
 		if boss == null:
 			return true
-		boss.call(&"perform", Boss.BOIL)
+		boss.perform(Boss.BOIL)
 		var puddles: Array[WaterPuddle] = []
 		var until := clock.now + 4.0
 		while puddles.is_empty() and clock.now < until:
@@ -72,13 +72,13 @@ func test_the_ladle_bigger_and_the_blows_reach_it() -> bool:
 
 
 ## perform(LADLE) watched to its blow from above (6 s at most).
-func _ladle_reach(boss: Enemy, ladle: Node3D) -> void:
+func _ladle_reach(boss: Boss, ladle: Node3D) -> void:
 	var arc := game_knob(&"boss/cook/ladle_range") + boss.body_radius
 	var circle := boss.body_radius + 2.0 * game_knob(&"boss/cook/slam_radius")
 	var farthest := 0.0
 	var seen := player_hits.size()
 	var slammed := false
-	boss.call(&"perform", Boss.LADLE)
+	boss.perform(Boss.LADLE)
 	var until := clock.now + 6.0
 	while clock.now < until and not slammed:
 		await physics_frames(1)
@@ -101,12 +101,12 @@ func _ladle_reach(boss: Enemy, ladle: Node3D) -> void:
 
 ## The cook `ahead` m to the hero's right, still (no turn of the heads, no walk), stepped in. No check of the knob
 ## before her: Tuning knows a key only once something has read it, so «no default yet» depends on the tests before.
-func _cook(run_seed: int, knobs: Dictionary, ahead: float) -> Enemy:
+func _cook(run_seed: int, knobs: Dictionary, ahead: float) -> Boss:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
 	place_player(HERO)
-	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
+	var boss: Boss = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
 	boss.position = HERO + Vector3(ahead, 0.0, 0.0)
 	waves.add_child(boss)

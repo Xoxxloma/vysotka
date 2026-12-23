@@ -3,15 +3,11 @@
 ## after the first return, an old save counts as returned (9). PENDING till `static func story_returns(` is in.
 extends "res://tests/qa/qa_base.gd"
 
-const META := "res://core/save/meta_store.gd"
+const SettingsScript := preload("res://autoload/settings.gd")
 const GOAL := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
 ## A new game's first start: the story on, the run opening in the shelter.
 const NEW_GAME := {&"story/intro": 1.0, &"run/basement": 1.0}
 const SUMMARY := "^Ярус 1 · комнат (\\d+) · лом \\+(\\d+) · психоз (\\d+)$"
-
-
-func _meta() -> GDScript:
-	return load(META) as GDScript
 
 
 ## A clean meta.cfg of this test's own (a new game), or with `scrap` in it.
@@ -33,21 +29,21 @@ func _done() -> void:
 
 
 func _in_basement() -> bool:
-	return bool(director.call(&"in_basement"))
+	return director.in_basement()
 
 
-func _story() -> Object:
+func _story() -> StoryDirector:
 	return StoryDirector.of(tree)
 
 
-func _plate() -> Object:
+func _plate() -> SummaryPlate:
 	var story := _story()
-	return story.get(&"plate") if story != null else null
+	return story.plate if story != null else null
 
 
-func _noise() -> Object:
+func _noise() -> DeathNoise:
 	var story := _story()
-	return story.get(&"noise") if story != null else null
+	return story.noise if story != null else null
 
 
 func _door_up() -> Door:
@@ -95,24 +91,24 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
 	await past_the_intro()
 	check(_in_basement(), "control: the run opens in the shelter")
-	check(not bool(_meta().call(&"has_returned")), "control: a new game - no return")
+	check(not MetaStore.has_returned(), "control: a new game - no return")
 	# §8н.8: the first start too - in the doctor's chair, the same in the empty basement.
 	await _the_hero_wakes_in_the_doctor_s_chair("at a new game's first start")
-	check(not bool(director.call(&"three_in_shelter")), "§8н.7 a new game: none of the three")
+	check(not director.three_in_shelter(), "§8н.7 a new game: none of the three")
 	check(_allies_shown().is_empty(), "§8н.7 no figure of the three: %s" % [_allies_shown().map(func(n: Node) -> String: return String(n.name))])
 	var kinds := Array(arena.layout.obstacle_kinds).duplicate()
 	kinds.sort()
 	# E at every talk point: no talk, no buy.
 	var places: Array = []
-	for node in tree.get_nodes_in_group(&"basement_allies"):
-		if main.is_ancestor_of(node) and node.has_method(&"talk_from"):
+	for node in tree.get_nodes_in_group(BasementAlly.GROUP):
+		if main.is_ancestor_of(node) and node is BasementAlly:
 			places.append(node)
-	for place: Node in places:
-		place_player(place.call(&"talk_from"))
+	for place: BasementAlly in places:
+		place_player(place.talk_from())
 		await physics_frames(5)
 		await tap(&"interact")
 		await game_seconds(0.5)
-		check(director.call(&"talking_ally") == null, "§8н.7 no talk where %s sits" % place.get(&"who"))
+		check(director.talking_ally() == null, "§8н.7 no talk where %s sits" % place.get(&"who"))
 	await _done()
 	# The same things with the three there (story/intro 0).
 	_fresh_meta()
@@ -123,7 +119,7 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	var kinds_three := Array(arena.layout.obstacle_kinds).duplicate()
 	kinds_three.sort()
 	check_eq(kinds, kinds_three, "§8н.7 the empty basement: the same things")
-	check(bool(director.call(&"three_in_shelter")) and not _allies_shown().is_empty(), "control: story/intro 0 - the three there from the first start")
+	check(director.three_in_shelter() and not _allies_shown().is_empty(), "control: story/intro 0 - the three there from the first start")
 	await _done()
 	return true
 
@@ -146,12 +142,12 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 	check(not eye.is_empty(), "§8н.7 the Housekeeper's eye in the hall")
 	# The hall's board: the room's node named HallBoard.
 	var boards := arena.find_children("HallBoard", "", true, false).filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
-	var board: Object = boards[0] if _in_hall() and not boards.is_empty() else null
+	var board: HallBoard = (boards[0] as HallBoard) if _in_hall() and not boards.is_empty() else null
 	check(board != null, "§8н.7 the hall's board")
 	if board == null:
 		await _done()
 		return true
-	check_eq(String(board.call(&"goal")), GOAL, "§8н.7 (e0adc9d) the goal's line")
+	check_eq(HallBoard.goal(), GOAL, "§8н.7 (e0adc9d) the goal's line")
 	# North over the way on.
 	var board_at := arena.to_local((board as Node3D).global_position)
 	var way := _door_up()
@@ -169,7 +165,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 		var shown := String(board.get(&"shown")).strip_edges()
 		if not shown.is_empty() and shown != GOAL and not bool(board.get(&"goal_passed")):
 			only_goal = false
-		if opened_at < 0.0 and bool(director.call(&"hall_open")):
+		if opened_at < 0.0 and director.hall_open():
 			opened_at = clock.now - started
 		enemies = maxi(enemies, waves.get_enemies().size())
 	check(only_goal, "§8н.15б the goal's line first and over again, no other till it passed")
@@ -186,7 +182,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 ## 7: the hall only in a new game's first run - after a return the door leads to room 1.
 func test_the_hall_only_in_the_first_run() -> bool:
 	_fresh_meta()
-	_meta().call(&"add_story_return")
+	MetaStore.add_story_return()
 	await start_shelter(19203, NEW_GAME)
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter's door")
@@ -197,12 +193,9 @@ func test_the_hall_only_in_the_first_run() -> bool:
 
 ## §8н.8: the hero comes to in the doctor's chair (car_seat_bench) at every return and the first start - seated
 ## (player.is_seated()), his body by the chair (Basement.HERO_SEAT); he stays seated with no input; the first move
-## stands him up and he walks. Only where the code has is_seated (till then a NOTE).
+## stands him up and he walks.
 func _the_hero_wakes_in_the_doctor_s_chair(when: String, stand_up: bool = true) -> void:
-	if not player.has_method(&"is_seated"):
-		print("NOTE §8н.8 the doctor's chair (%s) - awaits player.is_seated() in the code" % when)
-		return
-	check(bool(player.call(&"is_seated")), "§8н.8 (82c55c8) %s the hero comes to in the doctor's chair" % when)
+	check(player.is_seated(), "§8н.8 (82c55c8) %s the hero comes to in the doctor's chair" % when)
 	# His body by the chair (Basement.HERO_STAND), his look on its seat (HERO_SEAT).
 	var stand: Variant = (Basement as Script).get_script_constant_map().get("HERO_STAND")
 	if stand is Vector2:
@@ -214,14 +207,14 @@ func _the_hero_wakes_in_the_doctor_s_chair(when: String, stand_up: bool = true) 
 	if not stand_up:
 		return
 	await physics_frames(60)
-	check(bool(player.call(&"is_seated")), "§8н.8 %s no input - he stays seated" % when)
+	check(player.is_seated(), "§8н.8 %s no input - he stays seated" % when)
 	var from := player.global_position
 	hold(&"move_right")
 	await physics_frames(30)
 	release(&"move_right")
-	check(not bool(player.call(&"is_seated")), "§8н.8 %s the first move stands him up" % when)
+	check(not player.is_seated(), "§8н.8 %s the first move stands him up" % when)
 	check(flat_distance(player.global_position, from) > 0.3, "§8н.8 %s and he walks at once: %.2f m in 0.5 s" % [when, flat_distance(player.global_position, from)])
-	check(director.call(&"talking_ally") == null, "§8н.8 no talk opens by itself")
+	check(director.talking_ally() == null, "§8н.8 no talk opens by itself")
 
 
 ## On to the next fight: through the first open door of the way on (the next room's, a
@@ -242,7 +235,7 @@ func _back_to_the_shelter(knobs: Dictionary, ended: float) -> Dictionary:
 	var out := {"noise": [-1.0, -1.0], "asked": -1.0, "back": false}
 	while clock.now - ended < 10.0 and restarts.is_empty():
 		await physics_frames(1)
-		if noise != null and is_instance_valid(noise) and bool(noise.call(&"is_playing")):
+		if noise != null and is_instance_valid(noise) and noise.is_playing():
 			if float(out["noise"][0]) < 0.0:
 				out["noise"][0] = clock.now - ended
 			out["noise"][1] = clock.now - ended
@@ -252,9 +245,9 @@ func _back_to_the_shelter(knobs: Dictionary, ended: float) -> Dictionary:
 	await reload(restarts[restarts.size() - 1], knobs)
 	catch_restarts()
 	var until := clock.now + 5.0
-	while clock.now < until and not (_in_basement() and _plate() != null and bool(_plate().call(&"is_open"))):
+	while clock.now < until and not (_in_basement() and _plate() != null and _plate().is_open()):
 		await physics_frames(1)
-	out["back"] = _in_basement() and _plate() != null and bool(_plate().call(&"is_open"))
+	out["back"] = _in_basement() and _plate() != null and _plate().is_open()
 	return out
 
 
@@ -273,19 +266,19 @@ func _kill_the_hero() -> void:
 func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	# The story on (the doctor's chair is its) with a return in the save: no hall.
 	_fresh_meta()
-	_meta().call(&"add_story_return")
+	MetaStore.add_story_return()
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"wave/spawn_telegraph"] = 0.0
 	await start_shelter(19204, knobs)
 	no_hit_stop()
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter")
-	var returns := int(_meta().call(&"story_returns"))
+	var returns := MetaStore.story_returns()
 	for room in 2:
 		await clear_room()
 		await _walk_on()
 	check_eq(int(director.run.room), 3, "control: in room 3, two cleared")
-	drum.call(&"set_psychosis_total", 33.0)
+	drum.set_psychosis_total(33.0)
 	catch_restarts()
 	await _kill_the_hero()
 	var got := await _back_to_the_shelter(knobs, clock.now)
@@ -296,9 +289,9 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	check(bool(got["back"]), "§8н.8 back in the shelter, the summary over it")
 	await _the_hero_wakes_in_the_doctor_s_chair("after the death", false)
 	var plate := _plate()
-	check(plate != null and bool(plate.call(&"is_open")), "§8н.8 the summary over the shelter")
+	check(plate != null and plate.is_open(), "§8н.8 the summary over the shelter")
 	if plate != null:
-		var text := String(plate.call(&"text"))
+		var text := plate.text()
 		var found := RegEx.create_from_string(SUMMARY).search(text)
 		check(found != null, "§8н.8 «Ярус 1 · комнат N · лом +N · психоз N»: «%s»" % text)
 		if found != null:
@@ -307,22 +300,21 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 		check(not text.to_lower().contains("смерть") and not text.to_lower().contains("погиб"), "§8н.8 no word of death: «%s»" % text)
 	var shown := " ".join(visible_texts(main)).to_lower()
 	check(not shown.contains("погибли"), "§8н.8 no «вы погибли» on the screen")
-	check_eq(int(_meta().call(&"story_returns")), returns + 1, "§8н.9 a return counted")
-	check(bool(director.call(&"three_in_shelter")), "§8н.9 after the first return the three are there")
+	check_eq(MetaStore.story_returns(), returns + 1, "§8н.9 a return counted")
+	check(director.three_in_shelter(), "§8н.9 after the first return the three are there")
 	# 15б: no input in its first second shuts it, moving never; E after it does.
 	var opened := clock.now
 	await tap(&"punch")
-	check(plate != null and bool(plate.call(&"is_open")), "§8н.15б the punch in the summary's first second does not shut it")
+	check(plate != null and plate.is_open(), "§8н.15б the punch in the summary's first second does not shut it")
 	await game_seconds(maxf(1.1 - (clock.now - opened), 0.0))
 	hold(&"move_right")
 	await game_seconds(1.0)
 	release(&"move_right")
-	check(plate != null and bool(plate.call(&"is_open")), "§8н.15б moving never shuts it")
-	if player.has_method(&"is_seated"):
-		check(not bool(player.call(&"is_seated")), "§8н.8 (82c55c8) the move stood him up from the chair")
+	check(plate != null and plate.is_open(), "§8н.15б moving never shuts it")
+	check(not player.is_seated(), "§8н.8 (82c55c8) the move stood him up from the chair")
 	await tap(&"interact")
 	await physics_frames(3)
-	check(plate != null and not bool(plate.call(&"is_open")), "§8н.15б E after its first second shuts it")
+	check(plate != null and not plate.is_open(), "§8н.15б E after its first second shuts it")
 	await _done()
 	return true
 
@@ -344,23 +336,23 @@ func test_the_summary_goes_by_itself() -> bool:
 	var opened := clock.now
 	await game_seconds(7.0)
 	var plate := _plate()
-	check(plate != null and bool(plate.call(&"is_open")), "§8яж.4 the summary with the results not gone by itself after 6 s")
+	check(plate != null and plate.is_open(), "§8яж.4 the summary with the results not gone by itself after 6 s")
 	var shown := " ".join(visible_texts(main))
 	check(shown.contains("— дальше"), "§8яж.4 «{interact} — дальше» at its bottom: «%s»" % shown.right(200))
 	await tap(&"interact")
 	await physics_frames(3)
-	check(plate != null and not bool(plate.call(&"is_open")), "§8яж.4 E shuts it")
+	check(plate != null and not plate.is_open(), "§8яж.4 E shuts it")
 	await _done()
 	return true
 
 
 ## 15б: the glitches off - the death's noise a plain fade.
 func test_the_glitches_off_make_the_noise_a_fade() -> bool:
-	var settings := tree.root.get_node_or_null(^"Settings")
+	var settings := tree.root.get_node_or_null(^"Settings") as SettingsScript
 	var path := "user://qa_settings_story19_%d.cfg" % OS.get_process_id()
-	settings.set(&"path", path)
-	settings.call(&"reload")
-	settings.call(&"set_glitches", (settings.get_script() as GDScript).get_script_constant_map().get("GLITCH_OFF"))
+	settings.path = path
+	settings.reload()
+	settings.set_glitches(SettingsScript.GLITCH_OFF)
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"story/intro"] = 0.0
@@ -372,8 +364,8 @@ func test_the_glitches_off_make_the_noise_a_fade() -> bool:
 	var noise := _noise()
 	check(noise != null and bool(noise.get(&"faded_only")), "§8н.15б the glitches off: the death a plain fade")
 	await _done()
-	settings.set(&"path", "")
-	settings.call(&"reload")
+	settings.path = ""
+	settings.reload()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return true
 
@@ -384,8 +376,8 @@ func test_an_old_save_and_story_intro_0() -> bool:
 	_fresh_meta(50)
 	await start_shelter(19207, NEW_GAME)
 	await physics_frames(5)
-	check(bool(_meta().call(&"has_returned")), "§8н.15а (R-88) scrap and no story/returns: returned")
-	check(bool(director.call(&"three_in_shelter")), "§8н.15а (R-88) the three there")
+	check(MetaStore.has_returned(), "§8н.15а (R-88) scrap and no story/returns: returned")
+	check(director.three_in_shelter(), "§8н.15а (R-88) the three there")
 	check(await _out_of_the_shelter(), "control: out of the shelter")
 	check(not _in_hall() and int(director.run.room) == 1, "§8н.15а (R-88) no hall")
 	await _done()
@@ -394,7 +386,7 @@ func test_an_old_save_and_story_intro_0() -> bool:
 	before[&"story/intro"] = 0.0
 	await start_shelter(19208, before)
 	await physics_frames(5)
-	check(bool(director.call(&"three_in_shelter")), "§8н.9 story/intro 0: the three from the first start")
+	check(director.three_in_shelter(), "§8н.9 story/intro 0: the three from the first start")
 	check(await _out_of_the_shelter(), "control: out of the shelter")
 	check(not _in_hall() and int(director.run.room) == 1, "§8н.9 story/intro 0: no hall")
 	await _done()

@@ -172,13 +172,13 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	# Tier 2 and later.
 	MetaStore.add_scrap(5000)
 	# §8яг.4: «ярус 2» opens at the Trio's fall (tier_reached 2), not with a breakthrough.
-	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.3, §8яг.4 tier 1 reached: tier 2 not yet")
+	check_eq(MetaStore.tier_reached(), 1, "§8л.3, §8яг.4 tier 1 reached: tier 2 not yet")
 	for id in TIER_2:
 		check(not _buy(id), "§8л.3, §8яг.4 «%s» (ярус 2) not sold before tier 2 is reached" % id)
 	for id: StringName in LATER:
 		check(not _buy(id), "§8л.14 «%s» (ярус %d) not sold in this pass" % [id, LATER[id][1]])
-	_perks().call(&"open_tier", 2)
-	check_eq(int(_store().call(&"tier_reached")), 2, "§8л.8 F1 «открыть ярус 2»")
+	MetaPerks.open_tier(2)
+	check_eq(MetaStore.tier_reached(), 2, "§8л.8 F1 «открыть ярус 2»")
 	for id in TIER_2:
 		check(_buy(id), "§8л.3 «%s» sold at tier 2" % id)
 	for id: StringName in LATER:
@@ -187,7 +187,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	# Kept for good: the next run reads them.
 	await _setup(17041)
 	check_eq(_steps(&"health"), 5, "§8л.7 «Здоровье» 5 kept in meta.cfg")
-	check_eq(int(_store().call(&"tier_reached")), 2, "§8л.7 the tier reached kept")
+	check_eq(MetaStore.tier_reached(), 2, "§8л.7 the tier reached kept")
 	check(ConfigFile.new().load(MetaStore.file()) == OK, "control: the meta file %s" % MetaStore.file())
 	await finish()
 	_gone()
@@ -204,31 +204,31 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 	var before := MetaStore.scrap()
 	for id: StringName in [&"health", &"health", &"fists", &"drive", &"notebook"]:
 		check(_buy(id), "control: «%s» bought" % id)
-	_perks().call(LAY)
+	MetaPerks.apply()
 	await physics_frames(2)
 	var paid := _cost(&"health", 2) + _cost(&"fists", 1) + _cost(&"drive", 1)
 	var notebook := _cost(&"notebook", 1)
 	check_eq(before - MetaStore.scrap(), paid + notebook, "control: paid %d" % (paid + notebook))
 	check_near(player.health.max_hp, Tuning.default_of(&"player/max_hp") + 2.0 * HEALTH_STEP, "control: «Здоровье» 2 laid")
 	edit_base(&"meta/health/price_1", 999.0)
-	var back := int(_perks().call(&"reset"))
+	var back := MetaPerks.reset()
 	check_eq(back, paid, "§8л.6 the reset gives back what was spent but «Тетрадь»: %d, a price changed or not" % paid)
 	check_eq(MetaStore.scrap(), before - notebook, "§8л.6 the scrap as before the buys, less the notebook's %d" % notebook)
 	for id: StringName in [&"health", &"fists", &"drive"]:
 		check_eq(_steps(id), 0, "§8л.6 «%s» reset" % id)
 	check_eq(_steps(&"notebook"), 1, "§8л.6 «Тетрадь» not in the reset: its page stays")
 	check_eq(_spent(), 0, "§8л.6 nothing left for a reset to give")
-	_perks().call(LAY)
+	MetaPerks.apply()
 	await physics_frames(2)
 	check_near(player.health.max_hp, Tuning.default_of(&"player/max_hp"), "§8л.6 laid after it, the effects go: the max health as its knob")
 	# F1 «сбросить мету».
 	edit_base(&"meta/health/price_1", float(PRICES[&"health"][0]))
-	_perks().call(&"open_tier", 2)
+	MetaPerks.open_tier(2)
 	check(_buy(&"health"), "control: «Здоровье» bought again")
 	var scrap := MetaStore.scrap()
-	_perks().call(&"wipe")
+	MetaPerks.wipe()
 	check_eq(_steps(&"health"), 0, "§8л.8 «сбросить мету» wipes the purchases")
-	check_eq(int(_store().call(&"tier_reached")), 1, "§8л.8 and the tier")
+	check_eq(MetaStore.tier_reached(), 1, "§8л.8 and the tier")
 	check_eq(MetaStore.scrap(), scrap, "§8л.8 the scrap untouched")
 	await finish()
 	_gone()
@@ -244,7 +244,7 @@ func test_the_reset_gives_back_what_was_spent() -> bool:
 ## scrap as one), «Навар» the scrap's multipliers x1.4 / x1.8, x1.5 / x2 (§8яу.10).
 func test_the_doctor_s_steps() -> bool:
 	_fresh(20000)
-	_perks().call(&"open_tier", 2)
+	MetaPerks.open_tier(2)
 	await _setup(17060)
 	var source := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
@@ -296,7 +296,7 @@ func test_the_doctor_s_steps() -> bool:
 ## misfire through Q half the charge (drum/ratchet 1, drum/q_misfire_cost 0.5); «Второй заряд рывка» +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
 	_fresh(20000)
-	_perks().call(&"open_tier", 2)
+	MetaPerks.open_tier(2)
 	await _setup(17070)
 	check_near(await _run_speed(), SPEED, "control: the hero runs 7 m/s", 0.15)
 	for i in 3:
@@ -324,8 +324,8 @@ func test_the_engineer_s_steps() -> bool:
 	# The shelter's walk as it was, «Привод» 3 laid.
 	await start_shelter(17071, SHELTER)
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "control: in the shelter")
-	_perks().call(LAY)
+	check(director.in_basement(), "control: in the shelter")
+	MetaPerks.apply()
 	await physics_frames(2)
 	# «Привод» leaves the shelter's walk as it is - the knob's (1.75, 2.6 since §8яд.6).
 	var shelter_walk := Tuning.f(&"hero/shelter_speed", SHELTER_WALK)
@@ -369,17 +369,22 @@ func _open_shop(who: StringName) -> bool:
 	await to_the_choice()
 	await tap(&"interact")
 	await frames(3)
-	var screen := _screen()
-	return screen != null and bool(screen.call(&"is_open"))
+	var screen := _shop()
+	return screen != null and screen.is_open()
+
+
+## The ally's shop screen of the overlay's registry, or null.
+func _shop() -> PerkShopScreen:
+	return _screen() as PerkShopScreen
 
 
 func _row(id: StringName) -> Dictionary:
-	return _screen().call(&"row_info", id)
+	return _shop().row_info(id)
 
 
 ## Moves the focus to `id`'s row by S (W from below) as a player would and presses Enter.
 func _press_row(id: StringName) -> void:
-	var row: Control = _screen().call(&"row", id)
+	var row: Control = _shop().row(id)
 	for i in 30:
 		if row.has_focus():
 			break
@@ -402,7 +407,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 	_fresh(150)
 	await start_shelter(17080, SHELTER)
 	await physics_frames(10)
-	check(bool(director.call(&"in_basement")), "control: in the shelter")
+	check(director.in_basement(), "control: in the shelter")
 	var rows := {&"doctor": DOCTOR, &"engineer": ENGINEER, &"teacher": TEACHER}
 	for who: StringName in [&"doctor", &"engineer", &"teacher"]:
 		var place: Node = _places().get(who)
@@ -419,13 +424,13 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(not _offer().contains("купить"), "§8л.4 no one-run buy: %s" % _offer())
 		await tap(&"interact")
 		await frames(3)
-		var screen := _screen()
-		check(screen != null and bool(screen.call(&"is_open")), "§8л.5 E opens the %s's screen" % who)
-		if screen == null or not bool(screen.call(&"is_open")):
+		var screen := _shop()
+		check(screen != null and screen.is_open(), "§8л.5 E opens the %s's screen" % who)
+		if screen == null or not screen.is_open():
 			continue
-		check_eq(screen.call(&"who"), who, "§8л.5 his screen")
+		check_eq(screen.who(), who, "§8л.5 his screen")
 		check(tree.paused, "§8л.5 the game paused")
-		check_eq(String(screen.call(&"scrap_text")), "Лом: %d" % MetaStore.scrap(), "§8л.5 the scrap on it")
+		check_eq(screen.scrap_text(), "Лом: %d" % MetaStore.scrap(), "§8л.5 the scrap on it")
 		for id: StringName in rows[who]:
 			var info := _row(id)
 			check(String(info.get("title", "")) != "" and String(info.get("line", "")) != "", "§8л.5 «%s»: a title and the next step's line: %s" % [id, info])
@@ -441,15 +446,15 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(not _talking_ended(), "control: the talk goes on under the screen")
 		await press_key(KEY_ESCAPE)
 		await frames(3)
-		check(not bool(screen.call(&"is_open")), "§8л.5 Esc closes the screen")
+		check(not screen.is_open(), "§8л.5 Esc closes the screen")
 		check(not tree.paused, "§8л.5 the game goes on")
-		check(director.call(&"talking_ally") != null, "§8л.5 and the talk goes on")
+		check(director.talking_ally() != null, "§8л.5 and the talk goes on")
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
 	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 90 short.
 	check(await _open_shop(&"doctor"), "control: the doctor's screen")
-	var screen := _screen()
-	if screen != null and bool(screen.call(&"is_open")):
+	var screen := _shop()
+	if screen != null and screen.is_open():
 		check_eq(String(_row(&"health").get("state", "")), "buy", "§8л.5 «Здоровье» «купить»")
 		check_eq(String(_row(&"health").get("state_text", "")), "купить", "§8л.5 its text")
 		await press_key(KEY_SPACE)
@@ -458,9 +463,9 @@ func test_the_three_sell_on_their_screens() -> bool:
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 1, "§8л.5 Enter on the row buys a step")
 		check_eq(MetaStore.scrap(), 110, "§8л.5 for 40")
-		check_eq(String(screen.call(&"pips_text", &"health")), "●○○○○", "§8л.5 its steps ●○○○○")
+		check_eq(screen.pips_text(&"health"), "●○○○○", "§8л.5 its steps ●○○○○")
 		check_eq(int(_row(&"health").get("price", -1)), 55, "§8л.5 the next step 55")
-		check_eq(String(screen.call(&"scrap_text")), "Лом: 110", "§8л.5 the scrap on the screen")
+		check_eq(screen.scrap_text(), "Лом: 110", "§8л.5 the scrap on the screen")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 2, "§8л.5 the second step")
 		check_eq(String(_row(&"health").get("state", "")), "short", "§8л.5 55 left for 90: «мало лома»")
@@ -470,9 +475,9 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check_eq(MetaStore.scrap(), 55, "§8л.5 and takes nothing")
 		# All bought.
 		MetaStore.add_scrap(1000)
-		screen.call(&"buy", &"health")
-		screen.call(&"buy", &"health")
-		screen.call(&"buy", &"health")
+		screen.buy(&"health")
+		screen.buy(&"health")
+		screen.buy(&"health")
 		await frames(2)
 		check_eq(String(_row(&"health").get("state", "")), "done", "§8л.5 five steps: «всё куплено»")
 		check_eq(String(_row(&"health").get("state_text", "")), "всё куплено", "§8л.5 its text")
@@ -482,20 +487,20 @@ func test_the_three_sell_on_their_screens() -> bool:
 		await physics_frames(10)
 	# The engineer's reset: «Сбросить всё — вернуть N лома», asked, Esc back, then yes.
 	check(await _open_shop(&"engineer"), "control: the engineer's screen")
-	screen = _screen()
-	if screen != null and bool(screen.call(&"is_open")):
+	screen = _shop()
+	if screen != null and screen.is_open():
 		var spent := _spent()
 		var reset := screen.find_child("Reset", true, false) as Button
 		check(reset != null and reset.text == "Сбросить всё — вернуть %d лома" % spent, "§8л.6 the reset's line: %s" % (reset.text if reset != null else "none"))
 		var scrap := MetaStore.scrap()
-		screen.call(&"ask_reset")
+		screen.ask_reset()
 		await frames(2)
-		check(bool(screen.call(&"is_asking_reset")), "§8л.6 the reset asks first")
+		check(screen.is_asking_reset(), "§8л.6 the reset asks first")
 		await press_key(KEY_ESCAPE)
 		await frames(2)
-		check(not bool(screen.call(&"is_asking_reset")) and bool(screen.call(&"is_open")), "§8л.6 Esc steps back to the list")
+		check(not screen.is_asking_reset() and screen.is_open(), "§8л.6 Esc steps back to the list")
 		check_eq(_steps(&"health"), 5, "§8л.6 nothing reset by «Отмена»")
-		screen.call(&"ask_reset")
+		screen.ask_reset()
 		await frames(2)
 		await press_key(KEY_ENTER)
 		await frames(3)
@@ -511,4 +516,4 @@ func test_the_three_sell_on_their_screens() -> bool:
 
 
 func _talking_ended() -> bool:
-	return director.call(&"talking_ally") == null
+	return director.talking_ally() == null

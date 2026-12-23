@@ -1,6 +1,6 @@
 ## Acceptance, rules §8b.12, §8b.14-16, §8яс, §8яу.18: what the upgrades do and what a choice may offer, measured
 ## in the game - each card the catalog's line, three different, the caps (`reward/punch_max`, `reward/drum_cooldown_min`),
-## each upgrade's effect. Read by name at run time; PENDING until the code holds `upgrade/karepin`.
+## each upgrade's effect. Through Upgrades.
 extends "res://tests/qa/qa_base.gd"
 
 ## docs/catalog.md's «Улучшения» and its paragraph «Карты шага 2».
@@ -56,27 +56,16 @@ const TSIATIM := 0.867
 const CREEP_RADIUS := 0.4
 
 
-static func global_script(name: StringName) -> Script:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == name:
-			return load(entry["path"])
-	return null
-
-
-func _up() -> Script:
-	return global_script(&"Upgrades")
-
-
 func _apply(taken: Dictionary) -> void:
-	_up().call(&"apply", taken)
+	Upgrades.apply(taken)
 
 
 func _clear() -> void:
-	_up().call(&"clear")
+	Upgrades.clear()
 
 
 func _candidates(taken: Dictionary) -> Array:
-	return _up().call(&"candidates", taken)
+	return Upgrades.candidates(taken)
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
@@ -127,7 +116,7 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	# Step 2: the whole table, the step's pool - each card by its name and its line at the power 1 (the catalog's
 	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power).
 	knob(&"upgrade/styles_step", 2.0)
-	var pool: Array = _up().call(&"pool")
+	var pool: Array = Upgrades.pool()
 	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
 	for id: StringName in pool:
 		var card: Dictionary = Upgrades.card(null, id)
@@ -186,7 +175,7 @@ func test_the_fists_of_karepin_and_nobrakes_and_the_cap() -> bool:
 	_clear()
 	for row: Array in [[1, 40.0], [2, 40.0], [1, 20.0]]:
 		_apply({&"nobrakes": row[0]})
-		drum.call(&"set_psychosis_total", drum.psychosis_floor() + float(row[1]))
+		drum.set_psychosis_total(drum.psychosis_floor() + float(row[1]))
 		await physics_frames(3)
 		var over := drum.psychosis_over_floor()
 		check_near(await _first_blow(), 10.0 * (1.0 + 0.005 * over * float(row[0])), "§8яу.18 «Без тормозов» x%d at %.0f over the floor" % [row[0], over], 0.01)
@@ -241,7 +230,7 @@ func test_a_choice_offers_three_different_but_the_spent_and_the_capped() -> bool
 	var bad := 0
 	for i in 200:
 		var taken: Dictionary = states[i % states.size()]
-		var drawn: Array = _up().call(&"draw", taken, rng)
+		var drawn: Array = Upgrades.draw(taken, rng)
 		var may := _candidates(taken)
 		var distinct: Dictionary = {}
 		for id in drawn:
