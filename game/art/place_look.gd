@@ -4,21 +4,10 @@
 class_name PlaceLook
 extends RefCounted
 
-const FLOOR_DIR := "res://art/textures/floor/"
 const SURFACES: Dictionary[String, String] = {
 	"parquet": "parquet_tile.png", "linoleum": "linoleum_tile.png", "concrete": "concrete_ripped_tiles_tile.png",
 	# tier4.md §1.0: the palace's dark marble and parquet (tools/art/palace_floors.py).
 	"palace_marble": "palace_marble_tile.png", "palace_parquet": "palace_parquet_tile.png",
-}
-const DECALS: Dictionary[String, String] = {
-	"puddle": "puddle_decal.png", "debris": "debris_decal.png",
-	# The paper of the rooms (decals with alpha).
-	"newspapers": "newspapers_decal.png", "folders": "folders_decal.png",
-	# Rules §8ял.9: the machines' shavings - tier 2's floor in order.
-	"shavings": "shavings_decal.png",
-	# Tier 3's.
-	"t3_zone": "t3_zone_decal.png", "t3_tray": "t3_tray_decal.png", "t3_tracks": "t3_tracks_decal.png",
-	"t3_stamps": "t3_stamps_decal.png", "t3_forms": "t3_forms_decal.png", "t3_coolant": "t3_coolant_decal.png",
 }
 ## A patch's picture repeats every this many metres; it lies this high over the
 ## tiles; its pictures are darker than the tiles: lifted to stay lighter than
@@ -32,21 +21,12 @@ const PATCH_TURN := 14.0
 ## A covering never lies over a hole of the floor - a hatch, a drop, the shaft. A piece that reaches one is
 ## laid as cells of PATCH_CELL m, those over the hole (grown by HOLE_MARGIN) left out.
 const PATCH_CELL := 0.25
-const HOLE_MARGIN := 0.1
-## The things of a wall never lie over a doorway - this much clear on each side of a door and over it, as
-## far as DOORWAY_DEPTH into the room (and DOORWAY_BEHIND into the wall). A thing on the floor lower than
-## WALL_THING_FROM (a mat, shoes at a flat's door) stays.
-const DOOR_CLEAR := 0.3
-const DOORWAY_DEPTH := 0.35
-const DOORWAY_BEHIND := 0.3
 const WALL_THING_FROM := 1.0
 ## The windows: panes of the cold light of outside, frames, each its light.
 const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
 const WINDOW_SIZE := Vector2(1.6, 1.5)
 const WINDOW_SILL := 1.0
-## The workshops' tall windows - their size, sill and darker glass.
-const WINDOW_TALL := Vector2(1.3, 2.2)
 const WINDOW_TALL_SILL := 0.55
 const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
@@ -95,14 +75,14 @@ const PLACE_WINDOWS := preload("res://art/place_windows.gd")
 ## Dresses `layout`'s floor and decor under `look`. Returns what was placed.
 static func dress(layout: RoomLayout, look: Node3D) -> int:
 	var placed := 0
-	var holes := floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	for patch in layout.floor_patches:
 		placed += PLACE_FLOOR.lay_patch(look, patch, holes)
 	for decal in layout.decals:
-		placed += _decal(look, decal)
+		placed += RoomKit.decal(look, decal)
 	placed += _dress_decor(layout, look)
 	# The classic hall's pilasters, frieze and cornice.
-	if ClassicHall.on(layout):
+	if ClassicPlan.on(layout):
 		placed += ClassicHall.dress_walls(look, layout)
 	clear_doorways(look, layout)
 	return placed + _dress_order(layout, look)
@@ -134,7 +114,7 @@ static func _dress_decor(layout: RoomLayout, look: Node3D) -> int:
 			"stencil":
 				placed += WORKSHOP_FINISH.stencil(look, item, index)
 			"column_cables":
-				if ClassicHall.on(layout):
+				if ClassicPlan.on(layout):
 					classic_columns += 1
 				placed += _column_cables(look, item, layout, index, classic_columns)
 			"hatch_zone":
@@ -160,7 +140,7 @@ static func _dress_decor(layout: RoomLayout, look: Node3D) -> int:
 ## A column's cables; the classic hall's on every other column (`classic_nth`: this one's count there), on
 ## its round shaft.
 static func _column_cables(look: Node3D, item: Dictionary, layout: RoomLayout, index: int, classic_nth: int) -> int:
-	if not ClassicHall.on(layout):
+	if not ClassicPlan.on(layout):
 		return WORKSHOP_FINISH.column_cables(look, item, index)
 	if classic_nth % ClassicHall.CABLES_EVERY != 1:
 		return 0
@@ -173,7 +153,7 @@ static func _column_cables(look: Node3D, item: Dictionary, layout: RoomLayout, i
 
 ## A decor kit; over a raised far wall the crane and the trusses over its cornice.
 static func _decor_kit(look: Node3D, item: Dictionary, layout: RoomLayout, index: int) -> int:
-	if ClassicHall.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
+	if ClassicPlan.raised(layout) and String(item.get("kit", "")) in ["truss_run", "crane_bridge"]:
 		var raised := item.duplicate()
 		raised["lift"] = ClassicHall.over_north(float(item.get("lift", 0.0)))
 		return dress_kit(look, raised, index)
@@ -209,41 +189,10 @@ static func _dress_order(layout: RoomLayout, look: Node3D) -> int:
 	return placed
 
 
-## The openings of `layout`'s doors in the space of its look: the doors of the
-## run (on the far wall) and the doors of the flats its enemies come in by,
-## each Door.WIDTH and DOOR_CLEAR either side, as high as the door and
-## DOOR_CLEAR more, from DOORWAY_BEHIND in the wall to DOORWAY_DEPTH out of it.
-static func doorways(layout: RoomLayout) -> Array[AABB]:
-	var places: Array[Vector2] = []
-	for door in layout.doors:
-		places.append(door)
-	for index in layout.entry_points.size():
-		if index < layout.entry_kinds.size() and layout.entry_kinds[index] == EntryPoint.KIND_DOOR:
-			places.append(layout.entry_points[index])
-	var room := layout.bounds()
-	var half := Door.WIDTH * 0.5 + DOOR_CLEAR
-	var high := Door.HEIGHT + DOOR_CLEAR
-	var deep := DOORWAY_DEPTH + DOORWAY_BEHIND
-	var out: Array[AABB] = []
-	for at in places:
-		var to_wall := [absf(at.y - room.position.y), absf(at.y - room.end.y), absf(at.x - room.position.x), absf(at.x - room.end.x)]
-		var wall: int = to_wall.find(to_wall.min())
-		match wall:
-			0:
-				out.append(AABB(Vector3(at.x - half, 0.0, room.position.y - DOORWAY_BEHIND), Vector3(half * 2.0, high, deep)))
-			1:
-				out.append(AABB(Vector3(at.x - half, 0.0, room.end.y - DOORWAY_DEPTH), Vector3(half * 2.0, high, deep)))
-			2:
-				out.append(AABB(Vector3(room.position.x - DOORWAY_BEHIND, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
-			_:
-				out.append(AABB(Vector3(room.end.x - DOORWAY_DEPTH, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
-	return out
-
-
 ## A thing of a kit with no body - a wall's pipes, wires, notices - whose box reaches into a doorway
 ## (doorways()) is not drawn. Returns how many were hidden.
 static func clear_doorways(look: Node3D, layout: RoomLayout) -> int:
-	var openings := doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	if openings.is_empty():
 		return 0
 	var hidden := 0
@@ -275,39 +224,6 @@ static func over_doorway(box: AABB, openings: Array[AABB]) -> bool:
 	return false
 
 
-## The holes of `layout`'s floor no covering lies over: its chute hatches, its
-## drops and its shaft, each grown by HOLE_MARGIN.
-static func floor_holes(layout: RoomLayout) -> Array[Rect2]:
-	var holes: Array[Rect2] = []
-	for hatch in layout.hatches:
-		holes.append(hatch.grow(HOLE_MARGIN))
-	for drop in layout.drops:
-		holes.append(drop.grow(HOLE_MARGIN))
-	if layout.has_shaft():
-		holes.append(layout.shaft.grow(HOLE_MARGIN))
-	return holes
-
-
-
-static func _decal(look: Node3D, item: Dictionary) -> int:
-	var file: String = DECALS.get(String(item.get("kind", "")), "")
-	if file == "" or not ResourceLoader.exists(FLOOR_DIR + file):
-		return 0
-	var at: Vector2 = item["at"]
-	var size := float(item.get("size", 1.5))
-	var decal := Decal.new()
-	decal.name = "Decal%d" % look.get_child_count()
-	decal.texture_albedo = load(FLOOR_DIR + file)
-	decal.size = Vector3(size, 0.6, size)
-	decal.position = Vector3(at.x, 0.2, at.y)
-	decal.rotation.y = deg_to_rad(float(item.get("yaw", 0.0)))
-	decal.modulate = RoomLook.COLOR_COLD_TINT
-	# The floor's layer only: never on a character (CharacterVisual.CHARACTER_LAYER).
-	decal.cull_mask = 1
-	look.add_child(decal)
-	return 1
-
-
 ## Rules §8к.4: a screen of the plan (PlanScreen) on the teacher's desk - `at` (x, z), `lift` (the desk's
 ## top), `yaw` (its face from +Z), `height`, `seed` (which plan).
 static func _plan_screen(look: Node3D, item: Dictionary) -> int:
@@ -321,10 +237,10 @@ static func _plan_screen(look: Node3D, item: Dictionary) -> int:
 
 static func _model(look: Node3D, item: Dictionary) -> int:
 	var name := String(item.get("model", ""))
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return 0
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	# Rules §8г.1: as large as the knobs say now.
 	var scale := float(item.get("height", 1.0)) * PropScale.of_model(name) / maxf(box.size.y, 0.001)
 	var at: Vector2 = item["at"]
@@ -338,7 +254,6 @@ static func _model(look: Node3D, item: Dictionary) -> int:
 	return 1
 
 
-
 ## Rules §8г.18: a sign or a poster of NeonLook on its wall, turned as a kit is.
 static func _neon(look: Node3D, node: Node3D, item: Dictionary) -> int:
 	var at: Vector2 = item["at"]
@@ -349,13 +264,12 @@ static func _neon(look: Node3D, node: Node3D, item: Dictionary) -> int:
 	return 1
 
 
-
 ## The broken railing along the edge at `y`: a bent piece every RAIL_STEP, some missing.
 static func _railing(look: Node3D, item: Dictionary, index: int) -> int:
-	var scene := ObstacleLook.scene_of("railing_broken")
+	var scene := PropModels.scene_of("railing_broken")
 	if scene == null:
 		return 0
-	var box := ObstacleLook.bounds_of("railing_broken")
+	var box := PropModels.bounds_of("railing_broken")
 	var y := float(item.get("y", 0.0))
 	var from := float(item.get("from", -10.0))
 	var to := float(item.get("to", 10.0))
@@ -394,13 +308,11 @@ const WAINSCOT_OFF := 0.02
 const WAINSCOT_THICK := 0.02
 
 
-
 ## A bundle of three cables up a column's south face (docs/levels/tier2.md; `at` its middle on that face,
 ## `wide` its width) from its base's top to under its neck, in steel clamps every CLAMP_EVERY.
 const CABLES_FROM := 0.45
 const CABLES_TO := 2.6
 const CLAMP_EVERY := 0.55
-
 
 
 ## The workshops' pendant lamp (docs/levels/tier2.md) - a steel shade over its light, its rim lit from
@@ -427,9 +339,9 @@ static func _shade(tint: Color) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Shade"
 	var rod_from := SHADE_HIGH
-	var lamp := ObstacleLook.scene_of(SHADE_LAMP)
+	var lamp := PropModels.scene_of(SHADE_LAMP)
 	if lamp != null:
-		var box := ObstacleLook.bounds_of(SHADE_LAMP)
+		var box := PropModels.bounds_of(SHADE_LAMP)
 		var scale := SHADE_RADIUS / SHADE_LAMP_RIM
 		var model := lamp.instantiate() as Node3D
 		model.name = "Lamp"
@@ -658,7 +570,6 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float, ove
 	return out
 
 
-
 ## A cable on the floor (PLACE_FLOOR.lay_cable): its thickness, its sides, its steps a span.
 const CABLE_RADIUS := 0.028
 const CABLE_SIDES := 6
@@ -704,7 +615,7 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 	# A soft edge (the basement's lamps: a pool, not a burnt plate).
 	light.spot_angle_attenuation = float(item.get("soft", 1.0))
 	# A plain lamp lights the floor and the things, not the figures.
-	light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	light.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	holder.add_child(light)
 	if bool(item.get("shade", false)):
 		holder.add_child(_shade(tint))
@@ -736,7 +647,6 @@ static func _lamp(look: Node3D, item: Dictionary) -> int:
 		cage.mesh = box
 		holder.add_child(cage)
 	return 1
-
 
 
 ## A kit that is no obstacle (Kit.block ZERO: the things of a wall, the
@@ -772,7 +682,7 @@ static func dress_kit(look: Node3D, item: Dictionary, index: int) -> int:
 ## A wall kit lowered onto a duct wall's side (§8д.8): a thing of it that would
 ## stand over the cut (the cables' drop up to a room's ceiling) is left out.
 static func _under_the_cut(kit: Node3D) -> void:
-	var cut := ObstacleLook.mass_height()
+	var cut := PlaceKit.mass_height()
 	for node in kit.find_children("*", "Node3D", true, false):
 		var item := node as KitItem
 		if item != null and kit.position.y + (item.position.y + item.size.y) * kit.scale.y > cut + 0.001:

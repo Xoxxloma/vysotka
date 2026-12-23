@@ -31,10 +31,10 @@ static func doors_reached(layout: RoomLayout, ways: Dictionary = {}) -> bool:
 ## charging, the take-apart and the board of honour; the cable tunnel the boiler room, the charging, the
 ## take-apart; the store its racks, the take-apart, the board of honour. The first is the place's own
 ## (Assemblies.dress: one of it at least).
-const HALL_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.CHARGING, Assemblies.SCRAPYARD, Assemblies.HONOR]
-const TUNNEL_THEMES: Array[StringName] = [Assemblies.BOILER, Assemblies.CHARGING, Assemblies.SCRAPYARD]
-const STORE_THEMES: Array[StringName] = [Assemblies.STORE, Assemblies.SCRAPYARD, Assemblies.HONOR]
-const REST_THEMES: Array[StringName] = [Assemblies.LOCKERS, Assemblies.HONOR]
+const HALL_THEMES: Array[StringName] = [Kit.MACHINES, Kit.CHARGING, Kit.SCRAPYARD, Kit.HONOR]
+const TUNNEL_THEMES: Array[StringName] = [Kit.BOILER, Kit.CHARGING, Kit.SCRAPYARD]
+const STORE_THEMES: Array[StringName] = [Kit.STORE, Kit.SCRAPYARD, Kit.HONOR]
+const REST_THEMES: Array[StringName] = [Kit.LOCKERS, Kit.HONOR]
 ## The forms of each (a form not here is a hall's).
 const TUNNEL_FORMS: Array[StringName] = [&"cable_tunnel", &"vent_box", &"tech_floor", &"vent_ducts", &"cable_corridor"]
 const STORE_FORMS: Array[StringName] = [&"corridor_t", &"corridor_l", &"corridor_kitchen", &"gallery_v2", &"dormitory", &"sewing_hall", &"small_kitchen"]
@@ -88,15 +88,15 @@ const LINE_STEP := 0.25
 const LINE_MIN := 1.5
 
 
-## Tier 2's place `id` (§8с.4, RoomTemplates.T2_PREFIX + a form): the form (WorkshopRooms' own or tier
+## Tier 2's place `id` (§8с.4, PlaceKit.T2_PREFIX + a form): the form (WorkshopRooms' own or tier
 ## 1's) set as the workshops (redress), its places set with their assemblies by the run's `picks` and
 ## `seed`, its mounts.
 static func make(id: StringName, mirrored: bool, picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
-	var form := RoomTemplates.form_of(id)
-	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomTemplates._made(form, mirrored)
-	layout.id = StringName(RoomTemplates.T2_PREFIX + String(layout.id))
+	var form := PlaceKit.form_of(id)
+	var layout: RoomLayout = WorkshopRooms.make(form, mirrored) if WorkshopRooms.IDS.has(form) else RoomForms.make(form, mirrored)
+	layout.id = StringName(PlaceKit.T2_PREFIX + String(layout.id))
 	redress(layout, form)
-	RoomTemplates.spread_doors(layout, spread)
+	RoomForms.spread_doors(layout, spread)
 	Assemblies.dress(layout, layout.id, picks, seed)
 	layout.mounts = RoomMounts.of(layout)
 	# A sand box against a wall - before the meat proxies (they would take the shaft room's last wall),
@@ -161,7 +161,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
 	if FACTORY_FORMS.has(form):
 		_factory_floor(layout, form)
-	elif ClassicHall.on(layout):
+	elif ClassicPlan.on(layout):
 		# The store's corridors, its gallery, the dormitory: the city's windows on their far wall, where
 		# the wall is an outer one.
 		windows(layout)
@@ -195,7 +195,7 @@ static func _themes_of(form: StringName) -> Array[StringName]:
 		return TUNNEL_THEMES
 	if STORE_FORMS.has(form):
 		return STORE_THEMES
-	if form == RoomTemplates.TIER_REST:
+	if form == PlaceKit.TIER_REST:
 		# §8яв.6а: the rests in the middle of tier 2 - the locker room.
 		return REST_THEMES
 	return HALL_THEMES
@@ -243,7 +243,7 @@ static func _factory_floor(layout: RoomLayout, form: StringName) -> void:
 	upravdom(layout)
 	# A bundle of cables up each column's south face, the one the camera sees.
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 			var column := layout.obstacles[index]
 			layout.decor.append({"kind": "column_cables", "at": Vector2(column.get_center().x, column.end.y), "wide": column.size.x})
 
@@ -274,7 +274,7 @@ static func oil(layout: RoomLayout) -> void:
 	rng.seed = hash([String(layout.id), &"oil"])
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if not kind.begins_with(PlaceKit.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
+		if not kind.begins_with(PropScale.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PropScale.KIT_PREFIX)):
 			continue
 		var rect := layout.obstacles[index]
 		var size := rng.randf_range(OIL_SIZE.x, OIL_SIZE.y)
@@ -294,7 +294,7 @@ const HOUSE_CAMERA := "house_camera"
 static func upravdom(layout: RoomLayout) -> void:
 	var faces: Array[Dictionary] = []
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) != PlaceKit.PILLAR:
 			continue
 		var column := layout.obstacles[index]
 		var centre := column.get_center()
@@ -344,7 +344,7 @@ const ZONED: Array[String] = ["assembly_line", "cupola"]
 
 static func hatch_zones(layout: RoomLayout) -> void:
 	for index in layout.obstacles.size():
-		var kind := String(layout.obstacle_kind(index)).trim_prefix(PlaceKit.KIT_PREFIX)
+		var kind := String(layout.obstacle_kind(index)).trim_prefix(PropScale.KIT_PREFIX)
 		if not ZONED.has(kind):
 			continue
 		var rect := layout.obstacles[index]
@@ -377,10 +377,10 @@ static func floor_cables(layout: RoomLayout) -> void:
 	var machines: Array[Rect2] = []
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if kind.begins_with(PlaceKit.KIT_PREFIX) and NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
+		if kind.begins_with(PropScale.KIT_PREFIX) and NUMBERED.has(kind.trim_prefix(PropScale.KIT_PREFIX)):
 			machines.append(layout.obstacles[index])
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) != PlaceKit.PILLAR:
 			continue
 		var column := layout.obstacles[index]
 		var from := Vector2(column.get_center().x, column.end.y + 0.25)
@@ -442,7 +442,7 @@ static func stencil(layout: RoomLayout, shop: int) -> void:
 	var seed := hash(String(layout.id))
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if not kind.begins_with(PlaceKit.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PlaceKit.KIT_PREFIX)):
+		if not kind.begins_with(PropScale.KIT_PREFIX) or not NUMBERED.has(kind.trim_prefix(PropScale.KIT_PREFIX)):
 			continue
 		var rect := layout.obstacles[index]
 		# Before its south side, else its north one, else a side (a row of
@@ -535,7 +535,7 @@ static func _line_free(layout: RoomLayout, at: Vector2) -> bool:
 ## The fused grow into the workshops' machines (§8т.2, §8т.4) - by a machines' row, a boiler room or a
 ## take-apart (an assembly or a kit of the form's); on free floor off the machines (belts, presses),
 ## FUSED_FROM_SPAWN off the hero's way in, FUSED_FROM_DOOR off the doors, FUSED_APART apart. Up to `count` by `rng`.
-const FUSED_THEMES: Array[StringName] = [Assemblies.MACHINES, Assemblies.BOILER, Assemblies.SCRAPYARD]
+const FUSED_THEMES: Array[StringName] = [Kit.MACHINES, Kit.BOILER, Kit.SCRAPYARD]
 const FUSED_CLEAR := 0.6
 const FUSED_FROM_SPAWN := 5.0
 const FUSED_FROM_DOOR := 3.0
@@ -566,9 +566,9 @@ static func fused_machines(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for index in layout.obstacles.size():
 		var kind := String(layout.obstacle_kind(index))
-		if not kind.begins_with(Assemblies.PREFIX):
+		if not kind.begins_with(PropScale.KIT_PREFIX):
 			continue
-		var record := Assemblies.info(kind.trim_prefix(Assemblies.PREFIX))
+		var record := Assemblies.info(kind.trim_prefix(PropScale.KIT_PREFIX))
 		if FUSED_THEMES.has(record.get("theme", &"")):
 			out.append(layout.obstacles[index])
 	return out

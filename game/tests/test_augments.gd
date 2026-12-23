@@ -266,7 +266,7 @@ func test_utilizer_heals_5_for_a_kill_by_the_danger_the_hero_sent_to() -> bool:
 	await seconds(0.7)
 	var hp := health.hp
 	var creep := _creep(Vector3(3.0, 0.0, 0.0))
-	for tag: StringName in [Enemy.SHAFT_TAG, EnvTarget.TAGS[EnvTarget.KIND_PIPE], EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.TAGS[EnvTarget.KIND_HATCH]]:
+	for tag: StringName in [Enemy.SHAFT_TAG, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE], EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], EnvTarget.TAGS[RoomLayout.HAZARD_HATCH]]:
 		var before := health.hp
 		Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_THROW, _player, Vector3.ZERO, 0.0, tag))
 		check_near(health.hp - before, 5.0, "§8б.11 the danger `%s`: +5" % tag)

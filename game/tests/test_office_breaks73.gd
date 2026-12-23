@@ -39,7 +39,7 @@ func test_the_institution_s_furniture_breaks_its_columns_bear() -> bool:
 			for index in kits:
 				check(layout.obstacle_break(index) != RoomLayout.BREAK_BEARING, "%s: %s breaks" % [id, layout.obstacle_kind(index)])
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 					check_eq(layout.obstacle_break(index), RoomLayout.BREAK_BEARING, "%s: a column bears" % id)
 	return true
 
@@ -50,7 +50,7 @@ func test_the_kadrovik_s_hall_keeps_its() -> bool:
 		var layout := RoomTemplates.make(id)
 		check(not OfficeRooms.furniture_breaks(layout), "%s: not this task's" % id)
 		for index in _office_kits(layout):
-			var name := String(layout.obstacle_kind(index)).trim_prefix(PlaceRooms.KIT_PREFIX)
+			var name := String(layout.obstacle_kind(index)).trim_prefix(PropScale.KIT_PREFIX)
 			check_eq(layout.obstacle_break(index), Kit.break_class_of(name), "%s: %s as its kit says" % [id, name])
 	check(not OfficeRooms.furniture_breaks(RoomTemplates.make(&"t2_sewing_hall")), "tier 2 as it was")
 	return true

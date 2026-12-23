@@ -129,7 +129,7 @@ static func mark_things(arena: ArenaFrame) -> int:
 	var layout: RoomLayout = arena.layout if arena != null else null
 	if layout == null or not layout.has_meta(OWN_META):
 		return 0
-	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))
+	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomKit.LOOK_NAME))
 	if look == null:
 		return 0
 	var marked := 0
@@ -157,7 +157,7 @@ static func make(id: StringName) -> RoomLayout:
 	PlaceKit.add_decor(layout, SHOP_WALLS if shop else HALL_WALLS)
 	# The hero's way in: a door in the south wall east of him (over his spot the
 	# door's leaf hid his legs from the camera).
-	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.decor.append(_lamp(Vector2(0.0, -0.4), "cold"))
 	if shop:
 		layout.surface = RoomLayout.SURFACE_CONCRETE
@@ -176,7 +176,7 @@ static func make(id: StringName) -> RoomLayout:
 ## §8яр.1: `id`'s neighbour's own room (NeighbourRooms.ROOMS).
 static func _own(id: StringName) -> RoomLayout:
 	var room: Dictionary = NEIGHBOUR_ROOMS.ROOMS[id]
-	var shop := String(id).begins_with(RoomTemplates.T2_PREFIX)
+	var shop := String(id).begins_with(PlaceKit.T2_PREFIX)
 	var layout := PlaceKit.blank(SIZE, SPAWN, [room.get("enemy", ENEMY_SPAWN)] as Array[Vector2])
 	layout.id = id
 	layout.calm_floor = true
@@ -210,7 +210,7 @@ static func _own(id: StringName) -> RoomLayout:
 	PlaceKit.add_decor(layout, room.get("walls", []))
 	for words: Array in room.get("stencils", []):
 		layout.decor.append({"kind": "stencil", "text": Strings.of(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
-	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.decor.append(_lamp(room.get("lamp", Vector2(-1.3, -0.8)), room.get("light", "cold")))
 	layout.floor_patches = [] as Array[Dictionary]
 	if shop:
@@ -230,4 +230,4 @@ static func _own(id: StringName) -> RoomLayout:
 static func _body(layout: RoomLayout, at: Vector2, yaw: float, foot: Vector2) -> void:
 	if posmod(roundi(yaw / 90.0), 2) == 1:
 		foot = Vector2(foot.y, foot.x)
-	PlaceKit.add_things_more(layout, [[Rect2(at - foot * 0.5, foot), StringName(PlaceKit.KIT_PREFIX + THING_BODY), 0.0]])
+	PlaceKit.add_things_more(layout, [[Rect2(at - foot * 0.5, foot), StringName(PropScale.KIT_PREFIX + THING_BODY), 0.0]])

@@ -6,20 +6,20 @@ static var _cable_paint: StandardMaterial3D
 static var _clamp_paint: StandardMaterial3D
 
 
-## The far and side walls' lower band (not the near wall), none over a doorway (PlaceLook.doorways).
+## The far and side walls' lower band (not the near wall), none over a doorway (PlaceKit.doorways).
 static func wainscot(look: Node3D, layout: RoomLayout) -> int:
 	var half := layout.size * 0.5
 	# The factory's paint, chipped - T2Materials.
 	var material := T2Materials.paint_of(PlaceLook.WAINSCOT_COLOR)
 	# The classic hall's dado - dark stone, ClassicHall.DADO_HIGH.
 	var high := PlaceLook.WAINSCOT_HEIGHT
-	if ClassicHall.on(layout):
+	if ClassicPlan.on(layout):
 		material = ClassicHall.dado_of(layout)
 		high = ClassicHall.DADO_HIGH
 	var holder := Node3D.new()
 	holder.name = "Wainscot"
 	look.add_child(holder)
-	var openings := PlaceLook.doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	var placed := 0
 	# The far wall along x, the side ones along z.
 	var walls: Array = [

@@ -58,7 +58,7 @@ static func passport(id: StringName) -> Dictionary:
 
 ## True when `template` (a place of any tier: t2_<form> too) is a wide corridor.
 static func is_wide(template: StringName) -> bool:
-	return IDS.has(RoomTemplates.form_of(template))
+	return IDS.has(PlaceKit.form_of(template))
 
 
 ## The place TierPlan.pick_room takes of `free` ({template, mirrored, path}): every one alike (the same
@@ -106,8 +106,8 @@ static func _frame() -> RoomLayout:
 	] as Array[Vector2])
 	var things: Array = []
 	for x: float in COLUMNS:
-		things.append([Rect2(x, -SIZE.y * 0.5, COLUMN, COLUMN), RoomTemplates.PILLAR, 0.0])
-		things.append([Rect2(x, SIZE.y * 0.5 - COLUMN, COLUMN, COLUMN), RoomTemplates.PILLAR, 0.0])
+		things.append([Rect2(x, -SIZE.y * 0.5, COLUMN, COLUMN), PlaceKit.PILLAR, 0.0])
+		things.append([Rect2(x, SIZE.y * 0.5 - COLUMN, COLUMN, COLUMN), PlaceKit.PILLAR, 0.0])
 	things.append([Rect2(COLUMNS[1] + COLUMN, -SIZE.y * 0.5, SHAFT_X[WIDE] - 0.2 - COLUMNS[1] - COLUMN, 1.0), PlaceKit.MAINS, 0.0])
 	PlaceKit.add_things(layout, things)
 	PlaceKit.add_places(layout, [
@@ -121,15 +121,15 @@ static func _frame() -> RoomLayout:
 		{"at": Vector2(-13.0, 4.58), "yaw": 180.0},
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PIPE, Vector2(-17.0, -2.5)],
-		[EnvTarget.KIND_PANEL, Vector2(17.0, -2.5)],
-		[EnvTarget.KIND_BARREL, Vector2(12.5, 2.8)],
+		[RoomLayout.HAZARD_PIPE, Vector2(-17.0, -2.5)],
+		[RoomLayout.HAZARD_PANEL, Vector2(17.0, -2.5)],
+		[RoomLayout.HAZARD_BARREL, Vector2(12.5, 2.8)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-14.6, -5.0), EntryPoint.KIND_VENT],
-		[Vector2(-9.0, 5.0), EntryPoint.KIND_FRONT],
-		[Vector2(3.0, 5.0), EntryPoint.KIND_FRONT],
-		[Vector2(17.0, 0.5), EntryPoint.KIND_BREACH],
+		[Vector2(-14.6, -5.0), RoomLayout.ENTRY_VENT],
+		[Vector2(-9.0, 5.0), RoomLayout.ENTRY_FRONT],
+		[Vector2(3.0, 5.0), RoomLayout.ENTRY_FRONT],
+		[Vector2(17.0, 0.5), RoomLayout.ENTRY_BREACH],
 	])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.surface = RoomLayout.SURFACE_CONCRETE

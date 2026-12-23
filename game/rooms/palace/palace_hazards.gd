@@ -37,7 +37,7 @@ const DUMBWAITER := "palace_dumbwaiter_hatch"
 const PROMPTER := "palace_prompter_box"
 ## The model each kind wears on tier 4.
 const MODELS: Dictionary[StringName, String] = {
-	EnvTarget.KIND_PANEL: PANEL, EnvTarget.KIND_PIPE: GRILLE, EnvTarget.KIND_BARREL: CRATE,
+	RoomLayout.HAZARD_PANEL: PANEL, RoomLayout.HAZARD_PIPE: GRILLE, RoomLayout.HAZARD_BARREL: CRATE,
 }
 ## Each one's body (x, height, depth facing the room) and how high it stands (tier4.md §3).
 const LOOKS: Dictionary[String, Array] = {
@@ -78,7 +78,7 @@ static func look_of(model: String) -> Array:
 ## The body of a model of these with no file: Godot's boxes; null for one with a
 ## file or none of these.
 static func stand_in(model: String, size: Vector3) -> Node3D:
-	if not LOOKS.has(model) or ObstacleLook.scene_of(model) != null:
+	if not LOOKS.has(model) or PropModels.scene_of(model) != null:
 		return null
 	return STAND_INS.make(model, size)
 

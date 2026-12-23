@@ -28,7 +28,7 @@ func test_the_dash_passes_all_but_walls_and_columns() -> bool:
 	check(cover.z < THING.position.y - 0.4, "§8ял.4 the dash passes a cover: z %.2f, the cover %.1f-%.1f" % [cover.z, THING.position.y, THING.end.y])
 	check(cover.z < FROM.z - DASH + 0.4, "§8ял.4 its whole length through the cover: z %.2f" % cover.z)
 	# A column: never passed.
-	var column := await _dash_at([[THING, RoomTemplates.PILLAR, RoomLayout.BREAK_BEARING]])
+	var column := await _dash_at([[THING, PlaceKit.PILLAR, RoomLayout.BREAK_BEARING]])
 	check(column.z > THING.end.y, "§8ял.4 a column stops the dash: z %.2f" % column.z)
 	# A machine (bearing): passed.
 	var machine := await _dash_at([[THING, &"", RoomLayout.BREAK_BEARING]])

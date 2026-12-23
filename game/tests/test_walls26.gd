@@ -210,19 +210,19 @@ func test_a_fused_grown_into_its_machine_keeps_its_place() -> bool:
 	return true
 
 
-## A way's spot is EntryPoint.DEPTH off the wall: a body wider than that starts its own radius in, never pressed
+## A way's spot is EntryPoints.DEPTH off the wall: a body wider than that starts its own radius in, never pressed
 ## into the wall it comes through.
 func test_a_wide_body_comes_in_clear_of_the_wall() -> bool:
 	_room()
 	await _physics(2)
 	var loader := LOADER_SCENE.instantiate() as Enemy
 	loader.setup(null, _arena.nav)
-	loader.position = Vector3(WEST + EntryPoint.DEPTH, 0.0, 0.0)
+	loader.position = Vector3(WEST + EntryPoints.DEPTH, 0.0, 0.0)
 	add_node(loader)
 	await _physics(1)
-	check(loader.body_radius > EntryPoint.DEPTH, "control: a loader wider than the way's depth: %.2f" % loader.body_radius)
-	loader.enter_from({"at": Vector3(WEST + EntryPoint.DEPTH, 0.0, 0.0), "inward": Vector3.RIGHT}, 1.0)
-	check(_in_from_wall(loader) >= loader.body_radius + EntryPoint.CLEAR - 0.01, "it starts clear of the wall: %.2f m in" % _in_from_wall(loader))
+	check(loader.body_radius > EntryPoints.DEPTH, "control: a loader wider than the way's depth: %.2f" % loader.body_radius)
+	loader.enter_from({"at": Vector3(WEST + EntryPoints.DEPTH, 0.0, 0.0), "inward": Vector3.RIGHT}, 1.0)
+	check(_in_from_wall(loader) >= loader.body_radius + EntryPoints.CLEAR - 0.01, "it starts clear of the wall: %.2f m in" % _in_from_wall(loader))
 	await _physics(70)
 	check_eq(loader.wall_rescues, 0, "never put back")
 	return true

@@ -61,7 +61,7 @@ func _doors() -> Array[Dictionary]:
 	if arena == null:
 		return out
 	for entry in arena.entry_points():
-		if entry.get("kind", &"") == EntryPoint.KIND_DOOR:
+		if entry.get("kind", &"") == RoomLayout.ENTRY_DOOR:
 			out.append(entry)
 	return out
 

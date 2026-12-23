@@ -806,7 +806,7 @@ func hazards_on_path() -> Array[EnvTarget]:
 	var length := maxf(_charge_reach, 0.0)
 	var reach := _charge_half_width() + HAZARD_MARGIN
 	for target in EnvTargets.targets(get_tree().root):
-		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
+		if target.kind == RoomLayout.HAZARD_HATCH or target.kind == RoomLayout.HAZARD_EDGE:
 			continue
 		var offset := Flat.of(target.global_position) - from
 		var ahead := offset.dot(_charge_direction)

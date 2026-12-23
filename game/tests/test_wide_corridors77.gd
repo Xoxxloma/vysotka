@@ -68,10 +68,10 @@ func test_the_wide_corridor_stands_by_the_l_and_the_t() -> bool:
 		check(pool.has(place[1]), "tier %d: the wide corridor in the pool of %s: %s" % [place[0], place[2], pool])
 		for other: StringName in place[3]:
 			check(pool.has(other), "tier %d: beside %s" % [place[0], other])
-		check(RoomTemplates.is_fight_id(place[1]), "%s: a fighting place" % place[1])
+		check(RoomForms.is_fight_id(place[1]), "%s: a fighting place" % place[1])
 	for other_path: StringName in [Tiers.VENT]:
 		for tier in [1, 2]:
-			check(not TierPlan.pool(other_path, tier).any(func(id: StringName) -> bool: return RoomTemplates.form_of(id) in RoomTemplates.WideCorridors.IDS), "tier %d: not in the vents (R-57)" % tier)
+			check(not TierPlan.pool(other_path, tier).any(func(id: StringName) -> bool: return PlaceKit.form_of(id) in RoomTemplates.WideCorridors.IDS), "tier %d: not in the vents (R-57)" % tier)
 	return true
 
 

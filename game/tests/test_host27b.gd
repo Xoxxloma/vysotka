@@ -71,7 +71,7 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	var look := copy.visual.get_node(^"Look") as CopyLook
 	for mesh in look.body_meshes():
 		check_eq(mesh.layers, copy_bit, "§8яе.3 the copy on its own layer: %s" % mesh.name)
-	check(RoomLook.FIGURES_ONLY & copy_bit != 0 and RoomLook.PLAIN_LAMP_CULL & copy_bit == 0, "the figures' lights light it, the plain lamps not (as a figure)")
+	check(RoomKit.FIGURES_ONLY & copy_bit != 0 and RoomKit.PLAIN_LAMP_CULL & copy_bit == 0, "the figures' lights light it, the plain lamps not (as a figure)")
 	var fist_lights := 0
 	for light: OmniLight3D in (_scene.get(&"player") as Node).find_children("*", "OmniLight3D", true, false):
 		if is_equal_approx(light.omni_range, DrumLoop.LIGHT_RANGE):
@@ -104,7 +104,7 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	check(not controller.combat_active, "between the waves the drum has no one (the Host holds the room, not the fight)")
 	# The frames' fixes: the boards silent till the news, then a news line whole; «Студия».
 	var arena := _scene.get(&"arena") as Arena
-	var news := StudioRoom.news_of(arena)
+	var news := StudioLook.news_of(arena)
 	check(news != null and news.still and (news.shown.is_empty() or news.fits(news.shown)), "the news board: silent or a line whole: «%s»" % (news.shown if news != null else ""))
 	var hud := (_scene.get(&"overlay") as RunOverlay).hud
 	check(hud.get_room_text().begins_with(Strings.of(&"PLACE_STUDIO")), "the room's line «Студия»: %s" % hud.get_room_text())

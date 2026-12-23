@@ -31,17 +31,17 @@ const FILL_MIDDLE: Array[String] = ["office_desk_triple", "office_paper"]
 
 ## True when `layout` is a place of tier 3 (its mirrored copy too).
 static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(RoomTemplates.T3_PREFIX)
+	return layout != null and String(layout.id).begins_with(PlaceKit.T3_PREFIX)
 
 
-## Tier 3's place `id` (RoomTemplates.T3_PREFIX + a form) set as the institution, its places filled by `seed`.
+## Tier 3's place `id` (PlaceKit.T3_PREFIX + a form) set as the institution, its places filled by `seed`.
 ## (`picks` unused: no tier 1-2 assemblies here.)
 static func make(id: StringName, mirrored: bool, _picks: AssemblyPicks, seed: int, spread: bool = false) -> RoomLayout:
-	var form := RoomTemplates.form_of(id)
-	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) or form == OfficeRooms.BOSS_HALL else RoomTemplates._made(form, mirrored)
-	layout.id = StringName(RoomTemplates.T3_PREFIX + String(layout.id))
+	var form := PlaceKit.form_of(id)
+	var layout: RoomLayout = OfficeRooms.make(form, mirrored) if OfficeRooms.IDS.has(form) or form == OfficeRooms.BOSS_HALL else RoomForms.make(form, mirrored)
+	layout.id = StringName(PlaceKit.T3_PREFIX + String(layout.id))
 	redress(layout, form)
-	RoomTemplates.spread_doors(layout, spread)
+	RoomForms.spread_doors(layout, spread)
 	fill_places(layout, seed)
 	OfficeRooms.soften(layout)  # the institution's furniture breaks.
 	layout.mounts = RoomMounts.of(layout)
@@ -71,8 +71,8 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 			layout.decor.append({"kind": "lamp", "at": Vector2(x, 0.0), "height": 3.0, "energy": 4.5, "angle": 62.0, "color": LAMP_COLOR})
 	for index in layout.obstacles.size():
 		var obstacle := String(layout.obstacle_kind(index))
-		if obstacle.begins_with(PlaceKit.KIT_PREFIX) and JUNK_SWAPS.has(obstacle.trim_prefix(PlaceKit.KIT_PREFIX)):
-			layout.obstacle_kinds[index] = StringName(PlaceKit.KIT_PREFIX + JUNK_SWAPS[obstacle.trim_prefix(PlaceKit.KIT_PREFIX)])
+		if obstacle.begins_with(PropScale.KIT_PREFIX) and JUNK_SWAPS.has(obstacle.trim_prefix(PropScale.KIT_PREFIX)):
+			layout.obstacle_kinds[index] = StringName(PropScale.KIT_PREFIX + JUNK_SWAPS[obstacle.trim_prefix(PropScale.KIT_PREFIX)])
 	var decals: Array[Dictionary] = []
 	for decal: Dictionary in layout.decals:
 		if DECALS.has(String(decal.get("kind", ""))):
@@ -86,7 +86,7 @@ static func redress(layout: RoomLayout, form: StringName) -> void:
 	layout.haze = 0.0
 	layout.neon = false
 	layout.spare_junk = [] as Array[Dictionary]
-	if form != RoomTemplates.TIER_REST:
+	if form != PlaceKit.TIER_REST:
 		Workshops.windows(layout)
 	layout.decor.append({"kind": "wainscot"})
 

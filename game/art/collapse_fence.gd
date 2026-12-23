@@ -23,7 +23,7 @@ const COLOR_REBAR := Color(0.35, 0.2, 0.12)
 ## drop the side of larger y (`edge`). The number of things placed.
 static func build(look: Node3D, item: Dictionary, layout: RoomLayout, index: int) -> int:
 	# (Tier 2's form by its id - no preload of WorkshopFloor here: it reads RoomLook, a cycle.)
-	if String(layout.id).begins_with(RoomTemplates.T2_PREFIX):
+	if String(layout.id).begins_with(PlaceKit.T2_PREFIX):
 		return 0
 	var y := float(item.get("y", 0.0))
 	var from := float(item.get("from", -10.0))

@@ -124,7 +124,7 @@ func test_the_ways_in_and_the_doors_are_free() -> bool:
 		for door: Vector2 in layout.doors:
 			var inward := Vector2(-signf(door.x), 0.0) if absf(absf(door.x) - half.x) < 0.6 else Vector2(0.0, -signf(door.y))
 			check(layout.is_free(door + inward * 1.2, 0.6), "§8g.5 %s: the door at %s opens onto free floor" % [_label(row), door])
-		for entry: EntryPoint in EntryPoints.of(arena):
+		for entry: EntryPoint in EntryPoint.all_of(arena):
 			# Its own inward (a way in on a corridor's inner wall faces away from the middle).
 			var at := entry.point + entry.inward.normalized() * 1.0
 			check(layout.is_free(at, 0.45), "§8g.5 %s: the enemies' way in at %s free 1 m in" % [_label(row), entry.point])

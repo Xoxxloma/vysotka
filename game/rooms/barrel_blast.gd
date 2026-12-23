@@ -1,4 +1,4 @@
-## The look of a barrel or gas cylinder blowing up (EnvTarget.KIND_BARREL; its reach, damage and push are
+## The look of a barrel or gas cylinder blowing up (RoomLayout.HAZARD_BARREL; its reach, damage and push are
 ## EnvTarget's): flash, a lobed fireball, shock ring and dust, scraps, smoke, and a sooty scorch left till the room
 ## ends. Fire's red-orange (a danger), soot and steel; materials kept and warmed under the floor (§11.1).
 extends RefCounted

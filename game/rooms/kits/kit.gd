@@ -5,11 +5,31 @@ class_name Kit
 extends Node3D
 
 const DIR := "res://rooms/kits"
+## The themes of §8д.5 an assembly is of (theme), a place's passport chooses them (Assemblies).
+const KITCHEN := &"kitchen"
+const FLATS := &"flats"
+## The corridor's (the rules' «коридор»).
+const HALL := &"hall"
+const VENT := &"vent"
+const TECH := &"tech"
+const COMMON := &"common"
+const THEMES: Array[StringName] = [KITCHEN, FLATS, HALL, VENT, TECH, COMMON]
+## §8с.4: the workshops' assemblies - tier 2's places alone take them: the machines' row, the charging, the
+## take-apart, the board of honour, the boiler room, the store. Out of NAMES (§8д.6's table); catalog() is both.
+const MACHINES := &"machines"
+const CHARGING := &"charging"
+const SCRAPYARD := &"scrapyard"
+const HONOR := &"honor"
+const BOILER := &"boiler"
+const STORE := &"store"
+## §8яв.6а: tier 2's rests in the middle of it - the locker room.
+const LOCKERS := &"lockers"
+const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
 
 @export var block: Vector2 = Vector2.ZERO
 @export var break_class: StringName = &"bearing"
 ## The spill of small things round the group (at 55 px a metre a pot is 15 px, small things read only as a patch): a decal of
-## the floor's (PlaceLook.DECALS: newspapers, folders, debris, puddle), this wide,
+## the floor's (RoomKit.DECALS: newspapers, folders, debris, puddle), this wide,
 ## a little before the group.
 @export var spill: String = ""
 @export var spill_size: float = 2.0
@@ -18,7 +38,7 @@ const DIR := "res://rooms/kits"
 static var spill_swaps: Dictionary = {}
 
 ## Rules §8д.1-2: an assembly - a kit the generator sets whole into a
-## place of a room (Assemblies). Its theme (§8д.5, Assemblies.THEMES; a kit
+## place of a room (Assemblies). Its theme (§8д.5, Kit.THEMES; a kit
 ## that is no assembly has none), its size (SIZE_*: about 1.5 x 1.5, 3 x 3, 4 x 6 m after the
 ## props' scale), whether it stands only flush with a wall (its back, -z,
 ## against it), whether it hides the hero whole (a cover: its block stops the
@@ -80,7 +100,7 @@ func dress(seed: int, variant_now: int = VARIANT_PLAIN) -> int:
 		var turn := rng.randf_range(0.0, 360.0)
 		var spill_now := String(spill_swaps.get(spill, spill))
 		if spill_now != "":
-			PlaceLook._decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill_now, "yaw": turn})
+			RoomKit.decal(self, {"at": Vector2(front.x, front.z), "size": spill_size, "kind": spill_now, "yaw": turn})
 	var placed := 0
 	for node in find_children("*", "Node3D", true, false):
 		var item := node as KitItem

@@ -13,20 +13,31 @@ const MAINS := &"mains"
 const DUCT_WALL := &"duct_wall"
 ## A wall kit on a duct wall's side instead of a room's 3 m wall: lowered so
 ## its top (the cables' tray, WALL_KIT_TOP on a room's wall) runs just under
-## the cut's edge (ObstacleLook.mass_height(), §8д.8) - the camera sees it there.
+## the cut's edge (PlaceKit.mass_height(), §8д.8) - the camera sees it there.
 const WALL_KIT_TOP := 2.4
 ## The Housekeeper's eye's top on a room's wall (its bracket, upravdom_eye).
 const EYE_TOP := 2.9
+
+## Rules §8д.8: the masses of the ducts (PlaceKit.DUCT_WALL steel, PlaceKit.DUCT concrete) cut this high
+## (`vent/mass_height`), a concrete slab on the cut (a dark cut read as a hole), not see-through. The height keeps
+## one standing close behind a mass, on the far side from the camera, seen from his waist and his crown
+## wherever the camera's bounds hold its focus.
+const MASS_HEIGHT := 1.2
+const MASS_KEY := &"vent/mass_height"
+
+
+## How high the ducts' masses are cut now (MASS_HEIGHT; the next room reads it).
+static func mass_height() -> float:
+	return maxf(Tuning.f(MASS_KEY, MASS_HEIGHT), 0.3)
 
 
 ## How far a wall kit is lowered on a duct wall's side now (negative): its
 ## things `top` high on a room's wall then end just under the cut.
 static func on_duct_cut(top: float = WALL_KIT_TOP) -> float:
-	return ObstacleLook.mass_height() - top
+	return mass_height() - top
 const SCAFFOLD := &"scaffold"
 
 
-const KIT_PREFIX := "kit:"
 ## Rules §8г.4: an island's theme (RoomLayout.islands): the rows of seats; the
 ## other rooms' islands are assemblies (rooms/kits).
 const ISLAND_SEATS := &"seats"
@@ -45,8 +56,41 @@ const AT_EAST := Vector2(-1.0, 0.0)
 const DOOR_HALF := 1.4
 const DOOR_FRONT := 2.0
 const DOOR_CORNER := 2.0
+## The rooms' ids every layout reads (the registry is RoomTemplates).
+const TIER_REST := &"hall"
+## Tier 2's places are «t2_<form>» (§8с.4): a form of tier 1's (or the workshops' own, WorkshopRooms) set as
+## the workshops (Workshops.make): their assemblies, floor, light, lines and haze.
+const T2_PREFIX := "t2_"
+## Tier 3's places are «t3_<form>» (docs/levels/tier3.md §1): a form of OfficeRooms' or of tier 1's set as
+## the institution (Offices.make).
+const T3_PREFIX := "t3_"
+## Tier 4's places are «t4_<form>»: a form of tier 1's set as the palace (Palace.make), beside its own
+## rooms (PalaceRooms).
+const T4_PREFIX := "t4_"
+## The obstacle kinds of a room (RoomLayout.obstacle_kinds) beside the places' own.
+const PILLAR := &"pillar"
+const TABLE := &"table"
+## Two door places stand this far apart; the first is the middle of the far wall.
+const DOOR_STEP := 3.5
+## The rest room's assemblies are the flats' and the common ones (§8д.5), in its places (PlaceKit.add_places'
+## rows): a medium one by the far wall, one by the near wall, a small one by each.
+const REST_THEMES: Array[StringName] = [Kit.FLATS, Kit.COMMON]
+## Rules §8г.21, the place's passport: what may be in a place - its floor (surfaces, patches), exits
+## (RoomLayout.EXIT_*), railings (false: none, §8г.20; true when not said), ways in (EntryPoint kinds), obstacle
+## kinds, kits, decor models, hazards, decor and decal kinds. test_room_passports holds every template to its own,
+## plain and mirrored. The flats' places got theirs with the islands (§8г.4); the boss's arena keeps §7а.8.
+## A place's "themes" (Kit.THEMES, §8д.5) choose its assemblies, "also" names assemblies of other themes it
+## takes: the stairs take the flats' by a wall, the vents only the common crates (the chamber the wrecks too).
+const STAIRS_ALSO: Array[String] = ["flat_barricade", "flat_kids", "flat_coats"]
 ## A fight room's open lift shaft at its far wall (RoomTemplates' forms, the places, the small rooms).
 const SHAFT_SIZE := Vector2(3.0, 3.0)
+const HOLE_MARGIN := 0.1
+## The things of a wall never lie over a doorway - this much clear on each side of a door and over it, as
+## far as DOORWAY_DEPTH into the room (and DOORWAY_BEHIND into the wall). A thing on the floor lower than
+## WALL_THING_FROM (a mat, shoes at a flat's door) stays.
+const DOOR_CLEAR := 0.3
+const DOORWAY_DEPTH := 0.35
+const DOORWAY_BEHIND := 0.3
 
 
 static func blank(size: Vector2, spawn: Vector2, spawns: Array[Vector2]) -> RoomLayout:
@@ -90,7 +134,7 @@ static func add_kits(layout: RoomLayout, kits: Array) -> void:
 		if posmod(roundi(yaw / 90.0), 2) == 1:
 			block = Vector2(block.y, block.x)
 		layout.obstacles.append(Rect2(centre - block * 0.5, block))
-		layout.obstacle_kinds.append(StringName(KIT_PREFIX + name))
+		layout.obstacle_kinds.append(StringName(PropScale.KIT_PREFIX + name))
 		layout.obstacle_yaws.append(yaw)
 		var breaks: StringName = kit[3] if kit.size() > 3 else Kit.break_class_of(name)
 		layout.obstacle_breaks.append(breaks)
@@ -123,7 +167,7 @@ static func add_island(layout: RoomLayout, theme: StringName, rows: Array, with:
 			var b := a + along * extent + out * depth
 			members.append(layout.obstacles.size())
 			layout.obstacles.append(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()))
-			layout.obstacle_kinds.append(StringName(KIT_PREFIX + name))
+			layout.obstacle_kinds.append(StringName(PropScale.KIT_PREFIX + name))
 			layout.obstacle_yaws.append(yaw)
 			layout.obstacle_breaks.append(Kit.break_class_of(name))
 			layout.obstacle_scales.append(scale)
@@ -190,16 +234,16 @@ static func set_hazards(layout: RoomLayout, hazards: Array) -> void:
 	layout.panels = PackedVector2Array()
 	layout.pipes = PackedVector2Array()
 	layout.barrels = PackedVector2Array()
-	var room := roundi(EnvTargets.tuned(&"env/count_max")) - layout.drops.size()
+	var room := roundi(EnvKnobs.tuned(&"env/count_max")) - layout.drops.size()
 	for hazard: Array in hazards:
 		if room <= 0:
 			break
 		match hazard[0]:
-			EnvTarget.KIND_PANEL:
+			RoomLayout.HAZARD_PANEL:
 				layout.panels.append(hazard[1] as Vector2)
-			EnvTarget.KIND_PIPE:
+			RoomLayout.HAZARD_PIPE:
 				layout.pipes.append(hazard[1] as Vector2)
-			EnvTarget.KIND_HATCH:
+			RoomLayout.HAZARD_HATCH:
 				layout.hatches.append(hazard[1])
 			_:
 				layout.barrels.append(hazard[1] as Vector2)
@@ -294,7 +338,7 @@ static func three_doors(layout: RoomLayout) -> PackedVector2Array:
 
 static func door_fits(layout: RoomLayout, at: Vector2, normal: Vector2, doors: PackedVector2Array) -> bool:
 	for other in doors:
-		if other.distance_to(at) < RoomTemplates.DOOR_STEP:
+		if other.distance_to(at) < DOOR_STEP:
 			return false
 	var along := Vector2(normal.y, -normal.x).abs()
 	var front := Rect2(at - along * DOOR_HALF, Vector2.ZERO).expand(at + along * DOOR_HALF + normal * DOOR_FRONT).expand(at - along * DOOR_HALF + normal * DOOR_FRONT)
@@ -325,12 +369,12 @@ static func door_places(layout: RoomLayout) -> PackedVector2Array:
 	if absf(layout.player_spawn.x) > absf(layout.player_spawn.y):
 		# The entrance is at a side wall: the far wall is the opposite side.
 		var x := -signf(layout.player_spawn.x) * half.x
-		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -RoomTemplates.DOOR_STEP)])
+		return PackedVector2Array([Vector2(x, 0.0), Vector2(x, -DOOR_STEP)])
 	var z := -signf(layout.player_spawn.y) * half.y
 	var side := -1.0
 	if layout.has_shaft() and layout.shaft.get_center().x < 0.0:
 		side = 1.0
-	return PackedVector2Array([Vector2(0.0, z), Vector2(side * RoomTemplates.DOOR_STEP, z)])
+	return PackedVector2Array([Vector2(0.0, z), Vector2(side * DOOR_STEP, z)])
 
 
 ## A form flipped left-right: its id, obstacles, spawns, shaft, doors, gas, drops, places and spare junk.
@@ -448,4 +492,58 @@ static func _flipped(points: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for point in points:
 		out.append(Vector2(-point.x, point.y))
+	return out
+
+
+## The form a tiered place is made of (§8с.4): its id without T2_PREFIX, T3_PREFIX or T4_PREFIX;
+## `id` itself for any other.
+static func form_of(id: StringName) -> StringName:
+	var text := String(id)
+	for prefix: String in [T3_PREFIX, T4_PREFIX]:
+		if text.begins_with(prefix):
+			return StringName(text.trim_prefix(prefix))
+	return StringName(text.trim_prefix(T2_PREFIX)) if text.begins_with(T2_PREFIX) else id
+
+
+## The holes of `layout`'s floor no covering lies over: its chute hatches, its
+## drops and its shaft, each grown by HOLE_MARGIN.
+static func floor_holes(layout: RoomLayout) -> Array[Rect2]:
+	var holes: Array[Rect2] = []
+	for hatch in layout.hatches:
+		holes.append(hatch.grow(HOLE_MARGIN))
+	for drop in layout.drops:
+		holes.append(drop.grow(HOLE_MARGIN))
+	if layout.has_shaft():
+		holes.append(layout.shaft.grow(HOLE_MARGIN))
+	return holes
+
+
+## The openings of `layout`'s doors in the space of its look: the doors of the
+## run (on the far wall) and the doors of the flats its enemies come in by,
+## each Door.WIDTH and DOOR_CLEAR either side, as high as the door and
+## DOOR_CLEAR more, from DOORWAY_BEHIND in the wall to DOORWAY_DEPTH out of it.
+static func doorways(layout: RoomLayout) -> Array[AABB]:
+	var places: Array[Vector2] = []
+	for door in layout.doors:
+		places.append(door)
+	for index in layout.entry_points.size():
+		if index < layout.entry_kinds.size() and layout.entry_kinds[index] == RoomLayout.ENTRY_DOOR:
+			places.append(layout.entry_points[index])
+	var room := layout.bounds()
+	var half := Door.WIDTH * 0.5 + DOOR_CLEAR
+	var high := Door.HEIGHT + DOOR_CLEAR
+	var deep := DOORWAY_DEPTH + DOORWAY_BEHIND
+	var out: Array[AABB] = []
+	for at in places:
+		var to_wall := [absf(at.y - room.position.y), absf(at.y - room.end.y), absf(at.x - room.position.x), absf(at.x - room.end.x)]
+		var wall: int = to_wall.find(to_wall.min())
+		match wall:
+			0:
+				out.append(AABB(Vector3(at.x - half, 0.0, room.position.y - DOORWAY_BEHIND), Vector3(half * 2.0, high, deep)))
+			1:
+				out.append(AABB(Vector3(at.x - half, 0.0, room.end.y - DOORWAY_DEPTH), Vector3(half * 2.0, high, deep)))
+			2:
+				out.append(AABB(Vector3(room.position.x - DOORWAY_BEHIND, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
+			_:
+				out.append(AABB(Vector3(room.end.x - DOORWAY_DEPTH, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
 	return out

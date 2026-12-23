@@ -17,7 +17,7 @@ static func rooms() -> Array[StringName]:
 		for id: StringName in Tiers.def(2).pools[path] + RoomTemplates.SmallRooms.places(path, 2):
 			if not out.has(id):
 				out.append(id)
-	out.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	out.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	out.append(RoomTemplates.TIER2_BOSS)
 	out.append(AssemblyHall.ID)
 	out.append_array(CapitalRooms.TIER_2)
@@ -104,9 +104,9 @@ func test_no_window_drawn_over_a_door_on_tier_2() -> bool:
 				check(not openings.is_empty(), "control %s: its doors and ways in drawn" % label)
 				var own := _windows(arena)
 				windows += own.size()
-				if ClassicHall.HALLS.has(id) and not own.is_empty():
+				if ClassicPlan.HALLS.has(id) and not own.is_empty():
 					halls[id] = true
-				if ClassicHall.raised(layout):
+				if ClassicPlan.raised(layout):
 					over += _upper_row(arena, label, openings)
 				for window in own:
 					var wall := _wall(layout, window)
@@ -129,7 +129,7 @@ func test_no_window_drawn_over_a_door_on_tier_2() -> bool:
 	check(windows >= 60, "control: the windows of tier 2 drawn (%d)" % windows)
 	check(beside >= 10, "control: windows beside doors measured (%d)" % beside)
 	check(over >= 40, "control: doors under the upper row measured (%d)" % over)
-	for id: StringName in ClassicHall.HALLS:
+	for id: StringName in ClassicPlan.HALLS:
 		check(halls.has(id), "control %s: its city's windows still there" % id)
 	return true
 
@@ -142,7 +142,7 @@ func _upper_row(arena: Arena, label: String, openings: Array) -> int:
 	var upper: Array[AABB] = []
 	for node in arena.find_children("WindowUpper*", "Node3D", true, false):
 		upper.append(_drawn(arena, node))
-	var bays := ClassicHall.bays(layout.size.x)
+	var bays := ClassicPlan.bays(layout.size.x)
 	check(upper.size() == bays.size(), "31.9c %s: an upper window a bay: %d of %d" % [label, upper.size(), bays.size()])
 	var measured := 0
 	for opening: Array in openings:

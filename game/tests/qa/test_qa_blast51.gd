@@ -21,7 +21,7 @@ const BLAST_OVER := 4.0
 func _cylinders() -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	for target in EnvTargets.targets(arena):
-		if target.kind == EnvTarget.KIND_BARREL and String(target.get(&"model_override")) == GAS_MODEL:
+		if target.kind == RoomLayout.HAZARD_BARREL and String(target.get(&"model_override")) == GAS_MODEL:
 			out.append(target)
 	return out
 

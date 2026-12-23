@@ -62,11 +62,7 @@ const ENTRANCE_LEAF_AT := 0.12
 const COLOR_BEYOND := Color(0.6, 0.58, 0.53)
 const LOOK_META := &"door_look"
 const SIZE_META := &"door_size"
-## The workshop's door (metres; the door's own frame: +Z into the room).
-const SHOP_FRAME := 0.14
 const SHOP_FRAME_DEEP := 0.16
-const SHOP_TRANSOM := 0.24
-const SHOP_BAR := 0.07
 const SHOP_LEAF_DEEP := 0.06
 const SHOP_LEAF_GAP := 0.02
 const SHOP_KICK := 0.28
@@ -92,7 +88,7 @@ const COLOR_SHOP_VISION := Color(0.1, 0.11, 0.12)
 ## Dresses `door`, the `index`-th door of its room, as `exit_look`
 ## (RoomLayout.EXIT_*). False, and nothing added, without the models (a grate
 ## needs none).
-## `shop_text` (ClassicHall.door_text): a workshop's door of tier 2 with it
+## `shop_text` (ClassicPlan.door_text): a workshop's door of tier 2 with it
 ## stencilled, "" tier 1's.
 static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR, shop_text: String = "") -> bool:
 	if exit_look == RoomLayout.EXIT_ENTRANCE and _dress_entrance(door, not shop_text.is_empty()):
@@ -106,7 +102,7 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 		_dress_workshop(door, shop_text)
 		return true
 	var model := MODELS[index % MODELS.size()]
-	var scene := ObstacleLook.scene_of(model)
+	var scene := PropModels.scene_of(model)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
@@ -117,7 +113,7 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	look.add_child(look._leaves)
 	look._dark = _dark_doorway()
 	look.add_child(look._dark)
-	var box := ObstacleLook.bounds_of(model)
+	var box := PropModels.bounds_of(model)
 	var width := Door.WIDTH * 0.5
 	var size := Vector3(width / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 	# Two leaves meeting in the middle, the same way round (a mirrored one turns
@@ -143,7 +139,7 @@ const PALACE_DOOR := "palace_door"
 
 
 static func dress_palace(door: Door) -> bool:
-	var scene := ObstacleLook.scene_of(PALACE_DOOR)
+	var scene := PropModels.scene_of(PALACE_DOOR)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
@@ -154,7 +150,7 @@ static func dress_palace(door: Door) -> bool:
 	look.add_child(look._leaves)
 	look._dark = _dark_doorway()
 	look.add_child(look._dark)
-	var box := ObstacleLook.bounds_of(PALACE_DOOR)
+	var box := PropModels.bounds_of(PALACE_DOOR)
 	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 	var leaf := scene.instantiate() as Node3D
 	leaf.name = "PalaceDoor"
@@ -169,14 +165,14 @@ static func dress_palace(door: Door) -> bool:
 
 ## §8к.5: the blast door in the wall (false, nothing added, without its model).
 static func _dress_blast(door: Door) -> bool:
-	var scene := ObstacleLook.scene_of(BLAST_MODEL)
+	var scene := PropModels.scene_of(BLAST_MODEL)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
 	look.name = NAME
 	look.door = door
 	look._blast = true
-	var box := ObstacleLook.bounds_of(BLAST_MODEL)
+	var box := PropModels.bounds_of(BLAST_MODEL)
 	var scale := BLAST_HEIGHT / maxf(box.size.y, 0.001)
 	var model := scene.instantiate() as Node3D
 	model.name = "Blast"
@@ -222,16 +218,16 @@ static func _dress_blast(door: Door) -> bool:
 ## no dark in the doorway. The door's own frame and panel hidden. False, nothing added, without the model.
 ## LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META match the way in's (EntryPoint).
 static func _dress_entrance(door: Door, shop: bool) -> bool:
-	var size: Vector2 = EntryPoint.SIZES[EntryPoint.KIND_DOOR]
-	var model: String = EntryPoint.MODELS[EntryPoint.KIND_DOOR]
+	var size: Vector2 = RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR]
+	var model: String = EntryPoint.MODELS[RoomLayout.ENTRY_DOOR]
 	var leaf: Node3D
 	if shop:
 		leaf = shop_leaves(size.x, size.y, 1)
 	else:
-		var scene := ObstacleLook.scene_of(model)
+		var scene := PropModels.scene_of(model)
 		if scene == null:
 			return false
-		var box := ObstacleLook.bounds_of(model)
+		var box := PropModels.bounds_of(model)
 		var fit := Vector3(size.x / maxf(box.size.x, 0.001), size.y / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 		leaf = scene.instantiate() as Node3D
 		leaf.scale = fit
@@ -289,16 +285,16 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	var frame := _matte(COLOR_SHOP_FRAME)
 	frame.roughness = 0.6
 	var half := Door.WIDTH * 0.5
-	var top := Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM + SHOP_BAR
+	var top := Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM + RoomKit.SHOP_BAR
 	var z := LEAF_FRONT + SHOP_LEAF_DEEP * 0.5
 	var outline := Node3D.new()
 	outline.name = "ShopFrame"
 	look.add_child(outline)
 	# The jambs, the head over the leaves and the transom's top.
 	for side: float in [-1.0, 1.0]:
-		outline.add_child(_block(Vector3(SHOP_FRAME, top, SHOP_FRAME_DEEP), frame, Vector3(side * (half + SHOP_FRAME * 0.5), top * 0.5, z)))
-	outline.add_child(_block(Vector3(Door.WIDTH + SHOP_FRAME * 2.0, SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, Door.HEIGHT + SHOP_BAR * 0.5, z)))
-	outline.add_child(_block(Vector3(Door.WIDTH + SHOP_FRAME * 2.0, SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, top - SHOP_BAR * 0.5, z)))
+		outline.add_child(_block(Vector3(RoomKit.SHOP_FRAME, top, SHOP_FRAME_DEEP), frame, Vector3(side * (half + RoomKit.SHOP_FRAME * 0.5), top * 0.5, z)))
+	outline.add_child(_block(Vector3(Door.WIDTH + RoomKit.SHOP_FRAME * 2.0, RoomKit.SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, Door.HEIGHT + RoomKit.SHOP_BAR * 0.5, z)))
+	outline.add_child(_block(Vector3(Door.WIDTH + RoomKit.SHOP_FRAME * 2.0, RoomKit.SHOP_BAR, SHOP_FRAME_DEEP), frame, Vector3(0.0, top - RoomKit.SHOP_BAR * 0.5, z)))
 	# The transom: frosted glass, a dim light beyond it, its mullions.
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = COLOR_SHOP_TRANSOM
@@ -306,12 +302,12 @@ static func _dress_workshop(door: Door, shop_text: String) -> void:
 	glass.emission = COLOR_SHOP_TRANSOM
 	glass.emission_energy_multiplier = 0.35
 	glass.roughness = 0.2
-	var pane := _block(Vector3(Door.WIDTH, SHOP_TRANSOM, 0.02), glass, Vector3(0.0, Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM * 0.5, z - 0.02))
+	var pane := _block(Vector3(Door.WIDTH, RoomKit.SHOP_TRANSOM, 0.02), glass, Vector3(0.0, Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM * 0.5, z - 0.02))
 	pane.name = "Transom"
 	outline.add_child(pane)
 	for k in SHOP_MULLIONS:
 		var x := -half + Door.WIDTH * float(k + 1) / float(SHOP_MULLIONS + 1)
-		outline.add_child(_block(Vector3(0.04, SHOP_TRANSOM, 0.05), frame, Vector3(x, Door.HEIGHT + SHOP_BAR + SHOP_TRANSOM * 0.5, z)))
+		outline.add_child(_block(Vector3(0.04, RoomKit.SHOP_TRANSOM, 0.05), frame, Vector3(x, Door.HEIGHT + RoomKit.SHOP_BAR + RoomKit.SHOP_TRANSOM * 0.5, z)))
 	# The leaves.
 	look._leaves = shop_leaves(Door.WIDTH, Door.HEIGHT, 2)
 	look._leaves.position.z = z
@@ -537,13 +533,13 @@ func _way(kind: StringName) -> Node3D:
 			grille.add_child(_block(Vector3(VENT_HOLE.x, 0.05, 0.04), steel, Vector3(0.0, -VENT_HOLE.y, 0.0)))
 			way.add_child(grille)
 		_:
-			var leaf_scene := ObstacleLook.scene_of("door_communal_worn")
+			var leaf_scene := PropModels.scene_of("door_communal_worn")
 			var hinge := Node3D.new()
 			hinge.name = "Leaf"
 			hinge.position = Vector3(-Door.WIDTH * 0.5 + 0.1, 0.0, 0.1)
 			hinge.rotation.y = deg_to_rad(-65.0)
 			if leaf_scene != null:
-				var box := ObstacleLook.bounds_of("door_communal_worn")
+				var box := PropModels.bounds_of("door_communal_worn")
 				var leaf := leaf_scene.instantiate() as Node3D
 				var size := Vector3((Door.WIDTH - 0.3) / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), 0.1 / maxf(box.size.z, 0.001))
 				leaf.scale = size

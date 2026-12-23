@@ -21,7 +21,7 @@ static func _rooms() -> Array[StringName]:
 			for id: StringName in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out
@@ -326,11 +326,11 @@ func _solid_at(at: Vector3, body: CollisionObject3D) -> bool:
 ## Each scaffold as built - its span, two lifts of boards with toe boards, a leaning ladder, braces on both sides,
 ## a sagging net over it, the repair round it, solid by its outline.
 func test_every_scaffold_by_section_7() -> bool:
-	if ObstacleLook.available_props().is_empty():
+	if PropModels.available_props().is_empty():
 		pending("task 27 §7: the props' models absent here - the rooms are not dressed, no scaffold built")
 		return true
 	await start_main(27701)
-	var props := ObstacleLook.available_props()
+	var props := PropModels.available_props()
 	var seen := 0
 	for id in _rooms():
 		for mirrored: bool in [false, true]:

@@ -86,8 +86,8 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 			if not drawn.has(prop):
 				continue
 			var item := drawn[prop] as KitItem
-			if ObstacleLook.scene_of(prop) == null:
-				check(not ResourceLoader.exists(ObstacleLook.model_path(prop)), "%s's model is there: it loads" % prop)
+			if PropModels.scene_of(prop) == null:
+				check(not ResourceLoader.exists(PropModels.model_path(prop)), "%s's model is there: it loads" % prop)
 				continue
 			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s drawn by its model, no box" % prop)
 			if kit.block == Vector2.ZERO:
@@ -102,7 +102,7 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 		var whole := AABB()
 		var first := true
 		for prop: String in shop[kit_name]:
-			if drawn.has(prop) and ObstacleLook.scene_of(prop) != null:
+			if drawn.has(prop) and PropModels.scene_of(prop) != null:
 				var box := _box(kit, drawn[prop] as KitItem)
 				whole = box if first else whole.merge(box)
 				first = false
@@ -113,7 +113,7 @@ func _shop_on_models(shop: Dictionary[String, Array]) -> void:
 ## No. 17: the ladle on its model hangs on Godot's chains of links from its
 ## trunnions' tops (its points), no bucket of primitives.
 func test_the_ladle_hangs_from_its_trunnions() -> bool:
-	if ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) == null:
+	if PropModels.scene_of(PlaceLook.LADLE_MODEL) == null:
 		return true
 	var kit := Kit.make("ladle_hoist", 5)
 	add_node(kit)
@@ -134,7 +134,7 @@ func test_the_ladle_hangs_from_its_trunnions() -> bool:
 
 func test_the_conveyor_s_two_parts_join() -> bool:
 	var kit := Kit.make("assembly_line", 3)
-	if kit == null or ObstacleLook.scene_of("assembly_line") == null or ObstacleLook.scene_of("conveyor_end") == null:
+	if kit == null or PropModels.scene_of("assembly_line") == null or PropModels.scene_of("conveyor_end") == null:
 		return true
 	add_node(kit)
 	await frames(1)
@@ -151,8 +151,8 @@ func test_the_conveyor_s_two_parts_join() -> bool:
 ## die its head at HEAD_REST, the ram from the head's top to the crown; no amber lamp; the beacon on its crown
 ## clear glass and dark, red with its light turning while the outline is lit.
 func test_the_press_on_its_model_and_its_beacon() -> bool:
-	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
-		check(not ResourceLoader.exists(ObstacleLook.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
+	if PropModels.scene_of(MachinePress.MODEL) == null:
+		check(not ResourceLoader.exists(PropModels.model_path(MachinePress.MODEL)), "the press's model is there: it loads")
 		return true
 	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
 	add_node(press)
@@ -184,7 +184,7 @@ func test_the_press_on_its_model_and_its_beacon() -> bool:
 
 
 func test_the_press_s_ram_follows_its_head_down() -> bool:
-	if ObstacleLook.scene_of(MachinePress.MODEL) == null:
+	if PropModels.scene_of(MachinePress.MODEL) == null:
 		return true
 	var press := MachinePress.new().setup(Rect2(-1.0, -1.0, 2.0, 2.0), 0.0)
 	add_node(press)
@@ -207,7 +207,7 @@ func test_the_press_s_ram_follows_its_head_down() -> bool:
 func test_the_housekeeper_s_things_on_their_models() -> bool:
 	for pair: Array in [["loudspeaker", "loudspeaker"], ["house_camera", "house_camera"], ["crane_bridge", "house_camera"]]:
 		var prop: String = pair[1]
-		if ObstacleLook.scene_of(prop) == null:
+		if PropModels.scene_of(prop) == null:
 			continue
 		var kit := Kit.make(pair[0], 3)
 		add_node(kit)
@@ -217,7 +217,7 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 		if drawn.has(prop):
 			var item := drawn[prop] as KitItem
 			check(item.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "%s's %s drawn by its model" % [pair[0], prop])
-	if ObstacleLook.scene_of(LedBoard.PLAN_MODEL) != null:
+	if PropModels.scene_of(LedBoard.PLAN_MODEL) != null:
 		var board := LedBoard.new()
 		board.breakthroughs = 0
 		board.plan_case = true
@@ -234,7 +234,7 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 		add_node(plain)
 		await frames(1)
 		check(plain.get_node_or_null(^"Case") != null and plain.get_node_or_null(^"PlanCase") == null, "tier 1's board its black case as ever")
-	if ObstacleLook.scene_of(PlaceLook.SHADE_LAMP) != null:
+	if PropModels.scene_of(PlaceLook.SHADE_LAMP) != null:
 		var shade := PlaceLook._shade(Color.WHITE)
 		add_node(shade)
 		check(shade.get_node_or_null(^"Lamp") != null and shade.get_node_or_null(^"Cone") == null, "No. 54: the shade the shop lamp's model")
@@ -248,12 +248,12 @@ func test_the_housekeeper_s_things_on_their_models() -> bool:
 ## No. 9: the worker's chair's points - Seat (its seat's top, at about 0.4 of its height), Port (its head
 ## unit's socket, near its top), Floor (its back's foot).
 func test_the_worker_chair_s_points() -> bool:
-	var scene := ObstacleLook.scene_of("worker_chair")
+	var scene := PropModels.scene_of("worker_chair")
 	if scene == null:
 		return true
 	var chair := scene.instantiate() as Node3D
 	add_node(chair)
-	var box := ObstacleLook.bounds_of("worker_chair")
+	var box := PropModels.bounds_of("worker_chair")
 	for name: String in ["Seat", "Port", "Floor"]:
 		check(chair.find_child(name, true, false) != null, "No. 9 its point %s" % name)
 	var seat := chair.find_child("Seat", true, false) as Node3D
@@ -276,7 +276,7 @@ func test_batches_b_and_c_on_their_models() -> bool:
 ## No. 14: the broken forklift leans on its flat wheel - one corner sunk into the
 ## floor (the floor cuts its tyre flat), the others on it or over it.
 func test_the_forklift_leans_on_its_flat_wheel() -> bool:
-	if ObstacleLook.scene_of("forklift_broken") == null:
+	if PropModels.scene_of("forklift_broken") == null:
 		return true
 	var kit := Kit.make("forklift_broken", 3)
 	add_node(kit)
@@ -293,7 +293,7 @@ func test_the_forklift_leans_on_its_flat_wheel() -> bool:
 ## No. 7: the crane's hook with its crate on its model - its rope and hook of
 ## boxes hidden, a chain of links from its block's shackle up to the bridge.
 func test_the_crane_s_hook_hangs_on_its_chain() -> bool:
-	if ObstacleLook.scene_of("crane_bridge") == null:
+	if PropModels.scene_of("crane_bridge") == null:
 		return true
 	var kit := Kit.make("crane_bridge", 5)
 	add_node(kit)
@@ -320,7 +320,7 @@ func test_the_crane_s_hook_hangs_on_its_chain() -> bool:
 ## No. 24: the chain hoist on its jib - its hook lowered HOIST_DROP under its
 ## body, a chain of links between; the hook over head height.
 func test_the_chain_hoist_s_hook_on_its_chain() -> bool:
-	if ObstacleLook.scene_of("chain_hoist") == null:
+	if PropModels.scene_of("chain_hoist") == null:
 		return true
 	var kit := Kit.make("chain_hoist", 5)
 	add_node(kit)

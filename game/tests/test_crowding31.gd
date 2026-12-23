@@ -80,15 +80,15 @@ func test_the_small_rooms_are_small() -> bool:
 ## A fight room as any, plain and mirrored, tier 1 and as the workshops.
 func test_each_small_room_a_fight_room() -> bool:
 	for id: StringName in RoomTemplates.SmallRooms.IDS:
-		check(RoomTemplates.IDS.has(id) and RoomTemplates.FIGHT_IDS.has(id), "%s among the templates and the fight rooms" % id)
-		for made: StringName in [id, StringName(RoomTemplates.T2_PREFIX + String(id))]:
+		check(RoomTemplates.IDS.has(id) and RoomForms.FIGHT_IDS.has(id), "%s among the templates and the fight rooms" % id)
+		for made: StringName in [id, StringName(PlaceKit.T2_PREFIX + String(id))]:
 			for mirrored: bool in [false, true]:
 				var label := "%s%s" % [made, " mirrored" if mirrored else ""]
 				var layout := RoomTemplates.make(made, mirrored, AssemblyPicks.new(), 31012)
 				check(layout.has_shaft(), "%s: the lift shaft" % label)
 				check(layout.entry_points.size() >= 4 and layout.entry_points.size() <= 6, "%s: 4-6 ways in: %d" % [label, layout.entry_points.size()])
 				check(layout.doors.size() >= 2, "%s: its doors out: %d" % [label, layout.doors.size()])
-				check(layout.entry_kinds.has(EntryPoint.KIND_DOOR), "65c1800 %s: door ways for the tenants" % label)
+				check(layout.entry_kinds.has(RoomLayout.ENTRY_DOOR), "65c1800 %s: door ways for the tenants" % label)
 				var nav := RoomNav.new(layout)
 				for spawn in layout.enemy_spawns:
 					check(layout.is_free(spawn, 0.7), "%s: the spawn %s free" % [label, spawn])
@@ -180,7 +180,7 @@ func test_killed_as_they_come_each_tenant_comes_in_by_a_door() -> bool:
 		for row: Array in lit:
 			if int(row[0]) == k:
 				kind = row[1]
-		check_eq(kind, EntryPoint.KIND_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
+		check_eq(kind, RoomLayout.ENTRY_DOOR, "65c1800 tenant %d by a door way" % (k + 1))
 	return true
 
 
@@ -204,7 +204,7 @@ func test_the_crush_all_at_once_by_one_door() -> bool:
 	check_eq(ways.size(), 1, "§8ям.7 all by one way: %s" % [ways])
 	var all_ways: Array[Dictionary] = (_scene.get(&"arena") as Arena).entry_points()
 	if ways.size() == 1:
-		check_eq(StringName(all_ways[ways[0]].get("kind", &"")), EntryPoint.KIND_DOOR, "a door way")
+		check_eq(StringName(all_ways[ways[0]].get("kind", &"")), RoomLayout.ENTRY_DOOR, "a door way")
 	check(waves.pending_count() >= due, "control: they are on their way: %d" % waves.pending_count())
 	check_eq(int(decree.counters.get("moved_in", -1.0)), due, "its record: moved_in %d" % due)
 	var cleared := false

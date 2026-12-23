@@ -527,8 +527,8 @@ func _check_doors(room: String, moment: String) -> void:
 			openings.append([door, _size_of(door, Vector2(Door.WIDTH, Door.HEIGHT))])
 	for node in tree.get_nodes_in_group(EntryPoint.GROUP):
 		var way := node as EntryPoint
-		if way != null and way.kind == EntryPoint.KIND_DOOR and way.is_visible_in_tree() and arena.get_parent().is_ancestor_of(way):
-			openings.append([way, _size_of(way, EntryPoint.SIZES[EntryPoint.KIND_DOOR])])
+		if way != null and way.kind == RoomLayout.ENTRY_DOOR and way.is_visible_in_tree() and arena.get_parent().is_ancestor_of(way):
+			openings.append([way, _size_of(way, RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR])])
 	check_eq(openings.size(), 2, "§8яр.1 39.5 %s %s: two doors drawn, no third" % [room, moment])
 	var dark := _dark_in(openings)
 	check(dark.is_empty(), "§8яр.1 39.5 %s %s: no black in a doorway (v < %.1f): %s" % [room, moment, DARK_V, dark])

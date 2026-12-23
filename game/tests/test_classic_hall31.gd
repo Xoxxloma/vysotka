@@ -1,5 +1,5 @@
-## Tier 2 as the Stalin house built it (§8ял.9): ClassicHall.HALLS - marble columns, clean plaster, a double-height far
-## wall with the night city's windows (no red, no teal), frieze, cornice, the crane over it; ClassicHall.TRIMMED - the
+## Tier 2 as the Stalin house built it (§8ял.9): ClassicPlan.HALLS - marble columns, clean plaster, a double-height far
+## wall with the night city's windows (no red, no teal), frieze, cornice, the crane over it; ClassicPlan.TRIMMED - the
 ## plaster, frieze, cornice and windows, no double wall; tier 2's doors the workshops', tier 1's iron leaves kept.
 extends TestCase
 
@@ -40,17 +40,17 @@ func test_the_halls_classic() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.HALLS:
+	for id: StringName in ClassicPlan.HALLS:
 		for mirrored: bool in ([false] if id == AssemblyHall.ID else [false, true]):
 			var label := _label(id, mirrored)
 			var arena := _arena(id, mirrored)
 			await physics_frames(1)
 			var layout := arena.layout
-			check(ClassicHall.on(layout) and ClassicHall.raised(layout), "control %s: classic, its far wall double" % label)
+			check(ClassicPlan.on(layout) and ClassicPlan.raised(layout), "control %s: classic, its far wall double" % label)
 			# Its columns: a fluted shaft, marked for the see-through.
 			var pillars := 0
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 					pillars += 1
 			var shafts := arena.find_children("Shaft", "MeshInstance3D", true, false)
 			check(shafts.size() >= pillars, "%s: a marble shaft a column (%d of %d)" % [label, shafts.size(), pillars])
@@ -67,12 +67,12 @@ func test_the_halls_classic() -> bool:
 					var at := arena.to_local((shaft.get_parent() as Node3D).global_position)
 					var body := Rect2()
 					for index in layout.obstacles.size():
-						if layout.obstacle_kind(index) == RoomTemplates.PILLAR and layout.obstacles[index].has_point(Vector2(at.x, at.z)):
+						if layout.obstacle_kind(index) == PlaceKit.PILLAR and layout.obstacles[index].has_point(Vector2(at.x, at.z)):
 							body = layout.obstacles[index]
 					var size := (plinth.mesh as BoxMesh).size
 					check(body.has_area() and body.get_center().distance_to(Vector2(at.x, at.z)) <= 0.01, "%s: the column in its body's middle %s" % [label, body])
 					check(absf(size.x - body.size.x) <= 0.01 and absf(size.z - body.size.y) <= 0.01, "%s: the plinth %.2f x %.2f the body %.2f x %.2f" % [label, size.x, size.z, body.size.x, body.size.y])
-			var windows := _classic_walls(arena, label, ClassicHall.NORTH_WINDOW)
+			var windows := _classic_walls(arena, label, ClassicPlan.NORTH_WINDOW)
 			check(windows >= 1, "%s: its tall windows (%d)" % [label, windows])
 			# The far wall double height, its engaged columns.
 			var upper := arena.find_child("WallNorthUpper", true, false) as MeshInstance3D
@@ -97,13 +97,13 @@ func test_the_trimmed_rooms_in_its_order_no_double_wall() -> bool:
 		return true
 	var windows := 0
 	var bays := 0
-	for id: StringName in ClassicHall.TRIMMED:
+	for id: StringName in ClassicPlan.TRIMMED:
 		for mirrored: bool in [false, true]:
 			var label := _label(id, mirrored)
 			var arena := _arena(id, mirrored)
 			await physics_frames(1)
-			check(ClassicHall.on(arena.layout) and not ClassicHall.raised(arena.layout), "control %s: classic, no double wall" % label)
-			windows += _classic_walls(arena, label, ClassicHall.WINDOW)
+			check(ClassicPlan.on(arena.layout) and not ClassicPlan.raised(arena.layout), "control %s: classic, no double wall" % label)
+			windows += _classic_walls(arena, label, ClassicPlan.WINDOW)
 			check(arena.find_child("WallNorthUpper", true, false) == null, "%s: its far wall as the others" % label)
 			check(arena.find_children("Engaged*", "Node3D", true, false).is_empty(), "%s: no engaged column" % label)
 			# Its bays (the flats' cut, FlatsLook): kept - plaster, no abandoned
@@ -128,10 +128,10 @@ func test_the_ducts_as_they_were() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.DUCTS:
+	for id: StringName in ClassicPlan.DUCTS:
 		var arena := _arena(id, false)
 		await physics_frames(1)
-		check(not ClassicHall.on(arena.layout), "%s: not classic" % id)
+		check(not ClassicPlan.on(arena.layout), "%s: not classic" % id)
 		check(arena.find_child("ClassicWalls", true, false) == null, "%s: no frieze, no pilaster" % id)
 		for door in arena.get_doors():
 			var look := door.get_node_or_null(^"Look") as DoorLook
@@ -145,7 +145,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in ClassicHall.HALLS + ClassicHall.TRIMMED:
+	for id: StringName in ClassicPlan.HALLS + ClassicPlan.TRIMMED:
 		var arena := _arena(id, false)
 		await physics_frames(1)
 		var doors := arena.get_doors()
@@ -175,7 +175,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 			var leaves := entry.get_node_or_null(^"Leaf")
 			check(leaves != null and leaves.find_child("Vision", true, false) != null, "§8ял.9 %s: its way in's painted leaves (%s)" % [id, entry.kind])
 		# The factory's: «ЦЕХ № N», its wall's stencil.
-		if Workshops.FACTORY_FORMS.has(RoomTemplates.form_of(id)):
+		if Workshops.FACTORY_FORMS.has(PlaceKit.form_of(id)):
 			var stencil := arena.find_child("ShopStencil", true, false) as Node3D
 			check(stencil != null and String(stencil.get_meta(&"text", "")).begins_with("ЦЕХ №"), "§8ял.9 %s: its shop's number on its door" % id)
 		arena.queue_free()

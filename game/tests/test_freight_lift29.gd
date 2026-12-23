@@ -78,7 +78,7 @@ func test_a_warning_then_a_pass_then_it_is_gone() -> bool:
 	check(lift.cabin != null and lift.cabin.visible, "the cabin going by")
 	if lift.cabin != null:
 		check(lift.cabin.find_children("*", "CollisionObject3D", true, false).is_empty(), "§2 no body: it stops no one")
-		check(lift.cabin.get_node_or_null(^"Model") != null or not ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(FreightLift.CABIN_PROP).path_join("model.glb")), "the cabin's model (the author's C)")
+		check(lift.cabin.get_node_or_null(^"Model") != null or not ResourceLoader.exists(PropModels.PROPS_DIR.path_join(FreightLift.CABIN_PROP).path_join("model.glb")), "the cabin's model (the author's C)")
 		check(lift.cabin.get_node_or_null(^"Panel") != null, "its amber panel on its post (H8)")
 		var meshes := lift.cabin.find_children("*", "MeshInstance3D", true, false)
 		var cut := meshes.all(func(node: Node) -> bool:
@@ -213,7 +213,7 @@ func test_a_still_meat_proxy_its_cable_up_the_shaft() -> bool:
 	if lift == null:
 		return true
 	var load := lift.cabin.get_node(NodePath(FreightLift.LOAD_NAME))
-	var figure := load.get_node_or_null(^"Figure") as MeatProxies.Figure
+	var figure := load.get_node_or_null(^"Figure") as MeatProxyLook.Figure
 	check(figure != null, "its figure")
 	var cable := load.get_node_or_null(^"FigureCable") as MeshInstance3D
 	check(cable != null, "its cable up the shaft")
@@ -339,7 +339,7 @@ func test_the_things_are_the_story_s() -> bool:
 	check_eq(kinds, ["car_seat", "drip_stand", "headlights"], "§4 the story's things only")
 	for kind: Array in FreightLift.REALITY:
 		if String(kind[1]) != "":
-			check(ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(String(kind[1])).path_join("model.glb")), "its ready prop: %s" % kind[1])
+			check(ResourceLoader.exists(PropModels.PROPS_DIR.path_join(String(kind[1])).path_join("model.glb")), "its ready prop: %s" % kind[1])
 	var warm := FreightLift.REALITY_WARM
 	check(warm.h < 0.1 and warm.s < 0.5, "reality's palette warm and pale: %s" % warm)
 	return true

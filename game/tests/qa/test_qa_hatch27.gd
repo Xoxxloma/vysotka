@@ -21,7 +21,7 @@ static func _rooms() -> Array[StringName]:
 			for id: StringName in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out

@@ -34,7 +34,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	var line := overlay.hud.find_child("RoomLine", true, false) as Control
 	check(line != null and not line.text.is_empty(), "control: the room line is shown")
 	var camera := tree.root.get_camera_3d()
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		waves.stop()
 		arena.build(RoomTemplates.make(id, false))
 		# As main.gd does for every room: the camera goes as far as this room lets it.

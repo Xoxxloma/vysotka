@@ -100,7 +100,7 @@ func test_the_queue_three_in_line_by_their_goods() -> bool:
 	check_eq(with_her.size(), 2, "35.7 the queue three: the woman and two silent")
 	var names: Array[String] = []
 	var spots: Array[Vector3] = [who.position]
-	var doorways := PlaceLook.doorways(who.layout)
+	var doorways := PlaceKit.doorways(who.layout)
 	for node in with_her:
 		var figure := node as CharacterVisual
 		names.append(String(figure.model_name))

@@ -23,8 +23,8 @@ func test_every_kit_a_room_names_is_there() -> bool:
 	for layout in _layouts():
 		for index in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(index))
-			if kind.begins_with(PlaceRooms.KIT_PREFIX):
-				check(Kit.scene_of(kind.trim_prefix(PlaceRooms.KIT_PREFIX)) != null, "%s: kit %s" % [layout.id, kind])
+			if kind.begins_with(PropScale.KIT_PREFIX):
+				check(Kit.scene_of(kind.trim_prefix(PropScale.KIT_PREFIX)) != null, "%s: kit %s" % [layout.id, kind])
 		for item in layout.decor:
 			if item.get("kind") == "kit":
 				check(Kit.scene_of(String(item["kit"])) != null, "%s: kit %s" % [layout.id, item["kit"]])
@@ -72,7 +72,7 @@ func test_covers_break_and_the_landmarks_do_not() -> bool:
 			var kind := String(layout.obstacle_kind(index))
 			if layout.obstacle_break(index) == RoomLayout.BREAK_COVER:
 				covers += 1
-			if kind == "props:chandelier_fallen" or kind.ends_with("stage") or kind == String(RoomTemplates.PILLAR) or kind == String(PlaceRooms.SCAFFOLD):
+			if kind == "props:chandelier_fallen" or kind.ends_with("stage") or kind == String(PlaceKit.PILLAR) or kind == String(PlaceRooms.SCAFFOLD):
 				check_eq(layout.obstacle_break(index), RoomLayout.BREAK_BEARING, "§3 %s: %s is bearing" % [layout.id, kind])
 		check(covers >= Assemblies.MIN_BREAKING, "§3 R-75 %s: covers that break: %d" % [layout.id, covers])
 	return true
@@ -144,7 +144,7 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 	for layout in _layouts():
 		var kits: Array[String] = []
 		for index in layout.obstacles.size():
-			kits.append(String(layout.obstacle_kind(index)).trim_prefix(PlaceRooms.KIT_PREFIX))
+			kits.append(String(layout.obstacle_kind(index)).trim_prefix(PropScale.KIT_PREFIX))
 		for item in layout.decor:
 			if item.get("kind") == "kit":
 				kits.append(String(item["kit"]))
@@ -157,7 +157,7 @@ func test_every_room_has_the_future_and_the_housekeeper() -> bool:
 ## room too, plain and mirrored, on a wall clear of its hatch and its ways in.
 func test_the_rest_room_has_the_housekeepers_eye() -> bool:
 	for mirrored: bool in [false, true]:
-		var layout := RoomTemplates.make(RoomTemplates.TIER_REST, mirrored)
+		var layout := RoomTemplates.make(PlaceKit.TIER_REST, mirrored)
 		var eyes := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kit", "") == "upravdom_eye")
 		check_eq(eyes.size(), 1, "§8е.6 the rest room%s: the Housekeeper's eye" % (" mirrored" if mirrored else ""))
 		for eye: Dictionary in eyes:

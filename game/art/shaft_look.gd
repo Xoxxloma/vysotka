@@ -138,9 +138,6 @@ const FURNACE_MOLTEN_ENERGY := 2.6
 const FURNACE_SPARK := Color(1.0, 0.62, 0.25)
 const SPARKS := 36
 static var _molten_map: ImageTexture
-## The edge: its stripes, how wide and high round the hole.
-const MARK_YELLOW := Color(0.55, 0.47, 0.16)
-const MARK_BLACK := Color(0.08, 0.08, 0.09)
 const MARK_STRIPE := 0.5
 const MARK_WIDTH := 0.28
 const MARK_HEIGHT := 0.1
@@ -169,8 +166,8 @@ static func _furnace(hole: Rect2, top: float) -> Node3D:
 
 ## The furnace's curb of yellow-black stripes round the hole, outside it.
 static func _furnace_curb(edge: Node3D, hole: Rect2, top: float) -> void:
-	var yellow := _mark_paint(MARK_YELLOW)
-	var black := _mark_paint(MARK_BLACK)
+	var yellow := _mark_paint(RoomKit.MARK_YELLOW)
+	var black := _mark_paint(RoomKit.MARK_BLACK)
 	var half := hole.size * 0.5
 	var centre := hole.get_center()
 	for side: Vector2 in SIDES:
@@ -418,8 +415,8 @@ static func frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], r
 ## The yellow-black band round the frame on its `open` sides - stripes
 ## LIFT_STRIPE long across it, the workshops' markings (MARKINGS_GROUP).
 static func _band(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2]) -> void:
-	var yellow := _mark_paint(MARK_YELLOW)
-	var black := _mark_paint(MARK_BLACK)
+	var yellow := _mark_paint(RoomKit.MARK_YELLOW)
+	var black := _mark_paint(RoomKit.MARK_BLACK)
 	var half := hole.size * 0.5
 	var out := ANGLE_WIDTH + LIFT_BAND
 	for side in open:

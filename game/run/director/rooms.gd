@@ -320,7 +320,7 @@ func _decree_places(slot: Dictionary) -> Array[StringName]:
 ## The room's place {template, mirrored, path}: a fighting room's from the path's pool (marked used), an
 ## event's, a boss's, a rest's.
 func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, decree_places: Array[StringName]) -> Dictionary:
-	var pick := {"template": RoomTemplates.TIER_REST, "mirrored": false, "path": d.run.path}
+	var pick := {"template": PlaceKit.TIER_REST, "mirrored": false, "path": d.run.path}
 	if Tiers.FIGHTING.has(type):
 		# §8с.13: a room with no machines (the sewing hall) only on an even fighting
 		# place - the odd ones keep their machines.
@@ -334,11 +334,11 @@ func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, dec
 	elif type == Tiers.BOSS and not def.base:
 		pick["template"] = _upper_boss_template()
 	elif type == Tiers.BOSS:
-		pick["template"] = _template_const(&"TIER_BOSS", RoomTemplates.TIER_REST)
+		pick["template"] = _template_const(&"TIER_BOSS", PlaceKit.TIER_REST)
 	else:
 		# §8с.4: tier 2's rests are the rest room set as the workshops, tier 3's as the
 		# institution (RoomTemplates.tier_prefix: "" on tier 1).
-		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(_template_const(&"TIER_REST", RoomTemplates.TIER_REST)))
+		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(_template_const(&"TIER_REST", PlaceKit.TIER_REST)))
 	return pick
 
 

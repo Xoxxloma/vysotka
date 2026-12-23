@@ -38,7 +38,7 @@ func _begin(persona: StringName = Boss.CONCIERGE, phase: int = 1) -> Boss:
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(0.0, 4.0)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	_arena = Arena.new()
 	_arena.layout = layout
 	add_node(_arena)

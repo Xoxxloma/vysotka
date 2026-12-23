@@ -77,7 +77,7 @@ static func knob(key: StringName) -> float:
 
 ## The room's kind: the rehearsal hall's, else plain.
 static func room_kind(place: RoomLayout) -> StringName:
-	return REHEARSAL if place != null and RoomTemplates.form_of(place.id) == REHEARSAL_FORM else PLAIN
+	return REHEARSAL if place != null and PlaceKit.form_of(place.id) == REHEARSAL_FORM else PLAIN
 
 
 ## The palace's draw does not hang on its path.

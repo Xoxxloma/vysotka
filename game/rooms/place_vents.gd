@@ -70,20 +70,20 @@ static func vent_ducts() -> RoomLayout:
 		# The floor of the duct broke through in the riser's chamber (a hole, as a hatch), in its corner against two
 		# walls: a full way off the west mass (its beacon's cap would stand over the cut on the mass's edge; no 0.5-1.6 m
 		# gap to trap a body), against the chamber's south mass.
-		[EnvTarget.KIND_HATCH, Rect2(7.7, -5.5, 1.5, 1.5)],
+		[RoomLayout.HAZARD_HATCH, Rect2(7.7, -5.5, 1.5, 1.5)],
 		# On the collector's far wall at its west end (on a mass's face it and its beacon would stand over the cut;
 		# the riser's chamber's far wall holds the net's medium assembly).
-		[EnvTarget.KIND_PANEL, Vector2(-11.0, -11.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-11.0, -11.0)],
 	])
 	set_ways(layout, [
 		# A grate of the far wall; the grates of the ducts' far sides, two near the hero's chamber, one in the east
 		# branch (a way in facing the near wall is a vent); the side walls broken through.
-		[Vector2(-7.0, -11.0), EntryPoint.KIND_VENT],
-		[Vector2(-4.5, 5.4), EntryPoint.KIND_VENT],
-		[Vector2(4.5, 5.4), EntryPoint.KIND_VENT],
-		[Vector2(6.0, -2.0), EntryPoint.KIND_VENT],
-		[Vector2(-13.0, -4.0), EntryPoint.KIND_BREACH],
-		[Vector2(13.0, 3.0), EntryPoint.KIND_BREACH],
+		[Vector2(-7.0, -11.0), RoomLayout.ENTRY_VENT],
+		[Vector2(-4.5, 5.4), RoomLayout.ENTRY_VENT],
+		[Vector2(4.5, 5.4), RoomLayout.ENTRY_VENT],
+		[Vector2(6.0, -2.0), RoomLayout.ENTRY_VENT],
+		[Vector2(-13.0, -4.0), RoomLayout.ENTRY_BREACH],
+		[Vector2(13.0, 3.0), RoomLayout.ENTRY_BREACH],
 	])
 	_vent_ducts_look(layout)
 	return layout
@@ -141,8 +141,8 @@ static func vent_box() -> RoomLayout:
 		[Rect2(-13.0, 2.6, 6.0, 1.2), DUCT, 0.0],
 		# Columns of the frame in the open south part: bearing, a pair about the axis, corner to corner with the
 		# camp's place.
-		[Rect2(-4.8, 4.7, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(3.6, 4.7, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-4.8, 4.7, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(3.6, 4.7, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# §8д.3: the guides' camp and what they dragged out of the ducts are assemblies - one large place in the
 	# south-east corner (by the riser the doors and the shaft leave no room without a trap gap), one medium by the
@@ -172,17 +172,17 @@ static func vent_box() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(1.0, 6.5), "height": 2.7, "energy": 3.5, "angle": 50.0},
 	] as Array[Dictionary])
 	set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(13.0, -5.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(13.0, -5.0)],
 		# The guides' fire by their camp.
-		[EnvTarget.KIND_BARREL, Vector2(7.0, 1.5)],
+		[RoomLayout.HAZARD_BARREL, Vector2(7.0, 1.5)],
 	])
 	set_ways(layout, [
-		[Vector2(-9.5, -10.0), EntryPoint.KIND_VENT],
+		[Vector2(-9.5, -10.0), RoomLayout.ENTRY_VENT],
 		# The holes cut into the ducts: the ambush, in the middle of the room.
-		[Vector2(-9.5, -3.4), EntryPoint.KIND_VENT],
-		[Vector2(8.5, -1.2), EntryPoint.KIND_VENT],
-		[Vector2(-13.0, 6.5), EntryPoint.KIND_BREACH],
-		[Vector2(13.0, 4.5), EntryPoint.KIND_BREACH],
+		[Vector2(-9.5, -3.4), RoomLayout.ENTRY_VENT],
+		[Vector2(8.5, -1.2), RoomLayout.ENTRY_VENT],
+		[Vector2(-13.0, 6.5), RoomLayout.ENTRY_BREACH],
+		[Vector2(13.0, 4.5), RoomLayout.ENTRY_BREACH],
 	])
 	# §8г.20: the bare concrete itself, no patches (they read as tiles).
 	layout.floor_patches = [] as Array[Dictionary]
@@ -255,18 +255,18 @@ static func tech_floor() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(11.0, -4.0), "height": 2.4, "energy": 4.0, "angle": 50.0},
 	] as Array[Dictionary])
 	set_hazards(layout, [
-		[EnvTarget.KIND_PIPE, Vector2(-14.0, -7.5)],
-		[EnvTarget.KIND_PANEL, Vector2(14.0, 1.8)],
-		[EnvTarget.KIND_BARREL, Vector2(-6.5, 6.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(-14.0, -7.5)],
+		[RoomLayout.HAZARD_PANEL, Vector2(14.0, 1.8)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-6.5, 6.0)],
 	])
 	set_ways(layout, [
 		# (East of the pump room's place.)
-		[Vector2(-6.2, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(-6.2, -9.0), RoomLayout.ENTRY_VENT],
 		# Out of the casing in the middle: the ambush.
-		[Vector2(0.0, 0.6), EntryPoint.KIND_VENT],
-		[Vector2(-14.0, 2.5), EntryPoint.KIND_BREACH],
+		[Vector2(0.0, 0.6), RoomLayout.ENTRY_VENT],
+		[Vector2(-14.0, 2.5), RoomLayout.ENTRY_BREACH],
 		# §8г.20: no flat's door here - the pump room's wall broken through.
-		[Vector2(14.0, -2.5), EntryPoint.KIND_BREACH],
+		[Vector2(14.0, -2.5), RoomLayout.ENTRY_BREACH],
 	])
 	# §8г.20: the bare concrete itself, no patches (they read as tiles).
 	layout.floor_patches = [] as Array[Dictionary]

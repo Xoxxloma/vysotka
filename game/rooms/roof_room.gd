@@ -38,10 +38,10 @@ const GAPS: Array[Rect2] = [
 const WALL_OVER := 0.02
 ## The ways in (EntryPoint kinds): the stair housings' doors, the side walls' hatches.
 const WAYS: Array = [
-	[Vector2(-9.8, -5.0), EntryPoint.KIND_DOOR],
-	[Vector2(9.8, -5.0), EntryPoint.KIND_DOOR],
-	[Vector2(-12.0, 3.0), EntryPoint.KIND_CHUTE],
-	[Vector2(12.0, 3.0), EntryPoint.KIND_CHUTE],
+	[Vector2(-9.8, -5.0), RoomLayout.ENTRY_DOOR],
+	[Vector2(9.8, -5.0), RoomLayout.ENTRY_DOOR],
+	[Vector2(-12.0, 3.0), RoomLayout.ENTRY_CHUTE],
+	[Vector2(12.0, 3.0), RoomLayout.ENTRY_CHUTE],
 ]
 ## Where a wave stands when it does not come from the world.
 const ENEMY_SPAWNS: Array[Vector2] = [

@@ -112,7 +112,7 @@ static func relight(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
 ## too short to reach the floor (no pool of light there but the chandeliers').
 static func sconces(look: Node3D, layout: RoomLayout) -> int:
 	var half := layout.size * 0.5
-	var openings := PlaceLook.doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	var windows := ClassicHall.windows_of(layout)
 	var placed := 0
 	# [wall, its middle, along it, the way into the room]
@@ -136,7 +136,7 @@ static func sconces(look: Node3D, layout: RoomLayout) -> int:
 			light.omni_range = SCONCE_RANGE
 			light.light_specular = 0.0
 			light.shadow_enabled = false
-			light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+			light.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 			var spot := at + inward * SCONCE_OUT
 			light.position = Vector3(spot.x, SCONCE_HIGH, spot.y)
 			look.add_child(light)
@@ -151,6 +151,6 @@ static func _sconce_fits(layout: RoomLayout, at: Vector2, offset: float, opening
 		if way.distance_to(at) < Door.WIDTH * 0.5 + SCONCE_CLEAR:
 			return false
 	for window: float in windows:
-		if absf(window - offset) < ClassicHall.WINDOW.x * 0.5 + SCONCE_CLEAR:
+		if absf(window - offset) < ClassicPlan.WINDOW.x * 0.5 + SCONCE_CLEAR:
 			return false
 	return layout.shaft.grow(SCONCE_CLEAR).has_point(at) == false

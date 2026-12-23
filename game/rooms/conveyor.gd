@@ -157,7 +157,7 @@ func _build() -> void:
 		for index in stripes:
 			var rail_size := way.abs() * piece + across.abs() * RAIL + Vector3(0.0, TOP + 0.06, 0.0)
 			var at := way * (-half_length + (float(index) + 0.5) * piece) + across * side * (half_width - RAIL * 0.5) + Vector3(0.0, (TOP + 0.06) * 0.5, 0.0)
-			var rail := _box("Rail", rail_size, at, ShaftLook.MARK_YELLOW if index % 2 == 0 else ShaftLook.MARK_BLACK)
+			var rail := _box("Rail", rail_size, at, RoomKit.MARK_YELLOW if index % 2 == 0 else RoomKit.MARK_BLACK)
 			rail.add_to_group(ShaftLook.MARKINGS_GROUP)
 			add_child(rail)
 	# The rollers at its two ends, across it.
@@ -188,8 +188,8 @@ func _build() -> void:
 ## Its look of the sections on the floor (LINE_MODEL, END_MODEL), its belts' ribs running (RIB_SHADER), its
 ## riding parts; false without their files.
 func _build_model() -> bool:
-	var line := ObstacleLook.scene_of(LINE_MODEL)
-	var end := ObstacleLook.scene_of(END_MODEL)
+	var line := PropModels.scene_of(LINE_MODEL)
+	var end := PropModels.scene_of(END_MODEL)
 	if line == null or end == null:
 		return false
 	var way := Vector3(along.x, 0.0, along.y)
@@ -246,7 +246,7 @@ func _section(look: Node3D, scene: PackedScene, at: Vector3, scale: Vector3) -> 
 func _add_parts(look: Node3D) -> void:
 	var scenes: Array[PackedScene] = []
 	for name in PARTS:
-		var scene := ObstacleLook.scene_of(name)
+		var scene := PropModels.scene_of(name)
 		if scene != null:
 			scenes.append(scene)
 	if scenes.is_empty():
@@ -257,11 +257,11 @@ func _add_parts(look: Node3D) -> void:
 	var count := maxi(floori(run / PART_EVERY), 1)
 	for index in count:
 		var name: String = PARTS[index % PARTS.size()] if scenes.size() == PARTS.size() else PARTS[0]
-		var scene := ObstacleLook.scene_of(name)
+		var scene := PropModels.scene_of(name)
 		if scene == null:
 			scene = scenes[0]
 			name = PARTS[0]
-		var box := ObstacleLook.bounds_of(name)
+		var box := PropModels.bounds_of(name)
 		var size := PART_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
 		var holder := Node3D.new()
 		holder.name = "Part%d" % index

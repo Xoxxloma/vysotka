@@ -51,7 +51,7 @@ const AUDIENCE_MOST := 130
 
 ## True when `layout` is the auditorium (tier 4's, mirrored, or the bare form).
 static func is_auditorium(layout: RoomLayout) -> bool:
-	return layout != null and String(RoomTemplates.form_of(layout.id)).begins_with(AUDITORIUM)
+	return layout != null and String(PlaceKit.form_of(layout.id)).begins_with(AUDITORIUM)
 
 
 ## A fresh layout of `form` (one of IDS); `mirrored` flips it left-right.
@@ -83,7 +83,7 @@ static func _auditorium() -> RoomLayout:
 	] as Array[Vector2])
 	var things: Array = [[STAGE_RECT, STAGE, 0.0]]
 	for at in COLUMNS:
-		things.append([Rect2(at, Vector2(COLUMN, COLUMN)), RoomTemplates.PILLAR, 0.0])
+		things.append([Rect2(at, Vector2(COLUMN, COLUMN)), PlaceKit.PILLAR, 0.0])
 	PlaceKit.add_things(layout, things)
 	_parapets(layout)
 	layout.drops.assign(PITS)
@@ -93,13 +93,13 @@ static func _auditorium() -> RoomLayout:
 	])
 	PlaceKit.set_ways(layout, [
 		# The prompter's door in the west wing by the stage.
-		[Vector2(-11.5, -10.0), EntryPoint.KIND_DOOR],
+		[Vector2(-11.5, -10.0), RoomLayout.ENTRY_DOOR],
 		# The benoir's doors between the boxes.
-		[Vector2(-14.0, 1.75), EntryPoint.KIND_DOOR],
-		[Vector2(14.0, 1.75), EntryPoint.KIND_DOOR],
+		[Vector2(-14.0, 1.75), RoomLayout.ENTRY_DOOR],
+		[Vector2(14.0, 1.75), RoomLayout.ENTRY_DOOR],
 		# The south doors, between the balcony's columns.
-		[Vector2(-8.0, 10.0), EntryPoint.KIND_DOOR],
-		[Vector2(8.0, 10.0), EntryPoint.KIND_DOOR],
+		[Vector2(-8.0, 10.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(8.0, 10.0), RoomLayout.ENTRY_DOOR],
 	])
 	# The ball floor wall to wall (its look the palace's).
 	layout.floor_patches = [{"rect": layout.bounds(), "surface": "parquet", "whole": true}] as Array[Dictionary]
@@ -120,7 +120,7 @@ static func _parapets(layout: RoomLayout) -> void:
 				var z := run.x + PARAPET_SECTION * 0.5 * piece
 				var x := -SIZE.x * 0.5 if side < 0.0 else SIZE.x * 0.5 - deep
 				layout.obstacles.append(Rect2(x, z, deep, PARAPET_SECTION * 0.5))
-				layout.obstacle_kinds.append(StringName(PlaceKit.KIT_PREFIX + String(PARAPET_KIT)))
+				layout.obstacle_kinds.append(StringName(PropScale.KIT_PREFIX + String(PARAPET_KIT)))
 				layout.obstacle_yaws.append(90.0 * side)
 				layout.obstacle_breaks.append(RoomLayout.BREAK_BEARING)
 				layout.obstacle_scales.append(scale)
@@ -209,7 +209,7 @@ static func audience(layout: RoomLayout) -> Array[Dictionary]:
 ## inward (into the room)} - west then east, north to south.
 static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var kind := StringName(PlaceKit.KIT_PREFIX + String(PARAPET_KIT))
+	var kind := StringName(PropScale.KIT_PREFIX + String(PARAPET_KIT))
 	var sections: Array[Rect2] = []
 	for index in layout.obstacles.size():
 		if layout.obstacle_kind(index) != kind:
@@ -249,8 +249,8 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 const PASSPORT: Dictionary = {
 	"themes": [],
 	"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["parquet", "palace_parquet", "palace_marble"],
-	"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR],
-	"obstacles": [STAGE, RoomTemplates.PILLAR, &"kit:palace_box_parapet"],
+	"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR],
+	"obstacles": [STAGE, PlaceKit.PILLAR, &"kit:palace_box_parapet"],
 	"kits": ["palace_box_parapet", "upravdom_eye", "loudspeaker"],
 	"models": [],
 	"hazards": [],

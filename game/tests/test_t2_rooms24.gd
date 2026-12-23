@@ -12,7 +12,7 @@ var _fell: Array[int] = []
 func _kinds(layout: RoomLayout, kit: String) -> int:
 	var count := 0
 	for index in layout.obstacles.size():
-		if String(layout.obstacle_kind(index)) == Assemblies.PREFIX + kit:
+		if String(layout.obstacle_kind(index)) == PropScale.KIT_PREFIX + kit:
 			count += 1
 	return count
 
@@ -79,7 +79,7 @@ func test_the_workshops_look() -> bool:
 		check(_decor(duct, "wainscot").is_empty(), "%s: no two-tone walls" % id)
 		check(_decor(duct, "kit", "truss_run").is_empty(), "%s: no trusses" % id)
 	check(PlaceLook.AISLE_YELLOW.v < 0.6, "§8яв.6 the yellow muted: value %.2f" % PlaceLook.AISLE_YELLOW.v)
-	check(ShaftLook.MARK_YELLOW.v < 0.6, "the edges' yellow muted: value %.2f" % ShaftLook.MARK_YELLOW.v)
+	check(RoomKit.MARK_YELLOW.v < 0.6, "the edges' yellow muted: value %.2f" % RoomKit.MARK_YELLOW.v)
 	return true
 
 
@@ -172,7 +172,7 @@ func test_the_belt_s_rails_are_yellow_and_black() -> bool:
 		check(rail.is_in_group(ShaftLook.MARKINGS_GROUP), "the workshops' markings")
 		var material := ((rail as MeshInstance3D).mesh as BoxMesh).material as StandardMaterial3D
 		colours[material.albedo_color] = true
-	check(colours.has(ShaftLook.MARK_YELLOW) and colours.has(ShaftLook.MARK_BLACK), "yellow and black: %s" % [colours.keys()])
+	check(colours.has(RoomKit.MARK_YELLOW) and colours.has(RoomKit.MARK_BLACK), "yellow and black: %s" % [colours.keys()])
 	return true
 
 
@@ -234,7 +234,7 @@ func test_the_sewing_hall_s_lanes() -> bool:
 		check_eq(_kinds(hall, "sewing_row") + _kinds(hall, "sewing_row_fallen"), 9, "§8яв.4 its rows of sewing machines")
 		var rows: Array[Rect2] = []
 		for index in hall.obstacles.size():
-			if [Assemblies.PREFIX + "sewing_row", Assemblies.PREFIX + "sewing_row_fallen"].has(String(hall.obstacle_kind(index))):
+			if [PropScale.KIT_PREFIX + "sewing_row", PropScale.KIT_PREFIX + "sewing_row_fallen"].has(String(hall.obstacle_kind(index))):
 				rows.append(hall.obstacles[index])
 		# Lanes 2.5 m or more, the ways across 2.2 m or more.
 		for a in rows:
@@ -284,11 +284,11 @@ func test_the_way_in_is_the_checkpoint() -> bool:
 
 
 func test_the_rests_in_the_middle_are_the_locker_room() -> bool:
-	var rest_id := StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST))
+	var rest_id := StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST))
 	var seen := {}
 	for seed in 8:
 		var layout := RoomTemplates.make(rest_id, seed % 2 == 1, AssemblyPicks.new(), seed)
-		check_eq(layout.themes[0], Assemblies.LOCKERS, "§8яв.6а the locker room's theme first")
+		check_eq(layout.themes[0], Kit.LOCKERS, "§8яв.6а the locker room's theme first")
 		for row: Dictionary in layout.assemblies:
 			seen[String(row["name"])] = true
 		check_eq(_kinds(layout, "turnstiles"), 0, "no turnstiles in it")

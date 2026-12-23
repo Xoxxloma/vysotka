@@ -354,10 +354,10 @@ func _make_piece() -> Node3D:
 	holder.position.y = FALL_FROM
 	var models := BIG_MODELS if radius >= BIG_FROM else SMALL_MODELS
 	var name_of := models[absi(hash(at)) % models.size()]
-	var scene := ObstacleLook.scene_of(name_of)
+	var scene := PropModels.scene_of(name_of)
 	if scene != null:
 		var model := scene.instantiate() as Node3D
-		var box := ObstacleLook.bounds_of(name_of)
+		var box := PropModels.bounds_of(name_of)
 		var scale := minf(_side() / maxf(maxf(box.size.x, box.size.z), 0.01), _height() * 1.6 / maxf(box.size.y, 0.01))
 		var turn := Node3D.new()
 		turn.rotation.y = float(absi(hash(at * 3.0)) % 360) * PI / 180.0

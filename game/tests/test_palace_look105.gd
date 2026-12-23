@@ -26,7 +26,7 @@ func _places() -> Array[StringName]:
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.tier_pool(path, 4):
 			# The forms of tier 1's (a room of its own lays its own).
-			if String(id).begins_with(RoomTemplates.T4_PREFIX) and RoomTemplates.FIGHT_IDS.has(RoomTemplates.form_of(id)) and not out.has(id):
+			if String(id).begins_with(PlaceKit.T4_PREFIX) and RoomForms.FIGHT_IDS.has(PlaceKit.form_of(id)) and not out.has(id):
 				out.append(id)
 	return out
 
@@ -71,10 +71,10 @@ func test_every_place_is_set_as_the_palace() -> bool:
 			var kits := 0
 			for index in layout.obstacles.size():
 				var kind := String(layout.obstacle_kind(index))
-				check(KINDS.has(StringName(kind)) or kind.begins_with(PlaceRooms.KIT_PREFIX + "palace_"), "%s: no thing of tier 1: %s" % [label, kind])
-				if kind.begins_with(PlaceRooms.KIT_PREFIX):
+				check(KINDS.has(StringName(kind)) or kind.begins_with(PropScale.KIT_PREFIX + "palace_"), "%s: no thing of tier 1: %s" % [label, kind])
+				if kind.begins_with(PropScale.KIT_PREFIX):
 					kits += 1
-					var block := Kit.block_of(kind.trim_prefix(PlaceRooms.KIT_PREFIX))
+					var block := Kit.block_of(kind.trim_prefix(PropScale.KIT_PREFIX))
 					var rect := layout.obstacles[index]
 					check(rect.size.is_equal_approx(block) or rect.size.is_equal_approx(Vector2(block.y, block.x)), "%s: %s's body its kit's block" % [label, kind])
 					var half := layout.size * 0.5
@@ -102,7 +102,7 @@ func test_the_forms_things_become_the_palace_s() -> bool:
 	var plain := RoomTemplates.make(&"courtyard", false, AssemblyPicks.new(), 7)
 	check_eq(court.obstacles, plain.obstacles, "the courtyard's heaps keep their bodies")
 	for index in court.obstacles.size():
-		check_eq(court.obstacle_kind(index), RoomTemplates.PILLAR, "a heap of junk a marble column")
+		check_eq(court.obstacle_kind(index), PlaceKit.PILLAR, "a heap of junk a marble column")
 	return true
 
 
@@ -121,7 +121,7 @@ func test_the_colours_by_tier4_1_0() -> bool:
 	check(gilt.h >= GILT_HUE.x and gilt.h <= GILT_HUE.y and gilt.s >= GILT_SAT.x and gilt.s <= GILT_SAT.y and gilt.v <= GILT_VALUE, "§1.0: the gilt muted: %s (h %.3f s %.2f v %.2f)" % [gilt, gilt.h, gilt.s, gilt.v])
 	check(not (gilt.h >= 0.1 and gilt.h <= 0.145 and gilt.s >= 0.6 and gilt.v >= 0.6), "§1.0: not the three's ochre")
 	for surface: String in FLOORS:
-		var texture := load(PlaceLook.FLOOR_DIR + PlaceLook.SURFACES[surface]) as Texture2D
+		var texture := load(RoomKit.FLOOR_DIR + PlaceLook.SURFACES[surface]) as Texture2D
 		check(texture != null, "control: %s's picture" % surface)
 		if texture == null:
 			continue
@@ -193,7 +193,7 @@ func test_a_palace_room_s_look() -> bool:
 		check(not doors.is_empty(), "control: %s has doors" % id)
 		for door in doors:
 			var look := door.get_node_or_null(^"Look")
-			if ObstacleLook.scene_of(DoorLook.PALACE_DOOR) != null:
+			if PropModels.scene_of(DoorLook.PALACE_DOOR) != null:
 				check(look != null and str(look.get_meta(DoorLook.LOOK_META, "")) == DoorLook.PALACE_DOOR, "%s: its door the palace's dark wood" % id)
 		var ways := 0
 		for node in arena.find_children("*", "", true, false):

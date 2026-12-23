@@ -67,7 +67,7 @@ func test_its_model_size_clips_and_torch() -> bool:
 	if look.torch_light != null:
 		var colour := look.torch_light.light_color
 		check(colour.h > 0.55 and colour.h < 0.65 and colour.s <= 0.34, "§8як.14 a cold white-blue: h %.2f s %.2f" % [colour.h, colour.s])
-		check(look.torch_light.light_cull_mask == RoomLook.PLAIN_LAMP_CULL, "R-76: it lights the floor, not the figures")
+		check(look.torch_light.light_cull_mask == RoomKit.PLAIN_LAMP_CULL, "R-76: it lights the floor, not the figures")
 	return true
 
 

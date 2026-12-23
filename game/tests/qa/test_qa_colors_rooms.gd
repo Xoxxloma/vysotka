@@ -4,10 +4,10 @@
 extends "res://tests/qa/qa_colors.gd"
 
 func test_the_props_wear_no_red_teal_or_violet() -> bool:
-	var names := ObstacleLook.available_props()
+	var names := PropModels.available_props()
 	check(not names.is_empty(), "control: the props load")
 	for name: String in names:
-		var scene := load(ObstacleLook.model_path(name)) as PackedScene
+		var scene := load(PropModels.model_path(name)) as PackedScene
 		if scene == null:
 			check(false, "control: the model of %s loads" % name)
 			continue
@@ -139,7 +139,7 @@ func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
 	no_hit_stop()
 	await stage()
 	var seen := 0
-	for id: StringName in [&"kitchen_v2", RoomTemplates.TIER_REST, &"gallery_v2", &"corridor_t"]:
+	for id: StringName in [&"kitchen_v2", PlaceKit.TIER_REST, &"gallery_v2", &"corridor_t"]:
 		for dress_seed in 3:
 			var layout := RoomTemplates.make(id, false, null, dress_seed)
 			layout.dress_seed = hash([2704, dress_seed, id])

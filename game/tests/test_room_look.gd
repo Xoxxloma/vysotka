@@ -43,7 +43,7 @@ func test_without_the_art_the_room_is_the_grey_room() -> bool:
 	var arena := _arena(&"open", false, false)
 	await physics_frames(1)
 	var geometry := arena.get_node(^"Geometry")
-	check(geometry.get_node_or_null(NodePath(RoomLook.LOOK_NAME)) == null, "nothing is added")
+	check(geometry.get_node_or_null(NodePath(RoomKit.LOOK_NAME)) == null, "nothing is added")
 	for door in arena.get_doors():
 		check(door.get_node_or_null(NodePath(DoorLook.NAME)) == null, "the doors stay plain")
 	var pit := geometry.get_node(^"Shaft/Pit") as MeshInstance3D
@@ -92,7 +92,7 @@ func test_the_dressed_room() -> bool:
 	var arena := _arena(&"courtyard", false, true)
 	await physics_frames(1)
 	var geometry := arena.get_node(^"Geometry")
-	var look := geometry.get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+	var look := geometry.get_node_or_null(NodePath(RoomKit.LOOK_NAME))
 	check(look != null, "the look is added")
 	if look == null:
 		return true
@@ -105,17 +105,17 @@ func test_the_dressed_room() -> bool:
 	check(paint != null and paint.albedo_texture != null, "the walls are painted with the picture")
 	# Q-34: each tube's light on the room and its twin on the figures alone.
 	var all_lights := look.find_children("*", "OmniLight3D", false, false)
-	var lights := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask != RoomLook.FIGURES_ONLY)
-	var twins := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask == RoomLook.FIGURES_ONLY)
+	var lights := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask != RoomKit.FIGURES_ONLY)
+	var twins := all_lights.filter(func(light: Node) -> bool: return (light as Light3D).light_cull_mask == RoomKit.FIGURES_ONLY)
 	var tubes := look.find_children("NeonTube*", "MeshInstance3D", false, false)
 	check(tubes.size() >= 2 and tubes.size() == lights.size(), "a light to every neon tube, two at least: %d, %d" % [tubes.size(), lights.size()])
 	check_eq(twins.size(), lights.size(), "Q-34 a twin on the figures to every tube's light")
-	check(lights.all(func(light: Node) -> bool: return (light as Light3D).light_cull_mask & RoomLook.FIGURES_ONLY == 0), "Q-34 the tubes' own light on the room, not the figures")
+	check(lights.all(func(light: Node) -> bool: return (light as Light3D).light_cull_mask & RoomKit.FIGURES_ONLY == 0), "Q-34 the tubes' own light on the room, not the figures")
 	var shadowed := 0
 	for node in lights:
 		if (node as Light3D).shadow_enabled:
 			shadowed += 1
-	check(shadowed <= RoomLook.SHADOWED_TUBES, "few lights cast shadows: %d" % shadowed)
+	check(shadowed <= RoomMounts.SHADOWED_TUBES, "few lights cast shadows: %d" % shadowed)
 	# The tubes and the cut of the walls cast no shadow (the junk on the obstacles does).
 	for node in look.find_children("*", "MeshInstance3D", false, false):
 		var mesh := node as MeshInstance3D
@@ -130,13 +130,13 @@ func test_the_dressed_room() -> bool:
 	# Q-34: the moon on the room, the figures' own moon a share of it; the floor's
 	# fill from above on no figure, its energy the F1 knob's, live.
 	var moon := stage.get_node_or_null(^"KeyLight") as DirectionalLight3D
-	check(moon != null and moon.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the moon lights the room, not the figures")
+	check(moon != null and moon.light_cull_mask & RoomKit.FIGURES_ONLY == 0, "Q-34 the moon lights the room, not the figures")
 	var figure_moon := stage.get_node_or_null(^"FigureMoon") as DirectionalLight3D
-	check(figure_moon != null and figure_moon.light_cull_mask == RoomLook.FIGURES_ONLY, "Q-34 the figures' moon lights them alone")
+	check(figure_moon != null and figure_moon.light_cull_mask == RoomKit.FIGURES_ONLY, "Q-34 the figures' moon lights them alone")
 	if moon != null and figure_moon != null:
 		check(is_equal_approx(figure_moon.light_energy, moon.light_energy * Tuning.f(RoomLook.FIGURE_MOON_KEY, RoomLook.FIGURE_MOON)), "Q-34 the figures' moon light/figure_moon of the moon")
 	var fill := stage.get_node_or_null(^"FloorFill") as TunedLight
-	check(fill != null and fill.light_cull_mask & RoomLook.FIGURES_ONLY == 0, "Q-34 the floor's fill lights no figure")
+	check(fill != null and fill.light_cull_mask & RoomKit.FIGURES_ONLY == 0, "Q-34 the floor's fill lights no figure")
 	if fill != null:
 		var was := Tuning.base(RoomLook.FLOOR_FILL_KEY, RoomLook.FLOOR_FILL_ENERGY)
 		Tuning.set_value(RoomLook.FLOOR_FILL_KEY, 0.25)
@@ -178,15 +178,15 @@ func test_nothing_of_the_look_is_a_signal_colour() -> bool:
 ## D-037: every obstacle of every template is a plinth of its exact footprint with junk on it, no wider than
 ## the footprint and lower than the obstacle; the grey box is hidden, the body stays.
 func test_the_obstacles_are_junk_on_a_plinth() -> bool:
-	if not RoomLook.available() or ObstacleLook.available_props().is_empty():
+	if not RoomLook.available() or PropModels.available_props().is_empty():
 		check(true, "no art in this clone: the obstacles stay grey boxes")
 		return true
-	check_eq(ObstacleLook.available_props().size(), ObstacleLook.PROPS.size(), "every prop of the junk loads")
+	check_eq(PropModels.available_props().size(), PropModels.PROPS.size(), "every prop of the junk loads")
 	for id in RoomTemplates.IDS:
 		var arena := _arena(id, false, true)
 		await physics_frames(1)
 		var layout := arena.layout
-		var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
+		var look := arena.get_node(^"Geometry").get_node(NodePath(RoomKit.LOOK_NAME))
 		for index in layout.obstacles.size():
 			var rect := layout.obstacles[index]
 			var label := "%s obstacle %d" % [id, index]
@@ -195,7 +195,7 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 			check(holder != null, "%s: dressed" % label)
 			if holder == null:
 				continue
-			if layout.obstacle_kind(index) == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= ObstacleLook.ROOF_FROM:
+			if layout.obstacle_kind(index) == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) >= RoomKit.ROOF_FROM:
 				# A block of the flats is the flats in a cut.
 				for node in body.find_children("*", "MeshInstance3D", false, false):
 					check(not (node as MeshInstance3D).visible, "%s: the block's box is hidden" % label)
@@ -211,7 +211,7 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				check(sides != null and sides.material_override == RoomLook.wall_material_of(layout), "%s: the duct's riveted sheet" % label)
 				if sides != null:
 					var drawn := sides.global_transform * sides.get_aabb()
-					check_near(drawn.end.y, ObstacleLook.mass_height(), "%s: cut %.1f m high" % [label, ObstacleLook.mass_height()], 0.01)
+					check_near(drawn.end.y, PlaceKit.mass_height(), "%s: cut %.1f m high" % [label, PlaceKit.mass_height()], 0.01)
 					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
 				# A slab of concrete on the cut, so its dark does not read as a hole.
 				var cut := holder.get_node_or_null(^"Cut") as MeshInstance3D
@@ -219,7 +219,7 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				if cut != null:
 					check_near((cut.mesh as PlaneMesh).size.x * (cut.mesh as PlaneMesh).size.y, rect.get_area(), "%s: all over its top" % label, 0.01)
 				continue
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+			if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 				# A column of the house: its base wider, its chamfered shaft as its body, its cornice up
 				# to the walls' top, of the walls' material; its body's grey box hidden.
 				for node in body.find_children("*", "MeshInstance3D", false, false):
@@ -250,17 +250,17 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 				if column != null:
 					var drawn := column.global_transform * column.get_aabb()
 					check(rect.grow(0.01).encloses(Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z)), "%s: as wide as its body" % label)
-					check_near(drawn.end.y, ObstacleLook.PILLAR_HEIGHT, "%s: %.0f m high" % [label, ObstacleLook.PILLAR_HEIGHT], 0.01)
+					check_near(drawn.end.y, RoomKit.PILLAR_HEIGHT, "%s: %.0f m high" % [label, RoomKit.PILLAR_HEIGHT], 0.01)
 				continue
 			for node in body.find_children("*", "MeshInstance3D", false, false):
 				check(not (node as MeshInstance3D).visible, "%s: the grey box is hidden" % label)
 			var kind := String(layout.obstacle_kind(index))
-			if kind.begins_with(ObstacleLook.KIT_PREFIX):
+			if kind.begins_with(PropScale.KIT_PREFIX):
 				# A kit of things, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a kit" % label)
 				check(holder.find_children("*", "Kit", true, false).size() + holder.get_children().filter(func(n: Node) -> bool: return n is Kit).size() >= 1, "%s: the kit is there" % label)
 				continue
-			if kind.begins_with(ObstacleLook.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD) or kind == String(PlaceRooms.MAINS):
+			if kind.begins_with(PropScale.THINGS_PREFIX) or kind == String(PlaceRooms.SCAFFOLD) or kind == String(PlaceRooms.MAINS):
 				# A thing of the place (the scaffolding, the mains) stands on the floor, no plinth.
 				check(holder.get_node_or_null(^"Plinth") == null, "%s: no plinth under a thing of the place" % label)
 				check(holder.find_children("*", "MeshInstance3D", true, false).size() >= 1, "%s: the thing is there" % label)
@@ -286,8 +286,8 @@ func test_the_obstacles_are_junk_on_a_plinth() -> bool:
 
 
 func test_the_junk_wears_no_signal_colour() -> bool:
-	for name: String in ObstacleLook.available_props():
-		var scene := load(ObstacleLook.model_path(name)) as PackedScene
+	for name: String in PropModels.available_props():
+		var scene := load(PropModels.model_path(name)) as PackedScene
 		var root := scene.instantiate() as Node3D
 		var signals := 0
 		var looked := 0
@@ -317,7 +317,7 @@ func test_the_junk_wears_no_signal_colour() -> bool:
 ## D-037: a closed door is a pair of iron leaves in its doorway; open, they are gone and the lit doorway
 ## and its sign show. The door itself (its panel, sign and trigger) is untouched.
 func test_the_doors_are_iron_leaves_until_they_open() -> bool:
-	if not RoomLook.available() or ObstacleLook.scene_of(DoorLook.MODELS[0]) == null:
+	if not RoomLook.available() or PropModels.scene_of(DoorLook.MODELS[0]) == null:
 		check(true, "no art in this clone: the doors stay plain")
 		return true
 	var arena := _arena(&"open", false, true)
@@ -358,7 +358,7 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 	if not RoomLook.available():
 		check(true, "no art in this clone: the shaft stays a black sheet")
 		return true
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		var arena := _arena(id, false, true)
 		await physics_frames(1)
 		var layout := arena.layout
@@ -367,7 +367,7 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 		check((geometry.get_node(^"Shaft/Pit") as MeshInstance3D).visible == false, "%s: the black sheet is hidden" % id)
 		# No white and black edge: a steel one, a fence, a cable, a light.
 		check(not (geometry.get_node(^"Shaft/Rail") as Node3D).visible, "%s: the striped edge is gone" % id)
-		var steel := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
+		var steel := geometry.get_node(NodePath(RoomKit.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.EDGE_NAME))
 		if layout.railings:
 			check(steel != null and steel.get_node_or_null(^"Cable") != null and steel.get_node_or_null(^"Glow") != null, "%s: the steel edge, the cable, the light from below" % id)
 		else:
@@ -393,7 +393,7 @@ func test_the_shaft_is_a_well_through_the_floor() -> bool:
 			for hatch in layout.hatches:
 				holes_area += hatch.get_area()
 			check_near(area, floor_area - holes_area, "%s: and cover all of it but the hole and the hatches" % id, 0.01)
-		var well := geometry.get_node(NodePath(RoomLook.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.WELL_NAME)) as MeshInstance3D
+		var well := geometry.get_node(NodePath(RoomKit.LOOK_NAME)).get_node_or_null(NodePath(ShaftLook.WELL_NAME)) as MeshInstance3D
 		check(well != null, "%s: the well goes down" % id)
 		if well != null:
 			var depth := well.get_aabb()
@@ -427,13 +427,13 @@ func test_a_lamp_is_its_light_alone() -> bool:
 
 
 ## The north wall's tube a neon assembly takes the place of (layout.taken_tube, an index of
-## RoomLook.tube_places()) comes down with its light; the other tubes stay. -1 takes nothing.
+## RoomMounts.tube_places()) comes down with its light; the other tubes stay. -1 takes nothing.
 func test_a_taken_tube_comes_down() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone: no tubes to look at")
 		return true
 	var layout := RoomTemplates.make(&"corridor_t", false)
-	var far := RoomLook.tube_places(layout).filter(func(tube: Dictionary) -> bool: return tube["far"]).size()
+	var far := RoomMounts.tube_places(layout).filter(func(tube: Dictionary) -> bool: return tube["far"]).size()
 	check(far >= 2, "control: corridor_t's north tubes: %d" % far)
 	for taken: int in [-1, 1]:
 		layout.taken_tube = taken
@@ -441,7 +441,7 @@ func test_a_taken_tube_comes_down() -> bool:
 		arena.layout = layout
 		add_node(arena)
 		await physics_frames(1)
-		var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+		var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME))
 		for index in far:
 			var there := look.get_node_or_null(NodePath("NeonTube%d" % index)) != null and look.get_node_or_null(NodePath("NeonLight%d" % index)) != null
 			check(there == (index != taken), "R-69 taken %d: the tube %d %s" % [taken, index, "there" if index != taken else "down"])

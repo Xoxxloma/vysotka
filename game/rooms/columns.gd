@@ -1,4 +1,4 @@
-## The rule of a room's columns (RoomTemplates.PILLAR): square, SIDE_MIN a side at least, one size a room; in
+## The rule of a room's columns (PlaceKit.PILLAR): square, SIDE_MIN a side at least, one size a room; in
 ## symmetric pairs, rows or a grid, a lone one only at the middle; no POCKET gap to another, a wall or a thing;
 ## in corridors only against a wall, the way past CORRIDOR_WAY at least. check() lists what breaks it.
 class_name Columns
@@ -19,7 +19,7 @@ const TOLERANCE := 0.05
 static func of(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 			out.append(layout.obstacles[index])
 	return out
 

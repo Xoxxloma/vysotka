@@ -150,10 +150,10 @@ static func _flat(root: Node3D) -> void:
 	hinge.name = "Hinge"
 	hinge.position = Vector3(-Door.WIDTH * 0.5 + 0.05, 0.0, -WALL)
 	hinge.rotation.y = deg_to_rad(LEAF_OPEN_DEG)
-	var scene := ObstacleLook.scene_of(LEAF_MODEL)
+	var scene := PropModels.scene_of(LEAF_MODEL)
 	var width := Door.WIDTH - 0.3
 	if scene != null:
-		var box := ObstacleLook.bounds_of(LEAF_MODEL)
+		var box := PropModels.bounds_of(LEAF_MODEL)
 		var leaf := scene.instantiate() as Node3D
 		var fit := Vector3(width / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), 0.1 / maxf(box.size.z, 0.001))
 		leaf.scale = fit

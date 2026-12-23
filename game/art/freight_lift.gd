@@ -128,7 +128,7 @@ var loaded: Array[String] = []
 var _halo: MeshInstance3D
 var _band: Node3D
 var _band_paint: StandardMaterial3D
-var _figure: MeatProxies.Figure
+var _figure: MeatProxyLook.Figure
 var _figure_cable: MeshInstance3D
 ## This pass carries a thing of the real world; one has gone by in this room already.
 var reality: bool = false
@@ -162,7 +162,7 @@ static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightL
 	# a test and a bot's seed see the same lift.
 	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
 	lift._rng.seed = lift._seed_base
-	lift.tier2 = String(layout.id).begins_with(RoomTemplates.T2_PREFIX)
+	lift.tier2 = String(layout.id).begins_with(PlaceKit.T2_PREFIX)
 	return lift
 
 
@@ -370,9 +370,9 @@ static func build_cabin(shaft: Rect2) -> Node3D:
 	root.name = CABIN_NAME
 	var inner := shaft.size - Vector2(MARGIN, MARGIN) * 2.0
 	var height := STAND_IN_HEIGHT
-	var scene := ObstacleLook.scene_of(CABIN_PROP)
+	var scene := PropModels.scene_of(CABIN_PROP)
 	if scene != null:
-		var box := ObstacleLook.bounds_of(CABIN_PROP)
+		var box := PropModels.bounds_of(CABIN_PROP)
 		var scale := minf(inner.x / maxf(box.size.x, 0.001), inner.y / maxf(box.size.z, 0.001))
 		var model := scene.instantiate() as Node3D
 		model.name = "Model"
@@ -408,9 +408,9 @@ static func build_cabin(shaft: Rect2) -> Node3D:
 	var corner := Vector3(-inner.x * 0.5 + 0.3, 0.0, inner.y * 0.5 - 0.3)
 	stand.position = corner + Vector3(0.0, PANEL_POST * 0.5, 0.0)
 	root.add_child(stand)
-	var panel_scene := ObstacleLook.scene_of(PANEL_PROP)
+	var panel_scene := PropModels.scene_of(PANEL_PROP)
 	if panel_scene != null:
-		var box := ObstacleLook.bounds_of(PANEL_PROP)
+		var box := PropModels.bounds_of(PANEL_PROP)
 		var scale := PANEL_SIZE / maxf(maxf(box.size.x, box.size.z), 0.001)
 		var panel := panel_scene.instantiate() as Node3D
 		panel.name = "Panel"
@@ -537,7 +537,7 @@ func load_cabin() -> void:
 		return
 	var inner := hole.size * 0.5 - Vector2(MARGIN, MARGIN)
 	if tier2 and _rng.randf() < tuned(&"lift/meat_chance"):
-		_figure = MeatProxies.Figure.new()
+		_figure = MeatProxyLook.Figure.new()
 		_figure.name = "Figure"
 		_figure.phase = _rng.randf()
 		_figure.twitch = _rng.randf_range(6.0, 10.0)
@@ -569,10 +569,10 @@ func load_cabin() -> void:
 ## A prop `name` brought to `size` as a kit's thing (by its height, by its
 ## footprint when lying wider - KitItem's rule), its middle on the holder's.
 static func cargo_thing(name: String, size: Vector3) -> Node3D:
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return null
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var scale := size.y / maxf(box.size.y, 0.001)
 	var footprint := maxf(box.size.x * scale / maxf(size.x, 0.001), box.size.z * scale / maxf(size.z, 0.001))
 	if footprint > KitItem.FOOTPRINT_SLACK:
@@ -591,12 +591,12 @@ static func cargo_thing(name: String, size: Vector3) -> Node3D:
 static func cabin_height(built: Node3D) -> float:
 	var model := built.get_node_or_null(^"Model") as Node3D
 	if model != null:
-		return ObstacleLook.bounds_of(CABIN_PROP).size.y * model.scale.y
+		return PropModels.bounds_of(CABIN_PROP).size.y * model.scale.y
 	return STAND_IN_HEIGHT
 
 
 ## A meat proxy's cable up the shaft instead of down to the floor, once its
-## figure has laid its own (MeatProxies.Figure: a couple of frames in).
+## figure has laid its own (MeatProxyLook.Figure: a couple of frames in).
 func _hang_figure() -> void:
 	if _figure == null or _figure_cable != null or _figure.cable == null:
 		return
@@ -609,7 +609,7 @@ func _hang_figure() -> void:
 	var points := PackedVector3Array([from, from + Vector3(0.0, 0.5, -0.15), from + Vector3(0.0, CABLE_RISE, -0.2)])
 	_figure_cable = MeshInstance3D.new()
 	_figure_cable.name = "FigureCable"
-	_figure_cable.mesh = MeatProxies.tube(points, 0.035)
+	_figure_cable.mesh = MeatProxyLook.tube(points, 0.035)
 	var rubber := StandardMaterial3D.new()
 	rubber.albedo_color = Color(0.08, 0.08, 0.09)
 	rubber.roughness = 0.6

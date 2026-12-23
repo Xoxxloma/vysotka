@@ -57,7 +57,7 @@ func test_every_room_has_mounts_on_the_walls_seen() -> bool:
 			check(yields >= -1, "%s: says the tube it yields (-1 none)" % layout.id)
 			if yields >= 0:
 			# Only a tube of the north wall yields, and the mount is on it.
-				var tube: Dictionary = RoomLook.tube_places(layout)[yields]
+				var tube: Dictionary = RoomMounts.tube_places(layout)[yields]
 				var at3: Vector3 = tube["at"]
 				check(tube["far"] and mount["side"] == RoomMounts.NORTH, "R-69 %s: a north tube yields" % layout.id)
 				check(_to_run(mount, Vector2(at3.x, at3.z - 0.08)) < 0.05, "R-69 %s: the mount at %s on the tube it yields" % [layout.id, mount["at"]])
@@ -90,7 +90,7 @@ func test_no_mount_on_a_doorway_a_way_in_a_hazard_the_shaft_or_a_column() -> boo
 			check(not layout.has_shaft() or not layout.shaft.grow(-0.02).intersects(run), "%s: off the shaft" % label)
 			# Not on a room's cold tube (a sign over one burns white).
 			var axis := (ends[1] - ends[0]).normalized()
-			var tubes := RoomLook.tube_places(layout)
+			var tubes := RoomMounts.tube_places(layout)
 			for index in tubes.size():
 				if index == int(mount["yields"]):
 					continue
@@ -100,10 +100,10 @@ func test_no_mount_on_a_doorway_a_way_in_a_hazard_the_shaft_or_a_column() -> boo
 				if absf((on_wall - ends[0]).dot(Vector2(axis.y, -axis.x))) > 0.1:
 					continue
 				var t := (on_wall - ends[0]).dot(axis)
-				var half := RoomLook.TUBE_LENGTH * 0.5
+				var half := RoomMounts.TUBE_LENGTH * 0.5
 				check(t + half <= 0.01 or t - half >= ends[0].distance_to(ends[1]) - 0.01, "%s: clear of the tube at %s" % [label, on_wall])
 			for index in layout.obstacles.size():
-				if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 					check(not layout.obstacles[index].intersects(run.grow(0.1)), "%s: not behind a column" % label)
 	return true
 

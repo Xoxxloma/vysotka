@@ -16,8 +16,8 @@ static func corridor_l() -> RoomLayout:
 		[Rect2(-7.0, -5.0, 22.0, 17.0), WALL, 0.0],
 		# Two columns against the block south of its door (§8яи): two bearing covers in the open part, the way past
 		# them 6.8 m, a full way apart; north of the door they would close the fight's 3 m by the collapse.
-		[Rect2(-8.2, 3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-8.2, 7.3, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-8.2, 3.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(-8.2, 7.3, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# The collapse against the west wall at the turn: the slab that came down,
 	# the corridor's own (the way narrow there), no island of the generator's.
@@ -60,15 +60,15 @@ static func corridor_l() -> RoomLayout:
 		{"kind": "kit", "kit": "wall_stand", "at": Vector2(-7.02, -1.5), "yaw": 90.0},
 	] as Array[Dictionary])
 	set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-10.0, -12.0)],
-		[EnvTarget.KIND_BARREL, Vector2(-11.0, 2.5)],
-		[EnvTarget.KIND_PIPE, Vector2(15.0, -9.5)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-10.0, -12.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-11.0, 2.5)],
+		[RoomLayout.HAZARD_PIPE, Vector2(15.0, -9.5)],
 	])
 	set_ways(layout, [
-		[Vector2(-15.0, 6.0), EntryPoint.KIND_DOOR],
-		[Vector2(-7.0, 2.5), EntryPoint.KIND_DOOR],
-		[Vector2(-6.5, -12.0), EntryPoint.KIND_VENT],
-		[Vector2(15.0, -7.0), EntryPoint.KIND_DOOR],
+		[Vector2(-15.0, 6.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-7.0, 2.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(-6.5, -12.0), RoomLayout.ENTRY_VENT],
+		[Vector2(15.0, -7.0), RoomLayout.ENTRY_DOOR],
 	])
 	# §8г.3: no patches under the islands.
 	layout.floor_patches = [] as Array[Dictionary]
@@ -112,8 +112,8 @@ static func corridor_kitchen() -> RoomLayout:
 	# The kitchen's columns out in the open: two bearing covers (§2a.7).
 	add_things_more(layout, [
 		# (A pair about the room's axis z = 0.)
-		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(5.4, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(5.4, -3.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(5.4, 2.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	add_decor(layout, [
 		# In the corridor: coat racks and shoes, the things at a flat's door.
@@ -127,16 +127,16 @@ static func corridor_kitchen() -> RoomLayout:
 	])
 	layout.gas = PackedVector2Array([Vector2(-2.2, -9.5)])
 	set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(-2.2, -9.5)],
-		[EnvTarget.KIND_PANEL, Vector2(-15.0, -1.5)],
-		[EnvTarget.KIND_PIPE, Vector2(6.5, -10.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-2.2, -9.5)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-15.0, -1.5)],
+		[RoomLayout.HAZARD_PIPE, Vector2(6.5, -10.0)],
 	])
 	set_ways(layout, [
-		[Vector2(-15.0, -6.0), EntryPoint.KIND_DOOR],
-		[Vector2(-15.0, 3.5), EntryPoint.KIND_DOOR],
-		[Vector2(-5.0, -10.0), EntryPoint.KIND_VENT],
+		[Vector2(-15.0, -6.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-15.0, 3.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(-5.0, -10.0), RoomLayout.ENTRY_VENT],
 		# (Off the place of a third way out.)
-		[Vector2(15.0, 7.5), EntryPoint.KIND_CHUTE],
+		[Vector2(15.0, 7.5), RoomLayout.ENTRY_CHUTE],
 	])
 	# §8г.3: no patches under the islands.
 	layout.floor_patches = [] as Array[Dictionary]
@@ -173,8 +173,8 @@ static func corridor_t() -> RoomLayout:
 		[Rect2(2.0, -3.8, 13.0, 14.8), WALL, 0.0],
 		# A column before each island at the crossing: a bearing cover, its middle out in the open part (§2a.7), set
 		# against the island (§8г.2: the way round it full); the way past them 3.1 m.
-		[Rect2(-7.2, -8.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.0, -8.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-7.2, -8.1, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(6.0, -8.1, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# §8д.3-4: the islands of junk by the far wall either side of the doors out are assemblies, a column before
 	# each - a medium place each: the west one against the shaft's edge and clear of the third door's place at
@@ -215,14 +215,14 @@ static func corridor_t() -> RoomLayout:
 	# 0.5 m off it trapped a shock-worker pressed into the wall.
 	layout.drops = [Rect2(11.0, -11.0, 4.0, 3.5)] as Array[Rect2]
 	set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-2.0, 5.0)],
-		[EnvTarget.KIND_BARREL, Vector2(-8.5, -7.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-2.0, 5.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-8.5, -7.0)],
 	])
 	set_ways(layout, [
-		[Vector2(-15.0, -6.25), EntryPoint.KIND_DOOR],  # §8яи: y -7.5 met the shaft
-		[Vector2(15.0, -5.5), EntryPoint.KIND_DOOR],
-		[Vector2(9.75, -11.0), EntryPoint.KIND_VENT],  # x 9 met the junk's place
-		[Vector2(2.0, 6.0), EntryPoint.KIND_DOOR],
+		[Vector2(-15.0, -6.25), RoomLayout.ENTRY_DOOR],  # §8яи: y -7.5 met the shaft
+		[Vector2(15.0, -5.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(9.75, -11.0), RoomLayout.ENTRY_VENT],  # x 9 met the junk's place
+		[Vector2(2.0, 6.0), RoomLayout.ENTRY_DOOR],
 	])
 	# §8г.3: no patches under the islands.
 	layout.floor_patches = [] as Array[Dictionary]

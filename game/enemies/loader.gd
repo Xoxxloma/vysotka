@@ -441,7 +441,7 @@ func _hazard_met() -> bool:
 	var here := Flat.of(global_position)
 	var reach := body_radius + CHARGE_REACH + EnvTarget.REACH
 	for target in EnvTargets.targets(get_tree().root):
-		if target.kind == EnvTarget.KIND_HATCH or target.kind == EnvTarget.KIND_EDGE:
+		if target.kind == RoomLayout.HAZARD_HATCH or target.kind == RoomLayout.HAZARD_EDGE:
 			continue
 		if not target.is_ready() or Flat.of(target.global_position).distance_to(here) > reach:
 			continue

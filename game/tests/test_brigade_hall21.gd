@@ -13,7 +13,7 @@ func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
 	var columns := 0
 	var bounds := layout.bounds()
 	for index in layout.obstacles.size():
-		if layout.obstacle_kinds[index] != RoomTemplates.PILLAR:
+		if layout.obstacle_kinds[index] != PlaceKit.PILLAR:
 			continue
 		columns += 1
 		var rect := layout.obstacles[index]

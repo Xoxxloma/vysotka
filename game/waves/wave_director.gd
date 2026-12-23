@@ -563,7 +563,7 @@ func way_reach(way: Dictionary, radius: float = EntryPoints.WIDE_BODY) -> float:
 	var floor_at := _arena.to_local(way["at"] as Vector3)
 	var inward3: Vector3 = way["inward"]
 	var inward := Vector2(inward3.x, inward3.z).normalized()
-	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoints.DEPTH
 	var reach := EntryPoints.clear_reach(_arena.layout, at, inward, radius)
 	# Its line clear all along, and no route on for that body from the walk's
 	# end (the courtyard's north vent for a brute): not quite clear - it would stand.

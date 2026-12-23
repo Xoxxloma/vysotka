@@ -51,7 +51,7 @@ static func build(look: Node3D, item: Dictionary) -> int:
 		for side: float in [-1.0, 1.0]:
 			var edge := middle + (Vector2(0.0, side * width * 0.5) if along_x else Vector2(side * width * 0.5, 0.0))
 			var band := BoxMesh.new()
-			var height := ObstacleLook.mass_height() - PlaceLook.RIB_UNDER_CUT
+			var height := PlaceKit.mass_height() - PlaceLook.RIB_UNDER_CUT
 			band.size = Vector3(PlaceLook.RIB_WIDTH, height, PlaceLook.RIB_OVER) if along_x else Vector3(PlaceLook.RIB_OVER, height, PlaceLook.RIB_WIDTH)
 			band.material = steel
 			var into := (Vector2(0.0, side) if along_x else Vector2(side, 0.0)) * (PlaceLook.RIB_OVER * 0.5 - PlaceLook.RIB_HEIGHT)

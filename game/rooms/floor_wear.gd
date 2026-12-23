@@ -31,7 +31,7 @@ const GRID := 0.5
 ## reach this share of its diagonal from its middle.
 const REACH := 0.6
 ## The room's own bodies: the litter keeps off these alone.
-const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, RoomTemplates.PILLAR, PlaceKit.DUCT, PlaceKit.DUCT_WALL, PlaceKit.MAINS, PlaceKit.SCAFFOLD]
+const STRUCTURE: Array[StringName] = [CorridorTemplate.WALL, PlaceKit.PILLAR, PlaceKit.DUCT, PlaceKit.DUCT_WALL, PlaceKit.MAINS, PlaceKit.SCAFFOLD]
 
 
 ## Wears `layout`'s floor when it is a tiled place of tier 1, `id` (its template:
@@ -90,7 +90,7 @@ static func applies(layout: RoomLayout, id: StringName) -> bool:
 static func _spots(layout: RoomLayout) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var half := layout.size * 0.5
-	var holes := PlaceLook.floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	var x := -half.x + 1.0
 	while x <= half.x - 1.0:
 		var z := -half.y + 1.0
@@ -108,7 +108,7 @@ static func _spots(layout: RoomLayout) -> Array[Vector2]:
 static func _litter_spots(layout: RoomLayout) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var half := layout.size * 0.5
-	var holes := PlaceLook.floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	var x := -half.x + 1.0
 	while x <= half.x - 1.0:
 		var z := -half.y + 1.0

@@ -25,7 +25,7 @@ static func hang(look: Node3D, at: Vector2, low: float) -> ShiftBoard:
 	board.plan_scale = SCALE
 	board.seed = 51
 	board.scale = Vector3.ONE * DOT_SCALE
-	var box := ObstacleLook.bounds_of(PLAN_MODEL)
+	var box := PropModels.bounds_of(PLAN_MODEL)
 	# Its middle (the panel's, its origin) so its case's bottom is at `low`.
 	var under := (PLAN_PANEL.get_center().y - box.position.y) * MODEL_SCALE
 	board.position = Vector3(at.x, low + under, at.y)
@@ -42,7 +42,7 @@ func _ready() -> void:
 ## Two cables from its case's top corners straight up (its own space: the board
 ## scaled DOT_SCALE, the case MODEL_SCALE of its file).
 func _hang_cables() -> void:
-	var box := ObstacleLook.bounds_of(PLAN_MODEL)
+	var box := PropModels.bounds_of(PLAN_MODEL)
 	if box.size == Vector3.ONE:
 		return
 	var material := StandardMaterial3D.new()

@@ -31,7 +31,7 @@ static func _gaps(layout: RoomLayout, rect: Rect2) -> Array[float]:
 
 func test_each_room_of_task_3_has_what_the_rules_ask() -> bool:
 	for id in TASK3_IDS:
-		check(RoomTemplates.FIGHT_IDS.has(id), "%s is a fight room" % id)
+		check(RoomForms.FIGHT_IDS.has(id), "%s is a fight room" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
@@ -54,14 +54,14 @@ func test_the_hall_has_columns_and_the_kitchen_rows_of_tables() -> bool:
 	var hall := RoomTemplates.make(&"pillar_hall", false)
 	var columns := 0
 	for index in hall.obstacles.size():
-		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if hall.obstacle_kind(index) == PlaceKit.PILLAR:
 			columns += 1
 			check(minf(hall.obstacles[index].size.x, hall.obstacles[index].size.y) >= 2.0, "the hall's columns are thick")
 	check(columns >= 4 and columns <= 6, "§8 4-6 columns in the hall: %d" % columns)
 	var kitchen := RoomTemplates.make(&"kitchen", false)
 	var rows := 0
 	for index in kitchen.obstacles.size():
-		if kitchen.obstacle_kind(index) == RoomTemplates.TABLE:
+		if kitchen.obstacle_kind(index) == PlaceKit.TABLE:
 			rows += 1
 	check_eq(rows, kitchen.obstacles.size(), "the kitchen's covers are rows of tables")
 	# Three or four lanes along the room: the rows stand at two or three places

@@ -5,28 +5,16 @@ class_name EnvTarget
 extends Node3D
 
 const GROUP := &"env_targets"
-const KIND_PANEL := &"panel"
-const KIND_PIPE := &"pipe"
-const KIND_HATCH := &"hatch"
-const KIND_BARREL := &"barrel"
-## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
-const KIND_EDGE := &"edge"
-## §8с.5: the workshops' press (MachinePress, its own node).
-const KIND_PRESS := &"press"
-## Tier 4's machines over the floor (tier4.md §1.0), their own nodes (rooms/palace/): the chandelier's fall,
-## the fly batten's.
-const KIND_CHANDELIER := &"chandelier"
-const KIND_BATTEN := &"batten"
 ## The tag of a hit a hazard deals, by the hazard.
 const TAGS: Dictionary[StringName, StringName] = {
-	KIND_PANEL: &"env_panel",
-	KIND_PIPE: &"env_pipe",
-	KIND_HATCH: &"env_hatch",
-	KIND_BARREL: &"env_barrel",
-	KIND_EDGE: &"env_edge",
-	KIND_PRESS: &"env_press",
-	KIND_CHANDELIER: &"env_chandelier",
-	KIND_BATTEN: &"env_batten",
+	RoomLayout.HAZARD_PANEL: &"env_panel",
+	RoomLayout.HAZARD_PIPE: &"env_pipe",
+	RoomLayout.HAZARD_HATCH: &"env_hatch",
+	RoomLayout.HAZARD_BARREL: &"env_barrel",
+	RoomLayout.HAZARD_EDGE: &"env_edge",
+	RoomLayout.HAZARD_PRESS: &"env_press",
+	RoomLayout.HAZARD_CHANDELIER: &"env_chandelier",
+	RoomLayout.HAZARD_BATTEN: &"env_batten",
 }
 ## A body this near its place (beyond its radius) touches it.
 const REACH := 0.7
@@ -60,7 +48,7 @@ const OFFICE_HAZARDS := preload("res://rooms/office_hazards.gd")
 ## Tier 4's (palace_hazards.gd).
 const PALACE_HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
 
-var kind: StringName = KIND_PANEL
+var kind: StringName = RoomLayout.HAZARD_PANEL
 ## The model it wears instead of its kind's own (the kitchen's gas cylinder); "": its kind's.
 var model_override: String = ""
 ## Its place: a point on the inner face of the wall (on the floor for a barrel),
@@ -106,7 +94,7 @@ static func is_env_tag(tag: StringName) -> bool:
 
 
 static func tuned(key: StringName) -> float:
-	return EnvTargets.tuned(key)
+	return EnvKnobs.tuned(key)
 
 
 ## The hazard `kind` at `p_point`, facing `p_inward`. Call before add_child().
@@ -130,7 +118,7 @@ func _ready() -> void:
 		_build_bare()
 	else:
 		_build()
-	if kind == KIND_BARREL:
+	if kind == RoomLayout.HAZARD_BARREL:
 		# Engineering §11: its blast's materials made as the room is built, not in the fight.
 		BLAST.warm(self)
 
@@ -141,21 +129,21 @@ func _process(delta: float) -> void:
 	if _burst_left > 0.0:
 		_burst_left -= delta
 		_burst.visible = _burst_left > 0.0
-		_burst.scale = Vector3.ONE * (1.0 + (BURST_SEC - _burst_left) * (6.0 if kind == KIND_BARREL else 3.0))
+		_burst.scale = Vector3.ONE * (1.0 + (BURST_SEC - _burst_left) * (6.0 if kind == RoomLayout.HAZARD_BARREL else 3.0))
 	var live := is_ready()
 	for index in _sparks.size():
 		_spark_left[index] -= delta
 		if _spark_left[index] <= 0.0:
 			_spark_left[index] = _rng.randf_range(SPARK_SEC, SPARK_SEC * 4.0)
 			_sparks[index].visible = live and _rng.randf() < 0.5
-			if kind == KIND_BARREL:
+			if kind == RoomLayout.HAZARD_BARREL:
 				# The fuse on its top glows.
 				_sparks[index].position = Vector3(_rng.randf_range(-0.08, 0.08), _size.y + 0.06, _rng.randf_range(-0.08, 0.08))
 			else:
 				_sparks[index].position = Vector3(
 					_rng.randf_range(-_size.x, _size.x) * 0.45, _lift + _rng.randf_range(0.05, 0.95) * _size.y, _size.z + 0.04
 				)
-	var jetting := kind == KIND_PIPE and is_jetting()
+	var jetting := kind == RoomLayout.HAZARD_PIPE and is_jetting()
 	for index in _puffs.size():
 		var phase := fposmod(_clock / PUFF_SEC + float(index) / PUFFS, 1.0)
 		var puff := _puffs[index]
@@ -179,7 +167,7 @@ func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _spent_left > 0.0:
 		_spent_left = maxf(_spent_left - delta, 0.0)
-	if kind == KIND_PIPE:
+	if kind == RoomLayout.HAZARD_PIPE:
 		_tick_jet(delta)
 
 
@@ -197,7 +185,7 @@ func spent_left() -> float:
 ## charge - and goes off: the barrel blows up (§2.18), the pipe jets now (§2.17), the panel discharges
 ## (§2.16). A hatch and an edge never break. True while it can.
 func is_breakable() -> bool:
-	return (kind == KIND_PANEL or kind == KIND_PIPE or kind == KIND_BARREL) and is_ready()
+	return (kind == RoomLayout.HAZARD_PANEL or kind == RoomLayout.HAZARD_PIPE or kind == RoomLayout.HAZARD_BARREL) and is_ready()
 
 
 ## Heavy blows left before it breaks; 0 when it cannot now.
@@ -225,13 +213,13 @@ func go_off(cause: StringName) -> void:
 		return
 	_hits_left = -1
 	match kind:
-		KIND_BARREL:
+		RoomLayout.HAZARD_BARREL:
 			_explode(HitInfo.KIND_AREA, null)
-		KIND_PIPE:
+		RoomLayout.HAZARD_PIPE:
 			_spent_left = tuned(&"env/recharge")
 			set_jet_clock(tuned(&"env/pipe_hiss"))
 			_burst_left = BURST_SEC
-		KIND_PANEL:
+		RoomLayout.HAZARD_PANEL:
 			_spent_left = tuned(&"env/recharge")
 			_shock(null)
 			_burst_left = BURST_SEC
@@ -240,13 +228,13 @@ func go_off(cause: StringName) -> void:
 
 ## The pipe hisses: its jet comes next.
 func is_hissing() -> bool:
-	return kind == KIND_PIPE and _jet_clock < tuned(&"env/pipe_hiss")
+	return kind == RoomLayout.HAZARD_PIPE and _jet_clock < tuned(&"env/pipe_hiss")
 
 
 ## The pipe blows its jet now.
 func is_jetting() -> bool:
 	var hiss := tuned(&"env/pipe_hiss")
-	return kind == KIND_PIPE and _jet_clock >= hiss and _jet_clock < hiss + tuned(&"env/pipe_jet_sec")
+	return kind == RoomLayout.HAZARD_PIPE and _jet_clock >= hiss and _jet_clock < hiss + tuned(&"env/pipe_jet_sec")
 
 
 ## Sets the pipe's period clock (tests).
@@ -265,7 +253,7 @@ func touches(enemy: Actor) -> bool:
 		# Along its segment (a section of the footlights).
 		var along := Vector2(global_basis.x.x, global_basis.x.z).normalized() * span * 0.5
 		place = Geometry2D.get_closest_point_to_segment(at, place - along, place + along)
-	var near := (BARREL_REACH if kind == KIND_BARREL else reach) * _scale
+	var near := (BARREL_REACH if kind == RoomLayout.HAZARD_BARREL else reach) * _scale
 	return at.distance_to(place) <= enemy.body_radius + near
 
 
@@ -281,25 +269,25 @@ func take(enemy: Actor, blame_kind: StringName, blame_source: Node) -> bool:
 		return false
 	# Its flight ends here: what the hazard does comes instead of the landing.
 	enemy.end_flight()
-	if kind != KIND_BARREL:
+	if kind != RoomLayout.HAZARD_BARREL:
 		# A barrel's blast is its own look (BLAST), no puff.
 		_burst_left = BURST_SEC
 		_burst.visible = true
 	Events.env_took.emit(enemy, kind)
 	match kind:
-		KIND_PANEL:
+		RoomLayout.HAZARD_PANEL:
 			_spent_left = tuned(&"env/recharge")
 			_shock(enemy)
 			var out := HitInfo.make(enemy.health.hp + enemy.health.max_hp, blame_kind, blame_source, Vector3.ZERO, 0.0, TAGS[kind])
 			out.true_damage = true
 			enemy.health.invulnerable = false
 			enemy.health.apply_hit(out)
-		KIND_PIPE:
+		RoomLayout.HAZARD_PIPE:
 			_spent_left = tuned(&"env/recharge")
 			enemy.hurtbox.take_hit(HitInfo.make(tuned(&"env/pipe_damage"), blame_kind, blame_source, Vector3.ZERO, 0.0, TAGS[kind]))
 			if not enemy.health.is_dead():
 				enemy.stun(tuned(&"env/pipe_stun"))
-		KIND_BARREL:
+		RoomLayout.HAZARD_BARREL:
 			_explode(blame_kind, blame_source)
 	return true
 
@@ -437,27 +425,27 @@ func _hurtboxes(mask: int, radius: float) -> Array[Hurtbox]:
 
 func _build() -> void:
 	_build_body()
-	if kind == KIND_PANEL or kind == KIND_BARREL:
+	if kind == RoomLayout.HAZARD_PANEL or kind == RoomLayout.HAZARD_BARREL:
 		_add_sparks()
-	if kind == KIND_PIPE:
+	if kind == RoomLayout.HAZARD_PIPE:
 		_add_steam()
-	var burst_at := Vector3(0.0, _lift + _size.y * 0.5, 0.0 if kind == KIND_BARREL else 0.6)
-	_add_burst(_flash_mesh(COLOR_SPARK if kind != KIND_PIPE else COLOR_STEAM), burst_at)
+	var burst_at := Vector3(0.0, _lift + _size.y * 0.5, 0.0 if kind == RoomLayout.HAZARD_BARREL else 0.6)
+	_add_burst(_flash_mesh(COLOR_SPARK if kind != RoomLayout.HAZARD_PIPE else COLOR_STEAM), burst_at)
 
 
 ## Its size and lift by its kind, its body (the prop's model or a stand-in) at its spot.
 func _build_body() -> void:
 	match kind:
-		KIND_PANEL:
+		RoomLayout.HAZARD_PANEL:
 			_size = Vector3(0.6, 0.8, 0.2)
 			_lift = 0.9
-		KIND_PIPE:
+		RoomLayout.HAZARD_PIPE:
 			_size = Vector3(0.6, 2.6, 0.5)
 			_lift = 0.0
 		_:
 			_size = Vector3(0.6, 0.9, 0.6) if model_override == "" else Vector3(0.38, 1.25, 0.38)
 			_lift = 0.0
-	var model_name: String = {KIND_PANEL: "electrical_panel", KIND_PIPE: "pipe_cluster", KIND_BARREL: "barrel"}[kind]
+	var model_name: String = {RoomLayout.HAZARD_PANEL: "electrical_panel", RoomLayout.HAZARD_PIPE: "pipe_cluster", RoomLayout.HAZARD_BARREL: "barrel"}[kind]
 	if model_override != "":
 		model_name = _office_size(model_override)
 	# §8г.1: a hazard is a prop - its body and its reach grow, its threshold stays.
@@ -466,7 +454,7 @@ func _build_body() -> void:
 	_body = _model(model_name, _size)
 	if _body == null:
 		_body = _stand_in(model_name)
-	_body.position = Vector3(0.0, _lift, 0.0 if kind == KIND_BARREL else _size.z * 0.5)
+	_body.position = Vector3(0.0, _lift, 0.0 if kind == RoomLayout.HAZARD_BARREL else _size.z * 0.5)
 	add_child(_body)
 	# A hazard reads as a thing (it sparks, it hisses, its fuse glows), no striped frame round it; without
 	# its model the grey stand-in keeps one.
@@ -476,10 +464,10 @@ func _build_body() -> void:
 
 ## The striped frame round a stand-in.
 func _add_edge() -> void:
-	var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == KIND_BARREL else Vector2(_size.x, _size.y)
-	_edge = EnvTargets.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
+	var framed := Vector2(BARREL_EDGE, BARREL_EDGE) if kind == RoomLayout.HAZARD_BARREL else Vector2(_size.x, _size.y)
+	_edge = RoomKit.striped_frame(framed, EDGE_BAR, EDGE_DEPTH)
 	_edge.name = "Edge"
-	if kind == KIND_BARREL:
+	if kind == RoomLayout.HAZARD_BARREL:
 		_edge.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 		_edge.position = Vector3(0.0, EDGE_DEPTH * 0.5, 0.0)
 	else:
@@ -490,9 +478,9 @@ func _add_edge() -> void:
 ## A panel's sparks (SPARKS) or a barrel's fuse (two), hidden till they flicker.
 func _add_sparks() -> void:
 	var spark_material := _glow(COLOR_SPARK)
-	for index in (SPARKS if kind == KIND_PANEL else 2):
+	for index in (SPARKS if kind == RoomLayout.HAZARD_PANEL else 2):
 		var dot := SphereMesh.new()
-		dot.radius = 0.035 if kind == KIND_PANEL else 0.05
+		dot.radius = 0.035 if kind == RoomLayout.HAZARD_PANEL else 0.05
 		dot.height = dot.radius * 2.0
 		dot.material = spark_material
 		var spark := MeshInstance3D.new()
@@ -561,10 +549,10 @@ static func _glow(colour: Color) -> StandardMaterial3D:
 ## The prop's model brought to `size` (its height), its back to the wall; null
 ## without the model (a clone without Git LFS).
 static func _model(model_name: String, size: Vector3) -> Node3D:
-	var scene := ObstacleLook.scene_of(model_name)
+	var scene := PropModels.scene_of(model_name)
 	if scene == null:
 		return null
-	var box := ObstacleLook.bounds_of(model_name)
+	var box := PropModels.bounds_of(model_name)
 	var scale := minf(size.y / maxf(box.size.y, 0.001), size.x / maxf(box.size.x, 0.001))
 	var model := scene.instantiate() as Node3D
 	model.scale = Vector3.ONE * scale

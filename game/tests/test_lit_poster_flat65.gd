@@ -58,7 +58,7 @@ func _ids() -> Array[StringName]:
 			for id: StringName in ids:
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER2_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER2_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out

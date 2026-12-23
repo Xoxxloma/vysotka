@@ -157,7 +157,7 @@ static func _room(block: Rect2) -> RoomNav:
 	layout.size = Vector2(22.0, 16.0)
 	if block.size != Vector2.ZERO:
 		layout.obstacles.assign([block])
-		layout.obstacle_kinds.assign([RoomTemplates.PILLAR])
+		layout.obstacle_kinds.assign([PlaceKit.PILLAR])
 	return RoomNav.new(layout)
 
 

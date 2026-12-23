@@ -49,7 +49,7 @@ static func make_zone(seed: int) -> RoomLayout:
 	layout.themes.assign([])
 	PlaceKit.add_kits(layout, ZONE_KITS)
 	layout.doors = PackedVector2Array([Vector2(exit_x(seed), -ZONE_SIZE.y * 0.5)])
-	PlaceKit.set_ways(layout, [[Vector2(0.0, ZONE_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, ZONE_SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.surface = RoomLayout.SURFACE_FACTORY
 	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.haze = 1.0
@@ -86,7 +86,7 @@ static func make_room() -> RoomLayout:
 	layout.themes.assign([])
 	PlaceKit.add_kits(layout, ROOM_KITS)
 	layout.doors = PackedVector2Array([Vector2(0.0, -ROOM_SIZE.y * 0.5)])
-	PlaceKit.set_ways(layout, [[Vector2(0.0, ROOM_SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, ROOM_SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.surface = RoomLayout.SURFACE_CONCRETE
 	layout.floor_tint = Workshops.FLOOR_TINT
 	layout.neon = false

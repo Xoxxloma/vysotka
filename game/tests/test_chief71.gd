@@ -256,6 +256,6 @@ func test_his_room_a_wide_place() -> bool:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			check(OfficeForce.open_floor(layout), "%s: open floor %s" % [id, layout.size])
-	if RoomTemplates.is_fight_id(ChiefRoom.MEETING_HALL):
+	if RoomForms.is_fight_id(ChiefRoom.MEETING_HALL):
 		check_eq(places, [ChiefRoom.MEETING_HALL] as Array[StringName], "the meeting hall his")
 	return true

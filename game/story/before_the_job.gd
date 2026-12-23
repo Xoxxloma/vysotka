@@ -47,7 +47,7 @@ const CABIN_LAMP := 0.35
 const WALLS := 0.55
 ## §8х: each of the three lit as in the shelter, else they read bleached - their
 ## key the figures' own (light/figure_key) and their lamp's glow on the figures
-## alone (AllyLamp's "Glow", RoomLook.FIGURES_ONLY), over them and a little ahead.
+## alone (AllyLamp's "Glow", RoomKit.FIGURES_ONLY), over them and a little ahead.
 const FIGURE_GLOW := 1.8
 const FIGURE_GLOW_REACH := 2.6
 const INCANDESCENT := Color(1.0, 0.68, 0.35)
@@ -237,7 +237,7 @@ func _build_yard() -> void:
 	street.spot_angle = 50.0
 	street.shadow_enabled = true
 	# As every plain lamp of the rooms: no figure (the three warm by their glows).
-	street.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	street.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	street.position = Vector3(-4.3, 4.9, -3.0)
 	street.rotation.x = -PI * 0.5
 	add_child(street)
@@ -367,7 +367,7 @@ func _glow(figure: Node3D) -> void:
 	glow.light_energy = FIGURE_GLOW
 	glow.omni_range = FIGURE_GLOW_REACH
 	glow.light_specular = 0.0
-	glow.light_cull_mask = RoomLook.FIGURES_ONLY
+	glow.light_cull_mask = RoomKit.FIGURES_ONLY
 	glow.position = Vector3(0.0, GLOW_UP, GLOW_AHEAD)
 	figure.add_child(glow)
 

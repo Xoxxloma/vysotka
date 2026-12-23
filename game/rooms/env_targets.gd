@@ -4,48 +4,6 @@
 class_name EnvTargets
 extends RefCounted
 
-## The one place where the defaults of the env keys live.
-const DEFAULTS: Dictionary[StringName, float] = {
-	&"env/count_min": 2.0,
-	&"env/count_max": 4.0,
-	&"env/recharge": 5.0,
-	&"env/hatch_size": 1.5,
-	&"env/panel_stun_radius": 2.0,
-	&"env/panel_stun": 1.5,
-	&"env/panel_hero_reach": 0.8,
-	&"env/panel_hero_damage": 10.0,
-	&"env/pipe_damage": 30.0,
-	&"env/pipe_stun": 1.5,
-	&"env/pipe_period": 6.0,
-	&"env/pipe_hiss": 1.0,
-	&"env/pipe_jet_sec": 1.5,
-	&"env/pipe_jet_damage": 10.0,
-	&"env/pipe_jet_length": 3.0,
-	&"env/barrel_radius": 3.0,
-	&"env/barrel_damage": 40.0,
-	&"env/barrel_knockback": 10.0,
-}
-const KINDS: Array[StringName] = [
-	EnvTarget.KIND_PANEL, EnvTarget.KIND_PIPE, EnvTarget.KIND_HATCH, EnvTarget.KIND_BARREL,
-]
-## Candidate places along a wall: this step, and this far from its corners.
-const STEP := 0.5
-const CORNER := 2.0
-## Kept clear: from the doors, the shaft, obstacles, the player's spawn, enemy
-## spawn points, and between the objects.
-const FROM_DOOR := 3.0
-const FROM_SHAFT := 1.5
-## A hole's gap to a wall or a thing is a touch or this at least: a narrower pocket traps bodies.
-const POCKET_WAY := 1.6
-const FROM_OBSTACLE := 1.2
-const FROM_PLAYER := 5.0
-const FROM_SPAWN := 2.0
-const BETWEEN := 4.0
-## A barrel stands out in the room (§2.16: not only at the walls): this far from the walls, off the open
-## middle, on a grid of this step.
-const BARREL_FROM_WALL := 2.0
-const BARREL_FROM_MIDDLE := 3.0
-const BARREL_STEP := 1.0
 const HATCH_NAME := "Hatch%d"
 ## The rim of broken floor round a drop: slabs this long, wide and high.
 const RIM_STEP := 0.55
@@ -76,71 +34,6 @@ const COLOR_PIT := Color(0.02, 0.02, 0.025)
 const COLOR_LID := Color(0.58, 0.6, 0.63)
 
 
-static func tuned(key: StringName) -> float:
-	return Tuning.f(key, DEFAULTS[key])
-
-
-## Lays the objects into `layout` (its hatches, panels and pipes) by its seed:
-## its id, its size and where its shaft is.
-static func place(layout: RoomLayout) -> void:
-	layout.hatches = []
-	layout.panels = PackedVector2Array()
-	layout.pipes = PackedVector2Array()
-	layout.barrels = PackedVector2Array()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([String(layout.id), layout.size, layout.shaft])
-	# env/count_max 0: a room with none (the acceptance pushes enemies into bare walls).
-	var high := roundi(tuned(&"env/count_max"))
-	if high <= 0:
-		return
-	var low := clampi(roundi(tuned(&"env/count_min")), 0, high)
-	var count := rng.randi_range(low, high)
-	var taken: Array[Vector2] = []
-	# The room's own gas cylinders first, and one other hazard at least beside them.
-	for at in layout.gas:
-		if layout.barrels.size() < high:
-			layout.barrels.append(at)
-			taken.append(at)
-	var kinds := KINDS.duplicate()
-	if not layout.barrels.is_empty():
-		kinds.erase(EnvTarget.KIND_BARREL)
-		count = clampi(maxi(count, layout.barrels.size() + 1), 0, high)
-	# The room's own drops (the gallery's edge and pits) are hazards of it too.
-	if not layout.drops.is_empty():
-		count = clampi(maxi(count, layout.drops.size() + layout.barrels.size()), 0, high)
-	count = clampi(count - layout.barrels.size() - layout.drops.size(), 0, kinds.size())
-	_shuffle(kinds, rng)
-	var spots := _candidates(layout)
-	_shuffle(spots, rng)
-	var floor_spots := _floor_candidates(layout)
-	_shuffle(floor_spots, rng)
-	var hatch := tuned(&"env/hatch_size")
-	for kind: StringName in kinds.slice(0, count):
-		if kind == EnvTarget.KIND_BARREL:
-			for at: Vector2 in floor_spots:
-				if _far_from(at, taken, BETWEEN):
-					layout.barrels.append(at)
-					taken.append(at)
-					break
-			continue
-		for spot: Array in spots:
-			var at: Vector2 = spot[0]
-			var inward: Vector2 = spot[1]
-			if not _far_from(at, taken, BETWEEN):
-				continue
-			if kind == EnvTarget.KIND_HATCH:
-				var rect := _hatch_rect(at, inward, hatch)
-				if not _hatch_fits(layout, rect):
-					continue
-				layout.hatches.append(rect)
-			elif kind == EnvTarget.KIND_PANEL:
-				layout.panels.append(at)
-			else:
-				layout.pipes.append(at)
-			taken.append(at)
-			break
-
-
 ## Tier 2's floor in order, the clean openings' edge.
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 const PIT_EDGE := preload("res://art/pit_edge.gd")
@@ -154,9 +47,9 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	var office := Offices.on(layout)
 	var palace: bool = EnvTarget.PALACE_HAZARDS.on(layout)
 	for at in layout.panels:
-		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PANEL, at, layout.inward_normal(at)), office, palace))
+		geometry.add_child(_office(EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, at, layout.inward_normal(at)), office, palace))
 	for at in layout.pipes:
-		geometry.add_child(_office(EnvTarget.new().setup(EnvTarget.KIND_PIPE, at, layout.inward_normal(at)), office, palace))
+		geometry.add_child(_office(EnvTarget.new().setup(RoomLayout.HAZARD_PIPE, at, layout.inward_normal(at)), office, palace))
 	# §8ял.9: tier 2's drops are clean openings - the lift's steel edge on their sides that face the room, no
 	# broken rim; the gallery's edge there a service trench. Tier 1's and the ventilation's keep the broken
 	# rim, the gallery's fallen edge over the floor below with no black sheet. Tier 4 (tier4.md §1.0) as tier 2.
@@ -174,7 +67,7 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)
-		var barrel := EnvTarget.new().setup(EnvTarget.KIND_BARREL, at, facing)
+		var barrel := EnvTarget.new().setup(RoomLayout.HAZARD_BARREL, at, facing)
 		if layout.gas.has(at):
 			# The kitchen's gas cylinder: the model of the cylinder, taller.
 			barrel.model_override = GAS_MODEL
@@ -229,138 +122,6 @@ static func targets(node: Node) -> Array[EnvTarget]:
 	return out
 
 
-## Every place along the west, east and far walls, with the way into the room,
-## that keeps clear of the doors, the shaft, the obstacles and the spawns.
-static func _candidates(layout: RoomLayout) -> Array:
-	var half := layout.size * 0.5
-	var out: Array = []
-	var walls := [
-		[Vector2(-half.x, -half.y + CORNER), Vector2(-half.x, half.y - CORNER), Vector2(1.0, 0.0)],
-		[Vector2(half.x, -half.y + CORNER), Vector2(half.x, half.y - CORNER), Vector2(-1.0, 0.0)],
-		[Vector2(-half.x + CORNER, -half.y), Vector2(half.x - CORNER, -half.y), Vector2(0.0, 1.0)],
-	]
-	for wall: Array in walls:
-		var a: Vector2 = wall[0]
-		var b: Vector2 = wall[1]
-		var inward: Vector2 = wall[2]
-		var steps := floori(a.distance_to(b) / STEP)
-		for i in steps + 1:
-			var at := a.lerp(b, float(i) / maxf(steps, 1))
-			if _clear(layout, at, inward):
-				out.append([at, inward])
-	return out
-
-
-## Every place on the floor out in the room (BARREL_FROM_WALL off the walls,
-## off the open middle) that keeps clear of the doors, the shaft, the obstacles
-## and the spawns.
-static func _floor_candidates(layout: RoomLayout) -> Array[Vector2]:
-	var half := layout.size * 0.5 - Vector2(BARREL_FROM_WALL, BARREL_FROM_WALL)
-	var out: Array[Vector2] = []
-	var x := -half.x
-	while x <= half.x + 0.001:
-		var y := -half.y
-		while y <= half.y + 0.001:
-			var at := Vector2(x, y)
-			if at.length() >= BARREL_FROM_MIDDLE and _floor_clear(layout, at):
-				out.append(at)
-			y += BARREL_STEP
-		x += BARREL_STEP
-	return out
-
-
-static func _floor_clear(layout: RoomLayout, at: Vector2) -> bool:
-	for door in layout.doors:
-		if door.distance_to(at) < FROM_DOOR:
-			return false
-	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(at):
-		return false
-	for drop in layout.drops:
-		if drop.grow(FROM_SHAFT).has_point(at):
-			return false
-	for obstacle in layout.obstacles:
-		if obstacle.grow(FROM_OBSTACLE).has_point(at):
-			return false
-	if layout.player_spawn.distance_to(at) < FROM_PLAYER:
-		return false
-	for spawn in layout.enemy_spawns:
-		if spawn.distance_to(at) < FROM_SPAWN:
-			return false
-	return true
-
-
-static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(items.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Variant = items[i]
-		items[i] = items[j]
-		items[j] = swap
-
-
-static func _clear(layout: RoomLayout, at: Vector2, inward: Vector2) -> bool:
-	for door in layout.doors:
-		if door.distance_to(at) < FROM_DOOR:
-			return false
-	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).has_point(at + inward * 0.5):
-		return false
-	for drop in layout.drops:
-		if drop.grow(FROM_SHAFT).has_point(at + inward * 0.5):
-			return false
-	var front := at + inward * 1.0
-	for obstacle in layout.obstacles:
-		if obstacle.grow(FROM_OBSTACLE).has_point(front) or obstacle.grow(FROM_OBSTACLE).has_point(at):
-			return false
-	if layout.player_spawn.distance_to(at) < FROM_PLAYER:
-		return false
-	for spawn in layout.enemy_spawns:
-		if spawn.distance_to(at) < FROM_SPAWN:
-			return false
-	return true
-
-
-static func _far_from(at: Vector2, taken: Array[Vector2], distance: float) -> bool:
-	for other in taken:
-		if other.distance_to(at) < distance:
-			return false
-	return true
-
-
-## The hatch of `size` with its middle on the wall at `at`, in the floor in front.
-static func _hatch_rect(at: Vector2, inward: Vector2, size: float) -> Rect2:
-	var centre := at + inward * size * 0.5
-	return Rect2(centre - Vector2(size, size) * 0.5, Vector2(size, size))
-
-
-## Inside the room, off the shaft, the obstacles and every spawn point; no pocket by it (a wall or a thing
-## across from it stands against it or POCKET_WAY off it; a corner's nook too; corner to corner, or with a
-## mass between them, is none).
-static func _hatch_fits(layout: RoomLayout, rect: Rect2) -> bool:
-	if not layout.bounds().grow(0.001).encloses(rect):
-		return false
-	var near: Array[Rect2] = Assemblies.walls_of(layout)
-	near.append_array(layout.obstacles)
-	near.append_array(layout.blocks)
-	near.append_array(layout.drops)
-	if layout.has_shaft():
-		near.append(layout.shaft)
-	for solid in near:
-		var gap := Assemblies.facing_gap(rect, solid)
-		if gap >= Assemblies.HOLE_TOUCH and gap < POCKET_WAY and not Assemblies.shielded(rect, solid, near):
-			return false
-	if layout.has_shaft() and layout.shaft.grow(FROM_SHAFT).intersects(rect):
-		return false
-	for drop in layout.drops:
-		if drop.grow(FROM_SHAFT).intersects(rect):
-			return false
-	for obstacle in layout.obstacles:
-		if obstacle.grow(FROM_OBSTACLE).intersects(rect):
-			return false
-	for spawn in layout.enemy_spawns:
-		if rect.grow(FROM_SPAWN).has_point(spawn):
-			return false
-	return not rect.grow(FROM_PLAYER).has_point(layout.player_spawn)
-
-
 ## The way into the room from the wall `rect` lies against.
 static func _wall_side(layout: RoomLayout, rect: Rect2) -> Vector2:
 	var half := layout.size * 0.5
@@ -376,44 +137,6 @@ static func _wall_side(layout: RoomLayout, rect: Rect2) -> Vector2:
 		if inward != Vector2.ZERO:
 			return inward
 	return Vector2(0.0, 1.0)
-
-
-## A frame of white and black stripes round a rectangle of `size` (the shaft's
-## edge, rules §2.19), its bars `bar` wide and `depth` thick, in the node's XY
-## plane, centred on it.
-static func striped_frame(size: Vector2, bar: float, depth: float) -> Node3D:
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = ArenaFrame.COLOR_RAIL_WHITE
-	var black := StandardMaterial3D.new()
-	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.albedo_color = ArenaFrame.COLOR_RAIL_BLACK
-	var frame := Node3D.new()
-	var outer := size + Vector2(bar, bar) * 2.0
-	# Top and bottom run the whole width; the sides fill between them.
-	var sides := [
-		[Vector2(0.0, (outer.y - bar) * 0.5), outer.x, true],
-		[Vector2(0.0, -(outer.y - bar) * 0.5), outer.x, true],
-		[Vector2(-(outer.x - bar) * 0.5, 0.0), size.y, false],
-		[Vector2((outer.x - bar) * 0.5, 0.0), size.y, false],
-	]
-	for side: Array in sides:
-		var centre: Vector2 = side[0]
-		var length: float = side[1]
-		var along_x: bool = side[2]
-		var count := maxi(roundi(length / (ArenaFrame.RAIL_STRIPE * 0.5)), 1)
-		var piece_length := length / count
-		for i in count:
-			var stripe := BoxMesh.new()
-			stripe.size = Vector3(piece_length if along_x else bar, bar if along_x else piece_length, depth)
-			stripe.material = white if i % 2 == 0 else black
-			var piece := MeshInstance3D.new()
-			piece.mesh = stripe
-			var offset := -length * 0.5 + (float(i) + 0.5) * piece_length
-			piece.position = Vector3(centre.x + (offset if along_x else 0.0), centre.y + (0.0 if along_x else offset), 0.0)
-			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			frame.add_child(piece)
-	return frame
 
 
 ## `rect`, a drop of `layout`, under its fallen edge (the gallery's near side, its «fallen_edge» decor).

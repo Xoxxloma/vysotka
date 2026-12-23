@@ -119,7 +119,7 @@ func test_the_brute_charges_through_a_table_and_a_barrel_unstunned() -> bool:
 	check(outline[0].distance_to(outline[3]) > 8.5 - TABLE.end.y + 1.0, "§2а.4 its path runs on past the table")
 	var barrel: EnvTarget = null
 	for target in EnvTargets.targets(_arena):
-		if target.kind == EnvTarget.KIND_BARREL:
+		if target.kind == RoomLayout.HAZARD_BARREL:
 			barrel = target
 	check(barrel != null and brute.hazards_on_path().has(barrel), "§2а.8 the barrel on its path")
 	await physics_frames(2)
@@ -184,9 +184,9 @@ func test_a_hazard_takes_three_heavy_blows_and_goes_off() -> bool:
 	var by_kind := {}
 	for target in EnvTargets.targets(_arena):
 		by_kind[target.kind] = target
-	var barrel: EnvTarget = by_kind.get(EnvTarget.KIND_BARREL)
-	var pipe: EnvTarget = by_kind.get(EnvTarget.KIND_PIPE)
-	var panel: EnvTarget = by_kind.get(EnvTarget.KIND_PANEL)
+	var barrel: EnvTarget = by_kind.get(RoomLayout.HAZARD_BARREL)
+	var pipe: EnvTarget = by_kind.get(RoomLayout.HAZARD_PIPE)
+	var panel: EnvTarget = by_kind.get(RoomLayout.HAZARD_PANEL)
 	check(barrel != null and pipe != null and panel != null, "control: a barrel, a pipe, a panel")
 	if barrel == null or pipe == null or panel == null:
 		return true
@@ -245,7 +245,7 @@ func test_the_brute_that_breaks_a_panel_takes_its_shock() -> bool:
 	await physics_frames(3)
 	var panel: EnvTarget = null
 	for target in EnvTargets.targets(_arena):
-		if target.kind == EnvTarget.KIND_PANEL:
+		if target.kind == RoomLayout.HAZARD_PANEL:
 			panel = target
 	check(panel != null, "control: a panel")
 	if panel == null:

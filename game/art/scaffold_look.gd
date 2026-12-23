@@ -8,8 +8,6 @@ extends RefCounted
 const DECKS: Array[float] = [1.05, 2.1]
 const RAIL_MID := 0.5
 const RAIL_TOP := 1.0
-## The standards' tops: the top lift's top rail and a little over it.
-const TOP := 3.2
 ## A bay along the run, about; a run at least this long gets a repair's corner.
 const BAY := 1.3
 const CORNER := 0.8
@@ -133,7 +131,7 @@ static func _standards(parts: Parts, xs: Array[float], front: float, back: float
 		made += _box(parts, Vector3((xs[0] + xs[-1]) * 0.5, 0.02, z), Vector3(xs[-1] - xs[0] + 0.3, 0.04, 0.22), timber, "SoleBoard")
 		for x in xs:
 			made += _box(parts, Vector3(x, 0.046, z), Vector3(0.16, 0.012, 0.16), coupler, "BasePlate")
-			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, TOP, z), TUBE, tube, "Standard")
+			made += _tube(parts, Vector3(x, 0.05, z), Vector3(x, RoomKit.SCAFFOLD_TOP, z), TUBE, tube, "Standard")
 	return made
 
 
@@ -342,10 +340,10 @@ static func _blob(surface: SurfaceTool, at: Vector2, radius: float, stretch: Vec
 
 
 static func _prop(root: Node3D, name: String, at: Vector3, size: Vector3, yaw_deg: float) -> int:
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return 0
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var scale := minf(size.x / maxf(box.size.x, 0.001), minf(size.y / maxf(box.size.y, 0.001), size.z / maxf(box.size.z, 0.001)))
 	var prop := scene.instantiate() as Node3D
 	prop.set_meta(&"prop", name)

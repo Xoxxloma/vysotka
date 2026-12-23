@@ -179,7 +179,7 @@ func test_the_odd_fighting_rooms_of_tier_two_have_machines() -> bool:
 				with += 1
 			check(machines <= 2, "1-2 machines")
 			var hazards := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.hatches.size() + layout.drops.size() + machines
-			check(hazards <= roundi(EnvTargets.tuned(&"env/count_max")), "%s: 2-4 hazards in all, %d" % [template, hazards])
+			check(hazards <= roundi(EnvKnobs.tuned(&"env/count_max")), "%s: 2-4 hazards in all, %d" % [template, hazards])
 			for belt: Dictionary in layout.belts:
 				var rect: Rect2 = belt["rect"]
 				check(not rect.has_point(layout.player_spawn), "the hero's way in off the belt")

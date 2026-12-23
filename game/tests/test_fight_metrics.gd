@@ -59,8 +59,8 @@ func test_how_the_killing_blow_is_filed() -> bool:
 		"a rivet": [HitInfo.make(5.0, HitInfo.KIND_AREA, shooter, Vector3.ZERO, 0.0, Rivet.TAG), "friendly_shooter"],
 		"a creep's lunge": [HitInfo.make(8.0, HitInfo.KIND_CONTACT, creep), "friendly_other"],
 		"a module": [HitInfo.make(20.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, &"wave"), "drum"],
-		"a switchboard, thrown in by the hero": [_by_hero(99.0, HitInfo.KIND_THROW, EnvTarget.TAGS[EnvTarget.KIND_PANEL]), "throw_env"],
-		"a steam pipe, pushed in by the brute": [HitInfo.make(99.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]), "throw_env"],
+		"a switchboard, thrown in by the hero": [_by_hero(99.0, HitInfo.KIND_THROW, EnvTarget.TAGS[RoomLayout.HAZARD_PANEL]), "throw_env"],
+		"a steam pipe, pushed in by the brute": [HitInfo.make(99.0, HitInfo.KIND_AREA, brute, Vector3.ZERO, 0.0, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE]), "throw_env"],
 		"nobody's": [null, "other"],
 	}
 	for label: String in cases:
@@ -256,9 +256,9 @@ func test_the_objects_of_the_room_take_the_flung() -> bool:
 	var knocked := _enemy(CREEP_SCENE, Vector3(-3.0, 0.0, 0.0))
 	await physics_frames(1)
 	_wait(4.0)
-	Events.env_took.emit(thrown, EnvTarget.KIND_PANEL)
-	Events.env_took.emit(knocked, EnvTarget.KIND_HATCH)
-	Events.env_took.emit(knocked, EnvTarget.KIND_BARREL)
+	Events.env_took.emit(thrown, RoomLayout.HAZARD_PANEL)
+	Events.env_took.emit(knocked, RoomLayout.HAZARD_HATCH)
+	Events.env_took.emit(knocked, RoomLayout.HAZARD_BARREL)
 	var room := _metrics.room_record()
 	check_eq(room["env_took"], {"panel": 1, "pipe": 0, "hatch": 1, "barrel": 1, "edge": 0}, "what each object took")
 	return true

@@ -66,7 +66,7 @@ func test_the_boards_room_by_room_and_the_old_neon_gone() -> bool:
 	await start_main(13401)
 	await stage()
 	var rooms: Array[StringName] = FLATS.duplicate()
-	rooms.append(RoomTemplates.TIER_REST)
+	rooms.append(PlaceKit.TIER_REST)
 	rooms.append_array(DUCTS)
 	rooms.append(TECH)
 	for id: StringName in rooms:
@@ -378,7 +378,7 @@ func test_the_blue_dimmed_the_middle_by_plain_lamps() -> bool:
 		var share := moon.light_energy / maxf(moon_was, 0.001)
 		check(share >= 0.6 - 0.001 and share <= 0.7 + 0.001, "§8е.5 the moon dimmed 30-40 %%: %.2f of it" % share)
 	var rooms: Array[StringName] = FLATS.duplicate()
-	rooms.append(RoomTemplates.TIER_REST)
+	rooms.append(PlaceKit.TIER_REST)
 	rooms.append_array(DUCTS)
 	rooms.append(TECH)
 	for id: StringName in rooms:

@@ -112,6 +112,9 @@ art/radio_ham_look.gd | actors
 art/neon_kits.gd | world
 art/floor_well.gd | world
 art/capital_pit.gd | world
+art/room_kit.gd | world
+art/prop_models.gd | world
+art/meat_proxy_look.gd | world
 
 # 3 actors: the hero, weapons, enemies, allies and their looks
 run/enemy_warmup.gd | actors

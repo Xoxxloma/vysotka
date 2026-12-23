@@ -23,7 +23,7 @@ const DEPTH_STRIP := 0.5
 ## The wall kits that are no neon: they keep their piece of the wall.
 const NOT_NEON: Array[String] = ["wall_kitchen", "wall_pipes", "wall_portraits", "wall_stand", "electrical", "wall_pipes_run", "wall_shelf_high"]
 ## The bodies a wall is hidden behind where they stand against it.
-const WALLS_OF: Array[StringName] = [RoomTemplates.PILLAR, CorridorTemplate.WALL, PlaceKit.DUCT, PlaceKit.DUCT_WALL]
+const WALLS_OF: Array[StringName] = [PlaceKit.PILLAR, CorridorTemplate.WALL, PlaceKit.DUCT, PlaceKit.DUCT_WALL]
 ## A sign hangs this high (NeonLook.SIGN_HEIGHT): a ray of the camera coming
 ## down to it is hit only by what stands higher. Anything this high against a
 ## wall hides it (a scaffold, a fridge on the barricade's tables).
@@ -36,13 +36,36 @@ const MAINS_TOP := 0.8
 
 static var _widths: Dictionary[String, float] = {}
 static var _tops: Dictionary[String, float] = {}
+## A neon tube on the far wall every this many metres, at this height, of this length.
+const TUBE_EVERY := 8.0
+const TUBE_HEIGHT := 2.55
+const TUBE_LENGTH := 1.4
+const SHADOWED_TUBES := 2
+## A wall inside the room this long at least gets tubes of its own; none this
+## near the hero's way in.
+const WALL_TUBE_MIN := 3.5
+const TUBE_CLEAR_OF_SPAWN := 4.0
+## Its projector this far off a north wall (from the camera's 55 degrees his
+## head, 4 m up, is drawn on the 3 m wall, not over it); off a side wall, its
+## slogan's half and HOLO_SIDE_GAP.
+const HOLO_PROJECTOR_OUT := 1.0
+const HOLO_SIDE_GAP := 0.1
+## The wall it stands at; the floor under it (its slogan's width, centred on the projector);
+## a way in no nearer than this.
+const HOLO_WALL_RUN := 1.2
+const HOLO_FLOOR := Vector2(3.0, 1.2)
+const HOLO_ENTRY_CLEAR := 1.0
+## No slogan before a door: the floor this deep into the room before its doorway, and this
+## round the doorway.
+const HOLO_DOOR_FRONT := 1.0
+const HOLO_DOORWAY_CLEAR := 0.2
 
 
 ## The mounts of `layout` as it is now (plain or mirrored).
 static func of(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var eyes := _Eyes.new(layout)
-	var tubes := RoomLook.tube_places(layout)
+	var tubes := tube_places(layout)
 	for line in _lines(layout):
 		for run in _runs(layout, line, eyes, -1):
 			out.append(_mount(layout, line, run, -1))
@@ -92,7 +115,7 @@ static func _over(layout: RoomLayout, mounts: Array[Dictionary]) -> void:
 
 
 ## The free runs of `line` seen from the camera, MIN_WIDTH long or more, the
-## tube `spare` (an index of RoomLook.tube_places(); -1 none) not cut out.
+## tube `spare` (an index of tube_places(); -1 none) not cut out.
 static func _runs(layout: RoomLayout, line: Dictionary, eyes: _Eyes, spare: int) -> Array[Vector2]:
 	var free: Array[Vector2] = [Vector2(0.0, line["length"])]
 	for cut in _cuts(layout, line, spare):
@@ -130,8 +153,8 @@ static func _lines(layout: RoomLayout) -> Array[Dictionary]:
 		var rect := layout.obstacles[index]
 		var top := 0.0
 		if kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL:
-			top = ObstacleLook.mass_height()
-		elif kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) < ObstacleLook.ROOF_FROM:
+			top = PlaceKit.mass_height()
+		elif kind == CorridorTemplate.WALL and minf(rect.size.x, rect.size.y) < RoomKit.ROOF_FROM:
 			top = ArenaFrame.WALL_HEIGHT
 		else:
 			continue
@@ -160,16 +183,16 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 		var on := _on_line(line, point[0])
 		if on.y <= ON_LINE:
 			cuts.append(Vector2(on.x - float(point[1]), on.x + float(point[1])))
-	# The room's cold tubes (RoomLook.tube_places): a sign laid over one burns white - each with
+	# The room's cold tubes (tube_places): a sign laid over one burns white - each with
 	# TUBE_CLEAR either side.
-	var tubes := RoomLook.tube_places(layout)
+	var tubes := tube_places(layout)
 	for index in tubes.size():
 		if index == spare:
 			continue
 		var at: Vector3 = tubes[index]["at"]
 		var on := _on_line(line, Vector2(at.x, at.z))
 		if on.y <= ON_LINE:
-			cuts.append(Vector2(on.x - RoomLook.TUBE_LENGTH * 0.5 - TUBE_CLEAR, on.x + RoomLook.TUBE_LENGTH * 0.5 + TUBE_CLEAR))
+			cuts.append(Vector2(on.x - TUBE_LENGTH * 0.5 - TUBE_CLEAR, on.x + TUBE_LENGTH * 0.5 + TUBE_CLEAR))
 	# The shaft by the far wall: the lift's cable reads as a black line down the wall over it. A hole by
 	# a wall elsewhere (the stairs' well) hides none of it: the neon hangs over it, its depth (none) keeps
 	# the hologram off.
@@ -181,7 +204,7 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 			continue
 		# (An assembly's height is the eyes' to judge: over the pump room the wall is seen, behind a
 		# barricade's wardrobe it is not; the mount says how high it stands, "above".)
-		var assembly := String(layout.obstacle_kind(index)).begins_with(Assemblies.PREFIX) and Assemblies.catalog().has(String(layout.obstacle_kind(index)).trim_prefix(Assemblies.PREFIX))
+		var assembly := String(layout.obstacle_kind(index)).begins_with(PropScale.KIT_PREFIX) and Assemblies.catalog().has(String(layout.obstacle_kind(index)).trim_prefix(PropScale.KIT_PREFIX))
 		if WALLS_OF.has(layout.obstacle_kind(index)) or (height_of(layout, index) >= HIDES and not assembly):
 			rects.append(layout.obstacles[index])
 	for rect in rects:
@@ -193,7 +216,7 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 
 static func _is_door_way(layout: RoomLayout, at: Vector2) -> bool:
 	var index := Array(layout.entry_points).find(at)
-	return index >= 0 and index < layout.entry_kinds.size() and layout.entry_kinds[index] == EntryPoint.KIND_DOOR
+	return index >= 0 and index < layout.entry_kinds.size() and layout.entry_kinds[index] == RoomLayout.ENTRY_DOOR
 
 
 ## `point` on `line`: x how far along, y how far off it (into the room or out).
@@ -346,26 +369,26 @@ class _Eyes:
 static func height_of(layout: RoomLayout, index: int) -> float:
 	var kind := layout.obstacle_kind(index)
 	var scale := layout.obstacle_scale(index)
-	if kind == RoomTemplates.PILLAR or kind == CorridorTemplate.WALL:
-		return ObstacleLook.PILLAR_HEIGHT
+	if kind == PlaceKit.PILLAR or kind == CorridorTemplate.WALL:
+		return RoomKit.PILLAR_HEIGHT
 	if kind == PlaceKit.DUCT or kind == PlaceKit.DUCT_WALL:
-		return ObstacleLook.mass_height()
+		return PlaceKit.mass_height()
 	if kind == PlaceKit.MAINS:
 		return MAINS_TOP
 	if kind == PlaceKit.SCAFFOLD:
-		return ScaffoldLook.TOP
+		return RoomKit.SCAFFOLD_TOP
 	var text := String(kind)
-	if text.begins_with(PlaceKit.KIT_PREFIX):
-		return _top_of(text.trim_prefix(PlaceKit.KIT_PREFIX)) * scale
-	if text.begins_with(ObstacleLook.THINGS_PREFIX):
+	if text.begins_with(PropScale.KIT_PREFIX):
+		return _top_of(text.trim_prefix(PropScale.KIT_PREFIX)) * scale
+	if text.begins_with(PropScale.THINGS_PREFIX):
 		var top := 0.0
-		for name in text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(","):
-			if ObstacleLook.PROPS.has(name):
-				var stack: Array = ObstacleLook.PROPS[name].get("stack", [1, 1])
-				top = maxf(top, float(ObstacleLook.PROPS[name]["height"]) * int(stack[1]))
+		for name in text.trim_prefix(PropScale.THINGS_PREFIX).split(","):
+			if PropModels.PROPS.has(name):
+				var stack: Array = PropModels.PROPS[name].get("stack", [1, 1])
+				top = maxf(top, float(PropModels.PROPS[name]["height"]) * int(stack[1]))
 		if top > 0.0:
 			return top * scale
-	return layout.obstacle_height * ObstacleLook.MAX_HEIGHT_SHARE * scale
+	return layout.obstacle_height * RoomKit.MAX_HEIGHT_SHARE * scale
 
 
 ## The top of kit `name`'s tallest thing (before the props' scale), cached.
@@ -405,3 +428,152 @@ static func _width_of(name: String) -> float:
 			kit.free()
 		_widths[name] = width
 	return _widths[name]
+
+
+## Where the room's cold neon tubes hang (RoomMounts keeps the neon signs off them - a sign laid over a tube
+## burns white): each {"at": its middle, "along_z": lying along z, "normal": the way out of its wall, "far":
+## on the far wall, "shadowed": it casts shadows}. Along the far (north) wall when the room has neon; along
+## the faces of the corridor's inner walls (a long corridor needs its lamps).
+static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	# A mirrored room's tubes the plain one's mirrored: its shifts along x the other way (the mounts of the
+	# walls mirror too).
+	var flip := -1.0 if String(layout.id).ends_with("_mirrored") else 1.0
+	if layout.neon:
+		var half := layout.size * 0.5
+		var count := maxi(roundi(layout.size.x / TUBE_EVERY), 2)
+		for index in count:
+			var x := -half.x + layout.size.x * (float(index) + 0.5) / count
+			var at := Vector3(x, TUBE_HEIGHT, -half.y + 0.08)
+			if _near_a_door(layout, x):
+				# Not over a door: its sign hangs there.
+				at.x += TUBE_LENGTH * 1.5 * flip
+			out.append({"at": at, "along_z": false, "normal": Vector2(0.0, 1.0), "far": true, "shadowed": index < SHADOWED_TUBES})
+	for obstacle in layout.obstacles.size():
+		if layout.obstacle_kind(obstacle) != CorridorTemplate.WALL:
+			continue
+		var rect := layout.obstacles[obstacle]
+		var along_z := rect.size.y >= rect.size.x
+		var length := rect.size.y if along_z else rect.size.x
+		if length < WALL_TUBE_MIN:
+			continue
+		for side: float in [-1.0, 1.0]:
+			# The face on this side and the way out of it.
+			var normal := Vector2(side, 0.0) if along_z else Vector2(0.0, side)
+			var face := rect.get_center() + normal * (rect.size.x if along_z else rect.size.y) * 0.5
+			if not layout.is_free(face + normal * 1.0, 0.3):
+				continue
+			var count := maxi(1, roundi(length / TUBE_EVERY))
+			for i in count:
+				var offset := -length * 0.5 + length * (float(i) + 0.5) / count
+				offset = _clear_of_ways(layout, face, normal, offset, length, 1.0 if along_z else flip)
+				if is_nan(offset):
+					continue
+				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
+				# Not right over the hero's way in: a glare under him.
+				if (face + tangent * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
+					continue
+				var at2 := face + tangent * offset + normal * 0.08
+				out.append({"at": Vector3(at2.x, TUBE_HEIGHT, at2.y), "along_z": along_z, "normal": normal, "far": false, "shadowed": false})
+	return out
+
+
+## `offset` along the face (from its middle) moved off the ways in on it (a
+## tube over a door hid its frame); NAN when no place of the face is clear.
+static func _clear_of_ways(layout: RoomLayout, face: Vector2, normal: Vector2, offset: float, length: float, flip: float = 1.0) -> float:
+	var tangent := Vector2(normal.y, -normal.x).abs()
+	for shift: float in [0.0, 2.0, -2.0, 3.0, -3.0]:
+		var at := offset + shift * flip
+		if absf(at) > length * 0.5 - TUBE_LENGTH * 0.5:
+			continue
+		var point := face + tangent * at
+		var clear := true
+		for way in layout.entry_points:
+			if way.distance_to(point) < Door.WIDTH * 0.75:
+				clear = false
+		if clear:
+			return at
+	return NAN
+
+
+## True when a door stands within a door's width of `x` on the far wall.
+static func _near_a_door(layout: RoomLayout, x: float) -> bool:
+	for point in layout.doors:
+		if layout.inward_normal(point).y > 0.5 and absf(point.x - x) < Door.WIDTH:
+			return true
+	return false
+
+
+## The places in `layout` it may stand at along `mount` (a run of a north or a side wall):
+## [{at: its projector's point on the floor, wall: the point of the wall behind it}], `step` apart.
+static func hologram_spots(layout: RoomLayout, mount: Dictionary, holes: Array[Rect2], doors: Array[AABB], step: float = 0.25) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var side: StringName = mount.get("side", &"")
+	var width: float = mount.get("width", 0.0)
+	if not [RoomMounts.NORTH, RoomMounts.EAST, RoomMounts.WEST].has(side) or width < HOLO_WALL_RUN:
+		return out
+	var inward: Vector2 = mount["inward"]
+	var along := Vector2(inward.y, -inward.x)
+	var out_from_wall := HOLO_PROJECTOR_OUT if side == RoomMounts.NORTH else HOLO_FLOOR.x * 0.5 + HOLO_SIDE_GAP
+	var half := width * 0.5 - HOLO_WALL_RUN * 0.5
+	var offset := -half
+	while offset <= half + 0.001:
+		var wall: Vector2 = (mount["at"] as Vector2) + along * offset
+		var at := wall + inward * out_from_wall
+		offset += step
+		# Out of the room's south third.
+		if at.y > layout.size.y * 0.5 - layout.size.y / 3.0:
+			continue
+		var near := false
+		for entry in layout.entry_points:
+			near = near or entry.distance_to(wall) < HOLO_ENTRY_CLEAR + HOLO_WALL_RUN * 0.5
+		if near:
+			continue
+		if hologram_floor_free(layout, hologram_floor(at), holes, doors):
+			out.append({"at": at, "wall": wall})
+	return out
+
+
+## The floor under it (its slogan stands over it), its projector at `at`.
+static func hologram_floor(at: Vector2) -> Rect2:
+	return Rect2(at - HOLO_FLOOR * 0.5, HOLO_FLOOR)
+
+
+## A doorway `box` of `layout` (PlaceKit.doorways) on the floor, HOLO_DOORWAY_CLEAR round it, and
+## the floor before it HOLO_DOOR_FRONT into the room from its wall (no slogan before a door).
+static func hologram_door_front(layout: RoomLayout, box: AABB) -> Rect2:
+	var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	var room := layout.bounds()
+	var centre := rect.get_center()
+	var to_wall: Array[float] = [absf(centre.y - room.position.y), absf(centre.y - room.end.y), absf(centre.x - room.position.x), absf(centre.x - room.end.x)]
+	var front: Rect2
+	match to_wall.find(to_wall.min()):
+		0:
+			front = Rect2(rect.position.x, room.position.y, rect.size.x, HOLO_DOOR_FRONT)
+		1:
+			front = Rect2(rect.position.x, room.end.y - HOLO_DOOR_FRONT, rect.size.x, HOLO_DOOR_FRONT)
+		2:
+			front = Rect2(room.position.x, rect.position.y, HOLO_DOOR_FRONT, rect.size.y)
+		_:
+			front = Rect2(room.end.x - HOLO_DOOR_FRONT, rect.position.y, HOLO_DOOR_FRONT, rect.size.y)
+	return rect.merge(front).grow(HOLO_DOORWAY_CLEAR)
+
+
+## Inside the room, on no assembly's spot (an obstacle), no doorway or the floor before it,
+## hole or the shaft, no way in within HOLO_ENTRY_CLEAR.
+static func hologram_floor_free(layout: RoomLayout, spot: Rect2, holes: Array[Rect2], doors: Array[AABB]) -> bool:
+	if not layout.bounds().encloses(spot):
+		return false
+	for rect in layout.obstacles:
+		if rect.intersects(spot):
+			return false
+	for rect in holes:
+		if rect.intersects(spot):
+			return false
+	for box in doors:
+		if hologram_door_front(layout, box).intersects(spot):
+			return false
+	for entry in layout.entry_points:
+		if spot.grow(HOLO_ENTRY_CLEAR).has_point(entry):
+			return false
+	return true

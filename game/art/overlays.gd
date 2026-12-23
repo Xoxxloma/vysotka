@@ -109,7 +109,7 @@ static func tuned(key: StringName) -> float:
 ## True for the places that take overlays now (tier 2).
 static func room_takes(layout: RoomLayout) -> bool:
 	var id := String(layout.id)
-	return id.begins_with(RoomTemplates.T2_PREFIX) or layout.id == AssemblyHall.ID or layout.id == Stairway.ID
+	return id.begins_with(PlaceKit.T2_PREFIX) or layout.id == AssemblyHall.ID or layout.id == Stairway.ID
 
 
 ## Dresses every kit of the room's `look` (its obstacles' and its decor's).
@@ -331,21 +331,21 @@ static func _item_near(holder: Node, look: Node3D, to: Vector2) -> KitItem:
 ## The cable's rise from its end on the floor (`foot`) into the port's socket.
 static func _riser(foot: Vector2, socket: Vector3, face: Vector3, index: int) -> MeshInstance3D:
 	var points := PackedVector3Array([
-		Vector3(foot.x, MeatProxies.CABLE_FLOOR_Y, foot.y),
+		Vector3(foot.x, MeatProxyLook.CABLE_FLOOR_Y, foot.y),
 		Vector3(foot.x, socket.y * 0.45, foot.y) + face * 0.04,
 		socket + face * 0.08,
 		socket,
 	])
 	var riser := MeshInstance3D.new()
 	riser.name = "%s%d" % [RISER_NAME, index]
-	riser.mesh = MeatProxies.tube(points, MeatProxies.CABLE_RADIUS)
+	riser.mesh = MeatProxyLook.tube(points, MeatProxyLook.CABLE_RADIUS)
 	# The cable's own material (its narrow highlight; no toon).
-	riser.material_override = MeatProxies.cable_material()
+	riser.material_override = MeatProxyLook.cable_material()
 	riser.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return riser
 
 
-## The socket's amber ring (MeatProxies.socket_light: its axis +Z) at the
+## The socket's amber ring (MeatProxyLook.socket_light: its axis +Z) at the
 ## port's socket `at`, facing out of the port's face `normal`.
 static func _socket(at: Vector3, normal: Vector3, index: int) -> Node3D:
 	var out := normal.normalized()
@@ -354,16 +354,16 @@ static func _socket(at: Vector3, normal: Vector3, index: int) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "%s%d" % [SOCKET_NAME, index]
 	holder.transform = Transform3D(Basis(right, out.cross(right).normalized(), out), at)
-	holder.add_child(MeatProxies.socket_light())
+	holder.add_child(MeatProxyLook.socket_light())
 	return holder
 
 
 ## The overlay `name`'s model brought to its size, lifted; null without it.
 static func make(name: String) -> Node3D:
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return null
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var size := float(KINDS.get(name, [0.4])[0]) * tuned(&"overlays/scale") * float(BIGGER.get(name, 1.0))
 	var scale := size / maxf(maxf(box.size.x, box.size.y), maxf(box.size.z, 0.001))
 	var model := scene.instantiate() as Node3D

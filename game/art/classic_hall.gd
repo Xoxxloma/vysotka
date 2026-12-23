@@ -4,10 +4,6 @@
 class_name ClassicHall
 extends RefCounted
 
-const HALLS: Array[StringName] = [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room", &"t2_sewing_hall", &"brigade_hall", &"t2_capital_shop", &"t2_capital_bay"]
-## The rooms in its order with no double far wall; §8ям.7: the crowding's small rooms too, as the
-## workshops (t2_small_*).
-const TRIMMED: Array[StringName] = [&"t2_corridor_t", &"t2_corridor_l", &"t2_gallery_v2", &"t2_dormitory", &"t2_small_kitchen"]
 const SEED := 3013
 ## The column (metres): its shaft's radius of the pillar's rect's half, the
 ## plinth's height (and an engaged column's plinth's overhang), the base's tori,
@@ -40,13 +36,7 @@ const CORNICE: Array[Vector2] = [Vector2(2.8, 0.09), Vector2(2.87, 0.15), Vector
 const WALL_TOP := 3.0
 const PILASTER_WIDE := 0.46
 const PILASTER_OUT := 0.07
-const PILASTER_EVERY := 3.0
-## The windows: their glass's size and sill (on the dado's rail), the span of
-## the city's picture one shows (its share of the picture's width).
-const WINDOW := Vector2(1.3, 1.66)
 const WINDOW_SILL := DADO_HIGH + RAIL_HIGH + 0.02
-## The trim's widest overhang each side of a window's glass (its lintel, window_bars).
-const WINDOW_TRIM := 0.18
 const CITY_SIZE := Vector2i(2048, 1024)
 ## Colours: no signal (red, teal) - the marble white-grey, the plaster warm grey, the dado dark green-grey
 ## stone, the city's lights amber.
@@ -74,51 +64,7 @@ static var _city: ImageTexture
 static var _turned_made: Dictionary = {}
 
 
-## True when `layout`'s room is built so (HALLS, TRIMMED).
-static func on(layout: RoomLayout) -> bool:
-	if layout == null:
-		return false
-	var id := _place(layout)
-	# Every place of tier 3 (tier3.md §4) and of tier 4 (tier4.md §1.0 «Здание», its silk, dado and rail
-	# the palace's) as the trimmed ones.
-	return HALLS.has(id) or TRIMMED.has(id) or Offices.on(layout) or Palace.on(layout)
-
-
-## True when `layout`'s far wall is the double one: a hall of HALLS (b).
-static func raised(layout: RoomLayout) -> bool:
-	return on(layout) and HALLS.has(_place(layout))
-
-
-## The place `layout` is of (its mirrored copy's too).
-static func _place(layout: RoomLayout) -> StringName:
-	return StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED))
-
-
 # --- the doors ---------------------------------------------------------------
-
-## The ducts keep their grates (tier 1's creeps' way); the other rooms of tier 2 get the workshops'
-## clean doors.
-const DUCTS: Array[StringName] = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
-
-
-## The stencil on the `index`-th door of `layout` when its doors are the
-## workshops' (DoorLook: a steel frame, painted leaves, a glazed transom): every
-## room of tier 2 but its ducts - its shop's number («ЦЕХ № N», its wall's
-## stencil), else the door's own («№ 34»). "" - tier 1's doors.
-static func door_text(layout: RoomLayout, index: int) -> String:
-	if layout == null:
-		return ""
-	var id := _place(layout)
-	if DUCTS.has(id) or not (String(id).begins_with(RoomTemplates.T2_PREFIX) or id == AssemblyHall.ID or Offices.on(layout)):
-		return ""
-	# tier3.md §2: tier 3's doors the offices' numbers («КАБ. 301»).
-	if Offices.on(layout):
-		return "КАБ. %d" % (300 + 10 * (absi(hash(String(id))) % 9) + index + 1)
-	for item: Dictionary in layout.decor:
-		var text := String(item.get("text", ""))
-		if String(item.get("kind", "")) == "stencil" and text.begins_with("ЦЕХ"):
-			return text
-	return "№ %d" % (10 * (absi(hash(String(id))) % 9 + 1) + index + 1)
 
 
 # --- materials -------------------------------------------------------------
@@ -349,15 +295,11 @@ static func _lathe(profile: PackedVector2Array, flutes: int, depth: float) -> Ar
 ## (UPPER_WINDOW: upper_windows) in every bay, over the doors too - its sill's foot UPPER_OVER_DOOR over a
 ## door's head, its lintel under the frieze.
 const NORTH_HIGH := 6.0
-const NORTH_SILL := 0.9
-const DOOR_TOP := Door.HEIGHT + DoorLook.SHOP_BAR * 2.0 + DoorLook.SHOP_TRANSOM
 const SILL_BAR := 0.07
-const LINTEL_HIGH := 0.1
-const NORTH_WINDOW := Vector2(1.5, DOOR_TOP - LINTEL_HIGH - NORTH_SILL)
 const UPPER_OVER_DOOR := 0.5
-const UPPER_SILL := DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
+const UPPER_SILL := ClassicPlan.DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
 const UPPER_UNDER_FRIEZE := 0.1
-const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - LINTEL_HIGH - UPPER_SILL)
+const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - ClassicPlan.LINTEL_HIGH - UPPER_SILL)
 const ENGAGED_RADIUS := 0.3
 const ENGAGED_OUT := 0.06
 
@@ -365,7 +307,7 @@ const ENGAGED_OUT := 0.06
 ## The far wall's body over the room's (Arena.WALL_HEIGHT) to NORTH_HIGH, its
 ## plaster; the dark cap of its cut on top of it. Called by RoomLook.dress.
 static func raise_north(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
-	if not raised(layout):
+	if not ClassicPlan.raised(layout):
 		return
 	var wall := geometry.get_node_or_null(^"WallNorth") as Node3D
 	if wall == null:
@@ -394,26 +336,20 @@ static func over_north(lift: float) -> float:
 	return lift + (NORTH_HIGH - WALL_TOP)
 
 
-## The windows of `wall` of `layout`: their glass's size and sill (tall on a
-## double far wall).
-static func window_size(wall: String, layout: RoomLayout) -> Vector2:
-	return NORTH_WINDOW if wall == "north" and raised(layout) else WINDOW
-
-
 static func window_sill(wall: String, layout: RoomLayout) -> float:
-	return NORTH_SILL if wall == "north" and raised(layout) else WINDOW_SILL
+	return ClassicPlan.NORTH_SILL if wall == "north" and ClassicPlan.raised(layout) else WINDOW_SILL
 
 
 ## The walls' rail on the dado, the pilasters (the engaged columns on a raised
 ## far wall), the frieze and the cornice along `layout`'s far and side walls,
-## cut at its doorways (PlaceLook.doorways); off its windows, its doors and the
+## cut at its doorways (PlaceKit.doorways); off its windows, its doors and the
 ## things against its walls.
 static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	var holder := Node3D.new()
 	holder.name = "ClassicWalls"
 	look.add_child(holder)
 	var half := layout.size * 0.5
-	var openings := PlaceLook.doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	var placed := 0
 	# [wall's name, from, to, the way into the room]
 	var walls: Array = [
@@ -429,7 +365,7 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
 		var inward: Vector2 = wall[3]
-		var top: float = NORTH_HIGH if wall[0] == "north" and raised(layout) else WALL_TOP
+		var top: float = NORTH_HIGH if wall[0] == "north" and ClassicPlan.raised(layout) else WALL_TOP
 		var frieze := Vector2(top - (WALL_TOP - FRIEZE_FROM), top - (WALL_TOP - FRIEZE_TO))
 		# The bands, run by run between the doorways.
 		for run: Vector2 in _runs(from, to, openings, frieze.x):
@@ -444,8 +380,8 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		for run: Vector2 in _runs(from, to, openings, DADO_HIGH):
 			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, rail)
 		# The pilasters (engaged columns): every PILASTER_EVERY and either side of each window.
-		var engaged: bool = wall[0] == "north" and raised(layout)
-		var size: Vector2 = window_size(wall[0], layout)
+		var engaged: bool = wall[0] == "north" and ClassicPlan.raised(layout)
+		var size: Vector2 = ClassicPlan.window_size(wall[0], layout)
 		var length := from.distance_to(to)
 		var along := (to - from) / length
 		var spots: Array[float] = []
@@ -453,10 +389,10 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		for at: float in ([] if engaged else windows.get(wall[0], [])):
 			spots.append(at - size.x * 0.5 - (0.5 if engaged else 0.45))
 			spots.append(at + size.x * 0.5 + (0.5 if engaged else 0.45))
-		var t := PILASTER_EVERY * 0.5
+		var t := ClassicPlan.PILASTER_EVERY * 0.5
 		while t < length:
 			spots.append(t - length * 0.5)
-			t += PILASTER_EVERY
+			t += ClassicPlan.PILASTER_EVERY
 		var kept: Array[float] = []
 		for s in spots:
 			var at := (from + to) * 0.5 + along * s
@@ -475,23 +411,11 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	return placed
 
 
-## The bays of the double far wall `length` long - the middles
-## between the engaged columns' places (dress_walls: every PILASTER_EVERY from
-## half of it).
-static func bays(length: float) -> Array[float]:
-	var out: Array[float] = []
-	var t := PILASTER_EVERY
-	while t + PILASTER_EVERY * 0.5 < length:
-		out.append(t - length * 0.5)
-		t += PILASTER_EVERY
-	return out
-
-
 ## The upper row's windows of `layout`'s far wall (their middles):
 ## every bay of a double one, none on another.
 static func upper_windows(layout: RoomLayout) -> Array[float]:
 	var none: Array[float] = []
-	return bays(layout.size.x) if raised(layout) else none
+	return ClassicPlan.bays(layout.size.x) if ClassicPlan.raised(layout) else none
 
 
 ## An upper window of the double far wall `at` along it - the city
@@ -760,7 +684,7 @@ static func window_bars(size: Vector2, sill: float) -> Array:
 	for k in range(1, rows):
 		bars.append([Vector3(size.x, 0.035, 0.045), Vector3(0.0, sill + size.y * k / rows, 0.03), frame_paint()])
 	bars.append([Vector3(size.x + 0.3, SILL_BAR, 0.12), Vector3(0.0, sill - SILL_BAR * 0.5, 0.06), marble()])
-	bars.append([Vector3(size.x + WINDOW_TRIM * 2.0, LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + LINTEL_HIGH * 0.5, 0.05), marble()])
+	bars.append([Vector3(size.x + ClassicPlan.WINDOW_TRIM * 2.0, ClassicPlan.LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + ClassicPlan.LINTEL_HIGH * 0.5, 0.05), marble()])
 	return bars
 
 

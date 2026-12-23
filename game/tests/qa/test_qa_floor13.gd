@@ -107,7 +107,7 @@ func test_the_floor_lighter_than_the_hero_in_every_room() -> bool:
 		pending("R-76: the floor lighter than the hero - by frames; QA runs test_qa_floor13 without --headless")
 		return true
 	var rooms: Array[StringName] = ROOMS.duplicate()
-	rooms.insert(6, RoomTemplates.TIER_REST)
+	rooms.insert(6, PlaceKit.TIER_REST)
 	# The rule holds on every tier (the workshops' floor darker, tone 0.40): the factory forms of tier 2 too
 	# (Workshops.FACTORY_FORMS in tier 2's pool).
 	var tier2: Array[StringName] = []

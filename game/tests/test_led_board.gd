@@ -73,7 +73,7 @@ func test_a_rooms_boards_and_its_light() -> bool:
 			if north_door and not boards.is_empty():
 				check(boards.any(func(board: LedBoard) -> bool: return is_equal_approx(board.position.y, LedBoard.OVER_DOOR_HEIGHT)), "§8е.1 %s: one over its door" % label)
 			# §8е.5: the blue down, two plain lamps over the middle on free floor.
-			var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))
+			var look := arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME))
 			for index in RoomLook.lamp_spots(layout).size():
 				var lamp := look.get_node_or_null(NodePath("CentreLamp%d" % index)) as SpotLight3D
 				check(lamp != null, "§8е.5 %s: centre lamp %d" % [label, index])

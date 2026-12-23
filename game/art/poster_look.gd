@@ -52,7 +52,7 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 	var holo := hologram_spot(layout, boards) if HOLOGRAM_AD else {}
 	if not holo.is_empty():
 		var mount: Dictionary = holo["mount"]
-		_take(mounts, holo["wall"], mount["inward"], Hologram.WALL_RUN)
+		_take(mounts, holo["wall"], mount["inward"], RoomMounts.HOLO_WALL_RUN)
 		var hologram := Hologram.new()
 		hologram.seed = rng.randi()
 		# One of the ads by its seed, none another of the room shows.
@@ -82,7 +82,7 @@ static func dress(layout: RoomLayout, look: Node3D, seed: int, boards: Array[Led
 ## (§8д.17: a room of the house's rule - the flats, the stairs, a rest -
 ## not the boss's arena, holo/chance by its own seed, a place for it on a mount
 ## not a cold tube's, its wall's run clear of `boards` (the room's,
-## LedBoard.dress), the eye and the cables as a poster is): Hologram.spots_on's
+## LedBoard.dress), the eye and the cables as a poster is): RoomMounts.hologram_spots's
 ## {at, wall} and its "mount" (the free piece of it); {} for a poster's room. The
 ## same every call.
 static func hologram_spot(layout: RoomLayout, boards: Array[LedBoard] = []) -> Dictionary:
@@ -93,11 +93,11 @@ static func hologram_spot(layout: RoomLayout, boards: Array[LedBoard] = []) -> D
 	rng.seed = hash([layout.dress_seed, "hologram"])
 	if rng.randf() >= Hologram.chance():
 		return {}
-	var holes := PlaceLook.floor_holes(layout)
-	var doors := PlaceLook.doorways(layout)
+	var holes := PlaceKit.floor_holes(layout)
+	var doors := PlaceKit.doorways(layout)
 	var spots: Array[Dictionary] = []
 	for mount in _free_mounts(layout, boards):
-		for spot: Dictionary in Hologram.spots_on(layout, mount, holes, doors):
+		for spot: Dictionary in RoomMounts.hologram_spots(layout, mount, holes, doors):
 			spot["mount"] = mount
 			spots.append(spot)
 	if spots.is_empty():

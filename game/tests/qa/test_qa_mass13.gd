@@ -131,7 +131,7 @@ func test_nothing_hangs_over_a_cut_mass() -> bool:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			arena.build(layout)
 			await physics_frames(2)
-			for entry: EntryPoint in EntryPoints.of(arena):
+			for entry: EntryPoint in EntryPoint.all_of(arena):
 				for o in layout.obstacles.size():
 					if not MASSES.has(layout.obstacle_kind(o)) or not layout.obstacles[o].grow(0.05).has_point(entry.point):
 						continue

@@ -31,12 +31,12 @@ func test_every_template_has_four_to_six_ways_in() -> bool:
 				check(inward != Vector2.ZERO, "%s: %s is on a wall" % [label, at])
 				walls[str(inward)] = true
 				if inward.y > 0.5:
-					check_eq(kind, EntryPoint.KIND_VENT, "%s: the far wall's is a vent" % label)
+					check_eq(kind, RoomLayout.ENTRY_VENT, "%s: the far wall's is a vent" % label)
 				elif inward.y < -0.5:
-					check_eq(kind, EntryPoint.KIND_FRONT, "%s: the near wall's is the front door" % label)
+					check_eq(kind, RoomLayout.ENTRY_FRONT, "%s: the near wall's is the front door" % label)
 				else:
-					check(kind == EntryPoint.KIND_DOOR or kind == EntryPoint.KIND_CHUTE or kind == EntryPoint.KIND_BREACH, "%s: a side wall's is a door, a chute or a breach (task 4)" % label)
-				check(layout.is_free(at + inward * EntryPoint.DEPTH, 0.45), "%s: the floor in front of %s is free" % [label, at])
+					check(kind == RoomLayout.ENTRY_DOOR or kind == RoomLayout.ENTRY_CHUTE or kind == RoomLayout.ENTRY_BREACH, "%s: a side wall's is a door, a chute or a breach (task 4)" % label)
+				check(layout.is_free(at + inward * EntryPoints.DEPTH, 0.45), "%s: the floor in front of %s is free" % [label, at])
 				for door in layout.doors:
 					check(door.distance_to(at) >= 2.5, "%s: clear of the doors out" % label)
 				for other in layout.entry_points:
@@ -68,7 +68,7 @@ func test_announcing_lights_the_way_in_and_sounds() -> bool:
 	_announced = []
 	Events.entry_announced.connect(_on_announced)
 	await physics_frames(1)
-	var entry := EntryPoints.of(arena)[0]
+	var entry := EntryPoint.all_of(arena)[0]
 	check(not entry.is_lit(), "control: dark")
 	arena.announce_entry(0, 1.0)
 	check(entry.is_lit(), "§8 the opening is lit")
@@ -90,7 +90,7 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 	var entry: Dictionary = {}
 	var vent: Dictionary = {}
 	for found in arena.entry_points():
-		if found["kind"] == EntryPoint.KIND_VENT:
+		if found["kind"] == RoomLayout.ENTRY_VENT:
 			vent = found
 		elif entry.is_empty():
 			entry = found

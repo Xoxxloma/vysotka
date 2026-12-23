@@ -91,9 +91,9 @@ func _ready() -> void:
 ## The shooter's bottle on `glass` (FireBottle): its model, the rag burning in the
 ## danger's red, the rag's fire and smoke trailing (BottleLook.trail).
 static func _dress_bottle(glass: Node3D) -> void:
-	var scene := ObstacleLook.scene_of(FireBottle.MODEL)
+	var scene := PropModels.scene_of(FireBottle.MODEL)
 	if scene != null:
-		var box := ObstacleLook.bounds_of(FireBottle.MODEL)
+		var box := PropModels.bounds_of(FireBottle.MODEL)
 		var scale := FireBottle.BOTTLE_HEIGHT / maxf(box.size.y, 0.001)
 		var model := scene.instantiate() as Node3D
 		model.scale = Vector3.ONE * scale

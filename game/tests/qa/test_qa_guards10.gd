@@ -368,7 +368,7 @@ func _room_with_panel() -> EnvTarget:
 	for run_seed in range(3810, 3850):
 		await _setup(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"env/pipe_period": 1000.0, &"strike/solo_guard": 0.0})
 		for target in EnvTargets.targets(arena):
-			if target.kind == EnvTarget.KIND_PANEL:
+			if target.kind == RoomLayout.HAZARD_PANEL:
 				return target
 		await _teardown()
 	return null

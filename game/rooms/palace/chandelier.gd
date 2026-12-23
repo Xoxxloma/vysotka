@@ -204,7 +204,7 @@ func _lie() -> void:
 	_rect = footprint()
 	_blocked = _arena.layout if _arena != null else null
 	PF.block(_arena, _rect)
-	_panel = EnvTarget.new().setup(EnvTarget.KIND_PANEL, Vector2.ZERO, Vector2(0.0, 1.0))
+	_panel = EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, Vector2.ZERO, Vector2(0.0, 1.0))
 	_panel.bare = true
 	_panel.reach = RADIUS + SHOCK_REACH
 	_panel.name = "Shock"

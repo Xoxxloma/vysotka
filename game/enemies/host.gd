@@ -183,7 +183,7 @@ func _tick(delta: float) -> void:
 	if _applause_left > 0.0:
 		_applause_left -= delta
 		if _applause_left <= 0.0:
-			_board(StudioRoom.applause_of(_arena_node()), "")
+			_board(StudioLook.applause_of(_arena_node()), "")
 	if held or _down:
 		return
 	var alive: Array[HostCopy] = []
@@ -208,7 +208,7 @@ func _tick(delta: float) -> void:
 	_news_left -= delta
 	if _news_left <= 0.0:
 		_news_left = -1.0
-		_board(StudioRoom.news_of(_arena_node()), "")
+		_board(StudioLook.news_of(_arena_node()), "")
 		_call_wave()
 
 
@@ -250,7 +250,7 @@ func add_antenna(antenna: HostAntenna) -> void:
 	antenna.health.died.connect(func(_hit: HitInfo) -> void:
 		(record["antennas_broken"] as Array).append({"how": antenna.broken_by, "t": snappedf(_age, 0.01)})
 		if standing().is_empty():
-			_board(StudioRoom.news_of(_arena_node()), ""))
+			_board(StudioLook.news_of(_arena_node()), ""))
 
 
 ## His antennas still standing (§8яе.4: while one stands, the icons may lie).
@@ -290,7 +290,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 func _applause(key: StringName) -> void:
 	# The studio's audience: its applause, its silence.
 	Events.sfx.emit(&"host_applause" if key == APPLAUSE else &"host_silence", global_position)
-	_board(StudioRoom.applause_of(_arena_node()), Strings.of(key))
+	_board(StudioLook.applause_of(_arena_node()), Strings.of(key))
 	_applause_left = tuned(&"host/applause_sec")
 
 
@@ -307,7 +307,7 @@ func _tell_news() -> void:
 		pick = keys[(keys.find(pick) + 1) % keys.size()]
 	var text := Strings.of(pick)
 	news_shown.append(text)
-	_board(StudioRoom.news_of(_arena_node()), text)
+	_board(StudioLook.news_of(_arena_node()), text)
 
 
 func _board(board: LedBoard, text: String) -> void:

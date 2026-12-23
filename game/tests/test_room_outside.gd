@@ -15,7 +15,7 @@ func _arena(id: StringName) -> Arena:
 
 
 func _look(arena: Arena) -> Node3D:
-	return arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME)) as Node3D
+	return arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME)) as Node3D
 
 
 func test_the_house_goes_on_round_the_kitchen() -> bool:

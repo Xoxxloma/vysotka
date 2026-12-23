@@ -79,7 +79,7 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 		for b: BossKnife in knives:
 			widest = maxf(widest, rad_to_deg(a.direction.angle_to(b.direction)))
 	check_near(widest, boss.tune(&"boss/cook/knives_fan"), "§7а.4 in a fan of 70°", 0.5)
-	if ObstacleLook.scene_of(BossKnife.MODEL) != null:
+	if PropModels.scene_of(BossKnife.MODEL) != null:
 		# The author: a knife, not an arrow - the three of the model, cut apart.
 		check_eq(BossKnife.knife_meshes().size(), 3, "the three knives of boss_knives")
 		for knife: BossKnife in knives:
@@ -145,7 +145,7 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 		var is_big := chunk.radius >= boss.tune(&"boss/cleaner/collapse_big_radius_min")
 		big += 1 if is_big else 0
 		check_near(chunk.damage, boss.tune(&"boss/cleaner/collapse_damage_big") if is_big else boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 a big one 20, the rest 15", 0.01)
-		if ObstacleLook.scene_of("rubble_pile") != null:
+		if PropModels.scene_of("rubble_pile") != null:
 			var piece := chunk.get_node_or_null(^"Piece")
 			check(piece != null and piece.find_children("*", "MeshInstance3D", true, false).size() > 0 and piece.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "§7а.4 debris of task 5, not a box")
 	check(big >= 2 and big <= 3, "§7а.4 2-3 big ones: %d" % big)

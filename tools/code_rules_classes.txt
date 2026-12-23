@@ -66,6 +66,7 @@ CharacterVisual
 ChiefOfDepartment
 ChiefRoom
 ClassicHall
+ClassicPlan
 Columns
 ComicBook
 ComicPlayer
@@ -117,6 +118,8 @@ EnemyPortraits
 EnemyWarmup
 EntryPoint
 EntryPoints
+EnvKnobs
+EnvSpots
 EnvTarget
 EnvTargets
 EventChoiceScreen
@@ -190,6 +193,7 @@ Lobby
 MachinePress
 MainMenu
 MeatProxies
+MeatProxyLook
 MetaPerks
 MetaStore
 MetaTrail
@@ -232,6 +236,7 @@ PlayerDamage
 PlaytestExport
 PosterLook
 PropLight
+PropModels
 PropPreload
 PropScale
 Psychosis
@@ -255,6 +260,8 @@ RoofIntro
 RoofLook
 RoofRoom
 RoomFade
+RoomForms
+RoomKit
 RoomLayout
 RoomLook
 RoomMounts
@@ -297,6 +304,7 @@ Strike
 Strings
 StringsStretch
 StudioRoom
+StudioLook
 StyleCards
 Styles
 SummaryPlate

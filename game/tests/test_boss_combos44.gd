@@ -29,7 +29,7 @@ func _begin() -> Boss:
 	layout.size = Vector2(24.0, 18.0)
 	layout.player_spawn = Vector2(0.0, 6.0)
 	layout.entry_points = PackedVector2Array([Vector2(-12.0, 0.0), Vector2(12.0, 0.0)])
-	layout.entry_kinds = [EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR] as Array[StringName]
 	layout.hatches = [Rect2(-1.0, -9.0, 2.0, 1.2)] as Array[Rect2]
 	_arena = Arena.new()
 	_arena.layout = layout

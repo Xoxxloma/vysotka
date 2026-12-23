@@ -171,7 +171,7 @@ static func velvet() -> StandardMaterial3D:
 static func stage_boards() -> StandardMaterial3D:
 	if _boards == null:
 		_boards = StandardMaterial3D.new()
-		var file := PlaceLook.FLOOR_DIR + PlaceLook.SURFACES["palace_parquet"]
+		var file := RoomKit.FLOOR_DIR + PlaceLook.SURFACES["palace_parquet"]
 		if ResourceLoader.exists(file):
 			_boards.albedo_texture = load(file)
 		_boards.albedo_color = BOARDS_LIFT

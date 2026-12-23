@@ -110,7 +110,7 @@ static func factory_paint() -> StandardMaterial3D:
 static func paint_of(tone: Color) -> StandardMaterial3D:
 	if not _paints.has(tone):
 		var copy := factory_paint().duplicate() as StandardMaterial3D
-		copy.albedo_color = Color(tone.r / COLOR_PAINT.r, tone.g / COLOR_PAINT.g, tone.b / COLOR_PAINT.b) * RoomLook.COLOR_COLD_TINT
+		copy.albedo_color = Color(tone.r / COLOR_PAINT.r, tone.g / COLOR_PAINT.g, tone.b / COLOR_PAINT.b) * RoomKit.COLOR_COLD_TINT
 		_paints[tone] = copy
 	return _paints[tone]
 
@@ -125,7 +125,7 @@ static func stripe() -> StandardMaterial3D:
 	for x in size:
 		for y in size:
 			var band := int(floor(float(x + y) / (size * 0.5))) % 2
-			var tone := ShaftLook.MARK_YELLOW if band == 0 else ShaftLook.MARK_BLACK
+			var tone := RoomKit.MARK_YELLOW if band == 0 else RoomKit.MARK_BLACK
 			tone = tone.lerp(COLOR_CONCRETE * 0.8, smoothstep(0.72, 0.9, worn.get_pixel(x, y).r) * 0.6)
 			image.set_pixel(x, y, tone)
 	# Two bands a texture: the texture over STRIPE * 2 * sqrt 2 along its diagonal.
@@ -145,7 +145,7 @@ static func stripe() -> StandardMaterial3D:
 static func stencil(text: String, height: float = 0.22) -> MeshInstance3D:
 	if _stencil == null:
 		_stencil = StandardMaterial3D.new()
-		_stencil.albedo_color = COLOR_STENCIL * RoomLook.COLOR_COLD_TINT
+		_stencil.albedo_color = COLOR_STENCIL * RoomKit.COLOR_COLD_TINT
 		_stencil.roughness = 0.9
 	var root := MeshInstance3D.new()
 	root.name = "Stencil"
@@ -230,7 +230,7 @@ static func _material(image: Image, tile: float, roughness: float, metallic: flo
 	image.generate_mipmaps()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(image)
-	material.albedo_color = RoomLook.COLOR_COLD_TINT
+	material.albedo_color = RoomKit.COLOR_COLD_TINT
 	material.roughness = roughness
 	material.metallic = metallic
 	material.uv1_triplanar = true

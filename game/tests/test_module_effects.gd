@@ -392,7 +392,7 @@ func test_rewind_never_lowers_health_and_survives_no_history() -> bool:
 ## does: out at once, near that place.
 func test_rewind_into_a_machine_steps_him_out() -> bool:
 	var block := Kit.block_of("cnc_lathe")
-	var kind := StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe")
+	var kind := StringName(PropScale.KIT_PREFIX + "cnc_lathe")
 	var inside := Vector3(0.0, 0.0, -3.0)
 	var lone: Array[Rect2] = [Rect2(Vector2(-block.x * 0.5, inside.z - block.y * 0.5), block)]
 	var island: Array[Rect2] = []

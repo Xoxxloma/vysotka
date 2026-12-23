@@ -81,12 +81,12 @@ static func redress(layout: RoomLayout) -> void:
 
 ## True when `layout` is a place of tier 4 on a form of tier 1's (not a room of its own).
 static func on_form(layout: RoomLayout) -> bool:
-	return Palace.on(layout) and RoomTemplates.FIGHT_IDS.has(form_of(layout))
+	return Palace.on(layout) and RoomForms.FIGHT_IDS.has(form_of(layout))
 
 
 ## The form of tier 1's `layout` is (its mirrored copy's too).
 static func form_of(layout: RoomLayout) -> StringName:
-	return RoomTemplates.form_of(StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED)))
+	return PlaceKit.form_of(StringName(String(layout.id).trim_suffix(AssemblyPicks.MIRRORED)))
 
 
 ## A room of the palace's own (its things and floor its own): its floor the palace's
@@ -113,7 +113,7 @@ static func _things(layout: RoomLayout) -> void:
 	for index in layout.obstacles.size():
 		var kind := layout.obstacle_kind(index)
 		if COLUMNS.has(kind):
-			layout.obstacle_kinds[index] = RoomTemplates.PILLAR
+			layout.obstacle_kinds[index] = PlaceKit.PILLAR
 		elif ROWS.has(kind):
 			var rect := layout.obstacles[index]
 			var row := _row(layout, ROWS[kind], rect, _wall_side(layout, rect))
@@ -124,7 +124,7 @@ static func _things(layout: RoomLayout) -> void:
 			if posmod(roundi(float(first[2]) / 90.0), 2) == 1:
 				block = Vector2(block.y, block.x)
 			layout.obstacles[index] = Rect2(first[1] - block * 0.5, block)
-			layout.obstacle_kinds[index] = StringName(PlaceKit.KIT_PREFIX + String(first[0]))
+			layout.obstacle_kinds[index] = StringName(PropScale.KIT_PREFIX + String(first[0]))
 			layout.obstacle_yaws[index] = float(first[2])
 			layout.obstacle_breaks[index] = Kit.break_class_of(String(first[0]))
 			if index < layout.obstacle_scales.size():

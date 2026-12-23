@@ -50,7 +50,7 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 	for id in PlaceRooms.IDS:
 		if PlaceRooms.CORRIDORS.has(id) or PlaceRooms.VENTS.has(id):
 			continue
-		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
+		check(RoomForms.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
@@ -80,12 +80,12 @@ func test_each_place_is_a_fight_room_as_the_rules_ask() -> bool:
 
 func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
-	check(kitchen.entry_kinds.has(EntryPoint.KIND_BREACH), "the kitchen: the breach into the room next door")
+	check(kitchen.entry_kinds.has(RoomLayout.ENTRY_BREACH), "the kitchen: the breach into the room next door")
 	check_eq(kitchen.gas.size(), 2, "its gas cylinders by the walls")
 	# Its stoves are an assembly of its own theme, on any seed.
 	for seed in 6:
 		var dressed := RoomTemplates.make(PlaceRooms.KITCHEN, seed % 2 == 1, null, seed)
-		check(dressed.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == Assemblies.KITCHEN), "seed %d: an assembly of the kitchen: %s" % [seed, dressed.assemblies.map(func(row: Dictionary) -> StringName: return row["name"])])
+		check(dressed.assemblies.any(func(row: Dictionary) -> bool: return row["theme"] == Kit.KITCHEN), "seed %d: an assembly of the kitchen: %s" % [seed, dressed.assemblies.map(func(row: Dictionary) -> StringName: return row["name"])])
 	# Rules §8г.6: no washing on lines in any room, plain or mirrored.
 	for id in RoomTemplates.IDS:
 		for mirrored: bool in [false, true]:
@@ -96,7 +96,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 	check(hall.obstacle_kinds.has(&"kit:stage"), "its stage")
 	var widths := {}
 	for index in hall.obstacles.size():
-		if hall.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if hall.obstacle_kind(index) == PlaceKit.PILLAR:
 			widths[snappedf(hall.obstacles[index].size.x, 0.1)] = true
 	# One size of column a room.
 	check_eq(widths.size(), 1, "columns of one thickness")
@@ -116,7 +116,7 @@ func test_the_kitchen_the_hall_and_the_gallery_have_their_own_things() -> bool:
 ## with the kitchen its wall with two doorways, the T its stairwell (a drop).
 func test_the_variants_of_the_corridor() -> bool:
 	for id in PlaceRooms.CORRIDORS:
-		check(RoomTemplates.FIGHT_IDS.has(id), "%s is a fight room" % id)
+		check(RoomForms.FIGHT_IDS.has(id), "%s is a fight room" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored)
@@ -148,21 +148,21 @@ func test_the_variants_of_the_corridor() -> bool:
 
 
 func test_a_place_is_dressed_without_plinths_and_with_its_floor() -> bool:
-	if not RoomLook.available() or ObstacleLook.scene_of("chandelier_fallen") == null:
+	if not RoomLook.available() or PropModels.scene_of("chandelier_fallen") == null:
 		check(true, "no art in this clone")
 		return true
 	var arena := Arena.new()
 	arena.layout = RoomTemplates.make(PlaceRooms.HALL, false)
 	add_node(arena)
 	await physics_frames(1)
-	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomLook.LOOK_NAME))
+	var look := arena.get_node(^"Geometry").get_node(NodePath(RoomKit.LOOK_NAME))
 	check(look.find_children("FloorPatch*", "", true, false).size() == arena.layout.floor_patches.size(), "every patch of the floor")
 	# (The room's own; a kit lays its spill under itself.)
 	check(look.find_children("*", "Decal", false, false).size() == arena.layout.decals.size(), "every decal")
 	check(look.find_children("Window*", "", true, false).size() >= 3, "the windows")
 	for index in arena.layout.obstacles.size():
 		var holder := look.get_node_or_null(NodePath("Obstacle%d" % index))
-		if String(arena.layout.obstacle_kind(index)).begins_with(ObstacleLook.THINGS_PREFIX):
+		if String(arena.layout.obstacle_kind(index)).begins_with(PropScale.THINGS_PREFIX):
 			check(holder != null and holder.get_node_or_null(^"Plinth") == null, "obstacle %d: a thing, no plinth" % index)
 	return true
 

@@ -17,7 +17,7 @@ func _room() -> Arena:
 	layout.size = Vector2(16.0, 14.0)
 	layout.player_spawn = Vector2(HERO_AT.x, HERO_AT.z)
 	layout.obstacles = [SOUTH, NORTH] as Array[Rect2]
-	layout.obstacle_kinds = [RoomTemplates.PILLAR, RoomTemplates.PILLAR] as Array[StringName]
+	layout.obstacle_kinds = [PlaceKit.PILLAR, PlaceKit.PILLAR] as Array[StringName]
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)

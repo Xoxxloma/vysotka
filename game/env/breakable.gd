@@ -171,12 +171,12 @@ func _swap_look() -> void:
 	for part in parts_of(look):
 		var model := model_of(part)
 		var prop := prop_of(model) if model != null else ""
-		var broken := ObstacleLook.scene_of(prop + BROKEN_SUFFIX) if prop != "" else null
+		var broken := PropModels.scene_of(prop + BROKEN_SUFFIX) if prop != "" else null
 		if broken != null:
 			var piece := broken.instantiate() as Node3D
 			piece.name = "%sBroken" % model.name
 			piece.set_meta(BROKEN_OF, model.get_instance_id())
-			piece.transform = broken_transform(model.transform, ObstacleLook.bounds_of(prop), ObstacleLook.bounds_of(prop + BROKEN_SUFFIX))
+			piece.transform = broken_transform(model.transform, PropModels.bounds_of(prop), PropModels.bounds_of(prop + BROKEN_SUFFIX))
 			model.get_parent().add_child(piece)
 			model.visible = false
 			continue
@@ -256,7 +256,7 @@ func _lay_decal() -> void:
 	_decal.size = Vector3(side, 0.6, side)
 	_decal.position = Vector3(0.0, 0.2, 0.0)
 	_decal.rotation.y = _rng.randf_range(0.0, TAU)
-	_decal.modulate = RoomLook.COLOR_COLD_TINT
+	_decal.modulate = RoomKit.COLOR_COLD_TINT
 	# The floor's layer only: never on a character (CharacterVisual.CHARACTER_LAYER).
 	_decal.cull_mask = 1
 	add_child(_decal)

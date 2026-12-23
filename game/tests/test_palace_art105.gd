@@ -42,7 +42,7 @@ func test_every_prop_has_its_copy_and_its_kit() -> bool:
 	check_eq(PROPS.size(), 45, "control: tier 4's 45 models")
 	for name in PROPS:
 		var prop := _game(name)
-		check(ResourceLoader.exists(ObstacleLook.model_path(prop)), "%s: its game copy" % prop)
+		check(ResourceLoader.exists(PropModels.model_path(prop)), "%s: its game copy" % prop)
 		var kit_path := Kit.DIR.path_join(prop + ".tscn")
 		check(ResourceLoader.exists(kit_path), "%s: its kit" % prop)
 		check(PropScale.KITS.has(prop), "%s: its category" % prop)
@@ -83,7 +83,7 @@ func _reads(texture: Texture2D, tint: Color) -> Dictionary:
 func test_the_props_wear_no_signal_and_a_muted_gilt() -> bool:
 	for name in PROPS:
 		var prop := _game(name)
-		var scene := ObstacleLook.scene_of(prop)
+		var scene := PropModels.scene_of(prop)
 		if scene == null:
 			check(false, "%s loads" % prop)
 			continue

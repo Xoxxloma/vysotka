@@ -79,7 +79,7 @@ func test_three_antennas_no_targets_no_count() -> bool:
 	await physics_frames(2)
 	check(host.standing().is_empty(), "control: all three broken")
 	check_eq(((_scene.get(&"run_log") as RunLog).snapshot()["host"]["antennas_broken"] as Array).size(), 3, "§8яе.8 the antennas broken in the record")
-	var news := StudioRoom.news_of(arena)
+	var news := StudioLook.news_of(arena)
 	var told := host.news_shown.size()
 	for copy: HostCopy in host.copies.duplicate():
 		var hit := HitInfo.make(copy.health.hp + 1.0, HitInfo.KIND_MELEE, null)

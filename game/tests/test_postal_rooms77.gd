@@ -109,7 +109,7 @@ func test_tier_3_s_vent_rooms_hold_the_post_s_things() -> bool:
 				var yaw := deg_to_rad(layout.obstacle_yaw(index))
 				if WALL_UNITS.has(name):
 					check(cos(yaw) > -0.5, what + " faces the camera (south or a side), yaw %.0f" % layout.obstacle_yaw(index))
-				var holder := _arena.get_node_or_null("Geometry/%s/Obstacle%d" % [RoomLook.LOOK_NAME, index])
+				var holder := _arena.get_node_or_null("Geometry/%s/Obstacle%d" % [RoomKit.LOOK_NAME, index])
 				var drawn := holder != null and holder.get_child_count() > 0 and holder.get_child(0) is Kit
 				check(drawn, what + " is drawn as its kit")
 	return true
@@ -165,8 +165,8 @@ func test_the_reception_has_a_parcel_locker_by_a_wall() -> bool:
 
 func test_the_postal_models_are_there_without_signal_colours() -> bool:
 	for prop: String in ["capsule_rack", "capsule_sorter", "parcel_cart", "parcel_locker"]:
-		check(ObstacleLook.scene_of(prop) != null, prop + "'s model loads")
-		var picture := load(ObstacleLook.PROPS_DIR.path_join(prop).path_join("model_0.png")) as Texture2D
+		check(PropModels.scene_of(prop) != null, prop + "'s model loads")
+		var picture := load(PropModels.PROPS_DIR.path_join(prop).path_join("model_0.png")) as Texture2D
 		check(picture != null, prop + "'s texture")
 		if picture == null:
 			continue

@@ -204,7 +204,7 @@ func test_no_story_the_three_from_the_start() -> bool:
 ## Rules §8н.11: an assembly «after breakthrough N» is a candidate only once the
 ## breakthroughs reach N; every assembly now 0 - from the start.
 func test_an_assembly_after_a_breakthrough() -> bool:
-	var layout := RoomTemplates._made(&"kitchen_v2", false)
+	var layout := RoomForms.make(&"kitchen_v2", false)
 	layout.themes.assign(PlaceRooms.passport(&"kitchen_v2").get("themes", []))
 	var found := ""
 	var index := -1

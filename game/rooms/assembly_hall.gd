@@ -20,9 +20,9 @@ const DOOR := Vector2(0.0, -8.0)
 ## door (off the way out), the west wall between its benches, the east wall by
 ## its cabinets.
 const WAYS: Array = [
-	[Vector2(-3.5, -8.0), EntryPoint.KIND_DOOR],
-	[Vector2(-11.0, 0.0), EntryPoint.KIND_DOOR],
-	[Vector2(11.0, -3.5), EntryPoint.KIND_DOOR],
+	[Vector2(-3.5, -8.0), RoomLayout.ENTRY_DOOR],
+	[Vector2(-11.0, 0.0), RoomLayout.ENTRY_DOOR],
+	[Vector2(11.0, -3.5), RoomLayout.ENTRY_DOOR],
 ]
 ## Its kits: [name, centre, yaw (degrees, the kit's front from +Z)].
 const KITS: Array = [
@@ -50,7 +50,7 @@ static func make() -> RoomLayout:
 	layout.id = ID
 	layout.size = SIZE
 	layout.obstacles.assign(COLUMNS)
-	layout.obstacle_kinds.assign([RoomTemplates.PILLAR, RoomTemplates.PILLAR, RoomTemplates.PILLAR, RoomTemplates.PILLAR])
+	layout.obstacle_kinds.assign([PlaceKit.PILLAR, PlaceKit.PILLAR, PlaceKit.PILLAR, PlaceKit.PILLAR])
 	layout.player_spawn = SPAWN
 	layout.enemy_spawns = PackedVector2Array([BOSS_AT])
 	layout.themes.assign([])
@@ -73,7 +73,7 @@ static func make() -> RoomLayout:
 	PlaceKit.add_decor(layout, [[&"loudspeaker", LOUDSPEAKER, -90.0]])
 	Workshops.overhead(layout)
 	# The classic hall's tall windows of the night city on its far wall.
-	if ClassicHall.on(layout):
+	if ClassicPlan.on(layout):
 		Workshops.windows(layout)
 	layout.mounts = RoomMounts.of(layout)
 	return layout

@@ -215,7 +215,7 @@ func _pool_light(size: Vector2) -> void:
 	pool.spot_angle = POOL_ANGLE
 	pool.spot_attenuation = 0.6
 	pool.shadow_enabled = false
-	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	pool.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	pool.light_volumetric_fog_energy = 1.5
 	pool.position = Vector3(0.0, -size.y * 0.5, POOL_OUT)
 	pool.rotation.x = -deg_to_rad(80.0)

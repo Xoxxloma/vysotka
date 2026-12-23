@@ -12,7 +12,7 @@ static func _room() -> RoomLayout:
 	var layout := RoomLayout.new()
 	layout.id = ID
 	layout.size = Vector2(26.0, 18.0)
-	layout.themes.assign([Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON])
+	layout.themes.assign([Kit.KITCHEN, Kit.FLATS, Kit.COMMON])
 	layout.places.assign([
 		{"rect": Rect2(-2.9, -2.1, 5.8, 4.2), "size": Kit.SIZE_LARGE, "wall": Vector2.ZERO},
 		{"rect": Rect2(3.0, -9.0, 4.0, 2.7), "size": Kit.SIZE_MEDIUM, "wall": Vector2(0.0, 1.0)},
@@ -43,7 +43,7 @@ func test_one_into_each_place_by_its_size_and_the_rooms_themes() -> bool:
 				check(place["wall"] == Vector2(0.0, 1.0), "R-68 %s: its wall in frame - the north one" % row["name"])
 			var obstacle: int = row["obstacle"]
 			check_eq(layout.obstacles[obstacle], rect, "its obstacle its spot")
-			check_eq(layout.obstacle_kind(obstacle), StringName(Assemblies.PREFIX + String(row["name"])), "its obstacle's kind")
+			check_eq(layout.obstacle_kind(obstacle), StringName(PropScale.KIT_PREFIX + String(row["name"])), "its obstacle's kind")
 			check(int(row["variant"]) >= 0 and int(row["variant"]) < int(info["variants"]), "a variant of its")
 		check(layout.assemblies.any(func(row: Dictionary) -> bool: return bool(Assemblies.info(String(row["name"]))["cover"])), "§8д.4 a cover in the room")
 		var islands := layout.assemblies.filter(func(row: Dictionary) -> bool: return Assemblies.info(String(row["name"]))["size"] != Kit.SIZE_SMALL).size()
@@ -103,7 +103,7 @@ func test_the_twin_takes_another_into_each_place() -> bool:
 				return other != name and not twin.assemblies.any(func(r: Dictionary) -> bool: return String(r["name"]) == other))
 			var kinds: Array[Callable] = [
 				func(n: String) -> bool: return bool(Assemblies.info(n)["cover"]),
-				func(n: String) -> bool: return Assemblies.info(n)["theme"] == Assemblies.KITCHEN,
+				func(n: String) -> bool: return Assemblies.info(n)["theme"] == Kit.KITCHEN,
 				func(n: String) -> bool: return Assemblies.FUTURE.has(n),
 				func(n: String) -> bool: return Kit.break_class_of(n) == RoomLayout.BREAK_COVER,
 			]

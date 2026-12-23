@@ -41,7 +41,7 @@ func test_the_side_places_of_the_pools_rooms() -> bool:
 				check(not normal.is_equal_approx(Vector2(0.0, -1.0)), "%s %s: not the south wall" % [name, at])
 				check(at.dot(-far) >= -0.01, "%s %s: in the half nearer the far wall" % [name, at])
 				check(not SPREAD.traps(layout, at, normal), "%s %s: no trap before it" % [name, at])
-				check(layout.doors[0].distance_to(at) >= RoomTemplates.DOOR_STEP - 0.01, "%s %s: off door 0" % [name, at])
+				check(layout.doors[0].distance_to(at) >= PlaceKit.DOOR_STEP - 0.01, "%s %s: off door 0" % [name, at])
 	print("SIDE PLACES ", counts)
 	check(counts[2] + counts[1] > 0, "some rooms of the pools can spread their forks")
 	return true

@@ -15,8 +15,8 @@ static func kitchen() -> RoomLayout:
 	] as Array[Vector2])
 	add_things(layout, [
 		# Columns of the house's frame in the open part: two bearing covers (§2a.7), a pair about the axis.
-		[Rect2(5.4, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-6.6, -1.1, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(5.4, -1.1, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(-6.6, -1.1, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# §8д.3-4: the islands are assemblies. One large place north of the middle (the 3 m way to the doors out
 	# before it, the open middle beside it), a medium one by the east wall, one in the south-west corner where
@@ -41,17 +41,17 @@ static func kitchen() -> RoomLayout:
 	])
 	layout.gas = PackedVector2Array([Vector2(-12.5, -1.8), Vector2(3.9, -4.3)])
 	set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(-12.5, -1.8)],
-		[EnvTarget.KIND_BARREL, Vector2(3.9, -4.3)],
-		[EnvTarget.KIND_PANEL, Vector2(9.5, -9.0)],
-		[EnvTarget.KIND_PIPE, Vector2(13.0, 1.5)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-12.5, -1.8)],
+		[RoomLayout.HAZARD_BARREL, Vector2(3.9, -4.3)],
+		[RoomLayout.HAZARD_PANEL, Vector2(9.5, -9.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(13.0, 1.5)],
 	])
 	set_ways(layout, [
-		[Vector2(-13.0, -5.2), EntryPoint.KIND_DOOR],
-		[Vector2(13.0, -7.5), EntryPoint.KIND_DOOR],
-		[Vector2(-5.0, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(-13.0, -5.2), RoomLayout.ENTRY_DOOR],
+		[Vector2(13.0, -7.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(-5.0, -9.0), RoomLayout.ENTRY_VENT],
 		# The breach into the room next door: a narrow way in.
-		[Vector2(13.0, 5.5), EntryPoint.KIND_BREACH],
+		[Vector2(13.0, 5.5), RoomLayout.ENTRY_BREACH],
 	])
 	_kitchen_look(layout)
 	return layout
@@ -107,10 +107,10 @@ static func hall() -> RoomLayout:
 	add_things(layout, [
 		# Two pairs about the hall's axis: the north one against the rows of chairs (§8г.2: a touch), both a full
 		# way and more off the large place.
-		[Rect2(-5.0, -6.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
-		[Rect2(3.6, -6.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-6.2, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
-		[Rect2(4.8, 4.3, 1.4, 1.4), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-5.0, -6.3, 1.4, 1.4), PlaceKit.PILLAR, 0.0],
+		[Rect2(3.6, -6.3, 1.4, 1.4), PlaceKit.PILLAR, 0.0],
+		[Rect2(-6.2, 4.3, 1.4, 1.4), PlaceKit.PILLAR, 0.0],
+		[Rect2(4.8, 4.3, 1.4, 1.4), PlaceKit.PILLAR, 0.0],
 	])
 	add_kits(layout, [
 		# The stage of the assembly hall against the west wall.
@@ -146,15 +146,15 @@ static func hall() -> RoomLayout:
 		{"kind": "lamp", "at": Vector2(-7.6, -3.5), "height": 2.7, "energy": 5.0, "angle": 50.0},
 	] as Array[Dictionary])
 	set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-8.0, -10.0)],
-		[EnvTarget.KIND_PIPE, Vector2(14.0, 3.0)],
-		[EnvTarget.KIND_BARREL, Vector2(-4.0, -7.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-8.0, -10.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(14.0, 3.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-4.0, -7.0)],
 	])
 	set_ways(layout, [
-		[Vector2(-14.0, 4.0), EntryPoint.KIND_DOOR],
-		[Vector2(-11.0, -10.0), EntryPoint.KIND_VENT],
-		[Vector2(14.0, 6.0), EntryPoint.KIND_DOOR],
-		[Vector2(8.0, 10.0), EntryPoint.KIND_FRONT],
+		[Vector2(-14.0, 4.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-11.0, -10.0), RoomLayout.ENTRY_VENT],
+		[Vector2(14.0, 6.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(8.0, 10.0), RoomLayout.ENTRY_FRONT],
 	])
 	_hall_look(layout)
 	return layout
@@ -221,13 +221,13 @@ static func gallery() -> RoomLayout:
 		Rect2(-18.0, 6.0, 36.0, 2.0), Rect2(-6.5, 3.0, 3.0, 3.0), Rect2(8.5, 3.5, 2.0, 2.5),
 	] as Array[Rect2]
 	set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-7.0, -8.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-7.0, -8.0)],
 	])
 	set_ways(layout, [
-		[Vector2(-18.0, -3.0), EntryPoint.KIND_DOOR],
-		[Vector2(18.0, -3.5), EntryPoint.KIND_DOOR],
-		[Vector2(10.2, -8.0), EntryPoint.KIND_VENT],
-		[Vector2(18.0, 3.0), EntryPoint.KIND_CHUTE],
+		[Vector2(-18.0, -3.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(18.0, -3.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(10.2, -8.0), RoomLayout.ENTRY_VENT],
+		[Vector2(18.0, 3.0), RoomLayout.ENTRY_CHUTE],
 	])
 	# §8г.3: no patches under the islands; litter at their edges (§8г.4).
 	layout.floor_patches = [] as Array[Dictionary]
@@ -263,11 +263,11 @@ static func boss_lobby() -> RoomLayout:
 	] as Array[Vector2])
 	add_things(layout, [
 		# The columns of the frame round the middle: bearing (her charge crashes into them).
-		[Rect2(-6.6, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(5.4, -3.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(5.4, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.6, -3.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(5.4, -3.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(5.4, 4.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 		# The fourth of the frame - a grid of two pairs (corner to corner with the floor that gave way).
-		[Rect2(-6.6, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.6, 4.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	add_kits(layout, [
 		# The families' stoves along the walls; one with the holo TV: the future.
@@ -292,16 +292,16 @@ static func boss_lobby() -> RoomLayout:
 	# Where the floor gave way by the west wall - a hazard of the hero's.
 	layout.drops = [Rect2(-10.0, 0.6, 3.2, 2.8)] as Array[Rect2]
 	set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(-12.4, -7.6)],
-		[EnvTarget.KIND_BARREL, Vector2(12.4, -7.6)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-12.4, -7.6)],
+		[RoomLayout.HAZARD_BARREL, Vector2(12.4, -7.6)],
 	])
 	layout.hatches = [Rect2(5.0, -10.0, 2.4, 1.4)] as Array[Rect2]
 	set_ways(layout, [
 		# The doors of the flats on both sides: the tenants.
-		[Vector2(-13.0, -4.0), EntryPoint.KIND_DOOR],
-		[Vector2(-13.0, 4.0), EntryPoint.KIND_DOOR],
-		[Vector2(13.0, -4.0), EntryPoint.KIND_DOOR],
-		[Vector2(13.0, 4.0), EntryPoint.KIND_DOOR],
+		[Vector2(-13.0, -4.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-13.0, 4.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(13.0, -4.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(13.0, 4.0), RoomLayout.ENTRY_DOOR],
 	])
 	_boss_lobby_look(layout)
 	return layout

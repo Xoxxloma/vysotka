@@ -45,7 +45,7 @@ static func knife_meshes() -> Array[ArrayMesh]:
 	if _cut:
 		return _knives
 	_cut = true
-	var scene := ObstacleLook.scene_of(MODEL)
+	var scene := PropModels.scene_of(MODEL)
 	if scene == null:
 		return _knives
 	var node := scene.instantiate()

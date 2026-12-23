@@ -4,6 +4,13 @@
 class_name PropScale
 extends RefCounted
 
+## An obstacle of kind "props:<model>[,<model>...]" is those things, side
+## by side along its longer side, turned by its yaw; a few turned a little more
+## (THINGS_JITTER degrees): a pile, not a row.
+const THINGS_PREFIX := "props:"
+## An obstacle of kind "kit:<name>" is the kit `name` (Kit, game/rooms/kits).
+const KIT_PREFIX := "kit:"
+
 const TUNING: Dictionary[StringName, float] = {
 	&"props/scale": 1.3,
 	&"props/scale_furniture": 1.0,
@@ -152,10 +159,10 @@ static func of_model(name: String) -> float:
 ## An obstacle of `kind` ("kit:<name>", "props:<model>[,...]"; others 1).
 static func of_obstacle(kind: StringName) -> float:
 	var text := String(kind)
-	if text.begins_with(PlaceKit.KIT_PREFIX):
-		return of_kit(text.trim_prefix(PlaceKit.KIT_PREFIX))
-	if text.begins_with(ObstacleLook.THINGS_PREFIX):
-		var names := text.trim_prefix(ObstacleLook.THINGS_PREFIX).split(",")
+	if text.begins_with(KIT_PREFIX):
+		return of_kit(text.trim_prefix(KIT_PREFIX))
+	if text.begins_with(THINGS_PREFIX):
+		var names := text.trim_prefix(THINGS_PREFIX).split(",")
 		return of_model(names[0]) if not names.is_empty() else 1.0
 	return 1.0
 

@@ -61,7 +61,7 @@ static func _bodies(layout: RoomLayout) -> Array[Rect2]:
 func test_the_hall_is_the_theatre_s() -> bool:
 	check(RoomTemplates.tier_pool(RoomTemplates.PATH_STAIRS, 4).has(ID), "105.11: «Театр»'s pool has the auditorium")
 	check(not RoomTemplates.tier_pool(RoomTemplates.PATH_FLATS, 4).has(ID), "... «Парадные»'s not")
-	check(RoomTemplates.is_fight_id(ID), "a fight room")
+	check(RoomForms.is_fight_id(ID), "a fight room")
 	for mirrored: bool in [false, true]:
 		var layout := _made(mirrored)
 		check(Palace.on(layout) and PalaceRooms.is_auditorium(layout), "%s: tier 4's auditorium: %s" % [_label(mirrored), layout.id])
@@ -97,7 +97,7 @@ func test_its_ways_doors_and_spawns() -> bool:
 		check(problems.is_empty(), "%s: its doors free and reached: %s" % [label, "; ".join(problems)])
 		var walls := {}
 		for index in layout.entry_points.size():
-			check_eq(layout.entry_kinds[index], EntryPoint.KIND_DOOR, "%s: a door's way in" % label)
+			check_eq(layout.entry_kinds[index], RoomLayout.ENTRY_DOOR, "%s: a door's way in" % label)
 			var normal := layout.inward_normal(layout.entry_points[index])
 			walls[normal] = int(walls.get(normal, 0)) + 1
 		check(int(walls.get(Vector2(1.0, 0.0), 0)) >= 1 and int(walls.get(Vector2(-1.0, 0.0), 0)) >= 1, "%s: the benoir's doors on both side walls" % label)

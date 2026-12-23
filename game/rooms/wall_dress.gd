@@ -149,16 +149,16 @@ static func _chance(key: Array) -> float:
 
 
 ## The widest mount with a spot of the ad hologram (PosterLook.hologram_spot's,
-## Hologram.spots_on - their count is no mirror's: by the width), a tie to the
+## RoomMounts.hologram_spots - their count is no mirror's: by the width), a tie to the
 ## first as the plain room has them; {} none.
 static func _hologram_keep(layout: RoomLayout, mounts: Array, flip: float) -> Dictionary:
-	var holes := PlaceLook.floor_holes(layout)
-	var doors := PlaceLook.doorways(layout)
+	var holes := PlaceKit.floor_holes(layout)
+	var doors := PlaceKit.doorways(layout)
 	var best: Dictionary = {}
 	var widest := 0.0
 	var best_key := ""
 	for mount: Dictionary in mounts:
-		if Hologram.spots_on(layout, mount, holes, doors).is_empty():
+		if RoomMounts.hologram_spots(layout, mount, holes, doors).is_empty():
 			continue
 		var width := snappedf(float(mount["width"]), 0.01)
 		var key := str(_key(mount, flip))

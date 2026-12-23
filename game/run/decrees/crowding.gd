@@ -10,7 +10,7 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/crowding_burst": 1.0,
 }
 ## §8ям.7: the tenants by the room's doors.
-const WAYS: Array[StringName] = [EntryPoint.KIND_DOOR]
+const WAYS: Array[StringName] = [RoomLayout.ENTRY_DOOR]
 
 ## How many it moves in this room; how many so far; the next one's seconds.
 var due: int = 0

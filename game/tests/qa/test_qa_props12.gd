@@ -346,7 +346,7 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 	for door in arena.get_doors():
 		var path: PackedVector3Array = arena.nav.find_path(player.global_position, door.global_position)
 		check(not path.is_empty(), "§8g.1/R-55 at 1.6 a way to the door %s" % door.kind)
-	for entry: EntryPoint in EntryPoints.of(arena):
+	for entry: EntryPoint in EntryPoint.all_of(arena):
 		var path: PackedVector3Array = arena.nav.find_path(entry.global_position, player.global_position)
 		check(not path.is_empty(), "§8g.1/R-55 at 1.6 a way from the enemies' way in at %s" % entry.global_position)
 	await finish()

@@ -5,38 +5,14 @@ class_name EntryPoint
 extends Node3D
 
 const GROUP := &"entry_points"
-const KIND_DOOR := &"door"
-const KIND_VENT := &"vent"
-const KIND_CHUTE := &"chute"
-const KIND_FRONT := &"front"
-## A breach in the wall into the room next door (the kitchen's): a hole with broken edges and rubble at its
-## foot, the dark of the next room in it.
-const KIND_BREACH := &"breach"
-## Sizes of the openings (width, height) and how high each sits.
-const SIZES: Dictionary[StringName, Vector2] = {
-	KIND_DOOR: Vector2(1.1, 2.1),
-	KIND_FRONT: Vector2(1.3, 2.2),
-	KIND_VENT: Vector2(0.8, 0.5),
-	KIND_CHUTE: Vector2(0.7, 0.7),
-	KIND_BREACH: Vector2(2.6, 2.7),
-}
-const LIFTS: Dictionary[StringName, float] = {KIND_DOOR: 0.0, KIND_FRONT: 0.0, KIND_VENT: 2.0, KIND_CHUTE: 0.0, KIND_BREACH: 0.0}
+const LIFTS: Dictionary[StringName, float] = {RoomLayout.ENTRY_DOOR: 0.0, RoomLayout.ENTRY_FRONT: 0.0, RoomLayout.ENTRY_VENT: 2.0, RoomLayout.ENTRY_CHUTE: 0.0, RoomLayout.ENTRY_BREACH: 0.0}
 const COLOR_DARK := Color(0.02, 0.022, 0.03)
 ## The light of the room next door through a breach: warm, dim, a strip on the floor.
 const COLOR_BEYOND := Color(0.95, 0.85, 0.7)
 const BEYOND_ENERGY := 5.0
 const BEYOND_REACH := 9.0
 const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
-const MODELS: Dictionary[StringName, String] = {KIND_DOOR: "door_iron_worn", KIND_FRONT: "door_iron_wrecked"}
-## The enemy appears this far in front of the wall.
-const DEPTH := 0.7
-## Coming in by it (Enemy.enter_from): how far an enemy walks in, how high a vent is that it drops from, the
-## spread round the way it keeps (across the way, not into the wall), and how far a wider body clears the
-## wall at least - the rooms lay their ways by them too.
-const WALK := 1.2
-const VENT_HEIGHT := 2.0
-const SPREAD_MAX := 1.5
-const CLEAR := 0.05
+const MODELS: Dictionary[StringName, String] = {RoomLayout.ENTRY_DOOR: "door_iron_worn", RoomLayout.ENTRY_FRONT: "door_iron_wrecked"}
 ## §8д.8: on a mass of the ducts, cut at vent/mass_height, an opening stays under its cut - a vent's grate and
 ## frame this far under it, a breach's broken top this far.
 const GRATE_UNDER_CUT := 0.15
@@ -45,18 +21,17 @@ const COLOR_FRAME := Color(0.3, 0.32, 0.36)
 const COLOR_BODY := Color(0.2, 0.21, 0.24)
 const COLOR_GLOW := Color(Palette.DANGER, 0.75)
 ## The ways in a workshop's door stands in; two leaves from this wide.
-const SHOP_KINDS: Array[StringName] = [KIND_DOOR, KIND_FRONT, KIND_BREACH]
+const SHOP_KINDS: Array[StringName] = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_FRONT, RoomLayout.ENTRY_BREACH]
 const SHOP_TWO_FROM := 1.8
-const SHOP_FRAME := 0.12
 const GLOW_HZ := 4.0
 
-var kind: StringName = KIND_DOOR
+var kind: StringName = RoomLayout.ENTRY_DOOR
 ## A point on the inner face of the wall and the way into the room.
 var point: Vector2 = Vector2.ZERO
 var inward: Vector2 = Vector2(0.0, 1.0)
 ## How high its wall goes: INF a room's wall, a mass's cut (§8д.8).
 var top: float = INF
-## §8ял.9: in a room of tier 2 (EntryPoints.build: ClassicHall.door_text) a door's, a front door's or a
+## §8ял.9: in a room of tier 2 (EntryPoint.build_all: ClassicPlan.door_text) a door's, a front door's or a
 ## breach's way in is a workshop's door - a steel frame, painted leaves (DoorLook.shop_leaves); its size and
 ## way unchanged.
 var shop: bool = false
@@ -76,7 +51,7 @@ func setup(p_kind: StringName, p_point: Vector2, p_inward: Vector2, p_top: float
 
 ## Where the enemy appears: on the floor in front of the opening.
 func floor_point() -> Vector3:
-	return Vector3(point.x + inward.x * DEPTH, 0.0, point.y + inward.y * DEPTH)
+	return Vector3(point.x + inward.x * EntryPoints.DEPTH, 0.0, point.y + inward.y * EntryPoints.DEPTH)
 
 
 ## The flat way into the room.
@@ -129,21 +104,21 @@ func _process(delta: float) -> void:
 
 
 func _build() -> void:
-	var size: Vector2 = SIZES[kind]
+	var size: Vector2 = RoomLayout.ENTRY_SIZES[kind]
 	var lift: float = LIFTS[kind]
 	if top < INF:
 		# On a mass of the ducts: under its cut, not hanging over it.
-		if kind == KIND_BREACH:
+		if kind == RoomLayout.ENTRY_BREACH:
 			size.y = minf(size.y, top - BREACH_UNDER_CUT)
 		else:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
 	# §8яр.1: its look in the tree, as a neighbour's room's way on has it (DoorLook).
-	if kind == KIND_DOOR:
+	if kind == RoomLayout.ENTRY_DOOR:
 		set_meta(DoorLook.LOOK_META, "shop" if shop else MODELS[kind])
 		set_meta(DoorLook.SIZE_META, size)
 	if shop and SHOP_KINDS.has(kind):
 		_shop_opening(size)
-	elif kind == KIND_BREACH:
+	elif kind == RoomLayout.ENTRY_BREACH:
 		_breach(size)
 	else:
 		_opening(size, lift)
@@ -212,9 +187,9 @@ func _breach(size: Vector2) -> void:
 	# The wall's body has no hole: a shadow would keep the light behind it.
 	beyond.shadow_enabled = false
 	add_child(beyond)
-	var scene := ObstacleLook.scene_of("rubble_pile")
+	var scene := PropModels.scene_of("rubble_pile")
 	if scene != null:
-		var box := ObstacleLook.bounds_of("rubble_pile")
+		var box := PropModels.bounds_of("rubble_pile")
 		var scale := 0.55 / maxf(box.size.y, 0.001)
 		var rubble := scene.instantiate() as Node3D
 		rubble.name = "Rubble"
@@ -234,7 +209,7 @@ func _opening(size: Vector2, lift: float) -> void:
 	frame.name = "Frame"
 	frame.position = Vector3(0.0, lift + size.y * 0.5, 0.04)
 	add_child(frame)
-	for side: Vector2 in [Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)] + ([Vector2(0.0, -1.0)] if lift > 0.0 or kind == KIND_CHUTE else []):
+	for side: Vector2 in [Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)] + ([Vector2(0.0, -1.0)] if lift > 0.0 or kind == RoomLayout.ENTRY_CHUTE else []):
 		var bar := BoxMesh.new()
 		bar.size = Vector3(size.x + 0.2 if side.y != 0.0 else 0.1, 0.1 if side.y != 0.0 else size.y + 0.1, 0.08)
 		bar.material = frame_material
@@ -257,8 +232,8 @@ func _shop_opening(size: Vector2) -> void:
 	frame.name = "Frame"
 	add_child(frame)
 	for side: float in [-1.0, 1.0]:
-		frame.add_child(_bar(Vector3(SHOP_FRAME, size.y + SHOP_FRAME, 0.12), steel, Vector3(side * (size.x + SHOP_FRAME) * 0.5, (size.y + SHOP_FRAME) * 0.5, 0.06)))
-	frame.add_child(_bar(Vector3(size.x + SHOP_FRAME * 2.0, SHOP_FRAME, 0.12), steel, Vector3(0.0, size.y + SHOP_FRAME * 0.5, 0.06)))
+		frame.add_child(_bar(Vector3(RoomKit.ENTRY_SHOP_FRAME, size.y + RoomKit.ENTRY_SHOP_FRAME, 0.12), steel, Vector3(side * (size.x + RoomKit.ENTRY_SHOP_FRAME) * 0.5, (size.y + RoomKit.ENTRY_SHOP_FRAME) * 0.5, 0.06)))
+	frame.add_child(_bar(Vector3(size.x + RoomKit.ENTRY_SHOP_FRAME * 2.0, RoomKit.ENTRY_SHOP_FRAME, 0.12), steel, Vector3(0.0, size.y + RoomKit.ENTRY_SHOP_FRAME * 0.5, 0.06)))
 
 
 static func _bar(size: Vector3, material: Material, at: Vector3) -> MeshInstance3D:
@@ -277,9 +252,9 @@ func _leaf(size: Vector2) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Leaf"
 	var model_name: String = MODELS.get(kind, "")
-	var scene := ObstacleLook.scene_of(model_name) if model_name != "" else null
+	var scene := PropModels.scene_of(model_name) if model_name != "" else null
 	if scene != null:
-		var box := ObstacleLook.bounds_of(model_name)
+		var box := PropModels.bounds_of(model_name)
 		var model := scene.instantiate() as Node3D
 		var fit := Vector3(size.x / maxf(box.size.x, 0.001), size.y / maxf(box.size.y, 0.001), 0.12 / maxf(box.size.z, 0.001))
 		model.scale = fit
@@ -295,7 +270,7 @@ func _leaf(size: Vector2) -> Node3D:
 	mesh.mesh = plate
 	mesh.position = Vector3(0.0, size.y * 0.5, 0.0)
 	holder.add_child(mesh)
-	if kind == KIND_VENT or kind == KIND_CHUTE:
+	if kind == RoomLayout.ENTRY_VENT or kind == RoomLayout.ENTRY_CHUTE:
 		var bars := StandardMaterial3D.new()
 		bars.albedo_color = COLOR_FRAME
 		var count := 4
@@ -308,3 +283,25 @@ func _leaf(size: Vector2) -> Node3D:
 			piece.position = Vector3(0.0, size.y * (float(i) + 1.0) / (count + 1), 0.045)
 			holder.add_child(piece)
 	return holder
+
+
+## Builds the entries of `arena`'s layout under its geometry, a shop's frames when `shops` (Arena says it).
+## One on a mass of the ducts stays under its cut (§8д.8).
+static func build_all(arena: ArenaFrame, geometry: Node3D, shops: bool) -> void:
+	var layout := arena.layout
+	for index in layout.entry_points.size():
+		var at := layout.entry_points[index]
+		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), EntryPoints.top_at(layout, at))
+		entry.shop = shops
+		geometry.add_child(entry)
+
+
+## The entries of the room `node` is in, in the order of the layout.
+static func all_of(node: Node) -> Array[EntryPoint]:
+	var out: Array[EntryPoint] = []
+	if node == null or not node.is_inside_tree():
+		return out
+	for found in node.get_tree().get_nodes_in_group(EntryPoint.GROUP):
+		if found is EntryPoint and not found.is_queued_for_deletion():
+			out.append(found as EntryPoint)
+	return out

@@ -4,15 +4,6 @@
 class_name Assemblies
 extends RefCounted
 
-## The themes of §8д.5.
-const KITCHEN := &"kitchen"
-const FLATS := &"flats"
-## The corridor's (the rules' «коридор»).
-const HALL := &"hall"
-const VENT := &"vent"
-const TECH := &"tech"
-const COMMON := &"common"
-const THEMES: Array[StringName] = [KITCHEN, FLATS, HALL, VENT, TECH, COMMON]
 const NAMES: Array[String] = [
 	"kitchen_pots", "kitchen_sink", "kitchen_stove_row", "kitchen_dinner", "kitchen_commons",
 	"flat_bundles", "flat_coats", "flat_barricade", "flat_kids", "flat_shelter",
@@ -47,17 +38,6 @@ const FUTURE: Array[String] = [
 	"vent_damper", "vent_lair", "vent_guides_camp", "tech_valves", "tech_cabinets", "tech_pump_room",
 	"junk_crates", "junk_wrecks",
 ]
-## §8с.4: the workshops' assemblies - tier 2's places alone take them: the machines' row, the charging, the
-## take-apart, the board of honour, the boiler room, the store. Out of NAMES (§8д.6's table); catalog() is both.
-const MACHINES := &"machines"
-const CHARGING := &"charging"
-const SCRAPYARD := &"scrapyard"
-const HONOR := &"honor"
-const BOILER := &"boiler"
-const STORE := &"store"
-## §8яв.6а: tier 2's rests in the middle of it - the locker room.
-const LOCKERS := &"lockers"
-const T2_THEMES: Array[StringName] = [MACHINES, CHARGING, SCRAPYARD, HONOR, BOILER, STORE, LOCKERS]
 const T2_NAMES: Array[String] = [
 	"shop_bench", "shop_machine_row", "shop_line", "charge_post", "charge_bay",
 	"scrap_pile", "scrap_bay", "scrap_yard", "honor_small", "honor_board",
@@ -71,8 +51,6 @@ const T2_FUTURE: Array[String] = [
 ]
 ## The inward normal of a place by the north wall («стена в кадре»).
 const NORTH := Vector2(0.0, 1.0)
-## The obstacles' kind of an assembly (as a kit's: ObstacleLook draws it).
-const PREFIX := "kit:"
 ## What the look names an assembly's node: Assembly_<name>.
 const NODE_PREFIX := "Assembly_"
 
@@ -136,7 +114,6 @@ static func of_theme(theme: StringName, size: StringName = &"") -> Array[String]
 	return out
 
 
-
 ## §8д.3-4: the room `layout` of the template `id` (plain or mirrored) set with its assemblies - one into each
 ## of its places (layout.places: {rect, size, wall}) by `seed` and the run's `picks` (what is set is recorded
 ## into them). An assembly of the place's size, of the room's themes or its passport's "also", only_in kept,
@@ -163,7 +140,7 @@ static func dress(layout: RoomLayout, id: StringName, picks: AssemblyPicks, seed
 		chosen.append(name)
 		spots.append(_spot(name, layout.places[index], layout, taken, rng) if name != "" else [])
 	# §8с.4: a place of tier 2 by its form.
-	var fight := RoomTemplates.is_fight_id(base)
+	var fight := RoomForms.is_fight_id(base)
 	var musts := _musts(layout, base, fight, solids)
 	for turn in musts.size():
 		_ensure_must(layout, base, picks, chosen, spots, solids, rng, musts, turn)
@@ -185,7 +162,7 @@ static func _musts(layout: RoomLayout, base: StringName, fight: bool, solids: Ar
 	var breaks := func(name: String) -> bool: return Kit.break_class_of(name) == RoomLayout.BREAK_COVER
 	var is_future := func(name: String) -> bool: return Assemblies.is_future(name)
 	var musts: Array = []
-	if fight and RoomTemplates.form_of(base) != PlaceRooms.VENT_DUCTS:
+	if fight and PlaceKit.form_of(base) != PlaceRooms.VENT_DUCTS:
 		# (Only in a place it can hide the hero in: not one shut in a corner.)
 		var hiding: Array[bool] = []
 		for place: Dictionary in layout.places:
@@ -236,7 +213,7 @@ static func _lay_chosen(layout: RoomLayout, id: StringName, picks: AssemblyPicks
 		var record := info(name)
 		var obstacle := layout.obstacles.size()
 		layout.obstacles.append(rect)
-		layout.obstacle_kinds.append(StringName(PREFIX + name))
+		layout.obstacle_kinds.append(StringName(PropScale.KIT_PREFIX + name))
 		layout.obstacle_yaws.append(yaw)
 		layout.obstacle_breaks.append(Kit.break_class_of(name))
 		layout.obstacle_scales.append(PropScale.of_kit(name))
@@ -265,7 +242,7 @@ static func _make_up_with_junk(layout: RoomLayout) -> void:
 		if all.any(func(solid: Rect2) -> bool: return solid.intersects(rect)) or not keeps_the_ways(rect, layout, all):
 			continue
 		layout.obstacles.append(rect)
-		layout.obstacle_kinds.append(StringName(PREFIX + JUNK))
+		layout.obstacle_kinds.append(StringName(PropScale.KIT_PREFIX + JUNK))
 		layout.obstacle_yaws.append(float(spare.get("yaw", 0.0)))
 		layout.obstacle_breaks.append(Kit.break_class_of(JUNK))
 		layout.obstacle_scales.append(PropScale.of_kit(JUNK))

@@ -209,7 +209,7 @@ func test_the_ambush_out_of_the_grates() -> bool:
 		for index in layout.entry_points.size():
 			var at := layout.entry_points[index]
 			var on_room_wall := absf(absf(at.x) - half.x) < 0.01 or absf(absf(at.y) - half.y) < 0.01
-			if layout.entry_kinds[index] == EntryPoint.KIND_VENT and not on_room_wall:
+			if layout.entry_kinds[index] == RoomLayout.ENTRY_VENT and not on_room_wall:
 				inside += 1
 		check(inside >= 3, "§8а.6 the grates along the ducts: %d in %s" % [inside, _label(layout)])
 		var nearest := INF

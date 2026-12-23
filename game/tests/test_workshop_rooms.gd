@@ -11,29 +11,29 @@ func _places() -> Array[StringName]:
 			out.append(id)
 	out.append(RoomTemplates.TIER2_BOSS)
 	# Tier 2's rests (the rest room set as the workshops).
-	out.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	out.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	return out
 
 
 func test_every_place_of_tier_two_is_a_workshop() -> bool:
 	for id in _places():
-		check(String(id).begins_with(RoomTemplates.T2_PREFIX), "%s: a place of tier 2" % id)
-		var rest := RoomTemplates.form_of(id) == RoomTemplates.TIER_REST
-		check(RoomTemplates.is_fight_id(id) != rest, "%s: a fight room (the rest none)" % id)
+		check(String(id).begins_with(PlaceKit.T2_PREFIX), "%s: a place of tier 2" % id)
+		var rest := PlaceKit.form_of(id) == PlaceKit.TIER_REST
+		check(RoomForms.is_fight_id(id) != rest, "%s: a fight room (the rest none)" % id)
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), hash([id, mirrored]))
-			check(String(layout.id).begins_with(RoomTemplates.T2_PREFIX), "%s: its id %s" % [label, layout.id])
-			check(not layout.themes.is_empty() and Assemblies.T2_THEMES.has(layout.themes[0]), "%s: §8с.4 a workshops' theme first: %s" % [label, layout.themes])
+			check(String(layout.id).begins_with(PlaceKit.T2_PREFIX), "%s: its id %s" % [label, layout.id])
+			check(not layout.themes.is_empty() and Kit.T2_THEMES.has(layout.themes[0]), "%s: §8с.4 a workshops' theme first: %s" % [label, layout.themes])
 			for theme in layout.themes:
-				check(Assemblies.T2_THEMES.has(theme), "%s: no tier 1 theme: %s" % [label, theme])
+				check(Kit.T2_THEMES.has(theme), "%s: no tier 1 theme: %s" % [label, theme])
 			for row: Dictionary in layout.assemblies:
 				check(Assemblies.T2_NAMES.has(String(row["name"])), "%s: §8с.4 only the workshops' assemblies: %s" % [label, row["name"]])
 			check(layout.surface != RoomLayout.SURFACE_TILES, "%s: §8с.4 no tiles: the workshops' concrete" % label)
 			check(not layout.floor_tint.is_equal_approx(Color.WHITE), "%s: §8с.4 the floors in another shade" % label)
 			var lamps := 0
 			var lines := 0
-			var duct := Workshops.VENT_FORMS.has(RoomTemplates.form_of(id))
+			var duct := Workshops.VENT_FORMS.has(PlaceKit.form_of(id))
 			for item: Dictionary in layout.decor:
 				match String(item.get("kind", "")):
 					"lamp":
@@ -83,7 +83,7 @@ func test_the_new_forms_keep_their_ways() -> bool:
 	check(hall.size.x >= 18.0 and hall.size.x <= 26.0 and hall.size.y >= 12.0 and hall.size.y <= 16.0, "§8с.12 the hall about 20 x 14: %s" % hall.size)
 	var rows := 0
 	for index in hall.obstacles.size():
-		if String(hall.obstacle_kind(index)) == Assemblies.PREFIX + "shop_machine_row":
+		if String(hall.obstacle_kind(index)) == PropScale.KIT_PREFIX + "shop_machine_row":
 			rows += 1
 	check(rows >= 4, "§8с.12 its rows of machines: %d" % rows)
 	var tunnel := RoomTemplates.make(&"t2_cable_tunnel")
@@ -95,7 +95,7 @@ func test_the_workshops_assemblies() -> bool:
 	for name in Assemblies.T2_NAMES:
 		var record := Assemblies.info(name)
 		check(not record.is_empty(), "§8с.4 %s is a kit" % name)
-		check(Assemblies.T2_THEMES.has(record.get("theme", &"")), "%s: a workshops' theme: %s" % [name, record.get("theme")])
+		check(Kit.T2_THEMES.has(record.get("theme", &"")), "%s: a workshops' theme: %s" % [name, record.get("theme")])
 		check([Kit.SIZE_SMALL, Kit.SIZE_MEDIUM, Kit.SIZE_LARGE].has(record.get("size", &"")), "%s: its size" % name)
 		check(PropScale.KITS.has(name), "%s: its props' category" % name)
 		check(not Assemblies.NAMES.has(name), "%s: out of §8д.6's 27" % name)
@@ -106,11 +106,11 @@ func test_the_workshops_assemblies() -> bool:
 				continue
 			if item.flat:
 				# A flat thing's picture (KitItem.FLAT_FILE).
-				check(ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(item.prop).path_join(KitItem.FLAT_FILE)), "§8с.4 %s: %s's picture is there" % [name, item.prop])
+				check(ResourceLoader.exists(PropModels.PROPS_DIR.path_join(item.prop).path_join(KitItem.FLAT_FILE)), "§8с.4 %s: %s's picture is there" % [name, item.prop])
 			else:
-				check(ObstacleLook.scene_of(item.prop) != null, "§8с.4 %s: %s is a ready prop" % [name, item.prop])
+				check(PropModels.scene_of(item.prop) != null, "§8с.4 %s: %s is a ready prop" % [name, item.prop])
 		kit.free()
-	for theme in Assemblies.T2_THEMES:
+	for theme in Kit.T2_THEMES:
 		check(not Assemblies.of_theme(theme).is_empty(), "%s has assemblies" % theme)
 	check_eq(Assemblies.NAMES.size(), 27, "§8д.6's 27 as they were")
 	check(PropScale.KITS.has("stair_flight"), "the stairs' flight has its category")

@@ -47,10 +47,10 @@ static func waves() -> Array:
 ## the game has it, else the wide ones.
 static func places() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if RoomTemplates.is_fight_id(MEETING_HALL):
+	if RoomForms.is_fight_id(MEETING_HALL):
 		out.append(MEETING_HALL)
 		return out
 	for id in WIDE_PLACES:
-		if RoomTemplates.is_fight_id(id):
+		if RoomForms.is_fight_id(id):
 			out.append(id)
 	return out

@@ -83,7 +83,7 @@ func test_each_neighbour_his_own_room() -> bool:
 		check_eq(layout.id, id, "control: %s made" % id)
 		check(layout.size.x <= 7.0 and layout.size.y <= 5.5 and layout.size.x * layout.size.y >= 25.0, "§8яр.1 %s: the old size: %s" % [id, layout.size])
 		check(not _his(layout).is_empty() or row[1] == ResidentEvents.STRAY_THING, "§8яр.1 %s: things of his sense in it: %d" % [id, _his(layout).size()])
-		check(String(id).begins_with(RoomTemplates.T2_PREFIX) == (int(row[0]) >= 2), "%s: tier %d's" % [id, row[0]])
+		check(String(id).begins_with(PlaceKit.T2_PREFIX) == (int(row[0]) >= 2), "%s: tier %d's" % [id, row[0]])
 	# The stray thing's room on either tier.
 	check(EventRoom.template(1, ResidentEvents.STRAY_THING) != EventRoom.template(2, ResidentEvents.STRAY_THING), "the stray thing: tier 1's back room and tier 2's")
 	# No event (every one met): the tier's old room.

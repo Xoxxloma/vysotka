@@ -94,14 +94,14 @@ func test_the_numbers_are_tier4_md() -> bool:
 func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 	_hall(&"t4_banquet", true)
 	await physics_frames(2)
-	var looks := {EnvTarget.KIND_PANEL: "palace_panel_switch", EnvTarget.KIND_PIPE: "palace_cooling_grille", EnvTarget.KIND_BARREL: "palace_fireworks_crate"}
+	var looks := {RoomLayout.HAZARD_PANEL: "palace_panel_switch", RoomLayout.HAZARD_PIPE: "palace_cooling_grille", RoomLayout.HAZARD_BARREL: "palace_fireworks_crate"}
 	for kind: StringName in looks:
 		var target := _target(kind)
 		check(target != null, "control: the %s is there" % kind)
 		if target != null:
 			check_eq(target.model_override, looks[kind], "tier4.md: the %s in the palace's look" % kind)
 			check(target.get_node_or_null(^"Stand-in") == null, "the %s not the grey box with a striped frame" % kind)
-	var crate := _target(EnvTarget.KIND_BARREL)
+	var crate := _target(RoomLayout.HAZARD_BARREL)
 	var stencil := crate.find_child("Stencil", true, false) as Label3D if crate != null else null
 	check(stencil != null and stencil.text.contains("ТОРЖЕСТВЕННОМУ"), "tier4.md: «К ТОРЖЕСТВЕННОМУ ВЕЧЕРУ» on the crate")
 	var hatch := _arena.get_node_or_null(^"Geometry/Hatch0")
@@ -110,12 +110,12 @@ func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 		check(hatch.get_node_or_null(^"Lid") == null, "no chute's iron lid in the palace")
 		check(hatch.get_node_or_null(^"PalaceHatch") != null, "the dumbwaiter's hatch over its pit")
 	# The rule as ever: a creep flung into the panel is out.
-	var panel := _target(EnvTarget.KIND_PANEL)
+	var panel := _target(RoomLayout.HAZARD_PANEL)
 	var creep := _enemy(CREEP_SCENE, Vector3(-9.0, 0.0, -3.0))
 	await physics_frames(2)
 	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 14.0))
 	await seconds(0.6)
-	check(_took.has(EnvTarget.KIND_PANEL), "§2.17 the gilt panel takes a flung creep as the switchboard")
+	check(_took.has(RoomLayout.HAZARD_PANEL), "§2.17 the gilt panel takes a flung creep as the switchboard")
 	check(panel != null and not panel.is_ready(), "and rests")
 	return true
 
@@ -132,7 +132,7 @@ func test_the_stage_s_hatch_is_the_prompter_s() -> bool:
 func test_below_tier_four_the_hazards_keep_their_own_look() -> bool:
 	_hall(&"room_kitchen", true)
 	await physics_frames(2)
-	check_eq(_target(EnvTarget.KIND_PANEL).model_override, "", "tier 1's panel its own")
+	check_eq(_target(RoomLayout.HAZARD_PANEL).model_override, "", "tier 1's panel its own")
 	check(_arena.get_node_or_null(^"Geometry/Hatch0/Lid") != null, "tier 1's hatch its lid")
 	return true
 
@@ -273,7 +273,7 @@ func test_fallen_it_is_a_cover_and_a_switchboard_on_the_floor() -> bool:
 	await physics_frames(2)
 	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 14.0))
 	await seconds(0.6)
-	check(_took.has(EnvTarget.KIND_PANEL), "§2.17 a creep flung into it is out")
+	check(_took.has(RoomLayout.HAZARD_PANEL), "§2.17 a creep flung into it is out")
 	check(shock != null and not shock.is_ready(), "then it rests (env/recharge)")
 	return true
 

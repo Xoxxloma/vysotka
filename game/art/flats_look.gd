@@ -79,7 +79,7 @@ const STORE_FLOOR := "concrete"
 const META_THEME := &"flat_theme"
 const META_FLAT := &"flat_index"
 const META_KIT := &"flat_kit"
-## `classic` (ClassicHall.on, §8ял.9): the bays kept whole in the hall's clean plaster, no abandoned one; kits such a bay
+## `classic` (ClassicPlan.on, §8ял.9): the bays kept whole in the hall's clean plaster, no abandoned one; kits such a bay
 ## never takes while another fits (by a part of their name).
 const CLASSIC_SKIP: Array[String] = ["junk", "pile", "shards", "debris", "scrap", "collapse", "water", "wrecks", "barricade", "fled"]
 ## The block being built is a classic one (build's `classic`; build is
@@ -262,8 +262,8 @@ static func _flat_floor(holder: Node3D, flat: Rect2, theme: StringName, store: b
 	if store:
 		surface = STORE_FLOOR
 	var file: String = PlaceLook.SURFACES.get(surface, "")
-	if file != "" and ResourceLoader.exists(PlaceLook.FLOOR_DIR + file):
-		floor_material.albedo_texture = load(PlaceLook.FLOOR_DIR + file)
+	if file != "" and ResourceLoader.exists(RoomKit.FLOOR_DIR + file):
+		floor_material.albedo_texture = load(RoomKit.FLOOR_DIR + file)
 		floor_material.uv1_triplanar = true
 		floor_material.uv1_world_triplanar = true
 		floor_material.uv1_scale = Vector3.ONE / PlaceLook.PATCH_TILE

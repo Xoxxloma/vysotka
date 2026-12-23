@@ -664,7 +664,7 @@ static func held_model(tool: StringName, size: float = 1.0) -> Node3D:
 	if not HELD.has(tool):
 		return null
 	var held: Dictionary = HELD[tool]
-	var scene := ObstacleLook.scene_of(String(held["prop"]))
+	var scene := PropModels.scene_of(String(held["prop"]))
 	if scene == null:
 		return null
 	var model_node := scene.instantiate() as Node3D

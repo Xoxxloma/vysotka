@@ -221,7 +221,7 @@ func _ready() -> void:
 func _lay() -> void:
 	var layout := arena.layout
 	# RoomLook puts the look of the room under its geometry: Geometry/Look/Obstacle%d.
-	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME))
+	var look := arena.get_node_or_null(NodePath("Geometry/" + RoomKit.LOOK_NAME))
 	if layout != null:
 		# The institution's furniture takes any blow (its covers soft).
 		var soft := OfficeRooms.furniture_breaks(layout)

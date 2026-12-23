@@ -24,7 +24,7 @@ func _arena(id: StringName) -> Arena:
 
 
 func _look(arena: Arena) -> Node3D:
-	return arena.get_node_or_null(NodePath("Geometry/" + RoomLook.LOOK_NAME)) as Node3D
+	return arena.get_node_or_null(NodePath("Geometry/" + RoomKit.LOOK_NAME)) as Node3D
 
 
 func test_a_neighbour_s_room_lit_at_its_share() -> bool:
@@ -135,7 +135,7 @@ func test_each_boxed_kit_on_its_model() -> bool:
 				props.append((item as KitItem).prop)
 		node.free()
 		check(props.has(KITS[kit]), "40.2-40.7 %s on the lead's %s: %s" % [kit, KITS[kit], props])
-		check(ObstacleLook.scene_of(KITS[kit]) != null, "40.2-40.7 its model loads: %s" % ObstacleLook.model_path(KITS[kit]))
+		check(PropModels.scene_of(KITS[kit]) != null, "40.2-40.7 its model loads: %s" % PropModels.model_path(KITS[kit]))
 		check(PropScale.KITS.has(kit), "%s in PropScale.KITS" % kit)
 	return true
 

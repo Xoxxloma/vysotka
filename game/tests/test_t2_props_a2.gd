@@ -28,7 +28,7 @@ func test_each_thing_a_model_within_its_block() -> bool:
 	for kit_name: String in KITS:
 		var wanted: Dictionary = KITS[kit_name]
 		for model: String in wanted:
-			check(ObstacleLook.scene_of(model) != null, "%s: its model game/art/props/%s/model.glb" % [kit_name, model])
+			check(PropModels.scene_of(model) != null, "%s: its model game/art/props/%s/model.glb" % [kit_name, model])
 		check(Kit.block_of(kit_name).is_equal_approx(BLOCKS[kit_name]), "%s: its block as the stand-in's: %s" % [kit_name, Kit.block_of(kit_name)])
 		var kit := Kit.make(kit_name, 3)
 		check(kit != null, "%s: its kit" % kit_name)
@@ -75,8 +75,8 @@ func test_the_dormitory_s_bunk_beds() -> bool:
 		var basement_beds := 0
 		for index in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(index))
-			bunks += 1 if kind == ObstacleLook.KIT_PREFIX + "bunk_bed" else 0
-			basement_beds += 1 if kind == ObstacleLook.KIT_PREFIX + "basement_bed" else 0
+			bunks += 1 if kind == PropScale.KIT_PREFIX + "bunk_bed" else 0
+			basement_beds += 1 if kind == PropScale.KIT_PREFIX + "basement_bed" else 0
 		check_eq(bunks, 6, "the dormitory%s: its six bunk beds" % (" mirrored" if mirrored else ""))
 		check_eq(basement_beds, 0, "no basement bed in it")
 	check(Kit.scene_of("basement_bed") != null and Kit.block_of("basement_bed") == Kit.block_of("bunk_bed"), "tier 1's basement_bed kept, the bunk bed in its block")
@@ -91,8 +91,8 @@ func test_the_sewing_hall_s_tipped_machines() -> bool:
 		var fallen := 0
 		for index in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(index))
-			rows += 1 if kind == ObstacleLook.KIT_PREFIX + "sewing_row" else 0
-			fallen += 1 if kind == ObstacleLook.KIT_PREFIX + "sewing_row_fallen" else 0
+			rows += 1 if kind == PropScale.KIT_PREFIX + "sewing_row" else 0
+			fallen += 1 if kind == PropScale.KIT_PREFIX + "sewing_row_fallen" else 0
 		check_eq(rows + fallen, 9, "the sewing hall%s: its nine rows" % (" mirrored" if mirrored else ""))
 		check_eq(fallen, 2, "two of them with a machine tipped over")
 	check(Kit.block_of("sewing_row_fallen") == Kit.block_of("sewing_row"), "its row's block (R-55's ways as they were)")
@@ -106,7 +106,7 @@ func test_the_checkpoint_s_clock_and_stand() -> bool:
 	var layout := RoomTemplates.make(Stairway.ID)
 	var clocks: Array[Rect2] = []
 	for index in layout.obstacles.size():
-		if String(layout.obstacle_kind(index)) == ObstacleLook.KIT_PREFIX + "punch_clock":
+		if String(layout.obstacle_kind(index)) == PropScale.KIT_PREFIX + "punch_clock":
 			clocks.append(layout.obstacles[index])
 	check_eq(clocks.size(), 1, "the checkpoint's punch clock")
 	if clocks.size() == 1:

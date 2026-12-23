@@ -82,8 +82,8 @@ static func _dept_hall() -> RoomLayout:
 		Vector2(6.0, 2.0), Vector2(-9.5, -1.8), Vector2(9.5, -1.8),
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
-		[Rect2(-7.2, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(6.0, 5.2, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-7.2, 5.2, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(6.0, 5.2, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	PlaceKit.add_kits(layout, [
 		[&"office_cabin", Vector2(0.0, -1.0), 0.0],
@@ -106,15 +106,15 @@ static func _dept_hall() -> RoomLayout:
 		[&"bureau_wreck", Vector2(-9.5, 7.8), 30.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-13.0, 3.2)],
-		[EnvTarget.KIND_PIPE, Vector2(13.0, 3.2)],
-		[EnvTarget.KIND_BARREL, Vector2(-5.5, -6.8)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-13.0, 3.2)],
+		[RoomLayout.HAZARD_PIPE, Vector2(13.0, 3.2)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-5.5, -6.8)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-13.0, -1.8), EntryPoint.KIND_DOOR],
-		[Vector2(13.0, -1.8), EntryPoint.KIND_DOOR],
-		[Vector2(-13.0, 7.2), EntryPoint.KIND_DOOR],
-		[Vector2(-9.5, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(-13.0, -1.8), RoomLayout.ENTRY_DOOR],
+		[Vector2(13.0, -1.8), RoomLayout.ENTRY_DOOR],
+		[Vector2(-13.0, 7.2), RoomLayout.ENTRY_DOOR],
+		[Vector2(-9.5, -9.0), RoomLayout.ENTRY_VENT],
 	])
 	_lamps(layout, [Vector2(-9.5, -1.8), Vector2(9.5, -1.8), Vector2(-5.0, -5.0), Vector2(5.0, 3.0), Vector2(0.0, 4.0)])
 	_marks(layout, [
@@ -162,15 +162,15 @@ static func _archive() -> RoomLayout:
 		[&"bureau_wreck", Vector2(3.5, 7.2), -25.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-10.6, -9.0)],
-		[EnvTarget.KIND_PIPE, Vector2(9.0, 9.0)],
-		[EnvTarget.KIND_BARREL, Vector2(11.2, 7.3)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-10.6, -9.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(9.0, 9.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(11.2, 7.3)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-14.0, 0.0), EntryPoint.KIND_DOOR],
-		[Vector2(14.0, 0.0), EntryPoint.KIND_DOOR],
-		[Vector2(-7.65, -9.0), EntryPoint.KIND_VENT],
-		[Vector2(-14.0, 7.4), EntryPoint.KIND_DOOR],
+		[Vector2(-14.0, 0.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(14.0, 0.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-7.65, -9.0), RoomLayout.ENTRY_VENT],
+		[Vector2(-14.0, 7.4), RoomLayout.ENTRY_DOOR],
 	])
 	_lamps(layout, [Vector2(0.0, 0.0), Vector2(-7.65, -2.0), Vector2(7.65, 2.0), Vector2(-11.35, 0.0), Vector2(11.35, 0.0)], 4.0)
 	_marks(layout, [
@@ -213,15 +213,15 @@ static func _reception() -> RoomLayout:
 		[&"bureau_dock", Vector2(-11.98, 1.5), -90.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.4)],
-		[EnvTarget.KIND_PIPE, Vector2(12.0, 1.6)],
-		[EnvTarget.KIND_BARREL, Vector2(-6.0, 5.6)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-12.0, -6.4)],
+		[RoomLayout.HAZARD_PIPE, Vector2(12.0, 1.6)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-6.0, 5.6)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-12.0, -3.6), EntryPoint.KIND_DOOR],
-		[Vector2(12.0, -3.6), EntryPoint.KIND_DOOR],
-		[Vector2(-12.0, 6.6), EntryPoint.KIND_DOOR],
-		[Vector2(-9.5, -8.0), EntryPoint.KIND_VENT],
+		[Vector2(-12.0, -3.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(12.0, -3.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(-12.0, 6.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(-9.5, -8.0), RoomLayout.ENTRY_VENT],
 	])
 	_lamps(layout, [Vector2(-5.2, -3.6), Vector2(5.2, -3.6), Vector2(-5.6, 4.0), Vector2(5.6, 4.0), Vector2(0.0, -2.0)])
 	_marks(layout, [
@@ -242,10 +242,10 @@ static func _meeting_hall() -> RoomLayout:
 		Vector2(7.0, 1.0), Vector2(-2.5, 5.0), Vector2(5.0, 5.0),
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
-		[Rect2(-12.0, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(10.8, -2.9, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-12.0, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(10.8, 6.8, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-12.0, -2.9, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(10.8, -2.9, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(-12.0, 6.8, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(10.8, 6.8, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	PlaceKit.add_kits(layout, [
 		# The table's bar flush with the far wall, no leg: two sections west of the second door place (-3.5, its
@@ -263,15 +263,15 @@ static func _meeting_hall() -> RoomLayout:
 		[&"loudspeaker", Vector2(11.98, -6.0), 90.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-12.0, -6.0)],
-		[EnvTarget.KIND_PIPE, Vector2(12.0, 4.0)],
-		[EnvTarget.KIND_BARREL, Vector2(-9.5, 6.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-12.0, -6.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(12.0, 4.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-9.5, 6.0)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-12.0, 1.0), EntryPoint.KIND_DOOR],
-		[Vector2(12.0, 1.0), EntryPoint.KIND_DOOR],
-		[Vector2(-12.0, 4.5), EntryPoint.KIND_DOOR],
-		[Vector2(-10.6, -8.0), EntryPoint.KIND_VENT],
+		[Vector2(-12.0, 1.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(12.0, 1.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(-12.0, 4.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(-10.6, -8.0), RoomLayout.ENTRY_VENT],
 	])
 	_lamps(layout, [Vector2(-5.5, -6.0), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
 	return layout
@@ -286,10 +286,10 @@ static func _boss_hall() -> RoomLayout:
 		Vector2(9.0, 3.0), Vector2(-5.0, 6.0), Vector2(5.0, 6.0),
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
-		[Rect2(-12.0, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(10.8, -5.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-12.0, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(10.8, 4.0, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-12.0, -5.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(10.8, -5.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(-12.0, 4.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(10.8, 4.0, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	PlaceKit.add_kits(layout, [
 		[&"office_cabinets", Vector2(-4.0, -8.7), 0.0],
@@ -303,20 +303,20 @@ static func _boss_hall() -> RoomLayout:
 		[&"loudspeaker", Vector2(11.98, -2.0), 90.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_PANEL, Vector2(-12.0, -7.0)],
-		[EnvTarget.KIND_PIPE, Vector2(12.0, 6.5)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-12.0, -7.0)],
+		[RoomLayout.HAZARD_PIPE, Vector2(12.0, 6.5)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-12.0, 1.5), EntryPoint.KIND_DOOR],
-		[Vector2(12.0, 1.5), EntryPoint.KIND_DOOR],
-		[Vector2(-12.0, 6.5), EntryPoint.KIND_DOOR],
-		[Vector2(10.0, -9.0), EntryPoint.KIND_VENT],
+		[Vector2(-12.0, 1.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(12.0, 1.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(-12.0, 6.5), RoomLayout.ENTRY_DOOR],
+		[Vector2(10.0, -9.0), RoomLayout.ENTRY_VENT],
 	])
 	_lamps(layout, [Vector2(0.0, -5.5), Vector2(0.0, 1.5), Vector2(-7.0, -4.0), Vector2(7.0, -4.0), Vector2(-6.0, 4.0), Vector2(6.0, 4.0)])
 	return layout
 
 
-## The floor's marks of tier 3: [kind (PlaceLook.DECALS), at, size, yaw].
+## The floor's marks of tier 3: [kind (RoomKit.DECALS), at, size, yaw].
 static func _marks(layout: RoomLayout, marks: Array) -> void:
 	for mark: Array in marks:
 		layout.decals.append({"kind": mark[0], "at": mark[1], "size": float(mark[2]), "yaw": float(mark[3])})

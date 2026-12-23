@@ -134,10 +134,10 @@ func _build_stand_in_tools(holder: Node3D, steel: Material) -> void:
 				tool.add_child(_part(_sphere(0.27), steel, Vector3(0.0, -0.15, 0.0), Vector3.ZERO))
 			Boss.CLEANER:
 				# The mop: the model of the props when it is there.
-				var mop := ObstacleLook.scene_of("mop")
+				var mop := PropModels.scene_of("mop")
 				if mop != null:
 					var model := mop.instantiate() as Node3D
-					var box := ObstacleLook.bounds_of("mop")
+					var box := PropModels.bounds_of("mop")
 					var scale := Boss.MOP_LENGTH / maxf(box.size.y, 0.001)
 					model.scale = Vector3.ONE * scale
 					model.position = Vector3(-box.get_center().x, -box.position.y - box.size.y * 0.5, -box.get_center().z) * scale

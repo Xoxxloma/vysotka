@@ -102,8 +102,9 @@ func build(new_layout: RoomLayout) -> void:
 	_add_accent_light("AccentEast", Vector3(half.x - 1.5, 2.4, -half.y + 1.5), COLOR_LAMP)
 	# The switchboards, pipes and chute hatches of the room.
 	EnvTargets.build(self, _geometry)
-	# The ways in from the world (§8).
-	EntryPoints.build(self, _geometry)
+	# The ways in from the world (§8). Tier 2's are workshops' doors (its ducts' keep theirs); the palace's clean
+	# ones too (tier4.md §1.0: no worn iron in it).
+	EntryPoint.build_all(self, _geometry, RoomLook.enabled and (not ClassicPlan.door_text(layout, 0).is_empty() or Palace.on(layout)))
 	# Tier 4's own rooms' hazards (the footlights, the chandeliers).
 	PalaceRooms.build(self, _geometry)
 	# §8ф: the roof's own nodes.
@@ -111,7 +112,7 @@ func build(new_layout: RoomLayout) -> void:
 		RoofRoom.build(_geometry)
 	# Rules §8яе.1: the studio's stage, stands, cameras and boards.
 	if layout.id == StudioRoom.ID:
-		StudioRoom.build(_geometry)
+		StudioLook.build(_geometry)
 	# The look of the art bible over what was just built; grey without the art.
 	RoomLook.dress(self, get_doors())
 	# The things that break: over their looks.
@@ -128,14 +129,14 @@ func get_doors() -> Array[Door]:
 ## wall: &"north"/&"south"/&"east"/&"west"; kind: &"door"/&"vent"/&"chute"/&"front"}.
 func entry_points() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for entry in EntryPoints.of(self):
+	for entry in EntryPoint.all_of(self):
 		out.append(entry.as_entry())
 	return out
 
 
 ## The `index`-th way in lights up and sounds for `seconds`: an enemy is coming.
 func announce_entry(index: int, seconds: float) -> void:
-	var entries := EntryPoints.of(self)
+	var entries := EntryPoint.all_of(self)
 	if index >= 0 and index < entries.size():
 		entries[index].announce(seconds)
 

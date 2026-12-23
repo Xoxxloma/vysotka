@@ -40,9 +40,9 @@ static func make() -> RoomLayout:
 	layout.calm_floor = true
 	layout.themes.assign([])
 	layout.doors = PackedVector2Array([Vector2(half.x, LINE_Z)])
-	var ways: Array = [[Vector2(-half.x, LINE_Z), EntryPoint.KIND_DOOR]]
+	var ways: Array = [[Vector2(-half.x, LINE_Z), RoomLayout.ENTRY_DOOR]]
 	for x in FLATS:
-		ways.append([Vector2(x, -half.y), EntryPoint.KIND_DOOR])
+		ways.append([Vector2(x, -half.y), RoomLayout.ENTRY_DOOR])
 	PlaceKit.set_ways(layout, ways)
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.floor_patches = [{"rect": Rect2(-half.x, -half.y, SIZE.x, SIZE.y), "surface": "linoleum"}] as Array[Dictionary]

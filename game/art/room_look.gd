@@ -7,8 +7,6 @@ extends RefCounted
 ## The picture the walls are painted with (a copy of assets/props/tier1_workers/_decals/wall_corridor_1.png,
 ## lightened by a gamma of 0.7: in the cold tint its tone is 0.43, lighter than every character).
 const WALL_TEXTURE_PATH := "res://art/textures/wall_corridor.png"
-## Everything dress() adds hangs under a node of this name in the room's geometry.
-const LOOK_NAME := "Look"
 ## Rules §8ял.9: tier 2's floor in order (no class_name of its own).
 const WORKSHOP_FLOOR := preload("res://rooms/workshop_floor.gd")
 ## The wall texture covers this many metres: its two tones split at 1.7 m.
@@ -29,9 +27,6 @@ const COLOR_CURB := Color(0.42, 0.45, 0.52)
 const LOW_CURB := 0.03
 ## §8яр.1: the floor's look cut round a room's well (no class: FloorWell).
 const FLOOR_WELL := preload("res://art/floor_well.gd")
-## The tint the pictures of the floor and the walls are laid in: cold grey-blue,
-## the tone of the world (rules §10.8).
-const COLOR_COLD_TINT := Color(0.86, 0.9, 1.0)
 ## The cut of the tops of the walls: dark, as in the concept; whitewash there
 ## would draw a light frame round the room.
 const COLOR_CUT := Color(0.06, 0.065, 0.08)
@@ -49,10 +44,6 @@ const POCKET_LAMP_ENERGY := 0.6
 const CUT_HEIGHT := 0.03
 ## Cold white of the lamps: a light, not a signal (art bible, section 2).
 const COLOR_COLD := Color(0.82, 0.9, 1.0)
-## A neon tube on the far wall every this many metres, at this height, of this length.
-const TUBE_EVERY := 8.0
-const TUBE_HEIGHT := 2.55
-const TUBE_LENGTH := 1.4
 const TUBE_RADIUS := 0.025
 ## Its light: strength, reach, how far in front of the wall. Only the first
 ## SHADOWED_TUBES cast shadows: the shadows of the lamps are what costs most
@@ -60,11 +51,6 @@ const TUBE_RADIUS := 0.025
 const TUBE_ENERGY := 2.2
 const TUBE_REACH := 10.0
 const TUBE_LIGHT_OUT := 0.7
-const SHADOWED_TUBES := 2
-## A wall inside the room this long at least gets tubes of its own; none this
-## near the hero's way in.
-const WALL_TUBE_MIN := 3.5
-const TUBE_CLEAR_OF_SPAWN := 4.0
 ## The seed of the floor's tiles: the same floor in every room and every run.
 const FLOOR_SEED := 1952
 ## The light of the gutted flat (add_lighting()).
@@ -125,13 +111,6 @@ const FLOOR_FILL_ENERGY := 0.2
 const VENT_FLOOR_FILL := 0.0
 const FLOOR_FILL_COLOR := Color(0.92, 0.94, 1.0)
 const CENTRE_LAMP_PULL := 0.25
-## The plain lamps - these and the places' own (PlaceLook "lamp") - light the floor and the things, not the
-## figures (their meshes on Layers.RENDER_CHARACTER alone): a figure stays a dark silhouette on a
-## light floor. Every render layer but theirs; the tubes and the moon still light them (their volume).
-## Rules §8яе.3: the Host's copies on a layer of their own (Layers.RENDER_COPY) are figures too.
-const PLAIN_LAMP_CULL := 0xFFFFF & ~(1 << (Layers.RENDER_CHARACTER - 1)) & ~(1 << (Layers.RENDER_COPY - 1))
-## The figures' layers alone: the figures' moon and tubes.
-const FIGURES_ONLY := (1 << (Layers.RENDER_CHARACTER - 1)) | (1 << (Layers.RENDER_COPY - 1))
 
 ## False: dress() leaves every room grey (tests of the grey look).
 static var enabled: bool = true
@@ -194,14 +173,14 @@ static func add_lighting(parent: Node) -> bool:
 	moon.shadow_enabled = true
 	moon.shadow_bias = 0.08
 	moon.shadow_normal_bias = 3.0
-	moon.light_cull_mask = PLAIN_LAMP_CULL
+	moon.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	moon.add_to_group(MOON_GROUP)
 	parent.add_child(moon)
 	var figure_moon := DirectionalLight3D.new()
 	figure_moon.name = "FigureMoon"
 	figure_moon.rotation_degrees = moon.rotation_degrees
 	figure_moon.light_color = COLOR_MOON
-	figure_moon.light_cull_mask = FIGURES_ONLY
+	figure_moon.light_cull_mask = RoomKit.FIGURES_ONLY
 	figure_moon.shadow_enabled = false
 	figure_moon.add_to_group(FIGURE_MOON_GROUP)
 	TunedLight.tune(figure_moon, FIGURE_MOON_KEY, FIGURE_MOON, MOON_ENERGY * BLUE_DIM)
@@ -210,7 +189,7 @@ static func add_lighting(parent: Node) -> bool:
 	fill.name = "FloorFill"
 	fill.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	fill.light_color = FLOOR_FILL_COLOR
-	fill.light_cull_mask = PLAIN_LAMP_CULL
+	fill.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	fill.shadow_enabled = false
 	fill.add_to_group(FLOOR_FILL_GROUP)
 	TunedLight.tune(fill, FLOOR_FILL_KEY, FLOOR_FILL_ENERGY, 1.0)
@@ -244,7 +223,7 @@ static func _dress(arena: ArenaFrame, doors: Array[Door]) -> void:
 	if geometry == null:
 		return
 	var look := Node3D.new()
-	look.name = LOOK_NAME
+	look.name = RoomKit.LOOK_NAME
 	geometry.add_child(look)
 	var layout := arena.layout
 	_paint(geometry, &"Floor", floor_material(layout))
@@ -288,7 +267,7 @@ static func _dress_walls(geometry: Node3D, look: Node3D, layout: RoomLayout) -> 
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
 		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
-	if ClassicHall.on(layout):
+	if ClassicPlan.on(layout):
 		ClassicHall.raise_north(look, geometry, layout)
 	_curb(geometry, layout)
 	FLOOR_WELL.dress(layout, geometry, look)
@@ -316,7 +295,7 @@ static func _share_lights(arena: ArenaFrame, moon: float, fill: float) -> void:
 
 ## The room's things over its blocks: the obstacles' junk, the ports, the places, the shafts, the overlays.
 static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) -> void:
-	# Rules §8яе.1: the studio's obstacles wear its own look (StudioRoom.build) - no junk.
+	# Rules §8яе.1: the studio's obstacles wear its own look (StudioLook.build) - no junk.
 	if layout.id == StudioRoom.ID:
 		_hide_blocks(geometry, layout)
 	else:
@@ -338,7 +317,7 @@ static func _dress_doors(doors: Array[Door], layout: RoomLayout) -> void:
 	for index in doors.size():
 		if Palace.on(layout) and layout.exit_look == RoomLayout.EXIT_DOOR and DoorLook.dress_palace(doors[index]):
 			continue
-		DoorLook.dress(doors[index], index, layout.exit_look, ClassicHall.door_text(layout, index))
+		DoorLook.dress(doors[index], index, layout.exit_look, ClassicPlan.door_text(layout, index))
 
 
 ## Rules §8е.5: two plain lamps over the arena's middle - hung from the unseen
@@ -361,7 +340,7 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 		lamp.spot_angle_attenuation = 0.6
 		# No figure in its light, so no figure's shadow: the props' not worth it.
 		lamp.shadow_enabled = false
-		lamp.light_cull_mask = PLAIN_LAMP_CULL
+		lamp.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 		lamp.position = Vector3(at.x, CENTRE_LAMP_HEIGHT, at.y)
 		lamp.rotation.x = -PI * 0.5
 		look.add_child(lamp)
@@ -386,7 +365,7 @@ static func _centre_lamps(look: Node3D, layout: RoomLayout) -> void:
 ## CENTRE_LAMP_PULL to the whole floor's, then the nearest free point to it - in
 ## a row over an open room's middle, over a corridor's arms.
 static func lamp_spots(layout: RoomLayout) -> Array[Vector2]:
-	var holes := PlaceLook.floor_holes(layout)
+	var holes := PlaceKit.floor_holes(layout)
 	var free: Array[Vector2] = []
 	var half := layout.size * 0.5 - Vector2.ONE
 	var x := -half.x
@@ -613,54 +592,6 @@ static func _cut(look: Node3D, wall: Node3D) -> void:
 	look.add_child(cap)
 
 
-## Where the room's cold neon tubes hang (RoomMounts keeps the neon signs off them - a sign laid over a tube
-## burns white): each {"at": its middle, "along_z": lying along z, "normal": the way out of its wall, "far":
-## on the far wall, "shadowed": it casts shadows}. Along the far (north) wall when the room has neon; along
-## the faces of the corridor's inner walls (a long corridor needs its lamps).
-static func tube_places(layout: RoomLayout) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	# A mirrored room's tubes the plain one's mirrored: its shifts along x the other way (the mounts of the
-	# walls mirror too).
-	var flip := -1.0 if String(layout.id).ends_with("_mirrored") else 1.0
-	if layout.neon:
-		var half := layout.size * 0.5
-		var count := maxi(roundi(layout.size.x / TUBE_EVERY), 2)
-		for index in count:
-			var x := -half.x + layout.size.x * (float(index) + 0.5) / count
-			var at := Vector3(x, TUBE_HEIGHT, -half.y + 0.08)
-			if _near_a_door(layout, x):
-				# Not over a door: its sign hangs there.
-				at.x += TUBE_LENGTH * 1.5 * flip
-			out.append({"at": at, "along_z": false, "normal": Vector2(0.0, 1.0), "far": true, "shadowed": index < SHADOWED_TUBES})
-	for obstacle in layout.obstacles.size():
-		if layout.obstacle_kind(obstacle) != CorridorTemplate.WALL:
-			continue
-		var rect := layout.obstacles[obstacle]
-		var along_z := rect.size.y >= rect.size.x
-		var length := rect.size.y if along_z else rect.size.x
-		if length < WALL_TUBE_MIN:
-			continue
-		for side: float in [-1.0, 1.0]:
-			# The face on this side and the way out of it.
-			var normal := Vector2(side, 0.0) if along_z else Vector2(0.0, side)
-			var face := rect.get_center() + normal * (rect.size.x if along_z else rect.size.y) * 0.5
-			if not layout.is_free(face + normal * 1.0, 0.3):
-				continue
-			var count := maxi(1, roundi(length / TUBE_EVERY))
-			for i in count:
-				var offset := -length * 0.5 + length * (float(i) + 0.5) / count
-				offset = _clear_of_ways(layout, face, normal, offset, length, 1.0 if along_z else flip)
-				if is_nan(offset):
-					continue
-				var tangent := Vector2(0.0, 1.0) if along_z else Vector2(1.0, 0.0)
-				# Not right over the hero's way in: a glare under him.
-				if (face + tangent * offset).distance_to(layout.player_spawn) < TUBE_CLEAR_OF_SPAWN:
-					continue
-				var at2 := face + tangent * offset + normal * 0.08
-				out.append({"at": Vector3(at2.x, TUBE_HEIGHT, at2.y), "along_z": along_z, "normal": normal, "far": false, "shadowed": false})
-	return out
-
-
 ## Takes the north wall's tube `index` (of tube_places(): the far ones come
 ## first, named by it) and its light out of `look`; -1 none.
 static func _take_down(look: Node3D, index: int) -> void:
@@ -682,11 +613,11 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = TUBE_RADIUS
 	mesh.bottom_radius = TUBE_RADIUS
-	mesh.height = TUBE_LENGTH
+	mesh.height = RoomMounts.TUBE_LENGTH
 	mesh.material = glow
 	var far := 0
 	var inner := 0
-	for place in tube_places(layout):
+	for place in RoomMounts.tube_places(layout):
 		var at: Vector3 = place["at"]
 		var normal: Vector2 = place["normal"]
 		var tube := MeshInstance3D.new()
@@ -703,7 +634,7 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		light.light_specular = 0.2
 		light.shadow_enabled = place["shadowed"]
 		# The room's by it; the figures by its twin, at light/figure_tubes.
-		light.light_cull_mask = PLAIN_LAMP_CULL
+		light.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 		if place["far"]:
 			tube.name = "NeonTube%d" % far
 			light.name = "NeonLight%d" % far
@@ -722,36 +653,10 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		twin.light_color = COLOR_COLD
 		twin.omni_range = TUBE_REACH
 		twin.light_specular = 0.2
-		twin.light_cull_mask = FIGURES_ONLY
+		twin.light_cull_mask = RoomKit.FIGURES_ONLY
 		twin.position = light.position
 		TunedLight.tune(twin, FIGURE_TUBES_KEY, FIGURE_TUBES, TUBE_ENERGY * BLUE_DIM).set_share(VENT_FIGURE_TUBES if layout.themes.has(&"vent") else 1.0)
 		look.add_child(twin)
-
-
-## `offset` along the face (from its middle) moved off the ways in on it (a
-## tube over a door hid its frame); NAN when no place of the face is clear.
-static func _clear_of_ways(layout: RoomLayout, face: Vector2, normal: Vector2, offset: float, length: float, flip: float = 1.0) -> float:
-	var tangent := Vector2(normal.y, -normal.x).abs()
-	for shift: float in [0.0, 2.0, -2.0, 3.0, -3.0]:
-		var at := offset + shift * flip
-		if absf(at) > length * 0.5 - TUBE_LENGTH * 0.5:
-			continue
-		var point := face + tangent * at
-		var clear := true
-		for way in layout.entry_points:
-			if way.distance_to(point) < Door.WIDTH * 0.75:
-				clear = false
-		if clear:
-			return at
-	return NAN
-
-
-## True when a door stands within a door's width of `x` on the far wall.
-static func _near_a_door(layout: RoomLayout, x: float) -> bool:
-	for point in layout.doors:
-		if layout.inward_normal(point).y > 0.5 and absf(point.x - x) < Door.WIDTH:
-			return true
-	return false
 
 
 ## Tiles of 0.6 m in a texture of 8 x 8, each a little lighter or darker, a few
@@ -781,7 +686,7 @@ static func _floor(calm: bool = false) -> StandardMaterial3D:
 	image.generate_mipmaps()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(image)
-	material.albedo_color = COLOR_COLD_TINT
+	material.albedo_color = RoomKit.COLOR_COLD_TINT
 	material.roughness = 0.4
 	material.metallic_specular = 0.5
 	material.uv1_triplanar = true
@@ -805,7 +710,7 @@ static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 	if not available():
 		return null
 	# The classic hall's clean plaster - no cracks, no holes.
-	if ClassicHall.on(layout):
+	if ClassicPlan.on(layout):
 		return ClassicHall.plaster_of(layout)
 	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
 
@@ -859,7 +764,7 @@ static func _wall() -> StandardMaterial3D:
 		return _wall_material
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = _wall_texture
-	material.albedo_color = COLOR_COLD_TINT
+	material.albedo_color = RoomKit.COLOR_COLD_TINT
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE / WALL_TILE

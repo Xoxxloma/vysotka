@@ -152,7 +152,7 @@ func test_each_variant_counts_its_things_and_keeps_to_its_spot() -> bool:
 						check(things >= 1 and things <= 3, "R-67 %s: small, 1-3 things: %d" % [label, things])
 					Kit.SIZE_MEDIUM:
 						# The ducts' ones need not hold four.
-						check(things >= 4 or record["theme"] == Assemblies.VENT, "R-67 %s: medium, 4 things or more: %d" % [label, things])
+						check(things >= 4 or record["theme"] == Kit.VENT, "R-67 %s: medium, 4 things or more: %d" % [label, things])
 					_:
 						check(things >= 5, "R-67 %s: large, 5 things or more: %d" % [label, things])
 				for item in _items(kit):
@@ -194,7 +194,7 @@ func test_no_hazard_and_no_signal_colour_in_them() -> bool:
 				continue
 			for prop in [item.prop, item.alt, item.swap]:
 				check(not HAZARDS.has(prop), "§8д.4 %s: no hazard (%s)" % [name, prop])
-			if item.prop == "" or ObstacleLook.scene_of(item.prop) == null:
+			if item.prop == "" or PropModels.scene_of(item.prop) == null:
 				check(not _hue_is_signal(item.color), "art bible %s: %s's colour no signal %s" % [name, item.name, item.color])
 			if item.tint != Color.WHITE:
 				check(not _hue_is_signal(Color(0.6, 0.6, 0.6) * item.tint), "art bible %s: %s's tint no signal %s" % [name, item.name, item.tint])
@@ -271,25 +271,25 @@ func test_every_theme_has_a_thing_of_2146_and_every_thing_its_model() -> bool:
 				continue
 			for prop in [item.prop, item.swap]:
 				if prop != "":
-					check(ObstacleLook.scene_of(prop) != null, "§8д.9 %s: the model of %s is in the game" % [name, prop])
+					check(PropModels.scene_of(prop) != null, "§8д.9 %s: the model of %s is in the game" % [name, prop])
 		kit.free()
-	for theme in Assemblies.THEMES:
+	for theme in Kit.THEMES:
 		check(themes.has(theme), "§8д.6 (e3fce60): the theme %s has a thing of 2146" % theme)
 	return true
 
 
 ## The vents' ones by a wall stand in the ducts too: under the duct walls' cut
-## (ObstacleLook.mass_height(), §8д.8), and so the common one the ducts take.
+## (PlaceKit.mass_height(), §8д.8), and so the common one the ducts take.
 func test_the_vents_by_a_wall_under_the_ducts_cut() -> bool:
 	for name in Assemblies.NAMES:
 		var record := Assemblies.info(name)
-		if not (record["theme"] == Assemblies.VENT and record["at_wall"]) and name != "junk_crates":
+		if not (record["theme"] == Kit.VENT and record["at_wall"]) and name != "junk_crates":
 			continue
 		for variant in int(record["variants"]):
 			var kit := _made(name, 1, variant)
 			for item in _items(kit):
 				var top := _drawn(kit, item).end.y
-				check(top <= ObstacleLook.mass_height(), "§8д.8 %s v%d: %s under the cut: %.2f m" % [name, variant, item.name, top])
+				check(top <= PlaceKit.mass_height(), "§8д.8 %s v%d: %s under the cut: %.2f m" % [name, variant, item.name, top])
 			kit.free()
 	return true
 

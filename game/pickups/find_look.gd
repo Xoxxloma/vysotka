@@ -89,10 +89,10 @@ static func build(parent: Node3D, kind: Kind, shows: Array[String], tints: Array
 ## The model of `kind` alone, standing on the floor round its middle, SIZES long; null without its art.
 static func model(kind: Kind) -> Node3D:
 	var name: String = MODELS[kind]
-	var scene := ObstacleLook.scene_of(name)
+	var scene := PropModels.scene_of(name)
 	if scene == null:
 		return null
-	var box := ObstacleLook.bounds_of(name)
+	var box := PropModels.bounds_of(name)
 	var scale := SIZES[kind] / maxf(maxf(box.size.x, box.size.z), 0.001)
 	var inner := scene.instantiate() as Node3D
 	inner.scale = Vector3.ONE * scale
@@ -329,7 +329,7 @@ static func _core(body: Node3D) -> StandardMaterial3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = TEAL
 	var length := SIZES[Kind.CASSETTE]
-	var box := ObstacleLook.bounds_of(MODELS[Kind.CASSETTE])
+	var box := PropModels.bounds_of(MODELS[Kind.CASSETTE])
 	var scale := length / maxf(maxf(box.size.x, box.size.z), 0.001)
 	var band := CylinderMesh.new()
 	band.top_radius = box.size.y * 0.5 * scale * CORE_GROW

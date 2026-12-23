@@ -68,7 +68,7 @@ static func _line(arena: Arena, entry: EntryPoint) -> Array:
 	var floor_at := arena.to_local(way["at"] as Vector3)
 	var inward3: Vector3 = way["inward"]
 	var inward := Vector2(inward3.x, inward3.z).normalized()
-	return [Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH, inward]
+	return [Vector2(floor_at.x, floor_at.z) - inward * EntryPoints.DEPTH, inward]
 
 
 ## Its line's reach for a body of `radius`, with `down` fallen too.
@@ -86,7 +86,7 @@ func _find(decree: Decree) -> Array[int]:
 	var arena := decree.arena
 	var layout := decree.layout
 	var full := EntryPoints.line_end() - 0.001
-	var entries := EntryPoints.of(arena)
+	var entries := EntryPoint.all_of(arena)
 	var sections: Array = decree.get(&"sections")
 	var can_fall: Array = decree.get(&"can_fall")
 	var fallen: Array = decree.get(&"fallen")
@@ -146,7 +146,7 @@ func test_no_crack_on_the_line_of_a_way_in_use() -> bool:
 				_close()
 				continue
 			var place := String(decree.layout.id)
-			var entry: EntryPoint = EntryPoints.of(decree.arena)[found[0]]
+			var entry: EntryPoint = EntryPoint.all_of(decree.arena)[found[0]]
 			var line := _line(decree.arena, entry)
 			# The decree's own widest body (its waves'): what it keeps a way's line for.
 			var radius: float = (decree.call(&"_floor_walkers") as Array).back()

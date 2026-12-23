@@ -299,7 +299,7 @@ func _build() -> void:
 ## Its model - the frame still, the die its head, the ram stretched (_move_head), the beacon on its crown;
 ## false without its file.
 func _build_model(size: Vector2) -> bool:
-	var scene := ObstacleLook.scene_of(MODEL)
+	var scene := PropModels.scene_of(MODEL)
 	if scene == null:
 		return false
 	var model := scene.instantiate() as Node3D
@@ -341,10 +341,10 @@ func _build_model(size: Vector2) -> bool:
 ## The warning beacon at `at` - its dome clear glass (Cap), lit red and its light turning while the outline is
 ## lit (_blink).
 func _build_beacon(at: Vector3) -> void:
-	var scene := ObstacleLook.scene_of(BEACON)
+	var scene := PropModels.scene_of(BEACON)
 	if scene == null:
 		return
-	var box := ObstacleLook.bounds_of(BEACON)
+	var box := PropModels.bounds_of(BEACON)
 	var beacon := scene.instantiate() as Node3D
 	beacon.name = "Beacon"
 	var scale := BEACON_HEIGHT / maxf(box.size.y, 0.001)

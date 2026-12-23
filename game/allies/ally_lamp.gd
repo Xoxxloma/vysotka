@@ -1,5 +1,5 @@
 ## §8к.6: the warm 2700 K lamp of one of the three (desk lamp, caged or bare bulb). "Pool" lights the
-## floor and things (RoomLook.PLAIN_LAMP_CULL), "Glow" only figures, on top of light/figure_key (§8и.7).
+## floor and things (RoomKit.PLAIN_LAMP_CULL), "Glow" only figures, on top of light/figure_key (§8и.7).
 ## AllyFigure makes and places it; no class_name: the figure preloads it.
 extends Node3D
 
@@ -98,13 +98,13 @@ func _add_lights() -> void:
 	pool.light_color = INCANDESCENT
 	pool.shadow_enabled = true
 	pool.light_specular = 0.0
-	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	pool.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	glow = OmniLight3D.new()
 	glow.name = "Glow"
 	glow.light_color = INCANDESCENT
 	glow.omni_range = float(tuned["glow_reach"])
 	glow.light_specular = 0.0
-	glow.light_cull_mask = RoomLook.FIGURES_ONLY
+	glow.light_cull_mask = RoomKit.FIGURES_ONLY
 	add_child(glow)
 	_apply_strength()
 

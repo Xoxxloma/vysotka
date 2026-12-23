@@ -66,8 +66,8 @@ func test_the_vents_hold_only_what_could_be_in_a_vent() -> bool:
 					looks += 1
 					check(bool(node.call(&"is_grate")), "§8g.20 %s: the door %s looks a grate" % [label, node.get_parent().name])
 			check(looks > 0, "control: %s has its doors" % label)
-			for entry: EntryPoint in EntryPoints.of(arena):
-				check(not [EntryPoint.KIND_DOOR, EntryPoint.KIND_FRONT].has(entry.kind), "§8g.20 %s: no enemy comes by a flat's door: %s" % [label, entry.kind])
+			for entry: EntryPoint in EntryPoint.all_of(arena):
+				check(not [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_FRONT].has(entry.kind), "§8g.20 %s: no enemy comes by a flat's door: %s" % [label, entry.kind])
 	# The rule is the vents': a kitchen keeps its doors and tiles.
 	var kitchen := RoomTemplates.make(PlaceRooms.KITCHEN, false)
 	check_eq(kitchen.get(&"exit_look"), RoomLayout.EXIT_DOOR, "control: the kitchen's doors are doors")

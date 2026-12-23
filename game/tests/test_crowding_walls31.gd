@@ -52,7 +52,7 @@ func test_the_next_by_a_way_waits_for_its_mouth() -> bool:
 	layout.size = Vector2(16.0, 12.0)
 	layout.player_spawn = Vector2(0.0, 4.0)
 	layout.entry_points = PackedVector2Array([Vector2(0.0, -6.0)])
-	layout.entry_kinds = [EntryPoint.KIND_VENT] as Array[StringName]
+	layout.entry_kinds = [RoomLayout.ENTRY_VENT] as Array[StringName]
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)

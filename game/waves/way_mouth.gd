@@ -10,7 +10,7 @@ const WAIT_MAX := 2.0
 static func spot(way: Dictionary, radius: float) -> Vector3:
 	var at: Vector3 = way.get("at", Vector3.ZERO)
 	var inward: Vector3 = way.get("inward", Vector3.ZERO)
-	var deeper := radius + EntryPoint.CLEAR - EntryPoint.DEPTH
+	var deeper := radius + EntryPoints.CLEAR - EntryPoints.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
 		at += Flat.of(inward).normalized() * deeper
 	return at

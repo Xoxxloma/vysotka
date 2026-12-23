@@ -214,11 +214,11 @@ func _build_seat() -> Node3D:
 	holder.position = seat_offset
 	holder.rotation.y = deg_to_rad(seat_yaw)
 	add_child(holder)
-	var scene := ObstacleLook.scene_of(seat_model)
+	var scene := PropModels.scene_of(seat_model)
 	var top := look.seat_top() if look != null else 0.0
 	if scene == null or top <= 0.0:
 		return holder
-	var box := ObstacleLook.bounds_of(seat_model)
+	var box := PropModels.bounds_of(seat_model)
 	var scale := top / maxf(box.size.y * seat_surface, 0.001)
 	var prop := scene.instantiate() as Node3D
 	prop.name = "Prop"
@@ -247,10 +247,10 @@ func _build_seat() -> Node3D:
 
 ## What it works on, on the floor (work_prop): a prop as tall as work_prop_height.
 func _add_work_prop() -> void:
-	var scene := ObstacleLook.scene_of(work_prop)
+	var scene := PropModels.scene_of(work_prop)
 	if scene == null:
 		return
-	var box := ObstacleLook.bounds_of(work_prop)
+	var box := PropModels.bounds_of(work_prop)
 	var scale := work_prop_height / maxf(box.size.y, 0.001)
 	var prop := scene.instantiate() as Node3D
 	prop.name = "WorkProp"

@@ -161,7 +161,7 @@ func _build() -> void:
 		_lamps[index] = lamps
 		if not live.has(index):
 			continue
-		var target := EnvTarget.new().setup(EnvTarget.KIND_PANEL, Vector2(x, 0.0), Vector2(0.0, 1.0))
+		var target := EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, Vector2(x, 0.0), Vector2(0.0, 1.0))
 		target.bare = true
 		target.span = each
 		target.reach = DEEP * 0.5 + SHOCK_REACH

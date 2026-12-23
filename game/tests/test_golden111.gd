@@ -111,7 +111,7 @@ func test_layout() -> bool:
 					var post := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), dress)
 					lines.append("%s post laid=%d" % [key, POSTAL.lay(post)])
 					_kit_lines(key + " post", post, lines)
-				if String(id).begins_with(RoomTemplates.T2_PREFIX):
+				if String(id).begins_with(PlaceKit.T2_PREFIX):
 					var shop := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), dress)
 					lines.append("%s machines %s" % [key, _val(Workshops.lay(shop, 3, hash([dress, id, &"machines"]), true))])
 					_hazard_lines(key + " machines", shop, lines)
@@ -506,7 +506,7 @@ static func _layout_ids() -> Array[StringName]:
 			for id in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_REST, RoomTemplates.TIER_BOSS, RoomTemplates.T4_BOSS, RoomTemplates.T3_CHIEF_ROOM, RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, RoomTemplates.ROOF]:
+	for id: StringName in [PlaceKit.TIER_REST, RoomTemplates.TIER_BOSS, RoomTemplates.T4_BOSS, RoomTemplates.T3_CHIEF_ROOM, RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, RoomTemplates.ROOF]:
 		if not out.has(id):
 			out.append(id)
 	return out

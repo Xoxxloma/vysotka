@@ -391,7 +391,7 @@ func _ready() -> void:
 	pool.shadow_enabled = false
 	pool.light_volumetric_fog_energy = 1.0
 	# Its pool is on the floor - no figure in it (as the plain lamps).
-	pool.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	pool.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	pool.position = Vector3(0.0, -face.y * 0.5 - 0.1, 0.9)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)
@@ -420,7 +420,7 @@ func _black_case(face: Vector2) -> void:
 ## The plan board's model as its case (PLAN_MODEL): its panel's middle
 ## at its middle, its back on the wall; null without its file.
 func _plan_case() -> Node3D:
-	var scene := ObstacleLook.scene_of(PLAN_MODEL)
+	var scene := PropModels.scene_of(PLAN_MODEL)
 	if scene == null:
 		return null
 	var model := scene.instantiate() as Node3D

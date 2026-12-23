@@ -44,7 +44,7 @@ func test_a_scaffold_is_built_whole_and_its_rect_is_solid() -> bool:
 		var box := paint.mesh.get_aabb()
 		check(maxf(box.size.x, box.size.z) <= 0.9, "§7 %s small: %.2f m" % [paint.name, maxf(box.size.x, box.size.z)])
 		check(paint.mesh.surface_get_array_len(0) >= 3 * 16, "§7 %s ragged (a fan of its edge), not a disc" % paint.name)
-	check(one.find_children("*", "Node3D", false, false).any(func(node: Node) -> bool: return node.has_meta(&"prop")) or ObstacleLook.scene_of("sack") == null,
+	check(one.find_children("*", "Node3D", false, false).any(func(node: Node) -> bool: return node.has_meta(&"prop")) or PropModels.scene_of("sack") == null,
 		"§7 the repair's props (the sacks, the buckets)")
 	var top := 0.0
 	for surface in frame.mesh.get_surface_count():

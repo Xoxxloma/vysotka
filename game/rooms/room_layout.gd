@@ -36,6 +36,21 @@ const PIT_FURNACE := &"furnace"
 ## Rules §8б.19: where doors 1 and 2 go when the fork is spread - on the side
 ## walls (DoorSpread; none, one or two); RoomTemplates.make(..., spread) moves them.
 @export var side_doors: PackedVector2Array = PackedVector2Array()
+## The kinds of the room's hazards (the surroundings to throw enemies into, §2.16-19): the switchboards, steam
+## pipes, chute hatches and barrels the layouts lay (panels, pipes, hatches, barrels), the drops' edge, the
+## workshops' press, tier 4's chandeliers and fly battens. EnvTarget makes them.
+const HAZARD_PANEL := &"panel"
+const HAZARD_PIPE := &"pipe"
+const HAZARD_HATCH := &"hatch"
+const HAZARD_BARREL := &"barrel"
+## The gallery's edge and its pits (RoomLayout.drops): a fall, the brute's too.
+const HAZARD_EDGE := &"edge"
+## §8с.5: the workshops' press (MachinePress, its own node).
+const HAZARD_PRESS := &"press"
+## Tier 4's machines over the floor (tier4.md §1.0), their own nodes (rooms/palace/): the chandelier's fall,
+## the fly batten's.
+const HAZARD_CHANDELIER := &"chandelier"
+const HAZARD_BATTEN := &"batten"
 ## The surroundings to throw enemies into (rules §2.16-19; laid by EnvTargets). Chute hatches in the floor at a wall: like the shaft, nobody
 ## walks into one, routes and spawn points keep off it, and a thrown or flung
 ## enemy falls. Switchboards and steam pipes: points on the inner face of a wall;
@@ -117,7 +132,7 @@ const EXIT_ENTRANCE := &"entrance"
 ## railings at all - not by its shaft, its holes or its ways out; its shaft is
 ## a hole torn in sheet steel, dark inside (ShaftLook). True elsewhere.
 @export var railings: bool = true
-## Rules §8д.5: the themes of the place (Assemblies.THEMES) its assemblies
+## Rules §8д.5: the themes of the place (Kit.THEMES) its assemblies
 ## and neon are chosen by; empty for a room with none (the rest, the boss's).
 @export var themes: Array[StringName] = []
 ## Rules §8д.3: the places of its assemblies the template keeps -
@@ -135,7 +150,7 @@ const EXIT_ENTRANCE := &"entrance"
 ## yields).
 @export var mounts: Array[Dictionary] = []
 ## The north wall's cold tube a neon assembly took the place of (an index
-## of RoomLook.tube_places(); -1 none) - the neon's generator says it, the
+## of RoomMounts.tube_places(); -1 none) - the neon's generator says it, the
 ## room's look takes it and its light down. One a room at most.
 @export var taken_tube: int = -1
 ## Rules §8д.12: the run's path the room is on (Tiers.PATHS; &"" outside
@@ -144,8 +159,25 @@ const EXIT_ENTRANCE := &"entrance"
 ## room is built.
 @export var path: StringName = &""
 @export var dress_seed: int = 0
+## What each way in is (entry_kinds): a flat's door, a vent grate, a chute hatch, the front door, a breach;
+## EntryPoint draws them, the layouts lay them.
+const ENTRY_DOOR := &"door"
+const ENTRY_VENT := &"vent"
+const ENTRY_CHUTE := &"chute"
+const ENTRY_FRONT := &"front"
+## ENTRY_BREACH: a breach in the wall into the room next door (the kitchen's): a hole with broken edges and rubble at its
+## foot, the dark of the next room in it.
+const ENTRY_BREACH := &"breach"
+## Sizes of the openings (width, height) and how high each sits.
+const ENTRY_SIZES: Dictionary[StringName, Vector2] = {
+	ENTRY_DOOR: Vector2(1.1, 2.1),
+	ENTRY_FRONT: Vector2(1.3, 2.2),
+	ENTRY_VENT: Vector2(0.8, 0.5),
+	ENTRY_CHUTE: Vector2(0.7, 0.7),
+	ENTRY_BREACH: Vector2(2.6, 2.7),
+}
 ## The ways in from the world (rules §8, A4; laid by EntryPoints): points on the
-## inner face of a wall, and what each is (EntryPoint.KIND_*).
+## inner face of a wall, and what each is (ENTRY_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
 @export var entry_kinds: Array[StringName] = []
 ## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.

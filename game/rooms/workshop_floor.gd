@@ -20,7 +20,7 @@ const OIL_MOST := 2
 ## True for a room of tier 2 whose floor is kept in order: a workshop's place,
 ## not the ventilation's (its own rules: no railings, RoomLayout.railings false).
 static func on(layout: RoomLayout) -> bool:
-	return layout != null and String(layout.id).begins_with(RoomTemplates.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(RoomTemplates.form_of(layout.id))
+	return layout != null and String(layout.id).begins_with(PlaceKit.T2_PREFIX) and layout.railings and not Workshops.TUNNEL_FORMS.has(PlaceKit.form_of(layout.id))
 
 
 ## `layout` (tier 2's, laid and dressed: Workshops.make) in order: the mess's

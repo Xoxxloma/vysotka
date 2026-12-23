@@ -14,7 +14,7 @@ static var _pictures: Dictionary[Texture2D, Texture2D] = {}
 
 ## The projector and its lens put into `hologram`, the projector's foot at its origin.
 static func build(hologram: Node3D) -> void:
-	var scene := ObstacleLook.scene_of("holo_projector")
+	var scene := PropModels.scene_of("holo_projector")
 	var projector: Node3D
 	if scene != null:
 		projector = scene.instantiate() as Node3D

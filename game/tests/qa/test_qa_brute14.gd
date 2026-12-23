@@ -129,7 +129,7 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 	check(radius >= RADIUS_1 * ELITE, "control: the elite brute's radius %.2f" % radius)
 	kill(elite)
 	var rooms := 0
-	for id: StringName in RoomTemplates.FIGHT_IDS:
+	for id: StringName in RoomForms.FIGHT_IDS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			arena.build(layout)
@@ -142,7 +142,7 @@ func test_the_biggest_brute_has_his_ways_in_every_room() -> bool:
 				var front := door + layout.inward_normal(door) * 1.2
 				goals.append(Vector3(front.x, 0.0, front.y))
 			rooms += 1
-			for entry: EntryPoint in EntryPoints.of(arena):
+			for entry: EntryPoint in EntryPoint.all_of(arena):
 				var at := arena.to_local(entry.global_position)
 				for goal in goals:
 					var path := nav.find_path(Vector3(at.x, 0.0, at.z), goal)
@@ -168,7 +168,7 @@ func test_the_brute_comes_through() -> bool:
 			var front := door + layout.inward_normal(door) * 1.2
 			place_player(Vector3(front.x, 0.0, front.y))
 			var far: EntryPoint = null
-			for entry: EntryPoint in EntryPoints.of(arena):
+			for entry: EntryPoint in EntryPoint.all_of(arena):
 				if far == null or entry.global_position.distance_to(player.global_position) > far.global_position.distance_to(player.global_position):
 					far = entry
 			check(far != null, "control: %s has ways in" % label)

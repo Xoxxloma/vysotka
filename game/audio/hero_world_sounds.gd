@@ -222,7 +222,7 @@ static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 	if layout.id == RoofRoom.ID:
 		out.append(&"amb_roof_loop")
 		return out
-	var tier_2 := layout.surface == RoomLayout.SURFACE_FACTORY or String(layout.id).begins_with(RoomTemplates.T2_PREFIX) or layout.id == AssemblyHall.ID
+	var tier_2 := layout.surface == RoomLayout.SURFACE_FACTORY or String(layout.id).begins_with(PlaceKit.T2_PREFIX) or layout.id == AssemblyHall.ID
 	if layout.themes.has(&"vent") or layout.surface == RoomLayout.SURFACE_DUCT:
 		out.append(&"amb_vent_loop")
 	elif tier_2:

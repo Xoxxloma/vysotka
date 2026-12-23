@@ -67,9 +67,9 @@ func _ready() -> void:
 	_glass.top_level = true
 	_glass.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_glass)
-	var scene := ObstacleLook.scene_of(MODEL)
+	var scene := PropModels.scene_of(MODEL)
 	if scene != null:
-		var box := ObstacleLook.bounds_of(MODEL)
+		var box := PropModels.bounds_of(MODEL)
 		var scale := BOTTLE_HEIGHT / maxf(box.size.y, 0.001)
 		var model := scene.instantiate() as Node3D
 		model.scale = Vector3.ONE * scale

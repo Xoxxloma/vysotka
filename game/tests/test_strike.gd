@@ -350,7 +350,7 @@ func test_a_creep_struck_into_a_hazard_sets_it_off() -> bool:
 	await _strike_now()
 	await seconds(0.4)
 	Events.env_took.disconnect(on_took)
-	check_eq(took, [EnvTarget.KIND_PANEL] as Array[StringName], "§8в.3 knocked into the switchboard at 17 m/s: it takes the creep")
+	check_eq(took, [RoomLayout.HAZARD_PANEL] as Array[StringName], "§8в.3 knocked into the switchboard at 17 m/s: it takes the creep")
 	check(not is_instance_valid(creep) or creep.health.is_dead(), "out, as a thrown one")
 	_end()
 	return true

@@ -104,9 +104,9 @@ func test_who_hit_the_hero() -> bool:
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 14.0, Brute.PISTON_TAG))
 	Events.player_hit.emit(HitInfo.make(20.0, HitInfo.KIND_AREA, brute, Vector3.FORWARD, 10.0, Brute.CHARGE_TAG))
 	# The room's hazards and the fall, whoever set them off.
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PIPE]))
-	Events.player_hit.emit(HitInfo.make(40.0, HitInfo.KIND_AREA, creep, Vector3.ZERO, 10.0, EnvTarget.TAGS[EnvTarget.KIND_BARREL]))
-	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[EnvTarget.KIND_PANEL]))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE]))
+	Events.player_hit.emit(HitInfo.make(40.0, HitInfo.KIND_AREA, creep, Vector3.ZERO, 10.0, EnvTarget.TAGS[RoomLayout.HAZARD_BARREL]))
+	Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, EnvTarget.TAGS[RoomLayout.HAZARD_PANEL]))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG))
 	# A rivet: whether or not its shooter is still alive (D-039).
 	Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, shooter, Vector3.ZERO, 0.0, Rivet.TAG))

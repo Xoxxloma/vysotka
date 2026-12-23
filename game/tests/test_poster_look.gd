@@ -72,7 +72,7 @@ func test_the_hologram_where_the_rules_put_it() -> bool:
 						elif not spot.is_empty():
 							with_one += 1
 							by_path[path] = by_path.get(path, 0) + 1
-							rest += int(id == RoomTemplates.TIER_REST)
+							rest += int(id == PlaceKit.TIER_REST)
 							_check_spot(layout, spot, boards, label)
 						look.free()
 	print("  the hologram's places, holo/chance 1: %d of the house's %d rooms (by path %s, the rest's %d)" % [with_one, house, by_path, rest])
@@ -91,7 +91,7 @@ func test_the_hologram_stands_in_its_room() -> bool:
 		return true
 	Tuning.add_modifier(SOURCE, Hologram.CHANCE_KEY, Tuning.Op.SET, 1.0)
 	var built := 0
-	for id: StringName in [RoomTemplates.TIER_REST, &"kitchen_v2", &"corridor_l"]:
+	for id: StringName in [PlaceKit.TIER_REST, &"kitchen_v2", &"corridor_l"]:
 		var arena := Arena.new()
 		arena.layout = RoomTemplates.make(id, false)
 		arena.layout.path = Tiers.FLATS
@@ -167,7 +167,7 @@ func _check_posters(arena: Arena, label: String) -> Vector2i:
 		runs.append([board.name, Vector2(board.position.x, board.position.z), Vector2(0.0, 1.0), board.length])
 	if not holo.is_empty() and PosterLook.HOLOGRAM_AD:
 		var mount: Dictionary = holo["mount"]
-		runs.append(["the hologram", holo["wall"], mount["inward"], Hologram.WALL_RUN])
+		runs.append(["the hologram", holo["wall"], mount["inward"], RoomMounts.HOLO_WALL_RUN])
 	for node: Node3D in lit + paper:
 		var at := Vector2(node.position.x, node.position.z)
 		var facing := Vector2(node.basis.z.x, node.basis.z.z)
@@ -189,12 +189,12 @@ func _check_spot(layout: RoomLayout, spot: Dictionary, boards: Array[LedBoard], 
 	var on_mount := layout.mounts.any(func(mount: Dictionary) -> bool:
 		var along := Vector2(inward.y, -inward.x)
 		var off: Vector2 = wall - (mount["at"] as Vector2)
-		return int(mount.get("yields", -1)) < 0 and (mount["inward"] as Vector2).is_equal_approx(inward) and absf(off.dot(inward)) <= 0.01 and absf(off.dot(along)) + Hologram.WALL_RUN * 0.5 <= float(mount["width"]) * 0.5 + 0.01)
+		return int(mount.get("yields", -1)) < 0 and (mount["inward"] as Vector2).is_equal_approx(inward) and absf(off.dot(inward)) <= 0.01 and absf(off.dot(along)) + RoomMounts.HOLO_WALL_RUN * 0.5 <= float(mount["width"]) * 0.5 + 0.01)
 	check(on_mount, "R-70 %s: its run of the wall wholly on a mount, not a cold tube's: %s" % [label, wall])
 	check(at.y <= layout.size.y * 0.5 - layout.size.y / 3.0, "R-70 %s: out of the room's south third (%.1f)" % [label, at.y])
-	check(Hologram.floor_free(layout, Hologram.slogan_floor(at), PlaceLook.floor_holes(layout), PlaceLook.doorways(layout)), "R-70, §8д.17 %s: its slogan's floor free - no assembly's spot, doorway, hole, way in near" % label)
+	check(RoomMounts.hologram_floor_free(layout, RoomMounts.hologram_floor(at), PlaceKit.floor_holes(layout), PlaceKit.doorways(layout)), "R-70, §8д.17 %s: its slogan's floor free - no assembly's spot, doorway, hole, way in near" % label)
 	for board in boards:
-		check(not _overlap(wall, inward, Hologram.WALL_RUN, Vector2(board.position.x, board.position.z), Vector2(0.0, 1.0), board.length), "%s: the hologram's run clear of %s" % [label, board.name])
+		check(not _overlap(wall, inward, RoomMounts.HOLO_WALL_RUN, Vector2(board.position.x, board.position.z), Vector2(0.0, 1.0), board.length), "%s: the hologram's run clear of %s" % [label, board.name])
 
 
 func test_the_lit_poster_in_the_rooms_glows() -> bool:

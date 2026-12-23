@@ -181,7 +181,7 @@ func test_a_hazard_on_its_line_takes_it_the_ram_over() -> bool:
 	await physics_frames(2)
 	var barrel: EnvTarget = null
 	for target in EnvTargets.targets(_arena):
-		if target.kind == EnvTarget.KIND_BARREL:
+		if target.kind == RoomLayout.HAZARD_BARREL:
 			barrel = target
 	check(barrel != null, "control: the barrel")
 	var loader := _loader(Vector3(barrel.global_position.x if barrel != null else 0.0, 0.0, 6.0))

@@ -13,12 +13,12 @@ func _places() -> Array[StringName]:
 			if not out.has(id):
 				out.append(id)
 	out.append(RoomTemplates.TIER2_BOSS)
-	out.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	out.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	return out
 
 
 func _form(id: StringName) -> StringName:
-	return RoomTemplates.form_of(StringName(String(id).trim_prefix(RoomTemplates.T2_PREFIX)))
+	return PlaceKit.form_of(StringName(String(id).trim_prefix(PlaceKit.T2_PREFIX)))
 
 
 ## `layout` without its proxies (a copy).
@@ -91,7 +91,7 @@ func test_each_stands_out_of_every_way() -> bool:
 
 
 func test_their_seed_their_own() -> bool:
-	for id: StringName in [&"t2_lathe_hall", &"t2_foundry", StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST))]:
+	for id: StringName in [&"t2_lathe_hall", &"t2_foundry", StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST))]:
 		var a := RoomTemplates.make(id, false, AssemblyPicks.new(), 11)
 		var b := RoomTemplates.make(id, false, AssemblyPicks.new(), 11)
 		check(a.obstacles == b.obstacles and a.decor == b.decor, "%s: the same room, the same proxies" % id)
@@ -143,7 +143,7 @@ func test_the_figures_in_the_room() -> bool:
 
 
 func _clip_of(figure: Node) -> StringName:
-	return MeatProxies.SEATED_NAME if bool(figure.get(&"seated")) else MeatProxies.STANCE_NAME
+	return MeatProxyLook.SEATED_NAME if bool(figure.get(&"seated")) else MeatProxyLook.STANCE_NAME
 
 
 ## 1-2 of each workshop's seated, each at a machine - its chair's back to it (under FLUSH), facing
@@ -200,7 +200,7 @@ func _check_seated(figure: Node3D) -> void:
 	var hips := skeleton.find_bone(MixamoClip.HIPS)
 	var drawn := figure.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin)
 	var seat: Vector3 = figure.call(&"chair_point", "Seat")
-	check(absf(drawn.y - seat.y - MeatProxies.SEAT_HIPS_UP) < 0.04, "No. 62 its hips on the seat: %.2f over it" % (drawn.y - seat.y))
+	check(absf(drawn.y - seat.y - MeatProxyLook.SEAT_HIPS_UP) < 0.04, "No. 62 its hips on the seat: %.2f over it" % (drawn.y - seat.y))
 	check(Vector2(drawn.x - seat.x, drawn.z - seat.z).length() < 0.06, "and over its middle: %s" % (drawn - seat))
 	check(seat.z > -MeatProxies.SEATED_SIZE.y * 0.5 and chair.position.z > 0.0, "the chair behind, the sitter facing out (its -Z)")
 	for bone_name: String in ["LeftToeBase", "RightToeBase"]:
@@ -216,17 +216,17 @@ func _check_seated(figure: Node3D) -> void:
 		_check_socket_light(socket)
 	if socket != null and cable != null and cable.mesh != null:
 		var box := cable.mesh.get_aabb()
-		check(box.grow(0.05).has_point(cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))), "from its socket")
+		check(box.grow(0.05).has_point(cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxyLook.CABLE_TOP * 0.8))), "from its socket")
 		var port_at: Vector3 = figure.call(&"chair_point", "Port")
 		check(box.grow(0.05).has_point(cable.to_local(figure.to_global(port_at))), "to the chair's socket (Port)")
 	var chair_cable := figure.get(&"chair_cable") as MeshInstance3D
 	check(chair_cable != null and chair_cable.mesh != null, "the chair's own cable")
 	if chair_cable != null and chair_cable.mesh != null:
 		var box := chair_cable.mesh.get_aabb()
-		check(box.position.y <= MeatProxies.CABLE_FLOOR_Y + MeatProxies.CABLE_RADIUS + 0.01, "down on the floor: %.3f" % box.position.y)
+		check(box.position.y <= MeatProxyLook.CABLE_FLOOR_Y + MeatProxyLook.CABLE_RADIUS + 0.01, "down on the floor: %.3f" % box.position.y)
 		var to: Vector2 = figure.get(&"cable_to")
 		var room := figure.get_parent() as Node3D
-		check(box.grow(0.05).has_point(chair_cable.to_local(room.to_global(Vector3(to.x, MeatProxies.CABLE_FLOOR_Y, to.y)))), "to its end at the machine (later its port N1)")
+		check(box.grow(0.05).has_point(chair_cable.to_local(room.to_global(Vector3(to.x, MeatProxyLook.CABLE_FLOOR_Y, to.y)))), "to its end at the machine (later its port N1)")
 
 
 ## Its cable from its nape's socket - a piece on the socket, the rest
@@ -243,12 +243,12 @@ func _check_cable_and_twitch(figure: Node3D) -> void:
 	if cable == null or cable.mesh == null:
 		return
 	var box := cable.mesh.get_aabb()
-	check(box.position.y <= MeatProxies.CABLE_FLOOR_Y + MeatProxies.CABLE_RADIUS + 0.01, "§5 its cable down on the floor: %.3f" % box.position.y)
-	var start := cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxies.CABLE_TOP * 0.8))
+	check(box.position.y <= MeatProxyLook.CABLE_FLOOR_Y + MeatProxyLook.CABLE_RADIUS + 0.01, "§5 its cable down on the floor: %.3f" % box.position.y)
+	var start := cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxyLook.CABLE_TOP * 0.8))
 	check(box.grow(0.05).has_point(start), "§5 the cable from its socket")
 	var to: Vector2 = figure.get(&"cable_to")
 	var room := figure.get_parent() as Node3D
-	var end := cable.to_local(room.to_global(Vector3(to.x, MeatProxies.CABLE_FLOOR_Y, to.y)))
+	var end := cable.to_local(room.to_global(Vector3(to.x, MeatProxyLook.CABLE_FLOOR_Y, to.y)))
 	check(box.grow(0.05).has_point(end), "§5 the cable to what it stands against")
 	var jerk := figure.get(&"jerk") as SkeletonModifier3D
 	check(jerk != null and jerk.get_parent() is Skeleton3D, "§5 its head's twitch on its skeleton")
@@ -256,17 +256,17 @@ func _check_cable_and_twitch(figure: Node3D) -> void:
 		return
 	check(float(jerk.get(&"period")) >= MeatProxies.TWITCH_SEC.x and float(jerk.get(&"period")) <= MeatProxies.TWITCH_SEC.y, "§5 a rare twitch: every %.1f s" % float(jerk.get(&"period")))
 	var before := socket.global_basis
-	jerk.set(&"into", MeatProxies.JERK_SEC * 0.5)
+	jerk.set(&"into", MeatProxyLook.JERK_SEC * 0.5)
 	await frames(2)
 	var turned := rad_to_deg(before.get_rotation_quaternion().angle_to(socket.global_basis.get_rotation_quaternion()))
-	check(turned > MeatProxies.JERK_DEG * 0.5, "§5 its head turned in the twitch (the socket with it): %.1f°" % turned)
+	check(turned > MeatProxyLook.JERK_DEG * 0.5, "§5 its head turned in the twitch (the socket with it): %.1f°" % turned)
 
 
 
 ## The socket's small amber light - steady, dim, the tech's amber (no signal's hue, not the
 ## allies' ochre).
 func _check_socket_light(socket: Node3D) -> void:
-	var ring := socket.find_child(MeatProxies.SOCKET_LIGHT, false, false) as MeshInstance3D
+	var ring := socket.find_child(MeatProxyLook.SOCKET_LIGHT, false, false) as MeshInstance3D
 	check(ring != null, "its socket's amber light")
 	if ring == null:
 		return

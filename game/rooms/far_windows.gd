@@ -17,8 +17,8 @@ static func lay(layout: RoomLayout) -> void:
 	var blocked := _blocked(layout)
 	var half := layout.size * 0.5
 	var spots: Array[float] = []
-	if ClassicHall.raised(layout):
-		spots = ClassicHall.bays(layout.size.x)
+	if ClassicPlan.raised(layout):
+		spots = ClassicPlan.bays(layout.size.x)
 	else:
 		var x := -half.x + WINDOW_FROM_END
 		while x <= half.x - WINDOW_FROM_END:
@@ -42,15 +42,15 @@ static func _blocked(layout: RoomLayout) -> Array[Vector2]:
 	var own_half := window_half(layout)
 	for door in layout.doors:
 		if door.y < near:
-			var reach := Door.WIDTH * 0.5 + DoorLook.SHOP_FRAME + WINDOW_PIER + own_half
+			var reach := Door.WIDTH * 0.5 + RoomKit.SHOP_FRAME + WINDOW_PIER + own_half
 			blocked.append(Vector2(door.x - reach, door.x + reach))
-	# A way in's own width (EntryPoint.SIZES) and its frame, the pier, the window's half: a vent way in
+	# A way in's own width (RoomLayout.ENTRY_SIZES) and its frame, the pier, the window's half: a vent way in
 	# drawn over a window otherwise.
 	for index in layout.entry_points.size():
 		var point := layout.entry_points[index]
 		if point.y < near:
-			var kind: StringName = layout.entry_kinds[index] if index < layout.entry_kinds.size() else EntryPoint.KIND_VENT
-			var reach: float = EntryPoint.SIZES.get(kind, Vector2(1.0, 1.0)).x * 0.5 + EntryPoint.SHOP_FRAME + WINDOW_PIER + own_half
+			var kind: StringName = layout.entry_kinds[index] if index < layout.entry_kinds.size() else RoomLayout.ENTRY_VENT
+			var reach: float = RoomLayout.ENTRY_SIZES.get(kind, Vector2(1.0, 1.0)).x * 0.5 + RoomKit.ENTRY_SHOP_FRAME + WINDOW_PIER + own_half
 			blocked.append(Vector2(point.x - reach, point.x + reach))
 	for item: Dictionary in layout.decor:
 		var at: Variant = item.get("at")
@@ -68,8 +68,8 @@ static func _blocked(layout: RoomLayout) -> Array[Vector2]:
 
 
 ## Half the drawn width of `layout`'s tall far-wall window: its glass and trim
-## (the classic hall's lintel, ClassicHall.WINDOW_TRIM; a plain frame's bars).
+## (the classic hall's lintel, ClassicPlan.WINDOW_TRIM; a plain frame's bars).
 static func window_half(layout: RoomLayout) -> float:
-	if ClassicHall.on(layout):
-		return ClassicHall.window_size("north", layout).x * 0.5 + ClassicHall.WINDOW_TRIM
-	return PlaceLook.WINDOW_TALL.x * 0.5 + PLAIN_FRAME_OVER
+	if ClassicPlan.on(layout):
+		return ClassicPlan.window_size("north", layout).x * 0.5 + ClassicPlan.WINDOW_TRIM
+	return RoomKit.WINDOW_TALL.x * 0.5 + PLAIN_FRAME_OVER

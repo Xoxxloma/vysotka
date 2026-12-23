@@ -71,7 +71,7 @@ func test_the_basement_by_the_concept() -> bool:
 	var half := layout.size * 0.5
 	# §8к.3: the wider room lays its corners anew - test_qa_shelter16 checks it; here the
 	# old room's size and places only while it stands.
-	check(not RoomTemplates.FIGHT_IDS.has(BASEMENT), "§8з.1 not a fighting room")
+	check(not RoomForms.FIGHT_IDS.has(BASEMENT), "§8з.1 not a fighting room")
 	check(layout.entry_points.is_empty(), "§8з.1 no enemies' ways in: %s" % [layout.entry_points])
 	for key: String in ["panels", "pipes", "gas"]:
 		var points: Variant = layout.get(key)

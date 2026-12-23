@@ -40,7 +40,7 @@ func test_the_rule_holds_the_widest_wave_body() -> bool:
 
 func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 	var ids: Array[StringName] = []
-	ids.append_array(RoomTemplates.FIGHT_IDS)
+	ids.append_array(RoomForms.FIGHT_IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
 	for path: StringName in Tiers.def(2).pools:
 		for id: StringName in Tiers.def(2).pools[path]:
@@ -96,7 +96,7 @@ func test_every_way_in_walks_on_for_the_widest_body() -> bool:
 
 ## True for a form whose ways in are laid by EntryPoints (not by its hand).
 static func _generated(id: StringName) -> bool:
-	var form := RoomTemplates.form_of(id)
+	var form := PlaceKit.form_of(id)
 	return not (form == CorridorTemplate.ID or PlaceRooms.IDS.has(form) or form == PlaceRooms.BOSS
 		or WorkshopRooms.IDS.has(form) or id == RoomTemplates.TIER_BOSS)
 
@@ -105,7 +105,7 @@ static func _generated(id: StringName) -> bool:
 ## What stands in the walk's lane of the way in at `at` for the widest body: each
 ## thing's kind and rect (the room's walls, its holes too).
 func _in_the_way(layout: RoomLayout, at: Vector2, inward: Vector2) -> String:
-	var start := at + inward * maxf(EntryPoint.DEPTH, EntryPoints.WIDE_BODY + EntryPoint.CLEAR)
+	var start := at + inward * maxf(EntryPoints.DEPTH, EntryPoints.WIDE_BODY + EntryPoints.CLEAR)
 	var end := at + inward * EntryPoints.LINE_REACH
 	var lane := Rect2(start, Vector2.ZERO).expand(end).grow(EntryPoints.WIDE_BODY)
 	var found: Array[String] = []

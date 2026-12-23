@@ -8,7 +8,7 @@ const ENTRANCE := &"capital_entrance"
 const FLAT := &"capital_flat"
 const SHOP := &"capital_shop"
 const BAY := &"capital_bay"
-## The forms made here (tier 2's ids are RoomTemplates.T2_PREFIX + form).
+## The forms made here (tier 2's ids are PlaceKit.T2_PREFIX + form).
 const IDS: Array[StringName] = [ENTRANCE, FLAT, SHOP, BAY]
 ## The decree's places by tier.
 const TIER_1: Array[StringName] = [ENTRANCE, FLAT]
@@ -24,7 +24,7 @@ const ROOMS: Dictionary = {
 		"size": Vector2(20.0, 16.0),
 		"spawn": Vector2(0.0, 5.8),
 		"door": Vector2(0.0, -8.0),
-		"ways": [[Vector2(-10.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(10.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(-6.0, -8.0), EntryPoint.KIND_FRONT]],
+		"ways": [[Vector2(-10.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(10.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(-6.0, -8.0), RoomLayout.ENTRY_FRONT]],
 		"columns": [Vector2(-3.2, -5.6), Vector2(3.2, -5.6)],
 		"kits": [
 			["hall_mail", Vector2(-9.55, -4.6), 90.0],
@@ -36,7 +36,7 @@ const ROOMS: Dictionary = {
 		"size": Vector2(24.0, 16.0),
 		"spawn": Vector2(0.0, 5.8),
 		"door": Vector2(0.0, -8.0),
-		"ways": [[Vector2(-12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(7.0, -8.0), EntryPoint.KIND_DOOR]],
+		"ways": [[Vector2(-12.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(12.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(7.0, -8.0), RoomLayout.ENTRY_DOOR]],
 		"columns": [],
 		"kits": [
 			["kitchen_commons", Vector2(-4.5, -7.4), 0.0],
@@ -48,7 +48,7 @@ const ROOMS: Dictionary = {
 		"size": Vector2(24.0, 16.0),
 		"spawn": Vector2(0.0, 5.8),
 		"door": Vector2(0.0, -8.0),
-		"ways": [[Vector2(-12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(12.0, -6.5), EntryPoint.KIND_DOOR], [Vector2(-9.0, -8.0), EntryPoint.KIND_DOOR]],
+		"ways": [[Vector2(-12.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(12.0, -6.5), RoomLayout.ENTRY_DOOR], [Vector2(-9.0, -8.0), RoomLayout.ENTRY_DOOR]],
 		"columns": [],
 		"kits": [
 			["cnc_lathe", Vector2(-5.0, -7.3), 0.0],
@@ -61,7 +61,7 @@ const ROOMS: Dictionary = {
 		"size": Vector2(20.0, 20.0),
 		"spawn": Vector2(0.0, 7.8),
 		"door": Vector2(0.0, -10.0),
-		"ways": [[Vector2(-10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(10.0, -8.5), EntryPoint.KIND_DOOR], [Vector2(3.4, -10.0), EntryPoint.KIND_DOOR]],
+		"ways": [[Vector2(-10.0, -8.5), RoomLayout.ENTRY_DOOR], [Vector2(10.0, -8.5), RoomLayout.ENTRY_DOOR], [Vector2(3.4, -10.0), RoomLayout.ENTRY_DOOR]],
 		"columns": [Vector2(-6.0, -7.0), Vector2(6.0, -7.0)],
 		"kits": [
 			["store_rack", Vector2(-3.5, -9.4), 0.0],
@@ -89,7 +89,7 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	for at: Vector2 in room["columns"]:
 		var middle := _flipped(at, flip)
 		obstacles.append(Rect2(middle - Vector2(COLUMN, COLUMN) * 0.5, Vector2(COLUMN, COLUMN)))
-		kinds.append(RoomTemplates.PILLAR)
+		kinds.append(PlaceKit.PILLAR)
 	layout.obstacles.assign(obstacles)
 	layout.obstacle_kinds.assign(kinds)
 	var kits: Array = []

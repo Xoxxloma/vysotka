@@ -218,7 +218,7 @@ func test_brute_is_too_heavy_to_be_knocked_in() -> bool:
 
 func test_fight_rooms_have_a_shaft_at_the_far_wall() -> bool:
 	# Rules: one open shaft of 3 x 3 m at the wall far from the entrance.
-	for id in RoomTemplates.FIGHT_IDS:
+	for id in RoomForms.FIGHT_IDS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var label := String(layout.id)

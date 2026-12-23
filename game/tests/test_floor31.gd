@@ -15,7 +15,7 @@ func _tier2_rooms() -> Array[RoomLayout]:
 				var layout := RoomTemplates.make(template, mirrored, AssemblyPicks.new(), hash([template, mirrored]))
 				Workshops.lay(layout, 1, hash([template, &"machines"]))
 				out.append(layout)
-	out.append(RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST))))
+	out.append(RoomTemplates.make(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST))))
 	return out
 
 

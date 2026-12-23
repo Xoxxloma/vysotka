@@ -84,7 +84,7 @@ func test_the_crowding_room_moves_residents_in() -> bool:
 					arrived += 1
 					check_eq(StringName(one["role"]), role, "§8ям.7 %s a resident the tier's ordinary role" % label)
 				if bool(walk["door_ways"]) and StringName(one["kind"]) != &"?":
-					check_eq(StringName(one["kind"]), EntryPoint.KIND_DOOR, "§8ям.7 %s a resident through a door way (sent at %.2f s)" % [label, float(one["at"])])
+					check_eq(StringName(one["kind"]), RoomLayout.ENTRY_DOOR, "§8ям.7 %s a resident through a door way (sent at %.2f s)" % [label, float(one["at"])])
 			check_eq(arrived, sends.size(), "§8ям.7 %s each one sent comes in (seen within %.1f s at its way)" % [label, _window()])
 			if not sends.is_empty():
 				check(float(walk["wave2"]) >= 0.0 and float(sends[0]["at"]) >= float(walk["wave2"]) - 0.05, "§8ям.7 %s the first after the first wave: at %.2f s, the second wave at %.2f s" % [label, float(sends[0]["at"]), float(walk["wave2"])])
@@ -148,7 +148,7 @@ func test_the_tenants_burst_in_at_one_door() -> bool:
 		for key: String in by_way:
 			if most == "" or int(by_way[key]) > int(by_way[most]):
 				most = key
-		check(most != "" and int(by_way[most]) >= due and most.ends_with(String(EntryPoint.KIND_DOOR)), "§8ям.7 %s all of them through one door way: %s" % [tag, by_way])
+		check(most != "" and int(by_way[most]) >= due and most.ends_with(String(RoomLayout.ENTRY_DOOR)), "§8ям.7 %s all of them through one door way: %s" % [tag, by_way])
 		check_eq(int(walk["total"]) - due, int(plain["total"]), "§8ям.7 %s all of them in, the room's own besides" % tag)
 	return true
 
@@ -201,7 +201,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		await finish()
 		return out
 	for entry: Dictionary in arena.entry_points():
-		if StringName(entry.get("kind", &"")) == EntryPoint.KIND_DOOR:
+		if StringName(entry.get("kind", &"")) == RoomLayout.ENTRY_DOOR:
 			out["door_ways"] = true
 	var decree: Object = director.call(&"decree")
 	if decree != null:

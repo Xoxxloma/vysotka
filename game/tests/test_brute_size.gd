@@ -135,7 +135,7 @@ func test_the_elite_brute_passes_the_doors_and_the_ways_between_assemblies() -> 
 				var walk := RoomNav.new(layout)
 				var hero := Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 				for at in layout.entry_points:
-					var start := at + layout.inward_normal(at) * EntryPoint.DEPTH
+					var start := at + layout.inward_normal(at) * EntryPoints.DEPTH
 					check(_reaches(nav, Vector3(start.x, 0.0, start.y), hero), "§8ж.4 %s: from the way in %s to the hero" % [label, at])
 				for door in layout.doors:
 					var front := door + layout.inward_normal(door) * 0.9

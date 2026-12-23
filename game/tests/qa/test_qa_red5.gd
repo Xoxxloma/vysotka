@@ -74,7 +74,7 @@ func test_the_pipe_s_red_edge_only_in_its_warning() -> bool:
 		await start_main(run_seed, {&"env/count_min": 4.0, &"env/count_max": 4.0, &"player/max_hp": 100000.0, &"creep/damage": 0.0})
 		await stage()
 		for found in EnvTargets.targets(arena):
-			if found.kind == EnvTarget.KIND_PIPE:
+			if found.kind == RoomLayout.HAZARD_PIPE:
 				target = found
 				break
 		if target != null:

@@ -6,11 +6,11 @@ extends RefCounted
 ## A patch of `patch`'s surface over its rect, a few pieces of it; none over `holes`.
 static func lay_patch(look: Node3D, patch: Dictionary, holes: Array[Rect2] = []) -> int:
 	var file: String = PlaceLook.SURFACES.get(str(patch.get("surface", "")), "")
-	if file == "" or not ResourceLoader.exists(PlaceLook.FLOOR_DIR + file):
+	if file == "" or not ResourceLoader.exists(RoomKit.FLOOR_DIR + file):
 		return 0
 	var rect: Rect2 = patch["rect"]
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = load(PlaceLook.FLOOR_DIR + file)
+	material.albedo_texture = load(RoomKit.FLOOR_DIR + file)
 	material.albedo_color = patch.get("lift", PlaceLook.PATCH_LIFT)  # FloorWear's parquet has its own.
 	material.roughness = 0.85
 	material.uv1_triplanar = true
@@ -146,13 +146,13 @@ static func lay_cable(look: Node3D, item: Dictionary, index: int) -> int:
 ## light of the lamp over it in it ("glow": a PlaceLook.LAMP_COLORS key) - there are no
 ## reflections in the room's environment to show it.
 static func lay_wet(look: Node3D, item: Dictionary, index: int) -> int:
-	var file: String = PlaceLook.DECALS["puddle"]
-	if not ResourceLoader.exists(PlaceLook.FLOOR_DIR + file):
+	var file: String = RoomKit.DECALS["puddle"]
+	if not ResourceLoader.exists(RoomKit.FLOOR_DIR + file):
 		return 0
 	var at: Vector2 = item["at"]
 	var size := item.get("size", 1.5) as float
 	var glass := StandardMaterial3D.new()
-	glass.albedo_texture = load(PlaceLook.FLOOR_DIR + file)
+	glass.albedo_texture = load(RoomKit.FLOOR_DIR + file)
 	glass.albedo_color = PlaceLook.WET_COLOR
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	# Neutral dark glass: a lamp shows in it as a narrow highlight only.

@@ -13,12 +13,12 @@ static func build(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	# A workshop's tall windows (docs/levels/tier2.md) - taller, from lower, their glass darker, the cold
 	# light behind it.
 	var tall := item.get("tall", false) as bool
-	var window_size := PlaceLook.WINDOW_TALL if tall else PlaceLook.WINDOW_SIZE
+	var window_size := RoomKit.WINDOW_TALL if tall else PlaceLook.WINDOW_SIZE
 	var sill := PlaceLook.WINDOW_TALL_SILL if tall else PlaceLook.WINDOW_SILL
 	# The classic hall's windows on the dado's rail, the city in their glass.
-	var classic := tall and ClassicHall.on(layout)
+	var classic := tall and ClassicPlan.on(layout)
 	if classic:
-		window_size = ClassicHall.window_size(wall, layout)
+		window_size = ClassicPlan.window_size(wall, layout)
 		sill = ClassicHall.window_sill(wall, layout)
 	var pane := StandardMaterial3D.new()
 	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

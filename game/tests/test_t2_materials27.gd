@@ -11,7 +11,7 @@ const WARM_OF: Array[String] = ["Screen", "Port", "Molten", "Furnace", "Glow", "
 
 
 func _layout(form: StringName, mirrored: bool = false) -> RoomLayout:
-	return RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(form)), mirrored, null, 1)
+	return RoomTemplates.make(StringName(PlaceKit.T2_PREFIX + String(form)), mirrored, null, 1)
 
 
 func test_the_workshops_stand_on_the_factory_s_concrete() -> bool:
@@ -96,7 +96,7 @@ func test_the_machines_are_numbered_and_the_shop_named() -> bool:
 		var machines := 0
 		for index in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(index))
-			if kind.begins_with(PlaceRooms.KIT_PREFIX) and Workshops.NUMBERED.has(kind.trim_prefix(PlaceRooms.KIT_PREFIX)):
+			if kind.begins_with(PropScale.KIT_PREFIX) and Workshops.NUMBERED.has(kind.trim_prefix(PropScale.KIT_PREFIX)):
 				machines += 1
 		var stencils := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "stencil")
 		var on_floor := stencils.filter(func(item: Dictionary) -> bool: return bool(item.get("floor", false)))
@@ -118,7 +118,7 @@ func test_the_halls_columns_carry_their_cables() -> bool:
 		var bundles := layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "column_cables")
 		var here := 0
 		for index in layout.obstacles.size():
-			if layout.obstacle_kind(index) != RoomTemplates.PILLAR:
+			if layout.obstacle_kind(index) != PlaceKit.PILLAR:
 				continue
 			here += 1
 			var face := Vector2(layout.obstacles[index].get_center().x, layout.obstacles[index].end.y)
@@ -133,7 +133,7 @@ func test_the_halls_columns_carry_their_cables() -> bool:
 		var at: Vector2 = speaker[0]["at"]
 		var on := false
 		for index in lathe.obstacles.size():
-			if lathe.obstacle_kind(index) == RoomTemplates.PILLAR and lathe.obstacles[index].grow(0.05).has_point(at):
+			if lathe.obstacle_kind(index) == PlaceKit.PILLAR and lathe.obstacles[index].grow(0.05).has_point(at):
 				on = true
 		check(on, "§4 the loudspeaker on a column: %s" % at)
 	return true
@@ -156,7 +156,7 @@ func test_the_walls_lower_band_is_the_factory_s_paint() -> bool:
 		var piece := band.get_child(0) as MeshInstance3D
 		var paint := (piece.mesh as BoxMesh).material as StandardMaterial3D if piece.mesh is BoxMesh else piece.material_override as StandardMaterial3D
 		# A classic hall's lower band the dark stone dado (ClassicHall).
-		var wanted := ClassicHall.dado().albedo_texture if ClassicHall.on(arena.layout) else T2Materials.factory_paint().albedo_texture
+		var wanted := ClassicHall.dado().albedo_texture if ClassicPlan.on(arena.layout) else T2Materials.factory_paint().albedo_texture
 		check(paint != null and paint.albedo_texture == wanted, "§4 the factory's chipped paint (30.13: a classic hall's stone dado)")
 	var stencils := arena.find_children("Stencil*", "MeshInstance3D", true, false)
 	check(stencils.size() >= 2, "§4 the stencils drawn: %d" % stencils.size())
@@ -244,7 +244,7 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 		# The double far wall's upper row counted with the low windows; a 3 m far wall with doors along
 		# it (the small shop) may have none.
 		var count := windows.size() + ClassicHall.upper_windows(layout).size()
-		if ClassicHall.raised(layout):
+		if ClassicPlan.raised(layout):
 			raised += 1
 			check(count >= 2, "§4 %s: tall windows on its far wall: %d" % [layout.id, count])
 		for window: Dictionary in windows:
@@ -252,7 +252,7 @@ func test_the_workshops_wet_floor_windows_cables_and_zones() -> bool:
 			for door in layout.doors:
 				if door.y < -layout.size.y * 0.5 + 1.0:
 					# Off the door's steel frame by a pier (test_window_doors31 measures the drawn ones).
-					check(absf(door.x - x) >= Door.WIDTH * 0.5 + DoorLook.SHOP_FRAME + Workshops.FAR_WINDOWS.WINDOW_PIER + Workshops.FAR_WINDOWS.window_half(layout) - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
+					check(absf(door.x - x) >= Door.WIDTH * 0.5 + RoomKit.SHOP_FRAME + Workshops.FAR_WINDOWS.WINDOW_PIER + Workshops.FAR_WINDOWS.window_half(layout) - 0.01, "§4 %s: a window clear of the door: %.1f" % [layout.id, x])
 		for cable: Dictionary in layout.decor.filter(func(item: Dictionary) -> bool: return item.get("kind") == "floor_cable"):
 			cabled += 1
 			var points: PackedVector2Array = cable["points"]
@@ -277,7 +277,7 @@ func test_the_housekeeper_in_every_workshop() -> bool:
 	for layout in rooms:
 		var columns: Array[Rect2] = []
 		for index in layout.obstacles.size():
-			if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+			if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 				columns.append(layout.obstacles[index])
 		check(Array(layout.doors).any(func(door: Vector2) -> bool: return layout.inward_normal(door).is_equal_approx(Vector2(0.0, 1.0))), "§4 %s: a north door - the plan's board over it" % layout.id)
 		# The workshops' eye the house's camera - on a column, or on the crane's bridge where the hall has
@@ -326,7 +326,7 @@ func test_the_foundry_pit_glows_sparks_and_its_ladle_hangs_on_chains() -> bool:
 			check(middle > edge + 0.3, "§4 from the middle (%.2f) to the edge (%.2f)" % [middle, edge])
 	check(arena.find_child("Sparks", true, false) is GPUParticles3D, "§4 the melt's sparks")
 	# The ladle on its model (tier2.md No. 17) when its file is there.
-	var on_model := ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) != null
+	var on_model := PropModels.scene_of(PlaceLook.LADLE_MODEL) != null
 	check(on_model or (arena.find_child("LadleBody", true, false) != null and arena.find_child("LadleRim", true, false) != null), "§4 the ladle of primitives (or on its model)")
 	var links := arena.find_children("Link*", "MeshInstance3D", true, false).size()
 	check(links >= 30, "§4 its chains of links: %d" % links)

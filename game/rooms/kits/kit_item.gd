@@ -159,7 +159,7 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 		light.position = Vector3(0.0, size.y * 0.5, size.z * 0.6)
 		add_child(light)
 	if holo != "":
-		var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(holo)
+		var path := PropModels.PROPS_DIR.path_join(name_now).path_join(holo)
 		if ResourceLoader.exists(path):
 			var face := HoloFace.make(load(path) as Texture2D, holo_height)
 			face.position = holo_at
@@ -171,10 +171,10 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 
 
 func _solid(name_now: String) -> Node3D:
-	var scene := ObstacleLook.scene_of(name_now)
+	var scene := PropModels.scene_of(name_now)
 	if scene == null:
 		return _box(size)
-	var box := ObstacleLook.bounds_of(name_now)
+	var box := PropModels.bounds_of(name_now)
 	var scale := size.y / maxf(box.size.y, 0.001)
 	var footprint := maxf(box.size.x * scale / maxf(size.x, 0.001), box.size.z * scale / maxf(size.z, 0.001))
 	if footprint > FOOTPRINT_SLACK:
@@ -322,7 +322,7 @@ func _tinted(model: Node3D) -> void:
 
 
 func _flat(name_now: String) -> Node3D:
-	var path := ObstacleLook.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
+	var path := PropModels.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
 	if not _flats.has(path):
 		_flats[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	var picture: Texture2D = _flats[path]

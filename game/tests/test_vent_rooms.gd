@@ -21,7 +21,7 @@ func test_the_vent_path_has_its_new_rooms() -> bool:
 	var pool := RoomTemplates.tier_pool(RoomTemplates.PATH_VENT)
 	for id: StringName in PlaceRooms.VENTS:
 		check(pool.has(id), "§8а.7 the vents: %s" % id)
-		check(RoomTemplates.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
+		check(RoomForms.FIGHT_IDS.has(id) and RoomTemplates.IDS.has(id), "%s is a fight room of the pool" % id)
 	check(not pool.has(&"corridor_l"), "§8г.20 R-57: no L corridor (its flats' doors)")
 	return true
 
@@ -96,7 +96,7 @@ func test_the_ambush_comes_out_inside_the_room() -> bool:
 			for index in layout.entry_points.size():
 				var at := layout.entry_points[index]
 				var on_room_wall := absf(absf(at.x) - half.x) < 0.01 or absf(absf(at.y) - half.y) < 0.01
-				if layout.entry_kinds[index] == EntryPoint.KIND_VENT and not on_room_wall:
+				if layout.entry_kinds[index] == RoomLayout.ENTRY_VENT and not on_room_wall:
 					inside += 1
 					check(at.distance_to(layout.player_spawn) < far, "%s: the vent %s is nearer the hero's way in than the far wall" % [label, at])
 			check(inside >= 1, "%s: a vent inside the room: %d" % [label, inside])
@@ -150,7 +150,7 @@ func test_the_ducts_cables_on_the_cut_the_camera_sees() -> bool:
 				if item != null and item.is_visible_in_tree():
 					# Its foot and its size up (KitItem): its top.
 					var top := item.global_position.y + item.size.y
-					check(top <= ObstacleLook.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
+					check(top <= PlaceKit.mass_height() + 0.001, "%s under the cut: %.2f" % [item.name, top])
 			var lights := kit.find_children("*", "OmniLight3D", true, false)
 			check(not lights.is_empty(), "control: its LEDs light")
 			for light: OmniLight3D in lights:
@@ -178,7 +178,7 @@ func test_the_ducts_ribs_short_of_the_cut() -> bool:
 			ribs += 1
 			highest = maxf(highest, (mesh.global_transform * mesh.get_aabb()).end.y)
 	check(ribs > 0, "control: the ribs")
-	check(highest <= ObstacleLook.mass_height() - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, ObstacleLook.mass_height()])
+	check(highest <= PlaceKit.mass_height() - PlaceLook.RIB_UNDER_CUT + 0.001, "under the cut's edge: %.2f of %.2f" % [highest, PlaceKit.mass_height()])
 	return true
 
 
@@ -223,7 +223,7 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 	var pitch := deg_to_rad(Tuning.f(&"camera/pitch_deg", CameraRig.TUNING_DEFAULTS[&"camera/pitch_deg"]))
 	var distance := Tuning.f(&"camera/distance", CameraRig.TUNING_DEFAULTS[&"camera/distance"])
 	var lens := Vector3(0.0, sin(pitch), cos(pitch)) * distance
-	var height := ObstacleLook.mass_height()
+	var height := PlaceKit.mass_height()
 	for id in PlaceRooms.VENTS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
@@ -237,8 +237,8 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 				if kind == PlaceRooms.DUCT_WALL or kind == PlaceRooms.DUCT:
 					masses.append(rect)
 					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, height, rect.size.y)))
-				elif kind == RoomTemplates.PILLAR:
-					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, ObstacleLook.PILLAR_HEIGHT, rect.size.y)))
+				elif kind == PlaceKit.PILLAR:
+					solids.append(AABB(Vector3(rect.position.x, 0.0, rect.position.y), Vector3(rect.size.x, RoomKit.PILLAR_HEIGHT, rect.size.y)))
 			check(not masses.is_empty(), "control: %s has its masses" % id)
 			var stood := 0
 			for rect in masses:
@@ -266,7 +266,7 @@ func test_one_behind_a_mass_is_seen_from_his_waist() -> bool:
 ## beacon's post by it - is drawn under the mass's cut (0.05 m slack), not hanging in the air over
 ## it. In every place of the vents, plain and mirrored.
 func test_nothing_on_a_mass_stands_over_its_cut() -> bool:
-	var cut := ObstacleLook.mass_height()
+	var cut := PlaceKit.mass_height()
 	for id in PlaceRooms.VENTS:
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)

@@ -127,7 +127,7 @@ func test_its_amber_is_not_the_allies_ochre() -> bool:
 				for x in image.get_width():
 					ochre += int(_ochre(image.get_pixel(x, y) * material.albedo_color))
 			check(float(ochre) <= image.get_width() * image.get_height() * 0.0005,"§8и.6 the projector's picture: %d points of the allies' ochre" % ochre)
-	check(pictures > 0 or ObstacleLook.scene_of("holo_projector") == null, "control: the projector's pictures read: %d" % pictures)
+	check(pictures > 0 or PropModels.scene_of("holo_projector") == null, "control: the projector's pictures read: %d" % pictures)
 	return true
 
 

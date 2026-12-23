@@ -45,9 +45,9 @@ const DOORS: Array[Vector2] = [Vector2(0.0, -21.0), Vector2(-3.5, -21.0)]
 ## The ways in: doors of the flats on the corridor's faces and on the hall's side
 ## walls, a chute in the corridor. [point on the wall, kind].
 const ENTRIES: Array = [
-	[Vector2(-5.0, 15.0), EntryPoint.KIND_DOOR], [Vector2(5.0, 17.5), EntryPoint.KIND_DOOR],
-	[Vector2(5.0, 11.0), EntryPoint.KIND_CHUTE], [Vector2(-5.0, -5.0), EntryPoint.KIND_DOOR],
-	[Vector2(-7.0, -15.5), EntryPoint.KIND_DOOR], [Vector2(7.0, -13.0), EntryPoint.KIND_DOOR],
+	[Vector2(-5.0, 15.0), RoomLayout.ENTRY_DOOR], [Vector2(5.0, 17.5), RoomLayout.ENTRY_DOOR],
+	[Vector2(5.0, 11.0), RoomLayout.ENTRY_CHUTE], [Vector2(-5.0, -5.0), RoomLayout.ENTRY_DOOR],
+	[Vector2(-7.0, -15.5), RoomLayout.ENTRY_DOOR], [Vector2(7.0, -13.0), RoomLayout.ENTRY_DOOR],
 ]
 ## The hazards, in the order they are kept when env/count_max is lower.
 const HATCH := Rect2(3.5, -1.5, 1.5, 1.5)
@@ -69,7 +69,7 @@ static func make(mirrored: bool = false) -> RoomLayout:
 		obstacles.append(rect)
 		kinds.append(CABINET)
 	obstacles.append(COLUMN)
-	kinds.append(RoomTemplates.PILLAR)
+	kinds.append(PlaceKit.PILLAR)
 	layout.obstacles = obstacles
 	layout.obstacle_kinds = kinds
 	layout.player_spawn = PLAYER_SPAWN
@@ -103,7 +103,7 @@ static func _lay_hazards(layout: RoomLayout) -> void:
 	layout.panels = PackedVector2Array()
 	layout.pipes = PackedVector2Array()
 	layout.barrels = PackedVector2Array()
-	var room := roundi(EnvTargets.tuned(&"env/count_max"))
+	var room := roundi(EnvKnobs.tuned(&"env/count_max"))
 	if room >= 1:
 		layout.hatches.append(HATCH)
 	if room >= 2:

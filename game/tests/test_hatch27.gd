@@ -8,7 +8,7 @@ const SEEDS := 6
 
 func _ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	ids.append_array(RoomTemplates.FIGHT_IDS)
+	ids.append_array(RoomForms.FIGHT_IDS)
 	ids.append(RoomTemplates.TIER_BOSS)
 	for path: StringName in Tiers.def(2).pools:
 		for id: StringName in Tiers.def(2).pools[path]:

@@ -354,12 +354,12 @@ func _keeps_ways(group: Array[int]) -> bool:
 	if not is_instance_valid(arena) or group.is_empty():
 		return true
 	var radius: float = _floor_walkers().back()
-	var start := maxf(EntryPoint.DEPTH, radius + EntryPoint.CLEAR)
+	var start := maxf(EntryPoints.DEPTH, radius + EntryPoints.CLEAR)
 	var frame := Engine.get_physics_frames()
 	if frame != _ways_frame:
 		_ways_frame = frame
 		_ways_lines.clear()
-	var entries := EntryPoints.of(arena)
+	var entries := EntryPoint.all_of(arena)
 	for index in entries.size():
 		if not _in_use(entries[index]):
 			continue
@@ -385,7 +385,7 @@ func _way_line(entry: EntryPoint, radius: float) -> Array:
 	var floor_at := arena.to_local(way["at"] as Vector3)
 	var inward3: Vector3 = way["inward"]
 	var inward := Vector2(inward3.x, inward3.z).normalized()
-	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoint.DEPTH
+	var at := Vector2(floor_at.x, floor_at.z) - inward * EntryPoints.DEPTH
 	return [at, inward, EntryPoints.clear_reach(layout, at, inward, radius)]
 
 

@@ -3,30 +3,33 @@
 ## small_kitchen (the flats'), small_landing (the stairs'), small_shop (tier 2's «Цех», t2_small_shop only).
 extends RefCounted
 
+## The wide corridors keep their passports.
+const WIDE_CORRIDORS := preload("res://rooms/wide_corridors.gd")
+
 const KITCHEN := &"small_kitchen"
 const LANDING := &"small_landing"
 const SHOP := &"small_shop"
 const IDS: Array[StringName] = [KITCHEN, LANDING, SHOP]
 ## The crowding's place by the path on tier 1.
 const BY_PATH: Dictionary[StringName, Array] = {
-	RoomTemplates.PATH_FLATS: [KITCHEN],
-	RoomTemplates.PATH_STAIRS: [LANDING],
+	Tiers.FLATS: [KITCHEN],
+	Tiers.STAIRS: [LANDING],
 }
 ## On tier 2 (as the workshops, T2_PREFIX): «Склад» the kitchen, «Цех» the shop - 40 % under its own
 ## path's rooms on its tier.
 const BY_PATH_T2: Dictionary[StringName, Array] = {
-	RoomTemplates.PATH_FLATS: [KITCHEN],
-	RoomTemplates.PATH_STAIRS: [SHOP],
+	Tiers.FLATS: [KITCHEN],
+	Tiers.STAIRS: [SHOP],
 }
 ## The west edge of each room's shaft (it touches the far wall): a way off the side wall, clear of the doors.
 const SHAFT_X: Dictionary[StringName, float] = {KITCHEN: -8.0, LANDING: 8.4, SHOP: -8.0}
 ## §8г.21: what may be in each (as their big places': the kitchen's, the corridors').
 const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	KITCHEN: {
-		"themes": [Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON],
+		"themes": [Kit.KITCHEN, Kit.FLATS, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [RoomTemplates.PILLAR],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_FRONT],
+		"obstacles": [PlaceKit.PILLAR],
 		"kits": ["upravdom_eye", "wall_kitchen", "wall_pipes"],
 		"models": ["rubble_pile"],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -34,10 +37,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "newspapers", "debris"],
 	},
 	LANDING: {
-		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": PlaceRooms.STAIRS_ALSO,
+		"themes": [Kit.HALL, Kit.COMMON], "also": PlaceKit.STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [PlaceKit.WALL, RoomTemplates.PILLAR],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_FRONT],
+		"obstacles": [PlaceKit.WALL, PlaceKit.PILLAR],
 		"kits": ["electrical", "upravdom_eye", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
@@ -45,10 +48,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "newspapers", "puddle"],
 	},
 	SHOP: {
-		"themes": [Assemblies.HALL, Assemblies.COMMON],
+		"themes": [Kit.HALL, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [RoomTemplates.PILLAR],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_FRONT],
+		"obstacles": [PlaceKit.PILLAR],
 		"kits": ["electrical", "upravdom_eye", "wall_pipes", "wall_stand"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -59,7 +62,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 
 
 static func passport(id: StringName) -> Dictionary:
-	return PASSPORTS[id] if PASSPORTS.has(id) else RoomTemplates.WideCorridors.passport(id)
+	return PASSPORTS[id] if PASSPORTS.has(id) else WIDE_CORRIDORS.passport(id)
 
 
 ## The crowding's places on `path` of `tier` (tier 2's with T2_PREFIX); none on
@@ -68,7 +71,7 @@ static func places(path: StringName, tier: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var workshops := Tiers.def(tier).workshop_rooms
 	for id: StringName in (BY_PATH_T2 if workshops else BY_PATH).get(path, []):
-		out.append(StringName(RoomTemplates.T2_PREFIX + String(id)) if workshops else id)
+		out.append(StringName(PlaceKit.T2_PREFIX + String(id)) if workshops else id)
 	return out
 
 
@@ -101,8 +104,8 @@ static func _kitchen() -> RoomLayout:
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
 		# Two columns of the house's frame in the open part: bearing covers.
-		[Rect2(4.4, 0.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(-5.6, 0.6, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(4.4, 0.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(-5.6, 0.6, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# The tables' island north of the middle (3.4 m of way to the doors out
 	# before it), the stoves by the east wall, the barricade's corner by the west
@@ -120,16 +123,16 @@ static func _kitchen() -> RoomLayout:
 	])
 	layout.gas = PackedVector2Array([Vector2(-8.6, -1.4)])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(-8.6, -1.4)],
-		[EnvTarget.KIND_PANEL, Vector2(-10.0, 0.6)],
-		[EnvTarget.KIND_PIPE, Vector2(10.0, 2.0)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-8.6, -1.4)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-10.0, 0.6)],
+		[RoomLayout.HAZARD_PIPE, Vector2(10.0, 2.0)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-10.0, -2.8), EntryPoint.KIND_DOOR],
-		[Vector2(10.0, 4.6), EntryPoint.KIND_DOOR],
-		[Vector2(-3.6, -7.0), EntryPoint.KIND_VENT],
+		[Vector2(-10.0, -2.8), RoomLayout.ENTRY_DOOR],
+		[Vector2(10.0, 4.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(-3.6, -7.0), RoomLayout.ENTRY_VENT],
 		# The flat's front door on the near wall.
-		[Vector2(-4.6, 7.0), EntryPoint.KIND_FRONT],
+		[Vector2(-4.6, 7.0), RoomLayout.ENTRY_FRONT],
 	])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
@@ -162,8 +165,8 @@ static func _landing() -> RoomLayout:
 		# The old stairwell's half-wall across the middle: a cover, the narrow ways at its ends.
 		[Rect2(-4.0, -1.8, 7.0, 0.6), PlaceKit.WALL, 0.0],
 		# Two columns of the frame, a pair about the room's axis.
-		[Rect2(-6.6, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(5.4, 1.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-6.6, 1.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(5.4, 1.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# The tenants' junk by the walls: a medium place by the west wall, one by
 	# the east wall, small ones by the near wall.
@@ -180,14 +183,14 @@ static func _landing() -> RoomLayout:
 		[&"upravdom_eye", Vector2(-1.75, -7.48), 0.0],
 	])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(5.6, -5.0)],
-		[EnvTarget.KIND_PANEL, Vector2(13.0, -3.4)],
+		[RoomLayout.HAZARD_BARREL, Vector2(5.6, -5.0)],
+		[RoomLayout.HAZARD_PANEL, Vector2(13.0, -3.4)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-13.0, -1.0), EntryPoint.KIND_DOOR],
-		[Vector2(13.0, 4.6), EntryPoint.KIND_DOOR],
-		[Vector2(-7.2, -7.5), EntryPoint.KIND_VENT],
-		[Vector2(0.6, 7.5), EntryPoint.KIND_FRONT],
+		[Vector2(-13.0, -1.0), RoomLayout.ENTRY_DOOR],
+		[Vector2(13.0, 4.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(-7.2, -7.5), RoomLayout.ENTRY_VENT],
+		[Vector2(0.6, 7.5), RoomLayout.ENTRY_FRONT],
 	])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [
@@ -220,8 +223,8 @@ static func _shop() -> RoomLayout:
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
 		# Two columns of the frame, a pair about the room's axis.
-		[Rect2(-5.6, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(4.4, 0.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-5.6, 0.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(4.4, 0.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	# The bench's island north of the middle, the machines' places by the east
 	# wall, in the south-west corner and by the near wall.
@@ -238,16 +241,16 @@ static func _shop() -> RoomLayout:
 	])
 	layout.gas = PackedVector2Array([Vector2(-8.6, -0.4)])
 	PlaceKit.set_hazards(layout, [
-		[EnvTarget.KIND_BARREL, Vector2(-8.6, -0.4)],
-		[EnvTarget.KIND_PANEL, Vector2(-10.0, 1.2)],
-		[EnvTarget.KIND_PIPE, Vector2(10.0, 0.6)],
+		[RoomLayout.HAZARD_BARREL, Vector2(-8.6, -0.4)],
+		[RoomLayout.HAZARD_PANEL, Vector2(-10.0, 1.2)],
+		[RoomLayout.HAZARD_PIPE, Vector2(10.0, 0.6)],
 	])
 	PlaceKit.set_ways(layout, [
-		[Vector2(-10.0, -1.8), EntryPoint.KIND_DOOR],
-		[Vector2(10.0, 2.6), EntryPoint.KIND_DOOR],
-		[Vector2(-3.6, -6.0), EntryPoint.KIND_VENT],
+		[Vector2(-10.0, -1.8), RoomLayout.ENTRY_DOOR],
+		[Vector2(10.0, 2.6), RoomLayout.ENTRY_DOOR],
+		[Vector2(-3.6, -6.0), RoomLayout.ENTRY_VENT],
 		# The shop's front door on the near wall.
-		[Vector2(-2.0, 6.0), EntryPoint.KIND_FRONT],
+		[Vector2(-2.0, 6.0), RoomLayout.ENTRY_FRONT],
 	])
 	layout.floor_patches = [] as Array[Dictionary]
 	layout.decals = [

@@ -135,7 +135,7 @@ func test_every_fighting_room_has_its_cover() -> bool:
 	var fights := 0
 	for row: Dictionary in _met:
 		var template: StringName = row["template"]
-		if template == RoomTemplates.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest"):
+		if template == PlaceKit.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest"):
 			continue
 		fights += 1
 		check(bool(row["cover"]), "§8d.4 (R-67) %s: a cover assembly hides the hero from a shooter whole" % _room_label(row))
@@ -339,7 +339,7 @@ func test_the_rest_rooms_by_assemblies_and_no_underlay() -> bool:
 	var rests := 0
 	for row: Dictionary in _met:
 		check_eq(int(row["plinths"]), 0, "§8g.3 %s: no dark underlay" % _room_label(row))
-		if row["template"] != RoomTemplates.TIER_REST:
+		if row["template"] != PlaceKit.TIER_REST:
 			continue
 		rests += 1
 		var themes: Array = (row["assemblies"] as Array).map(func(a: Dictionary) -> StringName: return StringName(_info(String(a.get("name", ""))).get("theme", &"")))
@@ -370,7 +370,7 @@ func test_what_the_islands_held() -> bool:
 		var template: StringName = row["template"]
 		var layout: RoomLayout = row["layout"]
 		var names: Array = (row["assemblies"] as Array).map(func(a: Dictionary) -> String: return String(a.get("name", "")))
-		var fight := template != RoomTemplates.TIER_REST and template != RoomTemplates.TIER_BOSS and not String(row["type"]).begins_with("rest")
+		var fight := template != PlaceKit.TIER_REST and template != RoomTemplates.TIER_BOSS and not String(row["type"]).begins_with("rest")
 		var piles: Array[int] = []
 		for o in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(o))
@@ -406,7 +406,7 @@ func test_what_the_islands_held() -> bool:
 		if template == &"corridor_t":
 			var pillars: Array[Rect2] = []
 			for o in layout.obstacles.size():
-				if layout.obstacle_kind(o) == RoomTemplates.PILLAR:
+				if layout.obstacle_kind(o) == PlaceKit.PILLAR:
 					pillars.append(layout.obstacles[o])
 			for place: Dictionary in row["places"]:
 				if _size_rank(place.get("size")) != 1:

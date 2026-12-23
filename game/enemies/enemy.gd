@@ -356,9 +356,9 @@ func _physics_process(delta: float) -> void:
 	if flung and _flight._over_shaft():
 		_flight._fall()
 	elif flung and _flight._over_hatch():
-		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_HATCH], EnvTarget.KIND_HATCH)
+		_flight._fall(EnvTarget.TAGS[RoomLayout.HAZARD_HATCH], RoomLayout.HAZARD_HATCH)
 	elif flung and _flight._over_drop():
-		_flight._fall(EnvTarget.TAGS[EnvTarget.KIND_EDGE], EnvTarget.KIND_EDGE)
+		_flight._fall(EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], RoomLayout.HAZARD_EDGE)
 
 
 ## Under its spawn mark (or coming in by a way, walking in): the mark grows; at its end it rises.
@@ -391,31 +391,31 @@ func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 
 
 ## Instead of spawn_in() (§8, A4): the enemy comes in by the way `entry`
-## (Arena.entry_points()): it stands at its `at` and walks EntryPoint.WALK along its
+## (Arena.entry_points()): it stands at its `at` and walks EntryPoints.WALK along its
 ## `inward` for `seconds`, no actions and no damage taken, with no mark on the
-## floor; from a vent it drops from EntryPoint.VENT_HEIGHT.
+## floor; from a vent it drops from EntryPoints.VENT_HEIGHT.
 func enter_from(entry: Dictionary, seconds: float) -> void:
 	if health == null or seconds <= 0.0:
 		return
 	var at: Vector3 = entry.get("at", global_position)
 	var inward: Vector3 = entry.get("inward", Vector3.ZERO)
-	# The way's spot is EntryPoint.DEPTH off the wall: a wider body starts as far in as its own radius and
-	# EntryPoint.CLEAR, never pressed into the wall.
-	var deeper := body_radius + EntryPoint.CLEAR - EntryPoint.DEPTH
+	# The way's spot is EntryPoints.DEPTH off the wall: a wider body starts as far in as its own radius and
+	# EntryPoints.CLEAR, never pressed into the wall.
+	var deeper := body_radius + EntryPoints.CLEAR - EntryPoints.DEPTH
 	if deeper > 0.0 and inward.length_squared() > 0.0001:
 		at += Flat.of(inward).normalized() * deeper
 	# The spread the spawner gave round the way is kept, across the way only.
 	var spread := Flat.of(global_position) - Flat.of(at)
 	var into := Flat.of(inward).normalized()
 	spread -= into * spread.dot(into)
-	if spread.length() > EntryPoint.SPREAD_MAX:
+	if spread.length() > EntryPoints.SPREAD_MAX:
 		spread = Vector3.ZERO
 	global_position = Vector3(at.x + spread.x, FLOOR_Y, at.z + spread.z)
 	_spawn_total = seconds
 	_spawn_left = seconds
 	health.invulnerable = true
-	_entry_velocity = Flat.of(inward).normalized() * (EntryPoint.WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
-	_entry_drop = EntryPoint.VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
+	_entry_velocity = Flat.of(inward).normalized() * (EntryPoints.WALK / seconds) if inward.length_squared() > 0.0001 else Vector3.ZERO
+	_entry_drop = EntryPoints.VENT_HEIGHT if entry.get("kind", &"") == &"vent" else 0.0
 	_entering = true
 	face(inward)
 	_show_spawn_progress()

@@ -165,7 +165,7 @@ func test_a_thing_of_a_kit_breaks_alone_and_with_what_it_stands_on() -> bool:
 		holder = Node3D.new()
 		holder.name = "Obstacle0"
 		var look := Node3D.new()
-		look.name = RoomLook.LOOK_NAME
+		look.name = RoomKit.LOOK_NAME
 		_arena.get_node(^"Geometry").add_child(look)
 		look.add_child(holder)
 	var cup := _item(Vector3(TABLE.get_center().x, 0.85, TABLE.get_center().y))
@@ -266,7 +266,7 @@ func test_a_part_wearing_a_prop_is_swapped_for_its_broken_model() -> bool:
 	var bare := Node3D.new()
 	check_eq(Breakable.prop_of(bare), "", "saying nothing: nothing to swap")
 	bare.free()
-	if ObstacleLook.scene_of("stool_broken") == null:
+	if PropModels.scene_of("stool_broken") == null:
 		check(true, "no broken stool in this clone: the stand-in is tested above")
 		return true
 	var thing := Breakable.new().setup(Breakable.SMALL, -1, Rect2(-0.3, -0.3, 0.6, 0.6), holder, null)

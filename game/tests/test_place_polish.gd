@@ -12,8 +12,8 @@ const PROBE_STEP := 0.2
 func _covered(arena: Arena, look: Node) -> int:
 	var covered := 0
 	var holes: Array[Rect2] = []
-	for hole in PlaceLook.floor_holes(arena.layout):
-		holes.append(hole.grow(-PlaceLook.HOLE_MARGIN))
+	for hole in PlaceKit.floor_holes(arena.layout):
+		holes.append(hole.grow(-PlaceKit.HOLE_MARGIN))
 	var triangles: Array[PackedVector2Array] = []
 	for patch in look.find_children("FloorPatch*", "", false, false):
 		for node in patch.find_children("*", "MeshInstance3D", true, false):
@@ -44,7 +44,7 @@ func _dressed(layout: RoomLayout) -> Array:
 	arena.layout = layout
 	add_node(arena)
 	await physics_frames(1)
-	return [arena, arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomLook.LOOK_NAME))]
+	return [arena, arena.get_node(^"Geometry").get_node_or_null(NodePath(RoomKit.LOOK_NAME))]
 
 
 func test_no_covering_over_a_hole_in_any_place() -> bool:
@@ -62,7 +62,7 @@ func test_no_covering_over_a_hole_in_any_place() -> bool:
 			check(look != null, "%s dressed" % id)
 			if look == null:
 				continue
-			if not PlaceLook.floor_holes(arena.layout).is_empty():
+			if not PlaceKit.floor_holes(arena.layout).is_empty():
 				rooms_with_holes += 1
 			var covered := _covered(arena, look)
 			check_eq(covered, 0, "the author: no covering over a hole of %s%s" % [id, " (mirrored)" if mirrored else ""])
@@ -98,7 +98,7 @@ func test_a_patch_over_a_hole_is_cut_round_it() -> bool:
 
 ## How many visible things of the wall kits under `look` reach into a doorway.
 func _in_doorways(layout: RoomLayout, look: Node3D) -> int:
-	var openings := PlaceLook.doorways(layout)
+	var openings := PlaceKit.doorways(layout)
 	var found := 0
 	for child in look.get_children():
 		var kit := child as Kit
@@ -128,7 +128,7 @@ func test_no_thing_of_a_wall_over_a_doorway() -> bool:
 			var look: Node3D = built[1]
 			if look == null:
 				continue
-			doors += PlaceLook.doorways(arena.layout).size()
+			doors += PlaceKit.doorways(arena.layout).size()
 			check_eq(_in_doorways(arena.layout, look), 0, "the author: no pipes over a doorway of %s%s" % [id, " (mirrored)" if mirrored else ""])
 			arena.queue_free()
 			await physics_frames(1)
@@ -137,7 +137,7 @@ func test_no_thing_of_a_wall_over_a_doorway() -> bool:
 
 
 func test_an_open_door_stands_dark() -> bool:
-	if not RoomLook.available() or ObstacleLook.scene_of(DoorLook.MODELS[0]) == null:
+	if not RoomLook.available() or PropModels.scene_of(DoorLook.MODELS[0]) == null:
 		check(true, "no art in this clone: the lit panel as before")
 		return true
 	var built: Array = await _dressed(RoomTemplates.make(PlaceRooms.KITCHEN, false))

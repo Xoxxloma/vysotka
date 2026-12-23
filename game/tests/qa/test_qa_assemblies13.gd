@@ -423,7 +423,7 @@ func test_the_kitchens_white_props_darkened() -> bool:
 				var prop := String(item.get_meta(&"prop", item.prop))
 				if not (prop.contains("stove") or prop.contains("fridge")):
 					continue
-				var scene := ObstacleLook.scene_of(prop)
+				var scene := PropModels.scene_of(prop)
 				if scene == null:
 					continue
 				var model := scene.instantiate()
@@ -469,12 +469,12 @@ func test_the_rooms_themes_are_in_their_passports() -> bool:
 	# Read through a variable: a constant key missing from the constant table is a
 	# parse error, not a miss.
 	var passports: Dictionary = PlaceRooms.PASSPORTS
-	if passports.has(RoomTemplates.TIER_REST):
+	if passports.has(PlaceKit.TIER_REST):
 		# As Strings: a StringName array sorts by the names' interning order, not the alphabet.
-		var rest: Array = ((passports.get(RoomTemplates.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
+		var rest: Array = ((passports.get(PlaceKit.TIER_REST, {}) as Dictionary).get("themes", []) as Array).map(func(s: Variant) -> String: return String(s))
 		rest.sort()
 		check_eq(rest, ["common", "flats"], "§8d.5 (R-73) the rest room: the flats' and the common's themes")
 	else:
-		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % RoomTemplates.TIER_REST)
+		print("PENDING rules 8d.5 (R-73): the rest room's themes - no passport of %s yet" % PlaceKit.TIER_REST)
 	await finish()
 	return true

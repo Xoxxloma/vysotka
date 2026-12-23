@@ -138,7 +138,7 @@ func test_a_freed_member_of_the_wave_is_forgotten_quietly() -> bool:
 
 ## The ways in of the test arena, by the layout order (as Arena.announce_entry counts them).
 func _ways() -> Array[EntryPoint]:
-	return EntryPoints.of(_arena)
+	return EntryPoint.all_of(_arena)
 
 
 func _lit_ways() -> Array[EntryPoint]:

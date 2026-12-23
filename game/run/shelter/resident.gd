@@ -247,7 +247,7 @@ func face(direction: Vector3) -> void:
 	var side := ahead.cross(Vector3.UP).normalized()
 	var thing_at := Vector3(THING_SIDE, 0.0, 0.0)
 	var taken: Array[Vector3] = [Vector3.ZERO, thing_at]
-	var doorways: Array[AABB] = PlaceLook.doorways(layout) if layout != null else []
+	var doorways: Array[AABB] = PlaceKit.doorways(layout) if layout != null else []
 	for k in _companions.size():
 		var with_him := _companions[k]
 		var step := COMPANION_STEP

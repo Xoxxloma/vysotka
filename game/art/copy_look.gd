@@ -7,7 +7,7 @@ extends CharacterVisual
 ## The cold white of the copy (art bible §2: not the hero's teal, not the
 ## glitch's static; no red - the danger is its spot and its telegraphs).
 const COLD_WHITE := Color(0.86, 0.9, 0.96)
-## Its own render layer - a figure for the room's figure lights (RoomLook.FIGURES_ONLY counts it), not for
+## Its own render layer - a figure for the room's figure lights (RoomKit.FIGURES_ONLY counts it), not for
 ## the hero's fist glow (DrumLoop's lamp leaves it out): his teal light would colour the flat white copy.
 const LAYER := Layers.RENDER_COPY
 

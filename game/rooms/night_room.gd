@@ -64,12 +64,12 @@ static func make() -> RoomLayout:
 	layout.calm_floor = true
 	layout.themes.assign([])
 	PlaceKit.add_things(layout, [
-		[Rect2(-3.6, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
-		[Rect2(2.4, 2.4, 1.2, 1.2), RoomTemplates.PILLAR, 0.0],
+		[Rect2(-3.6, 2.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
+		[Rect2(2.4, 2.4, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
 	])
 	PlaceKit.add_kits(layout, KITS)
 	layout.doors = PackedVector2Array()
-	PlaceKit.set_ways(layout, [[Vector2(0.0, SIZE.y * 0.5), EntryPoint.KIND_DOOR]])
+	PlaceKit.set_ways(layout, [[Vector2(0.0, SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.surface = RoomLayout.SURFACE_TILES
 	layout.floor_patches = [{
 		"rect": layout.bounds(), "surface": Offices.FLOOR_DEFAULT, "whole": true, "lift": Offices.FLOOR_LIFT,

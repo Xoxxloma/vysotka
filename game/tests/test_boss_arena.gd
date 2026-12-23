@@ -15,7 +15,7 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 	var doors := 0
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
-		if layout.entry_kinds[index] == EntryPoint.KIND_DOOR and absf(absf(at.x) - half.x) < 0.01:
+		if layout.entry_kinds[index] == RoomLayout.ENTRY_DOOR and absf(absf(at.x) - half.x) < 0.01:
 			doors += 1
 	check(doors >= 2, "§7а.2 the doors of the flats on both sides: %d" % doors)
 	var sides := {}
@@ -28,7 +28,7 @@ func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
 	check_eq(layout.drops.size(), 1, "task 7: the drop, a hazard of the hero's")
 	var columns := 0
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(index) == PlaceKit.PILLAR:
 			columns += 1
 			check(layout.obstacle_break(index) == RoomLayout.BREAK_BEARING, "task 7: a column stays (her charge crashes into it)")
 	# The three a grid of two pairs - a fourth.

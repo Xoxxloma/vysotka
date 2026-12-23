@@ -101,7 +101,7 @@ func test_flung_into_a_live_section_out_into_a_dead_one_only_stunned() -> bool:
 	at_live.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 14.0))
 	at_dead.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 14.0))
 	await seconds(0.6)
-	check_eq(_took, [EnvTarget.KIND_PANEL] as Array[StringName], "tier4.md: the live section takes one, the dead one none")
+	check_eq(_took, [RoomLayout.HAZARD_PANEL] as Array[StringName], "tier4.md: the live section takes one, the dead one none")
 	check(not is_instance_valid(at_live) or at_live.health.is_dead(), "out at the live section")
 	check(is_instance_valid(at_dead) and not at_dead.health.is_dead(), "at a dead one alive")
 	check(is_instance_valid(at_dead) and at_dead.health.hp < at_dead.health.max_hp, "a wall's blow (§2.15) there")

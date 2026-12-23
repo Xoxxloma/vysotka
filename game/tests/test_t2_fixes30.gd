@@ -48,7 +48,7 @@ func test_the_turnstiles_let_you_through_along_the_way_in() -> bool:
 
 ## The ladle goes down into the pit and up, on its chains paid out of the hoist; a look only.
 func test_the_foundry_s_ladle_goes_down_and_up() -> bool:
-	if ObstacleLook.scene_of(PlaceLook.LADLE_MODEL) == null:
+	if PropModels.scene_of(PlaceLook.LADLE_MODEL) == null:
 		check(true, "no ladle's model in this clone")
 		return true
 	var kit := Kit.make("ladle_hoist", 5)
@@ -93,7 +93,7 @@ func test_the_foundry_s_ladle_goes_down_and_up() -> bool:
 ## Each pouring robot turns, reaches over the pit and tips its cup there; its base still, the overlays and
 ## the workers' ports on its base only.
 func test_the_pouring_robots_pour_over_the_pit() -> bool:
-	if not RoomLook.available() or ObstacleLook.scene_of(FoundryMotion.ROBOT) == null:
+	if not RoomLook.available() or PropModels.scene_of(FoundryMotion.ROBOT) == null:
 		check(true, "no art in this clone")
 		return true
 	# The foundry and its mirror (t2_foundry_mirrored): either way it turns.

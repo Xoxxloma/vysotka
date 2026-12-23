@@ -24,7 +24,7 @@ func test_every_room_of_the_pool_has_three_ways_out_on_one_wall() -> bool:
 			for i in layout.doors.size():
 				check_eq(layout.inward_normal(layout.doors[i]), wall, "%s: door %d on the far wall" % [id, i])
 				for j in range(i + 1, layout.doors.size()):
-					check(layout.doors[i].distance_to(layout.doors[j]) >= RoomTemplates.DOOR_STEP - 0.01, "%s: doors %d and %d apart" % [id, i, j])
+					check(layout.doors[i].distance_to(layout.doors[j]) >= PlaceKit.DOOR_STEP - 0.01, "%s: doors %d and %d apart" % [id, i, j])
 	return true
 
 

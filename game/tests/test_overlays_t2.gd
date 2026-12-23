@@ -115,7 +115,7 @@ func test_the_press_on_its_frame_never_its_head() -> bool:
 	await physics_frames(2)
 	var model := press.get_node_or_null(^"Model") as Node3D
 	if model == null:
-		check(not ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(MachinePress.MODEL).path_join("model.glb")), "the press's model is there: it loads")
+		check(not ResourceLoader.exists(PropModels.PROPS_DIR.path_join(MachinePress.MODEL).path_join("model.glb")), "the press's model is there: it loads")
 		return true
 	var on := model.find_children(Overlays.NODE_PREFIX + "*", "Node3D", false, false)
 	check(on.size() >= 1 and on.size() <= 2, "the lead: its servo and module on its frame: %d" % on.size())
@@ -162,7 +162,7 @@ func test_ports_at_the_machines_and_the_cables_onto_them() -> bool:
 			var to: Vector2 = cable.get("to", Vector2.INF)
 			var at_machine := false
 			for j in layout.obstacles.size():
-				if machines.has(layout.obstacles[j]) and layout.obstacles[j].grow(0.45).has_point(to) and String(layout.obstacle_kind(j)).trim_prefix(PlaceRooms.KIT_PREFIX) in ["cnc_lathe", "machine_stub", "sewing_row", "assembly_line", "pouring_robot"]:
+				if machines.has(layout.obstacles[j]) and layout.obstacles[j].grow(0.45).has_point(to) and String(layout.obstacle_kind(j)).trim_prefix(PropScale.KIT_PREFIX) in ["cnc_lathe", "machine_stub", "sewing_row", "assembly_line", "pouring_robot"]:
 					at_machine = true
 			if not at_machine:
 				continue
@@ -170,9 +170,9 @@ func test_ports_at_the_machines_and_the_cables_onto_them() -> bool:
 			check(not near.is_empty(), "§D %s: the proxy %d's cable ends at a port: %s" % [id, index, to])
 			check(arena.find_child("%s%d" % [Overlays.RISER_NAME, index], true, false) != null, "§D %s: its cable rises into the port" % id)
 			var socket := arena.find_child("%s%d" % [Overlays.SOCKET_NAME, index], true, false)
-			check(socket != null and socket.find_child(MeatProxies.SOCKET_LIGHT, true, false) != null, "§D %s: the socket's amber ring at the port (dev1's, one light for the pair)" % id)
+			check(socket != null and socket.find_child(MeatProxyLook.SOCKET_LIGHT, true, false) != null, "§D %s: the socket's amber ring at the port (dev1's, one light for the pair)" % id)
 			var riser := arena.find_child("%s%d" % [Overlays.RISER_NAME, index], true, false) as MeshInstance3D
-			check(riser != null and riser.material_override is StandardMaterial3D and is_equal_approx((riser.material_override as StandardMaterial3D).roughness, MeatProxies.cable_material().roughness), "§D %s: the riser of the cable's own material" % id)
+			check(riser != null and riser.material_override is StandardMaterial3D and is_equal_approx((riser.material_override as StandardMaterial3D).roughness, MeatProxyLook.cable_material().roughness), "§D %s: the riser of the cable's own material" % id)
 			if not near.is_empty():
 				ports += 1
 		arena.queue_free()
@@ -209,6 +209,6 @@ func test_the_broken_lathe_s_module_and_ports_on_machines_not_their_parts() -> b
 			var named := holder != null and holder.find_children("*", "Node3D", true, false).any(func(other: Node) -> bool: return other is KitItem and (other as KitItem).prop != "" and Overlays.PORT_HOSTS.has((other as KitItem).prop))
 			if named:
 				check(item.find_children(Overlays.NODE_PREFIX + Overlays.PORT + "-*", "Node3D", true, false).is_empty(), "§D no port on %s's grey part %s" % [holder.name, item.name])
-	if ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join("lathe_broken").path_join("model.glb")):
+	if ResourceLoader.exists(PropModels.PROPS_DIR.path_join("lathe_broken").path_join("model.glb")):
 		check(broken >= 1, "control: the broken lathes in the lathe hall: %d" % broken)
 	return true

@@ -10,11 +10,6 @@ const CHANCE := 0.6
 const HERO_HEIGHT := 1.8
 const FIGURE_SCALE := 1.4
 const PROJECTOR_HEIGHT := 0.55
-## Its projector this far off a north wall (from the camera's 55 degrees his
-## head, 4 m up, is drawn on the 3 m wall, not over it); off a side wall, its
-## slogan's half and SIDE_GAP.
-const PROJECTOR_OUT := 1.0
-const SIDE_GAP := 0.1
 ## The lens on the projector's top, the beam's cone from it up to his chest (BEAM_UP over his
 ## feet), gone by its top.
 const LENS_RADIUS := 0.08
@@ -87,17 +82,8 @@ const ALPHA := 0.5
 ## Rules §8н.4: the setting «мерцание неона» - 0: its light steady, no flicker (its glitches
 ## as they are).
 const FLICKER_KEY := &"light/flicker"
-## The wall it stands at; the floor under it (its slogan's width, centred on the projector);
-## a way in no nearer than this.
-const WALL_RUN := 1.2
-const SLOGAN_FLOOR := Vector2(3.0, 1.2)
-const ENTRY_CLEAR := 1.0
-## No slogan before a door: the floor this deep into the room before its doorway, and this
-## round the doorway.
-const DOOR_FRONT := 1.0
-const DOORWAY_CLEAR := 0.2
 ## Its slogans no wider than the floor under it.
-const WIDTH := SLOGAN_FLOOR.x
+const WIDTH := RoomMounts.HOLO_FLOOR.x
 ## The head turning to the hero (40+): at most this far either way.
 const HEAD_TURN_MAX_DEG := 75.0
 const HEAD_TURN_SEC := 0.35
@@ -242,80 +228,6 @@ var _gesture_at: int = -1
 
 static func chance() -> float:
 	return Tuning.f(CHANCE_KEY, CHANCE)
-
-
-## The places in `layout` it may stand at along `mount` (a run of a north or a side wall):
-## [{at: its projector's point on the floor, wall: the point of the wall behind it}], `step` apart.
-static func spots_on(layout: RoomLayout, mount: Dictionary, holes: Array[Rect2], doors: Array[AABB], step: float = 0.25) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var side := StringName(mount.get("side", &""))
-	if not [RoomMounts.NORTH, RoomMounts.EAST, RoomMounts.WEST].has(side) or float(mount.get("width", 0.0)) < WALL_RUN:
-		return out
-	var inward: Vector2 = mount["inward"]
-	var along := Vector2(inward.y, -inward.x)
-	var out_from_wall := PROJECTOR_OUT if side == RoomMounts.NORTH else SLOGAN_FLOOR.x * 0.5 + SIDE_GAP
-	var half := float(mount["width"]) * 0.5 - WALL_RUN * 0.5
-	var offset := -half
-	while offset <= half + 0.001:
-		var wall: Vector2 = (mount["at"] as Vector2) + along * offset
-		var at := wall + inward * out_from_wall
-		offset += step
-		# Out of the room's south third.
-		if at.y > layout.size.y * 0.5 - layout.size.y / 3.0:
-			continue
-		var near := false
-		for entry in layout.entry_points:
-			near = near or entry.distance_to(wall) < ENTRY_CLEAR + WALL_RUN * 0.5
-		if near:
-			continue
-		if floor_free(layout, slogan_floor(at), holes, doors):
-			out.append({"at": at, "wall": wall})
-	return out
-
-
-## The floor under it (its slogan stands over it), its projector at `at`.
-static func slogan_floor(at: Vector2) -> Rect2:
-	return Rect2(at - SLOGAN_FLOOR * 0.5, SLOGAN_FLOOR)
-
-
-## A doorway `box` of `layout` (PlaceLook.doorways) on the floor, DOORWAY_CLEAR round it, and
-## the floor before it DOOR_FRONT into the room from its wall (no slogan before a door).
-static func door_front(layout: RoomLayout, box: AABB) -> Rect2:
-	var rect := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-	var room := layout.bounds()
-	var centre := rect.get_center()
-	var to_wall: Array[float] = [absf(centre.y - room.position.y), absf(centre.y - room.end.y), absf(centre.x - room.position.x), absf(centre.x - room.end.x)]
-	var front: Rect2
-	match to_wall.find(to_wall.min()):
-		0:
-			front = Rect2(rect.position.x, room.position.y, rect.size.x, DOOR_FRONT)
-		1:
-			front = Rect2(rect.position.x, room.end.y - DOOR_FRONT, rect.size.x, DOOR_FRONT)
-		2:
-			front = Rect2(room.position.x, rect.position.y, DOOR_FRONT, rect.size.y)
-		_:
-			front = Rect2(room.end.x - DOOR_FRONT, rect.position.y, DOOR_FRONT, rect.size.y)
-	return rect.merge(front).grow(DOORWAY_CLEAR)
-
-
-## Inside the room, on no assembly's spot (an obstacle), no doorway or the floor before it,
-## hole or the shaft, no way in within ENTRY_CLEAR.
-static func floor_free(layout: RoomLayout, floor: Rect2, holes: Array[Rect2], doors: Array[AABB]) -> bool:
-	if not layout.bounds().encloses(floor):
-		return false
-	for rect in layout.obstacles:
-		if rect.intersects(floor):
-			return false
-	for rect in holes:
-		if rect.intersects(floor):
-			return false
-	for box in doors:
-		if door_front(layout, box).intersects(floor):
-			return false
-	for entry in layout.entry_points:
-		if floor.grow(ENTRY_CLEAR).has_point(entry):
-			return false
-	return true
 
 
 func _ready() -> void:

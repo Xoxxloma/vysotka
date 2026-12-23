@@ -228,7 +228,7 @@ static func breaks(hit: HitInfo) -> bool:
 		return false
 	if hit.knockback >= Tuning.f(&"strike/break_push", TUNING[&"strike/break_push"]) - 0.0001:
 		return true
-	return BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
+	return BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[RoomLayout.HAZARD_BARREL]
 
 
 ## §8яф.7: the windup under way ends in a sweep («Таран-привод»; the hero's clip its own).
@@ -318,7 +318,7 @@ func _on_owner_damaged(hit: HitInfo) -> void:
 		return
 	# «Неваляшка» (§8яс.11): standing, no push moves him and none breaks it off; the heavy blows of
 	# BREAK_TAGS still do.
-	var tagged := BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[EnvTarget.KIND_BARREL]
+	var tagged := BREAK_TAGS.has(hit.tag) or hit.tag == EnvTarget.TAGS[RoomLayout.HAZARD_BARREL]
 	if not tagged and is_instance_valid(aimer) and aimer.has_meta(UNPUSHABLE):
 		return
 	_break_off(BREAK_HIT)

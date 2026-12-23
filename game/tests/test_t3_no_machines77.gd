@@ -57,7 +57,7 @@ func _vent_rooms(seed: int) -> Vector2i:
 		_director.run.room = index + 1
 		_director.start_room()
 		await physics_frames(2)
-		if not String(_arena.layout.id).begins_with(RoomTemplates.T2_PREFIX):
+		if not String(_arena.layout.id).begins_with(PlaceKit.T2_PREFIX):
 			continue
 		rooms += 1
 		machines += 1 if not (_arena.layout.belts.is_empty() and _arena.layout.presses.is_empty()) else 0

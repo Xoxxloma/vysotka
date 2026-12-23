@@ -48,8 +48,8 @@ func picture() -> Texture2D:
 
 
 func _build(height: float) -> void:
-	var scene := ObstacleLook.scene_of(MODEL)
-	var box := ObstacleLook.bounds_of(MODEL) if scene != null else AABB(Vector3(-0.3, -0.475, -0.25), Vector3(0.6, 0.95, 0.5))
+	var scene := PropModels.scene_of(MODEL)
+	var box := PropModels.bounds_of(MODEL) if scene != null else AABB(Vector3(-0.3, -0.475, -0.25), Vector3(0.6, 0.95, 0.5))
 	var scale := height / maxf(box.size.y, 0.001)
 	if scene != null:
 		var model := scene.instantiate() as Node3D

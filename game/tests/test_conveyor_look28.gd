@@ -10,8 +10,8 @@ func _conveyor(rect: Rect2, along: Vector2) -> Conveyor:
 
 
 func test_its_sections_its_drive_no_slats() -> bool:
-	if ObstacleLook.scene_of(Conveyor.LINE_MODEL) == null or ObstacleLook.scene_of(Conveyor.END_MODEL) == null:
-		check(not ResourceLoader.exists(ObstacleLook.model_path(Conveyor.LINE_MODEL)), "the sections' files are there: they load")
+	if PropModels.scene_of(Conveyor.LINE_MODEL) == null or PropModels.scene_of(Conveyor.END_MODEL) == null:
+		check(not ResourceLoader.exists(PropModels.model_path(Conveyor.LINE_MODEL)), "the sections' files are there: they load")
 		return true
 	var conveyor := _conveyor(Rect2(-4.0, -0.6, 8.0, 1.2), Vector2.RIGHT)
 	await physics_frames(1)
@@ -39,7 +39,7 @@ func test_its_sections_its_drive_no_slats() -> bool:
 
 
 func test_its_ribs_run_and_its_parts_ride() -> bool:
-	if ObstacleLook.scene_of(Conveyor.LINE_MODEL) == null:
+	if PropModels.scene_of(Conveyor.LINE_MODEL) == null:
 		return true
 	var conveyor := _conveyor(Rect2(-4.0, -0.6, 8.0, 1.2), Vector2.RIGHT)
 	await physics_frames(1)
@@ -66,7 +66,7 @@ func test_its_ribs_run_and_its_parts_ride() -> bool:
 
 
 func test_the_way_turns_its_look() -> bool:
-	if ObstacleLook.scene_of(Conveyor.LINE_MODEL) == null:
+	if PropModels.scene_of(Conveyor.LINE_MODEL) == null:
 		return true
 	var conveyor := _conveyor(Rect2(-0.6, -3.0, 1.2, 6.0), Vector2(0.0, -1.0))
 	await physics_frames(1)

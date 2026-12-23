@@ -76,7 +76,7 @@ func _through(kind: StringName, breaks: StringName) -> Vector3:
 func test_columns_and_walls_still_stop_it_the_rest_not() -> bool:
 	# A column, a wall, a duct stop it (a cover's break class: a small thing the
 	# dash breaks as it comes - Breakables, by its reach).
-	for case: Array in [[RoomTemplates.PILLAR, RoomLayout.BREAK_BEARING], [&"wall", RoomLayout.BREAK_COVER], [&"duct", RoomLayout.BREAK_COVER]]:
+	for case: Array in [[PlaceKit.PILLAR, RoomLayout.BREAK_BEARING], [&"wall", RoomLayout.BREAK_COVER], [&"duct", RoomLayout.BREAK_COVER]]:
 		var at := await _through(case[0], case[1])
 		check(at.z > 2.8 + 0.3, "§30.9 a %s (%s) stops the dash: z %.2f" % [case[0], case[1], at.z])
 	# (в): all the rest - a bearing thing, a cover, a small one - its whole length.
@@ -89,7 +89,7 @@ func test_columns_and_walls_still_stop_it_the_rest_not() -> bool:
 
 ## The names the obstacles' kinds go by.
 func test_the_solid_kinds_are_the_rooms_columns_and_walls() -> bool:
-	for kind: StringName in [RoomTemplates.PILLAR, PlaceRooms.WALL, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]:
+	for kind: StringName in [PlaceKit.PILLAR, PlaceRooms.WALL, CorridorTemplate.WALL, PlaceRooms.DUCT, PlaceRooms.DUCT_WALL]:
 		check(Player.SOLID_KINDS.has(kind), "§30.9 %s is a wall or a column" % kind)
 	return true
 
@@ -104,12 +104,12 @@ func test_the_workshops_columns_never_passed_their_machines_by_the_dash() -> boo
 	var passed := 0
 	for form: StringName in Workshops.FACTORY_FORMS:
 		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(StringName(RoomTemplates.T2_PREFIX + String(form)), mirrored, null, 1)
+			var layout := RoomTemplates.make(StringName(PlaceKit.T2_PREFIX + String(form)), mirrored, null, 1)
 			for index in layout.obstacles.size():
 				var kind := String(layout.obstacle_kind(index))
-				var kit := kind.trim_prefix(ObstacleLook.KIT_PREFIX) if kind.begins_with(ObstacleLook.KIT_PREFIX) else ""
+				var kit := kind.trim_prefix(PropScale.KIT_PREFIX) if kind.begins_with(PropScale.KIT_PREFIX) else ""
 				var machine := MACHINES.has(kit)
-				var column := layout.obstacle_kind(index) == RoomTemplates.PILLAR
+				var column := layout.obstacle_kind(index) == PlaceKit.PILLAR
 				machines += 1 if machine else 0
 				columns += 1 if column else 0
 				check(not Player.passes(layout, index, false), "§30.9 %s: his run never passes its %s" % [layout.id, kind])

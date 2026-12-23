@@ -8,7 +8,7 @@ const COOLER := "office_cooler"
 const PAPER := "cardboard_stack"
 ## The model each kind wears on tier 3.
 const MODELS: Dictionary[StringName, String] = {
-	EnvTarget.KIND_PANEL: SERVER, EnvTarget.KIND_PIPE: COOLER, EnvTarget.KIND_BARREL: PAPER,
+	RoomLayout.HAZARD_PANEL: SERVER, RoomLayout.HAZARD_PIPE: COOLER, RoomLayout.HAZARD_BARREL: PAPER,
 }
 ## Each one's body (x, height, depth facing the room) and how high it stands.
 const LOOKS: Dictionary[String, Array] = {

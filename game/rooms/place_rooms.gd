@@ -8,6 +8,8 @@ extends PlaceKit
 const FLAT_PLACES := preload("res://rooms/place_flats.gd")
 const CORRIDOR_PLACES := preload("res://rooms/place_corridors.gd")
 const VENT_PLACES := preload("res://rooms/place_vents.gd")
+## The crowding's small rooms keep their passports (and the wide corridors' theirs).
+const SMALL_ROOMS := preload("res://rooms/small_rooms.gd")
 
 const KITCHEN := &"kitchen_v2"
 const HALL := &"pillar_hall_v2"
@@ -22,20 +24,13 @@ const VENT_DUCTS := &"vent_ducts"
 const VENT_BOX := &"vent_box"
 const TECH_FLOOR := &"tech_floor"
 const VENTS: Array[StringName] = [VENT_DUCTS, VENT_BOX, TECH_FLOOR]
-## Rules §8г.21, the place's passport: what may be in a place - its floor (surfaces, patches), exits
-## (RoomLayout.EXIT_*), railings (false: none, §8г.20; true when not said), ways in (EntryPoint kinds), obstacle
-## kinds, kits, decor models, hazards, decor and decal kinds. test_room_passports holds every template to its own,
-## plain and mirrored. The flats' places got theirs with the islands (§8г.4); the boss's arena keeps §7а.8.
-## A place's "themes" (Assemblies.THEMES, §8д.5) choose its assemblies, "also" names assemblies of other themes it
-## takes: the stairs take the flats' by a wall, the vents only the common crates (the chamber the wrecks too).
-const STAIRS_ALSO: Array[String] = ["flat_barricade", "flat_kids", "flat_coats"]
 const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The net of ducts: sheet steel, grates; the climbers' junk; a hole, the fans' board; the Housekeeper's eye
 	# and cables with an LED strip, no screen.
 	VENT_DUCTS: {
-		"themes": [Assemblies.VENT], "also": ["junk_crates"],
+		"themes": [Kit.VENT], "also": ["junk_crates"],
 		"surfaces": [RoomLayout.SURFACE_DUCT], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_BREACH],
 		"obstacles": [DUCT_WALL, DUCT, &"kit:junk"],
 		"kits": ["junk", "upravdom_eye", "wall_cables"],
 		"models": [],
@@ -46,10 +41,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The chamber of the floor's ducts: bare concrete, the ducts, the frame's
 	# columns; the guides' camp an assembly (vent_guides_camp), their junk.
 	VENT_BOX: {
-		"themes": [Assemblies.VENT], "also": ["junk_crates", "junk_wrecks"],
+		"themes": [Kit.VENT], "also": ["junk_crates", "junk_wrecks"],
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
-		"obstacles": [DUCT, RoomTemplates.PILLAR, &"kit:junk"],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_BREACH],
+		"obstacles": [DUCT, PlaceKit.PILLAR, &"kit:junk"],
 		"kits": ["junk", "electrical", "upravdom_eye", "wall_cables"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
@@ -59,9 +54,9 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	# The technical floor: concrete, the mains (the only pipes of the way), the
 	# ventilation's casing, the pump room's board and the Housekeeper's terminal.
 	TECH_FLOOR: {
-		"themes": [Assemblies.TECH, Assemblies.COMMON],
+		"themes": [Kit.TECH, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_CONCRETE], "patches": [],
-		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
+		"exits": RoomLayout.EXIT_GRATE, "railings": false, "ways": [RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_BREACH],
 		"obstacles": [MAINS, DUCT, &"kit:junk", &"kit:dive_seat"],
 		"kits": ["junk", "dive_seat", "wall_pipes", "electrical", "upravdom_eye", "wall_cables", "wall_pipes_run", "wall_pipes_top"],
 		"models": ["mattress", "bucket"],
@@ -71,10 +66,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	},
 	# The flats (§8г.21 with the islands): the tiles, the flats' doors, their islands.
 	KITCHEN: {
-		"themes": [Assemblies.KITCHEN, Assemblies.FLATS, Assemblies.COMMON],
+		"themes": [Kit.KITCHEN, Kit.FLATS, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_BREACH],
-		"obstacles": [RoomTemplates.PILLAR],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_BREACH],
+		"obstacles": [PlaceKit.PILLAR],
 		"kits": ["edge_debris", "upravdom_eye", "wall_kitchen", "wall_pipes", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top"],
 		"models": ["rubble_pile"],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -82,10 +77,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "newspapers", "debris"],
 	},
 	HALL: {
-		"themes": [Assemblies.FLATS, Assemblies.COMMON],
+		"themes": [Kit.FLATS, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT],
-		"obstacles": [RoomTemplates.PILLAR, &"kit:stage", &"kit:chair_row"],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_FRONT],
+		"obstacles": [PlaceKit.PILLAR, &"kit:stage", &"kit:chair_row"],
 		"kits": ["chair_row", "electrical", "stage", "upravdom_eye", "wall_portraits", "wall_stand", "wall_pipes_run", "wall_pipes_top"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -93,9 +88,9 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "puddle", "folders", "newspapers"],
 	},
 	GALLERY: {
-		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
+		"themes": [Kit.HALL, Kit.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_CHUTE],
 		"obstacles": [SCAFFOLD],
 		"kits": ["edge_debris", "pit_rebar", "upravdom_eye", "wall_pipes", "wall_cables", "wall_stand", "wall_pipes_run", "wall_pipes_top"],
 		"models": [],
@@ -104,10 +99,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "puddle", "newspapers"],
 	},
 	CORRIDOR_L: {
-		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
+		"themes": [Kit.HALL, Kit.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:collapse", &"kit:junk"],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT],
+		"obstacles": [WALL, PlaceKit.PILLAR, &"kit:collapse", &"kit:junk"],
 		"kits": ["collapse", "electrical", "fled", "junk", "threshold", "upravdom_eye", "wall_pipes", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -115,10 +110,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["debris", "newspapers", "puddle"],
 	},
 	CORRIDOR_KITCHEN: {
-		"themes": [Assemblies.KITCHEN, Assemblies.HALL, Assemblies.COMMON],
+		"themes": [Kit.KITCHEN, Kit.HALL, Kit.COMMON],
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_CHUTE],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk"],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_CHUTE],
+		"obstacles": [WALL, PlaceKit.PILLAR, &"kit:junk"],
 		"kits": ["electrical", "hangers", "junk", "threshold", "upravdom_eye", "wall_kitchen", "wall_pipes", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top"],
 		"models": [],
 		"hazards": ["panels", "pipes", "barrels"],
@@ -126,10 +121,10 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": ["puddle", "debris", "newspapers"],
 	},
 	CORRIDOR_T: {
-		"themes": [Assemblies.HALL, Assemblies.COMMON], "also": STAIRS_ALSO,
+		"themes": [Kit.HALL, Kit.COMMON], "also": STAIRS_ALSO,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["concrete", "linoleum", "parquet"],
-		"exits": RoomLayout.EXIT_DOOR, "ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT],
-		"obstacles": [WALL, RoomTemplates.PILLAR, &"kit:junk"],
+		"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT],
+		"obstacles": [WALL, PlaceKit.PILLAR, &"kit:junk"],
 		"kits": ["edge_debris", "electrical", "junk", "threshold", "upravdom_eye", "wall_pipes", "wall_stand", "wall_pipes_run", "wall_shelf_high", "wall_pipes_top"],
 		"models": [],
 		"hazards": ["panels", "barrels"],
@@ -138,11 +133,11 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 	},
 	# The rest room: its piles are assemblies of the flats and the common ones; the surroundings and the ways in
 	# laid by the room's seed (EnvTargets, EntryPoints).
-	RoomTemplates.TIER_REST: {
-		"themes": RoomTemplates.REST_THEMES,
+	PlaceKit.TIER_REST: {
+		"themes": PlaceKit.REST_THEMES,
 		"surfaces": [RoomLayout.SURFACE_TILES], "patches": [],
 		"exits": RoomLayout.EXIT_DOOR,
-		"ways": [EntryPoint.KIND_DOOR, EntryPoint.KIND_VENT, EntryPoint.KIND_FRONT, EntryPoint.KIND_CHUTE, EntryPoint.KIND_BREACH],
+		"ways": [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT, RoomLayout.ENTRY_FRONT, RoomLayout.ENTRY_CHUTE, RoomLayout.ENTRY_BREACH],
 		"obstacles": [],
 		"kits": ["upravdom_eye"],
 		"models": [],
@@ -151,7 +146,7 @@ const PASSPORTS: Dictionary[StringName, Dictionary] = {
 		"decals": [],
 	},
 	# The wide corridor of tier 1 (RoomTemplates.WideCorridors, its own file).
-	&"wide_corridor": RoomTemplates.WideCorridors.PASSPORT_WIDE,
+	&"wide_corridor": SMALL_ROOMS.WIDE_CORRIDORS.PASSPORT_WIDE,
 }
 const IDS: Array[StringName] = [KITCHEN, HALL, GALLERY, CORRIDOR_L, CORRIDOR_KITCHEN, CORRIDOR_T, VENT_DUCTS, VENT_BOX, TECH_FLOOR]
 ## The arena of the boss (rules §7а.2): no room of the pool, no shaft.
@@ -206,4 +201,4 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 ## The passport of place `id` (§8г.21); {} for one that has none yet.
 static func passport(id: StringName) -> Dictionary:
 	# Rules §8ям.7: the crowding's small rooms and the wide corridors keep their own (SmallRooms).
-	return PASSPORTS[id] if PASSPORTS.has(id) else RoomTemplates.SmallRooms.passport(id)
+	return PASSPORTS[id] if PASSPORTS.has(id) else SMALL_ROOMS.passport(id)

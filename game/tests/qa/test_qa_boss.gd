@@ -376,7 +376,7 @@ func test_the_knives_are_7_in_a_fan_of_70_at_18_m_s_and_look_like_knives() -> bo
 	for row: Array in [[&"boss/cook/knives_count", 7.0], [&"boss/cook/knives_fan", 70.0], [&"boss/cook/knives_speed", 18.0],
 			[&"boss/cook/knives_damage", 6.0], [&"boss/cook/knives_windup", 0.5]]:
 		check_near(Tuning.default_of(row[0]), row[1], "§7a.4 %s is %s" % [row[0], row[1]])
-	var model := ObstacleLook.scene_of("boss_knives") != null
+	var model := PropModels.scene_of("boss_knives") != null
 	# The knives of one throw come in one frame; each one's flight from two frames.
 	var first: Dictionary = {}
 	var fans: Array = []

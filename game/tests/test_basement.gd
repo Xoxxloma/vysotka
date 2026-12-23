@@ -10,7 +10,7 @@ func _layout() -> RoomLayout:
 
 func _kit_at(layout: RoomLayout, kit: String) -> Rect2:
 	for index in layout.obstacles.size():
-		if layout.obstacle_kinds[index] == StringName(PlaceRooms.KIT_PREFIX + kit):
+		if layout.obstacle_kinds[index] == StringName(PropScale.KIT_PREFIX + kit):
 			return layout.obstacles[index]
 	return Rect2()
 
@@ -19,7 +19,7 @@ func test_its_own_template_no_fight_room() -> bool:
 	var layout := _layout()
 	check_eq(layout.id, RoomTemplates.BASEMENT, "§8з.1 its template")
 	check(layout.size.x >= 13.0 and layout.size.x <= 15.0 and layout.size.y >= 9.0 and layout.size.y <= 11.0, "§8к.3 about 14 x 10 m: %s" % layout.size)
-	check(not RoomTemplates.FIGHT_IDS.has(RoomTemplates.BASEMENT) and not PlaceRooms.IDS.has(RoomTemplates.BASEMENT), "no fight room, no place of the tier")
+	check(not RoomForms.FIGHT_IDS.has(RoomTemplates.BASEMENT) and not PlaceRooms.IDS.has(RoomTemplates.BASEMENT), "no fight room, no place of the tier")
 	check(layout.enemy_spawns.is_empty() and layout.entry_points.is_empty(), "no enemies, no ways in")
 	check(layout.panels.is_empty() and layout.pipes.is_empty() and layout.barrels.is_empty() and layout.gas.is_empty(), "no hazards")
 	check(not layout.has_shaft() and layout.drops.is_empty() and layout.hatches.is_empty(), "no shaft, no holes")
@@ -167,12 +167,12 @@ func test_its_models() -> bool:
 			"crate_scrap", "aug_scrap_crate", "table_communal", "cardboard_stack", "wall_shelf", "wall_clock",
 			"electrical_panel", "trash_bags", "bottles", "shoes", "bucket"]:
 		check(props.has(prop), "§8к its %s" % prop)
-		var flat := ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join(prop).path_join(KitItem.FLAT_FILE))
-		check(ObstacleLook.scene_of(prop) != null or flat, "the model (or the flat picture) of %s in game/art/props" % prop)
+		var flat := ResourceLoader.exists(PropModels.PROPS_DIR.path_join(prop).path_join(KitItem.FLAT_FILE))
+		check(PropModels.scene_of(prop) != null or flat, "the model (or the flat picture) of %s in game/art/props" % prop)
 	for prop: String in ["van_clinic", "server_cabinet", "gas_cylinder", "wall_monitor"]:
 		check(not props.has(prop), "§8к no %s in its kits" % prop)
-	check(ObstacleLook.scene_of(DoorLook.BLAST_MODEL) != null, "§8к.5 the blast door's model")
-	check(ResourceLoader.exists(ObstacleLook.PROPS_DIR.path_join("server_heater").path_join(KitItem.FLAT_FILE)), "the heater's grille and coils (front_glow.png)")
+	check(PropModels.scene_of(DoorLook.BLAST_MODEL) != null, "§8к.5 the blast door's model")
+	check(ResourceLoader.exists(PropModels.PROPS_DIR.path_join("server_heater").path_join(KitItem.FLAT_FILE)), "the heater's grille and coils (front_glow.png)")
 	return true
 
 

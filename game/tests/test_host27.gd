@@ -91,7 +91,7 @@ func test_the_studio_the_host_his_rating_and_his_fall() -> bool:
 	check_eq(host.wave, 1, "§8яе.2 wave 1")
 	check_eq(host.copies.size(), 1, "one copy")
 	check_near(host.copies[0].strength, 0.5, "§8яе.3 x0.5")
-	var news := StudioRoom.news_of(arena)
+	var news := StudioLook.news_of(arena)
 	var counts: Array[int] = []
 	for wave in 3:
 		var alive := host.copies.duplicate()

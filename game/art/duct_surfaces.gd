@@ -170,7 +170,7 @@ static func _material(image: Image, tile: float, roughness: float, metallic: flo
 	image.generate_mipmaps()
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(image)
-	material.albedo_color = RoomLook.COLOR_COLD_TINT
+	material.albedo_color = RoomKit.COLOR_COLD_TINT
 	material.roughness = roughness
 	material.metallic = metallic
 	material.uv1_triplanar = true

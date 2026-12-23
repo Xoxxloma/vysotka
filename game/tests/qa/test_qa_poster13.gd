@@ -33,7 +33,7 @@ func _rooms() -> Array[StringName]:
 	# The tier's rooms (the game's run): the place rooms, the rest room and the boss's
 	# arena (§8д.17: no hologram there) - not the old structure's templates.
 	var out: Array[StringName] = PlaceRooms.IDS.duplicate()
-	out.append(RoomTemplates.TIER_REST)
+	out.append(PlaceKit.TIER_REST)
 	out.append(RoomTemplates.TIER_BOSS)
 	return out
 
@@ -191,7 +191,7 @@ func test_the_hologram_by_holo_chance() -> bool:
 			check(rooms_with.is_empty(), "§8д.17 holo/chance 0: no hologram anywhere: %s" % [rooms_with.slice(0, 4)])
 		elif chance == 1.0:
 			check(rooms_with.size() * 2 >= house, "§8д.17 holo/chance 1: a hologram in most rooms of the house: %d of %d" % [rooms_with.size(), house])
-			check(rooms_with.any(func(row: String) -> bool: return row.begins_with(String(RoomTemplates.TIER_REST))), "§8д.17 holo/chance 1: a hologram in the rest room too: %s" % [rooms_with])
+			check(rooms_with.any(func(row: String) -> bool: return row.begins_with(String(PlaceKit.TIER_REST))), "§8д.17 holo/chance 1: a hologram in the rest room too: %s" % [rooms_with])
 	var all_of: Array = with_one[1.0]
 	var some: Array = with_one[0.6]
 	var stray := some.filter(func(row: String) -> bool: return not all_of.has(row))
@@ -233,7 +233,7 @@ static func _door_fronts(layout: RoomLayout) -> Array[Rect2]:
 	for door: Vector2 in layout.doors:
 		places.append(door)
 	for i in layout.entry_points.size():
-		if i < layout.entry_kinds.size() and layout.entry_kinds[i] == EntryPoint.KIND_DOOR:
+		if i < layout.entry_kinds.size() and layout.entry_kinds[i] == RoomLayout.ENTRY_DOOR:
 			places.append(layout.entry_points[i])
 	var room := layout.bounds()
 	var half := Door.WIDTH * 0.5

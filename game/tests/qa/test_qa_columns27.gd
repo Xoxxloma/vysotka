@@ -75,7 +75,7 @@ static func _tier1_rooms() -> Array[StringName]:
 			for id: StringName in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [RoomTemplates.TIER_BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [RoomTemplates.TIER_BOSS, PlaceKit.TIER_REST]:
 		if not out.has(id):
 			out.append(id)
 	return out
@@ -84,7 +84,7 @@ static func _tier1_rooms() -> Array[StringName]:
 static func _columns(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for o in layout.obstacles.size():
-		if layout.obstacle_kind(o) == RoomTemplates.PILLAR:
+		if layout.obstacle_kind(o) == PlaceKit.PILLAR:
 			out.append(layout.obstacles[o])
 	return out
 
@@ -200,7 +200,7 @@ func test_a_column_looks_like_the_walls_and_reaches_the_ceiling() -> bool:
 			# §8як.5: every column to the ceiling, one height.
 			var tops: Array[float] = []
 			for o in layout.obstacles.size():
-				if layout.obstacle_kind(o) != RoomTemplates.PILLAR:
+				if layout.obstacle_kind(o) != PlaceKit.PILLAR:
 					continue
 				var holder := arena.get_node_or_null("Geometry/Look/Obstacle%d" % o)
 				var rect := layout.obstacles[o]

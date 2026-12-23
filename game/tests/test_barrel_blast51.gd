@@ -18,7 +18,7 @@ func _kitchen() -> Arena:
 func _cylinders(arena: Arena) -> Array[EnvTarget]:
 	var out: Array[EnvTarget] = []
 	for target in EnvTargets.targets(arena):
-		if target.kind == EnvTarget.KIND_BARREL and arena.is_ancestor_of(target):
+		if target.kind == RoomLayout.HAZARD_BARREL and arena.is_ancestor_of(target):
 			out.append(target)
 	return out
 

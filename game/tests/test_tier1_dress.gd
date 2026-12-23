@@ -25,7 +25,7 @@ func test_the_tiled_places_floor_worn() -> bool:
 					continue
 				check(layout.floor_patches.size() >= WEAR.PATCHES_MIN, "%s: the tiled floor worn: %d patches" % [label, layout.floor_patches.size()])
 				var kinds := {}
-				var holes := PlaceLook.floor_holes(layout)
+				var holes := PlaceKit.floor_holes(layout)
 				for patch in layout.floor_patches:
 					kinds[patch["surface"]] = true
 					var rect: Rect2 = patch["rect"]
@@ -103,7 +103,7 @@ func test_a_mirrored_room_hangs_the_mirror() -> bool:
 
 
 func test_none_off_tier_1() -> bool:
-	for id: StringName in [&"t2_corridor_t", &"t2_gallery_v2", PlaceRooms.BOSS, RoomTemplates.TIER_REST]:
+	for id: StringName in [&"t2_corridor_t", &"t2_gallery_v2", PlaceRooms.BOSS, PlaceKit.TIER_REST]:
 		check(DRESS.kits_of(id).is_empty(), "%s: no wall dress" % id)
 		var layout := RoomTemplates.make(id, false)
 		check(not WEAR.applies(layout, id), "%s: no worn floor" % id)

@@ -18,7 +18,7 @@ func _layout(id: StringName, mirrored: bool = false) -> RoomLayout:
 func _blocks(layout: RoomLayout, kit: StringName) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for index in layout.obstacles.size():
-		if layout.obstacle_kind(index) == StringName(PlaceRooms.KIT_PREFIX + kit):
+		if layout.obstacle_kind(index) == StringName(PropScale.KIT_PREFIX + kit):
 			out.append(layout.obstacles[index])
 	return out
 
@@ -55,7 +55,7 @@ func test_their_places_in_the_layouts() -> bool:
 func test_each_a_model_in_its_place() -> bool:
 	for kit: StringName in PLACES:
 		var id: StringName = PLACES[kit][0]
-		var path := ObstacleLook.PROPS_DIR.path_join(String(kit)).path_join("model.glb")
+		var path := PropModels.PROPS_DIR.path_join(String(kit)).path_join("model.glb")
 		check(ResourceLoader.exists(path), "its model's file: %s" % path)
 		var arena := Arena.new()
 		arena.layout = _layout(id)

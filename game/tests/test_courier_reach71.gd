@@ -94,9 +94,9 @@ func test_cut_off_he_is_put_at_a_way_in_and_comes() -> bool:
 	var walls: Array[Rect2] = [Rect2(3.5, -2.5, 5.0, 1.0), Rect2(3.5, 1.5, 5.0, 1.0), Rect2(3.5, -1.5, 1.0, 3.0), Rect2(7.5, -1.5, 1.0, 3.0)]
 	layout.obstacles = walls
 	for rect in walls:
-		layout.obstacle_kinds.append(RoomTemplates.PILLAR)
+		layout.obstacle_kinds.append(PlaceKit.PILLAR)
 	layout.entry_points = PackedVector2Array([Vector2(12.0, 6.0), Vector2(-12.0, 6.0)])
-	layout.entry_kinds.assign([EntryPoint.KIND_DOOR, EntryPoint.KIND_DOOR])
+	layout.entry_kinds.assign([RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR])
 	var arena := Arena.new()
 	arena.layout = layout
 	add_node(arena)

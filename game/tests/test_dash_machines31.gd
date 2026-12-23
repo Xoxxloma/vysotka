@@ -74,7 +74,7 @@ func _tier2_rooms() -> Array[RoomLayout]:
 	var ids: Array[StringName] = []
 	for path: StringName in Tiers.PATHS:
 		ids.append_array(TierPlan.pool(path, 2))
-	ids.append(StringName(RoomTemplates.T2_PREFIX + String(RoomTemplates.TIER_REST)))
+	ids.append(StringName(PlaceKit.T2_PREFIX + String(PlaceKit.TIER_REST)))
 	ids.append(RoomTemplates.TIER2_BOSS)
 	var out: Array[RoomLayout] = []
 	for id in ids:
@@ -210,7 +210,7 @@ func test_the_dash_through_a_lathe() -> bool:
 	var block := Kit.block_of("cnc_lathe")
 	check(block.x > 1.0 and block.y > 0.5, "control: the lathe's block %s" % block)
 	var lathe := Rect2(Vector2(-block.x * 0.5, 1.6), block)
-	var arena := _room([[lathe, StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe"), Kit.break_class_of("cnc_lathe")]])
+	var arena := _room([[lathe, StringName(PropScale.KIT_PREFIX + "cnc_lathe"), Kit.break_class_of("cnc_lathe")]])
 	check_eq(arena.layout.obstacle_break(0), RoomLayout.BREAK_BEARING, "control: the lathe is a bearing thing")
 	var player := _player(START)
 	var at := await _dash(player, Vector3.FORWARD)
@@ -227,7 +227,7 @@ func test_the_dash_through_a_lathe() -> bool:
 func test_a_dash_ended_inside_machines_takes_him_out_ahead() -> bool:
 	var block := Kit.block_of("cnc_lathe")
 	var depth := block.y
-	var kind := StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe")
+	var kind := StringName(PropScale.KIT_PREFIX + "cnc_lathe")
 	var things := []
 	# Rows from z 2.0 up north, each `depth` deep, 0.05 apart.
 	for i in 3:
@@ -247,7 +247,7 @@ func test_a_dash_ended_inside_machines_takes_him_out_ahead() -> bool:
 ## at its edge the dash ends inside: out of it, never over the pit.
 func test_the_pit_as_ever() -> bool:
 	var shaft := Rect2(-1.5, -3.0, 3.0, 3.0)
-	var arena := _room([[Rect2(-1.0, 0.0, 2.0, 2.4), StringName(PlaceRooms.KIT_PREFIX + "cnc_lathe"), RoomLayout.BREAK_BEARING]], shaft)
+	var arena := _room([[Rect2(-1.0, 0.0, 2.0, 2.4), StringName(PropScale.KIT_PREFIX + "cnc_lathe"), RoomLayout.BREAK_BEARING]], shaft)
 	var player := _player(Vector3(0.0, 0.0, 4.5))
 	var at := await _dash(player, Vector3.FORWARD)
 	check(not arena.over_pit(at, Player.BODY_RADIUS), "§2.13 out of the machine, not over the pit: %s" % at.snappedf(0.01))

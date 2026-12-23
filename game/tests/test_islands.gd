@@ -37,7 +37,7 @@ func test_the_rooms_are_islands() -> bool:
 		for index in layout.islands.size():
 			var members: PackedInt32Array = layout.islands[index]["members"]
 			check_eq(members.size(), 1, "§8д.3 %s island %d: one assembly" % [layout.id, index])
-			check(Assemblies.THEMES.has(layout.islands[index]["theme"]), "%s island %d of an assembly's theme: %s" % [layout.id, index, layout.islands[index]["theme"]])
+			check(Kit.THEMES.has(layout.islands[index]["theme"]), "%s island %d of an assembly's theme: %s" % [layout.id, index, layout.islands[index]["theme"]])
 	return true
 
 
@@ -75,7 +75,7 @@ func test_one_island_hides_the_hero_and_none_stands_in_the_way() -> bool:
 		for index in layout.islands.size():
 			var rect := layout.island_rect(index)
 			for at in layout.entry_points:
-				check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoint.DEPTH), "§8г.5 %s: island %d off the way in %s" % [layout.id, index, at])
+				check(not rect.grow(0.3).has_point(at + layout.inward_normal(at) * EntryPoints.DEPTH), "§8г.5 %s: island %d off the way in %s" % [layout.id, index, at])
 			for door in layout.doors:
 				# The doorway and the floor before it, into the room from its wall.
 				var inward := layout.inward_normal(door)

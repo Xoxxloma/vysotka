@@ -55,7 +55,7 @@ static func lay(layout: RoomLayout, ordinal: int, room_seed: int, pair_due: bool
 	rng.seed = hash([room_seed, &"workshops"])
 	# What the room keeps whatever comes (its drops, hatches, gas): the machines
 	# no more than env/count_max leaves beside them (§2.16: 2-4 in all).
-	var room_for := roundi(EnvTargets.tuned(&"env/count_max")) - _kept(layout)
+	var room_for := roundi(EnvKnobs.tuned(&"env/count_max")) - _kept(layout)
 	if room_for <= 0:
 		return laid
 	var want_belt := rng.randf() < 0.6
@@ -367,7 +367,7 @@ static func _kept(layout: RoomLayout) -> int:
 ## (env/count_max): `added` of them taken out, the barrels first, then the
 ## panels, the pipes; never below what the room keeps (its drops, its gas).
 static func _make_room(layout: RoomLayout, added: int) -> void:
-	var high := roundi(EnvTargets.tuned(&"env/count_max"))
+	var high := roundi(EnvKnobs.tuned(&"env/count_max"))
 	var count := func() -> int:
 		return layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.hatches.size() + layout.drops.size() + layout.belts.size() + layout.presses.size()
 	var out := added

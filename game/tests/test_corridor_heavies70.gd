@@ -87,7 +87,7 @@ func test_every_fighting_place_holds_the_wide_by_two_ways() -> bool:
 	director.free()
 	check(radii[1] > EntryPoints.WIDE_BODY, "control: an elite brute wider than the generator's body (%.3f)" % radii[1])
 	var ids: Array[StringName] = []
-	ids.append_array(RoomTemplates.FIGHT_IDS)
+	ids.append_array(RoomForms.FIGHT_IDS)
 	for path: StringName in Tiers.def(2).pools:
 		for id: StringName in Tiers.def(2).pools[path]:
 			if not ids.has(id):

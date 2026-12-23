@@ -14,27 +14,31 @@
 # 2 world: the room's kit -> layouts -> things of a room -> the place's look -> the assembler
 [world] kit layouts pieces dress build
 art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
+rooms/arena_frame.gd | kit
+art/room_kit.gd | kit
+art/prop_models.gd | kit
+art/duct_surfaces.gd | kit
+rooms/door.gd | kit
+rooms/door_stencil.gd | kit
 rooms/prop_scale.gd | kit
+rooms/env_knobs.gd | kit
 rooms/kits/kit_item.gd | kit
 rooms/kits/kit.gd | kit
 art/t2_materials.gd | kit
 rooms/place_kit.gd | kit
 rooms/decree_look.gd | kit
 rooms/wall_holes.gd | kit
-rooms/columns.gd | kit
 art/neon_kits.gd | kit
 art/floor_well.gd | kit
 rooms/palace/palace_stand_ins.gd | kit
 rooms/arena.gd | build
-rooms/room_mounts.gd | build
-rooms/door.gd | pieces
-rooms/door_stencil.gd | pieces
 art/door_look.gd | pieces
 art/door_beyond.gd | pieces
 rooms/entry_point.gd | pieces
 rooms/env_target.gd | pieces
 rooms/env_targets.gd | pieces
 rooms/office_hazards.gd | pieces
+rooms/palace/palace_dress.gd | layouts
 rooms/palace/* | pieces
 rooms/barrel_blast.gd | pieces
 rooms/conveyor.gd | pieces
@@ -53,9 +57,11 @@ art/scaffold_look.gd | pieces
 art/capital_pit.gd | pieces
 art/pit_edge.gd | pieces
 art/collapse_fence.gd | pieces
-rooms/far_windows.gd | dress
-rooms/floor_wear.gd | dress
-rooms/wall_dress.gd | dress
+art/shaft_look.gd | pieces
+art/overlays.gd | pieces
+art/meat_proxy_look.gd | pieces
+rooms/studio_look.gd | pieces
+art/meat_proxies.gd | layouts
 rooms/* | layouts
 art/* | dress
 

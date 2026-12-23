@@ -41,7 +41,7 @@ func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for path: StringName in Tiers.def(3).pools:
 		for id: StringName in RoomTemplates.tier_pool(path, 3):
-			if String(id).begins_with(RoomTemplates.T3_PREFIX):
+			if String(id).begins_with(PlaceKit.T3_PREFIX):
 				out.append(id)
 	return out
 
@@ -52,20 +52,20 @@ func test_the_pool_of_tier_three_is_its_own() -> bool:
 		check_eq(str(RoomTemplates.tier_pool(path, 2)), str(Tiers.def(2).pools[path]), "%s: tier 2's pool as it was" % path)
 	for id in _places():
 		check(not TierPlan.pool(RoomTemplates.PATH_STAIRS, 3).is_empty(), "control: TierPlan reads it")
-		check(RoomTemplates.is_fight_id(id), "%s: a fight room" % id)
+		check(RoomForms.is_fight_id(id), "%s: a fight room" % id)
 	check(TierPlan.pool(RoomTemplates.PATH_STAIRS, 3).has(RoomTemplates.T3_CHIEF_ROOM), "S8: the chief's meeting hall is in «Отдел»'s pool")
 	for old: String in Offices.JUNK_SWAPS:
 		check(Kit.block_of(old) == Kit.block_of(Offices.JUNK_SWAPS[old]), "%s's place takes %s: the same block" % [old, Offices.JUNK_SWAPS[old]])
 	for form: StringName in OfficeRooms.IDS:
-		check(_places().has(StringName(RoomTemplates.T3_PREFIX + String(form))), "the critic: %s is a place of tier 3" % form)
+		check(_places().has(StringName(PlaceKit.T3_PREFIX + String(form))), "the critic: %s is a place of tier 3" % form)
 	return true
 
 
 func test_every_place_of_tier_three_is_a_fight_room_of_the_institution() -> bool:
 	var ids := _places()
-	ids.append(StringName(RoomTemplates.T3_PREFIX + String(RoomTemplates.TIER_REST)))
+	ids.append(StringName(PlaceKit.T3_PREFIX + String(PlaceKit.TIER_REST)))
 	for id in ids:
-		var rest := RoomTemplates.form_of(id) == RoomTemplates.TIER_REST
+		var rest := PlaceKit.form_of(id) == PlaceKit.TIER_REST
 		for mirrored: bool in [false, true]:
 			var label := "%s%s" % [id, " mirrored" if mirrored else ""]
 			var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), hash([id, mirrored]))
@@ -115,7 +115,7 @@ func test_the_wide_come_by_two_ways_the_t_corridor_by_three() -> bool:
 				var least := 1000
 				for radius in radii:
 					least = mini(least, HEAVIES.wide_ways_count(layout, radius))
-				var want := 3 if RoomTemplates.form_of(id) == PlaceRooms.CORRIDOR_T else 2
+				var want := 3 if PlaceKit.form_of(id) == PlaceRooms.CORRIDOR_T else 2
 				if least < want:
 					for at in layout.entry_points:
 						print("      %s: way %s reach %.2f of %.2f (r %.2f)" % [id, at, EntryPoints.clear_reach(layout, at, layout.inward_normal(at), radii.max()), EntryPoints.line_end(), radii.max()])
@@ -149,7 +149,7 @@ static func _gaps(layout: RoomLayout) -> Array[float]:
 
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for form: StringName in OfficeRooms.IDS:
-		var id := StringName(RoomTemplates.T3_PREFIX + String(form))
+		var id := StringName(PlaceKit.T3_PREFIX + String(form))
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var narrow := 0
@@ -191,7 +191,7 @@ func test_cover_near_every_free_point() -> bool:
 				var at := Vector2(x, z)
 				# (The doors' band by the far wall: their fronts are kept free; the
 				# pinball's open floor stays open.)
-				var pinball: Rect2 = OfficeRooms.PINBALL_FLOOR.get(RoomTemplates.form_of(id), Rect2())
+				var pinball: Rect2 = OfficeRooms.PINBALL_FLOOR.get(PlaceKit.form_of(id), Rect2())
 				if at.y < -half.y + 3.0 or pinball.has_point(at) or not layout.is_free(at, 0.3):
 					continue
 				var nearest := INF
@@ -209,7 +209,7 @@ func test_open_floor_for_the_pinball() -> bool:
 		var floor_rect: Rect2 = OfficeRooms.PINBALL_FLOOR[form]
 		check(floor_rect.size.x >= OfficeRooms.PINBALL.x and floor_rect.size.y >= OfficeRooms.PINBALL.y, "the critic %s: from 10 x 8 m: %s" % [form, floor_rect.size])
 		for mirrored: bool in [false, true]:
-			var layout := RoomTemplates.make(StringName(RoomTemplates.T3_PREFIX + String(form)), mirrored)
+			var layout := RoomTemplates.make(StringName(PlaceKit.T3_PREFIX + String(form)), mirrored)
 			var rect := Rect2(-floor_rect.end.x, floor_rect.position.y, floor_rect.size.x, floor_rect.size.y) if mirrored else floor_rect
 			check(layout.bounds().encloses(rect), "%s: inside the room" % form)
 			check(not layout.shaft.intersects(rect), "%s: off the shaft" % form)
@@ -287,9 +287,9 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 	Tuning.add_modifier(SOURCE, &"creep/hp", Tuning.Op.SET, 500.0)
 	_begin(_env_room())
 	await physics_frames(2)
-	var panel := _target(EnvTarget.KIND_PANEL)
-	var pipe := _target(EnvTarget.KIND_PIPE)
-	var barrel := _target(EnvTarget.KIND_BARREL)
+	var panel := _target(RoomLayout.HAZARD_PANEL)
+	var pipe := _target(RoomLayout.HAZARD_PIPE)
+	var barrel := _target(RoomLayout.HAZARD_BARREL)
 	check(panel != null and pipe != null and barrel != null, "control: the three")
 	if panel == null or pipe == null or barrel == null:
 		return true
@@ -300,7 +300,7 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 	# The server cabinet: a creep knocked into it is out (§2.17).
 	var first := await _knock_into(panel)
 	await seconds(0.5)
-	check(_took.has(EnvTarget.KIND_PANEL), "§2.17 the server cabinet takes it as a switchboard")
+	check(_took.has(RoomLayout.HAZARD_PANEL), "§2.17 the server cabinet takes it as a switchboard")
 	check(not is_instance_valid(first) or first.health.is_dead(), "it is out")
 	check(not panel.is_ready(), "the cabinet rests")
 	# The cooler: 30 and a stun (§2.17).
@@ -308,14 +308,14 @@ func test_the_surroundings_wear_the_institution_and_work_as_ever() -> bool:
 	_took.clear()
 	var second := await _knock_into(pipe)
 	await seconds(0.4)
-	check(_took.has(EnvTarget.KIND_PIPE), "§2.17 the cooler takes it as a pipe")
+	check(_took.has(RoomLayout.HAZARD_PIPE), "§2.17 the cooler takes it as a pipe")
 	check_near(second.health.max_hp - second.health.hp, 30.0, "§2.17 30", 0.01)
 	check(second.is_stunned(), "and stunned")
 	# The paper: the barrel's blast, once (§2.17).
 	_took.clear()
 	var third := await _knock_into(barrel)
 	await seconds(0.3)
-	check(_took.has(EnvTarget.KIND_BARREL), "§2.17 the paper goes up as a barrel")
+	check(_took.has(RoomLayout.HAZARD_BARREL), "§2.17 the paper goes up as a barrel")
 	check_near(third.health.max_hp - third.health.hp, 40.0, "§2.17 40 to the knocked one", 0.01)
 	check(not barrel.is_ready(), "gone")
 	return true

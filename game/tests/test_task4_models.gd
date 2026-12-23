@@ -7,7 +7,7 @@ const SHOOTER_MODEL := "res://art/characters/shooter/fixed.glb"
 
 
 func _art() -> bool:
-	return ResourceLoader.exists(SHOOTER_MODEL) and ObstacleLook.scene_of(FireBottle.MODEL) != null
+	return ResourceLoader.exists(SHOOTER_MODEL) and PropModels.scene_of(FireBottle.MODEL) != null
 
 
 func test_the_shooter_wears_its_model_and_clips() -> bool:
@@ -74,7 +74,7 @@ func test_the_kitchen_s_gas_is_the_cylinder_and_the_hatch_the_model() -> bool:
 	await physics_frames(1)
 	var gas := 0
 	for target in EnvTargets.targets(kitchen):
-		if target.kind == EnvTarget.KIND_BARREL and kitchen.layout.gas.has(target.point):
+		if target.kind == RoomLayout.HAZARD_BARREL and kitchen.layout.gas.has(target.point):
 			check_eq(target.model_override, EnvTargets.GAS_MODEL, "task 4: the kitchen's gas is the gas cylinder")
 			gas += 1
 	check_eq(gas, kitchen.layout.gas.size(), "control: every gas of the kitchen")

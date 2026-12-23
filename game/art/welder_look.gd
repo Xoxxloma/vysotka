@@ -124,7 +124,7 @@ func _light_torch() -> void:
 	torch_light.light_energy = LIGHT_IDLE * Tuning.f(LIGHT_KEY, 1.0)
 	torch_light.omni_range = LIGHT_RANGE
 	torch_light.shadow_enabled = false
-	torch_light.light_cull_mask = RoomLook.PLAIN_LAMP_CULL
+	torch_light.light_cull_mask = RoomKit.PLAIN_LAMP_CULL
 	torch.add_child(torch_light)
 
 
