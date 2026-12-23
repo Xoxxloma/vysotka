@@ -6,6 +6,7 @@ prints GAME and an empty FILTER: check.ps1 -Changed fails on it.
     python tools/tests/test_affected_tests.py
 """
 import os
+import stat
 import subprocess
 import sys
 import unittest
@@ -148,10 +149,20 @@ class AffectedTests(unittest.TestCase):
             git = ["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false"]
             for step in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "planted"]):
                 subprocess.run(git + step, check=True, capture_output=True)
-            plant(game, "orphan.gd", "class_name ZzOrphan\nextends RefCounted\n\nconst S := &\"zz/speed\"\n")
-            _code, chosen, out = select(root)
-            self.assertEqual(chosen, {"test_key"}, "the changed line's key: " + out)
-            self.assertIn("GAME 1", out.splitlines(), out)
+            try:
+                plant(game, "orphan.gd", "class_name ZzOrphan\nextends RefCounted\n\nconst S := &\"zz/speed\"\n")
+                _code, chosen, out = select(root)
+                self.assertEqual(chosen, {"test_key"}, "the changed line's key: " + out)
+                self.assertIn("GAME 1", out.splitlines(), out)
+            finally:
+                writable(os.path.join(root, ".git"))
+
+
+def writable(folder):
+    """git keeps its objects read-only: Windows removes them only writable (Scratch's rmtree)."""
+    for parent, _dirs, names in os.walk(folder):
+        for name in names:
+            os.chmod(os.path.join(parent, name), stat.S_IWRITE | stat.S_IREAD)
 
 
 if __name__ == "__main__":
