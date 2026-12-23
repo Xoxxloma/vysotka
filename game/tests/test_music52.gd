@@ -4,6 +4,7 @@
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_music52"
 const LOG_DIR := "user://test_music52"
 const SEEDS := 60
@@ -136,7 +137,8 @@ func test_the_track_by_the_room() -> bool:
 	var trio := {"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": industrial_1}
 	var brigade := {"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "music": synth_2}
 	var stand_in := {"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": synth_2}
-	var roof := {"level": 3, "type": Tiers.BOSS, "layout": &"roof", "music": synth_2}
+	# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
+	var roof := {"level": Tiers.count() + 1, "type": Tiers.BOSS, "layout": &"roof", "music": synth_2}
 	check(MusicDirector.is_there(MusicDirector.TRIO) and MusicDirector.is_there(MusicDirector.BRIGADE), "control: the bosses' files")
 	check_eq(MusicDirector.track_for(false, true, null, trio), MusicDirector.TRIO, "§13.11 (52) the Triple-Faced: her own")
 	check_eq(MusicDirector.track_for(false, true, null, brigade), MusicDirector.BRIGADE, "the Brigade: its own")
@@ -241,6 +243,7 @@ func test_a_run_s_rooms_name_the_tier_s_track_and_the_record_keeps_it() -> bool:
 	await frames(1)
 	_director.begin(520014)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var picked: StringName = _director.room_info().get("music", &"")
 	check(MusicVariants.TIER_1.has(picked), "§13.11 (52) tier 1's first room names one of its three: `%s`" % picked)
 	check_eq(_director.run.music.get(1, &""), picked, "the run keeps it")
@@ -265,6 +268,7 @@ func test_a_run_s_rooms_name_the_tier_s_track_and_the_record_keeps_it() -> bool:
 	# The run after it: another track on the same tier.
 	_director.begin(520015)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var next: StringName = _director.room_info().get("music", &"")
 	check(MusicVariants.TIER_1.has(next) and next != picked, "the next run's tier 1: another of the three (`%s` after `%s`)" % [next, picked])
 	return true

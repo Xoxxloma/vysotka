@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_decrees_t3_71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SEEDS := 12
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
@@ -121,7 +122,7 @@ func _fight() -> void:
 	_director.begin(7180)
 	await physics_frames(3)
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(6)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
 	for step in 300:

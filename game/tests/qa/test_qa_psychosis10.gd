@@ -492,7 +492,8 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 ## 12: her fall (her death) clears what is piled up; the base stays; health at
 ## the tier's exit is written.
 func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
-	await _setup(10575, {&"run/start_at_boss": 1.0, &"boss/hp": 1500.0}, false)
+	# §8в.17 the exit of the run's one tier: her fall its end (§8с.1, §8ф.1 no roof).
+	await _setup(10575, {&"run/start_at_boss": 1.0, &"boss/hp": 1500.0, &"run/tiers": 1.0, &"run/roof": 0.0}, false)
 	await game_seconds(1.0)
 	var boss: Enemy = null
 	for node in waves.get_enemies():

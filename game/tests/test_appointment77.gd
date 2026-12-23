@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_appointment77"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const OLD_SEC := 45.0
 const OLD_FLOOR := 3.0
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -54,7 +55,7 @@ func _fight(run_seed: int) -> void:
 	_director.begin(run_seed)
 	await physics_frames(3)
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(6)
+	await RunSteps.room_built(_director)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
 	for step in 300:
 		if not _waves.get_enemies().is_empty():

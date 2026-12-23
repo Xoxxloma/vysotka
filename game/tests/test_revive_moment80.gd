@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_revive_moment80"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LIVES_MARK := preload("res://ui/lives_mark.gd")
 ## The freeze and slow (seconds on the wall), pinned.
@@ -66,6 +67,7 @@ func _run(lives: int) -> void:
 	_director.setup(arena, _player, waves, scenes)
 	_director.begin(8086)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 
 
 func _lethal() -> HitInfo:

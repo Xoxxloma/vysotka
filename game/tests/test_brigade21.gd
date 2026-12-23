@@ -252,9 +252,10 @@ func test_a_chain_torn_past_1_25_bites_not_its_attack_in_the_log() -> bool:
 	return true
 
 
-## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open).
+## A director with stub enemies at tier 2's boss (run/tiers 2, tier 2 open) - the run's last (§8ф.1 no roof).
 func _to_tier_two_boss() -> void:
 	_knob(&"run/tiers", 2.0)
+	_knob(&"run/roof", 0.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)

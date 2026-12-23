@@ -8,6 +8,7 @@ extends TestCase
 
 const SOURCE := &"test_tier_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
@@ -120,7 +121,7 @@ func _take_door(kind: StringName) -> bool:
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == kind:
 			door.entered.emit(kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door of kind `%s`" % kind)
 	return false
@@ -140,8 +141,12 @@ func _wave_counts() -> Array:
 
 func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 	_build()
+	# §8а.15 the tier won ends the run: its one tier, no roof (§8с.1, §8ф.1).
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var plan := _director.plan()
 	check(plan != null, "§8а the run is a tier")
 	if plan == null:
@@ -195,6 +200,7 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var plan := _director.plan()
 	_player.health.hp = 10.0
 	for room in range(1, plan.size()):
@@ -212,6 +218,7 @@ func test_the_creeps_of_a_wave_go_with_the_path() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_director.run.path = Tiers.STAIRS
 	_director.start_room()
 	await physics_frames(3)
@@ -227,8 +234,12 @@ func test_the_creeps_of_a_wave_go_with_the_path() -> bool:
 
 func test_the_boss_falling_wins_the_tier() -> bool:
 	_build()
+	# §8а.15 the tier won ends the run: its one tier, no roof (§8с.1, §8ф.1).
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_director.run.room = _director.plan().size()
 	_director.start_room()
 	await physics_frames(3)
@@ -244,14 +255,20 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 ## wins; a new run starts at her again.
 func test_a_run_can_start_at_the_boss() -> bool:
 	_build()
+	# §8а.15 the tier won ends the run: its one tier, no roof (§8с.1, §8ф.1).
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
 	# Rules §8л.4: the screen before the climb is `meta/perks` 0's.
 	Tuning.add_modifier(SOURCE, &"meta/perks", Tuning.Op.SET, 0.0)
+	# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
+	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	Tuning.set_value(&"run/start_at_boss", 1.0)
 	for attempt in 2:
 		_rooms.clear()
 		_director.begin(4242 + attempt)
 		await physics_frames(3)
+		await RunSteps.out_of_basement(_director)
 		check_eq(_director.state, RunDirector.State.FIGHT, "run %d: her fight at once, no screen before the climb" % attempt)
 		check(not tree.paused, "not paused")
 		check_eq(_director.room_type(), Tiers.BOSS, "her room")
@@ -276,6 +293,7 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_director.run.path = Tiers.FLATS
 	_director.start_room()
 	await physics_frames(2)
@@ -323,6 +341,7 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 		var seeded: Array[int] = []
 		_director.begin(4242)
 		await physics_frames(3)
+		await RunSteps.out_of_basement(_director)
 		_director.run.room = _director.plan().size()
 		_director.start_room()
 		await physics_frames(2)
@@ -355,6 +374,7 @@ func test_restart_is_asked_with_the_same_seed_or_a_fresh_one() -> bool:
 	var asked: Array[int] = []
 	_director.restart_requested.connect(func(run_seed: int) -> void: asked.append(run_seed))
 	_director.begin(555)
+	await RunSteps.out_of_basement(_director)
 	_director.request_restart(false)
 	_director.request_restart(true)
 	check_eq(asked, [555, 0] as Array[int], "the same run again keeps its seed; a new run asks for a seed of the scene's choice")
@@ -380,6 +400,7 @@ func _record(run_seed: int) -> String:
 	_build()
 	_director.begin(run_seed)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	var parts := PackedStringArray([String(_arena.layout.id)])
 	for enemy in _waves.get_enemies():
 		parts.append("%.2f,%.2f" % [enemy.global_position.x, enemy.global_position.z])

@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_easter83_night"
 const RULES := preload("res://run/easter/easter_rooms.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const EASTER := preload("res://run/director/easter.gd")
 const NIGHT := preload("res://run/easter/night_shift.gd")
 const LOOK := preload("res://run/easter/night_look.gd")
@@ -80,7 +81,7 @@ func _enter(seed: int) -> Node:
 	_director.begin(seed)
 	await physics_frames(3)
 	_easter().enter(RULES.NIGHT)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	return _easter().field
 
 
@@ -253,7 +254,7 @@ func test_the_third_death_leads_out_bare() -> bool:
 		if enemies.is_empty():
 			break
 		_hit_hero(enemies[0])
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "§8яяа.7 the third death - the exit room")
 	check_eq(_died, 0, "no death of the run")
 	check_near(_health().hp, entry, "§8яяа.1 his health of the way in")
@@ -280,7 +281,7 @@ func test_the_win_has_the_reward() -> bool:
 	await physics_frames(2)
 	_player.invulnerable_for(0.0)
 	_easter().enter(RULES.NIGHT)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	var night := _easter().field
 	if night == null:
 		check(false, "control: the room")
@@ -297,7 +298,12 @@ func test_the_win_has_the_reward() -> bool:
 	check_eq(int(night.get(&"deaths")), 1, "control: his own blow no try's death")
 	for enemy: Node3D in night.call(&"alive"):
 		_hit_enemy(enemy)
-	await physics_frames(5)
+	# §8ю.4: the exit room is built in the door's dark.
+	for i in 180:
+		if _director.room_type() == EASTER.EXIT:
+			break
+		await physics_frames(1)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "§8яяа.7 all killed - the exit room")
 	check_near(_health().hp, entry, "§8яяа.1 won: his health of the way in")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.7 the reward: the card")
@@ -323,7 +329,7 @@ func test_the_pixels_in_this_room_alone() -> bool:
 	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "no pixels in a room of the run")
 	check(not rig.top, "the camera tilted")
 	_easter().enter(RULES.NIGHT)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	var pixels := tree.get_nodes_in_group(LOOK.PIXEL_GROUP)
 	check_eq(pixels.size(), 1, "§8яяа.7 the pixels in the Night shift")
 	if not pixels.is_empty():
@@ -341,7 +347,7 @@ func test_the_pixels_in_this_room_alone() -> bool:
 	var doors := _arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	if not doors.is_empty():
 		(doors[0] as Door).entered.emit((doors[0] as Door).kind)
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "none in the tier's next room")
 	return true
 

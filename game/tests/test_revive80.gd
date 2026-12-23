@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_revive80"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HELD_THINGS := preload("res://art/held_things.gd")
@@ -74,6 +75,7 @@ func _run(steps: Dictionary) -> void:
 	Events.lives_changed.connect(_on_lives)
 	_director.begin(8080)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 
 
 func _pin_scene() -> void:

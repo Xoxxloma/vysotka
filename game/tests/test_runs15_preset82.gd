@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_runs15_preset82"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const LEVELS := preload("res://run/card_levels.gd")
@@ -104,6 +105,7 @@ func test_the_door_takes_the_preset() -> bool:
 	var tasks_before := MetaStore.tasks_done()
 	_director.begin(8200)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(MetaStore.preset_on(), "§8яс.24а a general run on the preset")
 	check_eq(MetaStore.all_steps(), META_PRESETS.runs_15(), "§8яс.24а the purchases «15 забегов», not the save's")
 	check_eq(MetaPerks.steps_acting(&"health"), int(META_PRESETS.runs_15().get(&"health", 0)), "the save's «Здоровье» 5 does not act")
@@ -135,6 +137,7 @@ func test_off_is_the_save() -> bool:
 	_stage(0.0)
 	_director.begin(8210)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(not MetaStore.preset_on(), "§8яс.24а the knob 0: no preset")
 	check_eq(MetaStore.all_steps(), SAVE_STEPS, "the save's purchases act")
 	check_eq([_director.run.unlock_stage, _director.run.house_stage], [0, 0], "the save's stages: a new save, no win")

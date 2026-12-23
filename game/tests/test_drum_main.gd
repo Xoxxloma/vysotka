@@ -4,6 +4,7 @@ extends TestCase
 ## game's drum (the loop with the rewards' drum: the wave in chamber 1).
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DAMAGE_KEY := &"player/damage_scale"
@@ -64,6 +65,7 @@ func _main(run_seed: int) -> Node:
 ## The tier's first room of `scene`: its first wave in (the tier's waves come after the
 ## room's start, not with it), the drum live - true when it came in `frames_max` frames.
 func _first_wave(scene: Node, frames_max: int = 600) -> bool:
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	var waves: WaveDirector = scene.get(&"waves")
 	for i in frames_max:
 		if waves.alive_count() > 0:

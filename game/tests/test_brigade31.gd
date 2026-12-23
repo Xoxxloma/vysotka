@@ -18,6 +18,7 @@ const CORNERS: Array[Vector3] = [
 ]
 const HERO_RADIUS := 0.4
 const BRIGADE_STAR_PUSH := preload("res://enemies/brigade_star_push.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 ## §8яц.2: the spots noted, not checked. (-9.8, -5.5), the west wall's corner by its
 ## things: shoved along the wall into the corner's niche, 2.5-3 m from the foreman,
 ## his spoke there drawn in to ~2 m by the things - the tip worker 1.0-1.5 m from
@@ -84,6 +85,7 @@ func _enter() -> Brigade:
 	_director.setup(_arena, _hero, _waves)
 	_director.begin(920475)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_director.ctx.rooms.enter_tier(2, true)
 	await physics_frames(10)
 	for enemy in _waves.get_enemies():

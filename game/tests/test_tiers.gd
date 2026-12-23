@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_tiers"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const C := &"creep"
 const B := &"brute"
@@ -48,6 +49,8 @@ func _knob(key: StringName, value: float) -> void:
 ## open or not.
 func _build(tiers: int = 2, open: bool = true) -> void:
 	_knob(&"run/tiers", float(tiers))
+	# §8ф.1 `run/roof` 0: the run ends with its last tier's boss (the roof past it: test_roof).
+	_knob(&"run/roof", 0.0)
 	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
@@ -106,7 +109,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door")
 	return false
@@ -223,7 +226,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 		check(not door.is_open(), "the way up shut: E only")
 	# E at it: tier 2's room 1.
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check(not _director.on_stairs(), "off the stairs")
 	check_eq(_director.run.level, 2, "tier 2")
 	check_eq(_director.run.room, 1, "its room 1")
@@ -358,7 +361,7 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 	Input.action_press(&"interact")
 	await physics_frames(2)
 	Input.action_release(&"interact")
-	await physics_frames(4)
+	await RunSteps.room_built(director)
 	check_eq(director.run.room, 1, "§8с.2 E: tier 2's room 1")
 	check(overlay.hud.get_room_text().begins_with("Ярус 2 · Цеха · комната 1/%d" % director.plan().size()), "the HUD: %s" % overlay.hud.get_room_text())
 	return true
@@ -371,7 +374,7 @@ func test_the_record_says_the_tier() -> bool:
 	await _win_the_trio(2111)
 	await _take_door()
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	_player.health.apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
 	Events.player_died.emit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)

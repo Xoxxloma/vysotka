@@ -10,6 +10,8 @@ const ELITE := &"elite"
 const REST := &"rest"
 const REST_BOSS := &"rest_boss"
 const BOSS := &"boss"
+## Rules §8ш.1: a resident's room in place of one skirmish.
+const EVENT := &"event"
 ## Rules §8a.3: the mean length of each fighting type, s.
 const MEAN_SEC: Dictionary[StringName, float] = {SKIRMISH: 37.5, FIGHT: 75.0, HORDE: 135.0, ELITE: 75.0}
 
@@ -62,7 +64,12 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 		check(types.count(FIGHT) >= 2 and types.count(FIGHT) <= 3, "§8a.2 2-3 fights: %s" % label)
 		check(types.count(ELITE) >= 2 and types.count(ELITE) <= 3, "§8a.2 2-3 elites: %s" % label)
 		var removed := int(plan.get(&"removed_skirmishes"))
-		check(types.count(SKIRMISH) + removed >= 3 and types.count(SKIRMISH) + removed <= 4, "§8a.2 3-4 skirmishes before the cut: %s" % label)
+		# Rules §8ш.1: `tier/event_rooms` 1 - one event room in place of a skirmish, never in the first 3 rooms.
+		var events := types.count(EVENT)
+		check(events <= (1 if Tuning.f(&"tier/event_rooms", 0.0) >= 0.5 else 0), "§8ш.1 one event room at most: %s" % label)
+		check(types.find(EVENT) < 0 or types.find(EVENT) >= 3, "§8ш.1 no event room in the first 3: %s" % label)
+		var skirmishes := types.count(SKIRMISH) + events + removed
+		check(skirmishes >= 3 and skirmishes <= 4, "§8a.2 3-4 skirmishes before the cut (§8ш.1 the event room one of them): %s" % label)
 		check(types.find(HORDE) >= n / 2, "§8a.3 the horde in the second half: %s" % label)
 		for i in n - 1:
 			check(not (types[i] == ELITE and types[i + 1] == ELITE), "§8a.3 no two elites in a row: %s" % label)

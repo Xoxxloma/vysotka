@@ -1,10 +1,11 @@
 ## Acceptance, rules §8s: tier 2 «Цеха», the run through two tiers - the Trio's win leads on, the stairs (no fight,
 ## a rest), tier 2's rooms and numbers, what is carried over, the HUD, the summary and the record, the boss's
-## stand-in. run/tiers 1 keeps the old way (TestCase pins it for every test).
+## stand-in. run/tiers 1 keeps the old way.
 extends "res://tests/qa/qa_base.gd"
 
+## Tier 2 the run's last (§8с.1, §8ф.1 `run/roof` 0: no roof past its boss), as these tests walk it.
 const TIER2 := {
-	&"run/tiers": 2.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
+	&"run/tiers": 2.0, &"run/roof": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }
 ## The enemies' damage off (not in the test of tier 2's numbers: a knob's SET would stand
 ## over tier 2's multiplier).
@@ -145,7 +146,7 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while int(director.run.room) == 0 and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(3)
+	await room_built()
 	return int(director.run.level) == 2 and int(director.run.room) == 1
 
 

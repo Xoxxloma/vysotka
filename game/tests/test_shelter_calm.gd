@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_shelter_calm"
 
 var _director: RunDirector
@@ -47,7 +48,7 @@ func _up() -> void:
 	_player.call(&"teleport", _director.basement_exit().exit_from())
 	await physics_frames(2)
 	await _tap(&"interact")
-	await frames(5)
+	await RunSteps.room_built(_director)
 
 
 func _spot_shown() -> bool:

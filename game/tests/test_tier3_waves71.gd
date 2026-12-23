@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_tier3_waves71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -63,7 +64,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	return false
 
@@ -74,7 +75,7 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 	await physics_frames(3)
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")
 	var chief_met := false
 	var fights := 0
@@ -130,7 +131,7 @@ func test_tier_3_s_real_enemies_in_a_room() -> bool:
 	await physics_frames(3)
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
 	await seconds(4.0)
 	var seen: Array[StringName] = []

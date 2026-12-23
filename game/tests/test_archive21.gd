@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_archive21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -116,6 +117,7 @@ func _run(seed: int) -> void:
 	_director.setup(_arena, stub, _waves, scenes)
 	_director.begin(seed)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 
 
 func _clear() -> void:

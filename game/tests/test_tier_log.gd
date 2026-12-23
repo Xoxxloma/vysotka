@@ -68,6 +68,8 @@ func _build(shop_scrap: int = -1, rewards: bool = false) -> void:
 	if shop_scrap >= 0:
 		MetaStore.add_scrap(shop_scrap)
 		Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+		# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
+		Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()

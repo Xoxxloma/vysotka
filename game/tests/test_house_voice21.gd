@@ -4,6 +4,7 @@
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_house_voice21"
 const MAX_SIGNS := 60
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -200,6 +201,7 @@ func _build() -> void:
 	}
 	_director.setup(_arena, _player, waves, scenes)
 	_director.begin(5150)
+	await RunSteps.out_of_basement(_director)
 
 
 func test_the_house_answers_each_event_first_on_the_room_s_boards() -> bool:

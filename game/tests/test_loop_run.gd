@@ -166,6 +166,9 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 
 func test_the_loop_s_record() -> bool:
 	await _build()
+	# §8в.17 the health as he leaves the run's one tier: her fall its end (§8с.1, §8ф.1 no roof).
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	var log := RunLog.new()
 	add_node(log)
 	log.setup(_director, _drum, _player, _waves)

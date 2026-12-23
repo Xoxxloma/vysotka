@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_meta_8m"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 var _director: RunDirector
@@ -192,6 +193,7 @@ func _run(steps: Dictionary) -> void:
 	Events.player_healed.connect(_on_healed)
 	_director.begin(4242)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 
 
 func _on_healed(amount: float) -> void:

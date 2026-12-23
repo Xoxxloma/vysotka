@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_easter83"
 const RULES := preload("res://run/easter/easter_rooms.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAN := preload("res://run/easter/zone_plan.gd")
 const FIELD := preload("res://run/easter/zone_field.gd")
 const ROOM := preload("res://rooms/zone_room.gd")
@@ -136,9 +137,10 @@ func test_one_door_a_run_on_its_tier() -> bool:
 	_build(false)
 	_director.begin(83101)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	check(_director.on_stairs(), "control: tier 2's stairs")
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 2, "control: tier 2")
 	var shown := 0
 	var shown_in: Array[int] = []
@@ -172,6 +174,7 @@ func test_two_hits_kill_with_the_15_runs_upgrades() -> bool:
 	_build(true, 15.0)
 	_director.begin(83201)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	check(MetaPerks.steps_acting(&"armor") > 0 and MetaPerks.steps_acting(&"guard") > 0, "control: «Броня» and «Защита» act")
 	check_eq((_player as Player).revive.lives, 1, "control: one life of «Вторая попытка»")
 	check(_health().max_armor > 0.0, "control: the hero has armour")
@@ -183,6 +186,7 @@ func test_two_hits_kill_without_upgrades() -> bool:
 	_build(true, 0.0)
 	_director.begin(83202)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	check_eq((_player as Player).revive.lives, 0, "control: no life")
 	await _two_hits_and_back(0)
 	return true
@@ -198,7 +202,7 @@ func _two_hits_and_back(lives: int) -> void:
 	(_player as Player).invulnerable_for(0.0)
 	var room_before := _director.run.room
 	_easter().enter(RULES.ZONE)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	var entry := health.hp
 	check_eq(_director.room_type(), EASTER.ZONE, "control: in the Zone")
 	var field := _easter().field
@@ -230,7 +234,7 @@ func _two_hits_and_back(lives: int) -> void:
 	check_eq(open.size(), 1, "its one way on")
 	if not open.is_empty():
 		(open[0] as Door).entered.emit((open[0] as Door).kind)
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check_eq(_director.run.room, room_before + 2, "§8яяа.1 the tier on past the fight the easter took")
 	check(_director.room_type() != EASTER.EXIT and _director.room_type() != EASTER.ZONE, "out of the easter")
 	Events.player_died.disconnect(on_died)
@@ -251,12 +255,13 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	_build(true, 0.0)
 	_director.begin(83301)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var health := _health()
 	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
 	(_player as Player).invulnerable_for(0.0)
 	_easter().enter(RULES.ZONE)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	var entry := health.hp
 	check(entry < health.max_hp, "control: hurt before it (%.1f of %.1f)" % [entry, health.max_hp])
 	var blow := HitInfo.make(health.max_hp * 0.3, HitInfo.KIND_MELEE)
@@ -270,7 +275,7 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 		return true
 	check_eq((out[0] as Door).get_label(), Strings.of(EASTER.OUT_KEY), "§8яяа.2 «Комната»")
 	(out[0] as Door).entered.emit((out[0] as Door).kind)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "the exit room")
 	check_near(health.hp, entry, "§8яяа.1 won: his health of the way in, the hurt inside gone")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.2 a card")
@@ -303,8 +308,9 @@ func test_the_card_a_level_higher() -> bool:
 	_build(false)
 	_director.begin(83302)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_easter().enter(RULES.ZONE)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	_easter().on_door(EASTER.KIND_OUT)
 	await physics_frames(4)
 	var cards := _director.get_upgrade_pickups()
@@ -328,8 +334,9 @@ func test_the_card_shows_the_run_s_posters() -> bool:
 	_build(false)
 	_director.begin(83303)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_easter().enter(RULES.ZONE)
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 	_easter().on_door(EASTER.KIND_OUT)
 	await physics_frames(4)
 	var cards := _director.get_upgrade_pickups()
@@ -554,7 +561,7 @@ func _next_plain_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind != EASTER.KIND_DOOR:
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door after room %d" % _director.run.room)
 	return false

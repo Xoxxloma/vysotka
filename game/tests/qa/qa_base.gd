@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
 	&"brute": preload("res://enemies/brute.tscn"),
@@ -626,12 +627,21 @@ func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 		await physics_frames(1)
 		left -= wait_step(was)
 	release(action)
-	# The next room is built a moment later (deferred).
-	await physics_frames(3)
+	await room_built()
 	if doors_taken.size() == taken_before:
 		failures.append("the door `%s` of %s did not take the player in %s s" % [kind, room_label(), limit])
 		return false
 	return true
+
+
+## After a door taken: the next room built (rules §8ю.4, in the door's dark).
+func room_built() -> void:
+	await RunSteps.room_built(director)
+
+
+## Rules §8з.3: out of the basement by its way up into the tier's first room; nothing when the run is not there.
+func out_of_basement() -> void:
+	await RunSteps.out_of_basement(director)
 
 
 ## True when a caption of `kind` was shown whose text starts with `head`. The

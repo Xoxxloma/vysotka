@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const META := "user://test_basement_talk_meta.cfg"
 const SOURCE := &"test_basement_talk"
 
@@ -122,7 +123,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 	check(director.in_basement(), "§8к.5 a walk into the door takes him nowhere")
 	check(director.basement_exit().is_hint_visible(), "«E — выйти» by it")
 	await _tap(&"interact")
-	await physics_frames(5)
+	await RunSteps.room_built(director)
 	check_eq(director.run.room, 1, "E: the tier's first room")
 	check(not hud.is_shelter(), "§8к.8 out of the shelter")
 	check(hud.get_room_text().begins_with("Ярус"), "the room line as it was: %s" % hud.get_room_text())

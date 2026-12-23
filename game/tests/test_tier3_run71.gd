@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_tier3_run71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -86,7 +87,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door")
 	return false
@@ -184,7 +185,7 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	check_eq(_director.board_set(), &"T3_STAIRS", "tier 3's stairs' notices")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t3/stair_heal 0): %s" % [_healed])
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "tier 3")
 	check_eq(_director.run.room, 1, "its room 1")
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")

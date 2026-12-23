@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_roof_choice21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -72,7 +73,7 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	_director.begin(seed)
 	await physics_frames(3)
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	var core := _director.house_core()
 	check(core != null, "control: the roof's core")
 	if core == null:

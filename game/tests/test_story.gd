@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_story"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _scene: Node
 var _restarts: Array[int] = []
@@ -77,7 +78,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(director.basement_exit() != null, "its way out by E as ever")
 	check(director.hall_due(), "§8н.7 this run goes through the hall")
 	director.ctx.talks.on_exit_asked()
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
 	check_eq(director.room_info().get("template"), RoomTemplates.LOBBY, "the hall's template")
@@ -103,7 +104,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 		if door.is_open():
 			door.entered.emit(door.kind)
 			break
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "§8н.7 from the hall into room 1")
 	check_eq(director.run.room, 1, "room 1")
 	return true
@@ -134,13 +135,13 @@ func test_the_hall_s_way_on_open_at_once_64() -> bool:
 func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	var director := await _main(true)
 	director.ctx.talks.on_exit_asked()
-	await physics_frames(2)
+	await RunSteps.room_built(director)
 	# Straight to the fight: the hall's way on at once.
 	director.ctx.talks.open_hall()
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		door.entered.emit(Door.KIND_NEXT)
 		break
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
 	director.call(&"add_scrap", 5)
 	var player: Player = _scene.get(&"player")
@@ -178,7 +179,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 func test_quitting_mid_run_is_a_return() -> bool:
 	var director := await _main(true)
 	director.ctx.talks.on_exit_asked()
-	await physics_frames(2)
+	await RunSteps.room_built(director)
 	check(director.quit_run(), "control: quit from the hall")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
 	check(StoryDirector.pending_summary.is_empty(), "R-87 no summary after a quit")
@@ -231,10 +232,12 @@ func test_an_assembly_after_a_breakthrough() -> bool:
 
 
 ## §8яг.2: a breakthrough is a pass of the whole game - a victory over a boss is none: the noise, back to the
-## shelter with the summary, the counter as it was (a one-tier run here: the tests' run/tiers 1).
+## shelter with the summary, the counter as it was (a one-tier run with no roof: her win the run's end).
 func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	var director := await _main(true)
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
 	director.begin(1908)
 	await physics_frames(3)
 	check_eq(director.room_type(), Tiers.BOSS, "control: the boss's room")

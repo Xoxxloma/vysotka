@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const JOG := preload("res://run/decrees/jog.gd")
 const SOURCE := &"test_jog31"
 const TICK := 1.0 / 60.0
@@ -41,6 +42,7 @@ func _jog() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	await RunSteps.out_of_basement(_director)
 	var waited := 0
 	while _director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)

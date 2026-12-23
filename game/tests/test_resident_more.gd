@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_resident_more"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -65,7 +66,7 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	_director = _scene.get(&"director")
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	var room := 0
 	for index in _director.plan().size():
 		if _director.plan().type_of(index + 1) == Tiers.EVENT:

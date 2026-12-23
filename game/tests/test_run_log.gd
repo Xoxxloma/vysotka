@@ -4,6 +4,9 @@
 ## the summary the log uses; the drum controller and the player are real.
 extends "res://tests/run_log_case.gd"
 
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+
+
 func test_header() -> bool:
 	_stage()
 	RunLog.player_label = "Игрок 3"
@@ -488,6 +491,7 @@ func test_log_of_the_real_scene() -> bool:
 	check_eq(_log.file_path(), "", "headless, no file without a folder")
 	_folder = OS.get_temp_dir().path_join("vysotka_run_log_%d" % Time.get_ticks_usec())
 	_log.directory = _folder
+	await RunSteps.out_of_basement(director)
 	# A4: the first wave steps in from the room's openings; then the shot of chamber 1 and a kill with a punch.
 	var ticks := 0
 	while ticks < 300 and not (drum.combat_active and drum.is_ready() and waves.get_enemies().any(func(e: Node) -> bool: return (e as Enemy).is_active())):

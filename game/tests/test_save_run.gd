@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_save_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
@@ -38,6 +39,7 @@ func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	check(MetaStore.run_in_progress().is_empty(), "control: no mark before the run")
 	director.begin(2901)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(director)
 	var mark := MetaStore.run_in_progress()
 	check(not mark.is_empty(), "§8ы.5 the mark as the run leaves the shelter")
 	check_eq(int(mark.get("rooms", -1)), 0, "no room cleared yet")

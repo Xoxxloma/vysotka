@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_stairs_e51"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _scene: Node
 
@@ -136,7 +137,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 	MetaPerks.open_tier(2)
 	var director := await _run(5184)
 	director.basement_talk().exit_asked.emit()
-	await physics_frames(5)
+	await RunSteps.room_built(director)
 	check(Tiers.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
 	var waves := director.ctx.waves as WaveDirector
 	var player: Node3D = _scene.get(&"player")

@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_corridor83"
 const RULES := preload("res://run/easter/easter_rooms.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const EASTER := preload("res://run/director/easter.gd")
 const ROOM := preload("res://run/easter/corridor_room.gd")
 const QUEUE := preload("res://run/easter/corridor_queue.gd")
@@ -79,7 +80,7 @@ func _room() -> Node:
 
 func _into_corridor() -> bool:
 	_easter().enter(RULES.CORRIDOR)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.type_of(RULES.CORRIDOR), "control: in the Corridor")
 	return _room() != null
 
@@ -102,13 +103,14 @@ func test_three_easters_in_one_run_when_forced() -> bool:
 	_build(false, false, 3)
 	_director.begin(83301)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var shown := {}
 	for step in 80:
 		if _director.run.level > 3 or shown.size() == 3:
 			break
 		if _director.in_basement() or _director.on_stairs():
 			_director.basement_talk().exit_asked.emit()
-			await physics_frames(4)
+			await RunSteps.room_built(_director)
 			continue
 		await _clear_room()
 		for door in _arena.get_doors():
@@ -135,6 +137,7 @@ func test_the_hero_keeps_to_the_line() -> bool:
 	_build(true)
 	_director.begin(83302)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	if not await _into_corridor():
 		return true
 	check_near(_arena.layout.size.x, LENGTH, "§8яяа.3 about 40 m long", 4.0)
@@ -168,6 +171,7 @@ func test_no_dash_no_drum_and_both_back_after() -> bool:
 	_build(true)
 	_director.begin(83303)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var hero := _player as Player
 	var dash_length := Tuning.f(&"player/dash_duration", Player.TUNING_DEFAULTS[&"player/dash_duration"])
 	if not await _into_corridor():
@@ -178,7 +182,7 @@ func test_no_dash_no_drum_and_both_back_after() -> bool:
 	check(not hero.is_dashing(), "none under way")
 	check(not _drum.input_enabled, "§8яяа.3 no drum in the Corridor")
 	_easter().finish(true)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "control: the exit room")
 	check_near(Tuning.f(&"player/dash_duration", Player.TUNING_DEFAULTS[&"player/dash_duration"]), dash_length, "the dash's length back")
 	_take_open_door(Door.KIND_NEXT)
@@ -205,6 +209,7 @@ func test_no_more_than_two_strike_at_once() -> bool:
 	_build(true, true)
 	_director.begin(83304)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	if not await _into_corridor():
 		return true
 	check_near(ROOM.tuned(&"corridor/attackers"), float(ATTACKERS), "§8яяа.3 1-2 strike at once: 2")
@@ -257,6 +262,7 @@ func test_the_end_wins() -> bool:
 	_build(true)
 	_director.begin(83305)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var health := (_player as Player).health
 	health.apply_hit(HitInfo.make(15.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
@@ -276,7 +282,12 @@ func test_the_end_wins() -> bool:
 	await physics_frames(3)
 	check_eq(_director.room_type(), EASTER.type_of(RULES.CORRIDOR), "short of the end - still in it")
 	(_player as Player).teleport(_arena.to_global(Vector3(at + 0.2, 0.0, PLACE.LINE_Z)))
-	await physics_frames(5)
+	# §8ю.4: the exit room is built in the door's dark.
+	for i in 180:
+		if _director.room_type() == EASTER.EXIT:
+			break
+		await physics_frames(1)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "§8яяа.3 the end - the exit room")
 	check_near(health.hp, entry, "§8яяа.1 won: his health of the way in")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.1 won: the card")
@@ -294,6 +305,7 @@ func test_a_death_leads_to_the_exit_room() -> bool:
 	_build(true)
 	_director.begin(83306)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var health := (_player as Player).health
 	health.apply_hit(HitInfo.make(15.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
@@ -350,7 +362,7 @@ func _next_plain_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind != EASTER.KIND_DOOR:
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door after room %d.%d" % [_director.run.level, _director.run.room])
 	return false
@@ -388,6 +400,7 @@ func test_no_hint_card_in_the_easter() -> bool:
 	_build(true)
 	_director.begin(83308)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var hints := add_node(FirstHints.new().setup(_director, null)) as FirstHints
 	hints.show_sec = 5.0
 	await frames(1)
@@ -403,7 +416,7 @@ func test_no_hint_card_in_the_easter() -> bool:
 	await seconds(0.5)
 	check(not hints.card.visible and not MetaStore.hint_seen(FirstHints.REST_ROOM), "one met inside waits")
 	_easter().finish(true)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "control: the exit room")
 	await frames(3)
 	check_eq(hints.current, FirstHints.MISFIRE, "the drum's card again in the exit room")

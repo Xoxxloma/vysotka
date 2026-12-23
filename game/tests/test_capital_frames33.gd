@@ -9,6 +9,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital_frames33"
 const SEED := 691527
 ## The lead's bound of a frame (33 ms) for the decree's own share of it.
@@ -55,6 +56,7 @@ func _capital(tier: int) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	await RunSteps.out_of_basement(_director)
 	for index in _director.plan().size():
 		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1

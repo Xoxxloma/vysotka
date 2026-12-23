@@ -9,6 +9,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_capital_pit35"
 const SEED := 990099
 const SEED_TIER_2 := 691527
@@ -40,6 +41,7 @@ func _capital(tier: int = 1) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	var director: RunDirector = _scene.get(&"director")
+	await RunSteps.out_of_basement(director)
 	director.run.room = 3
 	if tier != 1:
 		for index in director.plan().size():

@@ -4,6 +4,7 @@
 extends TestCase
 
 const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 ## The hero's half-width (Player's capsule 0.4 and a margin) - the floor before a door
 ## is free for a body of it, the route found for it.
 const HERO_RADIUS := 0.45
@@ -147,7 +148,7 @@ func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 		await physics_frames(3)
 		if _director.on_stairs():
 			_director.basement_talk().exit_asked.emit()
-			await physics_frames(4)
+			await RunSteps.room_built(_director)
 		check_eq(_director.run.level, 3, "control: tier 3 (seed %d)" % seed)
 		var shown := false
 		for step in 12:
@@ -166,6 +167,6 @@ func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 			if next.is_empty() or _director.room_type() == Tiers.BOSS:
 				break
 			(next[0] as Door).entered.emit((next[0] as Door).kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 		check(shown, "control: seed %d shows the Night shift's door" % seed)
 	return true

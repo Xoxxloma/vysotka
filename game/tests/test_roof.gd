@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_roof"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const C := &"creep"
@@ -107,7 +108,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door")
 	return false
@@ -190,7 +191,7 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check(_director.basement_exit() != null, "the way up by E")
 	check_eq(_director.board_set(), &"STAIRS", "the stairs' notices")
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "the roof")
 	check_eq(_director.run.room, 1, "its room 1")
 	check(_director.is_last_boss(), "§8ф the run's last boss")

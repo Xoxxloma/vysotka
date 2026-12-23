@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_room_fade"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const C := &"creep"
 const B := &"brute"
 const S := &"support"
@@ -92,6 +93,7 @@ func _to_the_doors() -> int:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	await _clear_room()
 	for step in 60:
 		if not _open_doors().is_empty():

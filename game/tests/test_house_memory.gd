@@ -226,6 +226,8 @@ func test_a_fork_of_two_gives_both_doors_to_the_other_paths() -> bool:
 func test_the_summary_over_room_1_and_first_on_its_boards() -> bool:
 	_knob(&"house/enabled", 1.0)
 	_knob(&"run/tiers", 1.0)
+	# §8ц.8 a run without the shelter (its door's summary: test_the_summary_at_the_shelter_s_door).
+	_knob(&"run/basement", 0.0)
 	HouseMemory.wipe()
 	HouseMemory.keep_run(_run({"1": {"vent": 3}}, {}))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 2802)

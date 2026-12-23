@@ -2,6 +2,7 @@
 ## once, a decree out of the tree frees what it holds, the director's end of a decree
 ## (Decree.drop) leaves nothing hanging.
 extends TestCase
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 const LAYOUT_SIZE := Vector2(16.0, 12.0)
 
@@ -87,6 +88,7 @@ func test_the_director_s_end_leaves_nothing_hanging() -> bool:
 	add_node(scene)
 	await physics_frames(4)
 	var director := scene.get(&"director") as RunDirector
+	await RunSteps.out_of_basement(director)
 	var waited := 0
 	while director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)

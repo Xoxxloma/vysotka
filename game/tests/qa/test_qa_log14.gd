@@ -105,8 +105,9 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 			check_eq(int(recorded.get(k, 0)), int(kills[k]), "§8ж.6 %s: %s killed" % [label, k])
 		check_eq(_sum(recorded), _sum(kills), "§8ж.6 %s: the kills in all" % label)
 		check(float(record.get("duration_sec", -1.0)) > 0.0, "§8ж.6 %s: its time" % label)
-		# No harm in this walk: what came back between entry and exit is the nanorem's.
-		check_near(float(record.get("nanorem_healed", -1.0)), hp_exit - LOW, "§8ж.6 %s: what «Нанорем» gave back (from %.0f to %.2f)" % [label, LOW, hp_exit], 0.6)
+		# No harm in this walk: what came back between entry and exit is the nanorem's - to the record's exit, which
+		# closes as the next room begins (past the door's dark, §8ю.4), not as this test read his health.
+		check_near(float(record.get("nanorem_healed", -1.0)), float(record.get("hp_exit", -1.0)) - LOW, "§8ж.6 %s: what «Нанорем» gave back (from %.0f to %.2f)" % [label, LOW, hp_exit], 0.6)
 	tree.physics_frame.disconnect(watch)
 	check(rooms_checked >= 3, "control: fighting rooms' records checked: %d" % rooms_checked)
 	var tier := _tier()

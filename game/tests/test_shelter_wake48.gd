@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const WALK_FRAMES := 12
 
 var _scene: Node
@@ -38,7 +39,7 @@ func _main() -> RunDirector:
 func _after_a_death() -> RunDirector:
 	var director := await _main()
 	director.ctx.talks.on_exit_asked()
-	await physics_frames(3)
+	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
 	var player: Player = _scene.get(&"player")
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))

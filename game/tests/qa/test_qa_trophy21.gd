@@ -45,8 +45,8 @@ func _trophy_after_her(seconds: float) -> bool:
 	return director.call(&"trophy_pickup") != null
 
 
-## 1: two tiers - the Trio is not the last boss: her trophy lies there; one tier - she is the
-## run's last: none.
+## 1: two tiers - the Trio is not the last boss: her trophy lies there; one tier and no roof - she is
+## the run's last: none.
 func test_a_trophy_only_while_the_run_goes_on() -> bool:
 	_fresh(2)
 	await start_main(21901, AT_BOSS.merged({&"run/tiers": 2.0}, true))
@@ -57,7 +57,8 @@ func test_a_trophy_only_while_the_run_goes_on() -> bool:
 	await finish()
 	_done()
 	_fresh(1)
-	await start_main(21902, AT_BOSS.merged({&"run/tiers": 1.0}, true))
+	# §8ф.1 `run/roof` 0: no roof past the one tier - she is the run's last boss.
+	await start_main(21902, AT_BOSS.merged({&"run/tiers": 1.0, &"run/roof": 0.0}, true))
 	no_hit_stop()
 	catch_restarts()
 	check(bool(director.call(&"is_last_boss")), "control: one tier - the Trio the run's last boss")

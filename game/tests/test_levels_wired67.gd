@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_levels_wired67"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
 const META := "user://test_levels_wired67_meta.cfg"
@@ -41,6 +42,7 @@ func _main(seed: int) -> void:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	await RunSteps.out_of_basement(_director)
 
 
 func _overlay() -> RunOverlay:

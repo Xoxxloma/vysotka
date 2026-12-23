@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_tier4_run105"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HEAVY := preload("res://run/decrees/heavy.gd")
 const SUMMARY := preload("res://run/run_summary.gd")
 ## Tier 4's multipliers.
@@ -86,7 +87,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door")
 	return false
@@ -257,7 +258,7 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	check_eq(_director.board_set(), &"T4_STAIRS", "tier 4's hall of arrival's notices")
 	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], HP, "its numbers on")
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 4, "tier 4")
 	check_eq(_director.run.room, 1, "its room 1")
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")

@@ -252,7 +252,8 @@ func test_the_music_by_its_place() -> bool:
 		["a fighting room of tier 1 out of a fight", false, {"type": Tiers.FIGHT, "level": 1}, &""],
 		["a fight of tier 1", true, {"type": Tiers.FIGHT, "level": 1}, MusicDirector.FIGHT],
 		["a fight of tier 2", true, {"type": Tiers.FIGHT, "level": 2}, MusicDirector.FIGHT_2],
-		["a fight on the roof", true, {"type": Tiers.FIGHT, "level": 3}, MusicDirector.FIGHT_2],
+		# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
+		["a fight on the roof", true, {"type": Tiers.FIGHT, "level": Tiers.count() + 1}, MusicDirector.FIGHT_2],
 		["the Trio's fight", true, {"type": Tiers.BOSS, "level": 1}, MusicDirector.TRIO],
 		["the Brigade's fight", true, {"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}, MusicDirector.BRIGADE],
 	]

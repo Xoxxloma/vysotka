@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const FALL := 25.0
+const SOFT_FALL := 10.0
 ## The long dash: as long as the line over the pit needs (its body CLEAR past it), at most this.
 const LONG_MAX := 8.0
 ## His start short of the pit's edge: the long dash and the push (his body 0.4 clear of it), the short dash.
@@ -41,6 +42,12 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await open_room()
 	_listen()
 	await physics_frames(2)
+
+
+## Rules §2.13: a fall costs 25; §8ят.2: 10 in a soft room of tier 1 (`tier/soft_fall`) - the run's first rooms,
+## so the grey room staged over room 1 is one by the game's defaults.
+func _fall_cost() -> float:
+	return SOFT_FALL if director.room_info().get("soft", 0) == 1 else FALL
 
 
 func _listen() -> void:
@@ -94,7 +101,7 @@ func test_the_dash_over_the_shaft_lands_past_it_or_falls_where_it_ends() -> bool
 	var before := falls.size()
 	await _dash(Vector3.FORWARD)
 	check_eq(falls.size() - before, 1, "§2.13 a long dash stopped by the wall over the shaft: he falls")
-	check_near(hp - player.health.hp, FALL, "§2.13 for 25", 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "§2.13 for 25 (§8ят.2 10 in a soft room)", 0.001)
 	_check_back(start, Vector3.FORWARD, shaft.end.y, "§2.13 the dash into the wall over the shaft")
 	await finish()
 	return true
@@ -303,7 +310,7 @@ func _short_dash_falls(line: Array, what: String) -> void:
 	var before := falls.size()
 	await _dash(dir)
 	check_eq(falls.size() - before, 1, "%s: a dash of %.1f m that ends %.1f m into the pit: he falls" % [what, _reach(), _reach() - near])
-	check_near(hp - player.health.hp, FALL, "%s: for 25" % what, 0.001)
+	check_near(hp - player.health.hp, _fall_cost(), "%s: for 25 (§8ят.2 10 in a soft room)" % what, 0.001)
 	_check_back(start, dir, _edge_at(start, dir, near), what)
 
 

@@ -4,6 +4,7 @@ extends TestCase
 
 const SOURCE := &"test_heal_sign87"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HEAL_SIGN := preload("res://ui/heal_sign.gd")
 const HUD_SIGNS := preload("res://ui/hud_signs.gd")
@@ -54,6 +55,7 @@ func _run(steps: Dictionary) -> void:
 	_director.setup(arena, _player, waves, scenes)
 	_director.begin(8787)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 
 
 func _hit(amount: float) -> HitInfo:

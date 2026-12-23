@@ -52,7 +52,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 	await physics_frames(4)
 	if director.on_stairs():
 		director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await room_built()
 	var room := 0
 	for index in director.plan().size():
 		if director.plan().type_of(index + 1) == Tiers.EVENT:

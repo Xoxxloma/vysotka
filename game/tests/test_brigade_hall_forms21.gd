@@ -13,6 +13,7 @@ const NEAR := 1.0
 const NEAR_SHARE := 0.9
 const STRETCH_MOST := 1.2
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -47,6 +48,7 @@ func _enter() -> Brigade:
 	_director.setup(_arena, _hero, _waves)
 	_director.begin(4141)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	_director.ctx.rooms.enter_tier(2, true)
 	await physics_frames(10)
 	# A stand-in hero that never stops a worker.

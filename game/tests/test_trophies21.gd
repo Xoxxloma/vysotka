@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_trophies21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -223,12 +224,12 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	if door == null:
 		return true
 	door.entered.emit(door.kind)
-	await physics_frames(2)
+	await RunSteps.room_built(_director)
 	check(_captions.has(Strings.of(RunDirector.CAPTION_TROPHY_LEFT)), "§8щ.1 (the lead) «Трофей не взят»")
 	check(_director.run.level == 1 and _director.state == RunDirector.State.CLEARED, "the hero still in her room")
 	check(door.is_open(), "the door open again")
 	door.entered.emit(door.kind)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 2, "once: pushed into again, the door lets him go - the trophy left behind")
 	return true
 
@@ -270,7 +271,7 @@ func test_her_four_then_her_slot_no_chamber() -> bool:
 	var door := _open_door()
 	if door != null:
 		door.entered.emit(door.kind)
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 		check_eq(_director.run.level, 2, "nothing left behind: the door lets him go at once")
 	return true
 

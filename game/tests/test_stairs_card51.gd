@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_stairs_card51"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
@@ -61,7 +62,7 @@ func _to_the_stairs(seed: int) -> void:
 		if door.is_open():
 			door.entered.emit(door.kind)
 			break
-	await physics_frames(5)
+	await RunSteps.room_built(_director)
 	check(_director.on_stairs(), "control: her door - the stairs")
 
 
@@ -109,7 +110,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	check_eq(_director.taken_upgrades().size(), before + 1, "the run's cards one more")
 	# The way up: the tier's room 1.
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(5)
+	await RunSteps.room_built(_director)
 	check_eq([_director.run.level, _director.run.room], [2, 1], "task 51.7: the stairs' way up - tier 2's room 1")
 	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	check(_director.get_upgrade_pickups().is_empty(), "a card left on the stairs is gone with them")

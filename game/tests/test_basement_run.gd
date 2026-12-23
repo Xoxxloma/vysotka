@@ -4,6 +4,7 @@
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const META := "user://test_basement_run_meta.cfg"
 const SOURCE := &"test_basement_run"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -153,7 +154,7 @@ func test_out_by_e_at_its_door_the_first_room() -> bool:
 	var on_door := func(kind: StringName) -> void: taken.append(kind)
 	Events.door_taken.connect(on_door)
 	await _tap(&"interact")
-	await physics_frames(2)
+	await RunSteps.room_built(_director)
 	Events.door_taken.disconnect(on_door)
 	check_eq(_director.run.room, 1, "§8к.5 E leads to the tier's first room")
 	check_eq(_director.state, RunDirector.State.FIGHT, "its fight")

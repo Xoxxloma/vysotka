@@ -46,8 +46,11 @@ func test_a_listed_file_runs_under_the_legacy_pins_and_gives_them_back() -> bool
 	listed.pin()
 	for key: StringName in before:
 		check_near(Tuning.base(key, 0.0), expected[key], "%s pinned for %s" % [key, path])
-	check_eq(Tiers.count(), clampi(roundi(expected[&"run/tiers"]), 1, Tiers.MOST), "the run's tiers under the pins")
-	check_eq(Decree.enabled(), expected[&"decree/enabled"] >= 0.5, "decrees under the pins")
+	# A knob the pins no longer hold (§8.2: the list only shrinks) is the game's under them too.
+	var tiers: float = expected.get(&"run/tiers", Tuning.default_of(&"run/tiers"))
+	var decrees: float = expected.get(&"decree/enabled", Tuning.default_of(&"decree/enabled"))
+	check_eq(Tiers.count(), clampi(roundi(tiers), 1, Tiers.MOST), "the run's tiers under the pins")
+	check_eq(Decree.enabled(), decrees >= 0.5, "decrees under the pins")
 	listed.unpin()
 	for key: StringName in before:
 		check_near(Tuning.base(key, 0.0), before[key], "%s back after %s" % [key, path])

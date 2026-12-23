@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_roof_show"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const PlayerStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -64,7 +65,7 @@ func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
 	_director.begin(seed)
 	await physics_frames(3)
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(3)
+	await RunSteps.room_built(_director)
 
 
 func test_the_entrance_holds_the_fight_till_its_line_ends() -> bool:

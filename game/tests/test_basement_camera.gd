@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const RIG_SCENE := preload("res://camera/camera_rig.tscn")
 const SOURCE := &"test_basement_camera"
 
@@ -57,7 +58,7 @@ func test_nearer_in_the_basement_and_far_again_out_of_it() -> bool:
 	Input.action_press(&"interact")
 	await physics_frames(2)
 	Input.action_release(&"interact")
-	await frames(5)
+	await RunSteps.room_built(director)
 	check_eq(director.run.room, 1, "control: up into room 1")
 	check(not rig.close, "out of the basement the fight's distance again")
 	return true

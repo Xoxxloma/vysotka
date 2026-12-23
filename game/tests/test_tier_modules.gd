@@ -361,6 +361,8 @@ func _build_shop(scrap: int) -> void:
 	await _build()
 	MetaStore.add_scrap(scrap)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
+	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	_climbs = []
 	_bought = []
 	_director.before_climb_offered.connect(func(have: int, module_price: int, hp_price: int) -> void: _climbs.append([have, module_price, hp_price]))
@@ -497,6 +499,8 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	screen.bind(_director)
 	MetaStore.add_scrap(30)
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
+	# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
+	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	_director.begin(6010)
 	await physics_frames(1)
 	check(screen.visible, "§8а.14а opens on the director's offer")

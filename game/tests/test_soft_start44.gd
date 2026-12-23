@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOFT := preload("res://run/soft_start.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SEEDS := 50
 const MILD: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT]
@@ -215,7 +216,7 @@ func _next_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door after room %d" % _director.run.room)
 	return false

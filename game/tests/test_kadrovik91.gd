@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const SHEET := preload("res://enemies/kadr_sheet.gd")
@@ -183,7 +184,7 @@ func test_his_fall_clears_his_hall_and_nothing_of_his_reaches_the_roof() -> bool
 		if door.is_open():
 			door.entered.emit(door.kind)
 			break
-	await physics_frames(5)
+	await RunSteps.room_built(_director)
 	check(_director.on_stairs() and _director.on_roof(), "control: the roof's stairs")
 	check(not _any_kadrovik(), "§8яэ.4 (91): none of him, his desk, on the roof's stairs")
 	return true

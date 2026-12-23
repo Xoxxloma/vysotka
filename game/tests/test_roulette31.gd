@@ -4,6 +4,7 @@
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
 ## A decree's name, sign and amber (§8ям.2-3).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
@@ -43,6 +44,7 @@ func _fight() -> RunDirector:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
+	await RunSteps.out_of_basement(_director)
 	var waited := 0
 	while _director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)

@@ -4,6 +4,7 @@
 extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_music_rooms52"
 const LOG_DIR := "user://test_music_rooms52"
 const LENGTH := 75.0
@@ -221,7 +222,7 @@ func _next_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	failures.append("no open door after room %d" % _director.run.room)
 	return false
@@ -236,6 +237,7 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 	await frames(1)
 	_director.begin(520021)
 	await physics_frames(3)
+	await RunSteps.out_of_basement(_director)
 	var track: StringName = _director.room_info().get("music", &"")
 	check(MusicVariants.TIER_1.has(track), "control: tier 1's track (`%s`)" % track)
 	var named: Array[float] = []

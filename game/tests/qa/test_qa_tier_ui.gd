@@ -33,6 +33,9 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 	var forks_seen := 0
 	for room in 12:
 		await physics_frames(3)
+		# §8с.2: past her the stairs up to the next tier - the walk is tier 1's.
+		if director.on_stairs():
+			break
 		var info: Dictionary = director.call(&"room_info")
 		var text := String(hud.call(&"get_room_text"))
 		var mark := "%d/%d" % [int(info.get("tier_room", 0)), int(info.get("tier_rooms", 0))]

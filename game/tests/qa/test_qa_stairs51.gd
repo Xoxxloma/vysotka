@@ -111,7 +111,7 @@ func _up_the_stairs() -> bool:
 	var until := clock.now + 3.0
 	while bool(director.call(&"on_stairs")) and clock.now < until:
 		await physics_frames(1)
-	await physics_frames(5)
+	await room_built()
 	return not bool(director.call(&"on_stairs"))
 
 

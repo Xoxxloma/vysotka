@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_neighbour_tour37"
 const MAIN_SCENE := preload("res://main.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const TIER_1: Array[StringName] = [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.RADIO, ResidentEvents.GRANNY]
 const TIER_2: Array[StringName] = [ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER, ResidentEvents.OFF_SHIFT, ResidentEvents.STRAY_THING]
 
@@ -65,7 +66,7 @@ func _room_now() -> Array:
 ## Out by «Дальше».
 func _next() -> void:
 	_director.ctx.doors.on_door_entered(Door.KIND_NEXT)
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 
 
 ## E by the resident: the lines he opens with.

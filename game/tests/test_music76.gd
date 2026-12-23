@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_music76"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SEEDS := 60
 const OUT := 3.1
 const PLAIN := &"tier3_fight"
@@ -350,7 +351,7 @@ func _take_door() -> bool:
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
-			await physics_frames(3)
+			await RunSteps.room_built(_director)
 			return true
 	return false
 
@@ -371,7 +372,7 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 	await physics_frames(3)
 	if _director.on_stairs():
 		_director.basement_talk().exit_asked.emit()
-		await physics_frames(4)
+		await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")
 	var seen := {"plain": 0, "crowd": 0, "chief": 0}
 	var plain: StringName = _director.run.music.get(3, &"")

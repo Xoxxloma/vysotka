@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_style_runs63"
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 ## The choices a style's check counts over (the rules: 200).
 const DRAWS := 200
@@ -222,7 +223,7 @@ func test_any_style_as_before() -> bool:
 	return true
 
 
-## A real director with its room (no shelter: run/basement 0, lay_meta before room 1).
+## A real director with its room (rules §8л.1: the purchases laid at the shelter's door, before room 1).
 func _stage() -> void:
 	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -244,18 +245,20 @@ func _stage() -> void:
 	_director.setup(arena, player, waves, scenes)
 
 
-## §8яс.17: the director fixes the chosen style in a run before its first room
-## (no shelter: run/basement 0); a new run takes the choice as it is then.
+## §8яс.17: the director fixes the chosen style in a run before its first room (as it leaves the
+## shelter, §8з.3); a new run takes the choice as it is then.
 func test_the_director_fixes_it_for_the_run() -> bool:
 	_stage()
 	Settings.set_run_style(Styles.PSYCH)
 	_director.begin(4242)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check_eq(_director.run.style_only, Styles.PSYCH, "§8яс.17 the run of «Любитель хрома»")
 	Settings.set_run_style(Styles.HEAVY)
 	check_eq(_director.run.style_only, Styles.PSYCH, "§8яс.17 chosen mid-run: this run's stays")
 	_director.begin(4243)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check_eq(_director.run.style_only, Styles.HEAVY, "§8яс.17 the next run's the new one")
 	return true
 
@@ -304,6 +307,7 @@ func test_a_style_run_buys_the_preset() -> bool:
 		Settings.set_run_style(Styles.SHOOTER)
 		_director.begin(6300 + save.size())
 		await physics_frames(2)
+		await RunSteps.out_of_basement(_director)
 		check_eq(MetaStore.all_steps(), wanted, "§8яс.24 the preset's purchases over the save %s" % [save])
 		check_eq(MetaPerks.steps_acting(&"health"), 4, "«Здоровье» 4 acts")
 		check_eq(MetaPerks.steps_acting(&"reroll"), 0, "nothing of tier 2 («Переброс»)")
@@ -327,12 +331,14 @@ func test_any_style_buys_the_save() -> bool:
 	Settings.set_run_style(Styles.HEAVY)
 	_director.begin(6310)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
 	_director.ctx.talks.start_basement()
 	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
 	Settings.set_run_style(&"")
 	_director.begin(6311)
 	await physics_frames(2)
+	await RunSteps.out_of_basement(_director)
 	check(not MetaStore.preset_on(), "§8яс.24 «любой»: no preset")
 	check_eq(MetaStore.all_steps(), {&"health": 1, &"fists": 3} as Dictionary[StringName, int], "the save's purchases")
 	check(META_PRESETS.name_now() != META_PRESETS.STYLE_RUN_NAME, "the header's meta_preset not «средняя»")

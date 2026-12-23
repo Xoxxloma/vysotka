@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_roof_fight"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const C := &"creep"
 const B := &"brute"
@@ -93,7 +94,7 @@ func _on_the_roof(seed: int) -> void:
 	await physics_frames(3)
 	check(_director.on_stairs() and _director.on_roof(), "control: the roof's stairs")
 	_director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(_director)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: the roof's fight")
 
 
@@ -233,7 +234,7 @@ func test_the_stairs_rest_caption_ends_at_the_stairs() -> bool:
 	check_eq(overlay.hud.get_room_text(), "Лестница на крышу", "§8ф the stairs' line")
 	check(overlay.hud.shot_caption.shown_text().begins_with("ОТДЫХ"), "control: the rest's caption: %s" % overlay.hud.shot_caption.shown_text())
 	director.basement_talk().exit_asked.emit()
-	await physics_frames(4)
+	await RunSteps.room_built(director)
 	check_eq(director.run.room, 1, "the roof")
 	check(not overlay.hud.shot_caption.shown_text().begins_with("ОТДЫХ"), "the rest's caption ended at the stairs: %s" % overlay.hud.shot_caption.shown_text())
 	check(overlay.hud.get_room_text().begins_with("Крыша"), "§8ф the roof's line: %s" % overlay.hud.get_room_text())

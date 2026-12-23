@@ -3,6 +3,7 @@
 extends TestCase
 
 const CAMERA_VIEW := preload("res://core/camera_view.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 ## The window of the game (project.godot, display/window/size).
 const SCREEN := Vector2i(1600, 900)
@@ -25,6 +26,7 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	check_eq(Vector2i(tree.root.get_visible_rect().size), SCREEN, "control: the screen of the game")
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
@@ -76,6 +78,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
 	var rig: CameraRig = scene.get(&"camera_rig")
@@ -129,6 +132,7 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
+	await RunSteps.out_of_basement(scene.get(&"director") as RunDirector)
 	var arena: Arena = scene.get(&"arena")
 	var player: Player = scene.get(&"player")
 	var rig: CameraRig = scene.get(&"camera_rig")
