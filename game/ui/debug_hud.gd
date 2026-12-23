@@ -98,6 +98,8 @@ const KNOB_TABLES: Array[String] = [
 ]
 ## Not the root's scripts (the playground's, the range's) nor the art tests'.
 const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
+## How many scripts deep knob_tables_of follows the constants: a class -> its tier's dress -> the dress's hazards.
+const KNOB_HOPS := 3
 static var _every_knob_registered: bool = false
 
 ## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
@@ -219,12 +221,21 @@ static func register_every_knob() -> int:
 	return Tuning.keys().size() - before
 
 
-## The knob tables (KNOB_TABLES) of `script` and of the scripts it holds as constants (its preloads).
+## The knob tables (KNOB_TABLES) of `script` and of the scripts its constants name, up to KNOB_HOPS scripts deep:
+## a preload, or a script's path in a registry's row (ModuleDb's effects, RoomThings, TierDef's dress).
 static func knob_tables_of(script: Script) -> Array[Dictionary]:
 	var scripts: Array[Script] = [script]
-	for value: Variant in script.get_script_constant_map().values():
-		if value is Script and not scripts.has(value):
-			scripts.append(value)
+	var next: Array[Script] = [script]
+	for _hop in KNOB_HOPS:
+		var found: Array[Script] = []
+		for each in next:
+			for value: Variant in each.get_script_constant_map().values():
+				_scripts_named(value, found)
+		next = []
+		for each in found:
+			if not scripts.has(each):
+				scripts.append(each)
+				next.append(each)
 	var out: Array[Dictionary] = []
 	for each in scripts:
 		var constants := each.get_script_constant_map()
@@ -233,6 +244,25 @@ static func knob_tables_of(script: Script) -> Array[Dictionary]:
 			if table is Dictionary:
 				out.append(table)
 	return out
+
+
+## The scripts `value` names into `into`: a script, a res:// path of one, or those in an Array's items or a
+## Dictionary's values.
+static func _scripts_named(value: Variant, into: Array[Script]) -> void:
+	if value is Script:
+		into.append(value)
+	elif value is String or value is StringName:
+		var path := str(value)
+		if path.begins_with("res://") and path.ends_with(".gd") and ResourceLoader.exists(path):
+			var script := load(path) as Script
+			if script != null:
+				into.append(script)
+	elif value is Array:
+		for each: Variant in value:
+			_scripts_named(each, into)
+	elif value is Dictionary:
+		for each: Variant in (value as Dictionary).values():
+			_scripts_named(each, into)
 
 
 ## True while the mouse is over the open panel.

@@ -40,6 +40,17 @@ func test_every_knob_table_reaches_the_panel_through_a_preload_too() -> bool:
 	return true
 
 
+## A registry's row names its script by path (ModuleDb's effects, TierDef's dress): their tables reach the panel
+## too, and the scripts those preload (the palace's dress -> its hazards).
+func test_a_script_named_by_path_in_a_row_reaches_the_panel() -> bool:
+	var module_keys := _keys_of(DebugHud.knob_tables_of(ModuleDb))
+	check(module_keys.has(&"mod/ram_damage"), "the ram's knobs through ModuleDb's row")
+	check(module_keys.has(&"module/harpoon/damage"), "the harpoon's knobs through ModuleDb's row")
+	var tier_keys := _keys_of(DebugHud.knob_tables_of(TierDef))
+	check(tier_keys.has(&"t4/chandelier_damage"), "the palace's hazards through its dress")
+	return true
+
+
 func _keys_of(tables: Array[Dictionary]) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for table in tables:
