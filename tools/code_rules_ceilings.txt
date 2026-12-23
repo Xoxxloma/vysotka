@@ -2286,7 +2286,7 @@ pub-size | game/enemies/boss.gd | 36 | game-developer | step 3
 pub-size | game/enemies/brigade.gd | 54 | game-developer | step 1
 pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
-pub-size | game/run/decree.gd | 48 | game-developer | step 3
+pub-size | game/run/decree.gd | 47 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 35 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 49 | game-developer | step 3
 pub-size | game/run/director/talks.gd | 31 | game-developer | step 3
@@ -2608,12 +2608,9 @@ tick-search | game/ui/hud_dial.gd | 1 | game-developer-3 | step 5
 tick-search | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
 tier-compare | game/audio/audio_director.gd | 2 | game-developer | step 5
 tier-compare | game/drum/module_levels.gd | 2 | game-developer | step 2
-tier-compare | game/run/archive.gd | 1 | game-developer | step 3
-tier-compare | game/run/brute_share.gd | 1 | game-developer | step 3
 tier-compare | game/run/house_stage.gd | 1 | game-developer | step 3
 tier-compare | game/run/run_log_choices.gd | 1 | game-developer | step 3
 tier-compare | game/run/upgrades.gd | 3 | game-developer | step 3
 tier-compare | game/ui/card_level.gd | 2 | game-developer-3 | step 5
-tier-compare | game/ui/perk_shop_screen.gd | 1 | game-developer-3 | step 5
 tuning-flag | game/run/cards/shooter.gd | 1 | game-developer | step 3
 tuning-flag | game/run/upgrades.gd | 2 | game-developer | step 3

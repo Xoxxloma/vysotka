@@ -27,11 +27,6 @@ const RUSH := &"rush"
 ## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а,
 ## then §8яэ's (7-11).
 const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
-## Rules §8ям, §8ям.12а, §8яэ.3: the tier each one is open from.
-const FROM_TIER: Dictionary[StringName, int] = {
-	CAPITAL: 1, CROWDING: 1, FLOOD: 2, ROULETTE: 2, JOG: 2, HEAVY: 1,
-	APPOINTMENT: 3, AUDIT: 3, SILENCE: 3, RUSH: 3, OVERTIME: 3,
-}
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
@@ -134,27 +129,22 @@ static func forced() -> StringName:
 	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
 
 
-## `decree` is open on `tier` (FROM_TIER).
-static func opens_on(decree: StringName, tier: int) -> bool:
-	return FROM_TIER.has(decree) and tier >= FROM_TIER[decree]
-
-
-## The decrees open on `tier` whose scripts are there, in ORDER - the plan's; a tier with its own
-## (TierDef.decrees: §8яэ.3 tier 3's five, never below it; tier 4's the old six) only those.
+## The decrees open on `tier` whose scripts are there, in ORDER - the plan's (TierDef.decrees: §8ям.1 tier 1's three,
+## tier 2's six; §8яэ.3 tier 3's five, never below it; tier 4's the old six).
 static func open_on(tier: int) -> Array[StringName]:
 	var own := Tiers.def(tier).decrees
 	var out: Array[StringName] = []
 	for decree in ORDER:
-		if opens_on(decree, tier) and exists(decree) and (own.is_empty() or own.has(decree)):
+		if own.has(decree) and exists(decree):
 			out.append(decree)
 	return out
 
 
 ## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
-## `decree/per_tier`; a tier with its own decrees its t<N>/decrees (t3/decrees, t4/decrees).
+## `decree/per_tier`; a tier with its own number (TierDef.decrees_own_count) its t<N>/decrees (t3/decrees, t4/decrees).
 static func per_tier(tier: int) -> int:
 	var def := Tiers.def(tier)
-	return roundi(def.knob("decrees") if not def.decrees.is_empty() else tuned(&"decree/per_tier"))
+	return roundi(def.knob("decrees") if def.decrees_own_count else tuned(&"decree/per_tier"))
 
 
 ## §8ям.1: no two decrees in a row, never the tier's first fighting room - but on
@@ -186,7 +176,7 @@ static func take_fitting(ids: Array[StringName], type: StringName) -> StringName
 
 ## `decree`'s script is there (a test's own, or SCRIPT_PATH's).
 static func exists(decree: StringName) -> bool:
-	if decree == &"" or not FROM_TIER.has(decree):
+	if decree == &"" or not ORDER.has(decree):
 		return false
 	return scripts.has(decree) or ResourceLoader.exists(SCRIPT_PATH % decree)
 

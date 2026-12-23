@@ -74,7 +74,7 @@ func _room(type: StringName, crowd: bool, more: Dictionary = {}) -> RoomInfo:
 func test_tier_3_s_tracks_and_the_bosses_themes_are_there_looped_and_at_the_fight_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 	check_eq(MusicVariants.of_tier(3), [PLAIN, INDUSTRIAL, CLOCKWORK] as Array[StringName], "§13.11 (76.2, 76.5) tier 3's three, tier3_fight first")
-	check_eq(MusicVariants.of_tier(3)[0], MusicDirector.FIGHT_3, "MusicDirector's FIGHT_3 the same")
+	check_eq(MusicVariants.of_tier(3)[0], Tiers.def(3).music, "tier 3's TierDef.music its set's first")
 	check(MusicVariants.added().has(INDUSTRIAL) and MusicVariants.added().has(CLOCKWORK), "§13.11 (76.5) both of tier 3's others among the added")
 	for id: StringName in [PLAIN, INDUSTRIAL, CLOCKWORK, KADROVIK, CHIEF]:
 		check(MusicDirector.all_tracks().has(id), "`%s` among the tracks that may sound" % id)
@@ -197,18 +197,18 @@ func test_the_kadrovik_and_the_chief_their_own_themes() -> bool:
 	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, false, {"chief": false})), PLAIN, "another elite room of tier 3: a fight, tier3_fight")
 	check_eq(MusicDirector.track_for(false, false, null, _room(Tiers.ELITE, false, {"chief": true})), &"", "his room out of the fight: none")
 	# The other bosses as they were.
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})), MusicDirector.TRIO, "the Triple-Faced: hers")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})), &"trio_boss", "the Triple-Faced: hers")
 	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID})), MusicDirector.BRIGADE, "the Brigade: its")
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})), MusicDirector.FIGHT_2, "tier 2's stand-in: tier2_fight")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})), &"tier2_fight", "tier 2's stand-in: tier2_fight")
 	# The roof past three tiers (run/roof 1: level 4) and its stairs: tier 2's, as before.
 	_knob(&"run/roof", 1.0)
 	var roof_level := Tiers.roof_level()
 	check_eq(roof_level, 4, "control: the roof is level 4 past three tiers")
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": roof_level, "type": Tiers.BOSS, "layout": &"roof"})), MusicDirector.FIGHT_2, "the roof: tier2_fight, as before")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": roof_level, "type": Tiers.BOSS, "layout": &"roof"})), &"tier2_fight", "the roof: tier2_fight, as before")
 	check_eq(MusicVariants.of_tier(roof_level), MusicVariants.TIER_2, "the roof's stairs: tier 2's tracks, as before")
 	# Two tiers only (run/tiers 2): level 3 is the roof's - no Kadrovik there.
 	_knob(&"run/tiers", 2.0)
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": &"roof"})), MusicDirector.FIGHT_2, "run/tiers 2: level 3's boss room the roof's, tier2_fight")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": &"roof"})), &"tier2_fight", "run/tiers 2: level 3's boss room the roof's, tier2_fight")
 	check_eq(MusicVariants.of_tier(3), MusicVariants.TIER_2, "run/tiers 2: level 3 is the roof's, tier 2's tracks")
 	return true
 

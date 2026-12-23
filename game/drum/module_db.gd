@@ -230,7 +230,7 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 ## all passive (is_passive), each in its boss's slot of the drum outside the chambers (Drum.take_trophy), at
 ## work while it is there (Trophies); none fires, none misfires. Never in an elite's offer or the loot; a
 ## boss's four after its fall (trophies_of_tier: all four shown), one taken.
-## "boss": whose - TROPHY_BOSSES by the tier.
+## "boss": whose - its id (BossDef.id; a tier's boss: TierDef.tier_boss).
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
 		"text": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней."},
@@ -258,9 +258,6 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"personal_file", "title": "Личное дело", "short": "Дело", "boss": &"kadrovik",
 		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
 ]
-## The boss of a tier whose trophies its fall gives (§8щ.1); its tier less one is its slot of the drum
-## (§8яф.2: tier 4 has no boss yet - its slot closed; §8яф.22: the Kadrovik's opens the third).
-const TROPHY_BOSSES: Dictionary[int, StringName] = {1: &"trio", 2: &"brigade", 3: &"kadrovik"}
 
 ## The active augments (rules §8б.8): the modules a choice of an augment offers.
 const AUGMENT_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime", &"rail", &"harpoon", &"white_noise"]
@@ -365,25 +362,30 @@ static func trophy_ids(boss: StringName) -> Array[StringName]:
 	return out
 
 
-## The trophies the boss of tier `level` gives (none for a tier without them).
+## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them).
 static func trophies_of_tier(level: int) -> Array[StringName]:
-	return trophy_ids(TROPHY_BOSSES.get(level, &""))
+	var boss := TierDef.tier_boss(level)
+	return trophy_ids(boss.id) if boss != null else ([] as Array[StringName])
 
 
-## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's, tier 1's the first (0); -1 for
-## no trophy.
+## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's tier's less one, tier 1's the first (0);
+## -1 for no trophy.
 static func trophy_slot(id: StringName) -> int:
 	for row in TROPHY_ROWS:
 		if row["id"] == id:
-			var tier: Variant = TROPHY_BOSSES.find_key(row["boss"])
-			return int(tier) - 1 if tier != null else -1
+			for tier: int in TierDef.TABLE:
+				var boss := TierDef.tier_boss(tier)
+				if boss != null and boss.id == row["boss"]:
+					return tier - 1
+			return -1
 	return -1
 
 
-## The boss whose trophy slot `slot` takes; &"" while the game has no boss of
-## that tier yet (the slot is closed).
+## The boss whose trophy slot `slot` takes (tier slot + 1's, TierDef.tier_boss); &"" while the game has no boss of
+## that tier with trophies yet (§8яф.2: the slot is closed).
 static func slot_boss(slot: int) -> StringName:
-	return TROPHY_BOSSES.get(slot + 1, &"")
+	var boss := TierDef.tier_boss(slot + 1)
+	return boss.id if boss != null and not trophy_ids(boss.id).is_empty() else &""
 
 
 ## The active augments' ids (rules §8б.8).

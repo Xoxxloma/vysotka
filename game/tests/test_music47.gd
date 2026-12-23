@@ -16,9 +16,17 @@ func _step(music: MusicDirector, seconds: float) -> void:
 	music.call(&"_process", seconds)
 
 
+## The director's own tracks, the tiers' first fight tracks and the bosses' own (MusicDirector.all_tracks but the
+## variants).
+static func _named() -> Array[StringName]:
+	var out: Array[StringName] = MusicDirector.TRACKS.duplicate()
+	out.append_array([&"tier1_fight", &"tier2_fight", &"tier3_fight", &"trio_boss", &"kadrovik_boss"] as Array[StringName])
+	return out
+
+
 func test_the_tracks_are_there_looped_on_the_music_bus() -> bool:
-	var made: Array[StringName] = [MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.FIGHT, MusicDirector.FIGHT_2]
-	for id: StringName in MusicDirector.TRACKS:
+	var made: Array[StringName] = [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight"]
+	for id: StringName in _named():
 		check(MusicDirector.is_there(id) or not made.has(id), "§13.11 `%s`: its MP3 (the author's pick)" % id)
 		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3 if MusicDirector.is_there(id) else null
 		if stream != null:
@@ -58,20 +66,20 @@ func test_a_fight_comes_in_with_its_waves_and_goes_after_the_clear() -> bool:
 	await frames(1)
 	Events.wave_started.emit(0, 3)
 	_step(music, 0.75)
-	check_eq(music.playing(), MusicDirector.FIGHT, "§13.11 the waves: tier1_fight")
+	check_eq(music.playing(), &"tier1_fight", "§13.11 the waves: tier1_fight")
 	check_near(MusicDirector.tuned(&"music/fade_in"), 1.5, "its come-in 1.5 s", 0.0001)
-	check_near(music.fade_of(MusicDirector.FIGHT), 0.5, "half in at 0.75 s", 0.01)
+	check_near(music.fade_of(&"tier1_fight"), 0.5, "half in at 0.75 s", 0.01)
 	_step(music, 1.0)
 	Events.wave_started.emit(1, 3)
 	_step(music, 0.1)
-	check_near(music.fade_of(MusicDirector.FIGHT), 1.0, "the next wave: on as it was", 0.001)
+	check_near(music.fade_of(&"tier1_fight"), 1.0, "the next wave: on as it was", 0.001)
 	Events.room_cleared.emit()
 	_step(music, 1.5)
 	check_eq(music.playing(), &"", "§13.11 the clear: going")
 	check_near(MusicDirector.tuned(&"music/fade_out"), 3.0, "its fade 3 s", 0.0001)
-	check_near(music.fade_of(MusicDirector.FIGHT), 0.5, "half out at 1.5 s", 0.01)
+	check_near(music.fade_of(&"tier1_fight"), 0.5, "half out at 1.5 s", 0.01)
 	_step(music, 1.6)
-	check(music.player_of(MusicDirector.FIGHT) == null, "out of the fight no music")
+	check(music.player_of(&"tier1_fight") == null, "out of the fight no music")
 	Events.wave_started.emit(0, 2)
 	_step(music, 1.0)
 	Events.tier_room_started.emit(Contracts.room({}))
@@ -87,8 +95,8 @@ func test_the_track_by_the_place() -> bool:
 	hall.id = &"pillar_hall_v2"
 	var tier_1 := Contracts.room({"level": 1, "type": Tiers.FIGHT, "layout": hall.id})
 	var tier_2 := Contracts.room({"level": 2, "type": Tiers.FIGHT, "layout": &"t2_foundry"})
-	check_eq(MusicDirector.track_for(false, true, hall, tier_1), MusicDirector.FIGHT, "§13.11 tier 1's fight")
-	check_eq(MusicDirector.track_for(false, true, hall, tier_2), MusicDirector.FIGHT_2, "tier 2's its own")
+	check_eq(MusicDirector.track_for(false, true, hall, tier_1), &"tier1_fight", "§13.11 tier 1's fight")
+	check_eq(MusicDirector.track_for(false, true, hall, tier_2), &"tier2_fight", "tier 2's its own")
 	check_eq(MusicDirector.track_for(false, false, hall, tier_1), &"", "out of a fight: none (the place's ambience)")
 	check_eq(MusicDirector.track_for(false, false, basement, Contracts.room({})), MusicDirector.SHELTER, "the basement: the shelter's calm")
 	check_eq(MusicDirector.track_for(false, false, hall, Contracts.room({"level": 1, "type": Tiers.EVENT})), MusicDirector.SHELTER, "a neighbour's room the same")
@@ -97,9 +105,9 @@ func test_the_track_by_the_place() -> bool:
 	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})
 	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID})
 	var stand_in := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})
-	check_eq(MusicDirector.track_for(false, true, hall, trio), MusicDirector.TRIO if MusicDirector.is_there(MusicDirector.TRIO) else MusicDirector.FIGHT, "the Triple-Faced")
-	check_eq(MusicDirector.track_for(false, true, hall, brigade), MusicDirector.BRIGADE if MusicDirector.is_there(MusicDirector.BRIGADE) else MusicDirector.FIGHT_2, "the Brigade")
-	check_eq(MusicDirector.track_for(false, true, hall, stand_in), MusicDirector.FIGHT_2, "tier 2's stand-in: the tier's")
+	check_eq(MusicDirector.track_for(false, true, hall, trio), &"trio_boss" if MusicDirector.is_there(&"trio_boss") else &"tier1_fight", "the Triple-Faced")
+	check_eq(MusicDirector.track_for(false, true, hall, brigade), MusicDirector.BRIGADE if MusicDirector.is_there(MusicDirector.BRIGADE) else &"tier2_fight", "the Brigade")
+	check_eq(MusicDirector.track_for(false, true, hall, stand_in), &"tier2_fight", "tier 2's stand-in: the tier's")
 	return true
 
 
@@ -112,7 +120,7 @@ func test_the_shelter_quiet_in_a_neighbour_s_room() -> bool:
 	check_near(music.player_of(MusicDirector.SHELTER).volume_db, MusicDirector.level_db(MusicDirector.SHELTER), "at its level (48.2)", 0.01)
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
-	check_eq(music.playing(), MusicDirector.FIGHT, "a fight there: the fight's")
+	check_eq(music.playing(), &"tier1_fight", "a fight there: the fight's")
 	return true
 
 
@@ -124,14 +132,14 @@ func test_the_pause_dips_it_12_db_and_the_drum_s_shot_never() -> bool:
 	await frames(1)
 	Events.wave_started.emit(0, 3)
 	_step(music, 2.0)
-	var player := music.player_of(MusicDirector.FIGHT)
-	var full := MusicDirector.level_db(MusicDirector.FIGHT)
+	var player := music.player_of(&"tier1_fight")
+	var full := MusicDirector.level_db(&"tier1_fight")
 	check_near(player.volume_db, full, "control: full", 0.01)
 	pause.set_paused(true)
 	_step(music, 0.1)
 	check_near(MusicDirector.tuned(&"music/pause_db"), -12.0, "§13.11 the pause: -12 dB", 0.0001)
 	check_near(player.volume_db, full - 12.0, "under the pause", 0.01)
-	check_eq(music.playing(), MusicDirector.FIGHT, "still on")
+	check_eq(music.playing(), &"tier1_fight", "still on")
 	pause.set_paused(false)
 	_step(music, 0.1)
 	check_near(player.volume_db, full, "back", 0.01)
@@ -175,7 +183,7 @@ func test_each_track_at_its_kind_s_loudness() -> bool:
 	check_near(MusicDirector.tuned(&"music/shelter_lufs"), -27.0, "the shelter's -27", 0.0001)
 	check_near(MusicDirector.tuned(&"music/menu_lufs"), -18.0, "the menu's -18", 0.0001)
 	check_near(MusicDirector.tuned(&"music/intro_lufs"), -18.0, "49 the prologue's -18, the menu's", 0.0001)
-	for id: StringName in MusicDirector.TRACKS:
+	for id: StringName in _named():
 		if not MusicDirector.is_there(id):
 			continue
 		check(own.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
@@ -185,5 +193,5 @@ func test_each_track_at_its_kind_s_loudness() -> bool:
 		elif id == MusicDirector.SHELTER:
 			kind = -27.0
 		check_near(float(own.get(id, 0.0)) + MusicDirector.level_db(id), kind, "`%s` brought to its kind's" % id, 0.01)
-	check(float(own[MusicDirector.FIGHT]) > -20.0, "control: the fight's own louder than that (%.1f)" % float(own[MusicDirector.FIGHT]))
+	check(float(own[&"tier1_fight"]) > -20.0, "control: the fight's own louder than that (%.1f)" % float(own[&"tier1_fight"]))
 	return true

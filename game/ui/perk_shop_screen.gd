@@ -510,8 +510,9 @@ static func state_text(info: Dictionary) -> String:
 		STATE_SOON:
 			return Strings.of(TEXT_NOTEBOOK_SOON)
 		STATE_LOCKED:
+			# A row of the tier right after the run's first (TierDef.base) waits for that tier's boss to fall.
 			var tier := int(info.get("tier", 2))
-			return Strings.of(TEXT_LOCKED_BOSS) if tier <= 2 else Strings.of(TEXT_LOCKED_TIER) % tier
+			return Strings.of(TEXT_LOCKED_BOSS) if Tiers.def(tier - 1).base else Strings.of(TEXT_LOCKED_TIER) % tier
 	return ""
 
 

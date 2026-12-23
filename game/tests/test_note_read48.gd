@@ -78,7 +78,7 @@ func test_a_note_read_at_once_the_world_still() -> bool:
 		return true
 	var enemies: Array[Node] = tree.get_nodes_in_group(&"enemies")
 	check(not enemies.is_empty(), "control: enemies alive in the room")
-	var note := Archive.NOTES_TIER_1[2]
+	var note := TierDef.HOUSE_NOTES[2]
 	var pickup := await _lay(note)
 	check(pickup != null, "control: the note at his feet")
 	await _pick()
@@ -100,14 +100,14 @@ func test_a_note_read_at_once_the_world_still() -> bool:
 		if is_instance_valid(enemies[index]):
 			check((enemies[index] as Node3D).global_position.is_equal_approx(where[index]), "48.6 an enemy stands while it is open")
 	# A second note at his feet: the E that closes this one must not take it.
-	var second := await _lay(Archive.NOTES_TIER_1[3], Vector3(0.3, 0.0, 0.0))
+	var second := await _lay(TierDef.HOUSE_NOTES[3], Vector3(0.3, 0.0, 0.0))
 	check(second != null, "control: a second note at his feet")
 	await _tap(&"interact")
 	check(not reader.is_open(), "48.6 E shuts it")
 	check(Archive.is_note_read(note), "48.6 read: no dot in the notebook")
 	await physics_frames(4)
 	check(not tree.paused, "48.6 the world goes on")
-	check(is_instance_valid(second) and not second.is_queued_for_deletion() and not Archive.notes_found().has(Archive.NOTES_TIER_1[3]), "48.6 the E that shut it took nothing else")
+	check(is_instance_valid(second) and not second.is_queued_for_deletion() and not Archive.notes_found().has(TierDef.HOUSE_NOTES[3]), "48.6 the E that shut it took nothing else")
 	# On with no jump: the clock as the time goes.
 	var from := _director.elapsed
 	await seconds(0.5)
@@ -122,7 +122,7 @@ func test_not_in_its_first_moment_esc_and_a_shut_it_no_pause() -> bool:
 	if reader == null:
 		check(false, "48.6 the overlay has the note's window")
 		return true
-	await _lay(Archive.NOTES_TIER_1[4])
+	await _lay(TierDef.HOUSE_NOTES[4])
 	await _pick()
 	check(reader.is_open(), "control: open")
 	await _tap(&"interact")
@@ -133,7 +133,7 @@ func test_not_in_its_first_moment_esc_and_a_shut_it_no_pause() -> bool:
 	await physics_frames(4)
 	check(not PauseOverlay.is_menu_open(tree), "48.6 Esc shuts the note, no pause menu")
 	check(not tree.paused, "48.6 the world goes on after Esc")
-	await _lay(Archive.NOTES_TIER_1[5])
+	await _lay(TierDef.HOUSE_NOTES[5])
 	await _pick()
 	check(reader.is_open(), "control: open again")
 	await seconds(NoteReader.LOCK_SEC)

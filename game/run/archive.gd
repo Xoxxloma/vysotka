@@ -4,8 +4,6 @@
 class_name Archive
 extends RefCounted
 
-const NOTES_TIER_1: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-const NOTES_TIER_2: Array[int] = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 const NOTES_REAL: Array[int] = [21, 22, 23, 24]
 const NOTE_TITLE := "NOTE_%d_TITLE"
 const NOTE_TEXT := "NOTE_%d_TEXT"
@@ -40,10 +38,9 @@ const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
 const UNKNOWN_TITLE := &"CARD_UNKNOWN_TITLE"
 
 
+## The notes the cleared rooms of `tier` give (its TierDef.notes: the house's ten on tier 1, tier 2's from tier 2).
 static func notes_of_tier(tier: int) -> Array[int]:
-	if tier >= 2:
-		return NOTES_TIER_2
-	return NOTES_TIER_1
+	return Tiers.def(tier).notes
 
 
 static func is_real(note: int) -> bool:
@@ -214,9 +211,14 @@ static func new_line() -> String:
 	return Strings.of(NEW_TEXT) % count if count > 0 else ""
 
 
-## All the notes there are (24).
+## All the notes there are (24): the tiers' (TierDef.notes) and the real ones.
 static func notes_total() -> int:
-	return NOTES_TIER_1.size() + NOTES_TIER_2.size() + NOTES_REAL.size()
+	var all: Array[int] = NOTES_REAL.duplicate()
+	for tier in range(1, Tiers.MOST + 1):
+		for note in Tiers.def(tier).notes:
+			if not all.has(note):
+				all.append(note)
+	return all.size()
 
 
 ## §8ч.3: the notebook's «Записки» (PerkShopScreen's page "notes") - the notes

@@ -89,7 +89,7 @@ func test_the_knob_is_on_and_at_0_every_fight_begins_the_track_anew() -> bool:
 	var music := _music()
 	await frames(1)
 	for room in 3:
-		check_near(_fight(music, MusicDirector.FIGHT, 30.0), 0.0, "`music/room_entry` 0, room %d: from the start, as before" % (room + 1), 0.001)
+		check_near(_fight(music, &"tier1_fight", 30.0), 0.0, "`music/room_entry` 0, room %d: from the start, as before" % (room + 1), 0.001)
 	return true
 
 
@@ -111,7 +111,7 @@ func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:
 func test_rooms_in_a_row_begin_apart_and_a_tier_sounds_the_whole_track() -> bool:
 	var music := _music()
 	await frames(1)
-	for id: StringName in [MusicDirector.FIGHT, MusicVariants.TIER_2[1]]:
+	for id: StringName in [&"tier1_fight", MusicVariants.TIER_2[1]]:
 		var level := 1 if MusicVariants.TIER_1.has(id) else 2
 		var heard: Array[bool] = []
 		heard.resize(int(LENGTH))
@@ -137,7 +137,7 @@ func test_rooms_in_a_row_begin_apart_and_a_tier_sounds_the_whole_track() -> bool
 func test_the_track_s_end_begins_it_anew_and_never_the_same_place_twice() -> bool:
 	var music := _music()
 	await frames(1)
-	var id := MusicDirector.FIGHT
+	var id := &"tier1_fight"
 	# A room that leaves the track in its last 8 s: the next from the start.
 	check_near(_fight(music, id, 16.9), 0.0, "control: the first from the start", 0.001)
 	var second := _fight(music, id, 47.0)
@@ -160,32 +160,32 @@ func test_the_track_s_end_begins_it_anew_and_never_the_same_place_twice() -> boo
 func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	var music := _music()
 	await frames(1)
-	_fight(music, MusicDirector.FIGHT, 30.0)
-	_fight(music, MusicDirector.FIGHT_2, 30.0, 2)
-	check(MusicEntry.place(MusicDirector.FIGHT_2) > 30.0, "control: tier2_fight's place kept (%.1f)" % MusicEntry.place(MusicDirector.FIGHT_2))
+	_fight(music, &"tier1_fight", 30.0)
+	_fight(music, &"tier2_fight", 30.0, 2)
+	check(MusicEntry.place(&"tier2_fight") > 30.0, "control: tier2_fight's place kept (%.1f)" % MusicEntry.place(&"tier2_fight"))
 	# The Triple-Faced: her own, from the start.
-	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": MusicDirector.FIGHT, "music_at": -1.0}))
+	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": &"tier1_fight", "music_at": -1.0}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
-	check_eq(music.playing(), MusicDirector.TRIO, "§13.11 (52) the boss's room: trio_boss")
-	check_near(music.began_at(MusicDirector.TRIO), 0.0, "§13.11 (52.2) from its start", 0.001)
+	check_eq(music.playing(), &"trio_boss", "§13.11 (52) the boss's room: trio_boss")
+	check_near(music.began_at(&"trio_boss"), 0.0, "§13.11 (52.2) from its start", 0.001)
 	Events.room_cleared.emit()
 	_step(music, OUT)
 	# Tier 2's stand-in (and the roof): tier2_fight from the start, whatever its place.
-	Events.tier_room_started.emit(Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": MusicDirector.FIGHT_2, "music_at": -1.0}))
+	Events.tier_room_started.emit(Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": &"tier2_fight", "music_at": -1.0}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
-	check_eq(music.playing(), MusicDirector.FIGHT_2, "control: the stand-in plays tier2_fight")
-	check_near(music.began_at(MusicDirector.FIGHT_2), 0.0, "§13.11 (52.2) tier 2's stand-in: from the start, as before", 0.001)
+	check_eq(music.playing(), &"tier2_fight", "control: the stand-in plays tier2_fight")
+	check_near(music.began_at(&"tier2_fight"), 0.0, "§13.11 (52.2) tier 2's stand-in: from the start, as before", 0.001)
 	Events.room_cleared.emit()
 	_step(music, OUT)
 	# A neighbour's room: the shelter's calm from its start every time.
 	for visit in 2:
-		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.EVENT, "music": MusicDirector.FIGHT, "music_at": -1.0}))
+		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.EVENT, "music": &"tier1_fight", "music_at": -1.0}))
 		_step(music, 20.0)
 		check_eq(music.playing(), MusicDirector.SHELTER, "control: a neighbour's room plays shelter_calm")
 		check_near(music.began_at(MusicDirector.SHELTER), 0.0, "§13.11 (52.2) the shelter's calm from its start (visit %d)" % (visit + 1), 0.001)
-		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.REST, "music": MusicDirector.FIGHT, "music_at": -1.0}))
+		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.REST, "music": &"tier1_fight", "music_at": -1.0}))
 		_step(music, OUT)
 	return true
 

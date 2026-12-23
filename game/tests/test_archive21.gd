@@ -31,12 +31,12 @@ func test_the_next_note_the_tier_s_no_repeat_till_all() -> bool:
 	var got: Array[int] = []
 	for i in 10:
 		var note := Archive.next_note(1, rng)
-		check(Archive.NOTES_TIER_1.has(note), "§8ч.1 tier 1's: %d" % note)
+		check(TierDef.HOUSE_NOTES.has(note), "§8ч.1 tier 1's: %d" % note)
 		check(not got.has(note), "§8ч.1 no repeat till all are found: %d" % note)
 		got.append(note)
 		Archive.find_note(note)
-	check(Archive.NOTES_TIER_1.has(Archive.next_note(1, rng)), "all of them found: they come again")
-	check(Archive.NOTES_TIER_2.has(Archive.next_note(2, rng)), "tier 2's in tier 2")
+	check(TierDef.HOUSE_NOTES.has(Archive.next_note(1, rng)), "all of them found: they come again")
+	check(TierDef.WORKS_NOTES.has(Archive.next_note(2, rng)), "tier 2's in tier 2")
 	return true
 
 

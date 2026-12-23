@@ -15,6 +15,13 @@ const TUNING: Dictionary[StringName, float] = {
 const TIER_1: Array[StringName] = [&"tier1_fight", &"tier1_fight_industrial", &"tier1_fight_synth"]
 const TIER_2: Array[StringName] = [&"tier2_fight", &"tier2_fight_industrial", &"tier2_fight_synth"]
 const TIER_3: Array[StringName] = [&"tier3_fight", &"tier3_fight_industrial", &"tier3_fight_clockwork"]
+## The fights' sets in their numbers' order (tier_of: 1 the first); a level names its set by its first track
+## (TierDef.music).
+const SETS: Array[Array] = [TIER_1, TIER_2, TIER_3]
+## The set of a level whose first track is none of SETS' (tier_of): tier 2's.
+const OTHER := 2
+## The track a fight plays when its set's first has no file (MusicDirector.track_for): tier 2's first.
+const FALLBACK := &"tier2_fight"
 const BASE := 0
 const INDUSTRIAL := 1
 ## Tier 3's third, the other track of its plain rooms.
@@ -42,30 +49,45 @@ static func is_on() -> bool:
 	return Tuning.f(&"music/variants", TUNING[&"music/variants"]) >= 0.5
 
 
-## The tier whose tracks `level` plays: 1, 2, or 3 (its TierDef's music: tier 3 itself
-## when the run has it, tier 4 tier 3's till its own music; the roof's stairs 2's).
+## The number of the set `level` plays (SETS, 1 the first: the launch's memory's and the seed's key) - the set its
+## TierDef.music begins (tier 3's when the run has it, tier 4 tier 3's till its own music; the roof's stairs 2's).
 static func tier_of(level: int) -> int:
-	return Tiers.def(level).music
+	var first := Tiers.def(level).music
+	for at in SETS.size():
+		if SETS[at][BASE] == first:
+			return at + 1
+	return OTHER
 
 
-## The tracks of the tier of `level` (tier_of()).
+## The tracks of the set of `level` (tier_of()).
 static func of_tier(level: int) -> Array[StringName]:
-	match tier_of(level):
-		1:
-			return TIER_1
-		3:
-			return TIER_3
-	return TIER_2
+	var out: Array[StringName] = []
+	out.assign(SETS[tier_of(level) - 1])
+	return out
 
 
-## Every variant beside the tiers' first tracks (their files, levels, the tests').
+## Every variant beside the sets' first tracks (their files, levels, the tests'), set by set.
 static func added() -> Array[StringName]:
-	return [TIER_1[1], TIER_1[2], TIER_2[1], TIER_2[2], TIER_3[INDUSTRIAL], TIER_3[CLOCKWORK]]
+	var out: Array[StringName] = []
+	for tracks: Array in SETS:
+		out.append_array(tracks.slice(1))
+	return out
+
+
+## Every fight track, set by set, the first of each first (MusicDirector.all_tracks).
+static func all() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for tracks: Array in SETS:
+		out.append_array(tracks)
+	return out
 
 
 ## `id` is one of the tiers' fight tracks.
 static func is_fight(id: StringName) -> bool:
-	return TIER_1.has(id) or TIER_2.has(id) or TIER_3.has(id)
+	for tracks: Array in SETS:
+		if tracks.has(id):
+			return true
+	return false
 
 
 ## The kinds (the indices in of_tier()) of `level`'s tier with a file, outside `avoid`.

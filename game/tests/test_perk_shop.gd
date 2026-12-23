@@ -338,7 +338,7 @@ func test_the_notebook_s_tabs() -> bool:
 ## each shown in turn - the panel on 1600 x 900, every word inside it, nothing
 ## scrolls.
 func test_the_archive_fits_the_screen() -> bool:
-	for note in Archive.NOTES_TIER_1 + Archive.NOTES_TIER_2 + Archive.NOTES_REAL:
+	for note in TierDef.HOUSE_NOTES + TierDef.WORKS_NOTES + Archive.NOTES_REAL:
 		Archive.find_note(note)
 	for role in Archive.CARDS:
 		Archive.open_card(role)

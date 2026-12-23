@@ -524,8 +524,9 @@ func _on_room_started(info: RoomInfo) -> void:
 	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1); §8ф: the roof's;
 	# the Trio's (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
 	var boss_room := info.type == Tiers.BOSS
-	var trio := boss_room and tier_now < 2
-	_bosses.begin_room(boss_room and tier_now >= 2, String(info.template) == String(RoofRoom.ID), trio)
+	var first_tier := Tiers.def(tier_now).base
+	var trio := boss_room and first_tier
+	_bosses.begin_room(boss_room and not first_tier, String(info.template) == String(RoofRoom.ID), trio)
 	if trio and not tier_record.is_empty():
 		# The director has counted this fight in the meta file by now.
 		tier_record["boss"]["attempt"] = MetaStore.boss_attempts()

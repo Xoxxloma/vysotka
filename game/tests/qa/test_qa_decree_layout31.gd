@@ -91,7 +91,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s on a horde (room %d) - 33.4" % [tag, decree, i])
 					if i == first_fighting:
 						problems.append("%s: %s in the tier's first fighting room (room %d)" % [tag, decree, i])
-					if not Decree.opens_on(decree, tier) or (tier == 1 and not tier_1.has(decree)):
+					if not Decree.open_on(tier).has(decree) or (tier == 1 and not tier_1.has(decree)):
 						problems.append("%s: %s not open on tier %d" % [tag, decree, tier])
 					if i > 0 and StringName((rooms[i - 1] as Dictionary).get("decree", &"")) != &"":
 						problems.append("%s: two in a row - rooms %d and %d" % [tag, i - 1, i])

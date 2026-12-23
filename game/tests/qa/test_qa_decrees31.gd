@@ -27,13 +27,14 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 		var want: StringName = order[n - 1] if n >= 1 and n <= order.size() else &""
 		check_eq(Decree.forced(), want, "§8ям.4 decree/force %d: %s" % [n, want if want != &"" else "none"])
 	unknob(&"decree/force")
-	# Open on tier 1: four (three before the seventh); from tier 2: all.
+	# Open on tier 1: four (three before the seventh); from tier 2: all (tier 3 only its own, §8яэ.3; tier 4 the old
+	# six) - the tiers' rows (TierDef.decrees).
 	for decree in order:
-		check_eq(Decree.opens_on(decree, 1), TIER_1.has(decree), "§8ям.1 %s open on tier 1: %s" % [decree, TIER_1.has(decree)])
+		check_eq(Decree.open_on(1).has(decree), TIER_1.has(decree), "§8ям.1 %s open on tier 1: %s" % [decree, TIER_1.has(decree)])
 		if TIER_3.has(decree):
-			check(not Decree.opens_on(decree, 2) and Decree.opens_on(decree, 3), "§8яэ.3 %s open from tier 3" % decree)
+			check(not Decree.open_on(2).has(decree) and Decree.open_on(3).has(decree), "§8яэ.3 %s open from tier 3" % decree)
 			continue
-		check(Decree.opens_on(decree, 2) and Decree.opens_on(decree, 3), "§8ям.1 %s open from tier 2" % decree)
+		check(Decree.open_on(2).has(decree) and Decree.open_on(4).has(decree), "§8ям.1 %s open from tier 2" % decree)
 	# Only the ordinary fighting rooms take a decree.
 	for type in FITS:
 		check(Decree.fits(type), "§8ям.1 a %s takes a decree" % type)

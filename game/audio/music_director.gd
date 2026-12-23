@@ -1,22 +1,19 @@
 ## §13.11: the game's music, game/audio/music/<id>.mp3 on the Music bus, not positional - the menu's theme, a fight's
-## track by tier, boss and room (MusicVariants, MusicEntry), the shelter's calm, a comic's own track on its clock; each
-## at its kind's loudness, dipped under the hero's hurt and in pause. One node for the whole run (ensure()).
+## track by tier, boss and room (MusicVariants' sets by the level's TierDef.music, its boss's BossDef.track,
+## MusicEntry), the shelter's calm, a comic's own track on its clock; each at its kind's loudness, dipped under the
+## hero's hurt and in pause. One node for the whole run (ensure()).
 class_name MusicDirector
 extends Node
 
 const DIR := MusicVariants.DIR
 const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
-const FIGHT := &"tier1_fight"
-const FIGHT_2 := &"tier2_fight"
-const FIGHT_3 := &"tier3_fight"
-const TRIO := &"trio_boss"
+## The Brigade's assembly hall's (its BossDef names none: the hall plays it) and the chief's (the procession).
 const BRIGADE := &"brigade_boss"
-## The Kadrovik's (the tango) and the chief's (the procession) boss tracks.
-const KADROVIK := &"kadrovik_boss"
 const CHIEF := &"chief_boss"
 const INTRO := &"intro_theme"
-const TRACKS: Array[StringName] = [MENU, SHELTER, FIGHT, FIGHT_2, FIGHT_3, TRIO, BRIGADE, KADROVIK, CHIEF, INTRO]
+## Its own tracks; the tiers' fights are MusicVariants' sets, the bosses' their BossDef.track (all_tracks()).
+const TRACKS: Array[StringName] = [MENU, SHELTER, BRIGADE, CHIEF, INTRO]
 ## A comic's id -> the track cut to its panels (another comic plays under the place's music).
 const COMIC_TRACKS: Dictionary[StringName, StringName] = {&"intro_d": INTRO}
 const MENU_OUT_SEC := 1.5
@@ -49,7 +46,7 @@ var _fight: bool = false
 ## The run's room now (Events.tier_room_started's info: its level, type, layout); before the first, _no_room().
 var _room: RoomInfo = _no_room()
 var _silent: bool = false
-## Every track that may sound: TRACKS and the tiers' fight variants.
+## Every track that may sound (all_tracks()).
 var _ids: Array[StringName] = all_tracks()
 ## The dip under hurt: seconds it still holds, how far in it is (0..1).
 var _duck_hold: float = 0.0
@@ -61,10 +58,14 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## TRACKS and the tiers' fight variants (MusicVariants.added()).
+## TRACKS, the tiers' fight tracks (MusicVariants.all()) and the bosses' own (TierDef.BOSSES' BossDef.track).
 static func all_tracks() -> Array[StringName]:
 	var out: Array[StringName] = TRACKS.duplicate()
-	out.append_array(MusicVariants.added())
+	out.append_array(MusicVariants.all())
+	for id: StringName in TierDef.BOSSES:
+		var track := TierDef.boss_def(id).track
+		if track != &"" and not out.has(track):
+			out.append(track)
 	return out
 
 
@@ -180,7 +181,7 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: RoomIn
 		return SHELTER if info.type == Tiers.EVENT else &""
 	var tier: StringName = MusicVariants.of_tier(info.level)[MusicVariants.BASE]
 	if not is_there(tier):
-		tier = FIGHT_2
+		tier = MusicVariants.FALLBACK
 	if info.layout == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
 	if info.type == Tiers.BOSS:

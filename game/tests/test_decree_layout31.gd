@@ -71,7 +71,7 @@ static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) ->
 			out.append("room %d in the vents" % [index + 1])
 		if index > 0 and rooms[index - 1]["decree"] != &"":
 			out.append("rooms %d and %d in a row" % [index, index + 1])
-		if not Decree.opens_on(id, tier):
+		if not Decree.open_on(tier).has(id):
 			out.append("room %d %s not open on tier %d" % [index + 1, id, tier])
 		if seen.has(id):
 			out.append("%s twice" % id)

@@ -60,7 +60,7 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			check(not LedBoard.set_keys(set_name).is_empty(), "%s: the board's set %s" % [at, set_name])
 		check(def.board_stairs == &"" if def.base else not LedBoard.set_keys(def.board_stairs).is_empty(), at + ": its stairs' set")
 		for decree: StringName in def.decrees:
-			check(Decree.ORDER.has(decree) and Decree.opens_on(decree, level), "%s: decree %s open on it" % [at, decree])
+			check(Decree.ORDER.has(decree) and Decree.open_on(level).has(decree), "%s: decree %s open on it" % [at, decree])
 		var sign_key := def.boss.sign_key
 		check(sign_key == &"" if def.base else Strings.of(sign_key) != String(sign_key), at + ": its boss's sign")
 		for path: StringName in def.house_paths:
@@ -142,7 +142,7 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 ## aug/overclock_t1 on tier 1, aug/overclock_t2 from tier 2.
 func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
-	check(MusicDirector.is_there(MusicDirector.TRIO) and MusicDirector.is_there(MusicDirector.KADROVIK), "control: the bosses' files")
+	check(MusicDirector.is_there(&"trio_boss") and MusicDirector.is_there(&"kadrovik_boss"), "control: the bosses' files")
 	for tiers: int in [2, 3, 4]:
 		Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, float(tiers))
 		check_eq(Tiers.roof_level(), tiers + 1, "control: the roof past %d tiers" % tiers)
@@ -152,7 +152,7 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 			var tracks: Array[StringName] = []
 			tracks.assign(MusicVariants.TIER_1 if level == 1 else MusicVariants.TIER_2 if level == 2 or roof else MusicVariants.TIER_3)
 			check_eq(MusicVariants.of_tier(level), tracks, at + ": its fights' tracks")
-			var boss := MusicDirector.TRIO if level == 1 else MusicDirector.KADROVIK if level == 3 and not roof else tracks[0]
+			var boss := &"trio_boss" if level == 1 else &"kadrovik_boss" if level == 3 and not roof else tracks[0]
 			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.BOSS, "layout": &"boss_hall"})), boss, at + ": its boss room's track")
 			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.FIGHT})), tracks[0], at + ": a fight with no variant named")
 			if roof:
@@ -178,11 +178,11 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 4.0)
-	var music: Array[int] = [1, 2, 3, 3, 2]
-	var boss: Array[StringName] = [MusicDirector.TRIO, &"", MusicDirector.KADROVIK, &"", &""]
+	var music: Array[StringName] = [&"tier1_fight", &"tier2_fight", &"tier3_fight", &"tier3_fight", &"tier2_fight"]
+	var boss: Array[StringName] = [&"trio_boss", &"", &"kadrovik_boss", &"", &""]
 	for level: int in range(1, 6):
 		var def := Tiers.def(level)
-		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' tier" % level)
+		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' set (its first)" % level)
 		check_eq(def.boss.track, boss[level - 1], "level %d: its boss room's own track" % level)
 		check_eq(def.workshop_rooms, level >= 2, "level %d: the workshops' small rooms" % level)
 		check_eq(def.overclock_chance, &"aug/overclock_t1" if level == 1 else &"aug/overclock_t2", "level %d: its overclock chance's knob" % level)

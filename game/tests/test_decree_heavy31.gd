@@ -83,7 +83,7 @@ static func _elites(wave: Array) -> int:
 
 func test_the_sixth_heavy_from_tier_1() -> bool:
 	check_eq(Decree.ORDER.find(Decree.HEAVY), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
-	check(Decree.opens_on(Decree.HEAVY, 1) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
+	check(Decree.open_on(1).has(Decree.HEAVY) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
 	check_eq(HEAVY.heavy_of(1), Roles.BRUTE, "§8ям.12а tier 1's heavy the brute")
 	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "§8ям.12а tier 2's the loader")

@@ -84,7 +84,7 @@ func test_the_fight_s_music_at_the_menu_s_loudness() -> bool:
 	check_near(MusicDirector.tuned(&"music/fight_lufs"), MusicDirector.tuned(&"music/menu_lufs"), "the menu's", 0.0001)
 	check_near(MusicDirector.tuned(&"music/shelter_lufs"), -27.0, "the shelter's as it was", 0.0001)
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
-	for id: StringName in [MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
+	for id: StringName in [&"tier1_fight", &"tier2_fight", &"trio_boss", MusicDirector.BRIGADE]:
 		if own.has(id):
 			check_near(float(own[id]) + MusicDirector.level_db(id), -18.0, "`%s` at -18" % id, 0.01)
 	# Hurt (-16, its class's, not under audio/fight_db) stays over the fight's -18.
@@ -110,7 +110,7 @@ func test_the_music_dips_6_db_under_hurt_softly() -> bool:
 	await frames(1)
 	Events.wave_started.emit(0, 3)
 	_step(music, 2.0)
-	var player := music.player_of(MusicDirector.FIGHT)
+	var player := music.player_of(&"tier1_fight")
 	check(player != null, "control: the fight's music on")
 	if player == null:
 		return true
@@ -162,12 +162,12 @@ func test_hurt_7_db_over_the_fight_s_loud_part() -> bool:
 	var audio := _director()
 	await frames(1)
 	var hurt := float(table.CUE_PEAK[&"hurt"]) + audio.files.heard_db(&"hurt")
-	for id: StringName in [MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
+	for id: StringName in [&"tier1_fight", &"tier2_fight", &"trio_boss", MusicDirector.BRIGADE]:
 		if not table.MUSIC_LOUD.has(id):
 			continue
 		var loud := float(table.MUSIC_LOUD[id]) + MusicDirector.level_db(id)
 		var over := hurt - (loud + MusicDirector.tuned(&"music/hurt_duck_db"))
 		check(over >= 7.0, "49.P1 hurt %.1f dB over `%s`'s loud tenth with the dip" % [over, id])
-		if id == MusicDirector.FIGHT:
+		if id == &"tier1_fight":
 			check(hurt - loud < 7.0, "control: without it %.1f dB (the dip makes it)" % (hurt - loud))
 	return true

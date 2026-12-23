@@ -118,23 +118,23 @@ func test_the_fight_music_in_and_out() -> bool:
 		await finish()
 		return true
 	var until := clock.now + 5.0
-	while clock.now < until and music.playing() != MusicDirector.FIGHT:
+	while clock.now < until and music.playing() != &"tier1_fight":
 		await physics_frames(1)
-	check_eq(music.playing(), MusicDirector.FIGHT, "§13.11 a fight of tier 1: tier1_fight")
-	var began := music.fade_of(MusicDirector.FIGHT)
+	check_eq(music.playing(), &"tier1_fight", "§13.11 a fight of tier 1: tier1_fight")
+	var began := music.fade_of(&"tier1_fight")
 	await _seconds(0.75)
-	var half := music.fade_of(MusicDirector.FIGHT)
+	var half := music.fade_of(&"tier1_fight")
 	check(half - began > 0.35 and half - began < 0.65, "§13.11 in over 1.5 s: %.2f in 0.75 s" % (half - began))
 	await _seconds(1.0)
-	check(music.fade_of(MusicDirector.FIGHT) > 0.95, "§13.11 then full: %.2f" % music.fade_of(MusicDirector.FIGHT))
+	check(music.fade_of(&"tier1_fight") > 0.95, "§13.11 then full: %.2f" % music.fade_of(&"tier1_fight"))
 	await clear_room(120.0)
 	await frames(2)
 	check_eq(music.playing(), &"", "§13.11 the room cleared: the fight's music going out")
 	await _seconds(1.5)
-	var out_half := music.fade_of(MusicDirector.FIGHT)
+	var out_half := music.fade_of(&"tier1_fight")
 	check(out_half > 0.3 and out_half < 0.7, "§13.11 out over 3 s: half at 1.5 s: %.2f" % out_half)
 	await _seconds(1.7)
-	check(music.player_of(MusicDirector.FIGHT) == null, "§13.11 out within 3 s, no music out of a fight")
+	check(music.player_of(&"tier1_fight") == null, "§13.11 out within 3 s, no music out of a fight")
 	await finish()
 	return true
 
@@ -145,9 +145,9 @@ func test_the_hero_s_death_ends_the_fight_music() -> bool:
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 5.0
-	while music != null and clock.now < until and music.playing() != MusicDirector.FIGHT:
+	while music != null and clock.now < until and music.playing() != &"tier1_fight":
 		await physics_frames(1)
-	check(music != null and music.playing() == MusicDirector.FIGHT, "control: the fight's music on")
+	check(music != null and music.playing() == &"tier1_fight", "control: the fight's music on")
 	var lethal := HitInfo.make(100000.0, HitInfo.KIND_AREA)
 	lethal.true_damage = true
 	player.health.invulnerable = false
@@ -167,9 +167,9 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 	no_hit_stop()
 	var music := _music()
 	var until := clock.now + 5.0
-	while music != null and clock.now < until and music.fade_of(MusicDirector.FIGHT) < 0.99:
+	while music != null and clock.now < until and music.fade_of(&"tier1_fight") < 0.99:
 		await physics_frames(1)
-	var track := music.player_of(MusicDirector.FIGHT) if music != null else null
+	var track := music.player_of(&"tier1_fight") if music != null else null
 	check(track != null, "control: the fight's music full")
 	if track == null:
 		await finish()
@@ -244,18 +244,18 @@ func test_psychosis_the_slider_and_a_missing_track() -> bool:
 ## neighbour's room out of a fight the same; a fight its tier's (tier1_fight; tier2_fight on tier 2 and the
 ## roof); the Trio's trio_boss and the Brigade's brigade_boss. All six tracks there and looped.
 func test_the_music_by_its_place() -> bool:
-	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.FIGHT, MusicDirector.FIGHT_2, MusicDirector.TRIO, MusicDirector.BRIGADE]:
+	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight", &"trio_boss", MusicDirector.BRIGADE]:
 		check(MusicDirector.is_there(id), "§13.11 (4214723a) %s is in the game" % id)
 		var stream := load(MusicDirector.DIR % id) as AudioStream if MusicDirector.is_there(id) else null
 		check(stream != null and bool(stream.get(&"loop")), "§13.11 (4214723a) %s imported looped" % id)
 	var rows := [
 		["a neighbour's room out of a fight", false, Contracts.room({"type": Tiers.EVENT, "level": 1}), MusicDirector.SHELTER],
 		["a fighting room of tier 1 out of a fight", false, Contracts.room({"type": Tiers.FIGHT, "level": 1}), &""],
-		["a fight of tier 1", true, Contracts.room({"type": Tiers.FIGHT, "level": 1}), MusicDirector.FIGHT],
-		["a fight of tier 2", true, Contracts.room({"type": Tiers.FIGHT, "level": 2}), MusicDirector.FIGHT_2],
+		["a fight of tier 1", true, Contracts.room({"type": Tiers.FIGHT, "level": 1}), &"tier1_fight"],
+		["a fight of tier 2", true, Contracts.room({"type": Tiers.FIGHT, "level": 2}), &"tier2_fight"],
 		# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
-		["a fight on the roof", true, Contracts.room({"type": Tiers.FIGHT, "level": Tiers.count() + 1}), MusicDirector.FIGHT_2],
-		["the Trio's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 1}), MusicDirector.TRIO],
+		["a fight on the roof", true, Contracts.room({"type": Tiers.FIGHT, "level": Tiers.count() + 1}), &"tier2_fight"],
+		["the Trio's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 1}), &"trio_boss"],
 		["the Brigade's fight", true, Contracts.room({"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}), MusicDirector.BRIGADE],
 	]
 	for row: Array in rows:
@@ -285,6 +285,6 @@ func test_the_trio_s_fight_plays_her_waltz() -> bool:
 	var until := clock.now + 6.0
 	while music != null and clock.now < until and music.playing() == &"":
 		await physics_frames(1)
-	check(music != null and music.playing() == MusicDirector.TRIO, "§13.11 (4214723a) the Trio's fight: trio_boss: %s" % [music.playing() if music != null else "none"])
+	check(music != null and music.playing() == &"trio_boss", "§13.11 (4214723a) the Trio's fight: trio_boss: %s" % [music.playing() if music != null else "none"])
 	await finish()
 	return true

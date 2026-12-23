@@ -9,9 +9,9 @@ const TUNING: Dictionary[StringName, float] = {
 
 
 ## `rows` (TierPlan.waves_of's: lists of {role, elite}) of tier `tier` with their
-## brutes by roles/brute_share; tier 2's as they are.
+## brutes by roles/brute_share on the run's first tier (TierDef.base); the others' as they are.
 static func apply(rows: Array, tier: int) -> Array:
-	if tier > 1:
+	if not Tiers.def(tier).base:
 		return rows
 	var share := maxf(Tuning.f(&"roles/brute_share", TUNING[&"roles/brute_share"]), 0.0)
 	for wave: Array in rows:

@@ -92,13 +92,15 @@ func test_the_knobs_and_their_defaults() -> bool:
 func test_the_six_their_order_and_tiers() -> bool:
 	check_eq(Decree.ORDER, [Decree.CAPITAL, Decree.CROWDING, Decree.FLOOD, Decree.ROULETTE, Decree.JOG, Decree.HEAVY, Decree.APPOINTMENT, Decree.AUDIT, Decree.SILENCE, Decree.RUSH, Decree.OVERTIME] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а, §8яэ (7-11)")
 	# §8яп.1: «Очередь» gone.
-	check(not Decree.ORDER.has(&"queue") and not Decree.FROM_TIER.has(&"queue") and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
+	var in_rows := range(1, Tiers.MOST + 1).any(func(tier: int) -> bool: return Tiers.def(tier).decrees.has(&"queue"))
+	check(not Decree.ORDER.has(&"queue") and not in_rows and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
 	check_eq(Strings.of(&"DECREE_QUEUE_NAME"), "DECREE_QUEUE_NAME", "§8яп.1 its strings gone")
 	var from := {Decree.CAPITAL: 1, Decree.CROWDING: 1, Decree.FLOOD: 2, Decree.ROULETTE: 2, Decree.JOG: 2, Decree.HEAVY: 1}
 	for id: StringName in from:
-		check_eq(Decree.FROM_TIER[id], from[id], "the table of tasks/31: %s from tier %d" % [id, from[id]])
-		check(not Decree.opens_on(id, from[id] - 1), "%s shut below" % id)
-		check(Decree.opens_on(id, from[id]) and Decree.opens_on(id, 3), "%s open from it on" % id)
+		var first: int = from[id]
+		check_eq(_from_tier(id), first, "the table of tasks/31: %s from tier %d" % [id, first])
+		check(first == 1 or not Decree.open_on(first - 1).has(id), "%s shut below" % id)
+		check(Decree.open_on(first).has(id) and Decree.open_on(4).has(id), "%s open from it on (tier 3 its own, §8яэ.3)" % id)
 	for index in range(0, 9):
 		_knob(&"decree/force", float(index))
 		var wanted := Decree.ORDER[index - 1] if index >= 1 and index <= Decree.ORDER.size() else &""
@@ -293,3 +295,11 @@ func test_its_own_places_through_the_director() -> bool:
 ## F1's number of `id` (§8ям.4: its place in Decree.ORDER, from 1).
 static func _force(id: StringName) -> float:
 	return float(Decree.ORDER.find(id) + 1)
+
+
+## The first tier whose row opens `id` (TierDef.decrees); 0 none.
+static func _from_tier(id: StringName) -> int:
+	for tier in range(1, Tiers.MOST + 1):
+		if Decree.open_on(tier).has(id):
+			return tier
+	return 0
