@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import code_rules  # noqa: E402 - the folder above
+import code_rules_graph as graph  # noqa: E402 - the folder above
 from tool_dirs import Scratch, plant  # noqa: E402 - beside this file
 
 PATH = "game/run/example.gd"
@@ -168,9 +169,9 @@ def edges(scripts, sublayers=SUBLAYERS, layers=LAYERS):
     names = ["game/" + p for p in scripts]
     texts = {"game/" + p: t for p, t in scripts.items()}
     lines = {n: code_rules.code_lines(t) for n, t in texts.items()}
-    subs, problems = code_rules.parse_sublayers(sublayers)
+    subs, problems = graph.parse_sublayers(sublayers)
     assert not problems, problems
-    found = code_rules.layer_edges(names, texts, lines, layers, subs)
+    found = graph.layer_edges(names, texts, lines, layers, subs)
     return {(rule, n[len("game/"):]): v for (rule, n), v in found.items()}
 
 
@@ -238,13 +239,13 @@ class SublayerRule(unittest.TestCase):
         self.assertEqual([k for k in found if k[0] == "sublayer-up"], [])
 
     def test_a_script_no_row_matches_is_a_gap(self):
-        subs, _problems = code_rules.parse_sublayers("[systems] frame\ndrum/controller.gd | frame")
-        gaps = code_rules.sublayer_gaps(["game/drum/controller.gd", "game/drum/fire.gd", "game/drum/drum.gd",
+        subs, _problems = graph.parse_sublayers("[systems] frame\ndrum/controller.gd | frame")
+        gaps = graph.sublayer_gaps(["game/drum/controller.gd", "game/drum/fire.gd", "game/drum/drum.gd",
                                          "game/run/plan.gd", "game/tests/test_x.gd"], LAYERS, subs)
         self.assertEqual(gaps, [("drum/fire.gd", "systems")])
 
     def test_bad_rows_are_problems(self):
-        _subs, problems = code_rules.parse_sublayers("\n".join((
+        _subs, problems = graph.parse_sublayers("\n".join((
             "drum/x.gd | frame",
             "[nowhere] a",
             "[systems] frame effects",
@@ -261,7 +262,7 @@ class SublayerRule(unittest.TestCase):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
         subs, problems = code_rules.load_sublayers(os.path.join(root, "tools", code_rules.SUBLAYERS))
         self.assertEqual(problems, [])
-        self.assertEqual(sorted(code_rules.LAYER_NAMES[k] for k in subs), ["actors", "run", "systems", "world"])
+        self.assertEqual(sorted(graph.LAYER_NAMES[k] for k in subs), ["actors", "run", "systems", "world"])
 
 
 def rule_lines(text, rule, path=PATH, world=None):
@@ -270,10 +271,10 @@ def rule_lines(text, rule, path=PATH, world=None):
 
 
 def tree_of(scripts):
-    """A code_rules.Tree of scripts {path under game/: text}."""
+    """A graph.Tree of scripts {path under game/: text}."""
     names = sorted("game/" + p for p in scripts)
     texts = {"game/" + p: t for p, t in scripts.items()}
-    return code_rules.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
+    return graph.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
 
 
 class SizeRule(unittest.TestCase):
@@ -539,7 +540,7 @@ class ForeignIdRule(unittest.TestCase):
     def world(self):
         texts = {"game/" + p: t for p, t in self.SCRIPTS.items()}
         tree = tree_of(self.SCRIPTS)
-        return code_rules.World(catalog=code_rules.content_catalog(texts, tree.classes, {}, []))
+        return code_rules.World(catalog=graph.content_catalog(texts, tree.classes, {}, []))
 
     def test_catches_names_in_another_module(self):
         text = "\n".join((
@@ -578,14 +579,14 @@ class PartHostRule(unittest.TestCase):
             "enemies/host.gd": HOST,
             "enemies/part.gd": "extends RefCounted\nvar e: Host\nfunc _init(host: Host) -> void:\n\te = host\n",
         })
-        self.assertEqual(code_rules.part_hosts(tree), {"game/enemies/part.gd": [2, 3]})
+        self.assertEqual(graph.part_hosts(tree), {"game/enemies/part.gd": [2, 3]})
 
     def test_lets_by_a_part_with_a_port(self):
         tree = tree_of({
             "enemies/host.gd": HOST,
             "enemies/part.gd": "extends RefCounted\nfunc advance(body: Actor, delta: float) -> Vector3:\n\treturn Vector3.ZERO\n",
         })
-        self.assertEqual(code_rules.part_hosts(tree), {})
+        self.assertEqual(graph.part_hosts(tree), {})
 
 
 class PubSurfaceRule(unittest.TestCase):
@@ -598,16 +599,16 @@ class PubSurfaceRule(unittest.TestCase):
             "enemies/part.gd": "extends RefCounted\nvar e: Host\nfunc f() -> void:\n\te.next_turn()\n\te.hp()\n",
             "ui/bar.gd": "extends Node\nfunc f(h: Host) -> void:\n\th.hp()\n",
         })
-        only_parts, size = code_rules.surfaces(tree, code_rules.word_files(tree, tree.game), code_rules.part_pairs(tree))
+        only_parts, size = graph.surfaces(tree, graph.word_files(tree, tree.game), graph.part_pairs(tree))
         self.assertEqual(only_parts, {"game/enemies/host.gd": [5]})
         self.assertEqual(size, {})
 
     def test_a_class_over_the_free_surface(self):
-        funcs = "".join("func f%d() -> void:\n\tpass\n" % i for i in range(code_rules.PUB_FREE))
+        funcs = "".join("func f%d() -> void:\n\tpass\n" % i for i in range(graph.PUB_FREE))
         tree = tree_of({"run/big.gd": "extends Node\nsignal done\n" + funcs, "run/small.gd": "extends Node\n" + funcs})
-        _only, size = code_rules.surfaces(tree, {}, set())
+        _only, size = graph.surfaces(tree, {}, set())
         self.assertEqual(list(size), ["game/run/big.gd"])
-        self.assertEqual(len(size["game/run/big.gd"]), code_rules.PUB_FREE + 1)
+        self.assertEqual(len(size["game/run/big.gd"]), graph.PUB_FREE + 1)
 
 
 class ExtendsChainRule(unittest.TestCase):
@@ -619,7 +620,7 @@ class ExtendsChainRule(unittest.TestCase):
             "enemies/b.gd": "extends \"res://enemies/a.gd\"\n",
             "enemies/c.gd": "class_name Gamma\nextends \"res://enemies/b.gd\"\n",
         })
-        self.assertEqual(code_rules.extends_chains(tree), {"game/enemies/b.gd": [1], "game/enemies/c.gd": [2]})
+        self.assertEqual(graph.extends_chains(tree), {"game/enemies/b.gd": [1], "game/enemies/c.gd": [2]})
 
     def test_lets_by_a_base_of_two_heirs_and_class_names(self):
         tree = tree_of({
@@ -629,7 +630,7 @@ class ExtendsChainRule(unittest.TestCase):
             "enemies/d.gd": "class_name Delta\nextends Node\n",
             "enemies/e.gd": "extends Delta\n",
         })
-        self.assertEqual(code_rules.extends_chains(tree), {})
+        self.assertEqual(graph.extends_chains(tree), {})
 
 
 class CycleRules(unittest.TestCase):
@@ -641,7 +642,7 @@ class CycleRules(unittest.TestCase):
             "rooms/b.gd": "class_name Beta\nextends Node\nvar s = load(\"res://rooms/c.gd\")\n",
             "rooms/c.gd": "extends Node\nvar a: Alpha\n",
         })
-        mods, files = code_rules.cycles_of(tree, {})
+        mods, files = graph.cycles_of(tree, {})
         self.assertEqual(mods, {"game/rooms/a.gd": ["rooms/b.gd"], "game/rooms/b.gd": ["rooms/c.gd"],
                                 "game/rooms/c.gd": ["rooms/a.gd"]})
         self.assertEqual(files, ["game/rooms/a.gd", "game/rooms/b.gd", "game/rooms/c.gd"])
@@ -651,13 +652,13 @@ class CycleRules(unittest.TestCase):
             "drum/trophies.gd": "class_name Trophies\nextends Node\nvar s: TrophySheet\n",
             "drum/trophy_sheet.gd": "class_name TrophySheet\nextends Node\nvar t: Trophies\n",
         })
-        subs, _p = code_rules.parse_sublayers(SUBLAYERS)
-        mods, files = code_rules.cycles_of(tree, subs)
+        subs, _p = graph.parse_sublayers(SUBLAYERS)
+        mods, files = graph.cycles_of(tree, subs)
         self.assertEqual((mods, files), ({}, []))
 
     def test_a_dag_has_none(self):
         tree = tree_of({"rooms/a.gd": "class_name Alpha\nextends Node\n", "rooms/b.gd": "extends Node\nvar a: Alpha\n"})
-        self.assertEqual(code_rules.cycles_of(tree, {}), ({}, []))
+        self.assertEqual(graph.cycles_of(tree, {}), ({}, []))
 
 
 class TestOnlyApiRule(unittest.TestCase):
@@ -672,8 +673,8 @@ class TestOnlyApiRule(unittest.TestCase):
             plant(root, "game/tests/test_a.gd", "extends TestCase\nfunc test_x() -> void:\n\ta.debug_set(1)\n\ta.used()\n\ts.from_scene()\n")
             names = code_rules.gd_files(root)
             texts = {n: code_rules.read(os.path.join(root, n)) for n in names}
-            tree = code_rules.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
-            self.assertEqual(code_rules.test_only_api(tree, root), ["game/run/a.gd::debug_set"])
+            tree = graph.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
+            self.assertEqual(graph.test_only_api(tree, code_rules.scene_methods(root)), ["game/run/a.gd::debug_set"])
 
 
 class Ceilings(unittest.TestCase):
@@ -696,7 +697,7 @@ class Ceilings(unittest.TestCase):
 
     def test_past_the_ceiling_an_error_and_pub_size_free_below(self):
         out = ([], [], [])
-        counts = {("private", "game/run/a.gd"): [1, 2, 3], ("pub-size", "game/run/b.gd"): list(range(code_rules.PUB_FREE)),
+        counts = {("private", "game/run/a.gd"): [1, 2, 3], ("pub-size", "game/run/b.gd"): list(range(graph.PUB_FREE)),
                   ("private", "game/run/new.gd"): [5]}
         code_rules.judge_ratchets(counts, {("private", "game/run/a.gd"): 2}, {"private", "pub-size"}, out)
         self.assertEqual([e.split(":")[0] for e in out[0]],
@@ -736,6 +737,19 @@ class FastMode(unittest.TestCase):
             plant(root, "game/run/b.gd", "extends Node\nfunc f(e) -> void:\n\te._y = 1\n")
             _i, ratchets, _c, _d, _s = code_rules.scan(root, [], None, {"game/run/b.gd"})
         self.assertEqual([k for k in ratchets if k[0] == "private"], [("private", "game/run/b.gd")])
+
+
+class GraphInput(unittest.TestCase):
+    """The graph's input is narrow: texts and code lines handed by code_rules; it reads no file, imports no code_rules."""
+
+    def test_the_graph_reads_and_imports_nothing_of_code_rules(self):
+        import ast
+        tree = ast.parse(open(graph.__file__, encoding="utf-8").read())
+        imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+        imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.assertEqual(imported, {"fnmatch", "re", "collections"})
+        self.assertNotIn("open", called)
 
 
 if __name__ == "__main__":
