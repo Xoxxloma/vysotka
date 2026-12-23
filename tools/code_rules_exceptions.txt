@@ -18,7 +18,6 @@ func | game/tests/qa/test_qa_brigade31.gd::test_the_billets_fly_at_a_hero_kept_o
 func | game/tests/qa/test_qa_brigade59.gd::test_after_2_formations_the_overheat_and_in_it_the_workers_are_hit | game-qa-setup | 2027-01-31 | max 71; line 28, 71 lines of code
 func | game/tests/qa/test_qa_brutegrab12.gd::test_in_its_hands_he_hangs_thrown_back_then_falls_and_gets_up | game-qa-setup | 2027-01-31 | max 64; line 209, 64 lines of code
 func | game/tests/qa/test_qa_brutegrab12.gd::test_the_grab_is_the_clip_in_the_times_of_rules_7 | game-qa-setup | 2027-01-31 | max 104; line 51, 104 lines of code
-func | game/tests/qa/test_qa_chaos.gd::_chaos | game-qa-setup | 2027-01-31 | max 65; line 31, 65 lines of code
 func | game/tests/qa/test_qa_colors.gd::_owners_scene | game-qa-setup | 2027-01-31 | max 153; line 126, 153 lines of code
 func | game/tests/qa/test_qa_columns27.gd::test_a_column_looks_like_the_walls_and_reaches_the_ceiling | game-qa-setup | 2027-01-31 | max 70; line 189, 70 lines of code
 func | game/tests/qa/test_qa_dash_through30.gd::test_the_dash_passes_the_workshops_machines | game-qa-setup | 2027-01-31 | max 66; line 66, 66 lines of code
