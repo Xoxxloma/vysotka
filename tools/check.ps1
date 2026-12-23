@@ -47,7 +47,7 @@ param(
     [double]$MinFreeGB = 4,
     # The machine's Godot processes at most (all runs of all sessions; the exported game is not counted): 14 cores,
     # 20 threads; past about 12 at once the CPU stays at 100 % and every run slows (the lead, 23.12, task 112).
-    [int]$MaxMachineGodot = 12,
+    [int]$MaxMachineGodot = 14,
     # The memory watch's limits (task 111): one process tree of this run over $MaxProcGB GB is killed (OOM); with
     # under $KillFreeGB GB free on the machine the biggest of this run's is killed.
     [double]$MaxProcGB = 6,
