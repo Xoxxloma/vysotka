@@ -8,9 +8,7 @@ call | game/run/director/f1.gd | 1
 call | game/run/director/fight.gd | 4
 call | game/run/director/rooms.gd | 6
 call | game/run/director/talks.gd | 4
-call | game/run/run_log.gd | 9
-call | game/run/run_log_bosses.gd | 2
-call | game/run/run_log_choices.gd | 3
+call | game/run/run_log_bosses.gd | 1
 call | game/run/run_log_profile.gd | 5
 call | game/ui/psychosis_bar.gd | 1
 comment-history | game/art/enemy_health_bar.gd | 2
@@ -317,9 +315,9 @@ gd-warning | game/run/resident_events.gd | 3
 gd-warning | game/run/rest_swaps.gd | 1
 gd-warning | game/run/room_fade.gd | 2
 gd-warning | game/run/run_director.gd | 64
-gd-warning | game/run/run_log.gd | 28
+gd-warning | game/run/run_log.gd | 22
 gd-warning | game/run/run_log_bosses.gd | 10
-gd-warning | game/run/run_log_choices.gd | 25
+gd-warning | game/run/run_log_choices.gd | 23
 gd-warning | game/run/run_log_ladder.gd | 6
 gd-warning | game/run/run_log_profile.gd | 43
 gd-warning | game/run/run_summary.gd | 20
@@ -328,7 +326,7 @@ gd-warning | game/run/shelter/basement_talk.gd | 13
 gd-warning | game/run/shelter/resident.gd | 6
 gd-warning | game/run/shelter/shelter_talks.gd | 23
 gd-warning | game/run/styles.gd | 9
-gd-warning | game/run/teacher_tasks.gd | 11
+gd-warning | game/run/teacher_tasks.gd | 5
 gd-warning | game/run/tier_plan.gd | 36
 gd-warning | game/run/tier_wave.gd | 2
 gd-warning | game/run/upgrades.gd | 17
@@ -869,9 +867,9 @@ gd-warning | game/tests/test_roulette31.gd | 24
 gd-warning | game/tests/test_run_director.gd | 22
 gd-warning | game/tests/test_run_log.gd | 4
 gd-warning | game/tests/test_run_log_fight.gd | 7
-gd-warning | game/tests/test_run_log_profile63.gd | 44
+gd-warning | game/tests/test_run_log_profile63.gd | 43
 gd-warning | game/tests/test_run_stats26.gd | 18
-gd-warning | game/tests/test_run_summary36.gd | 20
+gd-warning | game/tests/test_run_summary36.gd | 18
 gd-warning | game/tests/test_runner.gd | 6
 gd-warning | game/tests/test_runs15_preset82.gd | 10
 gd-warning | game/tests/test_safe_point_open.gd | 3
@@ -907,7 +905,7 @@ gd-warning | game/tests/test_story.gd | 8
 gd-warning | game/tests/test_strike.gd | 4
 gd-warning | game/tests/test_strike_split65.gd | 1
 gd-warning | game/tests/test_stun_mark81.gd | 3
-gd-warning | game/tests/test_style_runs63.gd | 18
+gd-warning | game/tests/test_style_runs63.gd | 17
 gd-warning | game/tests/test_styles44.gd | 5
 gd-warning | game/tests/test_styles_step2.gd | 2
 gd-warning | game/tests/test_support.gd | 3
@@ -941,7 +939,7 @@ gd-warning | game/tests/test_tier_run.gd | 13
 gd-warning | game/tests/test_tier_upgrades.gd | 5
 gd-warning | game/tests/test_tier_wave68.gd | 18
 gd-warning | game/tests/test_tiers.gd | 27
-gd-warning | game/tests/test_torsion51.gd | 17
+gd-warning | game/tests/test_torsion51.gd | 16
 gd-warning | game/tests/test_trio25.gd | 15
 gd-warning | game/tests/test_trio59.gd | 55
 gd-warning | game/tests/test_trio68.gd | 11
@@ -1040,9 +1038,7 @@ has-method | game/run/director/f1.gd | 1
 has-method | game/run/director/fight.gd | 3
 has-method | game/run/director/rooms.gd | 6
 has-method | game/run/director/talks.gd | 3
-has-method | game/run/run_log.gd | 8
-has-method | game/run/run_log_bosses.gd | 2
-has-method | game/run/run_log_choices.gd | 3
+has-method | game/run/run_log_bosses.gd | 1
 has-method | game/run/run_log_profile.gd | 4
 has-method | game/ui/psychosis_bar.gd | 1
 layer-frame | game/audio/audio_director.gd | 2
@@ -1058,8 +1054,6 @@ layer-frame | game/story/story_director.gd | 12
 layer-frame | game/ui/game_hud.gd | 8
 layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
-layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/run/easter/night_look.gd | 1
 legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8
@@ -1276,7 +1270,6 @@ private | game/tests/test_brigade31.gd | 3
 private | game/tests/test_brigade_entry21.gd | 1
 private | game/tests/test_brigade_forms21.gd | 9
 private | game/tests/test_brigade_forms68.gd | 1
-private | game/tests/test_brigade_hall21.gd | 1
 private | game/tests/test_brigade_hall_forms21.gd | 1
 private | game/tests/test_brute_grab.gd | 3
 private | game/tests/test_brute_share31.gd | 1
@@ -1431,11 +1424,6 @@ static-state | game/run/run_log_profile.gd | 1
 static-state | game/run/run_summary.gd | 1
 static-state | game/run/shelter/shelter_talks.gd | 2
 static-state | game/run/upgrades.gd | 5
-sublayer-up | game/run/card_levels.gd | 1
-sublayer-up | game/run/dash_upgrades.gd | 1
-sublayer-up | game/run/meta_perks.gd | 1
-sublayer-up | game/run/meta_unlock.gd | 1
-sublayer-up | game/run/upgrades.gd | 1
 test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/test_menu19.gd | 1
 test-skip | game/tests/qa/test_qa_boss.gd | 1
