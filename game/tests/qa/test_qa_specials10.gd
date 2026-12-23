@@ -279,15 +279,14 @@ func _walk_the_shares() -> bool:
 	var share_rooms := {"healer": 0, "jumper": 0, "kamikaze": 0}
 	for room in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
-		var second: bool = info.get("second_half", false)
-		var waves_n := int(info.get("waves", 1))
+		var info: RoomInfo = director.call(&"room_info")
+		var type: StringName = info.type
+		var second: bool = info.second_half
+		var waves_n := int(info.waves)
 		var fighting := FIGHTING.has(type)
 		if fighting:
 			ordinal += 1
-			if info.has("ordinal"):
-				check_eq(int(info["ordinal"]), ordinal, "control: room_info's ordinal as the walk counts (%s)" % room_label())
+			check_eq(int(info.ordinal), ordinal, "control: room_info's ordinal as the walk counts (%s)" % room_label())
 		# role -> wave index -> count (no elites, no phantoms)
 		var seen := {"support": {}, "jumper": {}, "kamikaze": {}}
 		var counted := {}

@@ -50,8 +50,8 @@ func _wave_in(index: int, limit: float = 60.0) -> float:
 func _fight_first(seeds: Array, knobs: Dictionary) -> bool:
 	for run_seed: int in seeds:
 		await _start(run_seed, knobs)
-		var info: Dictionary = director.call(&"room_info")
-		if info.get("type") == &"fight":
+		var info: RoomInfo = director.call(&"room_info")
+		if info.type == &"fight":
 			return true
 		await finish()
 	return false
@@ -109,8 +109,8 @@ func test_the_horde_on_20_s() -> bool:
 	var horde_seen := false
 	for room in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.call(&"room_info")
+		var type: StringName = info.type
 		if type == &"horde":
 			var began := await _wave_in(0)
 			var came := await _wave_in(1, 25.0)

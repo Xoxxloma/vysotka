@@ -29,7 +29,7 @@ func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable, enough:
 		await physics_frames(5)
 		seen += 1
 		await look.call(room, spawn)
-		if (director.call(&"room_info") as Dictionary).get("type") == &"rest_boss":
+		if (director.call(&"room_info") as RoomInfo).type == &"rest_boss":
 			break
 		if enough.is_valid() and bool(enough.call()):
 			break

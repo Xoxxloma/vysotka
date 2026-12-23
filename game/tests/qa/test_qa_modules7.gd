@@ -84,7 +84,7 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 	var rest_boss_seen := false
 	for room in 12:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
+		var info: RoomInfo = director.call(&"room_info")
 		# E while the room still fights: nothing.
 		if director.state == RunDirector.State.FIGHT:
 			var until := clock.now + 60.0
@@ -124,7 +124,7 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 			check(not tree.paused and director.state == RunDirector.State.CLEARED, "§8a.11 then back to the cleared room")
 			check((director.call(&"carried_modules") as Array).is_empty(), "§8a.11 nothing is carried")
 			check((overlay.hud.call(&"get_carried") as PackedStringArray).is_empty(), "§8a.18 no corner of modules carried")
-		if info.get("type") == &"rest_boss":
+		if info.type == &"rest_boss":
 			rest_boss_seen = true
 			check(int(director.state) != install, "§8a.12 the rest before the boss offers no install")
 			var sign := _boss_sign()

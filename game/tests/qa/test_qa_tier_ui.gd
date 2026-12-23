@@ -36,15 +36,15 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		# §8с.2: past her the stairs up to the next tier - the walk is tier 1's.
 		if director.on_stairs():
 			break
-		var info: Dictionary = director.call(&"room_info")
+		var info: RoomInfo = director.call(&"room_info")
 		var text := String(hud.call(&"get_room_text"))
-		var mark := "%d/%d" % [int(info.get("tier_room", 0)), int(info.get("tier_rooms", 0))]
+		var mark := "%d/%d" % [int(info.tier_room), int(info.tier_rooms)]
 		check(text.contains(mark), "§8a.16 %s: the line names the room of all (%s): «%s»" % [room_label(), mark, text])
-		var next: StringName = info.get("next_type", &"")
+		var next: StringName = info.next_type
 		if next != &"":
 			var title := ui_text(titles.get(next, next)) if titles.has(next) else String(next)
 			check(text.contains("дальше: " + title), "§8a.16 %s: and the next room's type (%s): «%s»" % [room_label(), title, text])
-		elif info.get("type") == &"boss":
+		elif info.type == &"boss":
 			check(not text.contains("дальше"), "§8a.16 the boss's room has no «дальше»: «%s»" % text)
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)

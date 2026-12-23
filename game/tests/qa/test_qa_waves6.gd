@@ -213,18 +213,18 @@ func _walk(run_seed: int) -> int:
 		brutes[0] = 0
 		elite_brutes[0] = 0
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.call(&"room_info")
+		var type: StringName = info.type
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(3)
 		if [&"skirmish", &"fight", &"horde", &"elite"].has(type):
 			var chosen: StringName = director.get(&"run").get(&"path")
 			var wanted := 0
-			for wave: Array in _waves_of(tier, type, info.get("second_half", false), chosen):
+			for wave: Array in _waves_of(tier, type, info.second_half, chosen):
 				wanted += int(roles_of(wave).get(C, 0))
 			if _waves_14(tier):
-				var second := bool(info.get("second_half", false))
+				var second := bool(info.second_half)
 				# §8ж.3: the brute from the first fight - a fight's third wave, the
 				# horde's, the elite room's third in the second half.
 				# §8ям.12б: tier 1's brutes x roles/brute_share.
@@ -241,12 +241,12 @@ func _walk(run_seed: int) -> int:
 				if not second:
 					check_eq(elite_brutes[0], 0, "§8ж.3 seed %d, %s: no elite brute in the first half" % [run_seed, room_label()])
 			# Borrowed: its template is not of the chosen path's pool.
-			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.get("template", &""))
+			var borrowed := not (tier.call(&"pool", chosen) as Array).has(info.template)
 			if borrowed:
 				borrowed_seen += 1
 			# §8як.17: the shares take creeps' places - the creeps and the shares' roles together the table's.
 			var got: int = creeps[0] + shares[0]
-			_check_creeps(got, wanted, type, info, "seed %d, %s, a %s on the %s path%s" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.get("template") if borrowed else ""])
+			_check_creeps(got, wanted, type, info, "seed %d, %s, a %s on the %s path%s" % [run_seed, room_label(), type, chosen, " (%s, borrowed)" % info.template if borrowed else ""])
 		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
@@ -257,8 +257,8 @@ func _walk(run_seed: int) -> int:
 
 ## A room's creeps and shares' roles against its table's creeps (§8a.4, §8як.17); a fight or a horde past the
 ## middle has 1-2 jumpers or kamikazes on top (§8в.15).
-func _check_creeps(got: int, wanted: int, type: StringName, info: Dictionary, what: String) -> void:
-	var second: bool = info.get("second_half", false)
+func _check_creeps(got: int, wanted: int, type: StringName, info: RoomInfo, what: String) -> void:
+	var second: bool = info.second_half
 	if second and (type == &"fight" or type == &"horde"):
 		check(got >= wanted + 1 and got <= wanted + 2, "§8a.4/R-36 (+ §8як.17's shares, R-52's 1-2 on top) %s: its creeps %d, the table's %d" % [what, got, wanted])
 	else:

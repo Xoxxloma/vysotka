@@ -353,8 +353,8 @@ func test_the_boss_door_says_knock_her_creep_into_her() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(5)
-		var info: Dictionary = director.call(&"room_info")
-		if info.get("type") == &"rest_boss":
+		var info: RoomInfo = director.call(&"room_info")
+		if info.type == &"rest_boss":
 			var sign := _boss_sign()
 			check(sign.contains("Вахтёрша: крипы и щит — отбрось в неё крипа"), "§8c.4 the door to the boss: «Вахтёрша: крипы и щит — отбрось в неё крипа»: «%s»" % sign)
 			check(not sign.contains("швырни"), "§8c.4 no «швырни» with the strike")

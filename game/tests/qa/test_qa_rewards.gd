@@ -88,11 +88,11 @@ func test_a_cleared_fight_lays_a_choice_and_one_taken_ends_it() -> bool:
 		Events.connect(&"reward_taken", _on_taken)
 	var pickups: Array[Node] = []
 	for room in 8:
-		var info: Dictionary = director.call(&"room_info")
+		var info: RoomInfo = director.call(&"room_info")
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(5)
-		if info.get("type") == &"fight" or info.get("type") == &"horde":
+		if info.type == &"fight" or info.type == &"horde":
 			pickups = tree.get_nodes_in_group(&"reward_pickups").filter(func(n: Node) -> bool: return main.is_ancestor_of(n))
 			break
 		var kind := next_door()

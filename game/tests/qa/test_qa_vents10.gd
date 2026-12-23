@@ -149,13 +149,13 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 		var step := 0
 		for room in 16:
 			await physics_frames(3)
-			var info: Dictionary = director.call(&"room_info")
-			var template: StringName = info.get("template", &"")
+			var info: RoomInfo = director.call(&"room_info")
+			var template: StringName = info.template
 			var vent := VENT_ROOMS_8G.has(template)
-			var label := "%s (%s%s, seed %d)" % [room_label(), template, " mirrored" if bool(info.get("mirrored", false)) else "", run_seed]
+			var label := "%s (%s%s, seed %d)" % [room_label(), template, " mirrored" if bool(info.mirrored) else "", run_seed]
 			if vent:
 				rooms += 1
-				templates["%s%s" % [template, " mirrored" if bool(info.get("mirrored", false)) else ""]] = true
+				templates["%s%s" % [template, " mirrored" if bool(info.mirrored) else ""]] = true
 				var wrong := _vent_doors()
 				check(wrong.is_empty(), "§8g.20 %s, coming in: every way a grate, the duct's dark behind: %s" % [label, wrong])
 				var rails := _vent_railings()
@@ -174,7 +174,7 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 					forks += 1
 				var wrong := _vent_doors()
 				check(wrong.is_empty(), "§8g.20 %s, its ways out open %s: every way a grate, the duct's dark behind: %s" % [label, kinds, wrong])
-			if info.get("type") == &"rest_boss":
+			if info.type == &"rest_boss":
 				break
 			# The vents' door mostly, now and then another path's: the vents met from
 			# the others too.
@@ -201,11 +201,11 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 		var vents_in_run := 0
 		for room in 14:
 			await physics_frames(3)
-			var info: Dictionary = director.call(&"room_info")
-			var template: StringName = info.get("template", &"")
+			var info: RoomInfo = director.call(&"room_info")
+			var template: StringName = info.template
 			# The first room the vents' pool gives in a run (by the door or before the
 			# first fork, `place_path`): the ducts.
-			if info.get("place_path", &"") == &"vent":
+			if info.place_path == &"vent":
 				if vents_in_run == 0:
 					check_eq(template, &"vent_ducts", "§8c.16v (ff22d9c) the first room of the vents' pool in a run: the ducts (room %s)" % room_label())
 				vents_in_run += 1
@@ -217,7 +217,7 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 				vents_seen += 1
 				# Rules §8g.20: the L corridor out of the vents' pool.
 				check(VENT_ROOMS_8G.has(template), "§8g.20 (R-57) the vent's door leads into the ducts, the vent box or the tech floor only: %s" % template)
-			elif info.get("fight", false):
+			elif info.fight:
 				wide_seen = maxf(wide_seen, _widest())
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
@@ -229,7 +229,7 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 					if door.is_open():
 						var path: PackedVector3Array = arena.nav.find_path(from, door.global_position)
 						check(not path.is_empty(), "§8a.7 in %s a way from the hero to its door %s" % [template, door.kind])
-			if info.get("type") == &"rest_boss":
+			if info.type == &"rest_boss":
 				break
 			var kind := _a_door(Door.KIND_VENT)
 			came_by_vent = kind == Door.KIND_VENT

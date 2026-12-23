@@ -208,8 +208,8 @@ func test_the_phantoms_of_a_wave_by_psychosis_as_it_comes() -> bool:
 			if runs >= 4:
 				break
 			await _setup(run_seed, {&"tier/wave_timeout": 1000.0}, false)
-			var info: Dictionary = director.call(&"room_info")
-			if info.get("type") != &"fight":
+			var info: RoomInfo = director.call(&"room_info")
+			if info.type != &"fight":
 				await finish()
 				continue
 			runs += 1
@@ -280,7 +280,7 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 		# The whole wave before the next (tier/wave_next_share 1; the default would bring the next one while the
 		# phantom lives - the phantom counted in its wave is the case here).
 		await _setup(run_seed, {&"tier/wave_timeout": 1000.0, &"tier/wave_next_share": 1.0, &"creep/damage": 8.0}, false)
-		if (director.call(&"room_info") as Dictionary).get("type") != &"fight":
+		if (director.call(&"room_info") as RoomInfo).type != &"fight":
 			await finish()
 			continue
 		found = true
@@ -429,8 +429,8 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 	var rest_boss_seen := false
 	for room in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.call(&"room_info")
+		var type: StringName = info.type
 		if director.state == RunDirector.State.FIGHT:
 			var level := levels[fights % 2] if type == &"fight" else 45.0
 			var scrap: int = director.run.scrap
@@ -471,12 +471,12 @@ func test_the_scrap_by_psychosis_and_the_rests_on_a_walk() -> bool:
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(5)
-		var next: Dictionary = director.call(&"room_info")
-		if next.get("type") == &"rest":
+		var next: RoomInfo = director.call(&"room_info")
+		if next.type == &"rest":
 			rest_seen = true
 			# §8яа.3: any rest takes psychosis to its floor, free.
 			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 a rest in the middle: psychosis to its floor (%.1f -> %.1f)" % [piled, _accumulated()], 0.01)
-		elif next.get("type") == &"rest_boss":
+		elif next.type == &"rest_boss":
 			rest_boss_seen = true
 			check_near(_accumulated(), float(drum.psychosis.floor_level), "§8яа.3 the rest before the boss too: psychosis to its floor", 0.01)
 	check(fights >= 2, "control: two fights cleared (%d)" % fights)

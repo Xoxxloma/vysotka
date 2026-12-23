@@ -183,7 +183,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		if kind == &"":
 			break
 		# Before a rest the hero is hurt, so its heal shows.
-		var next_is_rest := String(director.call(&"room_info").get("next_type", "")) == "rest"
+		var next_is_rest := String((director.call(&"room_info") as RoomInfo).next_type) == "rest"
 		if next_is_rest:
 			player.health.hp = player.health.max_hp - 50.0
 		var heals_before := healed.size()

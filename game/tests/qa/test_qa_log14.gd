@@ -65,8 +65,8 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 	var all_kills := {}
 	for step in 6:
 		await physics_frames(3)
-		var info: Dictionary = director.call(&"room_info")
-		var type: StringName = info.get("type", &"")
+		var info: RoomInfo = director.call(&"room_info")
+		var type: StringName = info.type
 		var fighting := FIGHTING.has(type)
 		died.clear()
 		# His health as he came in (the record's), then low for «Нанорем» to work.

@@ -78,12 +78,12 @@ func _walk() -> void:
 		no_hit_stop()
 		for room in 16:
 			await physics_frames(3)
-			var info: Dictionary = director.call(&"room_info")
+			var info: RoomInfo = director.call(&"room_info")
 			var layout := arena.layout
 			var assemblies: Variant = layout.get(&"assemblies")
 			_met.append({
-				"run": run_seed, "template": StringName(info.get("template", &"")), "mirrored": bool(info.get("mirrored", false)),
-				"type": info.get("type", &""), "layout": layout,
+				"run": run_seed, "template": StringName(info.template), "mirrored": bool(info.mirrored),
+				"type": info.type, "layout": layout,
 				"assemblies": (assemblies as Array).duplicate(true) if assemblies is Array else [],
 				"places": (layout.get(&"places") as Array).duplicate(true) if layout.get(&"places") is Array else [],
 				"plinths": arena.find_children("Plinth*", "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size(),
@@ -92,7 +92,7 @@ func _walk() -> void:
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
 			await physics_frames(5)
-			if info.get("type") == &"rest_boss":
+			if info.type == &"rest_boss":
 				break
 			var kind := _a_door(ways[(room + i) % ways.size()])
 			if kind == &"" or not await walk_through(kind):
