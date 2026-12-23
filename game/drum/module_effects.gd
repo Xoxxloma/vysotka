@@ -41,7 +41,6 @@ const PLAYER_RADIUS := 0.4
 const LINE_HEIGHT := Shot.LINE_HEIGHT
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
-const ROLE_BRUTE := &"brute"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := Shot.POINT_BLANK
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
@@ -256,8 +255,6 @@ func _form_legacy(_id: StringName) -> ModuleEffect.Form:
 ## The modules with no effect of their own yet (LEGACY): their shot.
 func _cast_legacy(id: StringName) -> void:
 	match id:
-		&"wave":
-			_preset_wave()
 		&"arson":  # Rules §8яб.4: a canister on an arc to the aim, its pool there.
 			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
 		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
@@ -323,28 +320,6 @@ func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: St
 			continue
 		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
 		_strike(enemy, damage, away, push, tag)
-
-
-## The wave of the steps: everyone within its radius hurt and thrown away; the
-## brute thrown at its own speed whatever its weight.
-func _preset_wave() -> void:
-	var centre := _flat(_player.global_position)
-	var radius := _preset_tune(&"module/wave/radius")
-	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - centre
-		if offset.length() > radius:
-			continue
-		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
-		var knockback := _preset_tune(&"module/wave/knockback")
-		var foe := enemy as Enemy
-		if foe != null and foe.role == ROLE_BRUTE:
-			var scale := foe.push_scale()
-			knockback = _preset_tune(&"module/wave/brute_knockback") / maxf(scale, 0.01)
-		_strike(enemy, _preset_tune(&"module/wave/damage"), away, knockback, &"wave")
-	# Rules §8яд.5в: no hero's teal in it - a white ring of its reach, the fist's white
-	# flash, the air bent, the floor's dust, chips, cracks.
-	_ring(centre, radius, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
-	ChamberFx.impulse(self, centre, radius)
 
 
 ## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).

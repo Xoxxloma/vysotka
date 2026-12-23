@@ -560,7 +560,7 @@ foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
-foreign-id | game/drum/module_effects.gd | 11 | game-developer | step 2
+foreign-id | game/drum/module_effects.gd | 8 | game-developer | step 2
 foreign-id | game/drum/module_fire.gd | 3 | game-developer | step 2
 foreign-id | game/drum/module_levels.gd | 30 | game-developer | step 2
 foreign-id | game/drum/module_lines.gd | 37 | game-developer | step 2

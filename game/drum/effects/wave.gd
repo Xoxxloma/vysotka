@@ -1,0 +1,27 @@
+## «Импульс Гарина» (rules §3а, §8яд.5в): everyone within `module/wave/radius` of the hero is struck and thrown away at
+## `module/wave/knockback` m/s; a body of Traits.WAVE_HEAVY_PUSH (the brute) at `module/wave/brute_knockback` whatever
+## its weight. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its look: no hero's teal - a white
+## ring of its reach, the fist's white flash, the air bent, the floor's dust, chips, cracks.
+extends ModuleEffect
+
+
+func cast(shot: Shot) -> void:
+	var centre := shot.from()
+	var radius := _tune(shot, &"module/wave/radius")
+	for enemy in shot.targets():
+		var offset := Shot.flat(enemy.global_position) - centre
+		if offset.length() > radius:
+			continue
+		var away := shot.aim() if offset.length() < Shot.POINT_BLANK else offset.normalized()
+		var knockback := _tune(shot, &"module/wave/knockback")
+		var foe := enemy as Enemy
+		if foe != null and foe.has_trait(Traits.WAVE_HEAVY_PUSH):
+			var scale := foe.push_scale()
+			knockback = _tune(shot, &"module/wave/brute_knockback") / maxf(scale, 0.01)
+		shot.strike(enemy, _tune(shot, &"module/wave/damage"), away, knockback)
+	shot.traces.ring(centre, radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
+	ChamberFx.impulse(shot.stage, centre, radius)
+
+
+func _tune(shot: Shot, key: StringName) -> float:
+	return shot.tune(key, ModuleDb.PRESET_TUNING[key])

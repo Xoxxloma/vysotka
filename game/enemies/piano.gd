@@ -66,6 +66,7 @@ var _piano_tuning: Dictionary[StringName, float] = {}
 func _init() -> void:
 	super()  # the brute's traits (heavy blows): a parent's _init runs only when called
 	role = ROLE
+	traits.erase(Traits.WAVE_HEAVY_PUSH)  # no wave's heavy push: the brute's own
 
 
 func _ready() -> void:

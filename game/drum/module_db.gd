@@ -53,7 +53,7 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 const ROWS: Array[Dictionary] = [
 	{
 		"id": &"wave", "title": "Импульс Гарина", "short": "Импульс", "category": IMPACT,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
 		"text": "Ранит и отбрасывает всех вокруг героя.",
 	},
 	{

@@ -45,6 +45,9 @@ const METAL := &"metal"
 const HEAVY := &"heavy_body"
 ## Stands where it stands: a push never moves it (the fused, the roof's core and antennas).
 const ROOTED := &"rooted"
+## «Импульс Гарина» throws it at its heavy push (`module/wave/brute_knockback`) whatever its weight, not at the
+## crowd's (§3а): the brute; its kin take it off for now.
+const WAVE_HEAVY_PUSH := &"wave_heavy_push"
 ## The drum's pulls move it at half their speed - a core's draw, the harpoon's pull (§8яб.2, §8яу.32): the brute and
 ## its kin.
 const HALF_PULL := &"half_pull"
@@ -52,5 +55,5 @@ const HALF_PULL := &"half_pull"
 ## Every trait above, once (the contract's test checks a body's traits against it).
 const ALL: Array[StringName] = [
 	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, MARK_PROOF, HITS_HEAVY,
-	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED, HALF_PULL,
+	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED, WAVE_HEAVY_PUSH, HALF_PULL,
 ]
