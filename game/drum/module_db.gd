@@ -132,18 +132,18 @@ const PRESET_ROWS: Array[Dictionary] = [
 	# Rules §8яу.32: the long-range two (drum/effects/), amber - the technics' (reach_fx.gd).
 	{
 		"id": &"rail", "title": "Гиперболоид", "short": "Гиперболоид", "category": IMPACT,
-		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd",
+		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd", "reach_look": true,
 		"text": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
 	},
 	{
 		"id": &"harpoon", "title": "Гарпун", "short": "Гарпун", "category": IMPACT,
-		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd",
+		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
 		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 	},
-	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (ModuleEffects.discharge_screen).
+	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (a screen's discharge, Shot.discharge).
 	{
 		"id": &"white_noise", "title": "Белый шум", "short": "Шум", "category": MAD,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/white_noise.gd",
 		"text": "Разряд помех по каждому врагу на экране: 15; перепрошит всегда: +10 психоза.",
 	},
 ]
@@ -455,6 +455,7 @@ static func _from_row(row: Dictionary) -> ModuleDef:
 	def.effect = row.get("effect", "")
 	def.guard = row.get("guard", &"")
 	def.guard_stun = row.get("guard_stun", false)
+	def.reach_look = row.get("reach_look", false)
 	return def
 
 

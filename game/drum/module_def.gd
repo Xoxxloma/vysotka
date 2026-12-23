@@ -37,6 +37,8 @@ var effect: String = ""
 ## against it is never stunned by the drum.
 var guard: StringName = &""
 var guard_stun: bool = false
+## §8яу.32: its look is the long-range ones' (reach_fx.gd) - drawn once, out of sight, as the drum comes to hold it.
+var reach_look: bool = false
 
 
 ## Its letters on a mark: the short name's first LETTERS, else the title's, upper case.

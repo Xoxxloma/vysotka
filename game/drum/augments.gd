@@ -511,12 +511,23 @@ func _warm_thorns() -> void:
 	if held and not _thorns_held and is_instance_valid(_thorns_look) and is_instance_valid(_player):
 		_thorns_look.warm(_player)
 	_thorns_held = held
-	if (has(&"rail") or has(&"harpoon")) and is_instance_valid(_effects) and _effects.is_inside_tree():
+	if _holds_reach_look() and is_instance_valid(_effects) and _effects.is_inside_tree():
 		RAIL_LOOK.warm(_effects)
 	if has(KINETIC) and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		DASH_BLAST.warm(_effects, _player.global_position)
 	if has(WHISPER) and tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		BURSTS.warm(_effects, _player.global_position)
+
+
+## §8яу.32: the rewards' drum holds a module whose look is the long-range ones' (ModuleDef.reach_look).
+func _holds_reach_look() -> bool:
+	if not (is_instance_valid(_controller) and _controller.rewards()):
+		return false
+	for id in _controller.drum.module_ids():
+		var def := ModuleDb.get_def(id)
+		if def != null and def.reach_look:
+			return true
+	return false
 
 
 ## «Пятилетка»: a deed of the hero's begins - its seconds anew.

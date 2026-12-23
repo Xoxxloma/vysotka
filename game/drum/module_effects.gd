@@ -33,8 +33,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/synth_knockback": 16.0,
 	&"mod/canister_flight": 0.5,
 	&"mod/canister_radius": 2.0,
-	## §8яу.19: «Белый шум»'s discharge on each enemy on screen.
-	&"mod/white_noise_damage": 15.0,
 }
 
 ## The hero's own radius.
@@ -59,13 +57,12 @@ const TRACES := preload("res://drum/floor_traces_look.gd")
 const THROW_CORE := &"core"
 const THROW_CANISTER := &"canister"
 const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson", &"decoy"]
-const ON_SCREEN_HEIGHT := 1.0
 const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
 ## The hero's effects (AudioDirector: «Синтез»'s blast).
 const GROUP := &"module_effects"
 ## The screen's flash of static of a discharge (CursedFlash joins it).
-const SCREEN_FLASH := &"screen_flash"
+const SCREEN_FLASH := DISCHARGE.SCREEN_FLASH
 ## The thrown modules and the aim's shapes.
 const THROWS := preload("res://drum/module_throws.gd")
 ## The fire's zones and the afterburn.
@@ -83,8 +80,6 @@ const MARKER_JAMMED := Palette.GREY
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 ## Where the hero's strong strike is (its aim, §8яд).
 const STRIKE_PATH := ^"WeaponMount/Strike"
-## Rules §8яб.8: a screen discharge's bolts stay this long.
-const DISCHARGE_BOLT_SEC := 0.3
 
 ## Floor traces (floor_traces_look.gd): seconds on screen, height above the floor, a bolt's height, their alpha.
 const TRACE_SEC := TRACES.TRACE_SEC
@@ -270,27 +265,15 @@ func _cast_legacy(id: StringName) -> void:
 		&"decoy":  # Rules §8яо.1: the hero's grey projection at the aim.
 			var at := _throws_part.throw_point()
 			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
-		&"white_noise":  # §8яу.19: a white discharge of the glitch on every enemy on screen, no push.
-			discharge_screen(_tune(&"mod/white_noise_damage"), id)
 		_:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
 
 
-## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on
-## screen struck by a white discharge of the glitch, `damage` tagged `tag` (drum/screen_discharge.gd).
+## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on screen struck by a white discharge of
+## the glitch, `damage` tagged `tag` as a shot of it now (drum/screen_discharge.gd); sounded (screen_discharged).
 func discharge_screen(damage: float, tag: StringName) -> void:
-	DISCHARGE.strike(self, damage, tag)
-
-
-## Rules §8яб.3: the enemies a strike may reach that the camera's frame shows
-## (their bodies' middle in its frustum); with no camera, all of them.
-func on_screen() -> Array[Node3D]:
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var out: Array[Node3D] = []
-	for enemy in _targets():
-		if camera == null or camera.is_position_in_frustum(enemy.global_position + Vector3(0.0, ON_SCREEN_HEIGHT, 0.0)):
-			out.append(enemy)
-	return out
+	if DISCHARGE.strike(_shot(tag), damage):
+		screen_discharged.emit()
 
 
 ## One step of game time.
