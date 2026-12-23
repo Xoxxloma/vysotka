@@ -221,7 +221,7 @@ func bind(director: RunDirector) -> void:
 		add_child(note_reader)
 	director.note_picked.connect(note_reader.open)
 	director.swap_offered.connect(func() -> void: open_swap.call_deferred())  # the moonshiner's swap
-	var player := get_tree().get_first_node_in_group(&"player")
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER)
 	if player != null:
 		bind_player(player)
 
@@ -389,7 +389,7 @@ func _on_wave_started(index: int, total: int) -> void:
 func _on_upgrade_offered(ids: Array[StringName]) -> void:
 	var shown: Array[Dictionary] = []
 	var run := _director.run if _director != null else null
-	for id in ids:
+	for id: StringName in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
 		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), run, _drum_controller.drum if is_instance_valid(_drum_controller) else null))  # «сразу перепрошьёт».
 	var rerolls := _director.rerolls_left() if _director != null else 0
@@ -416,7 +416,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 	var trophies := false
 	# §8яу.5-6: the cards drawn «перепрошитыми» - rimmed with static.
 	var hot: Array[StringName] = _director.offered_overclocked() if _director != null else ([] as Array[StringName])
-	for id in ids:
+	for id: StringName in ids:
 		var def := ModuleDb.get_def(id)
 		var passive := def != null and def.passive
 		var card := {
@@ -509,7 +509,7 @@ func _mute_world(on: bool) -> void:
 				label.visible = false
 				_muted.append(label)
 		return
-	for label in _muted:
+	for label: Node3D in _muted:
 		if is_instance_valid(label):
 			label.visible = true
 	_muted.clear()

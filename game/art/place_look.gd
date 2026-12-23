@@ -203,8 +203,8 @@ static func clear_doorways(look: Node3D, layout: RoomLayout) -> int:
 			if over_doorway(ArtModel.to_root(item, look) * AABB(Vector3(-item.size.x * 0.5, 0.0, -item.size.z * 0.5), item.size), openings):
 				item.visible = false
 				# Nothing to break where nothing is drawn.
-				if item.is_in_group(KitItem.GROUP):
-					item.remove_from_group(KitItem.GROUP)
+				if item.is_in_group(Groups.BREAKABLE):
+					item.remove_from_group(Groups.BREAKABLE)
 				hidden += 1
 	return hidden
 
@@ -427,7 +427,7 @@ static func _ladle(kit: Node3D) -> void:
 		return
 	_ladle_bucket(kit)
 	var bottoms: Array[Vector3] = []
-	for x in chain_xs:
+	for x: float in chain_xs:
 		bottoms.append(Vector3(x, from_y, 0.0))
 	_ladle_chains(kit, bottoms, to_y)
 
@@ -475,7 +475,7 @@ static func _ladle_anchors(kit: Node3D, ladle: KitItem) -> Array[Vector3]:
 ## (no file: KitItem's box).
 static func _points_in(kit: Node3D, item: Node3D, names: Array[String]) -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	for name in names:
+	for name: String in names:
 		var point := item.find_child(name, true, false) as Node3D
 		if point == null:
 			return []
@@ -550,7 +550,7 @@ static func _ladle_chains(kit: Node3D, anchors: Array[Vector3], to_y: float, ove
 	ring.rings = 6
 	ring.ring_segments = 8
 	ring.material = _chain_steel()
-	for chain in anchors.size():
+	for chain: int in anchors.size():
 		var from := anchors[chain]
 		var links := int((to_y + over - from.y) / LINK)
 		for step in links + 1:

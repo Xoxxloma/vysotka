@@ -350,11 +350,11 @@ func _follow_armor(delta: float) -> void:
 	var lit := row.x
 	var hold := tuned(&"bars/trail_hold")
 	if lit < _cells_lit:
-		for i in range(lit, _cells_lit):
+		for i: int in range(lit, _cells_lit):
 			_cell_flash[i] = hold
 		_cells_lit = lit
 	var flashing := false
-	for i in _cells.size():
+	for i: int in _cells.size():
 		_cell_flash[i] = maxf(_cell_flash[i] - delta, 0.0)
 		var color := STEEL if i < _cells_lit else (TRAIL if _cell_flash[i] > 0.0 else STEEL_OUT)
 		if _cell_materials[i].albedo_color != color:
@@ -362,7 +362,7 @@ func _follow_armor(delta: float) -> void:
 		flashing = flashing or _cell_flash[i] > 0.0
 	# Broken: the row goes once its flash is over.
 	if row.y <= 0 and not flashing:
-		for quad in _cells:
+		for quad: MeshInstance3D in _cells:
 			quad.queue_free()
 		_cells.clear()
 		_cell_materials.clear()
@@ -404,7 +404,7 @@ func _over_hero_labels() -> bool:
 	if not visible and _alpha <= 0.0:
 		return false
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
 	if camera == null or hero == null:
 		return false
 	var mine := _screen_rect(camera, global_position, Vector2(_length * 0.5 + SHIELD_SIZE, tuned(&"bars/thick") + CELL_THICK * 2.0))
@@ -493,12 +493,12 @@ static func shield_texture() -> ImageTexture:
 	var image := Image.create(SHIELD_PX, SHIELD_PX, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0.0, 0.0, 0.0, 0.0))
 	var half := float(SHIELD_PX) * 0.5
-	for y in SHIELD_PX:
+	for y: int in SHIELD_PX:
 		var v := float(y) / float(SHIELD_PX - 1)
 		# Straight sides down to 55 %, then narrowing to the point.
 		var width := 0.42 if v < 0.55 else 0.42 * (1.0 - (v - 0.55) / 0.45)
 		var edge := width * float(SHIELD_PX)
-		for x in SHIELD_PX:
+		for x: int in SHIELD_PX:
 			var off := absf(float(x) + 0.5 - half)
 			if v > 0.06 and off <= edge:
 				# A dark rim one px inside its edge, so it reads on a light floor.

@@ -1,10 +1,9 @@
 ## A thing of a kit: the model `game/art/props/<prop>/model.glb` brought to `size`, else a grey box (a flat
 ## wall thing: `flat.png` on a plane, else a grey board). Its kit dresses it by a seed (`chance`, `alt`, jitter);
-## a breakable one is in the group &"breakable" with &"break_class" for Breakables.
+## a breakable one is in Groups.BREAKABLE with &"break_class" for Breakables.
 class_name KitItem
 extends Node3D
 
-const GROUP := &"breakable"
 const META := &"break_class"
 const FLAT_FILE := "flat.png"
 const COLOR_BOX := Color(0.42, 0.42, 0.44)
@@ -165,7 +164,7 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 			face.position = holo_at
 			add_child(face)
 	if break_class != &"":
-		add_to_group(GROUP)
+		add_to_group(Groups.BREAKABLE)
 		set_meta(META, break_class)
 	return true
 
@@ -220,8 +219,8 @@ static func cloth_of(kind: int) -> StandardMaterial3D:
 		else:
 			var colours: Array = CHECKS.get(kind, CHECKS[CLOTH_OCHRE])
 			var image := Image.create(32, 32, false, Image.FORMAT_RGB8)
-			for y in 32:
-				for x in 32:
+			for y: int in 32:
+				for x: int in 32:
 					var colour: Color = colours[0]
 					if (x % 16) < 5 or (y % 16) < 5:
 						colour = colours[1]
@@ -242,7 +241,7 @@ static func _clothed(model: Node3D, material: StandardMaterial3D) -> void:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, material)
 
 
@@ -254,7 +253,7 @@ static func cold_screens(model: Node3D) -> int:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null or material.albedo_texture == null:
 				continue
@@ -282,7 +281,7 @@ static func glow_parts(model: Node3D, energy: float) -> int:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null or material.albedo_texture == null:
 				continue
@@ -312,7 +311,7 @@ func _tinted(model: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface) as StandardMaterial3D
 			if material == null:
 				continue

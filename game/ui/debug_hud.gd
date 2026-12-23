@@ -226,20 +226,20 @@ static func register_every_knob() -> int:
 static func knob_tables_of(script: Script) -> Array[Dictionary]:
 	var scripts: Array[Script] = [script]
 	var next: Array[Script] = [script]
-	for _hop in KNOB_HOPS:
+	for _hop: int in KNOB_HOPS:
 		var found: Array[Script] = []
-		for each in next:
+		for each: Script in next:
 			for value: Variant in each.get_script_constant_map().values():
 				_scripts_named(value, found)
 		next = []
-		for each in found:
+		for each: Script in found:
 			if not scripts.has(each):
 				scripts.append(each)
 				next.append(each)
 	var out: Array[Dictionary] = []
-	for each in scripts:
+	for each: Script in scripts:
 		var constants := each.get_script_constant_map()
-		for table_name in KNOB_TABLES:
+		for table_name: String in KNOB_TABLES:
 			var table: Variant = constants.get(table_name)
 			if table is Dictionary:
 				out.append(table)
@@ -371,7 +371,7 @@ func run_dash_check(count: int = DashCheck.COUNT) -> Dictionary:
 	if _dash_check != null:
 		_note.text = NOTE_DASH_CHECK_BUSY
 		return {}
-	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Player
 	if player == null or get_tree().get_first_node_in_group(Groups.ARENA) == null:
 		_note.text = NOTE_DASH_CHECK_NO_HERO
 		return {}
@@ -907,7 +907,7 @@ func _on_tuning_value_changed(key: StringName, _value: float) -> void:
 func _health_text() -> String:
 	if not is_instance_valid(_player_health):
 		_player_health = null
-		var player := get_tree().get_first_node_in_group(&"player")
+		var player := get_tree().get_first_node_in_group(Groups.PLAYER)
 		if player != null:
 			_player_health = player.get_node_or_null(^"Health") as Health
 	if _player_health == null:

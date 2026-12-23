@@ -65,6 +65,10 @@ void fragment() {
 static var _material: ShaderMaterial
 static var _warmed: bool = false
 
+## The zones (GROUP, kept: engineering §11.2) and the contour each was given (its instance id -> contour).
+var _zones: GroupList
+var _contours: Dictionary[int, MeshInstance3D] = {}
+
 
 ## Every contour's material (made once, kept: no shader compiled in a fight, engineering §11).
 static func material() -> ShaderMaterial:
@@ -92,6 +96,7 @@ static func still() -> bool:
 
 func _ready() -> void:
 	name = "LieLook"
+	_zones = GroupList.new(get_tree(), GROUP, FALSE_ZONE)
 
 
 func _process(_delta: float) -> void:
@@ -99,23 +104,37 @@ func _process(_delta: float) -> void:
 		return
 	if not _warmed:
 		_warm_by_camera()
-	var zones := get_tree().get_nodes_in_group(GROUP)
+	var zones := _zones.nodes()
+	if _contours.size() > zones.size():
+		_forget_gone(zones)
 	if zones.is_empty():
 		return
 	var shared := material()
 	shared.set_shader_parameter(&"power", STATIC.power())
 	shared.set_shader_parameter(&"still", 1.0 if still() else 0.0)
-	for zone in zones:
+	for zone: Node in zones:
 		var node := zone as Node3D
 		if node == null:
 			continue
-		var contour := node.get_node_or_null(CONTOUR_NAME) as MeshInstance3D
+		var kept: Variant = _contours.get(node.get_instance_id())
+		var contour := kept as MeshInstance3D if is_instance_valid(kept) else null
 		if contour == null:
 			contour = contour_of(node)
 			if contour == null:
 				continue
 			node.add_child(contour)
+			_contours[node.get_instance_id()] = contour
 		_fade(node, contour)
+
+
+## The contours of zones gone from the group dropped.
+func _forget_gone(zones: Array[Node]) -> void:
+	var kept: Dictionary[int, MeshInstance3D] = {}
+	for zone: Node in zones:
+		var id := zone.get_instance_id()
+		if _contours.has(id):
+			kept[id] = _contours[id]
+	_contours = kept
 
 
 ## `zone`'s contour, built (null: it has no shape yet).
@@ -145,7 +164,7 @@ static func shape_of(zone: Node3D) -> PackedVector3Array:
 	if radius <= 0.0 or not zone.is_inside_tree():
 		return out
 	var centre := zone.global_position
-	for i in SEGMENTS:
+	for i: int in SEGMENTS:
 		var angle := TAU * float(i) / SEGMENTS
 		out.append(Vector3(centre.x + cos(angle) * radius, 0.0, centre.z + sin(angle) * radius))
 	return out
@@ -229,7 +248,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 		return
 	_warmed = true
 	var ring := PackedVector3Array()
-	for i in 6:
+	for i: int in 6:
 		var angle := TAU * float(i) / 6.0
 		ring.append(at + Vector3(cos(angle), 0.0, sin(angle)) * 0.01)
 	var dot := MeshInstance3D.new()
@@ -243,7 +262,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 	dot.global_position = Vector3(0.0, at.y - FLOOR_Y, 0.0)
 	dot.set_instance_shader_parameter(&"fade", 0.01)
 	var tree := parent.get_tree()
-	for i in 2:
+	for i: int in 2:
 		await tree.process_frame
 	if is_instance_valid(dot):
 		dot.queue_free()

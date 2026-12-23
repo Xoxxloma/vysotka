@@ -13,7 +13,6 @@ const PLACES: Array[float] = [HEIGHT_SHARE, 0.5, 0.72, 0.15]
 const LOW_SHARE := 0.72
 const KEEP_OFF := 0.12
 const BOSS_WORD := ^"Word"
-const HERO_GROUP := &"player"
 
 ## A module is the hero's teal, a glitch the static's white, a misfire and a skip grey, an elite's caption the
 ## danger's red (gold is the allies' only, art bible §2), a run note white.
@@ -94,7 +93,7 @@ func hero_share() -> float:
 	if not is_inside_tree():
 		return -1.0
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var hero := get_tree().get_first_node_in_group(HERO_GROUP) as Node3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if camera == null or hero == null or camera.is_position_behind(hero.global_position):
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
@@ -106,7 +105,7 @@ func _keep_off_the_boss() -> void:
 	var share := HEIGHT_SHARE
 	if name_share >= 0.0:
 		var hero := hero_share()
-		for place in PLACES:
+		for place: float in PLACES:
 			if absf(place - name_share) >= KEEP_OFF and (hero < 0.0 or absf(place - hero) >= KEEP_OFF):
 				share = place
 				break

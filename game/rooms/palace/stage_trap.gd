@@ -102,7 +102,7 @@ func covers(world: Vector3) -> bool:
 ## Somebody stands on it (the hero or an enemy, alive or lying - not one
 ## flying over it: a thrown or pushed body), so it does not open.
 func occupied() -> bool:
-	for node in get_tree().get_nodes_in_group(&"player") + get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in get_tree().get_nodes_in_group(Groups.PLAYER) + get_tree().get_nodes_in_group(Groups.ENEMIES):
 		var body := node as Node3D
 		if body == null or not is_instance_valid(body) or body.is_queued_for_deletion():
 			continue
@@ -189,7 +189,7 @@ func outline() -> Array[PackedVector3Array]:
 		corners.append(_arena.to_global(local) if _arena != null else local)
 	var starts := PackedVector3Array()
 	var ends := PackedVector3Array()
-	for index in 4:
+	for index: int in 4:
 		var from := corners[index]
 		var to := corners[(index + 1) % 4]
 		var way := (to - from).normalized() * inset
@@ -211,7 +211,7 @@ func _move_look() -> void:
 		_cover.position.y = -open * 0.6
 		_cover.visible = open < 0.99
 		return
-	for index in _leaves.size():
+	for index: int in _leaves.size():
 		var leaf := _leaves[index]
 		leaf.rotation.z = (1.0 if index == 0 else -1.0) * -open * PI * 0.5
 		leaf.visible = open < 0.99

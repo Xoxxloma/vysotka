@@ -17,6 +17,8 @@ const OUT_BY := 0.6
 const LOOK_FROM := 0.1
 
 var brigade: Brigade
+## The Brigade's child Throws, given by the Brigade as it makes them both.
+var thrower: THROWS
 ## The combo's second formation to come at the end of this one (Brigade.Form; BREAK none); the foreman throws in
 ## this line.
 var follow: int = 0
@@ -109,7 +111,7 @@ func hero_in_ring() -> bool:
 	var middle := Vector2(brigade.middle().x, brigade.middle().z)
 	if not Geometry2D.is_point_in_polygon(middle, five) and hero.distance_to(middle) <= brigade.radius():
 		return true
-	for index in five.size():
+	for index: int in five.size():
 		var near := Geometry2D.get_closest_point_to_segment(hero, five[index], five[(index + 1) % five.size()])
 		if near.distance_to(hero) < OUT_BY:
 			return true
@@ -119,13 +121,13 @@ func hero_in_ring() -> bool:
 ## The gather's break between two formations: the chain's two ends throw at the hero, one where he stands, the
 ## other where he runs to (whatever his distance: the attacks one after another).
 func gather_throws() -> void:
-	var throws := brigade.get_node_or_null(^"Throws") as THROWS
+	var throws: THROWS = thrower if is_instance_valid(thrower) else null
 	if throws == null or not is_instance_valid(brigade.target):
 		return
 	var hero := Brigade.flat(brigade.target.global_position)
 	var ends: Array[BrigadeWorker] = [brigade.workers[0], brigade.workers[brigade.workers.size() - 1]]
 	var first := true
-	for worker in ends:
+	for worker: BrigadeWorker in ends:
 		if worker.is_stunned():
 			continue
 		throws.throw_billet(worker, hero if first else throws.second_spot(worker, hero))
@@ -146,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	if _throw_left > 0.0:
 		return
 	_throw_left = maxf(tuned(&"t2boss/combo_throw_gap"), 0.2)
-	var throws := brigade.get_node_or_null(^"Throws") as THROWS
+	var throws: THROWS = thrower if is_instance_valid(thrower) else null
 	var boss := brigade.foreman()
 	if throws != null and is_instance_valid(boss) and not boss.is_stunned():
 		throws.throw_billet(boss, Brigade.flat(brigade.target.global_position))

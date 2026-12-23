@@ -167,6 +167,8 @@ class HealthArc:
 	var _flare_left: float = 0.0
 	var _age: float = 0.0
 	var _trophies: Trophies
+	## The trophies' node (Trophies.GROUP, kept: engineering §11.2).
+	var _trophy_nodes: GroupList
 
 	func _init() -> void:
 		show_percentage = false
@@ -203,13 +205,18 @@ class HealthArc:
 		_age += delta
 		_flare_left = maxf(_flare_left - delta, 0.0)
 		if not is_instance_valid(_trophies):
-			_trophies = get_tree().get_first_node_in_group(Trophies.GROUP) as Trophies if is_inside_tree() else null
+			_trophies = _trophy_list().first() as Trophies if is_inside_tree() else null
 		var now := _trophies.owed() if is_instance_valid(_trophies) else 0.0
 		var left := _trophies.owed_left() if is_instance_valid(_trophies) else 0.0
 		if now > 0.0 or owed > 0.0 or _flare_left > 0.0:
 			queue_redraw()
 		owed = now
 		owed_left = left
+
+	func _trophy_list() -> GroupList:
+		if _trophy_nodes == null:
+			_trophy_nodes = GroupList.new(get_tree(), Trophies.GROUP, Trophies)
+		return _trophy_nodes
 
 	## «Перекур» gave health back: the stretch it filled flares.
 	func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
@@ -236,7 +243,7 @@ class HealthArc:
 			var from := HEALTH_FROM + span * clampf(returned.x / max_value, 0.0, 1.0)
 			var to := HEALTH_FROM + span * clampf(returned.y / max_value, 0.0, 1.0)
 			HudDial.band(self, center, radius, width * (1.0 + 0.4 * flare()), from, to, Color(OWED_FLARE, 0.9 * flare()))
-		for i in range(1, 10):
+		for i: int in range(1, 10):
 			HudDial.tick(self, center, HEALTH_MARK_IN * k, HEALTH_MARK_OUT * k, HEALTH_FROM + span * i / 10.0, COLOR_HEALTH_MARK, 1.5)
 		# §8яв.3а: the inspector's mark - the arc edged red.
 		if back_box.border_width_top > 2 and back_box.border_color.a > 0.0:
@@ -281,7 +288,7 @@ class ArmorArc:
 		var span := run()
 		var share := clampf(value / max_value, 0.0, 1.0) if max_value > 0.0 else 0.0
 		var lit_to := HEALTH_FROM + span * share
-		for i in ARMOR_PLATES:
+		for i: int in ARMOR_PLATES:
 			var from := HEALTH_FROM + span * i / ARMOR_PLATES + 1.0
 			var to := from + span / ARMOR_PLATES - 2.0
 			HudDial.band(self, center, ARMOR_RADIUS * k, ARMOR_WIDTH * k, from, to, back_box.bg_color)
@@ -316,7 +323,7 @@ class DashArcs:
 		var center := size * 0.5
 		var radius := DASH_RADIUS * k
 		var width := DASH_WIDTH * k
-		for i in maximum:
+		for i: int in maximum:
 			var from := DASH_FROM + i * DASH_STEP
 			var to := from + DASH_ARC
 			if i < ready_count:

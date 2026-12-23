@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _burn() -> void:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if hero == null or not _covers(hero.global_position):
 		return
 	var box := hero.get_node_or_null(^"Hurtbox") as Hurtbox

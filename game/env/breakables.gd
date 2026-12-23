@@ -230,7 +230,7 @@ func _lay() -> void:
 	if layout != null:
 		# The institution's furniture takes any blow (its covers soft).
 		var soft := OfficeRooms.furniture_breaks(layout)
-		for index in layout.obstacles.size():
+		for index: int in layout.obstacles.size():
 			var kind := layout.obstacle_break(index)
 			if kind != Breakable.SMALL and kind != Breakable.COVER or layout.is_broken(index):
 				continue
@@ -240,7 +240,7 @@ func _lay() -> void:
 				thing.soften(office_hits(layout.obstacles[index]), office_heavy())
 			_adopt(thing)
 	for item in arena.find_children("*", "", true, false):
-		if not item.is_in_group(&"breakable") or item is not Node3D:
+		if not item.is_in_group(Groups.BREAKABLE) or item is not Node3D:
 			continue
 		# A cover of a kit is its obstacle's (RoomLayout.obstacle_breaks): its own
 		# body; on its own a thing of a kit is small.
@@ -259,7 +259,7 @@ static func _flat_box(node: Node3D) -> Rect2:
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
 		meshes.append(node)
-	for found in meshes:
+	for found: Node in meshes:
 		var mesh := found as MeshInstance3D
 		if mesh.mesh == null:
 			continue
@@ -330,7 +330,7 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 ## `count` pieces of debris out of a thing at `at` (flat) of `size` (flat).
 func _throw_debris(at: Vector3, size: Vector2, count: int) -> void:
-	for i in count:
+	for i: int in count:
 		var side := _rng.randf_range(PIECE_SIZE.x, PIECE_SIZE.y)
 		var box := BoxMesh.new()
 		box.size = Vector3(side, side * _rng.randf_range(0.3, 0.8), side * _rng.randf_range(0.5, 1.6))
@@ -385,7 +385,7 @@ func _throw_debris(at: Vector3, size: Vector2, count: int) -> void:
 func _process(delta: float) -> void:
 	var debris_life := maxf(tuned(&"break/debris_sec"), 0.0)
 	var kept: Array[Dictionary] = []
-	for piece in _pieces:
+	for piece: Dictionary in _pieces:
 		var node := piece["node"] as MeshInstance3D
 		if not is_instance_valid(node):
 			continue

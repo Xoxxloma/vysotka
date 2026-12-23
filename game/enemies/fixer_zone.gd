@@ -28,6 +28,8 @@ var _mark: Telegraph
 var _haze: MeshInstance3D
 var _ripples: Array[MeshInstance3D] = []
 var _time: float = 0.0
+## The hero (Groups.PLAYER, kept: engineering §11.2).
+var _heroes: GroupList
 
 ## The zones the hero stands in now (instance ids): the slow is on while any.
 static var _holding: Dictionary[int, bool] = {}
@@ -74,6 +76,7 @@ static func make(at: Vector3) -> FixerZone:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
 	_mark = Telegraph.new()
 	_mark.name = "Mark"
 	add_child(_mark)
@@ -93,7 +96,7 @@ func _ready() -> void:
 	_haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_haze.visible = false
 	add_child(_haze)
-	for index in RIPPLES:
+	for index: int in RIPPLES:
 		var ring := TorusMesh.new()
 		ring.inner_radius = maxf(radius - RIPPLE_WIDTH, 0.01)
 		ring.outer_radius = radius
@@ -147,7 +150,7 @@ func _process(delta: float) -> void:
 	if phase != Phase.FIELD:
 		return
 	_time += delta
-	for index in _ripples.size():
+	for index: int in _ripples.size():
 		var share := fposmod(_time / RIPPLE_SEC + float(index) / float(_ripples.size()), 1.0)
 		var grown := lerpf(0.12, 1.0, share)
 		var ripple := _ripples[index]
@@ -176,7 +179,7 @@ func _physics_process(delta: float) -> void:
 		cancel()
 		return
 	var id := get_instance_id()
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := _heroes.first() as Node3D
 	if phase == Phase.FIELD and hero != null and covers(hero.global_position):
 		_holding[id] = true
 	else:
@@ -196,7 +199,7 @@ func _show() -> void:
 	# §8т.8: the field's red outline over its haze, so it stays red, not pink under the grey. The telegraph
 	# is top_level: its node lifts all of it.
 	_mark.global_position = Vector3(0.0, HAZE_HEIGHT + OUTLINE_OVER if phase == Phase.FIELD else 0.0, 0.0)
-	for ripple in _ripples:
+	for ripple: MeshInstance3D in _ripples:
 		ripple.visible = phase == Phase.FIELD
 
 

@@ -79,10 +79,13 @@ var _plate_e: bool = false
 ## The talk going on ({who, id}: ShelterTalks.next_conv's; {} none) -
 ## left before its last line it is not heard (ShelterTalks.unhear).
 var _conv: Dictionary = {}
+## The hero (Groups.PLAYER, kept: engineering §11.2).
+var _heroes: GroupList
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
 
 
 func setup(allies: Array[BasementAlly], way_out: BasementExit = null) -> void:
@@ -101,7 +104,7 @@ func exit() -> BasementExit:
 
 func allies() -> Array[BasementAlly]:
 	var out: Array[BasementAlly] = []
-	for ally in _allies:
+	for ally: BasementAlly in _allies:
 		if is_instance_valid(ally):
 			out.append(ally)
 	return out
@@ -211,7 +214,7 @@ static func menu_word(ally: BasementAlly, what: StringName) -> String:
 ## action - the talk at its choice and what E there opens.
 func choose(what: StringName) -> void:
 	var ally := menu_ally()
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if ally == null or player == null or not menu_items(ally).has(what):
 		return
 	if what == MENU_ACT:
@@ -248,7 +251,7 @@ func answer(index: int) -> void:
 	if picked.has("conv"):
 		# «Напомни» - the talk asked for after the question (none: «Ничего.»).
 		var again := ShelterTalks.conv_again(_talking.who, str(picked["conv"]))
-		for at in again.size():
+		for at: int in again.size():
 			_lines.insert(_line + 2 + at, again[at])
 	elif reply != &"":
 		var said := {"who": _talking.who, "text": reply, "expression": &"", "answers": []}
@@ -320,7 +323,7 @@ func next_bark() -> void:
 	var text := tr(key)
 	_entry_left = bark_seconds(text)
 	if ally != null:
-		ally.say(text, get_tree().get_first_node_in_group(&"player") as Node3D)
+		ally.say(text, get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D)
 	bark_changed.emit(who, key)
 
 
@@ -359,7 +362,7 @@ func _ally_of(who: StringName) -> BasementAlly:
 
 func _physics_process(_delta: float) -> void:
 	var plate_e := _plate_takes_e()
-	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	var player := _heroes.first() as Node3D
 	_exit_hinted = false
 	if talking_ally() == null:
 		_tick_entry(_delta)
@@ -571,5 +574,5 @@ func _dead(player: Node) -> bool:
 
 
 func _gamepad(player: Node = null) -> bool:
-	var hero := (player if player != null else get_tree().get_first_node_in_group(&"player")) as Hero
+	var hero := (player if player != null else get_tree().get_first_node_in_group(Groups.PLAYER)) as Hero
 	return hero != null and hero.is_gamepad_mode()

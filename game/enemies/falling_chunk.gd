@@ -208,10 +208,10 @@ func _set_out() -> void:
 		if found != null and not bodies.has(found):
 			bodies.append(found)
 	# His body can be off PLAYER_BODY (a dash's end, a flight) and still under it: the hero found by his place.
-	var hero := get_tree().get_first_node_in_group(&"player") as CharacterBody3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as CharacterBody3D
 	if hero != null and not bodies.has(hero):
 		bodies.append(hero)
-	for body in bodies:
+	for body: CharacterBody3D in bodies:
 		# §8яэ.4: one that never moves (Enemy.rooted: the Kadrovik at his desk, the fused) stays under it.
 		if body is Enemy and (body as Enemy).rooted:
 			continue
@@ -233,7 +233,7 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 	var found := _free_way(first, radius, body, space)
 	if found.is_finite():
 		return found
-	for further in SET_OUT_FURTHER:
+	for further: float in SET_OUT_FURTHER:
 		found = _free_way(ways_round(offset, reach + further), radius, body, space)
 		if found.is_finite():
 			return found
@@ -250,7 +250,7 @@ func nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
 	if arena == null or arena.nav == null:
 		return Vector2.INF
 	var nav := arena.nav.with_radius(radius + Enemy.NAV_MARGIN)
-	for way in ways:
+	for way: Vector2 in ways:
 		var local := arena.to_local(Vector3(at.x + way.x, 0.0, at.z + way.y))
 		var open := nav.nearest_open(Vector2(local.x, local.z))
 		var back := arena.to_global(Vector3(open.x, 0.0, open.y))
@@ -263,7 +263,7 @@ func nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
 ## SET_OUT_WAYS places on the square of half-side `reach`, nearest `offset` first.
 func ways_round(offset: Vector2, reach: float) -> Array[Vector2]:
 	var ways: Array[Vector2] = []
-	for k in SET_OUT_WAYS:
+	for k: int in SET_OUT_WAYS:
 		var direction := Vector2.from_angle(TAU * float(k) / float(SET_OUT_WAYS))
 		var along := INF
 		if absf(direction.x) > 0.001:
@@ -286,7 +286,7 @@ func _free_way(ways: Array[Vector2], radius: float, body: CharacterBody3D, space
 	query.collide_with_bodies = true
 	query.exclude = [body.get_rid()]
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
-	for way in ways:
+	for way: Vector2 in ways:
 		var spot := Vector3(at.x + way.x, 0.0, at.z + way.y)
 		if arena != null and arena.layout != null:
 			var local := arena.to_local(spot)

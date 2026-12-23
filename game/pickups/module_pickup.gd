@@ -76,7 +76,7 @@ func title() -> String:
 
 ## What the hint says now: the key, or the button of the gamepad the player is using.
 func hint_text() -> String:
-	var player := get_tree().get_first_node_in_group(&"player") as Hero
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Hero
 	if player != null and player.is_gamepad_mode():
 		return HINT_TEXT_GAMEPAD
 	return HINT_TEXT

@@ -7,7 +7,7 @@ extends RefCounted
 ## a screen, a talk, the run's end) and stands no farther than `reach` from `from` on the floor. A stun
 ## stops him only where `stun_counts` (the module find); the other finds he takes stunned.
 static func hero_near(from: Node3D, reach: float, stun_counts: bool = false) -> bool:
-	var player := from.get_tree().get_first_node_in_group(&"player") as Node3D
+	var player := from.get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if player == null:
 		return false
 	var hero := player as Hero

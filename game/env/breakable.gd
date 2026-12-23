@@ -203,14 +203,14 @@ static func broken_piece_of(model: Node3D) -> Node3D:
 ## The things of a look: the children of its holder, a group's (Things, a kit) one level in.
 static func parts_of(holder: Node3D) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	if holder.get_child_count() == 0 or holder.is_in_group(&"breakable"):
+	if holder.get_child_count() == 0 or holder.is_in_group(Groups.BREAKABLE):
 		out.append(holder)
 		return out
 	for child in holder.get_children():
 		if child is not Node3D:
 			continue
 		var node := child as Node3D
-		if node.get_class() == "Node3D" and node.get_child_count() > 1 and not node.is_in_group(&"breakable"):
+		if node.get_class() == "Node3D" and node.get_child_count() > 1 and not node.is_in_group(Groups.BREAKABLE):
 			for inner in node.get_children():
 				if inner is Node3D:
 					out.append(inner as Node3D)

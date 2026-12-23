@@ -110,6 +110,6 @@ func _hint_text() -> String:
 	var text := String(TranslationServer.translate(HINT))
 	if text == String(HINT) or text.is_empty():
 		text = HINT_TEXT
-	var player := get_tree().get_first_node_in_group(&"player") as Hero
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Hero
 	var gamepad := player != null and player.is_gamepad_mode()
 	return Settings.hint(text, gamepad)

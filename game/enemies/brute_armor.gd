@@ -338,7 +338,7 @@ static func _crack_image(stage: int) -> Image:
 		var at := Vector2(rng.randf() * CRACK_SIZE, rng.randf() * CRACK_SIZE)
 		var heading := rng.randf() * TAU
 		var thick := float(CRACK_WIDTH[stage])
-		for step in CRACK_STEPS:
+		for step: int in CRACK_STEPS:
 			heading += rng.randf_range(-0.6, 0.6)
 			var length := rng.randf_range(8.0, 22.0)
 			var next := at + Vector2.from_angle(heading) * length
@@ -513,7 +513,7 @@ func _knocked_into_hazard() -> bool:
 	if push.length() <= threshold:
 		return false
 	var by := _brute.pushed_by()
-	if by == null or not by.is_in_group(&"player"):
+	if by == null or not by.is_in_group(Groups.PLAYER):
 		return false
 	for target in EnvTargets.targets(_brute):
 		if target.touches(_brute):
@@ -565,7 +565,7 @@ func _plate(name: String) -> Node3D:
 static func _steel(mesh: MeshInstance3D) -> void:
 	if mesh.mesh == null:
 		return
-	for surface in mesh.mesh.get_surface_count():
+	for surface: int in mesh.mesh.get_surface_count():
 		var source := mesh.get_active_material(surface) as BaseMaterial3D
 		var steel := StandardMaterial3D.new()
 		if source != null:
@@ -577,7 +577,7 @@ static func _steel(mesh: MeshInstance3D) -> void:
 		steel.next_pass = _rim_material()
 		mesh.set_surface_override_material(surface, steel)
 	var kept: Array[Material] = []
-	for surface in mesh.mesh.get_surface_count():
+	for surface: int in mesh.mesh.get_surface_count():
 		kept.append(mesh.get_surface_override_material(surface))
 	mesh.set_meta(STEEL_META, kept)
 
@@ -642,7 +642,7 @@ func _to_bones() -> void:
 	var middle := (right + left) * 0.5
 	# The model looks along +Z: its +Z to the brute's facing, its +Y up.
 	var turn := Basis.looking_at(-forward, Vector3.UP)
-	for i in PLATES.size():
+	for i: int in PLATES.size():
 		var entry: Dictionary = PLATES[i]
 		var bone := String(entry["bone"])
 		var at := _bone_at(skeleton, bone)
@@ -683,7 +683,7 @@ static func _bone_at(skeleton: Skeleton3D, bone: String) -> Vector3:
 
 ## No model: the plates on the capsule.
 func _to_capsule() -> void:
-	for i in _plates.size():
+	for i: int in _plates.size():
 		_plates[i].position = CAPSULE_AT[i]
 		_plates[i].scale = Vector3.ONE * CAPSULE_SCALE
 		_plates[i].visible = true
@@ -724,7 +724,7 @@ func _fly_off() -> void:
 
 func _tick_flying(delta: float) -> void:
 	var kept: Array[Dictionary] = []
-	for piece in _flying:
+	for piece: Dictionary in _flying:
 		if not is_instance_valid(piece["plate"]):
 			continue
 		var plate := piece["plate"] as Node3D
@@ -756,7 +756,7 @@ func flying() -> int:
 
 
 func _exit_tree() -> void:
-	for piece in _flying:
+	for piece: Dictionary in _flying:
 		if is_instance_valid(piece["plate"]):
 			(piece["plate"] as Node3D).queue_free()
 	_flying.clear()

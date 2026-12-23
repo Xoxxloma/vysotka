@@ -328,7 +328,7 @@ func _ready() -> void:
 		_check_phase())
 	health.died.connect(_on_died)
 	var scene := load(BrigadeWorker.SCENE) as PackedScene
-	for index in COUNT:
+	for index: int in COUNT:
 		var worker := scene.instantiate() as BrigadeWorker
 		worker.name = "Foreman" if index == FOREMAN_AT else "Worker%d" % index
 		worker.foreman = index == FOREMAN_AT
@@ -344,14 +344,15 @@ func _ready() -> void:
 	series = Series.new()
 	add_child(series)
 	add_child(StarPush.new())
-	add_child(preload("res://enemies/brigade_throws.gd").new())
+	series.thrower = Series.THROWS.new()
+	add_child(series.thrower)
 	for which: Form in SHAPES:
 		shapes[which] = SHAPES[which].new()
 		add_child(shapes[which])
 	_bar_told = true
 	tell_bar()
 	Events.player_hit.connect(_on_player_hit)
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		# §8у.5: a worker stunned is its own (two at once tear the formation).
 		worker.stunned.connect(worker_stunned.emit.bind(worker))
 	_line = SIGNS.line_label(COLOR_LINE)
@@ -387,7 +388,7 @@ func seed_rng(value: int) -> void:
 func setup(p_target: Node3D, p_nav: RoomNav) -> void:
 	target = p_target
 	nav = p_nav
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		worker.setup(p_target, p_nav)
 
 
@@ -443,7 +444,7 @@ static func star_turn() -> float:
 ## §8ял.8: how many are stunned now by a stun within this formation.
 func _fresh_stuns() -> int:
 	var count := 0
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		count += 1 if worker.is_stunned() and not _stale_stuns.has(worker) else 0
 	return count
 
@@ -451,7 +452,7 @@ func _fresh_stuns() -> int:
 ## How many of them are stunned now.
 func stunned_count() -> int:
 	var count := 0
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		count += 1 if worker.is_stunned() else 0
 	return count
 
@@ -525,7 +526,7 @@ func _physics_process(delta: float) -> void:
 				_gather(delta)
 			else:
 				_run(delta)
-	for chain in chains:
+	for chain: BrigadeChain in chains:
 		chain.moving = running and form != Form.BREAK
 
 
@@ -572,7 +573,7 @@ func begin_form(next: Form) -> void:
 	_stall_left = GATHER_STALL
 	_settle_left = -1.0
 	_stale_stuns.clear()
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		if worker.is_stunned():
 			_stale_stuns.append(worker)
 	_passes = 0
@@ -618,7 +619,7 @@ func begin_break(seconds: float) -> void:
 	running = false
 	_left = seconds
 	_show_telegraph(false)
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		worker.goal = worker.global_position
 		worker.speed = 0.0
 		worker.look_at_way = toward_hero(worker.global_position)
@@ -652,7 +653,7 @@ func _gather(delta: float) -> void:
 		_gather_best.clear()
 		_gather_best.resize(workers.size())
 		_gather_best.fill(INF)
-	for index in workers.size():
+	for index: int in workers.size():
 		var worker := workers[index]
 		worker.goal = places[index]
 		worker.speed = tuned(&"t2boss/gather_speed") * pace()
@@ -723,7 +724,7 @@ func _run(delta: float) -> void:
 			# A spoke drawn in by a wall or a thing: as long as its places apart (or its
 			# span, never stretched past it) - taut, it bites.
 			var spots := form_places()
-			for chain in chains:
+			for chain: BrigadeChain in chains:
 				chain.length = clampf(maxf(flat(spots[FOREMAN_AT]).distance_to(flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
@@ -747,7 +748,7 @@ func _drive(speed: float) -> void:
 	if _goals.size() != places.size():
 		_goals = places.duplicate()
 	var step := PLACE_SLEW * pace() * get_physics_process_delta_time()
-	for index in workers.size():
+	for index: int in workers.size():
 		var worker := workers[index]
 		_goals[index] = _goals[index].move_toward(places[index], step)
 		worker.goal = _goals[index]
@@ -762,13 +763,13 @@ func form_places() -> Array[Vector3]:
 	match form:
 		Form.LINE:
 			var gap := tuned(&"t2boss/line_gap")
-			for index in COUNT:
+			for index: int in COUNT:
 				out.append(_line_at + _line_across * (float(index) - float(COUNT - 1) * 0.5) * gap)
 		Form.RING:
 			out = ring.places(_middle, _radius, _turn)
 		Form.STAR:
 			var outer := 0
-			for index in COUNT:
+			for index: int in COUNT:
 				if index == FOREMAN_AT:
 					out.append(_middle)
 					continue
@@ -778,7 +779,7 @@ func form_places() -> Array[Vector3]:
 		_ when shapes.has(form):
 			out = shapes[form].places()
 		_:
-			for worker in workers:
+			for worker: BrigadeWorker in workers:
 				out.append(worker.global_position)
 			return out
 	# Out of a thing: the ring's and the star's toward their middle (drawn in,
@@ -788,7 +789,7 @@ func form_places() -> Array[Vector3]:
 	if form == Form.RING and ring.is_laid():
 		return out
 	var slide := form != Form.LINE
-	for index in out.size():
+	for index: int in out.size():
 		out[index] = open_floor.open(out[index], flat(_middle), open_floor.body_of(index), slide)
 	return out
 
@@ -799,7 +800,7 @@ func form_places() -> Array[Vector3]:
 func nearest_to_hero() -> float:
 	var hero := hero_flat()
 	var nearest := INF
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		nearest = minf(nearest, flat(worker.global_position).distance_to(hero))
 	return nearest
 
@@ -843,16 +844,16 @@ func _past_wall(at: Vector3, way: Vector3) -> bool:
 ## The chain's pieces for `which`: line and break - neighbours; ring - neighbours
 ## closed; star - spokes from the foreman.
 func _link(which: Form) -> void:
-	for chain in chains:
+	for chain: BrigadeChain in chains:
 		chain.queue_free()
 	chains.clear()
 	match which:
 		Form.STAR:
-			for index in COUNT:
+			for index: int in COUNT:
 				if index != FOREMAN_AT:
 					chains.append(_chain(workers[FOREMAN_AT], workers[index], STAR_RADIUS))
 		Form.RING:
-			for index in COUNT:
+			for index: int in COUNT:
 				chains.append(_chain(workers[index], workers[(index + 1) % COUNT], chord(RING_FROM, COUNT)))
 		_ when shapes.has(which):
 			shapes[which].link()
@@ -1018,7 +1019,7 @@ func is_falling() -> bool:
 func _tick_fall(delta: float) -> void:
 	_fall_left -= delta
 	var gone := int((FALL_SEC - _fall_left) / FALL_LINK_SEC)
-	for index in chains.size():
+	for index: int in chains.size():
 		if index < gone and is_instance_valid(chains[index]) and chains[index].visible:
 			chains[index].visible = false
 			chains[index].set_physics_process(false)
@@ -1036,9 +1037,9 @@ func _on_died(_hit: HitInfo) -> void:
 			child.queue_free()
 	running = false
 	held = false
-	for chain in chains:
+	for chain: BrigadeChain in chains:
 		chain.moving = false
-	for worker in workers:
+	for worker: BrigadeWorker in workers:
 		worker.goal = worker.global_position
 		worker.speed = 0.0
 		worker.fall_down()

@@ -104,7 +104,7 @@ func state_now() -> Dictionary:
 	if not get_tree().root.get_embedded_subwindows().is_empty():
 		state["system"] = true
 		return state
-	var hero := get_tree().get_first_node_in_group(&"player") as Player
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Player
 	var hovered := _hovered()
 	var hud := get_tree().get_first_node_in_group(Groups.GAME_HUD) as GameHud
 	var talking := hud != null and hud.is_talk_open()
@@ -163,7 +163,7 @@ func _draw_open_ring(at: Vector2, s: float, colour: Color, dot: Variant, hollow:
 
 
 func _open_ring_lines(at: Vector2, r: float, s: float, width: float, colour: Color) -> void:
-	for quarter in 4:
+	for quarter: int in 4:
 		var from := deg_to_rad(quarter * 90.0 + GAP_DEG)
 		var to := deg_to_rad(quarter * 90.0 + 90.0 - GAP_DEG)
 		_canvas.draw_arc(at, r, from, to, 24, colour, width, true)
@@ -200,7 +200,7 @@ func _draw_dot(at: Vector2, s: float, dot: Variant, hollow: bool) -> void:
 ## The menus' arrow: its tip at the mouse, a dark edge, a teal line, a dark teal fill.
 func _draw_arrow(at: Vector2, s: float, hot: bool) -> void:
 	var points := PackedVector2Array()
-	for point in ARROW_POINTS:
+	for point: Vector2 in ARROW_POINTS:
 		points.append(at + point * s)
 	_canvas.draw_colored_polygon(points, ARROW_FILL_HOT if hot else ARROW_FILL)
 	var closed := points.duplicate()

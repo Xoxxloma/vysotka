@@ -186,7 +186,7 @@ func is_locked() -> bool:
 ## name theirs - «стычка · бой (Капремонт) · элитка».
 func set_scout(types: Array, decrees: Array = []) -> void:
 	var words := PackedStringArray()
-	for index in types.size():
+	for index: int in types.size():
 		var type: StringName = types[index]
 		var word := Tiers.title_of(type) if Tiers.TITLES.has(type) else String(type)
 		var decree: StringName = decrees[index] if index < decrees.size() else &""
@@ -382,7 +382,7 @@ func _process(_delta: float) -> void:
 
 ## §8б.19: 1 with the hero within HINT_NEAR of the entry point, 0 past HINT_FADE more.
 func _near() -> float:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
 	if hero == null:
 		return 0.0
 	var away := get_entry_point() - hero.global_position

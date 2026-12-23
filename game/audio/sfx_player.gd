@@ -167,12 +167,12 @@ func _ready() -> void:
 			_streams[id] = _load(id)
 			if not _streams[id].is_empty():
 				level(id)
-	for i in FLAT_VOICES:
+	for i: int in FLAT_VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.name = "Flat%d" % i
 		add_child(voice)
 		_flat.append(voice)
-	for i in SPACE_VOICES:
+	for i: int in SPACE_VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.name = "Space%d" % i
 		voice.unit_size = UNIT_SIZE
@@ -205,11 +205,11 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	for voice in _flat:
+	for voice: AudioStreamPlayer in _flat:
 		voice.stop()
-	for voice in _space:
+	for voice: AudioStreamPlayer3D in _space:
 		voice.stop()
-	for loop in _loops:
+	for loop: Dictionary in _loops:
 		var player := (loop["player"] as WeakRef).get_ref() as Node
 		if player != null:
 			player.queue_free()
@@ -285,7 +285,7 @@ func play_count(id: StringName) -> int:
 ## Voices of `id` sounding now (with the silent driver: that would be sounding).
 func playing(id: StringName) -> int:
 	var count := 0
-	for index in _sound_of.size():
+	for index: int in _sound_of.size():
 		if _sound_of[index] == id and _busy(index):
 			count += 1
 	return count
@@ -435,19 +435,19 @@ func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -
 	if positional:
 		var own: StringName = group if GROUPS.has(group) else &"blows"
 		var held := 0
-		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
 			if _busy(index) and _group_of[index] == own:
 				held += 1
 		if held >= GROUPS[own]:
 			return _lowest(priority, own)
-		for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
 			if not _busy(index):
 				return index
 		return _lowest(priority, &"")
 	# A flat one: a free voice, else the oldest - not a KEPT one's while another is there.
 	var oldest := -1
 	var oldest_of_all := 0
-	for index in FLAT_VOICES:
+	for index: int in FLAT_VOICES:
 		if not _busy(index):
 			return index
 		if _order[index] < _order[oldest_of_all]:
@@ -461,7 +461,7 @@ func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -
 ## oldest among those - if its priority is no higher than `priority`; else -1.
 func _lowest(priority: int, group: StringName) -> int:
 	var found := -1
-	for index in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
+	for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
 		if not _busy(index) or (group != &"" and _group_of[index] != group):
 			continue
 		if found < 0 or _priority[index] < _priority[found] or (_priority[index] == _priority[found] and _order[index] < _order[found]):
@@ -480,7 +480,7 @@ func set_fight(on: bool) -> void:
 func set_ambience(ids: Array[StringName]) -> void:
 	for id in _ambience:
 		_ambience[id]["out"] = not ids.has(id)
-	for id in ids:
+	for id: StringName in ids:
 		var streams := streams_of(id)
 		if _ambience.has(id) or streams.is_empty():
 			continue
@@ -510,7 +510,7 @@ func ambience() -> Array[StringName]:
 ## under it, faded in or out over AMBIENCE_FADE; one faded out goes.
 func _duck_ambience(delta: float = 0.0) -> void:
 	var dip := tune(&"audio/amb_fight_db") if _fight else tune(&"audio/amb_calm_db")
-	for id in _ambience.keys():
+	for id: StringName in _ambience.keys():
 		var one: Dictionary = _ambience[id]
 		var step := delta / AMBIENCE_FADE
 		one["fade"] = clampf(float(one["fade"]) + (-step if one["out"] else step), 0.0, 1.0)
@@ -533,7 +533,7 @@ func _busy(index: int) -> bool:
 ## The voices sounding that are no shot dip (or come back).
 func _apply_duck(on: bool) -> void:
 	var dip := tune(&"audio/drum_duck_db") if on else 0.0
-	for index in _sound_of.size():
+	for index: int in _sound_of.size():
 		if SHOTS.has(_sound_of[index]) or KEPT.has(_sound_of[index]) or not _busy(index):
 			continue
 		if index < FLAT_VOICES:
@@ -546,7 +546,7 @@ func _apply_duck(on: bool) -> void:
 func _follow_hero() -> void:
 	if not is_inside_tree():
 		return
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if hero == null:
 		return
@@ -593,7 +593,7 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 
 ## Stops the loop `id` on `owner` (&"" every one of its).
 func stop_loop(id: StringName, owner: Node3D) -> void:
-	for loop in _loops:
+	for loop: Dictionary in _loops:
 		if (loop["owner"] as WeakRef).get_ref() == owner and (id == &"" or loop["id"] == id):
 			var player := (loop["player"] as WeakRef).get_ref() as Node
 			if player != null:

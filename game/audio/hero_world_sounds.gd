@@ -24,10 +24,13 @@ var _psychosis: float = 0.0
 var _room: int = 0
 ## The psychosis breaking down - as last seen (§8яу.1).
 var _breaking: bool = false
+## The room (Groups.ARENA, kept: engineering §11.2).
+var _arenas: GroupList
 
 
 func _ready() -> void:
 	name = "HeroWorldSounds"
+	_arenas = GroupList.new(get_tree(), Groups.ARENA, Arena)
 	Events.player_healed.connect(_play_flat.bind(&"hero_heal").unbind(1))
 	Events.player_fell.connect(_play_flat.bind(&"hero_fall").unbind(1))
 	Events.player_seized.connect(_play_flat.bind(&"hero_seized").unbind(1))
@@ -53,7 +56,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if files == null or not is_inside_tree():
 		return
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _arenas.first() as Arena
 	var layout := arena.layout if arena != null else null
 	var room := layout.get_instance_id() if layout != null else 0
 	if room != _room:
@@ -106,7 +109,7 @@ func _on_psychosis_changed(total: float, _base: float, _accumulated: float) -> v
 	if Psychosis.ladder_on():
 		_psychosis = total
 		return
-	for threshold in THRESHOLDS:
+	for threshold: float in THRESHOLDS:
 		if _psychosis < threshold and total >= threshold:
 			files.play(&"psy_threshold")
 			break
@@ -144,7 +147,7 @@ func _on_door_taken(kind: StringName) -> void:
 ## A step a stride the hero walks - its sound by the place's floor, the water's where the flood or a wet spot
 ## holds him. On a belt only his own walk counts (his speed, not the belt's carry: standing on it is no walk).
 func _step(layout: RoomLayout, delta: float = 0.0) -> void:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if hero == null or not hero.is_inside_tree():
 		_last_at = Vector3.INF
 		return

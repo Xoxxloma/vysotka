@@ -65,6 +65,9 @@ var _parts: Array[Node3D] = []
 var _part_from: PackedFloat32Array = PackedFloat32Array()
 var _travel: float = 0.0
 var _run := Vector2.ZERO
+## Whom it carries: the hero and the enemies (their groups, kept: engineering §11.2).
+var _heroes: GroupList
+var _enemies: GroupList
 
 
 func setup(p_rect: Rect2, p_along: Vector2) -> Conveyor:
@@ -79,6 +82,8 @@ static func speed() -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES, Actor)
 	name = "Conveyor%d" % get_index()
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	_build()
@@ -118,9 +123,9 @@ func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
 		return
 	var step := direction() * speed() * delta
-	for node in get_tree().get_nodes_in_group(&"player"):
+	for node: Node in _heroes.nodes():
 		_carry(node as CharacterBody3D, step)
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node: Node in _enemies.nodes():
 		_carry(node as CharacterBody3D, step)
 
 
@@ -245,7 +250,7 @@ func _section(look: Node3D, scene: PackedScene, at: Vector3, scale: Vector3) -> 
 ## by its rect's hash.
 func _add_parts(look: Node3D) -> void:
 	var scenes: Array[PackedScene] = []
-	for name in PARTS:
+	for name: String in PARTS:
 		var scene := PropModels.scene_of(name)
 		if scene != null:
 			scenes.append(scene)
@@ -285,7 +290,7 @@ func _move_parts() -> void:
 	var run := _run.y - _run.x
 	if _parts.is_empty() or run <= 0.0:
 		return
-	for index in _parts.size():
+	for index: int in _parts.size():
 		var along_run := fposmod(_part_from[index] + _travel, run)
 		var holder := _parts[index]
 		holder.position.x = _run.x + along_run
@@ -299,7 +304,7 @@ func _move_parts() -> void:
 func _move_slats() -> void:
 	var way := Vector3(along.x, 0.0, along.y)
 	var half_length := length() * 0.5
-	for index in _slats.size():
+	for index: int in _slats.size():
 		var at := fposmod(float(index) * SLAT_STEP + _shift, length() - SLAT_DEPTH) - half_length + SLAT_DEPTH * 0.5
 		_slats[index].position = way * at + Vector3(0.0, TOP + 0.006, 0.0)
 

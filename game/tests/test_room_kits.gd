@@ -91,7 +91,7 @@ func test_a_kit_marks_its_breaking_things_and_stands_in_for_a_missing_model() ->
 			continue
 		if item.break_class == RoomLayout.BREAK_SMALL:
 			small += 1
-			check(item.is_in_group(KitItem.GROUP) and item.get_meta(KitItem.META) == RoomLayout.BREAK_SMALL, "§3 %s is marked for Breakables" % item.name)
+			check(item.is_in_group(Groups.BREAKABLE) and item.get_meta(KitItem.META) == RoomLayout.BREAK_SMALL, "§3 %s is marked for Breakables" % item.name)
 		check(item.get_child_count() == 1, "%s is drawn" % item.name)
 	check(small >= 2, "§3 small things that break round the table: %d" % small)
 	# A thing whose model has not come is a grey box of its size.

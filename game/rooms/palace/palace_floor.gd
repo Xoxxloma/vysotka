@@ -116,7 +116,7 @@ static func _bodies(node: Node) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	if node == null or not node.is_inside_tree():
 		return out
-	for found in node.get_tree().get_nodes_in_group(&"player") + node.get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for found in node.get_tree().get_nodes_in_group(Groups.PLAYER) + node.get_tree().get_nodes_in_group(Groups.ENEMIES):
 		if found is Node3D and is_instance_valid(found) and not found.is_queued_for_deletion() and not out.has(found):
 			out.append(found as Node3D)
 	return out
@@ -179,7 +179,7 @@ static func hurtboxes(node: Node3D, centre: Vector3, reach: float, covers: Calla
 ## broken as by the press; tagged `tag`.
 static func strike(boxes: Array[Hurtbox], damage: float, tag: StringName) -> int:
 	var struck := 0
-	for box in boxes:
+	for box: Hurtbox in boxes:
 		var owner := box.get_parent() as Node3D
 		if owner is Hero or not is_instance_valid(owner):
 			continue

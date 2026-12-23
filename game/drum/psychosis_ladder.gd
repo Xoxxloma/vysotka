@@ -93,7 +93,7 @@ static func is_boss(node: Node) -> bool:
 ## enemies do) and its note.
 static func table_lines() -> Array[String]:
 	var out: Array[String] = [Strings.of(&"PSY_TABLE_TITLE")]
-	for step in range(1, 5):
+	for step: int in range(1, 5):
 		var line := Strings.of(TABLE_KEYS[step - 1])
 		out.append(line % roundi(Psychosis.threshold(step)) if line.contains("%d") else line)
 	out.append(Strings.of(&"PSY_TABLE_NOTE"))
@@ -256,14 +256,14 @@ func boss_room() -> bool:
 ## Lays a false zone by the hero now: on him or near, in the room, `ladder/lie_gap`
 ## m off every real zone shown. The zone, null when there was no place.
 func lay_lie() -> Node3D:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
 	if hero == null:
 		return null
 	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var room := arena.nav.bounds() if arena != null and arena.nav != null else Rect2()
 	var radius := maxf(tuned(&"ladder/lie_radius"), 0.1)
 	var real := real_zones()
-	for attempt in LIE_TRIES:
+	for attempt: int in LIE_TRIES:
 		var angle := _rng.randf() * TAU
 		var reach := LIE_REACH * float(attempt) / float(LIE_TRIES - 1)
 		var at := hero.global_position + Vector3(cos(angle), 0.0, sin(angle)) * reach
@@ -285,7 +285,7 @@ func real_zones() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var owners: Array[Node] = get_tree().get_nodes_in_group(Groups.ENEMIES)
 	owners.append_array(get_tree().get_nodes_in_group(BrigadeBillet.GROUP))
-	for owner in owners:
+	for owner: Node in owners:
 		for node in owner.find_children("*", "MeshInstance3D", true, false):
 			var mark := node as Telegraph
 			if mark == null or not mark.is_visible_in_tree() or mark.mesh == null:
@@ -312,7 +312,7 @@ func _clear_lies() -> void:
 
 ## The run's log: a dash out of a false zone.
 func _on_dashed() -> void:
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
 	if hero == null:
 		return
 	for zone in get_tree().get_nodes_in_group(LIE_GROUP):

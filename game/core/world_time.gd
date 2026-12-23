@@ -12,7 +12,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## With a boss in the room the whole slow lasts this share of `slowtime/sec`.
 	&"slowtime/boss_share": 0.5,
 }
-const HERO_GROUP := &"player"
 ## The world's loose bodies falling of themselves (the kamikaze's wreck): their
 ## piles slowed by the shot's node (drum/slowtime.gd) - their speeds, gravity and
 ## timers. What the hero throws flies as ever (his deed).
@@ -92,7 +91,7 @@ static func of(node: Object) -> float:
 	var here := clock.here_of(node, Engine.get_physics_frames()) * clock.own_of(node)
 	if not clock.active():
 		return here
-	if node is Node and (node as Node).is_in_group(HERO_GROUP):
+	if node is Node and (node as Node).is_in_group(Groups.PLAYER):
 		return 1.0
 	if clock.boss_left() <= 0.0 and _slowed_as_boss(node):
 		return here

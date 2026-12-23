@@ -49,6 +49,8 @@ var _swapped: Dictionary[ShaderMaterial, Shader] = {}
 ## The world's particle systems (not the hero's) - those slowed now keep META_SPEED.
 var _particles: Array[Node] = []
 var _piles: Array[Node] = []
+## The world's loose bodies (WorldTime.BODIES, kept: engineering §11.2).
+var _bodies: GroupList
 
 
 ## The shot: the world slowed by `hero`'s «Четвёртое измерение» (`slowtime/slow`, with a boss in the room
@@ -103,6 +105,7 @@ func _ready() -> void:
 	for node in arena.find_children("*", "GPUParticles3D", true, false) + arena.find_children("*", "CPUParticles3D", true, false):
 		_track(node)
 	get_tree().node_added.connect(_on_node_added)
+	_bodies = GroupList.new(get_tree(), WorldTime.BODIES)
 	# The warm-up: its shaders and their pipelines drawn now, not at the shot.
 	_build_quad()
 	_mark_hero(true)
@@ -124,7 +127,7 @@ func shoot() -> void:
 	AudioBuses.slowtime_muffle(true)
 	# Sparks and puffs listed live under a second: the freed ones dropped before a call takes one.
 	_prune_particles()
-	for node in _particles:
+	for node: Node in _particles:
 		_slow_particles(node)
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if camera != null and (_quad == null or not is_instance_valid(_quad) or _quad.get_parent() != camera):
@@ -137,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	if not _on:
 		return
 	WorldTime.tick(delta)
-	for pile in get_tree().get_nodes_in_group(WorldTime.BODIES):
+	for pile: Node in _bodies.nodes():
 		if not pile.has_meta(META_BODY):
 			_slow_pile(pile, true)
 	if WorldTime.left() <= 0.0:
@@ -179,11 +182,11 @@ func _exit_tree() -> void:
 ## The world as it was: its particles, its loose bodies, the hero's toon, the sound.
 func _restore() -> void:
 	_prune_particles()
-	for node in _particles:
+	for node: Node in _particles:
 		if is_instance_valid(node) and node.has_meta(META_SPEED):
 			_set_speed(node, float(node.get_meta(META_SPEED)))
 			node.remove_meta(META_SPEED)
-	for pile in _piles:
+	for pile: Node in _piles:
 		if is_instance_valid(pile):
 			_slow_pile(pile, false)
 	_piles.clear()
@@ -288,7 +291,7 @@ func _mark_hero(on: bool) -> void:
 		var mesh := node as MeshInstance3D
 		if mesh.mesh == null:
 			continue
-		for surface in mesh.mesh.get_surface_count():
+		for surface: int in mesh.mesh.get_surface_count():
 			var toon := mesh.get_active_material(surface) as ShaderMaterial
 			if toon != null and toon.shader == ArtToon.TOON_SHADER and not _swapped.has(toon):
 				_swapped[toon] = toon.shader

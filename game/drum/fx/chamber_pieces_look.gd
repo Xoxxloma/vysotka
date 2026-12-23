@@ -19,18 +19,34 @@ class Timed:
 	var emit_left: float = -1.0
 	## Its particles start emitting once this is down to 0 (-1: from the start).
 	var start_left: float = -1.0
+	## Its particles, in its children's order (the effects put them straight under it).
+	var _particles: Array[CPUParticles3D] = []
+
+	func _init() -> void:
+		child_entered_tree.connect(_on_child_entered)
+		child_exiting_tree.connect(_on_child_exiting)
+
+	func _on_child_entered(node: Node) -> void:
+		var particles := node as CPUParticles3D
+		if particles != null:
+			_particles.append(particles)
+
+	func _on_child_exiting(node: Node) -> void:
+		var particles := node as CPUParticles3D
+		if particles != null:
+			_particles.erase(particles)
 
 	func _process(delta: float) -> void:
 		if start_left > 0.0:
 			start_left -= delta
 			if start_left <= 0.0:
-				for node in find_children("*", "CPUParticles3D", true, false):
-					(node as CPUParticles3D).emitting = true
+				for particles: CPUParticles3D in _particles:
+					particles.emitting = true
 		if emit_left > 0.0:
 			emit_left -= delta
 			if emit_left <= 0.0:
-				for node in find_children("*", "CPUParticles3D", true, false):
-					(node as CPUParticles3D).emitting = false
+				for particles: CPUParticles3D in _particles:
+					particles.emitting = false
 		left -= delta
 		if left <= 0.0:
 			queue_free()
@@ -79,7 +95,7 @@ static func _rim(aim: Vector3, radius: float, width: float, half: float) -> Arra
 	var points := PackedVector3Array()
 	var segments := 24
 	var inner := maxf(radius - width, 0.0)
-	for index in segments:
+	for index: int in segments:
 		var a := start + 2.0 * half * float(index) / float(segments)
 		var b := start + 2.0 * half * float(index + 1) / float(segments)
 		var oa := Vector3(sin(a), 0.0, cos(a))
@@ -178,13 +194,13 @@ static func _soft() -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1931
 	var lumps: Array[Vector3] = []
-	for i in 7:
+	for i: int in 7:
 		lumps.append(Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.35, 0.35), rng.randf_range(0.25, 0.45)))
 	for y in size:
 		for x in size:
 			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) / float(size) - Vector2(0.5, 0.5)
 			var alpha := 0.0
-			for lump in lumps:
+			for lump: Vector3 in lumps:
 				var off := at.distance_to(Vector2(lump.x, lump.y) * 0.6) / lump.z
 				alpha = maxf(alpha, clampf(1.0 - off, 0.0, 1.0))
 			alpha = alpha * alpha * (3.0 - 2.0 * alpha) * clampf(1.0 - at.length() * 2.0, 0.0, 1.0) * 1.6

@@ -272,7 +272,7 @@ func _hologram_material(layer: float) -> ShaderMaterial:
 ## Its slogans in the language now, two lines each.
 static func slogans() -> Array[String]:
 	var out: Array[String] = []
-	for key in SLOGANS:
+	for key: StringName in SLOGANS:
 		out.append(Strings.of(key))
 	return out
 
@@ -286,7 +286,7 @@ static func slogan_pixel_size() -> float:
 	var probe := _text_mesh()
 	# Every ad's slogans alike (the widest of them all within WIDTH).
 	var words := HoloAds.all_slogans()
-	for i in words.size():
+	for i: int in words.size():
 		probe.text = words[i]
 		_slogan_box = probe.get_aabb() if i == 0 else _slogan_box.merge(probe.get_aabb())
 	_slogan_narrow = minf(1.0, WIDTH / _slogan_box.size.x)
@@ -331,7 +331,7 @@ func _show_slogan(text: String, torn: bool) -> void:
 		_text = _torn_mesh
 	else:
 		_text = slogan_mesh(text)
-	for layer in _layers:
+	for layer: MeshInstance3D in _layers:
 		layer.mesh = _text
 
 
@@ -345,7 +345,7 @@ func _build_slogan() -> void:
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
 	slogan.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
 	slogan.scale = Vector3(_slogan_narrow, 1.0, 1.0)
-	for i in SLOGAN_LAYERS.size():
+	for i: int in SLOGAN_LAYERS.size():
 		var layer := MeshInstance3D.new()
 		layer.name = "Layer%d" % i
 		layer.mesh = _text
@@ -437,13 +437,13 @@ func _play_gestures(model: Node3D) -> void:
 		return
 	var to_skeleton := animation_player.get_node(animation_player.root_node).get_path_to(skeleton)
 	var paths: Array[String] = []
-	for path in GESTURE_CLIPS:
+	for path: String in GESTURE_CLIPS:
 		if ResourceLoader.exists(path):
 			paths.append(path)
 	if paths.is_empty():
 		paths.append(GESTURE_CLIP)
 	var library := AnimationLibrary.new()
-	for path in paths:
+	for path: String in paths:
 		var key := "%s %s %s" % [path, skeleton.get_bone_count(), model.scene_file_path]
 		if not _gestures.has(key) and ResourceLoader.exists(path):
 			var clip := MixamoClip.retarget(load(path) as PackedScene, skeleton, ArtModel.to_root(skeleton, model), to_skeleton)
@@ -451,7 +451,7 @@ func _play_gestures(model: Node3D) -> void:
 				clip.loop_mode = Animation.LOOP_LINEAR
 				# His head on his neck as it is (an ad's presenter looks at the buyer):
 				# the gestures' own head turn was ±10° - at 40+ it turns to the hero alone.
-				for track in range(clip.get_track_count() - 1, -1, -1):
+				for track: int in range(clip.get_track_count() - 1, -1, -1):
 					if String(clip.track_get_path(track)).ends_with(":" + MixamoClip.BONE_PREFIX + "Head"):
 						clip.remove_track(track)
 			_gestures[key] = clip
@@ -504,7 +504,7 @@ func product_foot_offset() -> float:
 		return 0.0
 	var turned := glasses.rotation.y
 	var lowest := INF
-	for i in SWING_SAMPLES:
+	for i: int in SWING_SAMPLES:
 		glasses.rotation.y = lerpf(-GLASSES_SWING, GLASSES_SWING, float(i) / (SWING_SAMPLES - 1))
 		lowest = minf(lowest, _screen_span(glasses).x)
 	glasses.rotation.y = turned
@@ -531,13 +531,13 @@ func _screen_span(node: Node3D) -> Vector2:
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
 		meshes.append(node)
-	for each in meshes:
+	for each: Node in meshes:
 		var mesh := each as MeshInstance3D
 		if mesh.mesh == null:
 			continue
 		var to_here := ArtModel.to_root(mesh, self)
 		var box := mesh.get_aabb()
-		for corner in 8:
+		for corner: int in 8:
 			var point := to_here * box.get_endpoint(corner)
 			var up := point.y * cos(pitch) - point.z * sin(pitch)
 			span = Vector2(minf(span.x, up), maxf(span.y, up))
@@ -667,7 +667,7 @@ func _tick_glitch(delta: float, glitch: int) -> void:
 	var glitched := on and glitch >= 2
 	var torn := on or is_rippling()
 	var flickers := 1.0 if Tuning.f(FLICKER_KEY, 1.0) >= 0.5 else 0.0
-	for made in materials:
+	for made: ShaderMaterial in materials:
 		made.set_shader_parameter(&"torn", 1.0 if torn else 0.0)
 		made.set_shader_parameter(&"flickers", flickers)
 		made.set_shader_parameter(&"glitched", 1.0 if glitched else 0.0)
@@ -694,7 +694,7 @@ func _tick_head(delta: float, glitch: int) -> void:
 		return
 	# His drawn face to the hero - the turn his clip gives his head taken away (HeadTurn aims the
 	# face itself), coming in over HEAD_TURN_SEC.
-	var hero := get_tree().get_first_node_in_group(&"player") as Node3D if is_inside_tree() else null
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
 	var on := glitch >= 1 and hero != null
 	if hero != null:
 		_turner.target = hero.global_position + Vector3(0.0, 1.5, 0.0)
