@@ -63,8 +63,8 @@ func | game/tests/qa/test_qa_pause47.gd::test_the_build_shows_every_taken_card |
 func | game/tests/qa/test_qa_perks17_shop.gd::test_the_three_sell_on_their_screens | game-qa-setup | 2027-01-31 | max 107; line 392, 107 lines of code
 func | game/tests/qa/test_qa_play25.gd::test_the_next_chamber_s_mark_and_the_misfire_seen | game-qa-setup | 2027-01-31 | max 96; line 281, 96 lines of code
 func | game/tests/qa/test_qa_poster13.gd::test_where_the_hologram_stands | game-qa-setup | 2027-01-31 | max 68; line 308, 68 lines of code
-func | game/tests/qa/test_qa_psychosis10.gd::test_the_record_of_the_loop | game-qa-setup | 2027-01-31 | max 71; line 515, 71 lines of code
-func | game/tests/qa/test_qa_psychosis10.gd::test_the_scrap_by_psychosis_and_the_rests_on_a_walk | game-qa-setup | 2027-01-31 | max 63; line 418, 63 lines of code
+func | game/tests/qa/test_qa_psychosis10.gd::test_the_record_of_the_loop | game-qa-setup | 2027-01-31 | max 71; line 520, 71 lines of code
+func | game/tests/qa/test_qa_psychosis10.gd::test_the_scrap_by_psychosis_and_the_rests_on_a_walk | game-qa-setup | 2027-01-31 | max 63; line 423, 63 lines of code
 func | game/tests/qa/test_qa_queue47.gd::test_the_queue_shows_the_card_that_fell_after_paying | game-qa-setup | 2027-01-31 | max 68; line 82, 68 lines of code
 func | game/tests/qa/test_qa_reach50.gd::test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour | game-qa-setup | 2027-01-31 | max 65; line 54, 65 lines of code
 func | game/tests/qa/test_qa_rewards8.gd::test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second | game-qa-setup | 2027-01-31 | max 88; line 123, 88 lines of code
@@ -96,9 +96,9 @@ func | game/tests/soak/soak_bot_fight.gd::_danger | game-developer | 2027-01-31 
 func | game/tests/soak/soak_bot_walk.gd::_leave | game-developer | 2027-01-31 | max 81; line 63, 81 lines of code
 func | game/tests/test_ally_figure.gd::test_the_teacher_goes_by_his_graph | game-developer | 2027-01-31 | max 65; line 208, 65 lines of code
 func | game/tests/test_boss.gd::test_the_three_phases | game-developer | 2027-01-31 | max 64; line 218, 64 lines of code
-func | game/tests/test_boss_faces.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | 2027-01-31 | max 100; line 98, 100 lines of code
-func | game/tests/test_boss_faces.gd::test_the_concierge_s_keys_whistle_and_check | game-developer | 2027-01-31 | max 65; line 429, 65 lines of code
-func | game/tests/test_boss_faces.gd::test_the_cook_s_ladle_boiling_water_and_knives | game-developer | 2027-01-31 | max 71; line 14, 71 lines of code
+func | game/tests/test_boss_faces.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | 2027-01-31 | max 100; line 103, 100 lines of code
+func | game/tests/test_boss_faces.gd::test_the_concierge_s_keys_whistle_and_check | game-developer | 2027-01-31 | max 65; line 434, 65 lines of code
+func | game/tests/test_boss_faces.gd::test_the_cook_s_ladle_boiling_water_and_knives | game-developer | 2027-01-31 | max 71; line 19, 71 lines of code
 func | game/tests/test_brute_grab.gd::test_the_hero_is_in_its_hands_and_slammed_before_it | game-developer | 2027-01-31 | max 71; line 45, 71 lines of code
 func | game/tests/test_capital31.gd::test_its_falls_never_drop_him_a_push_ending_over_one_does | game-developer | 2027-01-31 | max 64; line 354, 64 lines of code
 func | game/tests/test_card_portraits27.gd::test_the_card_tab_shows_a_picture_a_silhouette_when_unmet | game-developer | 2027-01-31 | max 63; line 84, 63 lines of code
@@ -108,7 +108,7 @@ func | game/tests/test_env_targets.gd::test_the_pipe_s_jet_is_steam_with_a_red_e
 func | game/tests/test_fused_lines30.gd::test_the_workshops_lay_their_lines_and_one_fused_a_line | game-developer | 2027-01-31 | max 66; line 6, 66 lines of code
 func | game/tests/test_hero_moves.gd::test_in_the_brute_s_hands_he_hangs_thrown_back | game-developer | 2027-01-31 | max 64; line 181, 64 lines of code
 func | game/tests/test_house_memory.gd::test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at | game-developer | 2027-01-31 | max 78; line 119, 78 lines of code
-func | game/tests/test_integ_look22.gd::test_a_resident_s_talk_through_the_real_scene | game-developer | 2027-01-31 | max 64; line 88, 64 lines of code
+func | game/tests/test_integ_look22.gd::test_a_resident_s_talk_through_the_real_scene | game-developer | 2027-01-31 | max 64; line 93, 64 lines of code
 func | game/tests/test_loader_rod30.gd::test_its_forks_on_rods_in_the_thrust | game-developer | 2027-01-31 | max 64; line 13, 64 lines of code
 func | game/tests/test_lone_healers42.gd::test_lone_healers_come_up_and_die_to_his_fists | game-developer | 2027-01-31 | max 64; line 14, 64 lines of code
 func | game/tests/test_perk_shop.gd::test_the_notebook_s_tabs | game-developer | 2027-01-31 | max 61; line 274, 61 lines of code
