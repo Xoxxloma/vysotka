@@ -1,14 +1,17 @@
 """Checks of tools/code_rules.py by examples: what a rule catches and what it lets by (docs/engineering.md §1.1, §3.1,
-§13).
+§13; the rules' table docs/tasks/112_target_plan.md §3.1): a planted violation is caught, the legal form is not.
 
     python tools/tests/test_code_rules.py
 """
+import contextlib
+import io
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import code_rules  # noqa: E402 - the folder above
+from tool_dirs import Scratch, plant  # noqa: E402 - beside this file
 
 PATH = "game/run/example.gd"
 
@@ -90,8 +93,10 @@ class CallRule(unittest.TestCase):
         ))
         self.assertEqual(calls(text), [])
 
-    def test_tests_are_not_counted(self):
-        self.assertEqual(calls("func f(e: Node) -> void:\n\te.call(&\"x\")", "game/tests/test_x.gd"), [])
+    def test_tests_are_counted_but_the_runner(self):
+        text = "func f(e: Node) -> void:\n\te.call(&\"x\")"
+        self.assertEqual(calls(text, "game/tests/test_x.gd"), [2])
+        self.assertEqual(calls(text, "game/tests/test_runner.gd"), [])
 
 
 def privates(text, path=PATH):
@@ -257,6 +262,480 @@ class SublayerRule(unittest.TestCase):
         subs, problems = code_rules.load_sublayers(os.path.join(root, "tools", code_rules.SUBLAYERS))
         self.assertEqual(problems, [])
         self.assertEqual(sorted(code_rules.LAYER_NAMES[k] for k in subs), ["actors", "run", "systems", "world"])
+
+
+def rule_lines(text, rule, path=PATH, world=None):
+    """The lines a rule counts in a script's text (the per-file rules)."""
+    return code_rules.counters(path, code_rules.code_lines(text), world).get(rule, [])
+
+
+def tree_of(scripts):
+    """A code_rules.Tree of scripts {path under game/: text}."""
+    names = sorted("game/" + p for p in scripts)
+    texts = {"game/" + p: t for p, t in scripts.items()}
+    return code_rules.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
+
+
+class SizeRule(unittest.TestCase):
+    """Decision 6: 700/60 a warning (the slice lists what the file does), 1000/80 an error with no exception."""
+
+    def judge(self, items, listed=None):
+        out = ([], [], [])
+        listed = listed or {}
+        code_rules.judge_items(items, listed, set(code_rules.ROLES), "2026-12-23", out)
+        return out
+
+    def test_over_80_in_the_game_is_an_error_even_listed(self):
+        target = "game/run/x.gd::f"
+        listed = {("func", target): {"owner": "game-developer", "until": "step 3", "max": 90, "note": ""}}
+        errors, _w, _n = self.judge({("func", target): (81, "81 lines")}, listed)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("no exception", errors[0])
+
+    def test_an_old_test_over_80_listed_is_a_warning_until_it_grows(self):
+        target = "game/tests/test_x.gd::test_y"
+        listed = {("func", target): {"owner": "game-qa-setup", "until": "step 6", "max": 90, "note": ""}}
+        errors, warnings, _n = self.judge({("func", target): (85, "85 lines")}, listed)
+        self.assertEqual((errors, len(warnings)), ([], 1))
+        errors, _w, _n = self.judge({("func", target): (91, "91 lines")}, listed)
+        self.assertEqual(len(errors), 1)
+
+    def test_the_scan_warns_over_60_and_errs_over_80(self):
+        body = "".join("\tvar a%d := %d\n" % (i, i) for i in range(70))
+        with Scratch() as root:
+            plant(root, "game/run/x.gd", "extends Node\nfunc f() -> void:\n" + body)
+            items, _r, _c, _d, sizes = code_rules.scan(root, [])
+        self.assertEqual([s[:2] for s in sizes], [("func", "game/run/x.gd::f")])
+        self.assertEqual(items, {})
+        with Scratch() as root:
+            plant(root, "game/run/x.gd", "extends Node\nfunc f() -> void:\n" + body + body)
+            items, _r, _c, _d, _s = code_rules.scan(root, [])
+        self.assertIn(("func", "game/run/x.gd::f"), items)
+
+
+class PrivateInModule(unittest.TestCase):
+    """§4.3: a host reaching into its part's private is counted, the module's own parts included."""
+
+    def test_host_and_part_privates_count(self):
+        text = "func f() -> void:\n\t_unstuck._last_separation = 1.0\n\tvar n := e._path\n"
+        self.assertEqual(privates(text, "game/enemies/enemy.gd"), [2, 3])
+
+
+class StringAccessRule(unittest.TestCase):
+    """§3.1: a member by its name - .get/.set(&"x") not on a dictionary, a shared meta key, connect by name,
+    has_signal, get_script_constant_map, load of a script."""
+
+    def test_catches_names_on_objects(self):
+        text = "\n".join((
+            "func f(enemy: Node3D, waves: Node) -> void:",
+            "\tvar r = enemy.get(&\"role\")",
+            "\tpips.set(&\"top\", 3)",
+            "\twaves.connect(&\"enemy_spawned\", _on)",
+            "\tif waves.has_signal(&\"x\"): pass",
+            "\tvar m = script.get_script_constant_map()",
+            "\tvar s = load(\"res://run/x.gd\")",
+            "\tvar k = enemy.get_meta(Arena.META_KIND)",
+            "\tvar o = enemy.get_meta(&\"prop\")",
+        ))
+        world = code_rules.World(shared_meta=frozenset(("prop",)))
+        self.assertEqual(rule_lines(text, "string-access", world=world), [2, 3, 4, 5, 6, 7, 8, 9])
+
+    def test_lets_by_dictionaries_signals_and_own_keys(self):
+        text = "\n".join((
+            "const ROWS := {&\"a\": 1}",
+            "func f(info: Dictionary, row) -> void:",
+            "\tvar a = info.get(&\"who\")",
+            "\tvar b = row.get(&\"x\", 0)",
+            "\tvar c = ROWS.get(&\"a\")",
+            "\tdied.connect(_on_died)",
+            "\tvar s = load(\"res://art/x.tscn\")",
+            "\tset_meta(META_OWN, 1)",
+            "\tvar o = get_meta(&\"mine\")",
+        ))
+        self.assertEqual(rule_lines(text, "string-access", world=code_rules.World(shared_meta=frozenset(("prop",)))), [])
+
+
+class BoundaryTypeRule(unittest.TestCase):
+    """§3.5, П3: the types at a boundary are the core's classes, not an erased Node or a Dictionary."""
+
+    def test_catches_loose_signals_params_and_dictionary_returns(self):
+        text = "\n".join((
+            "signal enemy_hit(enemy: Node3D, hit: HitInfo)",
+            "signal room_started(info: Dictionary)",
+            "signal said(what)",
+            "func f(enemy: Node3D, _target: Node) -> void:",
+            "\tpass",
+            "func room_info() -> Dictionary:",
+            "\treturn {}",
+        ))
+        self.assertEqual(rule_lines(text, "boundary-type"), [1, 2, 3, 4, 4, 6])
+
+    def test_lets_by_typed_signals_private_and_other_params(self):
+        text = "\n".join((
+            "signal enemy_hit(enemy: Actor, hit: HitInfo)",
+            "signal cleared",
+            "signal _inner(x: Node)",
+            "func f(enemy: Actor, node: Node3D) -> void:",
+            "\tpass",
+            "func _rows() -> Dictionary:",
+            "\treturn {}",
+            "func info() -> RoomInfo:",
+            "\treturn null",
+        ))
+        self.assertEqual(rule_lines(text, "boundary-type"), [])
+
+
+class StaticStateRule(unittest.TestCase):
+    """§6.1, П2: a static var is a cache, a registry or a service's slot - in every folder of the game."""
+
+    def test_catches_state_in_any_folder(self):
+        text = "static var _held: Array = []\nstatic var current: Mark\nstatic var _offered: int = 0\n"
+        self.assertEqual(rule_lines(text, "static-state", "game/ui/x.gd"), [2, 3])
+
+    def test_lets_by_caches_registries_and_slots(self):
+        text = "\n".join((
+            "static var _cache: Dictionary = {}",
+            "static var _mat: StandardMaterial3D",
+            "static var _registry: Dictionary = {}",
+            "static var instance: Node",
+            "static var _swing: Animation",
+        ))
+        self.assertEqual(rule_lines(text, "static-state", "game/art/x.gd"), [])
+        self.assertEqual(rule_lines("static var _held: int = 0", "static-state", "game/tests/test_x.gd"), [])
+
+
+class HealthAndEmitRules(unittest.TestCase):
+    """П7, П6: health is written by its methods; another object's signal is not emitted from outside, but Events."""
+
+    def test_catches_writes_and_foreign_emits(self):
+        text = "\n".join((
+            "func f(hero: Hero) -> void:",
+            "\thero.health.hp = 10.0",
+            "\t_health.max_hp += 5.0",
+            "\thero.health.died.emit()",
+            "\tenemy.emit_signal(&\"died\")",
+        ))
+        self.assertEqual(rule_lines(text, "health-write"), [2, 3])
+        self.assertEqual(rule_lines(text, "foreign-emit"), [4, 5])
+
+    def test_lets_by_reads_own_signals_and_the_bus(self):
+        text = "\n".join((
+            "func f(hero: Hero) -> void:",
+            "\tif hero.health.hp == 0.0: pass",
+            "\tdied.emit()",
+            "\tself.died.emit()",
+            "\tEvents.enemy_died.emit(self, hit)",
+        ))
+        self.assertEqual(rule_lines(text, "health-write"), [])
+        self.assertEqual(rule_lines(text, "foreign-emit"), [])
+        self.assertEqual(rule_lines("func f() -> void:\n\thp = 1.0\n\thealth.hp = 2.0", "health-write",
+                                    "game/core/health.gd"), [])
+
+
+class TuningFlagRule(unittest.TestCase):
+    """П2: a card's presence lives on RunState, not as a SET modifier on a knob */on."""
+
+    def test_catches_a_set_on_an_on_knob(self):
+        text = "func f(add: Callable) -> void:\n\tadd.call(&\"belt/on\", Tuning.Op.SET, 1.0)\n"
+        self.assertEqual(rule_lines(text, "tuning-flag"), [2])
+
+    def test_lets_by_other_knobs_and_ops(self):
+        text = "\n".join((
+            "func f(add: Callable) -> void:",
+            "\tadd.call(&\"belt/power\", Tuning.Op.SET, 1.0)",
+            "\tadd.call(&\"belt/on\", Tuning.Op.ADD, 1.0)",
+            "\tvar on := Tuning.f(&\"belt/on\")",
+        ))
+        self.assertEqual(rule_lines(text, "tuning-flag"), [])
+
+
+class TickSearchRule(unittest.TestCase):
+    """§11.2: no tree search in a tick; a group by Groups.*, not by its literal."""
+
+    def test_catches_a_search_in_a_tick_and_a_group_literal(self):
+        text = "\n".join((
+            "func _process(delta: float) -> void:",
+            "\tvar all := get_tree().get_nodes_in_group(Groups.ENEMIES)",
+            "\tvar hud := get_node(\"Hud\")",
+            "func _ready() -> void:",
+            "\tadd_to_group(&\"enemies\")",
+        ))
+        self.assertEqual(rule_lines(text, "tick-search"), [2, 3, 5])
+
+    def test_lets_by_a_search_out_of_the_tick_by_groups(self):
+        text = "\n".join((
+            "func _ready() -> void:",
+            "\t_hud = get_node(^\"Hud\")",
+            "\tadd_to_group(Groups.ENEMIES)",
+            "func _process(delta: float) -> void:",
+            "\t_hud.visible = true",
+        ))
+        self.assertEqual(rule_lines(text, "tick-search"), [])
+
+
+class TestsRules(unittest.TestCase):
+    """§3.1 in tests (but the runner), §8.4: a knob's default not pinned by its literal."""
+
+    def test_calls_by_name_count_in_tests_but_the_runner(self):
+        text = "func test_x() -> void:\n\thero.call(&\"teleport\")\n\tif hero.has_method(&\"x\"): pass\n"
+        self.assertEqual(rule_lines(text, "call", "game/tests/test_x.gd"), [2])
+        self.assertEqual(rule_lines(text, "has-method", "game/tests/test_x.gd"), [3])
+        self.assertEqual(rule_lines(text, "call", "game/tests/test_runner.gd"), [])
+        self.assertEqual(rule_lines(text, "call", "game/tests/test_case.gd"), [])
+
+    def test_catches_a_default_checked_by_its_literal(self):
+        text = "\n".join((
+            "func test_x() -> void:",
+            "\tcheck_near(Tuning.default_of(&\"boss/hp\"), 2700.0, \"boss/hp\")",
+            "\tcheck_eq(Tuning.default_of(&\"a/b\"),",
+            "\t\t3.0, \"wrapped\")",
+            "\tfor row in [[&\"a/b\", 1.0]]:",
+            "\t\tcheck_near(float(Tuning.default_of(row[0])), row[1], \"table\")",
+            "\tcheck(Tuning.default_of(&\"a/c\") == 4.0, \"compared\")",
+        ))
+        self.assertEqual(rule_lines(text, "test-default-literal", "game/tests/test_x.gd"), [2, 3, 6, 7])
+
+    def test_lets_by_behaviour_checked_against_the_default(self):
+        text = "\n".join((
+            "func test_x() -> void:",
+            "\tcheck_near(hero.speed(), Tuning.default_of(&\"player/speed\"), \"runs at the default\")",
+            "\tcheck_near(Tuning.f(&\"boss/hp\"), 2700.0, \"the value read\")",
+        ))
+        self.assertEqual(rule_lines(text, "test-default-literal", "game/tests/test_x.gd"), [])
+
+    def test_legacy_knobs_one_row_each(self):
+        case = "\n".join((
+            "extends RefCounted",
+            "const LEGACY_PINS := {",
+            "\t&\"stage/hp_step\": 0.0, &\"run/basement\": 0.0,",
+            "\t&\"drum/wheel\": 0.0,",
+            "}",
+            "const OTHER := {&\"a/b\": 1.0}",
+        ))
+        with Scratch() as root:
+            plant(root, code_rules.TEST_CASE, case)
+            found = code_rules.legacy_knobs(root)
+        self.assertEqual(found, {"stage/hp_step": [3], "run/basement": [3], "drum/wheel": [4]})
+
+
+class ForeignIdRule(unittest.TestCase):
+    """П4, П10: a content's name lives in its files, its registry and its tier's data - not in another module."""
+
+    SCRIPTS = {
+        "run/roles.gd": "\n".join((
+            "class_name Roles",
+            "const WELDER := &\"welder\"",
+            "const TABLE: Dictionary[StringName, Array] = {",
+            "\tWELDER: [\"res://enemies/welder.tscn\", \"res://enemies/welder.gd\", 2, 1],",
+            "}",
+        )),
+        "run/tier_def.gd": "class_name TierDef\nconst BRIGADE := &\"brigade\"\nconst TABLE := {}\n",
+        "drum/module_db.gd": "class_name ModuleDb\nconst ROWS := [{\"id\": &\"harpoon\"}]\n",
+        "run/decree.gd": "class_name Decree\nconst JOG := &\"jog\"\n",
+        "run/decrees/jog.gd": "extends Decree\n",
+        "enemies/welder.gd": "class_name Welder\nextends Node\nconst ROLE := &\"welder\"\n",
+    }
+
+    def world(self):
+        texts = {"game/" + p: t for p, t in self.SCRIPTS.items()}
+        tree = tree_of(self.SCRIPTS)
+        return code_rules.World(catalog=code_rules.content_catalog(texts, tree.classes, {}, []))
+
+    def test_catches_names_in_another_module(self):
+        text = "\n".join((
+            "func f(e: Node, boss: StringName) -> void:",
+            "\tif e is Welder: pass",
+            "\tvar r := &\"welder\"",
+            "\tif r == Roles.WELDER: pass",
+            "\tif boss == TierDef.BRIGADE: pass",
+            "\tvar m := &\"harpoon\"",
+            "\tvar d := Decree.JOG",
+            "\tvar n := Welder.ROLE",
+        ))
+        self.assertEqual(rule_lines(text, "foreign-id", "game/audio/x.gd", self.world()), [2, 3, 4, 5, 6, 7, 8])
+
+    def test_lets_by_own_files_registries_and_tests(self):
+        text = "func f() -> void:\n\tvar r := &\"welder\"\n\tvar m := &\"harpoon\"\n\tvar d := &\"jog\"\n"
+        world = self.world()
+        self.assertEqual(rule_lines(text, "foreign-id", "game/art/welder_look.gd", world), [3, 4])
+        self.assertEqual(rule_lines("func f(e) -> void:\n\tif e is Welder: pass", "foreign-id",
+                                    "game/art/welder_look.gd", world), [])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/run/roles.gd", world), [])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/run/tier_def.gd", world), [])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/tests/test_x.gd", world), [])
+        self.assertEqual(rule_lines("func f() -> void:\n\tvar m := &\"harpoon\"", "foreign-id",
+                                    "game/drum/harpoon_effect.gd", world), [])
+
+
+HOST = "class_name Host\nextends Node\nconst PART := preload(\"res://enemies/part.gd\")\nvar _part: PART = PART.new(self)\n"
+
+
+class PartHostRule(unittest.TestCase):
+    """П1: a part does not name its host's class; it gets a contract or a port."""
+
+    def test_catches_a_part_typing_its_host(self):
+        tree = tree_of({
+            "enemies/host.gd": HOST,
+            "enemies/part.gd": "extends RefCounted\nvar e: Host\nfunc _init(host: Host) -> void:\n\te = host\n",
+        })
+        self.assertEqual(code_rules.part_hosts(tree), {"game/enemies/part.gd": [2, 3]})
+
+    def test_lets_by_a_part_with_a_port(self):
+        tree = tree_of({
+            "enemies/host.gd": HOST,
+            "enemies/part.gd": "extends RefCounted\nfunc advance(body: Actor, delta: float) -> Vector3:\n\treturn Vector3.ZERO\n",
+        })
+        self.assertEqual(code_rules.part_hosts(tree), {})
+
+
+class PubSurfaceRule(unittest.TestCase):
+    """§3.2: a private opened for a part shows as a public function only the host's parts name; a class's public
+    functions and signals over PUB_FREE have a ceiling."""
+
+    def test_catches_a_function_only_a_part_calls(self):
+        tree = tree_of({
+            "enemies/host.gd": HOST + "func next_turn() -> Vector3:\n\treturn Vector3.ZERO\nfunc hp() -> int:\n\treturn 1\n",
+            "enemies/part.gd": "extends RefCounted\nvar e: Host\nfunc f() -> void:\n\te.next_turn()\n\te.hp()\n",
+            "ui/bar.gd": "extends Node\nfunc f(h: Host) -> void:\n\th.hp()\n",
+        })
+        only_parts, size = code_rules.surfaces(tree, code_rules.word_files(tree, tree.game), code_rules.part_pairs(tree))
+        self.assertEqual(only_parts, {"game/enemies/host.gd": [5]})
+        self.assertEqual(size, {})
+
+    def test_a_class_over_the_free_surface(self):
+        funcs = "".join("func f%d() -> void:\n\tpass\n" % i for i in range(code_rules.PUB_FREE))
+        tree = tree_of({"run/big.gd": "extends Node\nsignal done\n" + funcs, "run/small.gd": "extends Node\n" + funcs})
+        _only, size = code_rules.surfaces(tree, {}, set())
+        self.assertEqual(list(size), ["game/run/big.gd"])
+        self.assertEqual(len(size["game/run/big.gd"]), code_rules.PUB_FREE + 1)
+
+
+class ExtendsChainRule(unittest.TestCase):
+    """П1: no class laid out along a chain `extends "res://…"` of one heir each."""
+
+    def test_catches_links_of_one_heir(self):
+        tree = tree_of({
+            "enemies/a.gd": "extends Node\n",
+            "enemies/b.gd": "extends \"res://enemies/a.gd\"\n",
+            "enemies/c.gd": "class_name Gamma\nextends \"res://enemies/b.gd\"\n",
+        })
+        self.assertEqual(code_rules.extends_chains(tree), {"game/enemies/b.gd": [1], "game/enemies/c.gd": [2]})
+
+    def test_lets_by_a_base_of_two_heirs_and_class_names(self):
+        tree = tree_of({
+            "enemies/a.gd": "class_name Alpha\nextends Node\n",
+            "enemies/b.gd": "extends \"res://enemies/a.gd\"\n",
+            "enemies/c.gd": "extends Alpha\n",
+            "enemies/d.gd": "class_name Delta\nextends Node\n",
+            "enemies/e.gd": "extends Delta\n",
+        })
+        self.assertEqual(code_rules.extends_chains(tree), {})
+
+
+class CycleRules(unittest.TestCase):
+    """§1.1: no cycle between modules (load() is an edge); the files in cycles of three and more."""
+
+    def test_catches_a_cycle_of_modules_through_load(self):
+        tree = tree_of({
+            "rooms/a.gd": "class_name Alpha\nextends Node\nvar b: Beta\n",
+            "rooms/b.gd": "class_name Beta\nextends Node\nvar s = load(\"res://rooms/c.gd\")\n",
+            "rooms/c.gd": "extends Node\nvar a: Alpha\n",
+        })
+        mods, files = code_rules.cycles_of(tree, {})
+        self.assertEqual(mods, {"game/rooms/a.gd": ["rooms/b.gd"], "game/rooms/b.gd": ["rooms/c.gd"],
+                                "game/rooms/c.gd": ["rooms/a.gd"]})
+        self.assertEqual(files, ["game/rooms/a.gd", "game/rooms/b.gd", "game/rooms/c.gd"])
+
+    def test_owner_and_part_of_one_module_are_no_cycle_of_modules(self):
+        tree = tree_of({
+            "drum/trophies.gd": "class_name Trophies\nextends Node\nvar s: TrophySheet\n",
+            "drum/trophy_sheet.gd": "class_name TrophySheet\nextends Node\nvar t: Trophies\n",
+        })
+        subs, _p = code_rules.parse_sublayers(SUBLAYERS)
+        mods, files = code_rules.cycles_of(tree, subs)
+        self.assertEqual((mods, files), ({}, []))
+
+    def test_a_dag_has_none(self):
+        tree = tree_of({"rooms/a.gd": "class_name Alpha\nextends Node\n", "rooms/b.gd": "extends Node\nvar a: Alpha\n"})
+        self.assertEqual(code_rules.cycles_of(tree, {}), ({}, []))
+
+
+class TestOnlyApiRule(unittest.TestCase):
+    """A public function of the game no game code names but a test: an API made for the tests."""
+
+    def test_catches_a_function_only_tests_call(self):
+        with Scratch() as root:
+            plant(root, "game/run/a.gd", "extends Node\nfunc debug_set(x: int) -> void:\n\tpass\nfunc used() -> void:\n\tpass\n")
+            plant(root, "game/run/b.gd", "extends Node\nfunc f(a) -> void:\n\ta.used()\n")
+            plant(root, "game/ui/s.tscn", "[connection signal=\"x\" from=\".\" to=\".\" method=\"from_scene\"]\n")
+            plant(root, "game/ui/s.gd", "extends Node\nfunc from_scene() -> void:\n\tpass\n")
+            plant(root, "game/tests/test_a.gd", "extends TestCase\nfunc test_x() -> void:\n\ta.debug_set(1)\n\ta.used()\n\ts.from_scene()\n")
+            names = code_rules.gd_files(root)
+            texts = {n: code_rules.read(os.path.join(root, n)) for n in names}
+            tree = code_rules.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
+            self.assertEqual(code_rules.test_only_api(tree, root), ["game/run/a.gd::debug_set"])
+
+
+class Ceilings(unittest.TestCase):
+    """Plan §3.3: a ceiling row has its owner and its plan step; a step done with a count left warns."""
+
+    def test_rows_need_owner_and_step(self):
+        with Scratch() as folder:
+            path = plant(folder, "c.txt", "step-done | plan | 1\nprivate | game/run/a.gd | 2 | game-developer | step 3\n"
+                                          "private | game/run/b.gd | 1\nprivate | game/enemies/c.gd | 1 | game-developer | step 1\n")
+            rows_of, done = code_rules.load_ceiling_rows(path)
+        counts = {("private", "game/run/a.gd"): [1, 2], ("private", "game/run/b.gd"): [1],
+                  ("private", "game/enemies/c.gd"): [4]}
+        out = ([], [], [])
+        code_rules.judge_ratchets(counts, {k: r["max"] for k, r in rows_of.items()}, {"private"}, out, rows_of,
+                                  set(code_rules.ROLES), done)
+        errors, warnings, _n = out
+        self.assertEqual(done, 1)
+        self.assertEqual([e.split(":")[0] for e in errors], ["RULE ERROR ceiling private game/run/b.gd"])
+        self.assertEqual([w.split(":")[0] for w in warnings], ["RULE WARN private game/enemies/c.gd"])
+
+    def test_past_the_ceiling_an_error_and_pub_size_free_below(self):
+        out = ([], [], [])
+        counts = {("private", "game/run/a.gd"): [1, 2, 3], ("pub-size", "game/run/b.gd"): list(range(code_rules.PUB_FREE)),
+                  ("private", "game/run/new.gd"): [5]}
+        code_rules.judge_ratchets(counts, {("private", "game/run/a.gd"): 2}, {"private", "pub-size"}, out)
+        self.assertEqual([e.split(":")[0] for e in out[0]],
+                         ["RULE ERROR private game/run/a.gd", "RULE ERROR private game/run/new.gd"])
+
+    def test_every_step_is_of_the_plan(self):
+        layers = [("enemies/*", 3), ("drum/*", 4), ("run/*", 5), ("rooms/*", 2), ("ui/*", 6)]
+        self.assertEqual([code_rules.step_of("private", "game/%s/x.gd" % f, layers)
+                          for f in ("enemies", "drum", "run", "rooms", "ui", "tests")], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(code_rules.step_of("tuning-flag", "game/drum/x.gd", layers), 3)
+
+
+class Scorecard(unittest.TestCase):
+    """Plan §3.3: the whole table of counts; a row that grew against the base fails."""
+
+    def test_a_row_that_grew_fails(self):
+        table = [("private", 5, 2), ("call", 3, 1)]
+        with Scratch() as folder, contextlib.redirect_stdout(io.StringIO()) as printed:
+            base = plant(folder, "base.txt", "SCORECARD row | count | files\nprivate | 4 | 2\ncall | 3 | 1\n")
+            self.assertEqual(code_rules.print_scorecard(table, code_rules.read_scorecard(base)), 1)
+            base = plant(folder, "base.txt", "private | 6 | 2\ncall | 3 | 1\n")
+            self.assertEqual(code_rules.print_scorecard(table, code_rules.read_scorecard(base)), 0)
+        self.assertIn("private | 5 | 2 | 4 | +1 GREW", printed.getvalue())
+
+    def test_every_rule_has_a_row(self):
+        rows_of = [row for row, _c, _f in code_rules.scorecard({}, {}, [])]
+        for rule in code_rules.COUNTED:
+            self.assertIn(rule, rows_of)
+
+
+class FastMode(unittest.TestCase):
+    """Decision 5: the hook's run judges the changed scripts only."""
+
+    def test_only_the_given_scripts_are_counted(self):
+        with Scratch() as root:
+            plant(root, "game/run/a.gd", "extends Node\nfunc f(e) -> void:\n\te._x = 1\n")
+            plant(root, "game/run/b.gd", "extends Node\nfunc f(e) -> void:\n\te._y = 1\n")
+            _i, ratchets, _c, _d, _s = code_rules.scan(root, [], None, {"game/run/b.gd"})
+        self.assertEqual([k for k in ratchets if k[0] == "private"], [("private", "game/run/b.gd")])
 
 
 if __name__ == "__main__":
